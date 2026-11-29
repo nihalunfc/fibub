@@ -12,4 +12,7 @@ export default async (check) => {
   // 5.56 kpc; with H0 = 70, Ωm = 0.3, radiation included (the Cosmology calculator's default) we get 5.555 kpc, 899 Myr after the Big Bang.
   { const Or = omegaR(70), r = cosmology({ H0: 70, Om: 0.3, OL: 0.7 - Or, Or }, 6.08); check('redshift: quasar pair 0.98 arcsec at z = 6.08 is 5.56 kpc, 899 Myr', Math.abs(sizeFromArcsec(0.98, r.da) - 5.555) < 0.002 && Math.abs(r.ageZ - 0.899) < 0.001); }
   check('redshift: 6.0781 and 6.0785 differ by 16.9 km/s', Math.abs(velocity(7.0785 / 7.0781 - 1, 'relativistic') - 16.94) < 0.01);
+  // Vanzella et al. (2023, A&A 678, A173, doi:10.1051/0004-6361/202346981): LAP1 at z = 6.639 with m_UV > 35.6 has M_UV > -11.2.
+  // H0 = 70, Om = 0.3, radiation included: distance modulus 49.061 and M = 35.6 - DM + 2.5 log(1 + z) = -11.25.
+  { const Or = omegaR(70), r = cosmology({ H0: 70, Om: 0.3, OL: 0.7 - Or, Or }, 6.639); check('redshift: LAP1 at z = 6.639, DM 49.061, m 35.6 is M = -11.25', Math.abs(r.distMod - 49.061) < 0.001 && Math.abs(35.6 - r.distMod + 2.5 * Math.log10(7.639) + 11.25) < 0.005); }
 };

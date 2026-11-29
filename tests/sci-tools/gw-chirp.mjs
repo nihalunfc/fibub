@@ -17,4 +17,7 @@ export default async (check) => {
   check('gw: ISCO frequency of 55 M☉ = 79.95 Hz', near(W.fIsco(55), 79.94863116171187, 1e-12));
   check('gw: separation at 20 Hz = 1227 km; v/c at ISCO = 1/√6', near(W.separation(20, 55) / 1e3, 1227.3587559507062, 1e-12) && near(W.vOverC(W.fIsco(55), 55), 1 / Math.sqrt(6), 1e-12));
   check('gw: GM☉/c³ and GM☉/c² agree with CODATA G and the IAU mass', near(W.TSUN, 4.9254909476412675e-6, 1e-6) && near(W.LSUN, 1476.6250380501249, 1e-7));
+  // LVK (2026, ApJL 1005, L51, doi:10.3847/2041-8213/ae771e): mass peak at 10 M☉ with mass ratio 0.7. A 10 + 7 M☉ binary
+  // sweeps 8.055 s and 254.4 cycles from 20 Hz to its ISCO at 258.7 Hz.
+  { const m = W.chirpMass(10, 7), fi = W.fIsco(17); check('gw: 10 + 7 M☉ from 20 Hz is 8.055 s and 254.4 cycles to 258.7 Hz', Math.abs(W.tau(20, m) - W.tau(fi, m) - 8.055) < 0.001 && Math.abs(W.cycles(20, fi, m) - 254.4) < 0.05 && Math.abs(fi - 258.7) < 0.05); }
 };
