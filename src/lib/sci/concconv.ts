@@ -95,7 +95,7 @@ const LIQUID: Def[] = [
   scaled(L_w, 'mgkg', 'mg/kg', 1e6),
   scaled(L_w, 'pww', '% w/w', 100), L_pwv, L_pvv,
   scaled(L_w, 'ppm', 'ppm (mass)', 1e6, ''), scaled(L_w, 'ppb', 'ppb (mass)', 1e9, ''), scaled(L_w, 'ppt', 'ppt (mass)', 1e12, ''),
-  L_x, scaled(L_x, 'molpct', 'mol %', 100), L_N, L_w,
+  L_x, scaled(L_x, 'molpct', 'mol %', 100), L_N, scaled(L_N, 'meqL', 'meq/L', 1e3), L_w,
 ];
 
 // ---- Gas (ideal): base is the mole fraction x. ----
