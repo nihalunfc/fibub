@@ -44,6 +44,10 @@ export default async (check) => {
     const x = []; for (let p = 0; p < n; p++) x.push(A[p][n] / A[p][p]);
     const tr = (x[0] + x[5] + x[10] + x[15]) / x[0];
     check('pol: the 30-step 1:5 sequence gives back the sample retardance', near(Math.acos(tr / 2 - 1), D, 1e-8)); }
+  // New with the cosmic birefringence article (Lonappan, Keating and Arnold 2026, beta = 0.37 deg).
+  { const R = propagate([1, 1, 0, 0], parseElements('rotator 0.37')).at(-1), B = propagate([1, 1, 0, 0], parseElements('rotator 0.37\nrotator -0.37')).at(-1);
+    check('pol: rotator 0.37° gives azimuth 0.37° and S2 = sin(0.74°) = 0.012915', near(describe(R).psi, 0.37, 1e-9) && near(R[2], Math.sin(0.74 * Math.PI / 180), 1e-12) && near(R[2], 0.012915, 5e-7));
+    check('pol: rotator −0.37° undoes it', nearV(B, [1, 1, 0, 0], 1e-12)); }
   let msg = ''; try { parseElements('mirror 3'); } catch (e) { msg = e.message; }
   check('pol: unknown element message', msg.includes('is not an element'));
   msg = ''; try { parseElements('retarder 60'); } catch (e) { msg = e.message; }
