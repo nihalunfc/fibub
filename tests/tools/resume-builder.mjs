@@ -7,7 +7,7 @@ export default async ({ page, check, BASE }) => {
   check(!(await page.evaluate(() => document.querySelector('.rb-doc').classList.contains('left'))), 'resume: centred header by default');
   await page.check('input[name=rb-header][value=left]'); await page.waitForTimeout(400);
   check(await page.evaluate(() => document.querySelector('.rb-doc').classList.contains('left')), 'resume: left header applies to preview');
-  await page.check('input[name=rb-density][value=compact]'); await page.waitForTimeout(400);
+  await page.click('label:has(input[name=rb-density][value=compact])'); await page.waitForTimeout(400);
   check(await page.evaluate(() => document.querySelector('.rb-doc').classList.contains('compact')), 'resume: compact applies to preview');
   const [dx] = await Promise.all([page.waitForEvent('download'), page.click('.rb-docx')]);
   const fs = await import('node:fs');

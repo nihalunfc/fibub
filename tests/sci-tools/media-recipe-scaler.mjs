@@ -53,4 +53,21 @@ export default async (check) => {
   check('recipe: CSV round trip', back.errors.length === 0 && back.rows.length === 5 && back.rows[4].unit === 'µg/mL' && back.rows[4].stockUnit === 'mg/mL' && back.rows[3].source === 'stock' && back.rows[2].mw === 'NaCl');
   const loose = parseRecipe('Salt\t150\tmM\tstock\t5\tM\nSugar\t1\tfoo\tweigh');
   check('recipe: headerless paste and unknown unit', loose.rows.length === 1 && loose.rows[0].source === 'stock' && loose.errors[0].includes('foo'));
+
+  // ---- New with the Stevia tissue-culture article (Biswas et al. 2025, CC BY 4.0) ----
+  // /blog/discoveries/stevia-callus-regeneration-growth-regulator-doses-mass-versus-molar/
+  const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute tolerance: these µM values sit near zero
+  const mwOf = (f) => parseMolarMass(f).mw;
+  const uM = (mgL, f) => convert(mgL, 'mg/L', 'molar', mwOf(f)).v * 1e6;
+  const F = { bap: 'C12H11N5', kin: 'C10H9N5O', iaa: 'C10H9NO2', naa: 'C12H10O2', d24: 'C8H6Cl2O3' };
+  check('recipe: growth regulator molar masses from their formulas (BAP 225.25, kinetin 215.22, IAA 175.19, NAA 186.21, 2,4-D 221.03)',
+    abs(mwOf(F.bap), 225.25, 0.01) && abs(mwOf(F.kin), 215.22, 0.01) && abs(mwOf(F.iaa), 175.19, 0.01) && abs(mwOf(F.naa), 186.21, 0.01) && abs(mwOf(F.d24), 221.03, 0.01));
+  check('recipe: 2 mg/L BAP is 8.879 µM and 2 mg/L kinetin 9.293 µM, so equal mass doses differ by 4.66 % in molarity',
+    abs(uM(2, F.bap), 8.879, 0.001) && abs(uM(2, F.kin), 9.293, 0.001) && abs((uM(2, F.kin) / uM(2, F.bap) - 1) * 100, 4.66, 0.01) && abs((uM(1, F.kin) / uM(1, F.bap) - 1) * 100, 4.66, 0.01));
+  check('recipe: 2 mg/L 2,4-D + 0.5 mg/L NAA and 2 mg/L BAP + 0.5 mg/L IAA both come to 11.73 µM',
+    abs(uM(2, F.d24) + uM(0.5, F.naa), 11.733, 0.001) && abs(uM(2, F.bap) + uM(0.5, F.iaa), 11.733, 0.001) && abs(uM(2, F.d24) + uM(0.5, F.naa) - (uM(2, F.bap) + uM(0.5, F.iaa)), 0, 0.001));
+  { const w = solveRow({ name: 'BAP', amount: 2, unit: 'mg/L', source: 'weigh' }, 0.01);
+    const s = solveRow({ name: 'BAP', amount: 2, unit: 'mg/L', source: 'stock', stock: 1, stockUnit: 'mg/mL' }, 0.01);
+    check('recipe: 2 mg/L BAP in 10 mL is 20 µg to weigh, or 20 µL of a 1 mg/mL stock (1 in 500)',
+      abs(w.grams * 1e6, 20, 1e-6) && abs(s.litres * 1e6, 20, 1e-6) && abs(s.fold, 500, 1e-9)); }
 };
