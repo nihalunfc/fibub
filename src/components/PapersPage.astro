@@ -10,7 +10,9 @@ const pages = Math.max(1, Math.ceil(rows.length / PAPERS_PER_PAGE));
 const items = rows.slice((page - 1) * PAPERS_PER_PAGE, page * PAPERS_PER_PAGE);
 const t = paperTotals(rows);
 const name = 'Research papers we have checked';
-const blurb = `Every open-access paper fibub's Discoveries have analysed, with the free tool that checked its numbers. ${t.papers} papers so far, each with its DOI and licence.`;
+const blurb = page > 1
+  ? `Page ${page} of ${pages}: open-access papers ${(page - 1) * PAPERS_PER_PAGE + 1} to ${Math.min(page * PAPERS_PER_PAGE, rows.length)} of ${t.papers} checked by fibub's Discoveries, each with the free tool used, its DOI and licence.`
+  : `Every open-access paper fibub's Discoveries have analysed, with the free tool that checked its numbers. ${t.papers} papers so far, each with its DOI and licence.`;
 const fmt = (n: number) => n.toLocaleString('en');
 ---
 <Base title={page > 1 ? `${name}, page ${page} | Blog` : `${name} | Blog`} description={blurb} ld={collectionLd(name, blurb, papersPageUrl(page), [{ name: 'Home', url: '/' }, { name: 'Blog', url: '/blog/' }, { name: 'Discoveries', url: '/blog/discoveries/' }, { name: 'Papers', url: '/blog/papers/' }])}>

@@ -138,10 +138,24 @@ export function articleSeoTitle(title: string, seoTitle?: string) {
   if (seoTitle) return seoTitle;
   const tail = ` | ${SITE.name}`;
   const head = title.split(/:\s/)[0].trim();
-  const pick = [`${title}${tail}`, `${head}${tail}`, title, head].find(fits);
+  // Whole title (with the site name if there is room); else the part before the colon only when it says
+  // enough on its own (40+ characters). A short head such as "GW250114" or "TOI-756" says nothing in a
+  // search result, so those keep the start of the full title instead, cut at a word.
+  const pick = [`${title}${tail}`, title, head.length >= 40 ? `${head}${tail}` : ''].find((o) => o && fits(o));
   if (pick) return pick;
-  const cut = head.slice(0, TITLE_MAX - tail.length + 1);
-  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:(–-]+$/, '')}${tail}`;
+  return cutTitle(title);
+}
+
+const DANGLING = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'at', 'to', 'for', 'from', 'with', 'by', 'around', 'its', 'their', 'into', 'as', 'vs', 'than', 'that', 'is', 'are', 'against', 'across', 'between', 'over', 'under', 'after', 'before', 'per', 'via', 'using', 'plus', 'two', 'three', 'new', 'his', 'her', 'our', 'this', 'these', 'what', 'how', 'why', 'when', 'where', 'who', 'can', 'does', 'do', 'not']);
+/** Up to 60 characters of a title, cut at a clause (comma, dash) or a word, never ending on "and", "of", ... */
+export function cutTitle(title: string) {
+  const cut = title.slice(0, TITLE_MAX + 1);
+  const clause = Math.max(cut.lastIndexOf(', '), cut.lastIndexOf(' – '), cut.lastIndexOf('; '));
+  let out = clause >= 35 ? cut.slice(0, clause) : cut.slice(0, cut.lastIndexOf(' '));
+  const words = out.split(' ');
+  while (words.length > 3 && (DANGLING.has(words.at(-1)!.toLowerCase()) || words.at(-1)!.length < 2)) words.pop();
+  out = words.join(' ').replace(/[\s,;:(–-]+$/, '');
+  return out;
 }
 
 /** Fallback for pages with no structured data of their own (About, Contact, Terms, hubs): a WebPage

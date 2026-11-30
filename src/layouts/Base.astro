@@ -26,6 +26,8 @@ const pagePath = Astro.url.pathname;
 const ldAuto = ld?.length || noindex || pagePath === '/' ? ld : pageLd(title, description, pagePath);
 const ldJson = ldAuto?.length ? JSON.stringify({ '@context': 'https://schema.org', '@graph': ldAuto }).replace(/</g, '\\u003c') : null;
 const imageUrl = new URL(image, SITE.url).href;
+// Article cards (npm run images -- --blog) are 1200x675 (16:9, as Discover asks); every other card is 1200x630.
+const imageHeight = image.startsWith('/og/blog/') ? 675 : 630;
 const canonical = new URL(canonicalPath ?? Astro.url.pathname, SITE.url).href;
 const path = Astro.url.pathname;
 const area = areaOf(path);
@@ -52,7 +54,7 @@ const fullTitle = docTitle ?? (title === SITE.name ? `${SITE.name}: ${SITE.tagli
     <meta property="og:site_name" content="fibub" />
     <meta property="og:image" content={imageUrl} />
     <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:height" content={String(imageHeight)} />
     <meta property="og:image:alt" content={title === SITE.name ? 'fibub: free tools, no sign-up' : `${title}: free, no sign-up, on fibub.com`} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={imageUrl} />
