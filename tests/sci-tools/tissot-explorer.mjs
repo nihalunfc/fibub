@@ -56,4 +56,16 @@ export default async (check) => {
     check('Mollweide outline reaches x = ±2√2', close(Math.max(...xs), 2 * Math.SQRT2, 1e-3) && close(Math.min(...xs), -2 * Math.SQRT2, 1e-3) && outline(byId('ortho'), q).length === 0); }
   check('Shown: Mercator to 85°, orthographic only the near side, conics from 30° on the far side', !shown(byId('merc'), 0, 86, q) && !shown(byId('ortho'), -170, -20, q) && shown(byId('lcc'), 0, -25, q) && !shown(byId('lcc'), 0, -35, q));
   check('Inverse outside the map gives nothing', inverse(byId('ortho'), 1.5, 0, q) === null && inverse(byId('merc'), 0, 9, q) === null);
+  // New with the scale-bars-and-north-arrows article (Roye 2026, EGUsphere preprint egusphere-2026-4209, CC BY 4.0):
+  // every distortion figure that preprint states, from the same code.
+  { const plain = { lon0: 0, lat0: 0, lat1: 0, lat2: 0 }, eu = { lon0: 10, lat0: 52, lat1: 0, lat2: 0 }, tm30 = { lon0: -3, lat0: 0, lat1: 0, lat2: 0 };
+    const F = (id, lon, lat, qq) => factors(byId(id), lon, lat, qq);
+    check('Plate carree stretches east-west by 41.42 % at 45° and 2.9238 times at 70°, as the preprint says', close(F('eqc', 0, 45, plain).k, 1.414214, 1e-6) && close(F('eqc', 0, 70, plain).k, 2.923804, 1e-6));
+    check('A degree grid inflates area by 1/cos: 2.0000 at 60° and 3.8637 at 75°', close(F('eqc', 0, 60, plain).s, 2, 1e-6) && close(F('eqc', 0, 75, plain).s, 3.863703, 1e-6));
+    check('Mercator at 60° doubles linear scale and quadruples area (the preprint’s 100 % scale-bar error)', close(F('merc', 0, 60, plain).h, 2, 1e-7) && close(F('merc', 0, 60, plain).s, 4, 1e-6) && close(F('merc', -42, 72, plain).s, 10.4721, 1e-4));
+    check('A degree grid also shears: angular distortion 19.76° at 45°, 38.94° at 60°, 72.14° at 75°', close(F('eqc', 0, 45, plain).omega, 19.76, 0.01) && close(F('eqc', 0, 60, plain).omega, 38.94, 0.01) && close(F('eqc', 0, 75, plain).omega, 72.14, 0.01));
+    check('UTM holds scale to 0.098 % in a 6° zone: worst 1.0009718 at the edge on the equator (sphere, k0 = 0.9996)', close(F('tmerc', 3, 0, plain).k * 0.9996, 1.0009718, 1e-7) && close(F('tmerc', 0, 0, plain).k * 0.9996, 0.9996, 1e-9));
+    check('EPSG:3035 keeps area but turns north by up to 32.84° over Europe, while a UTM zone keeps it under 2.63°', close(F('laea', 45, 72, eu).s, 1, 1e-8) && close(F('laea', 45, 72, eu).conv, 32.842, 0.002) && close(F('laea', -25, 72, eu).conv, -32.842, 0.002) && Math.abs(F('tmerc', 0, 61, tm30).conv) < 2.63);
+    check('EPSG:5070 turns north by 17.48° at the east and west edges of the United States', close(F('aea', -67, 30, { lon0: -96, lat0: 23, lat1: 29.5, lat2: 45.5 }).conv, 17.482, 0.002) && close(F('aea', -125, 30, { lon0: -96, lat0: 23, lat1: 29.5, lat2: 45.5 }).conv, -17.482, 0.002));
+  }
 };
