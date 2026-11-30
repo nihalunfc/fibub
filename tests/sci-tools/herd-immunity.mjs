@@ -27,4 +27,11 @@ export default async (check) => {
     check('herd: epidemic model agrees (no growth at the coverage, growth below it)', at.I.every((v, i) => i === 0 || v <= at.I[i - 1] + 1e-9) && below.peakDay > 1); }
   { const a = parseRows('Example A, 1.5\nExample B 3\n# note\n6\nExample D: 15'), b = parseRows('Bad, -2'), c = parseRows('no number');
     check('herd: row parsing', !a.error && a.rows.length === 4 && a.rows[1].name === 'Example B' && a.rows[1].R0 === 3 && a.rows[2].name === 'Row 3' && a.rows[3].name === 'Example D' && a.rows[3].R0 === 15 && b.error && c.error); }
+  // New with the measles 2023 protected-share article (Plans-Rubio 2025, doi:10.3390/vaccines13020157): absolute-difference helper.
+  { const ad = (a, b, t) => Math.abs(a - b) <= t;
+    check('herd: weighted protected share 0.653*0.95 + 0.278*0.92 = 0.87611', ad(0.653 * 0.95 + 0.278 * 0.92, 0.87611, 1e-9));
+    const printed = [90, 90.9, 91.7, 92.3, 92.9, 93.3, 93.8, 94.1, 94.4, 94.7, 95];
+    check('herd: thresholds for R0 10 to 20 match the printed list to one decimal', printed.every((v, i) => ad(threshold(10 + i) * 100, v, 0.051)));
+    check('herd: highest R0 held at 94.1 % and 94.6 % protected', ad(maxR0(0.941, 1), 16.949, 0.001) && ad(maxR0(0.946, 1), 18.519, 0.001));
+    check('herd: two-dose coverage needed at R0 15 is 98.2 %', ad(coverageNeeded(15, 0.95), 0.9825, 0.0001)); }
 };
