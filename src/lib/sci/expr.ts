@@ -12,8 +12,13 @@ const FN1: Record<string, (x: number) => number> = {
   sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
   sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, exp: Math.exp, ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2,
   sqrt: Math.sqrt, abs: Math.abs, cbrt: Math.cbrt,
+  floor: Math.floor, ceil: Math.ceil, round: Math.round, sign: Math.sign,
 };
-const FN2: Record<string, (x: number, y: number) => number> = { atan2: Math.atan2, pow: Math.pow, hypot: Math.hypot, min: Math.min, max: Math.max };
+const FN2: Record<string, (x: number, y: number) => number> = {
+  atan2: Math.atan2, pow: Math.pow, hypot: Math.hypot, min: Math.min, max: Math.max,
+  /** Mathematical modulo (the result takes the sign of y), so mod(-0.2, 1) is 0.8, not -0.2. */
+  mod: (x, y) => (y === 0 ? NaN : x - y * Math.floor(x / y)),
+};
 const TRIG = new Set(['sin', 'cos', 'tan']), ATRIG = new Set(['asin', 'acos', 'atan', 'atan2']);
 export const CONSTANTS: Record<string, number> = { pi: Math.PI, 'π': Math.PI };
 export const FUNCTIONS = [...Object.keys(FN1), ...Object.keys(FN2)];

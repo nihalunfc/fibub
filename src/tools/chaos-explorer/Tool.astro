@@ -16,7 +16,7 @@ import Downloads from '../../components/Downloads.astro';
     <div class="ax-card">
       <h2>One-dimensional map</h2>
       <label>Map: the next x from x and r <input class="cx-f" spellcheck="false" autocomplete="off" value="r*x*(1 - x)" /></label>
-      <p class="ax-help">The logistic map r·x·(1 − x) is the classic. Try r*sin(pi*x) (the sine map) or r*x*exp(-x) (Ricker).</p>
+      <p class="ax-help">The logistic map r·x·(1 − x) is the classic. Try r*sin(pi*x) (the sine map) or r*x*exp(-x) (Ricker). Piecewise and wrapped maps work too, with min, max, abs, floor and mod(x, 1) &mdash; for example mod(4*x*(1-x) + 2*min(x, 1-x), 1). Only x and r are read, so a second parameter has to be written as a number.</p>
       <div class="ax-grid" style="margin-top:10px">
         <label>r <input class="cx-r" inputmode="decimal" value="3.7" /></label>
         <label>Start x₀ <input class="cx-x0" inputmode="decimal" value="0.2" /></label>
@@ -40,7 +40,7 @@ import Downloads from '../../components/Downloads.astro';
       <canvas class="ax-fig cx-bif" style="margin-top:10px"></canvas>
       <p class="ax-help">For 600 values of r: 500 steps are dropped, then the next 150 values of x are drawn. One dot means a fixed point, two a 2-cycle, a smear chaos. The dashed line is your r.</p>
       <canvas class="ax-fig cx-ly" style="margin-top:10px"></canvas>
-      <p class="ax-help">The Lyapunov exponent λ is the average of ln|f′(x)| along the orbit (20,000 steps): below 0 nearby starts come together, above 0 they separate exponentially, which is chaos.</p>
+      <p class="ax-help">The Lyapunov exponent λ is the average of ln|f′(x)| along the orbit (20,000 steps): below 0 nearby starts come together, above 0 they separate exponentially, which is chaos. It is in nats per step, the usual convention in maths; papers often quote bits per step instead, which is this number divided by ln 2 = 0.693.</p>
       <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small cx-bcsv">Download λ and period by r (CSV)</button></div>
       <h3>Period-doubling points</h3>
       <p class="ax-help cx-dnote"></p>

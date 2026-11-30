@@ -32,7 +32,7 @@ This is a graphing calculator that runs in your browser. Type one or more curves
 - **Polar curves r = f(θ)**, such as `r = 4cos(3θ)`. Type `theta` if your keyboard has no θ.
 - **Parametric curves (x(t), y(t))**, such as `(4sin(3t), 3sin(2t))`.
 
-Any other single letter, such as `a`, `b` or `k`, becomes a **slider**, so you can watch the graph change. `e` is Euler's number and `pi` is π. Functions include sin, cos, tan, their inverses (asin, acos, atan), sinh, cosh, tanh, exp, ln, log (base 10), sqrt, abs, cbrt, min, max and atan2. Angles are in radians.
+Any other single letter, such as `a`, `b` or `k`, becomes a **slider**, so you can watch the graph change. `e` is Euler's number and `pi` is π. Functions include sin, cos, tan, their inverses (asin, acos, atan), sinh, cosh, tanh, exp, ln, log (base 10), sqrt, abs, cbrt, min, max, atan2, floor, ceil, round, sign and mod(x, y) (the remainder, taking the sign of y, so `mod(-0.2, 1)` is 0.8). Angles are in radians.
 
 The **3D surface** tab draws z = f(x, y) as a shaded wireframe that you can turn and tilt by dragging.
 
