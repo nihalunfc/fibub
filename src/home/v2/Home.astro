@@ -14,6 +14,7 @@ import { siteHeadline } from '../../lib/headline';
 import CountStrip from '../../components/CountStrip.astro';
 import { CURRICULA } from '../../data/curricula';
 import changelog from '../../data/changelog.json';
+import { readFileSync, existsSync } from 'node:fs';
 const { preview = false } = Astro.props as { preview?: boolean };
 
 const tools = await allTools();
@@ -25,6 +26,14 @@ const learnCount = stats.find((s) => s.id === 'activities')?.value ?? live.filte
 
 // Tools door: every shelf with its count; Science also names its biggest subjects.
 const shelves = SHELVES.map((s) => ({ shelf: s, subjects: bySubject(s.id, live), count: live.filter((t) => t.data.shelf === s.id).length })).filter((s) => s.count);
+// Most used tools, as last copied into data/views/all-time.csv (.github/workflows/views.yml), written into the
+// page so search engines and visitors without the counter see them too; the script swaps in the live list.
+const topNow = (() => {
+  if (!existsSync('data/views/all-time.csv')) return [];
+  const rows = readFileSync('data/views/all-time.csv', 'utf8').trim().split('\n').slice(1).map((l) => l.split(','))
+    .filter((r) => r[1] && byId.has(r[1])).map((r) => ({ t: byId.get(r[1])!, v: +r[2] || 0, u: +r[3] || 0 }));
+  return rows.sort((a, b) => b.u - a.u || b.v - a.v).slice(0, 10);
+})();
 // Any shelf that is split into subjects (SUBJECTS in src/site.ts, Science today; Documents or Everyday
 // once they grow) gets a line of its biggest subjects, so nothing here needs changing when that happens.
 const grouped = shelves.filter((s) => SUBJECTS[s.shelf.id]).map((s) => ({ ...s, top: [...s.subjects].sort((a, b) => b.count - a.count).slice(0, 6) }));
@@ -141,12 +150,12 @@ const promises = ['Runs in your browser', 'Nothing is uploaded', 'No sign-up', '
     </section>
   </div>
 
-  <section class="top" hidden aria-labelledby="top-h">
+  <section class="top" hidden={!topNow.length} aria-labelledby="top-h">
     <div class="sec-h">
       <h2 id="top-h">Most used tools</h2>
       <a href="/stats/">All stats</a>
     </div>
-    <ol class="top-list"></ol>
+    <ol class="top-list">{topNow.map((r) => <li><a href={toolUrl(r.t)}>{r.t.data.name}</a><span class="n"><b>{r.u.toLocaleString('en')}</b> {r.u === 1 ? 'use' : 'uses'}</span><span class="n"><b>{r.v.toLocaleString('en')}</b> {r.v === 1 ? 'view' : 'views'}</span></li>)}</ol>
     <p class="note">Running totals of how often each tool was used and its page opened. Nothing about you is kept.</p>
   </section>
 
@@ -328,7 +337,8 @@ const promises = ['Runs in your browser', 'Nothing is uploaded', 'No sign-up', '
     });
   });
 
-  // Most used tools: the ten with the most uses, with their page views. Hidden until the counter answers.
+  // Most used tools: the ten with the most uses, with their page views. The build writes in the last copied
+  // totals; this swaps in the live ones when the counter answers.
   (async () => {
     try {
       const [res, index] = await Promise.all([fetch('/api/top'), loadIndex()]);
