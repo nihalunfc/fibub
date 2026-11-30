@@ -45,7 +45,9 @@ export function codonDiff(c1: string, c2: string): { sd: number; nd: number; pat
   return { sd: sd / paths, nd: nd / paths, paths };
 }
 
-const jc = (p: number) => { const x = 1 - (4 * p) / 3; return x > 0 ? -0.75 * Math.log(x) : NaN; };
+// Jukes-Cantor: 0 differences per site must come back as +0, not the -0 that -0.75 * log(1) gives in
+// JavaScript, or dN / dS with no synonymous differences reads as -Infinity instead of +Infinity.
+const jc = (p: number) => { const x = 1 - (4 * p) / 3; if (!(x > 0)) return NaN; const d = -0.75 * Math.log(x); return d === 0 ? 0 : d; };
 const jcVar = (p: number, L: number) => { const x = 1 - (4 * p) / 3; return x > 0 ? (p * (1 - p)) / (L * x * x) : NaN; };
 
 export type CodonRow = { i: number; c1: string; c2: string; a1: string; a2: string; sd: number; nd: number };

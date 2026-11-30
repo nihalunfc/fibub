@@ -41,4 +41,14 @@ export default async (check) => {
   }
   check('filter: minimum order vs scipy buttord / cheb1ord', F.minOrder('butter', 0, 40, 2) === 7 && F.minOrder('cheby', 1, 40, 2) === 5 && F.minOrder('cheby', 0.5, 60, 3) === 5);
   let m = ''; try { F.stages(13, 'butter'); } catch (e) { m = e.message; } check('filter: order limit', m.includes('1 to 12'));
+  // New with /blog/discoveries/lock-in-amplifier-cascaded-one-pole-iir-cutoff-0-64-fc-noise-bandwidth/:
+  // the anti-aliasing margin of the OLIA lock-in amplifier (Harvie and de Mello 2023, Front. Sens. 4: 1102176,
+  // CC BY 4.0): a 94 kHz corner with 200 kHz sampling must work at 106 kHz, a ratio of only 1.128.
+  check('filter: a 94 kHz corner needs Butterworth order 39 for 40 dB at 106 kHz, and order 20 for 20 dB',
+    F.minOrder('butter', 0, 40, 106 / 94) === 39 && F.minOrder('butter', 0, 20, 106 / 94) === 20);
+  check('filter: moving the corner to 50 kHz drops that to order 5 and order 3',
+    F.minOrder('butter', 0, 40, 150 / 50) === 5 && F.minOrder('butter', 0, 20, 150 / 50) === 3);
+  check('filter: an order-8 Butterworth at 94 kHz is only 8.94 dB down at 106 kHz', (() => {
+    const r = F.response(F.stages(8, 'butter'), 'lp', 2 * Math.PI * 94000, 2 * Math.PI * 106000);
+    return Math.abs(20 * Math.log10(Math.hypot(r.re, r.im)) + 8.94) < 0.01; })());
 };
