@@ -65,4 +65,13 @@ export default async (check) => {
   check('batch: example has 7 points, names split off', rows.length === 7 && rows.every((r) => r.p) && rows[2].label === 'Peg 3 (UTM)' && rows[3].p.from === 'mgrs' && rows[6].p.lat < 0);
   const tab = parseBatch('site\tlatitude\tlongitude\nA\t52.1\t0.2\nB\t52.2\tx\n');
   check('batch: table with named columns; bad row reported', tab.length === 2 && tab[0].label === 'A' && near(tab[0].p.lat, 52.1, 1e-12) && !!tab[1].error);
+  // New with the Surabaya GNSS benchmark article (E3S Web Conf. 94, 01019): printed lat/lon vs printed grid position.
+  { const lat = -(7 + 16 / 60 + 55.123 / 3600), lon = 112 + 47 / 60 + 38.956 / 3600, ad = (a, b, t) => Math.abs(a - b) <= t;
+    const u = toUtm(lat, lon);
+    check('utm: Surabaya benchmark degrees give zone 49 S, E 698076.404, N 9194685.996', u.zone === 49 && u.hemi === 'S' && u.band === 'M' && ad(u.easting, 698076.404, 1e-3) && ad(u.northing, 9194685.996, 1e-3));
+    check('utm: Surabaya benchmark scale factor 1.0000856', ad(u.scale, 1.0000856, 1e-7));
+    const b = fromUtm(49, 'S', 698076.449, 9194686.012);
+    check('utm: Surabaya printed grid position returns 7 16 55.1225 S, 112 47 38.9575 E', ad(-b.lat * 3600, 7 * 3600 + 16 * 60 + 55.1225, 1e-4) && ad(b.lon * 3600, 112 * 3600 + 47 * 60 + 38.9575, 1e-4));
+    check('utm: Surabaya forced into zone 48 is rejected on the way back', (() => { const w = toUtm(lat, lon, { zone: 48 }); try { fromUtm(48, 'S', w.easting, w.northing); return false; } catch { return w.easting > 1e6; } })());
+  }
 };
