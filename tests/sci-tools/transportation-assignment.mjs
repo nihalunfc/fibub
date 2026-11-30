@@ -34,4 +34,12 @@ export default async (check) => {
   { const h = T.hungarian([[1, null], [null, 1]]); check('assignment: forbidden pairs avoided', h.total === 2 && !h.forbidden); }
   check('assignment: reading cells: numbers, x and - for not allowed, junk rejected', T.readCost(' 12.5 ') === 12.5 && T.readCost('x') === null && T.readCost('-') === null && T.readCost('M') === null && T.readCost('abc') === undefined && T.readCost('−3') === -3);
   check('transport: mismatched supply count is refused', (() => { try { T.solveTransport([[1, 2]], [1, 2], [1, 2]); return false; } catch (e) { return /one supply per row/.test(e.message); } })());
+  // New with the ETASR 2026 cost-supply-method article (doi:10.48084/etasr.16468): its printed 4 x 5 example N32.
+  { const c = [[4, 4, 9, 10, 13], [7, 9, 8, 10, 4], [9, 3, 7, 10, 6], [11, 4, 10, 6, 9]], s = [100, 90, 80, 70], d = [60, 40, 90, 70, 80];
+    const nw = T.solveTransport(c, s, d, 'nw'), lc = T.solveTransport(c, s, d, 'least'), vg = T.solveTransport(c, s, d, 'vogel');
+    check('transport: paper N32 starts NW 2510, least cost 1820, Vogel 1820; all reach 1780', nw.startValue === 2510 && lc.startValue === 1820 && vg.startValue === 1820 && [nw, lc, vg].every((r) => r.value === 1780));
+    check('transport: paper N32 MODI steps 5, 1, 1 and the allocation of its Table VI', nw.end.steps.length === 5 && lc.end.steps.length === 1 && vg.end.steps.length === 1 && JSON.stringify(vg.end.x) === '[[60,40,0,0,0],[0,0,10,0,80],[0,0,80,0,0],[0,0,0,70,0]]');
+    const { u, v } = T.potentials(vg.problem.cost, vg.end.basis), basic = new Set(vg.end.basis.map(([i, j]) => i + ',' + j));
+    check('transport: paper N32 reduced cost of S2-D4 is 0 off the basis (a tied optimum)', !basic.has('1,3') && Math.abs(c[1][3] - u[1] - v[3]) < 1e-9);
+    check('transport: the paper\'s printed sum (4x60)+(4x40)+(8x10)+(7x80)+(6x70) is 1460, 320 short of 1780', 4 * 60 + 4 * 40 + 8 * 10 + 7 * 80 + 6 * 70 === 1460 && 1780 - 1460 === 4 * 80); }
 };
