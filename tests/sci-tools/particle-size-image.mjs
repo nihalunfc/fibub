@@ -48,4 +48,32 @@ export default async (check) => {
     for (const q of e.discs) { const lone = e.discs.every((o) => o === q || Math.hypot(o.x - q.x, o.y - q.y) > o.r + q.r + 2) && q.x - q.r > 1 && q.y - q.r > 1 && q.x + q.r < e.w - 2 && q.y + q.r < e.h - 2; if (!lone) continue; tot++; const p = Q.find((p) => Math.hypot(p.cx - q.x, p.cy - q.y) < 1); if (p && Math.abs(p.d - 2 * q.r) < 1.2) ok++; }
     check(`particles: example lone discs measured to ±1.2 px (${ok} of ${tot})`, tot > 20 && ok === tot);
     check(`particles: watershed splits touching discs (${S.n} found, ${e.discs.length} drawn)`, Math.abs(S.n - e.discs.length) <= 2); }
+  // New with the Ti-6Al-4V gas-atomisation article (doi:10.1051/matecconf/202032107013): the log-normal moment shift
+  // between number-, area- and volume-weighted percentiles, the circularity ceiling of a perfect digital disc, the
+  // Feret ratio of a drawn ellipse, and the paper's own six-number reconciliation.
+  { const abs = (a, b, t) => Math.abs(a - b) <= t;
+    const erf = (x) => { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.5 * x); const y = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return s * (1 - y); };
+    const Phi = (z) => 0.5 * (1 + erf(z / Math.SQRT2));
+    const Pinv = (p) => { let lo = -8, hi = 8; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; Phi(m) < p ? (lo = m) : (hi = m); } return (lo + hi) / 2; };
+    const SIG = 0.65, MU_V = Math.log(79), MU_N = MU_V - 3 * SIG * SIG;
+    const z = Array.from({ length: 4000 }, (_, i) => -6 + (12 * i) / 3999);
+    const gd = z.map((v) => Math.exp(MU_N + SIG * v)), gp = z.map((v) => Math.exp(-(v * v) / 2));
+    const byN = dValues(gd, [0.5], gp)[0], byA = dValues(gd, [0.5], gp.map((p, i) => p * gd[i] ** 2))[0], byV = dValues(gd, [0.5], gp.map((p, i) => p * gd[i] ** 3))[0];
+    check('particles: weighted medians follow the log-normal exp(k sigma^2) shift (22.2 / 51.8 / 79.0 um)', abs(byN, Math.exp(MU_N), 0.1) && abs(byA, Math.exp(MU_N + 2 * SIG * SIG), 0.1) && abs(byV, 79, 0.1));
+    check('particles: the volume-to-number median factor at sigma = 0.65 is 3.552', abs(byV / byN, 3.552, 0.002));
+    // Perfect digital discs and ellipses, straight through the tool pipeline.
+    const shape = (a, b) => { const W = Math.ceil(4 * a) + 24, H = W, g = new Float32Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) g[y * W + x] = ((x - W / 2) / a) ** 2 + ((y - H / 2) / b) ** 2 <= 1 ? 200 : 40;
+      const R = { x0: 0, y0: 0, x1: W, y1: H }, m = particleMask(g, W, H, R, 120, false, true, 4), L = particleLabels(m, W, H, 0);
+      return measure(L.lab, L.n, W, H, R)[0]; };
+    const d90px = shape(90, 90);
+    check('particles: a perfect 90 px disc reads circularity 0.9007, not 1 (the pixel-perimeter ceiling)', abs(d90px.circ, 0.9007, 0.002) && abs(d90px.perim / (Math.PI * d90px.d), 1.0537, 0.002));
+    const e88 = shape(180, 180 * 0.88), e82 = shape(180, 180 * 0.82);
+    check('particles: drawn ellipses give back their aspect ratio by Feret and by ellipse axes', abs(e88.feretMin / e88.feretMax, 0.88, 0.01) && abs(e82.feretMin / e82.feretMax, 0.82, 0.01) && abs(e88.minor / e88.major, 0.88, 0.01) && abs(e82.minor / e82.major, 0.82, 0.01));
+    check('particles: elongation alone costs little circularity (0.897 and 0.890 against a disc 0.901)', abs(e88.circ, 0.8974, 0.002) && abs(e82.circ, 0.8901, 0.002));
+    // The paper's table: a log-normal fitted to the 45 and 105 um volume percentages predicts the percentiles.
+    const lnfit = (p45, p105) => { const s = (Math.log(105) - Math.log(45)) / (Pinv(p105 / 100) - Pinv(p45 / 100)); return { s, m: Math.log(105) - Pinv(p105 / 100) * s }; };
+    const f50 = lnfit(21.5, 68.1), f100 = lnfit(11.4, 53.8);
+    check('particles: the 50 mm run reconciles to d10 = 32.3 um (printed 32) with sigma 0.673', abs(Math.exp(f50.m + Pinv(0.1) * f50.s), 32.3, 0.1) && abs(f50.s, 0.6726, 0.001));
+    check('particles: the 100 mm run needs d90 = 227 um, not the printed 192', abs(Math.exp(f100.m + Pinv(0.9) * f100.s), 227.4, 0.2) && abs(Math.exp(f100.m + Pinv(0.5) * f100.s), 98.7, 0.1)); }
 };

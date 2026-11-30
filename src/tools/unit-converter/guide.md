@@ -57,6 +57,8 @@ Check that a formula's units balance with the [[dimensional-analysis|dimensional
 ## Tips
 
 - Angles are treated as dimensionless, so torque × speed gives power: `100 N*m * 3000 rpm to kW` is 31.42 kW. For a shaft, use rpm or rev/s rather than Hz: 1 rev/s is 60 rpm, while Hz is just 1/s.
+- Because of that, `rpm` already carries the 2π that torque × speed needs. For a *geometric* use, such as a rim speed,
+  divide the revolutions out: `2000 rpm/rev * 0.3 m` is the right rim speed, and `2000 rpm * 0.3 m` is 2π times too big.
 - inH₂O, mmH₂O and inHg use conventional densities (water 1000 kg/m³, mercury 13.5951 g/cm³) and standard gravity; instruments calibrated at another water temperature differ slightly.
 - The year is the Julian year of 365.25 days; the therm is 100,000 IT Btu.
 
