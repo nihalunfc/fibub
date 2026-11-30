@@ -51,4 +51,19 @@ export default async (check) => {
   check('filter: an order-8 Butterworth at 94 kHz is only 8.94 dB down at 106 kHz', (() => {
     const r = F.response(F.stages(8, 'butter'), 'lp', 2 * Math.PI * 94000, 2 * Math.PI * 106000);
     return Math.abs(20 * Math.log10(Math.hypot(r.re, r.im)) + 8.94) < 0.01; })());
+  // New with /blog/discoveries/semg-front-end-band-pass-48-482-hz-cascade-audit/: the sEMG chain of Dao et al.
+  // (2026, ETASR 16(1): 32186-32194, CC BY 4.0) - a first-order 48 Hz high-pass with a first-order 482 Hz low-pass,
+  // followed by a second-order Butterworth band-pass of 20 to 500 Hz. Absolute tolerances, not the relative `near`.
+  {
+    const abs = (a, b, t) => Number.isFinite(a) && Math.abs(a - b) <= t;
+    const TAU = 2 * Math.PI, one = F.stages(1, 'butter'), two = F.stages(2, 'butter');
+    const analog = (f) => db(F.response(one, 'hp', TAU * 48, TAU * f)) + db(F.response(one, 'lp', TAU * 482, TAU * f));
+    const digital = (f) => db(F.response(two, 'hp', TAU * 20, TAU * f)) + db(F.response(two, 'lp', TAU * 500, TAU * f));
+    check('filter: sEMG analog band-pass is 2.8831 dB down at 50 Hz and 3.3715 dB at 518 Hz', abs(analog(50), -2.8831, 5e-4) && abs(analog(518), -3.3715, 5e-4));
+    check('filter: the whole sEMG chain is 11.3172 dB down at 20 Hz and 0.8613 dB at its 150 Hz peak', abs(analog(20) + digital(20), -11.3172, 5e-4) && abs(analog(150) + digital(150), -0.8613, 5e-4));
+    check('filter: 40 dB at 518 Hz from a 482 Hz corner needs order 64; 20 dB at 10 Hz from 48 Hz needs order 2',
+      F.minOrder('butter', 0, 40, 518 / 482) === 64 && F.minOrder('butter', 0, 20, 48 / 10) === 2);
+    const sk = F.sallenKey(two, 'hp', TAU * 48, 100e-9)[0];
+    check('filter: Sallen-Key high-pass at 48 Hz with C = 100 nF gives R1 23.446 k and R2 46.891 k', abs(sk.r1, 23445.737, 0.01) && abs(sk.r2, 46891.475, 0.01) && abs(sk.q, Math.SQRT1_2, 1e-12));
+  }
 };
