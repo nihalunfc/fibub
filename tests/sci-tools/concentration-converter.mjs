@@ -40,4 +40,34 @@ export default async (check) => {
   check('conc: 400 ppmv CO2 at 25 °C, 1 atm = 400 × 44.009 / 24.4654 = 719.53 mg/m³; ppm by mass 400 × 44.009/28.9647', rel(C.convert('gas', 'ppmv', 'mgm3', 400, g), 400 * 44.009 / 24.465403697038, 1e-12) && rel(C.convert('gas', 'ppmv', 'ppm', 400, g), 400 * 44.009 / (4e-4 * 44.009 + (1 - 4e-4) * 28.9647), 1e-12));
   check('conc: gas % v/v = mol % = 100 x; mg/m³ = µg/L', rel(C.convert('gas', 'ppmv', 'pvv', 400, g), 0.04, 1e-14) && rel(C.convert('gas', 'ppmv', 'molpct', 400, g), 0.04, 1e-14) && rel(C.convert('gas', 'ppmv', 'mgm3', 400, g), C.convert('gas', 'ppmv', 'ugL', 400, g), 1e-14));
   check('conc: liquid (20) and gas (21) unit lists and the 6-figure formatter', C.units('liquid').length === 20 && C.units('gas').length === 21 && C.f(0.5000004) === '0.5' && C.f(28647058.8) === '2.86471 × 10⁷' && C.f(0) === '0');
+
+  // --- New with the article telangana-groundwater-meq-charge-balance-sar-check (2026-11-30).
+  // Chandragiri et al. (2026), Front. Environ. Sci. 14: 1882612 (CC BY), Table 1 means in mg/L, converted to
+  // milliequivalents per litre at a solution density of 1.000 g/mL, then charge-balanced.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute: several of these are near zero
+    const ions = [['Ca', 2, +1, 61.84], ['Mg', 2, +1, 25.99], ['Na', 1, +1, 255.34], ['K', 1, +1, 8.50],
+      ['HCO3', 1, -1, 270.44], ['Cl', 1, -1, 205.37], ['SO4', 2, -1, 134.22], ['NO3', 1, -1, 3.52]];
+    const q = {};
+    for (const [id, z, , mgL] of ions) q[id] = C.convert('liquid', 'mgL', 'N', mgL, { M: C.readMolarMass(id).M, rho: 1, z }) * 1000;
+    const want = { Ca: 3.08598, Mg: 2.13865, Na: 11.1066, K: 0.217402, HCO3: 4.43228, Cl: 5.79323, SO4: 2.79462, NO3: 0.0567705 };
+    check('conc: the eight Telangana ion means convert to the expected meq/L', Object.entries(want).every(([k, v]) => abs(q[k], v, 1e-4)));
+    const cat = q.Ca + q.Mg + q.Na + q.K, an = q.HCO3 + q.Cl + q.SO4 + q.NO3;
+    check('conc: cations 16.5486 and anions 13.0769 meq/L give a charge-balance error of +11.719 %',
+      abs(cat, 16.5486, 1e-3) && abs(an, 13.0769, 1e-3) && abs((100 * (cat - an)) / (cat + an), 11.719, 2e-3));
+    check('conc: the sodium adsorption ratio of the means is 6.872, within 1.5 % of the paper’s 6.97',
+      abs(q.Na / Math.sqrt((q.Ca + q.Mg) / 2), 6.872, 1e-3) && Math.abs(q.Na / Math.sqrt((q.Ca + q.Mg) / 2) / 6.97 - 1) < 0.015);
+    const naBal = an - q.Ca - q.Mg - q.K;
+    check('conc: balancing the charges would need 175.5 mg/L of sodium, not the printed 255.34',
+      abs(naBal, 7.6353, 1e-3) && abs(naBal * C.readMolarMass('Na').M, 175.52, 0.05));
+    check('conc: the missing 3.472 meq/L of anion is 211.8 mg/L of bicarbonate or 123.1 of chloride',
+      abs((cat - an) * C.readMolarMass('HCO3').M, 211.83, 0.05) && abs((cat - an) * C.readMolarMass('Cl').M, 123.07, 0.05));
+    check('conc: the printed ions sum to 965.22 mg/L, 1.51 times the printed TDS of 638.23',
+      abs(ions.reduce((a, [, , , m]) => a + m, 0), 965.22, 1e-9) && abs(965.22 / 638.23, 1.5123, 1e-3));
+    check('conc: the solution density cancels out of mg/L to eq/L, so 1.0004 g/mL gives the same balance', (() => {
+      const q2 = {}; for (const [id, z, , mgL] of ions) q2[id] = C.convert('liquid', 'mgL', 'N', mgL, { M: C.readMolarMass(id).M, rho: 1.0004, z }) * 1000;
+      const c2 = q2.Ca + q2.Mg + q2.Na + q2.K, a2 = q2.HCO3 + q2.Cl + q2.SO4 + q2.NO3;
+      return abs((100 * (c2 - a2)) / (c2 + a2), (100 * (cat - an)) / (cat + an), 1e-9);
+    })());
+  }
 };
