@@ -20,4 +20,8 @@ export default async (check) => {
   check('eruption: buoyancy flux from mass rate equals numpy, and inverts', TH.every(([Q, cp, dT, rA, cA, tA, F]) => { const t = { cp, dT, rhoA: rA, cA, tA }; return Math.abs(E.fluxFromQ(Q, t) / F - 1) < 1e-10 && Math.abs(E.qFromFlux(F, t) / Q - 1) < 1e-10; }));
   { const r = E.totals(1e7, 3 * 3600, 2500, 1000);
     check('eruption: 1e7 kg/s for 3 h is 1.08e11 kg, 4.32e7 m³ DRE, 1.08e8 m³ bulk', Math.abs(r.mass - 1.08e11) < 1 && Math.abs(r.dre - 4.32e7) < 1e-3 && Math.abs(r.bulk - 1.08e8) < 1e-3 && E.totals(1, 1, 2500).bulk === undefined); }
+  // New with the Mazama article (Wiejaczka and Giachetti 2022, Front. Earth Sci. 10:853021, CC BY): plume heights of 19, 25 and 30 km
+  // with mass eruption rates of 3.1e7, 8.6e7 and 2e8 kg/s. The Mastin power law at 2500 kg/m3 must land within 9 % of all three.
+  { const q = (H) => E.vFromHeight(H, 2, 0.241) * 2500, ok = [[19, 3.1e7], [25, 8.6e7], [30, 2e8]].every(([H, Q]) => Math.abs(q(H) / Q - 1) < 0.09);
+    check('eruption: Mastin power law gives 2.85e7, 8.90e7 and 1.90e8 kg/s for 19, 25 and 30 km, within 9 % of the Mazama paper', ok && Math.abs(q(19) / 2.85e7 - 1) < 2e-3 && Math.abs(q(25) / 8.90e7 - 1) < 2e-3 && Math.abs(q(30) / 1.897e8 - 1) < 2e-3); }
 };
