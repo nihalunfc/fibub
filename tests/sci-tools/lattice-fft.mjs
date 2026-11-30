@@ -39,4 +39,11 @@ export default async (check) => {
   { const e = exampleLattice(512, 512, [{ d: 12.5, angle: 20 }, { d: 12.5, angle: 80 }, { d: 12.5, angle: 140 }], 25, 857), g = greyFromRgba(e.px, e.w, e.h);
     const S = spectrum(g, 512, region(512, 512, 256, 240, 256), true, true), sp = findSpots(S, 3, 6);
     check(`fft: example lattice spots ${sp.map((s) => `${s.d.toFixed(3)} px at ${s.angle.toFixed(1)}°`).join(', ')}`, sp.length === 3 && sp.every((s) => Math.abs(s.d / 12.5 - 1) < 0.003) && [20, 80, 140].every((a) => sp.some((s) => Math.abs(s.angle - a) < 0.3))); }
+  { // New with the Ag-TiO2 HRTEM article (absolute differences): two fringe sets of 28.1111 and 18.8724 px (anatase 101 and Ag 111 at 0.0125 nm per pixel)
+    const ab = (a, b, t) => Math.abs(a - b) <= t, W = 400;
+    const e = exampleLattice(W, W, [{ d: 28.1111, angle: 0 }, { d: 18.8724, angle: 35 }], 12, 31), g = Float64Array.from({ length: W * W }, (_, i) => e.px[4 * i]);
+    const sp = findSpots(spectrum(g, W, region(W, W, W / 2, W / 2, 256), true, true), 2, 6).sort((a, b) => b.d - a.d);
+    check('fft: two noisy fringe sets (28.1111 and 18.8724 px, 0 and 35 degrees) read back as 28.1365 and 18.8673 px, within 0.2 % of the truth', sp.length === 2 && ab(sp[0].d, 28.1365, 0.005) && ab(sp[1].d, 18.8673, 0.005) && Math.abs(sp[0].d / 28.1111 - 1) < 0.002 && Math.abs(sp[1].d / 18.8724 - 1) < 0.002);
+    check('fft: the 35 degree set reads 34.97 degrees; the 0 degree set reads as 0 or 180 (the same line)', ab(sp[1].angle, 34.97, 0.02) && (ab(sp[0].angle, 0, 0.05) || ab(sp[0].angle, 180, 0.05)));
+  }
 };
