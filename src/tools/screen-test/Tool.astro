@@ -56,7 +56,13 @@ import '../../styles/device.css';
   };
   const close = () => {
     if (over.hidden) return;
-    over.hidden = true; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    // Leave full screen FIRST, and let the fullscreenchange handler below hide the overlay. Hiding it first gives
+    // the full-screen element display: none, which some browsers will not then exit cleanly: the document stays in
+    // full screen with nothing drawn and nothing on the page clickable. If the exit never reports back, hide anyway.
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.()?.catch(() => { over.hidden = true; });
+      window.setTimeout(() => { if (!document.fullscreenElement) over.hidden = true; }, 600);
+    } else over.hidden = true;
   };
   const step = (d: number) => { i = (i + d + COLS.length) % COLS.length; show(); };
   $('.st-go').addEventListener('click', () => {
