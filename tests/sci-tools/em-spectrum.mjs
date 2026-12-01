@@ -16,4 +16,7 @@ export default async (check) => {
   let okq = true;
   for (let k = 1; k <= 60; k++) for (const q of S.questions(seeded(k))) { if (!(q.answer > 0) || !isRight(String(q.answer), q) || isRight(String(q.answer * 1.1), q)) okq = false; if (!q.steps.join(' ').includes(n3(q.answer))) okq = false; }
   check('spectrum: 60 seeded question sets check out', okq);
+  // New with the 390 nm UV chip article (Franken et al. 2026, Nat Commun): 4.2 mW at 390 nm.
+  const u = S.photon(390e-9), pm = S.photon(780e-9);
+  check('spectrum: 390 nm is UV at 3.17908 eV, 780 nm carries exactly half; 4.2 mW is 8.246e15 photons/s', S.bandOf(390e-9).id === 'uv' && Math.abs(u.eV - 3.179084) < 1e-5 && near(pm.eV * 2, u.eV, 1e-12) && Math.abs(4.2e-3 / u.E / 8.246e15 - 1) < 1e-3);
 };
