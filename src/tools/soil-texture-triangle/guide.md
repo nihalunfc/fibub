@@ -52,7 +52,7 @@ In the single-sample box, 40 % sand, 40 % silt and 20 % clay gives **Loam**.
 
 ## How the classes are defined
 
-Each class is a set of simple conditions on the three percentages. For example, sand is where silt + 1.5 × clay is below 15; loamy sand is where that is 15 or more but silt + 2 × clay is below 30; clay is 40 % clay or more with no more than 45 % sand and less than 40 % silt. A point exactly on a line goes to the class the USDA wording gives it (for example 40 % clay, 40 % silt and 20 % sand is silty clay).
+Each class is a set of simple conditions on the three percentages. For example, sand is where silt + 1.5 × clay is below 15; loamy sand is where that is 15 or more but silt + 2 × clay is below 30; clay is 40 % clay or more with no more than 45 % sand and less than 40 % silt. A point exactly on a line goes to the class the USDA wording gives it, which is always the **finer** of the two: 40 % clay, 40 % silt and 20 % sand is silty clay, and 20.0 % clay with 65 % sand is sandy clay loam, not sandy loam (take the clay down to 19.9 % and it becomes sandy loam). Published tables do not always follow that convention, so if a class column disagrees with this tool, check whether the samples sit exactly on a line before assuming either side is wrong.
 
 ## Tips
 
