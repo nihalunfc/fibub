@@ -200,9 +200,17 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    // Counts come only from fibub's own pages, never from other sites.
-    const origin = req.headers.get('Origin');
-    if (req.method === 'POST' && origin && origin !== url.origin) return json({ error: 'forbidden' }, 403);
+    // Counts come only from fibub's own pages, never from other sites. A browser always sends Origin with
+    // the JSON POST that src/scripts/counts.ts makes, so a POST without it (a bare script) is refused too,
+    // as is one the browser marks as cross-site, a body that is not JSON, or one over 1 KB.
+    if (req.method === 'POST') {
+      const fetchSite = req.headers.get('Sec-Fetch-Site');
+      const size = Number(req.headers.get('Content-Length') ?? '0');
+      if (req.headers.get('Origin') !== url.origin || (fetchSite && fetchSite !== 'same-origin')
+        || !(req.headers.get('Content-Type') ?? '').startsWith('application/json') || size > 1024) {
+        return json({ error: 'forbidden' }, 403);
+      }
+    }
     if (url.pathname === '/api/prices' && req.method === 'GET') return prices();
     const counter = env.COUNTER.get(env.COUNTER.idFromName('fibub'));
     const bot = isBotUA(req.headers.get('User-Agent'));
