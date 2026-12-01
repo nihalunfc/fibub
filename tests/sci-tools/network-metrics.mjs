@@ -37,4 +37,24 @@ export default async (check) => {
     check('network: two triangles: two communities, modularity 0.5', l.count === 2 && near(l.modularity, 0.5)); }
   check('network: a regular ring has no assortativity (NaN, as networkx)', Number.isNaN(N.assortativity(G.parseGraph('a b\nb c\nc a', false))));
   check('network: weighted modularity counts weights', near(N.modularity(G.parseGraph('a b 3\nb c 1', false), [0, 0, 1]), 3 / 4 - (7 / 8) ** 2 - (1 / 8) ** 2));
+
+  // The Horizon 2020 ICT country network rebuilt in /blog/discoveries/horizon-2020-ict-network-908-ties-recovers-11-missing-partnerships/
+  // from Sekerci and Alp (2023), doi:10.48084/etasr.5967: 31 countries, all 465 pairs joined except 11.
+  {
+    const cc = ['DE', 'ES', 'IT', 'FR', 'UK', 'EL', 'NL', 'BE', 'CH', 'PL', 'IE', 'FI', 'PT', 'AT', 'DK', 'EE', 'CY', 'LU', 'BG', 'RO', 'HU', 'SE', 'NO', 'SI', 'CZ', 'SK', 'LV', 'LT', 'HR', 'TR', 'MT'];
+    const away = new Set(['SE|MT', 'NO|MT', 'SI|MT', 'CZ|MT', 'SK|MT', 'LV|MT', 'LT|TR', 'LT|MT', 'HR|TR', 'HR|MT', 'TR|MT'].flatMap((s) => { const [a, b] = s.split('|'); return [a + '|' + b, b + '|' + a]; }));
+    const rows = [];
+    for (let i = 0; i < cc.length; i++) for (let j = i + 1; j < cc.length; j++) if (!away.has(cc[i] + '|' + cc[j])) rows.push(`${cc[i]} ${cc[j]}`);
+    const h = G.parseGraph(rows.join('\n'), false), at = (s) => h.names.indexOf(s);
+    check('network: H2020 country network has 31 nodes and 454 links (908 ties counted twice)', h.names.length === 31 && h.edges.length === 454);
+    check('network: H2020 density 0.976344 and average degree 29.290323 (paper: 0.976)', near(N.density(h), 454 / 465) && near(N.degreeDistribution(h).mean, 908 / 31));
+    { const x = N.distances(h); check('network: H2020 diameter 2, radius 1, average path 476/465 = 1.023656 (paper: 2 and 1.024)', x.diameter === 2 && x.radius === 1 && near(x.avgPath, 476 / 465)); }
+    { const c = N.clustering(h);
+      check('network: H2020 clustering is 424/435 for every country with 30 partners and exactly 1 for Malta', near(c.local[at('DE')], 424 / 435) && near(c.local[at('HU')], 424 / 435) && c.local[at('MT')] === 1 && near(c.average, 0.9819164150643572) && near(c.transitivity, 0.9811452513966481)); }
+    check('network: H2020 total betweenness is exactly 11, one unit per pair that needs a broker', near(G.betweenness(h, false, false).reduce((s, v) => s + v, 0), 11, 1e-9) && Math.max(...G.betweenness(h, false, false)) < 0.51);
+    { const l = N.louvain(h); check('network: H2020 is too dense for communities (one group, modularity 0)', l.count === 1 && l.modularity === 0); }
+    check('network: H2020 degree assortativity −0.109145', near(N.assortativity(h), -0.10914493232089968, 1e-12));
+    { const p = N.pagerank(h).rank, top = Math.max(...p);
+      check('network: H2020 PageRank takes only five values, 0.032943 shared by the 21 full-degree countries', near(top, 0.032942830156069365, 1e-11) && p.filter((v) => near(v, top, 1e-12)).length === 21 && new Set(p.map((v) => v.toFixed(8))).size === 5); }
+  }
 };
