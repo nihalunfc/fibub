@@ -54,6 +54,8 @@ Standing **20 m** from the trunk on level ground, the top reads **52°** and the
 
 A 400 m² plot holds ten trees from 9.8 to 40.2 cm DBH. Their basal areas add to 0.4241 m², so basal area is **10.6 m²/ha**, with **250 stems per hectare** and a quadratic mean diameter of **23.2 cm**.
 
+A published stand table that prints stems per hectare, mean DBH and basal area per hectare checks itself, because basal area is N × (π/4) × (mean DBH² + the variance of DBH) — the spread of the diameters is part of the answer, not noise around it. 500 stems/ha with a mean of 13.80 cm and a standard deviation of 3.7582 cm gives 8.03 m²/ha, while the mean alone gives 7.48 m²/ha, about 7 % low. Turned round, a table's own basal area tells you what standard deviation its ± must mean.
+
 A prism with BAF 2 m²/ha at five points counts 7, 9.5, 6, 11 and 8 trees in. Basal area is 2 × 8.3 = **16.6 m²/ha**, standard error ± 1.78 m²/ha. A 30 cm tree is in if it stands within **10.6 m** of the point.
 
 ## Tips

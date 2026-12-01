@@ -3496,7 +3496,13 @@ try {
       tp.on('request', (r) => { if (!isNote(r)) requests.push({ url: r.url(), method: r.method() }); });
       tp.on('pageerror', (e) => pageErrors.push(`${new URL(tp.url()).pathname}: ${e}`));
       tp.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy|Refused/.test(m.text())) pageErrors.push('CSP: ' + m.text()); });
-      for (const t of TOOL_TESTS.slice(i, i + 40)) await t.default({ page: tp, check, BASE, OUT, readFileSync, writeFileSync });
+      // One tool's checks must not take the rest of the run with them: a thrown error (usually a Playwright
+      // timeout on a locator that never appeared) is recorded as a failure and the loop carries on. Before this,
+      // a single hanging click lost every check after it, which is how a 19,000-check run ended early.
+      for (const t of TOOL_TESTS.slice(i, i + 40)) {
+        try { await t.default({ page: tp, check, BASE, OUT, readFileSync, writeFileSync }); }
+        catch (e) { check(false, `${t.path || 'a tool'} threw: ${String(e).split('\n')[0]}`); }
+      }
     } finally { await tb.close(); }
   }
   check(pageErrors.length === 0, `no page or CSP errors in the per-tool checks ${pageErrors.join(' | ')}`);

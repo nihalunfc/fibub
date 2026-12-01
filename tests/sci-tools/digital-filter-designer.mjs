@@ -46,4 +46,22 @@ export default async (check) => {
   check('filter: FIR with near-zero end taps: 19 finite zeros = numpy.roots without its runaway root (to 1e-4: numpy keeps the 1e-17 end taps)', sameC(roots(firwin(21, [100], 1000, 'lowpass')), REF.roots_tail, 1e-4));
   check('filter: roots of z² − 3z + 2 are 1 and 2', sameC(roots([1, -3, 2]), [[1, 0], [2, 0]], 1e-12));
   check('filter: C array text', cArray('b', [0.5, 0.25, -1e-20], 2) === 'const double b[3] = {\n  0.5, 0.25,\n  -1e-20\n};');
+  // New with /blog/discoveries/lock-in-amplifier-cascaded-one-pole-iir-cutoff-0-64-fc-noise-bandwidth/:
+  // the two cascaded exponential stages of Harvie and de Mello (2023), Front. Sens. 4: 1102176,
+  // doi:10.3389/fsens.2023.1102176 (CC BY 4.0), with their own coefficient formula at a 200 kHz rate.
+  {
+    const FD = 200000;
+    const alphaOf = (fc) => { const g = (2 * Math.PI * fc) / FD, c = Math.cos(g); return c - 1 + Math.sqrt(c * c - 4 * c + 3); };
+    const mag = (fc, f) => { const a = alphaOf(fc); const [re, im] = freqzAt([a], [1, -(1 - a)], (2 * Math.PI * f) / FD); return Math.hypot(re, im); };
+    const dB = (x) => 20 * Math.log10(x);
+    const FCS = [1, 10, 100, 1000];
+    check('filter: one exponential stage from the OLIA alpha formula is −3.0103 dB at its stated cut-off',
+      FCS.every((fc) => Math.abs(dB(mag(fc, fc)) + 3.0103) < 1e-3));
+    check('filter: two identical stages are −6.0206 dB at that same frequency',
+      FCS.every((fc) => Math.abs(dB(mag(fc, fc) ** 2) + 6.0206) < 2e-3));
+    const f3 = (fc) => { let lo = fc / 100, hi = fc; for (let i = 0; i < 300; i++) { const m = Math.sqrt(lo * hi); (dB(mag(fc, m) ** 2) > -3 ? (lo = m) : (hi = m)); } return Math.sqrt(lo * hi); };
+    check('filter: the pair\'s own −3 dB point is 0.64229 of the stated cut-off',
+      [1, 10, 100].every((fc) => Math.abs(f3(fc) / fc - 0.64229) < 2e-4)
+      && Math.abs(0.64229 - Math.sqrt(Math.SQRT2 - 1)) < 2e-3);
+  }
 };

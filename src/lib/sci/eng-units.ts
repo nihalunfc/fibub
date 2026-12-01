@@ -169,9 +169,11 @@ export function parse(src: string): Quantity {
   const ws = () => { while (s[i] === ' ') i++; };
   const num = () => { const m = /^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/.exec(s.slice(i)); if (!m) return null; i += m[0].length; return Number(m[0]); };
   const exponent = (): number | null => {
-    const m = /^\^?\s*\(?\s*([-+]?\d+(?:\.\d+)?(?:\/\d+)?)\s*\)?/.exec(s.slice(i));
+    // An exponent may be bracketed, as in ^(-1) or ^(1/2). The brackets must come in pairs: a lone ")" belongs to an
+    // enclosing bracket, as in "m^3 / (2 km^2)", and must not be swallowed here.
+    const m = /^\^?\s*(?:\(\s*([-+]?\d+(?:\.\d+)?(?:\/\d+)?)\s*\)|([-+]?\d+(?:\.\d+)?(?:\/\d+)?))/.exec(s.slice(i));
     if (!m || (!m[0].startsWith('^') && !/^[-+]?\d/.test(m[0]))) return null;
-    i += m[0].length; const [a, b] = m[1].split('/'); return b ? Number(a) / Number(b) : Number(a);
+    i += m[0].length; const [a, b] = (m[1] ?? m[2]).split('/'); return b ? Number(a) / Number(b) : Number(a);
   };
   type V = { v: number; d: Dim };
   const pow = (x: V, e: number): V => ({ v: Math.pow(x.v, e), d: x.d.map((k) => k * e) });

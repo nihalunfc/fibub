@@ -35,7 +35,9 @@ Look at real CT slices with the [[dicom-viewer]], and work out how much radiatio
 ## How to use it
 
 1. Choose an **object**: a made-up head-like slice, a uniform disc, or pairs of small dots for judging resolution.
-2. Choose the **image size**, the **number of projection angles** and the **angles covered**.
+2. Choose the **image size**, the **number of projection angles** and the **angles covered**. The angle
+   list goes down to 4 and the range list down to 0 to 90°, so you can reach the sparse-view and
+   limited-angle regimes that low-dose CT research works in, not just a full scan.
 3. Pick a **reconstruction filter** and, if you like, add **noise** to the projections.
 4. Set the **grey window**: the values shown as black and white. Narrow it to bring out small differences, as radiologists do with CT window settings.
 5. Compare the object, sinogram and reconstruction, the middle-row profile and the filter curves. Download the sinogram or the profile as CSV, or the report as an image, PDF or Word file.

@@ -179,8 +179,12 @@ function near(name, got, want, tol) {
 }
 function check(name, ok) { ok ? pass++ : fail++; if (!ok) console.log(`FAIL ${name}`); }
 function throws(name, fn) { try { fn(); check(name, false); } catch { check(name, true); } }
-// Per-tool maths checks live in tests/sci-tools/<id>.mjs: `export default async (check) => {}`.
-for (const f of (await import('node:fs')).readdirSync(new URL('./sci-tools/', import.meta.url)).filter((f) => f.endsWith('.mjs')).sort()) await (await import(new URL('./sci-tools/' + f, import.meta.url))).default(check);
+// Per-tool maths checks live in tests/sci-tools/<id>.mjs: `export default async (check, h) => {}`.
+// The second argument carries the two tolerance helpers, so a file does not have to define its own:
+//   h.near(name, got, want, tol)  absolute tolerance, the one to use for a value that can be zero
+//   h.rel(name, got, want, frac)  relative tolerance, for a value whose size is not known in advance
+const helpers = { near, rel: (name, got, want, frac) => near(name, got, want, Math.abs(want) * frac) };
+for (const f of (await import('node:fs')).readdirSync(new URL('./sci-tools/', import.meta.url)).filter((f) => f.endsWith('.mjs')).sort()) await (await import(new URL('./sci-tools/' + f, import.meta.url))).default(check, helpers);
 
 // ---- Statistics: Student t and normal quantiles (standard tables).
 near('t 97.5 % df 1', tInv(0.975, 1), 12.706, 0.001);
