@@ -21,4 +21,6 @@ export default async (check) => {
   check('units: dimension names', U.dimName(U.parse('Pa').d) === 'pressure or stress' && U.dimText(U.parse('W/(m*K)').d) === 'L·M·T⁻³·Θ⁻¹' && U.dimText(U.parse('rad').d) === 'dimensionless');
   check('units: pretty display', U.pretty('m^3/h') === 'm³/h' && U.pretty('lbf*ft') === 'lbf·ft' && U.pretty('inH2O') === 'inH₂O');
   check('units: thousands separators and a leading minus', near(U.convert('1,000 ft to m').value, 304.8) && near(U.convert('-3 ft to in').value, -36));
+  // Pinned by the article on the Pa 30 knots (Cunningham et al. 2026, ApJ 1010, 28, doi:10.3847/1538-4357/ae9cb2).
+  check('units: 7500 ly is 4.7431e8 au and 100 km/s for 844 yr is 17,804 au (Pa 30)', near(U.convert('7500 ly to au').value, 474308078.132, 1e-9) && near(U.convert('100 km/s * 844 yr to au').value, 17804.14, 1e-6) && near(U.convert('1e16 cm to au').value, 668.4587, 1e-6));
 };
