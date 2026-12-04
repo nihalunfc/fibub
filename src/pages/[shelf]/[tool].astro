@@ -46,6 +46,9 @@ const CARDS = 12;
   <h1>{tool.data.title}</h1>
   <p class="page-views tool-counts" data-counter hidden title="How many times this tool's page has been opened, counted as a running total. Nothing about you is kept."><b data-count="v"></b>{' '}<span data-one="view" data-many="views">views</span></p>
   <p class="lead">{tool.data.summary}</p>
+  {tool.data.shelf === 'prototypes' && (
+    <p class="note bad proto-banner" role="note"><b>Prototype. Not authorised for official, clinical or professional use.</b> This is a working model of a tool that would need a licence, regulatory approval or outside checks before anyone relies on it. Try it to see what could be built; do not use it to make decisions. In an emergency, call your local emergency number.</p>
+  )}
   {reading.guide && <p class="guide-link"><a href={articleUrl(reading.guide)}>Read the full guide: {reading.guide.data.title}</a></p>}
   <div class="bm" data-id={tool.id}>
     <button type="button" class="bm-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" /></svg><span>Bookmark this tool</span></button>

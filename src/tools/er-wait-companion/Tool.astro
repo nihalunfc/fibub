@@ -1,0 +1,153 @@
+---
+// #T1082 ER wait companion (prototype): re-check yourself while you wait in the emergency department and tell the
+// triage nurse when something changes. Keeps everything in this tab only.
+import '../../styles/astro.css';
+import RegionRules from '../../components/health/RegionRules.astro';
+import LocalModel from '../../components/health/LocalModel.astro';
+---
+<div class="ax ew">
+  <RegionRules kind="prototype" />
+
+  <div class="ax-card">
+    <h2>1. When you checked in</h2>
+    <div class="ax-grid">
+      <label>Triage time <input class="ew-start" type="time" /></label>
+      <label>Who is waiting <select class="ew-who"><option value="adult">Adult</option><option value="child">Child</option></select></label>
+      <label>Pain at check-in (0 to 10) <input class="ew-p0" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="optional" /></label>
+      <label>Check again every <select class="ew-every"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">60 minutes</option></select></label>
+    </div>
+    <label class="ew-reason">Why you came (in your words) <input class="ew-why" type="text" placeholder="e.g. tummy pain since this morning" data-nokit /></label>
+  </div>
+
+  <div class="ax-card ew-wait">
+    <h2>2. While you wait</h2>
+    <dl class="ax-facts">
+      <div><dt>Waited so far</dt><dd class="ew-waited">0 min</dd></div>
+      <div><dt>Next check</dt><dd class="ew-next">now</dd></div>
+    </dl>
+    <p class="note warn ew-due" hidden>Time for a quick check.</p>
+    <fieldset class="ew-check">
+      <legend><b>Right now, is there any of these?</b></legend>
+      <div class="ew-signs"></div>
+      <div class="ax-grid">
+        <label>Pain now (0 to 10) <input class="ew-p" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="optional" /></label>
+      </div>
+      <label>Anything new or different? <input class="ew-note" type="text" placeholder="optional" data-nokit /></label>
+      <button type="button" class="btn small ew-save">Save this check</button>
+    </fieldset>
+    <div class="ew-alert" role="alert"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Show the nurse</h2>
+    <p class="ax-help">A short, timed note of what changed. Hold your phone up to the triage window, or copy it.</p>
+    <pre class="ew-out"></pre>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small ew-big">Large text</button>
+      <button type="button" class="btn secondary small ew-copy">Copy</button>
+      <button type="button" class="btn secondary small ew-clear">Start again</button>
+      <span class="ax-help ew-copied" role="status"></span>
+    </div>
+    <p class="ax-help">Thinking of leaving before you are seen? Tell the triage nurse first. Kept only in this tab: closing it clears everything.</p>
+  </div>
+
+  <LocalModel title="Tidy my notes with MedGemma 2" button="Make a short note" note="Sends your timed notes to the model on your own computer only, and asks it to rewrite them as a clear, short note for the nurse. It is told not to give advice or guess a diagnosis." />
+</div>
+
+<style is:inline>
+  .ew .ew-reason { margin-top: 10px; }
+  .ew-check { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 12px; margin: 12px 0 0; display: grid; gap: 10px; min-width: 0; }
+  .ew .ew-sign { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; color: var(--ink); font-size: 15px; padding: 6px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .ew .ew-sign:first-child { border-top: 0; }
+  .ew-sign input { margin-top: 2px; }
+  .ew-save { justify-self: start; }
+  .ew-due { margin: 10px 0 0; }
+  .ew-alert:empty { display: none; }
+  .ew-alert { margin-top: 12px; }
+  .ew-alert .note { margin: 0; font-size: 17px; }
+  .ew-out { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 15px/1.5 system-ui, sans-serif; margin: 8px 0; }
+  .ew-out.big { font-size: 22px; line-height: 1.45; }
+</style>
+
+<script>
+  import { signsFor, alertFor, nurseNote, waited, hhmm, type Check } from '../../lib/health/erwait';
+  import { regionById } from '../../lib/health/regions';
+  import { wireLocalModel } from '../../lib/health/ollama';
+
+  const root = document.querySelector<HTMLElement>('.ew')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const startIn = q<HTMLInputElement>('.ew-start'), who = q<HTMLSelectElement>('.ew-who'), p0 = q<HTMLInputElement>('.ew-p0');
+  const every = q<HTMLSelectElement>('.ew-every'), why = q<HTMLInputElement>('.ew-why');
+  let checks: Check[] = [];
+  let emergency = '911';
+  const title = document.title;
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const now0 = new Date(); startIn.value = `${pad(now0.getHours())}:${pad(now0.getMinutes())}`;
+  const num = (i: HTMLInputElement) => (i.value === '' ? null : Math.max(0, Math.min(10, Math.round(+i.value))));
+  function startDate(): Date {
+    const [h, m] = (startIn.value || '00:00').split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0);
+    if (d.getTime() > Date.now() + 60000) d.setDate(d.getDate() - 1); // a time later than now means yesterday
+    return d;
+  }
+
+  function drawSigns() {
+    const box = q('.ew-signs'); box.innerHTML = '';
+    for (const s of signsFor(who.value as 'adult' | 'child')) {
+      const l = document.createElement('label'); l.className = 'ew-sign';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = s.id; cb.dataset.nokit = '';
+      const t = document.createElement('span'); t.textContent = s.text;
+      l.append(cb, t); box.append(l);
+    }
+  }
+
+  function note() {
+    return nurseNote({ reason: why.value, who: who.value as 'adult' | 'child', start: startDate(), startPain: num(p0), checks, now: new Date() });
+  }
+
+  function tick() {
+    const now = new Date(), start = startDate();
+    q('.ew-waited').textContent = waited(start, now);
+    const last = checks.length ? checks[checks.length - 1].at : start;
+    const due = new Date(last.getTime() + +every.value * 60000);
+    const isDue = due <= now;
+    q('.ew-next').textContent = isDue ? 'now' : `${hhmm(due)} (in ${waited(now, due)})`;
+    q('.ew-due').hidden = !isDue || checks.length === 0;
+    document.title = isDue && checks.length ? '(Check due) ' + title : title;
+    q('.ew-out').textContent = note();
+  }
+
+  function showAlert(c: Check) {
+    const a = alertFor(c, num(p0)), box = q('.ew-alert'); box.innerHTML = '';
+    if (a === 'none') return;
+    const p = document.createElement('p');
+    if (a === 'now') { p.className = 'note bad'; p.innerHTML = '<b>Tell the triage nurse now.</b> Go to the triage desk, or ask any staff member to get the nurse. Show them the note below. '; p.append(`If you are not in the hospital, call ${emergency}.`); }
+    else { p.className = 'note warn'; p.innerHTML = '<b>Let the triage nurse know what changed.</b> Show them the note below.'; }
+    box.append(p);
+  }
+
+  q('.ew-save').addEventListener('click', () => {
+    const signs = [...q('.ew-signs').querySelectorAll<HTMLInputElement>('input:checked')].map((c) => c.value);
+    const c: Check = { at: new Date(), pain: num(q<HTMLInputElement>('.ew-p')), signs, note: q<HTMLInputElement>('.ew-note').value };
+    checks.push(c);
+    showAlert(c);
+    q('.ew-signs').querySelectorAll<HTMLInputElement>('input').forEach((i) => (i.checked = false));
+    q<HTMLInputElement>('.ew-note').value = '';
+    tick();
+  });
+  q('.ew-big').addEventListener('click', () => { const o = q('.ew-out'); o.classList.toggle('big'); q('.ew-big').textContent = o.classList.contains('big') ? 'Normal text' : 'Large text'; });
+  q('.ew-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(note()); q('.ew-copied').textContent = 'Copied.'; } catch { q('.ew-copied').textContent = 'Copy did not work in this browser.'; } });
+  q('.ew-clear').addEventListener('click', () => { checks = []; q('.ew-alert').innerHTML = ''; tick(); });
+  who.addEventListener('change', drawSigns);
+  root.addEventListener('input', tick); root.addEventListener('change', tick);
+  const setRegion = (id?: string) => { const em = regionById(id)?.emergency ?? ''; emergency = /^\d+/.exec(em)?.[0] ?? 'your local emergency number'; };
+  document.addEventListener('fibub:region', (e) => setRegion((e as CustomEvent).detail));
+  setRegion(document.querySelector<HTMLElement>('.hr')?.dataset.current);
+
+  wireLocalModel(q('.lm'), () => ({
+    system: 'Rewrite a patient’s own timed notes from an emergency department waiting room as a clear note for the triage nurse, in under 80 words, keeping every time and number exactly. Do not add facts, advice, a diagnosis or a triage level. Plain English.',
+    user: note(),
+  }));
+  drawSigns(); tick();
+  setInterval(tick, 20000);
+</script>

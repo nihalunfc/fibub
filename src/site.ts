@@ -19,6 +19,9 @@ export const SHELVES = [
   { id: 'everyday', name: 'Everyday', blurb: 'Developer helpers, home and kitchen maths, fitness, media and life admin.' },
   { id: 'science', name: 'Science', blurb: 'Astronomy and more science tools, worked out in your browser.' },
   { id: 'collecting', name: 'Collecting', blurb: 'Check, value and record coins, banknotes, bullion and any collection.' },
+  // Prototypes (nihal, 2026-12-04): models of tools that would need a licence, regulatory approval or checks we cannot
+  // do ourselves before anyone relies on them. Every page on this shelf carries a "not for official or professional use" banner.
+  { id: 'prototypes', name: 'Prototypes', blurb: 'Working models of tools that would need approval, a licence or outside checks before real use. Try them, do not rely on them.' },
 ] as const;
 
 // Science is big, so its tools sit in subjects (Physics, Chemistry, ...) and each subject in sections
@@ -207,6 +210,7 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'pharmacology', subject: 'health', name: 'Pharmacology' },
     { id: 'toxicology', subject: 'health', name: 'Toxicology' },
     { id: 'clinical-calculators', subject: 'health', name: 'Clinical calculators' },
+    { id: 'referrals-admin', subject: 'health', name: 'Referrals and clinic paperwork' },
     { id: 'medical-imaging', subject: 'health', name: 'Medical imaging' },
     { id: 'nutrition-and-dietetics', subject: 'health', name: 'Nutrition and dietetics' },
     { id: 'exercise-and-sport-science', subject: 'health', name: 'Exercise and sport science' },
@@ -362,6 +366,10 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'coins-notes', name: 'Coins and banknotes', blurb: 'Dates in other calendars, serial numbers and old money.' },
     { id: 'any-collection', name: 'Any collection', blurb: 'Catalogue and value what you own, kept on your device.' },
   ],
+  // Prototypes: sections only, no subjects.
+  prototypes: [
+    { id: 'health-prototypes', name: 'Health and care', blurb: 'Waiting-room and clinic models that would need medical-device approval before real use.' },
+  ],
   // The Learn shelf (see LEARN_SHELF below): one section per school subject.
   learn: [
     { id: 'school-physics', name: 'Physics' },
@@ -387,7 +395,7 @@ export const sectionLabel = (s: { name: string; subject?: string }, shelf = 'sci
  * Old plain numbers (#3, #1211) stay as search aliases. scripts/renumber.mjs and new-tool.mjs follow this.
  */
 export const CODES = [
-  { prefix: 'T', name: 'Tools', shelves: ['science', 'documents', 'money', 'vehicles', 'everyday', 'collecting'], text: 'Everything on the Tools tab: Science, Documents, Money, Vehicles, Everyday and Collecting.' },
+  { prefix: 'T', name: 'Tools', shelves: ['science', 'documents', 'money', 'vehicles', 'everyday', 'collecting', 'prototypes'], text: 'Everything on the Tools tab: Science, Documents, Money, Vehicles, Everyday, Collecting and Prototypes.' },
   { prefix: 'L', name: 'Learn', shelves: ['learn'], text: 'School science and maths activities, Class 8 to 12.' },
 ] as const;
 export const codePrefix = (shelf: string) => CODES.find((c) => (c.shelves as readonly string[]).includes(shelf))?.prefix ?? 'T';

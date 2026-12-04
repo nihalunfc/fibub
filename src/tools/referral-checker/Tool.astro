@@ -1,0 +1,128 @@
+---
+// #T1081 Referral checker: is a specialist referral complete before it is sent? Paperwork only, no diagnosis.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import RegionRules from '../../components/health/RegionRules.astro';
+import LocalModel from '../../components/health/LocalModel.astro';
+import { SPECIALTIES } from '../../lib/health/referral';
+---
+<div class="ax rc">
+  <p class="note warn rc-warn">Checks that a referral has what specialists usually ask for. It does not look at the patient or suggest a diagnosis. The receiving clinic's own form always wins.</p>
+
+  <RegionRules kind="admin" />
+
+  <div class="ax-card">
+    <h2>1. The referral</h2>
+    <label>Specialty <select class="rc-spec">{SPECIALTIES.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+    <label class="rc-letter">Paste the letter (optional; it stays on this device)
+      <textarea class="rc-text" rows="9" placeholder="Dear Dr ..., please assess Mrs A (DOB 1960-04-02, health card ...) for ..." data-nokit></textarea>
+    </label>
+    <p class="ax-help">Items whose words appear in the letter are ticked for you. That is a hint, not a check of meaning: untick anything that is not really there, and tick what you will add.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Checklist</h2>
+    <div class="rc-list"></div>
+  </div>
+
+  <div class="ax-card rc-res" aria-live="polite">
+    <h2>3. Result</h2>
+    <p class="ax-big rc-big"></p>
+    <p class="rc-band"></p>
+    <div class="rc-miss"></div>
+    <div class="ax-row"><button type="button" class="btn secondary small rc-copy">Copy the missing items</button><span class="rc-copied ax-help" role="status"></span></div>
+    <Downloads label="Save the checklist" />
+  </div>
+
+  <LocalModel title="Ask MedGemma 2 what is missing" button="Check the letter" note="Sends the specialty and your pasted letter to the model on your own computer only, and asks it to list missing or unclear information. It is told not to diagnose." />
+</div>
+
+<style is:inline>
+  .rc-warn { margin: 0; }
+  .rc .rc-letter { margin-top: 10px; }
+  .rc-list { display: grid; gap: 0; }
+  .rc .rc-item { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 8px 2px; border-top: 1px solid var(--line); color: var(--ink); font-size: 15px; cursor: pointer; }
+  .rc .rc-item:first-child { border-top: 0; }
+  .rc-item input { margin-top: 3px; }
+  .rc-item small { grid-column: 2; color: var(--muted); font-size: 13px; }
+  .rc-item .ax-pill { margin-left: 6px; }
+  .rc-grp { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 2px; }
+  .rc-grp:first-child { margin-top: 0; }
+  .rc-miss ul { margin: 6px 0 10px; padding-left: 20px; font-size: 15px; display: grid; gap: 4px; }
+</style>
+
+<script>
+  import { itemsFor, scan, score, specialtyById, COMMON } from '../../lib/health/referral';
+  import { regionById } from '../../lib/health/regions';
+  import { wireDownloads } from '../../lib/report';
+  import { wireLocalModel } from '../../lib/health/ollama';
+
+  const root = document.querySelector<HTMLElement>('.rc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const spec = q<HTMLSelectElement>('.rc-spec'), text = q<HTMLTextAreaElement>('.rc-text'), list = q('.rc-list');
+  const manual = new Map<string, boolean>(); // the user's own ticks win over the scan
+  let healthId = 'health number';
+
+  function render() {
+    const items = itemsFor(spec.value), found = scan(text.value, items);
+    list.innerHTML = '';
+    const groups = [['Every referral', items.filter((i) => COMMON.includes(i))], [specialtyById(spec.value).name, items.filter((i) => !COMMON.includes(i))]] as const;
+    for (const [name, its] of groups) {
+      if (!its.length) continue;
+      const h = document.createElement('p'); h.className = 'rc-grp'; h.textContent = name; list.append(h);
+      for (const it of its) {
+        const lab = document.createElement('label'); lab.className = 'rc-item';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.id = it.id; cb.name = 'rc-' + it.id;
+        cb.checked = manual.has(it.id) ? manual.get(it.id)! : found.has(it.id);
+        const t = document.createElement('span'); t.textContent = it.id === 'pt-id' ? `Patient name, date of birth and ${healthId}` : it.label;
+        if (found.has(it.id) && !manual.has(it.id)) { const p = document.createElement('span'); p.className = 'ax-pill good'; p.textContent = 'found in letter'; t.append(p); }
+        const why = document.createElement('small'); why.textContent = it.why;
+        lab.append(cb, t, why); list.append(lab);
+      }
+    }
+    result();
+  }
+
+  let report: { title: string; facts?: [string, string][]; text?: string[] }[] = [];
+  function result() {
+    const items = itemsFor(spec.value);
+    const have = new Set([...list.querySelectorAll<HTMLInputElement>('input:checked')].map((c) => c.dataset.id!));
+    const s = score(items, have);
+    q('.rc-big').textContent = `${s.done} of ${s.total} covered`;
+    const band = q('.rc-band'); band.innerHTML = '';
+    const pill = document.createElement('span');
+    pill.className = 'ax-pill ' + (s.missing.length === 0 ? 'good' : s.pct >= 75 ? 'warn' : 'bad');
+    pill.textContent = s.missing.length === 0 ? 'Ready to send' : s.pct >= 75 ? 'Nearly there' : 'Likely to be sent back';
+    band.append(pill, s.missing.length ? ' Add the items below, or say why they do not apply.' : ' Every item is covered.');
+    const miss = q('.rc-miss'); miss.innerHTML = '';
+    if (s.missing.length) { const ul = document.createElement('ul'); for (const m of s.missing) { const li = document.createElement('li'); li.textContent = labelOf(m.id, m.label); ul.append(li); } miss.append(ul); }
+    report = [
+      { title: 'Referral', facts: [['Specialty', specialtyById(spec.value).name], ['Covered', `${s.done} of ${s.total}`]] },
+      { title: 'Still missing', text: s.missing.length ? s.missing.map((m) => '• ' + labelOf(m.id, m.label)) : ['Nothing: every item is covered.'] },
+      { title: 'Note', text: ['Checks paperwork only, not the patient. The receiving clinic’s own form wins. Made with fibub.com Referral checker; nothing was uploaded.'] },
+    ];
+  }
+  const labelOf = (id: string, l: string) => (id === 'pt-id' ? `Patient name, date of birth and ${healthId}` : l);
+
+  list.addEventListener('change', (e) => { const cb = e.target as HTMLInputElement; if (cb.dataset.id) { manual.set(cb.dataset.id, cb.checked); render(); } });
+  spec.addEventListener('change', render);
+  let t: number | undefined; text.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(render, 250); });
+  const setRegion = (id?: string) => { healthId = regionById(id)?.healthId ?? 'health number'; };
+  document.addEventListener('fibub:region', (e) => { setRegion((e as CustomEvent).detail); render(); });
+  setRegion(document.querySelector<HTMLElement>('.hr')?.dataset.current);
+
+  q('.rc-copy').addEventListener('click', async () => {
+    const miss = [...q('.rc-miss').querySelectorAll('li')].map((li) => '- ' + li.textContent).join('\n');
+    try { await navigator.clipboard.writeText(miss ? `Still needed for this referral:\n${miss}` : 'Referral complete.'); q('.rc-copied').textContent = 'Copied.'; } catch { q('.rc-copied').textContent = 'Copy did not work in this browser.'; }
+  });
+
+  wireDownloads(q('.dl'), () => ({ title: 'Referral checklist', file: 'referral-checklist', sections: report }));
+  wireLocalModel(q('.lm'), () => {
+    if (text.value.trim().length < 40) return { error: 'Paste the referral letter first.' };
+    return {
+      system: 'You check specialist referral letters for completeness. You never diagnose, never suggest treatment, never judge urgency yourself. List only information that is missing, unclear or inconsistent, as short bullet points, each with one line on why a specialist would want it. If something is fine, do not mention it.',
+      user: `Specialty: ${specialtyById(spec.value).name}\nRegion: ${root.querySelector<HTMLElement>('.hr')?.dataset.current ?? 'unknown'}\n\nReferral letter:\n"""\n${text.value.slice(0, 12000)}\n"""`,
+    };
+  });
+  render();
+</script>

@@ -5,7 +5,7 @@
 // Documents pages are opt-in (an element with data-kit inside the tool) and share only settings: drop-downs,
 // numbers, sliders, ticks and choices, never typed text, dates or file contents.
 
-const SHELVES = ['money', 'everyday', 'vehicles', 'collecting', 'documents', 'science', 'learn'];
+const SHELVES = ['money', 'everyday', 'vehicles', 'collecting', 'documents', 'science', 'learn', 'prototypes'];
 // Practice questions are fresh each visit, so their answer boxes and marks never go in a link or a copied result.
 const QUIZ = '[data-nokit], [class*="quiz"], [class*="lq-"], [class^="lq"]';
 const shelf = document.documentElement.dataset.shelf || '';
