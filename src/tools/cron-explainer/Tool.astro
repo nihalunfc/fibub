@@ -1,0 +1,93 @@
+---
+// #T1088 Cron explainer
+---
+<div class="tool-ui cr">
+  <section class="panel">
+    <label>Cron line
+      <input class="cr-in" type="text" value="*/15 9-17 * * 1-5" spellcheck="false" autocomplete="off" />
+    </label>
+    <div class="cr-fields" aria-hidden="true"><span>minute<br />0-59</span><span>hour<br />0-23</span><span>day of month<br />1-31</span><span>month<br />1-12</span><span>day of week<br />0-6 (Sun=0)</span></div>
+    <div class="cr-build">
+      <p class="cr-hint">Or build it with the lists below. Each box sets one field.</p>
+      <div class="cr-grid">
+        <label>Minute<input data-f="0" value="*/15" spellcheck="false" /></label>
+        <label>Hour<input data-f="1" value="9-17" spellcheck="false" /></label>
+        <label>Day of month<input data-f="2" value="*" spellcheck="false" /></label>
+        <label>Month<input data-f="3" value="*" spellcheck="false" /></label>
+        <label>Day of week<input data-f="4" value="1-5" spellcheck="false" /></label>
+      </div>
+    </div>
+    <label>Ready-made lines
+      <select class="cr-pre"><option value="">Choose one...</option></select>
+    </label>
+  </section>
+  <p class="cr-say" aria-live="polite"></p>
+  <section class="panel cr-runs-box">
+    <div class="cr-bar"><h3>Next 10 run times</h3><span class="cr-btns"><button type="button" class="btn cr-copy">Copy times</button><button type="button" class="btn cr-copyl">Copy cron line</button></span></div>
+    <p class="cr-hint cr-tz"></p>
+    <ol class="cr-runs"></ol>
+  </section>
+</div>
+
+<style is:inline>
+  .cr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cr .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .cr h3 { margin: 0; font-size: 16px; }
+  .cr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cr input, .cr select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; }
+  .cr-in { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 18px !important; }
+  .cr input:focus, .cr select:focus { border-color: var(--accent); outline: none; }
+  .cr-fields { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.3; }
+  .cr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .cr-grid input { font-family: ui-monospace, monospace; }
+  .cr-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .cr-say { margin: 0; font-weight: 600; font-size: 18px; overflow-wrap: anywhere; }
+  .cr-say.err { color: var(--bad); font-size: 16px; }
+  .cr-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .cr-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cr .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; width: auto; }
+  .cr .btn:hover { border-color: var(--accent); }
+  .cr-runs { margin: 0; padding-left: 26px; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+  .cr-runs .rel { color: var(--muted); font-size: 13px; }
+</style>
+
+<script>
+  import { parseCron, explain, nextRuns, CronError } from '../../lib/dev/cron';
+  import { copyText } from '../../lib/dev/ui';
+  const root = document.querySelector('.cr') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLInputElement>('.cr-in'), say = $('.cr-say'), runs = $('.cr-runs'), tz = $('.cr-tz'), pre = $<HTMLSelectElement>('.cr-pre');
+  const boxes = [...root.querySelectorAll<HTMLInputElement>('.cr-grid input')];
+  const PRESETS: [string, string][] = [['Every minute', '* * * * *'], ['Every 5 minutes', '*/5 * * * *'], ['Every hour', '0 * * * *'], ['Every day at midnight', '0 0 * * *'], ['Every day at 6:30 AM', '30 6 * * *'], ['Weekdays at 9 AM', '0 9 * * 1-5'], ['Every Monday at 8 AM', '0 8 * * 1'], ['First of the month at 2:30 AM', '30 2 1 * *'], ['Every 6 hours', '0 */6 * * *'], ['Twice a day, 9 AM and 5 PM', '0 9,17 * * *'], ['@weekly (Sunday midnight)', '@weekly'], ['Every January 1st', '0 0 1 1 *']];
+  PRESETS.forEach(([n, v]) => { const o = document.createElement('option'); o.value = v; o.textContent = `${n}   (${v})`; pre.append(o); });
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'your device time zone';
+  tz.textContent = `Times are in your time zone (${zone}), starting from now.`;
+  let times = '';
+  const fmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  function rel(d: Date, now: Date) {
+    const m = Math.round((d.getTime() - now.getTime()) / 60000);
+    if (m < 60) return `in ${m} min`; if (m < 1440) return `in ${Math.floor(m / 60)} h ${m % 60} min`;
+    const dd = Math.floor(m / 1440); return `in ${dd} day${dd === 1 ? '' : 's'}`;
+  }
+  function run(fromBoxes = false) {
+    if (fromBoxes) inp.value = boxes.map((b) => b.value.trim() || '*').join(' ');
+    try {
+      const c = parseCron(inp.value);
+      say.className = 'cr-say'; say.textContent = explain(c);
+      if (!fromBoxes) { const f = inp.value.trim().startsWith('@') ? null : inp.value.trim().split(/\s+/); if (f && f.length === 5) boxes.forEach((b, i) => (b.value = f[i])); }
+      const now = new Date(); const r = nextRuns(c, now, 10);
+      runs.textContent = '';
+      if (!r.length) { const li = document.createElement('li'); li.textContent = 'This line never runs (for example, 31 February). Check the day and month.'; runs.append(li); times = ''; return; }
+      r.forEach((d) => { const li = document.createElement('li'); li.append(fmt.format(d) + ' '); const s = document.createElement('span'); s.className = 'rel'; s.textContent = '(' + rel(d, now) + ')'; li.append(s); runs.append(li); });
+      times = r.map((d) => fmt.format(d)).join('\n');
+    } catch (e: any) {
+      say.className = 'cr-say err'; say.textContent = e instanceof CronError ? e.message + '.' : 'Could not read this line.'; runs.textContent = ''; times = '';
+    }
+  }
+  inp.addEventListener('input', () => run(false));
+  boxes.forEach((b) => b.addEventListener('input', () => run(true)));
+  pre.addEventListener('change', () => { if (pre.value) { inp.value = pre.value; run(false); } });
+  $('.cr-copy').addEventListener('click', () => { if (times) copyText(times, say); else say.textContent = 'There are no run times to copy yet.'; });
+  $('.cr-copyl').addEventListener('click', () => copyText(inp.value.trim(), null));
+  run(false);
+</script>

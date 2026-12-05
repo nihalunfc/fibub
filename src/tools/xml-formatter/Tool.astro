@@ -1,0 +1,93 @@
+---
+// #T1087 XML formatter
+const xml_in = '<?xml version="1.0" encoding="UTF-8"?><catalog><book id="1"><title>A &amp; B</title><price>9.5</price></book><book id="2"><title>C</title><note/></book></catalog>';
+---
+<div class="tool-ui xf">
+  <section class="panel">
+    <label>Paste your XML
+      <textarea class="xf-in" rows="9" spellcheck="false" autocomplete="off">{xml_in}</textarea>
+    </label>
+    <div class="xf-opts">
+      <label>Indent
+        <select class="xf-ind"><option value="2" selected>2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
+      </label>
+      <label class="xf-chk"><input type="checkbox" class="xf-nc" /> Remove comments</label>
+    </div>
+    <div class="xf-btns" role="group" aria-label="What to do">
+      <button type="button" class="btn xf-m on" data-m="pretty">Pretty-print</button>
+      <button type="button" class="btn xf-m" data-m="min">Minify</button>
+    </div>
+    <p class="xf-hint">Pretty-print puts each tag on its own line, indented. Minify removes the spacing between tags. Either way the file is checked first.</p>
+  </section>
+  <p class="xf-say" aria-live="polite"></p>
+  <section class="panel">
+    <div class="xf-bar"><h3>Result</h3><span class="xf-btns"><button type="button" class="btn xf-copy">Copy result</button><button type="button" class="btn xf-dl">Download .xml</button><button type="button" class="btn xf-clear">Clear</button></span></div>
+    <pre class="xf-out"></pre>
+  </section>
+</div>
+
+<style is:inline>
+  .xf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .xf .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .xf h3 { margin: 0; font-size: 16px; }
+  .xf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .xf textarea, .xf select { font: inherit; font-size: 14px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; }
+  .xf textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+  .xf textarea:focus, .xf select:focus { border-color: var(--accent); outline: none; }
+  .xf-opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+  .xf-opts select { width: auto; }
+  .xf .xf-chk { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 44px; }
+  .xf-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .xf .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .xf .btn:hover { border-color: var(--accent); }
+  .xf .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .xf-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .xf-say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .xf-say.err { color: var(--bad); }
+  .xf-say button { font: inherit; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 6px 2px; }
+  .xf-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .xf-out { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 460px; overflow: auto; }
+  .xf-out .caret { color: var(--bad); font-weight: 700; }
+</style>
+
+<script>
+  import { formatXml, minifyXml, tokenize, stats, XmlError, lineCol } from '../../lib/dev/xml';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.xf') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLTextAreaElement>('.xf-in'), say = $('.xf-say'), out = $('.xf-out');
+  const ind = $<HTMLSelectElement>('.xf-ind'), nc = $<HTMLInputElement>('.xf-nc');
+  let mode = 'pretty', result = '';
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+  function fail(text: string, msg: string, pos: number) {
+    const { line, col } = lineCol(text, pos);
+    say.className = 'xf-say err'; say.textContent = `Broken at line ${line}, column ${col}: ${msg}. `;
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Go to it';
+    b.onclick = () => { inp.focus(); inp.setSelectionRange(pos, Math.min(text.length, pos + 1)); }; say.append(b);
+    const lines = text.split('\n'), from = Math.max(0, line - 3);
+    const ctx = lines.slice(from, line).map((l, i) => `${String(from + i + 1).padStart(4)} | ${l.length > 140 ? l.slice(0, 140) + '...' : l}`);
+    out.innerHTML = esc(ctx.join('\n')) + `\n<span class="caret">${' '.repeat(7 + Math.min(col - 1, 140))}^ here</span>`; result = '';
+  }
+  function run() {
+    const text = inp.value;
+    if (!text.trim()) { say.className = 'xf-say'; say.textContent = 'Paste or type XML above and the result shows here.'; out.textContent = ''; result = ''; return; }
+    try {
+      tokenize(text);
+      const doc = new DOMParser().parseFromString(text, 'application/xml');
+      const pe = doc.querySelector('parsererror');
+      if (pe) { const m = /line\s*(?:number\s*)?(\d+)[^\d]+(\d+)/i.exec(pe.textContent || ''); const lines = text.split('\n'); const pos = m ? lines.slice(0, +m[1] - 1).reduce((s, l) => s + l.length + 1, 0) + (+m[2] - 1) : 0; fail(text, (pe.textContent || 'The browser could not read this XML').split('\n').find((l) => l.trim() && !/^This page|^Below is|^XML Parsing Error/i.test(l.trim()))?.trim().replace(/^error on line \d+ at column \d+:\s*/i, '') || 'The browser could not read this XML', pos); return; }
+      const dc = nc.checked, tab = ind.value === 'tab' ? '\t' : ' '.repeat(Number(ind.value));
+      result = mode === 'min' ? minifyXml(text, dc) : formatXml(text, tab, dc);
+      out.textContent = result;
+      const s = stats(text);
+      say.className = 'xf-say';
+      say.textContent = `Valid XML: ${s.el} element${s.el === 1 ? '' : 's'}, ${s.attrs} attribute${s.attrs === 1 ? '' : 's'}, ${s.depth} level${s.depth === 1 ? '' : 's'} deep. ${result.split('\n').length} line${result.includes('\n') ? 's' : ''}, ${new Blob([result]).size} bytes.`;
+    } catch (e: any) { if (e instanceof XmlError) fail(text, e.message, e.pos); else { say.className = 'xf-say err'; say.textContent = 'Could not read this XML: ' + e.message; } }
+  }
+  root.querySelectorAll<HTMLElement>('.xf-m').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m!; root.querySelectorAll('.xf-m').forEach((x) => x.classList.toggle('on', x === b)); run(); }));
+  [inp, ind, nc].forEach((e) => e.addEventListener('input', run));
+  $('.xf-copy').addEventListener('click', () => { if (result) copyText(result, say); else say.textContent = 'There is nothing to copy yet.'; });
+  $('.xf-dl').addEventListener('click', () => { if (result) saveText('formatted.xml', result, 'application/xml'); else say.textContent = 'There is nothing to download yet.'; });
+  $('.xf-clear').addEventListener('click', () => { inp.value = ''; run(); inp.focus(); });
+  run();
+</script>

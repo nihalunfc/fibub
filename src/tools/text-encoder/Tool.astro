@@ -1,0 +1,106 @@
+---
+// #T1090 Text encoder
+const te_text = 'Héllo €';
+---
+<div class="tool-ui te">
+  <section class="panel">
+    <div class="te-dir" role="group" aria-label="Direction">
+      <button type="button" class="btn te-d on" data-d="enc">Text to code</button>
+      <button type="button" class="btn te-d" data-d="dec">Code to text</button>
+    </div>
+    <label class="te-lab">Your text or code
+      <textarea class="te-in" rows="5" spellcheck="false" autocomplete="off">{te_text}</textarea>
+    </label>
+    <div class="te-opts">
+      <label class="te-fmt" hidden>The code is
+        <select class="te-kind"><option value="auto" selected>Detect it</option><option value="entities">HTML entities</option><option value="uplus">Unicode code points (U+)</option><option value="binary">Binary bytes</option><option value="hex">Hex bytes</option><option value="decimal">Decimal bytes</option></select>
+      </label>
+      <label class="te-chk te-encopt"><input type="checkbox" class="te-names" checked /> Use names like &amp;copy; in HTML</label>
+      <label class="te-chk te-encopt"><input type="checkbox" class="te-all" /> Encode every character in HTML</label>
+    </div>
+    <p class="te-hint te-encopt">Bytes are UTF-8, the encoding nearly every website and file uses: letters like A take 1 byte, accented letters 2, the euro sign 3, emoji 4.</p>
+    <button type="button" class="btn te-clear">Clear</button>
+  </section>
+  <p class="te-say" aria-live="polite"></p>
+  <section class="panel te-encout"></section>
+  <section class="panel te-decout" hidden>
+    <div class="te-bar"><h3>Text</h3><button type="button" class="btn te-copyd">Copy text</button></div>
+    <pre class="te-dtxt"></pre>
+  </section>
+</div>
+
+<style is:inline>
+  .te { display: grid; gap: 14px; margin-bottom: 32px; }
+  .te .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .te h3 { margin: 0; font-size: 16px; }
+  .te label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .te textarea, .te select { font: inherit; font-size: 14px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; }
+  .te textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; font-size: 15px; }
+  .te textarea:focus, .te select:focus { border-color: var(--accent); outline: none; }
+  .te-dir, .te-opts { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: end; }
+  .te .te-chk { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 44px; }
+  .te .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; width: auto; justify-self: start; }
+  .te .btn:hover { border-color: var(--accent); }
+  .te .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .te-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .te-say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .te-say.err { color: var(--bad); }
+  .te [hidden] { display: none; }
+  .te-row { display: grid; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .te-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .te-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .te-code, .te-dtxt { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 200px; overflow: auto; }
+</style>
+
+<script>
+  import { toEntities, toUPlus, toBin, toHex, toDec, decode, detect, bytes, cps, EncError, type Kind } from '../../lib/dev/encode';
+  import { copyText } from '../../lib/dev/ui';
+  const root = document.querySelector('.te') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLTextAreaElement>('.te-in'), say = $('.te-say'), encOut = $('.te-encout'), decOut = $('.te-decout'), dtxt = $('.te-dtxt');
+  const kind = $<HTMLSelectElement>('.te-kind'), names = $<HTMLInputElement>('.te-names'), all = $<HTMLInputElement>('.te-all');
+  let dir = 'enc', decoded = '';
+  const NAME: Record<string, string> = { entities: 'HTML entities', uplus: 'Unicode code points', binary: 'binary', hex: 'hex', decimal: 'decimal' };
+  function enc() {
+    const t = inp.value;
+    encOut.textContent = '';
+    if (!t) { say.className = 'te-say'; say.textContent = 'Type some text and its codes appear here.'; return; }
+    const n = cps(t).length, b = bytes(t).length;
+    say.className = 'te-say'; say.textContent = `${n} character${n === 1 ? '' : 's'} (code points), ${b} byte${b === 1 ? '' : 's'} in UTF-8.`;
+    const rows: [string, string][] = [['HTML entities', toEntities(t, names.checked, all.checked)], ['Unicode code points', toUPlus(t)], ['Binary (UTF-8 bytes)', toBin(t)], ['Hex (UTF-8 bytes)', toHex(t)], ['Decimal (UTF-8 bytes)', toDec(t)]];
+    for (const [k, v] of rows) {
+      const r = document.createElement('div'); r.className = 'te-row';
+      const bar = document.createElement('div'); bar.className = 'te-bar';
+      const h = document.createElement('h3'); h.textContent = k;
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Copy'; btn.addEventListener('click', () => copyText(v, say));
+      bar.append(h, btn);
+      const pre = document.createElement('pre'); pre.className = 'te-code'; pre.textContent = v;
+      r.append(bar, pre); encOut.append(r);
+    }
+  }
+  function dec() {
+    const t = inp.value; decoded = ''; dtxt.textContent = '';
+    if (!t.trim()) { say.className = 'te-say'; say.textContent = 'Paste codes (like 48 c3 a9 or U+0048 U+00E9 or &eacute;) and the text appears here.'; return; }
+    try {
+      const k = (kind.value === 'auto' ? detect(t) : kind.value) as Kind;
+      decoded = decode(t, k); dtxt.textContent = decoded;
+      say.className = 'te-say'; say.textContent = `Read as ${NAME[k]}${kind.value === 'auto' ? ' (detected)' : ''}: ${cps(decoded).length} character${cps(decoded).length === 1 ? '' : 's'}.`;
+    } catch (e: any) { say.className = 'te-say err'; say.textContent = (e instanceof EncError ? e.message : 'Could not read that') + '.'; }
+  }
+  function run() {
+    const isEnc = dir === 'enc';
+    encOut.hidden = !isEnc; decOut.hidden = isEnc;
+    root.querySelectorAll<HTMLElement>('.te-encopt').forEach((e) => (e.hidden = !isEnc)); $('.te-fmt').hidden = isEnc;
+    $('.te-lab').firstChild!.textContent = isEnc ? 'Your text' : 'Your code';
+    isEnc ? enc() : dec();
+  }
+  root.querySelectorAll<HTMLElement>('.te-d').forEach((b) => b.addEventListener('click', () => {
+    const was = dir; dir = b.dataset.d!; root.querySelectorAll('.te-d').forEach((x) => x.classList.toggle('on', x === b));
+    if (was !== dir) inp.value = dir === 'dec' ? (inp.value ? toHex(inp.value) : '') : (decoded || inp.value);
+    run();
+  }));
+  [inp, kind, names, all].forEach((e) => e.addEventListener('input', run));
+  $('.te-copyd').addEventListener('click', () => { if (decoded) copyText(decoded, say); else say.textContent = 'There is nothing to copy yet.'; });
+  $('.te-clear').addEventListener('click', () => { inp.value = ''; run(); inp.focus(); });
+  run();
+</script>

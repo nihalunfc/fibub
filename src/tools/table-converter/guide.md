@@ -12,7 +12,7 @@ order: 804
 icon: table
 works: offline
 updated: 2026-11-09
-related: [equation-converter, plot-maker, sql-playground, file-converter, bibtex-cleaner, scientific-notation-formatter, data-cleaner, science-file-converter, csv-profiler]
+related: [equation-converter, plot-maker, sql-playground, file-converter, bibtex-cleaner, scientific-notation-formatter, data-cleaner, science-file-converter, csv-profiler, config-converter, mock-data-maker]
 sources:
   - "The table reader, rounding and the LaTeX, Markdown and HTML writers are written by fibub. Rounding is checked in the tests against Python's decimal module on 3,000 random numbers; the LaTeX output is compiled with pdflatex (booktabs and siunitx packages) and the HTML and Markdown are read back with pandas and python-markdown."
   - "The example table is made up."

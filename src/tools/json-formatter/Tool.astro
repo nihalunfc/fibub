@@ -1,0 +1,145 @@
+---
+// #T1084 JSON formatter
+const jf_in = "{\"name\":\"fibub\",\"tags\":[\"free\",\"private\"],\"size\":{\"w\":10,\"h\":2.5},\"live\":true,\"note\":null}";
+---
+<div class="tool-ui jf">
+  <section class="panel">
+    <label>Paste your JSON
+      <textarea class="jf-in" rows="9" spellcheck="false" autocomplete="off">{jf_in}</textarea>
+    </label>
+    <div class="jf-opts">
+      <label>Indent
+        <select class="jf-ind"><option value="2" selected>2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
+      </label>
+      <label class="jf-chk"><input type="checkbox" class="jf-sort" /> Sort keys A to Z</label>
+    </div>
+    <div class="jf-btns" role="group" aria-label="What to do">
+      <button type="button" class="btn jf-m on" data-m="pretty">Pretty-print</button>
+      <button type="button" class="btn jf-m" data-m="min">Minify</button>
+      <button type="button" class="btn jf-m" data-m="esc">Escape as string</button>
+      <button type="button" class="btn jf-m" data-m="unesc">Unescape string</button>
+    </div>
+    <p class="jf-hint">Pretty-print adds line breaks and indents. Minify removes every space. Escape turns the text into one quoted JSON string. Unescape does the reverse.</p>
+  </section>
+  <p class="jf-say" aria-live="polite"></p>
+  <section class="panel jf-res">
+    <div class="jf-bar"><h3>Result</h3><span class="jf-btns2">
+      <button type="button" class="btn jf-copy">Copy result</button>
+      <button type="button" class="btn jf-dl">Download</button>
+      <button type="button" class="btn jf-ex">Example</button>
+      <button type="button" class="btn jf-clear">Clear</button></span></div>
+    <pre class="jf-out"></pre>
+  </section>
+  <section class="panel jf-treebox">
+    <h3>Tree view</h3>
+    <p class="jf-hint">Tap an arrow to fold or open. <button type="button" class="jf-link jf-open">Open all</button> · <button type="button" class="jf-link jf-fold">Fold all</button></p>
+    <div class="jf-tree"></div>
+  </section>
+</div>
+
+<style is:inline>
+  .jf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .jf .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .jf h3 { margin: 0; font-size: 16px; }
+  .jf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .jf textarea, .jf select { font: inherit; font-size: 14px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; }
+  .jf textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; }
+  .jf textarea:focus, .jf select:focus { border-color: var(--accent); outline: none; }
+  .jf-opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+  .jf-opts select { width: auto; }
+  .jf .jf-chk { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 44px; }
+  .jf-btns, .jf-btns2 { display: flex; flex-wrap: wrap; gap: 8px; }
+  .jf .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .jf .btn:hover { border-color: var(--accent); }
+  .jf .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .jf-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .jf-link { font: inherit; background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 8px 2px; cursor: pointer; }
+  .jf-say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .jf-say.err { color: var(--bad); }
+  .jf-say button { font: inherit; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 6px 2px; }
+  .jf-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .jf-out { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+  .jf-out .ctx { display: block; }
+  .jf-out .caret { color: var(--bad); font-weight: 700; }
+  .jf-tree { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+  .jf-tree details { margin-left: 14px; }
+  .jf-tree > details { margin-left: 0; }
+  .jf-tree summary { cursor: pointer; list-style: none; padding: 3px 0; min-height: 24px; }
+  .jf-tree summary::-webkit-details-marker { display: none; }
+  .jf-tree summary::before { content: "\25B8"; display: inline-block; width: 1.1em; color: var(--accent); }
+  .jf-tree details[open] > summary::before { content: "\25BE"; }
+  .jf-tree .leaf { margin-left: 14px; padding: 2px 0; }
+  .jf-tree .k { color: var(--accent); }
+  .jf-tree .n { color: var(--muted); }
+  .jf-tree .s { color: var(--ink); }
+</style>
+
+<script>
+  import { tryParse, sortKeys } from '../../lib/dev/json';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.jf') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLTextAreaElement>('.jf-in'), say = $('.jf-say'), out = $('.jf-out'), tree = $('.jf-tree');
+  const ind = $<HTMLSelectElement>('.jf-ind'), sortEl = $<HTMLInputElement>('.jf-sort');
+  let mode = 'pretty', result = '';
+  const EX = inp.value;
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+  const short = (v: any) => (typeof v === 'string' ? '"' + (v.length > 120 ? v.slice(0, 120) + '...' : v) + '"' : String(v));
+  function build(v: any, key: string | null, depth: number): string {
+    const kk = key === null ? '' : `<span class="k">${esc(JSON.stringify(key))}</span>: `;
+    if (v && typeof v === 'object') {
+      const arr = Array.isArray(v), ks = Object.keys(v);
+      const o = arr ? '[' : '{', c = arr ? ']' : '}';
+      if (!ks.length) return `<div class="leaf">${kk}${o}${c}</div>`;
+      const kids = ks.slice(0, 500).map((k) => build(v[k], arr ? null : k, depth + 1)).join('');
+      const more = ks.length > 500 ? `<div class="leaf n">... ${ks.length - 500} more</div>` : '';
+      return `<details${depth < 2 ? ' open' : ''}><summary>${kk}${o} <span class="n">${ks.length} ${arr ? 'item' : 'key'}${ks.length === 1 ? '' : 's'}</span></summary>${kids}${more}</details>`;
+    }
+    return `<div class="leaf">${kk}<span class="${typeof v === 'string' ? 's' : 'n'}">${esc(short(v))}</span></div>`;
+  }
+  function showError(text: string, r: { message: string; pos: number; line: number; col: number }) {
+    say.className = 'jf-say err';
+    say.innerHTML = '';
+    say.append(`Mistake at line ${r.line}, column ${r.col}: ${r.message}. `);
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Go to it';
+    b.onclick = () => { inp.focus(); inp.setSelectionRange(r.pos, Math.min(text.length, r.pos + 1)); };
+    say.append(b);
+    const lines = text.split('\n'); const from = Math.max(0, r.line - 3);
+    const ctx = lines.slice(from, r.line).map((l, i) => `${String(from + i + 1).padStart(4)} | ${l.length > 140 ? l.slice(0, 140) + '...' : l}`);
+    out.innerHTML = esc(ctx.join('\n')) + `\n<span class="caret">${' '.repeat(7 + Math.min(r.col - 1, 140))}^ here</span>`;
+    tree.textContent = 'Fix the mistake to see the tree.'; result = '';
+  }
+  function run() {
+    const text = inp.value;
+    if (!text.trim()) { say.className = 'jf-say'; say.textContent = 'Paste or type JSON above and the result shows here.'; out.textContent = ''; tree.textContent = ''; result = ''; return; }
+    if (mode === 'esc') {
+      result = JSON.stringify(text); out.textContent = result; tree.textContent = 'Tree view is for the pretty-print and minify buttons.';
+      say.className = 'jf-say'; say.textContent = `Escaped: ${text.length} characters became one JSON string of ${result.length}.`; return;
+    }
+    if (mode === 'unesc') {
+      const t = text.trim();
+      const r = tryParse(t.startsWith('"') ? t : '"' + t.replace(/\n/g, '\\n') + '"');
+      if (!r.ok || typeof r.value !== 'string') { say.className = 'jf-say err'; say.textContent = r.ok ? 'That is not a JSON string.' : `Cannot unescape: ${r.message}.`; out.textContent = ''; result = ''; return; }
+      result = r.value; out.textContent = result; tree.textContent = 'Tree view is for the pretty-print and minify buttons.';
+      say.className = 'jf-say'; say.textContent = `Unescaped to ${result.length} characters.`; return;
+    }
+    const r = tryParse(text);
+    if (!r.ok) { showError(text, r); return; }
+    const v = sortEl.checked ? sortKeys(r.value) : r.value;
+    result = mode === 'min' ? JSON.stringify(v) : JSON.stringify(v, null, ind.value === 'tab' ? '\t' : Number(ind.value));
+    out.textContent = result;
+    const count = (x: any): number => (x && typeof x === 'object' ? 1 + Object.values(x).reduce((s: number, y) => s + count(y), 0) : 1);
+    say.className = 'jf-say';
+    say.textContent = `Valid JSON. ${result.split('\n').length} line${result.includes('\n') ? 's' : ''}, ${new Blob([result]).size} bytes${mode === 'min' ? ' minified' : ''} (the pasted text was ${new Blob([text]).size} bytes).`;
+    tree.innerHTML = count(v) > 20000 ? 'The tree view is skipped for very large JSON.' : build(v, null, 0);
+  }
+  root.querySelectorAll<HTMLElement>('.jf-m').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m!; root.querySelectorAll('.jf-m').forEach((x) => x.classList.toggle('on', x === b)); run(); }));
+  [inp, ind, sortEl].forEach((e) => e.addEventListener('input', run));
+  $('.jf-copy').addEventListener('click', () => { if (result) copyText(result, say); else say.textContent = 'There is nothing to copy yet.'; });
+  $('.jf-dl').addEventListener('click', () => { if (result) saveText(mode === 'pretty' || mode === 'min' ? 'formatted.json' : 'result.txt', result, 'application/json'); else say.textContent = 'There is nothing to download yet.'; });
+  $('.jf-ex').addEventListener('click', () => { inp.value = EX; run(); });
+  $('.jf-clear').addEventListener('click', () => { inp.value = ''; run(); inp.focus(); });
+  $('.jf-open').addEventListener('click', () => tree.querySelectorAll('details').forEach((d) => ((d as HTMLDetailsElement).open = true)));
+  $('.jf-fold').addEventListener('click', () => tree.querySelectorAll('details').forEach((d) => ((d as HTMLDetailsElement).open = false)));
+  run();
+</script>
