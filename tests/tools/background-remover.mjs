@@ -2,6 +2,7 @@
 export const path = '/everyday/background-remover/';
 export default async ({ page, check, BASE }) => {
   page.setDefaultTimeout(6000);
+  const vp = page.viewportSize(); await page.setViewportSize({ width: 375, height: 900 });
   await page.goto(`${BASE}/everyday/background-remover/`); await page.waitForTimeout(500);
   // A 200x150 white picture with a red disc (radius 40) at the centre and a soft grey shadow ring
   const b64 = await page.evaluate(async () => {
@@ -32,8 +33,8 @@ export default async ({ page, check, BASE }) => {
   // tolerance 100 removes everything (connected), keep brush paints back
   await page.fill('.br-tol', '100'); await page.dispatchEvent('.br-tol', 'input'); await page.waitForTimeout(200);
   check((await px(100, 75))[3] === 0, 'background-remover: tolerance 100 removes the whole picture');
-  await page.locator('.br-canvas').evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200); const box2 = await page.locator('.br-canvas').boundingBox();
   await page.click('[data-mode="erase"]'); await page.click('[data-mode="keep"]');
+  await page.locator('.br-canvas').evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200); const box2 = await page.locator('.br-canvas').boundingBox();
   await page.mouse.move(box2.x + box2.width / 2, box2.y + box2.height / 2); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(200);
   check((await px(100, 75))[3] === 255, 'background-remover: keep brush paints it back');
   // not an image
@@ -41,4 +42,5 @@ export default async ({ page, check, BASE }) => {
   await page.setInputFiles('.br-input', { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('hi') });
   await page.waitForTimeout(300);
   check((await page.textContent('.br-say')).includes('not a picture'), 'background-remover: text file gives a friendly message');
+  if (vp) await page.setViewportSize(vp);
 };

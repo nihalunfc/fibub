@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 export const path = '/everyday/collage-maker/';
 export default async ({ page, check, BASE }) => {
   page.setDefaultTimeout(15000);
+  const vp = page.viewportSize(); await page.setViewportSize({ width: 375, height: 900 });
   await page.goto(`${BASE}/everyday/collage-maker/`); await page.waitForTimeout(500);
   const files = [];
   for (const [n, col] of [['red', '#f00'], ['green', '#0f0'], ['blue', '#00f'], ['yellow', '#ff0']]) {
@@ -37,4 +38,5 @@ export default async ({ page, check, BASE }) => {
   await page.click('.cm-reset');
   await page.setInputFiles('.cm-input', files[0]); await page.waitForTimeout(300);
   check((await page.textContent('.cm-say')).includes('at least 2'), 'collage-maker: one photo asks for at least 2');
+  if (vp) await page.setViewportSize(vp);
 };
