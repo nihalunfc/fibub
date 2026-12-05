@@ -1,0 +1,153 @@
+---
+// #T1166 Commission
+---
+<div class="tool-ui cm">
+  <section class="panel">
+    <h3>Sales and pay</h3>
+    <div class="q-row">
+      <label>Sales for the period <input data-k="sales" inputmode="decimal" value="30000" /></label>
+      <label>How commission works
+        <select data-k="mode">
+          <option value="marg" selected>Tiers: each slice at its own rate</option>
+          <option value="whole">Tiers: whole amount at the rate reached</option>
+          <option value="flat">One flat rate</option>
+        </select>
+      </label>
+      <label class="cm-flat">Flat rate (%) <input data-k="flat" inputmode="decimal" value="5" /></label>
+      <label>Base pay for the period <input data-k="base" inputmode="decimal" value="0" /></label>
+    </div>
+    <div class="cm-tiers">
+      <p class="q-small">Tiers: a tier starts at the sales amount in the first box and pays the rate in the second.</p>
+      <div class="cm-rows"></div>
+      <div class="q-btns"><button type="button" class="cm-add">Add a tier</button></div>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="q-big cm-big"></p>
+    <p class="q-say cm-say"></p>
+    <div class="q-wrap"><table class="cm-t"><thead><tr><th>Tier</th><th>Sales in it</th><th>Rate</th><th>Commission</th></tr></thead><tbody></tbody></table></div>
+    <p class="cm-draw"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <h3>Sales needed for a pay target</h3>
+    <label>Pay you want for the period (base + commission) <input data-k="want" inputmode="decimal" value="3000" /></label>
+    <p class="cm-need"></p>
+  </section>
+  <details class="panel">
+    <summary>Draw against commission (optional)</summary>
+    <label>Draw paid in advance for the period <input data-k="draw" inputmode="decimal" value="0" /></label>
+    <p class="q-small">A draw is an advance on commission. Commission earned first covers the draw; anything above it is paid out. If you earn less than the draw, the difference is a shortfall (with a recoverable draw it is carried forward and taken from later commission).</p>
+  </details>
+  <div class="q-btns"><button type="button" class="q-main cm-copy">Copy result</button><button type="button" class="cm-reset">Reset</button></div>
+  <p class="q-fine">Commission plans differ between employers: use the rates and tier edges from your own plan or contract. Money amounts can be in any currency. Nothing you type leaves this page.</p>
+</div>
+
+
+<style is:inline>
+  .cm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cm .panel { padding: 16px; }
+  .cm h3 { font-size: 16px; margin: 0 0 10px; }
+  .cm .q-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .cm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cm input, .cm select, .cm textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .cm input:focus, .cm select:focus, .cm textarea:focus { border-color: var(--accent); outline: none; }
+  .cm .q-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cm button, .cm .q-file { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cm button.q-main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .cm .q-big { font-size: 24px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .cm .q-say, .cm .q-small { color: var(--muted); font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
+  .cm .q-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .cm p { margin: 4px 0; overflow-wrap: anywhere; }
+  .cm .q-wrap { overflow-x: auto; }
+  .cm table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cm th, .cm td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .cm tr.q-best td { font-weight: 700; background: var(--accent-soft); }
+  .cm details summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .cm .q-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .cm .q-ck input { width: auto; }
+
+.cm .cm-rows { display: grid; gap: 8px; margin: 8px 0; }
+.cm .cm-row { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 8px; align-items: end; }
+.cm .cm-row button { padding: 0; }
+</style>
+
+<script>
+  import { fmt, fmtN, num, copyText } from '../../lib/money/quick';
+  const root = document.querySelector('.cm') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  type Tier = { from: number; rate: number };
+  let tiers: [string, string][] = [['0', '3'], ['10000', '5'], ['25000', '8']];
+  let copy = '';
+  const readTiers = (): Tier[] | string => {
+    const t: Tier[] = [];
+    for (const [f, r] of tiers) { const from = num(f), rate = num(r); if (!Number.isFinite(from) || from < 0 || !Number.isFinite(rate) || rate < 0 || rate > 100) return 'Each tier needs a start of 0 or more and a rate from 0 to 100.'; t.push({ from, rate }); }
+    t.sort((a, b) => a.from - b.from);
+    for (let i = 1; i < t.length; i++) if (t[i].from === t[i - 1].from) return 'Two tiers start at the same amount. Give each a different start.';
+    return t.length ? t : 'Add at least one tier.';
+  };
+  const marg = (t: Tier[], s: number) => t.reduce((a, x, i) => { const hi = i + 1 < t.length ? t[i + 1].from : Infinity; return a + Math.max(0, Math.min(s, hi) - x.from) * x.rate / 100; }, 0);
+  const whole = (t: Tier[], s: number) => { let r = 0; for (const x of t) if (x.from <= s) r = x.rate; return s * r / 100; };
+  const needSales = (mode: string, t: Tier[], flat: number, need: number): number | null => {
+    if (need <= 0) return 0;
+    if (mode === 'flat') return flat > 0 ? need / (flat / 100) : null;
+    if (mode === 'marg') {
+      let left = need;
+      for (let i = 0; i < t.length; i++) { const hi = i + 1 < t.length ? t[i + 1].from : Infinity, r = t[i].rate / 100; if (r <= 0) continue; const cap = (hi - t[i].from) * r; if (left <= cap + 1e-9) return t[i].from + left / r; left -= cap; }
+      return null;
+    }
+    let best: number | null = null;
+    t.forEach((x, i) => { if (x.rate <= 0) return; const hi = i + 1 < t.length ? t[i + 1].from : Infinity; const s = Math.max(x.from, need / (x.rate / 100)); if (s < hi && (best === null || s < best)) best = s; });
+    return best;
+  };
+  const draw = () => {
+    const box = q('cm-rows'); box.innerHTML = '';
+    tiers.forEach((r, i) => {
+      const d = document.createElement('div'); d.className = 'cm-row';
+      d.innerHTML = '<label>From sales of <input data-t="0" inputmode="decimal" /></label><label>Rate (%) <input data-t="1" inputmode="decimal" /></label><button type="button" aria-label="Remove this tier">×</button>';
+      const [a, b] = Array.from(d.querySelectorAll('input')) as HTMLInputElement[]; a.value = r[0]; b.value = r[1];
+      a.addEventListener('input', () => { tiers[i][0] = a.value; calc(); }); b.addEventListener('input', () => { tiers[i][1] = b.value; calc(); });
+      (d.querySelector('button') as HTMLElement).addEventListener('click', () => { tiers.splice(i, 1); draw(); calc(); });
+      box.append(d);
+    });
+  };
+  const clearAll = (m: string) => { q('cm-big').textContent = ''; q('cm-say').textContent = m; (q('cm-t').querySelector('tbody') as HTMLElement).innerHTML = ''; q('cm-draw').textContent = ''; q('cm-need').textContent = ''; copy = ''; };
+  const calc = () => {
+    const mode = el('mode').value;
+    (root.querySelector('.cm-flat') as HTMLElement).style.display = mode === 'flat' ? '' : 'none';
+    (root.querySelector('.cm-tiers') as HTMLElement).style.display = mode === 'flat' ? 'none' : '';
+    const s = num(el('sales').value), flat = num(el('flat').value), base = num(el('base').value) || 0, dr = num(el('draw').value) || 0, want = num(el('want').value);
+    if (!Number.isFinite(s) || s < 0) return clearAll('Type the sales for the period (0 or more).');
+    if (base < 0 || dr < 0) return clearAll('Base pay and draw cannot be negative.');
+    let t: Tier[] = [];
+    if (mode === 'flat') { if (!Number.isFinite(flat) || flat < 0 || flat > 100) return clearAll('The flat rate is a percent from 0 to 100.'); }
+    else { const r = readTiers(); if (typeof r === 'string') return clearAll(r); t = r; }
+    const rows: string[][] = [];
+    let comm: number;
+    if (mode === 'flat') { comm = s * flat / 100; rows.push(['Everything', fmt(s), fmtN(flat, 2) + '%', fmt(comm)]); }
+    else if (mode === 'marg') {
+      comm = marg(t, s);
+      t.forEach((x, i) => { const hi = i + 1 < t.length ? t[i + 1].from : Infinity; const part = Math.max(0, Math.min(s, hi) - x.from); rows.push([`${fmtN(x.from, 0)}${hi === Infinity ? ' and up' : ' to ' + fmtN(hi, 0)}`, fmt(part), fmtN(x.rate, 2) + '%', fmt(part * x.rate / 100)]); });
+    } else {
+      comm = whole(t, s); let r = 0, from = 0; for (const x of t) if (x.from <= s) { r = x.rate; from = x.from; }
+      rows.push([r || from ? `Tier from ${fmtN(from, 0)}` : 'Below the first tier', fmt(s), fmtN(r, 2) + '%', fmt(comm)]);
+    }
+    const total = base + comm;
+    q('cm-big').textContent = `Commission ${fmt(comm)}`;
+    q('cm-say').textContent = `On sales of ${fmt(s)} that is an effective ${s > 0 ? fmtN(comm / s * 100, 2) : '0'}%. Total pay with ${fmt(base)} base: ${fmt(total)}.`;
+    const tb = q('cm-t').querySelector('tbody') as HTMLElement; tb.innerHTML = '';
+    for (const r of rows) { const tr = document.createElement('tr'); for (const x of r) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } tb.append(tr); }
+    q('cm-draw').textContent = dr > 0 ? (comm >= dr ? `Draw ${fmt(dr)} paid in advance; commission above the draw to pay: ${fmt(comm - dr)}.` : `Draw ${fmt(dr)} paid in advance; commission earned is ${fmt(dr - comm)} short of it (carried forward if the draw is recoverable).`) : '';
+    let need = '';
+    if (!Number.isFinite(want) || want < 0) need = 'Type the pay you want (0 or more) to see the sales needed.';
+    else { const ns = needSales(mode, t, flat, want - base); need = ns === null ? 'This plan cannot reach that pay: check that a rate is above 0.' : ns === 0 ? `Your base pay already covers ${fmt(want)}.` : `To reach ${fmt(want)} you need sales of about ${fmt(ns)}.`; }
+    q('cm-need').textContent = need;
+    copy = `${q('cm-big').textContent}. ${q('cm-say').textContent} ${q('cm-draw').textContent} ${need}`;
+  };
+  draw(); calc();
+  root.addEventListener('input', calc); el('mode').addEventListener('change', calc);
+  q('cm-add').addEventListener('click', () => { const last = tiers[tiers.length - 1]; tiers.push([String((num(last?.[0] ?? '0') || 0) + 10000), last?.[1] ?? '5']); draw(); calc(); });
+  q('cm-copy').addEventListener('click', (e) => { if (copy) copyText(copy, e.currentTarget as HTMLElement); });
+  q('cm-reset').addEventListener('click', () => { tiers = [['0', '3'], ['10000', '5'], ['25000', '8']]; const d: Record<string, string> = { sales: '30000', mode: 'marg', flat: '5', base: '0', want: '3000', draw: '0' }; for (const k in d) el(k).value = d[k]; draw(); calc(); });
+
+</script>
