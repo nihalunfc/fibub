@@ -16,7 +16,7 @@ related: [loan-payoff-planner, us-paycheck, retirement-planner, mortgage-calcula
 seoTitle: "Student loan repayment calculator: IBR, RAP, standard"
 sources:
   - "Repayment Assistance Plan (up to 10% of adjusted gross income divided by 12, $50 off per dependent, minimum $10 a month, forgiveness after 30 years), Income-Based Repayment (10% or 15% of discretionary income, 20 or 25 years, never more than the 10-year standard payment) and plan changes after 1 July 2026: Federal Student Aid, https://studentaid.gov/announcements-events/one-big-beautiful-bill-act and https://edfinancial.studentaid.gov/Lower-Payment-Options (checked 2026-12-05)"
-  - "RAP percentage bands (1% for each $10,000 of income above $10,000, up to 10%) and the principal match of up to $50 a month: Congressional Research Service, The Repayment Assistance Plan in P.L. 119-21, https://www.everycrsreport.com/files/2025-07-31_IF13075_d08bd35bed70265ba5facbc55c4135b864a1f534.html (checked 2026-12-05). The match is modelled as extra principal equal to the principal you pay, up to $50: this is our reading; check the official source."
+  - "RAP percentage bands (1% for each $10,000 of income above $10,000, up to 10%) and the principal match of up to $50 a month: Congressional Research Service, The Repayment Assistance Plan in P.L. 119-21, https://www.everycrsreport.com/files/2025-07-31_IF13075_d08bd35bed70265ba5facbc55c4135b864a1f534.html (checked 2026-12-05). The match is modelled as CRS describes it: when a payment cuts the principal by less than $50, the government makes up the difference to $50, never more than the payment. Check the official source."
   - "2026 poverty guideline ($15,960 for one person, $5,680 for each more): HHS ASPE, https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines (checked 2026-12-05)"
   - "Standard plan length for new loans by balance (10, 15, 20 and 25 years at $25,000, $50,000 and $100,000) comes from the 2025 law; studentaid.gov says only that terms vary by balance, so these lengths are not confirmed there. Graduated and extended plans are estimates. Rules are changing, so check studentaid.gov."
 flow:
@@ -51,7 +51,7 @@ Once you pick a plan, see how extra payments change it in the [[loan-payoff-plan
 
 ## Worked example
 
-$30,000 at 6.5%, AGI $50,000, one person. The 10-year standard payment is $340.64 and you pay $40,877.27 in total. RAP charges 4% of $50,000, $166.67 a month, for 30 years ($60,000 total) with about $2,863 forgiven. IBR at 10% with a 20-year term costs $217.17 a month.
+$30,000 at 6.5%, AGI $50,000, one person. The 10-year standard payment is $340.64 and you pay $40,877.27 in total. RAP charges 4% of $50,000, $166.67 a month, for 30 years ($60,000 total) with about $4,899 forgiven (pay held flat). IBR at 10% with a 20-year term costs $217.17 a month.
 
 ## FAQs
 

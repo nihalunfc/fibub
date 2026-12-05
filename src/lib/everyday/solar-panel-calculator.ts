@@ -10,6 +10,6 @@ export function solar(i: SolarIn) {
   const kw = (panels * i.panelW) / 1000;
   const yearKwh = kw * perKw;
   const cost = kw * 1000 * i.costPerW;
-  const saving = yearKwh * Math.min(1, 1) * i.price; // simple: every kWh made offsets a kWh bought
+  const saving = Math.min(yearKwh, i.useKwh) * i.price; // simple: each kWh made offsets a kWh bought, up to your own use (extra kWh are not counted)
   return { perKw, needKw, needPanels, maxPanels, panels, kw, yearKwh, cover: (yearKwh / i.useKwh) * 100, area: panels * i.panelM2, eff: i.panelW / (i.panelM2 * 1000) * 100, cost, saving, payback: saving > 0 ? cost / saving : Infinity, limited: panels < needPanels };
 }

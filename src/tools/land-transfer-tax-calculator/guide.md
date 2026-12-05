@@ -51,7 +51,7 @@ Land transfer tax is part of your closing costs, so test your budget with the [[
 
 ## Worked example
 
-An $800,000 Toronto home. Ontario tax: $275 + $1,950 + $2,250 + $8,000 = $12,475. Toronto tax is the same $12,475, so $24,950 before relief. A first-time buyer gets $3,995 back from Ontario and $4,475 from Toronto: $16,480 to pay. In BC the same price gives $16,000 of property transfer tax. On a $400,000 Manitoba home the tax is $5,650.
+An $800,000 Toronto home. Ontario tax: $275 + $1,950 + $2,250 + $8,000 = $12,475. Toronto tax is the same $12,475, so $24,950 before relief. A first-time buyer gets the full $4,000 back from Ontario and $4,475 from Toronto: $16,475 to pay. In BC the same price gives $16,000 of property transfer tax. On a $400,000 Manitoba home the tax is $5,650.
 
 ## FAQs
 

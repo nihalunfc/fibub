@@ -1,6 +1,11 @@
 // #T1187 student-loan-repayment-calculator
 export const path = '/money/student-loan-repayment-calculator/';
+import { loanPlans } from '../../src/lib/money/student-loan.ts';
 export default async ({ page, check, BASE }) => {
+  // Pure maths, no browser: the RAP match tops a small principal cut up to $50 and stops once principal paid is $50 or more.
+  const rap = (agi) => loanPlans({ balance: 30000, apr: 6.5, agi, household: 1, dependents: 0, oldIbr: false, raise: 0 }).find((p) => p.id === 'rap');
+  check(Math.abs(rap(50000).forgiven - 4899.08) < 0.05, 'student-loan-repayment-calculator: RAP 30k at 6.5%, AGI 50k flat, forgives about 4,899');
+  check(rap(150000).forgiven === 0 && rap(150000).total < 40877.27, 'student-loan-repayment-calculator: RAP at high income pays off with no match once principal is over $50');
   await page.goto(`${BASE}/money/student-loan-repayment-calculator/`); await page.waitForTimeout(400);
   const line = async () => (await page.textContent('.mc .mc-line')).trim();
   const all = async () => (await page.textContent('.mc-out')).trim();

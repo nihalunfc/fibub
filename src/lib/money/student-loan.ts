@@ -33,7 +33,9 @@ function run(bal0: number, apr: number, cap: number, pay: (m: number, bal: numbe
     if (rap) {
       p = Math.min(p, bal + int);
       const toInt = Math.min(p, int), principal = Math.max(0, p - int);
-      const match = Math.min(50, principal);
+      // Principal match (CRS summary of P.L. 119-21): only when the payment cuts principal by less than 50, the
+      // government tops the cut up to 50, never by more than the payment itself.
+      const match = principal < 50 ? Math.min(50 - principal, p) : 0;
       bal = Math.max(0, bal - principal - match);
       interest += toInt; // unpaid interest is not charged
     } else {
@@ -66,6 +68,6 @@ export function loanPlans(i: LInput): Plan[] {
   const ibrPay = (m: number) => Math.min(p10, (pos(disc) * grow(m) * pctIbr) / 12);
   out.push(mk('ibr', `Income-Based Repayment (IBR, ${pctIbr * 100}% , ${ibrYears} years)`, run(bal, apr, ibrYears * 12, (m) => Math.max(0, ibrPay(m))), `${pctIbr * 100}% of income above 150% of the poverty guideline, never more than the 10-year standard payment. Anything left after ${ibrYears} years is forgiven (and may be taxed).`));
   const rapPay = (m: number) => rapMonthly(pos(i.agi) * grow(m), i.dependents);
-  out.push(mk('rap', 'Repayment Assistance Plan (RAP, 30 years)', run(bal, apr, 360, rapPay, true), 'Up to 10% of total income, at least 10 a month, 50 off for each dependent. Unpaid interest is not added and the government matches up to 50 of principal each month. Left after 30 years is forgiven.'));
+  out.push(mk('rap', 'Repayment Assistance Plan (RAP, 30 years)', run(bal, apr, 360, rapPay, true), 'Up to 10% of total income, at least 10 a month, 50 off for each dependent. Unpaid interest is not added, and if your payment cuts the balance by less than 50 the government makes up the difference (never more than your payment). Left after 30 years is forgiven.'));
   return out;
 }

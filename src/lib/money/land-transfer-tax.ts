@@ -18,8 +18,8 @@ export const ON_FTB_MAX = 4000, TO_FTB_MAX = 4475;
 
 export function ontarioLtt(v: number, home = true) { return r2(bands(pos(v), home ? ON_BANDS_HOME : ON_BANDS)); }
 export function torontoMltt(v: number, home = true) { return r2(bands(pos(v), home ? TO_BANDS_HOME : ON_BANDS)); }
-/** First-time buyer refund: tax on the first 368,000 for Ontario (capped 4,000), the same idea for Toronto (cap 4,475). Share = your part of the home (1 = all buyers are first-time). */
-export const ontarioRefund = (v: number, tax: number, share = 1) => r2(Math.min(ON_FTB_MAX, tax, bands(Math.min(pos(v), 368000), ON_BANDS)) * share);
+/** First-time buyer refund: the tax, capped at 4,000 for Ontario (which covers a home of about 368,000), the same idea for Toronto (cap 4,475). Share = your part of the home (1 = all buyers are first-time). */
+export const ontarioRefund = (v: number, tax: number, share = 1) => r2(Math.min(ON_FTB_MAX, pos(tax)) * share); // the refund is the tax paid, up to 4,000 (tax on about 368,000)
 export const torontoRefund = (v: number, tax: number, share = 1) => r2(Math.min(TO_FTB_MAX, tax, bands(Math.min(pos(v), 400000), ON_BANDS)) * share);
 export function bcPtt(v: number, ftb = false, extraResidential = true) {
   const x = pos(v);

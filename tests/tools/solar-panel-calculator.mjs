@@ -1,6 +1,10 @@
 // #T1215 Solar panel calculator
 export const path = '/everyday/solar-panel-calculator/';
+import { solar } from '../../src/lib/everyday/solar-panel-calculator.ts';
 export default async ({ page, check, BASE }) => {
+  // Pure maths, no browser: kWh made beyond your own use do not count as savings.
+  const big = solar({ useKwh: 9000, sunHours: 4.5, panelW: 400, panelM2: 1.95, roofM2: 0, lossPct: 14, costPerW: 2.8, price: 0.16 });
+  check(Math.abs(big.saving - 1440) < 1e-6 && big.yearKwh > 9000, 'solar-panel-calculator: saving is capped at your own use (1,440 at 0.16)');
   await page.goto(`${BASE}/everyday/solar-panel-calculator/`); await page.waitForTimeout(400);
   const t = async (s) => (await page.textContent(`.spc .${s}`)).trim();
   const f = (k, v) => page.fill(`.spc [data-k="${k}"]`, v);

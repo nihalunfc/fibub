@@ -12,7 +12,7 @@ export const LBTT_FTB: Band[] = [[175000, 0], [250000, 0.02], [325000, 0.05], [7
 export const LBTT_ADS = 0.08;
 export const LTT: Band[] = [[225000, 0], [400000, 0.06], [750000, 0.075], [1500000, 0.10], [I, 0.12]];
 export const LTT_HIGHER: Band[] = [[180000, 0.05], [250000, 0.085], [400000, 0.10], [750000, 0.125], [1500000, 0.15], [I, 0.17]];
-export const SURCHARGE_MIN = 40000; // England/NI and Scotland: surcharge applies from £40,000
+export const SURCHARGE_MIN = 40000; // England/NI, Scotland and Wales: surcharge or higher rates apply from £40,000
 
 export type Country = 'eng' | 'sco' | 'wal';
 export interface Input { country: Country; price: number; ftb: boolean; additional: boolean; nonResident: boolean }
@@ -48,7 +48,8 @@ export function stampDuty(inp: Input): Result {
     if (inp.nonResident) note = (note + ' Scotland has no non-resident surcharge.').trim();
   } else {
     name = 'LTT';
-    rows = slice(price, inp.additional ? LTT_HIGHER : LTT);
+    // The higher rates do not apply below £40,000 (GOV.WALES, LTT higher rates guidance).
+    rows = slice(price, inp.additional && price >= SURCHARGE_MIN ? LTT_HIGHER : LTT);
     if (inp.ftb) note = 'Wales has no first-time buyer relief.';
     if (inp.nonResident) note = (note + ' Wales has no non-resident surcharge.').trim();
   }

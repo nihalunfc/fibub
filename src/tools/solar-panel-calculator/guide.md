@@ -46,12 +46,12 @@ It is a first estimate for deciding whether solar is worth a quote, not a design
 
 ## Worked example
 
-A home uses 9,000 kWh a year with 4.5 sun hours and 14% losses. Each kW makes 4.5 x 365 x 0.86 = 1,412.55 kWh a year, so you need 9,000 / 1,412.55 = 6.37 kW, which is 16 panels of 400 W (6.4 kW). That makes about 9,040 kWh. At 2.80 per watt the cost is 17,920, and at 0.16 per kWh it saves 1,446 a year: payback about 12.4 years.
+A home uses 9,000 kWh a year with 4.5 sun hours and 14% losses. Each kW makes 4.5 x 365 x 0.86 = 1,412.55 kWh a year, so you need 9,000 / 1,412.55 = 6.37 kW, which is 16 panels of 400 W (6.4 kW). That makes about 9,040 kWh. At 2.80 per watt the cost is 17,920, and at 0.16 per kWh it saves 1,440 a year (the 40 kWh made beyond your use are not counted): payback about 12.4 years.
 
 ## FAQs
 
 **Why is my real output different?** Roof direction and tilt, shade, weather years, inverter size and panel ageing all change it. A professional design or PVWatts gives a better number.
 
-**Does it include batteries, incentives or export rates?** No. The payback assumes every kWh made replaces a kWh you would have bought at the same price.
+**Does it include batteries, incentives or export rates?** No. The payback assumes every kWh made, up to your own use, replaces a kWh you would have bought at the same price; anything beyond your use earns nothing here.
 
 **Is the sun-hours table official?** No: it is a rough fibub guide. Use a published solar map for your place.

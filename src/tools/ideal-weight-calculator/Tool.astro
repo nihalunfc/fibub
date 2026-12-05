@@ -89,7 +89,7 @@
     q('.iw-bmi').textContent = now > 0 ? `${bmi(now, cm).toFixed(1)}, ${bmiBand(bmi(now, cm), asian)}` : 'type your weight';
     say.textContent = `At ${Math.round(cm)} cm a healthy weight (BMI ${asian ? '18.5 to 22.9' : '18.5 to 24.9'}) is ${w(r.range.lo)} to ${w(r.range.hi)}.`;
     q('.iw-note').textContent = r.short ? 'Under 5 feet (152 cm) the four formulas are less reliable and can give very low numbers.' : '';
-    const over = Math.max(0, cm / 2.54 - 60);
+    const over = cm / 2.54 - 60; // below 5 ft the formulas subtract, so show the minus sign
     body.innerHTML = `<tr><td>BMI 18.5 to ${asian ? '22.9 (Asian)' : '24.9'}</td><td>${w(r.range.lo)} to ${w(r.range.hi)}</td><td>BMI × height in metres squared</td></tr>`
       + r.formulas.map((f) => { const [b, p] = FORMULAS[f.id][sex]; return `<tr><td>${f.name} (${f.year})</td><td>${w(f.kg)}</td><td>${b} kg + ${p} kg × ${over.toFixed(1)} inches over 5 ft</td></tr>`; }).join('');
     summary = `Healthy weight at ${Math.round(cm)} cm: ${w(r.range.lo)} to ${w(r.range.hi)} (BMI). Formulas: ${r.formulas.map((f) => `${f.name} ${w(f.kg)}`).join(', ')}. An estimate, not medical advice. From fibub.com.`;
