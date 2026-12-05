@@ -1,0 +1,127 @@
+---
+// #T1114 Period tracker. Maths in src/lib/everyday/period.ts. Kept in this tab; saved on the device only if the box is ticked.
+---
+<div class="tool-ui pt">
+  <section class="panel">
+    <div class="pt-row">
+      <label>First day of a period <input data-k="date" type="date" /></label>
+      <label>Days it lasted <input data-k="len" inputmode="numeric" value="5" /></label>
+    </div>
+    <div class="pt-btns"><button type="button" class="btn pt-add">Add this period</button></div>
+    <p class="pt-msg" aria-live="polite"></p>
+    <ul class="pt-list" aria-label="Logged periods"></ul>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="pt-big"></p>
+    <p class="pt-sum"></p>
+    <table class="pt-tbl"><thead><tr><th>Next</th><th>Period</th><th>Fertile window</th></tr></thead><tbody></tbody></table>
+    <p class="pt-say"></p>
+    <div class="pt-btns"><button type="button" class="btn secondary pt-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <div class="pt-nav"><button type="button" class="btn secondary pt-prev" aria-label="Previous month">‹</button><strong class="pt-month"></strong><button type="button" class="btn secondary pt-nextm" aria-label="Next month">›</button></div>
+    <div class="pt-cal" role="grid"></div>
+    <p class="pt-key"><span class="pt-k pt-logged">Period</span> <span class="pt-k pt-pred">Predicted period</span> <span class="pt-k pt-fert">Fertile window</span></p>
+  </section>
+  <section class="panel">
+    <label class="pt-keep"><input type="checkbox" data-k="keep" /> Keep my dates on this device</label>
+    <p class="pt-small">Off by default. Ticked, your dates are saved in this browser only (never sent anywhere) so they are here next time. Unticked, they last only until you close this tab.</p>
+    <div class="pt-btns"><button type="button" class="btn secondary pt-export">Download my data (JSON)</button> <label class="btn secondary pt-imp">Load a saved file <input type="file" accept="application/json,.json" data-k="file" hidden /></label> <button type="button" class="btn secondary pt-clear">Clear everything</button></div>
+  </section>
+  <p class="pt-fine">Predictions are averages of your own logged cycles; real cycles vary, so treat them as estimates. The fertile window is the 5 days before ovulation and the day after, with ovulation taken as 14 days before the next period (NHS and ACOG describe the fertile window as about 6 days ending on ovulation day). This is not contraception advice and cannot prevent pregnancy. If your cycles are very irregular, very painful or you are worried, speak to a doctor. Not medical advice. Source pages checked 2026-12-05.</p>
+</div>
+
+<style is:inline>
+  .pt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pt .panel { padding: 16px; }
+  .pt-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pt input[type="date"], .pt input:not([type]) { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .pt .pt-keep { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; }
+  .pt-keep input { width: 22px; height: 22px; }
+  .pt-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pt-msg, .pt-say, .pt-small, .pt-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .pt-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+  .pt-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; border-bottom: 1px solid var(--line); padding: 3px 0; }
+  .pt-list button { font: inherit; font-size: 13px; padding: 6px 10px; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pt-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .pt-sum { margin: 4px 0; }
+  .pt-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  .pt-tbl th, .pt-tbl td { text-align: left; padding: 4px 3px; border-bottom: 1px solid var(--line); }
+  .pt-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pt-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; font-size: 13px; }
+  .pt-cal div { padding: 8px 0; border-radius: 6px; border: 1px solid transparent; min-height: 36px; }
+  .pt-cal .h { color: var(--muted); font-size: 12px; padding: 2px 0; min-height: 0; }
+  .pt-cal .logged, .pt-logged { background: var(--ink); color: var(--bg); }
+  .pt-cal .pred, .pt-pred { border: 2px dashed var(--ink); }
+  .pt-cal .fert, .pt-fert { background: var(--accent-soft); border: 1px solid var(--accent); }
+  .pt-cal .today { text-decoration: underline; font-weight: 700; }
+  .pt-key { font-size: 12px; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .pt-k { padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); }
+</style>
+
+<script>
+  import { analyse, clean, type Entry } from '../../lib/everyday/period';
+  import { parse, iso, addDays, diffDays } from '../../lib/everyday/pregnancy';
+  const KEY = 'fibub-period-v1';
+  const root = document.querySelector('.pt') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const pretty = (s: string) => new Date(parse(s)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const short = (s: string) => new Date(parse(s)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const now = new Date(); const todayIso = iso(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  let list: Entry[] = []; let view = todayIso.slice(0, 7); let text = '';
+  try { if (localStorage.getItem(KEY)) { list = clean(JSON.parse(localStorage.getItem(KEY)!)); el('keep').checked = true; } } catch {}
+  const save = () => { try { if (el('keep').checked) localStorage.setItem(KEY, JSON.stringify(list)); else localStorage.removeItem(KEY); } catch {} };
+  const msg = (m: string) => (q('.pt-msg').textContent = m);
+
+  const render = () => {
+    const a = analyse(list);
+    const ul = q('.pt-list'); ul.innerHTML = '';
+    for (const e of [...a.entries].reverse()) { const li = document.createElement('li'); const s = document.createElement('span'); s.textContent = `${pretty(e.start)} · ${e.days} ${e.days === 1 ? 'day' : 'days'}`; const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove period starting ' + pretty(e.start)); b.addEventListener('click', () => { list = a.entries.filter((x) => x.start !== e.start); save(); render(); }); li.append(s, b); ul.append(li); }
+    const tb = q('.pt-tbl tbody'); tb.innerHTML = '';
+    if (!a.entries.length) { q('.pt-big').textContent = 'Add your first period to begin'; q('.pt-sum').textContent = ''; q('.pt-say').textContent = 'Add the first day of at least two periods to get an average cycle and predictions.'; text = ''; }
+    else if (a.entries.length < 2) { q('.pt-big').textContent = `Average period: ${Math.round(a.avgPeriod)} days`; q('.pt-sum').textContent = 'Add one more period start date to get your cycle length and predictions.'; q('.pt-say').textContent = ''; text = ''; }
+    else if (!a.next.length) { q('.pt-big').textContent = 'Cannot predict yet'; q('.pt-sum').textContent = 'The dates you added are less than 15 days apart on average. Check them.'; q('.pt-say').textContent = ''; text = ''; }
+    else {
+      q('.pt-big').textContent = `Average cycle ${a.avgCycle.toFixed(1)} days · period ${Math.round(a.avgPeriod)} days`;
+      q('.pt-sum').textContent = `Next period expected ${pretty(a.next[0].start)} (${(() => { const d = diffDays(todayIso, a.next[0].start); return d > 0 ? `in ${d} ${d === 1 ? 'day' : 'days'}` : d === 0 ? 'today' : `${-d} days ago, so it may be late or not yet logged`; })()}).`;
+      for (const n of a.next) { const tr = document.createElement('tr'); for (const c of [pretty(n.start), `${short(n.start)} to ${short(n.end)}`, `${short(n.fertileFrom)} to ${short(n.fertileTo)}`]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); }
+      q('.pt-say').textContent = `Average of your last ${Math.min(6, a.cycles.length)} cycles (${a.cycles.slice(-6).join(', ')} days).` + (a.irregular ? ' Your cycles vary by more than 7 days, so these dates are only rough.' : '') + ' Estimates only; this cannot be used to avoid pregnancy.';
+      text = `Average cycle ${a.avgCycle.toFixed(1)} days, period ${Math.round(a.avgPeriod)} days. Next periods: ${a.next.map((n) => pretty(n.start)).join('; ')}. Fertile windows: ${a.next.map((n) => `${short(n.fertileFrom)} to ${short(n.fertileTo)}`).join('; ')}. Estimate only.`;
+    }
+    // Calendar
+    const [y, m] = view.split('-').map(Number), first = Date.UTC(y, m - 1, 1), dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    q('.pt-month').textContent = new Date(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const cal = q('.pt-cal'); cal.innerHTML = '';
+    for (const d of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) { const c = document.createElement('div'); c.className = 'h'; c.textContent = d; cal.append(c); }
+    const lead = (new Date(first).getUTCDay() + 6) % 7;
+    for (let i = 0; i < lead; i++) cal.append(document.createElement('div'));
+    const within = (d: string, s: string, days: number) => d >= s && d <= addDays(s, days - 1);
+    for (let day = 1; day <= dim; day++) {
+      const d = iso(Date.UTC(y, m - 1, day)); const c = document.createElement('div'); c.textContent = String(day);
+      const cls: string[] = [];
+      if (a.entries.some((e) => within(d, e.start, e.days))) cls.push('logged');
+      else if (a.next.some((n) => d >= n.start && d <= n.end)) cls.push('pred');
+      if (a.next.some((n) => d >= n.fertileFrom && d <= n.fertileTo) && !cls.includes('logged')) cls.push('fert');
+      if (d === todayIso) cls.push('today');
+      c.className = cls.join(' '); cal.append(c);
+    }
+  };
+  q('.pt-add').addEventListener('click', () => {
+    const d = el('date').value, len = Number(el('len').value);
+    if (!d || !Number.isFinite(parse(d))) return msg('Pick the first day of the period.');
+    if (d > todayIso) return msg('That date is in the future. Add a period after it has started.');
+    if (!(len >= 1 && len <= 14) || !Number.isInteger(len)) return msg('Days it lasted should be a whole number from 1 to 14.');
+    if (list.some((e) => e.start === d)) return msg('That date is already in the list.');
+    list = clean([...list, { start: d, days: len }]); save(); msg(`Added ${pretty(d)}.`); view = d.slice(0, 7); render();
+  });
+  q('.pt-prev').addEventListener('click', () => { const [y, m] = view.split('-').map(Number); view = iso(Date.UTC(y, m - 2, 1)).slice(0, 7); render(); });
+  q('.pt-nextm').addEventListener('click', () => { const [y, m] = view.split('-').map(Number); view = iso(Date.UTC(y, m, 1)).slice(0, 7); render(); });
+  el('keep').addEventListener('change', () => { save(); msg(el('keep').checked ? 'Saved on this device. Untick the box or press Clear to remove it.' : 'Removed from this device. Your dates stay in this tab only.'); });
+  q('.pt-clear').addEventListener('click', () => { list = []; el('keep').checked = false; try { localStorage.removeItem(KEY); } catch {} msg('Everything cleared.'); render(); });
+  q('.pt-export').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'fibub-period-tracker', periods: list }, null, 1)], { type: 'application/json' })); a.download = 'period-tracker.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  el('file').addEventListener('change', async () => { const f = el('file').files?.[0]; if (!f) return; try { const j = JSON.parse(await f.text()); const arr = Array.isArray(j) ? j : j.periods; if (!Array.isArray(arr)) throw 0; list = clean([...list, ...arr]); save(); msg(`Loaded ${arr.length} periods.`); render(); } catch { msg('That file is not a saved period tracker file.'); } el('file').value = ''; });
+  q('.pt-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.pt-copy').textContent = 'Copied'; setTimeout(() => (q('.pt-copy').textContent = 'Copy result'), 1500); } catch { msg('Copy did not work here; select the text and copy it by hand.'); } });
+  render();
+</script>

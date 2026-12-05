@@ -1,0 +1,88 @@
+---
+// #T1113 Pregnancy week by week. Maths in src/lib/everyday/pregnancy.ts. Nothing is stored.
+---
+<div class="tool-ui pwk">
+  <section class="panel">
+    <div class="pwk-row">
+      <label>I know my
+        <select data-k="from"><option value="lmp">First day of my last period</option><option value="due">Due date</option><option value="conception">Conception date</option></select>
+      </label>
+      <label><span class="pwk-dl">First day of last period</span> <input data-k="date" type="date" /></label>
+      <label class="pwk-cyc">Usual cycle length (days) <input data-k="cycle" inputmode="numeric" value="28" /></label>
+      <label>Show where I am on <input data-k="today" type="date" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="pwk-big"></p>
+    <div class="pwk-bar" role="img" aria-label="Progress through pregnancy"><div class="pwk-fill"></div></div>
+    <p class="pwk-sum"></p>
+    <p class="pwk-say"></p>
+    <div class="pwk-btns"><button type="button" class="btn pwk-copy">Copy result</button> <button type="button" class="btn secondary pwk-print">Print</button> <button type="button" class="btn secondary pwk-reset">Clear</button></div>
+  </section>
+  <section class="panel pwk-ms">
+    <h3>Typical key dates</h3>
+    <table class="pwk-tbl"><thead><tr><th>What</th><th>Weeks</th><th>Dates</th></tr></thead><tbody></tbody></table>
+    <p class="pwk-small">These are general ranges from the NHS and ACOG, not your appointments. Your midwife or doctor sets your own dates and tests. Only about 4 in 100 babies arrive on the due date.</p>
+  </section>
+  <p class="pwk-fine">An estimate, not medical advice. Weeks are counted from the first day of the last period, so you are "4 weeks" about two weeks after conception. Due date = day 1 + 280 days (adjusted if your cycle is not 28 days), as in the NHS due date calculator; conception to due date is 266 days. Term names and the glucose and vaccine windows: ACOG (acog.org); scans and care: NHS (nhs.uk); all checked 2026-12-05. A scan can change the dates. Nothing you type is stored or sent anywhere. Ask your midwife or doctor about your pregnancy; see also the <a href="/everyday/due-date-calculator/">due date calculator</a>.</p>
+</div>
+
+<style is:inline>
+  .pwk { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pwk .panel { padding: 16px; }
+  .pwk h3 { font-size: 16px; margin: 0 0 10px; }
+  .pwk-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .pwk label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pwk input, .pwk select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .pwk input:focus, .pwk select:focus { border-color: var(--accent); outline: none; }
+  .pwk-big { font-size: 24px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .pwk-bar { height: 14px; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--bg); }
+  .pwk-fill { height: 100%; width: 0; background: var(--accent); }
+  .pwk-sum, .pwk-say { margin: 8px 0 4px; overflow-wrap: anywhere; } .pwk-say { color: var(--muted); font-size: 14px; }
+  .pwk-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pwk-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pwk-tbl th, .pwk-tbl td { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .pwk-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .pwk-small, .pwk-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  @media print { .pwk-btns { display: none; } }
+</style>
+
+<script>
+  import { pregnancy, parse, iso, addDays, MILESTONES, weekStart, weekEnd, dayZero, type From } from '../../lib/everyday/pregnancy';
+  const root = document.querySelector('.pwk') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const today = () => { const d = new Date(); return iso(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); };
+  const pretty = (s: string) => new Date(parse(s)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const TRI = ['', 'first trimester (weeks 1 to 13)', 'second trimester (weeks 14 to 27)', 'third trimester (week 28 to the birth)'];
+  let text = '';
+  const tb = q('.pwk-tbl tbody');
+  const calc = () => {
+    const from = el('from').value as From;
+    q('.pwk-dl').textContent = from === 'lmp' ? 'First day of last period' : from === 'due' ? 'Due date' : 'Conception date';
+    q('.pwk-cyc').style.display = from === 'lmp' ? '' : 'none';
+    tb.innerHTML = '';
+    const clear = (m: string) => { q('.pwk-big').textContent = ''; q('.pwk-sum').textContent = ''; q('.pwk-say').textContent = m; (q('.pwk-fill') as HTMLElement).style.width = '0'; text = ''; };
+    const date = el('date').value, tdy = el('today').value || today();
+    if (!date) return clear('Choose a date above to see your week.');
+    if (!Number.isFinite(parse(date)) || !Number.isFinite(parse(tdy))) return clear('That date does not look right. Pick it from the calendar.');
+    const cyc = el('cycle').value.trim() === '' ? 28 : Number(el('cycle').value);
+    if (!(cyc >= 21 && cyc <= 45)) return clear('Cycle length is usually between 21 and 45 days. Type a number in that range, or 28 if unsure.');
+    const p = pregnancy(from, date, tdy, cyc);
+    const z = dayZero(from, date, cyc);
+    if (p.daysIn < 0) return clear('That date is in the future compared with the day shown: the pregnancy has not started yet on that day.');
+    if (p.daysIn > 300) return clear('That is more than 42 weeks ago. Check the date, or ask your midwife or doctor.');
+    q('.pwk-big').textContent = `${p.weeks} weeks ${p.days} ${p.days === 1 ? 'day' : 'days'} pregnant`;
+    (q('.pwk-fill') as HTMLElement).style.width = p.pct.toFixed(1) + '%';
+    q('.pwk-sum').textContent = `You are in the ${TRI[p.trimester]}. Due date ${pretty(p.dueDate)}` + (p.daysToGo > 0 ? `, ${p.daysToGo} ${p.daysToGo === 1 ? 'day' : 'days'} to go (${Math.round(p.pct)}% of 40 weeks).` : p.daysToGo === 0 ? ', which is the day shown.' : `, ${-p.daysToGo} days ago.`);
+    q('.pwk-say').textContent = `Day 1 (counted as the first day of the last period): ${pretty(z)}. Weeks are counted from day 1; due date = day 1 + 280 days.` + (p.daysIn >= 294 ? ' Past 42 weeks: talk to your midwife or doctor.' : '');
+    for (const m of MILESTONES) { const tr = document.createElement('tr'); if (p.weeks >= m.from && p.weeks <= m.to + 0.99) tr.className = 'now'; const wk = Number.isInteger(m.to) ? m.to : Math.floor(m.to); for (const c of [`${m.name} (${m.src})`, `${m.from} to ${wk}`, `${pretty(weekStart(z, m.from)).replace(/^\w+, /, '')} to ${pretty(weekEnd(z, wk)).replace(/^\w+, /, '')}`]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); }
+    const full = document.createElement('tr'); for (const c of ['Due date (40 weeks)', '40', pretty(p.dueDate).replace(/^\w+, /, '')]) { const td = document.createElement('td'); td.textContent = c; full.append(td); } tb.append(full);
+    text = `${p.weeks} weeks ${p.days} days pregnant, ${TRI[p.trimester]}. Due date ${pretty(p.dueDate)}. Estimate, not medical advice.`;
+  };
+  root.querySelectorAll('input, select').forEach((e) => { e.addEventListener('input', calc); e.addEventListener('change', calc); });
+  q('.pwk-reset').addEventListener('click', () => { el('date').value = ''; el('today').value = today(); el('cycle').value = '28'; calc(); });
+  q('.pwk-print').addEventListener('click', () => window.print());
+  q('.pwk-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.pwk-copy').textContent = 'Copied'; setTimeout(() => (q('.pwk-copy').textContent = 'Copy result'), 1500); } catch { q('.pwk-say').textContent = 'Copy did not work here; select the text and copy it by hand.'; } });
+  el('today').value = today(); void addDays; calc();
+</script>
