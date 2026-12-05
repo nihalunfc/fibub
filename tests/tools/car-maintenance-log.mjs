@@ -18,7 +18,7 @@ export default async ({ page, check, BASE, OUT }) => {
   const fs = await import('node:fs'); const txt = fs.readFileSync(await d.path(), 'utf8');
   check(txt.startsWith('"date","odometer"') && txt.includes('"Air filter",30'), 'car-maintenance-log: CSV export has the new line');
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(OUT + 'cml.csv', 'date,odometer,item,cost,garage\n2026-01-01,1000,Wipers,12.5,"Bob, Ltd"\n');
-  await page.setInputFiles('.cml [data-k="file"]', OUT + 'cml.csv');
+  await page.setInputFiles('.cml [data-k="file"]', OUT + 'cml.csv'); await page.waitForFunction(() => document.querySelector('.cml .cml-msg')?.textContent?.includes('Imported'), null, { timeout: 5000 }).catch(() => {});
   check((await page.locator('.cml-log tbody tr').count()) === 1 && (await page.textContent('.cml-log')).includes('Bob, Ltd'), 'car-maintenance-log: CSV import with a quoted comma');
   check((await page.evaluate(() => localStorage.getItem('fibub-car-maintenance-v1'))) === null && !(await page.textContent('.cml')).includes('NaN'), 'car-maintenance-log: nothing stored unless ticked');
 };

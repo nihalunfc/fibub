@@ -11,9 +11,9 @@ export default async ({ page, check, BASE }) => {
   await page.selectOption('.wsc [data-k="sys"]', 'ac3'); await page.selectOption('.wsc [data-k="mat"]', 'al'); await set('amps', '100'); await set('volts', '415'); await set('len', '100');
   check((await big()) === 'Smallest wire: 50 mm² or 1/0 AWG', 'wire-size-calculator: 3-phase aluminium 100 A, 415 V, 100 m -> 50 mm² or 1/0 AWG');
   await page.selectOption('.wsc [data-k="sys"]', 'ac1'); await page.selectOption('.wsc [data-k="mat"]', 'cu'); await set('amps', '20'); await set('volts', '230'); await set('len', '5');
-  check((await big()) === 'Smallest wire: 2.5 mm² or 14 AWG', 'wire-size-calculator: short run, ampacity decides: 2.5 mm² or 14 AWG');
+  check((await big()) === 'Smallest wire: 2.5 mm² or 12 AWG', 'wire-size-calculator: short run, ampacity decides: 2.5 mm² or 12 AWG (14 AWG capped at 15 A by NEC 240.4(D))');
   await page.evaluate(() => document.querySelectorAll('.wsc details').forEach((d) => (d.open = true))); await page.check('.wsc [data-k="cont"]');
-  check((await big()) === 'Smallest wire: 2.5 mm² or 12 AWG', 'wire-size-calculator: continuous load 125% -> 12 AWG');
+  check((await big()) === 'Smallest wire: 2.5 mm² or 10 AWG', 'wire-size-calculator: continuous load 125% (25 A) -> 10 AWG');
   await set('amps', '-4');
   check((await page.textContent('.wsc .wsc-say')).includes('more than 0') && !(await page.textContent('.wsc')).includes('NaN'), 'wire-size-calculator: negative current gives a message');
   check((await page.textContent('.wsc')).includes('licensed electrician'), 'wire-size-calculator: electrician warning shown');

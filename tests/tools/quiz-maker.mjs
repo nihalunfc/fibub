@@ -29,7 +29,7 @@ export default async ({ page, check, BASE }) => {
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.qm-save')]);
   const fs = await import('node:fs/promises'); const body = await fs.readFile(await dl.path(), 'utf8');
   check(JSON.parse(body).questions.length === 4, 'quiz: Save quiz writes JSON with 4 questions');
-  await fs.writeFile('/tmp/bad-quiz.json', 'not json'); await page.setInputFiles('.qm-load', '/tmp/bad-quiz.json');
+  await fs.writeFile('/tmp/bad-quiz.json', 'not json'); await page.setInputFiles('.qm-load', '/tmp/bad-quiz.json'); await page.waitForFunction(() => document.querySelector('.qm-say')?.textContent?.includes('not a quiz file'), null, { timeout: 5000 }).catch(() => {});
   check((await page.textContent('.qm-say')).includes('not a quiz file'), 'quiz: bad file gives a friendly message');
   await fs.writeFile('/tmp/ok-quiz.json', JSON.stringify({ title: 'T', questions: [{ type: 'short', q: 'x?', answers: 'y' }] })); await page.setInputFiles('.qm-load', '/tmp/ok-quiz.json');
   check((await page.locator('.qm-card').count()) === 1 && (await page.inputValue('[data-k="title"]')) === 'T', 'quiz: Load quiz brings in a saved quiz');
