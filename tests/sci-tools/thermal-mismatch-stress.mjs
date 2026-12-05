@@ -32,4 +32,8 @@ export default async (check) => {
   // (E 200 GPa, nu 0.29) means kappa = 6 * 803.3 * 0.2 * 0.71 / (200000 * 1) = 0.003422058 /mm (radius 292 mm), and a
   // bow of 2.104 mm over the 70 mm bar; the bow turned back into a stress gives 803.3 MPa again.
   check('thermal: Stoney for a 0.2 mm coating on a 1 mm steel bar (radius 292 mm, bow 2.104 mm over 70 mm)', near(stoneyCurvature(200000, 0.29, 1, 0.2, 803.3), 0.003422058, 1e-9) && Math.abs(curvatureToBow(0.003422058, 70) - 2.1036) < 1e-4 && near(stoneyStress(200000, 0.29, 1, 0.2, bowToCurvature(2.1036, 70)), 803.3, 1e-4));
+  // Geminid meteoroids (Henych et al. 2026, A&A 706, A26): Lamé 17.2 and 17.6 GPa give E = 43.9 GPa, nu = 0.247; a hot skin
+  // (alpha 8.5e-6 /K) on a cold core (alpha 0) warmed by 20.2 K carries 10.0 MPa of compression, the paper's tensile strength.
+  { const ab = (a, b, t) => Math.abs(a - b) <= t; const lam = 17.2, mu = 17.6, E = mu * (3 * lam + 2 * mu) / (lam + mu), nu = lam / (2 * (lam + mu));
+    check('thermal: Geminid skin on a cold core, 20.2 K of warming gives about -10 MPa', ab(E, 43.9, 0.05) && ab(nu, 0.247, 5e-4) && ab(filmStress(43900, 0.247, { a0: 8.5e-6 }, { a0: 0 }, 20, 40.2).sigma, -10.0101, 1e-3)); }
 };
