@@ -1,14 +1,14 @@
 ---
 name: Cron explainer
-num: 3107
+num: 3110
 shelf: everyday
-code: T1088
+code: T1091
 section: web-servers
 title: "Cron expression explainer: read a cron line and see the next run times"
 summary: "Paste or build a 5-field cron line (or @daily and friends), read it in plain English and see the next 10 run times in your own time zone."
 status: live
 ads: false
-order: 3107
+order: 3110
 icon: clock
 works: offline
 updated: 2026-12-05

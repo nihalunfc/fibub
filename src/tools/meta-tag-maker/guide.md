@@ -1,14 +1,14 @@
 ---
 name: Meta tag maker
-num: 3143
+num: 3146
 shelf: everyday
-code: T1124
+code: T1127
 section: web-servers
 title: "Meta tag maker: write the title, description, Open Graph and Twitter tags for a page"
 summary: "Fill in a page title, description and address and get ready-to-paste meta tags: canonical, robots, Open Graph and Twitter card. Length meters and a search-result and share-card preview show how it may look. Runs in your browser."
 status: live
 ads: false
-order: 3143
+order: 3146
 icon: sliders
 works: offline
 updated: 2026-12-05

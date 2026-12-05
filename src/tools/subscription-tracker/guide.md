@@ -1,14 +1,14 @@
 ---
 name: Subscription tracker
-num: 3186
+num: 3189
 shelf: money
-code: T1167
+code: T1170
 section: budgeting
 title: "Subscription tracker: list every subscription and what it costs"
 summary: "List your subscriptions with cost, billing cycle, renewal date and category. See the monthly and yearly totals, the saving if you cut some, and what renews soon. Import or export CSV. Nothing is kept unless you tick the box."
 status: live
 ads: false
-order: 3186
+order: 3189
 icon: calendar
 works: offline
 updated: 2026-12-05

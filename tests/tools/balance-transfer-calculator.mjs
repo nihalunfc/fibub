@@ -1,4 +1,4 @@
-// #T1164 Balance transfer
+// #T1167 Balance transfer
 export const path = '/money/balance-transfer-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/balance-transfer-calculator/`); await page.waitForTimeout(300);

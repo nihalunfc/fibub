@@ -1,14 +1,14 @@
 ---
 name: Discount calculator
-num: 3125
+num: 3128
 shelf: money
-code: T1106
+code: T1109
 section: shopping
 title: "Discount calculator: sale price, % off, stacked discounts and buy X get Y"
 summary: "Take a percentage or amount off a price, stack several discounts, work out buy-one-get-one and buy X get Y offers, add tax after the discount, and see the final price and what you save."
 status: live
 ads: false
-order: 3125
+order: 3128
 icon: sliders
 works: offline
 updated: 2026-12-05

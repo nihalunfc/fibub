@@ -1,4 +1,4 @@
-// #T1115 Heating BTU
+// #T1118 Heating BTU
 export const path = '/everyday/heating-btu-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/heating-btu-calculator/`); await page.waitForTimeout(300);

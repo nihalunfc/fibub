@@ -1,15 +1,15 @@
 ---
 name: Photo print sizer
-num: 3161
+num: 3164
 shelf: documents
-code: T1142
+code: T1145
 section: images-scans
 title: "Photo print sizer: fit 4x6, 5x7, wallet and 2x2 photos on a sheet, free"
 summary: "Lay your photos out at 4 x 6, 5 x 7, wallet, 2 x 2 or 35 x 45 mm on a 4 x 6, A4 or Letter sheet, with cut marks, and download a print-ready PDF or JPG. Nothing is uploaded."
 seoTitle: "Photo print sizer: fit photos on a 4x6, A4 or Letter sheet"
 status: live
 ads: false
-order: 3161
+order: 3164
 icon: image
 works: offline
 updated: 2026-12-05

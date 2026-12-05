@@ -1,4 +1,4 @@
-// #T1124 Meta tag maker
+// #T1127 Meta tag maker
 export const path = '/everyday/meta-tag-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/meta-tag-maker/`); await page.waitForTimeout(400);

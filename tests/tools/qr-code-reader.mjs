@@ -1,4 +1,4 @@
-// #T1137 QR and barcode reader. Fixtures (tests/fixtures/qr-*.png) were made once with the Python `qrcode` package.
+// #T1140 QR and barcode reader. Fixtures (tests/fixtures/qr-*.png) were made once with the Python `qrcode` package.
 // The built-in BarcodeDetector is not in headless Chromium, so these tests exercise the jsQR backup; 1D barcodes need a real browser.
 import { readFileSync } from 'node:fs';
 export const path = '/everyday/qr-code-reader/';

@@ -1,14 +1,14 @@
 ---
 name: Handwriting worksheet maker
-num: 3175
+num: 3178
 shelf: everyday
-code: T1156
+code: T1159
 section: teaching
 title: "Handwriting worksheet maker: trace-the-letters sheets and lined practice paper"
 summary: "Make a printable handwriting worksheet: type letters, words or names and get dotted tracing rows on 3-line, 4-line or wide ruled paper, as an A4 or Letter PDF."
 status: live
 ads: false
-order: 3175
+order: 3178
 icon: sliders
 works: offline
 updated: 2026-12-05

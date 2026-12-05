@@ -1,15 +1,15 @@
 ---
 name: Bulk photo resizer
-num: 3157
+num: 3160
 shelf: everyday
 section: images-icons
-code: T1138
+code: T1141
 title: "Bulk image resizer: resize many photos to one size at once"
 summary: "Shrink or resize a whole batch of photos in one go: set the long edge, an exact size or a percent, choose the format and quality, rename them with a pattern and download a ZIP. Nothing is uploaded."
 seoTitle: "Bulk image resizer: resize many photos at once, free"
 status: live
 ads: false
-order: 3157
+order: 3160
 icon: shrink
 works: offline
 updated: 2026-12-05

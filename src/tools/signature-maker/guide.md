@@ -1,14 +1,14 @@
 ---
 name: Signature maker
-num: 3118
+num: 3121
 shelf: documents
-code: T1099
+code: T1102
 section: pdf-sign
 title: "Signature maker: draw or type your signature and save it as a transparent PNG or SVG"
 summary: "Draw your signature with a finger, pen or mouse, or type your name in a handwriting-style font. Save it as a see-through PNG or an SVG to place on documents, then use it in Sign PDF."
 status: live
 ads: false
-order: 3118
+order: 3121
 icon: pencil
 works: offline
 updated: 2026-12-05

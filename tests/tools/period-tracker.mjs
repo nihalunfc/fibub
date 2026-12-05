@@ -1,4 +1,4 @@
-// #T1114 Period tracker
+// #T1117 Period tracker
 export const path = '/everyday/period-tracker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/period-tracker/`); await page.waitForTimeout(400);

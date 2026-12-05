@@ -1,4 +1,4 @@
-// #T1177 Canada Child Benefit calculator
+// #T1180 Canada Child Benefit calculator
 import { ccb, zeroPoint } from '../../src/lib/money/ccb.ts';
 export const path = '/money/canada-child-benefit-calculator/';
 export default async ({ page, check, BASE }) => {

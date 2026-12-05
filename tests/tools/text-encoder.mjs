@@ -1,4 +1,4 @@
-// #T1090 Text encoder
+// #T1093 Text encoder
 export const path = '/everyday/text-encoder/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/text-encoder/`); await page.waitForTimeout(400);

@@ -1,15 +1,15 @@
 ---
 name: Sukanya calculator
-num: 3192
+num: 3195
 shelf: money
-code: T1173
+code: T1176
 section: india-schemes
 title: "Sukanya Samriddhi calculator: maturity amount for 15 years of deposits"
 summary: "See what a Sukanya Samriddhi account for a girl child grows to: yearly deposits for 15 years, maturity at 21 years at the current rate, a year-by-year table and the minimum and maximum deposit."
 seoTitle: "Sukanya Samriddhi calculator, free online tool"
 status: live
 ads: false
-order: 3192
+order: 3195
 icon: calculator
 works: offline
 updated: 2026-12-05

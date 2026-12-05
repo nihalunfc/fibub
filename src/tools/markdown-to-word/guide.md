@@ -1,14 +1,14 @@
 ---
 name: Markdown to Word
-num: 3168
+num: 3171
 shelf: documents
-code: T1149
+code: T1152
 section: convert-files
 title: "Markdown to Word: convert Markdown to a .docx file, free"
 summary: "Write or paste Markdown, check the preview, and download a real Word (.docx) file with headings, lists, tables, links and code. Made on your device."
 status: live
 ads: false
-order: 3168
+order: 3171
 icon: convert
 works: offline
 updated: 2026-12-05

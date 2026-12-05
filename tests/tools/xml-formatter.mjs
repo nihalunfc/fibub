@@ -1,4 +1,4 @@
-// #T1087 XML formatter
+// #T1090 XML formatter
 export const path = '/everyday/xml-formatter/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/xml-formatter/`); await page.waitForTimeout(400);

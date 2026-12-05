@@ -1,14 +1,14 @@
 ---
 name: Photo watermark
-num: 3115
+num: 3118
 shelf: everyday
-code: T1096
+code: T1099
 section: images-icons
 title: "Photo watermark: add text or a logo to many photos at once, free"
 summary: "Stamp your name, a copyright line or a logo on many photos at once. Choose position, size, opacity and tilt, or tile it across the picture, see a preview, then download one photo or a ZIP."
 status: live
 ads: false
-order: 3115
+order: 3118
 icon: image
 works: offline
 updated: 2026-12-05

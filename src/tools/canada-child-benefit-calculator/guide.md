@@ -1,15 +1,15 @@
 ---
 name: CCB calculator
-num: 3196
+num: 3199
 shelf: money
-code: T1177
+code: T1180
 section: ei-benefits
 title: "Canada Child Benefit calculator: how much you get per child"
 summary: "Estimate your Canada Child Benefit for July 2026 to June 2027 from your family income and your children's ages: monthly amount, yearly amount, where the reduction steps start, and the Child Disability Benefit."
 seoTitle: "Canada Child Benefit calculator 2026-27, free online tool"
 status: live
 ads: false
-order: 3196
+order: 3199
 icon: calculator
 works: offline
 updated: 2026-12-05

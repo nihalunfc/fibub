@@ -1,4 +1,4 @@
-// #T1098 Image splitter
+// #T1101 Image splitter
 import { writeFileSync, readFileSync } from 'node:fs';
 import { unzipSync } from 'fflate';
 import { PDFDocument } from 'pdf-lib';

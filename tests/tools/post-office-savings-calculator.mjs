@@ -1,4 +1,4 @@
-// #T1175 Post office savings calculator
+// #T1178 Post office savings calculator
 import { calc, limitMessage } from '../../src/lib/money/post-office.ts';
 export const path = '/money/post-office-savings-calculator/';
 export default async ({ page, check, BASE }) => {

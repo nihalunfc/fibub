@@ -1,4 +1,4 @@
-// #T1097 Barcode maker
+// #T1100 Barcode maker
 import * as B from '../../src/lib/web/barcode.ts';
 import { PDFDocument } from 'pdf-lib';
 import { readFileSync } from 'node:fs';

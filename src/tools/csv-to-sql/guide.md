@@ -1,14 +1,14 @@
 ---
 name: CSV to SQL
-num: 3147
+num: 3150
 shelf: everyday
-code: T1128
+code: T1131
 section: spreadsheets
 title: "CSV to SQL: turn a CSV file into CREATE TABLE and INSERT statements"
 summary: "Paste a CSV or TSV, or choose a file, and get a CREATE TABLE with guessed column types plus INSERT statements for SQLite, PostgreSQL, MySQL or SQL Server. Pick the table name and batch size, then copy or download a .sql file. Your file never leaves your browser."
 status: live
 ads: false
-order: 3147
+order: 3150
 icon: sliders
 works: offline
 updated: 2026-12-05

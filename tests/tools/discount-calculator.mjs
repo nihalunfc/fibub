@@ -1,4 +1,4 @@
-// #T1106 Discount calculator
+// #T1109 Discount calculator
 export const path = '/money/discount-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/discount-calculator/`); await page.waitForTimeout(400);

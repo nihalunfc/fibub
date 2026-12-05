@@ -1,5 +1,5 @@
 ---
-// #T1125 SQL formatter
+// #T1128 SQL formatter
 const sf_in = "select u.id, u.name, count(o.id) as orders, sum(o.total) as spent from users u left join orders o on o.user_id = u.id and o.status = 'paid' where u.created_at >= '2026-01-01' and u.country in ('CA','IN','GB') group by u.id, u.name having count(o.id) > 0 order by spent desc limit 10;";
 ---
 <div class="tool-ui sf">

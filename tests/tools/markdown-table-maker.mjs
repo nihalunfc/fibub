@@ -1,4 +1,4 @@
-// #T1129 Markdown table maker
+// #T1132 Markdown table maker
 export const path = '/everyday/markdown-table-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/markdown-table-maker/`); await page.waitForTimeout(400);

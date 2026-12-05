@@ -1,4 +1,4 @@
-// #T1157 Grocery list maker
+// #T1160 Grocery list maker
 export const path = '/everyday/grocery-list-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/grocery-list-maker/`); await page.waitForTimeout(400);

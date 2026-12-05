@@ -1,14 +1,14 @@
 ---
 name: Essay outline maker
-num: 3173
+num: 3176
 shelf: documents
-code: T1154
+code: T1157
 section: text-tools
 title: "Essay outline maker: plan an essay with a thesis and word budget, free"
 summary: "Plan an essay step by step: thesis, hook, body paragraphs with topic sentence, evidence and analysis, a counter-argument and a conclusion, with a word budget for each part. Nothing is uploaded."
 status: live
 ads: false
-order: 3173
+order: 3176
 icon: pencil
 works: offline
 updated: 2026-12-05

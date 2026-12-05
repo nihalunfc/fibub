@@ -1,4 +1,4 @@
-// #T1138 Bulk photo resizer
+// #T1141 Bulk photo resizer
 import { readFileSync } from 'node:fs';
 export const path = '/everyday/bulk-image-resizer/';
 export default async ({ page, check, BASE }) => {

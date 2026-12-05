@@ -1,4 +1,4 @@
-// #T1158 Seating chart maker
+// #T1161 Seating chart maker
 export const path = '/documents/seating-chart-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/documents/seating-chart-maker/`); await page.waitForTimeout(400);

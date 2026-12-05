@@ -1,14 +1,14 @@
 ---
 name: Barcode maker
-num: 3116
+num: 3119
 shelf: documents
-code: T1097
+code: T1100
 section: print-sheets
 title: "Barcode generator: make EAN-13, UPC-A, ISBN, Code 128 and Code 39 barcodes"
 summary: "Make EAN-13, UPC-A, ISBN-13, Code 128 and Code 39 barcodes with the check digit worked out or checked for you. Download PNG or SVG, or print a whole sheet of labels as an A4 or Letter PDF."
 status: live
 ads: false
-order: 3116
+order: 3119
 icon: qr
 works: offline
 updated: 2026-12-05

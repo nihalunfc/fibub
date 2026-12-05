@@ -1,4 +1,4 @@
-// #T1147 Word cloud maker
+// #T1150 Word cloud maker
 export const path = '/documents/word-cloud-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/documents/word-cloud-maker/`); await page.waitForTimeout(500);

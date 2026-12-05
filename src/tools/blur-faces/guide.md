@@ -1,15 +1,15 @@
 ---
 name: Blur faces and plates
-num: 3155
+num: 3158
 shelf: documents
 section: privacy-clean
-code: T1136
+code: T1139
 title: "Blur faces and number plates in a photo, free and private"
 summary: "Draw boxes over faces, number plates, names or addresses in a photo and blur, pixelate or black them out. The saved copy also loses its EXIF details. Nothing is uploaded."
 seoTitle: "Blur faces and number plates in photos, free"
 status: live
 ads: false
-order: 3155
+order: 3158
 icon: eye
 works: offline
 updated: 2026-12-05

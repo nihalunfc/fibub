@@ -1,4 +1,4 @@
-// #T1125 SQL formatter
+// #T1128 SQL formatter
 export const path = '/everyday/sql-formatter/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/sql-formatter/`); await page.waitForTimeout(400);

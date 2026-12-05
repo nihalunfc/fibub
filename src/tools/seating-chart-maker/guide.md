@@ -1,14 +1,14 @@
 ---
 name: Seating chart maker
-num: 3177
+num: 3180
 shelf: documents
-code: T1158
+code: T1161
 section: events-lists
 title: "Seating chart maker: plan tables and seats for a wedding, party or class"
 summary: "Paste a guest list, set tables and seats, then seat people automatically or by drag and tap. Keep groups together, keep pairs apart, and print or save a PDF by table and A to Z."
 status: live
 ads: false
-order: 3177
+order: 3180
 icon: sliders
 works: offline
 updated: 2026-12-05

@@ -1,15 +1,15 @@
 ---
 name: Cash counter
-num: 3190
+num: 3193
 shelf: money
-code: T1171
+code: T1174
 section: small-business
 title: "Cash counter: count notes and coins by denomination"
 summary: "Type how many of each note and coin you have and get the total, bundle counts and a printable deposit summary. Works for rupees, Canadian and US dollars, pounds, dirhams and your own denominations."
 seoTitle: "Cash counter: count notes and coins, free online tool"
 status: live
 ads: false
-order: 3190
+order: 3193
 icon: coin
 works: offline
 updated: 2026-12-05

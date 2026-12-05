@@ -1,4 +1,4 @@
-// #T1126 Code beautifier
+// #T1129 Code beautifier
 export const path = '/everyday/code-beautifier/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/code-beautifier/`); await page.waitForTimeout(400);

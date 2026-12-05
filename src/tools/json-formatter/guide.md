@@ -1,14 +1,14 @@
 ---
 name: JSON formatter
-num: 3103
+num: 3106
 shelf: everyday
-code: T1084
+code: T1087
 section: dev-text
 title: "JSON formatter: pretty-print, minify and validate JSON online"
 summary: "Paste JSON to pretty-print it, minify it, sort the keys, fold it as a tree, or turn it into an escaped string. Mistakes are pointed out by line and column."
 status: live
 ads: false
-order: 3103
+order: 3106
 icon: pencil
 works: offline
 updated: 2026-12-05

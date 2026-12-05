@@ -1,15 +1,15 @@
 ---
 name: Protect PDF
-num: 3162
+num: 3165
 shelf: documents
-code: T1143
+code: T1146
 section: pdf-edit
 title: "Password protect a PDF: lock it so it needs a password to open, free"
 summary: "Add a password to a PDF so only people who know it can open it, and optionally limit printing and copying. Strong AES-256 locking, done on your device. Nothing is uploaded."
 seoTitle: "Password protect a PDF: lock it with AES-256, free"
 status: live
 ads: false
-order: 3162
+order: 3165
 icon: lock
 works: offline
 updated: 2026-12-05

@@ -1,4 +1,4 @@
-// #T1120 Morse code
+// #T1123 Morse code
 export const path = '/everyday/morse-code-translator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/morse-code-translator/`); await page.waitForTimeout(300);

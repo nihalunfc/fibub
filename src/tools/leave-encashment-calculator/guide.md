@@ -1,15 +1,15 @@
 ---
 name: Leave encashment
-num: 3128
+num: 3131
 shelf: money
-code: T1109
+code: T1112
 section: pay
 title: "Leave encashment calculator India: tax-free and taxable amount"
 summary: "Work out the leave encashment amount from basic + DA and days, the part exempt under section 10(10AA) (₹25 lakh limit for non-government employees) and the taxable part. Government employees are fully exempt."
 seoTitle: "Leave encashment calculator India: tax exemption"
 status: live
 ads: true
-order: 3128
+order: 3131
 icon: calendar
 works: offline
 updated: 2026-12-05

@@ -1,4 +1,4 @@
-// #T1132 HMAC and bcrypt
+// #T1135 HMAC and bcrypt
 export const path = '/everyday/hmac-bcrypt/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/hmac-bcrypt/`); await page.waitForTimeout(500);

@@ -1,15 +1,15 @@
 ---
 name: Business card maker
-num: 3164
+num: 3167
 shelf: documents
-code: T1145
+code: T1148
 section: print-sheets
 title: "Business card maker: design and print a 10-up sheet of cards, free"
 summary: "Type your details, add a logo and a QR code, and download business cards at 3.5 x 2 in or 85 x 55 mm as a 10-up print sheet PDF with crop marks. Nothing is uploaded."
 seoTitle: "Business card maker: print a 10-up sheet with crop marks"
 status: live
 ads: false
-order: 3164
+order: 3167
 icon: file
 works: offline
 updated: 2026-12-05

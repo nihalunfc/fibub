@@ -1,4 +1,4 @@
-// #T1093 Gitignore maker
+// #T1096 Gitignore maker
 export const path = '/everyday/gitignore-generator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/gitignore-generator/`); await page.waitForTimeout(400);

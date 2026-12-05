@@ -1,15 +1,15 @@
 ---
 name: 2FA code tester
-num: 3150
+num: 3153
 shelf: everyday
-code: T1131
+code: T1134
 section: passwords
 title: "2FA code tester: check TOTP and HOTP codes from a secret"
 summary: "Work out the 6 or 8 digit one-time codes (TOTP and HOTP) that an authenticator app would show for a Base32 secret or an otpauth link, with a countdown, and check a code you were given."
 seoTitle: "2FA code tester: TOTP and HOTP codes online, free"
 status: live
 ads: false
-order: 3150
+order: 3153
 icon: lock
 works: offline
 updated: 2026-12-05

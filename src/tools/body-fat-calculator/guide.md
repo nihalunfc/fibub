@@ -1,15 +1,15 @@
 ---
 name: Body fat
-num: 3131
+num: 3134
 shelf: everyday
-code: T1112
+code: T1115
 section: body-health
 title: "Body fat calculator: US Navy and BMI-based estimate with fat and lean mass"
 summary: "Estimate body fat percentage from tape measurements with the US Navy method, or from height, weight and age with the BMI-based formula. Shows the category, fat mass and lean mass. An estimate, not medical advice."
 seoTitle: "Body fat calculator: Navy method and BMI"
 status: live
 ads: false
-order: 3131
+order: 3134
 icon: ruler
 works: offline
 updated: 2026-12-05

@@ -1,14 +1,14 @@
 ---
 name: DAX measures
-num: 3114
+num: 3117
 shelf: everyday
-code: T1095
+code: T1098
 section: spreadsheets
 title: "DAX measure builder: year over year, running total, % of total and moving average for Power BI"
 summary: "Type your table and column names and get ready-to-paste Power BI DAX for totals, year over year %, same period last year, running total, % of total, moving average and rank, with every part explained."
 status: live
 ads: true
-order: 3114
+order: 3117
 icon: sigma
 works: offline
 updated: 2026-12-05

@@ -1,4 +1,4 @@
-// #T1122 HTTP status codes
+// #T1125 HTTP status codes
 export const path = '/everyday/http-status-codes/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/http-status-codes/`); await page.waitForTimeout(300);

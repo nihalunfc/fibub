@@ -1,14 +1,14 @@
 ---
 name: Remittance cost
-num: 3187
+num: 3190
 shelf: money
-code: T1168
+code: T1171
 section: shopping
 title: "Remittance cost calculator: compare money transfer fees and exchange rates"
 summary: "Compare the real cost of sending money abroad: for each provider you type, the fee and the exchange rate it offers against the mid-market rate. See what the recipient gets, the hidden margin and the best option. No live rates are fetched."
 status: live
 ads: false
-order: 3187
+order: 3190
 icon: currency
 works: offline
 updated: 2026-12-05

@@ -1,4 +1,4 @@
-// #T1134 HEIC to JPG. Uses a real 64x48 HEIC (HEVC) fixture built by hand: red picture with a blue square.
+// #T1137 HEIC to JPG. Uses a real 64x48 HEIC (HEVC) fixture built by hand: red picture with a blue square.
 import { readFileSync } from 'node:fs';
 export const path = '/documents/heic-to-jpg/';
 export default async ({ page, check, BASE }) => {

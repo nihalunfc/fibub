@@ -1,4 +1,4 @@
-// #T1105 Margin calculator
+// #T1108 Margin calculator
 export const path = '/money/margin-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/margin-calculator/`); await page.waitForTimeout(400);

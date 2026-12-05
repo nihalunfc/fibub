@@ -1,4 +1,4 @@
-// #T1094 Excel formula helper
+// #T1097 Excel formula helper
 export const path = '/everyday/excel-formula-helper/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/excel-formula-helper/`); await page.waitForTimeout(400);

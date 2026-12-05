@@ -1,14 +1,14 @@
 ---
 name: Balance transfer
-num: 3183
+num: 3186
 shelf: money
-code: T1164
+code: T1167
 section: debt
 title: "Balance transfer calculator: is moving my credit card debt worth it?"
 summary: "Compare keeping your credit card balance with moving it to a card with a promo rate and a transfer fee. See months to pay off, interest, break-even and what is left when the promo ends."
 status: live
 ads: false
-order: 3183
+order: 3186
 icon: bank
 works: offline
 updated: 2026-12-05

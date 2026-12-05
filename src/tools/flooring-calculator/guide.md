@@ -1,14 +1,14 @@
 ---
 name: Flooring calculator
-num: 3135
+num: 3138
 shelf: everyday
-code: T1116
+code: T1119
 section: walls-floors
 title: "Flooring calculator: how much laminate, hardwood, vinyl plank or carpet?"
 summary: "Work out how many boxes of laminate, hardwood or vinyl plank, or how many metres of carpet from a roll, you need for one or more rooms, including L-shapes, a waste allowance, underlay and cost."
 status: live
 ads: false
-order: 3135
+order: 3138
 icon: ruler
 works: offline
 updated: 2026-12-05

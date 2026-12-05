@@ -1,15 +1,15 @@
 ---
 name: Extract PDF images
-num: 3163
+num: 3166
 shelf: documents
-code: T1144
+code: T1147
 section: convert-files
 title: "Extract images from a PDF: save every picture as JPG or PNG, free"
 summary: "List every picture stored inside a PDF, with its page and size, and save one or all of them as JPG or PNG files in a ZIP. It runs on your device and nothing is uploaded."
 seoTitle: "Extract images from a PDF: save as JPG or PNG, free"
 status: live
 ads: false
-order: 3163
+order: 3166
 icon: image
 works: offline
 updated: 2026-12-05

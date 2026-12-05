@@ -1,14 +1,14 @@
 ---
 name: Teleprompter
-num: 3167
+num: 3170
 shelf: documents
-code: T1148
+code: T1151
 section: read-dictate
 title: "Teleprompter: free online teleprompter with speed and mirror"
 summary: "Paste a script and read it from a smoothly scrolling screen. Set the speed and text size, mirror it for a glass rig, and use a countdown. Nothing is uploaded."
 status: live
 ads: false
-order: 3167
+order: 3170
 icon: play
 works: offline
 updated: 2026-12-05

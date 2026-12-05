@@ -1,14 +1,14 @@
 ---
 name: PDF form builder
-num: 3170
+num: 3173
 shelf: documents
-code: T1151
+code: T1154
 section: pdf-sign
 title: "PDF form builder: make a fillable PDF form online, free"
 summary: "Open any PDF, place text boxes, checkboxes, dropdowns, radio buttons and date fields where you want them, and save a fillable PDF form. Nothing is uploaded."
 status: live
 ads: false
-order: 3170
+order: 3173
 icon: pencil
 works: offline
 updated: 2026-12-05

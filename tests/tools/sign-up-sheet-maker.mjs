@@ -1,4 +1,4 @@
-// #T1160 Sign-up sheet maker
+// #T1163 Sign-up sheet maker
 export const path = '/documents/sign-up-sheet-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/documents/sign-up-sheet-maker/`); await page.waitForTimeout(400);

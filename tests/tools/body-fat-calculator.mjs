@@ -1,4 +1,4 @@
-// #T1112 Body fat
+// #T1115 Body fat
 export const path = '/everyday/body-fat-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/body-fat-calculator/`); await page.waitForTimeout(400);

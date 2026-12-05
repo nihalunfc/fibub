@@ -1,14 +1,14 @@
 ---
 name: Commission
-num: 3185
+num: 3188
 shelf: money
-code: T1166
+code: T1169
 section: pay
 title: "Commission calculator: tiered, flat and base plus commission"
 summary: "Work out sales commission under a flat rate, tiers where each slice has its own rate, or tiers where the whole amount gets the rate reached. Add base pay or a draw, and find the sales you need for a target pay."
 status: live
 ads: false
-order: 3185
+order: 3188
 icon: percent
 works: offline
 updated: 2026-12-05

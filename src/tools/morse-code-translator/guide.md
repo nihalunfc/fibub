@@ -1,14 +1,14 @@
 ---
 name: Morse code
-num: 3139
+num: 3142
 shelf: everyday
-code: T1120
+code: T1123
 section: encode-decode
 title: "Morse code translator: text to Morse and back, with sound and light"
 summary: "Translate text to Morse code and Morse back to text, play it as sound at the speed you choose (including Farnsworth timing) or flash it on the screen, with the full ITU chart."
 status: live
 ads: false
-order: 3139
+order: 3142
 icon: wave
 works: offline
 updated: 2026-12-05

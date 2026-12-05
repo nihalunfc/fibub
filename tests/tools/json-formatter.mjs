@@ -1,4 +1,4 @@
-// #T1084 JSON formatter
+// #T1087 JSON formatter
 export const path = '/everyday/json-formatter/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/json-formatter/`); await page.waitForTimeout(400);

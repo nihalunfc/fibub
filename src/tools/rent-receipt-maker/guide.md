@@ -1,14 +1,14 @@
 ---
 name: Rent receipt maker
-num: 3122
+num: 3125
 shelf: documents
-code: T1103
+code: T1106
 section: templates
 title: "Rent receipt maker: monthly rent receipts for HRA, free PDF"
 summary: "Make rent receipts for every month in a date range, with landlord, tenant, address, amount and payment mode. Adds the landlord PAN when yearly rent is over Rs 1,00,000 for HRA claims and leaves a revenue stamp box for cash rent over Rs 5,000. Download as a PDF."
 status: live
 ads: false
-order: 3122
+order: 3125
 icon: sliders
 works: offline
 updated: 2026-12-05

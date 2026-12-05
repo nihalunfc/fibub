@@ -1,14 +1,14 @@
 ---
 name: Code beautifier
-num: 3145
+num: 3148
 shelf: everyday
-code: T1126
+code: T1129
 section: dev-text
 title: "Code beautifier: format and minify HTML, CSS and JavaScript online"
 summary: "Paste HTML, CSS or JavaScript to lay it out with indents and line breaks, or minify it to save bytes. Shows how many bytes you saved. The code is only read, never run, and stays in your browser."
 status: live
 ads: false
-order: 3145
+order: 3148
 icon: sliders
 works: offline
 updated: 2026-12-05

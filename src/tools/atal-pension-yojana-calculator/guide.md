@@ -1,15 +1,15 @@
 ---
 name: Atal Pension
-num: 3129
+num: 3132
 shelf: money
-code: T1110
+code: T1113
 section: india-schemes
 title: "Atal Pension Yojana calculator: monthly contribution by age and pension"
 summary: "Find the monthly Atal Pension Yojana contribution for a pension of ₹1,000 to ₹5,000 from age 60, by joining age 18 to 40, with the total you pay and the corpus returned to the nominee, from the official PFRDA chart."
 seoTitle: "Atal Pension Yojana calculator: contribution chart"
 status: live
 ads: true
-order: 3129
+order: 3132
 icon: piggy
 works: offline
 updated: 2026-12-05

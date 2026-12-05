@@ -1,4 +1,4 @@
-// #T1088 Cron explainer
+// #T1091 Cron explainer
 export const path = '/everyday/cron-explainer/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/cron-explainer/`); await page.waitForTimeout(400);

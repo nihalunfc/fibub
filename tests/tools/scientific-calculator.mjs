@@ -1,4 +1,4 @@
-// #T1119 Scientific calculator
+// #T1122 Scientific calculator
 export const path = '/everyday/scientific-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/scientific-calculator/`); await page.waitForTimeout(300);

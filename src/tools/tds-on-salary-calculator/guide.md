@@ -1,15 +1,15 @@
 ---
 name: TDS calculator
-num: 3195
+num: 3198
 shelf: money
-code: T1176
+code: T1179
 section: income-tax
 title: "TDS on salary calculator: monthly tax deducted from your salary (India)"
 summary: "Enter your yearly salary and what you declare (80C, 80D, HRA, home loan interest) to see the monthly TDS your employer should cut for FY 2026-27 under the new or old regime."
 seoTitle: "TDS on salary calculator FY 2026-27, free online tool"
 status: live
 ads: false
-order: 3195
+order: 3198
 icon: calculator
 works: offline
 updated: 2026-12-05

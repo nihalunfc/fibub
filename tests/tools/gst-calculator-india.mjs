@@ -1,4 +1,4 @@
-// #T1108 GST calculator India
+// #T1111 GST calculator India
 export const path = '/money/gst-calculator-india/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/gst-calculator-india/`); await page.waitForTimeout(400);

@@ -1,14 +1,14 @@
 ---
 name: Grocery list maker
-num: 3176
+num: 3179
 shelf: everyday
-code: T1157
+code: T1160
 section: lists-habits
 title: "Grocery list maker: type your list and it sorts itself by aisle"
 summary: "Type or paste your shopping list and it sorts the items into supermarket aisles. Tick items off, set quantities, print the list or copy and share it as text."
 status: live
 ads: false
-order: 3176
+order: 3179
 icon: sliders
 works: offline
 updated: 2026-12-05

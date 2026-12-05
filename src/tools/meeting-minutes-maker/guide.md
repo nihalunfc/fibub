@@ -1,14 +1,14 @@
 ---
 name: Meeting minutes maker
-num: 3172
+num: 3175
 shelf: documents
-code: T1153
+code: T1156
 section: templates
 title: "Meeting minutes maker: free meeting minutes template with action items"
 summary: "Fill in the date, attendees, agenda notes, decisions and action items and get tidy meeting minutes to copy, print, or save as PDF, Word or Markdown. Nothing is uploaded."
 status: live
 ads: false
-order: 3172
+order: 3175
 icon: pencil
 works: offline
 updated: 2026-12-05

@@ -1,14 +1,14 @@
 ---
 name: Salary hike calculator
-num: 3181
+num: 3184
 shelf: money
-code: T1162
+code: T1165
 section: pay
 title: "Salary hike calculator: raise %, new salary and real raise after inflation"
 summary: "Type a raise in percent or a new salary to see old and new pay a month and a year, the real raise after inflation, and the raise you need to reach a target salary."
 status: live
 ads: false
-order: 3181
+order: 3184
 icon: sliders
 works: offline
 updated: 2026-12-05

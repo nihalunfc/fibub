@@ -1,4 +1,4 @@
-// #T1104 EMI calculator
+// #T1107 EMI calculator
 export const path = '/money/emi-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/emi-calculator/`); await page.waitForTimeout(400);

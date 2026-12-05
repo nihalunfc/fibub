@@ -1,4 +1,4 @@
-// #T1165 BNPL cost
+// #T1168 BNPL cost
 export const path = '/money/bnpl-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/bnpl-calculator/`); await page.waitForTimeout(300);

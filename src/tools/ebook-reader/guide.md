@@ -1,14 +1,14 @@
 ---
 name: E-book reader
-num: 3171
+num: 3174
 shelf: documents
-code: T1152
+code: T1155
 section: read-dictate
 title: "E-book reader: read EPUB files online, free and private"
 summary: "Open an EPUB book from your device and read it in a clean page with a contents list, text size, light, dark or sepia themes and an optional saved place. Nothing is uploaded."
 status: live
 ads: false
-order: 3171
+order: 3174
 icon: book
 works: offline
 updated: 2026-12-05

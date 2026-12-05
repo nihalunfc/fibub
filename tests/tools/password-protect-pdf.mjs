@@ -1,4 +1,4 @@
-// #T1143 Protect PDF
+// #T1146 Protect PDF
 import { protectPdf, permBits, ALL_PERMS, hash2B } from '../../src/lib/docs/pdfprotect.ts';
 import { makePdf, text, saved } from '../lib/pdfkit.mjs';
 export const path = '/documents/password-protect-pdf/';

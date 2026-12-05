@@ -1,15 +1,15 @@
 ---
 name: Pregnancy weeks
-num: 3132
+num: 3135
 shelf: everyday
-code: T1113
+code: T1116
 section: sleep-cycles
 title: "Pregnancy week by week: how many weeks pregnant am I?"
 summary: "See how many weeks and days pregnant you are from your last period, due date or conception date, with your trimester, a progress bar and typical dates for scans, tests and full term. An estimate, not medical advice. Nothing is stored."
 seoTitle: "How many weeks pregnant am I? Week by week"
 status: live
 ads: false
-order: 3132
+order: 3135
 icon: calendar
 works: offline
 updated: 2026-12-05

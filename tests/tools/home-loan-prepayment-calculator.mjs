@@ -1,4 +1,4 @@
-// #T1174 Home loan prepayment calculator
+// #T1177 Home loan prepayment calculator
 import { compare } from '../../src/lib/money/prepayment.ts';
 export const path = '/money/home-loan-prepayment-calculator/';
 export default async ({ page, check, BASE }) => {

@@ -1,4 +1,4 @@
-// #T1135 Collage maker
+// #T1138 Collage maker
 import { readFileSync } from 'node:fs';
 export const path = '/everyday/collage-maker/';
 export default async ({ page, check, BASE }) => {

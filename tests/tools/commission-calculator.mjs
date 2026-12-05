@@ -1,4 +1,4 @@
-// #T1166 Commission
+// #T1169 Commission
 export const path = '/money/commission-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/commission-calculator/`); await page.waitForTimeout(300);

@@ -1,4 +1,4 @@
-// #T1116 Flooring calculator
+// #T1119 Flooring calculator
 export const path = '/everyday/flooring-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/flooring-calculator/`); await page.waitForTimeout(300);

@@ -1,14 +1,14 @@
 ---
 name: Excel formula
-num: 3113
+num: 3116
 shelf: everyday
-code: T1094
+code: T1097
 section: spreadsheets
 title: "Excel formula helper: build VLOOKUP, XLOOKUP, SUMIFS, COUNTIFS and IF step by step"
 summary: "Build VLOOKUP, XLOOKUP, INDEX and MATCH, SUMIFS, COUNTIFS, IF and IFS formulas from plain choices. Each part is explained, with versions for Excel, older Excel and Google Sheets."
 status: live
 ads: true
-order: 3113
+order: 3116
 icon: calculator
 works: offline
 updated: 2026-12-05

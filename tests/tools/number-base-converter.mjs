@@ -1,4 +1,4 @@
-// #T1127 Number base converter
+// #T1130 Number base converter
 export const path = '/everyday/number-base-converter/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/number-base-converter/`); await page.waitForTimeout(400);

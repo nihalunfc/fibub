@@ -1,4 +1,4 @@
-// #T1109 Leave encashment
+// #T1112 Leave encashment
 export const path = '/money/leave-encashment-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/leave-encashment-calculator/`); await page.waitForTimeout(400);

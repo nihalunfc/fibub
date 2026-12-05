@@ -1,4 +1,4 @@
-// #T1139 Image to SVG
+// #T1142 Image to SVG
 import { trace, loops, area, simplify, DEFAULTS } from '../../src/lib/image/trace.ts';
 import { saved } from '../lib/pdfkit.mjs';
 export const path = '/everyday/image-to-svg/';

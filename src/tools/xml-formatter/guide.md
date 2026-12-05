@@ -1,14 +1,14 @@
 ---
 name: XML formatter
-num: 3106
+num: 3109
 shelf: everyday
-code: T1087
+code: T1090
 section: dev-text
 title: "XML formatter: pretty-print, minify and validate XML online"
 summary: "Paste XML to pretty-print or minify it and check that it is well-formed. A broken tag is pointed out by line and column."
 status: live
 ads: false
-order: 3106
+order: 3109
 icon: file
 works: offline
 updated: 2026-12-05

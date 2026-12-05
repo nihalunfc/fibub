@@ -1,14 +1,14 @@
 ---
 name: SQL formatter
-num: 3144
+num: 3147
 shelf: everyday
-code: T1125
+code: T1128
 section: spreadsheets
 title: "SQL formatter: tidy, indent and minify SQL online"
 summary: "Paste SQL to lay it out with each clause on its own line, choose upper or lower case keywords, comma style and indent size, or minify it to one line. Works for common SQL such as SQLite, PostgreSQL, MySQL and SQL Server, and runs in your browser."
 status: live
 ads: false
-order: 3144
+order: 3147
 icon: sliders
 works: offline
 updated: 2026-12-05

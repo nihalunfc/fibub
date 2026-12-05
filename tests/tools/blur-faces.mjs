@@ -1,4 +1,4 @@
-// #T1136 Blur faces and plates
+// #T1139 Blur faces and plates
 import { readFileSync } from 'node:fs';
 export const path = '/documents/blur-faces/';
 export default async ({ page, check, BASE }) => {

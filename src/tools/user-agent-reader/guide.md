@@ -1,14 +1,14 @@
 ---
 name: User-agent reader
-num: 3142
+num: 3145
 shelf: everyday
-code: T1123
+code: T1126
 section: web-servers
 title: "User agent reader: what browser, device and system is behind a user-agent string?"
 summary: "Paste any user-agent string to see the browser, version, engine, operating system and device type, or read your own browser's. Explains why Chrome now hides details and what client hints are. Nothing is sent or stored."
 status: live
 ads: false
-order: 3142
+order: 3145
 icon: sliders
 works: offline
 updated: 2026-12-05

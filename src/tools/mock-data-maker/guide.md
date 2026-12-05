@@ -1,14 +1,14 @@
 ---
 name: Mock data maker
-num: 3110
+num: 3113
 shelf: everyday
-code: T1091
+code: T1094
 section: spreadsheets
 title: "Mock data generator: fake names, emails, dates and numbers as CSV or JSON"
 summary: "Make made-up test data in your browser: pick the columns and row count, get CSV, JSON or SQL, and use a seed so the same rows come back."
 status: live
 ads: false
-order: 3110
+order: 3113
 icon: table
 works: offline
 updated: 2026-12-05

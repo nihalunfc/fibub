@@ -1,15 +1,15 @@
 ---
 name: Collage maker
-num: 3154
+num: 3157
 shelf: everyday
 section: images-icons
-code: T1135
+code: T1138
 title: "Collage maker: join 2 to 9 photos into one picture, free"
 summary: "Put 2 to 9 photos into a grid or layout, swap them by dragging, set the border and rounded corners, and save as a JPG or PNG in square, 4:5, 16:9 or A4 size."
 seoTitle: "Collage maker: combine photos into one picture, free"
 status: live
 ads: false
-order: 3154
+order: 3157
 icon: image
 works: offline
 updated: 2026-12-05

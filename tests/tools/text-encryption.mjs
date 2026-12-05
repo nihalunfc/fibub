@@ -1,4 +1,4 @@
-// #T1130 Text encryption
+// #T1133 Text encryption
 export const path = '/everyday/text-encryption/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/text-encryption/`); await page.waitForTimeout(400);

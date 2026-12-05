@@ -1,15 +1,15 @@
 ---
 name: Post office calculator
-num: 3194
+num: 3197
 shelf: money
-code: T1175
+code: T1178
 section: india-schemes
 title: "Post office savings calculator: MIS, SCSS, NSC, KVP and Time Deposit returns"
 summary: "Work out the maturity value or the monthly and quarterly interest from India's post office savings schemes (MIS, SCSS, NSC, KVP and Time Deposit) at the current notified rates, with limits and a year-by-year table."
 seoTitle: "Post office savings calculator, free online tool"
 status: live
 ads: false
-order: 3194
+order: 3197
 icon: calculator
 works: offline
 updated: 2026-12-05

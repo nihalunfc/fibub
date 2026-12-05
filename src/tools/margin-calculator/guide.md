@@ -1,14 +1,14 @@
 ---
 name: Margin calculator
-num: 3124
+num: 3127
 shelf: money
-code: T1105
+code: T1108
 section: small-business
 title: "Margin calculator: profit margin, markup, cost and selling price"
 summary: "Fill in any two of cost, price, profit, margin or markup and get the rest, with GST, VAT or HST included or excluded. Includes a table of common markups and the margins they give."
 status: live
 ads: false
-order: 3124
+order: 3127
 icon: sliders
 works: offline
 updated: 2026-12-05

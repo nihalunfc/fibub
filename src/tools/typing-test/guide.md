@@ -1,14 +1,14 @@
 ---
 name: Typing test
-num: 3121
+num: 3124
 shelf: everyday
-code: T1102
+code: T1105
 section: classroom
 title: "Typing test: check your typing speed (WPM) and accuracy"
 summary: "Test your typing speed for 1, 3 or 5 minutes or on a passage you write yourself. See net and gross words per minute, accuracy and the words you got wrong, with mistakes highlighted as you go."
 status: live
 ads: false
-order: 3121
+order: 3124
 icon: sliders
 works: offline
 updated: 2026-12-05

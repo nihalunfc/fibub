@@ -1,4 +1,4 @@
-// #T1133 Background remover
+// #T1136 Background remover
 export const path = '/everyday/background-remover/';
 export default async ({ page, check, BASE }) => {
   page.setDefaultTimeout(6000);

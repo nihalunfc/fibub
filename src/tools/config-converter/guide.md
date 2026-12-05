@@ -1,14 +1,14 @@
 ---
 name: Config converter
-num: 3105
+num: 3108
 shelf: everyday
-code: T1086
+code: T1089
 section: dev-text
 title: "Config converter: JSON to YAML, YAML to JSON, TOML, XML and CSV"
 summary: "Convert between JSON, YAML, TOML, XML and CSV in your browser. Paste a config or data file, pick the new format, copy or download the result."
 status: live
 ads: false
-order: 3105
+order: 3108
 icon: convert
 works: offline
 updated: 2026-12-05

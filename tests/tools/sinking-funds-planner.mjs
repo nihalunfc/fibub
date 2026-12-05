@@ -1,4 +1,4 @@
-// #T1169 Sinking funds
+// #T1172 Sinking funds
 export const path = '/money/sinking-funds-planner/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/sinking-funds-planner/`); await page.waitForTimeout(300);

@@ -1,15 +1,15 @@
 ---
 name: Prepayment calculator
-num: 3193
+num: 3196
 shelf: money
-code: T1174
+code: T1177
 section: mortgages
 title: "Home loan prepayment calculator: how much interest you save by paying early"
 summary: "Enter a part payment on your home loan, one-off or regular, and see the interest saved, the years cut off or the lower EMI, whether to prepay or invest instead, and the section 24(b) tax you give up."
 seoTitle: "Home loan prepayment calculator, free online tool"
 status: live
 ads: false
-order: 3193
+order: 3196
 icon: calculator
 works: offline
 updated: 2026-12-05

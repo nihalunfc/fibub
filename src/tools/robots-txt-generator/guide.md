@@ -1,14 +1,14 @@
 ---
 name: Robots txt
-num: 3111
+num: 3114
 shelf: everyday
-code: T1092
+code: T1095
 section: web-servers
 title: "Robots.txt and sitemap.xml generator: make both files for your website"
 summary: "Make a robots.txt (allow, disallow, crawl delay, sitemap line, optional AI-crawler blocks) and a sitemap.xml from a pasted list of pages with dates and priorities. Copy or download both."
 status: live
 ads: true
-order: 3111
+order: 3114
 icon: file
 works: offline
 updated: 2026-12-05

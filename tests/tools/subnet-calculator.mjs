@@ -1,4 +1,4 @@
-// #T1089 Subnet calculator
+// #T1092 Subnet calculator
 export const path = '/everyday/subnet-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/subnet-calculator/`); await page.waitForTimeout(400);

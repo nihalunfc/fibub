@@ -1,4 +1,4 @@
-// #T1171 Cash counter
+// #T1174 Cash counter
 import { CASH, tally, parseCustom, wholeCount } from '../../src/lib/money/cash-counter.ts';
 export const path = '/money/cash-counter/';
 export default async ({ page, check, BASE }) => {

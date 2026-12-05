@@ -1,14 +1,14 @@
 ---
 name: HTTP status codes
-num: 3141
+num: 3144
 shelf: everyday
-code: T1122
+code: T1125
 section: web-servers
 title: "HTTP status codes: searchable list with meanings, causes and fixes"
 summary: "Look up any HTTP status code from 100 to 526: what it means in plain words, the usual cause, and what to do about it. Search by number or word and filter by 1xx to 5xx."
 status: live
 ads: false
-order: 3141
+order: 3144
 icon: search
 works: offline
 updated: 2026-12-05

@@ -1,14 +1,14 @@
 ---
 name: Gitignore maker
-num: 3112
+num: 3115
 shelf: everyday
-code: T1093
+code: T1096
 section: web-servers
 title: "Gitignore generator: make a .gitignore for your languages, editors and OS"
 summary: "Tick your languages, frameworks, editors and operating systems and get a clean .gitignore, with repeated lines removed. Copy it or download the file."
 status: live
 ads: true
-order: 3112
+order: 3115
 icon: file
 works: offline
 updated: 2026-12-05

@@ -1,4 +1,4 @@
-// #T1085 JSON compare
+// #T1088 JSON compare
 export const path = '/everyday/json-compare/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/json-compare/`); await page.waitForTimeout(400);

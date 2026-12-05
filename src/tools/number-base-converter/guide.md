@@ -1,14 +1,14 @@
 ---
 name: Number base converter
-num: 3146
+num: 3149
 shelf: everyday
-code: T1127
+code: T1130
 section: encode-decode
 title: "Number base converter: binary, octal, decimal and hex, two's complement and data sizes"
 summary: "Convert a number between binary, octal, decimal, hexadecimal and any base from 2 to 36, see it in two's complement for 8, 16, 32 and 64 bits, convert data sizes (bits, bytes, KB, KiB) and work out download time at a speed."
 status: live
 ads: false
-order: 3146
+order: 3149
 icon: sliders
 works: offline
 updated: 2026-12-05

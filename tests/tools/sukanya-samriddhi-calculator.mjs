@@ -1,4 +1,4 @@
-// #T1173 Sukanya Samriddhi calculator
+// #T1176 Sukanya Samriddhi calculator
 import { ssy } from '../../src/lib/money/sukanya.ts';
 export const path = '/money/sukanya-samriddhi-calculator/';
 export default async ({ page, check, BASE }) => {

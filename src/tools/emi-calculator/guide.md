@@ -1,14 +1,14 @@
 ---
 name: EMI calculator
-num: 3123
+num: 3126
 shelf: money
-code: T1104
+code: T1107
 section: loans
 title: "EMI calculator: monthly loan payment, total interest and prepayment savings"
 summary: "Work out the monthly EMI, total interest and a full amortisation schedule for any loan. Try part prepayments, one-off or yearly, and see the interest you save and whether to cut the EMI or the tenure."
 status: live
 ads: false
-order: 3123
+order: 3126
 icon: sliders
 works: offline
 updated: 2026-12-05

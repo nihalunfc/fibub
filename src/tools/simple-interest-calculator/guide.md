@@ -1,14 +1,14 @@
 ---
 name: Simple interest
-num: 3126
+num: 3129
 shelf: money
-code: T1107
+code: T1110
 section: interest
 title: "Simple interest calculator: find interest, principal, rate or time"
 summary: "Work out simple interest, or solve backwards for the principal, the rate or the time (in days, months or years), and compare the result with compound interest."
 status: live
 ads: false
-order: 3126
+order: 3129
 icon: sliders
 works: offline
 updated: 2026-12-05

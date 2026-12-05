@@ -1,15 +1,15 @@
 ---
 name: HEIC to JPG
-num: 3153
+num: 3156
 shelf: documents
 section: images-scans
-code: T1134
+code: T1137
 title: "HEIC to JPG: convert iPhone photos to JPG or PNG, many at once"
 summary: "Turn iPhone HEIC and HEIF photos into JPG or PNG on your own device, many at a time, and download them together as a ZIP. Nothing is uploaded."
 seoTitle: "HEIC to JPG converter: many photos at once, free"
 status: live
 ads: false
-order: 3153
+order: 3156
 icon: convert
 works: offline
 updated: 2026-12-05

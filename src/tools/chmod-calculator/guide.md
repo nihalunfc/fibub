@@ -1,14 +1,14 @@
 ---
 name: Chmod calculator
-num: 3140
+num: 3143
 shelf: everyday
-code: T1121
+code: T1124
 section: web-servers
 title: "Chmod calculator: octal, symbolic and checkbox permissions"
 summary: "Set Linux and Unix file permissions with checkboxes and see the octal number (755), the symbolic form (rwxr-xr-x), the chmod command, the setuid, setgid and sticky bits, and what a umask does."
 status: live
 ads: false
-order: 3140
+order: 3143
 icon: lock
 works: offline
 updated: 2026-12-05

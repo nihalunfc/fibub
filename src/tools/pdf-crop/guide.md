@@ -1,14 +1,14 @@
 ---
 name: PDF crop
-num: 3169
+num: 3172
 shelf: documents
-code: T1150
+code: T1153
 section: pdf-pages
 title: "PDF crop: trim PDF margins online and make a grayscale copy, free"
 summary: "Trim the white margins off every page of a PDF, set by hand or found automatically, and optionally save a black-and-white copy for printing. Nothing is uploaded."
 status: live
 ads: false
-order: 3169
+order: 3172
 icon: crop
 works: offline
 updated: 2026-12-05

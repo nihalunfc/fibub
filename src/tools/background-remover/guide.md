@@ -1,15 +1,15 @@
 ---
 name: Background remover
-num: 3152
+num: 3155
 shelf: everyday
-code: T1133
+code: T1136
 section: images-icons
 title: "Background remover: take a plain background off a photo, free"
 summary: "Remove a plain or nearly plain background from a product photo, signature, logo or ID-style photo, then save it see-through or on white or a colour. Runs on your device with no AI model."
 seoTitle: "Background remover for plain backgrounds, free and private"
 status: live
 ads: false
-order: 3152
+order: 3155
 icon: image
 works: offline
 updated: 2026-12-05

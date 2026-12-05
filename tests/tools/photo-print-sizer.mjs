@@ -1,4 +1,4 @@
-// #T1142 Photo print sizer
+// #T1145 Photo print sizer
 import { PHOTO_SIZES, SHEETS, bestGrid, paginate, sheetsToPdf } from '../../src/lib/docs/printsizer.ts';
 import { pages, saved } from '../lib/pdfkit.mjs';
 export const path = '/documents/photo-print-sizer/';

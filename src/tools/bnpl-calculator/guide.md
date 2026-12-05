@@ -1,14 +1,14 @@
 ---
 name: BNPL cost
-num: 3184
+num: 3187
 shelf: money
-code: T1165
+code: T1168
 section: debt
 title: "BNPL calculator: what does buy now pay later really cost?"
 summary: "Work out what a buy now pay later plan costs once fees, interest and late fees are counted: the instalments, the total, the effective APR from the cash flows, and a comparison with putting it on a card."
 status: live
 ads: false
-order: 3184
+order: 3187
 icon: calendar
 works: offline
 updated: 2026-12-05

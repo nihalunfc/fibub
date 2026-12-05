@@ -1,4 +1,4 @@
-// #T1102 Typing test
+// #T1105 Typing test
 export const path = '/everyday/typing-test/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/typing-test/`); await page.waitForTimeout(500);

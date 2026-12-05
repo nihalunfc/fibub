@@ -1,14 +1,14 @@
 ---
 name: Scientific calculator
-num: 3138
+num: 3141
 shelf: everyday
-code: T1119
+code: T1122
 section: maths-calcs
 title: "Scientific calculator: free online calculator with trig, logs and powers"
 summary: "A free online scientific calculator with a keypad and keyboard entry, degrees and radians, memory and history, trig functions and inverses, logs, powers, roots, factorials, permutations and combinations, and constants."
 status: live
 ads: false
-order: 3138
+order: 3141
 icon: calculator
 works: offline
 updated: 2026-12-05

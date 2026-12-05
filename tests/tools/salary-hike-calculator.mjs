@@ -1,4 +1,4 @@
-// #T1162 Salary hike calculator
+// #T1165 Salary hike calculator
 export const path = '/money/salary-hike-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/salary-hike-calculator/`); await page.waitForTimeout(400);

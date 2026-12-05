@@ -1,15 +1,15 @@
 ---
 name: Markdown table maker
-num: 3148
+num: 3151
 shelf: everyday
-code: T1129
+code: T1132
 section: dev-text
 title: "Markdown table generator: build a table and copy it as Markdown, HTML or LaTeX"
 seoTitle: "Markdown table generator: free online tool"
 summary: "Fill an editable grid, set each column's alignment, paste cells from Excel or a CSV, and copy the table as Markdown, HTML or LaTeX. Paste an existing Markdown table to edit it again. Everything stays in your browser."
 status: live
 ads: false
-order: 3148
+order: 3151
 icon: sliders
 works: offline
 updated: 2026-12-05

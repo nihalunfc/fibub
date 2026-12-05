@@ -1,4 +1,4 @@
-// #T1148 Teleprompter
+// #T1151 Teleprompter
 export const path = '/documents/teleprompter/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/documents/teleprompter/`); await page.waitForTimeout(500);

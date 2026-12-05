@@ -1,4 +1,4 @@
-// #T1101 Wire size
+// #T1104 Wire size
 export const path = '/everyday/wire-size-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/wire-size-calculator/`); await page.waitForTimeout(400);

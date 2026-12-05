@@ -1,4 +1,4 @@
-// #T1152 E-book reader: builds a small EPUB in the test and checks it is shown safely.
+// #T1155 E-book reader: builds a small EPUB in the test and checks it is shown safely.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 export const path = '/documents/ebook-reader/';

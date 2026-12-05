@@ -1,14 +1,14 @@
 ---
 name: Word cloud maker
-num: 3166
+num: 3169
 shelf: documents
-code: T1147
+code: T1150
 section: text-tools
 title: "Word cloud maker: make a word cloud from text, free"
 summary: "Paste text or open a TXT file and get a word cloud you can save as a PNG or SVG, plus a table of how often each word is used. Nothing is uploaded."
 status: live
 ads: false
-order: 3166
+order: 3169
 icon: pencil
 works: offline
 updated: 2026-12-05

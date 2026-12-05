@@ -1,14 +1,14 @@
 ---
 name: Subnet calculator
-num: 3108
+num: 3111
 shelf: everyday
-code: T1089
+code: T1092
 section: web-servers
 title: "IP subnet calculator: CIDR to network, broadcast, hosts and mask"
 summary: "Enter an IPv4 address with a CIDR prefix or mask to get the network, broadcast, host range, mask, wildcard and binary, split it into subnets, or read an IPv6 prefix."
 status: live
 ads: false
-order: 3108
+order: 3111
 icon: calculator
 works: offline
 updated: 2026-12-05

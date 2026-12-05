@@ -1,14 +1,14 @@
 ---
 name: Reading time calculator
-num: 3174
+num: 3177
 shelf: documents
-code: T1155
+code: T1158
 section: text-tools
 title: "Reading time calculator: how long a text takes to read and to say aloud"
 summary: "Paste text to see its reading time and speaking time at a speed you choose, plus reading ease, grade level, long sentences, hard words and passive-voice hints."
 status: live
 ads: false
-order: 3174
+order: 3177
 icon: sliders
 works: offline
 updated: 2026-12-05

@@ -1,4 +1,4 @@
-// #T1170 Cost per use
+// #T1173 Cost per use
 export const path = '/money/cost-per-use-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/cost-per-use-calculator/`); await page.waitForTimeout(300);

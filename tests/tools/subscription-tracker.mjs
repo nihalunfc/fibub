@@ -1,4 +1,4 @@
-// #T1167 Subscription tracker
+// #T1170 Subscription tracker
 export const path = '/money/subscription-tracker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/subscription-tracker/`); await page.waitForTimeout(300);

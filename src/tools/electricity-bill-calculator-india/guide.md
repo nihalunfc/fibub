@@ -1,15 +1,15 @@
 ---
 name: Electricity bill
-num: 3130
+num: 3133
 shelf: money
-code: T1111
+code: T1114
 section: budgeting
 title: "Electricity bill calculator India: units to bill with slab tariffs"
 summary: "Turn units used into an electricity bill with telescopic slab rates, fixed charges and duty. Official tariffs for Kerala and Odisha are built in, and every slab is editable so you can use any other state."
 seoTitle: "Electricity bill calculator India: slab tariff"
 status: live
 ads: true
-order: 3130
+order: 3133
 icon: calculator
 works: offline
 updated: 2026-12-05

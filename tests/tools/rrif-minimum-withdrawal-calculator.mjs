@@ -1,4 +1,4 @@
-// #T1172 RRIF calculator
+// #T1175 RRIF calculator
 import { factor, minimum, withholding, schedule } from '../../src/lib/money/rrif.ts';
 export const path = '/money/rrif-minimum-withdrawal-calculator/';
 export default async ({ page, check, BASE }) => {

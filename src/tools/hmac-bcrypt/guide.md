@@ -1,15 +1,15 @@
 ---
 name: HMAC and bcrypt
-num: 3151
+num: 3154
 shelf: everyday
-code: T1132
+code: T1135
 section: passwords
 title: "HMAC and bcrypt: make and check HMAC signatures and bcrypt hashes"
 summary: "Work out an HMAC (SHA-1, SHA-256, SHA-384 or SHA-512) from a message and a secret key, and make or check a bcrypt password hash. Runs on your device."
 seoTitle: "HMAC and bcrypt generator and checker online, free"
 status: live
 ads: false
-order: 3151
+order: 3154
 icon: lock
 works: offline
 updated: 2026-12-05

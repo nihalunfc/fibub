@@ -1,14 +1,14 @@
 ---
 name: Read aloud
-num: 3119
+num: 3122
 shelf: documents
-code: T1100
+code: T1103
 section: read-dictate
 title: "Read aloud: text to speech for pasted text, PDF and TXT files"
 summary: "Paste text or open a PDF or text file and hear it read aloud in your browser. Choose the voice, speed and pitch, follow the highlighted sentence, and pause or resume. On-device voices are listed first."
 status: live
 ads: false
-order: 3119
+order: 3122
 icon: sliders
 works: offline
 updated: 2026-12-05

@@ -1,4 +1,4 @@
-// #T1144 Extract PDF images
+// #T1147 Extract PDF images
 import { PDFDocument } from 'pdf-lib';
 import { unzlibSync, unzipSync } from 'fflate';
 import { listImages, imageFile, encodePng, unpredict } from '../../src/lib/docs/pdfimages.ts';

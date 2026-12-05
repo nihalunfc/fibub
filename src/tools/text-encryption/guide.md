@@ -1,14 +1,14 @@
 ---
 name: Text encryption
-num: 3149
+num: 3152
 shelf: everyday
-code: T1130
+code: T1133
 section: passwords
 title: "Text encryption: lock and unlock text with a passphrase online"
 summary: "Lock any text with a passphrase into one string you can copy, send or store, and unlock it again later. Uses AES-256-GCM and PBKDF2 in your browser, so nothing is uploaded. A lost passphrase cannot be recovered."
 status: live
 ads: false
-order: 3149
+order: 3152
 icon: sliders
 works: offline
 updated: 2026-12-05

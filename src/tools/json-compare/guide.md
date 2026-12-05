@@ -1,14 +1,14 @@
 ---
 name: JSON compare
-num: 3104
+num: 3107
 shelf: everyday
-code: T1085
+code: T1088
 section: dev-text
 title: "JSON compare: see what changed between two JSON documents"
 summary: "Paste two JSON documents and see what was added, removed or changed, key by key, as a path list and a side-by-side view."
 status: live
 ads: false
-order: 3104
+order: 3107
 icon: search
 works: offline
 updated: 2026-12-05

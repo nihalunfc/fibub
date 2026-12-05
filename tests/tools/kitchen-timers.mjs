@@ -1,4 +1,4 @@
-// #T1117 Kitchen timers
+// #T1120 Kitchen timers
 export const path = '/everyday/kitchen-timers/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/kitchen-timers/`); await page.waitForTimeout(300);

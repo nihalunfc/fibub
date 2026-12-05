@@ -1,4 +1,4 @@
-// #T1092 Robots txt maker
+// #T1095 Robots txt maker
 export const path = '/everyday/robots-txt-generator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/robots-txt-generator/`); await page.waitForTimeout(400);

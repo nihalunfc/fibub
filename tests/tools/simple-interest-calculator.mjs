@@ -1,4 +1,4 @@
-// #T1107 Simple interest calculator
+// #T1110 Simple interest calculator
 export const path = '/money/simple-interest-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/simple-interest-calculator/`); await page.waitForTimeout(400);

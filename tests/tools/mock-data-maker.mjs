@@ -1,4 +1,4 @@
-// #T1091 Mock data maker
+// #T1094 Mock data maker
 export const path = '/everyday/mock-data-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/mock-data-maker/`); await page.waitForTimeout(400);

@@ -1,15 +1,15 @@
 ---
 name: GST calculator
-num: 3127
+num: 3130
 shelf: money
-code: T1108
+code: T1111
 section: small-business
 title: "GST calculator India: add or remove GST, with CGST, SGST and IGST"
 summary: "Add GST to a price or take it out of a GST-inclusive price, with the rates in force since 22 September 2025. Several line items, CGST and SGST or IGST split, copy, CSV and print."
 seoTitle: "GST calculator India: add or remove GST"
 status: live
 ads: true
-order: 3127
+order: 3130
 icon: percent
 works: offline
 updated: 2026-12-05

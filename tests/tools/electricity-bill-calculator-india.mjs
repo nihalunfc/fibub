@@ -1,4 +1,4 @@
-// #T1111 Electricity bill India
+// #T1114 Electricity bill India
 export const path = '/money/electricity-bill-calculator-india/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/electricity-bill-calculator-india/`); await page.waitForTimeout(500);

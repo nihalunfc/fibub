@@ -1,14 +1,14 @@
 ---
 name: Kitchen timers
-num: 3136
+num: 3139
 shelf: everyday
-code: T1117
+code: T1120
 section: recipes
 title: "Kitchen timers: run several timers at once"
 summary: "Run several named kitchen timers at the same time, with presets for eggs, pasta and rice, big digits, a sound and vibration alarm, and a full-screen view you can read across the room."
 status: live
 ads: false
-order: 3136
+order: 3139
 icon: clock
 works: offline
 updated: 2026-12-05

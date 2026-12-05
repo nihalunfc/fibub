@@ -1,14 +1,14 @@
 ---
 name: Text encoder
-num: 3109
+num: 3112
 shelf: everyday
-code: T1090
+code: T1093
 section: encode-decode
 title: "Text encoder: text to HTML entities, Unicode, binary, hex and back"
 summary: "Turn text into HTML entities, Unicode code points (U+), binary, hex or decimal UTF-8 bytes, and turn any of them back into text."
 status: live
 ads: false
-order: 3109
+order: 3112
 icon: convert
 works: offline
 updated: 2026-12-05

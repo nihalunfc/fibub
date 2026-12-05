@@ -1,4 +1,4 @@
-// #T1123 User-agent reader
+// #T1126 User-agent reader
 export const path = '/everyday/user-agent-reader/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/user-agent-reader/`); await page.waitForTimeout(400);

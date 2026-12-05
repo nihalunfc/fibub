@@ -1,15 +1,15 @@
 ---
 name: Image to SVG
-num: 3158
+num: 3161
 shelf: everyday
-code: T1139
+code: T1142
 section: images-icons
 title: "Image to SVG: trace a logo or drawing into a vector, free"
 summary: "Turn a logo, icon or drawing into a scalable SVG vector. Choose black and white or up to 16 colours, set the smoothing, and download the SVG. It runs on your device; nothing is uploaded."
 seoTitle: "Image to SVG converter: trace a logo into a vector, free"
 status: live
 ads: false
-order: 3158
+order: 3161
 icon: image
 works: offline
 updated: 2026-12-05

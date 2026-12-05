@@ -1,4 +1,4 @@
-// #T1178 GST/HST credit calculator
+// #T1181 GST/HST credit calculator
 import { gstCredit } from '../../src/lib/money/gst-credit.ts';
 export const path = '/money/gst-hst-credit-calculator/';
 export default async ({ page, check, BASE }) => {

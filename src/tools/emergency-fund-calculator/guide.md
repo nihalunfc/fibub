@@ -1,14 +1,14 @@
 ---
 name: Emergency fund calculator
-num: 3180
+num: 3183
 shelf: money
-code: T1161
+code: T1164
 section: budgeting
 title: "Emergency fund calculator: how many months of expenses to save, and how long it takes"
 summary: "Add your essential monthly costs, pick how many months to cover for your kind of job, and see your target, the gap and how long it takes to save it."
 status: live
 ads: false
-order: 3180
+order: 3183
 icon: wallet
 works: offline
 updated: 2026-12-05

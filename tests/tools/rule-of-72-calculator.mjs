@@ -1,4 +1,4 @@
-// #T1163 Rule of 72
+// #T1166 Rule of 72
 export const path = '/money/rule-of-72-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/rule-of-72-calculator/`); await page.waitForTimeout(300);

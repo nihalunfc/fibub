@@ -1,15 +1,15 @@
 ---
 name: Screenshot framer
-num: 3159
+num: 3162
 shelf: everyday
-code: T1140
+code: T1143
 section: images-icons
 title: "Screenshot framer: add padding, a background and a shadow, free"
 summary: "Make a screenshot look tidy: add padding, a background colour, rounded corners, a soft shadow, a browser or phone frame and a caption, then save a PNG. Nothing is uploaded."
 seoTitle: "Screenshot framer: add a background, frame and shadow"
 status: live
 ads: false
-order: 3159
+order: 3162
 icon: image
 works: offline
 updated: 2026-12-05

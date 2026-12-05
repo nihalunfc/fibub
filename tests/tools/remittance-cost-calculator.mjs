@@ -1,4 +1,4 @@
-// #T1168 Remittance cost
+// #T1171 Remittance cost
 export const path = '/money/remittance-cost-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/remittance-cost-calculator/`); await page.waitForTimeout(300);

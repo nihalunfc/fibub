@@ -1,4 +1,4 @@
-// #T1110 Atal Pension Yojana
+// #T1113 Atal Pension Yojana
 export const path = '/money/atal-pension-yojana-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/atal-pension-yojana-calculator/`); await page.waitForTimeout(400);

@@ -1,4 +1,4 @@
-// #T1128 CSV to SQL
+// #T1131 CSV to SQL
 export const path = '/everyday/csv-to-sql/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/csv-to-sql/`); await page.waitForTimeout(400);

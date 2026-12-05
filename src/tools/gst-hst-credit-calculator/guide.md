@@ -1,15 +1,15 @@
 ---
 name: GST credit calculator
-num: 3197
+num: 3200
 shelf: money
-code: T1178
+code: T1181
 section: ei-benefits
 title: "GST/HST credit calculator: payments by income, family and Ontario Trillium estimate"
 summary: "Estimate the GST/HST credit (now the Canada Groceries and Essentials Benefit) for July 2026 to June 2027 by income, marital status and children, with quarterly amounts and the Ontario Sales Tax Credit part of the Trillium Benefit."
 seoTitle: "GST/HST credit calculator 2026-27, free online tool"
 status: live
 ads: false
-order: 3197
+order: 3200
 icon: calculator
 works: offline
 updated: 2026-12-05

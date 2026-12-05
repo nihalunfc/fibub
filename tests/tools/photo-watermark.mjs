@@ -1,4 +1,4 @@
-// #T1096 Photo watermark
+// #T1099 Photo watermark
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { unzipSync } from 'fflate';
 import { anchor, tileCentres, safeName } from '../../src/lib/web/watermark.ts';

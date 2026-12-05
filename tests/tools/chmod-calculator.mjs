@@ -1,4 +1,4 @@
-// #T1121 Chmod calculator
+// #T1124 Chmod calculator
 export const path = '/everyday/chmod-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/chmod-calculator/`); await page.waitForTimeout(300);

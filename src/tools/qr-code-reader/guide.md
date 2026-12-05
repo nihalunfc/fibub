@@ -1,15 +1,15 @@
 ---
 name: QR and barcode reader
-num: 3156
+num: 3159
 shelf: everyday
 section: sharing
-code: T1137
+code: T1140
 title: "QR code reader: scan a QR or barcode from a photo or camera"
 summary: "Read a QR code or a common barcode from a photo, a screenshot or your camera, see what it holds (link, Wi-Fi, contact) and get a warning before you open a link. Nothing is uploaded or recorded."
 seoTitle: "QR code reader: scan from photo or camera, free"
 status: live
 ads: false
-order: 3156
+order: 3159
 icon: qr
 works: offline
 updated: 2026-12-05

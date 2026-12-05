@@ -1,4 +1,4 @@
-// #T1086 Config converter
+// #T1089 Config converter
 export const path = '/everyday/config-converter/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/config-converter/`); await page.waitForTimeout(400);

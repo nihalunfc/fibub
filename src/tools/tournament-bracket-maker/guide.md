@@ -1,14 +1,14 @@
 ---
 name: Tournament bracket maker
-num: 3178
+num: 3181
 shelf: everyday
-code: T1159
+code: T1162
 section: random-games
 title: "Tournament bracket maker: single, double elimination and round robin"
 summary: "Make a tournament bracket from a list of teams: single or double elimination with seeds and byes, or a round robin schedule. Enter results to advance winners, then print or save a PNG."
 status: live
 ads: false
-order: 3178
+order: 3181
 icon: sliders
 works: offline
 updated: 2026-12-05

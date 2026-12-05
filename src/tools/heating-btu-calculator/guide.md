@@ -1,14 +1,14 @@
 ---
 name: Heating BTU
-num: 3134
+num: 3137
 shelf: everyday
-code: T1115
+code: T1118
 section: heating-cooling
 title: "Heating BTU calculator: what size furnace or heat pump do I need?"
 summary: "Estimate the heating a home or room needs in BTU/h and kW from its area, ceiling height, insulation and climate zone or coldest winter temperature, then see the furnace and heat pump size to ask for."
 status: live
 ads: false
-order: 3134
+order: 3137
 icon: sliders
 works: offline
 updated: 2026-12-05

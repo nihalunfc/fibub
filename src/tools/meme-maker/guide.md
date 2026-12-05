@@ -1,15 +1,15 @@
 ---
 name: Meme maker
-num: 3160
+num: 3163
 shelf: everyday
-code: T1141
+code: T1144
 section: images-icons
 title: "Meme maker: add top and bottom text or a caption bar to your photo, free"
 summary: "Add bold top and bottom text with an outline, or a caption bar above the picture, to your own photo and save a PNG or JPG. No templates, no sign-up, and nothing is uploaded."
 seoTitle: "Meme maker: add text or a caption bar to your photo"
 status: live
 ads: false
-order: 3160
+order: 3163
 icon: image
 works: offline
 updated: 2026-12-05

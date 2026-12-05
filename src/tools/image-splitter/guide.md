@@ -1,14 +1,14 @@
 ---
 name: Image splitter
-num: 3117
+num: 3120
 shelf: everyday
-code: T1098
+code: T1101
 section: images-icons
 title: "Image splitter: cut a picture into a grid for Instagram or a poster on A4 sheets"
 summary: "Cut one picture into equal pieces (Instagram grids like 3 by 3) or into a poster that prints across A4 or Letter sheets with an overlap to glue. Download a ZIP of pictures or a PDF of pages."
 status: live
 ads: false
-order: 3117
+order: 3120
 icon: scissors
 works: offline
 updated: 2026-12-05

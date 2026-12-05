@@ -1,4 +1,4 @@
-// #T1113 Pregnancy week by week
+// #T1116 Pregnancy week by week
 export const path = '/everyday/pregnancy-week-by-week/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/pregnancy-week-by-week/`); await page.waitForTimeout(400);

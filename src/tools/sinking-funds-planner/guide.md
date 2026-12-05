@@ -1,14 +1,14 @@
 ---
 name: Sinking funds
-num: 3188
+num: 3191
 shelf: money
-code: T1169
+code: T1172
 section: budgeting
 title: "Sinking funds planner: save monthly for car insurance, gifts and holidays"
 summary: "Plan sinking funds for costs you know are coming: car insurance, gifts, holidays, repairs. Enter the amount and due date for each goal to get the monthly amount, progress, a catch-up figure if you are behind, and a CSV."
 status: live
 ads: false
-order: 3188
+order: 3191
 icon: piggy
 works: offline
 updated: 2026-12-05

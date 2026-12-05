@@ -1,14 +1,14 @@
 ---
 name: Baking converter
-num: 3137
+num: 3140
 shelf: everyday
-code: T1118
+code: T1121
 section: baking
 title: "Baking converter: butter, eggs, yeast and baking powder swaps"
 summary: "Convert butter between US sticks, cups, tablespoons and grams, egg sizes by weight, fresh, active dry and instant yeast, and baking powder and baking soda, with the figures behind each."
 status: live
 ads: false
-order: 3137
+order: 3140
 icon: scale
 works: offline
 updated: 2026-12-05

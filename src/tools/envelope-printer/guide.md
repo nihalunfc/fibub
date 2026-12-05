@@ -1,15 +1,15 @@
 ---
 name: Envelope printer
-num: 3165
+num: 3168
 shelf: documents
-code: T1146
+code: T1149
 section: print-sheets
 title: "Envelope printer: print addresses on #10, DL, C5, C6 and A7 envelopes, free"
 summary: "Type a return address and one or many recipient addresses and get a PDF sized for #10, DL, C5, C6 or A7 envelopes, for your own printer. Nothing is uploaded."
 seoTitle: "Envelope printer: addresses on #10, DL, C5 and C6"
 status: live
 ads: false
-order: 3165
+order: 3168
 icon: file
 works: offline
 updated: 2026-12-05

@@ -1,14 +1,14 @@
 ---
 name: Cost per use
-num: 3189
+num: 3192
 shelf: money
-code: T1170
+code: T1173
 section: shopping
 title: "Cost per use calculator: is the expensive one worth it?"
 summary: "Work out the cost per use of something you buy: price, how often you use it, how many years you keep it, resale value and upkeep. Compare a cheap item with an expensive one to see which costs less each time."
 status: live
 ads: false
-order: 3189
+order: 3192
 icon: scale
 works: offline
 updated: 2026-12-05

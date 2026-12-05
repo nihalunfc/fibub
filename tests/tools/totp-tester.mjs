@@ -1,4 +1,4 @@
-// #T1131 2FA code tester
+// #T1134 2FA code tester
 export const path = '/everyday/totp-tester/';
 const b32 = (s) => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = '', o = ''; for (const c of Buffer.from(s)) bits += c.toString(2).padStart(8, '0'); for (let i = 0; i < bits.length; i += 5) o += A[parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2)]; return o; };
 export default async ({ page, check, BASE }) => {

@@ -1,4 +1,4 @@
-// #T1176 TDS on salary calculator
+// #T1179 TDS on salary calculator
 import { tds } from '../../src/lib/money/tds-salary.ts';
 export const path = '/money/tds-on-salary-calculator/';
 export default async ({ page, check, BASE }) => {

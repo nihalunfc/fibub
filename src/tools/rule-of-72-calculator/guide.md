@@ -1,14 +1,14 @@
 ---
 name: Rule of 72
-num: 3182
+num: 3185
 shelf: money
-code: T1163
+code: T1166
 section: interest
 title: "Rule of 72 calculator: how long to double your money?"
 summary: "Find how many years money takes to double at a yearly rate using the rule of 72, 70, 69.3 and the exact formula. Also shows tripling (rule of 114), the rate needed to double in a set time, and how far each rule is off."
 status: live
 ads: false
-order: 3182
+order: 3185
 icon: percent
 works: offline
 updated: 2026-12-05

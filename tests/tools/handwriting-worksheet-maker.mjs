@@ -1,4 +1,4 @@
-// #T1156 Handwriting worksheet maker
+// #T1159 Handwriting worksheet maker
 export const path = '/everyday/handwriting-worksheet-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/handwriting-worksheet-maker/`); await page.waitForTimeout(500);

@@ -1,4 +1,4 @@
-// #T1100 Read aloud (speechSynthesis is replaced with a recorder so the test is the same everywhere)
+// #T1103 Read aloud (speechSynthesis is replaced with a recorder so the test is the same everywhere)
 export const path = '/documents/read-aloud/';
 export default async ({ page, check, BASE }) => {
   await page.addInitScript(() => {

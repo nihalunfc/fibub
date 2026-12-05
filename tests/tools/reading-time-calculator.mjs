@@ -1,4 +1,4 @@
-// #T1155 Reading time calculator
+// #T1158 Reading time calculator
 export const path = '/documents/reading-time-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/documents/reading-time-calculator/`); await page.waitForTimeout(400);

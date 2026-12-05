@@ -1,15 +1,15 @@
 ---
 name: Period tracker
-num: 3133
+num: 3136
 shelf: everyday
-code: T1114
+code: T1117
 section: sleep-cycles
 title: "Period tracker: log your periods and predict the next 3 with a calendar"
 summary: "Log the first day of each period to see your average cycle and period length, the next three predicted periods, your fertile window and a calendar. Your dates stay in the tab unless you choose to keep them on this device."
 seoTitle: "Period tracker: predict your next period"
 status: live
 ads: false
-order: 3133
+order: 3136
 icon: calendar
 works: offline
 updated: 2026-12-05

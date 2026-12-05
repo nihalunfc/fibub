@@ -1,4 +1,4 @@
-// #T1099 Signature maker
+// #T1102 Signature maker
 import { readFileSync } from 'node:fs';
 import { smoothPath, thin, bounds, svgFromStrokes, svgFromText } from '../../src/lib/web/signature.ts';
 export const path = '/documents/signature-maker/';

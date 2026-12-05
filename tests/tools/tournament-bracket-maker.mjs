@@ -1,4 +1,4 @@
-// #T1159 Tournament bracket maker
+// #T1162 Tournament bracket maker
 export const path = '/everyday/tournament-bracket-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/tournament-bracket-maker/`); await page.waitForTimeout(400);

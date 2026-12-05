@@ -1,4 +1,4 @@
-// #T1161 Emergency fund calculator
+// #T1164 Emergency fund calculator
 export const path = '/money/emergency-fund-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/emergency-fund-calculator/`); await page.waitForTimeout(400);
