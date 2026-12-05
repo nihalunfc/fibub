@@ -4,9 +4,9 @@ export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/typing-test/`); await page.waitForTimeout(500);
   const t = async (s) => (await page.textContent(`.tt .${s}`)).trim();
   // The maths, exactly: 19 characters, 1 wrong, 12 seconds
-  const r = await page.evaluate(async () => { const m = await import('/src/lib/money3/typing.ts'); return m.typingStats('the quick brown fox', 'the quick brown fax', 12); });
+  const r = await (async () => { const m = await import(new URL('../../src/lib/money3/typing.ts', import.meta.url).href); return m.typingStats('the quick brown fox', 'the quick brown fax', 12); })();
   check(Math.round(r.gross) === 19 && Math.round(r.net) === 14 && r.errors === 1 && r.accuracy.toFixed(1) === '94.7' && r.wrongWords[0] === 'fox', 'typing-test: 19 chars, 1 wrong, 12 s -> gross 19, net 14, accuracy 94.7%, wrong word fox');
-  const r0 = await page.evaluate(async () => { const m = await import('/src/lib/money3/typing.ts'); return m.typingStats('abc', '', 30); });
+  const r0 = await (async () => { const m = await import(new URL('../../src/lib/money3/typing.ts', import.meta.url).href); return m.typingStats('abc', '', 30); })();
   check(r0.net === 0 && r0.accuracy === 0 && !Number.isNaN(r0.gross), 'typing-test: typed nothing gives 0, not NaN');
   // Own passage, typed with one mistake: ends on its own
   await page.selectOption('.tt [data-k="src"]', 'own'); await page.fill('.tt [data-k="own"]', 'the quick brown fox');

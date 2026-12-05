@@ -29,6 +29,6 @@ export default async ({ page, check, BASE }) => {
   await page.click('.qr-start'); await page.waitForTimeout(800);
   check((await page.textContent('.qr-say')).length > 10 && !(await page.textContent('.qr')).includes('undefined'), 'qr-code-reader: camera failure gives a friendly message');
   // classifier unit checks through a dynamic import of the lib in the page
-  const k = await page.evaluate(async () => { const m = await import('/src/lib/qr/classify.ts'); return [m.classify('javascript:alert(1)').kind, m.classify('tel:+911234').kind, m.linkWarnings('http://192.168.0.1/x').length, m.linkWarnings('https://bit.ly/abc').length]; });
+  const k = await (async () => { const m = await import(new URL('../../src/lib/qr/classify.ts', import.meta.url).href); return [m.classify('javascript:alert(1)').kind, m.classify('tel:+911234').kind, m.linkWarnings('http://192.168.0.1/x').length, m.linkWarnings('https://bit.ly/abc').length]; })();
   check(k[0] === 'unsafe' && k[1] === 'phone' && k[2] === 2 && k[3] === 1, `qr-code-reader: classifier flags script links, IP and shortener links ${JSON.stringify(k)}`);
 };
