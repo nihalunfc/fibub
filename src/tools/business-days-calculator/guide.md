@@ -26,7 +26,7 @@ flow:
 
 The business days calculator answers two questions that come up in every contract, delivery promise and payroll run. How many working days are there between two dates? And what is the date 10 working days from now? It leaves out weekends and public holidays, so "within 5 business days" or "30 working days notice" turns into a real calendar date.
 
-The weekend is a setting, because it is not Saturday and Sunday everywhere: choose Friday and Saturday for the Gulf states, Sunday only, or no weekend at all. Public holidays are built in for Canada (federal and Ontario), the USA (federal), the UK (England and Wales) and India for 2026 and 2027, and you can add your own days off, such as a company shutdown. For plain calendar maths use the [[date-calculator]]; to turn the hours into pay use the [[timesheet]]; to lay out a plan over working days try the [[project-scheduler]].
+The weekend is a setting, because it is not Saturday and Sunday everywhere: choose Friday and Saturday for Saudi Arabia, Qatar, Kuwait, Oman and Bahrain (the UAE moved to Saturday and Sunday in 2022), Sunday only, or no weekend at all. Public holidays are built in for Canada (federal and Ontario), the USA (federal), the UK (England and Wales) and India for 2026 and 2027, and you can add your own days off, such as a company shutdown. For plain calendar maths use the [[date-calculator]]; to turn the hours into pay use the [[timesheet]]; to lay out a plan over working days try the [[project-scheduler]].
 
 ## How to use it
 
