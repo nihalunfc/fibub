@@ -1,0 +1,122 @@
+---
+// #T1174 Home loan prepayment calculator: interest saved, shorter loan or lower EMI, prepay or invest, section 24(b) note.
+---
+<div class="tool-ui hp">
+  <section class="panel">
+    <h2>Your home loan today</h2>
+    <div class="hp-grid">
+      <label>Loan balance still to pay (₹) <input data-k="p" inputmode="decimal" value="50,00,000" /></label>
+      <label>Interest rate <span class="hp-suf"><input data-k="r" inputmode="decimal" value="8.5" /><i>% a year</i></span></label>
+      <label>Years left <input data-k="y" inputmode="decimal" value="20" /></label>
+    </div>
+    <h2 class="hp-h2">Your prepayment</h2>
+    <div class="hp-grid">
+      <label>One-off prepayment (₹) <input data-k="one" inputmode="decimal" value="5,00,000" /></label>
+      <label>Paid in month number <input data-k="onem" inputmode="numeric" value="12" /></label>
+      <label>Regular prepayment (₹, optional) <input data-k="reg" inputmode="decimal" value="0" /></label>
+      <label>Paid every
+        <select data-k="every"><option value="1">month</option><option value="3">3 months</option><option value="12" selected>year</option></select>
+      </label>
+      <label>Starting in month <input data-k="from" inputmode="numeric" value="12" /></label>
+      <label>Use it to
+        <select data-k="mode"><option value="tenure" selected>Finish the loan sooner (same EMI)</option><option value="emi">Lower the EMI (same end date)</option></select>
+      </label>
+    </div>
+    <details class="hp-more"><summary>Prepay or invest, and tax</summary>
+      <div class="hp-grid">
+        <label>Return if you invested instead (after tax) <span class="hp-suf"><input data-k="inv" inputmode="decimal" value="8" /><i>% a year</i></span></label>
+        <label>Your income tax rate, old regime (optional) <span class="hp-suf"><input data-k="tax" inputmode="decimal" value="30" /><i>%</i></span></label>
+      </div>
+      <p class="hp-hint">The tax box is only for a self-occupied home and the old tax regime, where up to Rs 2,00,000 of loan interest a year is deducted (section 24(b)). Prepaying cuts interest, so the deduction shrinks. Put 0 if you use the new regime.</p>
+    </details>
+    <p class="note bad hp-err" role="alert" hidden></p>
+  </section>
+  <section class="hp-res" aria-live="polite">
+    <div class="hp-stats">
+      <div class="good"><span>Interest saved</span><b class="hp-saved"></b></div>
+      <div><span>Time saved</span><b class="hp-time"></b></div>
+      <div><span>EMI now</span><b class="hp-emi"></b></div>
+      <div><span>New EMI</span><b class="hp-new"></b></div>
+    </div>
+    <p class="hp-line hp-words"></p>
+    <div class="panel hp-race"><h3>Prepay or invest?</h3><p class="hp-line hp-racetxt"></p></div>
+    <p class="hp-line hp-taxtxt"></p>
+    <div class="hp-actions"><button type="button" class="btn hp-copy">Copy result</button><button type="button" class="btn secondary hp-csv">Download the table (CSV)</button></div>
+    <p class="hp-msg" role="status"></p>
+    <details class="panel" open><summary>Year by year</summary>
+      <div class="hp-wrap"><table><thead><tr><th>Year</th><th>Interest (no prepay)</th><th>Interest (prepay)</th><th>Balance (prepay)</th></tr></thead><tbody class="hp-body"></tbody></table></div>
+    </details>
+  </section>
+  <p class="hp-fine">How it is worked out: interest each month is the balance times the yearly rate divided by 12; your prepayment is taken off the balance straight after that month's EMI. Banks may charge a prepayment fee on fixed-rate loans (none on floating-rate home loans for individuals under Reserve Bank of India rules); check with your lender. The tax note follows section 24(b) of the Income-tax Act, 1961 as carried into the Income-tax Act, 2025 (incometax.gov.in, checked 2026-12-05); check the official source. The investing comparison assumes a steady return, which markets do not give. Not financial or tax advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .hp > *, .hp-res > * { min-width: 0; }
+  .hp h2 { margin: 0 0 12px; font-size: 18px; } .hp .hp-h2 { margin-top: 18px; } .hp h3 { margin: 0 0 6px; font-size: 16px; }
+  .hp .panel { padding: 16px; }
+  .hp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .hp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hp input, .hp select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .hp input:focus, .hp select:focus { border-color: var(--accent); outline: none; }
+  .hp-suf { position: relative; display: block; }
+  .hp-suf i { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; color: var(--muted); pointer-events: none; }
+  .hp-suf input { padding-right: 84px; }
+  .hp-more { margin-top: 14px; } .hp-more summary, .hp details summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+  .hp-hint { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .hp-res { display: grid; gap: 12px; }
+  .hp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .hp-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .hp-stats span { font-size: 13px; color: var(--muted); }
+  .hp-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .hp-stats .good b { color: var(--good); }
+  .hp-line { margin: 0; font-size: 15px; } .hp-line:empty { display: none; }
+  .hp-actions { display: flex; flex-wrap: wrap; gap: 8px; } .hp-actions .btn { min-height: 44px; }
+  .hp-msg { margin: 0; font-size: 13px; color: var(--muted); } .hp-msg:empty { display: none; }
+  .hp-wrap { overflow-x: auto; }
+  .hp table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .hp th, .hp td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .hp th:first-child, .hp td:first-child { text-align: left; }
+  .hp th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .hp-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) { .hp-stats { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { compare } from '../../lib/money/prepayment';
+  import { csv } from '../../lib/money/growth';
+  import { money, num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.hp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const $ = (n: number) => money(n, 'INR', 0);
+  const span = (m: number) => { const y = Math.floor(m / 12), mo = m % 12; return [y ? `${y} yr` : '', mo ? `${mo} mo` : ''].filter(Boolean).join(' ') || '0'; };
+  let text = '', table: (string | number)[][] = [];
+  function run() {
+    const P = num(f('p').value), rate = num(f('r').value), yrs = num(f('y').value), one = num(f('one').value), onem = Math.round(num(f('onem').value));
+    const reg = num(f('reg').value), from = Math.round(num(f('from').value)), inv = num(f('inv').value), tax = num(f('tax').value);
+    const n = Math.round(yrs * 12);
+    const bad = !(P > 0) ? 'Type the loan balance, more than 0.' : P > 1e10 ? 'That amount is too large to work with.' : !(rate > 0 && rate <= 40) ? 'Enter the interest rate, for example 8.5.' : !(yrs > 0 && yrs <= 40) ? 'Enter the years left, between 1 and 40.' : one < 0 || reg < 0 ? 'Prepayments cannot be negative.' : one > 0 && !(onem >= 1 && onem <= n) ? `The one-off prepayment month must be between 1 and ${n}.` : reg > 0 && !(from >= 1 && from <= n) ? `The regular prepayments must start between month 1 and month ${n}.` : one + reg <= 0 ? 'Type a prepayment amount to see what it saves.' : inv < -20 || inv > 40 ? 'Enter the investment return between -20 and 40.' : tax < 0 || tax > 50 ? 'Enter a tax rate between 0 and 50.' : '';
+    q('.hp-err').hidden = !bad; q('.hp-err').textContent = bad; q('.hp-res').hidden = !!bad;
+    if (bad) return;
+    const mode = f('mode').value as 'tenure' | 'emi';
+    const c = compare({ principal: P, rate, months: n, oneOff: one, oneOffMonth: onem, regular: reg, every: Number(f('every').value), from, mode, invest: inv, taxRate: tax });
+    q('.hp-saved').textContent = $(c.interestSaved);
+    q('.hp-time').textContent = mode === 'tenure' ? span(c.monthsSaved) : 'same end date';
+    q('.hp-emi').textContent = $(c.base.emi);
+    q('.hp-new').textContent = mode === 'emi' ? $(c.newEmi) : 'same EMI';
+    q('.hp-words').innerHTML = `Prepaying <b>${$(c.prepaid)}</b> in all cuts the total interest from <b>${$(c.base.totalInterest)}</b> to <b>${$(c.after.totalInterest)}</b>` + (mode === 'tenure' ? `, and the loan ends <b>${span(c.monthsSaved)}</b> sooner (after ${span(c.after.months)} instead of ${span(n)}).` : `, and the EMI drops from ${$(c.base.emi)} to about <b>${$(c.newEmi)}</b>.`);
+    const w = c.race.diff;
+    q('.hp-racetxt').innerHTML = Math.abs(w) < 1 ? `Prepaying and investing end level at ${inv}% a year.` : w > 0 ? `If the same money earned ${inv}% a year after tax, prepaying still wins by about <b>${$(w)}</b> at the end of the original loan: ${$(c.race.prepay)} against ${$(c.race.invest)}. Investing would need a return above ${rate}% to beat it.` : `If the same money earned ${inv}% a year after tax, investing would win by about <b>${$(-w)}</b>: ${$(c.race.invest)} against ${$(c.race.prepay)} from prepaying. That return is not guaranteed; the loan saving is.`;
+    q('.hp-taxtxt').innerHTML = tax > 0 ? `Old regime note: prepaying lowers your yearly interest, so you lose about <b>${$(c.taxLost)}</b> of tax saving under section 24(b) (up to Rs 2,00,000 of interest a year, self-occupied home). That is already smaller than the interest you save.` : 'Under the new tax regime a self-occupied home loan gives no interest deduction, so prepaying costs no tax saving. In the old regime up to Rs 2,00,000 of interest a year is deductible (section 24(b)); enter your tax rate above to see the effect.';
+    const maxY = Math.max(c.baseYears.length, c.afterYears.length);
+    table = Array.from({ length: maxY }, (_, i) => [i + 1, Math.round(c.baseYears[i]?.interest ?? 0), Math.round(c.afterYears[i]?.interest ?? 0), Math.round(c.afterYears[i]?.balance ?? 0)]);
+    q('.hp-body').innerHTML = table.map((r) => `<tr><td>${r[0]}</td><td>${$(+r[1])}</td><td>${$(+r[2])}</td><td>${$(+r[3])}</td></tr>`).join('');
+    text = `Home loan prepayment: ${$(c.prepaid)} prepaid saves ${$(c.interestSaved)} interest` + (mode === 'tenure' ? ` and ${span(c.monthsSaved)} of EMIs.` : `; EMI falls to ${$(c.newEmi)}.`) + ' Estimate.';
+  }
+  const say = (m: string) => { q('.hp-msg').textContent = m; };
+  q('.hp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); say('Copied.'); } catch { say('Your browser would not copy. Select the text and copy it.'); } });
+  q('.hp-csv').addEventListener('click', () => csv('prepayment.csv', ['Year', 'Interest without prepayment', 'Interest with prepayment', 'Balance with prepayment'], table));
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  run();
+</script>

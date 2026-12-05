@@ -12,7 +12,7 @@ order: 3123
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [loan-comparison, loan-payoff-planner, car-loan, mortgage-calculator]
+related: [loan-comparison, loan-payoff-planner, car-loan, mortgage-calculator, home-loan-prepayment-calculator]
 sources:
   - "The EMI formula is the standard reducing-balance loan formula (EMI = P r (1+r)^n / ((1+r)^n - 1)). fibub's own arithmetic; prepayment handling follows how banks apply a part payment to the outstanding principal. Your lender's statement is the final word: check the official source."
 flow:

@@ -1,0 +1,144 @@
+---
+// #T1171 Cash counter: count notes and coins by denomination, totals, bundles and a printable deposit slip.
+---
+<div class="tool-ui cc">
+  <section class="panel">
+    <h2>Count your cash</h2>
+    <div class="cc-top">
+      <label>Currency
+        <select data-k="cur">
+          <option value="INR">Indian rupee (₹)</option><option value="CAD">Canadian dollar ($)</option><option value="USD">US dollar ($)</option>
+          <option value="GBP">Pound sterling (£)</option><option value="AED">UAE dirham</option><option value="custom">Custom denominations</option>
+        </select>
+      </label>
+      <label>Notes in one bundle <input data-k="bundle" inputmode="numeric" value="100" /></label>
+    </div>
+    <label class="cc-custom" hidden>Your denominations, separated by commas <input data-k="custom" value="1000, 500, 100, 50, 10" /></label>
+    <p class="cc-hint">Type how many of each note or coin you have. The total updates as you type. A bundle is a stack of notes banded together (100 is usual).</p>
+    <div class="cc-rows"></div>
+    <p class="note bad cc-err" role="alert" hidden></p>
+  </section>
+  <section class="cc-res" aria-live="polite">
+    <div class="cc-stats">
+      <div class="good"><span>Total cash</span><b class="cc-total"></b></div>
+      <div><span>Notes</span><b class="cc-notes"></b></div>
+      <div><span>Coins</span><b class="cc-coins"></b></div>
+      <div><span>Full bundles</span><b class="cc-bund"></b></div>
+    </div>
+    <p class="cc-line cc-split"></p>
+    <div class="cc-actions">
+      <button type="button" class="btn cc-copy">Copy result</button>
+      <button type="button" class="btn secondary cc-csv">Download CSV</button>
+      <button type="button" class="btn secondary cc-print">Print deposit slip</button>
+      <button type="button" class="btn secondary cc-clear">Clear counts</button>
+    </div>
+    <p class="cc-msg" role="status"></p>
+    <div class="panel cc-slip">
+      <h3>Cash deposit summary</h3>
+      <div class="cc-slipmeta">
+        <label>Date <input data-k="date" placeholder="for example 5 Dec 2026" /></label>
+        <label>Account or note <input data-k="acct" placeholder="optional" /></label>
+      </div>
+      <div class="cc-wrap"><table>
+        <thead><tr><th>Denomination</th><th>Count</th><th>Bundles</th><th>Amount</th></tr></thead>
+        <tbody class="cc-body"></tbody>
+        <tfoot class="cc-foot"></tfoot>
+      </table></div>
+      <p class="cc-fine">Counted by hand with fibub's cash counter. Count again at the bank counter; the bank's count is the one that counts.</p>
+    </div>
+  </section>
+</div>
+
+<style is:inline>
+  .cc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .cc > *, .cc-res > * { min-width: 0; }
+  .cc h2 { margin: 0 0 12px; font-size: 18px; } .cc h3 { margin: 0 0 8px; font-size: 16px; }
+  .cc .panel { padding: 16px; }
+  .cc-top { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .cc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cc input, .cc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .cc input:focus, .cc select:focus { border-color: var(--accent); outline: none; }
+  .cc-custom { margin-top: 12px; }
+  .cc-hint, .cc-fine { margin: 10px 0; font-size: 13px; color: var(--muted); }
+  .cc-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px 14px; }
+  .cc-row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 6.5em; gap: 8px; align-items: center; font-size: 14px; }
+  .cc-row b { font-weight: 600; }
+  .cc-row small { color: var(--muted); font-size: 11px; display: block; font-weight: 400; }
+  .cc-row output { text-align: right; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .cc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .cc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .cc-stats span { font-size: 13px; color: var(--muted); }
+  .cc-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .cc-stats .good b { color: var(--good); }
+  .cc-res { display: grid; gap: 12px; }
+  .cc-line { margin: 0; font-size: 15px; } .cc-line:empty { display: none; }
+  .cc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cc-actions .btn { min-height: 44px; }
+  .cc-msg { margin: 0; font-size: 13px; color: var(--muted); } .cc-msg:empty { display: none; }
+  .cc-slipmeta { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; margin-bottom: 10px; }
+  .cc-wrap { overflow-x: auto; }
+  .cc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .cc th, .cc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .cc th:first-child, .cc td:first-child { text-align: left; }
+  .cc th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .cc tfoot td { font-weight: 700; }
+  @media (max-width: 720px) { .cc-stats { grid-template-columns: 1fr 1fr; } }
+  @media print {
+    body * { visibility: hidden !important; }
+    .cc-slip, .cc-slip * { visibility: visible !important; }
+    .cc-slip { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+  }
+</style>
+
+<script>
+  import { CASH, parseCustom, wholeCount, tally, type Denom } from '../../lib/money/cash-counter';
+  import { money, num } from '../../lib/money';
+  import { csv } from '../../lib/money/growth';
+  const root = document.querySelector<HTMLElement>('.cc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const saved: Record<string, string[]> = {}; // counts kept while switching currency, in memory only
+  let denoms: Denom[] = [], cur = 'INR', t = tally([], []), text = '';
+  const fmt = (minor: number) => cur === 'custom' ? (minor / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : money(minor / 100, cur, cur === 'INR' ? 0 : 2);
+  const label = (d: Denom) => cur === 'custom' ? String(d.value) : money(d.value, cur, d.value % 1 ? 2 : 0);
+  const vals = () => [...root.querySelectorAll<HTMLInputElement>('.cc-row input')].map((i) => i.value);
+
+  function build() {
+    cur = f('cur').value;
+    q('.cc-custom').hidden = cur !== 'custom';
+    denoms = cur === 'custom' ? parseCustom(f('custom').value) : CASH.find((x) => x.code === cur)!.denoms;
+    const old = saved[cur] || [];
+    q('.cc-rows').innerHTML = denoms.map((d, i) => `<div class="cc-row"><b>${label(d)}<small>${d.kind}</small></b><input inputmode="numeric" aria-label="Number of ${label(d)} ${d.kind}s" value="${old[i] ?? ''}" placeholder="0" /><output></output></div>`).join('');
+    run();
+  }
+  function run() {
+    saved[cur] = vals();
+    const bundle = wholeCount(f('bundle').value);
+    const bad = cur === 'custom' && !denoms.length ? 'Type at least one denomination, for example 500, 100, 10.' : f('bundle').value.trim() && !(num(f('bundle').value) >= 0) ? 'Notes in a bundle must be 0 or more.' : '';
+    q('.cc-err').hidden = !bad; q('.cc-err').textContent = bad;
+    t = tally(denoms, vals().map(wholeCount), bundle, 100);
+    root.querySelectorAll<HTMLElement>('.cc-row output').forEach((o, i) => { o.textContent = t.lines[i].count ? fmt(t.lines[i].minor) : ''; });
+    q('.cc-total').textContent = fmt(t.totalMinor);
+    q('.cc-notes').textContent = t.notes.toLocaleString();
+    q('.cc-coins').textContent = t.coins.toLocaleString();
+    q('.cc-bund').textContent = bundle > 0 ? t.bundles.toLocaleString() : 'none set';
+    q('.cc-split').textContent = t.totalMinor ? `Notes come to ${fmt(t.noteMinor)} and coins to ${fmt(t.coinMinor)}.` : 'Nothing counted yet. Type a number next to a note or coin.';
+    const used = t.lines.filter((l) => l.count);
+    q('.cc-body').innerHTML = used.map((l) => `<tr><td>${label({ value: l.value, kind: l.kind })} ${l.kind}</td><td>${l.count.toLocaleString()}</td><td>${l.kind === 'note' && bundle > 0 ? `${l.bundles} + ${l.loose}` : '-'}</td><td>${fmt(l.minor)}</td></tr>`).join('') || '<tr><td colspan="4">No cash counted yet.</td></tr>';
+    q('.cc-foot').innerHTML = `<tr><td>Total</td><td>${(t.notes + t.coins).toLocaleString()}</td><td>${bundle > 0 ? t.bundles : ''}</td><td>${fmt(t.totalMinor)}</td></tr>`;
+    text = `Cash count (${cur === 'custom' ? 'custom' : cur})${f('date').value ? ', ' + f('date').value : ''}\n` + used.map((l) => `${label({ value: l.value, kind: l.kind })} x ${l.count} = ${fmt(l.minor)}`).join('\n') + `\nTotal: ${fmt(t.totalMinor)} (${t.notes} notes, ${t.coins} coins)`;
+  }
+  const say = (m: string) => { q('.cc-msg').textContent = m; };
+  q('.cc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); say('Copied.'); } catch { say('Your browser would not copy. Select the table and copy it.'); } });
+  q('.cc-csv').addEventListener('click', () => csv('cash-count.csv', ['Denomination', 'Type', 'Count', 'Amount'], [...t.lines.filter((l) => l.count).map((l) => [l.value, l.kind, l.count, l.minor / 100]), ['Total', '', t.notes + t.coins, t.totalMinor / 100]]));
+  q('.cc-print').addEventListener('click', () => window.print());
+  q('.cc-clear').addEventListener('click', () => { root.querySelectorAll<HTMLInputElement>('.cc-row input').forEach((i) => (i.value = '')); run(); say('Counts cleared.'); });
+  f('cur').addEventListener('change', build);
+  f('custom').addEventListener('input', () => { delete saved.custom; build(); });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).closest('.cc-row, [data-k="bundle"], [data-k="date"], [data-k="acct"]')) run(); });
+  // Show a worked example straight away so the page is not blank.
+  build();
+  const first = root.querySelectorAll<HTMLInputElement>('.cc-row input');
+  [[0, '12'], [2, '30'], [5, '8'], [6, '15']].forEach(([i, v]) => { if (first[+i]) first[+i].value = v as string; });
+  run();
+</script>
