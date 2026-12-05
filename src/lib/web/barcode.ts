@@ -113,7 +113,7 @@ export function encodeCode128(input: string, force?: 'A' | 'B' | 'C'): Enc {
   const v = code128Values(input, force); if (typeof v === 'string') return { ok: false, error: v };
   const m: number[] = [];
   for (const val of v) { const p = C128[val]; let bar = 1; for (const w of p) { for (let k = 0; k < +w; k++) m.push(bar); bar ^= 1; } }
-  return { ok: true, kind: 'code128', text: input, modules: m, guards: m.map(() => false), label: [input], note: `${v.length - 2} symbols including the start and check character (check value ${v[v.length - 2]}).` };
+  return { ok: true, kind: 'code128', text: input, modules: m, guards: m.map(() => false), label: [input], note: `${v.length - 1} symbols including the start and check character, plus the stop pattern (check value ${v[v.length - 2]}).` };
 }
 
 const C39: Record<string, string> = { '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn', '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw', '8': 'wnnwnnwnn', '9': 'nnwwnnwnn', A: 'wnnnnwnnw', B: 'nnwnnwnnw', C: 'wnwnnwnnn', D: 'nnnnwwnnw', E: 'wnnnwwnnn', F: 'nnwnwwnnn', G: 'nnnnnwwnw', H: 'wnnnnwwnn', I: 'nnwnnwwnn', J: 'nnnnwwwnn', K: 'wnnnnnnww', L: 'nnwnnnnww', M: 'wnwnnnnwn', N: 'nnnnwnnww', O: 'wnnnwnnwn', P: 'nnwnwnnwn', Q: 'nnnnnnwww', R: 'wnnnnnwwn', S: 'nnwnnnwwn', T: 'nnnnwnwwn', U: 'wwnnnnnnw', V: 'nwwnnnnnw', W: 'wwwnnnnnn', X: 'nwnnwnnnw', Y: 'wwnnwnnnn', Z: 'nwwnwnnnn', '-': 'nwnnnnwnw', '.': 'wwnnnnwnn', ' ': 'nwwnnnwnn', $: 'nwnwnwnnn', '/': 'nwnwnnnwn', '+': 'nwnnnwnwn', '%': 'nnnwnwnwn', '*': 'nwnnwnwnn' };

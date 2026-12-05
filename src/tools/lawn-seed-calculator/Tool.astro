@@ -1,0 +1,119 @@
+---
+// #T1223 Lawn seed calculator
+---
+<div class="tool-ui lw">
+  <section class="panel">
+    <h3>Your lawn</h3>
+    <div class="lw-row">
+      <label>Units <select data-k="units"><option value="us">US: sq ft and lb</option><option value="m">Metric: m² and kg</option></select></label>
+      <label><span class="lw-al">Lawn area (sq ft)</span> <input data-k="area" inputmode="decimal" value="2000" /></label>
+      <label>Grass type <select data-k="grass"></select></label>
+      <label>Job <select data-k="job"><option value="new">New lawn</option><option value="over">Overseeding a thin lawn</option></select></label>
+      <label><span class="lw-rl">Seed rate used (lb per 1000 sq ft)</span> <input data-k="rate" inputmode="decimal" /></label>
+      <label><span class="lw-bl">Seed bag size (lb)</span> <input data-k="bag" inputmode="decimal" value="5" /></label>
+    </div>
+    <p class="lw-range lw-small"></p>
+  </section>
+  <section class="panel lw-res" aria-live="polite">
+    <p class="lw-big lw-seed"></p>
+    <p class="lw-work lw-small"></p>
+  </section>
+  <section class="panel">
+    <h3>Fertiliser</h3>
+    <div class="lw-row">
+      <label>Label N-P-K (the first number is nitrogen) <input data-k="npk" value="20-5-10" /></label>
+      <label><span class="lw-tl">Nitrogen to apply (lb N per 1000 sq ft)</span> <input data-k="tn" inputmode="decimal" value="1" /></label>
+      <label><span class="lw-fl">Fertiliser bag size (lb)</span> <input data-k="fbag" inputmode="decimal" value="20" /></label>
+    </div>
+    <div class="lw-out">
+      <p class="lw-big lw-fert"></p>
+      <p class="lw-fwork lw-small"></p>
+      <p class="lw-fwarn"></p>
+    </div>
+    <p class="lw-small">Spreader tip: the bag's spreader setting is a starting point for that spreader brand. Put half the amount down walking one way and half walking at right angles, so streaks do not show. Sweep any granules off paths, and water in lightly unless the label says not to.</p>
+  </section>
+  <div class="lw-btns"><button type="button" class="btn secondary lw-copy">Copy result</button><button type="button" class="btn secondary lw-reset">Reset</button></div>
+  <p class="lw-small">Seed ranges are rounded typical extension figures for lawns (for example Penn State Extension and University of Maryland Extension lawn guides), from general knowledge and not re-checked line by line on 2026-12-05. The bag label always comes first. Check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .lw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lw .panel { padding: 16px; }
+  .lw h3 { font-size: 16px; margin: 0 0 10px; }
+  .lw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .lw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lw input, .lw select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .lw input:focus, .lw select:focus { border-color: var(--accent); outline: none; }
+  .lw-big { font-size: 22px; font-weight: 700; margin: 8px 0 4px; overflow-wrap: anywhere; }
+  .lw-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .lw-fwarn { font-size: 14px; margin: 6px 0 0; }
+  .lw-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lw .btn { padding: 8px 14px; min-height: 40px; }
+</style>
+
+<script>
+  import { GRASSES, mid, seedNeeded, productFor, bags, LB_1000_TO_KG_100M2, SQFT_PER_M2 } from '../../lib/everyday/lawn-seed-calculator';
+  const root = document.querySelector('.lw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const o = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const gs = el('grass'); for (const g of GRASSES) { const op = document.createElement('option'); op.value = g.id; op.textContent = g.name; gs.append(op); }
+  const metric = () => el('units').value === 'm';
+  // Rates are stored per 1000 sq ft in lb; in metric they show as kg per 100 m2.
+  const conv = (lbPer1000: number) => (metric() ? lbPer1000 * LB_1000_TO_KG_100M2 : lbPer1000);
+  const unitR = () => (metric() ? 'kg per 100 m²' : 'lb per 1000 sq ft');
+  let last = '';
+  const setRate = () => {
+    const g = GRASSES.find((x) => x.id === gs.value)!, over = el('job').value === 'over';
+    const [a, b] = over ? [g.r[2], g.r[3]] : [g.r[0], g.r[1]];
+    el('rate').value = String(+conv(mid(a, b)).toFixed(2));
+    o('lw-range').textContent = `Typical range for ${g.name.toLowerCase()}, ${over ? 'overseeding' : 'a new lawn'}: ${n(conv(a))} to ${n(conv(b))} ${unitR()}. The middle is filled in; use the bag label if it differs.`;
+  };
+  const calc = () => {
+    const m = metric();
+    const area = num(el('area').value), rate = num(el('rate').value), bag = num(el('bag').value);
+    const sqft = m ? area * SQFT_PER_M2 : area;
+    const w = o('lw-work');
+    if (!Number.isFinite(area) || area <= 0) { o('lw-seed').textContent = 'Type the lawn area (a number more than 0).'; w.textContent = ''; }
+    else if (!Number.isFinite(rate) || rate <= 0) { o('lw-seed').textContent = 'Type a seed rate more than 0.'; w.textContent = ''; }
+    else {
+      const rateLb = m ? rate / LB_1000_TO_KG_100M2 : rate;
+      const lb = seedNeeded(sqft, rateLb), amt = m ? lb * 0.45359237 : lb, u = m ? 'kg' : 'lb';
+      o('lw-seed').textContent = `Seed: about ${n(amt)} ${u}`;
+      const bg = Number.isFinite(bag) && bag > 0 ? ` That is ${bags(amt, bag)} bag${bags(amt, bag) === 1 ? '' : 's'} of ${n(bag)} ${u}.` : '';
+      w.textContent = `${n(area, 1)} ${m ? 'm²' : 'sq ft'} ÷ ${m ? '100' : '1000'} × ${n(rate)} ${unitR()} = ${n(amt)} ${u}.${bg}`;
+    }
+    // fertiliser
+    const parts = el('npk').value.split(/[-–\s/]+/).map(Number), nP = parts[0];
+    const tn = num(el('tn').value), fb = num(el('fbag').value);
+    const fu = m ? 'kg' : 'lb';
+    const fw = o('lw-fwork'), fx = o('lw-fwarn'); fx.textContent = '';
+    if (!Number.isFinite(area) || area <= 0) { o('lw-fert').textContent = 'Type the lawn area above.'; fw.textContent = ''; return; }
+    if (!(nP > 0) || nP > 100) { o('lw-fert').textContent = 'Type the label numbers like 20-5-10 (nitrogen first, more than 0).'; fw.textContent = ''; return; }
+    if (!(tn > 0)) { o('lw-fert').textContent = 'Type how much nitrogen to apply (more than 0).'; fw.textContent = ''; return; }
+    const tnLb = m ? tn / LB_1000_TO_KG_100M2 : tn;
+    const prodLb = productFor(sqft / 1000, tnLb, nP), prod = m ? prodLb * 0.45359237 : prodLb;
+    o('lw-fert').textContent = `Fertiliser: about ${n(prod)} ${fu}`;
+    const nTot = m ? (tn * area) / 100 : tn * (area / 1000);
+    const bg = Number.isFinite(fb) && fb > 0 ? ` About ${bags(prod, fb)} bag${bags(prod, fb) === 1 ? '' : 's'} of ${n(fb)} ${fu}.` : '';
+    fw.textContent = `${n(nP)}% nitrogen. Nitrogen needed: ${n(tn)} ${fu} per ${m ? '100 m²' : '1000 sq ft'} × ${n(m ? area / 100 : area / 1000, 2)} = ${n(nTot)} ${fu}. Product = ${n(nTot)} ÷ ${n(nP / 100, 2)} = ${n(prod)} ${fu}.${bg}`;
+    if (tnLb > 1.0001) fx.textContent = 'That is more than 1 lb of nitrogen per 1000 sq ft (about 0.5 kg per 100 m²) in one go. Most lawn guides advise at most that for quick-release products, and less (0.5 lb) in hot weather; too much burns the grass and washes into drains.';
+  };
+  const labels = () => {
+    const m = metric();
+    o('lw-al').textContent = m ? 'Lawn area (m²)' : 'Lawn area (sq ft)'; o('lw-rl').textContent = `Seed rate used (${unitR()})`;
+    o('lw-bl').textContent = `Seed bag size (${m ? 'kg' : 'lb'})`; o('lw-tl').textContent = `Nitrogen to apply (${m ? 'kg N per 100 m²' : 'lb N per 1000 sq ft'})`; o('lw-fl').textContent = `Fertiliser bag size (${m ? 'kg' : 'lb'})`;
+  };
+  el('units').addEventListener('change', () => {
+    const m = metric(), a = num(el('area').value);
+    if (Number.isFinite(a)) el('area').value = String(+(m ? a / SQFT_PER_M2 : a * SQFT_PER_M2).toFixed(1));
+    el('bag').value = m ? '2.5' : '5'; el('fbag').value = m ? '10' : '20'; el('tn').value = m ? '0.5' : '1';
+    labels(); setRate(); calc();
+  });
+  for (const k of ['grass', 'job']) el(k).addEventListener('change', () => { setRate(); calc(); });
+  for (const k of ['area', 'rate', 'bag', 'npk', 'tn', 'fbag']) el(k).addEventListener('input', calc);
+  o('lw-reset').addEventListener('click', () => { el('units').value = 'us'; el('area').value = '2000'; gs.value = 'kbg'; el('job').value = 'new'; el('bag').value = '5'; el('npk').value = '20-5-10'; el('tn').value = '1'; el('fbag').value = '20'; labels(); setRate(); calc(); });
+  o('lw-copy').addEventListener('click', async () => { const b = o('lw-copy'); try { await navigator.clipboard.writeText([o('lw-seed').textContent, o('lw-work').textContent, o('lw-fert').textContent, o('lw-fwork').textContent].join('\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy the text'; } });
+  labels(); setRate(); calc();
+</script>

@@ -12,7 +12,7 @@ order: 2017
 icon: clock
 works: offline
 updated: 2026-11-10
-related: [oven-temperature, meal-planner, recipe-scaler, kitchen-timers]
+related: [oven-temperature, meal-planner, recipe-scaler, kitchen-timers, thawing-time-calculator, food-storage-times]
 sources:
   - "Turkey roasting times at 325 °F, thawing (24 hours per 4 to 5 lb in the fridge, 30 minutes per lb in cold water) and 20 minute rest: USDA FSIS, Let's Talk Turkey roasting guide, checked 2026-11-10."
   - "Safe minimum internal temperatures: USDA FSIS Safe Minimum Internal Temperature Chart and Health Canada, Safe internal cooking temperatures, checked 2026-11-10. Check the official source."

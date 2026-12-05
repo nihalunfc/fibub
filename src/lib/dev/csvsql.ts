@@ -60,7 +60,8 @@ export function typeSql(t: ColType, d: Dialect, maxLen: number): string {
 }
 export function literal(raw: string, t: ColType, d: Dialect, emptyNull: boolean): string {
   const s = raw.trim();
-  if ((emptyNull && s === '') || s.toLowerCase() === 'null' && t !== 'text') return 'NULL';
+  // An empty number, true/false or date cell has no other valid form, so it is NULL even when empty text is kept.
+  if ((s === '' && (emptyNull || t !== 'text')) || (s.toLowerCase() === 'null' && t !== 'text')) return 'NULL';
   if (t === 'text' && emptyNull && raw === '') return 'NULL';
   if (t === 'int' || t === 'bigint' || t === 'real') return s.replace(/^\+/, '');
   if (t === 'bool') { const b = /^true$/i.test(s); return d === 'postgres' ? (b ? 'TRUE' : 'FALSE') : b ? '1' : '0'; }

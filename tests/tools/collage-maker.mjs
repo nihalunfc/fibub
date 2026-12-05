@@ -1,8 +1,14 @@
 // #T1138 Collage maker
 import { readFileSync } from 'node:fs';
+import { layoutsFor, cellRect } from '../../src/lib/image/collage.ts';
 export const path = '/everyday/collage-maker/';
 export default async ({ page, check, BASE }) => {
   page.setDefaultTimeout(15000);
+  { // equal boxes and equal gaps: 4 stacked beside one big photo on 2400 x 1350 with border 15 (g = 20.25 px)
+    const hs = layoutsFor(5).find((l) => l.id === 'hero').cells.map((c) => cellRect(c, 2400, 1350, 15));
+    const eq = (a, b) => Math.abs(a - b) < 0.01;
+    check(hs.slice(1).every((r) => eq(r.h, hs[1].h)) && eq(hs[2].y - (hs[1].y + hs[1].h), 20.25) && eq(hs[4].y + hs[4].h, 1350 - 20.25) && eq(cellRect([0, 0, 0.5, 0.5], 2000, 2000, 20).w, 940), 'collage-maker: stacked boxes are the same size with gaps as wide as the border');
+  }
   const vp = page.viewportSize(); await page.setViewportSize({ width: 375, height: 900 });
   await page.goto(`${BASE}/everyday/collage-maker/`); await page.waitForTimeout(500);
   const files = [];

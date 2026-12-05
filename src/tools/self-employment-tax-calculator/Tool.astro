@@ -1,0 +1,88 @@
+---
+// #T1186 Self-employment tax calculator (US): Schedule SE tax, income tax and quarterly estimates for 2026.
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Your 2026 self-employed income</h2>
+    <div class="mc-grid">
+      <label>Net profit (income minus business expenses) <input data-k="net" inputmode="decimal" value="100,000" /></label>
+      <label>Filing status <select data-k="status"><option value="single">Single</option><option value="mfj">Married filing jointly</option><option value="hoh">Head of household</option><option value="mfs">Married filing separately</option></select></label>
+      <label>Wages from a job, if any (W-2) <input data-k="wages" inputmode="decimal" value="0" /></label>
+      <label>Other income (interest, etc.) <input data-k="other" inputmode="decimal" value="0" /></label>
+      <label>State income tax rate on your profit (%) <input data-k="state" inputmode="decimal" value="0" /></label>
+      <label>Last year's total tax (optional) <input data-k="prior" inputmode="decimal" placeholder="e.g. 20,000" /></label>
+      <label class="chk"><input type="checkbox" data-k="qbi" /> Take the 20% pass-through deduction (QBI)</label>
+    </div>
+    <p class="mc-hint">Self-employment (SE) tax is 15.3% on 92.35% of your net profit: 12.4% Social Security up to the yearly wage base, plus 2.9% Medicare. You deduct half of it from your income. The QBI box is a simple 20% estimate that does not apply to every business or income level.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">2026 figures checked 2026-12-05 on irs.gov and ssa.gov (see the guide). Uses the standard deduction and ignores credits, health-insurance and retirement deductions, and state rules beyond your rate. Not tax advice: check the official source (irs.gov) or a tax professional. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt, pct } from '../../lib/money/calcpage.ts';
+  import { seTax, DUE } from '../../lib/money/se-tax-us.ts';
+  import { SS_BASE } from '../../lib/money/us-paycheck.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const $ = fmt('USD');
+  mount(root, (v) => {
+    const net = v.n('net');
+    if (net <= 0) return { line: 'Type your net profit above to see your self-employment tax.', notes: ['If your net earnings are under $400 you do not owe SE tax.'] };
+    if (net > 1e9) return { line: 'That is a very large number. Check for an extra zero.' };
+    const r = seTax({ net, wages: Math.max(0, v.n('wages')), status: v.s('status') as any, other: Math.max(0, v.n('other')), qbi: v.b('qbi'), statePct: Math.max(0, v.n('state')), prior: v.blank('prior') ? undefined : v.n('prior') });
+    const rows = DUE.map((d) => [d, $(r.quarter)]);
+    return {
+      line: `On ${$(net)} of profit you owe about ${$(r.se)} self-employment tax and ${$(r.income)} income tax: ${$(r.total)} in all, or ${$(r.quarter)} each quarter.`,
+      warn: r.applies ? undefined : 'Net earnings under $400 do not owe self-employment tax.',
+      stats: [['SE tax', $(r.se)], ['Income tax', $(r.income)], ['Quarterly payment', $(r.quarter), 'good'], ['You keep', $(r.keep)], ['Total tax share', pct(r.share)]],
+      work: [
+        ['Net earnings: 92.35% of profit', $(r.earn)], ['Social Security 12.4% (up to ' + $(SS_BASE) + ' with wages)', $(r.ss)], ['Medicare 2.9%', $(r.med)], ...(r.addMed ? [['Additional Medicare 0.9%', $(r.addMed)] as [string, string]] : []),
+        ['Deduction for half of SE tax', '-' + $(r.half)], ['Adjusted gross income', $(r.agi)], ...(r.qbi ? [['QBI deduction (20%)', '-' + $(r.qbi)] as [string, string]] : []), ['Taxable income after standard deduction', $(r.taxable)],
+        ['Federal income tax (' + pct(r.rate, 0) + ' top bracket)', $(r.income)], ...(r.state ? [['State tax', $(r.state)] as [string, string]] : []), ['Total to pay in', $(r.total)],
+      ],
+      table: { title: 'Quarterly estimated tax payments (Form 1040-ES)', head: ['Due date', 'Amount'], rows },
+      notes: [
+        'Estimated payments are for the 2026 tax year. A due date on a weekend or holiday moves to the next business day.',
+        r.priorQuarter ? `Safe harbor: paying a quarter of last year's tax (${$(r.priorQuarter)}; more for high earners, check the IRS rule) can avoid an underpayment penalty even if this year is higher.` : 'Safe harbor: you can usually avoid a penalty by paying 90% of this year\'s tax or 100% of last year\'s (110% for higher earners). Add last year\'s tax above to see that amount.',
+      ],
+      copy: `Self-employment tax 2026: profit ${$(net)}, SE tax ${$(r.se)}, income tax ${$(r.income)}, total ${$(r.total)}, ${$(r.quarter)} per quarter.`,
+      csv: [['Due date', 'Estimated payment'], ...rows.map((x) => [x[0], String(r.quarter)])], csvName: 'estimated-tax-2026.csv',
+    };
+  });
+</script>

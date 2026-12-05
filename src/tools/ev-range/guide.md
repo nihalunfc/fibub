@@ -12,7 +12,7 @@ order: 1810
 icon: sliders
 works: offline
 updated: 2026-11-16
-related: [ev-vs-petrol, fuel-cost, tyre-pressure]
+related: [ev-vs-petrol, fuel-cost, tyre-pressure, ev-charging-calculator]
 sources:
   - "Range = usable battery kWh / consumption x 100. The speed, temperature, heater and load multipliers are typical, rounded figures chosen by fibub from the general pattern seen in public EV tests; real cars differ by model, tyres and wind, so every factor is editable. Rated consumption comes from your car's own label or test result (check the official source for your region). Drawings are fibub's own."
   - "Unit conversions: 1 mile = 1.609344 km. The round-number speed table uses the same editable speed factors as the main result; they are not official figures. Checked 2026-11-16, check the official source for your car."

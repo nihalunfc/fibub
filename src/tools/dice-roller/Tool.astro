@@ -1,0 +1,184 @@
+---
+// #T1256 Dice roller
+---
+<div class="tool-ui dr">
+  <div class="dr-tabs" role="tablist" aria-label="Dice or coin">
+    <button type="button" role="tab" data-m="dice" aria-selected="true">Dice</button>
+    <button type="button" role="tab" data-m="coin" aria-selected="false">Coin flip</button>
+  </div>
+  <section class="panel dr-p" data-p="dice">
+    <p class="dr-sides" aria-label="Kind of die">
+      <button type="button" data-s="4">d4</button>
+      <button type="button" data-s="6" aria-pressed="true">d6</button>
+      <button type="button" data-s="8">d8</button>
+      <button type="button" data-s="10">d10</button>
+      <button type="button" data-s="12">d12</button>
+      <button type="button" data-s="20">d20</button>
+      <button type="button" data-s="100">d100</button>
+    </p>
+    <div class="dr-fields">
+      <label>How many dice (1 to 10)<input data-k="n" type="number" inputmode="numeric" min="1" max="10" step="1" value="2" /></label>
+      <label>Add or take off (+/-)<input data-k="mod" type="number" inputmode="numeric" step="1" value="0" /></label>
+    </div>
+    <label class="dr-wide">Or type dice notation, like 2d6+3 or 1d20-1 or 2d8+1d4
+      <input data-k="note" type="text" value="2d6" autocomplete="off" spellcheck="false" /></label>
+  </section>
+  <section class="panel dr-p" data-p="coin" hidden>
+    <div class="dr-fields">
+      <label>How many coins (1 to 10)<input data-k="coins" type="number" inputmode="numeric" min="1" max="10" step="1" value="1" /></label>
+    </div>
+  </section>
+  <p class="dr-btns">
+    <button type="button" class="btn dr-go">Roll</button>
+    <button type="button" class="btn secondary dr-copy">Copy result</button>
+    <button type="button" class="btn secondary dr-clear">Clear history</button>
+  </p>
+  <section class="panel dr-out">
+    <p class="dr-err" aria-live="polite"></p>
+    <p class="dr-total" aria-live="polite"></p>
+    <ul class="dr-faces"></ul>
+    <p class="dr-say"></p>
+  </section>
+  <section class="panel dr-hist">
+    <h2>History (latest first)</h2>
+    <ol class="dr-list"></ol>
+    <p class="dr-none">No rolls yet.</p>
+  </section>
+  <p class="dr-fine">For board games, classroom lessons and choosing who goes first. Rolls use your browser's secure random generator and every face is equally likely. The history stays on this page and is gone when you close it.</p>
+</div>
+
+<style is:inline>
+  .dr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .dr .panel { padding: 16px; }
+  .dr-tabs, .dr-sides { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .dr-tabs { margin: 0; }
+  .dr-tabs button, .dr-sides button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; min-width: 52px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dr-tabs button[aria-selected="true"], .dr-sides button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .dr-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .dr-fields label, .dr-wide { display: grid; gap: 4px; font-size: 14px; min-width: 0; }
+  .dr input[type="number"], .dr input[type="text"] { font: inherit; padding: 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .dr-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .dr-total { margin: 0; font-size: clamp(40px, 14vw, 72px); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .dr-faces { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 10px 0; }
+  .dr-faces li { min-width: 48px; text-align: center; border: 2px solid var(--ink); border-radius: 10px; padding: 8px 10px; font-size: 20px; font-weight: 650; background: var(--bg); }
+  .dr-faces li.drop { opacity: .5; }
+  .dr-say { margin: 0; color: var(--muted); font-size: 14px; }
+  .dr-err { margin: 0; color: var(--bad); font-weight: 600; }
+  .dr-hist h2 { font-size: 16px; margin: 0 0 8px; }
+  .dr-list { margin: 0; padding-left: 22px; max-height: 260px; overflow: auto; font-size: 14px; }
+  .dr-list li { padding: 2px 0; overflow-wrap: anywhere; }
+  .dr-none { margin: 0; color: var(--muted); font-size: 14px; }
+  .dr-fine { font-size: 13px; color: var(--muted); margin: 0; }
+</style>
+
+<script>
+  const root = document.querySelector('.dr') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const inp = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  let mode: 'dice' | 'coin' = 'dice';
+  let last = '';
+  const hist: string[] = [];
+
+  const below = (n: number) => {
+    const buf = new Uint32Array(1);
+    const limit = 4294967296 - (4294967296 % n);
+    do crypto.getRandomValues(buf); while (buf[0] >= limit);
+    return buf[0] % n;
+  };
+
+  // "2d6+1d4-1" -> terms. Each term is dice (count, sides, sign) or a flat number.
+  type Term = { sign: 1 | -1; n: number; sides: number } | { sign: 1 | -1; flat: number };
+  const parse = (s: string): Term[] | string => {
+    const t = s.toLowerCase().replace(/\s+/g, '');
+    if (!t) return 'Type some dice, like 2d6+3.';
+    const out: Term[] = [];
+    const re = /([+-]?)(?:(\d*)d(\d+)|(\d+))/y;
+    let pos = 0, dice = 0;
+    while (pos < t.length) {
+      re.lastIndex = pos;
+      const m = re.exec(t);
+      if (!m || (pos > 0 && !m[1])) return `I could not read "${s}". Try something like 2d6+3.`;
+      const sign = m[1] === '-' ? -1 : 1;
+      if (m[3]) {
+        const n = m[2] === '' ? 1 : +m[2], sides = +m[3];
+        if (n < 1 || n > 10) return 'Use 1 to 10 dice in each part, like 10d6.';
+        if (sides < 2 || sides > 100) return 'A die needs 2 to 100 sides.';
+        dice += n; if (dice > 20) return 'Keep to 20 dice in all.';
+        out.push({ sign, n, sides });
+      } else out.push({ sign, flat: +m[4] });
+      pos = re.lastIndex;
+      if (out.length > 8) return 'Use 8 parts or fewer.';
+    }
+    if (!out.some((x) => 'n' in x)) return 'Add at least one die, like 1d6.';
+    return out;
+  };
+
+  // Keep the notation box and the buttons in step.
+  const buildNote = () => {
+    const sides = (root.querySelector('.dr-sides [aria-pressed="true"]') as HTMLElement).dataset.s;
+    const n = Math.max(1, Math.min(10, Math.floor(+inp('n').value) || 1)), mod = Math.floor(+inp('mod').value) || 0;
+    inp('note').value = `${n}d${sides}${mod > 0 ? '+' + mod : mod < 0 ? mod : ''}`;
+  };
+
+  const show = (total: string, faces: { t: string; cls?: string }[], say: string, line: string) => {
+    $('.dr-err').textContent = '';
+    $('.dr-total').textContent = total;
+    const ul = $('.dr-faces'); ul.innerHTML = '';
+    for (const f of faces) { const li = document.createElement('li'); li.textContent = f.t; if (f.cls) li.className = f.cls; ul.appendChild(li); }
+    $('.dr-say').textContent = say;
+    last = line;
+    hist.unshift(line); if (hist.length > 30) hist.pop();
+    const ol = $('.dr-list'); ol.innerHTML = '';
+    for (const h of hist) { const li = document.createElement('li'); li.textContent = h; ol.appendChild(li); }
+    ($('.dr-none') as HTMLElement).hidden = hist.length > 0;
+  };
+  const fail = (msg: string) => { $('.dr-err').textContent = msg; $('.dr-total').textContent = ''; $('.dr-faces').innerHTML = ''; $('.dr-say').textContent = ''; last = ''; };
+
+  const roll = () => {
+    if (mode === 'coin') {
+      const n = Math.floor(+inp('coins').value);
+      if (!(n >= 1 && n <= 10)) return fail('Flip 1 to 10 coins.');
+      const flips = Array.from({ length: n }, () => below(2) === 0);
+      const heads = flips.filter(Boolean).length;
+      const word = n === 1 ? (flips[0] ? 'Heads' : 'Tails') : `${heads} heads, ${n - heads} tails`;
+      show(word, flips.map((h) => ({ t: h ? 'H' : 'T' })), n === 1 ? 'A fair coin: heads and tails are equally likely.' : `${n} coins flipped.`, `${n} coin${n > 1 ? 's' : ''}: ${flips.map((h) => (h ? 'H' : 'T')).join(' ')}`);
+      return;
+    }
+    const terms = parse(inp('note').value);
+    if (typeof terms === 'string') return fail(terms);
+    let total = 0; const faces: { t: string; cls?: string }[] = []; const parts: string[] = [];
+    for (const t of terms) {
+      if ('n' in t) {
+        const rolls = Array.from({ length: t.n }, () => below(t.sides) + 1);
+        const sum = rolls.reduce((a, b) => a + b, 0);
+        total += t.sign * sum;
+        rolls.forEach((r) => faces.push({ t: (t.sign < 0 ? '-' : '') + r }));
+        parts.push(`${t.sign < 0 ? '-' : ''}${t.n}d${t.sides} [${rolls.join(', ')}]`);
+      } else { total += t.sign * t.flat; faces.push({ t: (t.sign < 0 ? '-' : '+') + t.flat, cls: 'drop' }); parts.push(`${t.sign < 0 ? '-' : '+'}${t.flat}`); }
+    }
+    const note = inp('note').value.replace(/\s+/g, '');
+    show(String(total), faces, parts.join(' ').replace(/ \+/g, ' + ').replace(/ -/g, ' - '), `${note}: ${total}   (${parts.join(' ')})`);
+  };
+
+  root.querySelectorAll('.dr-tabs button').forEach((b) => b.addEventListener('click', () => {
+    mode = (b as HTMLElement).dataset.m as 'dice' | 'coin';
+    root.querySelectorAll('.dr-tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    root.querySelectorAll('.dr-p').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.p !== mode));
+    roll();
+  }));
+  root.querySelectorAll('.dr-sides button').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll('.dr-sides button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    buildNote(); roll();
+  }));
+  inp('n').addEventListener('input', buildNote);
+  inp('mod').addEventListener('input', buildNote);
+  inp('note').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') roll(); });
+  $('.dr-go').addEventListener('click', roll);
+  $('.dr-clear').addEventListener('click', () => { hist.length = 0; $('.dr-list').innerHTML = ''; ($('.dr-none') as HTMLElement).hidden = false; });
+  $('.dr-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement;
+    try { await navigator.clipboard.writeText(last); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  roll();
+</script>

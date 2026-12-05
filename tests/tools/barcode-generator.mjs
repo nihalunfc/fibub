@@ -13,6 +13,7 @@ function decode128(m) {
   return vals;
 }
 export default async ({ page, check, BASE, OUT }) => {
+  { const c = B.encode('code128', 'BOX-2026-000417'); check(c.ok && c.note.startsWith('15 symbols') && c.modules.length === 15 * 11 + 13, 'barcode-generator: Code 128 note counts start, data and check symbols (15 for BOX-2026-000417)'); }
   // check digits against published numbers
   check(B.eanCheck('400638133393') === 1 && B.eanCheck('978030640615') === 7 && B.upcCheck('03600029145') === 2 && B.upcCheck('04210000526') === 4 && B.isbn10Check('030640615') === '2', 'barcode-generator: check digits match known EAN, ISBN and UPC numbers');
   const e = B.encode('ean13', '4006381333931'), e2 = B.encode('ean13', '400638133393'), e3 = B.encode('ean13', '4006381333932');

@@ -18,22 +18,22 @@ export const prepayments = (a: In): Prepay[] => {
 };
 
 /** Wealth at the end of the original tenure: the freed EMI after an early finish, or prepayments invested instead.
- *  Both are compounded monthly at invest% a year. Money is only counted once; the loan is gone at the end in both. */
+ *  Both are compounded monthly at invest% a year. Both plans spend the same money each month (the old EMI plus any
+ *  planned prepayment); whatever the loan no longer takes is invested. The loan is gone at the end in both. */
 export function prepayOrInvest(a: In, base: Plan, withPrepay: Plan, preps: Prepay[]) {
   const r = a.invest / 1200;
   const n = a.months;
-  // A: prepay, keep paying the old EMI; once the loan ends, invest that EMI each month.
+  const by = new Map<number, number>();
+  for (const p of preps) by.set(p.month, (by.get(p.month) ?? 0) + p.amount);
+  // A: prepay. Each month, invest the part of the old EMI the loan no longer needs (after an early finish, the
+  // last smaller instalment, or a lower EMI) and any planned prepayment the loan could not take (it had ended).
   let A = 0;
   for (let m = 1; m <= n; m++) {
-    A = A * (1 + r);
-    if (m > withPrepay.months && a.mode === 'tenure') A += base.emi;
-    // in 'emi' mode the EMI is lower, the difference is invested
-    if (a.mode === 'emi') { const row = withPrepay.rows[m - 1]; if (row) A += Math.max(0, base.emi - row.pay); }
+    const row = withPrepay.rows[m - 1];
+    A = A * (1 + r) + Math.max(0, base.emi - (row?.pay ?? 0)) + Math.max(0, (by.get(m) ?? 0) - (row?.prepay ?? 0));
   }
   // B: no prepayment; invest the prepayment amounts in the month they would have been paid.
   let B = 0;
-  const by = new Map<number, number>();
-  for (const p of preps) by.set(p.month, (by.get(p.month) ?? 0) + p.amount);
   for (let m = 1; m <= n; m++) { B = B * (1 + r) + (by.get(m) ?? 0); }
   return { prepay: A, invest: B, diff: A - B };
 }

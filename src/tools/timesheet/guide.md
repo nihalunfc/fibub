@@ -12,7 +12,7 @@ order: 1775
 icon: clock
 works: offline
 updated: 2026-11-10
-related: [hourly-salary, shift-scheduler]
+related: [hourly-salary, shift-scheduler, business-days-calculator]
 sources:
   - "Overtime rules: ontario.ca (Employment Standards Act guide), canada.ca (federal labour standards, hours of work), US Department of Labor Fact Sheet 23, gov.uk (Overtime: your rights), all checked 2026-11-10. Other provinces and India are not confirmed on an official page: check the official source."
 flow:

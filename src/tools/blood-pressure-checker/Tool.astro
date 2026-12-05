@@ -1,0 +1,96 @@
+---
+// #T1195 Blood pressure checker: average and category (2025 AHA/ACC). Not medical advice.
+---
+<div class="tool-ui bp">
+  <p class="bp-safe">For information only, not medical advice. If you have chest pain, trouble speaking, weakness, a sudden severe headache or vision loss, call your emergency number now.</p>
+  <section class="panel">
+    <label>Your readings, one per line (top number / bottom number)
+      <textarea data-k="text" rows="5" inputmode="text" spellcheck="false">128/82
+124/79
+131/84</textarea></label>
+    <p class="bp-hint">Type each reading like 120/80. Several readings are averaged. Pulse can follow the numbers (120/80 pulse 64) and is ignored.</p>
+  </section>
+  <section class="bp-res" aria-live="polite">
+    <p class="bp-say"></p>
+    <p class="bp-warn" role="alert"></p>
+    <div class="bp-stats">
+      <div><span>Average</span><b class="bp-avg"></b></div>
+      <div class="bp-catbox"><span>Category (AHA/ACC 2025)</span><b class="bp-cat"></b></div>
+      <div><span>Highest / lowest top number</span><b class="bp-range"></b></div>
+      <div><span>Readings used</span><b class="bp-n"></b></div>
+    </div>
+    <p class="bp-uk"></p>
+    <div class="panel bp-tw"><table>
+      <thead><tr><th>#</th><th>Reading</th><th>Category</th></tr></thead><tbody class="bp-body"></tbody>
+    </table></div>
+    <div class="panel bp-tw"><h2>The categories</h2><table class="bp-ref"><thead><tr><th>Category</th><th>Top number and bottom number (mmHg)</th></tr></thead><tbody class="bp-refbody"></tbody></table></div>
+    <div class="bp-actions"><button type="button" class="bp-copy">Copy result</button><span class="bp-copied" role="status"></span></div>
+    <p class="bp-links">To track readings over weeks, with a chart, use the <a href="/documents/health-log/">health log</a>.</p>
+  </section>
+  <p class="bp-fine">Categories follow the 2025 AHA/ACC guideline for adults (checked 5 December 2026). Doctors diagnose high blood pressure from several readings taken properly on different days, not from one number, and countries differ: in the UK NICE and the NHS use 140/90 in the clinic or 135/85 at home to suspect high blood pressure. Check the official source and talk to your doctor or pharmacist. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .bp .panel { padding: 16px; }
+  .bp h2 { margin: 0 0 10px; font-size: 18px; }
+  .bp-safe { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .bp label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .bp textarea { font: inherit; font-size: 18px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; resize: vertical; }
+  .bp-hint { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .bp-res { display: grid; gap: 12px; min-width: 0; }
+  .bp-say { margin: 0; font-size: 17px; font-weight: 600; }
+  .bp-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--bad); border-radius: 10px; font-size: 14px; }
+  .bp-warn:empty, .bp-uk:empty { display: none; }
+  .bp-uk { margin: 0; font-size: 14px; }
+  .bp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .bp-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .bp-stats span { font-size: 13px; color: var(--muted); }
+  .bp-stats b { font-size: 20px; }
+  .bp-tw { overflow-x: auto; }
+  .bp table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .bp th, .bp td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .bp th { font-size: 12px; color: var(--muted); }
+  .bp tr.now td { font-weight: 700; }
+  .bp-actions { display: flex; align-items: center; gap: 12px; }
+  .bp-copy { font: inherit; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  .bp-copied { font-size: 14px; color: var(--muted); }
+  .bp-links { margin: 0; font-size: 14px; }
+  .bp-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  @media (max-width: 640px) { .bp-stats { grid-template-columns: 1fr 1fr; } .bp-stats b { font-size: 17px; } }
+</style>
+
+<script>
+  import { parseReadings, summarise, CAT_NAME, CAT_RANGE, type Cat } from '../../lib/health/blood-pressure.ts';
+  const root = document.querySelector('.bp') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  let summary = '';
+  const NAMES: Record<Cat, string> = { ...CAT_NAME };
+  q('.bp-refbody').innerHTML = CAT_RANGE.map(([c, r]) => `<tr data-c="${c}"><td>${NAMES[c]}</td><td>${r}</td></tr>`).join('') + `<tr data-c="urgent"><td>${NAMES.urgent}</td><td>180 or more or 120 or more (seek medical help)</td></tr>`;
+  const update = () => {
+    const text = (q('[data-k="text"]') as HTMLTextAreaElement).value;
+    const { readings, bad } = parseReadings(text);
+    const s = summarise(readings);
+    root.querySelectorAll('.bp-refbody tr').forEach((r) => r.classList.toggle('now', !!s && (r as HTMLElement).dataset.c === s.cat));
+    const clear = () => { ['.bp-avg', '.bp-cat', '.bp-range', '.bp-n'].forEach((x) => { q(x).textContent = '-'; }); q('.bp-body').innerHTML = ''; q('.bp-warn').textContent = ''; q('.bp-uk').textContent = ''; summary = ''; };
+    if (!s) { q('.bp-say').textContent = text.trim() ? 'Those readings could not be read. Use the form 120/80, with the top number larger than the bottom, one per line.' : 'Type a reading like 120/80 to see its category.'; clear(); return; }
+    q('.bp-avg').textContent = `${s.sys}/${s.dia}`;
+    q('.bp-cat').textContent = NAMES[s.cat];
+    q('.bp-range').textContent = `${s.maxSys} / ${s.minSys}`;
+    q('.bp-n').textContent = String(s.count);
+    q('.bp-say').textContent = s.count === 1 ? `Your reading of ${s.sys}/${s.dia} falls in: ${NAMES[s.cat]}.` : `The average of ${s.count} readings is ${s.sys}/${s.dia}, which falls in: ${NAMES[s.cat]}.`;
+    q('.bp-warn').textContent = [
+      s.anyUrgent ? 'A reading of 180/120 or more needs medical advice. If you also have chest pain, shortness of breath, weakness, trouble speaking or a severe headache, call your emergency number now; otherwise contact your doctor or an urgent service today.' : '',
+      s.cat === 'low' ? 'Readings under 90/60 are often normal, but if you feel dizzy or faint, tell your doctor.' : '',
+      bad.length ? `${bad.length} line${bad.length === 1 ? ' was' : 's were'} skipped because it could not be read: ${bad.slice(0, 3).join(', ')}.` : '',
+    ].filter(Boolean).join(' ');
+    q('.bp-uk').textContent = `UK comparison (NICE and NHS): ${s.homeHigh ? 'this average is at or above 135/85, the level at which home readings suggest high blood pressure, so see your GP or pharmacist' : 'this average is under the 135/85 home level'}. A clinic reading is high at 140/90 or more. Categories differ by country.`;
+    q('.bp-body').innerHTML = readings.map((r, i) => `<tr><td>${i + 1}</td><td>${r.sys}/${r.dia}</td><td>${NAMES[s.cats[i]]}</td></tr>`).join('');
+    summary = `Blood pressure: average ${s.sys}/${s.dia} from ${s.count} reading${s.count === 1 ? '' : 's'}, ${NAMES[s.cat]} (2025 AHA/ACC). Information only, not medical advice. From fibub.com.`;
+  };
+  root.addEventListener('input', update);
+  q('.bp-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(summary || 'No result yet'); q('.bp-copied').textContent = 'Copied'; } catch { q('.bp-copied').textContent = 'Could not copy'; }
+  });
+  update();
+</script>

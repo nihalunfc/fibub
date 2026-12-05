@@ -1,0 +1,92 @@
+---
+// #T1269 Flight time calculator
+---
+<div class="tool-ui ftc">
+  <section class="panel">
+    <div class="ftc-row">
+      <label>From (code or city) <input data-k="a" list="ftc-ap" value="LHR" autocomplete="off" /></label>
+      <label>To (code or city) <input data-k="b" list="ftc-ap" value="JFK" autocomplete="off" /></label>
+      <label>Departure (local time there) <input data-k="dt" type="datetime-local" value="2026-06-01T10:00" /></label>
+      <label>Cabin <select data-k="cab"></select></label>
+      <label>Passengers <input data-k="pax" inputmode="numeric" value="1" /></label>
+      <label class="ck"><input type="checkbox" data-k="rf" checked /> Include high-altitude effects (DEFRA uplift)</label>
+    </div>
+    <datalist id="ftc-ap"></datalist>
+    <div class="btns"><button type="button" class="ftc-swap">Swap airports</button></div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big ftc-main"></p>
+    <p class="ftc-dist"></p>
+    <p class="ftc-arr"></p>
+    <p class="ftc-co2"></p>
+    <p class="say ftc-work"></p>
+    <div class="btns"><button type="button" class="go ftc-copy">Copy result</button></div>
+  </section>
+  <p class="fine">Distances are great-circle from approximate airport positions; time is 30 minutes plus distance at 800 km/h, a rule of thumb. CO2 uses UK DESNZ/DEFRA 2025 conversion factors as read from a third-party summary (not re-checked in the official spreadsheet on 2026-12-05); check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ftc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ftc .panel { padding: 16px; }
+  .ftc h3 { font-size: 16px; margin: 0 0 10px; }
+  .ftc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .ftc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ftc .ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .ftc input, .ftc select, .ftc textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ftc input[type="checkbox"] { width: auto; }
+  .ftc input:focus, .ftc select:focus { border-color: var(--accent); outline: none; }
+  .ftc p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ftc .big { font-size: 24px; font-weight: 700; }
+  .ftc .say, .ftc .fine { color: var(--muted); font-size: 13px; }
+  .ftc button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ftc button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ftc .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ftc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ftc th, .ftc td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .ftc .tw { overflow-x: auto; }
+  .ftc tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .ftc summary { cursor: pointer; font-size: 14px; }
+
+</style>
+
+<script>
+  import { AIRPORTS, CABINS, gcKm, flightHours, localToUtc, showLocal, co2kg, SHORT_KM, FACTORS, RF } from '../../lib/everyday/flight-time-calculator';
+  const root = document.querySelector('.ftc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.ftc-' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let summary = '';
+  (root.querySelector('#ftc-ap') as HTMLElement).innerHTML = AIRPORTS.map((a) => `<option value="${a.code}">${a.name}</option>`).join('');
+  el('cab').innerHTML = CABINS.map((c) => `<option>${c}</option>`).join('');
+  const find = (s: string) => {
+    const t = s.trim().toLowerCase(); if (!t) return undefined;
+    return AIRPORTS.find((a) => a.code.toLowerCase() === t) || AIRPORTS.find((a) => a.name.toLowerCase() === t) || (t.length >= 3 ? AIRPORTS.filter((a) => a.name.toLowerCase().includes(t)).length === 1 ? AIRPORTS.find((a) => a.name.toLowerCase().includes(t)) : undefined : undefined);
+  };
+  const calc = () => {
+    const say = (s: string) => { out('main').textContent = s; for (const c of ['dist', 'arr', 'co2', 'work']) out(c).textContent = ''; summary = ''; };
+    const A = find(el('a').value), B = find(el('b').value);
+    if (!A) return say('Pick the departure airport from the list (type its 3-letter code or city).');
+    if (!B) return say('Pick the arrival airport from the list (type its 3-letter code or city).');
+    if (A === B) return say('Pick two different airports.');
+    const pax = Math.round(Number(el('pax').value));
+    const km = gcKm(A, B), h = flightHours(km);
+    const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+    out('main').textContent = `${A.code} to ${B.code}: about ${hh} h ${String(mm).padStart(2, '0')} min in the air`;
+    out('dist').textContent = `Great-circle distance ${n(km)} km (${n(km * 0.621371)} miles). ${A.name} to ${B.name}.`;
+    let arrTxt = '';
+    if (el('dt').value) { const u = localToUtc(el('dt').value, A.tz); arrTxt = showLocal(u + h * 3600e3, B.tz); out('arr').textContent = `Typical arrival: ${arrTxt} (${B.tz.replace('_', ' ')} time). Leaving ${showLocal(u, A.tz)} (${A.tz.replace('_', ' ')}).`; }
+    else out('arr').textContent = 'Pick a departure date and time to see the arrival time.';
+    const rf = el('rf').checked, cab = el('cab').value;
+    const one = co2kg(km, cab, rf);
+    const fct = FACTORS[cab][km < SHORT_KM ? 0 : 1] / (rf ? 1 : RF);
+    if (!(pax >= 1) || pax > 900) { out('co2').textContent = 'Type the number of passengers (1 or more) for the CO2 estimate.'; }
+    else out('co2').textContent = `CO2 estimate, ${cab.toLowerCase()}: about ${n(one)} kg per passenger${pax > 1 ? `, ${n(one * pax)} kg for ${pax}` : ''}.`;
+    out('work').textContent = `${n(km)} km x ${n(fct, 3)} kg CO2e per passenger-km (${km < SHORT_KM ? 'short-haul, under 3,700 km' : 'long-haul'}, ${cab.toLowerCase()}${rf ? ', with high-altitude uplift' : ', without high-altitude uplift'}, DEFRA 2025) = ${n(one)} kg. Time = 0.5 h + ${n(km)} / 800 = ${h.toFixed(2)} h. A rule-of-thumb estimate, not a timetable.`;
+    summary = `${A.code} to ${B.code}: ${n(km)} km, about ${hh} h ${String(mm).padStart(2, '0')} min${arrTxt ? ', arriving ' + arrTxt + ' local' : ''}; about ${n(one)} kg CO2e per passenger (${cab.toLowerCase()}).`;
+  };
+  for (const k of ['a', 'b', 'dt', 'pax']) el(k).addEventListener('input', calc);
+  for (const k of ['cab', 'rf']) el(k).addEventListener('change', calc);
+  (root.querySelector('.ftc-swap') as HTMLElement).addEventListener('click', () => { const t = el('a').value; el('a').value = el('b').value; el('b').value = t; calc(); });
+  (root.querySelector('.ftc-copy') as HTMLElement).addEventListener('click', () => { if (summary) navigator.clipboard?.writeText(summary); });
+  calc();
+</script>

@@ -12,7 +12,7 @@ order: 3112
 icon: convert
 works: offline
 updated: 2026-12-05
-related: [base64-converter, url-encoder, hash-checker, regex-tester, morse-code-translator, number-base-converter]
+related: [base64-converter, url-encoder, hash-checker, regex-tester, morse-code-translator, number-base-converter, nato-phonetic-alphabet, roman-numeral-converter]
 sources:
   - "UTF-8 as defined in RFC 3629, Unicode code points from the Unicode Standard, and HTML character references from the WHATWG HTML Standard; fibub's own working."
 flow:

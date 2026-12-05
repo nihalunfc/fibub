@@ -7,7 +7,7 @@ export const diffDays = (a: string, b: string) => Math.round((parse(b) - parse(a
 export type From = 'lmp' | 'due' | 'conception';
 // Returns the "day 0" (first day of last period equivalent). Cycle length only matters for LMP.
 export function dayZero(from: From, date: string, cycle = 28) {
-  if (from === 'lmp') return addDays(date, -(cycle - 28));
+  if (from === 'lmp') return addDays(date, cycle - 28); // a longer cycle means later ovulation, so a later due date (Naegele, as in the NHS calculator)
   if (from === 'due') return addDays(date, -280);
   return addDays(date, -14); // conception is about 14 days after day 1; due date = conception + 266 days
 }

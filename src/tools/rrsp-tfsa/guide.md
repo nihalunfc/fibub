@@ -13,7 +13,7 @@ order: 1736
 icon: scale
 works: offline
 updated: 2026-11-10
-related: [canada-income-tax, compound-interest, fhsa-calculator, cpp-oas-age, rrif-minimum-withdrawal-calculator]
+related: [canada-income-tax, compound-interest, fhsa-calculator, cpp-oas-age, rrif-minimum-withdrawal-calculator, self-employed-tax-canada]
 sources:
   - "TFSA dollar limits 2009 to 2026 (2026: $7,000) and RRSP dollar limits (2026: $33,810): CRA, MP, DB, RRSP, DPSP, ALDA, TFSA limits, YMPE and the YAMPE, https://www.canada.ca/en/revenue-agency/services/tax/registered-plans-administrators/pspa/mp-rrsp-dpsp-tfsa-limits-ympe.html (checked 2026-11-10)"
   - "RRSP room is 18% of the previous year's earned income up to the dollar limit, minus your pension adjustment, plus unused room; TFSA room builds from the year you turn 18 or become resident, and withdrawals are added back the next year: CRA rules as summarised on canada.ca (checked 2026-11-10). The comparison maths is fibub's own: TFSA = savings x growth; RRSP = savings / (1 - tax now) x growth x (1 - tax later)."

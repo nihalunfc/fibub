@@ -12,7 +12,7 @@ order: 27
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [heart-rate-zones, uncertainty-calculator, plot-maker, sample-size, training-load, jump-height, gait-cadence, respirometry-calculator, energy-needs]
+related: [heart-rate-zones, uncertainty-calculator, plot-maker, sample-size, training-load, jump-height, gait-cadence, respirometry-calculator, energy-needs, race-time-predictor]
 sources:
   - "Cooper KH (1968). A means of assessing maximal oxygen intake. JAMA 203: 201–204."
   - "1.5-mile run equation VO2max = 3.5 + 483 / time: as given in common university physiology lab manuals and fitness-testing texts; the original source is not clearly recorded."

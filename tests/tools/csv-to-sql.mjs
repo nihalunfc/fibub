@@ -1,6 +1,8 @@
 // #T1131 CSV to SQL
+import { literal } from '../../src/lib/dev/csvsql.ts';
 export const path = '/everyday/csv-to-sql/';
 export default async ({ page, check, BASE }) => {
+  check(literal('', 'real', 'postgres', false) === 'NULL' && literal('', 'date', 'postgres', false) === 'NULL' && literal('', 'bool', 'mysql', false) === 'NULL' && literal('', 'text', 'postgres', false) === "''", 'csv-to-sql: with empty text kept, empty number, date and true/false cells are still NULL (valid SQL)');
   await page.goto(`${BASE}/everyday/csv-to-sql/`); await page.waitForTimeout(400);
   const out = async () => (await page.textContent('.cs .out'));
   const say = async () => (await page.textContent('.cs .say'));

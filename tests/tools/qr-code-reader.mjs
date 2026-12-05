@@ -1,9 +1,12 @@
 // #T1140 QR and barcode reader. Fixtures (tests/fixtures/qr-*.png) were made once with the Python `qrcode` package.
 // The built-in BarcodeDetector is not in headless Chromium, so these tests exercise the jsQR backup; 1D barcodes need a real browser.
 import { readFileSync } from 'node:fs';
+import { linkWarnings } from '../../src/lib/qr/classify.ts';
 export const path = '/everyday/qr-code-reader/';
 export default async ({ page, check, BASE }) => {
   page.setDefaultTimeout(15000);
+  { const short = (u) => linkWarnings(u).some((w) => w.includes('shortener'));
+    check(short('https://bit.ly/3xYzAbc') && short('https://www.bit.ly/x') && !short('https://notbit.ly/x') && !short('https://react.co/'), 'qr-code-reader: link shorteners matched by whole site name, not by ending letters'); }
   await page.goto(`${BASE}/everyday/qr-code-reader/`); await page.waitForTimeout(500);
   const fx = (n) => ({ name: `qr-${n}.png`, mimeType: 'image/png', buffer: readFileSync(process.cwd() + `/tests/fixtures/qr-${n}.png`) });
   const read = async (n) => { await page.setInputFiles('.qr-input', fx(n)); await page.waitForFunction(() => !document.querySelector('.qr-res').hidden || /No QR|not a picture/.test(document.querySelector('.qr-say').textContent)); };

@@ -1,0 +1,114 @@
+---
+// #T1207 Caffeine calculator
+---
+<div class="tool-ui cf">
+  <section class="panel">
+    <h3>Your drinks</h3>
+    <ul class="cf-list" aria-label="Drinks"></ul>
+    <button type="button" class="cf-add">Add a drink</button>
+    <div class="cf-row">
+      <label>Bedtime <input data-k="bed" type="time" value="23:00" /></label>
+      <label>Half-life (hours, 3 to 7) <input data-k="hl" inputmode="decimal" value="5" /></label>
+      <label class="cf-ck"><input type="checkbox" data-k="preg" /> Pregnant or advised to limit (200 mg a day)</label>
+    </div>
+  </section>
+  <section class="panel cf-res" aria-live="polite">
+    <p class="cf-big cf-bedl"></p>
+    <p class="cf-tot"></p>
+    <p class="cf-work"></p>
+    <p class="cf-say"></p>
+    <svg class="cf-svg" viewBox="0 0 320 150" role="img" aria-label="Caffeine in your body through the day"></svg>
+  </section>
+  <div class="cf-btns"><button type="button" class="cf-copy">Copy result</button> <button type="button" class="cf-dl">Download CSV</button> <button type="button" class="cf-reset">Reset</button></div>
+  <p class="cf-fine">Limits from the US FDA and EFSA (2015), typical amounts from USDA FoodData Central, half-life from the Institute of Medicine; all checked 2026-12-05; check the official source. Estimates, not medical advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cf .panel { padding: 16px; }
+  .cf h3 { font-size: 16px; margin: 0 0 10px; }
+  .cf-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px; }
+  .cf-list li { display: grid; grid-template-columns: 1fr 76px 100px 44px; gap: 6px; align-items: center; }
+  .cf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 12px; }
+  .cf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cf .cf-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .cf input, .cf select { font: inherit; color: var(--ink); padding: 9px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cf input[type="checkbox"] { width: auto; }
+  .cf input:focus, .cf select:focus { border-color: var(--accent); outline: none; }
+  .cf-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .cf-big { font-size: 24px; font-weight: 700; }
+  .cf-say, .cf-work { color: var(--muted); font-size: 14px; }
+  .cf button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cf-list button { padding: 0; min-width: 44px; }
+  .cf-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cf-svg { width: 100%; height: auto; margin-top: 8px; }
+  .cf-svg text { font-size: 9px; fill: var(--muted); }
+  .cf-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  const root = document.querySelector('.cf') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const PRESETS: [string, number][] = [['Brewed coffee, mug (240 mL)', 95], ['Espresso shot', 63], ['Instant coffee, mug', 62], ['Black tea, cup', 47], ['Green tea, cup', 28], ['Energy drink (250 mL)', 80], ['Cola (330 mL)', 34], ['Decaf coffee, mug', 5], ['Custom', 0]];
+  const DEFAULT: [number, string][] = [[0, '08:00'], [0, '13:00']];
+  const list = root.querySelector('.cf-list') as HTMLElement;
+  let text = '', csv = '';
+  const addRow = (p: number, t: string) => {
+    const li = document.createElement('li');
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Drink');
+    PRESETS.forEach(([name], i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = name; sel.append(o); }); sel.value = String(p);
+    const mg = document.createElement('input'); mg.inputMode = 'decimal'; mg.setAttribute('aria-label', 'mg of caffeine'); mg.className = 'cf-mg'; mg.value = String(PRESETS[p][1]);
+    const tm = document.createElement('input'); tm.type = 'time'; tm.value = t; tm.className = 'cf-t'; tm.setAttribute('aria-label', 'Time');
+    const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Remove this drink');
+    sel.addEventListener('change', () => { if (+sel.value < PRESETS.length - 1) mg.value = String(PRESETS[+sel.value][1]); calc(); });
+    mg.addEventListener('input', () => { sel.value = String(PRESETS.length - 1); calc(); });
+    tm.addEventListener('input', calc);
+    rm.addEventListener('click', () => { li.remove(); calc(); });
+    li.append(sel, mg, tm, rm); list.append(li);
+  };
+  const minutes = (s: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s); return m ? +m[1] * 60 + +m[2] : NaN; };
+  const hhmm = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:00`;
+  const calc = () => {
+    const rows = [...list.children].map((li) => ({ name: PRESETS[+(li.querySelector('select') as HTMLSelectElement).value][0], mg: num((li.querySelector('.cf-mg') as HTMLInputElement).value), t: minutes((li.querySelector('.cf-t') as HTMLInputElement).value) / 60 }));
+    const svg = root.querySelector('.cf-svg') as SVGElement;
+    const bad = (m: string) => { for (const c of ['cf-bedl', 'cf-tot', 'cf-work']) out(c).textContent = ''; svg.innerHTML = ''; out('cf-say').textContent = m; text = csv = ''; };
+    const hl = num(el('hl').value), bed0 = minutes(el('bed').value) / 60;
+    if (!rows.length) return bad('Add at least one drink.');
+    if (rows.some((r) => !Number.isFinite(r.mg) || r.mg < 0)) return bad('Each drink needs a caffeine amount of 0 or more (mg).');
+    if (rows.some((r) => !Number.isFinite(r.t))) return bad('Each drink needs a time.');
+    if (rows.some((r) => r.mg > 5000)) return bad('That is a very large amount for one drink. Check the mg.');
+    if (!(hl >= 1 && hl <= 24)) return bad('Type a half-life in hours (3 to 7 is usual).');
+    if (!Number.isFinite(bed0)) return bad('Set a bedtime.');
+    const bed = bed0 < 4 ? bed0 + 24 : bed0;
+    const at = (h: number) => rows.reduce((s, r) => (r.t <= h ? s + r.mg * Math.pow(0.5, (h - r.t) / hl) : s), 0);
+    const total = rows.reduce((s, r) => s + r.mg, 0), counted = rows.filter((r) => r.t <= bed).reduce((s, r) => s + r.mg, 0);
+    const limit = el('preg').checked ? 200 : 400;
+    const left = at(bed);
+    out('cf-bedl').textContent = `At bedtime (${el('bed').value}): about ${n(left)} mg left`;
+    out('cf-tot').textContent = `Daily total: ${n(total)} mg, ${n((total / limit) * 100)}% of the ${limit} mg guide` + (total > limit ? ` (${n(total - limit)} mg over)` : '') + '.';
+    out('cf-work').textContent = rows.filter((r) => r.t <= bed).map((r) => `${n(r.mg)} mg × 0.5^(${n(bed - r.t, 1)} h ÷ ${n(hl, 1)} h) = ${n(r.mg * Math.pow(0.5, (bed - r.t) / hl), 1)} mg`).join('; ') + (counted < total ? `. ${n(total - counted)} mg taken after bedtime is not counted.` : '.');
+    out('cf-say').textContent = (total > limit ? 'Over the guide for a day. ' : '') + (rows.some((r) => r.mg > 200) ? 'One drink above 200 mg is more than the EFSA single-dose guide. ' : '') + (left >= 50 ? 'That much at bedtime can make sleep lighter or later for some people. ' : '') + 'Estimates, not medical advice.';
+    text = `${out('cf-bedl').textContent}\n${out('cf-tot').textContent}`;
+    // Curve from 0 to 30 h
+    const W = 320, H = 150, L = 28, B = 128, T = 10, X1 = 30;
+    const pts: number[] = []; for (let h = 0; h <= X1; h += 0.25) pts.push(at(h));
+    const ymax = Math.max(50, ...pts) * 1.1, x = (h: number) => L + ((W - L - 6) * h) / X1, y = (v: number) => B - ((B - T) * v) / ymax;
+    csv = 'Drink,mg,Time\n' + rows.map((r) => `"${r.name}",${r.mg},${hhmm(r.t)}`).join('\n') + '\n\nHour,mg in body\n' + Array.from({ length: X1 + 1 }, (_, h) => `${h},${at(h).toFixed(1)}`).join('\n') + '\n';
+    let g = `<line x1="${L}" y1="${B}" x2="${W - 6}" y2="${B}" stroke="currentColor" opacity=".4"/>`;
+    for (let h = 0; h <= X1; h += 6) g += `<text x="${x(h)}" y="${B + 12}" text-anchor="middle">${hhmm(h)}</text>`;
+    g += `<text x="2" y="${T + 6}">${n(ymax / 1.1)} mg</text>`;
+    g += `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map((v, i) => `${x(i * 0.25).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`;
+    g += `<line x1="${x(bed)}" y1="${T}" x2="${x(bed)}" y2="${B}" stroke="currentColor" stroke-dasharray="3 3"/><text x="${x(bed) - 3}" y="${T + 8}" text-anchor="end">bed</text>`;
+    svg.innerHTML = g;
+  };
+  el('bed').addEventListener('input', calc); el('hl').addEventListener('input', calc); el('preg').addEventListener('change', calc);
+  root.querySelector('.cf-add')!.addEventListener('click', () => { addRow(0, '09:00'); calc(); });
+  out('cf-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); out('cf-copy').textContent = 'Copied'; setTimeout(() => (out('cf-copy').textContent = 'Copy result'), 1500); } catch { out('cf-say').textContent = 'Copy did not work here; select the text by hand.'; } });
+  out('cf-dl').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'caffeine.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  const reset = () => { list.innerHTML = ''; DEFAULT.forEach(([p, t]) => addRow(p, t)); el('bed').value = '23:00'; el('hl').value = '5'; el('preg').checked = false; calc(); };
+  out('cf-reset').addEventListener('click', reset);
+  reset();
+</script>

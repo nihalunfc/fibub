@@ -1,0 +1,124 @@
+---
+// #T1209 Screen break planner
+---
+<div class="tool-ui sb">
+  <section class="panel">
+    <div class="sb-row">
+      <label>Work starts <input data-k="start" type="time" value="09:00" /></label>
+      <label>Work ends <input data-k="end" type="time" value="17:00" /></label>
+      <label>Work between breaks (minutes, 30 to 60) <input data-k="gap" inputmode="numeric" value="45" /></label>
+      <label>Break length (minutes) <input data-k="brk" inputmode="numeric" value="5" /></label>
+      <label>Standing goal for the day (minutes) <input data-k="stand" inputmode="numeric" value="120" /></label>
+    </div>
+  </section>
+  <section class="panel sb-res" aria-live="polite">
+    <p class="sb-big sb-sum"></p>
+    <p class="sb-stand"></p>
+    <p class="sb-say"></p>
+    <ol class="sb-sched"></ol>
+  </section>
+  <section class="panel">
+    <h3>Timer</h3>
+    <p class="sb-alert" role="alert" hidden></p>
+    <p class="sb-clock" aria-live="off">Not running</p>
+    <label class="sb-ck"><input type="checkbox" data-k="beep" /> Play a short beep with the alert</label>
+    <div class="sb-btns"><button type="button" class="sb-start">Start timer</button> <button type="button" class="sb-stop">Stop</button> <button type="button" class="sb-test">Test the alert</button></div>
+    <p class="sb-small">Keep this tab open. Browsers slow timers in hidden tabs, so the alert may come a little late.</p>
+  </section>
+  <section class="panel">
+    <h3>Stretches for a break</h3>
+    <ul class="sb-str"></ul>
+  </section>
+  <div class="sb-btns"><button type="button" class="sb-copy">Copy schedule</button> <button type="button" class="sb-dl">Download CSV</button> <button type="button" class="sb-reset">Reset</button></div>
+  <p class="sb-fine">Break advice from the UK HSE and Canada's CCOHS; standing goal from Buckley et al. 2015 (BJSM); all checked 2026-12-05; check the official source. Not medical advice: see a professional for pain or numbness. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sb .panel { padding: 16px; }
+  .sb h3 { font-size: 16px; margin: 0 0 10px; }
+  .sb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .sb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sb .sb-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); margin: 8px 0; }
+  .sb input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sb input[type="checkbox"] { width: auto; }
+  .sb input:focus { border-color: var(--accent); outline: none; }
+  .sb-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .sb-big { font-size: 22px; font-weight: 700; }
+  .sb-say, .sb-small { color: var(--muted); font-size: 14px; }
+  .sb-sched { margin: 8px 0 0; padding-left: 22px; columns: 2; font-size: 14px; }
+  .sb-sched li { break-inside: avoid; margin-bottom: 4px; }
+  .sb-str { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 6px; }
+  .sb-clock { font-size: 28px; font-weight: 700; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .sb-alert { background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 10px; padding: 12px; font-size: 18px; font-weight: 700; margin: 0 0 8px; }
+  .sb button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sb-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sb-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  @media (max-width: 480px) { .sb-sched { columns: 1; } }
+</style>
+
+<script>
+  const root = document.querySelector('.sb') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const mins = (s: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s); return m ? +m[1] * 60 + +m[2] : NaN; };
+  const hm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
+  const STRETCH: [string, string][] = [
+    ['Stand and walk', 'Walk to get water or look out of a window for the whole break.'],
+    ['Neck tilt', 'Sit tall, drop one ear toward the shoulder, hold 15 seconds each side. Do not force it.'],
+    ['Shoulder rolls', 'Roll both shoulders up, back and down 10 times.'],
+    ['Wrist and forearm', 'Arm out, palm up, gently pull the fingers back with the other hand for 15 seconds, then palm down.'],
+    ['Chest opener', 'Clasp hands behind your back, lift them slightly and open the chest for 15 seconds.'],
+    ['Hip and back', 'Stand, hands on lower back, lean back gently, then step one foot forward for a light hip stretch.'],
+    ['Calf raises', 'Stand and rise onto your toes 15 times to get the legs working.'],
+    ['Eye rest (20-20-20)', 'Look at something 20 feet (6 m) away for 20 seconds. Blink slowly.'],
+  ];
+  const ul = root.querySelector('.sb-str') as HTMLElement;
+  STRETCH.forEach(([a, b]) => { const li = document.createElement('li'); const s = document.createElement('strong'); s.textContent = a + '. '; li.append(s, b); ul.append(li); });
+  let text = '', csv = '';
+  const calc = () => {
+    const s = mins(el('start').value), e = mins(el('end').value), gap = +el('gap').value, brk = +el('brk').value, stand = +el('stand').value;
+    const ol = out('sb-sched'); ol.innerHTML = '';
+    const bad = (m: string) => { out('sb-sum').textContent = ''; out('sb-stand').textContent = ''; out('sb-say').textContent = m; text = csv = ''; };
+    if (!Number.isFinite(s) || !Number.isFinite(e)) return bad('Set when work starts and ends.');
+    if (e <= s) return bad('Work must end after it starts (same day).');
+    if (!(gap >= 10 && gap <= 180)) return bad('Type minutes of work between breaks, from 10 to 180 (30 to 60 is the usual advice).');
+    if (!(brk >= 1 && brk <= 60)) return bad('Type a break length from 1 to 60 minutes.');
+    if (!(stand >= 0) || !Number.isFinite(stand) || stand > e - s) return bad('The standing goal must be between 0 and the length of your working day.');
+    const cyc = gap + brk, br: number[] = [];
+    for (let k = 1; ; k++) { const t = s + k * gap + (k - 1) * brk; if (t + brk > e) break; br.push(t); }
+    const perCycle = stand / ((e - s) / cyc);
+    out('sb-sum').textContent = br.length ? `${br.length} break${br.length === 1 ? '' : 's'} of ${brk} min, the first at ${hm(br[0])}` : 'Your day is shorter than one work block, so no breaks fit.';
+    out('sb-stand').textContent = `Standing goal ${n(stand, 0)} min over ${n((e - s) / cyc)} cycles of ${cyc} min: stand or move about ${n(perCycle)} min in every cycle (${n((stand / (e - s)) * 60)} min an hour).`;
+    out('sb-say').textContent = (gap < 30 ? 'Under 30 minutes between breaks is very frequent; ' : gap > 60 ? 'More than 60 minutes between breaks is longer than the advice; ' : '') + (brk > 15 ? 'A long break is fine, but short and frequent is the advice. ' : '') + (perCycle > gap ? 'Your standing goal is more than the time you work in a cycle; you would need to stand while working. ' : '') + 'Short, frequent breaks beat one long one (UK HSE).';
+    br.forEach((t, i) => { const li = document.createElement('li'); li.textContent = `${hm(t)} to ${hm(t + brk)}: ${STRETCH[i % STRETCH.length][0]} + eye rest`; ol.append(li); });
+    text = br.map((t, i) => `${hm(t)} (${brk} min) ${STRETCH[i % STRETCH.length][0]}`).join('\n');
+    csv = 'Break,Start,End,Suggestion\n' + br.map((t, i) => `${i + 1},${hm(t)},${hm(t + brk)},"${STRETCH[i % STRETCH.length][0]} + eye rest"`).join('\n') + '\n';
+  };
+  for (const k of ['start', 'end', 'gap', 'brk', 'stand']) el(k).addEventListener('input', calc);
+
+  // Timer
+  let mode: 'idle' | 'work' | 'break' = 'idle', endAt = 0, tick = 0;
+  const clock = out('sb-clock'), alertEl = out('sb-alert');
+  const beep = () => { if (!el('beep').checked) return; try { const C = window.AudioContext || (window as any).webkitAudioContext, c = new C(), o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 660; o.start(); o.stop(c.currentTime + 0.4); } catch {} };
+  const showAlert = (m: string) => { alertEl.textContent = m; alertEl.hidden = false; beep(); };
+  const fmt = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+  const begin = (m: 'work' | 'break') => { mode = m; const len = +el(m === 'work' ? 'gap' : 'brk').value; endAt = Date.now() + len * 60000; };
+  const step = () => {
+    if (mode === 'idle') return;
+    const left = endAt - Date.now();
+    if (left <= 0) {
+      if (mode === 'work') { showAlert(`Break time: stand up and ${STRETCH[Math.floor(Math.random() * STRETCH.length)][0].toLowerCase()}. Rest your eyes (20-20-20).`); begin('break'); }
+      else { showAlert('Break over: back to work.'); begin('work'); }
+    }
+    clock.textContent = `${mode === 'work' ? 'Work' : 'Break'}: ${fmt(endAt - Date.now())} left`;
+  };
+  out('sb-start').addEventListener('click', () => { if (!(+el('gap').value >= 10) || !(+el('brk').value >= 1)) { clock.textContent = 'Fix the minutes above first.'; return; } alertEl.hidden = true; begin('work'); clearInterval(tick); tick = window.setInterval(step, 500); step(); });
+  out('sb-stop').addEventListener('click', () => { mode = 'idle'; clearInterval(tick); clock.textContent = 'Not running'; alertEl.hidden = true; });
+  out('sb-test').addEventListener('click', () => showAlert('Break time (test): stand up, stretch and look at something far away.'));
+  out('sb-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); out('sb-copy').textContent = 'Copied'; setTimeout(() => (out('sb-copy').textContent = 'Copy schedule'), 1500); } catch { out('sb-say').textContent = 'Copy did not work here; select the text by hand.'; } });
+  out('sb-dl').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'break-schedule.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  out('sb-reset').addEventListener('click', () => { el('start').value = '09:00'; el('end').value = '17:00'; el('gap').value = '45'; el('brk').value = '5'; el('stand').value = '120'; calc(); });
+  calc();
+</script>

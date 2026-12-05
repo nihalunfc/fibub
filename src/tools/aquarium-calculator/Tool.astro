@@ -1,0 +1,116 @@
+---
+// #T1221 Aquarium calculator
+---
+<div class="tool-ui aqc">
+  <section class="panel">
+    <h3>Tank</h3>
+    <div class="aqc-row">
+      <label>Units<select data-k="units"><option value="us">US (inches, gallons, pounds)</option><option value="m">Metric (cm, litres, kg)</option></select></label>
+      <label>Shape<select data-k="shape"><option value="rect">Rectangle</option><option value="bow">Bow-front</option><option value="cyl">Cylinder</option></select></label>
+      <label><span class="aqc-l1">Length (in)</span><input data-k="a" inputmode="decimal" value="48" /></label>
+      <label><span class="aqc-l2">Width, front to back (in)</span><input data-k="b" inputmode="decimal" value="13" /></label>
+      <label class="aqc-bw"><span class="aqc-l3">Extra depth at the bulge (in)</span><input data-k="bulge" inputmode="decimal" value="3" /></label>
+      <label><span class="aqc-l4">Height (in)</span><input data-k="h" inputmode="decimal" value="21" /></label>
+      <label><span class="aqc-l5">Water level below the rim (in)</span><input data-k="gap" inputmode="decimal" value="1" /></label>
+      <label><span class="aqc-l6">Substrate depth (in)</span><input data-k="sub" inputmode="decimal" value="2" /></label>
+      <label>Rocks and decor (% of the water)<input data-k="dec" inputmode="decimal" value="5" /></label>
+    </div>
+    <p class="aqc-small">Measure the inside of the tank (glass walls are thick). The label on the box shows the rated size, but real water is always less.</p>
+  </section>
+  <section class="panel aqc-res" aria-live="polite">
+    <p class="aqc-big aqc-main"></p>
+    <p class="aqc-line aqc-l7"></p>
+    <p class="aqc-line aqc-l8"></p>
+  </section>
+  <section class="panel">
+    <h3>Equipment and care</h3>
+    <div class="aqc-row">
+      <label>Room temperature (<span class="aqc-tu">°F</span>)<input data-k="room" inputmode="decimal" value="68" /></label>
+      <label>Tank temperature wanted (<span class="aqc-tu">°F</span>)<input data-k="want" inputmode="decimal" value="78" /></label>
+      <label>Filter turnovers per hour<input data-k="turn" inputmode="decimal" value="5" /></label>
+      <label>Water change (% of the tank)<input data-k="wc" inputmode="decimal" value="25" /></label>
+      <label>Kind of fish<select data-k="fish"><option value="0.67">Small, slim fish, lightly stocked (1 in per gallon)</option><option value="0.33">Average community fish (1 in per 2 gallons)</option><option value="0.13">Large, messy or deep-bodied fish (1 in per 5 gallons)</option></select></label>
+    </div>
+    <p class="aqc-out aqc-eq"></p>
+    <p class="aqc-out aqc-fishline"></p>
+    <p class="aqc-small">Heater watts use a rule of thumb of 1 W per litre for each 10 °C lift (about 3.8 W per US gallon), then round up to a common size: two smaller heaters are safer than one big one. Filter flow is the rated flow you need, and real flow drops as the filter clogs, so aim a little higher. The stocking figure is only a crude starting point: it ignores adult size, swimming space, filtration, plants and how the species behave. Research each species, cycle the tank before adding fish, and add them slowly.</p>
+  </section>
+  <div class="aqc-btns"><button type="button" class="aqc-copy">Copy result</button><button type="button" class="aqc-reset">Reset</button></div>
+  <p class="aqc-fine">Formulas are geometry plus fibub's rules of thumb (60% of the substrate displaces water, substrate about 1.6 kg per litre, 3 to 6 filter turnovers an hour, 20 to 30% weekly water changes are common hobby practice; none is a published standard, checked 2026-12-05). A filled tank is heavy: check that the floor and stand can carry it. Follow the product label for conditioner and equipment. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .aqc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .aqc .panel { padding: 16px; }
+  .aqc h3 { font-size: 16px; margin: 0 0 10px; }
+  .aqc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .aqc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .aqc input, .aqc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .aqc input:focus, .aqc select:focus { border-color: var(--accent); outline: none; }
+  .aqc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .aqc button.aqc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .aqc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .aqc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .aqc-big { font-size: 22px; font-weight: 700; }
+  .aqc-out { margin: 12px 0 0; overflow-wrap: anywhere; font-weight: 600; }
+  .aqc-small, .aqc-fine { color: var(--muted); font-size: 13px; }
+  .aqc-small { margin: 10px 0 0; }
+  .aqc-fine { margin: 0; }
+  .aqc [hidden] { display: none; }
+</style>
+
+<script>
+  import { footprint, aquarium, heaterWatts, HEATERS, GAL_L, IN_CM, LB_KG } from '../../lib/everyday/aquarium-calculator';
+  import type { TankShape } from '../../lib/everyday/aquarium-calculator';
+  const root = document.querySelector('.aqc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const set = (c: string, t: string) => { out(c).textContent = t; };
+  const calc = () => {
+    const us = el('units').value === 'us', U = us ? IN_CM : 1, s = el('shape').value as TankShape, v = (k: string) => num(el(k).value);
+    const a = v('a') * U, b = (s === 'cyl' ? 1 : v('b')) * U, bulge = (s === 'bow' ? v('bulge') : 0) * U, h = v('h') * U, gap = v('gap') * U, sub = v('sub') * U, dec = v('dec');
+    for (const c of ['aqc-l7', 'aqc-l8', 'aqc-eq', 'aqc-fishline']) set(c, '');
+    const clr = (m: string) => set('aqc-main', m);
+    if (![a, b, bulge, h, gap, sub, dec].every(Number.isFinite) || !(a > 0 && b > 0 && h > 0) || gap < 0 || sub < 0 || bulge < 0) return clr('Type the tank sizes (above 0); the water gap, substrate and bulge can be 0 or more.');
+    if (a > 600 || b > 300 || h > 300) return clr('That is bigger than any home tank: check the sizes and units.');
+    if (gap >= h) return clr('The water level gap must be less than the tank height.');
+    if (!(dec >= 0 && dec <= 50)) return clr('Rocks and decor should be between 0 and 50 percent.');
+    const r = aquarium({ foot: footprint(s, a, b, bulge), height: h, gap, subDepth: sub, decorPct: dec });
+    if (r.sub * 1 > r.atWaterline) return clr('The substrate is deeper than the water: check the numbers.');
+    const gal = (l: number) => n(l / GAL_L, 1);
+    set('aqc-main', `Real water: about ${n(r.real, 1)} litres = ${gal(r.real)} US gallons`);
+    set('aqc-l7', `Full to the rim the tank holds ${n(r.gross, 1)} L (${gal(r.gross)} gal). At the waterline ${n(r.atWaterline, 1)} L, less ${n(r.displaced, 1)} L pushed out by substrate and ${n(r.decor, 1)} L for decor${s === 'bow' ? ' (bow-front is an approximation)' : ''}.`);
+    set('aqc-l8', `Weight: about ${us ? n(r.weightKg / LB_KG, 0) + ' lb' : n(r.weightKg, 0) + ' kg'} of water and substrate, plus the glass tank, stand, lid and decor. Check that the floor and stand can carry it.`);
+    // Equipment
+    const toC = (x: number) => (us ? ((x - 32) * 5) / 9 : x);
+    const room = toC(v('room')), want = toC(v('want')), turn = v('turn'), wc = v('wc');
+    if (![room, want, turn, wc].every(Number.isFinite) || turn <= 0 || wc < 0 || wc > 100) return set('aqc-eq', 'Type temperatures, filter turnovers above 0 and a water change between 0 and 100 percent.');
+    const dT = want - room, fl = r.real * turn;
+    const watts = dT > 0 ? heaterWatts(r.real, dT) : 0, pick = HEATERS.find((x) => x >= watts);
+    set('aqc-eq', `Heater: ${dT > 0 ? `${n(dT, 0)} °C lift needs about ${n(watts, 0)} W, so ${pick ? pick + ' W' : 'two heaters of about ' + n(watts / 2, 0) + ' W'}` : 'the room is as warm as you want the tank, so no heater is needed'}. Filter: at least ${n(fl, 0)} L/h (${n(fl / GAL_L, 0)} gal/h) rated flow. Water change of ${n(wc, 0)}%: ${n((r.real * wc) / 100, 1)} L (${gal((r.real * wc) / 100)} gal) each time.`);
+    const rate = +el('fish').value; // inches of adult fish per US gallon
+    const inches = (r.real / GAL_L) * rate;
+    set('aqc-fishline', `Rough stocking: about ${n(inches, 0)} in (${n(inches * 2.54, 0)} cm) of adult fish in total. Use it only as a ceiling, not a target.`);
+  };
+  const labels = () => {
+    const us = el('units').value === 'us', s = el('shape').value, u = us ? 'in' : 'cm';
+    const L: Record<string, string[]> = { rect: ['Length', 'Width, front to back'], bow: ['Length', 'Width at the ends'], cyl: ['Diameter', ''] };
+    out('aqc-l1').textContent = `${L[s][0]} (${u})`; out('aqc-l2').textContent = `${L[s][1]} (${u})`; out('aqc-l3').textContent = `Extra depth at the bulge (${u})`;
+    out('aqc-l4').textContent = `Height (${u})`; out('aqc-l5').textContent = `Water level below the rim (${u})`; out('aqc-l6').textContent = `Substrate depth (${u})`;
+    root.querySelectorAll('.aqc-tu').forEach((x) => (x.textContent = us ? '°F' : '°C'));
+    el('b').parentElement!.hidden = s === 'cyl'; el('bulge').parentElement!.hidden = s !== 'bow';
+  };
+  el('units').addEventListener('change', () => {
+    const us = el('units').value === 'us', f = us ? 1 / IN_CM : IN_CM;
+    for (const k of ['a', 'b', 'bulge', 'h', 'gap', 'sub']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(x * f).toFixed(1)); }
+    for (const k of ['room', 'want']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(us ? x * 1.8 + 32 : ((x - 32) * 5) / 9).toFixed(1)); }
+    labels(); calc();
+  });
+  el('shape').addEventListener('change', () => { labels(); calc(); });
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  (root.querySelector('.aqc-reset') as HTMLElement).addEventListener('click', () => { for (const [k, x] of Object.entries({ units: 'us', shape: 'rect', a: '48', b: '13', bulge: '3', h: '21', gap: '1', sub: '2', dec: '5', room: '68', want: '78', turn: '5', wc: '25', fish: '0.67' })) el(k).value = x; labels(); calc(); });
+  (root.querySelector('.aqc-copy') as HTMLElement).addEventListener('click', async (e) => { const t = ['aqc-main', 'aqc-l7', 'aqc-l8', 'aqc-eq', 'aqc-fishline'].map((c) => out(c).textContent).filter(Boolean).join('\n'); try { await navigator.clipboard.writeText(t); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  labels(); calc();
+</script>

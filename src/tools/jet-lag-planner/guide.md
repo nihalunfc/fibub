@@ -12,7 +12,7 @@ order: 2052
 icon: moon
 works: offline
 updated: 2026-11-16
-related: [time-zone-planner, sleep-calculator, date-calculator]
+related: [time-zone-planner, sleep-calculator, date-calculator, packing-list-maker, flight-time-calculator, luggage-size-checker]
 sources:
   - "Eastman C.I., Burgess H.J. (2009), How to travel the world without jet lag, Sleep Medicine Clinics 4(2): moving sleep about 1 hour a day before the trip, with timed bright light (checked 2026-11-10)."
   - "CDC Yellow Book, Jet lag chapter: flying east is usually harder; morning light helps after flying east, evening light after flying west (checked 2026-11-10)."

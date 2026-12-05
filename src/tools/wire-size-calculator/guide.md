@@ -13,7 +13,7 @@ order: 3123
 icon: ruler
 works: offline
 updated: 2026-12-05
-related: [led-resistor-calculator, home-battery-sizing, solar-pv-yield, electricity-cost]
+related: [led-resistor-calculator, home-battery-sizing, solar-pv-yield, electricity-cost, circuit-load-calculator]
 sources:
   - "Voltage drop: V = k × I × L × ρ ÷ A, k = 2 for DC and single-phase and √3 for three-phase; resistivity of copper 0.017241 and aluminium 0.028264 Ω·mm²/m at 20 °C with temperature coefficients 0.00393 and 0.00403 per °C (IEC 60028 / standard handbook values)."
   - "AWG ampacity: National Electrical Code (NFPA 70) Table 310.16, 60 °C and 75 °C columns, 30 °C ambient, not more than 3 current-carrying conductors; copper 14, 12 and 10 AWG limited to 15, 20 and 30 A by 240.4(D). The 125% rule for continuous loads is from NEC 210.19 and 215.2. Entered by fibub, checked 2026-12-05."

@@ -88,7 +88,7 @@
     if (awg) { row(awg.n, awg.mm2, awg.amp, `NEC, ${col} °C`); parts.push(awg.n); }
     if (!mm && !awg) return clear(`Voltage drop needs at least ${n(a)} mm², which is bigger than the tables here. Use parallel runs, a higher voltage or a shorter run, and ask an electrician.`);
     q('.wsc-big').textContent = `Smallest wire: ${parts.join(' or ')}`;
-    q('.wsc-say').textContent = `Voltage drop alone needs at least ${n(a)} mm² (2 × ${n(amps)} A × ${n(lenM)} m × ρ ÷ ${n(volts * pct / 100)} V${sys === 'ac3' ? ', with √3 for three-phase' : ''}). The size shown is the smallest standard size that also carries ${n(design)} A in the table.` + (!mm || !awg ? ' One system has no size big enough in its table here.' : '') + (mat === 'al' && sys !== 'dc' ? ' Aluminium needs terminals rated for it.' : '');
+    q('.wsc-say').textContent = `Voltage drop alone needs at least ${n(a)} mm² (${sys === 'ac3' ? '√3' : '2'} × ${n(amps)} A × ${n(lenM)} m × ρ ÷ ${n(volts * pct / 100)} V). The size shown is the smallest standard size that also carries ${n(design)} A in the table.` + (!mm || !awg ? ' One system has no size big enough in its table here.' : '') + (mat === 'al' && sys !== 'dc' ? ' Aluminium needs terminals rated for it.' : '');
     text = `Wire size: ${parts.join(' or ')} (${mat === 'cu' ? 'copper' : 'aluminium'}, ${n(amps)} A, ${n(volts)} V, ${n(len)} ${el('lu').value} one way, ${n(pct)}% drop). Check your local electrical code and use a licensed electrician.`;
   };
   root.querySelectorAll('input, select').forEach((e) => { e.addEventListener('input', calc); e.addEventListener('change', calc); });

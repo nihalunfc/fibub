@@ -12,7 +12,7 @@ order: 3179
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [meal-planner, planner, label-maker]
+related: [meal-planner, planner, label-maker, food-storage-times, moving-box-calculator, party-food-calculator, todo-list, packing-list-maker]
 sources:
   - "The aisle keyword list is fibub own and covers common groceries; items it does not know go to Other and you can move them. Nothing is sent anywhere."
 flow:

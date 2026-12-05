@@ -13,7 +13,7 @@ order: 3135
 icon: calendar
 works: offline
 updated: 2026-12-05
-related: [due-date-calculator, ovulation-calendar, health-log, period-tracker]
+related: [due-date-calculator, ovulation-calendar, health-log, period-tracker, baby-growth-percentile]
 sources:
   - "NHS, due date calculator and pregnancy pages (nhs.uk, checked 2026-12-05): the due date is worked out from the first day of the last period, adjusted if the cycle is not 28 days; pregnancy normally lasts 37 to 42 weeks from the first day of the last period; the 12-week and 20-week scans are offered as part of antenatal care."
   - "ACOG (acog.org, checked 2026-12-05): early term 37 weeks 0 days to 38 weeks 6 days, full term 39 weeks 0 days to 40 weeks 6 days, late term 41 weeks to 41 weeks 6 days; gestational diabetes screening usually at 24 to 28 weeks; Tdap vaccine between 27 and 36 weeks. These are general windows: your own care team sets your dates. Trimester boundaries (13 and 28 weeks) are the common convention."
@@ -51,6 +51,6 @@ Last period began on 1 January 2026. On 12 February, 42 days later, you are 6 we
 
 **How accurate is the due date?** It is a guide: only a small share of babies arrive on it. An early scan can move it.
 
-**When does the second trimester start?** At 14 weeks 0 days, and the third at 28 weeks 0 days, by the usual convention.
+**When does the second trimester start?** This tool moves to the second trimester at 13 weeks 0 days and the third at 28 weeks 0 days, the usual convention; some clinics count from 14 weeks.
 
 **Is this medical advice?** No. Ask your midwife or doctor for your own dates and care.

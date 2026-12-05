@@ -12,7 +12,7 @@ order: 1967
 icon: chart
 works: offline
 updated: 2026-11-10
-related: [lab-results-tracker, health-summary-card, heart-rate-zones]
+related: [lab-results-tracker, health-summary-card, heart-rate-zones, blood-pressure-checker, baby-feeding-log]
 sources:
   - "Blood glucose conversion: mg/dL ÷ 18.016 = mmol/L (the molar mass of glucose is about 180.16 g/mol). Weight: 1 kg = 2.2046 lb."
   - "Averages, lowest and highest are plain arithmetic. Weeks start on Monday. No guideline categories or colour bands are used; any target line is typed by you."

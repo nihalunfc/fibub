@@ -12,7 +12,7 @@ order: 3149
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [text-encoder, base64-converter, hash-checker]
+related: [text-encoder, base64-converter, hash-checker, roman-numeral-converter]
 sources:
   - "Base conversion and two's complement are standard arithmetic, done here with exact big-integer maths so no digit is ever rounded. Data sizes: 1 KB = 1,000 bytes and 1 KiB = 1,024 bytes (IEC 80000-13 prefixes, checked 2026-12-05). Download time is size in bits divided by speed in bits per second, an ideal figure."
 flow:

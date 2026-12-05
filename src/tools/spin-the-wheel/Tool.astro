@@ -1,0 +1,108 @@
+---
+// #T1248 Spin the wheel: a fair name picker on canvas.
+---
+<div class="tool-ui sw">
+  <section class="panel">
+    <label>Names or choices, one per line <textarea class="sw-in" rows="7" spellcheck="false"></textarea></label>
+    <label class="sw-chk"><input type="checkbox" class="sw-rm" /> Remove the winner after each spin</label>
+    <p class="sw-help">With this ticked, nobody is picked twice until you press "Put everyone back".</p>
+  </section>
+  <section class="panel sw-stage" aria-live="polite">
+    <div class="sw-wheel"><canvas class="sw-cv" width="640" height="640" role="img" aria-label="Wheel of names"></canvas><span class="sw-ptr" aria-hidden="true"></span></div>
+    <p class="sw-pick"></p>
+    <p><button type="button" class="btn sw-spin">Spin</button> <button type="button" class="btn secondary sw-back">Put everyone back</button> <button type="button" class="btn secondary sw-copy">Copy result</button></p>
+    <p class="sw-chance"></p>
+  </section>
+  <section class="panel">
+    <h2>History</h2>
+    <ol class="sw-hist"></ol>
+    <p><button type="button" class="btn secondary sw-clear">Clear history</button></p>
+  </section>
+  <p class="sw-help">Every slice is the same size, so each name has the same chance. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sw { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .sw > * { min-width: 0; }
+  .sw h2 { margin: 0 0 8px; font-size: 18px; }
+  .sw .panel { padding: 16px; }
+  .sw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sw textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; }
+  .sw textarea:focus { border-color: var(--accent); outline: none; }
+  .sw-chk { display: flex !important; align-items: center; gap: 10px; margin-top: 10px; color: var(--ink) !important; font-size: 16px !important; }
+  .sw-chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .sw-help { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .sw-stage { text-align: center; }
+  .sw-wheel { position: relative; width: min(100%, 420px); margin: 0 auto; }
+  .sw-cv { width: 100%; height: auto; display: block; cursor: pointer; }
+  .sw-ptr { position: absolute; top: -4px; left: 50%; width: 0; height: 0; transform: translateX(-50%); border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 26px solid var(--ink); }
+  .sw-pick { font-size: 24px; font-weight: 700; margin: 12px 0 4px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .sw-chance { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+  .sw-hist { margin: 0 0 10px; padding-left: 22px; } .sw-hist li { overflow-wrap: anywhere; }
+  @media print { .sw-spin, .sw-back, .sw-copy, .sw-clear { display: none; } }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.sw')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = q<HTMLTextAreaElement>('.sw-in'), cv = q<HTMLCanvasElement>('.sw-cv'), ctx = cv.getContext('2d')!;
+  const COLORS = ['#1f6feb', '#e8a317', '#2a9d5c', '#d6453d', '#7c4dbd', '#16a2b8', '#e06c9f', '#6b7a8f'];
+  inp.value = ['Asha', 'Ben', 'Chen', 'Dana', 'Eli'].join('\n');
+  let removed: string[] = [], history: string[] = [], angle = 0, spinning = false, lastText = '';
+  const all = () => inp.value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const names = () => all();
+  const rand = (n: number) => { const a = new Uint32Array(1); const lim = Math.floor(4294967296 / n) * n; do { crypto.getRandomValues(a); } while (a[0] >= lim); return a[0] % n; };
+  function draw() {
+    const n = names(), W = cv.width, R = W / 2 - 6; ctx.clearRect(0, 0, W, W); ctx.save(); ctx.translate(W / 2, W / 2);
+    if (!n.length) { ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fillStyle = '#eee'; ctx.fill(); ctx.fillStyle = '#555'; ctx.font = '28px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Add some names', 0, 8); ctx.restore(); return; }
+    const sl = (Math.PI * 2) / n.length; ctx.rotate(angle);
+    n.forEach((nm, i) => {
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, i * sl, (i + 1) * sl); ctx.closePath(); ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.save(); ctx.rotate(i * sl + sl / 2); ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      const fs = Math.max(12, Math.min(34, (R * sl) * 0.55, 34)); ctx.font = `700 ${fs}px system-ui, sans-serif`;
+      let t = nm; while (t.length > 2 && ctx.measureText(t).width > R - 40) t = t.slice(0, -2) + '…';
+      ctx.fillText(t, R - 16, 0); ctx.restore();
+    });
+    ctx.restore();
+  }
+  function info() {
+    const n = names().length;
+    q('.sw-chance').textContent = n ? `${n} ${n === 1 ? 'name' : 'names'} on the wheel. Each has a 1 in ${n} chance (${(100 / n).toFixed(n > 20 ? 1 : 0).replace(/\.0$/, '')}%), a slice of ${(360 / n).toFixed(1).replace(/\.0$/, '')} degrees.` : 'Type at least one name above.';
+    q<HTMLButtonElement>('.sw-spin').disabled = !n || spinning;
+    q('.sw-back').style.display = removed.length ? '' : 'none';
+    q('.sw-hist').innerHTML = history.length ? history.map((h) => `<li></li>`).join('') : '';
+    q('.sw-hist').querySelectorAll('li').forEach((li, i) => (li.textContent = history[history.length - 1 - i]));
+    q('.sw-clear').style.display = history.length ? '' : 'none';
+  }
+  function finish(win: string) {
+    spinning = false; lastText = `Pick: ${win}`; q('.sw-pick').textContent = win; history.push(win);
+    if (q<HTMLInputElement>('.sw-rm').checked) { const a = all(), i = a.indexOf(win); if (i >= 0) { a.splice(i, 1); removed.push(win); inp.value = a.join('\n'); } }
+    draw(); info();
+  }
+  function spin() {
+    const n = names(); if (!n.length || spinning) return;
+    const w = rand(n.length), sl = (Math.PI * 2) / n.length;
+    // The pointer is at the top (-90 deg). Slice w must end up under it, at a random spot inside the slice.
+    const within = (0.1 + 0.8 * (rand(1000) / 1000)) * sl;
+    const target = -Math.PI / 2 - (w * sl + within);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { angle = target; finish(n[w]); return; }
+    spinning = true; q('.sw-pick').textContent = '…'; info();
+    const start = angle, turns = 5 + rand(3), base = start % (Math.PI * 2);
+    const end = base + ((target - base) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) + turns * Math.PI * 2;
+    const t0 = performance.now(), dur = 4200;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+      angle = base + (end - base) * e; draw();
+      if (k < 1) requestAnimationFrame(step); else { angle = end; finish(n[w]); }
+    };
+    requestAnimationFrame(step);
+  }
+  inp.addEventListener('input', () => { draw(); info(); });
+  q('.sw-spin').addEventListener('click', spin);
+  cv.addEventListener('click', spin);
+  q('.sw-back').addEventListener('click', () => { inp.value = [...all(), ...removed].join('\n'); removed = []; draw(); info(); });
+  q('.sw-clear').addEventListener('click', () => { history = []; q('.sw-pick').textContent = ''; info(); });
+  q('.sw-copy').addEventListener('click', async (e) => { if (lastText) { try { await navigator.clipboard.writeText(lastText); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  draw(); info();
+</script>

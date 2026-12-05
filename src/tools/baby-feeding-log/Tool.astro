@@ -1,0 +1,120 @@
+---
+// #T1205 Baby log
+---
+<div class="tool-ui bl">
+  <section class="panel">
+    <h3>Add with one tap</h3>
+    <div class="bl-row">
+      <label>Time (blank = now) <input type="datetime-local" data-k="when" /></label>
+      <label>Breastfeed minutes <input data-k="min" inputmode="numeric" value="10" /></label>
+      <label>Bottle amount <span class="bl-two"><input data-k="amt" inputmode="decimal" value="120" /><select data-k="unit"><option value="ml">ml</option><option value="oz">oz</option></select></span></label>
+    </div>
+    <div class="bl-quick" role="group" aria-label="Quick add">
+      <button type="button" data-add="breast:left">Breast: left</button>
+      <button type="button" data-add="breast:right">Breast: right</button>
+      <button type="button" data-add="bottle">Bottle</button>
+      <button type="button" data-add="nappy:wet">Nappy: wet</button>
+      <button type="button" data-add="nappy:dirty">Nappy: dirty</button>
+      <button type="button" data-add="nappy:both">Nappy: both</button>
+      <button type="button" class="bl-sleep" data-add="sleep">Fell asleep</button>
+    </div>
+    <p class="bl-msg" aria-live="polite"></p>
+  </section>
+  <section class="panel bl-sum" aria-live="polite">
+    <div class="bl-daynav"><button type="button" data-day="-1" aria-label="Previous day">&lt;</button><strong class="bl-day"></strong><button type="button" data-day="1" aria-label="Next day">&gt;</button><button type="button" data-day="0">Today</button></div>
+    <p class="bl-totals"></p>
+    <ol class="bl-list"></ol>
+  </section>
+  <section class="panel">
+    <label class="bl-keep"><input type="checkbox" data-k="keep" /> Keep on this device</label>
+    <p class="bl-small">Off by default. Your entries stay in this browser tab only and are gone when you close it. Tick the box to keep them in this browser on this device; they are never sent anywhere.</p>
+    <div class="bl-quick">
+      <button type="button" class="bl-csv">Download CSV</button>
+      <button type="button" class="bl-print">Print summary</button>
+      <button type="button" class="bl-clear">Clear all</button>
+    </div>
+  </section>
+  <p class="bl-small">A simple diary, not medical advice. Share the CSV or the printed page with your doctor or health visitor and ask them what the numbers mean for your baby.</p>
+</div>
+
+<style is:inline>
+  .bl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bl .panel { padding: 16px; }
+  .bl h3 { font-size: 16px; margin: 0 0 10px; }
+  .bl-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .bl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bl-keep { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; font-size: 15px !important; }
+  .bl input, .bl select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bl input[type="checkbox"] { width: auto; }
+  .bl-two { display: grid; grid-template-columns: 1fr 90px; gap: 6px; }
+  .bl-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .bl button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bl-quick button[data-add] { border-color: var(--accent); }
+  .bl-daynav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bl-day { flex: 1; text-align: center; min-width: 120px; }
+  .bl-totals { margin: 10px 0; font-weight: 600; overflow-wrap: anywhere; }
+  .bl-list { list-style: none; margin: 0; padding: 0; }
+  .bl-list li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .bl-list li span { flex: 1; overflow-wrap: anywhere; }
+  .bl-list li button { min-height: 36px; font-size: 13px; padding: 4px 10px; }
+  .bl-small, .bl-msg { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  @media print { .bl > section:not(.bl-sum), .bl-small, .bl-daynav button, .bl-list li button { display: none !important; } }
+</style>
+
+<script>
+  import { totals, describe, toCsv, hm, dayStart, OZ_ML, type Entry } from '../../lib/everyday/babylog';
+  const KEY = 'fibub-babylog-v1';
+  const root = document.querySelector('.bl') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let list: Entry[] = [];
+  let day = dayStart(Date.now());
+  let seq = 1;
+  const keep = el('keep');
+  try { const s = localStorage.getItem(KEY); if (s) { list = JSON.parse(s); keep.checked = true; seq = Math.max(0, ...list.map((e) => e.id)) + 1; } } catch {}
+  const save = () => { try { if (keep.checked) localStorage.setItem(KEY, JSON.stringify(list)); else localStorage.removeItem(KEY); } catch {} };
+  const msg = (m: string) => { q('bl-msg').textContent = m; };
+  const when = () => { const v = el('when').value; const t = v ? new Date(v).getTime() : Date.now(); return Number.isFinite(t) ? t : Date.now(); };
+  const fmt = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const render = () => {
+    const oz = el('unit').value === 'oz';
+    const t = totals(list, day);
+    q('bl-day').textContent = new Date(day).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const bottle = oz ? `${(t.bottleMl / OZ_ML).toFixed(1)} oz` : `${Math.round(t.bottleMl)} ml`;
+    q('bl-totals').textContent = `Feeds ${t.feeds} (breast ${t.breastFeeds}, ${t.breastMin} min; bottle ${t.bottleFeeds}, ${bottle}) · Sleep ${hm(t.sleepMin)} · Nappies ${t.nappies} (wet ${t.wet}, dirty ${t.dirty})`;
+    const a = day, b = new Date(day); b.setDate(b.getDate() + 1);
+    const ul = q('bl-list'); ul.innerHTML = '';
+    const today = list.filter((e) => (e.t >= a && e.t < b.getTime()) || (e.kind === 'sleep' && (e.end ?? e.t) > a && e.t < b.getTime())).sort((x, y) => x.t - y.t);
+    if (!today.length) { const li = document.createElement('li'); li.textContent = 'Nothing logged on this day. Tap a button above to add the first entry.'; ul.append(li); }
+    for (const e of today) {
+      const li = document.createElement('li'); const s = document.createElement('span');
+      s.textContent = `${fmt(e.t)}${e.kind === 'sleep' && e.end ? ' to ' + fmt(e.end) : ''}  ${describe(e, oz)}`;
+      li.append(s);
+      if (e.kind === 'sleep' && !e.end) { const w = document.createElement('button'); w.type = 'button'; w.textContent = 'Woke up'; w.addEventListener('click', () => { e.end = Math.max(Date.now(), e.t + 60000); save(); render(); }); li.append(w); }
+      const d = document.createElement('button'); d.type = 'button'; d.textContent = 'Delete'; d.setAttribute('aria-label', 'Delete this entry');
+      d.addEventListener('click', () => { list = list.filter((x) => x.id !== e.id); save(); render(); });
+      li.append(d); ul.append(li);
+    }
+    const open = list.some((e) => e.kind === 'sleep' && !e.end);
+    (root.querySelector('.bl-sleep') as HTMLElement).textContent = open ? 'Woke up' : 'Fell asleep';
+  };
+  root.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => {
+    const [kind, sub] = (b as HTMLElement).dataset.add!.split(':'); const t = when(); msg('');
+    if (kind === 'breast') { const m = Number(el('min').value); if (!(m > 0 && m <= 240)) return msg('Type breastfeed minutes between 1 and 240.'); list.push({ id: seq++, kind, t, side: sub as 'left' | 'right', min: Math.round(m) }); }
+    else if (kind === 'bottle') { const v = Number(el('amt').value); if (!(v > 0 && v < 2000)) return msg('Type a bottle amount more than 0.'); list.push({ id: seq++, kind, t, ml: el('unit').value === 'oz' ? v * OZ_ML : v }); }
+    else if (kind === 'nappy') list.push({ id: seq++, kind, t, nappy: sub as 'wet' | 'dirty' | 'both' });
+    else { const open = list.find((e) => e.kind === 'sleep' && !e.end); if (open) open.end = Math.max(t, open.t + 60000); else list.push({ id: seq++, kind: 'sleep', t }); }
+    day = dayStart(t); save(); render(); msg('Added.');
+  }));
+  root.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => {
+    const n = Number((b as HTMLElement).dataset.day);
+    if (n === 0) day = dayStart(Date.now()); else { const d = new Date(day); d.setDate(d.getDate() + n); day = d.getTime(); }
+    render();
+  }));
+  el('unit').addEventListener('change', render);
+  keep.addEventListener('change', () => { save(); msg(keep.checked ? 'Saved in this browser on this device.' : 'Not kept: entries stay in this tab only.'); });
+  q('bl-clear').addEventListener('click', () => { if (list.length && !confirm('Delete every entry?')) return; list = []; try { localStorage.removeItem(KEY); } catch {} render(); msg('Cleared.'); });
+  q('bl-csv').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCsv(list)], { type: 'text/csv' })); a.download = 'baby-log.csv'; a.click(); });
+  q('bl-print').addEventListener('click', () => window.print());
+  render();
+</script>

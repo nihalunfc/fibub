@@ -12,7 +12,7 @@ order: 3174
 icon: book
 works: offline
 updated: 2026-12-05
-related: [read-aloud, word-counter, file-converter, compare-documents, ocr]
+related: [read-aloud, word-counter, file-converter, compare-documents, ocr, dyslexia-friendly-reader]
 sources:
   - "EPUB 3 and EPUB 2 books are read as described in the EPUB specifications of the W3C (the contents list comes from the book's nav document or its NCX file). The file is unzipped in your browser with fflate (MIT). Reading speed uses 238 words a minute (Brysbaert, 2019)."
 flow:

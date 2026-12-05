@@ -13,7 +13,7 @@ order: 3134
 icon: ruler
 works: offline
 updated: 2026-12-05
-related: [body-measures, calorie-calculator, health-log, body-mass-estimator]
+related: [body-measures, calorie-calculator, health-log, body-mass-estimator, ideal-weight-calculator]
 sources:
   - "US Navy circumference method: Hodgdon and Beckett, Naval Health Research Center reports (1984). Men use waist minus neck and height; women use waist plus hip minus neck and height, lengths in cm."
   - "BMI-based estimate: Deurenberg P, Weststrate JA, Seidell JC, British Journal of Nutrition 65 (1991): body fat % = 1.20 × BMI + 0.23 × age − 10.8 × sex − 5.4 (sex 1 for men, 0 for women), for adults."

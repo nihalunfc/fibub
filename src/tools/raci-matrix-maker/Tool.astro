@@ -1,0 +1,151 @@
+---
+// #T1238 RACI matrix maker
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui rmm">
+  <section class="panel">
+    <p class="rmm-hint">Tap a cell to cycle R, A, A/R, C, I. R = does it, A = signs it off (one only), C = asked first, I = told after.</p>
+    <div class="rmm-wrap"><table class="rmm-grid"><thead></thead><tbody></tbody></table></div>
+    <div class="rmm-btns">
+      <button type="button" class="rmm-addt">Add task</button>
+      <button type="button" class="rmm-addp">Add person</button>
+      <button type="button" class="rmm-reset">Start over</button>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <h3>Checks</h3>
+    <p class="rmm-sum"></p>
+    <ul class="rmm-issues"></ul>
+    <table class="rmm-load"><thead><tr><th>Person</th><th>R</th><th>A</th><th>C</th><th>I</th></tr></thead><tbody></tbody></table>
+  </section>
+  <details class="panel rmm-sk">
+    <summary>Stakeholder power and interest (optional)</summary>
+    <p class="rmm-hint">Score each person 1 to 5. Power: can they change the project? Interest: do they care about it?</p>
+    <div class="rmm-wrap"><table class="rmm-st"><thead><tr><th>Name</th><th>Power</th><th>Interest</th><th>Do this</th></tr></thead><tbody></tbody></table></div>
+    <button type="button" class="rmm-adds">Add stakeholder</button>
+    <div class="rmm-quad"></div>
+  </details>
+  <section class="panel">
+    <div class="rmm-btns"><button type="button" class="rmm-csv">Download CSV</button><button type="button" class="rmm-copy">Copy result</button></div>
+    <Downloads label="Download chart as" />
+    <p class="rmm-fine">Nothing you type leaves this page and nothing is kept: closing the tab clears it. Download the CSV to keep your chart.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .rmm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rmm .panel { padding: 16px; }
+  .rmm h3 { font-size: 16px; margin: 0 0 8px; }
+  .rmm-hint, .rmm-fine { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .rmm-wrap { overflow-x: auto; max-width: 100%; }
+  .rmm table { border-collapse: collapse; font-size: 14px; }
+  .rmm th, .rmm td { border: 1px solid var(--line); padding: 3px; text-align: center; }
+  .rmm input[type=text] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; width: 100%; min-width: 0; box-sizing: border-box; }
+  .rmm-grid td:first-child, .rmm-grid th:first-child { min-width: 130px; }
+  .rmm-grid th input { min-width: 78px; text-align: center; }
+  .rmm-cell { min-width: 56px; min-height: 44px; width: 100%; font: inherit; font-weight: 700; border: 0; background: transparent; color: var(--ink); cursor: pointer; padding: 10px 4px; }
+  .rmm-cell[data-v="R"], .rmm-cell[data-v="AR"] { background: var(--accent-soft); }
+  .rmm-cell[data-v="A"], .rmm-cell[data-v="AR"] { color: var(--accent); }
+  .rmm-x { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; min-width: 36px; min-height: 36px; }
+  .rmm-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .rmm button:not(.rmm-cell):not(.rmm-x):not(.btn) { font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rmm-issues { margin: 8px 0; padding-left: 18px; font-size: 14px; }
+  .rmm-issues li { color: var(--bad, #b3261e); margin: 3px 0; }
+  .rmm-sum { margin: 0; font-weight: 600; }
+  .rmm-load { margin-top: 10px; }
+  .rmm-load td:first-child, .rmm-load th:first-child { text-align: left; padding: 3px 8px; }
+  .rmm-st select { font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  .rmm-quad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; font-size: 13px; }
+  .rmm-quad div { border: 1px solid var(--line); border-radius: 10px; padding: 8px; min-height: 60px; }
+  .rmm-quad b { display: block; margin-bottom: 4px; }
+  .rmm-sk summary { cursor: pointer; font-weight: 600; }
+</style>
+
+<script>
+  import { nextCell, label, check, load, toCsv, quadrant, type Raci, type Stake } from '../../lib/documents/raci-matrix-maker';
+  import { wireDownloads, save, type Section } from '../../lib/report';
+  const root = document.querySelector('.rmm') as HTMLElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const fresh = (): Raci => ({ tasks: ['Write the spec', 'Build it', 'Launch'], people: ['Asha', 'Ben', 'Chen'], grid: [['AR', 'C', 'I'], ['A', 'R', 'I'], ['C', 'R', 'A']] });
+  let m: Raci = fresh();
+  let st: Stake[] = [{ name: 'Client', power: 5, interest: 4 }, { name: 'Finance', power: 4, interest: 2 }];
+  const el = (t: string, cls = '', text = '') => { const e = document.createElement(t); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+  function drawGrid() {
+    const head = q('.rmm-grid thead'), body = q('.rmm-grid tbody');
+    head.innerHTML = ''; body.innerHTML = '';
+    const hr = el('tr'); hr.append(el('th', '', 'Task'));
+    m.people.forEach((p, j) => {
+      const th = el('th'); const i = el('input') as HTMLInputElement; i.type = 'text'; i.value = p; i.setAttribute('aria-label', `Person ${j + 1} name`); i.dataset.p = String(j);
+      const x = el('button', 'rmm-x', '×'); x.dataset.dp = String(j); x.title = 'Remove person'; x.setAttribute('aria-label', `Remove ${p || 'person'}`); th.append(i, x); hr.append(th);
+    });
+    head.append(hr);
+    m.tasks.forEach((t, i) => {
+      const tr = el('tr'); const td = el('td'); const inp = el('input') as HTMLInputElement; inp.type = 'text'; inp.value = t; inp.dataset.t = String(i); inp.setAttribute('aria-label', `Task ${i + 1} name`);
+      const x = el('button', 'rmm-x', '×'); x.dataset.dt = String(i); x.title = 'Remove task'; x.setAttribute('aria-label', `Remove task ${i + 1}`);
+      td.append(inp, x); tr.append(td);
+      m.people.forEach((_, j) => { const c = el('td'); const b = el('button', 'rmm-cell', label(m.grid[i][j] || '') || '·'); b.dataset.v = m.grid[i][j] || ''; b.dataset.i = String(i); b.dataset.j = String(j); b.setAttribute('aria-label', `${t || 'Task'} and ${m.people[j] || 'person'}: ${label(m.grid[i][j] || '') || 'blank'}`); c.append(b); tr.append(c); });
+      body.append(tr);
+    });
+  }
+  function drawChecks() {
+    const iss = check(m);
+    q('.rmm-sum').textContent = !m.tasks.length ? 'Add a task to start.' : iss.length ? `${iss.length} thing${iss.length > 1 ? 's' : ''} to fix` : 'Every task has one Accountable and at least one Responsible person. Looks good.';
+    const ul = q('.rmm-issues'); ul.innerHTML = ''; iss.forEach((s) => ul.append(el('li', '', s.text)));
+    const tb = q('.rmm-load tbody'); tb.innerHTML = '';
+    load(m).forEach((l, j) => { const tr = el('tr'); [m.people[j] || `Person ${j + 1}`, l.R, l.A, l.C, l.I].forEach((v) => tr.append(el('td', '', String(v)))); tb.append(tr); });
+  }
+  function drawStake() {
+    const tb = q('.rmm-st tbody'); tb.innerHTML = '';
+    st.forEach((s, i) => {
+      const tr = el('tr'); const a = el('td'); const n = el('input') as HTMLInputElement; n.type = 'text'; n.value = s.name; n.dataset.sn = String(i); n.setAttribute('aria-label', 'Stakeholder name'); a.append(n); tr.append(a);
+      (['power', 'interest'] as const).forEach((k) => { const td = el('td'); const sel = el('select') as HTMLSelectElement; sel.dataset.sk = k; sel.dataset.si = String(i); sel.setAttribute('aria-label', k); for (let v = 1; v <= 5; v++) { const o = el('option', '', String(v)) as HTMLOptionElement; o.value = String(v); if (s[k] === v) o.selected = true; sel.append(o); } td.append(sel); tr.append(td); });
+      const d = el('td'); d.textContent = quadrant(s.power, s.interest); d.dataset.q = String(i); tr.append(d);
+      const x = el('td'); const b = el('button', 'rmm-x', '×'); b.dataset.ds = String(i); b.setAttribute('aria-label', 'Remove stakeholder'); x.append(b); tr.append(x); tb.append(tr);
+    });
+    drawQuad();
+  }
+  function drawQuad() {
+    const names = ['Keep satisfied', 'Manage closely', 'Monitor', 'Keep informed'];
+    const box = q('.rmm-quad'); box.innerHTML = '';
+    names.forEach((qn) => { const d = el('div'); d.append(el('b', '', qn + (qn.startsWith('Keep sat') || qn.startsWith('Manage') ? ' (high power)' : ' (low power)'))); d.append(document.createTextNode(st.filter((s) => quadrant(s.power, s.interest) === qn).map((s) => s.name || '?').join(', ') || '-')); box.append(d); });
+  }
+  const redraw = () => { drawGrid(); drawChecks(); };
+  const sync = () => { m.grid = m.tasks.map((_, i) => m.people.map((__, j) => m.grid[i]?.[j] || '')); };
+
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement; const b = t.closest('button') as HTMLButtonElement | null; if (!b) return;
+    if (b.classList.contains('rmm-cell')) { const i = +b.dataset.i!, j = +b.dataset.j!; m.grid[i][j] = nextCell(m.grid[i][j] || ''); b.dataset.v = m.grid[i][j]; b.textContent = label(m.grid[i][j]) || '·'; drawChecks(); return; }
+    if (b.dataset.dt != null) { const i = +b.dataset.dt; m.tasks.splice(i, 1); m.grid.splice(i, 1); redraw(); }
+    else if (b.dataset.dp != null) { const j = +b.dataset.dp; m.people.splice(j, 1); m.grid.forEach((r) => r.splice(j, 1)); redraw(); }
+    else if (b.dataset.ds != null) { st.splice(+b.dataset.ds, 1); drawStake(); }
+    else if (b.classList.contains('rmm-addt')) { m.tasks.push(''); m.grid.push(m.people.map(() => '')); redraw(); }
+    else if (b.classList.contains('rmm-addp')) { m.people.push(''); sync(); redraw(); }
+    else if (b.classList.contains('rmm-adds')) { st.push({ name: '', power: 3, interest: 3 }); drawStake(); }
+    else if (b.classList.contains('rmm-reset')) { m = fresh(); redraw(); }
+    else if (b.classList.contains('rmm-csv')) save(new Blob([toCsv(m)], { type: 'text/csv' }) as any, 'raci-matrix.csv', 'text/csv');
+    else if (b.classList.contains('rmm-copy')) { const txt = toCsv(m).replace(/,/g, '\t'); navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); }); }
+  });
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset.t != null) m.tasks[+t.dataset.t] = t.value;
+    else if (t.dataset.p != null) m.people[+t.dataset.p] = t.value;
+    else if (t.dataset.sn != null) { st[+t.dataset.sn].name = t.value; drawQuad(); return; }
+    else return;
+    drawChecks();
+  });
+  root.addEventListener('change', (e) => {
+    const t = e.target as HTMLSelectElement; if (t.dataset.sk == null) return;
+    const s = st[+t.dataset.si!]; (s as any)[t.dataset.sk] = +t.value;
+    (root.querySelector(`[data-q="${t.dataset.si}"]`) as HTMLElement).textContent = quadrant(s.power, s.interest); drawQuad();
+  });
+
+  wireDownloads(q('.dl'), () => {
+    const sections: Section[] = [{ title: 'RACI matrix', table: { head: ['Task', ...m.people.map((p, j) => p || `Person ${j + 1}`)], rows: m.tasks.map((t, i) => [t || `Task ${i + 1}`, ...m.people.map((_, j) => label(m.grid[i][j] || '') || '-')]), align: ['l', ...m.people.map(() => 'r' as const)] }, note: 'R = Responsible, A = Accountable, C = Consulted, I = Informed.' }];
+    const iss = check(m); sections.push({ title: 'Checks', text: iss.length ? iss.map((s) => s.text) : ['Every task has one Accountable and at least one Responsible person.'] });
+    if ((root.querySelector('.rmm-sk') as HTMLDetailsElement).open && st.length) sections.push({ title: 'Stakeholders', table: { head: ['Name', 'Power', 'Interest', 'Do this'], rows: st.map((s) => [s.name || '-', String(s.power), String(s.interest), quadrant(s.power, s.interest)]) } });
+    return { title: 'RACI matrix', sections, file: 'raci-matrix' };
+  });
+  (window as any).__raci = () => m;
+  redraw(); drawStake();
+</script>

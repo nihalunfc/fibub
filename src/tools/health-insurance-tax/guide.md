@@ -12,7 +12,7 @@ order: 2104
 icon: sliders
 works: offline
 updated: 2026-11-10
-related: [india-income-tax, health-plan-comparer, budget-calculator]
+related: [india-income-tax, health-plan-comparer, budget-calculator, hsa-calculator]
 sources:
   - "India: Income-tax Act 1961 section 80D, carried into the Income-tax Act 2025 from April 2026: Rs 25,000 (Rs 50,000 if senior) per group, check-up up to Rs 5,000 inside the limit, no cash premiums, old regime only. Income Tax Department, https://www.incometax.gov.in (checked 2026-11-10, check the official source)"
   - "US: 2026 HSA limits $4,400 self-only, $8,750 family, +$1,000 at 55 or older; HDHP deductible at least $1,700 / $3,400, out-of-pocket maximum at most $8,500 / $17,000: IRS Rev. Proc. 2025-19 (checked 2026-11-10, check the official source)"

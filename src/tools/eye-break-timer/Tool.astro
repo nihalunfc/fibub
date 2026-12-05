@@ -1,0 +1,114 @@
+---
+// #T1199 Eye break timer
+---
+<div class="tool-ui eb">
+  <section class="panel eb-face">
+    <p class="eb-phase" aria-live="polite"></p>
+    <p class="eb-time" role="timer" aria-live="off"></p>
+    <div class="eb-bar" aria-hidden="true"><div class="eb-fill"></div></div>
+    <p class="eb-btns">
+      <button type="button" class="eb-go">Start</button>
+      <button type="button" class="eb-skip">Skip to break</button>
+      <button type="button" class="eb-reset">Reset</button>
+    </p>
+    <p class="eb-alert" role="alert" hidden></p>
+    <p class="eb-say" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <div class="eb-row">
+      <label>Look away every (minutes) <input data-k="every" inputmode="decimal" value="20" /></label>
+      <label>Break length (seconds) <input data-k="len" inputmode="numeric" value="20" /></label>
+      <label>Look at something this far (feet) <input data-k="ft" inputmode="numeric" value="20" /></label>
+    </div>
+    <label class="eb-ck"><input type="checkbox" data-k="sound" checked /> Soft beep when a break starts and ends</label>
+    <label class="eb-ck"><input type="checkbox" data-k="hours" /> Only remind me during work hours</label>
+    <div class="eb-row eb-hrs" hidden>
+      <label>From <input type="time" data-k="from" value="09:00" /></label>
+      <label>Until <input type="time" data-k="to" value="17:00" /></label>
+    </div>
+    <p><button type="button" class="eb-notify">Allow desktop reminders</button> <span class="eb-nstate"></span></p>
+    <p class="eb-small">Reminders only work while this page stays open in a tab (it can be in the background). Desktop reminders are off until you tap the button and your browser asks. Nothing is stored or sent.</p>
+  </section>
+  <p class="eb-small">The 20-20-20 rule: every 20 minutes of screen time, look at something 20 feet (6 metres) away for 20 seconds. The American Academy of Ophthalmology (aao.org, checked 2026-12-05) suggests it, together with blinking more, to ease digital eye strain. It eases tiredness; it is not medical advice. See an eye doctor for pain or changes in vision.</p>
+</div>
+
+<style is:inline>
+  .eb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .eb .panel { padding: 16px; }
+  .eb-face { text-align: center; }
+  .eb-phase { font-size: 18px; font-weight: 700; margin: 0; }
+  .eb-time { font-size: 56px; font-weight: 700; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .eb-bar { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; margin: 0 auto 12px; max-width: 420px; }
+  .eb-fill { height: 100%; width: 0; background: var(--accent); }
+  .eb-btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .eb button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .eb .eb-go { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  .eb-alert { margin: 12px 0 0; padding: 12px; border: 2px solid var(--accent); border-radius: 10px; font-weight: 700; }
+  .eb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .eb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .eb-ck { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; margin: 8px 0; }
+  .eb input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .eb input[type="checkbox"] { width: auto; }
+  .eb-small, .eb-say, .eb-nstate { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .eb-say { text-align: center; }
+</style>
+
+<script>
+  import { mmss, toMin, inHours } from '../../lib/everyday/eyebreak';
+  const root = document.querySelector('.eb') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  type St = 'idle' | 'work' | 'break' | 'outside';
+  let st: St = 'idle', endAt = 0, total = 1, timer = 0, count = 0;
+  const base = document.title;
+  let ctx: AudioContext | null = null;
+  const beep = (f = 660) => {
+    if (!el('sound').checked) return;
+    try { ctx = ctx || new AudioContext(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = 0.06; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.25); } catch {}
+  };
+  const cfg = () => {
+    const every = Number(el('every').value), len = Number(el('len').value), ft = Number(el('ft').value);
+    if (!(every >= 0.1 && every <= 240)) return { err: 'Type minutes between 0.1 and 240 for the reminder gap.' };
+    if (!(len >= 1 && len <= 600)) return { err: 'Type a break length between 1 and 600 seconds.' };
+    if (!(ft > 0 && ft <= 1000)) return { err: 'Type a distance in feet more than 0.' };
+    return { every: every * 60, len, ft };
+  };
+  const notify = (title: string, body: string) => { try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body }); } catch {} };
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const workHoursOk = () => { if (!el('hours').checked) return true; const a = toMin(el('from').value), b = toMin(el('to').value); return Number.isNaN(a) || Number.isNaN(b) ? true : inHours(nowMin(), a, b); };
+  const set = (s: St, secs: number) => { st = s; total = secs; endAt = Date.now() + secs * 1000; };
+  const show = () => {
+    const c = cfg(); const left = Math.max(0, (endAt - Date.now()) / 1000);
+    q('eb-time').textContent = st === 'idle' || st === 'outside' ? ('err' in c ? '--:--' : mmss(c.every!)) : mmss(left);
+    q('eb-phase').textContent = st === 'idle' ? 'Ready' : st === 'work' ? 'Screen time: next break in' : st === 'break' ? 'Look away now' : 'Outside work hours: paused';
+    (q('eb-fill') as HTMLElement).style.width = st === 'work' || st === 'break' ? `${Math.min(100, (1 - left / total) * 100)}%` : '0';
+    q('eb-go').textContent = st === 'idle' ? 'Start' : 'Stop';
+    q('eb-say').textContent = st === 'break' && !('err' in c) ? `Look at something about ${c.ft} feet (${(c.ft! / 3.28084).toFixed(0)} m) away, and blink slowly.` : count ? `Breaks taken this session: ${count}` : '';
+    document.title = st === 'break' ? `Look away! | ${base}` : st === 'work' ? `${mmss(left)} | ${base}` : base;
+  };
+  const tick = () => {
+    const c = cfg(); if ('err' in c) return;
+    if (!workHoursOk()) { if (st !== 'outside') { st = 'outside'; } show(); return; }
+    if (st === 'outside') set('work', c.every!);
+    if (Date.now() >= endAt) {
+      if (st === 'work') { set('break', c.len!); beep(660); const al = q('eb-alert'); al.hidden = false; al.textContent = `Eye break! Look at something about ${c.ft} feet (${(c.ft! / 3.28084).toFixed(0)} m) away for ${c.len} seconds.`; notify('Eye break', `Look at something ${c.ft} feet away for ${c.len} seconds.`); }
+      else if (st === 'break') { count++; set('work', c.every!); beep(880); q('eb-alert').hidden = true; notify('Break over', 'Back to work. Next break soon.'); }
+    }
+    show();
+  };
+  const stop = () => { clearInterval(timer); timer = 0; st = 'idle'; q('eb-alert').hidden = true; show(); };
+  q('eb-go').addEventListener('click', () => {
+    if (st !== 'idle') return stop();
+    const c = cfg(); if ('err' in c) { q('eb-say').textContent = c.err; return; }
+    set('work', c.every!); timer = window.setInterval(tick, 500); tick();
+    try { ctx = ctx || new AudioContext(); } catch {}
+  });
+  q('eb-skip').addEventListener('click', () => { if (st === 'work') endAt = Date.now(); else if (st === 'idle') { q('eb-go').dispatchEvent(new Event('click')); endAt = Date.now(); } tick(); });
+  q('eb-reset').addEventListener('click', () => { count = 0; stop(); q('eb-say').textContent = ''; });
+  el('hours').addEventListener('change', () => { (root.querySelector('.eb-hrs') as HTMLElement).hidden = !el('hours').checked; });
+  root.addEventListener('input', () => { if (st === 'idle') show(); });
+  const ns = q('eb-nstate');
+  const nsText = () => { ns.textContent = !('Notification' in window) ? 'This browser has no desktop reminders; the page alert and beep still work.' : Notification.permission === 'granted' ? 'Desktop reminders are on.' : Notification.permission === 'denied' ? 'Blocked in your browser settings.' : 'Off.'; };
+  q('eb-notify').addEventListener('click', async () => { try { await Notification.requestPermission(); } catch {} nsText(); });
+  nsText(); show();
+</script>

@@ -1,0 +1,80 @@
+---
+// #T1201 Race predictor
+---
+<div class="tool-ui rp">
+  <section class="panel">
+    <div class="rp-row">
+      <label>Race you ran
+        <select data-k="race"><option value="1mi">1 mile</option><option value="3k">3 km</option><option value="5k">5 km</option><option value="10k" selected>10 km</option><option value="15k">15 km</option><option value="10mi">10 miles</option><option value="half">Half marathon</option><option value="full">Marathon</option><option value="custom">Other distance</option></select>
+      </label>
+      <label data-f="cust">Distance <span class="rp-two"><input data-k="cd" inputmode="decimal" value="8" /><select data-k="cu"><option value="km">km</option><option value="mi">miles</option></select></span></label>
+      <label>Your time (h:mm:ss or mm:ss) <input data-k="time" value="50:00" /></label>
+      <label>Riegel exponent <input data-k="k" inputmode="decimal" value="1.06" /></label>
+    </div>
+    <p class="rp-say" aria-live="polite"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <div class="rp-scroll"><table class="rp-tbl"><thead><tr><th>Race</th><th>Riegel</th><th>Cameron</th><th>Pace /km</th><th>Pace /mile</th></tr></thead><tbody></tbody></table></div>
+    <p class="rp-note"></p>
+    <div class="rp-btns"><button type="button" class="rp-copy">Copy result</button><button type="button" class="rp-csv">Download CSV</button></div>
+  </section>
+  <details class="panel"><summary>Show the working</summary><p class="rp-work"></p></details>
+  <p class="rp-fine">Predictions assume you train for the longer race. Riegel: Riegel PS (1981), American Scientist 69(3). Cameron model: published running-pace formula. Checked 2026-12-05. Estimates only. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rp .panel { padding: 16px; }
+  .rp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .rp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rp input, .rp select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rp input:focus, .rp select:focus { border-color: var(--accent); outline: none; }
+  .rp-two { display: grid; grid-template-columns: 1fr 84px; gap: 6px; }
+  .rp-say { font-size: 18px; font-weight: 700; margin: 12px 0 0; overflow-wrap: anywhere; }
+  .rp-scroll { overflow-x: auto; }
+  .rp-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .rp-tbl th, .rp-tbl td { text-align: left; padding: 6px 5px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .rp-tbl tr.src td { font-weight: 700; background: var(--accent-soft); }
+  .rp-note, .rp-fine, .rp-work { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .rp-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .rp button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rp summary { cursor: pointer; font-size: 14px; }
+</style>
+
+<script>
+  import { RACES, MILE, riegel, cameron, parseTime, fmtTime, paceSec } from '../../lib/everyday/racepredict';
+  const root = document.querySelector('.rp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let lines: string[][] = [];
+  const calc = () => {
+    const custom = el('race').value === 'custom';
+    (root.querySelector('[data-f="cust"]') as HTMLElement).style.display = custom ? '' : 'none';
+    const tb = root.querySelector('tbody') as HTMLElement; tb.innerHTML = ''; lines = [];
+    const say = q('rp-say'), note = q('rp-note'), work = q('rp-work');
+    note.textContent = ''; work.textContent = '';
+    const t1 = parseTime(el('time').value), k = Number(el('k').value);
+    const d1 = custom ? Number(el('cd').value) * (el('cu').value === 'mi' ? MILE : 1000) : RACES.find((r) => r.id === el('race').value)!.m;
+    if (!Number.isFinite(d1) || d1 <= 0) { say.textContent = 'Type a distance more than 0.'; return; }
+    if (!Number.isFinite(t1) || t1 <= 0) { say.textContent = 'Type your time like 50:00 or 1:45:30 (more than 0).'; return; }
+    if (!Number.isFinite(k) || k < 1 || k > 1.2) { say.textContent = 'The Riegel exponent should be between 1 and 1.2 (1.06 is the usual value).'; return; }
+    if (t1 > 86400 * 2) { say.textContent = 'That time is longer than two days. Check it.'; return; }
+    say.textContent = `${fmtTime(t1)} over ${(d1 / 1000).toLocaleString('en-US', { maximumFractionDigits: 2 })} km is ${fmtTime(paceSec(t1, d1, 1000))} per km and ${fmtTime(paceSec(t1, d1, MILE))} per mile.`;
+    for (const r of RACES) {
+      const same = Math.abs(r.m - d1) < 1;
+      const rt = same ? t1 : riegel(t1, d1, r.m, k), ct = same ? t1 : cameron(t1, d1, r.m);
+      const cells = [r.name, fmtTime(rt), fmtTime(ct), fmtTime(paceSec(rt, r.m, 1000)), fmtTime(paceSec(rt, r.m, MILE))];
+      lines.push(cells);
+      const tr = document.createElement('tr'); if (same) tr.className = 'src';
+      for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      tb.append(tr);
+    }
+    const lo = d1 < 1500, hi = d1 > 50000;
+    note.textContent = (lo || hi ? 'Your race is very short or very long, so predictions are rough. ' : '') + 'Predictions from a short race to a much longer one are usually too fast unless you have trained long runs. The pace columns follow the Riegel time.';
+    work.textContent = `Riegel: T2 = T1 × (D2 ÷ D1)^${k} (e.g. ${fmtTime(t1)} × (21.0975 ÷ ${(d1 / 1000).toFixed(3)})^${k} for the half marathon). Cameron: T2 = T1 × (D2 ÷ D1) × a(D1) ÷ a(D2) with a(D) = 13.49681 − 0.000030363 D + 835.7114 ÷ D^0.7905, D in metres.`;
+  };
+  root.addEventListener('input', calc);
+  q('rp-copy').addEventListener('click', () => navigator.clipboard?.writeText(lines.map((l) => `${l[0]}: Riegel ${l[1]}, Cameron ${l[2]}, ${l[3]}/km, ${l[4]}/mile`).join('\n')));
+  q('rp-csv').addEventListener('click', () => { const csv = ['Race,Riegel,Cameron,Pace per km,Pace per mile', ...lines.map((l) => l.join(','))].join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'race-predictions.csv'; a.click(); });
+  calc();
+</script>

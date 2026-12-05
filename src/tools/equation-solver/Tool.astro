@@ -1,0 +1,76 @@
+---
+// #T1243 Equation solver
+---
+<div class="tool-ui eqs">
+  <section class="panel">
+    <label>Equation (one per line, up to 3)
+      <textarea data-k="text" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off">x^2 - 5x + 6 = 0</textarea>
+    </label>
+    <div class="eqs-ex" aria-label="Examples">
+      <button type="button" data-ex="2x + 3 = 11">2x + 3 = 11</button>
+      <button type="button" data-ex="3(x - 2) = x + 4">3(x − 2) = x + 4</button>
+      <button type="button" data-ex="x^2 - 5x + 6 = 0">x² − 5x + 6 = 0</button>
+      <button type="button" data-ex="x^2 + 2x + 5 = 0">x² + 2x + 5 = 0</button>
+      <button type="button" data-ex="x + y = 10&#10;x - y = 2">2 equations</button>
+      <button type="button" data-ex="x + y + z = 6&#10;2x - y + z = 3&#10;x + 2y - z = 2">3 equations</button>
+    </div>
+    <label class="eqs-m" hidden>Method for systems
+      <select data-k="method"><option value="elimination">Elimination</option><option value="cramer">Cramer's rule</option></select>
+    </label>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="eqs-err"></p>
+    <p class="eqs-title"></p>
+    <div class="eqs-ans"></div>
+    <details open class="eqs-steps"><summary>Show the working</summary><ol class="eqs-ol"></ol></details>
+    <button type="button" class="eqs-copy">Copy result</button>
+  </section>
+  <p class="eqs-fine">Powers: x^2. Brackets and decimals work; divide only by plain numbers. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .eqs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .eqs .panel { padding: 16px; }
+  .eqs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .eqs textarea, .eqs select { font: 18px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; width: 100%; box-sizing: border-box; min-width: 0; }
+  .eqs select { font-family: inherit; font-size: 16px; }
+  .eqs textarea:focus, .eqs select:focus { border-color: var(--accent); outline: none; }
+  .eqs-ex { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .eqs button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 40px; }
+  .eqs .eqs-copy { border-radius: 10px; min-height: 44px; }
+  .eqs-m { margin-top: 8px; }
+  .eqs-err { color: var(--bad, #b3261e); margin: 4px 0; }
+  .eqs-title { color: var(--muted); font-size: 13px; margin: 0; }
+  .eqs-ans div { font-size: 24px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .eqs-ol { padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+  .eqs-ol li { margin: 5px 0; white-space: pre-wrap; }
+  .eqs-steps summary { cursor: pointer; font-size: 14px; margin: 8px 0; }
+  .eqs-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { solveText } from '../../lib/everyday/equation-solver';
+  const root = document.querySelector('.eqs') as HTMLElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const ta = root.querySelector('[data-k="text"]') as HTMLTextAreaElement;
+  const me = root.querySelector('[data-k="method"]') as HTMLSelectElement;
+  let copy = '';
+  function run() {
+    const lines = ta.value.split(/\r?\n|;/).filter((l) => l.trim()).length;
+    (q('.eqs-m') as HTMLElement).hidden = lines < 2;
+    const r = solveText(ta.value, me.value as any);
+    const ans = q('.eqs-ans'), ol = q('.eqs-ol'); ans.innerHTML = ''; ol.innerHTML = '';
+    if (!r.ok) { q('.eqs-err').textContent = r.error; q('.eqs-title').textContent = ''; copy = ''; return; }
+    q('.eqs-err').textContent = ''; q('.eqs-title').textContent = r.title;
+    r.answer.forEach((a) => { const d = document.createElement('div'); d.textContent = a; ans.append(d); });
+    r.steps.forEach((s) => { const li = document.createElement('li'); li.textContent = s; ol.append(li); });
+    copy = r.copy;
+  }
+  ta.addEventListener('input', run); me.addEventListener('change', run);
+  root.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+    if (b.dataset.ex) { ta.value = b.dataset.ex; ta.rows = Math.max(3, b.dataset.ex.split('\n').length); run(); }
+    else if (b.classList.contains('eqs-copy') && copy) { await navigator.clipboard?.writeText(copy); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); }
+  });
+  run();
+</script>
