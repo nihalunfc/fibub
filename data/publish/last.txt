@@ -1,3 +1,3 @@
-2026-12-04
-src/blog/discoveries/europa-clipper-reason-radar-9-60-mhz-ice-depth-resolution.md
-src/blog/discoveries/europa-clipper-earth-flyby-gravity-assist-49-europa-flybys-orbit-maths.md
+2026-12-05
+src/blog/discoveries/welopoai-triple-star-white-dwarf-kepler-third-law-1-037-solar-masses.md
+src/blog/discoveries/comet-encke-nucleus-328-k-subaru-mid-infrared-hotter-than-fast-spinning-balance.md
