@@ -1,0 +1,31 @@
+// #T1146 Envelope printer
+import { ENVELOPES, buildPdf, parseBlocks, layout, toPage } from '../../src/lib/docs/envelope.ts';
+import { PDFDocument } from 'pdf-lib';
+import { pages, text, saved } from '../lib/pdfkit.mjs';
+export const path = '/documents/envelope-printer/';
+const base = { env: ENVELOPES[0], feed: 'landscape', ret: ['A Sender', '1 Road'], retSize: 9, recSize: 12, font: 'Helvetica', upper: false, dx: 0, dy: 0, margin: 10 };
+export default async ({ page, check, BASE }) => {
+  const r = await buildPdf(base, [['Jane Smith', '45 Sample Road'], ['Bob', 'Street 2'], ['Cy', 'Lane 3']]);
+  const d = await PDFDocument.load(r.bytes), sz = d.getPage(0).getSize();
+  check(d.getPageCount() === 3 && Math.round(sz.width) === 684 && Math.round(sz.height) === 297, 'envelope-printer: 3 recipients = 3 pages of #10 (684 x 297 pt)');
+  check((await text(Buffer.from(r.bytes)))[2].includes('Cy  Lane 3') && (await text(Buffer.from(r.bytes)))[0].includes('A Sender'), 'envelope-printer: recipient and return address printed on each page');
+  const dl = await buildPdf({ ...base, env: ENVELOPES[1], feed: 'portrait-right' }, [['X', 'Y']]), ds = (await PDFDocument.load(dl.bytes)).getPage(0).getSize();
+  check(Math.round(ds.width) === 312 && Math.round(ds.height) === 624, 'envelope-printer: DL fed short edge first = 312 x 624 pt');
+  const p = toPage(ENVELOPES[1], 'portrait-right', 10, 10);
+  check(Math.round(p.px) === 283 && p.angle === -90, 'envelope-printer: top-left corner lands at the top right when turned right');
+  const e = await buildPdf(base, [['Ж Name', 'Line']]);
+  check(e.replaced === 1, 'envelope-printer: a character the font cannot print is replaced and counted');
+  check(parseBlocks('a\nb\n\n\n c \n').length === 2 && parseBlocks('  \n').length === 0, 'envelope-printer: blank lines split addresses; empty input gives none');
+  const long = layout(base, ['A very very long recipient line that cannot possibly fit within the space on the envelope'], (t, s) => t.length * s * 0.5);
+  check(long.shrunk && long.items[0].size >= 12 * 0.6 - 0.01, 'envelope-printer: long lines shrink, never below 60%');
+  await page.goto(`${BASE}/documents/envelope-printer/`); await page.waitForTimeout(400);
+  check((await page.textContent('.ep .ep-count')).includes('Type a recipient'), 'envelope-printer: asks for a recipient when blank');
+  await page.fill('.ep .ep-rec', 'Jane\nRoad 1\n\nBob\nRoad 2'); await page.waitForTimeout(100);
+  check((await page.textContent('.ep .ep-count')).startsWith('2 envelopes'), 'envelope-printer: two blocks = 2 envelopes');
+  await page.selectOption('.ep .ep-env', 'c6'); await page.waitForTimeout(100);
+  check((await page.textContent('.ep .ep-count')).includes('page 162 x 114 mm'), 'envelope-printer: C6 page is 162 x 114 mm');
+  const f = await saved(page, () => page.click('.ep .ep-pdf'));
+  check(f.name === 'envelopes.pdf' && (await pages(f.buf)) === 2, 'envelope-printer: PDF downloads with 2 pages');
+  await page.fill('.ep .ep-rs', '-4'); await page.waitForTimeout(100);
+  check(!(await page.textContent('.ep')).includes('NaN'), 'envelope-printer: a negative font size never shows NaN');
+};

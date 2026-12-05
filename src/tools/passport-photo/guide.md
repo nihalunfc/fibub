@@ -12,7 +12,7 @@ order: 1709
 icon: camera
 works: offline
 updated: 2026-11-24
-related: [image-resizer, compress-file]
+related: [image-resizer, compress-file, photo-print-sizer]
 sources:
   - "Canada, 50 x 70 mm, face 31 to 36 mm: https://www.canada.ca/en/immigration-refugees-citizenship/services/canadian-passports/photos (read 2026-11-10)"
   - "United States, 2 x 2 in (51 x 51 mm), head 1 to 1 3/8 in (25 to 35 mm): https://travel.state.gov/en/passports/apply/help/photos.html (read 2026-11-10)"

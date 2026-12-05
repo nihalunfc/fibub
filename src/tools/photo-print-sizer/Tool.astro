@@ -1,0 +1,125 @@
+---
+// #T1142 Photo print sizer
+---
+<div class="tool-ui ps">
+  <label class="ps-drop">Choose one or more photos <input class="ps-file" type="file" accept="image/*" multiple /></label>
+  <p class="ps-msg" role="status" aria-live="polite">Choose a photo to start. Nothing is uploaded. Until then, the numbers below show how many fit.</p>
+  <div class="ps-form">
+    <label>Print size <select class="ps-size"></select></label>
+    <label class="ps-cust" hidden>Width (mm) <input class="ps-cw" type="number" min="10" max="400" value="60" inputmode="decimal" /></label>
+    <label class="ps-cust" hidden>Height (mm) <input class="ps-ch" type="number" min="10" max="400" value="80" inputmode="decimal" /></label>
+    <label>Paper <select class="ps-sheet"></select></label>
+    <label>Photo fit <select class="ps-mode"><option value="fill">Fill: crop to the size</option><option value="fit">Fit: whole photo, white edges</option></select></label>
+    <label>Crop keeps <select class="ps-anchor"><option value="c">The centre</option><option value="t">The top (faces)</option></select></label>
+    <label>Copies of each photo <input class="ps-copies" type="number" min="1" max="200" value="1" inputmode="numeric" /></label>
+    <label>Photo direction <select class="ps-orient"><option value="best">Best fit (most per sheet)</option><option value="portrait">Upright (portrait)</option><option value="landscape">Sideways (landscape)</option></select></label>
+    <label>Margin (mm) <input class="ps-margin" type="number" min="0" max="30" value="0" step="0.5" inputmode="decimal" /></label>
+    <label>Gap (mm) <input class="ps-gap" type="number" min="0" max="20" value="0" step="0.5" inputmode="decimal" /></label>
+    <label>Cut marks <select class="ps-marks"><option value="lines">Thin lines around each photo</option><option value="corners">Corner marks in the margin</option><option value="none">None</option></select></label>
+    <label class="ps-ck"><input class="ps-topup" type="checkbox" checked /> Repeat photos to fill the last sheet</label>
+  </div>
+  <p class="ps-count" aria-live="polite"></p>
+  <canvas class="ps-cv" aria-label="Preview of the first sheet"></canvas>
+  <div class="ps-row">
+    <button class="btn ps-pdf" type="button" disabled>Download PDF</button>
+    <button class="btn secondary ps-jpg" type="button" disabled>Download JPG</button>
+  </div>
+  <p class="ps-hint">When you print, choose "Actual size" or 100% (not "Fit to page") and turn on borderless printing for photo paper. Pictures are saved at 300 dpi.</p>
+</div>
+
+<style is:inline>
+  .ps { display: grid; gap: .75rem; }
+  .ps-drop { display: grid; gap: .4rem; padding: 1rem; border: 2px dashed var(--line); border-radius: var(--radius); font-weight: 600; }
+  .ps-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .6rem; }
+  .ps-form label { display: grid; gap: .25rem; font-weight: 600; } .ps-form [hidden] { display: none; }
+  .ps .ps-ck { display: flex; gap: .5rem; align-items: center; min-height: 44px; }
+  .ps select, .ps input[type=number] { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .ps input[type=checkbox] { width: auto; }
+  .ps-msg, .ps-count, .ps-hint { margin: 0; } .ps-hint { font-size: 14px; } .ps-msg.err { color: var(--warn); } .ps-count { font-weight: 600; }
+  .ps-cv { max-width: 100%; height: auto; border: 1px solid var(--line); background: #fff; justify-self: start; max-height: 70vh; width: auto; }
+  .ps-row { display: flex; flex-wrap: wrap; gap: .75rem; }
+</style>
+
+<script>
+  import { PHOTO_SIZES, SHEETS, bestGrid, paginate, sheetsToPdf } from '../../lib/docs/printsizer';
+  import { download } from '../../lib/docs/pdfpages';
+  import type { Size } from '../../lib/docs/printsizer';
+  const root = document.querySelector('.ps') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const v = (s: string) => $<HTMLInputElement>(s).value;
+  const size = $<HTMLSelectElement>('.ps-size'), sheet = $<HTMLSelectElement>('.ps-sheet'), msg = $<HTMLElement>('.ps-msg'), cv = $<HTMLCanvasElement>('.ps-cv');
+  PHOTO_SIZES.forEach((s) => size.add(new Option(s.name, s.id))); SHEETS.forEach((s) => sheet.add(new Option(s.name, s.id)));
+  size.value = '2x2'; sheet.value = '4x6';
+  let photos: ImageBitmap[] = [];
+  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('err', err); };
+  const nz = (s: string, d: number, lo: number, hi: number) => { const n = parseFloat(v(s)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  function state() {
+    const ps: Size = { ...PHOTO_SIZES.find((s) => s.id === size.value)! };
+    if (ps.id === 'custom') { ps.w = nz('.ps-cw', 60, 10, 400); ps.h = nz('.ps-ch', 80, 10, 400); }
+    const sh = SHEETS.find((s) => s.id === sheet.value)!, margin = nz('.ps-margin', 0, 0, 30), gap = nz('.ps-gap', 0, 0, 20);
+    const g = bestGrid(sh.w, sh.h, ps.w, ps.h, margin, gap, v('.ps-orient') as 'best'), copies = Math.round(nz('.ps-copies', 1, 1, 200));
+    const pages = g.count ? paginate(Math.max(1, photos.length), copies, g.count, $<HTMLInputElement>('.ps-topup').checked) : [];
+    return { ps, sh, g, pages, margin, gap, copies };
+  }
+  function draw(c: HTMLCanvasElement, page: number[], dpi: number) {
+    const { sh, g, margin, gap } = state(), px = (mm: number) => mm / 25.4 * dpi;
+    c.width = Math.round(px(sh.w)); c.height = Math.round(px(sh.h));
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    const mode = v('.ps-mode'), top = v('.ps-anchor') === 't', marks = v('.ps-marks');
+    page.forEach((pi, n) => {
+      const col = n % g.cols, row = Math.floor(n / g.cols), cx = px(g.x0 + col * (g.cw + gap)), cy = px(g.y0 + row * (g.ch + gap)), cw = px(g.cw), ch = px(g.ch), b = photos[pi];
+      if (!b) { x.fillStyle = '#e6e6e6'; x.fillRect(cx, cy, cw, ch); x.fillStyle = '#777'; x.font = `${cw / 6}px sans-serif`; x.textAlign = 'center'; x.fillText('Photo', cx + cw / 2, cy + ch / 2); return; }
+      x.save(); x.beginPath(); x.rect(cx, cy, cw, ch); x.clip();
+      const k = mode === 'fill' ? Math.max(cw / b.width, ch / b.height) : Math.min(cw / b.width, ch / b.height), w = b.width * k, h = b.height * k;
+      x.drawImage(b, cx + (cw - w) / 2, mode === 'fill' && top ? cy : cy + (ch - h) / 2, w, h); x.restore();
+    });
+    x.strokeStyle = '#555'; x.lineWidth = Math.max(1, dpi / 150);
+    const line = (x1: number, y1: number, x2: number, y2: number) => { x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); };
+    const used = Math.min(page.length, g.count);
+    if (marks === 'lines') {
+      for (let n = 0; n < used; n++) { const col = n % g.cols, row = Math.floor(n / g.cols); x.strokeRect(px(g.x0 + col * (g.cw + gap)), px(g.y0 + row * (g.ch + gap)), px(g.cw), px(g.ch)); }
+    } else if (marks === 'corners') {
+      const len = px(Math.min(4, Math.max(0, Math.min(margin, g.x0, g.y0) - 0.5)));
+      if (len > 0) {
+        const xs: number[] = [], ys: number[] = [];
+        for (let i = 0; i < g.cols; i++) xs.push(g.x0 + i * (g.cw + gap), g.x0 + i * (g.cw + gap) + g.cw);
+        for (let i = 0; i < g.rows; i++) ys.push(g.y0 + i * (g.ch + gap), g.y0 + i * (g.ch + gap) + g.ch);
+        const y1 = px(g.y0), y2 = px(g.y0 + g.rows * g.ch + (g.rows - 1) * gap), x1 = px(g.x0), x2 = px(g.x0 + g.cols * g.cw + (g.cols - 1) * gap);
+        xs.forEach((m) => { line(px(m), y1 - len, px(m), y1 - px(0.5)); line(px(m), y2 + px(0.5), px(m), y2 + len); });
+        ys.forEach((m) => { line(x1 - len, px(m), x1 - px(0.5), px(m)); line(x2 + px(0.5), px(m), x2 + len, px(m)); });
+      }
+    }
+  }
+  function update() {
+    const s = state(), name = s.ps.name.replace(/ \(.*/, '');
+    const dim = `${+(s.g.cw).toFixed(1)} x ${+(s.g.ch).toFixed(1)} mm`;
+    if (!s.g.count) { $('.ps-count').textContent = `A ${s.ps.id === 'custom' ? 'custom' : name} photo does not fit on ${s.sh.name} with that margin. Try a larger paper or a smaller margin.`; cv.hidden = true; ($('.ps-pdf') as HTMLButtonElement).disabled = ($('.ps-jpg') as HTMLButtonElement).disabled = true; return; }
+    cv.hidden = false;
+    $('.ps-count').textContent = `${s.g.count} photo${s.g.count === 1 ? '' : 's'} fit on each sheet (${s.g.cols} across, ${s.g.rows} down, ${dim} each${s.g.turned ? ', turned sideways' : ''}). ${photos.length ? `${s.pages.length} sheet${s.pages.length === 1 ? '' : 's'} to print.` : ''}`;
+    draw(cv, s.pages[0] ?? new Array(s.g.count).fill(-1), 100);
+    ($('.ps-pdf') as HTMLButtonElement).disabled = ($('.ps-jpg') as HTMLButtonElement).disabled = !photos.length;
+  }
+  $('.ps-file').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement, files = [...(i.files || [])]; i.value = ''; if (!files.length) return;
+    const out: ImageBitmap[] = []; let bad = 0;
+    for (const f of files) { try { out.push(await createImageBitmap(f, { imageOrientation: 'from-image' })); } catch { bad++; } }
+    if (!out.length) { say('Those files could not be read as pictures. Choose JPG, PNG or WebP photos.', true); return; }
+    photos.forEach((b) => b.close()); photos = out;
+    say(`${out.length} photo${out.length === 1 ? '' : 's'} ready.${bad ? ` ${bad} file${bad === 1 ? ' was' : 's were'} skipped because they are not pictures.` : ''}`); update();
+  });
+  root.addEventListener('input', () => { root.querySelectorAll('.ps-cust').forEach((el) => ((el as HTMLElement).hidden = size.value !== 'custom')); update(); });
+  sheet.addEventListener('change', () => { $<HTMLInputElement>('.ps-margin').value = sheet.value === 'a4' || sheet.value === 'letter' ? '5' : '0'; update(); });
+  const jpgs = async () => {
+    const s = state(), out: Uint8Array[] = [];
+    for (const p of s.pages) { const c = document.createElement('canvas'); draw(c, p, 300); const b = await new Promise<Blob>((r) => c.toBlob((x) => r(x!), 'image/jpeg', 0.93)); out.push(new Uint8Array(await b.arrayBuffer())); }
+    return { out, s };
+  };
+  $('.ps-pdf').addEventListener('click', async () => { say('Making the PDF...'); const { out, s } = await jpgs(); download(await sheetsToPdf(out, s.sh.w, s.sh.h), 'photo-print-sheets.pdf'); say(`Saved a PDF with ${out.length} sheet${out.length === 1 ? '' : 's'}. Print at actual size.`); });
+  $('.ps-jpg').addEventListener('click', async () => {
+    say('Making the picture...'); const { out } = await jpgs();
+    if (out.length === 1) download(out[0], 'photo-print-sheet.jpg', 'image/jpeg');
+    else { const { zipSync } = await import('fflate'); const f: Record<string, Uint8Array> = {}; out.forEach((b, i) => (f[`sheet-${i + 1}.jpg`] = b)); download(zipSync(f, { level: 0 }), 'photo-print-sheets.zip', 'application/zip'); }
+    say(`Saved ${out.length === 1 ? 'one sheet' : out.length + ' sheets in a ZIP'}.`);
+  });
+  update();
+</script>
