@@ -12,7 +12,7 @@ order: 1719
 icon: scale
 works: offline
 updated: 2026-11-10
-related: [percentage-calculator, budget-calculator]
+related: [percentage-calculator, budget-calculator, discount-calculator, cost-per-use-calculator]
 sources:
   - "Conversions: 1 oz = 28.349523125 g, 1 lb = 453.59237 g, 1 US fl oz = 29.5735295625 ml (international standard definitions)."
 flow:

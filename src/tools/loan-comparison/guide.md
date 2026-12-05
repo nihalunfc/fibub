@@ -12,7 +12,7 @@ order: 1744
 icon: calculator
 works: offline
 updated: 2026-11-10
-related: [loan-payoff-planner, mortgage-calculator, budget-calculator]
+related: [loan-payoff-planner, mortgage-calculator, budget-calculator, emi-calculator]
 sources:
   - "Payment: the standard level-payment formula. APR: the yearly rate that makes the money you receive (amount minus upfront fees) equal to all payments including monthly fees, found by repeated halving; shown as the nominal rate, as most lenders quote it."
   - "Flat to reducing rate: payment = amount x (1 + flat rate x years) / months, then the same rate-finding method. Check the official source or your lender's key facts sheet. Drawings are fibub's own."

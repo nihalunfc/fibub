@@ -1,0 +1,102 @@
+---
+// #T1181 GST/HST credit calculator (now the Canada Groceries and Essentials Benefit) with the Ontario Sales Tax Credit part of the Ontario Trillium Benefit.
+---
+<div class="tool-ui gc">
+  <section class="panel">
+    <h2>Your family</h2>
+    <div class="gc-grid">
+      <label>Adjusted family net income for 2025 (C$) <input data-k="inc" inputmode="decimal" value="30,000" /></label>
+      <label>Marital status
+        <select data-k="ms"><option value="0" selected>Single</option><option value="1">Married or common-law</option></select>
+      </label>
+      <label>Children under 19 <input data-k="kids" inputmode="numeric" value="0" /></label>
+      <label>Where you live
+        <select data-k="on"><option value="0" selected>Another province or territory</option><option value="1">Ontario (add the Ontario part)</option></select>
+      </label>
+    </div>
+    <p class="gc-hint">Income is you and your spouse's or partner's net income (line 23600) for 2025, with small adjustments. You do not apply separately: the CRA works it out when you file your return.</p>
+    <p class="note bad gc-err" role="alert" hidden></p>
+  </section>
+  <section class="gc-res" aria-live="polite">
+    <div class="gc-stats">
+      <div class="good"><span>Benefit for the year</span><b class="gc-year"></b></div>
+      <div><span>Each quarter</span><b class="gc-q"></b></div>
+      <div><span>Most you could get</span><b class="gc-max"></b></div>
+      <div class="gc-on" hidden><span>Ontario Sales Tax Credit</span><b class="gc-ostc"></b></div>
+    </div>
+    <p class="gc-line gc-words"></p>
+    <p class="gc-line gc-pay"></p>
+    <p class="gc-line gc-ont"></p>
+    <div class="gc-actions"><button type="button" class="btn gc-copy">Copy result</button><button type="button" class="btn secondary gc-csv">Download the table (CSV)</button></div>
+    <p class="gc-msg" role="status"></p>
+    <details class="panel" open><summary>What you would get at other incomes</summary>
+      <div class="gc-wrap"><table><thead><tr><th>Family income</th><th>Benefit a year</th><th>Each quarter</th><th class="gc-oh" hidden>Ontario credit</th></tr></thead><tbody class="gc-body"></tbody></table></div>
+    </details>
+  </section>
+  <p class="gc-fine">In 2026 the GST/HST credit became the Canada Groceries and Essentials Benefit; it is the same quarterly tax-free payment. Figures for July 2026 to June 2027 (2025 return): $445 for you, $445 for a spouse or for the first child of a single parent, $234 for each child under 19, and for a single person with no children up to $234 more, phased in at 2% of income over $11,564; reduced by 5% of income over $46,432. Source: canada.ca, Canada Revenue Agency, "Canada Groceries and Essentials Benefit: Payment amounts" and "Payments chart" (checked 2026-12-05). The one-time top-up paid in June 2026 is not included. Ontario Sales Tax Credit: up to $378 for each adult and child, reduced by 4% of income over $29,047 (single, no children) or $36,309 (others): canada.ca, Ontario Trillium Benefit 2026-27 (checked 2026-12-05); ontario.ca could not be opened for this check. The Ontario Trillium Benefit also includes the Ontario Energy and Property Tax Credit and the Northern Ontario Energy Credit, which depend on rent, property tax and energy costs and are not estimated here. This is an estimate: check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .gc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .gc > *, .gc-res > * { min-width: 0; }
+  .gc h2 { margin: 0 0 12px; font-size: 18px; }
+  .gc .panel { padding: 16px; }
+  .gc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .gc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gc input, .gc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .gc input:focus, .gc select:focus { border-color: var(--accent); outline: none; }
+  .gc-hint { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .gc-res { display: grid; gap: 12px; }
+  .gc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .gc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .gc-stats div[hidden] { display: none; }
+  .gc-stats span { font-size: 13px; color: var(--muted); }
+  .gc-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .gc-stats .good b { color: var(--good); }
+  .gc-line { margin: 0; font-size: 15px; } .gc-line:empty { display: none; }
+  .gc-actions { display: flex; flex-wrap: wrap; gap: 8px; } .gc-actions .btn { min-height: 44px; }
+  .gc-msg { margin: 0; font-size: 13px; color: var(--muted); } .gc-msg:empty { display: none; }
+  .gc-wrap { overflow-x: auto; }
+  .gc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .gc th, .gc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .gc th:first-child, .gc td:first-child { text-align: left; }
+  .gc th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .gc tr.gc-now td { font-weight: 700; }
+  .gc details summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
+  .gc-fine { margin: 0; color: var(--muted); font-size: 13px; }
+</style>
+
+<script>
+  import { gstCredit, GST } from '../../lib/money/gst-credit';
+  import { csv } from '../../lib/money/growth';
+  import { money, num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.gc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const $ = (n: number) => money(n, 'CAD', 0);
+  const $2 = (n: number) => money(n, 'CAD', 2);
+  let text = '', steps: (string | number)[][] = [];
+  function run() {
+    const inc = num(f('inc').value), kids = num(f('kids').value);
+    const bad = inc < 0 ? 'Income cannot be negative.' : inc > 1e8 ? 'That income is too large to work with.' : kids < 0 || kids !== Math.floor(kids) ? 'Enter a whole number of children, 0 or more.' : kids > 20 ? 'That is a lot of children. Enter 20 or fewer.' : '';
+    q('.gc-err').hidden = !bad; q('.gc-err').textContent = bad; q('.gc-res').hidden = !!bad;
+    if (bad) return;
+    const married = f('ms').value === '1', ont = f('on').value === '1';
+    const a = { afni: inc, married, children: kids, ontario: ont };
+    const r = gstCredit(a);
+    q('.gc-year').textContent = $2(r.annual); q('.gc-q').textContent = $2(r.quarterly); q('.gc-max').textContent = $2(r.max);
+    q('.gc-on').hidden = !ont; q('.gc-oh').hidden = !ont; q('.gc-ostc').textContent = $2(r.ostc);
+    q('.gc-words').innerHTML = r.annual > 0 ? `For ${married ? 'a couple' : 'a single person'}${kids ? ` with ${kids} child${kids > 1 ? 'ren' : ''}` : ''} and an income of ${$(inc)}, the benefit is about <b>${$2(r.annual)}</b> for ${GST.year}${inc > GST.reduceFrom ? `, after a reduction of ${$2(r.reduction)} for income over ${$(GST.reduceFrom)}` : ''}.` : `At an income of ${$(inc)} the reduction brings the benefit to nothing for ${GST.year}.`;
+    q('.gc-pay').textContent = r.annual > 0 ? `Paid in four quarterly payments of about ${$2(r.quarterly)}: ${r.months.join(', ')}. Very small yearly amounts may be paid in one payment; check the official source.` : '';
+    q('.gc-ont').textContent = ont ? (r.ostc > 0 ? `Ontario Sales Tax Credit part of the Ontario Trillium Benefit: about ${$2(r.ostc)} a year (${$2(r.ostcMonthly)} a month if it were paid alone; the Trillium Benefit is paid monthly, or in one July payment if the whole yearly amount is $500 or less). You might also get the Ontario Energy and Property Tax Credit, which is not estimated here.` : 'At this income the Ontario Sales Tax Credit is reduced to nothing. The Ontario Energy and Property Tax Credit, not estimated here, may still apply.') : '';
+    const pts = [15000, 25000, 35000, 45000, 55000, 65000, 80000, inc].filter((v, i, ar) => ar.indexOf(v) === i).sort((x, y) => x - y);
+    steps = pts.map((p) => { const s = gstCredit({ ...a, afni: p }); return ont ? [p, Math.round(s.annual * 100) / 100, Math.round(s.quarterly * 100) / 100, Math.round(s.ostc * 100) / 100] : [p, Math.round(s.annual * 100) / 100, Math.round(s.quarterly * 100) / 100]; });
+    q('.gc-body').innerHTML = steps.map((s) => `<tr${s[0] === inc ? ' class="gc-now"' : ''}><td>${$(+s[0])}${s[0] === inc ? ' (yours)' : ''}</td><td>${$2(+s[1])}</td><td>${$2(+s[2])}</td>${ont ? `<td>${$2(+s[3])}</td>` : ''}</tr>`).join('');
+    text = `Canada Groceries and Essentials Benefit (GST/HST credit) ${GST.year}: about ${$2(r.annual)} a year, ${$2(r.quarterly)} a quarter, on ${$(inc)} income${ont ? `; Ontario Sales Tax Credit about ${$2(r.ostc)}` : ''}. Estimate; source canada.ca, checked 2026-12-05.`;
+  }
+  const say = (m: string) => { q('.gc-msg').textContent = m; };
+  q('.gc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); say('Copied.'); } catch { say('Your browser would not copy. Select the text and copy it.'); } });
+  q('.gc-csv').addEventListener('click', () => csv('gst-credit.csv', ['Family income', 'Benefit a year', 'Each quarter', 'Ontario Sales Tax Credit'], steps));
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  run();
+</script>

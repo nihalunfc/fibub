@@ -1,0 +1,126 @@
+---
+// #T1135 HMAC and bcrypt. HMAC uses Web Crypto; bcrypt uses bcryptjs (BSD-3-Clause), loaded only when needed. Nothing is sent anywhere.
+---
+<div class="tool-ui hb">
+  <div class="hb-tabs" role="tablist" aria-label="Method">
+    <button type="button" role="tab" data-m="hmac" aria-selected="true">HMAC</button>
+    <button type="button" role="tab" data-m="bcrypt" aria-selected="false">bcrypt</button>
+  </div>
+
+  <section class="panel hb-hmac">
+    <label>Message<textarea class="hb-msg" rows="3" spellcheck="false">what do ya want for nothing?</textarea></label>
+    <label>Secret key<input class="hb-key" type="text" spellcheck="false" autocomplete="off" value="Jefe" /></label>
+    <div class="hb-grid">
+      <label>Key as<select class="hb-keyfmt"><option value="text">Text</option><option value="hex">Hex bytes</option></select></label>
+      <label>Hash<select class="hb-algo"><option value="SHA-256">SHA-256</option><option value="SHA-1">SHA-1</option><option value="SHA-384">SHA-384</option><option value="SHA-512">SHA-512</option></select></label>
+      <label>Output<select class="hb-out"><option value="hex">Hex</option><option value="b64">Base64</option></select></label>
+    </div>
+    <p class="hb-say" aria-live="polite"></p>
+    <p class="hb-result" aria-live="polite"></p>
+    <p class="hb-working"></p>
+    <div class="hb-btns"><button type="button" class="btn hb-copy">Copy result</button></div>
+  </section>
+
+  <section class="panel hb-bc" hidden>
+    <label>Password<input class="hb-pw" type="text" spellcheck="false" autocomplete="off" value="U*U" /></label>
+    <label>Cost (4 to 14, each step doubles the work)<input class="hb-cost" type="number" min="4" max="14" step="1" value="10" /></label>
+    <div class="hb-btns"><button type="button" class="btn hb-make">Make hash</button></div>
+    <p class="hb-bsay" aria-live="polite"></p>
+    <p class="hb-hash" aria-live="polite"></p>
+    <label>Hash to check against the password<input class="hb-chk" type="text" spellcheck="false" autocomplete="off" value="$2a$05$CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW" /></label>
+    <div class="hb-btns"><button type="button" class="btn secondary hb-verify">Check</button> <button type="button" class="btn secondary hb-copyh">Copy hash</button></div>
+    <p class="hb-vres" aria-live="polite"></p>
+  </section>
+  <p class="hb-fine">Everything is worked out on this page. Your text, keys and passwords are never sent anywhere. Do not type a password you still use.</p>
+</div>
+
+<style is:inline>
+  .hb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hb .panel { padding: 16px; display: grid; gap: 10px; }
+  .hb .panel[hidden] { display: none; }
+  .hb-tabs { display: flex; gap: 6px; }
+  .hb-tabs button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .hb-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .hb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hb textarea, .hb input, .hb select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .hb textarea, .hb input[type=text] { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+  .hb input:focus, .hb textarea:focus, .hb select:focus { border-color: var(--accent); outline: none; }
+  .hb-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  @media (max-width: 520px) { .hb-grid { grid-template-columns: 1fr; } }
+  .hb p { margin: 0; }
+  .hb-result, .hb-hash { font: 600 14px/1.4 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+  .hb-working, .hb-fine { font-size: 14px; color: var(--muted); }
+  .hb-say, .hb-bsay { color: #b91c1c; font-size: 14px; }
+  .hb-vres.ok { color: #15803d; font-weight: 600; } .hb-vres.bad { color: #b91c1c; font-weight: 600; }
+  .hb-btns { display: flex; gap: 8px; flex-wrap: wrap; } .hb-btns .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { hmacHex, hexToBytes, bytesToBase64, bytesToHex } from '../../lib/sec/hmac';
+  const root = document.querySelector('.hb') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  const enc = new TextEncoder();
+  let hmacOut = '', hashOut = '', tok = 0;
+  let bc: any = null;
+  const loadBc = async () => bc || (bc = (await import('bcryptjs')).default);
+
+  async function doHmac() {
+    const my = ++tok, say = $('.hb-say'), res = $('.hb-result');
+    say.textContent = '';
+    const kt = $('.hb-key').value;
+    let key: Uint8Array;
+    if ($('.hb-keyfmt').value === 'hex') {
+      const k = hexToBytes(kt);
+      if (!k) { say.textContent = 'The key is not hex. Use pairs of 0-9 and a-f, such as 4a656665.'; res.textContent = ''; hmacOut = ''; $('.hb-working').textContent = ''; return; }
+      key = k;
+    } else key = enc.encode(kt);
+    const algo = $('.hb-algo').value;
+    const bytes = await hmacBytes(key, enc.encode($('.hb-msg').value), algo);
+    if (my !== tok) return;
+    hmacOut = $('.hb-out').value === 'b64' ? bytesToBase64(bytes) : bytesToHex(bytes);
+    res.textContent = hmacOut;
+    $('.hb-working').textContent = `HMAC-${algo.replace('SHA-', 'SHA')} gives ${bytes.length} bytes (${bytes.length * 8} bits), from a key of ${key.length} byte${key.length === 1 ? '' : 's'}.${key.length === 0 ? ' The key is empty: that works, but it is not secret.' : ''}`;
+  }
+  async function hmacBytes(key: Uint8Array, msg: Uint8Array, algo: string) {
+    const k = await crypto.subtle.importKey('raw', key.length ? key : new Uint8Array(1), { name: 'HMAC', hash: algo }, false, ['sign']);
+    // An empty key is the same as a key of zero bytes, which HMAC pads with zeros; a single zero byte gives the identical result.
+    return new Uint8Array(await crypto.subtle.sign('HMAC', k, msg));
+  }
+  ['.hb-msg', '.hb-key', '.hb-keyfmt', '.hb-algo', '.hb-out'].forEach((s) => { $(s).addEventListener('input', doHmac); $(s).addEventListener('change', doHmac); });
+  $('.hb-copy').addEventListener('click', async () => { if (!hmacOut) return; try { await navigator.clipboard.writeText(hmacOut); $('.hb-copy').textContent = 'Copied'; } catch { /* ignore */ } setTimeout(() => ($('.hb-copy').textContent = 'Copy result'), 1500); });
+
+  const tabs = root.querySelectorAll<HTMLElement>('.hb-tabs button');
+  tabs.forEach((b) => b.addEventListener('click', () => {
+    tabs.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    $('.hb-hmac').hidden = b.dataset.m !== 'hmac'; $('.hb-bc').hidden = b.dataset.m !== 'bcrypt';
+  }));
+
+  const pwNote = (pw: string) => (enc.encode(pw).length > 72 ? ' Note: bcrypt only uses the first 72 bytes of a password; the rest is ignored.' : '');
+  $('.hb-make').addEventListener('click', async () => {
+    const say = $('.hb-bsay'); say.textContent = '';
+    const pw = $('.hb-pw').value;
+    if (!pw) { say.textContent = 'Type a password first.'; return; }
+    let cost = Math.floor(Number($('.hb-cost').value));
+    if (!(cost >= 4 && cost <= 14)) { say.textContent = 'Cost must be a whole number from 4 to 14.'; return; }
+    const btn = $('.hb-make'); btn.setAttribute('disabled', ''); btn.textContent = 'Working...'; $('.hb-hash').textContent = '';
+    try {
+      const b = await loadBc();
+      hashOut = await b.hash(pw, cost);
+      $('.hb-hash').textContent = hashOut; $('.hb-chk').value = hashOut;
+      say.style.color = 'var(--muted)'; say.textContent = `Cost ${cost} means ${2 ** cost} rounds. The random salt is the first 22 characters after the cost.` + pwNote(pw);
+    } catch { say.style.color = ''; say.textContent = 'Could not make the hash.'; }
+    btn.removeAttribute('disabled'); btn.textContent = 'Make hash';
+  });
+  $('.hb-verify').addEventListener('click', async () => {
+    const r = $('.hb-vres'); r.className = 'hb-vres';
+    const h = $('.hb-chk').value.trim(), pw = $('.hb-pw').value;
+    if (!/^\$2[abxy]\$\d\d\$[./A-Za-z0-9]{53}$/.test(h)) { r.textContent = 'That does not look like a bcrypt hash. It starts with $2a$, $2b$ or $2y$ and is 60 characters.'; r.classList.add('bad'); return; }
+    r.textContent = 'Checking...';
+    const b = await loadBc();
+    const ok = await b.compare(pw, h);
+    r.textContent = ok ? 'Match: this password belongs to this hash.' : 'No match: the password does not fit this hash.';
+    r.classList.add(ok ? 'ok' : 'bad');
+  });
+  $('.hb-copyh').addEventListener('click', async () => { const t = hashOut || $('.hb-chk').value; try { await navigator.clipboard.writeText(t); $('.hb-copyh').textContent = 'Copied'; } catch { /* ignore */ } setTimeout(() => ($('.hb-copyh').textContent = 'Copy hash'), 1500); });
+  doHmac();
+</script>

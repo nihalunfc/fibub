@@ -1,0 +1,120 @@
+---
+// #T1167 Balance transfer
+---
+<div class="tool-ui bt">
+  <section class="panel">
+    <h3>Your card now</h3>
+    <div class="q-row">
+      <label>Balance to move <input data-k="bal" inputmode="decimal" value="5000" /></label>
+      <label>Current card APR (%) <input data-k="apr" inputmode="decimal" value="22.9" /></label>
+      <label>Monthly payment (both cases) <input data-k="pay" inputmode="decimal" value="200" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>The transfer offer</h3>
+    <div class="q-row">
+      <label>Transfer fee (% of balance) <input data-k="fee" inputmode="decimal" value="3" /></label>
+      <label>Promo APR (%) <input data-k="promo" inputmode="decimal" value="0" /></label>
+      <label>Promo length (months) <input data-k="pm" inputmode="numeric" value="12" /></label>
+      <label>Rate after the promo (%) <input data-k="go" inputmode="decimal" value="24.9" /></label>
+    </div>
+    <p class="q-small">Interest each month = balance × APR ÷ 12. The fee is added to the new balance. Use the APR from your offer letter.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="q-big bt-big"></p>
+    <p class="q-say bt-say"></p>
+    <div class="q-wrap"><table class="bt-t"><thead><tr><th></th><th>Keep card</th><th>Transfer</th></tr></thead><tbody></tbody></table></div>
+    <p class="bt-be"></p>
+    <p class="bt-end"></p>
+  </section>
+  <div class="q-btns"><button type="button" class="q-main bt-copy">Copy result</button><button type="button" class="bt-csv">Download month-by-month (CSV)</button><button type="button" class="bt-reset">Reset</button></div>
+  <p class="q-fine">Estimate only: it assumes no new purchases, a fixed payment and that you meet the offer's terms. Late payments usually end a promo rate. Check the official terms from the card company. Nothing you type leaves this page.</p>
+</div>
+
+
+<style is:inline>
+  .bt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bt .panel { padding: 16px; }
+  .bt h3 { font-size: 16px; margin: 0 0 10px; }
+  .bt .q-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .bt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bt input, .bt select, .bt textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bt input:focus, .bt select:focus, .bt textarea:focus { border-color: var(--accent); outline: none; }
+  .bt .q-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bt button, .bt .q-file { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bt button.q-main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .bt .q-big { font-size: 24px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .bt .q-say, .bt .q-small { color: var(--muted); font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
+  .bt .q-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .bt p { margin: 4px 0; overflow-wrap: anywhere; }
+  .bt .q-wrap { overflow-x: auto; }
+  .bt table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bt th, .bt td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .bt tr.q-best td { font-weight: 700; background: var(--accent-soft); }
+  .bt details summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .bt .q-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .bt .q-ck input { width: auto; }
+
+</style>
+
+<script>
+  import { fmt, num, copyText, downloadCsv } from '../../lib/money/quick';
+  const root = document.querySelector('.bt') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  type Row = { m: number; apr: number; interest: number; paid: number; bal: number };
+  const sim = (start: number, aprOf: (m: number) => number, pay: number): { rows: Row[]; ok: boolean } => {
+    const rows: Row[] = []; let b = start;
+    for (let m = 1; m <= 600 && b > 0.005; m++) {
+      const apr = aprOf(m), i = b * apr / 1200;
+      const paid = Math.min(pay, b + i); b = b + i - paid;
+      rows.push({ m, apr, interest: i, paid, bal: b < 0.005 ? 0 : b });
+      if (m > 12 && pay <= i) return { rows, ok: false };
+    }
+    return { rows, ok: rows.length === 0 || rows[rows.length - 1].bal === 0 };
+  };
+  const sum = (r: Row[], k: 'interest' | 'paid') => r.reduce((a, x) => a + x[k], 0);
+  let copy = '', csv: unknown[][] = [];
+  const clearAll = (msg: string) => { q('bt-big').textContent = ''; q('bt-say').textContent = msg; (q('bt-t').querySelector('tbody') as HTMLElement).innerHTML = ''; q('bt-be').textContent = ''; q('bt-end').textContent = ''; copy = ''; csv = []; };
+  const dur = (m: number, ok: boolean) => (ok ? `${m} months` : 'never at this payment');
+  const calc = () => {
+    const bal = num(el('bal').value), apr = num(el('apr').value), pay = num(el('pay').value), fee = num(el('fee').value), promo = num(el('promo').value), pm = num(el('pm').value), go = num(el('go').value);
+    if (!(bal > 0)) return clearAll('Type the balance you want to move (more than 0).');
+    if (!(pay > 0)) return clearAll('Type a monthly payment more than 0.');
+    for (const v of [apr, fee, promo, go]) if (!Number.isFinite(v) || v < 0 || v > 100) return clearAll('APRs and the fee must be numbers from 0 to 100.');
+    if (!Number.isInteger(pm) || pm < 0 || pm > 60) return clearAll('Promo length is a whole number of months, 0 to 60.');
+    const feeAmt = bal * fee / 100, newBal = bal + feeAmt;
+    const A = sim(bal, () => apr, pay), B = sim(newBal, (m) => (m <= pm ? promo : go), pay);
+    const intA = sum(A.rows, 'interest'), intB = sum(B.rows, 'interest');
+    const costA = intA, costB = intB + feeAmt;
+    const tb = q('bt-t').querySelector('tbody') as HTMLElement; tb.innerHTML = '';
+    const add = (a: string, b: string, c: string) => { const tr = document.createElement('tr'); for (const x of [a, b, c]) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } tb.append(tr); };
+    add('Starting balance', fmt(bal), fmt(newBal));
+    add('Months to pay off', dur(A.rows.length, A.ok), dur(B.rows.length, B.ok));
+    add('Interest', fmt(intA), fmt(intB));
+    add('Transfer fee', '0.00', fmt(feeAmt));
+    add('Total cost', fmt(costA), fmt(costB));
+    const save = costA - costB;
+    let big = '';
+    if (!A.ok && !B.ok) big = 'Neither plan pays the card off at this payment';
+    else if (!B.ok) big = 'The transfer never gets paid off at this payment';
+    else if (!A.ok) big = 'Transferring pays it off; staying never does at this payment';
+    else big = save > 0.005 ? `The transfer saves about ${fmt(save)}` : save < -0.005 ? `The transfer costs about ${fmt(-save)} more` : 'Both cost about the same';
+    q('bt-big').textContent = big;
+    q('bt-say').textContent = `Keep the card: ${dur(A.rows.length, A.ok)}, ${fmt(intA)} interest. Transfer: ${dur(B.rows.length, B.ok)}, ${fmt(intB)} interest plus ${fmt(feeAmt)} fee.`;
+    // break-even: first month where the transfer's cumulative cost (fee + interest) is below the card's cumulative interest
+    let be = 0, ca = 0, cb = feeAmt;
+    for (let m = 1; m <= Math.max(A.rows.length, B.rows.length); m++) { ca += A.rows[m - 1]?.interest ?? 0; cb += B.rows[m - 1]?.interest ?? 0; if (ca > cb) { be = m; break; } }
+    q('bt-be').textContent = be ? `Break-even: after month ${be} the transfer has cost less in total than keeping the card.` : 'Break-even: the transfer never costs less than keeping the card with these numbers.';
+    const atEnd = pm > 0 && pm < B.rows.length ? B.rows[pm - 1].bal : 0;
+    q('bt-end').textContent = pm === 0 ? 'No promo period: the go-to rate applies from the start.' : atEnd > 0 ? `When the promo ends (month ${pm}) you still owe ${fmt(atEnd)}, and it then costs ${fmt(go, 1)}% a year.` : `The transfer is paid off within the ${pm} promo months.`;
+    copy = `${big}. ${q('bt-say').textContent} ${q('bt-be').textContent} ${q('bt-end').textContent}`;
+    csv = [['Month', 'Card APR %', 'Card interest', 'Card balance', 'Transfer APR %', 'Transfer interest', 'Transfer balance']];
+    for (let m = 1; m <= Math.max(A.rows.length, B.rows.length); m++) { const a = A.rows[m - 1], b = B.rows[m - 1]; csv.push([m, a ? a.apr : '', a ? a.interest.toFixed(2) : '', a ? a.bal.toFixed(2) : '', b ? b.apr : '', b ? b.interest.toFixed(2) : '', b ? b.bal.toFixed(2) : '']); }
+  };
+  calc(); root.addEventListener('input', calc);
+  q('bt-copy').addEventListener('click', (e) => { if (copy) copyText(copy, e.currentTarget as HTMLElement); });
+  q('bt-csv').addEventListener('click', () => { if (csv.length) downloadCsv('balance-transfer.csv', csv); });
+  q('bt-reset').addEventListener('click', () => { const d: Record<string, string> = { bal: '5000', apr: '22.9', pay: '200', fee: '3', promo: '0', pm: '12', go: '24.9' }; for (const k in d) el(k).value = d[k]; calc(); });
+
+</script>

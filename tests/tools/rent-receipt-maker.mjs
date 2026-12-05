@@ -1,0 +1,32 @@
+// #T1106 Rent receipt maker
+import { readFileSync } from 'node:fs';
+import { PDFDocument } from 'pdf-lib';
+export const path = '/documents/rent-receipt-maker/';
+export default async ({ page, check, BASE }) => {
+  await page.goto(`${BASE}/documents/rent-receipt-maker/`); await page.waitForTimeout(500);
+  const t = async (s) => (await page.textContent(`.rr .${s}`)).trim();
+  const f = (k, v) => page.fill(`.rr [data-k="${k}"]`, v);
+  await f('tenant', 'Ravi Kumar'); await f('property', '12 MG Road, Pune'); await f('landlord', 'Asha Rao');
+  const y = new Date().getFullYear();
+  await f('from', `${y}-04`); await f('to', `${y}-06`);
+  check((await t('rr-count')).startsWith('3 receipts, April') && (await t('rr-total')).includes('Total rent: Rs. 45,000.00'), 'rent-receipt-maker: April to June = 3 receipts, total 45,000');
+  check((await t('rr-prev')).includes('Received Rs. 15,000.00 (Rupees Fifteen Thousand Only) from Ravi Kumar as rent for the property at 12 MG Road, Pune for the month of April') && (await t('rr-prev')).includes('30 Apr'), 'rent-receipt-maker: sentence with amount in words, tenant, address, month, last-day date');
+  check((await t('rr-panmsg')).includes('landlord\'s PAN'), 'rent-receipt-maker: yearly rent 1,80,000 asks for the landlord PAN');
+  await f('amount', '8000');
+  check((await t('rr-panmsg')) === '', 'rent-receipt-maker: 8,000 x 12 = 96,000 is under 1,00,000, no PAN message');
+  await f('amount', '8500');
+  check((await t('rr-panmsg')).includes('PAN'), 'rent-receipt-maker: 8,500 x 12 = 1,02,000 asks for PAN');
+  await f('pan', 'abcde'); check((await t('rr-panmsg')).includes('does not look like a PAN'), 'rent-receipt-maker: a bad PAN is flagged');
+  await f('pan', 'ABCDE1234F'); check((await t('rr-panmsg')) === '', 'rent-receipt-maker: a good PAN clears the message');
+  await page.selectOption('.rr [data-k="mode"]', 'Cash');
+  check((await t('rr-stampmsg')).includes('revenue stamp'), 'rent-receipt-maker: cash over 5,000 shows the revenue stamp note');
+  await f('amount', '4000'); check((await t('rr-stampmsg')) === '', 'rent-receipt-maker: cash 4,000 shows no stamp note');
+  await f('amount', '15000'); await f('to', `${y}-07`); await page.selectOption('.rr [data-k="mode"]', 'Bank transfer');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.rr-pdf')]);
+  const bytes = readFileSync(await dl.path()); const txt = bytes.toString('latin1');
+  const pages = (await PDFDocument.load(bytes)).getPageCount();
+  check(txt.startsWith('%PDF') && pages === 2, 'rent-receipt-maker: 4 receipts download as a 2-page PDF');
+  await f('to', `${y}-01`);
+  check((await t('rr-count')).includes('cannot be before') && !(await page.textContent('.rr')).includes('NaN'), 'rent-receipt-maker: last month before first gives a message');
+  await f('amount', '0'); check((await t('rr-count')).includes('more than 0'), 'rent-receipt-maker: rent 0 gives a message');
+};

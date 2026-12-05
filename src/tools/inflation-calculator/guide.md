@@ -12,7 +12,7 @@ order: 739
 icon: percent
 works: offline
 updated: 2026-11-09
-related: [currency-converter, loan-payoff-planner, budget-calculator, trend-analyser, plot-maker, npv-irr-calculator, gini-lorenz, supply-demand]
+related: [currency-converter, loan-payoff-planner, budget-calculator, trend-analyser, plot-maker, npv-irr-calculator, gini-lorenz, supply-demand, salary-hike-calculator, rule-of-72-calculator]
 sources:
   - "Standard index-number formulas: price ratios, compound average rates, rebasing, deflating by a price index, and the Fisher equation (Irving Fisher, The Theory of Interest, 1930). No index data is included; the user enters official figures."
   - "Written by fibub. Checked in the tests against pandas (pct_change, rebasing, period dates) and the closed forms."

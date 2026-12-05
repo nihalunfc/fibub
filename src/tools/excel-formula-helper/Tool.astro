@@ -1,0 +1,88 @@
+---
+// #T1097 Excel formula helper
+import { FNS } from '../../lib/web/excel';
+---
+<div class="tool-ui xf">
+  <section class="panel">
+    <div class="xf-fns" role="group" aria-label="Choose a formula">
+      {FNS.map((f, i) => <button type="button" class={'xf-fn' + (i === 0 ? ' on' : '')} data-id={f.id}>{f.label}</button>)}
+    </div>
+    <p class="xf-blurb"></p>
+    <div class="xf-fields"></div>
+    <label class="xf-sep">Separator your Excel or Sheets uses
+      <select class="xf-sepsel"><option value=",">Comma ( , ) most English-language settings</option><option value=";">Semicolon ( ; ) many European and other regional settings</option></select>
+    </label>
+  </section>
+  <section class="panel">
+    <h2>Your formula</h2>
+    <p class="xf-problems" role="status" aria-live="polite"></p>
+    <div class="xf-row"><b>Excel</b><code class="xf-excel"></code><button class="btn secondary" type="button" data-copy=".xf-excel">Copy</button></div>
+    <div class="xf-row xf-oldrow" hidden><b>Older Excel (2016 and before)</b><code class="xf-old"></code><button class="btn secondary" type="button" data-copy=".xf-old">Copy</button></div>
+    <div class="xf-row"><b>Google Sheets</b><code class="xf-sheets"></code><button class="btn secondary" type="button" data-copy=".xf-sheets">Copy</button></div>
+    <p class="xf-plain"></p>
+    <h3>Each part explained</h3>
+    <div class="xf-tblwrap"><table class="xf-args"><thead><tr><th>Part</th><th>What you gave</th><th>What it does</th></tr></thead><tbody></tbody></table></div>
+    <p class="xf-note">Type cell addresses as they appear in your sheet. Put $ in front of letters and numbers (like $F$2:$H$100) so the range does not move when you copy the formula down.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .xf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 32px; }
+  .xf h2 { font-size: 19px; margin: 0 0 8px; } .xf h3 { font-size: 16px; margin: 16px 0 6px; }
+  .xf-fns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .xf-fn { font: inherit; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .xf-fn.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+  .xf-blurb, .xf-note, .xf-plain { color: var(--muted); font-size: 14px; }
+  .xf-plain { color: var(--ink); font-size: 16px; }
+  .xf-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 12px 0; }
+  .xf-fields label, .xf-sep { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
+  .xf-fields small { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .xf input[type=text], .xf select { font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; min-width: 0; }
+  .xf-row { display: grid; gap: 6px; margin: 10px 0; }
+  .xf-row code { display: block; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); word-break: break-all; font-size: 15px; }
+  .xf-row .btn { min-height: 44px; justify-self: start; }
+  .xf-row[hidden] { display: none; }
+  .xf-problems { color: #b00020; margin: 0; } .xf-problems:empty { display: none; }
+  .xf-tblwrap { overflow-x: auto; }
+  .xf-args { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .xf-args th, .xf-args td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .xf-args td:nth-child(2) { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+</style>
+
+<script>
+  import { FNS, build, defaults } from '../../lib/web/excel';
+  const root = document.querySelector('.xf') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  let cur = FNS[0]; let vals: Record<string, string> = defaults(cur);
+  const sepSel = $('.xf-sepsel') as HTMLSelectElement;
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  function drawFields() {
+    $('.xf-blurb').textContent = cur.blurb;
+    $('.xf-fields').innerHTML = cur.fields.map((f) => f.options
+      ? `<label>${esc(f.label)}<select data-k="${f.k}">${f.options.map(([v, l]) => `<option value="${esc(v)}"${vals[f.k] === v ? ' selected' : ''}>${esc(v === l ? v : (f.kind === 'op' ? `${v}  ${l}` : l))}</option>`).join('')}</select><small>${esc(f.hint)}</small></label>`
+      : `<label>${esc(f.label)}<input type="text" data-k="${f.k}" value="${esc(vals[f.k] ?? '')}" spellcheck="false" autocomplete="off" autocapitalize="off" /><small>${esc(f.hint)}</small></label>`).join('');
+  }
+  function update() {
+    const b = build(cur.id, vals, sepSel.value);
+    $('.xf-problems').textContent = b.problems.join(' ');
+    $('.xf-excel').textContent = b.formula; $('.xf-sheets').textContent = b.sheets;
+    $('.xf-old').textContent = b.older ?? ''; ($('.xf-oldrow') as HTMLElement).hidden = !b.older;
+    $('.xf-plain').textContent = b.plain;
+    const sep = sepSel.value;
+    $('.xf-args tbody').innerHTML = `<tr><td>Function</td><td>=${cur.label.split(' ')[0]}(…)</td><td>${esc(cur.blurb)}</td></tr>` + b.args.map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.shown)}</td><td>${esc(a.meaning)}</td></tr>`).join('') + (sep === ';' ? '<tr><td colspan="3">Parts are separated by semicolons, as your settings need.</td></tr>' : '');
+  }
+  root.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.dataset.k) { vals[t.dataset.k] = t.value; update(); } });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLInputElement; if (t === sepSel) update(); else if (t.dataset.k) { vals[t.dataset.k] = t.value; update(); } });
+  root.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const fb = t.closest('.xf-fn') as HTMLElement | null;
+    if (fb) { cur = FNS.find((f) => f.id === fb.dataset.id)!; vals = defaults(cur); root.querySelectorAll('.xf-fn').forEach((x) => x.classList.toggle('on', x === fb)); drawFields(); update(); return; }
+    const cb = t.closest('[data-copy]') as HTMLButtonElement | null;
+    if (cb) {
+      const txt = $(cb.dataset.copy!).textContent || '';
+      try { await navigator.clipboard.writeText(txt); } catch { const r = document.createRange(); r.selectNodeContents($(cb.dataset.copy!)); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); document.execCommand('copy'); }
+      cb.textContent = 'Copied'; setTimeout(() => (cb.textContent = 'Copy'), 1500);
+    }
+  });
+  drawFields(); update();
+</script>

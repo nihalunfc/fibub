@@ -12,7 +12,7 @@ order: 1758
 icon: sliders
 works: offline
 updated: 2026-11-10
-related: [break-even, budget-calculator, invoice-maker, percentage-calculator]
+related: [break-even, budget-calculator, invoice-maker, percentage-calculator, emergency-fund-calculator]
 sources:
   - "Plain arithmetic: runway = cash / monthly net burn, month by month when revenue or costs change."
 flow:

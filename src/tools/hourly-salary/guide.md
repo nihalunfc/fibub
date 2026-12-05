@@ -12,7 +12,7 @@ order: 1728
 icon: sliders
 works: offline
 updated: 2026-11-10
-related: [budget-calculator, percentage-calculator, canada-income-tax, uk-income-tax, india-income-tax]
+related: [budget-calculator, percentage-calculator, canada-income-tax, uk-income-tax, india-income-tax, salary-hike-calculator, commission-calculator]
 sources:
   - "Plain arithmetic: yearly pay = hourly pay x hours a week x paid weeks a year. Monthly is a twelfth of the year; biweekly is two weeks of pay."
 flow:

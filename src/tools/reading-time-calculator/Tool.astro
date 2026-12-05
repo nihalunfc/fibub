@@ -1,0 +1,126 @@
+---
+// #T1158 Reading time calculator: reading and speaking time, readability and highlights for pasted text.
+---
+<div class="tool-ui rtc">
+  <section class="panel">
+    <label>Paste or type your text
+      <textarea class="rtc-text" rows="9" placeholder="Paste your article, speech, email or essay here"></textarea>
+    </label>
+    <div class="rtc-grid">
+      <label>Reading speed (words a minute) <input data-k="rw" inputmode="numeric" value="238" /></label>
+      <label>Speaking speed (words a minute) <input data-k="sw" inputmode="numeric" value="130" /></label>
+      <label>Long sentence is over (words) <input data-k="long" inputmode="numeric" value="25" /></label>
+    </div>
+    <p class="rtc-help">About 238 words a minute is an average adult silent reader of non-fiction (Brysbaert, 2019); slow readers and study reading are nearer 150 to 200. Speeches and talks run about 120 to 150. <button type="button" class="btn secondary rtc-ex">Try an example</button> <button type="button" class="btn secondary rtc-clear">Clear</button></p>
+  </section>
+  <section class="rtc-res" aria-live="polite">
+    <p class="rtc-msg" hidden></p>
+    <div class="rtc-out" hidden>
+      <div class="rtc-stats">
+        <div><span>Reading time</span><b class="rtc-rt"></b></div>
+        <div><span>Speaking time</span><b class="rtc-st"></b></div>
+        <div><span>Words</span><b class="rtc-w"></b></div>
+        <div class="good"><span>Reading ease</span><b class="rtc-fre"></b></div>
+      </div>
+      <p class="rtc-line rtc-l1"></p><p class="rtc-line rtc-l2"></p><p class="rtc-line rtc-l3"></p>
+      <h2>Your text, marked</h2>
+      <p class="rtc-key"><mark class="rtc-long">long sentence</mark> <mark class="rtc-hard">hard word (3+ syllables)</mark> <mark class="rtc-pv">possible passive voice</mark></p>
+      <div class="rtc-view" tabindex="0"></div>
+      <details class="rtc-more"><summary>Show the working</summary><ol class="rtc-work"></ol></details>
+      <div class="rtc-actions"><button type="button" class="btn rtc-copy">Copy result</button> <span class="rtc-ok" hidden>Copied</span></div>
+    </div>
+  </section>
+  <p class="rtc-fine">Reading ease uses Flesch's formula and the grade is Flesch-Kincaid, both made for English. Syllables are counted by rules, so treat the scores as a guide. Passive-voice hints are guesses. Your text is checked on this device and never sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .rtc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .rtc > *, .rtc-res > *, .rtc-out > * { min-width: 0; }
+  .rtc .panel { padding: 16px; }
+  .rtc h2 { margin: 14px 0 6px; font-size: 18px; }
+  .rtc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rtc textarea, .rtc input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .rtc textarea { resize: vertical; line-height: 1.5; }
+  .rtc textarea:focus, .rtc input:focus { border-color: var(--accent); outline: none; }
+  .rtc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 12px; }
+  .rtc-help, .rtc-fine { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .rtc-help .btn { margin: 4px 4px 0 0; }
+  .rtc-msg { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .rtc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+  .rtc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .rtc-stats span { font-size: 13px; color: var(--muted); }
+  .rtc-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .rtc-stats .good b { color: var(--good); }
+  .rtc-line { margin: 4px 0; font-size: 15px; }
+  .rtc-key { font-size: 13px; margin: 0 0 6px; } .rtc-key mark { margin-right: 8px; }
+  .rtc-view { border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-height: 380px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: 15px; }
+  .rtc mark { color: inherit; background: none; }
+  .rtc .rtc-long { background: rgba(194, 106, 0, .22); }
+  .rtc .rtc-hard { font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .rtc .rtc-pv { border-bottom: 2px dotted var(--bad, #b3261e); }
+  .rtc-more summary { cursor: pointer; color: var(--accent); margin-top: 10px; }
+  .rtc-work { font-size: 14px; padding-left: 20px; }
+  .rtc-actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  @media (max-width: 720px) { .rtc-stats { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { analyse, freBand, EXAMPLE_TEXT } from '../../lib/sci/readability';
+  const root = document.querySelector<HTMLElement>('.rtc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const box = q<HTMLTextAreaElement>('.rtc-text');
+  const MAXC = 500000;
+  let copy = '';
+  const dur = (min: number) => {
+    const s = Math.round(min * 60);
+    if (s < 60) return `${s} sec`;
+    const m = Math.floor(s / 60), r = s % 60;
+    if (m >= 60) return `${Math.floor(m / 60)} h ${m % 60} min`;
+    return r ? `${m} min ${r} sec` : `${m} min`;
+  };
+  const n = (k: string, d: number, lo: number, hi: number) => { const v = parseFloat(f(k).value); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  function run() {
+    const text = box.value, msg = q('.rtc-msg'), out = q('.rtc-out');
+    msg.hidden = true; out.hidden = true; copy = '';
+    if (!text.trim()) { msg.textContent = 'Paste some text above to see how long it takes to read and say.'; msg.hidden = false; return; }
+    if (text.length > MAXC) { msg.textContent = `That is ${text.length.toLocaleString('en')} characters; this page handles up to ${MAXC.toLocaleString('en')}. Check it in parts.`; msg.hidden = false; return; }
+    const rw = n('rw', 238, 20, 2000), sw = n('sw', 130, 20, 1000), lg = n('long', 25, 5, 200);
+    const words = (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
+    if (!words) { msg.textContent = 'No words found. Paste some text with letters or numbers.'; msg.hidden = false; return; }
+    const A = analyse(text, { longSentence: lg });
+    const rt = words / rw, st = words / sw;
+    out.hidden = false;
+    q('.rtc-rt').textContent = dur(rt); q('.rtc-st').textContent = dur(st); q('.rtc-w').textContent = words.toLocaleString('en');
+    const chars = text.length, charsNo = text.replace(/\s/g, '').length;
+    let l2 = '', fre = NaN, fk = NaN;
+    if (A) {
+      fre = A.scores.fre; fk = A.scores.fk;
+      q('.rtc-fre').textContent = fre.toFixed(0);
+      q('.rtc-l2').textContent = `Reading ease ${fre.toFixed(1)} (${freBand(fre)}) and Flesch-Kincaid grade ${Math.max(0, fk).toFixed(1)}. ${A.counts.sentences} sentences, ${(words / A.counts.sentences).toFixed(1)} words each on average.`;
+      l2 = q('.rtc-l2').textContent!;
+      q('.rtc-l3').textContent = `${A.longSentences.length} long sentence${A.longSentences.length === 1 ? '' : 's'} (over ${lg} words), ${A.hard.length} word${A.hard.length === 1 ? '' : 's'} of 3 or more syllables, ${A.passive.length} possible passive-voice phrase${A.passive.length === 1 ? '' : 's'}.`;
+    } else { q('.rtc-fre').textContent = '–'; q('.rtc-l2').textContent = ''; q('.rtc-l3').textContent = ''; }
+    q('.rtc-l1').textContent = `${words.toLocaleString('en')} words, ${chars.toLocaleString('en')} characters (${charsNo.toLocaleString('en')} without spaces). Read silently at ${rw} words a minute: ${dur(rt)}. Said aloud at ${sw}: ${dur(st)}.`;
+    // marked-up view by sweeping range boundaries
+    const view = q('.rtc-view'); view.replaceChildren();
+    const marks: { s: number; e: number; c: string }[] = [];
+    if (A) { A.longSentences.forEach((x) => marks.push({ s: x.start, e: x.end, c: 'rtc-long' })); A.hard.forEach((x) => marks.push({ s: x.start, e: x.end, c: 'rtc-hard' })); A.passive.forEach((x) => marks.push({ s: x.start, e: x.end, c: 'rtc-pv' })); }
+    const cuts = [...new Set([0, text.length, ...marks.flatMap((m) => [m.s, m.e])])].filter((x) => x >= 0 && x <= text.length).sort((a, b) => a - b);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const a = cuts[i], b = cuts[i + 1], cl = [...new Set(marks.filter((m) => m.s <= a && m.e >= b).map((m) => m.c))];
+      if (!cl.length) { frag.append(document.createTextNode(text.slice(a, b))); continue; }
+      const el = document.createElement('mark'); el.className = cl.join(' '); el.textContent = text.slice(a, b); frag.append(el);
+    }
+    view.append(frag);
+    q('.rtc-work').innerHTML = [`Words = ${words.toLocaleString('en')} (runs of letters or digits)`, `Reading time = ${words} / ${rw} words a minute = ${rt.toFixed(2)} minutes = ${dur(rt)}`, `Speaking time = ${words} / ${sw} = ${st.toFixed(2)} minutes = ${dur(st)}`, 'Reading ease = 206.835 - 1.015 x (words per sentence) - 84.6 x (syllables per word)', 'Grade = 0.39 x (words per sentence) + 11.8 x (syllables per word) - 15.59'].map((s) => `<li>${s}</li>`).join('');
+    copy = `${q('.rtc-l1').textContent} ${l2} fibub.com`.replace(/\s+/g, ' ');
+  }
+  root.addEventListener('input', run);
+  q('.rtc-ex').addEventListener('click', () => { box.value = EXAMPLE_TEXT; run(); });
+  q('.rtc-clear').addEventListener('click', () => { box.value = ''; run(); });
+  q('.rtc-copy').addEventListener('click', async () => { if (!copy) return; try { await navigator.clipboard.writeText(copy); } catch { /* ignore */ } const ok = q('.rtc-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  box.value = 'Reading time is how long a person needs to read a piece of text. For an average adult it is about 238 words a minute, so a 1,000 word article takes roughly four minutes. A speech is slower, because people need time to breathe and to let ideas land.';
+  run();
+</script>

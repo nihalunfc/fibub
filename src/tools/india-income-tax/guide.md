@@ -13,7 +13,7 @@ order: 1726
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [canada-income-tax, uk-income-tax, budget-calculator]
+related: [canada-income-tax, uk-income-tax, budget-calculator, tds-on-salary-calculator]
 sources:
   - "Slabs (new regime, old regime by age), 87A rebate, surcharge and 4% Health and Education Cess: Income Tax Department, Tax rates, https://www.incometaxindia.gov.in/w/tax-rates%E2%80%8B (checked 2026-11-10)"
   - "New regime slabs, Rs 75,000 standard deduction and no tax up to Rs 12 lakh (Rs 60,000 rebate): PIB, 1 February 2025, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2098406 (checked 2026-11-10)"

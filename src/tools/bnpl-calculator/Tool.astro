@@ -1,0 +1,123 @@
+---
+// #T1168 BNPL cost
+---
+<div class="tool-ui bn">
+  <section class="panel">
+    <h3>The plan</h3>
+    <div class="q-btns" style="margin-bottom:10px"><button type="button" data-p="4">Pay in 4</button><button type="button" data-p="6">6 months</button><button type="button" data-p="12">12 months</button></div>
+    <div class="q-row">
+      <label>Price of the item <input data-k="price" inputmode="decimal" value="200" /></label>
+      <label>Paid at checkout (% of price) <input data-k="dp" inputmode="decimal" value="25" /></label>
+      <label>Instalments after checkout <input data-k="n" inputmode="numeric" value="3" /></label>
+      <label>Gap between them
+        <select data-k="gap"><option value="14" selected>Every 2 weeks</option><option value="7">Every week</option><option value="30">Every month</option></select>
+      </label>
+    </div>
+  </section>
+  <details class="panel">
+    <summary>Fees and interest (all optional)</summary>
+    <div class="q-row">
+      <label>Interest rate on the plan (% a year) <input data-k="apr" inputmode="decimal" value="0" /></label>
+      <label>Upfront fee (money, at checkout) <input data-k="uf" inputmode="decimal" value="0" /></label>
+      <label>Fee on each instalment (money) <input data-k="fi" inputmode="decimal" value="0" /></label>
+      <label>Missed payments <input data-k="late" inputmode="numeric" value="0" /></label>
+      <label>Late fee each (money) <input data-k="lf" inputmode="decimal" value="7" /></label>
+      <label>Your card's APR to compare (%) <input data-k="card" inputmode="decimal" value="24.99" /></label>
+    </div>
+  </details>
+  <section class="panel" aria-live="polite">
+    <p class="q-big bn-big"></p>
+    <p class="q-say bn-say"></p>
+    <p class="bn-apr"></p>
+    <p class="bn-card"></p>
+    <div class="q-wrap"><table class="bn-t"><thead><tr><th>When</th><th>You pay</th><th>What</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <div class="q-btns"><button type="button" class="q-main bn-copy">Copy result</button><button type="button" class="bn-csv">Download payments (CSV)</button><button type="button" class="bn-reset">Reset</button></div>
+  <p class="q-fine">The effective APR is the yearly rate that makes the price equal to all the payments you make (an IRR on the cash flows, with days counted out of 365). Money amounts can be in any currency. Plans differ by provider, so check the terms you are offered. Nothing you type leaves this page.</p>
+</div>
+
+
+<style is:inline>
+  .bn { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bn .panel { padding: 16px; }
+  .bn h3 { font-size: 16px; margin: 0 0 10px; }
+  .bn .q-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .bn label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bn input, .bn select, .bn textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bn input:focus, .bn select:focus, .bn textarea:focus { border-color: var(--accent); outline: none; }
+  .bn .q-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bn button, .bn .q-file { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bn button.q-main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .bn .q-big { font-size: 24px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .bn .q-say, .bn .q-small { color: var(--muted); font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
+  .bn .q-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .bn p { margin: 4px 0; overflow-wrap: anywhere; }
+  .bn .q-wrap { overflow-x: auto; }
+  .bn table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bn th, .bn td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .bn tr.q-best td { font-weight: 700; background: var(--accent-soft); }
+  .bn details summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .bn .q-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .bn .q-ck input { width: auto; }
+
+</style>
+
+<script>
+  import { fmt, fmtN, num, copyText, downloadCsv } from '../../lib/money/quick';
+  const root = document.querySelector('.bn') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let copy = '', csv: unknown[][] = [];
+  // yearly effective rate (as a fraction) from cash flows: price received now, payments later; null = off the scale
+  const irr = (price: number, flows: [number, number][]): number | null => {
+    const pv = (x: number) => flows.reduce((a, [d, c]) => a + c * Math.exp(-x * d / 365), 0);
+    if (pv(0) <= price + 0.005) return 0;
+    if (pv(60) >= price) return null;
+    let lo = 0, hi = 60;
+    for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (pv(mid) > price) lo = mid; else hi = mid; }
+    return Math.exp((lo + hi) / 2) - 1;
+  };
+  const clearAll = (m: string) => { q('bn-big').textContent = ''; q('bn-say').textContent = m; q('bn-apr').textContent = ''; q('bn-card').textContent = ''; (q('bn-t').querySelector('tbody') as HTMLElement).innerHTML = ''; copy = ''; csv = []; };
+  const calc = () => {
+    const price = num(el('price').value), dpp = num(el('dp').value), n = num(el('n').value), gap = Number(el('gap').value);
+    const apr = num(el('apr').value), uf = num(el('uf').value), fi = num(el('fi').value), late = num(el('late').value), lf = num(el('lf').value), card = num(el('card').value);
+    if (!(price > 0)) return clearAll('Type the price (a number more than 0).');
+    if (!(dpp >= 0 && dpp <= 100)) return clearAll('The checkout payment is a percent from 0 to 100.');
+    if (!Number.isInteger(n) || n < 0 || n > 120) return clearAll('Instalments after checkout is a whole number from 0 to 120.');
+    for (const v of [apr, uf, fi, lf, card]) if (!Number.isFinite(v) || v < 0) return clearAll('Rates and fees must be numbers, 0 or more.');
+    if (apr > 1000 || card > 1000) return clearAll('Those rates look too large. Use 1,000% or less.');
+    if (!Number.isInteger(late) || late < 0 || late > n + 1) return clearAll('Missed payments is a whole number, no more than the number of payments.');
+    const down = price * dpp / 100, F = price - down;
+    const i = apr / 100 * gap / 365;
+    let A = n === 0 ? 0 : i > 0 ? F * i / (1 - Math.pow(1 + i, -n)) : F / n;
+    if (n === 0 && F > 0.005) return clearAll('With no instalments the whole price is paid at checkout: set "Paid at checkout" to 100.');
+    const flows: [number, number][] = []; const rows: [string, number, string][] = [];
+    const cf0 = down + uf;
+    if (cf0 > 0) { flows.push([0, cf0]); rows.push(['Checkout', cf0, uf > 0 ? `${fmt(down)} down + ${fmt(uf)} fee` : 'Paid at checkout']); }
+    for (let k = 1; k <= n; k++) { const amt = A + fi; flows.push([gap * k, amt]); rows.push([`Day ${gap * k}`, amt, fi > 0 ? `${fmt(A)} + ${fmt(fi)} fee` : 'Instalment']); }
+    const lateTotal = late * lf;
+    if (lateTotal > 0) { const d = gap * Math.max(n, 1) + 7; flows.push([d, lateTotal]); rows.push([`Day ${d}`, lateTotal, `${late} late fee${late === 1 ? '' : 's'}`]); }
+    const total = flows.reduce((a, [, c]) => a + c, 0), cost = total - price;
+    const r = irr(price, flows);
+    // the same purchase on a card: equal principal payments on the same dates, daily interest in between
+    const dates = flows.filter(([d]) => !(d > gap * n)).map(([d]) => d);
+    let bal = price, prev = 0, cardInt = 0; const share = dates.length ? price / dates.length : 0;
+    for (const d of dates) { cardInt += bal * card / 100 * (d - prev) / 365; prev = d; bal -= share; }
+    q('bn-big').textContent = cost > 0.005 ? `This plan costs ${fmt(cost)} extra` : 'No extra cost with these numbers';
+    q('bn-say').textContent = `You pay ${fmt(total)} in total for a ${fmt(price)} item${cost > 0.005 ? ` (${fmtN(cost / price * 100, 1)}% more)` : ''}.`;
+    q('bn-apr').textContent = r === null ? 'Effective APR: over 100,000% (the fees are very large for how little is financed).' : `Effective APR: ${fmtN(r * 100, r > 10 ? 0 : 1)}%${r === 0 ? ' (the plan is interest-free)' : ''}.`;
+    q('bn-card').textContent = `On a card at ${fmtN(card, 2)}% APR, paying the same amounts of principal on the same dates would cost about ${fmt(cardInt)} in interest${cost > cardInt + 0.005 ? '; this plan costs more than that.' : cost < cardInt - 0.005 ? '; this plan costs less than that.' : '.'}`;
+    const tb = q('bn-t').querySelector('tbody') as HTMLElement; tb.innerHTML = '';
+    for (const [w, a, what] of rows) { const tr = document.createElement('tr'); for (const x of [w, fmt(a), what]) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } tb.append(tr); }
+    copy = `${q('bn-big').textContent}. ${q('bn-say').textContent} ${q('bn-apr').textContent} ${q('bn-card').textContent}`;
+    csv = [['When', 'Amount', 'What'], ...rows.map((x) => [x[0], x[1].toFixed(2), x[2]])];
+  };
+  calc(); root.addEventListener('input', calc);
+  const set = (d: Record<string, string>) => { for (const k in d) el(k).value = d[k]; calc(); };
+  const base = { price: '200', dp: '25', n: '3', gap: '14', apr: '0', uf: '0', fi: '0', late: '0', lf: '7', card: '24.99' };
+  root.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { const p = (b as HTMLElement).dataset.p; set(p === '4' ? { dp: '25', n: '3', gap: '14', apr: '0' } : p === '6' ? { dp: '0', n: '6', gap: '30', apr: '15' } : { dp: '0', n: '12', gap: '30', apr: '15' }); }));
+  q('bn-copy').addEventListener('click', (e) => { if (copy) copyText(copy, e.currentTarget as HTMLElement); });
+  q('bn-csv').addEventListener('click', () => { if (csv.length) downloadCsv('bnpl-payments.csv', csv); });
+  q('bn-reset').addEventListener('click', () => set(base));
+
+</script>

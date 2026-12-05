@@ -1,0 +1,113 @@
+---
+// #T1095 Robots txt maker
+---
+<div class="tool-ui rb">
+  <section class="panel">
+    <h2>1. Your site</h2>
+    <label class="rb-lab">Site address
+      <input data-k="site" type="text" value="https://example.com" spellcheck="false" autocomplete="off" inputmode="url" />
+    </label>
+    <label class="rb-chk"><input data-k="allowAll" type="checkbox" /> Let every crawler see everything (no Disallow lines)</label>
+    <div class="rb-grid">
+      <label class="rb-lab">Keep crawlers out of these paths (one per line)
+        <textarea data-k="dis" rows="4" spellcheck="false">/admin/
+/tmp/</textarea>
+      </label>
+      <label class="rb-lab">Always allow these paths (one per line, optional)
+        <textarea data-k="alw" rows="4" spellcheck="false" placeholder="/admin/help/"></textarea>
+      </label>
+    </div>
+    <div class="rb-grid">
+      <label class="rb-lab">Crawl delay in seconds (0 = none)
+        <input data-k="delay" type="number" min="0" step="1" value="0" inputmode="numeric" />
+      </label>
+      <label class="rb-lab">Sitemap address
+        <input data-k="smap" type="text" spellcheck="false" autocomplete="off" placeholder="filled in from the site address" />
+      </label>
+    </div>
+    <label class="rb-chk"><input data-k="ai" type="checkbox" /> Ask known AI-training crawlers to stay out (GPTBot, ClaudeBot, CCBot, Google-Extended and more)</label>
+    <p class="rb-note">What it does: this is a request, not a lock. Well-behaved crawlers obey it; bad ones may not. Never use it to hide private pages.</p>
+  </section>
+
+  <section class="panel">
+    <h2>robots.txt</h2>
+    <textarea class="rb-out rb-robots" rows="9" readonly spellcheck="false"></textarea>
+    <div class="rb-btns"><button class="btn secondary" type="button" data-copy="robots">Copy</button><button class="btn" type="button" data-dl="robots">Download robots.txt</button></div>
+    <p class="rb-say rb-say1" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h2>2. Pages for sitemap.xml</h2>
+    <label class="rb-lab">One page per line: address, then an optional date (YYYY-MM-DD) and priority (0 to 1)
+      <textarea data-k="urls" rows="6" spellcheck="false">/ 2026-12-01 1.0
+/about/ 2026-11-15 0.8
+/blog/first-post/ 2026-12-03 0.6</textarea>
+    </label>
+    <div class="rb-grid">
+      <label class="rb-lab">Priority for lines without one
+        <select data-k="dpri"><option value="">Leave out</option><option>1.0</option><option>0.8</option><option>0.5</option><option>0.3</option></select>
+      </label>
+      <label class="rb-lab">How often pages change (a hint only)
+        <select data-k="freq"><option value="">Leave out</option><option>daily</option><option>weekly</option><option>monthly</option><option>yearly</option></select>
+      </label>
+      <label class="rb-lab">Date for lines without one
+        <input data-k="dmod" type="text" placeholder="YYYY-MM-DD" spellcheck="false" inputmode="numeric" />
+      </label>
+    </div>
+    <textarea class="rb-out rb-sitemap" rows="10" readonly spellcheck="false"></textarea>
+    <div class="rb-btns"><button class="btn secondary" type="button" data-copy="sitemap">Copy</button><button class="btn" type="button" data-dl="sitemap">Download sitemap.xml</button></div>
+    <p class="rb-say rb-say2" aria-live="polite"></p>
+  </section>
+</div>
+
+<style is:inline>
+  .rb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 32px; }
+  .rb h2 { font-size: 19px; margin: 0 0 8px; }
+  .rb-lab { display: grid; gap: 6px; font-weight: 600; min-width: 0; }
+  .rb input[type=text], .rb input[type=number], .rb textarea, .rb select { font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; min-width: 0; }
+  .rb textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+  .rb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+  .rb-chk { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; min-height: 44px; }
+  .rb-chk input { margin-top: 4px; width: 20px; height: 20px; flex: none; }
+  .rb-note, .rb-say { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .rb-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .rb-btns .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { buildRobots, buildSitemap, cleanPaths, normaliseSite, parseUrls } from '../../lib/web/robots';
+  const root = document.querySelector('.rb') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const outR = root.querySelector('.rb-robots') as HTMLTextAreaElement;
+  const outS = root.querySelector('.rb-sitemap') as HTMLTextAreaElement;
+  const say1 = root.querySelector('.rb-say1') as HTMLElement, say2 = root.querySelector('.rb-say2') as HTMLElement;
+  let smapTouched = false;
+  const update = () => {
+    const site = normaliseSite(el('site').value);
+    if (!smapTouched) el('smap').placeholder = site ? site + '/sitemap.xml' : 'https://example.com/sitemap.xml';
+    const delay = Number(el('delay').value);
+    say1.textContent = !site ? 'Type your site address (like https://example.com) to add the Sitemap line.' : delay < 0 || isNaN(delay) ? 'Crawl delay must be 0 or more.' : 'Save this as robots.txt in the top folder of your site. Google ignores Crawl-delay; Bing and some others obey it.';
+    outR.value = buildRobots({
+      site, allowAll: el('allowAll').checked, disallow: cleanPaths(el('dis').value), allow: cleanPaths(el('alw').value),
+      crawlDelay: delay > 0 ? delay : 0, blockAi: el('ai').checked,
+      sitemapUrl: (el('smap').value.trim() || (site ? site + '/sitemap.xml' : '')),
+    });
+    const r = parseUrls(el('urls').value, site, el('dpri').value, el('freq').value, el('dmod').value.trim());
+    outS.value = buildSitemap(r.entries);
+    say2.textContent = (r.entries.length ? `${r.entries.length} page${r.entries.length === 1 ? '' : 's'} listed. ` : 'Add at least one page to make a sitemap. ') + r.problems.slice(0, 3).join(' ');
+  };
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).dataset.k === 'smap') smapTouched = true; update(); });
+  root.addEventListener('change', update);
+  root.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b) return;
+    const which = b.dataset.copy || b.dataset.dl; const area = which === 'robots' ? outR : outS;
+    if (b.dataset.copy) {
+      try { await navigator.clipboard.writeText(area.value); b.textContent = 'Copied'; } catch { area.select(); document.execCommand('copy'); b.textContent = 'Copied'; }
+      setTimeout(() => (b.textContent = 'Copy'), 1500);
+    } else if (b.dataset.dl) {
+      const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([area.value], { type: which === 'robots' ? 'text/plain' : 'application/xml' }));
+      a.href = u; a.download = which === 'robots' ? 'robots.txt' : 'sitemap.xml'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+    }
+  });
+  update();
+</script>

@@ -1,0 +1,122 @@
+---
+// #T1109 Discount calculator. Maths in src/lib/money3/discount.ts.
+---
+<div class="tool-ui dc">
+  <div class="dc-seg" role="group" aria-label="What to work out">
+    <button type="button" data-m="off" aria-pressed="true">% or amount off</button>
+    <button type="button" data-m="bx" aria-pressed="false">Buy X get Y</button>
+  </div>
+  <section class="panel">
+    <div class="dc-row">
+      <label>Currency symbol <input data-k="sym" value="" placeholder="e.g. $ or Rs." maxlength="5" /></label>
+      <label><span class="dc-pl">Original price</span> <input data-k="price" inputmode="decimal" value="100" /></label>
+      <label>Tax rate % (added after the discount) <input data-k="tax" inputmode="decimal" placeholder="0" /></label>
+    </div>
+    <div class="dc-off">
+      <p class="dc-small">Each discount is taken off the price left by the one before it. Leave a row empty to skip it.</p>
+      <div class="dc-row">
+        <label>Discount 1 <span class="dc-pair"><input data-k="v1" inputmode="decimal" value="20" /><select data-k="t1"><option value="pct">%</option><option value="amt">amount</option></select></span></label>
+        <label>Discount 2 <span class="dc-pair"><input data-k="v2" inputmode="decimal" placeholder="optional" /><select data-k="t2"><option value="pct">%</option><option value="amt">amount</option></select></span></label>
+        <label>Discount 3 <span class="dc-pair"><input data-k="v3" inputmode="decimal" placeholder="optional" /><select data-k="t3"><option value="pct">%</option><option value="amt">amount</option></select></span></label>
+      </div>
+    </div>
+    <div class="dc-bx" hidden>
+      <div class="dc-row">
+        <label>Buy (items) <input data-k="buy" inputmode="numeric" value="2" /></label>
+        <label>Get (more items) <input data-k="get" inputmode="numeric" value="1" /></label>
+        <label>Those extra items are % off <input data-k="gpct" inputmode="decimal" value="100" /></label>
+      </div>
+      <p class="dc-small">"Buy 2 get 1 free" is 2, 1 and 100% off. "Buy 1 get 1 half price" is 1, 1 and 50% off.</p>
+    </div>
+  </section>
+  <section class="panel dc-res" aria-live="polite">
+    <p class="dc-big dc-main"></p>
+    <p class="dc-line dc-save"></p>
+    <p class="dc-line dc-tax"></p>
+    <ol class="dc-steps"></ol>
+    <p class="dc-say"></p>
+    <div class="dc-btns"><button type="button" class="dc-copy">Copy result</button></div>
+  </section>
+  <p class="dc-fine">Stacked discounts are not added: 20% then 10% is 28% off, not 30%. Tax is worked on the price after the discount. Check the shop's own terms. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dc .panel { padding: 16px; }
+  .dc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 8px; }
+  .dc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dc input, .dc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dc input:focus, .dc select:focus { border-color: var(--accent); outline: none; }
+  .dc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .dc-small, .dc-say, .dc-fine { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .dc-fine { margin: 0; }
+  .dc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .dc-big { font-size: 26px; font-weight: 700; }
+  .dc-steps { margin: 8px 0; padding-left: 20px; font-size: 14px; }
+  .dc button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dc-seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dc-seg button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+
+<script>
+  import { stack, bxgy, withTax, type Step } from '../../lib/money3/discount';
+  const root = document.querySelector('.dc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  let mode = 'off', summary = '';
+  const n = (v: number) => { const s = el('sym').value.trim(); return (s ? s + (/[A-Za-z.]$/.test(s) ? ' ' : '') : '') + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  const pc = (v: number) => `${+v.toFixed(2)}%`;
+  const clear = (m: string) => { ['dc-main', 'dc-save', 'dc-tax'].forEach((c) => (out(c).textContent = '')); out('dc-steps').innerHTML = ''; out('dc-say').textContent = m; summary = ''; };
+
+  const calc = () => {
+    (root.querySelector('.dc-off') as HTMLElement).hidden = mode !== 'off';
+    (root.querySelector('.dc-bx') as HTMLElement).hidden = mode !== 'bx';
+    root.querySelectorAll('.dc-seg button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === mode)));
+    out('dc-pl').textContent = mode === 'bx' ? 'Price of one item' : 'Original price';
+    const price = num(el('price').value), tax = el('tax').value.trim() === '' ? 0 : num(el('tax').value);
+    if (!Number.isFinite(price) || price <= 0) return clear('Type the price (a number more than 0).');
+    if (price > 1e12) return clear('That price is too big to work with.');
+    if (!Number.isFinite(tax) || tax < 0 || tax > 100) return clear('Type a tax rate between 0 and 100, or leave it empty.');
+    let after: number, saved: number, eff: number, stepsHtml = '', note = '', head = '';
+    if (mode === 'off') {
+      const steps: Step[] = [];
+      for (const i of [1, 2, 3]) {
+        const raw = el('v' + i).value;
+        if (raw.trim() === '') continue;
+        const v = num(raw), kind = el('t' + i).value as 'pct' | 'amt';
+        if (!Number.isFinite(v) || v < 0) return clear(`Discount ${i} must be a number, 0 or more.`);
+        if (kind === 'pct' && v > 100) return clear(`Discount ${i} cannot be more than 100%.`);
+        steps.push({ kind, value: v });
+      }
+      const r = stack(price, steps);
+      after = r.final; saved = r.saved; eff = r.effective;
+      stepsHtml = r.steps.map((s, i) => `<li>Take off ${n(s.off)}: ${n(s.after)}</li>`).join('');
+      if (r.capped) note = 'The discount is bigger than the price, so the price stops at 0.';
+      else if (r.steps.length > 1) note = `Together your ${r.steps.length} discounts are ${pc(eff)} off, not simply added up.`;
+      head = `You pay ${n(after)}`;
+    } else {
+      const buy = num(el('buy').value), get = num(el('get').value), g = num(el('gpct').value);
+      if (!Number.isInteger(buy) || buy < 1) return clear('Buy must be a whole number, 1 or more.');
+      if (!Number.isInteger(get) || get < 1) return clear('Get must be a whole number, 1 or more.');
+      if (!Number.isFinite(g) || g < 0 || g > 100) return clear('The % off for the extra items must be between 0 and 100.');
+      if (buy + get > 100000) return clear('That is too many items.');
+      const r = bxgy(price, buy, get, g);
+      after = r.pay; saved = r.saved; eff = r.effective;
+      head = `${r.items} items cost ${n(after)}`;
+      stepsHtml = `<li>Without the offer: ${r.items} × ${n(price)} = ${n(r.full)}</li><li>Each item works out at ${n(r.each)}</li>`;
+      note = `That is ${pc(eff)} off overall.`;
+    }
+    const t = withTax(after, tax);
+    out('dc-main').textContent = head;
+    out('dc-save').textContent = `You save ${n(saved)} (${pc(eff)} off ${n(mode === 'off' ? price : after + saved)})`;
+    out('dc-tax').textContent = tax > 0 ? `Plus ${pc(tax)} tax of ${n(t.tax)}: total to pay ${n(t.total)}` : '';
+    out('dc-steps').innerHTML = stepsHtml;
+    out('dc-say').textContent = note;
+    summary = [head, out('dc-save').textContent, out('dc-tax').textContent].filter(Boolean).join('\n');
+  };
+  root.addEventListener('input', calc);
+  root.querySelectorAll('.dc-seg button').forEach((b) => b.addEventListener('click', () => { mode = (b as HTMLElement).dataset.m!; calc(); }));
+  out('dc-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>
