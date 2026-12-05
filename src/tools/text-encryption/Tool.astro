@@ -1,0 +1,114 @@
+---
+// #T1130 Text encryption
+
+---
+<div class="tool-ui te">
+  <section class="panel warn">
+    <p><b>Remember your passphrase.</b> There is no way to get it back. fibub never sees it and keeps no copy, so if you lose it, the locked text is gone for good.</p>
+  </section>
+  <section class="panel">
+    <div class="btns" role="group" aria-label="What to do">
+      <button type="button" class="btn m on" data-m="lock">Lock text</button>
+      <button type="button" class="btn m" data-m="unlock">Unlock text</button>
+    </div>
+    <label><span class="l1">Text to lock</span>
+      <textarea class="in" rows="6" spellcheck="false" autocomplete="off">Meet at 6 pm at the old bridge. Bring the keys.</textarea>
+    </label>
+    <label>Passphrase
+      <input type="password" class="pw" autocomplete="new-password" spellcheck="false" placeholder="At least 12 characters, or four random words" />
+    </label>
+    <label class="pw2l">Type the passphrase again
+      <input type="password" class="pw2" autocomplete="new-password" spellcheck="false" />
+    </label>
+    <label class="chk"><input type="checkbox" class="show" /> Show the passphrase</label>
+    <p class="hint hintpw"></p>
+    <div class="btns"><button type="button" class="btn go on">Lock it</button><button type="button" class="btn clr">Clear everything</button></div>
+    <p class="hint">Locked with AES-256-GCM. The key comes from your passphrase with PBKDF2 (SHA-256, 600,000 rounds) and a random salt, so the same text locks to a different string every time. All of this happens in your browser, and nothing is sent or saved. For a strong passphrase, try <a href="/everyday/password-generator/">the password generator</a>.</p>
+  </section>
+  <p class="say" aria-live="polite"></p>
+  <section class="panel resbox" hidden>
+    <div class="bar"><h3 class="rh">Locked text</h3><span class="btns">
+      <button type="button" class="btn copy">Copy result</button>
+      <button type="button" class="btn dl">Download .txt</button></span></div>
+    <textarea class="out" rows="6" readonly spellcheck="false"></textarea>
+  </section>
+</div>
+
+<style is:inline>
+  .te { display: grid; gap: 14px; margin-bottom: 32px; }
+  .te .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .te h3 { margin: 0; font-size: 16px; }
+  .te label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .te textarea, .te select, .te input[type=text], .te input[type=number], .te input[type=password], .te input:not([type]) { font: inherit; font-size: 14px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; }
+  .te textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; min-height: 0; }
+  .te textarea:focus, .te select:focus, .te input:focus { border-color: var(--accent); outline: none; }
+  .te .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+  .te .opts select { width: auto; }
+  .te .chk { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 44px; }
+  .te .chk input { width: auto; min-height: 0; }
+  .te .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .te .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .te .btn:hover { border-color: var(--accent); }
+  .te .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .te .hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .te .say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .te .say.err { color: var(--bad); }
+  .te .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .te pre.out { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+  .te .tblwrap { overflow-x: auto; max-width: 100%; }
+  .te table { border-collapse: collapse; font-size: 13px; }
+  .te th, .te td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; overflow-wrap: anywhere; }
+  .te .warn { border-color: var(--bad); border-width: 2px; }
+  .te .warn p { margin: 0; }
+  .te .out { word-break: break-all; }
+  .te [hidden] { display: none; }
+  .te .hintpw.weak { color: var(--bad); }
+</style>
+
+<script>
+  import { lock, unlock, passHint, ITER } from '../../lib/dev/crypt';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.te') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLTextAreaElement>('.in'), pw = $<HTMLInputElement>('.pw'), pw2 = $<HTMLInputElement>('.pw2'), say = $('.say'), out = $<HTMLTextAreaElement>('.out'), box = $('.resbox');
+  let mode = 'lock'; let busy = false;
+  const secure = !!(globalThis.crypto && crypto.subtle);
+  function setMode(m: string) {
+    mode = m; root.querySelectorAll('.m').forEach((x) => x.classList.toggle('on', (x as HTMLElement).dataset.m === m));
+    $('.l1').textContent = m === 'lock' ? 'Text to lock' : 'Locked text to open (starts with fibub1.)';
+    $('.pw2l').hidden = m !== 'lock'; $('.go').textContent = m === 'lock' ? 'Lock it' : 'Unlock it';
+    inp.value = ''; out.value = ''; box.hidden = true; say.className = 'say'; say.textContent = '';
+    $('.hintpw').textContent = ''; pw.value = ''; pw2.value = '';
+  }
+  function hint() { const h = passHint(pw.value); const e = $('.hintpw'); e.textContent = mode === 'lock' ? h.text : ''; e.classList.toggle('weak', h.level === 'weak'); }
+  async function go() {
+    if (busy) return;
+    if (!secure) { say.className = 'say err'; say.textContent = 'This browser cannot do the secure maths needed here. Try a recent browser on an https page.'; return; }
+    const text = inp.value;
+    if (!text.trim()) { say.className = 'say err'; say.textContent = mode === 'lock' ? 'Type the text you want to lock.' : 'Paste the locked text (it starts with fibub1.).'; return; }
+    if (!pw.value) { say.className = 'say err'; say.textContent = 'Type a passphrase.'; return; }
+    if (mode === 'lock' && pw.value !== pw2.value) { say.className = 'say err'; say.textContent = 'The two passphrases are not the same. Type them again.'; return; }
+    busy = true; say.className = 'say'; say.textContent = 'Working... (this takes a moment on purpose, it makes guessing harder)';
+    await new Promise((r) => setTimeout(r, 20));
+    try {
+      if (mode === 'lock') {
+        out.value = await lock(text, pw.value); $('.rh').textContent = 'Locked text';
+        say.textContent = `Locked. Keep the passphrase safe: it cannot be recovered. The result is ${out.value.length} characters.`;
+      } else {
+        const r = await unlock(text, pw.value);
+        if (r.ok) { out.value = r.text; $('.rh').textContent = 'Unlocked text'; say.textContent = `Unlocked: ${r.text.length} characters.`; }
+        else { out.value = ''; box.hidden = true; say.className = 'say err'; say.textContent = r.why === 'format' ? 'That does not look like text locked here. It should start with fibub1. and be copied whole.' : 'Could not unlock. The passphrase is wrong, or the text was changed.'; return; }
+      }
+      box.hidden = false;
+    } catch { say.className = 'say err'; say.textContent = 'Something went wrong while working with the text.'; }
+    finally { busy = false; }
+  }
+  root.querySelectorAll<HTMLElement>('.m').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m!)));
+  $('.show').addEventListener('input', (e) => { const t = (e.target as HTMLInputElement).checked ? 'text' : 'password'; pw.type = t; pw2.type = t; });
+  pw.addEventListener('input', hint);
+  $('.go').addEventListener('click', go);
+  $('.clr').addEventListener('click', () => { inp.value = ''; out.value = ''; pw.value = ''; pw2.value = ''; box.hidden = true; say.className = 'say'; say.textContent = 'Everything on this page has been cleared.'; $('.hintpw').textContent = ''; });
+  $('.copy').addEventListener('click', () => { if (out.value) copyText(out.value, say); });
+  $('.dl').addEventListener('click', () => { if (out.value) saveText(mode === 'lock' ? 'locked.txt' : 'unlocked.txt', out.value, 'text/plain'); });
+  void ITER;
+</script>

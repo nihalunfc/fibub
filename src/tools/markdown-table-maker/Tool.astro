@@ -1,0 +1,144 @@
+---
+// #T1129 Markdown table maker
+
+---
+<div class="tool-ui mm">
+  <section class="panel">
+    <h3>Your table</h3>
+    <p class="hint">Type in the boxes. You can also paste cells copied from Excel, Google Sheets or a CSV into any box, and they spread out.</p>
+    <div class="gridwrap"><table class="grid"></table></div>
+    <div class="btns">
+      <button type="button" class="btn addr">Add row</button>
+      <button type="button" class="btn addc">Add column</button>
+      <button type="button" class="btn clr">Clear table</button>
+      <button type="button" class="btn ex">Example</button>
+    </div>
+    <details>
+      <summary>Paste a table or Markdown to load it</summary>
+      <label>Paste Excel cells, CSV, or an existing Markdown table
+        <textarea class="imp" rows="5" spellcheck="false" placeholder="| Name | Qty |&#10;| --- | ---: |&#10;| Apple | 3 |"></textarea>
+      </label>
+      <div class="btns"><button type="button" class="btn load">Load into the grid</button></div>
+    </details>
+  </section>
+  <p class="say" aria-live="polite"></p>
+  <section class="panel">
+    <div class="opts">
+      <div class="btns" role="group" aria-label="Output format">
+        <button type="button" class="btn f on" data-f="md">Markdown</button>
+        <button type="button" class="btn f" data-f="html">HTML</button>
+        <button type="button" class="btn f" data-f="tex">LaTeX</button>
+      </div>
+      <label class="chk"><input type="checkbox" class="hdr" checked /> First row is the header</label>
+      <label class="chk"><input type="checkbox" class="pad" checked /> Line up the columns (Markdown)</label>
+    </div>
+    <div class="bar"><h3 class="oh">Markdown</h3><span class="btns">
+      <button type="button" class="btn copy">Copy</button>
+      <button type="button" class="btn dl">Download</button></span></div>
+    <pre class="out"></pre>
+  </section>
+</div>
+
+<style is:inline>
+  .mm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mm .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .mm h3 { margin: 0; font-size: 16px; }
+  .mm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .mm textarea, .mm select, .mm input[type=text], .mm input[type=number], .mm input[type=password], .mm input:not([type]) { font: inherit; font-size: 14px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; }
+  .mm textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; min-height: 0; }
+  .mm textarea:focus, .mm select:focus, .mm input:focus { border-color: var(--accent); outline: none; }
+  .mm .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+  .mm .opts select { width: auto; }
+  .mm .chk { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 44px; }
+  .mm .chk input { width: auto; min-height: 0; }
+  .mm .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mm .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .mm .btn:hover { border-color: var(--accent); }
+  .mm .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .mm .hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .mm .say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .mm .say.err { color: var(--bad); }
+  .mm .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .mm pre.out { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+  .mm .tblwrap { overflow-x: auto; max-width: 100%; }
+  .mm table { border-collapse: collapse; font-size: 13px; }
+  .mm th, .mm td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; overflow-wrap: anywhere; }
+  .mm .gridwrap { overflow-x: auto; max-width: 100%; }
+  .mm .grid { border-collapse: collapse; }
+  .mm .grid td, .mm .grid th { border: 1px solid var(--line); padding: 2px; }
+  .mm .grid input[type=text] { min-width: 96px; width: 100%; border-radius: 6px; padding: 6px 8px; min-height: 40px; }
+  .mm .grid select { min-height: 36px; padding: 4px 6px; border-radius: 6px; font-size: 13px; }
+  .mm .grid .x { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; min-width: 44px; min-height: 40px; }
+  .mm .grid tr.h td { background: var(--surface); }
+  .mm details { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 12px; display: grid; gap: 10px; }
+  .mm summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+  .mm .opts { align-items: center; }
+</style>
+
+<script>
+  import { parseTable, toMarkdown, toHtml, toLatex, type Grid, type Align } from '../../lib/dev/mdtable';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.mm') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const gridEl = $('.grid'), say = $('.say'), out = $('.out');
+  const EX: Grid = { cells: [['Tool', 'Runs in', 'Price'], ['PDF merge', 'Browser', 'Free'], ['EMI calculator', 'Browser', 'Free'], ['Word counter', 'Browser', 'Free']], aligns: ['l', 'c', 'r'] };
+  let g: Grid = JSON.parse(JSON.stringify(EX));
+  let fmt = 'md', result = '';
+  const MAX_R = 500, MAX_C = 40;
+  function draw() {
+    gridEl.innerHTML = '';
+    const w = g.aligns.length;
+    const h = document.createElement('tr'); h.className = 'h';
+    h.append(document.createElement('td'));
+    g.aligns.forEach((a, c) => {
+      const td = document.createElement('td'); const s = document.createElement('select'); s.setAttribute('aria-label', `Alignment of column ${c + 1}`);
+      [['n', 'Auto'], ['l', 'Left'], ['c', 'Centre'], ['r', 'Right']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; if (v === a) o.selected = true; s.append(o); });
+      s.addEventListener('change', () => { g.aligns[c] = s.value as Align; render(); });
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = 'Remove'; x.setAttribute('aria-label', `Remove column ${c + 1}`);
+      x.addEventListener('click', () => { if (w <= 1) { say.textContent = 'A table needs at least one column.'; return; } g.aligns.splice(c, 1); g.cells.forEach((r) => r.splice(c, 1)); draw(); render(); });
+      td.append(s, x); h.append(td);
+    });
+    gridEl.append(h);
+    g.cells.forEach((row, r) => {
+      const tr = document.createElement('tr');
+      const rm = document.createElement('td'); const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = 'x'; x.setAttribute('aria-label', `Remove row ${r + 1}`);
+      x.addEventListener('click', () => { if (g.cells.length <= 1) { say.textContent = 'A table needs at least one row.'; return; } g.cells.splice(r, 1); draw(); render(); });
+      rm.append(x); tr.append(rm);
+      row.forEach((v, c) => {
+        const td = document.createElement('td'); const i = document.createElement('input'); i.type = 'text'; i.value = v; i.setAttribute('aria-label', `Row ${r + 1}, column ${c + 1}`);
+        i.addEventListener('input', () => { g.cells[r][c] = i.value; render(); });
+        i.addEventListener('paste', (e) => {
+          const t = e.clipboardData?.getData('text') || '';
+          if (!/[\t\n]/.test(t.trim())) return;
+          const p = parseTable(t); if (!p) return; e.preventDefault();
+          p.cells.forEach((pr, dr) => pr.forEach((pv, dc) => { const rr = r + dr, cc = c + dc; if (rr >= MAX_R || cc >= MAX_C) return; while (g.cells.length <= rr) g.cells.push(Array(g.aligns.length).fill('')); while (g.aligns.length <= cc) { g.aligns.push(p.aligns[dc] || 'n'); g.cells.forEach((q) => q.push('')); } g.cells[rr][cc] = pv; }));
+          draw(); render();
+        });
+        td.append(i); tr.append(td);
+      });
+      gridEl.append(tr);
+    });
+  }
+  function render() {
+    const header = $<HTMLInputElement>('.hdr').checked, pad = $<HTMLInputElement>('.pad').checked;
+    result = fmt === 'md' ? toMarkdown(g, header, pad) : fmt === 'html' ? toHtml(g, header) : toLatex(g, header);
+    out.textContent = result; $('.oh').textContent = fmt === 'md' ? 'Markdown' : fmt === 'html' ? 'HTML' : 'LaTeX (needs no extra package)';
+    const empty = g.cells.every((r) => r.every((v) => !v.trim()));
+    say.textContent = empty ? 'The table is empty. Type in the boxes above.' : `${g.cells.length} row${g.cells.length === 1 ? '' : 's'} by ${g.aligns.length} column${g.aligns.length === 1 ? '' : 's'}${header ? ', the first row is the header' : ''}.`;
+  }
+  $('.addr').addEventListener('click', () => { if (g.cells.length >= MAX_R) { say.textContent = `That is the most rows this page keeps (${MAX_R}).`; return; } g.cells.push(Array(g.aligns.length).fill('')); draw(); render(); });
+  $('.addc').addEventListener('click', () => { if (g.aligns.length >= MAX_C) { say.textContent = `That is the most columns this page keeps (${MAX_C}).`; return; } g.aligns.push('n'); g.cells.forEach((r) => r.push('')); draw(); render(); });
+  $('.clr').addEventListener('click', () => { g = { cells: [['', '', ''], ['', '', ''], ['', '', '']], aligns: ['n', 'n', 'n'] }; draw(); render(); });
+  $('.ex').addEventListener('click', () => { g = JSON.parse(JSON.stringify(EX)); draw(); render(); });
+  $('.load').addEventListener('click', () => {
+    const p = parseTable($<HTMLTextAreaElement>('.imp').value);
+    if (!p) { say.textContent = 'Paste a table first: cells copied from Excel, CSV text, or a Markdown table.'; return; }
+    if (p.cells.length > MAX_R || p.aligns.length > MAX_C) { say.textContent = `That table is too big (limit ${MAX_R} rows and ${MAX_C} columns).`; return; }
+    g = p; draw(); render();
+  });
+  root.querySelectorAll<HTMLElement>('.f').forEach((b) => b.addEventListener('click', () => { fmt = b.dataset.f!; root.querySelectorAll('.f').forEach((x) => x.classList.toggle('on', x === b)); render(); }));
+  root.querySelectorAll('.hdr,.pad').forEach((e) => e.addEventListener('input', render));
+  $('.copy').addEventListener('click', () => copyText(result, say));
+  $('.dl').addEventListener('click', () => saveText(fmt === 'md' ? 'table.md' : fmt === 'html' ? 'table.html' : 'table.tex', result, 'text/plain'));
+  draw(); render();
+</script>

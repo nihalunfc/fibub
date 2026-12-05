@@ -12,7 +12,7 @@ order: 568
 icon: table
 works: offline
 updated: 2026-11-09
-related: [sql-playground, plot-maker, trend-analyser, train-test-splitter, small-model-trainer, embedding-visualiser, data-dictionary, science-file-converter, table-converter, mock-data-maker, excel-formula-helper]
+related: [sql-playground, plot-maker, trend-analyser, train-test-splitter, small-model-trainer, embedding-visualiser, data-dictionary, science-file-converter, table-converter, mock-data-maker, excel-formula-helper, csv-to-sql]
 sources:
   - "Statistics as defined in pandas (describe, skew, kurt, value_counts, duplicated, DataFrame.corr) and numpy's automatic histogram bins; checked against pandas 3.1 and numpy 2.5 on the example and a random table."
   - "The example table of 41 plants is made up for this tool."

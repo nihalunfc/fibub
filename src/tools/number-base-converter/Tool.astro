@@ -1,0 +1,135 @@
+---
+// #T1127 Number base converter
+import { SIZE_UNITS, SPEED_UNITS } from '../../lib/dev/bases';
+---
+<div class="tool-ui nb">
+  <section class="panel">
+    <h3>Number bases</h3>
+    <label>Type a number <input type="text" class="n" value="255" inputmode="text" autocomplete="off" spellcheck="false" /></label>
+    <div class="opts">
+      <label>It is written in
+        <select class="from"><option value="2">Binary (base 2)</option><option value="8">Octal (base 8)</option><option value="10" selected>Decimal (base 10)</option><option value="16">Hexadecimal (base 16)</option><option value="x">Another base...</option></select>
+      </label>
+      <label class="xb" hidden>Base (2 to 36) <input type="number" class="xbase" value="3" min="2" max="36" step="1" /></label>
+      <label>Also show base (2 to 36) <input type="number" class="also" value="36" min="2" max="36" step="1" /></label>
+    </div>
+    <p class="hint">Use 0 to 9 and then A to Z for digits above 9. A minus sign, spaces and 0x or 0b at the start are fine.</p>
+  </section>
+  <p class="say" aria-live="polite"></p>
+  <section class="panel">
+    <div class="bar"><h3>In every base</h3><button type="button" class="btn copy">Copy result</button></div>
+    <div class="tblwrap"><table class="res"><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>Two's complement (how computers store negative numbers)</h3>
+    <p class="hint">The same number as a row of 8, 16, 32 or 64 bits. In "read as signed", the top bit means negative.</p>
+    <div class="tblwrap"><table class="tc"><thead><tr><th>Bits</th><th>Pattern</th><th>Hex</th><th>Signed</th><th>Unsigned</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>Data size converter</h3>
+    <div class="opts">
+      <label>Amount <input type="number" class="sz" value="1" min="0" step="any" /></label>
+      <label>Unit <select class="su">{SIZE_UNITS.map((u) => <option value={u.id} selected={u.id === 'GB'}>{u.name}</option>)}</select></label>
+    </div>
+    <p class="say2 hint"></p>
+    <div class="tblwrap"><table class="sizes"><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>Download time</h3>
+    <div class="opts">
+      <label>File size <input type="number" class="dsz" value="5" min="0" step="any" /></label>
+      <label>Unit <select class="dsu">{SIZE_UNITS.filter((u) => ['MB', 'GB', 'TB', 'MiB', 'GiB'].includes(u.id)).map((u) => <option value={u.id} selected={u.id === 'GB'}>{u.name}</option>)}</select></label>
+      <label>Speed <input type="number" class="spd" value="100" min="0" step="any" /></label>
+      <label>Unit <select class="spu">{SPEED_UNITS.map((u) => <option value={u.id} selected={u.id === 'Mbps'}>{u.name}</option>)}</select></label>
+    </div>
+    <p class="say3"></p>
+    <p class="hint">An ideal time at the full speed. Real downloads are usually slower because of overheads and busy networks. Internet speeds are sold in bits, file sizes shown in bytes: 8 bits make 1 byte.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .nb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .nb .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .nb h3 { margin: 0; font-size: 16px; }
+  .nb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .nb textarea, .nb select, .nb input[type=text], .nb input[type=number], .nb input[type=password], .nb input:not([type]) { font: inherit; font-size: 14px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; }
+  .nb textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; min-height: 0; }
+  .nb textarea:focus, .nb select:focus, .nb input:focus { border-color: var(--accent); outline: none; }
+  .nb .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+  .nb .opts select { width: auto; }
+  .nb .chk { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 44px; }
+  .nb .chk input { width: auto; min-height: 0; }
+  .nb .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nb .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .nb .btn:hover { border-color: var(--accent); }
+  .nb .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nb .hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .nb .say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .nb .say.err { color: var(--bad); }
+  .nb .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .nb pre.out { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+  .nb .tblwrap { overflow-x: auto; max-width: 100%; }
+  .nb table { border-collapse: collapse; font-size: 13px; }
+  .nb th, .nb td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; overflow-wrap: anywhere; }
+  .nb .tblwrap { overflow-x: auto; }
+  .nb table { width: 100%; }
+  .nb .res th { width: 30%; background: var(--surface); font-weight: 600; }
+  .nb .res td, .nb .tc td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .nb .tc td:nth-child(2) { white-space: pre-wrap; word-break: break-all; min-width: 150px; font-size: 12px; }
+  .nb .say3 { margin: 0; font-weight: 600; }
+  .nb [hidden] { display: none; }
+</style>
+
+<script>
+  import { parseBase, toBase, group, twos, SIZE_UNITS, SPEED_UNITS, fmtNum, fmtDuration } from '../../lib/dev/bases';
+  import { copyText } from '../../lib/dev/ui';
+  const root = document.querySelector('.nb') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const nIn = $<HTMLInputElement>('.n'), from = $<HTMLSelectElement>('.from'), xb = $<HTMLInputElement>('.xbase'), also = $<HTMLInputElement>('.also'), say = $('.say');
+  const res = $('.res tbody'), tc = $('.tc tbody');
+  let summary = '';
+  const cell = (tag: string, text: string) => { const e = document.createElement(tag); e.textContent = text; return e; };
+  const baseNum = (el: HTMLInputElement) => { const b = Math.round(Number(el.value)); return b >= 2 && b <= 36 ? b : 0; };
+  function runBases() {
+    res.innerHTML = ''; tc.innerHTML = ''; summary = '';
+    $('.xb').hidden = from.value !== 'x';
+    const base = from.value === 'x' ? baseNum(xb) : Number(from.value);
+    if (!base) { say.className = 'say err'; say.textContent = 'Pick a base from 2 to 36.'; return; }
+    if (!nIn.value.trim()) { say.className = 'say'; say.textContent = 'Type a number above and every base shows here.'; return; }
+    const p = parseBase(nIn.value, base);
+    if (!p.ok) { say.className = 'say err'; say.textContent = `That is not a base ${base} number: ${p.msg}.`; return; }
+    const v = p.value; say.className = 'say';
+    const digits = v.toString().replace('-', '').length;
+    say.textContent = digits > 300 ? 'That is a very large number, so the results are long.' : `${nIn.value.trim()} (base ${base}) is ${toBase(v, 10)} in decimal.`;
+    const rows: [string, string][] = [['Binary (2)', group(toBase(v, 2), 4)], ['Octal (8)', toBase(v, 8)], ['Decimal (10)', toBase(v, 10)], ['Hexadecimal (16)', toBase(v, 16)]];
+    const ab = baseNum(also); if (ab) rows.push([`Base ${ab}`, toBase(v, ab)]);
+    rows.forEach(([k, s]) => { const tr = document.createElement('tr'); tr.append(cell('th', k), cell('td', s)); res.append(tr); });
+    summary = rows.map(([k, s]) => `${k}: ${s}`).join('\n');
+    [8, 16, 32, 64].forEach((w) => {
+      const t = twos(v, w); const tr = document.createElement('tr');
+      if (!t.pattern) { tr.append(cell('td', String(w)), cell('td', `Does not fit (signed ${t.min.toLocaleString('en-US')} to ${t.max.toLocaleString('en-US')}, unsigned up to ${t.umax.toLocaleString('en-US')})`)); tr.children[1].setAttribute('colspan', '4'); }
+      else { tr.append(cell('td', String(w)), cell('td', group(t.pattern, 4)), cell('td', toBase(t.unsignedRead, 16).padStart(w / 4, '0')), cell('td', t.signedRead.toLocaleString('en-US')), cell('td', t.unsignedRead.toLocaleString('en-US'))); }
+      tc.append(tr);
+    });
+  }
+  function runSize() {
+    const t = $('.sizes tbody'); t.innerHTML = ''; const note = $('.say2');
+    const x = Number($<HTMLInputElement>('.sz').value);
+    if (!isFinite(x) || x < 0 || $<HTMLInputElement>('.sz').value === '') { note.textContent = 'Type an amount of zero or more.'; return; }
+    const u = SIZE_UNITS.find((q) => q.id === $<HTMLSelectElement>('.su').value)!; const bits = x * u.bits;
+    note.textContent = 'KB, MB and GB here mean 1,000 (what drives and phone makers print). KiB, MiB and GiB mean 1,024 (what many computers show).';
+    SIZE_UNITS.forEach((q) => { const tr = document.createElement('tr'); tr.append(cell('th', q.name), cell('td', fmtNum(bits / q.bits))); t.append(tr); });
+  }
+  function runDl() {
+    const out = $('.say3'); const x = Number($<HTMLInputElement>('.dsz').value), sp = Number($<HTMLInputElement>('.spd').value);
+    if (!(x >= 0) || $<HTMLInputElement>('.dsz').value === '') { out.textContent = 'Type a file size of zero or more.'; return; }
+    if (!(sp > 0)) { out.textContent = 'Type a speed above zero.'; return; }
+    const bits = x * SIZE_UNITS.find((q) => q.id === $<HTMLSelectElement>('.dsu').value)!.bits, bps = sp * SPEED_UNITS.find((q) => q.id === $<HTMLSelectElement>('.spu').value)!.bps;
+    out.textContent = `About ${fmtDuration(bits / bps)} (${fmtNum(bits / bps)} seconds) at full speed.`;
+  }
+  [nIn, from, xb, also].forEach((e) => e.addEventListener('input', runBases));
+  root.querySelectorAll('.sz,.su').forEach((e) => e.addEventListener('input', runSize));
+  root.querySelectorAll('.dsz,.dsu,.spd,.spu').forEach((e) => e.addEventListener('input', runDl));
+  $('.copy').addEventListener('click', () => { if (summary) copyText(summary, say); else say.textContent = 'There is nothing to copy yet.'; });
+  runBases(); runSize(); runDl();
+</script>

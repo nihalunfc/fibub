@@ -12,7 +12,7 @@ order: 3111
 icon: file
 works: offline
 updated: 2026-12-05
-related: [slug-maker, favicon-maker, csv-profiler]
+related: [slug-maker, favicon-maker, csv-profiler, meta-tag-maker]
 sources:
   - "Robots Exclusion Protocol, RFC 9309 (rfc-editor.org): User-agent, Allow and Disallow rules. Crawl-delay is not part of the standard; Google ignores it, Bing and some others obey it."
   - "sitemaps.org protocol: <loc>, <lastmod>, <changefreq> and <priority>; at most 50,000 addresses and 50 MB per file. Google says it ignores changefreq and priority; they are optional hints."
