@@ -12,6 +12,7 @@ const d = tool.data;
     <b>{d.name}{d.code && <small class="num"> #{d.code}</small>}</b>
     <span class="tc-sum">{d.summary}</span>
     {d.works === 'online' && <span class="tc-works online" data-works={d.works}>Needs internet</span>}
+    {d.shelf === 'prototypes' && <span class="tc-works proto">Prototype: not for real use</span>}
   </span>
   <span class="tc-go" aria-hidden="true">→</span>
 </a>
@@ -35,6 +36,7 @@ const d = tool.data;
   .tc-works::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .tc-works.offline { color: var(--good); }
   .tc-works.online { color: var(--warn); }
+  .tc-works.proto { color: var(--bad); }
   .tc-go { color: var(--muted); font-size: 18px; align-self: center; transition: transform .15s, color .15s; }
   .tc:hover .tc-go { color: var(--c); transform: translateX(3px); }
 </style>

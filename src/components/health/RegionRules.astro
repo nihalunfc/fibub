@@ -1,0 +1,62 @@
+---
+// The rules that apply where the visitor is (Canada, India, EU, UK, USA, or elsewhere). The region is guessed on the
+// device from the time zone and language (src/lib/health/regions.ts), never from an IP lookup, and can be switched.
+// kind 'admin': paperwork tools (privacy and referral rules). kind 'prototype': what real use would need.
+import { REGIONS, CHECKED } from '../../lib/health/regions';
+interface Props { kind: 'admin' | 'prototype' }
+const { kind } = Astro.props;
+---
+<section class="ax-card hr" data-kind={kind} aria-labelledby="hr-title">
+  <div class="hr-top">
+    <h2 id="hr-title">Rules where you are</h2>
+    <label class="hr-pick">Region
+      <select class="hr-sel" data-nokit>
+        {REGIONS.map((r) => <option value={r.id}>{r.name}</option>)}
+      </select>
+    </label>
+  </div>
+  <p class="ax-help hr-how">Guessed from your device's time zone. Nothing is looked up or sent.</p>
+  {REGIONS.map((r) => (
+    <div class="hr-reg" data-region={r.id} hidden={r.id !== 'canada'}>
+      <p class="hr-emerg"><b>Emergency: call {r.emergency}.</b>{r.advice && <> For advice that is not an emergency: {r.advice}.</>}</p>
+      <ul>
+        {kind === 'prototype' && <li><b>Medical device rules.</b> {r.device}</li>}
+        {kind === 'prototype' && r.ai && <li><b>AI rules.</b> {r.ai}</li>}
+        <li><b>Health privacy.</b> {r.privacy}</li>
+        {kind === 'admin' && <li><b>Referrals.</b> {r.referrals}</li>}
+        {kind === 'admin' && <li><b>Device rules.</b> This tool checks paperwork only: it does not diagnose, triage or suggest treatment, which is what makes software a regulated medical device. {r.device}</li>}
+        {kind === 'prototype' && <li><b>Triage here.</b> Emergency departments mostly use {r.triage}. Only trained staff assign a triage level.</li>}
+      </ul>
+      {r.links.length > 0 && <p class="hr-links">Official sources: {r.links.map((l, i) => <>{i > 0 && ' · '}<a href={l.href} rel="noopener" target="_blank">{l.label}</a></>)}</p>}
+    </div>
+  ))}
+  <p class="ax-help">A plain summary checked on {CHECKED}, not legal advice. Laws change: check the official source before you rely on it.</p>
+</section>
+
+<style is:inline>
+  .hr-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 16px; }
+  .hr-top h2 { margin: 0; font-size: 17px; }
+  .ax .hr-pick { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+  .ax .hr-pick select { width: auto; }
+  .hr-reg ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; }
+  .hr-emerg { margin: 10px 0 0; font-size: 15px; }
+  .hr-links { font-size: 14px; margin: 8px 0 0; }
+</style>
+
+<script>
+  import { detectRegion, type RegionId } from '../../lib/health/regions';
+  document.querySelectorAll<HTMLElement>('.hr').forEach((box) => {
+    const sel = box.querySelector<HTMLSelectElement>('.hr-sel')!;
+    const how = box.querySelector<HTMLElement>('.hr-how')!;
+    const show = (id: string) => {
+      box.querySelectorAll<HTMLElement>('.hr-reg').forEach((d) => (d.hidden = d.dataset.region !== id));
+      box.dataset.current = id;
+      document.dispatchEvent(new CustomEvent('fibub:region', { detail: id }));
+    };
+    const d = detectRegion();
+    sel.value = d.id;
+    how.textContent = d.how === 'none' ? 'We could not tell your region from this device. Pick one.' : d.how === 'link' ? 'Set by the link you opened. Change it any time.' : `Guessed from your device's ${d.how}. Nothing is looked up or sent. Change it if it is wrong.`;
+    show(d.id as RegionId);
+    sel.addEventListener('change', () => { how.textContent = 'Chosen by you.'; show(sel.value); });
+  });
+</script>

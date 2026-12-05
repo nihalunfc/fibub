@@ -1,0 +1,110 @@
+---
+// #T1083 Nursing station helper (prototype): vital signs flagged against broad age bands, an SBAR script for the
+// call to the on-call doctor, and optional questions to MedGemma 2 grounded only in the station's own protocol text.
+import '../../styles/astro.css';
+import RegionRules from '../../components/health/RegionRules.astro';
+import LocalModel from '../../components/health/LocalModel.astro';
+import { BANDS } from '../../lib/health/nursing';
+---
+<div class="ax ns">
+  <RegionRules kind="prototype" />
+
+  <div class="ax-card">
+    <h2>1. Patient and vital signs</h2>
+    <div class="ax-grid">
+      <label>Age group <select class="ns-band">{BANDS.map((b) => <option value={b.id} selected={b.id === 'adult'}>{b.name}</option>)}</select></label>
+      <label>Units <select class="ns-units"><option value="si">°C, mmol/L</option><option value="us">°F, mg/dL</option><option value="in">°C, mg/dL</option></select></label>
+      <label>Heart rate (/min) <input class="ns-v" data-k="hr" type="number" inputmode="numeric" /></label>
+      <label>Breathing rate (/min) <input class="ns-v" data-k="rr" type="number" inputmode="numeric" /></label>
+      <label>Systolic BP (mmHg) <input class="ns-v" data-k="sbp" type="number" inputmode="numeric" /></label>
+      <label>Diastolic BP (mmHg) <input class="ns-v" data-k="dbp" type="number" inputmode="numeric" /></label>
+      <label>SpO₂ (%) <input class="ns-v" data-k="spo2" type="number" inputmode="numeric" /></label>
+      <label class="ns-tl">Temperature (°C) <input class="ns-v" data-k="temp" type="number" step="0.1" inputmode="decimal" /></label>
+      <label>GCS (3 to 15) <input class="ns-v" data-k="gcs" type="number" min="3" max="15" inputmode="numeric" /></label>
+      <label class="ns-gl">Glucose (mmol/L) <input class="ns-v" data-k="glucose" type="number" step="0.1" inputmode="decimal" /></label>
+    </div>
+    <div class="ns-flags" aria-live="polite"></div>
+    <p class="ax-help">Flags use broad resting ranges for the age group, as printed in teaching references. They are a prompt to look again, not a decision. Your station's clinical practice guidelines always win.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Call the doctor (SBAR)</h2>
+    <div class="ax-grid ns-sb">
+      <label>Patient (initials or label) <input class="ns-who" type="text" placeholder="e.g. JK" data-nokit /></label>
+      <label>Age <input class="ns-age" type="text" placeholder="e.g. 54 years" data-nokit /></label>
+    </div>
+    <label>Main problem <input class="ns-complaint" type="text" placeholder="e.g. shortness of breath for 2 days" data-nokit /></label>
+    <label>Why you are worried <input class="ns-concern" type="text" placeholder="e.g. oxygen saturation has dropped" data-nokit /></label>
+    <label>Background: history, medications, allergies <textarea class="ns-bg" rows="3" data-nokit></textarea></label>
+    <label>Other findings <textarea class="ns-find" rows="2" data-nokit></textarea></label>
+    <label>What you need <input class="ns-ask" type="text" placeholder="e.g. advice on next steps, or a medevac" data-nokit /></label>
+    <pre class="ns-out"></pre>
+    <div class="ax-row"><button type="button" class="btn secondary small ns-copy">Copy the script</button><span class="ax-help ns-copied" role="status"></span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Your protocol (for the optional AI)</h2>
+    <label>Paste the section of your station's protocol or guideline you want to ask about <textarea class="ns-proto" rows="6" placeholder="Paste text from your own clinical practice guideline or protocol here." data-nokit></textarea></label>
+    <label>Your question <input class="ns-q" type="text" placeholder="e.g. Which observations does this protocol want before calling?" data-nokit /></label>
+    <p class="ax-help">The model is told to answer only from the text you paste and to quote it. Nothing here leaves this device.</p>
+  </div>
+
+  <LocalModel title="Ask MedGemma 2 about your protocol" button="Ask" note="Works with no internet once MedGemma is on this computer, which suits remote stations. It sends the protocol text, your question and the SBAR summary to the model on your own computer only." />
+</div>
+
+<style is:inline>
+  .ns label { margin-top: 8px; }
+  .ns .ax-grid label { margin-top: 0; }
+  .ns-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .ns-flags:empty { display: none; }
+  .ns-out { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 15px/1.5 system-ui, sans-serif; margin: 12px 0 8px; }
+</style>
+
+<script>
+  import { flags, sbar, type Vitals } from '../../lib/health/nursing';
+  import { wireLocalModel } from '../../lib/health/ollama';
+
+  const root = document.querySelector<HTMLElement>('.ns')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => (q<HTMLInputElement | HTMLTextAreaElement>(c).value || '').trim();
+  const units = q<HTMLSelectElement>('.ns-units');
+
+  function vitals(): Vitals {
+    const v: Vitals = {};
+    root.querySelectorAll<HTMLInputElement>('.ns-v').forEach((i) => { if (i.value !== '' && isFinite(+i.value)) (v as any)[i.dataset.k!] = +i.value; });
+    if (v.temp != null && units.value === 'us') v.temp = Math.round(((v.temp - 32) * 5) / 9 * 10) / 10;
+    if (v.glucose != null && units.value !== 'si') v.glucose = Math.round((v.glucose / 18) * 10) / 10;
+    return v;
+  }
+
+  function show() {
+    const band = q<HTMLSelectElement>('.ns-band').value, v = vitals();
+    q('.ns-tl').firstChild!.textContent = units.value === 'us' ? 'Temperature (°F) ' : 'Temperature (°C) ';
+    q('.ns-gl').firstChild!.textContent = units.value === 'si' ? 'Glucose (mmol/L) ' : 'Glucose (mg/dL) ';
+    const box = q('.ns-flags'); box.innerHTML = '';
+    for (const f of flags(band, v)) {
+      const p = document.createElement('span'); p.className = 'ax-pill ' + (f.level === 'ok' ? 'good' : f.level === 'watch' ? 'warn' : 'bad');
+      p.textContent = `${f.label} ${f.value}: ${f.level === 'ok' ? 'in range' : f.level === 'watch' ? 'borderline' : 'outside range'}`;
+      box.append(p);
+    }
+    q('.ns-out').textContent = script();
+  }
+  const script = () => sbar({ who: val('.ns-who'), age: val('.ns-age'), band: q<HTMLSelectElement>('.ns-band').value, complaint: val('.ns-complaint'), background: val('.ns-bg'), findings: val('.ns-find'), concern: val('.ns-concern'), ask: val('.ns-ask'), v: vitals() });
+
+  const setRegion = (id?: string) => { units.value = id === 'usa' ? 'us' : id === 'india' ? 'in' : 'si'; show(); };
+  document.addEventListener('fibub:region', (e) => setRegion((e as CustomEvent).detail));
+  setRegion(document.querySelector<HTMLElement>('.hr')?.dataset.current);
+  root.addEventListener('input', show); root.addEventListener('change', show);
+  q('.ns-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(script()); q('.ns-copied').textContent = 'Copied.'; } catch { q('.ns-copied').textContent = 'Copy did not work in this browser.'; } });
+
+  wireLocalModel(q('.lm'), () => {
+    const proto = val('.ns-proto'), question = val('.ns-q');
+    if (proto.length < 40) return { error: 'Paste the protocol text you want to ask about first.' };
+    if (!question) return { error: 'Type your question first.' };
+    return {
+      system: 'You help a nurse at a remote nursing station read their own protocol. Answer ONLY from the protocol text provided, quoting the exact lines you rely on. If the protocol does not answer the question, say so plainly and suggest calling the on-call physician. Never invent doses, thresholds or steps that are not in the text.',
+      user: `Protocol text:\n"""\n${proto.slice(0, 16000)}\n"""\n\nPatient summary (SBAR):\n${script()}\n\nQuestion: ${question}`,
+    };
+  });
+  show();
+</script>
