@@ -1,15 +1,15 @@
 ---
 name: Wire size
-num: 3134
+num: 3120
 shelf: everyday
-code: T1115
+code: T1101
 section: electrical
 title: "Wire size calculator: what wire gauge (AWG and mm²) for my current and distance?"
 summary: "Find the smallest copper or aluminium wire in AWG and mm² for a given current, voltage and one-way length, by allowed voltage drop, with an ampacity check against NEC 310.16 and IEC 60364-5-52 tables. Single-phase, three-phase and DC."
 seoTitle: "Wire size calculator: AWG and mm² by voltage drop"
 status: live
 ads: false
-order: 3134
+order: 3120
 icon: ruler
 works: offline
 updated: 2026-12-05
