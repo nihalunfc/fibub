@@ -12,7 +12,7 @@ order: 3118
 icon: pencil
 works: offline
 updated: 2026-12-05
-related: [sign-pdf, passport-photo, watermark-pdf]
+related: [sign-pdf, passport-photo, watermark-pdf, background-remover]
 sources:
   - "Fibub's own drawing code. Strokes are smoothed with quadratic curves through the midpoints of the points you draw; the PNG is trimmed to the ink with 6 px of space around it."
   - "Whether an electronic or image signature is legally accepted depends on the document and the country. Check the official source or the party asking for it."

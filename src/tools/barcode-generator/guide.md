@@ -12,7 +12,7 @@ order: 3116
 icon: qr
 works: offline
 updated: 2026-12-05
-related: [label-maker, favicon-maker, image-resizer]
+related: [label-maker, favicon-maker, image-resizer, qr-code-reader]
 sources:
   - "GS1 General Specifications (gs1.org): EAN-13 and UPC-A structure, the check digit rule (weights 3 and 1) and the L, G and R digit patterns. Product numbers for real shops must come from GS1 or your national GS1 office; this page cannot issue them."
   - "ISO/IEC 15417 (Code 128) and ISO/IEC 16388 (Code 39): symbol tables and the Code 128 check character. ISBN-13 is an EAN-13 starting 978 or 979 (isbn-international.org)."
