@@ -14,7 +14,8 @@ export function seTax(i: SEInput) {
   const applies = earn >= 400; // under 400 of net earnings there is no SE tax
   const ssBase = applies ? Math.min(earn, pos(SS_BASE - wages)) : 0;
   const ss = ssBase * 0.124, med = applies ? earn * 0.029 : 0;
-  const addMed = applies ? 0.009 * pos(earn + wages - ADD_MED[i.status]) : 0;
+  // Form 8959 Part II: 0.9% on SE earnings above the threshold less wages. Wages over it are taxed (and withheld) on the wage side, not here.
+  const addMed = applies ? 0.009 * Math.min(earn, pos(earn + wages - ADD_MED[i.status])) : 0;
   const se = ss + med;
   const half = se / 2;
   const agi = pos(net - half + wages + pos(i.other));

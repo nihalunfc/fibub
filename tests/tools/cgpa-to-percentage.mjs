@@ -1,6 +1,8 @@
 // #T1242 CGPA to percentage
+import { byId as cgpRule, toPercent as cgpPct } from '../../src/lib/everyday/cgpa-to-percentage.ts';
 export const path = '/everyday/cgpa-to-percentage/';
 export default async ({ page, check, BASE }) => {
+  check('error' in cgpPct(cgpRule('vtu'), 0.5) && cgpPct(cgpRule('vtu'), 0.75).value === 0, 'cgpa: VTU gives no negative percentage below CGPA 0.75');
   await page.goto(`${BASE}/everyday/cgpa-to-percentage/`); await page.waitForTimeout(500);
   const t = async (c) => (await page.textContent(`.cgp ${c}`)).trim();
   await page.selectOption('.cgp [data-k="rule"]', 'cbse');

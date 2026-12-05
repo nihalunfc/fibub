@@ -1,6 +1,8 @@
 // #T1260 Roman numeral converter
+import { fromRoman as rmFrom } from '../../src/lib/roman/roman-numeral-converter.ts';
 export const path = '/everyday/roman-numeral-converter/';
 export default async ({ page, check, BASE }) => {
+  { const a = rmFrom('(XII)CCCXLV'), b = rmFrom('(IV)MMM'); check(a.n === 12345 && a.typed === '(XII)CCCXLV' && b.n === 7000 && b.typed === '(VII)', 'roman-numeral-converter: bracket form round-trips, so a correctly written (XII)CCCXLV gets no "usual way" note'); }
   await page.goto(`${BASE}/everyday/roman-numeral-converter/`); await page.waitForTimeout(500);
   const ans = async () => (await page.textContent('.rm .rm-ans')).trim();
   const err = async () => (await page.textContent('.rm .rm-err')).trim();
