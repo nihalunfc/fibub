@@ -1,0 +1,94 @@
+---
+// #T1230 Party food calculator
+---
+<div class="tool-ui pfc">
+  <section class="panel">
+    <div class="pfc-row">
+      <label>Adults <input data-k="ad" inputmode="numeric" value="20" /></label>
+      <label>Children <input data-k="ch" inputmode="numeric" value="10" /></label>
+      <label>Event length (hours) <input data-k="hr" inputmode="decimal" value="3" /></label>
+      <label>Type of event
+        <select data-k="ty">
+          <option value="snacks">Snacks and drinks (no meal)</option>
+          <option value="buffet" selected>Buffet</option>
+          <option value="sitdown">Sit-down meal</option>
+        </select>
+      </label>
+      <label>Extra for seconds (%) <input data-k="ex" inputmode="decimal" value="10" /></label>
+      <label class="pfc-ck"><input type="checkbox" data-k="hot" /> Hot day or outdoors (more ice)</label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="pfc-say"></p>
+    <p class="pfc-big"></p>
+    <table class="pfc-tbl"><thead><tr><th>What</th><th>Amount</th><th>Working</th></tr></thead><tbody></tbody></table>
+  </section>
+  <div class="pfc-btns">
+    <button type="button" class="btn" data-a="copy">Copy shopping list</button>
+    <button type="button" class="btn secondary" data-a="txt">Download list (.txt)</button>
+    <button type="button" class="btn secondary" data-a="csv">Download table (.csv)</button>
+  </div>
+  <p class="pfc-msg" aria-live="polite"></p>
+  <p class="pfc-fine">These are rule-of-thumb amounts used by caterers and party planners, labelled as such: they are not a standard. A child counts as half an adult for food and 0.7 for drinks. Allergies, diets and a hungry crowd change the numbers, so round up. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pfc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pfc .panel { padding: 16px; }
+  .pfc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pfc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pfc .pfc-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .pfc input, .pfc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pfc input[type="checkbox"] { width: auto; }
+  .pfc input:focus, .pfc select:focus { border-color: var(--accent); outline: none; }
+  .pfc-big { font-size: 20px; font-weight: 700; margin: 4px 0 10px; }
+  .pfc-say { margin: 0; color: var(--muted); font-size: 14px; }
+  .pfc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pfc-tbl th, .pfc-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .pfc-tbl td:first-child { font-weight: 700; }
+  .pfc-tbl small { display: block; color: var(--muted); }
+  .pfc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pfc .btn { min-height: 44px; }
+  .pfc-msg, .pfc-fine { margin: 0; color: var(--muted); font-size: 13px; }
+</style>
+
+<script>
+  import { plan, check, shoppingText, type PartyType, type PartyIn } from '../../lib/everyday/party-food-calculator';
+  import { save } from '../../lib/report';
+  const root = document.querySelector('.pfc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let text = '', csv = '';
+  const read = (): PartyIn => ({ adults: num(el('ad').value), children: el('ch').value.trim() === '' ? 0 : num(el('ch').value), hours: num(el('hr').value), type: el('ty').value as PartyType, extraPct: el('ex').value.trim() === '' ? 0 : num(el('ex').value), hot: el('hot').checked });
+  const calc = () => {
+    const i = read(), tb = root.querySelector('tbody') as HTMLElement;
+    tb.innerHTML = ''; text = ''; csv = '';
+    const bad = check(i);
+    q('pfc-say').textContent = bad || '';
+    q('pfc-big').textContent = '';
+    if (bad) return;
+    const p = plan(i);
+    q('pfc-big').textContent = `${i.adults + i.children} guests, about ${Math.round(p.portions * 10) / 10} full food portions`;
+    const rows = [['What', 'Amount', 'Working']];
+    for (const l of p.lines) {
+      const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.textContent = l.cat; const s = document.createElement('small'); s.textContent = l.what; a.append(s);
+      const b = document.createElement('td'); b.textContent = l.amount;
+      const c = document.createElement('td'); c.textContent = l.detail;
+      tr.append(a, b, c); tb.append(tr); rows.push([l.cat, l.amount, l.detail]);
+    }
+    csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n');
+    text = shoppingText(i, p);
+  };
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  root.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', async () => {
+    const a = (b as HTMLElement).dataset.a, m = q('pfc-msg');
+    if (!text) { m.textContent = 'Fix the numbers above first.'; return; }
+    if (a === 'copy') { try { await navigator.clipboard.writeText(text); m.textContent = 'Copied.'; } catch { m.textContent = 'Could not copy here: use the .txt download.'; } }
+    else if (a === 'txt') { save(new Blob([text], { type: 'text/plain' }), 'party-food-list.txt', 'text/plain'); m.textContent = 'Saved.'; }
+    else { save(new Blob([csv], { type: 'text/csv' }), 'party-food-table.csv', 'text/csv'); m.textContent = 'Saved.'; }
+  }));
+  calc();
+</script>

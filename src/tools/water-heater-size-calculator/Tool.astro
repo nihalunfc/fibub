@@ -1,0 +1,133 @@
+---
+// #T1216 Water heater size
+---
+<div class="tool-ui whs">
+  <section class="panel">
+    <div class="whs-row">
+      <label>Type of heater
+        <select data-k="mode"><option value="tank">Storage tank</option><option value="tankless">Tankless (on demand)</option></select>
+      </label>
+      <label>Units
+        <select data-k="units"><option value="us">US (gallons, °F)</option><option value="m">Metric (litres, °C)</option></select>
+      </label>
+    </div>
+  </section>
+  <section class="panel whs-tank">
+    <h3>Hot water used in your busiest hour</h3>
+    <div class="whs-row whs-uses"></div>
+    <p class="whs-small">Think of the busiest hour of the day, such as the morning rush. Gallons per use are the averages on the US Department of Energy's page; your fixtures may differ.</p>
+  </section>
+  <section class="panel whs-tl">
+    <h3>Taps running at the same time</h3>
+    <div class="whs-row">
+      <label>Showers<input data-k="ns" inputmode="numeric" value="1" /></label>
+      <label><span class="whs-fl">Flow per shower (gal/min)</span><input data-k="fs" inputmode="decimal" value="2.5" /></label>
+      <label>Basin or kitchen taps<input data-k="nf" inputmode="numeric" value="1" /></label>
+      <label><span class="whs-fl2">Flow per tap (gal/min)</span><input data-k="ff" inputmode="decimal" value="0.75" /></label>
+      <label><span class="whs-fl3">Any other flow (gal/min)</span><input data-k="fo" inputmode="decimal" value="0" /></label>
+      <label><span class="whs-tl1">Cold water coming in (°F)</span><input data-k="tin" inputmode="decimal" value="50" /></label>
+      <label><span class="whs-tl2">Hot water wanted (°F)</span><input data-k="tout" inputmode="decimal" value="120" /></label>
+      <label>Heater efficiency (%), for gas<input data-k="eff" inputmode="decimal" value="92" /></label>
+    </div>
+    <p class="whs-small">The incoming temperature is your cold tap in winter: DOE says to assume 50 °F (10 °C) if you do not know it. Colder ground water means a bigger temperature rise and a bigger heater. Measure it with a thermometer at a cold tap.</p>
+  </section>
+  <section class="panel whs-res" aria-live="polite">
+    <p class="whs-big whs-main"></p>
+    <p class="whs-line whs-l1"></p>
+    <p class="whs-line whs-l2"></p>
+    <p class="whs-say whs-work"></p>
+    <div class="whs-btns"><button type="button" class="whs-copy">Copy result</button><button type="button" class="whs-reset">Reset</button></div>
+  </section>
+  <p class="whs-fine">Source: US Department of Energy, Energy Saver, "Sizing a New Water Heater" (energy.gov, checked 2026-12-05); check the official source. A planning estimate: the heater label, local building codes and a licensed plumber or electrician decide the final choice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .whs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .whs .panel { padding: 16px; }
+  .whs h3 { font-size: 16px; margin: 0 0 10px; }
+  .whs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .whs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .whs input, .whs select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .whs input:focus, .whs select:focus { border-color: var(--accent); outline: none; }
+  .whs button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .whs button.whs-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .whs-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .whs-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .whs-big { font-size: 22px; font-weight: 700; }
+  .whs-small, .whs-fine, .whs-say { color: var(--muted); font-size: 13px; }
+  .whs-small { margin: 10px 0 0; }
+  .whs-fine { margin: 0; }
+  .whs [hidden] { display: none; }
+</style>
+
+<script>
+  import { USES, peakHourGallons, tankless, GAL_L, fToC } from '../../lib/everyday/water-heater-size-calculator';
+  const root = document.querySelector('.whs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const DEF: Record<string, number> = { shower: 3, shave: 1, hand: 1, dish: 0, top: 0, hax: 0 };
+  const usesBox = out('whs-uses');
+  usesBox.innerHTML = USES.map((u) => `<label>${u.name} (${u.gal} gal each)<input data-u="${u.id}" inputmode="numeric" value="${DEF[u.id]}" /></label>`).join('');
+  const u = (id: string) => usesBox.querySelector(`[data-u="${id}"]`) as HTMLInputElement;
+  let text = '';
+  const show = (main: string, l1 = '', l2 = '', w = '') => { out('whs-main').textContent = main; out('whs-l1').textContent = l1; out('whs-l2').textContent = l2; out('whs-work').textContent = w; text = l1 || l2 ? `${main} ${l1} ${l2}`.trim() : ''; };
+  const calc = () => {
+    const tank = el('mode').value === 'tank', us = el('units').value === 'us';
+    (root.querySelector('.whs-tank') as HTMLElement).hidden = !tank;
+    (root.querySelector('.whs-tl') as HTMLElement).hidden = tank;
+    if (tank) {
+      const counts: Record<string, number> = {}; let bad = false;
+      for (const x of USES) { const v = num(u(x.id).value); if (!(v >= 0) || v > 100) bad = true; counts[x.id] = v; }
+      if (bad) return show('Type a number from 0 to 100 for each use.');
+      const g = peakHourGallons(counts);
+      if (g === 0) return show('Add at least one use in your busiest hour.');
+      const parts = USES.filter((x) => counts[x.id] > 0).map((x) => `${n(counts[x.id], 0)} × ${x.gal} gal`);
+      show(`First hour rating needed: ${us ? n(g, 0) + ' gallons' : n(g * GAL_L, 0) + ' litres'}`,
+        `Choose a storage heater whose first hour rating (on its EnergyGuide label or in the maker's literature) is at least ${us ? n(g, 0) + ' gal' : n(g * GAL_L, 0) + ' L'} (${us ? n(g * GAL_L, 0) + ' L' : n(g, 0) + ' US gal'}).`,
+        g > 120 ? 'That is a large demand: think about spreading showers and laundry across the day, or two heaters, and ask a plumber.' : 'The first hour rating counts the full tank plus what it heats in an hour; it is not the tank size.',
+        `Working: ${parts.join(' + ')} = ${n(g, 0)} gallons. DOE: pick a first hour rating at least equal to the busiest hour.`);
+      return;
+    }
+    let ns = num(el('ns').value), nf = num(el('nf').value), fs = num(el('fs').value), ff = num(el('ff').value), fo = num(el('fo').value), tin = num(el('tin').value), tout = num(el('tout').value), eff = num(el('eff').value);
+    if (!(ns >= 0 && nf >= 0 && fs >= 0 && ff >= 0 && fo >= 0)) return show('Type counts and flows that are 0 or more.');
+    if (![tin, tout, eff].every(Number.isFinite)) return show('Type both temperatures and the efficiency.');
+    if (!(eff > 0 && eff <= 100)) return show('Efficiency should be above 0 and up to 100 percent.');
+    // flows are gal/min in US mode, L/min in metric; temperatures F or C
+    const k = us ? 1 : 1 / GAL_L;
+    const gpm = (ns * fs + nf * ff + fo) * k;
+    const inF = us ? tin : tin * 1.8 + 32, outF = us ? tout : tout * 1.8 + 32;
+    if (gpm <= 0) return show('Add at least one tap with a flow above 0.');
+    if (outF <= inF) return show('The hot water temperature must be higher than the cold water coming in.');
+    if (outF > 140) return show('Above 140 °F (60 °C) water scalds in seconds: choose a lower hot water temperature.');
+    if (gpm > 20) return show('That is more flow than a home heater handles: check the flows.');
+    const r = tankless(gpm, inF, outF, eff);
+    const riseTxt = us ? `${n(r.rise, 0)} °F` : `${n(r.rise / 1.8, 0)} °C`;
+    show(`Needs ${n(gpm, 2)} gal/min (${n(gpm * GAL_L, 1)} L/min) at a ${riseTxt} rise`,
+      `Heat needed: ${n(r.btu, 0)} BTU/h = ${n(r.kw, 1)} kW. Electric: about ${n(r.kw, 1)} kW. Gas at ${n(eff, 0)}% efficiency: about ${n(r.gasInput, 0)} BTU/h input.`,
+      'Match both numbers on the heater: it must deliver at least this flow at this temperature rise. DOE says a 70 °F rise is usually possible at about 5 gal/min for gas units and 2 gal/min for electric ones, so a big household flow often needs gas or several units.',
+      `Working: ${n(gpm, 2)} gal/min × 60 × 8.34 lb/gal × ${n(r.rise, 0)} °F = ${n(r.btu, 0)} BTU/h; ÷ 3,412 = ${n(r.kw, 1)} kW.`);
+  };
+  const setUnits = () => {
+    const us = el('units').value === 'us';
+    const f = (k: string, v: number, d = 2) => { if (Number.isFinite(v)) el(k).value = String(+v.toFixed(d)); };
+    for (const k of ['fs', 'ff', 'fo']) f(k, us ? num(el(k).value) / GAL_L : num(el(k).value) * GAL_L);
+    for (const k of ['tin', 'tout']) f(k, us ? num(el(k).value) * 1.8 + 32 : fToC(num(el(k).value)), 1);
+    const fu = us ? 'gal/min' : 'L/min', tu = us ? '°F' : '°C';
+    out('whs-fl').textContent = `Flow per shower (${fu})`; out('whs-fl2').textContent = `Flow per tap (${fu})`; out('whs-fl3').textContent = `Any other flow (${fu})`;
+    out('whs-tl1').textContent = `Cold water coming in (${tu})`; out('whs-tl2').textContent = `Hot water wanted (${tu})`;
+    calc();
+  };
+  el('units').addEventListener('change', setUnits);
+  el('mode').addEventListener('change', calc);
+  root.addEventListener('input', calc);
+  (root.querySelector('.whs-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'us'; el('mode').value = 'tank';
+    for (const [k, v] of Object.entries({ ns: '1', fs: '2.5', nf: '1', ff: '0.75', fo: '0', tin: '50', tout: '120', eff: '92' })) el(k).value = v;
+    for (const x of USES) u(x.id).value = String(DEF[x.id]);
+    setUnits();
+  });
+  (root.querySelector('.whs-copy') as HTMLElement).addEventListener('click', async (e) => { if (text) { try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } } });
+  calc();
+</script>

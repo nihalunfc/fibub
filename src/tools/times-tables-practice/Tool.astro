@@ -1,0 +1,155 @@
+---
+// #T1245 Times tables practice
+---
+<div class="tool-ui ttp">
+  <section class="panel ttp-setup">
+    <h3>Pick tables</h3>
+    <div class="ttp-chips"></div>
+    <div class="ttp-mini"><button type="button" data-all="1">All</button><button type="button" data-all="0">None</button></div>
+    <div class="ttp-row">
+      <label>Up to ×
+        <select data-k="max"><option value="12">12</option><option value="20">20</option></select>
+      </label>
+      <label>Mode
+        <select data-k="mode"><option value="order">In order</option><option value="mixed">Mixed (20 questions)</option><option value="timed">Timed (60 seconds)</option></select>
+      </label>
+    </div>
+    <p class="ttp-err" aria-live="polite"></p>
+    <div class="ttp-mini"><button type="button" class="ttp-start">Start</button><button type="button" class="ttp-chart-b">Print chart</button></div>
+  </section>
+  <section class="panel ttp-play" hidden>
+    <p class="ttp-meta"><span class="ttp-prog"></span> <span class="ttp-clock"></span></p>
+    <p class="ttp-q" aria-live="polite"></p>
+    <div class="ttp-ans"><input data-k="answer" inputmode="numeric" autocomplete="off" aria-label="Your answer" /><button type="button" class="ttp-go">Check</button></div>
+    <p class="ttp-fb" aria-live="polite"></p>
+    <button type="button" class="ttp-stop">Stop</button>
+  </section>
+  <section class="panel ttp-end" hidden aria-live="polite">
+    <h3>Your score</h3>
+    <p class="ttp-score"></p>
+    <p class="ttp-say"></p>
+    <p class="ttp-best"></p>
+    <div class="ttp-tricky"></div>
+    <div class="ttp-mini"><button type="button" class="ttp-again">Play again</button><button type="button" class="ttp-drill" hidden>Practise tricky facts</button><button type="button" class="ttp-back">Change tables</button></div>
+  </section>
+  <section class="panel">
+    <label class="ttp-keep"><input type="checkbox" class="ttp-ck" /> Remember my best score (off by default)</label>
+    <p class="ttp-fine">If ticked, only your best score for each mode is kept, in this browser only and never sent anywhere. <button type="button" class="ttp-clear">Clear it</button></p>
+  </section>
+  <section class="panel ttp-chart"><h3>Multiplication chart</h3><div class="ttp-cw"><table class="ttp-tbl"></table></div></section>
+</div>
+
+<style is:inline>
+  .ttp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ttp .panel { padding: 16px; }
+  .ttp h3 { font-size: 16px; margin: 0 0 10px; }
+  .ttp[hidden], .ttp [hidden] { display: none !important; }
+  .ttp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ttp-chips button { min-width: 48px; }
+  .ttp button { font: inherit; font-size: 15px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .ttp-chips button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  .ttp-mini { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .ttp-start, .ttp-go { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+  .ttp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+  .ttp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ttp select, .ttp input:not([type=checkbox]) { font: inherit; font-size: 18px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; width: 100%; min-width: 0; box-sizing: border-box; }
+  .ttp-err { color: var(--bad, #b3261e); margin: 6px 0 0; }
+  .ttp-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; margin: 0; }
+  .ttp-q { font-size: 44px; font-weight: 700; margin: 10px 0; text-align: center; }
+  .ttp-ans { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .ttp-ans input { font-size: 28px !important; text-align: center; }
+  .ttp-fb { min-height: 1.5em; font-size: 18px; margin: 8px 0; text-align: center; }
+  .ttp-fb.ok { color: var(--good, #146c34); } .ttp-fb.no { color: var(--bad, #b3261e); }
+  .ttp-score { font-size: 28px; font-weight: 700; margin: 0; }
+  .ttp-tricky ul { margin: 6px 0; padding-left: 20px; }
+  .ttp-keep { display: flex !important; grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; color: var(--ink) !important; }
+  .ttp-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .ttp-fine button { min-height: 0; padding: 4px 8px; font-size: 13px; }
+  .ttp-cw { overflow-x: auto; max-width: 100%; }
+  .ttp-tbl { border-collapse: collapse; font-size: 13px; }
+  .ttp-tbl th, .ttp-tbl td { border: 1px solid var(--line); padding: 3px 6px; text-align: right; }
+  .ttp-tbl th { background: var(--accent-soft); }
+  @media print {
+    body * { visibility: hidden !important; }
+    .ttp-chart, .ttp-chart * { visibility: visible !important; }
+    .ttp-chart { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+    .ttp-cw { overflow: visible; }
+    .ttp-tbl { font-size: 11pt; }
+  }
+</style>
+
+<script>
+  import { build, ans, label, parseAnswer, record, newScore, percent, tricky, chart, verdict, type Q, type Mode, type Score } from '../../lib/everyday/times-tables-practice';
+  const root = document.querySelector('.ttp') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const k = (n: string) => root.querySelector(`[data-k="${n}"]`) as HTMLInputElement;
+  const KEY = 'fibub-ttp-best-v1';
+  let picked = new Set<number>([7]);
+  let qs: Q[] = [], i = 0, sc: Score = newScore(), mode: Mode = 'order', timer = 0, left = 60, locked = false, drill = false;
+  const ck = q<HTMLInputElement>('.ttp-ck');
+  let best: Record<string, number> = {};
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { best = s; ck.checked = true; } } catch {}
+  const saveBest = () => { try { if (ck.checked) localStorage.setItem(KEY, JSON.stringify(best)); else localStorage.removeItem(KEY); } catch {} };
+  const chips = q('.ttp-chips');
+  for (let n = 1; n <= 20; n++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(n); b.dataset.n = String(n); b.hidden = n > 12; chips.append(b); }
+  const maxMul = () => +k('max').value;
+  const tables = () => [...picked].filter((n) => n <= (maxMul() === 20 ? 20 : 12)).sort((a, b) => a - b);
+  function drawChips() { chips.querySelectorAll('button').forEach((b) => { const n = +(b as HTMLElement).dataset.n!; b.setAttribute('aria-pressed', String(picked.has(n))); (b as HTMLElement).hidden = n > (maxMul() === 20 ? 20 : 12); }); drawChart(); }
+  function drawChart() {
+    const c = chart(tables(), maxMul()); const t = q('.ttp-tbl'); t.innerHTML = '';
+    const mk = (tag: string, cells: string[]) => { const tr = document.createElement('tr'); cells.forEach((x, j) => { const e = document.createElement(j === 0 ? 'th' : tag); e.textContent = x; tr.append(e); }); return tr; };
+    const th = document.createElement('tr'); c.head.forEach((x) => { const e = document.createElement('th'); e.textContent = x; th.append(e); }); t.append(th);
+    c.rows.forEach((r) => t.append(mk('td', r)));
+    q('.ttp-chart').hidden = !c.rows.length;
+  }
+  const show = (which: 'setup' | 'play' | 'end') => { q('.ttp-setup').hidden = which !== 'setup'; q('.ttp-play').hidden = which !== 'play'; q('.ttp-end').hidden = which !== 'end'; };
+  function ask() {
+    if (mode !== 'timed' && i >= qs.length) return finish();
+    const cur = qs[i]; q('.ttp-q').textContent = `${label(cur)} = ?`;
+    q('.ttp-prog').textContent = mode === 'timed' ? `Answered ${sc.asked}` : `Question ${i + 1} of ${qs.length}`;
+    k('answer').value = ''; q('.ttp-fb').textContent = ''; q('.ttp-fb').className = 'ttp-fb'; locked = false; k('answer').focus();
+  }
+  function start(list?: Q[]) {
+    const t = tables(); if (!t.length && !list) { q('.ttp-err').textContent = 'Pick at least one table.'; return; }
+    q('.ttp-err').textContent = ''; mode = k('mode').value as Mode; drill = !!list;
+    qs = list || build(mode, t, maxMul()); sc = newScore(); i = 0; clearInterval(timer);
+    if (mode === 'timed') { left = 60; q('.ttp-clock').textContent = '60 s'; timer = window.setInterval(() => { left--; q('.ttp-clock').textContent = left + ' s'; if (left <= 0) finish(); }, 1000); } else q('.ttp-clock').textContent = '';
+    show('play'); ask();
+  }
+  function submit() {
+    if (locked || q('.ttp-play').hidden) return;
+    const cur = qs[i]; const g = parseAnswer(k('answer').value);
+    const fb = q('.ttp-fb');
+    if (Number.isNaN(g)) { fb.textContent = 'Type a whole number.'; fb.className = 'ttp-fb no'; return; }
+    const ok = record(sc, cur, g); locked = true; i++;
+    fb.textContent = ok ? 'Correct' : `Not quite: ${label(cur)} = ${ans(cur)}`; fb.className = 'ttp-fb ' + (ok ? 'ok' : 'no');
+    setTimeout(() => { if (!q('.ttp-play').hidden) ask(); }, ok ? 350 : 1300);
+  }
+  function finish() {
+    clearInterval(timer); show('end');
+    q('.ttp-score').textContent = `${sc.right} out of ${sc.asked}${sc.asked ? ` (${percent(sc)}%)` : ''}`;
+    q('.ttp-say').textContent = verdict(percent(sc), sc.asked);
+    const tr = tricky(sc); const box = q('.ttp-tricky'); box.innerHTML = '';
+    if (tr.length) { const h = document.createElement('b'); h.textContent = 'Tricky facts'; const ul = document.createElement('ul'); tr.forEach(([f, n]) => { const li = document.createElement('li'); li.textContent = `${f} = ${ans({ a: +f.split(' × ')[0], b: +f.split(' × ')[1] })} (missed ${n} time${n === 1 ? '' : 's'})`; ul.append(li); }); box.append(h, ul); }
+    (q('.ttp-drill') as HTMLElement).hidden = !tr.length;
+    const bk = mode === 'timed' ? 'timed' : mode, val = mode === 'timed' ? sc.right : percent(sc);
+    if (!drill && sc.asked) { if (val > (best[bk] ?? -1)) { best[bk] = val; saveBest(); } }
+    q('.ttp-best').textContent = ck.checked && best[bk] != null ? `Best ${mode} score on this device: ${best[bk]}${mode === 'timed' ? ' correct' : '%'}` : '';
+  }
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b) return;
+    if (b.dataset.n) { const n = +b.dataset.n; picked.has(n) ? picked.delete(n) : picked.add(n); drawChips(); }
+    else if (b.dataset.all) { picked = new Set(b.dataset.all === '1' ? Array.from({ length: maxMul() === 20 ? 20 : 12 }, (_, j) => j + 1) : []); drawChips(); }
+    else if (b.classList.contains('ttp-start') || b.classList.contains('ttp-again')) start();
+    else if (b.classList.contains('ttp-go')) submit();
+    else if (b.classList.contains('ttp-stop')) finish();
+    else if (b.classList.contains('ttp-back')) show('setup');
+    else if (b.classList.contains('ttp-drill')) { const list = tricky(sc).map(([f]) => ({ a: +f.split(' × ')[0], b: +f.split(' × ')[1] })); mode = 'order'; start(list); }
+    else if (b.classList.contains('ttp-chart-b')) { if (!tables().length) { q('.ttp-err').textContent = 'Pick at least one table.'; return; } q('.ttp-err').textContent = ''; window.print(); }
+    else if (b.classList.contains('ttp-clear')) { best = {}; ck.checked = false; try { localStorage.removeItem(KEY); } catch {} q('.ttp-best').textContent = ''; }
+  });
+  k('answer').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') submit(); });
+  k('max').addEventListener('change', drawChips);
+  ck.addEventListener('change', saveBest);
+  drawChips();
+</script>

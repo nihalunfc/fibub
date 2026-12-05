@@ -89,7 +89,8 @@ import { PRESETS } from '../../lib/everyday/kitchentimer';
   const alarm = () => { beep(); if (el('vib').checked && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); };
 
   const add = (name: string, sec: number) => {
-    timers.push({ id: nextId++, name: name || 'Timer ' + nextId, total: sec, end: Date.now() + sec * 1000, left: sec, state: 'run' });
+    const id = nextId++; // an unnamed timer is called after its own number (was one higher: 'Timer 2' for the first)
+    timers.push({ id, name: name || 'Timer ' + id, total: sec, end: Date.now() + sec * 1000, left: sec, state: 'run' });
     render(); wl();
   };
   const wl = async () => { try { if (!wake && timers.some((t) => t.state === 'run') && (navigator as any).wakeLock) wake = await (navigator as any).wakeLock.request('screen'); wake?.addEventListener?.('release', () => (wake = null)); } catch { wake = null; } };

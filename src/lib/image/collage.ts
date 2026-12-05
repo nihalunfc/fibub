@@ -48,14 +48,14 @@ export const SIZES: Record<string, { name: string; w: number; h: number }> = {
   a4l: { name: 'A4 landscape 3508 x 2480 (300 dpi)', w: 3508, h: 2480 },
 };
 
-/** Where a cell really lands on a W x H canvas after the border (border and radius are in 1/1000 of the short side). */
+/** Where a cell really lands on a W x H canvas after the border (border and radius are in 1/1000 of the short side).
+ *  Every gap, outside and between photos, is g wide, and cells of the same share get the same size:
+ *  an edge at u (0..1) sits at u * (W - g), and each cell starts g after its left or top edge. */
 export function cellRect(c: Cell, W: number, H: number, border: number): { x: number; y: number; w: number; h: number } {
   const g = (border / 1000) * Math.min(W, H);
-  const x0 = g + c[0] * (W - 2 * g), y0 = g + c[1] * (H - 2 * g);
-  const x1 = g + (c[0] + c[2]) * (W - 2 * g), y1 = g + (c[1] + c[3]) * (H - 2 * g);
-  // gaps between neighbours are g wide in total: shrink each inner edge by g/2
-  const L = c[0] > 1e-6 ? g / 2 : 0, T = c[1] > 1e-6 ? g / 2 : 0, R = c[0] + c[2] < 1 - 1e-6 ? g / 2 : 0, B = c[1] + c[3] < 1 - 1e-6 ? g / 2 : 0;
-  return { x: x0 + L, y: y0 + T, w: Math.max(1, x1 - x0 - L - R), h: Math.max(1, y1 - y0 - T - B) };
+  const x0 = g + c[0] * (W - g), y0 = g + c[1] * (H - g);
+  const x1 = (c[0] + c[2]) * (W - g), y1 = (c[1] + c[3]) * (H - g);
+  return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
 }
 
 export function pathRound(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

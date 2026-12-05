@@ -12,7 +12,7 @@ order: 3141
 icon: calculator
 works: offline
 updated: 2026-12-05
-related: [matrix-calculator, unit-converter, percentage-calculator]
+related: [matrix-calculator, unit-converter, percentage-calculator, equation-solver]
 sources:
   - "Order of operations: brackets, then powers and factorials, then multiplication and division, then addition and subtraction, with a leading minus applied after the power (so -2^2 = -4), as in standard mathematical convention."
   - "Constants are the exact SI values fixed in 2019 for the speed of light, Planck constant, Boltzmann constant, Avogadro constant and elementary charge, plus standard gravity 9.80665 m/s2, G = 6.6743e-11 and R = 8.314462618 (NIST, physics.nist.gov/cuu/Constants, checked 2026-12-05)."

@@ -1,0 +1,99 @@
+---
+// #T1268 Driving test practice
+---
+<div class="tool-ui dtp">
+  <section class="panel">
+    <div class="dtp-row">
+      <label>Region <select data-k="reg"></select></label>
+      <label class="ck"><input type="checkbox" data-k="shuf" checked /> Shuffle questions and answers</label>
+    </div>
+    <div class="btns"><button type="button" class="go dtp-start">Start</button></div>
+    <p class="fine dtp-src"></p>
+  </section>
+  <section class="panel dtp-play" aria-live="polite" hidden>
+    <p class="say dtp-count"></p>
+    <p class="big dtp-q"></p>
+    <div class="dtp-opts"></div>
+    <p class="dtp-fb"></p>
+    <p class="say dtp-why"></p>
+    <div class="btns"><button type="button" class="go dtp-next" hidden>Next</button></div>
+  </section>
+  <section class="panel dtp-end" aria-live="polite" hidden>
+    <p class="big dtp-score"></p>
+    <ul class="dtp-miss"></ul>
+    <div class="btns"><button type="button" class="dtp-copy">Copy result</button></div>
+  </section>
+  <p class="fine">Questions are fibub's own wording of common rules, not the real test and not copied from any handbook. Check the official handbook: rules change and some differ by state or province. Nothing you answer is stored or sent.</p>
+</div>
+
+<style is:inline>
+  .dtp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dtp .panel { padding: 16px; }
+  .dtp h3 { font-size: 16px; margin: 0 0 10px; }
+  .dtp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .dtp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dtp .ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .dtp input, .dtp select, .dtp textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .dtp input[type="checkbox"] { width: auto; }
+  .dtp input:focus, .dtp select:focus { border-color: var(--accent); outline: none; }
+  .dtp p { margin: 4px 0; overflow-wrap: anywhere; }
+  .dtp .big { font-size: 24px; font-weight: 700; }
+  .dtp .say, .dtp .fine { color: var(--muted); font-size: 13px; }
+  .dtp button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dtp button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .dtp .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dtp table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .dtp th, .dtp td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .dtp .tw { overflow-x: auto; }
+  .dtp tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .dtp summary { cursor: pointer; font-size: 14px; }
+
+  .dtp-opts { display: grid; gap: 8px; margin: 10px 0; }
+  .dtp-opts button { text-align: left; }
+  .dtp-opts button.right { border-color: #1b6e3c; background: var(--accent-soft); font-weight: 700; }
+  .dtp-opts button.wrong { border-color: #b3261e; }
+  .dtp .big { font-size: 19px; }
+  .dtp-miss { margin: 6px 0; padding-left: 20px; }
+</style>
+
+<script>
+  import { REGIONS, shuffle, type Q } from '../../lib/everyday/driving-test-practice';
+  const root = document.querySelector('.dtp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.dtp-' + c) as HTMLElement;
+  el('reg').innerHTML = Object.entries(REGIONS).map(([id, r]) => `<option value="${id}">${r.name}</option>`).join('');
+  type Item = { q: Q; order: number[] };
+  let items: Item[] = [], i = 0, right = 0, missed: string[] = [], done = false, reg = 'on';
+  const srcLine = () => { const r = REGIONS[el('reg').value]; q('src').textContent = `Source for answers: ${r.source}. Checked 2026-12-05; check the official handbook. ${r.url}`; };
+  const show = () => {
+    const it = items[i]; q('count').textContent = `Question ${i + 1} of ${items.length} (${REGIONS[reg].test})`;
+    q('q').textContent = it.q.q; q('fb').textContent = ''; q('why').textContent = ''; (q('next') as HTMLElement).hidden = true;
+    const box = q('opts'); box.innerHTML = '';
+    it.order.forEach((ci) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = it.q.c[ci]; b.addEventListener('click', () => answer(ci, b)); box.append(b); });
+  };
+  const answer = (ci: number, btn: HTMLElement) => {
+    const it = items[i]; if (!(q('next') as HTMLElement).hidden) return;
+    const ok = ci === it.q.a; if (ok) right++; else missed.push(it.q.q);
+    q('opts').querySelectorAll('button').forEach((b, j) => { const idx = it.order[j]; if (idx === it.q.a) b.classList.add('right'); else if (b === btn) b.classList.add('wrong'); });
+    q('fb').textContent = ok ? 'Correct.' : 'Not quite. The right answer is: ' + it.q.c[it.q.a];
+    q('why').textContent = `${it.q.why} (Source: ${REGIONS[reg].source.split(' (')[0]}, topic: ${it.q.topic}. Check the official handbook.)`;
+    const nx = q('next') as HTMLElement; nx.hidden = false; nx.textContent = i + 1 < items.length ? 'Next' : 'See my score';
+  };
+  const finish = () => {
+    (q('play') as HTMLElement).hidden = true; (q('end') as HTMLElement).hidden = false;
+    const pct = Math.round((right / items.length) * 100);
+    q('score').textContent = `${right} of ${items.length} (${pct}%)`;
+    q('miss').innerHTML = ''; for (const m of missed) { const li = document.createElement('li'); li.textContent = 'Revisit: ' + m; q('miss').append(li); }
+  };
+  q('next').addEventListener('click', () => { i++; if (i >= items.length) finish(); else show(); });
+  q('start').addEventListener('click', () => {
+    reg = el('reg').value; const qs = REGIONS[reg].qs;
+    const base = el('shuf').checked ? shuffle(qs) : [...qs];
+    items = base.map((x) => ({ q: x, order: el('shuf').checked ? shuffle(x.c.map((_, j) => j)) : x.c.map((_, j) => j) }));
+    i = 0; right = 0; missed = []; (q('end') as HTMLElement).hidden = true; (q('play') as HTMLElement).hidden = false; show();
+  });
+  q('copy').addEventListener('click', () => navigator.clipboard?.writeText(`Driving test practice, ${REGIONS[reg].name}: ${q('score').textContent}`));
+  el('reg').addEventListener('change', srcLine);
+  srcLine();
+  q('start').click();
+</script>

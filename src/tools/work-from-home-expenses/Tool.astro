@@ -1,0 +1,146 @@
+---
+// #T1235 Work from home expenses
+---
+<div class="tool-ui wfh">
+  <section class="panel">
+    <label>Where do you pay tax?
+      <select data-k="cty"><option value="ca">Canada (employee, detailed method)</option><option value="uk">UK (employee)</option><option value="us">USA (self-employed home office)</option></select>
+    </label>
+  </section>
+
+  <section class="panel wfh-p" data-p="ca">
+    <h3>Canada: work-space-in-the-home expenses (CAD)</h3>
+    <p class="wfh-fine">The flat-rate method ($2 a day, up to $500) ended after the 2022 tax year. Now you need the detailed method and a Form T2200 signed by your employer.</p>
+    <div class="wfh-row">
+      <label>Work space area <input data-k="ca-w" inputmode="decimal" value="100" /></label>
+      <label>Whole home area (same unit) <input data-k="ca-h" inputmode="decimal" value="1000" /></label>
+      <label>Electricity for the year <input data-k="ca-e" inputmode="decimal" value="1200" /></label>
+      <label>Heat <input data-k="ca-ht" inputmode="decimal" value="800" /></label>
+      <label>Water <input data-k="ca-wa" inputmode="decimal" value="300" /></label>
+      <label>Maintenance and minor repairs <input data-k="ca-m" inputmode="decimal" value="200" /></label>
+      <label>Rent <input data-k="ca-r" inputmode="decimal" value="0" /></label>
+      <label>Supplies used up for work (paper, pens) <input data-k="ca-s" inputmode="decimal" value="150" /></label>
+      <label>Your tax rate on the last dollar (%) <input data-k="ca-t" inputmode="decimal" value="20" /></label>
+      <label class="wfh-ck"><input type="checkbox" data-k="ca-c" /> I am paid mainly by commission</label>
+      <label>Home insurance (commission only) <input data-k="ca-i" inputmode="decimal" value="0" /></label>
+      <label>Property tax (commission only) <input data-k="ca-pt" inputmode="decimal" value="0" /></label>
+      <label class="wfh-ck"><input type="checkbox" data-k="ca-q" checked /> My employer has signed Form T2200</label>
+    </div>
+  </section>
+
+  <section class="panel wfh-p" data-p="uk" hidden>
+    <h3>UK: tax relief for working at home (GBP)</h3>
+    <div class="wfh-row">
+      <label>Weeks you worked at home this tax year <input data-k="uk-w" inputmode="numeric" value="52" /></label>
+      <label>Extra costs you can prove for the year (heating, electricity, metered water) <input data-k="uk-a" inputmode="decimal" value="500" /></label>
+      <label>Your income tax rate
+        <select data-k="uk-r"><option value="20">20% basic (England, Wales, NI)</option><option value="40">40% higher</option><option value="45">45% additional</option><option value="19">19% starter (Scotland)</option><option value="21">21% intermediate (Scotland)</option><option value="42">42% higher (Scotland)</option><option value="48">48% top (Scotland)</option></select>
+      </label>
+    </div>
+    <p class="wfh-fine">You must have to work at home because your job needs it, not by choice. The relief is the amount times your tax rate, not the amount itself.</p>
+  </section>
+
+  <section class="panel wfh-p" data-p="us" hidden>
+    <h3>USA: home office for the self-employed (USD)</h3>
+    <div class="wfh-row">
+      <label>Office area (sq ft) <input data-k="us-o" inputmode="decimal" value="200" /></label>
+      <label>Whole home area (sq ft) <input data-k="us-h" inputmode="decimal" value="2000" /></label>
+      <label>Home costs for the year (rent or mortgage interest, utilities, insurance, repairs, depreciation) <input data-k="us-e" inputmode="decimal" value="20000" /></label>
+      <label>Business income limit (gross income from the business minus other business costs) <input data-k="us-l" inputmode="decimal" placeholder="Optional but important" /></label>
+    </div>
+    <p class="wfh-fine">Only for self-employed people (Schedule C), and the space must be used regularly and only for business. Employees cannot claim a home office deduction.</p>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <p class="wfh-say"></p>
+    <p class="wfh-big"></p>
+    <ul class="wfh-work"></ul>
+    <p class="wfh-warn"></p>
+  </section>
+  <div class="wfh-btns"><button type="button" class="btn" data-a="copy">Copy result</button></div>
+  <p class="wfh-msg" aria-live="polite"></p>
+  <p class="wfh-fine">Sources: Canada Revenue Agency, work-space-in-the-home expenses (Form T777 and T2200); gov.uk, "Tax relief for employees working at home" (flat rate of 6 pounds a week since 6 April 2020); IRS Publication 587 and Topic 509 (simplified method: 5 dollars a square foot up to 300 sq ft). These pages could not be reached on 2026-12-05 to re-check, so confirm every figure on the official source. This is an estimate, not tax advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .wfh { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wfh .panel { padding: 16px; }
+  .wfh h3 { font-size: 16px; margin: 0 0 8px; }
+  .wfh-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .wfh label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wfh .wfh-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .wfh input, .wfh select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .wfh input[type="checkbox"] { width: auto; }
+  .wfh input:focus, .wfh select:focus { border-color: var(--accent); outline: none; }
+  .wfh p { margin: 4px 0; overflow-wrap: anywhere; }
+  .wfh-big { font-size: 24px; font-weight: 700; }
+  .wfh-fine, .wfh-msg, .wfh-say { color: var(--muted); font-size: 13px; }
+  .wfh-warn { color: var(--warn, #8a5300); font-size: 14px; }
+  .wfh-work { margin: 6px 0; padding-left: 20px; font-size: 14px; }
+  .wfh .btn { min-height: 44px; }
+  .wfh [hidden] { display: none; }
+</style>
+
+<script>
+  import { canada, uk, us } from '../../lib/everyday/work-from-home-expenses';
+  const root = document.querySelector('.wfh') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (k: string) => (el(k).value.trim() === '' ? NaN : Number(el(k).value));
+  const opt = (k: string) => (el(k).value.trim() === '' ? 0 : Number(el(k).value));
+  const m = (v: number, cur: string) => `${cur}${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  let result = '';
+  const run = () => {
+    const c = el('cty').value;
+    root.querySelectorAll('.wfh-p').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.p !== c));
+    const work = q('wfh-work'); work.innerHTML = '';
+    for (const x of ['wfh-big', 'wfh-say', 'wfh-warn']) q(x).textContent = '';
+    result = '';
+    const lines: string[] = [];
+    let err: string | undefined, big = '', warn = '';
+    if (c === 'ca') {
+      const r = canada({ workArea: num('ca-w'), homeArea: num('ca-h'), electricity: opt('ca-e'), heat: opt('ca-ht'), water: opt('ca-wa'), maintenance: opt('ca-m'), rent: opt('ca-r'), insurance: opt('ca-i'), propertyTax: opt('ca-pt'), commission: el('ca-c').checked, supplies: opt('ca-s'), t2200: el('ca-q').checked, taxPct: opt('ca-t') });
+      err = r.error;
+      if (!err) {
+        big = `Deduction estimate: ${m(r.claim!, '$')} CAD`; lines.push(...r.lines!);
+        if (r.saving !== undefined) lines.push(`Tax saved at ${opt('ca-t')}%: about ${m(r.saving, '$')}`);
+        if (!el('ca-q').checked) warn = 'Without a signed T2200 from your employer you cannot claim these expenses. Ask your employer for one.';
+        else if (r.pct! < 0.5) warn = 'Your work space must be where you mainly work (more than half your working time) or used only for work and to meet clients regularly. If neither is true, you cannot claim the space.';
+      }
+    } else if (c === 'uk') {
+      const r = uk({ weeks: num('uk-w'), actual: opt('uk-a'), ratePct: Number(el('uk-r').value) });
+      err = r.error;
+      if (!err) {
+        big = `Tax relief estimate: ${m(Math.max(r.flatRelief!, r.actualRelief!), '£')}`;
+        lines.push(`Flat rate: ${num('uk-w')} weeks x £6 = ${m(r.flat!, '£')}, relief at ${el('uk-r').value}% = ${m(r.flatRelief!, '£')}`);
+        lines.push(`Actual costs: ${m(opt('uk-a'), '£')}, relief at ${el('uk-r').value}% = ${m(r.actualRelief!, '£')}`);
+        lines.push(r.better === 'same' ? 'Both give the same relief.' : r.better === 'flat' ? 'The flat rate gives more, and needs no receipts.' : 'Your actual costs give more, but you must be able to prove them.');
+        warn = 'Only if your employer requires you to work at home. Relief is given on the amount, so £312 of costs at 20% is £62.40 less tax.';
+      }
+    } else {
+      const lim = el('us-l').value.trim() === '' ? NaN : Number(el('us-l').value);
+      const r = us({ officeSqft: num('us-o'), homeSqft: num('us-h'), expenses: opt('us-e'), incomeLimit: lim });
+      err = r.error;
+      if (!err) {
+        const best = r.better === 'regular' ? r.regularCapped! : r.simplifiedCapped!;
+        big = `Deduction estimate: ${m(best, '$')} (${r.better === 'same' ? 'either method' : r.better + ' method'})`;
+        lines.push(`Simplified: ${m(Math.min(num('us-o'), 300), '')} sq ft x $5 = ${m(r.simplified!, '$')} (up to 300 sq ft, so $1,500 at most)`);
+        lines.push(`Regular: ${Math.round(r.pct! * 10000) / 100}% business use x ${m(opt('us-e'), '$')} = ${m(r.regular!, '$')}`);
+        if (!Number.isNaN(lim)) lines.push(`Limited to business income of ${m(lim, '$')}: simplified ${m(r.simplifiedCapped!, '$')}, regular ${m(r.regularCapped!, '$')}`);
+        warn = r.note || '';
+      }
+    }
+    if (err) { q('wfh-say').textContent = err; return; }
+    q('wfh-big').textContent = big; q('wfh-warn').textContent = warn;
+    for (const l of lines) { const li = document.createElement('li'); li.textContent = l; work.append(li); }
+    result = [big, ...lines].join('\n');
+  };
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  root.querySelector('[data-a="copy"]')!.addEventListener('click', async () => {
+    const mm = q('wfh-msg');
+    if (!result) { mm.textContent = 'Fix the numbers above first.'; return; }
+    try { await navigator.clipboard.writeText(result + '\nEstimate only; check the official source.'); mm.textContent = 'Copied.'; } catch { mm.textContent = 'Could not copy here: select the text instead.'; }
+  });
+  run();
+</script>

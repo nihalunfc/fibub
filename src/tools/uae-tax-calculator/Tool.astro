@@ -1,0 +1,92 @@
+---
+// #T1193 UAE tax: VAT 5% add or remove, corporate tax 9% above AED 375,000.
+---
+<div class="tool-ui ut">
+  <section class="panel">
+    <h2>VAT (5%)</h2>
+    <div class="ut-grid">
+      <label>What do you want to do? <select data-k="vmode"><option value="add" selected>Add VAT to a price</option><option value="remove">Take VAT out of a price</option></select></label>
+      <label><span class="ut-vlab">Price without VAT (AED)</span> <input data-k="vamt" inputmode="decimal" value="1,000" /></label>
+    </div>
+    <div class="ut-stats">
+      <div><span>Price without VAT</span><b class="ut-vnet"></b></div>
+      <div class="good"><span>VAT (5%)</span><b class="ut-vvat"></b></div>
+      <div><span>Price with VAT</span><b class="ut-vgross"></b></div>
+    </div>
+    <p class="ut-say ut-vsay" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h2>Corporate tax (9%)</h2>
+    <div class="ut-grid">
+      <label>Taxable profit for the year (AED) <input data-k="profit" inputmode="decimal" value="1,000,000" /></label>
+      <label>Revenue for the year (AED), for small business relief <input data-k="rev" inputmode="decimal" value="" placeholder="optional" /></label>
+    </div>
+    <label class="ut-chk"><input type="checkbox" data-k="relief" /> I elect Small Business Relief (only if revenue is AED 3 million or less)</label>
+    <div class="ut-stats">
+      <div><span>Taxed at 9%</span><b class="ut-cbase"></b></div>
+      <div class="good"><span>Corporate tax</span><b class="ut-ctax"></b></div>
+      <div><span>Profit after tax</span><b class="ut-cafter"></b></div>
+    </div>
+    <p class="ut-say ut-csay" aria-live="polite"></p>
+  </section>
+  <div class="ut-actions"><button type="button" class="ut-copy">Copy result</button><span class="ut-copied" role="status"></span></div>
+  <p class="ut-fine">Estimate using rates checked on 5 December 2026: VAT 5% (Federal Tax Authority), corporate tax 0% up to AED 375,000 and 9% above (Federal Tax Authority), and Small Business Relief for revenue up to AED 3 million for tax periods ending on or before 31 December 2029 (Ministry of Finance). It does not cover free zone Qualifying Income, large multinational groups (15% top-up tax), zero-rated or exempt supplies, or adjustments from accounting profit to taxable profit. Not tax advice: check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ut { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .ut .panel { padding: 16px; display: grid; gap: 12px; }
+  .ut h2 { margin: 0; font-size: 18px; }
+  .ut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+  .ut label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ut input:not([type=checkbox]), .ut select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .ut-chk { display: flex !important; align-items: center; gap: 10px; color: var(--ink) !important; min-height: 32px; }
+  .ut-chk input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .ut-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .ut-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .ut-stats span { font-size: 13px; color: var(--muted); }
+  .ut-stats b { font-size: 20px; overflow-wrap: anywhere; }
+  .ut-stats .good b { color: var(--good); }
+  .ut-say { margin: 0; font-size: 15px; }
+  .ut-actions { display: flex; align-items: center; gap: 12px; }
+  .ut-copy { font: inherit; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  .ut-copied { font-size: 14px; color: var(--muted); }
+  .ut-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  @media (max-width: 640px) { .ut-stats { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  import { vatAdd, vatRemove, corporateTax } from '../../lib/money/uae-tax.ts';
+  const root = document.querySelector('.ut') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const k = <T extends HTMLInputElement | HTMLSelectElement>(n: string) => root.querySelector(`[data-k="${n}"]`) as T;
+  const raw = (s: string) => s.replace(/[^0-9.\-]/g, '');
+  const num = (s: string) => { const n = parseFloat(raw(s)); return isFinite(n) ? n : 0; };
+  const aed = (n: number) => `AED ${n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  let vs = '', cs = '';
+  const update = () => {
+    const rem = k('vmode').value === 'remove';
+    q('.ut-vlab').textContent = rem ? 'Price with VAT (AED)' : 'Price without VAT (AED)';
+    const v = num(k('vamt').value);
+    if (v <= 0 || v > 1e12) { ['.ut-vnet', '.ut-vvat', '.ut-vgross'].forEach((s) => { q(s).textContent = '-'; }); q('.ut-vsay').textContent = v < 0 ? 'The price must be more than 0.' : v > 1e12 ? 'That is a very large number. Check for an extra zero.' : 'Type a price to see the VAT.'; vs = ''; }
+    else { const r = rem ? vatRemove(v) : vatAdd(v); q('.ut-vnet').textContent = aed(r.net); q('.ut-vvat').textContent = aed(r.vat); q('.ut-vgross').textContent = aed(r.gross);
+      q('.ut-vsay').textContent = rem ? `${aed(r.gross)} includes ${aed(r.vat)} of VAT; the price before VAT is ${aed(r.net)} (divide by 1.05).` : `${aed(r.net)} plus 5% VAT of ${aed(r.vat)} is ${aed(r.gross)} (multiply by 1.05).`;
+      vs = `VAT 5%: ${aed(r.net)} + ${aed(r.vat)} = ${aed(r.gross)}.`; }
+    const p = num(k('profit').value), revText = k('rev').value.trim();
+    const rev = revText ? num(revText) : null;
+    if (p <= 0 || p > 1e13) { ['.ut-cbase', '.ut-ctax', '.ut-cafter'].forEach((s) => { q(s).textContent = '-'; }); q('.ut-csay').textContent = p < 0 ? 'Enter a profit of 0 or more (losses are carried forward, not taxed).' : p > 1e13 ? 'That is a very large number. Check for an extra zero.' : 'Type your taxable profit to see the corporate tax.'; cs = ''; return; }
+    const c = corporateTax(p, rev, k('relief').checked);
+    q('.ut-cbase').textContent = aed(c.taxed); q('.ut-ctax').textContent = aed(c.tax); q('.ut-cafter').textContent = aed(c.afterTax);
+    let m = c.taxed === 0 ? `Profit up to AED 375,000 is taxed at 0%, so nothing is due.` : `9% of ${aed(c.taxed)} (the profit above AED 375,000) is ${aed(c.full)}.`;
+    if (k('relief').checked) m += c.eligible ? ' Small Business Relief means no corporate tax is due.' : rev === null ? ' Type your revenue to check whether you can use Small Business Relief.' : ' Relief is only for revenue of AED 3 million or less, so it is not applied.';
+    q('.ut-csay').textContent = m;
+    cs = `Corporate tax on ${aed(p)} profit: ${aed(c.tax)}.`;
+  };
+  root.addEventListener('input', update);
+  root.addEventListener('change', update);
+  q('.ut-copy').addEventListener('click', async () => {
+    const t = [vs, cs].filter(Boolean).join(' ') + ' Estimate from fibub.com, check the official source.';
+    try { await navigator.clipboard.writeText(t); q('.ut-copied').textContent = 'Copied'; } catch { q('.ut-copied').textContent = 'Could not copy'; }
+  });
+  update();
+</script>

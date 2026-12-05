@@ -1,0 +1,97 @@
+---
+// #T1239 SWOT and Lean Canvas maker
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui swt">
+  <section class="panel">
+    <div class="swt-top">
+      <div class="swt-mode" role="tablist">
+        <button type="button" data-mode="swot" class="on" role="tab" aria-selected="true">SWOT</button>
+        <button type="button" data-mode="lean" role="tab" aria-selected="false">Lean Canvas</button>
+      </div>
+      <label class="swt-title">Title <input type="text" class="swt-ti" value="My plan" maxlength="80" /></label>
+    </div>
+    <div class="swt-board"></div>
+    <p class="swt-sum" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <div class="swt-btns"><button type="button" class="swt-print">Print</button><button type="button" class="swt-copy">Copy as text</button></div>
+    <Downloads label="Download as" />
+    <label class="swt-keep"><input type="checkbox" class="swt-ck" /> Keep this draft on this device (off by default)</label>
+    <p class="swt-fine">If ticked, your text is kept in this browser only and never sent anywhere. <button type="button" class="swt-clear">Clear everything</button></p>
+  </section>
+</div>
+
+<style is:inline>
+  .swt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .swt .panel { padding: 16px; }
+  .swt-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+  .swt-mode { display: flex; gap: 6px; }
+  .swt button:not(.btn) { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .swt-mode button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .swt-title { display: grid; gap: 4px; font-size: 14px; color: var(--muted); flex: 1; min-width: 160px; }
+  .swt input[type=text] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-width: 0; width: 100%; box-sizing: border-box; }
+  .swt-board { display: grid; gap: 8px; }
+  .swt-board.swot { grid-template-columns: 1fr; }
+  .swt-board.lean { grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .swt-board.swot { grid-template-columns: 1fr 1fr; } .swt-board.lean { grid-template-columns: repeat(3, 1fr); } }
+  .swt-box { display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .swt-box b { font-size: 14px; }
+  .swt-box small { color: var(--muted); font-size: 12px; }
+  .swt-box textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-height: 110px; resize: vertical; width: 100%; box-sizing: border-box; }
+  .swt-sum { margin: 10px 0 0; font-weight: 600; font-size: 14px; }
+  .swt-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swt-keep { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 14px; }
+  .swt-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .swt-fine button { min-height: 0 !important; padding: 4px 8px !important; font-size: 13px !important; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .swt-board, .swt-board *, .swt-printtitle { visibility: visible !important; }
+    .swt-board { position: absolute; left: 0; top: 40px; width: 100%; }
+    .swt-box textarea { border: 0; overflow: visible; min-height: 160px; }
+  }
+</style>
+
+<script>
+  import { SWOT, LEAN, bullets, summary, toText, type Board, type Box } from '../../lib/documents/swot-analysis-maker';
+  import { wireDownloads, type Section } from '../../lib/report';
+  const root = document.querySelector('.swt') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const KEY = 'fibub-swot-v1';
+  let mode: 'swot' | 'lean' = 'swot';
+  const data: Record<string, Board> = { swot: {}, lean: {} };
+  const boxes = (): Box[] => (mode === 'swot' ? SWOT : LEAN);
+  const ti = q<HTMLInputElement>('.swt-ti'), ck = q<HTMLInputElement>('.swt-ck');
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { data.swot = s.swot || {}; data.lean = s.lean || {}; ti.value = s.title || ti.value; ck.checked = true; } } catch {}
+  const persist = () => { try { if (ck.checked) localStorage.setItem(KEY, JSON.stringify({ ...data, title: ti.value })); else localStorage.removeItem(KEY); } catch {} };
+  const sum = () => { q('.swt-sum').textContent = summary(data[mode], boxes()); };
+  function draw() {
+    const b = q('.swt-board'); b.className = 'swt-board ' + mode; b.innerHTML = '';
+    boxes().forEach((x) => {
+      const d = document.createElement('div'); d.className = 'swt-box';
+      const n = document.createElement('b'); n.textContent = x.name; const h = document.createElement('small'); h.textContent = x.hint;
+      const t = document.createElement('textarea'); t.value = data[mode][x.id] || ''; t.dataset.id = x.id; t.setAttribute('aria-label', x.name + ', one point per line'); t.rows = 5;
+      d.append(n, h, t); b.append(d);
+    });
+    root.querySelectorAll('[data-mode]').forEach((e) => { const on = (e as HTMLElement).dataset.mode === mode; e.classList.toggle('on', on); e.setAttribute('aria-selected', String(on)); });
+    sum();
+  }
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLTextAreaElement;
+    if (t.dataset.id) { data[mode][t.dataset.id] = t.value; sum(); }
+    persist();
+  });
+  ck.addEventListener('change', persist);
+  root.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b) return;
+    if (b.dataset.mode) { mode = b.dataset.mode as any; draw(); }
+    else if (b.classList.contains('swt-print')) window.print();
+    else if (b.classList.contains('swt-copy')) { await navigator.clipboard?.writeText(toText(data[mode], boxes(), ti.value)); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy as text'), 1200); }
+    else if (b.classList.contains('swt-clear')) { data.swot = {}; data.lean = {}; ck.checked = false; try { localStorage.removeItem(KEY); } catch {} draw(); }
+  });
+  wireDownloads(q('.dl'), () => {
+    const sections: Section[] = boxes().map((x) => ({ title: x.name, text: bullets(data[mode][x.id] || '').map((l) => '• ' + l) })).map((s) => (s.text.length ? s : { ...s, text: ['(empty)'] }));
+    return { title: ti.value || (mode === 'swot' ? 'SWOT analysis' : 'Lean Canvas'), subtitle: mode === 'swot' ? 'SWOT analysis' : 'Lean Canvas', sections, file: mode === 'swot' ? 'swot' : 'lean-canvas' };
+  });
+  draw();
+</script>

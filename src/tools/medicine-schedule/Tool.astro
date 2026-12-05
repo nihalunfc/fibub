@@ -1,0 +1,140 @@
+---
+// #T1194 Medicine schedule: the user's own list, as prescribed, into a daily timetable and tick-box chart.
+---
+<div class="tool-ui ms">
+  <p class="ms-safe">Type only what your doctor or pharmacist told you, as it is on the label. This page never suggests, checks or changes a dose, and it is not medical advice.</p>
+  <section class="panel">
+    <h2>Your medicines</h2>
+    <div class="ms-list"></div>
+    <div class="ms-row-actions"><button type="button" class="ms-add">Add a medicine</button></div>
+    <label class="ms-who">Name on the chart (optional) <input data-k="who" placeholder="e.g. Mum" /></label>
+  </section>
+  <section class="ms-res" aria-live="polite">
+    <p class="ms-say"></p>
+    <div class="panel ms-tw"><h2>Each day</h2>
+      <table><thead><tr><th>Time</th><th>Medicine</th><th>How</th></tr></thead><tbody class="ms-day"></tbody></table>
+    </div>
+    <div class="panel ms-tw"><h2>Tick-box chart</h2>
+      <p class="ms-chartnote"></p>
+      <table class="ms-chart"><thead class="ms-chead"></thead><tbody class="ms-cbody"></tbody></table>
+    </div>
+    <div class="ms-actions">
+      <button type="button" class="ms-copy">Copy timetable</button>
+      <button type="button" class="ms-pdf">Download printable PDF</button>
+      <button type="button" class="ms-csv">Download CSV</button>
+      <span class="ms-copied" role="status"></span>
+    </div>
+  </section>
+  <section class="panel ms-keep">
+    <label class="ms-keeplab"><input type="checkbox" class="ms-remember" /> Remember my list on this device</label>
+    <p>Off by default. If you tick it, your list stays in this browser on this device only and is never sent anywhere. Untick it or press Clear to remove it.</p>
+    <button type="button" class="ms-clear">Clear remembered list</button>
+  </section>
+  <p class="ms-fine">Times are an even spread of the doses across the day from your first dose; always follow your label and your doctor's timing. "Every N hours" is shown for one day from the first dose. Check the official source (your doctor, pharmacist or the leaflet) for how to take each medicine. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .ms .panel { padding: 16px; }
+  .ms h2 { margin: 0 0 10px; font-size: 18px; }
+  .ms-safe { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .ms label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ms input:not([type=checkbox]), .ms select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .ms-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; display: grid; gap: 10px; background: var(--surface); }
+  .ms-card .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+  .ms-card .rm { justify-self: start; }
+  .ms button { font: inherit; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .ms-add, .ms-pdf { background: var(--accent) !important; color: #fff !important; border: 0 !important; }
+  .ms-who { margin-top: 12px; }
+  .ms-res { display: grid; gap: 12px; min-width: 0; }
+  .ms-say { margin: 0; font-size: 16px; font-weight: 600; }
+  .ms-tw { overflow-x: auto; }
+  .ms table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ms th, .ms td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .ms th { font-size: 12px; color: var(--muted); }
+  .ms-chart td, .ms-chart th { text-align: center; white-space: nowrap; }
+  .ms-chart td:first-child, .ms-chart th:first-child { text-align: left; }
+  .ms-box { display: inline-block; width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 4px; vertical-align: middle; }
+  .ms-chartnote { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+  .ms-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .ms-copied { font-size: 14px; color: var(--muted); }
+  .ms-keeplab { display: flex !important; align-items: center; gap: 10px; color: var(--ink) !important; font-size: 15px !important; min-height: 32px; }
+  .ms-keeplab input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .ms-keep p { margin: 6px 0 10px; font-size: 14px; color: var(--muted); }
+  .ms-fine { color: var(--muted); font-size: 14px; margin: 0; }
+</style>
+
+<script>
+  import { schedulePdf, timetable, chart, courseDays, doseTimes, fmtDate, timetableCsv, chartCsv, FOOD_TEXT, type Med } from '../../lib/health/medicine-schedule.ts';
+  const root = document.querySelector('.ms') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KEY = 'fibub-medsched-v1';
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = new Date(); const wk = new Date(today.getTime() + 6 * 86400000);
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+  const blank = (): Med => ({ name: '', dose: '', mode: 'perday', n: 2, first: '08:00', food: 'any', start: iso(today), end: iso(wk) });
+  let meds: Med[] = [{ ...blank(), name: 'Example medicine', dose: '1 tablet', food: 'with' }];
+  const remember = q<HTMLInputElement>('.ms-remember');
+  try { const s = localStorage.getItem(KEY); if (s) { const v = JSON.parse(s); if (Array.isArray(v.meds) && v.meds.length) { meds = v.meds; q<HTMLInputElement>('[data-k="who"]').value = v.who || ''; remember.checked = true; } } } catch {}
+  const who = () => q<HTMLInputElement>('[data-k="who"]').value;
+  const save = () => { if (!remember.checked) return; try { localStorage.setItem(KEY, JSON.stringify({ meds, who: who() })); } catch {} };
+
+  const drawList = () => {
+    q('.ms-list').innerHTML = meds.map((m, i) => `<div class="ms-card" data-i="${i}">
+      <div class="g">
+        <label>Medicine name <input data-f="name" value="${esc(m.name)}" /></label>
+        <label>Dose as on your label (optional) <input data-f="dose" value="${esc(m.dose)}" placeholder="e.g. 1 tablet" /></label>
+      </div>
+      <div class="g">
+        <label>How often <select data-f="mode"><option value="perday"${m.mode === 'perday' ? ' selected' : ''}>Times a day</option><option value="every"${m.mode === 'every' ? ' selected' : ''}>Every N hours</option></select></label>
+        <label>${m.mode === 'perday' ? 'Times a day (1 to 6)' : 'Hours between doses'} <input data-f="n" inputmode="numeric" value="${m.n}" /></label>
+        <label>First dose at <input data-f="first" type="time" value="${m.first}" /></label>
+        <label>With food? <select data-f="food"><option value="any"${m.food === 'any' ? ' selected' : ''}>Does not matter</option><option value="with"${m.food === 'with' ? ' selected' : ''}>With food</option><option value="without"${m.food === 'without' ? ' selected' : ''}>On an empty stomach</option></select></label>
+      </div>
+      <div class="g">
+        <label>Start date <input data-f="start" type="date" value="${m.start}" /></label>
+        <label>End date <input data-f="end" type="date" value="${m.end}" /></label>
+      </div>
+      <button type="button" class="rm">Remove this medicine</button>
+    </div>`).join('');
+  };
+  const out = () => {
+    const named = meds.filter((m) => m.name.trim());
+    const say = q('.ms-say');
+    const errs: string[] = [];
+    named.forEach((m) => { const d = courseDays(m); if (d.error && !d.days.length) errs.push(`${m.name}: ${d.error}`); if (!doseTimes(m).length) errs.push(`${m.name}: type ${m.mode === 'perday' ? 'a number of times from 1 to 6' : 'hours between 1 and 24'}.`); });
+    const tt = timetable(named.filter((m) => doseTimes(m).length));
+    q('.ms-day').innerHTML = tt.map((s) => `<tr><td><b>${s.time}</b></td><td>${esc(s.name)}${s.dose ? ` <span style="color:var(--muted)">(${esc(s.dose)})</span>` : ''}</td><td>${FOOD_TEXT[s.food] || ''}</td></tr>`).join('');
+    const c = chart(named.filter((m) => !courseDays(m).error || courseDays(m).days.length));
+    q('.ms-chead').innerHTML = c.cols.length ? `<tr><th>Day</th>${c.cols.map((x) => `<th>${esc(x.label)}<br>${x.time}</th>`).join('')}</tr>` : '';
+    q('.ms-cbody').innerHTML = c.rows.map((r) => `<tr><td>${fmtDate(r.date)}</td>${r.cells.map((b) => `<td>${b ? '<span class="ms-box"></span>' : ''}</td>`).join('')}</tr>`).join('');
+    q('.ms-chartnote').textContent = c.rows.length ? `${c.rows.length} days. Print the PDF and tick each box when you take the dose.` : '';
+    say.textContent = errs.length ? errs.join(' ') : !tt.length ? 'Add a medicine name to see your timetable.' : `${tt.length} dose${tt.length === 1 ? '' : 's'} a day across ${new Set(tt.map((s) => s.name)).size} medicine${new Set(tt.map((s) => s.name)).size === 1 ? '' : 's'}.`;
+  };
+  const refresh = () => { out(); save(); };
+  drawList(); out();
+  const list = q('.ms-list');
+  list.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement, card = t.closest('.ms-card') as HTMLElement | null; if (!card || !t.dataset.f) return;
+    const m = meds[+card.dataset.i!] as any, f = t.dataset.f;
+    m[f] = f === 'n' ? Math.max(0, parseInt(t.value, 10) || 0) : t.value;
+    refresh();
+  });
+  list.addEventListener('change', (e) => { const t = e.target as HTMLElement; if ((t as any).dataset.f === 'mode') { drawList(); refresh(); } });
+  list.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('rm')) { const i = +(t.closest('.ms-card') as HTMLElement).dataset.i!; meds.splice(i, 1); if (!meds.length) meds.push(blank()); drawList(); refresh(); } });
+  q('.ms-add').addEventListener('click', () => { meds.push(blank()); drawList(); refresh(); });
+  q('[data-k="who"]').addEventListener('input', save);
+  remember.addEventListener('change', () => { if (remember.checked) save(); else try { localStorage.removeItem(KEY); } catch {} });
+  q('.ms-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} remember.checked = false; q('.ms-copied').textContent = 'Remembered list cleared'; });
+  const download = (blob: Blob, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  q('.ms-copy').addEventListener('click', async () => {
+    const t = timetable(meds).map((s) => `${s.time}  ${s.name}${s.dose ? ` (${s.dose})` : ''}${FOOD_TEXT[s.food] ? `, ${FOOD_TEXT[s.food]}` : ''}`).join('\n');
+    try { await navigator.clipboard.writeText(t || 'No medicines yet'); q('.ms-copied').textContent = 'Copied'; } catch { q('.ms-copied').textContent = 'Could not copy'; }
+  });
+  q('.ms-csv').addEventListener('click', () => download(new Blob([timetableCsv(meds) + '\n\n' + chartCsv(meds)], { type: 'text/csv' }), 'medicine-schedule.csv'));
+  q('.ms-pdf').addEventListener('click', async () => {
+    
+    const bytes = await schedulePdf(meds.filter((m) => m.name.trim()), who());
+    download(new Blob([bytes as BlobPart], { type: 'application/pdf' }), 'medicine-schedule.pdf');
+  });
+</script>

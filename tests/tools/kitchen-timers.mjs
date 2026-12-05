@@ -15,6 +15,7 @@ export default async ({ page, check, BASE }) => {
   check(['04:00', '03:59'].includes(await d(1)), 'kitchen-timers: +1 min on a paused 3:00 -> 4:00');
   await page.click('.kt .kt-card:nth-child(2) [data-a="rm"]');
   await page.fill('.kt [data-k="m"]', '0'); await page.fill('.kt [data-k="s"]', '2'); await page.click('.kt .kt-start');
+  check((await page.textContent('.kt .kt-card:nth-child(2) .kt-name')) === 'Timer 3', 'kitchen-timers: the third timer started, unnamed, is called Timer 3');
   await page.waitForTimeout(2800);
   check((await page.textContent('.kt .kt-card:nth-child(2) .kt-st')) === 'Time is up' && (await d(1)) === '00:00', 'kitchen-timers: 2 s timer ends -> Time is up, 00:00');
   await page.fill('.kt [data-k="s"]', '0'); await page.click('.kt .kt-start');

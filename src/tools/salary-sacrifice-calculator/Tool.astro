@@ -1,0 +1,129 @@
+---
+// #T1192 Salary sacrifice: what a sacrifice saves in tax and NI, and what it costs in take-home pay.
+---
+<div class="tool-ui ss">
+  <section class="panel">
+    <div class="ss-grid">
+      <label>Where you live <select data-k="region"><option value="ruk" selected>England, Wales or Northern Ireland</option><option value="scot">Scotland</option></select></label>
+      <label>Salary a year before sacrifice (£) <input data-k="salary" inputmode="decimal" value="50,000" /></label>
+      <label>What you sacrifice <select data-k="kind"><option value="pension" selected>Pension</option><option value="ev">Electric car</option><option value="bike">Cycle to work</option><option value="other">Something else</option></select></label>
+      <label>Amount given up <span class="ss-suf"><input data-k="amt" inputmode="decimal" value="5,000" /><select data-k="unit" aria-label="Amount per year or per month"><option value="year" selected>£ a year</option><option value="month">£ a month</option><option value="pct">% of salary</option></select></span></label>
+    </div>
+    <fieldset class="ss-loans">
+      <legend>Student loans</legend>
+      <label><input type="checkbox" value="plan1" /> Plan 1</label>
+      <label><input type="checkbox" value="plan2" /> Plan 2</label>
+      <label><input type="checkbox" value="plan4" /> Plan 4</label>
+      <label><input type="checkbox" value="plan5" /> Plan 5</label>
+      <label><input type="checkbox" value="pg" /> Postgraduate</label>
+    </fieldset>
+    <details class="ss-more">
+      <summary>More options</summary>
+      <div class="ss-grid">
+        <label>Hours you work a week <input data-k="hours" inputmode="decimal" value="37.5" /></label>
+        <label>Age group (for minimum wage) <select data-k="age"><option value="21" selected>21 and over</option><option value="18">18 to 20</option><option value="16">Under 18</option><option value="app">Apprentice</option></select></label>
+        <label>Tax you pay on the benefit (£ a year) <input data-k="bik" inputmode="decimal" value="0" /></label>
+        <label>Share of employer NI saving passed on to you (%) <input data-k="share" inputmode="decimal" value="0" /></label>
+      </div>
+      <p class="ss-hint">An electric car sacrifice is taxed as a benefit in kind (a low percentage of the car's price): type the yearly tax in the third box. A bike has none. Some employers add their NI saving to your pension; type the share.</p>
+    </details>
+  </section>
+  <section class="ss-res" aria-live="polite">
+    <p class="ss-say"></p>
+    <p class="ss-warn" role="alert"></p>
+    <div class="ss-stats">
+      <div class="good"><span>Tax and NI you save</span><b class="ss-saved"></b></div>
+      <div><span>Take-home pay falls by</span><b class="ss-fall"></b></div>
+      <div><span>Real cost of each £1 given up</span><b class="ss-eff"></b></div>
+      <div><span>Employer NI saved (15%)</span><b class="ss-emp"></b></div>
+    </div>
+    <div class="panel ss-tw"><table>
+      <thead><tr><th>A year</th><th>Before</th><th>After</th></tr></thead>
+      <tbody class="ss-body"></tbody>
+    </table></div>
+    <div class="ss-actions"><button type="button" class="ss-copy">Copy result</button><span class="ss-copied" role="status"></span></div>
+  </section>
+  <p class="ss-fine">Estimate for 2026/27 with the standard tax code (1257L) and NI category A, using GOV.UK rates checked on 5 December 2026. It does not model the personal allowance for other income, mortgage, Universal Credit or the pension limits. Not financial or tax advice: check the official source (GOV.UK) or HMRC. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ss { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .ss .panel { padding: 16px; }
+  .ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+  .ss label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ss input:not([type=checkbox]), .ss select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .ss-suf { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .ss-suf select { width: auto; }
+  .ss-loans { border: 0; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .ss-loans legend { font-weight: 600; padding-bottom: 8px; color: var(--ink); }
+  .ss-loans label { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 32px; }
+  .ss-loans input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .ss-more { margin-top: 14px; }
+  .ss-more summary { cursor: pointer; font-weight: 600; margin-bottom: 12px; }
+  .ss-hint { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .ss-res { display: grid; gap: 12px; min-width: 0; }
+  .ss-say { margin: 0; font-size: 17px; font-weight: 600; }
+  .ss-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .ss-warn:empty { display: none; }
+  .ss-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .ss-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .ss-stats span { font-size: 13px; color: var(--muted); }
+  .ss-stats b { font-size: 20px; }
+  .ss-stats .good b { color: var(--good); }
+  .ss-tw { overflow-x: auto; }
+  .ss table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ss th, .ss td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .ss th:first-child, .ss td:first-child { text-align: left; }
+  .ss th { font-size: 12px; color: var(--muted); }
+  .ss tr.tot td { font-weight: 700; }
+  .ss-actions { display: flex; align-items: center; gap: 12px; }
+  .ss-copy { font: inherit; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  .ss-copied { font-size: 14px; color: var(--muted); }
+  .ss-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  @media (max-width: 640px) { .ss-stats { grid-template-columns: 1fr 1fr; } .ss-stats b { font-size: 17px; } }
+</style>
+
+<script>
+  import { salarySacrifice } from '../../lib/money/salary-sacrifice.ts';
+  const root = document.querySelector('.ss') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const k = <T extends HTMLInputElement | HTMLSelectElement>(n: string) => root.querySelector(`[data-k="${n}"]`) as T;
+  const num = (s: string) => { const n = parseFloat(String(s).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+  const $ = (n: number) => n.toLocaleString('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });
+  const $2 = (n: number) => n.toLocaleString('en-GB', { style: 'currency', currency: 'GBP' });
+  let summary = '';
+  const update = () => {
+    const salary = num(k('salary').value), unit = k('unit').value;
+    const raw = num(k('amt').value);
+    const amount = unit === 'month' ? raw * 12 : unit === 'pct' ? salary * raw / 100 : raw;
+    const say = q('.ss-say'), body = q('.ss-body');
+    const blank = (m: string) => { say.textContent = m; q('.ss-warn').textContent = ''; body.innerHTML = ''; ['.ss-saved', '.ss-fall', '.ss-eff', '.ss-emp'].forEach((s) => { q(s).textContent = '-'; }); summary = ''; };
+    if (salary <= 0) return blank(salary < 0 ? 'The salary must be more than £0.' : 'Type your salary to see what a sacrifice does.');
+    if (amount < 0) return blank('The amount you give up cannot be negative.');
+    if (salary > 1e9) return blank('That is a very large number. Check for an extra zero.');
+    const kind = k('kind').value;
+    const loans = [...root.querySelectorAll<HTMLInputElement>('.ss-loans input:checked')].map((i) => i.value);
+    const r = salarySacrifice({ region: k('region').value as 'ruk' | 'scot', salary, sacrifice: amount, loans, hours: num(k('hours').value), age: k('age').value, bik: kind === 'ev' ? num(k('bik').value) : 0, employerShare: num(k('share').value) });
+    if (r.sacrifice <= 0) return blank('Type an amount to give up and the savings appear here.');
+    q('.ss-saved').textContent = $(r.savedTotal);
+    q('.ss-fall').textContent = $(-r.takeHomeChange);
+    q('.ss-eff').textContent = $2(-r.takeHomeChange / r.sacrifice);
+    q('.ss-emp').textContent = $(r.employerNiSaved);
+    const what = kind === 'pension' ? 'goes into your pension' : kind === 'ev' ? 'pays for the electric car' : kind === 'bike' ? 'pays for the bike' : 'is given up';
+    say.textContent = `Giving up ${$(r.sacrifice)} a year ${what} saves you ${$(r.savedTotal)} in tax${r.niSaved ? ' and NI' : ''}${r.loanSaved ? ' and student loan' : ''}, so your take-home pay falls by ${$(-r.takeHomeChange)} a year (${$(-r.takeHomeChange / 12)} a month).`;
+    q('.ss-warn').textContent = r.belowMinimum
+      ? `Warning: after the sacrifice you are paid about ${$2(r.hourly)} an hour, below the ${r.minWageBand} minimum wage of ${$2(r.minWage)}. An employer may not let pay fall below the minimum wage. You could give up at most about ${$(r.maxSacrifice ?? 0)} a year.`
+      : '';
+    const rows: [string, number, number][] = [['Salary', salary, salary - r.sacrifice], ['Income Tax', r.before.tax, r.after.tax], ['National Insurance', r.before.ni, r.after.ni]];
+    if (r.before.loans || r.after.loans) rows.push(['Student loan', r.before.loans, r.after.loans]);
+    body.innerHTML = rows.map(([l, a, b]) => `<tr><td>${l}</td><td>${$(a)}</td><td>${$(b)}</td></tr>`).join('')
+      + `<tr class="tot"><td>Take-home pay</td><td>${$(r.before.takeHome)}</td><td>${$(r.after.takeHome - r.bik)}</td></tr>`;
+    summary = `Salary sacrifice of ${$(r.sacrifice)} a year: saves ${$(r.savedTotal)} in tax and NI, take-home falls ${$(-r.takeHomeChange)} a year, employer saves ${$(r.employerNiSaved)} NI. Estimate from fibub.com, check the official source.`;
+  };
+  root.addEventListener('input', update);
+  root.addEventListener('change', update);
+  q('.ss-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(summary || 'No result yet'); q('.ss-copied').textContent = 'Copied'; } catch { q('.ss-copied').textContent = 'Could not copy'; }
+  });
+  update();
+</script>

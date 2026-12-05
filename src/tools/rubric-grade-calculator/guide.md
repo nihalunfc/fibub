@@ -12,7 +12,7 @@ order: 766
 icon: check
 works: offline
 updated: 2026-11-09
-related: [reliability-analysis, plot-maker, data-cleaner, sample-size, item-analysis, effect-size-learning-gain]
+related: [reliability-analysis, plot-maker, data-cleaner, sample-size, item-analysis, effect-size-learning-gain, rubric-maker]
 sources:
   - "Method: weighted analytic rubric scoring (weighted mean of level points over top points); grade bands set by the user."
   - "Example rubric and marks: made up for this page."

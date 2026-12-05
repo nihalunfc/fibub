@@ -12,7 +12,7 @@ order: 824
 icon: book
 works: offline
 updated: 2026-11-09
-related: [protocol-timer, practice-problems, lab-report-template, periodic-table, physical-constants, item-analysis]
+related: [protocol-timer, practice-problems, lab-report-template, periodic-table, physical-constants, item-analysis, times-tables-practice, quiz-maker]
 sources:
   - "SM-2 spaced-repetition algorithm: P. A. Wozniak (1990), as published on supermemo.com. Written here by fibub and checked in the tests against an exact Python port of that description on 2,000 random grade sequences, and against the supermemo2 package on PyPI."
   - "Anki's plain-text export format (tab-separated, with #separator, #html and #tags column header lines) as described in the Anki manual; no Anki code is used."

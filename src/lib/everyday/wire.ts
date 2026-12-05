@@ -43,9 +43,15 @@ export const IEC_CU3 = [17.5, 24, 32, 41, 57, 76, 96, 119, 144, 184, 223, 259, 2
 export const IEC_AL2 = [NaN, NaN, NaN, NaN, NaN, 66, 83, 103, 125, 160, 195, 226, 261, 298, 352, 406];
 export const IEC_AL3 = [NaN, NaN, NaN, NaN, NaN, 59, 73, 90, 110, 140, 170, 197, 227, 259, 305, 351];
 export function iecAmp(mat: Mat, three: boolean, i: number) { return (mat === 'cu' ? (three ? IEC_CU3 : IEC_CU2) : three ? IEC_AL3 : IEC_AL2)[i]; }
+export const SMALL_CAP: Record<Mat, Record<string, number>> = { cu: { '14 AWG': 15, '12 AWG': 20, '10 AWG': 30 }, al: { '12 AWG': 15, '10 AWG': 25 } };
 export function pickAwg(mat: Mat, col: 60 | 75, area: number, amps: number) {
   const key = (mat + col) as 'cu60' | 'cu75' | 'al60' | 'al75';
-  for (const s of AWG) { const a = s[key]; if (a !== undefined && s.mm2 >= area && a >= amps) return { ...s, amp: a }; }
+  for (const s of AWG) {
+    const t = s[key]; if (t === undefined) continue;
+    // NEC 240.4(D): small conductors are limited to 15/20/30 A (copper 14/12/10 AWG) and 15/25 A (aluminium 12/10 AWG).
+    const cap = SMALL_CAP[mat][s.n]; const a = cap ? Math.min(t, cap) : t;
+    if (s.mm2 >= area && a >= amps) return { ...s, amp: a };
+  }
   return null;
 }
 export function pickMm2(mat: Mat, three: boolean, area: number, amps: number) {

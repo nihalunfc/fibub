@@ -1,0 +1,110 @@
+---
+// #T1200 Running plan
+---
+<div class="tool-ui rpm">
+  <section class="panel">
+    <div class="rpm-row">
+      <label>Goal
+        <select data-k="goal"><option value="5k">First 5K (from walking and jogging)</option><option value="10k" selected>10K</option><option value="half">Half marathon</option></select>
+      </label>
+      <label>Build the plan from
+        <select data-k="mode"><option value="start">My start date</option><option value="race">My race date</option></select>
+      </label>
+      <label><span class="rpm-dl">Start date</span> <input type="date" data-k="date" /></label>
+      <label data-f="weeks">Plan length (weeks) <input data-k="weeks" inputmode="numeric" value="10" /></label>
+      <label data-f="runs">Runs a week
+        <select data-k="runs"><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+      </label>
+      <label data-f="lg">Long run on
+        <select data-k="lg"><option value="5">Saturday</option><option value="6" selected>Sunday</option><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option></select>
+      </label>
+      <label data-f="cur">Longest run you can do now <span class="rpm-two"><input data-k="cur" inputmode="decimal" value="5" /><select data-k="unit"><option value="km">km</option><option value="mi">miles</option></select></span></label>
+    </div>
+    <p class="rpm-hint">Rest days are the days with no session. Plans start easy and build gently; every fourth week is lighter.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="rpm-sum"></p>
+    <ul class="rpm-warn"></ul>
+    <div class="rpm-weeks"></div>
+    <div class="rpm-btns"><button type="button" class="rpm-ics">Download calendar (.ics)</button><button type="button" class="rpm-csv">Download CSV</button><button type="button" class="rpm-print">Print</button><button type="button" class="rpm-copy">Copy result</button></div>
+  </section>
+  <p class="rpm-fine">A general training idea, written by fibub, not a personal prescription and not medical advice. Check with a doctor before starting if you have a health condition, and stop if something hurts. The gradual build, easy-day, long-run and light-week pattern follows widely taught running practice (for example, the American College of Sports Medicine's guidance on gradual progression, checked 2026-12-05). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rpm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rpm .panel { padding: 16px; }
+  .rpm-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .rpm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rpm input, .rpm select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rpm input:focus, .rpm select:focus { border-color: var(--accent); outline: none; }
+  .rpm-two { display: grid; grid-template-columns: 1fr 90px; gap: 6px; }
+  .rpm-hint, .rpm-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .rpm-sum { font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .rpm-warn { margin: 0 0 8px; padding-left: 18px; color: var(--bad, #b3261e); font-size: 14px; }
+  .rpm-wk { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; break-inside: avoid; }
+  .rpm-wk h4 { margin: 0 0 4px; font-size: 15px; overflow-wrap: anywhere; }
+  .rpm-wk ul { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+  .rpm-wk li { padding: 3px 0; overflow-wrap: anywhere; }
+  .rpm-wk li b { display: inline-block; min-width: 3.2em; }
+  .rpm-wk .rpm-note { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+  .rpm-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .rpm button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  @media print { .rpm > .panel:first-child, .rpm-btns, .rpm-fine { display: none !important; } }
+</style>
+
+<script>
+  import { generate, toIcs, toCsv, iso, addDays, DAYS, KM_PER_MILE, LIMITS, type Goal, type Plan } from '../../lib/everyday/runplan';
+  const root = document.querySelector('.rpm') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const field = (f: string) => root.querySelector(`[data-f="${f}"]`) as HTMLElement;
+  let plan: Plan | null = null, text = '';
+  // Default start: next Monday.
+  { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); el('date').value = iso(d); }
+  const dfmt = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const calc = () => {
+    const goal = el('goal').value as Goal, mode = el('mode').value, mi = el('unit').value === 'mi';
+    q('rpm-dl').textContent = mode === 'start' ? 'Start date' : 'Race date';
+    field('weeks').style.display = goal === '5k' ? 'none' : '';
+    field('runs').style.display = goal === '5k' ? 'none' : '';
+    field('cur').style.display = goal === '5k' ? 'none' : '';
+    field('lg').style.display = mode === 'race' ? 'none' : '';
+    const L = LIMITS[goal];
+    if (goal !== '5k' && document.activeElement !== el('weeks')) { const w = Number(el('weeks').value); if (!(w >= L.min && w <= L.max)) el('weeks').value = String(L.def); }
+    const u = (km: number) => (mi ? `${(km / KM_PER_MILE).toFixed(1)} mi` : `${Number.isInteger(km) ? km : km.toFixed(1)} km`);
+    const cur = Number(el('cur').value) * (mi ? KM_PER_MILE : 1);
+    const r = generate({ goal, mode: mode as 'start' | 'race', date: el('date').value, weeks: Number(el('weeks').value), runs: Number(el('runs').value), longDay: Number(el('lg').value), currentKm: cur });
+    const sum = q('rpm-sum'), wl = q('rpm-weeks'), warn = q('rpm-warn');
+    wl.innerHTML = ''; warn.innerHTML = ''; plan = null; text = '';
+    if (!r.plan) { sum.textContent = r.error || 'Check the boxes above.'; return; }
+    plan = r.plan; const p = r.plan;
+    const peak = Math.max(...p.weeks.map((w) => w.km || 0));
+    sum.textContent = `${p.weeks.length} weeks · race day ${dfmt(p.raceDate)} ${p.raceDate.getFullYear()}` + (goal === '5k' ? ' · walk-jog build to 5 km' : ` · busiest week ${u(peak)}`);
+    for (const m of p.warnings) { const li = document.createElement('li'); li.textContent = m; warn.append(li); }
+    const lines: string[] = [sum.textContent];
+    for (const w of p.weeks) {
+      const box = document.createElement('div'); box.className = 'rpm-wk';
+      const h = document.createElement('h4');
+      h.textContent = `Week ${w.n} · from ${dfmt(w.monday)}` + (w.km ? ` · ${u(w.km)}` : w.min ? ` · about ${w.min} min` : '');
+      box.append(h); lines.push('', h.textContent);
+      const ul = document.createElement('ul');
+      for (const s of w.sessions) {
+        const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = DAYS[s.day].slice(0, 3); li.append(b);
+        li.append(`${s.title}${s.km && s.kind !== 'race' ? ' (' + u(s.km) + ')' : ''}: ${mi ? s.detail.replace(/(\d+(?:\.\d)?) km/g, (_, k) => u(Number(k))) : s.detail}`);
+        ul.append(li); lines.push(`${DAYS[s.day].slice(0, 3)} ${dfmt(s.date)}: ${li.textContent!.slice(3)}`);
+      }
+      box.append(ul);
+      if (w.note) { const n = document.createElement('p'); n.className = 'rpm-note'; n.textContent = w.note; box.append(n); }
+      wl.append(box);
+    }
+    text = lines.join('\n') + `\nOther days: rest or an easy walk.`;
+  };
+  const dl = (name: string, body: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; a.click(); };
+  q('rpm-ics').addEventListener('click', () => plan && dl('running-plan.ics', toIcs(plan), 'text/calendar'));
+  q('rpm-csv').addEventListener('click', () => plan && dl('running-plan.csv', toCsv(plan), 'text/csv'));
+  q('rpm-print').addEventListener('click', () => window.print());
+  q('rpm-copy').addEventListener('click', () => navigator.clipboard?.writeText(text));
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  calc();
+</script>

@@ -1,0 +1,109 @@
+---
+// #T1263 Dog age calculator
+---
+<div class="tool-ui dac">
+  <section class="panel">
+    <div class="dac-row">
+      <label>Pet
+        <select data-k="pet"><option value="dog">Dog</option><option value="cat">Cat</option></select>
+      </label>
+      <label>Years <input data-k="y" inputmode="numeric" value="5" /></label>
+      <label>Months <input data-k="m" inputmode="numeric" value="0" /></label>
+      <label class="dac-sz">Dog size
+        <select data-k="size">
+          <option value="0">Small (under 20 lb / 9 kg)</option>
+          <option value="1" selected>Medium (21 to 50 lb / 10 to 23 kg)</option>
+          <option value="2">Large (over 50 lb / 23 kg)</option>
+        </select>
+      </label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big dac-main"></p>
+    <p class="dac-two"></p>
+    <p class="dac-stage"></p>
+    <p class="say dac-work"></p>
+    <div class="btns"><button type="button" class="go dac-copy">Copy result</button></div>
+  </section>
+  <details class="panel">
+    <summary>The charts (your age is highlighted)</summary>
+    <div class="tw"><table class="dac-tbl"><thead></thead><tbody></tbody></table></div>
+  </details>
+  <p class="fine">Dog formula: Wang et al. 2020, Cell Systems. Dog chart: AVMA (medium column checked 2026-12-05; small and large columns could not be re-checked). Cat chart: International Cat Care / AAHA-AAFP. These are estimates; ask your vet and check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dac { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dac .panel { padding: 16px; }
+  .dac h3 { font-size: 16px; margin: 0 0 10px; }
+  .dac-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .dac label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dac .ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .dac input, .dac select, .dac textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .dac input[type="checkbox"] { width: auto; }
+  .dac input:focus, .dac select:focus { border-color: var(--accent); outline: none; }
+  .dac p { margin: 4px 0; overflow-wrap: anywhere; }
+  .dac .big { font-size: 24px; font-weight: 700; }
+  .dac .say, .dac .fine { color: var(--muted); font-size: 13px; }
+  .dac button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dac button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .dac .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dac table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .dac th, .dac td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .dac .tw { overflow-x: auto; }
+  .dac tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .dac summary { cursor: pointer; font-size: 14px; }
+
+</style>
+
+<script>
+  import { dogFormula, dogChart, catHuman, dogStage, catStage, DOG_TABLE } from '../../lib/everyday/dog-age-calculator';
+  const root = document.querySelector('.dac') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.dac-' + c) as HTMLElement;
+  const n1 = (v: number) => String(Math.round(v * 10) / 10);
+  const SIZES = ['small', 'medium', 'large'];
+  let summary = '';
+  const fill = () => {
+    const cat = el('pet').value === 'cat';
+    const head = root.querySelector('.dac-tbl thead') as HTMLElement, body = root.querySelector('.dac-tbl tbody') as HTMLElement;
+    head.innerHTML = cat ? '<tr><th>Cat age</th><th>Human years</th></tr>' : '<tr><th>Dog age</th><th>Small</th><th>Medium</th><th>Large</th></tr>';
+    body.innerHTML = '';
+    const rows = cat ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20].map((y) => [y + ' y', String(catHuman(y))]) : DOG_TABLE.map((r, i) => [(i + 1) + ' y', ...r.map(String)]);
+    for (const r of rows) { const tr = document.createElement('tr'); for (const c of r) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } body.append(tr); }
+  };
+  const calc = () => {
+    const cat = el('pet').value === 'cat';
+    (root.querySelector('.dac-sz') as HTMLElement).style.display = cat ? 'none' : '';
+    const y = Number(el('y').value || 0), m = Number(el('m').value || 0);
+    const age = y + m / 12;
+    const say = (s: string) => { out('main').textContent = s; out('two').textContent = ''; out('stage').textContent = ''; out('work').textContent = ''; summary = ''; };
+    if (!Number.isFinite(age) || y < 0 || m < 0 || el('y').value.trim() === '' && el('m').value.trim() === '') return say('Type your pet\'s age in years and months.');
+    if (age <= 0) return say('Type an age above 0.');
+    if (age > (cat ? 30 : 30)) return say('That is older than any recorded ' + (cat ? 'cat' : 'dog') + '. Check the age.');
+    const ageTxt = `${y} year${y === 1 ? '' : 's'}${m ? ' ' + m + ' month' + (m === 1 ? '' : 's') : ''}`;
+    if (cat) {
+      const h = catHuman(age);
+      out('main').textContent = `About ${n1(h)} human years`;
+      out('two').textContent = '';
+      out('stage').textContent = 'Life stage: ' + catStage(age);
+      out('work').textContent = age <= 2 ? 'From the cat chart: 6 months is about 10, 1 year 15, 2 years 24 (in between, a straight line).' : `Cat chart: 24 for the first two years, then 4 for each year after: 24 + ${n1(age - 2)} x 4 = ${n1(h)}.`;
+      summary = `A cat aged ${ageTxt} is about ${n1(h)} in human years (${catStage(age)}).`;
+    } else {
+      const s = Number(el('size').value);
+      const f = dogFormula(age), c = dogChart(age, s);
+      out('main').textContent = c === null ? 'See the formula below' : `About ${n1(c)} human years (AVMA ${SIZES[s]}-dog chart)`;
+      out('two').textContent = f === null ? 'DNA-ageing formula: needs a dog of at least 3 months old (the logarithm is not meaningful for tiny puppies).' : `DNA-ageing formula (Labrador study, 2020): about ${n1(f)} human years`;
+      out('stage').textContent = 'Life stage: ' + dogStage(age, s);
+      out('work').textContent = (f === null ? '' : `Formula: 16 x ln(${n1(age)}) + 31 = ${n1(f)}. `) + (c === null ? 'The AVMA chart stops at 16 years.' : `Chart: ${SIZES[s]} dog, ${n1(age)} years, read from the table${age < 1 ? ' (0 to 1 year drawn as a straight line to 15)' : ''}.`);
+      summary = `A ${SIZES[s]} dog aged ${ageTxt}: about ${c === null ? '?' : n1(c)} human years by the AVMA chart${f === null ? '' : ', ' + n1(f) + ' by the 2020 formula'}; ${dogStage(age, s).toLowerCase()}.`;
+    }
+    const idx = Math.round(age) - 1;
+    root.querySelectorAll('.dac-tbl tbody tr').forEach((r, i) => r.classList.toggle('now', i === idx && !cat || cat && false));
+  };
+  for (const k of ['pet']) el(k).addEventListener('change', () => { fill(); calc(); });
+  el('size').addEventListener('change', calc);
+  for (const k of ['y', 'm']) el(k).addEventListener('input', calc);
+  (root.querySelector('.dac-copy') as HTMLElement).addEventListener('click', () => { if (summary) navigator.clipboard?.writeText(summary); });
+  fill(); calc();
+</script>

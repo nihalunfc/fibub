@@ -13,7 +13,7 @@ order: 1727
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [canada-income-tax, budget-calculator, loan-payoff-planner]
+related: [canada-income-tax, budget-calculator, loan-payoff-planner, student-loan-calculator, work-from-home-expenses]
 sources:
   - "Personal allowance, Income Tax bands for England, Northern Ireland, Wales and Scotland, Class 1 NI thresholds and rates, student and postgraduate loan thresholds and rates for 2026/27: GOV.UK, Rates and thresholds for employers 2026 to 2027, https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027 (checked 2026-11-10)"
   - "Personal allowance taper (£1 for every £2 over £100,000) and pension tax relief rules: GOV.UK, https://www.gov.uk/income-tax-rates and https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief (checked 2026-11-10)"

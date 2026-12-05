@@ -51,7 +51,7 @@ export function linkWarnings(url: string): string[] {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.hostname)) out.push('The address is a bare number (an IP address), not a name.');
   if (u.hostname.startsWith('xn--') || u.hostname.includes('.xn--')) out.push('The site name uses look-alike letters (punycode). Check it carefully.');
   if (u.username || u.password) out.push('The address contains a user name or password part before the site name, a trick used to disguise links.');
-  if (/(bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|cutt\.ly|rb\.gy|shorturl\.at)$/i.test(u.hostname)) out.push('This is a link shortener, so you cannot tell where it goes until you open it.');
+  if (/(^|\.)(bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|cutt\.ly|rb\.gy|shorturl\.at)$/i.test(u.hostname)) out.push('This is a link shortener, so you cannot tell where it goes until you open it.');
   if (u.hostname.split('.').length > 4) out.push('The site name has many parts. Only the last two or three parts say who runs it.');
   return out;
 }

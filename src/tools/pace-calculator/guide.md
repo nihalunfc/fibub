@@ -4,15 +4,15 @@ num: 2030
 shelf: everyday
 code: T913
 section: running
-title: "Pace calculator: running pace, time, distance, splits and race time predictor"
-summary: "Give any two of distance, time and pace to get the third, in km or miles, with an even-pace splits table and race time predictions from Riegel's formula."
+title: "Pace calculator: running pace, time, distance and splits"
+summary: "Give any two of distance, time and pace to get the third, in km or miles, with an even-pace splits table and quick race time estimates from Riegel's formula."
 status: live
 ads: false
 order: 2030
 icon: clock
 works: offline
 updated: 2026-11-16
-related: [steps-to-distance, calorie-calculator, heart-rate-zones, one-rep-max]
+related: [steps-to-distance, calorie-calculator, heart-rate-zones, one-rep-max, race-time-predictor, running-plan-maker, swim-pace-calculator]
 sources:
   - "Riegel PS (1981). Athletic records and human endurance. American Scientist 69(3): 285–290 (the T2 = T1 × (D2/D1)^1.06 formula)."
   - "1 mile = 1.609344 km (international mile). Pace, time and splits are fibub's own working."
@@ -25,7 +25,7 @@ flow:
 
 ## What it does
 
-This calculator works out running (or walking, cycling or rowing) pace. Type any two of distance, time and pace, and it finds the third. It shows the pace per kilometre and per mile and the speed in km/h and mph, then lists even-pace splits and predicts your time over other race distances.
+This calculator works out running (or walking, cycling or rowing) pace. Type any two of distance, time and pace, and it finds the third. It shows the pace per kilometre and per mile and the speed in km/h and mph, then lists even-pace splits and predicts your time over other race distances. For a full table from one race result, use the [[race-time-predictor]].
 
 Everything runs in your browser and nothing is sent anywhere. To turn pace into training effort, try [[heart-rate-zones]]; to count the energy used, see the [[calorie-calculator]].
 

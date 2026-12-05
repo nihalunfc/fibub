@@ -1,0 +1,91 @@
+---
+// #T1264 Pet food calculator
+---
+<div class="tool-ui pfc">
+  <section class="panel">
+    <div class="pfc-row">
+      <label>Pet <select data-k="pet"><option value="dog">Dog</option><option value="cat">Cat</option></select></label>
+      <label>Weight <input data-k="w" inputmode="decimal" value="10" /></label>
+      <label>Weight unit <select data-k="wu"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+      <label>Life stage <select data-k="stage"></select></label>
+      <label>Factor (editable) <input data-k="f" inputmode="decimal" /></label>
+      <label>Food label shows <select data-k="eu"><option value="kg">kcal per kg</option><option value="100">kcal per 100 g</option><option value="cup">kcal per cup</option></select></label>
+      <label><span class="pfc-el">Energy (kcal per kg)</span> <input data-k="e" inputmode="decimal" value="3600" /></label>
+      <label>Meals per day <input data-k="meals" inputmode="numeric" value="2" /></label>
+      <label>Treats share of calories (%) <input data-k="tr" inputmode="decimal" value="10" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big pfc-main"></p>
+    <p class="pfc-per"></p>
+    <p class="pfc-treat"></p>
+    <p class="say pfc-work"></p>
+    <div class="btns"><button type="button" class="go pfc-copy">Copy result</button></div>
+  </section>
+  <p class="fine">RER formula and life-stage factors follow WSAVA and AAHA nutrition guidelines (checked 2026-12-05; factors vary between sources, so edit them). This is a starting point only: ask your vet, especially for puppies, kittens, older or unwell pets. Nothing you type leaves this page. Check the official source.</p>
+</div>
+
+<style is:inline>
+  .pfc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pfc .panel { padding: 16px; }
+  .pfc h3 { font-size: 16px; margin: 0 0 10px; }
+  .pfc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .pfc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pfc .ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .pfc input, .pfc select, .pfc textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .pfc input[type="checkbox"] { width: auto; }
+  .pfc input:focus, .pfc select:focus { border-color: var(--accent); outline: none; }
+  .pfc p { margin: 4px 0; overflow-wrap: anywhere; }
+  .pfc .big { font-size: 24px; font-weight: 700; }
+  .pfc .say, .pfc .fine { color: var(--muted); font-size: 13px; }
+  .pfc button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pfc button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pfc .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pfc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pfc th, .pfc td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .pfc .tw { overflow-x: auto; }
+  .pfc tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .pfc summary { cursor: pointer; font-size: 14px; }
+
+</style>
+
+<script>
+  import { rer, STAGES, plan } from '../../lib/everyday/pet-food-calculator';
+  const root = document.querySelector('.pfc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.pfc-' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let summary = '';
+  const stages = () => {
+    const pet = el('pet').value as 'dog' | 'cat';
+    el('stage').innerHTML = '';
+    STAGES[pet].forEach(([label, f], i) => { const o = document.createElement('option'); o.value = String(f); o.textContent = `${label} (${f})`; if (i === 0) o.selected = true; el('stage').append(o); });
+    el('f').value = el('stage').value;
+  };
+  const calc = () => {
+    const say = (s: string) => { out('main').textContent = s; out('per').textContent = ''; out('treat').textContent = ''; out('work').textContent = ''; summary = ''; };
+    const wRaw = Number(el('w').value), f = Number(el('f').value), e = Number(el('e').value), meals = Math.round(Number(el('meals').value)), tr = Number(el('tr').value || 0);
+    if (el('w').value.trim() === '' || !(wRaw > 0)) return say('Type the weight (a number more than 0).');
+    const kg = el('wu').value === 'lb' ? wRaw * 0.45359237 : wRaw;
+    if (kg > (el('pet').value === 'cat' ? 15 : 100)) return say('That weight looks too high for ' + (el('pet').value === 'cat' ? 'a cat' : 'a dog') + '. Check the number and the unit.');
+    if (!(f > 0) || f > 6) return say('Type a factor between 0 and 6 (it is usually 0.8 to 3).');
+    if (!(e > 0)) return say('Type the energy from the food label (kcal), a number more than 0.');
+    if (!(meals >= 1) || meals > 12) return say('Type meals per day between 1 and 12.');
+    if (!(tr >= 0) || tr > 50) return say('Type a treats share between 0 and 50 per cent.');
+    const r = plan(kg, f, e, el('eu').value as 'kg' | '100' | 'cup', meals, tr);
+    const unit = r.cup ? 'cups' : 'g';
+    const d = r.cup ? 2 : 0;
+    out('main').textContent = `About ${n(r.amount, d)} ${unit} of food a day`;
+    out('per').textContent = `That is about ${n(r.amount / meals, d)} ${unit} for each of ${meals} meal${meals > 1 ? 's' : ''}.`;
+    out('treat').textContent = tr > 0 ? `Treats: up to ${n(r.treatKcal, 0)} kcal a day (${n(tr, 0)}%).` : 'No treats allowance set.';
+    out('work').textContent = `RER = 70 x ${n(kg, 2)} kg^0.75 = ${n(r.rer, 1)} kcal. Daily energy = ${n(r.rer, 1)} x ${n(f, 2)} = ${n(r.der, 1)} kcal. Minus treats leaves ${n(r.foodKcal, 1)} kcal of food.` + (r.cup ? '' : ` ${n(r.foodKcal, 1)} kcal / ${n(r.kcalPerG, 2)} kcal per gram = ${n(r.amount, 1)} g.`) + ' A starting point: check your pet\'s shape every few weeks and ask your vet.';
+    summary = `${el('pet').value === 'cat' ? 'Cat' : 'Dog'}, ${n(kg, 2)} kg: ${n(r.der, 0)} kcal a day, about ${n(r.amount, d)} ${unit} of food (${n(r.amount / meals, d)} per meal), treats up to ${n(r.treatKcal, 0)} kcal. A starting point; ask your vet.`;
+  };
+  el('pet').addEventListener('change', () => { stages(); calc(); });
+  el('stage').addEventListener('change', () => { el('f').value = el('stage').value; calc(); });
+  el('eu').addEventListener('change', () => { const u = el('eu').value; (root.querySelector('.pfc-el') as HTMLElement).textContent = u === 'kg' ? 'Energy (kcal per kg)' : u === '100' ? 'Energy (kcal per 100 g)' : 'Energy (kcal per cup)'; el('e').value = u === 'kg' ? '3600' : u === '100' ? '360' : '350'; calc(); });
+  for (const k of ['w', 'f', 'e', 'meals', 'tr']) el(k).addEventListener('input', calc);
+  el('wu').addEventListener('change', calc);
+  (root.querySelector('.pfc-copy') as HTMLElement).addEventListener('click', () => { if (summary) navigator.clipboard?.writeText(summary); });
+  stages(); calc();
+</script>

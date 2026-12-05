@@ -1,0 +1,84 @@
+---
+// #T1236 Org chart maker
+const sample = `Ana Lee, Chief Executive, , Leadership
+Bo Chen, Head of Engineering, Ana Lee, Engineering
+Cy Diaz, Head of Finance, Ana Lee, Finance
+Dee Fox, Developer, Bo Chen, Engineering
+Eli Gray, Developer, Bo Chen, Engineering
+Fay Hill, Accountant, Cy Diaz, Finance`;
+---
+<div class="tool-ui occ">
+  <section class="panel">
+    <label>People, one per line: Name, Title, Manager, Team (team is optional; leave the manager empty for the top person). Or an indented list.
+      <textarea data-k="t" rows="8" spellcheck="false">{sample}</textarea>
+    </label>
+    <div class="occ-row">
+      <label class="occ-ck"><input type="checkbox" data-k="col" checked /> Colour by team</label>
+      <button type="button" class="btn secondary" data-a="indent">Show an indented example</button>
+      <button type="button" class="btn secondary" data-a="clear">Clear</button>
+    </div>
+    <p class="occ-fine">Without a team column, people are coloured by the branch under the top person. Names are matched to managers by spelling, not case.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="occ-say"></p>
+    <p class="occ-warn"></p>
+    <div class="occ-chart" tabindex="0" aria-label="Org chart"></div>
+  </section>
+  <div class="occ-btns">
+    <button type="button" class="btn" data-a="svg">Download SVG</button>
+    <button type="button" class="btn secondary" data-a="png">Download PNG</button>
+    <button type="button" class="btn secondary" data-a="pdf">Download PDF</button>
+  </div>
+  <p class="occ-msg" aria-live="polite"></p>
+  <p class="occ-fine">The chart is drawn on this page; nothing you type leaves your device and nothing is stored.</p>
+</div>
+
+<style is:inline>
+  .occ { display: grid; gap: 14px; margin-bottom: 32px; }
+  .occ .panel { padding: 16px; }
+  .occ label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .occ textarea { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .occ textarea:focus { border-color: var(--accent); outline: none; }
+  .occ-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+  .occ .occ-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .occ .btn, .occ-btns .btn { min-height: 44px; }
+  .occ-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .occ-chart { overflow: auto; max-width: 100%; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .occ-chart svg { display: block; max-width: none; }
+  .occ-say, .occ-msg, .occ-fine { color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .occ-warn { color: var(--warn, #8a5300); font-size: 14px; margin: 4px 0; }
+</style>
+
+<script>
+  import { build, toSvg, svgToPng, svgToPdf, type OrgChart } from '../../lib/everyday/org-chart-maker';
+  import { save } from '../../lib/report';
+  const root = document.querySelector('.occ') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let svg = '';
+  const run = () => {
+    const c: OrgChart = build(el('t').value);
+    q('occ-warn').textContent = c.warnings.join(' ');
+    const box = q('occ-chart');
+    if (c.error) { q('occ-say').textContent = c.error; box.innerHTML = ''; svg = ''; return; }
+    svg = toSvg(c, { colours: el('col').checked });
+    box.innerHTML = svg;
+    q('occ-say').textContent = `${c.nodes.length} ${c.nodes.length === 1 ? 'person' : 'people'}, ${c.nodes.filter((n) => n.parent === -1).length} at the top, ${Math.max(...c.nodes.map((n) => n.depth)) + 1} levels${c.teams.length ? `, ${c.teams.length} teams` : ''}.`;
+  };
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  root.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', async () => {
+    const a = (b as HTMLElement).dataset.a!, m = q('occ-msg');
+    if (a === 'clear') { el('t').value = ''; run(); return; }
+    if (a === 'indent') { el('t').value = 'Ana Lee, Chief Executive\n  Bo Chen, Head of Engineering\n    Dee Fox, Developer\n    Eli Gray, Developer\n  Cy Diaz, Head of Finance\n    Fay Hill, Accountant'; run(); return; }
+    if (!svg) { m.textContent = 'Add some people first.'; return; }
+    try {
+      m.textContent = 'Working...';
+      if (a === 'svg') save(new Blob([svg], { type: 'image/svg+xml' }), 'org-chart.svg', 'image/svg+xml');
+      else if (a === 'png') save(await svgToPng(svg, 2), 'org-chart.png', 'image/png');
+      else save(await svgToPdf(svg), 'org-chart.pdf', 'application/pdf');
+      m.textContent = 'Saved.';
+    } catch { m.textContent = 'Could not make that file here. Try the SVG.'; }
+  }));
+  run();
+</script>

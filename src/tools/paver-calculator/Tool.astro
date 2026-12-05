@@ -1,0 +1,132 @@
+---
+// #T1217 Paver calculator
+---
+<div class="tool-ui pvc">
+  <section class="panel">
+    <h3>The patio</h3>
+    <div class="pvc-row">
+      <label>Units<select data-k="units"><option value="us">US (feet, inches)</option><option value="m">Metric (metres, cm, mm)</option></select></label>
+      <label>Shape<select data-k="shape"><option value="rect">Rectangle</option><option value="circle">Circle</option><option value="tri">Triangle (three sides)</option><option value="ell">L-shape (rectangle minus a corner)</option></select></label>
+      <label><span class="pvc-l1">Length (ft)</span><input data-k="a" inputmode="decimal" value="12" /></label>
+      <label><span class="pvc-l2">Width (ft)</span><input data-k="b" inputmode="decimal" value="10" /></label>
+      <label class="pvc-c"><span class="pvc-l3">Side 3 (ft)</span><input data-k="c" inputmode="decimal" value="0" /></label>
+      <label class="pvc-d"><span class="pvc-l4">Corner cut-out width (ft)</span><input data-k="d" inputmode="decimal" value="0" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Pavers and base</h3>
+    <div class="pvc-row">
+      <label>Paver length (<span class="pvc-su">in</span>)<input data-k="pl" inputmode="decimal" value="9" /></label>
+      <label>Paver width (<span class="pvc-su">in</span>)<input data-k="pw" inputmode="decimal" value="6" /></label>
+      <label>Joint width (<span class="pvc-ju">in</span>)<input data-k="j" inputmode="decimal" value="0.125" /></label>
+      <label>Laying pattern (sets the waste)<select data-k="pat"></select></label>
+      <label>Waste (%)<input data-k="waste" inputmode="decimal" value="5" /></label>
+      <label>Gravel base depth (<span class="pvc-du">in</span>)<input data-k="bd" inputmode="decimal" value="4" /></label>
+      <label>Bedding sand depth (<span class="pvc-du">in</span>)<input data-k="sd" inputmode="decimal" value="1" /></label>
+      <label>Extra gravel for compaction (%)<input data-k="cp" inputmode="decimal" value="20" /></label>
+    </div>
+    <details class="pvc-more"><summary>Prices (optional)</summary>
+      <div class="pvc-row">
+        <label>Price per paver<input data-k="pp" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Gravel per <span class="pvc-tu">US ton</span><input data-k="pg" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Sand per <span class="pvc-tu">US ton</span><input data-k="ps" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Edging per <span class="pvc-eu">foot</span><input data-k="pe" inputmode="decimal" placeholder="Optional" /></label>
+      </div>
+    </details>
+    <p class="pvc-small">Base 4 in (100 mm) and bedding 1 in (25 mm) are typical for a walkway or patio; driveways need more. Gravel and sand weights (1.5 and 1.6 tonnes per m³) are rough: ask your supplier.</p>
+  </section>
+  <section class="panel pvc-res" aria-live="polite">
+    <p class="pvc-big pvc-main"></p>
+    <p class="pvc-line pvc-l5"></p>
+    <p class="pvc-line pvc-l6"></p>
+    <p class="pvc-line pvc-l7"></p>
+    <p class="pvc-line pvc-l8"></p>
+    <p class="pvc-say pvc-work"></p>
+    <div class="pvc-btns"><button type="button" class="pvc-copy">Copy result</button><button type="button" class="pvc-reset">Reset</button></div>
+  </section>
+  <p class="pvc-fine">Waste percentages (5 to 15 by pattern), base and bedding depths, and densities are fibub's rounded planning figures, not a standard; the Interlocking Concrete Pavement Institute (icpi.org) and your paver maker publish detailed guidance: check the official source and your local frost and drainage rules (checked 2026-12-05). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pvc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pvc .panel { padding: 16px; }
+  .pvc h3 { font-size: 16px; margin: 0 0 10px; }
+  .pvc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pvc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pvc input, .pvc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pvc input:focus, .pvc select:focus { border-color: var(--accent); outline: none; }
+  .pvc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .pvc button.pvc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pvc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .pvc-more { margin-top: 12px; }
+  .pvc-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .pvc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .pvc-big { font-size: 22px; font-weight: 700; }
+  .pvc-small, .pvc-fine, .pvc-say { color: var(--muted); font-size: 13px; }
+  .pvc-small { margin: 10px 0 0; }
+  .pvc-fine { margin: 0; }
+  .pvc [hidden] { display: none; }
+</style>
+
+<script>
+  import { areaPerim, pavers, PATTERNS, FT, IN, YD3, M3_FT3 } from '../../lib/everyday/paver-calculator';
+  import type { Shape } from '../../lib/everyday/paver-calculator';
+  const root = document.querySelector('.pvc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  el('pat').innerHTML = PATTERNS.map((p, i) => `<option value="${i}">${p[0]} (${p[1]}%)</option>`).join('');
+  let text = '';
+  const show = (main: string, l5 = '', l6 = '', l7 = '', l8 = '', w = '') => { out('pvc-main').textContent = main; out('pvc-l5').textContent = l5; out('pvc-l6').textContent = l6; out('pvc-l7').textContent = l7; out('pvc-l8').textContent = l8; out('pvc-work').textContent = w; text = l5 ? [main, l5, l6, l7, l8].filter(Boolean).join(' ') : ''; };
+  const labels = () => {
+    const us = el('units').value === 'us', s = el('shape').value, u = us ? 'ft' : 'm';
+    const L: Record<string, [string, string, string, string]> = { rect: ['Length', 'Width', '', ''], circle: ['Diameter', '', '', ''], tri: ['Side 1', 'Side 2', 'Side 3', ''], ell: ['Overall length', 'Overall width', 'Corner cut-out length', 'Corner cut-out width'] };
+    ['1', '2', '3', '4'].forEach((i, x) => { out('pvc-l' + i).textContent = `${L[s][x]} (${u})`; });
+    el('b').parentElement!.hidden = s === 'circle'; el('c').parentElement!.hidden = !(s === 'tri' || s === 'ell'); el('d').parentElement!.hidden = s !== 'ell';
+    root.querySelectorAll('.pvc-su').forEach((x) => (x.textContent = us ? 'in' : 'cm'));
+    root.querySelectorAll('.pvc-ju').forEach((x) => (x.textContent = us ? 'in' : 'mm'));
+    root.querySelectorAll('.pvc-du').forEach((x) => (x.textContent = us ? 'in' : 'mm'));
+    root.querySelectorAll('.pvc-tu').forEach((x) => (x.textContent = us ? 'US ton' : 'tonne'));
+    root.querySelectorAll('.pvc-eu').forEach((x) => (x.textContent = us ? 'foot' : 'metre'));
+  };
+  const calc = () => {
+    const us = el('units').value === 'us', s = el('shape').value as Shape;
+    const L = us ? FT : 1, S = us ? IN : 0.01, J = us ? IN : 0.001, D = us ? IN : 0.001;
+    const v = (k: string) => num(el(k).value);
+    const a = v('a') * L, b = (s === 'circle' ? 1 : v('b')) * L, c = (s === 'tri' || s === 'ell' ? v('c') : 0) * L, d = (s === 'ell' ? v('d') : 0) * L;
+    if (![a, b, c, d].every(Number.isFinite) || !(a > 0) || !(b > 0)) return show('Type the patio sizes (numbers above 0).');
+    if (s === 'tri' && !(c > 0)) return show('Type all three sides of the triangle.');
+    if (s === 'ell' && (c < 0 || d < 0 || c >= a || d >= b)) return show('The cut-out must be smaller than the overall length and width (or 0).');
+    if (a > 500 * L || b > 500 * L) return show('That is bigger than a garden patio: check the sizes.');
+    const ap = areaPerim(s, a, b, c, d);
+    if (!(ap.area > 0)) return show('Those three sides cannot make a triangle: the longest side must be shorter than the other two added.');
+    const pl = v('pl') * S, pw = v('pw') * S, j = v('j') * J;
+    if (!(pl > 0) || !(pw > 0) || !(j >= 0)) return show('Type the paver length and width (above 0) and a joint width of 0 or more.');
+    const waste = v('waste'), bd = v('bd') * D, sd = v('sd') * D, cp = v('cp');
+    if (!(waste >= 0 && waste <= 100) || !(bd >= 0) || !(sd >= 0) || !(cp >= 0)) return show('Waste must be 0 to 100 and depths cannot be negative.');
+    const r = pavers({ area: ap.area, perim: ap.perim, pl, pw, joint: j, waste, baseD: bd, sandD: sd, compact: cp, baseDens: 1.5, sandDens: 1.6 });
+    const areaTxt = us ? `${n(ap.area / FT ** 2, 1)} sq ft` : `${n(ap.area, 2)} m²`;
+    show(`${n(r.count, 0)} pavers for ${areaTxt}`,
+      `Including ${n(waste, 0)}% for cuts and breakage (${n(r.exact, 0)} pavers fill the area exactly with ${us ? n(v('j'), 3) + ' in' : n(v('j'), 1) + ' mm'} joints).`,
+      us ? `Gravel base: ${n(r.baseM3 / M3_FT3, 1)} cu ft = ${n(r.baseM3 / YD3, 2)} cu yd, about ${n((r.baseT * 1.10231), 2)} US tons, or ${n(r.baseM3 / (0.5 * M3_FT3), 0)} bags of 0.5 cu ft.` : `Gravel base: ${n(r.baseM3, 2)} m³, about ${n(r.baseT, 2)} tonnes.`,
+      us ? `Bedding sand: ${n(r.sandM3 / M3_FT3, 1)} cu ft = ${n(r.sandM3 / YD3, 2)} cu yd, about ${n(r.sandT * 1.10231, 2)} US tons, or ${n(r.sandM3 / (0.5 * M3_FT3), 0)} bags of 0.5 cu ft.` : `Bedding sand: ${n(r.sandM3, 2)} m³, about ${n(r.sandT, 2)} tonnes.`,
+      `Edging: ${us ? n(ap.perim / FT, 1) + ' ft' : n(ap.perim, 1) + ' m'} around the edge.`
+      + (() => { const pp = v('pp'), pg = v('pg'), ps = v('ps'), pe = v('pe'); const t = (pp > 0 ? pp * r.count : 0) + (pg > 0 ? pg * (us ? r.baseT * 1.10231 : r.baseT) : 0) + (ps > 0 ? ps * (us ? r.sandT * 1.10231 : r.sandT) : 0) + (pe > 0 ? pe * (us ? ap.perim / FT : ap.perim) : 0); return t > 0 ? ` Cost of the prices you typed: ${n(t, 2)}.` : ''; })(),
+      `Working: each paver with its joint covers ${n(r.unit * 1e4, 1)} cm²; ${n(ap.area * 1e4, 0)} cm² ÷ ${n(r.unit * 1e4, 1)} × ${n(1 + waste / 100, 2)}, rounded up. Base = area × ${n(bd * 1000, 0)} mm × ${n(1 + cp / 100, 2)} for compaction.`);
+  };
+  const conv = (f: number) => { for (const k of ['a', 'b', 'c', 'd']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(x * f).toFixed(2)); } };
+  el('units').addEventListener('change', () => {
+    const us = el('units').value === 'us';
+    conv(us ? 1 / FT : FT);
+    const g = (k: string, f: number, d: number) => { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(x * f).toFixed(d)); };
+    g('pl', us ? 1 / 2.54 : 2.54, 2); g('pw', us ? 1 / 2.54 : 2.54, 2); g('j', us ? 1 / 25.4 : 25.4, 3); g('bd', us ? 1 / 25.4 : 25.4, 1); g('sd', us ? 1 / 25.4 : 25.4, 1);
+    labels(); calc();
+  });
+  el('shape').addEventListener('change', () => { labels(); calc(); });
+  el('pat').addEventListener('change', () => { el('waste').value = String(PATTERNS[+el('pat').value][1]); calc(); });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).dataset.k === 'waste') { /* keep pattern label */ } calc(); });
+  (root.querySelector('.pvc-reset') as HTMLElement).addEventListener('click', () => { for (const [k, x] of Object.entries({ units: 'us', shape: 'rect', a: '12', b: '10', c: '0', d: '0', pl: '9', pw: '6', j: '0.125', pat: '0', waste: '5', bd: '4', sd: '1', cp: '20', pp: '', pg: '', ps: '', pe: '' })) el(k).value = x; labels(); calc(); });
+  (root.querySelector('.pvc-copy') as HTMLElement).addEventListener('click', async (e) => { if (text) { try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } } });
+  labels(); calc();
+</script>

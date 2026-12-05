@@ -76,3 +76,7 @@ The HMAC and bcrypt tool uses bcryptjs 3.0.3 (https://github.com/dcodeIO/bcrypt.
 by Daniel Wirtz), BSD 3-Clause. The QR and barcode reader uses jsQR 1.4.0
 (https://github.com/cozmo/jsQR, by Cosmo Wolfe), Apache License 2.0, as the
 backup when the browser has no built-in barcode reader.
+
+The baby growth tool uses the L, M and S values of the World Health Organization Child Growth Standards
+(2006), birth to 24 months (https://www.who.int/tools/child-growth-standards/standards), copied unchanged
+into src/lib/everyday/whogrowth.ts.

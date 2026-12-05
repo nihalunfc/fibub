@@ -12,7 +12,7 @@ order: 1721
 icon: scale
 works: offline
 updated: 2026-11-10
-related: [mortgage-calculator, budget-calculator, inflation-calculator]
+related: [mortgage-calculator, budget-calculator, inflation-calculator, property-tax-calculator, stamp-duty-calculator]
 sources:
   - "Fibub's own model: monthly mortgage payment (standard level-payment formula), costs as a share of the home's value, and the difference invested at the return you choose. Every figure is your own assumption."
 flow:

@@ -1,0 +1,102 @@
+---
+// #T1244 Long division calculator
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui lda">
+  <section class="panel">
+    <div class="lda-mode" role="tablist">
+      <button type="button" data-mode="div" class="on" role="tab" aria-selected="true">Divide</button>
+      <button type="button" data-mode="mul" role="tab" aria-selected="false">Multiply</button>
+    </div>
+    <div class="lda-row">
+      <label><span class="lda-al">Number to divide</span> <input data-k="a" inputmode="decimal" value="1234" autocomplete="off" /></label>
+      <label><span class="lda-bl">Divide by</span> <input data-k="b" inputmode="decimal" value="5" autocomplete="off" /></label>
+      <label class="lda-pl">Answer as
+        <select data-k="places"><option value="0">Whole number and remainder</option><option value="1">1 decimal place</option><option value="2">2 decimal places</option><option value="3">3 decimal places</option><option value="5">5 decimal places</option><option value="10">10 decimal places</option></select>
+      </label>
+    </div>
+  </section>
+  <section class="panel lda-print" aria-live="polite">
+    <p class="lda-err"></p>
+    <p class="lda-big"></p>
+    <pre class="lda-pre" aria-label="Written working"></pre>
+    <ol class="lda-ol"></ol>
+    <p class="lda-note"></p>
+  </section>
+  <section class="panel">
+    <div class="lda-btns"><button type="button" class="lda-print-b">Print</button><button type="button" class="lda-copy">Copy result</button></div>
+    <Downloads label="Download working as" />
+  </section>
+</div>
+
+<style is:inline>
+  .lda { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lda .panel { padding: 16px; }
+  .lda-mode { display: flex; gap: 6px; margin-bottom: 12px; }
+  .lda button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .lda-mode button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .lda-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 560px) { .lda-row { grid-template-columns: 1fr 1fr 1.4fr; } }
+  .lda label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lda input, .lda select { font: inherit; font-size: 18px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; width: 100%; min-width: 0; box-sizing: border-box; }
+  .lda-err { color: var(--bad, #b3261e); margin: 0; }
+  .lda-big { font-size: 24px; font-weight: 700; margin: 4px 0 8px; overflow-wrap: anywhere; }
+  .lda-pre { font: 16px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; max-width: 100%; margin: 0 0 10px; box-sizing: border-box; }
+  .lda-ol { padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+  .lda-ol li { margin: 4px 0; }
+  .lda-note { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+  .lda-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .lda-print, .lda-print * { visibility: visible !important; }
+    .lda-print { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+    .lda-pre { border: 0; font-size: 18px; }
+  }
+</style>
+
+<script>
+  import { parseNum, divide, multiply } from '../../lib/everyday/long-division-calculator';
+  import { wireDownloads, type Figure, type Section } from '../../lib/report';
+  const root = document.querySelector('.lda') as HTMLElement;
+  const k = (n: string) => root.querySelector(`[data-k="${n}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  let mode: 'div' | 'mul' = 'div'; let lines: string[] = []; let words: string[] = []; let big = ''; let note = '';
+  function run() {
+    const a = parseNum(k('a').value), b = parseNum(k('b').value);
+    ['.lda-big', '.lda-pre', '.lda-ol', '.lda-note'].forEach((c) => (q(c).textContent = ''));
+    q('.lda-pl').hidden = mode === 'mul'; lines = []; words = []; big = ''; note = '';
+    q('.lda-err').textContent = '';
+    if (typeof a === 'string') return void (q('.lda-err').textContent = (mode === 'div' ? 'Number to divide: ' : 'First number: ') + a);
+    if (typeof b === 'string') return void (q('.lda-err').textContent = (mode === 'div' ? 'Divide by: ' : 'Second number: ') + b);
+    const A = k('a').value.trim().replace(/,/g, ''), B = k('b').value.trim().replace(/,/g, '');
+    if (mode === 'div') {
+      const places = +k('places').value; const r = divide(a, b, places);
+      if (typeof r === 'string') return void (q('.lda-err').textContent = r);
+      big = places === 0 ? `${A} ÷ ${B} = ${r.quotient}${r.remainder !== '0' ? ' remainder ' + r.remainder : ''}` : `${A} ÷ ${B} = ${r.quotient}${r.exact ? '' : '…'}`;
+      lines = r.lines; words = r.words; note = r.note;
+    } else {
+      const r = multiply(a, b); if (typeof r === 'string') return void (q('.lda-err').textContent = r);
+      big = `${A} × ${B} = ${r.product}`; lines = r.lines; words = r.words; note = r.partials.length > 1 ? 'Each row is the top number times one digit of the bottom number, shifted left by a place each time; then the rows are added.' : '';
+    }
+    q('.lda-big').textContent = big; q('.lda-pre').textContent = lines.join('\n'); q('.lda-note').textContent = note;
+    const ol = q('.lda-ol'); words.forEach((w) => { const li = document.createElement('li'); li.textContent = w; ol.append(li); });
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  root.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b) return;
+    if (b.dataset.mode) {
+      mode = b.dataset.mode as any;
+      root.querySelectorAll('[data-mode]').forEach((x) => { const on = (x as HTMLElement).dataset.mode === mode; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+      q('.lda-al').textContent = mode === 'div' ? 'Number to divide' : 'First number'; q('.lda-bl').textContent = mode === 'div' ? 'Divide by' : 'Second number';
+      k('a').value = mode === 'div' ? '1234' : '234'; k('b').value = mode === 'div' ? '5' : '56'; run();
+    }
+    else if (b.classList.contains('lda-print-b')) window.print();
+    else if (b.classList.contains('lda-copy') && big) { await navigator.clipboard?.writeText(big); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); }
+  });
+  wireDownloads(q('.dl'), () => {
+    const L = lines.slice(); const fig: Figure = { w: 640, h: 30 + L.length * 24, alt: 'The written working', draw: (ctx, w, h, pal) => { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.fillStyle = pal.ink; ctx.font = '20px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'top'; L.forEach((l, i) => ctx.fillText(l, 12, 12 + i * 24)); } };
+    const sections: Section[] = L.length ? [{ title: big, figure: fig }, { title: 'Steps', text: words, note }] : [];
+    return { title: mode === 'div' ? 'Long division' : 'Long multiplication', sections, file: mode === 'div' ? 'long-division' : 'long-multiplication' };
+  });
+  run();
+</script>

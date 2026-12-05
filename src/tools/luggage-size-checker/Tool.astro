@@ -1,0 +1,113 @@
+---
+// #T1270 Luggage size checker
+---
+<div class="tool-ui lsc">
+  <section class="lsc-card">
+    <h3>Your bag</h3>
+    <div class="lsc-seg" role="group" aria-label="Units">
+      <label><input type="radio" name="lsc-u" value="cm" checked /> cm and kg</label>
+      <label><input type="radio" name="lsc-u" value="in" /> inches and lb</label>
+    </div>
+    <div class="lsc-in">
+      <label>Height <input data-k="h" inputmode="decimal" value="55" /></label>
+      <label>Width <input data-k="w" inputmode="decimal" value="38" /></label>
+      <label>Depth <input data-k="d" inputmode="decimal" value="22" /></label>
+      <label>Weight <input data-k="kg" inputmode="decimal" value="8" /></label>
+    </div>
+    <p class="lsc-help">Measure the whole bag: wheels, handles and pockets count. The order of the three sizes does not matter. Weight is optional.</p>
+    <label class="lsc-filter">Show <select data-k="region">
+      <option value="">All airlines</option><option>Canada</option><option>USA</option><option>UK</option><option>India</option><option>Gulf</option>
+    </select></label>
+    <label class="lsc-chk"><input type="checkbox" data-k="only" /> Hide airlines that are not confirmed</label>
+  </section>
+  <p class="lsc-say" aria-live="polite"></p>
+  <ul class="lsc-list"></ul>
+  <div class="lsc-row"><button type="button" class="btn secondary lsc-copy">Copy results</button></div>
+  <p class="lsc-help">Allowances change often and depend on your fare, route and status. Each line is from the airline's own page, checked 2026-12-05. "Not confirmed" means the page could not be read or showed no fixed numbers, so we left it blank rather than guess. Always check with the airline before you fly.</p>
+</div>
+
+<style is:inline>
+  .lsc { display: grid; gap: 12px; min-width: 0; }
+  .lsc-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+  .lsc-card h3 { margin: 0; }
+  .lsc-seg { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .lsc-seg label, .lsc-chk { display: flex; gap: 6px; align-items: center; min-height: 44px; }
+  .lsc-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lsc-in label, .lsc-filter { display: grid; gap: 4px; font-weight: 600; }
+  .lsc input:not([type]), .lsc select { min-height: 44px; font: inherit; padding: 6px 10px; width: 100%; box-sizing: border-box; }
+  .lsc-help { font-size: 13px; color: var(--muted); margin: 0; }
+  .lsc-say { font-weight: 700; margin: 0; }
+  .lsc-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .lsc-list li { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+  .lsc-list h4 { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  .lsc-list h4 small { font-weight: 400; color: var(--muted); }
+  .lsc-v { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 2px 8px; font-size: 14px; }
+  .lsc-v b { font-weight: 600; }
+  .lsc-fits { color: var(--good); } .lsc-no { color: var(--bad); } .lsc-unknown, .lsc-nolimit { color: var(--muted); }
+  .lsc-list .lsc-lim, .lsc-list .lsc-n { font-size: 12px; color: var(--muted); margin: 0; }
+  .lsc-row { display: flex; gap: 8px; }
+</style>
+
+<script>
+  import { AIRLINES, judge, toCm, toKg, parseNum, DATE, type Limit, type Bag } from '../../lib/everyday/luggage-size-checker';
+  const root = document.querySelector<HTMLElement>('.lsc')!;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const k = (n: string) => q<HTMLInputElement>(`[data-k="${n}"]`);
+  const unit = () => (root.querySelector<HTMLInputElement>('input[name="lsc-u"]:checked')!.value as 'cm' | 'in');
+  let text = '';
+  const limText = (l?: Limit) => (!l ? '' : [l.size ? `${l.size.join(' x ')} cm` : '', l.linear ? `${l.linear} cm in total` : '', l.kg !== undefined ? `${l.kg} kg` : ''].filter(Boolean).join(', '));
+  const row = (list: HTMLElement, label: string, lim: Limit | undefined, bag: Bag) => {
+    const v = judge(bag, lim);
+    const b = document.createElement('b'); b.textContent = label;
+    const s = document.createElement('span'); s.className = `lsc-${v.kind}`; s.textContent = v.text + (lim && limText(lim) ? `. Allowed: ${limText(lim)}.` : '.');
+    list.append(b, s);
+    return `${label}: ${v.text}`;
+  };
+  const update = () => {
+    const u = unit();
+    const dims = ['h', 'w', 'd'].map((n) => parseNum(k(n).value));
+    const w = parseNum(k('kg').value);
+    const say = q('.lsc-say'), list = q('.lsc-list');
+    list.textContent = ''; text = '';
+    if (dims.some((x) => x === null) || dims.some((x) => x! <= 0)) { say.textContent = 'Enter the height, width and depth of your bag (numbers above 0).'; return; }
+    if (dims.some((x) => x! > 300) || (w !== null && (w < 0 || w > 200))) { say.textContent = 'Those numbers look too large to be a bag. Check the units above.'; return; }
+    if (w !== null && w < 0) { say.textContent = 'The weight cannot be negative.'; return; }
+    const bag: Bag = { dims: dims.map((x) => toCm(x!, u)) as [number, number, number], kg: w === null ? null : toKg(w, u === 'in' ? 'lb' : 'kg') };
+    const region = k('region').value, only = k('only').checked;
+    const shown = AIRLINES.filter((a) => (!region || a.region === region) && (!only || a.checked));
+    let cabin = 0, total = 0;
+    const lines: string[] = [`Bag ${bag.dims.map((x) => Math.round(x * 10) / 10).join(' x ')} cm${bag.kg !== null ? `, ${Math.round(bag.kg * 100) / 100} kg` : ''} (checked ${DATE}, check with the airline)`];
+    for (const a of shown) {
+      const li = document.createElement('li'), h = document.createElement('h4');
+      h.textContent = a.name; const sm = document.createElement('small'); sm.textContent = `${a.region} · ${a.site}`; h.append(sm);
+      li.append(h);
+      const vs = document.createElement('div'); vs.className = 'lsc-v';
+      if (!a.checked) { const n = document.createElement('span'); n.className = 'lsc-unknown'; n.style.gridColumn = '1 / -1'; n.textContent = `Not confirmed: we could not read ${a.site} on ${DATE}.${a.note ? ' ' + a.note : ''} Check the airline's baggage page.`; vs.append(n); lines.push(`${a.name}: not confirmed`); }
+      else {
+        const bits: string[] = [];
+        if (a.cabin) { bits.push(row(vs, 'Cabin bag', a.cabin, bag)); total++; if (judge(bag, a.cabin).kind === 'fits') cabin++; } else bits.push(row(vs, 'Cabin bag', undefined, bag));
+        bits.push(row(vs, 'Personal item', a.personal, bag));
+        bits.push(row(vs, 'Checked bag', a.hold, bag));
+        lines.push(`${a.name}: ${bits.join('; ')}`);
+      }
+      li.append(vs);
+      const notes = [a.cabin?.note, a.personal?.note, a.hold?.note, a.note].filter(Boolean).join(' ');
+      if (notes && a.checked) { const n = document.createElement('p'); n.className = 'lsc-n'; n.textContent = notes; li.append(n); }
+      if (a.checked) { const c = document.createElement('p'); c.className = 'lsc-lim'; c.textContent = `Checked ${a.checked}.`; li.append(c); }
+      list.append(li);
+    }
+    say.textContent = total ? `Fits as a cabin bag on ${cabin} of ${total} airlines with a confirmed cabin size.` : 'No airline here has a confirmed cabin size for this filter.';
+    text = lines.join('\n');
+  };
+  let prev: 'cm' | 'in' = 'cm';
+  root.addEventListener('input', update);
+  root.addEventListener('change', (e) => {
+    if ((e.target as HTMLInputElement).name === 'lsc-u' && unit() !== prev) {
+      prev = unit();
+      for (const n of ['h', 'w', 'd', 'kg']) { const v = parseNum(k(n).value); if (v !== null) k(n).value = String(Math.round((n === 'kg' ? (prev === 'in' ? v / 0.45359237 : v * 0.45359237) : (prev === 'in' ? v / 2.54 : v * 2.54)) * 10) / 10); }
+    }
+    update();
+  });
+  q('.lsc-copy').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy results'), 1500); } catch { (e.target as HTMLElement).textContent = 'Copy failed'; } });
+  update();
+</script>

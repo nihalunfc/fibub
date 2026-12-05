@@ -1,0 +1,100 @@
+---
+// #T1267 EV charging calculator
+---
+<div class="tool-ui evc">
+  <section class="panel">
+    <div class="evc-row">
+      <label>Battery size (usable kWh) <input data-k="bat" inputmode="decimal" value="60" /></label>
+      <label>Start charge (%) <input data-k="s" inputmode="decimal" value="20" /></label>
+      <label>Target charge (%) <input data-k="t" inputmode="decimal" value="80" /></label>
+      <label>Charger
+        <select data-k="ch">
+          <option value="1.4|0">Level 1, 120 V (about 1.4 kW)</option>
+          <option value="2.3|0">Level 1, 230 V (about 2.3 kW)</option>
+          <option value="7.4|0" selected>Level 2, home or street (7.4 kW)</option>
+          <option value="22|0">Level 2, fast AC (22 kW)</option>
+          <option value="50|1">DC fast (50 kW)</option>
+          <option value="150|1">DC rapid (150 kW)</option>
+        </select>
+      </label>
+      <label>Charger power (kW) <input data-k="kw" inputmode="decimal" value="7.4" /></label>
+      <label>Charging losses (%) <input data-k="loss" inputmode="decimal" value="10" /></label>
+      <label class="ck"><input type="checkbox" data-k="taper" /> Slow down above 80% (DC rule of thumb)</label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Prices and the car</h3>
+    <div class="evc-row">
+      <label>Home price per kWh <input data-k="home" inputmode="decimal" value="0.15" /></label>
+      <label>Public price per kWh <input data-k="pub" inputmode="decimal" value="0.45" /></label>
+      <label>Car use (kWh per 100 km) <input data-k="eff" inputmode="decimal" value="16" /></label>
+      <label>Petrol price per litre <input data-k="pp" inputmode="decimal" value="1.5" /></label>
+      <label>Petrol car (litres per 100 km) <input data-k="l100" inputmode="decimal" value="7" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big evc-main"></p>
+    <p class="evc-energy"></p>
+    <p class="evc-cost"></p>
+    <p class="evc-per"></p>
+    <p class="say evc-work"></p>
+    <div class="btns"><button type="button" class="go evc-copy">Copy result</button></div>
+  </section>
+  <p class="fine">Charger sizes are common nominal ratings; the 10% losses and the 80% slowdown are rules of thumb (checked 2026-12-05, no single official figure). Real cars follow their own charging curve: check the manual or app. Prices are what you type. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .evc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .evc .panel { padding: 16px; }
+  .evc h3 { font-size: 16px; margin: 0 0 10px; }
+  .evc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .evc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .evc .ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .evc input, .evc select, .evc textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .evc input[type="checkbox"] { width: auto; }
+  .evc input:focus, .evc select:focus { border-color: var(--accent); outline: none; }
+  .evc p { margin: 4px 0; overflow-wrap: anywhere; }
+  .evc .big { font-size: 24px; font-weight: 700; }
+  .evc .say, .evc .fine { color: var(--muted); font-size: 13px; }
+  .evc button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .evc button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .evc .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .evc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .evc th, .evc td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .evc .tw { overflow-x: auto; }
+  .evc tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .evc summary { cursor: pointer; font-size: 14px; }
+
+</style>
+
+<script>
+  import { ev, fmtTime } from '../../lib/everyday/ev-charging-calculator';
+  const root = document.querySelector('.evc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.evc-' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+  const num = (k: string) => (el(k).value.trim() === '' ? NaN : Number(el(k).value));
+  let summary = '';
+  const calc = () => {
+    const say = (s: string) => { out('main').textContent = s; for (const c of ['energy', 'cost', 'per', 'work']) out(c).textContent = ''; summary = ''; };
+    const bat = num('bat'), s = num('s'), t = num('t'), kw = num('kw'), loss = num('loss');
+    if (!(bat > 0) || bat > 400) return say('Type the battery size in kWh (more than 0, for example 60).');
+    if (!(s >= 0 && s <= 100) || !(t >= 0 && t <= 100)) return say('Start and target charge must be between 0 and 100 per cent.');
+    if (!(t > s)) return say('The target must be higher than the start charge.');
+    if (!(kw > 0)) return say('Type the charger power in kW (more than 0).');
+    if (!(loss >= 0 && loss < 50)) return say('Type charging losses between 0 and 50 per cent.');
+    const home = num('home'), pub = num('pub'), eff = num('eff'), pp = num('pp'), l100 = num('l100');
+    const r = ev({ battery: bat, start: s, target: t, kw, loss, taper: el('taper').checked, home: home >= 0 ? home : 0, pub: pub >= 0 ? pub : 0, eff: eff > 0 ? eff : 16, petrolPrice: pp >= 0 ? pp : 0, lPer100: l100 >= 0 ? l100 : 0 });
+    out('main').textContent = `About ${fmtTime(r.hours)} to charge from ${n(s, 0)}% to ${n(t, 0)}%`;
+    out('energy').textContent = `Adds ${n(r.added, 1)} kWh to the battery (${n(r.grid, 1)} kWh drawn from the grid with ${n(loss, 0)}% losses), about ${n(r.rangeKm, 0)} km of driving at ${n(eff > 0 ? eff : 16, 1)} kWh per 100 km.`;
+    out('cost').textContent = home >= 0 && pub >= 0 && !Number.isNaN(home + pub) ? `Cost: ${n(r.homeCost)} at home, ${n(r.pubCost)} at a public charger.` : 'Type a home and a public price per kWh to see the cost.';
+    out('per').textContent = !Number.isNaN(home + pub + pp + l100) && eff > 0 ? `Per 100 km: ${n(r.evHome100)} electric at home, ${n(r.evPub100)} electric public, ${n(r.petrol100)} petrol.` : '';
+    out('work').textContent = `${n(bat, 1)} kWh x ${n(t - s, 1)}% = ${n(r.added, 1)} kWh; / (1 - ${n(loss, 0)}%) = ${n(r.grid, 1)} kWh; at ${n(kw, 1)} kW${el('taper').checked && t > 80 ? ', with the part above 80% taken as 3 times slower (rule of thumb)' : ''}. A real car's charging curve may differ.`;
+    summary = `Charging ${n(s, 0)}% to ${n(t, 0)}% of a ${n(bat, 1)} kWh battery at ${n(kw, 1)} kW: about ${fmtTime(r.hours)}, ${n(r.added, 1)} kWh added, ${n(r.homeCost)} at home or ${n(r.pubCost)} public.`;
+  };
+  el('ch').addEventListener('change', () => { const [p, d] = el('ch').value.split('|'); el('kw').value = p; el('taper').checked = d === '1'; calc(); });
+  for (const k of ['bat', 's', 't', 'kw', 'loss', 'home', 'pub', 'eff', 'pp', 'l100']) el(k).addEventListener('input', calc);
+  el('taper').addEventListener('change', calc);
+  (root.querySelector('.evc-copy') as HTMLElement).addEventListener('click', () => { if (summary) navigator.clipboard?.writeText(summary); });
+  calc();
+</script>

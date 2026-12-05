@@ -1,0 +1,123 @@
+---
+// #T1233 Notice period calculator
+---
+<div class="tool-ui npc">
+  <section class="panel">
+    <div class="npc-row">
+      <label>Date you hand in notice <input data-k="d" type="date" value="2026-12-07" /></label>
+      <label>Notice length <input data-k="n" inputmode="numeric" value="4" /></label>
+      <label>In
+        <select data-k="u"><option value="days">Days</option><option value="weeks" selected>Weeks</option><option value="months">Months</option></select>
+      </label>
+      <label>Counted as
+        <select data-k="c"><option value="calendar">Calendar days</option><option value="working">Working days</option></select>
+      </label>
+      <label>Weekend
+        <select data-k="we"><option value="sat-sun">Saturday and Sunday</option><option value="fri-sat">Friday and Saturday (Gulf states)</option><option value="sun">Sunday only</option><option value="none">No weekend</option></select>
+      </label>
+      <label>Add public holidays for
+        <select data-k="reg"><option value="none">None</option><option value="ca-fed">Canada (federal)</option><option value="ca-on">Canada (Ontario)</option><option value="us">USA (federal)</option><option value="uk">UK (England and Wales)</option><option value="in">India (national gazetted)</option></select>
+      </label>
+    </div>
+    <label class="npc-wide">Other days off in the period (one per line, YYYY-MM-DD)
+      <textarea data-k="cu" rows="2" placeholder="2026-12-24"></textarea>
+    </label>
+    <h3>Buy-out pay (optional)</h3>
+    <div class="npc-row">
+      <label>Your pay before tax <input data-k="s" inputmode="decimal" placeholder="Optional, e.g. 52000" /></label>
+      <label>That pay is
+        <select data-k="p"><option value="year">Per year</option><option value="month">Per month</option></select>
+      </label>
+      <label>Working days to buy out <input data-k="bo" inputmode="numeric" placeholder="All of the notice" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="npc-say"></p>
+    <p class="npc-big"></p>
+    <p class="npc-sub"></p>
+    <p class="npc-pay"></p>
+  </section>
+  <div class="npc-btns"><button type="button" class="btn" data-a="copy">Copy result</button></div>
+  <p class="npc-msg" aria-live="polite"></p>
+  <details class="panel npc-rules" open>
+    <summary>Minimum notice rules (not legal advice)</summary>
+    <ul>
+      <li><strong>Canada (Ontario):</strong> under the Employment Standards Act an employee who resigns must give at least 1 week of notice if employed less than 3 years, 2 weeks if 3 years or more (ontario.ca, Your guide to the ESA). Other provinces and federally regulated jobs differ. Not re-checked online on 2026-12-05.</li>
+      <li><strong>UK:</strong> the legal minimum for an employee who has worked more than 1 month is 1 week; your contract may require more (gov.uk, "Handing in your notice"). Not re-checked online on 2026-12-05.</li>
+      <li><strong>India:</strong> no single national rule. Notice comes from your appointment letter, company standing orders or the state Shops and Establishments Act; 30 to 90 days is common. Not confirmed from an official page.</li>
+    </ul>
+    <p>Always follow your contract, and check the official source.</p>
+  </details>
+  <p class="npc-fine">Notice is counted from the day after you hand it in. Pay in lieu uses annual pay divided by (working days a week x 52): an estimate before tax, since contracts, holiday pay and benefits change it. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .npc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .npc .panel { padding: 16px; }
+  .npc h3 { font-size: 16px; margin: 16px 0 8px; }
+  .npc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .npc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .npc .npc-wide { margin-top: 12px; }
+  .npc input, .npc select, .npc textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .npc input:focus, .npc select:focus, .npc textarea:focus { border-color: var(--accent); outline: none; }
+  .npc p { margin: 4px 0; overflow-wrap: anywhere; }
+  .npc-big { font-size: 24px; font-weight: 700; }
+  .npc-say, .npc-msg, .npc-fine { color: var(--muted); font-size: 13px; }
+  .npc .btn { min-height: 44px; }
+  .npc-rules summary { cursor: pointer; font-size: 14px; }
+  .npc-rules li { margin: 6px 0; font-size: 14px; }
+</style>
+
+<script>
+  import { WEEKENDS, parseIso, parseHolidays, holidaySet, label, iso, type Region } from '../../lib/everyday/business-days-calculator';
+  import { noticeEnd, lastWorkingDay, check, buyOut, type Unit, type Count } from '../../lib/everyday/notice-period-calculator';
+  const root = document.querySelector('.npc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const money = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let result = '';
+  const run = () => {
+    for (const c of ['npc-big', 'npc-sub', 'npc-pay']) q(c).textContent = '';
+    result = '';
+    const start = parseIso(el('d').value), amount = el('n').value.trim() === '' ? NaN : Number(el('n').value);
+    const bad = check(amount, start);
+    q('npc-say').textContent = bad || '';
+    if (bad) return;
+    const { set, bad: unread } = parseHolidays(el('cu').value);
+    const region = el('reg').value as Region;
+    const rules = { weekend: WEEKENDS[el('we').value].days, holidays: holidaySet(region, set) };
+    const unit = el('u').value as Unit; let count = el('c').value as Count;
+    const notes: string[] = [];
+    if (unit === 'months' && count === 'working') { notes.push('Months are always counted on the calendar.'); count = 'calendar'; }
+    if (unread.length) notes.push(`Could not read: ${unread.join(', ')}.`);
+    const end = noticeEnd(start, amount, unit, count, rules);
+    if (Number.isNaN(end)) { q('npc-say').textContent = 'With no working days in the week there is no answer. Change the weekend.'; return; }
+    const last = lastWorkingDay(end, rules);
+    const cal = Math.round((end - start) / 86400000);
+    q('npc-big').textContent = `Last working day: ${label(last)}`;
+    q('npc-sub').textContent = `Notice of ${amount} ${unit}${count === 'working' ? ' (working days)' : ''} handed in on ${iso(start)} ends on ${label(end)}, ${cal} calendar days later.${last !== end ? ' That day is not a working day, so your last working day is the one before.' : ''} ${notes.join(' ')}`;
+    result = `Notice ${amount} ${unit} from ${iso(start)}: ends ${iso(end)}, last working day ${iso(last)}.`;
+    const sal = el('s').value.trim() === '' ? NaN : Number(el('s').value);
+    if (el('s').value.trim() !== '') {
+      if (!(sal > 0) || sal > 1e9) q('npc-pay').textContent = 'Type your pay as a number above 0 for a buy-out estimate.';
+      else {
+        const annual = el('p').value === 'month' ? sal * 12 : sal;
+        const ov = el('bo').value.trim() === '' ? null : Number(el('bo').value);
+        if (ov !== null && (!Number.isInteger(ov) || ov < 0)) q('npc-pay').textContent = 'Type working days to buy out as a whole number (0 or more), or leave it empty.';
+        else {
+          const b = buyOut(annual, start, end, rules, ov);
+          q('npc-pay').textContent = !b.ok ? '' : `Buy-out estimate: ${b.used} of ${b.days} working days x ${money(b.daily)} a day = ${money(b.pay)} before tax (daily rate = ${money(annual)} / (${7 - rules.weekend.length} x 52)).`;
+          if (b.ok) result += ` Buy-out about ${money(b.pay)} before tax.`;
+        }
+      }
+    }
+  };
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  root.querySelector('[data-a="copy"]')!.addEventListener('click', async () => {
+    const m = q('npc-msg');
+    if (!result) { m.textContent = 'Fix the numbers above first.'; return; }
+    try { await navigator.clipboard.writeText(result); m.textContent = 'Copied.'; } catch { m.textContent = 'Could not copy here: select the text instead.'; }
+  });
+  run();
+</script>

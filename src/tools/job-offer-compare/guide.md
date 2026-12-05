@@ -12,7 +12,7 @@ order: 2254
 icon: scale
 works: offline
 updated: 2026-11-16
-related: [hourly-salary, currency-converter, gratuity-calculator]
+related: [hourly-salary, currency-converter, gratuity-calculator, notice-period-calculator]
 sources:
   - "Plain arithmetic on the numbers you type: yearly cash = 12 months of pay plus yearly extras; take-home = cash minus your tax estimate; savings = take-home minus 12 months of living costs. Exchange rates are typed by you."
 flow:

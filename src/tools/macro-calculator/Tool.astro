@@ -1,0 +1,96 @@
+---
+// #T1197 Macro calculator and meal planner: grams of protein, fat and carbs per meal from a calorie target.
+---
+<div class="tool-ui mc">
+  <p class="mc-safe">A planning estimate, not medical or dietetic advice. If you have a health condition, are pregnant or have had an eating disorder, ask a doctor or dietitian first.</p>
+  <section class="panel">
+    <div class="mc-grid">
+      <label>Calories a day (your target) <input data-k="kcal" inputmode="decimal" value="2,000" /></label>
+      <label>Body weight <span class="mc-suf"><input data-k="wt" inputmode="decimal" value="75" /><select data-k="wunit" aria-label="Weight unit"><option value="kg" selected>kg</option><option value="lb">lb</option></select></span></label>
+      <label>Protein goal (g per kg of body weight) <input data-k="pk" inputmode="decimal" value="1.6" /></label>
+      <label>Fat (% of calories) <input data-k="fat" inputmode="decimal" value="30" /></label>
+      <label>Meals a day <select data-k="meals"><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label>Snacks a day <select data-k="snacks"><option selected>0</option><option>1</option><option>2</option><option>3</option></select></label>
+    </div>
+    <p class="mc-hint">Do not know your calories? Work them out with the <a href="/everyday/calorie-calculator/">calorie calculator</a>. Protein: 1.6 g/kg is a common goal for people who lift weights; carbs fill the rest of the calories. Each snack is 10% of the day's food.</p>
+  </section>
+  <section class="mc-res" aria-live="polite">
+    <p class="mc-say"></p>
+    <div class="mc-stats">
+      <div><span>Protein a day</span><b class="mc-p"></b></div>
+      <div><span>Fat a day</span><b class="mc-f"></b></div>
+      <div><span>Carbs a day</span><b class="mc-c"></b></div>
+      <div class="good"><span>Share of calories (P / F / C)</span><b class="mc-share"></b></div>
+    </div>
+    <div class="panel mc-tw"><table>
+      <thead><tr><th>Meal</th><th>Calories</th><th>Protein</th><th>Fat</th><th>Carbs</th></tr></thead>
+      <tbody class="mc-body"></tbody>
+    </table></div>
+    <div class="mc-actions"><button type="button" class="mc-copy">Copy result</button><button type="button" class="mc-csv">Download CSV</button><span class="mc-copied" role="status"></span></div>
+    <p class="mc-links">Plan the dishes with the <a href="/everyday/meal-planner/">meal planner</a> and check a recipe in the <a href="/everyday/recipe-nutrition-calculator/">recipe nutrition calculator</a>.</p>
+  </section>
+  <p class="mc-fine">Uses 4 calories per gram of protein and of carbohydrate and 9 per gram of fat. Protein goals vary: the study cited in the guide found no extra muscle gain from supplement protein above about 1.6 g/kg a day. Check the official source (your national dietary guidelines or a dietitian). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc .panel { padding: 16px; }
+  .mc-safe { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input, .mc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .mc-suf { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .mc-suf select { width: auto; }
+  .mc-hint { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-res { display: grid; gap: 12px; min-width: 0; }
+  .mc-say { margin: 0; font-size: 17px; font-weight: 600; }
+  .mc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 20px; }
+  .mc-stats .good b { color: var(--good); font-size: 17px; }
+  .mc-tw { overflow-x: auto; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc tr.tot td { font-weight: 700; }
+  .mc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .mc-actions button { font: inherit; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .mc-copy { background: var(--accent) !important; color: #fff !important; border: 0 !important; }
+  .mc-copied { font-size: 14px; color: var(--muted); }
+  .mc-links { margin: 0; font-size: 14px; }
+  .mc-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  @media (max-width: 640px) { .mc-stats { grid-template-columns: 1fr 1fr; } .mc-stats b { font-size: 17px; } }
+</style>
+
+<script>
+  import { macros } from '../../lib/health/macros.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const k = <T extends HTMLInputElement | HTMLSelectElement>(n: string) => root.querySelector(`[data-k="${n}"]`) as T;
+  const num = (s: string) => { const n = parseFloat(String(s).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+  const g = (n: number) => `${Math.round(n)} g`;
+  let summary = '', csv = '';
+  const update = () => {
+    const kcal = num(k('kcal').value), wt = num(k('wt').value), say = q('.mc-say'), body = q('.mc-body');
+    const blank = (m: string) => { say.textContent = m; body.innerHTML = ''; ['.mc-p', '.mc-f', '.mc-c', '.mc-share'].forEach((s) => { q(s).textContent = '-'; }); summary = csv = ''; };
+    if (kcal < 0 || wt < 0 || num(k('pk').value) < 0 || num(k('fat').value) < 0) return blank('Numbers cannot be negative.');
+    if (kcal > 20000 || wt > 700) return blank('That is a very large number. Check for an extra zero.');
+    if (k('fat').value.trim() && num(k('fat').value) > 100) return blank('Fat cannot be more than 100% of calories.');
+    const r = macros({ kcal, weightKg: k('wunit').value === 'lb' ? wt / 2.2046226 : wt, proteinPerKg: num(k('pk').value), fatPct: num(k('fat').value), meals: num(k('meals').value), snacks: num(k('snacks').value), snackPct: 10 });
+    if (r.error) return blank(r.error);
+    q('.mc-p').textContent = g(r.total.p); q('.mc-f').textContent = g(r.total.f); q('.mc-c').textContent = g(r.total.c);
+    q('.mc-share').textContent = `${Math.round(r.proteinPct)} / ${Math.round(r.fatPct)} / ${Math.round(r.carbPct)} %`;
+    say.textContent = `${Math.round(kcal)} calories a day: ${g(r.total.p)} protein, ${g(r.total.f)} fat and ${g(r.total.c)} carbohydrate.`;
+    const row = (l: string, m: { kcal: number; p: number; f: number; c: number }, cls = '') => `<tr${cls ? ` class="${cls}"` : ''}><td>${l}</td><td>${Math.round(m.kcal)}</td><td>${g(m.p)}</td><td>${g(m.f)}</td><td>${g(m.c)}</td></tr>`;
+    body.innerHTML = r.rows.map((x) => row(x.label, x.m)).join('') + row('Whole day', r.total, 'tot');
+    summary = `${Math.round(kcal)} kcal a day: protein ${g(r.total.p)}, fat ${g(r.total.f)}, carbs ${g(r.total.c)}. Per meal: ${r.rows.map((x) => `${x.label} ${g(x.m.p)} P / ${g(x.m.f)} F / ${g(x.m.c)} C`).join('; ')}. From fibub.com.`;
+    csv = ['Meal,Calories,Protein g,Fat g,Carbs g', ...[...r.rows, { label: 'Whole day', m: r.total }].map((x) => `${x.label},${Math.round(x.m.kcal)},${Math.round(x.m.p)},${Math.round(x.m.f)},${Math.round(x.m.c)}`)].join('\n');
+  };
+  root.addEventListener('input', update);
+  root.addEventListener('change', update);
+  q('.mc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary || 'No result yet'); q('.mc-copied').textContent = 'Copied'; } catch { q('.mc-copied').textContent = 'Could not copy'; } });
+  q('.mc-csv').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'macros.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+  update();
+</script>

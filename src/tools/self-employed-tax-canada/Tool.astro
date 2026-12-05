@@ -1,0 +1,92 @@
+---
+// #T1182 Self-employed tax Canada: income tax + both halves of CPP/CPP2 and instalments (2026).
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Your 2026 business income</h2>
+    <div class="mc-grid">
+      <label>Province or territory <select data-k="prov"></select></label>
+      <label>Net self-employment income (after expenses) <input data-k="net" inputmode="decimal" value="80,000" /></label>
+      <label>Other income (pension, interest, rent profit) <input data-k="other" inputmode="decimal" value="0" /></label>
+      <label>RRSP deduction <input data-k="rrsp" inputmode="decimal" value="0" /></label>
+      <label>Last year's tax and CPP owing (optional) <input data-k="prior" inputmode="decimal" placeholder="e.g. 18,000" /></label>
+    </div>
+    <p class="mc-hint">Net income is what is left after business expenses, on the yearly total, in Canadian dollars. Quebec is not included: it has its own plan (QPP) and return.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">Estimate for 2026 using the basic personal amount and the CPP credit only. It leaves out GST/HST, other credits and deductions, and provincial extras. Not tax advice: check the official source (canada.ca, CRA) or an accountant. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt, pct } from '../../lib/money/calcpage.ts';
+  import { seCanada, SE_PROVINCES, INSTALMENT_DATES, INSTALMENT_THRESHOLD } from '../../lib/money/self-employed-canada.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  (root.querySelector('[data-k="prov"]') as HTMLSelectElement).innerHTML = Object.entries(SE_PROVINCES).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, p]) => `<option value="${k}"${k === 'ON' ? ' selected' : ''}>${p.name}</option>`).join('');
+  const $ = fmt('CAD');
+  mount(root, (v) => {
+    const net = v.n('net');
+    if (net <= 0) return { line: 'Type your net business income above to see your tax, CPP and instalments.' };
+    if (net > 1e9) return { line: 'That is a very large number. Check for an extra zero.' };
+    const prior = v.blank('prior') ? undefined : v.n('prior');
+    const r = seCanada({ prov: v.s('prov'), net, other: Math.max(0, v.n('other')), rrsp: Math.max(0, v.n('rrsp')), priorTax: prior });
+    const name = SE_PROVINCES[v.s('prov')].name;
+    const dates = INSTALMENT_DATES;
+    const rows = dates.map((d) => [d, r.need ? $(r.each) : $(0)]);
+    return {
+      line: `On ${$(net)} of net business income in ${name} you owe about ${$(r.owing)}: ${$(r.incomeTax)} income tax and ${$(r.cpp)} CPP. You keep about ${$(r.keep)} (${pct(r.share)} goes to tax and CPP).`,
+      warn: r.estimate ? `Estimate, check the official source: ${r.estimate}` : undefined,
+      stats: [['Income tax (federal + ' + name + ')', $(r.incomeTax)], ['CPP, both halves', $(r.cpp)], ['Quarterly instalment', r.need ? $(r.each) : 'None needed', 'good'], ['Marginal / average tax rate', `${pct(r.marginal)} / ${pct(r.average)}`]],
+      work: [
+        ['Net self-employment income', $(net)], ['CPP: 11.9% on pay from $3,500 to $74,600', $(r.seCpp)], ['CPP2: 8% on pay from $74,600 to $85,000', $(r.seCpp2)],
+        ['Deduction: employer half of base CPP + enhanced CPP + CPP2', '-' + $(r.deduction)], ['Taxable income', $(r.taxable)],
+        ['Federal tax', $(r.federal)], [name + ' tax', $(r.provincial)], ...(r.surtax ? [['Ontario surtax', $(r.surtax)] as [string, string]] : []), ...(r.healthPremium ? [['Ontario Health Premium', $(r.healthPremium)] as [string, string]] : []),
+        ['Tax owing in total (income tax + CPP)', $(r.owing)],
+      ],
+      table: { title: r.need ? 'Instalments if you pay this year\'s tax in four parts' : `No instalments needed (net tax owing is not over ${$(INSTALMENT_THRESHOLD)})`, head: ['Due date', 'Amount'], rows: r.need ? rows : [] },
+      notes: [
+        `Instalments are due if your net tax owing is over ${$(INSTALMENT_THRESHOLD)} this year and in 2025 or 2024. Dates move to the next business day on a weekend.`,
+        ...(r.prior ? [`Prior-year method: a quarter of last year's amount is ${$(r.prior)}. Paying that on time avoids instalment interest even if this year turns out higher.`] : []),
+        `Maximum CPP and CPP2 for a self-employed person in 2026 is ${$(r.maxCpp)}. Half of the base CPP (${$(r.employerHalf)} here) comes off your income as the "employer" half.`,
+        'Your balance owing is due 30 April 2027 even though a self-employed person can file until 15 June 2027.',
+      ],
+      copy: `Self-employed tax Canada 2026, ${name}: net ${$(net)}, income tax ${$(r.incomeTax)}, CPP ${$(r.cpp)}, total ${$(r.owing)}, instalment ${$(r.each)} each on ${dates.join(', ')}.`,
+      csv: [['Due date', 'Instalment'], ...rows], csvName: 'instalments-2026.csv',
+    };
+  });
+</script>

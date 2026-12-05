@@ -1,0 +1,141 @@
+---
+// #T1271 Dyslexia-friendly reader
+import '../../styles/astro.css';
+---
+<div class="ax dfr">
+  <div class="ax-card">
+    <h2>1. Your text</h2>
+    <label>Paste text here, or open a TXT or PDF file
+      <textarea class="dfr-in" rows="6" spellcheck="false"></textarea>
+    </label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small dfr-open">Open a TXT or PDF file</button>
+      <input type="file" class="dfr-file" accept=".txt,.md,text/plain,.pdf,application/pdf" hidden />
+      <button type="button" class="btn secondary small dfr-ex">Load a sample</button>
+    </div>
+    <p class="ax-help dfr-status" aria-live="polite">The file is read on this device and never uploaded. A scanned PDF has no text to read: use the image to text tool first.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Make it easier to read</h2>
+    <div class="ax-grid dfr-set">
+      <label>Font (your device's own)<select data-k="font"><option value="arial">Arial</option><option value="verdana">Verdana</option><option value="tahoma">Tahoma</option><option value="calibri">Calibri</option><option value="trebuchet">Trebuchet MS</option><option value="system">System default</option></select></label>
+      <label>Background <select data-k="tint"></select></label>
+      <label>Text size <output data-o="size"></output><input type="range" data-k="size" min="14" max="40" step="1" /></label>
+      <label>Letter spacing <output data-o="letter"></output><input type="range" data-k="letter" min="0" max="0.4" step="0.01" /></label>
+      <label>Word spacing <output data-o="word"></output><input type="range" data-k="word" min="0" max="1.2" step="0.05" /></label>
+      <label>Line spacing <output data-o="line"></output><input type="range" data-k="line" min="1.2" max="2.4" step="0.05" /></label>
+      <label>Line length <output data-o="width"></output><input type="range" data-k="width" min="30" max="100" step="1" /></label>
+      <label>Space between paragraphs <output data-o="para"></output><input type="range" data-k="para" min="0.5" max="2.5" step="0.1" /></label>
+      <label>Break long words <select data-k="breaks"><option value="off">No</option><option value="dots">With dots (read·ing)</option><option value="hyphens">With hyphens (read-ing)</option></select></label>
+    </div>
+    <label class="dfr-chk"><input type="checkbox" data-k="ruler" /> Line focus: dim everything except the line under your pointer or finger (or move it with the up and down arrow keys)</label>
+    <label class="dfr-chk"><input type="checkbox" data-k="bold" /> Bold text</label>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small dfr-reset">Back to the recommended settings</button></div>
+    <label class="dfr-chk"><input type="checkbox" class="dfr-keep" /> Remember my settings on this device (never sent anywhere; only the settings, never your text)</label>
+    <div class="ax-row"><button type="button" class="btn secondary small dfr-clear">Clear the remembered settings</button></div>
+  </div>
+
+  <div class="dfr-viewwrap">
+    <div class="dfr-view" tabindex="0" aria-label="Reading view"></div>
+    <div class="dfr-band" hidden></div>
+  </div>
+  <div class="ax-row"><button type="button" class="btn secondary small dfr-copy">Copy the text (with the breaks)</button><button type="button" class="btn secondary small dfr-print">Print the reading view</button></div>
+  <p class="ax-help">Starting values follow the British Dyslexia Association's style guide (sans serif font, line spacing about 1.5, wider letter spacing, left aligned text, a soft cream background, no italics or underlining). The guide does not give one right answer for everyone, so change what helps you. Syllable breaks use a simple rule and are only approximate. Fonts are those already on your device: no web fonts are downloaded.</p>
+</div>
+
+<style is:inline>
+  .dfr textarea { width: 100%; box-sizing: border-box; font: inherit; }
+  .dfr-set label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+  .dfr-set select { min-height: 44px; font: inherit; width: 100%; }
+  .dfr-set input[type="range"] { width: 100%; min-height: 32px; }
+  .dfr-set output { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .dfr-chk { display: flex; gap: 8px; align-items: flex-start; min-height: 44px; margin-top: 8px; }
+  .dfr-viewwrap { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+  .dfr-view { padding: 18px 16px; min-height: 160px; max-height: 70vh; overflow: auto; outline-offset: -3px; text-align: left; hyphens: none; }
+  .dfr-view p { margin: 0; max-width: var(--dfr-w, 65ch); overflow-wrap: break-word; }
+  .dfr-band { position: absolute; left: 0; right: 0; height: 2.2em; pointer-events: none; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); border-top: 2px solid #1f5fae; border-bottom: 2px solid #1f5fae; }
+  @media print { .dfr-viewwrap { border: 0; overflow: visible; } .dfr-view { max-height: none; } .dfr-band { display: none; } }
+</style>
+
+<script>
+  import { FONTS, TINTS, DEFAULTS, sanitize, breakWords, paragraphs, STORE_KEY, type Settings } from '../../lib/docs/dyslexia-friendly-reader';
+  const root = document.querySelector<HTMLElement>('.dfr')!;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const inp = q<HTMLTextAreaElement>('.dfr-in'), view = q('.dfr-view'), band = q('.dfr-band'), status = q('.dfr-status'), keep = q<HTMLInputElement>('.dfr-keep');
+  const ctl = (k: string) => root.querySelector<HTMLInputElement | HTMLSelectElement>(`.dfr-set [data-k="${k}"], [data-k="${k}"]`)!;
+  const tint = ctl('tint') as HTMLSelectElement; for (const [id, t] of Object.entries(TINTS)) tint.append(new Option(t.name, id));
+  let S: Settings = { ...DEFAULTS };
+  let shown = '';
+  const units: Record<string, (v: number) => string> = { size: (v) => `${v} px`, letter: (v) => `${v.toFixed(2)} em`, word: (v) => `${v.toFixed(2)} em`, line: (v) => `${v.toFixed(2)}`, width: (v) => `${v} characters`, para: (v) => `${v.toFixed(1)} lines` };
+
+  const apply = () => {
+    const t = TINTS[S.tint];
+    Object.assign(view.style, { fontFamily: FONTS[S.font], fontSize: `${S.size}px`, letterSpacing: `${S.letter}em`, wordSpacing: `${S.word}em`, lineHeight: String(S.line), background: t.bg, color: t.ink, fontWeight: S.bold ? '700' : '400' });
+    view.style.setProperty('--dfr-w', `${S.width}ch`);
+    view.querySelectorAll('p').forEach((p) => ((p as HTMLElement).style.marginBottom = `${S.para}em`));
+    for (const k of Object.keys(units)) { const o = root.querySelector<HTMLElement>(`[data-o="${k}"]`); if (o) o.textContent = units[k]((S as any)[k]); }
+    band.hidden = !S.ruler; if (!S.ruler) band.style.top = '0px'; band.style.height = `${S.line * 1.2}em`; band.style.fontSize = `${S.size}px`;
+    if (S.ruler && !moved) place(60);
+  };
+  const render = () => {
+    const ps = paragraphs(inp.value);
+    view.textContent = '';
+    if (!ps.length) { const p = document.createElement('p'); p.textContent = 'Paste some text above, open a file or load the sample, and it appears here.'; view.append(p); shown = ''; apply(); return; }
+    shown = ps.map((p) => breakWords(p, S.breaks)).join('\n\n');
+    for (const t of shown.split('\n\n')) { const p = document.createElement('p'); p.textContent = t; view.append(p); }
+    apply();
+  };
+  const save = () => { if (keep.checked) { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch { /* storage may be off */ } } };
+  const sync = () => { for (const k of Object.keys(S)) { const c = ctl(k) as HTMLInputElement; if (!c) continue; if (c.type === 'checkbox') c.checked = !!(S as any)[k]; else c.value = String((S as any)[k]); } };
+  root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.dfr-set [data-k], .dfr-chk [data-k]').forEach((c) => c.addEventListener('input', () => {
+    const k = c.dataset.k as keyof Settings; const v = (c as HTMLInputElement).type === 'checkbox' ? (c as HTMLInputElement).checked : (c as any).type === 'range' ? Number(c.value) : c.value;
+    S = sanitize({ ...S, [k]: v });
+    if (k === 'breaks') render(); else apply();
+    save();
+  }));
+  q('.dfr-reset').addEventListener('click', () => { S = { ...DEFAULTS }; sync(); render(); save(); });
+  keep.addEventListener('change', () => { if (keep.checked) save(); else { try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ } } });
+  q('.dfr-clear').addEventListener('click', () => { try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ } keep.checked = false; status.textContent = 'The remembered settings are cleared.'; });
+  try { const s = localStorage.getItem(STORE_KEY); if (s) { S = sanitize(JSON.parse(s)); keep.checked = true; } } catch { /* ignore */ }
+
+  // line focus band
+  let moved = false;
+  const place = (y: number) => { const wrap = band.parentElement!, h = band.offsetHeight; band.style.top = `${Math.max(0, Math.min(wrap.clientHeight - h, y - h / 2))}px`; };
+  const wrap = q('.dfr-viewwrap');
+  wrap.addEventListener('pointermove', (e) => { if (!S.ruler) return; moved = true; place(e.clientY - wrap.getBoundingClientRect().top); });
+  view.addEventListener('keydown', (e) => {
+    if (!S.ruler || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    e.preventDefault(); moved = true; const step = parseFloat(getComputedStyle(view).lineHeight) || 28; place(band.offsetTop + band.offsetHeight / 2 + (e.key === 'ArrowDown' ? step : -step));
+  });
+
+  // files
+  const file = q<HTMLInputElement>('.dfr-file');
+  q('.dfr-open').addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0]; if (!f) return; status.textContent = `Reading ${f.name}...`;
+    try {
+      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+        const { loadPdfJs } = await import('../../lib/compress/pdf');
+        const pdfjs = await loadPdfJs();
+        const doc = await pdfjs.getDocument({ data: (await f.arrayBuffer()).slice(0), isEvalSupported: false }).promise;
+        let all = '';
+        for (let p = 1; p <= doc.numPages; p++) {
+          const tc = await (await doc.getPage(p)).getTextContent(); let line = '';
+          for (const it of tc.items as any[]) { line += it.str; if (it.hasEOL) line += '\n'; else if (it.str && !/\s$/.test(it.str)) line += ' '; }
+          all += line.replace(/-\n(?=[a-z])/g, '').replace(/([^.!?:\n])\n(?=[a-z])/g, '$1 ') + '\n\n';
+        }
+        if (!all.trim()) { status.textContent = 'This PDF has no text. It may be a scan: try the image to text tool first.'; return; }
+        inp.value = all.trim(); status.textContent = `${doc.numPages} page${doc.numPages > 1 ? 's' : ''} read from ${f.name}.`;
+      } else { inp.value = await f.text(); status.textContent = `${f.name} read.`; }
+      render();
+    } catch { status.textContent = 'That file could not be read. Try a PDF that is not password protected, or a plain text file.'; }
+    file.value = '';
+  });
+  inp.addEventListener('input', render);
+  q('.dfr-ex').addEventListener('click', () => { inp.value = SAMPLE; render(); });
+  q('.dfr-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(shown); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy the text (with the breaks)'), 1500); });
+  q('.dfr-print').addEventListener('click', () => window.print());
+  const SAMPLE = 'Reading can feel like hard work when letters crowd together. Wider spacing between letters, words and lines gives each shape room to be seen.\n\nA soft cream background is often kinder than bright white. Short lines, plain fonts and left aligned text help the eyes find the start of the next line.\n\nTry the sliders above until the text feels comfortable, then use the line focus to follow one line at a time.';
+  sync(); inp.value = SAMPLE; render();
+</script>

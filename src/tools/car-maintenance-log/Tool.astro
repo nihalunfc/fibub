@@ -1,0 +1,172 @@
+---
+// #T1266 Car maintenance log
+---
+<div class="tool-ui cml">
+  <section class="panel">
+    <div class="cml-row">
+      <label>Distance in <select data-k="unit"><option value="km">Kilometres</option><option value="mi">Miles</option></select></label>
+      <label>Odometer now <input data-k="odo" inputmode="numeric" value="58000" /></label>
+      <label>Currency symbol (optional) <input data-k="cur" maxlength="3" placeholder="e.g. $" /></label>
+    </div>
+    <p class="fine">The examples below are only examples: edit or remove them. Intervals are generic; check your owner's manual.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big cml-cost"></p>
+    <p class="cml-total"></p>
+  </section>
+  <section class="panel">
+    <h3>Reminders</h3>
+    <div class="tw"><table class="cml-rem"><thead><tr><th>Job</th><th>Every (distance)</th><th>Every (months)</th><th>Last done</th><th>Next due</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>Add a service</h3>
+    <div class="cml-row">
+      <label>Date <input data-k="d" type="date" /></label>
+      <label>Odometer <input data-k="o" inputmode="numeric" /></label>
+      <label>Job <input data-k="item" list="cml-items" placeholder="e.g. Engine oil and filter" /></label>
+      <label>Cost <input data-k="c" inputmode="decimal" /></label>
+      <label>Garage <input data-k="g" /></label>
+    </div>
+    <datalist id="cml-items"></datalist>
+    <p class="say cml-msg" aria-live="polite"></p>
+    <div class="btns"><button type="button" class="go cml-add">Add service</button></div>
+  </section>
+  <section class="panel">
+    <h3>Log</h3>
+    <div class="tw"><table class="cml-log"><thead><tr><th>Date</th><th>Odometer</th><th>Job</th><th>Cost</th><th>Garage</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <div class="btns">
+      <button type="button" class="cml-csv">Download CSV</button>
+      <label class="cml-imp"><span>Import CSV</span> <input type="file" accept=".csv,text/csv" data-k="file" /></label>
+      <button type="button" class="cml-clear">Clear all</button>
+    </div>
+    <label class="ck"><input type="checkbox" data-k="keep" /> Keep on this device</label>
+    <p class="fine">Off by default. Your log stays in this tab and is gone when you close it. If you tick the box it is saved in this browser only and never sent anywhere. Check your owner's manual for the real intervals.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .cml { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cml .panel { padding: 16px; }
+  .cml h3 { font-size: 16px; margin: 0 0 10px; }
+  .cml-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .cml label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cml .ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .cml input, .cml select, .cml textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .cml input[type="checkbox"] { width: auto; }
+  .cml input:focus, .cml select:focus { border-color: var(--accent); outline: none; }
+  .cml p { margin: 4px 0; overflow-wrap: anywhere; }
+  .cml .big { font-size: 24px; font-weight: 700; }
+  .cml .say, .cml .fine { color: var(--muted); font-size: 13px; }
+  .cml button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cml button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cml .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cml table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cml th, .cml td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .cml .tw { overflow-x: auto; }
+  .cml tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .cml summary { cursor: pointer; font-size: 14px; }
+
+  .cml-rem input { min-width: 70px; padding: 6px 8px; }
+  .cml td.s-over { color: #b3261e; font-weight: 700; }
+  .cml td.s-soon { color: #8a5a00; font-weight: 700; }
+  .cml td.s-ok { color: #1b6e3c; font-weight: 700; }
+  .cml table { min-width: 560px; }
+</style>
+
+<script>
+  const KEY = 'fibub-car-maintenance-v1';
+  type S = { d: string; o: number; item: string; c: number; g: string };
+  type R = { item: string; km: string; mo: string };
+  const root = document.querySelector('.cml') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.cml-' + c) as HTMLElement;
+  let logs: S[] = [
+    { d: '2025-01-10', o: 50000, item: 'Engine oil and filter', c: 80, g: 'Garage A' },
+    { d: '2025-06-01', o: 55000, item: 'Tyre rotation', c: 40, g: 'Garage A' },
+    { d: '2024-03-15', o: 45000, item: 'Brake fluid', c: 60, g: 'Garage B' },
+  ];
+  let rems: R[] = [
+    { item: 'Engine oil and filter', km: '10000', mo: '12' }, { item: 'Tyre rotation', km: '10000', mo: '6' },
+    { item: 'Brake fluid', km: '', mo: '24' }, { item: 'Air filter', km: '20000', mo: '24' }, { item: 'Coolant', km: '', mo: '48' },
+  ];
+  try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); logs = d.logs; rems = d.rems; k('odo').value = d.odo; k('unit').value = d.unit; k('cur').value = d.cur || ''; k('keep').checked = true; } } catch {}
+  const save = () => { try { if (k('keep').checked) localStorage.setItem(KEY, JSON.stringify({ logs, rems, odo: k('odo').value, unit: k('unit').value, cur: k('cur').value })); else localStorage.removeItem(KEY); } catch {} };
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const money = (v: number) => k('cur').value + n(v, 2);
+  const pos = (s: string) => { const v = Number(s); return s.trim() !== '' && Number.isFinite(v) && v > 0 ? v : 0; };
+  const addMonths = (d: string, m: number) => { const t = new Date(d + 'T00:00:00'); t.setMonth(t.getMonth() + m); return t; };
+  const iso = (t: Date) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  const cell = (tr: HTMLElement, txt: string, cls = '') => { const td = document.createElement('td'); td.textContent = txt; if (cls) td.className = cls; tr.append(td); return td; };
+
+  const reminders = () => {
+    const tb = root.querySelector('.cml-rem tbody') as HTMLElement; tb.innerHTML = '';
+    const odo = pos(k('odo').value), unit = k('unit').value, now = new Date();
+    rems.forEach((r) => {
+      const tr = document.createElement('tr');
+      cell(tr, r.item);
+      for (const f of ['km', 'mo'] as const) { const td = document.createElement('td'); const i = document.createElement('input'); i.inputMode = 'numeric'; i.value = r[f]; i.setAttribute('aria-label', `${r.item} ${f === 'km' ? 'distance' : 'months'}`); i.addEventListener('input', () => { r[f] = i.value; save(); reminders(); (root.querySelector(`.cml-rem tr:nth-child(${rems.indexOf(r) + 1}) td:nth-child(${f === 'km' ? 2 : 3}) input`) as HTMLInputElement)?.focus(); }); td.append(i); tr.append(td); }
+      const last = logs.filter((l) => l.item.trim().toLowerCase() === r.item.toLowerCase()).sort((a, b) => b.d.localeCompare(a.d))[0];
+      if (!last) { cell(tr, 'No record yet'); cell(tr, '-'); cell(tr, 'Log it', 's-soon'); tb.append(tr); return; }
+      cell(tr, `${last.d}, ${n(last.o)} ${unit}`);
+      const dist = pos(r.km), mo = pos(r.mo);
+      const dueO = dist ? last.o + dist : 0, dueD = mo ? addMonths(last.d, mo) : null;
+      cell(tr, [dueO ? `${n(dueO)} ${unit}` : '', dueD ? iso(dueD) : ''].filter(Boolean).join(' or ') || 'Set an interval');
+      let st = 'OK', cls = 's-ok';
+      const overO = dueO && odo && odo >= dueO, overD = dueD && now >= dueD;
+      const soonO = dueO && odo && odo >= dueO - dist * 0.1, soonD = dueD && now.getTime() >= dueD.getTime() - 30 * 864e5;
+      if (!dueO && !dueD) { st = 'No interval'; cls = ''; } else if (overO || overD) { st = 'Overdue'; cls = 's-over'; } else if (soonO || soonD) { st = 'Due soon'; cls = 's-soon'; }
+      cell(tr, st, cls); tb.append(tr);
+    });
+  };
+  const costs = () => {
+    const tot = logs.reduce((a, l) => a + (l.c || 0), 0), odo = pos(k('odo').value), unit = k('unit').value;
+    q('total').textContent = `${logs.length} service${logs.length === 1 ? '' : 's'} logged, ${money(tot)} in total.`;
+    const first = logs.length ? Math.min(...logs.map((l) => l.o)) : 0, end = Math.max(odo, ...logs.map((l) => l.o), 0);
+    const dist = end - first;
+    if (logs.length < 1 || !(dist > 0)) { q('cost').textContent = 'Add services at two different odometer readings to see cost per ' + unit + '.'; return; }
+    const per = tot / dist;
+    q('cost').textContent = `${money(per * 100)} per 100 ${unit}`;
+    q('total').textContent += ` Over ${n(dist)} ${unit} (${n(first)} to ${n(end)}) that is ${k('cur').value}${n(per, 4)} per ${unit}.`;
+  };
+  const table = () => {
+    const tb = root.querySelector('.cml-log tbody') as HTMLElement; tb.innerHTML = '';
+    [...logs].sort((a, b) => b.d.localeCompare(a.d)).forEach((l) => {
+      const tr = document.createElement('tr'); cell(tr, l.d); cell(tr, n(l.o)); cell(tr, l.item); cell(tr, l.c ? money(l.c) : '-'); cell(tr, l.g || '-');
+      const td = document.createElement('td'); const b = document.createElement('button'); b.textContent = 'Remove'; b.addEventListener('click', () => { logs.splice(logs.indexOf(l), 1); refresh(); }); td.append(b); tr.append(td); tb.append(tr);
+    });
+    (root.querySelector('#cml-items') as HTMLElement).innerHTML = rems.map((r) => `<option value="${r.item.replace(/"/g, '&quot;')}">`).join('');
+  };
+  const refresh = () => { table(); reminders(); costs(); save(); };
+  q('add').addEventListener('click', () => {
+    const o = Number(k('o').value), c = k('c').value.trim() === '' ? 0 : Number(k('c').value), item = k('item').value.trim();
+    const msg = q('msg');
+    if (!k('d').value) return void (msg.textContent = 'Pick the date of the service.');
+    if (!(o >= 0) || k('o').value.trim() === '') return void (msg.textContent = 'Type the odometer reading (a number, 0 or more).');
+    if (!item) return void (msg.textContent = 'Type or pick the job that was done.');
+    if (!(c >= 0) || !Number.isFinite(c)) return void (msg.textContent = 'Cost must be a number, 0 or more.');
+    logs.push({ d: k('d').value, o, item, c, g: k('g').value.trim() });
+    if (!rems.some((r) => r.item.toLowerCase() === item.toLowerCase())) rems.push({ item, km: '', mo: '' });
+    msg.textContent = 'Added.'; for (const f of ['o', 'item', 'c', 'g']) k(f).value = ''; refresh();
+  });
+  for (const s of ['odo', 'cur']) k(s).addEventListener('input', () => { reminders(); costs(); save(); });
+  k('unit').addEventListener('change', () => { reminders(); costs(); save(); });
+  k('keep').addEventListener('change', save);
+  q('clear').addEventListener('click', () => { if (!confirm('Delete the whole log and the saved copy?')) return; logs = []; k('keep').checked = false; try { localStorage.removeItem(KEY); } catch {} refresh(); });
+  const esc = (v: string | number) => { if (typeof v === 'number') return String(v); let s = v; if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  q('csv').addEventListener('click', () => {
+    const text = [['date', 'odometer', 'item', 'cost', 'garage'], ...logs.map((l) => [l.d, l.o, l.item, l.c, l.g])].map((r) => r.map(esc).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'car-maintenance-log.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  const parseCsv = (t: string) => { const rows: string[][] = []; let row: string[] = [], f = '', qt = false; for (let i = 0; i < t.length; i++) { const c = t[i]; if (qt) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else qt = false; } else f += c; } else if (c === '"') qt = true; else if (c === ',') { row.push(f); f = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c; } if (f || row.length) { row.push(f); rows.push(row); } return rows; };
+  k('file').addEventListener('change', async () => {
+    const file = k('file').files?.[0]; if (!file) return;
+    const rows = parseCsv(await file.text()).filter((r) => r.length >= 4);
+    const got: S[] = [];
+    for (const r of rows) { const o = Number(r[1]), c = Number(r[3] || 0); if (/^\d{4}-\d{2}-\d{2}$/.test(r[0]) && Number.isFinite(o) && Number.isFinite(c) && r[2]) got.push({ d: r[0], o, item: r[2].replace(/^'/, ''), c, g: (r[4] || '').replace(/^'/, '') }); }
+    q('msg').textContent = got.length ? `Imported ${got.length} service${got.length === 1 ? '' : 's'} (replacing the list).` : 'No rows read. Expected columns: date (YYYY-MM-DD), odometer, item, cost, garage.';
+    if (got.length) { logs = got; for (const l of got) if (!rems.some((r) => r.item.toLowerCase() === l.item.toLowerCase())) rems.push({ item: l.item, km: '', mo: '' }); refresh(); }
+  });
+  refresh();
+</script>

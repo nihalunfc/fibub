@@ -48,7 +48,7 @@ For the plain EMI and the full schedule use the [[emi-calculator]], and compare 
 
 ## Worked example
 
-A loan balance of Rs 50,00,000 at 8.5% for 20 years has an EMI of about Rs 43,391 and costs Rs 54,13,879 in interest. A one-off prepayment of Rs 5,00,000 in month 12 saves about Rs 16,03,691 of interest and ends the loan 4 years early, after 16 years. If the same Rs 5,00,000 were invested at 8% after tax instead, prepaying still wins by about Rs 1,70,478 at the end of the original 20 years.
+A loan balance of Rs 50,00,000 at 8.5% for 20 years has an EMI of about Rs 43,391 and costs Rs 54,13,879 in interest. A one-off prepayment of Rs 5,00,000 in month 12 saves about Rs 16,03,691 of interest and ends the loan 4 years early, after 16 years. If the same Rs 5,00,000 were invested at 8% after tax instead, prepaying still wins by about Rs 1,99,250 at the end of the original 20 years.
 
 ## FAQs
 

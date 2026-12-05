@@ -12,7 +12,7 @@ order: 3142
 icon: wave
 works: offline
 updated: 2026-12-05
-related: [text-encoder, base64-converter]
+related: [text-encoder, base64-converter, nato-phonetic-alphabet]
 sources:
   - "Code table: International Morse code, ITU-R Recommendation M.1677-1 (itu.int, checked 2026-12-05): letters, digits and the punctuation . , : ? ' - / ( ) \" = + @. The marks ! & ; _ $ are not in the ITU list; the page labels them as extras. Check the official source."
   - "Timing: a dot is 1 unit, a dash 3, a gap inside a letter 1, between letters 3 and between words 7. One unit lasts 1.2 / WPM seconds (the word PARIS = 50 units). Farnsworth timing keeps the letters at the letter speed and stretches the gaps so the overall speed is lower (formula from the ARRL: delay = (60c - 37.2s) / (c x s) seconds per word, with 3/19 of it between letters and 7/19 between words)."

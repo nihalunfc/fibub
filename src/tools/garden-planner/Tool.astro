@@ -1,0 +1,218 @@
+---
+// #T1222 Garden planner
+---
+<div class="tool-ui gp">
+  <section class="panel">
+    <h3>1. Your bed</h3>
+    <div class="gp-row">
+      <label>Units <select data-k="units"><option value="ft">Feet</option><option value="m">Metres</option></select></label>
+      <label><span class="gp-ll">Bed length (ft)</span> <input data-k="len" inputmode="decimal" value="8" /></label>
+      <label><span class="gp-wl">Bed width (ft)</span> <input data-k="wid" inputmode="decimal" value="4" /></label>
+      <label>Method
+        <select data-k="method"><option value="sqft">Square-foot (blocks)</option><option value="row">Rows</option></select>
+      </label>
+    </div>
+    <p class="gp-small">Square-foot: plants sit in blocks, a set number in each 1 ft square, no paths inside the bed. Rows: plants in lines with the row gap and in-row gap shown in the table. Keep beds 4 ft (1.2 m) wide or less so you can reach the middle.</p>
+  </section>
+  <section class="panel">
+    <h3>2. Your frost dates</h3>
+    <div class="gp-row">
+      <label>Average last spring frost <input data-k="last" type="date" value="2027-04-30" /></label>
+      <label>Average first autumn frost <input data-k="first" type="date" value="2027-10-15" /></label>
+    </div>
+    <p class="gp-small">Find yours from a local extension service, weather office or gardening club (for example a county extension office in the USA, or the Met Office / Environment Canada climate pages). These are averages: frost can come earlier or later.</p>
+  </section>
+  <section class="panel">
+    <h3>3. Pick what to grow</h3>
+    <div class="gp-chips" role="group" aria-label="Crops"></div>
+    <div class="gp-areas"></div>
+    <div class="gp-btns"><button type="button" class="btn secondary gp-even">Share the bed evenly</button></div>
+  </section>
+  <section class="panel gp-res" aria-live="polite">
+    <p class="gp-big gp-sum"></p>
+    <p class="gp-say"></p>
+    <div class="gp-grid" aria-label="Bed layout, one square is one square foot"></div>
+    <div class="gp-scroll"><table class="gp-tbl gp-plants"><thead><tr><th>Crop</th><th>Area</th><th>Plants</th><th>Spacing</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>Sowing and planting calendar</h3>
+    <div class="gp-scroll"><table class="gp-tbl gp-cal"><thead><tr><th>Date</th><th>Job</th></tr></thead><tbody></tbody></table></div>
+    <p class="gp-warn"></p>
+    <div class="gp-btns">
+      <button type="button" class="btn secondary gp-copy">Copy plan</button>
+      <button type="button" class="btn secondary gp-csv">Download CSV</button>
+      <button type="button" class="btn secondary gp-print-b">Print plan</button>
+    </div>
+  </section>
+  <section class="panel">
+    <label class="gp-ck"><input type="checkbox" data-k="remember" /> Remember my plan on this device</label>
+    <p class="gp-small">Off by default. If you tick it, your bed, dates and crops are kept in this browser only and never sent anywhere.</p>
+    <button type="button" class="btn secondary gp-clear">Clear remembered plan</button>
+    <span class="gp-cleared" aria-live="polite"></span>
+  </section>
+  <details class="panel gp-src">
+    <summary>Where the crop table comes from</summary>
+    <p class="gp-small">Plants per square foot, spacings, days to maturity and planting offsets are fibub's own rounded working, based on the kind of advice in university extension vegetable planting guides (for example University of Minnesota Extension and Oregon State University Extension). They were written from general knowledge and not re-checked line by line on 2026-12-05, so treat them as a starting point: seed packet directions and your local extension office come first. Days to maturity count from sowing, or from planting out for crops started indoors. Check the official source.</p>
+  </details>
+  <div class="gp-print" aria-hidden="true"></div>
+</div>
+
+<style is:inline>
+  .gp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gp .panel { padding: 16px; }
+  .gp h3 { font-size: 16px; margin: 0 0 10px; }
+  .gp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .gp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gp input:not([type="checkbox"]), .gp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .gp input:focus, .gp select:focus { border-color: var(--accent); outline: none; }
+  .gp .gp-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: 15px; }
+  .gp-small { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .gp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gp-chips button { font: inherit; font-size: 14px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .gp-chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .gp-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; margin: 12px 0; }
+  .gp-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .gp .btn { padding: 8px 14px; min-height: 40px; }
+  .gp-big { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+  .gp-say { color: var(--muted); font-size: 14px; margin: 4px 0 10px; }
+  .gp-grid { display: grid; gap: 2px; max-width: 480px; margin-bottom: 14px; }
+  .gp-grid span { aspect-ratio: 1; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; font-weight: 700; overflow: hidden; background: var(--bg); }
+  .gp-grid span.c0 { background: var(--accent-soft); } .gp-grid span.c1 { background: var(--surface); border-color: var(--ink); }
+  .gp-grid span.c2 { background: var(--accent-soft); border-style: dashed; } .gp-grid span.c3 { background: var(--surface); border-style: dotted; border-color: var(--ink); }
+  .gp-scroll { overflow-x: auto; }
+  .gp-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .gp-tbl th, .gp-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .gp-warn { color: var(--ink); font-size: 14px; margin: 10px 0 0; }
+  .gp-cleared { font-size: 13px; color: var(--muted); margin-left: 8px; }
+  .gp-src summary { cursor: pointer; font-size: 14px; }
+  .gp-print { display: none; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .gp-print, .gp-print * { visibility: visible !important; }
+    .gp-print { display: block; position: absolute; left: 0; top: 0; width: 100%; color: #000; background: #fff; font-size: 11pt; }
+    .gp-print table { border-collapse: collapse; width: 100%; } .gp-print td, .gp-print th { border: 1px solid #000; padding: 3px 5px; text-align: left; }
+  }
+</style>
+
+<script>
+  import { CROPS, plantsFor, spacingText, planDates, fmtDate, FT_PER_M } from '../../lib/everyday/garden-planner';
+  const root = document.querySelector('.gp') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const KEY = 'fibub-garden-planner-v1';
+  const sel = new Set<string>(['tomato', 'lettuce', 'carrot', 'bush-beans']);
+  const areas: Record<string, number> = {};
+  let lines: string[] = [], csv = '';
+
+  const bedFt = () => {
+    const m = el('units').value === 'm';
+    const l = num(el('len').value), w = num(el('wid').value);
+    return { len: m ? l * FT_PER_M : l, wid: m ? w * FT_PER_M : w };
+  };
+  const even = () => {
+    const { len, wid } = bedFt(); const a = len * wid, k = sel.size;
+    for (const id of sel) areas[id] = k && a > 0 ? +(a / k).toFixed(1) : 0;
+  };
+  const buildChips = () => {
+    const box = $('.gp-chips'); box.innerHTML = '';
+    for (const c of CROPS) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = c.name; b.dataset.id = c.id;
+      b.setAttribute('aria-pressed', String(sel.has(c.id)));
+      b.addEventListener('click', () => { if (sel.has(c.id)) sel.delete(c.id); else sel.add(c.id); b.setAttribute('aria-pressed', String(sel.has(c.id))); even(); buildAreas(); calc(); });
+      box.append(b);
+    }
+  };
+  const buildAreas = () => {
+    const box = $('.gp-areas'); box.innerHTML = '';
+    for (const c of CROPS.filter((x) => sel.has(x.id))) {
+      const lab = document.createElement('label'); lab.append(`${c.name}: sq ft of bed `);
+      const inp = document.createElement('input'); inp.setAttribute('inputmode', 'decimal'); inp.value = String(areas[c.id] ?? 0); inp.dataset.crop = c.id;
+      inp.addEventListener('input', () => { areas[c.id] = num(inp.value); calc(); });
+      lab.append(inp); box.append(lab);
+    }
+  };
+  const labels = () => { const f = el('units').value === 'ft'; $('.gp-ll').textContent = f ? 'Bed length (ft)' : 'Bed length (m)'; $('.gp-wl').textContent = f ? 'Bed width (ft)' : 'Bed width (m)'; };
+
+  const calc = () => {
+    const { len, wid } = bedFt();
+    const tb = $('.gp-plants tbody'), cb = $('.gp-cal tbody'), grid = $('.gp-grid');
+    tb.innerHTML = ''; cb.innerHTML = ''; grid.innerHTML = ''; lines = []; csv = '';
+    $('.gp-warn').textContent = '';
+    const say = $('.gp-say'), sum = $('.gp-sum');
+    if (!(len > 0) || !(wid > 0)) { sum.textContent = 'Type the bed length and width (numbers more than 0).'; say.textContent = ''; return; }
+    if (len > 1000 || wid > 1000) { sum.textContent = 'That bed is very large. Try a size under 1,000.'; say.textContent = ''; return; }
+    const method = el('method').value as 'sqft' | 'row';
+    const total = len * wid;
+    if (sel.size === 0) { sum.textContent = `Bed: ${n(len)} x ${n(wid)} ft = ${n(total)} sq ft`; say.textContent = 'Pick one or more crops above.'; return; }
+    let used = 0, plantsAll = 0;
+    const crops = CROPS.filter((c) => sel.has(c.id));
+    const plan: { c: typeof crops[0]; a: number; p: number }[] = [];
+    for (const c of crops) {
+      const a = Math.max(0, Number.isFinite(areas[c.id]) ? areas[c.id] : 0); used += a;
+      const p = plantsFor(c, a, method); plantsAll += p; plan.push({ c, a, p });
+      const tr = document.createElement('tr');
+      for (const t of [c.name, `${n(a)} sq ft`, String(p), spacingText(c, method)]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+      tb.append(tr);
+      lines.push(`${c.name}: ${p} plants in ${n(a)} sq ft (${spacingText(c, method)})`);
+    }
+    sum.textContent = `Bed ${n(len)} x ${n(wid)} ft = ${n(total)} sq ft · ${plantsAll} plants`;
+    say.textContent = (used > total + 0.05 ? `You have given out ${n(used)} sq ft but the bed is ${n(total)} sq ft: reduce some areas. ` : used < total - 0.05 ? `${n(total - used)} sq ft of the bed is left empty. ` : '')
+      + (wid > 4.1 ? 'The bed is wider than 4 ft: you may not reach the middle without stepping in. ' : '')
+      + (method === 'sqft' ? 'Plants per square = plants per 1 ft square times the area.' : 'Plants = area divided by (in-row gap times row gap).');
+    // layout grid of 1 ft squares
+    const cols = Math.max(1, Math.floor(len)), rows = Math.max(1, Math.floor(wid));
+    if (cols <= 16 && cols * rows <= 256) {
+      grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      const cells: { t: string; k: number }[] = [];
+      plan.forEach((x, i) => { for (let j = 0; j < Math.round(x.a) && cells.length < cols * rows; j++) cells.push({ t: x.c.name.slice(0, 2), k: i % 4 }); });
+      for (let i = 0; i < cols * rows; i++) { const s = document.createElement('span'); if (cells[i]) { s.textContent = cells[i].t; s.className = 'c' + cells[i].k; s.title = cells[i].t; } grid.append(s); }
+    }
+    // calendar
+    const last = el('last').value, first = el('first').value;
+    const ev = planDates(crops.map((c) => c.id), last, first);
+    if (!ev.ok) { cb.innerHTML = ''; const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 2; td.textContent = 'Type both frost dates to get the calendar.'; tr.append(td); cb.append(tr); }
+    else {
+      for (const e of ev.items) { const tr = document.createElement('tr'); for (const t of [fmtDate(e.date), e.text]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); } cb.append(tr); lines.push(`${fmtDate(e.date)}: ${e.text}`); csv += `${e.date},"${e.text.replace(/"/g, '""')}"\n`; }
+      $('.gp-warn').textContent = ev.warnings.join(' ');
+      if (ev.warnings.length) lines.push(...ev.warnings);
+    }
+    store();
+  };
+
+  const snapshot = () => ({ units: el('units').value, len: el('len').value, wid: el('wid').value, method: el('method').value, last: el('last').value, first: el('first').value, sel: [...sel], areas });
+  const remember = () => el('remember').checked;
+  function store() { try { if (remember()) localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch {} }
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s) {
+      el('remember').checked = true;
+      for (const k of ['units', 'len', 'wid', 'method', 'last', 'first']) if (typeof s[k] === 'string') el(k).value = s[k];
+      sel.clear(); for (const id of s.sel || []) sel.add(id); Object.assign(areas, s.areas || {});
+    }
+  } catch {}
+  if (!Object.keys(areas).length) even();
+  labels(); buildChips(); buildAreas(); calc();
+  for (const k of ['len', 'wid', 'last', 'first']) el(k).addEventListener('input', () => { if (k === 'len' || k === 'wid') { even(); buildAreas(); } calc(); });
+  el('method').addEventListener('change', calc);
+  el('units').addEventListener('change', () => {
+    const toM = el('units').value === 'm';
+    for (const k of ['len', 'wid']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(toM ? v / FT_PER_M : v * FT_PER_M).toFixed(2)); }
+    labels(); even(); buildAreas(); calc();
+  });
+  $('.gp-even').addEventListener('click', () => { even(); buildAreas(); calc(); });
+  el('remember').addEventListener('change', () => { try { if (!remember()) localStorage.removeItem(KEY); else store(); } catch {} });
+  $('.gp-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} el('remember').checked = false; $('.gp-cleared').textContent = 'Cleared from this device.'; });
+  $('.gp-copy').addEventListener('click', async () => { const b = $('.gp-copy'); try { await navigator.clipboard.writeText(lines.join('\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy the table'; } });
+  $('.gp-csv').addEventListener('click', () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['date,job\n' + csv], { type: 'text/csv' })); a.download = 'garden-calendar.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('.gp-print-b').addEventListener('click', () => {
+    const p = $('.gp-print'); p.innerHTML = '';
+    const h = document.createElement('h2'); h.textContent = 'Garden plan: ' + $('.gp-sum').textContent; p.append(h);
+    for (const t of ['.gp-plants', '.gp-cal']) { p.append($(t).cloneNode(true)); p.append(document.createElement('br')); }
+    const w = document.createElement('p'); w.textContent = $('.gp-warn').textContent; p.append(w);
+    window.print();
+  });
+</script>
