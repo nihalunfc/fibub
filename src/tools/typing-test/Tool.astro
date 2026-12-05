@@ -1,0 +1,163 @@
+---
+// #T1102 Typing test. Maths in src/lib/money3/typing.ts.
+---
+<div class="tool-ui tt">
+  <section class="panel">
+    <div class="tt-row">
+      <label>Time
+        <select data-k="dur"><option value="60">1 minute</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select>
+      </label>
+      <label>Text
+        <select data-k="src"><option value="built">Built-in passages</option><option value="own">Write my own</option></select>
+      </label>
+    </div>
+    <label class="tt-own" hidden>Your passage (the test ends when you finish it)
+      <textarea data-k="own" rows="4" placeholder="Paste or type the text to practise, for example a speech, a lesson or code."></textarea>
+    </label>
+    <div class="tt-btns"><button type="button" class="tt-start">Start</button></div>
+  </section>
+  <section class="panel tt-play">
+    <p class="tt-clock" aria-live="off">Time left: <b class="tt-left">1:00</b></p>
+    <div class="tt-text" role="img" aria-label="The text to type"></div>
+    <label class="tt-in-l">Type here. The clock starts at your first key.
+      <textarea class="tt-in" rows="3" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" disabled></textarea>
+    </label>
+    <div class="tt-btns"><button type="button" class="tt-stop">Finish now</button></div>
+  </section>
+  <section class="panel tt-res" aria-live="polite" hidden>
+    <p class="tt-big tt-net"></p>
+    <p class="tt-line tt-gross"></p>
+    <p class="tt-line tt-acc"></p>
+    <p class="tt-line tt-wrong"></p>
+    <p class="tt-say"></p>
+    <div class="tt-btns"><button type="button" class="tt-copy">Copy result</button><button type="button" class="tt-again">Try again</button></div>
+  </section>
+  <section class="panel">
+    <label class="tt-ck"><input type="checkbox" class="tt-keep" /> Keep my best score on this device</label>
+    <p class="tt-small">Off by default. When on, your best net speed for each time length is saved in this browser only and never sent anywhere.</p>
+    <p class="tt-best"></p>
+    <button type="button" class="tt-clear">Clear saved scores</button>
+  </section>
+  <p class="tt-fine">Net speed = (characters typed ÷ 5 − wrong characters) ÷ minutes. Gross speed ignores mistakes. Accuracy = correct characters ÷ characters typed, as the text stands at the end, so mistakes you fixed do not count against you. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .tt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tt .panel { padding: 16px; }
+  .tt-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 8px; }
+  .tt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tt input, .tt select, .tt textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .tt input:focus, .tt select:focus, .tt textarea:focus { border-color: var(--accent); outline: none; }
+  .tt .tt-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .tt .tt-ck input { width: auto; }
+  .tt-text { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 17px; line-height: 1.7; max-height: 9.5em; overflow-y: auto; padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .tt-text span.ok { color: var(--ink); }
+  .tt-text span.todo { color: var(--muted); }
+  .tt-text span.bad { background: #fbd5d5; color: #7a1010; text-decoration: underline wavy #b00020; }
+  .tt-text span.cur { border-left: 2px solid var(--accent); margin-left: -2px; }
+  html[data-theme=dark] .tt-text span.bad { background: #5a1a1a; color: #ffd0d0; }
+  .tt-clock { margin: 0 0 8px; font-size: 15px; }
+  .tt-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; }
+  .tt-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .tt-small, .tt-say, .tt-fine { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .tt-fine { margin: 0; }
+  .tt button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .tt .tt-start { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tt-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+</style>
+
+<script>
+  import { typingStats } from '../../lib/money3/typing';
+  const root = document.querySelector('.tt') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const k = (n: string) => q<HTMLInputElement>(`[data-k="${n}"]`);
+  const PASSAGES = [
+    'A good habit starts small. Pick one thing you can do every day, even for five minutes, and do it at the same time. After a week it feels normal, and after a month you would miss it if you skipped a day.',
+    'The river rose slowly through the night, and by morning the lower fields were under water. Neighbours carried sacks of grain up the hill while the children watched the ducks swim where the road used to be.',
+    'To make a simple tea, boil fresh water and warm the pot first. Add one spoon of leaves for each cup, pour on the water and wait for three minutes. Strain it, and taste it before adding milk or sugar.',
+    'A budget is only a plan for your money. Write down what comes in, list what must be paid, and decide what is left for saving and fun. Check it once a week, and change it when life changes.',
+    'Clear writing is short, kind and exact. Say the main point first, use words your reader already knows, and cut every sentence that does not help. Then read it aloud and fix whatever makes you stumble.',
+    'Stars look like tiny points because they are very far away. The nearest one after the Sun is so distant that its light takes more than four years to reach us, so we see it as it was long ago.',
+  ];
+  const KEY = 'fibub-typing-best-v1';
+  let target: string[] = [], spans: HTMLSpanElement[] = [], started = 0, endAt = 0, timer = 0, running = false, prevLen = 0, summary = '', dur = 60;
+  const input = q<HTMLTextAreaElement>('.tt-in');
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  const loadBest = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+  const showBest = () => {
+    const b = loadBest(), keys = Object.keys(b);
+    q('.tt-best').textContent = keys.length ? 'Best net speed: ' + keys.sort((a, c) => +a - +c).map((d) => `${+d / 60} min ${b[d].toFixed(1)} WPM`).join(', ') : '';
+  };
+  const buildText = (): string => {
+    if (k('src').value === 'own') return k('own').value.replace(/\s+/g, ' ').trim();
+    const order = PASSAGES.map((_, i) => i).sort(() => Math.random() - 0.5);
+    let t = '';
+    for (let i = 0; t.length < dur * 25; i++) t += (t ? ' ' : '') + PASSAGES[order[i % order.length]];
+    return t;
+  };
+  const render = (text: string) => {
+    target = [...text];
+    const box = q('.tt-text'); box.textContent = '';
+    spans = target.map((c) => { const s = document.createElement('span'); s.className = 'todo'; s.textContent = c; box.append(s); return s; });
+    if (spans[0]) spans[0].classList.add('cur');
+    prevLen = 0;
+  };
+  const paint = () => {
+    const typed = [...input.value];
+    const lo = Math.max(0, Math.min(prevLen, typed.length) - 1), hi = Math.min(target.length, Math.max(prevLen, typed.length) + 1);
+    for (let i = lo; i < hi; i++) spans[i].className = i < typed.length ? (typed[i] === target[i] ? 'ok' : 'bad') : 'todo';
+    spans.forEach((s) => s.classList.remove('cur'));
+    const cur = spans[Math.min(typed.length, spans.length - 1)]; if (cur) { cur.classList.add('cur'); const box = q('.tt-text'); if (cur.offsetTop > box.scrollTop + box.clientHeight - 30 || cur.offsetTop < box.scrollTop) box.scrollTop = cur.offsetTop - 30; }
+    prevLen = typed.length;
+  };
+  const tick = () => {
+    const left = Math.max(0, (endAt - Date.now()) / 1000);
+    q('.tt-left').textContent = fmt(Math.ceil(left));
+    if (left <= 0) finish();
+  };
+  const finish = () => {
+    if (!running) return;
+    running = false; clearInterval(timer); input.disabled = true;
+    const secs = Math.min(dur, (Date.now() - started) / 1000);
+    show(typingStats(target.join(''), input.value, secs), secs);
+  };
+  const show = (r: ReturnType<typeof typingStats>, secs: number) => {
+    q('.tt-res').hidden = false;
+    q('.tt-net').textContent = `${r.net.toFixed(1)} words a minute (net)`;
+    q('.tt-gross').textContent = `Gross speed ${r.gross.toFixed(1)} WPM, ${r.typed} characters in ${secs.toFixed(1)} seconds`;
+    q('.tt-acc').textContent = `Accuracy ${r.accuracy.toFixed(1)}% (${r.correct} right, ${r.errors} wrong)`;
+    q('.tt-wrong').textContent = r.wrongWords.length ? `Words to practise: ${r.wrongWords.slice(0, 12).join(', ')}` : r.typed ? 'No wrong words. Well done.' : '';
+    q('.tt-say').textContent = r.typed < 10 ? 'You typed very little, so this speed is not reliable. Try a full run.' : '';
+    summary = [q('.tt-net').textContent, q('.tt-gross').textContent, q('.tt-acc').textContent].join('\n');
+    if (k('src').value === 'built' && q<HTMLInputElement>('.tt-keep').checked && r.typed >= 10) {
+      const b = loadBest(); if (!(b[dur] >= r.net)) { b[dur] = r.net; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} }
+      showBest();
+    }
+    q('.tt-res').scrollIntoView?.({ block: 'nearest' });
+  };
+  const start = () => {
+    dur = +k('dur').value;
+    const text = buildText();
+    if (!text) { alert('Type a passage first, or use the built-in passages.'); return; }
+    clearInterval(timer); running = false; started = 0;
+    render(text); input.value = ''; input.disabled = false; q('.tt-res').hidden = true;
+    q('.tt-left').textContent = fmt(dur);
+    input.focus();
+  };
+  input.addEventListener('input', () => {
+    if (!running && !started && input.value) { started = Date.now(); endAt = started + dur * 1000; running = true; timer = window.setInterval(tick, 200); }
+    paint();
+    if (running && [...input.value].length >= target.length) finish();
+  });
+  q('.tt-start').addEventListener('click', start);
+  q('.tt-stop').addEventListener('click', () => { if (running) finish(); });
+  q('.tt-again').addEventListener('click', start);
+  k('src').addEventListener('change', () => { q('.tt-own').hidden = k('src').value !== 'own'; });
+  k('dur').addEventListener('change', () => { if (!running) q('.tt-left').textContent = fmt(+k('dur').value); });
+  q('.tt-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  q('.tt-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} showBest(); });
+  q<HTMLInputElement>('.tt-keep').addEventListener('change', (e) => { if (!(e.target as HTMLInputElement).checked) { try { localStorage.removeItem(KEY); } catch {} showBest(); } });
+  showBest();
+  render(buildText());
+</script>

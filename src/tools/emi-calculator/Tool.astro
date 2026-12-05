@@ -1,0 +1,154 @@
+---
+// #T1104 EMI calculator. Maths in src/lib/money3/emi.ts.
+---
+<div class="tool-ui ec">
+  <section class="panel">
+    <div class="ec-row">
+      <label>Currency
+        <select data-k="cur"><option value="INR">INR (Rs.)</option><option value="USD">USD ($)</option><option value="CAD">CAD ($)</option><option value="GBP">GBP (£)</option><option value="AED">AED</option><option value="EUR">EUR (€)</option></select>
+      </label>
+      <label>Loan amount <input data-k="amt" inputmode="decimal" value="1000000" /></label>
+      <label>Interest rate (% a year) <input data-k="rate" inputmode="decimal" value="8.5" /></label>
+      <label>Loan length
+        <span class="ec-pair"><input data-k="len" inputmode="decimal" value="20" aria-label="Loan length" />
+        <select data-k="unit" aria-label="Years or months"><option value="y">years</option><option value="m">months</option></select></span>
+      </label>
+    </div>
+    <details class="ec-more">
+      <summary>Part prepayments (optional)</summary>
+      <div class="ec-row">
+        <label>One-off prepayment <input data-k="one" inputmode="decimal" placeholder="0" /></label>
+        <label>Paid after EMI number <input data-k="onem" inputmode="numeric" value="12" /></label>
+        <label>Yearly prepayment <input data-k="yr" inputmode="decimal" placeholder="0" /></label>
+        <label>First one after EMI number <input data-k="yrm" inputmode="numeric" value="12" /></label>
+        <label>After a prepayment
+          <select data-k="mode"><option value="tenure">Keep EMI, finish sooner (cut tenure)</option><option value="emi">Keep end date, lower the EMI</option></select>
+        </label>
+      </div>
+      <p class="ec-small">A prepayment goes straight against what you still owe, so every later month charges less interest. Some lenders charge a fee on prepayment: check your loan terms.</p>
+    </details>
+  </section>
+  <section class="panel ec-res" aria-live="polite">
+    <p class="ec-big ec-emi"></p>
+    <p class="ec-line ec-int"></p>
+    <p class="ec-line ec-tot"></p>
+    <p class="ec-line ec-save"></p>
+    <p class="ec-say"></p>
+    <div class="ec-btns"><button type="button" class="ec-copy">Copy result</button><button type="button" class="ec-csv">Download schedule (CSV)</button></div>
+  </section>
+  <section class="panel ec-chart-p" hidden>
+    <h3>Balance owed over time</h3>
+    <div class="ec-chart" role="img" aria-label="Line chart of the loan balance month by month"></div>
+    <p class="ec-small ec-leg"></p>
+  </section>
+  <section class="panel ec-sch" hidden>
+    <div class="ec-seg" role="group" aria-label="Schedule view">
+      <button type="button" data-v="y" aria-pressed="true">Yearly</button><button type="button" data-v="m" aria-pressed="false">Monthly</button>
+    </div>
+    <div class="ec-scroll"><table class="ec-tbl"><thead></thead><tbody></tbody></table></div>
+  </section>
+  <p class="ec-fine">Standard reducing-balance EMI: EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1), with r the monthly rate. Your lender's figure can differ by a few units because of rounding, fees or a different day count. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ec { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ec .panel { padding: 16px; }
+  .ec h3 { font-size: 16px; margin: 0 0 10px; }
+  .ec-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ec label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ec input, .ec select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ec input:focus, .ec select:focus { border-color: var(--accent); outline: none; }
+  .ec-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ec-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ec-big { font-size: 26px; font-weight: 700; }
+  .ec-say, .ec-small, .ec-fine { color: var(--muted); font-size: 13px; }
+  .ec-fine { margin: 0; }
+  .ec-more { margin-top: 12px; }
+  .ec-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .ec button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ec-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .ec-seg { display: flex; gap: 6px; margin-bottom: 10px; }
+  .ec-seg button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .ec-scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+  .ec-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ec-tbl th, .ec-tbl td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .ec-tbl th:first-child, .ec-tbl td:first-child { text-align: left; }
+  .ec-tbl thead th { position: sticky; top: 0; background: var(--bg); }
+  .ec-chart svg { width: 100%; height: auto; display: block; }
+</style>
+
+<script>
+  import { emi, schedule, yearly, prepayList, type Row } from '../../lib/money3/emi';
+  const root = document.querySelector('.ec') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? 0 : Number(s.replace(/,/g, '')));
+  let view = 'y', lastRows: Row[] = [], summary = '';
+  const fm = (v: number) => {
+    const c = el('cur').value;
+    const sym: Record<string, string> = { INR: 'Rs. ', USD: '$', CAD: '$', GBP: '£', EUR: '€', AED: 'AED ' };
+    return sym[c] + v.toLocaleString(c === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  const span = (m: number) => { const y = Math.floor(m / 12), r = m % 12; return [y ? `${y} year${y > 1 ? 's' : ''}` : '', r ? `${r} month${r > 1 ? 's' : ''}` : ''].filter(Boolean).join(' ') || '0 months'; };
+
+  const chart = (a: Row[], b: Row[] | null, P: number) => {
+    const W = 600, H = 220, L = 8, B = 20, T = 8, N = Math.max(a.length, b ? b.length : 0);
+    const x = (m: number) => L + ((W - L - 8) * m) / N, y = (v: number) => T + (H - T - B) * (1 - v / P);
+    const pts = (rows: Row[]) => [`${x(0)},${y(P)}`, ...rows.map((r) => `${x(r.month).toFixed(1)},${y(r.balance).toFixed(1)}`)].join(' ');
+    let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><line x1="${L}" y1="${H - B}" x2="${W - 8}" y2="${H - B}" stroke="currentColor" stroke-opacity=".4"/>`;
+    if (b) s += `<polyline fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2" stroke-dasharray="5 4" points="${pts(b)}"/>`;
+    s += `<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${pts(a)}"/>`;
+    s += `<text x="${L}" y="${H - 4}" font-size="11" fill="currentColor">0</text><text x="${W - 8}" y="${H - 4}" font-size="11" text-anchor="end" fill="currentColor">${span(N)}</text></svg>`;
+    return s;
+  };
+
+  const table = () => {
+    const th = out('ec-tbl').querySelector('thead') as HTMLElement, tb = out('ec-tbl').querySelector('tbody') as HTMLElement;
+    const rows = view === 'y' ? yearly(lastRows) : lastRows;
+    th.innerHTML = `<tr><th>${view === 'y' ? 'Year' : 'Month'}</th><th>Paid</th><th>Interest</th><th>Principal</th><th>Prepaid</th><th>Balance</th></tr>`;
+    tb.innerHTML = rows.map((r) => `<tr><td>${r.month}</td><td>${fm(r.pay)}</td><td>${fm(r.interest)}</td><td>${fm(r.principal)}</td><td>${r.prepay ? fm(r.prepay) : '-'}</td><td>${fm(r.balance)}</td></tr>`).join('');
+  };
+
+  const calc = () => {
+    const P = num(el('amt').value), rate = num(el('rate').value);
+    let n = num(el('len').value); if (el('unit').value === 'y') n *= 12;
+    n = Math.round(n);
+    const res = ['ec-emi', 'ec-int', 'ec-tot', 'ec-save', 'ec-say'];
+    const none = (m: string) => { res.forEach((c) => (out(c).textContent = '')); out('ec-say').textContent = m; (root.querySelector('.ec-chart-p') as HTMLElement).hidden = true; (root.querySelector('.ec-sch') as HTMLElement).hidden = true; lastRows = []; summary = ''; };
+    if (!Number.isFinite(P) || P <= 0) return none('Type the loan amount (a number more than 0).');
+    if (!Number.isFinite(rate) || rate < 0) return none('Type the interest rate as a number, 0 or more.');
+    if (rate > 100) return none('That rate is above 100% a year. Check it.');
+    if (!Number.isFinite(n) || n < 1) return none('Type the loan length (at least 1 month).');
+    if (n > 1200) return none('Loan length is limited to 100 years (1,200 months).');
+    const base = schedule(P, rate, n, [], 'tenure');
+    const preps = prepayList(num(el('one').value), num(el('onem').value), num(el('yr').value), num(el('yrm').value), n);
+    const withP = preps.length ? schedule(P, rate, n, preps, el('mode').value as 'tenure' | 'emi') : null;
+    const e = emi(P, rate, n);
+    out('ec-emi').textContent = `EMI ${fm(e)} a month`;
+    out('ec-int').textContent = `Total interest: ${fm(base.totalInterest)}`;
+    out('ec-tot').textContent = `Total you pay: ${fm(base.totalPaid)} (loan ${fm(P)} + interest)`;
+    let lines = [`EMI ${fm(e)} a month for ${span(n)}`, `Total interest ${fm(base.totalInterest)}`, `Total paid ${fm(base.totalPaid)}`];
+    const use = withP ?? base;
+    if (withP) {
+      const saved = base.totalInterest - withP.totalInterest;
+      out('ec-save').textContent = `With prepayments: interest ${fm(withP.totalInterest)}, so you save ${fm(Math.max(0, saved))}. ` + (el('mode').value === 'tenure' ? `Loan ends after ${span(withP.months)} instead of ${span(n)}.` : `EMI drops to about ${fm(withP.rows.at(-1) ? withP.lastEmi : e)} by the end.`);
+      lines.push(out('ec-save').textContent!);
+    } else out('ec-save').textContent = '';
+    out('ec-say').textContent = `Month 1: ${fm(use.rows[0].interest)} of the first EMI is interest and ${fm(use.rows[0].pay - use.rows[0].interest)} repays the loan. Interest is ${((base.totalInterest / P) * 100).toFixed(1)}% of the amount borrowed.`;
+    summary = lines.join('\n');
+    lastRows = use.rows;
+    (root.querySelector('.ec-chart-p') as HTMLElement).hidden = false; (root.querySelector('.ec-sch') as HTMLElement).hidden = false;
+    out('ec-chart').innerHTML = chart(use.rows, withP ? base.rows : null, P);
+    out('ec-leg').textContent = withP ? 'Solid line: with prepayments. Dashed line: without.' : 'Balance falls slowly at first because early EMIs are mostly interest.';
+    table();
+  };
+  root.addEventListener('input', calc);
+  root.querySelectorAll('.ec-seg button').forEach((b) => b.addEventListener('click', () => { view = (b as HTMLElement).dataset.v!; root.querySelectorAll('.ec-seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); table(); }));
+  out('ec-copy').addEventListener('click', async (ev) => { try { await navigator.clipboard.writeText(summary); (ev.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((ev.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { (ev.target as HTMLElement).textContent = 'Copy failed'; } });
+  out('ec-csv').addEventListener('click', () => {
+    if (!lastRows.length) return;
+    const csv = ['Month,Paid,Interest,Principal,Prepaid,Balance', ...lastRows.map((r) => [r.month, r.pay, r.interest, r.principal, r.prepay, r.balance].map((v) => Number(v).toFixed(2)).join(','))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'emi-schedule.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  calc();
+</script>

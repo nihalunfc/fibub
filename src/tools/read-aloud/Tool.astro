@@ -1,0 +1,159 @@
+---
+// #T1100 Read aloud. Sentence splitting and voice order in src/lib/docs/readaloud.ts. Speech is the browser's own speechSynthesis.
+---
+<div class="tool-ui ra">
+  <section class="panel ra-edit">
+    <label>Paste text, or open a PDF or text file
+      <textarea class="ra-text" rows="7" placeholder="Paste or type what you want to hear."></textarea>
+    </label>
+    <div class="ra-btns">
+      <label class="ra-file btn">Open PDF or TXT <input type="file" class="ra-open" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden /></label>
+      <button type="button" class="ra-sample">Use a sample</button>
+    </div>
+    <p class="ra-note ra-status" role="status"></p>
+  </section>
+  <section class="panel">
+    <div class="ra-row">
+      <label>Voice <select class="ra-voice"></select></label>
+      <label>Speed <span class="ra-rng"><input type="range" class="ra-rate" min="0.5" max="2" step="0.1" value="1" /><b class="ra-rate-v">1.0x</b></span></label>
+      <label>Pitch <span class="ra-rng"><input type="range" class="ra-pitch" min="0.5" max="2" step="0.1" value="1" /><b class="ra-pitch-v">1.0</b></span></label>
+    </div>
+    <p class="ra-note ra-vnote">Voices marked "on this device" are spoken without sending your text anywhere. Some browsers also offer online voices; those may send the text to the browser maker's speech server, so they are marked "online".</p>
+    <div class="ra-btns ra-ctl">
+      <button type="button" class="ra-play">Read</button>
+      <button type="button" class="ra-pause" disabled>Pause</button>
+      <button type="button" class="ra-prev" disabled aria-label="Previous sentence">Back</button>
+      <button type="button" class="ra-next" disabled aria-label="Next sentence">Next</button>
+      <button type="button" class="ra-stop" disabled>Stop</button>
+    </div>
+    <p class="ra-note ra-prog" aria-live="polite"></p>
+  </section>
+  <section class="panel ra-view-p" hidden>
+    <h3>Reading</h3>
+    <div class="ra-view" aria-live="off"></div>
+    <p class="ra-note">Tap a sentence to start from there.</p>
+  </section>
+  <p class="ra-fine">The speaking is done by your browser's own speech feature. Your text and files stay on this device and are not uploaded. PDF text is read in the page; scanned PDFs have no text to read, so use the image to text tool first.</p>
+</div>
+
+<style is:inline>
+  .ra { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ra .panel { padding: 16px; }
+  .ra h3 { font-size: 16px; margin: 0 0 10px; }
+  .ra label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ra textarea, .ra select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ra textarea:focus, .ra select:focus { border-color: var(--accent); outline: none; }
+  .ra-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .ra-rng { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .ra-rng input { flex: 1; min-width: 0; }
+  .ra-note, .ra-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .ra button, .ra .ra-file { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; box-sizing: border-box; }
+  .ra button:disabled { opacity: .5; cursor: default; }
+  .ra .ra-play { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .ra-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .ra-view { max-height: 320px; overflow-y: auto; line-height: 1.7; font-size: 16px; }
+  .ra-view span { cursor: pointer; padding: 1px 0; border-radius: 3px; }
+  .ra-view span.now { background: var(--accent); color: #fff; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+</style>
+
+<script>
+  import { splitSentences, sortVoices, readMinutes } from '../../lib/docs/readaloud';
+  const root = document.querySelector('.ra') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const synth: SpeechSynthesis | undefined = (window as any).speechSynthesis;
+  let sents: string[] = [], spans: HTMLElement[] = [], idx = 0, token = 0, state: 'idle' | 'playing' | 'paused' = 'idle';
+  const keep: SpeechSynthesisUtterance[] = [];
+  const text = q<HTMLTextAreaElement>('.ra-text'), voiceSel = q<HTMLSelectElement>('.ra-voice');
+  const SAMPLE = 'Reading aloud helps you check your writing, rest your eyes and take in a long page while you do something else. Pick a voice, set the speed you like, and press Read. The sentence being spoken is highlighted, and you can tap any sentence to jump there.';
+
+  const status = (m: string) => (q('.ra-status').textContent = m);
+  const buttons = () => {
+    q<HTMLButtonElement>('.ra-play').textContent = state === 'paused' ? 'Resume' : 'Read';
+    q<HTMLButtonElement>('.ra-play').disabled = state === 'playing' || !synth;
+    q<HTMLButtonElement>('.ra-pause').disabled = state !== 'playing';
+    for (const c of ['.ra-prev', '.ra-next', '.ra-stop']) q<HTMLButtonElement>(c).disabled = state === 'idle';
+  };
+  const mark = () => {
+    spans.forEach((s, i) => s.classList.toggle('now', state !== 'idle' && i === idx));
+    if (state !== 'idle' && spans[idx]) spans[idx].scrollIntoView?.({ block: 'nearest' });
+    q('.ra-prog').textContent = sents.length && state !== 'idle' ? `Sentence ${Math.min(idx + 1, sents.length)} of ${sents.length}` : sents.length ? `${sents.length} sentences, about ${Math.max(1, Math.round(readMinutes(sents.join(' '), +q<HTMLInputElement>('.ra-rate').value)))} min at this speed.` : '';
+  };
+  const build = () => {
+    sents = splitSentences(text.value);
+    const view = q('.ra-view'); view.textContent = '';
+    spans = sents.map((s, i) => { const sp = document.createElement('span'); sp.textContent = s + ' '; sp.addEventListener('click', () => { token++; synth?.cancel(); idx = i; play(); }); view.append(sp); return sp; });
+    (q('.ra-view-p') as HTMLElement).hidden = !sents.length;
+  };
+  const speak = () => {
+    const my = token;
+    if (idx >= sents.length) { state = 'idle'; idx = 0; mark(); buttons(); return; }
+    const u = new SpeechSynthesisUtterance(sents[idx]);
+    const v = (synth!.getVoices() as SpeechSynthesisVoice[]).find((x) => x.voiceURI === voiceSel.value || x.name === voiceSel.value);
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = +q<HTMLInputElement>('.ra-rate').value; u.pitch = +q<HTMLInputElement>('.ra-pitch').value;
+    u.onend = () => { if (my !== token) return; idx++; speak(); };
+    u.onerror = (e) => { if (my !== token || e.error === 'interrupted' || e.error === 'canceled') return; state = 'idle'; status(`The browser could not speak this (${e.error}). Try another voice.`); mark(); buttons(); };
+    keep.push(u); if (keep.length > 4) keep.shift();
+    mark();
+    synth!.speak(u);
+  };
+  const play = () => {
+    if (!synth) return;
+    if (state === 'idle' || !sents.length) { build(); idx = state === 'idle' && idx < sents.length ? idx : 0; }
+    if (!sents.length) { status('Type or open some text first.'); return; }
+    status(''); token++; synth.cancel(); state = 'playing'; buttons(); speak();
+  };
+  const stop = () => { token++; synth?.cancel(); state = 'idle'; idx = 0; mark(); buttons(); };
+  const skip = (d: number) => { const was = state; token++; synth?.cancel(); idx = Math.max(0, Math.min(sents.length - 1, idx + d)); if (was === 'playing') { state = 'playing'; speak(); } else mark(); };
+
+  // Voices
+  const fillVoices = () => {
+    if (!synth) return;
+    const vs = sortVoices(synth.getVoices() as SpeechSynthesisVoice[], document.documentElement.lang || navigator.language || 'en');
+    const prev = voiceSel.value; voiceSel.textContent = '';
+    if (!vs.length) { const o = document.createElement('option'); o.textContent = 'Default voice (none listed yet)'; o.value = ''; voiceSel.append(o); return; }
+    const g1 = document.createElement('optgroup'); g1.label = 'On this device';
+    const g2 = document.createElement('optgroup'); g2.label = 'Online (may use the browser maker\'s server)';
+    for (const v of vs) { const o = document.createElement('option'); o.value = v.voiceURI || v.name; o.textContent = `${v.name} (${v.lang})${v.localService ? '' : ' - online'}`; (v.localService ? g1 : g2).append(o); }
+    if (g1.children.length) voiceSel.append(g1); if (g2.children.length) voiceSel.append(g2);
+    if (prev) voiceSel.value = prev;
+    if (!voiceSel.value) voiceSel.selectedIndex = 0;
+  };
+
+  // Files
+  const readFile = async (f: File) => {
+    status(`Reading ${f.name}...`);
+    try {
+      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+        const { loadPdfJs } = await import('../../lib/compress/pdf');
+        const pdfjs = await loadPdfJs();
+        const doc = await pdfjs.getDocument({ data: (await f.arrayBuffer()).slice(0), isEvalSupported: false }).promise;
+        let all = '';
+        for (let p = 1; p <= doc.numPages; p++) {
+          const tc = await (await doc.getPage(p)).getTextContent();
+          let line = '';
+          for (const it of tc.items as any[]) { line += it.str; if (it.hasEOL) line += '\n'; else if (it.str && !/\s$/.test(it.str)) line += ' '; }
+          all += line.replace(/-\n(?=[a-z])/g, '') .replace(/([^.!?:\n])\n(?=[a-z])/g, '$1 ') + '\n\n';
+        }
+        if (!all.trim()) { status('This PDF has no text to read. It may be a scan: try the image to text tool first.'); return; }
+        text.value = all.trim(); status(`${doc.numPages} page${doc.numPages > 1 ? 's' : ''} read. Edit the text if you like, then press Read.`);
+      } else { text.value = await f.text(); status('File read. Edit the text if you like, then press Read.'); }
+      stop(); build(); mark();
+    } catch { status('That file could not be read. Try a PDF that is not password protected, or a plain text file.'); }
+  };
+
+  if (!synth) { status('Your browser has no speech feature (speechSynthesis), so it cannot read aloud. Try Chrome, Edge, Safari or Firefox.'); buttons(); }
+  else { fillVoices(); synth.addEventListener?.('voiceschanged', fillVoices); }
+  q('.ra-play').addEventListener('click', () => { if (state === 'paused') { state = 'playing'; token++; synth!.cancel(); buttons(); speak(); } else { idx = 0; play(); } });
+  q('.ra-pause').addEventListener('click', () => { token++; synth?.cancel(); state = 'paused'; buttons(); mark(); q('.ra-prog').textContent = `Paused at sentence ${idx + 1} of ${sents.length}. Press Resume to carry on from the start of that sentence.`; });
+  q('.ra-stop').addEventListener('click', stop);
+  q('.ra-prev').addEventListener('click', () => skip(-1));
+  q('.ra-next').addEventListener('click', () => skip(1));
+  q('.ra-sample').addEventListener('click', () => { text.value = SAMPLE; stop(); build(); mark(); });
+  q<HTMLInputElement>('.ra-open').addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) readFile(f); (e.target as HTMLInputElement).value = ''; });
+  const sliders = () => { q('.ra-rate-v').textContent = (+q<HTMLInputElement>('.ra-rate').value).toFixed(1) + 'x'; q('.ra-pitch-v').textContent = (+q<HTMLInputElement>('.ra-pitch').value).toFixed(1); if (state === 'idle') mark(); };
+  q('.ra-rate').addEventListener('input', sliders); q('.ra-pitch').addEventListener('input', sliders);
+  text.addEventListener('input', () => { if (state === 'idle') { build(); mark(); } });
+  window.addEventListener('pagehide', () => synth?.cancel());
+  buttons();
+</script>

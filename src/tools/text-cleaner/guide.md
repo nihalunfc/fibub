@@ -12,7 +12,7 @@ order: 1770
 icon: scissors
 works: offline
 updated: 2026-11-16
-related: [case-converter, compare-documents, word-counter]
+related: [case-converter, compare-documents, word-counter, read-aloud]
 sources:
   - "Unicode character ranges for the hidden characters, emojis and quotes. Rules are fibub's own; always read the result before you use it."
 flow:
