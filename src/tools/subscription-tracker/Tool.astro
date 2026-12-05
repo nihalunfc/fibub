@@ -1,0 +1,186 @@
+---
+// #T1167 Subscription tracker
+---
+<div class="tool-ui sb">
+  <section class="panel" aria-live="polite">
+    <p class="q-big sb-big"></p>
+    <p class="q-say sb-say"></p>
+    <p class="sb-cut"></p>
+    <details>
+      <summary>Totals by category</summary>
+      <div class="q-wrap"><table class="sb-cat"><thead><tr><th>Category</th><th>A month</th><th>A year</th></tr></thead><tbody></tbody></table></div>
+    </details>
+  </section>
+  <section class="panel">
+    <h3>Add a subscription</h3>
+    <div class="q-row">
+      <label>Name <input data-k="name" maxlength="60" placeholder="e.g. Video streaming" /></label>
+      <label>Cost each time <input data-k="cost" inputmode="decimal" placeholder="e.g. 9.99" /></label>
+      <label>Charged
+        <select data-k="cycle"><option value="monthly">Every month</option><option value="weekly">Every week</option><option value="yearly">Every year</option></select>
+      </label>
+      <label>A renewal date <input data-k="renew" type="date" /></label>
+      <label>Category <input data-k="cat" maxlength="30" placeholder="e.g. Entertainment" /></label>
+      <label>Plan
+        <select data-k="keep"><option value="keep">Keep</option><option value="cut">Cut</option></select>
+      </label>
+    </div>
+    <div class="q-btns" style="margin-top:10px"><button type="button" class="q-main sb-add">Add it</button></div>
+    <p class="q-say sb-msg" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Your subscriptions <span class="q-small sb-count"></span></h3>
+    <p class="q-small sb-ex"></p>
+    <div class="sb-list"></div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <h3>Renewing soon</h3>
+    <label>Look ahead
+      <select data-k="ahead"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select>
+    </label>
+    <div class="sb-up"></div>
+  </section>
+  <details class="panel">
+    <summary>Import or export CSV</summary>
+    <p class="q-small">Columns: name, cost, cycle (weekly, monthly or yearly), renewal date (YYYY-MM-DD), category, plan (keep or cut). A header row is fine. Importing adds to your list. The file is read in your browser and never uploaded.</p>
+    <div class="q-btns"><label class="q-file">Choose a CSV file <input type="file" accept=".csv,text/csv,text/plain" class="sb-file" style="display:none" /></label><button type="button" class="sb-export">Download my list (CSV)</button></div>
+    <label style="margin-top:10px">Or paste CSV text here <textarea class="sb-paste" rows="4" placeholder="Video streaming,15.99,monthly,2026-12-20,Entertainment,keep"></textarea></label>
+    <div class="q-btns" style="margin-top:8px"><button type="button" class="sb-imp">Import the pasted text</button></div>
+  </details>
+  <section class="panel">
+    <label class="q-ck"><input type="checkbox" class="sb-remember" /> Remember my list on this device</label>
+    <p class="q-small">Off by default. When ticked, your list is kept in this browser only (never sent anywhere) so it is here next time. Clear removes it.</p>
+    <div class="q-btns"><button type="button" class="sb-clear">Clear saved list</button><button type="button" class="sb-empty">Empty the list</button><button type="button" class="q-main sb-copy">Copy summary</button></div>
+  </section>
+  <p class="q-fine">Weekly charges are counted as 52 a year, so a month is 52 ÷ 12 weeks. Money amounts can be in any currency. Nothing you type leaves this page.</p>
+</div>
+
+
+<style is:inline>
+  .sb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sb .panel { padding: 16px; }
+  .sb h3 { font-size: 16px; margin: 0 0 10px; }
+  .sb .q-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .sb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sb input, .sb select, .sb textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sb input:focus, .sb select:focus, .sb textarea:focus { border-color: var(--accent); outline: none; }
+  .sb .q-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sb button, .sb .q-file { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sb button.q-main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .sb .q-big { font-size: 24px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .sb .q-say, .sb .q-small { color: var(--muted); font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
+  .sb .q-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .sb p { margin: 4px 0; overflow-wrap: anywhere; }
+  .sb .q-wrap { overflow-x: auto; }
+  .sb table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sb th, .sb td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .sb tr.q-best td { font-weight: 700; background: var(--accent-soft); }
+  .sb details summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .sb .q-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .sb .q-ck input { width: auto; }
+
+.sb .sb-item { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sb .sb-item b { overflow-wrap: anywhere; }
+.sb .sb-item.cut b { text-decoration: line-through; }
+.sb .sb-item .q-btns button { min-height: 40px; padding: 6px 12px; }
+.sb .sb-pill { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+</style>
+
+<script>
+  import { fmt, num, esc, copyText, downloadCsv, parseCsv } from '../../lib/money/quick';
+  const root = document.querySelector('.sb') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const KEY = 'fibub-subs-v1';
+  type Cycle = 'weekly' | 'monthly' | 'yearly';
+  type Sub = { name: string; cost: number; cycle: Cycle; renew: string; cat: string; keep: boolean };
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = (s: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return null; const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.getMonth() === +m[2] - 1 ? d : null; };
+  const midnight = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const plusDays = (n: number) => { const d = midnight(); d.setDate(d.getDate() + n); return iso(d); };
+  const addMonths = (d: Date, k: number) => { const t = new Date(d.getFullYear(), d.getMonth() + k, 1); const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); t.setDate(Math.min(d.getDate(), last)); return t; };
+  const nextRenewal = (s: Sub): Date | null => {
+    const d = parse(s.renew), t0 = midnight(); if (!d) return null; if (d >= t0) return d;
+    if (s.cycle === 'weekly') { const k = Math.ceil((t0.getTime() - d.getTime()) / 864e5 / 7); const r = new Date(d); r.setDate(r.getDate() + 7 * k); return r; }
+    const step = s.cycle === 'monthly' ? 1 : 12; let k = Math.max(0, Math.floor(((t0.getFullYear() - d.getFullYear()) * 12 + t0.getMonth() - d.getMonth()) / step) - 1);
+    let r = addMonths(d, k * step); while (r < t0) { k++; r = addMonths(d, k * step); } return r;
+  };
+  const perMonth = (s: Sub) => (s.cycle === 'weekly' ? s.cost * 52 / 12 : s.cycle === 'monthly' ? s.cost : s.cost / 12);
+  const perYear = (s: Sub) => (s.cycle === 'weekly' ? s.cost * 52 : s.cycle === 'monthly' ? s.cost * 12 : s.cost);
+  const examples = (): Sub[] => [
+    { name: 'Video streaming', cost: 15.99, cycle: 'monthly', renew: plusDays(3), cat: 'Entertainment', keep: true },
+    { name: 'Music app', cost: 10.99, cycle: 'monthly', renew: plusDays(10), cat: 'Entertainment', keep: false },
+    { name: 'Cloud storage', cost: 99.99, cycle: 'yearly', renew: plusDays(45), cat: 'Software', keep: true },
+    { name: 'Gym', cost: 40, cycle: 'monthly', renew: plusDays(20), cat: 'Health', keep: true },
+    { name: 'News site', cost: 3.5, cycle: 'weekly', renew: plusDays(2), cat: 'News', keep: true },
+  ];
+  let subs: Sub[] = []; let isExample = false;
+  const remember = q('sb-remember') as HTMLInputElement;
+  const save = () => { if (remember.checked) { try { localStorage.setItem(KEY, JSON.stringify(subs)); } catch { /* storage blocked */ } } };
+  try { const raw = localStorage.getItem(KEY); if (raw) { subs = (JSON.parse(raw) as Sub[]).filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.cost)); remember.checked = true; } } catch { /* ignore */ }
+  if (!subs.length && !remember.checked) { subs = examples(); isExample = true; }
+  const normCycle = (s: string): Cycle | null => { const t = s.trim().toLowerCase(); if (/^(w|week)/.test(t)) return 'weekly'; if (/^(m|month)/.test(t)) return 'monthly'; if (/^(y|year|annual)/.test(t)) return 'yearly'; return null; };
+  let copy = '';
+  const cell = (tr: HTMLElement, v: string) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); };
+  const render = () => {
+    q('sb-ex').textContent = isExample ? 'These are examples. Change them, or press "Empty the list" and add your own.' : '';
+    q('sb-count').textContent = subs.length ? `(${subs.length})` : '';
+    const list = q('sb-list'); list.innerHTML = '';
+    if (!subs.length) list.innerHTML = '<p class="q-say">Nothing here yet. Add a subscription above or import a CSV.</p>';
+    subs.forEach((s, i) => {
+      const d = document.createElement('div'); d.className = 'sb-item' + (s.keep ? '' : ' cut');
+      const nx = nextRenewal(s);
+      d.innerHTML = `<div><b>${esc(s.name)}</b><span class="sb-pill">${s.keep ? 'Keep' : 'Cut'}</span></div><div class="q-say">${fmt(s.cost)} ${s.cycle} · ${fmt(perMonth(s))} a month · ${esc(s.cat || 'No category')} · next: ${nx ? iso(nx) : 'no date'}</div><div class="q-btns"><button type="button" data-a="t">${s.keep ? 'Mark to cut' : 'Mark to keep'}</button><button type="button" data-a="x" aria-label="Remove ${esc(s.name)}">Remove</button></div>`;
+      d.querySelector('[data-a="t"]')!.addEventListener('click', () => { s.keep = !s.keep; save(); render(); });
+      d.querySelector('[data-a="x"]')!.addEventListener('click', () => { subs.splice(i, 1); save(); render(); });
+      list.append(d);
+    });
+    const all = subs.reduce((a, s) => a + perMonth(s), 0), allY = subs.reduce((a, s) => a + perYear(s), 0);
+    const cut = subs.filter((s) => !s.keep), cm = cut.reduce((a, s) => a + perMonth(s), 0), cy = cut.reduce((a, s) => a + perYear(s), 0);
+    q('sb-big').textContent = subs.length ? `${fmt(all)} a month` : 'No subscriptions yet';
+    q('sb-say').textContent = subs.length ? `That is ${fmt(allY)} a year across ${subs.length} subscription${subs.length === 1 ? '' : 's'}.` : 'Add one below to see your totals.';
+    q('sb-cut').textContent = cut.length ? `Cutting the ${cut.length} marked "cut" saves ${fmt(cm)} a month, ${fmt(cy)} a year. Keeping the rest: ${fmt(all - cm)} a month.` : subs.length ? 'Nothing is marked "cut" yet. Mark the ones you could live without to see the saving.' : '';
+    const cats = new Map<string, [number, number]>();
+    for (const s of subs) { const k = s.cat || 'No category'; const v = cats.get(k) ?? [0, 0]; cats.set(k, [v[0] + perMonth(s), v[1] + perYear(s)]); }
+    const tb = q('sb-cat').querySelector('tbody') as HTMLElement; tb.innerHTML = '';
+    [...cats].sort((a, b) => b[1][0] - a[1][0]).forEach(([k, v]) => { const tr = document.createElement('tr'); cell(tr, k); cell(tr, fmt(v[0])); cell(tr, fmt(v[1])); tb.append(tr); });
+    const days = Number(el('ahead').value), t0 = midnight(); const up = q('sb-up'); up.innerHTML = '';
+    const items = subs.map((s) => ({ s, d: nextRenewal(s) })).filter((x) => x.d && (x.d.getTime() - t0.getTime()) / 864e5 <= days).sort((a, b) => a.d!.getTime() - b.d!.getTime());
+    if (!items.length) up.innerHTML = `<p class="q-say">Nothing renews in the next ${days} days.</p>`;
+    else { const t = document.createElement('table'); t.innerHTML = '<thead><tr><th>Date</th><th>Name</th><th>Charge</th></tr></thead><tbody></tbody>'; items.forEach(({ s, d }) => { const tr = document.createElement('tr'); cell(tr, iso(d!)); cell(tr, s.name + (s.keep ? '' : ' (to cut)')); cell(tr, fmt(s.cost)); t.tBodies[0].append(tr); }); up.append(t); const sum = items.reduce((a, x) => a + x.s.cost, 0); const p = document.createElement('p'); p.className = 'q-say'; p.textContent = `${items.length} charge${items.length === 1 ? '' : 's'} totalling ${fmt(sum)}.`; up.append(p); }
+    copy = `${q('sb-big').textContent}, ${q('sb-say').textContent} ${q('sb-cut').textContent}`;
+  };
+  const msg = (m: string) => { q('sb-msg').textContent = m; };
+  q('sb-add').addEventListener('click', () => {
+    const name = el('name').value.trim(), cost = num(el('cost').value);
+    if (!name) return msg('Type a name for the subscription.');
+    if (!Number.isFinite(cost) || cost < 0) return msg('Type the cost as a number, 0 or more.');
+    if (cost > 1e9) return msg('That cost looks too large.');
+    const renew = el('renew').value; if (renew && !parse(renew)) return msg('Pick a valid renewal date.');
+    if (isExample) { subs = []; isExample = false; }
+    subs.push({ name, cost, cycle: el('cycle').value as Cycle, renew, cat: el('cat').value.trim(), keep: el('keep').value === 'keep' });
+    el('name').value = ''; el('cost').value = ''; msg(`Added ${name}.`); save(); render();
+  });
+  const importRows = (text: string) => {
+    let rows = parseCsv(text); if (rows.length && /^name$/i.test(rows[0][0].trim())) rows = rows.slice(1);
+    let ok = 0, bad = 0;
+    for (const r of rows.slice(0, 500)) {
+      const cost = num(r[1] ?? ''), cyc = normCycle(r[2] ?? 'monthly'); const name = (r[0] ?? '').trim().slice(0, 60);
+      const renew = (r[3] ?? '').trim();
+      if (!name || !Number.isFinite(cost) || cost < 0 || !cyc || (renew && !parse(renew))) { bad++; continue; }
+      subs.push({ name, cost, cycle: cyc, renew, cat: (r[4] ?? '').trim().slice(0, 30), keep: !/^cut/i.test((r[5] ?? '').trim()) }); ok++;
+    }
+    msg(`Imported ${ok} row${ok === 1 ? '' : 's'}${bad ? `; skipped ${bad} that could not be read (check name, cost, cycle and the date format YYYY-MM-DD)` : ''}.`); save(); render();
+  };
+  (q('sb-file') as HTMLInputElement).addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { if (f.size > 2e6) return msg('That file is too large for this tool.'); if (isExample) { subs = []; isExample = false; } importRows(await f.text()); } (e.target as HTMLInputElement).value = ''; });
+  q('sb-imp').addEventListener('click', () => { const t = (q('sb-paste') as HTMLTextAreaElement).value; if (!t.trim()) return msg('Paste some CSV text first.'); if (isExample) { subs = []; isExample = false; } importRows(t); (q('sb-paste') as HTMLTextAreaElement).value = ''; });
+  q('sb-export').addEventListener('click', () => { if (!subs.length) return msg('Nothing to download yet.'); downloadCsv('subscriptions.csv', [['name', 'cost', 'cycle', 'renewal', 'category', 'plan'], ...subs.map((s) => [s.name, s.cost, s.cycle, s.renew, s.cat, s.keep ? 'keep' : 'cut'])]); });
+  q('sb-empty').addEventListener('click', () => { subs = []; isExample = false; save(); render(); });
+  q('sb-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } remember.checked = false; msg('Saved list cleared from this device.'); });
+  remember.addEventListener('change', () => { if (remember.checked) save(); else { try { localStorage.removeItem(KEY); } catch { /* ignore */ } } });
+  q('sb-copy').addEventListener('click', (e) => { if (copy) copyText(copy, e.currentTarget as HTMLElement); });
+  el('ahead').addEventListener('change', render);
+  render();
+
+</script>
