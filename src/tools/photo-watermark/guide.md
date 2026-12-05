@@ -12,7 +12,7 @@ order: 3115
 icon: image
 works: offline
 updated: 2026-12-05
-related: [watermark-pdf, image-resizer, compress-file, collage-maker]
+related: [watermark-pdf, image-resizer, compress-file, collage-maker, screenshot-framer, meme-maker]
 sources:
   - "Fibub's own drawing code using the browser's canvas. The mark is drawn into a copy of each photo; originals are never changed."
   - "A visible watermark discourages casual copying and shows who made a picture. It cannot stop someone who is determined to crop or edit it out. Check your local copyright rules if you need legal protection."

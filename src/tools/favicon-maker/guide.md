@@ -12,7 +12,7 @@ order: 2010
 icon: image
 works: offline
 updated: 2026-11-10
-related: [image-resizer, colour-converter, photo-palette, robots-txt-generator]
+related: [image-resizer, colour-converter, photo-palette, robots-txt-generator, image-to-svg]
 sources:
   - "Icon sizes: HTML Living Standard (link rel=icon), Apple's apple-touch-icon guidance (180 px) and the W3C Web App Manifest (192 and 512 px)."
   - "ICO file layout with PNG entries: fibub's own working from the published ICO format."

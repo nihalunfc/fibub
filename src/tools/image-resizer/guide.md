@@ -9,7 +9,7 @@ summary: Crop, rotate and resize any photo or screenshot, convert between JPG, P
 status: live
 ads: false
 order: 12
-related: [file-converter, photo-watermark, image-splitter, barcode-generator, bulk-image-resizer, background-remover, collage-maker]
+related: [file-converter, photo-watermark, image-splitter, barcode-generator, bulk-image-resizer, background-remover, collage-maker, image-to-svg, screenshot-framer, meme-maker, photo-print-sizer]
 icon: crop
 works: offline
 updated: 2026-11-06
