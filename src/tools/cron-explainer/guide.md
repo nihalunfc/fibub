@@ -12,7 +12,7 @@ order: 3107
 icon: clock
 works: offline
 updated: 2026-12-05
-related: [timestamp-converter, subnet-calculator, regex-tester]
+related: [timestamp-converter, subnet-calculator, regex-tester, chmod-calculator]
 sources:
   - "Standard five-field cron as described in the crontab(5) manual page (Vixie cron): minute, hour, day of month, month, day of week; fibub's own working."
 flow:
