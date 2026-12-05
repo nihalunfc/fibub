@@ -1,0 +1,98 @@
+---
+// #T1115 Wire size. Maths and tables in src/lib/everyday/wire.ts
+---
+<div class="tool-ui wsc">
+  <section class="panel">
+    <div class="wsc-row">
+      <label>Circuit
+        <select data-k="sys"><option value="ac1">AC single-phase</option><option value="ac3">AC three-phase</option><option value="dc">DC</option></select>
+      </label>
+      <label>Conductor
+        <select data-k="mat"><option value="cu">Copper</option><option value="al">Aluminium</option></select>
+      </label>
+      <label>Current (amps) <input data-k="amps" inputmode="decimal" value="20" /></label>
+      <label>Voltage (volts; line-to-line for three-phase) <input data-k="volts" inputmode="decimal" value="230" /></label>
+      <label><span class="wsc-ll">One-way length (m)</span> <input data-k="len" inputmode="decimal" value="30" /></label>
+      <label>Length in
+        <select data-k="lu"><option value="m">Metres</option><option value="ft">Feet</option></select>
+      </label>
+      <label>Allowed voltage drop (%) <input data-k="pct" inputmode="decimal" value="3" /></label>
+    </div>
+    <details class="wsc-more">
+      <summary>More options: temperature, insulation rating, continuous load</summary>
+      <div class="wsc-row">
+        <label>Conductor temperature for resistance
+          <select data-k="temp"><option value="75">75 °C (hot, safe side)</option><option value="60">60 °C</option><option value="20">20 °C (cold wire)</option></select>
+        </label>
+        <label>US table column (NEC 310.16)
+          <select data-k="col"><option value="75">75 °C terminals</option><option value="60">60 °C terminals</option></select>
+        </label>
+        <label class="wsc-ck"><input type="checkbox" data-k="cont" /> Continuous load (3 hours or more): size for 125% of the current</label>
+      </div>
+    </details>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="wsc-big"></p>
+    <table class="wsc-tbl"><thead><tr><th>Size</th><th>Needs</th><th>Allowed current</th><th>Drop</th></tr></thead><tbody></tbody></table>
+    <p class="wsc-say"></p>
+    <div class="wsc-btns"><button type="button" class="btn wsc-copy">Copy result</button> <button type="button" class="btn secondary wsc-reset">Reset</button></div>
+  </section>
+  <p class="wsc-warn"><strong>Check your local electrical code and use a licensed electrician.</strong> This is a planning estimate only: bends, bundling, hot places, conduit, breaker size and local rules can all call for a bigger wire.</p>
+  <p class="wsc-fine">Voltage drop: V = k × I × L × ρ ÷ A with k = 2 (DC and single-phase, there and back) or √3 (three-phase), resistivity at 20 °C of 0.017241 (copper) or 0.028264 (aluminium) Ω·mm²/m, corrected for temperature; reactance and power factor are ignored, fine for short, thin runs. AWG ampacity: NEC (NFPA 70) Table 310.16, 60 °C and 75 °C columns, 30 °C ambient, up to 3 current-carrying conductors (the 14, 12 and 10 AWG copper sizes are further limited to 15, 20 and 30 A by NEC 240.4(D)). Metric ampacity: IEC 60364-5-52 Table B.52.4, reference method C, PVC insulation, 30 °C. Tables entered by fibub, checked 2026-12-05; check the official source: your own code may differ. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .wsc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wsc .panel { padding: 16px; }
+  .wsc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 10px; }
+  .wsc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wsc input, .wsc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .wsc input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; }
+  .wsc .wsc-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); }
+  .wsc input:focus, .wsc select:focus { border-color: var(--accent); outline: none; }
+  .wsc-more summary { cursor: pointer; font-size: 14px; margin-top: 12px; }
+  .wsc-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .wsc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  .wsc-tbl th, .wsc-tbl td { text-align: left; padding: 5px 3px; border-bottom: 1px solid var(--line); }
+  .wsc-say { color: var(--muted); font-size: 14px; margin: 6px 0; overflow-wrap: anywhere; }
+  .wsc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .wsc-warn { margin: 0; padding: 12px; border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 10px; font-size: 14px; }
+  .wsc-fine { color: var(--muted); font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { minArea, drop, pickAwg, pickMm2, FT, type Mat, type System } from '../../lib/everyday/wire';
+  const root = document.querySelector('.wsc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (k: string) => (el(k).value.trim() === '' ? NaN : Number(el(k).value));
+  let text = '';
+  const calc = () => {
+    q('.wsc-ll').textContent = `One-way length (${el('lu').value})`;
+    const tb = q('.wsc-tbl tbody'); tb.innerHTML = '';
+    const clear = (m: string) => { q('.wsc-big').textContent = ''; q('.wsc-say').textContent = m; text = ''; };
+    const [amps, volts, len, pct] = ['amps', 'volts', 'len', 'pct'].map(num);
+    if ([amps, volts, len, pct].some((v) => !Number.isFinite(v))) return clear('Fill in current, voltage, length and the allowed drop.');
+    if (amps <= 0 || volts <= 0 || len <= 0) return clear('Current, voltage and length must be more than 0.');
+    if (!(pct > 0 && pct <= 20)) return clear('Allowed voltage drop should be more than 0 and at most 20 (3 to 5 is usual).');
+    if (amps > 2000 || volts > 100000 || len > 100000) return clear('Those numbers are very large. Check them: this tool is for ordinary building and vehicle wiring.');
+    const sys = el('sys').value as System, mat = el('mat').value as Mat, tC = Number(el('temp').value), col = Number(el('col').value) as 60 | 75;
+    const lenM = el('lu').value === 'ft' ? len * FT : len;
+    const design = el('cont').checked ? amps * 1.25 : amps;
+    const a = minArea(sys, mat, amps, volts, lenM, pct, tC);
+    const awg = pickAwg(mat, col, a, design), mm = pickMm2(mat, sys === 'ac3', a, design);
+    const row = (size: string, area: number, amp: number | null, why: string) => { const d = drop(sys, mat, amps, volts, lenM, area, tC); const tr = document.createElement('tr'); for (const c of [size, why, amp === null ? '' : `${n(amp, 0)} A`, `${n(d.volts)} V (${n(d.pct)}%)`]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); };
+    const parts: string[] = [];
+    if (mm) { row(`${mm.mm2} mm²`, mm.mm2, mm.amp, 'IEC, method C'); parts.push(`${mm.mm2} mm²`); }
+    if (awg) { row(awg.n, awg.mm2, awg.amp, `NEC, ${col} °C`); parts.push(awg.n); }
+    if (!mm && !awg) return clear(`Voltage drop needs at least ${n(a)} mm², which is bigger than the tables here. Use parallel runs, a higher voltage or a shorter run, and ask an electrician.`);
+    q('.wsc-big').textContent = `Smallest wire: ${parts.join(' or ')}`;
+    q('.wsc-say').textContent = `Voltage drop alone needs at least ${n(a)} mm² (2 × ${n(amps)} A × ${n(lenM)} m × ρ ÷ ${n(volts * pct / 100)} V${sys === 'ac3' ? ', with √3 for three-phase' : ''}). The size shown is the smallest standard size that also carries ${n(design)} A in the table.` + (!mm || !awg ? ' One system has no size big enough in its table here.' : '') + (mat === 'al' && sys !== 'dc' ? ' Aluminium needs terminals rated for it.' : '');
+    text = `Wire size: ${parts.join(' or ')} (${mat === 'cu' ? 'copper' : 'aluminium'}, ${n(amps)} A, ${n(volts)} V, ${n(len)} ${el('lu').value} one way, ${n(pct)}% drop). Check your local electrical code and use a licensed electrician.`;
+  };
+  root.querySelectorAll('input, select').forEach((e) => { e.addEventListener('input', calc); e.addEventListener('change', calc); });
+  q('.wsc-reset').addEventListener('click', () => { const d: Record<string, string> = { sys: 'ac1', mat: 'cu', amps: '20', volts: '230', len: '30', lu: 'm', pct: '3', temp: '75', col: '75' }; for (const k in d) el(k).value = d[k]; el('cont').checked = false; calc(); });
+  q('.wsc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.wsc-copy').textContent = 'Copied'; setTimeout(() => (q('.wsc-copy').textContent = 'Copy result'), 1500); } catch { q('.wsc-say').textContent = 'Copy did not work here; select the text and copy it by hand.'; } });
+  calc();
+</script>

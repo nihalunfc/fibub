@@ -1,0 +1,101 @@
+---
+// #T1111 Electricity bill India. Maths and tariffs in src/lib/india/elecbill.ts
+---
+<div class="tool-ui ebc">
+  <section class="panel">
+    <div class="ebc-row">
+      <label>State or board
+        <select data-k="preset"></select>
+      </label>
+      <label>Units used in the month (kWh) <input data-k="units" inputmode="decimal" value="300" /></label>
+    </div>
+    <p class="ebc-src" data-k="src"></p>
+    <details class="ebc-more" open>
+      <summary>Slabs, fixed charge and duty (you can edit any of these)</summary>
+      <table class="ebc-slabs"><thead><tr><th>Up to units</th><th>₹ per unit</th><th>Fixed ₹</th></tr></thead><tbody></tbody></table>
+      <div class="ebc-row">
+        <label>Extra fixed charge (₹ a month) <input data-k="xf" inputmode="decimal" value="0" /></label>
+        <label>Electricity duty (% of energy charges) <input data-k="duty" inputmode="decimal" value="0" /></label>
+        <label>Slabs are charged for their own units up to (units; blank = always) <input data-k="tele" inputmode="decimal" placeholder="Always" /></label>
+      </div>
+      <p class="ebc-small">Fixed ₹ is the fixed charge that applies when your units fall in that slab (leave 0 if it is one flat amount, and use "extra fixed charge" instead). Above the "own units" limit, all units are charged at the rate of the slab they reach, as in Kerala.</p>
+    </details>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ebc-big"></p>
+    <table class="ebc-tbl"><thead><tr><th>Part</th><th>Units</th><th>Rate</th><th>₹</th></tr></thead><tbody></tbody></table>
+    <p class="ebc-say"></p>
+    <div class="ebc-btns"><button type="button" class="btn ebc-copy">Copy result</button> <button type="button" class="btn secondary ebc-csv">Download CSV</button> <button type="button" class="btn secondary ebc-reset">Reset</button></div>
+  </section>
+  <p class="ebc-fine">Tariffs are taken from each commission's published order, with the date shown above; they change, and your bill may add fuel surcharge, meter rent, taxes and arrears. Check the official source (your electricity board's current tariff order); this is an estimate. Checked 2026-12-05. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ebc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ebc .panel { padding: 16px; }
+  .ebc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 10px 0; }
+  .ebc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ebc input, .ebc select { font: inherit; color: var(--ink); padding: 8px 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .ebc input:focus, .ebc select:focus { border-color: var(--accent); outline: none; }
+  .ebc-src, .ebc-small, .ebc-fine { color: var(--muted); font-size: 13px; margin: 8px 0; overflow-wrap: anywhere; }
+  .ebc summary { cursor: pointer; font-size: 14px; margin: 8px 0; }
+  .ebc-slabs, .ebc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ebc-slabs th, .ebc-slabs td, .ebc-tbl th, .ebc-tbl td { text-align: left; padding: 4px 3px; border-bottom: 1px solid var(--line); }
+  .ebc-slabs input { padding: 6px; }
+  .ebc-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ebc-say { margin: 6px 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .ebc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+</style>
+
+<script>
+  import { bill, PRESETS, type Tariff } from '../../lib/india/elecbill';
+  const root = document.querySelector('.ebc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const inr = (v: number) => '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const n = (v: number) => v.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const sb = q('.ebc-slabs tbody');
+  const ps = el('preset') as unknown as HTMLSelectElement;
+  for (const p of PRESETS) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; ps.append(o); }
+  let text = '', rowsCsv: string[][] = [];
+  const cell = (v: string, last = false) => { const td = document.createElement('td'); const i = document.createElement('input'); i.inputMode = 'decimal'; i.value = v; if (last) { i.placeholder = 'No limit'; } i.addEventListener('input', calc); td.append(i); return td; };
+  const load = () => {
+    const p = PRESETS.find((x) => x.id === ps.value)!;
+    q('[data-k="src"]').textContent = p.sourceNote;
+    sb.innerHTML = '';
+    p.tariff.slabs.forEach((s, i) => { const tr = document.createElement('tr'); const last = s.upTo === Infinity; tr.append(cell(last ? '' : String(s.upTo), true), cell(String(s.rate)), cell(String(s.fixed))); sb.append(tr); void i; });
+    el('xf').value = String(p.tariff.extraFixed); el('duty').value = String(p.tariff.dutyPct); el('tele').value = p.tariff.teleUpTo === Infinity ? '' : String(p.tariff.teleUpTo);
+    calc();
+  };
+  const readTariff = (): Tariff | string => {
+    const slabs = [...sb.children].map((tr) => { const v = [...tr.querySelectorAll('input')].map((i) => i.value.trim()); return { upTo: v[0] === '' ? Infinity : Number(v[0]), rate: Number(v[1]), fixed: v[2] === '' ? 0 : Number(v[2]) }; });
+    if (!slabs.length || slabs.some((s) => !(s.upTo > 0) || !(s.rate >= 0) || !(s.fixed >= 0))) return 'Check the slab table: each "up to" needs a number more than 0 (blank only on the last row) and rates must be 0 or more.';
+    for (let i = 1; i < slabs.length; i++) if (!(slabs[i].upTo > slabs[i - 1].upTo)) return 'Each slab must end at more units than the one before it.';
+    slabs[slabs.length - 1].upTo = Infinity;
+    const xf = el('xf').value.trim() === '' ? 0 : Number(el('xf').value), duty = el('duty').value.trim() === '' ? 0 : Number(el('duty').value), tele = el('tele').value.trim() === '' ? Infinity : Number(el('tele').value);
+    if (!(xf >= 0) || !(duty >= 0) || duty > 100 || !(tele > 0)) return 'Fixed charge and duty must be 0 or more (duty up to 100%).';
+    return { slabs, extraFixed: xf, dutyPct: duty, teleUpTo: tele };
+  };
+  function calc() {
+    const tb = q('.ebc-tbl tbody'); tb.innerHTML = '';
+    const clear = (m: string) => { q('.ebc-big').textContent = ''; q('.ebc-say').textContent = m; text = ''; rowsCsv = []; };
+    const u = el('units').value.trim() === '' ? NaN : Number(el('units').value.replace(/,/g, ''));
+    if (!Number.isFinite(u) || u < 0) return clear('Type the units used (kWh) as a number, 0 or more.');
+    if (u > 1000000) return clear('That is a very large number of units; check it.');
+    const t = readTariff(); if (typeof t === 'string') return clear(t);
+    const b = bill(u, t);
+    const add = (a: string, un: string, r: string, c: number) => { const tr = document.createElement('tr'); for (const x of [a, un, r, inr(c)]) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } tb.append(tr); rowsCsv.push([a, un, r, c.toFixed(2)]); };
+    rowsCsv = [['Part', 'Units', 'Rate', 'Rupees']];
+    for (const r of b.rows) add(r.from === 0 && b.rows.length === 1 ? 'Energy' : `Units ${n(r.from + 1)} to ${n(r.to)}`, n(r.units), '₹' + n(r.rate), r.cost);
+    add('Fixed charge', '', '', b.fixed); add(`Electricity duty (${n(t.dutyPct)}% of energy)`, '', '', b.duty); add('Total', '', '', b.total);
+    q('.ebc-big').textContent = `Bill: ${inr(b.total)} for ${n(u)} units`;
+    q('.ebc-say').textContent = u === 0 ? 'With 0 units you still pay the fixed charge.' : `Energy ${inr(b.energy)} + fixed ${inr(b.fixed)} + duty ${inr(b.duty)}. That is about ${inr(b.total / u)} a unit all in. Each slab is priced for the units that fall in it, then duty is a percentage of the energy charge.`;
+    text = `Electricity bill (${ps.selectedOptions[0].textContent}): ${n(u)} units, energy ${inr(b.energy)}, fixed ${inr(b.fixed)}, duty ${inr(b.duty)}, total ${inr(b.total)}.`;
+  }
+  ps.addEventListener('change', load);
+  for (const k of ['units', 'xf', 'duty', 'tele']) el(k).addEventListener('input', calc);
+  q('.ebc-reset').addEventListener('click', () => { ps.value = 'kerala'; el('units').value = '300'; load(); });
+  q('.ebc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.ebc-copy').textContent = 'Copied'; setTimeout(() => (q('.ebc-copy').textContent = 'Copy result'), 1500); } catch { q('.ebc-say').textContent = 'Copy did not work here; select the text and copy it by hand.'; } });
+  q('.ebc-csv').addEventListener('click', () => { if (!rowsCsv.length) return; const csv = rowsCsv.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'electricity-bill.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  ps.value = 'kerala'; load();
+</script>

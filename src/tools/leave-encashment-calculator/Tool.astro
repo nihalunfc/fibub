@@ -1,0 +1,78 @@
+---
+// #T1109 Leave encashment. Maths in src/lib/india/leaveenc.ts
+---
+<div class="tool-ui lec">
+  <section class="panel">
+    <div class="lec-row">
+      <label>Who is your employer?
+        <select data-k="who"><option value="other">Private or other non-government</option><option value="govt">Central or state government</option></select>
+      </label>
+      <label>When do you encash?
+        <select data-k="when"><option value="leaving">On retirement, resignation or leaving</option><option value="working">While still working</option></select>
+      </label>
+      <label>Average monthly basic + DA of the last 10 months (₹) <input data-k="avg" inputmode="decimal" value="100000" /></label>
+      <label>Days of leave being encashed <input data-k="days" inputmode="decimal" value="150" /></label>
+    </div>
+    <details class="lec-more">
+      <summary>More options: amount received, leave balance, years of service, earlier exemption</summary>
+      <div class="lec-row">
+        <label>Amount actually received (₹; blank = worked out) <input data-k="rec" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Last drawn monthly basic + DA (₹; blank = same as average) <input data-k="last" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Leave days at your credit (blank = days encashed) <input data-k="bal" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Years of service (optional, caps leave at 30 days a year) <input data-k="yrs" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Leave days already taken (used with years) <input data-k="taken" inputmode="decimal" value="0" /></label>
+        <label>Exemption already used in earlier jobs (₹) <input data-k="earlier" inputmode="decimal" value="0" /></label>
+        <label>Lifetime limit (₹) <input data-k="limit" inputmode="decimal" value="2500000" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="lec-big"></p>
+    <p class="lec-sum"></p>
+    <p class="lec-why"></p>
+    <div class="lec-btns"><button type="button" class="btn lec-copy">Copy result</button> <button type="button" class="btn secondary lec-reset">Reset</button></div>
+  </section>
+  <p class="lec-fine">Limit: CBDT Notification No. 31/2023 dated 24 May 2023 (S.O. 2276(E)), ₹25,00,000 for non-government salaried employees from 1 April 2023, under section 10(10AA) of the Income-tax Act, 1961. The exemption is claimed on leave encashed at retirement or leaving. From 1 April 2026 the Income-tax Act, 2025 carries the same rule under new section numbers. Check the official source (incometaxindia.gov.in) or your accountant; this is an estimate, not tax advice. Source checked 2026-12-05. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .lec { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lec .panel { padding: 16px; }
+  .lec-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .lec label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lec input, .lec select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .lec input:focus, .lec select:focus { border-color: var(--accent); outline: none; }
+  .lec-more { margin-top: 12px; } .lec-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .lec-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .lec-sum, .lec-why { margin: 4px 0; overflow-wrap: anywhere; } .lec-why { color: var(--muted); font-size: 14px; }
+  .lec-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .lec-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { leaveEnc, type LeaveIn } from '../../lib/india/leaveenc';
+  const root = document.querySelector('.lec') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const inr = (v: number) => '₹' + v.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const num = (k: string) => { const s = el(k).value.trim().replace(/,/g, ''); return s === '' ? 0 : Number(s); };
+  let text = '';
+  const calc = () => {
+    const vals = ['avg', 'days', 'rec', 'last', 'bal', 'yrs', 'taken', 'earlier', 'limit'].map(num);
+    const [avg, days, rec, last, bal, yrs, taken, earlier, limit] = vals;
+    const clear = (m: string) => { q('.lec-big').textContent = ''; q('.lec-sum').textContent = ''; q('.lec-why').textContent = m; text = ''; };
+    if (vals.some((v) => !Number.isFinite(v) || v < 0)) return clear('Use plain numbers that are 0 or more.');
+    if (!(avg > 0)) return clear('Type your average monthly basic + DA (a number more than 0).');
+    if (!(days > 0) && !(rec > 0)) return clear('Type the days of leave being encashed (more than 0).');
+    if (days > 5000) return clear('That many leave days looks like a typing slip. Check the number of days.');
+    const r = leaveEnc({ who: el('who').value, when: el('when').value, last: last > 0 ? last : avg, avg, days, balance: bal, years: yrs, taken, received: rec, earlier, limit: limit > 0 ? limit : 0 } as LeaveIn);
+    q('.lec-big').textContent = `Tax-free: ${inr(r.exempt)} · Taxable: ${inr(r.taxable)}`;
+    q('.lec-sum').textContent = `Leave encashment received: ${inr(r.received)}. The taxable part is added to your salary income for the year.`;
+    q('.lec-why').textContent = r.why + ' Per day = monthly basic + DA ÷ 30.';
+    text = `Leave encashment ${inr(r.received)}: tax-free ${inr(r.exempt)}, taxable ${inr(r.taxable)}. ${r.why}`;
+  };
+  root.querySelectorAll('input, select').forEach((e) => { e.addEventListener('input', calc); e.addEventListener('change', calc); });
+  q('.lec-reset').addEventListener('click', () => { const d: Record<string, string> = { who: 'other', when: 'leaving', avg: '100000', days: '150', rec: '', last: '', bal: '', yrs: '', taken: '0', earlier: '0', limit: '2500000' }; for (const k in d) el(k).value = d[k]; calc(); });
+  q('.lec-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.lec-copy').textContent = 'Copied'; setTimeout(() => (q('.lec-copy').textContent = 'Copy result'), 1500); } catch { q('.lec-why').textContent = 'Copy did not work here; select the text and copy it by hand.'; } });
+  calc();
+</script>
