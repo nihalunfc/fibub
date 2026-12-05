@@ -1,0 +1,136 @@
+---
+// #T1085 Referral wait tracker: keep track of specialist referrals, see when to chase, and get a polite script.
+import '../../styles/astro.css';
+import RegionRules from '../../components/health/RegionRules.astro';
+import { STATUSES } from '../../lib/health/visit';
+---
+<div class="ax wt">
+  <p class="note warn wt-warn">For keeping track of paperwork. If your symptoms get worse while you wait, see your family doctor or call your local emergency number: do not wait for the appointment.</p>
+
+  <RegionRules kind="admin" />
+
+  <div class="ax-card">
+    <h2>1. Your details (for the call script)</h2>
+    <div class="ax-grid">
+      <label>Name <input class="wt-name" type="text" autocomplete="off" data-nokit /></label>
+      <label>Date of birth <input class="wt-dob" type="date" data-nokit /></label>
+    </div>
+    <div class="ax-grid wt-rules">
+      <label>Chase if not confirmed after <select class="wt-cd"><option value="7">1 week</option><option value="14" selected>2 weeks</option><option value="21">3 weeks</option></select></label>
+      <label>Chase again after no news for <select class="wt-ch"><option value="30">1 month</option><option value="60" selected>2 months</option><option value="90">3 months</option></select></label>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Referrals</h2>
+    <div class="wt-list"></div>
+    <button type="button" class="btn secondary small wt-add">Add a referral</button>
+  </div>
+
+  <div class="ax-card" aria-live="polite">
+    <h2>3. What to do next</h2>
+    <div class="wt-next"></div>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small wt-ics">Add reminders to my calendar (.ics)</button>
+    </div>
+    <label class="ax-check wt-keepl"><input type="checkbox" class="wt-keep" data-nokit /> Remember my referrals on this device (stored only in this browser, never sent)</label>
+    <button type="button" class="btn secondary small wt-clear" hidden>Clear what is remembered</button>
+  </div>
+</div>
+
+<template id="wt-row">
+  <div class="wt-ref ax-card">
+    <div class="ax-grid">
+      <label>Specialty <input class="r-specialty" type="text" placeholder="e.g. Orthopaedics" data-nokit /></label>
+      <label>Clinic or doctor <input class="r-clinic" type="text" data-nokit /></label>
+      <label>Clinic phone <input class="r-phone" type="tel" data-nokit /></label>
+      <label>Date sent <input class="r-sent" type="date" data-nokit /></label>
+      <label>Status <select class="r-status" data-nokit>{STATUSES.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+      <label>Appointment date <input class="r-appt" type="date" data-nokit /></label>
+      <label>Last time you called <input class="r-lastContact" type="date" data-nokit /></label>
+    </div>
+    <label>Notes <input class="r-note" type="text" data-nokit /></label>
+    <button type="button" class="btn secondary small r-del">Remove</button>
+  </div>
+</template>
+
+<style is:inline>
+  .wt-warn { margin: 0; }
+  .wt-rules { margin-top: 10px; }
+  .wt-ref { padding: 12px; margin-bottom: 10px; display: grid; gap: 8px; }
+  .wt-ref .r-del { justify-self: start; }
+  .wt-item { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
+  .wt-item:first-child { border-top: 0; padding-top: 0; }
+  .wt-item pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 14px/1.5 system-ui, sans-serif; margin: 0; }
+  .wt-item details summary { cursor: pointer; font-size: 14px; }
+  .wt .wt-keepl { margin-top: 12px; }
+</style>
+
+<script>
+  import { nextStep, followUp, referralIcs, dayDiff, type Referral } from '../../lib/health/visit';
+  import { regionById } from '../../lib/health/regions';
+  import { save } from '../../lib/report';
+
+  const KEY = 'fibub-referrals-v1';
+  const root = document.querySelector<HTMLElement>('.wt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const tpl = document.getElementById('wt-row') as HTMLTemplateElement;
+  const FIELDS = ['specialty', 'clinic', 'phone', 'sent', 'status', 'appt', 'lastContact', 'note'] as const;
+  const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  let healthId = '';
+
+  function addRow(r?: Partial<Referral>) {
+    const n = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    n.dataset.id = r?.id || Math.random().toString(36).slice(2, 10);
+    for (const f of FIELDS) { const el = n.querySelector(`.r-${f}`) as HTMLInputElement; if (r?.[f]) el.value = r[f] as string; }
+    if (!r) (n.querySelector('.r-sent') as HTMLInputElement).value = today();
+    q('.wt-list').append(n);
+  }
+  const refs = (): Referral[] => [...root.querySelectorAll<HTMLElement>('.wt-ref')].map((n) => {
+    const r: any = { id: n.dataset.id };
+    for (const f of FIELDS) r[f] = (n.querySelector(`.r-${f}`) as HTMLInputElement).value;
+    return r as Referral;
+  });
+
+  function show() {
+    const t = today(), cd = +q<HTMLSelectElement>('.wt-cd').value, ch = +q<HTMLSelectElement>('.wt-ch').value;
+    const box = q('.wt-next'); box.innerHTML = '';
+    const rs = refs();
+    if (!rs.length) box.textContent = 'Add a referral to see what to do next.';
+    for (const r of rs) {
+      const n = nextStep(r, t, cd, ch), it = document.createElement('div'); it.className = 'wt-item';
+      const h = document.createElement('b'); h.textContent = (r.specialty || 'Referral') + (r.sent && r.status !== 'seen' ? ` · waited ${dayDiff(r.sent, t)} days` : '');
+      const p = document.createElement('span'); p.className = 'ax-pill ' + (n.kind === 'call' ? 'bad' : n.kind === 'done' ? 'good' : 'warn');
+      p.textContent = n.kind === 'call' ? 'Call now' : n.kind === 'appt' ? 'Booked' : n.kind === 'done' ? 'Done' : 'Waiting';
+      const tx = document.createElement('span'); tx.textContent = n.text;
+      const row = document.createElement('div'); row.append(p, ' ', tx);
+      it.append(h, row);
+      if (r.status === 'sent' || r.status === 'confirmed') {
+        const d = document.createElement('details'); d.open = n.kind === 'call';
+        const s = document.createElement('summary'); s.textContent = 'What to say when you call';
+        const pre = document.createElement('pre'); pre.textContent = followUp(r, q<HTMLInputElement>('.wt-name').value, q<HTMLInputElement>('.wt-dob').value, healthId);
+        d.append(s, pre); it.append(d);
+      }
+      box.append(it);
+    }
+    if (q<HTMLInputElement>('.wt-keep').checked) { try { localStorage.setItem(KEY, JSON.stringify(rs)); } catch {} }
+  }
+
+  q('.wt-add').addEventListener('click', () => { addRow(); show(); });
+  q('.wt-list').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.r-del'); if (b) { b.closest('.wt-ref')!.remove(); show(); } });
+  root.addEventListener('input', show); root.addEventListener('change', show);
+  q('.wt-keep').addEventListener('change', () => {
+    const on = q<HTMLInputElement>('.wt-keep').checked; q('.wt-clear').hidden = !on;
+    if (!on) { try { localStorage.removeItem(KEY); } catch {} } else show();
+  });
+  q('.wt-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} q<HTMLInputElement>('.wt-keep').checked = false; q('.wt-clear').hidden = true; });
+  q('.wt-ics').addEventListener('click', () => save(new Blob([referralIcs(refs(), today())], { type: 'text/calendar' }), 'referral-reminders.ics', 'text/calendar'));
+  const setRegion = (id?: string) => { const h = regionById(id)?.healthId ?? ''; healthId = h.split(' (')[0]; };
+  document.addEventListener('fibub:region', (e) => { setRegion((e as CustomEvent).detail); show(); });
+  setRegion(document.querySelector<HTMLElement>('.hr')?.dataset.current);
+
+  let kept: Referral[] = [];
+  try { kept = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch {}
+  if (kept.length) { q<HTMLInputElement>('.wt-keep').checked = true; q('.wt-clear').hidden = false; kept.forEach(addRow); } else addRow();
+  show();
+</script>
