@@ -12,7 +12,7 @@ order: 821
 icon: book
 works: offline
 updated: 2026-11-09
-related: [data-management-plan, grant-budget, gantt-chart, abstract-word-counter, lexical-diversity-readability, reviewer-response]
+related: [data-management-plan, grant-budget, gantt-chart, abstract-word-counter, lexical-diversity-readability, reviewer-response, essay-outline-maker]
 sources:
   - "The six formulas are the published Flesch Reading Ease, Flesch-Kincaid grade, Gunning Fog, SMOG, Coleman-Liau and Automated Readability Index formulas. The tests feed the same counts through the formula code of the Python package textstat 0.7.13 and get the same numbers."
   - "Syllables are counted by rules written by fibub (no word list is copied). The tests compare them with the CMU Pronouncing Dictionary, which textstat uses: they agree on about 98 % of words in fibub's own guides and 95 % of other English words."

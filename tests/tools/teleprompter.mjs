@@ -1,0 +1,32 @@
+// #T1148 Teleprompter
+export const path = '/documents/teleprompter/';
+export default async ({ page, check, BASE }) => {
+  await page.goto(`${BASE}/documents/teleprompter/`); await page.waitForTimeout(500);
+  const info = async () => (await page.textContent('.tp .tp-info')).trim();
+  check(/^\d+ words\. At this speed it takes about \d+:\d\d to read/.test(await info()), 'teleprompter: shows words and read time: ' + (await info()).slice(0, 60));
+  const before = await info();
+  await page.fill('.tp .tp-speed', '100');
+  check((await info()) !== before, 'teleprompter: read time changes with speed');
+  const h = await page.$eval('.tp .tp-text', (e) => e.offsetHeight - document.querySelector('.tp .tp-stage').clientHeight);
+  const sec = Math.round(h / 100); const want = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  check((await info()).includes('about ' + want), 'teleprompter: time = text height / speed (' + want + ')');
+  await page.selectOption('.tp .tp-count', '0');
+  await page.fill('.tp .tp-speed', '200');
+  await page.click('.tp .tp-go'); await page.waitForTimeout(700);
+  const y = await page.$eval('.tp .tp-text', (e) => e.style.transform);
+  check(/translateY\(-[1-9]/.test(y), 'teleprompter: text scrolls after Start (' + y + ')');
+  check((await page.textContent('.tp .tp-go')) === 'Pause', 'teleprompter: button says Pause');
+  await page.keyboard.press('Space');
+  const y2 = await page.$eval('.tp .tp-text', (e) => e.style.transform); await page.waitForTimeout(300);
+  check(y2 === (await page.$eval('.tp .tp-text', (e) => e.style.transform)), 'teleprompter: space bar pauses');
+  await page.selectOption('.tp .tp-mirror', 'h');
+  check((await page.$eval('.tp .tp-stage', (e) => e.style.transform)).includes('scale(-1, 1)'), 'teleprompter: mirror flips left to right');
+  await page.fill('.tp .tp-in', '');
+  check((await info()).includes('Paste or type') && !(await page.textContent('.tp')).includes('NaN'), 'teleprompter: blank script gives a message');
+  await page.fill('.tp .tp-in', 'one two three'); await page.waitForTimeout(100);
+  check(await page.evaluate(() => localStorage.getItem('fibub-teleprompter-v1')) === null, 'teleprompter: nothing stored unless the box is ticked');
+  await page.check('.tp .tp-save');
+  check(await page.evaluate(() => (localStorage.getItem('fibub-teleprompter-v1') || '').includes('one two three')), 'teleprompter: stored once ticked');
+  await page.click('.tp .tp-forget');
+  check(await page.evaluate(() => localStorage.getItem('fibub-teleprompter-v1')) === null, 'teleprompter: Clear removes it');
+};

@@ -1,0 +1,237 @@
+---
+// #T1150 PDF crop: trim page margins by setting the CropBox, or make a black-and-white copy for printing.
+---
+<div class="tool-ui pc" data-state="empty">
+  <label class="pc-drop">
+    <input class="pc-file visually-hidden" type="file" accept=".pdf,application/pdf" />
+    <strong>Choose a PDF to crop</strong>
+    <span>or drop it here. It stays on your device.</span>
+  </label>
+  <p class="note bad pc-err" role="alert" hidden></p>
+
+  <div class="pc-work" hidden>
+    <div class="pc-nav">
+      <button type="button" class="btn secondary pc-prev" aria-label="Previous page">Previous</button>
+      <span class="pc-pg" aria-live="polite"></span>
+      <button type="button" class="btn secondary pc-next" aria-label="Next page">Next</button>
+    </div>
+    <div class="pc-stage"><div class="pc-sheet"><canvas class="pc-canvas"></canvas><div class="pc-keep"></div></div></div>
+    <p class="pc-prevnote note" hidden>The page picture could not be drawn here, but you can still set the margins by number.</p>
+
+    <div class="pc-opts">
+      <label>Apply to
+        <select class="pc-mode"><option value="all">Every page (same margins)</option><option value="each">Each page on its own</option></select>
+      </label>
+      <label>Units
+        <select class="pc-unit"><option value="mm">Millimetres</option><option value="in">Inches</option></select>
+      </label>
+    </div>
+    <div class="pc-margins">
+      <label>Top <input class="pc-m" data-s="t" type="number" min="0" step="any" value="0" /></label>
+      <label>Right <input class="pc-m" data-s="r" type="number" min="0" step="any" value="0" /></label>
+      <label>Bottom <input class="pc-m" data-s="b" type="number" min="0" step="any" value="0" /></label>
+      <label>Left <input class="pc-m" data-s="l" type="number" min="0" step="any" value="0" /></label>
+    </div>
+    <div class="pc-btns">
+      <label class="pc-padl">Keep a border of <input class="pc-pad" type="number" min="0" step="any" value="3" /> <span class="pc-padu">mm</span></label>
+      <button type="button" class="btn pc-auto">Find white margins</button>
+      <button type="button" class="btn secondary pc-reset">Reset margins</button>
+    </div>
+    <p class="pc-say" role="status" aria-live="polite"></p>
+
+    <div class="panel pc-out">
+      <label class="pc-check"><input class="pc-media" type="checkbox" checked /> Also shrink the page size (so every viewer and printer shows the crop)</label>
+      <label class="pc-check"><input class="pc-gray" type="checkbox" /> Make it black and white (grayscale) for printing</label>
+      <p class="note pc-graynote" hidden>Grayscale draws each page as a picture, so the text can no longer be selected or searched, and the file may be bigger. The crop is applied too. Keep your original.</p>
+      <p class="note">Cropping hides the margins but does not delete what is in them. Do not use it to hide private details; use Redact PDF for that.</p>
+      <div class="pc-btns">
+        <button type="button" class="btn pc-save">Download cropped PDF</button>
+        <button type="button" class="btn secondary pc-other">Choose another PDF</button>
+      </div>
+      <p class="pc-prog note" role="status" aria-live="polite" hidden></p>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .pc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pc-drop { display: grid; place-items: center; gap: 4px; text-align: center; padding: 36px 16px; border: 2px dashed var(--line); border-radius: var(--radius); cursor: pointer; background: var(--bg); }
+  .pc-drop strong { font-size: 19px; color: var(--accent); }
+  .pc-drop span { color: var(--muted); font-size: 14px; }
+  .pc-drop.over, .pc-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+  .pc:not([data-state="empty"]) .pc-drop { display: none; }
+  .pc-work { display: grid; gap: 12px; }
+  .pc-nav { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .pc-pg { font-weight: 600; }
+  .pc-stage { display: grid; justify-items: center; background: var(--surface, #f4f4f5); padding: 10px; border-radius: 10px; overflow: hidden; }
+  .pc-sheet { position: relative; background: #fff; box-shadow: 0 0 0 1px var(--line); max-width: 100%; overflow: hidden; line-height: 0; }
+  .pc-canvas { display: block; width: 100%; height: 100%; }
+  .pc-keep { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45); pointer-events: none; }
+  .pc-opts, .pc-margins { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .pc-opts label, .pc-margins label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pc input[type=number], .pc select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .pc-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pc-padl { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+  .pc-padl input { width: 80px; }
+  .pc-say { margin: 0; font-size: 14px; color: var(--muted); }
+  .pc-out { display: grid; gap: 10px; }
+  .pc-check { display: flex; gap: 8px; align-items: flex-start; }
+  .pc-check input { margin-top: 4px; }
+</style>
+
+<script>
+  import { openPdfJs, readFile, downloadBytes, outName } from '../../lib/docs/pdfview';
+  import { cropPdf, cropBoxFor, clampMargins, contentMargins, grayInPlace, geometry, shown, PT_PER_MM, NONE, type Margins } from '../../lib/docs/pdfcrop';
+
+  const root = document.querySelector<HTMLElement>('.pc')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  type Size = { w: number; h: number };
+  let bytes: Uint8Array | null = null, name = 'document.pdf', pdf: any = null, sizes: Size[] = [], cur = 0, all: Margins = { ...NONE }, each: Margins[] = [];
+  const err = (m = '') => { const e = $('.pc-err'); e.textContent = m; e.hidden = !m; };
+  const unit = () => $<HTMLSelectElement>('.pc-unit').value;
+  const perUnit = () => (unit() === 'in' ? 72 : PT_PER_MM);
+  const mode = () => $<HTMLSelectElement>('.pc-mode').value;
+  const get = (i: number): Margins => (mode() === 'all' ? all : each[i] ?? { ...NONE });
+  const fmt = (pts: number) => (unit() === 'in' ? (pts / 72).toFixed(2) : (pts / PT_PER_MM).toFixed(1));
+  const fmtSize = (w: number, h: number) => (unit() === 'in' ? `${(w / 72).toFixed(2)} x ${(h / 72).toFixed(2)} in` : `${Math.round(w / PT_PER_MM)} x ${Math.round(h / PT_PER_MM)} mm`);
+
+  async function open(file: File) {
+    err();
+    try {
+      bytes = await readFile(file); name = file.name;
+      const { PDFDocument } = await import('pdf-lib');
+      let doc;
+      try { doc = await PDFDocument.load(bytes, { updateMetadata: false }); } catch (e: any) { throw new Error(/encrypt/i.test(String(e?.message)) ? 'This PDF is password protected. Remove the password first, then crop it.' : 'That file could not be read as a PDF.'); }
+      sizes = doc.getPages().map((p) => { const s = shown(geometry(p)); return { w: s.w, h: s.h }; });
+      if (!sizes.length) throw new Error('This PDF has no pages.');
+      each = sizes.map(() => ({ ...NONE })); all = { ...NONE }; cur = 0;
+      root.dataset.state = 'work'; $('.pc-pg').textContent = `Page 1 of ${sizes.length}`; $('.pc-work').hidden = false;
+      pdf = null;
+      try {
+        pdf = await Promise.race([openPdfJs(bytes).then(async (d) => { await d.getPage(1); return d; }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 6000))]);
+      } catch { pdf = null; }
+      await show();
+    } catch (e: any) { err(e.message || 'That file could not be opened.'); bytes = null; }
+  }
+
+  async function show() {
+    const s = sizes[cur];
+    $('.pc-pg').textContent = `Page ${cur + 1} of ${sizes.length}`;
+    ($<HTMLButtonElement>('.pc-prev')).disabled = cur === 0; ($<HTMLButtonElement>('.pc-next')).disabled = cur === sizes.length - 1;
+    const sheet = $('.pc-sheet'), width = Math.min(560, Math.max(200, $('.pc-stage').clientWidth - 24));
+    sheet.style.width = width + 'px'; sheet.style.height = Math.round((width * s.h) / s.w) + 'px';
+    fields(); overlay();
+    const cv = $<HTMLCanvasElement>('.pc-canvas');
+    $('.pc-prevnote').hidden = true;
+    if (!pdf) { $('.pc-prevnote').hidden = false; return; }
+    const at = cur;
+    try {
+      const page = await pdf.getPage(cur + 1), vp = page.getViewport({ scale: (width / s.w) * Math.min(window.devicePixelRatio || 1, 2) });
+      if (at !== cur) return;
+      cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      await page.render({ canvasContext: cv.getContext('2d')!, viewport: vp }).promise;
+    } catch { $('.pc-prevnote').hidden = false; }
+  }
+
+  function fields() {
+    const m = get(cur), u = perUnit();
+    root.querySelectorAll<HTMLInputElement>('.pc-m').forEach((i) => { const v = m[i.dataset.s as keyof Margins]; if (document.activeElement !== i) i.value = String(Math.round((v / u) * 100) / 100); });
+    $('.pc-padu').textContent = unit();
+  }
+  function overlay() {
+    const s = sizes[cur], m = clampMargins(get(cur), s.w, s.h), k = $('.pc-keep');
+    k.style.left = (m.l / s.w) * 100 + '%'; k.style.top = (m.t / s.h) * 100 + '%'; k.style.right = (m.r / s.w) * 100 + '%'; k.style.bottom = (m.b / s.h) * 100 + '%';
+    const nw = s.w - m.l - m.r, nh = s.h - m.t - m.b;
+    $('.pc-say').textContent = `Page ${cur + 1}: ${fmtSize(s.w, s.h)} becomes ${fmtSize(nw, nh)}.` + (mode() === 'all' ? ' The same margins are cut from every page.' : '');
+  }
+  function setMargin(side: keyof Margins, v: number) {
+    const pts = Number.isFinite(v) && v > 0 ? v * perUnit() : 0;
+    if (mode() === 'all') all = { ...all, [side]: pts }; else each[cur] = { ...each[cur], [side]: pts };
+    overlay();
+  }
+  root.querySelectorAll<HTMLInputElement>('.pc-m').forEach((i) => i.addEventListener('input', () => setMargin(i.dataset.s as keyof Margins, Number(i.value))));
+  $('.pc-mode').addEventListener('change', () => { if (mode() === 'each' && each.every((m) => !m.t && !m.r && !m.b && !m.l)) each = sizes.map(() => ({ ...all })); fields(); overlay(); });
+  $('.pc-unit').addEventListener('change', () => { fields(); overlay(); });
+  $('.pc-prev').addEventListener('click', () => { if (cur > 0) { cur--; void show(); } });
+  $('.pc-next').addEventListener('click', () => { if (cur < sizes.length - 1) { cur++; void show(); } });
+  $('.pc-reset').addEventListener('click', () => { all = { ...NONE }; each = sizes.map(() => ({ ...NONE })); fields(); overlay(); });
+  $('.pc-gray').addEventListener('change', (e) => { $('.pc-graynote').hidden = !(e.target as HTMLInputElement).checked; });
+
+  /** Render page i small, and measure the blank edges (in points). */
+  async function detect(i: number): Promise<Margins | null> {
+    const page = await pdf.getPage(i + 1), s = sizes[i], sc = Math.min(1.5, 1100 / Math.max(s.w, s.h));
+    const vp = page.getViewport({ scale: sc }), c = document.createElement('canvas');
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const g = c.getContext('2d', { willReadFrequently: true })!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: g, viewport: vp }).promise;
+    const r = contentMargins(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, 245, 0);
+    if (!r) return null;
+    const k = s.w / c.width, kh = s.h / c.height;
+    return { l: r.l * k, r: r.r * k, t: r.t * kh, b: r.b * kh };
+  }
+  $('.pc-auto').addEventListener('click', async () => {
+    if (!pdf) { $('.pc-say').textContent = 'Finding margins needs the page picture, which could not be drawn here. Set them by number.'; return; }
+    const btn = $<HTMLButtonElement>('.pc-auto'); btn.disabled = true;
+    const pad = Math.max(0, Number($<HTMLInputElement>('.pc-pad').value) || 0) * perUnit();
+    try {
+      const idx = mode() === 'all' ? sizes.map((_, i) => i).slice(0, 300) : [cur];
+      let found: Margins | null = null; let blank = 0;
+      for (const i of idx) {
+        $('.pc-say').textContent = `Looking at page ${i + 1} of ${sizes.length}...`;
+        const r = await detect(i);
+        if (!r) { blank++; continue; }
+        found = found ? { t: Math.min(found.t, r.t), r: Math.min(found.r, r.r), b: Math.min(found.b, r.b), l: Math.min(found.l, r.l) } : r;
+        if (mode() === 'each') each[i] = clampMargins({ t: Math.max(0, r.t - pad), r: Math.max(0, r.r - pad), b: Math.max(0, r.b - pad), l: Math.max(0, r.l - pad) }, sizes[i].w, sizes[i].h);
+      }
+      if (!found) { $('.pc-say').textContent = 'That page looks blank, so there is nothing to crop to.'; return; }
+      if (mode() === 'all') all = clampMargins({ t: Math.max(0, found.t - pad), r: Math.max(0, found.r - pad), b: Math.max(0, found.b - pad), l: Math.max(0, found.l - pad) }, sizes[cur].w, sizes[cur].h);
+      fields(); overlay();
+      $('.pc-say').textContent += blank ? ` (${blank} blank page${blank === 1 ? ' was' : 's were'} skipped.)` : '';
+    } catch { $('.pc-say').textContent = 'Could not look at the page. Set the margins by number.'; }
+    finally { btn.disabled = false; }
+  });
+
+  async function gray(margins: (i: number) => Margins): Promise<Uint8Array> {
+    const { PDFDocument } = await import('pdf-lib');
+    const out = await PDFDocument.create(), DPI = 150, prog = $('.pc-prog');
+    for (let i = 0; i < sizes.length; i++) {
+      prog.textContent = `Making page ${i + 1} of ${sizes.length}...`;
+      const s = sizes[i], m = clampMargins(margins(i), s.w, s.h), page = await pdf.getPage(i + 1), sc = DPI / 72;
+      const vp = page.getViewport({ scale: sc }), full = document.createElement('canvas');
+      full.width = Math.round(vp.width); full.height = Math.round(vp.height);
+      const fg = full.getContext('2d')!; fg.fillStyle = '#fff'; fg.fillRect(0, 0, full.width, full.height);
+      await page.render({ canvasContext: fg, viewport: vp }).promise;
+      const sx = Math.round(m.l * sc), sy = Math.round(m.t * sc), sw = Math.max(1, Math.round((s.w - m.l - m.r) * sc)), sh = Math.max(1, Math.round((s.h - m.t - m.b) * sc));
+      const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+      const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(full, sx, sy, sw, sh, 0, 0, sw, sh);
+      const im = g.getImageData(0, 0, sw, sh); grayInPlace(im.data); g.putImageData(im, 0, 0);
+      const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('image'))), 'image/jpeg', 0.82));
+      const jpg = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+      const pg = out.addPage([sw / sc, sh / sc]); pg.drawImage(jpg, { x: 0, y: 0, width: sw / sc, height: sh / sc });
+    }
+    return out.save({ useObjectStreams: true });
+  }
+
+  $('.pc-save').addEventListener('click', async () => {
+    if (!bytes) return;
+    const btn = $<HTMLButtonElement>('.pc-save'), prog = $('.pc-prog'); btn.disabled = true; prog.hidden = false; prog.textContent = 'Working...';
+    try {
+      const wantGray = $<HTMLInputElement>('.pc-gray').checked;
+      let res: Uint8Array;
+      if (wantGray) {
+        if (!pdf) throw new Error('Grayscale needs the page pictures, which could not be drawn in this browser.');
+        res = await gray((i) => get(i));
+      } else res = await cropPdf(bytes, (i) => get(i), { setMediaBox: $<HTMLInputElement>('.pc-media').checked });
+      downloadBytes(res, outName(name, wantGray ? '-cropped-gray' : '-cropped'));
+      prog.textContent = `Saved. ${sizes.length} page${sizes.length === 1 ? '' : 's'}, ${(res.length / 1024).toFixed(0)} KB (the original was ${(bytes.length / 1024).toFixed(0)} KB).`;
+    } catch (e: any) { prog.textContent = e.message || 'Something went wrong. Try again.'; }
+    finally { btn.disabled = false; }
+  });
+  $('.pc-other').addEventListener('click', () => { root.dataset.state = 'empty'; $('.pc-work').hidden = true; bytes = null; pdf = null; $<HTMLInputElement>('.pc-file').value = ''; $('.pc-prog').hidden = true; });
+  const fileIn = $<HTMLInputElement>('.pc-file'), drop = $('.pc-drop');
+  fileIn.addEventListener('change', () => { const f = fileIn.files?.[0]; if (f) void open(f); });
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) void open(f); });
+  void cropBoxFor;
+</script>

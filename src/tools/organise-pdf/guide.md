@@ -12,7 +12,7 @@ order: 1701
 icon: scissors
 works: offline
 updated: 2026-11-10
-related: [merge-documents, file-converter, compress-file, page-numbers, watermark-pdf, extract-pdf-images, password-protect-pdf]
+related: [merge-documents, file-converter, compress-file, page-numbers, watermark-pdf, extract-pdf-images, password-protect-pdf, pdf-crop]
 sources:
   - "Pages are copied with pdf-lib and previewed with PDF.js (both open source). Nothing else is used."
 flow:

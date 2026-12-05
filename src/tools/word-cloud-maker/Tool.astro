@@ -1,0 +1,113 @@
+---
+// #T1147 Word cloud maker: count words in pasted text, place them on a spiral, save PNG or SVG, and list the counts.
+---
+<div class="tool-ui wc">
+  <label for="wc-in"><b>Your text</b></label>
+  <textarea id="wc-in" class="wc-in" rows="8" spellcheck="false"></textarea>
+  <div class="wc-row">
+    <label class="btn secondary wc-open">Open a TXT file<input type="file" class="wc-file visually-hidden" accept=".txt,.md,text/plain" /></label>
+    <button type="button" class="btn secondary wc-sample">Use sample text</button>
+    <button type="button" class="btn secondary wc-clear">Clear</button>
+  </div>
+  <div class="wc-opts">
+    <label>Most words to show <input class="wc-max" data-k="max" type="number" min="5" max="300" value="60" /></label>
+    <label>Skip words used fewer than <input class="wc-min" data-k="min" type="number" min="1" max="100" value="1" /> times</label>
+    <label>Shape <select class="wc-shape" data-k="shape"><option value="rectangle">Rectangle</option><option value="circle">Circle</option></select></label>
+    <label>Colours <select class="wc-col" data-k="col"><option value="colour">Colours</option><option value="black">Black only</option></select></label>
+    <label>Biggest word (px) <input class="wc-big" data-k="big" type="number" min="30" max="200" value="90" /></label>
+    <label class="wc-check"><input type="checkbox" class="wc-stop" data-k="stop" checked /> Leave out common words (the, and, of...)</label>
+    <label class="wc-check"><input type="checkbox" class="wc-vert" data-k="vert" /> Turn some words sideways</label>
+    <label class="wc-wide">Also leave out these words (separated by spaces)<input class="wc-extra" data-k="extra" type="text" placeholder="e.g. said also" /></label>
+  </div>
+  <p class="wc-say" role="status" aria-live="polite"></p>
+  <div class="wc-stage"><canvas class="wc-canvas" width="900" height="600" aria-label="Word cloud" role="img"></canvas></div>
+  <div class="wc-row">
+    <button type="button" class="btn wc-png">Download PNG</button>
+    <button type="button" class="btn secondary wc-svg">Download SVG</button>
+    <button type="button" class="btn secondary wc-csv">Download counts (CSV)</button>
+    <button type="button" class="btn secondary wc-shuffle">Shuffle layout</button>
+  </div>
+  <details class="wc-tbl-box" open>
+    <summary>Word counts</summary>
+    <div class="wc-tbl-wrap"><table class="wc-tbl"><thead><tr><th>#</th><th>Word</th><th>Count</th><th>Share</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <p class="note">Everything is done on your device. Your text is never uploaded or saved.</p>
+</div>
+
+<style is:inline>
+  .wc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wc-in { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); box-sizing: border-box; }
+  .wc-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wc-opts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .wc-opts label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wc-opts input[type=number], .wc-opts input[type=text], .wc-opts select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; }
+  .wc-opts .wc-check { display: flex; gap: 8px; align-items: center; color: var(--ink); }
+  .wc-opts .wc-wide { grid-column: 1 / -1; }
+  .wc-say { margin: 0; color: var(--muted); font-size: 14px; }
+  .wc-stage { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+  .wc-canvas { display: block; width: 100%; height: auto; }
+  .wc-tbl-wrap { max-height: 320px; overflow: auto; }
+  .wc-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .wc-tbl th, .wc-tbl td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  .wc-tbl td:nth-child(3), .wc-tbl td:nth-child(4), .wc-tbl th:nth-child(3), .wc-tbl th:nth-child(4) { text-align: right; }
+</style>
+
+<script>
+  import { countWords, layout, toCsv, toSvg, PALETTE, type Layout } from '../../lib/docs/wordcloud';
+  const root = document.querySelector<HTMLElement>('.wc')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const inp = $<HTMLTextAreaElement>('.wc-in'), cv = $<HTMLCanvasElement>('.wc-canvas'), ctx = cv.getContext('2d')!;
+  const W = cv.width, H = cv.height, FONT = 'system-ui, Arial, sans-serif';
+  const SAMPLE = 'Free tools that run in your browser. Open the tool, add your file, and get the result. Your files stay on your device, so nothing is uploaded and nothing is stored. Tools for documents, money, data and everyday tasks. Free tools, simple tools, tools that work offline. Share the result, save the picture, and keep your data private.';
+  let seed = 7, last: Layout | null = null, counts: ReturnType<typeof countWords> = [];
+  const v = (k: string) => (root.querySelector(`[data-k="${k}"]`) as HTMLInputElement);
+  const num = (k: string, d: number, lo: number, hi: number) => { const n = Math.floor(Number(v(k).value)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n || d)) : d; };
+
+  function draw() {
+    const shape = v('shape').value as 'rectangle' | 'circle', colour = v('col').value === 'colour';
+    counts = countWords(inp.value, { stop: v('stop').checked, min: num('min', 1, 1, 100), extraStop: v('extra').value.split(/[\s,]+/) });
+    const max = num('max', 60, 5, 300), shown = counts.slice(0, max), big = num('big', 90, 30, 200);
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    const say = $('.wc-say');
+    if (!inp.value.trim()) { last = null; say.textContent = 'Paste some text or open a TXT file to make a word cloud.'; fillTable(); return; }
+    if (!shown.length) { last = null; say.textContent = 'No words left to show. Try a lower minimum count, or untick "Leave out common words".'; fillTable(); return; }
+    ctx.font = `700 100px ${FONT}`;
+    const meas = (w: string, s: number) => (ctx.measureText(w).width * s) / 100;
+    last = layout(shown, W, H, { shape, minSize: Math.min(14, big / 2), maxSize: big, vertical: v('vert').checked, measure: meas, seed });
+    if (shape === 'circle') { ctx.strokeStyle = '#d4d4d8'; ctx.beginPath(); ctx.arc(W / 2, H / 2, Math.min(W, H) / 2 - 1, 0, 7); ctx.stroke(); }
+    last.placed.forEach((p, i) => {
+      ctx.fillStyle = colour ? PALETTE[i % PALETTE.length] : '#000'; ctx.font = `700 ${p.size}px ${FONT}`; ctx.textBaseline = 'alphabetic';
+      if (p.vertical) { ctx.save(); ctx.translate(p.x + p.w * 0.82, p.y); ctx.rotate(Math.PI / 2); ctx.fillText(p.word, 0, 0); ctx.restore(); }
+      else ctx.fillText(p.word, p.x, p.y + p.h * 0.82);
+    });
+    const total = counts.reduce((s, c) => s + c.count, 0);
+    say.textContent = `${last.placed.length} words shown from ${counts.length} different words (${total} counted).` + (last.dropped.length ? ` ${last.dropped.length} did not fit: lower the biggest-word size or show fewer words.` : '');
+    fillTable();
+  }
+  function fillTable() {
+    const total = counts.reduce((s, c) => s + c.count, 0) || 1, tb = $('.wc-tbl tbody');
+    tb.textContent = '';
+    counts.slice(0, 200).forEach((c, i) => {
+      const tr = document.createElement('tr');
+      [String(i + 1), c.word, String(c.count), ((c.count / total) * 100).toFixed(1) + '%'].forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.append(td); });
+      tb.append(tr);
+    });
+  }
+  function save(blob: Blob, name: string) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  const redraw = () => draw();
+  inp.addEventListener('input', redraw);
+  root.querySelectorAll('[data-k]').forEach((e) => { e.addEventListener('input', redraw); e.addEventListener('change', redraw); });
+  $('.wc-sample').addEventListener('click', () => { inp.value = SAMPLE; draw(); });
+  $('.wc-clear').addEventListener('click', () => { inp.value = ''; draw(); });
+  $('.wc-shuffle').addEventListener('click', () => { seed = (seed * 31 + 11) % 100000; draw(); });
+  $<HTMLInputElement>('.wc-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    inp.value = (await f.text()).slice(0, 2_000_000); draw();
+  });
+  $('.wc-png').addEventListener('click', () => { if (!last) return; cv.toBlob((b) => b && save(b, 'word-cloud.png'), 'image/png'); });
+  $('.wc-svg').addEventListener('click', () => { if (!last) return; save(new Blob([toSvg(last, W, H, { shape: v('shape').value as any, colour: v('col').value === 'colour', font: FONT, bg: '#ffffff' })], { type: 'image/svg+xml' }), 'word-cloud.svg'); });
+  $('.wc-csv').addEventListener('click', () => { if (!counts.length) return; save(new Blob([toCsv(counts)], { type: 'text/csv' }), 'word-counts.csv'); });
+  inp.value = SAMPLE; draw();
+</script>

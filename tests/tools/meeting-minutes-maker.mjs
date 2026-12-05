@@ -1,0 +1,34 @@
+// #T1153 Meeting minutes maker
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+export const path = '/documents/meeting-minutes-maker/';
+export default async ({ page, check, BASE }) => {
+  const L = await import(pathToFileURL(process.cwd() + '/src/lib/docs/minutes.ts').href);
+  check(L.longDate('2026-12-05') === '5 December 2026' && L.longDate('soon') === 'soon' && L.longDate('2026-13-40') === '2026-13-40', 'meeting-minutes-maker: dates written out; odd text kept');
+  check(L.isOverdue('2026-12-01', 'Open', '2026-12-05') && !L.isOverdue('2026-12-01', 'Done', '2026-12-05') && !L.isOverdue('', 'Open', '2026-12-05'), 'meeting-minutes-maker: overdue only when open with a past date');
+  const md = L.toMarkdown({ ...L.blank(), title: 'Weekly', date: '2026-12-05', attendees: 'Asha\nSam, Lee', agenda: [{ title: 'Budget', notes: 'Costs up.', decision: 'Approve 10%' }], actions: [{ task: 'Send | report', owner: 'Asha', due: '2026-12-12', status: 'Done' }] });
+  check(md.includes('# Weekly') && md.includes('- Lee') && md.includes('**Decision:** Approve 10%') && md.includes('| 1 | Send \\| report | Asha | 12 December 2026 | Done |'), 'meeting-minutes-maker: Markdown has title, 3 attendees, decision and action row');
+  check(L.toMarkdown(L.blank()).trim() === '# Meeting minutes', 'meeting-minutes-maker: empty form gives just a title');
+  await page.goto(`${BASE}/documents/meeting-minutes-maker/`); await page.waitForTimeout(500);
+  check((await page.textContent('.mm .mm-out')).includes('Fill in the form'), 'meeting-minutes-maker: shows a hint when empty');
+  await page.fill('.mm [data-k="title"]', 'Team sync'); await page.fill('.mm [data-k="date"]', '2026-12-05'); await page.fill('.mm [data-k="attendees"]', 'Asha Rao\nSam Lee\nPat Kim');
+  await page.locator('.mm .mm-agenda .mm-card input').first().fill('Budget'); await page.locator('.mm .mm-agenda .mm-card textarea').first().fill('Costs are up.');
+  await page.locator('.mm .mm-agenda .mm-card input').nth(1).fill('Approve 10 percent');
+  await page.click('.mm .mm-add-ag'); await page.locator('.mm .mm-agenda .mm-card').nth(1).locator('input').first().fill('Hiring');
+  await page.locator('.mm .mm-actions .mm-card input[type=text]').first().fill('Send report');
+  await page.locator('.mm .mm-actions .mm-card input[type=date]').first().fill('2026-01-01');
+  check(await page.locator('.mm .mm-actions .mm-card.over').count() === 1, 'meeting-minutes-maker: past due date outlines the action');
+  await page.locator('.mm .mm-actions .mm-card select').first().selectOption('Done');
+  check(await page.locator('.mm .mm-actions .mm-card.over').count() === 0 && (await page.textContent('.mm .mm-stats')).includes('3 attendees, 2 agenda items, 1 decision, 1 action (1 done)'), 'meeting-minutes-maker: summary 3 attendees, 2 items, 1 decision, 1 action (1 done)');
+  const out = await page.textContent('.mm .mm-out');
+  check(out.includes('Team sync') && out.includes('5 December 2026') && out.includes('Decision: Approve 10 percent'), 'meeting-minutes-maker: minutes text shows title, long date, decision');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.mm .mm-md')]);
+  check(fs.readFileSync(await dl.path(), 'utf8').includes('## Action items'), 'meeting-minutes-maker: .md download has the action items');
+  const [dw] = await Promise.all([page.waitForEvent('download'), page.click('.mm .dl [data-f="docx"]')]);
+  check(dw.suggestedFilename() === 'Team-sync.docx' && fs.statSync(await dw.path()).size > 1500, 'meeting-minutes-maker: Word download named Team-sync.docx');
+  check(await page.evaluate(() => localStorage.getItem('fibub-minutes-v1')) === null, 'meeting-minutes-maker: nothing stored by default');
+  await page.check('.mm .mm-save');
+  check(await page.evaluate(() => (localStorage.getItem('fibub-minutes-v1') || '').includes('Team sync')), 'meeting-minutes-maker: draft stored once ticked');
+  await page.click('.mm .mm-forget');
+  check(await page.evaluate(() => localStorage.getItem('fibub-minutes-v1')) === null, 'meeting-minutes-maker: Clear removes the draft');
+};

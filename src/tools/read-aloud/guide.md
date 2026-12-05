@@ -12,7 +12,7 @@ order: 3119
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [ocr, text-cleaner, word-counter, readability-checker]
+related: [ocr, text-cleaner, word-counter, readability-checker, teleprompter, ebook-reader]
 sources:
   - "Speech uses the browser's built-in Web Speech API (speechSynthesis). PDF text is extracted with pdf.js (Mozilla, Apache-2.0) in the page. Sentence splitting and the reading-time estimate (about 150 words a minute) are fibub's own."
 flow:

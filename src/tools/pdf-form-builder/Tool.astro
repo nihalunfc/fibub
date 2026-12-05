@@ -1,0 +1,205 @@
+---
+// #T1151 PDF form builder: place fillable fields on a PDF and save an AcroForm.
+---
+<div class="tool-ui fb" data-state="empty">
+  <label class="fb-drop">
+    <input class="fb-file visually-hidden" type="file" accept=".pdf,application/pdf" />
+    <strong>Choose a PDF to turn into a form</strong>
+    <span>or drop it here. It stays on your device.</span>
+  </label>
+  <p class="note bad fb-err" role="alert" hidden></p>
+
+  <div class="fb-work" hidden>
+    <section class="panel fb-add" aria-label="Add a field">
+      <h2>Add a field</h2>
+      <p class="fb-help">Pick a type, then tap the page where it goes. Drag a field to move it and pull the square corner to resize it.</p>
+      <div class="fb-btns">
+        <button type="button" class="btn secondary fb-kind" data-k="text">Text box</button>
+        <button type="button" class="btn secondary fb-kind" data-k="check">Checkbox</button>
+        <button type="button" class="btn secondary fb-kind" data-k="drop">Dropdown</button>
+        <button type="button" class="btn secondary fb-kind" data-k="radio">Radio button</button>
+        <button type="button" class="btn secondary fb-kind" data-k="date">Date field</button>
+      </div>
+      <p class="fb-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <p class="note fb-nopic" hidden>The page pictures could not be drawn in this browser, so the pages show blank. Fields still go to the right place.</p>
+    <div class="pv-pages fb-pages"></div>
+
+    <section class="panel fb-list" aria-label="Your fields">
+      <h2>Your fields (<span class="fb-n">0</span>)</h2>
+      <p class="fb-empty note">No fields yet. Add one above.</p>
+      <div class="fb-rows"></div>
+    </section>
+
+    <div class="panel fb-done">
+      <p class="note bad fb-problem" role="alert" hidden></p>
+      <div class="fb-btns">
+        <button type="button" class="btn fb-save">Download fillable PDF</button>
+        <button type="button" class="btn secondary fb-other">Choose another PDF</button>
+      </div>
+      <p class="note good fb-saved" hidden></p>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .fb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fb-drop { display: grid; place-items: center; gap: 4px; text-align: center; padding: 36px 16px; border: 2px dashed var(--line); border-radius: var(--radius); cursor: pointer; background: var(--bg); }
+  .fb-drop strong { font-size: 19px; color: var(--accent); }
+  .fb-drop span { color: var(--muted); font-size: 14px; }
+  .fb-drop.over, .fb-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+  .fb:not([data-state="empty"]) .fb-drop { display: none; }
+  .fb-work, .fb-add, .fb-list, .fb-done { display: grid; gap: 12px; }
+  .fb h2 { font-size: 18px; margin: 0; }
+  .fb-help, .fb-status { margin: 0; font-size: 14.5px; }
+  .fb-status { color: var(--muted); } .fb-status:empty { display: none; }
+  .fb-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fb-kind[aria-pressed="true"] { outline: 3px solid var(--accent); }
+  .fb.placing .pv-layer { cursor: crosshair; outline: 2px dashed var(--accent); outline-offset: -2px; }
+  .fb-box { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; background: rgba(37, 99, 235, .14); box-shadow: inset 0 0 0 1.5px rgba(37, 99, 235, .8); font: 600 11px/1.1 system-ui, sans-serif; color: #1e3a8a; overflow: hidden; white-space: nowrap; padding: 0 3px; pointer-events: none; }
+  .fb-box.round { border-radius: 50%; }
+  .fb-rows { display: grid; gap: 10px; }
+  .fb-row { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding: 10px; border: 1px solid var(--line); border-radius: 10px; align-items: end; }
+  .fb-row label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .fb-row .fb-t { grid-column: 1 / -1; font-size: 14px; font-weight: 600; color: var(--ink); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .fb-row input[type=text], .fb-row select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .fb-row .fb-chk { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; }
+  .fb-row .fb-del { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .fb-row.hit { box-shadow: 0 0 0 2px var(--accent); }
+  .pv-pages { display: grid; gap: 14px; justify-items: center; }
+  .pv-page { position: relative; background: #fff; box-shadow: 0 0 0 1px var(--line); max-width: 100%; margin-top: 18px; }
+  .pv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pv-layer { position: absolute; inset: 0; }
+  .pv-num { position: absolute; left: 6px; top: -1px; transform: translateY(-100%); font-size: 12px; color: var(--muted); }
+  .pv-item { position: absolute; cursor: move; outline: 1.5px dashed var(--accent); touch-action: none; user-select: none; }
+  .pv-x { position: absolute; top: -12px; right: -12px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 700 16px/1 system-ui, sans-serif; cursor: pointer; padding: 0; }
+  .pv-grip { position: absolute; right: -9px; bottom: -9px; width: 18px; height: 18px; border-radius: 4px; background: var(--accent); border: 2px solid var(--surface); cursor: nwse-resize; touch-action: none; }
+</style>
+
+<script>
+  import { openPdfJs, showPages, mountItem, downloadBytes, readFile, outName, type Item, type PageView } from '../../lib/docs/pdfview';
+  import { KIND_LABEL, DATE_FORMATS, check as checkSpecs, type FieldSpec, type Kind } from '../../lib/docs/pdfform';
+
+  const root = document.querySelector<HTMLElement>('.fb')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  type F = FieldSpec & { id: number; el?: HTMLElement; box?: HTMLElement };
+  let bytes: Uint8Array | null = null, fileName = 'form.pdf', views: PageView[] = [], fields: F[] = [], nextId = 1, pending: Kind | null = null, existing: string[] = [];
+  const err = (m = '') => { const e = $('.fb-err'); e.textContent = m; e.hidden = !m; };
+  const status = (m = '') => { $('.fb-status').textContent = m; };
+  const SIZE: Record<Kind, [number, number]> = { text: [0.3, 0.032], check: [0.03, 0.021], drop: [0.3, 0.032], radio: [0.03, 0.021], date: [0.2, 0.032] };
+  const SHORT: Record<Kind, string> = { text: 'text', check: 'check', drop: 'choice', radio: 'option', date: 'date' };
+
+  function defaultName(k: Kind): string {
+    if (k === 'radio') { const last = [...fields].reverse().find((f) => f.kind === 'radio'); return last ? last.name : 'group1'; }
+    let n = fields.filter((f) => f.kind === k).length + 1, nm = `${SHORT[k]}${n}`;
+    while (fields.some((f) => f.name === nm) || existing.includes(nm)) nm = `${SHORT[k]}${++n}`;
+    return nm;
+  }
+  function label(f: F) { return f.kind === 'radio' ? `${f.name}: ${f.value ?? ''}` : f.name; }
+  function paint(f: F) { if (f.box) f.box.textContent = f.kind === 'check' || f.kind === 'radio' ? '' : label(f); if (f.box && f.kind === 'radio') f.box.title = label(f); }
+
+  function mount(f: F) {
+    const v = views[f.page]; if (!v) return;
+    const body = document.createElement('div'); body.className = 'fb-box' + (f.kind === 'radio' ? ' round' : ''); f.box = body; paint(f);
+    const it: Item = { id: f.id, page: f.page, kind: f.kind, fx: f.fx, fy: f.fy, fw: f.fw, fh: f.fh };
+    // keep the field and its item in step while dragging
+    const sync = () => { f.fx = it.fx; f.fy = it.fy; f.fw = it.fw; f.fh = it.fh; };
+    f.el = mountItem(v, it, body, { free: true, label: `${KIND_LABEL[f.kind]} ${f.name}`, onChange: sync, onRemove: () => remove(f, false) });
+    f.el.addEventListener('focus', () => highlight(f)); f.el.addEventListener('pointerdown', () => highlight(f));
+  }
+  function highlight(f: F) { root.querySelectorAll('.fb-row').forEach((r) => r.classList.toggle('hit', (r as HTMLElement).dataset.id === String(f.id))); }
+  function remove(f: F, el = true) { fields = fields.filter((x) => x !== f); if (el) f.el?.remove(); rows(); }
+
+  function rows() {
+    $('.fb-n').textContent = String(fields.length); $('.fb-empty').hidden = fields.length > 0;
+    const host = $('.fb-rows'); host.textContent = '';
+    for (const f of fields) {
+      const r = document.createElement('div'); r.className = 'fb-row'; r.dataset.id = String(f.id);
+      const t = document.createElement('div'); t.className = 'fb-t';
+      const ts = document.createElement('span'); ts.textContent = `${KIND_LABEL[f.kind]}, page ${f.page + 1}`;
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'fb-del'; del.textContent = 'Remove'; del.addEventListener('click', () => remove(f));
+      t.append(ts, del); r.append(t);
+      const field = (text: string, value: string, on: (v: string) => void, ph = '') => {
+        const l = document.createElement('label'); l.append(text); const i = document.createElement('input'); i.type = 'text'; i.value = value; i.placeholder = ph; i.maxLength = 80;
+        i.addEventListener('input', () => { on(i.value); paint(f); }); l.append(i); r.append(l); return i;
+      };
+      field(f.kind === 'radio' ? 'Group name' : 'Field name', f.name, (v) => { f.name = v; if (f.kind === 'radio') { /* same group: rename others only if they match the old name */ } });
+      if (f.kind === 'radio') field('This choice', f.value ?? '', (v) => (f.value = v), 'e.g. Yes');
+      if (f.kind === 'drop') field('Choices (separate with commas)', (f.options ?? []).join(', '), (v) => (f.options = v.split(',').map((s) => s.trim()).filter(Boolean)), 'Red, Green, Blue');
+      if (f.kind === 'date') {
+        const l = document.createElement('label'); l.append('Date format'); const s = document.createElement('select');
+        for (const d of DATE_FORMATS) { const o = document.createElement('option'); o.value = o.textContent = d; if (d === f.dateFmt) o.selected = true; s.append(o); }
+        s.addEventListener('change', () => (f.dateFmt = s.value)); l.append(s); r.append(l);
+      }
+      if (f.kind === 'text') { const l = document.createElement('label'); l.className = 'fb-chk'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!f.multiline; c.addEventListener('change', () => (f.multiline = c.checked)); l.append(c, 'Several lines'); r.append(l); }
+      const rq = document.createElement('label'); rq.className = 'fb-chk'; const rc = document.createElement('input'); rc.type = 'checkbox'; rc.checked = !!f.required; rc.addEventListener('change', () => (f.required = rc.checked)); rq.append(rc, 'Must be filled in'); r.append(rq);
+      host.append(r);
+    }
+  }
+
+  root.addEventListener('click', (e) => {
+    if (!pending) return;
+    const t = e.target as HTMLElement, layer = t.closest<HTMLElement>('.pv-layer'); if (!layer || t.closest('.pv-item')) return;
+    const v = views.find((x) => x.layer === layer)!, r = layer.getBoundingClientRect();
+    const [fw0, fh0] = SIZE[pending], cx = (e.clientX - r.left) / r.width, cy = (e.clientY - r.top) / r.height;
+    const fw = fw0, fh = (pending === 'check' || pending === 'radio') ? (fw0 * r.width) / r.height : fh0;
+    const f: F = { id: nextId++, kind: pending, name: defaultName(pending), page: v.index, fw, fh, fx: Math.min(Math.max(0, cx - fw / 2), 1 - fw), fy: Math.min(Math.max(0, cy - fh / 2), 1 - fh) };
+    if (pending === 'radio') f.value = `choice${fields.filter((x) => x.kind === 'radio' && x.name === f.name).length + 1}`;
+    if (pending === 'drop') f.options = ['Option 1', 'Option 2'];
+    if (pending === 'date') f.dateFmt = DATE_FORMATS[0];
+    fields.push(f); mount(f); rows(); highlight(f); stop();
+    status(`${KIND_LABEL[f.kind]} added on page ${v.index + 1}. Rename it in the list below.`);
+  });
+  function start(k: Kind) {
+    pending = k; root.classList.add('placing');
+    root.querySelectorAll<HTMLElement>('.fb-kind').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    status(`Now tap the page where the ${KIND_LABEL[k].toLowerCase()} should go.`);
+  }
+  function stop() { pending = null; root.classList.remove('placing'); root.querySelectorAll('.fb-kind').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
+  root.querySelectorAll<HTMLElement>('.fb-kind').forEach((b) => b.addEventListener('click', () => start(b.dataset.k as Kind)));
+
+  async function open(file: File) {
+    err();
+    try {
+      const b = await readFile(file);
+      const { PDFDocument } = await import('pdf-lib');
+      let pd;
+      try { pd = await PDFDocument.load(b, { updateMetadata: false }); } catch (e: any) { throw new Error(/encrypt/i.test(String(e?.message)) ? 'This PDF is locked with a password. Unlock it first, then come back.' : 'That file could not be opened as a PDF.'); }
+      const { existingNames } = await import('../../lib/docs/pdfform');
+      existing = await existingNames(b);
+      let doc: any, drawn = true;
+      try {
+        doc = await Promise.race([openPdfJs(b).then(async (d) => { await d.getPage(1); return d; }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 6000))]);
+      } catch {
+        drawn = false;
+        const dims = pd.getPages().map((p) => { const bx = p.getCropBox(), turned = Math.abs(p.getRotation().angle % 180) === 90; return turned ? [bx.height, bx.width] : [bx.width, bx.height]; });
+        doc = { numPages: dims.length, getPage: async (i: number) => ({ getViewport: ({ scale }: any) => ({ width: dims[i - 1][0] * scale, height: dims[i - 1][1] * scale }), render: () => ({ promise: Promise.resolve() }) }) };
+      }
+      bytes = b; fileName = file.name; fields = []; nextId = 1; stop(); status(); $('.fb-saved').hidden = true; $('.fb-problem').hidden = true;
+      root.dataset.state = 'ready'; $('.fb-work').hidden = false; $('.fb-nopic').hidden = drawn;
+      views = await showPages(doc, $('.fb-pages')); rows();
+      if (existing.length) status(`This PDF already has ${existing.length} form field${existing.length === 1 ? '' : 's'}. They stay as they are; new fields need different names.`);
+    } catch (e: any) { root.dataset.state = 'empty'; $('.fb-work').hidden = true; err(e.message || 'That file could not be opened as a PDF.'); }
+  }
+  const fileIn = $<HTMLInputElement>('.fb-file'), drop = $('.fb-drop');
+  fileIn.addEventListener('change', () => { const f = fileIn.files?.[0]; if (f) void open(f); });
+  ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) void open(f); });
+  $('.fb-other').addEventListener('click', () => { root.dataset.state = 'empty'; $('.fb-work').hidden = true; fileIn.value = ''; bytes = null; fields = []; $('.fb-pages').textContent = ''; });
+
+  $('.fb-save').addEventListener('click', async () => {
+    if (!bytes) return;
+    const prob = $('.fb-problem'), ok = $('.fb-saved'); prob.hidden = true; ok.hidden = true;
+    if (!fields.length) { prob.textContent = 'Add at least one field first.'; prob.hidden = false; return; }
+    const specs: FieldSpec[] = fields.map(({ id, el, box, ...s }) => s);
+    const issues = checkSpecs(specs, existing);
+    if (issues.length) { prob.textContent = issues.join(' '); prob.hidden = false; return; }
+    try {
+      const { buildForm } = await import('../../lib/docs/pdfform');
+      downloadBytes(await buildForm(bytes, specs), outName(fileName, '-form'));
+      ok.textContent = `Saved with ${fields.length} fillable field${fields.length === 1 ? '' : 's'}. Open it in a PDF viewer to try it.`; ok.hidden = false;
+    } catch (e: any) { prob.textContent = 'Could not save this PDF: ' + (e?.message || e); prob.hidden = false; }
+  });
+</script>

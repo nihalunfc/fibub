@@ -12,7 +12,7 @@ order: 1773
 icon: book
 works: offline
 updated: 2026-11-16
-related: [bibtex-cleaner, resume-builder, word-counter]
+related: [bibtex-cleaner, resume-builder, word-counter, essay-outline-maker]
 sources:
   - "The punctuation, name order and italic rules for APA 7th edition, MLA 9th edition, Chicago 17th edition (author-date and notes-bibliography), Harvard (the common Cite Them Right layout) and IEEE are written by fibub from the published style rules. They are not the official style guides and no example text is copied from them."
   - "Universities and journals often add their own variations, especially for Harvard. Check your own style guide or the one your journal gives you."

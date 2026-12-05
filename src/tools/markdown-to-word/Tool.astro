@@ -1,0 +1,112 @@
+---
+// #T1149 Markdown to Word: write Markdown, see the page, download a real .docx built in the browser.
+---
+<div class="tool-ui m2w">
+  <p class="m2w-stats" aria-live="polite"></p>
+  <div class="m2w-cols">
+    <div>
+      <label for="m2w-in"><b>Your Markdown</b></label>
+      <textarea id="m2w-in" class="m2w-in" rows="18" spellcheck="false"></textarea>
+      <div class="m2w-row">
+        <label class="btn secondary">Open a .md file<input type="file" class="m2w-file visually-hidden" accept=".md,.markdown,.txt,text/markdown,text/plain" /></label>
+        <button type="button" class="btn secondary m2w-clear">Clear</button>
+      </div>
+    </div>
+    <div>
+      <b>Preview</b>
+      <div class="m2w-page" aria-live="polite"></div>
+    </div>
+  </div>
+  <label class="m2w-name">File name <input class="m2w-fn" type="text" value="document" maxlength="60" /></label>
+  <div class="m2w-row">
+    <button type="button" class="btn m2w-docx">Download Word (.docx)</button>
+    <button type="button" class="btn secondary m2w-copy">Copy as text</button>
+  </div>
+  <p class="m2w-msg note" role="status" aria-live="polite"></p>
+  <p class="note">The Word file is made on your device and opens in Word, Google Docs, LibreOffice and Pages. Nothing is uploaded. Pictures become their description in brackets.</p>
+</div>
+
+<style is:inline>
+  .m2w { display: grid; gap: 14px; margin-bottom: 32px; }
+  .m2w-stats { margin: 0; font-size: 14px; color: var(--muted); }
+  .m2w-cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .m2w-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .m2w-in { width: 100%; box-sizing: border-box; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; min-height: 300px; resize: vertical; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  .m2w-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .m2w-name { display: grid; gap: 4px; font-size: 14px; max-width: 320px; }
+  .m2w-name input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  .m2w-page { background: #fff; color: #111; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; overflow-wrap: anywhere; overflow-x: auto; max-height: 560px; overflow-y: auto; font-family: Calibri, system-ui, sans-serif; line-height: 1.5; }
+  .m2w-page h1, .m2w-page h2, .m2w-page h3, .m2w-page h4 { line-height: 1.25; margin: 1em 0 .4em; }
+  .m2w-page h1 { font-size: 1.7em; } .m2w-page h2 { font-size: 1.35em; } .m2w-page h3 { font-size: 1.15em; }
+  .m2w-page p, .m2w-page ul, .m2w-page ol, .m2w-page pre, .m2w-page table, .m2w-page blockquote { margin: .6em 0; }
+  .m2w-page ul, .m2w-page ol { padding-left: 1.6em; }
+  .m2w-page code { font-family: ui-monospace, Consolas, monospace; background: #f1f1f1; padding: 0 .25em; border-radius: 3px; font-size: .92em; }
+  .m2w-page pre { background: #f2f2f2; padding: .7em; overflow-x: auto; white-space: pre-wrap; }
+  .m2w-page pre code { background: none; padding: 0; }
+  .m2w-page table { border-collapse: collapse; max-width: 100%; }
+  .m2w-page th, .m2w-page td { border: 1px solid #999; padding: .3em .6em; }
+  .m2w-page th { background: #eee; }
+  .m2w-page blockquote { border-left: 4px solid #999; padding-left: 1em; color: #555; font-style: italic; }
+  .m2w-page a { color: #0563c1; }
+  .m2w-page hr { border: 0; border-top: 1px solid #999; }
+</style>
+
+<script>
+  import { markdownToHtml } from '../../lib/docs/markdown';
+  import { parse } from '../../lib/docs/mddocx';
+  const root = document.querySelector<HTMLElement>('.m2w')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const input = $<HTMLTextAreaElement>('.m2w-in'), page = $('.m2w-page'), msg = $('.m2w-msg');
+  input.value = `# Project update
+
+Write or paste **Markdown** here. The page on the right shows what the Word file will look like.
+
+## What is supported
+
+- Headings, *italic*, **bold**, ~~strike~~ and \`inline code\`
+- Links such as [fibub](https://fibub.com)
+  - and nested lists
+
+1. Numbered lists
+2. Keep their numbers
+
+> A quote looks like this.
+
+| Item | Qty | Price |
+|------|----:|------:|
+| Pens | 3 | 4.50 |
+| Paper | 1 | 12.00 |
+
+\`\`\`
+code blocks keep
+    their spacing
+\`\`\`
+`;
+  function update() {
+    page.innerHTML = markdownToHtml(input.value).html;
+    const words = (input.value.match(/\S+/g) || []).length, blocks = parse(input.value).length;
+    $('.m2w-stats').textContent = words ? `${words.toLocaleString('en')} word${words === 1 ? '' : 's'}, ${blocks} block${blocks === 1 ? '' : 's'} (headings, paragraphs, list items, tables and so on).` : 'Nothing to convert yet. Type or paste some Markdown.';
+  }
+  input.addEventListener('input', update);
+  $<HTMLInputElement>('.m2w-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    input.value = (await f.text()).slice(0, 3_000_000); update();
+    $<HTMLInputElement>('.m2w-fn').value = f.name.replace(/\.[^.]+$/, '').slice(0, 60) || 'document';
+  });
+  $('.m2w-clear').addEventListener('click', () => { input.value = ''; update(); msg.textContent = ''; });
+  $('.m2w-copy').addEventListener('click', async () => {
+    const t = page.innerText;
+    try { await navigator.clipboard.writeText(t); msg.textContent = 'Copied the text.'; } catch { msg.textContent = 'Could not copy. Select the text in the preview and copy it.'; }
+  });
+  $('.m2w-docx').addEventListener('click', async () => {
+    if (!input.value.trim()) { msg.textContent = 'Type or paste some Markdown first.'; return; }
+    const { markdownToDocx } = await import('../../lib/docs/mddocx');
+    const first = input.value.match(/^#\s+(.+)$/m)?.[1] ?? '';
+    const bytes = await markdownToDocx(input.value, first);
+    const name = ($<HTMLInputElement>('.m2w-fn').value.trim().replace(/[\\/:*?"<>|]+/g, '-') || 'document') + '.docx';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })); a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    msg.textContent = `Saved ${name}.`;
+  });
+  update();
+</script>
