@@ -1,0 +1,146 @@
+---
+// #T1097 Barcode maker
+import { KIND_INFO } from '../../lib/web/barcode';
+---
+<div class="tool-ui bc">
+  <section class="panel">
+    <label class="bc-lab">Barcode type
+      <select class="bc-type">{Object.entries(KIND_INFO).map(([k, v]) => <option value={k}>{v.name}</option>)}</select>
+    </label>
+    <p class="bc-hint"></p>
+    <label class="bc-lab">Numbers or text, one barcode per line
+      <textarea class="bc-in" rows="4" spellcheck="false" autocomplete="off">400638133393</textarea>
+    </label>
+    <label class="bc-chk bc-m43" hidden><input class="bc-mod43" type="checkbox" /> Add the optional mod 43 check character</label>
+    <div class="bc-grid">
+      <label class="bc-lab">Bar width: <b class="bc-v-s"></b><input class="bc-scale" type="range" min="1" max="6" value="3" /></label>
+      <label class="bc-lab">Height: <b class="bc-v-h"></b><input class="bc-height" type="range" min="50" max="150" value="100" /></label>
+      <label class="bc-chk"><input class="bc-text" type="checkbox" checked /> Print the numbers under the bars</label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <p class="bc-err" role="alert" aria-live="polite"></p>
+    <div class="bc-stage"><canvas class="bc-canvas" aria-label="Barcode preview"></canvas></div>
+    <p class="bc-info" aria-live="polite"></p>
+    <div class="bc-btns">
+      <button class="btn bc-png" type="button">Download PNG</button>
+      <button class="btn secondary bc-svg" type="button">Download SVG</button>
+      <button class="btn secondary bc-zip" type="button" hidden>All as PNG in a ZIP</button>
+    </div>
+    <ul class="bc-list"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>Sheet of labels (PDF)</h2>
+    <p class="bc-hint">Prints every line above, each as many times as you ask, in a grid on A4 or Letter. Print at 100% (actual size) so the bars keep their size.</p>
+    <div class="bc-grid">
+      <label class="bc-lab">Paper<select class="bc-paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+      <label class="bc-lab">Columns<input class="bc-cols" type="number" min="1" max="8" step="1" value="3" inputmode="numeric" /></label>
+      <label class="bc-lab">Rows<input class="bc-rows" type="number" min="1" max="20" step="1" value="8" inputmode="numeric" /></label>
+      <label class="bc-lab">Copies of each<input class="bc-copies" type="number" min="1" max="500" step="1" value="1" inputmode="numeric" /></label>
+    </div>
+    <p class="bc-sheetinfo" aria-live="polite"></p>
+    <button class="btn bc-pdf" type="button">Make the PDF</button>
+  </section>
+</div>
+
+<style is:inline>
+  .bc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 32px; }
+  .bc [hidden] { display: none !important; }
+  .bc h2 { font-size: 19px; margin: 0 0 8px; }
+  .bc-lab { display: grid; gap: 6px; font-weight: 600; min-width: 0; }
+  .bc select, .bc textarea, .bc input[type=number] { font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; min-width: 0; }
+  .bc textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .bc input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+  .bc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
+  .bc-chk { display: flex; align-items: center; gap: 8px; min-height: 44px; } .bc-chk input { width: 20px; height: 20px; }
+  .bc-hint, .bc-info, .bc-sheetinfo { color: var(--muted); font-size: 14px; margin: 8px 0; }
+  .bc-err { color: #b00020; margin: 0 0 8px; } .bc-err:empty { display: none; }
+  .bc-stage { display: flex; justify-content: center; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .bc-canvas { max-width: 100%; height: auto; }
+  .bc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .bc-btns .btn, .bc-pdf { min-height: 48px; }
+  .bc-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 4px; font-size: 14px; }
+  .bc-list li { word-break: break-all; } .bc-list li.bad { color: #b00020; }
+</style>
+
+<script>
+  import { KIND_INFO, encode, layout, toSvg, drawCanvas, type Enc, type Kind, type Layout } from '../../lib/web/barcode';
+  const root = document.querySelector('.bc') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const typeSel = $<HTMLSelectElement>('.bc-type'), input = $<HTMLTextAreaElement>('.bc-in');
+  const canvas = $<HTMLCanvasElement>('.bc-canvas');
+  type Item = { line: string; enc: Enc };
+  let items: Item[] = [];
+  const opts = () => ({ mod43: $<HTMLInputElement>('.bc-mod43').checked });
+  const lay = (e: Extract<Enc, { ok: true }>): Layout => {
+    const ean = e.kind === 'ean13' || e.kind === 'isbn13' || e.kind === 'upca';
+    const base = ean ? 58 : Math.max(36, Math.min(80, Math.round(e.modules.length * 0.2)));
+    return layout(e, { barH: Math.round(base * Number($<HTMLInputElement>('.bc-height').value) / 100), text: $<HTMLInputElement>('.bc-text').checked });
+  };
+  const scale = () => Number($<HTMLInputElement>('.bc-scale').value);
+  const good = () => items.filter((x) => x.enc.ok) as { line: string; enc: Extract<Enc, { ok: true }> }[];
+  const fname = (e: Extract<Enc, { ok: true }>, ext: string) => `${e.kind}-${e.text.replace(/[^\w-]+/g, '_').slice(0, 40)}.${ext}`;
+
+  function update() {
+    const kind = typeSel.value as Kind;
+    $('.bc-hint').textContent = KIND_INFO[kind].hint;
+    $('.bc-m43').hidden = kind !== 'code39';
+    $('.bc-v-s').textContent = String(scale()) + ' px'; $('.bc-v-h').textContent = $<HTMLInputElement>('.bc-height').value + '%';
+    const lines = input.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 500);
+    items = lines.map((line) => ({ line, enc: encode(kind, line, opts()) }));
+    const list = $('.bc-list'); list.innerHTML = '';
+    const ok = good();
+    const bad = items.filter((x) => !x.enc.ok);
+    $('.bc-err').textContent = !lines.length ? 'Type a number or text for the barcode.' : !ok.length ? ((bad[0].enc as { error: string }).error) : '';
+    if (items.length > 1 || bad.length) for (const it of items) { const li = document.createElement('li'); li.className = it.enc.ok ? '' : 'bad'; li.textContent = it.enc.ok ? `${it.line} → ${it.enc.text}` : `${it.line}: ${it.enc.error}`; list.append(li); }
+    ($('.bc-zip') as HTMLElement).hidden = ok.length < 2;
+    for (const b of ['.bc-png', '.bc-svg', '.bc-pdf']) $<HTMLButtonElement>(b).disabled = !ok.length;
+    if (!ok.length) { canvas.width = 1; canvas.height = 1; $('.bc-info').textContent = ''; $('.bc-sheetinfo').textContent = ''; return; }
+    const e = ok[0].enc, l = lay(e), s = scale();
+    canvas.width = Math.round(l.w * s); canvas.height = Math.round(l.h * s); drawCanvas(canvas.getContext('2d')!, l, s);
+    $('.bc-info').textContent = `${e.text}: ${e.modules.length} bars and gaps, ${Math.round(l.w * s)} by ${Math.round(l.h * s)} px. ${e.note}${ok.length > 1 ? ` Showing the first of ${ok.length}.` : ''}`;
+    sheetInfo();
+  }
+  const PAPER = { a4: [595.28, 841.89], letter: [612, 792] } as const;
+  function sheetGeometry() {
+    const [W, H] = PAPER[$<HTMLSelectElement>('.bc-paper').value as 'a4' | 'letter'];
+    const cols = Math.max(1, Math.min(8, Math.floor(Number($<HTMLInputElement>('.bc-cols').value) || 1))), rows = Math.max(1, Math.min(20, Math.floor(Number($<HTMLInputElement>('.bc-rows').value) || 1)));
+    const copies = Math.max(1, Math.min(500, Math.floor(Number($<HTMLInputElement>('.bc-copies').value) || 1)));
+    const m = 28.35; return { W, H, cols, rows, copies, m, cw: (W - 2 * m) / cols, ch: (H - 2 * m) / rows };
+  }
+  function sheetInfo() {
+    const ok = good(); if (!ok.length) return; const g = sheetGeometry();
+    const worst = Math.max(...ok.map((x) => lay(x.enc).w)); const l0 = ok.find((x) => lay(x.enc).w === worst)!; const l = lay(l0.enc);
+    const sc = Math.min(g.cw * 0.84 / l.w, g.ch * 0.84 / l.h); const mm = sc / 72 * 25.4;
+    const total = ok.length * g.copies, pages = Math.ceil(total / (g.cols * g.rows));
+    const e = l0.enc; const ean = e.kind === 'ean13' || e.kind === 'isbn13' || e.kind === 'upca';
+    $('.bc-sheetinfo').textContent = `${total} label${total === 1 ? '' : 's'} on ${pages} page${pages === 1 ? '' : 's'}. Narrowest bar about ${mm.toFixed(2)} mm.` + (mm < (ean ? 0.26 : 0.19) ? ' That is small and may not scan; use fewer columns or rows.' : '');
+  }
+  function download(blob: Blob, name: string) { const a = document.createElement('a'); const u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
+  const pngOf = (e: Extract<Enc, { ok: true }>) => new Promise<Blob>((res) => { const c = document.createElement('canvas'); const l = lay(e), s = Math.max(2, scale()); c.width = Math.round(l.w * s); c.height = Math.round(l.h * s); drawCanvas(c.getContext('2d')!, l, s); c.toBlob((b) => res(b!), 'image/png'); });
+
+  root.addEventListener('input', update); root.addEventListener('change', update);
+  $('.bc-png').addEventListener('click', async () => { const e = good()[0].enc; download(await pngOf(e), fname(e, 'png')); });
+  $('.bc-svg').addEventListener('click', () => { const e = good()[0].enc; download(new Blob([toSvg(lay(e), scale())], { type: 'image/svg+xml' }), fname(e, 'svg')); });
+  $('.bc-zip').addEventListener('click', async () => {
+    const { zipSync } = await import('fflate'); const data: Record<string, Uint8Array> = {}; const used = new Set<string>();
+    for (const it of good()) { let n = fname(it.enc, 'png'), k = 2; while (used.has(n)) n = fname(it.enc, 'png').replace(/\.png$/, `-${k++}.png`); used.add(n); data[n] = new Uint8Array(await (await pngOf(it.enc)).arrayBuffer()); }
+    download(new Blob([zipSync(data, { level: 0 })], { type: 'application/zip' }), 'barcodes.zip');
+  });
+  $('.bc-pdf').addEventListener('click', async () => {
+    const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+    const g = sheetGeometry(); const doc = await PDFDocument.create(); const font = await doc.embedFont(StandardFonts.Courier);
+    const labels: Extract<Enc, { ok: true }>[] = []; for (const it of good()) for (let i = 0; i < g.copies; i++) labels.push(it.enc);
+    const per = g.cols * g.rows; let page = doc.addPage([g.W, g.H]);
+    labels.forEach((e, i) => {
+      if (i && i % per === 0) page = doc.addPage([g.W, g.H]);
+      const k = i % per, col = k % g.cols, row = Math.floor(k / g.cols); const l = lay(e);
+      const sc = Math.min(g.cw * 0.84 / l.w, g.ch * 0.84 / l.h); const ox = g.m + col * g.cw + (g.cw - l.w * sc) / 2, top = g.H - g.m - row * g.ch - (g.ch - l.h * sc) / 2;
+      for (const q of l.rects) page.drawRectangle({ x: ox + q.x * sc, y: top - (q.y + q.h) * sc, width: q.w * sc, height: q.h * sc, color: rgb(0, 0, 0) });
+      for (const q of l.texts) { const fs = q.size * sc, w = font.widthOfTextAtSize(q.t, fs); page.drawText(q.t, { x: ox + q.x * sc - (q.anchor === 'middle' ? w / 2 : q.anchor === 'end' ? w : 0), y: top - q.y * sc, size: fs, font, color: rgb(0, 0, 0) }); }
+    });
+    download(new Blob([await doc.save()], { type: 'application/pdf' }), 'barcode-labels.pdf');
+  });
+  update();
+</script>

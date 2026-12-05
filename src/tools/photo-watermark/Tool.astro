@@ -1,0 +1,187 @@
+---
+// #T1096 Photo watermark
+---
+<div class="tool-ui pw">
+  <section class="panel">
+    <label class="pw-drop">
+      <input class="pw-files visually-hidden" type="file" accept="image/*" multiple />
+      <strong>Choose photos</strong>
+      <span>or drop many here. JPG, PNG, WebP and more. They stay on your device.</span>
+    </label>
+    <p class="pw-count" aria-live="polite"></p>
+  </section>
+  <section class="panel pw-set" hidden>
+    <div class="pw-modes" role="group" aria-label="Kind of watermark">
+      <button type="button" class="pw-mode on" data-mode="text">Text</button><button type="button" class="pw-mode" data-mode="logo">Logo or picture</button>
+    </div>
+    <div class="pw-grid">
+      <label data-for="text">Words<input data-k="text" type="text" value="© Your name" spellcheck="false" autocomplete="off" /></label>
+      <label data-for="text">Font<select data-k="font"><option value="system-ui, 'Segoe UI', Arial, sans-serif">Clean (sans)</option><option value="Georgia, 'Times New Roman', serif">Classic (serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">Typewriter</option><option value="'Brush Script MT', 'Segoe Script', 'Apple Chancery', cursive">Handwriting</option><option value="Impact, 'Arial Black', sans-serif">Heavy</option></select></label>
+      <label data-for="text">Colour<input data-k="color" type="color" value="#ffffff" /></label>
+      <label class="pw-chk" data-for="text"><input data-k="bold" type="checkbox" /> Bold</label>
+      <label data-for="logo" hidden>Logo file (PNG with see-through background works best)<input class="pw-logo" type="file" accept="image/*" /></label>
+      <label>Size: <b class="pw-v-size"></b> of photo width<input data-k="size" type="range" min="3" max="90" value="30" /></label>
+      <label>Opacity: <b class="pw-v-op"></b><input data-k="op" type="range" min="5" max="100" value="55" /></label>
+      <label>Turn: <b class="pw-v-rot"></b><input data-k="rot" type="range" min="-90" max="90" value="0" /></label>
+      <label class="pw-chk"><input data-k="tile" type="checkbox" /> Repeat across the whole photo</label>
+      <label class="pw-tile" hidden>Space between copies: <b class="pw-v-gap"></b><input data-k="gap" type="range" min="0" max="100" value="20" /></label>
+    </div>
+    <fieldset class="pw-pos"><legend>Where it sits</legend>
+      <div class="pw-posgrid">
+        <label><input type="radio" name="pw-pos" value="tl" /><span></span></label><label><input type="radio" name="pw-pos" value="tc" /><span></span></label><label><input type="radio" name="pw-pos" value="tr" /><span></span></label>
+        <label><input type="radio" name="pw-pos" value="ml" /><span></span></label><label><input type="radio" name="pw-pos" value="mc" /><span></span></label><label><input type="radio" name="pw-pos" value="mr" /><span></span></label>
+        <label><input type="radio" name="pw-pos" value="bl" /><span></span></label><label><input type="radio" name="pw-pos" value="bc" /><span></span></label><label><input type="radio" name="pw-pos" value="br" checked /><span></span></label>
+      </div>
+      <label class="pw-margin">Distance from the edge: <b class="pw-v-mar"></b><input data-k="mar" type="range" min="0" max="15" value="3" /></label>
+    </fieldset>
+    <div class="pw-stage"><canvas class="pw-canvas" aria-label="Preview of the first photo"></canvas></div>
+    <p class="pw-note">Preview shows your first photo. A watermark discourages casual copying; it cannot stop a determined person from removing it.</p>
+    <button class="btn pw-go" type="button">Add to all photos</button>
+    <p class="pw-status" role="status" aria-live="polite"></p>
+    <ul class="pw-list"></ul>
+    <div class="pw-dl"></div>
+  </section>
+</div>
+
+<style is:inline>
+  .pw { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 32px; }
+  .pw [hidden] { display: none !important; }
+  .pw-drop { display: grid; place-items: center; gap: 4px; text-align: center; padding: 36px 16px; border: 2px dashed var(--line); border-radius: var(--radius); cursor: pointer; }
+  .pw-drop strong { font-size: 19px; color: var(--accent); } .pw-drop span, .pw-note, .pw-count, .pw-status { color: var(--muted); font-size: 14px; }
+  .pw-drop.over, .pw-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+  .pw-modes { display: flex; gap: 8px; margin-bottom: 12px; }
+  .pw-mode { font: inherit; padding: 10px 16px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pw-mode.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+  .pw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .pw-grid label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
+  .pw input[type=text], .pw select, .pw input[type=file] { font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; min-width: 0; }
+  .pw input[type=color] { width: 64px; height: 44px; padding: 2px; }
+  .pw input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+  .pw-grid .pw-chk { display: flex; align-items: center; gap: 8px; min-height: 44px; } .pw-chk input { width: 20px; height: 20px; }
+  .pw-pos { border: 0; padding: 0; margin: 14px 0; display: grid; gap: 8px; } .pw-pos legend { font-weight: 650; margin-bottom: 6px; }
+  .pw-posgrid { display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; }
+  .pw-posgrid label { position: relative; width: 44px; height: 44px; }
+  .pw-posgrid input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .pw-posgrid span { position: absolute; inset: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .pw-posgrid input:checked + span { background: var(--accent); border-color: var(--accent); }
+  .pw-posgrid input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pw-margin { display: grid; gap: 4px; font-weight: 600; max-width: 320px; }
+  .pw-stage { display: flex; justify-content: center; background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px; border-radius: 8px; padding: 8px; }
+  .pw-canvas { max-width: 100%; height: auto; max-height: 60vh; }
+  .pw-go { width: 100%; min-height: 48px; margin-top: 12px; }
+  .pw-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; font-size: 14px; }
+  .pw-list li { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; word-break: break-all; }
+  .pw-list a, .pw-dl a { color: var(--accent); min-height: 32px; display: inline-flex; align-items: center; }
+  .pw-dl .btn { color: var(--accent-ink); min-height: 48px; }
+</style>
+
+<script>
+  import { anchor, tileCentres, safeName, type Pos } from '../../lib/web/watermark';
+  const root = document.querySelector('.pw') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const k = (n: string) => root.querySelector(`[data-k="${n}"]`) as HTMLInputElement;
+  const canvas = $<HTMLCanvasElement>('.pw-canvas'); const ctx = canvas.getContext('2d')!;
+  let files: File[] = []; let first: ImageBitmap | null = null; let logo: ImageBitmap | null = null; let mode: 'text' | 'logo' = 'text';
+  let urls: string[] = [];
+  const pos = () => (root.querySelector('input[name="pw-pos"]:checked') as HTMLInputElement).value as Pos;
+
+  function draw(c: CanvasRenderingContext2D, W: number, H: number) {
+    const sizePct = Number(k('size').value), alpha = Number(k('op').value) / 100, rot = Number(k('rot').value) * Math.PI / 180, mar = Number(k('mar').value) / 100 * Math.min(W, H);
+    let mw = 0, mh = 0, paint: () => void;
+    if (mode === 'text') {
+      const text = k('text').value; if (!text.trim()) return;
+      const fs = Math.max(6, W * sizePct / 100 / Math.max(2, text.length * 0.55));
+      c.font = `${k('bold').checked ? 'bold ' : ''}${fs}px ${k('font').value}`;
+      mw = c.measureText(text).width; mh = fs * 1.2;
+      paint = () => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = k('color').value; c.fillText(text, 0, 0); };
+    } else {
+      if (!logo) return;
+      mw = W * sizePct / 100; mh = mw * logo.height / logo.width;
+      paint = () => c.drawImage(logo!, -mw / 2, -mh / 2, mw, mh);
+    }
+    c.save(); c.globalAlpha = alpha;
+    if (k('tile').checked) {
+      const gap = Number(k('gap').value) / 100 * Math.max(mw, mh);
+      c.translate(W / 2, H / 2); c.rotate(rot);
+      for (const t of tileCentres(W, H, mw, mh, gap, rot)) { c.save(); c.translate(t.x, t.y); paint(); c.restore(); }
+    } else {
+      const a = anchor(pos(), W, H, mw, mh, mar);
+      c.translate(a.x + mw / 2, a.y + mh / 2); c.rotate(rot); paint();
+    }
+    c.restore();
+    if (mode === 'text') c.font = '';
+  }
+  function preview() {
+    if (!first) return;
+    const W = Math.min(first.width, 900), H = Math.round(first.height * W / first.width);
+    canvas.width = W; canvas.height = H; ctx.clearRect(0, 0, W, H); ctx.drawImage(first, 0, 0, W, H); draw(ctx, W, H);
+  }
+  function labels() {
+    $('.pw-v-size').textContent = k('size').value + '%'; $('.pw-v-op').textContent = k('op').value + '%'; $('.pw-v-rot').textContent = k('rot').value + '°';
+    $('.pw-v-gap').textContent = k('gap').value + '%'; $('.pw-v-mar').textContent = k('mar').value + '%';
+    ($('.pw-tile') as HTMLElement).hidden = !k('tile').checked; ($('.pw-margin') as HTMLElement).hidden = k('tile').checked;
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach((e) => (e.hidden = e.dataset.for !== mode));
+    (root.querySelector('.pw-pos') as HTMLElement).hidden = k('tile').checked;
+  }
+  async function setFiles(list: File[]) {
+    files = list.filter((f) => f.type.startsWith('image/'));
+    const say = $('.pw-count');
+    if (!files.length) { say.textContent = list.length ? 'Those are not pictures. Choose JPG, PNG or WebP files.' : ''; ($('.pw-set') as HTMLElement).hidden = true; return; }
+    try { first = await createImageBitmap(files[0], { imageOrientation: 'from-image' }); } catch { say.textContent = 'Your browser could not open the first picture.'; return; }
+    say.textContent = `${files.length} photo${files.length === 1 ? '' : 's'} ready. The preview uses the first.`;
+    ($('.pw-set') as HTMLElement).hidden = false; labels(); preview();
+  }
+  const fileIn = $<HTMLInputElement>('.pw-files');
+  fileIn.addEventListener('change', () => setFiles([...(fileIn.files ?? [])]));
+  const drop = $('.pw-drop');
+  ['dragover', 'dragenter'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); setFiles([...((e as DragEvent).dataTransfer?.files ?? [])]); });
+  $<HTMLInputElement>('.pw-logo').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    try { logo = await createImageBitmap(f); } catch { $('.pw-status').textContent = 'Could not read that logo.'; return; }
+    preview();
+  });
+  root.addEventListener('input', () => { labels(); preview(); }); root.addEventListener('change', () => { labels(); preview(); });
+  root.addEventListener('click', (e) => {
+    const m = (e.target as HTMLElement).closest('.pw-mode') as HTMLElement | null; if (!m) return;
+    mode = m.dataset.mode as 'text' | 'logo'; root.querySelectorAll('.pw-mode').forEach((x) => x.classList.toggle('on', x === m)); labels(); preview();
+  });
+  const toBlob = (c: HTMLCanvasElement, type: string) => new Promise<Blob | null>((r) => c.toBlob(r, type, 0.92));
+  $('.pw-go').addEventListener('click', async () => {
+    if (mode === 'logo' && !logo) { $('.pw-status').textContent = 'Choose a logo file first.'; return; }
+    if (mode === 'text' && !k('text').value.trim()) { $('.pw-status').textContent = 'Type the words to stamp on the photos.'; return; }
+    urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
+    const list = $('.pw-list'), dl = $('.pw-dl'), st = $('.pw-status'); list.innerHTML = ''; dl.innerHTML = '';
+    const done: { name: string; blob: Blob }[] = []; const used = new Set<string>(); const c = document.createElement('canvas');
+    for (let i = 0; i < files.length; i++) {
+      st.textContent = `Working on ${i + 1} of ${files.length}…`;
+      const f = files[i];
+      try {
+        const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+        if (bmp.width * bmp.height > 100e6) throw new Error('over 100 megapixels');
+        c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d')!; g.drawImage(bmp, 0, 0); draw(g, c.width, c.height);
+        const png = f.type === 'image/png'; const blob = await toBlob(c, png ? 'image/png' : 'image/jpeg');
+        if (!blob) throw new Error('could not save'); bmp.close();
+        const name = safeName(f.name, used, png ? 'png' : 'jpg'); done.push({ name, blob });
+        const u = URL.createObjectURL(blob); urls.push(u);
+        const li = document.createElement('li'); li.innerHTML = `<span></span><a download>Download</a>`; li.querySelector('span')!.textContent = `${name} (${Math.round(blob.size / 1024)} KB)`;
+        const a = li.querySelector('a') as HTMLAnchorElement; a.href = u; a.download = name; list.append(li);
+      } catch (err) {
+        const li = document.createElement('li'); li.textContent = `${f.name}: skipped (${(err as Error).message}).`; list.append(li);
+      }
+      await new Promise((r) => setTimeout(r));
+    }
+    st.textContent = done.length ? `Done: ${done.length} of ${files.length} photo${files.length === 1 ? '' : 's'}.` : 'No photo could be made.';
+    if (done.length > 1) {
+      const { zipSync } = await import('fflate');
+      const data: Record<string, Uint8Array> = {};
+      for (const d of done) data[d.name] = new Uint8Array(await d.blob.arrayBuffer());
+      const zu = URL.createObjectURL(new Blob([zipSync(data, { level: 0 })], { type: 'application/zip' })); urls.push(zu);
+      const a = document.createElement('a'); a.className = 'btn pw-zip'; a.href = zu; a.download = 'watermarked-photos.zip'; a.textContent = `Download all ${done.length} as ZIP`; dl.append(a);
+    } else if (done.length === 1) {
+      const a = document.createElement('a'); a.className = 'btn pw-one'; a.href = urls[0]; a.download = done[0].name; a.textContent = 'Download the photo'; dl.append(a);
+    }
+  });
+  labels();
+</script>

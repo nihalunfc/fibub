@@ -13,7 +13,7 @@ order: 1766
 icon: table
 works: offline
 updated: 2026-11-10
-related: [file-converter, excel-viewer, mail-merge]
+related: [file-converter, excel-viewer, mail-merge, excel-formula-helper]
 sources:
   - "Reads CSV, TSV and the first sheet with data from .xlsx files (values only, not formulas or formatting). The Excel reader is shared with the file converter."
 flow:

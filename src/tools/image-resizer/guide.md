@@ -9,7 +9,7 @@ summary: Crop, rotate and resize any photo or screenshot, convert between JPG, P
 status: live
 ads: false
 order: 12
-related: [file-converter]
+related: [file-converter, photo-watermark, image-splitter, barcode-generator]
 icon: crop
 works: offline
 updated: 2026-11-06
