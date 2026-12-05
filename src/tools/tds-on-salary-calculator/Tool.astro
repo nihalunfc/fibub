@@ -1,0 +1,112 @@
+---
+// #T1176 TDS on salary calculator (India): monthly TDS, new vs old regime, declarations.
+---
+<div class="tool-ui td">
+  <section class="panel">
+    <h2>Your salary</h2>
+    <div class="td-grid">
+      <label>Yearly gross salary (₹) <input data-k="sal" inputmode="decimal" value="18,00,000" /></label>
+      <label>Tax regime your employer uses
+        <select data-k="reg"><option value="new" selected>New regime (default)</option><option value="old">Old regime</option></select>
+      </label>
+      <label>Age
+        <select data-k="age"><option value="under60" selected>Under 60</option><option value="60to79">60 to 79</option><option value="80plus">80 or more</option></select>
+      </label>
+      <label>Other income (₹ a year, optional) <input data-k="other" inputmode="decimal" value="0" /></label>
+      <label>Months of salary left this year <input data-k="left" inputmode="numeric" value="12" /></label>
+      <label>TDS already cut this year (₹) <input data-k="paid" inputmode="decimal" value="0" /></label>
+    </div>
+    <details class="td-more"><summary>Declarations (old regime only)</summary>
+      <div class="td-grid">
+        <label>HRA exemption (₹ a year) <input data-k="hra" inputmode="decimal" value="0" /></label>
+        <label>80C: PF, PPF, ELSS, life insurance (₹) <input data-k="c80" inputmode="decimal" value="0" /></label>
+        <label>80D: health insurance, self and family (₹) <input data-k="d80" inputmode="decimal" value="0" /></label>
+        <label>80D: parents (₹) <input data-k="d80p" inputmode="decimal" value="0" /></label>
+        <label>Home loan interest 24(b) (₹) <input data-k="home" inputmode="decimal" value="0" /></label>
+        <label>NPS extra, 80CCD(1B) (₹) <input data-k="nps" inputmode="decimal" value="0" /></label>
+      </div>
+      <p class="td-hint">Your employer takes these into account only if you declare them (and later give proof). The standard deduction (Rs 75,000 new, Rs 50,000 old) is applied for you. Work out HRA with the HRA exemption tool.</p>
+    </details>
+    <p class="note bad td-err" role="alert" hidden></p>
+  </section>
+  <section class="td-res" aria-live="polite">
+    <div class="td-stats">
+      <div class="good"><span>TDS each month</span><b class="td-mon"></b></div>
+      <div><span>Tax for the year</span><b class="td-year"></b></div>
+      <div><span>Take-home each month</span><b class="td-take"></b></div>
+      <div><span>Taxable income</span><b class="td-txb"></b></div>
+    </div>
+    <p class="td-line td-words"></p>
+    <p class="td-line td-cmp"></p>
+    <div class="td-actions"><button type="button" class="btn td-copy">Copy result</button><button type="button" class="btn secondary td-csv">Download the monthly table (CSV)</button></div>
+    <p class="td-msg" role="status"></p>
+    <details class="panel" open><summary>How your taxable income is worked out</summary>
+      <div class="td-wrap"><table><tbody class="td-body"></tbody></table></div>
+    </details>
+  </section>
+  <p class="td-fine">Slabs for FY 2026-27 (tax year 2026-27 under the Income-tax Act, 2025, in force from 1 April 2026), the Section 87A rebate, surcharge and 4% cess are the same ones used by fibub's India income tax calculator: Income Tax Department "Tax rates" page and PIB notes on the Union Budget 2026-27 (checked 2026-11-10; no change to individual slabs). Employers work out TDS under section 192 (section 392 of the 2025 Act) by estimating the year's tax and spreading it over the months; the exact amount on your payslip can differ by rounding, perquisites and other income. This is an estimate. Check the official source and ask your employer. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .td { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .td > *, .td-res > * { min-width: 0; }
+  .td h2 { margin: 0 0 12px; font-size: 18px; }
+  .td .panel { padding: 16px; }
+  .td-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .td label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .td input, .td select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .td input:focus, .td select:focus { border-color: var(--accent); outline: none; }
+  .td-more { margin-top: 14px; } .td details summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+  .td-hint { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .td-res { display: grid; gap: 12px; }
+  .td-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .td-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .td-stats span { font-size: 13px; color: var(--muted); }
+  .td-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .td-stats .good b { color: var(--good); }
+  .td-line { margin: 0; font-size: 15px; } .td-line:empty { display: none; }
+  .td-actions { display: flex; flex-wrap: wrap; gap: 8px; } .td-actions .btn { min-height: 44px; }
+  .td-msg { margin: 0; font-size: 13px; color: var(--muted); } .td-msg:empty { display: none; }
+  .td-wrap { overflow-x: auto; }
+  .td table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .td td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .td td:first-child { text-align: left; }
+  .td tr.td-sum td { font-weight: 700; }
+  .td-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) { .td-stats { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { tds } from '../../lib/money/tds-salary';
+  import { csv } from '../../lib/money/growth';
+  import { money, num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.td')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const $ = (n: number) => money(n, 'INR', 0);
+  const MONTHS = ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February', 'March'];
+  let text = '', monthly = 0, left = 12;
+  function run() {
+    const sal = num(f('sal').value), other = num(f('other').value), left0 = Math.round(num(f('left').value)), paid = num(f('paid').value);
+    const vals = ['hra', 'c80', 'd80', 'd80p', 'home', 'nps'].map((k) => num(f(k).value));
+    const bad = !(sal > 0) ? 'Type your yearly gross salary, more than 0.' : sal > 1e10 ? 'That salary is too large to work with.' : other < 0 || paid < 0 || vals.some((v) => v < 0) ? 'Amounts cannot be negative.' : !(left0 >= 1 && left0 <= 12) ? 'Months left must be a whole number from 1 to 12.' : '';
+    q('.td-err').hidden = !bad; q('.td-err').textContent = bad; q('.td-res').hidden = !!bad;
+    if (bad) return;
+    const regime = f('reg').value as 'new' | 'old';
+    const o = tds({ age: f('age').value as 'under60', salary: sal, other, hra: vals[0], c80: vals[1], d80: vals[2], d80parents: vals[3], parentsSenior: false, home: vals[4], nps: vals[5] }, regime, left0, paid);
+    monthly = o.monthly; left = o.monthsLeft;
+    q('.td-mon').textContent = $(o.monthly);
+    q('.td-year').textContent = $(o.yearTax);
+    q('.td-take').textContent = $(o.takeHomeMonthly);
+    q('.td-txb').textContent = $(o.taxable);
+    q('.td-words').innerHTML = `Tax for the year under the ${regime} regime is <b>${$(o.yearTax)}</b>. ` + (paid > 0 ? `After the ${$(paid)} already cut, ${$(o.remaining)} is left, over ${o.monthsLeft} months: ` : `Spread over ${o.monthsLeft} months: `) + `about <b>${$(o.monthly)}</b> TDS a month.`;
+    q('.td-cmp').innerHTML = o.saving === 0 ? 'Both regimes give the same tax for these numbers.' : o.cheaper === regime ? `The ${regime} regime is cheaper by <b>${$(o.saving)}</b> a year for these numbers.` : `The ${o.cheaper} regime would be cheaper by <b>${$(o.saving)}</b> a year (tax ${$(o.otherTax)}). You can choose it with your employer, or when you file your return.`;
+    q('.td-body').innerHTML = `<tr><td>Gross salary and other income</td><td>${$(sal + other)}</td></tr>` + o.deductions.map((d) => `<tr><td>less ${d.label}</td><td>${$(d.amount)}</td></tr>`).join('') + `<tr class="td-sum"><td>Taxable income</td><td>${$(o.taxable)}</td></tr><tr class="td-sum"><td>Tax with rebate, surcharge and 4% cess</td><td>${$(o.yearTax)}</td></tr>`;
+    text = `TDS on salary (${regime} regime, FY 2026-27): about ${$(o.monthly)} a month; tax for the year ${$(o.yearTax)} on ${$(sal)} salary. Estimate.`;
+  }
+  const say = (m: string) => { q('.td-msg').textContent = m; };
+  q('.td-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); say('Copied.'); } catch { say('Your browser would not copy. Select the text and copy it.'); } });
+  q('.td-csv').addEventListener('click', () => csv('tds-monthly.csv', ['Month', 'TDS'], MONTHS.slice(12 - left).map((m) => [m, monthly])));
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  run();
+</script>

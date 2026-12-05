@@ -1,0 +1,99 @@
+---
+// #T1177 Canada Child Benefit calculator: July 2026 to June 2027 amounts, reduction steps, Child Disability Benefit.
+---
+<div class="tool-ui cb">
+  <section class="panel">
+    <h2>Your family</h2>
+    <div class="cb-grid">
+      <label>Adjusted family net income for 2025 (C$) <input data-k="inc" inputmode="decimal" value="60,000" /></label>
+      <label>Children under 6 <input data-k="u6" inputmode="numeric" value="1" /></label>
+      <label>Children aged 6 to 17 <input data-k="o6" inputmode="numeric" value="1" /></label>
+      <label>Children who qualify for the disability tax credit <input data-k="dis" inputmode="numeric" value="0" /></label>
+    </div>
+    <p class="cb-hint">Adjusted family net income (AFNI) is you and your spouse's or partner's net income (line 23600 of the tax return) with a few small adjustments. A child under 6 gets the higher amount until the month after the 6th birthday. If you share custody equally, you each get half.</p>
+    <p class="note bad cb-err" role="alert" hidden></p>
+  </section>
+  <section class="cb-res" aria-live="polite">
+    <div class="cb-stats">
+      <div class="good"><span>CCB each month</span><b class="cb-mon"></b></div>
+      <div><span>CCB for the year</span><b class="cb-year"></b></div>
+      <div><span>Reduced by</span><b class="cb-red"></b></div>
+      <div><span>CCB ends near</span><b class="cb-zero"></b></div>
+    </div>
+    <p class="cb-line cb-words"></p>
+    <p class="cb-line cb-kid"></p>
+    <p class="cb-line cb-cdb"></p>
+    <div class="cb-actions"><button type="button" class="btn cb-copy">Copy result</button><button type="button" class="btn secondary cb-csv">Download the steps (CSV)</button></div>
+    <p class="cb-msg" role="status"></p>
+    <details class="panel" open><summary>What the benefit is at other incomes</summary>
+      <div class="cb-wrap"><table><thead><tr><th>Family income</th><th>CCB a year</th><th>a month</th><th>With CDB a month</th></tr></thead><tbody class="cb-body"></tbody></table></div>
+    </details>
+  </section>
+  <p class="cb-fine">Figures for July 2026 to June 2027 (based on your 2025 return): up to $8,157 a year for each child under 6 and $6,883 for each child 6 to 17; reduction starts at an income of $38,237 (7%, 13.5%, 19% or 23% of the excess for 1, 2, 3 or 4+ children) and a second step at $82,847. Child Disability Benefit: up to $3,480 a year per eligible child, reduced by 3.2% (one child) or 5.7% (two or more) of income over $82,847. Source: Canada Revenue Agency, canada.ca "Canada child benefit: How much you can get" and "Child disability benefit", checked 2026-12-05. Provinces add their own benefits, not shown here. This is an estimate: check the official source or the CRA's benefits calculator. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .cb > *, .cb-res > * { min-width: 0; }
+  .cb h2 { margin: 0 0 12px; font-size: 18px; }
+  .cb .panel { padding: 16px; }
+  .cb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .cb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cb input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .cb input:focus { border-color: var(--accent); outline: none; }
+  .cb-hint { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .cb-res { display: grid; gap: 12px; }
+  .cb-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .cb-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .cb-stats span { font-size: 13px; color: var(--muted); }
+  .cb-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .cb-stats .good b { color: var(--good); }
+  .cb-line { margin: 0; font-size: 15px; } .cb-line:empty { display: none; }
+  .cb-actions { display: flex; flex-wrap: wrap; gap: 8px; } .cb-actions .btn { min-height: 44px; }
+  .cb-msg { margin: 0; font-size: 13px; color: var(--muted); } .cb-msg:empty { display: none; }
+  .cb-wrap { overflow-x: auto; }
+  .cb table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .cb th, .cb td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .cb th:first-child, .cb td:first-child { text-align: left; }
+  .cb th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .cb tr.cb-now td { font-weight: 700; }
+  .cb details summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
+  .cb-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) { .cb-stats { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { ccb, zeroPoint, CCB } from '../../lib/money/ccb';
+  import { csv } from '../../lib/money/growth';
+  import { money, num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.cb')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const $ = (n: number) => money(n, 'CAD', 0);
+  const $2 = (n: number) => money(n, 'CAD', 2);
+  let text = '', steps: (string | number)[][] = [];
+  function run() {
+    const inc = num(f('inc').value), u = num(f('u6').value), o = num(f('o6').value), d = num(f('dis').value);
+    const bad = inc < 0 ? 'Income cannot be negative.' : inc > 1e8 ? 'That income is too large to work with.' : [u, o, d].some((v) => v < 0 || v !== Math.floor(v)) ? 'Enter whole numbers of children, 0 or more.' : u + o > 20 ? 'That is a lot of children. Enter 20 or fewer.' : u + o < 1 ? 'Add at least one child under 18 to see the benefit.' : d > u + o ? 'Children with the disability credit cannot be more than the number of children.' : '';
+    q('.cb-err').hidden = !bad; q('.cb-err').textContent = bad; q('.cb-res').hidden = !!bad;
+    if (bad) return;
+    const a = { afni: inc, under6: u, from6: o, disabled: d };
+    const r = ccb(a), z = zeroPoint(a)!;
+    q('.cb-mon').textContent = $2(r.monthly);
+    q('.cb-year').textContent = $(r.annual);
+    q('.cb-red').textContent = $(r.reduction);
+    q('.cb-zero').textContent = $(z);
+    q('.cb-words').innerHTML = `The most your ${r.children === 1 ? 'child' : r.children + ' children'} could bring is <b>${$(r.max)}</b> a year. At an income of ${$(inc)} that is cut by ${$(r.reduction)}${inc > CCB.t1 ? ` (${inc > CCB.t2 ? 'both reduction steps apply' : 'first reduction step'})` : ' (none: income is under ' + $(CCB.t1) + ')'}, leaving <b>${$(r.annual)}</b> a year, or <b>${$2(r.monthly)}</b> a month.`;
+    q('.cb-kid').textContent = [u ? `About ${$(r.perUnder6)} a year for each child under 6.` : '', o ? `About ${$(r.perFrom6)} a year for each child 6 to 17.` : ''].filter(Boolean).join(' ') + ' (The reduction is shared in proportion; the CRA pays one amount for the family.)';
+    q('.cb-cdb').textContent = d > 0 ? `Child Disability Benefit for ${d} child${d > 1 ? 'ren' : ''}: ${$(r.cdb)} a year (${$2(r.cdbMonthly)} a month)${r.cdbReduction ? ', after a reduction of ' + $(r.cdbReduction) : ''}. It is paid on top. Together: ${$2(r.totalMonthly)} a month.` : 'If a child qualifies for the disability tax credit, the Child Disability Benefit adds up to $3,480 a year for each such child (set the box above).';
+    const pts = [30000, 40000, 50000, 60000, 80000, 100000, 120000, 150000, 200000, inc].filter((v, i, ar) => ar.indexOf(v) === i).sort((x, y) => x - y);
+    steps = pts.map((p) => { const s = ccb({ ...a, afni: p }); return [p, Math.round(s.annual), Math.round(s.monthly * 100) / 100, Math.round(s.totalMonthly * 100) / 100]; });
+    q('.cb-body').innerHTML = steps.map((s) => `<tr${s[0] === inc ? ' class="cb-now"' : ''}><td>${$(+s[0])}${s[0] === inc ? ' (yours)' : ''}</td><td>${$(+s[1])}</td><td>${$2(+s[2])}</td><td>${$2(+s[3])}</td></tr>`).join('');
+    text = `Canada Child Benefit ${CCB.year} (2025 income ${$(inc)}, ${r.children} child${r.children > 1 ? 'ren' : ''}): ${$(r.annual)} a year, ${$2(r.monthly)} a month${d ? `; with Child Disability Benefit ${$2(r.totalMonthly)} a month` : ''}. Estimate; source canada.ca, checked 2026-12-05.`;
+  }
+  const say = (m: string) => { q('.cb-msg').textContent = m; };
+  q('.cb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); say('Copied.'); } catch { say('Your browser would not copy. Select the text and copy it.'); } });
+  q('.cb-csv').addEventListener('click', () => csv('ccb-steps.csv', ['Family income', 'CCB a year', 'CCB a month', 'CCB + CDB a month'], steps));
+  root.addEventListener('input', run);
+  run();
+</script>

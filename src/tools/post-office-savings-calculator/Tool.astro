@@ -1,0 +1,126 @@
+---
+// #T1175 Post office savings calculator: MIS, SCSS, NSC, KVP and Time Deposit.
+---
+<div class="tool-ui po">
+  <section class="panel">
+    <h2>Pick a scheme</h2>
+    <div class="po-grid">
+      <label>Scheme
+        <select data-k="s">
+          <option value="mis">Monthly Income Scheme (MIS)</option>
+          <option value="scss">Senior Citizens Savings Scheme (SCSS)</option>
+          <option value="nsc" selected>National Savings Certificate (NSC)</option>
+          <option value="kvp">Kisan Vikas Patra (KVP)</option>
+          <option value="td">Time Deposit (TD)</option>
+        </select>
+      </label>
+      <label>Amount to invest (₹) <input data-k="amt" inputmode="decimal" value="1,00,000" /></label>
+      <label>Interest rate <span class="po-suf"><input data-k="rate" inputmode="decimal" value="7.7" /><i>% a year</i></span></label>
+      <label class="po-td" hidden>Time deposit period
+        <select data-k="td"><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="5" selected>5 years</option></select>
+      </label>
+      <label class="po-jt" hidden>Account type
+        <select data-k="jt"><option value="0" selected>Single (up to Rs 9 lakh)</option><option value="1">Joint (up to Rs 15 lakh)</option></select>
+      </label>
+    </div>
+    <p class="po-desc"></p>
+    <p class="po-src">Rates are the latest notified by the Ministry of Finance (Department of Economic Affairs) and are reset every quarter. We could confirm the rates only from press reports of the 30 September 2026 announcement (unchanged for October to December 2026); the latest notification we could open on dea.gov.in was for January to March 2026. Check the official source (India Post, indiapost.gov.in) and change the rate if needed.</p>
+    <p class="note bad po-err" role="alert" hidden></p>
+  </section>
+  <section class="po-res" aria-live="polite">
+    <div class="po-stats">
+      <div class="po-main"><span class="po-l1"></span><b class="po-v1"></b></div>
+      <div><span>Total interest</span><b class="po-int"></b></div>
+      <div><span>You get back at the end</span><b class="po-mat"></b></div>
+      <div><span>Time</span><b class="po-yrs"></b></div>
+    </div>
+    <p class="po-line po-words"></p>
+    <div class="po-actions"><button type="button" class="btn po-copy">Copy result</button><button type="button" class="btn secondary po-csv">Download the table (CSV)</button></div>
+    <p class="po-msg" role="status"></p>
+    <details class="panel" open><summary class="po-sum">Year by year</summary>
+      <div class="po-wrap"><table><thead><tr><th>Year</th><th>Interest</th><th class="po-bh">Balance</th></tr></thead><tbody class="po-body"></tbody></table></div>
+    </details>
+  </section>
+  <p class="po-fine">Interest is taxable as income, and TDS may be cut above a yearly limit (check the official source). NSC deposits count under section 80C in the old tax regime; the others do not. MIS and SCSS pay interest out, so they give nothing extra at the end beyond your deposit. Premature closure rules and penalties differ by scheme; check the official source. Estimates only, not financial advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .po { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .po > *, .po-res > * { min-width: 0; }
+  .po h2 { margin: 0 0 12px; font-size: 18px; }
+  .po .panel { padding: 16px; }
+  .po-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .po label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .po input, .po select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .po input:focus, .po select:focus { border-color: var(--accent); outline: none; }
+  .po-suf { position: relative; display: block; }
+  .po-suf i { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; color: var(--muted); pointer-events: none; }
+  .po-suf input { padding-right: 84px; }
+  .po-desc, .po-src { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .po-res { display: grid; gap: 12px; }
+  .po-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .po-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .po-stats span { font-size: 13px; color: var(--muted); }
+  .po-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .po-stats .po-main b { color: var(--good); }
+  .po-line { margin: 0; font-size: 15px; } .po-line:empty { display: none; }
+  .po-actions { display: flex; flex-wrap: wrap; gap: 8px; } .po-actions .btn { min-height: 44px; }
+  .po-msg { margin: 0; font-size: 13px; color: var(--muted); } .po-msg:empty { display: none; }
+  .po-wrap { overflow-x: auto; }
+  .po table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .po th, .po td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .po th:first-child, .po td:first-child { text-align: left; }
+  .po th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .po details summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
+  .po-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) { .po-stats { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { calc, limitMessage, SCHEMES, TD_RATES, type Scheme, type Result } from '../../lib/money/post-office';
+  import { csv } from '../../lib/money/growth';
+  import { money, num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.po')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const $ = (n: number) => money(n, 'INR', 0);
+  const DESC: Record<Scheme, string> = {
+    mis: 'Pays interest every month for 5 years and returns your deposit at the end. Limit Rs 9 lakh single, Rs 15 lakh joint; multiples of Rs 1,000.',
+    scss: 'For people aged 60 and over (some earlier retirees at 55 or 50). Pays interest every quarter for 5 years. Limit Rs 30 lakh; multiples of Rs 1,000.',
+    nsc: 'Five years, interest added each year and paid at the end. No upper limit; minimum Rs 1,000, in multiples of Rs 100.',
+    kvp: 'Your money doubles in 115 months (9 years 7 months). No upper limit; minimum Rs 1,000, in multiples of Rs 1,000.',
+    td: 'Fixed deposit at the post office for 1, 2, 3 or 5 years. Interest is worked quarterly and paid yearly. Minimum Rs 1,000, in multiples of Rs 100.',
+  };
+  let res: Result | null = null, text = '', rate0 = '';
+  function setScheme(keepRate = false) {
+    const s = f('s').value as Scheme, info = SCHEMES.find((x) => x.id === s)!;
+    q('.po-td').hidden = s !== 'td'; q('.po-jt').hidden = s !== 'mis';
+    if (!keepRate) f('rate').value = String(s === 'td' ? TD_RATES[Number(f('td').value)] : info.rate);
+    q('.po-desc').textContent = DESC[s];
+  }
+  function run() {
+    const s = f('s').value as Scheme, amt = num(f('amt').value), rate = num(f('rate').value);
+    const bad = !(amt > 0) ? 'Type the amount you want to invest, more than 0.' : !(rate > 0 && rate <= 20) ? 'Enter the interest rate, for example 7.7.' : limitMessage(s, amt, f('jt').value === '1');
+    q('.po-err').hidden = !bad; q('.po-err').textContent = bad; q('.po-res').hidden = !!bad;
+    if (bad) return;
+    const r = (res = calc(s, amt, rate, Number(f('td').value)));
+    const payout = r.count > 0;
+    q('.po-l1').textContent = payout ? `Interest ${r.eachLabel}` : 'Interest earned';
+    q('.po-v1').textContent = payout ? $(r.each) : $(r.interest);
+    q('.po-int').textContent = $(r.interest);
+    q('.po-mat').textContent = $(r.maturity);
+    q('.po-yrs').textContent = s === 'kvp' ? '115 months' : `${r.years} years`;
+    q('.po-bh').textContent = payout ? 'Deposit' : 'Balance';
+    q('.po-sum').textContent = payout ? `Interest paid each year (${r.count} payments in all)` : 'Year by year';
+    q('.po-words').innerHTML = payout ? `Putting in <b>${$(amt)}</b> at ${rate}% pays <b>${$(r.each)}</b> ${r.eachLabel} for ${r.years} years, <b>${$(r.interest)}</b> in all, and you get your <b>${$(amt)}</b> back at the end.` : `<b>${$(amt)}</b> at ${rate}% becomes <b>${$(r.maturity)}</b> ${s === 'kvp' ? 'in 115 months' : `after ${r.years} years`}, an interest of <b>${$(r.interest)}</b>.`;
+    q('.po-body').innerHTML = r.rows.map((x) => `<tr><td>${x.label}</td><td>${$(x.interest)}</td><td>${$(x.balance)}</td></tr>`).join('');
+    text = `${r.info.name}: ${$(amt)} at ${rate}% ${payout ? `pays ${$(r.each)} ${r.eachLabel}` : `matures to ${$(r.maturity)}`}; interest ${$(r.interest)}. Estimate.`;
+  }
+  const say = (m: string) => { q('.po-msg').textContent = m; };
+  q('.po-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); say('Copied.'); } catch { say('Your browser would not copy. Select the text and copy it.'); } });
+  q('.po-csv').addEventListener('click', () => res && csv('post-office.csv', ['Period', 'Interest', 'Balance or deposit'], res.rows.map((x) => [x.label, Math.round(x.interest), Math.round(x.balance)])));
+  f('s').addEventListener('change', () => { setScheme(); run(); });
+  f('td').addEventListener('change', () => { setScheme(); run(); });
+  root.addEventListener('input', run);
+  setScheme(); void rate0; run();
+</script>
