@@ -12,7 +12,7 @@ order: 2046
 icon: clock
 works: offline
 updated: 2026-11-10
-related: [classroom-timer, group-maker, planner]
+related: [classroom-timer, group-maker, planner, typing-test]
 sources:
   - "Default lengths (25 min focus, 5 min short break, long break after 4 sessions) follow the Pomodoro Technique as described by its creator, Francesco Cirillo. The 15 min long break is a common choice within his suggested range. Timer and sounds are fibub's own working."
 flow:
