@@ -1,0 +1,71 @@
+---
+// #T1093 Gitignore maker
+import { ITEMS } from '../../lib/web/gitignore';
+const groups = [...new Set(ITEMS.map((i) => i.group))];
+---
+<div class="tool-ui gi">
+  <section class="panel">
+    <p class="gi-note">Tick everything your project uses. The list updates as you tick.</p>
+    {groups.map((g) => (
+      <fieldset class="gi-set">
+        <legend>{g}</legend>
+        <div class="gi-chips">
+          {ITEMS.filter((i) => i.group === g).map((i) => (
+            <label class="gi-chip"><input type="checkbox" value={i.id} checked={['node', 'macos', 'vscode', 'env'].includes(i.id)} /> <span>{i.label}</span></label>
+          ))}
+        </div>
+      </fieldset>
+    ))}
+    <label class="gi-lab">Your own rules (one per line, optional)
+      <textarea class="gi-extra" rows="3" spellcheck="false" placeholder="notes.txt&#10;/scratch/"></textarea>
+    </label>
+    <label class="gi-chk"><input class="gi-com" type="checkbox" checked /> Add a heading comment above each group</label>
+  </section>
+  <section class="panel">
+    <h2>.gitignore</h2>
+    <textarea class="gi-out" rows="14" readonly spellcheck="false"></textarea>
+    <p class="gi-say" aria-live="polite"></p>
+    <div class="gi-btns"><button class="btn secondary gi-copy" type="button">Copy</button><button class="btn gi-dl" type="button">Download .gitignore</button></div>
+  </section>
+</div>
+
+<style is:inline>
+  .gi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 32px; }
+  .gi h2 { font-size: 19px; margin: 0 0 8px; }
+  .gi-set { border: 0; padding: 0; margin: 12px 0; }
+  .gi-set legend { font-weight: 650; margin-bottom: 6px; }
+  .gi-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gi-chip { display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; box-sizing: border-box; }
+  .gi-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .gi-chip input { width: 18px; height: 18px; }
+  .gi-lab { display: grid; gap: 6px; font-weight: 600; margin-top: 12px; }
+  .gi textarea { font: 14px ui-monospace, Menlo, Consolas, monospace; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .gi-chk { display: flex; gap: 8px; align-items: center; margin-top: 10px; min-height: 44px; }
+  .gi-note, .gi-say { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+  .gi-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .gi-btns .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { buildGitignore } from '../../lib/web/gitignore';
+  const root = document.querySelector('.gi') as HTMLElement;
+  const out = root.querySelector('.gi-out') as HTMLTextAreaElement;
+  const say = root.querySelector('.gi-say') as HTMLElement;
+  const update = () => {
+    const ids = [...root.querySelectorAll<HTMLInputElement>('.gi-chip input:checked')].map((i) => i.value);
+    const r = buildGitignore(ids, (root.querySelector('.gi-extra') as HTMLTextAreaElement).value.split(/\r?\n/), (root.querySelector('.gi-com') as HTMLInputElement).checked);
+    out.value = r.text;
+    say.textContent = r.count ? `${r.count} rules. Save the file as .gitignore in the top folder of your project. It only stops new files being tracked; files Git already tracks need git rm --cached.` : 'Tick at least one box to make a list.';
+  };
+  root.addEventListener('input', update); root.addEventListener('change', update);
+  const btn = root.querySelector('.gi-copy') as HTMLButtonElement;
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(out.value); } catch { out.select(); document.execCommand('copy'); }
+    btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = 'Copy'), 1500);
+  });
+  (root.querySelector('.gi-dl') as HTMLElement).addEventListener('click', () => {
+    const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([out.value], { type: 'text/plain' }));
+    a.href = u; a.download = '.gitignore'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+  });
+  update();
+</script>

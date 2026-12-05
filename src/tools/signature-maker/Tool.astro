@@ -1,0 +1,155 @@
+---
+// #T1099 Signature maker
+import { FONTS } from '../../lib/web/signature';
+---
+<div class="tool-ui sg">
+  <section class="panel">
+    <div class="sg-modes" role="group" aria-label="How to make it">
+      <button type="button" class="sg-mode on" data-mode="draw">Draw</button><button type="button" class="sg-mode" data-mode="type">Type</button>
+    </div>
+
+    <div class="sg-draw">
+      <div class="sg-pad"><canvas class="sg-canvas" aria-label="Signature drawing area. Draw with a finger, pen or mouse."></canvas><span class="sg-hint">Sign here</span></div>
+      <div class="sg-row">
+        <label>Pen width: <b class="sg-v-w"></b><input class="sg-w" type="range" min="1" max="12" value="4" /></label>
+        <button class="btn secondary sg-undo" type="button">Undo</button><button class="btn secondary sg-clear" type="button">Clear</button>
+      </div>
+    </div>
+
+    <div class="sg-type" hidden>
+      <label class="sg-lab">Your name<input class="sg-text" type="text" value="Your Name" maxlength="60" spellcheck="false" autocomplete="off" /></label>
+      <div class="sg-row">
+        <label class="sg-lab">Style<select class="sg-font">{FONTS.map((f) => <option value={f.id}>{f.label}</option>)}</select></label>
+        <label>Size: <b class="sg-v-s"></b><input class="sg-size" type="range" min="40" max="160" value="90" /></label>
+      </div>
+      <label class="sg-chk"><input class="sg-ital" type="checkbox" /> Slant it (italic)</label>
+      <p class="sg-note">Uses handwriting-style fonts already on your device, so the look differs between phones and computers. Nothing is downloaded.</p>
+    </div>
+
+    <div class="sg-row sg-colors" role="group" aria-label="Ink colour">
+      <button type="button" class="sg-sw on" data-c="#111111" style="background:#111111" aria-label="Black ink"></button>
+      <button type="button" class="sg-sw" data-c="#12326b" style="background:#12326b" aria-label="Dark blue ink"></button>
+      <button type="button" class="sg-sw" data-c="#1a4fd6" style="background:#1a4fd6" aria-label="Blue ink"></button>
+      <label class="sg-lab sg-custom">Other <input class="sg-color" type="color" value="#111111" /></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Your signature</h2>
+    <div class="sg-prev"><canvas class="sg-out" aria-label="Signature preview on a transparent background"></canvas></div>
+    <p class="sg-info" aria-live="polite"></p>
+    <div class="sg-row">
+      <label class="sg-lab">PNG size<select class="sg-scale"><option value="1">Small (1×)</option><option value="2" selected>Normal (2×)</option><option value="4">Large (4×)</option></select></label>
+    </div>
+    <div class="sg-btns"><button class="btn sg-png" type="button">Download PNG (see-through)</button><button class="btn secondary sg-svg" type="button">Download SVG</button></div>
+    <p class="sg-note">To put it on a document, open <a href="/documents/sign-pdf/">Sign PDF</a> and add this PNG as your signature. Keep your signature private; anyone who has the file can copy it.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .sg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 32px; }
+  .sg [hidden] { display: none !important; }
+  .sg h2 { font-size: 19px; margin: 0 0 8px; }
+  .sg-modes { display: flex; gap: 8px; margin-bottom: 12px; }
+  .sg-mode { font: inherit; padding: 10px 20px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sg-mode.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+  .sg-pad { position: relative; border: 2px dashed var(--line); border-radius: 10px; background: #fff; }
+  .sg-canvas { display: block; width: 100%; height: 200px; touch-action: none; cursor: crosshair; }
+  .sg-hint { position: absolute; left: 12px; bottom: 8px; font-size: 13px; color: #888; pointer-events: none; }
+  .sg-pad.inked .sg-hint { display: none; }
+  .sg-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
+  .sg-row label { display: grid; gap: 4px; font-weight: 600; min-width: 140px; flex: 1; }
+  .sg-row .btn { min-height: 44px; flex: none; }
+  .sg input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+  .sg input[type=text], .sg select { font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; min-width: 0; }
+  .sg-lab { display: grid; gap: 4px; font-weight: 600; }
+  .sg-chk { display: flex; gap: 8px; align-items: center; min-height: 44px; } .sg-chk input { width: 20px; height: 20px; }
+  .sg-colors { align-items: center; }
+  .sg-sw { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line); cursor: pointer; flex: none; }
+  .sg-sw.on { box-shadow: 0 0 0 3px var(--accent); }
+  .sg-custom { flex: none !important; min-width: 0 !important; display: flex; align-items: center; gap: 8px; } .sg-custom input { width: 44px; height: 44px; padding: 2px; }
+  .sg-note, .sg-info { color: var(--muted); font-size: 14px; }
+  .sg-prev { display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+  .sg-out { max-width: 100%; height: auto; max-height: 220px; }
+  .sg-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .sg-btns .btn { min-height: 48px; }
+</style>
+
+<script>
+  import { FONTS, smoothPath, thin, bounds, svgFromStrokes, svgFromText, validColor, type Stroke, type Pt } from '../../lib/web/signature';
+  const root = document.querySelector('.sg') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const pad = $('.sg-pad'), cv = $<HTMLCanvasElement>('.sg-canvas'), ctx = cv.getContext('2d')!;
+  const out = $<HTMLCanvasElement>('.sg-out'), octx = out.getContext('2d')!;
+  let mode: 'draw' | 'type' = 'draw'; let strokes: Stroke[] = []; let cur: Stroke | null = null; let color = '#111111';
+  let cssW = 300; const cssH = 200;
+  const width = () => Number($<HTMLInputElement>('.sg-w').value);
+  const font = () => FONTS.find((f) => f.id === $<HTMLSelectElement>('.sg-font').value)!.stack;
+  const fontCss = (px: number) => `${$<HTMLInputElement>('.sg-ital').checked ? 'italic ' : ''}${px}px ${font()}`;
+
+  function sizeCanvas() {
+    const dpr = window.devicePixelRatio || 1; cssW = Math.max(200, Math.round(cv.getBoundingClientRect().width || 300));
+    cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); redraw();
+  }
+  function paint(c: CanvasRenderingContext2D, list: Stroke[], k: number) {
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const s of list) { c.strokeStyle = s.color; c.lineWidth = s.w * k; c.stroke(new Path2D(smoothPath(s.pts.map((p) => ({ x: p.x * k, y: p.y * k }))))); }
+  }
+  function redraw() {
+    const dpr = cv.width / cssW; ctx.clearRect(0, 0, cv.width, cv.height); paint(ctx, cur ? [...strokes, cur] : strokes, dpr);
+    pad.classList.toggle('inked', strokes.length > 0 || !!cur); render();
+  }
+  const pos = (e: PointerEvent): Pt => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cssW / r.width, y: (e.clientY - r.top) * cssH / r.height }; };
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { pts: [pos(e)], w: width(), color }; redraw(); });
+  cv.addEventListener('pointermove', (e) => { if (!cur) return; e.preventDefault(); const evs = (e as any).getCoalescedEvents?.() as PointerEvent[] | undefined; for (const ev of evs?.length ? evs : [e]) cur.pts.push(pos(ev)); redraw(); });
+  const end = () => { if (!cur) return; cur.pts = thin(cur.pts); strokes.push(cur); cur = null; redraw(); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+  // Draw the current signature, trimmed, onto a canvas at `k` times its natural size. Returns null when there is nothing yet.
+  function make(k: number): HTMLCanvasElement | null {
+    if (mode === 'draw') {
+      const b = bounds(strokes); if (!b) return null; const padPx = 6;
+      const c = document.createElement('canvas'); c.width = Math.ceil((b.w + padPx * 2) * k); c.height = Math.ceil((b.h + padPx * 2) * k);
+      const g = c.getContext('2d')!; g.translate((-b.x + padPx) * k, (-b.y + padPx) * k); paint(g, strokes, k); return c;
+    }
+    const text = $<HTMLInputElement>('.sg-text').value.trim(); if (!text) return null;
+    const px = Number($<HTMLInputElement>('.sg-size').value); const m = document.createElement('canvas').getContext('2d')!; m.font = fontCss(px);
+    const w = Math.ceil(m.measureText(text).width) + 24; const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(px * 1.6 * k);
+    const g = c.getContext('2d')!; g.scale(k, k); g.font = fontCss(px); g.fillStyle = color; g.textBaseline = 'alphabetic'; g.fillText(text, 12, px * 1.1);
+    // trim to the ink
+    const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null; const p = Math.round(6 * k); const t = document.createElement('canvas'); t.width = x1 - x0 + 1 + p * 2; t.height = y1 - y0 + 1 + p * 2;
+    t.getContext('2d')!.drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, p, p, x1 - x0 + 1, y1 - y0 + 1); return t;
+  }
+  function render() {
+    const c = make(1); const has = !!c;
+    $<HTMLButtonElement>('.sg-png').disabled = !has; $<HTMLButtonElement>('.sg-svg').disabled = !has;
+    if (!c) { out.width = 300; out.height = 80; octx.clearRect(0, 0, 300, 80); octx.fillStyle = '#888'; octx.font = '15px system-ui, sans-serif'; octx.fillText(mode === 'draw' ? 'Draw your signature above.' : 'Type your name above.', 12, 44); $('.sg-info').textContent = ''; return; }
+    const big = make(2)!; out.width = big.width; out.height = big.height; octx.clearRect(0, 0, out.width, out.height); octx.drawImage(big, 0, 0);
+    const k = Number($<HTMLSelectElement>('.sg-scale').value); $('.sg-info').textContent = `PNG will be ${Math.round(c.width * k)} × ${Math.round(c.height * k)} px with a see-through background.`;
+  }
+  function download(blob: Blob, name: string) { const a = document.createElement('a'); const u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
+  $('.sg-png').addEventListener('click', () => { const c = make(Number($<HTMLSelectElement>('.sg-scale').value)); c?.toBlob((b) => b && download(b, 'signature.png'), 'image/png'); });
+  $('.sg-svg').addEventListener('click', () => {
+    let svg: string | null;
+    if (mode === 'draw') svg = svgFromStrokes(strokes);
+    else { const t = $<HTMLInputElement>('.sg-text').value.trim(); const px = Number($<HTMLInputElement>('.sg-size').value); const m = document.createElement('canvas').getContext('2d')!; m.font = fontCss(px); svg = t ? svgFromText(t, font(), px, color, m.measureText(t).width, $<HTMLInputElement>('.sg-ital').checked) : null; }
+    if (svg) download(new Blob([svg], { type: 'image/svg+xml' }), 'signature.svg');
+  });
+  $('.sg-undo').addEventListener('click', () => { strokes.pop(); redraw(); });
+  $('.sg-clear').addEventListener('click', () => { strokes = []; cur = null; redraw(); });
+  function labels() { $('.sg-v-w').textContent = String(width()) + ' px'; $('.sg-v-s').textContent = $<HTMLInputElement>('.sg-size').value + ' px'; }
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.classList.contains('sg-color') && validColor(t.value)) { color = t.value; root.querySelectorAll('.sg-sw').forEach((x) => x.classList.remove('on')); }
+    labels(); render();
+  });
+  root.addEventListener('change', render);
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement; const m = t.closest('.sg-mode') as HTMLElement | null; const sw = t.closest('.sg-sw') as HTMLElement | null;
+    if (m) { mode = m.dataset.mode as 'draw' | 'type'; root.querySelectorAll('.sg-mode').forEach((x) => x.classList.toggle('on', x === m)); ($('.sg-draw') as HTMLElement).hidden = mode !== 'draw'; ($('.sg-type') as HTMLElement).hidden = mode !== 'type'; if (mode === 'draw') sizeCanvas(); render(); }
+    if (sw) { color = sw.dataset.c!; $<HTMLInputElement>('.sg-color').value = color; root.querySelectorAll('.sg-sw').forEach((x) => x.classList.toggle('on', x === sw)); render(); }
+  });
+  window.addEventListener('resize', () => { if (mode === 'draw') sizeCanvas(); });
+  labels(); sizeCanvas();
+</script>
