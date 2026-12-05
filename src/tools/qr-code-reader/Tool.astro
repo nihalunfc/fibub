@@ -1,0 +1,152 @@
+---
+// #T1137 QR and barcode reader. Browser BarcodeDetector first, then jsQR (Apache-2.0) loaded with import(). Camera frames are never recorded or sent.
+---
+<div class="tool-ui qr">
+  <label class="qr-drop">
+    <input class="qr-input visually-hidden" type="file" accept="image/*" />
+    <strong>Choose a photo or screenshot</strong>
+    <span>or drop it here. It stays on this device.</span>
+  </label>
+  <div class="qr-cam">
+    <button type="button" class="btn qr-start">Start camera</button>
+    <button type="button" class="btn secondary qr-stop" hidden>Stop camera</button>
+  </div>
+  <video class="qr-video" playsinline muted hidden></video>
+  <canvas class="qr-work" hidden></canvas>
+  <p class="qr-say" aria-live="polite"></p>
+
+  <section class="panel qr-res" hidden aria-live="polite">
+    <p class="qr-kind"></p>
+    <dl class="qr-fields"></dl>
+    <p class="qr-raw-l">Text in the code</p>
+    <pre class="qr-raw"></pre>
+    <div class="qr-warns"></div>
+    <div class="qr-btns">
+      <button type="button" class="btn qr-copy">Copy text</button>
+      <button type="button" class="btn secondary qr-open" hidden>Open link...</button>
+    </div>
+    <div class="qr-confirm" hidden>
+      <p><b>Before you open this link</b></p>
+      <p class="qr-cs"></p>
+      <ul class="qr-cw"></ul>
+      <p>Only open it if you expected it and trust the site. Never type passwords or card numbers on a page you reached by scanning an unknown code.</p>
+      <a class="btn qr-go" target="_blank" rel="noopener noreferrer nofollow">Open anyway</a>
+    </div>
+  </section>
+  <p class="qr-fine">Pictures and camera frames are read on this page only: nothing is uploaded, recorded or saved.</p>
+</div>
+
+<style is:inline>
+  .qr { display: grid; gap: 12px; margin-bottom: 32px; }
+  .qr-drop { display: grid; gap: 6px; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .qr-drop:focus-within, .qr-drop.over { border-color: var(--accent); }
+  .qr-drop span { font-size: 14px; color: var(--muted); }
+  .qr-cam, .qr-btns { display: flex; gap: 8px; flex-wrap: wrap; } .qr .btn { min-height: 44px; }
+  .qr-video { width: 100%; max-height: 60vh; border-radius: 10px; background: #000; } .qr-video[hidden], .qr-work[hidden], .qr-res[hidden], .qr-confirm[hidden], .qr-cam [hidden] { display: none; }
+  .qr .panel { padding: 16px; display: grid; gap: 10px; }
+  .qr p { margin: 0; } .qr-say { color: #b91c1c; font-size: 14px; } .qr-fine, .qr-raw-l { font-size: 14px; color: var(--muted); }
+  .qr-kind { font-weight: 700; font-size: 18px; }
+  .qr-fields { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 15px; } .qr-fields dt { color: var(--muted); } .qr-fields dd { margin: 0; overflow-wrap: anywhere; }
+  .qr-raw { margin: 0; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  .qr-warns p { padding: 8px 10px; border-left: 3px solid #b45309; background: var(--surface); font-size: 14px; margin-bottom: 6px; }
+  .qr-confirm { border: 2px solid #b45309; border-radius: 10px; padding: 12px; display: grid; gap: 8px; font-size: 14px; } .qr-confirm ul { margin: 0; padding-left: 20px; }
+  .qr-go { display: inline-flex; align-items: center; justify-self: start; text-decoration: none; }
+</style>
+
+<script>
+  import { classify, linkWarnings } from '../../lib/qr/classify';
+  const root = document.querySelector('.qr') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  const video = $<HTMLVideoElement>('.qr-video'), work = $<HTMLCanvasElement>('.qr-work');
+  let detector: any = null, stream: MediaStream | null = null, timer = 0, jsqr: any = null, scanning = false;
+
+  async function getDetector() {
+    if (detector !== null) return detector;
+    detector = false;
+    try {
+      const BD = (window as any).BarcodeDetector;
+      if (BD) { const f: string[] = await BD.getSupportedFormats(); if (f.length) detector = new BD({ formats: f }); }
+    } catch { detector = false; }
+    return detector;
+  }
+  async function readSource(src: CanvasImageSource, w: number, h: number): Promise<string | null> {
+    const d = await getDetector();
+    if (d) { try { const r = await d.detect(src); if (r && r.length && r[0].rawValue) return r[0].rawValue as string; } catch { /* fall back */ } }
+    jsqr = jsqr || (await import('jsqr')).default;
+    for (const maxSide of [1600, 800, 400]) {
+      const s = Math.min(1, maxSide / Math.max(w, h)), cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
+      work.width = cw; work.height = ch;
+      const x = work.getContext('2d', { willReadFrequently: true })!; x.drawImage(src, 0, 0, cw, ch);
+      const code = jsqr(x.getImageData(0, 0, cw, ch).data, cw, ch, { inversionAttempts: 'attemptBoth' });
+      if (code && code.data) return code.data as string;
+      if (s === 1 && maxSide >= Math.max(w, h) && maxSide < 800) break;
+    }
+    return null;
+  }
+
+  function show(text: string) {
+    const p = classify(text);
+    $('.qr-res').hidden = false; $('.qr-confirm').hidden = true;
+    $('.qr-kind').textContent = p.label;
+    const dl = $('.qr-fields'); dl.innerHTML = '';
+    p.fields.forEach(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); });
+    $('.qr-raw').textContent = text;
+    const warns = $('.qr-warns'); warns.innerHTML = '';
+    const open = $('.qr-open'); open.hidden = !(p.kind === 'url' && p.url);
+    if (p.kind === 'url' && p.url) {
+      const w = linkWarnings(p.url);
+      (open as any)._url = p.url; (open as any)._warns = w; (open as any)._host = p.host;
+      w.forEach((t) => { const el = document.createElement('p'); el.textContent = t; warns.appendChild(el); });
+    }
+    if (p.kind === 'unsafe') { const el = document.createElement('p'); el.textContent = 'This code holds a script or file address. It is shown as text only and will not be opened.'; warns.appendChild(el); }
+    if (p.kind === 'wifi') { const el = document.createElement('p'); el.textContent = 'Only join a Wi-Fi network you trust. Join it from your phone or computer settings; this page does not connect for you.'; warns.appendChild(el); }
+    ($('.qr-copy') as any)._text = text;
+    $('.qr-res').scrollIntoView({ block: 'nearest' });
+  }
+
+  async function fromFile(f: File) {
+    const say = $('.qr-say'); say.textContent = ''; $('.qr-res').hidden = true;
+    let bmp: ImageBitmap;
+    try { bmp = await createImageBitmap(f); } catch { say.textContent = 'That is not a picture this browser can open. Try a JPG or PNG.'; return; }
+    say.textContent = 'Reading...';
+    const t = await readSource(bmp, bmp.width, bmp.height);
+    if (!t) { say.textContent = 'No QR code or barcode found. Try a sharper, closer picture with the whole code in view and some empty space around it.'; return; }
+    say.textContent = ''; show(t);
+  }
+  $('.qr-input').addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) fromFile(f); (e.target as HTMLInputElement).value = ''; });
+  const drop = $('.qr-drop');
+  ['dragover', 'dragenter'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) fromFile(f); });
+
+  function stop() {
+    clearInterval(timer); scanning = false;
+    stream?.getTracks().forEach((t) => t.stop()); stream = null; video.srcObject = null;
+    video.hidden = true; $('.qr-stop').hidden = true; $('.qr-start').hidden = false;
+  }
+  $('.qr-start').addEventListener('click', async () => {
+    const say = $('.qr-say'); say.textContent = ''; $('.qr-res').hidden = true;
+    if (!navigator.mediaDevices?.getUserMedia) { say.textContent = 'This browser cannot use the camera here. Choose a photo instead.'; return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
+    catch (e: any) { say.textContent = e?.name === 'NotAllowedError' ? 'Camera permission was refused. Allow the camera in your browser settings, or choose a photo instead.' : 'No camera could be started. Is one connected and free? You can choose a photo instead.'; return; }
+    video.srcObject = stream; video.hidden = false; $('.qr-stop').hidden = false; $('.qr-start').hidden = true;
+    await video.play().catch(() => {}); say.textContent = 'Point the camera at a code and hold still.';
+    timer = window.setInterval(async () => {
+      if (scanning || !video.videoWidth) return; scanning = true;
+      try { const t = await readSource(video, video.videoWidth, video.videoHeight); if (t) { stop(); say.textContent = ''; show(t); } } finally { scanning = false; }
+    }, 300);
+  });
+  $('.qr-stop').addEventListener('click', () => { stop(); $('.qr-say').textContent = ''; });
+  window.addEventListener('pagehide', stop);
+
+  $('.qr-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(($('.qr-copy') as any)._text || ''); $('.qr-copy').textContent = 'Copied'; } catch { /* ignore */ } setTimeout(() => ($('.qr-copy').textContent = 'Copy text'), 1500); });
+  $('.qr-open').addEventListener('click', () => {
+    const o = $('.qr-open') as any; const box = $('.qr-confirm'); box.hidden = false;
+    $('.qr-cs').textContent = `You are about to leave fibub for: ${o._host}`;
+    const ul = $('.qr-cw'); ul.innerHTML = '';
+    const ws: string[] = o._warns.length ? o._warns : ['Nothing unusual in the address itself, but that does not make the page safe.'];
+    ws.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    ($('.qr-go') as HTMLAnchorElement).href = o._url;
+    box.scrollIntoView({ block: 'nearest' });
+  });
+</script>

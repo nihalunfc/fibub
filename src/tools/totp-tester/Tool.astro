@@ -1,0 +1,143 @@
+---
+// #T1131 2FA code tester. The maths is in src/lib/sec/otp.ts (Web Crypto). Nothing is sent anywhere.
+---
+<div class="tool-ui tt">
+  <section class="panel">
+    <p class="tt-warn">For testing your own setup. Never paste the secret of a real account on a shared computer.</p>
+    <label>Secret (Base32) or otpauth:// link
+      <input class="tt-secret" type="text" spellcheck="false" autocomplete="off" value="GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" />
+    </label>
+    <div class="tt-grid">
+      <label>Method
+        <select class="tt-type"><option value="totp">Time-based (TOTP)</option><option value="hotp">Counter-based (HOTP)</option></select>
+      </label>
+      <label>Hash
+        <select class="tt-algo"><option value="SHA-1">SHA-1 (most apps)</option><option value="SHA-256">SHA-256</option><option value="SHA-512">SHA-512</option></select>
+      </label>
+      <label>Digits
+        <select class="tt-digits"><option value="6">6</option><option value="8">8</option></select>
+      </label>
+      <label class="tt-pw">Step (seconds)
+        <select class="tt-period"><option value="30">30</option><option value="60">60</option></select>
+      </label>
+      <label class="tt-cw" hidden>Counter
+        <input class="tt-counter" type="number" min="0" step="1" value="0" />
+      </label>
+    </div>
+    <label class="tt-fw">Test at a fixed Unix time (optional, blank = now)
+      <input class="tt-fixed" type="number" min="0" step="1" placeholder="e.g. 59" />
+    </label>
+  </section>
+
+  <section class="panel">
+    <p class="tt-say" aria-live="polite"></p>
+    <p class="tt-code" aria-live="polite">------</p>
+    <div class="tt-bar" role="progressbar" aria-label="Time left in this step"><span class="tt-fill"></span></div>
+    <p class="tt-left"></p>
+    <p class="tt-next"></p>
+    <div class="tt-btns"><button type="button" class="btn tt-copy">Copy code</button></div>
+    <p class="tt-working"></p>
+  </section>
+
+  <section class="panel">
+    <label>Check a code you were given
+      <input class="tt-check" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 287082" />
+    </label>
+    <p class="tt-result" aria-live="polite"></p>
+  </section>
+  <p class="tt-fine">Codes are worked out on this page with your browser's crypto. Nothing is sent or kept.</p>
+</div>
+
+<style is:inline>
+  .tt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tt .panel { padding: 16px; display: grid; gap: 10px; }
+  .tt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tt label[hidden] { display: none; }
+  .tt input, .tt select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .tt .tt-secret { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+  .tt input:focus, .tt select:focus { border-color: var(--accent); outline: none; }
+  .tt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tt-warn { margin: 0; padding: 8px 10px; border-left: 3px solid #b45309; background: var(--surface); font-size: 14px; }
+  .tt-code { margin: 0; font: 700 40px/1.1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; word-break: break-all; }
+  .tt-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .tt-fill { display: block; height: 100%; width: 0; background: var(--accent); }
+  .tt p { margin: 0; }
+  .tt-left, .tt-next, .tt-working, .tt-fine { font-size: 14px; color: var(--muted); }
+  .tt-result.ok { color: #15803d; font-weight: 600; }
+  .tt-result.bad, .tt-say { color: #b91c1c; }
+  .tt-btns .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { base32Decode, hotp, totpCounter, parseOtpAuth, type Algo } from '../../lib/sec/otp';
+  const root = document.querySelector('.tt') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLInputElement;
+  const [secretEl, typeEl, algoEl, digitsEl, periodEl, counterEl, fixedEl, checkEl] =
+    ['.tt-secret', '.tt-type', '.tt-algo', '.tt-digits', '.tt-period', '.tt-counter', '.tt-fixed', '.tt-check'].map($);
+  const T = (s: string) => root.querySelector(s) as HTMLElement;
+  let token = 0, current = '';
+
+  const now = () => (fixedEl.value.trim() !== '' && Number(fixedEl.value) >= 0 ? Math.floor(Number(fixedEl.value)) : Math.floor(Date.now() / 1000));
+
+  async function update() {
+    const my = ++token;
+    const raw = secretEl.value.trim();
+    const uri = parseOtpAuth(raw);
+    if (uri) {
+      secretEl.value = uri.secret;
+      typeEl.value = uri.type; algoEl.value = uri.algo; digitsEl.value = String(uri.digits); periodEl.value = String(uri.period === 60 ? 60 : 30);
+      counterEl.value = String(uri.counter);
+    }
+    const isT = typeEl.value === 'totp';
+    T('.tt-pw').hidden = !isT; T('.tt-cw').hidden = isT; T('.tt-fw').hidden = !isT;
+    const say = T('.tt-say'); say.textContent = '';
+    const key = base32Decode(secretEl.value);
+    if (!secretEl.value.trim()) { say.textContent = 'Paste a secret to see its code.'; current = ''; T('.tt-code').textContent = '------'; T('.tt-left').textContent = ''; T('.tt-next').textContent = ''; T('.tt-working').textContent = ''; T('.tt-result').textContent = ''; return; }
+    if (!key || key.length === 0) { say.textContent = 'That is not a Base32 secret. It uses the letters A to Z and the digits 2 to 7 only.'; current = ''; T('.tt-code').textContent = '------'; return; }
+    const algo = algoEl.value as Algo, digits = Number(digitsEl.value), period = Number(periodEl.value);
+    const t = now();
+    const ctr = isT ? totpCounter(t, period) : Math.max(0, Math.floor(Number(counterEl.value) || 0));
+    const code = await hotp(key, ctr, algo, digits);
+    if (my !== token) return;
+    current = code;
+    T('.tt-code').textContent = code;
+    if (isT) {
+      const left = period - (t % period);
+      (T('.tt-fill') as HTMLElement).style.width = `${(left / period) * 100}%`;
+      T('.tt-left').textContent = `Changes in ${left} second${left === 1 ? '' : 's'}.`;
+      const nx = await hotp(key, ctr + 1, algo, digits);
+      if (my !== token) return;
+      T('.tt-next').textContent = `Next code: ${nx}`;
+      T('.tt-working').textContent = `Working: Unix time ${t} ÷ ${period} s = step ${ctr}, then HMAC-${algo.replace('SHA-', 'SHA')} of that step with your secret (${key.length} bytes), cut down to ${digits} digits.`;
+    } else {
+      (T('.tt-fill') as HTMLElement).style.width = '0';
+      T('.tt-left').textContent = 'Counter-based codes only change when the counter goes up.';
+      T('.tt-next').textContent = `Next code (counter ${ctr + 1}): ${await hotp(key, ctr + 1, algo, digits)}`;
+      T('.tt-working').textContent = `Working: HMAC-${algo.replace('SHA-', 'SHA')} of counter ${ctr} with your secret (${key.length} bytes), cut down to ${digits} digits.`;
+    }
+    // Check box: window of one step either side
+    const res = T('.tt-result'); res.className = 'tt-result';
+    const typed = checkEl.value.replace(/\s/g, '');
+    if (!typed) { res.textContent = ''; return; }
+    if (!/^\d+$/.test(typed) || typed.length !== digits) { res.textContent = `Type the ${digits} digit code.`; res.classList.add('bad'); return; }
+    for (const d of [0, -1, 1]) {
+      if (ctr + d < 0) continue;
+      if (typed === (d === 0 ? code : await hotp(key, ctr + d, algo, digits))) {
+        if (my !== token) return;
+        res.textContent = d === 0 ? 'Match: this is the current code.' : d < 0 ? 'Match: it is the code from the step before (the window allows it).' : 'Match: it is the code from the step after (the window allows it).';
+        res.classList.add('ok'); return;
+      }
+    }
+    if (my !== token) return;
+    res.textContent = 'No match in this step or the one either side. Check the secret, hash, digits, step and the clock.'; res.classList.add('bad');
+  }
+
+  [secretEl, typeEl, algoEl, digitsEl, periodEl, counterEl, fixedEl, checkEl].forEach((e) => { e.addEventListener('input', update); e.addEventListener('change', update); });
+  T('.tt-copy').addEventListener('click', async () => {
+    if (!current) return;
+    try { await navigator.clipboard.writeText(current); T('.tt-copy').textContent = 'Copied'; } catch { T('.tt-copy').textContent = current; }
+    setTimeout(() => (T('.tt-copy').textContent = 'Copy code'), 1500);
+  });
+  setInterval(() => { if (document.activeElement !== secretEl) update(); }, 1000);
+  update();
+</script>

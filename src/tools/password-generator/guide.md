@@ -12,7 +12,7 @@ order: 2053
 icon: lock
 works: offline
 updated: 2026-11-10
-related: [password-strength, hash-checker, uuid-generator, text-encryption]
+related: [password-strength, hash-checker, uuid-generator, text-encryption, totp-tester]
 sources:
   - "Random numbers from the Web Crypto API (crypto.getRandomValues), with rejection sampling so every character is equally likely. Entropy is the base-2 logarithm of the number of possible passwords. fibub's own working."
   - "Passphrases use a short list of 618 plain English words written for fibub (no outside word list), so each word is log2(618) = 9.27 bits; a PIN digit is log2(10) = 3.32 bits. Example attack time uses 10 billion guesses a second, a round example figure, not a measurement."
