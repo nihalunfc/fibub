@@ -1,5 +1,6 @@
 ---
 name: Budget planner
+related: [emergency-fund-calculator]
 num: 10
 shelf: money
 section: budgeting

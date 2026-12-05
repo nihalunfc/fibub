@@ -12,7 +12,7 @@ order: 1762
 icon: ruler
 works: offline
 updated: 2026-11-10
-related: [paper-sizes, page-numbers, organise-pdf]
+related: [paper-sizes, page-numbers, organise-pdf, handwriting-worksheet-maker]
 sources:
   - "Line gaps are common school values: 8.7 mm wide, 7.1 mm college and 6.4 mm narrow ruling. Grids are fibub's own drawings."
 flow:

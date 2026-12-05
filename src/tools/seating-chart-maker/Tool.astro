@@ -1,0 +1,171 @@
+---
+// #T1158 Seating chart maker: tables, guest list, drag or tap to seat, keep-apart pairs, print and PDF.
+---
+<div class="tool-ui scm">
+  <section class="panel">
+    <div class="scm-grid">
+      <label class="scm-wide">Event name <input data-k="title" value="Seating chart" maxlength="80" /></label>
+      <label>Number of tables <input data-k="tables" inputmode="numeric" value="3" /></label>
+      <label>Seats per table <input data-k="seats" inputmode="numeric" value="6" /></label>
+      <label>Table shape <select data-k="shape"><option value="round">Round</option><option value="long">Long</option></select></label>
+      <label>Paper <select data-k="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+      <label class="scm-wide">Guests, one per line (add " | group" to keep a family or team together)
+        <textarea data-k="guests" rows="7">Asha | Family
+Ben | Family
+Chloe | Friends
+Dev | Friends
+Elena | Work
+Farid | Work
+Grace | Friends
+Hiro</textarea></label>
+      <label class="scm-wide">Keep apart, one pair per line (for example Asha + Dev)
+        <textarea data-k="apart" rows="2"></textarea></label>
+    </div>
+    <p class="scm-row"><button type="button" class="btn scm-auto">Seat everyone automatically</button> <button type="button" class="btn secondary scm-clear">Empty all seats</button></p>
+    <p class="scm-help">Automatic seating keeps each group together and keeps "keep apart" pairs at different tables when it can. Then move people by hand: drag a name to a seat, or tap a name and then tap a seat (best on phones). Tap a seated name and then another seat to swap, or tap an empty selection to send it back.</p>
+  </section>
+  <section class="scm-res" aria-live="polite">
+    <p class="scm-msg" hidden></p>
+    <p class="scm-line"></p>
+    <div class="scm-pool"><h3>Not seated yet</h3><div class="scm-chips"></div></div>
+    <div class="scm-tables"></div>
+    <details class="scm-more"><summary>Guest list A to Z with table numbers</summary><ol class="scm-az"></ol></details>
+    <div class="scm-actions"><button type="button" class="btn scm-pdf">Download PDF</button> <button type="button" class="btn secondary scm-print">Print</button> <button type="button" class="btn secondary scm-copy">Copy as table</button> <span class="scm-ok" hidden>Copied</span></div>
+    <p class="scm-warn" hidden></p>
+  </section>
+  <section class="panel scm-keep">
+    <label class="scm-chk"><input type="checkbox" class="scm-save" /> Remember this plan on this device</label>
+    <p class="scm-help">Off by default. When ticked, your guest names and seating are kept in this browser only and never sent anywhere. <button type="button" class="btn secondary scm-forget">Clear remembered plan</button></p>
+  </section>
+</div>
+
+<style is:inline>
+  .scm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .scm > *, .scm-res > * { min-width: 0; }
+  .scm .panel { padding: 16px; }
+  .scm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .scm-wide { grid-column: 1 / -1; }
+  .scm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scm input:not([type=checkbox]), .scm select, .scm textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .scm input:focus, .scm select:focus, .scm textarea:focus { border-color: var(--accent); outline: none; }
+  .scm-row { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .scm-help { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .scm-msg, .scm-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .scm-warn.bad { border-color: var(--bad, #b3261e); }
+  .scm-line { margin: 0; font-size: 15px; }
+  .scm h3 { margin: 0 0 6px; font-size: 15px; }
+  .scm-chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; border: 1px dashed var(--line); border-radius: 10px; padding: 6px; }
+  .scm-chip, .scm-seat { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); padding: 8px 12px; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
+  .scm-chip.sel, .scm-seat.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .scm-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+  .scm-t { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
+  .scm-t.over { border-color: var(--accent); }
+  .scm-t h4 { margin: 0 0 6px; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .scm-t svg { width: 70px; height: 40px; flex: none; }
+  .scm-seats { display: grid; gap: 4px; }
+  .scm-seat { border-radius: 10px; width: 100%; display: flex; gap: 8px; }
+  .scm-seat i { font-style: normal; color: var(--muted); min-width: 1.4em; }
+  .scm-seat.sel i { color: #fff; }
+  .scm-seat.empty { color: var(--muted); border-style: dashed; }
+  .scm-seat.clash { border-color: var(--bad, #b3261e); }
+  .scm-more summary { cursor: pointer; color: var(--accent); }
+  .scm-az { columns: 2 200px; font-size: 14px; padding-left: 22px; }
+  .scm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .scm-chk { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; font-size: 15px !important; }
+  .scm-chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+  @media print { .scm .panel, .scm-actions, .scm-pool, .scm-line, .scm-more { display: none !important; } .scm-t { break-inside: avoid; } }
+</style>
+
+<script>
+  import { parseGuests, parseApart, emptyPlan, resize, seated, conflicts, autoSeat, alphabetical, type Plan, type Guest } from '../../lib/docs/seating';
+  const KEY = 'fibub-seating-v1';
+  const root = document.querySelector<HTMLElement>('.scm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const save = q<HTMLInputElement>('.scm-save');
+  let plan: Plan = emptyPlan(3, 6), guests: Guest[] = [], apart: [number, number][] = [], sel: { g: number } | null = null;
+  const num = (k: string, d: number, lo: number, hi: number) => { const v = Math.round(parseFloat(f(k).value)); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  const fields = ['title', 'tables', 'seats', 'shape', 'paper', 'guests', 'apart'];
+  function persist() {
+    if (!save.checked) return;
+    try { localStorage.setItem(KEY, JSON.stringify({ f: Object.fromEntries(fields.map((k) => [k, f(k).value])), plan })); } catch { /* full */ }
+  }
+  try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); fields.forEach((k) => { if (typeof d.f?.[k] === 'string') f(k).value = d.f[k].slice(0, 20000); }); if (Array.isArray(d.plan?.tables)) plan = { tables: d.plan.tables.slice(0, 100).map((t: unknown) => (Array.isArray(t) ? t.slice(0, 100).map((x) => (Number.isInteger(x) ? x : null)) : [])) }; save.checked = true; } } catch { /* ignore */ }
+  const svgFor = (shape: string, n: number) => {
+    if (shape === 'round') { let d = ''; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; d += `<circle cx="${35 + 27 * Math.cos(a)}" cy="${20 + 15 * Math.sin(a)}" r="2.5" />`; } return `<svg viewBox="0 0 70 40" aria-hidden="true"><ellipse cx="35" cy="20" rx="20" ry="10" fill="none" stroke="currentColor"/>${d}</svg>`; }
+    let d = ''; const top = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const t = i < top; const k = t ? i : i - top, c = t ? top : n - top; d += `<circle cx="${8 + ((k + 0.5) / c) * 54}" cy="${t ? 6 : 34}" r="2.5" />`; }
+    return `<svg viewBox="0 0 70 40" aria-hidden="true"><rect x="6" y="12" width="58" height="16" fill="none" stroke="currentColor"/>${d}</svg>`;
+  };
+  const where = (g: number) => { for (let t = 0; t < plan.tables.length; t++) { const s = plan.tables[t].indexOf(g); if (s >= 0) return [t, s] as const; } return null; };
+  function place(g: number, t: number, s: number) {
+    const from = where(g), other = plan.tables[t][s];
+    if (from) plan.tables[from[0]][from[1]] = other; // swap (or empty the old seat)
+    plan.tables[t][s] = g; sel = null; render();
+  }
+  function render() {
+    const msg = q('.scm-msg'); msg.hidden = true;
+    const T = num('tables', 3, 0, 100), S = num('seats', 6, 0, 100);
+    guests = parseGuests(f('guests').value).slice(0, 1000);
+    plan = resize(plan, T, S, guests.length); apart = parseApart(f('apart').value, guests);
+    const pool = q('.scm-chips'), tables = q('.scm-tables'); pool.replaceChildren(); tables.replaceChildren(); q('.scm-az').replaceChildren(); q('.scm-line').textContent = '';
+    if (!(parseFloat(f('tables').value) >= 1) || !(parseFloat(f('seats').value) >= 1)) { msg.textContent = 'Enter at least 1 table and 1 seat per table.'; msg.hidden = false; return; }
+    if (T * S > 2000) { msg.textContent = 'That is more than 2,000 seats; try fewer tables.'; msg.hidden = false; return; }
+    if (!guests.length) { msg.textContent = 'Type at least one guest name, one per line.'; msg.hidden = false; return; }
+    const done = seated(plan), cl = conflicts(plan, apart), cs = new Set(cl.flatMap(([a, b]) => [a, b]));
+    guests.forEach((g, i) => {
+      if (done.has(i)) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'scm-chip' + (sel?.g === i ? ' sel' : ''); b.textContent = g.name + (g.group ? ` (${g.group})` : ''); b.draggable = true;
+      b.addEventListener('click', () => { sel = sel?.g === i ? null : { g: i }; render(); });
+      b.addEventListener('dragstart', (e) => e.dataTransfer?.setData('text/plain', String(i)));
+      pool.append(b);
+    });
+    if (!pool.children.length) pool.textContent = 'Everyone has a seat.';
+    plan.tables.forEach((t, ti) => {
+      const card = document.createElement('div'); card.className = 'scm-t';
+      const h = document.createElement('h4'); h.innerHTML = `<span>Table ${ti + 1} (${t.filter((x) => x !== null).length}/${t.length})</span>${svgFor(f('shape').value, t.length)}`; card.append(h);
+      const list = document.createElement('div'); list.className = 'scm-seats';
+      t.forEach((g, si) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'scm-seat' + (g === null ? ' empty' : '') + (g !== null && sel?.g === g ? ' sel' : '') + (g !== null && cs.has(g) && cl.some(([a, c, tt]) => tt === ti && (a === g || c === g)) ? ' clash' : '');
+        b.innerHTML = '<i></i><span></span>'; b.querySelector('i')!.textContent = String(si + 1); b.querySelector('span')!.textContent = g === null ? 'empty seat' : guests[g].name;
+        b.draggable = g !== null;
+        b.addEventListener('dragstart', (e) => { if (g !== null) e.dataTransfer?.setData('text/plain', String(g)); });
+        b.addEventListener('dragover', (e) => e.preventDefault());
+        b.addEventListener('drop', (e) => { e.preventDefault(); const v = parseInt(e.dataTransfer?.getData('text/plain') ?? '', 10); if (Number.isInteger(v) && v >= 0 && v < guests.length) place(v, ti, si); });
+        b.addEventListener('click', () => {
+          if (sel) place(sel.g, ti, si);
+          else if (g !== null) { sel = { g }; render(); }
+        });
+        list.append(b);
+      });
+      card.append(list); tables.append(card);
+    });
+    pool.addEventListener('dragover', (e) => e.preventDefault());
+    pool.addEventListener('drop', (e) => { e.preventDefault(); const v = parseInt((e as DragEvent).dataTransfer?.getData('text/plain') ?? '', 10); const w = Number.isInteger(v) ? where(v) : null; if (w) { plan.tables[w[0]][w[1]] = null; render(); } });
+    pool.onclick = (e) => { if (e.target === pool && sel && where(sel.g)) { const w = where(sel.g)!; plan.tables[w[0]][w[1]] = null; sel = null; render(); } };
+    const seatsAll = T * S, left = guests.length - done.size;
+    q('.scm-line').textContent = `${guests.length} guests, ${seatsAll} seats, ${done.size} seated` + (left ? `, ${left} still to seat.` : '.') + (guests.length > seatsAll ? ` You need ${guests.length - seatsAll} more seats.` : '');
+    const w = q('.scm-warn'); w.hidden = !cl.length; w.className = 'scm-warn bad';
+    if (cl.length) w.textContent = 'Keep apart: ' + cl.map(([a, b, t]) => `${guests[a].name} and ${guests[b].name} are both at table ${t + 1}`).join('; ') + '.';
+    q('.scm-az').innerHTML = ''; alphabetical(plan, guests).forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.name}: ${r.table ? 'table ' + r.table : 'not seated'}`; q('.scm-az').append(li); });
+    persist();
+  }
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).classList.contains('scm-save')) return; sel = null; render(); });
+  save.addEventListener('change', () => { if (save.checked) persist(); else try { localStorage.removeItem(KEY); } catch { /* ignore */ } });
+  q('.scm-forget').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } save.checked = false; });
+  q('.scm-auto').addEventListener('click', () => { const r = autoSeat(plan, guests, apart); plan = r.plan; render(); if (r.left) { const m = q('.scm-msg'); m.textContent = `${r.left} guest${r.left === 1 ? '' : 's'} could not be seated: add tables or seats.`; m.hidden = false; } });
+  q('.scm-clear').addEventListener('click', () => { plan = emptyPlan(plan.tables.length, plan.tables[0]?.length ?? 0); sel = null; render(); });
+  q('.scm-print').addEventListener('click', () => window.print());
+  q('.scm-copy').addEventListener('click', async () => {
+    const rows = [['Guest', 'Table'], ...alphabetical(plan, guests).map((r) => [r.name, r.table ? String(r.table) : ''])].map((r) => r.join('\t')).join('\n');
+    try { await navigator.clipboard.writeText(rows); } catch { /* ignore */ } const ok = q('.scm-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500);
+  });
+  q('.scm-pdf').addEventListener('click', async () => {
+    if (!guests.length) return;
+    const { seatingPdf } = await import('../../lib/docs/seating');
+    const { bytes, lost } = await seatingPdf(f('title').value, plan, guests, f('paper').value as 'a4' | 'letter');
+    const w = q('.scm-warn'); if (lost.length) { w.hidden = false; w.className = 'scm-warn'; w.textContent = `These characters can't be shown in the PDF and were left out: ${lost.slice(0, 12).join(' ')}.`; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' })); a.download = 'seating-chart.pdf';
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  render();
+</script>

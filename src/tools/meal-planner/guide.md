@@ -12,7 +12,7 @@ order: 2018
 icon: calendar
 works: offline
 updated: 2026-11-10
-related: [recipe-scaler, ingredient-swaps, planner, roast-time]
+related: [recipe-scaler, ingredient-swaps, planner, roast-time, grocery-list-maker]
 sources:
   - "fibub's own working. The shopping list adds amounts only when the unit is the same; aisle groups are matched from common ingredient words."
 flow:
