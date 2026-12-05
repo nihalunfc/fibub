@@ -1,0 +1,182 @@
+---
+// #T1159 Tournament bracket maker: single or double elimination and round robin, with results that advance.
+---
+<div class="tool-ui tbm">
+  <section class="panel">
+    <div class="tbm-grid">
+      <label class="tbm-wide">Teams or players, one per line (best seed first)
+        <textarea data-k="names" rows="8">Lions
+Tigers
+Bears
+Wolves
+Eagles
+Sharks
+Hawks
+Foxes</textarea></label>
+      <label>Format <select data-k="fmt"><option value="single">Single elimination</option><option value="double">Double elimination</option><option value="rr">Round robin (everyone plays everyone)</option></select></label>
+      <div class="tbm-btns"><button type="button" class="btn secondary tbm-shuf">Shuffle seeds</button> <button type="button" class="btn secondary tbm-reset">Clear results</button></div>
+    </div>
+    <p class="tbm-help">The first name is the top seed. With a number of teams that is not a power of 2 the top seeds get a bye (a free pass to the next round). Tap a name in a match to say who won; tap it again to undo.</p>
+  </section>
+  <section class="tbm-res" aria-live="polite">
+    <p class="tbm-msg" hidden></p>
+    <p class="tbm-line"></p>
+    <div class="tbm-board"></div>
+    <div class="tbm-actions"><button type="button" class="btn tbm-png">Download PNG</button> <button type="button" class="btn secondary tbm-print">Print</button> <button type="button" class="btn secondary tbm-copy">Copy schedule</button> <span class="tbm-ok" hidden>Copied</span></div>
+  </section>
+  <p class="tbm-fine">Nothing you type leaves this page. Results are kept only while the page is open.</p>
+</div>
+
+<style is:inline>
+  .tbm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .tbm > *, .tbm-res > * { min-width: 0; }
+  .tbm .panel { padding: 16px; }
+  .tbm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: end; }
+  .tbm-wide { grid-column: 1 / -1; }
+  .tbm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tbm textarea, .tbm select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .tbm textarea:focus, .tbm select:focus { border-color: var(--accent); outline: none; }
+  .tbm-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tbm-help, .tbm-fine { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .tbm-msg { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .tbm-line { margin: 0; font-size: 15px; }
+  .tbm-board { overflow-x: auto; display: grid; gap: 14px; padding-bottom: 6px; }
+  .tbm-sec h3 { margin: 0 0 6px; font-size: 15px; }
+  .tbm-cols { display: flex; gap: 14px; align-items: stretch; }
+  .tbm-col { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; min-width: 150px; flex: 0 0 150px; }
+  .tbm-col h4 { margin: 0; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .tbm-m { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
+  .tbm-m button { display: block; width: 100%; text-align: left; font: inherit; font-size: 14px; padding: 8px 10px; min-height: 44px; border: none; background: none; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+  .tbm-m button + button { border-top: 1px solid var(--line); }
+  .tbm-m button.w { font-weight: 700; background: var(--surface); color: var(--accent); }
+  .tbm-m button.l { color: var(--muted); text-decoration: line-through; }
+  .tbm-m button:disabled { cursor: default; color: var(--muted); }
+  .tbm-champ { font-size: 17px; font-weight: 700; margin: 0; }
+  .tbm-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .tbm-tbl th, .tbm-tbl td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; overflow-wrap: anywhere; }
+  .tbm-tbl select { min-height: 40px; padding: 6px; width: auto; font-size: 13px; }
+  .tbm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  @media print { .tbm .panel, .tbm-actions, .tbm-fine, .tbm-line { display: none !important; } .tbm-board { overflow: visible; } }
+</style>
+
+<script>
+  import { buildSingle, buildDouble, resolve, champion, roundRobin, standings, type Match, type Res, type Outcome } from '../../lib/everyday/bracket';
+  import { pagePalette, save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.tbm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  let res: Res = {}, rrRes: Record<string, Outcome> = {}, names: string[] = [], fmt = 'single', copy = '', draw: (() => HTMLCanvasElement) | null = null;
+  const MAX = 64;
+  const nm = (i: number | null) => (i === null ? 'To be decided' : i === -1 ? 'Bye' : names[i]);
+  function structure() {
+    names = f('names').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 500); fmt = f('fmt').value;
+    return names.length;
+  }
+  function board() {
+    const el = q('.tbm-board'), msg = q('.tbm-msg'), line = q('.tbm-line'); el.replaceChildren(); msg.hidden = true; line.textContent = ''; copy = ''; draw = null;
+    const n = structure();
+    const bad = (t: string) => { msg.textContent = t; msg.hidden = false; };
+    if (n > MAX) return bad(`That is ${n} names; the most is ${MAX}.`);
+    if (fmt === 'rr') { if (n < 2) return bad('Add at least 2 names for a round robin.'); return robin(n); }
+    if (n < (fmt === 'double' ? 3 : 2)) return bad(fmt === 'double' ? 'Add at least 3 names for double elimination.' : 'Add at least 2 names.');
+    const ms = fmt === 'double' ? buildDouble(n) : buildSingle(n), rs = resolve(ms, res, n);
+    const secs: { title: string; ms: Match[] }[] = [{ title: fmt === 'double' ? 'Winners bracket' : 'Bracket', ms: ms.filter((m) => m.section === 'W') }];
+    if (fmt === 'double') { secs.push({ title: 'Losers bracket', ms: ms.filter((m) => m.section === 'L') }); secs.push({ title: 'Final', ms: ms.filter((m) => m.section === 'F') }); }
+    const colsFor = (s: { ms: Match[] }) => { const by = new Map<number, Match[]>(); s.ms.forEach((m) => { const r = rs.get(m.id)!; if (m.section !== 'W' && (r.a === -1 || r.b === -1) ) return; if (m.gf2 && !r.live) return; (by.get(m.round) ?? by.set(m.round, []).get(m.round)!).push(m); }); return [...by.entries()].sort((a, b) => a[0] - b[0]); };
+    const rname = (sec: string, r: number, total: number) => sec === 'F' ? (r === 1 ? 'Final' : 'Final, second game') : sec === 'W' && fmt === 'single' ? (r === total ? 'Final' : r === total - 1 && total > 2 ? 'Semifinals' : r === total - 2 && total > 3 ? 'Quarterfinals' : `Round ${r}`) : `Round ${r}`;
+    secs.forEach((s) => {
+      const cols = colsFor(s); if (!cols.length) return;
+      const sec = document.createElement('div'); sec.className = 'tbm-sec'; const h = document.createElement('h3'); h.textContent = s.title; sec.append(h);
+      const wrap = document.createElement('div'); wrap.className = 'tbm-cols';
+      cols.forEach(([r, list]) => {
+        const col = document.createElement('div'); col.className = 'tbm-col'; const hh = document.createElement('h4'); hh.textContent = rname(list[0].section, r, cols.length); col.append(hh);
+        list.forEach((m) => {
+          const r2 = rs.get(m.id)!, card = document.createElement('div'); card.className = 'tbm-m';
+          (['a', 'b'] as const).forEach((side) => {
+            const b = document.createElement('button'); b.type = 'button'; const v = side === 'a' ? r2.a : r2.b;
+            b.textContent = nm(v);
+            const w = res[m.id];
+            if (w && r2.live) b.className = w === side ? 'w' : 'l';
+            b.disabled = !r2.live || v === null || v === -1;
+            b.addEventListener('click', () => { if (res[m.id] === side) delete res[m.id]; else res[m.id] = side; board(); });
+            card.append(b);
+          });
+          col.append(card);
+        });
+        wrap.append(col);
+      });
+      sec.append(wrap); el.append(sec);
+    });
+    const ch = champion(ms, rs), total = fmt === 'double' ? 2 * n - 2 : n - 1, done = [...rs.values()].filter((r) => r.live && r.winner !== null && !r.m.gf2 && r.a !== -1 && r.b !== -1).length;
+    line.textContent = `${n} teams, ${total} games${fmt === 'double' ? ' (one more if the losers-bracket team wins the final)' : ''}, ${done} played.`;
+    if (ch !== null) { const p = document.createElement('p'); p.className = 'tbm-champ'; p.textContent = `Champion: ${names[ch]}`; el.append(p); }
+    copy = secs.map((s) => s.title + '\n' + colsFor(s).map(([r, l]) => `  ${rname(l[0].section, r, colsFor(s).length)}: ` + l.map((m) => { const x = rs.get(m.id)!; return `${nm(x.a)} vs ${nm(x.b)}`; }).join('; ')).join('\n')).join('\n\n') + (ch !== null ? `\n\nChampion: ${names[ch]}` : '') + '\nfibub.com';
+    draw = () => paintBracket(secs.map((s) => ({ title: s.title, cols: colsFor(s).map(([r, l]) => ({ head: rname(l[0].section, r, colsFor(s).length), items: l.map((m) => { const x = rs.get(m.id)!; return { a: nm(x.a), b: nm(x.b), w: res[m.id] && x.live ? res[m.id] : '' }; }) })) })), ch !== null ? `Champion: ${names[ch]}` : '');
+  }
+  function robin(n: number) {
+    const el = q('.tbm-board'), rounds = roundRobin(n), games = rounds.flat().length;
+    q('.tbm-line').textContent = `${n} teams, ${rounds.length} rounds, ${games} games.` + (n % 2 ? ' Each round one team rests.' : '');
+    const lines: string[] = [];
+    rounds.forEach((rd, r) => {
+      const h = document.createElement('h3'); h.textContent = `Round ${r + 1}`; el.append(h);
+      const t = document.createElement('table'); t.className = 'tbm-tbl'; const tb = t.createTBody();
+      lines.push(`Round ${r + 1}`);
+      rd.forEach((g, j) => {
+        const tr = tb.insertRow(); tr.insertCell().textContent = names[g.a]; tr.insertCell().textContent = 'vs'; tr.insertCell().textContent = names[g.b];
+        const sel = document.createElement('select'); sel.setAttribute('aria-label', `Result ${names[g.a]} vs ${names[g.b]}`);
+        [['', 'Result'], ['a', `${names[g.a]} won`], ['d', 'Draw'], ['b', `${names[g.b]} won`]].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.append(o); });
+        sel.value = rrRes[`${r}-${j}`] ?? ''; sel.addEventListener('change', () => { if (sel.value) rrRes[`${r}-${j}`] = sel.value as Outcome; else delete rrRes[`${r}-${j}`]; board(); });
+        tr.insertCell().append(sel); lines.push(`  ${names[g.a]} vs ${names[g.b]}`);
+      });
+      el.append(t);
+    });
+    const st = standings(n, rounds, rrRes), h = document.createElement('h3'); h.textContent = 'Standings (3 points for a win, 1 for a draw)'; el.append(h);
+    const t = document.createElement('table'); t.className = 'tbm-tbl'; const hr = t.createTHead().insertRow(); ['Team', 'Played', 'W', 'D', 'L', 'Points'].forEach((x) => { const th = document.createElement('th'); th.textContent = x; hr.append(th); });
+    const tb = t.createTBody(); st.forEach((s) => { const tr = tb.insertRow(); [names[s.i], s.played, s.w, s.d, s.l, s.p].forEach((v) => (tr.insertCell().textContent = String(v))); });
+    el.append(t);
+    copy = lines.join('\n') + '\nfibub.com';
+    draw = () => paintTable(rounds.map((rd, r) => ({ head: `Round ${r + 1}`, rows: rd.map((g) => `${names[g.a]}  vs  ${names[g.b]}`) })), st.map((s) => `${names[s.i]}: ${s.p} pts (${s.w}-${s.d}-${s.l})`));
+  }
+  type PS = { title: string; cols: { head: string; items: { a: string; b: string; w: string }[] }[] };
+  function paintBracket(secs: PS[], champ: string) {
+    const P = pagePalette(), CW = 190, GAP = 24, MH = 52, G = 12, TOP = 30;
+    let H = 20, W = 40;
+    const sizes = secs.map((s) => { const mx = Math.max(...s.cols.map((c) => c.items.length)); const h = TOP + mx * (MH + G); H += h + 14; W = Math.max(W, s.cols.length * (CW + GAP) + 20); return h; });
+    H += champ ? 40 : 0;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.textBaseline = 'middle'; let y0 = 10;
+    secs.forEach((s, si) => {
+      x.fillStyle = '#000'; x.font = 'bold 16px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText(s.title, 10, y0 + 10);
+      s.cols.forEach((col, ci) => {
+        const cx = 10 + ci * (CW + GAP); x.font = '12px system-ui, sans-serif'; x.fillStyle = '#555'; x.fillText(col.head, cx, y0 + 28);
+        const slot = (sizes[si] - TOP) / col.items.length;
+        col.items.forEach((m, mi) => {
+          const cy = y0 + TOP + mi * slot + slot / 2 - MH / 2;
+          x.strokeStyle = '#999'; x.lineWidth = 1; x.strokeRect(cx, cy, CW, MH); x.beginPath(); x.moveTo(cx, cy + MH / 2); x.lineTo(cx + CW, cy + MH / 2); x.stroke();
+          ([['a', m.a], ['b', m.b]] as const).forEach(([side, t], k) => { x.font = (m.w === side ? 'bold ' : '') + '14px system-ui, sans-serif'; x.fillStyle = m.w && m.w !== side ? '#888' : '#000'; let tt = t; while (tt.length > 3 && x.measureText(tt).width > CW - 14) tt = tt.slice(0, -2) + '…'; x.fillText(tt, cx + 7, cy + MH / 4 + k * (MH / 2)); });
+        });
+      });
+      y0 += sizes[si] + 14;
+    });
+    if (champ) { x.font = 'bold 18px system-ui, sans-serif'; x.fillStyle = '#000'; x.fillText(champ, 10, y0 + 12); }
+    x.font = '11px system-ui, sans-serif'; x.fillStyle = '#888'; x.textAlign = 'right'; x.fillText('fibub.com', W - 8, H - 8); void P;
+    return c;
+  }
+  function paintTable(rounds: { head: string; rows: string[] }[], st: string[]) {
+    const lines: [string, boolean][] = [];
+    rounds.forEach((r) => { lines.push([r.head, true]); r.rows.forEach((x) => lines.push(['   ' + x, false])); });
+    lines.push(['Standings', true]); st.forEach((x) => lines.push(['   ' + x, false]));
+    const c = document.createElement('canvas'); c.width = 560; c.height = 30 + lines.length * 24; const x = c.getContext('2d')!;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.textBaseline = 'middle'; x.fillStyle = '#000';
+    lines.forEach(([t, b], i) => { x.font = (b ? 'bold 15px' : '14px') + ' system-ui, sans-serif'; x.fillText(t, 14, 20 + i * 24); });
+    return c;
+  }
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).tagName === 'TEXTAREA') { res = {}; rrRes = {}; board(); } });
+  f('fmt').addEventListener('change', () => { res = {}; rrRes = {}; board(); });
+  q('.tbm-reset').addEventListener('click', () => { res = {}; rrRes = {}; board(); });
+  q('.tbm-shuf').addEventListener('click', () => { const a = f('names').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } f('names').value = a.join('\n'); res = {}; rrRes = {}; board(); });
+  q('.tbm-png').addEventListener('click', () => { if (draw) draw().toBlob((b) => b && save(b, 'tournament-bracket.png', 'image/png')); });
+  q('.tbm-print').addEventListener('click', () => window.print());
+  q('.tbm-copy').addEventListener('click', async () => { if (!copy) return; try { await navigator.clipboard.writeText(copy); } catch { /* ignore */ } const ok = q('.tbm-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  board();
+</script>

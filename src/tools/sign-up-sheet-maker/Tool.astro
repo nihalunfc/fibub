@@ -1,0 +1,100 @@
+---
+// #T1160 Sign-up sheet maker: time slots or a list of items, with columns for name, phone, email and notes.
+---
+<div class="tool-ui ssm">
+  <section class="panel">
+    <div class="ssm-grid">
+      <label class="ssm-wide">Title <input data-k="title" value="Parent-teacher meeting sign-up" maxlength="80" /></label>
+      <label class="ssm-wide">Note under the title (optional) <input data-k="note" value="Please write your name in one row only." maxlength="160" /></label>
+      <label>Rows are <select data-k="mode"><option value="slots">Time slots</option><option value="items">A list of items</option></select></label>
+      <label>Paper <select data-k="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+    </div>
+    <div class="ssm-grid ssm-slots">
+      <label>First slot starts <input data-k="start" type="time" value="09:00" /></label>
+      <label>Last slot ends <input data-k="end" type="time" value="11:00" /></label>
+      <label>Slot length (minutes) <input data-k="len" inputmode="numeric" value="15" /></label>
+    </div>
+    <label class="ssm-items" hidden>Items, one per line <textarea data-k="items" rows="5">Bring a salad
+Bring drinks
+Set up tables
+Clean up</textarea></label>
+    <div class="ssm-grid">
+      <label>Spots per row <input data-k="spots" inputmode="numeric" value="1" /></label>
+      <label>Extra blank rows <input data-k="extra" inputmode="numeric" value="2" /></label>
+    </div>
+    <fieldset class="ssm-cols"><legend>Columns to fill in</legend>
+      <label><input type="checkbox" data-col="Name" checked /> Name</label>
+      <label><input type="checkbox" data-col="Phone" checked /> Phone</label>
+      <label><input type="checkbox" data-col="Email" /> Email</label>
+      <label><input type="checkbox" data-col="Notes" /> Notes</label>
+    </fieldset>
+  </section>
+  <section class="ssm-res" aria-live="polite">
+    <p class="ssm-msg" hidden></p>
+    <p class="ssm-line"></p>
+    <div class="ssm-wrap"><table class="ssm-tbl"></table></div>
+    <div class="ssm-actions"><button type="button" class="btn ssm-pdf">Download PDF</button> <button type="button" class="btn secondary ssm-copy">Copy as table</button> <button type="button" class="btn secondary ssm-print">Print</button> <span class="ssm-ok" hidden>Copied</span></div>
+    <p class="ssm-warn" hidden></p>
+  </section>
+  <p class="ssm-fine">Nothing you type leaves this page. The table pastes straight into a spreadsheet or a document.</p>
+</div>
+
+<style is:inline>
+  .ssm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .ssm > *, .ssm-res > * { min-width: 0; }
+  .ssm .panel { padding: 16px; }
+  .ssm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 12px; }
+  .ssm-wide { grid-column: 1 / -1; }
+  .ssm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ssm input:not([type=checkbox]), .ssm select, .ssm textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .ssm input:focus, .ssm select:focus, .ssm textarea:focus { border-color: var(--accent); outline: none; }
+  .ssm-cols { border: 1px solid var(--line); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 12px; margin: 0; }
+  .ssm-cols label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; min-height: 36px; }
+  .ssm-cols input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .ssm-res { display: grid; gap: 12px; }
+  .ssm-msg, .ssm-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .ssm-line { margin: 0; font-size: 15px; }
+  .ssm-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .ssm-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ssm-tbl th, .ssm-tbl td { border: 1px solid var(--line); padding: 8px 6px; height: 34px; text-align: left; min-width: 70px; }
+  .ssm-tbl th { background: var(--surface); }
+  .ssm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ssm-fine { margin: 0; font-size: 13px; color: var(--muted); }
+  @media print { .ssm .panel, .ssm-actions, .ssm-fine, .ssm-line { display: none !important; } .ssm-wrap { max-height: none; border: none; } }
+</style>
+
+<script>
+  import { rowLabels, toTable, firstHead, type Sheet } from '../../lib/docs/signup';
+  const root = document.querySelector<HTMLElement>('.ssm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const sheet = (): Sheet => ({
+    title: f('title').value, note: f('note').value, mode: f('mode').value as 'slots' | 'items', start: f('start').value, end: f('end').value, len: parseFloat(f('len').value),
+    items: f('items').value, spots: parseFloat(f('spots').value), extra: parseFloat(f('extra').value) || 0,
+    cols: [...root.querySelectorAll<HTMLInputElement>('[data-col]')].filter((c) => c.checked).map((c) => c.dataset.col!), paper: f('paper').value as 'a4' | 'letter',
+  });
+  function run() {
+    const s = sheet(), slots = s.mode === 'slots';
+    root.querySelector<HTMLElement>('.ssm-slots')!.hidden = !slots; q('.ssm-items').hidden = slots;
+    const msg = q('.ssm-msg'), tbl = q<HTMLTableElement>('.ssm-tbl'); msg.hidden = true; tbl.replaceChildren(); q('.ssm-line').textContent = '';
+    const r = rowLabels(s);
+    if (r.error) { msg.textContent = r.error; msg.hidden = false; return; }
+    if (!s.cols.length) { msg.textContent = 'Tick at least one column to fill in.'; msg.hidden = false; return; }
+    const head = tbl.createTHead().insertRow(); [firstHead(s), ...s.cols].forEach((h) => { const th = document.createElement('th'); th.textContent = h; head.append(th); });
+    const body = tbl.createTBody();
+    r.labels.forEach((l) => { const tr = body.insertRow(); tr.insertCell().textContent = l; s.cols.forEach(() => tr.insertCell()); });
+    q('.ssm-line').textContent = `${r.labels.length} rows, ${s.cols.length} columns to fill in.`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.ssm-pdf').addEventListener('click', async () => {
+    const s = sheet(); if (rowLabels(s).error || !s.cols.length) return;
+    const { signupPdf } = await import('../../lib/docs/signup');
+    const { bytes, lost } = await signupPdf(s);
+    const w = q('.ssm-warn'); w.hidden = !lost.length; w.textContent = lost.length ? `These characters can't be shown in the PDF and were left out: ${lost.slice(0, 12).join(' ')}.` : '';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' })); a.download = 'sign-up-sheet.pdf';
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  q('.ssm-copy').addEventListener('click', async () => { const s = sheet(); if (rowLabels(s).error || !s.cols.length) return; try { await navigator.clipboard.writeText(toTable(s)); } catch { /* ignore */ } const ok = q('.ssm-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  q('.ssm-print').addEventListener('click', () => window.print());
+  run();
+</script>

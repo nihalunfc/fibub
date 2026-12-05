@@ -1,0 +1,101 @@
+---
+// #T1162 Salary hike calculator: old vs new pay, real raise after inflation, percent needed for a target.
+---
+<div class="tool-ui shc">
+  <section class="panel">
+    <div class="shc-grid">
+      <label>Currency <select class="shc-cur" data-k="cur"></select></label>
+      <label>Your pay is a <select data-k="per"><option value="12">Monthly salary</option><option value="1" selected>Yearly salary</option></select></label>
+      <label>Current salary <input data-k="old" inputmode="decimal" value="60000" /></label>
+      <label>Raise (%) <input data-k="pct" inputmode="decimal" value="8" /></label>
+      <label>or new salary <input data-k="new" inputmode="decimal" /></label>
+      <label>Inflation a year (%) <input data-k="inf" inputmode="decimal" value="5" /></label>
+      <label>Salary I am aiming for <input data-k="goal" inputmode="decimal" value="75000" /></label>
+    </div>
+    <p class="shc-help">Type a raise in percent, or the new salary: the other box fills itself. Inflation is the price rise you expect over the same year; try the <a href="/everyday/inflation-calculator/">inflation calculator</a> for a real figure.</p>
+  </section>
+  <section class="shc-res" aria-live="polite">
+    <p class="shc-msg" hidden></p>
+    <div class="shc-stats">
+      <div><span>New salary a year</span><b class="shc-ny"></b></div>
+      <div><span>New salary a month</span><b class="shc-nm"></b></div>
+      <div><span>You gain a month</span><b class="shc-gm"></b></div>
+      <div class="good"><span>Real raise after inflation</span><b class="shc-real"></b></div>
+    </div>
+    <table class="shc-tbl"><thead><tr><th></th><th>Old</th><th>New</th><th>Change</th></tr></thead><tbody class="shc-body"></tbody></table>
+    <p class="shc-line shc-l1"></p><p class="shc-line shc-l2"></p><p class="shc-line shc-l3"></p>
+    <details class="shc-more"><summary>Show the working</summary><ol class="shc-work"></ol></details>
+    <div class="shc-actions"><button type="button" class="btn shc-copy">Copy result</button> <span class="shc-ok" hidden>Copied</span></div>
+  </section>
+  <p class="shc-fine">These figures are before tax. What lands in your account depends on tax, social security and benefits where you live: use the <a href="/money/india-income-tax/">India</a>, <a href="/money/canada-income-tax/">Canada</a>, <a href="/money/uk-income-tax/">UK</a> or <a href="/money/us-paycheck/">US paycheck</a> tool to see take-home pay. Check the official source for tax rules. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .shc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .shc > *, .shc-res > * { min-width: 0; }
+  .shc .panel { padding: 16px; }
+  .shc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .shc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .shc input, .shc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .shc input:focus, .shc select:focus { border-color: var(--accent); outline: none; }
+  .shc-help, .shc-fine { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .shc-res { display: grid; gap: 12px; }
+  .shc-msg { margin: 0; padding: 10px 12px; border: 1px solid var(--warn, #8a5300); border-radius: 10px; }
+  .shc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .shc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .shc-stats span { font-size: 13px; color: var(--muted); }
+  .shc-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .shc-stats .good b { color: var(--good); }
+  .shc-stats .bad b { color: var(--bad, #b3261e); }
+  .shc-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .shc-tbl th, .shc-tbl td { text-align: right; padding: 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .shc-tbl th:first-child, .shc-tbl td:first-child { text-align: left; }
+  .shc-line { margin: 0; font-size: 15px; }
+  .shc-more summary { cursor: pointer; color: var(--accent); }
+  .shc-work { font-size: 14px; padding-left: 20px; }
+  .shc-actions { display: flex; gap: 8px; align-items: center; }
+  @media (max-width: 720px) { .shc-stats { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { defaultCurrency, money, num, currencyOptions } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.shc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  q('.shc-cur').innerHTML = currencyOptions(defaultCurrency());
+  const has = (k: string) => f(k).value.trim() !== '';
+  let last = 'pct', text = '';
+  const p1 = (x: number) => (Math.round(x * 100) / 100).toLocaleString('en', { maximumFractionDigits: 2 }) + ' %';
+  function run() {
+    const cur = f('cur').value, per = +f('per').value; // 1 = yearly, 12 = monthly
+    const old = num(f('old').value), inf = has('inf') ? num(f('inf').value) : 0;
+    const msg = q('.shc-msg'); msg.hidden = true;
+    const stop = (m: string) => { msg.textContent = m; msg.hidden = false; q('.shc-body').innerHTML = ''; ['ny', 'nm', 'gm', 'real'].forEach((c) => (q('.shc-' + c).textContent = '–')); ['l1', 'l2', 'l3'].forEach((c) => (q('.shc-' + c).textContent = '')); q('.shc-work').innerHTML = ''; text = ''; };
+    if (!has('old') || old <= 0) return stop('Type your current salary (more than 0) to see the new figures.');
+    if (old > 1e12) return stop('That salary is too large for this page. Try a smaller number.');
+    if (inf <= -50 || inf > 1000) return stop('Inflation should be between -50 % and 1000 % a year.');
+    let pct: number, nw: number;
+    if (last === 'new' && has('new')) { nw = num(f('new').value); pct = (nw / old - 1) * 100; if (nw <= 0) return stop('The new salary must be more than 0.'); f('pct').value = String(Math.round(pct * 100) / 100); }
+    else { if (!has('pct')) return stop('Type a raise in percent, or the new salary.'); pct = num(f('pct').value); if (pct <= -100) return stop('A cut of 100 % or more would leave no pay. Use a number above -100.'); nw = old * (1 + pct / 100); f('new').value = String(Math.round(nw * 100) / 100); }
+    const oy = old * (per === 12 ? 12 : 1), ny = nw * (per === 12 ? 12 : 1);
+    const om = oy / 12, nm = ny / 12, dy = ny - oy, dm = nm - om;
+    const real = ((1 + pct / 100) / (1 + inf / 100) - 1) * 100;
+    const keepUp = old * (1 + inf / 100);
+    const m = (n: number) => money(n, cur, 0);
+    q('.shc-ny').textContent = m(ny); q('.shc-nm').textContent = m(nm); q('.shc-gm').textContent = (dm >= 0 ? '+' : '') + m(dm);
+    q('.shc-real').textContent = p1(real); q('.shc-real').parentElement!.className = real >= 0 ? 'good' : 'bad';
+    q('.shc-body').innerHTML = `<tr><td>Yearly</td><td>${m(oy)}</td><td>${m(ny)}</td><td>${(dy >= 0 ? '+' : '') + m(dy)}</td></tr><tr><td>Monthly</td><td>${m(om)}</td><td>${m(nm)}</td><td>${(dm >= 0 ? '+' : '') + m(dm)}</td></tr>`;
+    q('.shc-l1').textContent = real >= 0 ? `After ${p1(inf)} inflation your pay buys about ${p1(real)} more than before.` : `After ${p1(inf)} inflation your pay buys about ${p1(-real)} less than before: this raise does not keep up with prices.`;
+    const need = inf; // percent needed just to keep buying power
+    q('.shc-l2').textContent = `To keep the same buying power you would need a raise of ${p1(need)}, which means ${m(keepUp * (per === 12 ? 1 : 1))} ${per === 12 ? 'a month' : 'a year'}.`;
+    let l3 = '', goalTxt = '';
+    if (has('goal') && num(f('goal').value) > 0) { const g = num(f('goal').value), gp = (g / old - 1) * 100, fromNew = (g / nw - 1) * 100; l3 = gp > 0 ? `To reach ${m(g)} from ${m(old)} you need a raise of ${p1(gp)}` + (fromNew > 0 ? `; after this raise you are still ${p1(fromNew)} short.` : '; this raise gets you there.') : `${m(g)} is not above your current salary.`; goalTxt = l3; }
+    q('.shc-l3').textContent = l3;
+    q('.shc-work').innerHTML = [`New salary = old x (1 + raise / 100) = ${m(old)} x ${(1 + pct / 100).toFixed(4)} = ${m(nw)}`, `Yearly = monthly x 12; monthly = yearly / 12`, `Real raise = (1 + raise) / (1 + inflation) - 1 = ${(1 + pct / 100).toFixed(4)} / ${(1 + inf / 100).toFixed(4)} - 1 = ${p1(real)}`, `Raise needed for a target = target / old - 1`].map((s) => `<li>${s}</li>`).join('');
+    text = `Salary hike: ${m(oy)} to ${m(ny)} a year (${p1(pct)}), ${m(om)} to ${m(nm)} a month. Real raise after ${p1(inf)} inflation: ${p1(real)}. ${goalTxt} Before tax. fibub.com`.replace(/\s+/g, ' ');
+  }
+  root.addEventListener('input', (e) => { const k = (e.target as HTMLElement).getAttribute('data-k'); if (k === 'new') last = 'new'; else if (k === 'pct' || k === 'old') last = k === 'pct' ? 'pct' : last; run(); });
+  root.addEventListener('change', run);
+  q('.shc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); } catch { /* ignore */ } const ok = q('.shc-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  run();
+</script>
