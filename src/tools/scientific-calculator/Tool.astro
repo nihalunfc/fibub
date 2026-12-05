@@ -1,0 +1,139 @@
+---
+// #T1119 Scientific calculator
+const keys: [string, string, string?][][] = [
+  [['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['ln', 'ln('], ['log', 'log(']],
+  [['sin⁻¹', 'asin('], ['cos⁻¹', 'acos('], ['tan⁻¹', 'atan('], ['√', '√('], ['xʸ', '^']],
+  [['x²', '^2'], ['n!', '!'], ['nPr', 'nPr('], ['nCr', 'nCr('], ['abs', 'abs(']],
+  [['π', 'π'], ['e', 'e'], ['(', '('], [')', ')'], ['%', '%']],
+  [['7', '7', 'n'], ['8', '8', 'n'], ['9', '9', 'n'], ['÷', '÷', 'o'], ['DEL', 'DEL', 'o']],
+  [['4', '4', 'n'], ['5', '5', 'n'], ['6', '6', 'n'], ['×', '×', 'o'], ['AC', 'AC', 'o']],
+  [['1', '1', 'n'], ['2', '2', 'n'], ['3', '3', 'n'], ['−', '−', 'o'], ['Ans', 'ans', 'o']],
+  [['0', '0', 'n'], ['.', '.', 'n'], ['×10ˣ', '×10^(', 'n'], ['+', '+', 'o'], ['=', '=', 'eq']],
+];
+---
+<div class="tool-ui sc">
+  <section class="panel sc-screen">
+    <label class="sc-lab" for="sc-in">Type or tap an expression</label>
+    <input id="sc-in" class="sc-in" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" value="sin(30)+2^3" />
+    <p class="sc-res" aria-live="polite"></p>
+    <p class="sc-err" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <div class="sc-top">
+      <div class="sc-mode" role="group" aria-label="Angle mode"><button type="button" data-mode="deg" aria-pressed="true">Degrees</button><button type="button" data-mode="rad" aria-pressed="false">Radians</button></div>
+      <label class="sc-const">Constants
+        <select class="sc-cs"><option value="">Insert a constant…</option><option value="c">c, speed of light (299 792 458 m/s)</option><option value="g">g, standard gravity (9.80665 m/s²)</option><option value="h">h, Planck constant</option><option value="kB">kB, Boltzmann constant</option><option value="NA">NA, Avogadro constant</option><option value="qe">qe, elementary charge</option><option value="G">G, gravitational constant</option><option value="R">R, gas constant</option><option value="phi">φ, golden ratio</option></select>
+      </label>
+    </div>
+    <div class="sc-mem" role="group" aria-label="Memory"><button type="button" data-m="mc">MC</button><button type="button" data-m="mr">MR</button><button type="button" data-m="m+">M+</button><button type="button" data-m="m-">M−</button><span class="sc-mv" aria-live="polite">Memory empty</span></div>
+    <div class="sc-pad">
+      {keys.flat().map(([label, val, kind]) => <button type="button" data-v={val} class={'sc-k ' + (kind ? 'k-' + kind : '')}>{label}</button>)}
+    </div>
+    <div class="sc-btns"><button type="button" class="sc-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>History</h3>
+    <ol class="sc-hist"></ol>
+    <p class="sc-small sc-nohist">Your calculations appear here. Tap one to use it again. History lives only on this page and is gone when you close it.</p>
+    <button type="button" class="sc-clear">Clear history</button>
+  </section>
+  <p class="sc-fine">Order of work: brackets, then powers and factorials, then × ÷, then + −; −2^2 is −4. A number next to a bracket or name multiplies (2π, 3(4)); % divides by 100. Constants are the exact SI values (NIST, checked 2026-12-05). Everything is worked out on this page by its own parser; nothing is sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .sc { display: grid; gap: 14px; margin-bottom: 32px; max-width: 520px; }
+  .sc .panel { padding: 16px; }
+  .sc h3 { font-size: 16px; margin: 0 0 8px; }
+  .sc-lab { font-size: 14px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .sc-in { font: inherit; font-size: 20px; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+  .sc-in:focus { border-color: var(--accent); outline: none; }
+  .sc-res { font-size: 30px; font-weight: 700; margin: 10px 0 0; overflow-wrap: anywhere; min-height: 1.2em; }
+  .sc-err { color: #b00020; font-size: 14px; margin: 4px 0 0; min-height: 1.2em; }
+  .sc button, .sc select { font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .sc-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
+  .sc-mode { display: flex; }
+  .sc-mode button { padding: 0 12px; border-radius: 0; }
+  .sc-mode button:first-child { border-radius: 10px 0 0 10px; }
+  .sc-mode button:last-child { border-radius: 0 10px 10px 0; border-left: 0; }
+  .sc-mode button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sc-const { display: grid; gap: 4px; font-size: 13px; color: var(--muted); flex: 1; min-width: 160px; }
+  .sc-const select { padding: 0 8px; width: 100%; }
+  .sc-mem { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .sc-mem button { padding: 0 12px; font-size: 14px; }
+  .sc-mv { font-size: 13px; color: var(--muted); }
+  .sc-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .sc-k { padding: 0; min-width: 0; font-size: 16px; }
+  .sc-k.k-n { background: var(--bg); font-weight: 700; }
+  .sc-k.k-eq { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .sc-btns { margin-top: 10px; }
+  .sc-btns button, .sc-clear { padding: 0 14px; }
+  .sc-hist { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .sc-hist button { width: 100%; text-align: left; padding: 8px 10px; font-size: 14px; overflow-wrap: anywhere; min-height: 40px; }
+  .sc-small, .sc-fine { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+</style>
+
+<script>
+  import { evaluate, show, CalcError } from '../../lib/everyday/sciparse';
+  const root = document.querySelector('.sc') as HTMLElement;
+  const inp = root.querySelector('.sc-in') as HTMLInputElement;
+  const res = root.querySelector('.sc-res') as HTMLElement, err = root.querySelector('.sc-err') as HTMLElement;
+  const hist = root.querySelector('.sc-hist') as HTMLElement, noh = root.querySelector('.sc-nohist') as HTMLElement;
+  const memv = root.querySelector('.sc-mv') as HTMLElement;
+  let deg = true, ans: number | undefined, mem = 0, memSet = false, cur: number | undefined;
+
+  const run = (commit: boolean) => {
+    const s = inp.value.trim(); err.textContent = ''; cur = undefined;
+    if (!s) { res.textContent = ''; return; }
+    try {
+      const v = evaluate(s, { deg, ans }); cur = v;
+      res.textContent = '= ' + show(v);
+      if (commit) {
+        ans = v;
+        const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+        b.textContent = `${s} = ${show(v)}`; b.addEventListener('click', () => { inp.value = s; run(false); });
+        li.append(b); hist.prepend(li); noh.hidden = true;
+      }
+    } catch (e) {
+      res.textContent = '';
+      if (e instanceof CalcError) { if (commit || /^(Cannot|No real|tan|Fact|That)/.test(e.message)) err.textContent = e.message; }
+      else err.textContent = 'Something went wrong with that expression.';
+      if (commit && !(e instanceof CalcError && e.message)) err.textContent ||= 'Check the expression.';
+    }
+  };
+  const insert = (t: string) => {
+    const a = inp.selectionStart ?? inp.value.length, b = inp.selectionEnd ?? inp.value.length;
+    inp.value = inp.value.slice(0, a) + t + inp.value.slice(b);
+    const c = a + t.length; inp.setSelectionRange(c, c); run(false);
+  };
+  root.querySelector('.sc-pad')!.addEventListener('mousedown', (e) => e.preventDefault());
+  root.querySelector('.sc-pad')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+    const v = b.dataset.v!;
+    if (v === '=') run(true);
+    else if (v === 'AC') { inp.value = ''; run(false); }
+    else if (v === 'DEL') {
+      const a = inp.selectionStart ?? inp.value.length, z = inp.selectionEnd ?? a;
+      if (a !== z) { inp.value = inp.value.slice(0, a) + inp.value.slice(z); inp.setSelectionRange(a, a); }
+      else if (a > 0) { inp.value = inp.value.slice(0, a - 1) + inp.value.slice(a); inp.setSelectionRange(a - 1, a - 1); }
+      run(false);
+    } else insert(v);
+  });
+  inp.addEventListener('input', () => run(false));
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(true); } });
+  root.querySelectorAll('.sc-mode button').forEach((b) => b.addEventListener('click', () => {
+    deg = (b as HTMLElement).dataset.mode === 'deg';
+    root.querySelectorAll('.sc-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    run(false);
+  }));
+  root.querySelector('.sc-cs')!.addEventListener('change', (e) => { const s = e.target as HTMLSelectElement; if (s.value) insert(s.value); s.value = ''; });
+  root.querySelector('.sc-mem')!.addEventListener('click', (e) => {
+    const k = (e.target as HTMLElement).dataset.m; if (!k) return;
+    if (k === 'mc') { mem = 0; memSet = false; }
+    else if (k === 'mr') { if (memSet) insert(show(mem)); }
+    else { if (cur === undefined) { try { cur = inp.value.trim() ? evaluate(inp.value, { deg, ans }) : ans; } catch { /* ignore */ } } if (cur !== undefined) { mem += k === 'm+' ? cur : -cur; memSet = true; } }
+    memv.textContent = memSet ? `Memory: ${show(mem)}` : 'Memory empty';
+  });
+  root.querySelector('.sc-copy')!.addEventListener('click', () => { if (cur !== undefined) navigator.clipboard?.writeText(show(cur)); });
+  root.querySelector('.sc-clear')!.addEventListener('click', () => { hist.innerHTML = ''; noh.hidden = false; });
+  run(false);
+</script>

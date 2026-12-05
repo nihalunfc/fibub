@@ -1,0 +1,95 @@
+---
+// #T1118 Baking converter
+import { BUTTER_UNITS, EGG_SIZES, YEAST } from '../../lib/everyday/baking';
+---
+<div class="tool-ui bk">
+  <section class="panel">
+    <h3>Butter</h3>
+    <div class="bk-row">
+      <label>Amount <input data-k="bamt" inputmode="decimal" value="1" /></label>
+      <label>Unit <select data-k="bu">{Object.entries(BUTTER_UNITS).map(([k, v]) => <option value={k}>{v.name}</option>)}</select></label>
+    </div>
+    <p class="bk-out bk-butter" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Eggs</h3>
+    <div class="bk-row">
+      <label>Number of eggs <input data-k="en" inputmode="decimal" value="2" /></label>
+      <label>Size <select data-k="es">{Object.entries(EGG_SIZES).map(([k, v]) => <option value={k} selected={k === 'large'}>{v.name}</option>)}</select></label>
+      <label>Or grams out of the shell <input data-k="eg" inputmode="decimal" placeholder="Optional" /></label>
+    </div>
+    <p class="bk-out bk-egg" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Yeast</h3>
+    <div class="bk-row">
+      <label>Amount (grams) <input data-k="yg" inputmode="decimal" value="10" /></label>
+      <label>You have <select data-k="yf">{Object.entries(YEAST).map(([k, v]) => <option value={k} selected={k === 'active'}>{v.name}</option>)}</select></label>
+    </div>
+    <p class="bk-out bk-yeast" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Baking powder and baking soda</h3>
+    <div class="bk-row">
+      <label>Amount (teaspoons) <input data-k="sa" inputmode="decimal" value="2" /></label>
+      <label>You are swapping <select data-k="sw"><option value="p">Baking powder (make it from soda)</option><option value="s">Baking soda (use powder instead)</option></select></label>
+    </div>
+    <p class="bk-out bk-swap" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <p class="bk-small">Changing the pan? Scale the batter with the pan size converter first, then convert the ingredients here.</p>
+    <p class="bk-btns"><a href="/everyday/pan-size-converter/">Open the pan size converter</a> <button type="button" class="bk-copy">Copy all results</button></p>
+  </section>
+  <p class="bk-fine">Weights are rounded from published reference figures (USDA egg size classes; a US stick of butter is 4 oz or 113 g); check the official source and your own recipe. Yeast and swap ratios are common baker's rules and vary a little by brand. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bk { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bk .panel { padding: 16px; }
+  .bk h3 { font-size: 16px; margin: 0 0 10px; }
+  .bk-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .bk label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bk input, .bk select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bk input:focus, .bk select:focus { border-color: var(--accent); outline: none; }
+  .bk-out { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .bk-small, .bk-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .bk-btns { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0 0; }
+  .bk-btns a, .bk button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--accent); cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
+</style>
+
+<script>
+  import { BUTTER_UNITS, EGG_SIZES, YEAST, eggG, yeastConv, powderToSoda, sodaToPowder, fmtFrac } from '../../lib/everyday/baking';
+  const root = document.querySelector('.bk') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const bad = (v: number) => !(Number.isFinite(v) && v > 0);
+  const calc = () => {
+    const b = num(el('bamt').value);
+    out('bk-butter').textContent = bad(b) ? 'Type an amount of butter more than 0.' : (() => {
+      const g = b * BUTTER_UNITS[el('bu').value].g;
+      return Object.entries(BUTTER_UNITS).filter(([k]) => k !== el('bu').value).map(([k, u]) => `${n(g / u.g, k === 'g' ? 0 : 2)} ${u.name}`).join(' · ') + ` (${n(b, 3)} ${BUTTER_UNITS[el('bu').value].name} = ${n(g, 1)} g).`;
+    })();
+    const cnt = num(el('en').value), gr = num(el('eg').value), sz = el('es').value;
+    if (!bad(gr)) {
+      const cnts = gr / eggG(sz);
+      out('bk-egg').textContent = `${n(gr, 0)} g of egg out of the shell is about ${n(cnts, 2)} ${EGG_SIZES[sz].name.toLowerCase()} eggs (${n(eggG(sz))} g each).`;
+    } else if (bad(cnt)) out('bk-egg').textContent = 'Type the number of eggs, more than 0.';
+    else {
+      const g = cnt * eggG(sz);
+      out('bk-egg').textContent = `${n(cnt, 2)} ${EGG_SIZES[sz].name.toLowerCase()} egg${cnt === 1 ? '' : 's'} = about ${n(g)} g without the shell. The same weight is ` + Object.entries(EGG_SIZES).filter(([k]) => k !== sz).map(([k, v]) => `${n(g / eggG(k), 1)} ${v.name.toLowerCase()}`).join(', ') + ' eggs.';
+    }
+    const y = num(el('yg').value), yf = el('yf').value;
+    out('bk-yeast').textContent = bad(y) ? 'Type an amount of yeast in grams, more than 0.' : Object.entries(YEAST).filter(([k]) => k !== yf).map(([k, v]) => {
+      const g = yeastConv(y, yf, k); return `${v.name}: ${n(g)} g` + (v.tspG ? ` (about ${fmtFrac(g / v.tspG)} tsp)` : '');
+    }).join(' · ');
+    const s = num(el('sa').value);
+    out('bk-swap').textContent = bad(s) ? 'Type an amount in teaspoons, more than 0.' : el('sw').value === 'p'
+      ? (() => { const r = powderToSoda(s); return `${fmtFrac(s)} tsp baking powder = ${fmtFrac(r.soda)} tsp baking soda + ${fmtFrac(r.tartar)} tsp cream of tartar. Mix them just before using.`; })()
+      : `${fmtFrac(s)} tsp baking soda is about ${fmtFrac(sodaToPowder(s))} tsp baking powder. Soda needs an acid in the recipe to work; powder has its own, so the flavour and rise can differ.`;
+  };
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  out('bk-copy').addEventListener('click', () => navigator.clipboard?.writeText(['bk-butter', 'bk-egg', 'bk-yeast', 'bk-swap'].map((c) => out(c).textContent).join('\n')));
+  calc();
+</script>

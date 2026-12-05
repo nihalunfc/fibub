@@ -1,0 +1,65 @@
+---
+// #T1122 HTTP status codes
+---
+<div class="tool-ui hs">
+  <section class="panel">
+    <label class="hs-lab" for="hs-q">Search by number or word (404, redirect, timeout, teapot)</label>
+    <input id="hs-q" class="hs-q" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. 502 or too many" />
+    <div class="hs-chips" role="group" aria-label="Filter by class">
+      <button type="button" data-c="0" aria-pressed="true">All</button>
+      <button type="button" data-c="1" aria-pressed="false">1xx Info</button>
+      <button type="button" data-c="2" aria-pressed="false">2xx Success</button>
+      <button type="button" data-c="3" aria-pressed="false">3xx Redirect</button>
+      <button type="button" data-c="4" aria-pressed="false">4xx Client error</button>
+      <button type="button" data-c="5" aria-pressed="false">5xx Server error</button>
+    </div>
+    <p class="hs-count" aria-live="polite"></p>
+  </section>
+  <div class="hs-list"></div>
+  <p class="hs-fine">Codes from RFC 9110 (HTTP Semantics, rfc-editor.org, checked 2026-12-05) and the IANA status code registry, plus a few common ones from nginx and Cloudflare, marked "not standard". Descriptions are fibub's own words; check the official source for exact wording. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hs .panel { padding: 16px; }
+  .hs-lab { font-size: 14px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .hs-q { font: inherit; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .hs-q:focus { border-color: var(--accent); outline: none; }
+  .hs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .hs-chips button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 40px; }
+  .hs-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hs-count, .hs-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .hs-list { display: grid; gap: 10px; }
+  .hs-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
+  .hs-card h3 { margin: 0 0 6px; font-size: 17px; overflow-wrap: anywhere; }
+  .hs-num { font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .hs-card p { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+  .hs-src { color: var(--muted); font-size: 12px !important; }
+</style>
+
+<script>
+  import { CODES, CLASS_NAMES, klass, filterCodes } from '../../lib/everyday/httpcodes';
+  const root = document.querySelector('.hs') as HTMLElement;
+  const q = root.querySelector('.hs-q') as HTMLInputElement, list = root.querySelector('.hs-list') as HTMLElement, count = root.querySelector('.hs-count') as HTMLElement;
+  let cls = 0;
+  const draw = () => {
+    const r = filterCodes(q.value, cls);
+    list.innerHTML = '';
+    count.textContent = r.length ? `${r.length} of ${CODES.length} status codes` : 'No status code matches that. Try a number like 404 or a word like "redirect".';
+    for (const c of r) {
+      const d = document.createElement('article'); d.className = 'hs-card'; d.id = 'c' + c.code;
+      const h = document.createElement('h3'); const n = document.createElement('span'); n.className = 'hs-num'; n.textContent = String(c.code); h.append(n, c.name);
+      const row = (label: string, text: string) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = label + ' '; p.append(b, text); return p; };
+      const s = document.createElement('p'); s.className = 'hs-src'; s.textContent = `${CLASS_NAMES[klass(c.code)]} · ${c.src}`;
+      d.append(h, row('What it means:', c.means), row('Typical cause:', c.cause), row('What to do:', c.todo), s);
+      list.append(d);
+    }
+  };
+  q.addEventListener('input', draw);
+  root.querySelectorAll('.hs-chips button').forEach((b) => b.addEventListener('click', () => {
+    cls = +(b as HTMLElement).dataset.c!;
+    root.querySelectorAll('.hs-chips button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    draw();
+  }));
+  draw();
+</script>

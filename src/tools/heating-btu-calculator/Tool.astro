@@ -1,0 +1,144 @@
+---
+// #T1115 Heating BTU
+import { ZONES } from '../../lib/everyday/heatbtu';
+---
+<div class="tool-ui hb">
+  <section class="panel">
+    <h3>Your home</h3>
+    <div class="hb-row">
+      <label>Units
+        <select data-k="units"><option value="ft">Feet, sq ft, °F</option><option value="m">Metres, m², °C</option></select>
+      </label>
+      <label>Ceiling height <span class="hb-hu">(ft)</span> <input data-k="h" inputmode="decimal" value="8" /></label>
+      <label>Insulation
+        <select data-k="ins"><option value="good">Good (new or upgraded)</option><option value="avg" selected>Average</option><option value="poor">Poor (old, draughty)</option></select>
+      </label>
+      <label>How cold is your winter?
+        <select data-k="mode"><option value="zone">Pick a climate zone</option><option value="temp">Type my design temperature</option></select>
+      </label>
+      <label class="hb-zone">Climate zone
+        <select data-k="zone">{ZONES.map((z) => <option value={z.id} selected={z.id === 4}>{z.name}, design {z.design}</option>)}</select>
+      </label>
+      <label class="hb-temp" hidden>Coldest normal winter night <span class="hb-tu">(°F)</span> <input data-k="out" inputmode="decimal" value="10" /></label>
+      <label class="hb-temp" hidden>Indoor temperature you want <span class="hb-tu">(°F)</span> <input data-k="in" inputmode="decimal" value="70" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Rooms to heat</h3>
+    <p class="hb-small">Type one row for the whole home, or one row per room to see each room's share.</p>
+    <div class="hb-rooms"></div>
+    <button type="button" class="hb-add">Add a room</button>
+  </section>
+  <section class="panel hb-res" aria-live="polite">
+    <p class="hb-big hb-need"></p>
+    <p class="hb-conv"></p>
+    <ul class="hb-per"></ul>
+    <p class="hb-eq"></p>
+    <div class="hb-row">
+      <label>Furnace efficiency (AFUE %, on its label) <input data-k="afue" inputmode="decimal" value="95" /></label>
+    </div>
+    <p class="hb-furn"></p>
+    <p class="hb-hp"></p>
+    <p class="hb-say"></p>
+    <div class="hb-btns"><button type="button" class="hb-copy">Copy result</button><button type="button" class="hb-reset">Reset</button></div>
+  </section>
+  <p class="hb-fine">Rough sizing only, not a Manual J heat-loss calculation. The BTU per sq ft bands are widely published rules of thumb (rounded mid-points chosen by fibub); check the official source and ask a licensed installer before you buy equipment. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hb .panel { padding: 16px; }
+  .hb h3 { font-size: 16px; margin: 0 0 10px; }
+  .hb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .hb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hb label[hidden] { display: none; }
+  .hb input, .hb select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .hb input:focus, .hb select:focus { border-color: var(--accent); outline: none; }
+  .hb button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .hb-rooms { display: grid; gap: 8px; margin-bottom: 10px; }
+  .hb-r { display: grid; grid-template-columns: 1fr 90px 44px; gap: 8px; align-items: end; }
+  .hb-res p { margin: 6px 0; overflow-wrap: anywhere; }
+  .hb-big { font-size: 24px; font-weight: 700; }
+  .hb-say, .hb-small, .hb-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .hb-per { margin: 6px 0; padding-left: 18px; font-size: 14px; }
+  .hb-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+
+<script>
+  import { ZONES, SQFT, FT, heatNeed, nextUp, furnaceInput, toKw, FURNACE_INPUT, TONS, BTU_W } from '../../lib/everyday/heatbtu';
+  const root = document.querySelector('.hb') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const roomsEl = out('hb-rooms');
+  let imperial = true;
+
+  const addRoom = (name: string, area: string) => {
+    const d = document.createElement('div'); d.className = 'hb-r';
+    d.innerHTML = `<label>Room name<input class="hb-rn" value="" /></label><label><span class="hb-au">Area</span><input class="hb-ra" inputmode="decimal" /></label><button type="button" aria-label="Remove room">✕</button>`;
+    (d.querySelector('.hb-rn') as HTMLInputElement).value = name;
+    (d.querySelector('.hb-ra') as HTMLInputElement).value = area;
+    (d.querySelector('button') as HTMLElement).addEventListener('click', () => { d.remove(); calc(); });
+    d.addEventListener('input', calc);
+    roomsEl.append(d);
+  };
+  const labels = () => {
+    out('hb-hu').textContent = imperial ? '(ft)' : '(m)';
+    root.querySelectorAll('.hb-tu').forEach((s) => (s.textContent = imperial ? '(°F)' : '(°C)'));
+    root.querySelectorAll('.hb-au').forEach((s) => (s.textContent = imperial ? 'sq ft' : 'm²'));
+  };
+  const calc = () => {
+    const rows = [...roomsEl.querySelectorAll('.hb-r')].map((r) => ({ name: (r.querySelector('.hb-rn') as HTMLInputElement).value || 'Room', a: num((r.querySelector('.hb-ra') as HTMLInputElement).value) }));
+    const per = out('hb-per'); per.innerHTML = '';
+    const clear = (m: string) => { for (const c of ['hb-need', 'hb-conv', 'hb-eq', 'hb-furn', 'hb-hp']) out(c).textContent = ''; out('hb-say').textContent = m; };
+    const h = num(el('h').value);
+    const toF = (v: number) => (imperial ? v : v * 9 / 5 + 32);
+    const zoneMode = el('mode').value === 'zone';
+    out('hb-zone').hidden = !zoneMode; root.querySelectorAll('.hb-temp').forEach((x) => ((x as HTMLElement).hidden = zoneMode));
+    const bad = rows.filter((r) => !(r.a > 0));
+    if (!rows.length || bad.length) return clear('Type an area more than 0 for every room (or remove the empty row).');
+    if (!(h > 0)) return clear('Type a ceiling height more than 0.');
+    if (!zoneMode && !Number.isFinite(num(el('out').value) + num(el('in').value))) return clear('Type the winter and indoor temperatures.');
+    if (!zoneMode && toF(num(el('in').value)) <= toF(num(el('out').value))) return clear('The indoor temperature must be warmer than the coldest winter night.');
+    const hFt = imperial ? h : h * FT;
+    const base = { hFt, ins: el('ins').value, mode: zoneMode ? 'zone' : 'temp', zone: +el('zone').value, outF: toF(num(el('out').value)), inF: toF(num(el('in').value)) } as const;
+    let total = 0;
+    for (const r of rows) {
+      const sqft = imperial ? r.a : r.a * SQFT;
+      const b = heatNeed({ ...base, sqft });
+      total += b;
+      const li = document.createElement('li'); li.textContent = `${r.name}: ${n(b, 0)} BTU/h (${n(toKw(b))} kW)`; per.append(li);
+    }
+    if (rows.length === 1) per.innerHTML = '';
+    out('hb-need').textContent = `About ${n(total, 0)} BTU/h`;
+    out('hb-conv').textContent = `= ${n(toKw(total))} kW of heat output · ${n(total / 12000)} tons`;
+    out('hb-eq').textContent = '';
+    const afue = num(el('afue').value);
+    out('hb-furn').textContent = !(afue > 0 && afue <= 100) ? 'Type the furnace efficiency (AFUE) between 1 and 100.'
+      : (() => { const inp = furnaceInput(total, afue), up = nextUp(FURNACE_INPUT, inp); return `Gas furnace at ${n(afue, 0)}% AFUE: about ${n(inp, 0)} BTU/h input, so the next common size is ${up ? n(up, 0) + ' BTU/h input' : 'bigger than 140,000 (ask an installer)'}.`; })();
+    const tons = total / 12000, upT = nextUp(TONS, tons);
+    out('hb-hp').textContent = `Heat pump: about ${n(tons)} tons of heating output at design conditions, so ${upT ? 'the next common size is ' + n(upT, 1) + ' tons' : 'you are above 5 tons; ask an installer about two units'}. Heat pump output drops as it gets colder, so check the maker's capacity at your design temperature.`;
+    out('hb-say').textContent = zoneMode ? `Method: sq ft × ${ZONES.find((z) => z.id === +el('zone').value)!.per} BTU/h per sq ft${hFt > 8 ? ` × ${n(hFt / 8, 3)} for a ${n(hFt, 1)} ft ceiling` : ''} × insulation factor.` : 'Method: volume × temperature difference × a leakiness factor for your insulation.';
+    out('hb-say').textContent += ' An oversized furnace short-cycles and wears out sooner.';
+  };
+  const setUnits = () => {
+    const ft = el('units').value === 'ft'; if (ft === imperial) return;
+    imperial = ft;
+    const cv = (k: string, f: number, d = 1) => { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(v * f).toFixed(d)); };
+    cv('h', ft ? FT : 1 / FT, 2);
+    for (const k of ['out', 'in']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(Math.round(ft ? v * 9 / 5 + 32 : (v - 32) * 5 / 9)); }
+    roomsEl.querySelectorAll('.hb-ra').forEach((i) => { const v = num((i as HTMLInputElement).value); if (Number.isFinite(v)) (i as HTMLInputElement).value = String(+(v * (ft ? SQFT : 1 / SQFT)).toFixed(1)); });
+    labels(); calc();
+  };
+  out('hb-add').addEventListener('click', () => { addRoom(`Room ${roomsEl.children.length + 1}`, imperial ? '150' : '14'); labels(); calc(); });
+  el('units').addEventListener('change', setUnits);
+  for (const k of ['h', 'out', 'in', 'afue']) el(k).addEventListener('input', calc);
+  for (const k of ['ins', 'mode', 'zone']) el(k).addEventListener('change', calc);
+  out('hb-copy').addEventListener('click', () => navigator.clipboard?.writeText([out('hb-need').textContent, out('hb-conv').textContent, out('hb-furn').textContent, out('hb-hp').textContent].join('\n')));
+  out('hb-reset').addEventListener('click', () => {
+    el('units').value = 'ft'; imperial = true; el('h').value = '8'; el('ins').value = 'avg'; el('mode').value = 'zone'; el('zone').value = '4'; el('out').value = '10'; el('in').value = '70'; el('afue').value = '95';
+    roomsEl.innerHTML = ''; addRoom('Whole home', '1500'); labels(); calc();
+  });
+  addRoom('Whole home', '1500'); labels(); calc();
+</script>
