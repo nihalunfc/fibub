@@ -1,6 +1,8 @@
 // #T1234 Business days calculator
+import { HOLIDAYS as BDH, holidaySet as bdSet, countBetween as bdCount, parseIso as bdIso } from '../../src/lib/everyday/business-days-calculator.ts';
 export const path = '/everyday/business-days-calculator/';
 export default async ({ page, check, BASE }) => {
+  check(BDH.us.some((h) => h.date === '2027-12-31') && bdCount(bdIso('2027-12-20'), bdIso('2027-12-31'), { weekend: [6, 0], holidays: bdSet('us', new Set()) }).days === 8, 'business-days-calculator: US federal 2027 includes Fri 31 Dec (New Year 2028 observed); 20-31 Dec 2027 -> 8 working days');
   await page.goto(`${BASE}/everyday/business-days-calculator/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.bdc .${s}`)).trim();
   check((await t('bdc-big')) === '23 working days', 'business-days-calculator: December 2026, Sat-Sun weekend -> 23 working days');

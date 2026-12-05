@@ -83,7 +83,7 @@
       const r = fromRoman(inp('rom').value);
       if ('error' in r) return fail(r.error);
       $('.rm-ans').textContent = num(r.n); copyText = String(r.n);
-      $('.rm-say').textContent = `Read left to right and add the values; a smaller letter before a bigger one (IV, IX, XL, XC, CD, CM) is taken away.${r.canonical && r.canonical !== inp('rom').value.replace(/\s+/g, '').toUpperCase() ? ' Usual way to write it: ' + r.canonical : ''}`;
+      $('.rm-say').textContent = `Read left to right and add the values; a smaller letter before a bigger one (IV, IX, XL, XC, CD, CM) is taken away.${r.typed && r.typed !== inp('rom').value.replace(/\s+/g, '').toUpperCase().replace(/[\u0305\u00AF]/g, '') ? ' Usual way to write it: ' + r.canonical : ''}`;
       showSteps(r.steps);
     } else {
       let y = NaN, dm = '';

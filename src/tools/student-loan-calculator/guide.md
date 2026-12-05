@@ -4,9 +4,9 @@ num: 3210
 shelf: money
 code: T1191
 section: loans
-title: "Student loan repayment calculator UK: monthly deduction, years to write-off"
+title: "UK student loan calculator: monthly deduction, years to write-off"
 summary: "See what Plan 1, 2, 4, 5 or a Postgraduate Loan takes from your pay each month, how much you repay in total with pay rises, and when the rest is written off."
-seoTitle: "UK student loan repayment calculator 2026/27"
+seoTitle: "UK student loan calculator: Plan 1, 2, 4, 5 and PG 2026/27"
 status: live
 ads: false
 order: 3210

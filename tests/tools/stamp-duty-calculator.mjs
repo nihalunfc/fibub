@@ -1,6 +1,9 @@
 // #T1190 Stamp duty
 export const path = '/money/stamp-duty-calculator/';
+import { stampDuty } from '../../src/lib/money/stamp-duty.ts';
 export default async ({ page, check, BASE }) => {
+  // Pure maths, no browser: Wales higher rates start at £40,000.
+  check(stampDuty({ country: 'wal', price: 30000, ftb: false, additional: true, nonResident: false }).tax === 0 && stampDuty({ country: 'wal', price: 40000, ftb: false, additional: true, nonResident: false }).tax === 2000, 'stamp-duty-calculator: Wales higher rates only from £40,000');
   await page.goto(`${BASE}/money/stamp-duty-calculator/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.sd ${s}`)).trim();
   check((await t('.sd-tax')) === '£5,000', 'stamp-duty-calculator: England 300,000 -> £5,000');

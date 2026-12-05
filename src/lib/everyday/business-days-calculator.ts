@@ -29,7 +29,7 @@ export const HOLIDAYS: Record<Region, Holiday[]> = {
   ],
   us: [
     H('2026-01-01', "New Year's Day"), H('2026-01-19', 'Martin Luther King Jr. Day'), H('2026-02-16', "Washington's Birthday"), H('2026-05-25', 'Memorial Day'), H('2026-06-19', 'Juneteenth'), H('2026-07-03', 'Independence Day (observed)'), H('2026-09-07', 'Labor Day'), H('2026-10-12', 'Columbus Day'), H('2026-11-11', 'Veterans Day'), H('2026-11-26', 'Thanksgiving Day'), H('2026-12-25', 'Christmas Day'),
-    H('2027-01-01', "New Year's Day"), H('2027-01-18', 'Martin Luther King Jr. Day'), H('2027-02-15', "Washington's Birthday"), H('2027-05-31', 'Memorial Day'), H('2027-06-18', 'Juneteenth (observed)'), H('2027-07-05', 'Independence Day (observed)'), H('2027-09-06', 'Labor Day'), H('2027-10-11', 'Columbus Day'), H('2027-11-11', 'Veterans Day'), H('2027-11-25', 'Thanksgiving Day'), H('2027-12-24', 'Christmas Day (observed)'),
+    H('2027-01-01', "New Year's Day"), H('2027-01-18', 'Martin Luther King Jr. Day'), H('2027-02-15', "Washington's Birthday"), H('2027-05-31', 'Memorial Day'), H('2027-06-18', 'Juneteenth (observed)'), H('2027-07-05', 'Independence Day (observed)'), H('2027-09-06', 'Labor Day'), H('2027-10-11', 'Columbus Day'), H('2027-11-11', 'Veterans Day'), H('2027-11-25', 'Thanksgiving Day'), H('2027-12-24', 'Christmas Day (observed)'), H('2027-12-31', "New Year's Day 2028 (observed; 1 January 2028 is a Saturday)"),
   ],
   uk: [
     H('2026-01-01', "New Year's Day"), H('2026-04-03', 'Good Friday'), H('2026-04-06', 'Easter Monday'), H('2026-05-04', 'Early May bank holiday'), H('2026-05-25', 'Spring bank holiday'), H('2026-08-31', 'Summer bank holiday'), H('2026-12-25', 'Christmas Day'), H('2026-12-28', 'Boxing Day (substitute day)'),

@@ -17,7 +17,9 @@ export function toPercent(r: Rule, cgpa: number): { value: number } | { error: s
   if (!Number.isFinite(cgpa)) return { error: 'Type your CGPA as a number.' };
   if (cgpa < 0) return { error: 'A CGPA cannot be negative.' };
   if (cgpa > r.max) return { error: `A CGPA on this scale goes up to ${r.max}.` };
-  return { value: r2(r.mul * cgpa + r.add) };
+  const v = r2(r.mul * cgpa + r.add);
+  if (v < 0) return { error: `This formula gives no percentage for a CGPA this low (below ${r2(-r.add / r.mul)}).` };
+  return { value: v };
 }
 export function toCgpa(r: Rule, pct: number): { value: number } | { error: string } {
   if (!Number.isFinite(pct)) return { error: 'Type the percentage as a number.' };

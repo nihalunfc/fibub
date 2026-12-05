@@ -116,9 +116,11 @@ const lcmBig = (a: bigint, b: bigint) => (a / gcd(a, b)) * b;
 export function solveQuadratic(a: Frac, b: Frac, c: Frac, v = 'x') {
   const steps: string[] = [];
   let L = 1n; for (const f of [a, b, c]) L = lcmBig(L, f.d);
-  const A = (a.n * L) / a.d, B = (b.n * L) / b.d, C = (c.n * L) / c.d;
+  let A = (a.n * L) / a.d, B = (b.n * L) / b.d, C = (c.n * L) / c.d;
   const eq = (A: bigint, B: bigint, C: bigint) => `${A}${v}² ${B < 0n ? '−' : '+'} ${babs(B)}${v} ${C < 0n ? '−' : '+'} ${babs(C)} = 0`;
   if (L !== 1n) steps.push(`Multiply everything by ${L} to clear fractions: ${eq(A, B, C)}.`);
+  // Keep a positive so the roots never show a negative denominator such as "/ -2".
+  if (A < 0n) { A = -A; B = -B; C = -C; steps.push(`Multiply both sides by −1 so the ${v}² term is positive: ${eq(A, B, C)}.`); }
   steps.push(`This is a quadratic ${v === 'x' ? '' : ''}a${v}² + b${v} + c = 0 with a = ${A}, b = ${B}, c = ${C}.`);
   const D = B * B - 4n * A * C;
   steps.push(`Discriminant D = b² − 4ac = (${B})² − 4 × ${A} × ${C} = ${B * B} − ${4n * A * C} = ${D}.`);
@@ -154,7 +156,7 @@ export function solveQuadratic(a: Frac, b: Frac, c: Frac, v = 'x') {
 }
 const rad = (v: string, bb: bigint, sg: string, kk: bigint, m: bigint, den: bigint, imag = false) => {
   const r = `${kk === 1n ? '' : kk}√${m}${imag ? ' i' : ''}`;
-  const top = bb === 0n ? (sg === '−' ? '−' : '') + r : `${bb < 0n ? '−' + -bb : bb} ${sg} ${r}`;
+  const top = bb === 0n ? (sg === '+' ? '' : sg) + r : `${bb < 0n ? '−' + -bb : bb} ${sg} ${r}`;
   return den === 1n ? (bb === 0n ? top : `${top}`) : (bb === 0n ? `(${top})` : `(${top})`) + ` / ${den}`;
 };
 const abs1 = (f: Frac): Frac => ({ n: babs(f.n), d: f.d });

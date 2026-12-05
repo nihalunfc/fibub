@@ -27,7 +27,7 @@ export const toRoman = (n: number): { steps: Step[]; plain: string; barred: stri
 const val = (s: string): number => { let t = 0; let i = 0; while (i < s.length) { const two = TABLE.find(([, r]) => r.length === 2 && s.startsWith(r, i)); if (two) { t += two[0]; i += 2; } else { t += TABLE.find(([, r]) => r === s[i])![0]; i++; } } return t; };
 
 // Roman text to number. Put the barred (thousands) part in brackets: (XII)CCCXLV = 12,345.
-export const fromRoman = (input: string): { n: number; steps: Step[]; canonical: string } | { error: string } => {
+export const fromRoman = (input: string): { n: number; steps: Step[]; canonical: string; typed: string } | { error: string } => {
   const t = input.replace(/\s+/g, '').toUpperCase().replace(/[̅¯]/g, '');
   if (!t) return { error: 'Type a Roman numeral, like MCMXCIV.' };
   const m = /^(?:\(([A-Z]*)\))?([A-Z]*)$/.exec(t);
@@ -46,5 +46,8 @@ export const fromRoman = (input: string): { n: number; steps: Step[]; canonical:
   walk(rest, false);
   if (over && val(over) === 0) return { error: 'The brackets are empty.' };
   const back = toRoman(n);
-  return { n, steps, canonical: 'error' in back ? '' : back.barred };
+  if ('error' in back) return { n, steps, canonical: '', typed: '' };
+  const top = back.steps.filter((x) => x.over).map((x) => x.sym).join(''), low = back.steps.filter((x) => !x.over).map((x) => x.sym).join('');
+  // canonical: with bars, for display; typed: the same in the bracket form a person types, for comparing with the input.
+  return { n, steps, canonical: back.barred, typed: (top ? `(${top})` : '') + low };
 };
