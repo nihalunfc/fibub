@@ -11,7 +11,7 @@ ads: false
 order: 3237
 icon: sliders
 works: offline
-updated: 2026-12-05
+updated: 2026-12-06
 related: [concrete-calculator, drywall-calculator, insulation-calculator, tile-calculator]
 sources:
   - "Brick sizes: UK standard 215 x 102.5 x 65 mm (BS 3921 work size, widely published); Indian modular 190 x 90 x 90 mm (IS 1077 modular size, 200 x 100 x 100 mm with joints); US modular about 7-5/8 x 3-5/8 x 2-1/4 in (ASTM C216 / Brick Industry Association nominal 8 x 4 x 2-2/3 in with 3/8 in joints); concrete block 8 x 8 x 16 in nominal, 7-5/8 x 7-5/8 x 15-5/8 in actual (ASTM C90). fibub did not open the standards themselves on 2026-12-05 (they are sold), so sizes are as widely published: check your supplier's sizes."
@@ -39,7 +39,7 @@ It suits garden walls, sheds and single-storey walls; a wall that carries a roof
 
 - **Brick size**: fills the real length, width and height in millimetres, which you can still edit.
 - **Mortar joint**: added to the brick size, because each brick carries its own joint.
-- **Single or double skin**: a wall one brick thick or two bricks thick; double skin doubles the bricks and the thickness.
+- **Single or double skin**: a wall one brick thick or two bricks thick; double skin doubles the bricks, and the wall is two bricks plus one mortar joint thick, so the mortar includes that middle joint.
 - **Waste**: 5% covers breakage and cuts; use 10% for lots of corners.
 - **Mortar mix**: cement to sand by volume; stronger mixes (1:3) are for load-bearing or exposed work, weaker ones for internal walls.
 
