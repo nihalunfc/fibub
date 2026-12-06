@@ -11,6 +11,7 @@ import { parse, variables, compile, splitName } from '../src/lib/sci/expr.ts';
 import { makeMap, traceLine, findMarkers } from '../src/lib/sci/digitize.ts';
 import { pngWithDpi, niceTicks } from '../src/lib/sci/plot.ts';
 import * as SP from '../src/lib/sci/surface-plotter.ts';
+import * as NP from '../src/lib/sci/number-patterns.ts';
 
 import * as U from '../src/lib/learn/usa-math.ts';
 import { powerT, powerProp, solveN, surveyN } from '../src/lib/sci/power.ts';
@@ -3788,6 +3789,41 @@ ORIGIN
   check('surfaces: using x in a parametric formula gives a plain message', msg.includes('u and v'));
   // Every example builds with finite numbers
   check('surfaces: all examples build', SP.EXAMPLES.every((e) => { const r = SP.readSpec(e.spec), p = { ...(e.params ?? {}) }; r.params.forEach((k) => { if (!(k in p)) p[k] = 1; }); const b = r.build({ ...p }); return Array.from(b.mesh.pos).every(Number.isFinite); }) && SP.EXAMPLES.length >= 20);
+}
+
+
+// Number patterns (#T1282): published values of prime counts, Collatz, totients, digits, Farey sequences.
+{
+  const f = NP.sieve(1e6);
+  check('numpat: pi(10^6) = 78498', NP.countPrimes(f) === 78498 && NP.countPrimes(f, 100) === 25);
+  check('numpat: Collatz 27 takes 111 steps and peaks at 9232', NP.collatzSteps(27) === 111 && NP.collatzPath(27n).reduce((a, b) => (a > b ? a : b)) === 9232n);
+  const ct = NP.collatzTimes(1000);
+  check('numpat: stopping times 97 -> 118, 871 -> 178, 1 -> 0', ct[97] === 118 && ct[871] === 178 && ct[1] === 0 && ct[27] === 111);
+  check('numpat: Collatz path of a 40-digit number is exact (ends at 1)', NP.collatzPath(10n ** 39n + 7n).at(-1) === 1n);
+  const tr = NP.collatzTree(8), at = (n) => tr.find((x) => x.n === BigInt(n))?.depth;
+  check('numpat: Collatz tree depths 16 -> 4, 5 -> 5, 3 -> 7, 10 -> 6', at(16) === 4 && at(5) === 5 && at(3) === 7 && at(10) === 6);
+  const phi = NP.totients(1000);
+  check('numpat: phi(36) = 12, phi(97) = 96, phi(1000) = 400', phi[36] === 12 && phi[97] === 96 && phi[1000] === 400);
+  check('numpat: sum of phi(n), n <= 1000 is 304192', Array.from(phi).slice(1).reduce((a, b) => a + b, 0) === 304192);
+  check('numpat: li(10^6) = 78627.549', Math.abs(NP.li(1e6) - 78627.549159) < 1e-3 && Math.abs(NP.li(10) - 6.1655995) < 1e-6);
+  const g = NP.primeGaps(f);
+  check('numpat: largest prime gap below 10^6 is 114 after 492113', g.records.at(-1).gap === 114 && g.records.at(-1).after === 492113 && g.counts.get(2) === 8169);
+  check('numpat: Farey F5 has 11 terms in order', NP.farey(5).map((x) => x.join('/')).join(' ') === '0/1 1/5 1/4 1/3 2/5 1/2 3/5 2/3 3/4 4/5 1/1' && NP.farey(100).length === 1 + Array.from(NP.totients(100)).slice(1).reduce((a, b) => a + b, 0));
+  const c1 = NP.ford(0, 1), c2 = NP.ford(1, 2);
+  check('numpat: neighbouring Ford circles touch', Math.abs(Math.hypot(c1.x - c2.x, c1.y - c2.y) - (c1.r + c2.r)) < 1e-12);
+  check('numpat: digits of pi, e and sqrt 2', NP.digitsOf('pi', 32) === '31415926535897932384626433832795' && NP.digitsOf('e', 32) === '27182818284590452353602874713526' && NP.digitsOf('sqrt2', 32) === '14142135623730950488016887242096' && NP.digitsOf('pi', 1001).slice(-6) === '201989');
+  const pm = NP.pascalMod(64, 2);
+  check('numpat: Pascal mod 2 row 15 all odd, row 16 has 2 odd entries, row 21 has 8', pm[15].every((v) => v === 1) && pm[16].filter((v) => v).length === 2 && pm[21].filter((v) => v).length === 8);
+  check('numpat: Gaussian primes 1+i, 2+i, 3, 7 yes; 2, 5, 3+i... checked by norm', NP.isGaussianPrime(1, 1) && NP.isGaussianPrime(2, 1) && NP.isGaussianPrime(3, 0) && NP.isGaussianPrime(0, -7) && !NP.isGaussianPrime(2, 0) && !NP.isGaussianPrime(5, 0) && !NP.isGaussianPrime(3, 1));
+  check('numpat: Euler n^2+n+41 prime for n = 0..39, fails at 40', JSON.stringify(NP.polyRun(1, 1, 41, 100)) === '{"primes":86,"firstFail":40}' || (NP.polyRun(1, 1, 41, 40).primes === 40 && NP.polyRun(1, 1, 41, 41).primes === 40));
+  const u = NP.ulamPositions(10000); let adj = true; const seen = new Set();
+  for (let i = 0; i < 10000; i++) { seen.add(u.xs[i] + ',' + u.ys[i]); if (i && Math.abs(u.xs[i] - u.xs[i - 1]) + Math.abs(u.ys[i] - u.ys[i - 1]) !== 1) adj = false; }
+  check('numpat: Ulam spiral steps are 1 apart and never revisit', adj && seen.size === 10000 && u.xs[1] === 1 && u.ys[2] === 1);
+  const ch = NP.chords(200, 2);
+  check('numpat: times table k=2 joins 50 to 100 and 150 to 100', ch[50][1] === 100 && ch[150][1] === 100 && NP.chords(10, 1.5)[3][1] === 4.5);
+  const [sx, sy] = NP.sacks(4);
+  check('numpat: Sacks spiral puts a perfect square on the positive x axis', Math.abs(sx - 2) < 1e-9 && Math.abs(sy) < 1e-9);
+  const w = NP.digitWalk('0'); check('numpat: digit 0 is a step to the right', Math.abs(w.x[1] - 1) < 1e-12 && Math.abs(w.y[1]) < 1e-12);
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);

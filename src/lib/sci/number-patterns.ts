@@ -49,7 +49,7 @@ export function chords(N: number, k: number): [number, number][] {
 /** Steps for n to reach 1 under n -> n/2 (even) or 3n+1 (odd). */
 export function collatzSteps(n: number): number { let s = 0; while (n !== 1) { n = n % 2 === 0 ? n / 2 : 3 * n + 1; s++; } return s; }
 /** The whole path from n to 1, exact for any size. */
-export function collatzPath(n: bigint): bigint[] { const p = [n]; while (n !== 1n) { n = n % 2n === 0n ? n / 2n : 3n * n + 1n; p.push(n); } return p; }
+export function collatzPath(n: bigint, cap = 1_000_000): bigint[] { const p = [n]; while (n !== 1n && p.length <= cap) { n = n % 2n === 0n ? n / 2n : 3n * n + 1n; p.push(n); } return p; }
 /** Stopping times (steps to reach 1) for 1..N, reusing earlier results. Exact while values stay below 2^53, which holds for N up to about 10^8. */
 export function collatzTimes(N: number): Uint16Array {
   const t = new Uint16Array(N + 1);
