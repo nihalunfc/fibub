@@ -1,0 +1,552 @@
+---
+// #T1278 PDE explorer: live finite-difference simulations in 1D and 2D, including the broken cases.
+import '../../styles/astro.css';
+---
+<div class="ax pe">
+  <div class="ax-card">
+    <div class="ax-row pe-top">
+      <div class="ax-seg" role="group" aria-label="Dimensions">
+        <button type="button" class="pe-dim" data-d="1" aria-pressed="true">1D</button>
+        <button type="button" class="pe-dim" data-d="2" aria-pressed="false">2D</button>
+      </div>
+      <label class="pe-exl">Example <select class="pe-ex"></select></label>
+      <label class="pe-exl">Equation <select class="pe-eq"></select></label>
+    </div>
+    <p class="pe-eqn" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row pe-ctl">
+      <button type="button" class="btn small pe-play">Pause</button>
+      <button type="button" class="btn secondary small pe-reset">Restart</button>
+      <label class="pe-sp">Speed <select class="pe-speed"><option value="0.25">×¼</option><option value="1" selected>×1</option><option value="4">×4</option><option value="16">×16</option></select></label>
+      <label class="pe-sp">Grid <select class="pe-n"></select></label>
+    </div>
+    <p class="pe-cap pe-cap1"></p>
+    <canvas class="pe-cv pe-plot" role="img" aria-label="Solution now"></canvas>
+    <p class="pe-cap pe-cap2"></p>
+    <canvas class="pe-cv pe-st" role="img" aria-label="Solution over time"></canvas>
+    <p class="pe-read" aria-live="polite">Tap or hover on a picture to read a value.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary pe-png">PNG</button>
+      <button type="button" class="btn secondary pe-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Settings</h2>
+    <div class="pe-u0row">
+      <label><span>Start shape: <b class="pe-u0name">u0(x)</b></span> <input class="pe-u0" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label>or pick <select class="pe-pick"></select></label>
+    </div>
+    <p class="ax-err pe-err" hidden></p>
+    <div class="pe-params"></div>
+    <div class="pe-dtrow">
+      <label>Time step: <b class="pe-fv"></b> of the stable limit <input type="range" class="pe-f" min="0.05" max="1" step="0.05" value="0.8" /></label>
+      <label class="ax-check"><input type="checkbox" class="pe-force" /> Force the time step (allow above the limit and watch it break)</label>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="pe-status"></p>
+    <dl class="ax-facts pe-facts"></dl>
+    <p class="pe-why"></p>
+    <p class="pe-note"></p>
+    <canvas class="pe-cv pe-hist" role="img" aria-label="Conserved total over time"></canvas>
+    <p class="ax-help pe-histcap"></p>
+    <p class="ax-help">Looking for a small heat and wave playground to start with? Try the one in the <a href="/science/ode-solver/">ODE solver</a>.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .pe-top { align-items: end; }
+  .pe-exl { flex: 1 1 200px; max-width: 340px; }
+  .pe-eqn { font-size: 15px; margin: 10px 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .pe-u0row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+  .pe-u0row input { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  @media (max-width: 560px) { .pe-u0row { grid-template-columns: minmax(0, 1fr); } }
+  .pe-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px 14px; margin-top: 12px; }
+  .pe-params:empty { display: none; }
+  .pe-params input[type=range], .pe-dtrow input[type=range] { width: 100%; accent-color: var(--accent); }
+  .pe-dtrow { display: grid; gap: 8px; margin-top: 12px; }
+  .pe-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .pe-hist { max-width: 520px; }
+  .pe-cap { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .pe-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .pe-sp { display: flex; flex-direction: row !important; align-items: center; gap: 6px !important; }
+  .pe-status { margin: 0 0 10px; }
+  .pe-why, .pe-note { margin: 10px 0 0; font-size: 15px; }
+  .pe-why:empty, .pe-note:empty { display: none; }
+</style>
+
+<script>
+  import { Sim1, Sim2, VIRIDIS, DIVERGING, colour, kdvSoliton, type Eq1, type Eq2 } from '../../lib/sci/pde-explorer';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.pe') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cvPlot = $<HTMLCanvasElement>('.pe-plot'), cvSt = $<HTMLCanvasElement>('.pe-st'), cvHist = $<HTMLCanvasElement>('.pe-hist');
+
+  type Ctl = { k: string; label: string; min?: number; max?: number; step?: number; val: number | string; opts?: [string, string][]; };
+  type Def = { name: string; eqn: string; L: number; N: number; Ns: number[]; ctl: Ctl[]; fixed?: Record<string, number>; u0: string; picks: [string, string][]; why: string; tn: number; f?: number; stop?: string };
+
+  const BOX = '(tanh((x-0.4)/0.002)-tanh((x-0.6)/0.002))/2';
+  const D1: Record<Eq1, Def> = {
+    heat: { name: 'Heat (diffusion)', eqn: 'u_t = D u_xx', L: 1, N: 128, Ns: [64, 128, 256], u0: 'exp(-((x-0.5)/0.08)^2)', tn: 0.25,
+      ctl: [{ k: 'coef', label: 'Diffusion D', min: 0.1, max: 2, step: 0.1, val: 1 }, { k: 'bc', label: 'Ends', val: 'fixed', opts: [['fixed', 'Held at 0 (cold)'], ['free', 'Insulated'], ['periodic', 'Wrap around']] }],
+      picks: [['Hot spot', 'exp(-((x-0.5)/0.08)^2)'], ['Two hot spots', 'exp(-((x-0.25)/0.05)^2)+0.6*exp(-((x-0.7)/0.05)^2)'], ['Box (jump)', BOX], ['Sine wave', 'sin(2*pi*x)'], ['Ramp', 'x']],
+      why: 'The explicit step sets each point to a weighted average of itself and its neighbours; the weight on itself is 1 − 2r. Once r passes 1/2 that weight goes negative, so every step over-corrects and the zig-zag (checkerboard) part doubles each time.' },
+    backheat: { name: 'Backward heat (ill-posed)', eqn: 'u_t = −D u_xx', L: 1, N: 128, Ns: [64, 128, 256], u0: 'exp(-((x-0.5)/0.1)^2)', tn: 0, f: 0.1,
+      ctl: [{ k: 'coef', label: 'D', min: 0.1, max: 2, step: 0.1, val: 1 }, { k: 'noise', label: 'Tiny noise added', val: '1e-6', opts: [['1e-10', '1e-10'], ['1e-8', '1e-8'], ['1e-6', '1e-6'], ['1e-4', '1e-4']] }, { k: 'bc', label: 'Ends', val: 'periodic', opts: [['periodic', 'Wrap around'], ['fixed', 'Held at 0']] }],
+      picks: [['Smooth bump', 'exp(-((x-0.5)/0.1)^2)'], ['Sine wave', 'sin(2*pi*x)']],
+      why: 'Run heat flow backwards and every wiggle grows instead of fading, the finest wiggles fastest (rate D k²). Noise a billion times smaller than the signal contains those fine wiggles, so it takes over. A smaller time step does not help, and a finer grid makes it worse: the problem itself is ill-posed.' },
+    wave: { name: 'Wave', eqn: 'u_tt = c² u_xx', L: 1, N: 200, Ns: [100, 200, 400], u0: 'exp(-((x-0.3)/0.05)^2)', tn: 1,
+      ctl: [{ k: 'coef', label: 'Speed c', min: 0.2, max: 2, step: 0.1, val: 1 }, { k: 'bc', label: 'Ends', val: 'fixed', opts: [['fixed', 'Fixed (flips the pulse)'], ['free', 'Free (keeps its sign)'], ['periodic', 'Wrap around'], ['absorbing', 'Absorbing (pulse leaves)']] }],
+      picks: [['Pluck', 'exp(-((x-0.3)/0.05)^2)'], ['Box (jump)', BOX], ['Sine wave', 'sin(3*pi*x)'], ['Two pulses', 'exp(-((x-0.3)/0.04)^2)-exp(-((x-0.7)/0.04)^2)']],
+      why: 'The leapfrog step can only use information from the neighbouring points. If the real wave moves further than one grid cell in one time step (C > 1), the scheme cannot see where it came from, so errors grow instead of fading (the CFL condition).' },
+    advection: { name: 'Advection (transport)', eqn: 'u_t + c u_x = 0', L: 1, N: 200, Ns: [100, 200, 400], u0: BOX, tn: 1,
+      ctl: [{ k: 'coef', label: 'Speed c', min: -2, max: 2, step: 0.1, val: 1 }, { k: 'scheme', label: 'Scheme', val: 'upwind', opts: [['upwind', 'Upwind (smears)'], ['lw', 'Lax–Wendroff (wiggles)'], ['ftcs', 'Centred (unstable)']] }],
+      picks: [['Box (jump)', BOX], ['Smooth bump', 'exp(-((x-0.3)/0.06)^2)'], ['Step', '(1+tanh((x-0.5)/0.002))/2'], ['Sine wave', 'sin(2*pi*x)']],
+      why: 'A centred difference ignores the point the wave came from. Each step adds a little growth to the sharpest wiggles, and the growth factor is above 1 for every time step, however small.' },
+    burgers: { name: "Burgers' equation", eqn: 'u_t + u u_x = ν u_xx', L: 1, N: 200, Ns: [100, 200, 400], u0: 'sin(2*pi*x)', tn: 0.5,
+      ctl: [{ k: 'coef', label: 'Viscosity ν (0 = inviscid)', min: 0, max: 0.01, step: 0.0005, val: 0 }],
+      picks: [['Smooth wave', 'sin(2*pi*x)'], ['Bump', 'exp(-((x-0.5)/0.15)^2)'], ['Two humps', 'sin(4*pi*x)+0.5*sin(2*pi*x)']],
+      why: 'The scheme moves information at speed |u| per step; if that is more than one cell per step (CFL above 1) the flux uses the wrong neighbour and the numbers oscillate and run away.' },
+    kdv: { name: 'KdV (solitons)', eqn: 'u_t + 6 u u_x + u_xxx = 0', L: 40, N: 256, Ns: [128, 256, 384], u0: '0.75/cosh(sqrt(1.5)/2*(x-8))^2+0.25/cosh(sqrt(0.5)/2*(x-16))^2', tn: 20, ctl: [],
+      picks: [['Two solitons', '0.75/cosh(sqrt(1.5)/2*(x-8))^2+0.25/cosh(sqrt(0.5)/2*(x-16))^2'], ['One soliton', '1/cosh(sqrt(2)/2*(x-10))^2'], ['Smooth hump (breaks into solitons)', '1.5*exp(-((x-15)/3)^2)'], ['Sine wave', 'sin(2*pi*x/40)']],
+      why: 'The third derivative u_xxx needs a very small time step (it scales like dx³). Above the limit the highest-frequency wiggles grow every step.' },
+    schrodinger: { name: 'Schrödinger (wave packet)', eqn: 'i ψ_t = −½ ψ_xx + V ψ', L: 60, N: 600, Ns: [300, 600, 900], u0: 'exp(-((x-15)/3)^2)', tn: 25, fixed: { xb: 30 },
+      ctl: [{ k: 'k0', label: 'Packet momentum k', min: 0, max: 5, step: 0.1, val: 2 }, { k: 'V0', label: 'Barrier height V', min: 0, max: 6, step: 0.1, val: 2.5 }, { k: 'wb', label: 'Barrier width', min: 0.2, max: 6, step: 0.1, val: 1.5 }, { k: 'scheme', label: 'Scheme', val: 'cn', opts: [['cn', 'Crank–Nicolson (stable)'], ['euler', 'Forward Euler (unstable)']] }],
+      picks: [['Gaussian packet', 'exp(-((x-15)/3)^2)'], ['Narrow packet', 'exp(-((x-15)/1.5)^2)'], ['Wide packet', 'exp(-((x-15)/6)^2)']],
+      why: 'Forward Euler multiplies every wave component by a number slightly larger than 1 in size, however small the step, so probability is created from nothing. Crank–Nicolson uses an average of now and next, which keeps the total probability at exactly 1.' },
+    grayscott: { name: 'Gray–Scott reaction–diffusion', eqn: 'u_t = Du u_xx − uv² + F(1−u),  v_t = Dv v_xx + uv² − (F+k)v', L: 1, N: 200, Ns: [100, 200, 400], u0: '0.5*exp(-((x-0.5)/0.03)^2)', tn: 0, f: 0.32, fixed: { Du: 0.16, Dv: 0.08 },
+      ctl: [{ k: 'preset', label: 'Preset', val: 'pulses', opts: [['pulses', 'Splitting pulses'], ['spots', 'Spots'], ['maze', 'Maze']] }, { k: 'F', label: 'Feed F', min: 0.01, max: 0.08, step: 0.0005, val: 0.04 }, { k: 'k', label: 'Kill k', min: 0.04, max: 0.07, step: 0.0005, val: 0.06 }],
+      picks: [['One seed (shows v)', '0.5*exp(-((x-0.5)/0.03)^2)'], ['Three seeds', '0.5*(exp(-((x-0.25)/0.02)^2)+exp(-((x-0.5)/0.02)^2)+exp(-((x-0.75)/0.02)^2))']],
+      why: 'The two chemicals diffuse and react at the same time step; above the diffusion limit the explicit step amplifies the zig-zag part of u and v.' },
+  };
+  const GS_PRE: Record<string, [number, number]> = { pulses: [0.04, 0.06], spots: [0.03, 0.062], maze: [0.029, 0.057] };
+  const GS2_PRE: Record<string, [number, number]> = { spots: [0.0367, 0.0649], maze: [0.029, 0.057], coral: [0.0545, 0.062], worms: [0.078, 0.061] };
+  const C2 = 'exp(-((x-0.5)^2+(y-0.5)^2)/0.01)';
+  const D2: Record<Eq2, Def> = {
+    heat: { name: 'Heat (diffusion)', eqn: 'u_t = D (u_xx + u_yy)', L: 1, N: 64, Ns: [48, 64, 96, 128], u0: C2, tn: 0.1,
+      ctl: [{ k: 'coef', label: 'Diffusion D', min: 0.1, max: 2, step: 0.1, val: 1 }, { k: 'bc', label: 'Edges', val: 'fixed', opts: [['fixed', 'Held at 0 (cold)'], ['free', 'Insulated'], ['periodic', 'Wrap around']] }],
+      picks: [['Hot spot', C2], ['Two hot spots', 'exp(-((x-0.3)^2+(y-0.5)^2)/0.004)+exp(-((x-0.7)^2+(y-0.5)^2)/0.004)'], ['Ring', 'exp(-((sqrt((x-0.5)^2+(y-0.5)^2)-0.25)/0.04)^2)'], ['Stripes', '(1+sin(8*pi*x))/2']],
+      why: 'In 2D each cell has four neighbours, so the limit is r ≤ 1/4. Past it the weight on the old value goes negative and a checkerboard grows.' },
+    wave: { name: 'Wave', eqn: 'u_tt = c² (u_xx + u_yy)', L: 1, N: 96, Ns: [64, 96, 128], u0: 'exp(-((x-0.5)^2+(y-0.5)^2)/0.003)', tn: 1,
+      ctl: [{ k: 'coef', label: 'Speed c', min: 0.2, max: 2, step: 0.1, val: 1 }, { k: 'bc', label: 'Edges', val: 'fixed', opts: [['fixed', 'Fixed'], ['free', 'Free'], ['periodic', 'Wrap around'], ['absorbing', 'Absorbing layer']] }],
+      picks: [['Drop', 'exp(-((x-0.5)^2+(y-0.5)^2)/0.003)'], ['Off-centre drop', 'exp(-((x-0.3)^2+(y-0.4)^2)/0.002)'], ['Two drops', 'exp(-((x-0.3)^2+(y-0.5)^2)/0.002)+exp(-((x-0.7)^2+(y-0.5)^2)/0.002)']],
+      why: 'On a square grid the wave may cross at most one cell per step along a diagonal too, so the limit is C ≤ 1/√2. Past it the scheme cannot see where information came from and blows up.' },
+    laplace: { name: 'Laplace / Poisson (steady state)', eqn: '∇²u = −ρ', L: 1, N: 64, Ns: [32, 48, 64, 96], u0: '0', tn: 0, fixed: {},
+      ctl: [{ k: 'top', label: 'Top edge value', min: -2, max: 2, step: 0.1, val: 1 }, { k: 'bottom', label: 'Bottom edge value', min: -2, max: 2, step: 0.1, val: 0 }, { k: 'left', label: 'Left edge value', min: -2, max: 2, step: 0.1, val: 0 }, { k: 'right', label: 'Right edge value', min: -2, max: 2, step: 0.1, val: 0 },
+        { k: 'rho', label: 'Source ρ in the middle (Poisson)', min: 0, max: 100, step: 5, val: 0 }, { k: 'scheme', label: 'Iteration', val: 'jacobi', opts: [['jacobi', 'Jacobi'], ['gs', 'Gauss–Seidel'], ['sor', 'SOR']] }, { k: 'omega', label: 'SOR factor ω (best is about 1.9)', min: 0.5, max: 2.2, step: 0.05, val: 1.9 }],
+      picks: [['Start from zero', '0'], ['Start from a guess', 'x*y']],
+      why: 'Over-relaxation with ω = 2 or more makes each sweep overshoot by more than it corrects, so the error grows instead of shrinking.' },
+    grayscott: { name: 'Gray–Scott reaction–diffusion', eqn: 'u_t = Du ∇²u − uv² + F(1−u),  v_t = Dv ∇²v + uv² − (F+k)v', L: 1, N: 128, Ns: [96, 128, 160], u0: '0.5*(tanh((0.06-abs(x-0.5))/0.01)+1)/2*(tanh((0.06-abs(y-0.5))/0.01)+1)/2', tn: 0, f: 0.64, fixed: { Du: 0.16, Dv: 0.08 },
+      ctl: [{ k: 'preset', label: 'Preset', val: 'spots', opts: [['spots', 'Splitting spots'], ['maze', 'Maze / stripes'], ['coral', 'Coral'], ['worms', 'Worms']] }, { k: 'F', label: 'Feed F', min: 0.01, max: 0.09, step: 0.0005, val: 0.0367 }, { k: 'k', label: 'Kill k', min: 0.04, max: 0.07, step: 0.0005, val: 0.0649 }],
+      picks: [['Square seed', '0.5*(tanh((0.06-abs(x-0.5))/0.01)+1)/2*(tanh((0.06-abs(y-0.5))/0.01)+1)/2'], ['Round seed', '0.5*exp(-(((x-0.5)^2+(y-0.5)^2)/0.003)^2)'], ['Three seeds', '0.5*(exp(-(((x-0.3)^2+(y-0.5)^2)/0.002)^2)+exp(-(((x-0.65)^2+(y-0.6)^2)/0.002)^2)+exp(-(((x-0.5)^2+(y-0.3)^2)/0.002)^2))']],
+      why: 'Both chemicals diffuse by an explicit step; above the diffusion limit the zig-zag part grows.' },
+  };
+
+  type Ex = { label: string; dim: 1 | 2; eq: string; vals?: Record<string, number | string>; u0?: string; f?: number; force?: boolean; N?: number; broken?: boolean };
+  const EXS: Ex[] = [
+    { label: 'Heat: a hot spot spreads out (1D)', dim: 1, eq: 'heat' },
+    { label: 'Heat: a hot spot in a plate (2D)', dim: 2, eq: 'heat' },
+    { label: 'Wave: a plucked string, fixed ends', dim: 1, eq: 'wave' },
+    { label: 'Wave: ends that let the pulse leave', dim: 1, eq: 'wave', vals: { bc: 'absorbing' } },
+    { label: 'Wave: ripples on a pond (2D)', dim: 2, eq: 'wave', vals: { bc: 'absorbing' } },
+    { label: 'Advection: upwind smears a box (numerical diffusion)', dim: 1, eq: 'advection', vals: { scheme: 'upwind' }, f: 0.5 },
+    { label: 'Burgers: a smooth wave steepens into a shock', dim: 1, eq: 'burgers' },
+    { label: 'Burgers: with viscosity the shock stays smooth', dim: 1, eq: 'burgers', vals: { coef: 0.005 } },
+    { label: 'KdV: two solitons pass through each other', dim: 1, eq: 'kdv' },
+    { label: 'Schrödinger: a wave packet hits a barrier', dim: 1, eq: 'schrodinger' },
+    { label: 'Gray–Scott: splitting spots (2D)', dim: 2, eq: 'grayscott' },
+    { label: 'Gray–Scott: pulses in a line (1D)', dim: 1, eq: 'grayscott' },
+    { label: 'Laplace: a plate with a hot top edge (Jacobi)', dim: 2, eq: 'laplace' },
+    { label: 'Laplace: the same with SOR, much faster', dim: 2, eq: 'laplace', vals: { scheme: 'sor', omega: 1.9 } },
+    { label: 'Broken: heat with too big a time step', dim: 1, eq: 'heat', f: 1.4, force: true, broken: true, u0: 'exp(-((x-0.5)/0.08)^2)+0.001*sin(60*x)' },
+    { label: 'Broken: heat run backwards (ill-posed)', dim: 1, eq: 'backheat', broken: true },
+    { label: 'Broken: wave with the CFL number above 1', dim: 1, eq: 'wave', f: 1.2, force: true, broken: true },
+    { label: 'Broken: Lax–Wendroff wiggles at a jump', dim: 1, eq: 'advection', vals: { scheme: 'lw' }, f: 0.5, broken: true },
+    { label: 'Broken: centred advection is always unstable', dim: 1, eq: 'advection', vals: { scheme: 'ftcs' }, broken: true },
+    { label: "Broken: Burgers' smooth solution ends at a shock", dim: 1, eq: 'burgers', broken: true },
+    { label: 'Broken: Schrödinger with forward Euler', dim: 1, eq: 'schrodinger', vals: { scheme: 'euler' }, broken: true },
+    { label: 'Broken: SOR with ω above 2', dim: 2, eq: 'laplace', vals: { scheme: 'sor', omega: 2.2 }, broken: true },
+    { label: 'Broken: KdV with too big a step', dim: 1, eq: 'kdv', f: 1.6, force: true, broken: true },
+  ];
+
+  // ----- state -----
+  let dim: 1 | 2 = 1, eq = 'heat', N = 128, f = 0.8, force = false, u0src = D1.heat.u0, vals: Record<string, number | string> = {};
+  let sim: Sim1 | Sim2 | null = null, playing = true, raf = 0, speed = 1, err = '';
+  const ROWS = 220; let ring = new Float32Array(0), rowT = new Float32Array(0), rows = 0;
+  let hist: number[] = [], histT: number[] = [];
+  let lo0 = 0, hi0 = 1, ylo = 0, yhi = 1, cmapSigned = false, cmapLo = 0, cmapHi = 1, plotMap: ((v: number) => number) | null = null;
+  let yLoS = 0, yHiS = 1;
+  const defs = () => (dim === 1 ? D1 : D2) as Record<string, Def>;
+  const def = () => defs()[eq];
+
+  function setDefaults() {
+    const d = def(); N = d.N; f = d.f ?? 0.8; force = false; u0src = d.u0; vals = {};
+    for (const c of d.ctl) vals[c.k] = c.val;
+    if (eq === 'grayscott') { const p = (dim === 1 ? GS_PRE : GS2_PRE)[vals.preset as string]; vals.F = p[0]; vals.k = p[1]; }
+  }
+  function fillEq() {
+    const sel = $<HTMLSelectElement>('.pe-eq'); sel.innerHTML = '';
+    for (const [k, d] of Object.entries(defs())) sel.append(new Option(d.name, k));
+    sel.value = eq;
+  }
+  function fillExamples() {
+    const sel = $<HTMLSelectElement>('.pe-ex'); sel.innerHTML = '';
+    sel.append(new Option('Choose an example…', ''));
+    EXS.forEach((e, i) => sel.append(new Option(e.label, String(i))));
+  }
+  function fillMisc() {
+    const d = def();
+    $<HTMLSelectElement>('.pe-n').innerHTML = d.Ns.map((n) => `<option value="${n}">${dim === 1 ? n + ' points' : n + ' × ' + n}</option>`).join('');
+    $<HTMLSelectElement>('.pe-n').value = String(N);
+    $<HTMLSelectElement>('.pe-pick').innerHTML = '<option value="">Pick…</option>' + d.picks.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('');
+    $<HTMLElement>('.pe-u0name').textContent = dim === 1 ? (eq === 'schrodinger' ? 'envelope' : eq === 'grayscott' ? 'v seed' : 'u0(x)') : (eq === 'grayscott' ? 'v seed' : 'u0(x, y)');
+    $<HTMLInputElement>('.pe-u0').value = u0src;
+    $<HTMLElement>('.pe-eqn').textContent = d.eqn;
+    $<HTMLElement>('.pe-dtrow').hidden = eq === 'laplace';
+    const fs = $<HTMLInputElement>('.pe-f'); fs.max = force ? '3' : '1'; if (!force && f > 1) f = 1; fs.value = String(f);
+    $<HTMLInputElement>('.pe-force').checked = force;
+    $<HTMLElement>('.pe-fv').textContent = '× ' + f.toFixed(2);
+    $<HTMLElement>('.pe-u0row').hidden = false;
+  }
+  function fillParams() {
+    const box = $<HTMLElement>('.pe-params'); box.innerHTML = '';
+    for (const c of def().ctl) {
+      const lab = document.createElement('label');
+      if (c.opts) {
+        lab.append(c.label + ' ');
+        const s = document.createElement('select');
+        s.innerHTML = c.opts.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join('');
+        s.value = String(vals[c.k]);
+        s.addEventListener('change', () => {
+          vals[c.k] = s.value;
+          if (c.k === 'preset') { const p = (dim === 1 ? GS_PRE : GS2_PRE)[s.value]; if (p) { vals.F = p[0]; vals.k = p[1]; fillParams(); } }
+          if (c.k === 'scheme' && eq === 'advection' && s.value === 'ftcs') { /* unstable for any step */ }
+          rebuild();
+        });
+        lab.append(s);
+      } else {
+        const out = document.createElement('b'); out.textContent = String(vals[c.k]);
+        lab.append(c.label + ': ', out);
+        const r = document.createElement('input'); r.type = 'range'; r.min = String(c.min); r.max = String(c.max); r.step = String(c.step); r.value = String(vals[c.k]);
+        r.addEventListener('input', () => { vals[c.k] = +r.value; out.textContent = r.value; rebuild(); });
+        lab.append(r);
+      }
+      box.append(lab);
+    }
+  }
+
+  // ----- building the simulation -----
+  function readU0(): ((x: number, y: number) => number) | null {
+    const src = u0src.trim(); const errEl = $<HTMLElement>('.pe-err');
+    const fail = (m: string) => { err = m; errEl.textContent = m; errEl.hidden = false; return null; };
+    if (!src) return fail('Type a start shape, for example exp(-((x-0.5)/0.1)^2), or pick one.');
+    try {
+      const node = parse(src); const vs = variables(node); const allowed = dim === 1 ? ['x'] : ['x', 'y'];
+      const bad = vs.find((v) => !allowed.includes(v));
+      if (bad) return fail(`"${bad}" is not known here. Use ${allowed.join(' and ')} and numbers (pi is built in).`);
+      const fn = compile(node, allowed);
+      const g = dim === 1 ? (x: number) => fn([x]) : (x: number, y: number) => fn([x, y]);
+      for (let i = 0; i <= 20; i++) { const v = dim === 1 ? g(i / 20 * def().L, 0) : g(i / 20, (i * 7 % 21) / 20); if (!Number.isFinite(v)) return fail(`That formula gives a value that is not a number near ${dim === 1 ? 'x = ' + sig(i / 20 * def().L, 3) : 'x = ' + sig(i / 20, 3)}. Try a different shape.`); }
+      err = ''; errEl.hidden = true;
+      return (x, y) => g(x, y);
+    } catch (e) { return fail(e instanceof ExprError ? e.message : 'That formula could not be read.'); }
+  }
+  function rebuild() {
+    const u = readU0(); if (!u) return;
+    const d = def(), v = vals;
+    const x: Record<string, number> = { ...(d.fixed || {}) }; for (const k of Object.keys(v)) if (typeof v[k] === 'number') x[k] = v[k] as number;
+    const ff = eq === 'laplace' ? 1 : f;
+    if (dim === 1) {
+      let g = u as (x: number) => number;
+      sim = new Sim1({ eq: eq as Eq1, N, L: d.L, u0: (xx) => g(xx), f: ff, coef: Number(v.coef ?? 1), bc: String(v.bc ?? (eq === 'schrodinger' || eq === 'grayscott' || eq === 'kdv' || eq === 'advection' || eq === 'burgers' ? 'periodic' : 'fixed')), scheme: String(v.scheme ?? ''), noise: Number(v.noise ?? 0), x });
+    } else {
+      sim = new Sim2({ eq: eq as Eq2, N, u0: u, f: ff, coef: Number(v.coef ?? 1), bc: String(v.bc ?? 'fixed'), scheme: String(v.scheme ?? ''), x });
+    }
+    const s = sim; const rng = s.range(); lo0 = rng[0]; hi0 = rng[1];
+    setScales();
+    hist = []; histT = []; rows = 0; ring = new Float32Array(ROWS * (dim === 1 ? N : 0)); rowT = new Float32Array(ROWS);
+    pushRow(); sample(); draw();
+  }
+  function amp0(): number { const m = Math.max(Math.abs(lo0), Math.abs(hi0)); return m > 1e-12 ? m : 1; }
+  function setScales() {
+    const e = eq;
+    if (e === 'grayscott') { cmapSigned = false; cmapLo = 0; cmapHi = 0.4; ylo = -0.02; yhi = 0.5; }
+    else if (e === 'heat') { cmapSigned = false; cmapLo = Math.min(0, lo0); cmapHi = Math.max(hi0, cmapLo + 1e-9); ylo = cmapLo - 0.05 * (cmapHi - cmapLo); yhi = cmapHi * 1.1 + 0.02; }
+    else if (e === 'laplace') { const b = (vals.top as number), c = vals.bottom as number, l = vals.left as number, r = vals.right as number; cmapSigned = false; cmapLo = Math.min(b, c, l, r, 0); cmapHi = Math.max(b, c, l, r, 0.001); if (cmapHi - cmapLo < 1e-9) cmapHi = cmapLo + 1; }
+    else if (e === 'advection') { cmapSigned = false; cmapLo = Math.min(lo0, 0) - 0.3 * (Math.max(hi0, 1) - Math.min(lo0, 0)); cmapHi = Math.max(hi0, 1) + 0.3 * (Math.max(hi0, 1) - Math.min(lo0, 0)); ylo = cmapLo; yhi = cmapHi; }
+    else if (e === 'schrodinger') { cmapSigned = false; cmapLo = 0; cmapHi = Math.max(hi0, 1e-9); }
+    else { cmapSigned = true; const a = amp0(); cmapLo = -a; cmapHi = a; ylo = -a * 1.15; yhi = a * 1.15; }
+    yLoS = ylo; yHiS = yhi;
+  }
+
+  // ----- stepping -----
+  function pushRow() {
+    if (dim !== 1 || !sim) return; const s = sim as Sim1; const a = eq === 'schrodinger' ? s.b! : eq === 'grayscott' ? s.b! : s.a;
+    if (rows === ROWS) { ring.copyWithin(0, N); rowT.copyWithin(0, 1); rows--; }
+    for (let i = 0; i < N; i++) ring[rows * N + i] = a[i];
+    rowT[rows] = s.t; rows++;
+  }
+  function conservedValue(s: Sim1 | Sim2): number { return eq === 'laplace' ? Math.log10(Math.max((s as Sim2).residual, 1e-16)) : eq === 'wave' ? ((s.energy() ?? 0)) : s.mass(); }
+  function sample() {
+    if (!sim) return; hist.push(conservedValue(sim)); histT.push(eq === 'laplace' ? sim.nstep : sim.t);
+    if (hist.length > 400) { hist = hist.filter((_, i) => i % 2 === 0); histT = histT.filter((_, i) => i % 2 === 0); }
+  }
+  function frame() {
+    raf = 0;
+    if (!sim || !playing) return;
+    const s = sim; const t0 = performance.now();
+    if (eq === 'laplace') { const n = Math.max(1, Math.round(6 * speed * (64 / N))); for (let i = 0; i < n && !s.blown; i++) s.step(); }
+    else {
+      const d = def(); const tn = d.tn || (s.dt * 200);
+      const per = (tn / 200) * speed; let spf = Math.max(1, Math.min(4000, Math.round(per / s.dt)));
+      if (eq === 'backheat') spf = Math.max(1, Math.round(speed));
+      if (eq === 'grayscott') spf = Math.max(1, Math.round((dim === 1 ? 20 : 24) * speed));
+      for (let i = 0; i < spf && !s.blown; i++) { s.step(); if ((i & 15) === 15 && performance.now() - t0 > 16) break; }
+    }
+    pushRow(); sample(); draw();
+    if (s.blown) { playing = false; $<HTMLElement>('.pe-play').textContent = 'Play'; return; }
+    raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+
+  // ----- drawing -----
+  const fit = (cv: HTMLCanvasElement, hRatio: number) => {
+    const w = Math.max(260, Math.min(760, Math.round(cv.getBoundingClientRect().width || cv.parentElement!.clientWidth - 32 || 320)));
+    const h = Math.round(w * hRatio), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cv.style.aspectRatio = `${w} / ${h}`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  };
+  const off = document.createElement('canvas');
+  function heatImage(vals2: ArrayLike<number>, w: number, h: number, lo: number, hi: number, signed: boolean, flipY = false) {
+    off.width = w; off.height = h; const c = off.getContext('2d')!; const img = c.createImageData(w, h); const map = signed ? DIVERGING : VIRIDIS;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const v = vals2[(flipY ? h - 1 - j : j) * w + i]; const o = (j * w + i) * 4;
+      const k = colour(map, v, lo, hi); img.data[o] = k[0]; img.data[o + 1] = k[1]; img.data[o + 2] = k[2]; img.data[o + 3] = 255;
+    }
+    c.putImageData(img, 0, 0);
+  }
+  function legend(ctx: CanvasRenderingContext2D, w: number, h: number, lo: number, hi: number, signed: boolean, pal: ReturnType<typeof pagePalette>) {
+    const bw = Math.min(160, w * 0.4), x0 = w - bw - 8, y0 = h - 16, map = signed ? DIVERGING : VIRIDIS;
+    for (let i = 0; i < bw; i++) { const k = colour(map, lo + (hi - lo) * i / bw, lo, hi); ctx.fillStyle = `rgb(${k[0]},${k[1]},${k[2]})`; ctx.fillRect(x0 + i, y0, 1, 7); }
+    ctx.fillStyle = pal.ink; ctx.font = '11px system-ui, sans-serif'; ctx.textBaseline = 'bottom';
+    ctx.textAlign = 'left'; ctx.fillText(sig(lo, 2), x0, y0 - 1); ctx.textAlign = 'right'; ctx.fillText(sig(hi, 2), x0 + bw, y0 - 1);
+  }
+  function draw() {
+    if (!sim) return;
+    const pal = pagePalette(); drawStats();
+    if (dim === 2) draw2(pal); else draw1(pal);
+    drawHist(pal);
+  }
+  function draw1(pal: ReturnType<typeof pagePalette>) {
+    const s = sim as Sim1; $<HTMLElement>('.pe-st').hidden = false; $<HTMLElement>('.pe-cap2').hidden = false;
+    const { ctx, w, h } = fit(cvPlot, 0.5);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const m = { l: 44, r: 10, t: 10, b: 24 }; const pw = w - m.l - m.r, ph = h - m.t - m.b;
+    // y range follows the data when it leaves the start range (so a blow-up stays visible)
+    let lo = Infinity, hi = -Infinity; const A = eq === 'schrodinger' ? s.b! : s.a;
+    for (let i = 0; i < s.N; i++) { const q = A[i]; if (q < lo) lo = q; if (q > hi) hi = q; }
+    if (eq === 'schrodinger') for (let i = 0; i < s.N; i++) { lo = Math.min(lo, s.a[i]); hi = Math.max(hi, s.a[i]); }
+    if (eq === 'grayscott') for (let i = 0; i < s.N; i++) { lo = Math.min(lo, s.a[i]); hi = Math.max(hi, s.a[i]); }
+    let yl = ylo, yh = yhi;
+    if (eq === 'schrodinger') { const a = Math.max(Math.abs(lo), Math.abs(hi), 0.05); yl = -a * 1.1; yh = a * 1.1; if (hi0 > 0) yh = Math.max(yh, hi0 * 1.2); }
+    else if (eq === 'grayscott') { yl = -0.05; yh = 1.1; }
+    if (Number.isFinite(lo) && Number.isFinite(hi)) {
+      if (cmapSigned) { const a = Math.max(Math.abs(lo), Math.abs(hi)) * 1.1; yl = Math.min(yl, -a); yh = Math.max(yh, a); }
+      else if (eq !== 'schrodinger' && eq !== 'grayscott') { const sp = hi - lo; yl = Math.min(yl, lo - 0.05 * sp); yh = Math.max(yh, hi + 0.05 * sp); }
+    }
+    if (!(yh > yl)) { yl = -1; yh = 1; }
+    const X = (x: number) => m.l + (x / s.o.L) * pw, Y = (v: number) => m.t + (1 - (v - yl) / (yh - yl)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.lineWidth = 1;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const ts = niceTicks(yl, yh, 5); const step = ts.length > 1 ? ts[1] - ts[0] : 1;
+    for (const v of ts) { const y = Y(v); ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(w - m.r, y); ctx.stroke(); ctx.fillText(tickLabel(v, step), m.l - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const xt = niceTicks(0, s.o.L, 5), xs = xt.length > 1 ? xt[1] - xt[0] : 1;
+    for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke(); ctx.fillText(tickLabel(v, xs), x, m.t + ph + 4); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(m.l, m.t, pw, ph);
+    ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+    const col = pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8'];
+    const line = (arr: ArrayLike<number>, c: string, wd: number) => { ctx.strokeStyle = c; ctx.lineWidth = wd; ctx.beginPath(); for (let i = 0; i < s.N; i++) { const x = X(s.x[i]), y = Math.max(m.t - 50, Math.min(m.t + ph + 50, Y(arr[i]))); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); };
+    if (eq === 'schrodinger') {
+      const V = s.V!; ctx.fillStyle = pal.grid; ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+      const vmax = Math.max(...V, 1e-9); const hh = (yh - 0) * 0.6 / Math.max(vmax, 1e-9);
+      ctx.beginPath(); for (let i = 0; i < s.N; i++) { const y = Y(V[i] / vmax * (yh * 0.6)); i ? ctx.lineTo(X(s.x[i]), y) : ctx.moveTo(X(s.x[i]), y); } ctx.stroke(); ctx.setLineDash([]); void hh;
+      ctx.globalAlpha = 0.25; ctx.fillStyle = col[0]; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); for (let i = 0; i < s.N; i++) ctx.lineTo(X(s.x[i]), Y(s.b![i])); ctx.lineTo(X(s.o.L), Y(0)); ctx.fill(); ctx.globalAlpha = 1;
+      line(s.b!, col[0], 2); line(s.a, col[1], 1.2);
+    } else {
+      line(s.a, col[0], 2);
+      if (eq === 'grayscott') line(s.b!, col[1], 2);
+      if (eq === 'wave' || eq === 'advection' || eq === 'burgers' || eq === 'kdv' || eq === 'heat') { /* faint start shape */
+        ctx.setLineDash([3, 4]); const g0 = initial0(s); if (g0) line(g0, pal.muted, 1); ctx.setLineDash([]); }
+    }
+    ctx.restore();
+    ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText(`t = ${sig(s.t, 4)}`, m.l + 6, m.t + 4);
+    $<HTMLElement>('.pe-cap1').textContent = eq === 'schrodinger' ? 'Solid blue with fill: probability |ψ|². Orange: real part of ψ. Dashed grey: the barrier (height not to scale).' : eq === 'grayscott' ? 'Blue: v (the activator). Orange: u. Dashed: none.' : 'Solution now (dashed grey: the start).';
+    if (eq === 'grayscott') $<HTMLElement>('.pe-cap1').textContent = 'Blue: v. Orange: u. Both between 0 and 1.';
+    // space-time picture
+    const st = fit(cvSt, 0.5); const c2 = st.ctx; c2.fillStyle = pal.bg; c2.fillRect(0, 0, st.w, st.h);
+    const rr = Math.max(rows, 1); const sm = cmapSigned;
+    const ringv = ring.subarray(0, rr * N);
+    heatImage(ringv, N, rr, cmapLo, cmapHi, sm);
+    c2.imageSmoothingEnabled = false; c2.drawImage(off, 0, 0, N, rr, 0, 0, st.w, Math.round(st.h * rr / ROWS));
+    const hh2 = Math.round(st.h * rr / ROWS);
+    if (eq === 'burgers' && s.tBreak != null && rows > 1 && s.tBreak >= rowT[0] && s.tBreak <= rowT[rows - 1]) {
+      let k = 0; while (k < rows - 1 && rowT[k] < s.tBreak) k++; const y = (k / ROWS) * st.h;
+      c2.strokeStyle = pal.bad; c2.setLineDash([5, 3]); c2.lineWidth = 1.5; c2.beginPath(); c2.moveTo(0, y); c2.lineTo(st.w, y); c2.stroke(); c2.setLineDash([]);
+      c2.fillStyle = pal.bad; c2.font = '12px system-ui, sans-serif'; c2.textAlign = 'left'; c2.textBaseline = 'bottom'; c2.fillText(`smooth solution ends: t = ${sig(s.tBreak, 3)}`, 6, y - 2);
+    }
+    c2.fillStyle = pal.ink; c2.font = '11px system-ui, sans-serif'; c2.textAlign = 'right'; c2.textBaseline = 'top';
+    c2.fillText(`t = ${sig(rowT[0], 3)} (top) to ${sig(rowT[Math.max(0, rows - 1)], 3)}`, st.w - 6, Math.min(hh2, st.h) - 14 > 0 ? 4 : 4);
+    legend(c2, st.w, st.h, cmapLo, cmapHi, sm, pal);
+    $<HTMLElement>('.pe-cap2').textContent = 'Space-time picture: position left to right, time runs down the page. Colour is the value.';
+  }
+  let u0cache: { key: string; arr: Float64Array } | null = null;
+  function initial0(s: Sim1): Float64Array | null {
+    const key = u0src + N + eq; if (u0cache && u0cache.key === key) return u0cache.arr;
+    const g = readU0Quiet(); if (!g) return null; const a = new Float64Array(s.N); for (let i = 0; i < s.N; i++) a[i] = g(s.x[i], 0);
+    u0cache = { key, arr: a }; return a;
+  }
+  function readU0Quiet() { try { const node = parse(u0src); const fn = compile(node, ['x']); return (x: number, _y: number) => fn([x]); } catch { return null; } }
+  function draw2(pal: ReturnType<typeof pagePalette>) {
+    const s = sim as Sim2; $<HTMLElement>('.pe-st').hidden = true; $<HTMLElement>('.pe-cap2').hidden = true;
+    const { ctx, w, h } = fit(cvPlot, 1);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const A = eq === 'grayscott' ? s.b! : s.a; const sm = cmapSigned;
+    let lo = cmapLo, hi = cmapHi;
+    heatImage(A, s.N, s.N, lo, hi, sm, true);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, w, h);
+    legend(ctx, w, h, lo, hi, sm, pal);
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.save(); ctx.shadowColor = pal.bg; ctx.shadowBlur = 4; ctx.fillText(eq === 'laplace' ? `sweep ${s.nstep}` : `t = ${sig(s.t, 4)}`, 6, 6); ctx.restore();
+    $<HTMLElement>('.pe-cap1').textContent = eq === 'grayscott' ? 'Colour: v (the activator), 0 to 0.4. x runs left to right, y bottom to top.' : eq === 'laplace' ? 'Colour: u. The edges are fixed at the values you set; the inside is relaxed sweep by sweep.' : 'Colour: u. x runs left to right, y bottom to top.';
+  }
+  function drawHist(pal: ReturnType<typeof pagePalette>) {
+    const { ctx, w, h } = fit(cvHist, 0.35); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (hist.length < 2 || !sim) { $<HTMLElement>('.pe-histcap').textContent = ''; return; }
+    let lo = Infinity, hi = -Infinity; for (const v of hist) { if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+    if (!Number.isFinite(lo)) return; if (hi - lo < 1e-9 * Math.max(1, Math.abs(hi))) { const d = Math.max(Math.abs(hi) * 0.05, 1e-6); lo -= d; hi += d; }
+    const m = { l: 46, r: 8, t: 8, b: 18 }, pw = w - m.l - m.r, ph = h - m.t - m.b; const t1 = histT[histT.length - 1] || 1;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of niceTicks(lo, hi, 3)) { const y = m.t + (1 - (v - lo) / (hi - lo)) * ph; if (y < m.t - 1 || y > m.t + ph + 1) continue; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(w - m.r, y); ctx.stroke(); ctx.fillText(sig(v, 3), m.l - 4, y); }
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath();
+    hist.forEach((v, i) => { const x = m.l + (histT[i] / t1) * pw, y = m.t + (1 - (v - lo) / (hi - lo)) * ph; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+    const c = sim.conserved(); $<HTMLElement>('.pe-histcap').textContent = `${eq === 'laplace' ? 'log₁₀ of the residual against sweeps' : c.name + ' against time'}: ${eq === 'laplace' ? 'it should fall steadily' : c.note}.`;
+  }
+  function drawStats() {
+    const s = sim!; const facts = $<HTMLElement>('.pe-facts'); const d = def();
+    const c = s.conserved(); const now = conservedValue(s), start = eq === 'laplace' ? 0 : eq === 'wave' ? (s.e0 ?? 0) : s.m0;
+    const rel = eq === 'laplace' || !start ? null : (now - start) / Math.abs(start);
+    const A = eq === 'grayscott' ? (s as any).b : s.a; let mn = Infinity, mx = -Infinity; for (let i = 0; i < A.length; i++) { if (A[i] < mn) mn = A[i]; if (A[i] > mx) mx = A[i]; }
+    const row = (k: string, v: string, sm = '') => `<div><dt>${k}</dt><dd>${v}${sm ? `<small>${sm}</small>` : ''}</dd></div>`;
+    let h = row(eq === 'laplace' ? 'Sweeps' : 'Time', eq === 'laplace' ? String(s.nstep) : sig(s.t, 4));
+    if (eq !== 'laplace') h += row('Time step dt', sig(s.dt, 3));
+    const limit = s.limit, cfl = s.cfl; const over = eq === 'laplace' ? false : (limit === 0 ? true : cfl > limit * 1.0001 && Number.isFinite(limit));
+    if (eq === 'laplace') h += row('Relaxation factor', (vals.scheme === 'sor' ? Number(vals.omega) : 1).toFixed(2), 'must stay below 2');
+    else if (eq === 'schrodinger' && vals.scheme !== 'euler') h += row('Step size', sig(s.dt, 3), 'any size is stable');
+    else if (eq === 'backheat') h += row('r = D·dt/dx²', sig(cfl, 3), 'not the problem here');
+    else h += row('CFL number: ' + s.cflName, sig(cfl, 3), limit === 0 ? 'stable limit: none' : Number.isFinite(limit) ? `stable limit ${sig(limit, 3)}` : '');
+    h += row(c.name, sig(now, 5), c.note);
+    if (rel != null) h += row('Change since start', (rel * 100).toFixed(Math.abs(rel) < 1e-3 ? 6 : 3) + ' %');
+    if (eq === 'laplace') h += row('Residual', sig((s as Sim2).residual, 3), 'largest ∇²u + ρ left');
+    h += row('Smallest / largest', `${sig(mn, 3)} / ${sig(mx, 3)}`);
+    facts.innerHTML = h;
+    const st = $<HTMLElement>('.pe-status');
+    let why = '';
+    if (s.blown && eq === 'backheat') { st.innerHTML = `<span class="ax-pill bad">Ill-posed</span> The tiny noise grew until the numbers overflowed (stopped at t = ${sig(s.t, 3)}).`; why = d.why; }
+    else if (s.blown) { st.innerHTML = `<span class="ax-pill bad">Blew up</span> ${s.blown} Stopped at ${eq === 'laplace' ? 'sweep ' + s.nstep : 't = ' + sig(s.t, 3)}.`; why = d.why; }
+    else if (eq === 'backheat') { const g = mx - mn; st.innerHTML = `<span class="ax-pill ${g > 3 * Math.max(hi0 - lo0, 0.2) ? 'bad' : 'warn'}">Ill-posed</span> Noise of size ${vals.noise} starts hidden and then takes over${g > 3 ? ': it is now much larger than the picture you started with.' : '.'}`; why = d.why; }
+    else if (over) { st.innerHTML = `<span class="ax-pill bad">Above the stable limit</span> ${eq === 'advection' ? 'This scheme is unstable for every time step.' : 'The explicit scheme will start to oscillate and blow up.'}`; why = d.why; }
+    else if (eq === 'schrodinger' && vals.scheme === 'euler') { st.innerHTML = '<span class="ax-pill bad">Unstable scheme</span> Forward Euler grows for any step.'; why = d.why; }
+    else if (eq === 'laplace') st.innerHTML = `<span class="ax-pill ${(s as Sim2).residual < 1e-6 ? 'good' : 'warn'}">${(s as Sim2).residual < 1e-6 ? 'Converged' : 'Relaxing'}</span> Each sweep replaces every inside value by the average of its four neighbours${vals.scheme === 'sor' ? ' (over-relaxed by ω)' : ''}.`;
+    else st.innerHTML = '<span class="ax-pill good">Stable</span> The numbers should follow the real solution.';
+    $<HTMLElement>('.pe-why').textContent = why ? 'Why: ' + why : '';
+    // extra notes
+    let note = '';
+    if (eq === 'burgers') { const s1 = s as Sim1; note = s1.tBreak == null ? 'This start never steepens into a shock (the slope is never negative).' : `The smooth (classical) solution breaks at t = ${sig(s1.tBreak, 3)}, where the steepest slope becomes vertical${Number(vals.coef) > 0 ? '. Viscosity then keeps the front a smooth ramp of width about ν / jump.' : '. After that the picture shows the weak solution: a shock moving at the average of the two sides.'}${s.t > s1.tBreak ? ' Now: the shock has formed.' : ''}`; }
+    if (eq === 'advection') note = `The exact answer just slides the start shape along. Here the smallest value is ${sig(mn, 3)} and the largest ${sig(mx, 3)}; for a start between 0 and 1, anything outside that is a wiggle made by the scheme.${vals.scheme === 'upwind' ? ' Upwind never wiggles but smears the edges (numerical diffusion).' : ''}`;
+    if (eq === 'schrodinger') { const s1 = s as Sim1; const xb = 30, wb = Number(vals.wb); let Lp = 0, Rp = 0; for (let i = 0; i < s1.N; i++) { if (s1.x[i] < xb) Lp += s1.b![i]; else if (s1.x[i] > xb + wb) Rp += s1.b![i]; } Lp *= s1.dx; Rp *= s1.dx; note = `Probability left of the barrier: ${(Lp * 100).toFixed(1)} %. Right of it: ${(Rp * 100).toFixed(1)} %. The packet's energy is about ${sig(s1.energy() ?? 0, 3)} against a barrier of ${vals.V0}: ${(s1.energy() ?? 0) < Number(vals.V0) ? 'it is below the top, yet some probability still gets through (tunnelling).' : 'it is above the top, yet part of it still reflects.'}`; }
+    if (eq === 'kdv') note = 'The two humps keep their shape and speed after passing through each other, only shifted a little: that is a soliton collision. The conserved total ∫u dx and energy ∫u² dx stay constant to many digits.';
+    if (eq === 'wave' && vals.bc === 'fixed' && dim === 1) note = 'At a fixed end the pulse flips upside down; at a free end it keeps its sign; at an absorbing end it leaves (the energy drops).';
+    if (eq === 'grayscott') note = `Feed F = ${vals.F}, kill k = ${vals.k}. Small changes to these two numbers turn spots into stripes or mazes. The total v is not conserved: the reaction makes and eats it.`;
+    $<HTMLElement>('.pe-note').textContent = note;
+  }
+
+  // ----- reading values -----
+  function onPoint(cv: HTMLCanvasElement, ev: PointerEvent) {
+    if (!sim) return; const r = cv.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height; const out = $<HTMLElement>('.pe-read');
+    if (dim === 1) {
+      const s = sim as Sim1;
+      if (cv === cvPlot) { const wpx = r.width, ml = 44, mr = 10; const fx = Math.max(0, Math.min(1, (px * wpx - ml) / (wpx - ml - mr))); const i = Math.round(fx * (s.N - 1)); out.textContent = `x = ${sig(s.x[i], 4)}: ${eq === 'schrodinger' ? `|ψ|² = ${sig(s.b![i], 4)}, Re ψ = ${sig(s.a[i], 4)}` : eq === 'grayscott' ? `v = ${sig(s.b![i], 4)}, u = ${sig(s.a[i], 4)}` : `u = ${sig(s.a[i], 4)}`}`; }
+      else { const i = Math.round(Math.max(0, Math.min(1, px)) * (s.N - 1)); const row = Math.min(rows - 1, Math.max(0, Math.floor(py * ROWS))); if (row < rows) out.textContent = `x = ${sig(s.x[i], 4)}, t = ${sig(rowT[row], 4)}: ${eq === 'schrodinger' ? '|ψ|²' : eq === 'grayscott' ? 'v' : 'u'} = ${sig(ring[row * N + i], 4)}`; }
+    } else {
+      const s = sim as Sim2; const i = Math.max(0, Math.min(s.N - 1, Math.floor(px * s.N))), j = Math.max(0, Math.min(s.N - 1, Math.floor((1 - py) * s.N))); const A = eq === 'grayscott' ? s.b! : s.a;
+      const nrm = eq === 'grayscott' ? s.N : s.N - 1;
+      out.textContent = `x = ${sig(i / nrm, 3)}, y = ${sig(j / nrm, 3)}: ${eq === 'grayscott' ? 'v' : 'u'} = ${sig(A[j * s.N + i], 4)}`;
+    }
+  }
+  for (const cv of [cvPlot, cvSt]) { cv.addEventListener('pointermove', (e) => onPoint(cv, e)); cv.addEventListener('pointerdown', (e) => onPoint(cv, e)); }
+
+  // ----- wiring -----
+  function applyEq(newEq: string) { eq = newEq; setDefaults(); fillEq(); fillMisc(); fillParams(); rebuild(); }
+  function applyExample(i: number) {
+    const e = EXS[i]; dim = e.dim; eq = e.eq; setDefaults();
+    if (e.vals) { Object.assign(vals, e.vals); }
+    if (e.f != null) f = e.f; if (e.force) force = true; if (e.u0) u0src = e.u0; if (e.N) N = e.N;
+    for (const b of root.querySelectorAll<HTMLElement>('.pe-dim')) b.setAttribute('aria-pressed', String(+b.dataset.d! === dim));
+    fillEq(); fillMisc(); fillParams(); rebuild(); playing = true; $<HTMLElement>('.pe-play').textContent = 'Pause'; kick();
+  }
+  root.querySelectorAll<HTMLElement>('.pe-dim').forEach((b) => b.addEventListener('click', () => {
+    dim = +b.dataset.d! as 1 | 2; for (const x of root.querySelectorAll<HTMLElement>('.pe-dim')) x.setAttribute('aria-pressed', String(x === b));
+    eq = 'heat'; setDefaults(); fillEq(); fillMisc(); fillParams(); rebuild(); playing = true; $<HTMLElement>('.pe-play').textContent = 'Pause'; kick();
+  }));
+  $<HTMLSelectElement>('.pe-eq').addEventListener('change', (e) => { applyEq((e.target as HTMLSelectElement).value); playing = true; $<HTMLElement>('.pe-play').textContent = 'Pause'; kick(); });
+  $<HTMLSelectElement>('.pe-ex').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v !== '') applyExample(+v); });
+  $<HTMLSelectElement>('.pe-pick').addEventListener('change', (e) => { const sel = e.target as HTMLSelectElement; if (sel.value === '') return; u0src = def().picks[+sel.value][1]; $<HTMLInputElement>('.pe-u0').value = u0src; sel.value = ''; rebuild(); playing = true; $<HTMLElement>('.pe-play').textContent = 'Pause'; kick(); });
+  let tmr = 0;
+  $<HTMLInputElement>('.pe-u0').addEventListener('input', (e) => { u0src = (e.target as HTMLInputElement).value; clearTimeout(tmr); tmr = window.setTimeout(() => { rebuild(); playing = true; $<HTMLElement>('.pe-play').textContent = 'Pause'; kick(); }, 250); });
+  $<HTMLInputElement>('.pe-f').addEventListener('input', (e) => { f = +(e.target as HTMLInputElement).value; $<HTMLElement>('.pe-fv').textContent = '× ' + f.toFixed(2); rebuild(); });
+  $<HTMLInputElement>('.pe-force').addEventListener('change', (e) => { force = (e.target as HTMLInputElement).checked; const fs = $<HTMLInputElement>('.pe-f'); fs.max = force ? '3' : '1'; if (!force && f > 1) { f = 1; fs.value = '1'; $<HTMLElement>('.pe-fv').textContent = '× 1.00'; } rebuild(); });
+  $<HTMLSelectElement>('.pe-speed').addEventListener('change', (e) => { speed = +(e.target as HTMLSelectElement).value; });
+  $<HTMLSelectElement>('.pe-n').addEventListener('change', (e) => { N = +(e.target as HTMLSelectElement).value; rebuild(); playing = true; $<HTMLElement>('.pe-play').textContent = 'Pause'; kick(); });
+  $<HTMLElement>('.pe-play').addEventListener('click', (e) => { playing = !playing; (e.target as HTMLElement).textContent = playing ? 'Pause' : 'Play'; if (playing) { if (sim?.blown) rebuild(); kick(); } });
+  $<HTMLElement>('.pe-reset').addEventListener('click', () => { rebuild(); playing = true; $<HTMLElement>('.pe-play').textContent = 'Pause'; kick(); });
+  window.addEventListener('resize', () => { if (sim) draw(); });
+  new MutationObserver(() => { if (sim) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  // downloads
+  $<HTMLElement>('.pe-png').addEventListener('click', () => {
+    if (!sim) return; const pal = pagePalette(); const parts = [cvPlot, ...(dim === 1 ? [cvSt] : [])];
+    const W = Math.max(...parts.map((c) => c.width)), pad = 40; const H = parts.reduce((a, c) => a + c.height, 0) + pad + 24;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top';
+    x.fillText(`${def().name}: ${def().eqn}, t = ${sig(sim.t, 4)}`, 10, 10); let y = pad;
+    for (const p of parts) { x.drawImage(p, 0, y); y += p.height; }
+    x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com PDE explorer', 10, H - 22);
+    c.toBlob((b) => b && save(b, `pde-${eq}-${dim}d.png`, 'image/png'));
+  });
+  $<HTMLElement>('.pe-csv').addEventListener('click', () => {
+    if (!sim) return; let rowsOut: (string | number)[][];
+    if (dim === 1) { const s = sim as Sim1; rowsOut = [['x', eq === 'schrodinger' ? 'prob' : 'u', ...(s.b ? [eq === 'schrodinger' ? 're_psi' : 'v'] : [])]]; for (let i = 0; i < s.N; i++) rowsOut.push(eq === 'schrodinger' ? [s.x[i], s.b![i], s.a[i]] : s.b ? [s.x[i], s.a[i], s.b[i]] : [s.x[i], s.a[i]]); }
+    else { const s = sim as Sim2; rowsOut = [['i', 'j', 'x', 'y', eq === 'grayscott' ? 'v' : 'u']]; const A = eq === 'grayscott' ? s.b! : s.a; const nrm = eq === 'grayscott' ? s.N : s.N - 1; for (let j = 0; j < s.N; j++) for (let i = 0; i < s.N; i++) rowsOut.push([i, j, i / nrm, j / nrm, A[j * s.N + i]]); }
+    save(new Blob([csv(rowsOut)], { type: 'text/csv' }), fileSafe(`pde-${eq}-${dim}d`) + '.csv', 'text/csv');
+  });
+
+  // start
+  fillExamples(); setDefaults(); fillEq(); fillMisc(); fillParams(); rebuild();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { for (let i = 0; i < 60; i++) { frame(); } playing = false; $<HTMLElement>('.pe-play').textContent = 'Play'; draw(); }
+  else kick();
+  void kdvSoliton;
+  (window as any).__pe = { get sim() { return sim; } };
+</script>

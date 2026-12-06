@@ -1,0 +1,381 @@
+---
+// #T1284 Eigen visualiser: eigenvectors, SVD, power method, flow, characteristic polynomial and the trace-determinant plane.
+import '../../styles/astro.css';
+---
+<div class="ax ev">
+  <div class="ax-card">
+    <div class="ax-row ev-top">
+      <div class="ax-seg" role="group" aria-label="Size">
+        <button type="button" class="ev-n" data-n="2" aria-pressed="true">2 × 2</button>
+        <button type="button" class="ev-n" data-n="3" aria-pressed="false">3 × 3</button>
+      </div>
+      <label class="ev-exl">Example <select class="ev-ex" aria-label="Example"></select></label>
+    </div>
+    <div class="ev-mat" role="group" aria-label="Matrix entries"></div>
+    <p class="ax-err ev-err" hidden></p>
+    <p class="ev-note" aria-live="polite"></p>
+    <p class="ax-help">Type numbers or short formulas such as 0.5, -2, cos(pi/4) or 1/3. Everything updates as you type.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The numbers</h2>
+    <div class="ev-pills"></div>
+    <dl class="ax-facts ev-facts"></dl>
+    <div class="ax-scroll"><table class="ev-tbl"></table></div>
+    <p class="ev-say"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="ev-t1">The unit circle becomes an ellipse</h2>
+    <canvas class="ev-cv ev-tr" role="img" aria-label="Unit circle and its image"></canvas>
+    <div class="ev-tr2">
+      <label class="ev-sl">Try a direction <input type="range" class="ev-ang" min="0" max="360" step="1" value="30" /> <b class="ev-angv">30°</b></label>
+      <p class="ax-help">The thin arrow is a direction p on the unit circle; the thick one is Ap. They line up only when p lies on an eigenvector line (a dashed coloured line). Tap the picture to choose p.</p>
+    </div>
+    <div class="ev-tr3" hidden>
+      <div class="ax-grid"><label>Turn <input type="range" class="ev-az" min="-180" max="180" step="1" value="-40" /></label><label>Tilt <input type="range" class="ev-el" min="-90" max="90" step="1" value="25" /></label></div>
+      <p class="ax-help">Drag the picture to turn it. Grey is the unit sphere; blue is its image, an ellipsoid. Coloured lines are eigenvectors, black segments the ellipsoid's axes (singular values times singular vectors).</p>
+    </div>
+    <p class="ev-legend ax-help"></p>
+  </div>
+
+  <div class="ax-card ev-svdc">
+    <h2>SVD: turn, stretch, turn</h2>
+    <canvas class="ev-cv ev-sv" role="img" aria-label="Singular value decomposition in three steps"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ev-play">Play</button>
+      <label class="ev-sl" style="flex:1 1 200px">Step <input type="range" class="ev-st" min="0" max="3" step="0.01" value="0" /></label></div>
+    <p class="ev-svt" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Repeated multiplication: x<sub>k+1</sub> = A x<sub>k</sub></h2>
+    <canvas class="ev-cv ev-pw" role="img" aria-label="Power method iterates"></canvas>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Steps k <input type="range" class="ev-k" min="0" max="30" step="1" value="8" /></label>
+      <label class="ev-pstart">Start direction <input type="range" class="ev-p0" min="0" max="179" step="1" value="20" /></label>
+    </div>
+    <canvas class="ev-cv ev-pe" role="img" aria-label="Error against steps" style="margin-top:10px"></canvas>
+    <p class="ev-pt" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card ev-flowc">
+    <h2>Continuous flow: dx/dt = A x</h2>
+    <canvas class="ev-cv ev-fl" role="img" aria-label="Phase portrait"></canvas>
+    <p class="ev-ft"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Characteristic polynomial</h2>
+    <canvas class="ev-cv ev-po" role="img" aria-label="Characteristic polynomial"></canvas>
+    <p class="ev-pot"></p>
+  </div>
+
+  <div class="ax-card ev-tdc">
+    <h2>Trace–determinant plane</h2>
+    <canvas class="ev-cv ev-td" role="img" aria-label="Trace determinant plane"></canvas>
+    <p class="ev-tdt"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>How fragile are the eigenvectors?</h2>
+    <label>Add this to the bottom-left entry <input class="ev-eps" value="1e-8" spellcheck="false" inputmode="decimal" /></label>
+    <p class="ev-sens" aria-live="polite"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ev-png">PNG of the picture</button>
+      <button type="button" class="btn secondary ev-csv">CSV of the numbers</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .ev-top { justify-content: space-between; }
+  .ev-exl { flex: 1 1 220px; max-width: 360px; }
+  .ev-mat { display: grid; gap: 8px; margin-top: 12px; max-width: 360px; }
+  .ev-mat input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; text-align: center; }
+  .ev-note { margin: 10px 0 0; font-size: 15px; }
+  .ev-note b.bk { color: var(--bad); }
+  .ev-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .ev-pills:empty { display: none; }
+  .ev-say { margin: 10px 0 0; font-size: 15px; }
+  .ev-cv { display: block; width: 100%; max-width: 640px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; }
+  .ev-sl { display: grid; grid-template-columns: auto minmax(0, 1fr) 3.5em; gap: 10px; align-items: center; font-size: 15px; color: var(--ink); margin-top: 8px; }
+  .ev-sl input, .ev-card input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ev input[type=range] { accent-color: var(--accent); width: 100%; }
+  .ev-svt, .ev-pt, .ev-ft, .ev-pot, .ev-tdt, .ev-sens { margin: 10px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .ev-tbl td:first-child { white-space: nowrap; }
+</style>
+
+<script>
+  import { analyze, svd2, svdN, rot, power, powerRate, region, perturb, charPoly, mul, PRESETS2, PRESETS3, type Mat, type Analysis } from '../../lib/sci/eigen-visualiser';
+  import { evenLines, unitDir } from '../../lib/sci/vector-field-plotter';
+  import { parse, compile, variables } from '../../lib/sci/expr';
+  import { project } from '../../lib/sci/grapher';
+  import { niceTicks, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ev')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const fmt = (v: number) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(+v.toPrecision(5))) : 'undefined');
+  const cfmt = (re: number, im: number) => (Math.abs(im) < 1e-12 ? fmt(re) : `${fmt(re)} ${im < 0 ? '−' : '+'} ${fmt(Math.abs(im))}i`);
+
+  let n = 2, A: Mat = [[2, 0], [0, 0.5]], an: Analysis = analyze(A), curEx = 'stretch';
+  let ang = 30, az = -40, el = 25, stage = 0, playing = 0;
+  const entries: HTMLInputElement[] = [];
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000'] : pal.bg === '#ffffff' ? [OKABE_ITO[1], OKABE_ITO[2], OKABE_ITO[3]] : ['#E69F00', '#5fd3a8', '#e59ac4']);
+
+  function setup(cv: HTMLCanvasElement, aspect = 0.8) {
+    const w = Math.max(240, Math.round(Math.min(640, cv.clientWidth || cv.parentElement!.clientWidth || 600))), h = Math.round(w * aspect), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = `${w} / ${h}`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const pal = pagePalette();
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '12px system-ui, sans-serif';
+    return { ctx, w, h, pal };
+  }
+  type View = { ctx: CanvasRenderingContext2D; X: (x: number) => number; Y: (y: number) => number; R: number; w: number; h: number; pal: Palette };
+  function plane(cv: HTMLCanvasElement, R: number, aspect = 0.8): View {
+    const { ctx, w, h, pal } = setup(cv, aspect), s = Math.min(w, h) / (2 * R), X = (x: number) => w / 2 + x * s, Y = (y: number) => h / 2 - y * s;
+    ctx.lineWidth = 1;
+    for (const v of niceTicks(-R, R, 6)) { ctx.strokeStyle = v === 0 ? pal.muted : pal.grid; ctx.beginPath(); ctx.moveTo(X(v), 0); ctx.lineTo(X(v), h); ctx.moveTo(0, Y(v)); ctx.lineTo(w, Y(v)); ctx.stroke(); if (v !== 0) { ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText(fmt(v), X(v), Y(0) + 13); ctx.textAlign = 'left'; ctx.fillText(fmt(v), X(0) + 3, Y(v) - 3); } }
+    return { ctx, X, Y, R, w, h, pal };
+  }
+  const line = (v: View, pts: [number, number][], col: string, wd = 2, dash: number[] = []) => { const c = v.ctx; c.strokeStyle = col; c.lineWidth = wd; c.setLineDash(dash); c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(v.X(x), v.Y(y)) : c.moveTo(v.X(x), v.Y(y)))); c.stroke(); c.setLineDash([]); };
+  function arrow(v: View, x: number, y: number, col: string, wd = 2.5) {
+    const c = v.ctx, x1 = v.X(x), y1 = v.Y(y), x0 = v.X(0), y0 = v.Y(0), m = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / m, uy = (y1 - y0) / m;
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = wd; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    if (m > 8) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - ux * 9 - uy * 5, y1 - uy * 9 + ux * 5); c.lineTo(x1 - ux * 9 + uy * 5, y1 - uy * 9 - ux * 5); c.closePath(); c.fill(); }
+  }
+  const circ = (M: Mat, k = 120): [number, number][] => Array.from({ length: k + 1 }, (_, i) => { const t = (2 * Math.PI * i) / k; return [M[0][0] * Math.cos(t) + M[0][1] * Math.sin(t), M[1][0] * Math.cos(t) + M[1][1] * Math.sin(t)] as [number, number]; });
+
+  // ---------- Matrix input ----------
+  function readEntry(s: string): number {
+    const node = parse(s); const vs = variables(node).filter((v) => v !== 'e'); if (vs.length) throw new Error(`"${vs[0]}" is not a number`);
+    const v = compile(node, ['e'])([Math.E]); if (!Number.isFinite(v)) throw new Error('not a finite number'); return v;
+  }
+  function buildEntries(vals?: string[][]) {
+    const box = q('.ev-mat'); box.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; entries.length = 0;
+    const els: HTMLElement[] = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const inp = document.createElement('input'); inp.setAttribute('aria-label', `Row ${i + 1}, column ${j + 1}`); inp.spellcheck = false; inp.autocomplete = 'off'; inp.value = vals?.[i]?.[j] ?? (i === j ? '1' : '0'); inp.addEventListener('input', update); entries.push(inp); els.push(inp); }
+    box.replaceChildren(...els);
+  }
+  function readMatrix(): boolean {
+    const M: Mat = []; q('.ev-err').setAttribute('hidden', '');
+    try { for (let i = 0; i < n; i++) { M.push([]); for (let j = 0; j < n; j++) { try { M[i].push(readEntry(entries[i * n + j].value)); } catch (e) { throw new Error(`Row ${i + 1}, column ${j + 1}: ${(e as Error).message}`); } } } }
+    catch (e) { const er = q('.ev-err'); er.textContent = (e as Error).message; er.removeAttribute('hidden'); return false; }
+    A = M; an = analyze(A); return true;
+  }
+
+  // ---------- Results ----------
+  function results() {
+    const pills: string[] = [], pill = (t: string, k: string) => pills.push(`<span class="ax-pill ${k}">${t}</span>`);
+    if (an.defective) pill('Defective: too few eigenvectors', 'bad'); if (an.complex) pill('Complex eigenvalues: no real eigenvector for them', 'warn'); if (an.singular) pill('Determinant 0: collapses', 'bad');
+    if (an.nearlyDefective) pill(`Nearly defective: eigenvectors almost parallel (condition ${fmt(an.condV!)})`, 'warn'); if (!pills.length) pill('Well-behaved', 'good');
+    q('.ev-pills').innerHTML = pills.join('');
+    const sg = n === 2 ? (() => { const s = svd2(A); return [s.s1, Math.abs(s.s2)]; })() : svdN(A).sigma;
+    const reg = n === 2 ? region(an.tr, an.det, an.scale) : null;
+    const row = (k: string, v: string, s = '') => `<div><dt>${k}</dt><dd>${v}<small>${s}</small></dd></div>`;
+    q('.ev-facts').innerHTML = row('Trace', fmt(an.tr), 'sum of eigenvalues') + row('Determinant', fmt(an.det), 'product of eigenvalues, the area (volume) scale') + row('Singular values', sg.map(fmt).join(', '), 'the ellipse (ellipsoid) semi-axes') + row('Condition number σ1/σn', sg[sg.length - 1] > 1e-12 * sg[0] ? fmt(sg[0] / sg[sg.length - 1]) : '∞ (singular)', 'how much A can squash one direction against another') + (reg ? row('Flow dx/dt = Ax', reg.name, reg.stable) : '');
+    const cols = colors(pagePalette()); let k = 0;
+    const rows: string[] = [];
+    for (const g of an.groups) {
+      const real = g.value.im === 0;
+      if (real) { const vs = g.vectors.length ? g.vectors.map((v) => '(' + v.map(fmt).join(', ') + ')').join(' and ') : '—'; rows.push(`<tr><td><i style="color:${cols[k++ % 3]}">●</i> ${fmt(g.value.re)}${g.mult > 1 ? ` (twice${g.mult > 2 ? '+' : ''})` : ''}</td><td>${vs}</td><td>${g.defective ? `<b>${g.geo} independent of ${g.mult}</b>` : g.geo > 1 ? `${g.geo} (a whole plane)` : 'fine'}</td></tr>`); }
+      else rows.push(`<tr><td>${cfmt(g.value.re, g.value.im)} and its conjugate</td><td>no real vector</td><td>turns every direction</td></tr>`);
+    }
+    q('.ev-tbl').innerHTML = '<thead><tr><th>Eigenvalue</th><th>Eigenvector (unit length)</th><th>Eigenvectors found</th></tr></thead><tbody>' + rows.join('') + '</tbody>';
+    let say = '';
+    if (an.scalar) say = 'A is a multiple of the identity: every direction is an eigenvector.';
+    else if (an.defective) say = 'A repeated eigenvalue with fewer eigenvectors than its count means A cannot be diagonalised (a Jordan block). It shears instead of just stretching.';
+    else if (an.complex) say = 'The eigenvalues are complex, so A rotates (and scales) in part of the space. The size of a complex eigenvalue is the scale per turn; its angle is the rotation.';
+    else if (an.singular) say = 'A zero eigenvalue and a zero singular value: A crushes a whole direction to the origin, and cannot be undone.';
+    q('.ev-say').textContent = say;
+  }
+
+  // ---------- Transform picture ----------
+  const GR = 1.2;
+  function drawTransform() {
+    const cv = q<HTMLCanvasElement>('.ev-tr'); q('.ev-tr2').toggleAttribute('hidden', n !== 2); q('.ev-tr3').toggleAttribute('hidden', n !== 3);
+    q('.ev-t1').textContent = n === 2 ? 'The unit circle becomes an ellipse' : 'The unit sphere becomes an ellipsoid';
+    if (n === 3) return draw3d(cv);
+    const s = svd2(A), R = Math.max(1.5, GR * s.s1), v = plane(cv, R), { ctx, pal } = v, cols = colors(pal), ink = pal.ink;
+    line(v, circ([[1, 0], [0, 1]]), pal.muted, 1.5, [4, 4]);
+    let k = 0;
+    for (const g of an.groups) for (const e of g.vectors) { const c = cols[k++ % 3]; line(v, [[-R * 2 * e[0], -R * 2 * e[1]], [R * 2 * e[0], R * 2 * e[1]]], c, 2, [8, 5]); }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, v.w, v.h); ctx.clip();
+    line(v, circ(A), pal.accent, 3);
+    // singular vectors: the ellipse's own axes
+    const Ur = rot(s.phi), ax = [[Ur[0][0] * s.s1, Ur[1][0] * s.s1], [Ur[0][1] * s.s2, Ur[1][1] * s.s2]];
+    for (const a of ax) { line(v, [[-a[0], -a[1]], [a[0], a[1]]], ink, 2); }
+    const p = [Math.cos((ang * Math.PI) / 180), Math.sin((ang * Math.PI) / 180)], Ap = mul(A, p);
+    arrow(v, p[0], p[1], pal.muted, 2); arrow(v, Ap[0], Ap[1], pal.accent2, 3);
+    ctx.restore();
+    q('.ev-legend').textContent = 'Dotted: the unit circle. Blue: its image under A. Dashed coloured lines: eigenvector directions, which A only stretches (or flips). Black: the ellipse axes, the singular directions, of length σ1 = ' + fmt(s.s1) + ' and σ2 = ' + fmt(Math.abs(s.s2)) + '.' + (an.complex ? ' There are no dashed lines because the eigenvalues are complex: A rotates every direction.' : '') + (an.singular ? ' The ellipse has collapsed to a line.' : '');
+    q('.ev-angv').textContent = ang + '°';
+  }
+  let sphereFrame: Mat | null = null;
+  function draw3d(cv: HTMLCanvasElement) {
+    const { ctx, w, h, pal } = setup(cv, 0.9), sg = svdN(A), maxR = Math.max(1, sg.sigma[0]) * 1.15, S = (0.46 * Math.min(w, h)) / maxR, a = (az * Math.PI) / 180, e = (el * Math.PI) / 180;
+    const P = (p: number[]): [number, number, number] => { const r = project(p[0], p[1], p[2], a, e); return [w / 2 + r[0] * S, h / 2 - r[1] * S, r[2]]; };
+    const cols = colors(pal);
+    const poly = (pts: number[][], col: string, wd: number, alpha = 1, dash: number[] = []) => { ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash); ctx.beginPath(); pts.forEach((p, i) => { const s = P(p); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; };
+    for (const [ax, c] of [[[1, 0, 0], 'x'], [[0, 1, 0], 'y'], [[0, 0, 1], 'z']] as [number[], string][]) { const e2 = ax.map((v) => v * maxR); poly([[0, 0, 0], e2], pal.grid, 1.5); const s = P(e2); ctx.fillStyle = pal.muted; ctx.fillText(c, s[0] + 3, s[1] - 3); }
+    const rings: number[][][] = [];
+    for (let i = 1; i < 6; i++) { const z = Math.cos((i * Math.PI) / 6), r = Math.sin((i * Math.PI) / 6); rings.push(Array.from({ length: 49 }, (_, k) => [r * Math.cos((k * Math.PI) / 24), r * Math.sin((k * Math.PI) / 24), z])); }
+    for (let i = 0; i < 12; i++) { const t = (i * Math.PI) / 6; rings.push(Array.from({ length: 49 }, (_, k) => { const u = (k * Math.PI) / 24; return [Math.sin(u) * Math.cos(t), Math.sin(u) * Math.sin(t), Math.cos(u)]; })); }
+    for (const r of rings) poly(r, pal.muted, 1, 0.35);
+    for (const r of rings) poly(r.map((p) => mul(A, p)), pal.accent, 1.4, 0.8);
+    let k = 0; for (const g of an.groups) for (const v of g.vectors) { const c = cols[k++ % 3]; poly([v.map((x) => -x * maxR), v.map((x) => x * maxR)], c, 2.4, 1, [8, 5]); }
+    sg.sigma.forEach((s, i) => { if (s > 1e-12) { const u = sg.U[i].map((x) => x * s); poly([u.map((x) => -x), u], pal.ink, 2.6); } });
+    sphereFrame = A;
+    q('.ev-legend').textContent = 'Singular values (axis lengths): ' + sg.sigma.map(fmt).join(', ') + '.' + (an.complex ? ' Complex eigenvalues are not drawn; only the real eigenvector lines appear.' : '') + (an.singular ? ' One singular value is 0: the sphere is flattened into a flat ellipse.' : '');
+  }
+
+  // ---------- SVD animation ----------
+  function drawSvd() {
+    q('.ev-svdc').toggleAttribute('hidden', n !== 2); if (n !== 2) return;
+    const s = svd2(A), t = stage, R = Math.max(1.5, GR * s.s1);
+    const th = s.theta * Math.min(1, t), u = Math.max(0, Math.min(1, t - 1)), vt = Math.max(0, Math.min(1, t - 2));
+    const M = (() => { let m: Mat = rot(th); m = [[(1 + (s.s1 - 1) * u) * m[0][0], (1 + (s.s1 - 1) * u) * m[0][1]], [(1 + (s.s2 - 1) * u) * m[1][0], (1 + (s.s2 - 1) * u) * m[1][1]]]; const r = rot(s.phi * vt); return [[r[0][0] * m[0][0] + r[0][1] * m[1][0], r[0][0] * m[0][1] + r[0][1] * m[1][1]], [r[1][0] * m[0][0] + r[1][1] * m[1][0], r[1][0] * m[0][1] + r[1][1] * m[1][1]]] as Mat; })();
+    const v = plane(q<HTMLCanvasElement>('.ev-sv'), R), pal = v.pal, cols = colors(pal);
+    for (let i = -3; i <= 3; i++) { const g = (i / 2); line(v, [[-1.5, g], [1.5, g]].map((p) => [M[0][0] * p[0] + M[0][1] * p[1], M[1][0] * p[0] + M[1][1] * p[1]] as [number, number]), pal.line, 1); line(v, [[g, -1.5], [g, 1.5]].map((p) => [M[0][0] * p[0] + M[0][1] * p[1], M[1][0] * p[0] + M[1][1] * p[1]] as [number, number]), pal.line, 1); }
+    line(v, circ(M), pal.accent, 3);
+    arrow(v, M[0][0], M[1][0], cols[0], 3); arrow(v, M[0][1], M[1][1], cols[1], 3);
+    const lab = t < 1 ? `Step 1 of 3: turn by ${fmt(((s.theta * Math.min(1, t)) * 180) / Math.PI)}° (this is Vᵀ).` : t < 2 ? `Step 2 of 3: stretch by ${fmt(s.s1)} along one axis and ${fmt(s.s2)} along the other${s.s2 < 0 ? ' (negative: it also flips)' : ''}.` : `Step 3 of 3: turn by ${fmt(((s.phi * vt) * 180) / Math.PI)}° (this is U). The result is A.`;
+    q('.ev-svt').textContent = lab + ' Any matrix, even a non-symmetric one, is a turn, a stretch along the axes, and another turn.';
+    q<HTMLInputElement>('.ev-st').value = String(t);
+  }
+
+  // ---------- Power method ----------
+  function drawPower() {
+    const rate = powerRate(an), k = +q<HTMLInputElement>('.ev-k').value, p0 = (+q<HTMLInputElement>('.ev-p0').value * Math.PI) / 180;
+    q('.ev-pstart').toggleAttribute('hidden', n !== 2); q<HTMLCanvasElement>('.ev-pw').hidden = n !== 2;
+    const x0 = n === 2 ? [Math.cos(p0), Math.sin(p0)] : [1, 0.5, 0.25], target = rate.dominant?.vectors[0] ?? null;
+    const it = power(A, x0, Math.max(k, 30), target);
+    if (n === 2) {
+      const v = plane(q<HTMLCanvasElement>('.ev-pw'), 1.3), pal = v.pal, c = colors(pal);
+      line(v, circ([[1, 0], [0, 1]]), pal.muted, 1.2, [3, 4]);
+      if (target) line(v, [[-2 * target[0], -2 * target[1]], [2 * target[0], 2 * target[1]]], c[1], 2, [8, 5]);
+      const pts = it.slice(0, k + 1).map((s) => s.x as [number, number]);
+      line(v, pts, pal.muted, 1);
+      pts.forEach((p, i) => { v.ctx.fillStyle = i === 0 ? pal.ink : pal.accent; v.ctx.beginPath(); v.ctx.arc(v.X(p[0]), v.Y(p[1]), i === 0 ? 5 : 3.5, 0, 7); v.ctx.fill(); if (i === 0 || i === k || (k <= 8 && i < 9)) { v.ctx.fillStyle = pal.ink; v.ctx.fillText(String(i), v.X(p[0]) + 6, v.Y(p[1]) - 6); } });
+    }
+    // chart of the angle error (log scale)
+    const { ctx, w, h, pal } = setup(q<HTMLCanvasElement>('.ev-pe'), 0.5), m = { l: 44, r: 10, t: 12, b: 26 };
+    const KK = 30, px = (i: number) => m.l + ((w - m.l - m.r) * i) / KK, lo = -16, hi = 0.3, py = (e: number) => m.t + ((h - m.t - m.b) * (hi - Math.log10(Math.max(e, 1e-16)))) / (hi - lo);
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right';
+    for (let e = -15; e <= 0; e += 5) { ctx.beginPath(); ctx.moveTo(m.l, py(10 ** e)); ctx.lineTo(w - m.r, py(10 ** e)); ctx.stroke(); ctx.fillText('1e' + e, m.l - 4, py(10 ** e) + 4); }
+    ctx.textAlign = 'center'; for (let i = 0; i <= KK; i += 5) ctx.fillText(String(i), px(i), h - 8);
+    const ok = target && Number.isFinite(rate.rate) && rate.rate < 1 && it[0].err > 1e-14;
+    if (ok) {
+      ctx.strokeStyle = pal.muted; ctx.setLineDash([5, 4]); ctx.beginPath(); for (let i = 0; i <= KK; i++) { const e = it[0].err * Math.pow(rate.rate, i); i ? ctx.lineTo(px(i), py(e)) : ctx.moveTo(px(i), py(e)); } ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = pal.accent; it.slice(0, KK + 1).forEach((s, i) => { if (Number.isFinite(s.err)) { ctx.globalAlpha = i <= k ? 1 : 0.25; ctx.beginPath(); ctx.arc(px(i), py(s.err), 3.2, 0, 7); ctx.fill(); } }); ctx.globalAlpha = 1;
+      ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText('angle error (log); dashed: |λ2/λ1|^k', m.l + 4, m.t + 10);
+    } else { ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText('No convergence to show', w / 2, h / 2); }
+    const deg = (r: number) => fmt((r * 180) / Math.PI);
+    q('.ev-pt').textContent = !target ? rate.why || 'No real dominant eigenvector.' : `Dominant eigenvalue ${fmt(rate.dominant!.value.re)}; rate |λ2/λ1| = ${fmt(rate.rate)}. After ${k} steps the direction is ${deg(it[Math.min(k, it.length - 1)].err)}° from it; prediction ${deg(it[0].err * Math.pow(rate.rate, k))}°.${rate.why ? ' ' + rate.why : ''}${rate.rate > 0.97 && rate.rate < 1 ? ' The rate is close to 1, so convergence is very slow.' : ''}`;
+  }
+
+  // ---------- Flow ----------
+  function drawFlow() {
+    q('.ev-flowc').toggleAttribute('hidden', n !== 2); if (n !== 2) return;
+    const v = plane(q<HTMLCanvasElement>('.ev-fl'), 3), { ctx, pal } = v, cols = colors(pal), b = { xa: -3, xb: 3, ya: -3 * ((v.h) / v.w) * 1, yb: 3 * (v.h / v.w) };
+    void b;
+    const bb = { xa: -3 * (v.w / Math.min(v.w, v.h)), xb: 3 * (v.w / Math.min(v.w, v.h)), ya: -3 * (v.h / Math.min(v.w, v.h)), yb: 3 * (v.h / Math.min(v.w, v.h)) };
+    const F = (x: number, y: number, o: Float64Array) => { o[0] = A[0][0] * x + A[0][1] * y; o[1] = A[1][0] * x + A[1][1] * y; };
+    const lines = evenLines(unitDir(F, 1e-12), bb, 0.22, false, 200, 60);
+    ctx.strokeStyle = pal.ink; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.2; ctx.fillStyle = pal.ink;
+    for (const l of lines) { ctx.beginPath(); for (let i = 0; i < l.x.length; i++) (i ? ctx.lineTo(v.X(l.x[i]), v.Y(l.y[i])) : ctx.moveTo(v.X(l.x[i]), v.Y(l.y[i]))); ctx.stroke(); const m = l.x.length; if (m > 8) { const k = Math.floor(m / 2), dx = v.X(l.x[k + 1]) - v.X(l.x[k - 1]), dy = v.Y(l.y[k + 1]) - v.Y(l.y[k - 1]), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, x = v.X(l.x[k]), y = v.Y(l.y[k]); ctx.beginPath(); ctx.moveTo(x + ux * 5, y + uy * 5); ctx.lineTo(x - ux * 4 - uy * 3, y - uy * 4 + ux * 3); ctx.lineTo(x - ux * 4 + uy * 3, y - uy * 4 - ux * 3); ctx.fill(); } }
+    ctx.globalAlpha = 1; let k = 0;
+    for (const g of an.groups) for (const e of g.vectors) { line(v, [[-9 * e[0], -9 * e[1]], [9 * e[0], 9 * e[1]]], cols[k++ % 3], 2.5, [8, 5]); }
+    ctx.fillStyle = pal.bad; ctx.strokeStyle = pal.ink; ctx.beginPath(); ctx.arc(v.X(0), v.Y(0), 5, 0, 7); ctx.fill(); ctx.stroke();
+    const r = region(an.tr, an.det, an.scale);
+    q('.ev-ft').textContent = `The origin is a ${r.name} (${r.stable}). Paths are the solutions x(t) = e^(At) x0; along an eigenvector line (dashed) a path stays on the line and grows like e^(λt) if λ > 0, shrinks if λ < 0. ${an.complex ? 'Complex eigenvalues make the paths turn: the real part sets growth, the imaginary part the turning speed.' : ''}${an.defective ? ' A defective matrix gives a degenerate node: all paths bend towards the one eigenvector line.' : ''}`;
+  }
+
+  // ---------- Polynomial ----------
+  function drawPoly() {
+    const c = charPoly(A), p = (x: number) => c.reduce((s, a) => s * x + a, 0), re = an.values.map((z) => z.re);
+    const lo = Math.min(...re) - 1.5 - Math.abs(Math.min(...re)) * 0.2, hi = Math.max(...re) + 1.5 + Math.abs(Math.max(...re)) * 0.2;
+    const ys: number[] = []; for (let i = 0; i <= 200; i++) ys.push(p(lo + ((hi - lo) * i) / 200));
+    const sorted = [...ys].sort((a, b) => a - b), ylo = Math.min(sorted[Math.floor(0.1 * 200)], -0.2 * Math.abs(sorted[200])), yhi = Math.max(sorted[Math.floor(0.9 * 200)], 0.5);
+    const { ctx, w, h, pal } = setup(q<HTMLCanvasElement>('.ev-po'), 0.6), X = (x: number) => ((x - lo) / (hi - lo)) * w, Y = (y: number) => h - 14 - ((y - ylo) / (yhi - ylo)) * (h - 28);
+    ctx.lineWidth = 1; for (const v of niceTicks(lo, hi, 6)) { ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(X(v), 0); ctx.lineTo(X(v), h); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText(fmt(v), X(v), h - 2); }
+    ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.stroke();
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.beginPath(); let first = true; for (let i = 0; i <= 200; i++) { const x = lo + ((hi - lo) * i) / 200, y = ys[i]; if (y < ylo - (yhi - ylo) || y > yhi + (yhi - ylo)) { first = true; continue; } first ? ctx.moveTo(X(x), Y(y)) : ctx.lineTo(X(x), Y(y)); first = false; } ctx.stroke();
+    const cols = colors(pal); an.values.forEach((z, i) => { if (z.im === 0) { ctx.fillStyle = cols[0]; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(z.re), Y(0), 6, 0, 7); ctx.fill(); ctx.stroke(); } void i; });
+    const cs = ['λ' + (n === 2 ? '²' : '³'), ...(n === 2 ? [`${fmt(c[1])}λ`, fmt(c[2])] : ['λ²'.replace('λ²', ''), '', ''])];
+    void cs;
+    const terms = n === 2 ? `λ² ${c[1] < 0 ? '−' : '+'} ${fmt(Math.abs(c[1]))}λ ${c[2] < 0 ? '−' : '+'} ${fmt(Math.abs(c[2]))}` : `λ³ ${c[1] < 0 ? '−' : '+'} ${fmt(Math.abs(c[1]))}λ² ${c[2] < 0 ? '−' : '+'} ${fmt(Math.abs(c[2]))}λ ${c[3] < 0 ? '−' : '+'} ${fmt(Math.abs(c[3]))}`;
+    const rr = an.values.filter((z) => z.im === 0).map((z) => fmt(z.re)), cc = an.values.filter((z) => z.im > 0).map((z) => cfmt(z.re, z.im));
+    q('.ev-pot').textContent = `det(λI − A) = ${terms}. Real roots (the dots, where the curve crosses zero) are the real eigenvalues: ${rr.join(', ') || 'none'}.${cc.length ? ` The curve misses zero for the complex pair ${cc.join(', ')} (and its conjugate): the roots exist but are off the real line.` : ''}${an.groups.some((g) => g.mult > 1) ? ' A repeated root means the curve only touches zero.' : ''}`;
+  }
+
+  // ---------- Trace-determinant plane ----------
+  function drawTd() {
+    q('.ev-tdc').toggleAttribute('hidden', n !== 2); if (n !== 2) return;
+    const T = Math.max(4, Math.abs(an.tr) * 1.3), D = Math.max(T * T / 4 * 0.9, Math.abs(an.det) * 1.3), { ctx, w, h, pal } = setup(q<HTMLCanvasElement>('.ev-td'), 0.8);
+    const X = (t: number) => w / 2 + (t / T) * (w / 2 - 6), Y = (d: number) => h / 2 - (d / D) * (h / 2 - 8) * 0.8 - (h * 0.1) * 0;
+    const Dn = Math.max(1.3 * Math.max(0, -an.det), D * 0.25), y0 = h * 0.74, Yd = (d: number) => y0 - (d / D) * (y0 - 8) * (d >= 0 ? 1 : 0) - (d < 0 ? (d / D) * (h - y0 - 6) * 1 * -1 * -1 : 0);
+    void Y; const YY = (d: number) => (d >= 0 ? y0 - (d / D) * (y0 - 8) : y0 + (-d / Dn) * (h - y0 - 6));
+    void Yd; const Dneg = Math.max(D * 0.5, -an.det * 1.3); void Dneg;
+    ctx.lineWidth = 1.5; ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(w, y0); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= 80; i++) { const t = -T + (2 * T * i) / 80, d = (t * t) / 4; if (d > D) continue; i ? ctx.lineTo(X(t), YY(d)) : ctx.moveTo(X(t), YY(d)); } ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'center';
+    const L = (t: string, x: number, y: number) => ctx.fillText(t, x, y);
+    L('saddle', w / 2, h - 10); L('stable node', X(-T * 0.62), y0 - 8); L('unstable node', X(T * 0.62), y0 - 8); L('stable spiral', X(-T * 0.35), YY(D * 0.7)); L('unstable spiral', X(T * 0.35), YY(D * 0.7)); L('centre', w / 2 + 28, YY(D * 0.9));
+    ctx.textAlign = 'right'; ctx.fillText('trace →', w - 4, y0 + 14); ctx.textAlign = 'left'; ctx.fillText('det', w / 2 + 4, 12);
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.fillText('parabola: det = trace²/4', w - 6, 14);
+    ctx.fillStyle = pal.accent2; ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(an.tr), YY(an.det), 7, 0, 7); ctx.fill(); ctx.stroke();
+    const r = region(an.tr, an.det, an.scale);
+    q('.ev-tdt').textContent = `This matrix: trace ${fmt(an.tr)}, determinant ${fmt(an.det)}, so dx/dt = Ax has a ${r.name} at the origin. Above the parabola the eigenvalues are complex (spirals, or a centre on the vertical axis); below it they are real; under the axis one is positive and one negative (saddle). On the parabola the eigenvalues are equal: a degenerate node, the borderline where Jordan blocks live.`;
+  }
+
+  // ---------- Sensitivity ----------
+  function sensitivity() {
+    let eps = NaN; try { eps = readEntry(q<HTMLInputElement>('.ev-eps').value); } catch { /* handled below */ }
+    const el = q('.ev-sens'); if (!Number.isFinite(eps) || eps === 0) { el.textContent = 'Type a small non-zero number such as 1e-8.'; return; }
+    const r = perturb(A, eps), amp = r.dLambda / Math.abs(eps), deg = (x: number) => fmt((x * 180) / Math.PI);
+    const kap = an.condV;
+    el.textContent = `Changing one entry by ${fmt(eps)} moves the eigenvalues by up to ${fmt(r.dLambda)} (${fmt(amp)} times the change) and turns the eigenvector directions by up to ${deg(r.dAngle)}°.${an.defective || amp > 1e3 ? ' That is the signature of a defective or nearly defective matrix: the shift is about the square root of the change (a change of 1e-8 moves the eigenvalues by 1e-4).' : ' A well-behaved matrix moves about as much as you change it.'}${kap ? ` Condition number of the eigenvector matrix: ${fmt(kap)}.` : ''}`;
+  }
+
+  // ---------- Wiring ----------
+  function update() { if (!readMatrix()) return; stage = playing ? stage : stage; results(); drawAll(); }
+  function drawAll() { drawTransform(); drawSvd(); drawPower(); drawFlow(); drawPoly(); drawTd(); sensitivity(); }
+  function setN(k: number) {
+    n = k; root.querySelectorAll<HTMLElement>('.ev-n').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n! === k)));
+    const P = k === 2 ? PRESETS2 : PRESETS3; q<HTMLSelectElement>('.ev-ex').innerHTML = Object.entries(P).map(([id, p]) => `<option value="${id}">${p.name}${p.broken ? ' (broken)' : ''}</option>`).join('');
+    loadExample(Object.keys(P)[0]);
+  }
+  function loadExample(id: string) {
+    const p = (n === 2 ? PRESETS2 : PRESETS3)[id]; if (!p) return; curEx = id; q<HTMLSelectElement>('.ev-ex').value = id; buildEntries(p.A);
+    q('.ev-note').innerHTML = (p.broken ? '<b class="bk">Broken case. </b>' : '') + p.note.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/^BROKEN( for real eigenvectors)?:? ?/, '');
+    stage = 0; update();
+  }
+  q<HTMLSelectElement>('.ev-ex').addEventListener('change', (e) => loadExample((e.target as HTMLSelectElement).value));
+  root.querySelectorAll<HTMLElement>('.ev-n').forEach((b) => b.addEventListener('click', () => setN(+b.dataset.n!)));
+  q<HTMLInputElement>('.ev-ang').addEventListener('input', (e) => { ang = +(e.target as HTMLInputElement).value; drawTransform(); });
+  const tr = q<HTMLCanvasElement>('.ev-tr');
+  let drag: { x: number; y: number; az: number; el: number } | null = null;
+  tr.addEventListener('pointerdown', (e) => { tr.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, az, el }; if (n === 2) setAngle(e); });
+  tr.addEventListener('pointermove', (e) => { if (!drag) return; if (n === 3) { az = Math.max(-180, Math.min(180, drag.az + (e.clientX - drag.x) * 0.6)); el = Math.max(-90, Math.min(90, drag.el + (e.clientY - drag.y) * 0.6)); q<HTMLInputElement>('.ev-az').value = String(Math.round(az)); q<HTMLInputElement>('.ev-el').value = String(Math.round(el)); drawTransform(); } else setAngle(e); });
+  tr.addEventListener('pointerup', () => { drag = null; }); tr.addEventListener('pointercancel', () => { drag = null; });
+  function setAngle(e: PointerEvent) { const r = tr.getBoundingClientRect(), s = svd2(A), R = Math.max(1.5, GR * s.s1), sc = Math.min(r.width, r.height) / (2 * R), x = (e.clientX - r.left - r.width / 2) / sc, y = -(e.clientY - r.top - r.height / 2) / sc; ang = Math.round((((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360); q<HTMLInputElement>('.ev-ang').value = String(ang); drawTransform(); }
+  q<HTMLInputElement>('.ev-az').addEventListener('input', (e) => { az = +(e.target as HTMLInputElement).value; drawTransform(); });
+  q<HTMLInputElement>('.ev-el').addEventListener('input', (e) => { el = +(e.target as HTMLInputElement).value; drawTransform(); });
+  q<HTMLInputElement>('.ev-st').addEventListener('input', (e) => { stage = +(e.target as HTMLInputElement).value; drawSvd(); });
+  q('.ev-play').addEventListener('click', () => {
+    if (playing) { cancelAnimationFrame(playing); playing = 0; return; }
+    stage = 0; const t0 = performance.now(); const step = (t: number) => { stage = Math.min(3, (t - t0) / 1400); drawSvd(); playing = stage < 3 ? requestAnimationFrame(step) : 0; }; playing = requestAnimationFrame(step);
+  });
+  for (const c of ['.ev-k', '.ev-p0']) q(c).addEventListener('input', () => drawPower());
+  q('.ev-eps').addEventListener('input', () => sensitivity());
+  q('.ev-png').addEventListener('click', () => { const cv = n === 2 ? tr : tr; cv.toBlob((b) => b && save(b, `eigen-${curEx}.png`, 'image/png'), 'image/png'); });
+  q('.ev-csv').addEventListener('click', () => {
+    const rows = ['kind,value_re,value_im,vector']; an.groups.forEach((g) => { if (g.value.im === 0) g.vectors.forEach((v) => rows.push(`eigen,${g.value.re},0,"${v.join(' ')}"`)); else { rows.push(`eigen,${g.value.re},${g.value.im},`); rows.push(`eigen,${g.value.re},${-g.value.im},`); } });
+    (n === 2 ? [svd2(A).s1, Math.abs(svd2(A).s2)] : svdN(A).sigma).forEach((s) => rows.push(`singular,${s},0,`)); rows.push(`trace,${an.tr},0,`, `determinant,${an.det},0,`);
+    rows.push('matrix,,,"' + A.map((r) => r.join(' ')).join('; ') + '"'); save(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }), `eigen-${curEx}.csv`, 'text/csv');
+  });
+  new ResizeObserver(() => { if (document.querySelector('.ev')) drawAll(); }).observe(tr);
+  new MutationObserver(() => { results(); drawAll(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  setN(2);
+</script>

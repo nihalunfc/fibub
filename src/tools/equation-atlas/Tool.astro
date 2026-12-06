@@ -1,0 +1,254 @@
+---
+// #T1275 Equation atlas: type any equation to see what kind it is, or browse every family of equation.
+import '../../styles/astro.css';
+---
+<div class="ax ea">
+  <div class="ax-card">
+    <h2 class="ea-h">Type any equation</h2>
+    <label class="ea-in">Equation
+      <input class="ea-box" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="for example: y' = -2y   or   x^2 + y^2 = 4   or   u_t = u_xx" />
+    </label>
+    <p class="ax-help">Use ^ for powers, * between letters (a*x), brackets for functions (sin(x)), y' or dy/dx for derivatives, u_t and u_xx for partial derivatives, ; between equations. Nothing you type leaves your device.</p>
+    <div class="ea-chips" role="group" aria-label="Examples"></div>
+    <p class="ax-err ea-err" hidden></p>
+    <div class="ea-res" hidden>
+      <div class="ea-top">
+        <div class="ea-info">
+          <p class="ea-kind"></p>
+          <ul class="ea-facts"></ul>
+        </div>
+        <div class="ea-go">
+          <a class="btn ea-open" href="#">Open tool</a>
+          <button type="button" class="btn secondary ea-copy">Copy equation</button>
+          <p class="ax-help ea-gonote"></p>
+          <p class="ea-alt"></p>
+        </div>
+      </div>
+      <canvas class="ea-pv" role="img" aria-label="Preview of the equation" hidden></canvas>
+      <p class="ax-help ea-pvnote"></p>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="ea-h">Atlas of equation families</h2>
+    <p class="ax-help">Every kind of equation, with a small drawing of what it looks like, what it means and the fibub tool to open. Cards marked ⚠ are the broken ones: no solution, many solutions, ill-posed, chaotic or singular.</p>
+    <div class="ax-row ea-filter">
+      <label class="ea-fl">Show <select class="ea-grp"></select></label>
+      <label class="ea-fl">Search <input class="ea-q" spellcheck="false" placeholder="for example heat, chaos, quintic" /></label>
+    </div>
+    <p class="ax-help ea-count"></p>
+  </div>
+  <div class="ea-cards"></div>
+</div>
+
+<style is:inline>
+  .ea-h { margin: 0 0 8px; font-size: 20px; }
+  .ea-in { display: grid; gap: 6px; font-weight: 600; }
+  .ea-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; font-size: 17px !important; min-width: 0; width: 100%; }
+  .ea-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .ea-chips button, .ea-cards .ea-try { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; font: inherit; font-size: 13px; padding: 5px 10px; cursor: pointer; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .ea-top { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; align-items: flex-start; }
+  .ea-info { flex: 1 1 280px; min-width: 0; }
+  .ea-go { flex: 0 1 240px; display: grid; gap: 8px; min-width: 0; }
+  .ea-go .btn { width: 100%; text-align: center; justify-content: center; }
+  .ea-open { font-size: 17px; padding: 14px 16px; }
+  .ea-kind { font-size: 18px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ea-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  .ea-alt { margin: 0; font-size: 14px; }
+  .ea-alt a { margin-right: 10px; }
+  .ea-pv { display: block; width: 100%; max-width: 560px; margin: 14px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ea-pvnote { text-align: center; }
+  .ea-filter { gap: 12px; align-items: end; }
+  .ea-fl { flex: 1 1 200px; min-width: 0; }
+  .ea-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; margin-top: 12px; }
+  .ea-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--bg); display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .ea-card.broken { border-style: dashed; }
+  .ea-card h3 { margin: 0; font-size: 17px; }
+  .ea-card canvas { width: 100%; height: 140px; display: block; border: 1px solid var(--line); border-radius: 6px; }
+  .ea-form { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; overflow-wrap: anywhere; }
+  .ea-card p { margin: 0; font-size: 14px; }
+  .ea-card .ea-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+  .ea-tag { color: var(--warn); font-weight: 700; font-size: 13px; }
+</style>
+
+<script>
+  import { classify, FAMILIES, GROUPS, TOOLS, toolUrl, mulberry, type Result, type Preview } from '../../lib/sci/equation-atlas';
+  import { readCurve, sampleExplicit, sampleParametric, samplePolar, contour } from '../../lib/sci/grapher';
+  import { RAMP_HEIGHT } from '../../lib/sci/surface-plotter';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette } from '../../lib/report';
+
+  type Pal = ReturnType<typeof pagePalette>;
+  const root = document.querySelector<HTMLElement>('.ea')!;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+
+  // ---------- drawing helpers ----------
+  function setup(cv: HTMLCanvasElement, h: number): { c: CanvasRenderingContext2D; w: number; h: number } {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.max(160, Math.round(cv.getBoundingClientRect().width || 280));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cv.style.height = h + 'px'; const c = cv.getContext('2d')!; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.setLineDash([]); c.globalAlpha = 1; return { c, w, h };
+  }
+  type Map2 = { X: (v: number) => number; Y: (v: number) => number };
+  function box(c: CanvasRenderingContext2D, w: number, h: number, p: Pal, xr: [number, number], yr: [number, number], opt: { axes?: boolean; labels?: boolean; pad?: number } = {}): Map2 {
+    const pad = opt.pad ?? (opt.labels ? 30 : 8), l = pad + (opt.labels ? 10 : 0), r = w - 8, t = 8, b = h - pad;
+    const X = (v: number) => l + ((v - xr[0]) / (xr[1] - xr[0] || 1)) * (r - l), Y = (v: number) => b - ((v - yr[0]) / (yr[1] - yr[0] || 1)) * (b - t);
+    c.fillStyle = p.bg; c.fillRect(0, 0, w, h); c.save(); c.beginPath(); c.rect(l, t, r - l, b - t); c.clip(); c.restore();
+    if (opt.labels) {
+      c.font = '10.5px system-ui, sans-serif'; c.fillStyle = p.muted; c.strokeStyle = p.grid; c.lineWidth = 1;
+      const xt = niceTicks(xr[0], xr[1], 5), yt = niceTicks(yr[0], yr[1], 4); c.textAlign = 'center'; c.textBaseline = 'top';
+      for (const v of xt) { const x = X(v); if (x < l - 1 || x > r + 1) continue; c.beginPath(); c.moveTo(x, t); c.lineTo(x, b); c.stroke(); c.fillText(tickLabel(v, xt[1] - xt[0]), x, b + 4); }
+      c.textAlign = 'right'; c.textBaseline = 'middle'; for (const v of yt) { const y = Y(v); if (y < t - 1 || y > b + 1) continue; c.beginPath(); c.moveTo(l, y); c.lineTo(r, y); c.stroke(); c.fillText(tickLabel(v, yt[1] - yt[0]), l - 4, y); }
+      c.strokeStyle = p.line; c.strokeRect(l, t, r - l, b - t);
+    }
+    if (opt.axes !== false) { c.strokeStyle = p.muted; c.lineWidth = 1; c.beginPath(); if (xr[0] < 0 && xr[1] > 0) { c.moveTo(X(0), t); c.lineTo(X(0), b); } if (yr[0] < 0 && yr[1] > 0) { c.moveTo(l, Y(0)); c.lineTo(r, Y(0)); } c.stroke(); }
+    return { X, Y };
+  }
+  const clipTo = (c: CanvasRenderingContext2D, w: number, h: number, pad = 8) => { c.save(); c.beginPath(); c.rect(pad, 6, w - pad - 6, h - pad - 6); c.clip(); };
+  const line = (c: CanvasRenderingContext2D, m: Map2, pts: [number, number][], col: string, lw = 2) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); let on = false; for (const [x, y] of pts) { if (!Number.isFinite(y) || !Number.isFinite(x)) { on = false; continue; } on ? c.lineTo(m.X(x), m.Y(y)) : c.moveTo(m.X(x), m.Y(y)); on = true; } c.stroke(); };
+  const fn = (f: (x: number) => number, a: number, b: number, n = 300): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const x = a + ((b - a) * i) / n; return [x, f(x)] as [number, number]; });
+  const dot = (c: CanvasRenderingContext2D, m: Map2, x: number, y: number, col: string, r = 3.5) => { c.fillStyle = col; c.beginPath(); c.arc(m.X(x), m.Y(y), r, 0, 7); c.fill(); };
+  const ramp = (i: number) => `rgb(${RAMP_HEIGHT[3 * i]},${RAMP_HEIGHT[3 * i + 1]},${RAMP_HEIGHT[3 * i + 2]})`;
+  const label = (c: CanvasRenderingContext2D, p: Pal, s: string, x: number, y: number, align: CanvasTextAlign = 'left') => { c.font = '11.5px system-ui, sans-serif'; c.fillStyle = p.ink; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+  const bis = (f: (x: number) => number, a: number, b: number) => { let fa = f(a); for (let i = 0; i < 60; i++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } } return (a + b) / 2; };
+  const hsl = (h: number, s: number, l: number): [number, number, number] => { const k = (n: number) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))]; };
+  function image(c: CanvasRenderingContext2D, w: number, h: number, iw: number, ih: number, px: (x: number, y: number) => [number, number, number]) {
+    const off = document.createElement('canvas'); off.width = iw; off.height = ih; const o = off.getContext('2d')!, im = o.createImageData(iw, ih);
+    for (let j = 0; j < ih; j++) for (let i = 0; i < iw; i++) { const [r, g, b] = px(i / (iw - 1), j / (ih - 1)); const k = 4 * (j * iw + i); im.data[k] = r; im.data[k + 1] = g; im.data[k + 2] = b; im.data[k + 3] = 255; }
+    o.putImageData(im, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, w, h);
+  }
+  function rk4(f: (t: number, y: number[]) => number[], y0: number[], t0: number, t1: number, n: number): { t: number[]; y: number[][] } {
+    const h = (t1 - t0) / n, T = [t0], Y = y0.map((v) => [v]); let y = y0.slice(), t = t0;
+    for (let i = 0; i < n; i++) { const k1 = f(t, y), k2 = f(t + h / 2, y.map((v, k) => v + (h / 2) * k1[k])), k3 = f(t + h / 2, y.map((v, k) => v + (h / 2) * k2[k])), k4 = f(t + h, y.map((v, k) => v + h * k3[k])); y = y.map((v, k) => v + (h / 6) * (k1[k] + 2 * k2[k] + 2 * k3[k] + k4[k])); t += h; if (!y.every(Number.isFinite)) break; T.push(t); y.forEach((v, k) => Y[k].push(v)); }
+    return { t: T, y: Y };
+  }
+  const erfc = (x: number) => { const t = 1 / (1 + 0.3275911 * x), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return 1 - y; };
+
+  // ---------- mini drawings for the atlas ----------
+  type Draw = (c: CanvasRenderingContext2D, w: number, h: number, p: Pal) => void;
+  const poly = (co: number[]) => (x: number) => co.reduce((a, k) => a * x + k, 0);
+  const rootsDraw = (f: (x: number) => number, xr: [number, number], yr: [number, number], roots: number[]): Draw => (c, w, h, p) => { const m = box(c, w, h, p, xr, yr); clipTo(c, w, h); line(c, m, fn(f, xr[0], xr[1], 240), p.accent); c.restore(); for (const r of roots) dot(c, m, r, 0, p.bad); };
+  const D: Record<string, Draw> = {
+    linear: rootsDraw((x) => 3 * x - 6, [-1, 4], [-9, 9], [2]),
+    quadratic: rootsDraw((x) => x * x - 5 * x + 6, [-0.5, 5.5], [-2, 8], [2, 3]),
+    cubic: rootsDraw((x) => x * x * x - 3 * x, [-2.5, 2.5], [-4, 4], [-Math.sqrt(3), 0, Math.sqrt(3)]),
+    quartic: rootsDraw((x) => x ** 4 - 5 * x * x + 4, [-2.6, 2.6], [-3, 6], [-2, -1, 1, 2]),
+    quintic: rootsDraw((x) => x * (x * x - 1) * (x * x - 4), [-2.5, 2.5], [-8, 8], [-2, -1, 0, 1, 2]),
+    'algebraic-curve': (c, w, h, p) => { const m = box(c, w, h, p, [-3, 3], [-2.1, 2.1]); const pcs = contour((x, y) => x ** 3 + y ** 3 - 3 * x * y, -3, 3, -2.1, 2.1, 160, 100); for (const pc of pcs) line(c, m, pc, p.accent); },
+    'poly-system': (c, w, h, p) => { const m = box(c, w, h, p, [-3, 3], [-2.1, 2.1]); c.strokeStyle = p.accent; c.lineWidth = 2; c.beginPath(); c.ellipse(m.X(0), m.Y(0), m.X(2) - m.X(0), m.Y(0) - m.Y(2), 0, 0, 7); c.stroke(); line(c, m, fn((x) => x * x - 1, -3, 3), OKABE_ITO[1]); const x = Math.sqrt((1 + Math.sqrt(13)) / 2); for (const s of [-1, 1]) dot(c, m, s * x, x * x - 1, p.bad); },
+    transcendental: (c, w, h, p) => { const m = box(c, w, h, p, [-1, 2.4], [-1, 8]); clipTo(c, w, h); line(c, m, fn(Math.exp, -1, 2.4), p.accent); line(c, m, fn((x) => 3 * x, -1, 2.4, 2), OKABE_ITO[1]); c.restore(); for (const r of [bis((x) => Math.exp(x) - 3 * x, 0, 1), bis((x) => Math.exp(x) - 3 * x, 1, 2)]) dot(c, m, r, 3 * r, p.bad); },
+    diophantine: (c, w, h, p) => { const m = box(c, w, h, p, [-7, 7], [-5.2, 5.2]); c.fillStyle = p.line; for (let x = -6; x <= 6; x++) for (let y = -5; y <= 5; y++) { c.beginPath(); c.arc(m.X(x), m.Y(y), 1.6, 0, 7); c.fill(); } c.strokeStyle = p.muted; c.beginPath(); c.ellipse(m.X(0), m.Y(0), m.X(5) - m.X(0), m.Y(0) - m.Y(5), 0, 0, 7); c.stroke(); for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) if (x * x + y * y === 25) dot(c, m, x, y, p.bad, 3.5); label(c, p, 'x² + y² = 25: 12 whole-number points', 12, 12); },
+    pell: (c, w, h, p) => { const m = box(c, w, h, p, [-6, 6], [-4.2, 4.2]); for (const s of [-1, 1]) { const a: [number, number][] = []; for (let y = -4.2; y <= 4.2; y += 0.05) a.push([s * Math.sqrt(1 + 2 * y * y), y]); line(c, m, a, p.accent); } c.fillStyle = p.line; for (let x = -5; x <= 5; x++) for (let y = -4; y <= 4; y++) { c.beginPath(); c.arc(m.X(x), m.Y(y), 1.3, 0, 7); c.fill(); } for (const [x, y] of [[1, 0], [3, 2], [3, -2], [-1, 0], [-3, 2], [-3, -2]]) dot(c, m, x, y, p.bad); },
+    polar: (c, w, h, p) => { const m = box(c, w, h, p, [-1.8, 1.8], [-1.1, 1.1]); const pts: [number, number][] = []; for (let t = 0; t <= Math.PI * 2.001; t += 0.01) { const r = Math.cos(3 * t); pts.push([r * Math.cos(t), r * Math.sin(t)]); } line(c, m, pts, p.accent); },
+    parametric: (c, w, h, p) => { const m = box(c, w, h, p, [-1.8, 1.8], [-1.1, 1.1]); line(c, m, fn((t) => 0, 0, 1, 1).length ? Array.from({ length: 800 }, (_, i) => { const t = (i / 799) * 2 * Math.PI; return [Math.sin(3 * t), Math.sin(2 * t)] as [number, number]; }) : [], p.accent); },
+    surface: (c, w, h, p) => { box(c, w, h, p, [0, 1], [0, 1], { axes: false }); const az = -0.7, el = 0.6, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), N = 14, sc = Math.min(w, h) * 0.2; const P = (x: number, y: number) => { const z = (x * x - y * y) * 0.6, X = x * ca - y * sa, Y = x * sa + y * ca; return [w / 2 + X * sc, h / 2 + 8 - (z * ce + Y * se) * sc * 1.3]; }; c.lineWidth = 1.1; for (let i = 0; i <= N; i++) for (const dir of [0, 1]) { c.strokeStyle = ramp(Math.round((255 * i) / N)); c.beginPath(); for (let j = 0; j <= 30; j++) { const a = -1.8 + (3.6 * i) / N, b = -1.8 + (3.6 * j) / 30, [x, y] = P(dir ? a : b, dir ? b : a); j ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } },
+    'vector-field': (c, w, h, p) => { const m = box(c, w, h, p, [-3, 3], [-2.1, 2.1], { axes: false }); c.strokeStyle = p.accent; c.fillStyle = p.accent; c.lineWidth = 1.4; for (let i = 0; i < 11; i++) for (let j = 0; j < 7; j++) { const x = -2.5 + i * 0.5, y = -1.5 + j * 0.5, u = y, v = -x, l = Math.hypot(u, v) || 1, k = 0.3 / l * Math.min(1, l / 1.5 + 0.35), x2 = x + u * k, y2 = y + v * k; c.beginPath(); c.moveTo(m.X(x), m.Y(y)); c.lineTo(m.X(x2), m.Y(y2)); c.stroke(); const a = Math.atan2(m.Y(y2) - m.Y(y), m.X(x2) - m.X(x)); c.beginPath(); c.moveTo(m.X(x2), m.Y(y2)); c.lineTo(m.X(x2) - 5 * Math.cos(a - 0.5), m.Y(y2) - 5 * Math.sin(a - 0.5)); c.lineTo(m.X(x2) - 5 * Math.cos(a + 0.5), m.Y(y2) - 5 * Math.sin(a + 0.5)); c.fill(); } },
+    functional: (c, w, h, p) => { const m = box(c, w, h, p, [-4, 4], [-1.5, 1.5]); line(c, m, fn(Math.cos, -4, 4), p.accent); for (const x of [0.9, 2.2]) { c.strokeStyle = p.bad; c.lineWidth = 1; c.beginPath(); c.moveTo(m.X(-x), m.Y(Math.cos(x))); c.lineTo(m.X(x), m.Y(Math.cos(x))); c.stroke(); dot(c, m, x, Math.cos(x), p.bad); dot(c, m, -x, Math.cos(x), p.bad); } label(c, p, 'f(−x) = f(x): a mirror in the y axis', 10, 12); },
+    recurrence: (c, w, h, p) => { const m = box(c, w, h, p, [0, 14], [1, 2.1], { labels: true }); const r: [number, number][] = []; let a = 1, b = 1; for (let n = 1; n <= 14; n++) { r.push([n, b / a]); [a, b] = [b, a + b]; } line(c, m, [[0, (1 + Math.sqrt(5)) / 2], [14, (1 + Math.sqrt(5)) / 2]], p.muted, 1); line(c, m, r, p.accent); for (const [x, y] of r) dot(c, m, x, y, p.accent, 2.5); label(c, p, 'F(n+1)/F(n) → 1.618', w - 12, 16, 'right'); },
+    logistic: (c, w, h, p) => { const m = box(c, w, h, p, [0, 1], [0, 1]); const f = (x: number) => 3.7 * x * (1 - x); line(c, m, fn(f, 0, 1), p.accent); line(c, m, [[0, 0], [1, 1]], p.muted, 1); let x = 0.2; c.strokeStyle = OKABE_ITO[1]; c.lineWidth = 1; c.beginPath(); c.moveTo(m.X(x), m.Y(0)); for (let i = 0; i < 40; i++) { const y = f(x); c.lineTo(m.X(x), m.Y(y)); c.lineTo(m.X(y), m.Y(y)); x = y; } c.stroke(); },
+    ode1: (c, w, h, p) => { const m = box(c, w, h, p, [-3, 3], [-2.1, 2.1], { axes: false }); c.strokeStyle = p.muted; c.lineWidth = 1.3; for (let i = 0; i < 13; i++) for (let j = 0; j < 9; j++) { const x = -2.75 + i * 0.4583, y = -1.9 + j * 0.475, s = x - y, l = Math.hypot(1, s), k = 0.17; c.beginPath(); c.moveTo(m.X(x - k / l), m.Y(y - (k * s) / l)); c.lineTo(m.X(x + k / l), m.Y(y + (k * s) / l)); c.stroke(); } const sol = rk4((t, y) => [t - y[0]], [1.5], -3, 3, 300); line(c, m, sol.t.map((t, i) => [t, sol.y[0][i]] as [number, number]), p.accent, 2.2); },
+    'ode-linear': (c, w, h, p) => { const m = box(c, w, h, p, [0, 12], [-1.2, 1.2]); const e = (x: number) => Math.exp(-0.2 * x); line(c, m, fn(e, 0, 12), p.muted, 1); line(c, m, fn((x) => -e(x), 0, 12), p.muted, 1); line(c, m, fn((x) => e(x) * Math.cos(2 * x), 0, 12, 500), p.accent); },
+    'ode-nonlinear': (c, w, h, p) => { const m = box(c, w, h, p, [-2 * Math.PI, 2 * Math.PI], [-3.2, 3.2]); for (const E of [-0.7, -0.2, 0.4, 1, 1.6, 2.4]) for (const sg of [1, -1]) { const pts: [number, number][] = []; for (let t = -2 * Math.PI; t <= 2 * Math.PI; t += 0.03) { const v = 2 * (E + Math.cos(t)); pts.push([t, v >= 0 ? sg * Math.sqrt(v) : NaN]); } line(c, m, pts, E === 1 ? p.bad : E < 1 ? p.accent : OKABE_ITO[1], E === 1 ? 2 : 1.4); } },
+    'ode-system': (c, w, h, p) => { const m = box(c, w, h, p, [0, 4], [0, 4]); for (const [x0, y0] of [[1.5, 1.2], [2, 1.5], [2.6, 2], [3.2, 2.4]]) { const s = rk4((t, v) => [v[0] - v[0] * v[1], -v[1] + v[0] * v[1]], [x0, y0], 0, 14, 1200); line(c, m, s.y[0].map((x, i) => [x, s.y[1][i]] as [number, number]), ramp(Math.round((255 * (x0 - 1)) / 2.4)), 1.6); } dot(c, m, 1, 1, p.bad); },
+    'ode-chaos': (c, w, h, p) => { const m = box(c, w, h, p, [-22, 22], [2, 50], { axes: false }); const s = rk4((t, v) => [10 * (v[1] - v[0]), v[0] * (28 - v[2]) - v[1], v[0] * v[1] - (8 / 3) * v[2]], [1, 1, 1], 0, 60, 9000); for (let i = 1; i < s.t.length; i++) { c.strokeStyle = ramp(Math.round((255 * i) / s.t.length)); c.lineWidth = 0.8; c.beginPath(); c.moveTo(m.X(s.y[0][i - 1]), m.Y(s.y[2][i - 1])); c.lineTo(m.X(s.y[0][i]), m.Y(s.y[2][i])); c.stroke(); } },
+    'pde-elliptic': (c, w, h, p) => { image(c, w, h, 150, 90, (u, v) => { const x = -3 + 6 * u, y = 1.9 - 3.8 * v, a = Math.log(Math.hypot(x + 1, y) / Math.hypot(x - 1, y)), g = Math.abs(((a * 2) % 1 + 1) % 1 - 0.5) < 0.04 ? 0 : 1, i = Math.round(255 * (0.5 + 0.5 * Math.tanh(a))); return g ? [RAMP_HEIGHT[3 * i], RAMP_HEIGHT[3 * i + 1], RAMP_HEIGHT[3 * i + 2]] : [255, 255, 255]; }); },
+    'pde-parabolic': (c, w, h, p) => { const m = box(c, w, h, p, [-4, 4], [0, 2.2]); [0.02, 0.1, 0.4, 1.2].forEach((t, i) => line(c, m, fn((x) => Math.exp(-x * x / (4 * t)) / Math.sqrt(4 * Math.PI * t), -4, 4, 400), ramp(40 + i * 70), 2)); label(c, p, 'time moves forward: the spike melts', 10, 12); },
+    'pde-hyperbolic': (c, w, h, p) => { const m = box(c, w, h, p, [-8, 8], [0, 1.1]); const f = (x: number) => Math.exp(-3 * x * x); [0, 1.5, 3, 5].forEach((t, i) => line(c, m, fn((x) => 0.5 * (f(x - t) + f(x + t)) * (t === 0 ? 2 : 1), -8, 8, 500), ramp(40 + i * 70), 2)); },
+    'pde-nonlinear': (c, w, h, p) => { const m = box(c, w, h, p, [-1, 1], [-1.2, 1.2]); const N = 100, dx = 2 / N, nu = 0.01 / Math.PI; let u = Array.from({ length: N + 1 }, (_, i) => -Math.sin(Math.PI * (-1 + i * dx))); const snaps: number[][] = [u.slice()], dt = 0.0002; for (let s = 1; s <= 2600; s++) { const v = u.slice(); for (let i = 1; i < N; i++) v[i] = u[i] + dt * (-u[i] * (u[i + 1] - u[i - 1]) / (2 * dx) + nu * (u[i + 1] - 2 * u[i] + u[i - 1]) / (dx * dx)); u = v; if (s === 650 || s === 1300 || s === 2600) snaps.push(u.slice()); } snaps.forEach((a, i) => line(c, m, a.map((y, k) => [-1 + k * dx, y] as [number, number]), ramp(30 + i * 70), 2)); },
+    integral: (c, w, h, p) => { const m = box(c, w, h, p, [0, 2], [0, 7.6]); for (let n = 0; n < 5; n++) line(c, m, fn((x) => { let s = 0, t = 1; for (let k = 0; k <= n; k++) { s += t; t *= x / (k + 1); } return s; }, 0, 2, 60), ramp(30 + n * 50), 1.6); line(c, m, fn(Math.exp, 0, 2), p.bad, 2.2); },
+    delay: (c, w, h, p) => { const m = box(c, w, h, p, [0, 20], [-1, 1.2]); const dt = 0.01, N = 2000, tau = 100, y: number[] = new Array(N + tau + 1).fill(1); for (let i = tau; i < N + tau; i++) y[i + 1] = y[i] - dt * 1.4 * y[i - tau]; line(c, m, fn((t) => y[Math.round(t / dt) + tau], 0, 20, 400), p.accent); line(c, m, fn((t) => Math.exp(-1.4 * t), 0, 20), p.muted, 1.6); label(c, p, "blue: y' = −1.4 y(t − 1)   grey: y' = −1.4 y", 10, 12); },
+    sde: (c, w, h, p) => { const m = box(c, w, h, p, [0, 1], [0, 3]); const r = mulberry(11); for (let k = 0; k < 6; k++) { let x = 1; const pts: [number, number][] = [[0, 1]]; for (let i = 1; i <= 300; i++) { const z = Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r()), hh = 1 / 300; x *= Math.exp((0.5 - 0.08) * hh + 0.4 * Math.sqrt(hh) * z); pts.push([i * hh, x]); } line(c, m, pts, OKABE_ITO[k % 8], 1.4); } line(c, m, fn((t) => Math.exp(0.5 * t), 0, 1, 40), p.ink, 2); },
+    fractional: (c, w, h, p) => { const m = box(c, w, h, p, [0, 5], [0, 1.05]); line(c, m, fn((t) => Math.exp(-t), 0, 5), p.muted, 2); line(c, m, fn((t) => Math.exp(t) * erfc(Math.sqrt(t)), 0, 5), p.accent, 2.2); label(c, p, 'α = ½ (blue) decays slowly; α = 1 (grey) is e⁻ᵗ', 10, 12); },
+    complex: (c, w, h, p) => { image(c, w, h, 160, 100, (u, v) => { const x = -2 + 4 * u, y = 1.25 - 2.5 * v, re = x * x - y * y - 1, im = 2 * x * y, mod = Math.hypot(re, im), hue = ((Math.atan2(im, re) / (2 * Math.PI)) + 1) % 1 * 360, l = 0.35 + 0.25 * (Math.log2(mod + 1e-9) % 1 + 1) % 1 * 0.9; return hsl(hue, 0.8, Math.max(0.18, Math.min(0.85, 0.3 + 0.55 * (1 - Math.exp(-mod * 0.5))))) ; }); },
+    matrix: (c, w, h, p) => { const m = box(c, w, h, p, [-3.4, 3.4], [-2.4, 2.4]); const A = [[2, 1], [1, 2]], pts = (fnm: (t: number) => [number, number]) => Array.from({ length: 200 }, (_, i) => fnm((i / 199) * 2 * Math.PI)); line(c, m, pts((t) => [Math.cos(t), Math.sin(t)]), p.muted, 1.4); line(c, m, pts((t) => [A[0][0] * Math.cos(t) + A[0][1] * Math.sin(t), A[1][0] * Math.cos(t) + A[1][1] * Math.sin(t)]), p.accent, 2.2); for (const [x, y] of [[1, 1], [1, -1]]) { c.strokeStyle = OKABE_ITO[1]; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(m.X(-3 * x), m.Y(-3 * y)); c.lineTo(m.X(3 * x), m.Y(3 * y)); c.stroke(); c.setLineDash([]); } label(c, p, 'eigenvalues 3 and 1', 10, 12); },
+    'linear-system': (c, w, h, p) => { const m = box(c, w, h, p, [-1, 5], [-3, 4]); line(c, m, fn((x) => (5 - 2 * x) / 3, -1, 5, 2), p.accent, 2); line(c, m, fn((x) => x - 1, -1, 5, 2), OKABE_ITO[1], 2); dot(c, m, 1.6, 0.6, p.bad, 4.5); },
+    fractal: (c, w, h, p) => { image(c, w, h, 180, 110, (u, v) => { const cr = -2.2 + 3.2 * u, ci = 1.2 - 2.4 * v; let x = 0, y = 0, i = 0; while (i < 40 && x * x + y * y < 4) { [x, y] = [x * x - y * y + cr, 2 * x * y + ci]; i++; } if (i === 40) return [20, 20, 20]; const k = Math.round((255 * i) / 40); return [RAMP_HEIGHT[3 * k], RAMP_HEIGHT[3 * k + 1], RAMP_HEIGHT[3 * k + 2]]; }); },
+    ineq1: (c, w, h, p) => { const m = box(c, w, h, p, [-1, 4], [-1.5, 4]); c.fillStyle = p.accent; c.globalAlpha = 0.25; c.fillRect(m.X(1), m.Y(0) - 7, m.X(2) - m.X(1), 14); c.globalAlpha = 1; line(c, m, fn((x) => x * x - 3 * x + 2, -1, 4), p.accent); c.strokeStyle = p.accent; c.lineWidth = 5; c.beginPath(); c.moveTo(m.X(1), m.Y(0)); c.lineTo(m.X(2), m.Y(0)); c.stroke(); c.fillStyle = p.bg; c.strokeStyle = p.accent; c.lineWidth = 2; for (const x of [1, 2]) { c.beginPath(); c.arc(m.X(x), m.Y(0), 4.5, 0, 7); c.fill(); c.stroke(); } },
+    ineq2: (c, w, h, p) => { const m = box(c, w, h, p, [-3, 3], [-1.5, 4]); image(c, w, h, 160, 100, () => [255, 255, 255]); box(c, w, h, p, [-3, 3], [-1.5, 4]); const bg = p.bg === '#ffffff' ? [255, 255, 255] : [10, 10, 10], a = p.bg === '#ffffff' ? [180, 205, 235] : [40, 70, 110]; image(c, w, h, 160, 100, (u, v) => { const x = -3 + 6 * u, y = 4 - 5.5 * v; return y > x * x && x + y < 2 ? [a[0], a[1], a[2]] : [bg[0], bg[1], bg[2]]; }); const m2 = box(c, w, h, p, [-3, 3], [-1.5, 4]); void m2; image(c, w, h, 160, 100, (u, v) => { const x = -3 + 6 * u, y = 4 - 5.5 * v; return y > x * x && x + y < 2 ? [a[0], a[1], a[2]] : [bg[0], bg[1], bg[2]]; }); const mm = box(c, w, h, p, [-3, 3], [-1.5, 4], { axes: true }); void mm; },
+    'b-none': (c, w, h, p) => { const m = box(c, w, h, p, [-3, 3], [-1, 6]); line(c, m, fn((x) => x * x + 1, -3, 3), p.accent); c.strokeStyle = p.bad; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(m.X(-3), m.Y(0)); c.lineTo(m.X(3), m.Y(0)); c.stroke(); label(c, p, 'never reaches 0', w / 2, m.Y(0) + 14, 'center'); },
+    'b-many': (c, w, h, p) => { const m = box(c, w, h, p, [-3, 4], [-3, 4]); line(c, m, [[-3, 4], [4, -3]], p.accent, 3); for (let x = -2.5; x <= 3.6; x += 0.7) dot(c, m, x, 1 - x, p.bad, 3); label(c, p, 'every point on the line solves x + y = 1', 10, 12); },
+    'b-hadamard': (c, w, h, p) => { const m = box(c, w, h, p, [0, 6], [-7, 12], { labels: true }); [0.25, 0.5, 1].forEach((t, i) => line(c, m, fn((k) => -6 + (k * k * t) / Math.LN10, 0, 6, 60), ramp(40 + i * 80), 2)); line(c, m, [[0, 0], [6, 0]], p.bad, 1.5); label(c, p, 'start error 10⁻⁶ grows to size 10^y; wiggle speed k →', w - 10, 14, 'right'); },
+    'b-chaos': (c, w, h, p) => { const m = box(c, w, h, p, [0, 60], [0, 1], { labels: true }); for (const [x0, col] of [[0.3, p.accent], [0.3 + 1e-6, OKABE_ITO[1]]] as [number, string][]) { let x = x0; const a: [number, number][] = []; for (let n = 0; n <= 60; n++) { a.push([n, x]); x = 3.9 * x * (1 - x); } line(c, m, a, col, 1.6); } },
+    'b-blowup': (c, w, h, p) => { const m = box(c, w, h, p, [0, 1.3], [0, 12]); line(c, m, fn((t) => 1 / (1 - t), 0, 0.97, 200), p.accent, 2.2); c.strokeStyle = p.bad; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(m.X(1), m.Y(0)); c.lineTo(m.X(1), m.Y(12)); c.stroke(); label(c, p, 't = 1: gone', m.X(1) + 5, m.Y(6)); },
+    'b-nonunique': (c, w, h, p) => { const m = box(c, w, h, p, [-0.5, 3], [-0.5, 8]); line(c, m, [[-0.5, 0], [3, 0]], p.muted, 2.5); for (const t0 of [0, 0.7, 1.4]) line(c, m, fn((t) => (t > t0 ? (t - t0) ** 3 : 0), -0.5, 3, 150), OKABE_ITO[Math.round(t0 / 0.7)], 1.8); },
+    'b-singular': (c, w, h, p) => { const m = box(c, w, h, p, [-4, 4], [-5, 5]); const pcs = sampleExplicit((x) => 1 / x, -4, 4, 20, 800); for (const pc of pcs) line(c, m, pc, p.accent); const tp = sampleExplicit(Math.tan, -4, 4, 20, 800); for (const pc of tp) line(c, m, pc, OKABE_ITO[1], 1.4); c.strokeStyle = p.bad; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(m.X(0), m.Y(-5)); c.lineTo(m.X(0), m.Y(5)); c.stroke(); },
+    'b-limit': (c, w, h, p) => { const m = box(c, w, h, p, [-0.3, 0.3], [-1.3, 1.3]); const a: [number, number][] = [], b: [number, number][] = []; for (let i = 1; i <= 6000; i++) { const x = (0.3 * i) / 6000; a.push([x, Math.sin(1 / x)]); b.push([-x, -Math.sin(1 / x)]); } line(c, m, a.reverse(), p.accent, 1); line(c, m, b, p.accent, 1); },
+  };
+
+  // ---------- the classifier ----------
+  const box_ = q<HTMLInputElement>('.ea-box'), err = q('.ea-err'), res = q('.ea-res'), pv = q<HTMLCanvasElement>('.ea-pv');
+  const EX = ["y = sin(x) / x", 'x^2 + y^2 = 4', "y' = x - y", "y'' + 0.4y' + 4y = 0", 'u_t = u_xx', 'u_tt = 4 u_xx', 'z = x^2 - y^2', 'F = (y, -x)', 'x^2 - 5x + 6 = 0', 'y > x^2', 'sum 1/n^2, n=1..inf', 'x_(n+1) = 3.7 x_n (1 - x_n)', 'dX = mu X dt + sigma X dW', 'r = cos(3 theta)', 'x^2 + 1 = 0'];
+  q('.ea-chips').append(...EX.map((e) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.onclick = () => { box_.value = e; run(); }; return b; }));
+  let last: Result | null = null;
+  const link = (id: string) => { const t = TOOLS[id]; const a = document.createElement('a'); a.href = toolUrl(id); a.textContent = t.name; return a; };
+  function run() {
+    const r = classify(box_.value); last = r;
+    err.hidden = true; res.hidden = !box_.value.trim();
+    if (res.hidden) return;
+    q('.ea-kind').textContent = r.label;
+    q('.ea-facts').replaceChildren(...r.facts.map((f) => { const li = document.createElement('li'); li.textContent = f; return li; }));
+    const open = q<HTMLAnchorElement>('.ea-open');
+    if (r.tool) { open.hidden = false; open.href = toolUrl(r.tool.id); open.textContent = `Open ${r.tool.name}`; } else open.hidden = true;
+    q('.ea-copy').hidden = !r.tool;
+    q('.ea-gonote').textContent = r.tool ? 'Copy the equation, open the tool and paste it in.' : '';
+    const alt = q('.ea-alt'); alt.replaceChildren(); if (r.alt.length || r.toolNote) { alt.append('Also: '); r.alt.forEach((a) => alt.append(link(a.id))); if (r.toolNote) alt.append(document.createTextNode(r.toolNote)); }
+    drawPreview(r.preview);
+  }
+  function drawPreview(pr?: Preview) {
+    pv.hidden = !pr; q('.ea-pvnote').textContent = pr ? pr.note : '';
+    if (!pr) return;
+    const p = pagePalette(), { c, w, h } = setup(pv, Math.round(Math.min(Math.max(220, (pv.getBoundingClientRect().width || 320) * 0.62), 340)));
+    if (pr.kind === 'curves') {
+      const m = box(c, w, h, p, [pr.window[0], pr.window[1]], [pr.window[2], pr.window[3]], { labels: true });
+      c.save(); c.beginPath(); c.rect(8, 8, w - 16, h - 38); c.clip();
+      if (pr.shade) { c.fillStyle = p.accent; c.globalAlpha = 0.22; for (const [a, b] of pr.shade) c.fillRect(m.X(a), m.Y(0) - 8, m.X(b) - m.X(a), 16); c.globalAlpha = 1; c.strokeStyle = p.accent; c.lineWidth = 5; for (const [a, b] of pr.shade) { c.beginPath(); c.moveTo(m.X(a), m.Y(0)); c.lineTo(m.X(b), m.Y(0)); c.stroke(); } }
+      pr.pieces.forEach((g) => { for (const pc of g.pts) line(c, m, pc, OKABE_ITO[g.ci % 8], 2); }); c.restore();
+      for (const [x, y] of pr.marks) dot(c, m, x, y, p.bad, 4);
+    } else if (pr.kind === 'field') {
+      const m = box(c, w, h, p, [pr.window[0], pr.window[1]], [pr.window[2], pr.window[3]], { labels: true }); c.strokeStyle = p.accent; c.fillStyle = p.accent; c.lineWidth = 1.5;
+      const slope = pr.arrows.length && pr.arrows.every((a) => Math.abs(Math.hypot(a[2], a[3]) - Math.hypot(pr.arrows[0][2], pr.arrows[0][3])) < 1e-9);
+      for (const [x, y, u, v] of pr.arrows) { const x1 = slope ? x - u / 2 : x, y1 = slope ? y - v / 2 : y, x2 = slope ? x + u / 2 : x + u, y2 = slope ? y + v / 2 : y + v; c.beginPath(); c.moveTo(m.X(x1), m.Y(y1)); c.lineTo(m.X(x2), m.Y(y2)); c.stroke(); if (!slope) { const a = Math.atan2(m.Y(y2) - m.Y(y1), m.X(x2) - m.X(x1)); c.beginPath(); c.moveTo(m.X(x2), m.Y(y2)); c.lineTo(m.X(x2) - 5 * Math.cos(a - 0.5), m.Y(y2) - 5 * Math.sin(a - 0.5)); c.lineTo(m.X(x2) - 5 * Math.cos(a + 0.5), m.Y(y2) - 5 * Math.sin(a + 0.5)); c.fill(); } }
+    } else if (pr.kind === 'series') {
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const x of pr.xs) { if (x < x0) x0 = x; if (x > x1) x1 = x; } for (const s of pr.ys) for (const y of s) if (Number.isFinite(y)) { if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (!(y1 > y0)) { y0 -= 1; y1 += 1; } if (!(x1 > x0)) x1 = x0 + 1; const pad = (y1 - y0) * 0.08;
+      const m = box(c, w, h, p, [x0, x1], [y0 - pad, y1 + pad], { labels: true });
+      pr.ys.forEach((ys, i) => line(c, m, pr.xs.map((x, k) => [x, ys[k]] as [number, number]), OKABE_ITO[i % 8], 1.8));
+      c.font = '11px system-ui'; c.fillStyle = p.muted; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(pr.xlabel, w / 2, h - 1);
+    } else {
+      const m = box(c, w, h, p, [pr.window[0], pr.window[1]], [pr.window[2], pr.window[3]], { labels: true }); const l = m.X(pr.window[0]), t = m.Y(pr.window[3]), cw = (m.X(pr.window[1]) - l) / pr.w, ch = (m.Y(pr.window[2]) - t) / pr.h;
+      c.fillStyle = p.accent; c.globalAlpha = 0.3; for (let j = 0; j < pr.h; j++) for (let i = 0; i < pr.w; i++) if (pr.cells[j * pr.w + i]) c.fillRect(l + i * cw, t + j * ch, cw + 0.6, ch + 0.6); c.globalAlpha = 1;
+    }
+  }
+  box_.addEventListener('input', () => { clearTimeout(t0); t0 = window.setTimeout(run, 200); }); let t0 = 0;
+  q('.ea-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(box_.value); q('.ea-gonote').textContent = 'Copied. Now open the tool and paste it in.'; } catch { box_.select(); q('.ea-gonote').textContent = 'Select the equation and copy it (Ctrl+C), then open the tool.'; } });
+
+  // ---------- the atlas ----------
+  const grp = q<HTMLSelectElement>('.ea-grp'), search = q<HTMLInputElement>('.ea-q'), cards = q('.ea-cards');
+  grp.append(Object.assign(document.createElement('option'), { value: '', textContent: `All ${FAMILIES.length} families` }), ...GROUPS.map((g) => Object.assign(document.createElement('option'), { value: g, textContent: `${g} (${FAMILIES.filter((f) => f.group === g).length})` })));
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { paintCard(e.target as HTMLCanvasElement); io!.unobserve(e.target); } }, { rootMargin: '200px' }) : null;
+  function paintCard(cv: HTMLCanvasElement) { const f = D[cv.dataset.id!]; if (!f) return; const { c, w, h } = setup(cv, 140); try { f(c, w, h, pagePalette()); } catch { /* drawing is decoration */ } cv.dataset.done = '1'; }
+  function render() {
+    const g = grp.value, s = search.value.trim().toLowerCase();
+    const list = FAMILIES.filter((f) => (!g || f.group === g) && (!s || `${f.name} ${f.form} ${f.meaning} ${f.group}`.toLowerCase().includes(s)));
+    q('.ea-count').textContent = list.length ? `${list.length} of ${FAMILIES.length} families` : 'No family matches. Try a shorter word.';
+    cards.replaceChildren(...list.map((f) => {
+      const el = document.createElement('div'); el.className = 'ea-card' + (f.broken ? ' broken' : ''); el.id = 'f-' + f.id;
+      const h = document.createElement('h3'); h.textContent = f.name; if (f.broken) { const t = document.createElement('span'); t.className = 'ea-tag'; t.textContent = ' ⚠ broken'; h.append(t); }
+      const cv = document.createElement('canvas'); cv.dataset.id = f.id; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Small drawing of ${f.name}: ${f.meaning}`);
+      const form = document.createElement('div'); form.className = 'ea-form'; form.textContent = f.form;
+      const mean = document.createElement('p'); mean.textContent = f.meaning;
+      const links = document.createElement('div'); links.className = 'ea-links';
+      const open = document.createElement('a'); open.href = toolUrl(f.tool); open.className = 'btn small'; open.textContent = `Open ${TOOLS[f.tool].name}`;
+      const tr = document.createElement('button'); tr.type = 'button'; tr.className = 'ea-try'; tr.textContent = 'Classify it'; tr.onclick = () => { box_.value = f.try ?? f.form; run(); root.scrollIntoView({ behavior: 'smooth' }); box_.focus(); };
+      links.append(open, tr); if (f.alt) { const a = link(f.alt); links.append(a); }
+      el.append(h, cv, form, mean, links); return el;
+    }));
+    cards.querySelectorAll<HTMLCanvasElement>('canvas').forEach((cv) => (io ? io.observe(cv) : paintCard(cv)));
+  }
+  grp.addEventListener('change', render); search.addEventListener('input', render);
+  const redraw = () => { cards.querySelectorAll<HTMLCanvasElement>('canvas[data-done]').forEach(paintCard); if (last) drawPreview(last.preview); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(redraw, 150); });
+  render();
+  const pre = new URLSearchParams(location.search).get('eq'); if (pre) { box_.value = pre.slice(0, 300); run(); }
+  void readCurve; void sampleParametric; void samplePolar;
+</script>
