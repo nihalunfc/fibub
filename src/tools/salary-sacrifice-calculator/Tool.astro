@@ -110,7 +110,7 @@
     q('.ss-eff').textContent = $2(-r.takeHomeChange / r.sacrifice);
     q('.ss-emp').textContent = $(r.employerNiSaved);
     const what = kind === 'pension' ? 'goes into your pension' : kind === 'ev' ? 'pays for the electric car' : kind === 'bike' ? 'pays for the bike' : 'is given up';
-    say.textContent = `Giving up ${$(r.sacrifice)} a year ${what} saves you ${$(r.savedTotal)} in tax${r.niSaved ? ' and NI' : ''}${r.loanSaved ? ' and student loan' : ''}, so your take-home pay falls by ${$(-r.takeHomeChange)} a year (${$(-r.takeHomeChange / 12)} a month).`;
+    say.textContent = `Giving up ${$(r.sacrifice)} a year ${what} saves you ${$(r.savedTotal)} in tax${r.niSaved ? ' and NI' : ''}${r.loanSaved ? ' and student loan' : ''}, so your take-home pay falls by ${$(-r.takeHomeChange)} a year (${$(-r.takeHomeChange / 12)} a month).` + (r.employerPassOn > 0 ? ` Your employer passes on ${$(r.employerPassOn)} of its NI saving, so ${$(r.sacrifice + r.employerPassOn)} goes in for you in all.` : '');
     q('.ss-warn').textContent = r.belowMinimum
       ? `Warning: after the sacrifice you are paid about ${$2(r.hourly)} an hour, below the ${r.minWageBand} minimum wage of ${$2(r.minWage)}. An employer may not let pay fall below the minimum wage. You could give up at most about ${$(r.maxSacrifice ?? 0)} a year.`
       : '';
