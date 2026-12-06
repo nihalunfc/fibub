@@ -12,7 +12,7 @@ order: 4
 icon: search
 works: offline
 updated: 2026-11-08
-related: [nmr-impurity-checker, isotope-pattern-calculator, beer-lambert-calculator, molar-mass-calculator]
+related: [nmr-impurity-checker, isotope-pattern-calculator, beer-lambert-calculator, molar-mass-calculator, spectrum-viewer]
 sources:
   - "Band ranges: general textbook knowledge of characteristic infrared absorptions, written and rounded to 10 cm⁻¹ by fibub. Not a copy of any published table."
   - "Example spectrum: simulated by fibub."
