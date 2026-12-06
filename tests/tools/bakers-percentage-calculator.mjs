@@ -1,6 +1,10 @@
 // #T1226 Baker's percentage calculator
+import { fromDough } from '../../src/lib/everyday/bakers-percentage-calculator.ts';
 export const path = '/everyday/bakers-percentage-calculator/';
 export default async ({ page, check, BASE }) => {
+  const F = { hydration: 70, salt: 2, yeast: 0, starter: 20, starterHyd: 100, extras: [] }, x = fromDough(1000, F);
+  check(Math.round(x.flour) === 581 && Math.round(x.mixFlour) === 523 && Math.round(x.mixWater) === 349, 'bakers-percentage: (no browser) 1000 g at 70/2 with 20% starter -> add 523 g flour, 349 g water');
+  check(fromDough(1000, { ...F, starter: 160 }).mixWater < 0, 'bakers-percentage: (no browser) 160% starter at 100% holds more water than 70% hydration');
   await page.goto(`${BASE}/everyday/bakers-percentage-calculator/`); await page.waitForTimeout(400);
   const rows = async () => (await page.locator('.bp .bp-tbl tbody tr').allInnerTexts()).map((r) => r.replace(/\s+/g, ' ').trim());
   let r = await rows();
@@ -18,6 +22,8 @@ export default async ({ page, check, BASE }) => {
   check((await rows()).some((x) => x === 'seeds 10% 50 g'), 'bakers-percentage: extra ingredient seeds 10% = 50 g');
   await page.fill('.bp [data-k="flour"]', '0');
   check((await page.textContent('.bp .bp-sum')).includes('more than 0') && !(await page.textContent('.bp')).includes('NaN'), 'bakers-percentage: zero flour gives a message, no NaN');
-  await page.fill('.bp [data-k="flour"]', '500'); await page.fill('.bp [data-k="hyd"]', '-5');
+  await page.fill('.bp [data-k="flour"]', '500'); await page.fill('.bp [data-k="starter"]', '160');
+  check((await page.textContent('.bp .bp-sum')).includes('holds more water') && (await rows()).length === 0, 'bakers-percentage: starter wetter than the hydration gives a message, not negative grams');
+  await page.fill('.bp [data-k="starter"]', '0'); await page.fill('.bp [data-k="hyd"]', '-5');
   check((await page.textContent('.bp .bp-sum')).includes('0 or more'), 'bakers-percentage: negative hydration gives a message');
 };
