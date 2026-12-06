@@ -12,7 +12,7 @@ order: 3296
 icon: wave
 works: offline
 updated: 2026-12-06
-related: [ode-solver, slope-field, field-line-plotter, vector-lab-3d, function-grapher]
+related: [ode-solver, slope-field, field-line-plotter, vector-lab-3d, function-grapher, tensor-fields, eigen-visualiser, pde-explorer, equation-atlas]
 sources:
   - "Standard numerical methods: RK4 integration, Jobard and Lefer evenly spaced streamlines, Newton's method, central differences, the trace-determinant test, Green's theorem. No outside data; drawings are fibub's own."
   - "Checked against hand-worked fields: rotation (curl 2, circulation 2π on the unit circle), the vortex (circulation 2π, curl 0 away from the origin) and the Van der Pol origin (eigenvalues 0.5 ± 0.866i for m = 1)."

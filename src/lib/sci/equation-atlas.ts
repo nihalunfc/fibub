@@ -34,18 +34,20 @@ export const TOOLS: Record<string, Tool> = {
   'inequality-shader': { id: 'inequality-shader', name: 'Inequality shader', live: true },
   'field-line-plotter': { id: 'field-line-plotter', name: 'Field lines', live: true },
   'vector-lab-3d': { id: 'vector-lab-3d', name: '3D vector lab', live: true },
-  'complex-plotter': { id: 'complex-plotter', name: 'Complex plotter', live: false },
-  'vector-field-plotter': { id: 'vector-field-plotter', name: 'Vector field plotter', live: false },
-  'pde-explorer': { id: 'pde-explorer', name: 'PDE explorer', live: false },
-  'surface-plotter': { id: 'surface-plotter', name: '3D surfaces', live: false },
-  'series-lab': { id: 'series-lab', name: 'Series lab', live: false },
-  'broken-functions': { id: 'broken-functions', name: 'Broken functions', live: false },
-  'number-patterns': { id: 'number-patterns', name: 'Number patterns', live: false },
-  'special-functions': { id: 'special-functions', name: 'Special functions', live: false },
-  'eigen-visualiser': { id: 'eigen-visualiser', name: 'Eigen visualiser', live: false },
-  'tensor-fields': { id: 'tensor-fields', name: 'Tensor fields', live: false },
+  'complex-plotter': { id: 'complex-plotter', name: 'Complex plotter', live: true },
+  'vector-field-plotter': { id: 'vector-field-plotter', name: 'Vector fields', live: true },
+  'pde-explorer': { id: 'pde-explorer', name: 'PDE explorer', live: true },
+  'surface-plotter': { id: 'surface-plotter', name: '3D surfaces', live: true },
+  'series-lab': { id: 'series-lab', name: 'Series lab', live: true },
+  'broken-functions': { id: 'broken-functions', name: 'Broken functions', live: true },
+  'number-patterns': { id: 'number-patterns', name: 'Number patterns', live: true },
+  'special-functions': { id: 'special-functions', name: 'Special functions', live: true },
+  'eigen-visualiser': { id: 'eigen-visualiser', name: 'Eigen visualiser', live: true },
+  'tensor-fields': { id: 'tensor-fields', name: 'Tensor fields', live: true },
+  'inequality-plotter': { id: 'inequality-plotter', name: 'Inequality plotter', live: true },
 };
-export const toolUrl = (id: string) => `/science/${id}/`;
+const LEARN = new Set(['slope-field', 'matrix-transform', 'sequence-explorer', 'limit-zoom', 'riemann-sums', 'inequality-shader', 'vector-lab-3d']);
+export const toolUrl = (id: string) => `/${LEARN.has(id) ? 'learn' : 'science'}/${id}/`;
 
 export type Pt = [number, number];
 export type Preview =
@@ -359,14 +361,14 @@ function inequality(eqs: string[]): Result {
     const pieces = conds.map((c, i) => sampleExplicit((t) => at(t, i), -10, 10, 40, 800));
     let lo = Infinity, hi = -Infinity; for (const p of pieces) for (const q of p) for (const [, y] of q) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
     if (!isFinite(lo)) { lo = -1; hi = 1; } lo = Math.max(Math.min(lo, -1), -40); hi = Math.min(Math.max(hi, 1), 40);
-    return R('inequality', `Inequality in one variable (${conds.length > 1 ? conds.length + ' conditions' : x})`, [`Solution (roughly, between −10 and 10): ${txt}.`, 'The solution of a one-variable inequality is a set of intervals, bounded by the points where the expression is zero or undefined.'], 'inequality-shader', ['function-grapher', 'numerical-methods'], eqText,
+    return R('inequality', `Inequality in one variable (${conds.length > 1 ? conds.length + ' conditions' : x})`, [`Solution (roughly, between −10 and 10): ${txt}.`, 'The solution of a one-variable inequality is a set of intervals, bounded by the points where the expression is zero or undefined.'], 'inequality-plotter', ['inequality-shader', 'function-grapher'], eqText,
       { preview: { kind: 'curves', pieces: pieces.map((p, i) => ({ pts: p, ci: i })), window: [-10, 10, lo - 0.1 * (hi - lo), hi + 0.1 * (hi - lo)], marks: [], shade: iv, note: 'Curves: (left) − (right) for each part. Shaded on the x axis: where every condition holds.' } });
   }
   const ns = ['x', 'y', 'e', ...vars.filter((v) => v !== 'x' && v !== 'y')], gs = conds.map((c) => compile(c.f, ns)), par = vars.filter((v) => v !== 'x' && v !== 'y').map(() => 1);
   const w = 120, h = 90, cells = new Uint8Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const X = -6 + (12 * (i + 0.5)) / w, Y = 4.5 - (9 * (j + 0.5)) / h; cells[j * w + i] = conds.every((c, k) => holds(gs[k]([X, Y, Math.E, ...par]), c.op)) ? 1 : 0; }
   let cnt = 0; for (const c of cells) cnt += c;
-  return R('inequality', 'Inequality in x and y (a region)', [cnt === 0 ? 'No points in the window −6 ≤ x ≤ 6, −4.5 ≤ y ≤ 4.5 satisfy it.' : cnt === cells.length ? 'Every point in the window satisfies it.' : `About ${Math.round((100 * cnt) / cells.length)} % of the window satisfies it.`, 'The solution is a region of the plane. Its boundary is where the two sides are equal; strict inequalities (< or >) leave the boundary out, ≤ and ≥ include it.'], 'inequality-shader', ['function-grapher'], eqText, { preview: { kind: 'region', w, h, cells, window: [-6, 6, -4.5, 4.5], note: 'Shaded: points that satisfy every condition.' } });
+  return R('inequality', 'Inequality in x and y (a region)', [cnt === 0 ? 'No points in the window −6 ≤ x ≤ 6, −4.5 ≤ y ≤ 4.5 satisfy it.' : cnt === cells.length ? 'Every point in the window satisfies it.' : `About ${Math.round((100 * cnt) / cells.length)} % of the window satisfies it.`, 'The solution is a region of the plane. Its boundary is where the two sides are equal; strict inequalities (< or >) leave the boundary out, ≤ and ≥ include it.'], 'inequality-plotter', ['inequality-shader', 'function-grapher'], eqText, { preview: { kind: 'region', w, h, cells, window: [-6, 6, -4.5, 4.5], note: 'Shaded: points that satisfy every condition.' } });
 }
 
 // ---------- tuples: vector fields and parametric curves ----------
@@ -710,7 +712,7 @@ export const FAMILIES: Family[] = [
   { id: 'linear-system', group: 'Complex, matrix and iterated', name: 'Linear systems', form: 'A x = b', meaning: 'Lines (or planes) meeting. One solution, none if parallel, infinitely many if they coincide.', tool: 'matrix-calculator', alt: 'matrix-transform', try: '2x + 3y = 5; x - y = 1' },
   { id: 'fractal', group: 'Complex, matrix and iterated', name: 'Iterated maps and fractals', form: 'z → z² + c', meaning: 'Repeat the rule. The values of c whose orbit stays bounded form the Mandelbrot set.', tool: 'fractal-explorer', alt: 'chaos-explorer', try: 'z -> z^2 + c' },
   { id: 'ineq1', group: 'Inequalities', name: 'One variable', form: 'x² − 3x + 2 < 0', meaning: 'The answer is a set of intervals, edged by the points where the expression is zero or undefined.', tool: 'inequality-shader', alt: 'function-grapher', try: 'x^2 - 3x + 2 < 0' },
-  { id: 'ineq2', group: 'Inequalities', name: 'Two variables', form: 'y > x², x + y < 2', meaning: 'The answer is a region of the plane. Strict signs leave the boundary out; ≤ and ≥ keep it.', tool: 'inequality-shader', try: 'y > x^2; x + y < 2' },
+  { id: 'ineq2', group: 'Inequalities', name: 'Two variables', form: 'y > x², x + y < 2', meaning: 'The answer is a region of the plane. Strict signs leave the boundary out; ≤ and ≥ keep it.', tool: 'inequality-plotter', alt: 'inequality-shader', try: 'y > x^2; x + y < 2' },
   { id: 'b-none', group: 'Broken and ill-posed', name: 'No solution', form: 'x² + 1 = 0 (real x)', meaning: 'The curve never reaches zero. Over the complex numbers there are two roots, ±i, so it depends on which numbers you allow.', tool: 'function-grapher', broken: true, try: 'x^2 + 1 = 0' },
   { id: 'b-many', group: 'Broken and ill-posed', name: 'Infinitely many solutions', form: 'x + y = 1, or 0 = 0', meaning: 'One equation for two unknowns leaves a whole line of answers. An identity such as x = x is true for every x.', tool: 'function-grapher', broken: true, try: 'x + y = 1' },
   { id: 'b-hadamard', group: 'Broken and ill-posed', name: 'Ill-posed (Hadamard)', form: 'u_t = −u_xx (heat run backwards)', meaning: 'A tiny wiggle of size 10⁻⁶ in the start grows by e^(k²t), huge for fast wiggles. Small errors in the data give wildly different answers.', tool: 'pde-explorer', broken: true, try: 'u_t = -u_xx' },

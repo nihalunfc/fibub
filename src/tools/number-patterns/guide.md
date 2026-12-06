@@ -13,7 +13,7 @@ order: 3301
 icon: table
 works: offline
 updated: 2026-12-06
-related: [number-theory-toolkit, sequence-explorer, fractal-explorer, function-grapher]
+related: [number-theory-toolkit, sequence-explorer, fractal-explorer, function-grapher, series-lab, complex-plotter, equation-atlas]
 sources:
   - "Standard definitions and published values: π(10^6) = 78,498; Collatz 27 takes 111 steps and peaks at 9,232; φ(36) = 12; sum of φ(n) up to 1,000 = 304,192; li(10^6) = 78,627.549; largest prime gap below 10^6 is 114 after 492,113; digits of π, e and √2 from exact big-integer arithmetic."
   - "Prime gaps, Gaussian primes and the Sacks spiral follow their usual definitions. Drawings are fibub's own."

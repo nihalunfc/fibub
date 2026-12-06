@@ -13,7 +13,7 @@ order: 3302
 icon: sigma
 works: offline
 updated: 2026-12-06
-related: [function-grapher, numerical-methods, distribution-explorer, ode-solver, symbolic-algebra]
+related: [function-grapher, numerical-methods, distribution-explorer, ode-solver, symbolic-algebra, complex-plotter, series-lab, pde-explorer, equation-atlas]
 sources:
   - "Algorithms: Lanczos approximation for Gamma; Temme's method and Steed's continued fractions for Bessel functions (as in Numerical Recipes, 3rd edition, section 6.7); Euler-Maclaurin summation for zeta (DLMF 25.2); arithmetic-geometric mean for elliptic integrals (DLMF 19.8)."
   - "Checked against published values from the NIST Digital Library of Mathematical Functions (dlmf.nist.gov) and Abramowitz and Stegun, for example J0(1) = 0.7651976865579666, Gamma(1/2) = sqrt(pi), zeta(2) = pi^2/6, and the first zeros of zeta on the critical line (14.1347, 21.0220, 25.0109)."
