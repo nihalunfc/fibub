@@ -73,7 +73,7 @@
     const L = (v: number) => (imp ? `${n(v / FLOZ, 0)} fl oz` : `${n(v, 2)} L`);
     out('sw-rate').textContent = `Sweat rate: ${n(rate, 2)} L per hour` + (imp ? ` (${n(rate / FLOZ, 0)} fl oz per hour)` : '');
     out('sw-loss').textContent = `Total sweat: ${L(sweat)} in ${n(min, 0)} minutes.`;
-    out('sw-pct').textContent = lostKg <= 0 ? `Weight change: +${n(-pct, 2)}% (you ended heavier than you started: you drank more than you sweated).`
+    out('sw-pct').textContent = lostKg < 0 ? `Weight change: +${n(-pct, 2)}% (you ended heavier than you started: you drank more than you sweated).`
       : `Body mass lost: ${n(pct, 2)}% (${n(lostKg, 2)} kg). ` + (pct > 2 ? 'Above the 2% guide, where performance can start to drop.' : pct >= 1 ? 'Under the 2% guide.' : 'Well under the 2% guide.');
     out('sw-work').textContent = `Working: (${n(pre, 2)} - ${n(post, 2)}) kg + ${n(drunk, 2)} L drunk - ${n(urine, 2)} L urine = ${n(sweat, 2)} L, ÷ ${n(hours, 2)} h.`;
     const perH = rate * (sh / 100);
