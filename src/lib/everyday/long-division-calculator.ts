@@ -42,6 +42,10 @@ const first = steps[0]?.col ?? 0;
   steps.forEach((s) => { if (s.col === intDigits) quotient += '.'; quotient += s.qd; });
   quotient = quotient.replace(/^\./, '0.');
   const fin = rem; const exact = fin === 0n; const cut = !exact && places > 0;
+  // The working divides scaled numbers, so the remainder it ends with counts units of 10^-(decimal digits used + places the point moved).
+  const rs = Math.max(0, (steps[steps.length - 1]?.col ?? 0) - intDigits + 1) + b.scale;
+  const remText = rs ? (() => { const t = String(fin).padStart(rs + 1, '0'); return (t.slice(0, -rs) + '.' + t.slice(-rs)).replace(/\.?0+$/, ''); })() : String(fin);
+  const remWhy = rs && !exact ? ` (the ${fin} left at the end of the working is ${remText} in your numbers, because the decimal point was moved)` : '';
   // ---- text layout ----
   const left = dStr + ' ) ';
   const cols = total; const n0 = all.length; const pointAt = intDigits;
@@ -76,8 +80,8 @@ const first = steps[0]?.col ?? 0;
     const pf = s.col === pointAt && k > 0 ? ' (put the decimal point in the answer first)' : '';
     words.push(`${what}${pf}. ${dStr} goes into ${cur} ${s.qd} time${s.qd === 1 ? '' : 's'}: ${s.qd} × ${dStr} = ${s.product}. Subtract: ${cur} − ${s.product} = ${s.rem}.`);
   });
-  const note = places === 0 ? (exact ? `It divides exactly: ${quotient}.` : `Quotient ${quotient}, remainder ${fin}.`) : exact ? `It divides exactly: ${quotient}.` : `Cut off after ${places} decimal place${places === 1 ? '' : 's'}; it keeps going (remainder ${fin} not zero).`;
-  return { quotient, remainder: String(fin), steps, lines, words, exact, cut, note };
+  const note = places === 0 ? (exact ? `It divides exactly: ${quotient}.` : `Quotient ${quotient}, remainder ${remText}${remWhy}.`) : exact ? `It divides exactly: ${quotient}.` : `Cut off after ${places} decimal place${places === 1 ? '' : 's'}; it keeps going (remainder ${remText} not zero).`;
+  return { quotient, remainder: remText, steps, lines, words, exact, cut, note };
 }
 
 export type Mult = { product: string; lines: string[]; partials: { digit: string; value: string }[]; words: string[] };

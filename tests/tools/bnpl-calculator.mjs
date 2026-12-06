@@ -14,6 +14,9 @@ export default async ({ page, check, BASE }) => {
   await page.fill('.bn [data-k="late"]', '0');
   await page.click('.bn [data-p="6"]');
   check((await t('bn-say')).startsWith('You pay 208.72 in total') && (await t('bn-apr')).includes('16.1%'), 'bnpl-calculator: 6 months at 15% -> 208.72, 16.1%');
+  await page.fill('.bn [data-k="uf"]', '10');
+  check((await t('bn-card')).includes('about 14.38 in interest'), 'bnpl-calculator: an upfront fee is not principal, card comparison stays 14.38');
+  await page.fill('.bn [data-k="uf"]', '0');
   await page.fill('.bn [data-k="price"]', '0');
   check((await t('bn-say')).includes('more than 0') && !(await page.textContent('.bn')).includes('NaN'), 'bnpl-calculator: price 0 gives a message, no NaN');
 };

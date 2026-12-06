@@ -32,7 +32,7 @@
     <p class="ml-work"></p>
     <p class="ml-say"></p>
   </section>
-  <div class="ml-btns"><button type="button" class="ml-copy">Copy result</button> <button type="button" class="ml-dl">Download CSV</button> <button type="button" class="ml-reset">Reset</button></div>
+  <div class="ml-btns"><button type="button" class="ml-copy">Copy result</button> <button type="button" class="ml-csv">Download CSV</button> <button type="button" class="ml-reset">Reset</button></div>
   <p class="ml-fine">Geometry is standard; densities are rounded typical supplier figures (see the guide), checked 2026-12-05; ask your supplier and check the official source of your local extension service for depths. Nothing you type leaves this page.</p>
 </div>
 
@@ -127,7 +127,7 @@
   for (const k of ['dens', 'd', 'extra', 'pb', 'pm']) el(k).addEventListener('input', calc);
   root.querySelector('.ml-add')!.addEventListener('click', () => { addBed('r', '3', '1'); calc(); });
   out('ml-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); out('ml-copy').textContent = 'Copied'; setTimeout(() => (out('ml-copy').textContent = 'Copy result'), 1500); } catch { out('ml-say').textContent = 'Copy did not work here; select the text by hand.'; } });
-  out('ml-dl').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'mulch.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  out('ml-csv').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'mulch.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
   const reset = () => { el('u').value = 'm'; el('mat').value = '0.30'; el('dens').value = '1'; el('d').value = '5'; el('extra').value = '5'; el('bag').value = '50'; el('pb').value = ''; el('pm').value = ''; list.innerHTML = ''; addBed('r', '4', '2'); addBed('c', '2', ''); relabel(); calc(); };
   out('ml-reset').addEventListener('click', reset);
   reset();

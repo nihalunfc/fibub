@@ -1,6 +1,9 @@
 // #T1252 Reference list checker
+import { checkList } from '../../src/lib/reference-list-checker.ts';
 export const path = '/documents/reference-list-checker/';
 export default async ({ page, check, BASE }) => {
+  const etal = (r) => checkList([r], 'mla').results[0].issues.some((i) => i.msg.includes('et al.'));
+  check(!etal('Okafor, C., & Lee, H. (2021). Urban trees. *City Climate*, 8(2), 101–118.') && etal('Okafor, C., Lee, H., & Ito, Y. (2021). Urban trees.') && etal('Smith, John, Mary Jones, and Ann Lee. "Big Study." 2020.') && !etal('Smith, John, and Mary Jones. "Big Study." 2020.'), 'refs: MLA et al. counts authors, not name parts (two APA-style authors are not "three or more")');
   await page.goto(`${BASE}/documents/reference-list-checker/`); await page.waitForTimeout(500);
   const card = (i) => page.locator('.rl-card').nth(i).textContent();
   const sum = async () => (await page.textContent('.rl-sum'));

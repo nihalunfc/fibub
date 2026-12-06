@@ -1,6 +1,9 @@
 // #T1123 Morse code
+import { encode, decode } from '../../src/lib/everyday/morse.ts';
 export const path = '/everyday/morse-code-translator/';
 export default async ({ page, check, BASE }) => {
+  // ITU-R M.1677-1: ( is -.--. and ) is -.--.- (they used to share one code).
+  check(encode('(A)').morse === '-.--. .- -.--.-' && decode('-.--. .- -.--.-').text === '(A)', 'morse: brackets ( -.--. and ) -.--.- encode and decode apart');
   await page.goto(`${BASE}/everyday/morse-code-translator/`); await page.waitForTimeout(300);
   const mv = () => page.inputValue('.mc .mc-morse');
   const tv = () => page.inputValue('.mc .mc-text');

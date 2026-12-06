@@ -81,6 +81,7 @@
     if (by === 'flour') { const x = num(el('flour').value); if (!(x > 0)) { sum.textContent = 'Type the flour weight in grams (more than 0).'; return; } r = fromFlour(x, f); }
     else if (by === 'dough') { const x = num(el('dough').value); if (!(x > 0)) { sum.textContent = 'Type the total dough weight in grams (more than 0).'; return; } r = fromDough(x, f); }
     else { const c = num(el('loaves').value), e = num(el('each').value); if (!(c > 0) || !(e > 0)) { sum.textContent = 'Type the number of loaves and the dough per loaf (more than 0).'; return; } r = fromDough(c * e, f); }
+    if (r.mixWater < 0) { sum.textContent = `The starter alone holds more water (${g(r.starterWater)} g) than ${p(f.hydration)}% hydration allows (${g(r.water)} g). Raise the hydration, use less starter or a stiffer one.`; return; }
     sum.textContent = `Dough ${g(r.dough)} g · flour ${g(r.flour)} g · formula adds up to ${p(totalPct(f))}%`;
     const star = f.starter > 0;
     $('.bp-mixh').textContent = star ? 'Add to dough' : '';

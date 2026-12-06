@@ -18,6 +18,8 @@ export default async ({ page, check, BASE }) => {
   check((await t('plc-vol')).includes('5,949 US gallons'), 'pool-calculator: round 15 ft pool = 5,949 gal');
   await f('ct', '0.5');
   check((await t('plc-cl')).includes('no chlorine needed'), 'pool-calculator: target below now gives a message');
+  await f('ct', '0');
+  check((await t('plc-cl')).includes('no chlorine needed') && !(await t('plc-cl')).includes('-'), 'pool-calculator: a target of 0 ppm gives a message, never a negative dose');
   await f('sh', '0');
   check((await t('plc-vol')).includes('above 0') && !(await page.textContent('.plc')).includes('NaN'), 'pool-calculator: zero depth gives a message, no NaN');
 };
