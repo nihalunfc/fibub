@@ -1,0 +1,216 @@
+---
+// #T1288 Scale bar: calibrate a microscope, SEM or photo image and burn a scale bar into it at the original resolution.
+import '../../styles/astro.css';
+---
+<div class="ax sb">
+  <div class="ax-card">
+    <h2>1. Open an image</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small sb-open">Open an image</button>
+      <input type="file" class="sb-file" accept="image/*,.tif,.tiff" hidden />
+      <button type="button" class="btn secondary small sb-ex">Use an example</button>
+    </div>
+    <p class="ax-help">PNG, JPEG, WebP or BMP (TIFF if your browser can show it). The image stays on this device and is saved back at its original size.</p>
+    <p class="ax-err sb-err" hidden></p>
+  </div>
+
+  <div class="ax-card sb-main" hidden>
+    <h2>2. Calibrate</h2>
+    <div class="ax-seg" role="group" aria-label="How to calibrate">
+      <button type="button" class="sb-m" data-m="size" aria-pressed="true">I know the pixel size</button>
+      <button type="button" class="sb-m" data-m="line" aria-pressed="false">Draw over a known length</button>
+    </div>
+    <div class="ax-grid sb-g-size" style="margin-top:10px">
+      <label>Pixel size <input class="sb-px" type="number" min="0" step="any" inputmode="decimal" value="0.02" /></label>
+      <label>Unit per pixel <select class="sb-pu"><option value="nm">nm</option><option value="um" selected>µm</option><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="A">Å</option></select></label>
+    </div>
+    <div class="ax-grid sb-g-line" hidden style="margin-top:10px">
+      <label>Known length <input class="sb-kl" type="number" min="0" step="any" inputmode="decimal" value="10" /></label>
+      <label>Unit <select class="sb-ku"><option value="nm">nm</option><option value="um" selected>µm</option><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="A">Å</option></select></label>
+      <label>Line length (pixels) <input class="sb-ll" type="number" min="0" step="any" inputmode="decimal" placeholder="draw on the image" /></label>
+    </div>
+    <p class="ax-help sb-linehelp" hidden>Drag on the picture along something of known length (for example the scale bar already printed on it). Fine-tune the pixel length above if you need to.</p>
+
+    <canvas class="sb-cv ax-fig" aria-label="Image with scale bar" style="touch-action:none;cursor:crosshair"></canvas>
+    <p class="ax-big sb-cal" aria-live="polite"></p>
+    <p class="ax-help sb-fov"></p>
+
+    <h2 style="margin-top:14px">3. Scale bar</h2>
+    <div class="ax-grid">
+      <label>Bar length <input class="sb-len" type="number" min="0" step="any" inputmode="decimal" placeholder="automatic" /></label>
+      <label>Bar unit <select class="sb-bu"><option value="auto" selected>Automatic</option><option value="nm">nm</option><option value="um">µm</option><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="A">Å</option></select></label>
+      <label>Position <select class="sb-pos"><option value="bl" selected>Bottom left</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tr">Top right</option></select></label>
+      <label>Colour <select class="sb-col"><option value="white" selected>White</option><option value="black">Black</option></select></label>
+      <label>Thickness (pixels) <input class="sb-th" type="number" min="1" step="1" inputmode="numeric" placeholder="automatic" /></label>
+      <label>Label size (pixels) <input class="sb-fs" type="number" min="4" step="1" inputmode="numeric" placeholder="automatic" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" class="sb-bg" /> Box behind the bar</label>
+      <label class="ax-check"><input type="checkbox" class="sb-lab" checked /> Write the length</label>
+    </div>
+    <p class="ax-help">Leave the length empty for a round number (1, 2 or 5 times a power of ten) about a fifth of the image wide.</p>
+    <p class="ax-help sb-barinfo" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small sb-dl">Download PNG</button>
+      <button type="button" class="btn secondary small sb-copy">Copy calibration</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .sb .sb-cv { max-width: 100%; border: 1px solid var(--line); }
+  .sb .sb-cal { margin: 10px 0 0; }
+</style>
+
+<script>
+  import { pixelSizeFromLine, convertSize, niceLength, barPixels, fmtNum, barBox, unitLabel, type SbUnit, type BarPos } from '../../lib/sci/add-scale-bar';
+  import { save, fileSafe } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sb')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => (q<HTMLInputElement>(c)).value;
+  const cv = q<HTMLCanvasElement>('.sb-cv');
+  let img: HTMLImageElement | null = null, W = 0, H = 0, name = 'image';
+  let mode: 'size' | 'line' = 'size';
+  let line: [number, number, number, number] | null = null;
+  let last: { pxSize: number; unit: SbUnit; len: number; barUnit: SbUnit; barPx: number } | null = null;
+
+  const err = (m: string) => { const e = q('.sb-err'); e.textContent = m; e.hidden = !m; };
+
+  /** The pixel size in the calibration unit, or NaN. */
+  function calibration(): { size: number; unit: SbUnit; why: string } {
+    if (mode === 'size') {
+      const s = Number(v('.sb-px')), u = v('.sb-pu') as SbUnit;
+      return { size: s > 0 && isFinite(s) ? s : NaN, unit: u, why: s > 0 ? `You typed ${fmtNum(s)} ${unitLabel(u)} per pixel.` : '' };
+    }
+    const kl = Number(v('.sb-kl')), u = v('.sb-ku') as SbUnit, px = Number(v('.sb-ll'));
+    const s = pixelSizeFromLine(px, kl);
+    return { size: s, unit: u, why: isFinite(s) ? `A line of ${fmtNum(+px.toFixed(3))} pixels stands for ${fmtNum(kl)} ${unitLabel(u)}.` : '' };
+  }
+
+  function barSpec() {
+    const cal = calibration();
+    if (!img || !isFinite(cal.size)) return null;
+    const bu = v('.sb-bu'), typed = Number(v('.sb-len'));
+    let unit: SbUnit = cal.unit, len: number;
+    if (typed > 0) {
+      unit = (bu === 'auto' ? cal.unit : bu) as SbUnit;
+      len = typed;
+    } else {
+      const maxCal = W * 0.2 * cal.size; // a fifth of the width, in the calibration unit
+      if (bu !== 'auto') { unit = bu as SbUnit; len = niceLength(convertSize(maxCal, cal.unit, unit)); }
+      else {
+        // for nm, µm and mm pick the unit that keeps the number between 1 and 1000
+        const chain: SbUnit[] = ['nm', 'um', 'mm'];
+        if (chain.includes(cal.unit)) { unit = chain.find((c) => { const m = convertSize(maxCal, cal.unit, c); return m >= 1 && m < 1000; }) ?? cal.unit; }
+        len = niceLength(convertSize(maxCal, cal.unit, unit));
+      }
+    }
+    if (!(len > 0)) return null;
+    const barPx = barPixels(len, convertSize(cal.size, cal.unit, unit));
+    return { cal, unit, len, barPx };
+  }
+
+  function render(ctx: CanvasRenderingContext2D, guide: boolean) {
+    ctx.clearRect(0, 0, W, H); ctx.drawImage(img!, 0, 0, W, H);
+    const b = barSpec(); last = null;
+    if (b && b.barPx >= 1) {
+      last = { pxSize: b.cal.size, unit: b.cal.unit, len: b.len, barUnit: b.unit, barPx: b.barPx };
+      const th = Math.max(1, Math.round(Number(v('.sb-th')) || Math.max(2, H * 0.008)));
+      const fs = Math.max(4, Math.round(Number(v('.sb-fs')) || th * 4.5));
+      const showLab = q<HTMLInputElement>('.sb-lab').checked;
+      const margin = Math.round(Math.max(th * 2, Math.min(W, H) * 0.03));
+      const text = `${fmtNum(b.len)} ${unitLabel(b.unit)}`;
+      ctx.font = `bold ${fs}px system-ui, "Segoe UI", Helvetica, Arial, sans-serif`;
+      const tw = showLab ? ctx.measureText(text).width : 0;
+      const bw = Math.round(b.barPx), blockW = Math.max(bw, tw);
+      const bb = barBox(W, H, bw, th, showLab ? fs : 0, v('.sb-pos') as BarPos, margin);
+      const col = v('.sb-col'), fg = col === 'black' ? '#000' : '#fff', bg = col === 'black' ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.6)';
+      // centre the bar under the label when the label is wider than the bar
+      const bx = bb.x, pad = Math.round(fs * 0.5);
+      if (q<HTMLInputElement>('.sb-bg').checked) {
+        const left = v('.sb-pos') === 'bl' || v('.sb-pos') === 'tl' ? bx - pad : bx + bw - blockW - pad;
+        ctx.fillStyle = bg; ctx.fillRect(left, bb.labelY - pad, blockW + 2 * pad, bb.blockH + 2 * pad);
+      }
+      ctx.fillStyle = fg; ctx.fillRect(bx, bb.y, bw, bb.h);
+      if (showLab) { ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(text, bx + bw / 2, bb.labelY); }
+    }
+    if (guide && line) {
+      ctx.save(); ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = Math.max(1, W / 500); ctx.beginPath(); ctx.moveTo(line[0], line[1]); ctx.lineTo(line[2], line[3]); ctx.stroke();
+      for (const [x, y] of [[line[0], line[1]], [line[2], line[3]]]) { ctx.beginPath(); ctx.moveTo(x, y - W / 120); ctx.lineTo(x, y + W / 120); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+
+  function update() {
+    if (!img) return;
+    err('');
+    render(cv.getContext('2d')!, mode === 'line');
+    const cal = calibration(), calEl = q('.sb-cal'), fov = q('.sb-fov'), info = q('.sb-barinfo');
+    if (!isFinite(cal.size)) {
+      calEl.textContent = mode === 'size' ? 'Type a pixel size above zero.' : 'Draw a line on the image and type its known length.';
+      fov.textContent = ''; info.textContent = ''; return;
+    }
+    const inv = 1 / cal.size;
+    calEl.textContent = `Calibration: ${fmtNum(+cal.size.toPrecision(6))} ${unitLabel(cal.unit)} per pixel (${fmtNum(+inv.toPrecision(6))} pixels per ${unitLabel(cal.unit)})`;
+    fov.textContent = `${cal.why} The image is ${W} × ${H} px = ${fmtNum(+(W * cal.size).toPrecision(5))} × ${fmtNum(+(H * cal.size).toPrecision(5))} ${unitLabel(cal.unit)}.`;
+    if (!last) { info.textContent = 'No bar: type a bar length above zero. If it is longer than the picture, the bar will not fit.'; return; }
+    if (last.barPx > W) { info.textContent = `Bar ${fmtNum(last.len)} ${unitLabel(last.barUnit)} = ${fmtNum(+last.barPx.toFixed(2))} px is wider than the image (${W} px). Use a shorter bar.`; return; }
+    info.textContent = `Bar ${fmtNum(last.len)} ${unitLabel(last.barUnit)} = ${fmtNum(+last.barPx.toFixed(2))} px (drawn ${Math.round(last.barPx)} px wide).`;
+  }
+
+  function setImage(im: HTMLImageElement, nm: string) {
+    const w = im.naturalWidth || 800, h = im.naturalHeight || 600;
+    if (w * h > 120e6) return err('That image is over 120 megapixels. Reduce it first (see Image resizer).');
+    img = im; W = w; H = h; name = nm; line = null; cv.width = W; cv.height = H; q('.sb-main').hidden = false; q<HTMLInputElement>('.sb-ll').value = '';
+    update();
+  }
+  function openFile(f: File) {
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { setImage(im, f.name.replace(/\.[^.]+$/, '')); };
+    im.onerror = () => { err('That file could not be opened as an image. Try PNG, JPEG, WebP or BMP.'); URL.revokeObjectURL(url); };
+    im.src = url;
+  }
+  q('.sb-open').addEventListener('click', () => q<HTMLInputElement>('.sb-file').click());
+  q('.sb-file').addEventListener('change', () => { const f = q<HTMLInputElement>('.sb-file').files?.[0]; if (f) openFile(f); q<HTMLInputElement>('.sb-file').value = ''; });
+
+  // Example: made-up cells at 0.1 µm per pixel
+  q('.sb-ex').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 768; const x = c.getContext('2d')!;
+    const g = x.createLinearGradient(0, 0, 1024, 768); g.addColorStop(0, '#1d2a3a'); g.addColorStop(1, '#3b4f66'); x.fillStyle = g; x.fillRect(0, 0, 1024, 768);
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 60; i++) { const r = 12 + rnd() * 30, px = rnd() * 1024, py = rnd() * 768; x.fillStyle = `rgba(${150 + rnd() * 90 | 0},${170 + rnd() * 60 | 0},${200 + rnd() * 50 | 0},${0.35 + rnd() * 0.4})`; x.beginPath(); x.ellipse(px, py, r, r * (0.7 + rnd() * 0.3), rnd() * 3, 0, 7); x.fill(); }
+    const im = new Image(); im.onload = () => { q<HTMLInputElement>('.sb-px').value = '0.1'; q<HTMLSelectElement>('.sb-pu').value = 'um'; setMode('size'); setImage(im, 'example'); }; im.src = c.toDataURL();
+  });
+
+  function setMode(m: 'size' | 'line') {
+    mode = m; root.querySelectorAll<HTMLElement>('.sb-m').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.sb-g-size').hidden = m !== 'size'; q('.sb-g-line').hidden = m !== 'line'; q('.sb-linehelp').hidden = m !== 'line';
+    update();
+  }
+  root.querySelectorAll<HTMLElement>('.sb-m').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as 'size' | 'line')));
+  root.querySelectorAll('input, select').forEach((e) => { e.addEventListener('input', update); e.addEventListener('change', update); });
+
+  // Drawing the calibration line (drag), in image pixels
+  const pos = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+  let drawing = false;
+  cv.addEventListener('pointerdown', (e) => { if (!img || mode !== 'line') return; drawing = true; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); line = [x, y, x, y]; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drawing || !line) return; const [x, y] = pos(e); line[2] = x; line[3] = y;
+    // hold shift for a straight horizontal or vertical line
+    if (e.shiftKey) { if (Math.abs(x - line[0]) > Math.abs(y - line[1])) line[3] = line[1]; else line[2] = line[0]; }
+    q<HTMLInputElement>('.sb-ll').value = String(+Math.hypot(line[2] - line[0], line[3] - line[1]).toFixed(2)); update();
+  });
+  const end = () => { drawing = false; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+  q('.sb-dl').addEventListener('click', () => {
+    if (!img) return;
+    const out = document.createElement('canvas'); out.width = W; out.height = H; render(out.getContext('2d')!, false);
+    out.toBlob((b) => { if (b) save(b, `${fileSafe(name)}-scalebar.png`, 'image/png'); }, 'image/png');
+  });
+  q('.sb-copy').addEventListener('click', async () => {
+    const t = q('.sb-cal').textContent + '. ' + q('.sb-barinfo').textContent;
+    try { await navigator.clipboard.writeText(t); q('.sb-copy').textContent = 'Copied'; setTimeout(() => (q('.sb-copy').textContent = 'Copy calibration'), 1500); } catch { /* no clipboard */ }
+  });
+</script>

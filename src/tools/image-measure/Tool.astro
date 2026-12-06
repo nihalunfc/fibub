@@ -1,0 +1,329 @@
+---
+// #T1289 Image measure: ImageJ-style lengths, angles, ROI areas, grey-level statistics and line profiles in the browser.
+import '../../styles/astro.css';
+---
+<div class="ax im">
+  <div class="ax-card">
+    <h2>1. Open an image</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small im-open">Open an image</button>
+      <input type="file" class="im-file" accept="image/*,.tif,.tiff" hidden />
+      <button type="button" class="btn secondary small im-ex">Use an example</button>
+    </div>
+    <p class="ax-help">PNG, JPEG, WebP or BMP. The picture is read on this page and never uploaded. Grey levels are 0 to 255 (8-bit).</p>
+    <p class="ax-err im-err" hidden></p>
+  </div>
+
+  <div class="ax-card im-main" hidden>
+    <h2>2. Scale</h2>
+    <div class="ax-grid">
+      <label>Pixels per unit <input class="im-ppu" type="number" min="0" step="any" inputmode="decimal" value="1" /></label>
+      <label>Unit <input class="im-unit" type="text" value="px" maxlength="8" /></label>
+      <label>Grey level from <select class="im-chan"><option value="lum" selected>Luminance (0.299 R + 0.587 G + 0.114 B)</option><option value="mean">Mean of R, G, B</option><option value="r">Red channel</option><option value="g">Green channel</option><option value="b">Blue channel</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small im-setscale">Set scale by drawing a line</button>
+      <span class="im-scalebox" hidden>That line is <input class="im-known" type="number" min="0" step="any" inputmode="decimal" style="width:6em;display:inline-block" /> <span class="im-ku">px</span> <button type="button" class="btn small im-apply">Apply</button></span>
+    </div>
+    <p class="ax-help im-scalenote"></p>
+
+    <h2 style="margin-top:14px">3. Measure</h2>
+    <div class="ax-seg im-tools" role="group" aria-label="Tool">
+      <button type="button" data-t="pan" aria-pressed="false">Move</button>
+      <button type="button" data-t="line" aria-pressed="true">Line</button>
+      <button type="button" data-t="angle" aria-pressed="false">Angle</button>
+      <button type="button" data-t="rect" aria-pressed="false">Rectangle</button>
+      <button type="button" data-t="ellipse" aria-pressed="false">Ellipse</button>
+      <button type="button" data-t="poly" aria-pressed="false">Polygon</button>
+    </div>
+    <p class="ax-help im-hint"></p>
+    <div class="ax-row" style="margin:8px 0">
+      <button type="button" class="btn secondary small im-zin" aria-label="Zoom in">Zoom +</button>
+      <button type="button" class="btn secondary small im-zout" aria-label="Zoom out">Zoom −</button>
+      <button type="button" class="btn secondary small im-fit">Fit</button>
+      <button type="button" class="btn secondary small im-one">100%</button>
+      <button type="button" class="btn small im-finish" hidden>Finish polygon</button>
+      <button type="button" class="btn secondary small im-undo" hidden>Undo point</button>
+      <label class="ax-check"><input type="checkbox" class="im-snap" checked /> Snap to whole pixels</label>
+    </div>
+    <canvas class="im-cv" aria-label="Image to measure" style="touch-action:none"></canvas>
+    <p class="ax-help im-zoomnote">Wheel or pinch to zoom, drag with the Move tool (or two fingers) to pan.</p>
+  </div>
+
+  <div class="ax-card im-res" hidden>
+    <h2>Results</h2>
+    <p class="ax-big im-last" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="im-tab"></table></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small im-csv">Download CSV</button>
+      <button type="button" class="btn secondary small im-png">Download overlay PNG</button>
+      <button type="button" class="btn secondary small im-clear">Clear results</button>
+    </div>
+    <p class="ax-help">Area is the exact area of the shape you drew; grey-level statistics use the pixels whose centres fall inside it. IntDen = area × mean; RawIntDen = sum of the grey values.</p>
+  </div>
+
+  <div class="ax-card im-prof" hidden>
+    <h2>Line profile</h2>
+    <p class="ax-help im-pnote"></p>
+    <canvas class="ax-fig im-pcv" width="720" height="300" aria-label="Grey level along the line"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small im-pcsv">Download profile (CSV)</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .im .im-cv { display: block; width: 100%; height: 380px; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; cursor: crosshair; }
+  .im .im-tab td.n, .im .im-tab th.n { text-align: right; }
+  .im .im-tab tr.sel td { background: var(--surface); font-weight: 600; }
+  .im .im-tab button { font: inherit; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 4px; }
+  .im .im-scalebox { font-size: 14px; }
+  @media (max-width: 640px) { .im .im-cv { height: 320px; } }
+</style>
+
+<script>
+  import { greyOf, dist, lineAngle, angleAt, roiGeometry, roiStats, lineProfile, type Pt, type Roi, type Chan } from '../../lib/sci/image-measure';
+  import { save, fileSafe } from '../../lib/report';
+  import { niceTicks } from '../../lib/sci/plot';
+
+  const root = document.querySelector<HTMLElement>('.im')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.im-cv');
+  type Shape = { id: number; kind: 'line'; a: Pt; b: Pt } | { id: number; kind: 'angle'; a: Pt; b: Pt; c: Pt } | { id: number; kind: Roi['kind']; roi: Roi };
+  let img: HTMLCanvasElement | null = null, grey: Float32Array | null = null, W = 0, H = 0, name = 'image';
+  let tool = 'line', shapes: Shape[] = [], nextId = 1, sel = 0;
+  let view = { k: 1, ox: 0, oy: 0 };
+  let temp: Pt[] = [], drag: { a: Pt; b: Pt } | null = null, scaleLine: [Pt, Pt] | null = null;
+  const ptrs = new Map<number, { x: number; y: number }>();
+  let g: { mode: 'none' | 'draw' | 'pan' | 'pinch'; sx: number; sy: number; moved: boolean; ox: number; oy: number; d0: number; k0: number; cx: number; cy: number } = { mode: 'none', sx: 0, sy: 0, moved: false, ox: 0, oy: 0, d0: 0, k0: 1, cx: 0, cy: 0 };
+
+  const err = (m: string) => { const e = q('.im-err'); e.textContent = m; e.hidden = !m; };
+  const unit = () => q<HTMLInputElement>('.im-unit').value.trim() || 'px';
+  /** Units per pixel. */
+  const upp = () => { const p = Number(q<HTMLInputElement>('.im-ppu').value); return p > 0 && isFinite(p) ? 1 / p : 1; };
+  const fmt = (n: number, d = 4) => (isFinite(n) ? String(+n.toFixed(d)) : '');
+  const HINTS: Record<string, string> = {
+    pan: 'Drag to move the picture.', line: 'Drag from one end to the other. Length, angle and the line profile appear.', angle: 'Tap three points: an arm end, the corner, then the other arm end.',
+    rect: 'Drag from one corner to the opposite corner.', ellipse: 'Drag across the bounding box of the ellipse.', poly: 'Tap each corner, then press Finish polygon (or tap the first point again).',
+    scale: 'Drag along something of known length, then type its length.',
+  };
+
+  function fit() {
+    if (!img) return; const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H) || 1;
+    view = { k, ox: (r.width - W * k) / 2, oy: (r.height - H * k) / 2 }; draw();
+  }
+  const toImg = (x: number, y: number): Pt => [(x - view.ox) / view.k, (y - view.oy) / view.k];
+  const snapP = (p: Pt): Pt => (q<HTMLInputElement>('.im-snap').checked ? [Math.round(p[0]), Math.round(p[1])] : p);
+
+  function sizeCanvas() { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return d; }
+
+  /** Draws every shape. `tf` maps image pixels to canvas pixels; `lw` is a line width and `fs` a font size in canvas pixels. */
+  function drawShapes(ctx: CanvasRenderingContext2D, tf: (p: Pt) => Pt, lw: number, fs: number, live: boolean) {
+    const P = (p: Pt) => tf(p);
+    const col = (s: Shape) => (s.id === sel && live ? '#ffcc00' : '#ff3b30');
+    const label = (s: Shape, p: Pt) => { ctx.font = `bold ${fs}px system-ui, sans-serif`; ctx.lineWidth = lw * 2.5; ctx.strokeStyle = '#000'; ctx.strokeText(String(s.id), p[0] + lw * 3, p[1] - lw * 3); ctx.fillStyle = '#fff'; ctx.fillText(String(s.id), p[0] + lw * 3, p[1] - lw * 3); };
+    ctx.lineJoin = 'round'; ctx.lineWidth = lw;
+    const path = (s: Shape) => {
+      ctx.beginPath();
+      if (s.kind === 'line') { const a = P(s.a), b = P(s.b); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      else if (s.kind === 'angle') { const a = P(s.a), b = P(s.b), c = P(s.c); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); }
+      else { const r = (s as { roi: Roi }).roi; if (r.kind === 'poly') { r.pts.forEach((p, i) => { const t = P(p); i ? ctx.lineTo(t[0], t[1]) : ctx.moveTo(t[0], t[1]); }); ctx.closePath(); } else { const a = P([r.x0, r.y0]), b = P([r.x1, r.y1]); if (r.kind === 'rect') ctx.rect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); else ctx.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, 0, 0, 7); } }
+      ctx.stroke();
+    };
+    for (const s of shapes) {
+      ctx.strokeStyle = col(s); path(s);
+      const first = s.kind === 'line' ? s.a : s.kind === 'angle' ? s.b : (s as { roi: Roi }).roi.kind === 'poly' ? ((s as { roi: { pts: Pt[] } }).roi.pts[0]) : [Math.min((s as { roi: { x0: number; x1: number } }).roi.x0, (s as { roi: { x0: number; x1: number } }).roi.x1), Math.min((s as { roi: { y0: number; y1: number } }).roi.y0, (s as { roi: { y0: number; y1: number } }).roi.y1)] as Pt;
+      label(s, P(first));
+    }
+    // shape being drawn
+    ctx.strokeStyle = '#00d1ff'; ctx.fillStyle = '#00d1ff';
+    const t = (p: Pt) => P(p);
+    if (live && drag) {
+      const a = t(drag.a), b = t(drag.b); ctx.beginPath();
+      if (tool === 'line' || tool === 'scale') { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      else if (tool === 'rect') ctx.rect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+      else if (tool === 'ellipse') ctx.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, 0, 0, 7);
+      ctx.stroke();
+    }
+    if (live && temp.length) { ctx.beginPath(); temp.forEach((p, i) => { const s = t(p); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.stroke(); temp.forEach((p) => { const s = t(p); ctx.beginPath(); ctx.arc(s[0], s[1], lw * 2, 0, 7); ctx.fill(); }); }
+    if (live && scaleLine) { ctx.strokeStyle = '#00d1ff'; ctx.beginPath(); const a = t(scaleLine[0]), b = t(scaleLine[1]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+  }
+
+  function draw() {
+    if (!img) return; const d = sizeCanvas(), ctx = cv.getContext('2d')!;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.imageSmoothingEnabled = view.k < 2; ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.drawImage(img, view.ox, view.oy, W * view.k, H * view.k);
+    drawShapes(ctx, (p) => [p[0] * view.k + view.ox, p[1] * view.k + view.oy], 2, 13, true);
+    cv.dataset.view = `${view.k},${view.ox},${view.oy}`;
+  }
+
+  // ---- measurements ----
+  const NUM = (n: number) => (isFinite(n) ? +n.toPrecision(10) : '');
+  type Row = Record<string, string | number>;
+  function rowOf(s: Shape): Row {
+    const u = upp(), U = unit(), r: Row = { n: s.id, type: s.kind === 'line' ? 'Line' : s.kind === 'angle' ? 'Angle' : s.kind === 'rect' ? 'Rectangle' : s.kind === 'ellipse' ? 'Ellipse' : 'Polygon', length: '', angle: '', area: '', perimeter: '', pixels: '', mean: '', min: '', max: '', sd: '', intden: '', rawint: '' };
+    if (s.kind === 'line') {
+      r.length = NUM(dist(s.a, s.b) * u); r.angle = NUM(lineAngle(s.a, s.b));
+      const pr = lineProfile(grey!, W, H, s.a, s.b), n = pr.v.length, m = pr.v.reduce((a, b) => a + b, 0) / n;
+      r.mean = NUM(m); r.min = NUM(Math.min(...pr.v)); r.max = NUM(Math.max(...pr.v));
+    } else if (s.kind === 'angle') r.angle = NUM(angleAt(s.a, s.b, s.c));
+    else {
+      const roi = (s as { roi: Roi }).roi, geo = roiGeometry(roi), st = roiStats(grey!, W, H, roi), area = geo.area * u * u;
+      r.area = NUM(area); r.perimeter = NUM(geo.perimeter * u); r.pixels = st.n; r.mean = NUM(st.mean); r.min = NUM(st.min); r.max = NUM(st.max); r.sd = NUM(st.sd); r.intden = NUM(area * st.mean); r.rawint = NUM(st.sum);
+    }
+    void U; return r;
+  }
+  const COLS: [string, string][] = [['n', '#'], ['type', 'Type'], ['length', 'Length'], ['angle', 'Angle (°)'], ['area', 'Area'], ['perimeter', 'Perimeter'], ['pixels', 'Pixels'], ['mean', 'Mean'], ['min', 'Min'], ['max', 'Max'], ['sd', 'SD'], ['intden', 'IntDen'], ['rawint', 'RawIntDen']];
+  const head = (k: string, l: string) => (k === 'length' || k === 'perimeter' ? `${l} (${unit()})` : k === 'area' || k === 'intden' ? `${l} (${unit()}${k === 'area' ? '²' : '² × grey'})` : l);
+
+  function table() {
+    const res = q('.im-res'), tab = q<HTMLTableElement>('.im-tab'); res.hidden = !shapes.length;
+    if (!shapes.length) { q('.im-prof').hidden = true; return; }
+    const rows = shapes.map(rowOf), thead = '<thead><tr>' + COLS.map(([k, l]) => `<th class="${k === 'n' || k === 'type' ? '' : 'n'}">${head(k, l)}</th>`).join('') + '<th></th></tr></thead>';
+    tab.innerHTML = thead + '<tbody>' + rows.map((r) => `<tr data-id="${r.n}" class="${r.n === sel ? 'sel' : ''}">` + COLS.map(([k]) => `<td class="${k === 'n' || k === 'type' ? '' : 'n'} c-${k}">${typeof r[k] === 'number' && k !== 'n' && k !== 'pixels' ? fmt(r[k] as number) : r[k]}</td>`).join('') + `<td><button type="button" data-del="${r.n}" aria-label="Delete measurement ${r.n}">Delete</button></td></tr>`).join('') + '</tbody>';
+    const l = rows[rows.length - 1], U = unit();
+    q('.im-last').textContent = l.type === 'Line' ? `Line ${l.n}: ${fmt(l.length as number)} ${U}, ${fmt(l.angle as number, 2)}°` : l.type === 'Angle' ? `Angle ${l.n}: ${fmt(l.angle as number, 2)}°` : `${l.type} ${l.n}: area ${fmt(l.area as number)} ${U}², mean ${fmt(l.mean as number, 3)}`;
+    profile();
+  }
+  q('.im-tab').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement, del = t.closest('[data-del]') as HTMLElement | null;
+    if (del) { shapes = shapes.filter((s) => s.id !== Number(del.dataset.del)); if (sel === Number(del.dataset.del)) sel = 0; table(); draw(); return; }
+    const tr = t.closest('tr[data-id]') as HTMLElement | null; if (tr) { sel = Number(tr.dataset.id); table(); draw(); }
+  });
+
+  // ---- profile ----
+  let prof: { d: number[]; v: number[] } | null = null;
+  function profile() {
+    const card = q('.im-prof'), lines = shapes.filter((s) => s.kind === 'line') as Extract<Shape, { kind: 'line' }>[];
+    const s = (lines.find((l) => l.id === sel) ?? lines[lines.length - 1]); prof = null;
+    if (!s || !grey) { card.hidden = true; return; }
+    card.hidden = false; const u = upp(), U = unit(); prof = lineProfile(grey, W, H, s.a, s.b);
+    q('.im-pnote').textContent = `Line ${s.id}: ${fmt(dist(s.a, s.b) * u)} ${U} long, ${prof.v.length} samples (one per pixel of length, bilinear). Tap a line's row in the table to plot it.`;
+    const c = q<HTMLCanvasElement>('.im-pcv'), x = c.getContext('2d')!, w = c.width, h = c.height, L = { l: 56, r: 14, t: 14, b: 40 };
+    const dark = document.documentElement.dataset.theme === 'dark', ink = dark ? '#f5f5f5' : '#0a0a0a', grid = dark ? '#333' : '#e6e6e6';
+    x.fillStyle = dark ? '#0a0a0a' : '#fff'; x.fillRect(0, 0, w, h);
+    const D = prof.d.map((d) => d * u), dmax = D[D.length - 1] || 1, vmin = Math.min(...prof.v), vmax = Math.max(...prof.v);
+    const yt = niceTicks(Math.min(0, vmin), Math.max(255, vmax) > 255 ? vmax : 255, 5), y0 = yt[0], y1 = yt[yt.length - 1];
+    const X = (d: number) => L.l + (d / dmax) * (w - L.l - L.r), Y = (v: number) => h - L.b - ((v - y0) / (y1 - y0 || 1)) * (h - L.t - L.b);
+    x.font = '14px system-ui, sans-serif'; x.fillStyle = ink; x.strokeStyle = grid; x.lineWidth = 1; x.textAlign = 'right'; x.textBaseline = 'middle';
+    for (const t of yt) { x.beginPath(); x.moveTo(L.l, Y(t)); x.lineTo(w - L.r, Y(t)); x.stroke(); x.fillText(String(t), L.l - 6, Y(t)); }
+    x.textAlign = 'center'; x.textBaseline = 'top';
+    for (const t of niceTicks(0, dmax, 6)) if (t >= 0 && t <= dmax) { x.fillText(String(+t.toPrecision(6)), X(t), h - L.b + 6); }
+    x.fillText(`Distance along the line (${U})`, (L.l + w - L.r) / 2, h - 18);
+    x.save(); x.translate(14, (L.t + h - L.b) / 2); x.rotate(-Math.PI / 2); x.textBaseline = 'middle'; x.fillText('Grey level', 0, 0); x.restore();
+    x.strokeStyle = dark ? '#7fb2f0' : '#1f5fae'; x.lineWidth = 2; x.beginPath(); D.forEach((d, i) => (i ? x.lineTo(X(d), Y(prof!.v[i])) : x.moveTo(X(d), Y(prof!.v[i])))); x.stroke();
+  }
+  q('.im-pcsv').addEventListener('click', () => {
+    if (!prof) return; const u = upp(), U = unit();
+    const t = `Distance (${U}),Grey level\n` + prof.d.map((d, i) => `${NUM(d * u)},${NUM(prof!.v[i])}`).join('\n') + '\n';
+    save(new TextEncoder().encode(t), `${fileSafe(name)}-profile.csv`, 'text/csv');
+  });
+
+  function csvText() {
+    const rows = shapes.map(rowOf), esc = (s: string | number) => (/[",\n]/.test(String(s)) ? `"${String(s).replace(/"/g, '""')}"` : String(s));
+    return [COLS.map(([k, l]) => esc(head(k, l))).join(','), ...rows.map((r) => COLS.map(([k]) => esc(r[k])).join(','))].join('\n') + '\n';
+  }
+  q('.im-csv').addEventListener('click', () => save(new TextEncoder().encode('﻿' + csvText()), `${fileSafe(name)}-measurements.csv`, 'text/csv'));
+  q('.im-png').addEventListener('click', () => {
+    if (!img) return; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+    const lw = Math.max(1.5, Math.max(W, H) / 500); drawShapes(x, (p) => p, lw, lw * 7, false);
+    c.toBlob((b) => b && save(b, `${fileSafe(name)}-overlay.png`, 'image/png'), 'image/png');
+  });
+  q('.im-clear').addEventListener('click', () => { shapes = []; sel = 0; table(); draw(); });
+
+  // ---- scale ----
+  function scaleNote() {
+    const p = Number(q<HTMLInputElement>('.im-ppu').value);
+    q('.im-scalenote').textContent = p > 0 ? `${fmt(p, 6)} pixels per ${unit()} (1 pixel = ${fmt(1 / p, 6)} ${unit()}). Whole image: ${fmt(W / p, 4)} × ${fmt(H / p, 4)} ${unit()}.` : 'Pixels per unit must be above zero; until then measurements are in pixels.';
+  }
+  ['.im-ppu', '.im-unit'].forEach((c) => q(c).addEventListener('input', () => { scaleNote(); table(); draw(); }));
+  q('.im-chan').addEventListener('change', () => { if (!img) return; grey = greyOf(img.getContext('2d')!.getImageData(0, 0, W, H).data, q<HTMLSelectElement>('.im-chan').value as Chan); table(); });
+  q('.im-setscale').addEventListener('click', () => setTool('scale'));
+  q('.im-apply').addEventListener('click', () => {
+    if (!scaleLine) return; const px = dist(scaleLine[0], scaleLine[1]), kn = Number(q<HTMLInputElement>('.im-known').value);
+    if (!(kn > 0)) return err('Type the length of the line you drew (above zero).'); err('');
+    q<HTMLInputElement>('.im-ppu').value = String(+(px / kn).toPrecision(8)); q('.im-scalebox').hidden = true; scaleLine = null; setTool('line'); scaleNote(); table(); draw();
+  });
+
+  // ---- tools ----
+  function setTool(t: string) {
+    tool = t; temp = []; drag = null; if (t !== 'scale') { scaleLine = null; q('.im-scalebox').hidden = true; }
+    root.querySelectorAll<HTMLElement>('.im-tools button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+    q('.im-hint').textContent = HINTS[t]; q('.im-finish').hidden = t !== 'poly'; q('.im-undo').hidden = t !== 'poly' && t !== 'angle';
+    cv.style.cursor = t === 'pan' ? 'grab' : 'crosshair'; draw();
+  }
+  root.querySelectorAll<HTMLElement>('.im-tools button').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.t!)));
+  const add = (s: Omit<Shape, 'id'>) => { const id = nextId++; shapes.push({ ...s, id } as Shape); sel = id; table(); draw(); };
+  function finishPoly() { if (temp.length >= 3) { add({ kind: 'poly', roi: { kind: 'poly', pts: temp.slice() } } as never); temp = []; draw(); } else err('A polygon needs at least 3 points.'); }
+  q('.im-finish').addEventListener('click', finishPoly);
+  q('.im-undo').addEventListener('click', () => { temp.pop(); draw(); });
+
+  function zoomAt(f: number, cx: number, cy: number) { const nk = Math.min(80, Math.max(0.05, view.k * f)), r = nk / view.k; view.ox = cx - (cx - view.ox) * r; view.oy = cy - (cy - view.oy) * r; view.k = nk; draw(); }
+  const rc = () => cv.getBoundingClientRect();
+  q('.im-zin').addEventListener('click', () => zoomAt(1.5, rc().width / 2, rc().height / 2));
+  q('.im-zout').addEventListener('click', () => zoomAt(1 / 1.5, rc().width / 2, rc().height / 2));
+  q('.im-fit').addEventListener('click', fit);
+  q('.im-one').addEventListener('click', () => zoomAt(1 / view.k, rc().width / 2, rc().height / 2));
+  cv.addEventListener('wheel', (e) => { if (!img) return; e.preventDefault(); const r = rc(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+
+  const local = (e: PointerEvent) => { const r = rc(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.addEventListener('pointerdown', (e) => {
+    if (!img) return; err(''); cv.setPointerCapture(e.pointerId); const p = local(e); ptrs.set(e.pointerId, p);
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; g = { ...g, mode: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, k0: view.k, ox: view.ox, oy: view.oy, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; drag = null; return; }
+    g = { ...g, mode: tool === 'pan' ? 'pan' : 'draw', sx: p.x, sy: p.y, moved: false, ox: view.ox, oy: view.oy };
+    if (g.mode === 'draw' && ['line', 'rect', 'ellipse', 'scale'].includes(tool)) { const a = snapP(toImg(p.x, p.y)); drag = { a, b: a }; }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return; const p = local(e); ptrs.set(e.pointerId, p);
+    if (g.mode === 'pinch' && ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2, nk = Math.min(80, Math.max(0.05, g.k0 * d / g.d0)), r = nk / g.k0; view.k = nk; view.ox = cx - (g.cx - g.ox) * r; view.oy = cy - (g.cy - g.oy) * r; draw(); return; }
+    if (Math.hypot(p.x - g.sx, p.y - g.sy) > 5) g.moved = true;
+    if (g.mode === 'pan' || (g.mode === 'draw' && g.moved && (tool === 'angle' || tool === 'poly'))) { view.ox = g.ox + p.x - g.sx; view.oy = g.oy + p.y - g.sy; draw(); }
+    else if (g.mode === 'draw' && drag) { drag.b = snapP(toImg(p.x, p.y)); draw(); }
+  });
+  const up = (e: PointerEvent) => {
+    if (!ptrs.has(e.pointerId)) return; const p = local(e); ptrs.delete(e.pointerId);
+    if (g.mode === 'pinch') { if (ptrs.size < 2) g.mode = 'none'; return; }
+    if (g.mode === 'draw') {
+      if (drag) {
+        const { a, b } = drag; drag = null;
+        if (dist(a, b) >= 1) {
+          if (tool === 'line') add({ kind: 'line', a, b } as never);
+          else if (tool === 'scale') { scaleLine = [a, b]; q('.im-scalebox').hidden = false; q('.im-ku').textContent = unit(); q<HTMLInputElement>('.im-known').value = ''; q<HTMLInputElement>('.im-known').focus(); }
+          else add({ kind: tool, roi: { kind: tool, x0: a[0], y0: a[1], x1: b[0], y1: b[1] } } as never);
+        }
+        draw();
+      } else if (!g.moved && (tool === 'angle' || tool === 'poly')) {
+        const pt = snapP(toImg(p.x, p.y));
+        if (tool === 'poly' && temp.length >= 3 && Math.hypot((temp[0][0] - pt[0]) * view.k, (temp[0][1] - pt[1]) * view.k) < 12) finishPoly();
+        else { temp.push(pt); if (tool === 'angle' && temp.length === 3) { add({ kind: 'angle', a: temp[0], b: temp[1], c: temp[2] } as never); temp = []; } draw(); }
+      }
+    }
+    g.mode = 'none';
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); drag = null; g.mode = 'none'; draw(); });
+
+  // ---- opening ----
+  function setImage(src: HTMLImageElement | HTMLCanvasElement, nm: string) {
+    const w = (src as HTMLImageElement).naturalWidth || (src as HTMLCanvasElement).width, h = (src as HTMLImageElement).naturalHeight || (src as HTMLCanvasElement).height;
+    if (!w || !h) return err('That image has no size. Try another file.');
+    if (w * h > 60e6) return err('That image is over 60 megapixels. Reduce it first (see Image resizer).');
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true })!.drawImage(src, 0, 0);
+    img = c; W = w; H = h; name = nm; shapes = []; sel = 0; nextId = 1; temp = []; drag = null; scaleLine = null; err('');
+    grey = greyOf(c.getContext('2d')!.getImageData(0, 0, w, h).data, q<HTMLSelectElement>('.im-chan').value as Chan);
+    q('.im-main').hidden = false; setTool('line'); scaleNote(); table(); requestAnimationFrame(fit);
+  }
+  q('.im-open').addEventListener('click', () => q<HTMLInputElement>('.im-file').click());
+  q('.im-file').addEventListener('change', () => {
+    const f = q<HTMLInputElement>('.im-file').files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { setImage(im, f.name.replace(/\.[^.]+$/, '')); URL.revokeObjectURL(url); };
+    im.onerror = () => { err('That file could not be opened as an image. Try PNG, JPEG, WebP or BMP.'); URL.revokeObjectURL(url); };
+    im.src = url; q<HTMLInputElement>('.im-file').value = '';
+  });
+  q('.im-ex').addEventListener('click', () => {
+    // 240 x 160 test picture: dark background (grey 20), a bright 80 x 60 block (grey 200) and a ramp across the bottom
+    const c = document.createElement('canvas'); c.width = 240; c.height = 160; const x = c.getContext('2d')!; x.fillStyle = 'rgb(20,20,20)'; x.fillRect(0, 0, 240, 160);
+    x.fillStyle = 'rgb(200,200,200)'; x.fillRect(40, 30, 80, 60);
+    for (let i = 0; i < 240; i++) { x.fillStyle = `rgb(${i},${i},${i})`; x.fillRect(i, 120, 1, 30); }
+    setImage(c, 'example'); q<HTMLInputElement>('.im-ppu').value = '4'; q<HTMLInputElement>('.im-unit').value = 'µm'; scaleNote();
+  });
+  window.addEventListener('resize', () => { if (img) fit(); });
+</script>
