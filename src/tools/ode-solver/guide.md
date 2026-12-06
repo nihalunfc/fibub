@@ -12,7 +12,7 @@ order: 548
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [plot-maker, period-finder, trend-analyser, chaos-explorer, numerical-methods, pathway-ode-builder, lotka-volterra-simulator, epidemic-model, coupled-oscillators, vector-field-plotter, eigen-visualiser]
+related: [plot-maker, period-finder, trend-analyser, chaos-explorer, numerical-methods, pathway-ode-builder, lotka-volterra-simulator, epidemic-model, coupled-oscillators, vector-field-plotter, eigen-visualiser, pde-explorer]
 sources:
   - "Methods: Dormand and Prince (1980) RK5(4) pair with Shampine's (1986) dense output, step control as SciPy's solve_ivp RK45; classic RK4; explicit finite differences (FTCS, leapfrog). Example systems are textbook models with round, made-up parameter values."
 flow:

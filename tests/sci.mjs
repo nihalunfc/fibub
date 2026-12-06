@@ -13,6 +13,9 @@ import { pngWithDpi, niceTicks } from '../src/lib/sci/plot.ts';
 import * as SF from '../src/lib/sci/special-functions.ts';
 import * as CP from '../src/lib/sci/complex-plotter.ts';
 import * as SL from '../src/lib/sci/series-lab.ts';
+import * as IP from '../src/lib/sci/inequality-plotter.ts';
+import * as BF from '../src/lib/sci/broken-functions.ts';
+import { Sim1 as PdeSim1, Sim2 as PdeSim2, kdvSoliton, heatModeDecay, burgersBreakTime } from '../src/lib/sci/pde-explorer.ts';
 
 import * as VFP from '../src/lib/sci/vector-field-plotter.ts';
 import * as TNS from '../src/lib/sci/tensor-fields.ts';
@@ -3850,6 +3853,107 @@ ORIGIN
   const ev3 = EGV.analyze([[2, 1, 0], [1, 2, 1], [0, 1, 2]]).values.map((v) => v.re);
   check('eigen: symmetric 3x3 has eigenvalues 2 ± √2 and 2', Math.abs(ev3[0] - (2 + Math.SQRT2)) < 1e-12 && Math.abs(ev3[1] - 2) < 1e-12 && Math.abs(ev3[2] - (2 - Math.SQRT2)) < 1e-12);
   check('eigen: perturbing a Jordan block by 1e-8 moves its eigenvalues by 1e-4', Math.abs(EGV.perturb([[1, 1], [0, 1]], 1e-8).dLambda - 1e-4) < 1e-8);
+}
+
+// PDE explorer (#T1278): schemes against exact results
+{
+  const G = (a, b) => Math.exp(-((a / b) ** 2));
+  const base = { N: 128, L: 1, f: 0.8, coef: 1, bc: 'fixed', scheme: '', noise: 0, x: {} };
+  let s = new PdeSim1({ ...base, eq: 'heat', u0: (x) => Math.sin(Math.PI * x) });
+  while (s.t < 0.05) s.step();
+  check('pde: heat sine mode decays as exp(-pi^2 D t)', Math.abs(s.a[64] - heatModeDecay(1, 1, s.t) * Math.sin(Math.PI * s.x[64])) < 1e-4);
+  check('pde: heat CFL r = 0.4 at 0.8 of the limit', Math.abs(s.cfl - 0.4) < 1e-12);
+  s = new PdeSim1({ ...base, eq: 'heat', f: 1.5, u0: (x) => Math.sin(Math.PI * x) + 0.001 * Math.sin(100 * x) });
+  for (let i = 0; i < 3000 && !s.blown; i++) s.step();
+  check('pde: heat with r = 0.75 blows up', !!s.blown);
+  s = new PdeSim1({ ...base, N: 200, eq: 'wave', f: 1.3, u0: (x) => G(x - 0.3, 0.05) });
+  for (let i = 0; i < 500 && !s.blown; i++) s.step();
+  check('pde: wave with C = 1.3 blows up', !!s.blown);
+  s = new PdeSim1({ ...base, N: 200, eq: 'advection', bc: 'periodic', scheme: 'lw', f: 0.8, u0: (x) => (Math.tanh((x - 0.4) / 0.002) - Math.tanh((x - 0.6) / 0.002)) / 2 });
+  for (let i = 0; i < 400; i++) s.step();
+  check('pde: Lax-Wendroff undershoots below 0 at a jump but conserves mass', s.range()[0] < -0.05 && Math.abs(s.mass() - s.m0) < 1e-12);
+  s = new PdeSim1({ ...base, N: 200, eq: 'advection', bc: 'periodic', scheme: 'upwind', f: 0.8, u0: (x) => (Math.tanh((x - 0.4) / 0.002) - Math.tanh((x - 0.6) / 0.002)) / 2 });
+  for (let i = 0; i < 400; i++) s.step();
+  check('pde: upwind never leaves [0, 1] but smears the peak', s.range()[0] > -1e-12 && s.range()[1] < 0.99);
+  check('pde: Burgers break time of sin(2 pi x) is 1/(2 pi)', Math.abs(burgersBreakTime((x) => Math.sin(2 * Math.PI * x), 1) - 1 / (2 * Math.PI)) < 1e-4);
+  s = new PdeSim1({ ...base, N: 200, eq: 'burgers', bc: 'periodic', coef: 0, f: 0.8, u0: (x) => Math.sin(2 * Math.PI * x) });
+  while (s.t < 0.5) s.step();
+  check('pde: Burgers shock keeps the mean at 0 and loses energy', Math.abs(s.mass()) < 1e-12 && s.energy() < s.e0 * 0.5 && s.range()[1] <= 1.0000001);
+  const sol1 = kdvSoliton(1.5, 8), sol2 = kdvSoliton(0.5, 16);
+  check('pde: KdV soliton peak is c/2', Math.abs(sol1(8) - 0.75) < 1e-12);
+  s = new PdeSim1({ ...base, N: 256, L: 40, eq: 'kdv', bc: 'periodic', f: 0.8, u0: (x) => sol1(x) + sol2(x) });
+  while (s.t < 20) s.step();
+  let pk = 0; for (let i = 0; i < s.N; i++) if (s.a[i] > s.a[pk]) pk = i;
+  check('pde: KdV tall soliton passes through and comes out at height 0.75', Math.abs(s.a[pk] - 0.75) < 0.03 && Math.abs(s.mass() - s.m0) < 1e-9 && Math.abs(s.energy() - s.e0) / s.e0 < 1e-6);
+  s = new PdeSim1({ ...base, N: 600, L: 60, eq: 'schrodinger', scheme: 'cn', f: 1, u0: (x) => G(x - 15, 3), x: { k0: 2, V0: 2.5, wb: 1.5, xb: 30 } });
+  const E0 = s.e0; while (s.t < 15) s.step();
+  check('pde: Crank-Nicolson keeps norm 1 and energy about k0^2/2 = 2', Math.abs(s.mass() - 1) < 1e-9 && Math.abs(s.energy() - E0) < 1e-6 && Math.abs(E0 - 2.05) < 0.1);
+  s = new PdeSim1({ ...base, N: 600, L: 60, eq: 'schrodinger', scheme: 'euler', f: 1, u0: (x) => G(x - 15, 3), x: { k0: 2, V0: 2.5, wb: 1.5, xb: 30 } });
+  for (let i = 0; i < 6000 && !s.blown; i++) s.step();
+  check('pde: forward Euler Schrodinger blows up', !!s.blown);
+  s = new PdeSim1({ ...base, eq: 'backheat', bc: 'periodic', f: 0.1, noise: 1e-6, u0: (x) => G(x - 0.5, 0.1) });
+  let k = 0; while (k < 1000 && s.range()[1] < 5) { s.step(); k++; }
+  check('pde: backward heat noise of 1e-6 grows past 5 within 200 steps', k < 200);
+  const L2 = (o) => new PdeSim2({ N: 64, f: 0.8, coef: 1, bc: 'fixed', scheme: 'jacobi', x: {}, u0: () => 0, ...o });
+  let q = L2({ eq: 'laplace', scheme: 'sor', x: { left: 1, right: 0, top: 0, bottom: 0, rho: 0, omega: 2 / (1 + Math.sin(Math.PI / 64)) } });
+  for (let i = 0; i < 300; i++) q.step();
+  check('pde: SOR with the optimal omega converges in 300 sweeps', q.residual < 1e-6);
+  q = L2({ eq: 'laplace', scheme: 'sor', x: { left: 1, right: 0, top: 0, bottom: 0, rho: 0, omega: 2.2 } });
+  for (let i = 0; i < 300 && !q.blown; i++) q.step();
+  check('pde: SOR with omega 2.2 diverges', !!q.blown);
+}
+
+// Broken functions (#T1281)
+{
+  check('broken: Gamma(1/2) = sqrt(pi)', Math.abs(BF.gamma(0.5) - Math.sqrt(Math.PI)) < 1e-13);
+  check('broken: Gamma(5) = 24 and Gamma(-1.5) = 2.3632718012073547', Math.abs(BF.gamma(5) - 24) < 1e-12 && Math.abs(BF.gamma(-1.5) - 2.3632718012073547) < 1e-12);
+  check('broken: Gamma has poles at 0, -1, -2', Number.isNaN(BF.gamma(0)) && Number.isNaN(BF.gamma(-1)) && Number.isNaN(BF.gamma(-2)));
+  check('broken: Cantor function c(1/3) = 1/2, c(1/4) = 1/3, c(2/3) = 1/2', Math.abs(BF.cantor(1 / 3) - 0.5) < 1e-9 && Math.abs(BF.cantor(0.25) - 1 / 3) < 1e-9 && Math.abs(BF.cantor(2 / 3) - 0.5) < 1e-9);
+  check('broken: Takagi T(1/2) = 1/2 and T(1/3) = 2/3', Math.abs(BF.takagi(0.5, 40) - 0.5) < 1e-12 && Math.abs(BF.takagi(1 / 3, 45) - 2 / 3) < 1e-9);
+  check('broken: Weierstrass conditions (a = 0.7, b = 9 qualifies; a = 0.5, b = 7 does not)', BF.weierstrassOk(0.7, 9) && !BF.weierstrassOk(0.5, 7));
+  check('broken: Weierstrass W(0) = sum a^n = 1/(1 - a)', Math.abs(BF.weierstrass(0, 0.5, 7, 60) - 2) < 1e-12);
+  check('broken: Thomae has 11 dots with denominator up to 5 in [0, 1]', BF.thomae(0, 1, 5).length === 11);
+  const h = BF.hilbert(3); let step = 0; for (let i = 2; i < h.length; i += 2) step = Math.max(step, Math.hypot(h[i] - h[i - 2], h[i + 1] - h[i - 1]));
+  check('broken: Hilbert level 3 has 64 points and every step is one cell of 1/8', h.length === 128 && Math.abs(step - 1 / 8) < 1e-12 && BF.hilbertLength(3) === 7.875);
+  check('broken: y\' = y^2 blows up at 1/y0 and RK4 overflows near it', BF.blowupTime(2) === 0.5 && BF.blowupRk4(2, 0.001, 2, 1e6).length < 600 && BF.blowupRk4(2, 0.001, 2, 1e6).length > 450);
+  check('broken: sqrt|y| has the solutions y = (t - c)^2/4 for every c', [0, 1, 2].every((c) => Math.abs(BF.sqrtSolution(c, c + 2) - 1) < 1e-12 && BF.sqrtSolution(c, c - 0.5) === 0));
+  const xy = BF.LIMITS2[0].f, x2y = BF.LIMITS2[1].f;
+  check('broken: xy/(x^2+y^2) is 1/2 on y = x, -1/2 on y = -x and 0 on the axis', Math.abs(xy(1e-4, 1e-4) - 0.5) < 1e-12 && Math.abs(xy(1e-4, -1e-4) + 0.5) < 1e-12 && xy(1e-4, 0) === 0 && Number.isNaN(xy(0, 0)));
+  check('broken: x^2 y/(x^4+y^2) is 1/2 on y = x^2 but -> 0 on lines', Math.abs(x2y(1e-3, 1e-6) - 0.5) < 1e-12 && Math.abs(x2y(1e-6, 1e-6)) < 1e-5);
+  check('broken: (1 - cos x)/x^2 is exactly 0 at x = 1e-8 but the stable form gives 1/2', BF.cancelDirect(1e-8) === 0 && Math.abs(BF.cancelStable(1e-8) - 0.5) < 1e-15);
+  check('broken: (1 + 1/n)^n is exactly 1 at n = 1e16 and wrong at 1e15; log1p form stays near e', BF.compoundDirect(1e16) === 1 && Math.abs(BF.compoundDirect(1e15) - Math.E) > 0.1 && Math.abs(BF.compoundStable(1e15) - Math.E) < 1e-5);
+  const F = (s) => { const fn = compile(parse(s), ['x']); return (x) => fn([x]); };
+  const kinds = (s, a = -5, b = 5) => BF.scan(F(s), a, b).map((r) => r.kind).join(',');
+  check('broken: scan finds the hole of sin(x)/x and (x^2-1)/(x-1)', kinds('sin(x)/x') === 'hole' && kinds('(x^2-1)/(x-1)') === 'hole');
+  check('broken: scan finds poles of 1/x, 1/(x^2-4) and tan x', kinds('1/x') === 'pole' && kinds('1/(x^2-4)') === 'pole,pole' && kinds('tan(x)') === 'pole,pole,pole,pole');
+  check('broken: scan finds the jump of x/abs(x) and no trouble in x^2 or abs(x)', kinds('x/abs(x)') === 'jump' && kinds('x^2') === '' && kinds('abs(x)') === '');
+  check('broken: scan finds the NaN region of sqrt(x) and the wild spot of sin(1/x)', kinds('sqrt(x)') === 'nan' && kinds('sin(1/x)', -1, 1) === 'wild');
+}
+
+// Inequality plotter (#T1286)
+{
+  const sol = (t, mode = 'all') => { const S = IP.parseSystem(t); return IP.intervalText(IP.solve1D(S.items.map((it) => it.parts.map((p) => ({ h: (x) => p.h([x, 0]), strict: p.strict }))), mode).intervals); };
+  check('ineq: x^2 - 3x + 2 < 0 gives (1, 2)', sol('x^2 - 3x + 2 < 0') === '(1, 2)');
+  check('ineq: (x - 1)/(x + 2) >= 0 gives (-inf, -2) U [1, inf)', sol('(x - 1)/(x + 2) >= 0') === '(−∞, −2) ∪ [1, ∞)');
+  check('ineq: |x - 3| < 2 gives (1, 5) and x^2 < 2 gives (-sqrt2, sqrt2)', sol('abs(x - 3) < 2') === '(1, 5)' && sol('x^2 < 2') === '(−√2, √2)');
+  check('ineq: x^2 <= 0 gives {0}, x^2 + 1 < 0 gives empty, (x-1)^2 > 0 skips 1', sol('x^2 <= 0') === '{0}' && sol('x^2 + 1 < 0').startsWith('∅') && sol('(x - 1)^2 > 0') === '(−∞, 1) ∪ (1, ∞)');
+  check('ineq: chains and unions', sol('1 < x <= 5\nx^2 > 9') === '(3, 5]' && sol('x > 2\nx < -1', 'any') === '(−∞, −1) ∪ (2, ∞)');
+  check('ineq: sqrt(x - 1) < 2 gives [1, 5)', sol('sqrt(x - 1) < 2') === '[1, 5)');
+  const sys = IP.parseSystem('x + y <= 4\nx >= 0\ny >= 0\n2x + y <= 6'), lin = IP.linearSystem(sys, []), f = IP.feasible(lin);
+  const corners = f.vertices.map((p) => p.map(IP.pretty).join(',')).sort().join(' ');
+  check('ineq: factory LP has corners (0,0) (0,4) (2,2) (3,0) and area 7', corners === '0,0 0,4 2,2 3,0' && Math.abs(f.area - 7) < 1e-9 && f.bounded);
+  const o = IP.optimise(lin, f, 3, 2, true);
+  check('ineq: best corner for 3x + 2y is (2, 2) with value 10', o.kind === 'point' && Math.abs(o.value - 10) < 1e-9 && !o.sup);
+  const emp = IP.feasible(IP.linearSystem(IP.parseSystem('x + y < 0\nx + y > 1'), []));
+  check('ineq: contradictory lines give an empty region', emp.empty);
+  const wl = IP.linearSystem(IP.parseSystem('x >= 0\ny >= x'), []), wf = IP.feasible(wl);
+  check('ineq: x >= 0, y >= x is unbounded with no maximum of x + y', !wf.bounded && IP.optimise(wl, wf, 1, 1, true).kind === 'unbounded' && IP.optimise(wl, wf, 1, 1, false).kind === 'point');
+  const sl = IP.linearSystem(IP.parseSystem('x + y < 1\nx > 0\ny > 0'), []), sf = IP.feasible(sl), so = IP.optimise(sl, sf, 1, 1, true);
+  check('ineq: x + y < 1 with x, y > 0: the supremum 1 is flagged as not reached', Math.abs(so.value - 1) < 1e-9 && so.sup === true);
+  check('ineq: pretty prints fractions and roots', IP.pretty(7 / 3) === '7/3' && IP.pretty(-0.5) === '−1/2' && IP.pretty(Math.SQRT2) === '√2');
+  check('ineq: a curved inequality is not linear', IP.linearSystem(IP.parseSystem('x^2 + y < 1'), []) === null);
+  let msg = ''; try { IP.parseSystem('x + y'); } catch (e) { msg = e.message; }
+  check('ineq: text without < or > gives a friendly error', msg.includes('<'));
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);

@@ -1,0 +1,464 @@
+---
+// #T1281 Broken functions: a live gallery of the strange and "broken" in mathematics, plus a sandbox that scans your own f(x).
+import '../../styles/astro.css';
+---
+<div class="ax bf">
+  <div class="ax-card">
+    <div class="ax-row bf-top">
+      <button type="button" class="btn secondary small bf-prev" aria-label="Previous entry">‹</button>
+      <label class="bf-sel">Gallery <select class="bf-pick"></select></label>
+      <button type="button" class="btn secondary small bf-next" aria-label="Next entry">›</button>
+    </div>
+    <h2 class="bf-title"></h2>
+    <p class="bf-eq"></p>
+    <div class="bf-sand" hidden>
+      <label>f(x) = <input class="bf-in" value="sin(x)/x" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label>or try <select class="bf-try"></select></label>
+      <p class="ax-help">Use x, numbers, pi, + − * / ^, and sin cos tan asin acos atan sinh cosh tanh exp ln log sqrt abs. For a jump try x/abs(x); there is no floor.</p>
+    </div>
+    <p class="ax-err bf-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="bf-cv" role="img" aria-label="Graph"></canvas>
+    <div class="ax-row bf-nav">
+      <div class="ax-seg"><button type="button" class="bf-zin" aria-label="Zoom in">+</button><button type="button" class="bf-zout" aria-label="Zoom out">−</button></div>
+      <button type="button" class="btn secondary small bf-spot">Zoom ×10 at the trouble spot</button>
+      <button type="button" class="btn secondary small bf-reset">Reset view</button>
+    </div>
+    <p class="ax-help">Drag to move. Pinch, scroll or use + and − to zoom. Tap to read a value.</p>
+    <p class="bf-read" aria-live="polite"></p>
+    <div class="bf-params"></div>
+    <p class="bf-info"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bf-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card bf-text">
+    <h2>What breaks</h2><p class="bf-breaks"></p>
+    <h2>Why it happens</h2><p class="bf-why"></p>
+    <h2>Why it matters</h2><p class="bf-matters"></p>
+    <h2>Explore further</h2><p class="bf-link"></p>
+  </div>
+  <div class="ax-card bf-found" hidden>
+    <h2>What the scan found in this window</h2>
+    <ul class="bf-list"></ul>
+  </div>
+</div>
+
+<style is:inline>
+  .bf-top { flex-wrap: nowrap; align-items: end; }
+  .bf-sel { flex: 1 1 auto; min-width: 0; }
+  .bf-top .btn { flex: 0 0 auto; min-width: 44px; }
+  .bf-title { margin: 12px 0 0; font-size: 20px; }
+  .bf-eq { margin: 4px 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; overflow-wrap: anywhere; }
+  .bf-sand { display: grid; gap: 8px; margin-top: 10px; }
+  .bf-sand input { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .bf-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--bg); }
+  .bf-nav { margin-top: 10px; }
+  .bf-nav .ax-seg button { min-width: 44px; font-size: 18px; padding: 4px 12px; }
+  .bf-read { margin: 6px 0 0; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .bf-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px 14px; margin-top: 10px; }
+  .bf-params:empty { display: none; }
+  .bf-params input[type=range] { width: 100%; accent-color: var(--accent); }
+  .bf-info { margin: 10px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .bf-info table { margin-top: 8px; }
+  .bf-text h2 { font-size: 16px; margin: 14px 0 4px; }
+  .bf-text h2:first-child { margin-top: 0; }
+  .bf-text p { margin: 0; }
+  .bf-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+</style>
+
+<script>
+  import { gamma, weierstrass, weierstrassTerms, weierstrassOk, takagi, cantor, thomae, hilbert, hilbertLength, blowupTime, blowupExact, blowupRk4, sqrtSolution, LIMITS2, paths2, cancelDirect, cancelStable, compoundDirect, compoundStable, scan, type Found } from '../../lib/sci/broken-functions';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { project } from '../../lib/sci/grapher';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig } from '../../lib/sci/num';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+
+  type View = { xa: number; xb: number; ya: number; yb: number };
+  type Ctl = { k: string; label: string; min?: number; max?: number; step?: number; val: number | string | boolean; opts?: [string, string][]; check?: boolean };
+  type C = { g: CanvasRenderingContext2D; w: number; h: number; v: View; pal: Palette; p: Record<string, any>; X: (x: number) => number; Y: (y: number) => number; col: string[] };
+  type Entry = {
+    id: string; title: string; group: string; eq: string; view: View; focus: [number, number]; aspect?: number; logx?: boolean; noAxes?: boolean;
+    breaks: string; why: string; matters: string; tool: [string, string]; ctl?: Ctl[];
+    f?: (x: number, p: Record<string, any>) => number; draw: (c: C) => void; read?: (x: number, y: number, p: Record<string, any>) => string; info?: (c: { v: View; p: Record<string, any> }) => string;
+  };
+
+  const root = document.querySelector('.bf') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.bf-cv');
+  const tickText = (v: number, step: number) => tickLabel(v, step);
+
+  // ----- drawing helpers -----
+  function curve(c: C, f: (x: number) => number, color: string, lw = 2, dash: number[] = []) {
+    const { g, w, h, v } = c; const n = Math.round(w * 2.5); g.strokeStyle = color; g.lineWidth = lw; g.setLineDash(dash); g.beginPath();
+    let pen = false, py = 0;
+    for (let i = 0; i <= n; i++) {
+      const x = v.xa + ((v.xb - v.xa) * i) / n, y = f(x);
+      if (!Number.isFinite(y)) { pen = false; continue; }
+      const Y = c.Y(y), X = c.X(x);
+      if (pen && Math.abs(Y - py) > h * 0.8) pen = false;
+      if (Y < -4000 || Y > h + 4000) { pen = false; py = Y; continue; }
+      if (pen) g.lineTo(X, Y); else g.moveTo(X, Y);
+      pen = true; py = Y;
+    }
+    g.stroke(); g.setLineDash([]);
+  }
+  function dot(c: C, x: number, y: number, open: boolean, color: string, r = 4.5) {
+    const { g } = c; g.beginPath(); g.arc(c.X(x), c.Y(y), r, 0, 6.2832); g.lineWidth = 2; g.strokeStyle = color; g.fillStyle = open ? c.pal.bg : color; g.fill(); g.stroke();
+  }
+  function vline(c: C, x: number, color: string, dash = [5, 4]) { const { g, h } = c; g.strokeStyle = color; g.lineWidth = 1.5; g.setLineDash(dash); g.beginPath(); g.moveTo(c.X(x), 0); g.lineTo(c.X(x), h); g.stroke(); g.setLineDash([]); }
+  function hline(c: C, y: number, color: string, dash = [5, 4]) { const { g, w } = c; g.strokeStyle = color; g.lineWidth = 1.5; g.setLineDash(dash); g.beginPath(); g.moveTo(0, c.Y(y)); g.lineTo(w, c.Y(y)); g.stroke(); g.setLineDash([]); }
+  function label(c: C, text: string, x: number, y: number, color?: string, align: CanvasTextAlign = 'left', bg = false) { const { g } = c; g.font = '12px system-ui, sans-serif'; g.textAlign = align; g.textBaseline = 'middle'; if (bg) { const tw = g.measureText(text).width; g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x - 3, y - 8, tw + 6, 16); } g.fillStyle = color || c.pal.ink; g.fillText(text, x, y); }
+  function axes(c: C, logx: boolean) {
+    const { g, w, h, v, pal } = c; g.lineWidth = 1; g.font = '11px system-ui, sans-serif';
+    const xt = niceTicks(v.xa, v.xb, Math.max(3, Math.floor(w / 80))), yt = niceTicks(v.ya, v.yb, Math.max(3, Math.floor(h / 60)));
+    const xs = xt.length > 1 ? xt[1] - xt[0] : 1, ys = yt.length > 1 ? yt[1] - yt[0] : 1;
+    for (const t of xt) { g.strokeStyle = t === 0 ? pal.muted : pal.grid; g.beginPath(); g.moveTo(c.X(t), 0); g.lineTo(c.X(t), h); g.stroke(); }
+    for (const t of yt) { g.strokeStyle = t === 0 ? pal.muted : pal.grid; g.beginPath(); g.moveTo(0, c.Y(t)); g.lineTo(w, c.Y(t)); g.stroke(); }
+    g.fillStyle = pal.muted; g.textAlign = 'center'; g.textBaseline = 'bottom';
+    const ay = Math.max(14, Math.min(h - 2, c.Y(0) - 2 > h - 4 ? h - 2 : c.Y(0) + 13));
+    for (const t of xt) if (Math.abs(t) > xs * 1e-6 || logx) g.fillText(logx ? '1e' + tickText(t, xs) : tickText(t, xs), Math.max(16, Math.min(w - 16, c.X(t))), h - 3);
+    g.textAlign = 'left'; g.textBaseline = 'middle'; void ay;
+    for (const t of yt) if (Math.abs(t) > ys * 1e-6) g.fillText(tickText(t, ys), 3, Math.max(8, Math.min(h - 8, c.Y(t) - 7)));
+  }
+
+  // ----- entries -----
+  const BLUE = 0, ORANGE = 1;
+  const wkey = (p: Record<string, any>) => `${p.a}|${p.b}`;
+  const ENTRIES: Entry[] = [
+    {
+      id: 'hole', group: 'Gaps and jumps', title: 'Removable hole: sin(x) / x', eq: 'f(x) = sin(x) / x', view: { xa: -12, xb: 12, ya: -0.5, yb: 1.3 }, focus: [0, 1],
+      ctl: [{ k: 'fill', label: 'Fill the hole (define f(0) = 1)', val: false, check: true }],
+      f: (x) => (x === 0 ? NaN : Math.sin(x) / x),
+      draw: (c) => { curve(c, (x) => (x === 0 ? NaN : Math.sin(x) / x), c.col[BLUE]); dot(c, 0, 1, !c.p.fill, c.col[BLUE]); },
+      breaks: 'At x = 0 the formula gives 0 / 0, so f(0) does not exist and the graph has a single missing point.',
+      why: 'The values on both sides head to 1, so the gap is "removable": declare f(0) = 1 and the function is continuous again (tick the box). This is how limits get their meaning, because a limit ignores the point itself.',
+      matters: 'sin(x)/x is everywhere in signal processing (the sinc function) and in the proof that the derivative of sin is cos. Software has to patch the hole by hand, or it returns NaN.', tool: ['limit-zoom', 'Limit zoom'],
+    },
+    {
+      id: 'jump', group: 'Gaps and jumps', title: 'Jump discontinuity', eq: 'f(x) = −1 for x < 0,  f(x) = 1 for x ≥ 0', view: { xa: -4, xb: 4, ya: -2, yb: 2 }, focus: [0, 0],
+      f: (x) => (x < 0 ? -1 : 1),
+      draw: (c) => { const { g } = c; g.strokeStyle = c.col[BLUE]; g.lineWidth = 2; g.beginPath(); g.moveTo(0, c.Y(-1)); g.lineTo(c.X(0), c.Y(-1)); g.moveTo(c.X(0), c.Y(1)); g.lineTo(c.w, c.Y(1)); g.stroke(); dot(c, 0, -1, true, c.col[BLUE]); dot(c, 0, 1, false, c.col[BLUE]); },
+      breaks: 'From the left the values approach −1, from the right they are 1, and nothing sits in between. The two one-sided limits exist but differ.',
+      why: 'A continuous function cannot skip values (the intermediate value theorem). A jump is the simplest way to fail: the open dot is a value the function never takes, the filled dot is the one it does.',
+      matters: 'Switches, thresholds, tax bands and digital signals are jumps. They are why a square wave needs infinitely many sine waves and why Fourier sums overshoot (the Gibbs wiggle).', tool: ['function-grapher', 'Graphing calculator'],
+    },
+    {
+      id: 'pole', group: 'Gaps and jumps', title: 'Infinite discontinuity (a pole)', eq: 'f(x) = 1/x,  1/x² or tan x', view: { xa: -5, xb: 5, ya: -6, yb: 6 }, focus: [0, 0],
+      ctl: [{ k: 'fn', label: 'Function', val: 'inv', opts: [['inv', '1/x'], ['inv2', '1/x²'], ['tan', 'tan x'], ['inv3', '1/x³']] }],
+      f: (x, p) => (p.fn === 'inv' ? 1 / x : p.fn === 'inv2' ? 1 / (x * x) : p.fn === 'inv3' ? 1 / x ** 3 : Math.tan(x)),
+      draw: (c) => { const f = (x: number) => (c.p.fn === 'inv' ? 1 / x : c.p.fn === 'inv2' ? 1 / (x * x) : c.p.fn === 'inv3' ? 1 / x ** 3 : Math.tan(x)); curve(c, f, c.col[BLUE]); if (c.p.fn === 'tan') for (let k = -5; k <= 5; k++) vline(c, Math.PI / 2 + k * Math.PI, c.col[ORANGE]); else vline(c, 0, c.col[ORANGE]); },
+      breaks: 'The values grow without bound as x closes in on the dashed line, so no number can be the limit and no filled or open dot can fix it.',
+      why: 'With 1/x the two sides go to opposite infinities; with 1/x² both go to +∞. The graph "wraps around infinity". The dashed line (a vertical asymptote) is not part of the graph.',
+      matters: 'Poles are resonances: a bridge, a circuit or a quantum level responds without limit when the driving frequency hits a pole. They are also where divisions by zero hide in code.', tool: ['function-grapher', 'Graphing calculator'],
+    },
+    {
+      id: 'sin1x', group: 'Wild functions', title: 'Oscillating discontinuity: sin(1/x)', eq: 'f(x) = sin(1/x),  x ≠ 0', view: { xa: -0.6, xb: 0.6, ya: -1.6, yb: 1.6 }, focus: [0, 0],
+      f: (x) => (x === 0 ? NaN : Math.sin(1 / x)),
+      draw: (c) => { hline(c, 1, c.pal.grid, []); hline(c, -1, c.pal.grid, []); curve(c, (x) => (x === 0 ? NaN : Math.sin(1 / x)), c.col[BLUE], 1.5); },
+      info: ({ v }) => (v.xa <= 0 && v.xb >= 0 ? 'This window touches 0, so it holds infinitely many zeros (at x = 1/(kπ)) and the graph crosses every height between −1 and 1 infinitely often. The solid band near 0 is the graph swinging faster than the pixels can follow.' : `Zeros of sin(1/x) between ${sig(v.xa, 3)} and ${sig(v.xb, 3)}: about ${Math.max(0, Math.round(Math.abs(1 / (Math.PI * Math.min(Math.abs(v.xa), Math.abs(v.xb))) - 1 / (Math.PI * Math.max(Math.abs(v.xa), Math.abs(v.xb))))))}.`),
+      breaks: 'As x → 0 the function never settles: it keeps swinging between −1 and 1 faster and faster. No limit from either side, and no value at 0 can repair it.',
+      why: 'This is neither a hole, a jump nor a pole. Zooming in never helps: every window around 0 contains complete copies of the whole range −1 to 1.',
+      matters: 'It is the standard example that "no limit" has more than one way to happen, and the reason numerical plots near such points must be read with care: the picture near 0 is partly aliasing.', tool: ['limit-zoom', 'Limit zoom'],
+    },
+    {
+      id: 'xsin1x', group: 'Wild functions', title: 'x · sin(1/x): continuous, not differentiable at 0', eq: 'f(x) = x sin(1/x),  f(0) = 0', view: { xa: -0.5, xb: 0.5, ya: -0.5, yb: 0.5 }, aspect: 0.8, focus: [0, 0],
+      ctl: [{ k: 'h', label: 'Secant to x = h, with h = 10^', min: -4, max: -0.3, step: 0.05, val: -1 }],
+      f: (x) => (x === 0 ? 0 : x * Math.sin(1 / x)),
+      draw: (c) => { curve(c, (x) => Math.abs(x), c.pal.grid, 1, [4, 4]); curve(c, (x) => -Math.abs(x), c.pal.grid, 1, [4, 4]); curve(c, (x) => (x === 0 ? 0 : x * Math.sin(1 / x)), c.col[BLUE], 1.5); const h = 10 ** c.p.h, fh = h * Math.sin(1 / h); const s = Math.sin(1 / h); curve(c, (x) => s * x, c.col[ORANGE], 1.5); dot(c, h, fh, false, c.col[ORANGE], 3.5); dot(c, 0, 0, false, c.col[BLUE], 3.5); },
+      info: ({ p }) => { const h = 10 ** p.h; return `h = ${sig(h, 3)}: the slope of the orange secant is sin(1/h) = ${sig(Math.sin(1 / h), 4)}. Drag the slider and it keeps changing between −1 and 1.`; },
+      breaks: 'The graph is squeezed between y = |x| and y = −|x|, so f(x) → 0 and f is continuous at 0. But the slope of the line from the origin to (h, f(h)) is sin(1/h), which keeps swinging between −1 and 1 as h → 0. It never settles on one slope, so no tangent exists at 0.',
+      why: 'Move the slider: the orange secant line flips about as h shrinks. Differentiable means that slope settles; here it does not. Continuous does not imply differentiable.',
+      matters: 'It shows that smoothness has levels: continuity is weaker than differentiability, and a graph can be squeezed to a point and still have no tangent there.', tool: ['limit-zoom', 'Limit zoom'],
+    },
+    {
+      id: 'x2sin1x', group: 'Wild functions', title: 'x² · sin(1/x): differentiable, but the derivative is not continuous', eq: 'f(x) = x² sin(1/x),  f(0) = 0', view: { xa: -0.4, xb: 0.4, ya: -1.4, yb: 1.4 }, aspect: 0.8, focus: [0, 0],
+      ctl: [{ k: 'd', label: 'Show the derivative f′', val: true, check: true }],
+      f: (x, p) => (x === 0 ? 0 : p.d ? 2 * x * Math.sin(1 / x) - Math.cos(1 / x) : x * x * Math.sin(1 / x)),
+      draw: (c) => { curve(c, (x) => (x === 0 ? 0 : x * x * Math.sin(1 / x)), c.col[BLUE], 2); if (c.p.d) { curve(c, (x) => (x === 0 ? NaN : 2 * x * Math.sin(1 / x) - Math.cos(1 / x)), c.col[ORANGE], 1); dot(c, 0, 0, false, c.col[ORANGE], 4); } },
+      breaks: 'f′(0) exists and equals 0: the secant slope is h sin(1/h) → 0. But away from 0 the derivative is 2x sin(1/x) − cos(1/x), which keeps swinging between about −1 and 1 near 0 and never approaches f′(0) = 0.',
+      why: 'Blue is f (tiny wiggles squeezed by x²), orange is f′ (wild). So f is differentiable everywhere, yet f′ is not continuous at 0: differentiable does not mean "continuously differentiable".',
+      matters: 'Many theorems (such as the usual forms of Taylor and the chain rule in numerical methods) need a continuous derivative. This function is the reason that assumption is stated.', tool: ['limit-zoom', 'Limit zoom'],
+    },
+    {
+      id: 'weierstrass', group: 'Wild functions', title: 'Weierstrass function: continuous everywhere, smooth nowhere', eq: 'W(x) = Σ aⁿ cos(bⁿ π x)', view: { xa: -1, xb: 1, ya: -3.6, yb: 3.6 }, aspect: 0.6, focus: [0.31, 0],
+      ctl: [{ k: 'a', label: 'a (between 0 and 1)', min: 0.1, max: 0.95, step: 0.05, val: 0.7 }, { k: 'b', label: 'b (odd whole number)', min: 3, max: 25, step: 2, val: 9 }],
+      f: (x, p) => weierstrass(x, p.a, p.b, 40),
+      draw: (c) => { const w = (c.v.xb - c.v.xa) / c.w; const K = weierstrassTerms(c.p.a, c.p.b, w); curve(c, (x) => weierstrass(x, c.p.a, c.p.b, K), c.col[BLUE], 1.5); },
+      info: ({ v, p }) => { const K = weierstrassTerms(p.a, p.b, (v.xb - v.xa) / 700); const ab = p.a * p.b; return `${K + 1} terms are added at this zoom (more as you zoom in). a·b = ${sig(ab, 3)}: ${weierstrassOk(p.a, p.b) ? 'above 1 + 3π/2 ≈ 5.71, the classical condition, so W is continuous and has no derivative anywhere.' : ab >= 1 ? 'between 1 and 5.71: Hardy (1916) showed it is still nowhere differentiable, though the first proof needed more.' : 'below 1: the series of slopes converges, so this version is smooth. Raise a or b to break it.'} Double-precision numbers limit how far you can zoom (about 10¹³×).`; },
+      breaks: 'Every zoom shows the same jagged texture: there is no scale at which the curve flattens into a line, so there is no tangent anywhere.',
+      why: 'Each term adds a smaller wave with a much higher frequency (aⁿ shrinks, bⁿ grows faster). The heights shrink, but the slopes grow, so the roughness never goes away. Press the zoom button repeatedly to see.',
+      matters: 'In 1872 this shocked mathematicians who believed continuous curves are smooth almost everywhere. Today the same kind of rough, self-similar curve models coastlines, stock prices and Brownian motion.', tool: ['fractal-explorer', 'Fractal explorer'],
+    },
+    {
+      id: 'takagi', group: 'Wild functions', title: 'Takagi (blancmange) curve', eq: 'T(x) = Σ s(2ⁿx) / 2ⁿ,  s = distance to the nearest whole number', view: { xa: -0.05, xb: 1.05, ya: -0.05, yb: 0.8 }, aspect: 0.6, focus: [1 / 3, 2 / 3],
+      f: (x) => takagi(x, 40),
+      draw: (c) => { const w = (c.v.xb - c.v.xa) / c.w; const K = Math.min(46, Math.ceil(Math.log2(1 / Math.max(w, 1e-15))) + 6); curve(c, (x) => takagi(x, K), c.col[BLUE], 1.5); },
+      info: ({ v }) => `${Math.min(46, Math.ceil(Math.log2(1 / Math.max((v.xb - v.xa) / 700, 1e-15))) + 7)} zigzag layers are added at this zoom. T(1/2) = 0.5 and T(1/3) = 2/3.`,
+      breaks: 'Continuous everywhere and differentiable nowhere, built only from straight zigzags that halve in size each time.',
+      why: 'Each layer adds a zigzag of half the height and twice the number of teeth, so the slope jumps by ±1 at every scale and never converges. Unlike Weierstrass it needs no trigonometry, just "distance to the nearest integer".',
+      matters: 'It is a clean example of a fractal graph and shows up in number theory and in the study of binary digit sums.', tool: ['fractal-explorer', 'Fractal explorer'],
+    },
+    {
+      id: 'dirichlet', group: 'Wild functions', title: 'Dirichlet function', eq: 'f(x) = 1 if x is rational, 0 if x is irrational', view: { xa: 0, xb: 1, ya: -0.3, yb: 1.3 }, focus: [0.5, 0.5], aspect: 0.5,
+      f: (x) => NaN,
+      draw: (c) => { const { g } = c; g.fillStyle = c.col[BLUE]; const n = Math.round(c.w / 5); for (let i = 0; i <= n; i++) { const x = c.v.xa + ((c.v.xb - c.v.xa) * i) / n; g.beginPath(); g.arc(c.X(x), c.Y(0), 1.4, 0, 6.3); g.fill(); g.beginPath(); g.arc(c.X(x + (c.v.xb - c.v.xa) / n / 2), c.Y(1), 1.4, 0, 6.3); g.fill(); } label(c, 'every rational x: value 1', 10, c.Y(1) - 14, c.pal.ink); label(c, 'every irrational x: value 0', 10, c.Y(0) + 14, c.pal.ink); },
+      read: () => 'No honest picture exists: between any two dots on one line there are dots on the other.',
+      info: () => 'Whatever the zoom, you see the same two dotted lines. The dotted rows are only a hint: the real graph has a point at height 1 above every fraction and a point at height 0 above everything else, and the two kinds are mixed so tightly that no gap between points is ever visible.',
+      breaks: 'It is discontinuous at every point: next to any x, however close, there are numbers where f is 1 and numbers where f is 0, so no limit exists anywhere.',
+      why: 'The rationals and the irrationals are both dense: each kind sits in every tiny interval. So the function is not a curve at all in the usual sense, and the picture above is a polite fiction.',
+      matters: 'It is not Riemann integrable (every upper sum is 1 and every lower sum is 0), which motivated Lebesgue integration, where it simply has integral 0.', tool: ['riemann-sums', 'Riemann sums'],
+    },
+    {
+      id: 'thomae', group: 'Wild functions', title: "Thomae's popcorn function", eq: 'f(p/q) = 1/q in lowest terms, f(x) = 0 for irrational x', view: { xa: -0.02, xb: 1.02, ya: -0.04, yb: 1.04 }, focus: [0.5, 0.5], aspect: 0.55,
+      ctl: [{ k: 'Q', label: 'Largest denominator shown', min: 3, max: 120, step: 1, val: 25 }],
+      f: (x) => NaN,
+      draw: (c) => { const { g } = c; const pts = thomae(c.v.xa, c.v.xb, Math.round(c.p.Q), 6000); g.fillStyle = c.col[BLUE]; for (const [x, y] of pts) { g.beginPath(); g.arc(c.X(x), c.Y(y), 2.2, 0, 6.3); g.fill(); } g.strokeStyle = c.col[ORANGE]; g.lineWidth = 1.5; g.beginPath(); g.moveTo(c.X(c.v.xa), c.Y(0)); g.lineTo(c.X(c.v.xb), c.Y(0)); g.stroke(); },
+      read: (x, y, p) => `Near x = ${sig(x, 4)}: the fractions with denominator up to ${Math.round(p.Q)} sit at heights 1/q; every other point is at height 0.`,
+      info: ({ v, p }) => `${thomae(v.xa, v.xb, Math.round(p.Q), 6000).length} dots are drawn. Orange line: the value at every irrational (and the dots with big denominators are almost on it).`,
+      breaks: 'Discontinuous at every rational (the dot at height 1/q is far from the nearby zero values) but continuous at every irrational: near an irrational x, any fraction close to it must have a huge denominator, so its dot is nearly on the axis.',
+      why: 'Raise the slider: dots keep appearing, but only ever lower. For any height you pick (say 0.01) only finitely many dots are above it, so you can always step around them.',
+      matters: 'It is the standard example of a function whose set of discontinuities is exactly the rationals. It is Riemann integrable (with integral 0), unlike Dirichlet.', tool: ['riemann-sums', 'Riemann sums'],
+    },
+    {
+      id: 'cantor', group: 'Wild functions', title: "Cantor function (the devil's staircase)", eq: 'c(x) from the ternary digits of x', view: { xa: -0.1, xb: 1.1, ya: -0.1, yb: 1.1 }, focus: [1 / 3, 0.5], aspect: 0.6,
+      f: (x) => cantor(x),
+      draw: (c) => { curve(c, cantor, c.col[BLUE], 2); },
+      info: () => 'c(1/3) = 1/2, c(1/4) = 1/3, c(2/3) = 1/2, c(0.5) = 1/2. The flat steps have total length 1 − (the length of the Cantor set) = 1.',
+      breaks: 'It is continuous and rises from 0 to 1, yet it is flat (derivative 0) on every piece you can see: the flat steps together have total length exactly 1.',
+      why: 'All the climbing happens on the Cantor set, a dust of points of total length 0. So the function goes up by 1 using a set that has no length, and the fundamental theorem of calculus (derivative then integral) does not recover it.',
+      matters: 'It is the standard counterexample to "continuous with derivative 0 almost everywhere means constant". Cantor-like sets also appear in chaos and in the structure of fractals.', tool: ['fractal-explorer', 'Fractal explorer'],
+    },
+    {
+      id: 'hilbert', group: 'Wild functions', title: 'Space-filling curve (Hilbert)', eq: 'a continuous curve through every point of a square (the limit)', view: { xa: -0.05, xb: 1.05, ya: -0.05, yb: 1.05 }, focus: [0.5, 0.5], aspect: 1,
+      ctl: [{ k: 'lv', label: 'Level', min: 1, max: 8, step: 1, val: 4 }],
+      draw: (c) => { const L = Math.round(c.p.lv); const pts = hilbertCache(L); const { g } = c; g.strokeStyle = c.col[BLUE]; g.lineWidth = L > 6 ? 0.7 : 1.5; g.beginPath(); for (let i = 0; i < pts.length; i += 2) { const x = c.X(pts[i]), y = c.Y(pts[i + 1]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); },
+      info: ({ p }) => { const L = Math.round(p.lv); return `Level ${L}: ${4 ** L} points visited, total length ${sig(hilbertLength(L), 5)}. The length doubles with every level while the curve stays inside a square of side 1: in the limit it passes through every point of the square.`; },
+      breaks: 'A curve (a continuous image of a line) that fills a whole square. The "dimension" of a curve and of a square are supposed to differ, yet here one line covers an area.',
+      why: 'Each level cuts the square into 4 times as many cells and visits the centre of every cell, with every step still moving to a neighbour. The picture for any finite level is only a path; the limit (Peano 1890, Hilbert 1891) fills everything.',
+      matters: 'The Hilbert order is used to index maps, databases and graphics hardware because points that are close along the curve are close in the plane. It showed that "dimension" needs careful definitions.', tool: ['fractal-explorer', 'Fractal explorer'],
+    },
+    {
+      id: 'blowup', group: 'Equations that break', title: "Finite-time blow-up: y′ = y²", eq: 'y′ = y²,  y(0) = y₀  →  y = y₀ / (1 − y₀ t)', view: { xa: -0.2, xb: 3, ya: -2, yb: 10 }, focus: [1, 5], aspect: 0.65,
+      ctl: [{ k: 'y0', label: 'Start value y₀', min: 0.2, max: 3, step: 0.1, val: 1 }],
+      f: (t, p) => (t < 1 / p.y0 ? blowupExact(p.y0, t) : NaN),
+      draw: (c) => { const y0 = c.p.y0, T = blowupTime(y0); const num = blowupRk4(y0, 0.01, 6, 1e6); vline(c, T, c.col[ORANGE]); curve(c, (t) => (t >= 0 && t < T ? blowupExact(y0, t) : NaN), c.col[BLUE], 2.5); curve(c, (t) => (t > T ? blowupExact(y0, t) : NaN), c.pal.muted, 1, [4, 4]); const { g } = c; g.strokeStyle = c.pal.ink; g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); num.forEach(([t, y], i) => { const X = c.X(t), Y = c.Y(y); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); g.setLineDash([]); },
+      info: ({ p }) => `With y₀ = ${p.y0} the solution exists only until t = 1/y₀ = ${sig(1 / p.y0, 4)} (orange line). Blue: the exact solution. Dotted black: a computer's RK4 steps, which stop where they overflow. The grey dashed branch to the right is not a continuation: it is a different solution of the algebra, not of the problem.`,
+      breaks: 'The solution does not last forever: y reaches infinity at a finite time, t = 1/y₀. The equation looks innocent and every number along the way is finite.',
+      why: 'The bigger y is, the faster it grows (y′ = y²), and that feedback gets steeper so fast that infinity is reached in finite time. Doubling the start value halves the lifetime.',
+      matters: 'Blow-up models real events (a runaway reaction, gravitational collapse, a singularity in fluid equations). Numerical solvers need to detect it instead of returning a huge number.', tool: ['ode-solver', 'ODE solver'],
+    },
+    {
+      id: 'nonuniq', group: 'Equations that break', title: 'Many solutions from one start: y′ = √|y|', eq: 'y′ = √|y|,  y(0) = 0', view: { xa: -1, xb: 5, ya: -0.5, yb: 6 }, focus: [2, 1], aspect: 0.65,
+      ctl: [{ k: 'cc', label: 'The solution leaves 0 at t = c, with c =', min: 0, max: 3, step: 0.1, val: 1 }],
+      f: (t, p) => sqrtSolution(p.cc, t),
+      draw: (c) => { for (const k of [0, 0.5, 1, 1.5, 2, 2.5, 3]) curve(c, (t) => sqrtSolution(k, t), c.pal.line, 1.2); curve(c, (t) => sqrtSolution(c.p.cc, t), c.col[BLUE], 3); },
+      info: ({ p }) => `Highlighted: y = 0 until t = ${p.cc}, then y = (t − ${p.cc})² / 4. Check: y′ = (t − ${p.cc}) / 2 = √y.`,
+      breaks: 'Starting at y(0) = 0 you can stay at 0 forever, or leave at any moment c you like. All of these are genuine solutions, so the starting point does not decide the future.',
+      why: 'Uniqueness needs the right side to be "Lipschitz": not changing too fast. √|y| has an infinite slope at 0, so it fails exactly there, and the solution can balance on 0 for any length of time before rolling off.',
+      matters: 'It is the reason the existence and uniqueness theorem has conditions. A solver will pick one of these branches silently, and different methods or step sizes may pick different ones.', tool: ['ode-solver', 'ODE solver'],
+    },
+    {
+      id: 'limits2d', group: 'Limits and numbers', title: 'No limit: 0/0, 0⁰ and ∞ − ∞ along different paths', eq: 'f(x, y) near the origin', view: { xa: -1, xb: 1, ya: -1, yb: 1 }, focus: [0, 0], aspect: 1,
+      ctl: [{ k: 'fn', label: 'Function', val: 'xy', opts: LIMITS2.map((l) => [l.id, l.name] as [string, string]) }, { k: 'mode', label: 'Picture', val: 'map', opts: [['map', 'Colour map'], ['surf', '3D surface']] }, { k: 'm', label: 'Extra path y = m x, with m =', min: -3, max: 3, step: 0.1, val: 2 }, { k: 'turn', label: 'Turn (surface)', min: -180, max: 180, step: 5, val: 40 }],
+      draw: (c) => drawLimits(c),
+      read: (x, y, p) => { const L = LIMITS2.find((l) => l.id === p.fn)!; const v = L.f(x, y); return `f(${sig(x, 3)}, ${sig(y, 3)}) = ${Number.isFinite(v) ? sig(v, 4) : 'undefined'}`; },
+      info: ({ p }) => limitsInfo(p),
+      breaks: 'Approach the origin along different paths and you get different answers, so the limit does not exist. The same happens for "0/0", "0⁰" and "∞ − ∞": each is a form that can be anything.',
+      why: 'In one variable you can approach a point from only two sides. In two variables there are infinitely many paths, and a limit must be the same along all of them. The coloured paths on the map and the table show the values they head to.',
+      matters: 'These are the "indeterminate forms". They are why L\'Hôpital-type rules exist, why 0⁰ is a convention and not a theorem, and why a numerical routine can return NaN or a wrong finite number for the same formula.', tool: ['limit-zoom', 'Limit zoom'],
+    },
+    {
+      id: 'float', group: 'Limits and numbers', title: 'Floating-point breakdown', eq: '(1 − cos x) / x²  and  (1 + 1/n)ⁿ', view: { xa: -9, xb: 0, ya: -0.1, yb: 1.4 }, focus: [-6, 0.5], logx: true, aspect: 0.6,
+      ctl: [{ k: 'demo', label: 'Demo', val: 'cancel', opts: [['cancel', '(1 − cos x)/x² as x → 0'], ['compound', '(1 + 1/n)ⁿ as n → ∞']] }],
+      draw: (c) => {
+        const cancel = c.p.demo === 'cancel';
+        const d = cancel ? (u: number) => cancelDirect(10 ** u) : (u: number) => compoundDirect(10 ** u), s = cancel ? (u: number) => cancelStable(10 ** u) : (u: number) => compoundStable(10 ** u), t = cancel ? 0.5 : Math.E;
+        hline(c, t, c.pal.muted); curve(c, s, c.col[BLUE], 2.5); curve(c, d, c.col[ORANGE], 1.5);
+        label(c, cancel ? 'true limit 1/2 (dashed)' : 'e = 2.71828… (dashed)', 8, c.Y(t) - 9, c.pal.muted); label(c, 'orange: computed directly   blue: stable formula', 8, 12, c.pal.ink);
+        label(c, cancel ? 'horizontal axis: log₁₀ x (1e-5 means x = 0.00001)' : 'horizontal axis: log₁₀ n (1e8 means n = 100 million)', 8, c.h - 18, c.pal.muted);
+      },
+      read: (u, y, p) => { const x = 10 ** u; return p.demo === 'cancel' ? `x = ${sig(x, 3)}: direct ${sig(cancelDirect(x), 8)}, stable ${sig(cancelStable(x), 8)}` : `n = ${sig(x, 3)}: direct ${sig(compoundDirect(x), 12)}, stable ${sig(compoundStable(x), 12)}`; },
+      info: ({ p }) => p.demo === 'cancel' ? 'Direct form: at x = 1e-4 it still has about 8 correct digits, at 1e-6 only about 4 (0.50004), at 1e-7 about 3 (0.4996), and at 1e-8 it returns exactly 0 because cos x rounds to 1. The stable form 2 sin²(x/2)/x² avoids subtracting two nearly equal numbers.' : 'Direct form: (1 + 1/n)ⁿ rises towards e, then at n ≈ 1e8 to 1e15 it drifts (1 + 1/n is rounded to 16 digits, so 1/n is partly lost) and at n = 1e16 it is exactly 1, because 1 + 1e-16 rounds to 1. The log1p form keeps the digits.',
+      breaks: 'The maths says the limit is 1/2 (or e). The computer, using the same formula, returns noise, 0 or 1. The formula is fine; the way it is evaluated is not.',
+      why: 'Subtracting two almost equal numbers cancels the leading digits and leaves only rounding error (catastrophic cancellation). Adding a tiny number to 1 loses its low digits. A rewritten formula that avoids both is mathematically identical but numerically safe.',
+      matters: 'This is why numerical libraries ship functions like expm1 and log1p, and why a program that "obviously" computes a limit can give garbage near it.', tool: ['function-grapher', 'Graphing calculator'],
+    },
+    {
+      id: 'gamma', group: 'Limits and numbers', title: 'The gamma function and its poles', eq: 'Γ(x) = ∫ tˣ⁻¹ e⁻ᵗ dt,  Γ(n) = (n − 1)!', view: { xa: -5, xb: 5, ya: -8, yb: 8 }, focus: [0, 0], aspect: 0.7,
+      f: (x) => gamma(x),
+      draw: (c) => { for (let k = 0; k >= -5; k--) vline(c, k, c.pal.line); curve(c, gamma, c.col[BLUE], 2); dot(c, 0.5, Math.sqrt(Math.PI), false, c.col[ORANGE], 4); dot(c, 5, 24, false, c.col[ORANGE], 0.1); label(c, 'Γ(1/2) = √π', c.X(0.5) + 8, c.Y(Math.sqrt(Math.PI)) - 8, c.pal.ink); },
+      info: () => 'Γ(1) = 1, Γ(2) = 1, Γ(3) = 2, Γ(5) = 24, Γ(1/2) = √π ≈ 1.77245, Γ(−1.5) ≈ 2.36327. At 0, −1, −2, … the function has poles (grey lines) and alternates between +∞ and −∞.',
+      breaks: 'Γ stretches the factorial to non-integers, but at 0 and every negative whole number it has a pole, so it has no value there and flips from +∞ to −∞ across each one.',
+      why: 'Γ(x) = Γ(x + 1)/x. At x = 0 that is Γ(1)/0, a division by zero; at x = −1 it is Γ(0)/(−1), and so on, so each pole follows from the one before it.',
+      matters: 'Γ appears in probability (the gamma and chi-squared distributions), physics and number theory. A calculator must know about the poles, or it returns an overflow or NaN.', tool: ['function-grapher', 'Graphing calculator'],
+    },
+    {
+      id: 'sandbox', group: 'Your own formula', title: 'Your own f(x): scan for trouble', eq: 'type f(x) above', view: { xa: -5, xb: 5, ya: -5, yb: 5 }, focus: [0, 0], aspect: 0.7,
+      f: (x) => sandboxF ? sandboxF(x) : NaN,
+      draw: (c) => drawSandbox(c),
+      breaks: 'The scan samples f in this window, probes round numbers such as 0 and 1, refines every suspicious spot, and marks what it finds.',
+      why: 'Red open circles are holes, red dashed lines are poles, orange dashed segments are jumps, grey bands are places where f has no real value, and purple bands are wild oscillation. It is a numerical search, so it can miss a feature that is too narrow for the window: zoom in to check.',
+      matters: 'Before you trust a formula in a simulation, a spreadsheet or a proof, it helps to know where it stops working.', tool: ['function-grapher', 'Graphing calculator'],
+    },
+  ];
+
+  const SAMPLES: [string, string][] = [['sin(x)/x', 'sin(x)/x (removable hole)'], ['x/abs(x)', 'x/abs(x) (jump)'], ['1/(x^2-4)', '1/(x² − 4) (two poles)'], ['sqrt(x)*ln(x)', 'sqrt(x)·ln(x) (no real values for x < 0)'], ['tan(x)', 'tan x (poles)'], ['sin(1/x)', 'sin(1/x) (wild)'], ['(x^2-1)/(x-1)', '(x² − 1)/(x − 1) (hole at 1)'], ['x^2*sin(1/x)', 'x² sin(1/x)'], ['1/ln(abs(x))', '1/ln|x| (hole at 0, poles at ±1)']];
+
+  // ----- special entry drawing -----
+  const hCache = new Map<number, Float64Array>();
+  function hilbertCache(L: number) { if (!hCache.has(L)) hCache.set(L, hilbert(L)); return hCache.get(L)!; }
+  const off = document.createElement('canvas');
+  function limitsInfo(p: Record<string, any>) {
+    const L = LIMITS2.find((l) => l.id === p.fn)!; const ts = [0.1, 0.01, 0.001, 0.0001];
+    const rows = paths2(p.m).map((pa) => `<tr><td>${pa.name}</td>${ts.map((t) => { const [x, y] = pa.at(t); const v = L.f(x, y); return `<td class="r">${Number.isFinite(v) ? sig(v, 3) : 'undefined'}</td>`; }).join('')}</tr>`).join('');
+    return `${L.text}<div class="ax-scroll"><table><thead><tr><th>Path</th>${ts.map((t) => `<th class="r">t = ${t}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  function drawLimits(c: C) {
+    const { g, w, h, v, pal } = c; const L = LIMITS2.find((l) => l.id === c.p.fn)!; const cap = L.id === 'inf' ? 6 : 1;
+    const S = 140; off.width = S; off.height = S; const oc = off.getContext('2d')!; const img = oc.createImageData(S, S);
+    const map = (val: number) => { if (!Number.isFinite(val)) return [140, 140, 140]; const t = Math.max(-1, Math.min(1, val / cap)); const k = (t + 1) / 2; const stops = [[33, 102, 172], [103, 169, 207], [247, 247, 247], [241, 163, 64], [179, 88, 6]]; const q = k * 4, i = Math.min(3, Math.floor(q)), f = q - i; return [0, 1, 2].map((a) => stops[i][a] + (stops[i + 1][a] - stops[i][a]) * f); };
+    if (c.p.mode === 'map') {
+      for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = v.xa + ((i + 0.5) / S) * (v.xb - v.xa), y = v.yb - ((j + 0.5) / S) * (v.yb - v.ya); const k = map(L.f(x, y)); const o = (j * S + i) * 4; img.data[o] = k[0]; img.data[o + 1] = k[1]; img.data[o + 2] = k[2]; img.data[o + 3] = 255; }
+      oc.putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, w, h);
+      const cols = ['#000000', '#009E73', '#CC79A7', '#0072B2', '#D55E00', '#E69F00'];
+      paths2(c.p.m).forEach((pa, k) => { g.strokeStyle = cols[k % cols.length]; g.lineWidth = 2; g.beginPath(); for (let i = -200; i <= 200; i++) { const t = (i / 200) * Math.max(Math.abs(v.xa), Math.abs(v.xb), Math.abs(v.ya), Math.abs(v.yb)); const [x, y] = pa.at(t); const X = c.X(x), Y = c.Y(y); i === -200 ? g.moveTo(X, Y) : g.lineTo(X, Y); } g.stroke(); label(c, pa.name, 6, 12 + 17 * k, '#000000', 'left', true); });
+      dot(c, 0, 0, true, '#000000', 4);
+      label(c, `blue −${cap}, white 0, orange +${cap}; grey = undefined`, 6, h - 10, '#000000', 'left', true);
+    } else {
+      g.fillStyle = pal.bg; g.fillRect(0, 0, w, h); const n = 28, az = (c.p.turn * Math.PI) / 180, el = 0.5; const zc = cap;
+      const P = (x: number, y: number) => { const z = Math.max(-zc, Math.min(zc, L.f(x, y))); const [px, py] = project(x / Math.max(Math.abs(v.xb), 1e-9) * 0.9, y / Math.max(Math.abs(v.yb), 1e-9) * 0.9, Number.isFinite(z) ? z * 0.8 / zc : 0, az, el); return [w / 2 + px * w * 0.38, h / 2 - py * h * 0.38 + 0, Number.isFinite(L.f(x, y))] as const; };
+      g.lineWidth = 1; g.strokeStyle = pal.accent;
+      for (const dirx of [true, false]) for (let a = 0; a <= n; a++) { g.beginPath(); let pen = false; for (let b = 0; b <= n * 2; b++) { const s = a / n * 2 - 1, t = b / (n * 2) * 2 - 1; const x = (dirx ? t : s) * v.xb, y = (dirx ? s : t) * v.yb; const [X, Y, ok] = P(x, y); if (!ok) { pen = false; continue; } if (pen) g.lineTo(X, Y); else g.moveTo(X, Y); pen = true; } g.stroke(); }
+      label(c, 'surface clipped to ±' + cap + '. Use Turn to rotate. The pinch at the middle is the point with no limit.', 6, h - 8, pal.muted);
+    }
+  }
+  // sandbox
+  let sandboxF: ((x: number) => number) | null = null, sandboxSrc = '', found: Found[] = [];
+  function setSandbox(src: string): boolean {
+    const errEl = $<HTMLElement>('.bf-err'); const fail = (m: string) => { errEl.textContent = m; errEl.hidden = false; sandboxF = null; return false; };
+    src = src.trim(); if (!src) return fail('Type a formula in x, for example sin(x)/x.');
+    try {
+      const node = parse(src); const vs = variables(node); const bad = vs.find((n) => n !== 'x');
+      if (bad) return fail(bad === 'e' ? 'e is not built in: write exp(1) for e.' : `"${bad}" is not known. Only x, numbers and pi can be used.`);
+      const fn = compile(node, ['x']); sandboxF = (x) => fn([x]); errEl.hidden = true; sandboxSrc = src; return true;
+    } catch (e) { return fail(e instanceof ExprError ? e.message : 'That formula could not be read.'); }
+  }
+  function fitY(v: View) {
+    if (!sandboxF) return; const ys: number[] = []; for (let i = 0; i <= 600; i++) { const y = sandboxF(v.xa + ((v.xb - v.xa) * i) / 600); if (Number.isFinite(y)) ys.push(y); }
+    if (ys.length < 5) return; ys.sort((a, b) => a - b); let lo = ys[Math.floor(ys.length * 0.05)], hi = ys[Math.floor(ys.length * 0.95)];
+    if (!(hi - lo > 1e-9)) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.25; v.ya = lo - pad; v.yb = hi + pad;
+  }
+  function drawSandbox(c: C) {
+    const { g, w, h, v, pal } = c; if (!sandboxF) { found = []; return; }
+    found = scan(sandboxF, v.xa, v.xb);
+    for (const r of found) {
+      if (r.kind === 'nan') { g.fillStyle = pal.grid; g.fillRect(c.X(r.x), 0, Math.max(3, c.X(r.x2 ?? r.x) - c.X(r.x)), h); }
+      if (r.kind === 'wild') { g.fillStyle = 'rgba(204,121,167,0.28)'; g.fillRect(c.X(r.x), 0, Math.max(4, c.X(r.x2 ?? r.x) - c.X(r.x)), h); }
+    }
+    curve(c, sandboxF, c.col[BLUE], 1.8);
+    for (const r of found) {
+      if (r.kind === 'pole') vline(c, r.x, pal.bad);
+      if (r.kind === 'hole') dot(c, r.x, r.y!, true, pal.bad, 5);
+      if (r.kind === 'jump') { g.strokeStyle = c.col[ORANGE]; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(c.X(r.x), c.Y(r.y ?? 0)); g.lineTo(c.X(r.x), c.Y(r.y2 ?? 0)); g.stroke(); g.setLineDash([]); }
+    }
+    void w;
+  }
+
+  // ----- state & view -----
+  let idx = 0, view: View = { ...ENTRIES[0].view }, params: Record<string, any> = {}, drawn = false;
+  const entry = () => ENTRIES[idx];
+  function pointerUnits(ev: { clientX: number; clientY: number }) { const r = cv.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height; return { x: view.xa + px * (view.xb - view.xa), y: view.yb - py * (view.yb - view.ya), px, py }; }
+
+  function load(i: number) {
+    idx = ((i % ENTRIES.length) + ENTRIES.length) % ENTRIES.length; const e = entry(); view = { ...e.view }; params = {};
+    for (const c of e.ctl || []) params[c.k] = c.val;
+    $<HTMLSelectElement>('.bf-pick').value = String(idx);
+    $<HTMLElement>('.bf-title').textContent = e.title; $<HTMLElement>('.bf-eq').textContent = e.eq;
+    $<HTMLElement>('.bf-breaks').textContent = e.breaks; $<HTMLElement>('.bf-why').textContent = e.why;
+    $<HTMLElement>('.bf-matters').textContent = e.matters;
+    $<HTMLElement>('.bf-link').innerHTML = `The tool <a href="/science/${e.tool[0]}/">${e.tool[1]}</a> goes further into this.`;
+    $<HTMLElement>('.bf-sand').hidden = e.id !== 'sandbox'; $<HTMLElement>('.bf-read').textContent = '';
+    $<HTMLElement>('.bf-spot').hidden = e.id === 'sandbox' || e.id === 'dirichlet' || e.id === 'thomae' && false;
+    cv.style.cursor = 'crosshair';
+    if (e.id === 'sandbox') { setSandbox($<HTMLInputElement>('.bf-in').value); fitY(view); }
+    buildCtl(); draw();
+  }
+  function buildCtl() {
+    const box = $<HTMLElement>('.bf-params'); box.innerHTML = '';
+    for (const c of entry().ctl || []) {
+      const lab = document.createElement('label');
+      if (c.check) { lab.className = 'ax-check'; const i = document.createElement('input'); i.type = 'checkbox'; i.checked = !!params[c.k]; i.addEventListener('change', () => { params[c.k] = i.checked; draw(); }); lab.append(i, ' ' + c.label); }
+      else if (c.opts) { lab.append(c.label + ' '); const s = document.createElement('select'); s.innerHTML = c.opts.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join(''); s.value = String(params[c.k]); s.addEventListener('change', () => { params[c.k] = s.value; if (entry().id === 'float') { view = { ...(s.value === 'cancel' ? { xa: -9, xb: 0, ya: -0.1, yb: 1.4 } : { xa: 0, xb: 17, ya: 0.8, yb: 3.3 }) }; } buildCtlVisibility(); draw(); }); lab.append(s); }
+      else { const out = document.createElement('b'); out.textContent = String(params[c.k]); lab.append(c.label + ' ', out); const r = document.createElement('input'); r.type = 'range'; r.min = String(c.min); r.max = String(c.max); r.step = String(c.step); r.value = String(params[c.k]); r.dataset.k = c.k; r.addEventListener('input', () => { params[c.k] = +r.value; out.textContent = r.value; draw(); }); lab.append(r); }
+      lab.dataset.k = c.k; box.append(lab);
+    }
+    buildCtlVisibility();
+  }
+  function buildCtlVisibility() { if (entry().id !== 'limits2d') return; for (const l of $<HTMLElement>('.bf-params').querySelectorAll<HTMLElement>('label')) { if (l.dataset.k === 'turn') l.hidden = params.mode !== 'surf'; if (l.dataset.k === 'm') l.hidden = false; } }
+
+  let pending = 0;
+  function draw() { if (pending) return; pending = requestAnimationFrame(() => { pending = 0; render(); }); }
+  function render() {
+    const e = entry(); const pal = pagePalette(); const w = Math.max(260, Math.min(760, Math.round(cv.getBoundingClientRect().width || 320))), h = Math.round(w * (e.aspect ?? 0.65)), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cv.style.aspectRatio = `${w} / ${h}`; const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true;
+    g.fillStyle = pal.bg; g.fillRect(0, 0, w, h);
+    const v = view; const col = pal.red ? ['#a30000', '#c00000'] : pal.bg === '#ffffff' ? ['#0072B2', '#D55E00'] : ['#56B4E9', '#E69F00'];
+    const c: C = { g, w, h, v, pal, p: params, X: (x) => ((x - v.xa) / (v.xb - v.xa)) * w, Y: (y) => (1 - (y - v.ya) / (v.yb - v.ya)) * h, col };
+    const surf = e.id === 'limits2d' && params.mode === 'surf';
+    if (!surf && e.id !== 'limits2d') axes(c, !!e.logx);
+    e.draw(c);
+    g.strokeStyle = pal.line; g.lineWidth = 1; g.strokeRect(0.5, 0.5, w - 1, h - 1);
+    $<HTMLElement>('.bf-info').innerHTML = e.info ? e.info({ v, p: params }) : '';
+    const list = $<HTMLElement>('.bf-found');
+    if (e.id === 'sandbox') { list.hidden = false; $<HTMLElement>('.bf-list').innerHTML = found.length ? found.map((r) => `<li>${esc(r.note)}</li>`).join('') : '<li>Nothing suspicious found in this window. The function looks smooth and defined everywhere here.</li>'; }
+    else list.hidden = true;
+    drawn = true;
+  }
+  const esc = (s: string) => s.replace(/[&<>]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]!));
+  // ----- zoom and pan -----
+  function zoomAt(k: number, ux: number, uy: number) { view = { xa: ux + (view.xa - ux) * k, xb: ux + (view.xb - ux) * k, ya: uy + (view.ya - uy) * k, yb: uy + (view.yb - uy) * k }; draw(); }
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const u = pointerUnits(e); zoomAt(e.deltaY < 0 ? 0.8 : 1.25, u.x, u.y); }, { passive: false });
+  const ptrs = new Map<number, { x: number; y: number }>(); let lastDist = 0, moved = false, startPt = { x: 0, y: 0 };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; startPt = { x: e.clientX, y: e.clientY }; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; lastDist = Math.hypot(a.x - b.x, a.y - b.y); } });
+  cv.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId); if (!p) { return; }
+    const r = cv.getBoundingClientRect();
+    if (ptrs.size === 1) { const dx = e.clientX - p.x, dy = e.clientY - p.y; if (Math.hypot(e.clientX - startPt.x, e.clientY - startPt.y) > 4) moved = true; if (moved && !(entry().id === 'limits2d' && params.mode === 'surf')) { const ux = (dx / r.width) * (view.xb - view.xa), uy = (dy / r.height) * (view.yb - view.ya); view = { xa: view.xa - ux, xb: view.xb - ux, ya: view.ya + uy, yb: view.yb + uy }; draw(); } p.x = e.clientX; p.y = e.clientY; }
+    else if (ptrs.size === 2) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (lastDist > 0 && d > 0) { const u = pointerUnits({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }); zoomAt(lastDist / d, u.x, u.y); } lastDist = d; moved = true; }
+  });
+  const up = (e: PointerEvent) => { const wasTap = !moved && ptrs.size === 1; ptrs.delete(e.pointerId); if (ptrs.size < 2) lastDist = 0; if (wasTap) readAt(e); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); });
+  function readAt(e: { clientX: number; clientY: number }) {
+    const en = entry(), u = pointerUnits(e), out = $<HTMLElement>('.bf-read');
+    if (en.read) { out.textContent = en.read(u.x, u.y, params); return; }
+    if (en.f) { const y = en.f(u.x, params); out.textContent = Number.isFinite(y) ? `x = ${sig(u.x, 4)}, f(x) = ${sig(y, 5)}` : `x = ${sig(u.x, 4)}: f(x) is undefined here (or too large to show)`; }
+  }
+
+  // ----- wiring -----
+  const pick = $<HTMLSelectElement>('.bf-pick');
+  const groups = [...new Set(ENTRIES.map((e) => e.group))];
+  pick.innerHTML = groups.map((gname) => `<optgroup label="${gname}">${ENTRIES.map((e, i) => (e.group === gname ? `<option value="${i}">${e.title.split(':')[0]}</option>` : '')).join('')}</optgroup>`).join('');
+  pick.addEventListener('change', () => load(+pick.value));
+  $<HTMLElement>('.bf-prev').addEventListener('click', () => load(idx - 1)); $<HTMLElement>('.bf-next').addEventListener('click', () => load(idx + 1));
+  $<HTMLElement>('.bf-zin').addEventListener('click', () => zoomAt(0.5, (view.xa + view.xb) / 2, (view.ya + view.yb) / 2));
+  $<HTMLElement>('.bf-zout').addEventListener('click', () => zoomAt(2, (view.xa + view.xb) / 2, (view.ya + view.yb) / 2));
+  $<HTMLElement>('.bf-reset').addEventListener('click', () => { view = { ...entry().view }; if (entry().id === 'float') view = params.demo === 'cancel' ? { xa: -9, xb: 0, ya: -0.1, yb: 1.4 } : { xa: 0, xb: 17, ya: 0.8, yb: 3.3 }; if (entry().id === 'sandbox') fitY(view); draw(); });
+  $<HTMLElement>('.bf-spot').addEventListener('click', () => {
+    const e = entry(); let [fx, fy] = e.focus; if (e.id === 'weierstrass') fy = weierstrass(fx, params.a, params.b, 60); if (e.id === 'takagi') fy = takagi(fx, 40);
+    const kx = (view.xb - view.xa) / 10, ky = (view.yb - view.ya) / 10; const sameCentre = Math.abs((view.xa + view.xb) / 2 - fx) < kx * 3;
+    if (sameCentre || true) view = { xa: fx - kx / 2, xb: fx + kx / 2, ya: fy - ky / 2, yb: fy + ky / 2 }; draw();
+  });
+  $<HTMLInputElement>('.bf-in').addEventListener('input', (e) => { if (setSandbox((e.target as HTMLInputElement).value)) { fitY(view); } draw(); });
+  const tr = $<HTMLSelectElement>('.bf-try'); tr.innerHTML = '<option value="">Pick…</option>' + SAMPLES.map((s, i) => `<option value="${i}">${s[1]}</option>`).join('');
+  tr.addEventListener('change', () => { if (tr.value === '') return; const s = SAMPLES[+tr.value][0]; $<HTMLInputElement>('.bf-in').value = s; tr.value = ''; if (setSandbox(s)) { view = { xa: -5, xb: 5, ya: -5, yb: 5 }; fitY(view); } draw(); });
+  $<HTMLElement>('.bf-png').addEventListener('click', () => { cv.toBlob((b) => b && save(b, `broken-${entry().id}.png`, 'image/png')); });
+  window.addEventListener('resize', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  void drawn;
+  (window as any).__bf = { get found() { return found; }, get view() { return view; }, load, get params() { return params; } };
+  load(0);
+</script>
