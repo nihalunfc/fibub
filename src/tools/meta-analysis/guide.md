@@ -12,7 +12,7 @@ order: 9
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [survival-analysis, roc-curve, sample-size, plot-maker, uncertainty-calculator, reliability-analysis, prisma-flow-diagram]
+related: [survival-analysis, roc-curve, sample-size, plot-maker, uncertainty-calculator, reliability-analysis, prisma-flow-diagram, p-value-adjuster]
 sources:
   - "Formulas: DerSimonian and Laird (1986) Controlled Clinical Trials 7:177; Paule and Mandel (1982) J Res NBS 87:377; Viechtbauer (2005) J Educ Behav Stat 30:261 (REML); Higgins and Thompson (2002) Stat Med 21:1539 and Higgins et al. (2003) BMJ 327:557 (I²); Higgins, Thompson and Spiegelhalter (2009) JRSS A 172:137 (prediction interval); Egger et al. (1997) BMJ 315:629; Hedges (1981) J Educ Stat 6:107; Cochrane Handbook for Systematic Reviews of Interventions (effect sizes, zero-cell correction)."
   - "Example data: made up for this page."
