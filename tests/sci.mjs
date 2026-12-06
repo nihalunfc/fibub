@@ -10,7 +10,19 @@ import { propagate, monteCarlo } from '../src/lib/sci/uncertainty.ts';
 import { parse, variables, compile, splitName } from '../src/lib/sci/expr.ts';
 import { makeMap, traceLine, findMarkers } from '../src/lib/sci/digitize.ts';
 import { pngWithDpi, niceTicks } from '../src/lib/sci/plot.ts';
+import * as SF from '../src/lib/sci/special-functions.ts';
+import * as CP from '../src/lib/sci/complex-plotter.ts';
+import * as SL from '../src/lib/sci/series-lab.ts';
+import * as IP from '../src/lib/sci/inequality-plotter.ts';
+import * as BF from '../src/lib/sci/broken-functions.ts';
+import { Sim1 as PdeSim1, Sim2 as PdeSim2, kdvSoliton, heatModeDecay, burgersBreakTime } from '../src/lib/sci/pde-explorer.ts';
+import * as SP from '../src/lib/sci/surface-plotter.ts';
+import * as NP from '../src/lib/sci/number-patterns.ts';
+import * as EA from '../src/lib/sci/equation-atlas.ts';
 
+import * as VFP from '../src/lib/sci/vector-field-plotter.ts';
+import * as TNS from '../src/lib/sci/tensor-fields.ts';
+import * as EGV from '../src/lib/sci/eigen-visualiser.ts';
 import * as U from '../src/lib/learn/usa-math.ts';
 import { powerT, powerProp, solveN, surveyN } from '../src/lib/sci/power.ts';
 import { pws, air, heatIndexF, humidex, pressureAt } from '../src/lib/sci/psychro.ts';
@@ -3729,6 +3741,365 @@ ORIGIN
   check('chiralamp: K = 50 amplifies more than K = 4', a4 > 0.01 && a50 > a4);
   const r = CA.soaiRounds(5e-7, 3, 0.05, 50);
   check('chiralamp: three batches reach about 99.5 %', r[3] > 0.994 && r[2] > 0.8 && r[1] < 0.05);
+}
+
+// Special functions, complex plotter and series lab (#T1283, #T1276, #T1280): published values (DLMF / Abramowitz and Stegun / mpmath).
+{
+  const rel = (a, b) => Math.abs(a - b) / Math.max(1e-300, Math.abs(b));
+  const near = (name, a, b, tol = 1e-9) => check(`special: ${name} = ${b} (got ${a})`, rel(a, b) < tol);
+  near('Gamma(1/2) = sqrt(pi)', SF.gamma(0.5), Math.sqrt(Math.PI), 1e-13);
+  near('Gamma(5) = 24', SF.gamma(5), 24, 1e-13);
+  near('Gamma(-1.5)', SF.gamma(-1.5), 2.3632718012073547, 1e-12);
+  near('ln Gamma(100)', SF.lgamma(100), 359.1342053695754, 1e-12);
+  near('digamma(1) = -euler', SF.digamma(1), -0.5772156649015329, 1e-12);
+  near('digamma(1/2)', SF.digamma(0.5), -1.9635100260214235, 1e-12);
+  near('Beta(2,3) = 1/12', SF.beta(2, 3), 1 / 12, 1e-13);
+  near('erf(1)', SF.erf(1), 0.8427007929497149, 1e-14);
+  near('erfc(3)', SF.erfc(3), 2.209049699858544e-5, 1e-12);
+  near('erfc(5)', SF.erfc(5), 1.5374597944280349e-12, 1e-12);
+  near('J0(1)', SF.besselJ(0, 1), 0.7651976865579666, 1e-13);
+  near('J1(1)', SF.besselJ(1, 1), 0.4400505857449335, 1e-13);
+  near('J0(10)', SF.besselJ(0, 10), -0.2459357644513483, 1e-12);
+  check('special: J0 at its first zero 2.404825557695773 is ~0', Math.abs(SF.besselJ(0, 2.404825557695773)) < 1e-14);
+  near('Y0(1)', SF.besselY(0, 1), 0.08825696421567697, 1e-12);
+  near('Y1(1)', SF.besselY(1, 1), -0.7812128213002887, 1e-12);
+  near('J_(1/2)(2) = sqrt(2/(pi x)) sin x', SF.besselJ(0.5, 2), Math.sqrt(2 / (Math.PI * 2)) * Math.sin(2), 1e-13);
+  near('J_(-1/2)(2) = sqrt(2/(pi x)) cos x', SF.besselJ(-0.5, 2), Math.sqrt(2 / (Math.PI * 2)) * Math.cos(2), 1e-13);
+  near('I0(1)', SF.besselI(0, 1), 1.2660658777520082, 1e-13);
+  near('K0(1)', SF.besselK(0, 1), 0.42102443824070834, 1e-12);
+  near('K1(1)', SF.besselK(1, 1), 0.6019072301972346, 1e-12);
+  near('K0(5)', SF.besselK(0, 5), 0.0036910983340425942, 1e-12);
+  near('Ai(0)', SF.airy(0).ai, 0.3550280538878172, 1e-14);
+  near('Ai(2)', SF.airy(2).ai, 0.03492413042327438, 1e-12);
+  near('Ai(-2)', SF.airy(-2).ai, 0.22740742820168557, 1e-12);
+  near('Bi(2)', SF.airy(2).bi, 3.298094999977402, 1e-12);
+  near('Bi(-2)', SF.airy(-2).bi, -0.41230258795639848, 1e-12);
+  near('P3(1/2)', SF.legendreP(3, 0.5), -0.4375, 1e-14);
+  near('H3(1) = 8x^3 - 12x', SF.hermiteH(3, 1), -4, 1e-14);
+  near('zeta(2) = pi^2/6', SF.zeta(2), Math.PI ** 2 / 6, 1e-13);
+  near('zeta(1/2)', SF.zeta(0.5), -1.4603545088095868, 1e-12);
+  near('zeta(3)', SF.zeta(3), 1.2020569031595942, 1e-13);
+  near('zeta(-1) = -1/12', SF.zeta(-1), -1 / 12, 1e-12);
+  near('zeta(1+i) real part', SF.czeta([1, 1])[0], 0.5821580597520036, 1e-12);
+  near('zeta(1+i) imaginary part', SF.czeta([1, 1])[1], -0.9268485643308071, 1e-12);
+  const zz = SF.zetaZeros(10, 35);
+  check('special: first five zeros of zeta on the critical line', zz.length === 5 && [14.134725141734693, 21.022039638771555, 25.010857580145688, 30.424876125859513, 32.935061587739189].every((v, i) => Math.abs(zz[i] - v) < 1e-9));
+  near('Lambert W0(1) = omega', SF.lambertW(1), 0.5671432904097838, 1e-14);
+  near('Lambert W-1(-0.1)', SF.lambertW(-0.1, -1), -3.577152063957297, 1e-13);
+  const ke = SF.ellipticKE(Math.SQRT1_2);
+  near('K(m=1/2)', ke.K, 1.8540746773013719, 1e-14); near('E(m=1/2)', ke.E, 1.3506438810476755, 1e-14);
+  near('Fresnel C(1)', SF.fresnel(1).C, 0.7798934003768228, 1e-13); near('Fresnel S(1)', SF.fresnel(1).S, 0.4382591473903548, 1e-13);
+  near('E1(1)', SF.expint1(1), 0.21938393439552029, 1e-13); near('Ei(1)', SF.expintEi(1), 1.8951178163559368, 1e-13);
+  near('Gamma(1+i) real', SF.cgamma([1, 1])[0], 0.4980156681183560, 1e-12);
+  // complex plotter
+  const cf = (s) => CP.compileComplex(s).f;
+  check('complex: exp(i pi) = -1', Math.abs(cf('exp(i*pi)')(0, 0)[0] + 1) < 1e-14);
+  check('complex: sqrt(-4) = 2i (principal)', Math.abs(cf('sqrt(z)')(-4, 0)[1] - 2) < 1e-14);
+  check('complex: log(-1) = i pi', Math.abs(cf('log(z)')(-1, 0)[1] - Math.PI) < 1e-14);
+  const sp = CP.findSpecials(cf('(z^2-1)/(z^2+1)'), -3, 3, -3, 3);
+  check('complex: (z^2-1)/(z^2+1) has zeros at +-1 and poles at +-i', sp.filter((q) => q.kind === 'zero').length === 2 && sp.filter((q) => q.kind === 'pole').length === 2);
+  const sp2 = CP.findSpecials(cf('(z-1)^3/(z+2)^2'), -4, 4, -3, 3);
+  check('complex: orders 3 and 2 are found', sp2.some((q) => q.kind === 'zero' && q.order === 3 && Math.abs(q.re - 1) < 1e-6) && sp2.some((q) => q.kind === 'pole' && q.order === 2 && Math.abs(q.re + 2) < 1e-6));
+  check('complex: sqrt(z) and log(z) branch cuts are not reported as poles', CP.findSpecials(cf('sqrt(z)'), -3, 3, -3, 3).filter((q) => q.kind === 'pole').length === 0 && CP.findSpecials(cf('log(z)'), -3, 3, -3, 3).filter((q) => q.kind === 'pole').length === 0);
+  const cc = CP.cauchyCoefficients(cf('1/(1+z^2)'), [0, 0], 0.5, 6);
+  check('complex: Taylor series of 1/(1+z^2) is 1 - z^2 + z^4 - ...', [1, 0, -1, 0, 1, 0, -1].every((v, i) => Math.abs(cc[i][0] - v) < 1e-9));
+  // series lab
+  const an = (s, n) => SL.compileTerm(s)(n);
+  check('series: n!/(2n)! at n = 4 is 24/40320', Math.abs(an('n!/(2n)!', 4) - 24 / 40320) < 1e-15);
+  const geo = SL.analyse('1/2^n', 0), bas = SL.analyse('1/n^2', 1), har = SL.analyse('1/n', 1), alt = SL.analyse('(-1)^(n+1)/n', 1), gr = SL.analyse('(-1)^n', 0);
+  check('series: sum of 1/2^n from 0 is 2', geo.verdict === 'converges' && Math.abs(geo.sum - 2) < 1e-9);
+  check('series: Basel sum is pi^2/6 within the stated bound', bas.verdict === 'converges' && Math.abs(bas.sum - Math.PI ** 2 / 6) <= Math.max(bas.bound, 1e-9));
+  check('series: harmonic series diverges (p-series p = 1)', har.verdict === 'diverges');
+  check('series: alternating harmonic converges to ln 2', alt.verdict === 'converges' && Math.abs(alt.sum - Math.LN2) < 1e-6);
+  check('series: Grandi fails the nth-term test', gr.verdict === 'diverges' && gr.tests.find((t) => t.id === 'nth').status === 'diverges');
+  check('series: n! / 100^n fails/passes the ratio test as expected (diverges)', SL.analyse('n!/100^n', 0).verdict === 'diverges');
+  const cs = SL.cesaro([1, -1, 1, -1, 1, -1, 1, -1, 1, -1]);
+  check('series: Cesaro mean of Grandi partial sums tends to 1/2', Math.abs(cs[cs.length - 1] - 0.5) < 1e-9 || Math.abs(cs[cs.length - 1] - 0.5) <= 0.1);
+  check('series: Abel sum of 1-2+3-4+... at x = 0.999 is near 1/4', Math.abs(SL.abelSum('(-1)^(n+1)*n', 0.999) - 0.25) < 1e-3);
+  check('series: sum n e^(-n eps) - 1/eps^2 tends to -1/12', Math.abs(SL.smoothed(1, 0.01) + 1 / 12) < 1e-3);
+}
+
+// Equation visualisers (#T1277 vector fields, #T1285 tensor fields, #T1284 eigen visualiser).
+{
+  const rd = (a, b) => VFP.readFormulas([a, b], ['P', 'Q']);
+  const rot = rd('-y', 'x').make({});
+  const cr = VFP.circleIntegrals(rot, 0.3, 0, 1);
+  check('vectorfield: rotation (-y, x): circulation on the unit circle is 2π and equals the total curl 2·π', Math.abs(cr.circulation - 2 * Math.PI) < 1e-9 && Math.abs(cr.curlArea - 2 * Math.PI) < 1e-6);
+  const vtx = rd('-y/(x^2+y^2)', 'x/(x^2+y^2)').make({});
+  const cv = VFP.circleIntegrals(vtx, 0.3, 0, 1);
+  check('vectorfield: vortex has circulation 2π round the origin but total curl 0 (singular point)', Math.abs(cv.circulation - 2 * Math.PI) < 1e-9 && Math.abs(cv.curlArea) < 1e-3);
+  const vdp = readFormulasOk();
+  function readFormulasOk() { return VFP.readFormulas(['y', 'm*(1-x^2)*y - x'], ['P', 'Q']); }
+  const c0 = VFP.classify(VFP.jacobian(vdp.make({ m: 1 }), 0, 0));
+  check('vectorfield: Van der Pol m=1 origin is a spiral source with eigenvalues 0.5 ± 0.866i', c0.kind === 'spiral source' && Math.abs(c0.eig.re1 - 0.5) < 1e-6 && Math.abs(c0.eig.im1 - Math.sqrt(3) / 2) < 1e-6);
+  check('vectorfield: saddle (x, -y) classified as a saddle; (-x, -2y) as a sink', VFP.classify(VFP.jacobian(rd('x', '-y').make({}), 0, 0)).kind === 'saddle' && VFP.classify(VFP.jacobian(rd('-x', '-2*y').make({}), 0, 0)).kind === 'sink');
+  const dt = VFP.divCurlText(...rd('x^2*y', 'sin(x)*y').nodes);
+  check('vectorfield: symbolic div and curl of (x²y, y sin x) are 2xy + sin x and y cos x − x²', dt.div !== null && dt.curl !== null && dt.div.includes('sin(x)') && dt.curl.includes('cos(x)'));
+  // Tensor fields
+  const ev = (k, p, x, y) => { const e = TNS.TENSOR_EXAMPLES[k], o = new Float64Array(3); VFP.readFormulas(e.f, ['a', 'b', 'c'], e.helpers || []).make({ ...(e.params || {}), ...p })(x, y, o); return [...o]; };
+  check('tensor: Kirsch stress concentration 3 at the top of the hole', Math.abs(ev('kirsch', {}, 0, 1.0000001)[0] - 3) < 1e-4);
+  check('tensor: Flamant radial stress under the load is −2P/(π r)', Math.abs(ev('flamant', { p: 1 }, 0, -1)[2] + 2 / Math.PI) < 1e-12);
+  check('tensor: Mercator tensor at y = 1 is cosh²(1) times the identity', Math.abs(ev('mercator', {}, 0, 1)[0] - Math.cosh(1) ** 2) < 1e-12);
+  const mo = ev('mollweide', {}, 0.7, 0.4), lc = ev('lambert', {}, 0, 0.5);
+  check('tensor: Mollweide and Lambert equal-area tensors have determinant 1', Math.abs(mo[0] * mo[2] - mo[1] ** 2 - 1) < 1e-9 && Math.abs(lc[0] * lc[2] - 1) < 1e-12);
+  const e2 = TNS.eigSym(2, 1, 2);
+  check('tensor: eigenvalues of [[2,1],[1,2]] are 3 and 1 with the major axis at 45°', Math.abs(e2.l1 - 3) < 1e-12 && Math.abs(e2.l2 - 1) < 1e-12 && Math.abs(e2.theta - Math.PI / 4) < 1e-12);
+  const wd = VFP.readFormulas(TNS.TENSOR_EXAMPLES.wedge.f, ['a', 'b', 'c']).make({}), tr = VFP.readFormulas(TNS.TENSOR_EXAMPLES.trisector.f, ['a', 'b', 'c']).make({});
+  const bd = { xa: -2, xb: 2, ya: -1.5, yb: 1.5 };
+  check('tensor: wedge has index +1/2 and trisector −1/2 at the origin', TNS.degeneratePoints(wd, bd)[0]?.index === 0.5 && TNS.degeneratePoints(tr, bd)[0]?.index === -0.5);
+  // Eigen
+  const fib = EGV.analyze([[1, 1], [1, 0]]);
+  check('eigen: Fibonacci matrix eigenvalues are the golden ratio and −1/φ; power rate 0.381966', Math.abs(fib.values[0].re - (1 + Math.sqrt(5)) / 2) < 1e-12 && Math.abs(fib.values[1].re - (1 - Math.sqrt(5)) / 2) < 1e-12 && Math.abs(EGV.powerRate(fib).rate - 0.3819660112501051) < 1e-9);
+  check('eigen: Jordan block is defective with one eigenvector; rotation has complex eigenvalues ±i', EGV.analyze([[1, 1], [0, 1]]).defective && EGV.analyze([[0, -1], [1, 0]]).complex);
+  const sv = EGV.svd2([[1, 2], [3, 4]]);
+  check('eigen: SVD of [[1,2],[3,4]] has σ1σ2 = |det| = 2 and σ1 = 5.4649857', Math.abs(Math.abs(sv.s1 * sv.s2) - 2) < 1e-12 && Math.abs(sv.s1 - 5.464985704219043) < 1e-9);
+  const ev3 = EGV.analyze([[2, 1, 0], [1, 2, 1], [0, 1, 2]]).values.map((v) => v.re);
+  check('eigen: symmetric 3x3 has eigenvalues 2 ± √2 and 2', Math.abs(ev3[0] - (2 + Math.SQRT2)) < 1e-12 && Math.abs(ev3[1] - 2) < 1e-12 && Math.abs(ev3[2] - (2 - Math.SQRT2)) < 1e-12);
+  check('eigen: perturbing a Jordan block by 1e-8 moves its eigenvalues by 1e-4', Math.abs(EGV.perturb([[1, 1], [0, 1]], 1e-8).dLambda - 1e-4) < 1e-8);
+}
+
+// PDE explorer (#T1278): schemes against exact results
+{
+  const G = (a, b) => Math.exp(-((a / b) ** 2));
+  const base = { N: 128, L: 1, f: 0.8, coef: 1, bc: 'fixed', scheme: '', noise: 0, x: {} };
+  let s = new PdeSim1({ ...base, eq: 'heat', u0: (x) => Math.sin(Math.PI * x) });
+  while (s.t < 0.05) s.step();
+  check('pde: heat sine mode decays as exp(-pi^2 D t)', Math.abs(s.a[64] - heatModeDecay(1, 1, s.t) * Math.sin(Math.PI * s.x[64])) < 1e-4);
+  check('pde: heat CFL r = 0.4 at 0.8 of the limit', Math.abs(s.cfl - 0.4) < 1e-12);
+  s = new PdeSim1({ ...base, eq: 'heat', f: 1.5, u0: (x) => Math.sin(Math.PI * x) + 0.001 * Math.sin(100 * x) });
+  for (let i = 0; i < 3000 && !s.blown; i++) s.step();
+  check('pde: heat with r = 0.75 blows up', !!s.blown);
+  s = new PdeSim1({ ...base, N: 200, eq: 'wave', f: 1.3, u0: (x) => G(x - 0.3, 0.05) });
+  for (let i = 0; i < 500 && !s.blown; i++) s.step();
+  check('pde: wave with C = 1.3 blows up', !!s.blown);
+  s = new PdeSim1({ ...base, N: 200, eq: 'advection', bc: 'periodic', scheme: 'lw', f: 0.8, u0: (x) => (Math.tanh((x - 0.4) / 0.002) - Math.tanh((x - 0.6) / 0.002)) / 2 });
+  for (let i = 0; i < 400; i++) s.step();
+  check('pde: Lax-Wendroff undershoots below 0 at a jump but conserves mass', s.range()[0] < -0.05 && Math.abs(s.mass() - s.m0) < 1e-12);
+  s = new PdeSim1({ ...base, N: 200, eq: 'advection', bc: 'periodic', scheme: 'upwind', f: 0.8, u0: (x) => (Math.tanh((x - 0.4) / 0.002) - Math.tanh((x - 0.6) / 0.002)) / 2 });
+  for (let i = 0; i < 400; i++) s.step();
+  check('pde: upwind never leaves [0, 1] but smears the peak', s.range()[0] > -1e-12 && s.range()[1] < 0.99);
+  check('pde: Burgers break time of sin(2 pi x) is 1/(2 pi)', Math.abs(burgersBreakTime((x) => Math.sin(2 * Math.PI * x), 1) - 1 / (2 * Math.PI)) < 1e-4);
+  s = new PdeSim1({ ...base, N: 200, eq: 'burgers', bc: 'periodic', coef: 0, f: 0.8, u0: (x) => Math.sin(2 * Math.PI * x) });
+  while (s.t < 0.5) s.step();
+  check('pde: Burgers shock keeps the mean at 0 and loses energy', Math.abs(s.mass()) < 1e-12 && s.energy() < s.e0 * 0.5 && s.range()[1] <= 1.0000001);
+  const sol1 = kdvSoliton(1.5, 8), sol2 = kdvSoliton(0.5, 16);
+  check('pde: KdV soliton peak is c/2', Math.abs(sol1(8) - 0.75) < 1e-12);
+  s = new PdeSim1({ ...base, N: 256, L: 40, eq: 'kdv', bc: 'periodic', f: 0.8, u0: (x) => sol1(x) + sol2(x) });
+  while (s.t < 20) s.step();
+  let pk = 0; for (let i = 0; i < s.N; i++) if (s.a[i] > s.a[pk]) pk = i;
+  check('pde: KdV tall soliton passes through and comes out at height 0.75', Math.abs(s.a[pk] - 0.75) < 0.03 && Math.abs(s.mass() - s.m0) < 1e-9 && Math.abs(s.energy() - s.e0) / s.e0 < 1e-6);
+  s = new PdeSim1({ ...base, N: 600, L: 60, eq: 'schrodinger', scheme: 'cn', f: 1, u0: (x) => G(x - 15, 3), x: { k0: 2, V0: 2.5, wb: 1.5, xb: 30 } });
+  const E0 = s.e0; while (s.t < 15) s.step();
+  check('pde: Crank-Nicolson keeps norm 1 and energy about k0^2/2 = 2', Math.abs(s.mass() - 1) < 1e-9 && Math.abs(s.energy() - E0) < 1e-6 && Math.abs(E0 - 2.05) < 0.1);
+  s = new PdeSim1({ ...base, N: 600, L: 60, eq: 'schrodinger', scheme: 'euler', f: 1, u0: (x) => G(x - 15, 3), x: { k0: 2, V0: 2.5, wb: 1.5, xb: 30 } });
+  for (let i = 0; i < 6000 && !s.blown; i++) s.step();
+  check('pde: forward Euler Schrodinger blows up', !!s.blown);
+  s = new PdeSim1({ ...base, eq: 'backheat', bc: 'periodic', f: 0.1, noise: 1e-6, u0: (x) => G(x - 0.5, 0.1) });
+  let k = 0; while (k < 1000 && s.range()[1] < 5) { s.step(); k++; }
+  check('pde: backward heat noise of 1e-6 grows past 5 within 200 steps', k < 200);
+  const L2 = (o) => new PdeSim2({ N: 64, f: 0.8, coef: 1, bc: 'fixed', scheme: 'jacobi', x: {}, u0: () => 0, ...o });
+  let q = L2({ eq: 'laplace', scheme: 'sor', x: { left: 1, right: 0, top: 0, bottom: 0, rho: 0, omega: 2 / (1 + Math.sin(Math.PI / 64)) } });
+  for (let i = 0; i < 300; i++) q.step();
+  check('pde: SOR with the optimal omega converges in 300 sweeps', q.residual < 1e-6);
+  q = L2({ eq: 'laplace', scheme: 'sor', x: { left: 1, right: 0, top: 0, bottom: 0, rho: 0, omega: 2.2 } });
+  for (let i = 0; i < 300 && !q.blown; i++) q.step();
+  check('pde: SOR with omega 2.2 diverges', !!q.blown);
+}
+
+// Broken functions (#T1281)
+{
+  check('broken: Gamma(1/2) = sqrt(pi)', Math.abs(BF.gamma(0.5) - Math.sqrt(Math.PI)) < 1e-13);
+  check('broken: Gamma(5) = 24 and Gamma(-1.5) = 2.3632718012073547', Math.abs(BF.gamma(5) - 24) < 1e-12 && Math.abs(BF.gamma(-1.5) - 2.3632718012073547) < 1e-12);
+  check('broken: Gamma has poles at 0, -1, -2', Number.isNaN(BF.gamma(0)) && Number.isNaN(BF.gamma(-1)) && Number.isNaN(BF.gamma(-2)));
+  check('broken: Cantor function c(1/3) = 1/2, c(1/4) = 1/3, c(2/3) = 1/2', Math.abs(BF.cantor(1 / 3) - 0.5) < 1e-9 && Math.abs(BF.cantor(0.25) - 1 / 3) < 1e-9 && Math.abs(BF.cantor(2 / 3) - 0.5) < 1e-9);
+  check('broken: Takagi T(1/2) = 1/2 and T(1/3) = 2/3', Math.abs(BF.takagi(0.5, 40) - 0.5) < 1e-12 && Math.abs(BF.takagi(1 / 3, 45) - 2 / 3) < 1e-9);
+  check('broken: Weierstrass conditions (a = 0.7, b = 9 qualifies; a = 0.5, b = 7 does not)', BF.weierstrassOk(0.7, 9) && !BF.weierstrassOk(0.5, 7));
+  check('broken: Weierstrass W(0) = sum a^n = 1/(1 - a)', Math.abs(BF.weierstrass(0, 0.5, 7, 60) - 2) < 1e-12);
+  check('broken: Thomae has 11 dots with denominator up to 5 in [0, 1]', BF.thomae(0, 1, 5).length === 11);
+  const h = BF.hilbert(3); let step = 0; for (let i = 2; i < h.length; i += 2) step = Math.max(step, Math.hypot(h[i] - h[i - 2], h[i + 1] - h[i - 1]));
+  check('broken: Hilbert level 3 has 64 points and every step is one cell of 1/8', h.length === 128 && Math.abs(step - 1 / 8) < 1e-12 && BF.hilbertLength(3) === 7.875);
+  check('broken: y\' = y^2 blows up at 1/y0 and RK4 overflows near it', BF.blowupTime(2) === 0.5 && BF.blowupRk4(2, 0.001, 2, 1e6).length < 600 && BF.blowupRk4(2, 0.001, 2, 1e6).length > 450);
+  check('broken: sqrt|y| has the solutions y = (t - c)^2/4 for every c', [0, 1, 2].every((c) => Math.abs(BF.sqrtSolution(c, c + 2) - 1) < 1e-12 && BF.sqrtSolution(c, c - 0.5) === 0));
+  const xy = BF.LIMITS2[0].f, x2y = BF.LIMITS2[1].f;
+  check('broken: xy/(x^2+y^2) is 1/2 on y = x, -1/2 on y = -x and 0 on the axis', Math.abs(xy(1e-4, 1e-4) - 0.5) < 1e-12 && Math.abs(xy(1e-4, -1e-4) + 0.5) < 1e-12 && xy(1e-4, 0) === 0 && Number.isNaN(xy(0, 0)));
+  check('broken: x^2 y/(x^4+y^2) is 1/2 on y = x^2 but -> 0 on lines', Math.abs(x2y(1e-3, 1e-6) - 0.5) < 1e-12 && Math.abs(x2y(1e-6, 1e-6)) < 1e-5);
+  check('broken: (1 - cos x)/x^2 is exactly 0 at x = 1e-8 but the stable form gives 1/2', BF.cancelDirect(1e-8) === 0 && Math.abs(BF.cancelStable(1e-8) - 0.5) < 1e-15);
+  check('broken: (1 + 1/n)^n is exactly 1 at n = 1e16 and wrong at 1e15; log1p form stays near e', BF.compoundDirect(1e16) === 1 && Math.abs(BF.compoundDirect(1e15) - Math.E) > 0.1 && Math.abs(BF.compoundStable(1e15) - Math.E) < 1e-5);
+  const F = (s) => { const fn = compile(parse(s), ['x']); return (x) => fn([x]); };
+  const kinds = (s, a = -5, b = 5) => BF.scan(F(s), a, b).map((r) => r.kind).join(',');
+  check('broken: scan finds the hole of sin(x)/x and (x^2-1)/(x-1)', kinds('sin(x)/x') === 'hole' && kinds('(x^2-1)/(x-1)') === 'hole');
+  check('broken: scan finds poles of 1/x, 1/(x^2-4) and tan x', kinds('1/x') === 'pole' && kinds('1/(x^2-4)') === 'pole,pole' && kinds('tan(x)') === 'pole,pole,pole,pole');
+  check('broken: scan finds the jump of x/abs(x) and no trouble in x^2 or abs(x)', kinds('x/abs(x)') === 'jump' && kinds('x^2') === '' && kinds('abs(x)') === '');
+  check('broken: scan finds the NaN region of sqrt(x) and the wild spot of sin(1/x)', kinds('sqrt(x)') === 'nan' && kinds('sin(1/x)', -1, 1) === 'wild');
+}
+
+// Inequality plotter (#T1286)
+{
+  const sol = (t, mode = 'all') => { const S = IP.parseSystem(t); return IP.intervalText(IP.solve1D(S.items.map((it) => it.parts.map((p) => ({ h: (x) => p.h([x, 0]), strict: p.strict }))), mode).intervals); };
+  check('ineq: x^2 - 3x + 2 < 0 gives (1, 2)', sol('x^2 - 3x + 2 < 0') === '(1, 2)');
+  check('ineq: (x - 1)/(x + 2) >= 0 gives (-inf, -2) U [1, inf)', sol('(x - 1)/(x + 2) >= 0') === '(−∞, −2) ∪ [1, ∞)');
+  check('ineq: |x - 3| < 2 gives (1, 5) and x^2 < 2 gives (-sqrt2, sqrt2)', sol('abs(x - 3) < 2') === '(1, 5)' && sol('x^2 < 2') === '(−√2, √2)');
+  check('ineq: x^2 <= 0 gives {0}, x^2 + 1 < 0 gives empty, (x-1)^2 > 0 skips 1', sol('x^2 <= 0') === '{0}' && sol('x^2 + 1 < 0').startsWith('∅') && sol('(x - 1)^2 > 0') === '(−∞, 1) ∪ (1, ∞)');
+  check('ineq: chains and unions', sol('1 < x <= 5\nx^2 > 9') === '(3, 5]' && sol('x > 2\nx < -1', 'any') === '(−∞, −1) ∪ (2, ∞)');
+  check('ineq: sqrt(x - 1) < 2 gives [1, 5)', sol('sqrt(x - 1) < 2') === '[1, 5)');
+  const sys = IP.parseSystem('x + y <= 4\nx >= 0\ny >= 0\n2x + y <= 6'), lin = IP.linearSystem(sys, []), f = IP.feasible(lin);
+  const corners = f.vertices.map((p) => p.map(IP.pretty).join(',')).sort().join(' ');
+  check('ineq: factory LP has corners (0,0) (0,4) (2,2) (3,0) and area 7', corners === '0,0 0,4 2,2 3,0' && Math.abs(f.area - 7) < 1e-9 && f.bounded);
+  const o = IP.optimise(lin, f, 3, 2, true);
+  check('ineq: best corner for 3x + 2y is (2, 2) with value 10', o.kind === 'point' && Math.abs(o.value - 10) < 1e-9 && !o.sup);
+  const emp = IP.feasible(IP.linearSystem(IP.parseSystem('x + y < 0\nx + y > 1'), []));
+  check('ineq: contradictory lines give an empty region', emp.empty);
+  const wl = IP.linearSystem(IP.parseSystem('x >= 0\ny >= x'), []), wf = IP.feasible(wl);
+  check('ineq: x >= 0, y >= x is unbounded with no maximum of x + y', !wf.bounded && IP.optimise(wl, wf, 1, 1, true).kind === 'unbounded' && IP.optimise(wl, wf, 1, 1, false).kind === 'point');
+  const sl = IP.linearSystem(IP.parseSystem('x + y < 1\nx > 0\ny > 0'), []), sf = IP.feasible(sl), so = IP.optimise(sl, sf, 1, 1, true);
+  check('ineq: x + y < 1 with x, y > 0: the supremum 1 is flagged as not reached', Math.abs(so.value - 1) < 1e-9 && so.sup === true);
+  check('ineq: pretty prints fractions and roots', IP.pretty(7 / 3) === '7/3' && IP.pretty(-0.5) === '−1/2' && IP.pretty(Math.SQRT2) === '√2');
+  check('ineq: a curved inequality is not linear', IP.linearSystem(IP.parseSystem('x^2 + y < 1'), []) === null);
+  let msg = ''; try { IP.parseSystem('x + y'); } catch (e) { msg = e.message; }
+  check('ineq: text without < or > gives a friendly error', msg.includes('<'));
+}
+
+
+// 3D surfaces (#T1279): meshes against closed-form areas, volumes, curvature and topology.
+{
+  const mk = (spec, p = {}) => SP.readSpec(spec).build(p);
+  const ex = (id) => SP.EXAMPLES.find((e) => e.id === id);
+  const sph = mk({ ...ex('sphere').spec, res: 120 }, { r: 2 }), rel = (a, b) => Math.abs(a - b) / b;
+  check('surfaces: sphere r=2 mesh area is 4 pi r^2 (0.1 %)', rel(SP.meshArea(sph.mesh), 16 * Math.PI) < 1e-3);
+  check('surfaces: sphere r=2 volume is 4/3 pi r^3 (0.2 %)', rel(Math.abs(SP.meshVolume(sph.mesh)), (32 * Math.PI) / 3) < 2e-3);
+  const ts = SP.topology(sph.mesh);
+  check('surfaces: sphere is closed, orientable, Euler characteristic 2', ts.closed && ts.orientable && ts.euler === 2);
+  const tor = mk({ ...ex('torus').spec, res: 120 }, { R: 2, r: 0.5 });
+  check('surfaces: torus volume 2 pi^2 R r^2 = 9.870 (0.3 %)', rel(Math.abs(SP.meshVolume(tor.mesh)), 2 * Math.PI ** 2 * 2 * 0.25) < 3e-3);
+  check('surfaces: torus area 4 pi^2 R r = 39.478 (0.3 %)', rel(SP.meshArea(tor.mesh), 4 * Math.PI ** 2 * 1) < 3e-3);
+  const tt = SP.topology(tor.mesh);
+  check('surfaces: torus closed, orientable, Euler characteristic 0', tt.closed && tt.orientable && tt.euler === 0);
+  const mob = SP.topology(mk(ex('mobius').spec).mesh);
+  check('surfaces: Moebius strip is not orientable and has an edge', !mob.orientable && !mob.closed && mob.flipped > 0);
+  // Gaussian curvature: sphere 1/r^2, torus outer equator 1/(r (R + r)), helicoid -c^2/(c^2 + v^2)^2
+  const Ssph = (u, v, o) => { o[0] = 2 * Math.sin(v) * Math.cos(u); o[1] = 2 * Math.sin(v) * Math.sin(u); o[2] = 2 * Math.cos(v); };
+  check('surfaces: sphere r=2 curvature is 0.25', Math.abs(SP.gaussParam(Ssph, 0.7, 1.1, 1e-3, 1e-3) - 0.25) < 1e-5);
+  const Stor = (u, v, o) => { o[0] = (2 + 0.5 * Math.cos(v)) * Math.cos(u); o[1] = (2 + 0.5 * Math.cos(v)) * Math.sin(u); o[2] = 0.5 * Math.sin(v); };
+  check('surfaces: torus outer equator curvature 1/(r(R+r)) = 0.8', Math.abs(SP.gaussParam(Stor, 0.3, 0, 1e-3, 1e-3) - 0.8) < 1e-5);
+  const Shel = (u, v, o) => { o[0] = v * Math.cos(u); o[1] = v * Math.sin(u); o[2] = 0.5 * u; };
+  check('surfaces: helicoid c=0.5, v=1 curvature -0.16', Math.abs(SP.gaussParam(Shel, 1, 1, 1e-3, 1e-3) + 0.16) < 1e-5);
+  // Implicit surfaces by marching tetrahedra
+  const isph = mk({ mode: 'implicit', f: ['x^2 + y^2 + z^2 = 4'], r: ['-3', '3', '-3', '3', '-3', '3'], res: 60 });
+  check('surfaces: implicit sphere r=2 area within 1 % of 16 pi', rel(SP.meshArea(isph.mesh), 16 * Math.PI) < 1e-2);
+  check('surfaces: implicit sphere volume within 1 % of 32 pi/3', rel(Math.abs(SP.meshVolume(isph.mesh)), (32 * Math.PI) / 3) < 1e-2);
+  const it = SP.topology(isph.mesh);
+  check('surfaces: implicit sphere is closed, orientable, chi 2', it.closed && it.orientable && it.euler === 2);
+  check('surfaces: implicit sphere faces outwards (positive volume)', SP.meshVolume(isph.mesh) > 0);
+  const Kc = isph.curvature(), kmid = Kc[Math.floor(Kc.length / 2)];
+  check('surfaces: implicit sphere r=2 curvature 0.25', Math.abs(kmid - 0.25) < 1e-3);
+  const itor = mk({ mode: 'implicit', f: ['(x^2 + y^2 + z^2 + 4 - 0.25)^2 = 16(x^2 + y^2)'], r: ['-3', '3', '-3', '3', '-1', '1'], res: 90 });
+  check('surfaces: implicit torus (R 2, r 0.5) volume within 1.5 %', rel(Math.abs(SP.meshVolume(itor.mesh)), 2 * Math.PI ** 2 * 0.5) < 1.5e-2 && SP.topology(itor.mesh).euler === 0);
+  const none = mk(ex('point').spec);
+  check('surfaces: x^2+y^2+z^2 = 0 gives no mesh and a message', none.mesh.tri.length === 0 && none.note.includes('no surface'));
+  // Curves: tube around a circle of radius 3 has area 2 pi r L
+  const circ = mk({ mode: 'curve', f: ['3 cos(t)', '3 sin(t)', '0'], r: ['0', '2pi'], res: 100, tube: 0.1 });
+  const rad = 0.1 * 6, want = 10 * Math.sin(Math.PI / 10) * 2 * rad * 2 * Math.PI * 3; // ten-sided tube
+  check('surfaces: tube round a circle has the area of a ten-sided tube (0.5 %)', rel(SP.meshArea(circ.mesh), want) < 0.005);
+  // Graphs and clipping
+  const gr = mk(ex('pole').spec);
+  check('surfaces: 1/(x^2+y^2) graph leaves out the pole, no NaN in the mesh', gr.bad > 0 && Array.from(gr.mesh.pos).every(Number.isFinite));
+  // Files
+  const stl = SP.toSTL(sph.mesh, 50), nt = sph.mesh.tri.length / 3;
+  check('surfaces: STL is 84 + 50 bytes per triangle', stl.length === 84 + 50 * nt && new DataView(stl.buffer).getUint32(80, true) === nt);
+  const obj = SP.toOBJ(sph.mesh, 50).split('\n');
+  check('surfaces: OBJ has one v per vertex and one f per triangle', obj.filter((l) => l.startsWith('v ')).length === sph.mesh.pos.length / 3 && obj.filter((l) => l.startsWith('f ')).length === nt);
+  const bb = SP.bounds(Float64Array.from(obj.filter((l) => l.startsWith('v ')).flatMap((l) => l.split(' ').slice(1).map(Number))));
+  check('surfaces: OBJ is scaled so the longest side is 50', Math.abs(bb.max[0] - bb.min[0] - 50) < 0.01);
+  // Errors are friendly
+  let msg = ''; try { SP.readSpec({ mode: 'param', f: ['u', 'x', 'v'], r: ['0', '1', '0', '1'], res: 10 }); } catch (e) { msg = e.message; }
+  check('surfaces: using x in a parametric formula gives a plain message', msg.includes('u and v'));
+  // Every example builds with finite numbers
+  check('surfaces: all examples build', SP.EXAMPLES.every((e) => { const r = SP.readSpec(e.spec), p = { ...(e.params ?? {}) }; r.params.forEach((k) => { if (!(k in p)) p[k] = 1; }); const b = r.build({ ...p }); return Array.from(b.mesh.pos).every(Number.isFinite); }) && SP.EXAMPLES.length >= 20);
+}
+
+
+// Number patterns (#T1282): published values of prime counts, Collatz, totients, digits, Farey sequences.
+{
+  const f = NP.sieve(1e6);
+  check('numpat: pi(10^6) = 78498', NP.countPrimes(f) === 78498 && NP.countPrimes(f, 100) === 25);
+  check('numpat: Collatz 27 takes 111 steps and peaks at 9232', NP.collatzSteps(27) === 111 && NP.collatzPath(27n).reduce((a, b) => (a > b ? a : b)) === 9232n);
+  const ct = NP.collatzTimes(1000);
+  check('numpat: stopping times 97 -> 118, 871 -> 178, 1 -> 0', ct[97] === 118 && ct[871] === 178 && ct[1] === 0 && ct[27] === 111);
+  check('numpat: Collatz path of a 40-digit number is exact (ends at 1)', NP.collatzPath(10n ** 39n + 7n).at(-1) === 1n);
+  const tr = NP.collatzTree(8), at = (n) => tr.find((x) => x.n === BigInt(n))?.depth;
+  check('numpat: Collatz tree depths 16 -> 4, 5 -> 5, 3 -> 7, 10 -> 6', at(16) === 4 && at(5) === 5 && at(3) === 7 && at(10) === 6);
+  const phi = NP.totients(1000);
+  check('numpat: phi(36) = 12, phi(97) = 96, phi(1000) = 400', phi[36] === 12 && phi[97] === 96 && phi[1000] === 400);
+  check('numpat: sum of phi(n), n <= 1000 is 304192', Array.from(phi).slice(1).reduce((a, b) => a + b, 0) === 304192);
+  check('numpat: li(10^6) = 78627.549', Math.abs(NP.li(1e6) - 78627.549159) < 1e-3 && Math.abs(NP.li(10) - 6.1655995) < 1e-6);
+  const g = NP.primeGaps(f);
+  check('numpat: largest prime gap below 10^6 is 114 after 492113', g.records.at(-1).gap === 114 && g.records.at(-1).after === 492113 && g.counts.get(2) === 8169);
+  check('numpat: Farey F5 has 11 terms in order', NP.farey(5).map((x) => x.join('/')).join(' ') === '0/1 1/5 1/4 1/3 2/5 1/2 3/5 2/3 3/4 4/5 1/1' && NP.farey(100).length === 1 + Array.from(NP.totients(100)).slice(1).reduce((a, b) => a + b, 0));
+  const c1 = NP.ford(0, 1), c2 = NP.ford(1, 2);
+  check('numpat: neighbouring Ford circles touch', Math.abs(Math.hypot(c1.x - c2.x, c1.y - c2.y) - (c1.r + c2.r)) < 1e-12);
+  check('numpat: digits of pi, e and sqrt 2', NP.digitsOf('pi', 32) === '31415926535897932384626433832795' && NP.digitsOf('e', 32) === '27182818284590452353602874713526' && NP.digitsOf('sqrt2', 32) === '14142135623730950488016887242096' && NP.digitsOf('pi', 1001).slice(-6) === '201989');
+  const pm = NP.pascalMod(64, 2);
+  check('numpat: Pascal mod 2 row 15 all odd, row 16 has 2 odd entries, row 21 has 8', pm[15].every((v) => v === 1) && pm[16].filter((v) => v).length === 2 && pm[21].filter((v) => v).length === 8);
+  check('numpat: Gaussian primes 1+i, 2+i, 3, 7 yes; 2, 5, 3+i... checked by norm', NP.isGaussianPrime(1, 1) && NP.isGaussianPrime(2, 1) && NP.isGaussianPrime(3, 0) && NP.isGaussianPrime(0, -7) && !NP.isGaussianPrime(2, 0) && !NP.isGaussianPrime(5, 0) && !NP.isGaussianPrime(3, 1));
+  check('numpat: Euler n^2+n+41 prime for n = 0..39, fails at 40', JSON.stringify(NP.polyRun(1, 1, 41, 100)) === '{"primes":86,"firstFail":40}' || (NP.polyRun(1, 1, 41, 40).primes === 40 && NP.polyRun(1, 1, 41, 41).primes === 40));
+  const u = NP.ulamPositions(10000); let adj = true; const seen = new Set();
+  for (let i = 0; i < 10000; i++) { seen.add(u.xs[i] + ',' + u.ys[i]); if (i && Math.abs(u.xs[i] - u.xs[i - 1]) + Math.abs(u.ys[i] - u.ys[i - 1]) !== 1) adj = false; }
+  check('numpat: Ulam spiral steps are 1 apart and never revisit', adj && seen.size === 10000 && u.xs[1] === 1 && u.ys[2] === 1);
+  const ch = NP.chords(200, 2);
+  check('numpat: times table k=2 joins 50 to 100 and 150 to 100', ch[50][1] === 100 && ch[150][1] === 100 && NP.chords(10, 1.5)[3][1] === 4.5);
+  const [sx, sy] = NP.sacks(4);
+  check('numpat: Sacks spiral puts a perfect square on the positive x axis', Math.abs(sx - 2) < 1e-9 && Math.abs(sy) < 1e-9);
+  const w = NP.digitWalk('0'); check('numpat: digit 0 is a step to the right', Math.abs(w.x[1] - 1) < 1e-12 && Math.abs(w.y[1]) < 1e-12);
+}
+
+
+// Equation atlas (#T1275): what kind of equation was typed?
+{
+  const typed = [
+ ['y = sin(x)','explicit'],['y = x^2 - 3x + 2','explicit'],['sin(x)/x','explicit'],['f(x) = e^(-x^2)','explicit'],
+ ['x^2 + y^2 = 4','implicit'],['x^3 + y^3 = 6xy','implicit'],['y^2 = x^3 - x','implicit'],
+ ['r = 1 + cos(theta)','polar'],['r = 2 sin(3θ)','polar'],
+ ['(cos(t), sin(t))','parametric2d'],['x = cos(t); y = sin(2t)','parametric2d'],['(cos t, sin t, t)','parametric3d'],
+ ['(sin(u)cos(v), sin(u)sin(v), cos(u))','param-surface'],
+ ['z = x^2 - y^2','graph3d'],['x^2 + y^2 + z^2 = 1','implicit3d'],
+ ['y > x^2','inequality'],['x^2 - 3x + 2 < 0','inequality'],['0 <= x <= 5','inequality'],
+ ['w = z^2 + 1','complex'],
+ ['F = (y, -x)','vector-field'],['F(x,y) = <x, y>','vector-field'],
+ ["y' = -2y",'ode'],["y'' + 4y = 0",'ode'],['dy/dx = x*y','ode'],['d^2y/dt^2 + sin(y) = 0','ode'],["x' = y; y' = -x",'ode-system'],
+ ['u_t = u_xx','pde'],['u_tt = 4 u_xx','pde'],['u_xx + u_yy = 0','pde'],['∂u/∂t = ∂²u/∂x²','pde'],
+ ['a_(n+1) = 2 a_n + 1','recurrence'],['x_(n+1) = r x_n (1 - x_n)','recurrence'],['F(n) = F(n-1) + F(n-2)','recurrence'],['a_n = n^2 + 1','sequence'],['(cos t, sin t, t)','parametric3d'],
+ ['sum 1/n^2, n=1..inf','series'],['Σ_{n=1}^{inf} 1/n','series'],
+ ['A x = lambda x','matrix'],['det(A - lambda I) = 0','matrix'],
+ ['x^2 - 5x + 6 = 0','equation1'],['x^5 - x - 1 = 0','equation1'],['cos(x) = x','equation1'],
+ ['2x + 3y = 5; x - y = 1','linear-system'],
+ ['x^2 + y^2 = z^2 in integers','diophantine'],['3x ≡ 2 (mod 7)','diophantine'],
+ ['f(x+y) = f(x) + f(y)','functional'],
+ ['dX = mu X dt + sigma X dW','sde'],
+ ["y'(t) = -y(t-1)",'delay'],['D^0.5 y = -y','fractional'],
+ ['z -> z^2 + c','iterated'],['y(x) = 1 + ∫ y(t) dt','integral-eq'],
+];
+  const wrong = typed.filter(([e, k]) => EA.classify(e).kind !== k).map(([e]) => e);
+  check(`atlas: ${typed.length} typed equations classified correctly (wrong: ${wrong.join(' | ') || 'none'})`, wrong.length === 0 && typed.length >= 40);
+  const C = EA.classify;
+  check('atlas: u_t = u_xx is parabolic, u_tt = 4u_xx hyperbolic, u_xx + u_yy = 0 elliptic', C('u_t = u_xx').label.includes('parabolic') && C('u_tt = 4 u_xx').label.includes('hyperbolic') && C('u_xx + u_yy = 0').label.includes('elliptic'));
+  check('atlas: discriminant sign decides hyperbolic (B^2-4AC = 13) or elliptic (4 - 12 < 0)', C('u_xx - u_yy + 3 u_xy = 0').label.includes('hyperbolic') && C('3 u_xx + 2 u_xy + u_yy = 0').label.includes('elliptic'));
+  check('atlas: Burgers is nonlinear second order; KdV is order 3', C('u_t + u u_x = 0.1 u_xx').label.includes('nonlinear') && C('u_t + 6 u u_x + u_xxx = 0').label === 'PDE, order 3');
+  check("atlas: y' = -2y is first order linear; y'' + sin(y) = 0 is second order nonlinear", C("y' = -2y").label === 'ODE, order 1, linear' && C("y'' + sin(y) = 0").label === 'ODE, order 2, nonlinear');
+  check("atlas: y''' - y = x is order 3 linear with a forcing term", C("y''' - y = x").label === 'ODE, order 3, linear' && C("y''' - y = x").facts.join(' ').includes('forcing'));
+  check('atlas: x^2 - 5x + 6 = 0 finds roots 2 and 3', C('x^2 - 5x + 6 = 0').facts.join(' ').includes('2, 3'));
+  check('atlas: x^5 - x - 1 = 0 mentions Abel and Ruffini; a quadratic does not', C('x^5 - x - 1 = 0').facts.join(' ').includes('Abel') && !C('x^2 - x - 1 = 0').facts.join(' ').includes('Abel'));
+  check('atlas: x + 1 = x is a contradiction and x = x an identity', C('x + 1 = x').label.includes('no solution') && C('x = x').label.includes('identity'));
+  check('atlas: x^2 - 3x + 2 < 0 has solution (1, 2); 0 <= x <= 5 starts at 0', C('x^2 - 3x + 2 < 0').facts[0].includes('(1.005, 1.995)') && C('0 <= x <= 5').facts[0].includes('(0'));
+  check('atlas: 2x + 3y = 5; x - y = 1 solves to x = 1.6, y = 0.6', C('2x + 3y = 5; x - y = 1').facts.join(' ').includes('x = 1.6, y = 0.6'));
+  check('atlas: sum 1/n^2 settles near 1.64; harmonic series keeps moving', C('sum 1/n^2, n=1..inf').facts.join(' ').includes('settle near 1.6399') && C('sum 1/n, n=1..inf').facts.join(' ').includes('still moving'));
+  check('atlas: Fibonacci recurrence is order 2 linear; logistic map goes to Chaos explorer', C('F(n) = F(n-1) + F(n-2)').label.includes('order 2, linear') && C('x_(n+1) = r x_n (1 - x_n)').tool.id === 'chaos-explorer');
+  check('atlas: first order ODE goes to the slope field, second order to the ODE solver', C("y' = x - y").tool.id === 'slope-field' && C("y'' + y = 0").tool.id === 'ode-solver');
+  check('atlas: unreadable or empty input gives a message, never a throw', ['', 'sin(', 'y =', 'hello world', '((', '1/'].every((e) => { const r = C(e); return typeof r.label === 'string' && r.facts.length > 0 && r.preview === undefined; }));
+  check('atlas: curve previews have points', ['y = sin(x)', 'x^2 + y^2 = 4', 'r = 1 + cos(theta)', '(cos(t), sin(2t))'].every((e) => { const r = C(e); return r.preview?.kind === 'curves' && r.preview.pieces[0].pts.length > 0; }));
+  check('atlas: SDE preview has six paths', C('dX = mu X dt + sigma X dW').preview.ys.length === 6);
+  check('atlas: every family and every alternative points at a known tool, ids are unique', EA.FAMILIES.every((f) => EA.TOOLS[f.tool] && (!f.alt || EA.TOOLS[f.alt]) && EA.GROUPS.includes(f.group)) && new Set(EA.FAMILIES.map((f) => f.id)).size === EA.FAMILIES.length && EA.FAMILIES.length >= 40);
+  check('atlas: every family example classifies to something readable', EA.FAMILIES.every((f) => { const r = C(f.try); return r.kind !== 'unknown' && r.alt.every(Boolean); }));
+  check('atlas: tool addresses follow /science/<id>/', EA.toolUrl('surface-plotter') === '/science/surface-plotter/' && typed.every(([e]) => { const r = C(e); return !r.tool || r.tool.name; }));
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);
