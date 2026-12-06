@@ -1,6 +1,10 @@
 // #T1246 Exam countdown
+import { toIcs } from '../../src/lib/exam-countdown.ts';
 export const path = '/everyday/exam-countdown/';
 export default async ({ page, check, BASE }) => {
+  // Browser-free: calendar text escapes ; and , (RFC 5545), so a topic like "Optics; lenses, mirrors" stays one summary
+  const ics = toIcs([], [{ date: '2027-02-15', exam: 'Physics', topic: 'Optics; lenses, mirrors' }], 17, 1);
+  check(ics.includes('SUMMARY:Physics: Optics\\; lenses\\, mirrors\r\n'), 'exam: .ics escapes semicolons and commas in session names');
   await page.goto(`${BASE}/everyday/exam-countdown/`); await page.waitForTimeout(500);
   const set = async () => {
     await page.fill('.ex [data-k="today"]', '2026-12-07');

@@ -29,15 +29,15 @@
   </section>
 
   <section class="panel wfh-p" data-p="uk" hidden>
-    <h3>UK: tax relief for working at home (GBP)</h3>
+    <h3>UK: tax relief for working at home, tax years up to 2025-26 (GBP)</h3>
     <div class="wfh-row">
-      <label>Weeks you worked at home this tax year <input data-k="uk-w" inputmode="numeric" value="52" /></label>
+      <label>Weeks you worked at home in the tax year <input data-k="uk-w" inputmode="numeric" value="52" /></label>
       <label>Extra costs you can prove for the year (heating, electricity, metered water) <input data-k="uk-a" inputmode="decimal" value="500" /></label>
       <label>Your income tax rate
         <select data-k="uk-r"><option value="20">20% basic (England, Wales, NI)</option><option value="40">40% higher</option><option value="45">45% additional</option><option value="19">19% starter (Scotland)</option><option value="21">21% intermediate (Scotland)</option><option value="42">42% higher (Scotland)</option><option value="48">48% top (Scotland)</option></select>
       </label>
     </div>
-    <p class="wfh-fine">You must have to work at home because your job needs it, not by choice. The relief is the amount times your tax rate, not the amount itself.</p>
+    <p class="wfh-fine">This relief ended on 6 April 2026 (gov.uk policy paper, 26 November 2025): use it only for tax years up to 5 April 2026. From then on only tax-free payments from your employer remain. You must have had to work at home because your job needed it, not by choice. The relief is the amount times your tax rate, not the amount itself.</p>
   </section>
 
   <section class="panel wfh-p" data-p="us" hidden>
@@ -59,7 +59,7 @@
   </section>
   <div class="wfh-btns"><button type="button" class="btn" data-a="copy">Copy result</button></div>
   <p class="wfh-msg" aria-live="polite"></p>
-  <p class="wfh-fine">Sources: Canada Revenue Agency, work-space-in-the-home expenses (Form T777 and T2200); gov.uk, "Tax relief for employees working at home" (flat rate of 6 pounds a week since 6 April 2020); IRS Publication 587 and Topic 509 (simplified method: 5 dollars a square foot up to 300 sq ft). These pages could not be reached on 2026-12-05 to re-check, so confirm every figure on the official source. This is an estimate, not tax advice. Nothing you type leaves this page.</p>
+  <p class="wfh-fine">Sources: Canada Revenue Agency, work-space-in-the-home expenses (Form T777 and T2200); gov.uk, "Tax relief for employees working at home" (flat rate of 6 pounds a week from 6 April 2020) and "Removal of tax relief on non-reimbursed homeworking expenses" (policy paper, 26 November 2025: the relief ends from 6 April 2026); IRS Publication 587 and Topic 509 (simplified method: 5 dollars a square foot up to 300 sq ft). These pages could not be reached on 2026-12-05 to re-check, so confirm every figure on the official source. This is an estimate, not tax advice. Nothing you type leaves this page.</p>
 </div>
 
 <style is:inline>
@@ -115,7 +115,7 @@
         lines.push(`Flat rate: ${num('uk-w')} weeks x £6 = ${m(r.flat!, '£')}, relief at ${el('uk-r').value}% = ${m(r.flatRelief!, '£')}`);
         lines.push(`Actual costs: ${m(opt('uk-a'), '£')}, relief at ${el('uk-r').value}% = ${m(r.actualRelief!, '£')}`);
         lines.push(r.better === 'same' ? 'Both give the same relief.' : r.better === 'flat' ? 'The flat rate gives more, and needs no receipts.' : 'Your actual costs give more, but you must be able to prove them.');
-        warn = 'Only if your employer requires you to work at home. Relief is given on the amount, so £312 of costs at 20% is £62.40 less tax.';
+        warn = 'Only for tax years up to 5 April 2026: employees can no longer claim this relief from 6 April 2026. Only if your employer required you to work at home. Relief is given on the amount, so £312 of costs at 20% is £62.40 less tax.';
       }
     } else {
       const lim = el('us-l').value.trim() === '' ? NaN : Number(el('us-l').value);

@@ -45,7 +45,7 @@ It is a starting point, not a feeding plan. Pets differ a lot, and you should wa
 
 ## Worked example
 
-A neutered adult dog of 10 kg: RER = 70 x 10^0.75 = 393.7 kcal. Times 1.6 gives 629.8 kcal a day. With 10% for treats, 566.9 kcal is for meals. Food of 3,600 kcal/kg (3.6 kcal per gram) means 157.5 g a day, or 78.7 g for each of two meals.
+A neutered adult dog of 10 kg: RER = 70 x 10^0.75 = 393.6 kcal. Times 1.6 gives 629.8 kcal a day. With 10% for treats, 566.8 kcal is for meals. Food of 3,600 kcal/kg (3.6 kcal per gram) means 157.5 g a day, or 78.7 g for each of two meals.
 
 ## FAQs
 

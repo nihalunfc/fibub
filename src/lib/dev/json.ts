@@ -82,7 +82,7 @@ export function tryParse(text: string): { ok: true; value: any } | ({ ok: false 
 }
 export function sortKeys(v: any): any {
   if (Array.isArray(v)) return v.map(sortKeys);
-  if (v && typeof v === 'object') { const o: any = {}; for (const k of Object.keys(v).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) o[k] = sortKeys(v[k]); return o; }
+  if (v && typeof v === 'object') { const o: any = {}; for (const k of Object.keys(v).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) Object.defineProperty(o, k, { value: sortKeys(v[k]), enumerable: true, writable: true, configurable: true }); return o; }
   return v;
 }
 export const pretty = (v: any, indent: number | string) => JSON.stringify(v, null, indent);
@@ -90,12 +90,13 @@ export const pretty = (v: any, indent: number | string) => JSON.stringify(v, nul
 export type Diff = { path: string; kind: 'added' | 'removed' | 'changed'; a?: any; b?: any };
 export function diffJson(a: any, b: any, path = '$', out: Diff[] = []): Diff[] {
   const isO = (x: any) => x && typeof x === 'object' && !Array.isArray(x);
+  const has = (o: any, k: string) => Object.prototype.hasOwnProperty.call(o, k); // own keys only, so "constructor" or "toString" are not found on the prototype
   if (isO(a) && isO(b)) {
     for (const k of Object.keys(a)) {
       const p = /^[A-Za-z_]\w*$/.test(k) ? `${path}.${k}` : `${path}[${JSON.stringify(k)}]`;
-      if (!(k in b)) out.push({ path: p, kind: 'removed', a: a[k] }); else diffJson(a[k], b[k], p, out);
+      if (!has(b, k)) out.push({ path: p, kind: 'removed', a: a[k] }); else diffJson(a[k], b[k], p, out);
     }
-    for (const k of Object.keys(b)) if (!(k in a)) out.push({ path: /^[A-Za-z_]\w*$/.test(k) ? `${path}.${k}` : `${path}[${JSON.stringify(k)}]`, kind: 'added', b: b[k] });
+    for (const k of Object.keys(b)) if (!has(a, k)) out.push({ path: /^[A-Za-z_]\w*$/.test(k) ? `${path}.${k}` : `${path}[${JSON.stringify(k)}]`, kind: 'added', b: b[k] });
   } else if (Array.isArray(a) && Array.isArray(b)) {
     const n = Math.max(a.length, b.length);
     for (let i = 0; i < n; i++) {

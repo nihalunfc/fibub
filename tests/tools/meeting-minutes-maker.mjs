@@ -8,6 +8,7 @@ export default async ({ page, check, BASE }) => {
   check(L.isOverdue('2026-12-01', 'Open', '2026-12-05') && !L.isOverdue('2026-12-01', 'Done', '2026-12-05') && !L.isOverdue('', 'Open', '2026-12-05'), 'meeting-minutes-maker: overdue only when open with a past date');
   const md = L.toMarkdown({ ...L.blank(), title: 'Weekly', date: '2026-12-05', attendees: 'Asha\nSam, Lee', agenda: [{ title: 'Budget', notes: 'Costs up.', decision: 'Approve 10%' }], actions: [{ task: 'Send | report', owner: 'Asha', due: '2026-12-12', status: 'Done' }] });
   check(md.includes('# Weekly') && md.includes('- Lee') && md.includes('**Decision:** Approve 10%') && md.includes('| 1 | Send \\| report | Asha | 12 December 2026 | Done |'), 'meeting-minutes-maker: Markdown has title, 3 attendees, decision and action row');
+  check(L.toText({ ...L.blank(), actions: [{ task: 'Send | report', owner: 'Asha', due: '', status: 'Open' }] }).includes('1 / Send | report / Asha / - / Open'), 'meeting-minutes-maker: plain text drops the Markdown backslash before |');
   check(L.toMarkdown(L.blank()).trim() === '# Meeting minutes', 'meeting-minutes-maker: empty form gives just a title');
   await page.goto(`${BASE}/documents/meeting-minutes-maker/`); await page.waitForTimeout(500);
   check((await page.textContent('.mm .mm-out')).includes('Fill in the form'), 'meeting-minutes-maker: shows a hint when empty');

@@ -12,7 +12,7 @@ ads: false
 order: 3230
 icon: mountain
 works: offline
-updated: 2026-12-05
+updated: 2026-12-06
 related: [gravel-calculator, concrete-calculator, deck-calculator, fence-calculator, pool-calculator, garden-planner, lawn-seed-calculator]
 sources:
   - "Volume = area x depth, with areas of rectangles (L x W), circles (pi x r squared) and triangles (base x height / 2): standard geometry, fibub's own working. Conversions: 1 yd3 = 0.764555 m3 = 27 ft3; 1 ft3 = 28.3168 L; 1 in = 2.54 cm; 1 US ton = 2,000 lb."

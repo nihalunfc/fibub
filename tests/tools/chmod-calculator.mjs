@@ -17,4 +17,6 @@ export default async ({ page, check, BASE }) => {
   check((await t('cm-um')).includes('644') && (await t('cm-um')).includes('755'), 'chmod: umask 022 -> files 644, folders 755');
   await page.fill('.cm [data-k="want"]', '750');
   check((await page.inputValue('.cm [data-k="um"]')) === '027' && (await t('cm-um')).includes('640'), 'chmod: want folders 750 -> umask 027, files 640');
+  await page.fill('.cm [data-k="want"]', '070');
+  check((await t('cm-um')).includes('new files 060'), 'chmod: want folders 070 -> files shown as 060 (three digits)');
 };

@@ -100,9 +100,10 @@
     const total = flows.reduce((a, [, c]) => a + c, 0), cost = total - price;
     const r = irr(price, flows);
     // the same purchase on a card: equal principal payments on the same dates, daily interest in between
-    const dates = flows.filter(([d]) => !(d > gap * n)).map(([d]) => d);
-    let bal = price, prev = 0, cardInt = 0; const share = dates.length ? price / dates.length : 0;
-    for (const d of dates) { cardInt += bal * card / 100 * (d - prev) / 365; prev = d; bal -= share; }
+    // (principal only: the down payment at checkout, then F / n on each instalment date; fees are not principal)
+    const principal: [number, number][] = [[0, down], ...Array.from({ length: n }, (_, k) => [gap * (k + 1), F / n] as [number, number])];
+    let bal = price, prev = 0, cardInt = 0;
+    for (const [d, p] of principal) { cardInt += bal * card / 100 * (d - prev) / 365; prev = d; bal -= p; }
     q('bn-big').textContent = cost > 0.005 ? `This plan costs ${fmt(cost)} extra` : 'No extra cost with these numbers';
     q('bn-say').textContent = `You pay ${fmt(total)} in total for a ${fmt(price)} item${cost > 0.005 ? ` (${fmtN(cost / price * 100, 1)}% more)` : ''}.`;
     q('bn-apr').textContent = r === null ? 'Effective APR: over 100,000% (the fees are very large for how little is financed).' : `Effective APR: ${fmtN(r * 100, r > 10 ? 0 : 1)}%${r === 0 ? ' (the plan is interest-free)' : ''}.`;

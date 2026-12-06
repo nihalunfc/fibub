@@ -49,7 +49,9 @@ export function toHtml(g: Grid, header: boolean): string {
   if (body.length) L.push('  <tbody>', ...body.map((r) => row(r, 'td')), '  </tbody>');
   L.push('</table>'); return L.join('\n');
 }
-const tex = (s: string) => s.replace(/\\/g, '\\textbackslash{}').replace(/([#$%&_{}])/g, '\\$1').replace(/~/g, '\\textasciitilde{}').replace(/\^/g, '\\textasciicircum{}').replace(/\r?\n/g, ' ');
+// One pass, so the braces of \textbackslash{} are not escaped again. | < > print as other symbols in LaTeX's default font encoding, so they get text commands too.
+const TEX: Record<string, string> = { '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}', '|': '\\textbar{}', '<': '\\textless{}', '>': '\\textgreater{}' };
+const tex = (s: string) => s.replace(/[\\#$%&_{}~^|<>]/g, (c) => TEX[c] ?? '\\' + c).replace(/\r?\n/g, ' ');
 export function toLatex(g: Grid, header: boolean): string {
   const spec = g.aligns.map((a) => (a === 'c' ? 'c' : a === 'r' ? 'r' : 'l')).join(' ');
   const row = (r: string[]) => '  ' + r.map(tex).join(' & ') + ' \\\\';

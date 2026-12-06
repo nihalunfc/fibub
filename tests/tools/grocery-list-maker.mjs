@@ -1,6 +1,8 @@
 // #T1160 Grocery list maker
+import { aisleOf } from '../../src/lib/everyday/grocery.ts';
 export const path = '/everyday/grocery-list-maker/';
 export default async ({ page, check, BASE }) => {
+  check(['Apples', 'Grapes', 'Oranges', 'Limes'].every((x) => aisleOf(x) === 'Produce') && aisleOf('Sausages') === 'Meat and fish', 'grocery-list-maker: plurals ending in -es after an e (apples, grapes) find their aisle');
   await page.goto(`${BASE}/everyday/grocery-list-maker/`); await page.waitForTimeout(400);
   await page.evaluate(() => localStorage.removeItem('fibub-grocery-v1'));
   await page.fill('.glm .glm-in', '2 milk, bread, tomatoes, 1 kg rice\nchicken x2\ntoothpaste, gizmo');
