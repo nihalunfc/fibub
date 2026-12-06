@@ -19,4 +19,8 @@ export default async (check) => {
   // New with the 390 nm UV chip article (Franken et al. 2026, Nat Commun): 4.2 mW at 390 nm.
   const u = S.photon(390e-9), pm = S.photon(780e-9);
   check('spectrum: 390 nm is UV at 3.17908 eV, 780 nm carries exactly half; 4.2 mW is 8.246e15 photons/s', S.bandOf(390e-9).id === 'uv' && Math.abs(u.eV - 3.179084) < 1e-5 && near(pm.eV * 2, u.eV, 1e-12) && Math.abs(4.2e-3 / u.E / 8.246e15 - 1) < 1e-3);
+  // New with the MERTIS article (Hiesinger et al. 2020, Space Sci Rev 216, 110): the 7-14 µm spectrometer and 7-40 µm
+  // radiometer band edges. Python with exact SI constants: 0.177120 eV, 0.0885602 eV, 0.0309961 eV.
+  check('spectrum: MERTIS band edges 7, 14 and 40 µm: 0.177120, 0.0885602, 0.0309961 eV, all infrared',
+    near(S.photon(7e-6).eV, 0.17712, 1e-5) && near(S.photon(14e-6).eV, 0.0885602, 1e-5) && near(S.photon(40e-6).eV, 0.0309961, 1e-5) && [7e-6, 14e-6, 40e-6].every((l) => S.bandOf(l).id === 'ir'));
 };
