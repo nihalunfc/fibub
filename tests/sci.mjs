@@ -10,6 +10,7 @@ import { propagate, monteCarlo } from '../src/lib/sci/uncertainty.ts';
 import { parse, variables, compile, splitName } from '../src/lib/sci/expr.ts';
 import { makeMap, traceLine, findMarkers } from '../src/lib/sci/digitize.ts';
 import { pngWithDpi, niceTicks } from '../src/lib/sci/plot.ts';
+import * as IP from '../src/lib/sci/inequality-plotter.ts';
 import * as BF from '../src/lib/sci/broken-functions.ts';
 import { Sim1 as PdeSim1, Sim2 as PdeSim2, kdvSoliton, heatModeDecay, burgersBreakTime } from '../src/lib/sci/pde-explorer.ts';
 
@@ -3806,6 +3807,32 @@ ORIGIN
   check('broken: scan finds poles of 1/x, 1/(x^2-4) and tan x', kinds('1/x') === 'pole' && kinds('1/(x^2-4)') === 'pole,pole' && kinds('tan(x)') === 'pole,pole,pole,pole');
   check('broken: scan finds the jump of x/abs(x) and no trouble in x^2 or abs(x)', kinds('x/abs(x)') === 'jump' && kinds('x^2') === '' && kinds('abs(x)') === '');
   check('broken: scan finds the NaN region of sqrt(x) and the wild spot of sin(1/x)', kinds('sqrt(x)') === 'nan' && kinds('sin(1/x)', -1, 1) === 'wild');
+}
+
+// Inequality plotter (#T1286)
+{
+  const sol = (t, mode = 'all') => { const S = IP.parseSystem(t); return IP.intervalText(IP.solve1D(S.items.map((it) => it.parts.map((p) => ({ h: (x) => p.h([x, 0]), strict: p.strict }))), mode).intervals); };
+  check('ineq: x^2 - 3x + 2 < 0 gives (1, 2)', sol('x^2 - 3x + 2 < 0') === '(1, 2)');
+  check('ineq: (x - 1)/(x + 2) >= 0 gives (-inf, -2) U [1, inf)', sol('(x - 1)/(x + 2) >= 0') === '(−∞, −2) ∪ [1, ∞)');
+  check('ineq: |x - 3| < 2 gives (1, 5) and x^2 < 2 gives (-sqrt2, sqrt2)', sol('abs(x - 3) < 2') === '(1, 5)' && sol('x^2 < 2') === '(−√2, √2)');
+  check('ineq: x^2 <= 0 gives {0}, x^2 + 1 < 0 gives empty, (x-1)^2 > 0 skips 1', sol('x^2 <= 0') === '{0}' && sol('x^2 + 1 < 0').startsWith('∅') && sol('(x - 1)^2 > 0') === '(−∞, 1) ∪ (1, ∞)');
+  check('ineq: chains and unions', sol('1 < x <= 5\nx^2 > 9') === '(3, 5]' && sol('x > 2\nx < -1', 'any') === '(−∞, −1) ∪ (2, ∞)');
+  check('ineq: sqrt(x - 1) < 2 gives [1, 5)', sol('sqrt(x - 1) < 2') === '[1, 5)');
+  const sys = IP.parseSystem('x + y <= 4\nx >= 0\ny >= 0\n2x + y <= 6'), lin = IP.linearSystem(sys, []), f = IP.feasible(lin);
+  const corners = f.vertices.map((p) => p.map(IP.pretty).join(',')).sort().join(' ');
+  check('ineq: factory LP has corners (0,0) (0,4) (2,2) (3,0) and area 7', corners === '0,0 0,4 2,2 3,0' && Math.abs(f.area - 7) < 1e-9 && f.bounded);
+  const o = IP.optimise(lin, f, 3, 2, true);
+  check('ineq: best corner for 3x + 2y is (2, 2) with value 10', o.kind === 'point' && Math.abs(o.value - 10) < 1e-9 && !o.sup);
+  const emp = IP.feasible(IP.linearSystem(IP.parseSystem('x + y < 0\nx + y > 1'), []));
+  check('ineq: contradictory lines give an empty region', emp.empty);
+  const wl = IP.linearSystem(IP.parseSystem('x >= 0\ny >= x'), []), wf = IP.feasible(wl);
+  check('ineq: x >= 0, y >= x is unbounded with no maximum of x + y', !wf.bounded && IP.optimise(wl, wf, 1, 1, true).kind === 'unbounded' && IP.optimise(wl, wf, 1, 1, false).kind === 'point');
+  const sl = IP.linearSystem(IP.parseSystem('x + y < 1\nx > 0\ny > 0'), []), sf = IP.feasible(sl), so = IP.optimise(sl, sf, 1, 1, true);
+  check('ineq: x + y < 1 with x, y > 0: the supremum 1 is flagged as not reached', Math.abs(so.value - 1) < 1e-9 && so.sup === true);
+  check('ineq: pretty prints fractions and roots', IP.pretty(7 / 3) === '7/3' && IP.pretty(-0.5) === '−1/2' && IP.pretty(Math.SQRT2) === '√2');
+  check('ineq: a curved inequality is not linear', IP.linearSystem(IP.parseSystem('x^2 + y < 1'), []) === null);
+  let msg = ''; try { IP.parseSystem('x + y'); } catch (e) { msg = e.message; }
+  check('ineq: text without < or > gives a friendly error', msg.includes('<'));
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);
