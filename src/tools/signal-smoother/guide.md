@@ -5,7 +5,7 @@ shelf: science
 code: T1297
 section: general-physics-lab-helpers
 title: "Signal smoother: Savitzky-Golay smoothing, baseline removal, derivatives and area under the curve for x,y data"
-seoTitle: "Signal smoother: free Savitzky-Golay filter and baseline removal"
+seoTitle: "Savitzky-Golay filter and baseline removal online"
 summary: "Clean up x,y data from an instrument: remove a baseline (polynomial through regions you pick, or asymmetric least squares), smooth with Savitzky-Golay, moving average or median, take first or second derivatives, normalise, and measure the area under the curve between two x values. See before and after, then download CSV, SVG or PNG."
 status: live
 ads: false

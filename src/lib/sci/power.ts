@@ -65,3 +65,52 @@ export function solveD(n: number, alpha: number, target: number, design: TDesign
   for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (powerT(n, m, alpha, design, sides) < target) lo = m; else hi = m; }
   return (lo + hi) / 2;
 }
+
+// ---- G*Power-style tests (noncentral F and chi-square, as G*Power 3.1 and R pwr) ----
+import { ibeta, chi2Cdf, fInv, chi2Inv } from '../stats/dist.ts';
+
+/** Poisson-mixture sum Σ w_j·g(j) with w_j = Pois(j; λ/2), summed outward from the mode until the weights vanish. */
+function poisMix(lam: number, g: (j: number) => number): number {
+  const m = lam / 2;
+  if (m <= 0) return g(0);
+  const j0 = Math.floor(m), lw0 = -m + j0 * Math.log(m) - logGamma(j0 + 1);
+  let s = 0, w = Math.exp(lw0);
+  for (let j = j0; j < j0 + 100000; j++) { if (j > j0) w *= m / j; s += w * g(j); if (w < 1e-16 && j > m) break; }
+  w = Math.exp(lw0);
+  for (let j = j0 - 1; j >= 0; j--) { w *= (j + 1) / m; s += w * g(j); if (w < 1e-16) break; }
+  return s;
+}
+/** P(F' > f) for a noncentral F(d1, d2, λ). */
+export function ncfUpper(f: number, d1: number, d2: number, lam: number): number {
+  const x = (d1 * f) / (d1 * f + d2);
+  return poisMix(lam, (j) => 1 - ibeta(x, d1 / 2 + j, d2 / 2));
+}
+/** P(X' > c) for a noncentral chi-square(k, λ). */
+export function ncx2Upper(c: number, k: number, lam: number): number {
+  return poisMix(lam, (j) => 1 - chi2Cdf(c, k + 2 * j));
+}
+/** One-way ANOVA, fixed effects, omnibus: power with N in total, k groups, Cohen's f (G*Power: λ = f²N). */
+export function powerAnova(N: number, f: number, k: number, alpha = 0.05): number {
+  if (!(k >= 2) || !(N > k) || !(f > 0)) return NaN;
+  const d1 = k - 1, d2 = N - k;
+  return ncfUpper(fInv(1 - alpha, d1, d2), d1, d2, f * f * N);
+}
+/** Multiple regression, R² different from 0: power with N in total, u predictors, Cohen's f² (G*Power: λ = f²N). */
+export function powerRegression(N: number, f2: number, u: number, alpha = 0.05): number {
+  if (!(u >= 1) || !(N > u + 1) || !(f2 > 0)) return NaN;
+  const d2 = N - u - 1;
+  return ncfUpper(fInv(1 - alpha, u, d2), u, d2, f2 * N);
+}
+/** Chi-square test (goodness of fit or contingency table): power with N in total, df, Cohen's w (λ = w²N). */
+export function powerChisq(N: number, w: number, df: number, alpha = 0.05): number {
+  if (!(df >= 1) || !(N > 0) || !(w > 0)) return NaN;
+  return ncx2Upper(chi2Inv(1 - alpha, df), df, w * w * N);
+}
+/** Pearson correlation different from 0: power with n pairs (R pwr.r.test: Fisher z with the r/(2(n−1)) bias term). */
+export function powerCorr(n: number, r: number, alpha = 0.05, sides: 1 | 2 = 2): number {
+  r = Math.abs(r);
+  if (!(n > 3) || !(r > 0 && r < 1)) return NaN;
+  const t = tInv(1 - alpha / sides, n - 2), rc = Math.sqrt((t * t) / (t * t + n - 2));
+  const zr = Math.atanh(r) + r / (2 * (n - 1)), zrc = Math.atanh(rc), s = Math.sqrt(n - 3);
+  return sides === 1 ? normCdf((zr - zrc) * s) : normCdf((zr - zrc) * s) + normCdf((-zr - zrc) * s);
+}
