@@ -176,7 +176,7 @@
       if (!Array.isArray(j)) throw 0;
       tasks = j.filter((x: any) => x && typeof x.text === 'string').slice(0, 500).map((x: any, i: number) => ({
         id: 'i' + i + Date.now().toString(36), text: x.text.slice(0, 120), pri: [1, 2, 3].includes(x.pri) ? x.pri : 2,
-        due: /^\d{4}-\d{2}-\d{2}$/.test(x.due || '') ? x.due : '', tags: Array.isArray(x.tags) ? x.tags.filter((s: any) => typeof s === 'string').slice(0, 5) : [], done: !!x.done, at: +x.at || i,
+        due: /^\d{4}-\d{2}-\d{2}$/.test(x.due || '') ? x.due : '', tags: Array.isArray(x.tags) ? x.tags.filter((s: any) => typeof s === 'string').map((s: string) => s.toLowerCase().replace(/^#/, '').replace(/[^a-z0-9_-]/g, '')).filter(Boolean).slice(0, 5) : [], done: !!x.done, at: +x.at || i,
       }));
       $('.tl-err').textContent = ''; save(); render();
     } catch { $('.tl-err').textContent = 'That file is not a to-do file exported from this tool.'; }
