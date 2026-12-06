@@ -12,10 +12,10 @@ ads: false
 order: 3151
 icon: sliders
 works: offline
-updated: 2026-12-05
+updated: 2026-12-06
 related: [table-converter, csv-profiler, json-formatter]
 sources:
-  - "Markdown pipe-table syntax follows GitHub Flavored Markdown (github.github.com/gfm, tables extension), checked 2026-12-05; a pipe inside a cell is written as \\| and a line break as <br>. HTML and LaTeX are written by fibub (LaTeX uses the plain tabular environment and escapes # $ % & _ { } ~ ^ and backslash)."
+  - "Markdown pipe-table syntax follows GitHub Flavored Markdown (github.github.com/gfm, tables extension), checked 2026-12-05; a pipe inside a cell is written as \\| and a line break as <br>. HTML and LaTeX are written by fibub (LaTeX uses the plain tabular environment and escapes # $ % & _ { } ~ ^ | < > and backslash)."
 flow:
   - { icon: table, label: "Fill grid" }
   - { icon: sliders, label: "Align" }
