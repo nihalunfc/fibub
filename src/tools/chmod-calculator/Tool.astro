@@ -109,7 +109,7 @@ const bits = [['r', 'Read'], ['w', 'Write'], ['x', 'Execute']];
     if (w) {
       if (!/^[0-7]{3}$/.test(w)) return void (out('cm-um').textContent = 'Type three octal digits for the folder permissions you want, like 750.');
       const m = ~parseInt(w, 8) & 0o777; el('um').value = m.toString(8).padStart(3, '0');
-      out('cm-um').textContent = `Use umask ${m.toString(8).padStart(3, '0')}. New folders become ${w} and new files ${umaskFile(m).toString(8)} (files never get execute by default).`; return;
+      out('cm-um').textContent = `Use umask ${m.toString(8).padStart(3, '0')}. New folders become ${w} and new files ${umaskFile(m).toString(8).padStart(3, '0')} (files never get execute by default).`; return;
     }
     if (!/^[0-7]{3,4}$/.test(u)) return void (out('cm-um').textContent = 'Type the umask as 3 or 4 octal digits, like 022.');
     const v = parseInt(u, 8) & 0o777;

@@ -9,7 +9,7 @@ export default async ({ page, check, BASE }) => {
   await page.fill('.wfh [data-k="ca-w"]', '2000');
   check((await t('wfh-say')).includes('cannot be bigger'), 'work-from-home-expenses: work space bigger than home gives a message');
   await page.selectOption('.wfh [data-k="cty"]', 'uk');
-  check((await t('wfh-big')) === 'Tax relief estimate: £100.00' && (await t('wfh-work')).includes('£312.00') && (await t('wfh-work')).includes('£62.40'), 'work-from-home-expenses: UK 52 weeks x £6 = £312, relief £62.40; actual 500 gives £100');
+  check((await t('wfh-big')) === 'Tax relief estimate: £100.00' && (await t('wfh-work')).includes('£312.00') && (await t('wfh-work')).includes('£62.40') && (await t('wfh-warn')).includes('6 April 2026'), 'work-from-home-expenses: UK 52 weeks x £6 = £312, relief £62.40; actual 500 gives £100');
   await page.fill('.wfh [data-k="uk-a"]', '100');
   check((await t('wfh-work')).includes('flat rate gives more'), 'work-from-home-expenses: UK flat rate wins when actual costs are small');
   await page.selectOption('.wfh [data-k="cty"]', 'us');

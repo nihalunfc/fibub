@@ -158,7 +158,8 @@
       lines.push(`${c.name}: ${p} plants in ${n(a)} sq ft (${spacingText(c, method)})`);
     }
     sum.textContent = `Bed ${n(len)} x ${n(wid)} ft = ${n(total)} sq ft · ${plantsAll} plants`;
-    say.textContent = (used > total + 0.05 ? `You have given out ${n(used)} sq ft but the bed is ${n(total)} sq ft: reduce some areas. ` : used < total - 0.05 ? `${n(total - used)} sq ft of the bed is left empty. ` : '')
+    const tol = 0.05 * crops.length; // each shared area is rounded to 0.1 sq ft, so 3 crops in 32 sq ft give 10.7 x 3 = 32.1
+    say.textContent = (used > total + tol ? `You have given out ${n(used)} sq ft but the bed is ${n(total)} sq ft: reduce some areas. ` : used < total - tol ? `${n(total - used)} sq ft of the bed is left empty. ` : '')
       + (wid > 4.1 ? 'The bed is wider than 4 ft: you may not reach the middle without stepping in. ' : '')
       + (method === 'sqft' ? 'Plants per square = plants per 1 ft square times the area.' : 'Plants = area divided by (in-row gap times row gap).');
     // layout grid of 1 ft squares

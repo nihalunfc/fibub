@@ -12,6 +12,9 @@ export default async ({ page, check, BASE, OUT }) => {
   await page.fill('.cml [data-k="d"]', '2026-12-01'); await page.fill('.cml [data-k="o"]', '60000'); await page.fill('.cml [data-k="item"]', 'Air filter'); await page.fill('.cml [data-k="c"]', '30');
   await page.click('.cml-add');
   check((await page.locator('.cml-log tbody tr').count()) === 4 && (await row(3)).includes('80,000 km'), 'car-maintenance-log: added air filter at 60,000 -> next 80,000 km');
+  await page.fill('.cml [data-k="d"]', '2025-08-31'); await page.fill('.cml [data-k="o"]', '56000'); await page.fill('.cml [data-k="item"]', 'Tyre rotation'); await page.click('.cml-add');
+  check((await row(1)).includes('2026-02-28'), 'car-maintenance-log: tyre rotation 31 Aug 2025 + 6 months = 2026-02-28 (month end, not 3 March)');
+  await page.locator('.cml-log tbody tr', { hasText: '2025-08-31' }).locator('button').click();
   await page.fill('.cml [data-k="o"]', 'abc'); await page.click('.cml-add');
   check((await t('msg')).includes('odometer') && (await page.locator('.cml-log tbody tr').count()) === 4, 'car-maintenance-log: bad odometer gives a message');
   const dl = page.waitForEvent('download'); await page.click('.cml-csv'); const d = await dl;
