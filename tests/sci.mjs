@@ -12,6 +12,7 @@ import { makeMap, traceLine, findMarkers } from '../src/lib/sci/digitize.ts';
 import { pngWithDpi, niceTicks } from '../src/lib/sci/plot.ts';
 import * as SP from '../src/lib/sci/surface-plotter.ts';
 import * as NP from '../src/lib/sci/number-patterns.ts';
+import * as EA from '../src/lib/sci/equation-atlas.ts';
 
 import * as U from '../src/lib/learn/usa-math.ts';
 import { powerT, powerProp, solveN, surveyN } from '../src/lib/sci/power.ts';
@@ -3824,6 +3825,56 @@ ORIGIN
   const [sx, sy] = NP.sacks(4);
   check('numpat: Sacks spiral puts a perfect square on the positive x axis', Math.abs(sx - 2) < 1e-9 && Math.abs(sy) < 1e-9);
   const w = NP.digitWalk('0'); check('numpat: digit 0 is a step to the right', Math.abs(w.x[1] - 1) < 1e-12 && Math.abs(w.y[1]) < 1e-12);
+}
+
+
+// Equation atlas (#T1275): what kind of equation was typed?
+{
+  const typed = [
+ ['y = sin(x)','explicit'],['y = x^2 - 3x + 2','explicit'],['sin(x)/x','explicit'],['f(x) = e^(-x^2)','explicit'],
+ ['x^2 + y^2 = 4','implicit'],['x^3 + y^3 = 6xy','implicit'],['y^2 = x^3 - x','implicit'],
+ ['r = 1 + cos(theta)','polar'],['r = 2 sin(3θ)','polar'],
+ ['(cos(t), sin(t))','parametric2d'],['x = cos(t); y = sin(2t)','parametric2d'],['(cos t, sin t, t)','parametric3d'],
+ ['(sin(u)cos(v), sin(u)sin(v), cos(u))','param-surface'],
+ ['z = x^2 - y^2','graph3d'],['x^2 + y^2 + z^2 = 1','implicit3d'],
+ ['y > x^2','inequality'],['x^2 - 3x + 2 < 0','inequality'],['0 <= x <= 5','inequality'],
+ ['w = z^2 + 1','complex'],
+ ['F = (y, -x)','vector-field'],['F(x,y) = <x, y>','vector-field'],
+ ["y' = -2y",'ode'],["y'' + 4y = 0",'ode'],['dy/dx = x*y','ode'],['d^2y/dt^2 + sin(y) = 0','ode'],["x' = y; y' = -x",'ode-system'],
+ ['u_t = u_xx','pde'],['u_tt = 4 u_xx','pde'],['u_xx + u_yy = 0','pde'],['∂u/∂t = ∂²u/∂x²','pde'],
+ ['a_(n+1) = 2 a_n + 1','recurrence'],['x_(n+1) = r x_n (1 - x_n)','recurrence'],['F(n) = F(n-1) + F(n-2)','recurrence'],['a_n = n^2 + 1','sequence'],['(cos t, sin t, t)','parametric3d'],
+ ['sum 1/n^2, n=1..inf','series'],['Σ_{n=1}^{inf} 1/n','series'],
+ ['A x = lambda x','matrix'],['det(A - lambda I) = 0','matrix'],
+ ['x^2 - 5x + 6 = 0','equation1'],['x^5 - x - 1 = 0','equation1'],['cos(x) = x','equation1'],
+ ['2x + 3y = 5; x - y = 1','linear-system'],
+ ['x^2 + y^2 = z^2 in integers','diophantine'],['3x ≡ 2 (mod 7)','diophantine'],
+ ['f(x+y) = f(x) + f(y)','functional'],
+ ['dX = mu X dt + sigma X dW','sde'],
+ ["y'(t) = -y(t-1)",'delay'],['D^0.5 y = -y','fractional'],
+ ['z -> z^2 + c','iterated'],['y(x) = 1 + ∫ y(t) dt','integral-eq'],
+];
+  const wrong = typed.filter(([e, k]) => EA.classify(e).kind !== k).map(([e]) => e);
+  check(`atlas: ${typed.length} typed equations classified correctly (wrong: ${wrong.join(' | ') || 'none'})`, wrong.length === 0 && typed.length >= 40);
+  const C = EA.classify;
+  check('atlas: u_t = u_xx is parabolic, u_tt = 4u_xx hyperbolic, u_xx + u_yy = 0 elliptic', C('u_t = u_xx').label.includes('parabolic') && C('u_tt = 4 u_xx').label.includes('hyperbolic') && C('u_xx + u_yy = 0').label.includes('elliptic'));
+  check('atlas: discriminant sign decides hyperbolic (B^2-4AC = 13) or elliptic (4 - 12 < 0)', C('u_xx - u_yy + 3 u_xy = 0').label.includes('hyperbolic') && C('3 u_xx + 2 u_xy + u_yy = 0').label.includes('elliptic'));
+  check('atlas: Burgers is nonlinear second order; KdV is order 3', C('u_t + u u_x = 0.1 u_xx').label.includes('nonlinear') && C('u_t + 6 u u_x + u_xxx = 0').label === 'PDE, order 3');
+  check("atlas: y' = -2y is first order linear; y'' + sin(y) = 0 is second order nonlinear", C("y' = -2y").label === 'ODE, order 1, linear' && C("y'' + sin(y) = 0").label === 'ODE, order 2, nonlinear');
+  check("atlas: y''' - y = x is order 3 linear with a forcing term", C("y''' - y = x").label === 'ODE, order 3, linear' && C("y''' - y = x").facts.join(' ').includes('forcing'));
+  check('atlas: x^2 - 5x + 6 = 0 finds roots 2 and 3', C('x^2 - 5x + 6 = 0').facts.join(' ').includes('2, 3'));
+  check('atlas: x^5 - x - 1 = 0 mentions Abel and Ruffini; a quadratic does not', C('x^5 - x - 1 = 0').facts.join(' ').includes('Abel') && !C('x^2 - x - 1 = 0').facts.join(' ').includes('Abel'));
+  check('atlas: x + 1 = x is a contradiction and x = x an identity', C('x + 1 = x').label.includes('no solution') && C('x = x').label.includes('identity'));
+  check('atlas: x^2 - 3x + 2 < 0 has solution (1, 2); 0 <= x <= 5 starts at 0', C('x^2 - 3x + 2 < 0').facts[0].includes('(1.005, 1.995)') && C('0 <= x <= 5').facts[0].includes('(0'));
+  check('atlas: 2x + 3y = 5; x - y = 1 solves to x = 1.6, y = 0.6', C('2x + 3y = 5; x - y = 1').facts.join(' ').includes('x = 1.6, y = 0.6'));
+  check('atlas: sum 1/n^2 settles near 1.64; harmonic series keeps moving', C('sum 1/n^2, n=1..inf').facts.join(' ').includes('settle near 1.6399') && C('sum 1/n, n=1..inf').facts.join(' ').includes('still moving'));
+  check('atlas: Fibonacci recurrence is order 2 linear; logistic map goes to Chaos explorer', C('F(n) = F(n-1) + F(n-2)').label.includes('order 2, linear') && C('x_(n+1) = r x_n (1 - x_n)').tool.id === 'chaos-explorer');
+  check('atlas: first order ODE goes to the slope field, second order to the ODE solver', C("y' = x - y").tool.id === 'slope-field' && C("y'' + y = 0").tool.id === 'ode-solver');
+  check('atlas: unreadable or empty input gives a message, never a throw', ['', 'sin(', 'y =', 'hello world', '((', '1/'].every((e) => { const r = C(e); return typeof r.label === 'string' && r.facts.length > 0 && r.preview === undefined; }));
+  check('atlas: curve previews have points', ['y = sin(x)', 'x^2 + y^2 = 4', 'r = 1 + cos(theta)', '(cos(t), sin(2t))'].every((e) => { const r = C(e); return r.preview?.kind === 'curves' && r.preview.pieces[0].pts.length > 0; }));
+  check('atlas: SDE preview has six paths', C('dX = mu X dt + sigma X dW').preview.ys.length === 6);
+  check('atlas: every family and every alternative points at a known tool, ids are unique', EA.FAMILIES.every((f) => EA.TOOLS[f.tool] && (!f.alt || EA.TOOLS[f.alt]) && EA.GROUPS.includes(f.group)) && new Set(EA.FAMILIES.map((f) => f.id)).size === EA.FAMILIES.length && EA.FAMILIES.length >= 40);
+  check('atlas: every family example classifies to something readable', EA.FAMILIES.every((f) => { const r = C(f.try); return r.kind !== 'unknown' && r.alt.every(Boolean); }));
+  check('atlas: tool addresses follow /science/<id>/', EA.toolUrl('surface-plotter') === '/science/surface-plotter/' && typed.every(([e]) => { const r = C(e); return !r.tool || r.tool.name; }));
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);
