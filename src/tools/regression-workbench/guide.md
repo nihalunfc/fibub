@@ -12,7 +12,7 @@ order: 561
 icon: chart
 works: offline
 updated: 2026-11-16
-related: [distribution-explorer, calibration-curve, plot-maker, data-cleaner, sample-size, hypothesis-tests, time-series-analyser, experiment-design, bootstrap-permutation, curve-fitter, regression-ols-iv-panel, csv-profiler]
+related: [distribution-explorer, calibration-curve, plot-maker, data-cleaner, sample-size, hypothesis-tests, time-series-analyser, experiment-design, bootstrap-permutation, curve-fitter, regression-ols-iv-panel, csv-profiler, anova-calculator]
 sources:
   - "Methods: least squares by Householder QR; logistic regression by iteratively reweighted least squares; standard textbook formulas for leverage, studentized residuals, Cook's distance, VIF and Durbin–Watson."
   - "Checked against statsmodels 0.15.0 (OLS, Logit, GLM Binomial influence, variance_inflation_factor, get_prediction) on all three examples, and against 60-digit mpmath for a badly conditioned degree-5 polynomial."

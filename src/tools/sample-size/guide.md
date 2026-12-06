@@ -12,7 +12,7 @@ order: 10
 icon: sigma
 works: offline
 updated: 2026-11-08
-related: [uncertainty-calculator, plot-maker, dose-response]
+related: [uncertainty-calculator, plot-maker, dose-response, anova-calculator]
 sources:
   - "Methods: as in R's power.t.test and power.prop.test."
 flow:

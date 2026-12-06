@@ -1,0 +1,135 @@
+---
+// #T1291 P-value adjuster: corrects a list of p-values for multiple testing (FWER and FDR methods).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax pa">
+  <div class="ax-card">
+    <h2>1. Your p-values</h2>
+    <label>One p-value per line. Add a name (gene, test, outcome) in another column if you like, with a tab, comma or semicolon in between.
+      <textarea class="pa-data" rows="9" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".pa-data" maxCols={6} maxRows={200000} />
+    <p class="ax-help">Values like <code>&lt;0.001</code> or <code>p=0.03</code> are read. A header row is skipped. Lines without a p-value between 0 and 1 are left out and counted.</p>
+    <p class="ax-err pa-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Method</h2>
+    <div class="ax-grid">
+      <label>Correction <select class="pa-method"></select></label>
+      <label>Significance level α <input class="pa-alpha" inputmode="decimal" value="0.05" /></label>
+      <label class="pa-lam-l" hidden>λ for the share of true nulls <input class="pa-lambda" inputmode="decimal" value="0.5" /></label>
+      <label>Order <select class="pa-order"><option value="orig">As entered</option><option value="sorted">Smallest p first</option></select></label>
+    </div>
+    <p class="ax-help pa-line"></p>
+  </div>
+
+  <div class="ax-card pa-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big pa-big"></p>
+    <p class="pa-say"></p>
+    <dl class="ax-facts pa-facts"></dl>
+    <div class="ax-scroll"><table class="pa-tab"><thead><tr><th>#</th><th>Name</th><th class="r">Raw p</th><th class="r">Adjusted p</th><th>At α</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help pa-more" hidden></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small pa-copy">Copy table</button>
+      <button type="button" class="btn secondary small pa-csv">Download CSV (all rows, all methods)</button>
+    </div>
+    <h3>All methods side by side</h3>
+    <div class="ax-scroll"><table class="pa-cmp"><thead><tr><th>Method</th><th>Controls</th><th class="r">Significant</th></tr></thead><tbody></tbody></table></div>
+    <Downloads />
+  </div>
+
+  <details class="ax-card pa-why">
+    <summary><strong>Which one should I use? FWER or FDR in plain words</strong></summary>
+    <p><strong>Family-wise error rate (FWER)</strong> is the chance of making even one false positive among all your tests. Bonferroni, Holm, Šidák, Hochberg and Hommel control it. Use these when a single false claim is costly, for example a handful of pre-planned comparisons in a trial.</p>
+    <p><strong>False discovery rate (FDR)</strong> is the expected share of your "hits" that are false. Benjamini-Hochberg, Benjamini-Yekutieli and Storey's q-value control it. Use these when you screen hundreds or thousands of things (genes, metabolites, voxels) and can live with a small, known share of false leads that you will follow up.</p>
+    <p>Rule of thumb: a few tests, FWER with Holm. Many tests, FDR with Benjamini-Hochberg. Benjamini-Yekutieli if tests may be negatively related. Adjusted p-values can be compared straight to α, so you never need to change α yourself.</p>
+  </details>
+</div>
+
+<style is:inline>
+  .pa .pa-say { margin: 8px 0 0; }
+  .pa h3 { margin: 16px 0 6px; font-size: 15px; }
+  .pa td.pa-sig { font-weight: 650; }
+  .pa td.pa-name { max-width: 14em; overflow-wrap: anywhere; }
+  .pa .pa-why summary { cursor: pointer; padding: 4px 0; }
+  .pa .pa-why p { margin: 10px 0 0; font-size: 15px; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import { METHODS, parse, run, adjust, type Method } from '../../lib/sci/p-value-adjuster';
+  import { save, wireDownloads, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pa')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const EXAMPLE = 'Gene\tp\nBRCA1\t0.0004\nTP53\t0.0120\nMYC\t0.0450\nEGFR\t0.0016\nKRAS\t0.0310\nPTEN\t0.2100\nAKT1\t0.0380\nCDK4\t0.5200\nRB1\t0.0070\nVEGFA\t0.8100\nMTOR\t0.0290\nNOTCH1\t0.3300';
+  const box = q<HTMLTextAreaElement>('.pa-data');
+  box.value = EXAMPLE;
+  const msel = q<HTMLSelectElement>('.pa-method');
+  for (const kind of ['FWER', 'FDR'] as const) {
+    const g = document.createElement('optgroup'); g.label = kind === 'FWER' ? 'Family-wise error rate (FWER)' : 'False discovery rate (FDR)';
+    for (const m of METHODS.filter((x) => x.kind === kind)) { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; if (m.id === 'bh') o.selected = true; g.append(o); }
+    msel.append(g);
+  }
+  let report: Section[] = [], tableText = '', csvText = '';
+  const f4 = (v: number) => (v === 0 ? '0' : v < 0.0001 ? v.toExponential(2) : String(+v.toPrecision(4)));
+
+  function calc() {
+    const err = q('.pa-err'); err.hidden = true;
+    const method = msel.value as Method, def = METHODS.find((m) => m.id === method)!;
+    q('.pa-line').textContent = `${def.kind}: ${def.line}`;
+    q('.pa-lam-l').hidden = method !== 'storey';
+    try {
+      const alpha = Number(q<HTMLInputElement>('.pa-alpha').value.replace(',', '.')), lambda = Number(q<HTMLInputElement>('.pa-lambda').value.replace(',', '.'));
+      if (!(alpha > 0 && alpha < 1)) throw new Error('Significance level α must be between 0 and 1, for example 0.05.');
+      const parsed = parse(box.value);
+      if (!parsed.items.length) throw new Error('Paste at least one p-value (a number between 0 and 1), one per line.');
+      const r = run(parsed.items, method, alpha, lambda);
+      q('.pa-out').hidden = false;
+      const m = r.rows.length, rawSig = r.rows.filter((x) => x.p <= alpha).length;
+      q('.pa-big').textContent = `${r.nSig} of ${m} significant after ${def.name} (${rawSig} before)`;
+      const lost = rawSig - r.nSig;
+      q('.pa-say').textContent = `At α = ${alpha}, ${rawSig} raw p-value${rawSig === 1 ? ' is' : 's are'} below α. After ${def.name} correction ${r.nSig} ${r.nSig === 1 ? 'stays' : 'stay'} significant${lost > 0 ? `, so ${lost} ${lost === 1 ? 'was' : 'were'} likely a chance result` : ''}. ${def.kind === 'FDR' ? `Expect about ${sig(alpha * 100, 2)} % of the ${r.nSig} hits to be false.` : `The chance of even one false positive among all ${m} tests is kept at or below ${sig(alpha * 100, 2)} %.`}`;
+      const facts: [string, string][] = [['Tests', String(m)], ['Smallest raw p', f4(Math.min(...r.rows.map((x) => x.p)))], ['Smallest adjusted p', f4(Math.min(...r.rows.map((x) => x.adj)))]];
+      if (r.pi0 !== undefined) facts.push(['π0 (share of true nulls)', sig(r.pi0, 3)]);
+      if (parsed.skipped) facts.push(['Lines left out', String(parsed.skipped)]);
+      q('.pa-facts').replaceChildren(...facts.map(([k, v]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); return d; }));
+      let idx = r.rows.map((_, i) => i);
+      if (q<HTMLSelectElement>('.pa-order').value === 'sorted') idx.sort((a, b) => r.rows[a].p - r.rows[b].p || a - b);
+      const SHOW = 500, body = q('.pa-tab tbody'); body.replaceChildren();
+      for (const i of idx.slice(0, SHOW)) {
+        const x = r.rows[i], tr = body.insertRow();
+        [String(i + 1), x.label, f4(x.p), f4(x.adj), x.sig ? 'Significant' : 'No'].forEach((t, c) => { const td = tr.insertCell(); td.textContent = t; if (c === 1) td.className = 'pa-name'; if (c >= 2 && c <= 3) td.className = 'r'; if (c === 4 && x.sig) td.className = 'pa-sig'; });
+      }
+      const more = q('.pa-more'); more.hidden = idx.length <= SHOW; more.textContent = `Showing the first ${SHOW} of ${idx.length} rows. The CSV has them all.`;
+      // Every method side by side
+      const cmp = q('.pa-cmp tbody'); cmp.replaceChildren();
+      const all: Record<string, number[] | string> = {};
+      for (const md of METHODS) {
+        let cell: string, adjAll: number[] | string;
+        try { const ad = adjust(parsed.items.map((x) => x.p), md.id, lambda); adjAll = ad; cell = String(ad.filter((v) => v <= alpha).length); } catch (e) { adjAll = ''; cell = 'n/a'; }
+        all[md.id] = adjAll;
+        const tr = cmp.insertRow(); [md.name, md.kind, cell].forEach((t, c) => { const td = tr.insertCell(); td.textContent = t; if (c === 2) td.className = 'r'; });
+        if (md.id === method) tr.style.fontWeight = '650';
+      }
+      const rows = idx.map((i) => [String(i + 1), r.rows[i].label, f4(r.rows[i].p), f4(r.rows[i].adj), r.rows[i].sig ? 'Significant' : 'No']);
+      tableText = ['#\tName\tRaw p\tAdjusted p\tAt α', ...rows.map((x) => x.join('\t'))].join('\n');
+      csvText = csv([['Name', 'Raw p', ...METHODS.map((md) => md.name + ' adjusted p'), `Significant (${def.name}, α=${alpha})`], ...parsed.items.map((x, i) => [x.label, x.p, ...METHODS.map((md) => (Array.isArray(all[md.id]) ? (all[md.id] as number[])[i] : '')), r.rows[i].sig ? 'yes' : 'no'])]);
+      report = [
+        { title: `${def.name} correction`, text: [q('.pa-big').textContent!, q('.pa-say').textContent!], facts, note: 'Adjusted p-values are compared directly with α. Methods as in R p.adjust; Storey q-values with a fixed λ.' },
+        { title: `Table (${Math.min(idx.length, 200)} of ${idx.length} rows)`, table: { head: ['#', 'Name', 'Raw p', 'Adjusted p', 'At α'], rows: rows.slice(0, 200), align: ['l', 'l', 'r', 'r', 'l'] } },
+        { title: 'All methods side by side', table: { head: ['Method', 'Controls', 'Significant'], rows: METHODS.map((md, i) => [md.name, md.kind, (cmp.rows[i].cells[2].textContent ?? '')]), align: ['l', 'l', 'r'] } },
+      ];
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.pa-out').hidden = true; report = []; }
+  }
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 200); });
+  root.addEventListener('change', () => calc());
+  q('.pa-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(tableText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy table'), 1500); });
+  q('.pa-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'adjusted-p-values.csv', 'text/csv'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Multiple-testing correction', subtitle: q('.pa-big').textContent ?? '', file: 'p-value-adjuster', sections: report }));
+  calc();
+</script>
