@@ -1,0 +1,722 @@
+// Equation atlas: reads a typed equation and says what kind it is (curve, surface, inequality, ODE, PDE,
+// recurrence, series, matrix problem ...), with the details that matter (order, linear or not, type of PDE),
+// the right fibub tool, and small preview data. Plain TypeScript, no DOM, no eval.
+import { parse, variables, compile, ExprError, type Node } from './expr.ts';
+import { readCurve, sampleExplicit, sampleParametric, samplePolar, contour, constant, type Piece } from './grapher.ts';
+
+export type Kind =
+  | 'explicit' | 'implicit' | 'polar' | 'parametric2d' | 'parametric3d' | 'param-surface' | 'graph3d' | 'implicit3d'
+  | 'inequality' | 'complex' | 'vector-field' | 'ode' | 'ode-system' | 'pde' | 'recurrence' | 'sequence' | 'series'
+  | 'matrix' | 'equation1' | 'linear-system' | 'system' | 'diophantine' | 'functional' | 'integral-eq' | 'delay'
+  | 'sde' | 'fractional' | 'iterated' | 'limit' | 'integral' | 'unknown';
+
+export type Tool = { id: string; name: string; live: boolean };
+/** fibub tools by id. live = built on main already; the rest are being built in other branches (links by address only). */
+export const TOOLS: Record<string, Tool> = {
+  'function-grapher': { id: 'function-grapher', name: 'Graphing calculator', live: true },
+  'ode-solver': { id: 'ode-solver', name: 'ODE solver', live: true },
+  'slope-field': { id: 'slope-field', name: 'Slope field', live: true },
+  'chaos-explorer': { id: 'chaos-explorer', name: 'Chaos explorer', live: true },
+  'fractal-explorer': { id: 'fractal-explorer', name: 'Fractal explorer', live: true },
+  'fourier-visualiser': { id: 'fourier-visualiser', name: 'Fourier visualiser', live: true },
+  'matrix-transform': { id: 'matrix-transform', name: 'Matrix transform', live: true },
+  'matrix-calculator': { id: 'matrix-calculator', name: 'Matrix calculator', live: true },
+  'number-theory-toolkit': { id: 'number-theory-toolkit', name: 'Number theory toolkit', live: true },
+  'numerical-methods': { id: 'numerical-methods', name: 'Numerical methods teacher', live: true },
+  'poincare-disk': { id: 'poincare-disk', name: 'Hyperbolic geometry drawer', live: true },
+  'distribution-explorer': { id: 'distribution-explorer', name: 'Probability distribution explorer', live: true },
+  'cellular-automata': { id: 'cellular-automata', name: 'Cellular automata explorer', live: true },
+  'agent-based-models': { id: 'agent-based-models', name: 'Agent-based model playground', live: true },
+  'sequence-explorer': { id: 'sequence-explorer', name: 'Sequence explorer', live: true },
+  'symbolic-algebra': { id: 'symbolic-algebra', name: 'Symbolic algebra', live: true },
+  'limit-zoom': { id: 'limit-zoom', name: 'Limit zoom', live: true },
+  'riemann-sums': { id: 'riemann-sums', name: 'Riemann sums', live: true },
+  'inequality-shader': { id: 'inequality-shader', name: 'Inequality shader', live: true },
+  'field-line-plotter': { id: 'field-line-plotter', name: 'Field lines', live: true },
+  'vector-lab-3d': { id: 'vector-lab-3d', name: '3D vector lab', live: true },
+  'complex-plotter': { id: 'complex-plotter', name: 'Complex plotter', live: false },
+  'vector-field-plotter': { id: 'vector-field-plotter', name: 'Vector field plotter', live: false },
+  'pde-explorer': { id: 'pde-explorer', name: 'PDE explorer', live: false },
+  'surface-plotter': { id: 'surface-plotter', name: '3D surfaces', live: false },
+  'series-lab': { id: 'series-lab', name: 'Series lab', live: false },
+  'broken-functions': { id: 'broken-functions', name: 'Broken functions', live: false },
+  'number-patterns': { id: 'number-patterns', name: 'Number patterns', live: false },
+  'special-functions': { id: 'special-functions', name: 'Special functions', live: false },
+  'eigen-visualiser': { id: 'eigen-visualiser', name: 'Eigen visualiser', live: false },
+  'tensor-fields': { id: 'tensor-fields', name: 'Tensor fields', live: false },
+};
+export const toolUrl = (id: string) => `/science/${id}/`;
+
+export type Pt = [number, number];
+export type Preview =
+  | { kind: 'curves'; pieces: { pts: Piece[]; ci: number }[]; window: [number, number, number, number]; marks: Pt[]; shade?: [number, number][]; note: string }
+  | { kind: 'field'; arrows: [number, number, number, number][]; window: [number, number, number, number]; note: string }
+  | { kind: 'series'; xs: number[]; ys: number[][]; labels: string[]; xlabel: string; ylabel: string; note: string; phase?: boolean }
+  | { kind: 'region'; w: number; h: number; cells: Uint8Array; window: [number, number, number, number]; note: string };
+
+export type Result = {
+  kind: Kind;
+  label: string;          // "ODE, second order, linear"
+  facts: string[];        // plain-English facts
+  tool: Tool | null;
+  alt: Tool[];            // other useful tools
+  toolNote?: string;
+  preview?: Preview;
+  eq: string;             // the equation as read, tidied
+  error?: string;         // something we could read but not fully (friendly)
+};
+
+// ---------- text helpers ----------
+const SUPER: Record<string, string> = { '²': '^2', '³': '^3', '⁴': '^4' };
+/** Tidy unicode and spacing so the patterns below see plain text. */
+export function tidy(s: string): string {
+  return s.trim().replace(/[−–—]/g, '-').replace(/[×·∙⋅]/g, '*').replace(/÷/g, '/').replace(/[²³⁴]/g, (c) => SUPER[c]).replace(/θ/g, 'theta').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/∞/g, 'inf').replace(/λ/g, 'lambda').replace(/′/g, "'").replace(/″/g, "''").replace(/[“”]/g, '"').replace(/\b(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|exp|ln|log|sqrt|abs)\s+(?!\()([A-Za-z0-9.]+)/gi, '$1($2)').replace(/(?<![A-Za-z_])([xyz]{2,3})(?![A-Za-z0-9_])/g, (m) => m.split('').join('*')).replace(/\s+/g, ' ');
+}
+const parseOr = (s: string): Node | null => { try { return parse(s); } catch { return null; } };
+const topSplitChar = (s: string, chs: string): string[] => {
+  const out: string[] = []; let depth = 0, last = 0;
+  for (let i = 0; i < s.length; i++) { const c = s[i]; if ('([{<'.includes(c) && c !== '<') depth++; else if (')]}'.includes(c)) depth--; else if (chs.includes(c) && depth === 0) { out.push(s.slice(last, i)); last = i + 1; } }
+  out.push(s.slice(last)); return out.map((x) => x.trim()).filter((x) => x.length);
+};
+const hasName = (n: Node, names: (v: string) => boolean): boolean => variables(n).some(names);
+
+/** Degree analysis: is the expression linear in the "unknown" symbols? Also whether every term contains one. */
+type Lin = { linear: boolean; has: boolean };
+function lin(n: Node, isU: (v: string) => boolean): Lin {
+  switch (n.t) {
+    case 'num': return { linear: true, has: false };
+    case 'var': return { linear: true, has: isU(n.name) };
+    case 'neg': return lin(n.a, isU);
+    case 'fn': { const a = n.args.map((x) => lin(x, isU)); return { linear: !a.some((x) => x.has), has: a.some((x) => x.has) }; }
+    case 'bin': {
+      const a = lin(n.a, isU), b = lin(n.b, isU);
+      if (n.op === '+' || n.op === '-') return { linear: a.linear && b.linear, has: a.has || b.has };
+      if (n.op === '*') return { linear: a.linear && b.linear && !(a.has && b.has), has: a.has || b.has };
+      if (n.op === '/') return { linear: a.linear && !b.has, has: a.has };
+      // ^
+      if (!a.has && !b.has) return { linear: true, has: false };
+      if (a.has && !b.has && n.b.t === 'num' && n.b.v === 1) return a;
+      return { linear: false, has: true };
+    }
+  }
+}
+/** Additive terms of an expression (flattening + and -). */
+function terms(n: Node, out: Node[] = []): Node[] {
+  if (n.t === 'bin' && (n.op === '+' || n.op === '-')) { terms(n.a, out); terms(n.b, out); } else out.push(n);
+  return out;
+}
+const sub = (a: Node, b: Node): Node => ({ t: 'bin', op: '-', a, b });
+
+/** Numeric helper: value of an expression with every free name set from `val` (default `base`). */
+function evaluator(n: Node, names: string[]) { const f = compile(n, names); return (val: Record<string, number>, base: number) => f(names.map((k) => (k in val ? val[k] : base))); }
+/** Coefficient of the symbol `name` in a (nearly) linear expression, at base point `base`. */
+function coeff(n: Node, names: string[], name: string, base: number): number {
+  const f = evaluator(n, names), h = 1;
+  return (f({ [name]: base + h }, base) - f({ [name]: base - h }, base)) / (2 * h);
+}
+function jacobiSym(M: number[][]): number[] {
+  const n = M.length, A = M.map((r) => r.slice());
+  for (let sweep = 0; sweep < 40; sweep++) {
+    let off = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += A[i][j] ** 2; if (off < 1e-24) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      if (Math.abs(A[p][q]) < 1e-14) continue;
+      const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++) { const kp = A[k][p], kq = A[k][q]; A[k][p] = c * kp - s * kq; A[k][q] = s * kp + c * kq; }
+      for (let k = 0; k < n; k++) { const pk = A[p][k], qk = A[q][k]; A[p][k] = c * pk - s * qk; A[q][k] = s * pk + c * qk; }
+    }
+  }
+  return A.map((r, i) => r[i]);
+}
+
+const ARROW = /(->|→|↦|\\to\b|maps to)/;
+const CMP = /(<=|>=|<|>|≠|!=)/;
+const R = (kind: Kind, label: string, facts: string[], tool: string | null, alt: string[], eq: string, extra: Partial<Result> = {}): Result => ({ kind, label, facts, tool: tool ? TOOLS[tool] : null, alt: alt.map((a) => TOOLS[a]), eq, ...extra });
+
+// ---------- the classifier ----------
+export function classify(input: string): Result {
+  lastPreviewError = '';
+  const r = classifyInner(input);
+  if (!r.preview && lastPreviewError && ['explicit', 'implicit', 'polar', 'parametric2d'].includes(r.kind)) r.facts = [...r.facts, `No preview could be drawn: ${lastPreviewError}.`];
+  return r;
+}
+function classifyInner(input: string): Result {
+  const raw = input.trim();
+  if (!raw) return R('unknown', 'Nothing typed yet', ['Type an equation, such as y = sin(x), x^2 + y^2 = 4, y\' = -2y or u_t = u_xx.'], null, [], '');
+  const s = tidy(raw), low = s.toLowerCase();
+  const eqs = topSplitChar(s, ';\n').length > 1 ? topSplitChar(s, ';\n') : [s];
+
+  // --- series, limits, integrals ---
+  if (/^(sum|Σ|∑|\\sum)/i.test(s) || /\bsum\s*\(/i.test(s)) return series(s);
+  if (/^lim\b/i.test(s) || /\blimit\b/i.test(low)) return R('limit', 'A limit', ['A limit asks what a function approaches. Zoom in on the point to watch the values settle (or refuse to).'], 'limit-zoom', ['function-grapher'], s);
+  if (/(∫|\bintegral\b|\bint\s*\()/i.test(s)) {
+    if (/=/.test(s) && /\by\s*\(|\bu\s*\(|\bphi\s*\(/i.test(s)) return R('integral-eq', 'Integral equation', ['The unknown function sits inside an integral. Fredholm equations have fixed limits; Volterra equations have a variable upper limit.', 'They are usually solved numerically, or by turning them into differential equations or by iteration.'], 'numerical-methods', ['function-grapher'], s);
+    return R('integral', 'An integral', ['An integral is an area under a curve. Slide the number of slices to see the sum converge.'], 'riemann-sums', ['numerical-methods', 'symbolic-algebra'], s);
+  }
+  // --- number theory ---
+  if (/\b(mod|modulo)\b|≡|\bcongruent\b/i.test(s) || /\b(integers?|diophantine|in z)\b|ℤ/i.test(s) || /\b(lattice|whole numbers?|natural numbers?)\b/i.test(low)) return R('diophantine', 'Diophantine equation or congruence', ['Only whole-number solutions count. Solutions are lattice points, not curves, and there may be none, finitely many or infinitely many.', 'Linear ones (ax + by = c) are solved with the extended Euclid algorithm; others need cleverness, and Hilbert\'s tenth problem shows no general method exists.'], 'number-theory-toolkit', ['number-patterns'], s);
+  // --- stochastic ---
+  if (/\bd\s*[WB]\b|\bd[WB]_?t?\b|wiener|brownian/i.test(s) && /\bd[A-Za-z]\s*=|\bd[A-Za-z]_?t?\s*=/.test(s)) return sde(s);
+  // --- matrices ---
+  if (/\[\s*\[|\bmatrix\b|\beigen|\bdet\s*\(|\bdet\b|\\begin\{[pb]matrix\}/i.test(s) || /^[A-Z]\s*\*?\s*[xv]\s*=\s*(lambda|[a-z]\s*\*?\s*[xv]|b|0)\s*\*?\s*[xv]?\s*$/.test(s) || /^\(?\s*[A-Z]\s*-\s*(lambda|l)\s*\*?\s*I\s*\)?\s*\*?\s*[xv]?\s*=\s*0$/.test(s)) return matrix(s);
+  // --- delay, fractional, iterated maps, recurrences ---
+  const frac = fractional(s); if (frac) return frac;
+  if (ARROW.test(s) && !/<=|>=/.test(s)) return iterated(s);
+  // --- derivatives: PDE and ODE ---
+  const pde = pdeOf(eqs.length === 1 ? s : eqs[0]); if (pde) return pde;
+  if (hasDerivative(s)) return odeOf(eqs);
+  const rec = recurrence(s); if (rec) return rec;
+  // --- vector fields and parametric tuples ---
+  const tup = tuple(s); if (tup) return tup;
+  // --- inequalities (before equality parsing) ---
+  if (CMP.test(s.replace(/->/g, ''))) return inequality(eqs);
+  // --- several equations ---
+  if (eqs.length > 1) return system(eqs);
+  // --- functional equations ---
+  if (/=/.test(s) && /\b[fgh]\s*\(\s*(?:[^()]*[-+*/^][^()]*|[fgh]\s*\([^)]*\))\s*\)/.test(s) && /\b[fgh]\s*\(/.test(s.split('=')[1] ?? '') && !/\b[fgh]\s*\(\s*(x|t)\s*\)\s*=\s*[^fgh]*$/.test(s)) return R('functional', 'Functional equation', ['The unknown is a whole function, constrained by how it behaves under shifts, scalings or compositions (for example f(x + y) = f(x) + f(y) forces f(x) = cx for continuous f).', 'There is no general method. Test candidate functions by plotting both sides.'], 'function-grapher', ['broken-functions'], s);
+  return equation(s);
+}
+
+// ---------- plain equations and curves ----------
+const GREEK = new Set(['theta', 'lambda', 'mu', 'sigma', 'alpha', 'beta', 'gamma', 'omega', 'rho', 'tau', 'delta', 'phi', 'epsilon', 'eps', 'nu', 'kappa', 'eta', 'zeta', 'psi', 'chi', 'xi', 'inf']);
+const letters = (n: Node) => variables(n).filter((v) => v !== 'e');
+function equation(s0: string): Result {
+  let s = s0;
+  const parts = topSplitChar(s, '=');
+  if (parts.length > 2) return R('unknown', 'More than one = sign', ['Use one = sign per equation, or separate several equations with a semicolon.'], null, [], s0, { error: 'More than one = sign' });
+  if (s.includes('=') && (parts.length < 2 || !parts[0].trim())) return R('unknown', 'Something is missing', ['One side of the = sign is empty. Write something on both sides, like y = x^2.'], null, [], s0, { error: 'empty side' });
+  let lhs = parts[0] ?? '', rhs = parts[1] ?? null;
+  // x(t) = ..., y(t) = ...  is handled in system(); here single sides
+  const L = parseOr(lhs.replace(/^\s*\w\s*\(\s*\w+\s*\)\s*$/, (m) => m)), Rn = rhs === null ? null : parseOr(rhs);
+  if (!L || (rhs !== null && !Rn)) {
+    try { parse(rhs === null ? lhs : (!L ? lhs : rhs)); } catch (e: any) { return R('unknown', 'Could not read this', [`${e instanceof ExprError ? e.message : 'Something in the formula is not understood'}. Use * between letters, brackets for functions (sin(x)) and ^ for powers.`], null, [], s0, { error: e?.message ?? 'unreadable' }); }
+    return R('unknown', 'Could not read this', ['Something in the formula is not understood.'], null, [], s0);
+  }
+  const lv = letters(L), rv = Rn ? letters(Rn) : [];
+  const strange = [...lv, ...rv].find((v) => v.length > 1 && !GREEK.has(v));
+  if (strange) return R('unknown', `"${strange}" is not a name I know`, [`If you meant a product of letters, put * between them (for example 6*x*y instead of 6xy). Functions need brackets, like sin(x). Greek names such as theta, lambda, mu, sigma are fine.`], null, [], s0, { error: 'name' });
+  const all = [...new Set([...lv, ...rv])];
+  const has = (c: string) => all.includes(c);
+  const lhsIs = (c: string) => lhs.trim() === c || new RegExp(`^${c}\\s*\\(\\s*[a-z, ]+\\)$`).test(lhs.trim());
+  const preview = (src: string) => curvePreview(src);
+  // complex
+  if ((lhs.trim() === 'w' || /^f\s*\(\s*z\s*\)$/.test(lhs.trim())) && rv.every((v) => v === 'z' || v === 'i' || v === 'c' || v === 'a' || v === 'b') && rv.includes('z')) return R('complex', 'Complex function w = f(z)', ['The input z = x + iy and the output w both live in the plane, so the graph needs four dimensions. Domain colouring shows the output\'s direction as hue and its size as brightness; zeros are where all colours meet, poles where brightness blows up.'], 'complex-plotter', ['function-grapher', 'fractal-explorer'], s0);
+  if (rhs !== null && all.length && all.every((v) => v === 'z' || v === 'i') && has('z') && has('i')) return R('complex', 'Equation in a complex number z', ['The unknown z is complex, with i = √(−1). A polynomial of degree n always has exactly n complex roots (counted with multiplicity), which the plotter shows as zeros of the function.'], 'complex-plotter', ['numerical-methods'], s0);
+  // z = f(x, y)
+  if (lhsIs('z') && !rv.includes('z') && (rv.includes('x') || rv.includes('y')) && rv.every((v) => 'xy'.includes(v) || v.length === 1)) return R('graph3d', 'Surface z = f(x, y)', ['Each point (x, y) gets a height z, so the graph is a surface over the plane.', 'Tilt and turn it to see saddles, ridges and where it is not defined.'], 'surface-plotter', ['function-grapher'], s0);
+  if (has('x') && has('y') && has('z')) return R('implicit3d', 'Implicit surface F(x, y, z) = 0', ['The solutions form a surface in space (every point where the two sides are equal).', 'It is found by testing a 3D grid for sign changes (marching cubes or tetrahedra). Spheres, tori and the gyroid are all of this kind.'], 'surface-plotter', ['vector-lab-3d'], s0);
+  // polar
+  if (all.includes('theta') || (lhsIs('r') && !has('x') && !has('y'))) {
+    const src = lhs.trim() === 'r' || /^r\s*\(/.test(lhs.trim()) ? `r = ${rhs}` : s;
+    const pv = preview(rhs === null ? s : `r = ${rhs ?? ''}`.replace(/^r\s*=\s*r\s*=/, 'r ='));
+    return R('polar', 'Polar curve r = f(θ)', ['The radius r depends on the angle θ. Roses, spirals, cardioids and lemniscates are polar curves.', 'Radius can go negative, which flips the point to the opposite side.'], 'function-grapher', ['fourier-visualiser'], s0, { preview: src ? pv : undefined });
+  }
+  // x or y
+  const onlyX = all.filter((v) => v !== 'x');
+  if (rhs === null) {
+    // bare expression
+    if (has('y') && !has('x') && all.length === 1) return R('equation1', 'Expression in y', ['Read as y = this expression turned round: y is the input. Swap the letters to plot it.'], 'function-grapher', [], s0);
+    if (has('y')) return R('implicit', 'Curve F(x, y) = 0 (no = sign, so it is read as "= 0")', ['The points where the expression is zero form a curve (or points, or nothing).'], 'function-grapher', ['symbolic-algebra'], s0, { preview: preview(s) });
+    if (has('x') || all.length === 0 || all.every((v) => v.length === 1)) return R('explicit', 'Function y = f(x)', fFacts(L), 'function-grapher', ['limit-zoom', 'symbolic-algebra'], s0, { preview: preview(s) });
+  }
+  if (lhsIs('y') || /^[fy]\s*\(\s*x\s*\)$/.test(lhs.trim())) {
+    if (!rv.includes('y')) return R('explicit', 'Function y = f(x)', fFacts(Rn!), 'function-grapher', ['limit-zoom', 'symbolic-algebra'], s0, { preview: preview(`y = ${rhs}`) });
+  }
+  if (rhs !== null && rhs.trim() === 'y' && !lv.includes('y')) return R('explicit', 'Function y = f(x)', fFacts(L), 'function-grapher', ['limit-zoom'], s0, { preview: preview(`y = ${lhs}`) });
+  if (has('y')) {
+    if (lhsIs('x') && !rv.includes('x')) return R('implicit', 'Curve x = f(y)', ['x is given as a function of y: the curve is the sideways version of y = f(x).'], 'function-grapher', [], s0, { preview: preview(s) });
+    return R('implicit', 'Curve F(x, y) = 0', ['The solutions form a curve in the plane (a conic, a cubic curve, a lemniscate ...), not necessarily a function: one x can have several y.', 'The tool traces it by testing a fine grid for sign changes.'], 'function-grapher', ['symbolic-algebra'], s0, { preview: preview(s) });
+  }
+  // one unknown
+  const unknown = all.length ? (has('x') ? 'x' : all[0]) : 'x';
+  const f = parseOr(rhs === null ? s : `(${lhs}) - (${rhs})`.replace(/\(\s*\)/g, '(0)')); void f;
+  return oneUnknown(s0, lhs, rhs!, unknown);
+}
+function fFacts(n: Node): string[] {
+  const out = ['One output y for each input x. The graph is a curve over the x axis.'];
+  const poly = polyDegree(n, 'x'); if (poly !== null) out.push(poly <= 1 ? 'A polynomial of degree ' + poly + ': a straight line.' : `A polynomial of degree ${poly}: smooth, with at most ${poly - 1} turning points and ${poly} real roots.`);
+  return out;
+}
+/** Degree of the expression as a polynomial in x, or null if it is not one. */
+export function polyDegree(n: Node, x: string): number | null {
+  const go = (m: Node): number | null => {
+    switch (m.t) {
+      case 'num': return 0;
+      case 'var': return m.name === x ? 1 : 0;
+      case 'neg': return go(m.a);
+      case 'fn': return m.args.some((a) => variables(a).includes(x)) ? null : 0;
+      case 'bin': {
+        const a = go(m.a), b = go(m.b);
+        if (m.op === '+' || m.op === '-') return a === null || b === null ? null : Math.max(a, b);
+        if (m.op === '*') return a === null || b === null ? null : a + b;
+        if (m.op === '/') return a === null || b !== 0 ? null : a;
+        if (b !== 0 && !(m.b.t === 'num')) return null; if (a === null) return null;
+        if (m.b.t === 'num') return Number.isInteger(m.b.v) && m.b.v >= 0 ? a * m.b.v : (a === 0 ? 0 : null);
+        return a === 0 ? 0 : null;
+      }
+    }
+  };
+  return go(n);
+}
+const FAMILY = ['constant', 'linear', 'quadratic', 'cubic', 'quartic', 'quintic', 'sextic'];
+function oneUnknown(s0: string, lhs: string, rhs: string | null, u: string): Result {
+  const L = parse(lhs), Rn = rhs === null ? parse('0') : parse(rhs), F = sub(L, Rn);
+  const fv = letters(F);
+  if (!fv.length || (() => { const g = compile(F, [u, 'e', ...fv.filter((v) => v !== u)]); const vals = [0.3, 1.7, 2.9, -1.4].map((x) => g([x, Math.E, ...fv.filter((v) => v !== u).map(() => 1)])); return vals.every(Number.isFinite) && Math.max(...vals) - Math.min(...vals) < 1e-12; })()) {
+    const g0 = compile(F, [u, 'e', ...fv.filter((v) => v !== u)])([1, Math.E, ...fv.filter((v) => v !== u).map(() => 1)]);
+    return Math.abs(g0) < 1e-12
+      ? R('equation1', 'An identity: true for every value', ['The two sides are always equal, so every value is a solution (infinitely many). This is a "broken" equation in the sense that it says nothing about the unknown.'], 'function-grapher', ['symbolic-algebra'], s0)
+      : R('equation1', 'A contradiction: no solution', [`The unknown cancels and what is left (${sigfig(g0)} = 0) is false, so no value solves it. Graphically: the two sides are parallel lines that never meet.`], 'function-grapher', ['symbolic-algebra'], s0);
+  }
+  const d = polyDegree(F, u), facts: string[] = [];
+  let label = 'Equation in one unknown', tool = 'function-grapher', alt = ['numerical-methods', 'symbolic-algebra'];
+  if (d !== null && d >= 1) {
+    label = `${FAMILY[d] ? FAMILY[d][0].toUpperCase() + FAMILY[d].slice(1) : 'Degree ' + d} equation (polynomial of degree ${d})`;
+    facts.push(`A polynomial equation of degree ${d} has exactly ${d} roots in the complex numbers (counted with multiplicity), at most ${d} real ones.`);
+    facts.push(d <= 4 ? `There is a formula in radicals for degree ${d}${d === 4 ? ' (Ferrari), though it is messy' : d === 3 ? ' (Cardano)' : ''}.` : 'Degree 5 and up: Abel and Ruffini proved there is no general formula in radicals. Roots are found numerically.');
+    tool = d <= 2 ? 'symbolic-algebra' : 'function-grapher'; alt = ['numerical-methods', 'function-grapher'];
+  } else if (d === null) {
+    label = 'Transcendental or mixed equation in one unknown';
+    facts.push('It mixes polynomial and non-polynomial parts (sin, exp, log ...), so there is usually no formula for the roots. Plot the difference of the two sides and find where it crosses zero.');
+    tool = 'numerical-methods'; alt = ['function-grapher', 'symbolic-algebra'];
+  }
+  const pv = rootsPreview(F, u);
+  if (pv) facts.push(pv.roots.length ? `Real solutions found in −10 to 10: ${pv.roots.map((r) => sigfig(r)).join(', ')}.` : 'No real solutions found between −10 and 10.');
+  return R('equation1', label, facts, tool, alt, s0, { preview: pv?.preview });
+}
+const sigfig = (x: number) => String(Math.round(x * 1e6) / 1e6);
+
+function rootsPreview(F: Node, u: string): { roots: number[]; preview: Preview } | null {
+  const vs = letters(F); const params = vs.filter((v) => v !== u);
+  const names = [u, 'e', ...params], g = compile(F, names), at = (x: number) => g([x, Math.E, ...params.map(() => 1)]);
+  const roots = rootsOf(at, -10, 10), pieces = sampleExplicit(at, -10, 10, 40, 800);
+  let lo = Infinity, hi = -Infinity; for (const p of pieces) for (const [, y] of p) { if (y < lo) lo = y; if (y > hi) hi = y; }
+  if (!isFinite(lo)) return null;
+  const pad = Math.max(1, (hi - lo) * 0.1); lo = Math.max(lo, -50); hi = Math.min(hi, 50); if (lo > 0) lo = -1; if (hi < 0) hi = 1;
+  return { roots, preview: { kind: 'curves', pieces: [{ pts: pieces, ci: 0 }], window: [-10, 10, lo - pad, hi + pad], marks: roots.map((r) => [r, 0] as Pt), note: `Plot of (left side) − (right side). The dots are where it crosses zero: the solutions.${params.length ? ' Other letters are set to 1.' : ''}` } };
+}
+function rootsOf(f: (x: number) => number, a: number, b: number): number[] {
+  const out: number[] = [], n = 2000; let px = a, py = f(a);
+  for (let i = 1; i <= n; i++) {
+    const x = a + ((b - a) * i) / n, y = f(x);
+    if (Number.isFinite(py) && Number.isFinite(y) && (py === 0 || py * y < 0) && Math.abs(py) + Math.abs(y) < 1e6) {
+      let lo = px, hi = x, flo = py; for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2, fm = f(m); if (flo * fm <= 0) hi = m; else { lo = m; flo = fm; } }
+      const r = (lo + hi) / 2; if (Math.abs(f(r)) < 1e-6 * Math.max(1, Math.abs(py), Math.abs(y)) * 1e3 && !out.some((q) => Math.abs(q - r) < 1e-6)) out.push(r);
+    }
+    px = x; py = y;
+  }
+  return out;
+}
+
+let lastPreviewError = '';
+function curvePreview(src: string): Preview | undefined {
+  try {
+    const spec = readCurve(src), p: Record<string, number> = {}; spec.params.forEach((k) => (p[k] = 1));
+    const fns = spec.make(p), span = 40;
+    let pieces: Piece[] = [], win: [number, number, number, number] = [-6, 6, -4.5, 4.5];
+    if (spec.kind === 'explicit') {
+      pieces = sampleExplicit(fns.f!, -10, 10, span, 1000);
+      const ys: number[] = []; for (const q of pieces) for (const [, y] of q) ys.push(y); ys.sort((a, b) => a - b);
+      if (ys.length) { let lo = ys[Math.floor(0.03 * ys.length)], hi = ys[Math.floor(0.97 * ys.length)]; if (hi - lo < 1e-6) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.15; lo = Math.max(lo - pad, -60); hi = Math.min(hi + pad, 60); win = [-10, 10, lo, hi]; }
+    } else if (spec.kind === 'implicit') {
+      pieces = contour(fns.F!, -6, 6, -4.5, 4.5, 160, 120);
+    } else if (spec.kind === 'polar') {
+      pieces = samplePolar(fns.r!, 0, 4 * Math.PI, 20, 1600);
+      let m = 1; for (const q of pieces) for (const [x, y] of q) m = Math.max(m, Math.abs(x), Math.abs(y)); m = Math.min(m * 1.1, 50); win = [-m, m, -m * 0.75, m * 0.75];
+    } else {
+      pieces = sampleParametric(fns.px!, fns.py!, 0, 2 * Math.PI, 20, 1200);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const q of pieces) for (const [x, y] of q) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      if (isFinite(x0)) { const m = Math.max(x1 - x0, (y1 - y0) / 0.75, 1e-6) * 0.6, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; win = [cx - m, cx + m, cy - m * 0.75, cy + m * 0.75]; }
+    }
+    return { kind: 'curves', pieces: [{ pts: pieces, ci: 0 }], window: win, marks: [], note: spec.params.length ? `Letters other than x, y are set to 1 here (${spec.params.join(', ')}); open the tool for sliders.` : '' };
+  } catch (e: any) { lastPreviewError = e?.message ?? ''; return undefined; }
+}
+
+// ---------- inequalities ----------
+function inequality(eqs: string[]): Result {
+  const conds: { f: Node; op: string }[] = [];
+  const names = new Set<string>();
+  for (const e of eqs.flatMap((x) => x.split(/\band\b/i))) {
+    const m = e.split(/(<=|>=|<|>|!=|≠)/).map((t) => t.trim()); // a op b [op c]
+    if (m.length < 3 || m.length % 2 === 0) return R('unknown', 'Could not read this inequality', ['Write something like x^2 - 3x + 2 < 0, y > x^2 or 0 < x < 5.'], null, [], eqs.join('; '), { error: 'inequality shape' });
+    for (let i = 0; i + 2 < m.length; i += 2) {
+      const a = parseOr(m[i]), b = parseOr(m[i + 2]); if (!a || !b) return R('unknown', 'Could not read this inequality', ['A formula in the inequality is not understood. Use * between letters and brackets for functions.'], null, [], eqs.join('; '), { error: 'parse' });
+      const op = m[i + 1] === '≠' ? '!=' : m[i + 1]; conds.push({ f: sub(a, b), op }); letters(a).concat(letters(b)).forEach((v) => names.add(v));
+    }
+  }
+  const vars = [...names], eqText = eqs.join('; ');
+  const twoD = vars.includes('y') && vars.includes('x');
+  const strict = (op: string) => op === '<' || op === '>', holds = (v: number, op: string) => Number.isFinite(v) && (op === '<' ? v < 0 : op === '>' ? v > 0 : op === '<=' ? v <= 1e-12 : op === '>=' ? v >= -1e-12 : Math.abs(v) > 1e-12);
+  void strict;
+  const x = vars.includes('x') ? 'x' : vars[0] ?? 'x';
+  if (!twoD) {
+    const ns = [x, 'e', ...vars.filter((v) => v !== x)];
+    const gs = conds.map((c) => compile(c.f, ns)); const par = vars.filter((v) => v !== x).map(() => 1);
+    const at = (t: number, i: number) => gs[i]([t, Math.E, ...par]);
+    const N = 4000, xs: boolean[] = []; for (let k = 0; k <= N; k++) { const t = -10 + (20 * k) / N; xs.push(conds.every((c, i) => holds(at(t, i), c.op))); }
+    const iv: [number, number][] = []; let st = -1;
+    for (let k = 0; k <= N; k++) { if (xs[k] && st < 0) st = k; if ((!xs[k] || k === N) && st >= 0) { iv.push([-10 + (20 * st) / N, -10 + (20 * (xs[k] ? k : k - 1)) / N]); st = -1; } }
+    const txt = iv.length ? iv.map(([a, b]) => `${a <= -9.995 ? '(−∞' : '(' + sigfig(a)}, ${b >= 9.995 ? '∞)' : sigfig(b) + ')'}`).join(' ∪ ') : 'no real x';
+    const pieces = conds.map((c, i) => sampleExplicit((t) => at(t, i), -10, 10, 40, 800));
+    let lo = Infinity, hi = -Infinity; for (const p of pieces) for (const q of p) for (const [, y] of q) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    if (!isFinite(lo)) { lo = -1; hi = 1; } lo = Math.max(Math.min(lo, -1), -40); hi = Math.min(Math.max(hi, 1), 40);
+    return R('inequality', `Inequality in one variable (${conds.length > 1 ? conds.length + ' conditions' : x})`, [`Solution (roughly, between −10 and 10): ${txt}.`, 'The solution of a one-variable inequality is a set of intervals, bounded by the points where the expression is zero or undefined.'], 'inequality-shader', ['function-grapher', 'numerical-methods'], eqText,
+      { preview: { kind: 'curves', pieces: pieces.map((p, i) => ({ pts: p, ci: i })), window: [-10, 10, lo - 0.1 * (hi - lo), hi + 0.1 * (hi - lo)], marks: [], shade: iv, note: 'Curves: (left) − (right) for each part. Shaded on the x axis: where every condition holds.' } });
+  }
+  const ns = ['x', 'y', 'e', ...vars.filter((v) => v !== 'x' && v !== 'y')], gs = conds.map((c) => compile(c.f, ns)), par = vars.filter((v) => v !== 'x' && v !== 'y').map(() => 1);
+  const w = 120, h = 90, cells = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const X = -6 + (12 * (i + 0.5)) / w, Y = 4.5 - (9 * (j + 0.5)) / h; cells[j * w + i] = conds.every((c, k) => holds(gs[k]([X, Y, Math.E, ...par]), c.op)) ? 1 : 0; }
+  let cnt = 0; for (const c of cells) cnt += c;
+  return R('inequality', 'Inequality in x and y (a region)', [cnt === 0 ? 'No points in the window −6 ≤ x ≤ 6, −4.5 ≤ y ≤ 4.5 satisfy it.' : cnt === cells.length ? 'Every point in the window satisfies it.' : `About ${Math.round((100 * cnt) / cells.length)} % of the window satisfies it.`, 'The solution is a region of the plane. Its boundary is where the two sides are equal; strict inequalities (< or >) leave the boundary out, ≤ and ≥ include it.'], 'inequality-shader', ['function-grapher'], eqText, { preview: { kind: 'region', w, h, cells, window: [-6, 6, -4.5, 4.5], note: 'Shaded: points that satisfy every condition.' } });
+}
+
+// ---------- tuples: vector fields and parametric curves ----------
+function tuple(s: string): Result | null {
+  let body = s, name = '', args = '';
+  const m = /^([A-Za-z])\s*(?:\(\s*([a-z, ]+)\s*\))?\s*=\s*(.*)$/.exec(s);
+  if (m) { name = m[1]; args = m[2] ?? ''; body = m[3]; }
+  body = body.trim();
+  let inner: string | null = null;
+  if (/^\(.*\)$/.test(body) || /^<.*>$/.test(body) || /^\[.*\]$/.test(body)) inner = body.slice(1, -1);
+  if (inner === null) { const mm = /^[a-z]*\s*([<\[(])(.*)[>\])]$/.exec(body); if (mm) inner = mm[2]; }
+  if (inner === null) return null;
+  const comps = topSplitChar(inner, ','); if (comps.length < 2 || comps.length > 3) return null;
+  const nodes = comps.map(parseOr); if (nodes.some((x) => !x)) return null;
+  const vs = new Set<string>(); nodes.forEach((n) => letters(n!).forEach((v) => vs.add(v)));
+  const hasT = vs.has('t') || vs.has('s'), hasXY = vs.has('x') || vs.has('y') || vs.has('z'), hasUV = vs.has('u') || vs.has('v');
+  const vectorName = /^[FEBGVvu]$/.test(name) && !/^(r|x|y|z)$/.test(name);
+  const dim = comps.length;
+  if (hasXY && !hasT && (vectorName || !name || args)) return vectorField(s, comps, nodes as Node[], dim, vs);
+  if (hasUV && !hasXY && dim === 3) return R('param-surface', 'Parametric surface (x(u, v), y(u, v), z(u, v))', ['Two parameters u and v sweep out a surface in space; each (u, v) gives one point. Spheres, tori, Möbius strips and Klein bottles are drawn this way.'], 'surface-plotter', ['vector-lab-3d'], s);
+  if (dim === 3) return R('parametric3d', 'Space curve (x(t), y(t), z(t))', ['One parameter t traces a curve in space, such as a helix or a knot. Its speed, curvature and torsion describe how it bends and twists.'], 'surface-plotter', ['vector-lab-3d'], s);
+  const pv = curvePreview(`(${comps.join(', ')})`);
+  return R('parametric2d', 'Parametric curve (x(t), y(t))', ['Two formulas in a parameter t trace a curve in the plane; one x can have several y, so loops and cusps are possible.', 'Lissajous figures, cycloids and ellipses are written this way.'], 'function-grapher', ['fourier-visualiser'], s, { preview: pv });
+}
+function vectorField(s: string, comps: string[], nodes: Node[], dim: number, vs: Set<string>): Result {
+  let preview: Preview | undefined;
+  if (dim === 2) {
+    const par = [...vs].filter((v) => v !== 'x' && v !== 'y' && v !== 'e'), ns = ['x', 'y', 'e', ...par], fs = nodes.map((n) => compile(n, ns)), arrows: [number, number, number, number][] = [];
+    let mx = 0; const raw: number[][] = [];
+    for (let j = 0; j < 10; j++) for (let i = 0; i < 14; i++) { const x = -3 + (6 * (i + 0.5)) / 14, y = -2.25 + (4.5 * (j + 0.5)) / 10, a = [x, y, Math.E, ...par.map(() => 1)], u = fs[0](a), v = fs[1](a); if (Number.isFinite(u) && Number.isFinite(v)) { mx = Math.max(mx, Math.hypot(u, v)); raw.push([x, y, u, v]); } }
+    for (const [x, y, u, v] of raw) { const l = Math.hypot(u, v) || 1, sc = mx ? (0.38 * Math.hypot(u, v)) / mx / l * 1.2 + 0.0 : 0; arrows.push([x, y, u * sc * 1, v * sc * 1]); }
+    preview = { kind: 'field', arrows, window: [-3.2, 3.2, -2.4, 2.4], note: 'Arrow length is drawn in proportion to the size of the field.' };
+  }
+  return R('vector-field', `Vector field in ${dim}D`, [`A vector (${comps.join(', ')}) is attached to every point${dim === 3 ? ' of space' : ' of the plane'}. Arrows show direction and size; follow them to get field lines (flow lines).`, 'Divergence says where the field spreads out (sources) or gathers (sinks); curl says where it rotates.'], dim === 2 ? 'vector-field-plotter' : 'vector-field-plotter', ['field-line-plotter', 'vector-lab-3d'], s, { preview });
+}
+
+// ---------- several equations ----------
+function system(eqs: string[]): Result {
+  // x = f(t), y = g(t) (parametric by name)
+  const named = eqs.map((e) => /^\s*([xyz])\s*(?:\(\s*t\s*\)\s*)?=\s*(.+)$/.exec(e));
+  if (named.every(Boolean) && new Set(named.map((m) => m![1])).size === eqs.length) {
+    const rhs = named.map((m) => parseOr(m![2])); if (rhs.every((n) => n && letters(n).every((v) => v !== 'x' && v !== 'y' && v !== 'z')) && rhs.some((n) => letters(n!).includes('t'))) {
+      if (eqs.length === 3) return R('parametric3d', 'Space curve (x(t), y(t), z(t))', ['One parameter t traces a curve in space.'], 'surface-plotter', ['vector-lab-3d'], eqs.join('; '));
+      return R('parametric2d', 'Parametric curve (x(t), y(t))', ['Two formulas in a parameter t trace a curve in the plane.'], 'function-grapher', [], eqs.join('; '), { preview: curvePreview(`(${named.map((m) => m![2]).join(', ')})`) });
+    }
+    const uv = rhs.every((n) => n && letters(n).every((v) => 'uv'.includes(v) || v.length === 1));
+    if (eqs.length === 3 && rhs.some((n) => letters(n!).includes('u')) && rhs.some((n) => letters(n!).includes('v')) && uv) return R('param-surface', 'Parametric surface', ['Two parameters u and v sweep out a surface in space.'], 'surface-plotter', [], eqs.join('; '));
+  }
+  const sides = eqs.map((e) => e.split('=').map((t) => t.trim()));
+  if (sides.some((p) => p.length !== 2)) return R('unknown', 'Could not read this system', ['Write each equation with one = sign and separate them with semicolons: 2x + 3y = 5; x - y = 1.'], null, [], eqs.join('; '), { error: 'system' });
+  const nodes = sides.map(([a, b]) => { const A = parseOr(a), B = parseOr(b); return A && B ? sub(A, B) : null; });
+  if (nodes.some((n) => !n)) return R('unknown', 'Could not read this system', ['A formula in the system is not understood.'], null, [], eqs.join('; '), { error: 'parse' });
+  const vs = [...new Set(nodes.flatMap((n) => letters(n!)))], isU = (v: string) => vs.includes(v);
+  const linear = nodes.every((n) => { const l = lin(n!, isU); return l.linear; });
+  if (linear && vs.length === eqs.length) {
+    const facts = [`${eqs.length} linear equations in ${vs.length} unknowns (${vs.join(', ')}). Usually one solution; none if the equations contradict (parallel lines), infinitely many if one repeats another.`];
+    let preview: Preview | undefined;
+    if (vs.length === 2 && vs.includes('x') && vs.includes('y')) {
+      const ns = ['x', 'y', 'e'], gs = nodes.map((n) => compile(n!, ns)), A = gs.map((g) => { const c = g([0, 0, Math.E]), a = g([1, 0, Math.E]) - c, b = g([0, 1, Math.E]) - c; return [a, b, -c]; });
+      const det = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+      if (eqs.length === 2) { if (Math.abs(det) > 1e-12) { const x = (A[0][2] * A[1][1] - A[0][1] * A[1][2]) / det, y = (A[0][0] * A[1][2] - A[0][2] * A[1][0]) / det; facts.push(`Solution: x = ${sigfig(x)}, y = ${sigfig(y)}.`); } else facts.push('The lines are parallel (or the same line): determinant 0, so no single solution.'); }
+      preview = curvesOf(eqs, [-6, 6, -4.5, 4.5]);
+    }
+    return R('linear-system', 'System of linear equations', facts, 'matrix-calculator', ['function-grapher', 'matrix-transform'], eqs.join('; '), { preview });
+  }
+  return R('system', `System of ${eqs.length} equations`, ['Each equation is a curve (or surface); the solutions are where they all meet. Nonlinear systems can have many solutions or none, and are solved by iteration (Newton\'s method).'], 'function-grapher', ['numerical-methods'], eqs.join('; '), { preview: vs.length === 2 ? curvesOf(eqs, [-6, 6, -4.5, 4.5]) : undefined });
+}
+function curvesOf(eqs: string[], win: [number, number, number, number]): Preview | undefined {
+  const pieces: { pts: Piece[]; ci: number }[] = [];
+  eqs.forEach((e, i) => { try { const spec = readCurve(e), p: Record<string, number> = {}; spec.params.forEach((k) => (p[k] = 1)); const f = spec.make(p); if (spec.kind === 'explicit') pieces.push({ pts: sampleExplicit(f.f!, win[0], win[1], 40, 800), ci: i }); else if (spec.kind === 'implicit') pieces.push({ pts: contour(f.F!, win[0], win[1], win[2], win[3], 160, 120), ci: i }); } catch { /* skipped */ } });
+  return pieces.length ? { kind: 'curves', pieces, window: win, marks: [], note: 'Each equation is one curve; the solutions are where they cross.' } : undefined;
+}
+
+// ---------- derivatives ----------
+const hasDerivative = (s: string) => /[A-Za-z]\s*'+|[A-Za-z]\s*"|\bd\^?\(?\d*\)?[A-Za-z]\s*\/\s*d[A-Za-z]|\bD\s*[A-Za-z]\b|\bD\s*\^/.test(s);
+type Dep = { dep: string; order: number };
+function odeOf(eqs: string[]): Result {
+  const indepGuess = (s: string): string => { const m = /\/\s*d([A-Za-z])/.exec(s); if (m) return m[1]; return /\bt\b/.test(s) ? 't' : 'x'; };
+  const first = eqs.map((e) => reduceDerivs(e)), globalDeps = [...new Set(first.flatMap((i) => (i ? i.deps.map((d) => d.dep) : [])))];
+  const items = eqs.map((e) => reduceDerivs(e, globalDeps));
+  if (items.some((i) => !i)) return R('unknown', 'Could not read this differential equation', ['Write derivatives as y\', y\'\' or dy/dx, and use * between letters.'], null, [], eqs.join('; '), { error: 'ode' });
+  const ok = items as NonNullable<ReturnType<typeof reduceDerivs>>[];
+  const indep0 = indepGuess(eqs.join(' ')), indep = globalDeps.includes(indep0) ? (indep0 === 't' ? 'x' : 't') : indep0; const eqText = eqs.join('; ');
+  // delay: y(t - tau)
+  const depLetters = [...new Set(ok.flatMap((i) => i.deps.map((d) => d.dep)))];
+  const delay = depLetters.some((d) => new RegExp(`(?<![A-Za-z])${d}\\s*\\(\\s*${indep}\\s*[-+]\\s*[A-Za-z0-9.]+\\s*\\)`).test(eqs.join(' ')));
+  if (delay) return R('delay', 'Delay differential equation', ['The rate of change depends on the state at an earlier time, y(t − τ). The state is a whole history, so even one equation has infinitely many dimensions.', 'Delays can turn calm decay into oscillation or chaos (Mackey–Glass, delayed logistic).'], 'numerical-methods', ['ode-solver', 'chaos-explorer'], eqText, { toolNote: 'The ODE solver cannot do delays; no fibub tool solves them yet. Numerical methods shows the step-by-step idea.' });
+  if (ok.length > 1 || depLetters.length > 1) {
+    const n = ok.length, vars = depLetters;
+    const nonlin = ok.some((i) => !lin(i.node, (v) => i.unk(v)).linear);
+    const three = vars.length >= 3 && nonlin;
+    const pv = systemPreview(ok, vars, indep);
+    return R('ode-system', `System of ${n} ODEs (${nonlin ? 'nonlinear' : 'linear'})`, [`Coupled rates: each unknown's rate depends on the others. ${nonlin ? 'Nonlinear systems can have cycles, several steady states and, from three unknowns, chaos.' : 'Linear systems are solved with eigenvalues: growth, decay, spirals and saddles.'}`, `Unknowns: ${vars.join(', ')}; independent variable ${indep}.`], three ? 'chaos-explorer' : 'ode-solver', ['slope-field', 'matrix-transform'], eqText, { preview: pv });
+  }
+  const it = ok[0], dep = it.deps[0].dep, order = Math.max(...it.deps.map((d) => d.order)), ln = lin(it.node, (v) => it.unk(v));
+  const rest = variables(it.node).filter((v) => !it.unk(v) && v !== 'e');
+  const nonU = terms(it.node).filter((t) => !lin(t, (v) => it.unk(v)).has);
+  const homogeneous = nonU.every((t) => { try { const f = compile(t, variables(t)); return Math.abs(f(variables(t).map(() => 1))) < 1e-12; } catch { return false; } });
+  const constCoef = ln.linear && !rest.includes(indep) && !terms(it.node).some((t) => lin(t, (v) => it.unk(v)).has && variables(t).includes(indep));
+  const auton = !variables(it.node).includes(indep);
+  const facts = [`Order ${order}: the highest derivative of ${dep} is the ${ordinal(order)}.`, ln.linear ? `Linear in ${dep} and its derivatives${constCoef ? ', with constant coefficients' : ', with coefficients that depend on ' + indep}${homogeneous ? ', homogeneous (no forcing term)' : ', with a forcing term'}.` : `Nonlinear: ${dep} or a derivative is multiplied, squared or put inside a function, so solutions cannot simply be added together.`, auton ? `Autonomous: ${indep} does not appear on its own, so the rule is the same at every time.` : `Not autonomous: the rule changes with ${indep}.`];
+  if (order === 1) facts.push('Each point (x, y) gets a slope, so the solutions are curves that follow the slope field.');
+  if (order === 2 && ln.linear && constCoef && homogeneous) facts.push('Solutions are exponentials e^(rt) from the roots of the characteristic polynomial; complex roots mean oscillation.');
+  const pv = scalarPreview(it, dep, order, indep);
+  return R('ode', `ODE, order ${order}, ${ln.linear ? 'linear' : 'nonlinear'}`, facts, order === 1 ? 'slope-field' : 'ode-solver', order === 1 ? ['ode-solver', 'numerical-methods'] : ['slope-field', 'numerical-methods', ...(!ln.linear ? ['chaos-explorer'] : [])], eqText, { preview: pv });
+}
+const ordinal = (n: number) => ['zeroth', 'first', 'second', 'third', 'fourth', 'fifth'][n] ?? `${n}th`;
+type Reduced = { node: Node; deps: Dep[]; unk: (v: string) => boolean; lhsDeriv: Dep | null; text: string; rhsNode: Node | null };
+/** Turn y', y'', dy/dx, d2y/dx2, y(x) into names like y_d1 and parse "left - right". */
+function reduceDerivs(e: string, globalDeps: string[] = []): Reduced | null {
+  let t = e; const deps: Dep[] = [];
+  const add = (dep: string, order: number) => { if (!deps.some((d) => d.dep === dep && d.order === order)) deps.push({ dep, order }); return `${dep}_d${order}`; };
+  t = t.replace(/\bd\^?\(?(\d+)?\)?([A-Za-z])\s*\/\s*d([A-Za-z])(?:\^?\(?(\d+)\)?)?/g, (_m, o, dep) => add(dep, o ? Number(o) : 1));
+  t = t.replace(/\bD\^?\(?(\d+)?\)?\s*([A-Za-z])\b/g, (_m, o, dep) => add(dep, o ? Number(o) : 1));
+  t = t.replace(/([A-Za-z])\s*('+)(?:\s*\(\s*[a-z]\s*\))?/g, (_m, dep, p) => add(dep, p.length));
+  t = t.replace(/([A-Za-z])\s*"(?:\s*\(\s*[a-z]\s*\))?/g, (_m, dep) => add(dep, 2));
+  if (!deps.length) return null;
+  const depSet = new Set([...deps.map((d) => d.dep), ...globalDeps]);
+  // y(x) -> y for the dependent letter only
+  t = t.replace(/(?<![A-Za-z_])([A-Za-z])\(\s*([a-z])\s*\)/g, (m, f, v) => (depSet.has(f) ? `${f}_d0` : m));
+  for (const d of depSet) t = t.replace(new RegExp(`(?<![A-Za-z_0-9])${d}(?![A-Za-z_0-9(])`, 'g'), `${d}_d0`);
+  t = t.replace(/_d0_d(\d)/g, '_d$1');
+  const parts = t.split('='); if (parts.length > 2) return null;
+  const A = parseOr(parts[0]), B = parts.length === 2 ? parseOr(parts[1]) : parseOr('0'); if (!A || !B) return null;
+  const unk = (v: string) => /_d\d$/.test(v);
+  const lm = /^\s*([A-Za-z])_d(\d)\s*$/.exec(parts[0]);
+  return { node: sub(A, B), deps: deps.map((d) => d), unk, lhsDeriv: lm ? { dep: lm[1], order: Number(lm[2]) } : null, text: t, rhsNode: B };
+}
+export const mulberry = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+function scalarPreview(it: Reduced, dep: string, order: number, indep: string): Preview | undefined {
+  try {
+    if (!it.lhsDeriv || it.lhsDeriv.order !== order || !it.rhsNode) return undefined;
+    const rhs = it.rhsNode, vs = variables(rhs).filter((v) => v !== 'e'), par = vs.filter((v) => !/_d\d$/.test(v) && v !== indep);
+    const names = [indep, ...Array.from({ length: order }, (_, k) => `${dep}_d${k}`), 'e', ...par], g = compile(rhs, names);
+    const f = (t: number, y: number[]) => g([t, ...y, Math.E, ...par.map(() => 1)]);
+    if (order === 1) {
+      const arrows: [number, number, number, number][] = [], W: [number, number, number, number] = [-3, 3, -2.25, 2.25];
+      for (let j = 0; j < 9; j++) for (let i = 0; i < 13; i++) { const x = W[0] + ((W[1] - W[0]) * (i + 0.5)) / 13, y = W[2] + ((W[3] - W[2]) * (j + 0.5)) / 9, s = f(x, [y]); if (Number.isFinite(s)) { const l = Math.hypot(1, s), k = 0.22; arrows.push([x, y, (k * 1) / l, (k * s) / l]); } }
+      return { kind: 'field', arrows, window: W, note: 'Slope field: a short line with slope y\' at each point. Letters other than the unknown are set to 1.' };
+    }
+    const T = 10, n = 800, h = T / n, y: number[] = Array.from({ length: order }, (_, k) => (k === 0 ? 1 : 0)), xs = [0], ys: number[][] = y.map((v) => [v]);
+    const dy = (t: number, s: number[]) => [...s.slice(1), f(t, s)];
+    let t = 0, s = y.slice();
+    for (let i = 0; i < n; i++) {
+      const k1 = dy(t, s), k2 = dy(t + h / 2, s.map((v, k) => v + (h / 2) * k1[k])), k3 = dy(t + h / 2, s.map((v, k) => v + (h / 2) * k2[k])), k4 = dy(t + h, s.map((v, k) => v + h * k3[k]));
+      s = s.map((v, k) => v + (h / 6) * (k1[k] + 2 * k2[k] + 2 * k3[k] + k4[k])); t += h;
+      if (!s.every((v) => Number.isFinite(v) && Math.abs(v) < 1e8)) break; xs.push(t); s.forEach((v, k) => ys[k].push(v));
+    }
+    return { kind: 'series', xs, ys: [ys[0]], labels: [`${dep}(${indep})`], xlabel: indep, ylabel: dep, note: `One solution, from ${dep}(0) = 1${order > 1 ? ', ' + Array.from({ length: order - 1 }, (_, k) => `${dep}${"'".repeat(k + 1)}(0) = 0`).join(', ') : ''}. Letters other than the unknown are set to 1.${xs.length < n ? ' The solution blows up before t = 10.' : ''}` };
+  } catch { return undefined; }
+}
+function systemPreview(items: NonNullable<ReturnType<typeof reduceDerivs>>[], vars: string[], indep: string): Preview | undefined {
+  try {
+    if (!items.every((i) => i.lhsDeriv && i.lhsDeriv.order === 1 && i.rhsNode)) return undefined;
+    const order = items.map((i) => i.lhsDeriv!.dep), rhs = items.map((i) => i.rhsNode!);
+    const par = [...new Set(rhs.flatMap((r) => variables(r)).filter((v) => !/_d\d$/.test(v) && v !== indep && v !== 'e'))];
+    const names = [indep, ...order.map((d) => `${d}_d0`), 'e', ...par], gs = rhs.map((r) => compile(r, names)), n = order.length;
+    const f = (t: number, y: number[]) => gs.map((g) => g([t, ...y, Math.E, ...par.map(() => 1)]));
+    const T = 20, N = 4000, h = T / N; let s = order.map((_, k) => (k === 0 ? 1 : 0.5)); const xs = [0], ys = s.map((v) => [v]); let t = 0;
+    for (let i = 0; i < N; i++) {
+      const k1 = f(t, s), k2 = f(t + h / 2, s.map((v, k) => v + (h / 2) * k1[k])), k3 = f(t + h / 2, s.map((v, k) => v + (h / 2) * k2[k])), k4 = f(t + h, s.map((v, k) => v + h * k3[k]));
+      s = s.map((v, k) => v + (h / 6) * (k1[k] + 2 * k2[k] + 2 * k3[k] + k4[k])); t += h;
+      if (!s.every((v) => Number.isFinite(v) && Math.abs(v) < 1e6)) break; xs.push(t); s.forEach((v, k) => ys[k].push(v));
+    }
+    if (n >= 2) return { kind: 'series', xs: ys[0], ys: [ys[1]], labels: [`${order[1]} against ${order[0]}`], xlabel: order[0], ylabel: order[1], phase: true, note: `Phase portrait: one trajectory from (${order[0]}, ${order[1]}) = (1, 0.5)${n > 2 ? ', seen from the first two unknowns' : ''}. Letters other than the unknowns are set to 1.` };
+    return undefined;
+  } catch { return undefined; }
+}
+
+// ---------- PDE ----------
+function pdeOf(s0: string): Result | null {
+  let s = s0;
+  // Leibniz partial notation to subscripts
+  s = s.replace(/∂\^?(\d)?\s*([a-z])\s*\/\s*∂\s*([a-z])(?:\^?(\d))?(?:\s*∂\s*([a-z]))?/g, (_m, o1, dep, v1, o2, v2) => `${dep}_${v2 ? v1 + v2 : v1.repeat(Number(o2 ?? o1 ?? 1))}`);
+  s = s.replace(/(?:laplacian|lap|Δ|∇\^?2|∇)\s*\(?\s*([a-z])\s*\)?/gi, (_m, d) => `(${d}_xx + ${d}_yy)`);
+  s = s.replace(/\b([a-zA-Z])_\{([xyzt]{1,3})\}/g, '$1_$2');
+  const re = /(?<![A-Za-z0-9_])([A-Za-z])_([xyzt]{1,3})(?![A-Za-z0-9_])/g;
+  const found = [...s.matchAll(re)]; if (!found.length) return null;
+  const deps = new Set(found.map((m) => m[1])); const dep = found[0][1];
+  const t = s.replace(re, (_m, d, sub) => `${d}_${sub.split('').sort().join('')}`).replace(new RegExp(`(?<![A-Za-z0-9_])${dep}(?![A-Za-z0-9_(])`, 'g'), `${dep}_0`);
+  const parts = t.split('='); if (parts.length > 2) return null;
+  const A = parseOr(parts[0]), B = parts.length === 2 ? parseOr(parts[1]) : parseOr('0'); if (!A || !B) return R('unknown', 'Could not read this PDE', ['Write partial derivatives as u_t, u_xx, u_xy, or ∂u/∂t, ∂²u/∂x².'], null, [], s0, { error: 'pde' });
+  const F = sub(A, B), isU = (v: string) => v.startsWith(dep + '_') && /^[A-Za-z]_[0xyzt]+$/.test(v);
+  const dvars = [...new Set(variables(F).filter(isU))].filter((v) => v !== `${dep}_0`), ords = dvars.map((v) => v.split('_')[1].length), order = Math.max(...ords, 1);
+  const ln = lin(F, isU), names = variables(F), indepVars = [...new Set(dvars.flatMap((v) => v.split('_')[1].split('')))].sort();
+  const nm = (v: string) => `${dep}_${v}`, facts: string[] = [];
+  facts.push(`Order ${order}, in the variables ${indepVars.join(', ')}. The unknown is the function ${dep}(${indepVars.join(', ')}), so solutions are fields, not numbers or curves.`);
+  let label = `PDE, order ${order}`, type = '';
+  const names2 = names.filter((v) => !isU(v) || true);
+  if (order === 2) {
+    const n = indepVars.length, M: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
+    const co = (key: string) => { const sorted = key.split('').sort().join(''), v = nm(sorted); if (!names.includes(v)) return 0; return [1, 1.7].map((b) => coeff(F, names2, v, b)); };
+    let dependsOnSolution = false;
+    for (let a = 0; a < n; a++) for (let b = a; b < n; b++) { const c = co(indepVars[a] + indepVars[b]); if (c === 0) continue; if (Math.abs(c[0] - c[1]) > 1e-9) dependsOnSolution = true; M[a][b] = M[b][a] = a === b ? c[0] : c[0] / 2; }
+    if (!dependsOnSolution) {
+      const ev = jacobiSym(M), pos = ev.filter((x) => x > 1e-9).length, neg = ev.filter((x) => x < -1e-9).length, zero = n - pos - neg;
+      type = zero > 0 ? 'parabolic' : pos === 0 || neg === 0 ? 'elliptic' : pos === 1 || neg === 1 ? 'hyperbolic' : 'ultrahyperbolic';
+      const disc = n === 2 ? ` B² − 4AC = ${sigfig(4 * M[0][1] ** 2 - 4 * M[0][0] * M[1][1])}${n === 2 && 4 * M[0][1] ** 2 - 4 * M[0][0] * M[1][1] === 0 ? ' (zero: parabolic)' : ''}.` : '';
+      label = `PDE, order 2, ${ln.linear ? 'linear' : 'nonlinear'}, ${type}`;
+      facts.push(type === 'elliptic' ? 'Elliptic (like Laplace and Poisson): no preferred direction, solutions are smooth and set by values on the boundary. Boundary-value problems are well posed; initial-value problems are not.' : type === 'parabolic' ? 'Parabolic (like the heat equation): diffusion. Solutions smooth out as time moves forward, and the problem is ill-posed backwards in time.' : type === 'hyperbolic' ? 'Hyperbolic (like the wave equation): signals travel at finite speed along characteristics, and sharp features (shocks, pulses) can survive.' : 'Mixed signs in more than one direction: ultrahyperbolic, which is unusual.');
+      if (disc) facts.push('Classified by the discriminant:' + disc + ' (letters other than the unknown are taken as positive numbers).');
+    } else { label = 'PDE, order 2, quasilinear'; facts.push('The coefficients of the second derivatives depend on the solution itself, so the type (elliptic, parabolic, hyperbolic) can change from place to place.'); }
+  } else if (order === 1) { label = `PDE, order 1, ${ln.linear ? 'linear' : 'nonlinear'}`; facts.push('A first-order PDE is solved along characteristic curves: ordinary differential equations that carry the solution along. Transport equations move a profile; nonlinear ones (Burgers) steepen into shocks.'); }
+  else facts.push('Third order and above (for example KdV, u_t + 6uu_x + u_xxx = 0) are classed by their dispersion and nonlinearity, not by elliptic, parabolic or hyperbolic.');
+  facts.push(ln.linear ? 'Linear: solutions can be added, so Fourier series and separation of variables work.' : 'Nonlinear: solutions cannot be added together, and shocks, solitons or pattern formation can appear.');
+  const key = dvars.map((v) => v.split('_')[1]).sort().join(',');
+  let named = '';
+  if (type === 'parabolic' && /^t,.*(xx|yy)/.test(key.replace(/^(t,)?/, 't,'))) named = 'This looks like the heat (diffusion) equation u_t = k u_xx.';
+  if (type === 'hyperbolic' && key.includes('tt')) named = 'This looks like the wave equation u_tt = c² u_xx.';
+  if (type === 'elliptic' && !key.includes('t')) named = 'This looks like the Laplace or Poisson equation.';
+  if (named) facts.push(named);
+  void deps;
+  return R('pde', label, facts, 'pde-explorer', ['fourier-visualiser', 'numerical-methods', 'field-line-plotter'], s0, { toolNote: 'Fourier visualiser shows how the series solutions of the heat and wave equations are built.' });
+}
+
+// ---------- recurrences, iterated maps ----------
+const shiftOf = (m: RegExpMatchArray) => { const g = m[2] ?? m[3] ?? m[5] ?? m[6]; return g ? Number(g.replace(/\s/g, '')) : 0; };
+const idxPattern = (nm: string) => `(?<![A-Za-z])(${nm})\\s*(?:_\\s*\\{\\s*n\\s*([+-]\\s*\\d+)?\\s*\\}|_\\s*\\(\\s*n\\s*([+-]\\s*\\d+)?\\s*\\)|_\\s*n(?![A-Za-z0-9])()|\\(\\s*n\\s*([+-]\\s*\\d+)?\\s*\\)|\\[\\s*n\\s*([+-]\\s*\\d+)?\\s*\\])`;
+function recurrence(s: string): Result | null {
+  const eq = s.indexOf('='); if (eq < 0) return null;
+  const lm = new RegExp('^\\s*' + idxPattern('[A-Za-z]') + '\\s*$').exec(s.slice(0, eq)); if (!lm) return null;
+  const name = lm[1], lhsShift = shiftOf(lm), rhs = s.slice(eq + 1);
+  const re = new RegExp(idxPattern(name), 'g');
+  const refs = [...rhs.matchAll(re)].map(shiftOf);
+  if (!refs.length) {
+    const body = rhs.replace(/\^\{?([^}]*)\}?/g, '^$1');
+    const n = parseOr(body.replace(/\bn\b/g, 'x'));
+    return R('sequence', 'Sequence given by a formula', ['The n-th term is computed directly from n. The tool lists terms, plots them and tests whether they converge.'], 'sequence-explorer', ['number-patterns', 'function-grapher'], s, { preview: n ? seqPreview(n, 'x') : undefined });
+  }
+  const span = lhsShift - Math.min(...refs), order = Math.max(span, 1), clean = rhs.replace(re, (...g) => { const sh = shiftOf(g as unknown as RegExpMatchArray); return `${name}_${sh > 0 ? 'p' + sh : sh < 0 ? 'm' + -sh : '0'}`; });
+  const sym = (v: string) => v.startsWith(name + '_'), node = parseOr(clean);
+  const ln = node ? lin(node, sym) : { linear: true, has: true };
+  const nodeVars = node ? variables(node) : [], hasN = nodeVars.includes('n');
+  const facts = [`Order ${order}: each term is built from the previous ${order === 1 ? 'one' : order + ' terms'}.`, ln.linear ? `Linear${hasN ? ', with coefficients that depend on n' : ', with constant coefficients'}: terms behave like r^n for the roots r of a characteristic polynomial (Fibonacci grows like the golden ratio to the n).` : 'Nonlinear: the next term is not proportional to earlier ones. First-order nonlinear maps such as the logistic map x_(n+1) = r x_n (1 − x_n) can have cycles and chaos.'];
+  const chaos = order === 1 && !ln.linear;
+  return R('recurrence', `Recurrence (difference equation), order ${order}, ${ln.linear ? 'linear' : 'nonlinear'}`, facts, chaos ? 'chaos-explorer' : 'sequence-explorer', chaos ? ['sequence-explorer', 'fractal-explorer'] : ['number-theory-toolkit', 'numerical-methods'], s, { preview: order === 1 && node ? orbitPreview(node, name) : undefined });
+}
+function orbitPreview(node: Node, name: string): Preview | undefined {
+  try {
+    const own = `${name}_0`, vs = variables(node).filter((v) => v !== own && v !== 'e'), par = vs.map((v) => (v === 'r' ? 3.7 : v === 'n' ? 0 : 1));
+    const names = [own, 'e', ...vs], g = compile(node, names); let x = 0.3, n = 0; const xs: number[] = [], ys: number[] = [];
+    for (let i = 0; i < 60; i++) { xs.push(i); ys.push(x); x = g([x, Math.E, ...par.map((p, k) => (vs[k] === 'n' ? i : p))]); n++; if (!Number.isFinite(x) || Math.abs(x) > 1e9) break; }
+    void n; return { kind: 'series', xs, ys: [ys], labels: ['x_n'], xlabel: 'n', ylabel: 'x_n', note: `Orbit from x_0 = 0.3${vs.includes('r') ? ' with r = 3.7' : ' (other letters set to 1)'}.` };
+  } catch { return undefined; }
+}
+function seqPreview(node: Node, v: string): Preview | undefined {
+  try { const names = [v, 'e', ...variables(node).filter((q) => q !== v && q !== 'e')], g = compile(node, names), xs: number[] = [], ys: number[] = []; for (let n = 1; n <= 30; n++) { const y = g([n, Math.E, ...names.slice(2).map(() => 1)]); if (Number.isFinite(y)) { xs.push(n); ys.push(y); } } return ys.length ? { kind: 'series', xs, ys: [ys], labels: ['a_n'], xlabel: 'n', ylabel: 'a_n', note: 'First 30 terms (other letters set to 1).' } : undefined; } catch { return undefined; }
+}
+function iterated(s: string): Result {
+  const complex = /\bz\b/.test(s) && /\bc\b/.test(s);
+  return R('iterated', complex ? 'Iterated complex map (fractal)' : 'Iterated map', complex ? ['Apply the rule again and again. Points whose orbit stays bounded form a filled Julia set (c fixed) or, plotted by c, the Mandelbrot set.'] : ['Apply the rule again and again: x → f(x) → f(f(x)) ... The long-run behaviour is a fixed point, a cycle or chaos, depending on the parameter.'], complex ? 'fractal-explorer' : 'chaos-explorer', complex ? ['chaos-explorer'] : ['fractal-explorer', 'sequence-explorer'], s);
+}
+function fractional(s: string): Result | null {
+  const m1 = /\bd\^?\(?([\d.]+(?:\/\d+)?|[αa-z])\)?([A-Za-z])\s*\/\s*d[A-Za-z]\^?\(?([\d.]+(?:\/\d+)?|[αa-z])\)?/.exec(s);
+  let frac = false;
+  if (m1) { const o = m1[1].includes('/') ? m1[1].split('/').reduce((a, b) => Number(a) / Number(b)) : Number(m1[1]); frac = Number.isNaN(o) ? /^[α]/.test(m1[1]) : !Number.isInteger(o); }
+  if (/\bD\s*\^\s*\(?\s*([\d.]+\/?\d*|alpha|α)\s*\)?\s*[A-Za-z]/.test(s)) { const m2 = /\bD\s*\^\s*\(?\s*([\d.]+\/?\d*|alpha|α)/.exec(s)!; const o = m2[1].includes('/') ? m2[1].split('/').reduce((a, b) => Number(a) / Number(b)) : Number(m2[1]); frac = Number.isNaN(o) ? true : !Number.isInteger(o); }
+  if (/\b(caputo|riemann.?liouville|fractional)\b/i.test(s)) frac = true;
+  if (!frac) return null;
+  return R('fractional', 'Fractional differential equation', ['The derivative has a non-whole order (such as ½). It remembers the whole past of the function (a weighted average of all earlier values), so solutions decay slowly like Mittag-Leffler functions instead of e^(−t).', 'There is no standard closed form for most; they are solved numerically.'], 'numerical-methods', ['ode-solver', 'special-functions'], s, { toolNote: 'No fibub tool solves fractional equations yet. The atlas card shows a Mittag-Leffler decay.' });
+}
+function sde(s: string): Result {
+  const m = /^\s*d([A-Za-z])(?:_t)?\s*=\s*(.+)$/.exec(s);
+  let preview: Preview | undefined;
+  if (m) {
+    const X = m[1], body = m[2].replace(/\bd([WB])(?:_t)?\b/g, 'DW_').replace(/\bdt\b/g, 'DT_');
+    const n = parseOr(body);
+    if (n) {
+      const vs = variables(n).filter((v) => !['DW_', 'DT_', X, 't', 'e'].includes(v)), names = ['DT_', 'DW_', X, 't', 'e', ...vs];
+      try {
+        const g = compile(n, names), par = vs.map((v) => (v === 'mu' ? 0.5 : v === 'sigma' ? 0.4 : 1)), base = (dt: number, dw: number, x: number, t: number) => g([dt, dw, x, t, Math.E, ...par]);
+        const drift = (x: number, t: number) => base(1, 0, x, t) - base(0, 0, x, t), diff = (x: number, t: number) => base(0, 1, x, t) - base(0, 0, x, t);
+        const N = 400, T = 1, h = T / N, ys: number[][] = [], xs = Array.from({ length: N + 1 }, (_, i) => i * h), rnd = mulberry(7);
+        for (let p = 0; p < 6; p++) { let x = 1, t = 0; const path = [x]; for (let i = 0; i < N; i++) { const u1 = rnd() || 1e-12, u2 = rnd(), z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); x += drift(x, t) * h + diff(x, t) * Math.sqrt(h) * z; t += h; path.push(Number.isFinite(x) ? x : NaN); } ys.push(path); }
+        preview = { kind: 'series', xs, ys, labels: ys.map((_, i) => `path ${i + 1}`), xlabel: 't', ylabel: X, note: `Six sample paths by the Euler–Maruyama method from ${X}(0) = 1. Letters other than ${X}, t are set to 1 (μ = 0.5, σ = 0.4 if named so).` };
+      } catch { /* no preview */ }
+    }
+  }
+  return R('sde', 'Stochastic differential equation', ['A drift term (the dt part) plus random kicks (the dW part, Brownian motion). Every run gives a different path, so the answer is a probability distribution of paths, not one curve.', 'Paths are continuous but nowhere smooth: they have no derivative, which is why the equation is written with differentials.'], 'distribution-explorer', ['agent-based-models', 'numerical-methods'], s, { preview, toolNote: 'No fibub tool solves SDEs yet. The distribution explorer shows the Gaussian and lognormal laws that simple SDEs produce.' });
+}
+function series(s: string): Result {
+  let body = '', v = 'n', lo = '1', hi = 'inf';
+  let m = /^(?:sum|Σ|∑|\\sum)\s*_?\s*[({]?\s*([a-z])\s*=\s*([^)}^\s]+)\s*[)}]?\s*\^\s*[({]?\s*([^)}\s]+)\s*[)}]?\s*(.+)$/i.exec(s);
+  if (m) { v = m[1]; lo = m[2]; hi = m[3]; body = m[4]; }
+  else if ((m = /^sum\s*\(\s*(.+?)\s*,\s*([a-z])\s*(?:=|,)\s*([^,.\s]+)\s*(?:\.\.|,|to)\s*([^,)\s]+)\s*\)\s*$/i.exec(s))) { body = m[1]; v = m[2]; lo = m[3]; hi = m[4]; }
+  else if ((m = /^(?:sum|Σ|∑)\s*(?:of\s+)?(.+?)\s*,?\s*(?:for\s+)?([a-z])\s*=\s*([^\s.]+)\s*(?:\.\.|to|→|,)\s*(\S+)$/i.exec(s))) { body = m[1]; v = m[2]; lo = m[3]; hi = m[4]; }
+  const base = R('series', 'Infinite or finite series', ['A series adds up terms. It converges when the partial sums settle on a number, and diverges otherwise (the harmonic series 1 + 1/2 + 1/3 + ... grows without bound, though very slowly).'], 'series-lab', ['sequence-explorer', 'numerical-methods'], s);
+  if (!body) return { ...base, error: 'limits', facts: [...base.facts, 'To see partial sums, write it like: sum 1/n^2, n=1..inf'] };
+  const L = constant(lo), H = /^(inf|infinity|infty|∞)$/i.test(hi) ? Infinity : constant(hi), node = parseOr(body.replace(/^\(|\)$/g, (c) => c));
+  if (!Number.isFinite(L) || (H !== Infinity && !Number.isFinite(H)) || !node) return { ...base, error: 'read', facts: [...base.facts, 'The limits or the summand could not be read. Try: sum 1/n^2, n=1..inf'] };
+  const par = variables(node).filter((q) => q !== v && q !== 'e'), g = compile(node, [v, 'e', ...par]), N = Math.min(H === Infinity ? 200 : H, 2000);
+  const xs: number[] = [], ys: number[] = []; let sum = 0, bad = false;
+  for (let k = L; k <= N; k++) { const t = g([k, Math.E, ...par.map(() => 1)]); if (!Number.isFinite(t)) { bad = true; break; } sum += t; xs.push(k); ys.push(sum); }
+  const facts = [...base.facts];
+  if (bad) facts.push('A term is undefined (for example division by zero), so the series is not defined as written.');
+  else if (H !== Infinity) facts.push(`Finite sum from ${L} to ${H}: ${sigfig(sum)}.`);
+  else if (ys.length > 40) { const a = ys[ys.length - 1], b = ys[Math.floor(ys.length / 2)], c = ys[Math.floor(ys.length / 4)]; const d1 = Math.abs(a - b), d2 = Math.abs(b - c); facts.push(d1 < 1e-9 * Math.max(1, Math.abs(a)) || d1 < 0.6 * d2 && d1 < 0.1 * Math.max(1, Math.abs(a)) ? `Partial sums settle near ${sigfig(a)} after ${ys.length} terms (a numerical estimate, not a proof).` : `The partial sums are still moving after ${ys.length} terms (${sigfig(c)}, ${sigfig(b)}, ${sigfig(a)}), which suggests it diverges or converges very slowly.`); }
+  return { ...base, facts, preview: ys.length > 1 ? { kind: 'series', xs, ys: [ys], labels: ['partial sum'], xlabel: v, ylabel: 'partial sum', note: `Partial sums of the first ${ys.length} terms (other letters set to 1).` } : undefined };
+}
+function matrix(s: string): Result {
+  const eig = /eigen|lambda|[A-Z]\s*\*?\s*[xv]\s*=\s*(?:lambda|[a-z]\s*\*?)\s*[xv]/i.test(s) || /\bdet\b/i.test(s);
+  return R('matrix', eig ? 'Matrix eigenvalue problem' : 'Matrix equation', eig ? ['Eigenvectors are the directions a matrix only stretches (by the eigenvalue), never turns. They come from det(A − λI) = 0.', 'A 2×2 matrix maps the unit circle to an ellipse whose axes are along the singular vectors; the eigenvectors are the lines left in place.'] : ['A linear system Ax = b: the matrix A moves space around and the solution is the point that lands on b. If det A = 0 the map flattens space and there is no unique solution.'], eig ? 'eigen-visualiser' : 'matrix-calculator', ['matrix-transform', 'matrix-calculator'], s);
+}
+
+// ---------- the atlas of equation families ----------
+export type Family = { id: string; group: string; name: string; form: string; meaning: string; tool: string; alt?: string; broken?: boolean; try?: string };
+export const GROUPS = ['Algebraic', 'Transcendental and whole-number', 'Curves, surfaces and fields', 'Functional and difference', 'Ordinary differential (ODE)', 'Partial differential (PDE)', 'Integral, delay, random and fractional', 'Complex, matrix and iterated', 'Inequalities', 'Broken and ill-posed'] as const;
+export const FAMILIES: Family[] = [
+  { id: 'linear', group: 'Algebraic', name: 'Linear', form: 'ax + b = 0, y = mx + c', meaning: 'A straight line. Exactly one root, found by dividing; two lines meet in one point unless parallel.', tool: 'symbolic-algebra', alt: 'function-grapher', try: '3x - 6 = 0' },
+  { id: 'quadratic', group: 'Algebraic', name: 'Quadratic', form: 'ax² + bx + c = 0', meaning: 'A parabola. The discriminant b² − 4ac says whether it crosses the axis twice, touches once or misses.', tool: 'function-grapher', alt: 'symbolic-algebra', try: 'x^2 - 5x + 6 = 0' },
+  { id: 'cubic', group: 'Algebraic', name: 'Cubic', form: 'ax³ + bx² + cx + d = 0', meaning: 'An S-shaped curve with one or three real roots. Cardano found a formula in 1545.', tool: 'function-grapher', try: 'x^3 - 3x = 0' },
+  { id: 'quartic', group: 'Algebraic', name: 'Quartic', form: 'ax⁴ + … + e = 0', meaning: 'A W or M shape with up to four real roots. Ferrari\'s formula exists but is enormous.', tool: 'function-grapher', try: 'x^4 - 5x^2 + 4 = 0' },
+  { id: 'quintic', group: 'Algebraic', name: 'Quintic and higher', form: 'x⁵ + … = 0', meaning: 'No formula in radicals exists (Abel and Ruffini). Roots are found numerically, one at a time.', tool: 'numerical-methods', alt: 'function-grapher', try: 'x^5 - x - 1 = 0' },
+  { id: 'algebraic-curve', group: 'Algebraic', name: 'Algebraic curves', form: 'F(x, y) = 0, F a polynomial', meaning: 'Curves with loops, cusps and several y for one x: circles, ellipses, the folium of Descartes.', tool: 'function-grapher', try: 'x^3 + y^3 = 3xy' },
+  { id: 'poly-system', group: 'Algebraic', name: 'Systems of polynomial equations', form: 'F₁ = 0, F₂ = 0', meaning: 'Each equation is a curve; the solutions are where they cross. Bézout: at most (degree × degree) points.', tool: 'function-grapher', alt: 'matrix-calculator', try: 'x^2 + y^2 = 4; y = x^2 - 1' },
+  { id: 'transcendental', group: 'Transcendental and whole-number', name: 'Transcendental', form: 'eˣ = 3x, cos x = x', meaning: 'Polynomial and non-polynomial parts mixed. No formula; plot both sides and find where they meet, then polish with Newton\'s method.', tool: 'numerical-methods', alt: 'function-grapher', try: 'e^x = 3x' },
+  { id: 'diophantine', group: 'Transcendental and whole-number', name: 'Diophantine', form: 'x² + y² = z² in integers', meaning: 'Only whole-number answers count, so solutions are lattice points. Some have none, some infinitely many; there is no general method.', tool: 'number-theory-toolkit', alt: 'number-patterns', try: 'x^2 + y^2 = z^2 in integers' },
+  { id: 'pell', group: 'Transcendental and whole-number', name: 'Pell equation', form: 'x² − n y² = 1', meaning: 'A hyperbola with infinitely many whole-number points, each built from the last. They grow quickly: for n = 2 the next after (3, 2) is (17, 12).', tool: 'number-theory-toolkit', try: 'x^2 - 2y^2 = 1 in integers' },
+  { id: 'polar', group: 'Curves, surfaces and fields', name: 'Polar curves', form: 'r = f(θ)', meaning: 'Radius as a function of angle: roses, spirals, cardioids.', tool: 'function-grapher', try: 'r = cos(3 theta)' },
+  { id: 'parametric', group: 'Curves, surfaces and fields', name: 'Parametric curves', form: '(x(t), y(t))', meaning: 'A moving point. Loops, cusps and Lissajous figures appear that no y = f(x) can show.', tool: 'function-grapher', try: '(sin(3t), sin(2t))' },
+  { id: 'surface', group: 'Curves, surfaces and fields', name: 'Surfaces', form: 'z = f(x, y), F(x, y, z) = 0', meaning: 'A height over the plane, or an implicit surface found where F changes sign. Spheres, saddles, the gyroid.', tool: 'surface-plotter', alt: 'function-grapher', try: 'z = x^2 - y^2' },
+  { id: 'vector-field', group: 'Curves, surfaces and fields', name: 'Vector fields', form: 'F = (P(x, y), Q(x, y))', meaning: 'An arrow at every point. Follow the arrows to get flow lines; divergence and curl say where it spreads and turns.', tool: 'vector-field-plotter', alt: 'field-line-plotter', try: 'F = (y, -x)' },
+  { id: 'functional', group: 'Functional and difference', name: 'Functional equations', form: 'f(x + y) = f(x) + f(y), f(−x) = f(x)', meaning: 'The unknown is a whole function, pinned down by symmetry or by how it combines. Evenness is a mirror; additivity forces a straight line.', tool: 'function-grapher', alt: 'broken-functions', try: 'f(x+y) = f(x) + f(y)' },
+  { id: 'recurrence', group: 'Functional and difference', name: 'Linear recurrences', form: 'aₙ₊₁ = aₙ + aₙ₋₁', meaning: 'Each term from the ones before. Fibonacci ratios settle on the golden ratio 1.618…', tool: 'sequence-explorer', alt: 'number-theory-toolkit', try: 'F(n) = F(n-1) + F(n-2)' },
+  { id: 'logistic', group: 'Functional and difference', name: 'Nonlinear maps', form: 'xₙ₊₁ = r xₙ (1 − xₙ)', meaning: 'A cobweb of iteration: a fixed point, a cycle or chaos depending on r.', tool: 'chaos-explorer', alt: 'sequence-explorer', try: 'x_(n+1) = r x_n (1 - x_n)' },
+  { id: 'ode1', group: 'Ordinary differential (ODE)', name: 'First order', form: "y' = f(x, y)", meaning: 'A slope at every point. Solutions are curves that follow the slopes and never cross.', tool: 'slope-field', alt: 'ode-solver', try: "y' = x - y" },
+  { id: 'ode-linear', group: 'Ordinary differential (ODE)', name: 'Linear', form: "y'' + 2ζω y' + ω² y = 0", meaning: 'Springs and circuits. Solutions add together; damped oscillation is a cosine inside a shrinking envelope.', tool: 'ode-solver', try: "y'' + 0.4 y' + 4 y = 0" },
+  { id: 'ode-nonlinear', group: 'Ordinary differential (ODE)', name: 'Nonlinear', form: "θ'' + sin θ = 0", meaning: 'The pendulum. Small swings are closed loops in the phase plane; the swing that just reaches the top separates swinging from spinning.', tool: 'ode-solver', alt: 'chaos-explorer', try: "y'' + sin(y) = 0" },
+  { id: 'ode-system', group: 'Ordinary differential (ODE)', name: 'Systems', form: "x' = ax − bxy, y' = −cy + dxy", meaning: 'Coupled rates, such as predators and prey. Orbits circle a balance point.', tool: 'ode-solver', alt: 'matrix-transform', try: "x' = x - x*y; y' = -y + x*y" },
+  { id: 'ode-chaos', group: 'Ordinary differential (ODE)', name: 'Chaotic', form: "x' = σ(y − x), y' = x(ρ − z) − y, z' = xy − βz", meaning: 'The Lorenz butterfly: bounded, never repeating, and sensitive to the smallest change in the start.', tool: 'chaos-explorer', alt: 'ode-solver', try: "x' = 10(y - x); y' = x(28 - z) - y; z' = x*y - 2.67 z" },
+  { id: 'pde-elliptic', group: 'Partial differential (PDE)', name: 'Elliptic', form: '∇²u = 0 (Laplace), ∇²u = f (Poisson)', meaning: 'Steady states: smooth, with no peaks inside. Set by the values on the boundary, like voltage around two charges.', tool: 'pde-explorer', alt: 'field-line-plotter', try: 'u_xx + u_yy = 0' },
+  { id: 'pde-parabolic', group: 'Partial differential (PDE)', name: 'Parabolic', form: 'u_t = k u_xx', meaning: 'Heat spreading. A spike melts into a wide bump and information is lost, so it cannot be run backwards.', tool: 'pde-explorer', alt: 'fourier-visualiser', try: 'u_t = u_xx' },
+  { id: 'pde-hyperbolic', group: 'Partial differential (PDE)', name: 'Hyperbolic', form: 'u_tt = c² u_xx', meaning: 'Waves. A pulse splits into two that travel at speed c without changing shape (d\'Alembert).', tool: 'pde-explorer', alt: 'fourier-visualiser', try: 'u_tt = 4 u_xx' },
+  { id: 'pde-nonlinear', group: 'Partial differential (PDE)', name: 'Nonlinear', form: 'u_t + u u_x = ν u_xx (Burgers)', meaning: 'Waves that steepen into shocks: fast parts catch up with slow parts, until diffusion smooths the front.', tool: 'pde-explorer', try: 'u_t + u u_x = 0.1 u_xx' },
+  { id: 'integral', group: 'Integral, delay, random and fractional', name: 'Integral equations', form: 'y(x) = 1 + ∫₀ˣ y(t) dt', meaning: 'The unknown sits inside an integral. Guess, plug in, repeat (Picard): the guesses 1, 1 + x, 1 + x + x²/2 … climb towards eˣ.', tool: 'numerical-methods', try: 'y(x) = 1 + ∫ y(t) dt' },
+  { id: 'delay', group: 'Integral, delay, random and fractional', name: 'Delay differential', form: "y'(t) = −a y(t − τ)", meaning: 'The rate depends on the past. A delay turns smooth decay into oscillation, and a long enough one into growth.', tool: 'numerical-methods', alt: 'ode-solver', try: "y'(t) = -y(t-1)" },
+  { id: 'sde', group: 'Integral, delay, random and fractional', name: 'Stochastic differential', form: 'dX = μX dt + σX dW', meaning: 'A drift plus random kicks. Every run is a different jagged path; the answer is a spread of paths.', tool: 'distribution-explorer', alt: 'agent-based-models', try: 'dX = mu X dt + sigma X dW' },
+  { id: 'fractional', group: 'Integral, delay, random and fractional', name: 'Fractional differential', form: 'Dᵅ y = −y, 0 < α < 1', meaning: 'A derivative of order ½ remembers the whole past. Decay is a slow power law instead of e⁻ᵗ.', tool: 'numerical-methods', alt: 'special-functions', try: 'D^0.5 y = -y' },
+  { id: 'complex', group: 'Complex, matrix and iterated', name: 'Complex equations', form: 'w = f(z), z = x + iy', meaning: 'Four dimensions folded into colour: hue is the direction of the answer, brightness its size. Zeros are where every colour meets.', tool: 'complex-plotter', try: 'w = z^2 - 1' },
+  { id: 'matrix', group: 'Complex, matrix and iterated', name: 'Matrix equations', form: 'A x = λ x', meaning: 'A matrix turns the unit circle into an ellipse. Eigenvectors are the directions that are only stretched, not turned.', tool: 'eigen-visualiser', alt: 'matrix-transform', try: 'A x = lambda x' },
+  { id: 'linear-system', group: 'Complex, matrix and iterated', name: 'Linear systems', form: 'A x = b', meaning: 'Lines (or planes) meeting. One solution, none if parallel, infinitely many if they coincide.', tool: 'matrix-calculator', alt: 'matrix-transform', try: '2x + 3y = 5; x - y = 1' },
+  { id: 'fractal', group: 'Complex, matrix and iterated', name: 'Iterated maps and fractals', form: 'z → z² + c', meaning: 'Repeat the rule. The values of c whose orbit stays bounded form the Mandelbrot set.', tool: 'fractal-explorer', alt: 'chaos-explorer', try: 'z -> z^2 + c' },
+  { id: 'ineq1', group: 'Inequalities', name: 'One variable', form: 'x² − 3x + 2 < 0', meaning: 'The answer is a set of intervals, edged by the points where the expression is zero or undefined.', tool: 'inequality-shader', alt: 'function-grapher', try: 'x^2 - 3x + 2 < 0' },
+  { id: 'ineq2', group: 'Inequalities', name: 'Two variables', form: 'y > x², x + y < 2', meaning: 'The answer is a region of the plane. Strict signs leave the boundary out; ≤ and ≥ keep it.', tool: 'inequality-shader', try: 'y > x^2; x + y < 2' },
+  { id: 'b-none', group: 'Broken and ill-posed', name: 'No solution', form: 'x² + 1 = 0 (real x)', meaning: 'The curve never reaches zero. Over the complex numbers there are two roots, ±i, so it depends on which numbers you allow.', tool: 'function-grapher', broken: true, try: 'x^2 + 1 = 0' },
+  { id: 'b-many', group: 'Broken and ill-posed', name: 'Infinitely many solutions', form: 'x + y = 1, or 0 = 0', meaning: 'One equation for two unknowns leaves a whole line of answers. An identity such as x = x is true for every x.', tool: 'function-grapher', broken: true, try: 'x + y = 1' },
+  { id: 'b-hadamard', group: 'Broken and ill-posed', name: 'Ill-posed (Hadamard)', form: 'u_t = −u_xx (heat run backwards)', meaning: 'A tiny wiggle of size 10⁻⁶ in the start grows by e^(k²t), huge for fast wiggles. Small errors in the data give wildly different answers.', tool: 'pde-explorer', broken: true, try: 'u_t = -u_xx' },
+  { id: 'b-chaos', group: 'Broken and ill-posed', name: 'Chaotic sensitivity', form: 'xₙ₊₁ = 3.9 xₙ (1 − xₙ)', meaning: 'Two starts a millionth apart track each other, then part ways completely. The rule is exact; the prediction is not.', tool: 'chaos-explorer', broken: true, try: 'x_(n+1) = 3.9 x_n (1 - x_n)' },
+  { id: 'b-blowup', group: 'Broken and ill-posed', name: 'Blow-up in finite time', form: "y' = y², y(0) = 1", meaning: 'The solution 1/(1 − t) runs off to infinity at t = 1. It simply stops existing.', tool: 'ode-solver', alt: 'slope-field', broken: true, try: "y' = y^2" },
+  { id: 'b-nonunique', group: 'Broken and ill-posed', name: 'Many solutions from one start', form: "y' = 3 y^(2/3), y(0) = 0", meaning: 'The rule is not smooth at y = 0, so a solution can sit still for any time and then take off. One start, infinitely many futures.', tool: 'ode-solver', alt: 'slope-field', broken: true, try: "y' = 3 y^(2/3)" },
+  { id: 'b-singular', group: 'Broken and ill-posed', name: 'Singularities', form: 'y = 1/x, y = tan x', meaning: 'Poles shoot to infinity and jump sign. The function has no value there, and the graph must not be joined across.', tool: 'broken-functions', alt: 'limit-zoom', broken: true, try: 'y = 1/x' },
+  { id: 'b-limit', group: 'Broken and ill-posed', name: 'No limit', form: 'y = sin(1/x) near 0', meaning: 'It wiggles faster and faster, covering −1 to 1 in every window around 0. The limit does not exist.', tool: 'limit-zoom', alt: 'broken-functions', broken: true, try: 'y = sin(1/x)' },
+];

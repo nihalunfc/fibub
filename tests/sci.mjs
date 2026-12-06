@@ -16,6 +16,9 @@ import * as SL from '../src/lib/sci/series-lab.ts';
 import * as IP from '../src/lib/sci/inequality-plotter.ts';
 import * as BF from '../src/lib/sci/broken-functions.ts';
 import { Sim1 as PdeSim1, Sim2 as PdeSim2, kdvSoliton, heatModeDecay, burgersBreakTime } from '../src/lib/sci/pde-explorer.ts';
+import * as SP from '../src/lib/sci/surface-plotter.ts';
+import * as NP from '../src/lib/sci/number-patterns.ts';
+import * as EA from '../src/lib/sci/equation-atlas.ts';
 
 import * as VFP from '../src/lib/sci/vector-field-plotter.ts';
 import * as TNS from '../src/lib/sci/tensor-fields.ts';
@@ -3954,6 +3957,149 @@ ORIGIN
   check('ineq: a curved inequality is not linear', IP.linearSystem(IP.parseSystem('x^2 + y < 1'), []) === null);
   let msg = ''; try { IP.parseSystem('x + y'); } catch (e) { msg = e.message; }
   check('ineq: text without < or > gives a friendly error', msg.includes('<'));
+}
+
+
+// 3D surfaces (#T1279): meshes against closed-form areas, volumes, curvature and topology.
+{
+  const mk = (spec, p = {}) => SP.readSpec(spec).build(p);
+  const ex = (id) => SP.EXAMPLES.find((e) => e.id === id);
+  const sph = mk({ ...ex('sphere').spec, res: 120 }, { r: 2 }), rel = (a, b) => Math.abs(a - b) / b;
+  check('surfaces: sphere r=2 mesh area is 4 pi r^2 (0.1 %)', rel(SP.meshArea(sph.mesh), 16 * Math.PI) < 1e-3);
+  check('surfaces: sphere r=2 volume is 4/3 pi r^3 (0.2 %)', rel(Math.abs(SP.meshVolume(sph.mesh)), (32 * Math.PI) / 3) < 2e-3);
+  const ts = SP.topology(sph.mesh);
+  check('surfaces: sphere is closed, orientable, Euler characteristic 2', ts.closed && ts.orientable && ts.euler === 2);
+  const tor = mk({ ...ex('torus').spec, res: 120 }, { R: 2, r: 0.5 });
+  check('surfaces: torus volume 2 pi^2 R r^2 = 9.870 (0.3 %)', rel(Math.abs(SP.meshVolume(tor.mesh)), 2 * Math.PI ** 2 * 2 * 0.25) < 3e-3);
+  check('surfaces: torus area 4 pi^2 R r = 39.478 (0.3 %)', rel(SP.meshArea(tor.mesh), 4 * Math.PI ** 2 * 1) < 3e-3);
+  const tt = SP.topology(tor.mesh);
+  check('surfaces: torus closed, orientable, Euler characteristic 0', tt.closed && tt.orientable && tt.euler === 0);
+  const mob = SP.topology(mk(ex('mobius').spec).mesh);
+  check('surfaces: Moebius strip is not orientable and has an edge', !mob.orientable && !mob.closed && mob.flipped > 0);
+  // Gaussian curvature: sphere 1/r^2, torus outer equator 1/(r (R + r)), helicoid -c^2/(c^2 + v^2)^2
+  const Ssph = (u, v, o) => { o[0] = 2 * Math.sin(v) * Math.cos(u); o[1] = 2 * Math.sin(v) * Math.sin(u); o[2] = 2 * Math.cos(v); };
+  check('surfaces: sphere r=2 curvature is 0.25', Math.abs(SP.gaussParam(Ssph, 0.7, 1.1, 1e-3, 1e-3) - 0.25) < 1e-5);
+  const Stor = (u, v, o) => { o[0] = (2 + 0.5 * Math.cos(v)) * Math.cos(u); o[1] = (2 + 0.5 * Math.cos(v)) * Math.sin(u); o[2] = 0.5 * Math.sin(v); };
+  check('surfaces: torus outer equator curvature 1/(r(R+r)) = 0.8', Math.abs(SP.gaussParam(Stor, 0.3, 0, 1e-3, 1e-3) - 0.8) < 1e-5);
+  const Shel = (u, v, o) => { o[0] = v * Math.cos(u); o[1] = v * Math.sin(u); o[2] = 0.5 * u; };
+  check('surfaces: helicoid c=0.5, v=1 curvature -0.16', Math.abs(SP.gaussParam(Shel, 1, 1, 1e-3, 1e-3) + 0.16) < 1e-5);
+  // Implicit surfaces by marching tetrahedra
+  const isph = mk({ mode: 'implicit', f: ['x^2 + y^2 + z^2 = 4'], r: ['-3', '3', '-3', '3', '-3', '3'], res: 60 });
+  check('surfaces: implicit sphere r=2 area within 1 % of 16 pi', rel(SP.meshArea(isph.mesh), 16 * Math.PI) < 1e-2);
+  check('surfaces: implicit sphere volume within 1 % of 32 pi/3', rel(Math.abs(SP.meshVolume(isph.mesh)), (32 * Math.PI) / 3) < 1e-2);
+  const it = SP.topology(isph.mesh);
+  check('surfaces: implicit sphere is closed, orientable, chi 2', it.closed && it.orientable && it.euler === 2);
+  check('surfaces: implicit sphere faces outwards (positive volume)', SP.meshVolume(isph.mesh) > 0);
+  const Kc = isph.curvature(), kmid = Kc[Math.floor(Kc.length / 2)];
+  check('surfaces: implicit sphere r=2 curvature 0.25', Math.abs(kmid - 0.25) < 1e-3);
+  const itor = mk({ mode: 'implicit', f: ['(x^2 + y^2 + z^2 + 4 - 0.25)^2 = 16(x^2 + y^2)'], r: ['-3', '3', '-3', '3', '-1', '1'], res: 90 });
+  check('surfaces: implicit torus (R 2, r 0.5) volume within 1.5 %', rel(Math.abs(SP.meshVolume(itor.mesh)), 2 * Math.PI ** 2 * 0.5) < 1.5e-2 && SP.topology(itor.mesh).euler === 0);
+  const none = mk(ex('point').spec);
+  check('surfaces: x^2+y^2+z^2 = 0 gives no mesh and a message', none.mesh.tri.length === 0 && none.note.includes('no surface'));
+  // Curves: tube around a circle of radius 3 has area 2 pi r L
+  const circ = mk({ mode: 'curve', f: ['3 cos(t)', '3 sin(t)', '0'], r: ['0', '2pi'], res: 100, tube: 0.1 });
+  const rad = 0.1 * 6, want = 10 * Math.sin(Math.PI / 10) * 2 * rad * 2 * Math.PI * 3; // ten-sided tube
+  check('surfaces: tube round a circle has the area of a ten-sided tube (0.5 %)', rel(SP.meshArea(circ.mesh), want) < 0.005);
+  // Graphs and clipping
+  const gr = mk(ex('pole').spec);
+  check('surfaces: 1/(x^2+y^2) graph leaves out the pole, no NaN in the mesh', gr.bad > 0 && Array.from(gr.mesh.pos).every(Number.isFinite));
+  // Files
+  const stl = SP.toSTL(sph.mesh, 50), nt = sph.mesh.tri.length / 3;
+  check('surfaces: STL is 84 + 50 bytes per triangle', stl.length === 84 + 50 * nt && new DataView(stl.buffer).getUint32(80, true) === nt);
+  const obj = SP.toOBJ(sph.mesh, 50).split('\n');
+  check('surfaces: OBJ has one v per vertex and one f per triangle', obj.filter((l) => l.startsWith('v ')).length === sph.mesh.pos.length / 3 && obj.filter((l) => l.startsWith('f ')).length === nt);
+  const bb = SP.bounds(Float64Array.from(obj.filter((l) => l.startsWith('v ')).flatMap((l) => l.split(' ').slice(1).map(Number))));
+  check('surfaces: OBJ is scaled so the longest side is 50', Math.abs(bb.max[0] - bb.min[0] - 50) < 0.01);
+  // Errors are friendly
+  let msg = ''; try { SP.readSpec({ mode: 'param', f: ['u', 'x', 'v'], r: ['0', '1', '0', '1'], res: 10 }); } catch (e) { msg = e.message; }
+  check('surfaces: using x in a parametric formula gives a plain message', msg.includes('u and v'));
+  // Every example builds with finite numbers
+  check('surfaces: all examples build', SP.EXAMPLES.every((e) => { const r = SP.readSpec(e.spec), p = { ...(e.params ?? {}) }; r.params.forEach((k) => { if (!(k in p)) p[k] = 1; }); const b = r.build({ ...p }); return Array.from(b.mesh.pos).every(Number.isFinite); }) && SP.EXAMPLES.length >= 20);
+}
+
+
+// Number patterns (#T1282): published values of prime counts, Collatz, totients, digits, Farey sequences.
+{
+  const f = NP.sieve(1e6);
+  check('numpat: pi(10^6) = 78498', NP.countPrimes(f) === 78498 && NP.countPrimes(f, 100) === 25);
+  check('numpat: Collatz 27 takes 111 steps and peaks at 9232', NP.collatzSteps(27) === 111 && NP.collatzPath(27n).reduce((a, b) => (a > b ? a : b)) === 9232n);
+  const ct = NP.collatzTimes(1000);
+  check('numpat: stopping times 97 -> 118, 871 -> 178, 1 -> 0', ct[97] === 118 && ct[871] === 178 && ct[1] === 0 && ct[27] === 111);
+  check('numpat: Collatz path of a 40-digit number is exact (ends at 1)', NP.collatzPath(10n ** 39n + 7n).at(-1) === 1n);
+  const tr = NP.collatzTree(8), at = (n) => tr.find((x) => x.n === BigInt(n))?.depth;
+  check('numpat: Collatz tree depths 16 -> 4, 5 -> 5, 3 -> 7, 10 -> 6', at(16) === 4 && at(5) === 5 && at(3) === 7 && at(10) === 6);
+  const phi = NP.totients(1000);
+  check('numpat: phi(36) = 12, phi(97) = 96, phi(1000) = 400', phi[36] === 12 && phi[97] === 96 && phi[1000] === 400);
+  check('numpat: sum of phi(n), n <= 1000 is 304192', Array.from(phi).slice(1).reduce((a, b) => a + b, 0) === 304192);
+  check('numpat: li(10^6) = 78627.549', Math.abs(NP.li(1e6) - 78627.549159) < 1e-3 && Math.abs(NP.li(10) - 6.1655995) < 1e-6);
+  const g = NP.primeGaps(f);
+  check('numpat: largest prime gap below 10^6 is 114 after 492113', g.records.at(-1).gap === 114 && g.records.at(-1).after === 492113 && g.counts.get(2) === 8169);
+  check('numpat: Farey F5 has 11 terms in order', NP.farey(5).map((x) => x.join('/')).join(' ') === '0/1 1/5 1/4 1/3 2/5 1/2 3/5 2/3 3/4 4/5 1/1' && NP.farey(100).length === 1 + Array.from(NP.totients(100)).slice(1).reduce((a, b) => a + b, 0));
+  const c1 = NP.ford(0, 1), c2 = NP.ford(1, 2);
+  check('numpat: neighbouring Ford circles touch', Math.abs(Math.hypot(c1.x - c2.x, c1.y - c2.y) - (c1.r + c2.r)) < 1e-12);
+  check('numpat: digits of pi, e and sqrt 2', NP.digitsOf('pi', 32) === '31415926535897932384626433832795' && NP.digitsOf('e', 32) === '27182818284590452353602874713526' && NP.digitsOf('sqrt2', 32) === '14142135623730950488016887242096' && NP.digitsOf('pi', 1001).slice(-6) === '201989');
+  const pm = NP.pascalMod(64, 2);
+  check('numpat: Pascal mod 2 row 15 all odd, row 16 has 2 odd entries, row 21 has 8', pm[15].every((v) => v === 1) && pm[16].filter((v) => v).length === 2 && pm[21].filter((v) => v).length === 8);
+  check('numpat: Gaussian primes 1+i, 2+i, 3, 7 yes; 2, 5, 3+i... checked by norm', NP.isGaussianPrime(1, 1) && NP.isGaussianPrime(2, 1) && NP.isGaussianPrime(3, 0) && NP.isGaussianPrime(0, -7) && !NP.isGaussianPrime(2, 0) && !NP.isGaussianPrime(5, 0) && !NP.isGaussianPrime(3, 1));
+  check('numpat: Euler n^2+n+41 prime for n = 0..39, fails at 40', JSON.stringify(NP.polyRun(1, 1, 41, 100)) === '{"primes":86,"firstFail":40}' || (NP.polyRun(1, 1, 41, 40).primes === 40 && NP.polyRun(1, 1, 41, 41).primes === 40));
+  const u = NP.ulamPositions(10000); let adj = true; const seen = new Set();
+  for (let i = 0; i < 10000; i++) { seen.add(u.xs[i] + ',' + u.ys[i]); if (i && Math.abs(u.xs[i] - u.xs[i - 1]) + Math.abs(u.ys[i] - u.ys[i - 1]) !== 1) adj = false; }
+  check('numpat: Ulam spiral steps are 1 apart and never revisit', adj && seen.size === 10000 && u.xs[1] === 1 && u.ys[2] === 1);
+  const ch = NP.chords(200, 2);
+  check('numpat: times table k=2 joins 50 to 100 and 150 to 100', ch[50][1] === 100 && ch[150][1] === 100 && NP.chords(10, 1.5)[3][1] === 4.5);
+  const [sx, sy] = NP.sacks(4);
+  check('numpat: Sacks spiral puts a perfect square on the positive x axis', Math.abs(sx - 2) < 1e-9 && Math.abs(sy) < 1e-9);
+  const w = NP.digitWalk('0'); check('numpat: digit 0 is a step to the right', Math.abs(w.x[1] - 1) < 1e-12 && Math.abs(w.y[1]) < 1e-12);
+}
+
+
+// Equation atlas (#T1275): what kind of equation was typed?
+{
+  const typed = [
+ ['y = sin(x)','explicit'],['y = x^2 - 3x + 2','explicit'],['sin(x)/x','explicit'],['f(x) = e^(-x^2)','explicit'],
+ ['x^2 + y^2 = 4','implicit'],['x^3 + y^3 = 6xy','implicit'],['y^2 = x^3 - x','implicit'],
+ ['r = 1 + cos(theta)','polar'],['r = 2 sin(3θ)','polar'],
+ ['(cos(t), sin(t))','parametric2d'],['x = cos(t); y = sin(2t)','parametric2d'],['(cos t, sin t, t)','parametric3d'],
+ ['(sin(u)cos(v), sin(u)sin(v), cos(u))','param-surface'],
+ ['z = x^2 - y^2','graph3d'],['x^2 + y^2 + z^2 = 1','implicit3d'],
+ ['y > x^2','inequality'],['x^2 - 3x + 2 < 0','inequality'],['0 <= x <= 5','inequality'],
+ ['w = z^2 + 1','complex'],
+ ['F = (y, -x)','vector-field'],['F(x,y) = <x, y>','vector-field'],
+ ["y' = -2y",'ode'],["y'' + 4y = 0",'ode'],['dy/dx = x*y','ode'],['d^2y/dt^2 + sin(y) = 0','ode'],["x' = y; y' = -x",'ode-system'],
+ ['u_t = u_xx','pde'],['u_tt = 4 u_xx','pde'],['u_xx + u_yy = 0','pde'],['∂u/∂t = ∂²u/∂x²','pde'],
+ ['a_(n+1) = 2 a_n + 1','recurrence'],['x_(n+1) = r x_n (1 - x_n)','recurrence'],['F(n) = F(n-1) + F(n-2)','recurrence'],['a_n = n^2 + 1','sequence'],['(cos t, sin t, t)','parametric3d'],
+ ['sum 1/n^2, n=1..inf','series'],['Σ_{n=1}^{inf} 1/n','series'],
+ ['A x = lambda x','matrix'],['det(A - lambda I) = 0','matrix'],
+ ['x^2 - 5x + 6 = 0','equation1'],['x^5 - x - 1 = 0','equation1'],['cos(x) = x','equation1'],
+ ['2x + 3y = 5; x - y = 1','linear-system'],
+ ['x^2 + y^2 = z^2 in integers','diophantine'],['3x ≡ 2 (mod 7)','diophantine'],
+ ['f(x+y) = f(x) + f(y)','functional'],
+ ['dX = mu X dt + sigma X dW','sde'],
+ ["y'(t) = -y(t-1)",'delay'],['D^0.5 y = -y','fractional'],
+ ['z -> z^2 + c','iterated'],['y(x) = 1 + ∫ y(t) dt','integral-eq'],
+];
+  const wrong = typed.filter(([e, k]) => EA.classify(e).kind !== k).map(([e]) => e);
+  check(`atlas: ${typed.length} typed equations classified correctly (wrong: ${wrong.join(' | ') || 'none'})`, wrong.length === 0 && typed.length >= 40);
+  const C = EA.classify;
+  check('atlas: u_t = u_xx is parabolic, u_tt = 4u_xx hyperbolic, u_xx + u_yy = 0 elliptic', C('u_t = u_xx').label.includes('parabolic') && C('u_tt = 4 u_xx').label.includes('hyperbolic') && C('u_xx + u_yy = 0').label.includes('elliptic'));
+  check('atlas: discriminant sign decides hyperbolic (B^2-4AC = 13) or elliptic (4 - 12 < 0)', C('u_xx - u_yy + 3 u_xy = 0').label.includes('hyperbolic') && C('3 u_xx + 2 u_xy + u_yy = 0').label.includes('elliptic'));
+  check('atlas: Burgers is nonlinear second order; KdV is order 3', C('u_t + u u_x = 0.1 u_xx').label.includes('nonlinear') && C('u_t + 6 u u_x + u_xxx = 0').label === 'PDE, order 3');
+  check("atlas: y' = -2y is first order linear; y'' + sin(y) = 0 is second order nonlinear", C("y' = -2y").label === 'ODE, order 1, linear' && C("y'' + sin(y) = 0").label === 'ODE, order 2, nonlinear');
+  check("atlas: y''' - y = x is order 3 linear with a forcing term", C("y''' - y = x").label === 'ODE, order 3, linear' && C("y''' - y = x").facts.join(' ').includes('forcing'));
+  check('atlas: x^2 - 5x + 6 = 0 finds roots 2 and 3', C('x^2 - 5x + 6 = 0').facts.join(' ').includes('2, 3'));
+  check('atlas: x^5 - x - 1 = 0 mentions Abel and Ruffini; a quadratic does not', C('x^5 - x - 1 = 0').facts.join(' ').includes('Abel') && !C('x^2 - x - 1 = 0').facts.join(' ').includes('Abel'));
+  check('atlas: x + 1 = x is a contradiction and x = x an identity', C('x + 1 = x').label.includes('no solution') && C('x = x').label.includes('identity'));
+  check('atlas: x^2 - 3x + 2 < 0 has solution (1, 2); 0 <= x <= 5 starts at 0', C('x^2 - 3x + 2 < 0').facts[0].includes('(1.005, 1.995)') && C('0 <= x <= 5').facts[0].includes('(0'));
+  check('atlas: 2x + 3y = 5; x - y = 1 solves to x = 1.6, y = 0.6', C('2x + 3y = 5; x - y = 1').facts.join(' ').includes('x = 1.6, y = 0.6'));
+  check('atlas: sum 1/n^2 settles near 1.64; harmonic series keeps moving', C('sum 1/n^2, n=1..inf').facts.join(' ').includes('settle near 1.6399') && C('sum 1/n, n=1..inf').facts.join(' ').includes('still moving'));
+  check('atlas: Fibonacci recurrence is order 2 linear; logistic map goes to Chaos explorer', C('F(n) = F(n-1) + F(n-2)').label.includes('order 2, linear') && C('x_(n+1) = r x_n (1 - x_n)').tool.id === 'chaos-explorer');
+  check('atlas: first order ODE goes to the slope field, second order to the ODE solver', C("y' = x - y").tool.id === 'slope-field' && C("y'' + y = 0").tool.id === 'ode-solver');
+  check('atlas: unreadable or empty input gives a message, never a throw', ['', 'sin(', 'y =', 'hello world', '((', '1/'].every((e) => { const r = C(e); return typeof r.label === 'string' && r.facts.length > 0 && r.preview === undefined; }));
+  check('atlas: curve previews have points', ['y = sin(x)', 'x^2 + y^2 = 4', 'r = 1 + cos(theta)', '(cos(t), sin(2t))'].every((e) => { const r = C(e); return r.preview?.kind === 'curves' && r.preview.pieces[0].pts.length > 0; }));
+  check('atlas: SDE preview has six paths', C('dX = mu X dt + sigma X dW').preview.ys.length === 6);
+  check('atlas: every family and every alternative points at a known tool, ids are unique', EA.FAMILIES.every((f) => EA.TOOLS[f.tool] && (!f.alt || EA.TOOLS[f.alt]) && EA.GROUPS.includes(f.group)) && new Set(EA.FAMILIES.map((f) => f.id)).size === EA.FAMILIES.length && EA.FAMILIES.length >= 40);
+  check('atlas: every family example classifies to something readable', EA.FAMILIES.every((f) => { const r = C(f.try); return r.kind !== 'unknown' && r.alt.every(Boolean); }));
+  check('atlas: tool addresses follow /science/<id>/', EA.toolUrl('surface-plotter') === '/science/surface-plotter/' && typed.every(([e]) => { const r = C(e); return !r.tool || r.tool.name; }));
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);

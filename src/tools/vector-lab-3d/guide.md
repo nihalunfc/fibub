@@ -12,7 +12,7 @@ order: 1190
 icon: compass
 works: offline
 updated: 2026-11-16
-related: [matrix-transform, argand-plane, matrix-calculator, vector-field-plotter, tensor-fields]
+related: [matrix-transform, argand-plane, matrix-calculator, vector-field-plotter, tensor-fields, surface-plotter]
 sources:
   - "Standard vector algebra and three-dimensional geometry: components, magnitude, direction cosines, dot and cross products, projections, the vector equation of a line, the angle between lines and the shortest distance between skew and parallel lines. Written for fibub; no textbook text, figures or exercises are used, and the example vectors are made up."
   - "Checked against NumPy (sums, dot and cross products, angles, projections, direction cosines) and against a direct numerical minimisation of the distance between two lines with scipy.optimize.minimize."
