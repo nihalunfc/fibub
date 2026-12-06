@@ -28,5 +28,11 @@ export default async ({ page, check, BASE }) => {
   check((await t('.ttp-err')).includes('at least one table'), 'ttp: no tables gives a message');
   await page.click('.ttp [data-n="3"]'); await page.selectOption('.ttp [data-k="mode"]', 'timed'); await page.click('.ttp .ttp-start');
   check((await t('.ttp-clock')).endsWith('s') && (await t('.ttp-q')).startsWith('3 ×'), 'ttp: timed mode shows the clock');
-  await page.click('.ttp .ttp-stop');
+  await page.fill('.ttp [data-k="answer"]', '1'); await page.press('.ttp [data-k="answer"]', 'Enter');
+  await page.waitForTimeout(1500); await page.click('.ttp .ttp-stop');
+  await page.click('.ttp .ttp-drill');
+  check((await t('.ttp-clock')) === '' && (await t('.ttp-prog')) === 'Question 1 of 1', 'ttp: tricky-fact drill after a timed round runs in order with no clock');
+  await page.fill('.ttp [data-k="answer"]', '0'); await page.press('.ttp [data-k="answer"]', 'Enter');
+  await page.waitForSelector('.ttp .ttp-end:not([hidden])', { timeout: 4000 });
+  check((await t('.ttp-score')) === '0 out of 1 (0%)', 'ttp: timed-round drill ends after its last fact');
 };
