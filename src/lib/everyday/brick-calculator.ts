@@ -12,7 +12,7 @@ export function brickWall(o: { area: number; l: number; w: number; h: number; jo
   const unit = ((o.l + o.joint) * (o.h + o.joint)) / 1e6; // m2 of wall face per brick with its joints
   const exact = (o.area / unit) * o.skins;
   const count = Math.ceil(exact * (1 + o.waste / 100) - 1e-9);
-  const wallM3 = o.area * (o.w * o.skins) / 1000;
+  const wallM3 = o.area * (o.w * o.skins + o.joint * (o.skins - 1)) / 1000; // a double skin has a mortar joint (collar joint) between the skins
   const brickM3 = exact * (o.l * o.w * o.h) / 1e9;
   const mortar = Math.max(0, wallM3 - brickM3); // m3 of wet mortar in the joints
   const dry = mortar * DRY_FACTOR;

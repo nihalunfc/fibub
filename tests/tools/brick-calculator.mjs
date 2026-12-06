@@ -1,6 +1,10 @@
 // #T1218 Brick calculator
+import { brickWall } from '../../src/lib/everyday/brick-calculator.ts';
 export const path = '/everyday/brick-calculator/';
 export default async ({ page, check, BASE }) => {
+  // Browser-free: a double-skin Indian wall (2 x 90 mm + 10 mm collar joint = 190 mm) of 10.2 m2 holds 1.938 m3; 1,020 bricks take 1.570 m3, so 0.368 m3 of mortar
+  const dbl = brickWall({ area: 10.2, l: 190, w: 90, h: 90, joint: 10, waste: 5, skins: 2, cementParts: 1, sandParts: 6 });
+  check(dbl.count === 1071 && Math.abs(dbl.wallM3 - 1.938) < 1e-9 && Math.abs(dbl.mortar - 0.36822) < 1e-6, 'brick-calculator: double skin counts the collar joint in the wall volume (0.368 m3 mortar)');
   await page.goto(`${BASE}/everyday/brick-calculator/`); await page.waitForTimeout(400);
   const t = async (s) => (await page.textContent(`.brc .${s}`)).trim();
   const f = (k, v) => page.fill(`.brc [data-k="${k}"]`, v);
