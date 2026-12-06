@@ -13,6 +13,8 @@ export default async ({ page, check, BASE }) => {
   check((await t('ml-bags')).startsWith('Bags: 11 '), 'mulch-calculator: 2 cu ft bags (56.6 L) -> 585/56.6 = 11 bags');
   await page.fill('.ml [data-k="pb"]', '5'); await page.fill('.ml [data-k="pm"]', '40');
   check((await t('ml-cost')).includes('In bags: 55') && (await t('ml-cost')).includes('Bulk: 23.4') && (await t('ml-cost')).includes('Bulk is cheaper'), 'mulch-calculator: 11 x 5 = 55 vs 0.585 x 40 = 23.4');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.ml .ml-csv')]);
+  check(dl.suggestedFilename() === 'mulch.csv', 'mulch-calculator: Download CSV saves mulch.csv (button no longer shares a class with the depth label)');
   await page.selectOption('.ml [data-k="u"]', 'i');
   check((await page.inputValue('.ml [data-k="d"]')) === '1.97' && (await t('ml-vol')).startsWith('0.585 m³'), 'mulch-calculator: switching to imperial keeps the volume (5 cm = 1.97 in)');
   await page.fill('.ml [data-k="d"]', '0');

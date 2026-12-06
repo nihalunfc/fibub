@@ -70,11 +70,11 @@
     if (A === B) return say('Pick two different airports.');
     const pax = Math.round(Number(el('pax').value));
     const km = gcKm(A, B), h = flightHours(km);
-    const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+    const tm = Math.round(h * 60), hh = Math.floor(tm / 60), mm = tm % 60;
     out('main').textContent = `${A.code} to ${B.code}: about ${hh} h ${String(mm).padStart(2, '0')} min in the air`;
     out('dist').textContent = `Great-circle distance ${n(km)} km (${n(km * 0.621371)} miles). ${A.name} to ${B.name}.`;
     let arrTxt = '';
-    if (el('dt').value) { const u = localToUtc(el('dt').value, A.tz); arrTxt = showLocal(u + h * 3600e3, B.tz); out('arr').textContent = `Typical arrival: ${arrTxt} (${B.tz.replace('_', ' ')} time). Leaving ${showLocal(u, A.tz)} (${A.tz.replace('_', ' ')}).`; }
+    if (el('dt').value) { const u = localToUtc(el('dt').value, A.tz); arrTxt = showLocal(u + Math.round(h * 60) * 60000, B.tz); out('arr').textContent = `Typical arrival: ${arrTxt} (${B.tz.replace('_', ' ')} time). Leaving ${showLocal(u, A.tz)} (${A.tz.replace('_', ' ')}).`; }
     else out('arr').textContent = 'Pick a departure date and time to see the arrival time.';
     const rf = el('rf').checked, cab = el('cab').value;
     const one = co2kg(km, cab, rf);

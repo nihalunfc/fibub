@@ -11,7 +11,7 @@ ads: false
 order: 3145
 icon: sliders
 works: offline
-updated: 2026-12-05
+updated: 2026-12-06
 related: [device-info, robots-txt-generator, url-encoder]
 sources:
   - "fibub's own parser, tested against the sample strings shown on the page. Real strings vary: check against your own logs. How strings are reduced: Chrome's User-Agent Reduction (developer.chrome.com/docs/privacy-sandbox/user-agent, checked 2026-12-05) and the Client Hints specification (WICG). Mozilla and Apple also send trimmed strings."
