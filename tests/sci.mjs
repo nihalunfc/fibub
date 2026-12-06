@@ -10,6 +10,7 @@ import { propagate, monteCarlo } from '../src/lib/sci/uncertainty.ts';
 import { parse, variables, compile, splitName } from '../src/lib/sci/expr.ts';
 import { makeMap, traceLine, findMarkers } from '../src/lib/sci/digitize.ts';
 import { pngWithDpi, niceTicks } from '../src/lib/sci/plot.ts';
+import * as BF from '../src/lib/sci/broken-functions.ts';
 import { Sim1 as PdeSim1, Sim2 as PdeSim2, kdvSoliton, heatModeDecay, burgersBreakTime } from '../src/lib/sci/pde-explorer.ts';
 
 import * as U from '../src/lib/learn/usa-math.ts';
@@ -3778,6 +3779,33 @@ ORIGIN
   q = L2({ eq: 'laplace', scheme: 'sor', x: { left: 1, right: 0, top: 0, bottom: 0, rho: 0, omega: 2.2 } });
   for (let i = 0; i < 300 && !q.blown; i++) q.step();
   check('pde: SOR with omega 2.2 diverges', !!q.blown);
+}
+
+// Broken functions (#T1281)
+{
+  check('broken: Gamma(1/2) = sqrt(pi)', Math.abs(BF.gamma(0.5) - Math.sqrt(Math.PI)) < 1e-13);
+  check('broken: Gamma(5) = 24 and Gamma(-1.5) = 2.3632718012073547', Math.abs(BF.gamma(5) - 24) < 1e-12 && Math.abs(BF.gamma(-1.5) - 2.3632718012073547) < 1e-12);
+  check('broken: Gamma has poles at 0, -1, -2', Number.isNaN(BF.gamma(0)) && Number.isNaN(BF.gamma(-1)) && Number.isNaN(BF.gamma(-2)));
+  check('broken: Cantor function c(1/3) = 1/2, c(1/4) = 1/3, c(2/3) = 1/2', Math.abs(BF.cantor(1 / 3) - 0.5) < 1e-9 && Math.abs(BF.cantor(0.25) - 1 / 3) < 1e-9 && Math.abs(BF.cantor(2 / 3) - 0.5) < 1e-9);
+  check('broken: Takagi T(1/2) = 1/2 and T(1/3) = 2/3', Math.abs(BF.takagi(0.5, 40) - 0.5) < 1e-12 && Math.abs(BF.takagi(1 / 3, 45) - 2 / 3) < 1e-9);
+  check('broken: Weierstrass conditions (a = 0.7, b = 9 qualifies; a = 0.5, b = 7 does not)', BF.weierstrassOk(0.7, 9) && !BF.weierstrassOk(0.5, 7));
+  check('broken: Weierstrass W(0) = sum a^n = 1/(1 - a)', Math.abs(BF.weierstrass(0, 0.5, 7, 60) - 2) < 1e-12);
+  check('broken: Thomae has 11 dots with denominator up to 5 in [0, 1]', BF.thomae(0, 1, 5).length === 11);
+  const h = BF.hilbert(3); let step = 0; for (let i = 2; i < h.length; i += 2) step = Math.max(step, Math.hypot(h[i] - h[i - 2], h[i + 1] - h[i - 1]));
+  check('broken: Hilbert level 3 has 64 points and every step is one cell of 1/8', h.length === 128 && Math.abs(step - 1 / 8) < 1e-12 && BF.hilbertLength(3) === 7.875);
+  check('broken: y\' = y^2 blows up at 1/y0 and RK4 overflows near it', BF.blowupTime(2) === 0.5 && BF.blowupRk4(2, 0.001, 2, 1e6).length < 600 && BF.blowupRk4(2, 0.001, 2, 1e6).length > 450);
+  check('broken: sqrt|y| has the solutions y = (t - c)^2/4 for every c', [0, 1, 2].every((c) => Math.abs(BF.sqrtSolution(c, c + 2) - 1) < 1e-12 && BF.sqrtSolution(c, c - 0.5) === 0));
+  const xy = BF.LIMITS2[0].f, x2y = BF.LIMITS2[1].f;
+  check('broken: xy/(x^2+y^2) is 1/2 on y = x, -1/2 on y = -x and 0 on the axis', Math.abs(xy(1e-4, 1e-4) - 0.5) < 1e-12 && Math.abs(xy(1e-4, -1e-4) + 0.5) < 1e-12 && xy(1e-4, 0) === 0 && Number.isNaN(xy(0, 0)));
+  check('broken: x^2 y/(x^4+y^2) is 1/2 on y = x^2 but -> 0 on lines', Math.abs(x2y(1e-3, 1e-6) - 0.5) < 1e-12 && Math.abs(x2y(1e-6, 1e-6)) < 1e-5);
+  check('broken: (1 - cos x)/x^2 is exactly 0 at x = 1e-8 but the stable form gives 1/2', BF.cancelDirect(1e-8) === 0 && Math.abs(BF.cancelStable(1e-8) - 0.5) < 1e-15);
+  check('broken: (1 + 1/n)^n is exactly 1 at n = 1e16 and wrong at 1e15; log1p form stays near e', BF.compoundDirect(1e16) === 1 && Math.abs(BF.compoundDirect(1e15) - Math.E) > 0.1 && Math.abs(BF.compoundStable(1e15) - Math.E) < 1e-5);
+  const F = (s) => { const fn = compile(parse(s), ['x']); return (x) => fn([x]); };
+  const kinds = (s, a = -5, b = 5) => BF.scan(F(s), a, b).map((r) => r.kind).join(',');
+  check('broken: scan finds the hole of sin(x)/x and (x^2-1)/(x-1)', kinds('sin(x)/x') === 'hole' && kinds('(x^2-1)/(x-1)') === 'hole');
+  check('broken: scan finds poles of 1/x, 1/(x^2-4) and tan x', kinds('1/x') === 'pole' && kinds('1/(x^2-4)') === 'pole,pole' && kinds('tan(x)') === 'pole,pole,pole,pole');
+  check('broken: scan finds the jump of x/abs(x) and no trouble in x^2 or abs(x)', kinds('x/abs(x)') === 'jump' && kinds('x^2') === '' && kinds('abs(x)') === '');
+  check('broken: scan finds the NaN region of sqrt(x) and the wild spot of sin(1/x)', kinds('sqrt(x)') === 'nan' && kinds('sin(1/x)', -1, 1) === 'wild');
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);
