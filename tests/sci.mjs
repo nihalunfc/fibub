@@ -14,6 +14,9 @@ import * as SF from '../src/lib/sci/special-functions.ts';
 import * as CP from '../src/lib/sci/complex-plotter.ts';
 import * as SL from '../src/lib/sci/series-lab.ts';
 
+import * as VFP from '../src/lib/sci/vector-field-plotter.ts';
+import * as TNS from '../src/lib/sci/tensor-fields.ts';
+import * as EGV from '../src/lib/sci/eigen-visualiser.ts';
 import * as U from '../src/lib/learn/usa-math.ts';
 import { powerT, powerProp, solveN, surveyN } from '../src/lib/sci/power.ts';
 import { pws, air, heatIndexF, humidex, pressureAt } from '../src/lib/sci/psychro.ts';
@@ -3808,6 +3811,45 @@ ORIGIN
   check('series: Cesaro mean of Grandi partial sums tends to 1/2', Math.abs(cs[cs.length - 1] - 0.5) < 1e-9 || Math.abs(cs[cs.length - 1] - 0.5) <= 0.1);
   check('series: Abel sum of 1-2+3-4+... at x = 0.999 is near 1/4', Math.abs(SL.abelSum('(-1)^(n+1)*n', 0.999) - 0.25) < 1e-3);
   check('series: sum n e^(-n eps) - 1/eps^2 tends to -1/12', Math.abs(SL.smoothed(1, 0.01) + 1 / 12) < 1e-3);
+}
+
+// Equation visualisers (#T1277 vector fields, #T1285 tensor fields, #T1284 eigen visualiser).
+{
+  const rd = (a, b) => VFP.readFormulas([a, b], ['P', 'Q']);
+  const rot = rd('-y', 'x').make({});
+  const cr = VFP.circleIntegrals(rot, 0.3, 0, 1);
+  check('vectorfield: rotation (-y, x): circulation on the unit circle is 2π and equals the total curl 2·π', Math.abs(cr.circulation - 2 * Math.PI) < 1e-9 && Math.abs(cr.curlArea - 2 * Math.PI) < 1e-6);
+  const vtx = rd('-y/(x^2+y^2)', 'x/(x^2+y^2)').make({});
+  const cv = VFP.circleIntegrals(vtx, 0.3, 0, 1);
+  check('vectorfield: vortex has circulation 2π round the origin but total curl 0 (singular point)', Math.abs(cv.circulation - 2 * Math.PI) < 1e-9 && Math.abs(cv.curlArea) < 1e-3);
+  const vdp = readFormulasOk();
+  function readFormulasOk() { return VFP.readFormulas(['y', 'm*(1-x^2)*y - x'], ['P', 'Q']); }
+  const c0 = VFP.classify(VFP.jacobian(vdp.make({ m: 1 }), 0, 0));
+  check('vectorfield: Van der Pol m=1 origin is a spiral source with eigenvalues 0.5 ± 0.866i', c0.kind === 'spiral source' && Math.abs(c0.eig.re1 - 0.5) < 1e-6 && Math.abs(c0.eig.im1 - Math.sqrt(3) / 2) < 1e-6);
+  check('vectorfield: saddle (x, -y) classified as a saddle; (-x, -2y) as a sink', VFP.classify(VFP.jacobian(rd('x', '-y').make({}), 0, 0)).kind === 'saddle' && VFP.classify(VFP.jacobian(rd('-x', '-2*y').make({}), 0, 0)).kind === 'sink');
+  const dt = VFP.divCurlText(...rd('x^2*y', 'sin(x)*y').nodes);
+  check('vectorfield: symbolic div and curl of (x²y, y sin x) are 2xy + sin x and y cos x − x²', dt.div !== null && dt.curl !== null && dt.div.includes('sin(x)') && dt.curl.includes('cos(x)'));
+  // Tensor fields
+  const ev = (k, p, x, y) => { const e = TNS.TENSOR_EXAMPLES[k], o = new Float64Array(3); VFP.readFormulas(e.f, ['a', 'b', 'c'], e.helpers || []).make({ ...(e.params || {}), ...p })(x, y, o); return [...o]; };
+  check('tensor: Kirsch stress concentration 3 at the top of the hole', Math.abs(ev('kirsch', {}, 0, 1.0000001)[0] - 3) < 1e-4);
+  check('tensor: Flamant radial stress under the load is −2P/(π r)', Math.abs(ev('flamant', { p: 1 }, 0, -1)[2] + 2 / Math.PI) < 1e-12);
+  check('tensor: Mercator tensor at y = 1 is cosh²(1) times the identity', Math.abs(ev('mercator', {}, 0, 1)[0] - Math.cosh(1) ** 2) < 1e-12);
+  const mo = ev('mollweide', {}, 0.7, 0.4), lc = ev('lambert', {}, 0, 0.5);
+  check('tensor: Mollweide and Lambert equal-area tensors have determinant 1', Math.abs(mo[0] * mo[2] - mo[1] ** 2 - 1) < 1e-9 && Math.abs(lc[0] * lc[2] - 1) < 1e-12);
+  const e2 = TNS.eigSym(2, 1, 2);
+  check('tensor: eigenvalues of [[2,1],[1,2]] are 3 and 1 with the major axis at 45°', Math.abs(e2.l1 - 3) < 1e-12 && Math.abs(e2.l2 - 1) < 1e-12 && Math.abs(e2.theta - Math.PI / 4) < 1e-12);
+  const wd = VFP.readFormulas(TNS.TENSOR_EXAMPLES.wedge.f, ['a', 'b', 'c']).make({}), tr = VFP.readFormulas(TNS.TENSOR_EXAMPLES.trisector.f, ['a', 'b', 'c']).make({});
+  const bd = { xa: -2, xb: 2, ya: -1.5, yb: 1.5 };
+  check('tensor: wedge has index +1/2 and trisector −1/2 at the origin', TNS.degeneratePoints(wd, bd)[0]?.index === 0.5 && TNS.degeneratePoints(tr, bd)[0]?.index === -0.5);
+  // Eigen
+  const fib = EGV.analyze([[1, 1], [1, 0]]);
+  check('eigen: Fibonacci matrix eigenvalues are the golden ratio and −1/φ; power rate 0.381966', Math.abs(fib.values[0].re - (1 + Math.sqrt(5)) / 2) < 1e-12 && Math.abs(fib.values[1].re - (1 - Math.sqrt(5)) / 2) < 1e-12 && Math.abs(EGV.powerRate(fib).rate - 0.3819660112501051) < 1e-9);
+  check('eigen: Jordan block is defective with one eigenvector; rotation has complex eigenvalues ±i', EGV.analyze([[1, 1], [0, 1]]).defective && EGV.analyze([[0, -1], [1, 0]]).complex);
+  const sv = EGV.svd2([[1, 2], [3, 4]]);
+  check('eigen: SVD of [[1,2],[3,4]] has σ1σ2 = |det| = 2 and σ1 = 5.4649857', Math.abs(Math.abs(sv.s1 * sv.s2) - 2) < 1e-12 && Math.abs(sv.s1 - 5.464985704219043) < 1e-9);
+  const ev3 = EGV.analyze([[2, 1, 0], [1, 2, 1], [0, 1, 2]]).values.map((v) => v.re);
+  check('eigen: symmetric 3x3 has eigenvalues 2 ± √2 and 2', Math.abs(ev3[0] - (2 + Math.SQRT2)) < 1e-12 && Math.abs(ev3[1] - 2) < 1e-12 && Math.abs(ev3[2] - (2 - Math.SQRT2)) < 1e-12);
+  check('eigen: perturbing a Jordan block by 1e-8 moves its eigenvalues by 1e-4', Math.abs(EGV.perturb([[1, 1], [0, 1]], 1e-8).dLambda - 1e-4) < 1e-8);
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);

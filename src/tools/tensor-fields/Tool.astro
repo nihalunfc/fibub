@@ -1,0 +1,299 @@
+---
+// #T1285 Tensor fields: ellipses, principal crosses and hyperstreamlines for 2D symmetric tensor fields.
+import '../../styles/astro.css';
+---
+<div class="ax tf">
+  <div class="ax-card">
+    <div class="ax-row tf-top">
+      <div class="ax-seg" role="group" aria-label="How the tensor is given">
+        <button type="button" class="tf-m" data-m="comp" aria-pressed="true">Three formulas</button>
+        <button type="button" class="tf-m" data-m="strain" aria-pressed="false">Strain from u, v</button>
+        <button type="button" class="tf-m" data-m="hess" aria-pressed="false">Hessian of f</button>
+      </div>
+      <label class="tf-exl">Example <select class="tf-ex" aria-label="Example"></select></label>
+    </div>
+    <div class="ax-grid tf-in">
+      <label class="tf-l0"><span>Txx =</span><input class="tf-f" data-i="0" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label class="tf-l1"><span>Txy =</span><input class="tf-f" data-i="1" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label class="tf-l2"><span>Tyy =</span><input class="tf-f" data-i="2" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <details class="tf-hd" style="margin-top:10px">
+      <summary>Helper lines (optional)</summary>
+      <textarea class="tf-help" rows="4" spellcheck="false" autocapitalize="off" placeholder="name = formula, one per line"></textarea>
+      <p class="ax-help">Each helper can use x, y, r, th (the polar radius and angle) and the helpers above it. Then use the names in the formulas. A helper such as ok = sqrt(r^2-1)/sqrt(r^2-1) is 1 where the formula is valid and undefined elsewhere, which leaves that region blank.</p>
+    </details>
+    <div class="tf-params"></div>
+    <p class="ax-err tf-err" hidden></p>
+    <p class="tf-note" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="tf-layers">
+      <label>Overlay <select class="tf-ov"><option value="none">None</option><option value="tr">Trace (a + c)</option><option value="det">Determinant (ac − b²)</option><option value="vm">Von Mises (stress)</option><option value="ms">Largest shear</option><option value="an">Anisotropy (0 round, 1 flat)</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="tf-el" checked /> Ellipses</label>
+      <label class="ax-check"><input type="checkbox" class="tf-cr" checked /> Principal crosses</label>
+      <label>Hyperstreamlines <select class="tf-hs"><option value="both">Major and minor</option><option value="major">Major only</option><option value="minor">Minor only</option><option value="off">Off</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="tf-dg" checked /> Degenerate points</label>
+    </div>
+    <canvas class="tf-cv" role="img" aria-label="Tensor field"></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <div class="ax-seg"><button type="button" class="tf-zin" aria-label="Zoom in">+</button><button type="button" class="tf-zout" aria-label="Zoom out">−</button></div>
+      <button type="button" class="btn secondary small tf-reset">Reset view</button>
+    </div>
+    <p class="ax-help">Drag to move, scroll or press + and − to zoom, tap to read the tensor at a point.</p>
+    <p class="tf-read" aria-live="polite"></p>
+    <p class="ax-help tf-legend"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary tf-png">PNG</button>
+      <button type="button" class="btn secondary tf-csv">CSV of samples</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Degenerate points in view</h2>
+    <p class="ax-help tf-dn" style="margin:0 0 8px"></p>
+    <div class="ax-scroll"><table class="tf-dt"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What this 2D view cannot show</h2>
+    <p>Real stress and strain are <b>3D tensors</b>: a symmetric 3 by 3 matrix with six independent numbers, three principal stresses and three principal directions, so the ellipse becomes an ellipsoid. A 2D picture is exact only for a thin plate (plane stress, no stress through the thickness), a long body held flat (plane strain) or a slice of a map. It cannot show the third principal stress, shear on planes tilted out of the page, or the fact that von Mises changes when the third stress is not zero. Higher-rank tensors (a 3D elasticity tensor has 81 numbers) need other pictures altogether.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .tf-top { justify-content: space-between; }
+  .tf-exl { flex: 1 1 220px; max-width: 360px; }
+  .tf-in input, .tf-help { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; }
+  .tf-hd summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  .tf-hd textarea { margin-top: 8px; }
+  .tf-params { display: grid; gap: 8px; margin-top: 12px; }
+  .tf-params:empty { display: none; }
+  .tf-par { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 5em; gap: 10px; align-items: center; font-size: 15px; color: var(--ink); }
+  .tf-par b { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .tf-par input[type=range] { width: 100%; accent-color: var(--accent); }
+  .tf-note { margin: 10px 0 0; font-size: 15px; }
+  .tf-note b.bk { color: var(--bad); }
+  .tf-layers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 10px 14px; margin-bottom: 10px; align-items: end; }
+  .tf-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--bg); }
+  .tf-read { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .tf-dt td:first-child { white-space: nowrap; }
+</style>
+
+<script>
+  import { readFormulas, evenLines, rk4, percentile, viridis, rgb, diverge, hex, type VF, type Bounds, type Line, type Dir } from '../../lib/sci/vector-field-plotter';
+  import { eigSym, vonMises, anisotropy, strainOf, hessianOf, degeneratePoints, TENSOR_EXAMPLES, type TensorExample, type Degenerate } from '../../lib/sci/tensor-fields';
+  import { niceTicks } from '../../lib/sci/plot';
+    import { pagePalette, LIGHT, save, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.tf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.tf-cv'), ASPECT = 0.75;
+  const fmt = (v: number) => (Number.isFinite(v) ? (Math.abs(v) < 1e-8 ? '0' : String(+v.toPrecision(4))) : 'undefined');
+  const inputs = [...root.querySelectorAll<HTMLInputElement>('.tf-f')];
+  const helpBox = q<HTMLTextAreaElement>('.tf-help');
+
+  let mode: 'comp' | 'strain' | 'hess' = 'comp', kind: TensorExample['kind'] = 'stress';
+  let params: Record<string, number> = {}, pNames: string[] = [];
+  let view = { cx: 0, cy: 0, sx: 4 }, home = { ...view };
+  let W = 600, H = 450, curEx = 'kirsch';
+  let T: VF | null = null; // writes a, b, c
+  let probe: { x: number; y: number } | null = null;
+  const bounds = (): Bounds => { const hy = (view.sx * H) / W; return { xa: view.cx - view.sx, xb: view.cx + view.sx, ya: view.cy - hy, yb: view.cy + hy }; };
+
+  type G = { x: number; y: number; l1: number; l2: number; th: number };
+  type Cache = { b: Bounds; glyphs: G[]; lmax: number; lines: { major: Line[]; minor: Line[] }; heat: Float32Array | null; hw: number; hh: number; hmax: number; hmin: number; deg: Degenerate[]; cell: number };
+  let cache: Cache | null = null;
+
+  const LABELS: Record<string, string[]> = { comp: ['Txx =', 'Txy =', 'Tyy ='], strain: ['u(x, y) =', 'v(x, y) =', ''], hess: ['f(x, y) =', '', ''] };
+  function setErr(m: string) { const e = q('.tf-err'); e.hidden = !m; e.textContent = m; }
+  function layout() {
+    const n = mode === 'comp' ? 3 : mode === 'strain' ? 2 : 1;
+    inputs.forEach((inp, i) => { const l = inp.closest('label') as HTMLElement; l.hidden = i >= n; l.querySelector('span')!.textContent = LABELS[mode][i]; });
+    root.querySelectorAll<HTMLElement>('.tf-m').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
+  }
+  function read(): boolean {
+    try {
+      const n = mode === 'comp' ? 3 : mode === 'strain' ? 2 : 1;
+      const f = readFormulas(inputs.slice(0, n).map((i) => i.value), LABELS[mode].slice(0, n).map((s) => s.replace(' =', '')), helpBox.value.split('\n'));
+      pNames = f.params; const mk = f.make(params);
+      if (mode === 'comp') T = (x, y, o) => mk(x, y, o);
+      else if (mode === 'strain') { const t = new Float64Array(2); T = strainOf((x, y, o) => mk(x, y, o)); void t; }
+      else { const t = new Float64Array(1); T = hessianOf((x, y) => { mk(x, y, t); return t[0]; }); }
+      setErr(''); return true;
+    } catch (e) { T = null; setErr((e as Error).message); return false; }
+  }
+  function renderParams() {
+    q('.tf-params').replaceChildren(...pNames.map((n) => {
+      if (!(n in params)) params[n] = 1;
+      const d = document.createElement('div'); d.className = 'tf-par'; const v = params[n], span = Math.max(5, Math.abs(v) * 3);
+      d.innerHTML = `<b>${n}</b><input type="range" min="${-span}" max="${span}" step="0.01" aria-label="Value of ${n}" /><span></span>`;
+      const r = d.querySelector('input')!, s = d.querySelector('span')!; r.value = String(v); s.textContent = fmt(v);
+      r.addEventListener('input', () => { params[n] = +r.value; s.textContent = fmt(params[n]); if (read()) schedule(); });
+      return d;
+    }));
+  }
+
+  // ---------- Compute ----------
+  function eigDir(minor: boolean): Dir {
+    const o = new Float64Array(3);
+    return (x, y, out) => {
+      T!(x, y, o); if (!Number.isFinite(o[0] + o[1] + o[2])) return false;
+      const e = eigSym(o[0], o[1], o[2]); if (e.iso) return false;
+      const v = minor ? e.v2 : e.v1; out[0] = v[0]; out[1] = v[1]; return true;
+    };
+  }
+  function compute() {
+    if (!T) { cache = null; return; }
+    const b = bounds(), o = new Float64Array(3), t = T;
+    const nx = Math.max(7, Math.round(W / 46)), ny = Math.max(5, Math.round(nx * (H / W))), cell = W / nx;
+    const glyphs: G[] = []; const mags: number[] = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const x = b.xa + ((b.xb - b.xa) * (i + 0.5)) / nx, y = b.ya + ((b.yb - b.ya) * (j + 0.5)) / ny; t(x, y, o);
+      if (!Number.isFinite(o[0] + o[1] + o[2])) continue;
+      const e = eigSym(o[0], o[1], o[2]); glyphs.push({ x, y, l1: e.l1, l2: e.l2, th: e.theta }); mags.push(Math.max(Math.abs(e.l1), Math.abs(e.l2)));
+    }
+    const lmax = percentile(mags, 0.95) || 1;
+    const hs = q<HTMLSelectElement>('.tf-hs').value, dsep = ((b.xb - b.xa) / W) * 16;
+    const lines = { major: hs === 'both' || hs === 'major' ? evenLines(eigDir(false), b, dsep, true, 160, 80) : [], minor: hs === 'both' || hs === 'minor' ? evenLines(eigDir(true), b, dsep, true, 160, 80) : [] };
+    const ov = q<HTMLSelectElement>('.tf-ov').value, hw = Math.max(20, Math.round(W / 5)), hh = Math.max(15, Math.round(H / 5));
+    let heat: Float32Array | null = null, hmax = 1, hmin = 0;
+    if (ov !== 'none') {
+      heat = new Float32Array(hw * hh);
+      for (let j = 0; j < hh; j++) for (let i = 0; i < hw; i++) {
+        const x = b.xa + ((b.xb - b.xa) * (i + 0.5)) / hw, y = b.yb - ((b.yb - b.ya) * (j + 0.5)) / hh; t(x, y, o); const e = eigSym(o[0], o[1], o[2]);
+        heat[j * hw + i] = ov === 'tr' ? o[0] + o[2] : ov === 'det' ? o[0] * o[2] - o[1] * o[1] : ov === 'vm' ? vonMises(o[0], o[1], o[2]) : ov === 'ms' ? (e.l1 - e.l2) / 2 : anisotropy(e);
+      }
+      const ab = Array.from(heat, Math.abs);
+      if (ov === 'an') { hmax = 1; hmin = 0; } else if (ov === 'tr' || ov === 'det') hmax = Math.max(percentile(ab, 0.92), 1e-9); else { hmax = Math.max(percentile(ab, 0.95), 1e-9); }
+    }
+    const deg = q<HTMLInputElement>('.tf-dg').checked ? degeneratePoints(t, b) : [];
+    cache = { b, glyphs, lmax, lines, heat, hw, hh, hmax, hmin, deg, cell };
+  }
+
+  // ---------- Draw ----------
+  const dark = (p: Palette) => p.bg !== '#ffffff';
+  function colTen(p: Palette) { return p.red ? '#a30000' : dark(p) ? '#56B4E9' : '#0072B2'; }
+  function colCmp(p: Palette) { return p.red ? '#6a0000' : dark(p) ? '#E69F00' : '#D55E00'; }
+  function drawStatic(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); if (!cache) return;
+    const c = cache, b = c.b, X = (x: number) => ((x - b.xa) / (b.xb - b.xa)) * w, Y = (y: number) => h - ((y - b.ya) / (b.yb - b.ya)) * h, ppu = w / (b.xb - b.xa);
+    const ov = q<HTMLSelectElement>('.tf-ov').value;
+    if (c.heat) {
+      const img = new ImageData(c.hw, c.hh), bg = hex(pal.bg);
+      for (let i = 0; i < c.heat.length; i++) {
+        const v = c.heat[i]; let col: [number, number, number];
+        if (!Number.isFinite(v)) col = bg; else if (pal.red) { const k = Math.min(1, Math.abs(v) / c.hmax) * 0.8; col = [163 * k, 0, 0]; }
+        else if (ov === 'tr' || ov === 'det') col = diverge(v / c.hmax, bg); else col = viridis(v / c.hmax, dark(pal));
+        img.data[i * 4] = col[0]; img.data[i * 4 + 1] = col[1]; img.data[i * 4 + 2] = col[2]; img.data[i * 4 + 3] = Number.isFinite(v) ? (ov === 'tr' || ov === 'det' ? 255 : 170) : 0;
+      }
+      const t = document.createElement('canvas'); t.width = c.hw; t.height = c.hh; t.getContext('2d')!.putImageData(img, 0, 0);
+      ctx.globalAlpha = ov === 'tr' || ov === 'det' ? 0.85 : 0.6; ctx.drawImage(t, 0, 0, w, h); ctx.globalAlpha = 1;
+    }
+    ctx.font = '11px system-ui, sans-serif'; ctx.lineWidth = 1;
+    for (const v of niceTicks(b.xa, b.xb, Math.max(3, Math.round(w / 90)))) { const px = X(v); ctx.strokeStyle = v === 0 ? pal.muted : pal.grid; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText(fmt(v), px, h - 4); }
+    for (const v of niceTicks(b.ya, b.yb, Math.max(3, Math.round(h / 90)))) { const py = Y(v); ctx.strokeStyle = v === 0 ? pal.muted : pal.grid; ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText(fmt(v), 4, py - 3); }
+    // hyperstreamlines
+    const drawLines = (ls: Line[], col: string, dash: number[]) => { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.7; ctx.setLineDash(dash); for (const l of ls) { ctx.beginPath(); for (let i = 0; i < l.x.length; i++) (i ? ctx.lineTo(X(l.x[i]), Y(l.y[i])) : ctx.moveTo(X(l.x[i]), Y(l.y[i]))); ctx.stroke(); } ctx.setLineDash([]); ctx.globalAlpha = 1; };
+    drawLines(c.lines.major, pal.ink, []); drawLines(c.lines.minor, pal.muted, [5, 4]);
+    // glyphs
+    const metric = kind === 'metric', sc = metric ? 0.4 * c.cell : (0.46 * c.cell) / c.lmax, cap = 1.3 * c.cell;
+    const showEl = q<HTMLInputElement>('.tf-el').checked, showCr = q<HTMLInputElement>('.tf-cr').checked;
+    for (const g of c.glyphs) {
+      const px = X(g.x), py = Y(g.y), ca = Math.cos(g.th), sa = Math.sin(g.th);
+      const r1 = Math.min(cap, metric ? Math.sqrt(Math.max(g.l1, 0)) * sc : Math.abs(g.l1) * sc), r2 = Math.min(cap, metric ? Math.sqrt(Math.max(g.l2, 0)) * sc : Math.abs(g.l2) * sc);
+      if (showEl) { ctx.lineWidth = 1.4; ctx.strokeStyle = metric ? pal.accent : pal.ink; ctx.fillStyle = metric ? pal.accent : g.l1 + g.l2 >= 0 ? colTen(pal) : colCmp(pal); ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.ellipse(px, py, Math.max(r1, 0.5), Math.max(r2, 0.5), -g.th, 0, 7); ctx.fill(); ctx.globalAlpha = 0.9; ctx.stroke(); ctx.globalAlpha = 1; }
+      if (showCr && !metric) {
+        ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        ctx.strokeStyle = g.l1 >= 0 ? colTen(pal) : colCmp(pal); ctx.beginPath(); ctx.moveTo(px - ca * r1, py + sa * r1); ctx.lineTo(px + ca * r1, py - sa * r1); ctx.stroke();
+        ctx.strokeStyle = g.l2 >= 0 ? colTen(pal) : colCmp(pal); ctx.beginPath(); ctx.moveTo(px + sa * r2, py + ca * r2); ctx.lineTo(px - sa * r2, py - ca * r2); ctx.stroke();
+      }
+    }
+    // degenerate points
+    for (const d of c.deg) {
+      const px = X(d.x), py = Y(d.y); ctx.lineWidth = 2.5; ctx.strokeStyle = pal.ink; ctx.fillStyle = d.kind === 'wedge' ? pal.accent2 : d.kind === 'trisector' ? pal.bad : pal.bg;
+      ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px + 8, py); ctx.lineTo(px, py + 8); ctx.lineTo(px - 8, py); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    if (probe) { ctx.fillStyle = pal.accent2; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(probe.x), Y(probe.y), 5, 0, 7); ctx.fill(); ctx.stroke(); }
+    void ppu;
+  }
+  let pending = false;
+  function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; redraw(); }); }
+  function redraw() {
+    W = Math.max(240, Math.round(cv.clientWidth || cv.parentElement!.clientWidth || 600)); H = Math.round(W * ASPECT);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W} / ${H}`;
+    compute();
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawStatic(ctx, W, H, pagePalette());
+    cv.setAttribute('aria-label', T ? `Tensor field, ${cache?.glyphs.length ?? 0} glyphs, ${cache?.deg.length ?? 0} degenerate points in view` : 'Tensor field, formula needs fixing');
+    legend(); table(); readout();
+  }
+  function legend() {
+    const metric = kind === 'metric', ov = q<HTMLSelectElement>('.tf-ov').value, p: string[] = [];
+    if (metric) p.push('Each ellipse is the image of a tiny unit circle (axes are the square roots of the eigenvalues).');
+    else p.push('Cross arms and ellipse axes are the principal directions, long in proportion to the eigenvalue. Blue is positive (tension), orange is negative (compression). Solid lines follow the major direction, dashed the minor.');
+    if (ov === 'tr' || ov === 'det') p.push('Overlay: orange above zero, blue below.'); else if (ov !== 'none') p.push('Overlay: brighter is larger.');
+    p.push('Diamonds are degenerate points: gold wedge, red trisector, empty for higher order.');
+    q('.tf-legend').textContent = p.join(' ');
+  }
+  function table() {
+    const dt = q('.tf-dt'), dn = q('.tf-dn'); if (!T || !cache) { dt.replaceChildren(); dn.textContent = 'Fix the formula above to see results.'; return; }
+    const o = new Float64Array(3); let iso = 0;
+    for (const g of cache.glyphs) if (Math.abs(g.l1 - g.l2) <= 1e-7 * (Math.abs(g.l1) + Math.abs(g.l2) + 1e-300)) iso++;
+    if (cache.glyphs.length && iso > 0.9 * cache.glyphs.length) { dn.textContent = 'Every point here is degenerate: the tensor is a multiple of the identity (round ellipses), so it has no principal directions to follow. That is what a conformal map does.'; dt.replaceChildren(); return; }
+    const L = cache.deg.length; void o;
+    dn.textContent = L ? 'Points where both eigenvalues are equal, so the principal directions are not defined. The index is the fraction of a turn the major direction makes going once round: +½ wedge, −½ trisector.' : (q<HTMLInputElement>('.tf-dg').checked ? 'No isolated degenerate points in view. (Lines of them, such as where a tensor is zero along a whole curve, are not listed.)' : 'Degenerate points are switched off.');
+    dt.innerHTML = L ? '<thead><tr><th>Point</th><th>Kind</th><th class="r">Index</th></tr></thead><tbody>' + cache.deg.slice(0, 12).map((d) => `<tr><td>(${fmt(d.x)}, ${fmt(d.y)})</td><td><b>${d.kind}</b></td><td class="r">${d.index > 0 ? '+' : ''}${d.index}</td></tr>`).join('') + '</tbody>' : '';
+  }
+  function readout() {
+    const r = q('.tf-read'); if (!T) { r.textContent = ''; return; }
+    if (!probe) { r.textContent = 'Tap the picture to read the tensor, its eigenvalues and its principal directions.'; return; }
+    const o = new Float64Array(3); T(probe.x, probe.y, o);
+    if (!Number.isFinite(o[0] + o[1] + o[2])) { r.textContent = `At (${fmt(probe.x)}, ${fmt(probe.y)}) the tensor is undefined (outside the valid region or a singular point).`; return; }
+    const e = eigSym(o[0], o[1], o[2]), deg = (v: number) => fmt((v * 180) / Math.PI);
+    r.textContent = `At (${fmt(probe.x)}, ${fmt(probe.y)}): T = [[${fmt(o[0])}, ${fmt(o[1])}], [${fmt(o[1])}, ${fmt(o[2])}]]. Eigenvalues ${fmt(e.l1)} (direction ${deg(e.theta)}°) and ${fmt(e.l2)} (direction ${deg(e.theta + Math.PI / 2)}°). Trace ${fmt(o[0] + o[2])}, det ${fmt(o[0] * o[2] - o[1] * o[1])}, von Mises ${fmt(vonMises(o[0], o[1], o[2]))}, anisotropy ${fmt(anisotropy(e))}.${e.iso ? ' The eigenvalues are equal here: a degenerate point, every direction is principal.' : ''}`;
+  }
+
+  // ---------- Controls ----------
+  function loadExample(id: string) {
+    const e = TENSOR_EXAMPLES[id]; if (!e) return; curEx = id; mode = e.mode; kind = e.kind; layout();
+    e.f.forEach((s, i) => (inputs[i].value = s)); helpBox.value = (e.helpers ?? []).join('\n'); q<HTMLDetailsElement>('.tf-hd').open = !!e.helpers;
+    params = { ...(e.params ?? {}) }; view = { cx: e.cx ?? 0, cy: e.cy ?? 0, sx: e.sx }; home = { ...view }; probe = null;
+    q('.tf-note').innerHTML = (e.broken ? '<b class="bk">Broken case. </b>' : '') + e.note.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/^BROKEN/, 'Broken');
+    q<HTMLSelectElement>('.tf-ov').value = e.kind === 'stress' ? 'vm' : 'none';
+    read(); renderParams(); schedule();
+  }
+  const sel = q<HTMLSelectElement>('.tf-ex');
+  sel.innerHTML = Object.entries(TENSOR_EXAMPLES).map(([k, e]) => `<option value="${k}">${e.name}${e.broken ? ' (broken)' : ''}</option>`).join('');
+  sel.addEventListener('change', () => loadExample(sel.value));
+  root.querySelectorAll<HTMLElement>('.tf-m').forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.m as any; kind = mode === 'strain' ? 'strain' : 'other'; layout(); inputs.forEach((i) => (i.value = '')); helpBox.value = ''; params = {};
+    const d = { comp: ['x', 'y', '-x'], strain: ['0.2*x*y', '0.1*x^2'], hess: ['x^3 - 3*x*y^2'] }[mode]; d.forEach((s, i) => (inputs[i].value = s));
+    q('.tf-note').textContent = ''; if (read()) renderParams(); schedule();
+  }));
+  for (const el of [...inputs, helpBox]) el.addEventListener('input', () => { params = { ...params }; if (read()) { renderParams(); schedule(); } else { renderParams(); table(); } });
+  for (const c of ['.tf-ov', '.tf-el', '.tf-cr', '.tf-hs', '.tf-dg']) q(c).addEventListener('change', () => schedule());
+  const zoom = (k: number, ax = 0.5, ay = 0.5) => { const b = bounds(), wx = b.xa + (b.xb - b.xa) * ax, wy = b.yb - (b.yb - b.ya) * ay; view.sx = Math.min(1e4, Math.max(1e-4, view.sx * k)); view.cx = wx - (wx - view.cx) * k; view.cy = wy - (wy - view.cy) * k; schedule(); };
+  q('.tf-zin').addEventListener('click', () => zoom(0.7)); q('.tf-zout').addEventListener('click', () => zoom(1 / 0.7));
+  q('.tf-reset').addEventListener('click', () => { view = { ...home }; schedule(); });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
+  let down: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
+  const toWorld = (e: PointerEvent) => { const r = cv.getBoundingClientRect(), b = bounds(); return { x: b.xa + ((e.clientX - r.left) / r.width) * (b.xb - b.xa), y: b.yb - ((e.clientY - r.top) / r.height) * (b.yb - b.ya) }; };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy, moved: false }; });
+  cv.addEventListener('pointermove', (e) => { if (!down) return; if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true; if (down.moved) { const r = cv.getBoundingClientRect(), k = (2 * view.sx) / r.width; view.cx = down.cx - (e.clientX - down.x) * k; view.cy = down.cy + (e.clientY - down.y) * k; schedule(); } });
+  cv.addEventListener('pointerup', (e) => { if (down && !down.moved) { probe = toWorld(e); schedule(); } down = null; });
+  cv.addEventListener('pointercancel', () => { down = null; });
+  q('.tf-png').addEventListener('click', () => {
+    if (!cache) return; const c = document.createElement('canvas'), s = 2; c.width = W * s; c.height = H * s; const ctx = c.getContext('2d')!; ctx.scale(s, s); drawStatic(ctx, W, H, LIGHT);
+    ctx.fillStyle = LIGHT.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillText('fibub.com', W - 8, 16); c.toBlob((b) => b && save(b, `tensor-field-${curEx}.png`, 'image/png'), 'image/png');
+  });
+  q('.tf-csv').addEventListener('click', () => {
+    if (!T) return; const b = bounds(), o = new Float64Array(3), rows = ['x,y,Txx,Txy,Tyy,eigenvalue1,eigenvalue2,major_angle_deg,von_mises'];
+    for (let j = 0; j <= 24; j++) for (let i = 0; i <= 24; i++) { const x = b.xa + ((b.xb - b.xa) * i) / 24, y = b.ya + ((b.yb - b.ya) * j) / 24; T(x, y, o); const e = eigSym(o[0], o[1], o[2]); rows.push([x, y, o[0], o[1], o[2], e.l1, e.l2, (e.theta * 180) / Math.PI, vonMises(o[0], o[1], o[2])].map((v) => (Number.isFinite(v) ? +v.toPrecision(8) : '')).join(',')); }
+    save(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }), `tensor-field-${curEx}.csv`, 'text/csv');
+  });
+  new ResizeObserver(() => { const w = Math.round(cv.clientWidth); if (w && w !== W) schedule(); }).observe(cv);
+  new MutationObserver(() => schedule()).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  loadExample('kirsch');
+</script>
