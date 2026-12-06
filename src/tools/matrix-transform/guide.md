@@ -12,7 +12,7 @@ order: 1189
 icon: table
 works: offline
 updated: 2026-11-16
-related: [matrix-calculator, argand-plane, unit-circle]
+related: [matrix-calculator, argand-plane, unit-circle, eigen-visualiser]
 sources:
   - "Standard linear algebra: matrices as linear maps of the plane, the determinant as signed area scale, composition as a product, minors, cofactors, the adjoint, the inverse A⁻¹ = adj A / |A| and consistency of AX = B. Written for fibub; no textbook text, figures or exercises are used, and the example systems are made up."
   - "Checked against sympy 1.14: determinants, adjugates, inverses, ranks and solutions of four 3 × 3 systems (unique, none, many), and 2 × 2 products and inverses."
