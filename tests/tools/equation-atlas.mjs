@@ -8,7 +8,7 @@ export default async ({ page, check, BASE }) => {
   await type('u_t = u_xx');
   check((await kind()).includes('parabolic') && (await page.textContent('.ea .ea-open')).includes('PDE explorer'), 'equation-atlas: u_t = u_xx is parabolic and opens the PDE explorer');
   await type("y' = -2y");
-  check((await kind()).includes('order 1, linear') && (await page.getAttribute('.ea .ea-open', 'href')) === '/science/slope-field/', 'equation-atlas: y\' = -2y is first order linear, links to the slope field');
+  check((await kind()).includes('order 1, linear') && (await page.getAttribute('.ea .ea-open', 'href')) === '/learn/slope-field/', 'equation-atlas: y\' = -2y is first order linear, links to the slope field');
   check((await painted()) > 100, 'equation-atlas: slope field preview is drawn');
   await type('x^2 - 5x + 6 = 0');
   check((await page.textContent('.ea .ea-facts')).includes('2, 3') && (await painted()) > 100, 'equation-atlas: roots 2 and 3 found and plotted');
