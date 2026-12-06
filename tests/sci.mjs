@@ -10,6 +10,7 @@ import { propagate, monteCarlo } from '../src/lib/sci/uncertainty.ts';
 import { parse, variables, compile, splitName } from '../src/lib/sci/expr.ts';
 import { makeMap, traceLine, findMarkers } from '../src/lib/sci/digitize.ts';
 import { pngWithDpi, niceTicks } from '../src/lib/sci/plot.ts';
+import { Sim1 as PdeSim1, Sim2 as PdeSim2, kdvSoliton, heatModeDecay, burgersBreakTime } from '../src/lib/sci/pde-explorer.ts';
 
 import * as U from '../src/lib/learn/usa-math.ts';
 import { powerT, powerProp, solveN, surveyN } from '../src/lib/sci/power.ts';
@@ -3729,6 +3730,54 @@ ORIGIN
   check('chiralamp: K = 50 amplifies more than K = 4', a4 > 0.01 && a50 > a4);
   const r = CA.soaiRounds(5e-7, 3, 0.05, 50);
   check('chiralamp: three batches reach about 99.5 %', r[3] > 0.994 && r[2] > 0.8 && r[1] < 0.05);
+}
+
+// PDE explorer (#T1278): schemes against exact results
+{
+  const G = (a, b) => Math.exp(-((a / b) ** 2));
+  const base = { N: 128, L: 1, f: 0.8, coef: 1, bc: 'fixed', scheme: '', noise: 0, x: {} };
+  let s = new PdeSim1({ ...base, eq: 'heat', u0: (x) => Math.sin(Math.PI * x) });
+  while (s.t < 0.05) s.step();
+  check('pde: heat sine mode decays as exp(-pi^2 D t)', Math.abs(s.a[64] - heatModeDecay(1, 1, s.t) * Math.sin(Math.PI * s.x[64])) < 1e-4);
+  check('pde: heat CFL r = 0.4 at 0.8 of the limit', Math.abs(s.cfl - 0.4) < 1e-12);
+  s = new PdeSim1({ ...base, eq: 'heat', f: 1.5, u0: (x) => Math.sin(Math.PI * x) + 0.001 * Math.sin(100 * x) });
+  for (let i = 0; i < 3000 && !s.blown; i++) s.step();
+  check('pde: heat with r = 0.75 blows up', !!s.blown);
+  s = new PdeSim1({ ...base, N: 200, eq: 'wave', f: 1.3, u0: (x) => G(x - 0.3, 0.05) });
+  for (let i = 0; i < 500 && !s.blown; i++) s.step();
+  check('pde: wave with C = 1.3 blows up', !!s.blown);
+  s = new PdeSim1({ ...base, N: 200, eq: 'advection', bc: 'periodic', scheme: 'lw', f: 0.8, u0: (x) => (Math.tanh((x - 0.4) / 0.002) - Math.tanh((x - 0.6) / 0.002)) / 2 });
+  for (let i = 0; i < 400; i++) s.step();
+  check('pde: Lax-Wendroff undershoots below 0 at a jump but conserves mass', s.range()[0] < -0.05 && Math.abs(s.mass() - s.m0) < 1e-12);
+  s = new PdeSim1({ ...base, N: 200, eq: 'advection', bc: 'periodic', scheme: 'upwind', f: 0.8, u0: (x) => (Math.tanh((x - 0.4) / 0.002) - Math.tanh((x - 0.6) / 0.002)) / 2 });
+  for (let i = 0; i < 400; i++) s.step();
+  check('pde: upwind never leaves [0, 1] but smears the peak', s.range()[0] > -1e-12 && s.range()[1] < 0.99);
+  check('pde: Burgers break time of sin(2 pi x) is 1/(2 pi)', Math.abs(burgersBreakTime((x) => Math.sin(2 * Math.PI * x), 1) - 1 / (2 * Math.PI)) < 1e-4);
+  s = new PdeSim1({ ...base, N: 200, eq: 'burgers', bc: 'periodic', coef: 0, f: 0.8, u0: (x) => Math.sin(2 * Math.PI * x) });
+  while (s.t < 0.5) s.step();
+  check('pde: Burgers shock keeps the mean at 0 and loses energy', Math.abs(s.mass()) < 1e-12 && s.energy() < s.e0 * 0.5 && s.range()[1] <= 1.0000001);
+  const sol1 = kdvSoliton(1.5, 8), sol2 = kdvSoliton(0.5, 16);
+  check('pde: KdV soliton peak is c/2', Math.abs(sol1(8) - 0.75) < 1e-12);
+  s = new PdeSim1({ ...base, N: 256, L: 40, eq: 'kdv', bc: 'periodic', f: 0.8, u0: (x) => sol1(x) + sol2(x) });
+  while (s.t < 20) s.step();
+  let pk = 0; for (let i = 0; i < s.N; i++) if (s.a[i] > s.a[pk]) pk = i;
+  check('pde: KdV tall soliton passes through and comes out at height 0.75', Math.abs(s.a[pk] - 0.75) < 0.03 && Math.abs(s.mass() - s.m0) < 1e-9 && Math.abs(s.energy() - s.e0) / s.e0 < 1e-6);
+  s = new PdeSim1({ ...base, N: 600, L: 60, eq: 'schrodinger', scheme: 'cn', f: 1, u0: (x) => G(x - 15, 3), x: { k0: 2, V0: 2.5, wb: 1.5, xb: 30 } });
+  const E0 = s.e0; while (s.t < 15) s.step();
+  check('pde: Crank-Nicolson keeps norm 1 and energy about k0^2/2 = 2', Math.abs(s.mass() - 1) < 1e-9 && Math.abs(s.energy() - E0) < 1e-6 && Math.abs(E0 - 2.05) < 0.1);
+  s = new PdeSim1({ ...base, N: 600, L: 60, eq: 'schrodinger', scheme: 'euler', f: 1, u0: (x) => G(x - 15, 3), x: { k0: 2, V0: 2.5, wb: 1.5, xb: 30 } });
+  for (let i = 0; i < 6000 && !s.blown; i++) s.step();
+  check('pde: forward Euler Schrodinger blows up', !!s.blown);
+  s = new PdeSim1({ ...base, eq: 'backheat', bc: 'periodic', f: 0.1, noise: 1e-6, u0: (x) => G(x - 0.5, 0.1) });
+  let k = 0; while (k < 1000 && s.range()[1] < 5) { s.step(); k++; }
+  check('pde: backward heat noise of 1e-6 grows past 5 within 200 steps', k < 200);
+  const L2 = (o) => new PdeSim2({ N: 64, f: 0.8, coef: 1, bc: 'fixed', scheme: 'jacobi', x: {}, u0: () => 0, ...o });
+  let q = L2({ eq: 'laplace', scheme: 'sor', x: { left: 1, right: 0, top: 0, bottom: 0, rho: 0, omega: 2 / (1 + Math.sin(Math.PI / 64)) } });
+  for (let i = 0; i < 300; i++) q.step();
+  check('pde: SOR with the optimal omega converges in 300 sweeps', q.residual < 1e-6);
+  q = L2({ eq: 'laplace', scheme: 'sor', x: { left: 1, right: 0, top: 0, bottom: 0, rho: 0, omega: 2.2 } });
+  for (let i = 0; i < 300 && !q.blown; i++) q.step();
+  check('pde: SOR with omega 2.2 diverges', !!q.blown);
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);
