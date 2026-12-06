@@ -12,7 +12,7 @@ order: 1185
 icon: search
 works: offline
 updated: 2026-11-09
-related: [derivative-slope, function-grapher, unit-circle, riemann-sums]
+related: [derivative-slope, function-grapher, unit-circle, riemann-sums, series-lab]
 sources:
   - "Standard calculus: one-sided limits, the limit sin x / x → 1 by comparing areas, the standard limits (xⁿ − aⁿ)/(x − a) → n aⁿ⁻¹ and (eˣ − 1)/x → 1, and the definition of continuity. Written for fibub; no textbook text, figures or exercises are used."
   - "Checked against sympy 1.14: left-hand and right-hand limits of every example and of three typed functions (sympy.limit with '-' and '+')."

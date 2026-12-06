@@ -10,6 +10,9 @@ import { propagate, monteCarlo } from '../src/lib/sci/uncertainty.ts';
 import { parse, variables, compile, splitName } from '../src/lib/sci/expr.ts';
 import { makeMap, traceLine, findMarkers } from '../src/lib/sci/digitize.ts';
 import { pngWithDpi, niceTicks } from '../src/lib/sci/plot.ts';
+import * as SF from '../src/lib/sci/special-functions.ts';
+import * as CP from '../src/lib/sci/complex-plotter.ts';
+import * as SL from '../src/lib/sci/series-lab.ts';
 
 import * as U from '../src/lib/learn/usa-math.ts';
 import { powerT, powerProp, solveN, surveyN } from '../src/lib/sci/power.ts';
@@ -3729,6 +3732,82 @@ ORIGIN
   check('chiralamp: K = 50 amplifies more than K = 4', a4 > 0.01 && a50 > a4);
   const r = CA.soaiRounds(5e-7, 3, 0.05, 50);
   check('chiralamp: three batches reach about 99.5 %', r[3] > 0.994 && r[2] > 0.8 && r[1] < 0.05);
+}
+
+// Special functions, complex plotter and series lab (#T1283, #T1276, #T1280): published values (DLMF / Abramowitz and Stegun / mpmath).
+{
+  const rel = (a, b) => Math.abs(a - b) / Math.max(1e-300, Math.abs(b));
+  const near = (name, a, b, tol = 1e-9) => check(`special: ${name} = ${b} (got ${a})`, rel(a, b) < tol);
+  near('Gamma(1/2) = sqrt(pi)', SF.gamma(0.5), Math.sqrt(Math.PI), 1e-13);
+  near('Gamma(5) = 24', SF.gamma(5), 24, 1e-13);
+  near('Gamma(-1.5)', SF.gamma(-1.5), 2.3632718012073547, 1e-12);
+  near('ln Gamma(100)', SF.lgamma(100), 359.1342053695754, 1e-12);
+  near('digamma(1) = -euler', SF.digamma(1), -0.5772156649015329, 1e-12);
+  near('digamma(1/2)', SF.digamma(0.5), -1.9635100260214235, 1e-12);
+  near('Beta(2,3) = 1/12', SF.beta(2, 3), 1 / 12, 1e-13);
+  near('erf(1)', SF.erf(1), 0.8427007929497149, 1e-14);
+  near('erfc(3)', SF.erfc(3), 2.209049699858544e-5, 1e-12);
+  near('erfc(5)', SF.erfc(5), 1.5374597944280349e-12, 1e-12);
+  near('J0(1)', SF.besselJ(0, 1), 0.7651976865579666, 1e-13);
+  near('J1(1)', SF.besselJ(1, 1), 0.4400505857449335, 1e-13);
+  near('J0(10)', SF.besselJ(0, 10), -0.2459357644513483, 1e-12);
+  check('special: J0 at its first zero 2.404825557695773 is ~0', Math.abs(SF.besselJ(0, 2.404825557695773)) < 1e-14);
+  near('Y0(1)', SF.besselY(0, 1), 0.08825696421567697, 1e-12);
+  near('Y1(1)', SF.besselY(1, 1), -0.7812128213002887, 1e-12);
+  near('J_(1/2)(2) = sqrt(2/(pi x)) sin x', SF.besselJ(0.5, 2), Math.sqrt(2 / (Math.PI * 2)) * Math.sin(2), 1e-13);
+  near('J_(-1/2)(2) = sqrt(2/(pi x)) cos x', SF.besselJ(-0.5, 2), Math.sqrt(2 / (Math.PI * 2)) * Math.cos(2), 1e-13);
+  near('I0(1)', SF.besselI(0, 1), 1.2660658777520082, 1e-13);
+  near('K0(1)', SF.besselK(0, 1), 0.42102443824070834, 1e-12);
+  near('K1(1)', SF.besselK(1, 1), 0.6019072301972346, 1e-12);
+  near('K0(5)', SF.besselK(0, 5), 0.0036910983340425942, 1e-12);
+  near('Ai(0)', SF.airy(0).ai, 0.3550280538878172, 1e-14);
+  near('Ai(2)', SF.airy(2).ai, 0.03492413042327438, 1e-12);
+  near('Ai(-2)', SF.airy(-2).ai, 0.22740742820168557, 1e-12);
+  near('Bi(2)', SF.airy(2).bi, 3.298094999977402, 1e-12);
+  near('Bi(-2)', SF.airy(-2).bi, -0.41230258795639848, 1e-12);
+  near('P3(1/2)', SF.legendreP(3, 0.5), -0.4375, 1e-14);
+  near('H3(1) = 8x^3 - 12x', SF.hermiteH(3, 1), -4, 1e-14);
+  near('zeta(2) = pi^2/6', SF.zeta(2), Math.PI ** 2 / 6, 1e-13);
+  near('zeta(1/2)', SF.zeta(0.5), -1.4603545088095868, 1e-12);
+  near('zeta(3)', SF.zeta(3), 1.2020569031595942, 1e-13);
+  near('zeta(-1) = -1/12', SF.zeta(-1), -1 / 12, 1e-12);
+  near('zeta(1+i) real part', SF.czeta([1, 1])[0], 0.5821580597520036, 1e-12);
+  near('zeta(1+i) imaginary part', SF.czeta([1, 1])[1], -0.9268485643308071, 1e-12);
+  const zz = SF.zetaZeros(10, 35);
+  check('special: first five zeros of zeta on the critical line', zz.length === 5 && [14.134725141734693, 21.022039638771555, 25.010857580145688, 30.424876125859513, 32.935061587739189].every((v, i) => Math.abs(zz[i] - v) < 1e-9));
+  near('Lambert W0(1) = omega', SF.lambertW(1), 0.5671432904097838, 1e-14);
+  near('Lambert W-1(-0.1)', SF.lambertW(-0.1, -1), -3.577152063957297, 1e-13);
+  const ke = SF.ellipticKE(Math.SQRT1_2);
+  near('K(m=1/2)', ke.K, 1.8540746773013719, 1e-14); near('E(m=1/2)', ke.E, 1.3506438810476755, 1e-14);
+  near('Fresnel C(1)', SF.fresnel(1).C, 0.7798934003768228, 1e-13); near('Fresnel S(1)', SF.fresnel(1).S, 0.4382591473903548, 1e-13);
+  near('E1(1)', SF.expint1(1), 0.21938393439552029, 1e-13); near('Ei(1)', SF.expintEi(1), 1.8951178163559368, 1e-13);
+  near('Gamma(1+i) real', SF.cgamma([1, 1])[0], 0.4980156681183560, 1e-12);
+  // complex plotter
+  const cf = (s) => CP.compileComplex(s).f;
+  check('complex: exp(i pi) = -1', Math.abs(cf('exp(i*pi)')(0, 0)[0] + 1) < 1e-14);
+  check('complex: sqrt(-4) = 2i (principal)', Math.abs(cf('sqrt(z)')(-4, 0)[1] - 2) < 1e-14);
+  check('complex: log(-1) = i pi', Math.abs(cf('log(z)')(-1, 0)[1] - Math.PI) < 1e-14);
+  const sp = CP.findSpecials(cf('(z^2-1)/(z^2+1)'), -3, 3, -3, 3);
+  check('complex: (z^2-1)/(z^2+1) has zeros at +-1 and poles at +-i', sp.filter((q) => q.kind === 'zero').length === 2 && sp.filter((q) => q.kind === 'pole').length === 2);
+  const sp2 = CP.findSpecials(cf('(z-1)^3/(z+2)^2'), -4, 4, -3, 3);
+  check('complex: orders 3 and 2 are found', sp2.some((q) => q.kind === 'zero' && q.order === 3 && Math.abs(q.re - 1) < 1e-6) && sp2.some((q) => q.kind === 'pole' && q.order === 2 && Math.abs(q.re + 2) < 1e-6));
+  check('complex: sqrt(z) and log(z) branch cuts are not reported as poles', CP.findSpecials(cf('sqrt(z)'), -3, 3, -3, 3).filter((q) => q.kind === 'pole').length === 0 && CP.findSpecials(cf('log(z)'), -3, 3, -3, 3).filter((q) => q.kind === 'pole').length === 0);
+  const cc = CP.cauchyCoefficients(cf('1/(1+z^2)'), [0, 0], 0.5, 6);
+  check('complex: Taylor series of 1/(1+z^2) is 1 - z^2 + z^4 - ...', [1, 0, -1, 0, 1, 0, -1].every((v, i) => Math.abs(cc[i][0] - v) < 1e-9));
+  // series lab
+  const an = (s, n) => SL.compileTerm(s)(n);
+  check('series: n!/(2n)! at n = 4 is 24/40320', Math.abs(an('n!/(2n)!', 4) - 24 / 40320) < 1e-15);
+  const geo = SL.analyse('1/2^n', 0), bas = SL.analyse('1/n^2', 1), har = SL.analyse('1/n', 1), alt = SL.analyse('(-1)^(n+1)/n', 1), gr = SL.analyse('(-1)^n', 0);
+  check('series: sum of 1/2^n from 0 is 2', geo.verdict === 'converges' && Math.abs(geo.sum - 2) < 1e-9);
+  check('series: Basel sum is pi^2/6 within the stated bound', bas.verdict === 'converges' && Math.abs(bas.sum - Math.PI ** 2 / 6) <= Math.max(bas.bound, 1e-9));
+  check('series: harmonic series diverges (p-series p = 1)', har.verdict === 'diverges');
+  check('series: alternating harmonic converges to ln 2', alt.verdict === 'converges' && Math.abs(alt.sum - Math.LN2) < 1e-6);
+  check('series: Grandi fails the nth-term test', gr.verdict === 'diverges' && gr.tests.find((t) => t.id === 'nth').status === 'diverges');
+  check('series: n! / 100^n fails/passes the ratio test as expected (diverges)', SL.analyse('n!/100^n', 0).verdict === 'diverges');
+  const cs = SL.cesaro([1, -1, 1, -1, 1, -1, 1, -1, 1, -1]);
+  check('series: Cesaro mean of Grandi partial sums tends to 1/2', Math.abs(cs[cs.length - 1] - 0.5) < 1e-9 || Math.abs(cs[cs.length - 1] - 0.5) <= 0.1);
+  check('series: Abel sum of 1-2+3-4+... at x = 0.999 is near 1/4', Math.abs(SL.abelSum('(-1)^(n+1)*n', 0.999) - 0.25) < 1e-3);
+  check('series: sum n e^(-n eps) - 1/eps^2 tends to -1/12', Math.abs(SL.smoothed(1, 0.01) + 1 / 12) < 1e-3);
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);

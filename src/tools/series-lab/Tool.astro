@@ -1,0 +1,415 @@
+---
+// #T1280 Series lab: convergence tests, partial sums, Taylor polynomials and divergent series.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sl">
+  <div class="ax-card">
+    <div class="ax-seg" role="group" aria-label="What to explore">
+      <button type="button" data-m="series" aria-pressed="true">Series Σ aₙ</button>
+      <button type="button" data-m="power" aria-pressed="false">Power series</button>
+      <button type="button" data-m="broken" aria-pressed="false">Broken series</button>
+    </div>
+  </div>
+
+  <div class="sl-pane" data-p="series">
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label class="sl-wide">aₙ = <input class="sl-term" value="1/n^2" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Term a_n" /></label>
+        <label>Start at n = <input class="sl-n0" value="1" inputmode="numeric" /></label>
+        <label>Terms drawn <input class="sl-count" type="range" min="10" max="200" value="40" /></label>
+      </div>
+      <label class="sl-exl" style="display:block;margin-top:10px">Example <select class="sl-ex">
+        <optgroup label="Converging">
+          <option value="1/n^2|1">1/n²: converges (p-series, π²/6)</option>
+          <option value="1/2^n|0">1/2ⁿ: geometric, sum 2</option>
+          <option value="1/n!|0">1/n!: ratio test, sum e</option>
+          <option value="(-1)^(n+1)/n|1">(−1)ⁿ⁺¹/n: converges, but only conditionally</option>
+          <option value="sin(n)/n^2|1">sin(n)/n²: irregular signs, converges absolutely</option>
+          <option value="1/(n^2+1)|1">1/(n²+1): compare with 1/n²</option>
+          <option value="1/n^1.1|1">1/n^1.1: converges, but very slowly</option>
+        </optgroup>
+        <optgroup label="Broken or borderline">
+          <option value="1/n|1">1/n: harmonic series, diverges</option>
+          <option value="1/(n*ln(n))|2">1/(n ln n): diverges even more slowly</option>
+          <option value="n/(n+1)|1">n/(n+1): terms do not go to 0</option>
+          <option value="(-1)^n|0">(−1)ⁿ: Grandi's series, no sum</option>
+          <option value="n!/100^n|0">n!/100ⁿ: looks tiny, then explodes</option>
+        </optgroup>
+      </select></label>
+      <p class="ax-err sl-err" hidden></p>
+      <p class="ax-help">Type aₙ using n: + − * / ^, n! (factorial), (−1)^n, sqrt, ln, exp, sin, cos, abs, gamma(n)… Implicit multiplication works: 2n, n(n+1).</p>
+    </div>
+    <div class="ax-card sl-verdict"></div>
+    <div class="ax-card"><h2>Tests and reasoning</h2><div class="sl-tests"></div></div>
+    <div class="ax-card">
+      <h2>Partial sums</h2><canvas class="sl-c1" role="img" aria-label="Partial sums"></canvas>
+      <h2 style="margin-top:14px">Size of the terms (log scale)</h2><canvas class="sl-c2" role="img" aria-label="Term sizes"></canvas>
+      <p class="ax-help">Filled dots are positive terms and open triangles negative ones. A straight line downwards on this log picture means the terms shrink geometrically.</p>
+    </div>
+  </div>
+
+  <div class="sl-pane" data-p="power" hidden>
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label class="sl-wide">f(x) = <input class="sl-f" value="1/(1+x^2)" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Function f of x" /></label>
+        <label>Centre a = <input class="sl-a" value="0" inputmode="decimal" /></label>
+        <label>Degree N = <b class="sl-nv">8</b><input class="sl-deg" type="range" min="0" max="40" value="8" /></label>
+      </div>
+      <label class="sl-exl" style="display:block;margin-top:10px">Example <select class="sl-pex">
+        <option value="1/(1+x^2)|0">1/(1+x²): radius 1, poles at ±i</option>
+        <option value="exp(x)|0">eˣ: converges for every x</option>
+        <option value="sin(x)|0">sin x: converges for every x</option>
+        <option value="1/(1-x)|0">1/(1−x): the geometric series, radius 1</option>
+        <option value="log(1+x)|0">ln(1+x): radius 1, branch point at −1</option>
+        <option value="atan(x)|0">arctan x: radius 1 (poles at ±i)</option>
+        <option value="1/(1+x^2)|2">1/(1+x²) about a = 2: radius √5</option>
+        <option value="sqrt(x)|0">√x about 0: broken, no Taylor series</option>
+        <option value="exp(-1/x^2)|0.5">e^(−1/x²) about 0.5</option>
+      </select></label>
+      <p class="ax-err sl-perr" hidden></p>
+    </div>
+    <div class="ax-card sl-pres"></div>
+    <div class="ax-card">
+      <canvas class="sl-c3" role="img" aria-label="f and its Taylor polynomial"></canvas>
+      <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="sl-lowdeg" /> Also show degree N/2</label>
+      <div class="ax-grid" style="margin-top:10px"><label>Check at x = <input class="sl-px" value="0.5" inputmode="decimal" /></label></div>
+      <p class="sl-pcheck" aria-live="polite"></p>
+    </div>
+    <div class="ax-card">
+      <h2>Where the singularities are</h2>
+      <canvas class="sl-c4" role="img" aria-label="Complex plane with the convergence disc"></canvas>
+      <p class="ax-help sl-planetxt"></p>
+    </div>
+    <div class="ax-card"><h2>Coefficients</h2><div class="ax-scroll"><table class="sl-coef"></table></div></div>
+  </div>
+
+  <div class="sl-pane" data-p="broken" hidden>
+    <div class="ax-card">
+      <label class="sl-exl" style="display:block">Series <select class="sl-bex">
+        <option value="grandi">1 − 1 + 1 − 1 + … (Grandi)</option>
+        <option value="alt">1 − 2 + 3 − 4 + …</option>
+        <option value="nat">1 + 2 + 3 + 4 + …</option>
+        <option value="ones">1 + 1 + 1 + 1 + …</option>
+        <option value="harm">1 + ½ + ⅓ + ¼ + … (harmonic)</option>
+        <option value="geo2">1 + 2 + 4 + 8 + …</option>
+      </select></label>
+      <p class="sl-bsay"></p>
+    </div>
+    <div class="ax-card sl-btable"></div>
+    <div class="ax-card">
+      <h2 class="sl-b1t">Partial sums and Cesàro means</h2><canvas class="sl-b1" role="img" aria-label="Partial sums and Cesaro means"></canvas>
+      <h2 class="sl-b2t" style="margin-top:14px">Abel summation</h2><canvas class="sl-b2" role="img" aria-label="Abel sum"></canvas>
+      <h2 class="sl-b3t" style="margin-top:14px">Regularisation</h2><canvas class="sl-b3" role="img" aria-label="Regularised sum"></canvas>
+    </div>
+    <div class="ax-card sl-bwhy"></div>
+  </div>
+</div>
+
+<style is:inline>
+  .sl-wide { grid-column: 1 / -1; }
+  .sl-term, .sl-f { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; }
+  .sl-exl { font-size: 14px; }
+  .sl canvas { display: block; width: 100%; max-width: 760px; margin: 8px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sl-verdict h2, .sl-pres h2 { margin: 0 0 6px; }
+  .sl-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .sl-good { color: var(--good, #146c34); } .sl-bad { color: var(--bad, #b3261e); } .sl-warn { color: var(--warn, #8a5300); }
+  .sl-test { padding: 10px 0; border-top: 1px solid var(--line); }
+  .sl-test:first-child { border-top: 0; padding-top: 0; }
+  .sl-test b { display: block; }
+  .sl-badge { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; margin-left: 6px; vertical-align: 1px; }
+  .sl-test p { margin: 4px 0 0; font-size: 15px; }
+  .sl-btable table td, .sl-btable table th { text-align: left; }
+  .sl p { overflow-wrap: anywhere; }
+  .sl-pcheck { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  import { analyse, compileTerm, partialSums, cesaro, abelSum, smoothed, ExprError } from '../../lib/sci/series-lab';
+  import { compileComplex, cauchyCoefficients, findSpecials, type Special } from '../../lib/sci/complex-plotter';
+  import { zeta } from '../../lib/sci/special-functions';
+  import { chartFigure, OKABE_ITO, type Series } from '../../lib/sci/plot';
+  import { paint, pagePalette, type Figure } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.sl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const fmt = (v: number, n = 6) => { if (!Number.isFinite(v)) return v === Infinity ? '∞' : v === -Infinity ? '−∞' : 'undefined'; const t = sig(v, n); return /e|×/i.test(t) ? t : t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
+  const num = (s: string) => { const t = s.trim().replace(',', '.'); if (!t) return NaN; const m = /^([+-]?[\d.]+)\s*\*?\s*pi$/i.exec(t); return m ? Number(m[1]) * Math.PI : Number(t); };
+  let mode: 'series' | 'power' | 'broken' = 'series';
+  const redraws: (() => void)[] = [];
+
+  function fig(c: HTMLCanvasElement, f: Figure) { c.dataset.has = '1'; paint(c, f, pagePalette()); }
+  const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+  // ===================== Series =====================
+  function runSeries() {
+    const err = q('.sl-err'), tests = q('.sl-tests'), verdict = q('.sl-verdict');
+    const src = q<HTMLInputElement>('.sl-term').value, n0 = Math.round(num(q<HTMLInputElement>('.sl-n0').value));
+    const show = (m: string) => { err.textContent = m; (err as HTMLElement).hidden = !m; };
+    if (!Number.isFinite(n0) || Math.abs(n0) > 1e6) { show('Start n must be a whole number.'); return; }
+    let a: (n: number) => number;
+    try { a = compileTerm(src); } catch (e) { show(src.trim() ? ((e as Error).message || 'Could not read that term.') : 'Type a term aₙ using n.'); tests.replaceChildren(); verdict.replaceChildren(); return; }
+    show('');
+    const res = analyse(src, n0);
+    verdict.replaceChildren();
+    if (res.problem) { show(res.problem); tests.replaceChildren(); return; }
+    const head = el('p', 'sl-big');
+    if (res.verdict === 'converges') { head.classList.add('sl-good'); head.textContent = res.absolute === false ? 'Converges (conditionally)' : res.absolute ? 'Converges (absolutely)' : 'Converges'; }
+    else if (res.verdict === 'diverges') { head.classList.add('sl-bad'); head.textContent = 'Diverges'; }
+    else { head.classList.add('sl-warn'); head.textContent = 'These tests cannot decide'; }
+    verdict.append(head);
+    if (res.verdict === 'converges') {
+      verdict.append(el('p', '', `Sum ≈ ${fmt(res.sum, Math.max(3, Math.min(12, Math.floor(-Math.log10(Math.max(res.bound, 1e-15))) + 1)))}  (error about ${res.bound < 1e-15 ? 'below 1e-15' : fmt(res.bound, 2)}, using ${res.terms} terms)`));
+      if (res.recognised) verdict.append(el('p', '', `This matches the closed form ${res.recognised}.`));
+      const nt = el('p', 'ax-help', res.note); verdict.append(nt);
+    } else if (res.verdict === 'diverges') verdict.append(el('p', '', 'The partial sums do not settle on a number. See the broken-series tab for what other summation methods say about series like this.'));
+    else verdict.append(el('p', '', 'The numerical tests were inconclusive, so no claim is made. Try the integral test by hand, or compare with a known series.'));
+    tests.replaceChildren(...res.tests.map((t) => {
+      const d = el('div', 'sl-test'); const b = el('b', '', t.name);
+      const s = el('span', 'sl-badge', t.status === 'converges' ? 'converges' : t.status === 'diverges' ? 'diverges' : t.status === 'na' ? 'does not apply' : 'inconclusive');
+      s.classList.add(t.status === 'converges' ? 'sl-good' : t.status === 'diverges' ? 'sl-bad' : 'sl-warn'); b.append(s);
+      d.append(b, el('p', '', t.why)); return d;
+    }));
+    // charts
+    const count = Number(q<HTMLInputElement>('.sl-count').value) || 40;
+    const ns: number[] = [], terms: number[] = [];
+    for (let k = 0; k < count; k++) { const v = a(n0 + k); ns.push(n0 + k); terms.push(Number.isFinite(v) ? v : NaN); }
+    const S = partialSums(a, n0, count);
+    const sers: Series[] = [{ name: 'Partial sum S_N', x: ns, y: S, mode: 'both', size: 3.5 }];
+    const marks = res.verdict === 'converges' && Number.isFinite(res.sum) ? [{ kind: 'hline' as const, at: res.sum, dash: [6, 4], label: `sum ≈ ${fmt(res.sum, 6)}` }] : [];
+    fig(q<HTMLCanvasElement>('.sl-c1'), chartFigure({ series: sers, marks, xLabel: 'N (number of terms)', yLabel: 'S_N', legend: 'none', w: 720, h: 380 }, `Partial sums of ${src}`));
+    const pos = { x: [] as number[], y: [] as number[] }, neg = { x: [] as number[], y: [] as number[] };
+    ns.forEach((n, i) => { const v = terms[i]; if (v > 0) { pos.x.push(n); pos.y.push(v); } else if (v < 0) { neg.x.push(n); neg.y.push(-v); } });
+    const ts: Series[] = [{ name: 'positive terms', x: pos.x, y: pos.y, mode: 'points', marker: 'circle', size: 3.5 }];
+    if (neg.x.length) ts.push({ name: 'negative terms (|aₙ|)', x: neg.x, y: neg.y, mode: 'points', marker: 'open-triangle', size: 4 });
+    const lg = (pos.y.length + neg.y.length) > 0;
+    fig(q<HTMLCanvasElement>('.sl-c2'), chartFigure({ series: lg ? ts : [], yLog: lg, xLabel: 'n', yLabel: '|aₙ|', legend: neg.x.length ? 'below' : 'none', w: 720, h: 360 }, `Size of the terms of ${src}`));
+  }
+  const exSel = q<HTMLSelectElement>('.sl-ex');
+  exSel.addEventListener('change', () => { const [t, n] = exSel.value.split('|'); q<HTMLInputElement>('.sl-term').value = t; q<HTMLInputElement>('.sl-n0').value = n; runSeries(); });
+  for (const c of ['.sl-term', '.sl-n0', '.sl-count']) q(c).addEventListener('input', runSeries);
+  redraws.push(() => { if (mode === 'series') runSeries(); });
+
+  // ===================== Power series =====================
+  type PS = { ok: boolean; coef: number[]; rho: number; R: number; entire: boolean; poles: Special[]; why: string; f: (x: number) => number; a: number };
+  let ps: PS | null = null;
+  function buildPower(): PS | null {
+    const perr = q('.sl-perr');
+    const show = (m: string) => { perr.textContent = m; (perr as HTMLElement).hidden = !m; };
+    const src = q<HTMLInputElement>('.sl-f').value.replace(/\bx\b/g, 'z'), a = num(q<HTMLInputElement>('.sl-a').value);
+    if (!Number.isFinite(a)) { show('The centre a must be a number.'); return null; }
+    let cf;
+    try { cf = compileComplex(src); cf.f(a + 0.1, 0.1); } catch (e) { show(src.trim() ? ((e as Error).message || 'Could not read that function.') : 'Type a function of x.'); return null; }
+    if (cf.params.length) { show(`Only x can be a variable here (I also see ${cf.params.join(', ')}).`); return null; }
+    show('');
+    const f = cf.f, N = 40;
+    const fx = (x: number) => { const v = f(x, 0); return Math.abs(v[1]) <= 1e-9 * (1 + Math.abs(v[0])) ? v[0] : NaN; };
+    // largest radius whose Taylor coefficients agree with those from half the radius
+    let rho = 0, coef: number[] = [];
+    // walk the radius up from tiny: keep going while the coefficients agree with those from half the radius
+    let prev: [number, number][] | null = null;
+    for (let k = -9; k <= 4; k++) {
+      const r = Math.pow(2, k);
+      let c1: [number, number][];
+      try { c1 = cauchyCoefficients(f, [a, 0], r, 12, 256); } catch { break; }
+      if (!c1.every((c) => Number.isFinite(c[0]) && Number.isFinite(c[1]))) break;
+      if (prev) {
+        let good = true;
+        for (let i = 0; i <= 12; i++) { const d = Math.hypot(c1[i][0] - prev[i][0], c1[i][1] - prev[i][1]), s2 = Math.max(Math.hypot(...c1[i]), Math.hypot(...prev[i])); if (d > 1e-6 * s2 + 1e-12 / Math.pow(r / 2, i)) { good = false; break; } }
+        if (!good) break;
+        rho = r / 2 > 0 && k > -9 ? r : 0;
+      }
+      prev = c1;
+    }
+    if (!rho) return { ok: false, coef: [], rho: 0, R: 0, entire: false, poles: [], why: 'There is no Taylor series about this centre: the function is not analytic here (for example √x or |x| at 0, or a point where it is undefined). Move the centre or pick another function.', f: fx, a };
+    coef = cauchyCoefficients(f, [a, 0], rho, N, 512).map((c) => c[0]);
+    // radius of convergence from the coefficients (root test on the biggest reliable ones)
+    const mag = coef.map((c, k) => Math.abs(c) * Math.pow(rho, k));
+    const top = Math.max(...mag.slice(0, 12));
+    let Rest = Infinity;
+    for (let k = 12; k <= N; k++) if (mag[k] > 1e-7 * top && Math.abs(coef[k]) > 0) Rest = Math.min(Rest, Math.pow(Math.abs(coef[k]), -1 / k));
+    const entire = !Number.isFinite(Rest) || Rest > 30 * rho;
+    let R = Rest, poles: Special[] = [];
+    if (!entire) {
+      const half = Math.min(4 * Rest, 12);
+      try { poles = findSpecials(f, a - half, a + half, -half * 0.75, half * 0.75, 28, 12).filter((s) => s.kind !== 'zero'); } catch { poles = []; }
+      const near = poles.filter((s) => s.kind === 'pole').map((s) => Math.hypot(s.re - a, s.im)).sort((x, y) => x - y)[0];
+      if (near !== undefined && Math.abs(near - Rest) / Rest < 0.3) R = near;
+    }
+    return { ok: true, coef, rho, R, entire, poles, why: '', f: fx, a };
+  }
+  function taylor(c: number[], a: number, N: number, x: number) { let s = 0, p = 1; for (let k = 0; k <= N; k++) { s += c[k] * p; p *= x - a; } return s; }
+  function runPower() {
+    ps = buildPower();
+    const res = q('.sl-pres'), N = Number(q<HTMLInputElement>('.sl-deg').value);
+    q('.sl-nv').textContent = String(N);
+    res.replaceChildren();
+    if (!ps) { for (const c of ['.sl-c3', '.sl-c4']) { const cv = q<HTMLCanvasElement>(c); cv.width = 1; cv.height = 1; } q<HTMLTableElement>('.sl-coef').replaceChildren(); q('.sl-pcheck').textContent = ''; q('.sl-planetxt').textContent = ''; return; }
+    if (!ps.ok) { res.append(el('p', 'sl-big sl-bad', 'No power series here'), el('p', '', ps.why)); q('.sl-pcheck').textContent = ''; q<HTMLTableElement>('.sl-coef').replaceChildren(); drawPlain(); return; }
+    const { coef, a, R, entire, poles } = ps;
+    res.append(el('p', 'sl-big', entire ? 'Radius of convergence: infinite' : `Radius of convergence R ≈ ${fmt(R, 4)}`));
+    const why = el('p', '');
+    if (entire) why.textContent = 'This function is analytic in the whole complex plane (it is entire), so its Taylor polynomials get better everywhere as the degree grows.';
+    else {
+      const pl = poles.filter((s) => s.kind === 'pole'), ess = poles.filter((s) => s.kind === 'essential');
+      const nearest = pl.map((s) => ({ s, d: Math.hypot(s.re - a, s.im) })).sort((x, y) => x.d - y.d);
+      if (nearest.length && Math.abs(nearest[0].d - R) / R < 0.01) {
+        const ring = nearest.filter((x) => Math.abs(x.d - nearest[0].d) < 1e-6 * (1 + nearest[0].d));
+        why.textContent = `The radius is the distance from the centre to the nearest singularity in the complex plane: ${ring.map((x) => `a pole at x = ${fmtC(x.s.re, x.s.im)}`).join(' and ')}. Even though the function is perfectly smooth on the real line, those complex poles limit where the series works. Beyond |x − a| = R the polynomials go wild.`;
+      } else if (ess.length) why.textContent = 'There is an essential singularity inside, which limits the series.';
+      else why.textContent = 'The nearest singularity is not a pole (probably a branch point, as for ln or a root); the radius is estimated from how fast the coefficients decay (root test on c_k).';
+    }
+    res.append(why);
+    const L = entire ? 6 : Math.min(25, Math.max(0.5, R * 1.9));
+    const xs: number[] = [], yf: number[] = [], yp: number[] = [], yl: number[] = [];
+    const M = 500, Nlow = Math.floor(N / 2);
+    for (let i = 0; i <= M; i++) { const x = a - L + (2 * L * i) / M; xs.push(x); yf.push(ps.f(x)); yp.push(taylor(coef, a, N, x)); yl.push(taylor(coef, a, Nlow, x)); }
+    const inside = yf.filter((v, i) => Number.isFinite(v) && (entire || Math.abs(xs[i] - a) < R)).sort((p, q2) => p - q2);
+    let lo = inside.length ? inside[0] : -2, hi = inside.length ? inside[inside.length - 1] : 2; if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const span = hi - lo, yMin = lo - span * 0.6, yMax = hi + span * 0.6;
+    const clip = (y: number[]) => y.map((v) => (Number.isFinite(v) ? Math.max(yMin - span * 5, Math.min(yMax + span * 5, v)) : NaN));
+    const series: Series[] = [{ name: 'f(x)', x: xs, y: clip(yf), mode: 'line', width: 3 }, { name: `Taylor polynomial, degree ${N}`, x: xs, y: clip(yp), mode: 'line', width: 2.2 }];
+    if (q<HTMLInputElement>('.sl-lowdeg').checked) series.push({ name: `degree ${Nlow}`, x: xs, y: clip(yl), mode: 'line', width: 1.6, dash: [5, 4] });
+    const marks = entire ? [] : [{ kind: 'vline' as const, at: a - R, dash: [6, 4], label: 'a − R' }, { kind: 'vline' as const, at: a + R, dash: [6, 4], label: 'a + R' }];
+    fig(q<HTMLCanvasElement>('.sl-c3'), chartFigure({ series, marks, xMin: a - L, xMax: a + L, yMin, yMax, xLabel: 'x', legend: 'below', w: 720, h: 400 }, `f and its degree ${N} Taylor polynomial`));
+    // plane
+    const rr = entire ? 3 : R, span2 = Math.max(rr * 1.8, 1);
+    const polesDraw = poles;
+    fig(q<HTMLCanvasElement>('.sl-c4'), { w: 600, h: 400, alt: 'Convergence disc and singularities in the complex plane', draw: (ctx, w, h, pal) => {
+      const s = (h / 2) / span2, X = (x: number) => w / 2 + (x - a) * s, Y = (y: number) => h / 2 - y * s;
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), h); ctx.stroke();
+      if (!entire) { ctx.beginPath(); ctx.arc(X(a), Y(0), R * s, 0, 7); ctx.fillStyle = pal.red ? '#1c0000' : pal.bg === '#ffffff' ? 'rgba(31,95,174,0.12)' : 'rgba(127,178,240,0.15)'; ctx.fill(); ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(X(a), Y(0), 4, 0, 7); ctx.fill();
+      ctx.font = '13px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText('centre a', X(a) + 7, Y(0) + 15);
+      ctx.fillText(entire ? 'no singularities: the disc is the whole plane' : `disc |x − a| < ${fmt(R, 3)}`, 8, 18);
+      for (const p of polesDraw) { const x = X(p.re), y = Y(p.im); ctx.strokeStyle = pal.bad; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); ctx.fillStyle = pal.ink; ctx.fillText(p.kind === 'pole' ? `pole ${fmtC(p.re, p.im)}` : 'essential', x + 9, y - 6); }
+    } });
+    q('.sl-planetxt').textContent = entire ? 'Horizontal: real part. Vertical: imaginary part. There is nothing to stop the series.' : 'Horizontal: real part; vertical: imaginary part. The shaded disc is where the series converges; crosses are poles. The real line is the horizontal axis, so a pole at ±i sits above and below the centre even though the real graph looks harmless.';
+    // coefficients table
+    const t = q<HTMLTableElement>('.sl-coef');
+    t.innerHTML = '<thead><tr><th>k</th><th>c_k (coefficient of (x − a)^k)</th></tr></thead><tbody></tbody>';
+    t.tBodies[0].replaceChildren(...coef.slice(0, Math.min(N, 14) + 1).map((c, k) => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${k}</td><td>${Math.abs(c) < 1e-9 ? '0' : fmt(c, 9)}</td>`; return tr; }));
+    checkAt();
+  }
+  function fmtC(re: number, im: number) { const r = Math.abs(re) < 1e-7 ? 0 : re, i = Math.abs(im) < 1e-7 ? 0 : im; return i === 0 ? fmt(r, 4) : r === 0 ? `${i < 0 ? '−' : ''}${fmt(Math.abs(i), 4)}i` : `${fmt(r, 4)} ${i < 0 ? '−' : '+'} ${fmt(Math.abs(i), 4)}i`; }
+  function drawPlain() {
+    const c = q<HTMLCanvasElement>('.sl-c3'); const a = ps?.a ?? 0;
+    const xs: number[] = [], ys: number[] = [];
+    for (let i = 0; i <= 400; i++) { const x = a - 3 + (6 * i) / 400; xs.push(x); ys.push(ps!.f(x)); }
+    fig(c, chartFigure({ series: [{ name: 'f(x)', x: xs, y: ys, mode: 'line', width: 3 }], xLabel: 'x', legend: 'none', w: 720, h: 360 }, 'f(x)'));
+    const d = q<HTMLCanvasElement>('.sl-c4'); d.width = 1; d.height = 1;
+  }
+  function checkAt() {
+    const out = q('.sl-pcheck');
+    if (!ps || !ps.ok) { out.textContent = ''; return; }
+    const x = num(q<HTMLInputElement>('.sl-px').value), N = Number(q<HTMLInputElement>('.sl-deg').value);
+    if (!Number.isFinite(x)) { out.textContent = 'Type a number for x.'; return; }
+    const p = taylor(ps.coef, ps.a, N, x), f = ps.f(x), d = Math.abs(x - ps.a);
+    const where = ps.entire ? '' : d < ps.R ? ` (inside the disc: |x − a| = ${fmt(d, 4)} < R)` : d > ps.R ? ` (OUTSIDE the disc: |x − a| = ${fmt(d, 4)} > R, so adding terms makes it worse)` : ' (on the edge of the disc)';
+    out.textContent = `P_${N}(${fmt(x, 5)}) = ${fmt(p, 9)}   f(${fmt(x, 5)}) = ${Number.isFinite(f) ? fmt(f, 9) : 'undefined'}${Number.isFinite(f) ? `   error = ${fmt(Math.abs(p - f), 3)}` : ''}${where}`;
+  }
+  const pex = q<HTMLSelectElement>('.sl-pex');
+  pex.addEventListener('change', () => { const [f, a] = pex.value.split('|'); q<HTMLInputElement>('.sl-f').value = f; q<HTMLInputElement>('.sl-a').value = a; runPower(); });
+  for (const c of ['.sl-f', '.sl-a']) q(c).addEventListener('input', runPower);
+  q('.sl-deg').addEventListener('input', runPower); q('.sl-lowdeg').addEventListener('change', runPower);
+  q('.sl-px').addEventListener('input', checkAt);
+  redraws.push(() => { if (mode === 'power') runPower(); });
+
+  // ===================== Broken series =====================
+  type B = { name: string; term: (n: number) => number; n0: number; ordinary: string; cesaro: string; abel: string; reg: string; say: string; why: string[]; abelFn?: (x: number) => number; abelLim?: number; regP?: number; zetaAt?: number; harm?: boolean; ratio2?: boolean };
+  const BR: Record<string, B> = {
+    grandi: { name: 'Grandi', term: (n) => (n % 2 === 0 ? 1 : -1), n0: 0, ordinary: 'does not exist (the partial sums jump between 1 and 0)', cesaro: '1/2', abel: '1/2', reg: '1/2 (zeta-style: η(0) = 1/2)', abelFn: (x) => 1 / (1 + x), abelLim: 0.5,
+      say: 'The partial sums are 1, 0, 1, 0, … so there is no ordinary sum. But their average settles at ½, and so does the power series Σ(−x)ⁿ = 1/(1+x) as x climbs to 1.',
+      why: ['Cesàro summation averages the partial sums: (S₁ + … + S_N)/N. For Grandi these averages are 1, ½, ⅔, ½, ⅗, … and they close in on ½.', 'Abel summation puts x^n in front of each term and lets x rise to 1: Σ(−1)ⁿxⁿ = 1/(1 + x) → ½. Both methods agree, which is why mathematicians accept ½ as the value in those senses.', 'It is not an ordinary sum. If it were, regrouping (1 − 1) + (1 − 1) + … would give 0 and 1 + (−1 + 1) + … would give 1. Rearranging terms of a series that is not absolutely convergent can change the answer, which is the point of these examples.'] },
+    alt: { name: '1 − 2 + 3 − 4', term: (n) => (n % 2 === 1 ? n : -n), n0: 1, ordinary: 'does not exist (the partial sums swing wider and wider)', cesaro: 'does not exist (the averages still swing)', abel: '1/4', reg: '1/4', abelFn: (x) => x / ((1 + x) * (1 + x)), abelLim: 0.25,
+      say: 'The partial sums 1, −1, 2, −2, … swing wider and wider, and their averages still swing (Cesàro fails), but Abel summation gives ¼.',
+      why: ['The power series Σ(−1)^(n+1) n xⁿ equals x/(1 + x)², which tends to ¼ as x → 1. So the Abel sum is ¼.', 'Cesàro summation (one round of averaging) is too weak here; applying it twice (a method called (C,2)) also gives ¼.', 'This is the series Euler used to argue that 1 + 2 + 3 + … = −1/12: with S = 1 + 2 + 3 + …, and A = 1 − 2 + 3 − …, S − A = 4S, so A = −3S, so S = −A/3 = −1/12. That argument is not a proof (it treats divergent series like numbers); the honest version is in the 1 + 2 + 3 + … example.'] },
+    nat: { name: '1 + 2 + 3', term: (n) => n, n0: 1, ordinary: 'is infinite (the partial sums are N(N+1)/2 → ∞)', cesaro: 'does not exist (the averages also run to ∞)', abel: 'does not exist (x/(1 − x)² → ∞)', reg: '−1/12 (the constant term, and ζ(−1))', regP: 1, zetaAt: -1,
+      say: 'This series has no ordinary sum: the partial sums 1, 3, 6, 10, … grow without limit. "−1/12" is not a sum. It is the value of the analytically continued zeta function at −1, and the finite leftover once the infinite part is removed.',
+      why: ['What "1 + 2 + 3 + … = −1/12" really means: the function ζ(s) = Σ n^(−s) is defined by the series only for s > 1. It has a unique smooth continuation to almost all s, and at s = −1 that continuation equals −1/12. Plugging s = −1 into the series formula gives 1 + 2 + 3 + …, so people write that shorthand.', 'The same number appears as a "constant term": Σ n e^(−nε) = 1/ε² − 1/12 + O(ε²). As the smoothing ε goes to 0 the first piece runs to infinity (that is the real divergence) but what is left over is −1/12. The chart above plots Σ n e^(−nε) − 1/ε² and you can watch it approach −1/12.', 'Physics uses this honestly: in the Casimir effect the infinite parts cancel between the real situation and the empty-space reference, and the finite remainder is a measurable force. But it is a statement about regularisation, not about adding positive numbers. In ordinary arithmetic a sum of positive numbers can never be negative, and Cesàro and Abel summation both refuse this series.'] },
+    ones: { name: '1 + 1 + 1', term: () => 1, n0: 1, ordinary: 'is infinite (S_N = N)', cesaro: 'does not exist (averages run to ∞)', abel: 'does not exist (x/(1 − x) → ∞)', reg: '−1/2 (the constant term, and ζ(0))', regP: 0, zetaAt: 0,
+      say: 'The partial sums are 1, 2, 3, … so the series is infinite in the ordinary sense. Zeta regularisation gives ζ(0) = −½ as the finite part.',
+      why: ['Σ e^(−nε) = 1/(e^ε − 1) = 1/ε − ½ + ε/12 − …. The constant term is −½, which equals ζ(0).', 'As with 1 + 2 + 3 + …, the value −½ is the finite remainder after removing the infinite 1/ε part. It is not a sum in the sense of limits of partial sums.'] },
+    harm: { name: 'Harmonic', term: (n) => 1 / n, n0: 1, ordinary: 'is infinite, but extremely slowly (S_N ≈ ln N + γ)', cesaro: 'does not exist (averages grow without bound)', abel: 'does not exist (−ln(1 − x) → ∞)', reg: 'has no finite part: the pole of ζ(s) at s = 1 leaves γ ≈ 0.5772 as the constant', zetaAt: 1, harm: true,
+      say: 'The terms shrink to 0 but not fast enough: S_N ≈ ln N + 0.5772…, so the sum reaches 10 only after about 12,367 terms and 100 after e^100 terms.',
+      why: ['The difference S_N − ln N tends to Euler\'s constant γ = 0.5772156649…. The chart shows it settling.', 'No summation method of the Cesàro or Abel kind can assign a finite value, because the growth is real. In zeta language this series sits at the pole s = 1 of ζ(s), where ζ(s) = 1/(s − 1) + γ + …: the 1/(s − 1) is the divergence, γ the finite part.'] },
+    geo2: { name: '1 + 2 + 4 + 8', term: (n) => Math.pow(2, n), n0: 0, ordinary: 'is infinite (S_N = 2^N − 1)', cesaro: 'does not exist', abel: 'does not exist (the power series Σ(2x)ⁿ only converges for x < ½)', reg: '−1 (analytic continuation of 1/(1 − 2x) at x = 1)', abelFn: (x) => 1 / (1 - 2 * x), ratio2: true,
+      say: 'The ordinary sum is infinite, and neither Cesàro nor Abel summation can reach it. Only analytic continuation (from the formula 1/(1 − 2x)) or the 2-adic numbers give −1.',
+      why: ['The geometric series Σ rⁿ = 1/(1 − r) only converges for |r| < 1, but the formula 1/(1 − r) makes sense for every r ≠ 1. At r = 2 it gives −1. This is "analytic continuation" and is exactly the same kind of idea as ζ(−1) = −1/12.', 'In the 2-adic numbers, "close" means "divisible by a high power of 2". There 2ⁿ → 0, and the partial sums 2^N − 1 really do converge to −1. So the answer −1 has a real meaning, but not in the usual real numbers.'] },
+  };
+  function runBroken() {
+    const key = q<HTMLSelectElement>('.sl-bex').value, B = BR[key];
+    q('.sl-bsay').textContent = B.say;
+    const tb = q('.sl-btable'); tb.replaceChildren();
+    const rows: [string, string][] = [['Ordinary sum (limit of partial sums)', B.ordinary], ['Cesàro mean', B.cesaro], ['Abel sum', B.abel], ['Zeta / regularised value', B.reg]];
+    const t = document.createElement('table'); t.innerHTML = '<thead><tr><th>Method</th><th>Result</th></tr></thead><tbody></tbody>';
+    t.tBodies[0].replaceChildren(...rows.map(([a, b]) => { const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td></td>'; tr.cells[0].textContent = a; tr.cells[1].textContent = b; return tr; }));
+    const sc = el('div', 'ax-scroll'); sc.append(t); tb.append(el('h2', '', 'What each method says'), sc);
+    const Nn = 40, ns: number[] = [], terms: number[] = [];
+    for (let k = 0; k < Nn; k++) { ns.push(B.n0 + k); terms.push(B.term(B.n0 + k)); }
+    const S = partialSums(B.term, B.n0, Nn), C = cesaro(terms);
+    const s1: Series[] = [{ name: 'Partial sums S_N', x: ns, y: S, mode: 'both', size: 3 }, { name: 'Cesàro means', x: ns, y: C, mode: 'both', marker: 'open-triangle', size: 3.5 }];
+    if (B.harm) { s1.length = 0; s1.push({ name: 'S_N − ln N', x: ns.slice(1), y: Array.from({ length: Nn - 1 }, (_, k) => S[k + 1] - Math.log(ns[k + 1])), mode: 'both', size: 3 }); }
+    const m1 = B.abelLim !== undefined ? [{ kind: 'hline' as const, at: B.abelLim, dash: [6, 4], label: `Abel/Cesàro limit ${fmt(B.abelLim)}` }] : B.harm ? [{ kind: 'hline' as const, at: 0.5772156649, dash: [6, 4], label: 'γ = 0.5772' }] : [];
+    q('.sl-b1t').textContent = B.harm ? 'S_N − ln N settles at Euler\'s constant γ' : 'Partial sums and Cesàro means';
+    fig(q<HTMLCanvasElement>('.sl-b1'), chartFigure({ series: s1, marks: m1, xLabel: 'N', legend: B.harm ? 'none' : 'below', w: 720, h: 340 }, 'Partial sums'));
+    // Abel
+    const abelCv = q<HTMLCanvasElement>('.sl-b2'), regCv = q<HTMLCanvasElement>('.sl-b3');
+    const abelOn = !!B.abelFn || key === 'nat' || key === 'ones' || key === 'harm';
+    abelCv.hidden = !abelOn; q('.sl-b2t').hidden = !abelOn;
+    if (abelOn) {
+      const xs: number[] = [], ys: number[] = [];
+      for (let i = 1; i <= 100; i++) {
+        const x = (i / 100) * 0.985; xs.push(x);
+        let v: number;
+        if (key === 'geo2') v = x < 0.5 ? B.abelFn!(x) : NaN;
+        else v = abelSumFast(B, x);
+        ys.push(v);
+      }
+      const sers: Series[] = [{ name: 'Σ aₙ xⁿ', x: xs, y: ys, mode: 'line', width: 2.6 }];
+      const marks = B.abelLim !== undefined ? [{ kind: 'hline' as const, at: B.abelLim, dash: [6, 4], label: `limit ${fmt(B.abelLim)}` }] : [];
+      if (key === 'geo2') { const xs2 = Array.from({ length: 100 }, (_, i) => 0.5 + (i + 1) / 100 * 0.5), ys2 = xs2.map((x) => B.abelFn!(x)); sers.push({ name: 'continuation of 1/(1 − 2x)', x: xs2, y: ys2, mode: 'line', dash: [6, 4], width: 2 }); }
+      q('.sl-b2t').textContent = B.abelLim !== undefined ? `Abel: Σ aₙ xⁿ as x → 1 tends to ${fmt(B.abelLim)}` : key === 'geo2' ? 'Abel fails: the series Σ(2x)ⁿ only exists for x < ½' : 'Abel fails: Σ aₙ xⁿ runs off to infinity as x → 1';
+      fig(abelCv, chartFigure({ series: sers, marks, xLabel: 'x', yMin: key === 'geo2' ? -6 : undefined, yMax: key === 'geo2' ? 6 : (B.abelLim !== undefined ? 1.5 * Math.max(1, B.abelLim * 2) : 30), legend: key === 'geo2' ? 'below' : 'none', w: 720, h: 340 }, 'Abel sum'));
+    }
+    // regularisation / zeta
+    const regOn = B.regP !== undefined || B.zetaAt !== undefined;
+    regCv.hidden = !regOn; q('.sl-b3t').hidden = !regOn;
+    if (regOn) {
+      if (B.regP !== undefined && key !== 'harm') {
+        const es: number[] = [], vs: number[] = [];
+        for (let i = 1; i <= 60; i++) { const e = 0.01 + (i / 60) * 0.5; es.push(e); vs.push(smoothed(B.regP, e)); }
+        const target = zeta(-B.regP);
+        q('.sl-b3t').textContent = `Σ n${B.regP ? '' : '⁰'} e^(−nε) minus its infinite part tends to ${fmt(target)} = ζ(−${B.regP}) as ε → 0`;
+        fig(regCv, chartFigure({ series: [{ name: 'smoothed sum minus infinite part', x: es, y: vs, mode: 'line', width: 2.6 }], marks: [{ kind: 'hline', at: target, dash: [6, 4], label: `ζ(−${B.regP}) = ${fmt(target)}` }], xLabel: 'ε (smoothing)', legend: 'none', w: 720, h: 340 }, 'Regularised sum'));
+      } else {
+        const xs: number[] = [], y1: number[] = [], xs2: number[] = [], y2: number[] = [];
+        for (let i = 0; i <= 140; i++) { const s = -3 + i * 0.05; if (Math.abs(s - 1) < 0.03) continue; (s > 1 ? xs : xs2).push(s); (s > 1 ? y1 : y2).push(zeta(s)); }
+        q('.sl-b3t').textContent = key === 'harm' ? 'ζ(s): the series only exists for s > 1, and the pole at s = 1 is the harmonic series' : `ζ(s): the series (solid) exists for s > 1; the continuation (dashed) reaches s = ${B.zetaAt}`;
+        fig(regCv, chartFigure({ series: [{ name: 'Σ n^(−s) converges (s > 1)', x: xs, y: y1, mode: 'line', width: 2.6 }, { name: 'analytic continuation', x: xs2, y: y2, mode: 'line', dash: [6, 4], width: 2.2 }], yMin: -4, yMax: 8, xLabel: 's', legend: 'below', w: 720, h: 340,
+          marks: B.zetaAt !== undefined && key !== 'harm' ? [{ kind: 'vline', at: B.zetaAt, dash: [3, 3], label: `s = ${B.zetaAt}: ζ = ${fmt(zeta(B.zetaAt))}` }] : [{ kind: 'vline', at: 1, dash: [3, 3], label: 'pole at s = 1' }] }, 'Zeta function'));
+      }
+    }
+    q('.sl-bwhy').replaceChildren(el('h2', '', 'What this means, honestly'), ...B.why.map((s) => el('p', '', s)),
+      ...(key === 'nat' ? [el('p', 'ax-help', 'Try the complex plotter or the special-functions tool to see ζ(s) itself, and the Fourier visualiser for the Gibbs overshoot, the other famous way a series misbehaves.')] : []));
+  }
+  function abelSumFast(B: B, x: number): number {
+    let s = 0, p = Math.pow(x, B.n0);
+    for (let n = B.n0; n < B.n0 + 20000; n++) { s += B.term(n) * p; p *= x; if (p < 1e-17) break; }
+    return s;
+  }
+  q('.sl-bex').addEventListener('change', runBroken);
+  redraws.push(() => { if (mode === 'broken') runBroken(); });
+
+  // ===================== Modes =====================
+  function setMode(m: 'series' | 'power' | 'broken') {
+    mode = m;
+    root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    root.querySelectorAll<HTMLElement>('.sl-pane').forEach((p) => (p.hidden = p.dataset.p !== m));
+    if (m === 'series') runSeries(); else if (m === 'power') runPower(); else runBroken();
+  }
+  root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as 'series' | 'power' | 'broken')));
+  new MutationObserver(() => redraws.forEach((r) => r())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  void OKABE_ITO; void ExprError;
+  runSeries();
+</script>

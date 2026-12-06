@@ -12,7 +12,7 @@ order: 1280
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [ap-explorer, number-theory-toolkit, quadratic-explorer, identity-tiles]
+related: [ap-explorer, number-theory-toolkit, quadratic-explorer, identity-tiles, series-lab]
 sources:
   - "Figurate numbers (triangular n(n + 1)/2, square n², pentagonal n(3n − 1)/2, hexagonal n(2n − 1)), the method of differences and arithmetic and geometric progressions are standard school maths. Written for fibub; the patterns and examples are fibub's own."
   - "Rules checked against sympy.interpolate (4, 7, 10, 13 → 3n + 1; 1, 3, 6, 10, 15 → n²/2 + n/2; 2, 5, 10, 17, 26 → n² + 1), every drawn step against its formula, and 200 random quadratics."
