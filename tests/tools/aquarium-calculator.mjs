@@ -9,7 +9,9 @@ export default async ({ page, check, BASE }) => {
   check((await t('aqc-l7')).includes('214.7 L') && (await t('aqc-l8')).includes('473 lb'), 'aquarium-calculator: 214.7 L to the rim, 473 lb water and substrate');
   // heater: 5.6 C lift x 0.1 x 182 L = 101 W -> 150 W; filter 5 x 182 = 910 L/h; 25% change = 45.5 L
   check((await t('aqc-eq')).includes('about 101 W') && (await t('aqc-eq')).includes('150 W') && (await t('aqc-eq')).includes('910 L/h') && (await t('aqc-eq')).includes('45.5 L'), 'aquarium-calculator: heater 101 W -> 150 W, filter 910 L/h, change 45.5 L');
-  check((await t('aqc-fishline')).includes('about 32 in'), 'aquarium-calculator: slim fish about 32 in total');
+  check((await t('aqc-fishline')).includes('about 48 in'), 'aquarium-calculator: slim fish at 1 in per gallon, 48.1 gal -> about 48 in total');
+  await page.selectOption('.aqc [data-k="fish"]', '0.2');
+  check((await t('aqc-fishline')).includes('about 10 in'), 'aquarium-calculator: large fish at 1 in per 5 gallons -> about 10 in');
   await page.selectOption('.aqc [data-k="shape"]', 'cyl'); await f('a', '20'); await f('h', '24');
   check((await t('aqc-main')).includes('real water'.slice(0, 0) + 'Real water'), 'aquarium-calculator: cylinder works');
   await page.selectOption('.aqc [data-k="units"]', 'm');

@@ -83,6 +83,8 @@
     if (!(hl >= 1 && hl <= 24)) return bad('Type a half-life in hours (3 to 7 is usual).');
     if (!Number.isFinite(bed0)) return bad('Set a bedtime.');
     const bed = bed0 < 4 ? bed0 + 24 : bed0;
+    // With a bedtime after midnight, drinks between midnight and 04:00 belong to the same night, not the morning before.
+    if (bed0 < 4) for (const r of rows) if (r.t < 4) r.t += 24;
     const at = (h: number) => rows.reduce((s, r) => (r.t <= h ? s + r.mg * Math.pow(0.5, (h - r.t) / hl) : s), 0);
     const total = rows.reduce((s, r) => s + r.mg, 0), counted = rows.filter((r) => r.t <= bed).reduce((s, r) => s + r.mg, 0);
     const limit = el('preg').checked ? 200 : 400;
