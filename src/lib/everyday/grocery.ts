@@ -22,7 +22,7 @@ export function aisleOf(name: string): Aisle {
   const s = name.toLowerCase();
   for (const [p, a] of PHRASE) if (s.includes(p)) return a;
   const ws = s.split(/[^a-z-]+/).filter(Boolean);
-  for (const w of ws) { const a = MAP.get(w) ?? MAP.get(w.replace(/(es|s)$/, '')) ; if (a) return a; }
+  for (const w of ws) { const a = MAP.get(w) ?? MAP.get(w.replace(/s$/, '')) ?? MAP.get(w.replace(/es$/, '')); if (a) return a; }
   return 'Other';
 }
 
