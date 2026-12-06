@@ -10,6 +10,7 @@ import { propagate, monteCarlo } from '../src/lib/sci/uncertainty.ts';
 import { parse, variables, compile, splitName } from '../src/lib/sci/expr.ts';
 import { makeMap, traceLine, findMarkers } from '../src/lib/sci/digitize.ts';
 import { pngWithDpi, niceTicks } from '../src/lib/sci/plot.ts';
+import * as SP from '../src/lib/sci/surface-plotter.ts';
 
 import * as U from '../src/lib/learn/usa-math.ts';
 import { powerT, powerProp, solveN, surveyN } from '../src/lib/sci/power.ts';
@@ -3729,6 +3730,64 @@ ORIGIN
   check('chiralamp: K = 50 amplifies more than K = 4', a4 > 0.01 && a50 > a4);
   const r = CA.soaiRounds(5e-7, 3, 0.05, 50);
   check('chiralamp: three batches reach about 99.5 %', r[3] > 0.994 && r[2] > 0.8 && r[1] < 0.05);
+}
+
+
+// 3D surfaces (#T1279): meshes against closed-form areas, volumes, curvature and topology.
+{
+  const mk = (spec, p = {}) => SP.readSpec(spec).build(p);
+  const ex = (id) => SP.EXAMPLES.find((e) => e.id === id);
+  const sph = mk({ ...ex('sphere').spec, res: 120 }, { r: 2 }), rel = (a, b) => Math.abs(a - b) / b;
+  check('surfaces: sphere r=2 mesh area is 4 pi r^2 (0.1 %)', rel(SP.meshArea(sph.mesh), 16 * Math.PI) < 1e-3);
+  check('surfaces: sphere r=2 volume is 4/3 pi r^3 (0.2 %)', rel(Math.abs(SP.meshVolume(sph.mesh)), (32 * Math.PI) / 3) < 2e-3);
+  const ts = SP.topology(sph.mesh);
+  check('surfaces: sphere is closed, orientable, Euler characteristic 2', ts.closed && ts.orientable && ts.euler === 2);
+  const tor = mk({ ...ex('torus').spec, res: 120 }, { R: 2, r: 0.5 });
+  check('surfaces: torus volume 2 pi^2 R r^2 = 9.870 (0.3 %)', rel(Math.abs(SP.meshVolume(tor.mesh)), 2 * Math.PI ** 2 * 2 * 0.25) < 3e-3);
+  check('surfaces: torus area 4 pi^2 R r = 39.478 (0.3 %)', rel(SP.meshArea(tor.mesh), 4 * Math.PI ** 2 * 1) < 3e-3);
+  const tt = SP.topology(tor.mesh);
+  check('surfaces: torus closed, orientable, Euler characteristic 0', tt.closed && tt.orientable && tt.euler === 0);
+  const mob = SP.topology(mk(ex('mobius').spec).mesh);
+  check('surfaces: Moebius strip is not orientable and has an edge', !mob.orientable && !mob.closed && mob.flipped > 0);
+  // Gaussian curvature: sphere 1/r^2, torus outer equator 1/(r (R + r)), helicoid -c^2/(c^2 + v^2)^2
+  const Ssph = (u, v, o) => { o[0] = 2 * Math.sin(v) * Math.cos(u); o[1] = 2 * Math.sin(v) * Math.sin(u); o[2] = 2 * Math.cos(v); };
+  check('surfaces: sphere r=2 curvature is 0.25', Math.abs(SP.gaussParam(Ssph, 0.7, 1.1, 1e-3, 1e-3) - 0.25) < 1e-5);
+  const Stor = (u, v, o) => { o[0] = (2 + 0.5 * Math.cos(v)) * Math.cos(u); o[1] = (2 + 0.5 * Math.cos(v)) * Math.sin(u); o[2] = 0.5 * Math.sin(v); };
+  check('surfaces: torus outer equator curvature 1/(r(R+r)) = 0.8', Math.abs(SP.gaussParam(Stor, 0.3, 0, 1e-3, 1e-3) - 0.8) < 1e-5);
+  const Shel = (u, v, o) => { o[0] = v * Math.cos(u); o[1] = v * Math.sin(u); o[2] = 0.5 * u; };
+  check('surfaces: helicoid c=0.5, v=1 curvature -0.16', Math.abs(SP.gaussParam(Shel, 1, 1, 1e-3, 1e-3) + 0.16) < 1e-5);
+  // Implicit surfaces by marching tetrahedra
+  const isph = mk({ mode: 'implicit', f: ['x^2 + y^2 + z^2 = 4'], r: ['-3', '3', '-3', '3', '-3', '3'], res: 60 });
+  check('surfaces: implicit sphere r=2 area within 1 % of 16 pi', rel(SP.meshArea(isph.mesh), 16 * Math.PI) < 1e-2);
+  check('surfaces: implicit sphere volume within 1 % of 32 pi/3', rel(Math.abs(SP.meshVolume(isph.mesh)), (32 * Math.PI) / 3) < 1e-2);
+  const it = SP.topology(isph.mesh);
+  check('surfaces: implicit sphere is closed, orientable, chi 2', it.closed && it.orientable && it.euler === 2);
+  check('surfaces: implicit sphere faces outwards (positive volume)', SP.meshVolume(isph.mesh) > 0);
+  const Kc = isph.curvature(), kmid = Kc[Math.floor(Kc.length / 2)];
+  check('surfaces: implicit sphere r=2 curvature 0.25', Math.abs(kmid - 0.25) < 1e-3);
+  const itor = mk({ mode: 'implicit', f: ['(x^2 + y^2 + z^2 + 4 - 0.25)^2 = 16(x^2 + y^2)'], r: ['-3', '3', '-3', '3', '-1', '1'], res: 90 });
+  check('surfaces: implicit torus (R 2, r 0.5) volume within 1.5 %', rel(Math.abs(SP.meshVolume(itor.mesh)), 2 * Math.PI ** 2 * 0.5) < 1.5e-2 && SP.topology(itor.mesh).euler === 0);
+  const none = mk(ex('point').spec);
+  check('surfaces: x^2+y^2+z^2 = 0 gives no mesh and a message', none.mesh.tri.length === 0 && none.note.includes('no surface'));
+  // Curves: tube around a circle of radius 3 has area 2 pi r L
+  const circ = mk({ mode: 'curve', f: ['3 cos(t)', '3 sin(t)', '0'], r: ['0', '2pi'], res: 100, tube: 0.1 });
+  const rad = 0.1 * 6, want = 10 * Math.sin(Math.PI / 10) * 2 * rad * 2 * Math.PI * 3; // ten-sided tube
+  check('surfaces: tube round a circle has the area of a ten-sided tube (0.5 %)', rel(SP.meshArea(circ.mesh), want) < 0.005);
+  // Graphs and clipping
+  const gr = mk(ex('pole').spec);
+  check('surfaces: 1/(x^2+y^2) graph leaves out the pole, no NaN in the mesh', gr.bad > 0 && Array.from(gr.mesh.pos).every(Number.isFinite));
+  // Files
+  const stl = SP.toSTL(sph.mesh, 50), nt = sph.mesh.tri.length / 3;
+  check('surfaces: STL is 84 + 50 bytes per triangle', stl.length === 84 + 50 * nt && new DataView(stl.buffer).getUint32(80, true) === nt);
+  const obj = SP.toOBJ(sph.mesh, 50).split('\n');
+  check('surfaces: OBJ has one v per vertex and one f per triangle', obj.filter((l) => l.startsWith('v ')).length === sph.mesh.pos.length / 3 && obj.filter((l) => l.startsWith('f ')).length === nt);
+  const bb = SP.bounds(Float64Array.from(obj.filter((l) => l.startsWith('v ')).flatMap((l) => l.split(' ').slice(1).map(Number))));
+  check('surfaces: OBJ is scaled so the longest side is 50', Math.abs(bb.max[0] - bb.min[0] - 50) < 0.01);
+  // Errors are friendly
+  let msg = ''; try { SP.readSpec({ mode: 'param', f: ['u', 'x', 'v'], r: ['0', '1', '0', '1'], res: 10 }); } catch (e) { msg = e.message; }
+  check('surfaces: using x in a parametric formula gives a plain message', msg.includes('u and v'));
+  // Every example builds with finite numbers
+  check('surfaces: all examples build', SP.EXAMPLES.every((e) => { const r = SP.readSpec(e.spec), p = { ...(e.params ?? {}) }; r.params.forEach((k) => { if (!(k in p)) p[k] = 1; }); const b = r.build({ ...p }); return Array.from(b.mesh.pos).every(Number.isFinite); }) && SP.EXAMPLES.length >= 20);
 }
 
 console.log(`sci: ${pass} passed, ${fail} failed`);
