@@ -44,7 +44,7 @@ export function plan(exams: Exam[], today: string, perDay: number, restDays: num
   return { sessions, unplaced: queue.flatMap((x) => x.left.map((t) => ({ exam: x.e.name, topic: t }))), ex };
 }
 
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const cmp = (s: string) => s.replace(/-/g, '');
 /** A calendar file: the exams as all-day events and each revision session as a timed event starting at `startHour`. */
 export function toIcs(exams: Exam[], sessions: Session[], startHour: number, hoursEach: number, stamp = '20260101T000000Z') {

@@ -52,5 +52,6 @@ export const freezerText = (f: Food): string => (f.fz ? range(f.fz[0], f.fz[1], 
 const parse = (s: string): number => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const addDays = (s: string, d: number): string => { const t = parse(s); return Number.isNaN(t) ? '' : iso(t + d * 86400000); };
-export const addMonths = (s: string, m: number): string => { const t = parse(s); if (Number.isNaN(t)) return ''; const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + m); return iso(d.getTime()); };
+// Same day m months later; a day the month does not have (31 Dec + 2 months) becomes that month's last day, not 3 March.
+export const addMonths = (s: string, m: number): string => { const t = parse(s); if (Number.isNaN(t)) return ''; const d = new Date(t), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + m); d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return iso(d.getTime()); };
 export const daysBetween = (fromIso: string, toIso: string): number => Math.round((parse(toIso) - parse(fromIso)) / 86400000);

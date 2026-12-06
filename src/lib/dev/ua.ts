@@ -23,6 +23,7 @@ export function parseUA(raw: string): UA {
   else if ((mm = m(/Android ?([\d.]*)/))) {
     r.os = 'Android'; r.osVersion = mm[1]; r.device = /Mobile/.test(ua) ? 'Phone' : 'Tablet';
     const md = /Android [\d.]*; ([^;)]+?)(?: Build\/[^;)]*)?[;)]/.exec(ua); if (md) r.model = md[1].replace(/^[a-z]{2}-[A-Z]{2}; /, '').trim();
+    if (/^(Mobile|Tablet|rv:)/.test(r.model)) r.model = ''; // Firefox for Android sends "Android 14; Mobile; rv:...": no model
     if (/Android 10; K\)/.test(ua)) { r.reduced = true; }
   }
   else if (/CrOS/.test(ua)) { r.os = 'ChromeOS'; r.device = 'Desktop'; mm = m(/CrOS \S+ ([\d.]+)/); if (mm) r.osVersion = mm[1]; }

@@ -11,7 +11,7 @@ ads: false
 order: 3288
 icon: compass
 works: offline
-updated: 2026-12-05
+updated: 2026-12-06
 related: [jet-lag-planner, carbon-footprint, road-trip, ev-vs-petrol]
 sources:
   - "Distance: great-circle (haversine) on a sphere of radius 6,371 km from airport coordinates written by fibub from public data to 2 decimals (about 1 km). Real routes are longer than the great circle. Airport positions and IANA zones checked 2026-12-05 only against general knowledge, not an official register; report a wrong one."
@@ -45,7 +45,7 @@ The times are typical, not a timetable: always use your airline's booking. The c
 
 ## Worked example
 
-London Heathrow to New York JFK is 5,541 km along the great circle. Flight time = 0.5 h + 5,541 / 800 = 7.4 h, or 7 h 26 min. Leaving at 10:00 London time on 1 June 2026 (09:00 UTC) you land at about 12:25 New York time. Long-haul economy at 0.117 kg per km is 648 kg of CO2e per passenger; business at 0.339 is 1,878 kg.
+London Heathrow to New York JFK is 5,541 km along the great circle. Flight time = 0.5 h + 5,541 / 800 = 7.4 h, or 7 h 26 min. Leaving at 10:00 London time on 1 June 2026 (09:00 UTC) you land at about 12:26 New York time. Long-haul economy at 0.117 kg per km is 648 kg of CO2e per passenger; business at 0.339 is 1,878 kg.
 
 ## FAQs
 

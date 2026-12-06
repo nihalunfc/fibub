@@ -44,7 +44,7 @@ It runs on this page and works offline. Nothing you type is sent anywhere. Serve
 
 ## Worked example
 
-A visitor sees 502 after you restart your app. Search 502: Bad Gateway means the proxy (nginx or a CDN) got a bad or no answer from the app behind it. The usual cause is the app being down or restarting, so check that it is running and read its log. A 504 would instead mean the app answered too slowly, and a 521 from Cloudflare means it could not connect at all. Searching "timeout" lists 408, 504, 522 and 524 together.
+A visitor sees 502 after you restart your app. Search 502: Bad Gateway means the proxy (nginx or a CDN) got a bad or no answer from the app behind it. The usual cause is the app being down or restarting, so check that it is running and read its log. A 504 would instead mean the app answered too slowly, and a 521 from Cloudflare means it could not connect at all. Searching "timeout" lists 408, 499, 504 and 524 together.
 
 ## FAQs
 

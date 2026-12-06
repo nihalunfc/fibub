@@ -44,7 +44,7 @@ It is a way to think about boots, bags, appliances, tools or a gym membership, n
 
 ## Worked example
 
-Cheap boots cost 60, used twice a week for one year: 104 uses, so 0.577 a use. Quality boots cost 220 with 10 a year of upkeep, kept 5 years and resold for 40: total 220 + 50 − 40 = 230 over 520 uses, so 0.442 a use. The quality boots are 0.135 a use cheaper (23% less), even though they cost 170 more in total. If you would only wear them once a week, they come to 0.885 a use and the cheap boots win; the number of uses matters most.
+Cheap boots cost 60, used twice a week for one year: 104 uses, so 0.577 a use. Quality boots cost 220 with 10 a year of upkeep, kept 5 years and resold for 40: total 220 + 50 − 40 = 230 over 520 uses, so 0.442 a use. The quality boots are 0.135 a use cheaper (23% less), even though they cost 170 more in total. If you would wear the quality boots only once a week while the cheap ones still get two wears, the quality boots come to 0.885 a use and the cheap boots win; the number of uses matters most.
 
 ## FAQs
 

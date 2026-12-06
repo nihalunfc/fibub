@@ -111,7 +111,7 @@
   }
   function start(list?: Q[]) {
     const t = tables(); if (!t.length && !list) { q('.ttp-err').textContent = 'Pick at least one table.'; return; }
-    q('.ttp-err').textContent = ''; mode = k('mode').value as Mode; drill = !!list;
+    q('.ttp-err').textContent = ''; mode = list ? 'order' : k('mode').value as Mode; drill = !!list;
     qs = list || build(mode, t, maxMul()); sc = newScore(); i = 0; clearInterval(timer);
     if (mode === 'timed') { left = 60; q('.ttp-clock').textContent = '60 s'; timer = window.setInterval(() => { left--; q('.ttp-clock').textContent = left + ' s'; if (left <= 0) finish(); }, 1000); } else q('.ttp-clock').textContent = '';
     show('play'); ask();

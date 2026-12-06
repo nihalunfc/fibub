@@ -58,7 +58,7 @@ export function toMarkdown(m: Minutes): string {
 }
 
 export function toText(m: Minutes): string {
-  return toMarkdown(m).replace(/^#{1,3} /gm, '').replace(/\*\*/g, '').replace(/  $/gm, '').replace(/^\|[-| ]+\|$/gm, '').replace(/^\| (.*) \|$/gm, (_s, r) => r.split(' | ').join(' / ')).replace(/\n{3,}/g, '\n\n');
+  return toMarkdown(m).replace(/^#{1,3} /gm, '').replace(/\*\*/g, '').replace(/  $/gm, '').replace(/^\|[-| ]+\|$/gm, '').replace(/^\| (.*) \|$/gm, (_s, r) => r.split(' | ').join(' / ').replace(/\\\|/g, '|')).replace(/\n{3,}/g, '\n\n');
 }
 
 export function toSections(m: Minutes): Section[] {

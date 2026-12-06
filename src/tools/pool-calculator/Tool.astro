@@ -84,7 +84,7 @@
     // Chlorine
     const cn = v('cn'), ct = v('ct'), p = PRODUCTS.find((x) => x.id === el('prod').value)!;
     if (!Number.isFinite(cn) || !Number.isFinite(ct) || cn < 0 || ct < 0) set('plc-cl', 'Type chlorine levels in ppm (0 or more).');
-    else if (ct > 10 || ct > 0 && ct <= cn) set('plc-cl', ct > 10 ? 'More than 10 ppm is unsafe for swimming: check the number.' : 'The level you want is not above the level now: no chlorine needed.');
+    else if (ct > 10 || ct <= cn) set('plc-cl', ct > 10 ? 'More than 10 ppm is unsafe for swimming: check the number.' : 'The level you want is not above the level now: no chlorine needed.');
     else {
       const d = chlorineDose(litres, ct - cn, p.pct, p.liquid);
       set('plc-cl', p.liquid ? `Chlorine: add about ${n(d.ml, 0)} mL (${n(d.ml / FLOZ_ML, 1)} US fl oz) of ${p.pct}% liquid chlorine to raise ${n(ct - cn, 1)} ppm.` : `Chlorine: add about ${n(d.g, 0)} g (${n(d.g / OZ_G, 1)} oz) of ${p.name.split(' (')[0]} to raise ${n(ct - cn, 1)} ppm.`);

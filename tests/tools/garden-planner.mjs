@@ -19,6 +19,9 @@ export default async ({ page, check, BASE }) => {
   await page.fill('.gp [data-k="len"]', '8');
   await page.click('.gp .gp-chips button:has-text("Pepper")');
   check((await page.locator('.gp .gp-plants tbody tr').count()) === 5, 'garden-planner: adding pepper adds a row');
+  await page.click('.gp .gp-chips button:has-text("Pepper")'); await page.click('.gp .gp-chips button:has-text("Tomato")');
+  check(!(await page.textContent('.gp .gp-say')).includes('reduce some areas'), 'garden-planner: 3 crops shared evenly in 32 sq ft (10.7 each) is not "too much"');
+  await page.click('.gp .gp-chips button:has-text("Tomato")'); await page.click('.gp .gp-chips button:has-text("Pepper")');
   await page.click('.gp [data-k="remember"]'); await page.click('.gp .gp-clear');
   check(await page.evaluate(() => localStorage.getItem('fibub-garden-planner-v1') === null) && !(await page.isChecked('.gp [data-k="remember"]')), 'garden-planner: Clear removes the kept plan and unticks the box');
 };

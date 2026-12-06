@@ -10,6 +10,8 @@ export default async ({ page, check, BASE }) => {
   check((await t('sw-rate')) === 'Sweat rate: 2 L per hour' && (await t('sw-pct')).includes('Above the 2% guide'), 'sweat-rate-calculator: 2.5 kg + 0.5 L over 90 min = 2 L/h, 3.57% flagged');
   await page.fill('.sw [data-k="urine"]', '300');
   check((await t('sw-loss')).includes('2.7 L'), 'sweat-rate-calculator: urine 0.3 L subtracted -> 2.7 L');
+  await page.fill('.sw [data-k="post"]', '70'); await page.fill('.sw [data-k="urine"]', '0');
+  check((await t('sw-pct')).startsWith('Body mass lost: 0%') && !(await t('sw-pct')).includes('heavier'), 'sweat-rate-calculator: no weight change is not called a gain');
   await page.fill('.sw [data-k="post"]', '72'); await page.fill('.sw [data-k="drunk"]', '0'); await page.fill('.sw [data-k="urine"]', '0');
   check((await t('sw-say')).includes('negative sweat loss') && !(await page.textContent('.sw')).includes('NaN'), 'sweat-rate-calculator: negative loss gives a message, no NaN');
   await page.fill('.sw [data-k="min"]', '0');

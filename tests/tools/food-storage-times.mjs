@@ -1,6 +1,8 @@
 // #T1229 Food storage times
+import { addMonths } from '../../src/lib/everyday/food-storage-times.ts';
 export const path = '/everyday/food-storage-times/';
 export default async ({ page, check, BASE }) => {
+  check(addMonths('2026-12-31', 2) === '2027-02-28' && addMonths('2024-01-31', 1) === '2024-02-29' && addMonths('2026-12-05', 2) === '2027-02-05', 'food-storage-times: 31 Dec + 2 months is 28 Feb, not 3 March (no browser)');
   await page.goto(`${BASE}/everyday/food-storage-times/`); await page.waitForTimeout(400);
   const rows = async () => (await page.locator('.fs .fs-tbl tbody tr').allInnerTexts()).map((r) => r.replace(/\s+/g, ' ').trim());
   check((await rows()).length === 34, 'food-storage-times: 34 foods listed');

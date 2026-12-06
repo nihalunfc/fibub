@@ -12,7 +12,7 @@ export default async ({ page, check, BASE }) => {
   await page.fill('.hs .hs-q', 'teapot');
   check((await n()) === 1 && (await page.textContent('.hs .hs-card h3')).includes('418'), 'http-status-codes: teapot -> 418');
   await page.fill('.hs .hs-q', 'timeout');
-  check((await n()) >= 4, 'http-status-codes: "timeout" finds 408, 504, 522, 524');
+  check((await n()) >= 4, 'http-status-codes: "timeout" finds 408, 499, 504, 524');
   await page.fill('.hs .hs-q', ''); await page.click('.hs [data-c="5"]');
   const heads = await page.locator('.hs .hs-card h3').allTextContents();
   check(heads.length > 5 && heads.every((h) => h.startsWith('5')), 'http-status-codes: 5xx chip shows only 5xx');

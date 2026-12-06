@@ -29,7 +29,7 @@
       <label>Tank temperature wanted (<span class="aqc-tu">°F</span>)<input data-k="want" inputmode="decimal" value="78" /></label>
       <label>Filter turnovers per hour<input data-k="turn" inputmode="decimal" value="5" /></label>
       <label>Water change (% of the tank)<input data-k="wc" inputmode="decimal" value="25" /></label>
-      <label>Kind of fish<select data-k="fish"><option value="0.67">Small, slim fish, lightly stocked (1 in per gallon)</option><option value="0.33">Average community fish (1 in per 2 gallons)</option><option value="0.13">Large, messy or deep-bodied fish (1 in per 5 gallons)</option></select></label>
+      <label>Kind of fish<select data-k="fish"><option value="1">Small, slim fish, lightly stocked (1 in per gallon)</option><option value="0.5">Average community fish (1 in per 2 gallons)</option><option value="0.2">Large, messy or deep-bodied fish (1 in per 5 gallons)</option></select></label>
     </div>
     <p class="aqc-out aqc-eq"></p>
     <p class="aqc-out aqc-fishline"></p>
@@ -110,7 +110,7 @@
   });
   el('shape').addEventListener('change', () => { labels(); calc(); });
   root.addEventListener('input', calc); root.addEventListener('change', calc);
-  (root.querySelector('.aqc-reset') as HTMLElement).addEventListener('click', () => { for (const [k, x] of Object.entries({ units: 'us', shape: 'rect', a: '48', b: '13', bulge: '3', h: '21', gap: '1', sub: '2', dec: '5', room: '68', want: '78', turn: '5', wc: '25', fish: '0.67' })) el(k).value = x; labels(); calc(); });
+  (root.querySelector('.aqc-reset') as HTMLElement).addEventListener('click', () => { for (const [k, x] of Object.entries({ units: 'us', shape: 'rect', a: '48', b: '13', bulge: '3', h: '21', gap: '1', sub: '2', dec: '5', room: '68', want: '78', turn: '5', wc: '25', fish: '1' })) el(k).value = x; labels(); calc(); });
   (root.querySelector('.aqc-copy') as HTMLElement).addEventListener('click', async (e) => { const t = ['aqc-main', 'aqc-l7', 'aqc-l8', 'aqc-eq', 'aqc-fishline'].map((c) => out(c).textContent).filter(Boolean).join('\n'); try { await navigator.clipboard.writeText(t); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
   labels(); calc();
 </script>

@@ -22,6 +22,9 @@ export default async ({ page, check, BASE }) => {
   await page.fill('.mm .imp', '| Name | Qty |\n| :--- | ---: |\n| Apple | 3 |'); await page.click('.mm .load');
   o = await out();
   check(o.includes('| Name  | Qty |') && o.includes('| :---- | --: |') && o.includes('| Apple |   3 |'), 'markdown-table-maker: Markdown table parsed back and realigned');
+  await page.fill('.mm .imp', 'Path\tCost\nC:\\temp\t{5}'); await page.click('.mm .load'); await page.click('.mm .f[data-f="tex"]');
+  o = await out(); await page.click('.mm .f[data-f="md"]');
+  check(o.includes('C:\\textbackslash{}temp & \\{5\\}') && !o.includes('textbackslash\\{'), 'markdown-table-maker: LaTeX backslash becomes \\textbackslash{} with its braces left alone');
   await page.click('.mm .clr');
   check((await page.textContent('.mm .say')).includes('empty') && !(await page.textContent('.mm')).includes('NaN'), 'markdown-table-maker: clear gives a friendly message');
 };

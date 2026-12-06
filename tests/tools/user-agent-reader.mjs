@@ -1,6 +1,9 @@
 // #T1126 User-agent reader
+import { parseUA } from '../../src/lib/dev/ua.ts';
 export const path = '/everyday/user-agent-reader/';
 export default async ({ page, check, BASE }) => {
+  const ff = parseUA('Mozilla/5.0 (Android 14; Mobile; rv:128.0) Gecko/128.0 Firefox/128.0');
+  check(ff.browser === 'Firefox' && ff.os === 'Android' && ff.device === 'Phone' && ff.model === '', 'user-agent-reader: Firefox for Android has no model (not "Mobile")');
   await page.goto(`${BASE}/everyday/user-agent-reader/`); await page.waitForTimeout(400);
   const cells = async () => (await page.locator('.ua .res tbody tr').evaluateAll((rs) => rs.map((r) => r.children[0].textContent + '=' + r.children[1].textContent))).join('|');
   let c = await cells();

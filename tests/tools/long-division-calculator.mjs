@@ -1,6 +1,8 @@
 // #T1244 Long division calculator
+import { divide as ldDiv, parseNum as ldNum } from '../../src/lib/everyday/long-division-calculator.ts';
 export const path = '/everyday/long-division-calculator/';
 export default async ({ page, check, BASE }) => {
+  { const a = ldDiv(ldNum('7.5'), ldNum('0.2'), 0), b = ldDiv(ldNum('12.7'), ldNum('5'), 0), c = ldDiv(ldNum('9876'), ldNum('24'), 0); check(a.quotient === '37' && a.remainder === '0.1' && b.quotient === '2.5' && b.remainder === '0.2' && c.remainder === '12', 'lda: remainder is given in the original numbers when the point was moved (7.5 / 0.2 = 37 r 0.1)'); }
   await page.goto(`${BASE}/everyday/long-division-calculator/`); await page.waitForTimeout(500);
   const t = async (c) => (await page.textContent(`.lda ${c}`)).trim();
   const set = async (a, b, p) => { await page.fill('.lda [data-k="a"]', a); await page.fill('.lda [data-k="b"]', b); if (p != null) await page.selectOption('.lda [data-k="places"]', p); };

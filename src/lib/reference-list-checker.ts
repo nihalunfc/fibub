@@ -90,8 +90,12 @@ function mla(raw: string, out: Issue[]) {
   if (authors && /,/.test(authors)) {
     if (/&/.test(authors)) out.push({ level: 'fix', msg: 'Use "and", not "&", between authors.' });
     if (/,\s*\p{Lu}\.(?:\s?\p{Lu}\.)*(?=,|\s|$)/u.test(authors)) out.push({ level: 'check', msg: 'MLA gives the first name in full where you know it: Smith, John, not Smith, J.' });
-    const names = authors.split(/,\s+(?:and\s+)?/).filter(Boolean);
-    if (names.length >= 4 && !/et al/i.test(authors)) out.push({ level: 'fix', msg: 'With three or more authors, give the first author then "et al.": Smith, John, et al.' });
+    const names = authors.split(/,\s+(?:and\s+|&\s*)?/).filter(Boolean);
+    // MLA order is "Surname, First, Second Author": surname + first name, then one part per author. If later parts are bare
+    // initials, the list is in "Surname, I." pairs (APA-like), so count two parts per author.
+    const paired = names.slice(2).some((n) => /^(?:\p{Lu}\.\s?)+(?:\(|$)/u.test(n.trim()));
+    const count = paired ? Math.ceil(names.length / 2) : names.length - 1;
+    if (count >= 3 && !/et al/i.test(authors)) out.push({ level: 'fix', msg: 'With three or more authors, give the first author then "et al.": Smith, John, et al.' });
   }
   if (!/\b(?:19|20)\d{2}\b/.test(t)) out.push({ level: 'check', msg: 'No year found. MLA gives the date of the source, usually near the end.' });
   if (/\b\d+\(\d+\)/.test(t.replace(URLRE, ''))) out.push({ level: 'fix', msg: 'Volume(issue) like 12(3) is APA style. MLA writes vol. 12, no. 3.' });
