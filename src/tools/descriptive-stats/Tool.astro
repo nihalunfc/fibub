@@ -1,0 +1,121 @@
+---
+// #T1294 Descriptive statistics: summary, quantiles and normality tests for pasted columns.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax ds">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>One column per group or variable, with names in the first row if you like. Columns can be different lengths. Blank cells and NA count as missing.
+      <textarea class="ds-data" rows="10" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ds-data" maxCols={30} maxRows={100000} />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Quartile method <select class="ds-qtype"><option value="7" selected>Type 7 (R default, Excel QUARTILE.INC)</option><option value="6">Type 6 (SPSS, Minitab, Excel QUARTILE.EXC)</option></select></label>
+      <label>Confidence level <select class="ds-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+      <label>Significant figures <select class="ds-sf"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option></select></label>
+    </div>
+    <p class="ax-help ds-qhelp"></p>
+    <p class="ax-err ds-err" hidden></p>
+  </div>
+
+  <div class="ax-card ds-out" hidden>
+    <h2>2. Summary</h2>
+    <div class="ax-scroll"><table class="ds-tab"></table></div>
+    <p class="ax-help">Skewness and kurtosis are the sample-adjusted G1 and G2 that Excel and SPSS report (kurtosis is "excess": 0 for a normal curve). SEM = SD / √n. The CI is for the mean, using the t distribution. CV% = SD / |mean| × 100.</p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ds-copy">Copy table</button>
+      <button type="button" class="btn secondary small ds-csv">Download CSV</button>
+    </div>
+    <h3>Is it normal? Three tests</h3>
+    <div class="ax-scroll"><table class="ds-norm"></table></div>
+    <p class="ax-help ds-nhelp"></p>
+    <h3>Pictures</h3>
+    <div class="ds-figs"></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ds h3 { margin: 18px 0 6px; font-size: 15px; }
+  .ds .ds-tab th:first-child, .ds .ds-tab td:first-child { position: sticky; left: 0; background: var(--surface); }
+  .ds .ds-tab td, .ds .ds-norm td { white-space: nowrap; }
+  .ds .ds-figs { display: grid; gap: 14px; }
+  .ds .ds-fig-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ds .ds-fig-row canvas { width: 100%; height: auto; }
+  .ds .ds-fig-row h4 { margin: 0; font-size: 14px; }
+  @media (min-width: 700px) { .ds .ds-fig-row { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .ds .ds-fig-row h4 { grid-column: 1 / -1; } }
+  .ds td.ds-bad { font-weight: 650; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import { describe, readColumns, type QType } from '../../lib/sci/descriptive-stats';
+  import { boxPlot, histogram, histogramBins } from '../../lib/sci/descriptive-stats-figures';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ds')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const box = q<HTMLTextAreaElement>('.ds-data');
+  box.value = 'Control\tTreated\tPlacebo\n12.1\t14.9\t12.6\n11.8\t15.6\t13.0\n12.6\t13.2\t11.5\n13.0\t16.1\t12.2\n11.5\t14.4\t12.4\n12.2\t15.0\t11.9\n12.4\t17.2\t12.0\n14.9\t14.1\t12.7\n11.9\t15.8\t12.3\n12.0\t13.9\t11.7\n12.7\t\t12.5\n12.3\t\tNA';
+  let tsv = '', csvText = '', report: Section[] = [], figs: { fig: Figure; canvas: HTMLCanvasElement }[] = [];
+
+  function calc() {
+    const err = q('.ds-err'); err.hidden = true;
+    const qt = Number(q<HTMLSelectElement>('.ds-qtype').value) as QType, conf = Number(q<HTMLSelectElement>('.ds-conf').value), sf = Number(q<HTMLSelectElement>('.ds-sf').value);
+    q('.ds-qhelp').textContent = qt === 7 ? 'Type 7 puts the p-th quantile at position 1 + (n − 1) p between the sorted values: the default of R, NumPy and Excel QUARTILE.INC.' : 'Type 6 puts the p-th quantile at position (n + 1) p: the method of SPSS, Minitab and Excel QUARTILE.EXC. It gives wider quartiles for small samples.';
+    const f = (v: number) => (Number.isFinite(v) ? String(+v.toPrecision(sf)) : '–');
+    const pf = (v: number | null) => (v === null ? '–' : v < 0.0001 ? '< 0.0001' : String(+v.toPrecision(3)));
+    try {
+      const { columns } = readColumns(box.value);
+      const cols = columns.filter((c) => c.values.length);
+      if (!cols.length) throw new Error('Paste at least one column of numbers.');
+      const S = cols.map((c) => describe(c.values, c.missing, qt, conf));
+      const pct = Math.round(conf * 100);
+      const stats: [string, (s: ReturnType<typeof describe>, i: number) => string][] = [
+        ['n', (s) => String(s.n)], ['Missing', (s, i) => String(s.missing + cols[i].text)], ['Mean', (s) => f(s.mean)], ['SD', (s) => f(s.sd)], ['SEM', (s) => f(s.sem)],
+        [`${pct} % CI of mean, lower`, (s) => f(s.ciLo)], [`${pct} % CI of mean, upper`, (s) => f(s.ciHi)], ['Median', (s) => f(s.median)], ['Q1 (25th)', (s) => f(s.q1)], ['Q3 (75th)', (s) => f(s.q3)], ['IQR', (s) => f(s.iqr)],
+        ['Minimum', (s) => f(s.min)], ['Maximum', (s) => f(s.max)], ['Range', (s) => f(s.range)], ['Sum', (s) => f(s.sum)], ['CV %', (s) => f(s.cv)], ['Geometric mean', (s) => f(s.gmean)],
+        ['Skewness (G1)', (s) => f(s.skew)], ['Excess kurtosis (G2)', (s) => f(s.kurt)], ['Mode', (s) => (s.mode.values.length ? s.mode.values.slice(0, 3).map((v) => String(+v.toPrecision(sf))).join(', ') + (s.mode.values.length > 3 ? '…' : '') + ` (×${s.mode.count})` : 'none')],
+      ];
+      const head = ['', ...cols.map((c) => c.name)], bodyRows = stats.map(([name, fn]) => [name, ...S.map((s, i) => fn(s, i))]);
+      const tab = q<HTMLTableElement>('.ds-tab'); tab.replaceChildren();
+      const hr = tab.createTHead().insertRow(); head.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i) th.className = 'r'; hr.append(th); });
+      const tb = tab.createTBody(); bodyRows.forEach((r) => { const tr = tb.insertRow(); r.forEach((t, i) => { const td = tr.insertCell(); td.textContent = t; if (i) td.className = 'r'; }); });
+      tsv = [head, ...bodyRows].map((r) => r.join('\t')).join('\n');
+      csvText = csv([head, ...bodyRows]);
+      // Normality
+      const nh = ['Column', 'Test', 'Statistic', 'p-value', 'Reading'];
+      const nrows: string[][] = [];
+      S.forEach((s, i) => s.normality.forEach((t) => nrows.push([cols[i].name, t.name, t.p === null ? '–' : `${t.stat} = ${f(t.value)}`, pf(t.p), t.p === null ? (t.note ?? '') : (t.p < 0.05 ? 'departs from normal' : 'no clear departure') + (t.note ? ` (${t.note})` : '')])));
+      const nt = q<HTMLTableElement>('.ds-norm'); nt.replaceChildren();
+      const nhr = nt.createTHead().insertRow(); nh.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i === 2 || i === 3) th.className = 'r'; nhr.append(th); });
+      const nb = nt.createTBody(); nrows.forEach((r) => { const tr = nb.insertRow(); r.forEach((t, i) => { const td = tr.insertCell(); td.textContent = t; if (i === 2 || i === 3) td.className = 'r'; if (i === 4 && t.startsWith('departs')) td.className = 'ds-bad'; }); });
+      q('.ds-nhelp').textContent = 'A small p-value (below 0.05) says the data are unlikely to come from a normal curve. With few values the tests cannot see much; with thousands they flag tiny, harmless differences. Judge with the histogram and the box plot too.';
+      // Figures
+      const figsEl = q('.ds-figs'); figsEl.replaceChildren(); figs = [];
+      const sections: Section[] = [{ title: 'Summary', table: { head, rows: bodyRows, align: ['l', ...cols.map(() => 'r' as const)] } }, { title: 'Normality tests', table: { head: nh, rows: nrows, align: ['l', 'l', 'r', 'r', 'l'] }, note: 'Shapiro-Wilk by Royston (1995); D\'Agostino-Pearson K² as scipy.stats.normaltest; Anderson-Darling with estimated mean and SD (A²* and the D\'Agostino-Stephens p-value).' }];
+      S.forEach((s, i) => {
+        if (s.n < 2) return;
+        const lowF = s.q1 - 1.5 * s.iqr, highF = s.q3 + 1.5 * s.iqr, inside = s.sorted.filter((v) => v >= lowF && v <= highF);
+        const bf = boxPlot({ min: s.min, q1: s.q1, median: s.median, q3: s.q3, max: s.max, mean: s.mean, lowFence: inside[0] ?? s.min, highFence: inside[inside.length - 1] ?? s.max, outliers: s.sorted.filter((v) => v < lowF || v > highF) }, cols[i].name, 'Value');
+        const bins = histogramBins(s.sorted, s.q1, s.q3), hf = histogram(bins.edges, bins.counts, cols[i].name);
+        const row = document.createElement('div'); row.className = 'ds-fig-row';
+        const h = document.createElement('h4'); h.textContent = cols[i].name; row.append(h);
+        for (const fg of [bf, hf]) { const c = document.createElement('canvas'); c.className = 'ax-fig'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', fg.alt); row.append(c); paint(c, fg); figs.push({ fig: fg, canvas: c }); }
+        figsEl.append(row);
+        if (i < 4) sections.push({ title: cols[i].name, figure: bf, note: 'Box: Q1 to Q3 with the median line; cross = mean; whiskers reach the furthest points within 1.5 × IQR; dots are beyond.' }, { title: `${cols[i].name}: histogram`, figure: hf });
+      });
+      report = sections;
+      q('.ds-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.ds-out').hidden = true; report = []; }
+  }
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 250); });
+  root.addEventListener('change', () => calc());
+  document.addEventListener('fibub:theme', () => figs.forEach((x) => paint(x.canvas, x.fig)));
+  q('.ds-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(tsv); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy table'), 1500); });
+  q('.ds-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'descriptive-statistics.csv', 'text/csv'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Descriptive statistics', file: 'descriptive-statistics', sections: report }));
+  calc();
+</script>

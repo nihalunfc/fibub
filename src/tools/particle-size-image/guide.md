@@ -12,7 +12,7 @@ order: 854
 icon: target
 works: offline
 updated: 2026-11-09
-related: [grain-size-intercept, phase-fraction, uncertainty-calculator, lattice-fft, afm-roughness, nanoparticle-calculator, dls-analyser, grain-size-stats, plot-maker]
+related: [grain-size-intercept, phase-fraction, uncertainty-calculator, lattice-fft, afm-roughness, nanoparticle-calculator, dls-analyser, grain-size-stats, plot-maker, add-scale-bar, image-measure]
 sources:
   - "Thresholding, hole filling, labelling, the distance transform, the watershed split and the particle measures are written by fibub. The tests check them against SciPy (binary_fill_holes, distance_transform_edt, ConvexHull) and scikit-image 0.26 (label, regionprops, h_maxima and watershed) on a test image, and the D values against numpy.percentile."
   - "Perimeter uses the same 4-neighbour weighted outline estimate as scikit-image; circularity is 4πA/P²."

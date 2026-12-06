@@ -4,17 +4,18 @@ num: 32
 shelf: science
 code: T32
 section: statistics
-title: "Sample size"
-summary: "How many subjects, samples or survey responses do you need? Sample size for comparing two means, paired data, two proportions, or a survey's margin of error, with power curves. Matches R and G*Power."
+title: "Sample size and power analysis calculator: t tests, ANOVA, correlation, chi-square, regression (free G*Power alternative)"
+summary: "How many subjects, samples or survey responses do you need? Sample size and power for t tests (two groups, paired, one mean), two proportions, one-way ANOVA, a correlation, chi-square tests and multiple regression, or a survey's margin of error, with power curves. Matches R and G*Power."
+seoTitle: "Sample size and power analysis calculator (G*Power style)"
 status: live
 ads: true
 order: 10
 icon: sigma
 works: offline
-updated: 2026-11-08
-related: [uncertainty-calculator, plot-maker, dose-response]
+updated: 2026-12-06
+related: [uncertainty-calculator, plot-maker, dose-response, anova-calculator, hypothesis-tests, correlation-matrix, regression-workbench]
 sources:
-  - "Methods: as in R's power.t.test and power.prop.test."
+  - "Methods: as in R's power.t.test and power.prop.test; ANOVA, regression and chi-square with the noncentral F and chi-square distributions as in G*Power 3.1 (Faul et al. 2007, Behav Res Methods 39:175; 2009, 41:1149) and R pwr; correlation as R pwr.r.test. Effect size guides: Cohen J (1988) Statistical Power Analysis for the Behavioral Sciences, 2nd ed."
 flow:
   - { icon: sliders, label: "Effect" }
   - { icon: target, label: "α and power" }
@@ -28,6 +29,10 @@ Too few subjects and a real effect is missed. Too many wastes money and, in anim
 - **Two group means:** an unpaired t test, for example treatment against control.
 - **Paired means:** the same subjects before and after, or matched pairs.
 - **One mean** against a fixed value.
+- **Three or more group means:** a one-way ANOVA, with Cohen's f.
+- **A correlation:** is r different from zero, with the number of pairs needed.
+- **Counts in categories:** a chi-square test of a table or of goodness of fit, with Cohen's w.
+- **Multiple regression:** the overall F test of R², with Cohen's f² and the number of predictors.
 - **Two proportions:** percentages such as cure rates.
 - **Survey:** how many responses give a percentage within a chosen margin of error.
 
@@ -50,6 +55,10 @@ Under *More options* you can turn the question around. **The power you get with 
 ## The methods
 
 Means use the exact noncentral t distribution for a two-sided test, the same method as R's power.t.test and G*Power. Proportions use the normal approximation of R's power.prop.test. Surveys use n = z²p(1 − p)/E², with the finite population correction when you give a population size. Results are rounded up to whole subjects.
+
+## ANOVA, correlation, chi-square and regression
+
+These four use the same effect sizes as G*Power, so a power section written with G*Power can be checked here. ANOVA uses Cohen's f with the total sample split equally between groups (the answer is rounded up to a whole number per group), regression uses f² with the number of predictors, and chi-square uses w with the degrees of freedom. Power comes from the noncentral F or chi-square distribution with λ = f²N or w²N. The correlation uses Fisher's z transformation, as R's pwr.r.test. Checked against G*Power: f = 0.25 with 4 groups at 80 % power needs 180 in total (45 per group); f² = 0.15 with 5 predictors needs 92; w = 0.3 with 1 df needs 88; r = 0.3 needs 85 pairs.
 
 ## Worked example
 
