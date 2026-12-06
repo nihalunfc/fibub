@@ -1,6 +1,6 @@
 ---
 title: "Three times a day or every 8 hours? Reading the timing on a medicine label"
-seoTitle: "Three times a day vs every 8 hours: medicine timing explained"
+seoTitle: "Three times a day vs every 8 hours: medicine label timing"
 summary: "What 'times a day' and 'every N hours' on a label usually mean, why they give different clocks, and how a written chart helps you keep track. General information, not medical advice."
 tools: [medicine-schedule, health-log, health-summary-card, water-intake]
 updated: 2026-12-06

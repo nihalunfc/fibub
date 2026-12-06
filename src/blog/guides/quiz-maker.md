@@ -1,6 +1,6 @@
 ---
 title: "How to write good quiz questions: choices, true or false, and short answers"
-seoTitle: "How to write good quiz questions that test real understanding"
+seoTitle: "How to write good quiz questions that test understanding"
 summary: "What makes a fair multiple choice question, why true or false is easy to guess, how short answers are marked, and how shuffling stops answer patterns."
 tools: [quiz-maker, flashcards, rubric-maker, group-maker]
 updated: 2026-12-06
