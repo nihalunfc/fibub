@@ -1,21 +1,329 @@
 ---
-// #T1326 Integral equations
+// #T1326 Integral equations: Volterra and Fredholm solved directly and by iteration (each pass drawn), plus the
+// ill-posed first kind where noise explodes, and Abel's equation.
+import '../../styles/astro.css';
 ---
-<div class="tool-ui ie">
-  <label>TODO input <input class="ie-in" type="number" value="1" step="any" /></label>
-  <p class="ie-out" aria-live="polite"></p>
+<div class="tool-ui ax ie">
+  <div class="ax-card">
+    <div class="ax-row ie-top">
+      <div class="ax-seg" role="group" aria-label="Kind of equation">
+        <button type="button" data-t="v2" aria-pressed="true">Volterra</button>
+        <button type="button" data-t="f2" aria-pressed="false">Fredholm</button>
+        <button type="button" data-t="f1" aria-pressed="false">First kind</button>
+        <button type="button" data-t="abel" aria-pressed="false">Abel</button>
+      </div>
+      <label class="ie-exl">Example <select class="ie-ex" aria-label="Example"></select></label>
+    </div>
+    <p class="ie-eqt" aria-live="polite"></p>
+    <p class="ie-plain"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ie-fields">
+      <label class="ie-kl"><span>Kernel K(x, t)</span> <input class="ie-K" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label class="ie-fl"><span class="ie-fn">f(x)</span> <input class="ie-f" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label class="ie-el"><span>Exact solution (optional, to measure the error)</span> <input class="ie-e" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="leave empty if unknown" /></label>
+    </div>
+    <p class="ax-help ie-hint"></p>
+    <div class="ie-pars"></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label class="ie-lamw">λ (strength) <input class="ie-lam" inputmode="decimal" /></label>
+      <label class="ie-aw">x from <input class="ie-a" inputmode="decimal" /></label>
+      <label>to <input class="ie-b" inputmode="decimal" /></label>
+      <label class="ie-nw">Grid <select class="ie-n"></select></label>
+      <label class="ie-noisew">Noise in the data <select class="ie-noise"><option value="0">none</option><option value="1e-6">0.0001 %</option><option value="1e-4">0.01 %</option><option value="1e-3">0.1 %</option><option value="1e-2">1 %</option></select></label>
+    </div>
+    <input type="range" class="ie-lamr" min="-5" max="5" step="0.05" aria-label="Strength slider" />
+    <div class="ie-passw"><label>Iteration passes shown: <b class="ie-pv"></b> <input type="range" class="ie-pass" min="0" max="15" step="1" value="6" aria-label="Number of iteration passes" /></label></div>
+    <div class="ie-regw">
+      <label>Regularisation α = 10^<b class="ie-av"></b> <input type="range" class="ie-al" min="-14" max="1" step="0.1" value="-6" aria-label="Regularisation exponent" /></label>
+      <div class="ax-row"><button type="button" class="btn secondary small ie-sug">Suggest α (discrepancy rule)</button>
+      <label class="ie-ksl">Truncated SVD keeps <b class="ie-kv"></b> terms <input type="range" class="ie-k" min="1" max="40" step="1" value="8" aria-label="Terms kept" /></label></div>
+    </div>
+    <p class="ax-err ie-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="ie-cap ie-cap1"></p>
+    <canvas class="ie-cv ie-cv1" role="img" aria-label="Solution"></canvas>
+    <div class="ax-legend ie-leg"></div>
+    <p class="ie-read" aria-live="polite">Tap or hover on the graph to read values.</p>
+    <p class="ie-cap ie-cap2"></p>
+    <canvas class="ie-cv ie-cv2" role="img" aria-label="Second graph"></canvas>
+    <p class="ie-cap ie-cap3"></p>
+    <canvas class="ie-cv ie-cv3" role="img" aria-label="Singular values"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ie-png">PNG</button>
+      <button type="button" class="btn secondary ie-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="ie-status"></p>
+    <dl class="ax-facts ie-facts"></dl>
+    <p class="ie-why"></p>
+  </div>
 </div>
 
 <style is:inline>
-  .ie { display: grid; gap: .75rem; }
+  .ie-top { align-items: end; }
+  .ie-exl { flex: 1 1 240px; max-width: 520px; }
+  .ie-eqt { margin: 10px 0 0; font-family: ui-serif, Georgia, serif; font-size: 16px; overflow-wrap: anywhere; }
+  .ie-plain { margin: 6px 0 0; font-size: 15px; }
+  .ie-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+  .ie input.ie-K, .ie input.ie-f, .ie input.ie-e { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .ie-pars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px 14px; margin-top: 10px; }
+  .ie-pars:empty { display: none; }
+  .ie-par { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) 4.8em; gap: 8px; align-items: center; }
+  .ie input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ie-lamr, .ie-passw, .ie-regw { margin-top: 10px; }
+  .ie-regw { display: grid; gap: 10px; }
+  .ie-ksl { flex: 1 1 220px; }
+  .ie-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .ie-cap { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .ie-cap:empty { display: none; }
+  .ie-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ie-status { margin: 0 0 10px; }
+  .ie-why { margin: 10px 0 0; font-size: 15px; }
+  .ie-why:empty { display: none; }
+  .ie-leg i { width: 18px !important; height: 4px !important; border-radius: 2px !important; vertical-align: middle !important; }
+  .ie [hidden] { display: none !important; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  import * as I from '../../lib/sci/integral-equations';
+  import { rng } from '../../lib/sci/fractional-derivatives';
+  import { drawPlot, autoRange, colours, recolour, mapper, fmtNum, type Line } from '../../lib/sci/fractional-derivatives-plot';
+  import { liveCanvas, readFormula, num } from '../../lib/sci/fractional-derivatives-ui';
+  import { save, LIGHT } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  type T = 'v2' | 'f2' | 'f1' | 'abel';
+  type Par = { k: string; min: number; max: number; step: number; val: number };
+  type Ex = { t: T; label: string; K?: string; f: string; e?: string; lam?: number; a?: number; b: number; n?: number; noise?: string; pars?: Par[]; passes?: number; eqt: string; plain: string; why?: string; broken?: boolean };
+  const EX: Ex[] = [
+    { t: 'v2', label: 'y = 1 + ∫ y dt, the solution is eˣ', K: '1', f: '1', e: 'exp(x)', lam: 1, b: 2, passes: 6, eqt: 'y(x) = 1 + ∫₀ˣ y(t) dt', plain: 'Each pass of the iteration adds one more term of the series of eˣ: 1, 1 + x, 1 + x + x²/2, … Volterra equations always converge this way.' },
+    { t: 'v2', label: 'y = x − ∫ (x − t) y dt, the solution is sin x', K: 'x-t', f: 'x', e: 'sin(x)', lam: -1, b: 6, passes: 8, eqt: 'y(x) = x − ∫₀ˣ (x − t) y(t) dt', plain: 'Differentiating twice turns this into y″ = −y: an integral equation is a differential equation in disguise, with the starting conditions built in. The passes build the sine series.' },
+    { t: 'v2', label: 'Fading memory: y = 1 + λ ∫ e^−(x−t) y dt', K: 'exp(-(x-t))', f: '1', e: '1/(1-lam)+(1-1/(1-lam))*exp((lam-1)*x)', lam: -2, b: 6, passes: 6, pars: [], eqt: 'y(x) = 1 + λ ∫₀ˣ e^(−(x−t)) y(t) dt', plain: 'The past counts less the further back it is (a viscoelastic or population-memory model). It equals the ordinary equation y′ = (λ − 1) y + 1, whose solution is shown dashed.' },
+    { t: 'f2', label: 'Fredholm: K = x·t (a degenerate kernel)', K: 'x*t', f: 'x', e: '3*x/(3-lam)', lam: 1, a: 0, b: 1, n: 20, passes: 8, eqt: 'y(x) = x + λ ∫₀¹ x t y(t) dt', plain: 'The exact solution is 3x/(3 − λ). Each pass multiplies the error by λ/3, so the iteration converges while |λ| < 3.' },
+    { t: 'f2', label: 'Fredholm: K = min(x, t)', K: 'min(x,t)', f: '1', e: 'cos(sqrt(lam)*(1-x))/cos(sqrt(lam))', lam: 1, a: 0, b: 1, n: 40, passes: 8, eqt: 'y(x) = 1 + λ ∫₀¹ min(x, t) y(t) dt', plain: 'This one equals y″ = −λ y with y(0) = 1 and y′(1) = 0, so y = cos(√λ (1 − x))/cos √λ. It breaks down when cos √λ = 0.' },
+    { t: 'f2', label: 'Fredholm: a smooth kernel with no closed form', K: 'exp(-abs(x-t))', f: 'sin(pi*x)', lam: 0.8, a: 0, b: 1, n: 40, passes: 8, eqt: 'y(x) = sin(πx) + λ ∫₀¹ e^(−|x−t|) y(t) dt', plain: 'No formula for the solution, but the direct solve (the Nyström method with Gauss–Legendre points) is accurate to many digits, and the passes converge to it.' },
+    { t: 'f2', label: 'Broken: iteration diverges for λ = 4 (the equation is fine)', K: 'x*t', f: 'x', e: '3*x/(3-lam)', lam: 4, a: 0, b: 1, n: 20, passes: 8, broken: true, eqt: 'y(x) = x + 4 ∫₀¹ x t y(t) dt', plain: 'The exact solution is y = −3x, and the direct solve finds it. The iteration (the Neumann series) multiplies the error by 4/3 every pass, so it runs away.', why: 'The Neumann series converges only when |λ| is smaller than the closest characteristic value of the kernel (3 here). Beyond that the equation can still be solved directly; the series is just the wrong tool.' },
+    { t: 'f2', label: 'Broken: λ = 3 is a characteristic value (no solution)', K: 'x*t', f: 'x', e: '', lam: 3, a: 0, b: 1, n: 20, passes: 8, broken: true, eqt: 'y(x) = x + 3 ∫₀¹ x t y(t) dt', plain: 'At λ = 3 the equation y = f + 3 K y has no solution at all when f = x, and infinitely many when f = 0.', why: 'This is the Fredholm alternative: at a characteristic value the matrix I − λK is singular. The tool detects the singular pivot. Move λ slightly away from 3 and the answer 3x/(3 − λ) grows without limit as λ → 3.' },
+    { t: 'f1', label: 'First kind: deblurring, with 0.01 % noise', K: 'exp(-(x-t)^2/(2*w^2))', f: 'sin(pi*x)+0.5*sin(3*pi*x)', lam: 1, a: 0, b: 1, n: 40, noise: '1e-4', pars: [{ k: 'w', min: 0.02, max: 0.2, step: 0.005, val: 0.05 }], eqt: '∫₀¹ K(x, t) y(t) dt = g(x),  g measured with noise', plain: 'The data g is a blurred copy of the unknown y. Solving directly (grey) turns 0.01 % noise into huge wiggles; a little regularisation (blue) recovers the shape. Pick α with the discrepancy rule button.' },
+    { t: 'f1', label: 'Sharper blur w = 0.03, noise 0.0001 %', K: 'exp(-(x-t)^2/(2*w^2))', f: 'sin(pi*x)+0.5*sin(3*pi*x)', lam: 1, a: 0, b: 1, n: 40, noise: '1e-6', pars: [{ k: 'w', min: 0.02, max: 0.2, step: 0.005, val: 0.03 }], eqt: '∫₀¹ K(x, t) y(t) dt = g(x)', plain: 'Even a millionth of noise is too much for the naive solver; regularisation still manages.' },
+    { t: 'f1', label: 'Broken: even with no noise the naive solve fails', K: 'exp(-(x-t)^2/(2*w^2))', f: 'sin(pi*x)+0.5*sin(3*pi*x)', lam: 1, a: 0, b: 1, n: 40, noise: '0', broken: true, pars: [{ k: 'w', min: 0.02, max: 0.2, step: 0.005, val: 0.05 }], eqt: '∫₀¹ K(x, t) y(t) dt = g(x),  g exact', plain: 'The data has no noise, yet the direct solution is garbage: the computer’s own rounding (10⁻¹⁶) is amplified by the condition number, which is about 10¹⁷.', why: 'The smoother the kernel, the faster its singular values fall to 0 and the more any error in g is magnified in y. The truncated SVD or Tikhonov solution ignores the directions that carry only noise.' },
+    { t: 'abel', label: 'Abel’s equation with exact data: y = 1', f: '1', b: 1, n: 200, noise: '0', eqt: '∫₀ˣ y(t) / √(x − t) dt = g(x)', plain: 'Abel (1823) solved this to find a curve of equal fall time (the tautochrone). With y = 1 the data is g = 2√x, and the tool recovers y = 1 exactly.' },
+    { t: 'abel', label: 'Abel’s equation: y = x', f: 'x', b: 1, n: 200, noise: '0', eqt: '∫₀ˣ y(t) / √(x − t) dt = g(x)', plain: 'g = (4/3) x^(3/2). Recovery is first-order accurate in the grid step.' },
+    { t: 'abel', label: 'Broken: Abel with 1 % noise', f: 'x', b: 1, n: 200, noise: '1e-2', broken: true, eqt: '∫₀ˣ y(t) / √(x − t) dt = g(x),  g measured with noise', plain: 'Abel’s equation is only mildly ill-posed (it is a “half derivative”), but 1 % noise in the data still makes the recovered curve jagged, and finer grids make it worse.', why: 'The solution is (1/π) d/dx ∫ g(t)/√(x − t) dt: a half-derivative of g. Differentiating amplifies noise by about √N. Smoothing the data first, or fewer grid cells, tames it.' },
+  ];
+
   const root = document.querySelector('.ie') as HTMLElement;
-  const input = root.querySelector('.ie-in') as HTMLInputElement;
-  const out = root.querySelector('.ie-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const $$ = (s: string) => [...root.querySelectorAll<HTMLElement>(s)];
+  const cv = [1, 2, 3].map((i) => $<HTMLCanvasElement>('.ie-cv' + i));
+  const sel = $<HTMLSelectElement>('.ie-ex');
+  const GROUP: Record<T, string> = { v2: 'Volterra (second kind)', f2: 'Fredholm (second kind)', f1: 'First kind (ill-posed)', abel: 'Abel' };
+  sel.innerHTML = (['v2', 'f2', 'f1', 'abel'] as T[]).map((t) => `<optgroup label="${GROUP[t]}">${EX.map((e, i) => (e.t === t ? `<option value="${i}">${e.label}</option>` : '')).join('')}</optgroup>`).join('');
+  const P: Record<string, number> = {};
+  let exI = 0, T: T = 'v2', probe: number | null = null, curve: { name: string; x: ArrayLike<number>; y: ArrayLike<number> }[] = [];
+  let lines1: Line[] = [], lines2: Line[] = [], lines3: Line[] = [], o1: any = { xlim: [0, 1], ylim: [0, 1] }, o2: any = null, o3: any = null;
+  let first: I.First | null = null, firstKey = '';
+  const err = (m: string) => { const e = $('.ie-err'); e.textContent = m; e.hidden = !m; };
+  const facts = (rows: [string, string, string?][]) => { $('.ie-facts').innerHTML = rows.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join(''); };
+  const status = (cls: string, a: string, b = '') => { const s = $('.ie-status'); s.innerHTML = '<span class="ax-pill ' + cls + '"></span> '; (s.firstElementChild as HTMLElement).textContent = a; s.append(' ' + b); };
+  const val = (s: string) => $<HTMLInputElement>(s).value;
+  const legend = (items: [string, string][]) => { const c = colours({ bg: '#fff', red: false } as any); $('.ie-leg').innerHTML = items.map(([r, n]) => `<span><i style="background:${r === 'main' ? c[0] : r === 'exact' ? c[1] : r === 'alt' ? c[2] : '#777'}"></i>${n}</span>`).join(''); };
+
+  function compute() {
+    const ex = EX[exI], pn = (ex.pars ?? []).map((p) => p.k), pv = (ex.pars ?? []).map((p) => P[p.k]);
+    const lam = num(val('.ie-lam')), a = num(val('.ie-a')), b = num(val('.ie-b'));
+    if (!Number.isFinite(lam)) { err('Type a number for λ.'); return false; }
+    if (!Number.isFinite(b) || (T !== 'v2' && T !== 'abel' && !(b > a)) || ((T === 'v2' || T === 'abel') && !(b > 0))) { err(T === 'v2' || T === 'abel' ? '"to" must be a positive number.' : 'The interval needs "from" smaller than "to".'); return false; }
+    const Kc = T === 'abel' ? { ok: true as const, f: () => 1 } : readFormula(val('.ie-K'), ['x', 't', 'lam', ...pn]);
+    if (!Kc.ok) { err('Kernel: ' + Kc.msg); return false; }
+    const fc = readFormula(val('.ie-f'), ['x', 'lam', ...pn]);
+    if (!fc.ok) { err((T === 'f1' || T === 'abel' ? 'True solution: ' : 'f(x): ') + fc.msg); return false; }
+    const es = val('.ie-e').trim(), ec = es ? readFormula(es, ['x', 'lam', ...pn]) : null;
+    if (ec && !ec.ok) { err('Exact solution: ' + ec.msg); return false; }
+    err('');
+    const K = (x: number, t: number) => (Kc as any).f([x, t, lam, ...pv]), f = (x: number) => fc.f([x, lam, ...pv]), exact = ec && ec.ok ? (x: number) => ec.f([x, lam, ...pv]) : null;
+    const n = Number(val('.ie-n')), passes = Number(val('.ie-pass'));
+    $('.ie-pv').textContent = String(passes);
+    const col = colours({ bg: '#fff', red: false } as any);
+    lines1 = []; lines2 = []; lines3 = []; o2 = null; o3 = null; curve = [];
+    const rows: [string, string, string?][] = [];
+    $('.ie-cap3').textContent = '';
+    if (T === 'v2') {
+      const X = b, N = Math.max(100, n), d = I.volterra2(K, f, lam, X, N), pic = I.picard(K, f, lam, X, Math.min(N, 200), passes);
+      for (let p = 0; p <= passes; p++) lines1.push({ x: pic.x, y: pic.iterates[p], color: '', width: 1.4, dash: [3, 3], alpha: 0.25 + (0.6 * p) / Math.max(1, passes), role: 'ghost' });
+      lines1.push({ x: d.x, y: d.y, color: '', width: 2.8, role: 'main' });
+      let e = NaN;
+      if (exact) { const ye = Array.from(d.x, exact); lines1.push({ x: d.x, y: ye, color: '', width: 2, dash: [7, 4], role: 'exact' }); e = 0; d.x.forEach((x, i) => (e = Math.max(e, Math.abs(d.y[i] - ye[i])))); }
+      o1 = { xlim: [0, X], ylim: autoRange(lines1.filter((l) => l.role !== 'ghost'), 0.001), xlabel: 'x', ylabel: 'y(x)' };
+      legend([['main', 'direct solution (trapezoid rule)'], ...(exact ? [['exact', 'exact'] as [string, string]] : []), ['ghost', `passes 0 to ${passes} (darker = later)`]]);
+      $('.ie-cap1').textContent = 'The solution. Dotted: the first passes of the iteration y₍ₖ₊₁₎ = f + λ ∫ K y₍ₖ₎ (pass 0 is f itself).';
+      curve = [{ name: 'y', x: d.x, y: d.y }];
+      // convergence
+      const ch = pic.change.map((v) => Math.max(v, 1e-18));
+      lines2 = [{ x: ch.map((_, i) => i + 1), y: ch, color: '', width: 2.4, dots: true, role: 'main' }];
+      o2 = { xlim: [0.5, Math.max(2, passes + 0.5)], ylim: [Math.min(...ch) / 3, Math.max(...ch) * 3], ylog: true, xlabel: 'pass number', ylabel: 'change in this pass' };
+      $('.ie-cap2').textContent = passes < 2 ? '' : 'How much the solution changes in each pass (log scale). Volterra passes shrink faster and faster, like 1/k!.';
+      rows.push(['Direct solution', `${N} steps`, 'trapezoid rule, order 2']);
+      if (exact) rows.push(['Largest error vs exact', fmtNum(e, 3)]);
+      const last = pic.change[pic.change.length - 1];
+      rows.push(['Change in last pass', fmtNum(last, 3), 'Volterra iteration converges for every λ']);
+      facts(rows);
+      if (exact) status(e < 1e-3 * Math.max(1, ...Array.from(d.y).map(Math.abs)) ? 'good' : 'warn', e < 1e-3 * Math.max(1, ...Array.from(d.y).map(Math.abs)) ? `Matches the exact solution to ${fmtNum(e, 2)}.` : `Differs from the exact solution by ${fmtNum(e, 2)}.`, ''); else status('good', 'Solved.', 'Compare with the passes: if they have stopped changing, they agree with the direct solution.');
+    } else if (T === 'f2') {
+      const sol = I.fredholm2(K, f, lam, a, b, n), nm = I.neumann(K, f, lam, a, b, n, passes), sp = I.kernelSpectrum(K, a, b, Math.min(80, Math.max(20, n)));
+      const xs = Array.from({ length: 160 }, (_, i) => a + ((b - a) * i) / 159), ys = xs.map((x) => (sol.singular ? NaN : sol.at(x)));
+      for (let p = 0; p <= passes; p++) lines1.push({ x: Array.from(nm.x), y: Array.from(nm.iterates[p]), color: '', width: 1.4, dash: [3, 3], alpha: 0.25 + (0.6 * p) / Math.max(1, passes), role: 'ghost' });
+      lines1.push({ x: xs, y: ys, color: '', width: 2.8, role: 'main' });
+      let e = NaN;
+      if (exact) { const ye = xs.map(exact); lines1.push({ x: xs, y: ye, color: '', width: 2, dash: [7, 4], role: 'exact' }); e = 0; xs.forEach((_, i) => { if (Number.isFinite(ys[i])) e = Math.max(e, Math.abs(ys[i] - ye[i])); }); }
+      const base = lines1.filter((l) => l.role !== 'ghost');
+      const ghostMax = Math.max(...nm.iterates.flatMap((v) => Array.from(v)).filter(Number.isFinite).map(Math.abs));
+      o1 = { xlim: [a, b], ylim: autoRange(base.length > 1 || !sol.singular ? base : lines1, 0.001), xlabel: 'x', ylabel: 'y(x)' };
+      legend([['main', 'direct solution (Nyström method)'], ...(exact ? [['exact', 'exact'] as [string, string]] : []), ['ghost', `iteration passes 0 to ${passes}`]]);
+      $('.ie-cap1').textContent = 'The solution. Dotted: the iteration y₍ₖ₊₁₎ = f + λ ∫ K y₍ₖ₎ (the Neumann series), darker for later passes.';
+      curve = [{ name: 'y', x: xs, y: ys }];
+      const ch = nm.change.map((v) => Math.max(v, 1e-18));
+      lines2 = [{ x: ch.map((_, i) => i + 1), y: ch, color: '', width: 2.4, dots: true, role: 'main' }];
+      o2 = { xlim: [0.5, Math.max(2, passes + 0.5)], ylim: [Math.min(...ch) / 3, Math.max(...ch) * 3], ylog: true, xlabel: 'pass number', ylabel: 'change in this pass' };
+      $('.ie-cap2').textContent = passes < 2 ? '' : 'Change in each pass (log scale). A straight falling line is geometric convergence at rate |λ|·ρ; a rising line is divergence.';
+      const rho = sp.radius * Math.abs(lam), crit = sp.symmetric && sp.lambda.length ? sp.lambda.slice(0, 3).map((v) => fmtNum(v, 5)).join(', ') : sp.radius > 0 ? fmtNum(1 / sp.radius, 5) + ' (smallest, by power iteration)' : '–';
+      rows.push(['Direct solution', `${n} Gauss–Legendre points`, 'spectral accuracy for smooth kernels']);
+      if (exact) rows.push(['Largest error vs exact', Number.isFinite(e) ? fmtNum(e, 3) : 'no solution']);
+      rows.push(['Characteristic values of K', crit, 'λ at which the equation has no unique solution']);
+      rows.push(['Iteration factor |λ|·ρ', fmtNum(rho, 4), rho < 1 ? 'below 1: the passes converge' : 'at least 1: the passes do not converge']);
+      facts(rows);
+      if (sol.singular) status('bad', `λ = ${fmtNum(lam, 4)} is (almost) a characteristic value.`, 'The matrix is singular: no unique solution exists.');
+      else if (rho >= 1) status('warn', 'The iteration diverges.', 'The direct solve is fine (solid line). The passes run away because |λ| is beyond the first characteristic value.');
+      else status(exact && e > 1e-3 ? 'warn' : 'good', exact ? `Matches the exact solution to ${fmtNum(e, 2)}; iteration converges at rate ${fmtNum(rho, 3)} per pass.` : `Solved; iteration converges at rate ${fmtNum(rho, 3)} per pass.`, '');
+      void ghostMax;
+    } else if (T === 'f1') {
+      const noise = Number(val('.ie-noise')), seed = 3, key = [val('.ie-K'), val('.ie-f'), a, b, n, noise, pv.join(',')].join('|');
+      if (!first || firstKey !== key) { first = I.fredholm1(K, f, a, b, n, noise, seed); firstKey = key; const kk = $<HTMLInputElement>('.ie-k'); kk.max = String(n); }
+      const F = first, al = 10 ** Number(val('.ie-al')), kt = Math.min(n, Number(val('.ie-k')));
+      $('.ie-av').textContent = val('.ie-al'); $('.ie-kv').textContent = String(kt);
+      const tk = F.tikhonov(al), ts = F.tsvd(kt), xs = Array.from(F.x);
+      lines1 = [{ x: xs, y: Array.from(F.naive), color: '', width: 1.4, role: 'ghost' }, { x: xs, y: Array.from(F.yTrue), color: '', width: 2.2, dash: [7, 4], role: 'exact' }, { x: xs, y: Array.from(ts), color: '', width: 2, role: 'alt' }, { x: xs, y: Array.from(tk), color: '', width: 2.8, role: 'main' }];
+      o1 = { xlim: [a, b], ylim: autoRange([lines1[1], lines1[3], lines1[2]], 0.001), xlabel: 'x', ylabel: 'y(x)' };
+      legend([['ghost', 'naive solve (off the chart when it explodes)'], ['exact', 'true y'], ['alt', `truncated SVD, ${kt} terms`], ['main', 'Tikhonov']]);
+      $('.ie-cap1').textContent = 'Recovering y from the blurred, noisy data. The true y (dashed) is what we would like to get back.';
+      curve = [{ name: 'true y', x: xs, y: F.yTrue }, { name: 'naive', x: xs, y: F.naive }, { name: 'Tikhonov', x: xs, y: tk }, { name: 'truncated SVD', x: xs, y: ts }];
+      lines2 = [{ x: xs, y: Array.from(F.gClean), color: '', width: 2, dash: [7, 4], role: 'exact' }, { x: xs, y: Array.from(F.g), color: '', width: 2.2, role: 'main' }];
+      o2 = { xlim: [a, b], ylim: autoRange(lines2, 0.001), xlabel: 'x', ylabel: 'data g(x)' };
+      $('.ie-cap2').textContent = 'The data g: smooth and almost the same with or without the noise. The eye cannot see the damage; the solve can.';
+      const sv = Array.from(F.sigma).map((v) => Math.max(v, 1e-17)), cf = Array.from(F.coef).map((v) => Math.max(v, 1e-17)), idx = sv.map((_, i) => i + 1);
+      lines3 = [{ x: idx, y: sv, color: '', width: 2.4, dots: true, role: 'main' }, { x: idx, y: cf, color: '', width: 2, dots: true, role: 'exact' }];
+      o3 = { xlim: [0.5, n + 0.5], ylim: [1e-17, Math.max(...sv, ...cf) * 5], ylog: true, xlabel: 'index k', ylabel: 'σₖ (blue), |uₖ·g| (orange)', hlines: [F.noiseNorm > 0 ? F.noiseNorm / Math.sqrt(n) : 1e-16] };
+      $('.ie-cap3').textContent = 'Singular values σₖ of the kernel (blue) fall to 0, and the data coefficients (orange) fall with them until they hit the noise floor (dashed line). The naive solve divides by every σₖ, including those drowned in noise.';
+      const err = (y: ArrayLike<number>) => Math.sqrt(Array.from(y).reduce((s, v, i) => s + (v - F.yTrue[i]) ** 2, 0) / n);
+      rows.push(['Condition number', fmtNum(F.cond, 3), 'largest σ divided by smallest']);
+      rows.push(['Error of the naive solve', F.naiveSingular && !Number.isFinite(err(F.naive)) ? 'not a number' : fmtNum(err(F.naive), 3), 'root-mean-square']);
+      rows.push(['Error with Tikhonov', fmtNum(err(tk), 3), `α = ${fmtNum(al, 3)}`]);
+      rows.push(['Error with truncated SVD', fmtNum(err(ts), 3), `${kt} terms`]);
+      rows.push(['Noise level', fmtNum(F.noiseNorm, 3), 'size of the added noise in g']);
+      facts(rows);
+      const en = err(F.naive), et = err(tk);
+      if (!(en < 1)) status('bad', 'The naive solve has exploded.', `Its error is ${fmtNum(en, 3)} against a signal of size 1. Regularisation (blue) keeps the error at ${fmtNum(et, 3)}.`);
+      else status(et < 0.2 ? 'good' : 'warn', 'The naive solve survived this time.', `Error ${fmtNum(en, 3)}. Raise the noise or lower w to see it fail; Tikhonov error ${fmtNum(et, 3)}.`);
+    } else {
+      const X = b, N = n, noise = Number(val('.ie-noise')), { gauss } = rng(5);
+      const gc = Float64Array.from({ length: N + 1 }, (_, i) => I.abelForward(f, (i * X) / N)), rms = Math.sqrt(gc.reduce((s, v) => s + v * v, 0) / (N + 1)) || 1;
+      const g = Float64Array.from(gc, (v, i) => (i === 0 ? 0 : v + noise * rms * gauss()));
+      const r = I.abelSolve(g, X), xs = Array.from(r.x), yt = xs.map(f);
+      lines1 = [{ x: xs, y: yt, color: '', width: 2.2, dash: [7, 4], role: 'exact' }, { x: xs, y: Array.from(r.y), color: '', width: 2.4, role: 'main' }];
+      o1 = { xlim: [0, X], ylim: autoRange([lines1[0]], 0.001).map((v, i) => v + (i ? 1 : -1) * 0.5 * (Math.abs(noise) > 0 ? 3 : 0.05)) as [number, number], xlabel: 'x', ylabel: 'y(x)' };
+      legend([['exact', 'true y'], ['main', 'recovered from g']]);
+      $('.ie-cap1').textContent = 'Recovering y from the integral g (Abel’s equation).';
+      curve = [{ name: 'true y', x: xs, y: yt }, { name: 'recovered', x: xs, y: r.y }];
+      const gx = Array.from({ length: N + 1 }, (_, i) => (i * X) / N);
+      lines2 = [{ x: gx, y: Array.from(gc), color: '', width: 2, dash: [7, 4], role: 'exact' }, { x: gx, y: Array.from(g), color: '', width: 2.2, role: 'main' }];
+      o2 = { xlim: [0, X], ylim: autoRange(lines2, 0.001), xlabel: 'x', ylabel: 'data g(x)' };
+      $('.ie-cap2').textContent = 'The data g(x) = ∫₀ˣ y(t)/√(x − t) dt, with the noise added.';
+      let e = 0; r.y.forEach((v, j) => { if (r.x[j] > 0.05 * X) e = Math.max(e, Math.abs(v - yt[j])); });
+      rows.push(['Largest error', fmtNum(e, 3), 'ignoring the first 5 % of the range'], ['Noise in the data', fmtNum(noise * rms, 3)], ['Amplification', noise > 0 ? fmtNum(e / (noise * rms), 3) + '×' : '–', 'error in y divided by noise in g']);
+      facts(rows);
+      status(e < 0.02 ? 'good' : e < 0.2 ? 'warn' : 'bad', noise === 0 ? `Recovered with error ${fmtNum(e, 3)} (first-order method).` : `The noise was amplified ${fmtNum(e / (noise * rms), 3)} times.`, '');
+    }
+    $('.ie-why').textContent = ex.why && ex.f === val('.ie-f') ? ex.why : '';
+    return true;
+  }
+  function recompute() {
+    probe = null; $('.ie-read').textContent = 'Tap or hover on the graph to read values.';
+    $('.ie-plain').textContent = (EX[exI].broken ? 'Broken: ' : '') + EX[exI].plain;
+    if (compute()) { cl[0].redraw(); cl[1].redraw(); cl[2].redraw(); }
+    cv[1].hidden = !o2; $('.ie-cap2').toggleAttribute('hidden', !o2); cv[2].hidden = !o3; $('.ie-cap3').toggleAttribute('hidden', !o3);
+    (window as any).__ie = { get first() { return first; }, get curve() { return curve; }, T, P };
+  }
+  const cl = [
+    liveCanvas(cv[0], 0.62, (ctx, w, h, pal) => drawPlot(ctx, w, h, pal, recolour(lines1, pal), { ...o1, probeX: probe })),
+    liveCanvas(cv[1], 0.5, (ctx, w, h, pal) => { if (o2) drawPlot(ctx, w, h, pal, recolour(lines2, pal), o2); }),
+    liveCanvas(cv[2], 0.55, (ctx, w, h, pal) => { if (o3) drawPlot(ctx, w, h, pal, recolour(lines3, pal), o3); }),
+  ];
+
+  function setPars(pars: Par[]) {
+    for (const k of Object.keys(P)) delete P[k];
+    $('.ie-pars').replaceChildren(...pars.map((p) => {
+      P[p.k] = p.val; const d = document.createElement('label'); d.className = 'ie-par';
+      d.innerHTML = '<span></span><input type="range" /><input class="ie-pv2" inputmode="decimal" />'; d.firstElementChild!.textContent = p.k + ' =';
+      const [rg, nb] = d.querySelectorAll('input'); rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.val); nb.value = String(p.val); rg.dataset.k = nb.dataset.k = p.k; rg.setAttribute('aria-label', 'Slider for ' + p.k); nb.setAttribute('aria-label', p.k);
+      return d;
+    }));
+  }
+  function load(i: number) {
+    exI = i; const e = EX[i]; T = e.t; sel.value = String(i); first = null;
+    $$('.ie-top [data-t]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === T)));
+    $<HTMLInputElement>('.ie-K').value = e.K ?? ''; $<HTMLInputElement>('.ie-f').value = e.f; $<HTMLInputElement>('.ie-e').value = e.e ?? '';
+    $<HTMLInputElement>('.ie-lam').value = String(e.lam ?? 1); $<HTMLInputElement>('.ie-lamr').value = String(e.lam ?? 1);
+    $<HTMLInputElement>('.ie-a').value = String(e.a ?? 0); $<HTMLInputElement>('.ie-b').value = String(e.b);
+    const nsel = $<HTMLSelectElement>('.ie-n'), opts = T === 'v2' ? [100, 200, 400] : T === 'f2' ? [10, 20, 40, 80] : T === 'f1' ? [20, 30, 40, 60] : [50, 100, 200, 400];
+    nsel.innerHTML = opts.map((o) => `<option>${o}</option>`).join(''); nsel.value = String(e.n ?? (T === 'v2' ? 200 : opts[1]));
+    $<HTMLSelectElement>('.ie-noise').value = e.noise ?? '0'; $<HTMLInputElement>('.ie-pass').value = String(e.passes ?? 6);
+    setPars(e.pars ?? []);
+    const f1 = T === 'f1', ab = T === 'abel';
+    $('.ie-kl').hidden = ab; $('.ie-el').hidden = f1 || ab; $('.ie-lamw').hidden = f1 || ab; $('.ie-lamr').hidden = f1 || ab; $('.ie-passw').hidden = f1 || ab; $('.ie-regw').hidden = !f1;
+    $('.ie-noisew').hidden = !(f1 || ab); $('.ie-aw').hidden = T === 'v2' || ab;
+    root.querySelector('.ie-aw')!.nextElementSibling!.firstChild!.textContent = T === 'v2' || ab ? 'x from 0 to ' : 'to ';
+    $('.ie-fn').textContent = f1 || ab ? 'True solution y(x) (the tool makes the data g from it)' : 'Right-hand side f(x)';
+    $('.ie-hint').textContent = ab ? 'Abel’s equation has the fixed kernel 1/√(x − t). Use x in your formula for y.' : 'Use x, t, λ as lam' + (e.pars?.length ? ', and the slider letters.' : '.');
+    $('.ie-eqt').textContent = e.eqt; $('.ie-eqt').title = '';
+    recompute();
+  }
+  // the label for "to" is a plain text node in front of the input; fix it up once
+  sel.addEventListener('change', () => load(Number(sel.value)));
+  $$('.ie-top [data-t]').forEach((b) => b.addEventListener('click', () => load(EX.findIndex((e) => e.t === b.dataset.t))));
+  root.addEventListener('input', (ev) => {
+    const t = ev.target as HTMLInputElement;
+    if (t.dataset.k) { const v = num(t.value); if (!Number.isFinite(v)) return; P[t.dataset.k] = v; root.querySelectorAll<HTMLInputElement>(`[data-k="${t.dataset.k}"]`).forEach((o) => { if (o !== t) o.value = String(v); }); recompute(); return; }
+    if (t.classList.contains('ie-lamr')) { $<HTMLInputElement>('.ie-lam').value = t.value; recompute(); return; }
+    if (t.classList.contains('ie-lam')) { $<HTMLInputElement>('.ie-lamr').value = t.value; }
+    if (t.matches('.ie-K, .ie-f, .ie-e, .ie-lam, .ie-a, .ie-b, .ie-pass, .ie-al, .ie-k')) recompute();
+  });
+  root.addEventListener('change', (ev) => { if ((ev.target as HTMLElement).matches('.ie-n, .ie-noise')) recompute(); });
+  $('.ie-sug').addEventListener('click', () => { if (!first) return; const a = Math.log10(first.suggest()); $<HTMLInputElement>('.ie-al').value = a.toFixed(1); recompute(); });
+  function readProbe(e: PointerEvent) {
+    if (!curve.length) return; const r = cv[0].getBoundingClientRect(), m = mapper(r.width, r.height, o1), x = m.ix(e.clientX - r.left);
+    probe = x; const parts = curve.map((c) => { let bi = 0, bd = Infinity; for (let i = 0; i < c.x.length; i++) { const d = Math.abs(Number(c.x[i]) - x); if (d < bd) { bd = d; bi = i; } } return `${c.name} = ${fmtNum(Number(c.y[bi]), 5)}`; });
+    $('.ie-read').textContent = `x = ${fmtNum(x, 4)}   ` + parts.join('   '); cl[0].redraw();
+  }
+  cv[0].addEventListener('pointerdown', readProbe); cv[0].addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) readProbe(e); });
+  $('.ie-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), w = 1200, h = 760; c.width = w; c.height = h + 70;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.save(); x.translate(0, 70); drawPlot(x, w, h, LIGHT, recolour(lines1, LIGHT), { ...o1, probeX: null }); x.restore();
+    x.fillStyle = '#000'; x.font = '600 26px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${EX[exI].label}   (fibub.com)`, 14, 36);
+    c.toBlob((b) => { if (b) save(b, 'integral-equation.png', 'image/png'); });
+  });
+  $('.ie-csv').addEventListener('click', () => {
+    if (!curve.length) return; const rows: (string | number)[][] = [['x', ...curve.map((c) => c.name)]];
+    for (let i = 0; i < curve[0].x.length; i++) rows.push([+Number(curve[0].x[i]).toPrecision(10), ...curve.map((c) => (Number.isFinite(Number(c.y[i])) ? +Number(c.y[i]).toPrecision(10) : ''))]);
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'integral-equation.csv', 'text/csv');
+  });
+  load(0);
 </script>
