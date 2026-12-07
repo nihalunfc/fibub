@@ -1,21 +1,174 @@
 ---
-// #T1312 LaTeX preview
+// #T1312 LaTeX preview: live, Overleaf-style preview of a LaTeX document, in the browser.
+// The renderer is src/lib/sci/latex-preview.ts (checked in tests/research2/latex-preview.mjs); maths is drawn by temml.
+import '../../styles/astro.css';
+import '../../styles/math.css';
 ---
-<div class="tool-ui lp">
-  <label>TODO input <input class="lp-in" type="number" value="1" step="any" /></label>
-  <p class="lp-out" aria-live="polite"></p>
+<div class="ax lpt">
+  <div class="lp-tabs" role="tablist">
+    <button type="button" class="lp-tab on" data-pane="ed" role="tab">Source</button>
+    <button type="button" class="lp-tab" data-pane="pv" role="tab">Preview</button>
+    <button type="button" class="lp-tab" data-pane="wn" role="tab">Warnings <span class="lp-wc">0</span></button>
+  </div>
+  <div class="lp-split">
+    <div class="lp-pane lp-ed on" data-p="ed">
+      <div class="ax-row lp-bar">
+        <label>Example <select class="lp-ex"><option value="paper">Short paper</option><option value="math">Maths notes</option><option value="report">Report with table</option></select></label>
+        <label>Citations <select class="lp-cite"><option value="auto">Automatic</option><option value="numbered">Numbered [1]</option><option value="authoryear">Author-year</option></select></label>
+      </div>
+      <label class="lp-lab">LaTeX source<textarea class="lp-src" spellcheck="false" autocapitalize="off" autocomplete="off" rows="22"></textarea></label>
+      <details class="lp-more">
+        <summary>References (.bib) and pictures</summary>
+        <label class="lp-lab">Paste your .bib file for \cite<textarea class="lp-bib" spellcheck="false" rows="7"></textarea></label>
+        <label class="lp-lab">Pictures for \includegraphics (they stay on this device)<input type="file" class="lp-img" accept="image/*" multiple /></label>
+        <p class="ax-help lp-imgnote"></p>
+        <label class="lp-lab">Or load a .tex or .bib file<input type="file" class="lp-file" accept=".tex,.bib,.txt,text/plain" /></label>
+      </details>
+      <label class="lp-keep"><input type="checkbox" class="lp-remember" /> Keep my draft on this device (off by default; it never leaves your browser)</label>
+      <div class="ax-row"><button type="button" class="btn secondary small lp-clear">Clear saved draft</button><span class="ax-help lp-saved" style="margin:0"></span></div>
+    </div>
+    <div class="lp-pane lp-pv" data-p="pv">
+      <div class="ax-row lp-dl">
+        <button type="button" class="btn small lp-html">Download HTML</button>
+        <button type="button" class="btn secondary small lp-docx">Download Word</button>
+        <button type="button" class="btn secondary small lp-print">Print or save as PDF</button>
+        <span class="ax-help lp-stat" style="margin:0"></span>
+      </div>
+      <div class="lp-paper"><div class="lpv lp-out" aria-live="polite"></div></div>
+      <p class="ax-help">This is a fast preview of the common LaTeX subset, not a full TeX engine: page breaks, fonts and exact spacing will differ from pdfLaTeX.</p>
+    </div>
+    <div class="lp-pane lp-wn" data-p="wn">
+      <h2>Warnings</h2>
+      <p class="ax-help">Each line says where in your source it happened. Tap one to jump there.</p>
+      <ul class="lp-wlist"></ul>
+    </div>
+  </div>
 </div>
 
 <style is:inline>
-  .lp { display: grid; gap: .75rem; }
+  .lpt .lp-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .lpt .lp-tab { flex: 1; padding: 10px 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; font: inherit; font-size: 14px; cursor: pointer; }
+  .lpt .lp-tab.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .lpt .lp-pane { display: none; min-width: 0; }
+  .lpt .lp-pane.on { display: block; }
+  .lpt .lp-lab { display: block; margin: 8px 0; font-size: 14px; }
+  .lpt textarea { width: 100%; box-sizing: border-box; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; tab-size: 2; white-space: pre; overflow: auto; margin-top: 4px; }
+  .lpt .lp-src { min-height: 340px; }
+  .lpt .lp-bar { gap: 10px; align-items: end; }
+  .lpt .lp-more { margin: 8px 0; }
+  .lpt summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+  .lpt .lp-keep { display: block; font-size: 13px; margin: 8px 0; }
+  .lpt .lp-paper { background: #fff; color: #111; border: 1px solid var(--line); border-radius: 6px; padding: 18px 16px; overflow-x: auto; color-scheme: light; }
+  .lpt .lp-wlist { list-style: none; padding: 0; margin: 0; }
+  .lpt .lp-wlist li { border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
+  .lpt .lp-wlist button { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0 6px 0 0; text-decoration: underline; }
+  .lpt .lp-wc { display: inline-block; min-width: 1.4em; border-radius: 9px; padding: 0 5px; background: rgba(127,127,127,.25); font-size: 12px; }
+  @media (min-width: 900px) {
+    .lpt .lp-tabs { display: none; }
+    .lpt .lp-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .lpt .lp-pane { display: block; }
+    .lpt .lp-wn { grid-column: 1 / -1; }
+    .lpt .lp-src { min-height: 560px; }
+    .lpt .lp-pv { position: sticky; top: 8px; }
+    .lpt .lp-paper { max-height: 78vh; overflow: auto; }
+  }
+  @media print {
+    body * { visibility: hidden !important; }
+    .lpt .lp-paper, .lpt .lp-paper * { visibility: visible !important; }
+    .lpt .lp-paper { position: absolute; left: 0; top: 0; width: 100%; border: 0; max-height: none !important; overflow: visible; padding: 0; }
+  }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
-  const root = document.querySelector('.lp') as HTMLElement;
-  const input = root.querySelector('.lp-in') as HTMLInputElement;
-  const out = root.querySelector('.lp-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  import { renderLatex, LP_CSS } from '../../lib/sci/latex-preview';
+  import { save } from '../../lib/report';
+  import { EXAMPLES, EX_BIB } from '../../lib/sci/latex-preview-examples';
+  const root = document.querySelector<HTMLElement>('.lpt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const src = q<HTMLTextAreaElement>('.lp-src'), bib = q<HTMLTextAreaElement>('.lp-bib');
+  const out = q('.lp-out'), KEY = 'fibub-latex-preview-v1';
+  let temml: any = null, images: Record<string, string> = {}, last: ReturnType<typeof renderLatex> | null = null, timer = 0, busy = false;
+
+  const mathFn = (tex: string, disp: boolean) => temml.renderToString(tex, { displayMode: disp, throwOnError: true, annotate: false, trust: false });
+
+  function run() {
+    if (!temml || busy) return; busy = true;
+    try {
+      last = renderLatex(src.value, { bib: bib.value, images, cite: q<HTMLSelectElement>('.lp-cite').value as any, math: mathFn });
+      out.innerHTML = last.html;
+      const s = last.stats;
+      q('.lp-stat').textContent = `${s.words} words, ${s.sections} sections, ${s.equations} equations, ${s.citations} citations`;
+      const wl = q('.lp-wlist'); wl.textContent = '';
+      for (const w of last.warnings) {
+        const li = document.createElement('li'), b = document.createElement('button');
+        b.type = 'button'; b.textContent = `Line ${w.line}`; b.addEventListener('click', () => jump(w.line));
+        li.append(b, document.createTextNode(w.msg)); wl.append(li);
+      }
+      if (!last.warnings.length) { const li = document.createElement('li'); li.textContent = 'No warnings.'; wl.append(li); }
+      q('.lp-wc').textContent = String(last.warnings.length);
+    } catch (e) { out.textContent = 'Could not draw this document: ' + (e as Error).message; }
+    busy = false;
+  }
+  function later() { clearTimeout(timer); timer = window.setTimeout(run, 250); persist(); }
+
+  function jump(line: number) {
+    setTab('ed');
+    const lines = src.value.split('\n'); let a = 0; for (let i = 0; i < Math.min(line - 1, lines.length); i++) a += lines[i].length + 1;
+    src.focus(); src.setSelectionRange(a, a + (lines[line - 1]?.length ?? 0));
+    const lh = parseFloat(getComputedStyle(src).lineHeight) || 19; src.scrollTop = Math.max(0, (line - 4) * lh);
+  }
+  function setTab(p: string) {
+    root.querySelectorAll<HTMLElement>('.lp-tab').forEach((t) => t.classList.toggle('on', t.dataset.pane === p));
+    root.querySelectorAll<HTMLElement>('.lp-pane').forEach((x) => x.classList.toggle('on', x.dataset.p === p));
+  }
+  root.querySelectorAll<HTMLElement>('.lp-tab').forEach((t) => t.addEventListener('click', () => setTab(t.dataset.pane!)));
+
+  function persist() {
+    const on = q<HTMLInputElement>('.lp-remember').checked;
+    try {
+      if (on) { localStorage.setItem(KEY, JSON.stringify({ src: src.value, bib: bib.value })); q('.lp-saved').textContent = 'Draft kept on this device.'; }
+    } catch { q('.lp-saved').textContent = 'Could not keep the draft (storage is full or blocked).'; }
+  }
+  q('.lp-remember').addEventListener('change', () => { const on = q<HTMLInputElement>('.lp-remember').checked; if (on) persist(); else { try { localStorage.removeItem(KEY); } catch {} q('.lp-saved').textContent = ''; } });
+  q('.lp-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} q<HTMLInputElement>('.lp-remember').checked = false; q('.lp-saved').textContent = 'Saved draft cleared.'; });
+
+  function loadExample(id: string) { src.value = EXAMPLES[id] ?? EXAMPLES.paper; bib.value = EX_BIB; run(); }
+  q('.lp-ex').addEventListener('change', (e) => loadExample((e.target as HTMLSelectElement).value));
+  q('.lp-cite').addEventListener('change', run);
+  src.addEventListener('input', later); bib.addEventListener('input', later);
+  src.addEventListener('keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); const s = src.selectionStart; src.setRangeText('  ', s, src.selectionEnd, 'end'); later(); } });
+
+  q<HTMLInputElement>('.lp-img').addEventListener('change', async (e) => {
+    const fs = Array.from((e.target as HTMLInputElement).files ?? []); images = {};
+    for (const f of fs) images[f.name] = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsDataURL(f); });
+    q('.lp-imgnote').textContent = fs.length ? `${fs.length} picture${fs.length > 1 ? 's' : ''} loaded: ${fs.map((f) => f.name).join(', ')}` : '';
+    run();
+  });
+  q<HTMLInputElement>('.lp-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; const t = await f.text();
+    if (/\.bib$/i.test(f.name) || /^\s*@\w+\s*\{/.test(t)) bib.value = t; else src.value = t; run();
+  });
+
+  const stamp = () => (last?.title || 'document').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 50) || 'document';
+  q('.lp-html').addEventListener('click', () => {
+    run(); if (!last) return;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${(last.title || 'Document').replace(/[<&]/g, '')}</title><style>body{margin:0;background:#fff}.lpv{max-width:760px;margin:0 auto;padding:24px 18px}${LP_CSS}</style></head><body><div class="lpv">${last.html}</div></body></html>`;
+    save(new Blob([html], { type: 'text/html' }), stamp() + '.html', 'text/html');
+  });
+  q('.lp-docx').addEventListener('click', async () => {
+    run(); if (!last) return;
+    const { markdownToDocx } = await import('../../lib/docs/mddocx');
+    save(await markdownToDocx(last.markdown, last.title), stamp() + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  });
+  q('.lp-print').addEventListener('click', () => { run(); setTab('pv'); setTimeout(() => window.print(), 50); });
+
+  (async () => {
+    // a style block for the preview (kept in one place with the renderer)
+    const st = document.createElement('style'); st.textContent = LP_CSS; document.head.append(st);
+    let restored = false;
+    try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); src.value = d.src ?? ''; bib.value = d.bib ?? ''; q<HTMLInputElement>('.lp-remember').checked = true; q('.lp-saved').textContent = 'Draft restored from this device.'; restored = true; } } catch {}
+    if (!restored) { src.value = EXAMPLES.paper; bib.value = EX_BIB; }
+    temml = (await import('temml')).default;
+    run();
+  })();
 </script>
