@@ -9,7 +9,7 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await cmd('A = [4 1 2; 1 3 0; 2 0 5]; x = A \\ [1; 2; 3]');
   { const o = await out(); check(o.includes('-0.3023') && o.includes('0.7674') && o.includes('0.7209'), 'matrix-console: A \\ b gives the numpy solution'); }
   check((await page.textContent('.mcn .mcn-ws tbody')).includes('3x1'), 'matrix-console: workspace lists x as 3x1');
-  await cmd('eig(A)'); check((await out()).includes('6.6691'), 'matrix-console: eig');
+  await cmd('eig(A)'); await page.waitForFunction(() => document.querySelector('.mcn .mcn-out').textContent.includes('6.6691'), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300); check((await out()).includes('6.6691'), 'matrix-console: eig');
   await cmd('[1 2 3] * [4 5 6]'); check((await out()).includes('nonconformant'), 'matrix-console: a clear dimension error');
   await page.fill('.mcn .mcn-code', 'k = 0;\nwhile true\n  k = k + 1;\nend'); await page.selectOption('.mcn .mcn-lim', '3000');
   await page.click('.mcn .mcn-run'); await page.waitForFunction(() => document.querySelector('.mcn .mcn-out').textContent.includes('endless loop'), null, { timeout: 20000 });

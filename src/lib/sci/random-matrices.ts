@@ -319,7 +319,9 @@ export function twFredholm(s: number, which: 1 | 2, n = 60, len = 16): number {
 /** CDF of the Tracy-Widom law for beta = 1, 2, 4 (beta = 4 in the scaling that the tridiagonal sampler gives, which is the classical GSE variable times 2^(-1/6): F(s) = [F1(t) + F2(t)/F1(t)]/2 with t = 2^(2/3) s). */
 export function twCdf(beta: 1 | 2 | 4, s: number): number {
   if (beta === 2) return twFredholm(s, 2); if (beta === 1) return twFredholm(s, 1);
-  const t = Math.pow(2, 2 / 3) * s, f1 = twFredholm(t, 1), f2 = twFredholm(t, 2); return 0.5 * (f1 + f2 / f1);
+  const t = Math.pow(2, 2 / 3) * s;
+  if (t < -9) return 0; // F1 and F2 are below 1e-13 here, and the ratio F2/F1 of two rounding-noise numbers is meaningless
+  const f1 = twFredholm(t, 1), f2 = twFredholm(t, 2); return 0.5 * (f1 + f2 / f1);
 }
 export type TW = { s: number[]; cdf: number[]; pdf: number[]; mean: number; variance: number };
 export function twCurve(beta: 1 | 2 | 4, lo = -10, hi = 5, n = 301): TW {

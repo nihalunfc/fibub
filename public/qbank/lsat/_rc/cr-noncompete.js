@@ -1,0 +1,33 @@
+// LSAT RC passage pair (law): non-compete clauses. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p54');
+export default {
+  group: 'p54',
+  passage: { title: 'Comparative reading: Passage A and Passage B on non-compete clauses', passage: `<p><b>Passage A</b></p>
+<p>A non-compete clause forbids an employee who leaves a firm from working for a rival, or starting a rival firm, for a set period in a set area. Courts that enforce such clauses say they protect an employer’s legitimate investment: a firm that trains a technician, shows her its client list and teaches her its methods would be foolish to do so if she could take everything to a competitor the following week. Without the clause, the argument runs, employers would train less and guard information more tightly, and workers would be worse off. Where the clause is reasonable in length and reach, enforcing it keeps a bargain both sides accepted at signing and encourages firms to invest in their people. Opponents point to workers who are shut out of their field, but those cases, supporters say, are the product of clauses drafted too widely, and the remedy is for courts to trim an overbroad clause to a fair scope rather than to throw out the whole practice. A worker who truly cannot afford a restriction can bargain for a shorter one or for payment during the period, and employers who refuse will find that the best candidates go elsewhere. Competition among employers for talent, in short, polices the terms better than a blanket rule could.</p>
+<p><b>Passage B</b></p>
+<p>The picture of two parties bargaining freely at signing is hard to recognise in practice. A person offered a job rarely negotiates over the clause, and often learns of it only after accepting. Once in the job, the cost of leaving, measured in months out of work or a move to another industry, is so great that the clause binds far longer than its stated term. The employer’s interests deserve protection, but the law already protects trade secrets and client confidences directly, and those protections do not require anyone to stay out of work. A clause that bars an entire occupation within a city does something different: it removes a worker’s best bargaining chip, the ability to leave, and it can hold down wages across a whole field. For that reason some jurisdictions have limited the clauses to senior staff who hold real secrets and have banned them for ordinary workers, a compromise that protects the employer’s genuine interests while leaving the labour market open. The evidence, though mixed, points the same way: where the clauses have been restricted, new firms have been founded at a faster pace, and employees have moved between companies more often without any collapse in training budgets. If employers value their staff as highly as they say, they have ample means short of a restraint on trade, such as better pay, a share in the profits or simply a pleasant place to work, with which to keep them.</p>` },
+  items: [
+    it('lsat-rcc-951', 2, 'main point', 'Which one of the following best describes the primary purpose of Passage B?',
+      ['To argue that non-compete clauses are often more restrictive than their stated justification requires', 'To explain how trade secrets are registered', 'To defend employers’ right to train staff', 'To show that all employees negotiate their contracts', 'To describe the history of labour law'],
+      '<p>B criticises the bargaining picture and argues narrower protections suffice. {A}.</p>'),
+    it('lsat-rcc-952', 3, 'relationship', 'Which one of the following best describes the relationship between the passages?',
+      ['Passage B questions an assumption on which Passage A’s argument for enforcement relies.', 'Passage B restates Passage A’s argument in other words.', 'Passage B gives data that proves Passage A.', 'Passage B changes the subject to trade secrets.', 'Passage A answers each point in Passage B.'],
+      '<p>A relies on a “bargain both sides accepted at signing”; B challenges that picture. {A}. B responds to A’s kind of argument, not the reverse.</p>'),
+    it('lsat-rcc-953', 3, 'shared view', 'Both passages most clearly agree that',
+      ['an employer has legitimate interests that the law may protect', 'non-compete clauses should be enforced without exception', 'employees always negotiate their clauses', 'such clauses never affect wages', 'training should be banned'],
+      '<p>A speaks of “legitimate investment”; B says “The employer’s interests deserve protection”. {A}.</p>'),
+    it('lsat-rcc-954', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['an employee who signs a non-compete clause has freely accepted its terms in a meaningful sense', 'employers invest in training', 'trade secrets exist', 'a clause can be too long', 'courts consider reasonableness'],
+      '<p>A treats the clause as a bargain “both sides accepted”; B doubts that bargaining is free. {A}.</p>'),
+    it('lsat-rcc-955', 4, 'inference', 'It can be inferred that the author of Passage B would regard a clause barring a junior clerk from all work in her trade within a city as',
+      ['an unjustified restriction, since trade secrets are already protected by other means', 'a justified protection of secrets the clerk holds', 'a harmless formality', 'an example of the compromise B approves', 'irrelevant to wages'],
+      '<p>B limits clauses to senior staff with real secrets; an ordinary worker’s clause is the kind B would ban. {A}.</p>'),
+    it('lsat-rcc-956', 5, 'application', 'Which one of the following facts, if true, would most weaken the author of Passage A’s reasoning that enforcement encourages employers to train workers?',
+      ['In regions where non-competes are unenforceable, firms spend as much on training as in regions where they are enforced.', 'Many workers do not read their contracts.', 'Non-compete clauses vary in length.', 'Trade secret law exists.', 'Some employers dislike hiring from rivals.'],
+      '<p>A claims enforcement raises training. If training is equal without enforcement, the claim loses support. {A}.</p>'),
+    it('lsat-rcc-957', 5, 'author’s view', 'Which one of the following statements about trade-secret law would the author of Passage B most likely accept, and the author of Passage A not necessarily accept?',
+      ['It protects employers’ real interests without barring anyone from working.', 'It is unnecessary.', 'It should be repealed.', 'It applies only to senior staff.', 'It never works.'],
+      '<p>B argues that trade-secret protection makes broad bans unnecessary. A does not discuss it, so A need not agree. {A}.</p>'),
+  ],
+};

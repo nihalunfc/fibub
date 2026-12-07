@@ -12,7 +12,7 @@ order: 2
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [schrodinger-solver, wave-calculator, plot-maker, fourier-visualiser, hydrogen-orbitals, operator-algebra, schrodinger-2d]
+related: [schrodinger-solver, wave-calculator, plot-maker, fourier-visualiser, hydrogen-orbitals, operator-algebra, schrodinger-2d, quantum-transport]
 sources:
   - "Split-step Fourier method (Strang splitting) for the time-dependent Schrödinger equation: Feit, M. D., Fleck, J. A. and Steiger, A. (1982), Journal of Computational Physics 47, 412 to 433; the standard textbook method."
   - "Transmission through piecewise-constant potentials by transfer matrices, and the closed-form rectangular-barrier and step results: standard textbook formulas, for example Griffiths, D. J., Introduction to Quantum Mechanics."

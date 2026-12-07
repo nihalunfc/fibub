@@ -12,7 +12,7 @@ order: 2
 icon: orbit
 works: offline
 updated: 2026-11-09
-related: [plasma-parameters, orbit-transfer-calculator, uncertainty-calculator, langmuir-probe, paschen-curve, coil-field-designer, field-line-plotter, relativistic-kinematics]
+related: [plasma-parameters, orbit-transfer-calculator, uncertainty-calculator, langmuir-probe, paschen-curve, coil-field-designer, field-line-plotter, relativistic-kinematics, pic-simulator]
 sources:
   - "Boris, J. P. (1970), Relativistic plasma simulation: optimization of a hybrid code, Proceedings of the Fourth Conference on Numerical Simulation of Plasmas (the Boris pusher, non-relativistic form here)."
   - "Guiding-centre drift formulas: standard results, for example Chen, F. F., Introduction to Plasma Physics and Controlled Fusion, chapter 2."

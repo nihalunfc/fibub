@@ -117,7 +117,7 @@ import Downloads from '../../components/Downloads.astro';
   const cfg = () => ({ N: Math.max(2, Math.min(2000, Math.round(numOf('.km-n', 800)))), dist: dist(), sampling: sel('.km-samp').value, top: top(), ic: sel('.km-ic').value, seed: Math.round(numOf('.km-seed', 1)), K: numOf('.km-K', 3), alpha: numOf('.km-al', 0), D: Math.max(0, numOf('.km-D', 0)), m: Math.max(0, numOf('.km-m', 0)), dtWant: 0.05 });
   function labels() {
     const k = sel('.km-dist').value, t = sel('.km-top').value;
-    q('.km-wl').textContent = k === 'lorentz' ? 'Width gamma' : k === 'gauss' ? 'Sigma' : k === 'uniform' ? 'Half-width w' : k === 'bimodal' ? 'Each peak sigma' : 'Value w (+/-)';
+    q('.km-wl').textContent = k === 'lorentz' ? 'Width gamma' : k === 'gauss' ? 'Sigma' : (k === 'uniform' || k === 'parabola') ? 'Half-width w' : k === 'bimodal' ? 'Each peak sigma' : 'Value w (+/-)';
     q('.km-cw').hidden = k !== 'bimodal'; q('.km-capw').hidden = k !== 'lorentz';
     q('.km-kw').hidden = !(t === 'ring' || t === 'small' || t === 'random'); q('.km-kw').firstChild!.textContent = t === 'random' ? 'Mean degree ' : 'Neighbours k ';
     q('.km-pw').hidden = t !== 'small'; q('.km-aw').hidden = t !== 'cos'; q('.km-mat').hidden = t !== 'matrix';
