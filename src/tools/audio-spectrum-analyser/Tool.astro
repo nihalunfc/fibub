@@ -23,7 +23,7 @@ import Downloads from '../../components/Downloads.astro';
     <h2>Settings</h2>
     <div class="ax-grid">
       <label>FFT size <select class="as-n">
-        <option value="1024">1024 (fast, coarse)</option><option value="2048">2048</option><option value="4096" selected>4096</option><option value="8192">8192</option><option value="16384">16384 (fine, slow)</option>
+        <option value="1024">1024 (fast, coarse)</option><option value="2048">2048</option><option value="4096" selected>4096</option><option value="8192">8192</option><option value="16384">16384</option><option value="32768">32768</option><option value="65536">65536 (finest, files only)</option>
       </select></label>
       <label>Window <select class="as-w">
         <option value="hann" selected>Hann (all-round)</option><option value="hamming">Hamming</option><option value="blackman">Blackman (low leakage)</option><option value="rect">None (rectangular)</option>
@@ -34,7 +34,7 @@ import Downloads from '../../components/Downloads.astro';
       <label>Tuning, A4 = (Hz) <input class="as-a4" inputmode="decimal" value="440" /></label>
     </div>
     <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="as-hold" /> Peak hold (keep the highest level seen in each band)</label>
-    <p class="ax-help">The FFT size sets the detail: frequency resolution is the sample rate divided by the size (about 11.7 Hz for 4096 at 48 kHz), but bigger sizes react more slowly. The window trades sharp peaks (rectangular) against less spill into neighbouring frequencies (Blackman). Smoothing averages successive live spectra.</p>
+    <p class="ax-help">The FFT size sets the detail: frequency resolution is the sample rate divided by the size (about 11.7 Hz for 4096 at 48 kHz), but bigger sizes react more slowly. Two tones show as one peak unless they are about five bins apart, so separating a close pair needs a window of roughly five of its beat periods; the two largest sizes work on files only, because the browser’s live analyser stops at 32768. The window trades sharp peaks (rectangular) against less spill into neighbouring frequencies (Blackman). Smoothing averages successive live spectra.</p>
   </div>
 
   <div class="ax-card as-out" hidden>
@@ -131,7 +131,8 @@ import Downloads from '../../components/Downloads.astro';
     else q('.as-big').textContent = 'No clear peak above the lowest level shown';
     const facts = [
       fact('Source', source === 'mic' ? `microphone${frozen ? ' (frozen)' : ''}` : fileInfo!.name, source === 'mic' ? `live, ${sig(fs, 5)} samples per second` : `${sig(fileInfo!.dur, 4)} s analysed at ${sig(fs, 5)} samples per second${fileInfo!.resampled ? ' (resampled by the browser)' : ''}`),
-      fact('Resolution', `${sig(df, 3)} Hz`, `${n}-point FFT, ${({ hann: 'Hann', hamming: 'Hamming', blackman: 'Blackman', rect: 'rectangular' } as Record<string, string>)[o.w]} window${source === 'file' ? `, ${fileInfo!.frames} frames averaged` : ''}`),
+      fact('Resolution', `${sig(df, 3)} Hz`, `${n}-point FFT, ${({ hann: 'Hann', hamming: 'Hamming', blackman: 'Blackman', rect: 'rectangular' } as Record<string, string>)[o.w]} window of ${sig(n / fs, 3)} s${source === 'file' ? `, ${fileInfo!.frames} frames averaged` : ''}`),
+      fact('Closest pair it can separate', `${sig((5 * fs) / n, 3)} Hz`, 'about five bins apart: two tones closer than this show as one peak, however fine the bins'),
       fact('Overall level', `${d1(source === 'file' ? fileInfo!.rms : rmsDb(buf!))} dBFS`, source === 'file' ? 'RMS of the whole analysed sound' : 'RMS of the latest block'),
       fact('Highest frequency', `${hz(fs / 2)}`, 'half the sample rate (Nyquist)'),
     ];
@@ -208,7 +209,11 @@ import Downloads from '../../components/Downloads.astro';
   }
   function setupAnalyser() {
     if (!ctx || !analyser) return;
-    const o = opts(); analyser.fftSize = o.n; buf = new Float32Array(o.n); power = null; hold = null; cols = [];
+    // The Web Audio API caps an AnalyserNode at a 32,768-point FFT, so the two largest sizes are for
+    // files only, where the page does its own transform and any size works.
+    const o = opts(), n = Math.min(o.n, 32768);
+    analyser.fftSize = n; buf = new Float32Array(n); power = null; hold = null; cols = [];
+    if (o.n > n) status(`Listening at a ${n}-point FFT: the browser's live analyser does not go above 32768. Open a file to use ${o.n}.`);
   }
   function tick(now: number) {
     raf = requestAnimationFrame(tick);
