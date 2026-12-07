@@ -12,7 +12,7 @@ ads: false
 order: 3295
 icon: wave
 works: offline
-updated: 2026-12-06
+updated: 2026-12-07
 related: [function-grapher, fractal-explorer, fourier-visualiser, poincare-disk, symbolic-algebra, special-functions, series-lab, broken-functions, equation-atlas, transform-visualiser, riemann-surfaces]
 sources:
   - "Domain colouring: Farris, Wegert (Visual Complex Functions) and Needham (Visual Complex Analysis) describe the same method. The pictures are fibub's own."
@@ -49,6 +49,9 @@ You can type nearly anything: z^2, sin(z), exp(1/z), gamma(z), zeta(z), sqrt(z),
 ## Worked example
 
 Take f(z) = (z² − 1)/(z² + 1). It has zeros where z² = 1, so at z = 1 and z = −1, and poles where z² = −1, at z = i and z = −i. Tap near z = 2 and the tool reads f ≈ 0.6 (3/5), with an angle of 0, so the colour is red. Walk once round a zero and the colours go through the whole wheel once in one direction; round a pole they go once round the other way. That winding count is exactly how the tool finds and labels the points.
+
+## Open it with a formula from a link
+`?eq=` in the address fills the formula box: `?eq=(z^2-1)/(z^2%2B1)` opens with that function drawn. Only the text of w = f(z) is taken, and it goes through the same safe parser as typing; it is cut at 500 characters. [[function-grapher]] writes such links with its Copy link button and [[equation-atlas]] adds them to its Open button.
 
 ## FAQs
 

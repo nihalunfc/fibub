@@ -12,7 +12,7 @@ ads: true
 order: 3294
 icon: sigma
 works: offline
-updated: 2026-12-06
+updated: 2026-12-07
 related: [function-grapher, ode-solver, slope-field, chaos-explorer, symbolic-algebra, complex-plotter, vector-field-plotter, pde-explorer, surface-plotter, broken-functions, inequality-plotter, transform-visualiser, riemann-surfaces, equation-finder]
 sources:
   - "Standard classifications: order and linearity of ODEs and PDEs, the discriminant B² − 4AC (eigenvalue signs of the coefficient matrix) for second-order PDEs, Abel-Ruffini for quintics, Hadamard's definition of a well-posed problem."
@@ -48,6 +48,11 @@ It reads the form of the equation; it does not solve it. Classification is by pa
 ## Worked example
 
 Type `u_t = u_xx`. The atlas reads a second-order linear PDE in t and x, and works out the coefficient matrix of the highest derivatives: only u_xx appears, so one eigenvalue is zero and the type is parabolic: the heat equation. Type `u_tt = 4 u_xx` and one eigenvalue is positive and one negative: hyperbolic, the wave equation. Type `u_xx + u_yy = 0` and both are positive: elliptic, Laplace's equation. For `y' = -2y` it says order 1, linear, autonomous, and opens the slope field; for `x^2 - 5x + 6 = 0` it finds the roots 2 and 3.
+
+## Open the tool with your equation already typed in
+When the atlas points at a tool that can take a formula from the address (the graphing calculator, the complex plotter, the 3D surface plotter, the vector field plotter and the slope field), the **Open** button and the "Also" links carry your equation, so the page opens drawn. The atlas tidies it first: an equation in x alone such as e^x = 3x opens as two curves y = e^x and y = 3x (the crossings are the solutions), `w = z^2 - 1` opens the complex plotter with z^2 - 1, `F = (y, -x)` fills the two boxes of the vector field plotter and y' = x - y fills the slope field. Tools that need more than one formula box, such as the PDE explorer, open as before and you paste the equation in.
+
+**Worked example.** Type `e^x = 3x`, press Open: [[function-grapher]] shows y = e^x and y = 3x, and the key points table lists the two crossings at x ≈ 0.619 and x ≈ 1.512.
 
 ## FAQs
 

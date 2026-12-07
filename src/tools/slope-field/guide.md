@@ -11,7 +11,7 @@ ads: false
 order: 1474
 icon: curve
 works: offline
-updated: 2026-11-09
+updated: 2026-12-07
 related: [derivative-slope, riemann-sums, ode-solver, population-growth-models, vector-field-plotter, equation-atlas]
 sources:
   - "Standard school mathematics: first-order differential equations, slope (direction) fields, separation of variables and linear equations solved with an integrating factor; Newton's law of cooling and a well-stirred mixing tank as models. Written for fibub; no textbook text, figures or exercises are used, and the story numbers are made up."
@@ -54,6 +54,9 @@ Pick the cooling story: tea at 90 °C in a 25 °C room with k = 0.08 per minute 
 ## Check yourself
 
 Five fresh questions on growth, cooling, reading a slope from f(x, y), integrating factors and spotting a separable equation. Nothing is saved.
+
+## Open it with your own dy/dx from a link
+`?eq=x-y` switches the equation to "My own dy/dx = f(x, y)" and fills it. Only the text is used, through the same safe parser as typing, cut at 500 characters. [[equation-atlas]] writes this link when you type y' = x - y.
 
 ## FAQ
 

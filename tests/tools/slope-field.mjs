@@ -41,4 +41,7 @@ export default async ({ page, check, BASE }) => {
   check((await page.$$eval(R + '.smq-q', (e) => e.length)) === 5, 'slope field: five quiz questions');
   await page.click(R + '.smq-q:nth-child(5) .smq-choices button:nth-child(2)'); await page.click(R + '.smq-q:nth-child(5) .smq-check');
   check((await t('.smq-q:nth-child(5) .smq-out')) === 'Right!', 'slope field: quiz answer');
+  // ?eq= prefill
+  await page.goto(`${BASE}/learn/slope-field/?eq=x-y`); await page.waitForTimeout(800);
+  check((await page.inputValue(R + '.sf-own')) === 'x-y' && (await page.inputValue(R + '.sf-eq')) === 'own', 'slope-field: ?eq= switches to my own dy/dx and fills it');
 };

@@ -12,7 +12,7 @@ ads: false
 order: 3302
 icon: sigma
 works: offline
-updated: 2026-12-06
+updated: 2026-12-07
 related: [function-grapher, numerical-methods, distribution-explorer, ode-solver, symbolic-algebra, complex-plotter, series-lab, pde-explorer, equation-atlas, fractional-derivatives, integral-equations, functional-equations]
 sources:
   - "Algorithms: Lanczos approximation for Gamma; Temme's method and Steed's continued fractions for Bessel functions (as in Numerical Recipes, 3rd edition, section 6.7); Euler-Maclaurin summation for zeta (DLMF 25.2); arithmetic-geometric mean for elliptic integrals (DLMF 19.8)."
@@ -47,6 +47,14 @@ Pick a function from the list and the graph appears. Each function shows its **d
 ## Worked example
 
 Choose **Bessel J_ν(x)** with ν = 0. The curve starts at 1 and wiggles like a decaying cosine. Under "Special points" the first zero is x ≈ 2.4048256, the number every drum-head calculation uses for the lowest vibration mode of a circular membrane. Type 1 under "Value at a point" and the tool gives J₀(1) = 0.765197686558, matching the published table value 0.7651976865579666. Now set ν to 0.5: the curve becomes √(2/πx) sin x exactly, an elementary function, which is a handy check.
+
+## New: incomplete gamma, Jacobi functions, hypergeometric and complex arguments
+- **Incomplete gamma P(a, x) and Q(a, x)** (regularised): the chance that a gamma-distributed variable is below x, and its complement. P(1, 1) = 1 − 1/e = 0.6321; P(½, x) = erf(√x).
+- **Jacobi sn, cn, dn** with the parameter m = k² and the **amplitude** am(u | m), the angle that goes in when u is the elliptic integral. At m = 0 they are sin, cos and 1; at m = 1 they are tanh, sech and sech. sn(0.5 | 0.3) = 0.47422.
+- **Hypergeometric 2F1(a, b; c; x)** on the real line. Inside |x| < 1 it is the series; to the left of −1 it is continued by Pfaff's transformation, near 1 by the connection formula. x > 1 is the branch cut, so no real value is drawn there (a message in the domain note says so). 2F1(1, 1; 2; x) = −ln(1 − x)/x is a good test.
+- **Complex argument** (colour maps): Γ(z), Bessel J_ν(z) and 2F1(a, b; c; z) drawn with domain colouring as in [[complex-plotter]]: hue is the direction of the value, brightness its size, black is a zero and white a pole. Type a complex number such as `1+2i` in the value box; tap the picture to read f(z). Grey means not computed (J beyond |z| = 14; 2F1 on the cut and far right of z = 1).
+
+**Worked example.** Choose Gamma Γ(z) for complex z and type `i` as z: the box shows −0.1549 − 0.4980i. Choose Bessel J_ν(z), order 0, and type `i`: 1.2660, which is the modified Bessel I_0(1), because J_0(iy) = I_0(y).
 
 ## FAQs
 

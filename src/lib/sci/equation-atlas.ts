@@ -62,7 +62,40 @@ export const TOOLS: Record<string, Tool> = {
   'physics-informed-nets': { id: 'physics-informed-nets', name: 'PINN playground', live: true },
 };
 const LEARN = new Set(['slope-field', 'matrix-transform', 'sequence-explorer', 'limit-zoom', 'riemann-sums', 'inequality-shader', 'vector-lab-3d']);
-export const toolUrl = (id: string) => `/${LEARN.has(id) ? 'learn' : 'science'}/${id}/`;
+/** Tools that open with a formula filled in from ?eq= (see src/lib/eq-param.ts). */
+export const EQ_TOOLS = new Set(['function-grapher', 'complex-plotter', 'surface-plotter', 'vector-field-plotter', 'slope-field']);
+const topSplit = (t: string) => { const out: string[] = []; let d = 0, cur = ''; for (const c of t) { if (c === '(' || c === '[') d++; if (c === ')' || c === ']') d--; if (c === ',' && d === 0) { out.push(cur.trim()); cur = ''; } else cur += c; } out.push(cur.trim()); return out; };
+/** The text to put in this tool's formula box for a typed equation, or null when the tool cannot take one. */
+export function eqFor(id: string, eq: string | undefined): string | null {
+  const e = (eq ?? '').trim();
+  if (!e || e.length > 500 || !EQ_TOOLS.has(id)) return null;
+  switch (id) {
+    case 'complex-plotter': return e.replace(/^(w|f\(z\))\s*=\s*/i, '') || null;
+    case 'surface-plotter': return /^z\s*=/i.test(e) ? e.replace(/^z\s*=\s*/i, '') : null;
+    case 'slope-field': return /^(y'|dy\/dx)\s*=/i.test(e) ? e.replace(/^(y'|dy\/dx)\s*=\s*/i, '') : null;
+    case 'vector-field-plotter': {
+      const m = /^[A-Za-z]\s*=\s*\((.*)\)$/.exec(e); if (!m) return null;
+      const p = topSplit(m[1]); return p.length === 2 ? p.join(';') : null;
+    }
+    default: {
+      // function-grapher: curves, polar, parametric and z = f(x, y) go in as typed. An equation in x alone
+      // (x^2 - 5x + 6 = 0, e^x = 3x) becomes two curves, so the crossings are the solutions.
+      if (/\bin integers\b|[<>≤≥]/i.test(e)) return null;
+      const m = /^([^=;]+)=([^=;]+)$/.exec(e);
+      if (m && !/[yzrθ]|theta/i.test(e.replace(/\b(sin|cos|tan|exp|sqrt|asin|acos|atan|sinh|cosh|tanh|ln|log|abs|e|pi)\b/gi, ''))) {
+        const [l, r] = [m[1].trim(), m[2].trim()];
+        if (!/x/i.test(l + r)) return null;
+        return /^0$/.test(r) ? `y = ${l}` : `y = ${l}; y = ${r}`;
+      }
+      return e;
+    }
+  }
+}
+export const toolUrl = (id: string, eq?: string) => {
+  const base = `/${LEARN.has(id) ? 'learn' : 'science'}/${id}/`;
+  const t = eqFor(id, eq);
+  return t ? `${base}?eq=${encodeURIComponent(t).replace(/%20/g, '+')}` : base;
+};
 
 export type Pt = [number, number];
 export type Preview =
