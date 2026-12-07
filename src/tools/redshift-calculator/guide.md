@@ -12,7 +12,7 @@ order: 12
 icon: curve
 works: offline
 updated: 2026-11-08
-related: [cosmology-calculator, magnitude-flux-converter, sky-coordinates, uncertainty-calculator]
+related: [cosmology-calculator, magnitude-flux-converter, sky-coordinates, uncertainty-calculator, gravitational-lensing]
 sources:
   - "Rest wavelengths: NIST Atomic Spectra Database (US government), rounded."
   - "Preset parameters: Planck 2018 published results."
