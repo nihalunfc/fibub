@@ -1,21 +1,222 @@
 ---
-// #T1313 Lie algebras
+// #T1313 Lie algebras: roots, Cartan matrix, Dynkin diagram, dimensions, weight systems, tensor products, branching.
+// The maths is in src/lib/sci/lie-algebras.ts (plain TypeScript, checked in tests/research2/lie-algebras.mjs).
+import '../../styles/astro.css';
+import { LIE_PRESETS } from '../../lib/sci/lie-algebras';
+const algs = ['SU(2)', 'SU(3)', 'SU(4)', 'SU(5)', 'SU(6)', 'SO(7)', 'SO(8)', 'SO(10)', 'Sp(4)', 'Sp(6)', 'G2', 'F4', 'E6', 'E7', 'E8'];
 ---
-<div class="tool-ui la">
-  <label>TODO input <input class="la-in" type="number" value="1" step="any" /></label>
-  <p class="la-out" aria-live="polite"></p>
+<div class="ax lia">
+  <div class="ax-card">
+    <h2>Algebra and representations</h2>
+    <div class="ax-grid">
+      <label>Example <select class="la-pre">{LIE_PRESETS.map((p, i) => <option value={i}>{p.name}</option>)}</select></label>
+      <label>Algebra <input class="la-alg" type="text" list="la-algs" spellcheck="false" autocomplete="off" value="SU(3)" /></label>
+    </div>
+    <datalist id="la-algs">{algs.map((a) => <option value={a}></option>)}</datalist>
+    <label style="margin-top:10px">Representations to multiply (separate with x)<input class="la-reps" type="text" spellcheck="false" autocomplete="off" value="3 x 3bar" /></label>
+    <p class="ax-help">Algebras: SU(n), SO(n), Sp(2n), E6, E7, E8, F4, G2, or A3, B3, C3, D5 (rank up to 8). A representation is its dimension (3, 3bar, 10, 15') or its Dynkin labels (1 0, or 0 1 0 0).</p>
+    <p class="ax-err la-err" hidden></p>
+  </div>
+
+  <div class="ax-card la-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big la-big"></p>
+    <p class="la-meaning ax-help"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small la-copy">Copy result</button><button type="button" class="btn secondary small la-csv">Download weights (CSV)</button><span class="ax-help la-status" style="margin:0"></span></div>
+    <div class="la-prod" hidden>
+      <h3>Tensor product</h3>
+      <div class="ax-scroll"><table class="la-dectab"></table></div>
+      <p class="ax-help la-decnote"></p>
+    </div>
+    <div class="la-sq" hidden>
+      <h3>Symmetric and antisymmetric parts</h3>
+      <p class="la-sqtext"></p>
+    </div>
+  </div>
+
+  <div class="ax-card la-reps-card" hidden>
+    <h2>Each representation</h2>
+    <div class="la-repsout"></div>
+  </div>
+
+  <div class="ax-card la-algcard" hidden>
+    <h2>The algebra</h2>
+    <dl class="ax-facts la-facts"></dl>
+    <h3>Dynkin diagram</h3>
+    <div class="la-diagram"></div>
+    <h3>Cartan matrix</h3>
+    <div class="ax-scroll"><table class="la-cartan"></table></div>
+    <p class="ax-help">Row i lists the Dynkin labels of the simple root a<sub>i</sub>: entry (i, j) is 2(a<sub>i</sub>, a<sub>j</sub>) / (a<sub>j</sub>, a<sub>j</sub>), the convention of LiE and LieART. Bourbaki numbering.</p>
+    <details class="la-roots"><summary>Positive roots</summary><div class="ax-scroll"><table class="la-roottab"></table></div></details>
+  </div>
+
+  <div class="ax-card la-brcard" hidden>
+    <h2>Branching</h2>
+    <div class="ax-grid"><label>Subalgebra <select class="la-sub"></select></label><label>Of representation <select class="la-subrep"></select></label></div>
+    <p class="ax-err la-brerr" hidden></p>
+    <div class="ax-scroll"><table class="la-brtab"></table></div>
+    <p class="ax-help la-brnote"></p>
+  </div>
 </div>
 
 <style is:inline>
-  .la { display: grid; gap: .75rem; }
+  .lia h3 { margin: 16px 0 8px; font-size: 15px; }
+  .lia .la-diagram svg { max-width: 100%; height: auto; display: block; color: var(--ink); }
+  .lia .la-diagram text { fill: var(--ink); font: 12px system-ui, sans-serif; }
+  .lia td, .lia th { white-space: nowrap; }
+  .lia .la-cartan td { text-align: right; font-variant-numeric: tabular-nums; }
+  .lia .la-rep { border-top: 1px solid var(--line); padding: 12px 0; }
+  .lia .la-rep:first-child { border-top: 0; padding-top: 0; }
+  .lia .la-rep h3 { margin: 0 0 8px; }
+  .lia details { margin-top: 10px; }
+  .lia summary { cursor: pointer; font-size: 14px; color: var(--accent); }
+  .lia .la-sqtext { font-size: 16px; overflow-wrap: anywhere; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
-  const root = document.querySelector('.la') as HTMLElement;
-  const input = root.querySelector('.la-in') as HTMLInputElement;
-  const out = root.querySelector('.la-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  import { LIE_PRESETS, parseAlgebra, parseIrrep, makeAlgebra, groupName, dimG, weylOrder, coxeterNumber, dualCoxeter, dimension, casimir, dynkinIndex, fracText, conjugate, reality, irrepName, weightMultiplicities, allWeights, tensorMany, symmetricSquare, decompText, regularSubalgebras, branch, principalSU2, adjointLabels, LieError, type Alg, type Decomp } from '../../lib/sci/lie-algebras';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.lia')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  let timer = 0, text = '', csv = '', alg: Alg | null = null, facs: number[][] = [];
+  const cell = (tr: HTMLElement, t: string, tag = 'td', cls = '') => { const c = document.createElement(tag); c.textContent = t; if (cls) c.className = cls; tr.appendChild(c); return c; };
+  const clear = (el: HTMLElement) => { el.textContent = ''; };
+  const showErr = (m: string) => { const e = q('.la-err'); e.textContent = m; e.hidden = false; for (const c of ['.la-out', '.la-reps-card', '.la-algcard', '.la-brcard']) q(c).hidden = true; text = ''; csv = ''; };
+  const dimText = (d: bigint) => d.toString();
+  const ab = (alg: Alg, w: number[]) => `${irrepName(alg, w)} [${w.join(' ')}]`;
+
+  function diagram(alg: Alg, labels: number[] | null): string {
+    const n = alg.n, pos: [number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      if (alg.type === 'D' || (alg.type === 'A' && n === 3 && false)) pos.push(i < n - 2 ? [30 + i * 55, 50] : [30 + (n - 3) * 55 + 45, i === n - 2 ? 26 : 74]);
+      else if (alg.type === 'E') { const x = i === 0 ? 0 : i === 1 ? 2 : i - 1; pos.push([30 + x * 55, i === 1 ? 26 : 78]); }
+      else pos.push([30 + i * 55, 50]);
+    }
+    if (alg.type === 'E') for (let i = 0; i < n; i++) pos[i][1] = i === 1 ? 26 : 78;
+    const W = Math.max(...pos.map((p) => p[0])) + 40, H = Math.max(...pos.map((p) => p[1])) + (labels ? 42 : 26);
+    let s = `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px" role="img" aria-label="Dynkin diagram of ${alg.name}">`;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      if (!alg.A[i][j]) continue;
+      const m = Math.max(Math.abs(alg.A[i][j]), Math.abs(alg.A[j][i])), [x1, y1] = pos[i], [x2, y2] = pos[j];
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+      for (let k = 0; k < m; k++) { const o = (k - (m - 1) / 2) * 4; s += `<line x1="${x1 + ux * 10 + nx * o}" y1="${y1 + uy * 10 + ny * o}" x2="${x2 - ux * 10 + nx * o}" y2="${y2 - uy * 10 + ny * o}" stroke="currentColor" stroke-width="1.6"/>`; }
+      if (m > 1) { // arrowhead points to the shorter root
+        const shortIsJ = alg.d[j] < alg.d[i], tx = (x1 + x2) / 2 + (shortIsJ ? ux : -ux) * 5, ty = (y1 + y2) / 2 + (shortIsJ ? uy : -uy) * 5, bx = -(shortIsJ ? ux : -ux), by = -(shortIsJ ? uy : -uy);
+        s += `<polyline points="${tx + bx * 8 + nx * 6},${ty + by * 8 + ny * 6} ${tx},${ty} ${tx + bx * 8 - nx * 6},${ty + by * 8 - ny * 6}" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+      }
+    }
+    const minD = Math.min(...alg.d), mixed = alg.d.some((x) => x !== alg.d[0]);
+    for (let i = 0; i < n; i++) {
+      const [x, y] = pos[i], isShort = mixed && alg.d[i] === minD;
+      s += `<circle cx="${x}" cy="${y}" r="9" fill="${isShort ? 'currentColor' : 'var(--bg)'}" stroke="currentColor" stroke-width="1.6"/>`;
+      s += `<text x="${x}" y="${y - 14}" text-anchor="middle">${i + 1}</text>`;
+      if (labels) s += `<text x="${x}" y="${y + 26}" text-anchor="middle" style="font-weight:700;fill:var(--accent)">${labels[i]}</text>`;
+    }
+    return s + '</svg>';
+  }
+
+  function render() {
+    q('.la-err').hidden = true;
+    let parsed;
+    try { parsed = parseAlgebra(inp('.la-alg').value); } catch (e) { return showErr((e as Error).message); }
+    alg = parsed.alg; const A = alg;
+    try {
+      const fs = inp('.la-reps').value.split(/\s*(?:×|⊗|\bx\b|\btimes\b|\btensor\b)\s*/i).map((x) => x.trim()).filter(Boolean);
+      if (!fs.length) throw new LieError('Enter at least one representation, for example 3 or 8.');
+      if (fs.length > 5) throw new LieError('Please multiply at most 5 representations at once.');
+      facs = fs.map((f) => parseIrrep(A, f));
+      const dims = facs.map((f) => dimension(A, f));
+      // algebra card
+      q('.la-algcard').hidden = false;
+      const facts: [string, string, string?][] = [['Algebra', `${A.name}`, groupName(A) === A.name ? '' : `group ${groupName(A)}`], ['Rank', String(A.n)], ['Dimension', String(dimG(A)), `${A.pos.length} positive roots`], ['Weyl group order', weylOrder(A).toLocaleString('en')], ['Coxeter number', String(coxeterNumber(A))], ['Dual Coxeter number', String(dualCoxeter(A))]];
+      const fl = q('.la-facts'); clear(fl); for (const [k, v, sub] of facts) { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; dd.appendChild(sm); } fl.appendChild(d); }
+      q('.la-diagram').innerHTML = diagram(A, facs.length === 1 ? facs[0] : null);
+      const ct = q('.la-cartan'); clear(ct); { const h = document.createElement('tr'); cell(h, '', 'th'); for (let j = 0; j < A.n; j++) cell(h, 'a' + (j + 1), 'th', 'r'); ct.appendChild(h); A.A.forEach((row, i) => { const tr = document.createElement('tr'); cell(tr, 'a' + (i + 1), 'th'); row.forEach((x) => cell(tr, String(x))); ct.appendChild(tr); }); }
+      const rt = q('.la-roottab'); clear(rt); { const h = document.createElement('tr'); ['#', 'in simple roots', 'Dynkin labels', 'height'].forEach((t) => cell(h, t, 'th')); rt.appendChild(h); A.pos.forEach((c, i) => { const tr = document.createElement('tr'); cell(tr, String(i + 1)); cell(tr, c.join(' ')); cell(tr, A.posLab[i].join(' ')); cell(tr, String(c.reduce((s, x) => s + x, 0))); rt.appendChild(tr); }); }
+      // reps card
+      q('.la-reps-card').hidden = false; const rc = q('.la-repsout'); clear(rc); csv = 'representation,dynkin_labels,multiplicity\n';
+      let txt = `${A.name} (${groupName(A)})\n`;
+      facs.forEach((f, idx) => {
+        const wm = weightMultiplicities(A, f), total = wm.reduce((s, x) => s + x.orbit, 0n), cb = conjugate(A, f), re = reality(A, f), c2 = casimir(A, f), ix = dynkinIndex(A, f);
+        const box = document.createElement('div'); box.className = 'la-rep';
+        const h = document.createElement('h3'); h.textContent = `${irrepName(A, f)}   (Dynkin labels ${f.join(' ')})`; box.appendChild(h);
+        const dl = document.createElement('dl'); dl.className = 'ax-facts';
+        const items: [string, string, string][] = [['Dimension', dimText(dims[idx]), 'Weyl dimension formula'], ['Casimir C₂', fracText(c2), 'long roots of length² 2'], ['Dynkin index', fracText(ix), 'dim · C₂ / dim G, fundamental of SU(N) = 1'], ['Conjugate', irrepName(A, cb), cb.join(' ')], ['Reality', re, re === 'real' ? 'invariant symmetric form' : re === 'pseudoreal' ? 'invariant antisymmetric form' : 'not equal to its conjugate'], ['Distinct weights', total.toString(), `${wm.length} dominant`]];
+        for (const [k, v, s] of items) { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); d.querySelector('small')!.textContent = s; dl.appendChild(d); }
+        box.appendChild(dl);
+        const det = document.createElement('details'); const sm = document.createElement('summary'); sm.textContent = `Dominant weights (${wm.length}) with multiplicities`; det.appendChild(sm);
+        const sc = document.createElement('div'); sc.className = 'ax-scroll'; const tb = document.createElement('table'); const hr = document.createElement('tr'); ['Dynkin labels', 'multiplicity', 'weights in orbit'].forEach((t) => cell(hr, t, 'th')); tb.appendChild(hr);
+        for (const x of wm) { const tr = document.createElement('tr'); cell(tr, x.w.join(' ')); cell(tr, x.mult.toString()); cell(tr, x.orbit.toString()); tb.appendChild(tr); }
+        sc.appendChild(tb); det.appendChild(sc); box.appendChild(det); rc.appendChild(box);
+        txt += `${irrepName(A, f)} [${f.join(' ')}]: dimension ${dims[idx]}, C2 ${fracText(c2)}, index ${fracText(ix)}, conjugate ${irrepName(A, cb)}, ${re}, ${total} distinct weights\n`;
+        try { for (const w of allWeights(A, f, 5000)) csv += `${irrepName(A, f)},${w.w.join(' ')},${w.mult}\n`; } catch { csv += `${irrepName(A, f)},(too many weights to list),\n`; }
+      });
+      // product
+      const prod = q('.la-prod'), sq = q('.la-sq');
+      let decomp: Decomp | null = null;
+      prod.hidden = facs.length < 2; sq.hidden = true;
+      let big: string;
+      if (facs.length >= 2) {
+        decomp = tensorMany(A, facs);
+        const tb = q('.la-dectab'); clear(tb); const hr = document.createElement('tr'); ['Representation', 'Dynkin labels', 'dimension', 'times'].forEach((t) => cell(hr, t, 'th')); tb.appendChild(hr);
+        let sum = 0n; for (const d of decomp) { const tr = document.createElement('tr'); const dm = dimension(A, d.w); sum += dm * BigInt(d.mult); cell(tr, irrepName(A, d.w)); cell(tr, d.w.join(' ')); cell(tr, dm.toString()); cell(tr, String(d.mult)); tb.appendChild(tr); }
+        const prodDim = dims.reduce((a, b) => a * b, 1n);
+        q('.la-decnote').textContent = `Check: the dimensions add up to ${sum} = ${dims.join(' × ')}${sum === prodDim ? ', as they must.' : ' (they do not match, which is a bug: please report it).'}`;
+        big = `${facs.map((f) => irrepName(A, f)).join(' ⊗ ')} = ${decompText(A, decomp)}`;
+        txt += '\n' + big + '\n';
+        csv += '\nproduct term,dynkin_labels,multiplicity\n'; for (const d of decomp) csv += `${irrepName(A, d.w)},${d.w.join(' ')},${d.mult}\n`;
+        if (facs.length === 2 && facs[0].join() === facs[1].join() && dims[0] <= 400n) { try { const { sym, alt } = symmetricSquare(A, facs[0]); sq.hidden = false; q('.la-sqtext').textContent = `Symmetric: ${decompText(A, sym)}\nAntisymmetric: ${decompText(A, alt)}`; q('.la-sqtext').style.whiteSpace = 'pre-line'; txt += `Symmetric: ${decompText(A, sym)}\nAntisymmetric: ${decompText(A, alt)}\n`; } catch { /* skip */ } }
+      } else big = `${irrepName(A, facs[0])} of ${A.name} has dimension ${dims[0]}`;
+      q('.la-out').hidden = false; q('.la-big').textContent = big.replace(/⊗/g, '×').replace(/⊕/g, '+');
+      q('.la-meaning').textContent = facs.length >= 2 ? 'The product of the representations splits into these irreducible pieces; a number before a dot says how many copies. A bar marks the conjugate, and primes tell apart representations of equal dimension.' : 'The number is the dimension of the irreducible representation with these Dynkin labels, from the Weyl dimension formula.';
+      text = txt;
+      // branching
+      buildBranch(A);
+    } catch (e) { showErr(e instanceof LieError ? e.message : 'This one was too much for the page. Try smaller representations.'); }
+  }
+
+  function buildBranch(A: Alg) {
+    q('.la-brcard').hidden = false;
+    const sel = q<HTMLSelectElement>('.la-sub'), rs = q<HTMLSelectElement>('.la-subrep'), prev = sel.value, prevR = rs.value;
+    clear(sel); clear(rs);
+    const subs = regularSubalgebras(A);
+    subs.forEach((s, i) => { const o = document.createElement('option'); o.value = String(i); try { const comps = branch(A, new Array(A.n).fill(0), s).components.map((c) => c.group); o.textContent = `${comps.join(' × ')}${comps.length ? ' × ' : ''}${s.name.includes('extended') ? '' : 'U(1)'} (${s.name})`.replace(/ × \(/, ' ('); } catch { o.textContent = s.name; } sel.appendChild(o); });
+    const o = document.createElement('option'); o.value = 'p'; o.textContent = 'Principal SU(2) (J₃ from 2ρ∨)'; sel.appendChild(o);
+    facs.forEach((f, i) => { const ro = document.createElement('option'); ro.value = String(i); ro.textContent = ab(A, f); rs.appendChild(ro); });
+    if (prev && [...sel.options].some((x) => x.value === prev)) sel.value = prev;
+    if (prevR && [...rs.options].some((x) => x.value === prevR)) rs.value = prevR;
+    showBranch();
+  }
+  function showBranch() {
+    if (!alg) return; const A = alg, tb = q('.la-brtab'), er = q('.la-brerr'); clear(tb); er.hidden = true;
+    const f = facs[Number(q<HTMLSelectElement>('.la-subrep').value) || 0], sv = q<HTMLSelectElement>('.la-sub').value;
+    try {
+      if (sv === 'p') {
+        const d = principalSU2(A, f); const a1 = makeAlgebra('A', 1);
+        const hr = document.createElement('tr'); ['SU(2) spin', 'dimension', 'times'].forEach((t) => cell(hr, t, 'th')); tb.appendChild(hr);
+        for (const x of d) { const tr = document.createElement('tr'); cell(tr, String(x.w[0] / 2)); cell(tr, dimension(a1, x.w).toString()); cell(tr, String(x.mult)); tb.appendChild(tr); }
+        q('.la-brnote').textContent = `${irrepName(A, f)} → ${d.map((x) => (x.mult > 1 ? x.mult + '·' : '') + (x.w[0] + 1)).join(' ⊕ ')} under the principal SU(2).`; return;
+      }
+      const subs = regularSubalgebras(A), r = branch(A, f, subs[Number(sv)]);
+      const hr = document.createElement('tr'); r.components.forEach((c) => cell(hr, c.group, 'th')); for (let i = 0; i < r.u1; i++) cell(hr, r.u1 > 1 ? `U(1) #${i + 1}` : 'U(1) charge', 'th'); cell(hr, 'times', 'th'); cell(hr, 'dimension', 'th'); tb.appendChild(hr);
+      let sum = 0n; const parts: string[] = [];
+      for (const t of r.terms) {
+        const tr = document.createElement('tr'); let dm = 1n; const names: string[] = [];
+        t.reps.forEach((w, i) => { cell(tr, irrepName(r.components[i].alg, w)); dm *= dimension(r.components[i].alg, w); names.push(irrepName(r.components[i].alg, w)); });
+        t.charge.forEach((c) => cell(tr, String(c))); cell(tr, String(t.mult)); cell(tr, dm.toString()); tb.appendChild(tr); sum += dm * BigInt(t.mult);
+        parts.push(`${t.mult > 1 ? t.mult + '·' : ''}(${names.join(', ')})${t.charge.length ? '[' + t.charge.join(',') + ']' : ''}`);
+      }
+      q('.la-brnote').textContent = `${irrepName(A, f)} = ${parts.join(' ⊕ ')}. Check: dimensions add up to ${sum}. ${r.chargeHelp}`;
+    } catch (e) { er.textContent = e instanceof LieError ? e.message : 'This branching was too large for the page.'; er.hidden = false; q('.la-brnote').textContent = ''; }
+  }
+
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(render, 350); };
+  q<HTMLSelectElement>('.la-pre').addEventListener('change', (e) => { const p = LIE_PRESETS[Number((e.target as HTMLSelectElement).value)]; inp('.la-alg').value = p.alg; inp('.la-reps').value = p.reps; render(); });
+  inp('.la-alg').addEventListener('input', later); inp('.la-reps').addEventListener('input', later);
+  q('.la-sub').addEventListener('change', showBranch); q('.la-subrep').addEventListener('change', showBranch);
+  q('.la-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); q('.la-status').textContent = 'Copied'; } catch { q('.la-status').textContent = 'Copy is blocked here'; } });
+  q('.la-csv').addEventListener('click', () => save(new Blob([csv], { type: 'text/csv' }), 'lie-algebra-weights.csv', 'text/csv'));
+  render();
+  void adjointLabels;
 </script>
