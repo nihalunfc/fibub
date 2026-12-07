@@ -11,7 +11,7 @@ ads: true
 order: 547
 icon: search
 works: offline
-updated: 2026-11-09
+updated: 2026-12-07
 related: [function-grapher, chaos-explorer, cellular-automata, turing-pattern-simulator, poincare-disk, broken-functions, exotic-algebra, quaternion-julia]
 sources:
   - "Escape-time algorithm with smooth colouring, the cardioid and bulb test, the chaos game and Moran's equation are standard mathematics; the Barnsley fern's four maps are the well-known ones from Michael Barnsley's 1988 book Fractals Everywhere (mathematical constants)."
@@ -47,6 +47,20 @@ Follow the logistic map on its way to chaos in the [[chaos-explorer]], and grow 
 ## How deep can you zoom?
 
 The tool uses ordinary double-precision numbers, which carry about 16 significant digits. Near the set, neighbouring pixels stop being distinct numbers once the view is about 3 × 10⁻¹² wide, roughly a trillion times magnification. The tool stops there and shows a note as you get close. Going deeper needs arbitrary-precision or perturbation methods, which this page does not do.
+
+## More fractals: Newton, ship, multibrot, Phoenix, tricorn
+
+The second row of buttons adds five more pictures. Each shows a one-line explanation and example buttons, and the ones marked "Where it breaks" show it going wrong on purpose, with the reason underneath.
+
+- **Newton.** Type any polynomial in z (with i for the imaginary unit and whole-number powers, like z^5 - 1 or (z-1)^2*(z+1)). The tool finds its roots (Aberth iteration), rings them on the picture, and starts Newton's method z → z − p(z)/p′(z) from every pixel. The pixel gets the colour of the root it falls to; a darker shade means more steps. Black means it never settled. For z³ − 1 there are three roots, so three colours, and every boundary point touches all three. The facts list the roots, with × 2 for a double root.
+- **Burning ship.** z → (|Re z| + i|Im z|)² + c from 0. Try the example "The mast" for small copies of the whole ship.
+- **Multibrot.** z → z^d + c for any real d from 1.1 to 12. A whole d gives d − 1 bulbs; a fraction uses the principal branch of z^d (the angle runs from −180° to 180°), which makes the picture jump along the negative real axis, called the branch cut.
+- **Phoenix.** z → z² + c + p × (the value before), with real c and p; the classic picture is c = 0.5667, p = −0.5.
+- **Tricorn.** The Mandelbrot rule with the conjugate: z → conj(z)² + c.
+
+Worked example: type (z-1)^2*(z+1) in Newton. It has a double root at 1 and a simple root at −1. Newton's method is quadratically fast at a simple root (the error squares each step) but only linear at a double root (the error halves), so the basin of 1 is much darker: from the start 1.5 + 0.2i it takes about 26 steps against 5 for a polynomial with three simple roots. Then try z² + 1 on the real axis (example button): real starts stay real, so they can never reach ±i, and points just beside the axis wander chaotically first. And z³ − 2z + 2 has black discs, where Newton bounces 0 → 1 → 0 forever.
+
+For the ship, a Mandelbrot shortcut like the cardioid test would give wrong answers, which is why this tool does not use one outside the original Mandelbrot mode. Large Newton or multibrot pictures with non-integer d are slower, because each step needs more work than z² + c.
 
 ## Worked example
 
