@@ -43,7 +43,7 @@ export default async ({ page, check, BASE, OUT }) => {
   check((await val()).includes('1.26606587'), `special-functions: J0(i) = 1.266066 (${(await val()).slice(0, 100)})`);
   await page.selectOption('.sf-fn', 'chyp'); await page.waitForTimeout(900); await page.fill('.sf-at', '-1+i'); await page.waitForTimeout(300);
   check((await val()).includes('0.634183') && (await val()).includes('0.170535'), `special-functions: 2F1(1,1;2;-1+i) (${(await val()).slice(0, 100)})`);
-  { const b = await page.locator('.sf-cv').boundingBox(); await page.mouse.click(b.x + b.width / 2 + 5, b.y + b.height / 2 + 5); await page.waitForTimeout(200);
+  { await page.locator('.sf-cv').scrollIntoViewIfNeeded(); const b = await page.locator('.sf-cv').boundingBox(); await page.mouse.click(b.x + b.width / 2 + 5, b.y + b.height / 2 + 5); await page.waitForTimeout(200);
     check((await txt('.sf-trace')).startsWith('f('), 'special-functions: tapping the colour map reads f(z)'); }
   await page.setViewportSize({ width: 375, height: 800 }); await page.waitForTimeout(500);
   check(await page.evaluate(() => document.documentElement.scrollWidth) <= 375, 'special-functions: colour map fits 375 px');
