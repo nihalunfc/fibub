@@ -1,6 +1,14 @@
 // #T1211 Mulch calculator
 export const path = '/everyday/mulch-calculator/';
 export default async ({ page, check, BASE }) => {
+  // the maths on its own, copied from Tool.astro calc() (metric): Fontana et al. (2026) bark mulch (blog: bark-mulch-300-cubic-metres-a-hectare-is-3-cm-deep-weed-seedlings-down-40-percent)
+  const ml = (beds, cm, ex) => { const d = cm * 0.01; const areas = beds.map((b) => (b.s === 'r' ? b.a * b.b : b.s === 'c' ? Math.PI * (b.a / 2) ** 2 : (b.a * b.b) / 2)); const area = areas.reduce((x, y) => x + y, 0), v = area * d * (1 + ex / 100); return { v, bags: Math.ceil(v * 1000 / 50 - 1e-9), t: v * 0.30, warn: d < 0.03 }; };
+  const near = (a, b, t) => Math.abs(a - b) <= t;
+  check(near(ml([{ s: 'r', a: 100, b: 100 }], 3, 0).v, 300, 1e-9) && near(ml([{ s: 'r', a: 100, b: 100 }], 6, 0).v, 600, 1e-9), 'mulch-calculator: one hectare at 3 cm = 300 m3, at 6 cm = 600 m3 (the paper\'s 300 and 600 m3/ha)');
+  check(near(ml([{ s: 'c', a: 0.15 }], 3, 0).v * 1e6, 530.1, 0.05) && near(ml([{ s: 'c', a: 0.15 }], 6, 0).v * 1e6, 1060.3, 0.05), 'mulch-calculator: a 15 cm pot at 3 and 6 cm holds 530 and 1060 cm3, as the paper prints');
+  const pl = ml([{ s: 'r', a: 8, b: 8 }], 3, 0);
+  check(near(pl.v, 1.92, 1e-9) && pl.bags === 39 && !pl.warn && ml([{ s: 'r', a: 8, b: 8 }], 2.9, 0).warn, 'mulch-calculator: 8 x 8 m plot at 3 cm = 1.92 m3, 39 bags of 50 L; the under-3 cm warning is off at 3 cm, on at 2.9');
+  if (!page) return;
   await page.goto(`${BASE}/everyday/mulch-calculator/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.ml .${s}`)).trim();
   await page.evaluate(() => document.querySelectorAll('.tool-ui details').forEach((d) => (d.open = true)));

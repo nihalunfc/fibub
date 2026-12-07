@@ -71,6 +71,8 @@ Tables differ here. Some put lanthanum and actinium under yttrium; IUPAC's own t
 
 ## FAQ
 
+**How do I get the valence electron count an alloy paper uses?** It is the number of electrons outside the previous noble gas, which is exactly the part of the configuration this page prints after the bracketed core: aluminium [Ne] 3s² 3p¹ is 3, titanium [Ar] 3d² 4s² is 4, chromium 6, manganese 7, molybdenum 6. That count is immune to the Aufbau exceptions the cards flag: chromium is [Ar] 3d⁵ 4s¹ rather than 3d⁴ 4s², and molybdenum likewise, but either arrangement holds six electrons, so the count cannot be got wrong by arguing about the configuration — only by getting the composition wrong. For a mixture, the valence electron concentration is the atomic-fraction average of these counts, which is what high-entropy alloy work screens on.
+
 **Why is 4s written after 3d?** By shell, subshells are listed by n and then l, which is how measured configurations are usually printed. Choose **Filling order** to see the order in which the rule fills them.
 
 **Are the superheavy configurations real?** Not measured. From rutherfordium on the card says "predicted": they follow the Aufbau rule, and some calculations predict exceptions (darmstadtium and roentgenium, for example).

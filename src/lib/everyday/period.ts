@@ -1,5 +1,5 @@
 // Period prediction from logged start dates. Dates are yyyy-mm-dd, UTC arithmetic. Plain TypeScript, no DOM.
-import { addDays, diffDays, parse } from './pregnancy';
+import { addDays, diffDays, parse } from './pregnancy.ts';
 export type Entry = { start: string; days: number };
 export function clean(list: Entry[]): Entry[] {
   const seen = new Set<string>(), out: Entry[] = [];

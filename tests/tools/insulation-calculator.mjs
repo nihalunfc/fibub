@@ -1,6 +1,12 @@
 // #T1213 Insulation calculator
 export const path = '/everyday/insulation-calculator/';
 export default async ({ page, check, BASE }) => {
+  // Pure maths, no browser (copied from Tool.astro: RSI, R per inch x thickness / 25.4, U = RSI / R). New with the article
+  // insulated-concrete-block-bahrain-r-value-plaster-adds-more-than-series-sum (Modi et al. 2024, doi:10.3390/buildings14072012).
+  const RSI = 5.678263, IN = 25.4, rOf = (m, t) => (m[2] !== null ? m[2] : (m[1] * t) / IN);
+  const block = ['block', 0, 0.9124 * RSI], plaster = ['plaster', (IN / 1000 / 0.08) * RSI, null];
+  const Rb = rOf(block, 0), Rp = rOf(plaster, 25) + rOf(plaster, 25);
+  check(Math.abs(RSI / Rb - 1.096) < 0.0005 && Math.abs(Rp / RSI - 0.625) < 1e-9 && Math.abs((Rb + Rp) / RSI - 1.5374) < 1e-4, 'insulation-calculator: block R 0.9124 -> U 1.096; 2 x 25 mm at k 0.08 adds 0.625 -> 1.537');
   await page.goto(`${BASE}/everyday/insulation-calculator/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.in .${s}`)).trim();
   check((await t('in-r')) === 'R 13.11 (RSI 2.31)' && (await t('in-u')).startsWith('U-value: 0.433 W/m²K'), 'insulation-calculator: wall layers sum to R 13.11, RSI 2.31, U 0.433');

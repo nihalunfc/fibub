@@ -1,6 +1,14 @@
 // #T1207 Caffeine calculator
 export const path = '/everyday/caffeine-calculator/';
+// The decay line from Tool.astro (calc), copied unchanged so it can be checked without a browser.
+const atFn = (rows, hl) => (h) => rows.reduce((s, r) => (r.t <= h ? s + r.mg * Math.pow(0.5, (h - r.t) / hl) : s), 0);
 export default async ({ page, check, BASE }) => {
+  // the maths on its own: Gardiner et al. (2023) cut-offs (blog: caffeine-before-bed-8-8-hours-107-mg-coffee-half-life-check)
+  const near = (a, b, t) => Math.abs(a - b) <= t;
+  check(near(atFn([{ mg: 107, t: 0 }], 5)(8.8), 31.6, 0.05) && near(atFn([{ mg: 217.5, t: 0 }], 5)(13.2), 34.9, 0.05), 'caffeine-calculator: 107 mg after 8.8 h -> 31.6 mg, 217.5 mg after 13.2 h -> 34.9 mg (half-life 5 h)');
+  const hl = 4.4 / Math.log2(217.5 / 107);
+  check(near(hl, 4.30, 0.005) && near(atFn([{ mg: 107, t: 0 }], hl)(8.8), 25.9, 0.05) && near(atFn([{ mg: 217.5, t: 0 }], hl)(13.2), 25.9, 0.05), 'caffeine-calculator: both cut-offs leave 25.9 mg at a 4.30 h half-life');
+  if (!page) return;
   await page.goto(`${BASE}/everyday/caffeine-calculator/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.cf .${s}`)).trim();
   check((await t('cf-bedl')).includes('about 36 mg left'), 'caffeine-calculator: 2 coffees 08:00 and 13:00, 5 h half-life -> 36 mg at 23:00');
@@ -18,4 +26,8 @@ export default async ({ page, check, BASE }) => {
   check((await t('cf-say')).includes('0 or more') && !(await page.textContent('.cf')).includes('NaN'), 'caffeine-calculator: negative mg gives a message, no NaN');
   await page.fill('.cf [data-k="hl"]', '0');
   check((await t('cf-say')).includes('0 or more') || (await t('cf-say')).includes('half-life'), 'caffeine-calculator: bad half-life message');
+  // Gardiner et al. (2023): one coffee of 107 mg 8.8 h before a 23:00 bedtime
+  await page.click('.cf .cf-reset'); await page.click('.cf .cf-list li:nth-child(2) button');
+  await page.fill('.cf .cf-list li:nth-child(1) .cf-mg', '107'); await page.fill('.cf .cf-list li:nth-child(1) .cf-t', '14:12');
+  check((await t('cf-bedl')).includes('about 32 mg left'), 'caffeine-calculator: 107 mg at 14:12, bed 23:00, half-life 5 h -> about 32 mg left');
 };

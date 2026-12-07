@@ -27,5 +27,17 @@ export default async (check) => {
   check('ethogram: duplicate key refused', msg.includes('used twice'));
   msg = ''; try { parseEthogram('FF, Foraging, state'); } catch (e) { msg = e.message; }
   check('ethogram: long key refused', msg.includes('one letter or digit'));
+  // Harbour seal time budgets (J. Zool. Bot. Gard. 6(4): 64, CC BY 4.0): a 30 h record built from a published
+  // budget is only 30 h long if the budget adds to 100 %. Schizzo's adds to 100.72 %, Rhea's to 96.08 %.
+  {
+    const build = (shares) => { const log = []; let t = 0; for (const [name, pc] of shares) { log.push({ t, name, kind: 'state' }); t += pc / 100 * 108000; } return analyse(log, t, shares.map(([name], i) => ({ key: String(i), name, kind: 'state' }))); };
+    const sz = build([['Resting', 50], ['Moving', 40.5], ['SI-SF', 1.22], ['OUT', 9]]);
+    const rh = build([['Moving', 61], ['Resting', 32], ['PL-C', 1.58], ['SI', 0.2], ['I', 0.3], ['OUT', 1]]);
+    near('Schizzo budget as a session length (s)', sz.length, 108777.6, 1e-6);
+    near('Rhea budget as a session length (s)', rh.length, 103766.4, 1e-6);
+    check('ethogram: four and six bouts, one per printed share', sz.bouts.length === 4 && rh.bouts.length === 6 && sz.transitions === 3 && rh.transitions === 5);
+    // 4,043 transitions plus one bout per focal session (120) in 30 h is a mean bout of 25.94 s.
+    near('Schizzo mean bout from the transition count', 108000 / (4043 + 120), 25.9428, 1e-4);
+  }
   check('ethogram: clock', clock(75.25) === '1:15.2' && clock(3725, false) === '1:02:05');
 };
