@@ -1,6 +1,14 @@
 // #T1117 Period tracker
+import { analyse } from '../../src/lib/everyday/period.ts';
+import { diffDays } from '../../src/lib/everyday/pregnancy.ts';
 export const path = '/everyday/period-tracker/';
 export default async ({ page, check, BASE }) => {
+  // the maths on its own: Bull et al. (2019) cycle data (blog: real-world-menstrual-cycles-luteal-phase-12-4-days-ovulation-later-than-day-14-rule)
+  const a30 = analyse([{ start: '2026-01-01', days: 4 }, { start: '2026-01-31', days: 4 }, { start: '2026-03-02', days: 4 }, { start: '2026-04-01', days: 4 }]), n30 = a30.next[0];
+  check(a30.avgCycle === 30 && n30.start === '2026-05-01' && diffDays('2026-04-01', n30.ovulation) === 16 && n30.fertileFrom === '2026-04-12' && n30.fertileTo === '2026-04-18', 'period-tracker: (no browser) 30-day cycles from 1 Apr -> next 1 May, ovulation day 16 (cycle - 14), window 12 to 18 Apr');
+  check(diffDays(n30.fertileFrom, n30.fertileTo) + 1 === 7, 'period-tracker: (no browser) fertile window is 7 days (5 before ovulation, ovulation day, day after)');
+  check(analyse([{ start: '2026-01-01', days: 4 }, { start: '2026-01-26', days: 4 }, { start: '2026-02-28', days: 4 }]).irregular && !a30.irregular, 'period-tracker: (no browser) cycles 25 and 33 (spread 8) flagged irregular, steady 30s not');
+  if (!page) return;
   await page.goto(`${BASE}/everyday/period-tracker/`); await page.waitForTimeout(400);
   const t = async (s) => (await page.textContent(`.pt ${s}`)).trim();
   const add = async (d, len = '5') => { await page.fill('.pt [data-k="date"]', d); await page.fill('.pt [data-k="len"]', len); await page.click('.pt .pt-add'); };

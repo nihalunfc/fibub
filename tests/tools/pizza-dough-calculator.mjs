@@ -1,6 +1,14 @@
 // #T1227 Pizza dough calculator
+import { recipe, idyPercent } from '../../src/lib/everyday/pizza-dough-calculator.ts';
 export const path = '/everyday/pizza-dough-calculator/';
 export default async ({ page, check, BASE }) => {
+  // the maths on its own: Covino et al. (2023) Neapolitan dough, 0.04 % fresh yeast at 22 C (blog: neapolitan-pizza-dough-0-04-percent-fresh-yeast-22-c-leavening-yeast-rule-check)
+  const near = (a, b, t) => Math.abs(a - b) <= t;
+  const nd = recipe({ balls: 4, ball: 250, hyd: 62.5, salt: 3.12, oil: 0, sugar: 0, hours: 24, tempC: 22, yeast: 'fresh' });
+  const paperYeast = (100 * 0.04) / 60.35; // fresh yeast as % of flour
+  check(near(nd.flour, 602.84, 0.01) && near(nd.water, 376.78, 0.01) && near(nd.salt, 18.81, 0.01) && near(nd.yeastPct, 0.2612, 0.0001) && near(nd.yeastPct / paperYeast, 3.94, 0.005), 'pizza-dough: paper dough 4 x 250 g, 62.5 % water, 3.12 % salt, 24 h at 22 C -> 603 / 377 / 18.8 g, fresh yeast 0.261 % = 3.94 x the paper');
+  check(near(3 * idyPercent(94.6, 22), paperYeast, 0.0001), 'pizza-dough: the rule meets the paper\'s 0.0663 % fresh yeast only at about 94.6 h at 22 C');
+  if (!page) return;
   await page.goto(`${BASE}/everyday/pizza-dough-calculator/`); await page.waitForTimeout(400);
   const rows = async () => (await page.locator('.pz .pz-tbl tbody tr').allInnerTexts()).map((r) => r.replace(/\s+/g, ' ').trim());
   let r = await rows();

@@ -1,0 +1,172 @@
+---
+// #T1338 Speech to text. Uses only the browser's on-device recognition (processLocally); no cloud fallback.
+const langs = [
+  ['en-US', 'English (United States)'], ['en-GB', 'English (United Kingdom)'], ['en-IN', 'English (India)'],
+  ['en-CA', 'English (Canada)'], ['en-AU', 'English (Australia)'], ['hi-IN', 'Hindi (India)'], ['ml-IN', 'Malayalam (India)'],
+  ['ta-IN', 'Tamil (India)'], ['fr-CA', 'French (Canada)'], ['fr-FR', 'French (France)'], ['es-US', 'Spanish (United States)'],
+  ['de-DE', 'German'], ['ar-AE', 'Arabic (United Arab Emirates)'], ['ar-SA', 'Arabic (Saudi Arabia)'],
+];
+---
+<div class="tool-ui stt">
+  <div class="stt-card">
+    <label>Language
+      <select class="stt-lang">
+        {langs.map(([v, n]) => <option value={v}>{n}</option>)}
+      </select>
+    </label>
+    <p class="stt-status" aria-live="polite">Checking this browser...</p>
+    <div class="stt-row">
+      <button type="button" class="btn stt-install" hidden>Download language pack</button>
+      <button type="button" class="btn stt-start" disabled>Start</button>
+      <button type="button" class="btn stt-stop" disabled>Stop</button>
+    </div>
+    <p class="stt-hint">Your voice is turned into text on this device. Nothing is sent to a server.</p>
+  </div>
+  <div class="stt-card">
+    <label>Transcript (you can edit it)
+      <textarea class="stt-text" rows="9" placeholder="Your words appear here. You can also type." spellcheck="true"></textarea>
+    </label>
+    <p class="stt-interim" aria-live="off"></p>
+    <div class="stt-row" role="group" aria-label="Add punctuation at the cursor">
+      <button type="button" class="btn stt-p" data-ins=". ">Full stop</button>
+      <button type="button" class="btn stt-p" data-ins=", ">Comma</button>
+      <button type="button" class="btn stt-p" data-ins="? ">Question mark</button>
+      <button type="button" class="btn stt-p" data-ins="&#10;">New line</button>
+    </div>
+    <p class="stt-count"><span class="stt-words">0</span> words, <span class="stt-chars">0</span> characters</p>
+    <div class="stt-row">
+      <button type="button" class="btn stt-copy">Copy</button>
+      <button type="button" class="btn stt-txt">Download .txt</button>
+      <button type="button" class="btn stt-docx">Download .docx</button>
+      <button type="button" class="btn stt-clear">Clear</button>
+    </div>
+    <p class="stt-msg" aria-live="polite"></p>
+    <label class="stt-chk"><input type="checkbox" class="stt-keep" />
+      <span>Keep my transcript on this device<small>Off by default. When ticked, the text is saved in this browser only and never sent anywhere. Untick it or press Clear to remove it.</small></span>
+    </label>
+  </div>
+</div>
+<style is:inline>
+  .stt { display: grid; gap: 14px; margin-bottom: 28px; }
+  .stt-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; min-width: 0; }
+  .stt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .stt textarea, .stt select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .stt textarea { min-height: 180px; resize: vertical; }
+  .stt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stt .btn { min-height: 44px; }
+  .stt-status { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .stt-status.bad { color: var(--bad); }
+  .stt-hint, .stt-msg { margin: 0; font-size: 13px; color: var(--muted); }
+  .stt-interim { margin: 0; color: var(--muted); font-style: italic; min-height: 1.4em; overflow-wrap: anywhere; }
+  .stt-count { margin: 0; font-weight: 600; }
+  .stt .stt-chk { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
+  .stt .stt-chk input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+  .stt .stt-chk small { display: block; color: var(--muted); font-size: 13px; }
+  .stt [hidden] { display: none !important; }
+</style>
+<script>
+  import { save, toDocx } from '../../lib/report';
+  const root = document.querySelector('.stt') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const lang = q<HTMLSelectElement>('.stt-lang'), status = q('.stt-status'), start = q<HTMLButtonElement>('.stt-start'),
+    stop = q<HTMLButtonElement>('.stt-stop'), install = q<HTMLButtonElement>('.stt-install'), text = q<HTMLTextAreaElement>('.stt-text'),
+    interim = q('.stt-interim'), msg = q('.stt-msg'), keep = q<HTMLInputElement>('.stt-keep');
+  const KEY = 'fibub-stt-v1', FLAG = 'fibub-stt-keep-v1';
+  const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  const supported = !!(SR && typeof SR.available === 'function' && 'processLocally' in SR.prototype);
+  let rec: any = null, running = false;
+
+  const setStatus = (t: string, bad = false) => { status.textContent = t; status.classList.toggle('bad', bad); };
+  const flash = (t: string) => { msg.textContent = t; };
+  const counts = () => {
+    const t = text.value, w = t.trim() ? t.trim().split(/\s+/).length : 0;
+    q('.stt-words').textContent = w.toLocaleString('en'); q('.stt-chars').textContent = t.length.toLocaleString('en');
+    if (keep.checked) try { localStorage.setItem(KEY, t); } catch { /* storage may be blocked */ }
+  };
+  const ui = (state: string) => {
+    install.hidden = state !== 'downloadable';
+    start.disabled = running || state !== 'available';
+    stop.disabled = !running;
+    lang.disabled = running;
+  };
+
+  const UNSUPPORTED = 'This browser cannot turn speech into text on your device, so it will not do it at all (we never send your voice to a server). Try a recent Chrome or Edge on a computer, and check your browser\'s version. You can still type, edit, copy and download here.';
+  const check = async () => {
+    if (!supported) { setStatus(UNSUPPORTED, true); ui('unsupported'); return; }
+    setStatus('Checking this language...');
+    let a = 'unavailable';
+    try { a = await SR.available({ langs: [lang.value], processLocally: true }); } catch { a = 'unavailable'; }
+    if (a === 'available') setStatus('Ready. This language works on this device.');
+    else if (a === 'downloadable') setStatus('This language needs a small language pack from your browser first. It is stored on this device.');
+    else if (a === 'downloading') setStatus('Your browser is still downloading this language pack. Check again in a moment.');
+    else setStatus('This language is not available for on-device recognition in this browser. Pick another language.', true);
+    ui(a);
+  };
+
+  lang.addEventListener('change', check);
+  install.addEventListener('click', async () => {
+    install.disabled = true; setStatus('Downloading the language pack...');
+    try { await SR.install({ langs: [lang.value], processLocally: true }); } catch { setStatus('The language pack could not be installed.', true); install.disabled = false; return; }
+    install.disabled = false; check();
+  });
+
+  start.addEventListener('click', () => {
+    if (!supported || running) return;
+    rec = new SR();
+    rec.processLocally = true; // must be set before start(); never fall back to cloud recognition
+    rec.lang = lang.value; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = (e: any) => {
+      let fin = '', tmp = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i], t = r[0].transcript;
+        if (r.isFinal) fin += t; else tmp += t;
+      }
+      if (fin) {
+        const cur = text.value, sep = cur && !/\s$/.test(cur) && !/^\s/.test(fin) ? ' ' : '';
+        text.value = cur + sep + fin.trim() + ' '; counts();
+      }
+      interim.textContent = tmp;
+    };
+    rec.onerror = (e: any) => { if (e.error !== 'no-speech' && e.error !== 'aborted') { setStatus(e.error === 'not-allowed' ? 'Microphone permission was refused.' : 'Recognition stopped: ' + e.error, true); } };
+    rec.onend = () => { running = false; interim.textContent = ''; ui('available'); if (!status.classList.contains('bad')) setStatus('Stopped. Press Start to keep going.'); };
+    try { rec.start(); running = true; setStatus('Listening... speak now.'); ui('available'); }
+    catch { running = false; setStatus('Could not start the microphone.', true); ui('available'); }
+  });
+  stop.addEventListener('click', () => { try { rec?.stop(); } catch { /* already stopped */ } });
+
+  root.querySelectorAll<HTMLButtonElement>('.stt-p').forEach((b) => b.addEventListener('click', () => {
+    const ins = b.dataset.ins || '', s = text.selectionStart, e = text.selectionEnd;
+    let before = text.value.slice(0, s);
+    if (ins !== '\n') before = before.replace(/[ \t]+$/, '');
+    let after = text.value.slice(e);
+    if (ins !== '\n') after = after.replace(/^[ \t]+/, '');
+    text.value = before + ins + after;
+    const pos = before.length + ins.length; text.focus(); text.setSelectionRange(pos, pos); counts();
+  }));
+  text.addEventListener('input', counts);
+
+  q('.stt-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text.value); flash('Copied.'); } catch { text.select(); flash('Select the text and copy it with Ctrl+C.'); }
+  });
+  q('.stt-txt').addEventListener('click', () => { save(new Blob([text.value], { type: 'text/plain' }), 'transcript.txt', 'text/plain'); flash('Saved transcript.txt'); });
+  q('.stt-docx').addEventListener('click', async () => {
+    const paras = text.value.split(/\n/).map((l) => l.trim()).filter(Boolean);
+    save(await toDocx('Transcript', [{ title: 'Transcript', text: paras.length ? paras : [''] }]), 'transcript.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    flash('Saved transcript.docx');
+  });
+  q('.stt-clear').addEventListener('click', () => {
+    try { rec?.abort(); } catch { /* not running */ }
+    text.value = ''; interim.textContent = '';
+    counts();
+    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+    flash('Cleared.');
+  });
+  keep.addEventListener('change', () => {
+    try {
+      if (keep.checked) { localStorage.setItem(FLAG, '1'); localStorage.setItem(KEY, text.value); }
+      else { localStorage.removeItem(FLAG); localStorage.removeItem(KEY); }
+    } catch { /* ignore */ }
+  });
+  try { if (localStorage.getItem(FLAG) === '1') { keep.checked = true; text.value = localStorage.getItem(KEY) || ''; } } catch { /* ignore */ }
+  counts(); check();
+</script>
