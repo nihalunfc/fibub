@@ -11,8 +11,8 @@ ads: false
 order: 3297
 icon: sliders
 works: offline
-updated: 2026-12-06
-related: [ode-solver, numerical-methods, function-grapher, chaos-explorer, slope-field, vector-field-plotter, broken-functions, special-functions, equation-atlas, fem-solver]
+updated: 2026-12-07
+related: [ode-solver, numerical-methods, function-grapher, chaos-explorer, slope-field, vector-field-plotter, broken-functions, special-functions, equation-atlas, sde-simulator, fem-solver]
 sources:
   - "Standard finite-difference schemes: FTCS for heat, leapfrog for the wave equation, upwind and Lax–Wendroff for advection, Godunov flux for Burgers, Zabusky–Kruskal (1965) for KdV, Crank–Nicolson for Schrödinger, Jacobi, Gauss–Seidel and SOR for Laplace, explicit Euler for Gray–Scott (Pearson 1993 parameter families)."
   - "Checked in tests/sci.mjs against exact results: the decay of a heat sine mode exp(−D π² t), the KdV one-soliton u = (c/2) sech²(√c (x − c t)/2), conserved totals, Burgers' break time −1/min u0′, and the optimal SOR factor 2/(1 + sin(π/N))."
@@ -51,6 +51,9 @@ Everything is solved on a grid with the simplest standard schemes, so you can al
 Start the default heat example: a hot spot on a rod of length 1 with the ends held at 0 and D = 1. A single sine mode sin(πx) would decay by exp(−π² t); at t = 0.05 that is 0.61, and the simulation matches it to four digits (the test checks this). The explicit scheme is stable while r = D·dt/dx² ≤ 1/2. The default time step is 0.8 of the limit, so r = 0.4. Now tick **Force the time step** and set it to 1.4: r = 0.7, each step over-corrects, and a zig-zag (checkerboard) pattern doubles every step until the numbers overflow.
 
 Another quick one: choose "Burgers: a smooth wave steepens into a shock". Starting from sin(2πx) the steepest slope is −2π, so the smooth solution must break at t = 1/(2π) = 0.159. The space-time picture marks that time with a dashed line, and after it the total ∫u dx stays at 0 while a shock moves along.
+
+## Open it with a start shape from a link
+`?eq=exp(-20*(x-0.5)^2)` puts that formula in the start shape box (the initial condition u0) and runs it. The text only goes through the same safe parser as typing and is cut at 500 characters.
 
 ## FAQs
 

@@ -85,6 +85,7 @@ const groups = [...new Set(EXAMPLES.map((e) => e.group))];
 </style>
 
 <script>
+  import { parseEq, fillBox } from '../../lib/eq-param';
   import { readSpec, bounds, meshArea, meshVolume, topology, curvScale, RAMP_HEIGHT, RAMP_CURV, FLAT_RGB, toOBJ, toSTL, EXAMPLES, type Built, type Reading, type Spec, type Mode } from '../../lib/sci/surface-plotter';
   import { pagePalette, save } from '../../lib/report';
   import { sig } from '../../lib/sci/num';
@@ -403,5 +404,6 @@ const groups = [...new Set(EXAMPLES.map((e) => e.group))];
   window.addEventListener('resize', schedule);
   q<HTMLSelectElement>('.sp-ex').value = 'sphere';
   load('sphere'); syncSliders();
+  { const e = parseEq(location.search, 1)[0]; if (e) { q<HTMLButtonElement>('[data-m="graph"]').click(); const f = root.querySelector<HTMLInputElement>('.sp-f'); if (f) fillBox(f, e.replace(/^z\s*=\s*/i, '')); } }
   (window as any).__sp = { get built() { return built; }, get K() { return K; } };
 </script>

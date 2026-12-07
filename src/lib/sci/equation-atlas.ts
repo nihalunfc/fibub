@@ -45,9 +45,57 @@ export const TOOLS: Record<string, Tool> = {
   'eigen-visualiser': { id: 'eigen-visualiser', name: 'Eigen visualiser', live: true },
   'tensor-fields': { id: 'tensor-fields', name: 'Tensor fields', live: true },
   'inequality-plotter': { id: 'inequality-plotter', name: 'Inequality plotter', live: true },
+  'fractional-derivatives': { id: 'fractional-derivatives', name: 'Fractional derivatives', live: true },
+  'delay-equations': { id: 'delay-equations', name: 'Delay equations', live: true },
+  'sde-simulator': { id: 'sde-simulator', name: 'SDE simulator', live: true },
+  'integral-equations': { id: 'integral-equations', name: 'Integral equations', live: true },
+  'transform-visualiser': { id: 'transform-visualiser', name: 'Transform visualiser', live: true },
+  'recurrence-explorer': { id: 'recurrence-explorer', name: 'Recurrence explorer', live: true },
+  'functional-equations': { id: 'functional-equations', name: 'Functional equations', live: true },
+  'exotic-algebra': { id: 'exotic-algebra', name: 'Tropical and p-adic', live: true },
+  'four-d-viewer': { id: 'four-d-viewer', name: '4D viewer', live: true },
+  'quaternion-julia': { id: 'quaternion-julia', name: 'Quaternion fractals', live: true },
+  'riemann-surfaces': { id: 'riemann-surfaces', name: 'Riemann surfaces', live: true },
+  'curved-space-plotter': { id: 'curved-space-plotter', name: 'Curved space', live: true },
+  'neural-fields': { id: 'neural-fields', name: 'Neural fields', live: true },
+  'equation-finder': { id: 'equation-finder', name: 'Equation finder', live: true },
+  'physics-informed-nets': { id: 'physics-informed-nets', name: 'PINN playground', live: true },
 };
 const LEARN = new Set(['slope-field', 'matrix-transform', 'sequence-explorer', 'limit-zoom', 'riemann-sums', 'inequality-shader', 'vector-lab-3d']);
-export const toolUrl = (id: string) => `/${LEARN.has(id) ? 'learn' : 'science'}/${id}/`;
+/** Tools that open with a formula filled in from ?eq= (see src/lib/eq-param.ts). */
+export const EQ_TOOLS = new Set(['function-grapher', 'complex-plotter', 'surface-plotter', 'vector-field-plotter', 'slope-field']);
+const topSplit = (t: string) => { const out: string[] = []; let d = 0, cur = ''; for (const c of t) { if (c === '(' || c === '[') d++; if (c === ')' || c === ']') d--; if (c === ',' && d === 0) { out.push(cur.trim()); cur = ''; } else cur += c; } out.push(cur.trim()); return out; };
+/** The text to put in this tool's formula box for a typed equation, or null when the tool cannot take one. */
+export function eqFor(id: string, eq: string | undefined): string | null {
+  const e = (eq ?? '').trim();
+  if (!e || e.length > 500 || !EQ_TOOLS.has(id)) return null;
+  switch (id) {
+    case 'complex-plotter': return e.replace(/^(w|f\(z\))\s*=\s*/i, '') || null;
+    case 'surface-plotter': return /^z\s*=/i.test(e) ? e.replace(/^z\s*=\s*/i, '') : null;
+    case 'slope-field': return /^(y'|dy\/dx)\s*=/i.test(e) ? e.replace(/^(y'|dy\/dx)\s*=\s*/i, '') : null;
+    case 'vector-field-plotter': {
+      const m = /^[A-Za-z]\s*=\s*\((.*)\)$/.exec(e); if (!m) return null;
+      const p = topSplit(m[1]); return p.length === 2 ? p.join(';') : null;
+    }
+    default: {
+      // function-grapher: curves, polar, parametric and z = f(x, y) go in as typed. An equation in x alone
+      // (x^2 - 5x + 6 = 0, e^x = 3x) becomes two curves, so the crossings are the solutions.
+      if (/\bin integers\b|[<>≤≥]/i.test(e)) return null;
+      const m = /^([^=;]+)=([^=;]+)$/.exec(e);
+      if (m && !/[yzrθ]|theta/i.test(e.replace(/\b(sin|cos|tan|exp|sqrt|asin|acos|atan|sinh|cosh|tanh|ln|log|abs|e|pi)\b/gi, ''))) {
+        const [l, r] = [m[1].trim(), m[2].trim()];
+        if (!/x/i.test(l + r)) return null;
+        return /^0$/.test(r) ? `y = ${l}` : `y = ${l}; y = ${r}`;
+      }
+      return e;
+    }
+  }
+}
+export const toolUrl = (id: string, eq?: string) => {
+  const base = `/${LEARN.has(id) ? 'learn' : 'science'}/${id}/`;
+  const t = eqFor(id, eq);
+  return t ? `${base}?eq=${encodeURIComponent(t).replace(/%20/g, '+')}` : base;
+};
 
 export type Pt = [number, number];
 export type Preview =
@@ -151,7 +199,7 @@ function classifyInner(input: string): Result {
   if (/^(sum|Σ|∑|\\sum)/i.test(s) || /\bsum\s*\(/i.test(s)) return series(s);
   if (/^lim\b/i.test(s) || /\blimit\b/i.test(low)) return R('limit', 'A limit', ['A limit asks what a function approaches. Zoom in on the point to watch the values settle (or refuse to).'], 'limit-zoom', ['function-grapher'], s);
   if (/(∫|\bintegral\b|\bint\s*\()/i.test(s)) {
-    if (/=/.test(s) && /\by\s*\(|\bu\s*\(|\bphi\s*\(/i.test(s)) return R('integral-eq', 'Integral equation', ['The unknown function sits inside an integral. Fredholm equations have fixed limits; Volterra equations have a variable upper limit.', 'They are usually solved numerically, or by turning them into differential equations or by iteration.'], 'numerical-methods', ['function-grapher'], s);
+    if (/=/.test(s) && /\by\s*\(|\bu\s*\(|\bphi\s*\(/i.test(s)) return R('integral-eq', 'Integral equation', ['The unknown function sits inside an integral. Fredholm equations have fixed limits; Volterra equations have a variable upper limit.', 'They are usually solved numerically, or by turning them into differential equations or by iteration.'], 'integral-equations', ['numerical-methods', 'function-grapher'], s);
     return R('integral', 'An integral', ['An integral is an area under a curve. Slide the number of slices to see the sum converge.'], 'riemann-sums', ['numerical-methods', 'symbolic-algebra'], s);
   }
   // --- number theory ---
@@ -174,7 +222,7 @@ function classifyInner(input: string): Result {
   // --- several equations ---
   if (eqs.length > 1) return system(eqs);
   // --- functional equations ---
-  if (/=/.test(s) && /\b[fgh]\s*\(\s*(?:[^()]*[-+*/^][^()]*|[fgh]\s*\([^)]*\))\s*\)/.test(s) && /\b[fgh]\s*\(/.test(s.split('=')[1] ?? '') && !/\b[fgh]\s*\(\s*(x|t)\s*\)\s*=\s*[^fgh]*$/.test(s)) return R('functional', 'Functional equation', ['The unknown is a whole function, constrained by how it behaves under shifts, scalings or compositions (for example f(x + y) = f(x) + f(y) forces f(x) = cx for continuous f).', 'There is no general method. Test candidate functions by plotting both sides.'], 'function-grapher', ['broken-functions'], s);
+  if (/=/.test(s) && /\b[fgh]\s*\(\s*(?:[^()]*[-+*/^][^()]*|[fgh]\s*\([^)]*\))\s*\)/.test(s) && /\b[fgh]\s*\(/.test(s.split('=')[1] ?? '') && !/\b[fgh]\s*\(\s*(x|t)\s*\)\s*=\s*[^fgh]*$/.test(s)) return R('functional', 'Functional equation', ['The unknown is a whole function, constrained by how it behaves under shifts, scalings or compositions (for example f(x + y) = f(x) + f(y) forces f(x) = cx for continuous f).', 'There is no general method. Test candidate functions by plotting both sides.'], 'functional-equations', ['function-grapher', 'broken-functions'], s);
   return equation(s);
 }
 
@@ -455,7 +503,7 @@ function odeOf(eqs: string[]): Result {
   // delay: y(t - tau)
   const depLetters = [...new Set(ok.flatMap((i) => i.deps.map((d) => d.dep)))];
   const delay = depLetters.some((d) => new RegExp(`(?<![A-Za-z])${d}\\s*\\(\\s*${indep}\\s*[-+]\\s*[A-Za-z0-9.]+\\s*\\)`).test(eqs.join(' ')));
-  if (delay) return R('delay', 'Delay differential equation', ['The rate of change depends on the state at an earlier time, y(t − τ). The state is a whole history, so even one equation has infinitely many dimensions.', 'Delays can turn calm decay into oscillation or chaos (Mackey–Glass, delayed logistic).'], 'numerical-methods', ['ode-solver', 'chaos-explorer'], eqText, { toolNote: 'The ODE solver cannot do delays; no fibub tool solves them yet. Numerical methods shows the step-by-step idea.' });
+  if (delay) return R('delay', 'Delay differential equation', ['The rate of change depends on the state at an earlier time, y(t − τ). The state is a whole history, so even one equation has infinitely many dimensions.', 'Delays can turn calm decay into oscillation or chaos (Mackey–Glass, delayed logistic).'], 'delay-equations', ['ode-solver', 'chaos-explorer'], eqText, { toolNote: 'The ODE solver cannot do delays; no fibub tool solves them yet. Numerical methods shows the step-by-step idea.' });
   if (ok.length > 1 || depLetters.length > 1) {
     const n = ok.length, vars = depLetters;
     const nonlin = ok.some((i) => !lin(i.node, (v) => i.unk(v)).linear);
@@ -604,7 +652,7 @@ function recurrence(s: string): Result | null {
   const nodeVars = node ? variables(node) : [], hasN = nodeVars.includes('n');
   const facts = [`Order ${order}: each term is built from the previous ${order === 1 ? 'one' : order + ' terms'}.`, ln.linear ? `Linear${hasN ? ', with coefficients that depend on n' : ', with constant coefficients'}: terms behave like r^n for the roots r of a characteristic polynomial (Fibonacci grows like the golden ratio to the n).` : 'Nonlinear: the next term is not proportional to earlier ones. First-order nonlinear maps such as the logistic map x_(n+1) = r x_n (1 − x_n) can have cycles and chaos.'];
   const chaos = order === 1 && !ln.linear;
-  return R('recurrence', `Recurrence (difference equation), order ${order}, ${ln.linear ? 'linear' : 'nonlinear'}`, facts, chaos ? 'chaos-explorer' : 'sequence-explorer', chaos ? ['sequence-explorer', 'fractal-explorer'] : ['number-theory-toolkit', 'numerical-methods'], s, { preview: order === 1 && node ? orbitPreview(node, name) : undefined });
+  return R('recurrence', `Recurrence (difference equation), order ${order}, ${ln.linear ? 'linear' : 'nonlinear'}`, facts, chaos ? 'chaos-explorer' : 'sequence-explorer', chaos ? ['sequence-explorer', 'fractal-explorer'] : ['recurrence-explorer', 'number-theory-toolkit'], s, { preview: order === 1 && node ? orbitPreview(node, name) : undefined });
 }
 function orbitPreview(node: Node, name: string): Preview | undefined {
   try {
@@ -628,7 +676,7 @@ function fractional(s: string): Result | null {
   if (/\bD\s*\^\s*\(?\s*([\d.]+\/?\d*|alpha|α)\s*\)?\s*[A-Za-z]/.test(s)) { const m2 = /\bD\s*\^\s*\(?\s*([\d.]+\/?\d*|alpha|α)/.exec(s)!; const o = m2[1].includes('/') ? m2[1].split('/').reduce((a, b) => Number(a) / Number(b)) : Number(m2[1]); frac = Number.isNaN(o) ? true : !Number.isInteger(o); }
   if (/\b(caputo|riemann.?liouville|fractional)\b/i.test(s)) frac = true;
   if (!frac) return null;
-  return R('fractional', 'Fractional differential equation', ['The derivative has a non-whole order (such as ½). It remembers the whole past of the function (a weighted average of all earlier values), so solutions decay slowly like Mittag-Leffler functions instead of e^(−t).', 'There is no standard closed form for most; they are solved numerically.'], 'numerical-methods', ['ode-solver', 'special-functions'], s, { toolNote: 'No fibub tool solves fractional equations yet. The atlas card shows a Mittag-Leffler decay.' });
+  return R('fractional', 'Fractional differential equation', ['The derivative has a non-whole order (such as ½). It remembers the whole past of the function (a weighted average of all earlier values), so solutions decay slowly like Mittag-Leffler functions instead of e^(−t).', 'There is no standard closed form for most; they are solved numerically.'], 'fractional-derivatives', ['special-functions', 'numerical-methods'], s, { toolNote: 'No fibub tool solves fractional equations yet. The atlas card shows a Mittag-Leffler decay.' });
 }
 function sde(s: string): Result {
   const m = /^\s*d([A-Za-z])(?:_t)?\s*=\s*(.+)$/.exec(s);
@@ -647,7 +695,7 @@ function sde(s: string): Result {
       } catch { /* no preview */ }
     }
   }
-  return R('sde', 'Stochastic differential equation', ['A drift term (the dt part) plus random kicks (the dW part, Brownian motion). Every run gives a different path, so the answer is a probability distribution of paths, not one curve.', 'Paths are continuous but nowhere smooth: they have no derivative, which is why the equation is written with differentials.'], 'distribution-explorer', ['agent-based-models', 'numerical-methods'], s, { preview, toolNote: 'No fibub tool solves SDEs yet. The distribution explorer shows the Gaussian and lognormal laws that simple SDEs produce.' });
+  return R('sde', 'Stochastic differential equation', ['A drift term (the dt part) plus random kicks (the dW part, Brownian motion). Every run gives a different path, so the answer is a probability distribution of paths, not one curve.', 'Paths are continuous but nowhere smooth: they have no derivative, which is why the equation is written with differentials.'], 'sde-simulator', ['distribution-explorer', 'agent-based-models'], s, { preview, toolNote: 'No fibub tool solves SDEs yet. The distribution explorer shows the Gaussian and lognormal laws that simple SDEs produce.' });
 }
 function series(s: string): Result {
   let body = '', v = 'n', lo = '1', hi = 'inf';
@@ -691,8 +739,8 @@ export const FAMILIES: Family[] = [
   { id: 'parametric', group: 'Curves, surfaces and fields', name: 'Parametric curves', form: '(x(t), y(t))', meaning: 'A moving point. Loops, cusps and Lissajous figures appear that no y = f(x) can show.', tool: 'function-grapher', try: '(sin(3t), sin(2t))' },
   { id: 'surface', group: 'Curves, surfaces and fields', name: 'Surfaces', form: 'z = f(x, y), F(x, y, z) = 0', meaning: 'A height over the plane, or an implicit surface found where F changes sign. Spheres, saddles, the gyroid.', tool: 'surface-plotter', alt: 'function-grapher', try: 'z = x^2 - y^2' },
   { id: 'vector-field', group: 'Curves, surfaces and fields', name: 'Vector fields', form: 'F = (P(x, y), Q(x, y))', meaning: 'An arrow at every point. Follow the arrows to get flow lines; divergence and curl say where it spreads and turns.', tool: 'vector-field-plotter', alt: 'field-line-plotter', try: 'F = (y, -x)' },
-  { id: 'functional', group: 'Functional and difference', name: 'Functional equations', form: 'f(x + y) = f(x) + f(y), f(−x) = f(x)', meaning: 'The unknown is a whole function, pinned down by symmetry or by how it combines. Evenness is a mirror; additivity forces a straight line.', tool: 'function-grapher', alt: 'broken-functions', try: 'f(x+y) = f(x) + f(y)' },
-  { id: 'recurrence', group: 'Functional and difference', name: 'Linear recurrences', form: 'aₙ₊₁ = aₙ + aₙ₋₁', meaning: 'Each term from the ones before. Fibonacci ratios settle on the golden ratio 1.618…', tool: 'sequence-explorer', alt: 'number-theory-toolkit', try: 'F(n) = F(n-1) + F(n-2)' },
+  { id: 'functional', group: 'Functional and difference', name: 'Functional equations', form: 'f(x + y) = f(x) + f(y), f(−x) = f(x)', meaning: 'The unknown is a whole function, pinned down by symmetry or by how it combines. Evenness is a mirror; additivity forces a straight line.', tool: 'functional-equations', alt: 'broken-functions', try: 'f(x+y) = f(x) + f(y)' },
+  { id: 'recurrence', group: 'Functional and difference', name: 'Linear recurrences', form: 'aₙ₊₁ = aₙ + aₙ₋₁', meaning: 'Each term from the ones before. Fibonacci ratios settle on the golden ratio 1.618…', tool: 'recurrence-explorer', alt: 'sequence-explorer', try: 'F(n) = F(n-1) + F(n-2)' },
   { id: 'logistic', group: 'Functional and difference', name: 'Nonlinear maps', form: 'xₙ₊₁ = r xₙ (1 − xₙ)', meaning: 'A cobweb of iteration: a fixed point, a cycle or chaos depending on r.', tool: 'chaos-explorer', alt: 'sequence-explorer', try: 'x_(n+1) = r x_n (1 - x_n)' },
   { id: 'ode1', group: 'Ordinary differential (ODE)', name: 'First order', form: "y' = f(x, y)", meaning: 'A slope at every point. Solutions are curves that follow the slopes and never cross.', tool: 'slope-field', alt: 'ode-solver', try: "y' = x - y" },
   { id: 'ode-linear', group: 'Ordinary differential (ODE)', name: 'Linear', form: "y'' + 2ζω y' + ω² y = 0", meaning: 'Springs and circuits. Solutions add together; damped oscillation is a cosine inside a shrinking envelope.', tool: 'ode-solver', try: "y'' + 0.4 y' + 4 y = 0" },
@@ -703,14 +751,23 @@ export const FAMILIES: Family[] = [
   { id: 'pde-parabolic', group: 'Partial differential (PDE)', name: 'Parabolic', form: 'u_t = k u_xx', meaning: 'Heat spreading. A spike melts into a wide bump and information is lost, so it cannot be run backwards.', tool: 'pde-explorer', alt: 'fourier-visualiser', try: 'u_t = u_xx' },
   { id: 'pde-hyperbolic', group: 'Partial differential (PDE)', name: 'Hyperbolic', form: 'u_tt = c² u_xx', meaning: 'Waves. A pulse splits into two that travel at speed c without changing shape (d\'Alembert).', tool: 'pde-explorer', alt: 'fourier-visualiser', try: 'u_tt = 4 u_xx' },
   { id: 'pde-nonlinear', group: 'Partial differential (PDE)', name: 'Nonlinear', form: 'u_t + u u_x = ν u_xx (Burgers)', meaning: 'Waves that steepen into shocks: fast parts catch up with slow parts, until diffusion smooths the front.', tool: 'pde-explorer', try: 'u_t + u u_x = 0.1 u_xx' },
-  { id: 'integral', group: 'Integral, delay, random and fractional', name: 'Integral equations', form: 'y(x) = 1 + ∫₀ˣ y(t) dt', meaning: 'The unknown sits inside an integral. Guess, plug in, repeat (Picard): the guesses 1, 1 + x, 1 + x + x²/2 … climb towards eˣ.', tool: 'numerical-methods', try: 'y(x) = 1 + ∫ y(t) dt' },
-  { id: 'delay', group: 'Integral, delay, random and fractional', name: 'Delay differential', form: "y'(t) = −a y(t − τ)", meaning: 'The rate depends on the past. A delay turns smooth decay into oscillation, and a long enough one into growth.', tool: 'numerical-methods', alt: 'ode-solver', try: "y'(t) = -y(t-1)" },
-  { id: 'sde', group: 'Integral, delay, random and fractional', name: 'Stochastic differential', form: 'dX = μX dt + σX dW', meaning: 'A drift plus random kicks. Every run is a different jagged path; the answer is a spread of paths.', tool: 'distribution-explorer', alt: 'agent-based-models', try: 'dX = mu X dt + sigma X dW' },
-  { id: 'fractional', group: 'Integral, delay, random and fractional', name: 'Fractional differential', form: 'Dᵅ y = −y, 0 < α < 1', meaning: 'A derivative of order ½ remembers the whole past. Decay is a slow power law instead of e⁻ᵗ.', tool: 'numerical-methods', alt: 'special-functions', try: 'D^0.5 y = -y' },
+  { id: 'integral', group: 'Integral, delay, random and fractional', name: 'Integral equations', form: 'y(x) = 1 + ∫₀ˣ y(t) dt', meaning: 'The unknown sits inside an integral. Guess, plug in, repeat (Picard): the guesses 1, 1 + x, 1 + x + x²/2 … climb towards eˣ.', tool: 'integral-equations', alt: 'numerical-methods', try: 'y(x) = 1 + ∫ y(t) dt' },
+  { id: 'delay', group: 'Integral, delay, random and fractional', name: 'Delay differential', form: "y'(t) = −a y(t − τ)", meaning: 'The rate depends on the past. A delay turns smooth decay into oscillation, and a long enough one into growth.', tool: 'delay-equations', alt: 'ode-solver', try: "y'(t) = -y(t-1)" },
+  { id: 'sde', group: 'Integral, delay, random and fractional', name: 'Stochastic differential', form: 'dX = μX dt + σX dW', meaning: 'A drift plus random kicks. Every run is a different jagged path; the answer is a spread of paths.', tool: 'sde-simulator', alt: 'distribution-explorer', try: 'dX = mu X dt + sigma X dW' },
+  { id: 'fractional', group: 'Integral, delay, random and fractional', name: 'Fractional differential', form: 'Dᵅ y = −y, 0 < α < 1', meaning: 'A derivative of order ½ remembers the whole past. Decay is a slow power law instead of e⁻ᵗ.', tool: 'fractional-derivatives', alt: 'special-functions', try: 'D^0.5 y = -y' },
   { id: 'complex', group: 'Complex, matrix and iterated', name: 'Complex equations', form: 'w = f(z), z = x + iy', meaning: 'Four dimensions folded into colour: hue is the direction of the answer, brightness its size. Zeros are where every colour meets.', tool: 'complex-plotter', try: 'w = z^2 - 1' },
   { id: 'matrix', group: 'Complex, matrix and iterated', name: 'Matrix equations', form: 'A x = λ x', meaning: 'A matrix turns the unit circle into an ellipse. Eigenvectors are the directions that are only stretched, not turned.', tool: 'eigen-visualiser', alt: 'matrix-transform', try: 'A x = lambda x' },
   { id: 'linear-system', group: 'Complex, matrix and iterated', name: 'Linear systems', form: 'A x = b', meaning: 'Lines (or planes) meeting. One solution, none if parallel, infinitely many if they coincide.', tool: 'matrix-calculator', alt: 'matrix-transform', try: '2x + 3y = 5; x - y = 1' },
   { id: 'fractal', group: 'Complex, matrix and iterated', name: 'Iterated maps and fractals', form: 'z → z² + c', meaning: 'Repeat the rule. The values of c whose orbit stays bounded form the Mandelbrot set.', tool: 'fractal-explorer', alt: 'chaos-explorer', try: 'z -> z^2 + c' },
+  { id: 'transform', group: 'Integral, delay, random and fractional', name: 'Integral transforms', form: 'F(s) = ∫₀^∞ f(t) e^(−st) dt', meaning: 'Swap a signal for its picture in another space. Laplace poles in the right half-plane mean growth; a CT scanner inverts the Radon transform.', tool: 'transform-visualiser', alt: 'fourier-visualiser', try: 'F(s) = 1/(s^2 + 2s + 5)' },
+  { id: 'map2d', group: 'Functional and difference', name: 'Area-preserving maps', form: "(x, y) → (2x + y, x + y) mod 1", meaning: 'Arnold\'s cat map scrambles a picture, then brings it back after a fixed number of steps. The standard map mixes islands and chaos.', tool: 'recurrence-explorer', alt: 'chaos-explorer', try: 'x_(n+1) = 2x_n + y_n; y_(n+1) = x_n + y_n' },
+  { id: 'reaction-diffusion', group: 'Partial differential (PDE)', name: 'Reaction-diffusion', form: 'u_t = D_u ∇²u − uv² + F(1 − u)', meaning: 'Two chemicals that spread at different speeds make spots and stripes (Turing). Gray-Scott, Lenia and brain neural fields live here.', tool: 'neural-fields', alt: 'pde-explorer', try: 'u_t = u_xx - u v^2 + 0.04(1 - u)' },
+  { id: 'riemann-surface', group: 'Complex, matrix and iterated', name: 'Many-valued functions', form: 'w = √z, w = log z', meaning: 'One z, several w. Walk once round 0 and √z changes sign; the sheets of the Riemann surface glue the answers into one smooth surface.', tool: 'riemann-surfaces', alt: 'complex-plotter', try: 'w = sqrt(z)' },
+  { id: 'quaternion', group: 'Complex, matrix and iterated', name: 'Quaternion and 3D fractals', form: 'q → q² + c, q in ℍ', meaning: 'The Julia set rule with 4D numbers. We see 3D slices; the Mandelbulb is a look-alike, not a true 3D Mandelbrot.', tool: 'quaternion-julia', alt: 'fractal-explorer', try: 'z -> z^2 + c' },
+  { id: 'four-d', group: 'Curves, surfaces and fields', name: 'Four dimensions', form: 'x² + y² + z² + w² = 1', meaning: 'Shapes with a fourth axis: the tesseract and 600-cell, seen as shadows or slices while they turn in six planes.', tool: 'four-d-viewer', alt: 'surface-plotter', try: 'x^2 + y^2 + z^2 = 1' },
+  { id: 'curved-space', group: 'Curves, surfaces and fields', name: 'Curved space', form: 'ds² = dr²/(1 − r_s/r) + …', meaning: 'Straight lines become geodesics. On a sphere triangles have more than 180°, on a hyperbolic plane less; near a black hole light circles at 1.5 r_s.', tool: 'curved-space-plotter', alt: 'poincare-disk', try: 'x^2 + y^2 = 1' },
+  { id: 'tropical', group: 'Algebraic', name: 'Tropical and p-adic', form: 'max(0, x + 4, 2x + 3)', meaning: 'Replace + by max and × by +: polynomials turn into piecewise-straight skeletons. p-adic numbers measure size by divisibility, so they form a tree.', tool: 'exotic-algebra', alt: 'number-theory-toolkit', try: 'y = max(0, x + 4, 2x + 3)' },
+  { id: 'learned', group: 'Broken and ill-posed', name: 'Learned equations', form: 'data → ẋ = Θ(x) ξ', meaning: 'Find the equation behind data (SINDy), or let a neural network learn a solution (PINN). Both fail in telling ways: noise, missing terms, stiff or fast problems.', tool: 'equation-finder', alt: 'physics-informed-nets', broken: true, try: 'y = 3x^2 + 2' },
   { id: 'ineq1', group: 'Inequalities', name: 'One variable', form: 'x² − 3x + 2 < 0', meaning: 'The answer is a set of intervals, edged by the points where the expression is zero or undefined.', tool: 'inequality-shader', alt: 'function-grapher', try: 'x^2 - 3x + 2 < 0' },
   { id: 'ineq2', group: 'Inequalities', name: 'Two variables', form: 'y > x², x + y < 2', meaning: 'The answer is a region of the plane. Strict signs leave the boundary out; ≤ and ≥ keep it.', tool: 'inequality-plotter', alt: 'inequality-shader', try: 'y > x^2; x + y < 2' },
   { id: 'b-none', group: 'Broken and ill-posed', name: 'No solution', form: 'x² + 1 = 0 (real x)', meaning: 'The curve never reaches zero. Over the complex numbers there are two roots, ±i, so it depends on which numbers you allow.', tool: 'function-grapher', broken: true, try: 'x^2 + 1 = 0' },

@@ -11,7 +11,7 @@ ads: true
 order: 541
 icon: curve
 works: offline
-updated: 2026-11-09
+updated: 2026-12-07
 related: [fractal-explorer, numerical-methods, symbolic-algebra, plot-maker, calibration-curve, matrix-calculator, ode-solver, fourier-visualiser, geometry-construction, curve-fitter, complex-plotter, inequality-plotter, surface-plotter, equation-atlas]
 sources:
   - "Standard numerical methods (bisection, golden-section search, marching squares, orthographic projection); no outside data."
@@ -64,6 +64,11 @@ Roots and crossings are found by bisection to full double precision, so they are
 ## What it does not do
 
 It does not do algebra (no symbolic derivatives or simplification), inequalities or shading, or regression on your data (use the [calibration curve](/science/calibration-curve/) tool for fits, or the [plot maker](/science/plot-maker/) for data). Key points are found only for y = f(x) curves and only inside the window: zoom out to find more. An equation that touches zero without changing sign, such as (x² + y² − 4)² = 0, is not drawn; write x² + y² = 4 instead.
+
+## Share a graph and open it from a link
+The address can carry your formulas. `?eq=y%3Dsin(x)` opens this page with y = sin(x) typed in and drawn; give several with `?eq=a&eq=b` or separate them with a semicolon. A formula that starts with `z =` opens the 3D surface view. The text only goes into the formula box and is read by the same safe parser as anything you type, so a link can never run code. Each formula is cut at 500 characters. **Copy link** (under the graph) writes the address for the curves you have now; sliders and the window are not included, so the other person starts from the standard view.
+
+**Worked example.** Type `y = x^2` and `y = 2x + 3`, press Copy link and send it. Whoever opens it sees both curves with the key points table showing where they cross, at x = −1 and x = 3. The same link style works on [[complex-plotter]], [[surface-plotter]], [[vector-field-plotter]], [[pde-explorer]] and [[equation-atlas]], which now opens this page with your typed equation already drawn.
 
 ## Frequently asked questions
 

@@ -12,7 +12,7 @@ order: 550
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [symbolic-algebra, matrix-calculator, plot-maker, ode-solver, fourier-visualiser, function-grapher, float-inspector, curve-fitter, special-functions, pde-explorer, optimisation-solver, matrix-console]
+related: [symbolic-algebra, matrix-calculator, plot-maker, ode-solver, fourier-visualiser, function-grapher, float-inspector, curve-fitter, special-functions, pde-explorer, physics-informed-nets, optimisation-solver, matrix-console]
 sources:
   - "Methods: the standard textbook algorithms (bisection, regula falsi, Newton-Raphson, secant; composite trapezoid, midpoint and Simpson rules, Gauss-Legendre by Newton iteration on Legendre polynomials, Romberg extrapolation; Lagrange in barycentric form, Newton divided differences, natural cubic spline)."
   - "Checked against scipy 1.18: optimize.brentq and optimize.newton, integrate.trapezoid, integrate.simpson, integrate.quad and special.roots_legendre, interpolate.lagrange, BarycentricInterpolator and CubicSpline (natural), on several functions, plus the textbook iterates worked in plain Python."

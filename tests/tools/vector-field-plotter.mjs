@@ -28,4 +28,9 @@ export default async ({ page, check, BASE }) => {
   // Gradient mode
   await page.selectOption('.vf-ex', 'g3'); await page.waitForTimeout(700);
   check((await page.locator('.vf-ct tbody tr').count()) >= 4, 'vector-field-plotter: Himmelblau gradient has at least 4 rest points in view');
+  // ?eq= prefill
+  await page.goto(`${BASE}/science/vector-field-plotter/?eq=y%3Bx`); await page.waitForTimeout(800);
+  check((await page.inputValue('.vf-P')) === 'y' && (await page.inputValue('.vf-Q')) === 'x', 'vector-field-plotter: ?eq=P;Q fills both boxes');
+  await page.goto(`${BASE}/science/vector-field-plotter/?eq=x%5E2%2By%5E2`); await page.waitForTimeout(800);
+  check((await page.inputValue('.vf-phi')) === 'x^2+y^2' && (await page.isVisible('.vf-g')), 'vector-field-plotter: one ?eq= opens the gradient mode');
 };

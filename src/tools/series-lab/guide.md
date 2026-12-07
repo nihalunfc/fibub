@@ -13,7 +13,7 @@ order: 3299
 icon: sigma
 works: offline
 updated: 2026-12-06
-related: [sequence-explorer, limit-zoom, riemann-sums, fourier-visualiser, function-grapher, complex-plotter, special-functions, broken-functions, equation-atlas]
+related: [sequence-explorer, limit-zoom, riemann-sums, fourier-visualiser, function-grapher, complex-plotter, special-functions, broken-functions, equation-atlas, equation-finder]
 sources:
   - "The convergence tests (nth-term, ratio, root, comparison with p-series, integral, alternating series) are standard calculus results (any analysis textbook; DLMF section 1.9). They are applied numerically by evaluating terms at large n, so a verdict is strong evidence, not a formal proof."
   - "Taylor coefficients are computed with the Cauchy integral formula on a circle in the complex plane; the radius of convergence is the distance to the nearest singularity (Cauchy-Hadamard theorem)."
