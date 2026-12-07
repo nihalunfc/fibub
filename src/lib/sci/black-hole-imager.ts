@@ -214,7 +214,7 @@ export function toBytes(rgb: Float32Array, ref: number): Uint8ClampedArray {
   for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) out[4 * i + c] = 255 * Math.pow(Math.min(1, Math.max(0, rgb[3 * i + c] / ref)), 1 / 2.2); out[4 * i + 3] = 255; }
   return out;
 }
-export const whiteLevel = (rgb: Float32Array): number => { const v: number[] = []; for (let i = 0; i < rgb.length; i += 3) v.push(Math.max(rgb[i], rgb[i + 1], rgb[i + 2])); v.sort((a, b) => a - b); return Math.max(1e-6, v[Math.floor(v.length * 0.995)] || 1e-6); };
+export const whiteLevel = (rgb: Float32Array): number => { const v: number[] = []; for (let i = 0; i < rgb.length; i += 3) v.push(Math.max(rgb[i], rgb[i + 1], rgb[i + 2])); v.sort((a, b) => a - b); return Math.max(1e-6, v[Math.floor(v.length * 0.9995)] || 1e-6); };
 
 // ---------------------------------------------------------------- presets
 export type Preset = { id: string; name: string; a: number; incl: number; disk: boolean; opaque: boolean; ringStar: boolean; stars: boolean; rOut: number; fov: number; source: string; note: string };
