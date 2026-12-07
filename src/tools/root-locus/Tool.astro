@@ -1,0 +1,387 @@
+---
+// #T1304 Root locus: the everyday Control Toolbox jobs (rlocus, rlocfind, bode, nyquist, margin, step, Routh) in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax rlc">
+  <div class="ax-card">
+    <h2>Your system</h2>
+    <div class="ax-grid">
+      <label>Example <select class="rl-pre"></select></label>
+      <label>Type G(s) as <select class="rl-mode"><option value="poly">Polynomials</option><option value="zpk">Zeros, poles and gain</option></select></label>
+    </div>
+    <div class="ax-grid rl-polyf" style="margin-top:10px">
+      <label>Numerator of G(s) <input class="rl-num" spellcheck="false" autocomplete="off" /></label>
+      <label>Denominator of G(s) <input class="rl-den" spellcheck="false" autocomplete="off" /></label>
+    </div>
+    <div class="ax-grid rl-zpkf" style="margin-top:10px" hidden>
+      <label>Zeros <input class="rl-z" spellcheck="false" autocomplete="off" placeholder="-2, -1±3j" /></label>
+      <label>Poles <input class="rl-p" spellcheck="false" autocomplete="off" placeholder="0, -1, -2" /></label>
+      <label>Gain <input class="rl-g" inputmode="decimal" value="1" /></label>
+    </div>
+    <p class="ax-help">Type s, numbers, + - * ^ and brackets (<code>s(s+1)(s+2)</code>, <code>0.5s^2+3</code>) or just the coefficients, highest power first (<code>1 3 2</code>). Roots like <code>-1±2j</code> add their conjugate.</p>
+    <details style="margin-top:10px"><summary>Feedback H(s) and time delay (optional)</summary>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Feedback numerator <input class="rl-hn" spellcheck="false" autocomplete="off" value="1" /></label>
+        <label>Feedback denominator <input class="rl-hd" spellcheck="false" autocomplete="off" value="1" /></label>
+        <label>Time delay T (seconds) <input class="rl-delay" inputmode="decimal" value="0" /></label>
+        <label>Pade order for the delay <select class="rl-po"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      </div>
+      <p class="ax-help">The loop is K·G(s)·H(s) with K ≥ 0; plain feedback is H = 1. A delay e<sup>-sT</sup> is replaced by a Pade fraction for the locus, Routh table and time response; Bode, Nyquist and margins use the exact delay.</p>
+    </details>
+    <p class="ax-err rl-err" hidden></p>
+  </div>
+
+  <div class="ax-card rl-out" hidden>
+    <h2>Root locus</h2>
+    <p class="ax-big rl-big"></p>
+    <p><span class="ax-pill rl-pill"></span></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Gain K <input class="rl-k" inputmode="decimal" value="1" /></label>
+      <label>Top of the gain slider <input class="rl-kmax" inputmode="decimal" placeholder="auto" /></label>
+    </div>
+    <input type="range" class="rl-slide" min="0" max="1000" step="1" value="300" aria-label="Gain K" style="width:100%;margin-top:10px" />
+    <canvas class="ax-fig rl-fig" style="margin-top:10px;touch-action:none;cursor:crosshair"></canvas>
+    <p class="ax-help">Each line is the path of one closed-loop pole as K grows from 0 (crosses, the open-loop poles) towards the zeros (circles) or infinity. Squares are the closed-loop poles at your K. Tap or drag on the plot to pick the gain at that spot.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rl-svg" data-f="locus">Save as SVG</button><button type="button" class="btn secondary small rl-csv" data-f="locus">Locus data (CSV)</button><button type="button" class="btn secondary small rl-copy">Copy the results</button></div>
+    <h3>Numbers from the plot</h3>
+    <dl class="ax-facts rl-facts"></dl>
+    <h3>Closed-loop poles at this K</h3>
+    <div class="ax-scroll"><table class="rl-ptab"></table></div>
+
+    <h3>Routh-Hurwitz table at this K</h3>
+    <p class="ax-help rl-rhead" style="margin:0 0 6px"></p>
+    <div class="ax-scroll"><table class="rl-rtab"></table></div>
+    <p class="ax-help rl-rnote"></p>
+
+    <h3>Bode plot and margins</h3>
+    <dl class="ax-facts rl-mfacts"></dl>
+    <canvas class="ax-fig rl-bm" style="margin-top:12px"></canvas>
+    <canvas class="ax-fig rl-bp" style="margin-top:8px"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rl-svg" data-f="bode">Save as SVG</button><button type="button" class="btn secondary small rl-csv" data-f="bode">Bode data (CSV)</button></div>
+
+    <h3>Nyquist plot</h3>
+    <p class="ax-big rl-nbig" style="font-size:20px"></p>
+    <p class="ax-help rl-nwarn" hidden></p>
+    <label style="max-width:260px;margin-top:6px">View <select class="rl-nzoom"><option value="auto">Whole curve</option><option value="near">Close to -1</option></select></label>
+    <canvas class="ax-fig rl-nq" style="margin-top:10px"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rl-svg" data-f="nyquist">Save as SVG</button></div>
+
+    <h3>Closed-loop response</h3>
+    <div class="ax-row"><span class="ax-seg" role="group" aria-label="Input"><button type="button" class="rl-kind" data-k="step" aria-pressed="true">Step</button><button type="button" class="rl-kind" data-k="impulse" aria-pressed="false">Impulse</button></span>
+      <label class="ax-check" style="margin-left:8px">End time <input class="rl-tend" inputmode="decimal" placeholder="auto" style="width:90px" /></label></div>
+    <dl class="ax-facts rl-tfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig rl-st" style="margin-top:12px"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rl-svg" data-f="step">Save as SVG</button><button type="button" class="btn secondary small rl-csv" data-f="step">Response (CSV)</button></div>
+    <p class="ax-help rl-twarn"></p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .rlc h3 { margin: 22px 0 8px; font-size: 15px; }
+  .rlc code { font-size: 13px; }
+  .rlc details summary { cursor: pointer; font-size: 14px; color: var(--accent); }
+  .rlc .rl-rtab td:first-child, .rlc .rl-rtab th:first-child { font-weight: 600; }
+  .rlc .rl-rtab td.fc { background: var(--bg); font-weight: 700; }
+  .rlc .rl-rtab td { white-space: nowrap; }
+  .rlc .rl-slide { accent-color: var(--accent); }
+</style>
+
+<script>
+  import * as RL from '../../lib/sci/root-locus';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rlc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+
+  type Preset = { name: string; num: string; den: string; hn?: string; hd?: string; delay?: number; K: number };
+  const PRESETS: Preset[] = [
+    { name: 'Textbook: 1 / (s(s+1)(s+2))', num: '1', den: 's(s+1)(s+2)', K: 1 },
+    { name: 'DC motor position loop', num: '1', den: 's(0.5s+1)(0.1s+1)', K: 5 },
+    { name: 'Inverted pendulum (unstable plant)', num: '1', den: 's^2-1', K: 2 },
+    { name: 'Inverted pendulum with a PD zero', num: 's+2', den: 's^2-1', K: 2 },
+    { name: 'Lead compensator on a double pole', num: '(s+2)', den: 's^2(s+10)', K: 20 },
+    { name: 'Complex poles and a zero', num: 's+3', den: 's(s^2+2s+5)', K: 4 },
+    { name: 'Plant with a time delay of 1 s', num: '2', den: 's+1', delay: 1, K: 1 },
+    { name: 'Second order: 1 / (s(s+2))', num: '1', den: 's(s+2)', K: 5 },
+  ];
+  const pre = q<HTMLSelectElement>('.rl-pre');
+  pre.replaceChildren(...PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own system', 'own'));
+
+  let loop: RL.Loop | null = null, K = 1, kmaxAuto = 1, kmax = 1, loc: RL.Locus | null = null;
+  let bps: RL.Special[] = [], asy: ReturnType<typeof RL.asymptotes> | null = null, cross: RL.Crossing[] = [], stab: RL.StableRange[] = [];
+  let polesOL: RL.C[] = [], zerosOL: RL.C[] = [], win: [number, number, number, number] = [-1, 1, -1, 1];
+  let kind: 'step' | 'impulse' = 'step';
+  let figs: Record<string, SvgFig> = {}, csvs: Record<string, (string | number)[][]> = {}, report: Section[] = [];
+  let lastMap: { px0: number; px1: number; py0: number; py1: number; xa: number; xb: number; ya: number; yb: number; X: (v: number) => number; Y: (v: number) => number } | null = null;
+  let summary = '';
+
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : v > 0 ? 'infinite' : '-infinite');
+  const fc = (z: RL.C, n = 4) => { if (Math.abs(z.im) < 1e-9 * Math.max(1, Math.abs(z.re))) return fmt(z.re, n); return `${fmt(z.re, n)} ${z.im < 0 ? '−' : '+'} ${fmt(Math.abs(z.im), n)}j`; };
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const table = (t: HTMLElement, head: string[], rows: string[][]) => {
+    t.replaceChildren();
+    const h = t.insertRow(); for (const x of head) { const th = document.createElement('th'); th.textContent = x; h.append(th); }
+    for (const r of rows) { const tr = t.insertRow(); r.forEach((x) => { tr.insertCell().textContent = x; }); }
+  };
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  type SvgFig = Figure & { svg: () => string };
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string, onMap?: (m: NonNullable<typeof lastMap>) => void): SvgFig {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { const r = drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); onMap?.(r); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+
+  // ---------- reading the system ----------
+  function readSystem(): { loop: RL.Loop; K: number } {
+    const mode = q<HTMLSelectElement>('.rl-mode').value;
+    let g: RL.TF;
+    if (mode === 'poly') g = { num: RL.parsePoly(inp('.rl-num').value), den: RL.parsePoly(inp('.rl-den').value) };
+    else {
+      const z = RL.parseRoots(inp('.rl-z').value), p = RL.parseRoots(inp('.rl-p').value), gain = Number(inp('.rl-g').value.replace(',', '.'));
+      if (!Number.isFinite(gain) || gain === 0) throw new Error('Type a gain that is not zero (like 1 or 0.5).');
+      if (!p.length) throw new Error('Type at least one pole, like 0, -1, -2.');
+      g = { num: RL.pscale(RL.fromRoots(z), gain), den: RL.fromRoots(p) };
+    }
+    const h = { num: RL.parsePoly(inp('.rl-hn').value), den: RL.parsePoly(inp('.rl-hd').value) };
+    const delay = Number(inp('.rl-delay').value.replace(',', '.') || '0');
+    if (!Number.isFinite(delay) || delay < 0) throw new Error('The time delay must be 0 or more seconds.');
+    const l = RL.makeLoop(g, h, delay, Number(q<HTMLSelectElement>('.rl-po').value));
+    const r = RL.rationalLoop(l);
+    if (r.num.length > r.den.length) throw new Error('The loop has more zeros than poles. Add poles to the denominator (a real system is proper).');
+    if (r.den.length - 1 > 24) throw new Error('This tool takes loops up to order 24.');
+    const k = Number(inp('.rl-k').value.replace(',', '.'));
+    if (!Number.isFinite(k) || k < 0) throw new Error('The gain K must be 0 or more. For negative feedback gain, put a minus sign in the numerator.');
+    return { loop: l, K: k };
+  }
+
+  let pending = 0;
+  function schedule(full: boolean) {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => { if (full) rebuild(); else refresh(); });
+  }
+  function showError(msg: string) { const e = q('.rl-err'); e.textContent = msg; e.hidden = !msg; if (msg) q('.rl-out').hidden = true; }
+
+  function rebuild() {
+    try {
+      const s = readSystem(); loop = s.loop; K = s.K;
+    } catch (e) { showError((e as Error).message); loop = null; return; }
+    showError('');
+    try {
+      polesOL = RL.openLoopPoles(loop!); zerosOL = RL.openLoopZeros(loop!);
+      kmaxAuto = RL.autoKmax(loop!);
+      const userMax = Number(inp('.rl-kmax').value.replace(',', '.'));
+      kmax = Number.isFinite(userMax) && userMax > 0 ? userMax : Math.max(kmaxAuto, K * 1.5);
+      loc = RL.locus(loop!, kmax);
+      bps = RL.breakpoints(loop!); asy = RL.asymptotes(loop!);
+      cross = RL.jwCrossings(loop!, Math.max(kmax * 5, kmaxAuto * 5)); stab = RL.stableRanges(loop!, Math.max(kmax * 5, kmaxAuto * 5));
+      // plot window
+      const pts: RL.C[] = [...polesOL, ...zerosOL, ...bps.map((b) => RL.c(b.sigma)), ...cross.flatMap((x) => [RL.c(0, x.w), RL.c(0, -x.w)])];
+      if (asy && asy.count) pts.push(RL.c(asy.centroid));
+      pts.push(RL.c(0));
+      const xs = pts.map((p) => p.re), ys = pts.map((p) => Math.abs(p.im));
+      let x0 = Math.min(...xs), x1 = Math.max(...xs);
+      const span = Math.max(x1 - x0, 2 * Math.max(...ys, 0), 1);
+      const pad = 0.25 * span + 0.3;
+      x0 -= pad; x1 += Math.max(pad, 0.2 * span);
+      let yh = Math.max(Math.max(...ys) * 1.25, (x1 - x0) * 0.32, 0.5);
+      win = [x0, x1, -yh, yh];
+      const mag = Math.max(1e-9, Math.abs(K)); void mag;
+    } catch (e) { showError('Could not analyse this system: ' + (e as Error).message); loop = null; return; }
+    // keep the slider mapped to the top gain
+    q('.rl-out').hidden = false;
+    refresh();
+  }
+  const kFromSlide = (v: number) => kmax * Math.pow(v / 1000, 3);
+  const slideFromK = (k: number) => Math.round(1000 * Math.cbrt(Math.min(1, k / kmax)));
+
+  function refresh() {
+    if (!loop || !loc) return;
+    const l = loop;
+    const cp = RL.closedLoopPoles(l, K);
+    const stable = cp.every((p) => p.re < -1e-9);
+    const marginal = !stable && cp.every((p) => p.re < 1e-9);
+    q('.rl-slide').setAttribute('value', String(slideFromK(K))); (q('.rl-slide') as HTMLInputElement).value = String(slideFromK(K));
+    const dom = RL.dominant(cp);
+    q('.rl-big').textContent = `K = ${fmt(K, 5)}: ${stable ? 'stable' : marginal ? 'on the edge of stability' : 'unstable'}`;
+    const pill = q('.rl-pill'); pill.className = 'ax-pill rl-pill ' + (stable ? 'good' : marginal ? 'warn' : 'bad');
+    pill.textContent = stab.length ? 'Stable for ' + stab.map((r) => (r.from === 0 ? '0 ≤ K < ' : `${fmt(r.from, 5)} < K < `) + (Number.isFinite(r.to) ? fmt(r.to, 5) : '∞')).join(' and ') : 'No gain K ≥ 0 makes this loop stable';
+    // facts
+    const facts: [string, string, string?][] = [
+      ['Open-loop poles', polesOL.map((z) => fc(z)).join(',  ') || 'none', 'where the locus starts (K = 0)'],
+      ['Zeros', zerosOL.length ? zerosOL.map((z) => fc(z)).join(',  ') : 'none', zerosOL.length ? 'where branches end (K → ∞)' : 'every branch goes to infinity'],
+    ];
+    if (asy && asy.count) facts.push(['Asymptotes', `${asy.count} at ${asy.angles.map((a) => fmt(a, 4) + '°').join(', ')}`, `meeting on the real axis at ${fmt(asy.centroid, 5)} (the centroid)`]);
+    facts.push(['Breakaway / break-in points', bps.length ? bps.map((b) => `s = ${fmt(b.sigma, 5)}`).join(',  ') : 'none on the real axis', bps.length ? 'reached at K = ' + bps.map((b) => fmt(b.K, 5)).join(', ') : 'branches never leave or join the real axis']);
+    facts.push(['Imaginary-axis crossings', cross.length ? cross.map((x) => (x.w === 0 ? 'through s = 0' : `±${fmt(x.w, 5)}j`)).join(',  ') : 'none', cross.length ? 'at K = ' + cross.map((x) => fmt(x.K, 5)).join(', ') : 'stability never changes']);
+    setFacts(q('.rl-facts'), facts);
+    table(q('.rl-ptab'), ['Pole', 'Real part', 'Imaginary part', 'Damping ζ', 'Natural freq. ωn'], cp.slice().sort((a, b) => b.re - a.re).map((p) => [fc(p), fmt(p.re, 5), fmt(p.im, 5), Math.abs(p.im) < 1e-9 ? (p.re < 0 ? '1 (real)' : '–') : fmt(-p.re / RL.cabs(p), 4), fmt(RL.cabs(p), 4)]));
+    // Routh
+    const rt = RL.routh(RL.charPoly(l, K));
+    const first = rt.rows.map((r) => r.cells[0]);
+    q('.rl-rhead').textContent = `Characteristic polynomial: ${polyText(RL.charPoly(l, K))} = 0`;
+    const rtab = q('.rl-rtab'); rtab.replaceChildren();
+    const nc = Math.max(...rt.rows.map((r) => r.cells.length));
+    const hr = (rtab as HTMLTableElement).insertRow(); ['Row', 'First column', ...Array.from({ length: nc - 1 }, (_, i) => `col ${i + 2}`)].forEach((x) => { const th = document.createElement('th'); th.textContent = x; hr.append(th); });
+    rt.rows.forEach((r) => { const tr = (rtab as HTMLTableElement).insertRow(); tr.insertCell().textContent = 's^' + r.power; r.cells.forEach((v, j) => { const td = tr.insertCell(); td.textContent = Math.abs(v) < 1e-12 ? '0' : fmt(v, 5); if (j === 0) td.className = 'fc'; }); });
+    q('.rl-rnote').textContent = (rt.signChanges === 0 && !rt.special.length ? 'No sign change in the first column: no root in the right half plane, so the loop is stable at this K.' : `${rt.signChanges} sign change${rt.signChanges === 1 ? '' : 's'} in the first column: that many closed-loop poles are in the right half plane.`) + ' ' + rt.special.join(' ') + (l.delay > 0 ? ' (The delay is a Pade fraction here.)' : '');
+    void first;
+    // Bode and margins
+    const [w0, w1] = RL.autoOmega(l);
+    const fr = RL.frequency(l, K, w0, w1, 600), mg = RL.margins(l, K, w0, w1);
+    setFacts(q('.rl-mfacts'), [
+      ['Gain margin', mg.gm === null ? 'none' : `${fmt(mg.gm, 4)}  (${fmt(mg.gmDb!, 4)} dB)`, mg.gm === null ? 'the phase never reaches −180°' : `at ${fmt(mg.wpc!, 4)} rad/s: K can grow ${fmt(mg.gm, 3)} times before instability (below 1 means already unstable)`],
+      ['Phase margin', mg.pm === null ? 'none' : `${fmt(mg.pm, 4)}°`, mg.pm === null ? 'the gain never crosses 0 dB' : `at ${fmt(mg.wgc!, 4)} rad/s: extra lag that would reach instability`],
+      ['Gain crossover', mg.wgc === null ? 'none' : `${fmt(mg.wgc, 4)} rad/s`, 'where |L| = 1 (0 dB)'],
+      ['Phase crossover', mg.wpc === null ? 'none' : `${fmt(mg.wpc, 4)} rad/s`, 'where the phase is −180°'],
+    ]);
+    const bode = (phase: boolean) => mkFig((pal) => ({
+      h: 250, xLog: true, xLabel: 'ω (rad/s)', yLabel: phase ? 'Phase (°)' : 'Magnitude (dB)', legend: 'none',
+      series: [{ name: '', x: fr.w, y: phase ? fr.phase : fr.db, mode: 'line', color: colors(pal)[0] }],
+      marks: [
+        phase ? { kind: 'hline', at: -180, label: '−180°' } : { kind: 'hline', at: 0, label: '0 dB' },
+        ...(mg.wgc ? [{ kind: 'vline' as const, at: mg.wgc, color: colors(pal)[1], label: phase && mg.pm !== null ? `PM ${fmt(mg.pm, 3)}°` : 'gain crossover' }] : []),
+        ...(mg.wpc ? [{ kind: 'vline' as const, at: mg.wpc, color: colors(pal)[2], label: !phase && mg.gmDb !== null ? `GM ${fmt(mg.gmDb, 3)} dB` : 'phase crossover' }] : []),
+      ],
+    }), 720, 250, phase ? 'Bode phase plot' : 'Bode magnitude plot');
+    figs.bm = bode(false); figs.bp = bode(true);
+    csvs.bode = [['omega_rad_s', 'magnitude', 'magnitude_dB', 'phase_deg', 'Re', 'Im'], ...fr.w.map((w, i) => [w, fr.mag[i], fr.db[i], fr.phase[i], fr.re[i], fr.im[i]])];
+    // Nyquist
+    const ny = RL.nyquist(l, K, w0, w1);
+    q('.rl-nbig').textContent = `Encirclements of −1: ${ny.encirclements} clockwise; open-loop right-half-plane poles P = ${ny.P}; so Z = N + P = ${ny.Z} closed-loop pole${ny.Z === 1 ? '' : 's'} in the right half plane (${ny.Z === 0 ? 'stable' : 'unstable'}).`;
+    const nw = q('.rl-nwarn'); nw.hidden = !ny.warn; nw.textContent = ny.warn ?? '';
+    const near = q<HTMLSelectElement>('.rl-nzoom').value === 'near';
+    const mods = ny.re.map((x, i) => Math.hypot(x, ny.im[i])).sort((a, b) => a - b);
+    const R = near ? 3 : Math.min(60, Math.max(2, 1.4 * mods[Math.floor(0.9 * mods.length)]));
+    const nre = ny.re.concat(ny.re.slice().reverse()), nim = ny.im.concat(ny.im.slice().reverse().map((v) => -v));
+    figs.nq = mkFig((pal) => ({
+      h: 420, xLabel: 'Re L(jω)', yLabel: 'Im L(jω)', legend: 'below', xMin: -R * 0.9 - 1, xMax: R * 0.9 - 1 > 1 ? R * 0.9 - 1 : 1, yMin: -R, yMax: R,
+      series: [
+        { name: 'ω > 0', x: ny.re, y: ny.im, mode: 'line', color: colors(pal)[0] },
+        { name: 'ω < 0 (mirror image)', x: ny.re, y: ny.im.map((v) => -v), mode: 'line', dash: [5, 4], color: colors(pal)[0] },
+        { name: 'critical point −1', x: [-1], y: [0], mode: 'points', marker: 'cross', size: 5, color: colors(pal)[1] },
+      ],
+      marks: [{ kind: 'hline', at: 0 }, { kind: 'vline', at: 0 }],
+    }), 720, 420, 'Nyquist plot');
+    void nre; void nim;
+    // Step / impulse
+    const T = RL.closedLoopTF(l, K);
+    let tEnd = Number(inp('.rl-tend').value.replace(',', '.'));
+    if (!(tEnd > 0)) tEnd = RL.autoTime(cp);
+    let respOk = true, resp: RL.Resp = { t: [], y: [] };
+    try { resp = RL.timeResponse(T, tEnd, kind, 1000); } catch (e) { respOk = false; q('.rl-twarn').textContent = (e as Error).message; }
+    const tf: [string, string, string?][] = [];
+    if (respOk) {
+      q('.rl-twarn').textContent = l.delay > 0 ? 'The delay is a Pade fraction of order ' + l.padeOrder + ' here, so very fast details near the start are approximate.' : '';
+      const dc = RL.dcGain(T);
+      const wellDefined = stable && Number.isFinite(dc);
+      const ec = RL.errorConstants(l, K);
+      if (kind === 'step') {
+        const me = RL.stepMetrics(resp, dc, wellDefined);
+        if (wellDefined) {
+          tf.push(['Final value', fmt(me.final, 5), 'the output settles here for a unit step']);
+          tf.push(['Steady-state error', fmt(me.sse, 4), 'reference 1 minus final value']);
+          tf.push(['Rise time (10 to 90 %)', me.riseTime === null ? 'n/a' : fmt(me.riseTime, 4) + ' s']);
+          tf.push(['Overshoot', fmt(me.overshoot, 4) + ' %', `peak ${fmt(me.peak, 4)} at ${fmt(me.peakTime, 3)} s`]);
+          tf.push(['Settling time (2 %)', me.settling === null ? 'longer than the window' : fmt(me.settling, 4) + ' s', 'after this the output stays within ±2 % of the final value']);
+        } else tf.push(['Closed loop', stable ? 'no steady value' : 'unstable', stable ? 'the response has no finite final value (an integrator in the closed loop)' : 'the output grows without bound']);
+        figs.st = mkFig((pal) => ({ h: 340, xLabel: 'Time (s)', yLabel: 'Output y(t)', legend: 'none', xMin: 0, xMax: tEnd, series: [{ name: '', x: resp.t, y: resp.y, mode: 'line', color: colors(pal)[0] }], marks: wellDefined ? [{ kind: 'hline', at: dc, label: 'final value' }, { kind: 'hline', at: 1, color: colors(pal)[2], dash: [2, 3], label: 'reference' }, ...(me.settling !== null ? [{ kind: 'vline' as const, at: me.settling, color: colors(pal)[1], label: 'settled' }] : [])] : [{ kind: 'hline', at: 1, color: colors(pal)[2], dash: [2, 3], label: 'reference' }] }), 720, 340, 'Closed-loop step response');
+      } else {
+        const pk = resp.y.reduce((b, v) => (Math.abs(v) > Math.abs(b) ? v : b), 0);
+        tf.push(['Peak of the impulse response', fmt(pk, 5)], ['Closed loop', stable ? 'stable' : 'unstable', stable ? 'the response dies away' : 'the response grows']);
+        figs.st = mkFig((pal) => ({ h: 340, xLabel: 'Time (s)', yLabel: 'Output y(t)', legend: 'none', xMin: 0, xMax: tEnd, series: [{ name: '', x: resp.t, y: resp.y, mode: 'line', color: colors(pal)[0] }], marks: [{ kind: 'hline', at: 0 }] }), 720, 340, 'Closed-loop impulse response');
+      }
+      if (dom) tf.push(['Dominant pole', fc(dom.pole, 4), dom.real ? `real: time constant ${fmt(1 / -dom.pole.re, 4)} s` : `damping ζ = ${fmt(dom.zeta, 4)}, natural frequency ωn = ${fmt(dom.wn, 4)} rad/s`]);
+      tf.push(['System type', String(ec.type), ec.type === 0 ? `Kp = ${fmt(ec.Kp, 4)}` : ec.type === 1 ? `Kv = ${fmt(ec.Kv, 4)} (ramp error 1/Kv = ${fmt(1 / ec.Kv, 4)})` : `Ka = ${fmt(ec.Ka, 4)}`]);
+      csvs.step = [['t', kind === 'step' ? 'y_step' : 'y_impulse'], ...resp.t.map((t, i) => [t, resp.y[i]])];
+    } else { delete figs.st; tf.push(['Response', 'not defined']); }
+    setFacts(q('.rl-tfacts'), tf);
+
+    figs.locus = mkFig((pal) => locusChart(pal, cp), 720, 520, 'Root locus plot', (m) => { lastMap = m; });
+    csvs.locus = [['K', ...loc.branches.flatMap((_, i) => [`re_${i + 1}`, `im_${i + 1}`])], ...loc.K.map((k, i) => [k, ...loc!.branches.flatMap((b) => [b.re[i], b.im[i]])])];
+    const keys: [string, string, string][] = [['locus', '.rl-fig', 'locus'], ['bm', '.rl-bm', 'bm'], ['bp', '.rl-bp', 'bp'], ['nq', '.rl-nq', 'nq'], ['st', '.rl-st', 'st']];
+    for (const [k, sel] of keys) if (figs[k]) paint(q<HTMLCanvasElement>(sel), figs[k]);
+    q('.rl-st').hidden = !figs.st;
+    // report and summary
+    summary = [`Loop: K·G(s)·H(s), G = (${polyText(l.num)}) / (${polyText(l.den)})${l.fnum.join() !== '1' || l.fden.join() !== '1' ? `, H = (${polyText(l.fnum)}) / (${polyText(l.fden)})` : ''}${l.delay > 0 ? `, delay ${l.delay} s` : ''}`, `K = ${fmt(K, 6)}: ${stable ? 'stable' : 'not stable'}`, `Closed-loop poles: ${cp.map((p) => fc(p, 5)).join(', ')}`, `Gain margin: ${mg.gm === null ? 'none' : fmt(mg.gm, 5) + ' (' + fmt(mg.gmDb!, 4) + ' dB) at ' + fmt(mg.wpc!, 4) + ' rad/s'}; phase margin: ${mg.pm === null ? 'none' : fmt(mg.pm, 5) + ' deg at ' + fmt(mg.wgc!, 4) + ' rad/s'}`, `Nyquist: N = ${ny.encirclements}, P = ${ny.P}, Z = ${ny.Z}`, ...(stab.length ? ['Stable for ' + q('.rl-pill').textContent!.replace('Stable for ', '')] : [])].join('\n');
+    report = [
+      { title: 'Loop', text: summary.split('\n') },
+      { title: 'Root locus', facts, figure: figs.locus },
+      { title: 'Closed-loop poles at this K', table: { head: ['Pole', 'Damping', 'Natural freq.'], rows: cp.map((p) => [fc(p), Math.abs(p.im) < 1e-9 ? '-' : fmt(-p.re / RL.cabs(p), 4), fmt(RL.cabs(p), 4)]) } },
+      { title: 'Bode plot', facts: [['Gain margin', mg.gm === null ? 'none' : `${fmt(mg.gm, 4)} (${fmt(mg.gmDb!, 4)} dB)`], ['Phase margin', mg.pm === null ? 'none' : fmt(mg.pm, 4) + '°']], figure: figs.bm },
+      { title: 'Bode phase', figure: figs.bp },
+      { title: 'Nyquist plot', text: [q('.rl-nbig').textContent ?? ''], figure: figs.nq },
+      ...(figs.st ? [{ title: kind === 'step' ? 'Step response' : 'Impulse response', facts: tf.map(([a, b]) => [a, b] as [string, string]), figure: figs.st }] : []),
+    ];
+  }
+
+  function polyText(p: number[]): string {
+    const n = p.length - 1; const out: string[] = [];
+    p.forEach((v, i) => { if (v === 0) return; const e = n - i, a = Math.abs(v), body = e === 0 ? fmt(a, 5) : (a === 1 ? '' : fmt(a, 5)) + (e === 1 ? 's' : `s^${e}`); out.push((out.length ? (v < 0 ? ' − ' : ' + ') : v < 0 ? '−' : '') + body); });
+    return out.join('') || '0';
+  }
+
+  function locusChart(pal: Palette, cp: RL.C[]): Omit<Chart, 'w' | 'h'> {
+    const cols = colors(pal), series: Series[] = [];
+    loc!.branches.forEach((b, i) => series.push({ name: i === 0 ? 'Locus (K from 0 up)' : '', x: b.re, y: b.im, mode: 'line', color: cols[0], width: 1.6 }));
+    if (asy && asy.count) asy.angles.forEach((a, i) => { const L = (win[1] - win[0]) * 3, r = (a * Math.PI) / 180; series.push({ name: i === 0 ? 'Asymptotes' : '', x: [asy!.centroid, asy!.centroid + L * Math.cos(r)], y: [0, L * Math.sin(r)], mode: 'line', dash: [6, 4], color: pal.muted, width: 1.2 }); });
+    series.push({ name: 'Open-loop poles', x: polesOL.map((z) => z.re), y: polesOL.map((z) => z.im), mode: 'points', marker: 'cross', size: 5, color: pal.ink });
+    if (zerosOL.length) series.push({ name: 'Zeros', x: zerosOL.map((z) => z.re), y: zerosOL.map((z) => z.im), mode: 'points', marker: 'open-circle', size: 5, color: pal.ink });
+    if (bps.length) series.push({ name: 'Breakaway points', x: bps.map((b) => b.sigma), y: bps.map(() => 0), mode: 'points', marker: 'diamond', size: 4, color: cols[2] });
+    if (cross.length) series.push({ name: 'Imaginary-axis crossings', x: cross.flatMap((x) => [0, 0]), y: cross.flatMap((x) => [x.w, -x.w]), mode: 'points', marker: 'triangle', size: 3.6, color: cols[3] });
+    series.push({ name: `Closed-loop poles at K = ${fmt(K, 4)}`, x: cp.map((z) => z.re), y: cp.map((z) => z.im), mode: 'points', marker: 'square', size: 5, color: cols[1] });
+    return { xLabel: 'Real axis', yLabel: 'Imaginary axis', series, legend: 'below', xMin: win[0], xMax: win[1], yMin: win[2], yMax: win[3], marks: [{ kind: 'hline', at: 0, color: pal.muted, dash: [] }, { kind: 'vline', at: 0, color: pal.muted, dash: [] }] };
+  }
+
+  // ---------- events ----------
+  function fillPreset(i: number) {
+    const p = PRESETS[i];
+    q<HTMLSelectElement>('.rl-mode').value = 'poly'; q('.rl-polyf').hidden = false; q('.rl-zpkf').hidden = true;
+    inp('.rl-num').value = p.num; inp('.rl-den').value = p.den; inp('.rl-hn').value = p.hn ?? '1'; inp('.rl-hd').value = p.hd ?? '1';
+    inp('.rl-delay').value = String(p.delay ?? 0); inp('.rl-k').value = String(p.K); inp('.rl-kmax').value = ''; inp('.rl-tend').value = '';
+  }
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { fillPreset(Number(pre.value)); schedule(true); } });
+  q<HTMLSelectElement>('.rl-mode').addEventListener('change', () => {
+    const z = q<HTMLSelectElement>('.rl-mode').value === 'zpk';
+    if (z && loop) { // carry the current system over
+      inp('.rl-z').value = RL.openLoopZeros(loop).length ? listRoots(RL.roots(loop.num)) : ''; inp('.rl-p').value = listRoots(RL.roots(loop.den)); inp('.rl-g').value = fmt(loop.num[0], 6);
+    } else if (loop) { inp('.rl-num').value = loop.num.join(' '); inp('.rl-den').value = loop.den.join(' '); }
+    q('.rl-polyf').hidden = z; q('.rl-zpkf').hidden = !z; schedule(true);
+  });
+  function listRoots(rs: RL.C[]) { const out: string[] = []; const used = new Array(rs.length).fill(false); rs.forEach((r, i) => { if (used[i]) return; if (Math.abs(r.im) < 1e-9) out.push(sig(r.re, 8)); else { out.push(`${sig(r.re, 8)}±${sig(Math.abs(r.im), 8)}j`); const j = rs.findIndex((x, k) => k !== i && !used[k] && Math.abs(x.re - r.re) < 1e-7 && Math.abs(x.im + r.im) < 1e-7); if (j >= 0) used[j] = true; } }); return out.join(', '); }
+  for (const c of ['.rl-num', '.rl-den', '.rl-z', '.rl-p', '.rl-g', '.rl-hn', '.rl-hd', '.rl-delay', '.rl-po', '.rl-kmax']) q(c).addEventListener('input', () => { pre.value = 'own'; schedule(true); });
+  inp('.rl-k').addEventListener('input', () => { const v = Number(inp('.rl-k').value.replace(',', '.')); if (Number.isFinite(v) && v >= 0) { K = v; if (loop && loc && v > kmax) schedule(true); else schedule(false); } else schedule(true); });
+  inp('.rl-slide').addEventListener('input', () => { K = kFromSlide(Number(inp('.rl-slide').value)); inp('.rl-k').value = sig(K, 5); schedule(false); });
+  inp('.rl-tend').addEventListener('input', () => schedule(false));
+  q<HTMLSelectElement>('.rl-nzoom').addEventListener('change', () => schedule(false));
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.rl-kind')) b.addEventListener('click', () => { kind = b.dataset.k as 'step' | 'impulse'; root.querySelectorAll('.rl-kind').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); schedule(false); });
+  const pick = (e: PointerEvent) => {
+    if (!lastMap || !loc) return;
+    const cv = q<HTMLCanvasElement>('.rl-fig'), r = cv.getBoundingClientRect(), f = figs.locus;
+    const px = ((e.clientX - r.left) / r.width) * f.w, py = ((e.clientY - r.top) / r.height) * f.h;
+    let best = Infinity, bk = K;
+    loc.branches.forEach((b) => b.re.forEach((x, i) => { const d = Math.hypot(lastMap!.X(x) - px, lastMap!.Y(b.im[i]) - py); if (d < best) { best = d; bk = loc!.K[i]; } }));
+    if (best < 40) { K = bk; inp('.rl-k').value = sig(K, 5); schedule(false); }
+  };
+  let dragging = false;
+  q('.rl-fig').addEventListener('pointerdown', (e) => { dragging = true; (e.target as HTMLElement).setPointerCapture?.((e as PointerEvent).pointerId); pick(e as PointerEvent); });
+  q('.rl-fig').addEventListener('pointermove', (e) => { if (dragging) pick(e as PointerEvent); });
+  q('.rl-fig').addEventListener('pointerup', () => { dragging = false; });
+  q('.rl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.rl-copy'); const o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* clipboard blocked */ } });
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.rl-csv')) b.addEventListener('click', () => { const rows = csvs[b.dataset.f!]; if (rows) save(new Blob([csv(rows)], { type: 'text/csv' }), `root-locus-${b.dataset.f}.csv`, 'text/csv'); });
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.rl-svg')) b.addEventListener('click', () => {
+    const keymap: Record<string, string[]> = { locus: ['locus'], bode: ['bm', 'bp'], nyquist: ['nq'], step: ['st'] };
+    for (const k of keymap[b.dataset.f!]) { const f = figs[k]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), `root-locus-${k}.svg`, 'image/svg+xml'); }
+  });
+  wireDownloads(q('.dl'), () => ({ title: 'Root locus and frequency response', subtitle: q('.rl-big').textContent ?? '', file: 'root-locus', sections: report }));
+  window.addEventListener('resize', () => { /* canvases scale with CSS; nothing to redraw */ });
+  new MutationObserver(() => schedule(false)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  fillPreset(0); schedule(true);
+</script>

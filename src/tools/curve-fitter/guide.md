@@ -12,7 +12,7 @@ order: 12
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, plot-maker, optical-tweezers, sig-fig-checker, calibration-curve, graph-digitizer, oscilloscope-viewer, regression-workbench]
+related: [uncertainty-calculator, plot-maker, optical-tweezers, sig-fig-checker, calibration-curve, graph-digitizer, oscilloscope-viewer, regression-workbench, mcmc-fitter]
 sources:
   - "Weighted least squares, Levenberg-Marquardt, parameter covariance, chi-square goodness of fit: standard methods, for example Bevington, P. R. and Robinson, D. K. (2003), Data Reduction and Error Analysis for the Physical Sciences; Press, W. H. et al., Numerical Recipes (incomplete gamma function)."
   - "Checked against scipy.optimize.curve_fit (absolute_sigma=True for weighted fits) and scipy.stats.chi2.sf on the example data for every built-in model, written for the tests; parameters agree to 1e-8 and uncertainties to 1e-7."

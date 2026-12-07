@@ -12,7 +12,7 @@ order: 2
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [gaussian-beam, beer-lambert-calculator, plot-maker, polarisation-calculator, sellmeier-fitter, lens-ray-tracer, thin-film-thickness, spectrometer-calibration]
+related: [gaussian-beam, beer-lambert-calculator, plot-maker, polarisation-calculator, sellmeier-fitter, lens-ray-tracer, thin-film-thickness, spectrometer-calibration, fdtd-simulator]
 sources:
   - "Characteristic (transfer) matrix method for thin-film stacks, tilted admittances for s and p light: Macleod, H. A., Thin-Film Optical Filters (standard textbook result); Born, M. and Wolf, E., Principles of Optics, chapter 1.6."
   - "Refractive indices of MgF₂ (1.38), SiO₂ (1.46), Al₂O₃ (1.63), Ta₂O₅ (2.1), TiO₂ and ZnS (2.35) are rounded, general textbook values for visible light, treated as constant; they are editable starting points, not data for a real coating."
