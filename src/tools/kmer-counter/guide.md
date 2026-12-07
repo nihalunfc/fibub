@@ -49,6 +49,8 @@ The example is 10,000 reads of 100 bases simulated from a made-up 40,000-base ge
 
 **Is my data uploaded?** No. Files are read piece by piece in your browser, so even large or private sequencing data stays on your device. There are no ads on this page.
 
-**Why is my genome size estimate off?** Heterozygous genomes have a second, half-height peak, polyploid ones more, and low coverage (under about 15×) blurs the peak. Dedicated tools fit a model to the whole spectrum for that; this page gives the simple peak estimate.
+**Why is my genome size estimate off?** Heterozygous genomes have a second, half-height peak, polyploid ones more, and low coverage (under about 15×) blurs the peak. Dedicated tools fit a model to the whole spectrum for that; this page gives the simple peak estimate. It also runs a few per cent high even on a perfect genome, because it divides by the peak and the peak of a Poisson sits just below its mean: at 32× the commonest depth is 31, not 32, which lifts the estimate by about 2 to 3 %. Expect the simple estimate to be a little large, not a little small.
+
+**Why isn't the k-mer peak at my read depth?** Because a read of length L yields only L − k + 1 k-mers, so k-mer depth is read depth × (L − k + 1) / L. For 150-base reads and k = 21 that is 0.867, so 30× of sequence gives a peak near 26×. Papers that quote a sequencing depth and a k-mer peak should satisfy that relation; where they do not, one of the two numbers came from a different subset of the data.
 
 **Can I use an assembly?** Yes, for counting and the most common k-mers, but an assembly has no error wall or depth hump, so no genome size is given.

@@ -5,7 +5,7 @@ import { parseModel, simulate } from '../../src/lib/sci/sbode.ts';
 import { channels, ensemble, ssa, startCounts, poisson, moments } from '../../src/lib/sci/sbssa.ts';
 import { rng } from '../../src/lib/sci/sbnet.ts';
 const O = {"pBins": [0.029252688076961124, 0.03783327480207079, 0.06305545800345125, 0.090079225719216, 0.11259903214902009, 0.12511003572113372, 0.12511003572113372, 0.11373639611012128, 0.09478033009176803, 0.07290794622443707, 0.052077104446026146, 0.034718069630684245, 0.021698793519177594, 0.027041609784801086], "crit13": 34.52817897487089, "decayMean": 60.653065971263345, "decayVar": 23.86512185411911, "pmf10": 0.12511003572113372};
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   const bd = parseModel('-> X : k0\nX -> : kd\nk0 = 10\nkd = 1');
   const E = ensemble(bd, bd.params, [0, 10, 20], 4000, 11, 0);
@@ -36,4 +36,31 @@ export default async (check) => {
   check('SSA: too many reactions message', (() => { try { ensemble(bd, bd.params, [0, 1e6], 1, 1, 0, 1000); return false; } catch (e) { return /More than/.test(e.message); } })());
   const mm = channels(parseModel('S -> P : MM(V, K)\nV = 4\nK = 2\nS = 6'));
   check('SSA: Michaelis-Menten propensity V·S/(K + S) = 3', mm[0].prop([6, 0], { V: 4, K: 2 }) === 3);
+
+  // Telegraph (switching promoter) model, added with the blog article on the slow-switching mRNA moments
+  // (src/blog/discoveries/telegraph-model-mrna-slow-switching-moments-zero-inflated-poisson.md). The exact
+  // moments of Tan, Wu and Sun (2026) must be self-consistent, the slow limit must be a zero-inflated Poisson,
+  // and the simulator must reproduce the exact mean and Fano factor.
+  const tg = { lam: 0.01, gam: 0.01, nu: 30, del: 1 };
+  const mu1 = (tg.nu * tg.lam) / (tg.del * (tg.lam + tg.gam));
+  const aT = (tg.nu * (tg.del + tg.lam)) / (tg.del * (tg.del + tg.lam + tg.gam));
+  const bT = (tg.nu ** 2 * (tg.del + tg.lam) * (2 * tg.del + tg.lam)) / (tg.del ** 2 * (tg.del + tg.lam + tg.gam) * (2 * tg.del + tg.lam + tg.gam));
+  const cT = (tg.nu ** 3 * (tg.del + tg.lam) * (2 * tg.del + tg.lam) * (3 * tg.del + tg.lam)) / (tg.del ** 3 * (tg.del + tg.lam + tg.gam) * (2 * tg.del + tg.lam + tg.gam) * (3 * tg.del + tg.lam + tg.gam));
+  const varT = mu1 * (1 + aT) - mu1 ** 2, fanoT = varT / mu1;
+  h.rel('SSA telegraph: the paper’s two variance forms agree (a - mu1 = nu*gam/((lam+gam)(del+lam+gam)))', aT - mu1, (tg.nu * tg.gam) / ((tg.lam + tg.gam) * (tg.del + tg.lam + tg.gam)), 1e-12);
+  // Slow limit: a, b, c -> (nu/del)^1,2,3, so mu_k = q x (kth raw moment of Poisson(nu/del)).
+  const bg = tg.nu / tg.del, qOn = tg.lam / (tg.lam + tg.gam);
+  const slow = [1 + bg, 1 + 3 * bg + bg ** 2, 1 + 7 * bg + 6 * bg ** 2 + bg ** 3];
+  h.rel('SSA telegraph: slow-switching mu2 is the zero-inflated Poisson value', mu1 * (1 + aT), mu1 * slow[0], 2e-2);
+  h.rel('SSA telegraph: slow-switching mu3 is the zero-inflated Poisson value', mu1 * (1 + 3 * aT + bT), mu1 * slow[1], 3e-2);
+  h.rel('SSA telegraph: slow-switching mu4 is the zero-inflated Poisson value', mu1 * (1 + 7 * aT + 6 * bT + cT), mu1 * slow[2], 4e-2);
+  h.rel('SSA telegraph: zero-inflated Poisson mean q x nu/del = mu1', qOn * bg, mu1, 1e-12);
+  const tgm = parseModel(`Goff <-> Gon : lam, gam\nGon -> Gon + M : nu\nM -> : del\nlam = ${tg.lam}\ngam = ${tg.gam}\nnu = ${tg.nu}\ndel = ${tg.del}\nGoff = 1\nGon = 0\nM = 0`);
+  const iM = tgm.species.indexOf('M');
+  check('SSA telegraph: "Gon -> Gon + M" leaves the promoter alone and adds one mRNA', channels(tgm)[2].change[iM] === 1 && channels(tgm)[2].change[tgm.species.indexOf('Gon')] === 0);
+  const tgTimes = [0, ...Array.from({ length: 2000 }, (_, i) => 2000 + (i + 1) * 25)];
+  const run = ssa(channels(tgm), tgm.params, startCounts(tgm), tgTimes, rng(7), 2e7);
+  const tmo = moments(run.samples.slice(1).map((s) => s[iM]));
+  check(`SSA telegraph: mean ${tmo.mean.toFixed(2)} = exact ${mu1} within 4 SE`, Math.abs(tmo.mean - mu1) < 4 * Math.sqrt(tmo.variance / 2000));
+  h.rel(`SSA telegraph: Fano factor ${tmo.fano.toFixed(2)} matches the exact ${fanoT.toFixed(3)}`, tmo.fano, fanoT, 0.06);
 };
