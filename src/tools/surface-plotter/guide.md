@@ -13,7 +13,7 @@ order: 3298
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [function-grapher, vector-lab-3d, matrix-transform, numerical-methods, complex-plotter, tensor-fields, equation-atlas]
+related: [function-grapher, vector-lab-3d, matrix-transform, numerical-methods, complex-plotter, tensor-fields, equation-atlas, minimal-surfaces]
 sources:
   - "Standard methods: marching tetrahedra (implicit surfaces), central differences for Gaussian curvature, the divergence theorem for volume, Euler characteristic V - E + F for the mesh topology."
   - "Checked against closed forms: sphere area 4πr² and volume 4πr³/3, torus area 4π²Rr and volume 2π²Rr², sphere curvature 1/r², helicoid curvature -c²/(c²+v²)². Surface formulas: Apéry's parametrisation of Boy's surface and the standard figure-8 Klein bottle immersion. Drawings are fibub's own."
