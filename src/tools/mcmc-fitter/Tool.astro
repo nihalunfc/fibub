@@ -1,0 +1,298 @@
+---
+// #T1305 MCMC fitter: Bayesian fitting with an affine-invariant ensemble sampler (as emcee), run in a Web Worker.
+// Nothing is uploaded; the example data are made up with a seeded generator.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax mcf">
+  <div class="ax-card">
+    <h2>Data and model</h2>
+    <div class="ax-grid">
+      <label>Example <select class="mc-pre">
+        <option value="line">Straight line, errors underestimated</option>
+        <option value="decay">Exponential decay</option>
+        <option value="peak">Gaussian peak</option>
+        <option value="power">Power law</option>
+        <option value="gauss">Fit a distribution (Gaussian sample)</option>
+      </select></label>
+      <label>What to fit <select class="mc-mode"><option value="xy">y = f(x) from x, y, σ columns</option><option value="dist">A distribution to one column of values</option></select></label>
+    </div>
+    <label style="margin-top:10px"><span class="mc-dlab">Columns: x, y and (optional) the uncertainty σ of y</span> <textarea class="mc-in" rows="6" spellcheck="false"></textarea></label>
+    <DataFile target=".mc-in" maxMB={10} maxCols={20} maxRows={50000} />
+    <p class="ax-help mc-parse"></p>
+    <label style="margin-top:10px"><span class="mc-flab">Model, y =</span> <input class="mc-f" type="text" spellcheck="false" autocomplete="off" /></label>
+    <p class="ax-help mc-fhelp">Any formula in x with named parameters, such as <code>A*exp(-x/tau) + c</code> (exp, ln, sqrt, sin, cos, abs, pi). Every name other than x becomes a parameter.</p>
+    <h3>Priors and starting values</h3>
+    <div class="ax-scroll"><table class="mc-pt"><thead><tr><th>Parameter</th><th>Prior</th><th class="r">From / mean</th><th class="r">To / width</th><th class="r">Start</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">Uniform: any value between the two limits is equally likely. Normal: a bell curve with the mean and width you give. Log-uniform: equal weight per factor of ten (for scale parameters; limits must be above 0). The start is where the walkers begin.</p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Extra scatter <select class="mc-sc"><option value="none">None: trust the σ values</option><option value="fraction">Fraction of the model (as the emcee tutorial)</option><option value="constant">Constant, added in quadrature</option></select></label>
+    </div>
+    <p class="ax-help mc-schelp"></p>
+    <p class="ax-err mc-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Sampler</h2>
+    <div class="ax-grid">
+      <label>Walkers <input class="mc-w" inputmode="numeric" value="32" /></label>
+      <label>Steps <input class="mc-n" inputmode="numeric" value="3000" /></label>
+      <label>Burn-in (steps to drop) <input class="mc-b" inputmode="numeric" value="500" /></label>
+      <label>Thin (keep every n-th) <input class="mc-t" inputmode="numeric" value="1" /></label>
+      <label>Seed <input class="mc-seed" inputmode="numeric" value="42" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="mc-opt" checked /> Find the best fit first (Nelder-Mead) and start the walkers there</label>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small mc-run">Run</button><button type="button" class="btn secondary small mc-stop" hidden>Stop</button><progress class="mc-prog" max="100" value="0" hidden></progress><span class="ax-help mc-status" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-help">Each walker is a guess for all parameters; the walkers move together by "stretching" towards each other (Goodman and Weare 2010). Runs in the background and updates when you change a setting.</p>
+  </div>
+
+  <div class="ax-card mc-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big mc-big"></p>
+    <div class="ax-scroll"><table class="mc-tab"></table></div>
+    <div class="mc-warn"></div>
+    <dl class="ax-facts mc-facts" style="margin-top:12px"></dl>
+    <h3 class="mc-fith">Data and posterior predictive band</h3>
+    <canvas class="ax-fig mc-fig1"></canvas>
+    <p class="ax-help mc-fithelp">Dark band: 68 % of the models drawn from the posterior; light band: 95 %. Points are the data with their σ.</p>
+    <h3>Corner plot</h3>
+    <canvas class="ax-fig mc-fig2"></canvas>
+    <p class="ax-help">Diagonal: the posterior of each parameter alone (dashed lines: 16, 50 and 84 percent). Below: pairs of parameters, with contours enclosing 39 % and 86 % of the samples (the 1σ and 2σ levels of a 2D Gaussian). A slanted blob means the two parameters trade off.</p>
+    <h3>Trace plots</h3>
+    <canvas class="ax-fig mc-fig3"></canvas>
+    <p class="ax-help">Each coloured line is one walker. They should look like fuzzy noise around a steady level once past the burn-in (dashed line).</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small mc-copy">Copy result</button><button type="button" class="btn secondary small mc-csv">Download the chain (CSV)</button></div>
+    <p class="ax-help">Next steps: compare with a plain least-squares fit in the <a href="/science/curve-fitter/">curve fitter</a>, or resample the data with the <a href="/science/bootstrap-permutation/">bootstrap</a>. The Gaussian likelihood assumes independent, normally distributed errors in y and exact x.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { formulaParams, makeData, makeModel, flatten, summarise, chainTau, predictiveBand, priorProblem, type Prior, type PriorKind, type Problem, type Chain } from '../../lib/sci/mcmc-fitter';
+  import { traceFigure, cornerFigure, bandFigure } from '../../lib/sci/mcmc-fitter-draw';
+  import { numericColumns, num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.mcf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+
+  type PreDef = { formula: string; priors: Prior[]; start: number[]; scatter: 'none' | 'fraction' | 'constant'; kind: 'line' | 'decay' | 'peak' | 'power' | 'gauss'; seed: number; mode: 'xy' | 'dist' };
+  const U = (a: number, b: number): Prior => ({ kind: 'uniform', a, b });
+  const PRE: Record<string, PreDef> = {
+    line: { formula: 'm*x + b', priors: [U(-5, 5), U(0, 10)], start: [-1, 3], scatter: 'fraction', kind: 'line', seed: 42, mode: 'xy' },
+    decay: { formula: 'A*exp(-x/tau)', priors: [U(0, 50), U(0.1, 20)], start: [8, 2], scatter: 'none', kind: 'decay', seed: 7, mode: 'xy' },
+    peak: { formula: 'A*exp(-(x-mu)^2/(2*s^2))', priors: [U(0, 30), U(-5, 5), U(0.1, 5)], start: [6, 0, 1], scatter: 'none', kind: 'peak', seed: 11, mode: 'xy' },
+    power: { formula: 'a*x^p', priors: [{ kind: 'loguniform', a: 0.01, b: 100 }, U(-5, 5)], start: [1, -1], scatter: 'none', kind: 'power', seed: 5, mode: 'xy' },
+    gauss: { formula: 'exp(-(x-mu)^2/(2*s^2))/(s*sqrt(2*pi))', priors: [U(-10, 10), { kind: 'loguniform', a: 0.05, b: 20 }], start: [2, 1], scatter: 'none', kind: 'gauss', seed: 3, mode: 'dist' },
+  };
+  const LNF: Prior = U(-10, 1);
+  let rows = new Map<string, { kind: PriorKind; a: string; b: string; start: string }>();
+  let lnfRow = { a: '-10', b: '1', start: '-1' };
+
+  let worker: Worker | null = null, chain: Chain | null = null, names: string[] = [], best: number[] = [], prob: Problem | null = null;
+  let report: Section[] = [], figs: Figure[] = [], csvText = '', copyText = '', timer = 0, runId = 0, seedUsed = 0;
+
+  function setPreset(id: string) {
+    const p = PRE[id], d = makeData(p.kind, p.seed);
+    sel('.mc-mode').value = p.mode;
+    inp('.mc-f').value = p.formula;
+    const head = p.mode === 'dist' ? 'value' : 'x\ty\tsigma';
+    inp('.mc-in').value = [head, ...d.y.map((y, i) => (p.mode === 'dist' ? String(+y.toFixed(4)) : `${d.x[i]}\t${y}\t${+d.sigma![i].toPrecision(4)}`))].join('\n');
+    rows = new Map();
+    const ps = formulaParams(p.formula);
+    ps.forEach((n, i) => rows.set(n, { kind: p.priors[i].kind, a: String(p.priors[i].a), b: String(p.priors[i].b), start: String(p.start[i]) }));
+    sel('.mc-sc').value = p.scatter; lnfRow = { a: '-10', b: '1', start: '-1' };
+    readData(); modeLabels(); buildRows();
+  }
+  function modeLabels() {
+    const dist = sel('.mc-mode').value === 'dist';
+    q('.mc-dlab').textContent = dist ? 'One column of measured values' : 'Columns: x, y and (optional) the uncertainty σ of y';
+    q('.mc-flab').textContent = dist ? 'Probability density of one value, p(x) =' : 'Model, y =';
+    q('.mc-fhelp').innerHTML = dist ? 'A formula for the probability density, written in x (the value) and named parameters, for example <code>exp(-(x-mu)^2/(2*s^2))/(s*sqrt(2*pi))</code>. It must integrate to 1 over its allowed range (the sampler does not normalise it). The likelihood is the product of p over your values.' : 'Any formula in x with named parameters, such as <code>A*exp(-x/tau) + c</code> (exp, ln, sqrt, sin, cos, abs, pi). Every name other than x becomes a parameter.';
+    q('.mc-fith').textContent = dist ? 'Data histogram and posterior predictive density' : 'Data and posterior predictive band';
+    sel('.mc-sc').closest('label')!.hidden = dist;
+  }
+
+  function buildRows() {
+    let ps: string[] = [];
+    try { ps = formulaParams(inp('.mc-f').value); } catch { /* error shown on run */ }
+    const tb = q<HTMLTableElement>('.mc-pt').tBodies[0]; tb.replaceChildren();
+    const mk = (label: string, key: string, kind: PriorKind, a: string, b: string, start: string, fixedKind = false) => {
+      const tr = tb.insertRow(); tr.dataset.key = key;
+      tr.insertCell().textContent = label;
+      const c1 = tr.insertCell(); const s = document.createElement('select'); s.innerHTML = '<option value="uniform">Uniform</option><option value="normal">Normal</option><option value="loguniform">Log-uniform</option>'; s.value = kind; s.disabled = fixedKind; s.setAttribute('aria-label', `Prior of ${label}`); c1.append(s);
+      [a, b, start].forEach((v, i) => { const c = tr.insertCell(); c.className = 'r'; const e = document.createElement('input'); e.value = v; e.inputMode = 'decimal'; e.setAttribute('aria-label', `${['From or mean', 'To or width', 'Start'][i]} of ${label}`); c.append(e); });
+    };
+    for (const n of ps) { if (!rows.has(n)) rows.set(n, { kind: 'uniform', a: '-10', b: '10', start: '1' }); const r = rows.get(n)!; mk(n, n, r.kind, r.a, r.b, r.start); }
+    if (effScatter() !== 'none' && sel('.mc-mode').value === 'xy') mk(effScatter() === 'fraction' ? 'ln f' : 'ln s', '#lnf', 'uniform', lnfRow.a, lnfRow.b, lnfRow.start, true);
+  }
+  function readRows(): { priors: Prior[]; start: number[]; lnf: Prior; lnfStart: number } | string {
+    const priors: Prior[] = [], start: number[] = []; let lnf = LNF, lnfStart = -1;
+    for (const tr of Array.from(q<HTMLTableElement>('.mc-pt').tBodies[0].rows)) {
+      const [s, a, b, st] = [tr.querySelector('select')!, ...Array.from(tr.querySelectorAll('input'))] as [HTMLSelectElement, HTMLInputElement, HTMLInputElement, HTMLInputElement];
+      const key = tr.dataset.key!, name = tr.cells[0].textContent!;
+      const pr: Prior = { kind: s.value as PriorKind, a: num(a.value), b: num(b.value) }, sv = num(st.value);
+      const bad = priorProblem(pr, name); if (bad) return bad;
+      if (!Number.isFinite(sv)) return `Start value for ${name}: type a number.`;
+      if (key === '#lnf') { lnf = pr; lnfStart = sv; lnfRow = { a: a.value, b: b.value, start: st.value }; }
+      else { priors.push(pr); start.push(sv); rows.set(key, { kind: pr.kind, a: a.value, b: b.value, start: st.value }); }
+    }
+    return { priors, start, lnf, lnfStart };
+  }
+
+  let hasSigma = false;
+  const effScatter = (): 'none' | 'fraction' | 'constant' => { const v = sel('.mc-sc').value as 'none' | 'fraction' | 'constant'; return v === 'none' && !hasSigma && sel('.mc-mode').value === 'xy' ? 'constant' : v; };
+
+  function readData(): { x: number[]; y: number[]; sigma: number[] | null } | string {
+    const c = numericColumns(inp('.mc-in').value);
+    const dist = sel('.mc-mode').value === 'dist';
+    q('.mc-parse').textContent = c.rows ? `${c.rows.toLocaleString('en')} rows, ${c.headers.length} column${c.headers.length === 1 ? '' : 's'}.` : '';
+    if (dist) {
+      const y = c.cols[0]?.filter((v) => !Number.isNaN(v)) ?? [];
+      if (y.length < 3) return 'Paste at least 3 measured values (one column).';
+      if (y.some((v) => !Number.isFinite(v))) return 'All values must be numbers.';
+      hasSigma = false; return { x: [], y, sigma: null };
+    }
+    if (c.headers.length < 2) return 'Paste at least two columns: x and y (and σ if you have it).';
+    const x: number[] = [], y: number[] = [], s: number[] = [];
+    for (let r = 0; r < c.rows; r++) {
+      const a = c.cols[0][r], b = c.cols[1][r], e = c.headers.length > 2 ? c.cols[2][r] : NaN;
+      if (Number.isNaN(a) && Number.isNaN(b)) continue;
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return `Row ${r + 1}: x and y must both be numbers.`;
+      x.push(a); y.push(b); if (c.headers.length > 2) { if (!(e > 0)) return `Row ${r + 1}: the uncertainty σ must be a number above 0 (or remove the third column).`; s.push(e); }
+    }
+    if (x.length < 3) return 'Need at least 3 data points.';
+    hasSigma = s.length === x.length; return { x, y, sigma: hasSigma ? s : null };
+  }
+
+  const fail = (m: string) => { q('.mc-err').textContent = m; q('.mc-err').hidden = false; q('.mc-status').textContent = ''; q('.mc-prog').hidden = true; q('.mc-stop').hidden = true; };
+
+  function run() {
+    clearTimeout(timer);
+    worker?.terminate(); worker = null; runId++;
+    const id = runId;
+    const d = readData(); if (typeof d === 'string') return fail(d);
+    const formula = inp('.mc-f').value.trim(); if (!formula) return fail('Type a formula.');
+    let ps: string[]; try { ps = formulaParams(formula); } catch (e) { return fail(`Formula: ${(e as Error).message}.`); }
+    if (!ps.length) return fail('The formula needs at least one parameter besides x.');
+    const dist = sel('.mc-mode').value === 'dist';
+    const have = Array.from(q<HTMLTableElement>('.mc-pt').tBodies[0].rows).map((r) => r.dataset.key).filter((k) => k !== '#lnf');
+    const wantF = effScatter() !== 'none' && !dist, haveF = !!q('.mc-pt tbody tr[data-key="#lnf"]');
+    if (have.join() !== ps.join() || haveF !== wantF) buildRows();
+    q('.mc-schelp').textContent = !dist && !hasSigma ? 'No σ column, so a constant scatter (ln s) is fitted as well.' : sel('.mc-sc').value === 'fraction' ? 'The variance of each point is σ² + (f·model)²; ln f is fitted with the other parameters.' : sel('.mc-sc').value === 'constant' ? 'The variance of each point is σ² + s²; ln s is fitted with the other parameters.' : '';
+    const pr = readRows(); if (typeof pr === 'string') return fail(pr);
+    const walkers = Math.round(num(inp('.mc-w').value)), steps = Math.round(num(inp('.mc-n').value)), burn = Math.round(num(inp('.mc-b').value)), thin = Math.round(num(inp('.mc-t').value)), seed = Math.round(num(inp('.mc-seed').value));
+    if (![walkers, steps, burn, thin, seed].every(Number.isFinite)) return fail('Walkers, steps, burn-in, thin and seed must be whole numbers.');
+    const nd = ps.length + (wantF ? 1 : 0);
+    if (walkers < 2 * nd || walkers % 2) return fail(`Use an even number of walkers, at least ${2 * nd} for ${nd} parameters.`);
+    if (walkers > 500) return fail('Up to 500 walkers, please.');
+    if (steps < 20 || steps > 200000) return fail('Steps must be between 20 and 200,000.');
+    if (steps * walkers * d.y.length > 4e9) return fail('That run is too big for a browser tab. Use fewer steps or walkers.');
+    if (burn < 0 || burn >= steps) return fail('Burn-in must be at least 0 and less than the number of steps.');
+    if (thin < 1) return fail('Thin must be 1 or more.');
+    prob = { formula, params: ps, mode: dist ? 'dist' : 'xy', x: d.x, y: d.y, sigma: d.sigma, priors: pr.priors, scatter: wantF ? effScatter() : 'none', lnfPrior: pr.lnf };
+    try { makeModel(prob); } catch (e) { return fail(`Formula: ${(e as Error).message}.`); }
+    q('.mc-err').hidden = true; seedUsed = seed;
+    const start = [...pr.start, ...(wantF ? [pr.lnfStart] : [])];
+    q('.mc-run').hidden = true; q('.mc-stop').hidden = false; q<HTMLProgressElement>('.mc-prog').hidden = false; q<HTMLProgressElement>('.mc-prog').value = 0; q('.mc-status').textContent = 'Starting…';
+    worker = new Worker(new URL('../../lib/sci/mcmc-fitter.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return;
+      const m = e.data;
+      if (m.type === 'start') { best = m.x; q('.mc-status').textContent = 'Sampling…'; }
+      else if (m.type === 'progress') { q<HTMLProgressElement>('.mc-prog').value = (100 * m.done) / m.total; q('.mc-status').textContent = `Step ${m.done.toLocaleString('en')} of ${m.total.toLocaleString('en')}`; }
+      else if (m.type === 'done') { chain = m.chain; names = m.names; q('.mc-run').hidden = false; q('.mc-stop').hidden = true; q<HTMLProgressElement>('.mc-prog').hidden = true; q('.mc-status').textContent = m.stopped ? `Stopped early at step ${chain!.nsteps.toLocaleString('en')}.` : 'Done.'; worker?.terminate(); worker = null; summarize(); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; q('.mc-run').hidden = false; fail(m.message); }
+    };
+    worker.onerror = () => { fail('The sampler could not start in this browser.'); q('.mc-run').hidden = false; };
+    worker.postMessage({ type: 'run', problem: prob, start, walkers, steps, seed, optimise: inp('.mc-opt').checked });
+  }
+
+  function summarize() {
+    if (!chain || !prob) return;
+    const burnIn = Math.min(Math.max(0, Math.round(num(inp('.mc-b').value)) || 0), Math.max(0, chain.nsteps - 2)), thin = Math.max(1, Math.round(num(inp('.mc-t').value)) || 1);
+    const flat = flatten(chain, burnIn, thin);
+    if (flat.length < 20) return fail('Too few samples after burn-in. Run more steps or lower the burn-in.');
+    const model = makeModel(prob), nd = chain.ndim;
+    const sums = names.map((_, k) => summarise(flat, k)), taus = chainTau(chain, burnIn);
+    const acc = chain.accepted.reduce((s, v) => s + v, 0) / (chain.nsteps * chain.nwalkers);
+    q('.mc-out').hidden = false;
+    q('.mc-big').textContent = names.map((n, k) => `${n} = ${sig(sums[k].median, 4)} (+${sig(sums[k].plus, 2)} −${sig(sums[k].minus, 2)})`).join(',  ');
+    const head = ['Parameter', 'Median', '− (16 %)', '+ (84 %)', 'Mean', 'Std. dev.', 'Best fit'];
+    const trows = names.map((n, k) => [n, sig(sums[k].median, 5), sig(sums[k].minus, 3), sig(sums[k].plus, 3), sig(sums[k].mean, 5), sig(sums[k].std, 3), best[k] !== undefined ? sig(best[k], 5) : '–']);
+    const tab = q<HTMLTableElement>('.mc-tab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    trows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    const maxTau = Math.max(...taus.map((t) => t.tau)), len = chain.nsteps - burnIn;
+    const warn: string[] = [];
+    if (taus.some((t) => !t.reliable)) warn.push(`The chain is shorter than about 50 autocorrelation times (${sig(maxTau, 3)} steps), so the autocorrelation time and the percentiles may be unreliable. Run at least ${Math.ceil(50 * maxTau + burnIn).toLocaleString('en')} steps.`);
+    if (acc < 0.1) warn.push(`The acceptance fraction is low (${acc.toFixed(2)}). The posterior may be a thin ridge, a prior may cut it, or the start is poor; try more walkers or different priors.`);
+    if (acc > 0.8) warn.push(`The acceptance fraction is very high (${acc.toFixed(2)}); the posterior may be much wider than the priors allow you to see. Check the priors.`);
+    if (burnIn < 2 * maxTau && burnIn < chain.nsteps / 4) warn.push('The burn-in is short compared with the autocorrelation time; increase it so the walkers forget their start.');
+    if (chain.nsteps < Math.round(num(inp('.mc-n').value))) warn.push('The run was stopped early.');
+    const wb = q('.mc-warn'); wb.replaceChildren(...warn.map((w) => { const p = document.createElement('p'); p.className = 'ax-err'; p.textContent = w; return p; }));
+    const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; dd.append(e); } return d; };
+    const ess = (flat.length * thin) / Math.max(1, maxTau);
+    const facts = [
+      fact('Acceptance fraction', acc.toFixed(3), 'share of proposed moves accepted; 0.2 to 0.5 is typical'),
+      ...names.map((n, k) => fact(`Autocorrelation time, ${n}`, `${sig(taus[k].tau, 3)} steps`, taus[k].reliable ? 'steps between independent samples' : 'chain too short to trust')),
+      fact('Samples used', flat.length.toLocaleString('en'), `${chain.nwalkers} walkers × ${Math.ceil(len / thin)} kept steps`),
+      fact('Effective samples', sig(ess, 3), 'samples used ÷ autocorrelation time'),
+      fact('Seed', String(seedUsed), 'same data, settings and seed give the same chain'),
+    ];
+    q('.mc-facts').replaceChildren(...facts);
+    // Figures.
+    const dist = prob.mode === 'dist';
+    const lo = dist ? Math.min(...prob.y) : Math.min(...prob.x), hi = dist ? Math.max(...prob.y) : Math.max(...prob.x), span = hi - lo || 1;
+    const xs = Array.from({ length: 160 }, (_, i) => lo - (dist ? 0.15 * span : 0) + ((hi - lo + (dist ? 0.3 * span : 0)) * i) / 159);
+    const band = predictiveBand(model, flat, xs, seedUsed);
+    let f1: Figure;
+    if (dist) {
+      const nb = Math.min(30, Math.max(8, Math.round(Math.sqrt(prob.y.length)))), w0 = xs[0], w1 = xs[xs.length - 1], bw = (w1 - w0) / nb, cnt = new Array(nb).fill(0);
+      prob.y.forEach((v) => { const b = Math.min(nb - 1, Math.max(0, Math.floor((v - w0) / bw))); cnt[b]++; });
+      f1 = bandFigure({ x: cnt.map((_, i) => w0 + (i + 0.5) * bw), y: cnt.map((c) => c / (prob.y.length * bw)), s: null }, xs, band, { x: 'value', y: 'probability density' });
+    } else f1 = bandFigure({ x: prob.x, y: prob.y, s: prob.sigma }, xs, band, { x: 'x', y: 'y' });
+    const f2 = cornerFigure(flat, names), f3 = traceFigure(chain, names, burnIn);
+    figs = [f1, f2, f3];
+    ([['.mc-fig1', f1], ['.mc-fig2', f2], ['.mc-fig3', f3]] as [string, Figure][]).forEach(([c, f]) => paint(q<HTMLCanvasElement>(c), f));
+    const lines = names.map((n, k) => `${n} = ${sig(sums[k].median, 5)} +${sig(sums[k].plus, 3)} −${sig(sums[k].minus, 3)}`);
+    copyText = `MCMC fit of ${dist ? 'a density' : 'y'} = ${prob.formula}\n${lines.join('\n')}\nacceptance ${acc.toFixed(2)}, autocorrelation time ${sig(maxTau, 3)} steps, ${chain.nwalkers} walkers, ${chain.nsteps} steps, burn-in ${burnIn}, seed ${seedUsed}`;
+    const rowsCsv: (string | number)[][] = [['step', 'walker', ...names, 'ln_posterior']];
+    for (let t = burnIn; t < chain.nsteps; t += thin) for (let w = 0; w < chain.nwalkers; w++) { const o = (t * chain.nwalkers + w); rowsCsv.push([t, w, ...Array.from({ length: nd }, (_, k) => chain!.samples[o * nd + k]), chain.lnp[o]]); }
+    csvText = csv(rowsCsv);
+    report = [
+      { title: 'Posterior summary', text: [`${dist ? 'Density' : 'Model y'} = ${prob.formula}; Gaussian likelihood${prob.scatter !== 'none' ? ` with extra scatter (${prob.scatter})` : ''}; ${chain.nwalkers} walkers, ${chain.nsteps} steps, burn-in ${burnIn}, thin ${thin}, seed ${seedUsed}.`], table: { head, rows: trows, align: ['l', 'r', 'r', 'r', 'r', 'r', 'r'] }, facts: facts.map((f) => [f.querySelector('dt')!.textContent!, f.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), note: warn.join(' ') || undefined, figure: f1 },
+      { title: 'Corner plot', figure: f2 }, { title: 'Trace plots', figure: f3 },
+    ];
+  }
+
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 700); q('.mc-status').textContent = 'Updating…'; };
+  sel('.mc-pre').addEventListener('change', () => { setPreset(sel('.mc-pre').value); run(); });
+  sel('.mc-mode').addEventListener('change', () => { modeLabels(); buildRows(); schedule(); });
+  inp('.mc-in').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => { readData(); buildRows(); run(); }, 700); });
+  inp('.mc-f').addEventListener('input', () => { buildRows(); schedule(); });
+  sel('.mc-sc').addEventListener('change', () => { buildRows(); schedule(); });
+  q('.mc-pt').addEventListener('input', schedule); q('.mc-pt').addEventListener('change', schedule);
+  ['.mc-w', '.mc-n', '.mc-seed'].forEach((c) => inp(c).addEventListener('input', schedule)); inp('.mc-opt').addEventListener('change', schedule);
+  ['.mc-b', '.mc-t'].forEach((c) => inp(c).addEventListener('input', () => { if (!q('.mc-err').hidden || !chain) schedule(); else summarize(); }));
+  q('.mc-run').addEventListener('click', run);
+  q('.mc-stop').addEventListener('click', () => { worker?.postMessage({ type: 'stop' }); q('.mc-status').textContent = 'Stopping…'; });
+  q('.mc-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'mcmc-chain.csv', 'text/csv'));
+  q('.mc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.mc-copy').textContent = 'Copied'; } catch { q('.mc-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.mc-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.mc-out').hidden) ([['.mc-fig1', 0], ['.mc-fig2', 1], ['.mc-fig3', 2]] as [string, number][]).forEach(([c, i]) => paint(q<HTMLCanvasElement>(c), figs[i])); });
+  setPreset('line'); run();
+  wireDownloads(q('.dl'), () => ({ title: 'MCMC fit', subtitle: q('.mc-big').textContent ?? '', file: 'mcmc-fit', sections: report }));
+</script>
+
+<style is:inline>
+  .mcf h3 { margin: 18px 0 8px; font-size: 15px; }
+  .mcf .mc-out a { color: var(--accent); }
+  .mcf .mc-pt input, .mcf .mc-pt select { min-width: 84px; padding: 5px 7px; }
+  .mcf .mc-pt td, .mcf .mc-pt th { white-space: nowrap; }
+  .mcf .mc-tab td { white-space: nowrap; }
+  .mcf .mc-big { font-size: clamp(16px, 4vw, 22px); overflow-wrap: anywhere; }
+  .mcf .mc-prog { width: 120px; accent-color: var(--accent); }
+  .mcf .mc-warn p { margin: 6px 0; }
+</style>
