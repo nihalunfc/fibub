@@ -12,7 +12,7 @@ order: 544
 icon: sigma
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, sql-playground, group-explorer, combinatorics-calculator, cipher-teacher, error-correcting-codes, symbolic-algebra, number-patterns, constant-finder, elliptic-curves]
+related: [uncertainty-calculator, sql-playground, group-explorer, combinatorics-calculator, cipher-teacher, error-correcting-codes, symbolic-algebra, number-patterns, constant-finder]
 sources:
   - "Standard number theory (Euclid, Fermat, Euler, Gauss, Lagrange). Miller-Rabin bases from Sorenson and Webster (2015); Baillie-PSW as described by Baillie and Wagstaff (1980); Pollard rho with Brent's improvement (1980)."
   - "Checked against sympy: isprime, factorint, totient, mobius, divisor_sigma, reduced_totient, mod_inverse, solve_congruence, continued_fraction, n_order and diop_DN, on fixed and random numbers up to 10^40 and Mersenne numbers up to 2^1279 − 1."
