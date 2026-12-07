@@ -47,6 +47,10 @@ Add extra rules with the [[lp-solver|linear programming solver]], and plan the d
 - **u and v** are the MODI potentials. On every used route cost = u + v; on every unused route cost − u − v is 0 or more. That is the proof that no cheaper plan exists.
 - Each **improvement step** adds the unused route whose cost − u − v is most negative, moves θ units round a loop of used routes, and drops a route that falls to zero.
 - **Unbalanced** problems get a dummy destination (spare supply) or dummy source (unmet demand) at zero cost.
+  Some textbooks instead cost a dummy at the *worst* value in the table. Either way the optimum and the
+  quantity shipped to the dummy are the same, but the three starting plans are not: a zero-cost dummy looks
+  like the cheapest route to least cost and to Vogel's method, so a starting total from this tool can differ
+  from a published one that used the other convention. Compare optima, not starts.
 - **Degenerate** plans have fewer than rows + columns − 1 used routes; a 0 is kept in a cell so the method can carry on.
 - **Other equally good plans** says yes when an unused route has cost − u − v exactly 0.
 

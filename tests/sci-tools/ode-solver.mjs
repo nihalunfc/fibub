@@ -70,4 +70,25 @@ export default async (check) => {
   check('ode: wave equation leapfrog matches NumPy', near(w.number, 0.6, 1e-12) && near(w.snapU.at(-1)[40], -0.8439255952409458, 1e-12));
   const ws = pde({ kind: 'wave', L: 1, k: 1, nx: 41, dt: 0.025, tEnd: 2, u0: (x) => Math.sin(Math.PI * x), bc: 'fixed' });
   check('ode: wave at Courant 1 follows the exact standing wave cos(πt) sin(πx)', ws.stable && ws.snapU.every((r, k) => near(r[20], Math.cos(Math.PI * ws.snapT[k]), 1e-3)));
+
+  // The iodine-xenon (Bateman) system of /blog/discoveries/xenon-transient-rk4-step-size-caps-the-neutron-flux/
+  // (Ding 2018, doi:10.1051/matecconf/201818601004). Concentrations in units of 1e15 atoms per cm3.
+  {
+    const lI = 2.874e-5, lX = 2.027e-5, gI = 0.061, gX = 0.003, sX = 2.75e-18, SIG = 0.008, U = 1e15, H = 3600, T = 252000;
+    const src = "lI = 2.874e-5\nlX = 2.027e-5\na = 0\nb = 0\nc = 0\nI' = a - lI*I\nX' = b + lI*I - lX*X - c*X";
+    const xe = parseSystem(src);
+    const at = (phi) => xe.make({ a: (gI * SIG * phi) / U, b: (gX * SIG * phi) / U, c: sX * phi });
+    const eqm = (phi) => [(gI * SIG * phi) / U / lI, ((gI + gX) * SIG * phi) / U / (lX + sX * phi)];
+    const sol = (t, I0, X0) => [I0 * Math.exp(-lI * t), X0 * Math.exp(-lX * t) + ((lI * I0) / (lI - lX)) * (Math.exp(-lX * t) - Math.exp(-lI * t))];
+    const worstErr = (steps) => { const [I0, X0] = eqm(4.42e13), r = rk4(at(0), 0, [I0, X0], T, steps); let w = 0; r.t.forEach((t, k) => { const e = sol(t, I0, X0); for (const i of [0, 1]) if (e[i] > 0) w = Math.max(w, Math.abs(r.y[k][i] - e[i]) / e[i]); }); return w; };
+    const e1 = worstErr(T / H), e2 = worstErr(T / 1800), e3 = worstErr(T / 900);
+    check('ode: RK4 with the paper\'s 70 steps of 3600 s is 7.5397e-6 off the exact iodine-xenon solution', near(e1, 7.539724169408889e-6, 1e-14));
+    check('ode: halving the step divides that error by about 16 (fourth order)', near(e1 / e2, 16.71, 0.02) && near(e2 / e3, 16.35, 0.02));
+    check('ode: the adaptive method reproduces the exact solution to 1e-11', (() => { const [I0, X0] = eqm(4.42e13), r = rk45(at(0), 0, [I0, X0], T, { rtol: 1e-10, atol: 1e-14 }); return Math.abs(r.y.at(-1)[1] - sol(T, I0, X0)[1]) / sol(T, I0, X0)[1] < 1e-11; })());
+    // A 3600 s step is stable only while (sigma*phi + lambda_Xe) * h < 2.7853, so a flux of 4.42e14 is past the limit.
+    check('ode: RK4 at h = 3600 s completes at a flux of 2.74e14 but blows up at 4.42e14', !rk4(at(2.74e14), 0, [0, 0], T, 70).stopped && !!rk4(at(4.42e14), 0, [0, 0], T, 70).stopped && !!rk4(at(4.42e20), 0, [0, 0], T, 70).stopped);
+    // Where the xenon peak falls after shutdown, by bisection on dX/dt, for two fluxes.
+    const peak = (phi) => { const [I0, X0] = eqm(phi); let a = 1, b = 4e5; for (let k = 0; k < 200; k++) { const m = (a + b) / 2; const [I, X] = sol(m, I0, X0); if (lI * I - lX * X > 0) a = m; else b = m; } return (a + b) / 2 / 3600; };
+    check('ode: xenon peaks 11.076 h after shutdown at a flux of 2.74e14 and 3.507 h at 4.42e12', near(peak(2.74e14), 11.076, 5e-4) && near(peak(4.42e12), 3.507, 5e-4) && near(Math.log(lI / lX) / (lI - lX) / 3600, 11.4505, 5e-4));
+  }
 };

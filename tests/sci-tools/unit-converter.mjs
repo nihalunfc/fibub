@@ -21,6 +21,54 @@ export default async (check) => {
   check('units: dimension names', U.dimName(U.parse('Pa').d) === 'pressure or stress' && U.dimText(U.parse('W/(m*K)').d) === 'L·M·T⁻³·Θ⁻¹' && U.dimText(U.parse('rad').d) === 'dimensionless');
   check('units: pretty display', U.pretty('m^3/h') === 'm³/h' && U.pretty('lbf*ft') === 'lbf·ft' && U.pretty('inH2O') === 'inH₂O');
   check('units: thousands separators and a leading minus', near(U.convert('1,000 ft to m').value, 304.8) && near(U.convert('-3 ft to in').value, -36));
+  // New with the Indonesian dam-break article (Asmaranto et al. 2025, ETASR 15(5): 27006, doi:10.48084/etasr.12018).
+  // Its equation (10) has a slope in m3/s per km2, which the paper's text reads as m3/s per m2: a factor of 10^6.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute difference, for values far from 1
+    const slope = '12.872 m^3/s/km^2';
+    check('units: a volume flow per area is a speed, and 12.872 m^3/s/km^2 is 1112.1408 mm/day, 1.2872e-5 m^3/s/m^2 and 0.012872 mm/s',
+      U.dimText(U.parse(slope).d) === 'L·T⁻¹' && U.dimName(U.parse(slope).d) === 'speed' && U.siText(U.parse(slope).d) === 'm·s^-1'
+      && abs(U.convert(slope + ' to mm/day').value, 1112.1408, 5e-7)
+      && abs(U.convert(slope + ' to m^3/s/m^2').value, 1.2872e-5, 5e-16)
+      && abs(U.convert(slope + ' to mm/s').value, 0.012872, 5e-13));
+    // A bracketed divisor: the two end-member implied flood depths of the paper's Table I.
+    check('units: a bracketed divisor works, so 29.11e6 m^3 / (16032.26 ha) is 0.1815714067 m and 6.45e6 m^3 / (10803.87 ha) is 5.9700829425 cm',
+      abs(U.convert('29.11e6 m^3 / (16032.26 ha) to m').value, 0.1815714067, 5e-11)
+      && abs(U.convert('6.45e6 m^3 / (10803.87 ha) to cm').value, 5.9700829425, 5e-10)
+      && abs(U.convert('1 m^3/s / (2 km^2) to mm/day').value, 43.2, 1e-9));
+    check('units: one cubic metre per hectare is exactly a tenth of a millimetre, and a hectare is exactly 10,000 m^2',
+      U.convert('1 m^3/ha to mm').value === 0.1 && U.convert('1 ha to m^2').value === 10000);
+    // The closing bracket of a group must not be eaten by the exponent parser, but ^(n) must still be read.
+    check('units: a bracketed exponent still works and a bare bracketed number is still multiplication',
+      abs(U.convert('1 m^(-1) to km^-1').value, 1000, 1e-9) && abs(U.convert('1 m^(1/2) to cm^(1/2)').value, 10, 1e-9)
+      && abs(U.convert('2 m (2 km) to m^2').value, 4000, 1e-9));
+    check('units: a slope in m^3/s/km^2 cannot be converted to a mass, and the message names both dimensions',
+      (() => { try { U.convert(slope + ' to kg'); return false; } catch (e) { return /speed/.test(e.message) && /mass/.test(e.message); } })());
+  }
+  // New with the methane-converted diesel article (Hoang and Manh 2026, ETASR 16(3): 36032, doi:10.48084/etasr.18795).
+  // Torque, speed and power are one identity; the paper's baseline peaks cannot both be right.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute difference, for values far from 1
+    check('units: a 100 mm bore and 115 mm stroke swept once is 0.9032078879 L, the paper\'s displacement',
+      abs(U.convert('0.7853981633974483*(100 mm)^2*115 mm to L').value, 0.9032078879, 5e-11));
+    check('units: metric horsepower is exactly 735.49875 W, so 11.03 kW is 14.99662644 PS and 15 PS is 11.03248125 kW',
+      abs(U.convert('11.03 kW to PS').value, 14.99662644, 5e-9) && abs(U.convert('15 PS to kW').value, 11.03248125, 5e-12)
+      && abs(U.convert('1 PS to W').value, 735.49875, 1e-9) && abs(U.convert('11.03 kW to hp').value, 14.79147365, 5e-9));
+    check('units: rpm carries the 2 pi, so 49.6 N*m at 1200 rpm is 6.232919825 kW and 62 N*m at 1600 rpm is 10.38819971 kW',
+      abs(U.convert('49.6 N*m*1200 rpm to kW').value, 6.232919825, 5e-10) && abs(U.convert('62 N*m*1600 rpm to kW').value, 10.38819971, 5e-9));
+    check('units: 11.7 kW at 2000 rpm needs 55.86338503 N*m, above the paper\'s 49.6 N*m peak, and 49.6 N*m reaches it only at 2252.555848 rpm',
+      abs(U.convert('11.7 kW/(2000 rpm) to N*m').value, 55.86338503, 5e-9) && abs(U.convert('11.7 kW/(49.6 N*m) to rpm').value, 2252.555848, 5e-7)
+      && abs(U.convert('49.6 N*m*2000 rpm to kW').value, 10.38819971, 5e-9));
+    check('units: the converted engine reconciles: 14.9 kW at 2400 rpm needs 59.28521630 N*m, under its 62 N*m peak',
+      abs(U.convert('14.9 kW/(2400 rpm) to N*m').value, 59.28521630, 5e-9) && U.convert('14.9 kW/(2400 rpm) to N*m').value < 62);
+    check('units: BMEP = 4 pi T / V_d gives 6.902458278 bar for 49.6 N*m in 0.903 L and 8.628072847 bar for 62 N*m',
+      abs(U.convert('4*3.141592653589793*49.6 N*m/(0.903 L) to bar').value, 6.902458278, 5e-9)
+      && abs(U.convert('4*3.141592653589793*62 N*m/(0.903 L) to bar').value, 8.628072847, 5e-9));
+    check('units: a mean piston speed needs the revolution divided out: 7.666666667 m/s with /rev and 2 pi times as much without',
+      abs(U.convert('2*115 mm*(2000 rpm/rev) to m/s').value, 7.666666667, 5e-10)
+      && abs(U.convert('2*115 mm*(2800 rpm/rev) to m/s').value, 10.73333333, 5e-9)
+      && abs(U.convert('2*115 mm*2000 rpm to m/s').value / U.convert('2*115 mm*(2000 rpm/rev) to m/s').value, 2 * Math.PI, 1e-12));
+  }
   // Pinned by the article on the Pa 30 knots (Cunningham et al. 2026, ApJ 1010, 28, doi:10.3847/1538-4357/ae9cb2).
   check('units: 7500 ly is 4.7431e8 au and 100 km/s for 844 yr is 17,804 au (Pa 30)', near(U.convert('7500 ly to au').value, 474308078.132, 1e-9) && near(U.convert('100 km/s * 844 yr to au').value, 17804.14, 1e-6) && near(U.convert('1e16 cm to au').value, 668.4587, 1e-6));
 };

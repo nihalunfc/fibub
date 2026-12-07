@@ -38,4 +38,10 @@ export default async (check) => {
     const n2 = [N('A', 0, 0, 30), N('B', 0, 0, 10)], p2 = [P('X', 'A', 'B', 1000, 200, 0.1, 1)], r = solveNewton(n2, p2, fl), h = solveHardyCross(n2, p2, fl);
     check('pipenet: two reservoirs and one pipe match the single-pipe answer', near(r.Q[0], flowForHead(p2[0], 20, fl), 1e-9) && near(h.Q[0], r.Q[0], 1e-7)); }
   check('pipenet: network checks catch missing reservoir and loose nodes', checkNetwork([N('A', 0, 1)], []).includes('reservoir') && checkNetwork([N('A', 0, 0, 5), N('B', 0, 1)], []).includes('not connected') && checkNetwork([N('A', 0, 0, 5)], [P('X', 'A', 'Z', 1, 100, 0, 0)]).includes('not in the node list'));
+  // New with the metro fire-system article: section 8 of a published water-spray design (128.25 l/min in a 32 mm bore, 425 m, 45 pairs of
+  // bends at a fitted K of 1.19 per pair, 0.03 mm roughness, water 1000 kg/m3 and 0.001 Pa s). Velocity and Reynolds number match the
+  // paper to 0.2 %; the loss is 12.37 bar against its 12.50 (values from this solver).
+  { const w = { rho: 1000, mu: 0.001 }, r = pipeFlow({ L: 425, D: 0.032, eps: 3e-5, K: 45 * 1.19 }, 128.25 / 60000, w), bar = (w.rho * G) / 1e5;
+    check('pipenet: published spray design, section 8 velocity 2.66 m/s and Re 85,048', near(r.V, 2.6584, 1e-3) && near(r.Re, 85048, 2e-3));
+    check('pipenet: published spray design, section 8 friction loss 10.47 bar and total 12.37 bar', near(r.hMajor * bar, 10.47, 5e-3) && near(r.h * bar, 12.37, 5e-3)); }
 };

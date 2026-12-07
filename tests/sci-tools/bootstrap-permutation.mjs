@@ -35,4 +35,37 @@ export default async (check) => {
   { const h = S.histogram([0, 0.5, 1, 1, 2], 2, 0, 2); check('boot: histogram bins', h.counts.join() === '2,3' && h.width === 1); }
   let threw = 0; for (const f of [() => S.bootstrap('mean', [1]), () => S.bootstrap('pearson', [1, 2, 3], [1, 1, 1]), () => S.permutation('mean', [1, 2], [3, 4]), () => S.bootstrap('mean', [1, 2, 3], undefined, 10), () => S.bootstrap('paired-mean', [1, 2, 3], [1, 2])]) { try { f(); } catch { threw++; } }
   check('boot: bad input throws plain errors', threw === 5);
+  // New with the WEDM Taguchi article (Rajendiran and Vinayagam 2024, E3S Web of Conferences 552: 01040,
+  // doi:10.1051/e3sconf/202455201040). Its Table 1 gives sixteen runs; four were machined at 100 us pulse-on time.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute difference: near() here is relative
+    const RA_SHORT = [1.1487, 1.8545, 1.4414, 1.5318];
+    const RA_REST = [2.2438, 2.6914, 2.3756, 2.8315, 2.6155, 2.4287, 2.8059, 2.7642, 2.6984, 3.4754, 2.3159, 2.0027];
+    const MRR_HIGH = [0.184, 0.224, 0.153, 0.189];
+    const MRR_REST = [0.053, 0.184, 0.062, 0.170, 0.185, 0.088, 0.213, 0.085, 0.089, 0.171, 0.139, 0.128];
+    const MRR16 = [0.053, 0.184, 0.062, 0.170, 0.185, 0.088, 0.213, 0.085, 0.184, 0.224, 0.153, 0.189, 0.089, 0.171, 0.139, 0.128];
+    const RA16 = [1.1487, 2.2438, 2.6914, 2.3756, 1.8545, 2.8315, 2.6155, 2.4287, 1.4414, 2.8059, 2.7642, 2.6984, 1.5318, 3.4754, 2.3159, 2.0027];
+    const SEED = 20261130;
+    const t = S.permutation('diff-mean', RA_SHORT, RA_REST, 99999, 'two-sided', SEED);
+    check('boot: WEDM short-pulse roughness gap -1.1099833 um, exact over all 1,820 splits, two-sided p = 2/1820',
+      abs(t.est, -1.1099833333, 1e-9) && t.exact && t.null.length === 1820 && abs(t.p, 2 / 1820, 1e-12));
+    const b = S.bootstrap('diff-mean', RA_SHORT, RA_REST, 9999, 0.95, SEED);
+    check('boot: WEDM roughness gap BCa interval -1.43196 to -0.79803 um (seed 20261130, 9,999 resamples)',
+      abs(b.bca[0], -1.431962, 5e-6) && abs(b.bca[1], -0.798035, 5e-6) && abs(b.percentile[0], -1.424783, 5e-6) && abs(b.se, 0.162024, 5e-6));
+    const m = S.permutation('diff-mean', MRR_HIGH, MRR_REST, 99999, 'two-sided', SEED);
+    check('boot: WEDM material-removal gap at 12 A is +0.05691667 with exact p = 128/1820 = 0.0703297',
+      abs(m.est, 0.0569166667, 1e-9) && m.exact && abs(m.p, 128 / 1820, 1e-12));
+    const r = S.statistic('pearson', MRR16, RA16), rs = S.statistic('spearman', MRR16, RA16);
+    const bc = S.bootstrap('pearson', MRR16, RA16, 9999, 0.95, SEED);
+    check('boot: WEDM MRR against Ra, r = 0.2933471 and rho = 0.2060339, BCa -0.24528 to 0.73887 (so zero is included)',
+      abs(r, 0.2933471, 5e-7) && abs(rs, 0.2060339, 5e-7) && abs(bc.bca[0], -0.245278, 5e-6) && abs(bc.bca[1], 0.738865, 5e-6));
+    // The paper's own tables, rebuilt from Table 1: smaller-the-better S/N and the roughness sums of squares.
+    const mean = (a) => a.reduce((p, q) => p + q, 0) / a.length;
+    const sn = mean(RA_SHORT.map((y) => -20 * Math.log10(y)));
+    const gm = mean(RA16), total = RA16.reduce((s, y) => s + (y - gm) ** 2, 0);
+    const ton = [[0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15]]
+      .reduce((s, g) => s + g.length * (mean(g.map((i) => RA16[i])) - gm) ** 2, 0);
+    check('boot: the paper’s Table 4 S/N of -3.36210 dB and Table 7 sums of squares 4.124879 of 5.500985 are reproduced from Table 1',
+      abs(sn, -3.362100, 5e-6) && abs(ton, 4.124879, 5e-6) && abs(total, 5.500985, 5e-6));
+  }
 };

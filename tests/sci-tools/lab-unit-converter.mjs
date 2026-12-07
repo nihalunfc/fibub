@@ -26,4 +26,9 @@ export default async (check) => {
   check('lab units: list reads units, < signs and decimal commas', rows[1].value === 126 && rows[2].prefix === '<' && rows[2].value === 20 && rows[3].value === 5.5 && rows[6].value === 180);
   check('lab units: list flags text and negatives', rows[4].error === 'not a number' && rows[5].error === 'below zero');
   check('lab units: fmt decimals', fmt(5.5507, 1) === '5.6' && fmt(88.4017, null) === '88.40' && fmt(0.012345, null) === '0.01235');
+  // New with the metformin lactic acidosis case-report audit (Kortli et al. 2025): creatinine and BUN in both unit systems.
+  check('lab units: creatinine 164 µmol/L = 1.855 mg/dL (a case report printed 1.92)', near(convert(byId('creat'), 164, 'µmol/L', 'mg/dL'), 1.855168, 1e-5));
+  check('lab units: creatinine 99 µmol/L = 1.120 mg/dL', near(convert(byId('creat'), 99, 'µmol/L', 'mg/dL'), 1.119888, 1e-5));
+  check('lab units: creatinine 3.2 mg/dL = 282.9 µmol/L', near(convert(byId('creat'), 3.2, 'mg/dL', 'µmol/L'), 282.885, 1e-4));
+  check('lab units: BUN 58 mg/dL = 20.70 mmol/L urea', near(convert(byId('bun'), 58, 'mg/dL', 'mmol/L'), 20.7, 1e-3));
 };

@@ -55,6 +55,13 @@ RK45 was compared with SciPy 1.18.1: for the Van der Pol example at SciPy's defa
 ## Good to know
 
 - **Stiff equations** (very fast and very slow parts together, as in some chemistry) need tiny steps with these explicit methods. The tool stops after 200,000 steps and says so. It has no implicit (stiff) solver.
+- **Values are capped at 10¹².** Anything bigger is treated as a blow-up and the run stops. Systems written in
+  absolute counts (atoms per cm³, molecules, cells per litre) start above that ceiling, so divide every variable
+  by a constant and scale the rates to match: the shape of the solution is unchanged and the numbers come back
+  into range.
+- **An explicit step size is its own limit on the rates.** Runge-Kutta 4 is only stable while the fastest rate
+  constant times the step is below about 2.79 (plain Euler, 2). If a published model gives you both a step size
+  and its coefficients, that inequality checks one against the other before you run anything.
 - A **centre** found by the linear test may really be a slow spiral: the nonlinear terms decide.
 - The bifurcation diagram follows one path: it can miss branches you never visit. It does not do numerical continuation of unstable cycles.
 - For the heat equation the explicit scheme needs r = DΔt/Δx² ≤ ½; for the wave equation the Courant number cΔt/Δx must be ≤ 1. Halving Δx means a four times smaller step for heat.
