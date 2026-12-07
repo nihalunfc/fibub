@@ -1,0 +1,18 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/dns-record-maker.ts';
+const s = L.buildSpf({ includes: ['_spf.google.com', 'sendgrid.net'], ip4: ['203.0.113.0/24'], ip6: ['2001:db8::/32'], a: false, mx: true, all: '~all' });
+eq(s.record, 'v=spf1 mx ip4:203.0.113.0/24 ip6:2001:db8::/32 include:_spf.google.com include:sendgrid.net ~all', 'spf record');
+eq(s.lookups, 3, 'spf lookups: mx + 2 includes');
+const big = L.buildSpf({ includes: Array.from({ length: 11 }, (_, i) => `s${i}.example.com`), ip4: [], ip6: [], a: false, mx: false, all: '-all' });
+eq(big.lookups, 11, '11 lookups'); ok(big.warnings.some((w) => w.includes('limit is 10')), 'warns over 10');
+eq(L.buildSpf({ includes: [], ip4: ['999.1.1.1'], ip6: [], a: false, mx: false, all: '-all' }).warnings.length, 1, 'bad ip4 warned');
+ok(L.validIp6('2001:db8::1') && !L.validIp6('2001:db8::1::2') && L.validIp6('1:2:3:4:5:6:7:8'), 'ip6');
+eq(L.countSpfLookups('v=spf1 a mx:mail.x.com include:y.com ip4:1.2.3.4 redirect=z.com -all'), 4, 'count a, mx, include, redirect');
+const d = L.buildDmarc({ p: 'quarantine', sp: '', pct: 50, rua: ['dmarc@example.com'], ruf: [], adkim: 's', aspf: 'r', fo: '' });
+eq(d.record, 'v=DMARC1; p=quarantine; pct=50; rua=mailto:dmarc@example.com; adkim=s', 'dmarc record');
+ok(L.buildDmarc({ p: 'none', sp: '', pct: 100, rua: [], ruf: [], adkim: 'r', aspf: 'r', fo: '' }).warnings.length >= 2, 'dmarc none warns');
+const c = L.buildCsp([{ directive: 'default-src', values: ['self'] }, { directive: 'img-src', values: ['self', 'data:', 'https://cdn.example.com'] }, { directive: 'script-src', values: ['self', 'unsafe-inline'] }], true);
+eq(c.header, "default-src 'self'; img-src 'self' data: https://cdn.example.com; script-src 'self' 'unsafe-inline'; upgrade-insecure-requests", 'csp header');
+ok(c.warnings.some((x) => x.includes('unsafe-inline')), 'csp warns unsafe-inline');
+eq(await L.sriHash(''), 'sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb', 'sri sha384 of empty string');
+eq(await L.sriHash('hello', 'SHA-256'), 'sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=', 'sri sha256 hello');

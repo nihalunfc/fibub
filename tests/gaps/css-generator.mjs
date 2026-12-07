@@ -1,0 +1,14 @@
+import { eq, ok, near } from './_h.mjs';
+import * as L from '../../src/lib/gaps/css-generator.ts';
+eq(L.boxShadow([{ x: 0, y: 4, blur: 12, spread: 0, colour: '#000000', alpha: 0.25, inset: false }]), '0 4px 12px 0 rgb(0 0 0 / 0.25)', 'single shadow');
+eq(L.boxShadow([{ x: 0, y: 1, blur: 2, spread: 0, colour: '#000', alpha: 1, inset: true }, { x: 2, y: 2, blur: 0, spread: -1, colour: '#ff0000', alpha: 1, inset: false }]), 'inset 0 1px 2px 0 #000000,\n    2px 2px 0 -1px #ff0000', 'two layers');
+eq(L.boxShadow([]), 'none', 'no layers');
+eq(L.borderRadius(8, 8, 8, 8), '8px', 'radius all'); eq(L.borderRadius(8, 0, 8, 0), '8px 0', 'radius pairs'); eq(L.borderRadius(1, 2, 3, 4, '%'), '1% 2% 3% 4%', 'radius four');
+eq(L.gradient('linear', 90, [{ colour: '#FF0000', pos: 100 }, { colour: '#0000ff', pos: 0 }]), 'linear-gradient(90deg, #0000ff 0%, #ff0000 100%)', 'linear sorted');
+eq(L.gradient('radial', 0, [{ colour: '#fff', pos: 0 }, { colour: '#000', pos: 100 }], 'ellipse'), 'radial-gradient(ellipse, #fff 0%, #000 100%)', 'radial');
+const c = L.fluidClamp(16, 24, 320, 1280);
+eq(c.css, 'clamp(1rem, 0.833rem + 0.833vw, 1.5rem)', 'clamp 16-24 over 320-1280');
+near(c.slopeVw, 0.8333, 0.001, 'slope'); 
+eq(L.fluidClamp(12, 40, 400, 1200).css, 'clamp(0.75rem, calc(3.5vw - 0.125rem), 2.5rem)', 'negative intercept');
+eq(L.fluidClamp(14, 40, 400, 1200).css, 'clamp(0.875rem, 0.063rem + 3.25vw, 2.5rem)', 'positive intercept');
+eq(L.fluidClamp(16, 24, 500, 500), null, 'bad viewport');

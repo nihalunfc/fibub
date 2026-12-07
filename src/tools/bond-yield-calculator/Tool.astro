@@ -1,0 +1,90 @@
+---
+// #T1402 Bond Yield. Maths in src/lib/gaps/bond-yield-calculator.ts.
+---
+<div class="tool-ui bnd">
+  <section class="panel">
+    <label class="bnd-find">I want to find
+      <select data-k="mode">
+        <option value="price">The price, from the yield</option>
+        <option value="ytm">The yield to maturity, from the price</option>
+      </select>
+    </label>
+    <div class="bnd-row">
+      <label>Face value (paid back at the end) <input data-k="face" inputmode="decimal" value="1000" /></label>
+      <label>Coupon rate % a year <input data-k="coupon" inputmode="decimal" value="5" /></label>
+      <label>Years to maturity <input data-k="years" inputmode="decimal" value="10" /></label>
+      <label>Coupons per year
+        <select data-k="freq"><option value="1">1 (yearly)</option><option value="2" selected>2 (half-yearly)</option><option value="4">4 (quarterly)</option><option value="12">12 (monthly)</option></select>
+      </label>
+      <label class="bnd-y">Yield to maturity % a year <input data-k="ytm" inputmode="decimal" value="6" /></label>
+      <label class="bnd-p">Price you pay <input data-k="price" inputmode="decimal" value="925.61" /></label>
+    </div>
+    <label class="bnd-zero"><input type="checkbox" data-k="zero" /> Zero-coupon bond (no coupons, one payment at the end)</label>
+    <p class="bnd-help">Prices are for a bond bought on a coupon date, so no accrued interest is added. Yield to maturity is the yearly rate that makes all the bond's payments, discounted, equal its price.</p>
+  </section>
+  <section class="panel bnd-res" aria-live="polite">
+    <p class="bnd-big bnd-main"></p>
+    <p class="bnd-line bnd-l1"></p>
+    <p class="bnd-line bnd-l2"></p>
+    <p class="bnd-line bnd-l3"></p>
+    <div class="bnd-btns"><button type="button" class="bnd-copy">Copy result</button></div>
+  </section>
+  <p class="bnd-fine">Premium means price above face value (coupon above yield). Discount means below. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bnd { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bnd .panel { padding: 16px; }
+  .bnd-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 12px; }
+  .bnd label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bnd .bnd-zero { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .bnd input:not([type=checkbox]), .bnd select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bnd input:focus, .bnd select:focus { border-color: var(--accent); outline: none; }
+  .bnd input.calc { background: var(--accent-soft); border-style: dashed; }
+  .bnd-help, .bnd-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .bnd-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .bnd-big { font-size: 24px; font-weight: 700; }
+  .bnd button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bnd-btns { margin-top: 10px; }
+</style>
+
+<script>
+  import { priceFromYield, ytmFromPrice, currentYield, duration } from '../../lib/gaps/bond-yield-calculator';
+  const root = document.querySelector('.bnd') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  let summary = '';
+  const calc = () => {
+    const mode = el('mode').value, zero = el('zero').checked;
+    el('coupon').disabled = zero; if (zero) el('coupon').value = '0';
+    el('ytm').classList.toggle('calc', mode === 'ytm'); el('price').classList.toggle('calc', mode === 'price');
+    const msg = (m: string) => { out('bnd-main').textContent = m; ['bnd-l1', 'bnd-l2', 'bnd-l3'].forEach((c) => (out(c).textContent = '')); summary = ''; };
+    const b = { face: num(el('face').value), couponPct: zero ? 0 : num(el('coupon').value), years: num(el('years').value), freq: zero ? 1 : Number(el('freq').value) };
+    if (!(b.face > 0) || !(b.couponPct >= 0) || !(b.years > 0) || b.years > 100) return msg('Enter a face value above 0, a coupon of 0 or more, and 0 to 100 years.');
+    if (!zero && Math.round(b.years * b.freq) < 1) return msg('The bond needs at least one coupon period.');
+    let price: number, ytm: number;
+    if (mode === 'price') {
+      ytm = num(el('ytm').value);
+      if (!Number.isFinite(ytm) || ytm <= -50) return msg('Enter the yield to maturity.');
+      price = priceFromYield(b, ytm); el('price').value = String(+price.toFixed(4));
+    } else {
+      price = num(el('price').value);
+      if (!(price > 0)) return msg('Enter the price you pay (above 0).');
+      ytm = ytmFromPrice(b, price);
+      if (!Number.isFinite(ytm)) return msg('No yield fits that price. Check the numbers.');
+      el('ytm').value = String(+ytm.toFixed(5));
+    }
+    const kind = price > b.face + 1e-9 ? 'premium (price above face value)' : price < b.face - 1e-9 ? 'discount (price below face value)' : 'par (price equals face value)';
+    out('bnd-main').textContent = mode === 'price' ? `Price ${n(price)}` : `Yield to maturity ${n(ytm, 3)}%`;
+    out('bnd-l1').textContent = `Price ${n(price)} for a face value of ${n(b.face)}: it trades at a ${kind}. Yield to maturity ${n(ytm, 3)}%.`;
+    out('bnd-l2').textContent = zero ? 'No coupons, so no current yield. All the return comes from the price rising to the face value.' : `Current yield (yearly coupon ÷ price): ${n(currentYield(b, price), 3)}%. Yearly coupon: ${n((b.face * b.couponPct) / 100)}.`;
+    const d = duration(b, ytm);
+    out('bnd-l3').textContent = Number.isFinite(d.modified) ? `Duration ${n(d.macaulay, 2)} years; modified duration ${n(d.modified, 2)}, so a 1 point rise in yield cuts the price by about ${n(d.modified, 1)}%.` : '';
+    summary = [`Price ${n(price)}`, `Yield to maturity ${n(ytm, 3)}%`, zero ? '' : `Current yield ${n(currentYield(b, price), 3)}%`].filter(Boolean).join('\n');
+  };
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', calc));
+  out('bnd-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

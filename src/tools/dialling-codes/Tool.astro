@@ -1,0 +1,77 @@
+---
+// #T1446 Calling codes. Data and dialling logic: src/lib/gaps/dialling-codes.ts
+import { COUNTRIES, DATA_DATE } from '../../lib/gaps/dialling-codes';
+---
+<div class="tool-ui dc">
+  <section class="panel">
+    <h3>Dial from one country to another</h3>
+    <div class="dc-row">
+      <label>Calling from <select data-k="from">{COUNTRIES.map((c) => <option value={c.iso} selected={c.iso === 'GB'}>{c.name} (+{c.cc})</option>)}</select></label>
+      <label>Calling to <select data-k="to">{COUNTRIES.map((c) => <option value={c.iso} selected={c.iso === 'IN'}>{c.name} (+{c.cc})</option>)}</select></label>
+      <label>The number, as written there <input data-k="num" inputmode="tel" autocomplete="off" value="098765 43210" /></label>
+    </div>
+    <p class="dc-help">Type it the local way, with the trunk prefix if people there use one. It is taken off for you when it is not needed.</p>
+    <div class="dc-out" aria-live="polite">
+      <p><span>On a mobile phone</span> <b class="dc-plus"></b> <button type="button" data-copy="plus">Copy</button></p>
+      <p><span>On a landline</span> <b class="dc-dial"></b> <button type="button" data-copy="dial">Copy</button></p>
+      <ol class="dc-steps"></ol>
+      <ul class="dc-notes"></ul>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>All calling codes</h3>
+    <label>Search by country, code or nickname <input data-k="q" type="search" placeholder="India, +44, UAE, 876" autocomplete="off" /></label>
+    <p class="dc-count" aria-live="polite"></p>
+    <div class="dc-scroll"><table class="dc-tbl"><thead><tr><th>Country</th><th>Code</th><th>Exit (IDD)</th><th>Trunk</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="dc-fine">Source: ITU-T Recommendation E.164 assigned country codes and open national numbering-plan data, checked {DATA_DATE}. Check the official source for any number that matters. Nothing you type leaves your device.</p>
+</div>
+
+<style is:inline>
+  .dc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dc .panel { padding: 16px; }
+  .dc h3 { font-size: 16px; margin: 0 0 10px; }
+  .dc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+  .dc label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .dc input, .dc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .dc input:focus, .dc select:focus { border-color: var(--accent); outline: none; }
+  .dc button { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 40px; }
+  .dc-out p { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .dc-out p span { color: var(--muted); font-size: 14px; min-width: 9em; }
+  .dc-out b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; overflow-wrap: anywhere; }
+  .dc-steps, .dc-notes { font-size: 14px; margin: 8px 0; padding-left: 20px; }
+  .dc-help, .dc-count, .dc-fine { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .dc-scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; margin-top: 8px; }
+  .dc-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .dc-tbl th, .dc-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .dc-tbl th { position: sticky; top: 0; background: var(--bg); }
+</style>
+
+<script>
+  import { COUNTRIES, byIso, search, plusCode, buildDial } from '../../lib/gaps/dialling-codes';
+  const root = document.querySelector('.dc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const tb = root.querySelector('.dc-tbl tbody') as HTMLElement;
+  const dial = () => {
+    const from = byIso(el('from').value)!, to = byIso(el('to').value)!, d = buildDial(from, to, el('num').value);
+    q('dc-plus').textContent = d.ok ? d.plus : '-'; q('dc-dial').textContent = d.ok ? d.dial : '-';
+    const ol = q('dc-steps'), ul = q('dc-notes'); ol.innerHTML = ''; ul.innerHTML = '';
+    for (const s of d.steps) { const li = document.createElement('li'); li.textContent = s; ol.append(li); }
+    if (!d.ok) { const li = document.createElement('li'); li.textContent = 'Type a phone number to see how to dial it.'; ul.append(li); }
+    for (const s of d.notes) { const li = document.createElement('li'); li.textContent = s; ul.append(li); }
+  };
+  const list = () => {
+    const rows = search(el('q').value), frag = document.createDocumentFragment(); tb.innerHTML = '';
+    for (const c of rows) {
+      const tr = document.createElement('tr');
+      for (const t of [c.name + ' (' + c.iso + ')', plusCode(c), c.idd + (c.carriers ? ' (and others)' : ''), c.trunk || 'none']) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+      frag.append(tr);
+    }
+    tb.append(frag); q('dc-count').textContent = rows.length === COUNTRIES.length ? `${rows.length} countries and territories` : `${rows.length} found`;
+  };
+  for (const k of ['from', 'to', 'num']) el(k).addEventListener('input', dial);
+  el('q').addEventListener('input', list);
+  root.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => navigator.clipboard?.writeText(q('dc-' + (b as HTMLElement).dataset.copy).textContent || '')));
+  dial(); list();
+</script>

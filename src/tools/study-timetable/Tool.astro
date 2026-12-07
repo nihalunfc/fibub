@@ -1,0 +1,111 @@
+---
+// #T1429 Study timetable. Maths in src/lib/gaps/study-timetable.ts.
+---
+<div class="tool-ui st">
+  <section class="panel st-inputs">
+    <h3>Your topics</h3>
+    <label>What the numbers mean
+      <select class="st-mode"><option value="hours">Hours I need for each topic</option><option value="difficulty">Difficulty from 1 (easy) to 5 (hard)</option></select>
+    </label>
+    <p class="st-help st-modehelp"></p>
+    <div class="st-topics"></div>
+    <div class="st-btns"><button type="button" class="st-add">Add a topic</button></div>
+    <h3>Your days</h3>
+    <div class="st-row">
+      <label>First day of studying <input class="st-start" type="date" /></label>
+      <label>Exam date <input class="st-exam" type="date" /></label>
+      <label>Study hours per day <input class="st-hpd" inputmode="decimal" value="3" /></label>
+      <label>Revision days at the end <input class="st-rev" inputmode="numeric" value="2" /></label>
+    </div>
+    <p class="st-help">Revision days go just before the exam. On those days every topic gets an equal share of your hours.</p>
+    <fieldset class="st-rest"><legend>Rest days (no studying)</legend><div class="st-days"></div></fieldset>
+  </section>
+  <section class="panel st-out">
+    <p class="st-big st-sum" aria-live="polite"></p>
+    <p class="st-warn st-w"></p>
+    <div class="st-scroll"><table class="st-tbl"><thead><tr><th>Date</th><th>Day</th><th>What to do</th></tr></thead><tbody class="st-body"></tbody></table></div>
+    <div class="st-btns st-noprint"><button type="button" class="st-print">Print the table</button><button type="button" class="st-copy">Copy as text</button></div>
+  </section>
+  <p class="st-fine st-noprint">Nothing you type is saved or sent anywhere. Copy or print your timetable before you close the page. Printing shows only the timetable.</p>
+</div>
+
+<style is:inline>
+  .st { display: grid; gap: 14px; margin-bottom: 32px; }
+  .st .panel { padding: 16px; display: grid; gap: 10px; }
+  .st h3 { font-size: 16px; margin: 0; }
+  .st-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .st label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .st input[type=text], .st input:not([type]), .st input[type=date], .st select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .st input:focus, .st select:focus { border-color: var(--accent); outline: none; }
+  .st-topic { display: grid; grid-template-columns: 1fr 90px auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .st-help, .st-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .st-big { font-size: 18px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .st-warn { color: #b00020; font-size: 14px; margin: 0; }
+  .st-rest { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .st-rest legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .st-days { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .st-days label { display: flex; align-items: center; gap: 6px; }
+  .st-scroll { overflow-x: auto; }
+  .st-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .st-tbl th, .st-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .st-tbl tr.st-restrow td { color: var(--muted); }
+  .st-tbl tr.st-revrow td { font-weight: 600; }
+  .st button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .st-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media print { .st-inputs, .st-noprint { display: none !important; } .st .panel { border: none; } }
+</style>
+
+<script>
+  import { plan, WEEKDAYS, isoDate, type Topic, type Mode } from '../../lib/gaps/study-timetable';
+  const root = document.querySelector('.st') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const topics = q('st-topics'), body = q('st-body');
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const f = (x: number) => (+x.toFixed(1)).toString();
+  let text = '';
+
+  const now = Date.now();
+  const local = (t: number) => { const d = new Date(t); return isoDate(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); };
+  q<HTMLInputElement>('st-start').value = local(now);
+  q<HTMLInputElement>('st-exam').value = local(now + 14 * 86400000);
+
+  q('st-days').innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => `<label><input type="checkbox" value="${d}"${d === 0 ? ' checked' : ''} /> ${WEEKDAYS[d]}</label>`).join('');
+  const addTopic = (n: string, h: string) => {
+    const d = document.createElement('div');
+    d.className = 'st-topic';
+    d.innerHTML = '<input class="st-n" aria-label="Topic name" placeholder="Topic" /><input class="st-h" inputmode="decimal" aria-label="Hours or difficulty" /><button type="button" class="st-x" aria-label="Remove this topic">x</button>';
+    (d.querySelector('.st-n') as HTMLInputElement).value = n; (d.querySelector('.st-h') as HTMLInputElement).value = h;
+    topics.appendChild(d);
+  };
+  const dfmt = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+  const calc = () => {
+    const mode = q<HTMLSelectElement>('st-mode').value as Mode;
+    q('st-modehelp').textContent = mode === 'hours' ? 'Type how many hours each topic needs. Topics are studied one after another in the order listed.' : 'Harder topics get a bigger share of your total study time.';
+    const list: Topic[] = [...topics.querySelectorAll('.st-topic')].map((r) => ({ name: (r.querySelector('.st-n') as HTMLInputElement).value, hours: num((r.querySelector('.st-h') as HTMLInputElement).value) }));
+    const rest = [...root.querySelectorAll<HTMLInputElement>('.st-days input:checked')].map((c) => Number(c.value));
+    const p = plan(list, mode, q<HTMLInputElement>('st-start').value, q<HTMLInputElement>('st-exam').value, num(q<HTMLInputElement>('st-hpd').value), rest, num(q<HTMLInputElement>('st-rev').value) || 0);
+    body.innerHTML = '';
+    if (p.error) { q('st-sum').textContent = p.error; q('st-w').textContent = ''; text = ''; return; }
+    const sd = p.days.filter((d) => d.type === 'study').length, rd = p.days.filter((d) => d.type === 'revision').length;
+    q('st-sum').textContent = `${p.days.length} days to the exam: ${sd} study, ${rd} revision, ${p.days.length - sd - rd} rest. ${f(p.capacity)} study hours available.`;
+    q('st-w').textContent = p.shortfall > 0.05 ? `You need about ${f(p.shortfall)} more hours than you have. Add days or hours per day, or cut a topic. Not placed: ${p.unplaced.map((u) => `${u.name} (${f(u.hours)} h)`).join(', ')}.` : '';
+    const lines: string[] = [];
+    for (const d of p.days) {
+      const what = d.type === 'rest' ? 'Rest' : (d.type === 'revision' ? 'Revision: ' : '') + (d.items.length ? d.items.map((i) => `${i.name} ${f(i.hours)} h`).join(', ') : 'Free day');
+      const tr = document.createElement('tr');
+      tr.className = d.type === 'rest' ? 'st-restrow' : d.type === 'revision' ? 'st-revrow' : '';
+      for (const t of [dfmt(d.date), WEEKDAYS[d.weekday], what]) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
+      body.appendChild(tr);
+      lines.push(`${dfmt(d.date)} (${WEEKDAYS[d.weekday]}): ${what}`);
+    }
+    text = lines.join('\n');
+  };
+  root.addEventListener('input', calc);
+  q('st-add').addEventListener('click', () => { addTopic('', ''); calc(); });
+  topics.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('st-x') && topics.children.length > 1) { t.closest('.st-topic')!.remove(); calc(); } });
+  q('st-print').addEventListener('click', () => window.print());
+  q('st-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy as text'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  addTopic('Maths', '6'); addTopic('Physics', '6'); addTopic('Chemistry', '3');
+  calc();
+</script>
