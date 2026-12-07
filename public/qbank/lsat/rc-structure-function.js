@@ -12,7 +12,10 @@ import sf_dialect_levelling from './_rc/sf-dialect-levelling.js';
 import sf_sediment_dna from './_rc/sf-sediment-dna.js';
 import sf_glacier_surges from './_rc/sf-glacier-surges.js';
 import sf_regulatory_sandboxes from './_rc/sf-regulatory-sandboxes.js';
-const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking, sf_eyewitness_memory, sf_crater_counting, sf_oral_history, sf_dialect_levelling, sf_sediment_dna, sf_glacier_surges, sf_regulatory_sandboxes]; // more original passages, one per file in _rc/
+import sf_aquifer_recharge from './_rc/sf-aquifer-recharge.js';
+import sf_census_undercount from './_rc/sf-census-undercount.js';
+import sf_folk_song_collecting from './_rc/sf-folk-song-collecting.js';
+const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking, sf_eyewitness_memory, sf_crater_counting, sf_oral_history, sf_dialect_levelling, sf_sediment_dna, sf_glacier_surges, sf_regulatory_sandboxes, sf_aquifer_recharge, sf_census_undercount, sf_folk_song_collecting]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
