@@ -1,0 +1,201 @@
+---
+// #T1449 Data cleaner
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+const types = [
+  ['trim', 'Trim spaces'], ['blank', 'Remove blank rows'], ['dedupe', 'Remove duplicate rows'], ['case', 'Fix capital letters'],
+  ['dates', 'Dates to YYYY-MM-DD'], ['missing', 'Missing values'], ['split', 'Split a column'], ['transpose', 'Transpose (swap rows and columns)'],
+  ['rename', 'Rename a column'], ['move', 'Move a column'], ['delete', 'Delete columns'],
+];
+---
+<div class="ax dcl">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>Paste CSV or TSV, or open a file
+      <textarea class="dcl-in" rows="8" spellcheck="false"></textarea>
+    </label>
+    <DataFile target=".dcl-in" maxMB={15} maxCols={80} maxRows={100000} label="Open a CSV or Excel file" />
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="dcl-hdr" checked /> The first row has column names</label>
+      <button type="button" class="btn secondary small dcl-ex">Load the example</button>
+    </div>
+    <p class="ax-help">Commas, semicolons or tabs are found for you. Your data stays on this page.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Cleaning steps, in order</h2>
+    <div class="ax-grid">
+      <label>Step <select class="dcl-type">{types.map(([v, n]) => <option value={v}>{n}</option>)}</select></label>
+    </div>
+    <p class="ax-help dcl-help" style="margin-top:6px"></p>
+    <div class="dcl-opt" data-for="trim,dedupe,case,dates,missing,delete" style="margin-top:8px">
+      <p class="ax-help" style="margin:0 0 4px">Columns (none ticked means every column; for duplicates, none means the whole row):</p>
+      <div class="ax-row dcl-cols"></div>
+    </div>
+    <div class="ax-grid dcl-opt" data-for="split,rename,move" style="margin-top:8px">
+      <label>Column <select class="dcl-col1"></select></label>
+    </div>
+    <div class="ax-grid dcl-opt" data-for="trim" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" class="dcl-collapse" checked /> Also squeeze double spaces inside a cell</label>
+    </div>
+    <div class="ax-grid dcl-opt" data-for="case" style="margin-top:8px">
+      <label>Make it <select class="dcl-case"><option value="title">Title Case</option><option value="lower">lower case</option><option value="upper">UPPER CASE</option></select></label>
+    </div>
+    <div class="ax-grid dcl-opt" data-for="dates" style="margin-top:8px">
+      <label>Which comes first? <select class="dcl-dmode"><option value="auto">Work it out (day first if unsure)</option><option value="dmy">Day first: 31/12/2026</option><option value="mdy">Month first: 12/31/2026</option></select></label>
+    </div>
+    <div class="ax-grid dcl-opt" data-for="missing" style="margin-top:8px">
+      <label>What to do <select class="dcl-mmode">
+        <option value="value">Fill with my text</option><option value="previous">Fill with the value above</option><option value="common">Fill with the most common value</option>
+        <option value="mean">Fill with the average (numbers)</option><option value="median">Fill with the median (numbers)</option>
+        <option value="flag">Flag rows (adds a missing_in column)</option><option value="drop">Remove rows with a gap</option></select></label>
+      <label class="dcl-mval">Text to fill with <input class="dcl-mvalue" placeholder="Unknown" /></label>
+    </div>
+    <div class="ax-grid dcl-opt" data-for="split" style="margin-top:8px">
+      <label>Split on <input class="dcl-sep" value="," maxlength="5" /></label>
+      <label class="ax-check"><input type="checkbox" class="dcl-keep" /> Keep the original column</label>
+    </div>
+    <div class="ax-grid dcl-opt" data-for="rename" style="margin-top:8px">
+      <label>New name <input class="dcl-newname" /></label>
+    </div>
+    <div class="ax-grid dcl-opt" data-for="move" style="margin-top:8px">
+      <label>Move it <select class="dcl-dir"><option value="left">One place left</option><option value="right">One place right</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn small dcl-add">Add this step</button></div>
+    <ol class="dcl-steps" style="padding-left:20px;margin:12px 0 0"></ol>
+  </div>
+
+  <div class="ax-card" aria-live="polite">
+    <h2>3. The result</h2>
+    <p class="ax-err dcl-err" hidden></p>
+    <dl class="ax-facts dcl-facts"></dl>
+    <ul class="dcl-notes" style="padding-left:20px;margin:10px 0 0;font-size:14px"></ul>
+    <div class="ax-scroll" style="margin-top:10px"><table class="dcl-prev"></table></div>
+    <p class="ax-help dcl-more"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <label>Separator in the download <select class="dcl-osep"><option value=",">Comma (CSV)</option><option value=";">Semicolon</option><option value="tab">Tab (TSV)</option><option value="|">Pipe</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small dcl-dl">Download clean CSV</button>
+      <button type="button" class="btn secondary small dcl-copy">Copy as text</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .dcl-steps li { margin: 6px 0; font-size: 14px; }
+  .dcl-steps button { font: inherit; font-size: 13px; padding: 4px 8px; margin-left: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 32px; }
+  .dcl-cols label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .dcl-prev th, .dcl-prev td { white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  .dcl-opt[hidden], .dcl-mval[hidden] { display: none; }
+</style>
+
+<script>
+  import { parseCsv } from '../../lib/convert/table';
+  import { run, toText, withHeader, type Step, type Table } from '../../lib/gaps/data-cleaner';
+  const root = document.querySelector('.dcl') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector(c) as T;
+  const EX = 'name,city,joined,score\n  Asha  Rao ,delhi,31/01/2026,10\nBen,TORONTO,02/03/2026,NA\n,,,\n  Asha  Rao ,delhi,31/01/2026,10\nCy,,5 Mar 2026,20';
+  const HELP: Record<string, string> = {
+    trim: 'Removes spaces at the start and end of cells.', blank: 'Removes rows where every cell is empty.',
+    dedupe: 'Keeps the first copy of rows that repeat. Tick columns to compare only those.', case: 'Changes capital letters in the ticked columns.',
+    dates: 'Turns dates such as 31/01/2026 or 5 Mar 2026 into 2026-01-31. Dates like 02/03/2026 could be 2 March or 3 February, so choose the order.',
+    missing: 'Empty cells and NA, N/A, NaN, null, None, #N/A, ?, - and . count as missing.', split: 'Cuts one column into several at a separator, such as a comma or a space.',
+    transpose: 'Turns rows into columns and columns into rows.', rename: 'Gives a column a new name.', move: 'Moves a column one place.', delete: 'Removes the ticked columns.',
+  };
+  let steps: Step[] = [];
+  let base: Table = [];
+  let cur: Table = [];
+  const mk = (tag: string, text = '') => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+
+  const parse = () => {
+    const txt = q<HTMLTextAreaElement>('.dcl-in').value;
+    base = txt.trim() ? withHeader(trimEnd(parseCsv(txt)), q<HTMLInputElement>('.dcl-hdr').checked) : [];
+  };
+  const trimEnd = (t: Table) => { const r = t.slice(); while (r.length > 1 && r[r.length - 1].every((c) => c.trim() === '')) r.pop(); return r; };
+  const colNames = () => (cur[0] || []);
+  const fillCols = () => {
+    const names = colNames(), box = q('.dcl-cols'); box.innerHTML = '';
+    for (const n of names) { const l = mk('label'); const c = mk('input') as HTMLInputElement; c.type = 'checkbox'; c.value = n; l.append(c, document.createTextNode(n)); box.append(l); }
+    const s = q<HTMLSelectElement>('.dcl-col1'); s.innerHTML = '';
+    for (const n of names) { const o = mk('option', n) as HTMLOptionElement; o.value = n; s.append(o); }
+  };
+  const showOpts = () => {
+    const t = q<HTMLSelectElement>('.dcl-type').value;
+    root.querySelectorAll<HTMLElement>('.dcl-opt').forEach((e) => { e.hidden = !e.dataset.for!.split(',').includes(t); });
+    q('.dcl-help').textContent = HELP[t] || '';
+    q('.dcl-mval').hidden = !(t === 'missing' && q<HTMLSelectElement>('.dcl-mmode').value === 'value');
+  };
+
+  const label = (s: Step) => {
+    const c = s.cols && s.cols.length ? ' (' + s.cols.join(', ') + ')' : '';
+    return ({ trim: 'Trim spaces', blank: 'Remove blank rows', dedupe: 'Remove duplicates', case: 'Fix case ' + (s.mode || ''), dates: 'Dates to YYYY-MM-DD', missing: 'Missing values: ' + s.mode, split: 'Split on "' + s.sep + '"', transpose: 'Transpose', rename: 'Rename to "' + s.value + '"', move: 'Move ' + s.mode, delete: 'Delete' } as Record<string, string>)[s.type] + c + (['split', 'rename', 'move'].includes(s.type) && s.cols ? ' [' + s.cols[0] + ']' : '');
+  };
+  const drawSteps = () => {
+    const ol = q('.dcl-steps'); ol.innerHTML = '';
+    steps.forEach((s, i) => {
+      const li = mk('li', label(s));
+      const mkb = (t: string, f: () => void, aria: string) => { const b = mk('button', t) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', aria); b.addEventListener('click', f); li.append(b); };
+      if (i > 0) mkb('Up', () => { [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]]; update(); }, 'Move step up');
+      if (i < steps.length - 1) mkb('Down', () => { [steps[i + 1], steps[i]] = [steps[i], steps[i + 1]]; update(); }, 'Move step down');
+      mkb('Remove', () => { steps.splice(i, 1); update(); }, 'Remove step');
+      ol.append(li);
+    });
+  };
+
+  const update = () => {
+    parse();
+    const err = q('.dcl-err'); err.hidden = true;
+    const res = run(base, steps); cur = res.table;
+    // column lists follow the table as it stands after all steps
+    const keepChecked = new Set([...root.querySelectorAll<HTMLInputElement>('.dcl-cols input:checked')].map((c) => c.value));
+    fillCols(); root.querySelectorAll<HTMLInputElement>('.dcl-cols input').forEach((c) => { c.checked = keepChecked.has(c.value); });
+    drawSteps();
+    const facts = q('.dcl-facts'); facts.innerHTML = '';
+    const f = (k: string, v: string) => { const d = mk('div'); d.append(mk('dt', k), mk('dd', v)); facts.append(d); };
+    f('Rows before', Math.max(0, base.length - 1).toLocaleString('en')); f('Rows now', Math.max(0, cur.length - 1).toLocaleString('en'));
+    f('Columns before', String(base[0]?.length ?? 0)); f('Columns now', String(cur[0]?.length ?? 0));
+    const ul = q('.dcl-notes'); ul.innerHTML = '';
+    if (!steps.length) ul.append(mk('li', base.length ? 'Add a step above and it is applied here.' : 'Paste or open some data to start.'));
+    for (const n of res.notes) ul.append(mk('li', n));
+    const tb = q<HTMLTableElement>('.dcl-prev'); tb.innerHTML = '';
+    if (cur.length) {
+      const hr = tb.createTHead().insertRow(); for (const h of cur[0]) hr.append(mk('th', h));
+      const b = tb.createTBody(); for (const r of cur.slice(1, 31)) { const tr = b.insertRow(); for (const c of r) tr.insertCell().textContent = c; }
+    }
+    q('.dcl-more').textContent = cur.length > 31 ? `Showing the first 30 of ${(cur.length - 1).toLocaleString('en')} rows. The download has them all.` : '';
+  };
+
+  const val = (c: string) => q<HTMLInputElement>(c);
+  q('.dcl-add').addEventListener('click', () => {
+    const type = q<HTMLSelectElement>('.dcl-type').value as Step['type'];
+    const checked = [...root.querySelectorAll<HTMLInputElement>('.dcl-cols input:checked')].map((c) => c.value);
+    const one = q<HTMLSelectElement>('.dcl-col1').value;
+    const s: Step = { type };
+    if (['trim', 'dedupe', 'case', 'dates', 'missing', 'delete'].includes(type)) s.cols = checked;
+    if (['split', 'rename', 'move'].includes(type)) s.cols = [one];
+    if (type === 'trim') s.collapse = val('.dcl-collapse').checked;
+    if (type === 'case') s.mode = q<HTMLSelectElement>('.dcl-case').value;
+    if (type === 'dates') s.mode = q<HTMLSelectElement>('.dcl-dmode').value;
+    if (type === 'missing') { s.mode = q<HTMLSelectElement>('.dcl-mmode').value; s.value = val('.dcl-mvalue').value; }
+    if (type === 'split') { s.sep = val('.dcl-sep').value; s.keep = val('.dcl-keep').checked; }
+    if (type === 'rename') s.value = val('.dcl-newname').value;
+    if (type === 'move') s.mode = q<HTMLSelectElement>('.dcl-dir').value;
+    if (type === 'delete' && !checked.length) { const e = q('.dcl-err'); e.textContent = 'Tick the columns to delete first.'; e.hidden = false; return; }
+    steps.push(s); update();
+  });
+  q('.dcl-type').addEventListener('input', showOpts);
+  q('.dcl-mmode').addEventListener('input', showOpts);
+  q('.dcl-in').addEventListener('input', () => { steps = []; update(); });
+  q('.dcl-hdr').addEventListener('change', () => { steps = []; update(); });
+  q('.dcl-ex').addEventListener('click', () => { q<HTMLTextAreaElement>('.dcl-in').value = EX; steps = []; update(); });
+  const osep = () => (q<HTMLSelectElement>('.dcl-osep').value === 'tab' ? '\t' : q<HTMLSelectElement>('.dcl-osep').value);
+  const out = () => toText(cur, osep());
+  q('.dcl-dl').addEventListener('click', () => {
+    if (!cur.length) return;
+    const sep = osep();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out()], { type: 'text/csv' })); a.download = sep === '\t' ? 'clean.tsv' : 'clean.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  q('.dcl-copy').addEventListener('click', (e) => { navigator.clipboard?.writeText(out()); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy as text'), 1500); });
+  showOpts(); update();
+</script>

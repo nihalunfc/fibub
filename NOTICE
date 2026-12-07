@@ -80,3 +80,6 @@ backup when the browser has no built-in barcode reader.
 The baby growth tool uses the L, M and S values of the World Health Organization Child Growth Standards
 (2006), birth to 24 months (https://www.who.int/tools/child-growth-standards/standards), copied unchanged
 into src/lib/everyday/whogrowth.ts.
+
+The phone number checker uses libphonenumber-js (MIT licence, by Nikolay Kuchumov and contributors),
+built on Google's open libphonenumber metadata (Apache License 2.0).
