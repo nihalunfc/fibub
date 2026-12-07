@@ -1,0 +1,212 @@
+---
+// #T1296 Cluster heatmap: a labelled matrix, optional log2 and z-score, hierarchical clustering of rows and columns, k-means colours.
+import '../../styles/astro.css';
+const example = "Gene\tCtrl_1\tCtrl_2\tCtrl_3\tDrugA_1\tDrugA_2\tDrugA_3\tDrugB_1\tDrugB_2\tDrugB_3\nGAPDH\t109\t112\t130\t439\t493\t501\t133\t143\t115\nACTB\t128\t88\t122\t108\t130\t133\t819\t723\t697\nMYC\t4632\t2573\t4447\t1098\t872\t998\t1243\t1019\t1174\nTP53\t153\t126\t112\t22\t27\t35\t98\t164\t137\nCDK1\t304\t322\t229\t265\t276\t304\t222\t264\t373\nCCNB1\t545\t558\t621\t2576\t1559\t2427\t387\t707\t353\nIL6\t283\t288\t217\t268\t268\t338\t1591\t1647\t1999\nTNF\t746\t1052\t1242\t331\t219\t185\t256\t208\t211\nCXCL8\t198\t323\t321\t68\t66\t63\t310\t297\t202\nFOS\t131\t174\t123\t129\t129\t143\t144\t155\t123\nJUN\t1155\t1148\t1140\t6118\t4386\t4350\t1252\t852\t960\nEGR1\t495\t627\t494\t495\t618\t672\t2994\t3283\t2496\nBAX\t1933\t2109\t2277\t524\t604\t669\t444\t432\t549\nBCL2\t1196\t871\t1112\t333\t241\t246\t891\t1069\t1096\nCASP3\t428\t583\t442\t680\t530\t314\t408\t657\t533\nSOD2\t152\t136\t127\t494\t490\t589\t91\t113\t129\nHMOX1\t118\t133\t137\t104\t168\t80\t930\t718\t925\nNQO1\t1076\t1618\t870\t245\t200\t259\t216\t324\t257\nVEGFA\t1437\t1929\t2146\t382\t524\t433\t1979\t2044\t2122\nHIF1A\t1503\t904\t982\t1087\t941\t804\t1114\t763\t841\nMKI67\t401\t443\t437\t2057\t2271\t2583\t460\t505\t530\nPCNA\t129\t118\t153\t168\t122\t119\t754\t726\t685\nTOP2A\t938\t967\t1196\t191\t266\t233\t258\t290\t269\nAURKB\t379\t556\t416\t122\t145\t127\t575\t418\t696";
+---
+<div class="tool-ui ax ch">
+  <div class="ax-card">
+    <h2>Data</h2>
+    <label>A matrix with column names in the first row and a row name in the first column (for example genes down the side and samples across). Paste or type it here.
+      <textarea class="ch-data" rows="8" spellcheck="false" wrap="off">{example}</textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small ch-open">Open a file</button>
+      <input type="file" class="ch-in" hidden />
+      <span class="ax-help ch-limit" style="margin:0"></span>
+    </div>
+    <p class="ax-help ch-file-note" hidden></p>
+    <p class="ax-err ch-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Settings</h2>
+    <div class="ax-grid">
+      <label>Transform <select class="ch-log"><option value="0">None</option><option value="1" selected>log2(x + 1)</option></select></label>
+      <label>Scale <select class="ch-scale"><option value="none">None</option><option value="row" selected>Z-score each row</option><option value="col">Z-score each column</option></select></label>
+      <label>Distance <select class="ch-metric"><option value="euclidean">Euclidean</option><option value="correlation">Pearson (1 - r)</option><option value="manhattan">Manhattan</option></select></label>
+      <label>Linkage <select class="ch-link"><option value="average">Average</option><option value="complete">Complete</option><option value="single">Single</option><option value="ward">Ward</option></select></label>
+      <label>Colours <select class="ch-pal"><option value="auto">Automatic</option><option value="diverging">Blue-white-red</option><option value="viridis">Dark purple to yellow</option><option value="greys">Greys</option></select></label>
+      <label>Clip colours at (blank = full range) <input class="ch-clip" inputmode="decimal" placeholder="e.g. 2" /></label>
+      <label>Colour rows by k-means (0 = off) <input class="ch-kr" type="number" min="0" max="12" value="0" /></label>
+      <label>Colour columns by k-means (0 = off) <input class="ch-kc" type="number" min="0" max="12" value="0" /></label>
+      <label>Keep only this many most variable rows (blank = all) <input class="ch-top" inputmode="numeric" placeholder="e.g. 500" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="ch-crow" checked /> Cluster rows</label>
+      <label class="ax-check"><input type="checkbox" class="ch-ccol" checked /> Cluster columns</label>
+    </div>
+    <p class="ax-help ch-explain"></p>
+  </div>
+
+  <div class="ax-card ch-out">
+    <h2>Heatmap</h2>
+    <p class="ax-big ch-big" aria-live="polite"></p>
+    <p class="ax-help ch-sub"></p>
+    <div class="ch-paper"><canvas class="ch-fig" role="img" aria-label="Clustered heatmap with dendrograms"></canvas></div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary" data-f="svg">SVG</button>
+      <button type="button" class="btn secondary" data-f="png">PNG 300 dpi</button>
+      <button type="button" class="btn secondary" data-f="csv">Re-ordered matrix CSV</button>
+      <button type="button" class="btn secondary" data-f="copy">Copy matrix</button>
+    </div>
+    <p class="ax-help">Rows and columns follow the dendrogram order, so the CSV lists them exactly as in the picture. Cells that were blank are filled with their row's mean for clustering and drawn as shown in the grey.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .ch .ch-paper { background: #fff; border: 1px solid var(--line, #ccc); max-width: 100%; overflow: hidden; }
+  .ch .ch-paper canvas { display: block; width: 100%; height: auto; }
+  html.red-mode .ch .ch-paper { background: #000; }
+  .ch .dl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .ch .dl-l { font-size: 13px; color: var(--muted); }
+</style>
+
+<script>
+  import { parseTable, num } from '../../lib/sci/num';
+  import * as H from '../../lib/sci/cluster-heatmap';
+  import { layoutHeat, drawHeat, type HeatSpec } from '../../lib/sci/cluster-heatmap-draw';
+  import { canvasPainter, svgPainter, pngWithDpi } from '../../lib/sci/plot';
+  import { save } from '../../lib/report';
+  import { readDataFile, limitText, ACCEPT } from '../../lib/datafile';
+
+  const root = document.querySelector<HTMLElement>('.ch')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  const err = q('.ch-err'), fig = q<HTMLCanvasElement>('.ch-fig');
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const chk = (c: string) => q<HTMLInputElement>(c).checked;
+  const redOn = () => document.documentElement.classList.contains('red-mode');
+  let spec: HeatSpec | null = null;
+  let result: { rowNames: string[]; colNames: string[]; M: number[][]; ro: number[]; co: number[]; rg?: number[] } | null = null;
+
+  function readMatrix() {
+    const t = parseTable(q<HTMLTextAreaElement>('.ch-data').value);
+    if (t.length < 3) throw new Error('Paste a header row and at least 2 rows of numbers. The first column holds the row names.');
+    const colNames = t[0].slice(1).map((s, i) => s || `Column ${i + 1}`);
+    let rowNames: string[] = []; let M: number[][] = [];
+    for (const r of t.slice(1)) { rowNames.push(r[0] || `Row ${rowNames.length + 1}`); M.push(colNames.map((_, j) => num(r[j + 1]))); }
+    // drop columns and rows with no numbers at all
+    const goodC = colNames.map((_, j) => M.some((r) => Number.isFinite(r[j])));
+    const goodR = M.map((r) => r.some(Number.isFinite));
+    const dropped = goodC.filter((g) => !g).length + goodR.filter((g) => !g).length;
+    M = M.filter((_, i) => goodR[i]).map((r) => r.filter((_, j) => goodC[j])); rowNames = rowNames.filter((_, i) => goodR[i]);
+    const cn = colNames.filter((_, j) => goodC[j]);
+    if (M.length < 2 || cn.length < 2) throw new Error('Need at least 2 rows and 2 columns with numbers.');
+    if (cn.length > 500) throw new Error(`That is ${cn.length} columns; the page takes up to 500.`);
+    return { rowNames, colNames: cn, M, dropped };
+  }
+
+  function run() {
+    err.hidden = true;
+    try {
+      let { rowNames, colNames, M, dropped } = readMatrix();
+      const notes: string[] = [];
+      if (dropped) notes.push(`${dropped} empty row or column left out.`);
+      // most variable rows
+      const topN = Number(val('.ch-top'));
+      if (val('.ch-top').trim() && Number.isFinite(topN) && topN >= 2 && topN < M.length) {
+        const v = M.map((r) => { const ok = r.filter(Number.isFinite), mu = ok.reduce((a, b) => a + b, 0) / ok.length; return ok.reduce((a, b) => a + (b - mu) ** 2, 0) / Math.max(1, ok.length - 1); });
+        const keep = v.map((x, i) => i).sort((a, b) => v[b] - v[a]).slice(0, topN).sort((a, b) => a - b);
+        notes.push(`Kept the ${topN} most variable rows of ${M.length}.`);
+        M = keep.map((i) => M[i]); rowNames = keep.map((i) => rowNames[i]);
+      }
+      if (M.length > 1500) throw new Error(`That is ${M.length} rows. Clustering all of them would be slow; type a number under "Keep only this many most variable rows" (for example 500).`);
+      const blanks = M.reduce((a, r) => a + r.filter((x) => !Number.isFinite(x)).length, 0);
+      const mask = M.map((r) => r.map((x) => !Number.isFinite(x)));
+      if (val('.ch-log') === '1') {
+        const bad = M.some((r) => r.some((x) => Number.isFinite(x) && x < -1));
+        if (bad) throw new Error('log2(x + 1) needs values of -1 or more. Choose "None" for the transform, or fix negative values.');
+        M = H.log2Transform(M, 1);
+      }
+      const sc = val('.ch-scale') as H.Scale;
+      if (sc !== 'none') M = H.zScore(M, sc);
+      const filled = H.fillBlanks(M).M;
+      let metric = val('.ch-metric') as H.Metric; const link = val('.ch-link') as H.Linkage;
+      if (link === 'ward' && metric !== 'euclidean') { metric = 'euclidean'; notes.push('Ward linkage needs Euclidean distances, so Euclidean was used.'); }
+      if (metric === 'correlation' && sc === 'row') notes.push('Note: with row z-scores, Pearson and Euclidean distances rank rows the same way.');
+      const nr = M.length, nc = colNames.length;
+      const cr = chk('.ch-crow'), cc = chk('.ch-ccol');
+      let ro = Array.from({ length: nr }, (_, i) => i), co = Array.from({ length: nc }, (_, j) => j), rseg, cseg;
+      if (cr) { const Z = H.linkage(filled, metric, link); const t = H.tree(Z, nr); ro = H.leafOrder(t); rseg = H.dendrogramSegments(t, ro); }
+      if (cc) { const Z = H.linkage(H.transpose(filled), metric, link); const t = H.tree(Z, nc); co = H.leafOrder(t); cseg = H.dendrogramSegments(t, co); }
+      const kr = Math.min(12, Math.max(0, Math.round(Number(val('.ch-kr')) || 0))), kc = Math.min(12, Math.max(0, Math.round(Number(val('.ch-kc')) || 0)));
+      const rg = kr >= 2 ? H.kmeans(filled, kr) : undefined, cg = kc >= 2 ? H.kmeans(H.transpose(filled), kc) : undefined;
+      // colours
+      let pal = val('.ch-pal') as H.Palette | 'auto'; if (pal === 'auto') pal = sc !== 'none' ? 'diverging' : 'viridis';
+      let lo = Infinity, hi = -Infinity; for (const r of M) for (const v of r) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+      const clip = Number(val('.ch-clip')); if (val('.ch-clip').trim() && clip > 0) { if (pal === 'diverging') { lo = -clip; hi = clip; } else { lo = Math.max(lo, -clip * 0 + lo); hi = Math.min(hi, clip); } }
+      if (pal === 'diverging') { const m = Math.max(Math.abs(lo), Math.abs(hi)) || 1; lo = -m; hi = m; }
+      const red = redOn();
+      const colorFn = (v: number) => (red ? (Number.isFinite(v) ? `#${Math.round(25 + 130 * Math.max(0, Math.min(1, pal === 'diverging' ? Math.abs(v) / (hi || 1) : (v - lo) / (hi - lo || 1)))).toString(16).padStart(2, '0')}0000` : '#1a0000') : H.colorFor(v, lo, hi, pal as H.Palette));
+      spec = {
+        rows: ro.map((i) => rowNames[i]), cols: co.map((j) => colNames[j]),
+        values: ro.map((i) => co.map((j) => (mask[i][j] ? NaN : M[i][j]))),
+        fill: (v) => colorFn(v), rowDend: rseg, colDend: cseg,
+        rowGroups: rg && ro.map((i) => rg[i]), colGroups: cg && co.map((j) => cg[j]),
+        legend: { lo, hi, label: (val('.ch-log') === '1' ? 'log2(x + 1)' : 'value') + (sc === 'row' ? ', row z-score' : sc === 'col' ? ', column z-score' : ''), color: colorFn },
+        width: 760, font: 11, ink0: red ? '#a30000' : '#000000', muted: red ? '#6e0000' : '#555555', bg: red ? '#000000' : '#ffffff',
+      };
+      result = { rowNames: ro.map((i) => rowNames[i]), colNames: co.map((j) => colNames[j]), M: ro.map((i) => co.map((j) => M[i][j])), ro, co, rg: rg && ro.map((i) => rg[i]) };
+      q('.ch-big').textContent = `${nr} rows by ${nc} columns, ${link} linkage, ${metric === 'correlation' ? '1 - Pearson r' : metric} distance`;
+      q('.ch-sub').textContent = [blanks ? `${blanks} blank cell${blanks > 1 ? 's' : ''} filled with the row mean for clustering.` : '', ...notes].filter(Boolean).join(' ');
+      q('.ch-explain').textContent = `${link === 'ward' ? 'Ward joins the pair of groups that adds the least spread.' : link === 'average' ? 'Average linkage joins groups by the mean distance between their members.' : link === 'complete' ? 'Complete linkage uses the farthest members, giving compact groups.' : 'Single linkage uses the nearest members; it can chain groups together.'}`;
+      root.querySelectorAll('.ch-out').forEach((el) => ((el as HTMLElement).hidden = false));
+      draw();
+    } catch (e) {
+      spec = null; result = null; err.textContent = (e as Error).message; err.hidden = false;
+      root.querySelectorAll('.ch-out').forEach((el) => ((el as HTMLElement).hidden = true));
+    }
+  }
+
+  function draw() {
+    if (!spec) return;
+    const dims = layoutHeat(spec, svgPainter(1, 1, FAMILY).measure);
+    const cssW = fig.parentElement!.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1), s = cssW / dims.w;
+    fig.width = Math.round(cssW * dpr); fig.height = Math.round(dims.h * s * dpr);
+    const ctx = fig.getContext('2d')!; ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    drawHeat(canvasPainter(ctx, FAMILY), spec, dims);
+  }
+
+  const csvText = () => H.orderedCsv(result!.rowNames, result!.colNames, result!.M, result!.rowNames.map((_, i) => i), result!.colNames.map((_, j) => j), result!.rg ? { name: 'kmeans_group', v: result!.rg } : undefined);
+  async function download(f: string) {
+    if (!result || !spec) return;
+    if (f === 'csv') { save(new Blob([csvText()], { type: 'text/csv' }), 'clustered-matrix.csv', 'text/csv'); return; }
+    if (f === 'copy') { try { await navigator.clipboard.writeText(csvText().replace(/,/g, '\t')); q('.ch-sub').textContent = 'Copied. Paste it into a spreadsheet.'; } catch { q('.ch-sub').textContent = 'Your browser blocked copying. Use the CSV.'; } return; }
+    // Always the plain black-on-white figure, even in red-light mode.
+    const s: HeatSpec = { ...spec, ink0: '#000000', muted: '#555555', bg: '#ffffff' };
+    const pal = (val('.ch-pal') as string);
+    const sc = val('.ch-scale'), P0 = pal === 'auto' ? (sc !== 'none' ? 'diverging' : 'viridis') : pal;
+    const lg = spec.legend!; s.fill = (v) => H.colorFor(v, lg.lo, lg.hi, P0 as H.Palette); s.legend = { ...lg, color: s.fill };
+    const dims = layoutHeat(s, svgPainter(1, 1, FAMILY).measure);
+    if (f === 'svg') { const P = svgPainter(dims.w, dims.h, FAMILY); drawHeat(P, s, dims); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'cluster-heatmap.svg', 'image/svg+xml'); return; }
+    const k = 300 / 96, cv = document.createElement('canvas'); cv.width = Math.round(dims.w * k); cv.height = Math.round(dims.h * k);
+    if (cv.width * cv.height > 150e6) { err.textContent = 'This figure is too big for a 300 dpi PNG here. Use the SVG.'; err.hidden = false; return; }
+    const ctx = cv.getContext('2d')!; ctx.setTransform(k, 0, 0, k, 0, 0); drawHeat(canvasPainter(ctx, FAMILY), s, dims);
+    const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+    if (!blob) { err.textContent = 'This browser could not make an image that large. Use the SVG.'; err.hidden = false; return; }
+    save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), 300), 'cluster-heatmap-300dpi.png', 'image/png');
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 300); };
+  q('.ch-data').addEventListener('input', later);
+  root.querySelectorAll('.ax-card:nth-child(2) input:not([type=checkbox])').forEach((el) => el.addEventListener('input', later));
+  root.querySelectorAll('.ax-card:nth-child(2) select, .ax-card:nth-child(2) input[type=checkbox]').forEach((el) => el.addEventListener('change', run));
+  root.querySelectorAll<HTMLButtonElement>('.dl button').forEach((b) => b.addEventListener('click', () => download(b.dataset.f!)));
+  const LIMITS = { maxBytes: 10e6, maxCols: 500, maxRows: 20000 };
+  q('.ch-limit').textContent = limitText(LIMITS);
+  const fileIn = q<HTMLInputElement>('.ch-in'); fileIn.accept = ACCEPT;
+  async function openFile(f: File) {
+    const note = q('.ch-file-note');
+    try { const r = await readDataFile(f, LIMITS); q<HTMLTextAreaElement>('.ch-data').value = r.text; note.textContent = `Opened ${f.name}: ${r.rows.toLocaleString('en')} rows and ${r.cols} columns. ${r.notes.join(' ')}`.trim(); note.hidden = false; run(); }
+    catch (e) { err.textContent = (e as Error).message; err.hidden = false; note.hidden = true; }
+  }
+  q('.ch-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => { const f = fileIn.files?.[0]; fileIn.value = ''; if (f) openFile(f); });
+  const box = q('.ch-data');
+  box.addEventListener('dragover', (e) => { if ((e as DragEvent).dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  box.addEventListener('drop', (e) => { const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) { e.preventDefault(); openFile(f); } });
+  let rw = 0;
+  new ResizeObserver(() => { const w = fig.parentElement!.clientWidth; if (w !== rw) { rw = w; draw(); } }).observe(fig.parentElement!);
+  new MutationObserver(run).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  run();
+</script>
