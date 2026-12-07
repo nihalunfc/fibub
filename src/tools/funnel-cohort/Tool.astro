@@ -1,0 +1,193 @@
+---
+// #T1450 Funnel and cohorts
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax fc">
+  <div class="ax-card">
+    <div class="ax-seg" role="group" aria-label="Mode">
+      <button type="button" class="fc-m" data-m="funnel" aria-pressed="true">Funnel</button>
+      <button type="button" class="fc-m" data-m="cohort" aria-pressed="false">Cohorts</button>
+    </div>
+  </div>
+
+  <section class="fc-funnel">
+    <div class="ax-card">
+      <h2>Your steps</h2>
+      <div class="ax-grid">
+        <label>Where do the counts come from?
+          <select class="fc-src"><option value="typed">I type step names and counts</option><option value="events">A file with one row per user and event</option></select>
+        </label>
+      </div>
+      <div class="fc-typed" style="margin-top:10px">
+        <label>One step per line: name, then the number of people
+          <textarea class="fc-steps" rows="6" spellcheck="false">Visited the site, 1000&#10;Signed up, 300&#10;Started a trial, 120&#10;Paid, 36</textarea>
+        </label>
+      </div>
+      <div class="fc-events" hidden style="margin-top:10px">
+        <label>Paste CSV or TSV (user id and event name columns), or open a file
+          <textarea class="fc-ev" rows="6" spellcheck="false"></textarea>
+        </label>
+        <DataFile target=".fc-ev" maxMB={15} maxCols={30} maxRows={200000} label="Open a CSV or Excel file" />
+        <div class="ax-grid" style="margin-top:10px">
+          <label>User id column <select class="fc-eu"></select></label>
+          <label>Event column <select class="fc-ee"></select></label>
+          <label>Steps in this order (optional, comma separated)<input class="fc-eo" placeholder="visit, signup, pay" /></label>
+        </div>
+        <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="fc-strict" checked /> A person only counts at a step if they did every earlier step</label>
+        <p class="ax-help">Without an order, steps follow the first time each event appears in the file. The first row must be column names.</p>
+      </div>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small fc-fex">Load the events example</button></div>
+    </div>
+    <div class="ax-card" aria-live="polite">
+      <h2>Conversion</h2>
+      <p class="ax-err fc-ferr" hidden></p>
+      <p class="fc-fsay ax-big" style="font-size:18px"></p>
+      <canvas class="ax-fig fc-chart" style="margin-top:10px"></canvas>
+      <div class="ax-scroll" style="margin-top:10px"><table class="fc-ftab"></table></div>
+      <p class="ax-help">Step conversion is the share of the step before that reached this step. Overall is the share of the first step. Drop-off is who was lost on the way.</p>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small fc-fcopy">Copy table</button></div>
+    </div>
+  </section>
+
+  <section class="fc-cohort" hidden>
+    <div class="ax-card">
+      <h2>Your activity file</h2>
+      <label>Paste CSV or TSV with a user id, a signup date and an activity date on each row, or open a file
+        <textarea class="fc-cin" rows="6" spellcheck="false"></textarea>
+      </label>
+      <DataFile target=".fc-cin" maxMB={15} maxCols={30} maxRows={200000} label="Open a CSV or Excel file" />
+      <div class="ax-grid" style="margin-top:10px">
+        <label>User id <select class="fc-cu"></select></label>
+        <label>Signup date <select class="fc-cs"></select></label>
+        <label>Activity date <select class="fc-ca"></select></label>
+        <label>Group by <select class="fc-unit"><option value="month">Signup month</option><option value="week">Signup week (Monday)</option></select></label>
+        <label>Dates like 03/04/2026 are <select class="fc-ord"><option value="dmy">Day first (3 April)</option><option value="mdy">Month first (4 March)</option></select></label>
+      </div>
+      <p class="ax-help">The first row must be column names. Dates written 2026-04-03 are always read year first. One person may have many rows; their earliest signup date is used.</p>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small fc-cex">Load the example</button></div>
+    </div>
+    <div class="ax-card" aria-live="polite">
+      <h2>Retention by cohort</h2>
+      <p class="ax-err fc-cerr" hidden></p>
+      <p class="ax-help fc-csay" style="margin-top:0"></p>
+      <div class="ax-scroll"><table class="fc-ctab"></table></div>
+      <p class="ax-help">Each row is the people who signed up in that month or week. A cell is the share of them active in that period after signup (month 0 is the signup period itself). Darker means more people came back. Blank cells have not happened yet in your data.</p>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small fc-ccopy">Copy table</button></div>
+    </div>
+  </section>
+  <p class="ax-help">Your files are read in this page only and never uploaded.</p>
+</div>
+
+<style is:inline>
+  .fc section[hidden], .fc [hidden] { display: none; }
+  .fc section { display: grid; gap: 14px; }
+  .fc-ctab td.h { text-align: right; min-width: 56px; }
+  .fc-ctab td.n { color: var(--muted); }
+  .fc textarea[hidden] { display: none; }
+</style>
+
+<script>
+  import { parseCsv } from '../../lib/convert/table';
+  import { parseSteps, funnel, biggestDrop, fromEvents, cohorts, pc, type FunnelRow } from '../../lib/gaps/funnel-cohort';
+  const root = document.querySelector('.fc') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector(c) as T;
+  const mk = (tag: string, text = '') => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+  const FEX = 'user,event\nu1,visit\nu2,visit\nu3,visit\nu4,visit\nu5,visit\nu1,signup\nu2,signup\nu3,signup\nu4,signup\nu1,trial\nu2,trial\nu1,paid';
+  const CEX = 'user,signup,active\nu1,2026-01-05,2026-01-05\nu1,2026-01-05,2026-02-10\nu2,2026-01-20,2026-03-01\nu3,2026-02-02,2026-02-02\nu3,2026-02-02,2026-03-05\nu4,2026-02-15,2026-02-20';
+  const table = (txt: string) => { const t = parseCsv(txt).filter((r) => r.some((c) => c.trim() !== '')); return t; };
+  const cols = (sel: HTMLSelectElement, head: string[], want: RegExp, fallback: number) => {
+    const old = sel.value; sel.innerHTML = '';
+    head.forEach((h, i) => { const o = mk('option', h || `Column ${i + 1}`) as HTMLOptionElement; o.value = String(i); sel.append(o); });
+    const found = head.findIndex((h) => want.test(h));
+    sel.value = old && +old < head.length ? old : String(found >= 0 ? found : Math.min(fallback, head.length - 1));
+  };
+  let last: FunnelRow[] = [];
+
+  // ---- funnel
+  const chart = (rows: FunnelRow[]) => {
+    const cv = q<HTMLCanvasElement>('.fc-chart'), dpr = window.devicePixelRatio || 1;
+    const W = Math.max(280, cv.parentElement!.clientWidth - 2), rowH = 44, H = rows.length * rowH + 8;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
+    const g = cv.getContext('2d')!; g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+    const cs = getComputedStyle(root), ink = cs.getPropertyValue('--ink').trim() || '#000', acc = cs.getPropertyValue('--accent').trim() || '#06c', muted = cs.getPropertyValue('--muted').trim() || '#666', line = cs.getPropertyValue('--line').trim() || '#ddd';
+    const max = Math.max(1, ...rows.map((r) => r.count));
+    g.font = '13px system-ui, sans-serif'; g.textBaseline = 'middle';
+    rows.forEach((r, i) => {
+      const y = i * rowH + 4, w = (W - 8) * (r.count / max);
+      g.fillStyle = muted; g.textAlign = 'left';
+      let nm = r.name; while (nm.length > 3 && g.measureText(nm).width > W - 8) nm = nm.slice(0, -2);
+      g.fillText(nm === r.name ? nm : nm + '...', 4, y + 8);
+      g.fillStyle = line; g.fillRect(4, y + 20, W - 8, 16);
+      g.fillStyle = acc; g.fillRect(4, y + 20, Math.max(2, w), 16);
+      g.fillStyle = ink; g.font = '600 12px system-ui, sans-serif';
+      const label = r.count.toLocaleString('en') + (r.overall === null ? '' : ` (${pc(r.overall)})`);
+      const tw = g.measureText(label).width;
+      if (w > tw + 14) { g.fillStyle = cs.getPropertyValue('--accent-ink').trim() || '#fff'; g.textAlign = 'right'; g.fillText(label, 4 + w - 6, y + 28); }
+      else { g.textAlign = 'left'; g.fillText(label, 4 + w + 6, y + 28); }
+      g.font = '13px system-ui, sans-serif';
+    });
+  };
+  const fText = (rows: FunnelRow[]) => ['Step\tPeople\tStep conversion\tOverall\tDropped\tDrop-off', ...rows.map((r) => [r.name, r.count, pc(r.step), pc(r.overall), r.drop ?? '', pc(r.dropPct)].join('\t'))].join('\n');
+  const funnelRun = () => {
+    const err = q('.fc-ferr'); err.hidden = true;
+    let steps: { name: string; count: number }[] = [];
+    if (q<HTMLSelectElement>('.fc-src').value === 'typed') steps = parseSteps(q<HTMLTextAreaElement>('.fc-steps').value);
+    else {
+      const t = table(q<HTMLTextAreaElement>('.fc-ev').value);
+      if (t.length) { cols(q('.fc-eu'), t[0], /user|id|person|customer/i, 0); cols(q('.fc-ee'), t[0], /event|step|action|stage/i, 1); }
+      const order = q<HTMLInputElement>('.fc-eo').value.split(',').map((x) => x.trim()).filter(Boolean);
+      steps = t.length > 1 ? fromEvents(t.slice(1), +q<HTMLSelectElement>('.fc-eu').value, +q<HTMLSelectElement>('.fc-ee').value, order, q<HTMLInputElement>('.fc-strict').checked) : [];
+    }
+    const rows = funnel(steps); last = rows;
+    const tb = q<HTMLTableElement>('.fc-ftab'); tb.innerHTML = '';
+    if (rows.length < 2) { q('.fc-fsay').textContent = ''; chart([]); err.textContent = 'Give at least two steps, each with a number of people.'; err.hidden = false; return; }
+    const h = tb.createTHead().insertRow(); for (const x of ['Step', 'People', 'Step conv.', 'Overall', 'Dropped', 'Drop-off']) h.append(mk('th', x));
+    const b = tb.createTBody();
+    for (const r of rows) { const tr = b.insertRow(); [r.name, r.count.toLocaleString('en'), pc(r.step), pc(r.overall), r.drop === null ? '' : r.drop.toLocaleString('en'), pc(r.dropPct)].forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (i) td.className = 'r'; }); }
+    const last2 = rows[rows.length - 1], bd = biggestDrop(rows);
+    q('.fc-fsay').textContent = `${pc(last2.overall)} of the people at "${rows[0].name}" reach "${last2.name}".` + (bd ? ` The biggest loss is at "${bd.name}": ${pc(bd.dropPct)} of the people before it.` : '');
+    if (rows.some((r) => r.warn)) { err.textContent = 'A step has more people than the step before it. Check the counts, or whether people can skip steps.'; err.hidden = false; }
+    chart(rows);
+  };
+  // ---- cohorts
+  let ctext = '';
+  const cohortRun = () => {
+    const err = q('.fc-cerr'); err.hidden = true;
+    const t = table(q<HTMLTextAreaElement>('.fc-cin').value); const tb = q<HTMLTableElement>('.fc-ctab'); tb.innerHTML = ''; q('.fc-csay').textContent = ''; ctext = '';
+    if (t.length < 2) return;
+    cols(q('.fc-cu'), t[0], /user|id|person|customer/i, 0); cols(q('.fc-cs'), t[0], /sign|join|creat|start|register/i, 1); cols(q('.fc-ca'), t[0], /activ|event|seen|login|visit|order|date/i, 2);
+    const c = cohorts(t.slice(1), +q<HTMLSelectElement>('.fc-cu').value, +q<HTMLSelectElement>('.fc-cs').value, +q<HTMLSelectElement>('.fc-ca').value, q<HTMLSelectElement>('.fc-unit').value as 'month' | 'week', q<HTMLSelectElement>('.fc-ord').value as 'dmy' | 'mdy');
+    if (!c.labels.length) { err.textContent = 'No usable rows. Check the columns and the date order.'; err.hidden = false; return; }
+    const unit = q<HTMLSelectElement>('.fc-unit').value;
+    q('.fc-csay').textContent = `${c.users.toLocaleString('en')} people in ${c.labels.length} cohorts.` + (c.skipped ? ` ${c.skipped} rows were skipped because a date or user id could not be read.` : '');
+    const h = tb.createTHead().insertRow(); for (const x of [unit === 'month' ? 'Signup month' : 'Week of', 'People', ...Array.from({ length: c.periods }, (_, j) => `${unit === 'month' ? 'M' : 'W'}${j}`)]) h.append(mk('th', x));
+    const b = tb.createTBody(); const lines: string[] = [];
+    c.labels.forEach((lb, i) => {
+      const tr = b.insertRow(); tr.insertCell().textContent = lb; const sz = tr.insertCell(); sz.textContent = String(c.size[i]); sz.className = 'r';
+      const row = [lb, String(c.size[i])];
+      c.pct[i].forEach((p) => {
+        const td = tr.insertCell(); td.className = 'h'; td.textContent = pc(p, 0); row.push(pc(p, 0));
+        if (p !== null) { td.style.background = `color-mix(in srgb, var(--accent) ${Math.round(p * 80)}%, transparent)`; if (p >= 0.55) td.style.color = 'var(--accent-ink)'; }
+      });
+      lines.push(row.join('\t'));
+    });
+    lines.unshift(['Cohort', 'People', ...Array.from({ length: c.periods }, (_, j) => `${unit === 'month' ? 'M' : 'W'}${j}`)].join('\t')); ctext = lines.join('\n');
+  };
+
+  root.querySelectorAll<HTMLButtonElement>('.fc-m').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll<HTMLButtonElement>('.fc-m').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    q('.fc-funnel').hidden = b.dataset.m !== 'funnel'; q('.fc-cohort').hidden = b.dataset.m !== 'cohort';
+    if (b.dataset.m === 'funnel') funnelRun(); else cohortRun();
+  }));
+  q('.fc-src').addEventListener('input', () => { const ev = q<HTMLSelectElement>('.fc-src').value === 'events'; q('.fc-typed').hidden = ev; q('.fc-events').hidden = !ev; funnelRun(); });
+  for (const s of ['.fc-steps', '.fc-ev', '.fc-eu', '.fc-ee', '.fc-eo', '.fc-strict']) q(s).addEventListener('input', funnelRun);
+  for (const s of ['.fc-cin', '.fc-cu', '.fc-cs', '.fc-ca', '.fc-unit', '.fc-ord']) q(s).addEventListener('input', cohortRun);
+  q('.fc-fex').addEventListener('click', () => { q<HTMLSelectElement>('.fc-src').value = 'events'; q('.fc-typed').hidden = true; q('.fc-events').hidden = false; q<HTMLTextAreaElement>('.fc-ev').value = FEX; q<HTMLInputElement>('.fc-eo').value = ''; funnelRun(); });
+  q('.fc-cex').addEventListener('click', () => { q<HTMLTextAreaElement>('.fc-cin').value = CEX; cohortRun(); });
+  const cp = (e: Event, text: string, back: string) => { navigator.clipboard?.writeText(text); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = back), 1500); };
+  q('.fc-fcopy').addEventListener('click', (e) => cp(e, fText(last), 'Copy table'));
+  q('.fc-ccopy').addEventListener('click', (e) => cp(e, ctext, 'Copy table'));
+  window.addEventListener('resize', () => { if (!q('.fc-funnel').hidden && last.length > 1) chart(last); });
+  funnelRun();
+</script>

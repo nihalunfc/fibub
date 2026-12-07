@@ -1,0 +1,12 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/download-time.ts';
+near(L.transferSeconds(L.toBytes(1, 'GB'), L.toBitsPerSecond(100, 'Mbps'), 0), 80, 1e-9, '1 GB at 100 Mbps, no overhead = 80 s');
+near(L.transferSeconds(L.toBytes(1, 'GB'), L.toBitsPerSecond(100, 'Mbps'), 10), 88.8889, 1e-3, '1 GB at 100 Mbps, 10% overhead');
+near(L.toBitsPerSecond(12.5, 'MB/s'), 100e6, 1e-6, '12.5 MB/s = 100 Mbps');
+near(L.transferSeconds(L.toBytes(1, 'GiB'), L.toBitsPerSecond(1, 'Gbps'), 0), 8.589934592, 1e-9, '1 GiB at 1 Gbps');
+near(L.speedNeededBps(L.toBytes(1, 'GB'), 80, 0), 100e6, 1e-3, 'speed needed 1 GB in 80 s');
+near(L.speedNeededBps(L.toBytes(1, 'GB'), 88.8889, 10), 100e6, 100, 'speed needed with 10% overhead');
+eq(L.formatDuration(88.89), '1 minute 29 seconds', 'format 88.89 s');
+eq(L.formatDuration(3725), '1 hour 2 minutes', 'format 3725 s');
+eq(L.formatSpeed(100e6), '100 Mbps', 'format speed');
+ok(Number.isNaN(L.transferSeconds(5, 0, 10)), 'zero speed is NaN');
