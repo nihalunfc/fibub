@@ -1,0 +1,33 @@
+// LSAT RC passage (humanities): ultramarine, the costliest blue. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p66');
+export default {
+  group: 'p66',
+  passage: { title: 'Passage: the blue that cost more than gold', passage: `<p>For several centuries, the most valued blue in European painting was ultramarine, made from lapis lazuli, a deep blue stone mined in only a few places, chiefly in the mountains of what is now Afghanistan. The name means “beyond the sea”, a reference to its journey by caravan and ship to Italian ports. Preparing the pigment was a laborious task. The stone had to be ground and then kneaded in a dough of wax, resin and oil, which was washed repeatedly in a weak alkaline solution. The first washings produced the finest blue and later ones weaker shades, and only a small fraction of the stone became usable colour. Contemporary price lists show the best ultramarine costing more than its weight in gold.</p>
+<p>Such expense gave the colour a role in the arrangement of paintings and contracts alike. Patrons who commissioned altarpieces sometimes wrote into agreements that ultramarine should be supplied in specified quantities, and that it should be used for the most important figures. Painters often applied it to the robes of the Virgin, which were therefore blue in the painting in spite of the plain cloth that she may have worn in life. The convention was probably less a matter of symbolism than of display: a figure in costly blue showed how much a patron had been willing to spend. Where a patron could not afford enough, a painter might use a cheaper blue, azurite, in the underpainting, and add a thin layer of ultramarine on top to give the impression of depth.</p>
+<p>That practice has caused problems for modern conservators. Azurite is a copper mineral that can turn green or darken in some conditions, and a painting that seemed blue when it left the studio may now show patches of dull colour where the underlying layer has altered. Examination under a microscope and chemical analysis of tiny samples can reveal the layers, and have shown that many blues thought to be pure ultramarine are not. These studies have also overturned an assumption that painters rarely saved on blue; the evidence suggests that, when a patron’s money ran out, many did.</p>
+<p>The story of the pigment changed in 1826, when a French society offered a prize for a cheap, synthetic version, and within two years a chemist in Lyon and another in Germany had produced one. The artificial blue was chemically similar to the natural pigment, but because it was made from clay, soda and sulphur, it cost a tiny fraction of the price. Painters welcomed it, and the blue of the nineteenth century, in the work of the Impressionists and in the dyes of laundry, was in part an industrial product. Natural ultramarine is still sold, but for the most part to restorers and to artists who value the slightly uneven glitter that comes from its crystals.</p>` },
+  items: [
+    it('lsat-rdi-991', 2, 'detail', 'According to the passage, the finest blue was obtained from',
+      ['the first washings of the kneaded dough', 'the last washings of the dough', 'azurite', 'the clay and soda used in synthetic versions', 'unground stone'],
+      '<p>Paragraph 1: “The first washings produced the finest blue and later ones weaker shades.” {A}.</p>'),
+    it('lsat-rdi-992', 3, 'detail', 'According to the passage, the artificial blue produced in the 1820s was made from',
+      ['clay, soda and sulphur', 'lapis lazuli ground more finely', 'copper minerals', 'wax, resin and oil only', 'ground gold'],
+      '<p>Paragraph 4 gives the ingredients. {A}. Wax, resin and oil were used in the natural process ({D}).</p>'),
+    it('lsat-rdi-993', 3, 'function', 'The author mentions contracts that specified ultramarine in order to',
+      ['show how the pigment’s cost made it a matter of agreement between patron and painter', 'prove that painters were dishonest', 'argue that blue robes were always symbolic', 'explain how the pigment was washed', 'describe the Afghan mines'],
+      '<p>Paragraph 2 begins with expense giving the colour a role “in the arrangement of paintings and contracts alike”. {A}. The author calls the convention “probably less a matter of symbolism” ({C}).</p>'),
+    it('lsat-rdi-994', 4, 'inference', 'The passage suggests that a modern conservator who finds green patches in a blue robe painted in this period might reasonably suspect that',
+      ['the painter used azurite beneath a thin layer of ultramarine', 'the robe was always intended to be green', 'the painting used synthetic ultramarine', 'the patron supplied extra ultramarine', 'the lapis was poorly ground'],
+      '<p>Paragraph 3: azurite can turn green or darken, and had been used in underpainting. {A}. Synthetic ultramarine did not exist until 1826 ({C}).</p>'),
+    it('lsat-rdi-995', 4, 'inference', 'Which one of the following can most reasonably be inferred from the passage about the Impressionists’ blues?',
+      ['Many of the blues they used were industrially produced rather than made from stone.', 'They used only natural ultramarine.', 'They refused to use blue.', 'Their blues were cheaper than gold because they used azurite.', 'They bought pigment from caravans.'],
+      '<p>Paragraph 4 says the blue of the nineteenth century “was in part an industrial product”, naming the Impressionists. {A}. {B} contradicts that.</p>'),
+    it('lsat-rdi-996', 5, 'author’s view', 'The passage suggests which one of the following about the convention of painting the Virgin’s robes blue?',
+      ['It probably owed as much to display of a patron’s spending as to religious symbolism.', 'It was invented by synthetic-pigment makers.', 'It was required by law.', 'It reflected the cloth that she actually wore.', 'It was abandoned because azurite turned green.'],
+      '<p>Paragraph 2 says the convention was “probably less a matter of symbolism than of display” and that her real cloth was plain. {A}.</p>'),
+    it('lsat-rdi-997', 5, 'application', 'Which one of the following findings would most weaken the passage’s claim that painters often saved on blue when money ran out?',
+      ['Analysis of a large sample of altarpieces from the period finds pure ultramarine in nearly every blue passage, whatever the patron’s wealth.', 'Some paintings contain azurite.', 'Synthetic ultramarine was invented in 1828.', 'Ultramarine was costly.', 'Conservators use microscopes.'],
+      '<p>The claim rests on analyses showing many blues that are not pure ultramarine. A large sample showing pure ultramarine nearly everywhere would count against it. {A}. The other options are consistent with the passage.</p>'),
+  ],
+};

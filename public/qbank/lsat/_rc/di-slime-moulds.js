@@ -1,0 +1,34 @@
+// LSAT RC passage (natural science): slime moulds and problem solving. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p65');
+export default {
+  group: 'p65',
+  passage: { title: 'Passage: the brainless forager', passage: `<p>Physarum polycephalum, a yellow slime mould found on damp forest floors, is neither plant, animal nor fungus. For part of its life it is a single enormous cell, sometimes covering a square metre, with thousands of nuclei sharing one body. It has no nerves and no brain. Yet in the past two decades experiments have shown that it can do things that look like problem solving, and these results have made it a favourite of researchers who study how simple systems can produce complex behaviour.</p>
+<p>The best-known experiment places the mould on a maze of agar, with food at the entrance and at the exit. The mould first spreads through every passage, then withdraws from the dead ends, leaving a single tube along the shortest route. In another study, researchers put oat flakes on a map in positions matching the cities around Tokyo, and let the mould grow among them. Within a day it had built a network of tubes whose layout and efficiency were comparable to those of the region’s rail system, which had been designed by engineers over decades. When the mould’s network was tested by simulated breakdowns of individual links, it was found to withstand them about as well as the railway did.</p>
+<p>The explanation lies in the way the mould moves. Its body is a mesh of tubes through which fluid is pushed by rhythmic contractions. A tube that carries a lot of flow is reinforced and grows wider, while one that carries little shrinks and disappears. The mould needs no overall plan, since each tube responds only to the flow in it, and the flow in turn is determined by where food is found. Mathematical models that follow this rule reproduce the observed networks, and some computer scientists have used them as the basis of routing methods for communication networks.</p>
+<p>The mould also seems to keep a trace of its past. When researchers repeatedly exposed it to unpleasant but harmless conditions, such as a strip of dry air, it learned to cross them without hesitating; and when later exposed again, even after a long rest, it moved at the lower speed that it had shown when it had first met the conditions. Another group found that individual moulds that had learned to ignore a bitter-tasting substance could pass this habituation to others by fusing with them. Some interpret these results as a primitive form of memory, though others point out that a chemical gradient left in the tubes may be enough to explain them.</p>
+<p>Popular accounts sometimes describe the mould as intelligent. Researchers tend to avoid the word, and many stress that what the mould does is better compared with the way a river carves its bed than with the way an animal chooses a path. The more interesting lesson may be that the behaviour we call intelligent can arise from rules much simpler than anyone supposed.</p>` },
+  items: [
+    it('lsat-rdi-981', 2, 'detail', 'According to the passage, in the maze experiment the mould',
+      ['first spread through all passages and then withdrew from dead ends, leaving the shortest route', 'moved directly along the shortest route without exploring', 'died in the dead ends', 'avoided the food at the exit', 'grew only at the entrance'],
+      '<p>Paragraph 2 describes the spread and then the withdrawal. {A}. The mould does not take the direct route ({B}) because it explores everything first.</p>'),
+    it('lsat-rdi-982', 3, 'detail', 'According to the passage, a tube in the mould’s body is reinforced when',
+      ['a lot of fluid flows through it', 'it reaches a dead end', 'the mould is exposed to dry air', 'it is far from food', 'engineers plan it'],
+      '<p>Paragraph 3: “A tube that carries a lot of flow is reinforced and grows wider.” {A}.</p>'),
+    it('lsat-rdi-983', 3, 'function', 'The author mentions the rail system around Tokyo primarily in order to',
+      ['give a comparison showing how efficient the mould’s network was', 'argue that engineers should copy moulds exactly', 'show that moulds can read maps', 'explain how the mould stores memory', 'suggest that rail systems are poorly designed'],
+      '<p>The rail system is the benchmark for the network’s layout, efficiency and resistance to breakdown. {A}. The passage says only that the mould’s network was “comparable” ({D} and {B} go further).</p>'),
+    it('lsat-rdi-984', 4, 'inference', 'It can be inferred that the mould’s network-building does not require',
+      ['any overall plan or central control', 'any food', 'any movement of fluid', 'a body made of tubes', 'a damp environment'],
+      '<p>Paragraph 3 says “The mould needs no overall plan, since each tube responds only to the flow in it.” {A}. The method does depend on food and flow ({B}, {C}).</p>'),
+    it('lsat-rdi-985', 4, 'inference', 'Which one of the following can most reasonably be inferred from the passage about the researchers who question that the mould has memory?',
+      ['They believe that a chemical trace left in the tubes could account for the mould’s changed behaviour.', 'They deny that the mould crossed the dry strip.', 'They think the mould has a brain.', 'They believe habituation cannot be passed on by fusion.', 'They think the experiments were never repeated.'],
+      '<p>Paragraph 4: others say “a chemical gradient left in the tubes may be enough”. {A}. They do not deny the observed behaviour ({B}); they question its interpretation.</p>'),
+    it('lsat-rdi-986', 5, 'application', 'Which one of the following findings would most support the view that the mould’s habituation is a form of memory not explained by a chemical trace in the tubes?',
+      ['A mould whose old tubes were completely cut away and regrown still crossed the dry strip at the lower speed.', 'A mould crossed the dry strip faster when it had been fed.', 'A mould that fused with a naive mould lost its habit.', 'A mould chose different routes in different mazes.', 'A mould moved more slowly in cold air.'],
+      '<p>If the habit survives the removal of the old tubes, a chemical gradient left in them cannot be the only store. {A}. The others do not separate the two explanations.</p>', 'Choosing a finding about behaviour that both explanations predict.'),
+    it('lsat-rdi-987', 5, 'author’s view', 'The author’s final sentence suggests that the main significance of the mould’s behaviour is that',
+      ['complex, apparently intelligent behaviour can arise from very simple rules', 'moulds are more intelligent than animals', 'all intelligence is chemical', 'rivers are alive', 'moulds should be used instead of engineers'],
+      '<p>The last sentence says so directly. {A}. The author compares the mould to a river carving a bed, not to a living river ({D}).</p>'),
+  ],
+};
