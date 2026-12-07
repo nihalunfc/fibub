@@ -1,0 +1,16 @@
+import { near, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/saas-metrics.ts';
+const r = L.compute({ custStart: 100, custNew: 10, custLost: 5, mrrStart: 10000, mrrNew: 1000, mrrExpansion: 500, mrrContraction: 200, mrrChurned: 500, spend: 5000, grossMarginPct: 80 });
+near(r.custEnd, 105, 1e-9, 'customers end');
+near(r.mrrEnd, 10800, 1e-9, 'MRR end');
+near(r.arr, 129600, 1e-9, 'ARR');
+near(r.arpu, 102.857, 0.001, 'ARPU');
+near(r.customerChurn, 0.05, 1e-9, 'customer churn');
+near(r.grossRevenueChurn, 0.07, 1e-9, 'gross revenue churn');
+near(r.netRevenueChurn, 0.02, 1e-9, 'net revenue churn');
+near(r.nrr, 0.98, 1e-9, 'NRR');
+near(r.ltv, 1645.714, 0.001, 'LTV');
+near(r.cac, 500, 1e-9, 'CAC');
+near(r.ltvCac, 3.2914, 0.001, 'LTV:CAC');
+near(r.paybackMonths, 6.076, 0.001, 'payback');
+ok(Number.isNaN(L.compute({ custStart: 100, custNew: 0, custLost: 0, mrrStart: 100, mrrNew: 0, mrrExpansion: 0, mrrContraction: 0, mrrChurned: 0, spend: 10, grossMarginPct: 80 }).ltv), 'no churn gives no LTV');

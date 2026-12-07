@@ -1,0 +1,14 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/screen-size-calculator.ts';
+const d = L.dimsFromRatio(55, 16, 9);
+near(d.w, 47.94, 0.01, '55 inch 16:9 width'); near(d.h, 26.97, 0.01, 'height'); near(d.area, 1293, 1, 'area');
+near(L.ppi(1920, 1080, 24), 91.79, 0.01, '24 inch 1080p ppi');
+near(L.ppi(3840, 2160, 27), 163.18, 0.02, '27 inch 4K ppi');
+eq(L.simplifyRatio(1920, 1080).exact, '16:9', 'simplify 1920x1080');
+eq(L.simplifyRatio(1366, 768).nearest, '16:9', 'nearest of 1366x768');
+eq(L.simplifyRatio(2560, 1080).exact, '64:27', '2560x1080 exact');
+near(L.viewDistance(d.w, 30), 89.46, 0.05, 'SMPTE distance'); near(L.viewDistance(d.w, 40), 65.85, 0.05, 'THX distance');
+const b = L.dimsFromRatio(65, 21, 9);
+ok(L.compare(d, b).areaRatio > 1, 'bigger ultra wide');
+near(L.diagFromResolutionPpi(1920, 1080, 91.79), 24, 0.01, 'diag from ppi');
+near(L.retinaDistance(100), 34.4, 0.2, 'retina distance 100 ppi');

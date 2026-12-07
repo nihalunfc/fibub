@@ -1,0 +1,92 @@
+---
+// #T1413 Email Signature
+---
+<div class="tool-ui es">
+  <section class="panel">
+    <h3>Your details</h3>
+    <div class="es-row">
+      <label>Name <input data-k="name" value="Asha Rao" autocomplete="off" /></label>
+      <label>Role <input data-k="role" value="Designer" autocomplete="off" /></label>
+      <label>Company <input data-k="company" value="Acme Studio" autocomplete="off" /></label>
+      <label>Phone <input data-k="phone" type="tel" value="+1 555 010 2000" autocomplete="off" /></label>
+      <label>Email <input data-k="email" type="email" value="asha@acme.example" autocomplete="off" /></label>
+      <label>Website <input data-k="website" value="acme.example" spellcheck="false" autocomplete="off" /></label>
+      <label>Address <input data-k="address" value="1 Main Street, Toronto" autocomplete="off" /></label>
+      <label>Image address (optional)<input data-k="image" type="url" spellcheck="false" placeholder="https://yoursite.com/logo.png" autocomplete="off" /><small>Type the web address of a logo or photo that is already online. Email apps load it from there; this page does not.</small></label>
+      <label>Accent colour <input data-k="accent" type="color" value="#1a56db" /><small>Used for links, the company name and the line.</small></label>
+      <label>Layout
+        <select data-k="layout"><option value="classic">Classic (image left, details right)</option><option value="compact">Compact (one line of contacts)</option><option value="banner">Stacked (image on top, line under)</option></select>
+      </label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Preview</h3>
+    <div class="es-prev" aria-live="polite"></div>
+    <p class="es-note" hidden>This page does not load pictures from other sites, so your image shows as a grey box here. The image tag is still in the signature you copy.</p>
+    <div class="es-btns"><button type="button" class="es-rich">Copy signature</button><button type="button" class="es-src">Copy HTML source</button><span class="es-msg" aria-live="polite"></span></div>
+    <p class="es-size"></p>
+  </section>
+  <section class="panel">
+    <h3>Put it in your email app</h3>
+    <ol class="es-steps">
+      <li><strong>Gmail:</strong> press Copy signature. Open Settings (the gear), See all settings, scroll to Signature, press Create new, name it, click in the box and paste (Ctrl+V or Cmd+V). Scroll down and press Save changes.</li>
+      <li><strong>Outlook (desktop):</strong> press Copy signature. Open File, Options, Mail, Signatures, then New. Click in the edit box, paste, and press OK. In new Outlook or Outlook on the web, open Settings, Accounts, Signatures, and paste into the box.</li>
+      <li>If the paste loses its look, open the HTML source box below, copy it, and use your app's "insert HTML" option or a signature field that accepts HTML.</li>
+    </ol>
+    <details><summary>HTML source</summary><textarea class="es-code" readonly rows="8" spellcheck="false"></textarea></details>
+  </section>
+  <p class="es-fine">Nothing you type is stored or sent. The signature is built from tables and inline styles because email apps ignore most other styling. Check how it looks in a test email, as each app differs.</p>
+</div>
+
+<style is:inline>
+  .es { display: grid; gap: 14px; margin-bottom: 32px; }
+  .es .panel { padding: 16px; }
+  .es h3 { font-size: 16px; margin: 0 0 10px; }
+  .es-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .es label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .es small, .es-note, .es-fine, .es-size { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+  .es input:not([type="color"]), .es select, .es textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .es input[type="color"] { width: 64px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .es input:focus, .es select:focus, .es textarea:focus { border-color: var(--accent); outline: none; }
+  .es-prev { background: #ffffff; color: #444444; border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+  .es-btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .es button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .es-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; margin-top: 8px; }
+  .es-steps { padding-left: 20px; font-size: 14px; display: grid; gap: 8px; margin: 0 0 10px; }
+  .es-fine { margin-top: 0; }
+</style>
+
+<script>
+  import { buildSignature, plainText, sizeNote } from '../../lib/gaps/email-signature-maker';
+  import type { Layout, Sig } from '../../lib/gaps/email-signature-maker';
+  const root = document.querySelector('.es') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const data = (): Sig => ({ name: el('name').value, role: el('role').value, company: el('company').value, phone: el('phone').value, email: el('email').value, website: el('website').value, address: el('address').value, image: el('image').value, accent: el('accent').value });
+  const layout = () => el('layout').value as Layout;
+  const render = () => {
+    const d = data();
+    // Preview uses a placeholder: the page's Content-Security-Policy blocks outside images.
+    q('es-prev').innerHTML = buildSignature(d, layout(), true);
+    const html = buildSignature(d, layout(), false);
+    (q('es-code') as HTMLTextAreaElement).value = html;
+    (q('es-note') as HTMLElement).hidden = !d.image.trim();
+    q('es-size').textContent = sizeNote(html) || '';
+  };
+  const say = (t: string) => { const m = q('es-msg'); m.textContent = t; setTimeout(() => (m.textContent = ''), 2500); };
+  q('es-rich').addEventListener('click', async () => {
+    const html = buildSignature(data(), layout(), false), text = plainText(data());
+    try {
+      if (typeof ClipboardItem === 'undefined') throw new Error('no rich copy');
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+      say('Copied. Paste it into your email settings.');
+    } catch {
+      try { await navigator.clipboard.writeText(html); say('Your browser cannot copy rich text, so the HTML source was copied.'); } catch { say('Copy was blocked. Use the HTML source box below.'); }
+    }
+  });
+  q('es-src').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText((q('es-code') as HTMLTextAreaElement).value); say('HTML source copied.'); } catch { (q('es-code') as HTMLTextAreaElement).select(); say('Press Ctrl+C to copy.'); }
+  });
+  root.addEventListener('input', render); root.addEventListener('change', render);
+  render();
+</script>

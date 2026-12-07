@@ -1,0 +1,18 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/study-timetable.ts';
+const T = [{ name: 'Maths', hours: 6 }, { name: 'Physics', hours: 6 }, { name: 'Chemistry', hours: 3 }];
+const p = L.plan(T, 'hours', '2026-12-07', '2026-12-14', 3, [0], 1);
+eq(p.days.length, 7, 'seven days before the exam');
+eq(p.days.map((d) => d.type), ['study', 'study', 'study', 'study', 'study', 'revision', 'rest'], 'day types');
+eq(p.days[0].items, [{ name: 'Maths', hours: 3 }], 'Monday');
+eq(p.days[2].items.map((i) => i.name), ['Physics'], 'Wednesday');
+eq(p.days[4].items, [{ name: 'Chemistry', hours: 3 }], 'Friday');
+near(p.days[5].items[0].hours, 1, 1e-9, 'revision share 3h / 3 topics');
+near(p.shortfall, 0, 1e-9, 'fits exactly');
+const q = L.plan([{ name: 'Maths', hours: 10 }, ...T.slice(1)], 'hours', '2026-12-07', '2026-12-14', 3, [0], 1);
+near(q.shortfall, 4, 1e-9, 'shortfall 19 - 15');
+ok(q.unplaced.length > 0, 'unplaced hours reported');
+const d = L.plan([{ name: 'A', hours: 1 }, { name: 'B', hours: 2 }, { name: 'C', hours: 3 }], 'difficulty', '2026-12-07', '2026-12-14', 3, [0], 1);
+near(d.days[0].items[0].hours + d.days[1].items[0].hours * 0, 2.5, 1e-9, 'difficulty share A = 2.5h');
+ok(L.plan(T, 'hours', '2026-12-14', '2026-12-07', 3, [], 0).error.length > 0, 'bad dates');
+eq(L.parseIso('x'), NaN, 'parse bad');

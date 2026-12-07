@@ -1,0 +1,141 @@
+---
+// #T1445 Biodata maker. Form model and age: src/lib/gaps/biodata-maker.ts. Print styles at the end of the style block.
+---
+<div class="tool-ui bd">
+  <div class="bd-grid">
+    <section class="panel bd-form">
+      <div class="bd-row">
+        <label>Page title <input data-k="title" value="Biodata" maxlength="60" /></label>
+        <label>Layout <select data-k="layout"><option value="classic">Classic (table)</option><option value="photo">Photo side</option><option value="simple">Simple</option></select></label>
+        <label>Text size <select data-k="size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
+      </div>
+      <label>Photo (optional, stays on this device) <input type="file" data-k="photo" accept="image/*" /></label>
+      <button type="button" class="bd-nophoto" hidden>Remove photo</button>
+      <div class="bd-secs"></div>
+      <label class="bd-ck"><input type="checkbox" data-k="keep" /> Remember on this device</label>
+      <p class="bd-help">Off by default. If ticked, your text (not the photo) is kept in this browser only, so it is there next time. It is never sent anywhere.</p>
+      <div class="bd-btns"><button type="button" class="bd-clear">Clear saved data</button> <button type="button" class="bd-reset">Start again</button></div>
+      <p class="bd-msg" aria-live="polite"></p>
+    </section>
+    <section class="bd-prevwrap">
+      <div class="bd-btns"><button type="button" class="bd-print">Print or save as PDF</button></div>
+      <div class="bd-sheet" data-layout="classic" data-size="m"></div>
+    </section>
+  </div>
+</div>
+
+<style is:inline>
+  .bd { margin-bottom: 32px; }
+  .bd [hidden] { display: none; }
+  .bd-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  @media (min-width: 960px) { .bd-grid { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; } }
+  .bd .panel { padding: 16px; }
+  .bd-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-bottom: 10px; }
+  .bd label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .bd label.bd-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); min-height: 44px; }
+  .bd input:not([type="checkbox"]):not([type="file"]), .bd select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bd input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent); }
+  .bd button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .bd-sec { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
+  .bd-sec h3 { font-size: 15px; margin: 0 0 8px; }
+  .bd-r { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .bd-r .bd-x { padding: 6px 8px; min-height: 40px; }
+  @media (max-width: 480px) { .bd-r { grid-template-columns: minmax(0, 1fr) auto; } .bd-r .bd-l { grid-column: 1 / -1; } }
+  .bd-help, .bd-msg { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .bd-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .bd-prevwrap { min-width: 0; }
+  .bd-sheet { background: #fff; color: #111; border: 1px solid var(--line); padding: 22px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; }
+  .bd-sheet[data-size="s"] { font-size: 12px; } .bd-sheet[data-size="l"] { font-size: 16px; }
+  .bd-sheet h1 { font-size: 1.7em; margin: 0 0 .5em; text-align: center; letter-spacing: .04em; color: #111; }
+  .bd-sheet h2 { font-size: 1.1em; margin: 1em 0 .4em; color: #111; }
+  .bd-sheet table { border-collapse: collapse; width: 100%; }
+  .bd-sheet th, .bd-sheet td { text-align: left; vertical-align: top; padding: .35em .5em; font-weight: 400; }
+  .bd-sheet th { width: 38%; font-weight: 600; }
+  .bd-sheet img.bd-ph { width: 9em; height: 11.5em; object-fit: cover; border: 1px solid #999; display: block; }
+  .bd-sheet[data-layout="classic"] table, .bd-sheet[data-layout="classic"] th, .bd-sheet[data-layout="classic"] td { border: 1px solid #888; }
+  .bd-sheet[data-layout="classic"] h2 { background: #eee; padding: .3em .5em; margin-bottom: 0; border: 1px solid #888; border-bottom: 0; }
+  .bd-sheet[data-layout="classic"] .bd-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; }
+  .bd-sheet[data-layout="classic"] .bd-top h1 { flex: 1; text-align: center; }
+  .bd-sheet[data-layout="photo"] .bd-wrap { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 1.4em; }
+  .bd-sheet[data-layout="photo"] .bd-side { border-right: 2px solid #111; padding-right: 1em; }
+  .bd-sheet[data-layout="photo"] h1 { text-align: left; }
+  .bd-sheet[data-layout="photo"] h2 { border-bottom: 2px solid #111; padding-bottom: .15em; }
+  .bd-sheet[data-layout="photo"] th, .bd-sheet[data-layout="photo"] td { border-bottom: 1px solid #ddd; }
+  .bd-sheet[data-layout="simple"] h2 { text-transform: uppercase; font-size: .95em; letter-spacing: .08em; border-bottom: 1px solid #111; }
+  .bd-sheet[data-layout="simple"] th { width: 34%; font-weight: 400; color: #555; }
+  .bd-sheet[data-layout="simple"] td { font-weight: 600; }
+  .bd-sheet[data-layout="simple"] .bd-ph { margin: 0 auto .8em; }
+  .bd-empty { color: #666; text-align: center; }
+  @media (max-width: 480px) { .bd-sheet { padding: 12px; } .bd-sheet[data-layout="photo"] .bd-wrap { grid-template-columns: minmax(0, 1fr); } .bd-sheet[data-layout="photo"] .bd-side { border-right: 0; padding-right: 0; } }
+  @media print {
+    @page { size: A4; margin: 14mm; }
+    html, body { background: #fff !important; }
+    body * { visibility: hidden !important; }
+    .bd-sheet, .bd-sheet * { visibility: visible !important; }
+    .bd-sheet { position: absolute; left: 0; top: 0; width: 100%; border: 0; padding: 0; }
+    .bd-sheet h2, .bd-sheet table { break-inside: avoid; }
+    .bd-sheet[data-layout="classic"] h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+
+<script>
+  import { defaultSections, shownRows, serialise, restore, type Section } from '../../lib/gaps/biodata-maker';
+  const KEY = 'fibub-biodata-v1';
+  const root = document.querySelector('.bd') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const sheet = q('bd-sheet'), secsBox = q('bd-secs');
+  let sections: Section[] = defaultSections(), photo = '', uid = 0;
+  const mk = (tag: string, cls = '', text = '') => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  const persist = () => { try { if (el('keep').checked) localStorage.setItem(KEY, serialise(sections, el('title').value)); } catch { /* storage may be blocked */ } };
+  const buildForm = () => {
+    secsBox.innerHTML = '';
+    sections.forEach((s, si) => {
+      const box = mk('div', 'bd-sec'); box.append(mk('h3', '', s.title));
+      s.rows.forEach((row, ri) => {
+        const line = mk('div', 'bd-r');
+        const lab = mk('input', 'bd-l') as HTMLInputElement; lab.value = row.label; lab.setAttribute('aria-label', 'Label');
+        const val = mk('input', 'bd-v') as HTMLInputElement; val.setAttribute('aria-label', row.label || 'Value');
+        if (row.key === 'dob') { val.type = 'date'; } else if (row.key === 'age') val.placeholder = 'Worked out from date of birth';
+        val.value = row.value;
+        lab.addEventListener('input', () => { row.label = lab.value; val.setAttribute('aria-label', lab.value || 'Value'); draw(); });
+        val.addEventListener('input', () => { row.value = val.value; draw(); });
+        const rm = mk('button', 'bd-x', 'Remove') as HTMLButtonElement; rm.type = 'button'; rm.setAttribute('aria-label', 'Remove row ' + (row.label || ''));
+        rm.addEventListener('click', () => { s.rows.splice(ri, 1); buildForm(); draw(); });
+        line.append(lab, val, rm); box.append(line);
+      });
+      const add = mk('button', '', 'Add row') as HTMLButtonElement; add.type = 'button';
+      add.addEventListener('click', () => { s.rows.push({ key: 'c' + ++uid + Date.now(), label: '', value: '', custom: true }); buildForm(); draw(); const ins = secsBox.querySelectorAll('.bd-sec')[si].querySelectorAll('.bd-l'); (ins[ins.length - 1] as HTMLInputElement).focus(); });
+      box.append(add); secsBox.append(box);
+    });
+  };
+  const draw = () => {
+    sheet.dataset.layout = el('layout').value; sheet.dataset.size = el('size').value; sheet.innerHTML = '';
+    const shown = shownRows(sections, new Date()), title = mk('h1', '', el('title').value.trim() || 'Biodata');
+    const body = mk('div');
+    for (const s of shown) {
+      body.append(mk('h2', '', s.title)); const t = mk('table'), tb = mk('tbody');
+      for (const r of s.rows) { const tr = mk('tr'); tr.append(mk('th', '', r.label), mk('td', '', r.value)); tb.append(tr); }
+      t.append(tb); body.append(t);
+    }
+    if (!shown.length) body.append(mk('p', 'bd-empty', 'Fill in the boxes and your page appears here.'));
+    const img = () => { const i = mk('img', 'bd-ph') as HTMLImageElement; i.src = photo; i.alt = 'Photo'; return i; };
+    const lay = el('layout').value;
+    if (lay === 'photo') { const w = mk('div', 'bd-wrap'), side = mk('div', 'bd-side'); if (photo) side.append(img()); w.append(side, (() => { const c = mk('div'); c.append(title, body); return c; })()); sheet.append(w); }
+    else if (lay === 'simple') { sheet.append(title); if (photo) sheet.append(img()); sheet.append(body); }
+    else { const top = mk('div', 'bd-top'); top.append(title); if (photo) top.append(img()); sheet.append(top, body); }
+    persist();
+  };
+  root.querySelectorAll('[data-k="title"], [data-k="layout"], [data-k="size"]').forEach((n) => n.addEventListener('input', draw));
+  el('photo').addEventListener('change', () => {
+    const f = el('photo').files?.[0]; if (!f) return; const fr = new FileReader();
+    fr.onload = () => { photo = String(fr.result); (q('bd-nophoto') as HTMLElement).hidden = false; draw(); }; fr.readAsDataURL(f);
+  });
+  q('bd-nophoto').addEventListener('click', () => { photo = ''; el('photo').value = ''; (q('bd-nophoto') as HTMLElement).hidden = true; draw(); });
+  q('bd-print').addEventListener('click', () => window.print());
+  el('keep').addEventListener('change', () => { if (el('keep').checked) { persist(); q('bd-msg').textContent = 'Saved in this browser only. Untick or press Clear saved data to remove it.'; } else q('bd-msg').textContent = ''; });
+  q('bd-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } el('keep').checked = false; q('bd-msg').textContent = 'Saved data cleared.'; });
+  q('bd-reset').addEventListener('click', () => { sections = defaultSections(); photo = ''; el('photo').value = ''; (q('bd-nophoto') as HTMLElement).hidden = true; buildForm(); draw(); q('bd-msg').textContent = 'Form cleared.'; });
+  try { const saved = localStorage.getItem(KEY); const b = saved ? restore(saved) : null; if (b) { sections = b.sections; el('title').value = b.title; el('keep').checked = true; q('bd-msg').textContent = 'Loaded what you saved earlier on this device.'; } } catch { /* ignore */ }
+  buildForm(); draw();
+</script>
