@@ -1,0 +1,211 @@
+---
+// #T1353 Raincloud plot: groups of raw values to violin, raincloud and estimation plots.
+import '../../styles/astro.css';
+const example = `Control\tDrug A\tDrug B
+12.1\t14.8\t17.9
+10.4\t15.6\t16.2
+11.8\t13.2\t18.4
+13.5\t16.9\t15.1
+9.6\t14.1\t19.6
+12.9\t17.3\t17.2
+11.2\t15.0\t20.3
+10.9\t13.8\t16.8
+14.2\t16.1\t18.8
+12.4\t15.4\t17.5
+10.1\t\t19.1
+13.0\t\t`;
+---
+<div class="ax rp">
+  <div class="ax-card">
+    <h2>Your values</h2>
+    <label>One column per group, with the group name in the first row. Paste from a spreadsheet, or use two columns: group name, then value.
+      <textarea class="rp-data" rows="9" spellcheck="false" wrap="off" set:text={example}></textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small rp-open">Open a file</button>
+      <input type="file" class="rp-in" hidden />
+      <span class="ax-help rp-limit" style="margin:0"></span>
+    </div>
+    <p class="ax-help rp-note"></p>
+    <p class="ax-err rp-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Look</h2>
+    <div class="ax-grid">
+      <label>Kind of plot <select class="rp-style"><option value="estimation">Estimation plot (differences with CI)</option><option value="raincloud">Raincloud (cloud, box and points)</option><option value="violin">Violin</option></select></label>
+      <label>Difference of the <select class="rp-stat"><option value="mean">Mean</option><option value="median">Median</option></select></label>
+      <label>Bandwidth rule <select class="rp-rule"><option value="scott">Scott (as SciPy)</option><option value="silverman">Silverman</option></select></label>
+      <label>Bandwidth &times; <span class="rp-bwv">1.0</span> <input class="rp-bw" type="range" min="0.3" max="3" step="0.1" value="1" /></label>
+      <label>y axis label <input class="rp-yl" value="Response (units)" /></label>
+      <label>Title (optional) <input class="rp-title" /></label>
+      <label>Width <select class="rp-w"><option value="85">Single column (85 mm)</option><option value="120">1.5 column (120 mm)</option><option value="178">Double column (178 mm)</option><option value="240">Slide (240 mm)</option></select></label>
+      <label>Height <select class="rp-h"><option value="0.8">5 : 4</option><option value="1">Square</option><option value="0.5625">Wide (16 : 9)</option><option value="1.25">Tall</option></select></label>
+      <label>Text size <select class="rp-fs"><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>12</option></select></label>
+      <label>Colours <select class="rp-pal"><option value="oi">Colour-blind safe</option><option value="grey">Black and grey</option></select></label>
+      <label>Bootstrap resamples <select class="rp-b"><option value="1000">1,000</option><option value="5000" selected>5,000</option><option value="10000">10,000</option></select></label>
+      <label>Random seed <input class="rp-seed" inputmode="numeric" value="12345" /></label>
+      <label class="ax-check"><input type="checkbox" class="rp-trim" /> Cut curves at the data range</label>
+      <label class="ax-check"><input type="checkbox" class="rp-shown" checked /> Show n under each group</label>
+    </div>
+    <p class="ax-help">The bandwidth is how smooth the curve is: SciPy's rule times the slider. The seed makes the bootstrap repeatable: the same data and seed give the same interval every time.</p>
+  </div>
+
+  <div class="ax-card rp-out">
+    <h2>Figure <small class="rp-size"></small></h2>
+    <div class="rp-paper"><canvas class="rp-fig" role="img" aria-label="Preview of the figure"></canvas></div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary" data-f="svg">SVG</button>
+      <button type="button" class="btn secondary" data-f="pdf">PDF</button>
+      <button type="button" class="btn secondary" data-f="300">PNG 300 dpi</button>
+      <button type="button" class="btn secondary" data-f="600">PNG 600 dpi</button>
+    </div>
+    <p class="ax-help rp-dlnote">SVG and PDF are vector: sharp at any size and editable in Illustrator or Inkscape.</p>
+  </div>
+
+  <div class="ax-card rp-numbers">
+    <h2>The numbers</h2>
+    <p class="rp-say"></p>
+    <div class="ax-scroll"><table class="rp-sum"></table></div>
+    <div class="ax-scroll" style="margin-top:10px"><table class="rp-cmp"></table></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small rp-copy">Copy the numbers</button>
+      <button type="button" class="btn secondary small rp-csv">Download CSV</button>
+    </div>
+    <p class="ax-help rp-how"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .rp-paper { background: #fff; border: 1px solid var(--line, #ccc); max-width: 640px; }
+  .rp-paper canvas { display: block; width: 100%; height: auto; }
+  html.red-mode .rp-paper { background: #000; }
+  .rp h2 small { font-weight: 400; font-size: 14px; color: var(--muted, #555); }
+  .rp label input[type=range] { width: 100%; padding: 0; }
+  .rp-say { margin: 0 0 10px; font-weight: 600; }
+</style>
+
+<script>
+  import { parseGroups, drawRaincloud, type Opts, type Drawn, type Group } from '../../lib/sci/raincloud-plot';
+  import { painterPdf } from '../../lib/sci/raincloud-plot-pdf';
+  import { canvasPainter, svgPainter, pngWithDpi } from '../../lib/sci/plot';
+  import { sig, csv } from '../../lib/sci/num';
+  import { save } from '../../lib/report';
+  import { readDataFile, limitText, ACCEPT } from '../../lib/datafile';
+
+  const root = document.querySelector<HTMLElement>('.rp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => q<HTMLInputElement>(c).value;
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  const err = q('.rp-err'), canvas = q<HTMLCanvasElement>('.rp-fig');
+  let opts: Opts | null = null, mm: [number, number] = [85, 68], unit = 8 / 13, drawn: Drawn | null = null;
+
+  function build(groups: Group[]): Opts {
+    const wmm = Number(v('.rp-w')), hmm = wmm * Number(v('.rp-h')), fs = Number(v('.rp-fs'));
+    unit = fs / 13; mm = [wmm, hmm];
+    const pt = (x: number) => (x / 25.4) * 72;
+    const seed = Math.floor(Number(v('.rp-seed')));
+    return {
+      w: pt(wmm) / unit, h: pt(hmm) / unit, font: 13, style: v('.rp-style') as Opts['style'], groups, stat: v('.rp-stat') as Opts['stat'],
+      bwMult: Number(v('.rp-bw')), bwRule: v('.rp-rule') as Opts['bwRule'], trim: q<HTMLInputElement>('.rp-trim').checked,
+      seed: Number.isFinite(seed) ? seed : 12345, resamples: Number(v('.rp-b')), yLabel: v('.rp-yl').trim(), title: v('.rp-title').trim(),
+      grey: v('.rp-pal') === 'grey', ink: '#000000', muted: '#555555', bg: '#ffffff', gridColor: '#e6e6e6', showN: q<HTMLInputElement>('.rp-shown').checked,
+    };
+  }
+  const fmt = (x: number) => (Number.isFinite(x) ? sig(x, 4) : '–');
+
+  function preview() {
+    if (!opts) return;
+    const red = document.documentElement.classList.contains('red-mode');
+    const cssW = canvas.parentElement!.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1), s = cssW / opts.w;
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(opts.h * s * dpr);
+    const ctx = canvas.getContext('2d')!;
+    ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    const o = red ? { ...opts, ink: '#a30000', muted: '#6e0000', gridColor: '#2a0000', bg: '#000000', colors: ['#a30000', '#7a0000', '#c00000', '#5a0000'] } : opts;
+    drawn = drawRaincloud(canvasPainter(ctx, FAMILY), o);
+  }
+
+  function table(el: HTMLElement, head: string[], rows: string[][]) {
+    el.replaceChildren();
+    const tr = (cells: string[], th: boolean) => { const r = document.createElement('tr'); cells.forEach((c, i) => { const d = document.createElement(th ? 'th' : 'td'); d.textContent = c; if (i) d.className = 'r'; r.append(d); }); return r; };
+    const thead = document.createElement('thead'); thead.append(tr(head, true)); const tb = document.createElement('tbody'); rows.forEach((r) => tb.append(tr(r, false))); el.append(thead, tb);
+  }
+  let copyText = '', csvRows: (string | number)[][] = [];
+  function numbers(groups: Group[]) {
+    const d = drawn!, o = opts!, sums = d.summaries;
+    table(q('.rp-sum'), ['Group', 'n', 'Mean', 'SD', 'Median', 'Q1', 'Q3', 'Bandwidth'], groups.map((g, i) => [g.name, String(sums[i].n), fmt(sums[i].mean), fmt(sums[i].sd), fmt(sums[i].median), fmt(sums[i].q1), fmt(sums[i].q3), fmt(d.bandwidths[i])]));
+    const st = o.stat === 'mean' ? 'mean' : 'median';
+    const cmp = q('.rp-cmp'), say = q('.rp-say');
+    if (d.comparisons.length) {
+      table(cmp, ['Comparison', `Difference in ${st}`, '95% CI', "Hedges' g"], d.comparisons.map((c) => [c.label, fmt(c.diff), `${fmt(c.lo)} to ${fmt(c.hi)}`, fmt(c.g)]));
+      const c = d.comparisons[0];
+      say.textContent = `${c.test} minus ${c.control}: the ${st} differs by ${fmt(c.diff)} (95% CI ${fmt(c.lo)} to ${fmt(c.hi)}).` + (d.comparisons.length > 1 ? ` ${d.comparisons.length - 1} more comparison${d.comparisons.length > 2 ? 's' : ''} below.` : '');
+    } else { cmp.replaceChildren(); say.textContent = 'Add a second group to see the difference between groups.'; }
+    q('.rp-how').textContent = `Interval: percentile bootstrap, ${o.resamples.toLocaleString('en')} resamples with seed ${o.seed}, each group resampled on its own. Curves: Gaussian kernel density, bandwidth = ${o.bwRule === 'scott' ? 'Scott' : 'Silverman'} factor times the sample SD, times ${o.bwMult}. Every group is compared with the first.`;
+    csvRows = [['group', 'n', 'mean', 'sd', 'median', 'q1', 'q3', 'bandwidth'], ...groups.map((g, i) => [g.name, sums[i].n, sums[i].mean, sums[i].sd, sums[i].median, sums[i].q1, sums[i].q3, d.bandwidths[i]]), [], ['comparison', `difference in ${st}`, 'ci95_low', 'ci95_high', 'hedges_g', 'n_control', 'n_test'], ...d.comparisons.map((c) => [c.label, c.diff, c.lo, c.hi, c.g, c.n1, c.n2])];
+    copyText = say.textContent + '\n' + csvRows.map((r) => r.map((x) => (typeof x === 'number' ? sig(x, 5) : x)).join('\t')).join('\n');
+  }
+
+  let groups: Group[] = [];
+  function draw() {
+    err.hidden = true;
+    const { groups: gs, note } = parseGroups(v('.rp-data'));
+    q('.rp-note').textContent = note;
+    groups = gs;
+    if (!gs.length) { fail('Paste at least one column of numbers.'); return; }
+    if (gs.length > 8) { fail('That is more than 8 groups: too many to fit one figure. Try fewer columns.'); return; }
+    if (gs.some((g) => g.values.length > 5000)) { fail('A group has more than 5,000 values. Violins and clouds need fewer: try a sample of the data.'); return; }
+    if (q<HTMLInputElement>('.rp-seed').value.trim() && !Number.isFinite(Number(v('.rp-seed')))) { fail('The seed must be a whole number, for example 12345.'); return; }
+    if (v('.rp-style') === 'estimation' && gs.length < 2) { fail('An estimation plot compares groups: add a second column, or choose Raincloud or Violin.'); return; }
+    q('.rp-out').hidden = false; q('.rp-numbers').hidden = false;
+    opts = build(gs);
+    q('.rp-size').textContent = `${mm[0]} × ${Math.round(mm[1])} mm, ${v('.rp-fs')} pt text`;
+    q('.rp-bwv').textContent = Number(v('.rp-bw')).toFixed(1);
+    preview();
+    numbers(gs);
+  }
+  function fail(m: string) { opts = null; err.textContent = m; err.hidden = false; q('.rp-out').hidden = true; q('.rp-numbers').hidden = true; }
+
+  async function download(f: string) {
+    if (!opts) return;
+    const o = opts, [wmm, hmm] = mm;
+    if (f === 'svg') {
+      const P = svgPainter(o.w, o.h, FAMILY); drawRaincloud(P, o);
+      save(new Blob([P.toString().replace(`width="${o.w}" height="${o.h}"`, `width="${wmm}mm" height="${+hmm.toFixed(2)}mm"`)], { type: 'image/svg+xml' }), 'raincloud-plot.svg', 'image/svg+xml');
+    } else if (f === 'pdf') {
+      const { bytes, lost } = await painterPdf(o.w, o.h, unit, (P) => drawRaincloud(P, o));
+      save(bytes, 'raincloud-plot.pdf', 'application/pdf');
+      q('.rp-dlnote').textContent = lost.length ? `The PDF font has no ${lost.join(' ')}, so they were replaced. The SVG keeps every character.` : 'PDF saved. SVG and PDF are vector: sharp at any size and editable in Illustrator or Inkscape.';
+    } else {
+      const dpi = Number(f), W = Math.round((wmm / 25.4) * dpi), H = Math.round((hmm / 25.4) * dpi);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d')!; ctx.setTransform(W / o.w, 0, 0, H / o.h, 0, 0);
+      drawRaincloud(canvasPainter(ctx, FAMILY), o);
+      const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+      if (!blob) { err.textContent = 'This browser could not make an image that large. Try 300 dpi or the SVG.'; err.hidden = false; return; }
+      save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), dpi), `raincloud-plot-${dpi}dpi.png`, 'image/png');
+    }
+  }
+
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(draw, 160); };
+  q('.rp-data').addEventListener('input', later);
+  root.querySelectorAll('.ax-card:nth-child(2) input:not([type=checkbox]), .ax-card:nth-child(2) select').forEach((el) => el.addEventListener('input', later));
+  root.querySelectorAll('.ax-card:nth-child(2) input[type=checkbox]').forEach((el) => el.addEventListener('change', draw));
+  const LIMITS = { maxBytes: 5e6, maxCols: 8, maxRows: 20000 };
+  q('.rp-limit').textContent = limitText(LIMITS);
+  const fileIn = q<HTMLInputElement>('.rp-in'); fileIn.accept = ACCEPT;
+  q('.rp-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files?.[0]; fileIn.value = ''; if (!f) return;
+    try { const r = await readDataFile(f, LIMITS); q<HTMLTextAreaElement>('.rp-data').value = r.text; draw(); } catch (e) { fail((e as Error).message); }
+  });
+  root.querySelectorAll<HTMLButtonElement>('.dl button').forEach((b) => b.addEventListener('click', () => download(b.dataset.f!)));
+  q('.rp-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (b.textContent = 'Copy the numbers'), 1600); });
+  q('.rp-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'raincloud-plot-numbers.csv', 'text/csv'));
+  let rw = 0;
+  new ResizeObserver(() => { const w = canvas.parentElement!.clientWidth; if (w !== rw) { rw = w; preview(); } }).observe(canvas.parentElement!);
+  document.addEventListener('fibub:theme', preview);
+  new MutationObserver(preview).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  draw();
+</script>

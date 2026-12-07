@@ -1,0 +1,348 @@
+---
+// #T1356 Lab notebook: projects with dated entries, signed into a hash chain, kept in this browser only if you tick the box.
+import '../../styles/astro.css';
+---
+<div class="ax ln">
+  <div class="ax-card">
+    <h2>Your notebook <small class="ln-count"></small></h2>
+    <label class="ax-check"><input type="checkbox" class="ln-keep" /> Keep my notebook in this browser</label>
+    <p class="ax-help">Off by default. When ticked, projects and entries are saved in this browser's own storage (IndexedDB). They stay on this device and are never sent anywhere. Untick the box or press Clear to remove them. Download a backup often: clearing your browser data also clears the notebook.</p>
+    <p class="ax-help ln-status" aria-live="polite"></p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Project <select class="ln-proj"></select></label>
+      <label>New project name <input class="ln-newname" placeholder="e.g. PCR optimisation" /></label>
+      <label style="align-content:end"><span class="ax-row"><button type="button" class="btn small ln-newproj">Add project</button> <button type="button" class="btn secondary small ln-delproj">Delete project</button></span></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ln-backup">Download backup (.json)</button>
+      <button type="button" class="btn secondary small ln-import">Import backup</button>
+      <input type="file" class="ln-file" accept=".json,application/json" hidden />
+      <button type="button" class="btn secondary small ln-clear">Clear notebook</button>
+    </div>
+    <p class="ax-err ln-err" hidden></p>
+  </div>
+
+  <div class="ax-card ln-editor" hidden>
+    <h2 class="ln-edtitle">New entry</h2>
+    <label>Title <input class="ln-title" maxlength="200" placeholder="What you did, in a few words" /></label>
+    <label style="margin-top:10px">Aim <textarea class="ln-aim" rows="2" placeholder="What are you trying to find out?"></textarea></label>
+    <label style="margin-top:10px">Method (Markdown: lists, tables and **bold** work) <textarea class="ln-method" rows="5"></textarea></label>
+    <label style="margin-top:10px">Observations (Markdown) <textarea class="ln-obs" rows="8" placeholder="| Sample | Result |&#10;|---|---|&#10;| A | 1.2 |"></textarea></label>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Tags (commas) <input class="ln-tags" placeholder="pcr, gel" /></label>
+      <label>Image width <select class="ln-imgw"><option value="800">Small (800 px)</option><option value="1200" selected>Medium (1,200 px)</option><option value="1600">Large (1,600 px)</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ln-addimg">Add pictures</button>
+      <input type="file" class="ln-imgfile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden />
+      <span class="ax-help" style="margin:0">Pictures are shrunk on this device, then kept with the entry.</span>
+    </div>
+    <ul class="ln-imgs"></ul>
+    <details class="ln-prevd"><summary>Preview</summary><div class="ln-md ln-prev"></div></details>
+    <label style="margin-top:10px">Your name (written into the entry when you sign it) <input class="ln-signer" autocomplete="name" /></label>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ln-savedraft">Save draft</button>
+      <button type="button" class="btn small ln-sign">Sign and lock</button>
+      <button type="button" class="btn secondary small ln-cancel">Cancel</button>
+    </div>
+    <p class="ax-help">Signing locks the entry. Its text, pictures, name and time get a SHA-256 fingerprint that also covers the entry before it, so a later change shows up. To correct a signed entry, add an amendment: a new entry that points to it. The time comes from this device's clock.</p>
+    <p class="ax-err ln-sgerr" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Entries <small class="ln-shown"></small></h2>
+    <div class="ax-row">
+      <button type="button" class="btn small ln-new">New entry</button>
+      <label style="flex:1;min-width:180px"><span class="ax-help" style="margin:0">Search</span><input class="ln-q" type="search" placeholder="words, tag:pcr" /></label>
+      <label class="ax-check"><input type="checkbox" class="ln-allproj" /> All projects</label>
+    </div>
+    <ul class="ln-list"></ul>
+  </div>
+
+  <div class="ax-card ln-viewer" hidden>
+    <h2 class="ln-vtitle"></h2>
+    <p class="ax-help ln-vmeta"></p>
+    <div class="ln-md ln-vbody"></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ln-vclose">Close</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Check and print</h2>
+    <p class="ax-help">Checking recomputes every fingerprint in the project and tells you if a signed entry was changed, removed or moved.</p>
+    <div class="ax-row">
+      <button type="button" class="btn small ln-check">Check the chain</button>
+      <button type="button" class="btn secondary small ln-pdf">Printable PDF (with hashes)</button>
+      <button type="button" class="btn secondary small ln-zip">Markdown ZIP</button>
+    </div>
+    <p class="ln-checkres" aria-live="polite" style="margin:10px 0 0;font-weight:600"></p>
+    <p class="ax-help ln-head" style="overflow-wrap:anywhere"></p>
+    <p class="ax-help">The chain makes changes visible; it does not make them impossible. For a notebook that must stand up as evidence, also keep the chain head (the last hash above) somewhere you cannot edit it, such as an email to yourself or a witness's copy, and follow your institution's rules.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .ln h2 small { font-weight: 400; font-size: 14px; color: var(--muted, #555); }
+  .ln label input[type=search] { width: 100%; }
+  .ln-list, .ln-imgs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 0; }
+  .ln-item { padding: 10px 0; border-bottom: 1px solid var(--line, #ddd); }
+  .ln-item:last-child { border-bottom: 0; }
+  .ln-t { font-weight: 650; overflow-wrap: anywhere; }
+  .ln-m { font-size: 14px; color: var(--muted, #555); overflow-wrap: anywhere; }
+  .ln-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .ln-acts button { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; background: var(--surface, #fff); color: var(--ink, #000); cursor: pointer; }
+  .ln-imgs li { display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; }
+  .ln-imgs img { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line, #ccc); }
+  .ln-imgs input { min-width: 0; }
+  .ln-prevd { margin-top: 10px; }
+  .ln-prevd summary { cursor: pointer; font-weight: 600; }
+  .ln-md { overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+  .ln-md table { display: block; overflow-x: auto; max-width: 100%; }
+  .ln-md img { max-width: 100%; height: auto; }
+  .ln-md pre { overflow-x: auto; }
+  .ln-fig { margin: 8px 0; }
+  .ln-fig img { max-width: 100%; height: auto; border: 1px solid var(--line, #ccc); }
+  .ln-fig figcaption { font-size: 13px; color: var(--muted, #555); }
+</style>
+
+<script>
+  import { newProject, newEntry, newAmendment, signEntry, verifyChain, toBackup, fromBackup, mergeBackup, searchEntries, projectZip, notebookPdf, type Notebook, type Entry, type Verdict } from '../../lib/sci/lab-notebook';
+  import { markdownToHtml } from '../../lib/docs/markdown';
+  import { save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ln')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => q<HTMLInputElement>(c).value;
+  const nb: Notebook = { projects: [], entries: [] };
+  let current = '', editing: Entry | null = null, kept = false, unsaved = false;
+  let verdicts = new Map<string, Verdict>();
+  const err = q('.ln-err');
+  const fail = (m: string) => { err.textContent = m; err.hidden = false; };
+
+  // ---------- storage (IndexedDB, only when the box is ticked) ----------
+  const DB = 'fibub-lab-notebook';
+  const open = () => new Promise<IDBDatabase>((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('projects', { keyPath: 'id' }); r.result.createObjectStore('entries', { keyPath: 'id' }); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const done = (tx: IDBTransaction) => new Promise<void>((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+  async function dbWrite() { const db = await open(); const tx = db.transaction(['projects', 'entries'], 'readwrite'); tx.objectStore('projects').clear(); tx.objectStore('entries').clear(); nb.projects.forEach((p) => tx.objectStore('projects').put(p)); nb.entries.forEach((e) => tx.objectStore('entries').put(e)); await done(tx); db.close(); }
+  async function dbRead(): Promise<Notebook> { const db = await open(); const tx = db.transaction(['projects', 'entries'], 'readonly'); const a = tx.objectStore('projects').getAll(), b = tx.objectStore('entries').getAll(); await done(tx); db.close(); return { projects: a.result, entries: b.result }; }
+  const dbDrop = () => new Promise<void>((res) => { const r = indexedDB.deleteDatabase(DB); r.onsuccess = r.onerror = r.onblocked = () => res(); });
+  let timer = 0;
+  function persist() {
+    unsaved = !kept && (nb.entries.length > 0);
+    if (!kept) return;
+    clearTimeout(timer);
+    timer = window.setTimeout(async () => { try { await dbWrite(); q('.ln-status').textContent = `Saved in this browser (${nb.entries.length} entr${nb.entries.length === 1 ? 'y' : 'ies'}).`; } catch { q('.ln-status').textContent = 'This browser would not save the notebook (private window, storage full or blocked). It is still here until you close the tab: download a backup.'; } }, 300);
+  }
+  async function startup() {
+    if (!('indexedDB' in window)) { q('.ln-keep').closest('label')!.hidden = true; return; }
+    try {
+      const list = (indexedDB as any).databases ? await (indexedDB as any).databases() : null;
+      if (!list || !list.some((d: any) => d.name === DB)) return;
+      const d = await dbRead(); nb.projects = d.projects; nb.entries = d.entries; kept = true; q<HTMLInputElement>('.ln-keep').checked = true;
+      q('.ln-status').textContent = `Loaded from this browser's storage.`;
+      current = nb.projects[0]?.id ?? ''; await recheck(); refresh();
+    } catch { /* nothing saved */ }
+  }
+  q('.ln-keep').addEventListener('change', async () => {
+    if (q<HTMLInputElement>('.ln-keep').checked) { kept = true; unsaved = false; persist(); q('.ln-status').textContent = 'Saving in this browser...'; }
+    else { kept = false; clearTimeout(timer); await dbDrop(); unsaved = nb.entries.length > 0; q('.ln-status').textContent = 'Removed from this browser. The notebook stays here until you close this tab: download a backup to keep it.'; }
+  });
+  window.addEventListener('beforeunload', (e) => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ---------- helpers ----------
+  const proj = () => nb.projects.find((p) => p.id === current);
+  const when = (iso: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  async function recheck() {
+    verdicts = new Map();
+    for (const p of nb.projects) { const r = await verifyChain(nb.entries, p.id); r.results.forEach((x) => verdicts.set(x.id, x)); }
+  }
+  function render(el: HTMLElement, md: string, e?: Entry) {
+    const images: Record<string, string> = {};
+    (e?.images ?? []).forEach((i) => { images[i.name.toLowerCase()] = i.data; });
+    el.innerHTML = markdownToHtml(md, { images }).html;
+  }
+  function refresh() {
+    const sel = q<HTMLSelectElement>('.ln-proj'); sel.replaceChildren();
+    nb.projects.forEach((p) => sel.append(new Option(p.name, p.id)));
+    if (!nb.projects.some((p) => p.id === current)) current = nb.projects[0]?.id ?? '';
+    sel.value = current;
+    q('.ln-count').textContent = nb.projects.length ? `${nb.projects.length} project${nb.projects.length === 1 ? '' : 's'}, ${nb.entries.length} entr${nb.entries.length === 1 ? 'y' : 'ies'}` : 'empty';
+    q('.ln-delproj').toggleAttribute('disabled', !current);
+    q<HTMLButtonElement>('.ln-new').disabled = !current;
+    list();
+  }
+  function list() {
+    const all = q<HTMLInputElement>('.ln-allproj').checked;
+    let es = nb.entries.filter((e) => all || e.projectId === current);
+    es = searchEntries(es, v('.ln-q')).sort((a, b) => b.created.localeCompare(a.created));
+    q('.ln-shown').textContent = es.length ? `${es.length}` : '';
+    const ul = q('.ln-list'); ul.replaceChildren();
+    if (!es.length) { const li = document.createElement('li'); li.className = 'ax-help'; li.textContent = !nb.projects.length ? 'Start by adding a project above, then write your first entry.' : v('.ln-q') ? 'No entries match your search.' : 'No entries yet. Press "New entry".'; ul.append(li); return; }
+    for (const e of es) {
+      const li = document.createElement('li'); li.className = 'ln-item'; li.dataset.id = e.id;
+      const t = document.createElement('div'); t.className = 'ln-t'; t.textContent = `#${e.no}  ${e.title || '(untitled)'}`;
+      const m = document.createElement('div'); m.className = 'ln-m';
+      const vd = verdicts.get(e.id), p = nb.projects.find((x) => x.id === e.projectId);
+      const am = e.amends ? nb.entries.find((x) => x.id === e.amends) : null;
+      m.textContent = [all && p ? p.name : '', when(e.created), e.signed ? (vd && !vd.ok ? `CHANGED AFTER SIGNING: ${vd.why}` : `Signed by ${e.signer}, locked`) : 'Draft', am ? `amends #${am.no}` : '', e.tags.map((x) => '#' + x).join(' ')].filter(Boolean).join(' · ');
+      if (vd && !vd.ok) m.style.color = 'var(--bad, #b3261e)';
+      const acts = document.createElement('div'); acts.className = 'ln-acts';
+      const b = (a: string, l: string) => { const x = document.createElement('button'); x.type = 'button'; x.dataset.act = a; x.textContent = l; return x; };
+      acts.append(b('view', 'Open'));
+      if (e.signed) acts.append(b('amend', 'Add amendment')); else acts.append(b('edit', 'Edit'), b('del', 'Delete draft'));
+      li.append(t, m, acts); ul.append(li);
+    }
+  }
+  q('.ln-q').addEventListener('input', list); q('.ln-allproj').addEventListener('change', list);
+  q('.ln-proj').addEventListener('change', () => { current = v('.ln-proj'); closeEditor(); q('.ln-viewer').hidden = true; q('.ln-checkres').textContent = ''; q('.ln-head').textContent = ''; list(); });
+
+  // ---------- projects ----------
+  q('.ln-newproj').addEventListener('click', () => {
+    const name = v('.ln-newname').trim();
+    if (!name) return fail('Type a name for the project first.');
+    err.hidden = true; const p = newProject(name); nb.projects.push(p); current = p.id; q<HTMLInputElement>('.ln-newname').value = ''; persist(); refresh();
+  });
+  const sure = (b: HTMLButtonElement, label: string, ask: string, go: () => void) => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = ask; setTimeout(() => { b.dataset.sure = ''; b.textContent = label; }, 3000); return; }
+    b.dataset.sure = ''; b.textContent = label; go();
+  };
+  q('.ln-delproj').addEventListener('click', (e) => sure(e.currentTarget as HTMLButtonElement, 'Delete project', 'Press again: delete project and its entries', () => {
+    nb.entries = nb.entries.filter((x) => x.projectId !== current); nb.projects = nb.projects.filter((p) => p.id !== current); current = nb.projects[0]?.id ?? ''; closeEditor(); persist(); recheck().then(refresh);
+  }));
+  q('.ln-clear').addEventListener('click', (e) => sure(e.currentTarget as HTMLButtonElement, 'Clear notebook', 'Press again to erase everything', async () => {
+    nb.projects = []; nb.entries = []; current = ''; closeEditor(); q('.ln-viewer').hidden = true; clearTimeout(timer); kept = false; unsaved = false; q<HTMLInputElement>('.ln-keep').checked = false; await dbDrop();
+    q('.ln-status').textContent = 'Notebook cleared, in this tab and in this browser.'; verdicts = new Map(); refresh();
+  }));
+
+  // ---------- editor ----------
+  function openEditor(e: Entry) {
+    editing = e; q('.ln-editor').hidden = false; q('.ln-sgerr').hidden = true;
+    q('.ln-edtitle').textContent = e.amends ? 'New amendment' : e.title ? `Edit entry #${e.no}` : `New entry #${e.no}`;
+    q<HTMLInputElement>('.ln-title').value = e.title; q<HTMLTextAreaElement>('.ln-aim').value = e.aim; q<HTMLTextAreaElement>('.ln-method').value = e.method; q<HTMLTextAreaElement>('.ln-obs').value = e.observations; q<HTMLInputElement>('.ln-tags').value = e.tags.join(', ');
+    imgList(); preview(); q('.ln-editor').scrollIntoView({ block: 'nearest' });
+  }
+  function closeEditor() { editing = null; q('.ln-editor').hidden = true; }
+  function pull() {
+    const e = editing!; e.title = v('.ln-title').trim(); e.aim = v('.ln-aim'); e.method = v('.ln-method'); e.observations = v('.ln-obs');
+    e.tags = [...new Set(v('.ln-tags').split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean))];
+  }
+  function preview() {
+    if (!editing) return;
+    const md = [v('.ln-aim') && `**Aim.** ${v('.ln-aim')}`, v('.ln-method') && `### Method\n\n${v('.ln-method')}`, v('.ln-obs') && `### Observations\n\n${v('.ln-obs')}`].filter(Boolean).join('\n\n');
+    render(q('.ln-prev'), md, editing);
+  }
+  for (const c of ['.ln-aim', '.ln-method', '.ln-obs']) q(c).addEventListener('input', preview);
+  q('.ln-new').addEventListener('click', () => { const p = proj(); if (!p) return; err.hidden = true; const e = newEntry(p); nb.entries.push(e); persist(); openEditor(e); });
+  function imgList() {
+    const ul = q('.ln-imgs'); ul.replaceChildren();
+    (editing?.images ?? []).forEach((im, i) => {
+      const li = document.createElement('li'), img = document.createElement('img'); img.src = im.data; img.alt = im.caption || im.name;
+      const cap = document.createElement('input'); cap.value = im.caption; cap.placeholder = `Caption for ${im.name}`; cap.setAttribute('aria-label', `Caption for ${im.name}`); cap.addEventListener('input', () => (im.caption = cap.value));
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn secondary small'; rm.textContent = 'Remove'; rm.addEventListener('click', () => { editing!.images.splice(i, 1); imgList(); preview(); });
+      li.append(img, cap, rm); ul.append(li);
+    });
+  }
+  async function shrink(f: File, maxW: number): Promise<string> {
+    const url = URL.createObjectURL(f);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const s = Math.min(1, maxW / img.naturalWidth), w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d')!;
+      const png = f.type === 'image/png';
+      if (!png) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+      ctx.drawImage(img, 0, 0, w, h);
+      return png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.86);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  q('.ln-addimg').addEventListener('click', () => q<HTMLInputElement>('.ln-imgfile').click());
+  q('.ln-imgfile').addEventListener('change', async (ev) => {
+    const inp = ev.target as HTMLInputElement, files = [...(inp.files ?? [])]; inp.value = '';
+    if (!editing) return;
+    for (const f of files) {
+      if (f.size > 25e6) { fail(`${f.name} is larger than 25 MB.`); continue; }
+      try { const data = await shrink(f, Number(v('.ln-imgw'))); editing.images.push({ name: f.name.replace(/[^\w.\- ]/g, '_'), caption: '', data }); } catch { fail(`${f.name} could not be read as a picture.`); }
+    }
+    imgList(); preview();
+  });
+  q('.ln-savedraft').addEventListener('click', () => { if (!editing) return; pull(); persist(); closeEditor(); list(); });
+  q('.ln-cancel').addEventListener('click', () => {
+    if (editing && !editing.signed && !editing.title && !editing.aim && !editing.method && !editing.observations && !editing.images.length) { nb.entries = nb.entries.filter((x) => x !== editing); persist(); }
+    closeEditor(); list();
+  });
+  q('.ln-sign').addEventListener('click', async (ev) => {
+    if (!editing) return;
+    const b = ev.currentTarget as HTMLButtonElement, se = q('.ln-sgerr'); se.hidden = true;
+    pull();
+    if (!editing.title) { se.textContent = 'Give the entry a title before signing.'; se.hidden = false; return; }
+    if (!v('.ln-signer').trim()) { se.textContent = 'Type your name first: it is written into the signed entry.'; se.hidden = false; return; }
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again: sign and lock for good'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Sign and lock'; }, 4000); return; }
+    b.dataset.sure = ''; b.textContent = 'Sign and lock';
+    try { await signEntry(nb.entries, editing, v('.ln-signer')); } catch (e) { se.textContent = (e as Error).message; se.hidden = false; return; }
+    closeEditor(); await recheck(); persist(); refresh();
+  });
+  q('.ln-list').addEventListener('click', (ev) => {
+    const el = (ev.target as HTMLElement).closest('[data-act]') as HTMLElement | null; if (!el) return;
+    const e = nb.entries.find((x) => x.id === el.closest('li')?.dataset.id); if (!e) return;
+    const a = el.dataset.act;
+    if (a === 'view') view(e);
+    else if (a === 'edit' && !e.signed) openEditor(e);
+    else if (a === 'amend') { const p = nb.projects.find((x) => x.id === e.projectId); if (!p) return; current = p.id; const n = newAmendment(p, e); nb.entries.push(n); persist(); refresh(); openEditor(n); }
+    else if (a === 'del' && !e.signed) sure(el as HTMLButtonElement, 'Delete draft', 'Press again to delete', () => { nb.entries = nb.entries.filter((x) => x !== e); persist(); refresh(); });
+  });
+
+  // ---------- viewer ----------
+  function view(e: Entry) {
+    q('.ln-viewer').hidden = false; q('.ln-vtitle').textContent = `#${e.no}  ${e.title || '(untitled)'}`;
+    const vd = verdicts.get(e.id), am = e.amends ? nb.entries.find((x) => x.id === e.amends) : null;
+    q('.ln-vmeta').textContent = `Written ${when(e.created)}.${e.signed ? ` Signed by ${e.signer} at ${when(e.signedAt)}, chain no. ${e.chain}. Hash ${e.hash}. Previous ${e.prev}.${vd && !vd.ok ? ` CHECK FAILED: ${vd.why}` : ''}` : ' Draft: not signed.'}${am ? ` Amends #${am.no}.` : ''}`;
+    const md = [e.aim.trim() && `## Aim\n\n${e.aim}`, e.method.trim() && `## Method\n\n${e.method}`, e.observations.trim() && `## Observations\n\n${e.observations}`].filter(Boolean).join('\n\n');
+    const body = q('.ln-vbody'); render(body, md, e);
+    const used = md.toLowerCase();
+    e.images.forEach((im, k) => {
+      if (used.includes(`(${im.name.toLowerCase()})`)) return;
+      const fig = document.createElement('figure'); fig.className = 'ln-fig'; const img = document.createElement('img'); img.src = im.data; img.alt = im.caption || im.name;
+      const cap = document.createElement('figcaption'); cap.textContent = `Figure ${k + 1}. ${im.caption || im.name}`; fig.append(img, cap); body.append(fig);
+    });
+    q('.ln-viewer').scrollIntoView({ block: 'nearest' });
+  }
+  q('.ln-vclose').addEventListener('click', () => (q('.ln-viewer').hidden = true));
+
+  // ---------- check, PDF, ZIP, backup ----------
+  q('.ln-check').addEventListener('click', async () => {
+    const p = proj(); if (!p) return;
+    await recheck(); const r = await verifyChain(nb.entries, p.id), bad = r.results.filter((x) => !x.ok), n = r.results.length;
+    q('.ln-checkres').textContent = !n ? 'No signed entries yet, so there is nothing to check.' : bad.length ? `${bad.length} of ${n} signed entr${n === 1 ? 'y' : 'ies'} failed the check. Open them in the list to see why.` : `All ${n} signed entr${n === 1 ? 'y' : 'ies'} check out.`;
+    q('.ln-head').textContent = n ? `Chain head (last hash): ${r.head}` : '';
+    list();
+  });
+  q('.ln-pdf').addEventListener('click', async (ev) => {
+    const p = proj(); if (!p) return;
+    const b = ev.currentTarget as HTMLButtonElement; b.disabled = true;
+    try {
+      await recheck(); const r = await verifyChain(nb.entries, p.id);
+      const { bytes, lost } = await notebookPdf(p, nb.entries, verdicts, r.head);
+      save(bytes, `lab-notebook-${p.name.replace(/[^\w]+/g, '-').slice(0, 30)}.pdf`, 'application/pdf');
+      q('.ln-checkres').textContent = lost.length ? `PDF saved. The PDF font has no ${lost.join(' ')}, so they were replaced; the ZIP and backup keep every character.` : 'PDF saved.';
+      q('.ln-head').textContent = `Chain head (last hash): ${r.head}`;
+    } catch (e) { fail((e as Error).message); } finally { b.disabled = false; }
+  });
+  q('.ln-zip').addEventListener('click', () => { const p = proj(); if (!p) return; save(projectZip(p, nb.entries), `lab-notebook-${p.name.replace(/[^\w]+/g, '-').slice(0, 30)}.zip`, 'application/zip'); q('.ln-checkres').textContent = 'ZIP saved: one Markdown file per entry, with pictures.'; });
+  q('.ln-backup').addEventListener('click', () => { save(new Blob([toBackup(nb)], { type: 'application/json' }), `lab-notebook-${new Date().toISOString().slice(0, 10)}.json`, 'application/json'); unsaved = false; q('.ln-status').textContent = 'Backup downloaded. Use "Import backup" to bring it back.'; });
+  q('.ln-import').addEventListener('click', () => q<HTMLInputElement>('.ln-file').click());
+  q('.ln-file').addEventListener('change', async (ev) => {
+    const inp = ev.target as HTMLInputElement, f = inp.files?.[0]; inp.value = ''; if (!f) return;
+    try {
+      if (f.size > 200e6) throw new Error('That file is larger than 200 MB.');
+      const m = mergeBackup(nb, fromBackup(await f.text()));
+      if (!current) current = nb.projects[0]?.id ?? '';
+      err.hidden = true; await recheck(); persist(); refresh();
+      q('.ln-status').textContent = m.entries || m.projects ? `Imported ${m.projects} project${m.projects === 1 ? '' : 's'} and ${m.entries} entr${m.entries === 1 ? 'y' : 'ies'}.` : 'Everything in that file was already here.';
+    } catch (e) { fail((e as Error).message); }
+  });
+
+  refresh();
+  startup();
+</script>

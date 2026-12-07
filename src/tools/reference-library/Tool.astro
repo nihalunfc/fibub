@@ -1,0 +1,377 @@
+---
+// #T1355 Reference library: a small Zotero-style library in this browser. No online look-ups.
+import '../../styles/astro.css';
+const sample = `@article{tidal2020,
+  author = {Okafor, Ngozi and Lindqvist, Sven},
+  title = {Tidal heating in small moons},
+  journal = {Journal of Example Planetary Science},
+  year = {2020}, volume = {12}, number = {3}, pages = {123--130},
+  doi = {10.5555/example.0001}
+}
+@book{fluids2015,
+  author = {Doe, John},
+  title = {Fluid Mechanics for Everyone},
+  publisher = {Example Press}, address = {London}, year = {2015}
+}`;
+---
+<div class="ax rl">
+  <div class="ax-card">
+    <h2>Your library <small class="rl-count"></small></h2>
+    <label class="ax-check"><input type="checkbox" class="rl-keep" /> Keep my library in this browser</label>
+    <p class="ax-help">Off by default. When ticked, the library is saved in this browser's own storage (IndexedDB). It stays on this device and is never sent anywhere. Untick the box or press Clear to remove it. Download a backup now and then: clearing your browser data also clears it.</p>
+    <p class="ax-help rl-status" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn small rl-import">Import .bib, .ris or .json</button>
+      <input type="file" class="rl-file" accept=".bib,.bibtex,.ris,.json,.txt,text/plain,application/json" multiple hidden />
+      <button type="button" class="btn secondary small rl-add">Add by hand</button>
+      <button type="button" class="btn secondary small rl-backup">Download backup</button>
+      <button type="button" class="btn secondary small rl-clear">Clear library</button>
+    </div>
+    <details class="rl-more">
+      <summary>Paste references instead</summary>
+      <label>BibTeX, RIS or CSL-JSON text
+        <textarea class="rl-paste" rows="6" spellcheck="false" wrap="off" set:text={sample}></textarea></label>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rl-pasteadd">Add these</button></div>
+    </details>
+    <p class="ax-err rl-err" hidden></p>
+    <p class="ax-help">Backups (.json) bring back everything: tags, collections, notes, read and starred marks. Nothing is looked up online: add details by importing a file from your reference manager or journal site, or by hand.</p>
+  </div>
+
+  <div class="ax-card rl-editor" hidden>
+    <h2 class="rl-edtitle">Edit reference</h2>
+    <div class="ax-grid">
+      <label>Type <select class="rl-f" data-k="@type"></select></label>
+      <label>Citation key <input class="rl-f" data-k="@key" /></label>
+      <label>Year <input class="rl-f" data-k="year" inputmode="numeric" /></label>
+      <label>Volume <input class="rl-f" data-k="volume" /></label>
+      <label>Issue <input class="rl-f" data-k="number" /></label>
+      <label>Pages <input class="rl-f" data-k="pages" placeholder="123--130" /></label>
+    </div>
+    <label style="margin-top:10px">Authors, one per line as Family, Given <textarea class="rl-f" data-k="@authors" rows="3"></textarea></label>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Title <input class="rl-f" data-k="title" /></label>
+      <label>Journal or book title <input class="rl-f" data-k="@container" /></label>
+      <label>Publisher <input class="rl-f" data-k="publisher" /></label>
+      <label>Place <input class="rl-f" data-k="address" /></label>
+      <label>DOI <input class="rl-f" data-k="doi" placeholder="10.xxxx/..." /></label>
+      <label>Web address <input class="rl-f" data-k="url" /></label>
+      <label>Tags (commas) <input class="rl-f" data-k="@tags" /></label>
+      <label>Collections (commas) <input class="rl-f" data-k="@collections" /></label>
+    </div>
+    <label style="margin-top:10px">Abstract <textarea class="rl-f" data-k="abstract" rows="3"></textarea></label>
+    <label style="margin-top:10px">My notes (only in your library, left out of exports) <textarea class="rl-f" data-k="@notes" rows="3"></textarea></label>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="rl-f" data-k="@read" /> Read</label>
+      <label class="ax-check"><input type="checkbox" class="rl-f" data-k="@star" /> Starred</label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small rl-save">Save</button>
+      <button type="button" class="btn secondary small rl-cancel">Cancel</button>
+      <button type="button" class="btn secondary small rl-del">Delete this reference</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Find and sort</h2>
+    <div class="ax-grid">
+      <label>Search <input class="rl-q" type="search" placeholder="title, author, tag:ecology, year:2020" /></label>
+      <label>Collection <select class="rl-fcoll"><option value="">All</option></select></label>
+      <label>Tag <select class="rl-ftag"><option value="">All</option></select></label>
+      <label>Show <select class="rl-fstat"><option value="all">All</option><option value="unread">Unread</option><option value="read">Read</option><option value="starred">Starred</option></select></label>
+      <label>Sort by <select class="rl-sort"><option value="added">Newest added</option><option value="author">Author</option><option value="year">Year (newest)</option><option value="title">Title</option></select></label>
+    </div>
+    <p class="ax-help">Words are all required. Narrow with <code>tag:</code>, <code>coll:</code>, <code>year:</code>, <code>author:</code>, <code>journal:</code> or <code>doi:</code>.</p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small rl-dups">Find duplicates</button>
+      <button type="button" class="btn secondary small rl-selall">Select all shown</button>
+      <button type="button" class="btn secondary small rl-selnone">Select none</button>
+    </div>
+    <div class="ax-grid rl-bulk" style="margin-top:10px">
+      <label>Add selected to collection <input class="rl-coll" placeholder="e.g. Thesis chapter 2" /></label>
+      <label>Tag selected <input class="rl-tag" placeholder="e.g. methods" /></label>
+      <label style="align-content:end"><span class="ax-row"><button type="button" class="btn secondary small rl-addcoll">Add to collection</button> <button type="button" class="btn secondary small rl-addtag">Add tag</button></span></label>
+      <label style="align-content:end"><span class="ax-row"><button type="button" class="btn secondary small rl-markread">Mark read</button> <button type="button" class="btn secondary small rl-delsel">Delete selected</button></span></label>
+    </div>
+    <p class="ax-help rl-bulkmsg" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card rl-dupbox" hidden>
+    <h2>Possible duplicates</h2>
+    <p class="ax-help rl-dupsay"></p>
+    <div class="rl-dupl"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>References <small class="rl-shown"></small></h2>
+    <ul class="rl-list"></ul>
+    <div class="ax-row"><button type="button" class="btn secondary small rl-more-btn" hidden>Show more</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Export</h2>
+    <div class="ax-grid">
+      <label>Which references <select class="rl-scope"><option value="selected">The selected ones</option><option value="shown">All shown above</option><option value="all">The whole library</option></select></label>
+      <label>As <select class="rl-fmt"><option value="bib">BibTeX (.bib)</option><option value="ris">RIS (.ris)</option><option value="csl">CSL-JSON (.json)</option><option value="list">A formatted reference list</option></select></label>
+      <label class="rl-stylewrap">Style <select class="rl-style"></select></label>
+    </div>
+    <label style="margin-top:10px">Result <textarea class="rl-out" rows="9" readonly spellcheck="false" wrap="off"></textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn small rl-copy">Copy</button>
+      <button type="button" class="btn secondary small rl-dl">Download file</button>
+      <button type="button" class="btn secondary small rl-dlhtml" hidden>Download as web page (keeps italics)</button>
+    </div>
+    <p class="ax-help rl-exmsg" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .rl h2 small { font-weight: 400; font-size: 14px; color: var(--muted, #555); }
+  .rl-more { margin-top: 12px; }
+  .rl-more summary { cursor: pointer; font-weight: 600; }
+  .rl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .rl-item { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line, #ddd); }
+  .rl-item:last-child { border-bottom: 0; }
+  .rl-item input[type=checkbox] { margin-top: 3px; }
+  .rl-body { min-width: 0; }
+  .rl-t { font-weight: 650; overflow-wrap: anywhere; }
+  .rl-m { font-size: 14px; color: var(--muted, #555); overflow-wrap: anywhere; }
+  .rl-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .rl-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .rl-acts button { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; background: var(--surface, #fff); color: var(--ink, #000); cursor: pointer; }
+  .rl-acts button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
+  .rl-unread .rl-t::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; }
+  .rl-dupg { border: 1px solid var(--line, #ccc); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  .rl-dupg p { margin: 2px 0; font-size: 14px; overflow-wrap: anywhere; }
+  .rl code { font-size: 13px; }
+</style>
+
+<script>
+  import { importText, blankItem, makeKeys, matches, sortItems, findDuplicates, mergeItems, formatList, toBibtexText, toRisText, toCslText, toBackup, titleOf, shortAuthors, yearOf, authorsOf, STYLES, TYPES, STYLE_NOTE, type Item, type Filter, type Sort, type StyleKey } from '../../lib/sci/reference-library';
+  import { splitAuthors } from '../../lib/sci/bibtex';
+  import { save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => q<HTMLInputElement>(c).value;
+  const err = q('.rl-err');
+
+  let items: Item[] = [];
+  const selected = new Set<string>();
+  let editing: string | null = null, limit = 40, kept = false, unsaved = false;
+
+  // ---------- storage (IndexedDB, only when the box is ticked) ----------
+  const DB = 'fibub-reference-library', STORE = 'items';
+  const open = () => new Promise<IDBDatabase>((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const done = (tx: IDBTransaction) => new Promise<void>((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+  async function dbWrite(list: Item[]) { const db = await open(); const tx = db.transaction(STORE, 'readwrite'); const st = tx.objectStore(STORE); st.clear(); list.forEach((i) => st.put(i)); await done(tx); db.close(); }
+  async function dbRead(): Promise<Item[]> { const db = await open(); const tx = db.transaction(STORE, 'readonly'); const r = tx.objectStore(STORE).getAll(); await done(tx); db.close(); return r.result as Item[]; }
+  const dbDrop = () => new Promise<void>((res) => { const r = indexedDB.deleteDatabase(DB); r.onsuccess = r.onerror = r.onblocked = () => res(); });
+  let saveTimer = 0;
+  function persist() {
+    unsaved = !kept;
+    if (!kept) return;
+    clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(async () => { try { await dbWrite(items); q('.rl-status').textContent = `Saved in this browser (${items.length} reference${items.length === 1 ? '' : 's'}).`; } catch { q('.rl-status').textContent = 'This browser would not save the library (private window or storage blocked). It is still here until you close the tab: download a backup.'; } }, 250);
+  }
+  async function startup() {
+    if (!('indexedDB' in window)) { q('.rl-keep').closest('label')!.hidden = true; return; }
+    try {
+      const list = (indexedDB as any).databases ? await (indexedDB as any).databases() : null;
+      if (list && !list.some((d: any) => d.name === DB)) return;
+      if (!list) return; // cannot tell without creating a database: leave it unticked
+      items = await dbRead(); kept = true; q<HTMLInputElement>('.rl-keep').checked = true;
+      q('.rl-status').textContent = `Loaded from this browser's storage (${items.length}).`;
+      refresh();
+    } catch { /* no saved library */ }
+  }
+  q('.rl-keep').addEventListener('change', async () => {
+    const on = q<HTMLInputElement>('.rl-keep').checked;
+    if (on) { kept = true; unsaved = false; persist(); q('.rl-status').textContent = 'Saving in this browser...'; }
+    else { kept = false; clearTimeout(saveTimer); await dbDrop(); unsaved = items.length > 0; q('.rl-status').textContent = 'Removed from this browser. The library stays here until you close this tab: download a backup to keep it.'; }
+  });
+  window.addEventListener('beforeunload', (e) => { if (unsaved && items.length) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ---------- list ----------
+  const filter = (): Filter => ({ q: v('.rl-q'), collection: v('.rl-fcoll'), tag: v('.rl-ftag'), status: v('.rl-fstat') as Filter['status'] });
+  const shown = () => sortItems(items.filter((i) => matches(i, filter())), v('.rl-sort') as Sort);
+  const chip = (t: string) => { const s = document.createElement('span'); s.className = 'ax-pill'; s.textContent = t; return s; };
+  function fillSelect(sel: HTMLSelectElement, vals: string[]) { const cur = sel.value; sel.replaceChildren(new Option('All', '')); vals.forEach((x) => sel.append(new Option(x, x))); sel.value = vals.includes(cur) ? cur : ''; }
+
+  function render() {
+    const list = shown(), ul = q('.rl-list');
+    ul.replaceChildren();
+    list.slice(0, limit).forEach((it) => {
+      const li = document.createElement('li'); li.className = 'rl-item' + (it.read ? '' : ' rl-unread'); li.dataset.id = it.id;
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = selected.has(it.id); cb.setAttribute('aria-label', `Select ${titleOf(it)}`); cb.dataset.act = 'sel';
+      const body = document.createElement('div'); body.className = 'rl-body';
+      const t = document.createElement('div'); t.className = 'rl-t'; t.textContent = titleOf(it);
+      const m = document.createElement('div'); m.className = 'rl-m';
+      const venue = (it.fields.journal ?? it.fields.booktitle ?? it.fields.publisher ?? '').replace(/[{}]/g, '');
+      m.textContent = [shortAuthors(it), yearOf(it), venue].filter(Boolean).join(' · ') || 'No details yet';
+      body.append(t, m);
+      if (it.tags.length || it.collections.length) { const c = document.createElement('div'); c.className = 'rl-chips'; it.collections.forEach((x) => c.append(chip(`▤ ${x}`))); it.tags.forEach((x) => c.append(chip(`#${x}`))); body.append(c); }
+      if (it.notes.trim()) { const n = document.createElement('div'); n.className = 'rl-m'; n.textContent = `Note: ${it.notes.trim().slice(0, 140)}`; body.append(n); }
+      const acts = document.createElement('div'); acts.className = 'rl-acts';
+      const btn = (act: string, label: string, pressed?: boolean) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.act = act; b.textContent = label; if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed)); return b; };
+      acts.append(btn('star', it.star ? '★ Starred' : '☆ Star', it.star), btn('read', it.read ? 'Read' : 'Mark read', it.read), btn('edit', 'Edit'), btn('cite', 'Copy reference'));
+      body.append(acts); li.append(cb, body); ul.append(li);
+    });
+    q('.rl-more-btn').hidden = list.length <= limit;
+    q('.rl-shown').textContent = list.length === items.length ? `${items.length}` : `${list.length} of ${items.length}`;
+    if (!list.length) { const li = document.createElement('li'); li.className = 'ax-help'; li.textContent = items.length ? 'Nothing matches. Clear the search or the filters.' : 'The library is empty. Import a file, paste references, or add one by hand.'; ul.append(li); }
+  }
+  function refresh() {
+    q('.rl-count').textContent = items.length ? `${items.length} reference${items.length === 1 ? '' : 's'}` : 'empty';
+    fillSelect(q<HTMLSelectElement>('.rl-fcoll'), [...new Set(items.flatMap((i) => i.collections))].sort());
+    fillSelect(q<HTMLSelectElement>('.rl-ftag'), [...new Set(items.flatMap((i) => i.tags))].sort());
+    render(); exportNow();
+  }
+  q('.rl-list').addEventListener('click', async (e) => {
+    const el = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null; if (!el) return;
+    const id = el.closest('li')?.dataset.id, it = items.find((i) => i.id === id); if (!it) return;
+    const a = el.dataset.act;
+    if (a === 'sel') { (el as HTMLInputElement).checked ? selected.add(it.id) : selected.delete(it.id); exportNow(); return; }
+    if (a === 'star') { it.star = !it.star; persist(); render(); }
+    else if (a === 'read') { it.read = !it.read; persist(); render(); }
+    else if (a === 'edit') edit(it);
+    else if (a === 'cite') {
+      const style = (v('.rl-style') || 'apa') as StyleKey, txt = formatList([it], style)[0].text.replace(/^(\[\d+\]|\d+\.)\s*/, '');
+      try { await navigator.clipboard.writeText(txt); el.textContent = 'Copied'; } catch { el.textContent = 'Copy blocked'; }
+      setTimeout(() => (el.textContent = 'Copy reference'), 1400);
+    }
+  });
+  for (const c of ['.rl-q', '.rl-fcoll', '.rl-ftag', '.rl-fstat', '.rl-sort']) q(c).addEventListener('input', () => { limit = 40; render(); exportNow(); });
+  q('.rl-more-btn').addEventListener('click', () => { limit += 60; render(); });
+
+  // ---------- importing ----------
+  function addItems(list: Item[], from: string, errors: string[] = []) {
+    if (!list.length) { fail(errors[0] ?? `No references found in ${from}.`); return; }
+    makeKeys(list, items);
+    items.push(...list); persist(); err.hidden = true;
+    q('.rl-status').textContent = `Added ${list.length} from ${from}.${errors.length ? ' ' + errors.slice(0, 2).join(' ') : ''}`;
+    refresh();
+  }
+  function fail(m: string) { err.textContent = m; err.hidden = false; }
+  q('.rl-import').addEventListener('click', () => q<HTMLInputElement>('.rl-file').click());
+  q('.rl-file').addEventListener('change', async (e) => {
+    const inp = e.target as HTMLInputElement, files = [...(inp.files ?? [])]; inp.value = '';
+    for (const f of files) {
+      if (f.size > 20e6) { fail(`${f.name} is larger than 20 MB.`); continue; }
+      const r = importText(await f.text());
+      if (r.format === 'csl-json' && r.items.length && r.items.every((i) => items.some((x) => x.id === i.id))) { fail(`${f.name} is already in the library.`); continue; }
+      // A fibub backup keeps its ids: skip ones already here
+      const fresh = r.items.filter((i) => !items.some((x) => x.id === i.id));
+      addItems(fresh, f.name, r.errors);
+    }
+  });
+  q('.rl-pasteadd').addEventListener('click', () => { const r = importText(v('.rl-paste')); addItems(r.items, 'the pasted text', r.errors); });
+
+  // ---------- editor ----------
+  const typeSel = q<HTMLSelectElement>('.rl-f[data-k="@type"]'); TYPES.forEach(([k, n]) => typeSel.append(new Option(n, k)));
+  const F = () => [...root.querySelectorAll<HTMLInputElement>('.rl-f')];
+  const containerKey = (type: string) => (type === 'article' ? 'journal' : type === 'incollection' || type === 'inproceedings' ? 'booktitle' : 'series');
+  function edit(it: Item) {
+    editing = it.id; q('.rl-editor').hidden = false; q('.rl-edtitle').textContent = it.fields.title ? 'Edit reference' : 'New reference';
+    if (![...typeSel.options].some((o) => o.value === it.type)) typeSel.append(new Option(it.type, it.type));
+    for (const el of F()) {
+      const k = el.dataset.k!;
+      if (k === '@type') el.value = it.type; else if (k === '@key') el.value = it.key;
+      else if (k === '@authors') el.value = authorsOf(it).join('\n');
+      else if (k === '@container') el.value = it.fields.journal ?? it.fields.booktitle ?? it.fields.series ?? '';
+      else if (k === '@tags') el.value = it.tags.join(', '); else if (k === '@collections') el.value = it.collections.join(', ');
+      else if (k === '@notes') el.value = it.notes; else if (k === '@read') el.checked = it.read; else if (k === '@star') el.checked = it.star;
+      else el.value = it.fields[k] ?? '';
+    }
+    q('.rl-editor').scrollIntoView({ block: 'nearest' });
+  }
+  q('.rl-add').addEventListener('click', () => { const it = blankItem('article'); it.added = new Date().toISOString().slice(0, 10); items.push(it); selected.clear(); editing = it.id; edit(it); });
+  q('.rl-cancel').addEventListener('click', () => { const it = items.find((i) => i.id === editing); if (it && !it.fields.title && !it.fields.author) items = items.filter((i) => i !== it); editing = null; q('.rl-editor').hidden = true; refresh(); });
+  q('.rl-save').addEventListener('click', () => {
+    const it = items.find((i) => i.id === editing); if (!it) return;
+    const split = (s: string) => [...new Set(s.split(',').map((x) => x.trim()).filter(Boolean))];
+    for (const el of F()) {
+      const k = el.dataset.k!, val = el.value.trim();
+      if (k === '@type') it.type = el.value; else if (k === '@key') it.key = val.replace(/[^\w:.\-]/g, '');
+      else if (k === '@authors') { const a = val.split(/\n/).map((x) => x.trim()).filter(Boolean); if (a.length) it.fields.author = a.join(' and '); else delete it.fields.author; }
+      else if (k === '@container') { delete it.fields.journal; delete it.fields.booktitle; delete it.fields.series; if (val) it.fields[containerKey(it.type)] = val; }
+      else if (k === '@tags') it.tags = split(val); else if (k === '@collections') it.collections = split(val);
+      else if (k === '@notes') it.notes = el.value; else if (k === '@read') it.read = el.checked; else if (k === '@star') it.star = el.checked;
+      else if (val) it.fields[k] = val; else delete it.fields[k];
+    }
+    if (!it.key) makeKeys([it], items.filter((x) => x !== it));
+    editing = null; q('.rl-editor').hidden = true; persist(); refresh();
+  });
+  q('.rl-del').addEventListener('click', (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete this reference'; }, 2500); return; }
+    items = items.filter((i) => i.id !== editing); selected.delete(editing!); editing = null; q('.rl-editor').hidden = true; b.dataset.sure = ''; b.textContent = 'Delete this reference'; persist(); refresh();
+  });
+
+  // ---------- bulk ----------
+  const picked = () => items.filter((i) => selected.has(i.id));
+  const say = (m: string) => (q('.rl-bulkmsg').textContent = m);
+  q('.rl-selall').addEventListener('click', () => { shown().forEach((i) => selected.add(i.id)); render(); exportNow(); say(`${selected.size} selected.`); });
+  q('.rl-selnone').addEventListener('click', () => { selected.clear(); render(); exportNow(); say('Nothing selected.'); });
+  q('.rl-addcoll').addEventListener('click', () => { const c = v('.rl-coll').trim(); if (!c || !picked().length) return say('Select some references and type a collection name first.'); picked().forEach((i) => { if (!i.collections.includes(c)) i.collections.push(c); }); persist(); refresh(); say(`Added ${picked().length} to "${c}".`); });
+  q('.rl-addtag').addEventListener('click', () => { const t = v('.rl-tag').trim().replace(/^#/, ''); if (!t || !picked().length) return say('Select some references and type a tag first.'); picked().forEach((i) => { if (!i.tags.includes(t)) i.tags.push(t); }); persist(); refresh(); say(`Tagged ${picked().length} with "${t}".`); });
+  q('.rl-markread').addEventListener('click', () => { if (!picked().length) return say('Select some references first.'); picked().forEach((i) => (i.read = true)); persist(); refresh(); say('Marked as read.'); });
+  q('.rl-delsel').addEventListener('click', (e) => {
+    const b = e.currentTarget as HTMLButtonElement, n = picked().length;
+    if (!n) return say('Select some references first.');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Press again: delete ${n}`; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete selected'; }, 2500); return; }
+    items = items.filter((i) => !selected.has(i.id)); selected.clear(); b.dataset.sure = ''; b.textContent = 'Delete selected'; persist(); refresh(); say(`Deleted ${n}.`);
+  });
+
+  // ---------- duplicates ----------
+  function dups() {
+    const groups = findDuplicates(items), box = q('.rl-dupbox'), out = q('.rl-dupl');
+    box.hidden = false; out.replaceChildren();
+    q('.rl-dupsay').textContent = groups.length ? `${groups.length} group${groups.length === 1 ? '' : 's'} found. Merging keeps the first reference, fills its empty fields from the others, and joins tags, collections and notes.` : 'No duplicates found: no two references share a DOI or have the same or a very close title.';
+    groups.forEach((g) => {
+      const div = document.createElement('div'); div.className = 'rl-dupg';
+      const head = document.createElement('p'); head.textContent = `Match: ${g.why}`; head.style.fontWeight = '650'; div.append(head);
+      const its = g.ids.map((id) => items.find((i) => i.id === id)!).filter(Boolean);
+      its.forEach((i) => { const p = document.createElement('p'); p.textContent = `${titleOf(i)} (${[shortAuthors(i), yearOf(i)].filter(Boolean).join(', ') || 'no details'})`; div.append(p); });
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = 'Merge into the first';
+      b.addEventListener('click', () => { const keep = its[0], merged = mergeItems(keep, its.slice(1)); Object.assign(keep, merged); items = items.filter((i) => !its.slice(1).includes(i)); its.slice(1).forEach((i) => selected.delete(i.id)); persist(); refresh(); dups(); });
+      div.append(b); out.append(div);
+    });
+  }
+  q('.rl-dups').addEventListener('click', dups);
+
+  // ---------- clear and backup ----------
+  q('.rl-clear').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to erase everything'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Clear library'; }, 3000); return; }
+    items = []; selected.clear(); editing = null; q('.rl-editor').hidden = true; q('.rl-dupbox').hidden = true; b.dataset.sure = ''; b.textContent = 'Clear library';
+    clearTimeout(saveTimer); kept = false; q<HTMLInputElement>('.rl-keep').checked = false; unsaved = false; await dbDrop();
+    q('.rl-status').textContent = 'Library cleared, in this tab and in this browser.'; refresh();
+  });
+  q('.rl-backup').addEventListener('click', () => { save(new Blob([toBackup(items)], { type: 'application/json' }), `reference-library-${new Date().toISOString().slice(0, 10)}.json`, 'application/json'); unsaved = false; q('.rl-status').textContent = 'Backup downloaded. Use "Import" to bring it back.'; });
+
+  // ---------- export ----------
+  const sty = q<HTMLSelectElement>('.rl-style'); STYLES.forEach((s) => sty.append(new Option(s.name, s.id)));
+  const scopeItems = () => { const sc = v('.rl-scope'); return sc === 'all' ? sortItems(items, 'author') : sc === 'shown' ? shown() : sortItems(picked(), v('.rl-sort') as Sort); };
+  let lastHtml = '';
+  function exportNow() {
+    const fmt = v('.rl-fmt'), list = scopeItems(), out = q<HTMLTextAreaElement>('.rl-out');
+    q('.rl-stylewrap').hidden = fmt !== 'list'; q('.rl-dlhtml').hidden = fmt !== 'list';
+    if (!list.length) { out.value = ''; q('.rl-exmsg').textContent = v('.rl-scope') === 'selected' ? 'Tick some references in the list first, or choose "The whole library".' : 'Nothing to export.'; return; }
+    makeKeys(list.filter((i) => !i.key));
+    if (fmt === 'bib') out.value = toBibtexText(list); else if (fmt === 'ris') out.value = toRisText(list); else if (fmt === 'csl') out.value = toCslText(list);
+    else { const r = formatList(list, v('.rl-style') as StyleKey); out.value = r.map((x) => x.text).join('\n\n'); lastHtml = r.map((x) => `<p>${x.html}</p>`).join('\n'); }
+    q('.rl-exmsg').textContent = `${list.length} reference${list.length === 1 ? '' : 's'}.${fmt === 'list' ? ' ' + STYLE_NOTE : ' Tags are written as keywords; your notes stay in the library.'}`;
+  }
+  for (const c of ['.rl-scope', '.rl-fmt', '.rl-style']) q(c).addEventListener('input', exportNow);
+  q('.rl-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(v('.rl-out')); b.textContent = 'Copied'; } catch { q<HTMLTextAreaElement>('.rl-out').select(); b.textContent = 'Press Ctrl+C'; } setTimeout(() => (b.textContent = 'Copy'), 1500); });
+  q('.rl-dl').addEventListener('click', () => { const f = v('.rl-fmt'), ext = f === 'bib' ? 'bib' : f === 'ris' ? 'ris' : f === 'csl' ? 'json' : 'txt'; if (v('.rl-out')) save(new Blob([v('.rl-out')], { type: 'text/plain' }), `references.${ext}`, 'text/plain'); });
+  q('.rl-dlhtml').addEventListener('click', () => { if (lastHtml) save(new Blob([`<!doctype html><meta charset="utf-8"><title>References</title><body style="font-family:Georgia,serif;max-width:42em;margin:2em auto">${lastHtml}</body>`], { type: 'text/html' }), 'references.html', 'text/html'); });
+
+  // Start with the two sample references in the paste box imported? No: start empty so nothing is assumed.
+  refresh();
+  startup();
+</script>
