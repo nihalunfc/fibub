@@ -28,4 +28,10 @@ export default async (check) => {
   { const s = pearson(10, 48, 20, 88, 89); check('ration: Pearson as fed shares', near(s.asFedA, (28 / 38 / 0.88) / (28 / 38 / 0.88 + 10 / 38 / 0.89), 1e-12)); }
   check('ration: Pearson target outside the feeds', !pearson(9, 44, 50).ok);
   check('ration: bad feed rows reported', readFeeds([['A', '120', '10', '9', '1', '1', '1']], num).errors[0].includes('at most 100') && readFeeds([['B', 'x', '1']], num).feeds.length === 0);
+  // New with the Nepal local-feed article: five forages (CP 18, 14.5, 8, 6.2, 5.1 % of DM; energy 10.5, 11, 8.5, 7.8, 7.2 MJ per kg DM), 8 kg DM a day, CP at least 960 g, energy at least 68 MJ.
+  // By hand: Flemingia x and maize stalks y with x + y = 8 and 180x + 62y = 960, so x = 464/118 = 3.93220, y = 4.06780; cost = x/0.9*0.04 + y/0.9*0.02 = 0.26516.
+  { const f = readFeeds(parseTable(`Flemingia, 90, 18, 10.5, 0, 0, 0.04\nRice bran, 90, 14.5, 11, 0, 0, 0.20\nGrass, 90, 8, 8.5, 0, 0, 0.03\nMaize stalks, 90, 6.2, 7.8, 0, 0, 0.02\nRice straw, 90, 5.1, 7.2, 0, 0, 0.02`), num).feeds;
+    const q = leastCost(f, { dmMin: 8, dmMax: 8, cpMin: 960, cpMax: NaN, enMin: 68, enMax: NaN, caMin: 0, caMax: NaN, pMin: 0, pMax: NaN });
+    check(`ration: five-forage ration costs 0.26516 with 3.9322 kg Flemingia and 4.0678 kg maize stalks (${q.cost})`, q.status === 'optimal' && near(q.cost, 0.26516007533, 1e-8) && near(q.dmKg[0], 464 / 118, 1e-8) && near(q.dmKg[3], 8 - 464 / 118, 1e-8) && q.dmKg[1] === 0);
+    const s = pearson(14.5, 8, 12); check('ration: Pearson square rice bran 14.5 % and grass 8 % for 12 % is 4 : 2.5 parts (61.5 % / 38.5 %)', s.ok && s.partsA === 4 && s.partsB === 2.5 && near(s.fracA, 4 / 6.5, 1e-12)); }
 };

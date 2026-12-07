@@ -12,7 +12,7 @@ order: 805
 icon: image
 works: offline
 updated: 2026-11-09
-related: [plot-maker, graph-digitizer, image-resizer, science-colour-palette, poster-layout, scientific-notation-formatter, colour-vision-simulator, contrast-checker]
+related: [plot-maker, graph-digitizer, image-resizer, science-colour-palette, poster-layout, scientific-notation-formatter, colour-vision-simulator, contrast-checker, figure-panels]
 sources:
   - "File reading (PNG pHYs, JPEG JFIF and EXIF, TIFF resolution tags, SVG and PDF sizes), print sizes and the DPI rewrite are written by fibub and checked in the tests against the sizes and DPI that Pillow reads from test files."
   - "Colour-blind simulation follows the method of Viénot, Brettel and Mollon (1999), built from the sRGB standard and the Smith and Pokorny (1975) cone space; the tests check it against DaltonLens-Python to within one colour level."

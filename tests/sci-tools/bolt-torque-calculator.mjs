@@ -28,4 +28,8 @@ export default async (check) => {
   // with thread friction 0.12 and a 16 mm / 10.5 mm bearing face (the article's assumptions).
   { const a = B.torqueFriction(44500, 10, 1.25, 0.12, 0.15, 16, 10.5), b = B.torqueFriction(1, 10, 1.25, 0.12, 0.6, 16, 10.5);
     check('bolt: M10 × 1.25 to 44.5 kN at μb 0.15 needs 81.40 N·m (K 0.1829, bearing 54 %); 60 N·m at μb 0.6 gives 12.47 kN', near(a.T, 81402.248, 1e-7) && near(a.K, 0.1829264, 1e-6) && Math.abs(a.bearing / a.T - 0.5433) < 1e-4 && near(60000 / b.T, 12472.68, 1e-6)); }
+  // Blog: bolt-tightening-coefficient-k-m14-109-din-931-torque-preload-table-recheck (Vasilkin et al. 2023: M14 class 10.9, 80.5 kN, K 0.163; pitch 2 mm is our assumption).
+  { const ad = (a, b, t) => Math.abs(a - b) <= t;
+    check('bolt: M14 × 2 stress area 115.44 mm²; T = K F d at K 0.163, F 80.5 kN, d 14 mm = 183.70 N·m', ad(B.stressArea(14, 2), 115.4394, 1e-3) && ad(B.torqueK(0.163, 80.5, 14), 183.701, 1e-3));
+    check('bolt: M14 preload from 210 N·m at K 0.183 is 81.97 kN and from 270 N·m at K 0.240 is 80.36 kN (T / K d)', ad(210 / (0.183 * 14), 81.967, 1e-3) && ad(270 / (0.24 * 14), 80.357, 1e-3)); }
 };

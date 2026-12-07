@@ -24,7 +24,7 @@ const comps = [{ k: '1', pick: 'Benzene' }, { k: '2', pick: 'Toluene' }];
         </fieldset>
       );
     })}
-    <p class="ax-help">Antoine equation: log₁₀ P = A − B / (C + T), with T in °C. Some sources use kelvin or natural logs; convert those first (for kelvin, C(°C) = C(K) + 273.15). The example constants are rounded, so they are approximate; use constants from your own reference for accurate work, and stay inside their temperature range.</p>
+    <p class="ax-help">Antoine equation: log₁₀ P = A − B / (C + T), with T in °C. Some sources use kelvin or natural logs; convert those first (for kelvin, C(°C) = C(K) + 273.15; for natural logs, divide both A and B by ln 10 = 2.302585 and leave C as it is). The example constants are rounded, so they are approximate; use constants from your own reference for accurate work, and stay inside their temperature range.</p>
     <p class="ax-err vp-err" hidden></p>
   </div>
 

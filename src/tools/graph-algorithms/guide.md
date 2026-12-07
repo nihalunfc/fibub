@@ -31,6 +31,10 @@ A graph is a set of points (nodes) joined by lines (edges): towns and roads, com
 - **Shortest path** with **Dijkstra** (weights of 0 or more) or **Bellman-Ford** (negative weights allowed; it reports a negative cycle if there is one).
 - **Breadth-first** and **depth-first search** from a start node, with the visiting order and the search tree.
 - **Minimum spanning tree** by **Kruskal** or **Prim**: the cheapest set of edges joining every node.
+  This is not the same as the tree Dijkstra builds. The minimum spanning tree is the cheapest way to join everything
+  up; the shortest-path tree is the set of edges the shortest routes from one node actually use. On a small road
+  network they often disagree about which road to keep, and travelling along the spanning tree can be far longer
+  than the shortest route. Use the spanning tree for laying cable, Dijkstra for getting somewhere.
 - **Maximum flow** (Edmonds-Karp) from a source to a sink, with the **minimum cut** that proves it.
 - **Colouring**: greedy (largest degree first) and **DSatur**, so no two neighbours share a colour.
 - **Centrality**: degree, betweenness and closeness, normalised to 0–1.

@@ -75,6 +75,10 @@ Bubble and insertion sort both make 11 swaps, because the list has 11 pairs out 
 
 ## Tips
 
+- **Merge sort's cheapest input is the reverse-sorted list, not the sorted one.** The split here sends the larger
+  half to the left, as most implementations do, so an already-sorted list costs a little more: 356 comparisons
+  against 316 at 100 items, about 13 % more. The minimum itself does not depend on the split; which input
+  reaches it does. At a power of two the two are equal.
 - Try **Quicksort** on an already sorted list of 30 numbers: the last value is always the largest, so every split is lopsided and it makes 435 comparisons, the O(n²) worst case.
 - Try **Insertion sort** on a nearly sorted list: it needs barely more than n comparisons.
 - Places are numbered from 0, as array indices are in most programming languages.

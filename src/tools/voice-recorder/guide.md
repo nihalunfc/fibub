@@ -12,7 +12,7 @@ order: 2242
 icon: mic
 works: offline
 updated: 2026-11-16
-related: [audio-trimmer, wav-to-ulaw, screen-recorder, tone-generator]
+related: [audio-trimmer, wav-to-ulaw, screen-recorder, tone-generator, speech-to-text]
 sources:
   - "Recording by the browser's MediaStream Recording API (W3C); WAV layout as published by Microsoft and IBM (1991); G.711 u-law from ITU-T Recommendation G.711 (1988)."
 flow:

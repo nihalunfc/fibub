@@ -32,6 +32,10 @@ A spectrophotometer gives absorbance; you need concentration, a purity check and
 - **Protein** uses A280 with your extinction coefficient ε and molar mass: c = A × M ÷ (ε × path), in mg/mL and µM.
 - **Purity:** the 260/280 and 260/230 ratios, background-corrected, with a plain note when they fall outside the usual ranges, and a chart of both ratios.
 - **Molarity and copies** from the length (average base mass) or the exact sequence, for linear or circular DNA.
+  The average base-pair mass here comes from the nucleotide formulas themselves, about **618 g/mol per base pair**,
+  not the **650 g/mol** rule of thumb most papers and other calculators use. Ours is the more accurate figure, but it
+  gives about 5 % more copies, so expect that much difference against a published copy number — and say which
+  convention you used when you report one.
 - **Dilution:** stock and diluent volumes to reach a target in ng/µL, nM or copies/µL (mg/mL or µM for protein).
 
 To dilute the sample to a working stock, use the [[solution-calculator]]; to check the sequence it came from, the [[sequence-tools|DNA sequence tools]].
