@@ -19,9 +19,9 @@ export function rng(seed: number) {
 }
 
 // ---------- natural frequencies ----------
-export type DistKind = 'lorentz' | 'gauss' | 'uniform' | 'bimodal' | 'twopoint';
+export type DistKind = 'lorentz' | 'gauss' | 'uniform' | 'parabola' | 'bimodal' | 'twopoint';
 export type Dist = { kind: DistKind; width: number; centre: number; cap: number };
-export const DIST_NAMES: Record<DistKind, string> = { lorentz: 'Lorentzian (width gamma)', gauss: 'Gaussian (sigma)', uniform: 'Uniform on [-w, w]', bimodal: 'Bimodal: two Gaussians at +/- centre', twopoint: 'Two values +/- w (0 = identical)' };
+export const DIST_NAMES: Record<DistKind, string> = { lorentz: 'Lorentzian (width gamma)', gauss: 'Gaussian (sigma)', uniform: 'Uniform on [-w, w]', parabola: 'Parabola 3/(4w) (1 - (x/w)^2) on [-w, w]', bimodal: 'Bimodal: two Gaussians at +/- centre', twopoint: 'Two values +/- w (0 = identical)' };
 
 /** Inverse of the standard normal distribution function (Acklam's rational approximation, refined by one Halley step). */
 export function normInv(p: number): number {
@@ -44,6 +44,7 @@ export function freqPdf(d: Dist, w: number): number {
     case 'lorentz': return Math.abs(w) > d.cap ? 0 : d.width / (Math.PI * (w * w + d.width * d.width)) / lorentzMass(d);
     case 'gauss': return gaussPdf(w, 0, d.width);
     case 'uniform': return Math.abs(w) <= d.width ? 1 / (2 * d.width) : 0;
+    case 'parabola': return Math.abs(w) <= d.width ? (3 / (4 * d.width)) * (1 - (w / d.width) ** 2) : 0;
     case 'bimodal': return 0.5 * gaussPdf(w, -d.centre, d.width) + 0.5 * gaussPdf(w, d.centre, d.width);
     default: return 0;
   }
@@ -53,6 +54,7 @@ const freqCdf = (d: Dist, w: number): number => {
     case 'lorentz': return 0.5 + Math.atan(Math.max(-d.cap, Math.min(d.cap, w)) / d.width) / Math.PI / lorentzMass(d);
     case 'gauss': return gaussCdf(w, 0, d.width);
     case 'uniform': return Math.max(0, Math.min(1, (w + d.width) / (2 * d.width)));
+    case 'parabola': { const u = Math.max(-1, Math.min(1, w / d.width)); return 0.5 + 0.75 * u - 0.25 * u ** 3; }
     default: return 0.5 * gaussCdf(w, -d.centre, d.width) + 0.5 * gaussCdf(w, d.centre, d.width);
   }
 };
@@ -61,6 +63,7 @@ function quantile(d: Dist, p: number): number {
     case 'lorentz': { const m = lorentzMass(d); return d.width * Math.tan(Math.PI * (p - 0.5) * m); }
     case 'gauss': return d.width * normInv(p);
     case 'uniform': return d.width * (2 * p - 1);
+    case 'parabola': return 2 * d.width * Math.sin(Math.asin(Math.max(-1, Math.min(1, 2 * p - 1))) / 3);
     default: { let lo = -d.centre - 10 * d.width - 1, hi = d.centre + 10 * d.width + 1; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (freqCdf(d, m) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
   }
 }
