@@ -1,0 +1,348 @@
+---
+// #T1302 Quantum dynamics: Lindblad master equation for qubits, cavities, Jaynes-Cummings and spins, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax qdc">
+  <div class="ax-card">
+    <h2>System</h2>
+    <div class="ax-grid">
+      <label>Example <select class="qd-pre"></select></label>
+      <label>System <select class="qd-kind"></select></label>
+      <label>Start state <select class="qd-init"></select></label>
+      <label class="qd-cw" hidden>Coupling <select class="qd-cpl"></select></label>
+      <label>Compare with (fidelity) <select class="qd-tgt"></select></label>
+    </div>
+    <div class="ax-grid qd-params" style="margin-top:10px"></div>
+    <p class="ax-help qd-phelp"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>End time <input class="qd-t" inputmode="decimal" value="12" /></label>
+      <label>Points to record <input class="qd-nt" inputmode="numeric" value="240" /></label>
+    </div>
+    <p class="ax-help qd-model"></p>
+    <p class="ax-err qd-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small qd-run">Run again</button><button type="button" class="btn secondary small qd-stop" hidden>Stop</button><span class="ax-help qd-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card qd-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big qd-big"></p>
+    <p class="ax-help qd-notes"></p>
+    <dl class="ax-facts qd-facts"></dl>
+    <h3>Expectation values</h3>
+    <canvas class="ax-fig qd-f1"></canvas>
+    <h3>Populations</h3>
+    <canvas class="ax-fig qd-f2"></canvas>
+    <h3 class="qd-h3">Purity, entropy and entanglement</h3>
+    <canvas class="ax-fig qd-f3"></canvas>
+    <p class="ax-help qd-f3h"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small qd-csv">Download the data (CSV)</button><button type="button" class="btn secondary small qd-svg">Expectation values (SVG)</button><button type="button" class="btn secondary small qd-copy">Copy the results</button></div>
+
+    <div class="qd-sliderbox">
+      <h3>Look at one moment</h3>
+      <label>Time <input type="range" class="qd-slide" min="0" max="240" value="0" style="width:100%" /></label>
+      <p class="ax-big qd-tnow" style="font-size:18px"></p>
+      <dl class="ax-facts qd-nowfacts"></dl>
+    </div>
+    <div class="qd-bloch" hidden>
+      <h3>Bloch sphere <span class="ax-help" style="font-weight:400">(path of the qubit's state vector)</span></h3>
+      <div class="ax-grid" style="max-width:480px"><label class="qd-bqw" hidden>Which qubit <select class="qd-bq"><option value="0">Qubit 1</option><option value="1">Qubit 2</option></select></label><label>Turn the view <input type="range" class="qd-az" min="0" max="360" value="320" /></label></div>
+      <canvas class="ax-fig qd-f4" style="max-width:420px;margin-top:8px"></canvas>
+      <p class="ax-help qd-bhelp"></p>
+    </div>
+    <div class="qd-wig" hidden>
+      <h3>Wigner function of the cavity</h3>
+      <canvas class="ax-fig qd-f5" style="max-width:520px"></canvas>
+      <p class="ax-help">A map of the cavity state in position x and momentum p (x = (a + a†)/√2). Red is positive, blue is negative. Negative regions mean the state has no classical picture (a Fock state or a cat state). The time is set by the slider above.</p>
+      <div class="ax-row"><button type="button" class="btn secondary small qd-wcsv">Download the Wigner grid (CSV)</button></div>
+    </div>
+
+    <h3>Steady state</h3>
+    <p class="ax-help" style="margin-top:0">The state the system settles into with its damping, found by solving L ρ = 0 directly (no time stepping). It needs some damping, and up to 30 levels.</p>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small qd-ss">Find the steady state</button></div>
+    <p class="ax-err qd-sserr" hidden></p>
+    <dl class="ax-facts qd-ssfacts" style="margin-top:10px"></dl>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .qdc h3 { margin: 22px 0 8px; font-size: 15px; }
+  .qdc .qd-sliderbox, .qdc .qd-bloch, .qdc .qd-wig { margin-top: 6px; }
+  .qdc .qd-params label span.qd-lh { font-size: 13px; }
+</style>
+
+<script>
+  import * as Q from '../../lib/sci/quantum-dynamics';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, niceTicks, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.qdc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+
+  type Preset = { name: string; kind: Q.Kind; p: Record<string, number>; init: string; cpl?: string; t: number; tgt?: string };
+  const PRESETS: Preset[] = [
+    { name: 'Rabi oscillations of a qubit', kind: 'qubit', p: { delta: 0, omega: 1, T1: 0, T2: 0, nth: 0 }, init: 'e', t: 4 * Math.PI },
+    { name: 'Detuned Rabi oscillations', kind: 'qubit', p: { delta: 1, omega: 1, T1: 0, T2: 0, nth: 0 }, init: 'e', t: 4 * Math.PI },
+    { name: 'Ramsey fringes with dephasing', kind: 'qubit', p: { delta: 2, omega: 0, T1: 0, T2: 5, nth: 0 }, init: '+', t: 12 },
+    { name: 'T1 decay of an excited qubit', kind: 'qubit', p: { delta: 0, omega: 0, T1: 4, T2: 0, nth: 0 }, init: 'e', t: 16 },
+    { name: 'Driven qubit with decay (Bloch spiral)', kind: 'qubit', p: { delta: 0, omega: 2, T1: 6, T2: 4, nth: 0 }, init: 'g', t: 20 },
+    { name: 'Vacuum Rabi oscillations (atom + cavity)', kind: 'jc', p: { N: 6, delta: 0, g: 1, kappa: 0, gamma: 0, nth: 0, are: 2, aim: 0, nfock: 0 }, init: 'e-fock', t: 10 },
+    { name: 'Collapse and revival (atom + coherent field)', kind: 'jc', p: { N: 18, delta: 0, g: 1, kappa: 0, gamma: 0, nth: 0, are: 2, aim: 0, nfock: 0 }, init: 'e-coh', t: 20 },
+    { name: 'Damped coherent state', kind: 'cavity', p: { N: 24, delta: 0, eps: 0, kappa: 0.3, nth: 0, are: 2, aim: 0, nfock: 1 }, init: 'coh', t: 12 },
+    { name: 'Cat state losing its coherence', kind: 'cavity', p: { N: 24, delta: 0, eps: 0, kappa: 0.1, nth: 0, are: 2, aim: 0, nfock: 1 }, init: 'cat', t: 6 },
+    { name: 'Driven, damped cavity', kind: 'cavity', p: { N: 24, delta: 0.3, eps: 0.5, kappa: 0.4, nth: 0, are: 0, aim: 0, nfock: 0 }, init: 'vac', t: 30 },
+    { name: 'Bell state decoherence', kind: 'two', p: { d1: 0, d2: 0, o1: 0, o2: 0, J: 0, T1: 5, T2: 4, nth: 0 }, init: 'phi+', cpl: 'zz', t: 8 },
+    { name: 'Two qubits swapping an excitation (XX+YY)', kind: 'two', p: { d1: 0, d2: 0, o1: 0, o2: 0, J: 1, T1: 0, T2: 0, nth: 0 }, init: 'eg', cpl: 'xy', t: 8 },
+    { name: 'Spin 1 with twisting', kind: 'spin', p: { j: 1, delta: 0, omega: 0, chi: 1, gam: 0, gph: 0, theta: 90, phi: 0, mstart: 1 }, init: 'coh', t: 6 },
+  ];
+  const pre = sel('.qd-pre');
+  pre.replaceChildren(...PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+  sel('.qd-kind').replaceChildren(...(Object.keys(Q.KINDS) as Q.Kind[]).map((k) => new Option(Q.KINDS[k].name, k)));
+
+  const values: Record<string, Record<string, number>> = {};
+  for (const k of Object.keys(Q.KINDS) as Q.Kind[]) values[k] = Object.fromEntries(Q.KINDS[k].params.map((p) => [p.id, p.value]));
+  let kind: Q.Kind = 'qubit';
+  let solver: Q.Solver | null = null, model: Q.Model | null = null, running = 0, stopFlag = false, tgtPsi: { re: Float64Array; im: Float64Array } | null = null;
+  type Data = { t: number[]; obs: Series[]; pops: Series[]; info: Series[]; infoNames: string[]; csv: (string | number)[][]; final: [string, string, string?][]; entropyOK: boolean };
+  let data: Data | null = null, figs: Record<string, Figure & { svg?: () => string }> = {}, report: Section[] = [], summary = '', wigGrid: number[][] = [], wigR = 3;
+
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+
+  // ---------- form ----------
+  function renderKind() {
+    const info = Q.KINDS[kind];
+    sel('.qd-kind').value = kind;
+    sel('.qd-init').replaceChildren(...info.inits.map((i) => new Option(i.label, i.value)));
+    sel('.qd-tgt').replaceChildren(new Option('the start state', ''), ...info.inits.map((i) => new Option(i.label, i.value)));
+    q('.qd-cw').hidden = !info.couplings; if (info.couplings) sel('.qd-cpl').replaceChildren(...info.couplings.map((i) => new Option(i.label, i.value)));
+    const box = q('.qd-params'); box.replaceChildren();
+    for (const p of info.params) {
+      const l = document.createElement('label'); l.textContent = p.label + ' '; l.title = p.help;
+      const i = document.createElement('input'); i.inputMode = 'decimal'; i.value = String(values[kind][p.id]); i.dataset.id = p.id;
+      i.addEventListener('input', () => { const v = Number(i.value.replace(',', '.')); if (i.value.trim() !== '' && Number.isFinite(v)) values[kind][p.id] = v; pre.value = 'own'; schedule(); });
+      l.append(i); box.append(l);
+    }
+    q('.qd-phelp').textContent = 'Hold the pointer over a label for its meaning. ' + info.params[0].help;
+  }
+  function loadPreset(i: number) {
+    const p = PRESETS[i]; kind = p.kind; Object.assign(values[kind], p.p);
+    renderKind(); sel('.qd-init').value = p.init; if (p.cpl) sel('.qd-cpl').value = p.cpl; sel('.qd-tgt').value = p.tgt ?? ''; inp('.qd-t').value = String(+p.t.toFixed(3));
+  }
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); schedule(); } });
+  sel('.qd-kind').addEventListener('change', () => { kind = sel('.qd-kind').value as Q.Kind; renderKind(); pre.value = 'own'; schedule(); });
+  for (const c of ['.qd-init', '.qd-cpl', '.qd-tgt']) sel(c).addEventListener('change', () => { pre.value = 'own'; schedule(); });
+  for (const c of ['.qd-t', '.qd-nt']) inp(c).addEventListener('input', () => { pre.value = 'own'; schedule(); });
+  q('.qd-run').addEventListener('click', () => start());
+  q('.qd-stop').addEventListener('click', () => { stopFlag = true; });
+
+  let timer = 0;
+  function schedule() { clearTimeout(timer); timer = window.setTimeout(start, 300); }
+
+  function showErr(m: string) { const e = q('.qd-err'); e.textContent = m; e.hidden = !m; }
+  function start() {
+    clearTimeout(timer); stopFlag = true; cancelAnimationFrame(running);
+    window.setTimeout(() => {
+      stopFlag = false;
+      try {
+        const nums: Record<string, number> = {};
+        for (const p of Q.KINDS[kind].params) { const v = values[kind][p.id]; if (!Number.isFinite(v)) throw new Error(`Type a number for "${p.label}".`); if (p.int && v !== Math.round(v)) throw new Error(`"${p.label}" must be a whole number.`); nums[p.id] = v; }
+        const tEnd = Number(inp('.qd-t').value.replace(',', '.')), nt = Math.round(Number(inp('.qd-nt').value));
+        if (!(tEnd > 0) || tEnd > 1e5) throw new Error('Type an end time above 0.');
+        if (!(nt >= 10 && nt <= 2000)) throw new Error('Record between 10 and 2000 points.');
+        model = Q.buildModel(kind, nums, sel('.qd-init').value, sel('.qd-cpl').value || 'xy');
+        tgtPsi = sel('.qd-tgt').value ? Q.buildModel(kind, nums, sel('.qd-tgt').value, sel('.qd-cpl').value || 'xy').psi : model.psi;
+        solver = new Q.Solver(model, tEnd, nt);
+        const maxd = model.d; if (maxd > 60) throw new Error('This space is too large (above 60 levels in total).');
+      } catch (e) { showErr((e as Error).message); solver = null; q('.qd-out').hidden = true; return; }
+      showErr(''); q('.qd-stop').hidden = false; q('.qd-run').setAttribute('disabled', '');
+      const s = solver!;
+      const tick = () => {
+        if (stopFlag || s !== solver) { finish(s, true); return; }
+        const done = s.run(24);
+        q('.qd-prog').textContent = `Solving… ${Math.round(100 * s.progress)} %`;
+        if (done) finish(s, false); else running = requestAnimationFrame(tick);
+      };
+      running = requestAnimationFrame(tick);
+    }, 0);
+  }
+  function finish(s: Q.Solver, stopped: boolean) {
+    if (s !== solver) return;
+    q('.qd-stop').hidden = true; q('.qd-run').removeAttribute('disabled'); q('.qd-prog').textContent = '';
+    if (s.error) { showErr(s.error); }
+    if (s.t.length < 3) { if (!s.error) showErr('Stopped before any result was recorded.'); return; }
+    analyse(s, stopped);
+  }
+
+  // ---------- analysis ----------
+  function analyse(s: Q.Solver, stopped: boolean) {
+    const m = s.model, d = m.d, n = s.t.length, t = s.t.slice();
+    const entropyOK = d <= 12, bip = m.dims.length === 2;
+    const obs: Series[] = m.obs.map((o, i) => ({ name: o.name, x: t, y: s.rho.map((r) => Q.expect(r, o.op)), mode: 'line' as const, color: undefined, width: 1.8 }));
+    // populations
+    const pops: Series[] = [];
+    if (m.kind === 'cavity' || m.kind === 'jc') {
+      const nmax = Math.min(m.cavityDim, 8);
+      const red = s.rho.map((r) => (m.kind === 'jc' ? Q.partialTrace(r, 2, m.cavityDim, 1) : r));
+      for (let k = 0; k < nmax; k++) pops.push({ name: `n = ${k}`, x: t, y: red.map((r) => r.re[k * m.cavityDim + k]), mode: 'line', width: 1.6 });
+      if (m.kind === 'jc') { /* atom populations are in the expectation plot */ }
+    } else {
+      const dg = s.rho.map((r) => Q.diag(r, d)), show = Math.min(d, 8);
+      for (let k = 0; k < show; k++) pops.push({ name: m.labels[k] ?? `level ${k}`, x: t, y: dg.map((v) => v[k]), mode: 'line', width: 1.6 });
+    }
+    // information
+    const info: Series[] = [];
+    info.push({ name: 'Purity Tr ρ²', x: t, y: s.rho.map((r) => Q.purity(r, d)), mode: 'line', width: 1.8 });
+    if (entropyOK) info.push({ name: 'Entropy S(ρ) (bits)', x: t, y: s.rho.map((r) => Q.entropy(r, d)), mode: 'line', width: 1.8 });
+    if (bip) info.push({ name: m.kind === 'jc' ? 'Atom-cavity entropy (bits)' : 'Entropy of qubit 1 (bits)', x: t, y: s.rho.map((r) => Q.reducedEntropy(r, m.dims[0], m.dims[1])), mode: 'line', width: 1.8, dash: [6, 3] });
+    if (m.kind === 'two') info.push({ name: 'Concurrence', x: t, y: s.rho.map((r) => Q.concurrence(r)), mode: 'line', width: 1.8 });
+    info.push({ name: 'Fidelity with the chosen state', x: t, y: s.rho.map((r) => Q.fidelityPure(r, tgtPsi!)), mode: 'line', width: 1.8, dash: [2, 3] });
+    q('.qd-f3h').textContent = (m.kind === 'two' ? 'Concurrence is 1 for a maximally entangled pair (a Bell state) and 0 for a state that can be made without entanglement. ' : '') + (bip ? 'The entropy of one part equals the entanglement between the parts only when the whole state is pure (purity 1). ' : '') + 'Purity falls from 1 as the state gets mixed; entropy rises from 0.' + (entropyOK ? '' : ' (The entropy of the whole state is left out above 12 levels.)');
+    const csvRows: (string | number)[][] = [['t', ...obs.map((o) => o.name), ...pops.map((p) => 'P ' + p.name), ...info.map((i) => i.name)], ...t.map((tt, i) => [tt, ...obs.map((o) => o.y[i]), ...pops.map((p) => p.y[i]), ...info.map((x) => x.y[i])])];
+    const L = n - 1, fin: [string, string, string?][] = obs.map((o) => [o.name + ' at the end', fmt(o.y[L], 5)] as [string, string]);
+    fin.push(['Purity at the end', fmt(info[0].y[L], 5), 'Tr ρ² (1 means a pure state)']);
+    data = { t, obs, pops, info, infoNames: info.map((x) => x.name), csv: csvRows, final: fin, entropyOK };
+    q('.qd-out').hidden = false;
+    const prevSlide = Number(inp('.qd-slide').value);
+    inp('.qd-slide').max = String(n - 1); inp('.qd-slide').value = String(Math.min(prevSlide, n - 1));
+    q('.qd-big').textContent = `${Q.KINDS[m.kind].name}: ${n - 1} points to t = ${fmt(t[L], 5)}${stopped ? ' (stopped early)' : ''}`;
+    q('.qd-notes').textContent = [...m.notes, `Solved with adaptive RK45 in ${s.steps} steps (${s.rejected} rejected), ${m.collapse.length ? 'jump operators: ' + m.collapseNames.join('; ') : 'no damping, so the evolution is unitary'}.`, `Trace error at the end: ${(Math.abs(Q.trace(s.rho[L], d) - 1)).toExponential(1)}.`].join(' ');
+    q('.qd-model').textContent = `H has ${d} levels${m.dims.length > 1 ? ` (${m.dims.join(' × ')})` : ''}. ${m.collapse.length} jump operator${m.collapse.length === 1 ? '' : 's'}.`;
+    setFacts(q('.qd-facts'), fin);
+    q('.qd-bloch').hidden = !(m.kind === 'qubit' || m.kind === 'two' || m.kind === 'jc');
+    q('.qd-bqw').hidden = m.kind !== 'two';
+    q('.qd-wig').hidden = !(m.kind === 'cavity' || m.kind === 'jc');
+    const mk = (series: Series[], title: string, ylab: string, h = 300, extra: Partial<Chart> = {}) => mkFig((pal) => ({ h, xLabel: 'Time', yLabel: ylab, series: series.map((x) => ({ ...x })), legend: 'below', xMin: 0, xMax: t[L], ...extra }), 720, h + (series.length > 4 ? 26 : 0), title);
+    figs.f1 = mk(obs, 'Expectation values against time', 'Expectation value');
+    figs.f2 = mk(pops, 'Populations against time', 'Population', 300, { yMin: 0 });
+    figs.f3 = mk(info, 'Purity, entropy, entanglement and fidelity', 'Value', 300);
+    q('.qd-h3').textContent = m.kind === 'two' ? 'Purity, entanglement and fidelity' : 'Purity, entropy and fidelity';
+    summary = [`${Q.KINDS[m.kind].name}, ${d} levels, t = 0 to ${fmt(t[L], 5)}`, ...fin.map(([a, b]) => `${a}: ${b}`)].join('\n');
+    drawAll();
+  }
+
+  function drawAll() {
+    if (!data || !model) return;
+    for (const [k, sl] of [['f1', '.qd-f1'], ['f2', '.qd-f2'], ['f3', '.qd-f3']] as const) paint(q<HTMLCanvasElement>(sl), figs[k]);
+    updateNow();
+  }
+  function updateNow() {
+    if (!data || !solver || !model) return;
+    const i = Number(inp('.qd-slide').value), s = solver, m = model, r = s.rho[i], d = m.d;
+    q('.qd-tnow').textContent = `t = ${fmt(data.t[i], 5)}`;
+    const list: [string, string, string?][] = m.obs.map((o) => [o.name, fmt(Q.expect(r, o.op), 5)] as [string, string]);
+    list.push(['Purity', fmt(Q.purity(r, d), 5)]);
+    if (m.kind === 'two') list.push(['Concurrence', fmt(Q.concurrence(r), 5)]);
+    setFacts(q('.qd-nowfacts'), list);
+    // Bloch
+    if (!q('.qd-bloch').hidden) {
+      const vec = (rr: Q.Rho) => {
+        let red = rr;
+        if (m.kind === 'two') red = Q.partialTrace(rr, 2, 2, Number(sel('.qd-bq').value) === 0 ? 0 : 1);
+        else if (m.kind === 'jc') red = Q.partialTrace(rr, 2, m.cavityDim, 0);
+        const sxv = Q.expect(red, Q.sparse(Q.sx)), syv = Q.expect(red, Q.sparse(Q.sy)), szv = Q.expect(red, Q.sparse(Q.sz));
+        return [sxv, syv, szv];
+      };
+      const path = s.rho.slice(0, i + 1).map(vec), whole = s.rho.map(vec), cur = vec(r);
+      q('.qd-bhelp').textContent = `Bloch vector (⟨σx⟩, ⟨σy⟩, ⟨σz⟩) = (${fmt(cur[0], 3)}, ${fmt(cur[1], 3)}, ${fmt(cur[2], 3)}), length ${fmt(Math.hypot(cur[0], cur[1], cur[2]), 3)}. The vector is at the surface for a pure state and shrinks inside as the state mixes${m.kind === 'two' ? ' (or as the qubit becomes entangled with the other one)' : m.kind === 'jc' ? ' (or as the atom becomes entangled with the cavity)' : ''}. Up (+z) is the excited state.`;
+      figs.f4 = blochFigure(path, whole, cur);
+      paint(q<HTMLCanvasElement>('.qd-f4'), figs.f4);
+    }
+    if (!q('.qd-wig').hidden) {
+      const red = m.kind === 'jc' ? Q.partialTrace(r, 2, m.cavityDim, 1) : r, N = m.cavityDim;
+      let nmax = 0; for (const o of data.obs) if (o.name.includes('photons')) nmax = Math.max(nmax, ...o.y);
+      wigR = Math.max(3, Math.sqrt(2 * Math.max(nmax, 0.5)) + 2.2); wigR = Math.min(wigR, 3 + Math.sqrt(2 * N));
+      const G = 71, xs = Array.from({ length: G }, (_, k) => -wigR + (2 * wigR * k) / (G - 1));
+      wigGrid = Q.wigner(red, N, xs, xs);
+      figs.f5 = wignerFigure(wigGrid, wigR, data.t[i]);
+      paint(q<HTMLCanvasElement>('.qd-f5'), figs.f5);
+    }
+    buildReport(i);
+  }
+  inp('.qd-slide').addEventListener('input', updateNow);
+  inp('.qd-az').addEventListener('input', updateNow); sel('.qd-bq').addEventListener('change', updateNow);
+
+  function blochFigure(path: number[][], whole: number[][], cur: number[]): Figure {
+    const az = (Number(inp('.qd-az').value) * Math.PI) / 180, el = (20 * Math.PI) / 180;
+    return {
+      w: 420, h: 420, alt: 'Bloch sphere with the path of the state vector',
+      draw: (ctx, W, H, pal) => {
+        const P = canvasPainter(ctx), cx = W / 2, cy = H / 2, R = W * 0.36;
+        const proj = (v: number[]): [number, number, number] => { const x1 = v[0] * Math.cos(az) - v[1] * Math.sin(az), y1 = v[0] * Math.sin(az) + v[1] * Math.cos(az); return [cx + R * x1, cy - R * (v[2] * Math.cos(el) + y1 * Math.sin(el)), y1 * Math.cos(el) - v[2] * Math.sin(el)]; };
+        const pt = (v: number[]) => { const a = proj(v); return [a[0], a[1]] as [number, number]; };
+        P.circle(cx, cy, R, null, pal.line, 1.4);
+        const ring = (f: (a: number) => number[], dashBack: boolean) => { const front: [number, number][] = [], back: [number, number][] = []; for (let k = 0; k <= 120; k++) { const v = f((2 * Math.PI * k) / 120), pr = proj(v); (pr[2] >= 0 ? back : front).push([pr[0], pr[1]]); } if (back.length > 1) P.line(back, pal.grid === '#ececec' ? '#bbbbbb' : pal.muted, 1, dashBack ? [3, 3] : undefined); if (front.length > 1) P.line(front, pal.muted, 1); };
+        ring((a) => [Math.cos(a), Math.sin(a), 0], true); ring((a) => [Math.cos(a), 0, Math.sin(a)], true); ring((a) => [0, Math.cos(a), Math.sin(a)], true);
+        for (const [v, name] of [[[1.18, 0, 0], 'x'], [[0, 1.18, 0], 'y'], [[0, 0, 1.18], 'z (excited)'], [[0, 0, -1.18], '−z']] as const) { const a = pt(v as unknown as number[]); P.line([pt([0, 0, 0]), a], pal.muted, 1); P.text(a[0], a[1], name, 12, pal.ink, 'middle', 'middle'); }
+        const cols = colors(pal);
+        P.line(whole.map(pt), pal.grid, 2.2);
+        if (path.length > 1) P.line(path.map(pt), cols[0], 2);
+        const c = pt(cur); P.circle(c[0], c[1], 5, cols[1], null);
+      },
+    };
+  }
+  function wignerFigure(G: number[][], R: number, tNow: number): Figure {
+    const n = G.length;
+    return {
+      w: 520, h: 520, alt: 'Wigner function of the cavity',
+      draw: (ctx, W, H, pal) => {
+        const P = canvasPainter(ctx), x0 = 52, y0 = 14, size = Math.min(W - x0 - 14, H - y0 - 46);
+        let mx = 0; for (const row of G) for (const v of row) mx = Math.max(mx, Math.abs(v)); mx = Math.max(mx, 1e-12);
+        const bg = pal.bg === '#ffffff' ? [255, 255, 255] : pal.red ? [0, 0, 0] : [10, 10, 10];
+        const pos = pal.red ? [200, 0, 0] : [213, 94, 0], neg = pal.red ? [90, 0, 0] : [0, 114, 178];
+        const cell = size / n;
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+          const v = G[j][i] / mx, a = Math.min(1, Math.abs(v)), tgt = v >= 0 ? pos : neg;
+          ctx.fillStyle = `rgb(${Math.round(bg[0] + (tgt[0] - bg[0]) * a)},${Math.round(bg[1] + (tgt[1] - bg[1]) * a)},${Math.round(bg[2] + (tgt[2] - bg[2]) * a)})`;
+          ctx.fillRect(x0 + i * cell, y0 + (n - 1 - j) * cell, cell + 0.6, cell + 0.6);
+        }
+        P.line([[x0, y0], [x0 + size, y0], [x0 + size, y0 + size], [x0, y0 + size], [x0, y0]], pal.ink, 1);
+        for (const v of niceTicks(-R, R, 6)) { if (Math.abs(v) > R) continue; const px = x0 + ((v + R) / (2 * R)) * size, py = y0 + size - ((v + R) / (2 * R)) * size; P.line([[px, y0 + size], [px, y0 + size + 4]], pal.ink, 1); P.text(px, y0 + size + 6, String(+v.toFixed(2)), 11, pal.ink, 'middle', 'top'); P.line([[x0 - 4, py], [x0, py]], pal.ink, 1); P.text(x0 - 7, py, String(+v.toFixed(2)), 11, pal.ink, 'end', 'middle'); }
+        P.text(x0 + size / 2, y0 + size + 24, `x   (t = ${fmt(tNow, 4)}, peak |W| = ${fmt(mx, 3)})`, 12, pal.ink, 'middle', 'top'); P.text(14, y0 + size / 2, 'p', 12, pal.ink, 'middle', 'middle');
+      },
+    };
+  }
+
+  function buildReport(i: number) {
+    if (!data || !model) return;
+    report = [
+      { title: 'Setup', text: [summary.split('\n')[0], (model.collapse.length ? 'Jump operators: ' + model.collapseNames.join('; ') : 'No damping (unitary evolution)'), `Start state: ${sel('.qd-init').selectedOptions[0]?.textContent ?? ''}`], facts: Q.KINDS[model.kind].params.map((p) => [p.label, String(values[model!.kind][p.id])] as [string, string]).slice(0, 12) },
+      { title: 'Expectation values', facts: data.final, figure: figs.f1 },
+      { title: 'Populations', figure: figs.f2 },
+      { title: 'Purity, entropy and entanglement', figure: figs.f3 },
+      ...(figs.f4 && !q('.qd-bloch').hidden ? [{ title: `Bloch sphere at t = ${fmt(data.t[i], 4)}`, figure: figs.f4 }] : []),
+      ...(figs.f5 && !q('.qd-wig').hidden ? [{ title: `Wigner function at t = ${fmt(data.t[i], 4)}`, figure: figs.f5 }] : []),
+    ];
+  }
+
+  q('.qd-csv').addEventListener('click', () => { if (data) save(new Blob([csv(data.csv)], { type: 'text/csv' }), 'quantum-dynamics.csv', 'text/csv'); });
+  q('.qd-svg').addEventListener('click', () => { const f = figs.f1; if (f?.svg) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'quantum-dynamics.svg', 'image/svg+xml'); });
+  q('.qd-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.qd-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* clipboard blocked */ } });
+  q('.qd-wcsv').addEventListener('click', () => { if (!wigGrid.length) return; const R = wigR, n = wigGrid.length; const rows: (string | number)[][] = [['x', 'p', 'W']]; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) rows.push([-R + (2 * R * i) / (n - 1), -R + (2 * R * j) / (n - 1), wigGrid[j][i]]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'wigner.csv', 'text/csv'); });
+  q('.qd-ss').addEventListener('click', () => {
+    const e = q('.qd-sserr'); e.hidden = true; q('.qd-ssfacts').replaceChildren();
+    if (!model) return;
+    try {
+      const r = Q.steadyState(model), m = model;
+      const list: [string, string, string?][] = m.obs.map((o) => [o.name, fmt(Q.expect(r, o.op), 5)] as [string, string]);
+      list.push(['Purity', fmt(Q.purity(r, m.d), 5)]); if (m.d <= 12) list.push(['Entropy (bits)', fmt(Q.entropy(r, m.d), 5)]); if (m.kind === 'two') list.push(['Concurrence', fmt(Q.concurrence(r), 5)]);
+      list.push(['Trace', fmt(Q.trace(r, m.d), 6), 'should be 1']);
+      setFacts(q('.qd-ssfacts'), list);
+    } catch (err) { e.textContent = (err as Error).message; e.hidden = false; }
+  });
+  wireDownloads(q('.dl'), () => ({ title: 'Quantum dynamics', subtitle: q('.qd-big').textContent ?? '', file: 'quantum-dynamics', sections: report }));
+  new MutationObserver(() => drawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  loadPreset(0); start();
+</script>
