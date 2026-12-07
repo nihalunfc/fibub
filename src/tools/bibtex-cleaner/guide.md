@@ -12,7 +12,7 @@ order: 802
 icon: book
 works: offline
 updated: 2026-11-09
-related: [author-list-formatter, data-cleaner, file-converter, equation-converter, table-converter, abstract-word-counter, reviewer-response, metadata-builder]
+related: [author-list-formatter, data-cleaner, file-converter, equation-converter, table-converter, abstract-word-counter, reviewer-response, metadata-builder, reference-library]
 sources:
   - "The parser follows the BibTeX file format (entries, @string, @preamble, @comment, # joins) and BibTeX's rules for splitting names, as general knowledge. It was checked against the bibtexparser and pylatexenc Python libraries."
   - "Journal macro names (\\apj, \\mnras, \\aap and others) and the journal names they stand for are general facts used by the AAS macro file and ADS exports."

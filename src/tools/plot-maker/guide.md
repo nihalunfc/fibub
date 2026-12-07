@@ -12,7 +12,7 @@ order: 20
 icon: chart
 works: offline
 updated: 2026-11-08
-related: [graph-digitizer, calibration-curve, dose-response, uncertainty-calculator, data-check-notebook, figure-panels, reshape-data]
+related: [graph-digitizer, calibration-curve, dose-response, uncertainty-calculator, data-check-notebook, figure-panels, reshape-data, raincloud-plot, forest-plot]
 flow:
   - { icon: table, label: "Your data" }
   - { icon: chart, label: "Style" }
