@@ -1,0 +1,18 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/online-notepad.ts';
+eq(L.stats('Hello big world\nsecond line'), { words: 5, chars: 27, charsNoSpaces: 23, lines: 2 }, 'stats');
+eq(L.stats('').words, 0, 'empty words');
+eq(L.stats('  a  b ').words, 2, 'extra spaces');
+eq(L.stats('😀a').chars, 2, 'emoji counts once');
+eq(L.findAll('Abab aB', 'ab'), [0, 2, 5], 'find ignoring case');
+eq(L.findAll('Abab aB', 'ab', true), [2], 'find matching case');
+eq(L.findAll('aaa', 'aa'), [0], 'non-overlapping');
+eq(L.findAll('abc', ''), [], 'empty query');
+eq(L.titleOf('\n# Shopping list\nmilk'), 'Shopping list', 'title strips #');
+eq(L.titleOf('   '), 'Empty note', 'empty title');
+eq(L.fileName('# Trip plan: Rome!\nx', 'md'), 'trip-plan-rome.md', 'file name');
+eq(L.fileName('', 'txt'), 'note.txt', 'default file name');
+eq(L.newId(['n1', 'n3']), 'n4', 'newId skips used');
+eq(L.parseStored('nonsense'), [], 'bad json');
+eq(L.parseStored('[{"id":"n1","text":"hi","updated":5},{"x":1}]'), [{ id: 'n1', text: 'hi', updated: 5 }], 'parse filters');
+ok(L.hasText([{ id: 'a', text: ' x', updated: 0 }]) && !L.hasText([{ id: 'a', text: '  ', updated: 0 }]), 'hasText');
