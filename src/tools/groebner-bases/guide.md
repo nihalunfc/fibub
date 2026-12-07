@@ -1,6 +1,6 @@
 ---
 name: Gröbner bases
-num: 3431
+num: 3432
 shelf: science
 code: T1366
 section: pure-mathematics
@@ -8,7 +8,7 @@ title: "Gröbner basis calculator: solve polynomial systems, eliminate variables
 summary: "Compute reduced Gröbner bases over the rationals or a prime field in lex, grlex or grevlex, solve zero-dimensional systems, eliminate variables, implicitise curves and surfaces, and test ideal membership, with the S-polynomial steps shown."
 status: live
 ads: true
-order: 3431
+order: 3432
 icon: sigma
 works: offline
 updated: 2026-12-07

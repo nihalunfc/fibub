@@ -1,6 +1,6 @@
 ---
 name: Fisher forecast
-num: 3425
+num: 3426
 shelf: science
 code: T1360
 section: statistics
@@ -8,7 +8,7 @@ title: "Fisher forecast: parameter errors, error ellipses and combined experimen
 summary: "Type a model y(x; parameters) and the points and errors of an experiment to forecast the marginalised and conditional parameter errors, 1σ and 2σ error ellipses for every pair, the effect of priors and of combining experiments, a figure of merit and derived parameters."
 status: live
 ads: true
-order: 3425
+order: 3426
 icon: sigma
 works: offline
 updated: 2026-12-07

@@ -1,6 +1,6 @@
 ---
 name: Gravitational lensing
-num: 3426
+num: 3427
 shelf: science
 code: T1361
 section: galactic-and-extragalactic-astronomy
@@ -8,7 +8,7 @@ title: "Gravitational lensing: lens models, images, critical curves, time delays
 summary: "Build a lens from point masses, isothermal spheres and ellipsoids, NFW halos and shear, and see the lensed image, critical curves and caustics, image positions with magnifications and time delays, Einstein radii from mass and redshift, microlensing light curves and magnification maps."
 status: live
 ads: true
-order: 3426
+order: 3427
 icon: telescope
 works: offline
 updated: 2026-12-07

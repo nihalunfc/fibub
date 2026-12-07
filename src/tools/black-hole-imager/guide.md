@@ -1,6 +1,6 @@
 ---
 name: Black hole imager
-num: 3423
+num: 3424
 shelf: science
 code: T1358
 section: relativity-and-gravitation
@@ -8,7 +8,7 @@ title: "Black hole imager: shadow, photon rings and accretion disk ray tracer on
 summary: "Ray-trace a Schwarzschild or Kerr black hole with a disk, photon rings and lensed stars, then see its size in microarcseconds and blur it to a telescope resolution."
 status: live
 ads: true
-order: 3423
+order: 3424
 icon: sliders
 works: offline
 updated: 2026-12-07

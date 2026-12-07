@@ -1,6 +1,6 @@
 ---
 name: Elliptic curves
-num: 3432
+num: 3445
 shelf: science
 code: T1367
 section: pure-mathematics
@@ -8,7 +8,7 @@ title: "Elliptic curve calculator: group law, point counting, torsion, heights a
 summary: "Enter a Weierstrass curve and get its discriminant, j-invariant and conductor, add points (with a picture), count points over F_p, find the torsion subgroup and small rational points, estimate canonical heights, list a_p and try a toy ECDH."
 status: live
 ads: true
-order: 3432
+order: 3445
 icon: curve
 works: offline
 updated: 2026-12-07

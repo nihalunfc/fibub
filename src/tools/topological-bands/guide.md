@@ -1,6 +1,6 @@
 ---
 name: Topological bands
-num: 3424
+num: 3422
 shelf: science
 code: T1356
 section: condensed-matter-physics
@@ -8,7 +8,7 @@ title: "Topological bands: Chern number, Berry phase and Z2 for tight-binding mo
 summary: "Type a tight-binding model or pick a classic one (SSH, Haldane, Kane-Mele, BHZ) and get bands, Berry phase, Chern number, Z2, edge states and phase diagrams, all in your browser."
 status: live
 ads: true
-order: 3424
+order: 3422
 icon: sliders
 works: offline
 updated: 2026-12-07

@@ -1,6 +1,6 @@
 ---
 name: Persistent homology
-num: 3429
+num: 3430
 shelf: science
 code: T1364
 section: geometry-and-topology
@@ -8,7 +8,7 @@ title: "Persistent homology: barcodes and persistence diagrams of point clouds o
 summary: "Compute Vietoris-Rips persistent homology (H0, H1 and H2) of a point cloud or distance matrix, with persistence diagram, barcode, Betti curves, representative loops, landscapes, persistence images and bottleneck and Wasserstein distances."
 status: live
 ads: false
-order: 3429
+order: 3430
 icon: curve
 works: offline
 updated: 2026-12-07

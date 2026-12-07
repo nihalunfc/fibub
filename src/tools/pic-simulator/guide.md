@@ -1,6 +1,6 @@
 ---
 name: PIC simulator
-num: 3428
+num: 3429
 shelf: science
 code: T1363
 section: plasma-physics
@@ -8,7 +8,7 @@ title: "PIC simulator: 1D particle-in-cell plasma with Landau damping, two-strea
 summary: "Run a one-dimensional electrostatic particle-in-cell plasma in your browser with up to 200,000 particles per species, watch phase space live, and compare measured growth and damping rates with kinetic linear theory."
 status: live
 ads: true
-order: 3428
+order: 3429
 icon: wave
 works: offline
 updated: 2026-12-07

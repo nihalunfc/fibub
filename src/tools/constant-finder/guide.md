@@ -1,6 +1,6 @@
 ---
 name: Constant finder
-num: 3430
+num: 3431
 shelf: science
 code: T1365
 section: pure-mathematics
@@ -8,7 +8,7 @@ title: "Constant finder: identify a decimal number as a formula, polynomial root
 summary: "Type the digits of a number and find what it is: a fraction, a root of a small polynomial, a short combination of π, e, γ, ζ(3), Catalan and friends, or a product of powers, with an honest count of how many digits the answer uses."
 status: live
 ads: true
-order: 3430
+order: 3431
 icon: sliders
 works: offline
 updated: 2026-12-07

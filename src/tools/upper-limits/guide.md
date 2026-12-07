@@ -1,6 +1,6 @@
 ---
 name: Upper limits
-num: 3424
+num: 3425
 shelf: science
 code: T1359
 section: nuclear-and-particle-physics
@@ -8,7 +8,7 @@ title: "Upper limits: Feldman-Cousins, CLs, Bayesian and profile-likelihood limi
 summary: "Turn n observed events and an expected background (with its uncertainty) into upper limits and intervals by the classical, Feldman-Cousins, CLs, Bayesian and profile-likelihood methods, with the confidence belt, expected limit bands, discovery significance and a Brazil-band scan."
 status: live
 ads: true
-order: 3424
+order: 3425
 icon: sliders
 works: offline
 updated: 2026-12-07

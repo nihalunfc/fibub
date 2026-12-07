@@ -1,6 +1,6 @@
 ---
 name: Stellar structure
-num: 3427
+num: 3428
 shelf: science
 code: T1362
 section: stellar-astrophysics
@@ -8,7 +8,7 @@ title: "Stellar structure: Lane-Emden polytropes, white dwarf mass-radius and ne
 summary: "Solve the Lane-Emden equation for any polytropic index, build white dwarfs from Chandrasekhar's equation of state, integrate the Tolman-Oppenheimer-Volkoff equations for neutron stars with your own piecewise polytrope, and compare main-sequence scaling laws."
 status: live
 ads: true
-order: 3427
+order: 3428
 icon: star
 works: offline
 updated: 2026-12-07
