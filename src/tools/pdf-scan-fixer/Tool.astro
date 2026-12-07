@@ -1,0 +1,149 @@
+---
+// #T1458 Scan page fixer. Logic in src/lib/gaps/pdf-scan-fixer.ts; pages are drawn with pdf.js and saved with pdf-lib (vector kept).
+---
+<div class="tool-ui psf">
+  <section class="panel">
+    <label>What do your scans look like?
+      <select class="psf-mode">
+        <option value="two">Two PDFs: one with the fronts, one with the backs</option>
+        <option value="one">One PDF: all the fronts, then all the backs</option>
+        <option value="clean">One PDF: only remove blank and repeated pages</option>
+      </select>
+    </label>
+    <div class="psf-files">
+      <label><span class="psf-la">Fronts PDF</span> <input class="psf-a" type="file" accept="application/pdf,.pdf" /></label>
+      <label class="psf-bwrap">Backs PDF <input class="psf-b" type="file" accept="application/pdf,.pdf" /></label>
+    </div>
+    <div class="psf-opts">
+      <label class="psf-chk psf-revwrap"><input type="checkbox" class="psf-rev" checked /> The backs come out last page first</label>
+      <p class="psf-hint psf-revwrap">Tick this if you flipped the whole pile over and scanned it again. The tool then puts the backs in the right order.</p>
+      <label class="psf-chk"><input type="checkbox" class="psf-blank" checked /> Remove blank pages</label>
+      <label>A page is blank if less than <input class="psf-th" type="number" min="0" max="20" step="0.1" value="0.5" /> % of it is ink
+      </label>
+      <p class="psf-hint">Higher numbers remove more pages. Scanner dust and edge shadows are ignored. You can still tick any page back in below.</p>
+      <label class="psf-chk"><input type="checkbox" class="psf-dup" checked /> Remove pages that look exactly the same as an earlier one</label>
+    </div>
+    <button type="button" class="psf-go">Check the pages</button>
+    <p class="psf-msg" role="status" aria-live="polite"></p>
+  </section>
+  <section class="panel psf-res" hidden>
+    <p class="psf-sum"></p>
+    <div class="psf-grid"></div>
+    <button type="button" class="psf-save">Download fixed PDF</button>
+  </section>
+  <p class="psf-hint">Pages are only drawn small here to be judged. The saved PDF copies your original pages, so text and sharpness stay as they were. Nothing leaves this page.</p>
+</div>
+
+<style is:inline>
+  .psf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .psf .panel { padding: 16px; display: grid; gap: 12px; }
+  .psf .psf-res[hidden] { display: none; }
+  .psf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .psf select, .psf input[type=file], .psf input[type=number] { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .psf input[type=number] { max-width: 120px; }
+  .psf-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+  .psf-opts { display: grid; gap: 8px; }
+  .psf-chk { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; }
+  .psf-hint { color: var(--muted); font-size: 13px; margin: 0; }
+  .psf button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; justify-self: start; }
+  .psf-msg { margin: 0; min-height: 1.3em; font-size: 14px; }
+  .psf-msg.err { color: var(--warn); }
+  .psf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  .psf-card { border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: grid; gap: 4px; font-size: 12px; }
+  .psf-card.off { opacity: .55; }
+  .psf-card canvas { width: 100%; height: auto; display: block; border: 1px solid var(--line); background: #fff; }
+  .psf-card label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); }
+  .psf-tag { color: var(--warn); font-weight: 600; min-height: 1.2em; }
+</style>
+
+<script>
+  import { interleave, splitOnePdf, lumaOf, inkCoverage, isBlank, pageHash, findDuplicates, type Ref } from '../../lib/gaps/pdf-scan-fixer';
+  const root = document.querySelector('.psf') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const modeEl = $<HTMLSelectElement>('.psf-mode'), aEl = $<HTMLInputElement>('.psf-a'), bEl = $<HTMLInputElement>('.psf-b');
+  const revEl = $<HTMLInputElement>('.psf-rev'), blankEl = $<HTMLInputElement>('.psf-blank'), thEl = $<HTMLInputElement>('.psf-th'), dupEl = $<HTMLInputElement>('.psf-dup');
+  const msg = $<HTMLElement>('.psf-msg'), res = $<HTMLElement>('.psf-res'), grid = $<HTMLElement>('.psf-grid'), sum = $<HTMLElement>('.psf-sum');
+  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('err', err); };
+  interface Card { ref: Ref; cover: number; hash: string; keep: boolean; el: HTMLElement; box: HTMLInputElement; tag: HTMLElement }
+  let cards: Card[] = [], sources: Uint8Array[] = [], names: string[] = [], dupSet = new Set<number>();
+
+  const syncMode = () => {
+    const m = modeEl.value;
+    $<HTMLElement>('.psf-bwrap').hidden = m !== 'two';
+    root.querySelectorAll<HTMLElement>('.psf-revwrap').forEach((e) => { e.hidden = m === 'clean'; });
+    $('.psf-la').textContent = m === 'two' ? 'Fronts PDF' : 'Your PDF';
+  };
+  modeEl.addEventListener('change', syncMode); syncMode();
+
+  const readBytes = async (f: File) => new Uint8Array(await f.arrayBuffer());
+
+  function applyDefaults() {
+    const hashes = cards.map((c, i) => (isBlank(c.cover, +thEl.value || 0) ? 'blank' + i : c.hash));
+    dupSet = new Set(findDuplicates(hashes));
+    cards.forEach((c, i) => {
+      const blank = isBlank(c.cover, +thEl.value || 0), dup = dupSet.has(i);
+      c.keep = !(blankEl.checked && blank) && !(dupEl.checked && dup);
+      c.box.checked = c.keep; c.el.classList.toggle('off', !c.keep);
+      c.tag.textContent = blank ? 'Blank' : dup ? 'Same as an earlier page' : '';
+    });
+    update();
+  }
+  function update() {
+    const k = cards.filter((c) => c.keep).length;
+    sum.textContent = `${cards.length} pages found, ${k} will be saved, ${cards.length - k} left out.`;
+  }
+  for (const e of [blankEl, thEl, dupEl]) e.addEventListener('input', () => { if (cards.length) applyDefaults(); });
+
+  $('.psf-go').addEventListener('click', async () => {
+    const a = aEl.files?.[0], b = bEl.files?.[0], mode = modeEl.value;
+    if (!a) return say('Choose a PDF first.', true);
+    if (mode === 'two' && !b) return say('Choose the backs PDF too.', true);
+    try {
+      say('Reading your PDF...'); res.hidden = true; grid.textContent = '';
+      sources = [await readBytes(a)]; names = [a.name]; if (mode === 'two' && b) { sources.push(await readBytes(b)); names.push(b.name); }
+      const { openPdfJs } = await import('../../lib/docs/pdfview');
+      const docs = [];
+      for (const s of sources) docs.push(await openPdfJs(s));
+      let order: Ref[] = [], note = '';
+      if (mode === 'two') {
+        const fr = Array.from({ length: docs[0].numPages }, (_, i) => ({ src: 0, index: i })), bk = Array.from({ length: docs[1].numPages }, (_, i) => ({ src: 1, index: i }));
+        ({ order, note } = interleave(fr, bk, revEl.checked));
+      } else if (mode === 'one') {
+        const s = splitOnePdf(docs[0].numPages); ({ order, note } = interleave(s.fronts, s.backs, revEl.checked)); note = note || s.note;
+      } else order = Array.from({ length: docs[0].numPages }, (_, i) => ({ src: 0, index: i }));
+      cards = [];
+      for (let n = 0; n < order.length; n++) {
+        say(`Looking at page ${n + 1} of ${order.length}...`);
+        const ref = order[n], pg = await docs[ref.src].getPage(ref.index + 1);
+        const v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 220 / Math.max(v0.width, v0.height) });
+        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(vp.width)); cv.height = Math.max(1, Math.round(vp.height));
+        const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        await pg.render({ canvasContext: ctx, viewport: vp, canvas: cv } as any).promise;
+        const gray = lumaOf(ctx.getImageData(0, 0, cv.width, cv.height).data);
+        const el = document.createElement('div'); el.className = 'psf-card';
+        const lab = document.createElement('div'); lab.textContent = `${n + 1}. ${names[ref.src]} p${ref.index + 1}`; lab.style.overflowWrap = 'anywhere';
+        const tag = document.createElement('div'); tag.className = 'psf-tag';
+        const l = document.createElement('label'), box = document.createElement('input'); box.type = 'checkbox'; l.append(box, document.createTextNode(' Keep'));
+        el.append(cv, lab, tag, l); grid.append(el);
+        const card: Card = { ref, cover: inkCoverage(gray, cv.width, cv.height), hash: pageHash(gray, cv.width, cv.height), keep: true, el, box, tag };
+        box.addEventListener('change', () => { card.keep = box.checked; el.classList.toggle('off', !card.keep); update(); });
+        cards.push(card);
+      }
+      res.hidden = false; applyDefaults();
+      say(note || 'Look through the pages, tick or untick Keep, then download.', !!note);
+    } catch (e) { say('This PDF could not be opened. It may be damaged or password-protected.', true); }
+  });
+
+  $('.psf-save').addEventListener('click', async () => {
+    const keep = cards.filter((c) => c.keep).map((c) => ({ ...c.ref, rot: 0 }));
+    if (!keep.length) return say('No pages are ticked to keep.', true);
+    try {
+      say('Saving...');
+      const { buildPdf, download, baseName } = await import('../../lib/docs/pdfpages');
+      const bytes = await buildPdf(sources, keep);
+      download(bytes, baseName(names[0]) + '-fixed.pdf');
+      say(`Done: saved ${keep.length} pages.`);
+    } catch { say('Could not save the PDF.', true); }
+  });
+</script>

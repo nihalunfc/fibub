@@ -1,0 +1,71 @@
+---
+// #T1414 Curl Converter
+---
+<div class="tool-ui cc">
+  <section class="panel">
+    <h3>Paste a curl command</h3>
+    <label>curl command (line breaks with \ are fine)
+      <textarea data-k="in" rows="7" spellcheck="false">curl 'https://api.example.com/v1/users' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer abc' \
+  -d '&#123;"name":"Asha","age":30&#125;'</textarea>
+    </label>
+    <p class="cc-err" aria-live="polite"></p>
+    <p class="cc-small">This page only reads the text. It never runs the request or contacts the address.</p>
+  </section>
+  <section class="panel">
+    <div class="cc-tabs" role="tablist" aria-label="Output language">
+      <button type="button" role="tab" data-t="fetch" aria-selected="true">JavaScript fetch</button>
+      <button type="button" role="tab" data-t="python" aria-selected="false">Python requests</button>
+      <button type="button" role="tab" data-t="http" aria-selected="false">HTTP request</button>
+    </div>
+    <textarea class="cc-out" readonly rows="12" spellcheck="false" aria-live="polite"></textarea>
+    <div class="cc-btns"><button type="button" class="cc-copy">Copy</button><span class="cc-msg" aria-live="polite"></span></div>
+    <p class="cc-sum"></p>
+  </section>
+  <p class="cc-small">Handles -X, -H, -d, --data-raw, --data-binary, --json, -u, -F, -G, -I and --url, with single, double and $'...' quotes. Other options (like -k or -L) are ignored. Check the code before you use it, especially anything with passwords or tokens.</p>
+</div>
+
+<style is:inline>
+  .cc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cc .panel { padding: 16px; }
+  .cc h3 { font-size: 16px; margin: 0 0 10px; }
+  .cc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cc textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; resize: vertical; white-space: pre; overflow: auto; }
+  .cc textarea:focus { border-color: var(--accent); outline: none; }
+  .cc-small, .cc-sum { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .cc-err { color: #b00020; font-size: 14px; margin: 8px 0 0; min-height: 1em; }
+  .cc-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .cc button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cc button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .cc-btns { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+</style>
+
+<script>
+  import { parseCurl, toFetch, toPython, toHttp } from '../../lib/gaps/curl-converter';
+  const root = document.querySelector('.cc') as HTMLElement;
+  const inp = root.querySelector('[data-k="in"]') as HTMLTextAreaElement;
+  const out = root.querySelector('.cc-out') as HTMLTextAreaElement;
+  const err = root.querySelector('.cc-err') as HTMLElement;
+  const sum = root.querySelector('.cc-sum') as HTMLElement;
+  let tab = 'fetch';
+  const render = () => {
+    const r = parseCurl(inp.value);
+    if (!r) { out.value = ''; sum.textContent = ''; err.textContent = inp.value.trim() ? 'This does not look like a curl command. It should start with curl and contain a web address.' : ''; return; }
+    err.textContent = r.errors.join(' ');
+    out.value = tab === 'fetch' ? toFetch(r) : tab === 'python' ? toPython(r) : toHttp(r);
+    sum.textContent = `${r.method} ${r.url} with ${r.headers.length} header${r.headers.length === 1 ? '' : 's'}${r.data !== null ? ' and a body' : r.form.length ? ' and a form' : ''}.`;
+  };
+  root.querySelectorAll('[role="tab"]').forEach((b) => b.addEventListener('click', () => {
+    tab = (b as HTMLElement).dataset.t!;
+    root.querySelectorAll('[role="tab"]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    render();
+  }));
+  inp.addEventListener('input', render);
+  (root.querySelector('.cc-copy') as HTMLElement).addEventListener('click', async () => {
+    const m = root.querySelector('.cc-msg') as HTMLElement;
+    try { await navigator.clipboard.writeText(out.value); m.textContent = 'Copied'; } catch { out.select(); m.textContent = 'Press Ctrl+C to copy'; }
+    setTimeout(() => (m.textContent = ''), 2000);
+  });
+  render();
+</script>

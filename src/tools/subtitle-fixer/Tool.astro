@@ -1,0 +1,118 @@
+---
+// #T1436 Subtitle fixer
+---
+<div class="tool-ui sf">
+  <section class="panel">
+    <h3>1. Your subtitles</h3>
+    <label>Open a .srt or .vtt file <input class="sf-file" type="file" accept=".srt,.vtt,.txt,text/vtt,text/plain" /></label>
+    <label>Or paste the text <textarea class="sf-in" rows="9" spellcheck="false" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;Hello there."></textarea></label>
+    <p class="sf-found" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>2. Fix the timing</h3>
+    <div class="sf-row">
+      <label>Shift all times (milliseconds)<input class="sf-shift" inputmode="numeric" value="0" /></label>
+    </div>
+    <p class="sf-help">Use a positive number to show every line later, a negative one to show it earlier. 1000 ms is one second.</p>
+    <fieldset class="sf-sync">
+      <legend>Fix drift with two sync points (optional)</legend>
+      <div class="sf-row">
+        <label>First line: time now<input class="sf-a1" placeholder="00:00:05,000" spellcheck="false" /></label>
+        <label>First line: should be<input class="sf-b1" placeholder="00:00:05,000" spellcheck="false" /></label>
+        <label>Last line: time now<input class="sf-a2" placeholder="01:40:00,000" spellcheck="false" /></label>
+        <label>Last line: should be<input class="sf-b2" placeholder="01:40:06,000" spellcheck="false" /></label>
+      </div>
+      <p class="sf-help">Pick a line near the start and one near the end. Type the time it has in the file and the time it should have in the video. Every line in between is moved by the right amount. Leave blank to skip.</p>
+      <p class="sf-err" aria-live="polite"></p>
+    </fieldset>
+  </section>
+  <section class="panel">
+    <h3>3. Output</h3>
+    <div class="sf-row">
+      <label>Save as
+        <select class="sf-fmt"><option value="keep">Same as the input</option><option value="srt">SRT</option><option value="vtt">WebVTT</option></select>
+      </label>
+      <label class="sf-ck"><input type="checkbox" class="sf-ren" checked /> Sort and renumber the lines</label>
+    </div>
+    <p class="sf-help">Sorting puts lines in time order; renumbering makes the counter 1, 2, 3 with no gaps.</p>
+    <div class="sf-btns"><button type="button" class="sf-dl">Download fixed file</button><button type="button" class="sf-copy">Copy text</button></div>
+    <textarea class="sf-out" rows="9" readonly spellcheck="false" aria-label="Fixed subtitles"></textarea>
+  </section>
+  <section class="panel">
+    <h3>Checks on the fixed file</h3>
+    <p class="sf-sum" aria-live="polite"></p>
+    <ul class="sf-issues"></ul>
+    <p class="sf-help">Reading speed over 17 characters a second is a warning, over 20 is too fast to read. Lines are flagged over 42 characters, cues under 700 ms, and cues that overlap.</p>
+  </section>
+  <p class="sf-fine">Everything happens in this page. Your subtitles are never uploaded. Reading-speed and line-length limits follow common subtitling guidelines (Netflix timed text style guide, checked 2026-12-07); check the official source for your service.</p>
+</div>
+
+<style is:inline>
+  .sf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sf .panel { padding: 16px; display: grid; gap: 10px; }
+  .sf h3 { font-size: 16px; margin: 0; }
+  .sf label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .sf fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0; min-width: 0; }
+  .sf legend { font-size: 14px; color: var(--ink); padding: 0 6px; }
+  .sf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .sf input:not([type="checkbox"]):not([type="file"]), .sf select, .sf textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sf textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+  .sf input:focus, .sf select:focus, .sf textarea:focus { border-color: var(--accent); outline: none; }
+  .sf-ck { display: flex !important; gap: 8px; align-items: center; min-height: 44px; color: var(--ink) !important; }
+  .sf input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .sf button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .sf-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sf-help, .sf-fine, .sf-found { color: var(--muted); font-size: 13px; margin: 0; }
+  .sf-err { color: #b00020; font-size: 14px; margin: 6px 0 0; min-height: 1em; }
+  .sf-issues { margin: 0; padding-left: 18px; font-size: 14px; max-height: 260px; overflow: auto; }
+  .sf-issues .sf-bad { color: #b00020; }
+  .sf-issues .sf-warn { color: #8a5a00; }
+</style>
+
+<script>
+  import { parseSubs, parseTime, shift, stretch, sortCues, write, check } from '../../lib/gaps/subtitle-fixer';
+  const root = document.querySelector('.sf') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const inp = q<HTMLTextAreaElement>('sf-in'), out = q<HTMLTextAreaElement>('sf-out');
+  let fileName = 'subtitles';
+  const run = () => {
+    const p = parseSubs(inp.value);
+    const err = q('sf-err'); err.textContent = '';
+    q('sf-found').textContent = inp.value.trim() ? (p.cues.length ? `Found ${p.cues.length} lines (${p.format === 'vtt' ? 'WebVTT' : 'SRT'}).` : 'No subtitle lines found. Each line needs a time like 00:00:01,000 --> 00:00:03,000.') : '';
+    let cues = p.cues;
+    const sh = parseTime(q<HTMLInputElement>('sf-shift').value || '0');
+    if (sh === null) err.textContent = 'The shift must be a number of milliseconds, like 2500 or -800.'; else cues = shift(cues, sh);
+    const v = ['sf-a1', 'sf-b1', 'sf-a2', 'sf-b2'].map((c) => q<HTMLInputElement>(c).value.trim());
+    if (v.some(Boolean)) {
+      const t = v.map((s) => (s ? parseTime(s) : null));
+      if (t.some((x) => x === null)) err.textContent = 'Fill in all four sync times, like 00:01:30,500 (or a number of milliseconds).';
+      else if (t[0] === t[2]) err.textContent = 'The two sync points must be at different times.';
+      else cues = stretch(cues, t[0]!, t[1]!, t[2]!, t[3]!);
+    }
+    if (q<HTMLInputElement>('sf-ren').checked) cues = sortCues(cues);
+    const sel = q<HTMLSelectElement>('sf-fmt').value;
+    const fmt = (sel === 'keep' ? p.format : sel) as 'srt' | 'vtt';
+    out.value = cues.length ? write(cues, fmt, q<HTMLInputElement>('sf-ren').checked) : '';
+    const iss = check(cues);
+    q('sf-sum').textContent = cues.length ? (iss.length ? `${iss.length} thing${iss.length > 1 ? 's' : ''} to look at.` : 'No problems found.') : '';
+    const ul = q('sf-issues'); ul.innerHTML = '';
+    for (const i of iss.slice(0, 200)) { const li = document.createElement('li'); li.className = i.kind === 'veryfast' || i.kind === 'overlap' || i.kind === 'order' ? 'sf-bad' : 'sf-warn'; li.textContent = `Line ${i.cue} ${i.msg}.`; ul.append(li); }
+    return fmt;
+  };
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  q<HTMLInputElement>('sf-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    fileName = f.name.replace(/\.[^.]+$/, '') || 'subtitles';
+    inp.value = await f.text(); run();
+  });
+  q('sf-dl').addEventListener('click', () => {
+    const fmt = run(); if (!out.value) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([out.value], { type: fmt === 'vtt' ? 'text/vtt' : 'application/x-subrip' }));
+    a.download = `${fileName}-fixed.${fmt}`; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  q('sf-copy').addEventListener('click', () => navigator.clipboard?.writeText(out.value));
+  run();
+</script>

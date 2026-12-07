@@ -1,0 +1,111 @@
+---
+// #T1457 Email header viewer. Parsing in src/lib/gaps/email-header-viewer.ts. Nothing is looked up online.
+---
+<div class="tool-ui ehv">
+  <section class="panel">
+    <label>Paste the email headers here
+      <textarea class="ehv-in" rows="9" spellcheck="false" placeholder="Paste the full headers or the whole original message"></textarea>
+    </label>
+    <details class="ehv-how">
+      <summary>How to get the headers</summary>
+      <ul>
+        <li><strong>Gmail:</strong> open the message, press the three dots, choose "Show original", then "Copy to clipboard".</li>
+        <li><strong>Outlook (web):</strong> open the message, three dots, View, "View message source".</li>
+        <li><strong>Outlook (desktop):</strong> open the message, File, Properties, and copy the "Internet headers" box.</li>
+        <li><strong>Apple Mail:</strong> open the message, View, Message, "All Headers" (or "Raw Source").</li>
+      </ul>
+    </details>
+    <div class="ehv-btns"><button type="button" class="ehv-sample">Try an example</button><button type="button" class="ehv-clear">Clear</button></div>
+  </section>
+  <div class="ehv-out" hidden>
+    <section class="panel"><h3>Who sent it</h3><dl class="ehv-dl"></dl></section>
+    <section class="panel"><h3>Checks</h3><ul class="ehv-flags"></ul><div class="ehv-auth"></div></section>
+    <section class="panel"><h3>Route it took</h3><p class="ehv-delay"></p><ol class="ehv-hops"></ol></section>
+    <section class="panel"><button type="button" class="ehv-copy">Copy a summary</button> <span class="ehv-copied" role="status"></span></section>
+  </div>
+  <p class="ehv-fine">Nothing you paste leaves this page. No servers, senders or links are looked up. These are format checks and hints, not proof that a message is safe or fake.</p>
+</div>
+
+<style is:inline>
+  .ehv { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ehv .panel { padding: 16px; }
+  .ehv h3 { font-size: 16px; margin: 0 0 10px; }
+  .ehv label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ehv textarea { font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ehv textarea:focus { border-color: var(--accent); outline: none; }
+  .ehv-how { margin-top: 10px; font-size: 14px; }
+  .ehv-how summary { cursor: pointer; }
+  .ehv-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .ehv button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ehv-out { display: grid; gap: 14px; }
+  .ehv-out[hidden] { display: none; }
+  .ehv-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
+  .ehv-dl dt { color: var(--muted); }
+  .ehv-dl dd { margin: 0; overflow-wrap: anywhere; }
+  .ehv-flags { margin: 0 0 10px; padding-left: 18px; font-size: 14px; }
+  .ehv-flags .warn { color: var(--warn); font-weight: 600; }
+  .ehv-auth { display: grid; gap: 8px; }
+  .ehv-a { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+  .ehv-a b.ok { color: var(--good, #1a7f37); }
+  .ehv-a b.bad { color: var(--warn); }
+  .ehv-hops { margin: 0; padding-left: 20px; font-size: 14px; }
+  .ehv-hops li { margin-bottom: 8px; overflow-wrap: anywhere; }
+  .ehv-gap { color: var(--muted); }
+  .ehv-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { analyse, fmtDuration, parseAddress } from '../../lib/gaps/email-header-viewer';
+  const root = document.querySelector('.ehv') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const input = $<HTMLTextAreaElement>('.ehv-in'), out = $<HTMLElement>('.ehv-out');
+  const SAMPLE = [
+    'Received: from mail.example.org (mail.example.org [203.0.113.5])', '\tby mx.example.net with ESMTPS id abc123;', '\tTue, 01 Dec 2026 10:00:09 +0000 (UTC)',
+    'Received: from [10.0.0.2] (host.local) by mail.example.org with SMTP id x;', ' Tue, 01 Dec 2026 10:00:02 +0000',
+    'Authentication-Results: mx.example.net;', ' spf=pass smtp.mailfrom=example.org;', ' dkim=pass header.d=example.org;', ' dmarc=fail (p=NONE) header.from=example.org',
+    'From: =?UTF-8?B?Q2Fmw6kgU3VwcG9ydA==?= <help@example.org>', 'Reply-To: someone@other.net', 'To: you@example.net',
+    'Subject: =?utf-8?Q?Caf=C3=A9_menu?= for you', 'Date: Tue, 01 Dec 2026 10:00:00 +0000', 'Message-ID: <abc@example.org>', 'Return-Path: <bounce@example.org>',
+  ].join('\n');
+  let summary = '';
+
+  function row(dl: HTMLElement, k: string, v: string) { if (!v) return; const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
+
+  function render() {
+    const text = input.value.trim();
+    if (!text) { out.hidden = true; return; }
+    const r = analyse(text);
+    if (!r.headers.length) { out.hidden = true; return; }
+    out.hidden = false;
+    const dl = $<HTMLElement>('.ehv-dl'); dl.textContent = '';
+    row(dl, 'From', r.from); row(dl, 'To', r.to); row(dl, 'Cc', r.cc); row(dl, 'Reply-To', r.replyTo); row(dl, 'Subject', r.subject);
+    row(dl, 'Date', r.date); row(dl, 'Message-ID', r.messageId); row(dl, 'Return-Path', r.returnPath);
+    const fl = $<HTMLElement>('.ehv-flags'); fl.textContent = '';
+    if (!r.flags.length) { const li = document.createElement('li'); li.textContent = 'No common warning signs found. That does not prove the message is genuine.'; fl.append(li); }
+    for (const f of r.flags) { const li = document.createElement('li'); li.className = f.level; li.textContent = (f.level === 'warn' ? 'Warning: ' : 'Note: ') + f.text; fl.append(li); }
+    const au = $<HTMLElement>('.ehv-auth'); au.textContent = '';
+    for (const a of r.auth) {
+      const d = document.createElement('div'); d.className = 'ehv-a';
+      const b = document.createElement('b'); b.className = a.good === true ? 'ok' : a.good === false ? 'bad' : ''; b.textContent = `${a.method}: ${a.result}`;
+      d.append(b, document.createTextNode(' ' + a.meaning)); au.append(d);
+    }
+    $('.ehv-delay').textContent = r.hops.length
+      ? `${r.hops.length} hop${r.hops.length > 1 ? 's' : ''} (oldest first).` + (r.totalDelaySec !== null ? ` Total delay: ${fmtDuration(r.totalDelaySec)}.` : ' Dates were not readable, so no delay is shown.')
+      : 'No Received headers found.';
+    const ol = $<HTMLElement>('.ehv-hops'); ol.textContent = '';
+    for (const h of r.hops) {
+      const li = document.createElement('li');
+      li.textContent = `from ${h.from || '?'} by ${h.by || '?'}${h.withProto ? ' using ' + h.withProto : ''}${h.dateText ? ' at ' + h.dateText : ''}`;
+      if (h.gapSec !== null) { const s = document.createElement('div'); s.className = 'ehv-gap'; s.textContent = `${fmtDuration(h.gapSec)} after the hop before`; li.append(s); }
+      ol.append(li);
+    }
+    const addr = parseAddress(r.from).address;
+    summary = [`From: ${r.from}`, `Address: ${addr}`, `Subject: ${r.subject}`, `Date: ${r.date}`, `Hops: ${r.hops.length}`, r.totalDelaySec !== null ? `Total delay: ${fmtDuration(r.totalDelaySec)}` : '',
+      ...r.auth.map((a) => `${a.method}: ${a.result}`), ...r.flags.map((f) => `${f.level}: ${f.text}`)].filter(Boolean).join('\n');
+  }
+  input.addEventListener('input', render);
+  $('.ehv-sample').addEventListener('click', () => { input.value = SAMPLE; render(); });
+  $('.ehv-clear').addEventListener('click', () => { input.value = ''; render(); });
+  $('.ehv-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(summary); $('.ehv-copied').textContent = 'Copied.'; } catch { $('.ehv-copied').textContent = 'Could not copy. Select the text and copy it.'; }
+  });
+</script>

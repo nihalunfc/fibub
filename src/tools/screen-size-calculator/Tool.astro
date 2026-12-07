@@ -1,0 +1,105 @@
+---
+// #T1419 Screen Size. Maths in src/lib/gaps/screen-size-calculator.ts.
+const RATIOS = ['16:9', '16:10', '21:9', '32:9', '4:3', '3:2', '5:4', '1:1', '9:16'];
+---
+<div class="tool-ui scr">
+  <section class="panel">
+    <h3>Screen A</h3>
+    <div class="scr-row">
+      <label>Diagonal (inches) <input data-k="a-diag" inputmode="decimal" value="55" /></label>
+      <label>Shape
+        <select data-k="a-ratio">{RATIOS.map((r) => <option value={r}>{r}</option>)}<option value="custom">Other (type below)</option></select>
+      </label>
+      <label>Custom ratio, wide <input data-k="a-rw" inputmode="decimal" value="16" /></label>
+      <label>Custom ratio, tall <input data-k="a-rh" inputmode="decimal" value="9" /></label>
+      <label>Resolution, wide (pixels) <input data-k="a-px" inputmode="numeric" value="3840" /></label>
+      <label>Resolution, tall (pixels) <input data-k="a-py" inputmode="numeric" value="2160" /></label>
+    </div>
+    <p class="scr-small">The shape sets the width and height. The resolution gives the pixel density (PPI).</p>
+  </section>
+  <section class="panel scr-res" aria-live="polite">
+    <p class="scr-big scr-main"></p>
+    <ul class="scr-list scr-a"></ul>
+    <div class="scr-btns"><button type="button" class="scr-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Compare with Screen B</h3>
+    <div class="scr-row">
+      <label>Diagonal (inches) <input data-k="b-diag" inputmode="decimal" value="65" /></label>
+      <label>Shape
+        <select data-k="b-ratio">{RATIOS.map((r) => <option value={r} selected={r === '21:9'}>{r}</option>)}</select>
+      </label>
+    </div>
+    <p class="scr-cmp" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Aspect ratio of any resolution</h3>
+    <div class="scr-row">
+      <label>Wide (pixels) <input data-k="r-w" inputmode="numeric" value="1366" /></label>
+      <label>Tall (pixels) <input data-k="r-h" inputmode="numeric" value="768" /></label>
+    </div>
+    <p class="scr-rat" aria-live="polite"></p>
+  </section>
+  <p class="scr-fine">Viewing distances come from the viewing angle the screen's width fills: 30 degrees (SMPTE) or 40 degrees (THX). A person with 20/20 sight stops seeing single pixels beyond the pixel distance. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .scr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .scr .panel { padding: 16px; }
+  .scr h3 { font-size: 16px; margin: 0 0 10px; }
+  .scr-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .scr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scr input, .scr select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .scr input:focus, .scr select:focus { border-color: var(--accent); outline: none; }
+  .scr-small, .scr-fine, .scr-cmp, .scr-rat { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .scr-cmp, .scr-rat { color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
+  .scr-big { font-size: 22px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .scr-list { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 3px; }
+  .scr button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 10px; }
+  .scr-fine { margin: 0; }
+</style>
+
+<script>
+  import * as S from '../../lib/gaps/screen-size-calculator';
+  const root = document.querySelector('.scr') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (k: string) => Number(el(k).value.replace(',', '.'));
+  const f = (x: number, d = 1) => x.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+  const cm = (x: number) => `${f(x)} in (${f(x * S.IN_CM)} cm)`;
+  const ratio = (p: string) => (el(p + '-ratio').value === 'custom' ? [num('a-rw'), num('a-rh')] : el(p + '-ratio').value.split(':').map(Number));
+  let text = '';
+  const calc = () => {
+    const [aw, ah] = ratio('a'), diag = num('a-diag'), px = num('a-px'), py = num('a-py');
+    const okv = (...v: number[]) => v.every((x) => Number.isFinite(x) && x > 0);
+    if (!okv(diag, aw, ah)) { q('scr-main').textContent = 'Type a diagonal and a shape.'; q('scr-a').innerHTML = ''; q('scr-cmp').textContent = ''; text = ''; }
+    else {
+      const a = S.dimsFromRatio(diag, aw, ah), items: string[] = [];
+      items.push(`Width ${cm(a.w)}, height ${cm(a.h)}`, `Area ${f(a.area, 0)} sq in (${f(a.area * S.IN_CM * S.IN_CM, 0)} sq cm)`);
+      if (okv(px, py)) {
+        const p = S.ppi(px, py, diag), rd = S.simplifyRatio(px, py);
+        items.push(`${f(px, 0)} x ${f(py, 0)} pixels, ${f(p, 1)} PPI. Sharp from about ${f(S.retinaDistance(p) , 0)} in (${f(S.retinaDistance(p) * S.IN_CM, 0)} cm) away.`);
+        if (Math.abs(px / py - aw / ah) / (aw / ah) > 0.02) items.push(`Note: the resolution is ${rd.exact} but the shape is ${f(aw, 0)}:${f(ah, 0)}, so pixels would be stretched.`);
+      }
+      const smpte = S.viewDistance(a.w, S.SMPTE), thx = S.viewDistance(a.w, S.THX);
+      items.push(`Best viewing distance: ${f(thx / 12, 1)} ft to ${f(smpte / 12, 1)} ft (${f(thx * S.IN_CM / 100, 1)} m to ${f(smpte * S.IN_CM / 100, 1)} m). THX (40 degrees) is the close, cinema end; SMPTE (30 degrees) is the relaxed end.`);
+      q('scr-main').textContent = `${f(diag, 1)}" ${f(aw, 0)}:${f(ah, 0)} is ${f(a.w)} x ${f(a.h)} in`;
+      q('scr-a').innerHTML = items.map((i) => `<li>${i}</li>`).join('');
+      text = `${q('scr-main').textContent}\n` + items.join('\n');
+      const bd = num('b-diag'), [bw, bh] = ratio('b');
+      if (okv(bd, bw, bh)) {
+        const b = S.dimsFromRatio(bd, bw, bh), c = S.compare(a, b);
+        q('scr-cmp').textContent = `B is ${f(b.w)} x ${f(b.h)} in with ${f(b.area, 0)} sq in. Against A it is ${f(Math.abs(c.widthDiff))} in ${c.widthDiff >= 0 ? 'wider' : 'narrower'}, ${f(Math.abs(c.heightDiff))} in ${c.heightDiff >= 0 ? 'taller' : 'shorter'}, and has ${f(Math.abs(c.areaDiffPct))}% ${c.areaDiffPct >= 0 ? 'more' : 'less'} screen area.`;
+        text += '\n' + q('scr-cmp').textContent;
+      } else q('scr-cmp').textContent = 'Type a diagonal for Screen B.';
+    }
+    const rw = num('r-w'), rh = num('r-h');
+    if (okv(rw, rh) && Number.isInteger(rw) && Number.isInteger(rh)) {
+      const r = S.simplifyRatio(rw, rh);
+      q('scr-rat').textContent = `${f(rw, 0)} x ${f(rh, 0)} simplifies to ${r.exact} (${r.decimal.toFixed(3)}:1).` + (r.isNearestExact ? '' : ` The nearest common shape is ${r.nearest}.`);
+    } else q('scr-rat').textContent = 'Type two whole numbers.';
+  };
+  root.querySelectorAll('input,select').forEach((e) => e.addEventListener('input', calc));
+  q('scr-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

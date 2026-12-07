@@ -1,0 +1,356 @@
+---
+// #T1318 Beam propagation: scalar Fourier optics on an N by N grid. Build a bench of a source, elements and propagation steps, see
+// intensity and phase, cross-sections, a z-scan side view, PSF/MTF/Strehl, encircled energy and M². The maths runs in a Web Worker.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax tool-ui bp">
+  <div class="ax-card">
+    <h2>1. Grid and light</h2>
+    <div class="ax-grid">
+      <label>Example <select class="bp-ex"></select></label>
+      <label>Grid <select class="bp-n"><option value="128">128 × 128</option><option value="256">256 × 256</option><option value="512" selected>512 × 512</option><option value="1024">1024 × 1024 (slow)</option></select></label>
+      <label>Window width (mm) <input class="bp-win" type="number" min="0.001" step="any" value="8" /></label>
+      <label>Wavelength (nm) <input class="bp-lam" type="number" min="1" step="any" value="633" /></label>
+    </div>
+    <p class="ax-help bp-note"></p>
+    <p class="ax-help bp-pix"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Source</h2>
+    <div class="ax-grid">
+      <label>Source <select class="bp-src"><option value="plane">Plane wave</option><option value="gaussian">Gaussian beam</option><option value="lg">Laguerre-Gauss mode</option><option value="hg">Hermite-Gauss mode</option><option value="image">My image</option></select></label>
+    </div>
+    <div class="ax-grid bp-srcp" style="margin-top:8px"></div>
+    <input type="file" class="bp-file" accept="image/*" hidden />
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Bench: elements and propagation, in order</h2>
+    <div class="bp-steps"></div>
+    <div class="ax-row" style="margin-top:10px"><label>Add <select class="bp-add"></select></label></div>
+    <p class="ax-help">Each row acts on the light coming out of the row above. Lengths are in millimetres unless it says otherwise. Use "Propagate" rows to move the light along; use the arrows to reorder.</p>
+    <p class="ax-err bp-err" hidden></p>
+    <p class="ax-help bp-status" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. Result</h2>
+    <div class="ax-grid">
+      <label>Show light after <select class="bp-upto"></select></label>
+      <label>Intensity scale <select class="bp-scale"><option value="linear">Linear</option><option value="sqrt" selected>Square root (shows faint rings)</option><option value="log">Logarithmic</option></select></label>
+      <label>Zoom <select class="bp-zoom"><option value="1">1 (whole window)</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option></select></label>
+      <label class="ax-check" style="align-self:end"><input type="checkbox" class="bp-onpeak" /> Centre on the brightest point</label>
+    </div>
+    <div class="bp-imgs">
+      <figure><canvas class="bp-ci" aria-label="Intensity image"></canvas><figcaption>Intensity</figcaption></figure>
+      <figure><canvas class="bp-cp" aria-label="Phase image"></canvas><figcaption>Phase (colour) where there is light</figcaption></figure>
+    </div>
+    <p class="ax-help bp-cap"></p>
+    <ul class="bp-warn"></ul>
+    <canvas class="ax-fig bp-sec" style="max-width:700px;margin-top:8px"></canvas>
+    <label class="ax-check" style="margin-top:6px"><input type="checkbox" class="bp-seclog" /> Logarithmic intensity in the cross-section</label>
+    <dl class="ax-facts bp-facts" style="margin-top:10px"></dl>
+    <p class="ax-help bp-meaning"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>5. Analysis</h2>
+    <h3 style="font-size:15px;margin:0 0 6px">Side view along the axis (z-scan)</h3>
+    <div class="ax-grid">
+      <label>From z (mm) <input class="bp-z0" type="number" step="any" value="0" /></label>
+      <label>To z (mm) <input class="bp-z1" type="number" step="any" value="500" /></label>
+      <label>Steps <input class="bp-zn" type="number" min="2" max="300" step="1" value="100" /></label>
+      <label>Show <select class="bp-zmode"><option value="slice">Slice through the axis (y = 0)</option><option value="max">Brightest over y</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small bp-zgo">Run z-scan</button><span class="ax-help bp-zst"></span></div>
+    <canvas class="bp-zc" style="width:100%;max-width:700px;display:block;margin-top:8px;border:1px solid var(--line);border-radius:8px" hidden></canvas>
+    <p class="ax-help bp-zcap"></p>
+
+    <h3 style="font-size:15px;margin:18px 0 6px">Focus quality: PSF, MTF, Strehl ratio, encircled energy</h3>
+    <p class="ax-help">Treats the light after the selected row as the pupil (put your aberrations before it, and no lens-to-focus propagation after it). The PSF is the far-field pattern: the picture a perfect lens would form of a point source.</p>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn small bp-pgo">Analyse as a pupil</button><span class="ax-help bp-pst"></span></div>
+    <div class="bp-pup" hidden>
+      <dl class="ax-facts bp-pfacts" style="margin-top:8px"></dl>
+      <div class="bp-imgs"><figure><canvas class="bp-cpsf" aria-label="Point spread function"></canvas><figcaption>PSF (square-root scale, 64 × 64 pixels)</figcaption></figure></div>
+      <canvas class="ax-fig bp-cmtf" style="max-width:640px"></canvas>
+      <canvas class="ax-fig bp-cee" style="max-width:640px;margin-top:8px"></canvas>
+    </div>
+
+    <h3 style="font-size:15px;margin:18px 0 6px">Beam quality M²</h3>
+    <div class="ax-grid"><label>Distance range ± (mm) <input class="bp-m2z" type="number" min="0" step="any" value="5000" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small bp-mgo">Estimate M²</button><span class="ax-help bp-mst"></span></div>
+    <dl class="ax-facts bp-mfacts" style="margin-top:8px"></dl>
+    <canvas class="ax-fig bp-cm2" style="max-width:640px;margin-top:8px" hidden></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Save</h2>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small bp-png">Download intensity (PNG)</button>
+      <button type="button" class="btn secondary small bp-csv">Download cross-section (CSV)</button>
+      <button type="button" class="btn secondary small bp-copy">Copy result</button>
+    </div>
+    <p class="ax-help">Related: simple slit and grating patterns in <a href="/science/diffraction-patterns/">diffraction patterns</a>, beam sizes by ray matrices in <a href="/science/gaussian-beam/">Gaussian beam</a>, and rays through lenses in <a href="/science/lens-ray-tracer/">lens ray tracer</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .bp .ax-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+  .bp .bp-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; margin-top: 10px; }
+  .bp figure { margin: 0; text-align: center; }
+  .bp figcaption { font-size: 13px; color: var(--muted); }
+  .bp .bp-ci, .bp .bp-cp, .bp .bp-cpsf { width: 100%; max-width: 380px; aspect-ratio: 1; background: #000; border-radius: 8px; image-rendering: auto; }
+  .bp .bp-row { display: grid; gap: 6px 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); align-items: end; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .bp .bp-row > .bp-h { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; justify-content: space-between; font-weight: 600; font-size: 14px; }
+  .bp .bp-h button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 3px 9px; cursor: pointer; font: inherit; }
+  .bp .bp-row input:not([type=checkbox]), .bp .bp-row select { width: 100%; }
+  .bp .bp-warn { margin: 8px 0 0; padding-left: 18px; color: var(--warn); font-size: 14px; }
+  .bp .bp-warn:empty { display: none; }
+</style>
+
+<script>
+  import { zernike, ZERNIKE_NAMES, type Source, type Step } from '../../lib/sci/beam-propagation';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.bp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  void zernike;
+
+  // ---- field definitions ----
+  type FDef = { k: string; label: string; unit?: number; d: number | string | boolean; opts?: [string, string][]; step?: string };
+  const L = (k: string, label: string, d: number, unit = 1e-3): FDef => ({ k, label, unit, d });
+  const DEFS: Record<string, { name: string; f: FDef[] }> = {
+    propagate: { name: 'Propagate', f: [{ k: 'method', label: 'Method', d: 'as', opts: [['as', 'Angular spectrum (exact, scalar)'], ['fresnel-tf', 'Fresnel, transfer function'], ['fresnel-fft', 'Fresnel, one FFT (far from the object)'], ['two-step', 'Fresnel, two steps (choose output pitch)'], ['fraunhofer', 'Fraunhofer (far field)']] }, L('z', 'Distance z (mm)', 100), { k: 'bandlimit', label: 'Band limit (angular spectrum)', d: true }, L('pitch', 'Output pitch (µm), two-step', 0, 1e-6)] },
+    circ: { name: 'Circular aperture', f: [L('r', 'Radius (mm)', 1), L('x', 'Centre x (mm)', 0), L('y', 'Centre y (mm)', 0)] },
+    obstacle: { name: 'Opaque disk', f: [L('r', 'Radius (mm)', 1), L('x', 'Centre x (mm)', 0), L('y', 'Centre y (mm)', 0)] },
+    rect: { name: 'Rectangular aperture', f: [L('wx', 'Width x (mm)', 2), L('wy', 'Height y (mm)', 1), L('x', 'Centre x (mm)', 0), L('y', 'Centre y (mm)', 0)] },
+    slit: { name: 'Slit', f: [L('width', 'Width (µm)', 100, 1e-6), { k: 'vertical', label: 'Direction', d: 'v', opts: [['v', 'Vertical slit'], ['h', 'Horizontal slit']] }] },
+    grating: { name: 'Grating', f: [L('pitch', 'Period (µm)', 100, 1e-6), { k: 'kind', label: 'Type', d: 'sine', opts: [['sine', 'Sinusoidal amplitude'], ['amplitude', 'Binary amplitude'], ['phase', 'Binary phase']] }, { k: 'duty', label: 'Duty cycle (0 to 1)', d: 0.5 }, { k: 'depth', label: 'Phase step (rad), phase type', d: 3.14159 }, { k: 'angle', label: 'Angle (degrees)', d: 0 }] },
+    lens: { name: 'Thin lens', f: [L('f', 'Focal length (mm)', 500), L('x', 'Centre x (mm)', 0), L('y', 'Centre y (mm)', 0)] },
+    axicon: { name: 'Axicon (cone lens)', f: [L('alpha', 'Deflection angle (mrad)', 5, 1e-3)] },
+    spiral: { name: 'Spiral phase plate', f: [{ k: 'l', label: 'Charge l (whole number)', d: 1 }] },
+    zernike: { name: 'Zernike aberration', f: [{ k: 'j', label: 'Noll index j (2 tilt x, 4 defocus, 7 coma, 11 spherical)', d: 8 }, { k: 'c', label: 'Size (waves RMS)', d: 0.2 }, L('r', 'Pupil radius (mm)', 1)] },
+    screen: { name: 'Random phase screen (turbulence)', f: [L('r0', 'Fried parameter r0 (mm)', 2), L('L0', 'Outer scale (mm, 0 = none)', 0), { k: 'seed', label: 'Random seed', d: 1 }] },
+    apodise: { name: 'Gaussian apodiser', f: [L('w', 'Radius (mm)', 2)] },
+  };
+  const SRC: Record<string, FDef[]> = { plane: [], gaussian: [L('w0', 'Waist radius w0 (mm)', 1), L('x', 'Offset x (mm)', 0), L('y', 'Offset y (mm)', 0)], lg: [{ k: 'p', label: 'Radial index p', d: 0 }, { k: 'l', label: 'Azimuthal index l', d: 1 }, L('w0', 'Waist radius w0 (mm)', 1)], hg: [{ k: 'm', label: 'Order m (x)', d: 1 }, { k: 'n', label: 'Order n (y)', d: 0 }, L('w0', 'Waist radius w0 (mm)', 1)], image: [{ k: 'as', label: 'Use the picture as', d: 'amplitude', opts: [['amplitude', 'Amplitude (dark = no light)'], ['phase', 'Phase (dark = 0, white = 2π)']] }] };
+  const addSel = sel('.bp-add'); addSel.add(new Option('Choose to add…', '')); for (const [k, d] of Object.entries(DEFS)) addSel.add(new Option(d.name, k));
+
+  type StepState = { type: string; v: Record<string, string | boolean> };
+  let steps: StepState[] = [], srcV: Record<string, string> = {}, imgData: Float32Array | null = null, imgSize = 0;
+  const pv = (v: Record<string, string | boolean>, k: string, d: number) => { const x = Number(v[k]); return Number.isFinite(x) ? x : d; };
+
+  // ---- examples ----
+  type Ex = { name: string; n: number; win: number; lam: number; src: string; sv?: Record<string, string | number>; steps: [string, Record<string, string | number | boolean>][]; upto?: number; zoom?: number; note: string; z?: [number, number]; m2?: number };
+  const EX: Record<string, Ex> = {
+    airy: { name: 'Airy pattern: circular aperture and lens', zoom: 8, n: 512, win: 8, lam: 633, src: 'plane', steps: [['circ', { r: 1 }], ['lens', { f: 500 }], ['propagate', { method: 'as', z: 500 }]], z: [350, 650], note: 'A 2 mm aperture and a 500 mm lens: the focus is an Airy pattern whose first dark ring has radius 1.22 λ f / D = 0.193 mm. Check it in the cross-section.' },
+    gauss: { name: 'Gaussian beam spreading', n: 256, win: 16, lam: 633, src: 'gaussian', sv: { w0: 1 }, steps: [['propagate', { method: 'as', z: 4963 }]], z: [-5000, 5000], m2: 5000, note: 'A 1 mm waist beam. After one Rayleigh length zR = π w0² / λ = 4.96 m its radius is √2 times larger (1.414 mm).' },
+    slit: { name: 'Single slit diffraction', n: 512, win: 8, lam: 633, src: 'plane', steps: [['slit', { width: 100 }], ['propagate', { method: 'as', z: 500 }]], note: 'A 100 µm slit at 0.5 m. The central maximum is 2 λ z / a = 6.3 mm wide (first zeros at ±3.2 mm).' },
+    poisson: { name: 'Poisson spot behind a disk', zoom: 2, n: 512, win: 8, lam: 633, src: 'plane', steps: [['obstacle', { r: 1 }], ['propagate', { method: 'as', z: 1000 }]], note: 'A bright spot appears at the centre of the shadow of a 1 mm disk, exactly as bright as the unobstructed light.' },
+    talbot: { name: 'Talbot self-imaging of a grating', zoom: 4, n: 512, win: 6.4, lam: 633, src: 'plane', steps: [['grating', { pitch: 100, kind: 'sine' }], ['propagate', { method: 'as', z: 31.6 }]], z: [0, 70], note: 'A 100 µm grating images itself at z = 2 d² / λ = 31.6 mm. Run the z-scan to see the carpet.' },
+    vortex: { name: 'Optical vortex focus (spiral plate and lens)', zoom: 8, n: 512, win: 8, lam: 633, src: 'gaussian', sv: { w0: 1.2 }, steps: [['spiral', { l: 2 }], ['lens', { f: 500 }], ['propagate', { method: 'as', z: 500 }]], note: 'A spiral phase plate of charge 2 turns a Gaussian beam into a doughnut with a dark centre. Look at the phase picture: it winds twice round the centre.' },
+    axicon: { name: 'Bessel-like beam from an axicon', n: 512, win: 16, lam: 633, src: 'gaussian', sv: { w0: 2.5 }, steps: [['axicon', { alpha: 5 }], ['propagate', { method: 'as', z: 150 }]], z: [0, 600], note: 'A cone lens makes a thin, long line focus. Run the z-scan to see it along the axis (length about w0 / α = 0.5 m).' },
+    lgm2: { name: 'Laguerre-Gauss beam, M²', n: 256, win: 16, lam: 633, src: 'lg', sv: { p: 0, l: 2, w0: 1 }, steps: [['propagate', { method: 'as', z: 3000 }]], m2: 5000, note: 'An LG beam with p = 0, l = 2 has M² = 2p + |l| + 1 = 3. Press "Estimate M²" in the analysis section.' },
+    comaa: { name: 'Focus with coma: PSF and Strehl ratio', n: 512, win: 8, lam: 633, src: 'plane', steps: [['circ', { r: 1 }], ['zernike', { j: 8, c: 0.2, r: 1 }]], upto: 2, note: 'A circular pupil with 0.2 waves RMS of coma. Press "Analyse as a pupil" to get the Strehl ratio (about 0.2 waves RMS gives roughly 0.2 loss), PSF and MTF.' },
+    turb: { name: 'Beam through turbulence (random phase screen)', n: 512, win: 16, lam: 633, src: 'gaussian', sv: { w0: 3 }, steps: [['screen', { r0: 3, seed: 7 }], ['propagate', { method: 'as', z: 4000 }]], note: 'A random Kolmogorov phase screen with Fried parameter 3 mm breaks the beam into speckle after 4 m. Change the seed for another draw.' },
+  };
+  const exSel = sel('.bp-ex'); for (const [id, e] of Object.entries(EX)) exSel.add(new Option(e.name, id)); exSel.add(new Option('My own bench', 'custom'));
+
+  // ---- bench UI ----
+  function fieldEl(d: FDef, vals: Record<string, string | boolean>, onChange: () => void): HTMLElement {
+    const l = document.createElement('label'); const span = document.createElement('span'); span.textContent = d.label; l.append(span);
+    if (typeof d.d === 'boolean') { l.className = 'ax-check'; l.textContent = ''; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = vals[d.k] !== false && vals[d.k] !== 'false'; c.addEventListener('change', () => { vals[d.k] = c.checked; onChange(); }); l.append(c, ' ' + d.label); return l; }
+    if (d.opts) { const s = document.createElement('select'); for (const o of d.opts) s.add(new Option(o[1], o[0])); s.value = String(vals[d.k] ?? d.d); s.addEventListener('change', () => { vals[d.k] = s.value; onChange(); }); l.append(s); return l; }
+    const i = document.createElement('input'); i.type = 'number'; i.step = 'any'; i.value = String(vals[d.k] ?? d.d); i.addEventListener('input', () => { vals[d.k] = i.value; onChange(); }); l.append(i); return l;
+  }
+  function drawBench() {
+    const box = q('.bp-steps'); box.replaceChildren();
+    steps.forEach((s, idx) => {
+      const def = DEFS[s.type], row = document.createElement('div'); row.className = 'bp-row'; const h = document.createElement('div'); h.className = 'bp-h';
+      const t = document.createElement('span'); t.textContent = `${idx + 1}. ${def.name}`; const bt = document.createElement('span');
+      const mk = (txt: string, lab: string, fn: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', lab); b.addEventListener('click', fn); return b; };
+      bt.append(mk('↑', 'Move up', () => { if (idx > 0) { [steps[idx - 1], steps[idx]] = [steps[idx], steps[idx - 1]]; changed(true); } }), ' ', mk('↓', 'Move down', () => { if (idx < steps.length - 1) { [steps[idx + 1], steps[idx]] = [steps[idx], steps[idx + 1]]; changed(true); } }), ' ', mk('Remove', 'Remove this row', () => { steps.splice(idx, 1); changed(true); }));
+      h.append(t, bt); row.append(h); for (const d of def.f) row.append(fieldEl(d, s.v, () => changed(false))); box.append(row);
+    });
+    const up = sel('.bp-upto'), keep = up.value; up.replaceChildren(); up.add(new Option('the end of the bench', 'all')); steps.forEach((s, i) => up.add(new Option(`row ${i + 1}: ${DEFS[s.type].name}`, String(i + 1)))); up.value = [...up.options].some((o) => o.value === keep) ? keep : 'all';
+  }
+  function drawSrc() {
+    const box = q('.bp-srcp'); box.replaceChildren(); const t = sel('.bp-src').value;
+    for (const d of SRC[t]) box.append(fieldEl(d, srcV as Record<string, string | boolean>, () => changed(false)));
+    if (t === 'image') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = imgData ? 'Choose another picture' : 'Choose a picture'; b.addEventListener('click', () => q<HTMLInputElement>('.bp-file').click()); box.append(b); }
+  }
+  q('.bp-file').addEventListener('change', async (ev) => {
+    const f = (ev.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const bmp = await createImageBitmap(f), sz = 256, cv = document.createElement('canvas'); cv.width = sz; cv.height = sz; const cx = cv.getContext('2d', { willReadFrequently: true })!; cx.drawImage(bmp, 0, 0, sz, sz);
+    const d = cx.getImageData(0, 0, sz, sz).data; imgData = new Float32Array(sz * sz); imgSize = sz; for (let i = 0; i < sz * sz; i++) imgData[i] = (0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2]) / 255;
+    (ev.target as HTMLInputElement).value = ''; drawSrc(); changed(false);
+  });
+  sel('.bp-src').addEventListener('change', () => { srcV = {}; drawSrc(); changed(false); });
+  addSel.addEventListener('change', () => { if (!addSel.value) return; const def = DEFS[addSel.value], v: Record<string, string | boolean> = {}; for (const d of def.f) v[d.k] = d.d as string | boolean; steps.push({ type: addSel.value, v }); addSel.value = ''; changed(true); });
+  for (const c of ['.bp-n', '.bp-win', '.bp-lam']) q(c).addEventListener('input', () => changed(false));
+  sel('.bp-upto').addEventListener('change', () => run());
+  let rt = 0; function changed(rebuild: boolean) { sel('.bp-ex').value = 'custom'; q('.bp-note').textContent = ''; if (rebuild) drawBench(); clearTimeout(rt); rt = window.setTimeout(run, 450); }
+
+  function toSteps(): Step[] | string {
+    const out: Step[] = [];
+    for (const [i, s] of steps.entries()) {
+      const g = (k: string, d = 0) => pv(s.v, k, d), u = (k: string, scale: number, d = 0) => g(k, d) * scale;
+      const bad = (m: string) => `Row ${i + 1} (${DEFS[s.type].name}): ${m}`;
+      for (const d of DEFS[s.type].f) if (typeof d.d === 'number' && !Number.isFinite(Number(s.v[d.k]))) return bad(`"${d.label}" is not a number.`);
+      switch (s.type) {
+        case 'propagate': { const z = u('z', 1e-3); if (z === 0) return bad('the distance is 0.'); out.push({ type: 'propagate', method: String(s.v.method) as 'as', z, bandlimit: s.v.bandlimit !== false && s.v.bandlimit !== 'false', pitch: u('pitch', 1e-6) }); break; }
+        case 'circ': case 'obstacle': { if (!(g('r') > 0)) return bad('the radius must be above 0.'); out.push({ type: s.type as 'circ', r: u('r', 1e-3), x: u('x', 1e-3), y: u('y', 1e-3) }); break; }
+        case 'rect': if (!(g('wx') > 0 && g('wy') > 0)) return bad('width and height must be above 0.'); out.push({ type: 'rect', wx: u('wx', 1e-3), wy: u('wy', 1e-3), x: u('x', 1e-3), y: u('y', 1e-3) }); break;
+        case 'slit': if (!(g('width') > 0)) return bad('the width must be above 0.'); out.push({ type: 'slit', width: u('width', 1e-6), vertical: s.v.vertical !== 'h' }); break;
+        case 'grating': if (!(g('pitch') > 0)) return bad('the period must be above 0.'); out.push({ type: 'grating', pitch: u('pitch', 1e-6), kind: String(s.v.kind) as 'sine', duty: g('duty', 0.5), depth: g('depth', Math.PI), angle: (g('angle') * Math.PI) / 180 }); break;
+        case 'lens': if (g('f') === 0) return bad('the focal length cannot be 0.'); out.push({ type: 'lens', f: u('f', 1e-3), x: u('x', 1e-3), y: u('y', 1e-3) }); break;
+        case 'axicon': out.push({ type: 'axicon', alpha: u('alpha', 1e-3) }); break;
+        case 'spiral': out.push({ type: 'spiral', l: Math.round(g('l')) }); break;
+        case 'zernike': { const j = Math.round(g('j')); if (!(j >= 1 && j <= 36)) return bad('the Noll index must be between 1 and 36.'); if (!(g('r') > 0)) return bad('the pupil radius must be above 0.'); out.push({ type: 'zernike', j, c: g('c'), r: u('r', 1e-3) }); break; }
+        case 'screen': if (!(g('r0') > 0)) return bad('r0 must be above 0.'); out.push({ type: 'screen', r0: u('r0', 1e-3), L0: u('L0', 1e-3), seed: Math.round(g('seed', 1)) }); break;
+        case 'apodise': if (!(g('w') > 0)) return bad('the radius must be above 0.'); out.push({ type: 'apodise', w: u('w', 1e-3) }); break;
+      }
+    }
+    return out;
+  }
+  function toSource(): Source | string {
+    const t = sel('.bp-src').value, g = (k: string, d: number) => { const x = Number(srcV[k]); return Number.isFinite(x) ? x : d; };
+    if (t === 'plane') return { type: 'plane' };
+    if (t === 'gaussian' || t === 'lg' || t === 'hg') { const w0 = g('w0', 1) * 1e-3; if (!(w0 > 0)) return 'The waist radius must be above 0.'; if (t === 'gaussian') return { type: 'gaussian', w0, x: g('x', 0) * 1e-3, y: g('y', 0) * 1e-3 }; if (t === 'lg') return { type: 'lg', p: Math.max(0, Math.round(g('p', 0))), l: Math.round(g('l', 1)), w0 }; return { type: 'hg', m: Math.max(0, Math.round(g('m', 1))), n: Math.max(0, Math.round(g('n', 0))), w0 }; }
+    if (!imgData) return 'Choose a picture first (or pick another source).';
+    return { type: 'image', data: imgData, as: srcV.as === 'phase' ? 'phase' : 'amplitude', size: imgSize };
+  }
+
+  // ---- running ----
+  let worker: Worker | null = null, jobId = 0, res: any = null, figs: Figure[] = [], secFig: Figure | null = null, curN = 512, lastKey = '';
+  const err = (m: string) => { const e = q('.bp-err'); e.textContent = m; e.hidden = !m; };
+  const status = (m: string) => { q('.bp-status').textContent = m; };
+  function run() {
+    clearTimeout(rt); const n = +sel('.bp-n').value, win = +inp('.bp-win').value * 1e-3, lam = +inp('.bp-lam').value * 1e-9;
+    if (!(win > 0) || !(lam > 0)) { err('Window width and wavelength must be numbers above 0.'); return; }
+    const st = toSteps(); if (typeof st === 'string') { err(st); return; } const src = toSource(); if (typeof src === 'string') { err(src); return; } err('');
+    curN = n; const up = sel('.bp-upto').value, upto = up === 'all' ? st.length : +up;
+    q('.bp-pix').textContent = `Pixel pitch ${sig((win / n) * 1e6, 3)} µm. Critical distance N dx² / λ = ${sig(((n * (win / n) ** 2) / lam) * 1e3, 3)} mm (beyond about 8 times this, use one-FFT Fresnel).`;
+    worker?.terminate(); worker = new Worker(new URL('./bp.worker.ts', import.meta.url), { type: 'module' }); const id = ++jobId;
+    worker.onerror = (e) => err('The calculation stopped: ' + (e.message || 'worker error'));
+    worker.onmessage = (ev) => handle(ev.data, id);
+    status(`Calculating a ${n} × ${n} grid…`); const msg: any = { type: 'run', id, n, window: win, lambda: lam, source: src, steps: st, upto };
+    worker.postMessage(msg);
+  }
+  let zRes: any = null, pRes: any = null, mRes: any = null;
+  function handle(m: any, id: number) {
+    if (m.id !== id) return;
+    if (m.type === 'error') { status(''); err(m.message); return; }
+    if (m.type === 'run') { res = m; zRes = pRes = mRes = null; q('.bp-zc').hidden = true; q('.bp-pup').hidden = true; q('.bp-mfacts').replaceChildren(); q<HTMLCanvasElement>('.bp-cm2').hidden = true; status('Done.'); renderAll(); }
+    else if (m.type === 'zscan') { zRes = m; q('.bp-zst').textContent = ''; drawZ(); }
+    else if (m.type === 'pupil') { pRes = m; q('.bp-pst').textContent = ''; drawPupil(); }
+    else if (m.type === 'm2') { mRes = m; q('.bp-mst').textContent = ''; drawM2(); }
+  }
+  // zoom window
+  function view() {
+    const n = res.n, z = +sel('.bp-zoom').value, half = Math.max(2, Math.floor(n / (2 * z))); let cx = n / 2, cy = n / 2; if (inp('.bp-onpeak').checked) { cx = res.peak.i; cy = res.peak.j; }
+    cx = Math.max(half, Math.min(n - half, Math.round(cx))); cy = Math.max(half, Math.min(n - half, Math.round(cy))); return { x0: cx - half, y0: cy - half, w: 2 * half, cx, cy };
+  }
+  function renderAll() { if (!res) return; renderImages(); renderSection(); renderFacts(); renderWarn(); }
+  function renderImages() {
+    const n = res.n, v = view(), mode = sel('.bp-scale').value as 'linear' | 'sqrt' | 'log', I: Float32Array = res.I, P: Float32Array = res.P;
+    let mx = 0; for (let i = 0; i < I.length; i++) if (I[i] > mx) mx = I[i];
+    const mk = (cv: HTMLCanvasElement, fn: (o: number) => [number, number, number]) => {
+      const off = document.createElement('canvas'); off.width = v.w; off.height = v.w; const c = off.getContext('2d')!, img = c.createImageData(v.w, v.w);
+      for (let j = 0; j < v.w; j++) for (let i = 0; i < v.w; i++) { const o = (v.y0 + (v.w - 1 - j)) * n + v.x0 + i, p = (j * v.w + i) * 4, col = fn(o); img.data[p] = col[0]; img.data[p + 1] = col[1]; img.data[p + 2] = col[2]; img.data[p + 3] = 255; }
+      c.putImageData(img, 0, 0); const S = 380, dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = S * dpr; cv.height = S * dpr; const x = cv.getContext('2d')!; x.imageSmoothingEnabled = v.w < S; x.imageSmoothingQuality = 'high'; x.drawImage(off, 0, 0, S * dpr, S * dpr);
+    };
+    const red = document.documentElement.classList.contains('red-mode');
+    mk(q('.bp-ci'), (o) => { const t = mx > 0 ? I[o] / mx : 0, g = Math.max(0, mode === 'linear' ? t : mode === 'sqrt' ? Math.sqrt(t) : Math.max(0, 1 + Math.log10(Math.max(t, 1e-6)) / 4)) * 255; return red ? [g, 0, 0] : [g, g, g]; });
+    mk(q('.bp-cp'), (o) => { const t = mx > 0 ? Math.sqrt(I[o] / mx) : 0, h = ((P[o] + Math.PI) / (2 * Math.PI)) * 6, c = t, x = c * (1 - Math.abs((h % 2) - 1)); const k = Math.floor(h) % 6; const rgb = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][k]; return red ? [rgb[0] * 255 * 0.7 + rgb[1] * 60, 0, 0] : [rgb[0] * 255, rgb[1] * 255, rgb[2] * 255]; });
+    const dx = res.dx; q('.bp-cap').textContent = `Window shown: ${sig(v.w * dx * 1e3, 4)} mm wide (${v.w} pixels of ${sig(dx * 1e6, 4)} µm), centred at (${sig((v.cx - n / 2) * dx * 1e3, 3)}, ${sig((v.cy - n / 2) * dx * 1e3, 3)}) mm. Rows are the light after: ${res.labels[res.labels.length - 1]}.`;
+  }
+  function renderSection() {
+    const n = res.n, v = view(), I: Float32Array = res.I, dx = res.dx, row = v.cy, log = inp('.bp-seclog').checked; let mx = 0; for (let i = 0; i < I.length; i++) if (I[i] > mx) mx = I[i];
+    const xs: number[] = [], ys: number[] = [], xs2: number[] = [], ys2: number[] = [];
+    for (let k = v.x0; k < v.x0 + v.w; k++) { xs.push((k - n / 2) * dx * 1e3); ys.push(Math.max(I[row * n + k] / (mx || 1), log ? 1e-7 : 0)); }
+    for (let k = v.y0; k < v.y0 + v.w; k++) { xs2.push((k - n / 2) * dx * 1e3); ys2.push(Math.max(I[k * n + v.cx] / (mx || 1), log ? 1e-7 : 0)); }
+    secFig = chartFigure({ w: 640, h: 300, font: 14, xLabel: 'Position (mm)', yLabel: log ? 'Relative intensity (log)' : 'Relative intensity', yLog: log, legend: 'below', series: [{ name: `x through the centre of the view (y = ${sig((row - n / 2) * dx * 1e3, 3)} mm)`, x: xs, y: ys, mode: 'line', width: 1.8, color: OKABE_ITO[0] }, { name: 'y through the centre of the view', x: xs2, y: ys2, mode: 'line', width: 1.4, color: OKABE_ITO[1] }] }, 'Cross-sections of the intensity');
+    paint(q('.bp-sec'), secFig);
+  }
+  function renderFacts() {
+    const m = res.moments, dx = res.dx, p0 = res.powers[0], pe = res.powers[res.powers.length - 1], n = res.n, I: Float32Array = res.I; let mx = 0; for (let i = 0; i < I.length; i++) mx = Math.max(mx, I[i]);
+    q('.bp-facts').replaceChildren(fact('Power left', sig(pe / p0, 5), 'relative to the source; 1 means nothing was blocked or lost'), fact('Peak intensity', sig(mx, 4), 'relative to a unit-amplitude source'), fact('Width x (D4σ radius)', Number.isFinite(m.wx) ? sig(m.wx * 1e3, 4) + ' mm' : 'n/a', 'twice the standard deviation of the intensity'), fact('Width y (D4σ radius)', Number.isFinite(m.wy) ? sig(m.wy * 1e3, 4) + ' mm' : 'n/a'), fact('Pixel pitch now', sig(dx * 1e6, 4) + ' µm', 'it changes after one-FFT and Fraunhofer steps'), fact('Window now', sig(dx * n * 1e3, 4) + ' mm'), fact('Power near the edge', sig(res.edge * 100, 2) + ' %', 'above 0.1 % the window is too small'));
+    q('.bp-meaning').textContent = 'Intensity is |E|² of the scalar field; phase is its angle (a full colour wheel is one wave). Widths are second-moment (D4σ) radii, the standard definition for beam size. "Power left" below 1 means light was blocked by apertures or trimmed by the band limit.';
+  }
+  function renderWarn() { const ul = q('.bp-warn'); ul.replaceChildren(...res.warnings.map((w: string) => { const li = document.createElement('li'); li.textContent = w; return li; })); }
+  for (const c of ['.bp-scale', '.bp-zoom', '.bp-onpeak', '.bp-seclog']) q(c).addEventListener('input', () => renderAll());
+
+  // ---- analyses ----
+  q('.bp-zgo').addEventListener('click', () => {
+    if (!res || !worker) return; const z0 = +inp('.bp-z0').value * 1e-3, z1 = +inp('.bp-z1').value * 1e-3, steps = Math.round(+inp('.bp-zn').value);
+    if (![z0, z1].every(Number.isFinite) || !(steps >= 2 && steps <= 300)) { q('.bp-zst').textContent = 'Check the distances and use 2 to 300 steps.'; return; }
+    q('.bp-zst').textContent = 'Calculating…'; worker.postMessage({ type: 'zscan', id: jobId, z0, z1, steps: curN >= 1024 ? Math.min(steps, 60) : steps, mode: sel('.bp-zmode').value });
+  });
+  function drawZ() {
+    const z = zRes, n = z.n, v = view(), cv = q<HTMLCanvasElement>('.bp-zc'); cv.hidden = false; const steps = z.z.length, W = steps, H = v.w; cv.width = Math.max(300, W * 3); cv.height = Math.round(cv.width * 0.5);
+    const off = document.createElement('canvas'); off.width = W; off.height = H; const c = off.getContext('2d')!, img = c.createImageData(W, H); let mx = 0; const D: Float32Array = z.data;
+    for (let i = 0; i < D.length; i++) if (D[i] > mx) mx = D[i];
+    for (let s = 0; s < steps; s++) for (let j = 0; j < H; j++) { const t = Math.sqrt(D[s * n + v.x0 + (H - 1 - j)] / (mx || 1)) * 255, p = (j * W + s) * 4; img.data[p] = img.data[p + 1] = img.data[p + 2] = t; img.data[p + 3] = 255; }
+    c.putImageData(img, 0, 0); const x = cv.getContext('2d')!; x.imageSmoothingEnabled = true; x.drawImage(off, 0, 0, cv.width, cv.height);
+    q('.bp-zcap').textContent = `Horizontal: z from ${sig(z.z[0] * 1e3, 4)} to ${sig(z.z[steps - 1] * 1e3, 4)} mm, measured from the plane after the selected row. Vertical: x over ${sig(v.w * z.dx * 1e3, 4)} mm. Brightest point in the scan: ${sig(mx, 4)}.`;
+  }
+  q('.bp-pgo').addEventListener('click', () => { if (!res || !worker) return; q('.bp-pst').textContent = 'Calculating…'; worker.postMessage({ type: 'pupil', id: jobId }); });
+  function drawPupil() {
+    const p = pRes; q('.bp-pup').hidden = false; const lamD = (p.lambda / (p.n * p.dx)); // radians per PSF pixel (grid frequency step times λ)
+    const pixPerLamD = p.n / p.D; // PSF pixels per λ/D
+    q('.bp-pfacts').replaceChildren(fact('Strehl ratio', sig(p.strehl, 4), 'on-axis brightness of the focus compared with a perfect, flat-phase pupil'), fact('Strehl from the PSF peak', sig(p.strehlPeak, 4), 'same, from the largest PSF pixel'), fact('Pupil diameter', sig(p.D, 4) + ' px', `${sig(p.D * p.dx * 1e3, 4)} mm`), fact('PSF pixel', sig(pixPerLamD ? 1 / pixPerLamD : 0, 3) + ' λ/D', `${sig(lamD * 1e6, 3)} µrad`), fact('Radius for 50 % of the energy', sig(p.r50 / pixPerLamD, 3) + ' λ/D'), fact('Radius for 83.8 % (Airy first ring)', sig(p.r84 / pixPerLamD, 3) + ' λ/D', 'a perfect circular pupil gives 1.22'), fact('Radius for 95 %', sig(p.r95 / pixPerLamD, 3) + ' λ/D'));
+    // PSF picture
+    const cv = q<HTMLCanvasElement>('.bp-cpsf'), h = 2 * p.half, off = document.createElement('canvas'); off.width = h; off.height = h; const c = off.getContext('2d')!, img = c.createImageData(h, h); let mx = 0; for (let i = 0; i < p.psf.length; i++) mx = Math.max(mx, p.psf[i]);
+    for (let j = 0; j < h; j++) for (let i = 0; i < h; i++) { const t = Math.sqrt(p.psf[(h - 1 - j) * h + i] / (mx || 1)) * 255, o = (j * h + i) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = t; img.data[o + 3] = 255; }
+    c.putImageData(img, 0, 0); cv.width = 380; cv.height = 380; const x = cv.getContext('2d')!; x.imageSmoothingEnabled = false; x.drawImage(off, 0, 0, 380, 380);
+    // MTF: frequency axis in units of the cutoff (k / D pixels)
+    const ks: number[] = [], ms: number[] = [], ref: number[] = []; for (let i = 0; i < p.mtfK.length && p.mtfK[i] <= 1.15 * p.D; i++) { const nu = p.mtfK[i] / p.D; ks.push(nu); ms.push(p.mtf[i]); ref.push(nu >= 1 ? 0 : (2 / Math.PI) * (Math.acos(nu) - nu * Math.sqrt(1 - nu * nu))); }
+    const f2 = chartFigure({ w: 640, h: 300, font: 14, xLabel: 'Spatial frequency (fraction of the cutoff D / λf)', yLabel: 'MTF', yMin: 0, yMax: 1.02, xMax: 1.1, legend: 'below', series: [{ name: 'This pupil', x: ks, y: ms, mode: 'line', width: 2, color: OKABE_ITO[0] }, { name: 'Perfect circular pupil', x: ks, y: ref, mode: 'line', width: 1.4, dash: [5, 4], color: OKABE_ITO[1] }] }, 'Modulation transfer function'); paint(q('.bp-cmtf'), f2);
+    const pr = p.eeR.map((r: number) => r / pixPerLamD), f3 = chartFigure({ w: 640, h: 300, font: 14, xLabel: 'Radius (λ/D)', yLabel: 'Encircled energy', yMin: 0, yMax: 1.02, xMax: Math.min(pr[pr.length - 1], 12), legend: 'none', series: [{ name: 'EE', x: pr, y: p.ee, mode: 'line', width: 2, color: OKABE_ITO[2] }] }, 'Encircled energy against radius'); paint(q('.bp-cee'), f3); figs = [f2, f3];
+  }
+  q('.bp-mgo').addEventListener('click', () => { if (!res || !worker) return; const zs = +inp('.bp-m2z').value * 1e-3; if (!(zs > 0)) { q('.bp-mst').textContent = 'Use a distance range above 0.'; return; } q('.bp-mst').textContent = 'Calculating…'; worker.postMessage({ type: 'm2', id: jobId, zspan: zs }); });
+  function drawM2() {
+    const m = mRes, f = (r: any) => (Number.isFinite(r.m2) ? sig(r.m2, 4) : 'no fit');
+    q('.bp-mfacts').replaceChildren(fact('M² in x', f(m.x), Number.isFinite(m.x.m2) ? `waist ${sig(m.x.w0 * 1e3, 3)} mm at z = ${sig(m.x.z0 * 1e3, 4)} mm` : 'the width does not follow a hyperbola in this range'), fact('M² in y', f(m.y), Number.isFinite(m.y.m2) ? `waist ${sig(m.y.w0 * 1e3, 3)} mm at z = ${sig(m.y.z0 * 1e3, 4)} mm` : ''), fact('Divergence half-angle x', Number.isFinite(m.x.theta) ? sig(m.x.theta * 1e3, 3) + ' mrad' : 'n/a'));
+    const cv = q<HTMLCanvasElement>('.bp-cm2'); cv.hidden = false; const z = m.z.map((v: number) => v * 1e3);
+    const fig = chartFigure({ w: 640, h: 300, font: 14, xLabel: 'Distance z (mm)', yLabel: 'Beam radius D4σ (mm)', legend: 'below', series: [{ name: 'x', x: z, y: m.wx.map((v: number) => v * 1e3), mode: 'both', marker: 'circle', size: 4, color: OKABE_ITO[0] }, { name: 'y', x: z, y: m.wy.map((v: number) => v * 1e3), mode: 'both', marker: 'square', size: 4, color: OKABE_ITO[1] }] }, 'Beam radius against distance'); paint(cv, fig);
+  }
+
+  // ---- examples ----
+  function apply(id: string) {
+    const e = EX[id]; if (!e) return; sel('.bp-n').value = String(e.n); inp('.bp-win').value = String(e.win); inp('.bp-lam').value = String(e.lam); sel('.bp-src').value = e.src; srcV = {}; for (const [k, v] of Object.entries(e.sv ?? {})) srcV[k] = String(v);
+    steps = e.steps.map(([t, v]) => { const o: Record<string, string | boolean> = {}; for (const d of DEFS[t].f) o[d.k] = (v[d.k] ?? d.d) as string | boolean; return { type: t, v: o }; });
+    sel('.bp-zoom').value = String(e.zoom ?? 1); sel('.bp-ex').value = id; q('.bp-note').textContent = e.note; drawSrc(); drawBench(); sel('.bp-upto').value = e.upto ? String(e.upto) : 'all';
+    if (e.z) { inp('.bp-z0').value = String(e.z[0]); inp('.bp-z1').value = String(e.z[1]); } else { inp('.bp-z0').value = '0'; inp('.bp-z1').value = String(Math.round(steps.reduce((s, st) => s + (st.type === 'propagate' ? Number(st.v.z) : 0), 0) * 1.2) || 100); }
+    if (e.m2) inp('.bp-m2z').value = String(e.m2); run();
+  }
+  exSel.addEventListener('change', () => { if (exSel.value !== 'custom') apply(exSel.value); });
+
+  // ---- save ----
+  q('.bp-png').addEventListener('click', () => q<HTMLCanvasElement>('.bp-ci').toBlob((b) => { if (b) save(b, 'beam-intensity.png', 'image/png'); }));
+  q('.bp-csv').addEventListener('click', () => { if (!res) return; const n = res.n, v = view(), rows = ['x_mm,intensity_relative']; let mx = 0; for (let i = 0; i < res.I.length; i++) mx = Math.max(mx, res.I[i]); for (let k = 0; k < n; k++) rows.push(`${+((k - n / 2) * res.dx * 1e3).toPrecision(8)},${res.I[v.cy * n + k] / (mx || 1)}`); save(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }), 'beam-cross-section.csv', 'text/csv'); });
+  q('.bp-copy').addEventListener('click', async () => { const t = Array.from(q('.bp-facts').children).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.childNodes[0].textContent}`).join('\n'); try { await navigator.clipboard.writeText(t); status('Copied.'); } catch { status('Copy did not work; select the numbers and copy by hand.'); } });
+  document.addEventListener('fibub:theme', () => { if (res) renderAll(); });
+  window.addEventListener('pagehide', () => worker?.terminate());
+  wireDownloads(q('.dl'), () => {
+    const f = Array.from(q('.bp-facts').children).map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    const sections: Section[] = [];
+    if (res) {
+      const cv = q<HTMLCanvasElement>('.bp-ci'), snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height; snap.getContext('2d')!.drawImage(cv, 0, 0);
+      const fig: Figure = { w: 420, h: 420, alt: 'Intensity image', draw: (ctx, w, h) => ctx.drawImage(snap, 0, 0, w, h) };
+      sections.push({ title: 'Intensity', text: [q('.bp-cap').textContent ?? '', ...res.warnings], facts: f, figure: fig }); if (secFig) sections.push({ title: 'Cross-section', figure: secFig });
+      if (figs.length) { sections.push({ title: 'MTF', figure: figs[0] }, { title: 'Encircled energy', figure: figs[1] }); }
+    }
+    return { title: 'Beam propagation', subtitle: sel('.bp-ex').selectedOptions[0]?.textContent ?? '', file: 'beam-propagation', sections };
+  });
+
+  apply('airy');
+</script>

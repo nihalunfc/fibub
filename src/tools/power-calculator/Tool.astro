@@ -1,0 +1,116 @@
+---
+// #T1430 Power calculator
+---
+<div class="tool-ui pc">
+  <section class="panel">
+    <h3>Power triangle</h3>
+    <p class="pc-small">Fill in any values you know and leave the rest blank. Volts and amps are needed to get amps or kVA from the supply; two of kW, kVA, kVAR and power factor are enough to get the others.</p>
+    <div class="pc-row">
+      <label>Supply <select data-k="ph"><option value="1">Single-phase</option><option value="3" selected>Three-phase</option></select></label>
+      <label>Volts (V) <input data-k="V" type="number" inputmode="decimal" min="0" step="any" value="400" /></label>
+      <label>Amps (A) <input data-k="A" type="number" inputmode="decimal" min="0" step="any" value="50" /></label>
+      <label>Real power (kW) <input data-k="kW" type="number" inputmode="decimal" min="0" step="any" /></label>
+      <label>Apparent power (kVA) <input data-k="kVA" type="number" inputmode="decimal" min="0" step="any" /></label>
+      <label>Reactive power (kVAR) <input data-k="kVAR" type="number" inputmode="decimal" min="0" step="any" /></label>
+      <label>Power factor (0 to 1) <input data-k="pf" type="number" inputmode="decimal" min="0" max="1" step="any" value="0.8" /></label>
+    </div>
+    <p class="pc-warn" aria-live="polite"></p>
+  </section>
+  <section class="panel pc-res" aria-live="polite">
+    <h3>Result</h3>
+    <dl class="pc-dl">
+      <div><dt>Volts</dt><dd data-r="V">-</dd></div>
+      <div><dt>Amps</dt><dd data-r="A">-</dd></div>
+      <div><dt>Real power, kW</dt><dd data-r="kW">-</dd></div>
+      <div><dt>Apparent power, kVA</dt><dd data-r="kVA">-</dd></div>
+      <div><dt>Reactive power, kVAR</dt><dd data-r="kVAR">-</dd></div>
+      <div><dt>Power factor</dt><dd data-r="pf">-</dd></div>
+    </dl>
+    <div class="pc-btns"><button type="button" class="pc-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Motor full-load current</h3>
+    <p class="pc-small">Current a motor draws at full load. Efficiency is shaft power out divided by electrical power in. Real motors differ, so check the nameplate.</p>
+    <div class="pc-row">
+      <label>Motor size <input data-m="p" type="number" inputmode="decimal" min="0" step="any" value="10" /></label>
+      <label>Unit <select data-m="u"><option value="hp" selected>hp</option><option value="kW">kW</option></select></label>
+      <label>Supply <select data-m="ph"><option value="1">Single-phase</option><option value="3" selected>Three-phase</option></select></label>
+      <label>Volts (V) <input data-m="V" type="number" inputmode="decimal" min="0" step="any" value="400" /></label>
+      <label>Efficiency (%) <input data-m="eff" type="number" inputmode="decimal" min="1" max="100" step="any" value="90" /></label>
+      <label>Power factor <input data-m="pf" type="number" inputmode="decimal" min="0.01" max="1" step="any" value="0.85" /></label>
+    </div>
+    <p class="pc-mres" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Power factor correction</h3>
+    <p class="pc-small">The capacitor kVAR to add so a load reaches a better power factor. Add voltage and frequency to see a capacitance in microfarads (delta bank for three-phase).</p>
+    <div class="pc-row">
+      <label>Real power (kW) <input data-c="kW" type="number" inputmode="decimal" min="0" step="any" value="100" /></label>
+      <label>Present power factor <input data-c="pf1" type="number" inputmode="decimal" min="0.01" max="1" step="any" value="0.8" /></label>
+      <label>Target power factor <input data-c="pf2" type="number" inputmode="decimal" min="0.01" max="1" step="any" value="0.95" /></label>
+      <label>Supply <select data-c="ph"><option value="1">Single-phase</option><option value="3" selected>Three-phase</option></select></label>
+      <label>Volts (V) <input data-c="V" type="number" inputmode="decimal" min="0" step="any" value="400" /></label>
+      <label>Frequency (Hz) <input data-c="f" type="number" inputmode="decimal" min="1" step="any" value="50" /></label>
+    </div>
+    <p class="pc-cres" aria-live="polite"></p>
+  </section>
+  <p class="pc-fine">Formulas: kW = kVA x pf, kVA = V x A / 1000 (single-phase) or 1.732 x V x A / 1000 (three-phase), kVAR = kVA x sin(acos pf); 1 hp = 0.7457 kW. Textbook AC power relations, checked 2026-12-07. Check the official source and the equipment nameplate before sizing wires or breakers. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pc .panel { padding: 16px; }
+  .pc h3 { font-size: 16px; margin: 0 0 10px; }
+  .pc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .pc label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .pc input, .pc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .pc input:focus, .pc select:focus { border-color: var(--accent); outline: none; }
+  .pc button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .pc-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 10px; margin: 0 0 10px; }
+  .pc-dl div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .pc-dl dt { font-size: 13px; color: var(--muted); }
+  .pc-dl dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .pc-warn { color: #b00020; font-size: 14px; margin: 8px 0 0; min-height: 1em; }
+  .pc-small, .pc-fine { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .pc-mres, .pc-cres { margin: 10px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { solvePower, motorCurrent, pfCorrection } from '../../lib/gaps/power-calculator';
+  import type { Phases } from '../../lib/gaps/power-calculator';
+  const root = document.querySelector('.pc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLInputElement;
+  const num = (s: string) => { const v = q(s).value.trim(); return v === '' ? undefined : Number(v); };
+  const f = (n: number | undefined, d = 2) => (n === undefined || !Number.isFinite(n) ? '-' : String(+n.toFixed(d)));
+  const KEYS = ['V', 'A', 'kW', 'kVA', 'kVAR', 'pf'] as const;
+  let last = '';
+  const main = () => {
+    const ph = Number(q('[data-k="ph"]').value) as Phases;
+    const given: Record<string, number | undefined> = {};
+    for (const k of KEYS) given[k] = num(`[data-k="${k}"]`);
+    const r = solvePower(ph, given);
+    for (const k of KEYS) (root.querySelector(`[data-r="${k}"]`) as HTMLElement).textContent = f(r[k], k === 'pf' ? 3 : 2);
+    (root.querySelector('.pc-warn') as HTMLElement).textContent = r.warnings.join(' ');
+    last = `${ph === 3 ? 'Three' : 'Single'}-phase: ${f(r.V)} V, ${f(r.A)} A, ${f(r.kW)} kW, ${f(r.kVA)} kVA, ${f(r.kVAR)} kVAR, pf ${f(r.pf, 3)}`;
+  };
+  const motor = () => {
+    const out = root.querySelector('.pc-mres') as HTMLElement;
+    const p = num('[data-m="p"]'), V = num('[data-m="V"]'), eff = num('[data-m="eff"]'), pf = num('[data-m="pf"]');
+    if (!p || !V || !eff || !pf || eff > 100 || pf > 1 || p < 0) { out.textContent = 'Enter the size, volts, efficiency (1 to 100) and power factor (0 to 1).'; return; }
+    const m = motorCurrent({ power: p, unit: q('[data-m="u"]').value as 'hp' | 'kW', V, ph: Number(q('[data-m="ph"]').value) as Phases, eff: eff / 100, pf });
+    out.textContent = `Full-load current about ${f(m.A)} A. Shaft output ${f(m.outKw, 3)} kW, electrical input ${f(m.inKw, 3)} kW (${f(m.kva, 3)} kVA), losses ${f(m.lossKw, 3)} kW.`;
+  };
+  const corr = () => {
+    const out = root.querySelector('.pc-cres') as HTMLElement;
+    const kW = num('[data-c="kW"]'), pf1 = num('[data-c="pf1"]'), pf2 = num('[data-c="pf2"]');
+    if (!kW || !pf1 || !pf2 || pf1 > 1 || pf2 > 1 || kW < 0) { out.textContent = 'Enter the kW and two power factors between 0 and 1.'; return; }
+    if (pf2 <= pf1) { out.textContent = 'The target power factor must be higher than the present one.'; return; }
+    const c = pfCorrection({ kW, pf1, pf2, V: num('[data-c="V"]'), f: num('[data-c="f"]'), ph: Number(q('[data-c="ph"]').value) as Phases });
+    out.textContent = `Add about ${f(c.kvar)} kVAR of capacitors. Apparent power falls from ${f(c.kvaBefore)} kVA to ${f(c.kvaAfter)} kVA.` + (c.microF !== null ? ` That is about ${f(c.microF, 1)} microfarads ${q('[data-c="ph"]').value === '3' ? 'per phase (delta)' : 'in one capacitor'}.` : '');
+  };
+  root.querySelectorAll('[data-k]').forEach((e) => e.addEventListener('input', main));
+  root.querySelectorAll('[data-m]').forEach((e) => e.addEventListener('input', motor));
+  root.querySelectorAll('[data-c]').forEach((e) => e.addEventListener('input', corr));
+  (root.querySelector('.pc-copy') as HTMLElement).addEventListener('click', () => navigator.clipboard?.writeText(last));
+  main(); motor(); corr();
+</script>

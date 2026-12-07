@@ -12,7 +12,7 @@ order: 3
 icon: orbit
 works: offline
 updated: 2026-11-09
-related: [decay-chain, uncertainty-calculator, redshift-calculator, stopping-power, feynman-diagram, spectrum-peak-fitter, spacetime-diagram, physical-constants, unit-converter]
+related: [decay-chain, uncertainty-calculator, redshift-calculator, stopping-power, feynman-diagram, spectrum-peak-fitter, spacetime-diagram, physical-constants, unit-converter, invariant-mass]
 sources:
   - "Special-relativistic kinematics (four-vectors, invariant mass, the Källén function for two-body decays, general Lorentz boosts, threshold energies): standard results, for example the Particle Data Group's Review of Particle Physics, Kinematics section, and Hagedorn, R. (1963), Relativistic Kinematics."
   - "Particle masses are rounded general values (Particle Data Group style), listed in the page's code."

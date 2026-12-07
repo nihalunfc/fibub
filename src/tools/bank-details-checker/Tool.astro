@@ -1,0 +1,90 @@
+---
+// #T1411 Bank Details. Checks in src/lib/gaps/bank-details-checker.ts. Nothing is looked up or sent.
+---
+<div class="tool-ui bd">
+  <section class="panel">
+    <label>What do you want to check?
+      <select data-k="type">
+        <option value="iban">IBAN (Europe and many other countries)</option>
+        <option value="bic">SWIFT / BIC code</option>
+        <option value="ifsc">India IFSC</option>
+        <option value="aba">US ABA routing number</option>
+        <option value="ca">Canada transit and institution number</option>
+        <option value="uk">UK sort code</option>
+        <option value="card">Card number (Luhn check)</option>
+      </select>
+    </label>
+    <div class="bd-row bd-gap">
+      <label><span class="bd-l1">IBAN</span> <input data-k="a" autocomplete="off" autocapitalize="characters" spellcheck="false" value="GB82 WEST 1234 5698 7654 32" /></label>
+      <label class="bd-second"><span class="bd-l2">Second box</span> <input data-k="b" autocomplete="off" spellcheck="false" /></label>
+    </div>
+    <p class="bd-help bd-hint"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="bd-big bd-main"></p>
+    <p class="bd-help bd-say"></p>
+    <div class="bd-scroll"><table class="bd-parts"><thead><tr><th>Part</th><th>Value</th><th>What it means</th></tr></thead><tbody class="bd-rows"></tbody></table></div>
+    <div class="bd-btns"><button type="button" class="bd-clear">Clear</button></div>
+  </section>
+  <p class="bd-fine">This only checks the shape of the number: length, allowed characters and the built-in check digits. It does not look anything up, so it cannot tell you the account exists or whose it is. Nothing you type is stored or sent; closing the page forgets it. For a real card, prefer a test number.</p>
+</div>
+
+<style is:inline>
+  .bd-gap { margin-top: 12px; }
+  .bd-parts td:nth-child(2) { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+  .bd { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bd .panel { padding: 16px; }
+  .bd h3 { font-size: 16px; margin: 0 0 10px; }
+  .bd-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .bd label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bd input, .bd select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bd input:focus, .bd select:focus { border-color: var(--accent); outline: none; }
+  .bd-help, .bd-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .bd-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .bd button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bd-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .bd-scroll { overflow-x: auto; }
+  .bd table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bd th, .bd td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .bd td.num, .bd th.num { text-align: right; white-space: nowrap; }
+  .bd-bad { color: var(--bad, #b00020); }
+  .bd-good { color: var(--good, #0a7a3b); }
+</style>
+
+<script>
+  import { checkIban, checkBic, checkIfsc, checkAba, checkCa, checkSort, checkCard, type Check } from '../../lib/gaps/bank-details-checker';
+  const root = document.querySelector('.bd') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  type Def = { l1: string; l2?: string; hint: string; example: string; run: (a: string, b: string) => Check };
+  const DEFS: Record<string, Def> = {
+    iban: { l1: 'IBAN', hint: 'Starts with 2 letters for the country and 2 check digits. Spaces are fine. Try GB82 WEST 1234 5698 7654 32.', example: 'GB82 WEST 1234 5698 7654 32', run: (a) => checkIban(a) },
+    bic: { l1: 'SWIFT / BIC', hint: '8 or 11 characters, such as DEUTDEFF or DEUTDEFF500.', example: 'DEUTDEFF500', run: (a) => checkBic(a) },
+    ifsc: { l1: 'IFSC', hint: '11 characters: 4 letters, a zero, then 6 letters or digits, such as SBIN0001234.', example: 'SBIN0001234', run: (a) => checkIfsc(a) },
+    aba: { l1: 'ABA routing number', hint: '9 digits. Try 011000015.', example: '011000015', run: (a) => checkAba(a) },
+    ca: { l1: 'Transit number (5 digits)', l2: 'Institution number (3 digits)', hint: 'Printed on cheques as transit-institution, for example 00012-003.', example: '00012', run: (a, b) => checkCa(a, b) },
+    uk: { l1: 'Sort code (6 digits)', l2: 'Account number (optional, 8 digits)', hint: 'Written 12-34-56. Dashes and spaces are fine.', example: '12-34-56', run: (a, b) => checkSort(a, b) },
+    card: { l1: 'Card number', hint: 'Digits only (spaces fine). Try the well known test number 4111 1111 1111 1111. Never stored or sent.', example: '4111 1111 1111 1111', run: (a) => checkCard(a) },
+  };
+  const run = () => {
+    const d = DEFS[el('type').value];
+    q('bd-l1').textContent = d.l1; q('bd-l2').textContent = d.l2 || '';
+    (q('bd-second') as HTMLElement).hidden = !d.l2;
+    q('bd-hint').textContent = d.hint;
+    const r = d.run(el('a').value, el('b').value);
+    const m = q('bd-main');
+    m.textContent = r.ok === null ? '' : r.ok ? 'Format looks valid' : 'Not valid';
+    m.className = 'bd-big bd-main ' + (r.ok === null ? '' : r.ok ? 'bd-good' : 'bd-bad');
+    q('bd-say').textContent = r.summary;
+    q('bd-rows').innerHTML = r.parts.map((p) => `<tr><td>${esc(p.label)}</td><td>${esc(p.value)}</td><td>${esc(p.meaning)}</td></tr>`).join('');
+  };
+  el('type').addEventListener('input', () => {
+    const d = DEFS[el('type').value];
+    el('a').value = d.example; el('b').value = el('type').value === 'ca' ? '003' : '';
+    run();
+  });
+  ['a', 'b'].forEach((k) => el(k).addEventListener('input', run));
+  q('bd-clear').addEventListener('click', () => { el('a').value = ''; el('b').value = ''; run(); });
+  run();
+</script>

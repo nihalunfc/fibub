@@ -1,0 +1,16 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/dimensional-weight.ts';
+const cm = { dimUnit: 'cm', wtUnit: 'kg', divisor: 5000, divUnit: 'cm3kg', step: 0 };
+const b = { l: 50, w: 40, h: 30, weight: 8, qty: 1 };
+near(L.volumetric(b, cm), 12, 1e-9, '50x40x30 / 5000 = 12 kg');
+const r = L.charge(b, cm);
+near(r.chargeable, 12, 1e-9, 'chargeable is the larger');
+ok(r.volumeCharged, 'volume is charged');
+near(L.charge({ ...b, weight: 20 }, cm).chargeable, 20, 1e-9, 'actual larger');
+near(L.volumetric({ l: 20, w: 16, h: 12, weight: 5, qty: 1 }, { dimUnit: 'in', wtUnit: 'lb', divisor: 139, divUnit: 'in3lb', step: 0 }), 3840 / 139, 1e-9, 'inches and pounds');
+near(L.volumetric(b, { dimUnit: 'cm', wtUnit: 'lb', divisor: 5000, divUnit: 'cm3kg', step: 0 }), 12 / 0.45359237, 1e-9, 'kg to lb');
+near(L.volumetric(b, { dimUnit: 'cm', wtUnit: 'kg', divisor: 139, divUnit: 'in3lb', step: 0 }), (60000 / 16.387064 / 139) * 0.45359237, 1e-6, 'cm into in3/lb divisor');
+near(L.roundUp(12.2, 0.5), 12.5, 1e-9, 'round up half kg');
+near(L.roundUp(12, 0.5), 12, 1e-9, 'exact stays');
+near(L.charge({ ...b, qty: 3 }, cm).totalChargeable, 36, 1e-9, 'quantity');
+ok(L.charge({ l: 0, w: 1, h: 1, weight: 1, qty: 1 }, cm) === null, 'bad box');

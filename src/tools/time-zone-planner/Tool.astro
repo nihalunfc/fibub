@@ -1,0 +1,175 @@
+---
+// #T1448 Time zone planner
+import '../../styles/astro.css';
+---
+<div class="ax tzp">
+  <div class="ax-card">
+    <h2>Who is on the call</h2>
+    <div class="ax-grid">
+      <label>Date <input type="date" class="tzp-date" /></label>
+      <label>Call length <select class="tzp-len"><option value="30">30 minutes</option><option value="60" selected>1 hour</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></label>
+      <label>Add a place <input class="tzp-q" placeholder="City, country or zone" autocomplete="off" spellcheck="false" /></label>
+    </div>
+    <div class="ax-row tzp-sug" style="margin-top:8px"></div>
+    <p class="ax-help">Type a city (Toronto), a country (India, UAE) or a zone (Europe/London) and tap a match. The first person is the one the day starts with. Each person has their own working hours; change them if your team works different hours.</p>
+    <div class="ax-scroll"><table class="tzp-people"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Best times</h2>
+    <div class="ax-row tzp-best"></div>
+    <p class="ax-help tzp-bestnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The day, half hour by half hour</h2>
+    <p class="ax-help" style="margin-top:0">Each cell is that person's own local time. Tap a row to pick that start time. A small +1 or -1 means the next or the previous date there.</p>
+    <div class="ax-legend"><span><i class="tzp-k-work"></i>Working hours</span><span><i class="tzp-k-edge"></i>Early or late (up to 2 hours outside)</span><span><i class="tzp-k-off"></i>Night or off</span></div>
+    <div class="ax-scroll tzp-wrap"><table class="tzp-grid"></table></div>
+  </div>
+
+  <div class="ax-card" aria-live="polite">
+    <h2>Your pick</h2>
+    <p class="tzp-line ax-big" style="font-size:18px;line-height:1.4"></p>
+    <p class="ax-help tzp-who"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small tzp-copy">Copy the line</button>
+      <button type="button" class="btn secondary small tzp-ics">Download calendar file (.ics)</button>
+    </div>
+    <label style="margin-top:10px">Meeting title for the calendar file <input class="tzp-title" value="Team call" /></label>
+  </div>
+  <p class="ax-help">Time zone rules (including daylight saving) come from your browser's own copy of the IANA time zone database, so check the official source for dates close to a clock change. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .tzp-people td, .tzp-people th { vertical-align: middle; }
+  .tzp-people input { padding: 6px 8px; min-width: 0; }
+  .tzp-people input[type=time] { min-width: 96px; }
+  .tzp-people .tzp-nm { min-width: 110px; }
+  .tzp-x { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 36px; }
+  .tzp-sug button, .tzp-best button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 40px; }
+  .tzp-best button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .tzp-wrap { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .tzp-grid { border-collapse: separate; border-spacing: 0; }
+  .tzp-grid th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+  .tzp-grid td, .tzp-grid th { text-align: center; padding: 8px 6px; white-space: nowrap; }
+  .tzp-grid tr { cursor: pointer; }
+  .tzp-grid td.w { background: var(--good-soft); color: var(--good); font-weight: 700; }
+  .tzp-grid td.e { background: var(--warn-soft); color: var(--warn); }
+  .tzp-grid td.o { color: var(--muted); }
+  .tzp-grid tr.sel td { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tzp-grid sup { font-size: 10px; margin-left: 2px; }
+  .tzp-k-work { background: var(--good-soft); border: 1px solid var(--good); }
+  .tzp-k-edge { background: var(--warn-soft); border: 1px solid var(--warn); }
+  .tzp-k-off { background: var(--bg); border: 1px solid var(--line); }
+</style>
+
+<script>
+  import { grid, bestRuns, shareLine, ics, cityName, searchZones, parseHm, fmtHm, inHours, timeIn, type Person } from '../../lib/gaps/time-zone-planner';
+  const root = document.querySelector('.tzp') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector(c) as T;
+  const FALLBACK = ['Asia/Kolkata', 'America/Toronto', 'Asia/Dubai', 'Europe/London', 'America/New_York', 'America/Vancouver', 'Asia/Riyadh', 'Europe/Paris', 'Asia/Singapore', 'Australia/Sydney', 'UTC'];
+  let all: string[] = [];
+  try { all = (Intl as any).supportedValuesOf('timeZone') as string[]; } catch { all = FALLBACK; }
+  if (!all.includes('UTC')) all = [...all, 'UTC'];
+  const mine = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const people: Person[] = [];
+  const add = (tz: string, name = cityName(tz)) => { if (!people.some((p) => p.tz === tz)) people.push({ tz, name, start: 540, end: 1020 }); };
+  add(mine, cityName(mine)); add('Asia/Kolkata'); add('America/Toronto'); add('Asia/Dubai'); add('Europe/London');
+  let scrolled = false, sel = -1, slots: ReturnType<typeof grid> = [];
+  const dateEl = q<HTMLInputElement>('.tzp-date');
+  const t0 = new Date(); dateEl.value = `${t0.getFullYear()}-${String(t0.getMonth() + 1).padStart(2, '0')}-${String(t0.getDate()).padStart(2, '0')}`;
+  const len = () => +q<HTMLSelectElement>('.tzp-len').value;
+  const mk = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+  const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+  const drawPeople = () => {
+    const t = q<HTMLTableElement>('.tzp-people'); t.innerHTML = '';
+    const h = t.createTHead().insertRow(); for (const x of ['Name', 'Zone', 'Starts', 'Ends', '']) h.append(mk('th', x));
+    const b = t.createTBody();
+    people.forEach((p, i) => {
+      const r = b.insertRow();
+      const nm = mk('input', '', 'tzp-nm') as HTMLInputElement; nm.value = p.name; nm.setAttribute('aria-label', 'Name for ' + p.tz);
+      nm.addEventListener('input', () => { p.name = nm.value.trim() || cityName(p.tz); draw(false); });
+      r.insertCell().append(nm);
+      r.insertCell().append(mk('span', p.tz.replace(/_/g, ' ')));
+      for (const k of ['start', 'end'] as const) {
+        const inp = mk('input') as HTMLInputElement; inp.type = 'time'; inp.value = hm(p[k]); inp.setAttribute('aria-label', `${p.name} working hours ${k}s`);
+        inp.addEventListener('input', () => { const v = parseHm(inp.value); if (v !== null) { p[k] = v; draw(false); } });
+        r.insertCell().append(inp);
+      }
+      const x = mk('button', 'Remove', 'tzp-x') as HTMLButtonElement; x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + p.name);
+      x.addEventListener('click', () => { people.splice(i, 1); sel = -1; draw(true); });
+      r.insertCell().append(x);
+    });
+  };
+
+  const draw = (rebuildPeople = true) => {
+    if (rebuildPeople) drawPeople();
+    slots = grid(dateEl.value, people);
+    const L = len();
+    const best = q('.tzp-best'); best.innerHTML = '';
+    const note = q('.tzp-bestnote');
+    if (!people.length || !slots.length) { note.textContent = 'Add at least one place and pick a date.'; q('.tzp-grid').innerHTML = ''; q('.tzp-line').textContent = ''; q('.tzp-who').textContent = ''; return; }
+    const runs = bestRuns(slots, people.length);
+    const need = Math.max(1, L / 30);
+    // keep runs that can hold the call
+    const fits = runs.filter((r) => r.to - r.from + 1 >= need);
+    if (!runs.length) note.textContent = 'Nobody is in working hours on this date. Widen the working hours.';
+    else if (!fits.length) note.textContent = `The best overlap (${runs[0].count} of ${people.length} people) is shorter than the call. Try a shorter call or wider hours.`;
+    else note.textContent = fits[0].all ? 'Everyone is in working hours at these start times (shown in ' + people[0].name + ' time).' : `No time suits everyone; these start times suit the most people (${fits[0].count} of ${people.length}).`;
+    for (const r of fits) {
+      const last = r.to - need + 1;
+      const a = slots[r.from].cells[0].min, z = slots[last].cells[0].min;
+      const b = mk('button', `${timeIn(people[0].tz, slots[r.from].at)} to ${timeIn(people[0].tz, slots[last].at)}`) as HTMLButtonElement; b.type = 'button';
+      b.title = `Starts between ${fmtHm(a)} and ${fmtHm(z)} ${people[0].name} time`;
+      b.addEventListener('click', () => { sel = r.from + Math.floor((last - r.from) / 2); draw(false); });
+      b.setAttribute('aria-pressed', String(sel >= r.from && sel <= last));
+      best.append(b);
+    }
+    if (sel < 0 || sel >= slots.length) sel = fits.length ? fits[0].from : 18;
+    // grid
+    const t = q<HTMLTableElement>('.tzp-grid'); t.innerHTML = '';
+    const hr = t.createTHead().insertRow(); for (const p of people) hr.append(mk('th', p.name));
+    const tb = t.createTBody();
+    slots.forEach((s, i) => {
+      const r = tb.insertRow(); if (i === sel) r.className = 'sel';
+      s.cells.forEach((c, j) => {
+        const p = people[j], td = r.insertCell();
+        td.append(document.createTextNode(fmtHm(c.min)));
+        if (c.day !== 0) { const sup = mk('sup', c.day > 0 ? '+1' : '-1'); td.append(sup); }
+        const edge = !c.work && (inHours(c.min, 30, (p.start - 120 + 1440) % 1440, (p.end + 120) % 1440) && p.end - p.start < 1200);
+        td.className = c.work ? 'w' : edge ? 'e' : 'o';
+      });
+      r.addEventListener('click', () => { sel = i; draw(false); });
+    });
+    if (!scrolled) { scrolled = true; const selRow = t.tBodies[0].rows[sel]; if (selRow) q('.tzp-wrap').scrollTop = Math.max(0, selRow.offsetTop - 80); }
+    const s = slots[sel];
+    q('.tzp-line').textContent = shareLine(s.at, people);
+    const ok = s.cells.map((c, j) => (c.work ? '' : people[j].name)).filter(Boolean);
+    q('.tzp-who').textContent = ok.length ? `Outside working hours for: ${ok.join(', ')}.` : 'Everyone is in working hours.';
+  };
+
+  // add a place
+  const sug = q('.tzp-sug'), qi = q<HTMLInputElement>('.tzp-q');
+  qi.addEventListener('input', () => {
+    sug.innerHTML = ''; const v = qi.value;
+    if (!v.trim()) return;
+    const hits = searchZones(all, v);
+    if (!hits.length) { sug.append(mk('span', 'No match. Try the big city in that time zone.', 'ax-help')); return; }
+    for (const z of hits) {
+      const b = mk('button', cityName(z) + ' (' + z.split('/')[0].replace(/_/g, ' ') + ')') as HTMLButtonElement; b.type = 'button';
+      b.addEventListener('click', () => { add(z); qi.value = ''; sug.innerHTML = ''; draw(true); });
+      sug.append(b);
+    }
+  });
+  dateEl.addEventListener('input', () => { sel = -1; draw(false); });
+  q('.tzp-len').addEventListener('input', () => draw(false));
+  q('.tzp-copy').addEventListener('click', (e) => { navigator.clipboard?.writeText(q('.tzp-line').textContent || ''); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy the line'), 1500); });
+  q('.tzp-ics').addEventListener('click', () => {
+    if (!slots[sel]) return;
+    const text = ics(slots[sel].at, len(), q<HTMLInputElement>('.tzp-title').value.trim() || 'Team call', q('.tzp-line').textContent || '');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })); a.download = 'call.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  draw(true);
+</script>

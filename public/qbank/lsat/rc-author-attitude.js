@@ -9,7 +9,11 @@ import aa_student_samples from './_rc/aa-student-samples.js';
 import aa_bird_counts from './_rc/aa-bird-counts.js';
 import aa_congestion_charging from './_rc/aa-congestion-charging.js';
 import aa_brutalist_buildings from './_rc/aa-brutalist-buildings.js';
-const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction, aa_open_plan_offices, aa_photo_archives, aa_student_samples, aa_bird_counts, aa_congestion_charging, aa_brutalist_buildings]; // more original passages, one per file in _rc/
+import aa_tidal_lagoons from './_rc/aa-tidal-lagoons.js';
+import aa_silent_film_scores from './_rc/aa-silent-film-scores.js';
+import aa_tulip_mania from './_rc/aa-tulip-mania.js';
+import aa_polygraph from './_rc/aa-polygraph.js';
+const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction, aa_open_plan_offices, aa_photo_archives, aa_student_samples, aa_bird_counts, aa_congestion_charging, aa_brutalist_buildings, aa_tidal_lagoons, aa_silent_film_scores, aa_tulip_mania, aa_polygraph]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

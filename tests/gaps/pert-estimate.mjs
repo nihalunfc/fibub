@@ -1,0 +1,16 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/pert-estimate.ts';
+const a = { name: 'A', o: 2, m: 5, p: 14 }, b = { name: 'B', o: 4, m: 6, p: 8 };
+near(L.estimate(a, 'pert').mean, 6, 1e-9, 'pert mean');
+near(L.estimate(a, 'pert').sd, 2, 1e-9, 'pert sd');
+near(L.estimate(a, 'triangular').mean, 7, 1e-9, 'triangular mean');
+near(L.estimate(a, 'triangular').sd, Math.sqrt((4 + 25 + 196 - 10 - 28 - 70) / 18), 1e-9, 'triangular sd');
+const pr = L.project([a, b], 'pert');
+near(pr.mean, 12, 1e-9, 'project mean');
+near(pr.sd, Math.sqrt(4 + (4 / 6) ** 2), 1e-9, 'project sd');
+near(L.normalCdf(1.96), 0.975, 1e-4, 'cdf 1.96');
+near(L.chanceBy(12, 2, 12), 0.5, 1e-6, 'chance at mean');
+near(L.percentile(100, 10, 0.5), 100, 1e-6, 'P50');
+near(L.percentile(100, 10, 0.9), 112.8155, 1e-3, 'P90');
+ok(!L.rowOk({ name: 'x', o: 5, m: 3, p: 9 }), 'bad order');
+eq(L.project([{ name: 'x', o: 5, m: 3, p: 9 }], 'pert').bad, 1, 'bad counted');

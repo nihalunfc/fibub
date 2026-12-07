@@ -1,0 +1,33 @@
+// LSAT RC passage (humanities): collectors of folk songs. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p42');
+export default {
+  group: 'p42',
+  passage: { title: 'Passage: the collector and the singer', passage: `<p>In the decades around 1900, scholars across Europe and North America travelled to villages and farms with notebooks, and later with wax-cylinder recorders, to collect the songs of ordinary people. They believed that these songs, handed down by ear for generations, were an unspoiled expression of a community’s character that industrial life was about to destroy. The collections they made are now treasured archives, and many songs would have been lost without them. Some, such as the clergyman who set out to rescue the ballads of his own parish, worked for decades without pay, and their notebooks run to thousands of pages in a neat and careful hand. Others were professional musicians who saw the work as a way of enriching concert music with fresh tunes. Their enthusiasm was sincere, and so was their fear that a way of life they admired would vanish before anyone had written it down.</p>
+<p>Later scholars have criticised the collectors’ methods and assumptions. The collectors frequently decided in advance what counted as "folk" music. Songs that were recently composed, that showed the influence of music halls or hymnals, or that were sung with a piano, were commonly dismissed as impure and left out. Singers who offered such songs were sometimes encouraged to search their memories for older material. The result was a body of work that fit the collectors’ notion of authentic tradition more closely than it fit the singers’ actual repertoire, which blended old and new without distinction.</p>
+<p>The collectors also edited what they gathered. A verse judged vulgar might be dropped, a melody smoothed to fit a scale a trained musician recognised, a line repaired where a singer had misremembered it. In published volumes the results appeared as the song, with no hint that it had been shaped. To a modern reader, this practice looks like falsification. But it would be unfair to condemn the collectors without noting that their aims were not those of today’s archivists. Many were preparing songs for schools and choirs, where polished and decent versions were wanted, and some were quite open about the changes they made in their notes, which survive.</p>
+<p>The criticism has had a useful consequence. Researchers now treat the notebooks and recordings as evidence about two things at once: the songs that people sang and the ideas of the people who recorded them. A published version that was altered can be compared with the original manuscript, and the differences reveal the collector’s tastes. Some scholars have gone further and returned to the descendants of the original singers, asking what the songs mean today, and finding that the tradition, far from dying out, has continued to change.</p>` },
+  items: [
+    it('lsat-rcs-941', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['describe the collectors and their beliefs and acknowledge the value of their work', 'present the criticisms of later scholars', 'argue that folk songs were invented by collectors', 'explain how wax cylinders work', 'show that industrial life improved music'],
+      '<p>P1 describes why collectors went out and ends by praising the archives. {A}. The criticisms begin in paragraph 2.</p>'),
+    it('lsat-rcs-942', 3, 'function', 'The author mentions songs sung with a piano in the second paragraph in order to',
+      ['give an example of material that collectors tended to exclude as impure', 'show that pianos were rare in villages', 'illustrate the collectors’ skill', 'argue that hymns are older than folk songs', 'suggest that collectors disliked singers'],
+      '<p>The list of songs "commonly dismissed as impure" includes those "sung with a piano." {A}.</p>'),
+    it('lsat-rcs-943', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['describe the editing that collectors performed and then qualify the criticism of it', 'recommend that songs be altered for choirs', 'show that collectors never changed what they heard', 'compare Europe and North America', 'argue that notes should be destroyed'],
+      '<p>The paragraph describes editing, says it looks like falsification, then adds "it would be unfair to condemn" without noting their aims. {A}.</p>'),
+    it('lsat-rcs-944', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An activity is described, criticisms of it are presented and partly answered, and a positive result of the criticism is noted.', 'A theory is advanced and then refuted by a collector.', 'Two collectors’ methods are compared point by point.', 'The history of music is told in order.', 'A single song is analysed verse by verse.'],
+      '<p>P1 activity; P2 and P3 criticisms with a mitigating note; P4 the useful consequence. {A}.</p>'),
+    it('lsat-rcs-945', 4, 'function', 'The reference in the final paragraph to returning to the descendants of the original singers serves to',
+      ['illustrate how scholars have used the criticism to study the tradition as a living one', 'show that descendants wish to forget the songs', 'prove that the collectors’ versions were accurate', 'argue that the tradition had died out', 'suggest that the notebooks have been lost'],
+      '<p>The scholars found that the tradition "has continued to change." {A}.</p>'),
+    it('lsat-rcs-946', 4, 'attitude', 'The author’s attitude toward the early collectors is best described as',
+      ['critical in some respects but fair-minded about their aims and about the value of their work', 'wholly admiring', 'contemptuous', 'indifferent', 'envious'],
+      '<p>The author reports the criticisms, says condemning the collectors without noting their aims would be "unfair," and praises the archives. {A}.</p>'),
+    it('lsat-rcs-947', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A collector’s published version of a song may differ in important ways from what the singer actually sang.', 'All published folk songs are exact copies of what singers sang.', 'Singers refused to share songs with collectors.', 'Collectors never explained their changes.', 'Modern archivists share the collectors’ aims.'],
+      '<p>Paragraph 3 says collectors edited verses, melodies and lines, and the results appeared with no hint of shaping. {A}. {D} is contradicted by "some were quite open about the changes they made in their notes."</p>'),
+  ],
+};

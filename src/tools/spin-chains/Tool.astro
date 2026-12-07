@@ -1,0 +1,265 @@
+---
+// #T1314 Spin chains: exact diagonalisation of spin-1/2 and spin-1 chains in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax scn">
+  <div class="ax-card">
+    <h2>Chain</h2>
+    <div class="ax-grid">
+      <label>Example <select class="sc-pre"></select></label>
+      <label>Spin <select class="sc-S"><option value="0.5">1/2</option><option value="1">1</option></select></label>
+      <label>Sites L <input class="sc-L" inputmode="numeric" value="14" /></label>
+      <label>Ends <select class="sc-bc"><option value="1">Periodic (ring)</option><option value="0">Open</option></select></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label title="Coupling of Sx Sx between neighbours">Jx <input class="sc-p" data-k="Jx" inputmode="decimal" value="1" /></label>
+      <label title="Coupling of Sy Sy between neighbours">Jy <input class="sc-p" data-k="Jy" inputmode="decimal" value="1" /></label>
+      <label title="Coupling of Sz Sz between neighbours">Jz <input class="sc-p" data-k="Jz" inputmode="decimal" value="1" /></label>
+      <label title="Next-nearest-neighbour couplings, as a fraction of Jx, Jy, Jz">J2 (ratio) <input class="sc-p" data-k="J2" inputmode="decimal" value="0" /></label>
+      <label title="Field along x: breaks Sz conservation">hx <input class="sc-p" data-k="hx" inputmode="decimal" value="0" /></label>
+      <label title="Field along z on every site">hz <input class="sc-p" data-k="hz" inputmode="decimal" value="0" /></label>
+      <label title="Single-ion anisotropy D (Sz)^2, spin 1 only matters">D <input class="sc-p" data-k="D" inputmode="decimal" value="0" /></label>
+      <label title="An extra z field on site 2 only, which breaks the reflection symmetry">Defect field <input class="sc-p" data-k="hd" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="ax-help">H = sum of Jx SxSx + Jy SySy + Jz SzSz on neighbours, plus J2 times the same on next-nearest neighbours, plus fields hx Sx + hz Sz and D Sz^2 on each site. S are spin operators (for spin 1/2, sigma = 2S), hbar = 1.</p>
+    <div class="ax-grid" style="margin-top:6px">
+      <label title="Auto picks the sector with Sz = 0 (or 1/2). The sector is only used when Sz is conserved.">Total 2·Sz sector <input class="sc-sec" inputmode="numeric" placeholder="auto" /></label>
+      <label>Levels to find <input class="sc-k" inputmode="numeric" value="4" /></label>
+      <label>Site for correlations <input class="sc-site" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="sc-chk"><input type="checkbox" class="sc-ent" checked /> Entanglement</label>
+      <label class="sc-chk"><input type="checkbox" class="sc-corr" checked /> Correlations</label>
+      <label class="sc-chk"><input type="checkbox" class="sc-gap" checked /> Spin gap</label>
+      <label class="sc-chk"><input type="checkbox" class="sc-ratio" /> Level spacing (full spectrum)</label>
+    </div>
+    <p class="ax-err sc-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sc-run">Run</button><button type="button" class="btn secondary small sc-stop" hidden>Stop</button><span class="ax-help sc-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card sc-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big sc-big"></p>
+    <p class="ax-help sc-note"></p>
+    <dl class="ax-facts sc-facts"></dl>
+    <div class="sc-entbox"><h3>Entanglement entropy of the first l sites</h3><canvas class="ax-fig sc-f1"></canvas><p class="ax-help sc-f1h"></p></div>
+    <div class="sc-corrbox"><h3>Correlations from the chosen site</h3><canvas class="ax-fig sc-f2"></canvas></div>
+    <h3>Lowest energy levels</h3><canvas class="ax-fig sc-f3"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sc-csv">Download the data (CSV)</button><button type="button" class="btn secondary small sc-copy">Copy the results</button><button type="button" class="btn secondary small sc-lev" hidden>Copy all levels (for Random matrices)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Sweep one parameter</h2>
+    <div class="ax-grid">
+      <label>Parameter <select class="sw-p"><option>Jz</option><option>Jx</option><option>Jy</option><option>J2</option><option>hx</option><option>hz</option><option>D</option><option>hd</option></select></label>
+      <label>From <input class="sw-a" inputmode="decimal" value="-1" /></label>
+      <label>To <input class="sw-b" inputmode="decimal" value="2" /></label>
+      <label>Points <input class="sw-n" inputmode="numeric" value="13" /></label>
+    </div>
+    <p class="ax-help">Uses the chain and options above (entanglement is read at the middle cut). Ground-state energy per site, the gap and the entanglement are plotted against the parameter.</p>
+    <p class="ax-err sw-err" hidden></p>
+    <div class="ax-row"><button type="button" class="btn small sw-run">Run the sweep</button><span class="ax-help sw-prog" style="margin:0"></span></div>
+    <div class="sw-out" hidden>
+      <canvas class="ax-fig sw-f1"></canvas><canvas class="ax-fig sw-f2" style="margin-top:10px"></canvas>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sw-csv">Download the sweep (CSV)</button></div>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Quench: real-time dynamics</h2>
+    <div class="ax-grid">
+      <label>Start state <select class="qn-init"><option value="neel">Neel (up, down, up, ...)</option><option value="wall">Domain wall</option><option value="xpol">All spins along x</option></select></label>
+      <label>End time <input class="qn-t" inputmode="decimal" value="6" /></label>
+      <label>Steps <input class="qn-n" inputmode="numeric" value="60" /></label>
+    </div>
+    <p class="ax-help">Starts in a product state and lets the chain above evolve (spin 1/2, up to 14 sites; 12 for the x start). Shows the staggered magnetisation, the half-chain entanglement and the Loschmidt echo |&lt;psi(0)|psi(t)&gt;|^2.</p>
+    <p class="ax-err qn-err" hidden></p>
+    <div class="ax-row"><button type="button" class="btn small qn-run">Run the quench</button><span class="ax-help qn-prog" style="margin:0"></span></div>
+    <div class="qn-out" hidden>
+      <canvas class="ax-fig qn-f1"></canvas><canvas class="ax-fig qn-f2" style="margin-top:10px"></canvas>
+      <p class="ax-help qn-facts"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small qn-csv">Download the quench (CSV)</button></div>
+    </div>
+  </div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .scn h3 { margin: 20px 0 8px; font-size: 15px; }
+  .scn .sc-chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+  .scn canvas.ax-fig { width: 100%; max-width: 760px; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/spin-chains';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.scn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c), chk = (c: string) => q<HTMLInputElement>(c).checked;
+  const pin = (k: string) => root.querySelector<HTMLInputElement>(`.sc-p[data-k=${k}]`)!;
+  const fmt = (v: number | null | undefined, n = 5) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(v, n));
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+
+  const pre = sel('.sc-pre');
+  pre.replaceChildren(...S.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own chain', 'own'));
+  function loadPreset(i: number) {
+    const p = S.PRESETS[i], m = S.modelFrom(p.S, p.L, p.periodic, p.p);
+    sel('.sc-S').value = String(p.S); inp('.sc-L').value = String(p.L); sel('.sc-bc').value = p.periodic ? '1' : '0';
+    for (const k of ['Jx', 'Jy', 'Jz', 'J2', 'hx', 'hz', 'D', 'hd'] as const) pin(k).value = String(m[k]);
+    inp('.sc-ratio').checked = p.id === 'chaos'; inp('.sc-sec').value = '';
+    inp('.sc-site').value = '1';
+    q('.sc-note').textContent = p.note;
+  }
+  function readModel(): S.Model {
+    const m = S.modelFrom(Number(sel('.sc-S').value) as 0.5 | 1, Math.round(num(inp('.sc-L').value)), sel('.sc-bc').value === '1', {});
+    for (const k of ['Jx', 'Jy', 'Jz', 'J2', 'hx', 'hz', 'D', 'hd'] as const) { const v = num(pin(k).value); if (pin(k).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for ${k}.`); m[k] = v; }
+    const bad = S.validate(m); if (bad) throw new Error(bad);
+    return m;
+  }
+  function readOpts(): S.Opts {
+    const sec = inp('.sc-sec').value.trim(), k = Math.round(num(inp('.sc-k').value)), site = Math.round(num(inp('.sc-site').value)) - 1;
+    if (!(k >= 1 && k <= 8)) throw new Error('Find between 1 and 8 levels.');
+    if (sec !== '' && !Number.isInteger(num(sec))) throw new Error('The sector is a whole number (twice the total Sz), or empty for auto.');
+    const m0 = Math.round(num(inp('.sc-L').value));
+    if (!(site >= 0 && site < m0)) throw new Error(`Choose a site from 1 to ${m0}.`);
+    return { mz2: sec === '' ? 'auto' : num(sec), k, ent: chk('.sc-ent'), corr: chk('.sc-corr'), spinGap: chk('.sc-gap'), ratio: chk('.sc-ratio'), site };
+  }
+
+  // ---- worker plumbing
+  let worker: Worker | null = null, busy = '';
+  function call(msg: object, onProg?: (d: number, t: number) => void): Promise<any> {
+    return new Promise((resolve, reject) => {
+      worker?.terminate();
+      worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => { const d = e.data; if (d.kind === 'progress') onProg?.(d.done, d.total); else if (d.kind === 'error') { reject(new Error(d.message)); } else resolve(d.result); };
+      worker.onerror = (e) => reject(new Error(e.message || 'The calculation failed.'));
+      worker.postMessage(msg);
+    });
+  }
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+
+  let figs: Record<string, Figure> = {}, last: S.Analysis | null = null, report: Section[] = [], summary = '', swRows: any[] = [], qn: S.Quench | null = null, swParam = '';
+  const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'both', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
+  function draw(canvasSel: string, id: string, c: Parameters<typeof chartFigure>[0], alt: string) { figs[id] = chartFigure(c, alt); paint(q<HTMLCanvasElement>(canvasSel), figs[id]); }
+
+  async function run() {
+    showErr('.sc-err', '');
+    let m: S.Model, o: S.Opts;
+    try { m = readModel(); o = readOpts(); } catch (e) { showErr('.sc-err', (e as Error).message); return; }
+    q('.sc-stop').hidden = false; q('.sc-run').setAttribute('disabled', ''); q('.sc-prog').textContent = 'Working…'; busy = 'a';
+    try {
+      const a: S.Analysis = await call({ kind: 'analyse', model: m, opts: o });
+      last = a; show(a, m, o);
+    } catch (e) { if (busy) showErr('.sc-err', (e as Error).message); }
+    q('.sc-stop').hidden = true; q('.sc-run').removeAttribute('disabled'); q('.sc-prog').textContent = ''; busy = '';
+  }
+  q('.sc-stop').addEventListener('click', () => { worker?.terminate(); busy = ''; q('.sc-stop').hidden = true; q('.sc-run').removeAttribute('disabled'); q('.sc-prog').textContent = 'Stopped.'; });
+
+  function show(a: S.Analysis, m: S.Model, o: S.Opts) {
+    q('.sc-out').hidden = false;
+    const kind = m.S === 1 ? 'spin-1' : 'spin-1/2';
+    q('.sc-big').textContent = `${m.L} ${kind} sites, ${m.periodic ? 'periodic' : 'open'}: E0 = ${fmt(a.e0, 7)}  (${fmt(a.e0PerSite, 6)} per site)`;
+    const heis = m.S === 0.5 && m.periodic && m.Jx === 1 && m.Jy === 1 && m.Jz === 1 && !m.J2 && !m.hx && !m.hz && !m.hd && !m.D;
+    const f: [string, string, string?][] = [
+      ['Space used', `${a.dim} states`, a.sector],
+      ['Method', a.method, a.converged ? 'converged' : 'not fully converged: result may be slightly off'],
+      ['Ground-state energy', fmt(a.e0, 8), 'lowest eigenvalue of H in this sector'],
+      ['Energy per site', fmt(a.e0PerSite, 7)],
+      ['Gap to the next level', fmt(a.gap, 6), a.method.startsWith('Lanczos') ? 'next distinct level in the sector' : 'next level in the sector'],
+    ];
+    if (a.spinGap !== null) f.push(['Spin gap E0(Sz+1) - E0(Sz)', fmt(a.spinGap, 6), 'cost of flipping one spin']);
+    if (heis) f.push(['Bethe-ansatz limit 1/4 - ln 2', fmt(0.25 - Math.log(2), 6), `with the 1/L^2 finite-size term (pi^2/12L^2) removed: ${fmt(a.e0PerSite + Math.PI ** 2 / (12 * m.L * m.L), 6)}`]);
+    if (a.magSz !== null) f.push(['Magnetisation per site <Sz>', fmt(a.magSz, 5), a.sx ? `<Sx> per site ${fmt(a.sx.reduce((x, y) => x + y, 0) / m.L, 5)}` : undefined]);
+    if (a.central) f.push(['Central charge c (fit)', fmt(a.central.c, 4), `from S(l) = (c/${m.periodic ? 3 : 6}) ln[chord length] + const, R^2 ${fmt(a.central.r2, 4)}`]);
+    if (a.ratio) f.push(['Level-spacing ratio <r>', fmt(a.ratio.value, 4), `${a.ratio.count} ratios; Poisson 0.386, GOE 0.531, GUE 0.600. ${a.ratio.value < 0.45 ? 'Looks integrable (or symmetries mixed in).' : 'Looks chaotic.'}`]);
+    setFacts(q('.sc-facts'), f); q('.sc-lev').hidden = !a.allLevels;
+    if (a.ratioNote) q('.sc-note').textContent = a.ratioNote;
+    q('.sc-entbox').hidden = !a.ent; q('.sc-corrbox').hidden = !a.zz;
+    const L = m.L;
+    if (a.ent) {
+      const ls = a.ent.map((_, i) => i + 1), series: Series[] = [line('S(l)', ls, a.ent, 'both')];
+      if (a.central) { const c = a.central, fx = ls.map((l) => Math.log((m.periodic ? L : 2 * L) / Math.PI * Math.sin(Math.PI * l / L))); series.push(line(`CFT fit, c = ${fmt(c.c, 3)}`, ls, fx.map((x) => c.c / (m.periodic ? 3 : 6) * x + c.offset), 'line', { dash: [5, 4] })); }
+      draw('.sc-f1', 'f1', { series, xLabel: 'cut l (sites on the left)', yLabel: 'entropy S (nats)', w: 640, h: 340 }, 'Entanglement entropy against cut position');
+      q('.sc-f1h').textContent = 'Entropy of the first l sites in the ground state. For a critical chain it follows the Calabrese-Cardy curve, and the fitted c is the central charge (Ising 1/2, Heisenberg and XX 1). A gapped chain saturates instead.';
+    }
+    if (a.zz && a.tr) {
+      const site = o.site ?? 0, js = a.zz.map((_, i) => i + 1);
+      draw('.sc-f2', 'f2', { series: [line('<Sz Sz>', js, a.zz, 'both'), line(a.trLabel, js, a.tr!, 'both')], xLabel: `site j  (from site ${site + 1})`, yLabel: 'correlation', w: 640, h: 320 }, 'Correlation functions');
+    }
+    const ks = a.allLevels ? a.allLevels.slice(0, 200) : a.levels;
+    draw('.sc-f3', 'f3', { series: [line('E_n', ks.map((_, i) => i), ks, 'both', { marker: 'circle', size: 3 })], xLabel: 'level number n', yLabel: 'energy', w: 640, h: 300, legend: 'none' }, 'Lowest energy levels');
+    summary = [q('.sc-big').textContent, ...f.map(([k, v, s]) => `${k}: ${v}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    report = [
+      { title: 'Chain', text: [q('.sc-big').textContent ?? ''], facts: f.map(([k, v]) => [k, v] as [string, string]) },
+      ...(a.ent ? [{ title: 'Entanglement entropy', figure: figs.f1 }] : []), ...(a.zz ? [{ title: 'Correlations', figure: figs.f2 }] : []), { title: 'Energy levels', figure: figs.f3 },
+    ];
+  }
+  const redraw = () => { for (const [id, sl] of [['f1', '.sc-f1'], ['f2', '.sc-f2'], ['f3', '.sc-f3'], ['s1', '.sw-f1'], ['s2', '.sw-f2'], ['q1', '.qn-f1'], ['q2', '.qn-f2']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(sl), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+
+  // ---- sweep
+  q('.sw-run').addEventListener('click', async () => {
+    showErr('.sw-err', '');
+    let m: S.Model, o: S.Opts;
+    try {
+      m = readModel(); o = readOpts(); o.k = 2; o.corr = false; o.ratio = false;
+      var a = num(inp('.sw-a').value), b = num(inp('.sw-b').value), n = Math.round(num(inp('.sw-n').value));
+      if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error('Type numbers for From and To.');
+      if (!(n >= 2 && n <= 80)) throw new Error('Use between 2 and 80 points.');
+    } catch (e) { showErr('.sw-err', (e as Error).message); return; }
+    const param = sel('.sw-p').value as keyof S.Model; swParam = param;
+    const values = Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+    q('.sw-run').setAttribute('disabled', '');
+    try {
+      swRows = await call({ kind: 'sweep', model: m, param, values, opts: o }, (d, t) => { q('.sw-prog').textContent = `Point ${d} of ${t}`; });
+      q('.sw-out').hidden = false; q('.sw-prog').textContent = '';
+      const xs = swRows.map((r) => r.x);
+      draw('.sw-f1', 's1', { series: [line('E0 per site', xs, swRows.map((r) => r.e0))], xLabel: param, yLabel: 'E0 / L', w: 640, h: 300, legend: 'none' }, 'Ground-state energy per site');
+      const ser: Series[] = [line('gap', xs, swRows.map((r) => r.gap ?? NaN))];
+      if (swRows.some((r) => r.spinGap !== null)) ser.push(line('spin gap', xs, swRows.map((r) => r.spinGap ?? NaN)));
+      if (swRows.some((r) => r.ent !== null)) ser.push(line('half-chain entropy', xs, swRows.map((r) => r.ent ?? NaN)));
+      draw('.sw-f2', 's2', { series: ser, xLabel: param, yLabel: 'gap and entropy', w: 640, h: 300 }, 'Gap and entropy against the parameter');
+    } catch (e) { showErr('.sw-err', (e as Error).message); q('.sw-prog').textContent = ''; }
+    q('.sw-run').removeAttribute('disabled');
+  });
+  q('.sw-csv').addEventListener('click', () => { if (swRows.length) save(new Blob([csv([[swParam, 'E0_per_site', 'gap', 'spin_gap', 'half_chain_entropy', 'Sz_per_site'], ...swRows.map((r) => [r.x, r.e0, r.gap ?? '', r.spinGap ?? '', r.ent ?? '', r.mag ?? ''])])], { type: 'text/csv' }), 'spin-chains-sweep.csv', 'text/csv'); });
+
+  // ---- quench
+  q('.qn-run').addEventListener('click', async () => {
+    showErr('.qn-err', '');
+    let m: S.Model; const tEnd = num(inp('.qn-t').value), nt = Math.round(num(inp('.qn-n').value));
+    try { m = readModel(); if (!(tEnd > 0 && tEnd <= 1000)) throw new Error('Type an end time above 0.'); if (!(nt >= 5 && nt <= 400)) throw new Error('Use between 5 and 400 steps.'); } catch (e) { showErr('.qn-err', (e as Error).message); return; }
+    q('.qn-run').setAttribute('disabled', ''); q('.qn-prog').textContent = 'Working…';
+    try {
+      const r: S.Quench = await call({ kind: 'quench', model: m, init: sel('.qn-init').value, tEnd, nt }); qn = r;
+      q('.qn-out').hidden = false;
+      draw('.qn-f1', 'q1', { series: [line('staggered magnetisation', r.t, r.stagger, 'line'), line('<Sz> on site 1', r.t, r.sz0, 'line')], xLabel: 'time t', yLabel: 'magnetisation', w: 640, h: 300 }, 'Magnetisation after the quench');
+      draw('.qn-f2', 'q2', { series: [line('half-chain entropy', r.t, r.ent, 'line'), line('Loschmidt echo', r.t, r.loschmidt, 'line')], xLabel: 'time t', yLabel: 'entropy / echo', w: 640, h: 300 }, 'Entanglement growth and echo');
+      q('.qn-facts').textContent = `Energy drift over the run: ${sig(Math.abs(r.energy[r.energy.length - 1] - r.energy[0]), 2)} (should be about 0).`;
+    } catch (e) { showErr('.qn-err', (e as Error).message); }
+    q('.qn-prog').textContent = ''; q('.qn-run').removeAttribute('disabled');
+  });
+  q('.qn-csv').addEventListener('click', () => { if (qn) save(new Blob([csv([['t', 'staggered_Sz', 'Sz_site1', 'half_chain_entropy', 'loschmidt_echo', 'energy'], ...qn.t.map((t, i) => [t, qn!.stagger[i], qn!.sz0[i], qn!.ent[i], qn!.loschmidt[i], qn!.energy[i]])])], { type: 'text/csv' }), 'spin-chains-quench.csv', 'text/csv'); });
+
+  q('.sc-csv').addEventListener('click', () => {
+    if (!last) return; const a = last, rows: (string | number)[][] = [['quantity', 'index', 'value']];
+    a.levels.forEach((e, i) => rows.push(['level', i, e])); a.ent?.forEach((s, i) => rows.push(['entropy_cut_l', i + 1, s])); a.zz?.forEach((s, i) => rows.push(['SzSz_from_site', i + 1, s])); a.tr?.forEach((s, i) => rows.push(['transverse_corr', i + 1, s]));
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'spin-chains.csv', 'text/csv');
+  });
+  q('.sc-lev').addEventListener('click', async () => { if (!last?.allLevels) return; try { await navigator.clipboard.writeText(last.allLevels.map((x) => x.toPrecision(12)).join('\n')); const b = q('.sc-lev'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  q('.sc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.sc-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Spin chains', subtitle: q('.sc-big').textContent ?? '', file: 'spin-chains', sections: report }));
+
+  let timer = 0;
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 500); };
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); schedule(); } });
+  for (const el of root.querySelectorAll<HTMLElement>('.ax-card:first-child input, .ax-card:first-child select')) if (el !== pre) el.addEventListener('input', () => { if (el.classList.contains('sc-site') || el.classList.contains('sc-sec') || el.classList.contains('sc-k') || el.classList.contains('sc-L') || el.classList.contains('sc-p') || el.tagName === 'SELECT' || el.getAttribute('type') === 'checkbox') pre.value = 'own'; });
+  q('.sc-run').addEventListener('click', run);
+  loadPreset(0); void run();
+</script>
