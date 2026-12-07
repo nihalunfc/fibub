@@ -1,21 +1,260 @@
 ---
-// #T1363 PIC simulator
+// #T1363 PIC simulator: 1D electrostatic particle-in-cell in a Web Worker, with linear-theory comparison.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { PRESETS } from '../../lib/sci/pic-simulator';
+const presets = Object.entries(PRESETS).map(([id, p]) => ({ id, name: p.name }));
 ---
-<div class="tool-ui ps">
-  <label>TODO input <input class="ps-in" type="number" value="1" step="any" /></label>
-  <p class="ps-out" aria-live="polite"></p>
+<div class="ax tool-ui pic">
+  <div class="ax-card">
+    <h2>Simulation</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pic-pre">{presets.map((p) => <option value={p.id} selected={p.id === 'landau'}>{p.name}</option>)}<option value="custom">My own settings</option></select></label>
+      <label>Run until t = <input class="pic-tend" type="number" min="1" step="1" value="40" /></label>
+    </div>
+    <p class="ax-help pic-note"></p>
+    <div class="ax-row" style="margin:10px 0">
+      <button type="button" class="btn pic-run">Pause</button>
+      <button type="button" class="btn secondary pic-restart">Restart</button>
+    </div>
+    <p class="ax-err pic-err" hidden></p>
+    <p class="ax-help pic-warn" hidden></p>
+  </div>
+
+  <details class="ax-card" open>
+    <summary><b>Settings</b> (box, grid, species)</summary>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Box length L <input class="pic-L" type="number" min="0.1" step="any" value="12.566" /></label>
+      <label>Grid cells (power of 2) <input class="pic-Ng" type="number" min="8" max="4096" step="1" value="64" /></label>
+      <label>Time step dt <input class="pic-dt" type="number" min="0.001" max="1" step="0.005" value="0.1" /></label>
+      <label>Mode m watched (k = 2πm/L) <input class="pic-mode" type="number" min="1" step="1" value="1" /></label>
+      <label>Starting ripple ε <input class="pic-eps" type="number" min="0" step="any" value="0.05" /></label>
+      <label>Poisson solver <select class="pic-solver"><option value="spectral">Spectral (exact k)</option><option value="fd">Finite difference</option></select></label>
+    </div>
+    <h3>Species</h3>
+    <div class="ax-scroll"><table class="pic-sp"><thead><tr><th>Use</th><th>Name</th><th>Charge q</th><th>Mass m</th><th>Density n</th><th>Thermal speed</th><th>Drift v₀</th><th>Particles</th><th>Ripple</th></tr></thead><tbody>
+      {[0, 1, 2].map((i) => <tr data-i={i}><td><input type="checkbox" class="pic-u" aria-label={`Use species ${i + 1}`} /></td><td><input class="pic-nm" type="text" value="" aria-label="Name" /></td><td><input class="pic-q" type="number" step="any" aria-label="Charge" /></td><td><input class="pic-m" type="number" step="any" aria-label="Mass" /></td><td><input class="pic-n" type="number" step="any" aria-label="Density" /></td><td><input class="pic-vt" type="number" step="any" aria-label="Thermal speed" /></td><td><input class="pic-v0" type="number" step="any" aria-label="Drift speed" /></td><td><input class="pic-N" type="number" step="1000" aria-label="Particles" /></td><td><input type="checkbox" class="pic-kick" aria-label="Give this species the starting ripple" /></td></tr>)}
+    </tbody></table></div>
+    <p class="ax-help">Units: time in 1/ω<sub>p</sub> of a species with q²n/m = 1 (so the electrons, with q = −1, m = 1, n = 1, have ω<sub>p</sub> = 1); velocity in whatever unit the thermal speeds are in, so an electron thermal speed of 1 makes the Debye length 1. Thermal speed 0 is a cold beam. The ripple is a small sinusoidal displacement of the marked species along mode m; a uniform neutralising background is always present. Particles start in a quiet (evenly spread) arrangement so the noise is low. Changing any setting restarts the run.</p>
+  </details>
+
+  <div class="ax-card pic-out">
+    <h2>Phase space</h2>
+    <div class="pic-stage"><canvas class="pic-view" aria-label="Phase space of the particles: position against velocity"></canvas></div>
+    <dl class="ax-facts pic-facts" style="margin-top:12px"></dl>
+    <p class="ax-help pic-status" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Growth or damping against linear theory</h2>
+    <div class="ax-big pic-big" aria-live="polite"></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Fit from t = <input class="pic-fa" type="number" step="any" placeholder="automatic" /></label>
+      <label>Fit to t = <input class="pic-fb" type="number" step="any" placeholder="automatic" /></label>
+    </div>
+    <div class="ax-scroll" style="margin-top:10px"><table class="pic-roots"></table></div>
+    <p class="ax-help pic-meaning"></p>
+  </div>
+
+  <div class="ax-card pic-figs">
+    <h2>Plots</h2>
+    <canvas class="ax-fig pic-f1"></canvas>
+    <canvas class="ax-fig pic-f2"></canvas>
+    <canvas class="ax-fig pic-f3"></canvas>
+    <canvas class="ax-fig pic-f4"></canvas>
+    <label style="margin-top:10px;max-width:260px">Highest ω in the ω-k plot <input class="pic-wmax" type="number" min="0.05" step="any" value="3" /></label>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small pic-copy">Copy result</button>
+      <button type="button" class="btn secondary small pic-csv">Download data (CSV)</button>
+      <button type="button" class="btn secondary small pic-svg">Mode plot (SVG)</button>
+    </div>
+    <Downloads />
+  </div>
+  <div class="ax-card">
+    <h2>How it works</h2>
+    <p class="ax-help">Each step: particles put their charge on the grid with linear (cloud-in-cell) weights, Poisson's equation is solved with an FFT, the field is interpolated back to each particle with the same weights and the particles are advanced with the leapfrog scheme (velocity at half steps). Energy is the field energy plus the time-centred kinetic energy; momentum is the sum of m·v. Theory: the complex roots of the dielectric function D(k, ω) = 1 + Σ (ω<sub>ps</sub>²/k²v<sub>th,s</sub>²)[1 + ζ Z(ζ)], ζ = (ω − k v₀)/(√2 k v<sub>th</sub>), with Z the plasma dispersion function (computed here with a Faddeeva-function routine), solved by Newton's method from a grid of starting points. The measured rate is a straight-line fit to ln|E<sub>m</sub>(t)| (to the peaks when the wave oscillates).</p>
+  </div>
 </div>
 
 <style is:inline>
-  .ps { display: grid; gap: .75rem; }
+  .pic canvas.ax-fig { max-width: 760px; margin: 8px auto 0; }
+  .pic h3 { margin: 18px 0 8px; font-size: 15px; }
+  .pic .pic-stage { background: #000; border-radius: 8px; overflow: hidden; max-width: 760px; margin: 0 auto; }
+  .pic .pic-view { width: 100%; height: auto; aspect-ratio: 2 / 1; display: block; }
+  .pic .pic-sp input:not([type=checkbox]) { min-width: 64px; padding: 5px 6px; }
+  .pic .pic-sp input.pic-nm { min-width: 90px; }
+  .pic .pic-sp td { padding: 4px 4px; }
+  .pic .pic-facts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 8px 12px; }
+  .pic .pic-facts dd { font-size: 16px; }
+  .pic details > summary { cursor: pointer; }
+  .pic .pic-roots td, .pic .pic-roots th { white-space: nowrap; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
-  const root = document.querySelector('.ps') as HTMLElement;
-  const input = root.querySelector('.ps-in') as HTMLInputElement;
-  const out = root.querySelector('.ps-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  import { PRESETS, Pic, validate, warnings, fitRate, omegaK, theoryRoots, bohmGross, wp2, type PicConfig, type Species } from '../../lib/sci/pic-simulator';
+  import { chartFigure, OKABE_ITO, svgPainter, drawChart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv, num } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.pic')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const rows = Array.from(root.querySelectorAll<HTMLElement>('.pic-sp tbody tr'));
+  const status = (m: string) => { q('.pic-status').textContent = m; };
+  const err = (m: string) => { const e = q('.pic-err'); e.textContent = m; e.hidden = !m; };
+
+  let worker: Worker | null = null, running = false, cfg: PicConfig | null = null, tEnd = 40, wmax = 3;
+  let frame: any = null, hist = { t: [] as number[], we: [] as number[], ke: [] as number[], mom: [] as number[], ekr: [] as number[][], eki: [] as number[][] }, drift = 0;
+  let roots: { wr: number; gamma: number }[] = [], figs: Figure[] = [], charts: any[] = [], vlim = 1, lastPlot = 0, fit: ReturnType<typeof fitRate> = null;
+
+  function setSpecies(sp: Species[]) {
+    rows.forEach((r, i) => { const s = sp[i], g = (c: string) => r.querySelector<HTMLInputElement>(c)!; g('.pic-u').checked = !!s;
+      g('.pic-nm').value = s?.name ?? ''; g('.pic-q').value = s ? String(s.q) : ''; g('.pic-m').value = s ? String(s.m) : ''; g('.pic-n').value = s ? String(s.n) : ''; g('.pic-vt').value = s ? String(+s.vth.toPrecision(5)) : ''; g('.pic-v0').value = s ? String(s.v0) : ''; g('.pic-N').value = s ? String(s.N) : ''; g('.pic-kick').checked = !!s?.kick; });
+  }
+  function readSpecies(): Species[] {
+    const out: Species[] = [];
+    for (const r of rows) { const g = (c: string) => r.querySelector<HTMLInputElement>(c)!; if (!g('.pic-u').checked) continue; out.push({ name: g('.pic-nm').value || `species ${out.length + 1}`, q: num(g('.pic-q').value), m: num(g('.pic-m').value), n: num(g('.pic-n').value), vth: num(g('.pic-vt').value), v0: num(g('.pic-v0').value), N: Math.round(num(g('.pic-N').value)), kick: g('.pic-kick').checked }); }
+    return out;
+  }
+  function readCfg(): PicConfig | string {
+    const c: PicConfig = { L: num(inp('.pic-L').value), Ng: Math.round(num(inp('.pic-Ng').value)), dt: num(inp('.pic-dt').value), mode: Math.round(num(inp('.pic-mode').value)), eps: num(inp('.pic-eps').value), solver: sel('.pic-solver').value as 'spectral' | 'fd', species: readSpecies(), modes: 16 };
+    if (![c.L, c.Ng, c.dt, c.mode, c.eps].every(Number.isFinite)) return 'One of the numbers is empty or not a number.';
+    for (const s of c.species) if (![s.q, s.m, s.n, s.vth, s.v0, s.N].every(Number.isFinite)) return 'One of the species numbers is empty or not a number.';
+    if (c.eps < 0) return 'The starting ripple must be 0 or more.';
+    return validate(c) || c;
+  }
+
+  function start() {
+    worker?.terminate();
+    worker = new Worker(new URL('./pic.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev) => {
+      const m = ev.data;
+      if (m.type === 'ready') { vlim = m.vlim; }
+      else if (m.type === 'frame') { frame = m; drawPhase(); facts(); }
+      else if (m.type === 'hist') {
+        if (m.from === 0) hist = { t: [], we: [], ke: [], mom: [], ekr: m.ekr.map(() => []), eki: m.eki.map(() => []) };
+        hist.t.push(...m.t); hist.we.push(...m.we); hist.ke.push(...m.ke); hist.mom.push(...m.mom); m.ekr.forEach((r: number[], i: number) => hist.ekr[i].push(...r)); m.eki.forEach((r: number[], i: number) => hist.eki[i].push(...r)); drift = m.drift;
+        const now = performance.now(); if (now - lastPlot > 500) { lastPlot = now; analyse(); }
+      } else if (m.type === 'done') { running = false; q('.pic-run').textContent = 'Run'; analyse(); status('Finished. Change "Run until" and press Run to continue, or Restart.'); }
+      else if (m.type === 'error') err('Something went wrong: ' + m.message);
+    };
+    worker.onerror = (e) => err('The simulation stopped: ' + (e.message || 'worker error'));
+  }
+  function restart() {
+    const c = readCfg(); if (typeof c === 'string') { err(c); return; } err('');
+    cfg = c; tEnd = num(inp('.pic-tend').value); if (!(tEnd > 0)) { err('"Run until" must be above 0.'); return; }
+    wmax = num(inp('.pic-wmax').value) || 3;
+    const w = warnings(c); q('.pic-warn').hidden = !w.length; q('.pic-warn').textContent = w.join(' ');
+    hist = { t: [], we: [], ke: [], mom: [], ekr: [], eki: [] }; frame = null; fit = null; roots = [];
+    // theory for the watched mode
+    const k = (2 * Math.PI * c.mode) / c.L; try { roots = theoryRoots(c.species, k).slice(0, 4); } catch { roots = []; }
+    start(); worker!.postMessage({ type: 'init', cfg: c, tEnd }); setRunning(true); analyse();
+  }
+  function setRunning(r: boolean) { running = r; q('.pic-run').textContent = r ? 'Pause' : 'Run'; worker?.postMessage(r ? { type: 'run', tEnd } : { type: 'pause' }); }
+
+  // ---- phase space ----
+  const COL = OKABE_ITO;
+  function drawPhase() {
+    const cv = q<HTMLCanvasElement>('.pic-view'), f = frame; if (!f || !cfg) return;
+    const W = Math.min(760, cv.clientWidth || 360), H = W / 2, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const red = document.documentElement.classList.contains('red-mode'), ml = 38, mb = 22, pw = W - ml - 8, ph = H - mb - 8, L = cfg.L, vl = f.vlim as number;
+    const X = (x: number) => ml + (x / L) * pw, Y = (v: number) => 8 + ph / 2 - (v / vl) * (ph / 2);
+    ctx.strokeStyle = '#333'; ctx.strokeRect(ml, 8, pw, ph); ctx.fillStyle = '#aaa'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right';
+    for (const v of [-vl, 0, vl]) ctx.fillText(sig(v, 2), ml - 4, Y(v) + 4);
+    ctx.textAlign = 'center'; ctx.fillText('x', ml + pw / 2, H - 5); ctx.fillText('0', ml, H - 5); ctx.fillText(sig(L, 3), ml + pw, H - 5); ctx.save(); ctx.translate(10, 8 + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('v', 0, 0); ctx.restore();
+    const cols = red ? ['#a30000', '#7a0000', '#c00000'] : [COL[5], COL[1], COL[4]];
+    for (let s = 0; s < cfg.species.length; s++) { ctx.fillStyle = cols[s % 3]; for (let i = 0; i < f.x.length; i++) if (f.sp[i] === s) { const yy = Y(f.v[i]); if (yy >= 8 && yy <= 8 + ph) ctx.fillRect(X(f.x[i]) - 0.6, yy - 0.6, 1.4, 1.4); } }
+    // electric field (scaled) along the bottom third as a line
+    const Eg = f.E as Float32Array; let em = 0; for (const e of Eg) em = Math.max(em, Math.abs(e)); if (em > 0) { ctx.strokeStyle = red ? '#c00000' : '#ffffff'; ctx.globalAlpha = 0.7; ctx.beginPath(); for (let j = 0; j <= Eg.length; j++) { const e = Eg[j % Eg.length], px = X((j / Eg.length) * L), py = 8 + ph * 0.9 - (e / em) * ph * 0.08; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.fillStyle = '#aaa'; ctx.textAlign = 'left'; cfg.species.forEach((s, i) => { ctx.fillStyle = cols[i % 3]; ctx.fillText(s.name || '', ml + 6 + i * 130, 20); });
+  }
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  function facts() {
+    if (!cfg || !frame) return; const k = (2 * Math.PI * cfg.mode) / cfg.L, n = hist.t.length, vth = Math.max(...cfg.species.map((s) => s.vth)), wp = Math.sqrt(cfg.species.reduce((a, s) => a + wp2(s), 0));
+    q('.pic-facts').replaceChildren(fact('Time', sig(frame.t, 4), `step ${frame.step}`), fact('Particles', frame.n.toLocaleString('en')), fact('k of mode ' + cfg.mode, sig(k, 4), vth > 0 ? `k λD = ${sig((k * vth) / wp, 3)}` : 'cold'), fact('Field energy', n ? sig(hist.we[n - 1], 4) : '–'), fact('Kinetic energy', n ? sig(hist.ke[n - 1], 5) : '–'), fact('Energy variation', sig(drift * 100, 3) + ' %', 'peak to peak, of the total'), fact('Total momentum', n ? sig(hist.mom[n - 1], 3) : '–', 'sum of m·v, should stay put'));
+  }
+
+  // ---- analysis and plots ----
+  const line = (name: string, x: number[], y: number[], color: string, extra: any = {}) => ({ name, x, y, mode: 'line', width: 1.8, color, ...extra });
+  function analyse() {
+    facts(); if (!cfg) return; const n = hist.t.length, m = cfg.mode - 1;
+    const rt = q('.pic-roots'); rt.innerHTML = '';
+    const f0 = num(inp('.pic-fa').value), f1 = num(inp('.pic-fb').value);
+    fit = n > 10 && hist.ekr[m] ? fitRate(hist.t, hist.ekr[m], hist.eki[m], Number.isFinite(f0) ? f0 : undefined, Number.isFinite(f1) ? f1 : undefined) : null;
+    const top = roots[0];
+    const head = '<thead><tr><th></th><th class="r">ω (real part)</th><th class="r">γ (growth, − = damping)</th></tr></thead>';
+    const trs = [`<tr><td><b>Measured</b></td><td class="r">${fit && fit.omega ? sig(fit.omega, 4) : '–'}</td><td class="r">${fit ? sig(fit.gamma, 4) : '–'}</td></tr>`, ...roots.map((r, i) => `<tr class="${i ? 'dim' : ''}"><td>${i ? 'other root' : '<b>Linear theory</b>'}</td><td class="r">${sig(r.wr, 5)}</td><td class="r">${sig(r.gamma, 5)}</td></tr>`)].join('');
+    rt.innerHTML = head + '<tbody>' + trs + '</tbody>';
+    if (fit && top) { const dg = ((fit.gamma - top.gamma) / Math.abs(top.gamma)) * 100; q('.pic-big').textContent = `γ measured ${sig(fit.gamma, 4)}, theory ${sig(top.gamma, 4)} (${dg >= 0 ? '+' : ''}${sig(dg, 2)} %)`; }
+    else if (fit) q('.pic-big').textContent = `γ measured ${sig(fit.gamma, 4)} (no theory root found)`; else q('.pic-big').textContent = n > 10 ? 'Not enough clean growth or decay to fit yet' : 'Running…';
+    q('.pic-meaning').textContent = `The fit uses ${fit ? fit.n + ' points between t = ' + sig(fit.t0, 3) + ' and ' + sig(fit.t1, 3) : 'no points yet'} of ln|E| for mode ${cfg.mode}. Linear theory lists the roots of D(k, ω) = 0 with the least damped (or most unstable) first; only that one is compared. The PIC rate differs a little from theory because of finite particle number, grid size, time step and, if the wave grows, nonlinear trapping, which is why the automatic window stops well below saturation.`;
+    plots();
+  }
+  function plots() {
+    if (!cfg || hist.t.length < 3) return; const m = cfg.mode - 1, t = hist.t, base = { w: 520, h: 300, font: 13 }, step = Math.max(1, Math.floor(t.length / 600)), pk = (a: number[]) => a.filter((_, i) => i % step === 0);
+    const amp = t.map((_, i) => Math.hypot(hist.ekr[m][i], hist.eki[m][i])).map((v) => Math.max(v, 1e-14));
+    const ser: any[] = [line(`|E| of mode ${cfg.mode}`, pk(t), pk(amp), OKABE_ITO[0])];
+    if (fit && Number.isFinite(fit.gamma)) { const i0 = t.findIndex((x) => x >= fit!.t0), a0 = amp.slice(i0, i0 + 6).reduce((a, b) => Math.max(a, b), 0); const tt = [fit.t0, fit.t1]; ser.push(line('fit', tt, tt.map((x) => a0 * Math.exp(fit!.gamma * (x - fit!.t0))), OKABE_ITO[1], { dash: [5, 4], width: 2 })); if (roots[0]) ser.push(line('linear theory', tt, tt.map((x) => a0 * Math.exp(roots[0].gamma * (x - fit!.t0))), OKABE_ITO[2], { dash: [2, 3], width: 2 })); }
+    const wmaxv = Math.max(num(inp('.pic-wmax').value) || 3, 0.05);
+    const F: any[] = [
+      { ...base, xLabel: 'Time', yLabel: `E amplitude, mode ${cfg.mode}`, yLog: true, legend: 'below', series: ser },
+      { ...base, xLabel: 'Time', yLabel: 'Energy', legend: 'below', series: [line('Field', pk(t), pk(hist.we), OKABE_ITO[1]), line('Kinetic', pk(t), pk(hist.ke.map((v) => v - hist.ke[1])), OKABE_ITO[0], { name: 'Kinetic (change)' }), line('Total (change)', pk(t), pk(hist.we.map((w, i) => w + hist.ke[i] - (hist.we[1] + hist.ke[1]))), OKABE_ITO[6], { width: 1.4 })] },
+    ];
+    charts = F; figs = F.map((c, i) => chartFigure(c, i ? 'Energies against time' : 'Mode amplitude against time with fit and theory'));
+    figs.push(omegaKFigure(wmaxv)); charts.push(null);
+    if (frame) { const nb = frame.hv.length, vl = frame.vlim, xs = Array.from({ length: nb }, (_, i) => -vl + ((i + 0.5) / nb) * 2 * vl); const tot = frame.hv.reduce((a: number, b: number) => a + b, 0) * ((2 * vl) / nb) || 1; const c = { ...base, xLabel: 'Velocity v', yLabel: 'f(v) of the lightest species', legend: 'none', series: [line('f(v)', xs, Array.from(frame.hv as Float32Array, (v) => v / tot), OKABE_ITO[0])], yMin: 0 }; figs.push(chartFigure(c, 'Velocity distribution of the lightest species now')); charts.push(c); }
+    figs.forEach((f, i) => paint(q<HTMLCanvasElement>('.pic-f' + (i + 1)), f));
+    for (let i = figs.length + 1; i <= 4; i++) q('.pic-f' + i).hidden = true;
+  }
+  function omegaKFigure(wm: number): Figure {
+    const c = cfg!, w = 520, h = 300, dt = c.dt, hh = hist, Mk = Math.min(hh.ekr.length, 16);
+    const spec = hh.t.length > 32 ? omegaK(hh.t, hh.ekr.slice(0, Mk), hh.eki.slice(0, Mk), wm) : null;
+    const light = c.species.reduce((b, s) => (s.m < b.m ? s : b), c.species[0]);
+    // kinetic-theory frequency per mode (least damped root)
+    const th: { k: number; w: number }[] = []; if (spec) for (let mm = 1; mm <= Math.min(Mk, 10); mm++) { const k = (2 * Math.PI * mm) / c.L; try { const r = theoryRoots(c.species, k)[0]; if (r && r.wr > 0 && Math.abs(r.gamma) < r.wr) th.push({ k, w: r.wr }); } catch { /* skip */ } }
+    void dt;
+    return { w, h, alt: 'Power of the electric field in frequency and wave number, with theory', draw: (ctx, W, H, pal) => {
+      const ml = 52, mb = 40, mt = 10, mr = 12, pw = W - ml - mr, ph = H - mb - mt, k1 = (2 * Math.PI) / c.L, kmax = k1 * (Mk - 0.5);
+      ctx.fillStyle = pal.ink; ctx.font = '13px system-ui, sans-serif'; ctx.strokeStyle = pal.line; ctx.strokeRect(ml, mt, pw, ph);
+      if (spec) {
+        let mx = 0; for (const p of spec.P) for (const v of p) mx = Math.max(mx, v); const lo = mx * 1e-8 || 1;
+        const cw = pw / Mk, nf = spec.nf;
+        for (let mm = 0; mm < Mk; mm++) for (let f = 0; f < nf; f++) { const v = Math.log10(Math.max(spec.P[mm][f], lo) / lo) / 8; const g = Math.round(255 - v * 255); ctx.fillStyle = pal.bg === '#ffffff' ? `rgb(${g},${g},255)` : `rgb(${255 - g},${255 - g},${255 - g * 0.2})`; ctx.fillRect(ml + mm * cw, mt + ph - ((f + 1) / nf) * ph, cw + 0.5, ph / nf + 0.5); }
+      }
+      ctx.strokeStyle = OKABE_ITO[1]; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); const vth = light.vth;
+      if (vth > 0 && light.q < 0) { ctx.beginPath(); for (let i = 0; i <= 40; i++) { const k = (kmax * i) / 40 + 0.5 * k1, wv = bohmGross(Math.sqrt(wp2(light)), k, vth); const px = ml + ((k / k1 - 0.5) / Mk) * pw, py = mt + ph - (wv / wm) * ph; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
+      ctx.setLineDash([]); ctx.fillStyle = OKABE_ITO[2]; for (const p of th) { const px = ml + ((p.k / k1 - 0.5) / Mk) * pw, py = mt + ph - (p.w / wm) * ph; ctx.beginPath(); ctx.arc(px, py, 3.5, 0, 6.3); ctx.fill(); }
+      ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.fillText('wave number k', ml + pw / 2, H - 6); ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) ctx.fillText(sig((wm * i) / 4, 2), ml - 5, mt + ph - (ph * i) / 4 + 4);
+      ctx.textAlign = 'center'; for (let mm = 1; mm <= Mk; mm += Math.max(1, Math.ceil(Mk / 8))) ctx.fillText(sig((2 * Math.PI * mm) / c.L, 2), ml + ((mm - 0.5) / Mk) * pw, H - mb + 14);
+      ctx.save(); ctx.translate(13, mt + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('frequency ω', 0, 0); ctx.restore();
+      ctx.textAlign = 'right'; ctx.fillStyle = OKABE_ITO[1]; ctx.fillText('--- Bohm-Gross', ml + pw - 8, mt + 16); ctx.fillStyle = OKABE_ITO[2]; ctx.fillText('● kinetic theory', ml + pw - 8, mt + 32);
+    } };
+  }
+
+  // ---- controls ----
+  function applyPreset(id: string) {
+    const p = PRESETS[id]; if (!p) return;
+    inp('.pic-L').value = String(+p.cfg.L.toPrecision(7)); inp('.pic-Ng').value = String(p.cfg.Ng); inp('.pic-dt').value = String(p.cfg.dt); inp('.pic-mode').value = String(p.cfg.mode); inp('.pic-eps').value = String(p.cfg.eps); sel('.pic-solver').value = p.cfg.solver;
+    inp('.pic-tend').value = String(p.tEnd); inp('.pic-wmax').value = String(p.omegaMax); setSpecies(p.species); q('.pic-note').textContent = p.note; restart();
+  }
+  sel('.pic-pre').addEventListener('change', () => { if (sel('.pic-pre').value !== 'custom') applyPreset(sel('.pic-pre').value); });
+  let rt = 0; const later = () => { sel('.pic-pre').value = 'custom'; q('.pic-note').textContent = ''; clearTimeout(rt); rt = window.setTimeout(restart, 500); };
+  for (const c of ['.pic-L', '.pic-Ng', '.pic-dt', '.pic-mode', '.pic-eps', '.pic-solver']) q(c).addEventListener('change', later);
+  q('.pic-sp').addEventListener('change', later);
+  inp('.pic-tend').addEventListener('change', () => { const v = num(inp('.pic-tend').value); if (v > 0) { tEnd = v; worker?.postMessage({ type: 'tEnd', tEnd: v }); } });
+  for (const c of ['.pic-fa', '.pic-fb', '.pic-wmax']) q(c).addEventListener('change', () => analyse());
+  q('.pic-run').addEventListener('click', () => { if (!running && frame && cfg && frame.t >= tEnd - 1e-9) { err('Raise "Run until" first, the run has reached its end time.'); return; } err(''); setRunning(!running); });
+  q('.pic-restart').addEventListener('click', () => restart());
+  q('.pic-copy').addEventListener('click', async () => { const t = `${q('.pic-big').textContent}\n` + Array.from(q('.pic-roots').querySelectorAll('tr')).map((r) => Array.from(r.children).map((c) => c.textContent).join('\t')).join('\n'); try { await navigator.clipboard.writeText(t); status('Copied.'); } catch { status('Your browser did not allow copying.'); } });
+  q('.pic-csv').addEventListener('click', () => { if (!hist.t.length) { status('Nothing to download yet.'); return; } const Mk = Math.min(hist.ekr.length, 8); save(new Blob([csv([['t', 'field_energy', 'kinetic_energy', 'total_energy', 'momentum', ...Array.from({ length: Mk }, (_, i) => `E_amplitude_mode${i + 1}`)], ...hist.t.map((t, i) => [t, hist.we[i], hist.ke[i], hist.we[i] + hist.ke[i], hist.mom[i], ...Array.from({ length: Mk }, (_, m) => Math.hypot(hist.ekr[m][i], hist.eki[m][i]))].map((v) => +v.toPrecision(9)))])], { type: 'text/csv' }), 'pic-data.csv', 'text/csv'); });
+  q('.pic-svg').addEventListener('click', () => { const c = charts[0]; if (!c) return; const P = svgPainter(c.w, c.h); drawChart(P, { ...c, colors: OKABE_ITO }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'pic-mode-amplitude.svg', 'image/svg+xml'); });
+  document.addEventListener('fibub:theme', () => figs.forEach((f, i) => paint(q<HTMLCanvasElement>('.pic-f' + (i + 1)), f)));
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running) setRunning(false); });
+  window.addEventListener('pagehide', () => worker?.terminate());
+  wireDownloads(q('.dl'), () => ({ title: 'PIC simulator', file: 'pic-simulator', sections: figs.length ? figs.map((fg, i) => ({ title: ['Mode amplitude', 'Energies', 'Frequency and wave number', 'Velocity distribution'][i] ?? 'Plot', figure: fg, ...(i === 0 ? { text: [q('.pic-big').textContent!], facts: Array.from(q('.pic-facts').children).map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]) } : {}) } as Section)) : [] }));
+
+  sel('.pic-pre').value = 'landau'; applyPreset('landau');
 </script>

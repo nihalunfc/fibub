@@ -195,7 +195,7 @@ export function warnings(c: PicConfig): string[] {
   const w: string[] = [], dx = c.L / c.Ng, wp = Math.sqrt(c.species.reduce((a, s) => a + wp2(s), 0)), vth = Math.max(...c.species.map((s) => s.vth)), lamD = vth > 0 ? vth / wp : 0;
   if (c.dt * wp > 0.5) w.push('The time step is large compared with the plasma period: use ω_p·dt of about 0.2 or less.');
   if (lamD > 0 && dx > 3 * lamD) w.push('The grid cells are much wider than the Debye length: the plasma can heat itself numerically. Use more cells.');
-  const vmax = Math.max(...c.species.map((s) => Math.abs(s.v0) + 4 * s.vth)); if (vmax * c.dt > dx) w.push('Fast particles cross more than one cell per step: use a smaller time step.');
+  const vmax = Math.max(...c.species.map((s) => Math.abs(s.v0) + 3 * s.vth)); if (vmax * c.dt > 2 * dx) w.push('Fast particles cross more than two cells per step: use a smaller time step.');
   return w;
 }
 
