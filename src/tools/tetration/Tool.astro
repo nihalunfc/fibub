@@ -1,0 +1,21 @@
+---
+// #T1390 Power towers
+---
+<div class="tool-ui t">
+  <label>TODO input <input class="t-in" type="number" value="1" step="any" /></label>
+  <p class="t-out" aria-live="polite"></p>
+</div>
+
+<style is:inline>
+  .t { display: grid; gap: .75rem; }
+</style>
+
+<script>
+  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  const root = document.querySelector('.t') as HTMLElement;
+  const input = root.querySelector('.t-in') as HTMLInputElement;
+  const out = root.querySelector('.t-out') as HTMLElement;
+  const update = () => { out.textContent = 'TODO result for ' + input.value; };
+  input.addEventListener('input', update);
+  update();
+</script>
