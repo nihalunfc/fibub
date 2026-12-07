@@ -1,4 +1,4 @@
-// #T1345 GLM calculator
+// #T1344 GLM calculator
 export const path = '/science/glm-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/glm-calculator/`); await page.waitForTimeout(1500);

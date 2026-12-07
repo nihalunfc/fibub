@@ -1,4 +1,4 @@
-// #T1352 Stack projection
+// #T1351 Stack projection
 import { fileURLToPath } from 'node:url';
 export const path = '/science/stack-projection/';
 export default async ({ page, check, BASE }) => {

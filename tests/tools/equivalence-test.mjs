@@ -1,4 +1,4 @@
-// #T1347 Equivalence test
+// #T1346 Equivalence test
 export const path = '/science/equivalence-test/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/equivalence-test/`); await page.waitForTimeout(1500);

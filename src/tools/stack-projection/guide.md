@@ -1,8 +1,8 @@
 ---
 name: Stack projection
-num: 3412
+num: 3411
 shelf: science
-code: T1352
+code: T1351
 section: microscopy-and-image-analysis
 title: "Stack projection: max, mean, sum and SD intensity projections of a TIFF z-stack, free"
 summary: "Open a multi-page TIFF z-stack and make a maximum, average, sum, minimum or standard-deviation projection over the slices you choose. Merge up to four channels in false colours with their own brightness range, look at orthogonal views and save a PNG or a 16-bit TIFF."

@@ -1,8 +1,8 @@
 ---
 name: Reference library
-num: 3415
+num: 3414
 shelf: science
-code: T1355
+code: T1354
 section: writing-and-publishing
 title: "Reference library: a free Zotero-style reference manager in your browser"
 summary: "Import .bib, .ris or CSL-JSON, add references by hand, tag them, sort them into collections, add notes, find duplicates and export BibTeX, RIS, CSL-JSON or a formatted list in APA 7, Vancouver, IEEE, Harvard or Chicago. Kept only if you choose, on this device."

@@ -1,4 +1,4 @@
-// #T1348 Mixed models
+// #T1347 Mixed models
 export const path = '/science/mixed-models/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/mixed-models/`); await page.waitForTimeout(2500);

@@ -1,8 +1,8 @@
 ---
 name: Colocalisation
-num: 3409
+num: 3408
 shelf: science
-code: T1349
+code: T1348
 section: microscopy-and-image-analysis
 title: "Colocalisation: Pearson, Manders and Costes analysis of two fluorescence channels, free"
 summary: "Measure how much two fluorescence channels overlap: Pearson's r, Spearman, Manders M1 and M2 with Costes automatic thresholds, Li's ICQ and a Costes randomisation test, with a scatter plot, merged overlay and CSV or PNG report."

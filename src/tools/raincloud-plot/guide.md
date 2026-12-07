@@ -1,8 +1,8 @@
 ---
 name: Raincloud plot
-num: 3413
+num: 3412
 shelf: science
-code: T1353
+code: T1352
 section: figures-and-data-presentation
 title: "Raincloud plot maker: violin, raincloud and estimation plots (free)"
 summary: "Paste your raw values by group and get a violin, a raincloud (cloud, box and every point) or an estimation plot with the mean or median difference and a bootstrap 95% confidence interval. Download SVG, PDF or 600 dpi PNG. Your data stays in your browser."

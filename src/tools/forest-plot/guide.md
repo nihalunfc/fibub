@@ -1,8 +1,8 @@
 ---
 name: Forest plot
-num: 3414
+num: 3413
 shelf: science
-code: T1354
+code: T1353
 section: figures-and-data-presentation
 title: "Forest plot maker: journal-ready forest plots as SVG, PDF or PNG (free)"
 summary: "Paste studies with an estimate and a confidence interval (or standard error) and get a forest plot with weighted squares, pooled diamonds, subgroup headings, a log scale for ratios and text columns. Download SVG, PDF or 600 dpi PNG. Runs in your browser."

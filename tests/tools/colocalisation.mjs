@@ -1,4 +1,4 @@
-// #T1349 Colocalisation
+// #T1348 Colocalisation
 export const path = '/science/colocalisation/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/colocalisation/`); await page.waitForTimeout(500);

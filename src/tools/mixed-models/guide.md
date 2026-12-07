@@ -1,8 +1,8 @@
 ---
 name: Mixed models
-num: 3408
+num: 3407
 shelf: science
-code: T1348
+code: T1347
 section: statistics
 title: "Mixed models: linear mixed-effects models with random intercepts and slopes online"
 summary: "Fit a linear mixed model with random intercepts and an optional random slope by REML or ML: fixed effects with Satterthwaite p-values, variance components, ICC, group effects (BLUPs), AIC, BIC, likelihood-ratio tests and plots. Free and private."

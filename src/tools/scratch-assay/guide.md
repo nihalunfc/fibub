@@ -1,8 +1,8 @@
 ---
 name: Wound healing
-num: 3411
+num: 3410
 shelf: science
-code: T1351
+code: T1350
 section: cell-biology-and-cell-culture
 title: "Wound healing: scratch assay gap area, closure and migration rate from images, free"
 summary: "Measure a scratch (wound healing) assay: it finds the cell-free gap in each image from its smooth texture, lets you correct it by hand, and gives gap area, mean width, percent closure against time 0 and the migration rate, with a plot and CSV."

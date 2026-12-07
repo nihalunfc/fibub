@@ -1,4 +1,4 @@
-// #T1356 Lab notebook
+// #T1355 Lab notebook
 export const path = '/science/lab-notebook/';
 export default async ({ page, check, BASE, readFileSync, writeFileSync, OUT }) => {
   await page.goto(`${BASE}/science/lab-notebook/`); await page.waitForTimeout(800);

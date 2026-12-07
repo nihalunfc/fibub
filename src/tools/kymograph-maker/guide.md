@@ -1,8 +1,8 @@
 ---
 name: Kymograph maker
-num: 3410
+num: 3409
 shelf: science
-code: T1350
+code: T1349
 section: microscopy-and-image-analysis
 title: "Kymograph maker: make a kymograph from a TIFF stack or video and measure speeds, free"
 summary: "Turn a time-lapse TIFF stack, short video or set of frames into a kymograph along a straight or segmented line (1 to 9 pixels wide), then draw on it to read velocities in your own units. Export PNG and CSV."

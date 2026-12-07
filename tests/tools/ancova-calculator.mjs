@@ -1,4 +1,4 @@
-// #T1346 ANCOVA calculator
+// #T1345 ANCOVA calculator
 export const path = '/science/ancova-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/ancova-calculator/`); await page.waitForTimeout(1500);

@@ -1,8 +1,8 @@
 ---
 name: GLM calculator
-num: 3405
+num: 3404
 shelf: science
-code: T1345
+code: T1344
 section: statistics
 title: "GLM calculator: Poisson, negative binomial, gamma and logistic regression online"
 summary: "Fit generalized linear models in the browser: Poisson, negative binomial, gamma and binomial (logit, probit, cloglog) with exposure offsets and categorical predictors. Rate ratios, deviance, AIC, overdispersion check and predictions. Free and private."

@@ -1,8 +1,8 @@
 ---
 name: Lab notebook
-num: 3416
+num: 3415
 shelf: science
-code: T1356
+code: T1355
 section: lab-management
 title: "Lab notebook: a free electronic lab notebook with signed, locked entries"
 summary: "Keep projects with dated entries: aim, method, observations in Markdown with tables, and pictures. Sign an entry to lock it with a SHA-256 hash chain so later changes show. Add amendments, search, and export a PDF with hashes, a Markdown ZIP or a JSON backup."

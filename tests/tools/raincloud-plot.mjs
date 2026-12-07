@@ -1,4 +1,4 @@
-// #T1353 Raincloud plot
+// #T1352 Raincloud plot
 export const path = '/science/raincloud-plot/';
 export default async ({ page, check, BASE, readFileSync }) => {
   await page.goto(`${BASE}/science/raincloud-plot/`); await page.waitForTimeout(800);

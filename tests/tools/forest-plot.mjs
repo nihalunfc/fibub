@@ -1,4 +1,4 @@
-// #T1354 Forest plot
+// #T1353 Forest plot
 export const path = '/science/forest-plot/';
 export default async ({ page, check, BASE, readFileSync }) => {
   await page.goto(`${BASE}/science/forest-plot/`); await page.waitForTimeout(800);

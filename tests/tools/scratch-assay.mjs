@@ -1,4 +1,4 @@
-// #T1351 Wound healing
+// #T1350 Wound healing
 export const path = '/science/scratch-assay/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/scratch-assay/`); await page.waitForTimeout(500);

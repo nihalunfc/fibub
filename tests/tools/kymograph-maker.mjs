@@ -1,4 +1,4 @@
-// #T1350 Kymograph maker
+// #T1349 Kymograph maker
 export const path = '/science/kymograph-maker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/kymograph-maker/`); await page.waitForTimeout(500);

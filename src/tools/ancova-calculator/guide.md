@@ -1,8 +1,8 @@
 ---
 name: ANCOVA calculator
-num: 3406
+num: 3405
 shelf: science
-code: T1346
+code: T1345
 section: statistics
 title: "ANCOVA calculator: analysis of covariance with adjusted means online"
 summary: "Compare groups after adjusting for 1 to 3 covariates: test for parallel slopes, ANCOVA table, adjusted means with standard errors and confidence intervals, Tukey, Holm or Bonferroni pairwise comparisons and a plot with parallel fitted lines. Free and private."

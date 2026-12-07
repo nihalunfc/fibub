@@ -1,8 +1,8 @@
 ---
 name: Equivalence test
-num: 3407
+num: 3406
 shelf: science
-code: T1347
+code: T1346
 section: statistics
 title: "Equivalence test: TOST and non-inferiority for means online"
 summary: "Test whether two means are practically the same with two one-sided tests (TOST): one sample, paired or two independent groups, Welch or Student, bounds in your units or Cohen's d, a confidence-interval plot and non-inferiority. Free and private."
