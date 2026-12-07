@@ -8,7 +8,10 @@ import mp_coral_symbionts from './_rc/mp-coral-symbionts.js';
 import mp_thin_skull from './_rc/mp-thin-skull.js';
 import mp_whale_falls from './_rc/mp-whale-falls.js';
 import mp_counter_monuments from './_rc/mp-counter-monuments.js';
-const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments]; // more original passages, one per file in _rc/
+import mp_mailbox_rule from './_rc/mp-mailbox-rule.js';
+import mp_bird_compass from './_rc/mp-bird-compass.js';
+import mp_serial_novels from './_rc/mp-serial-novels.js';
+const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments, mp_mailbox_rule, mp_bird_compass, mp_serial_novels]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

@@ -7,7 +7,10 @@ import di_lichen_symbiosis from './_rc/di-lichen-symbiosis.js';
 import di_trade_secrets from './_rc/di-trade-secrets.js';
 import di_tree_rings_volcanoes from './_rc/di-tree-rings-volcanoes.js';
 import di_railway_time from './_rc/di-railway-time.js';
-const extra = [di_tardigrades, di_plain_language, di_guild_marks, di_lichen_symbiosis, di_trade_secrets, di_tree_rings_volcanoes, di_railway_time]; // more original passages, one per file in _rc/
+import di_termite_mounds from './_rc/di-termite-mounds.js';
+import di_maritime_salvage from './_rc/di-maritime-salvage.js';
+import di_tuning_temperament from './_rc/di-tuning-temperament.js';
+const extra = [di_tardigrades, di_plain_language, di_guild_marks, di_lichen_symbiosis, di_trade_secrets, di_tree_rings_volcanoes, di_railway_time, di_termite_mounds, di_maritime_salvage, di_tuning_temperament]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
