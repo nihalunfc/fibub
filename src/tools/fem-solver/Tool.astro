@@ -1,0 +1,438 @@
+---
+// #T1317 FEM solver: 2D finite elements in the browser. Draw or type a polygon, mesh it, solve heat, Poisson, membrane modes or plane
+// elasticity, and look at colour maps, contours, probes, line plots and a convergence study. The solve runs in a Web Worker.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { SHAPES } from '../../lib/sci/fem-solver';
+const shapes = Object.entries(SHAPES).map(([id, s]) => ({ id, name: s.name }));
+---
+<div class="ax tool-ui fem">
+  <div class="ax-card">
+    <h2>1. Problem</h2>
+    <div class="ax-grid">
+      <label>Example <select class="fem-ex"></select></label>
+      <label>Problem <select class="fem-prob">
+        <option value="poisson">Steady: Poisson, Laplace, steady heat</option>
+        <option value="transient">Heat over time (theta method)</option>
+        <option value="eigen">Drum modes (membrane eigenvalues)</option>
+        <option value="elastic">Elasticity (plane stress or strain)</option></select></label>
+    </div>
+    <p class="ax-help fem-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Shape and mesh</h2>
+    <div class="ax-grid">
+      <label>Shape <select class="fem-shape">{shapes.map((s) => <option value={s.id}>{s.name}</option>)}<option value="custom">My own outline</option></select></label>
+      <label>Elements along the long side <input class="fem-n" type="number" min="4" max="120" step="1" value="16" /></label>
+      <label>Element type <select class="fem-order"><option value="1">P1 (straight, 3 nodes)</option><option value="2" selected>P2 (quadratic, 6 nodes)</option></select></label>
+      <label>Finer near holes and corners <input class="fem-grade" type="range" min="0" max="1" step="0.1" value="0.5" /></label>
+    </div>
+    <canvas class="fem-geo" aria-label="Outline and mesh"></canvas>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small fem-hole">Start a hole</button>
+      <button type="button" class="btn secondary small fem-undo">Remove last point</button>
+      <label class="ax-check"><input type="checkbox" class="fem-snap" checked /> Snap clicks to 0.05</label>
+    </div>
+    <p class="ax-help">Click on the picture to add corner points to the last outline. The first outline is the outside; "Start a hole" begins a new one inside it. Or type the points below, one "x y" per line, with a blank line between outlines.</p>
+    <details style="margin-top:8px"><summary><b>Corner points</b> (type or paste)</summary><textarea class="fem-text" rows="8" spellcheck="false" style="width:100%;margin-top:8px"></textarea></details>
+    <p class="ax-err fem-gerr" hidden></p>
+    <dl class="ax-facts fem-mfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig fem-hist" style="max-width:420px;margin-top:8px" hidden></canvas>
+  </div>
+
+  <div class="ax-card fem-eq">
+    <h2>3. Equation and edges</h2>
+    <div class="ax-grid fem-g-scalar">
+      <label>Conductivity or stiffness k <input class="fem-k" value="1" /></label>
+      <label class="fem-g-nc">Reaction term c (in c u) <input class="fem-c" value="0" /></label>
+      <label class="fem-g-nf">Source f(x,y,t) <input class="fem-f" value="0" /></label>
+      <label class="fem-g-rho">Density times heat capacity ρc <input class="fem-rho" value="1" /></label>
+      <label class="fem-g-u0">Starting value u0(x,y) <input class="fem-u0" value="0" /></label>
+      <label class="fem-g-tr">End time <input class="fem-tend" type="number" min="0" step="any" value="0.1" /></label>
+      <label class="fem-g-tr">Time steps <input class="fem-steps" type="number" min="1" max="5000" step="1" value="40" /></label>
+      <label class="fem-g-tr">Theta (0.5 = Crank-Nicolson, 1 = implicit Euler) <input class="fem-theta" type="number" min="0" max="1" step="0.5" value="0.5" /></label>
+      <label class="fem-g-ev">Modes to find <input class="fem-nev" type="number" min="1" max="12" step="1" value="6" /></label>
+    </div>
+    <div class="ax-grid fem-g-elastic" hidden>
+      <label>Young's modulus E <input class="fem-E" value="200" type="number" step="any" /></label>
+      <label>Poisson ratio ν <input class="fem-nu" value="0.3" type="number" step="0.05" /></label>
+      <label>Thickness <input class="fem-th" value="1" type="number" step="any" /></label>
+      <label>State <select class="fem-ps"><option value="stress">Plane stress (thin plate)</option><option value="strain">Plane strain (long body)</option></select></label>
+      <label>Body force x <input class="fem-bx" value="0" /></label>
+      <label>Body force y <input class="fem-by" value="0" /></label>
+    </div>
+    <h3 style="margin:14px 0 6px;font-size:15px">Every outline edge</h3>
+    <div class="fem-bcs"></div>
+    <p class="ax-help fem-bchelp"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn fem-solve">Solve</button><label class="ax-check"><input type="checkbox" class="fem-auto" checked /> Solve again as I change things</label></div>
+    <p class="ax-err fem-err" hidden></p>
+    <p class="ax-help fem-status" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card fem-res">
+    <h2>4. Results</h2>
+    <div class="ax-grid">
+      <label class="fem-g-fld">Show <select class="fem-fld"></select></label>
+      <label class="fem-g-time" hidden>Time <input type="range" class="fem-time" min="0" max="0" value="0" /></label>
+      <label class="fem-g-mode" hidden>Mode <select class="fem-mode"></select></label>
+    </div>
+    <div class="ax-row" style="margin:8px 0">
+      <label class="ax-check"><input type="checkbox" class="fem-showmesh" /> Mesh lines</label>
+      <label class="ax-check"><input type="checkbox" class="fem-showcont" checked /> Contours</label>
+      <label class="ax-check fem-g-def" hidden><input type="checkbox" class="fem-def" checked /> Deformed shape</label>
+      <label class="fem-g-def" hidden style="display:inline-flex;gap:6px;align-items:center">Magnify <input type="number" class="fem-mag" min="0" step="any" value="1" style="width:90px" /></label>
+    </div>
+    <canvas class="fem-map" aria-label="Colour map of the result"></canvas>
+    <p class="ax-help fem-probe">Click the picture to read the value at a point.</p>
+    <dl class="ax-facts fem-facts" style="margin-top:8px"></dl>
+    <div class="ax-scroll fem-modes" hidden></div>
+    <p class="ax-help fem-meaning"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>5. Line plot and convergence</h2>
+    <div class="ax-grid">
+      <label>From (x, y) <input class="fem-la" value="0, 0" /></label>
+      <label>To (x, y) <input class="fem-lb" value="1, 1" /></label>
+    </div>
+    <canvas class="ax-fig fem-line" style="margin-top:8px;max-width:640px"></canvas>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small fem-conv">Run a convergence study</button><span class="ax-help fem-convst"></span></div>
+    <canvas class="ax-fig fem-convc" style="margin-top:8px;max-width:640px" hidden></canvas>
+    <p class="ax-help fem-convtxt"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Save</h2>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small fem-csv">Download nodal values (CSV)</button>
+      <button type="button" class="btn secondary small fem-vtk">Download for ParaView (VTK)</button>
+      <button type="button" class="btn secondary small fem-png">Download the map (PNG)</button>
+      <button type="button" class="btn secondary small fem-copy">Copy result</button>
+    </div>
+    <p class="ax-help">Next steps: compare with the finite-difference <a href="/science/pde-explorer/">PDE explorer</a>, a ready-made <a href="/science/heat-conduction/">heat conduction</a> model, or check a beam with <a href="/science/beam-calculator/">beam calculator</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .fem canvas.fem-geo, .fem canvas.fem-map { display: block; width: 100%; max-width: 640px; height: auto; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
+  .fem .fem-bcrow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; align-items: end; margin-bottom: 8px; }
+  .fem .fem-bcrow > b { font-size: 14px; align-self: center; overflow-wrap: anywhere; }
+  .fem .fem-bcrow i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
+  @media (max-width: 560px) { .fem .fem-bcrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fem .fem-bcrow > b { grid-column: 1 / -1; } }
+  .fem .fem-bcrow input, .fem .fem-bcrow select { width: 100%; }
+  .fem input[type=range] { width: 100%; }
+  .fem details > summary { cursor: pointer; }
+  .fem .fem-modes table { margin-top: 4px; }
+  .fem .fem-modes tr[data-m] { cursor: pointer; }
+  .fem .fem-modes tr.on td { font-weight: 700; }
+</style>
+
+<script>
+  import { SHAPES, parseGeometryText, geometryToText, normaliseGeometry, Locator, sampleLine, contours, drawTriangles, toCsv, toVtk, slope, type Geometry, type Job, type Mesh, type Solution, type Space, type BcSpec } from '../../lib/sci/fem-solver';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.fem')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+
+  // ---- examples ----
+  type Ex = { name: string; shape: string; prob: Job['problem']; order?: 1 | 2; n?: number; grade?: number; k?: string; c?: string; f?: string; rho?: string; u0?: string; tEnd?: number; steps?: number; nev?: number; bc: BcSpec[]; elastic?: Partial<{ E: number; nu: number; t: number; strain: boolean }>; note: string };
+  const D0 = (a = '0'): BcSpec => ({ kind: 'dirichlet', a, b: '0' }), N0: BcSpec = { kind: 'neumann', a: '0', b: '0' };
+  const EX: Record<string, Ex> = {
+    manu: { name: 'Poisson on a square with a known answer', shape: 'square', prob: 'poisson', f: '2*pi^2*sin(pi*x)*sin(pi*y)', bc: [D0(), D0(), D0(), D0()], note: 'The exact answer is u = sin(πx) sin(πy), largest value 1 at the centre. Run the convergence study to see the error fall as h² (P1) or h³ (P2).' },
+    lsh: { name: 'Poisson on an L-shape (re-entrant corner)', shape: 'lshape', prob: 'poisson', f: '1', n: 20, grade: 1, bc: Array(6).fill(0).map(() => D0()), note: 'Steady heat with a uniform source and the edges held at 0. The corner at (1, 1) makes the gradient very large there: the mesh is finer near it.' },
+    hot: { name: 'Steady heat: plate with a hot hole', shape: 'plate', prob: 'poisson', k: '1', bc: [D0(), D0(), D0(), D0(), D0('100')], note: 'The hole is held at 100 and the outer edges at 0. No source. The temperature falls from the hole to the edges.' },
+    ann: { name: 'Annulus with known answer', shape: 'annulus', prob: 'poisson', n: 20, grade: 0, bc: [D0('1'), D0('0')], note: 'Outer circle at 1, inner circle at 0. Exact answer: u = 1 - ln(r/0.3)/ln(1/0.3), so u = 0.576 at r = 0.6.' },
+    cool: { name: 'Heat in a bar (decays like exp(-π² t))', shape: 'rectangle', prob: 'transient', n: 40, grade: 0, u0: 'sin(pi*x)', tEnd: 0.1, steps: 20, bc: [N0, D0(), N0, D0()], note: 'Both short ends held at 0, long sides insulated: this is a 1D problem. At t = 0.1 the middle is exp(-π²·0.1) = 0.3727 of its start.' },
+    lheat: { name: 'Heating an L-shape from one edge', shape: 'lshape', prob: 'transient', n: 18, grade: 0.5, u0: '0', tEnd: 1, steps: 40, bc: [D0('100'), N0, N0, N0, N0, N0], note: 'The bottom edge is held at 100, the rest are insulated. Move the Time slider to watch the heat spread round the corner.' },
+    dsq: { name: 'Drum modes: square', shape: 'square', prob: 'eigen', n: 20, grade: 0, nev: 6, bc: [D0(), D0(), D0(), D0()], note: 'Exact eigenvalues are π²(m² + n²): 19.74, 49.35 (twice), 78.96, 98.70 (twice).' },
+    dl: { name: 'Drum modes: L-shape', shape: 'lshape', prob: 'eigen', n: 28, grade: 1, nev: 6, bc: Array(6).fill(0).map(() => D0()), note: 'The lowest eigenvalue of the L-shaped membrane is about 9.6397.' },
+    dd: { name: 'Drum modes: circular drum', shape: 'disk', prob: 'eigen', n: 24, grade: 0, nev: 6, bc: [D0()], note: 'Exact eigenvalues are the squares of Bessel zeros: 5.783, 14.682 (twice), 26.375 (twice), 30.471.' },
+    kir: { name: 'Plate with a hole under tension (stress concentration)', shape: 'quarterhole', prob: 'elastic', n: 28, grade: 1, order: 2, bc: [{ kind: 'rollery', a: '0', b: '0' }, { kind: 'traction', a: '100', b: '0' }, { kind: 'free', a: '0', b: '0' }, { kind: 'rollerx', a: '0', b: '0' }, { kind: 'free', a: '0', b: '0' }], elastic: { E: 200000, nu: 0.3, t: 1 }, note: 'A quarter of a wide plate (symmetry edges on the left and bottom), pulled with 100 on the right. The largest stress next to the hole is about 3 times the pull (the Kirsch result; about 3.03 for this plate, and the colour map gives 2.9 to 3.2 depending on the mesh).' },
+    can: { name: 'Cantilever beam', shape: 'cantilever', prob: 'elastic', n: 50, grade: 0, order: 2, bc: [{ kind: 'free', a: '0', b: '0' }, { kind: 'traction', a: '0', b: '-1' }, { kind: 'free', a: '0', b: '0' }, { kind: 'fixed', a: '0', b: '0' }], elastic: { E: 200000, nu: 0, t: 1 }, note: 'Fixed on the left, pushed down on the right end with a shear of 1 (force 1 per unit thickness). Beam theory gives a tip drop of 0.0025 (P L³ / 3 E I with E = 200000); the finite element value is about 2 percent larger because it includes shear.' },
+    brk: { name: 'L-bracket under load', shape: 'lshape', prob: 'elastic', n: 24, grade: 1, order: 2, bc: [{ kind: 'free', a: '0', b: '0' }, { kind: 'traction', a: '0', b: '-50' }, { kind: 'free', a: '0', b: '0' }, { kind: 'free', a: '0', b: '0' }, { kind: 'fixed', a: '0', b: '0' }, { kind: 'free', a: '0', b: '0' }], elastic: { E: 200000, nu: 0.3, t: 1 }, note: 'The top edge is fixed to a wall and the right end is pushed down. Look for the stress peak at the inside corner.' },
+  };
+  const exSel = sel('.fem-ex'); for (const [id, e] of Object.entries(EX)) exSel.add(new Option(e.name, id)); exSel.add(new Option('My own settings', 'custom'));
+
+  // ---- state ----
+  let geom: Geometry = SHAPES.square.make(), curveRaw = '';
+  let bcState: BcSpec[] = [], worker: Worker | null = null, jobId = 0, running = false;
+  let mesh: Mesh | null = null, sol: Solution | null = null, loc: Locator | null = null, fld = 'u', frame = 0, modeIx = 0, probe: { x: number; y: number } | null = null;
+  let figs: Figure[] = [], lineFig: Figure | null = null, convFig: Figure | null = null, rt = 0, lastRange: [number, number] = [0, 1];
+  const GCOL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#8c564b', '#7f7f7f'];
+  const isElastic = () => sel('.fem-prob').value === 'elastic';
+  const err = (m: string) => { const e = q('.fem-err'); e.textContent = m; e.hidden = !m; };
+  const gerr = (m: string) => { const e = q('.fem-gerr'); e.textContent = m; e.hidden = !m; };
+  const status = (m: string) => { q('.fem-status').textContent = m; };
+
+  // ---- geometry picture ----
+  function bounds(g: Geometry) { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const r of g.rings) for (const p of r.pts) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); } if (!(b > a)) { a -= 1; b += 1; } if (!(d > c)) { c -= 1; d += 1; } return { x0: a, x1: b, y0: c, y1: d }; }
+  let gview = { x0: 0, x1: 1, y0: 0, y1: 1, sc: 1, ox: 0, oy: 0, H: 300, W: 600 };
+  function setCanvas(cv: HTMLCanvasElement, b: { x0: number; x1: number; y0: number; y1: number }, right = 0) {
+    const W = Math.min(640, cv.parentElement!.clientWidth - 2 || 340), pad = 22, aw = W - right, ar = (b.y1 - b.y0) / (b.x1 - b.x0), H = Math.round(Math.max(170, Math.min(W * 0.9, (aw - 2 * pad) * ar + 2 * pad)));
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W} / ${H}`;
+    const sc = Math.min((aw - 2 * pad) / (b.x1 - b.x0), (H - 2 * pad) / (b.y1 - b.y0)), ox = (aw - sc * (b.x1 - b.x0)) / 2 - sc * b.x0, oy = (H + sc * (b.y1 - b.y0)) / 2 + sc * b.y0;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    return { ctx, W, H, sc, ox, oy, dpr, X: (x: number) => ox + sc * x, Y: (y: number) => oy - sc * y };
+  }
+  const css = (v: string, d: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || d;
+  function drawGeo() {
+    const cv = q<HTMLCanvasElement>('.fem-geo'), g = geom, b = bounds(g);
+    const pad = 0.04 * Math.max(b.x1 - b.x0, b.y1 - b.y0); b.x0 -= pad; b.x1 += pad; b.y0 -= pad; b.y1 += pad;
+    const v = setCanvas(cv, b); gview = { ...b, sc: v.sc, ox: v.ox, oy: v.oy, H: v.H, W: v.W };
+    const { ctx } = v;
+    if (mesh) { // mesh
+      ctx.strokeStyle = css('--line', '#ccc'); ctx.lineWidth = 0.7; ctx.beginPath();
+      for (let t = 0; t < mesh.nTri; t++) { const a = mesh.tri[3 * t], bb = mesh.tri[3 * t + 1], c = mesh.tri[3 * t + 2]; ctx.moveTo(v.X(mesh.x[a]), v.Y(mesh.y[a])); ctx.lineTo(v.X(mesh.x[bb]), v.Y(mesh.y[bb])); ctx.lineTo(v.X(mesh.x[c]), v.Y(mesh.y[c])); ctx.closePath(); }
+      ctx.stroke();
+    }
+    ctx.lineWidth = 2.4;
+    g.rings.forEach((r) => r.pts.forEach((p, i) => { const n = r.pts[(i + 1) % r.pts.length]; ctx.strokeStyle = GCOL[r.grp[i] % GCOL.length]; ctx.beginPath(); ctx.moveTo(v.X(p[0]), v.Y(p[1])); ctx.lineTo(v.X(n[0]), v.Y(n[1])); ctx.stroke(); }));
+    if (g.rings.reduce((s, r) => s + r.pts.length, 0) < 60) { ctx.fillStyle = css('--ink', '#000'); g.rings.forEach((r) => r.pts.forEach((p) => { ctx.beginPath(); ctx.arc(v.X(p[0]), v.Y(p[1]), 3, 0, 6.3); ctx.fill(); })); }
+    ctx.fillStyle = css('--muted', '#555'); ctx.font = '12px system-ui, sans-serif'; ctx.fillText(`x ${+b.x0.toPrecision(3)} to ${+b.x1.toPrecision(3)}, y ${+b.y0.toPrecision(3)} to ${+b.y1.toPrecision(3)}`, 6, v.H - 6);
+  }
+  function textFromGeom() { q<HTMLTextAreaElement>('.fem-text').value = geometryToText(geom); }
+  function geomFromText(): boolean {
+    const r = parseGeometryText(q<HTMLTextAreaElement>('.fem-text').value);
+    if (typeof r === 'string') { gerr(r); return false; }
+    geom = r; sel('.fem-shape').value = 'custom'; return true;
+  }
+  q('.fem-text').addEventListener('input', () => { if (geomFromText()) { const ok = normaliseGeometry(geom); gerr(typeof ok === 'string' ? ok : ''); rebuildBcs(); drawGeo(); schedule(); } });
+  q('.fem-geo').addEventListener('click', (ev: MouseEvent) => {
+    const cv = q<HTMLCanvasElement>('.fem-geo'), rc = cv.getBoundingClientRect(), k = gview.W / rc.width;
+    let x = ((ev.clientX - rc.left) * k - gview.ox) / gview.sc, y = (gview.oy - (ev.clientY - rc.top) * k) / gview.sc;
+    if (inp('.fem-snap').checked) { x = Math.round(x / 0.05) * 0.05; y = Math.round(y / 0.05) * 0.05; }
+    const ta = q<HTMLTextAreaElement>('.fem-text'); let t = ta.value.replace(/\s+$/, ''); t += (t ? '\n' : '') + `${+x.toFixed(4)} ${+y.toFixed(4)}`; ta.value = t; ta.dispatchEvent(new Event('input'));
+  });
+  q('.fem-hole').addEventListener('click', () => { const ta = q<HTMLTextAreaElement>('.fem-text'); ta.value = ta.value.replace(/\s+$/, '') + '\n\n'; });
+  q('.fem-undo').addEventListener('click', () => { const ta = q<HTMLTextAreaElement>('.fem-text'); const l = ta.value.replace(/\s+$/, '').split('\n'); l.pop(); ta.value = l.join('\n'); ta.dispatchEvent(new Event('input')); });
+
+  // ---- edge table ----
+  const SC_KINDS = [['dirichlet', 'Fixed value (Dirichlet)'], ['neumann', 'Flux in (Neumann, 0 = insulated)'], ['robin', 'Convection (Robin)']];
+  const EL_KINDS = [['free', 'Free'], ['fixed', 'Fixed (no movement)'], ['rollerx', 'Roller x (ux = 0)'], ['rollery', 'Roller y (uy = 0)'], ['disp', 'Prescribed movement'], ['traction', 'Pull or push (traction)'], ['pressure', 'Pressure']];
+  const LAB: Record<string, [string, string]> = { dirichlet: ['value u', ''], neumann: ['flux k du/dn', ''], robin: ['α (film coefficient)', 'u outside'], free: ['', ''], fixed: ['', ''], rollerx: ['', ''], rollery: ['', ''], disp: ['ux', 'uy'], traction: ['tx', 'ty'], pressure: ['p', ''] };
+  function rebuildBcs() {
+    const n = geom.groupNames.length, nm = normaliseGeometry(geom), names = typeof nm === 'string' ? geom.groupNames : nm.groupNames, el = isElastic(), kinds = el ? EL_KINDS : SC_KINDS;
+    while (bcState.length < names.length) bcState.push(el ? { kind: 'free', a: '0', b: '0' } : { kind: 'neumann', a: '0', b: '0' });
+    bcState.length = Math.max(names.length, n);
+    for (let g = 0; g < bcState.length; g++) if (!kinds.some((k) => k[0] === bcState[g].kind)) bcState[g] = el ? { kind: g === 0 ? 'fixed' : 'free', a: '0', b: '0' } : { kind: 'dirichlet', a: '0', b: '0' };
+    const box = q('.fem-bcs'); box.replaceChildren();
+    names.forEach((name, g) => {
+      const s = bcState[g], row = document.createElement('div'); row.className = 'fem-bcrow';
+      const lab = document.createElement('b'); const dot = document.createElement('i'); dot.style.background = GCOL[g % GCOL.length]; lab.append(dot, name); row.append(lab);
+      const ks = document.createElement('select'); for (const k of kinds) ks.add(new Option(k[1], k[0])); ks.value = s.kind; ks.setAttribute('aria-label', `Condition on ${name}`); row.append(ks);
+      const mk = (which: 'a' | 'b') => { const l = document.createElement('label'), i = document.createElement('input'); i.value = s[which]; i.addEventListener('input', () => { s[which] = i.value; custom(); schedule(); }); l.append(document.createElement('span'), i); return { l, i }; };
+      const A = mk('a'), B = mk('b'); row.append(A.l, B.l);
+      const refresh = () => { const L = LAB[s.kind] ?? ['', '']; (A.l.firstChild as HTMLElement).textContent = L[0]; (B.l.firstChild as HTMLElement).textContent = L[1]; A.l.style.visibility = L[0] ? '' : 'hidden'; B.l.style.visibility = L[1] ? '' : 'hidden'; };
+      ks.addEventListener('change', () => { s.kind = ks.value; if (s.kind === 'robin' && s.a === '0') { s.a = '10'; A.i.value = '10'; } refresh(); custom(); schedule(); }); refresh(); box.append(row);
+    });
+    q('.fem-bchelp').textContent = el ? 'Tractions are forces per unit length divided by the thickness (stress units). "Pressure" pushes into the part. Roller edges slide along the wall. Hold the part with at least one fixed edge (or a roller x and a roller y).' : 'Edges you leave as flux 0 are insulated (zero normal derivative). Convection: k du/dn = -α (u - u outside). Values may use x, y and t.';
+  }
+
+  // ---- problem controls ----
+  function groups() {
+    const p = sel('.fem-prob').value, el = p === 'elastic';
+    q('.fem-g-scalar').hidden = el; q('.fem-g-elastic').hidden = !el;
+    root.querySelectorAll<HTMLElement>('.fem-g-tr,.fem-g-u0,.fem-g-rho').forEach((x) => (x.hidden = p !== 'transient')); root.querySelectorAll<HTMLElement>('.fem-g-ev').forEach((x) => (x.hidden = p !== 'eigen'));
+    root.querySelectorAll<HTMLElement>('.fem-g-nf').forEach((x) => (x.hidden = p === 'eigen')); root.querySelectorAll<HTMLElement>('.fem-g-def').forEach((x) => (x.hidden = !el));
+    (q('.fem-g-rho label') as HTMLElement | null); q('.fem-g-rho').hidden = p !== 'transient' && p !== 'eigen';
+  }
+  function apply(id: string) {
+    const e = EX[id]; if (!e) return;
+    sel('.fem-prob').value = e.prob; geom = SHAPES[e.shape].make(); sel('.fem-shape').value = e.shape; textFromGeom();
+    inp('.fem-n').value = String(e.n ?? 16); inp('.fem-grade').value = String(e.grade ?? 0.5); sel('.fem-order').value = String(e.order ?? 2);
+    inp('.fem-k').value = e.k ?? '1'; inp('.fem-c').value = e.c ?? '0'; inp('.fem-f').value = e.f ?? '0'; inp('.fem-rho').value = e.rho ?? '1'; inp('.fem-u0').value = e.u0 ?? '0';
+    inp('.fem-tend').value = String(e.tEnd ?? 0.1); inp('.fem-steps').value = String(e.steps ?? 40); inp('.fem-nev').value = String(e.nev ?? 6);
+    const el = e.elastic ?? {}; inp('.fem-E').value = String(el.E ?? 200); inp('.fem-nu').value = String(el.nu ?? 0.3); inp('.fem-th').value = String(el.t ?? 1); sel('.fem-ps').value = el.strain ? 'strain' : 'stress'; inp('.fem-bx').value = '0'; inp('.fem-by').value = '0';
+    bcState = e.bc.map((b) => ({ ...b })); q('.fem-note').textContent = e.note; groups(); rebuildBcs(); sel('.fem-ex').value = id; fld = ''; frame = 0; modeIx = 0; probe = null; autoMag = true; gerr(''); drawGeo(); solveNow();
+  }
+  const custom = () => { sel('.fem-ex').value = 'custom'; };
+  exSel.addEventListener('change', () => { if (exSel.value !== 'custom') apply(exSel.value); });
+  sel('.fem-shape').addEventListener('change', () => { const s = sel('.fem-shape').value; if (s === 'custom') return; geom = SHAPES[s].make(); textFromGeom(); bcState = []; custom(); rebuildBcs(); gerr(''); drawGeo(); schedule(); });
+  sel('.fem-prob').addEventListener('change', () => { groups(); bcState = []; rebuildBcs(); custom(); fld = ''; schedule(); });
+  for (const c of ['.fem-n', '.fem-order', '.fem-grade', '.fem-k', '.fem-c', '.fem-f', '.fem-rho', '.fem-u0', '.fem-tend', '.fem-steps', '.fem-theta', '.fem-nev', '.fem-E', '.fem-nu', '.fem-th', '.fem-ps', '.fem-bx', '.fem-by']) q(c).addEventListener('input', () => { custom(); schedule(); });
+
+  // ---- running ----
+  function schedule() { if (!inp('.fem-auto').checked) return; clearTimeout(rt); rt = window.setTimeout(solveNow, 600); }
+  q('.fem-solve').addEventListener('click', () => solveNow());
+  function job(): Job | string {
+    const nm = normaliseGeometry(geom); if (typeof nm === 'string') return nm;
+    const g = (c: string) => +inp(c).value, n = Math.round(g('.fem-n'));
+    if (!(n >= 4 && n <= 120)) return 'Use between 4 and 120 elements along the long side.';
+    for (const c of ['.fem-tend', '.fem-steps', '.fem-theta', '.fem-nev', '.fem-E', '.fem-nu', '.fem-th']) if (!Number.isFinite(g(c))) return 'One of the numbers is empty or not a number.';
+    const first = (k: 'a' | 'b') => bcState.map((s) => ({ kind: s.kind, a: s.a, b: s.b }));
+    void first;
+    return { geometry: geom, n, grade: g('.fem-grade'), order: +sel('.fem-order').value as 1 | 2, problem: sel('.fem-prob').value as Job['problem'], k: inp('.fem-k').value, c: inp('.fem-c').value, f: inp('.fem-f').value, rho: inp('.fem-rho').value, u0: inp('.fem-u0').value, tEnd: g('.fem-tend'), steps: g('.fem-steps'), theta: g('.fem-theta'), nev: g('.fem-nev'), bc: bcState.map((s) => ({ ...s })), E: g('.fem-E'), nu: g('.fem-nu'), t: g('.fem-th'), planeStrain: sel('.fem-ps').value === 'strain', bx: inp('.fem-bx').value, by: inp('.fem-by').value };
+  }
+  function start() { worker?.terminate(); worker = new Worker(new URL('./fem.worker.ts', import.meta.url), { type: 'module' }); worker.onerror = (e) => { running = false; err('The solver stopped: ' + (e.message || 'worker error')); }; return worker; }
+  function solveNow() {
+    clearTimeout(rt); const j = job(); if (typeof j === 'string') { err(j); return; } err(''); gerr('');
+    const id = ++jobId, w = start(); running = true; status('Meshing and solving…'); q('.fem-solve').setAttribute('disabled', '');
+    w.onmessage = (ev) => {
+      const m = ev.data; if (m.id !== id) return; running = false; q('.fem-solve').removeAttribute('disabled');
+      if (m.type === 'error') { status(''); err(m.message); return; }
+      mesh = m.mesh; sol = m.sol; loc = new Locator(sol!.space); err('');
+      const prev = fld; setupResult(prev); drawGeo(); meshFacts(); render();
+      status(`Solved in ${sig(sol!.secs, 2)} s. ${sol!.info.join(' ')}`);
+    };
+    w.postMessage({ type: 'run', id, job: j });
+  }
+  function meshFacts() {
+    if (!mesh) return; const s = mesh.stats;
+    q('.fem-mfacts').replaceChildren(fact('Nodes', String(sol ? sol.space.n : s.nodes), sol && sol.space.order === 2 ? `${s.nodes} corners plus midpoints` : 'corners of the triangles'), fact('Triangles', String(s.elements)), fact('Smallest angle', s.minAngle.toFixed(1) + '°', s.minAngle >= 20 ? 'good' : 'a little skinny'), fact('Largest angle', s.maxAngle.toFixed(1) + '°'), fact('Typical min angle', s.meanMinAngle.toFixed(1) + '°'), fact('Edge length', `${sig(s.hMin, 2)} to ${sig(s.hMax, 2)}`, 'finest to coarsest'));
+    const h = q<HTMLCanvasElement>('.fem-hist'); h.hidden = false;
+    const f = chartFigure({ w: 420, h: 190, font: 13, xLabel: 'Smallest angle of a triangle (degrees)', yLabel: 'Triangles', legend: 'none', series: [{ name: 'Triangles', x: [5, 15, 25, 35, 45, 55], y: s.hist, mode: 'both', marker: 'circle', size: 4, color: OKABE_ITO[0], width: 1.6 }] }, 'Histogram of the smallest angle in each triangle'); paint(h, f);
+  }
+
+  // ---- results ----
+  const unitless = (n: string) => n;
+  function setupResult(prev: string) {
+    if (!sol) return; const fs = sel('.fem-fld'); fs.replaceChildren(); const k = sol.kind;
+    for (const f of sol.fields) fs.add(new Option(f.label, f.name));
+    q('.fem-g-fld').hidden = k === 'eigen';
+    (q('.fem-g-time') as HTMLElement).hidden = k !== 'transient'; (q('.fem-g-mode') as HTMLElement).hidden = k !== 'eigen';
+    if (k === 'transient') { const t = inp('.fem-time'); t.max = String(sol.frames!.length - 1); frame = sol.frames!.length - 1; t.value = String(frame); }
+    if (k === 'eigen') { const ms = sel('.fem-mode'); ms.replaceChildren(); sol.modes!.forEach((m, i) => ms.add(new Option(`Mode ${i + 1}: λ = ${sig(m.lambda, 6)}`, String(i)))); modeIx = Math.min(modeIx, sol.modes!.length - 1); ms.value = String(modeIx); }
+    fld = sol.fields.some((f) => f.name === prev) ? prev : sol.fields[0].name; fs.value = fld;
+    const mt = q('.fem-modes'); mt.hidden = k !== 'eigen';
+    if (k === 'eigen') {
+      const rows = sol.modes!.map((m, i) => `<tr data-m="${i}" class="${i === modeIx ? 'on' : ''}"><td>${i + 1}</td><td class="r">${sig(m.lambda, 7)}</td><td class="r">${sig(Math.sqrt(Math.max(0, m.lambda)), 6)}</td><td class="r">${sig(Math.sqrt(Math.max(0, m.lambda)) / (2 * Math.PI), 5)}</td></tr>`).join('');
+      mt.innerHTML = `<table><thead><tr><th>Mode</th><th class="r">λ (eigenvalue)</th><th class="r">√λ (wave number)</th><th class="r">√λ / 2π</th></tr></thead><tbody>${rows}</tbody></table>`;
+      mt.querySelectorAll<HTMLElement>('tr[data-m]').forEach((r) => r.addEventListener('click', () => { modeIx = +r.dataset.m!; sel('.fem-mode').value = String(modeIx); mt.querySelectorAll('tr').forEach((x) => x.classList.toggle('on', x === r)); render(); }));
+    }
+  }
+  const cur = (): Float64Array | null => {
+    if (!sol) return null;
+    if (sol.kind === 'eigen') return sol.modes![modeIx].u;
+    if (sol.kind === 'transient') return sol.frames![frame].u;
+    return (sol.fields.find((f) => f.name === fld) ?? sol.fields[0]).values;
+  };
+  sel('.fem-fld').addEventListener('change', () => { fld = sel('.fem-fld').value; render(); });
+  sel('.fem-mode').addEventListener('change', () => { modeIx = +sel('.fem-mode').value; q('.fem-modes').querySelectorAll('tr[data-m]').forEach((r) => r.classList.toggle('on', +(r as HTMLElement).dataset.m! === modeIx)); render(); });
+  inp('.fem-time').addEventListener('input', () => { frame = +inp('.fem-time').value; render(); });
+  for (const c of ['.fem-showmesh', '.fem-showcont', '.fem-def']) q(c).addEventListener('input', () => render());
+  q('.fem-mag').addEventListener('input', () => { autoMag = false; render(); });
+  // viridis-like colour map
+  const STOPS = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+  const LUT = new Uint8ClampedArray(256 * 3); for (let i = 0; i < 256; i++) { const t = (i / 255) * (STOPS.length - 1), k = Math.min(STOPS.length - 2, Math.floor(t)), f = t - k; for (let c = 0; c < 3; c++) LUT[3 * i + c] = STOPS[k][c] + f * (STOPS[k + 1][c] - STOPS[k][c]); }
+  let autoMag = true;
+  let mapView: { sc: number; ox: number; oy: number; W: number; H: number; dx: Float64Array | null; dy: Float64Array | null } | null = null;
+  function render() {
+    const u = cur(); if (!sol || !u || !mesh) return; const sp = sol.space, cv = q<HTMLCanvasElement>('.fem-map');
+    let X: Float64Array = sp.x, Y: Float64Array = sp.y;
+    if (sol.kind === 'elastic' && inp('.fem-def').checked && sol.disp) {
+      let mx = 0; for (let i = 0; i < sp.n; i++) mx = Math.max(mx, Math.hypot(sol.disp[2 * i], sol.disp[2 * i + 1]));
+      autoMag = autoMag || inp('.fem-mag').value === ''; const b = bounds(geom), size = Math.max(b.x1 - b.x0, b.y1 - b.y0), auto = mx > 0 ? (0.08 * size) / mx : 1, mag = inp('.fem-mag').value === '' ? auto : +inp('.fem-mag').value;
+      if (autoMag) { inp('.fem-mag').value = String(+auto.toPrecision(2)); }
+      const m2 = +inp('.fem-mag').value; X = new Float64Array(sp.n); Y = new Float64Array(sp.n); for (let i = 0; i < sp.n; i++) { X[i] = sp.x[i] + m2 * sol.disp[2 * i]; Y[i] = sp.y[i] + m2 * sol.disp[2 * i + 1]; } void mag;
+    }
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < sp.n; i++) { x0 = Math.min(x0, X[i]); x1 = Math.max(x1, X[i]); y0 = Math.min(y0, Y[i]); y1 = Math.max(y1, Y[i]); }
+    const padL = 0.04 * Math.max(x1 - x0, y1 - y0); x0 -= padL; x1 += padL; y0 -= padL; y1 += padL;
+    const bar = 70; const v = setCanvas(cv, { x0, x1, y0, y1 }, bar); const { ctx, W, H, dpr } = v;
+    // fit the map to the left of the colour bar
+    let lo = Infinity, hi = -Infinity; for (let i = 0; i < u.length; i++) { if (u[i] < lo) lo = u[i]; if (u[i] > hi) hi = u[i]; } if (!(hi > lo)) { hi = lo + 1; }
+    const img = ctx.createImageData(Math.round(W * dpr), Math.round(H * dpr)), tr = drawTriangles(sp), PW = img.width;
+    const fx = v.X, fy = v.Y;
+    const S = dpr;
+    for (let t = 0; t < tr.length; t += 3) {
+      const a = tr[t], b = tr[t + 1], c = tr[t + 2], ax = fx(X[a]) * S, ay = fy(Y[a]) * S, bx = fx(X[b]) * S, by = fy(Y[b]) * S, cx = fx(X[c]) * S, cy = fy(Y[c]) * S;
+      const minx = Math.max(0, Math.floor(Math.min(ax, bx, cx))), maxx = Math.min(PW - 1, Math.ceil(Math.max(ax, bx, cx))), miny = Math.max(0, Math.floor(Math.min(ay, by, cy))), maxy = Math.min(img.height - 1, Math.ceil(Math.max(ay, by, cy)));
+      const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-12) continue;
+      for (let py = miny; py <= maxy; py++) for (let px = minx; px <= maxx; px++) {
+        const l0 = ((by - cy) * (px + 0.5 - cx) + (cx - bx) * (py + 0.5 - cy)) / d, l1 = ((cy - ay) * (px + 0.5 - cx) + (ax - cx) * (py + 0.5 - cy)) / d, l2 = 1 - l0 - l1;
+        if (l0 < -0.02 || l1 < -0.02 || l2 < -0.02) continue;
+        const val = l0 * u[a] + l1 * u[b] + l2 * u[c], k = Math.max(0, Math.min(255, Math.round(((val - lo) / (hi - lo)) * 255))) * 3, o = (py * PW + px) * 4;
+        img.data[o] = LUT[k]; img.data[o + 1] = LUT[k + 1]; img.data[o + 2] = LUT[k + 2]; img.data[o + 3] = 255;
+      }
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.putImageData(img, 0, 0); ctx.restore(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const ink = css('--ink', '#000');
+    if (inp('.fem-showmesh').checked) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.5; ctx.beginPath();
+      for (let t = 0; t < sp.nel; t++) { const a = sp.el[sp.npe * t], b = sp.el[sp.npe * t + 1], c = sp.el[sp.npe * t + 2]; ctx.moveTo(fx(X[a]), fy(Y[a])); ctx.lineTo(fx(X[b]), fy(Y[b])); ctx.lineTo(fx(X[c]), fy(Y[c])); ctx.closePath(); } ctx.stroke();
+    }
+    if (inp('.fem-showcont').checked) {
+      const levels: number[] = []; for (let i = 1; i < 10; i++) levels.push(lo + ((hi - lo) * i) / 10);
+      const cs = contours(sp, u, levels, X, Y); ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 0.8; ctx.beginPath();
+      cs.forEach((seg) => { for (let i = 0; i < seg.length; i += 4) { ctx.moveTo(fx(seg[i]), fy(seg[i + 1])); ctx.lineTo(fx(seg[i + 2]), fy(seg[i + 3])); } }); ctx.stroke();
+    }
+    // outline
+    ctx.strokeStyle = ink; ctx.lineWidth = 1.4; ctx.beginPath();
+    for (let k = 0; k < mesh.nB; k++) { const a = mesh.bedge[2 * k], b = mesh.bedge[2 * k + 1]; ctx.moveTo(fx(X[a]), fy(Y[a])); ctx.lineTo(fx(X[b]), fy(Y[b])); } ctx.stroke();
+    // colour bar
+    const bx = W - bar + 20, bh = H - 60, by0 = 24; for (let i = 0; i < bh; i++) { const k = Math.round((1 - i / (bh - 1)) * 255) * 3; ctx.fillStyle = `rgb(${LUT[k]},${LUT[k + 1]},${LUT[k + 2]})`; ctx.fillRect(bx, by0 + i, 14, 1.5); }
+    ctx.fillStyle = ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(sig(hi, 3), bx - 4, by0 - 6); ctx.fillText(sig(lo, 3), bx - 4, by0 + bh + 14); ctx.fillText(sig((hi + lo) / 2, 3), bx + 18, by0 + bh / 2 + 4);
+    ctx.fillStyle = css('--muted', '#555'); const title = sol.kind === 'eigen' ? `mode ${modeIx + 1}` : sol.kind === 'transient' ? `u at t = ${sig(sol.frames![frame].t, 4)}` : (sol.fields.find((f) => f.name === fld)?.label ?? ''); ctx.fillText(title, 8, 14);
+    lastRange = [lo, hi]; mapView = { sc: v.sc, ox: v.ox, oy: v.oy, W, H, dx: null, dy: null }; mapXf = { X, Y };
+    ctx.fillStyle = ink; if (probe) { ctx.beginPath(); ctx.arc(fx(probe.x), fy(probe.y), 4, 0, 6.3); ctx.fill(); }
+    facts(u); lineplot();
+  }
+  let mapXf: { X: Float64Array; Y: Float64Array } | null = null;
+  q('.fem-map').addEventListener('click', (ev: MouseEvent) => {
+    if (!sol || !mapXf || !mapView) return; const cv = q<HTMLCanvasElement>('.fem-map'), rc = cv.getBoundingClientRect(), k = mapView.W / rc.width, px = (ev.clientX - rc.left) * k, py = (ev.clientY - rc.top) * k;
+    const gx = (px - mapView.ox) / mapView.sc, gy = (mapView.oy - py) / mapView.sc; // in drawn coordinates
+    let best = -1, bd = Infinity; for (let i = 0; i < sol.space.n; i++) { const d = (mapXf.X[i] - gx) ** 2 + (mapXf.Y[i] - gy) ** 2; if (d < bd) { bd = d; best = i; } }
+    if (best < 0) return;
+    probe = sol.kind === 'elastic' && inp('.fem-def').checked ? { x: sol.space.x[best], y: sol.space.y[best] } : { x: gx, y: gy }; render();
+  });
+  function facts(u: Float64Array) {
+    if (!sol || !loc) return; const f: HTMLElement[] = [];
+    let lo = Infinity, hi = -Infinity, il = 0, ih = 0; for (let i = 0; i < u.length; i++) { if (u[i] < lo) { lo = u[i]; il = i; } if (u[i] > hi) { hi = u[i]; ih = i; } }
+    f.push(fact('Largest', sig(hi, 5), `at (${sig(sol.space.x[ih], 3)}, ${sig(sol.space.y[ih], 3)})`), fact('Smallest', sig(lo, 5), `at (${sig(sol.space.x[il], 3)}, ${sig(sol.space.y[il], 3)})`));
+    if (probe) { const v = loc.value(u, probe.x, probe.y); f.push(fact(`At (${sig(probe.x, 3)}, ${sig(probe.y, 3)})`, Number.isFinite(v) ? sig(v, 5) : 'outside the shape', 'interpolated from the elements')); q('.fem-probe').textContent = 'Click the picture to move the point.'; }
+    if (sol.kind === 'elastic') { const um = sol.fields.find((x) => x.name === 'um')!.values, vm = sol.fields.find((x) => x.name === 'vm')!.values; f.push(fact('Largest displacement', sig(Math.max(...um), 4)), fact('Largest von Mises', sig(Math.max(...vm), 4), 'stress averaged at nodes')); }
+    if (sol.kind === 'eigen') f.push(fact('Lowest λ', sig(sol.modes![0].lambda, 7), '-Δu = λ u'));
+    if (sol.kind === 'transient') f.push(fact('Time', sig(sol.frames![frame].t, 4)));
+    q('.fem-facts').replaceChildren(...f);
+    const kind = sol.kind; q('.fem-meaning').textContent = kind === 'elastic' ? 'Von Mises stress combines the stresses into one number to compare with the yield strength of a ductile metal. Displacements are drawn magnified (set Magnify to 1 for true size). Stress is averaged at the nodes, so a peak at a sharp corner is a smoothed value.' : kind === 'eigen' ? 'Each mode is a standing wave of a membrane with the chosen edges: λ is the eigenvalue of −Δu = λu; for a drum of wave speed c the frequency is c√λ/2π. Colours show where the membrane moves up (high) or down (low); contour lines at 0 are nodal lines that stay still.' : kind === 'transient' ? 'Move the Time slider to replay. The solution is stored at about 60 moments.' : 'The colour is the solution u at every point; lines join equal values. Where lines bunch together u changes fast.';
+  }
+  function parseXY(s: string): [number, number] | null { const m = s.split(/[,;\s]+/).filter(Boolean).map(Number); return m.length === 2 && m.every(Number.isFinite) ? [m[0], m[1]] : null; }
+  for (const c of ['.fem-la', '.fem-lb']) q(c).addEventListener('input', () => lineplot());
+  function lineplot() {
+    const u = cur(); const cv = q<HTMLCanvasElement>('.fem-line'); if (!u || !loc) return;
+    const a = parseXY(inp('.fem-la').value), b = parseXY(inp('.fem-lb').value);
+    if (!a || !b) { lineFig = null; return; }
+    const s = sampleLine(loc, u, a, b, 200); if (s.s.length < 2) { lineFig = null; return; }
+    lineFig = chartFigure({ w: 600, h: 300, font: 14, xLabel: 'Distance along the line', yLabel: sol!.kind === 'eigen' ? 'mode shape' : 'value', legend: 'none', series: [{ name: 'u', x: s.s, y: s.v, mode: 'line', width: 2, color: OKABE_ITO[0] }] }, 'Value along the chosen line'); paint(cv, lineFig);
+  }
+
+  // ---- convergence ----
+  q('.fem-conv').addEventListener('click', () => {
+    q('.fem-convst').textContent = 'Running…'; const w = new Worker(new URL('./fem.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (ev) => {
+      const m = ev.data; if (m.type !== 'conv') return; w.terminate(); const d = m.data; q('.fem-convst').textContent = '';
+      const p1 = d.p1 as { h: number; l2: number; h1: number }[], p2 = d.p2 as typeof p1, hh = (a: typeof p1) => a.map((p) => p.h);
+      const s = { a: slope(hh(p1), p1.map((p) => p.l2)), b: slope(hh(p1), p1.map((p) => p.h1)), c: slope(hh(p2), p2.map((p) => p.l2)), dd: slope(hh(p2), p2.map((p) => p.h1)) };
+      convFig = chartFigure({ w: 600, h: 340, font: 14, xLabel: 'Longest element edge h', yLabel: 'Error', xLog: true, yLog: true, legend: 'below', series: [
+        { name: `P1, L2 error (slope ${s.a.toFixed(2)})`, x: hh(p1), y: p1.map((p) => p.l2), mode: 'both', marker: 'circle', color: OKABE_ITO[0], width: 1.6 }, { name: `P1, gradient error (slope ${s.b.toFixed(2)})`, x: hh(p1), y: p1.map((p) => p.h1), mode: 'both', marker: 'open-circle', color: OKABE_ITO[0], width: 1.2 },
+        { name: `P2, L2 error (slope ${s.c.toFixed(2)})`, x: hh(p2), y: p2.map((p) => p.l2), mode: 'both', marker: 'square', color: OKABE_ITO[1], width: 1.6 }, { name: `P2, gradient error (slope ${s.dd.toFixed(2)})`, x: hh(p2), y: p2.map((p) => p.h1), mode: 'both', marker: 'open-square', color: OKABE_ITO[1], width: 1.2 }] }, 'Error against element size for linear and quadratic elements');
+      const cv = q<HTMLCanvasElement>('.fem-convc'); cv.hidden = false; paint(cv, convFig);
+      q('.fem-convtxt').textContent = `Problem: -Δu = 2π² sin(πx) sin(πy) on the unit square, exact u = sin(πx) sin(πy). Theory: P1 has error O(h²) in L2 and O(h) in the gradient; P2 has O(h³) and O(h²). Measured slopes: P1 ${s.a.toFixed(2)} and ${s.b.toFixed(2)}, P2 ${s.c.toFixed(2)} and ${s.dd.toFixed(2)}.`;
+    };
+    w.postMessage({ type: 'conv', id: 0 });
+  });
+
+  // ---- save ----
+  const fields = () => { if (!sol) return []; const u = cur()!; return sol.kind === 'poisson' || sol.kind === 'elastic' ? sol.fields : [{ name: sol.kind === 'eigen' ? `mode${modeIx + 1}` : 'u', label: 'u', values: u }]; };
+  q('.fem-csv').addEventListener('click', () => { if (!sol) return; let fs = fields(); if (sol.kind === 'eigen') fs = sol.modes!.map((m, i) => ({ name: `mode${i + 1}`, label: '', values: m.u })); save(new Blob([toCsv(sol.space, fs)], { type: 'text/csv' }), 'fem-nodal-values.csv', 'text/csv'); });
+  q('.fem-vtk').addEventListener('click', () => { if (!sol) return; let fs = fields(); if (sol.kind === 'eigen') fs = sol.modes!.map((m, i) => ({ name: `mode${i + 1}`, label: '', values: m.u })); if (sol.kind === 'transient') fs = sol.frames!.filter((_, i, a) => i === a.length - 1 || i % Math.ceil(a.length / 10) === 0).map((fr) => ({ name: `t_${+fr.t.toPrecision(4)}`.replace('.', 'p'), label: '', values: fr.u })); save(new Blob([toVtk(sol.space, fs, sol.disp)], { type: 'text/plain' }), 'fem-result.vtk', 'text/plain'); });
+  q('.fem-png').addEventListener('click', () => q<HTMLCanvasElement>('.fem-map').toBlob((b) => { if (b) save(b, 'fem-map.png', 'image/png'); }));
+  q('.fem-copy').addEventListener('click', async () => { const t = Array.from(q('.fem-facts').children).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.childNodes[0].textContent}`).join('\n'); try { await navigator.clipboard.writeText(t); status('Copied.'); } catch { status('Copy did not work; select the numbers and copy by hand.'); } });
+  document.addEventListener('fibub:theme', () => { drawGeo(); render(); if (lineFig) paint(q('.fem-line'), lineFig); });
+  window.addEventListener('pagehide', () => worker?.terminate());
+  wireDownloads(q('.dl'), () => {
+    const f = Array.from(q('.fem-facts').children).map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    const sections: Section[] = [];
+    const cv = q<HTMLCanvasElement>('.fem-map');
+    if (sol) { const snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height; snap.getContext('2d')!.drawImage(cv, 0, 0); const fig: Figure = { w: 600, h: Math.round(600 * cv.height / cv.width), alt: 'Colour map of the result', draw: (ctx, w, h) => ctx.drawImage(snap, 0, 0, w, h) }; sections.push({ title: 'Result', text: [`${sel('.fem-prob').selectedOptions[0].textContent}; ${sol.space.order === 1 ? 'P1' : 'P2'} elements, ${sol.space.n} nodes, ${sol.space.nel} triangles.`, ...sol.info], facts: f, figure: fig }); if (lineFig) sections.push({ title: 'Along the line', figure: lineFig }); if (convFig) sections.push({ title: 'Convergence study', figure: convFig }); }
+    return { title: 'FEM solver', subtitle: sel('.fem-ex').selectedOptions[0]?.textContent ?? '', file: 'fem-solver', sections };
+  });
+  void unitless;
+
+  groups(); apply('manu');
+</script>
