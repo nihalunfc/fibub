@@ -62,6 +62,22 @@ export default async (check) => {
   check('graph: undirected B A repeats A B', G.parseGraph('A B 1\nB A 4', false).edges.length === 1 && G.parseGraph('A B 1\nB A 4', true).edges.length === 2);
   check('graph: a bad weight names the line', (() => { try { G.parseGraph('A B 1\nA C x', false); return false; } catch (e) { return e.message.startsWith('Line 2:'); } })());
   check('graph: text round trip', G.toText(G.parseGraph('A B 2\nC D 1.5\nE', false)) === 'A B 2\nC D 1.5\nE');
+  // New with /blog/discoveries/magelang-hospital-dijkstra-shortest-route-476-metres-tree/ :
+  // the six-road network of Kurniawan, Widyanto and Sukmasetya (2024), E3S Web Conf. 500: 01004,
+  // doi:10.1051/e3sconf/202450001004. Paper's answer: A - B - E - H, 0.476 km.
+  { const road = G.parseGraph('A B 0.133\nB C 0.182\nC D 0.183\nD E 0.082\nB E 0.245\nE H 0.098', false);
+    const a = road.names.indexOf('A'), h = road.names.indexOf('H'), p = G.dijkstra(road, a);
+    const near = (x, y) => Math.abs(x - y) < 5e-10;
+    const labels = ['A', 'B', 'C', 'D', 'E', 'H'].map((n) => p.dist[road.names.indexOf(n)]);
+    check('graph: Magelang hospital network, Dijkstra labels and the 0.476 km route',
+      labels.every((x, i) => near(x, [0, 0.133, 0.315, 0.46, 0.378, 0.476][i]))
+      && G.pathTo(p, a, h).map((i) => road.names[i]).join('') === 'ABEH'
+      && road.names[p.prev[road.names.indexOf('D')]] === 'E');
+    const mst = G.kruskal(road);
+    let spt = 0; road.names.forEach((_, i) => { if (p.prevEdge[i] >= 0) spt += road.edges[p.prevEdge[i]].w; });
+    check('graph: same network, MST 0.678 km without B-E, shortest-path tree 0.740 km without C-D',
+      near(mst.total, 0.678) && !mst.edges.some((e) => [road.names[e.u], road.names[e.v]].sort().join('') === 'BE')
+      && near(spt, 0.74) && near(G.dijkstra(road, a).dist[h], 0.476)); }
   { const L = G.layout(7, g.edges), L2 = G.layout(7, g.edges);
     const minD = Math.min(...L.flatMap((p, i) => L.slice(i + 1).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1]))));
     check('graph: layout is repeatable, inside the square and spreads the nodes', JSON.stringify(L) === JSON.stringify(L2) && L.every(([x, y]) => x >= 0 && x <= 1 && y >= 0 && y <= 1) && minD > 0.1); }
