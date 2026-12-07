@@ -17,9 +17,10 @@ sources:
   - "Buchberger, B. (1965), Ein Algorithmus zum Auffinden der Basiselemente des Restklassenringes nach einem nulldimensionalen Polynomideal, PhD thesis, Innsbruck; criteria and strategy after Cox, Little and O'Shea (2015), Ideals, Varieties, and Algorithms, 4th ed., Springer, chapters 2 to 5 (elimination, implicitisation, Rabinowitsch radical test, intersection and quotient via an extra variable)."
   - "Checked against sympy.groebner: all 96 reduced bases of 12 systems (cyclic-3, cyclic-4, cyclic-5, Katsura-2, Katsura-3, circle and line, twisted cubic, a sphere and hypersurface, a non-radical ideal, the Veronese relations, and fractional coefficients) in lex, grlex and grevlex over Q, Z/32003 and Z/7 agree exactly. Solution counts: cyclic-3 has 6, Katsura-3 has 8."
 flow:
-  - { icon: sigma, label: "Set" }
-  - { icon: curve, label: "See" }
-  - { icon: check, label: "Check" }
+  - { icon: pencil, label: "Equations" }
+  - { icon: sigma, label: "Basis" }
+  - { icon: check, label: "Solve" }
+  - { icon: copy, label: "Copy" }
 ---
 
 ## What it does
