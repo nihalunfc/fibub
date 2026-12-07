@@ -1,0 +1,33 @@
+// LSAT RC passage (social science): standard time and railways. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p8');
+export default {
+  group: 'p8',
+  passage: { title: 'Passage: when every town kept its own time', passage: `<p>Until the middle of the nineteenth century, a town’s time was what its own clock said, and its clock was usually set by the sun. Noon was the moment when the sun stood highest over that particular place, so that towns a few dozen kilometres apart east and west of one another differed by a few minutes. For merchants and farmers who rarely travelled beyond the next market, the difference did not matter. A traveller who crossed a continent, however, could see his watch disagree with the local clock at every stop, and no one regarded this as a scandal.</p>
+<p>The railways changed this. A train moving quickly between towns each with its own time posed a puzzle for those who printed timetables. A train that left one station at noon by local time arrived at the next station at an hour that depended on whose clock was consulted. Early companies solved the problem by running their lines on the time of their headquarters, and passengers who needed the train had to carry a second watch or add and subtract minutes. The confusion was worse where several companies met at a junction, each posting its own time on the platform, and a missed connection might result from nothing more than a disagreement of clocks.</p>
+<p>The remedy was to agree on a standard. In Britain the railways adopted a single national time for their timetables in the 1840s, and most towns followed in the years after, though a few resisted because they regarded the sun as the proper authority. In North America, where the distances were far greater, the railways introduced time zones in 1883, dividing the continent into four bands within each of which all clocks would show the same hour. Governments caught up only later: the zones had no legal force until years after the companies had put them into use.</p>
+<p>It is tempting to tell this as a story of technology forcing a rational order on a disorganised world, but the historical record is more complicated. Many people opposed standard time not out of ignorance but because it seemed to hand control of a community’s day to distant companies. Some city councils at first refused to alter their clocks, and a number of local newspapers printed both times side by side for several years. Eventually the convenience of a single clock outweighed these objections, but it did so gradually, as more people had to rely on the trains. Standard time spread not because it was imposed from above but because each step made the next more necessary. By the time governments passed laws on standard time, the habit of living by it had in many places already formed.</p>` },
+  items: [
+    it('lsat-rdi-711', 2, 'detail', 'According to the passage, before the railways, towns a few dozen kilometres apart east and west of each other',
+      ['had clocks that differed by a few minutes because noon came at different moments', 'shared a single national time', 'had no clocks', 'ran their clocks on the time of a railway company', 'observed time zones of four bands'],
+      '<p>Paragraph 1: noon was when the sun stood highest over that place, so nearby towns "differed by a few minutes". {A}.</p>'),
+    it('lsat-rdi-712', 3, 'detail', 'According to the passage, early railway companies initially responded to the problem of differing local times by',
+      ['running their lines on the time of their own headquarters', 'adopting time zones for the whole continent', 'asking governments to pass laws', 'posting several local times on every platform', 'refusing to print timetables'],
+      '<p>Paragraph 2: "Early companies solved the problem by running their lines on the time of their headquarters." {A}. {D} describes the junction confusion, which arose from this approach.</p>'),
+    it('lsat-rdi-713', 3, 'inference', 'The passage most strongly suggests that, in North America, time zones',
+      ['were put into use by the railways before governments made them law', 'were first established by national governments', 'were opposed by the railway companies', 'were unnecessary because distances were short', 'replaced the sun as the basis of the day entirely overnight'],
+      '<p>Paragraph 3: the zones "had no legal force until years after the companies had put them into use". {A}.</p>'),
+    it('lsat-rdi-714', 4, 'inference', 'It can be inferred from the passage that a traveller before the railways who found his watch disagreeing with local clocks would most likely',
+      ['not have regarded the disagreement as a serious problem', 'have complained to the government', 'have missed trains at every stop', 'have been surprised that clocks differed', 'have carried a watch set to headquarters time'],
+      '<p>Paragraph 1 ends: "no one regarded this as a scandal". {A}. Trains had not yet created the need for agreement.</p>'),
+    it('lsat-rdi-715', 4, 'inference', 'Which one of the following can be inferred from the passage about those who opposed standard time?',
+      ['Some opposed it because it seemed to give distant companies control over the community’s day.', 'They were all ignorant of how clocks work.', 'They never changed their clocks.', 'They preferred the railways to local time.', 'They were mostly railway managers.'],
+      '<p>Paragraph 4: opposition was "not out of ignorance but because it seemed to hand control ... to distant companies". {A}. {C} is wrong: even those resisting eventually adapted.</p>'),
+    it('lsat-rdi-716', 4, 'detail', 'According to the passage, standard time ultimately spread because',
+      ['each step towards it made the next more necessary as more people relied on trains', 'governments forced every town to change its clocks at once', 'people lost interest in the sun', 'newspapers stopped printing local times', 'merchants and farmers began to travel less'],
+      '<p>The last sentence: "Standard time spread not because it was imposed from above but because each step made the next more necessary." {A}.</p>'),
+    it('lsat-rdi-717', 5, 'inference', 'The author would most likely agree that the story of standard time',
+      ['cannot be told simply as technology imposing order on a disorganised world', 'proves that technology always meets resistance', 'shows that governments led the change', 'shows that sun-based time was inaccurate', 'demonstrates that opposition to change is always irrational'],
+      '<p>"The historical record is more complicated." {A}. {E} contradicts the observation that opponents had reasons; {C} contradicts paragraph 3.</p>'),
+  ],
+};
