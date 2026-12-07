@@ -1,0 +1,114 @@
+---
+// #T1444 PDF page size. Placement maths: src/lib/gaps/pdf-page-size.ts; pdf-lib loaded on demand.
+---
+<div class="tool-ui pps">
+  <section class="panel">
+    <label>Choose a PDF <input type="file" data-k="file" accept=".pdf,application/pdf" /></label>
+    <p class="pps-help">The file stays on your device.</p>
+    <p class="pps-err" aria-live="polite"></p>
+  </section>
+  <section class="panel" data-r hidden>
+    <div class="pps-row">
+      <label>New size
+        <select data-k="size"><option value="a4">A4 (210 x 297 mm)</option><option value="letter">US Letter (8.5 x 11 in)</option><option value="legal">US Legal (8.5 x 14 in)</option><option value="a3">A3 (297 x 420 mm)</option><option value="a5">A5 (148 x 210 mm)</option><option value="custom">Custom</option></select>
+      </label>
+      <label>Orientation
+        <select data-k="orient"><option value="auto">Keep each page's own</option><option value="portrait">All portrait</option><option value="landscape">All landscape</option></select>
+      </label>
+      <label>Placement
+        <select data-k="mode"><option value="fit">Fit: show the whole page</option><option value="fill">Fill: cover the page, trim overflow</option></select>
+      </label>
+      <label>Units <select data-k="unit"><option value="mm">Millimetres</option><option value="in">Inches</option></select></label>
+    </div>
+    <div class="pps-row" data-c hidden>
+      <label>Custom width <input data-k="cw" type="number" min="1" step="any" value="210" /></label>
+      <label>Custom height <input data-k="ch" type="number" min="10" step="any" value="297" /></label>
+    </div>
+    <div class="pps-row">
+      <label>Margin top <input data-k="mt" type="number" min="0" step="any" value="0" /></label>
+      <label>Margin right <input data-k="mr" type="number" min="0" step="any" value="0" /></label>
+      <label>Margin bottom <input data-k="mb" type="number" min="0" step="any" value="0" /></label>
+      <label>Margin left <input data-k="ml" type="number" min="0" step="any" value="0" /></label>
+    </div>
+    <p class="pps-help">Fit keeps the whole page and may leave blank bands. Fill covers the page and trims whatever sticks out. Margins stay blank around the page.</p>
+    <div class="pps-btns"><button type="button" class="pps-go">Make the new PDF</button> <button type="button" class="pps-dl" hidden>Download PDF</button></div>
+    <p class="pps-msg" aria-live="polite"></p>
+  </section>
+  <section class="panel" data-r hidden>
+    <h3>Current pages</h3>
+    <p class="pps-sum"></p>
+    <div class="pps-scroll"><table class="pps-tbl"><thead><tr><th>Page</th><th>Size</th><th>Turned</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+
+<style is:inline>
+  .pps { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pps .panel { padding: 16px; }
+  .pps [hidden] { display: none; }
+  .pps h3 { font-size: 16px; margin: 0 0 8px; }
+  .pps-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .pps label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .pps input:not([type="file"]), .pps select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .pps button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .pps-scroll { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+  .pps-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .pps-tbl th, .pps-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .pps-help, .pps-msg, .pps-sum { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .pps-err { color: #b00020; font-size: 14px; margin: 6px 0; min-height: 1em; }
+  .pps-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+
+<script>
+  import { SIZES, toPoints, displaySize, targetSize, placePage, describe, type Mode, type Orient } from '../../lib/gaps/pdf-page-size';
+  const root = document.querySelector('.pps') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let bytes: Uint8Array | null = null, name = 'document', out: Uint8Array | null = null;
+  const unit = () => el('unit').value as 'mm' | 'in';
+  const target = () => (el('size').value === 'custom' ? { w: toPoints(+el('cw').value || 0, unit()), h: toPoints(+el('ch').value || 0, unit()) } : SIZES[el('size').value]);
+  const loadDoc = async () => { const { PDFDocument } = await import('pdf-lib'); return PDFDocument.load(bytes!); };
+  el('size').addEventListener('change', () => ((root.querySelector('[data-c]') as HTMLElement).hidden = el('size').value !== 'custom'));
+  root.addEventListener('input', () => { out = null; (q('pps-dl') as HTMLElement).hidden = true; });
+  el('file').addEventListener('change', async () => {
+    const f = el('file').files?.[0]; if (!f) return; q('pps-err').textContent = ''; q('pps-msg').textContent = ''; out = null; (q('pps-dl') as HTMLElement).hidden = true;
+    try {
+      bytes = new Uint8Array(await f.arrayBuffer()); name = f.name.replace(/\.pdf$/i, '') || 'document';
+      const doc = await loadDoc(), tb = q('pps-tbl').querySelector('tbody')!; tb.innerHTML = '';
+      const counts = new Map<string, number>();
+      doc.getPages().forEach((p, i) => {
+        const b = p.getCropBox(), rot = p.getRotation().angle, d = displaySize(b.width, b.height, rot), tr = document.createElement('tr');
+        const desc = describe(d.w, d.h); counts.set(desc, (counts.get(desc) || 0) + 1);
+        for (const t of [String(i + 1), desc, rot ? rot + ' degrees' : 'no']) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+        tb.append(tr);
+      });
+      q('pps-sum').textContent = `${doc.getPageCount()} pages. ` + (counts.size > 1 ? `${counts.size} different sizes.` : 'All the same size.');
+      root.querySelectorAll('[data-r]').forEach((n) => ((n as HTMLElement).hidden = false));
+    } catch { q('pps-err').textContent = 'That PDF could not be opened. It may be damaged or locked with a password.'; bytes = null; }
+  });
+  q('pps-go').addEventListener('click', async () => {
+    if (!bytes) return; q('pps-err').textContent = ''; const t = target();
+    if (!(t.w >= 72 && t.h >= 72)) { q('pps-err').textContent = 'Type a custom width and height of at least 25 mm (1 inch).'; return; }
+    const m = { t: toPoints(+el('mt').value || 0, unit()), r: toPoints(+el('mr').value || 0, unit()), b: toPoints(+el('mb').value || 0, unit()), l: toPoints(+el('ml').value || 0, unit()) };
+    q('pps-msg').textContent = 'Working...';
+    try {
+      const { PDFDocument, degrees, pushGraphicsState, popGraphicsState, rectangle, clip, endPath } = await import('pdf-lib');
+      const src = await loadDoc(), dst = await PDFDocument.create(), pages = src.getPages();
+      for (const p of pages) {
+        const b = p.getCropBox(), rot = p.getRotation().angle, sh = displaySize(b.width, b.height, rot), ts = targetSize(t, sh.w, sh.h, el('orient').value as Orient);
+        if (m.l + m.r >= ts.w || m.t + m.b >= ts.h) throw new Error('The margins are bigger than the page. Make them smaller.');
+        const pl = placePage(b.width, b.height, rot, ts.w, ts.h, m, el('mode').value as Mode);
+        const emb = await dst.embedPage(p, { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height });
+        const np = dst.addPage([ts.w, ts.h]);
+        np.pushOperators(pushGraphicsState(), rectangle(pl.clip.x, pl.clip.y, pl.clip.w, pl.clip.h), clip(), endPath());
+        np.drawPage(emb, { x: pl.x, y: pl.y, xScale: pl.scale, yScale: pl.scale, rotate: degrees(pl.rotate) });
+        np.pushOperators(popGraphicsState());
+      }
+      out = await dst.save(); (q('pps-dl') as HTMLElement).hidden = false;
+      q('pps-msg').textContent = `Done: ${pages.length} page${pages.length === 1 ? '' : 's'}, ${(out.length / 1024).toFixed(0)} KB. Press Download PDF.`;
+    } catch (e) { q('pps-msg').textContent = ''; q('pps-err').textContent = (e as Error).message || 'Something went wrong making the PDF.'; }
+  });
+  q('pps-dl').addEventListener('click', () => {
+    if (!out) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out], { type: 'application/pdf' }));
+    a.download = `${name}-${el('size').value}.pdf`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+</script>

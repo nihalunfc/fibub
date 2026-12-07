@@ -1,0 +1,16 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/rice-scoring.ts';
+const A = { name: 'Search', reach: 2000, impact: 2, conf: 80, effort: 4, ease: 6 };
+const B = { name: 'Dark mode', reach: 500, impact: 1, conf: 100, effort: 1, ease: 9 };
+const C = { name: 'API, v2', reach: 1000, impact: 3, conf: 50, effort: 0, ease: 3 };
+near(L.score(A, 'rice'), 800, 1e-9, 'RICE A');
+near(L.score(B, 'rice'), 500, 1e-9, 'RICE B');
+ok(Number.isNaN(L.score(C, 'rice')), 'effort 0 is unscorable');
+near(L.score(A, 'ice'), 9.6, 1e-9, 'ICE A');
+const r = L.rank([B, C, A], 'rice');
+eq(r.map((x) => x.rank), [2, 0, 1], 'ranks');
+eq(L.sortBy(r, 'score', -1).map((x) => x.idea.name), ['Search', 'Dark mode', 'API, v2'], 'sort by score');
+eq(L.sortBy(r, 'name', 1).map((x) => x.idea.name), ['API, v2', 'Dark mode', 'Search'], 'sort by name');
+const csv = L.toCsv(L.sortBy(r, 'score', -1), 'rice').split('\n');
+eq(csv[1], '1,Search,2000,2,80,4,800', 'csv row');
+eq(csv[3], ',"API, v2",1000,3,50,0,', 'csv quoting');

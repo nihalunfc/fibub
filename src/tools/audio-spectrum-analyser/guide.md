@@ -56,6 +56,8 @@ Press **Try a test sound**: a made-up 2-second sound at 44.1 kHz with a 1 kHz to
 
 ## FAQ
 
+**Two close tones still show as one peak. Why?** Separating two tones Δf apart needs a window of roughly 5/Δf seconds, not simply a bin spacing finer than Δf: a Hann window spreads each tone over about two bins, so the pair has to sit some five bins apart before two tops appear. The largest FFT size here is 16,384, which at 44.1 kHz is a window of 0.37 s, so anything closer than about 5 Hz cannot be separated from a CD-rate recording however fine the bins look. A worked case: two partials of a singing bowl 1.7 Hz apart stay merged at 65,536 points (0.67 Hz bins) and only split at 131,072 points, a 2.97-second window. Worse, the single peak the page reports for an unresolved pair moves with the FFT size and with where the recording happens to start, by a few cents, so treat it as one measurement of the pair's middle rather than of either tone. For low-frequency work (bowls, bells, gongs, machinery) resample the file down to 4 or 8 kHz first: the same 16,384 points then cover 2 to 4 seconds.
+
 **Is my sound recorded or sent anywhere?** No. The microphone samples go straight into the analysis in this page and are discarded; nothing is saved or uploaded, and the page works offline.
 
 **Why does the browser say the microphone is switched off for this site?** The site can block the microphone for all pages. You can still open an audio file.

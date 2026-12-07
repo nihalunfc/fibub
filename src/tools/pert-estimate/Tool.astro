@@ -1,0 +1,99 @@
+---
+// #T1425 PERT estimate. Maths in src/lib/gaps/pert-estimate.ts.
+---
+<div class="tool-ui pe">
+  <section class="panel">
+    <div class="pe-row">
+      <label>Method
+        <select class="pe-method"><option value="pert">PERT (most likely counts 4 times)</option><option value="triangular">Triangular (all three count the same)</option></select>
+      </label>
+      <label>Unit of time <input class="pe-unit" value="days" maxlength="12" /></label>
+    </div>
+    <p class="pe-help">For each task give a best case (optimistic), a usual case (most likely) and a bad case (pessimistic). Optimistic must not be more than most likely, and most likely not more than pessimistic.</p>
+    <div class="pe-scroll"><table class="pe-tbl">
+      <thead><tr><th>Task</th><th>Optimistic</th><th>Most likely</th><th>Pessimistic</th><th>Expected</th><th>Std dev</th><th></th></tr></thead>
+      <tbody class="pe-body"></tbody>
+    </table></div>
+    <div class="pe-btns"><button type="button" class="pe-add">Add a task</button><button type="button" class="pe-copy">Copy results</button></div>
+  </section>
+  <section class="panel pe-res" aria-live="polite">
+    <p class="pe-big pe-total"></p>
+    <p class="pe-line pe-pcts"></p>
+    <label>Deadline (total time you have) <input class="pe-dead" inputmode="decimal" value="" placeholder="for example 30" /></label>
+    <p class="pe-big pe-chance"></p>
+    <p class="pe-help pe-note"></p>
+  </section>
+  <p class="pe-fine">The total assumes the tasks are done one after another and are independent, and that the total follows a normal bell curve. It is a planning aid, not a promise. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pe { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pe .panel { padding: 16px; display: grid; gap: 10px; }
+  .pe label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pe input, .pe select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pe input:focus, .pe select:focus { border-color: var(--accent); outline: none; }
+  .pe-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .pe-help, .pe-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .pe-big { font-size: 20px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .pe-line { margin: 0; overflow-wrap: anywhere; }
+  .pe-scroll { overflow-x: auto; }
+  .pe-tbl { border-collapse: collapse; font-size: 14px; min-width: 560px; width: 100%; }
+  .pe-tbl th { text-align: left; padding: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .pe-tbl td { padding: 3px; vertical-align: middle; }
+  .pe-tbl td input { min-width: 64px; }
+  .pe-tbl tr.pe-err input { border-color: #b00020; }
+  .pe-out { white-space: nowrap; padding: 0 6px; }
+  .pe button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pe-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import { estimate, project, rowOk, chanceBy, percentile, type Row, type Method } from '../../lib/gaps/pert-estimate';
+  const root = document.querySelector('.pe') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const body = q('pe-body');
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const f = (x: number) => (+x.toFixed(2)).toString();
+  let text = '';
+
+  const addRow = (name: string, o: string, m: string, p: string) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td><input class="pe-n" aria-label="Task name" /></td><td><input class="pe-o" inputmode="decimal" aria-label="Optimistic" /></td><td><input class="pe-m" inputmode="decimal" aria-label="Most likely" /></td><td><input class="pe-p" inputmode="decimal" aria-label="Pessimistic" /></td><td class="pe-out pe-e"></td><td class="pe-out pe-s"></td><td><button type="button" class="pe-x" aria-label="Remove this task">x</button></td>';
+    (tr.querySelector('.pe-n') as HTMLInputElement).value = name;
+    (tr.querySelector('.pe-o') as HTMLInputElement).value = o;
+    (tr.querySelector('.pe-m') as HTMLInputElement).value = m;
+    (tr.querySelector('.pe-p') as HTMLInputElement).value = p;
+    body.appendChild(tr);
+  };
+
+  const calc = () => {
+    const method = q<HTMLSelectElement>('pe-method').value as Method;
+    const unit = q<HTMLInputElement>('pe-unit').value.trim() || 'units';
+    const rows: Row[] = [];
+    body.querySelectorAll('tr').forEach((tr, i) => {
+      const g = (c: string) => (tr.querySelector(c) as HTMLInputElement).value;
+      const r: Row = { name: g('.pe-n') || `Task ${i + 1}`, o: num(g('.pe-o')), m: num(g('.pe-m')), p: num(g('.pe-p')) };
+      const good = rowOk(r), empty = [r.o, r.m, r.p].every(Number.isNaN);
+      tr.classList.toggle('pe-err', !good && !empty);
+      if (good) { const e = estimate(r, method); (tr.querySelector('.pe-e') as HTMLElement).textContent = f(e.mean); (tr.querySelector('.pe-s') as HTMLElement).textContent = f(e.sd); rows.push(r); }
+      else { (tr.querySelector('.pe-e') as HTMLElement).textContent = '-'; (tr.querySelector('.pe-s') as HTMLElement).textContent = '-'; if (!empty) rows.push(r); }
+    });
+    const pr = project(rows, method);
+    const note = q('pe-note'), chance = q('pe-chance');
+    if (pr.n === 0) { q('pe-total').textContent = 'Fill in at least one task.'; q('pe-pcts').textContent = ''; chance.textContent = ''; note.textContent = ''; text = ''; return; }
+    q('pe-total').textContent = `Expected total: ${f(pr.mean)} ${unit} (std dev ${f(pr.sd)})`;
+    const P = (p: number) => f(percentile(pr.mean, pr.sd, p));
+    q('pe-pcts').textContent = `P50 ${P(0.5)}, P80 ${P(0.8)}, P90 ${P(0.9)} ${unit}. P80 means you finish by then 4 times out of 5.`;
+    const d = num(q<HTMLInputElement>('pe-dead').value);
+    chance.textContent = Number.isFinite(d) ? `Chance of finishing within ${f(d)} ${unit}: ${Math.round(chanceBy(pr.mean, pr.sd, d) * 1000) / 10}%` : '';
+    note.textContent = pr.bad ? `${pr.bad} task${pr.bad > 1 ? 's' : ''} left out of the total: check that optimistic ≤ most likely ≤ pessimistic.` : '';
+    text = [`Method: ${method === 'pert' ? 'PERT' : 'Triangular'}`, ...rows.filter(rowOk).map((r) => { const e = estimate(r, method); return `${r.name}: ${r.o} / ${r.m} / ${r.p} -> expected ${f(e.mean)}, sd ${f(e.sd)}`; }), `Total: ${f(pr.mean)} ${unit}, sd ${f(pr.sd)}`, q('pe-pcts').textContent, chance.textContent].filter(Boolean).join('\n');
+  };
+  root.addEventListener('input', calc);
+  q('pe-add').addEventListener('click', () => { addRow('', '', '', ''); calc(); });
+  body.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('pe-x') && body.children.length > 1) { t.closest('tr')!.remove(); calc(); } });
+  q('pe-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy results'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  addRow('Design', '2', '5', '14'); addRow('Build', '4', '6', '8');
+  q<HTMLInputElement>('pe-dead').value = '14';
+  calc();
+</script>

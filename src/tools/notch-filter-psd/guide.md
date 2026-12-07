@@ -63,6 +63,8 @@ The made-up example is 10 s at 500 Hz in µV: a 20 µV alpha rhythm at 10 Hz, an
 
 ## FAQ
 
+**Why does delta start at 1 Hz and not 0.5 Hz?** Most clinical and research sources put delta at 0.5 to 4 Hz. The default here starts at 1 Hz because almost every amplifier applies a high-pass somewhere around 0.5 to 1 Hz, so the 0.5 to 1 Hz part of the band is usually already attenuated by an unknown amount and would make delta power depend mostly on the hardware. If you are comparing band powers with a paper, set the bands to the paper's own edges, and remember that with a one-second Welch segment delta holds only three or four frequency steps, so its power is a coarse number either way.
+
 **Does it match SciPy?** Yes. The coefficients, filtering and spectra are checked against scipy.signal.iirnotch, filtfilt (default padding) and welch (Hann, half overlap, constant detrend).
 
 **How is the line-noise power measured?** As the band power within ±1 Hz or ±2 frequency steps (whichever is wider) of each notch frequency, before and after. The Hann window spreads a pure tone over about two steps each side, so this catches nearly all of it: 463 µV² in the example against 468 µV² for the two sine waves. With coarse steps (short segments, high sample rates) the window gets wide and also catches your signal, so pick a longer Welch segment.

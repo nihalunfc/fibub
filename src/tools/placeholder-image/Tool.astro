@@ -1,0 +1,102 @@
+---
+// #T1442 Placeholder image. Maths: src/lib/gaps/placeholder-image.ts
+import { PRESETS } from '../../lib/gaps/placeholder-image';
+const groups = [...new Set(PRESETS.map((p) => p.group))];
+---
+<div class="tool-ui pi">
+  <section class="panel">
+    <div class="pi-row">
+      <label>Width (px) <input data-k="w" type="number" inputmode="numeric" min="1" max="8000" value="800" /></label>
+      <label>Height (px) <input data-k="h" type="number" inputmode="numeric" min="1" max="8000" value="600" /></label>
+      <label>Preset size
+        <select data-k="preset"><option value="">Choose a preset</option>
+          {groups.map((g) => <optgroup label={g}>{PRESETS.filter((p) => p.group === g).map((p) => <option value={p.w + 'x' + p.h}>{p.name} ({p.w} x {p.h})</option>)}</optgroup>)}
+        </select>
+      </label>
+    </div>
+    <div class="pi-row">
+      <label>Background <input data-k="bg" type="color" value="#cccccc" /></label>
+      <label>Text colour <input data-k="fg" type="color" value="#333333" /></label>
+      <label>Text <textarea data-k="text" rows="2" placeholder="Empty shows the size, such as 800 x 600"></textarea></label>
+      <label class="pi-ck"><input type="checkbox" data-k="auto" checked /> Font size: auto</label>
+      <label>Font size (px) <input data-k="font" type="number" inputmode="numeric" min="6" max="2000" value="64" disabled /></label>
+      <label>File type
+        <select data-k="fmt"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option><option value="svg">SVG</option></select>
+      </label>
+    </div>
+    <p class="pi-help">Auto makes the text as big as fits. The data URI is always an SVG so it stays small.</p>
+    <p class="pi-warn" aria-live="polite"></p>
+  </section>
+  <section class="panel pi-res" aria-live="polite">
+    <canvas class="pi-cv" width="400" height="300" aria-label="Your placeholder image"></canvas>
+    <p class="pi-info"></p>
+    <div class="pi-btns">
+      <button type="button" class="pi-dl">Download</button>
+      <button type="button" class="pi-copy">Copy data URI</button>
+    </div>
+    <p class="pi-msg" aria-live="polite"></p>
+  </section>
+</div>
+
+<style is:inline>
+  .pi { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pi .panel { padding: 16px; }
+  .pi-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .pi label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .pi label.pi-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); min-height: 44px; }
+  .pi input:not([type="checkbox"]):not([type="color"]), .pi select, .pi textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .pi input[type="color"] { width: 100%; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .pi input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent); }
+  .pi input:focus, .pi select:focus, .pi textarea:focus { border-color: var(--accent); outline: none; }
+  .pi button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .pi-res { text-align: center; }
+  .pi-cv { max-width: 100%; height: auto; border: 1px solid var(--line); }
+  .pi-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+  .pi-info, .pi-help, .pi-msg { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .pi-warn { color: #b00020; font-size: 14px; margin: 6px 0; min-height: 1em; }
+</style>
+
+<script>
+  import { cleanSide, defaultText, autoFontSize, normHex, contrastRatio, toSvg, svgDataUri, aspect, MAX_SIDE } from '../../lib/gaps/placeholder-image';
+  const root = document.querySelector('.pi') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const cv = q('pi-cv') as HTMLCanvasElement;
+  const state = () => {
+    const w = cleanSide(el('w').value), h = cleanSide(el('h').value);
+    const text = el('text').value.trim() === '' ? defaultText(w, h) : el('text').value.replace(/\r/g, '');
+    const font = el('auto').checked ? autoFontSize(w, h, text) : Math.max(6, Math.min(2000, Math.round(+el('font').value) || 64));
+    return { w, h, text, font, bg: normHex(el('bg').value) || '#cccccc', fg: normHex(el('fg').value) || '#333333' };
+  };
+  const draw = (c: HTMLCanvasElement, s: ReturnType<typeof state>, scale = 1) => {
+    c.width = Math.round(s.w * scale); c.height = Math.round(s.h * scale);
+    const g = c.getContext('2d')!; g.fillStyle = s.bg; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = s.fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${s.font * scale}px Arial, Helvetica, sans-serif`;
+    const lines = s.text.split('\n'), lh = s.font * 1.2 * scale, top = c.height / 2 - ((lines.length - 1) * lh) / 2;
+    lines.forEach((l, i) => g.fillText(l, c.width / 2, top + i * lh));
+  };
+  const render = () => {
+    el('font').disabled = el('auto').checked;
+    const s = state(), msg = q('pi-warn');
+    if (!s.w || !s.h) { msg.textContent = `Type a width and height from 1 to ${MAX_SIDE} pixels.`; q('pi-info').textContent = ''; return; }
+    if (el('auto').checked) el('font').value = String(s.font);
+    msg.textContent = contrastRatio(s.bg, s.fg) < 3 ? 'The text and background colours are close, so the text will be hard to read.' : '';
+    const prev = Math.min(1, 400 / s.w, 400 / s.h); draw(cv, s, Math.max(prev, 1 / s.w)); cv.style.aspectRatio = `${s.w} / ${s.h}`;
+    q('pi-info').textContent = `${s.w} x ${s.h} px, ratio ${aspect(s.w, s.h)}, font ${s.font} px`;
+  };
+  el('preset').addEventListener('change', () => { const v = el('preset').value; if (v) { const [w, h] = v.split('x'); el('w').value = w; el('h').value = h; render(); } });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).dataset.k !== 'preset') render(); });
+  root.addEventListener('change', render);
+  const save = (blob: Blob, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  q('pi-dl').addEventListener('click', () => {
+    const s = state(); if (!s.w || !s.h) return; const f = el('fmt').value, name = `placeholder-${s.w}x${s.h}`;
+    if (f === 'svg') return save(new Blob([toSvg(s.w, s.h, s.bg, s.fg, s.text, s.font)], { type: 'image/svg+xml' }), name + '.svg');
+    const c = document.createElement('canvas'); draw(c, s);
+    c.toBlob((b) => { if (b) save(b, name + (f === 'jpeg' ? '.jpg' : '.' + f)); else q('pi-msg').textContent = 'Your browser could not make that file type. Try PNG.'; }, 'image/' + f, 0.92);
+  });
+  q('pi-copy').addEventListener('click', async () => {
+    const s = state(); if (!s.w || !s.h) return;
+    try { await navigator.clipboard.writeText(svgDataUri(toSvg(s.w, s.h, s.bg, s.fg, s.text, s.font))); q('pi-msg').textContent = 'Copied. Paste it into an img src or a CSS url().'; } catch { q('pi-msg').textContent = 'Your browser blocked copying. Use SVG download instead.'; }
+  });
+  render();
+</script>

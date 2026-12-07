@@ -1,0 +1,92 @@
+---
+// #T1440 List converter
+---
+<div class="tool-ui lc">
+  <section class="panel">
+    <h3>Your list</h3>
+    <label>Paste a column, a comma list, a SQL IN (...) list or a JSON array <textarea class="lc-in" rows="8" spellcheck="false" placeholder="apple&#10;banana&#10;cherry"></textarea></label>
+    <div class="lc-grid">
+      <label>It is separated by
+        <select class="lc-input"><option value="auto">Work it out</option><option value="lines">New lines</option><option value="comma">Commas</option><option value="semicolon">Semicolons</option><option value="tab">Tabs</option><option value="space">Spaces</option></select>
+      </label>
+    </div>
+    <p class="lc-help">"Work it out" spots a JSON array, a SQL list in brackets, a column or a comma list. Quoted items such as "Smith, Ann" stay in one piece.</p>
+  </section>
+  <section class="panel">
+    <h3>Tidy</h3>
+    <div class="lc-grid">
+      <label class="lc-ck"><input type="checkbox" class="lc-trim" checked /> Trim spaces around items</label>
+      <label class="lc-ck"><input type="checkbox" class="lc-blank" checked /> Remove blank items</label>
+      <label class="lc-ck"><input type="checkbox" class="lc-dedupe" /> Remove repeats</label>
+      <label class="lc-ck"><input type="checkbox" class="lc-case" /> Ignore capitals when comparing</label>
+      <label>Sort
+        <select class="lc-sort"><option value="none">Keep the order</option><option value="az">A to Z</option><option value="za">Z to A</option><option value="num">Smallest number first</option><option value="len">Shortest first</option></select>
+      </label>
+      <label>Add before each item <input class="lc-pre" spellcheck="false" /></label>
+      <label>Add after each item <input class="lc-suf" spellcheck="false" /></label>
+      <label class="lc-ck"><input type="checkbox" class="lc-freq" /> Count instead: most frequent items first</label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Output</h3>
+    <div class="lc-grid">
+      <label>Format
+        <select class="lc-format">
+          <option value="comma">Comma list: a, b, c</option><option value="quoted">Quoted list: 'a', 'b'</option><option value="sql">SQL: IN ('a', 'b')</option><option value="json">JSON array</option><option value="lines">One per line</option>
+        </select>
+      </label>
+      <label>Separator <input class="lc-sep" value=", " spellcheck="false" /></label>
+      <label>Quotes (quoted list)
+        <select class="lc-quote"><option value="single">Single '</option><option value="double">Double "</option></select>
+      </label>
+      <label class="lc-ck"><input type="checkbox" class="lc-bare" /> Leave numbers without quotes</label>
+      <label>New line after every N items <input class="lc-wrap" inputmode="numeric" value="0" /></label>
+    </div>
+    <p class="lc-help">The separator is for the comma and quoted lists. SQL doubles any single quote inside an item (it's becomes 'it''s'). Use 0 for no line breaks.</p>
+    <p class="lc-n" aria-live="polite"></p>
+    <textarea class="lc-out" rows="8" readonly spellcheck="false" aria-label="Converted list"></textarea>
+    <div class="lc-btns"><button type="button" class="lc-copy">Copy</button></div>
+    <p class="lc-err" aria-live="polite"></p>
+  </section>
+  <p class="lc-fine">Everything happens in this page; your list is never uploaded. Test SQL on a copy of your data first: this tool builds the text only and does not know your column types.</p>
+</div>
+
+<style is:inline>
+  .lc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lc .panel { padding: 16px; display: grid; gap: 10px; }
+  .lc h3 { font-size: 16px; margin: 0; }
+  .lc label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .lc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; align-items: end; }
+  .lc input:not([type="checkbox"]), .lc select, .lc textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .lc textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+  .lc input:focus, .lc select:focus, .lc textarea:focus { border-color: var(--accent); outline: none; }
+  .lc .lc-ck { display: flex; gap: 8px; align-items: center; min-height: 44px; color: var(--ink); }
+  .lc input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .lc button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .lc-help, .lc-fine, .lc-n { color: var(--muted); font-size: 13px; margin: 0; }
+  .lc-err { color: #b00020; font-size: 14px; margin: 0; min-height: 1em; }
+</style>
+
+<script>
+  import { convert, defaults } from '../../lib/gaps/list-converter';
+  import type { Opts } from '../../lib/gaps/list-converter';
+  const root = document.querySelector('.lc') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const v = (c: string) => q<HTMLInputElement>(c).value, ck = (c: string) => q<HTMLInputElement>(c).checked;
+  const run = () => {
+    const o: Opts = {
+      ...defaults, input: v('lc-input') as Opts['input'], trim: ck('lc-trim'), removeBlank: ck('lc-blank'), dedupe: ck('lc-dedupe'), ignoreCase: ck('lc-case'),
+      sort: v('lc-sort') as Opts['sort'], prefix: v('lc-pre'), suffix: v('lc-suf'), format: v('lc-format') as Opts['format'], sep: v('lc-sep'),
+      quote: v('lc-quote') as Opts['quote'], numbersBare: ck('lc-bare'), wrap: Math.max(0, parseInt(v('lc-wrap'), 10) || 0), frequent: ck('lc-freq'),
+    };
+    const err = q('lc-err'); err.textContent = '';
+    try {
+      const r = convert(v('lc-in'), o);
+      q<HTMLTextAreaElement>('lc-out').value = r.text;
+      q('lc-n').textContent = v('lc-in').trim() ? `${r.count} ${o.frequent ? 'different ' : ''}item${r.count === 1 ? '' : 's'}.` : '';
+    } catch { err.textContent = 'That text could not be read as a list. Check the "separated by" choice.'; q<HTMLTextAreaElement>('lc-out').value = ''; }
+  };
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('lc-copy').addEventListener('click', () => navigator.clipboard?.writeText(q<HTMLTextAreaElement>('lc-out').value));
+  run();
+</script>

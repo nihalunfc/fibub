@@ -1,6 +1,12 @@
 // #T1212 Board foot calculator
 export const path = '/everyday/board-foot-calculator/';
 export default async ({ page, check, BASE }) => {
+  // the maths on its own, copied from Tool.astro calc(): Najera Luna et al. (2013) pallet sawmills (blog: pallet-sawmill-durango-240-board-feet-per-cubic-metre-is-a-56-percent-yield)
+  const bfOf = (rows) => rows.reduce((s, r) => s + ((r.t * r.w * r.l) / 12) * r.q, 0), M3 = 0.00235974;
+  const near = (a, b, t) => Math.abs(a - b) <= t;
+  check(bfOf([{ t: 1, w: 12, l: 1, q: 240 }]) === 240 && near(240 * M3, 0.5663, 0.00005) && near(1000 * M3, 2.3597, 0.00005), 'board-foot-calculator: 240 bft = 0.5663 m3 (a 56.6 % yield from 1 m3 of log); 1000 bft = 2.3597 m3');
+  check(near(1000 / 4.16, 240.4, 0.05) && near((1000 * M3) / 4.16 * 100, 56.7, 0.05) && near(0.56 / M3, 237.3, 0.05), 'board-foot-calculator: 4.16 m3 per 1000 bft = 240.4 bft per m3 (56.7 %); 56 % = 237.3 bft per m3');
+  if (!page) return;
   await page.goto(`${BASE}/everyday/board-foot-calculator/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.bf .${s}`)).trim();
   check((await t('bf-tot')) === '73.33 board feet', 'board-foot-calculator: 10 x (2x4x8)/12 + 4 x (1x6x10)/12 = 73.33 bf');

@@ -1,6 +1,14 @@
 // #T1173 Cost per use
 export const path = '/money/cost-per-use-calculator/';
+// The working line from Tool.astro (read()), copied unchanged so it can be checked without a browser.
+const cpu = (p, u, w, y, r = 0, up = 0) => { const uses = u * w * y, total = p + up * y - r; return { total, uses, per: total / uses, perYear: total / y, perMonth: total / y / 12 }; };
 export default async ({ page, check, BASE }) => {
+  // the maths on its own: Potter and Beal-Stahl (2024), menstrual products Table 1 (blog: menstrual-products-cost-table-cups-28-a-year-is-one-cup-not-a-yearly-cost)
+  const near = (a, b, t) => Math.abs(a - b) <= t;
+  const pads = cpu(2420, 12, 1, 38), cup = cpu(228, 12, 1, 38), cupYear = cpu(0, 12, 1, 38, 0, 28);
+  check(pads.uses === 456 && near(pads.per, 5.307, 0.0005) && near(pads.perYear, 63.68, 0.005) && near(cup.per, 0.5, 1e-9) && near(cup.perYear, 6, 1e-9), 'cost-per-use-calculator: pads 2,420 over 456 periods -> 5.307 a period, 63.68 a year; cup 228 -> 0.500 a period, 6.00 a year');
+  check(near(cupYear.total, 1064, 1e-9) && near(cupYear.per, 2.333, 0.0005) && near(cpu(28.5, 12, 1, 4.75).per, 0.5, 1e-9), 'cost-per-use-calculator: the cup row read as 28 a year would be 1,064 over 38 years; one 28.50 cup kept 4.75 years is 0.500 a period');
+  if (!page) return;
   await page.goto(`${BASE}/money/cost-per-use-calculator/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.cu .${s}`)).trim();
   check((await t('cu-big')) === 'Cheap boots: 0.577 a use, Quality boots: 0.442 a use', 'cost-per-use-calculator: 0.577 vs 0.442 a use');
