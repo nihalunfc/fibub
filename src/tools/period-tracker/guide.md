@@ -12,10 +12,10 @@ ads: false
 order: 3136
 icon: calendar
 works: offline
-updated: 2026-12-05
+updated: 2026-12-07
 related: [ovulation-calendar, due-date-calculator, health-log, pregnancy-week-by-week]
 sources:
-  - "Cycle length is counted from the first day of one period to the first day of the next, as defined by the NHS and ACOG (nhs.uk, acog.org, checked 2026-12-05). Ovulation is taken as about 14 days before the next period, and the fertile window as the 5 days before ovulation plus the day after (about six days ending the day after ovulation), the same rule used by common fertility guidance. Prediction is fibub's own arithmetic: the average of your last 6 cycles. Estimates only; not contraception advice and not medical advice."
+  - "Cycle length is counted from the first day of one period to the first day of the next, as defined by the NHS and ACOG (nhs.uk, acog.org, checked 2026-12-05). Ovulation is taken as about 14 days before the next period, and the fertile window as the 5 days before ovulation plus ovulation day and the day after (seven days in all, ending the day after ovulation), the same rule used by common fertility guidance. Prediction is fibub's own arithmetic: the average of your last 6 cycles. Estimates only; not contraception advice and not medical advice."
 flow:
   - { icon: calendar, label: "Log start" }
   - { icon: calculator, label: "Average" }
@@ -39,7 +39,7 @@ Your dates are not sent anywhere. They stay in this browser tab and disappear wh
 
 - **Days it lasted**: the length of the bleeding, 1 to 14 days; used for the average period length.
 - **Average cycle**: the mean of your last 6 cycle lengths (start to next start). If your cycles vary by more than 7 days, the tool says the predictions are rough.
-- **Fertile window**: 5 days before the predicted ovulation day and the day after; ovulation is 14 days before the next period.
+- **Fertile window**: the 5 days before the predicted ovulation day, that day and the day after (7 days); ovulation is 14 days before the next period.
 - **Keep on this device**: off by default.
 
 ## Worked example
