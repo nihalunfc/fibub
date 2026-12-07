@@ -117,7 +117,7 @@ import Downloads from '../../components/Downloads.astro';
     const l = sel('.os-mode').value === 'lsq';
     q('.os-olab').textContent = l ? 'Residuals r1, r2, … (one formula per line); minimises ½ Σ r²' : 'Minimise f =';
     inp('.os-obj').rows = l ? 6 : 2;
-    q('.os-ohelp').innerHTML = l ? 'Each line is one residual, such as <code>y_i − a*exp(−b*t_i)</code> with the numbers typed in. Functions: exp, ln, log, sqrt, sin, cos, tan, abs, sinh, cosh, tanh, atan2, hypot, min, max; constants pi.' : 'Use + − * / ^, brackets, and exp, ln, log, sqrt, sin, cos, tan, abs, sinh, cosh, tanh, atan2, hypot, min, max; the constant pi. To maximise, minimise the negative.';
+    q('.os-ohelp').innerHTML = l ? 'Each line is one residual, such as <code>y_i − a*exp(−b*t_i)</code> with the numbers typed in. Functions: exp, ln (natural log), log (base 10), sqrt, sin, cos, tan, abs, sinh, cosh, tanh, atan2, hypot, min, max; constants pi.' : 'Use + − * / ^, brackets, and exp, ln (natural log), log (base 10), sqrt, sin, cos, tan, abs, sinh, cosh, tanh, atan2, hypot, min, max; the constant pi. To maximise, minimise the negative.';
     const m = sel('.os-m').value, multi = m === 'multi';
     root.querySelectorAll<HTMLElement>('.os-lw, .os-mw').forEach((e) => { e.hidden = !multi; });
     q('.os-mhelp').textContent = HELP[m] ?? '';

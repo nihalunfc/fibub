@@ -12,7 +12,7 @@ order: 552
 icon: orbit
 works: offline
 updated: 2026-11-09
-related: [ode-solver, period-finder, plot-maker, fractal-explorer, coupled-oscillators, cellular-automata, fourier-visualiser, population-growth-models, equation-atlas, nbody-simulator]
+related: [ode-solver, period-finder, plot-maker, fractal-explorer, coupled-oscillators, cellular-automata, fourier-visualiser, population-growth-models, equation-atlas, nbody-simulator, poincare-sections]
 sources:
   - "Methods: Lyapunov exponents of maps as the mean of ln|f′|; Benettin et al. (1980) and Shimada and Nagashima (1979) for flow spectra; period-doubling points solved from f^p(x) = x and (f^p)′(x) = −1. The systems and their classic parameter values are standard textbook mathematics."
 flow:
