@@ -12,7 +12,7 @@ order: 7
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [pendulum-analyser, moment-of-inertia, collision-calculator, wave-calculator, lagrangian-helper, standing-waves, matrix-calculator, ode-solver, fourier-visualiser]
+related: [pendulum-analyser, moment-of-inertia, collision-calculator, wave-calculator, lagrangian-helper, standing-waves, matrix-calculator, ode-solver, fourier-visualiser, kuramoto-model]
 sources:
   - "Small oscillations, the generalised eigenproblem K v = ω² M v and normal-mode superposition: standard classical mechanics. Eigenvalues by the cyclic Jacobi method (own code)."
   - "Checked against SciPy eigh for the generalised problem, the closed form ω = 2√(k/m) sin(jπ/2(N+1)) for a uniform chain, and the matrix exponential of the equations of motion (SciPy expm)."

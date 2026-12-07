@@ -12,7 +12,7 @@ order: 1
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [huckel-mo-calculator, diatomic-spectroscopy, plot-maker, wave-packet, perturbation-theory, hydrogen-orbitals, quantum-dot-size]
+related: [huckel-mo-calculator, diatomic-spectroscopy, plot-maker, wave-packet, perturbation-theory, hydrogen-orbitals, quantum-dot-size, quantum-dynamics, schrodinger-2d]
 sources:
   - "Finite-difference (three-point) discretisation of the Schrödinger equation and the analytic levels of the infinite well, harmonic oscillator, finite square well, Morse, linear (Airy) and Pöschl–Teller potentials: standard textbook results, for example Griffiths, D. J., Introduction to Quantum Mechanics, and Flügge, S., Practical Quantum Mechanics."
   - "Airy function zeros: asymptotic start from Abramowitz and Stegun (1964) 10.4.105, refined numerically. ħc and the electron rest energy: CODATA 2018 values, rounded."

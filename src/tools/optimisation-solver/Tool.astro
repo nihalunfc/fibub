@@ -1,0 +1,283 @@
+---
+// #T1306 Optimisation solver: minimise a formula with bounds and constraints, in the browser.
+// Maths in src/lib/sci/optimisation-solver.ts. Nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax osv">
+  <div class="ax-card">
+    <h2>Problem</h2>
+    <div class="ax-grid">
+      <label>Example <select class="os-pre">
+        <option value="rosen">Rosenbrock valley</option>
+        <option value="himmel">Himmelblau: four minima (multi-start)</option>
+        <option value="con">Constrained: circle and line</option>
+        <option value="lag">Lagrange multiplier example</option>
+        <option value="box">Box design: least surface for a volume</option>
+        <option value="lsq">Least squares: fit an exponential</option>
+        <option value="rosenlsq">Least squares: Rosenbrock residuals</option>
+      </select></label>
+      <label>Kind of problem <select class="os-mode"><option value="min">Minimise f(x1, …) (one formula)</option><option value="lsq">Least squares (one residual per line)</option></select></label>
+    </div>
+    <label style="margin-top:10px"><span class="os-olab">Minimise f =</span> <textarea class="os-obj" rows="2" spellcheck="false" autocomplete="off"></textarea></label>
+    <p class="ax-help os-ohelp"></p>
+    <h3>Variables</h3>
+    <div class="ax-scroll"><table class="os-vt"><thead><tr><th>Variable</th><th class="r">Start</th><th class="r">Lower bound</th><th class="r">Upper bound</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">Leave a bound empty for no bound. The variables are the names in your formula (up to 12).</p>
+    <label style="margin-top:10px">Constraints (one per line)<textarea class="os-con" rows="3" spellcheck="false" autocomplete="off" placeholder="x + y <= 4&#10;x^2 + y^2 = 1"></textarea></label>
+    <p class="ax-help">Use <code>&lt;=</code>, <code>&gt;=</code> or <code>=</code>, with formulas on both sides. Anything after # is a comment.</p>
+    <p class="ax-err os-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Method</h2>
+    <div class="ax-grid">
+      <label>Method <select class="os-m">
+        <option value="nelder-mead">Nelder-Mead (no gradient)</option>
+        <option value="bfgs">BFGS (quasi-Newton)</option>
+        <option value="cg">Conjugate gradient (Polak-Ribière)</option>
+        <option value="lbfgsb">L-BFGS-B style (bounds)</option>
+        <option value="lm">Levenberg-Marquardt (residuals)</option>
+        <option value="auglag">Augmented Lagrangian (constraints)</option>
+        <option value="multi">Multi-start (global search)</option>
+      </select></label>
+      <label class="os-lw" hidden>Local method inside <select class="os-local"><option value="bfgs">BFGS</option><option value="lbfgsb">L-BFGS-B style</option><option value="nelder-mead">Nelder-Mead</option><option value="auglag">Augmented Lagrangian</option><option value="lm">Levenberg-Marquardt</option></select></label>
+      <label class="os-mw" hidden>Random starts <input class="os-starts" inputmode="numeric" value="40" /></label>
+      <label class="os-mw" hidden>Seed <input class="os-seed" inputmode="numeric" value="7" /></label>
+      <label class="os-mw" hidden>Search range ± (no bounds) <input class="os-range" inputmode="decimal" value="5" /></label>
+      <label>Gradient tolerance <input class="os-tol" inputmode="decimal" value="1e-8" /></label>
+      <label>Max iterations <input class="os-it" inputmode="numeric" value="500" /></label>
+    </div>
+    <p class="ax-help os-mhelp"></p>
+  </div>
+
+  <div class="ax-card os-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big os-big"></p>
+    <p class="ax-help os-msg"></p>
+    <div class="ax-scroll"><table class="os-xt"></table></div>
+    <dl class="ax-facts os-facts" style="margin-top:12px"></dl>
+    <div class="os-multi" hidden><h3>Distinct minima found</h3><div class="ax-scroll"><table class="os-mt"></table></div></div>
+    <div class="os-lamw" hidden><h3>Lagrange multipliers</h3><div class="ax-scroll"><table class="os-lt"></table></div><p class="ax-help">A multiplier says how fast the best value would change if that constraint were loosened by one unit (a positive one on an inequality means it is active, pushing against the optimum).</p></div>
+    <h3>Second-order check</h3>
+    <p class="os-hess"></p>
+    <canvas class="ax-fig os-fig1" style="margin-top:12px"></canvas>
+    <p class="ax-help os-fig1help"></p>
+    <h3>Convergence</h3>
+    <canvas class="ax-fig os-fig2"></canvas>
+    <h3>Iterations</h3>
+    <div class="ax-scroll"><table class="os-it-t"></table></div>
+    <p class="ax-help os-itnote"></p>
+    <h3>How it was solved</h3>
+    <p class="ax-help os-how"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small os-copy">Copy result</button><button type="button" class="btn secondary small os-csv">Download the iterations (CSV)</button></div>
+    <p class="ax-help">Next steps: check a formula with the <a href="/science/function-grapher/">function grapher</a>, solve linear problems exactly with the <a href="/science/lp-solver/">LP solver</a>, or see the methods one step at a time in <a href="/science/numerical-methods/">numerical methods</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { compileProblem, runMethod, describeSolution, multiStart, feasible, isConstrained, type Method, type Mode, type Solution, type Compiled } from '../../lib/sci/optimisation-solver';
+  import { convergenceFigure, contourFigure } from '../../lib/sci/optimisation-solver-draw';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.osv')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Pre = { mode: Mode; obj: string; con: string; vars: [string, string, string, string][]; method: string; local?: string; starts?: number; range?: number };
+  const PRE: Record<string, Pre> = {
+    rosen: { mode: 'min', obj: '(1 - x)^2 + 100*(y - x^2)^2', con: '', vars: [['x', '-1.2', '', ''], ['y', '1', '', '']], method: 'bfgs' },
+    himmel: { mode: 'min', obj: '(x^2 + y - 11)^2 + (x + y^2 - 7)^2', con: '', vars: [['x', '0', '', ''], ['y', '0', '', '']], method: 'multi', local: 'bfgs', starts: 40, range: 5 },
+    con: { mode: 'min', obj: '(x - 3)^2 + (y - 2)^2', con: 'x^2 + y^2 <= 4\nx + 2*y <= 3.2', vars: [['x', '0.5', '0', ''], ['y', '0.5', '0', '']], method: 'auglag' },
+    lag: { mode: 'min', obj: 'x^2 + y^2', con: 'x + y = 1', vars: [['x', '0', '', ''], ['y', '0', '', '']], method: 'auglag' },
+    box: { mode: 'min', obj: '2*(x*y + y*z + x*z)', con: 'x*y*z = 1', vars: [['x', '2', '0.01', ''], ['y', '1', '0.01', ''], ['z', '0.5', '0.01', '']], method: 'auglag' },
+    lsq: { mode: 'lsq', obj: '3.05 - a*exp(-b*0)\n1.4598 - a*exp(-b*1)\n0.7598 - a*exp(-b*2)\n0.3274 - a*exp(-b*3)\n0.1924 - a*exp(-b*4)\n0.1206 - a*exp(-b*5)', con: '', vars: [['a', '1', '', ''], ['b', '0.1', '', '']], method: 'lm' },
+    rosenlsq: { mode: 'lsq', obj: '10*(y - x^2)\n1 - x', con: '', vars: [['x', '-1.2', '', ''], ['y', '1', '', '']], method: 'lm' },
+  };
+  const HELP: Record<string, string> = {
+    'nelder-mead': 'Nelder-Mead moves a simplex (a triangle in 2D) downhill using only function values. Slow but forgiving; handles bounds by clipping. No gradient needed.',
+    bfgs: 'BFGS builds an approximation of the inverse Hessian from successive gradients and takes quasi-Newton steps with a Wolfe line search (as scipy.optimize.minimize BFGS). No bounds.',
+    cg: 'Nonlinear conjugate gradient with the Polak-Ribière-plus update and a Wolfe line search. Needs little memory; no bounds.',
+    lbfgsb: 'A projected limited-memory BFGS for box bounds (written for this page; not the original Fortran L-BFGS-B, but it uses the same idea: free variables move by L-BFGS, those at a bound stay put).',
+    lm: 'Levenberg-Marquardt for sums of squares: a blend of Gauss-Newton and gradient descent, steered by a damping value. Use it with "Least squares" and one residual per line.',
+    auglag: 'Augmented Lagrangian (not SLSQP): the constraints are folded into the objective with multipliers and a penalty, solved with BFGS, and the multipliers are updated until the constraints hold. It reports the multipliers.',
+    multi: 'Runs the chosen local method from many seeded random starting points (inside your bounds, or the start ± the range) and groups the distinct end points. The same seed gives the same result.',
+  };
+  let rows = new Map<string, [string, string, string]>(), report: Section[] = [], figs: Figure[] = [], csvText = '', copyText = '', timer = 0;
+
+  function setPreset(id: string) {
+    const p = PRE[id];
+    sel('.os-mode').value = p.mode; inp('.os-obj').value = p.obj; inp('.os-con').value = p.con;
+    rows = new Map(p.vars.map((v) => [v[0], [v[1], v[2], v[3]] as [string, string, string]]));
+    sel('.os-m').value = p.method; if (p.local) sel('.os-local').value = p.local; if (p.starts) inp('.os-starts').value = String(p.starts); if (p.range) inp('.os-range').value = String(p.range);
+    labels(); buildVars();
+  }
+  function labels() {
+    const l = sel('.os-mode').value === 'lsq';
+    q('.os-olab').textContent = l ? 'Residuals r1, r2, … (one formula per line); minimises ½ Σ r²' : 'Minimise f =';
+    inp('.os-obj').rows = l ? 6 : 2;
+    q('.os-ohelp').innerHTML = l ? 'Each line is one residual, such as <code>y_i − a*exp(−b*t_i)</code> with the numbers typed in. Functions: exp, ln (natural log), log (base 10), sqrt, sin, cos, tan, abs, sinh, cosh, tanh, atan2, hypot, min, max; constants pi.' : 'Use + − * / ^, brackets, and exp, ln (natural log), log (base 10), sqrt, sin, cos, tan, abs, sinh, cosh, tanh, atan2, hypot, min, max; the constant pi. To maximise, minimise the negative.';
+    const m = sel('.os-m').value, multi = m === 'multi';
+    root.querySelectorAll<HTMLElement>('.os-lw, .os-mw').forEach((e) => { e.hidden = !multi; });
+    q('.os-mhelp').textContent = HELP[m] ?? '';
+  }
+  function buildVars() {
+    let names: string[] = [];
+    try { const P = compileProblem(inp('.os-obj').value, sel('.os-mode').value as Mode, '', undefined); names = P.names; } catch { try { const P = compileProblem(inp('.os-obj').value, sel('.os-mode').value as Mode, inp('.os-con').value); names = P.names; } catch { return; } }
+    const tb = q<HTMLTableElement>('.os-vt').tBodies[0];
+    const cur = Array.from(tb.rows).map((r) => r.cells[0].textContent);
+    if (cur.join() === names.join()) return;
+    tb.replaceChildren();
+    for (const n of names) {
+      if (!rows.has(n)) rows.set(n, ['1', '', '']);
+      const r = rows.get(n)!, tr = tb.insertRow(); tr.insertCell().textContent = n;
+      r.forEach((v, i) => { const c = tr.insertCell(); c.className = 'r'; const e = document.createElement('input'); e.value = v; e.inputMode = 'decimal'; e.setAttribute('aria-label', `${['Start', 'Lower bound', 'Upper bound'][i]} of ${n}`); if (i) e.placeholder = 'none'; c.append(e); });
+    }
+  }
+  const fail = (m: string) => { q('.os-err').textContent = m; q('.os-err').hidden = false; q('.os-out').hidden = true; report = []; };
+  const bound = (s: string, def: number) => { const t = s.trim().toLowerCase(); if (!t) return def; if (/^[+-]?(inf|infinity|∞)$/.test(t)) return t.startsWith('-') ? -Infinity : Infinity; return num(s); };
+
+  function solve() {
+    clearTimeout(timer);
+    const mode = sel('.os-mode').value as Mode;
+    let P: Compiled;
+    try { P = compileProblem(inp('.os-obj').value, mode, inp('.os-con').value); } catch (e) { return fail(`${(e as Error).message}.`.replace(/\.\.$/, '.')); }
+    buildVarsSafe(P.names);
+    const x0: number[] = [], lo: number[] = [], hi: number[] = [];
+    for (const [i, n] of P.names.entries()) {
+      const tr = Array.from(q<HTMLTableElement>('.os-vt').tBodies[0].rows).find((r) => r.cells[0].textContent === n);
+      const v = tr ? Array.from(tr.querySelectorAll('input')).map((e) => e.value) : ['1', '', ''];
+      const s = num(v[0]), l = bound(v[1], -Infinity), h = bound(v[2], Infinity);
+      if (!Number.isFinite(s)) return fail(`Start value of ${n}: type a number.`);
+      if (Number.isNaN(l) || Number.isNaN(h)) return fail(`Bounds of ${n}: type a number or leave it empty.`);
+      if (l > h) return fail(`Bounds of ${n}: the lower bound is above the upper bound.`);
+      if (s < l || s > h) { /* start clipped into the bounds by the solvers that need it */ }
+      rows.set(n, [v[0], v[1], v[2]]); x0.push(Math.min(h, Math.max(l, s))); lo.push(l); hi.push(h); void i;
+    }
+    const gtol = num(inp('.os-tol').value), maxIter = Math.round(num(inp('.os-it').value));
+    if (!(gtol > 0)) return fail('Gradient tolerance: type a small positive number, like 1e-8.');
+    if (!(maxIter >= 1 && maxIter <= 100000)) return fail('Max iterations must be between 1 and 100,000.');
+    const method = sel('.os-m').value;
+    const multi = method === 'multi', local = (multi ? sel('.os-local').value : method) as Method;
+    const t0 = performance.now();
+    let sol: Solution, many: ReturnType<typeof multiStart> | null = null;
+    try {
+      if (multi) {
+        const starts = Math.round(num(inp('.os-starts').value)), seed = Math.round(num(inp('.os-seed').value)), range = num(inp('.os-range').value);
+        if (!(starts >= 2 && starts <= 500)) return fail('Random starts: between 2 and 500.');
+        if (!Number.isFinite(seed)) return fail('Seed: type a whole number.');
+        if (!(range > 0)) return fail('Search range: type a number above 0.');
+        many = multiStart(P, local, x0, lo, hi, starts, seed, range, { gtol, maxIter });
+        if (!many.best) return fail('No search converged. Try another local method, a wider range or more starts.');
+        sol = many.best.sol;
+        // Replay the best one with a history for the path.
+        const rerun = runMethod(P, local, many.best.x, lo, hi, { gtol, maxIter });
+        sol = describeSolution(P, local, { ...rerun, x: many.best.x, f: many.best.f }, lo, hi);
+      } else {
+        const r = runMethod(P, local, x0, lo, hi, { gtol, maxIter });
+        sol = describeSolution(P, local, r, lo, hi);
+      }
+    } catch (e) { return fail((e as Error).message); }
+    if (sol.x.some((v) => !Number.isFinite(v)) || !Number.isFinite(sol.f)) return fail('The search left the region where the formula is a number (for example a log of a negative value). Try another start or add bounds.');
+    q('.os-err').hidden = true; q('.os-out').hidden = false;
+    show(P, sol, many, x0, lo, hi, local, multi, performance.now() - t0);
+  }
+  function buildVarsSafe(names: string[]) { const cur = Array.from(q<HTMLTableElement>('.os-vt').tBodies[0].rows).map((r) => r.cells[0].textContent); if (cur.join() !== names.join()) { for (const n of names) if (!rows.has(n)) rows.set(n, ['1', '', '']); buildVars(); } }
+
+  const cell = (t: string, cls = '') => { const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; return td; };
+  function table(el: HTMLTableElement, head: string[], body: string[][]) {
+    el.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; el.tHead!.rows[0].append(th); });
+    body.forEach((rw) => { const tr = el.tBodies[0].insertRow(); rw.forEach((c, j) => tr.append(cell(c, j ? 'r' : ''))); });
+  }
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; dd.append(e); } return d; };
+  const NAMES: Record<string, string> = { 'nelder-mead': 'Nelder-Mead', bfgs: 'BFGS', cg: 'conjugate gradient', lbfgsb: 'L-BFGS-B style', lm: 'Levenberg-Marquardt', auglag: 'augmented Lagrangian' };
+
+  function show(P: Compiled, s: Solution, many: ReturnType<typeof multiStart> | null, x0: number[], lo: number[], hi: number[], local: string, multi: boolean, ms: number) {
+    const n = P.n, names = P.names, cons = isConstrained(P);
+    q('.os-big').textContent = `${names.map((v, i) => `${v} = ${sig(s.x[i], 6)}`).join(',  ')};  ${P.mode === 'lsq' ? 'cost ½Σr²' : 'f'} = ${sig(s.f, 8)}`;
+    q('.os-msg').textContent = `${s.converged ? 'Converged' : 'Did not fully converge'}: ${s.message}`;
+    const xrows = names.map((v, i) => [v, sig(s.x[i], 8), sig(x0[i], 5), Number.isFinite(lo[i]) ? sig(lo[i], 5) : '–', Number.isFinite(hi[i]) ? sig(hi[i], 5) : '–', s.activeBounds.find((b) => b.startsWith(v + ' ')) ? 'at a bound' : '']);
+    table(q<HTMLTableElement>('.os-xt'), ['Variable', 'Optimum', 'Start', 'Lower', 'Upper', ''], xrows);
+    const gradHere = P.grad(s.x), gn = Math.sqrt(gradHere.reduce((a, b) => a + b * b, 0));
+    const facts = [
+      fact(P.mode === 'lsq' ? 'Cost ½ Σ r²' : 'Objective f', sig(s.f, 8)),
+      fact('Gradient size ‖∇f‖', sig(gn, 3), cons ? 'not zero at a constrained optimum' : 'near 0 at a stationary point'),
+      ...(cons || lo.some(Number.isFinite) || hi.some(Number.isFinite) ? [fact('Largest constraint violation', s.maxViolation > 0 ? sig(s.maxViolation, 3) : '0', 'how far the worst constraint or bound is broken')] : []),
+      ...(s.lambda ? [fact('Stationarity ‖∇f − Σλ∇c‖', sig(s.gradNorm, 3), 'near 0 at a KKT point')] : []),
+      fact('Iterations', String(s.iterations), `${multi ? 'for the best run; ' : ''}${s.nfev} function evaluations`),
+      fact('Method', multi ? `multi-start with ${NAMES[local]}` : NAMES[local], P.symbolic ? 'exact (symbolic) gradients' : 'finite-difference gradients'),
+      fact('Time', `${sig(ms, 3)} ms`),
+    ];
+    q('.os-facts').replaceChildren(...facts);
+    // multi-start table
+    q('.os-multi').hidden = !many;
+    if (many) table(q<HTMLTableElement>('.os-mt'), ['#', ...names, 'f', 'Found by'], many.minima.map((m, i) => [String(i + 1), ...m.x.map((v) => sig(v, 6)), sig(m.f, 6), `${m.count} of ${many.starts}`]));
+    // multipliers
+    const lam = s.lambda;
+    q('.os-lamw').hidden = !lam;
+    if (lam) {
+      const lr: string[][] = [];
+      P.eq.text.forEach((t, k) => lr.push([t, 'equality', sig(lam.eq[k], 6), sig(s.eqViol[k], 3)]));
+      P.ineq.text.forEach((t, k) => lr.push([t, 'inequality', sig(lam.ineq[k], 6), sig(s.ineqValues[k], 3)]));
+      names.forEach((v, i) => { if (lam.lo[i] > 1e-9) lr.push([`${v} ≥ ${sig(lo[i], 5)}`, 'lower bound', sig(lam.lo[i], 6), sig(s.x[i] - lo[i], 3)]); if (lam.hi[i] > 1e-9) lr.push([`${v} ≤ ${sig(hi[i], 5)}`, 'upper bound', sig(lam.hi[i], 6), sig(hi[i] - s.x[i], 3)]); });
+      table(q<HTMLTableElement>('.os-lt'), ['Constraint', 'Kind', 'Multiplier λ', 'Residual (equality: h; others: slack)'], lr);
+    }
+    // Hessian
+    const kindText: Record<string, string> = { minimum: 'a local minimum: all curvatures are positive', saddle: 'a saddle point: some curvature is negative, so a lower value lies in that direction', maximum: 'a local maximum: all curvatures are negative', flat: 'flat in some direction (a zero curvature): the minimum is not strict, or the test is inconclusive', unknown: 'not available (the Hessian is not a number here)' };
+    const ev = s.reducedEig ?? s.hessEig;
+    q('.os-hess').textContent = `${s.reducedEig ? 'On the directions the active constraints and bounds allow, the Hessian of the Lagrangian has eigenvalues' : 'The Hessian of f has eigenvalues'} ${ev.length ? ev.map((v) => sig(v, 4)).join(', ') : '(none: the constraints fix every direction)'}: ${kindText[s.kind]}.`;
+    // figures
+    figs = []; const c1 = convergenceFigure(s.history);
+    const secs: Section[] = [{ title: q('.os-big').textContent!, text: [q('.os-msg').textContent!, `${P.mode === 'lsq' ? 'Residuals' : 'Minimise'}: ${inp('.os-obj').value.replace(/\n/g, ' ; ')}${cons ? `; constraints: ${[...P.eq.text, ...P.ineq.text].join(' ; ')}` : ''}`], table: { head: ['Variable', 'Optimum', 'Start'], rows: xrows.map((r) => r.slice(0, 3)), align: ['l', 'r', 'r'] }, facts: facts.map((f) => [f.querySelector('dt')!.textContent!, f.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), note: q('.os-hess').textContent! }];
+    const c0 = q<HTMLCanvasElement>('.os-fig1'); c0.hidden = n !== 2; q('.os-fig1help').textContent = '';
+    if (n === 2) {
+      const pts = (s.history.length > 1 ? s.history.map((h) => h.x) : [x0]).map((x) => [x[0], x[1]] as [number, number]);
+      const all = [...pts, [s.x[0], s.x[1]] as [number, number], [x0[0], x0[1]] as [number, number], ...(many ? many.minima.map((m) => [m.x[0], m.x[1]] as [number, number]) : [])];
+      const rng = (k: number, l: number, h: number): [number, number] => {
+        let a = Math.min(...all.map((p) => p[k])), b = Math.max(...all.map((p) => p[k]));
+        const pad = (b - a) * 0.35 || Math.abs(a) * 0.3 || 1; a -= pad; b += pad;
+        if (Number.isFinite(l) && Number.isFinite(h)) { a = l - 0.03 * (h - l); b = h + 0.03 * (h - l); } else { if (Number.isFinite(l)) a = Math.max(a, l - 0.02 * (b - a)); if (Number.isFinite(h)) b = Math.min(b, h + 0.02 * (b - a)); }
+        return [a, b];
+      };
+      const fig = contourFigure({ names: [names[0], names[1]], f: (a, b) => P.f([a, b]), ok: (a, b) => feasible(P, [a, b], lo, hi), path: pts, optimum: [s.x[0], s.x[1]], minima: many?.minima.map((m) => [m.x[0], m.x[1]] as [number, number]), start: [x0[0], x0[1]], xr: rng(0, lo[0], hi[0]), yr: rng(1, lo[1], hi[1]), constrained: cons || lo.some(Number.isFinite) || hi.some(Number.isFinite) });
+      paint(c0, fig); figs.push(fig); secs.push({ title: 'Contour map and search path', figure: fig });
+      q('.os-fig1help').textContent = `Thin lines are contours of the objective (equal values). ${cons ? 'Grey shading is outside the feasible region. ' : ''}The orange line is the search path, the square the start, the cross the optimum.`;
+    }
+    q('.os-fig2').hidden = !c1; if (c1) { paint(q<HTMLCanvasElement>('.os-fig2'), c1); figs.push(c1); secs.push({ title: 'Convergence', figure: c1 }); }
+    // iterations table
+    const H = s.history, show_ = H.length <= 22 ? H : [...H.slice(0, 12), ...H.slice(-8)];
+    table(q<HTMLTableElement>('.os-it-t'), ['Iteration', 'f', 'Gradient size', ...names], show_.map((h) => [String(h.iter), sig(h.f, 8), Number.isFinite(h.g) ? sig(h.g, 3) : '–', ...h.x.map((v) => sig(v, 6))]));
+    q('.os-itnote').textContent = H.length > 22 ? `Showing the first 12 and last 8 of ${H.length} iterations; the CSV has them all.` : H.length ? '' : 'Multi-start keeps no per-iteration record for the runs.';
+    // how
+    const g = P.gradText ? ` The gradient used is exact: ∂f/∂${names[0]} = ${P.gradText[0]}${P.gradText.length > 1 ? ', and so on for each variable' : ''}.` : P.symbolic ? ' Gradients are exact (symbolic).' : ' Some function in the formula has no symbolic derivative here (min, max), so gradients are central finite differences.';
+    q('.os-how').textContent = `${HELP[local]}${g}`;
+    // outputs
+    csvText = csv([['iteration', 'f', 'gradient_size', ...names], ...H.map((h) => [h.iter, h.f, Number.isFinite(h.g) ? h.g : '', ...h.x])]);
+    copyText = `${NAMES[local]}${multi ? ' (multi-start)' : ''}: ${names.map((v, i) => `${v} = ${sig(s.x[i], 8)}`).join(', ')}; f = ${sig(s.f, 10)}; ‖∇f‖ = ${sig(gn, 3)}; max violation ${sig(s.maxViolation, 3)}; ${s.iterations} iterations.${lam ? ` Multipliers: ${[...lam.eq, ...lam.ineq].map((v) => sig(v, 6)).join(', ')}.` : ''} Hessian eigenvalues ${ev.map((v) => sig(v, 4)).join(', ')} (${s.kind}).`;
+    report = secs;
+  }
+
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(solve, 350); };
+  sel('.os-pre').addEventListener('change', () => { setPreset(sel('.os-pre').value); solve(); });
+  sel('.os-mode').addEventListener('change', () => { labels(); buildVars(); if (sel('.os-mode').value === 'lsq' && sel('.os-m').value !== 'multi' && sel('.os-m').value !== 'auglag') sel('.os-m').value = 'lm'; labels(); schedule(); });
+  sel('.os-m').addEventListener('change', () => { labels(); schedule(); });
+  inp('.os-obj').addEventListener('input', () => { buildVars(); schedule(); }); inp('.os-con').addEventListener('input', () => { buildVars(); schedule(); });
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.closest('.os-vt') || t.matches('.os-tol, .os-it, .os-starts, .os-seed, .os-range')) schedule(); });
+  sel('.os-local').addEventListener('change', schedule);
+  q('.os-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'optimisation-iterations.csv', 'text/csv'));
+  q('.os-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.os-copy').textContent = 'Copied'; } catch { q('.os-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.os-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { if (!q('.os-out').hidden) { const c = [q<HTMLCanvasElement>('.os-fig1'), q<HTMLCanvasElement>('.os-fig2')].filter((e) => !e.hidden); figs.forEach((f, i) => { if (c[i]) paint(c[i], f); }); } });
+  setPreset('rosen'); solve();
+  wireDownloads(q('.dl'), () => ({ title: 'Optimisation result', subtitle: q('.os-big').textContent ?? '', file: 'optimisation', sections: report }));
+</script>
+
+<style is:inline>
+  .osv h3 { margin: 18px 0 8px; font-size: 15px; }
+  .osv .os-out a { color: var(--accent); }
+  .osv .os-vt input { min-width: 84px; padding: 5px 7px; }
+  .osv .os-vt td, .osv .os-vt th, .osv .os-xt td, .osv .os-mt td, .osv .os-lt td { white-space: nowrap; }
+  .osv .os-big { font-size: clamp(16px, 4vw, 22px); overflow-wrap: anywhere; }
+  .osv .os-it-t td { white-space: nowrap; }
+</style>

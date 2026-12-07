@@ -1,0 +1,333 @@
+---
+// #T1307 N-body simulator: gravity between up to 500 bodies, run in a Web Worker, shown as an animation with diagnostics.
+// Maths in src/lib/sci/nbody-simulator.ts. Nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax nbs">
+  <div class="ax-card">
+    <h2>System</h2>
+    <div class="ax-grid">
+      <label>Example <select class="nb-pre">
+        <option value="sem">Sun, Earth and Moon</option>
+        <option value="inner">Inner solar system</option>
+        <option value="fig8">Figure-eight three-body orbit</option>
+        <option value="burrau">Pythagorean (Burrau) three-body problem</option>
+        <option value="binary">Binary star with a planet</option>
+        <option value="trojan">Lagrange L4 Trojan asteroid</option>
+        <option value="plummer">Plummer sphere star cluster (200 stars)</option>
+      </select></label>
+      <label>Units <select class="nb-units"><option value="au">AU, solar masses, years (G = 4π²)</option><option value="si">SI (m, kg, s)</option><option value="nbody">N-body units (G = 1)</option></select></label>
+    </div>
+    <label style="margin-top:10px">Bodies: name, mass, x, y, z, vx, vy, vz, and (optional) the body it orbits <textarea class="nb-in" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <p class="ax-help nb-note"></p>
+    <details style="margin-top:8px"><summary>Add a body from orbital elements</summary>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Name <input class="nb-en" value="New" /></label>
+        <label>Mass <input class="nb-em" inputmode="decimal" value="0.001" /></label>
+        <label>Orbits <select class="nb-ec"></select></label>
+        <label>Semi-major axis a <input class="nb-ea" inputmode="decimal" value="2" /></label>
+        <label>Eccentricity e <input class="nb-ee" inputmode="decimal" value="0.1" /></label>
+        <label>Inclination i (°) <input class="nb-ei" inputmode="decimal" value="0" /></label>
+        <label>Node Ω (°) <input class="nb-eo" inputmode="decimal" value="0" /></label>
+        <label>Perihelion ω (°) <input class="nb-ew" inputmode="decimal" value="0" /></label>
+        <label>Mean anomaly M (°) <input class="nb-eM" inputmode="decimal" value="0" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small nb-add">Add the body</button><span class="ax-help nb-addmsg" style="margin:0"></span></div>
+      <p class="ax-help">The orbit is a two-body orbit about the chosen body (its mass is added to that body's), starting from the position and velocity that body has now.</p>
+    </details>
+    <h3>Integrator and options</h3>
+    <div class="ax-grid">
+      <label>Integrator <select class="nb-int"><option value="leapfrog">Leapfrog (kick-drift-kick, 2nd order, symplectic)</option><option value="yoshida4">Yoshida 4th order (symplectic)</option><option value="rk45">Adaptive Dormand-Prince RK45</option></select></label>
+      <label class="nb-dtw"><span class="nb-dtl">Time step</span> <input class="nb-dt" inputmode="decimal" value="0.001" /></label>
+      <label class="nb-tolw" hidden>Relative tolerance <input class="nb-tol" inputmode="decimal" value="1e-10" /></label>
+      <label><span class="nb-tl">Duration</span> <input class="nb-t" inputmode="decimal" value="1" /></label>
+      <label>Softening length <input class="nb-eps" inputmode="decimal" value="0" /></label>
+      <label>Log encounters closer than <input class="nb-enc" inputmode="decimal" placeholder="automatic" /></label>
+      <label>Merge radius <input class="nb-mr" inputmode="decimal" value="0" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="nb-com" checked /> Centre-of-mass frame</label>
+      <label class="ax-check"><input type="checkbox" class="nb-merge" /> Merge bodies that touch</label>
+    </div>
+    <p class="ax-help nb-ihelp"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small nb-run">Run</button><button type="button" class="btn secondary small nb-stop" hidden>Stop</button><progress class="nb-prog" max="100" value="0" hidden></progress><span class="ax-help nb-status" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err nb-err" hidden></p>
+  </div>
+
+  <div class="ax-card nb-out" hidden>
+    <h2>Orbits</h2>
+    <canvas class="nb-cv" tabindex="0" aria-label="Animated orbits. Drag to pan, scroll or pinch to zoom."></canvas>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn small nb-play">Play</button>
+      <input type="range" class="nb-fr" min="0" max="1" value="0" step="0.01" aria-label="Time" style="flex:1 1 140px" />
+      <span class="ax-help nb-time" style="margin:0"></span>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Speed <select class="nb-sp"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <label>Trail length <select class="nb-tr"><option value="0">None</option><option value="30">Short</option><option value="120" selected>Medium</option><option value="100000">Whole run</option></select></label>
+      <label>View <select class="nb-pl"><option value="xy">x–y plane (from above)</option><option value="xz">x–z plane</option><option value="yz">y–z plane</option></select></label>
+      <label>Centre on <select class="nb-fo"></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small nb-zi" aria-label="Zoom in">Zoom +</button><button type="button" class="btn secondary small nb-zo" aria-label="Zoom out">Zoom −</button><button type="button" class="btn secondary small nb-fit">Fit all</button><label class="ax-check"><input type="checkbox" class="nb-lab" checked /> Names</label></div>
+    <p class="ax-help">Drag to pan, scroll or pinch to zoom. The orbits are computed first and then played back, so you can scrub the slider.</p>
+  </div>
+
+  <div class="ax-card nb-out" hidden>
+    <h2>Accuracy and diagnostics</h2>
+    <p class="ax-big nb-big"></p>
+    <dl class="ax-facts nb-facts"></dl>
+    <canvas class="ax-fig nb-f1" style="margin-top:12px"></canvas>
+    <p class="ax-help">Relative change of total energy and angular momentum from their start. A good run keeps them small; a symplectic scheme keeps the energy error bounded instead of drifting. Mergers remove energy, which is booked so the plot shows the integrator's error only.</p>
+    <div class="nb-elw"><h3>Osculating orbital elements</h3>
+    <canvas class="ax-fig nb-f2"></canvas><canvas class="ax-fig nb-f3" style="margin-top:10px"></canvas>
+    <p class="ax-help">Semi-major axis (relative to its start) and eccentricity of each body about the body named in the last column of the table, from its position and velocity at each moment. They wobble when other bodies pull on it; a steady drift means numerical error.</p></div>
+    <h3>Close encounters</h3>
+    <div class="ax-scroll"><table class="nb-enct"></table></div>
+    <p class="ax-help nb-encn"></p>
+    <h3>Mergers</h3>
+    <p class="ax-help nb-mgn"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small nb-csv">Download the states (CSV)</button><button type="button" class="btn secondary small nb-dcsv">Download energy and angular momentum (CSV)</button><button type="button" class="btn secondary small nb-png">Download the orbit picture (PNG)</button><button type="button" class="btn secondary small nb-copy">Copy summary</button></div>
+    <p class="ax-help">Next steps: for one planet use the <a href="/science/kepler-orbits/">Kepler orbit explorer</a> or the <a href="/science/orbit-elements/">orbital elements converter</a>; for transfers see the <a href="/science/orbit-transfer-calculator/">orbit transfer calculator</a>. Point-mass gravity only: no relativity, tides or non-spherical bodies.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { parseBodies, plummer, stateFromElements, UNITS, type Spec, type Result, type Units, type Body } from '../../lib/sci/nbody-simulator';
+  import { rng } from '../../lib/sci/optimisation-solver';
+  import { drawOrbits, fitView, orbitFigure, errorFigure, elementFigure, type Plane, type View } from '../../lib/sci/nbody-simulator-draw';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, pagePalette, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.nbs')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => Array.from(root.querySelectorAll<HTMLElement>(c));
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  let worker: Worker | null = null, res: Result | null = null, runId = 0, timer = 0;
+  let view: View = { cx: 0, cy: 0, scale: 1 }, frame = 0, playing = false, last = 0, userView = false;
+  let report: Section[] = [], figs: Figure[] = [], bigText = '', copyText = '', specUsed: Spec | null = null;
+
+  // ---------- presets ----------
+  const f6 = (x: number) => String(+x.toPrecision(9));
+  const line = (name: string, m: number, r: number[], v: number[], ref = '') => [name, f6(m), ...r.map(f6), ...v.map(f6), ref].join(', ');
+  const D = Math.PI / 180;
+  function around(G: number, c: { m: number; r: number[]; v: number[] }, m: number, a: number, e: number, i: number, O: number, w: number, M: number) {
+    const s = stateFromElements(G * (c.m + m), a, e, i * D, O * D, w * D, M * D);
+    return { r: s.r.map((x, k) => x + c.r[k]), v: s.v.map((x, k) => x + c.v[k]) };
+  }
+  type Pre = { units: Units; text: string; int: string; dt: string; tol: string; t: string; eps: string; com: boolean; note: string };
+  const PRE: Record<string, () => Pre> = {
+    sem: () => {
+      const G = UNITS.au.G, sun = { m: 1, r: [0, 0, 0], v: [0, 0, 0] }, mE = 3.003e-6, mM = 3.694e-8;
+      const E = around(G, sun, mE, 1, 0.0167, 0, 0, 102.9, 0), Ec = { m: mE, ...E };
+      const M = around(G, Ec, mM, 0.00257, 0.0549, 5.145, 125, 318, 135);
+      return { units: 'au', text: [line('Sun', 1, [0, 0, 0], [0, 0, 0]), line('Earth', mE, E.r, E.v, 'Sun'), line('Moon', mM, M.r, M.v, 'Earth')].join('\n'), int: 'yoshida4', dt: '0.001', tol: '1e-10', t: '1', eps: '0', com: true, note: 'Approximate round-number elements, not an ephemeris. The Moon is added with orbital elements around the Earth.' };
+    },
+    inner: () => {
+      const G = UNITS.au.G, sun = { m: 1, r: [0, 0, 0], v: [0, 0, 0] }, rows = [line('Sun', 1, [0, 0, 0], [0, 0, 0])];
+      for (const [n, m, a, e, i, O, w, M] of [['Mercury', 1.651e-7, 0.38710, 0.20563, 7.005, 48.331, 29.124, 174.796], ['Venus', 2.447e-6, 0.72333, 0.00677, 3.395, 76.680, 54.884, 50.115], ['Earth', 3.003e-6, 1.00000, 0.01671, 0.0, 0.0, 102.937, 357.52], ['Mars', 3.227e-7, 1.52368, 0.09340, 1.850, 49.558, 286.502, 19.373]] as [string, number, number, number, number, number, number, number][]) {
+        const s = around(G, sun, m, a, e, i, O, w, M); rows.push(line(n, m, s.r, s.v, 'Sun'));
+      }
+      return { units: 'au', text: rows.join('\n'), int: 'yoshida4', dt: '0.002', tol: '1e-10', t: '4', eps: '0', com: true, note: 'Approximate mean elements near the year 2000 (a, e, i, Ω, ω, M rounded to a few digits), typed in, not an ephemeris: positions after many years will not match the real sky.' };
+    },
+    fig8: () => {
+      const v3 = [-0.93240737, -0.86473146, 0];
+      return { units: 'nbody', text: [line('A', 1, [-0.97000436, 0.24308753, 0], [-v3[0] / 2, -v3[1] / 2, 0]), line('B', 1, [0.97000436, -0.24308753, 0], [-v3[0] / 2, -v3[1] / 2, 0]), line('C', 1, [0, 0, 0], v3)].join('\n'), int: 'rk45', dt: '0.001', tol: '1e-11', t: '18.97774194', eps: '0', com: false, note: 'Chenciner and Montgomery (2000): three equal masses chase each other along one figure-eight curve. The period is 6.32591398, so three periods are shown. The orbit is unstable, so a small error eventually breaks it.' };
+    },
+    burrau: () => ({ units: 'nbody', text: [line('m=3', 3, [1, 3, 0], [0, 0, 0]), line('m=4', 4, [-2, -1, 0], [0, 0, 0]), line('m=5', 5, [1, -1, 0], [0, 0, 0])].join('\n'), int: 'rk45', dt: '0.001', tol: '1e-11', t: '70', eps: '0', com: true, note: 'Burrau (1913): masses 3, 4 and 5 start at rest at the corners of a 3-4-5 right triangle. The motion is chaotic, with many close encounters; the adaptive integrator shrinks its step at each one. One body is finally flung out.' }),
+    binary: () => {
+      const G = UNITS.au.G, m1 = 1, m2 = 0.5, M = m1 + m2, d = 0.4, vr = Math.sqrt((G * M) / d), mp = 0.001, rp = 2.5, vp = Math.sqrt((G * (M + mp)) / rp);
+      return { units: 'au', text: [line('Star A', m1, [-(m2 / M) * d, 0, 0], [0, -(m2 / M) * vr, 0]), line('Star B', m2, [(m1 / M) * d, 0, 0], [0, (m1 / M) * vr, 0], 'Star A'), line('Planet', mp, [rp, 0, 0], [0, vp, 0])].join('\n'), int: 'yoshida4', dt: '0.002', tol: '1e-10', t: '10', eps: '0', com: true, note: 'Stars of 1 and 0.5 solar masses on a circular orbit 0.4 AU apart, with a planet circling both at 2.5 AU. The planet\'s speed is the circular speed for the combined mass, so its path wobbles.' };
+    },
+    trojan: () => {
+      const G = UNITS.au.G, mJ = 9.546e-4, a = 5.2044, vc = Math.sqrt((G * (1 + mJ)) / a), ang = Math.PI / 3, r2 = a + 0.1;
+      return { units: 'au', text: [line('Sun', 1, [0, 0, 0], [0, 0, 0]), line('Jupiter', mJ, [a, 0, 0], [0, vc, 0], 'Sun'), line('Trojan', 0, [r2 * Math.cos(ang), r2 * Math.sin(ang), 0], [-vc * Math.sin(ang), vc * Math.cos(ang), 0], 'Sun')].join('\n'), int: 'leapfrog', dt: '0.02', tol: '1e-10', t: '400', eps: '0', com: true, note: 'A massless asteroid starts a little outside the L4 point, 60° ahead of Jupiter on its orbit. It does not drift away: it librates around L4 in a "tadpole" path in the frame that turns with Jupiter. Set the trail to "Whole run" and watch the asteroid stay near the 60° point.' };
+    },
+    plummer: () => {
+      const R = rng(11), b = plummer(200, R.u);
+      return { units: 'nbody', text: b.map((x) => line(x.name, x.m, x.x, x.v)).join('\n'), int: 'leapfrog', dt: '0.01', tol: '1e-8', t: '10', eps: '0.05', com: true, note: '200 equal-mass stars drawn from a Plummer sphere in virial equilibrium (seeded, so it is the same every time). Softening 0.05 stops close pairs from throwing stars out with huge speeds.' };
+    },
+  };
+  function setPreset(id: string) {
+    const p = PRE[id]();
+    sel('.nb-units').value = p.units; inp('.nb-in').value = p.text; sel('.nb-int').value = p.int; inp('.nb-dt').value = p.dt; inp('.nb-tol').value = p.tol; inp('.nb-t').value = p.t; inp('.nb-eps').value = p.eps; inp('.nb-com').checked = p.com; inp('.nb-merge').checked = false; inp('.nb-mr').value = '0'; inp('.nb-enc').value = '';
+    q('.nb-note').textContent = p.note; labels(); fillSelects();
+  }
+  function labels() {
+    const u = UNITS[sel('.nb-units').value as Units], integ = sel('.nb-int').value;
+    q('.nb-dtl').textContent = `Time step (${u.time})`; q('.nb-tl').textContent = `Duration (${u.time})`;
+    q('.nb-dtw').hidden = integ === 'rk45'; q('.nb-tolw').hidden = integ !== 'rk45';
+    q('.nb-ihelp').textContent = integ === 'leapfrog' ? 'Leapfrog is second order and symplectic: the energy error oscillates but does not drift over long runs. Use at least ~100 steps per orbit of the shortest orbit.' : integ === 'yoshida4' ? 'Yoshida\'s composition of three leapfrog steps is fourth order and symplectic: far more accurate for smooth orbits at three force evaluations per step.' : 'Dormand-Prince RK45 picks its own step to keep the error below the tolerance, shrinking it at close encounters. It is not symplectic, so over very long runs its energy slowly drifts.';
+    q('.nb-ihelp').textContent += ' Softening replaces r² by r² + ε² in the force, so close passes stay finite. Merge: bodies closer than the merge radius combine, keeping mass and momentum.';
+    qa('.nb-ec option').forEach(() => 0);
+  }
+  function bodiesNow(): Body[] | string { return parseBodies(inp('.nb-in').value, num); }
+  function fillSelects() {
+    const b = bodiesNow(), names = typeof b === 'string' ? [] : b.map((x) => x.name);
+    const keep = sel('.nb-fo').value;
+    sel('.nb-ec').replaceChildren(...names.map((n) => new Option(n, n)));
+    sel('.nb-fo').replaceChildren(new Option('Fixed origin', 'origin'), new Option('Centre of mass', 'com'), ...(names.length <= 30 ? names.map((n, i) => new Option(n, String(i))) : []));
+    if (Array.from(sel('.nb-fo').options).some((o) => o.value === keep)) sel('.nb-fo').value = keep;
+  }
+  q('.nb-add').addEventListener('click', () => {
+    const b = bodiesNow(), msg = q('.nb-addmsg'), G = UNITS[sel('.nb-units').value as Units].G;
+    if (typeof b === 'string') { msg.textContent = b; return; }
+    const c = b.find((x) => x.name === sel('.nb-ec').value); if (!c) { msg.textContent = 'Pick the body it orbits.'; return; }
+    const name = inp('.nb-en').value.trim() || 'New', v = ['.nb-em', '.nb-ea', '.nb-ee', '.nb-ei', '.nb-eo', '.nb-ew', '.nb-eM'].map((s) => num(inp(s).value));
+    if (v.some((x) => !Number.isFinite(x))) { msg.textContent = 'Fill in every box with a number.'; return; }
+    if (b.some((x) => x.name === name)) { msg.textContent = 'Give the new body its own name.'; return; }
+    try { const s = around(G, { m: c.m, r: c.x, v: c.v }, v[0], v[1], v[2], v[3], v[4], v[5], v[6]); const t = inp('.nb-in'); t.value = t.value.replace(/\s*$/, '\n') + line(name, v[0], s.r, s.v, c.name); msg.textContent = `Added ${name}.`; fillSelects(); schedule(); } catch (e) { msg.textContent = (e as Error).message; }
+  });
+
+  // ---------- running ----------
+  const fail = (m: string) => { q('.nb-err').textContent = m; q('.nb-err').hidden = false; q('.nb-status').textContent = ''; q('.nb-prog').hidden = true; q('.nb-stop').hidden = true; q('.nb-run').hidden = false; };
+  function run() {
+    clearTimeout(timer); worker?.terminate(); worker = null; const id = ++runId;
+    const b = bodiesNow(); if (typeof b === 'string') return fail(b);
+    const integ = sel('.nb-int').value as Spec['integrator'], u = UNITS[sel('.nb-units').value as Units];
+    const dt = num(inp('.nb-dt').value), tol = num(inp('.nb-tol').value), tEnd = num(inp('.nb-t').value), eps = num(inp('.nb-eps').value || '0'), mr = num(inp('.nb-mr').value || '0');
+    if (!(tEnd > 0)) return fail('The duration must be a number above 0.');
+    if (integ !== 'rk45' && !(dt > 0)) return fail('The time step must be a number above 0.');
+    if (integ === 'rk45' && !(tol > 0 && tol < 1)) return fail('The tolerance must be between 0 and 1, for example 1e-10.');
+    if (!(eps >= 0)) return fail('Softening must be 0 or more.');
+    if (inp('.nb-merge').checked && !(mr > 0)) return fail('Type a merge radius above 0, or untick "Merge bodies that touch".');
+    if (b.length > 500) return fail('Up to 500 bodies, please.');
+    let enc = num(inp('.nb-enc').value);
+    if (!(enc > 0)) { let mn = Infinity; for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) mn = Math.min(mn, Math.hypot(b[i].x[0] - b[j].x[0], b[i].x[1] - b[j].x[1], b[i].x[2] - b[j].x[2])); enc = Number.isFinite(mn) ? 0.1 * mn : 0; }
+    if (integ !== 'rk45' && tEnd / dt > 2e6) return fail(`That is ${Math.round(tEnd / dt).toLocaleString('en')} steps. Use a larger step or a shorter duration.`);
+    const spec: Spec = { G: u.G, bodies: b, integrator: integ, dt, tol, tEnd, softening: eps, merge: inp('.nb-merge').checked, mergeRadius: mr, com: inp('.nb-com').checked, frames: b.length > 100 ? 200 : 500, encounter: enc };
+    specUsed = spec; q('.nb-err').hidden = true; playing = false; q('.nb-play').textContent = 'Play';
+    q('.nb-run').hidden = true; q('.nb-stop').hidden = false; const pr = q<HTMLProgressElement>('.nb-prog'); pr.hidden = false; pr.value = 0; q('.nb-status').textContent = 'Starting…';
+    worker = new Worker(new URL('../../lib/sci/nbody-simulator.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m = e.data;
+      if (m.type === 'progress') { pr.value = (100 * m.t) / m.tEnd; q('.nb-status').textContent = `t = ${sig(m.t, 4)} of ${sig(m.tEnd, 4)} ${u.time} (${m.steps.toLocaleString('en')} steps)`; }
+      else if (m.type === 'done') { res = m.result; worker?.terminate(); worker = null; q('.nb-run').hidden = false; q('.nb-stop').hidden = true; pr.hidden = true; q('.nb-status').textContent = m.stopped ? 'Stopped early.' : 'Done.'; showAll(m.stopped); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; fail(m.message); }
+    };
+    worker.onerror = () => fail('The simulation could not start in this browser.');
+    worker.postMessage({ type: 'run', spec });
+  }
+
+  // ---------- animation ----------
+  const cv = q<HTMLCanvasElement>('.nb-cv');
+  function size() { const w = Math.max(240, Math.round(cv.getBoundingClientRect().width || 340)), h = Math.round(w * (w < 500 ? 1 : 0.7)); const dpr = Math.min(3, window.devicePixelRatio || 1); if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = `${w} / ${h}`; } return { w, h, dpr }; }
+  function centre(): [number, number] {
+    const f = sel('.nb-fo').value; if (!res || f === 'origin') return [0, 0];
+    const k = Math.min(res.pos.length - 1, Math.round(frame)), p = res.pos[k], [a, b] = ({ xy: [0, 1], xz: [0, 2], yz: [1, 2] } as Record<string, number[]>)[sel('.nb-pl').value];
+    if (f === 'com') { let M = 0, x = 0, y = 0; res.masses.forEach((m, i) => { if (res!.alive[k][i]) { M += m; x += m * p[3 * i + a]; y += m * p[3 * i + b]; } }); return M ? [x / M, y / M] : [0, 0]; }
+    const i = +f; return [p[3 * i + a], p[3 * i + b]];
+  }
+  function draw() {
+    if (!res) return; const { w, h, dpr } = size(), ctx = cv.getContext('2d')!, pal = pagePalette();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const f = sel('.nb-fo').value, [cx, cy] = centre(), v = f === 'origin' ? view : { ...view, cx: cx + (view.cx - fitCx), cy: cy + (view.cy - fitCy) };
+    drawOrbits(ctx, w, h, pal, res, frame, v, { plane: sel('.nb-pl').value as Plane, trail: +sel('.nb-tr').value, labels: inp('.nb-lab').checked });
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
+    const k = Math.min(res.t.length - 1, Math.floor(frame)); q('.nb-time').textContent = `t = ${sig(res.t[k], 5)} ${UNITS[sel('.nb-units').value as Units].time}`;
+    inp('.nb-fr').value = String(frame);
+  }
+  let fitCx = 0, fitCy = 0;
+  function fit() { if (!res) return; const { w, h } = size(); const f = fitView(res, sel('.nb-pl').value as Plane, w, h); fitCx = f.cx; fitCy = f.cy; view = f; userView = false; draw(); }
+  function tick(now: number) {
+    if (!playing || !res) return; const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    frame += dt * ((res.pos.length - 1) / 12) * +sel('.nb-sp').value;
+    if (frame >= res.pos.length - 1) { frame = res.pos.length - 1; playing = false; q('.nb-play').textContent = 'Replay'; }
+    draw(); if (playing) requestAnimationFrame(tick);
+  }
+  q('.nb-play').addEventListener('click', () => { if (!res) return; if (playing) { playing = false; q('.nb-play').textContent = 'Play'; return; } if (frame >= res.pos.length - 1) frame = 0; playing = true; q('.nb-play').textContent = 'Pause'; last = performance.now(); requestAnimationFrame(tick); });
+  inp('.nb-fr').addEventListener('input', () => { frame = +inp('.nb-fr').value; draw(); });
+  ['.nb-tr', '.nb-fo', '.nb-lab'].forEach((c) => q(c).addEventListener('change', draw));
+  sel('.nb-pl').addEventListener('change', fit);
+  const zoom = (k: number) => { view = { ...view, scale: view.scale * k }; draw(); };
+  q('.nb-zi').addEventListener('click', () => zoom(1.4)); q('.nb-zo').addEventListener('click', () => zoom(1 / 1.4)); q('.nb-fit').addEventListener('click', fit);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+  const ptr = new Map<number, [number, number]>(); let pinch = 0;
+  cv.style.touchAction = 'none';
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
+  cv.addEventListener('pointermove', (e) => {
+    const p = ptr.get(e.pointerId); if (!p) return;
+    if (ptr.size === 2) { ptr.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = Array.from(ptr.values()), d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch); pinch = d; return; }
+    view = { ...view, cx: view.cx - (e.clientX - p[0]) / view.scale * (cv.width / cv.getBoundingClientRect().width) / (Math.min(3, window.devicePixelRatio || 1)), cy: view.cy + (e.clientY - p[1]) / view.scale * (cv.width / cv.getBoundingClientRect().width) / (Math.min(3, window.devicePixelRatio || 1)) };
+    ptr.set(e.pointerId, [e.clientX, e.clientY]); userView = true; draw();
+  });
+  const up = (e: PointerEvent) => { ptr.delete(e.pointerId); pinch = 0; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  window.addEventListener('resize', () => { if (res) draw(); });
+
+  // ---------- results ----------
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; dd.append(e); } return d; };
+  function showAll(stopped: boolean) {
+    if (!res || !specUsed) return; const r = res, n = r.names.length, u = UNITS[sel('.nb-units').value as Units];
+    qa('.nb-out').forEach((e) => { e.hidden = false; });
+    frame = r.pos.length - 1; q('.nb-play').textContent = 'Replay'; fit();
+    const eE = r.energyErr[r.energyErr.length - 1], eL = r.angErr[r.angErr.length - 1], mE = Math.max(...r.energyErr), mL = Math.max(...r.angErr);
+    bigText = `${n} bod${n === 1 ? 'y' : 'ies'} to t = ${sig(r.tReached, 5)} ${u.time}: energy error ${sig(mE, 2)} (largest), angular momentum error ${sig(mL, 2)}`;
+    q('.nb-big').textContent = bigText;
+    const facts = [
+      fact('Final energy error', sig(eE, 3), 'relative to the starting energy'), fact('Largest energy error', sig(mE, 3), 'at any recorded time'),
+      fact('Final angular momentum error', sig(eL, 3), 'relative to the starting value'), fact('Steps', r.steps.toLocaleString('en'), `${r.forceEvals.toLocaleString('en')} force evaluations`),
+      ...(specUsed.integrator === 'rk45' ? [fact('Step size range', `${sig(r.stepMin, 3)} to ${sig(r.stepMax, 3)} ${u.time}`, 'the adaptive step shrinks at close encounters')] : [fact('Time step', `${sig(specUsed.tEnd / Math.max(1, Math.round(specUsed.tEnd / specUsed.dt)), 4)} ${u.time}`)]),
+      fact('Total energy at the start', sig(r.E0, 5), `${u.mass} ${u.length}² ${u.time}⁻²`),
+    ];
+    q('.nb-facts').replaceChildren(...facts);
+    const f1 = errorFigure(r), f2 = elementFigure(r, 'a'), f3 = elementFigure(r, 'e'), fo = orbitFigure(r, 'xy');
+    paint(q<HTMLCanvasElement>('.nb-f1'), f1);
+    q('.nb-elw').hidden = !f2; if (f2 && f3) { paint(q<HTMLCanvasElement>('.nb-f2'), f2); paint(q<HTMLCanvasElement>('.nb-f3'), f3); }
+    figs = [f1, ...(f2 && f3 ? [f2, f3] : [])];
+    const et = q<HTMLTableElement>('.nb-enct'); et.innerHTML = '<thead><tr><th>Time</th><th>Pair</th><th class="r">Closest distance</th></tr></thead><tbody></tbody>';
+    r.encounters.slice(0, 200).forEach((x) => { const tr = et.tBodies[0].insertRow(); tr.insertCell().textContent = sig(x.t, 5); tr.insertCell().textContent = `${x.a} – ${x.b}`; const c = tr.insertCell(); c.className = 'r'; c.textContent = sig(x.d, 4); });
+    q('.nb-encn').textContent = n > 30 ? 'The encounter log is only kept for up to 30 bodies.' : specUsed.encounter > 0 ? `Closest approaches below ${sig(specUsed.encounter, 3)} ${u.length}${r.encounters.length > 200 ? ' (first 200 shown)' : ''}, found at the end of each step, so a fixed step can miss the exact minimum.` : 'Switched off.';
+    if (!r.encounters.length) et.hidden = true; else et.hidden = false;
+    q('.nb-mgn').textContent = r.merges.length ? r.merges.map((m) => `At t = ${sig(m.t, 5)}, ${m.a} and ${m.b} merged into ${m.into} (energy removed: ${sig(-m.dE, 3)}).`).join(' ') : specUsed.merge ? 'No bodies touched.' : 'Merging is off.';
+    // csv
+    const longRows: (string | number)[][] = [['t', 'body', 'mass', 'x', 'y', 'z', 'vx', 'vy', 'vz']];
+    const stride = Math.max(1, Math.ceil((r.t.length * n) / 100000));
+    for (let k = 0; k < r.t.length; k += stride) for (let i = 0; i < n; i++) if (r.alive[k][i]) longRows.push([r.t[k], r.names[i], r.masses[i], ...Array.from(r.pos[k].subarray(3 * i, 3 * i + 3)), ...Array.from(r.vel[k].subarray(3 * i, 3 * i + 3))]);
+    statesCsv = csv(longRows);
+    diagCsv = csv([['t', 'energy', 'energy_error', 'angular_momentum', 'angular_momentum_error'], ...r.t.map((t, k) => [t, r.energy[k], r.energyErr[k], r.ang[k], r.angErr[k]])]);
+    copyText = `N-body run: ${n} bodies, ${specUsed.integrator}, ${specUsed.integrator === 'rk45' ? `tolerance ${specUsed.tol}` : `step ${specUsed.dt}`}, duration ${r.tReached} ${u.time}. Largest energy error ${sig(mE, 3)}, angular momentum error ${sig(mL, 3)}, ${r.steps} steps, ${r.encounters.length} close encounters, ${r.merges.length} mergers.${stopped ? ' (stopped early)' : ''}`;
+    const rows = r.names.slice(0, 20).map((nm, i) => [nm, sig(r.masses[i], 4), ...[0, 1, 2].map((k) => sig(r.pos[r.pos.length - 1][3 * i + k], 5))]);
+    report = [
+      { title: bigText, text: [`Integrator: ${specUsed.integrator}${specUsed.integrator === 'rk45' ? `, tolerance ${specUsed.tol}` : `, step ${specUsed.dt}`}; softening ${specUsed.softening}; units ${u.name}.`], facts: facts.map((f) => [f.querySelector('dt')!.textContent!, f.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), figure: fo },
+      { title: 'Energy and angular momentum error', figure: f1 }, ...(f2 && f3 ? [{ title: 'Osculating semi-major axis', figure: f2 }, { title: 'Osculating eccentricity', figure: f3 }] : []),
+      { title: 'Final positions', table: { head: ['Body', 'Mass', 'x', 'y', 'z'], rows, align: ['l', 'r', 'r', 'r', 'r'] }, note: n > 20 ? 'First 20 bodies shown.' : undefined },
+    ];
+    orbFig = fo;
+  }
+  let statesCsv = '', diagCsv = '', orbFig: Figure | null = null;
+  q('.nb-csv').addEventListener('click', () => save(new Blob([statesCsv], { type: 'text/csv' }), 'nbody-states.csv', 'text/csv'));
+  q('.nb-dcsv').addEventListener('click', () => save(new Blob([diagCsv], { type: 'text/csv' }), 'nbody-diagnostics.csv', 'text/csv'));
+  q('.nb-png').addEventListener('click', () => {
+    if (!orbFig) return; const c = document.createElement('canvas'), sc = 2; c.width = orbFig.w * sc; c.height = orbFig.h * sc; const ctx = c.getContext('2d')!;
+    ctx.scale(sc, sc); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, orbFig.w, orbFig.h);
+    import('../../lib/report').then((m) => { orbFig!.draw(ctx, orbFig!.w, orbFig!.h, m.LIGHT); c.toBlob((b) => { if (b) save(b, 'nbody-orbits.png', 'image/png'); }, 'image/png'); });
+  });
+  q('.nb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.nb-copy').textContent = 'Copied'; } catch { q('.nb-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.nb-copy').textContent = 'Copy summary'; }, 1500); });
+
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 900); q('.nb-status').textContent = 'Updating…'; };
+  sel('.nb-pre').addEventListener('change', () => { setPreset(sel('.nb-pre').value); run(); });
+  sel('.nb-units').addEventListener('change', () => { labels(); schedule(); });
+  sel('.nb-int').addEventListener('change', () => { labels(); schedule(); });
+  inp('.nb-in').addEventListener('input', () => { fillSelects(); schedule(); });
+  ['.nb-dt', '.nb-tol', '.nb-t', '.nb-eps', '.nb-enc', '.nb-mr'].forEach((c) => inp(c).addEventListener('input', schedule));
+  ['.nb-com', '.nb-merge'].forEach((c) => inp(c).addEventListener('change', schedule));
+  q('.nb-run').addEventListener('click', run);
+  q('.nb-stop').addEventListener('click', () => { worker?.postMessage({ type: 'stop' }); q('.nb-status').textContent = 'Stopping…'; });
+  document.addEventListener('fibub:theme', () => { if (res) { draw(); if (figs[0]) paint(q<HTMLCanvasElement>('.nb-f1'), figs[0]); if (figs[1]) { paint(q<HTMLCanvasElement>('.nb-f2'), figs[1]); paint(q<HTMLCanvasElement>('.nb-f3'), figs[2]); } } });
+  void userView;
+  setPreset('sem'); run();
+  wireDownloads(q('.dl'), () => ({ title: 'N-body simulation', subtitle: bigText, file: 'nbody', sections: report }));
+</script>
+
+<style is:inline>
+  .nbs h3 { margin: 18px 0 8px; font-size: 15px; }
+  .nbs a { color: var(--accent); }
+  .nbs .nb-cv { display: block; width: 100%; height: auto; border-radius: 8px; cursor: grab; }
+  .nbs .nb-in { white-space: pre; overflow-x: auto; }
+  .nbs .nb-prog { width: 120px; accent-color: var(--accent); }
+  .nbs .nb-big { font-size: clamp(16px, 4vw, 22px); }
+  .nbs details summary { cursor: pointer; color: var(--accent); font-size: 15px; }
+  .nbs input[type=range] { accent-color: var(--accent); }
+</style>
