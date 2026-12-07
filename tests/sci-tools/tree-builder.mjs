@@ -50,6 +50,27 @@ export default async (check) => {
   check('tree builder: heuristic finds the same score', hu.score === 52 && !hu.exact);
   check('tree builder: Fitch score of a bad tree', T.fitchScore([[8, 0], [8, 4], [8, 9], [9, 1], [9, 10], [10, 5], [10, 11], [11, 2], [11, 12], [12, 6], [12, 13], [13, 3], [13, 7]], P) > 52);
   check('tree builder: tree counts', T.treeCount(8) === 10395 && T.treeCount(4) === 3 && T.treeCount(10) === 2027025);
+  // The Pristimantis 16S mean p-distance matrix (PeerJ 13: e20512, CC BY 4.0, Table 1). Six species, fifteen
+  // distances: neighbour joining and UPGMA must find the same splits, with no negative branch length, and the
+  // tip-to-tip distances across the NJ tree must come back close to the printed cells.
+  {
+    const SH = ['paganus', 'bicantus', 'marcoreyesi', 'nelsongalloi', 'sacharuna', 'tungurahua'];
+    const C = [[0, 1, 6.5], [0, 2, 2.8], [0, 3, 7.5], [0, 4, 4.5], [0, 5, 5.2], [1, 2, 7.2], [1, 3, 6.4], [1, 4, 4.8], [1, 5, 6.2], [2, 3, 8.4], [2, 4, 5.8], [2, 5, 6.9], [3, 4, 4.5], [3, 5, 6.6], [4, 5, 4.7]];
+    const D = Array.from({ length: 6 }, () => new Array(6).fill(0));
+    for (const [i, j, v] of C) { D[i][j] = D[j][i] = v / 100; }
+    const e = T.nj(D), P6 = T.patristic(e, 6);
+    check('tree builder: Pristimantis matrix, nine positive NJ branch lengths', e.length === 9 && e.every((x) => x.len > 0));
+    check('tree builder: NJ and UPGMA group paganus with marcoreyesi and nelsongalloi with sacharuna',
+      T.edgesNewick(e, SH, false) === '(paganus,marcoreyesi,(tungurahua,(bicantus,(nelsongalloi,sacharuna))));'
+      && T.upgma(D, SH).replace(/:[-\d.e]+/g, '') === '((paganus,marcoreyesi),(tungurahua,(bicantus,(nelsongalloi,sacharuna))));');
+    let sse = 0, worst = 0;
+    for (const [i, j, v] of C) { const d = P6[i][j] * 100 - v; sse += d * d; if (Math.abs(d) > Math.abs(worst)) worst = d; }
+    check('tree builder: NJ tree reproduces the fifteen cells (r.m.s. 0.268, worst -0.579)',
+      Math.abs(Math.sqrt(sse / 15) - 0.268) < 5e-4 && Math.abs(worst + 0.579) < 5e-4);
+    const c16 = { sites: 1234, diff: 104, ts: 0, tv: 0 };
+    check('tree builder: 104 of 1,234 sites, p 0.084279 and JC69 0.089402',
+      Math.abs(T.distance(c16, 'p') - 0.084279) < 5e-7 && Math.abs(T.distance(c16, 'jc') - 0.089402) < 5e-7);
+  }
   // A gap-free 6-taxon case scored by hand: one informative site splitting AB|CD... gives 1 change per variable site.
   const Q = T.patterns(T.parseFasta('>a\nAAC\n>b\nAAC\n>c\nGAT\n>d\nGCT'));
   check('tree builder: small hand example (score 3)', T.parsimony(Q, true).score === 3);

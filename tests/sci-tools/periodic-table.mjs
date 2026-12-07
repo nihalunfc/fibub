@@ -5,7 +5,7 @@
 // a known state in pymatgen or mendeleev: 1,156 checks, 0 failed. 40 ion configurations against textbook answers.
 import * as P from '../../src/lib/sci/ptable.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const cfg = (s) => P.configText(P.findElement(s).config);
   const ng = (s) => P.nobleGas(P.findElement(s).config);
   check('aufbau: Madelung order starts 1s 2s 2p 3s 3p 4s 3d 4p 5s 4d', P.MADELUNG.slice(0, 10).map(P.label).join(' ') === '1s 2s 2p 3s 3p 4s 3d 4p 5s 4d');
@@ -45,4 +45,18 @@ export default async (check) => {
   check('find: by number, symbol, name, US spelling', P.findElement('26').symbol === 'Fe' && P.findElement('fe').z === 26 && P.findElement('Iron').z === 26 && P.findElement('cesium').z === 55 && P.findElement('Xx') === undefined);
   const rows = P.csvRows();
   check('csv: header plus 118 rows', rows.length === 119 && rows[26][1] === 'Fe' && rows[26][10] === '[Ar] 3d6 4s2' && rows[24][11] === 'yes' && rows[110][11] === 'predicted');
+
+  // New with the AlxCrMn5MoTi high-entropy alloy article (MATEC Web Conf. 406, 06003): the valence electron
+  // count of an element is the number of electrons outside its noble-gas core, which fixes an alloy's VEC.
+  const vec1 = (s) => { const e = P.findElement(s); return e.z - P.coreOf(e.z); };
+  check('valence electrons outside the noble-gas core: Al 3, Ti 4, Cr 6, Mn 7, Mo 6', vec1('Al') === 3 && vec1('Ti') === 4 && vec1('Cr') === 6 && vec1('Mn') === 7 && vec1('Mo') === 6);
+  check('Cr and Mo are Aufbau exceptions, [Ar] 3d5 4s1 and [Kr] 4d5 5s1, and that does not change their counts', P.findElement('Cr').exception && P.findElement('Mo').exception && P.nobleGas(P.findElement('Cr').config) === '[Ar] 3d5 4s1' && P.nobleGas(P.findElement('Mo').config) === '[Kr] 4d5 5s1');
+  const vecAlloy = (c) => { const t = Object.values(c).reduce((a, b) => a + b, 0); return Object.entries(c).reduce((s, [k, v]) => s + (v / t) * vec1(k), 0); };
+  const young = { Al: 70, Cr: 279, Mn: 198, Mo: 329, Ti: 116 };
+  const eAlloy = (c) => { const t = Object.values(c).reduce((a, b) => a + b, 0); return Object.entries(c).reduce((s, [k, v]) => s + (v / t) * young[k], 0); };
+  const good = { Al: 6, Cr: 20, Mn: 5, Mo: 20, Ti: 49 }, short = { Al: 6, Cr: 20, Mn: 5, Mo: 20, Ti: 48 };
+  h.near('alloy VEC: Al6Cr20Mn5Mo20Ti49 gives 4.8900, the paper value', vecAlloy(good), 4.89, 1e-9);
+  h.near('alloy VEC: the printed Ti48 composition (99 at. %) gives 4.8990 instead', vecAlloy(short), 4.8990, 5e-5);
+  h.near('alloy modulus: Ti49 gives 192.540 GPa, the paper value', eAlloy(good), 192.540, 1e-3);
+  h.near('alloy modulus: Ti48 gives 193.313 GPa', eAlloy(short), 193.313, 1e-3);
 };

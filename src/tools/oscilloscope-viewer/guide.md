@@ -51,6 +51,10 @@ The example is a simulated capture: CH1 is a 1 kHz, 3.3 V logic signal after an 
 
 ## FAQ
 
+**Published "rise times" are not always this rise time.** The page measures a 10 to 90 % (or 20 to 80 %) rise time, the usual scope definition. High-voltage impulse standards use a *front time* instead, taken between 30 % and 90 % and multiplied by 1.67 from a virtual origin. For a standard 1.2/50 µs lightning impulse the front time is **1.4697 times** the 10 to 90 % rise time, so checking a published 1.2 µs front time against this page gives 0.82 µs and looks like a 32 % disagreement when both numbers are right. Check which definition a paper or datasheet means before concluding anything disagrees.
+
+**How many samples does an edge need?** About five. Below that the measured rise time is biased high *and* scatters with where the samples happen to land on the edge, which no correction removes: a true 5 ns edge sampled at 300 MS/s (1.5 samples on the edge) measures between 5.4 and 7.2 ns depending only on the sampling phase, around 25 % high on average. The Measurements card shows the sample interval; divide your rise time by it, and if the answer is under five, capture again at a higher rate. A rough floor is a sample rate of 4/t_r. Note also that frequency, period and duty cycle need at least two whole cycles in view and read as blank on a single pulse or a single edge, while the rise, fall and level measurements still work.
+
 **My scope saves in another format.** Any CSV, TSV, text or Excel file with a time column and channel columns works. Binary formats need the scope's own software to convert them first.
 
 **Is my data uploaded?** No. The file is read and measured in this page only.
