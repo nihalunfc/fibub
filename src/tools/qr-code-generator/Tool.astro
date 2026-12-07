@@ -1,0 +1,163 @@
+---
+// QR code generator. Encoder: src/lib/gaps/qr-encode.ts (checks in tests/gaps/qr-code-generator.mjs).
+---
+<div class="tool-ui qg">
+  <section class="panel">
+    <div class="qg-row">
+      <label>What is it for?
+        <select data-k="type">
+          <option value="text">Link or text</option><option value="wifi">Wi-Fi</option><option value="contact">Contact card</option>
+          <option value="email">Email</option><option value="sms">Text message</option><option value="phone">Phone number</option>
+        </select>
+      </label>
+    </div>
+    <div class="qg-fields" data-t="text"><label>Link or text <textarea data-k="text" rows="3" spellcheck="false">https://fibub.com/</textarea></label></div>
+    <div class="qg-fields" data-t="wifi" hidden>
+      <div class="qg-row">
+        <label>Network name <input data-k="ssid" autocomplete="off" /></label>
+        <label>Password <input data-k="wpass" autocomplete="off" /></label>
+        <label>Security <select data-k="wtype"><option value="WPA">WPA or WPA2 or WPA3</option><option value="WEP">WEP (old)</option><option value="nopass">None (open)</option></select></label>
+        <label class="qg-ck"><input type="checkbox" data-k="whid" /> Hidden network</label>
+      </div>
+    </div>
+    <div class="qg-fields" data-t="contact" hidden>
+      <div class="qg-row">
+        <label>First name <input data-k="cfirst" autocomplete="off" /></label>
+        <label>Last name <input data-k="clast" autocomplete="off" /></label>
+        <label>Company <input data-k="corg" autocomplete="off" /></label>
+        <label>Job title <input data-k="ctitle" autocomplete="off" /></label>
+        <label>Phone <input data-k="cphone" inputmode="tel" autocomplete="off" /></label>
+        <label>Email <input data-k="cemail" inputmode="email" autocomplete="off" /></label>
+        <label>Website <input data-k="curl" autocomplete="off" /></label>
+        <label>Address <input data-k="caddr" autocomplete="off" /></label>
+      </div>
+    </div>
+    <div class="qg-fields" data-t="email" hidden>
+      <div class="qg-row">
+        <label>To <input data-k="eto" inputmode="email" autocomplete="off" /></label>
+        <label>Subject <input data-k="esub" autocomplete="off" /></label>
+      </div>
+      <label>Message <textarea data-k="ebody" rows="2"></textarea></label>
+    </div>
+    <div class="qg-fields" data-t="sms" hidden>
+      <div class="qg-row"><label>Phone number <input data-k="snum" inputmode="tel" autocomplete="off" /></label></div>
+      <label>Message <textarea data-k="smsg" rows="2"></textarea></label>
+    </div>
+    <div class="qg-fields" data-t="phone" hidden>
+      <div class="qg-row"><label>Phone number <input data-k="pnum" inputmode="tel" autocomplete="off" /></label></div>
+    </div>
+    <label class="qg-ck"><input type="checkbox" data-k="bulk" /> Bulk: one code for each line below</label>
+    <p class="qg-help">Turn this on to make many codes at once. Type or paste one item per line; each becomes its own QR code in a zip.</p>
+    <textarea data-k="lines" rows="5" spellcheck="false" hidden aria-label="One item per line"></textarea>
+  </section>
+  <section class="panel">
+    <h3>Style</h3>
+    <div class="qg-row">
+      <label>Error correction
+        <select data-k="ecl"><option value="L">L: light damage (7%)</option><option value="M" selected>M: everyday (15%)</option><option value="Q">Q: tough (25%)</option><option value="H">H: very tough (30%)</option></select>
+      </label>
+      <label>PNG size <select data-k="px"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="1024">1024 px</option><option value="2048">2048 px</option></select></label>
+      <label>Dark colour <input type="color" data-k="fg" value="#000000" /></label>
+      <label>Light colour <input type="color" data-k="bg" value="#ffffff" /></label>
+    </div>
+    <p class="qg-help">Higher error correction makes a denser code that survives scuffs. Dark squares on a light background scan best.</p>
+    <p class="qg-warn" aria-live="polite"></p>
+  </section>
+  <section class="panel qg-res" aria-live="polite">
+    <canvas class="qg-cv" width="256" height="256" aria-label="Your QR code"></canvas>
+    <p class="qg-info"></p>
+    <p class="qg-err"></p>
+    <div class="qg-btns">
+      <button type="button" class="qg-png">Download PNG</button>
+      <button type="button" class="qg-svg">Download SVG</button>
+      <button type="button" class="qg-zip" hidden>Download zip</button>
+      <button type="button" class="qg-copy">Copy the text</button>
+    </div>
+  </section>
+  <p class="qg-fine">Made on this page with fibub's own encoder (ISO/IEC 18004, checked 2026-12-07). Nothing you type leaves your device. Test every code with a phone before you print it.</p>
+</div>
+
+<style is:inline>
+  .qg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .qg .panel { padding: 16px; }
+  .qg h3 { font-size: 16px; margin: 0 0 10px; }
+  .qg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .qg label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .qg label.qg-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); min-height: 44px; }
+  .qg input:not([type="checkbox"]):not([type="color"]), .qg select, .qg textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .qg input[type="color"] { width: 100%; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .qg input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent); }
+  .qg input:focus, .qg select:focus, .qg textarea:focus { border-color: var(--accent); outline: none; }
+  .qg textarea { resize: vertical; }
+  .qg button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .qg-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .qg-res { text-align: center; }
+  .qg-cv { max-width: 100%; height: auto; width: 280px; image-rendering: pixelated; border: 1px solid var(--line); }
+  .qg-btns { justify-content: center; }
+  .qg-info, .qg-help, .qg-fine { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .qg-warn, .qg-err { color: #b00020; font-size: 14px; margin: 6px 0; min-height: 1em; }
+</style>
+
+<script>
+  import { encode, toRgba, toSvg, wifiPayload, vcardPayload, emailPayload, smsPayload, phonePayload, type Ecl } from '../../lib/gaps/qr-encode';
+  const root = document.querySelector('.qg') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const cv = q('qg-cv') as HTMLCanvasElement;
+  const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c: number[]) => { const f = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const payload = (): string => {
+    switch (el('type').value) {
+      case 'wifi': return el('ssid').value ? wifiPayload(el('ssid').value, el('wpass').value, el('wtype').value as 'WPA', el('whid').checked) : '';
+      case 'contact': { const v = (k: string) => el(k).value; return v('cfirst') || v('clast') || v('corg') ? vcardPayload({ first: v('cfirst'), last: v('clast'), org: v('corg'), title: v('ctitle'), phone: v('cphone'), email: v('cemail'), url: v('curl'), address: v('caddr') }) : ''; }
+      case 'email': return el('eto').value.trim() ? emailPayload(el('eto').value, el('esub').value, el('ebody').value) : '';
+      case 'sms': return el('snum').value.trim() ? smsPayload(el('snum').value, el('smsg').value) : '';
+      case 'phone': return el('pnum').value.trim() ? phonePayload(el('pnum').value) : '';
+      default: return el('text').value;
+    }
+  };
+  const bulk = () => el('bulk').checked;
+  const items = () => (bulk() ? el('lines').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [payload()].filter(Boolean));
+  const build = (text: string) => encode(text, el('ecl').value as Ecl);
+  const save = (blob: Blob, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  const pngBlob = (text: string): Promise<Blob | null> => {
+    const r = build(text), px = +el('px').value, border = 4, mods = r.size + border * 2, scale = Math.max(1, Math.floor(px / mods));
+    const img = toRgba(r, scale, border, hex(el('fg').value), hex(el('bg').value));
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    c.getContext('2d')!.putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
+    if (c.width === px) return new Promise((res) => c.toBlob(res, 'image/png'));
+    const o = document.createElement('canvas'); o.width = o.height = px; const g = o.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, px, px);
+    return new Promise((res) => o.toBlob(res, 'image/png'));
+  };
+  const render = () => {
+    q('qg-err').textContent = '';
+    root.querySelectorAll('.qg-fields').forEach((f) => ((f as HTMLElement).hidden = (f as HTMLElement).dataset.t !== el('type').value));
+    el('lines').hidden = !bulk();
+    (q('qg-zip') as HTMLElement).hidden = !bulk();
+    q('qg-copy').hidden = bulk();
+    const contrast = (() => { const a = lum(hex(el('fg').value)), b = lum(hex(el('bg').value)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); })();
+    q('qg-warn').textContent = lum(hex(el('fg').value)) > lum(hex(el('bg').value)) ? 'The dark colour is lighter than the light colour. Many scanners cannot read inverted codes.' : contrast < 3 ? 'These colours are too close together. The code may not scan; pick a darker dark colour.' : '';
+    const list = items(), ctx = cv.getContext('2d')!;
+    if (!list.length) { ctx.clearRect(0, 0, cv.width, cv.height); q('qg-info').textContent = bulk() ? 'Type one item per line.' : 'Fill in the boxes above to see your code.'; return; }
+    try {
+      const r = build(list[0]);
+      const img = toRgba(r, 4, 4, hex(el('fg').value), hex(el('bg').value));
+      cv.width = img.width; cv.height = img.height; ctx.putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
+      q('qg-info').textContent = `Version ${r.version} (${r.size} by ${r.size} squares), ${list[0].length} characters` + (bulk() ? `. The preview shows line 1 of ${list.length}.` : '.');
+    } catch (e) { q('qg-err').textContent = (e as Error).message; q('qg-info').textContent = ''; }
+  };
+  root.addEventListener('input', render); root.addEventListener('change', render);
+  q('qg-png').addEventListener('click', async () => { const l = items(); if (!l.length) return; try { const b = await pngBlob(l[0]); if (b) save(b, 'qr-code.png'); } catch (e) { q('qg-err').textContent = (e as Error).message; } });
+  q('qg-svg').addEventListener('click', () => { const l = items(); if (!l.length) return; try { save(new Blob([toSvg(build(l[0]), +el('px').value, 4, el('fg').value, el('bg').value)], { type: 'image/svg+xml' }), 'qr-code.svg'); } catch (e) { q('qg-err').textContent = (e as Error).message; } });
+  q('qg-zip').addEventListener('click', async () => {
+    const l = items(); if (!l.length) return;
+    try {
+      const { zipSync } = await import('fflate'); const files: Record<string, Uint8Array> = {};
+      for (let i = 0; i < l.length; i++) { const b = await pngBlob(l[i]); if (b) files[`${i + 1}.png`] = new Uint8Array(await b.arrayBuffer()); }
+      files['list.txt'] = new TextEncoder().encode(l.map((t, i) => `${i + 1}.png\t${t}`).join('\n'));
+      save(new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' }), 'qr-codes.zip');
+    } catch (e) { q('qg-err').textContent = (e as Error).message; }
+  });
+  q('qg-copy').addEventListener('click', () => navigator.clipboard?.writeText(payload()));
+  render();
+</script>

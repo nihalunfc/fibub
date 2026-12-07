@@ -1,0 +1,138 @@
+---
+// #T1435 Grayscale PDF: make a black-and-white copy of a PDF for cheap printing.
+---
+<div class="tool-ui gp" data-state="empty">
+  <label class="gp-drop">
+    <input class="gp-file visually-hidden" type="file" accept=".pdf,application/pdf" />
+    <strong>Choose a PDF</strong>
+    <span>or drop it here. It stays on your device.</span>
+  </label>
+  <p class="note bad gp-err" role="alert" hidden></p>
+
+  <div class="gp-work" hidden>
+    <p class="gp-file-info" aria-live="polite"></p>
+    <div class="gp-opts">
+      <label>Style
+        <select class="gp-mode"><option value="gray">Grayscale (shades of gray)</option><option value="bw">Black and white only (threshold)</option></select>
+      </label>
+      <label>Quality (dots per inch)
+        <select class="gp-dpi"><option value="150">150 (small file, draft)</option><option value="200" selected>200 (good for text)</option><option value="300">300 (sharp, bigger file)</option></select>
+      </label>
+      <label class="gp-thr" hidden>Threshold <output class="gp-thrv">128</output>
+        <input class="gp-th" type="range" min="40" max="220" step="1" value="128" />
+      </label>
+    </div>
+    <p class="gp-small gp-modehelp">Grayscale turns every colour into a shade of gray so a printer uses black ink only. Black and white only turns everything lighter than the threshold white and the rest black: it gives the smallest files for text, but photos lose detail.</p>
+    <div class="gp-prev"><canvas class="gp-canvas" aria-label="Preview of page 1"></canvas><p class="gp-small">Preview of page 1</p></div>
+    <p class="note">Each page is drawn as a picture, so the text can no longer be selected or searched, links and form fields are lost, and the file can be bigger or smaller than the original. Keep your original.</p>
+    <div class="gp-btns">
+      <button type="button" class="btn gp-save">Make grayscale PDF</button>
+      <button type="button" class="btn secondary gp-other">Choose another PDF</button>
+    </div>
+    <p class="gp-prog note" role="status" aria-live="polite" hidden></p>
+  </div>
+</div>
+
+<style is:inline>
+  .gp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gp-drop { display: grid; place-items: center; gap: 4px; text-align: center; padding: 36px 16px; border: 2px dashed var(--line); border-radius: var(--radius); cursor: pointer; background: var(--bg); }
+  .gp-drop strong { font-size: 19px; color: var(--accent); }
+  .gp-drop span { color: var(--muted); font-size: 14px; }
+  .gp-drop.over, .gp-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+  .gp:not([data-state="empty"]) .gp-drop { display: none; }
+  .gp-work { display: grid; gap: 12px; }
+  .gp-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+  .gp-opts label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .gp input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .gp-file-info { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .gp-small { margin: 0; color: var(--muted); font-size: 13px; }
+  .gp-prev { display: grid; justify-items: center; gap: 4px; background: var(--surface, #f4f4f5); padding: 10px; border-radius: 10px; }
+  .gp-canvas { max-width: 100%; height: auto; box-shadow: 0 0 0 1px var(--line); background: #fff; }
+  .gp-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+
+<script>
+  import { openPdfJs, readFile, downloadBytes, outName } from '../../lib/docs/pdfview';
+  import { grayInPlace, renderScale, sizeText } from '../../lib/gaps/grayscale-pdf';
+
+  const root = document.querySelector<HTMLElement>('.gp')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  let bytes: Uint8Array | null = null, name = 'document.pdf', pdf: any = null, pages = 0;
+  const err = (m = '') => { const e = $('.gp-err'); e.textContent = m; e.hidden = !m; };
+  const mode = () => $<HTMLSelectElement>('.gp-mode').value;
+  const thr = () => (mode() === 'bw' ? Number($<HTMLInputElement>('.gp-th').value) : 0);
+  const dpi = () => Number($<HTMLSelectElement>('.gp-dpi').value);
+
+  async function drawPage(canvas: HTMLCanvasElement, index: number, scale: number | null, maxW: number) {
+    const page = await pdf.getPage(index + 1), base = page.getViewport({ scale: 1 });
+    const sc = scale ?? maxW / base.width, vp = page.getViewport({ scale: sc });
+    canvas.width = Math.max(1, Math.floor(vp.width)); canvas.height = Math.max(1, Math.floor(vp.height));
+    const g = canvas.getContext('2d', { willReadFrequently: true, alpha: false })!;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: g, viewport: vp }).promise;
+    const im = g.getImageData(0, 0, canvas.width, canvas.height);
+    grayInPlace(im.data, thr()); g.putImageData(im, 0, 0);
+    const out = { w: base.width, h: base.height };
+    page.cleanup();
+    return out;
+  }
+  let prevTimer = 0;
+  const preview = () => {
+    clearTimeout(prevTimer);
+    prevTimer = window.setTimeout(async () => {
+      if (!pdf) return;
+      try { await drawPage($<HTMLCanvasElement>('.gp-canvas'), 0, null, Math.min(520, Math.max(200, root.clientWidth - 40))); } catch { /* preview is optional */ }
+    }, 120);
+  };
+
+  async function open(file: File) {
+    err();
+    try {
+      bytes = await readFile(file); name = file.name;
+      pdf = null;
+      try { pdf = await openPdfJs(bytes); } catch (e: any) {
+        if (e?.name === 'PasswordException' || /password/i.test(String(e?.message))) throw new Error('This PDF is password protected. Remove the password first, then make the grayscale copy.');
+        throw new Error('That file could not be read as a PDF.');
+      }
+      pages = pdf.numPages;
+      if (!pages) throw new Error('This PDF has no pages.');
+      root.dataset.state = 'work'; $('.gp-work').hidden = false; $('.gp-prog').hidden = true;
+      $('.gp-file-info').textContent = `${name}: ${pages} page${pages === 1 ? '' : 's'}, ${sizeText(bytes.length)}`;
+      preview();
+    } catch (e: any) { err(e.message || 'That file could not be opened.'); bytes = null; }
+  }
+
+  $('.gp-mode').addEventListener('input', () => { $('.gp-thr').hidden = mode() !== 'bw'; preview(); });
+  $('.gp-th').addEventListener('input', () => { $('.gp-thrv').textContent = $<HTMLInputElement>('.gp-th').value; preview(); });
+
+  $('.gp-save').addEventListener('click', async () => {
+    if (!bytes || !pdf) return;
+    const btn = $<HTMLButtonElement>('.gp-save'), prog = $('.gp-prog'); btn.disabled = true; prog.hidden = false;
+    try {
+      const { PDFDocument } = await import('pdf-lib');
+      const out = await PDFDocument.create(), bw = mode() === 'bw', c = document.createElement('canvas');
+      for (let i = 0; i < pages; i++) {
+        prog.textContent = `Making page ${i + 1} of ${pages}...`;
+        const p = await pdf.getPage(i + 1), v = p.getViewport({ scale: 1 }), sc = renderScale(v.width, v.height, dpi()); p.cleanup();
+        const sz = await drawPage(c, i, sc, 0);
+        const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not make the page picture.'))), bw ? 'image/png' : 'image/jpeg', 0.8));
+        const data = new Uint8Array(await blob.arrayBuffer());
+        const img = bw ? await out.embedPng(data) : await out.embedJpg(data);
+        out.addPage([sz.w, sz.h]).drawImage(img, { x: 0, y: 0, width: sz.w, height: sz.h });
+      }
+      c.width = c.height = 0;
+      const res = await out.save({ useObjectStreams: true });
+      downloadBytes(res, outName(name, bw ? '-bw' : '-gray'));
+      const was = bytes.length, diff = Math.round((1 - res.length / was) * 100);
+      prog.textContent = `Saved. Before: ${sizeText(was)}. After: ${sizeText(res.length)} (${diff >= 0 ? diff + '% smaller' : -diff + '% bigger'}).`;
+    } catch (e: any) { prog.textContent = e.message || 'Something went wrong. Try again.'; }
+    finally { btn.disabled = false; }
+  });
+  $('.gp-other').addEventListener('click', () => { root.dataset.state = 'empty'; $('.gp-work').hidden = true; bytes = null; pdf = null; $<HTMLInputElement>('.gp-file').value = ''; });
+  const fileIn = $<HTMLInputElement>('.gp-file'), drop = $('.gp-drop');
+  fileIn.addEventListener('change', () => { const f = fileIn.files?.[0]; if (f) void open(f); });
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) void open(f); });
+</script>

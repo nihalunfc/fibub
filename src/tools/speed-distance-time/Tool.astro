@@ -1,0 +1,124 @@
+---
+// #T1421 Speed Distance. Maths in src/lib/gaps/speed-distance-time.ts.
+const SU = [['kmh', 'km/h'], ['mph', 'mph'], ['ms', 'm/s'], ['kn', 'knots']];
+const DU = [['km', 'km'], ['mi', 'miles'], ['m', 'metres'], ['nmi', 'nautical miles']];
+---
+<div class="tool-ui sdt">
+  <section class="panel">
+    <label class="sdt-find">Find the
+      <select data-k="find"><option value="speed">Speed</option><option value="distance">Distance</option><option value="time">Time</option></select>
+    </label>
+    <div class="sdt-row">
+      <div class="sdt-f" data-f="speed"><label>Speed <input data-k="speed" inputmode="decimal" value="60" /></label><select data-k="su" aria-label="Speed unit">{SU.map(([v, l]) => <option value={v}>{l}</option>)}</select></div>
+      <div class="sdt-f" data-f="distance"><label>Distance <input data-k="dist" inputmode="decimal" value="150" /></label><select data-k="du" aria-label="Distance unit">{DU.map(([v, l]) => <option value={v}>{l}</option>)}</select></div>
+      <div class="sdt-f sdt-t" data-f="time"><label>Time (hours, minutes, seconds)
+        <span class="sdt-hms"><input data-k="h" inputmode="numeric" value="2" aria-label="Hours" /><input data-k="mi" inputmode="numeric" value="30" aria-label="Minutes" /><input data-k="s" inputmode="decimal" value="0" aria-label="Seconds" /></span></label></div>
+    </div>
+    <p class="sdt-hint">The box you are finding is worked out for you. Fill the other two.</p>
+  </section>
+  <section class="panel sdt-res" aria-live="polite">
+    <p class="sdt-big sdt-main"></p>
+    <p class="sdt-line sdt-more"></p>
+    <div class="sdt-btns"><button type="button" class="sdt-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Average speed over several legs</h3>
+    <p class="sdt-hint">Add each leg's distance and the speed you went. Units come from the choices above. The average is the total distance divided by the total time, which is not the plain average of the speeds.</p>
+    <table class="sdt-legs"><thead><tr><th>Leg</th><th>Distance</th><th>Speed</th></tr></thead><tbody></tbody></table>
+    <div class="sdt-btns"><button type="button" class="sdt-add">Add a leg</button></div>
+    <p class="sdt-line sdt-avg" aria-live="polite"></p>
+    <p class="sdt-hint">Why not the plain average? You spend longer at the slow speed, so it counts for more. With equal distances the answer is the harmonic mean: 2 x 60 x 40 / (60 + 40) = 48, not 50.</p>
+  </section>
+  <section class="panel">
+    <h3>Pace</h3>
+    <div class="sdt-row">
+      <label>Speed (km/h) <input data-k="pk" inputmode="decimal" value="12" /></label>
+      <label>Pace (minutes:seconds per km) <input data-k="pp" value="5:00" /></label>
+    </div>
+    <p class="sdt-line sdt-pace" aria-live="polite"></p>
+    <div class="sdt-scroll"><table class="sdt-race"><thead><tr><th>Distance</th><th>Finish time</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="sdt-fine">1 mile = 1.609344 km, 1 nautical mile = 1.852 km, 1 knot = 1 nautical mile per hour. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sdt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sdt .panel { padding: 16px; }
+  .sdt h3 { font-size: 16px; margin: 0 0 10px; }
+  .sdt-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; margin-top: 10px; }
+  .sdt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sdt-f { display: grid; gap: 4px; align-content: start; }
+  .sdt input, .sdt select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sdt input:focus, .sdt select:focus { border-color: var(--accent); outline: none; }
+  .sdt input.calc { background: var(--accent-soft); border-style: dashed; }
+  .sdt-hms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .sdt-hint, .sdt-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .sdt-fine { margin: 0; }
+  .sdt-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .sdt-line { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .sdt-legs, .sdt-race { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sdt-legs th, .sdt-race th, .sdt-race td { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .sdt-legs td { padding: 3px 4px; }
+  .sdt-scroll { overflow-x: auto; margin-top: 8px; }
+  .sdt button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sdt-btns { display: flex; gap: 8px; margin-top: 10px; }
+</style>
+
+<script>
+  import * as S from '../../lib/gaps/speed-distance-time';
+  const root = document.querySelector('.sdt') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (s: string) => (s.trim() === '' ? 0 : Number(s.replace(',', '.')));
+  const f = (x: number, d = 2) => x.toLocaleString('en-US', { maximumFractionDigits: d });
+  let text = '';
+  const body = root.querySelector('.sdt-legs tbody') as HTMLElement;
+  const addLeg = (d: string, s: string) => { const tr = document.createElement('tr'); tr.innerHTML = `<td class="sdt-ln"></td><td><input data-c="d" inputmode="decimal" aria-label="Leg distance" value="${d}" /></td><td><input data-c="s" inputmode="decimal" aria-label="Leg speed" value="${s}" /></td>`; body.appendChild(tr); };
+
+  const solveIt = () => {
+    const find = el('find').value as S.Solve, su = el('su').value, du = el('du').value;
+    const fields = root.querySelectorAll<HTMLElement>('[data-f]');
+    fields.forEach((d) => d.querySelectorAll('input').forEach((i) => i.classList.toggle('calc', d.dataset.f === find)));
+    const sp = S.toMs(n(el('speed').value), su), di = S.toM(n(el('dist').value), du), ti = S.hmsToSec(n(el('h').value), n(el('mi').value), n(el('s').value));
+    const known = [find !== 'speed' && el('speed').value.trim() === '', find !== 'distance' && el('dist').value.trim() === '', find !== 'time' && !el('h').value.trim() && !el('mi').value.trim() && !el('s').value.trim()];
+    const inputs = [sp, di, ti];
+    if (known.some(Boolean) || inputs.some((x) => !Number.isFinite(x) || x < 0)) { q('sdt-main').textContent = 'Fill in the two known boxes (numbers, 0 or more).'; q('sdt-more').textContent = ''; text = ''; return; }
+    const r = S.solve(find, sp, di, ti);
+    if (r.err) { q('sdt-main').textContent = r.err; q('sdt-more').textContent = ''; text = ''; return; }
+    const v = r.v!;
+    let S2 = sp, D2 = di, T2 = ti;
+    if (find === 'speed') { S2 = v; el('speed').value = String(+S.fromMs(v, su).toFixed(4)); }
+    if (find === 'distance') { D2 = v; el('dist').value = String(+S.fromM(v, du).toFixed(4)); }
+    if (find === 'time') { T2 = v; const t = S.secToHms(v); el('h').value = String(t.h); el('mi').value = String(t.m); el('s').value = String(t.s); }
+    const lab = (u: string, tab: Record<string, { label: string }>) => tab[u].label;
+    q('sdt-main').textContent = find === 'speed' ? `Speed: ${f(S.fromMs(v, su))} ${lab(su, S.SPEED)}` : find === 'distance' ? `Distance: ${f(S.fromM(v, du))} ${lab(du, S.DIST)}` : `Time: ${S.fmtHms(v)}`;
+    q('sdt-more').textContent = `Same speed: ${Object.keys(S.SPEED).map((u) => `${f(S.fromMs(S2, u))} ${S.SPEED[u].label}`).join(', ')}. Same distance: ${Object.keys(S.DIST).map((u) => `${f(S.fromM(D2, u))} ${S.DIST[u].label}`).join(', ')}. Time ${S.fmtHms(T2)} (${f(T2 / 3600, 3)} h).`;
+    text = `${q('sdt-main').textContent}\n${q('sdt-more').textContent}`;
+  };
+  const legs = () => {
+    const du = el('du').value, su = el('su').value; const L: { dist: number; speed: number }[] = [];
+    const rows = [...body.querySelectorAll('tr')];
+    rows.forEach((tr, i) => { (tr.querySelector('.sdt-ln') as HTMLElement).textContent = String(i + 1); const d = n((tr.querySelector('[data-c=d]') as HTMLInputElement).value), s = n((tr.querySelector('[data-c=s]') as HTMLInputElement).value); L.push({ dist: d, speed: s }); });
+    const a = S.average(L);
+    q('sdt-avg').textContent = a.err ? a.err : `Average speed ${f(a.avg!)} ${S.SPEED[su].label} over ${f(a.dist!)} ${S.DIST[du].label}. Total time ${f(a.time!, 3)} h. (The plain average of the speeds, ${f(a.arith!)}, is too high.)`;
+  };
+  // Leg distances are in the distance unit, speeds in the speed unit: the maths is the same in any unit, so no conversion is needed.
+  let lastPace: 'k' | 'p' = 'k';
+  const pace = () => {
+    let kmh = n(el('pk').value);
+    if (lastPace === 'p') { const m = /^(\d+):(\d{1,2})$/.exec(el('pp').value.trim()); if (m && +m[2] < 60 && (+m[1] || +m[2])) { kmh = 3600 / (+m[1] * 60 + +m[2]); el('pk').value = String(+kmh.toFixed(3)); } else kmh = NaN; }
+    else if (kmh > 0) el('pp').value = S.fmtPace(3600 / kmh);
+    const ms = S.toMs(kmh, 'kmh'), body2 = root.querySelector('.sdt-race tbody') as HTMLElement;
+    if (!(ms > 0)) { q('sdt-pace').textContent = 'Type a speed above 0, or a pace like 5:00.'; body2.innerHTML = ''; return; }
+    q('sdt-pace').textContent = `${S.fmtPace(S.paceSec(ms, 'km'))} per km, ${S.fmtPace(S.paceSec(ms, 'mi'))} per mile, ${f(kmh)} km/h.`;
+    body2.innerHTML = S.RACES.map(([l, m]) => `<tr><td>${l}</td><td>${S.fmtHms(Math.round(m / ms))}</td></tr>`).join('');
+  };
+  ['find', 'speed', 'dist', 'h', 'mi', 's', 'su', 'du'].forEach((k) => el(k).addEventListener('input', () => { solveIt(); legs(); }));
+  el('pk').addEventListener('input', () => { lastPace = 'k'; pace(); });
+  el('pp').addEventListener('input', () => { lastPace = 'p'; pace(); });
+  body.addEventListener('input', legs);
+  q('sdt-add').addEventListener('click', () => { addLeg('', ''); legs(); });
+  q('sdt-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  addLeg('100', '60'); addLeg('100', '40');
+  solveIt(); legs(); pace();
+</script>

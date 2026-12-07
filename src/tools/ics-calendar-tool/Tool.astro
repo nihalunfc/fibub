@@ -1,0 +1,92 @@
+---
+// #T1437 Calendar file viewer
+---
+<div class="tool-ui ic">
+  <section class="panel">
+    <h3>1. Open calendar files</h3>
+    <label>Choose one or more .ics files <input class="ic-file" type="file" accept=".ics,.ical,text/calendar" multiple /></label>
+    <label>Or paste calendar text <textarea class="ic-in" rows="5" spellcheck="false" placeholder="BEGIN:VCALENDAR&#10;..."></textarea></label>
+    <p class="ic-help ic-found" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>2. Show times in</h3>
+    <label>Time zone <input class="ic-zone" list="ic-zones" spellcheck="false" /></label>
+    <datalist id="ic-zones"></datalist>
+    <p class="ic-help">Starts as your own time zone. Events with a zone or a UTC time are converted to this one. Events with no zone ("floating") and all-day events are shown exactly as written.</p>
+    <p class="ic-err" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>3. Events</h3>
+    <p class="ic-sum" aria-live="polite"></p>
+    <div class="ic-wrap"><table class="ic-table"><thead><tr><th>Title</th><th>Start</th><th>End</th><th>Where</th><th>Repeats</th></tr></thead><tbody></tbody></table></div>
+    <div class="ic-btns">
+      <button type="button" class="ic-merge">Download merged .ics</button>
+      <button type="button" class="ic-csv">Download CSV</button>
+    </div>
+    <p class="ic-help">Merging keeps each event once: two events with the same UID (the calendar's own ID for an event) count as one, and the first file wins. The CSV has the times as shown above.</p>
+  </section>
+  <p class="ic-fine">Your calendar files are read in this page and never uploaded. Format follows RFC 5545 (iCalendar, rfc-editor.org, checked 2026-12-07). Repeat rules are summarised in words; the list shows each series once, not every repeat.</p>
+</div>
+
+<style is:inline>
+  .ic { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ic .panel { padding: 16px; display: grid; gap: 10px; }
+  .ic h3 { font-size: 16px; margin: 0; }
+  .ic label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .ic input:not([type="file"]), .ic textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ic textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+  .ic input:focus, .ic textarea:focus { border-color: var(--accent); outline: none; }
+  .ic button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .ic-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ic-help, .ic-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .ic-err { color: #b00020; font-size: 14px; margin: 0; min-height: 1em; }
+  .ic-wrap { overflow-x: auto; }
+  .ic-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ic-table th, .ic-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .ic-table td:nth-child(2), .ic-table td:nth-child(3) { white-space: nowrap; }
+  .ic-table small { color: var(--muted); display: block; }
+</style>
+
+<script>
+  import { parseIcs, mergeIcs, row, toCsv, validZone } from '../../lib/gaps/ics-calendar-tool';
+  const root = document.querySelector('.ic') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const zone = q<HTMLInputElement>('ic-zone');
+  let files: { name: string; text: string }[] = [];
+  const mine = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  zone.value = mine;
+  try { const dl = document.getElementById('ic-zones')!; for (const z of ((Intl as any).supportedValuesOf?.('timeZone') || []).concat('UTC')) { const o = document.createElement('option'); o.value = z; dl.append(o); } } catch {}
+  const sources = () => [...files, ...(q<HTMLTextAreaElement>('ic-in').value.trim() ? [{ name: 'pasted text', text: q<HTMLTextAreaElement>('ic-in').value }] : [])];
+  const cals = () => sources().map((s) => parseIcs(s.text, s.name));
+  const rows = () => {
+    const z = validZone(zone.value.trim()) ? zone.value.trim() : mine;
+    return cals().flatMap((c) => c.events.map((e) => row(e, z))).sort((a, b) => a.sort - b.sort);
+  };
+  const run = () => {
+    q('ic-err').textContent = validZone(zone.value.trim()) ? '' : `"${zone.value}" is not a time zone name I know (try Europe/London or Asia/Kolkata). Showing ${mine}.`;
+    const src = sources(), r = rows();
+    q('ic-found').textContent = src.length ? `${src.length} source${src.length > 1 ? 's' : ''}: ${r.length} event${r.length === 1 ? '' : 's'} found.` : '';
+    q('ic-sum').textContent = r.length ? `${r.length} event${r.length === 1 ? '' : 's'}, in time order.` : 'Open a file or paste calendar text to see its events.';
+    const tb = q('ic-table').querySelector('tbody')!; tb.innerHTML = '';
+    for (const x of r.slice(0, 1000)) {
+      const tr = document.createElement('tr');
+      const cell = (t: string, small = '') => { const td = document.createElement('td'); td.textContent = t; if (small) { const s = document.createElement('small'); s.textContent = small; td.append(s); } tr.append(td); };
+      cell(x.title, x.source && src.length > 1 ? x.source : ''); cell(x.start, x.note); cell(x.end); cell(x.location); cell(x.repeats);
+      tb.append(tr);
+    }
+  };
+  const save = (name: string, type: string, text: string) => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  q<HTMLInputElement>('ic-file').addEventListener('change', async (e) => {
+    const fl = Array.from((e.target as HTMLInputElement).files || []);
+    files = await Promise.all(fl.map(async (f) => ({ name: f.name, text: await f.text() })));
+    run();
+  });
+  q('ic-in').addEventListener('input', run);
+  zone.addEventListener('input', run);
+  q('ic-merge').addEventListener('click', () => { const cs = cals(); if (!cs.some((c) => c.events.length)) return; save('merged.ics', 'text/calendar', mergeIcs(cs).text); });
+  q('ic-csv').addEventListener('click', () => { const r = rows(); if (r.length) save('events.csv', 'text/csv', toCsv(r)); });
+  run();
+</script>

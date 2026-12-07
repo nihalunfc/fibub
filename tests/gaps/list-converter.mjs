@@ -1,0 +1,22 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/list-converter.ts';
+const d = L.defaults;
+const col = 'b\n a \n\nB\nb\n10\n9\n';
+eq(L.convert(col, { ...d }).text, 'b, a, B, b, 10, 9', 'trim + blanks removed, comma list');
+eq(L.convert(col, { ...d, dedupe: true }).text, 'b, a, B, 10, 9', 'dedupe is case-sensitive');
+eq(L.convert(col, { ...d, dedupe: true, ignoreCase: true }).text, 'b, a, 10, 9', 'dedupe ignoring case');
+eq(L.convert(col, { ...d, dedupe: true, format: 'sql' }).text, "IN ('b', 'a', 'B', '10', '9')", 'SQL IN');
+eq(L.convert(col, { ...d, dedupe: true, format: 'sql', numbersBare: true }).text, "IN ('b', 'a', 'B', 10, 9)", 'SQL numbers bare');
+eq(L.convert("it's\nok", { ...d, format: 'sql' }).text, "IN ('it''s', 'ok')", 'SQL escapes a quote by doubling');
+eq(L.convert(col, { ...d, dedupe: true, format: 'json', numbersBare: true }).text, '["b","a","B",10,9]', 'JSON array');
+eq(L.convert('x\ny', { ...d, format: 'quoted', quote: 'double', sep: '; ' }).text, '"x"; "y"', 'quoted list with separator');
+eq(L.convert('b\na\n10\n9', { ...d, sort: 'num' }).text, 'b, a, 9, 10', 'numeric sort (text counts as 0)');
+eq(L.convert('b\na\nc', { ...d, sort: 'za', prefix: '<', suffix: '>' }).text, '<c>, <b>, <a>', 'sort Z-A with prefix and suffix');
+eq(L.convert('a\nb\nc\nd\ne', { ...d, wrap: 2 }).text, 'a, b,\nc, d,\ne', 'wrap every 2');
+// and back
+eq(L.convert("('a','b','it''s')", { ...d, format: 'lines' }).text, "a\nb\nit's", 'SQL list back to a column');
+eq(L.convert("IN ('x', 'y z')", { ...d, format: 'lines' }).text, 'x\ny z', 'IN (...) back');
+eq(L.convert('["p","q",3]', { ...d, format: 'lines' }).text, 'p\nq\n3', 'JSON back');
+eq(L.convert('a, "b, c", d', { ...d, format: 'lines' }).text, 'a\nb, c\nd', 'comma list with a quoted comma');
+eq(L.convert('red,green,red,blue,red,green', { ...d, frequent: true }).text, 'red\t3\ngreen\t2\nblue\t1', 'most frequent');
+eq(L.convert("don't, stop", { ...d, format: 'lines' }).text, "don't\nstop", 'apostrophe inside a word is not a quote');
