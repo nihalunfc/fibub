@@ -11,7 +11,7 @@ export default async ({ page, check, BASE, OUT, readFileSync, writeFileSync }) =
   check((await txt('.cc-mnote')).includes('Solute NaCl: 58.44 g/mol') && (await txt('.cc-mnote')).includes('Solvent H2O: 18.015 g/mol'), 'conc: molar masses from formulas');
   check((await cell('g/L')) === '29.22' && (await cell('% w/w')) === '2.86471' && (await cell('ppm by mass')) === '28647.1' && (await cell('Mole fraction')) === '0.00900941' && (await cell('mmol/L (mM)')) === '500', 'conc: example table');
   check((await cell('% v/v')) === 'needs the pure solute’s density' && (await page.locator(R + '.cc-tab tr.dim').count()) === 1, 'conc: % v/v says what it needs');
-  check((await page.locator(R + '.cc-tab tbody tr').count()) === 20 && (await page.locator(R + '.cc-tab tr.cc-in').count()) === 1, 'conc: 20 liquid units, the input row marked');
+  check((await page.locator(R + '.cc-tab tbody tr').count()) === 21 && (await page.locator(R + '.cc-tab tr.cc-in').count()) === 1, 'conc: 21 liquid units, the input row marked');
   { const ch = await page.$$eval(R + '.cc-chain li', (l) => l.map((x) => x.textContent)); check(ch.length === 2 && ch[0].includes('w = c·M / (1000·ρ) = 0.5 × 58.44 / (1000 × 1.02) = 0.0286471') && ch[1].includes('b = 1000·w / (M·(1 − w))'), 'conc: working shown'); }
   await page.selectOption(R + '.cc-to', 'ppb'); await wait();
   check((await big()) === '0.5 mol/L (M, molarity) = 2.86471 × 10⁷ ppb by mass' && (await txt('.cc-chain')).includes('× 1 × 10⁹'), `conc: pick another unit for the working (${await big()})`);
@@ -57,7 +57,7 @@ export default async ({ page, check, BASE, OUT, readFileSync, writeFileSync }) =
   check((await txt('.cc-perr')).includes('density is a positive number'), 'conc: zero density');
   await page.selectOption(R + '.cc-ex', 'nacl'); await wait();
   // CSV of the single conversion.
-  { const [d] = await Promise.all([page.waitForEvent('download'), page.click(R + '.cc-csv1')]); const f = OUT + 'conc1.csv'; await d.saveAs(f); const rows = readFileSync(f, 'utf8').trim().split('\n'); check(rows.length === 21 && rows[0] === 'unit,value,working' && rows.some((r) => r.startsWith('mol/kg (molality),0.504652899736,')) && rows.some((r) => r.startsWith('% v/v,,needs')), 'conc: single CSV'); }
+  { const [d] = await Promise.all([page.waitForEvent('download'), page.click(R + '.cc-csv1')]); const f = OUT + 'conc1.csv'; await d.saveAs(f); const rows = readFileSync(f, 'utf8').trim().split('\n'); check(rows.length === 22 && rows[0] === 'unit,value,working' && rows.some((r) => r.startsWith('mol/kg (molality),0.504652899736,')) && rows.some((r) => r.startsWith('% v/v,,needs')), 'conc: single CSV'); }
   // Batch.
   await page.selectOption(R + '.cc-bt', 'pww'); await wait();
   { const b = await page.$$eval(R + '.cc-btab tbody tr', (l) => l.map((tr) => [...tr.cells].map((c) => c.textContent))); check(b.length === 5 && b[3][1] === '2.86471' && b[0][0] === '0.01', `conc: batch column (${JSON.stringify(b[3])})`); }

@@ -23,5 +23,26 @@ export default async (check) => {
     const mix = O.osmolarity([...rows(hbss, salt, 0.84), { name: 'Sucrose', mmolL: 126 * 0.84, i: 1, phi: 1, penetrating: false }, { name: 'Methanol', mmolL: meth, i: 1, phi: 1, penetrating: true }]);
     check('osmolarity: 16 % (vol) methanol is 3954 mmol/L and lifts the total to ~4299 while tonicity stays ~345', near(meth, 3953.8106) && near(mix.total, 4299.2429) && near(mix.effective, 345.4323));
   }
+  // Added with the blog article on calculated serum osmolarity (BMC Geriatrics 26: 1374). The published formula
+  // 1.86 (Na + K) + 1.15 glucose + urea + 14 (mmol/L) decomposes into this tool's physical osmolarity plus
+  // 14 + 0.15 x glucose. `abs` is an absolute tolerance: `near` above is relative.
+  {
+    const abs = (a, b, t) => Math.abs(a - b) <= t;
+    const one = (id, i, phi) => O.osmolarity([{ name: id, mmolL: 1, i, phi, penetrating: false }]).total;
+    check('osmolarity: 1 mmol/L of NaCl at phi 0.93 is exactly 1.86 mOsm/L, glucose exactly 1.00', abs(one('NaCl', 2, 0.93), 1.86, 1e-12) && abs(one('glucose', 1, 1), 1, 1e-12));
+    const panel = (na, k, glu, urea) => O.osmolarity([
+      { name: 'NaCl', mmolL: na, i: 2, phi: 0.93, penetrating: false },
+      { name: 'KCl', mmolL: k, i: 2, phi: 0.93, penetrating: false },
+      { name: 'Glucose', mmolL: glu, i: 1, phi: 1, penetrating: false },
+      { name: 'Urea', mmolL: urea, i: 1, phi: 1, penetrating: true },
+    ]);
+    const p = panel(140, 4.2, 5.5, 6.5);
+    check('osmolarity: the mid-normal plasma panel is 280.2116 total and 273.7116 effective', abs(p.total, 280.2116, 5e-4) && abs(p.effective, 273.7116, 5e-4));
+    const formula = (na, k, glu, urea) => 1.86 * (na + k) + 1.15 * glu + urea + 14;
+    check('osmolarity: the published serum formula is 295.0366 on that panel and sits 14 + 0.15 x glucose above the tool',
+      abs(formula(140, 4.2, 5.5, 6.5), 295.0366, 5e-4) && abs(formula(140, 4.2, 5.5, 6.5) - p.total, 14 + 0.15 * 5.5, 1e-9));
+    check('osmolarity: urea raises the total but never the effective osmolarity', abs(panel(140, 4.2, 5.5, 20).total - p.total, 13.5, 1e-9) && abs(panel(140, 4.2, 5.5, 20).effective, p.effective, 1e-9));
+    check('osmolarity: 137.07 mg/dL of glucose is 7.60844 mmol/L', abs(O.toMmolL(137.07, 'mgdL', O.formulaMass('C6H12O6')), 7.60844, 5e-5));
+  }
   check('osmolarity: comparison with tolerance', O.compare(270, 290, 10) === 'hypo' && O.compare(295, 290, 10) === 'iso' && O.compare(386, 290, 10) === 'hyper');
 };

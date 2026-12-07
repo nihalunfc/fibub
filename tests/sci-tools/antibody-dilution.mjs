@@ -48,5 +48,28 @@ export default async (check) => {
   check('antibody: 6 blots: 66 mL, 33 µL stock, 26.4 µg, vial covers 18', near(n.workingUl, 66000) && near(n.stockUl, 33) && near(n.ug, 26.4) && n.unitsPerVial === 18 && near(n.vialLeftUl, 67) && n.enough);
   const p = needed({ units: 4, perUnitUl: 96 * 100, factor: 1000, sparePct: 0, vialUl: 20 });
   check('antibody: 4 plates of 96 × 100 µL at 1:1000: 38.4 µL, vial of 20 µL is short', near(p.stockUl, 38.4) && Number.isNaN(p.ug) && p.unitsPerVial === 2 && !p.enough);
+  // Added with the blog article on the ELISA endpoint-titre formula (Front. Immunol. 15: 1427526). The series is
+  // generated from a four-parameter curve of our own (a 2.40, d 0.05, c 9.0 in log2 dilution, b 6), so the paper's
+  // own inverse formula can be applied to exact parameters. `abs` is an absolute tolerance: `near` above is relative.
+  {
+    const abs = (a, b, t) => Math.abs(a - b) <= t;
+    const LAD = [[50, 2.255, 2.246], [100, 2.075, 2.07], [200, 1.762, 1.777], [400, 1.352, 1.36], [800, 0.993, 0.988],
+      [1600, 0.654, 0.693], [3200, 0.483, 0.462], [6400, 0.315, 0.328], [12800, 0.219, 0.242], [25600, 0.181, 0.161]];
+    const rows = LAD.map(([dil, a, b]) => ({ dil, ods: [a, b] }));
+    const bl = [0.049, 0.054, 0.047, 0.052, 0.045, 0.051];
+    const cSD = cutoff(bl, { kind: 'sd', k: 3 });
+    check('antibody: ELISA article blanks give a cutoff of 0.0596 and no titre on the 1:50 to 1:25,600 ladder',
+      abs(cSD.value, 0.0596, 5e-5) && titre(rows, cSD.value).status === 'above' && titre(rows, cSD.value).last === 25600 && Number.isNaN(titre(rows, cSD.value).titre));
+    check('antibody: ELISA article endpoint at a fixed OD of 0.2 is 1:18,261', abs(titre(rows, 0.2).titre, 18261, 1) && titre(rows, 0.2).last === 12800);
+    const top = Math.max(...rows.map((r) => (r.ods[0] + r.ods[1]) / 2));
+    check('antibody: ELISA article endpoint at half the top OD (1.1253) is 1:620', abs(top, 2.2505, 1e-4) && abs(titre(rows, top / 2).titre, 620, 1));
+    // The paper's Equation 2, ET = c ((a - d)/(y - d) - 1)^(1/b), is the exact inverse of its Equation 1 and
+    // returns a LOG2 dilution: 14.0809, i.e. 1:17,329, not 1:14.
+    const [a, d, c, b] = [2.4, 0.05, 9, 6];
+    const eq2 = (y) => c * ((a - d) / (y - d) - 1) ** (1 / b);
+    const f4 = (x) => (a - d) / (1 + (x / c) ** b) + d;
+    check('antibody: the published endpoint formula is the exact inverse of its own sigmoid', abs(f4(eq2(0.2)), 0.2, 1e-12) && abs(f4(eq2(0.9)), 0.9, 1e-12));
+    check('antibody: the published endpoint formula returns 14.0809 in log2 units, which is 1:17,329', abs(eq2(0.2), 14.0809, 5e-5) && abs(2 ** eq2(0.2), 17329, 1));
+  }
   check('antibody: friendly numbers', fmtUl(0.25) === '0.25 µL' && fmtUl(9995) === '9.995 mL' && fmtUl(148.5) === '148.5 µL' && fmtUl(2) === '2 µL' && fmtConc(0.4) === '400 ng/mL' && fmtConc(2.5) === '2.5 µg/mL' && fmtConc(1000) === '1 mg/mL');
 };

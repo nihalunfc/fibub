@@ -16,4 +16,14 @@ export default async (check) => {
   check('jump: seconds unit', near(J.parseJumps('0.5', 's')[0].h, 0.3065625));
   const err = (t, u) => { try { J.parseJumps(t, u); return ''; } catch (e) { return e.message; } };
   check('jump: bad inputs', err('abc\nx', 'ms').includes('Line 2') && err('500', 's').includes('unit') && err('', 'ms').includes('at least one') && err('500, -3', 'ms').includes('contact'));
+  // New with the jump impulse-momentum article (Kyne and Cronin 2025, doi:10.3390/sports13110379): absolute-difference helper.
+  { const ad = (a, b, t) => Math.abs(a - b) <= t;
+    const rows = [[16.2, 0.409, 0.346, 0.5328, 2.614], [19.8, 0.273, 0.378, 0.5560, 2.727], [30.1, 0.125, 0.319, 0.5170, 2.536]];
+    for (const [f, ct, hPaper, flight, v] of rows) {
+      const vv = (f - 9.81) * ct, t = (2 * vv) / 9.81;
+      check('jump: impulse-momentum v = (rCMF - g) x ConT, flight ' + flight + ' s, within 3 % of the paper height ' + hPaper + ' m',
+        ad(vv, v, 0.001) && ad(t, flight, 0.0005) && ad(J.takeoffVelocity(t), vv, 1e-9) && Math.abs(J.heightFromFlight(t) / hPaper - 1) < 0.03);
+    }
+    const hs = J.parseJumps('533\n556\n517', 'ms').map((j) => j.h);
+    check('jump: 533, 556 and 517 ms give 34.84, 37.91 and 32.78 cm', ad(hs[0], 0.34836, 1e-5) && ad(hs[1], 0.37908, 1e-5) && ad(hs[2], 0.32776, 1e-5)); }
 };

@@ -30,4 +30,14 @@ export default async (check) => {
   check('soil texture: polygons tile the triangle', Math.abs(CLASSES.reduce((s, n) => s + area(POLYGONS[n]), 0) - 5000) < 1e-9);
   const rd = readSamples([{ name: 'A', sand: 40, silt: NaN, clay: 20 }, { name: 'B', sand: 41, silt: 40, clay: 20 }, { name: 'C', sand: 50, silt: 50, clay: 10 }, { name: 'D', sand: 70, silt: 40, clay: NaN }]);
   check('soil texture: blank silt filled, small totals rescaled, big ones refused', rd.samples.length === 2 && rd.samples[0].silt === 40 && rd.samples[0].cls === 'Loam' && rd.samples[1].scaled && Math.abs(rd.samples[1].sand - 40.594) < 0.001 && rd.problems.length === 2);
+  // New with the article on Babatunde et al. (2026), Front. Soil Sci. 6: 1920550: the only six sand/silt/clay
+  // compositions in its Table 4. Three sit exactly on a class boundary and the paper names the coarser neighbour;
+  // taking 0.1 % of clay away moves each of those three to the paper's name, which is the whole disagreement.
+  { const SIX = [[65, 15, 20, 'Sandy clay loam', 'Sandy loam'], [55, 10, 35, 'Sandy clay', 'Sandy clay loam'],
+      [80, 10, 10, 'Sandy loam', 'Loamy sand'], [90, 5, 5, 'Sand', 'Sand'], [40, 40, 20, 'Loam', 'Loam'], [25, 55, 20, 'Silt loam', 'Silt loam']];
+    check('soil texture: the six Ekiti compositions give the USDA classes', SIX.every(([sa, si, c, usda]) => usdaClass(sa, si, c) === usda));
+    check('soil texture: the three boundary compositions drop to the coarser class 0.1 % of clay lower',
+      SIX.slice(0, 3).every(([sa, si, c, , coarser]) => usdaClass(sa + 0.1, si, c - 0.1) === coarser));
+    check('soil texture: the three that are not on a boundary are unmoved by 0.1 % of clay',
+      SIX.slice(3).every(([sa, si, c, usda]) => usdaClass(sa + 0.1, si, c - 0.1) === usda)); }
 };

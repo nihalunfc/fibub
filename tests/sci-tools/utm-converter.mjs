@@ -2,7 +2,7 @@
 // geodesic (pyproj Geod.inv) and the GeoTrans-based mgrs 1.5 library. A wider check of 5,000 random points on the
 // four ellipsoids (zone and band edges, Norway and Svalbard) agreed with PROJ to under 1e-7 m; 5,250 MGRS
 // references at every precision matched mgrs except 4 points within 5 mm of a zone edge or the equator.
-import { toUtm, fromUtm, toMgrs, parseMgrs, parsePoint, parseLatLon, parseBatch, inverse, direct, fmtDms, fmtDdm, utmZone, ELLIPSOIDS, EXAMPLE_BATCH } from '../../src/lib/sci/utm.ts';
+import { toUtm, fromUtm, toMgrs, parseMgrs, parsePoint, parseLatLon, parseBatch, inverse, direct, fmtDms, fmtDdm, utmZone, tmForward, WGS84, ELLIPSOIDS, EXAMPLE_BATCH } from '../../src/lib/sci/utm.ts';
 
 const REF = [ // lat, lon, ellipsoid, zone, E, N, convergence, scale, MGRS
   [51.4778056, -0.0014722, 'wgs84', 30, 708215.8551, 5707225.2443, 2.34678646, 1.000132316, '30UYC0821507225'],
@@ -65,4 +65,28 @@ export default async (check) => {
   check('batch: example has 7 points, names split off', rows.length === 7 && rows.every((r) => r.p) && rows[2].label === 'Peg 3 (UTM)' && rows[3].p.from === 'mgrs' && rows[6].p.lat < 0);
   const tab = parseBatch('site\tlatitude\tlongitude\nA\t52.1\t0.2\nB\t52.2\tx\n');
   check('batch: table with named columns; bad row reported', tab.length === 2 && tab[0].label === 'A' && near(tab[0].p.lat, 52.1, 1e-12) && !!tab[1].error);
+  // New with the Surabaya GNSS benchmark article (E3S Web Conf. 94, 01019): printed lat/lon vs printed grid position.
+  { const lat = -(7 + 16 / 60 + 55.123 / 3600), lon = 112 + 47 / 60 + 38.956 / 3600, ad = (a, b, t) => Math.abs(a - b) <= t;
+    const u = toUtm(lat, lon);
+    check('utm: Surabaya benchmark degrees give zone 49 S, E 698076.404, N 9194685.996', u.zone === 49 && u.hemi === 'S' && u.band === 'M' && ad(u.easting, 698076.404, 1e-3) && ad(u.northing, 9194685.996, 1e-3));
+    check('utm: Surabaya benchmark scale factor 1.0000856', ad(u.scale, 1.0000856, 1e-7));
+    const b = fromUtm(49, 'S', 698076.449, 9194686.012);
+    check('utm: Surabaya printed grid position returns 7 16 55.1225 S, 112 47 38.9575 E', ad(-b.lat * 3600, 7 * 3600 + 16 * 60 + 55.1225, 1e-4) && ad(b.lon * 3600, 112 * 3600 + 47 * 60 + 38.9575, 1e-4));
+    check('utm: Surabaya forced into zone 48 is rejected on the way back', (() => { const w = toUtm(lat, lon, { zone: 48 }); try { fromUtm(48, 'S', w.easting, w.northing); return false; } catch { return w.easting > 1e6; } })());
+  }
+  // New with the UTM standard-lines article (Kerkovits 2024, ISPRS Int. J. Geo-Inf. 13(2):56, CC BY 4.0): the lines
+  // where the point scale factor is exactly 1. The paper's own exact angles (its eqs. 18 and 21) must come out of the
+  // scale factor, the grid distances must be 179,753.99 m and 180,965.60 m from the central meridian, and the
+  // secant-cylinder longitude arccos(0.9996) must NOT be true to scale.
+  { const ad = (a, b, t) => Math.abs(a - b) <= t, K0 = 0.9996;
+    const eqLon = 1 + 36 / 60 + 54.678 / 3600, polLat = 88 + 22 / 60 + 45.74 / 3600;
+    const eq = tmForward(0, eqLon, 0, WGS84, K0), pol = tmForward(polLat, 90, 0, WGS84, K0);
+    check('utm: scale is 1 at 1 36 54.678 east of the central meridian on the equator, 179,753.99 m out', ad(eq.scale, 1, 1e-10) && ad(eq.x, 179753.99, 0.01));
+    check('utm: scale is 1 at latitude 88 22 45.740 on the meridian 90 degrees out, 180,965.60 m out', ad(pol.scale, 1, 1e-10) && ad(pol.x, 180965.6, 0.01));
+    check('utm: the standard line is 1211.61 m further out near the pole than on the equator', ad(pol.x - eq.x, 1211.61, 0.01));
+    const sec = tmForward(0, Math.acos(K0) * 180 / Math.PI, 0, WGS84, K0);
+    check('utm: the secant-cylinder longitude arccos(0.9996) gives scale 1.0000027 at 180,359.02 m, 605.03 m too far out', ad(sec.scale, 1.0000027, 5e-9) && ad(sec.x, 180359.02, 0.01) && ad(sec.x - eq.x, 605.03, 0.01));
+    check('utm: worst scale in a zone is 1.00098106 at the zone edge on the equator', ad(tmForward(0, 3, 0, WGS84, K0).scale, 1.00098106, 1e-8));
+    check('utm: above latitude 57 19 35 a zone has no standard line (edge scale below 1)', tmForward(57.3, 3, 0, WGS84, K0).scale > 1 && tmForward(57.4, 3, 0, WGS84, K0).scale < 1 && tmForward(70, 3, 0, WGS84, K0).scale < 1);
+  }
 };
