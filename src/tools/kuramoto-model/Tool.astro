@@ -1,0 +1,227 @@
+---
+// #T1321 Kuramoto model: coupled phase oscillators, order parameter, hysteresis sweeps and theory, in the browser (Web Worker).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax kmc">
+  <div class="ax-card">
+    <h2>Oscillators</h2>
+    <div class="ax-grid">
+      <label>Example <select class="km-pre"></select></label>
+      <label>Oscillators N (2 to 2000) <input class="km-n" inputmode="numeric" value="800" /></label>
+      <label>Natural frequencies <select class="km-dist"></select></label>
+      <label><span class="km-wl">Width gamma</span> <input class="km-w" inputmode="decimal" value="1" /></label>
+      <label class="km-cw" hidden>Centre (+/-) <input class="km-c" inputmode="decimal" value="1" /></label>
+      <label class="km-capw">Cut-off (x width) <input class="km-cap" inputmode="decimal" value="20" /></label>
+      <label>Choose frequencies <select class="km-samp"><option value="quantile">Evenly spaced (smooth)</option><option value="random">Random draws</option></select></label>
+      <label>Start from <select class="km-ic"><option value="random">Random phases</option><option value="sync">Nearly in step</option><option value="chimera">Chimera start (smooth bump)</option><option value="twist">Phase twist around the ring</option></select></label>
+      <label>Random seed <input class="km-seed" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Coupling network <select class="km-top"></select></label>
+      <label class="km-kw">Neighbours k <input class="km-k" inputmode="numeric" value="4" /></label>
+      <label class="km-pw" hidden>Rewiring p <input class="km-p" inputmode="decimal" value="0.1" /></label>
+      <label class="km-aw" hidden>Kernel A <input class="km-a" inputmode="decimal" value="0.995" /></label>
+    </div>
+    <textarea class="km-mat" rows="4" hidden spellcheck="false" placeholder="Paste an N by N adjacency matrix (numbers), or one edge per line: i j or i j weight"></textarea>
+    <p class="ax-err km-err" hidden></p>
+    <p class="ax-help km-desc"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Live simulation</h2>
+    <div class="ax-grid">
+      <label>Coupling K <input class="km-K" inputmode="decimal" value="3" /></label>
+      <label>Phase lag alpha <input class="km-al" inputmode="decimal" value="0" /></label>
+      <label>Noise strength D <input class="km-D" inputmode="decimal" value="0" /></label>
+      <label>Inertia m (0 = none) <input class="km-m" inputmode="decimal" value="0" /></label>
+      <label>Speed <input class="km-sp" type="range" min="1" max="60" value="4" /></label>
+    </div>
+    <input class="km-Ks" type="range" min="0" max="10" step="0.01" value="3" style="width:100%;margin-top:8px" aria-label="Coupling K" />
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small km-play">Pause</button><button type="button" class="btn secondary small km-reset">Restart</button><span class="ax-help km-prog" style="margin:0"></span></div>
+    <dl class="ax-facts km-facts" style="margin-top:12px"></dl>
+    <p class="ax-help km-meaning">r is the order parameter: 0 means the phases are spread evenly around the circle, 1 means every oscillator has the same phase. K, the lag, the noise and the inertia act on the running simulation at once; the other settings restart it.</p>
+    <div class="ax-grid km-figs" style="margin-top:10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px">
+      <div><h3>Phases on the circle</h3><canvas class="ax-fig km-f1"></canvas></div>
+      <div><h3>Phase of each oscillator</h3><canvas class="ax-fig km-f3"></canvas></div>
+    </div>
+    <h3>Order parameter r(t)</h3>
+    <canvas class="ax-fig km-f2"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small km-csv">r(t) data (CSV)</button><button type="button" class="btn secondary small km-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Sweep the coupling (synchronisation transition)</h2>
+    <p class="ax-help" style="margin-top:0">Raises K step by step, waits, measures the average r, then lowers it again with the phases kept. A gap between the up and down curves is hysteresis (first-order transition). The line is the self-consistent mean-field theory for the chosen frequency distribution.</p>
+    <div class="ax-grid">
+      <label>K from <input class="km-s0" inputmode="decimal" value="0.2" /></label>
+      <label>to <input class="km-s1" inputmode="decimal" value="4" /></label>
+      <label>Steps <input class="km-sn" inputmode="numeric" value="14" /></label>
+      <label>Wait (time units) <input class="km-sr" inputmode="decimal" value="30" /></label>
+      <label>Average over <input class="km-sa" inputmode="decimal" value="15" /></label>
+      <label class="ax-check"><input type="checkbox" class="km-both" checked /> Then sweep back down</label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small km-sweep">Run sweep</button><button type="button" class="btn secondary small km-sstop" hidden>Stop</button><progress class="km-sprog" max="100" value="0" hidden></progress><span class="ax-help km-sstat" style="margin:0"></span></div>
+    <p class="ax-err km-serr" hidden></p>
+    <div class="km-sout" hidden>
+      <canvas class="ax-fig km-f4" style="margin-top:10px"></canvas>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small km-scsv">Sweep data (CSV)</button><button type="button" class="btn secondary small km-ssvg">Plot (SVG)</button></div>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .kmc textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, monospace; margin-top: 8px; }
+  .kmc h3 { margin: 6px 0 6px; font-size: 15px; }
+  .kmc progress { width: 140px; }
+  .kmc .ax-fig { max-width: 100%; }
+</style>
+
+<script>
+  import * as KM from '../../lib/sci/kuramoto-model';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.kmc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const numOf = (c: string, d = NaN) => { const v = parseFloat(inp(c).value.replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '-');
+
+  type Pre = { name: string; N: number; kind: KM.DistKind; w: number; c?: number; top: KM.TopKind; k?: number; p?: number; A?: number; K: number; al?: number; D?: number; m?: number; ic?: KM.IC; sK?: [number, number]; text: string };
+  const PRES: Pre[] = [
+    { name: 'Synchronisation above Kc (Lorentzian, K = 3)', N: 800, kind: 'lorentz', w: 1, top: 'all', K: 3, sK: [0.2, 4], text: 'Lorentzian frequencies of width 1 have Kc = 2 (1.94 here, because frequencies are cut off at 20 widths so that the time step stays reasonable). At K = 3 a group locks together and r settles near sqrt(1 - Kc/K) = 0.58 to 0.60.' },
+    { name: 'Below Kc (K = 1.2): incoherence', N: 800, kind: 'lorentz', w: 1, top: 'all', K: 1.2, sK: [0.2, 4], text: 'Below Kc = 2 every oscillator keeps its own pace and r stays near the small finite-size value of about 1/sqrt(N).' },
+    { name: 'Gaussian frequencies (Kc = 1.60 sigma)', N: 800, kind: 'gauss', w: 1, top: 'all', K: 2.4, sK: [0.4, 4], text: 'For a Gaussian of sigma 1, Kc = sqrt(8/pi) = 1.596. The theory curve comes from the self-consistency equation.' },
+    { name: 'Uniform frequencies: abrupt jump (first order)', N: 800, kind: 'uniform', w: 1, top: 'all', K: 1.6, sK: [0.6, 2.2], text: 'A flat distribution has Kc = 4w/pi = 1.27 and r jumps to pi/4 at the transition. Sweep K up and down to see the hysteresis.' },
+    { name: 'Two groups of frequencies (bimodal)', N: 800, kind: 'bimodal', w: 0.3, c: 1, top: 'all', K: 1.5, sK: [0.2, 3], text: 'Two clusters of natural frequencies at +/-1 can form two internally locked groups that beat against each other, so r(t) oscillates.' },
+    { name: 'Ring with 5 neighbours each side', N: 400, kind: 'gauss', w: 0.3, top: 'ring', k: 5, K: 2, ic: 'random', text: 'With only local coupling the oscillators form patches that lock together; r stays modest and the phase plot shows steps along the ring.' },
+    { name: 'Small-world network', N: 400, kind: 'gauss', w: 0.5, top: 'small', k: 3, p: 0.1, K: 2, text: 'A few random shortcuts (10 % rewiring) make a ring synchronise much more easily.' },
+    { name: 'Chimera state (Abrams and Strogatz ring)', N: 256, kind: 'twopoint', w: 0, top: 'cos', A: 0.995, K: 1, al: 1.457, ic: 'chimera', text: 'Identical oscillators on a ring with nonlocal coupling and phase lag alpha = pi/2 - 0.1: one part of the ring locks while the rest stays incoherent. Look at the phase plot.' },
+    { name: 'Phase lag (Sakaguchi-Kuramoto)', N: 800, kind: 'lorentz', w: 1, top: 'all', K: 4, al: 0.6, sK: [0.2, 6], text: 'A phase lag raises Kc to 2 gamma / cos(alpha) and makes the group rotate at a frequency shifted by the lag.' },
+    { name: 'Power grid: oscillators with inertia', N: 100, kind: 'twopoint', w: 1, top: 'small', k: 2, p: 0.05, K: 6, m: 1, ic: 'random', text: 'Second-order model m theta\'\' + theta\' = omega + K sum sin(theta_j - theta_i) with generators (+1) and consumers (-1) on a sparse grid; each node is a swing equation.' },
+    { name: 'Identical oscillators always lock', N: 300, kind: 'twopoint', w: 0, top: 'all', K: 0.5, text: 'With no spread in frequencies any positive coupling pulls all phases together: r goes to 1.' },
+  ];
+  sel('.km-pre').replaceChildren(...PRES.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+  sel('.km-dist').replaceChildren(...(Object.keys(KM.DIST_NAMES) as KM.DistKind[]).map((k) => new Option(KM.DIST_NAMES[k], k)));
+  sel('.km-top').replaceChildren(...(Object.keys(KM.TOP_NAMES) as KM.TopKind[]).map((k) => new Option(KM.TOP_NAMES[k], k)));
+
+  let worker: Worker | null = null, playing = true, latest: { t: number; r: number; psi: number; theta: Float32Array } | null = null, info: { N: number; dt: number; kc: number; meanDeg: number; omega: Float32Array } | null = null;
+  let ts: number[] = [], rs: number[] = [], thetaTheory = NaN, sweepRes: { Ks: number[]; up: number[]; down: number[]; theory: number[]; kc: number } | null = null, sweepFig: (Figure & { svg: () => string }) | null = null, figR: (Figure & { svg: () => string }) | null = null, report: Section[] = [], copyText = '';
+  let timer = 0, initTimer = 0, sweeping = false;
+
+  const dist = (): KM.Dist => ({ kind: sel('.km-dist').value as KM.DistKind, width: Math.max(1e-6, numOf('.km-w', 1)), centre: numOf('.km-c', 1), cap: Math.max(2, numOf('.km-cap', 20)) * Math.max(1e-6, numOf('.km-w', 1)) });
+  const top = (): KM.Topology => ({ kind: sel('.km-top').value as KM.TopKind, k: Math.max(1, numOf('.km-k', 4)), p: Math.min(1, Math.max(0, numOf('.km-p', 0.1))), A: numOf('.km-a', 0.995), matrix: q<HTMLTextAreaElement>('.km-mat').value });
+  const cfg = () => ({ N: Math.max(2, Math.min(2000, Math.round(numOf('.km-n', 800)))), dist: dist(), sampling: sel('.km-samp').value, top: top(), ic: sel('.km-ic').value, seed: Math.round(numOf('.km-seed', 1)), K: numOf('.km-K', 3), alpha: numOf('.km-al', 0), D: Math.max(0, numOf('.km-D', 0)), m: Math.max(0, numOf('.km-m', 0)), dtWant: 0.05 });
+  function labels() {
+    const k = sel('.km-dist').value, t = sel('.km-top').value;
+    q('.km-wl').textContent = k === 'lorentz' ? 'Width gamma' : k === 'gauss' ? 'Sigma' : k === 'uniform' ? 'Half-width w' : k === 'bimodal' ? 'Each peak sigma' : 'Value w (+/-)';
+    q('.km-cw').hidden = k !== 'bimodal'; q('.km-capw').hidden = k !== 'lorentz';
+    q('.km-kw').hidden = !(t === 'ring' || t === 'small' || t === 'random'); q('.km-kw').firstChild!.textContent = t === 'random' ? 'Mean degree ' : 'Neighbours k ';
+    q('.km-pw').hidden = t !== 'small'; q('.km-aw').hidden = t !== 'cos'; q('.km-mat').hidden = t !== 'matrix';
+  }
+  function applyPreset(i: number) {
+    const p = PRES[i]; inp('.km-n').value = String(p.N); sel('.km-dist').value = p.kind; inp('.km-w').value = String(p.w); inp('.km-c').value = String(p.c ?? 1); sel('.km-top').value = p.top;
+    inp('.km-k').value = String(p.k ?? 4); inp('.km-p').value = String(p.p ?? 0.1); inp('.km-a').value = String(p.A ?? 0.995); inp('.km-K').value = String(p.K); inp('.km-al').value = String(p.al ?? 0); inp('.km-D').value = String(p.D ?? 0); inp('.km-m').value = String(p.m ?? 0);
+    sel('.km-ic').value = p.ic ?? 'random'; inp('.km-seed').value = '1'; inp('.km-cap').value = '20';
+    if (p.sK) { inp('.km-s0').value = String(p.sK[0]); inp('.km-s1').value = String(p.sK[1]); }
+    q('.km-desc').textContent = p.text; labels(); syncSlider(); restart();
+  }
+  const syncSlider = () => { const s = q<HTMLInputElement>('.km-Ks'), K = numOf('.km-K', 3); s.max = String(Math.max(10, K * 1.5)); s.value = String(K); };
+
+  // ----- worker -----
+  function restart() {
+    clearTimeout(initTimer); initTimer = window.setTimeout(() => {
+      worker?.terminate(); worker = new Worker(new URL('../../lib/sci/kuramoto-model.worker.ts', import.meta.url), { type: 'module' });
+      ts = []; rs = []; latest = null; q('.km-err').hidden = true;
+      worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'frame') { latest = m; ts.push(m.t); rs.push(m.r); if (ts.length > 5000) { ts = ts.filter((_, i) => i % 2 === 0); rs = rs.filter((_, i) => i % 2 === 0); } drawLive(); }
+        else if (m.type === 'ready') { info = m; thetaTheory = m.rTheory; }
+        else if (m.type === 'theory') thetaTheory = m.rTheory;
+        else if (m.type === 'error') { q('.km-err').textContent = m.message; q('.km-err').hidden = false; }
+        else if (m.type === 'sweepProgress') { q<HTMLProgressElement>('.km-sprog').value = ((m.phase === 'up' ? 0 : 0.5) * (inp('.km-both').checked ? 1 : 0) + (m.i + 1) / m.n / (inp('.km-both').checked ? 2 : 1)) * 100; q('.km-sstat').textContent = `${m.phase === 'up' ? 'Up' : 'Down'}: K = ${fmt(m.K, 3)}, r = ${fmt(m.r, 3)}`; }
+        else if (m.type === 'sweepDone') finishSweep(m);
+      };
+      worker.postMessage({ type: 'init', cfg: cfg(), play: playing, perFrame: Number(inp('.km-sp').value) });
+    }, 150);
+  }
+  for (const c of ['.km-n', '.km-dist', '.km-w', '.km-c', '.km-cap', '.km-samp', '.km-ic', '.km-seed', '.km-top', '.km-k', '.km-p', '.km-a', '.km-mat']) q(c).addEventListener('input', () => { sel('.km-pre').value = 'own'; labels(); restart(); });
+  for (const c of ['.km-K', '.km-al', '.km-D', '.km-m']) q(c).addEventListener('input', () => { if (c === '.km-K') syncSlider(); live(); });
+  q('.km-Ks').addEventListener('input', () => { inp('.km-K').value = String(+(+inp('.km-Ks').value).toFixed(3)); live(); });
+  function live() { sel('.km-pre').value = sel('.km-pre').value; worker?.postMessage({ type: 'set', p: { K: numOf('.km-K', 3), alpha: numOf('.km-al', 0), D: Math.max(0, numOf('.km-D', 0)), m: Math.max(0, numOf('.km-m', 0)) } }); }
+  inp('.km-sp').addEventListener('input', () => worker?.postMessage({ type: 'speed', n: Number(inp('.km-sp').value) }));
+  sel('.km-pre').addEventListener('change', () => { const v = sel('.km-pre').value; if (v !== 'own') applyPreset(Number(v)); });
+  q('.km-play').addEventListener('click', () => { playing = !playing; q('.km-play').textContent = playing ? 'Pause' : 'Play'; worker?.postMessage({ type: playing ? 'play' : 'pause' }); });
+  q('.km-reset').addEventListener('click', () => restart());
+
+  // ----- drawing -----
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  const circleFig = (): Figure => ({
+    w: 340, h: 340, alt: 'Oscillator phases on the unit circle with the mean-field arrow',
+    draw: (ctx, W, H, pal) => {
+      const cx = W / 2, cy = H / 2, R = W / 2 - 14; ctx.lineWidth = 1; ctx.strokeStyle = pal.line; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
+      if (!latest) return; const th = latest.theta, n = th.length, rad = n > 1000 ? 1.6 : n > 300 ? 2.2 : 3;
+      ctx.fillStyle = pal.ink; ctx.globalAlpha = 0.65;
+      for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(cx + R * Math.cos(th[i]), cy - R * Math.sin(th[i]), rad, 0, 2 * Math.PI); ctx.fill(); }
+      ctx.globalAlpha = 1; ctx.strokeStyle = pal.accent2; ctx.fillStyle = pal.accent2; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * latest.r * Math.cos(latest.psi), cy - R * latest.r * Math.sin(latest.psi)); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 2 * Math.PI); ctx.fill();
+    },
+  });
+  let lastDraw = 0;
+  function drawLive(force = false) {
+    const now = performance.now(); if (!force && now - lastDraw < 45) return; lastDraw = now;
+    if (!latest) return;
+    paint(q<HTMLCanvasElement>('.km-f1'), circleFig());
+    const th = latest.theta, n = th.length, idx = Array.from({ length: n }, (_, i) => i + 1);
+    paint(q<HTMLCanvasElement>('.km-f3'), mkFig(() => ({ series: [{ name: 'phase', x: idx, y: Array.from(th), mode: 'points', marker: 'circle', size: n > 600 ? 1.3 : 2, color: OKABE_ITO[0] }], xLabel: 'Oscillator number (position on the ring)', yLabel: 'Phase (rad)', yMin: 0, yMax: 2 * Math.PI, xMin: 1, xMax: n, legend: 'none' }), 340, 340, 'Phase of each oscillator'));
+    const tl = ts[ts.length - 1];
+    figR = mkFig(() => ({ series: [{ name: 'r(t)', x: ts, y: rs, mode: 'line', color: OKABE_ITO[1], width: 1.6 }], xLabel: 'Time', yLabel: 'Order parameter r', yMin: 0, yMax: 1, xMin: ts[0], xMax: Math.max(tl, ts[0] + 1), legend: 'none', marks: Number.isFinite(thetaTheory) && thetaTheory > 0 ? [{ kind: 'hline', at: thetaTheory, color: OKABE_ITO[2], dash: [5, 4], label: 'theory r' }] : [] }), 720, 260, 'Order parameter against time');
+    paint(q<HTMLCanvasElement>('.km-f2'), figR);
+    const tail = rs.slice(Math.floor(rs.length * 0.75)), mean = tail.reduce((a, b) => a + b, 0) / Math.max(1, tail.length), K = numOf('.km-K', 3);
+    const facts: [string, string][] = [['Time', fmt(latest.t, 4)], ['r now', fmt(latest.r, 3)], ['r, mean of last quarter', fmt(mean, 3)], ['Mean phase psi', fmt(latest.psi, 3)], ['Critical coupling Kc (theory)', info && Number.isFinite(info.kc) ? fmt(info.kc, 4) : 'not a single-humped distribution'], ['Theory r at this K', Number.isFinite(thetaTheory) ? fmt(thetaTheory, 3) : '-'], ['Oscillators', String(info?.N ?? '')], ['Neighbours per oscillator (mean)', info && sel('.km-top').value !== 'all' && sel('.km-top').value !== 'cos' ? fmt(info.meanDeg, 3) : 'all'], ['Time step (RK4)', fmt(info?.dt ?? NaN, 3)]];
+    q('.km-facts').replaceChildren(...facts.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+    copyText = ['Kuramoto model (fibub.com/science/kuramoto-model/)', `N = ${info?.N}, K = ${K}, ${KM.DIST_NAMES[sel('.km-dist').value as KM.DistKind]}, ${KM.TOP_NAMES[sel('.km-top').value as KM.TopKind]}`, ...facts.map(([k, v]) => `${k}: ${v}`)].join('\n');
+    report = [{ title: 'State', facts }, { title: 'Phases on the circle', figure: circleFig() }, { title: 'Order parameter', figure: figR }, ...(sweepFig ? [{ title: 'Coupling sweep', figure: sweepFig }] : [])];
+  }
+
+  // ----- sweep -----
+  q('.km-sweep').addEventListener('click', () => {
+    const k0 = numOf('.km-s0'), k1 = numOf('.km-s1'), n = Math.round(numOf('.km-sn', 14)), tr = numOf('.km-sr', 30), ta = numOf('.km-sa', 15);
+    const e = q('.km-serr'); e.hidden = true;
+    if (!(k1 > k0) || !(k0 >= 0) || !(n >= 2 && n <= 200) || !(tr >= 0) || !(ta > 0)) { e.textContent = 'Give K from less than to (both 0 or more), 2 to 200 steps, a wait of 0 or more and an averaging time above 0.'; e.hidden = false; return; }
+    const Ks = Array.from({ length: n }, (_, i) => k0 + ((k1 - k0) * i) / (n - 1));
+    sweeping = true; q('.km-sweep').hidden = true; q('.km-sstop').hidden = false; q<HTMLProgressElement>('.km-sprog').hidden = false; q<HTMLProgressElement>('.km-sprog').value = 0;
+    playing = false; q('.km-play').textContent = 'Play'; worker?.postMessage({ type: 'pause' });
+    worker?.postMessage({ type: 'sweep', cfg: { ...cfg(), K: Ks[0] }, Ks, tRelax: tr, tAvg: ta, both: inp('.km-both').checked });
+  });
+  q('.km-sstop').addEventListener('click', () => worker?.postMessage({ type: 'stop' }));
+  function finishSweep(m: { Ks: number[]; up: number[]; down: number[]; stopped: boolean }) {
+    sweeping = false; q('.km-sweep').hidden = false; q('.km-sstop').hidden = true; q<HTMLProgressElement>('.km-sprog').hidden = true; q('.km-sstat').textContent = m.stopped ? 'Stopped early.' : 'Done.';
+    const d = dist(), th = Array.from({ length: 80 }, (_, i) => m.Ks[0] + ((m.Ks[m.Ks.length - 1] - m.Ks[0]) * i) / 79), theory = th.map((K) => KM.rTheory(d, K)), kc = KM.kcTheory(d);
+    sweepRes = { Ks: m.Ks, up: m.up, down: m.down, theory, kc };
+    const ser: Series[] = [{ name: 'K increasing', x: m.Ks.slice(0, m.up.length), y: m.up, mode: 'both', marker: 'circle', color: OKABE_ITO[0] }];
+    if (m.down.length) ser.push({ name: 'K decreasing', x: m.Ks.slice(m.Ks.length - m.down.length), y: m.down, mode: 'both', marker: 'square', color: OKABE_ITO[1] });
+    if (theory.some((v) => Number.isFinite(v))) ser.push({ name: 'Theory', x: th.filter((_, i) => Number.isFinite(theory[i])), y: theory.filter((v) => Number.isFinite(v)), mode: 'line', color: OKABE_ITO[2], dash: [5, 4] });
+    sweepFig = mkFig(() => ({ series: ser.map((s) => ({ ...s })), xLabel: 'Coupling K', yLabel: 'Order parameter r', yMin: 0, yMax: 1, legend: 'inside', marks: Number.isFinite(kc) ? [{ kind: 'vline', at: kc, dash: [3, 4], label: 'Kc' }] : [] }), 720, 340, 'Order parameter against coupling');
+    q('.km-sout').hidden = false; paint(q<HTMLCanvasElement>('.km-f4'), sweepFig);
+    const a = worker; void a; syncSweepNote();
+  }
+  function syncSweepNote() { const d = dist(), kc = KM.kcTheory(d); q('.km-sstat').textContent += Number.isFinite(kc) ? ` Theory: Kc = ${fmt(kc, 4)}.` : ' No simple theory curve for this distribution.'; }
+  q('.km-scsv').addEventListener('click', () => { if (!sweepRes) return; const r: (string | number)[][] = [['K', 'r_up', 'r_down']]; sweepRes.Ks.forEach((K, i) => { const j = i - (sweepRes!.Ks.length - sweepRes!.down.length); r.push([K, sweepRes!.up[i] ?? '', j >= 0 ? sweepRes!.down[j] : '']); }); save(new Blob([csv(r)], { type: 'text/csv' }), 'kuramoto-sweep.csv', 'text/csv'); });
+  q('.km-ssvg').addEventListener('click', () => { if (sweepFig) save(new Blob([sweepFig.svg()], { type: 'image/svg+xml' }), 'kuramoto-sweep.svg', 'image/svg+xml'); });
+  q('.km-csv').addEventListener('click', () => save(new Blob([csv([['t', 'r'], ...ts.map((t, i) => [t, rs[i]])])], { type: 'text/csv' }), 'kuramoto-r-of-t.csv', 'text/csv'));
+  q('.km-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); const b = q('.km-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* clipboard blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Kuramoto model', subtitle: copyText.split('\n')[1] ?? '', file: 'kuramoto-model', sections: report }));
+  void timer; void sweeping;
+  labels(); applyPreset(0);
+</script>
