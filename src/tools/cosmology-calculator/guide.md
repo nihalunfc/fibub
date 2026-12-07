@@ -12,7 +12,7 @@ order: 10
 icon: orbit
 works: offline
 updated: 2026-11-16
-related: [sky-coordinates, telescope-calculator, uncertainty-calculator, plot-maker]
+related: [sky-coordinates, telescope-calculator, uncertainty-calculator, plot-maker, gravitational-lensing]
 sources:
   - "Distance formulas: Hogg (1999), Distance measures in cosmology."
   - "Preset parameters: Planck 2018 and WMAP 9-year published results (two numbers each), and round textbook values."

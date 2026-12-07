@@ -21,14 +21,14 @@ export const SHAPES: Record<string, { name: string; make: () => Geometry }> = {
   square: { name: 'Square (1 by 1)', make: () => rect(1, 1) },
   rectangle: { name: 'Rectangle (1 by 0.2)', make: () => rect(1, 0.2) },
   lshape: { name: 'L-shape (three unit squares)', make: () => ({ rings: [poly([[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]])], groupNames: edgeNames(6) }) },
-  plate: { name: 'Plate with a round hole', make: () => ({ rings: [poly([[-1, -1], [1, -1], [1, 1], [-1, 1]], [0, 1, 2, 3]), circle(0, 0, 0.3, 64, 4, false)], groupNames: ['Bottom', 'Right', 'Top', 'Left', 'Hole'] }) },
+  plate: { name: 'Plate with a round hole', make: () => ({ rings: [poly([[-1, -1], [1, -1], [1, 1], [-1, 1]], [0, 1, 2, 3]), circle(0, 0, 0.3, 128, 4, false)], groupNames: ['Bottom', 'Right', 'Top', 'Left', 'Hole'] }) },
   annulus: { name: 'Annulus (radii 0.3 and 1)', make: () => ({ rings: [circle(0, 0, 1, 96, 0), circle(0, 0, 0.3, 64, 1, false)], groupNames: ['Outer circle', 'Inner circle'] }) },
   notch: { name: 'Rectangle with a V notch', make: () => ({ rings: [poly([[0, 0], [3, 0], [3, 1], [1.6, 1], [1.5, 0.6], [1.4, 1], [0, 1]])], groupNames: ['Bottom', 'Right', 'Top right', 'Notch right', 'Notch left', 'Top left', 'Left'] }) },
   disk: { name: 'Disk (radius 1)', make: () => ({ rings: [circle(0, 0, 1, 96, 0)], groupNames: ['Rim'] }) },
   quarterhole: {
     name: 'Quarter plate with a hole (symmetry model)',
     make: () => {
-      const n = 24, r = 0.1, pts: Pt[] = [], grp: number[] = [];
+      const n = 96, r = 0.1, pts: Pt[] = [], grp: number[] = [];
       for (let i = 0; i <= n; i++) { const a = (Math.PI / 2) * (i / n); pts.push([r * Math.cos(a), r * Math.sin(a)]); }
       // Domain on the left: along the bottom from the hole to the right edge, up the right side, along the top, down the left side to the hole, then the hole arc back.
       const ring: Pt[] = [[r, 0], [1, 0], [1, 1], [0, 1], [0, r]];
