@@ -12,7 +12,7 @@ order: 7
 icon: sigma
 works: offline
 updated: 2026-11-09
-related: [bloch-sphere, perturbation-theory, quantum-circuit, hydrogen-orbitals, matrix-calculator, symbolic-algebra, schrodinger-solver]
+related: [bloch-sphere, perturbation-theory, quantum-circuit, hydrogen-orbitals, matrix-calculator, symbolic-algebra, schrodinger-solver, wigner-symbols]
 sources:
   - "Angular momentum matrices (with ⟨j, m ± 1|J±|j, m⟩ = √(j(j+1) − m(m±1))), Pauli matrices and harmonic oscillator ladder operators: standard textbook results, for example Sakurai, J. J. and Napolitano, J., Modern Quantum Mechanics."
   - "Checked against NumPy (numpy.linalg.eigvals, eigvalsh, det and direct matrix products) written for the tests."
