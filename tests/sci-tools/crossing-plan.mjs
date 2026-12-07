@@ -44,4 +44,65 @@ export default async (check) => {
     check('pedigree: one known parent counts, unknown is 0', inbreeding(build(readPedigree('C,A,?\nD,C,A')), 'D') === 0.25);
     check('pedigree: ancestors of S2', ancestors(P, 'S2').join() === 'P1,P2,F1a,F2a,S2');
   }
+  { // New with /blog/discoveries/guihefeng-rice-derivatives-traceable-blocks-exceed-the-pedigree-half/
+    // (Chen et al. 2026, Plants 15: 520): nine cultivars each bred from GuiHeFeng crossed with one other parent.
+    const names = ['HeFengDao445', 'GuiFeng18', 'NaGuXiang', 'NaXiangSiMiao', 'GuiNongFeng', 'JingYouXiang139', 'HeXiFengZhan2', 'GuiYaXiang', 'NaFengZhan'];
+    const rows = [{ id: 'GuiHeFeng', female: null, male: null, f0: 0 }];
+    names.forEach((n, i) => rows.push({ id: 'Other' + (i + 1), female: null, male: null, f0: 0 }, { id: n, female: 'GuiHeFeng', male: 'Other' + (i + 1), f0: 0 }));
+    const G = build(rows);
+    check('pedigree: GuiHeFeng derivatives, expected ancestral share 1/2 and F = 0',
+      names.every((n) => coancestry(G, n, 'GuiHeFeng') === 0.25 && inbreeding(G, n) === 0));
+    check('pedigree: two such derivatives are half-sibs (coancestry 1/8)', coancestry(G, names[0], names[1]) === 0.125);
+    // The ladder in the article: a second parent carrying a share s of GuiHeFeng gives an expected share of (1 + s)/2,
+    // and the derivative's own F is s/2. Chains of outcrosses halve the share each time; 3/4 is a backcross.
+    const rung = (s) => {
+      const r = [{ id: 'G', female: null, male: null, f0: 0 }];
+      let other = 'G';
+      if (s === 0) { r.push({ id: 'U', female: null, male: null, f0: 0 }); other = 'U'; }
+      else if (s === 0.75) { r.push({ id: 'U1', female: null, male: null, f0: 0 }, { id: 'G1', female: 'G', male: 'U1', f0: 0 }, { id: 'BC', female: 'G1', male: 'G', f0: 0 }); other = 'BC'; }
+      else if (s !== 1) { let cur = 'G', sh = 1, k = 0; while (sh > s + 1e-12) { r.push({ id: 'U' + k, female: null, male: null, f0: 0 }, { id: 'G' + k, female: cur, male: 'U' + k, f0: 0 }); cur = 'G' + k; sh /= 2; k++; } other = cur; }
+      r.push({ id: 'D', female: 'G', male: other, f0: 0 });
+      const Pr = build(r);
+      return { share: 2 * coancestry(Pr, 'D', 'G'), F: inbreeding(Pr, 'D') };
+    };
+    const ss = [0, 0.125, 0.25, 0.5, 0.75, 1];
+    check('pedigree: ancestral share ladder 0.5, 0.5625, 0.625, 0.75, 0.875, 1', ss.map((s) => rung(s).share).join(' ') === '0.5 0.5625 0.625 0.75 0.875 1');
+    check("pedigree: the derivative's own F is half the second parent's ancestral share", ss.every((s) => Math.abs(rung(s).F - s / 2) < 1e-15));
+    // With the founder entered as a pure line (F = 1) the coancestry is 0.5, so it is no longer half the genome share.
+    const GI = build(rows.map((r) => (r.id === 'GuiHeFeng' ? { ...r, f0: 1 } : r)));
+    check('pedigree: an inbred founder gives coancestry 1/2, not 1/4', coancestry(GI, names[0], 'GuiHeFeng') === 0.5 && inbreeding(GI, names[0]) === 0);
+  }
+  { // New with /blog/discoveries/souss-consanguinity-mean-inbreeding-coefficient-leaves-out-distant-cousins/
+    // and /blog/discoveries/limousin-porencephaly-common-ancestor-six-generations-inbreeding-loops/:
+    // the classic human union classes, and one loop through a single shared ancestor.
+    const r = (id, f, m, f0 = 0) => ({ id, female: f, male: m, f0 });
+    const fc = build([r('GF', null, null), r('GM', null, null), r('A', 'GM', 'GF'), r('B', 'GM', 'GF'),
+      r('a', null, null), r('b', null, null), r('H', 'a', 'A'), r('W', 'b', 'B'),
+      r('x', null, null), r('Y', 'x', 'W'), r('h', null, null), r('Z', 'h', 'H')]);
+    check('pedigree: first cousins 1/16, once removed 1/32, second cousins 1/64, uncle and niece 1/8',
+      coancestry(fc, 'H', 'W') === 0.0625 && coancestry(fc, 'H', 'Y') === 0.03125
+      && coancestry(fc, 'Z', 'Y') === 0.015625 && coancestry(fc, 'A', 'W') === 0.125);
+    const dbl = build([r('GF1', null, null), r('GM1', null, null), r('GF2', null, null), r('GM2', null, null),
+      r('A', 'GM1', 'GF1'), r('B', 'GM1', 'GF1'), r('C', 'GM2', 'GF2'), r('D', 'GM2', 'GF2'),
+      r('H', 'C', 'A'), r('W', 'D', 'B')]);
+    const half = build([r('GF', null, null), r('GM1', null, null), r('GM2', null, null), r('A', 'GM1', 'GF'),
+      r('B', 'GM2', 'GF'), r('a', null, null), r('b', null, null), r('H', 'a', 'A'), r('W', 'b', 'B')]);
+    check('pedigree: double first cousins 1/8, half first cousins 1/32',
+      coancestry(dbl, 'H', 'W') === 0.125 && coancestry(half, 'H', 'W') === 0.03125);
+    // Grandparents who are themselves first cousins: 0.0625 becomes 0.0703125.
+    const nest = build([r('g1', null, null), r('g2', null, null), r('p1', 'g2', 'g1'), r('p2', 'g2', 'g1'),
+      r('s1', null, null), r('s2', null, null), r('GF', 's1', 'p1'), r('GM', 's2', 'p2'),
+      r('A', 'GM', 'GF'), r('B', 'GM', 'GF'), r('a', null, null), r('b', null, null),
+      r('H', 'a', 'A'), r('W', 'b', 'B')]);
+    check('pedigree: first cousins whose grandparents were cousins too give 0.0703125', coancestry(nest, 'H', 'W') === 0.0703125);
+    // One loop through a single ancestor g generations above the calf: F = (1/2)^(2g-3).
+    const loopF = (d) => {
+      const rows = [r('Sy', null, null)], tip = {};
+      for (const t of ['A', 'B']) { let cur = 'Sy'; for (let k = 1; k <= d; k++) { rows.push(r(`${t}m${k}`, null, null), r(`${t}${k}`, `${t}m${k}`, cur)); cur = `${t}${k}`; } tip[t] = cur; }
+      rows.push(r('Calf', tip.B, tip.A));
+      return inbreeding(build(rows), 'Calf');
+    };
+    check('pedigree: one loop, 3 to 8 generations back, F = 0.125 down to 0.0001220703125',
+      [1, 2, 3, 4, 5, 6].map(loopF).join(' ') === '0.125 0.03125 0.0078125 0.001953125 0.00048828125 0.0001220703125');
+  }
 };
