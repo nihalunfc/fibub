@@ -24,4 +24,8 @@ export default async (check) => {
   check('magcircuit: ampere-turns for 1 T in the gap', rel(M.ampereTurnsFor(one, [], 0, 1, 1), 1000 / 1.09272787936522, 1e-12));
   check('magcircuit: gap force B²A/2μ0 (1 T on 1 cm² ≈ 39.8 N)', rel(M.gapForce(1, 1e-4), 1e-4 / (2 * 1.25663706127e-6), 1e-15) && Math.abs(M.gapForce(1, 1e-4) - 39.79) < 0.01);
   check('magcircuit: bad lines are reported', M.parseLeg('core 100 400') === 'line 1: give core length (mm), area (mm²) and μr, all above 0' && M.parseLeg('iron 1 2 3').startsWith('line 1: start with'));
+  // New with the eddy-current brake article (Srinivasagupta et al. 2024, doi:10.1051/e3sconf/202455201049): 2100 turns, 12 mm core, gap only.
+  { const A = Math.PI * 36, g = (mm, I) => M.solve(M.parseLeg('gap ' + mm + ' ' + A), [], 2100, I).legs[0].segs[0].B;
+    check('magcircuit: gap-only brake coil B = 0.4398 T at 6 mm and 2.6389 T at 1 mm (paper values)', Math.abs(g(6, 1) - 0.4398) < 5e-5 && Math.abs(g(1, 1) - 2.6389) < 5e-5);
+    check('magcircuit: three times the current gives three times B (1.3195 T), not the 1.34 T quoted', rel(g(6, 3), 3 * g(6, 1), 1e-12) && Math.abs(g(6, 3) - 1.3195) < 5e-5); }
 };

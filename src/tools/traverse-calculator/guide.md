@@ -12,7 +12,7 @@ order: 1
 icon: compass
 works: offline
 updated: 2026-11-08
-related: [sky-coordinates, stereonet, darcy-flow-calculator, uncertainty-calculator]
+related: [utm-converter, level-book-reducer, gps-track-analyser, tissot-explorer, uncertainty-calculator]
 sources:
   - "Traverse closure, the Bowditch (compass) and transit rules, angular misclosure and the shoelace area formula: standard plane surveying, written by fibub from first principles."
   - "Gon: 400 gons to a full circle, by definition."

@@ -57,7 +57,7 @@ const fig2 = chart({
     { name: 'planets, Pluto and large moons', kind: 'dots', x: pts.map((p) => p.x), y: pts.map((p) => p.y), size: 3.2 },
     { name: 'the paper’s two binaries', kind: 'dots', x: extra.map((p) => p.x), y: extra.map((p) => p.y), size: 4.2 },
   ],
-  xDomain: [1.6, 5], yDomain: [500, 6000], xFmt: (t) => (10 ** t >= 1000 ? (10 ** t / 1000).toPrecision(2) + 'e+3' : String(Math.round(10 ** t))),
+  xDomain: [1.6, 5], yDomain: [500, 6000], xFmt: (t) => Math.round(10 ** t).toLocaleString('en'),
   hlines: [{ y: 1000, text: 'water, 1000 kg/m³' }],
   desc: 'Bulk density against radius on a logarithmic radius axis. Every planet, Pluto and large moon lies above 1300 kilograms per cubic metre except Saturn; Emma sits at about 920, below water.',
   height: 290,

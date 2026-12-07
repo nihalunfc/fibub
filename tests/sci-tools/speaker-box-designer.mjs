@@ -28,4 +28,16 @@ export default async (check) => {
   check('efficiency η0 0.598 %, 89.87 dB/W/m (NumPy)', Math.abs(e.eta - 0.005981691242040974) < 1e-15 && Math.abs(e.spl - 89.86823992222796) < 1e-10);
   check('efficiency needs Qes', efficiency({ fs: 35, qts: 0.38, vas: 60 }) === null);
   check('displacement volume Sd·Xmax 132 cm³', Math.abs(vd(220, 6) - 132) < 1e-12);
+  // New with /blog/discoveries/birch-loudspeaker-enclosure-sealed-box-cutoff-165-hz-thiele-small-consistency/:
+  // the Dayton RS 75-4 in the 0.39 L birch box of Horak and Boruvka (2025), Forests 16(10): 1530,
+  // doi:10.3390/f16101530 (CC BY 4.0). Absolute tolerances throughout (Hz and dB).
+  { const rs = { fs: 177, qts: 0.83, vas: 0.14, qes: 0.97, sd: 12, xmax: 1.1 }, B = sealed(rs, 0.39);
+    check('sealed: RS 75-4 in 0.39 L gives α 0.3590, fc 206.34 Hz, Qtc 0.9676, f3 164.83 Hz',
+      Math.abs(B.alpha - 0.3590) < 1e-4 && Math.abs(B.fc - 206.34) < 0.01 && Math.abs(B.qtc - 0.9676) < 1e-4 && Math.abs(B.f3 - 164.83) < 0.01);
+    check('sealed: RS 75-4 box is 26.27 dB down at 45 Hz and 21.13 dB at 60 Hz',
+      Math.abs(sealedDb(45, B.fc, B.qtc) + 26.27) < 0.01 && Math.abs(sealedDb(60, B.fc, B.qtc) + 21.13) < 0.01);
+    check('sealed: a flat Qtc 0.707 is impossible when Qts is 0.83 (negative volume)', sealedVolumeFor(rs, Math.SQRT1_2) < 0);
+    { const e2 = efficiency(rs), at283 = e2.spl + 10 * Math.log10(2.83 ** 2 / 3.1);
+      check('efficiency: RS 75-4 is 81.03 dB at 1 W, 1 m and 85.15 dB at 2.83 V into 3.1 Ω',
+        Math.abs(e2.spl - 81.03) < 0.01 && Math.abs(at283 - 85.15) < 0.01); } }
 };

@@ -18,7 +18,7 @@ const demo = 'month\toil rate (bbl/d)\n' + exampleWell().map((r) => `${r.month}\
       <label>Rate is per <select class="dc-ru"><option value="1" selected>day</option><option value="30.4375">month</option><option value="365.25">year</option></select></label>
       <label>Model for the forecast <select class="dc-model"><option value="hyperbolic" selected>Hyperbolic (0 &lt; b)</option><option value="exponential">Exponential (b = 0)</option><option value="harmonic">Harmonic (b = 1)</option></select></label>
       <label>Fit to <select class="dc-space"><option value="rate" selected>rates (least squares)</option><option value="log">log of rates</option></select></label>
-      <label>Largest b allowed <select class="dc-bmax"><option value="1">1 (boundary-dominated flow)</option><option value="2" selected>2 (tight and shale wells)</option></select></label>
+      <label>Largest b allowed <select class="dc-bmax"><option value="1">1 (boundary-dominated flow)</option><option value="2" selected>2 (tight and shale wells)</option><option value="6">6 (match a published fit; no finite EUR)</option></select></label>
       <label>Use points from time <input class="dc-from" type="text" inputmode="decimal" placeholder="all" /></label>
       <label>Economic limit (rate) <input class="dc-qel" type="text" inputmode="decimal" value="20" /></label>
       <label>Longest forecast (years) <input class="dc-tmax" type="text" inputmode="decimal" value="30" /></label>

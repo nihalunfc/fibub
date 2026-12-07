@@ -40,4 +40,12 @@ export default async (check) => {
   check('cpm: PERT order', err('ID,Optimistic,Most likely,Pessimistic\nA,5,3,8').includes('optimistic ≤ most likely'));
   check('cpm: header with other names', schedule(parseProject('Task,Code,Days,Depends on\nFirst,X,2,\nSecond,Y,3,X').tasks).T === 5);
   check('cpm: topological order', topo(parseProject('B,,1,A\nA,,1,').tasks).join() === '1,0');
+  // New with the Kadiri clinic CPM article (doi:10.1051/e3sconf/202132810001): its printed 12-activity table, scheduled as printed, and the network behind its 71 days.
+  { const T12 = 'A,,2,\nB,,6,A\nC,,14,B\nD,,20,B C\nE,,25,D\nF,,20,E\nG,,7,F\nH,,5,F\nI,,14,G H\nJ,,12,E\nK,,7,I\nL,,2,J K';
+    const ids = (txt) => { const p = parseProject(txt), s = schedule(p.tasks); return { s, path: s.path.map((i) => p.tasks[i].id).join(''), p }; };
+    const a = ids(T12);
+    check('cpm: Kadiri clinic table as printed is 117 days on A-B-C-D-E-F-G-I-K-L and its durations add to 134', a.s.T === 117 && a.path === 'ABCDEFGIKL' && a.p.tasks.reduce((x, t) => x + t.d, 0) === 134);
+    check('cpm: Kadiri clinic with D after B only is 103 days', ids(T12.replace('D,,20,B C', 'D,,20,B')).s.T === 103);
+    const net = ids('A,,2,\nB,,6,A\nC,,14,B\nD,,20,B\nE,,25,D\nG,,7,E\nH,,5,E\nI,,4,G\nJ,,12,E\nK,,7,I H\nL,,2,J'), ef = Object.fromEntries(net.s.rows.map((r) => [r.id, r.ef]));
+    check('cpm: the network behind the paper\'s 71 days (no roof, 4-day floor step) gives 71 on A-B-D-E-G-I-K and its ten printed earliest finishes', net.s.T === 71 && net.path === 'ABDEGIK' && [ef.A, ef.B, ef.C, ef.D, ef.E, ef.G, ef.H, ef.J, ef.K, ef.L].join() === '2,8,22,28,53,60,58,65,71,67'); }
 };

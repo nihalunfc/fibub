@@ -1,6 +1,7 @@
 // #691 calibration drift: regression, prediction interval, out-of-tolerance probability and the times found by
 // root finding, checked against scipy.stats.linregress, scipy.stats.t and scipy.optimize.brentq.
 import * as D from '../../src/lib/sci/eng-drift.ts';
+import { normCdf, normInv } from '../../src/lib/sci/stats.ts';
 export default async (check) => {
   const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   const d0 = D.parseDate(D.EXAMPLE[0][0]), t = D.EXAMPLE.map((r) => (D.parseDate(r[0]) - d0) / 365.25), e = D.EXAMPLE.map((r) => r[1]), tl = t[t.length - 1];
@@ -17,4 +18,16 @@ export default async (check) => {
   check('drift: a falling drift crosses the lower limit', near(D.lineCrossing({ ...f, slope: -0.1, intercept: 0 }, -0.25, 0.25, 0), 2.5, 1e-12));
   check('drift: drifting away from a one-sided limit never crosses', Number.isNaN(D.lineCrossing({ ...f, slope: -0.1 }, NaN, 0.25, 0)));
   check('drift: firstTime returns NaN when never reached', Number.isNaN(D.firstTime(() => false, 0, 5)));
+  // New with the Applied Sciences 2026 risk-based calibration interval article (doi:10.3390/app16052230):
+  // its model e(t) = e0 + d t + eps with spreads 2, 0.5/month and 1 um and an MPE of +/- 20 um has a closed form.
+  { const abs = (a, b, tol) => Math.abs(a - b) <= tol;
+    const sdAt = (t, sdD = 0.5) => Math.sqrt(4 + (sdD * t) ** 2 + 1);
+    const risk = (t, sdD) => 2 * (1 - normCdf(20 / sdAt(t, sdD)));
+    const crossing = (sdD) => { let lo = 0, hi = 600; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; risk(m, sdD) < 0.05 ? (lo = m) : (hi = m); } return (lo + hi) / 2; };
+    check('drift: the paper model reaches 5 % risk at 19.913 months, not 6', abs(crossing(0.5), 19.9128, 1e-3));
+    check('drift: the paper model risk is 0.1787 % at 12 months, 10.13 % at 24 and 50.62 % at 60', abs(100 * risk(12, 0.5), 0.17872, 1e-4) && abs(100 * risk(24, 0.5), 10.1325, 1e-3) && abs(100 * risk(60, 0.5), 50.6164, 1e-3));
+    check('drift: a 5 % crossing at 6 months needs a drift spread of 1.6594 um/month', abs(Math.sqrt(((20 / normInv(0.975)) ** 2 - 5) / 36), 1.65936, 1e-4) && abs(crossing(1.65936), 6, 1e-3));
+    const yr = [0, 0.5, 1, 1.5, 2], e2 = yr.map((y) => 6 * y);
+    const g = D.driftFit(yr, e2);
+    check('drift: a noiseless 0.5 um/month history fits 6 um/year, R2 = 1, and reaches +20 um at 40 months', abs(g.slope, 6, 1e-9) && abs(g.intercept, 0, 1e-9) && abs(g.r2, 1, 1e-12) && abs(D.lineCrossing(g, -20, 20, 0) * 12, 40, 1e-6)); }
 };

@@ -28,4 +28,30 @@ export default async (check) => {
   const g0 = P.gas({ gg: 0.65, T: 150, yCO2: 0, yH2S: 0, method: 'dak' }, 3000);
   check('pvt: sweet gas at 3000 psia, 150 °F', near(g0.Tpc, 365.11) && near(g0.Ppc, 670.0835) && near(g0.Z, 0.8609425594626248) && near(g0.mu, 0.01978929690009245) && g0.inRange);
   check('pvt: API to specific gravity (10 °API = water)', near(P.specificGravity(10), 1));
+
+  // --- New with the fractured-granite article -------------------------------------------------
+  // Nie et al. (2023), Frontiers in Energy Research 10: 1008356, doi:10.3389/fenrg.2022.1008356 (CC BY 4.0), Table 4.
+  // Row 0 (no gas injection): GOR 16.0 m3/m3, bubble point 2.5 MPa, surface oil 0.8036 g/cm3, saturated oil
+  // 0.7216 g/cm3, saturated oil viscosity 8.8681 mPa.s, at 96.8 °C. The gas gravity 0.8214 is fibub's own fit to the
+  // paper's expansion-coefficient column; these checks pin the correlations at that point, not the paper's values.
+  const absDiff = (a, b, tol) => Math.abs(a - b) <= tol;
+  const TFg = 96.8 * 9 / 5 + 32, SCF = 35.3146667 / 6.2898108, PSIA = 145.037738;
+  const gRs = 16.0 * SCF, gApi = 141.5 / 0.8036 - 131.5, gGg = 0.8214;
+  check('pvt: granite fluid is 44.583 °API from a surface density of 0.8036', absDiff(gApi, 44.5826, 1e-3));
+  check('pvt: 16.0 m³/m³ is 89.833 scf/STB', absDiff(gRs, 89.8333, 1e-3));
+  check('pvt: Standing pb for the granite fluid is 2.46222 MPa (paper measured 2.5)', absDiff(P.standingPb(gRs, gGg, TFg, gApi) / PSIA, 2.46222, 5e-5));
+  check('pvt: Standing Bo for the granite fluid is 1.11080 rb/STB', absDiff(P.standingBo(gRs, gGg, TFg, gApi), 1.11080, 5e-5));
+  check('pvt: Beggs-Robinson gives 0.88240 cP dead and 0.64604 cP live oil at 96.8 °C', absDiff(P.brDead(TFg, gApi), 0.88240, 5e-5) && absDiff(P.brLive(P.brDead(TFg, gApi), gRs), 0.64604, 5e-5));
+  check('pvt: the paper\'s 8.8681 mPa·s is 13.7 times the Beggs-Robinson live-oil viscosity', absDiff(8.8681 / P.brLive(P.brDead(TFg, gApi), gRs), 13.726, 0.01));
+  // The oil-density mass balance, run backwards from the two printed densities, gives Bo without any correlation.
+  const boMass = (62.4 * 0.8036 + 0.0136 * gRs * gGg) / (62.4 * 0.7216);
+  check('pvt: mass-balance Bo from the two printed densities is 1.13592 rb/STB, 2.3 % above Standing', absDiff(boMass, 1.13592, 5e-5) && absDiff(boMass / P.standingBo(gRs, gGg, TFg, gApi) - 1, 0.0226, 5e-4));
+  check('pvt: the tool\'s oil density reproduces that mass balance (0.7216 g/cm³ at Bo 1.13592)', absDiff((62.4 * 0.8036 + 0.0136 * gRs * gGg) / boMass / 62.4, 0.7216, 1e-4));
+  // Invert Beggs-Robinson's live-oil step for the dead-oil viscosity the printed 8.8681 mPa·s implies, and the API
+  // gravity that dead-oil viscosity would need. 18.99 cP needs 11.2 °API, not the measured 44.6.
+  const inv = (f, target, lo, hi) => { for (let i = 0; i < 300; i++) { const m = Math.sqrt(lo * hi); f(m) < target ? (lo = m) : (hi = m); } return Math.sqrt(lo * hi); };
+  const deadImplied = inv((m) => P.brLive(m, gRs), 8.8681, 1e-4, 1e5);
+  check('pvt: the printed live viscosity implies an 18.99 cP dead oil', absDiff(deadImplied, 18.99, 0.01));
+  let a = 1, b = 60; for (let i = 0; i < 200; i++) { const m = (a + b) / 2; P.brDead(TFg, m) > deadImplied ? (a = m) : (b = m); }
+  check('pvt: a 18.99 cP dead oil at 96.8 °C needs 11.2 °API, not the measured 44.6', absDiff((a + b) / 2, 11.20, 0.01));
 };
