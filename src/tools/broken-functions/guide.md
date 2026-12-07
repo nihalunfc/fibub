@@ -12,7 +12,7 @@ order: 3300
 icon: curve
 works: offline
 updated: 2026-12-06
-related: [limit-zoom, function-grapher, fractal-explorer, ode-solver, riemann-sums, series-lab, complex-plotter, pde-explorer, equation-atlas]
+related: [limit-zoom, function-grapher, fractal-explorer, ode-solver, riemann-sums, series-lab, complex-plotter, pde-explorer, equation-atlas, functional-equations]
 sources:
   - "Standard textbook examples: Weierstrass (1872), Takagi (1903), Dirichlet (1829), Thomae (1875), Cantor (1883), Hilbert (1891), the blow-up of y' = y² and the non-uniqueness of y' = √|y|, indeterminate limits in two variables, and IEEE 754 double-precision rounding. The drawings are fibub's own."
   - "Checked in tests/sci.mjs against known values: Γ(1/2) = √π, Γ(5) = 24, Γ(−1.5) = 2.3632718, c(1/3) = 1/2 for the Cantor function, T(1/3) = 2/3 for the Takagi curve, 11 Thomae dots up to denominator 5, and (1 − cos x)/x² = 0 exactly at x = 1e−8 in double precision."
