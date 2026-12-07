@@ -50,7 +50,7 @@ import '../../styles/astro.css';
 
   <div class="ax-card qj-flat" >
     <h2>A flat cut for comparison</h2>
-    <p class="ax-help">The plane through the 4D set with the j and k parts fixed (the first slider below sets z = the k part). This is the old escape-time picture: points are coloured by how many steps it takes to fly away; black never escapes.</p>
+    <p class="ax-help">The flat plane of the i and j directions, with the real part set by the Slice slider and the k part 0. This is the old escape-time picture: points are coloured by how many steps it takes to fly away; black never escapes.</p>
     <canvas class="qj-flatcv" width="240" height="240" role="img" aria-label="Flat cut of the Julia set"></canvas>
   </div>
 
@@ -76,7 +76,7 @@ import '../../styles/astro.css';
   .qj-nav { margin-top: 6px; }
   .qj-nav .ax-seg button { min-width: 44px; font-size: 18px; padding: 4px 12px; }
   .qj-params { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); margin-top: 10px; }
-  .ax .qj-p { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 4em; gap: 8px; align-items: center; font-size: 15px; min-height: 40px; }
+  .ax .qj-p { display: grid; grid-template-columns: 7.2em minmax(0, 1fr) 3.6em; gap: 8px; align-items: center; font-size: 15px; min-height: 40px; }
   .qj-p b { font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
   .qj-p input[type=range] { width: 100%; accent-color: var(--accent); }
   .qj-p span { font-variant-numeric: tabular-nums; text-align: right; }
@@ -121,7 +121,7 @@ import '../../styles/astro.css';
     { id: 'cx', label: 'c  i', min: -1.5, max: 1.5, step: 0.005, get: () => cfg.c[1], set: (v) => { cfg.c = [cfg.c[0], v, cfg.c[2], cfg.c[3]]; }, show: (k) => k === 'julia' },
     { id: 'cy', label: 'c  j', min: -1.5, max: 1.5, step: 0.005, get: () => cfg.c[2], set: (v) => { cfg.c = [cfg.c[0], cfg.c[1], v, cfg.c[3]]; }, show: (k) => k === 'julia' },
     { id: 'cz', label: 'c  k', min: -1.5, max: 1.5, step: 0.005, get: () => cfg.c[3], set: (v) => { cfg.c = [cfg.c[0], cfg.c[1], cfg.c[2], v]; }, show: (k) => k === 'julia' },
-    { id: 'sl', label: 'Slice (real part)', min: -2, max: 2, step: 0.01, get: () => cfg.slice, set: (v) => { cfg.slice = v; }, show: (k) => k !== 'bulb' },
+    { id: 'sl', label: 'Slice', min: -2, max: 2, step: 0.01, get: () => cfg.slice, set: (v) => { cfg.slice = v; }, show: (k) => k !== 'bulb' },
     { id: 'pw', label: 'Power', min: 2, max: 12, step: 1, get: () => cfg.power, set: (v) => { cfg.power = v; }, show: (k) => k === 'bulb' },
     { id: 'it', label: 'Iterations', min: 2, max: 30, step: 1, get: () => cfg.iter, set: (v) => { cfg.iter = v; }, show: () => true },
   ];
