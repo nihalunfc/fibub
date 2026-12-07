@@ -1,6 +1,11 @@
 // #T1107 EMI calculator
+import { emi } from '../../src/lib/money3/emi.ts';
 export const path = '/money/emi-calculator/';
 export default async ({ page, check, BASE }) => {
+  // (no browser) New with the article on Frączek (2020), doi:10.3390/jrfm13120317: 20,000 over 48 months.
+  const e2 = (P, r) => Math.round(emi(P, r, 48) * 100) / 100, nom = (A) => (Math.pow(1 + A / 100, 1 / 12) - 1) * 1200;
+  check(e2(20000, 7.84) === 486.76 && e2(22180, 7.49) === 536.18 && e2(21200, 9.99) === 537.58, 'emi-calculator: (no browser) 20,000 / 48 months: 7.84 % -> 486.76 (Santander 487), fee financed 536.18 (Alior 536), 537.58 (PNB 538)');
+  check(e2(20000, nom(6.7)) === 474.32 && e2(20000, nom(6.8)) === 475.19 && e2(20000, 6.7) === 476.15, 'emi-calculator: (no browser) UK APR is effective: 6.7 % and 6.8 % effective give 474.32 and 475.19 exactly; 6.7 % as monthly x 12 gives 476.15');
   await page.goto(`${BASE}/money/emi-calculator/`); await page.waitForTimeout(400);
   const t = async (s) => (await page.textContent(`.ec .${s}`)).trim();
   check((await t('ec-emi')) === 'EMI Rs. 8,678.23 a month', 'emi-calculator: 10 lakh, 8.5%, 20 y -> EMI 8,678.23');
