@@ -1,0 +1,203 @@
+---
+// #T1316 Percolation simulator: site and bond percolation with Newman-Ziff sweeps, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax pcs">
+  <div class="ax-card">
+    <h2>Lattice</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pc-pre"></select></label>
+      <label>Lattice <select class="pc-lat"></select></label>
+      <label title="Site: each site is occupied with probability p. Bond: each link is open with probability p.">Kind <select class="pc-mode"><option value="bond">Bond</option><option value="site">Site</option></select></label>
+      <label title="Side lengths of the lattices to compare, separated by commas">Sizes L <input class="pc-Ls" value="16, 32, 64" /></label>
+      <label title="Each run adds sites or bonds in a random order and tracks the clusters">Runs per size <input class="pc-runs" inputmode="numeric" value="400" /></label>
+      <label>Seed <input class="pc-seed" inputmode="numeric" value="1" /></label>
+    </div>
+    <p class="ax-err pc-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pc-run">Run</button><span class="ax-help pc-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card pc-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big pc-big"></p>
+    <dl class="ax-facts pc-facts"></dl>
+    <h3>Spanning probability</h3><canvas class="ax-fig pc-f1"></canvas>
+    <p class="ax-help">The chance that an occupied path joins the top edge to the bottom edge. Larger lattices make a sharper step; the curves cross near the threshold p<sub>c</sub>.</p>
+    <h3>Largest cluster and mean cluster size</h3><canvas class="ax-fig pc-f2"></canvas><canvas class="ax-fig pc-f3" style="margin-top:10px"></canvas>
+    <p class="ax-help">The first plot is the share of sites in the largest cluster. The second is the mean size of the finite clusters, which peaks at the threshold.</p>
+    <h3>Finite-size scaling collapse</h3>
+    <div class="ax-grid" style="max-width:520px"><label>Exponent nu <input type="range" class="pc-nu" min="0.5" max="2.5" step="0.01" value="1.333" /></label><label>Threshold used <input class="pc-pcv" inputmode="decimal" /></label></div>
+    <p class="ax-help pc-nuh"></p>
+    <canvas class="ax-fig pc-f4"></canvas>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small pc-best">Find the best nu</button><button type="button" class="btn secondary small pc-csv">Download the curves (CSV)</button><button type="button" class="btn secondary small pc-copy">Copy the results</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Clusters at one probability</h2>
+    <div class="ax-grid">
+      <label>Probability p <input class="pc-p" inputmode="decimal" /></label>
+      <label>Side L <input class="pc-L" inputmode="numeric" value="128" /></label>
+      <label title="Number of lattices used for the cluster-size distribution and the fractal dimension">Lattices <input class="pc-ns" inputmode="numeric" value="20" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><label class="pc-chk"><input type="checkbox" class="pc-frac" checked /> Box-count the fractal dimension (2D)</label></div>
+    <p class="ax-err pc-serr" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pc-snap">Draw clusters</button><span class="ax-help pc-sprog" style="margin:0"></span></div>
+    <div class="pc-sout" hidden>
+      <p class="ax-big pc-sbig"></p>
+      <canvas class="ax-fig pc-pic" style="max-width:520px;image-rendering:pixelated"></canvas>
+      <p class="ax-help">Each cluster has its own colour. The cluster that joins top and bottom is drawn in dark orange; empty sites are blank. For the cubic lattice this is the middle layer.</p>
+      <dl class="ax-facts pc-sfacts"></dl>
+      <canvas class="ax-fig pc-f5"></canvas>
+      <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small pc-pngpic">Save the picture (PNG)</button></div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .pcs h3 { margin: 20px 0 8px; font-size: 15px; }
+  .pcs .pc-chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+  .pcs canvas.ax-fig { width: 100%; max-width: 760px; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/percolation-simulator';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, OKABE_ITO, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pcs')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const fmt = (v: number | null | undefined, n = 4) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(v, n));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'line', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
+  const figs: Record<string, Figure> = {};
+  function draw(cv: string, id: string, c: Parameters<typeof chartFigure>[0], alt: string) { figs[id] = chartFigure(c, alt); paint(q<HTMLCanvasElement>(cv), figs[id]); }
+  const redraw = () => { for (const [id, sl] of [['f1', '.pc-f1'], ['f2', '.pc-f2'], ['f3', '.pc-f3'], ['f4', '.pc-f4'], ['f5', '.pc-f5'], ['pic', '.pc-pic']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(sl), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+
+  const EX = [
+    { name: 'Square lattice, bond percolation (p_c = 1/2 exactly)', lat: 'square', mode: 'bond', Ls: '16, 32, 64' },
+    { name: 'Triangular lattice, site percolation (p_c = 1/2 exactly)', lat: 'triangular', mode: 'site', Ls: '16, 32, 64' },
+    { name: 'Square lattice, site percolation (p_c = 0.5927)', lat: 'square', mode: 'site', Ls: '16, 32, 64' },
+    { name: 'Triangular lattice, bond percolation (2 sin(pi/18))', lat: 'triangular', mode: 'bond', Ls: '16, 32, 64' },
+    { name: 'Honeycomb lattice, bond percolation (1 - 2 sin(pi/18))', lat: 'honeycomb', mode: 'bond', Ls: '16, 32, 64' },
+    { name: 'Simple cubic lattice, bond percolation (3D)', lat: 'cubic', mode: 'bond', Ls: '8, 12, 16' },
+  ];
+  sel('.pc-pre').replaceChildren(...EX.map((e, i) => new Option(e.name, String(i))), new Option('My own settings', 'own'));
+  sel('.pc-lat').replaceChildren(...(Object.keys(P.KINDS) as P.LatticeKind[]).map((k) => new Option(P.KINDS[k].name, k)));
+  const curKnown = () => P.threshold(sel('.pc-lat').value as P.LatticeKind, sel('.pc-mode').value as P.Mode);
+  function setDefaults() { const t = curKnown(); inp('.pc-p').value = String(+t.pc.toFixed(4)); inp('.pc-L').value = sel('.pc-lat').value === 'cubic' ? '24' : '128'; inp('.pc-pcv').value = ''; }
+  function loadEx(i: number) { const e = EX[i]; sel('.pc-lat').value = e.lat; sel('.pc-mode').value = e.mode; inp('.pc-Ls').value = e.Ls; inp('.pc-runs').value = e.lat === 'cubic' ? '200' : '400'; setDefaults(); }
+
+  let worker: Worker | null = null;
+  function call(msg: object, onProg?: (d: number, t: number) => void): Promise<any> {
+    return new Promise((resolve, reject) => {
+      worker?.terminate(); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => { const d = e.data; if (d.kind === 'progress') onProg?.(d.done, d.total); else if (d.kind === 'error') reject(new Error(d.message)); else resolve(d); };
+      worker.onerror = (e) => reject(new Error(e.message || 'The calculation failed.'));
+      worker.postMessage(msg);
+    });
+  }
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+
+  let curves: P.Curve[] = [], cross: ReturnType<typeof P.crossing> | null = null, report: Section[] = [], summary = '', pcUsed = 0.5;
+  async function run() {
+    showErr('.pc-err', '');
+    const Ls = inp('.pc-Ls').value.split(/[ ,;]+/).filter(Boolean).map(Number), runs = Math.round(num(inp('.pc-runs').value)), seed = Math.round(num(inp('.pc-seed').value));
+    if (Ls.length < 2 || Ls.some((x) => !Number.isFinite(x))) { showErr('.pc-err', 'Give at least two sizes separated by commas, for example 16, 32, 64.'); return; }
+    if (!Number.isFinite(runs) || !Number.isFinite(seed)) { showErr('.pc-err', 'Type whole numbers for the runs and the seed.'); return; }
+    Ls.sort((a, b) => a - b);
+    q('.pc-run').setAttribute('disabled', ''); q('.pc-prog').textContent = 'Sweeping…';
+    try {
+      const d = await call({ kind: 'sweep', lat: sel('.pc-lat').value, mode: sel('.pc-mode').value, Ls, runs, seed }, (a, t) => { q('.pc-prog').textContent = `Size ${a} of ${t} done`; });
+      curves = d.curves; cross = d.cross; inp('.pc-pcv').value = ''; q<HTMLInputElement>('.pc-nu').value = '1.333'; show();
+    } catch (e) { showErr('.pc-err', (e as Error).message); }
+    q('.pc-run').removeAttribute('disabled'); q('.pc-prog').textContent = '';
+  }
+  function show() {
+    q('.pc-out').hidden = false; const kn = curKnown(), lat = sel('.pc-lat').value as P.LatticeKind, mode = sel('.pc-mode').value;
+    const est = cross!.mean, nu = num(q<HTMLInputElement>('.pc-nu').value);
+    q('.pc-big').textContent = Number.isFinite(est) ? `${P.KINDS[lat].name} ${mode} percolation: crossing estimate p_c = ${fmt(est, 4)}` : `${P.KINDS[lat].name} ${mode} percolation: the curves did not cross; try other sizes or more runs`;
+    const f: [string, string, string?][] = [
+      ['Estimated threshold p_c', fmt(est, 4), Number.isFinite(cross!.sd) ? `mean of ${cross!.pairs.length} crossings of neighbouring sizes, spread ${fmt(cross!.sd, 2)}` : cross!.pairs.length === 1 ? 'one crossing only' : undefined],
+      [kn.exact ? 'Exact threshold' : 'Literature threshold', fmt(kn.pc, 6), kn.text],
+      ['Difference', Number.isFinite(est) ? fmt(est - kn.pc, 2) : '–', 'estimate minus known'],
+    ];
+    cross!.pairs.forEach((c) => f.push([`Crossing of L = ${c.L1} and ${c.L2}`, fmt(c.p, 4)]));
+    f.push(['Sizes and runs', curves.map((c) => `${c.L} (${c.runs})`).join(', '), 'lattice side (runs)']);
+    setFacts(q('.pc-facts'), f);
+    const grid = curves[0].p, lo = Math.max(0, Math.min(kn.pc, Number.isFinite(est) ? est : kn.pc) - 0.2), hi = Math.min(1, lo + 0.4);
+    const pts = (key: 'span' | 'pinf' | 'chi') => curves.map((c) => line(`L = ${c.L}`, grid, c[key], 'line'));
+    const marks = [{ kind: 'vline' as const, at: kn.pc, dash: [4, 4], label: 'known p_c' }];
+    draw('.pc-f1', 'f1', { series: pts('span'), xLabel: 'occupation probability p', yLabel: 'spanning probability', xMin: lo, xMax: hi, yMin: 0, yMax: 1, marks, w: 640, h: 320 }, 'Spanning probability against p');
+    draw('.pc-f2', 'f2', { series: pts('pinf'), xLabel: 'p', yLabel: 'share of sites in the largest cluster', xMin: 0, xMax: 1, marks, w: 640, h: 300 }, 'Largest cluster against p');
+    draw('.pc-f3', 'f3', { series: pts('chi'), xLabel: 'p', yLabel: 'mean size of the finite clusters', xMin: lo, xMax: hi, marks, w: 640, h: 300 }, 'Mean cluster size against p');
+    collapse(nu);
+    const t = (curves.length ? q('.pc-big').textContent : '') ?? '';
+    summary = [t, ...f.map(([a, v, s]) => `${a}: ${v}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    report = [{ title: 'Threshold', text: [t], facts: f.map(([a, v]) => [a, v] as [string, string]) }, { title: 'Spanning probability', figure: figs.f1 }, { title: 'Largest cluster', figure: figs.f2 }, { title: 'Mean cluster size', figure: figs.f3 }, { title: 'Scaling collapse', figure: figs.f4 }];
+  }
+  function collapse(nu: number) {
+    const entered = num(inp('.pc-pcv').value), pc = inp('.pc-pcv').value.trim() !== '' && Number.isFinite(entered) ? entered : Number.isFinite(cross!.mean) ? cross!.mean : curKnown().pc; pcUsed = pc;
+    if (inp('.pc-pcv').value.trim() === '') inp('.pc-pcv').placeholder = String(+pc.toFixed(4));
+    const sp = P.collapseSpread(curves, pc, nu);
+    q('.pc-nuh').textContent = `nu = ${fmt(nu, 3)} (exact in 2D: 4/3 = 1.333; in 3D about 0.876). Collapse spread ${Number.isFinite(sp) ? fmt(sp, 3) : '–'}: smaller is better. Spanning probability plotted against (p - p_c) L^(1/nu).`;
+    draw('.pc-f4', 'f4', { series: curves.map((c) => line(`L = ${c.L}`, c.p.map((p) => (p - pc) * Math.pow(c.L, 1 / nu)), c.span, 'line')), xLabel: '(p - p_c) L^(1/nu)', yLabel: 'spanning probability', xMin: -4, xMax: 4, yMin: 0, yMax: 1, w: 640, h: 300 }, 'Scaling collapse of the spanning probability');
+  }
+  q('.pc-nu').addEventListener('input', () => { if (curves.length) collapse(num(q<HTMLInputElement>('.pc-nu').value)); });
+  inp('.pc-pcv').addEventListener('input', () => { if (curves.length) collapse(num(q<HTMLInputElement>('.pc-nu').value)); });
+  q('.pc-best').addEventListener('click', () => { if (!curves.length) return; const nu = P.bestNu(curves, pcUsed); q<HTMLInputElement>('.pc-nu').value = String(nu); collapse(nu); });
+  q('.pc-csv').addEventListener('click', () => { if (!curves.length) return; const rows: (string | number)[][] = [['p', ...curves.flatMap((c) => [`span_L${c.L}`, `largest_share_L${c.L}`, `mean_finite_cluster_L${c.L}`])]]; curves[0].p.forEach((p, i) => rows.push([p, ...curves.flatMap((c) => [c.span[i], c.pinf[i], c.chi[i]])])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'percolation.csv', 'text/csv'); });
+  q('.pc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.pc-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Percolation simulator', subtitle: q('.pc-big').textContent ?? '', file: 'percolation', sections: report }));
+
+  // ---- one probability: picture, n_s, fractal
+  let snapData: any = null;
+  function pictureFigure(s: any): Figure {
+    const L = s.L; return { w: 520, h: 520, alt: 'Clusters on the lattice', draw: (ctx, W, H, pal) => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = L; const c2 = cv.getContext('2d')!, img = c2.createImageData(L, L), dark = pal.bg !== '#ffffff';
+      const cols = dark ? ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#cccccc'] : OKABE_ITO.filter((c) => c !== '#F0E442' && c !== '#000000').concat(['#777777']);
+      const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+      const rgb = cols.map(hex), span = pal.red ? [255, 40, 40] : dark ? [255, 120, 40] : [213, 94, 0];
+      for (let i = 0; i < L * L; i++) { const lab = s.slice[i]; const o = i * 4; let col: number[] | null = null;
+        if (lab >= 0) col = lab === s.spanLabel && s.spans ? span : rgb[(Math.imul(lab, 2654435761) >>> 0) % rgb.length];
+        if (col) { img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255; } }
+      c2.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; const side = Math.min(W, H); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); ctx.drawImage(cv, 0, 0, side, side); ctx.strokeStyle = pal.line; ctx.strokeRect(0.5, 0.5, side - 1, side - 1);
+    } };
+  }
+  q('.pc-snap').addEventListener('click', async () => {
+    showErr('.pc-serr', ''); const p = num(inp('.pc-p').value), L = Math.round(num(inp('.pc-L').value)), ns = Math.round(num(inp('.pc-ns').value)), lat = sel('.pc-lat').value as P.LatticeKind, mode = sel('.pc-mode').value as P.Mode;
+    if (!(p > 0 && p < 1)) { showErr('.pc-serr', 'Use a probability between 0 and 1.'); return; }
+    if (!(L >= 8 && L <= (P.KINDS[lat].dim === 3 ? 48 : 512))) { showErr('.pc-serr', `Use a side from 8 to ${P.KINDS[lat].dim === 3 ? 48 : 512}.`); return; }
+    if (!(ns >= 1 && ns <= 200)) { showErr('.pc-serr', 'Use between 1 and 200 lattices.'); return; }
+    if (ns * L * L * (P.KINDS[lat].dim === 3 ? L : 1) > 4e8) { showErr('.pc-serr', 'That is too large for the browser: lower the side or the number of lattices.'); return; }
+    q('.pc-snap').setAttribute('disabled', ''); q('.pc-sprog').textContent = 'Working…';
+    try {
+      const d = await call({ kind: 'snap', lat, mode, L, p, seed: Math.round(num(inp('.pc-seed').value)) || 1, samples: ns, fractal: inp('.pc-frac').checked });
+      snapData = d; q('.pc-sout').hidden = false; const s = d.snap; figs.pic = pictureFigure(s); paint(q<HTMLCanvasElement>('.pc-pic'), figs.pic);
+      q('.pc-sbig').textContent = s.spans ? 'This lattice has a spanning cluster' : 'This lattice has no spanning cluster';
+      const kn = P.threshold(lat, mode), dim = P.KINDS[lat].dim, f: [string, string, string?][] = [
+        ['Occupied sites', `${s.occupied} of ${s.n}`], ['Largest cluster', String(s.largest), `${fmt(100 * s.pinf, 3)} % of all sites`], ['Mean size of the finite clusters', fmt(s.meanSize, 4), 'sum of s^2 over sum of s, largest left out'],
+      ];
+      if (d.fit) f.push(['Cluster-size exponent tau', `${fmt(-d.fit.slope, 3)} ± ${fmt(d.fit.se, 2)}`, `n_s ~ s^-tau from ${d.fit.n} log bins; at p_c: ${dim === 2 ? '187/91 = 2.055' : '2.189'}. Only meaningful close to p_c (here p_c = ${fmt(kn.pc, 4)})`]);
+      if (d.frac && !d.frac.error) f.push(['Fractal dimension (box counting)', `${fmt(d.frac.d, 3)} ± ${fmt(d.frac.se, 2)}`, `of the ${s.spans ? 'spanning' : 'largest'} cluster, ${d.frac.used} lattices; at p_c: 91/48 = 1.896 in 2D`]);
+      else if (d.frac?.error) f.push(['Fractal dimension', '–', d.frac.error]);
+      setFacts(q('.pc-sfacts'), f);
+      const b = d.cd.bins; draw('.pc-f5', 'f5', { series: [line('measured', b.map((x: any) => x.s), b.map((x: any) => x.n), 'both', { marker: 'circle', size: 3 })], xLog: true, yLog: true, xLabel: 'cluster size s', yLabel: 'clusters of size s per site, n_s', w: 640, h: 300, legend: 'none' }, 'Cluster-size distribution');
+    } catch (e) { showErr('.pc-serr', (e as Error).message); }
+    q('.pc-snap').removeAttribute('disabled'); q('.pc-sprog').textContent = '';
+  });
+  q('.pc-pngpic').addEventListener('click', () => { q<HTMLCanvasElement>('.pc-pic').toBlob((b) => { if (b) save(b, 'percolation-clusters.png', 'image/png'); }); });
+
+  sel('.pc-pre').addEventListener('change', () => { if (sel('.pc-pre').value !== 'own') { loadEx(Number(sel('.pc-pre').value)); void run(); } });
+  const own = () => { sel('.pc-pre').value = 'own'; };
+  sel('.pc-lat').addEventListener('change', () => { own(); setDefaults(); }); sel('.pc-mode').addEventListener('change', () => { own(); setDefaults(); });
+  for (const c of ['.pc-Ls', '.pc-runs', '.pc-seed']) q(c).addEventListener('input', own);
+  q('.pc-run').addEventListener('click', run);
+  loadEx(0); void run();
+</script>

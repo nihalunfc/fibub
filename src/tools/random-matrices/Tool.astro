@@ -1,0 +1,188 @@
+---
+// #T1315 Random matrices: Gaussian, Wishart and circular ensembles with their spectral statistics, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax rmx">
+  <div class="ax-card">
+    <h2>Ensemble</h2>
+    <div class="ax-grid">
+      <label>Example <select class="rm-pre"></select></label>
+      <label>Ensemble <select class="rm-kind"></select></label>
+      <label>Matrix size N <input class="rm-N" inputmode="numeric" value="200" /></label>
+      <label>Samples <input class="rm-ns" inputmode="numeric" value="200" /></label>
+      <label>Seed <input class="rm-seed" inputmode="numeric" value="1" /></label>
+      <label class="rm-cw" hidden title="Wishart: a p x n matrix with p/n = c (at most 1)">Ratio c = p/n <input class="rm-c" inputmode="decimal" value="0.5" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><label class="rm-chk"><input type="checkbox" class="rm-full" /> Use full matrices instead of the tridiagonal model (GOE, GUE, Wishart up to size 150; slower, same statistics)</label></div>
+    <p class="ax-help rm-model"></p>
+    <p class="ax-err rm-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small rm-run">Run</button><span class="ax-help rm-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card rm-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big rm-big"></p>
+    <dl class="ax-facts rm-facts"></dl>
+    <h3>Eigenvalue density</h3><canvas class="ax-fig rm-f1"></canvas>
+    <h3>Nearest-neighbour spacings</h3><canvas class="ax-fig rm-f2"></canvas>
+    <p class="ax-help">After unfolding (so the mean spacing is 1). Dashed: the Wigner surmise for this class. Dotted: Poisson, e^-s, what independent levels would give.</p>
+    <h3>Number variance</h3><canvas class="ax-fig rm-f3"></canvas>
+    <p class="ax-help">The variance of how many levels fall in a window of length L. Random-matrix levels repel and rigidly keep their order, so it grows only like ln L. Independent levels give L.</p>
+    <h3>Spectral rigidity</h3><canvas class="ax-fig rm-f4"></canvas>
+    <h3>Spectral form factor</h3><canvas class="ax-fig rm-f5"></canvas>
+    <p class="ax-help">K(tau) is the squared size of the Fourier transform of the levels, with time tau measured in Heisenberg times. A linear ramp then a plateau at 1 is the mark of random-matrix chaos.</p>
+    <div class="rm-twbox"><h3>Largest eigenvalue and Tracy-Widom</h3><canvas class="ax-fig rm-f6"></canvas><p class="ax-help rm-twh"></p></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rm-csv">Download the data (CSV)</button><button type="button" class="btn secondary small rm-copy">Copy the results</button><button type="button" class="btn secondary small rm-use">Put one sample in the box below</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Is my spectrum chaotic or integrable?</h2>
+    <p class="ax-help" style="margin-top:0">Paste a list of energy levels (from an experiment, a simulation, or the Level spacing option of the Spin chains tool). Separate numbers with spaces, commas or new lines.</p>
+    <textarea class="rm-paste" rows="5" spellcheck="false" placeholder="e.g. 0.12 0.35 0.41 0.80 ..." style="width:100%;font-family:monospace;font-size:13px"></textarea>
+    <div class="ax-grid" style="margin-top:8px"><label title="Degree of the polynomial that follows the smooth level density">Unfolding polynomial degree <input class="rm-deg" inputmode="numeric" value="5" /></label></div>
+    <p class="ax-err rm-cerr" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small rm-classify">Classify</button><label class="btn secondary small" style="cursor:pointer">Open a file<input type="file" class="rm-file" accept=".txt,.csv,.dat,text/plain" hidden /></label></div>
+    <div class="rm-cout" hidden>
+      <p class="ax-big rm-cbig"></p><dl class="ax-facts rm-cfacts"></dl><canvas class="ax-fig rm-f7"></canvas>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .rmx h3 { margin: 20px 0 8px; font-size: 15px; }
+  .rmx .rm-chk { display: inline-flex; gap: 6px; align-items: flex-start; font-size: 14px; }
+  .rmx canvas.ax-fig { width: 100%; max-width: 760px; }
+</style>
+
+<script>
+  import * as M from '../../lib/sci/random-matrices';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rmx')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const fmt = (v: number | null | undefined, n = 4) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(v, n));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'line', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
+  const figs: Record<string, Figure> = {};
+  function draw(cv: string, id: string, c: Parameters<typeof chartFigure>[0], alt: string) { figs[id] = chartFigure(c, alt); paint(q<HTMLCanvasElement>(cv), figs[id]); }
+  const redraw = () => { for (const [id, sl] of [['f1', '.rm-f1'], ['f2', '.rm-f2'], ['f3', '.rm-f3'], ['f4', '.rm-f4'], ['f5', '.rm-f5'], ['f6', '.rm-f6'], ['f7', '.rm-f7']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(sl), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+
+  const EX: { name: string; kind: M.Kind; N: number; ns: number; c?: number }[] = [
+    { name: 'GOE: real symmetric matrices', kind: 'goe', N: 200, ns: 200 },
+    { name: 'GUE: complex Hermitian matrices', kind: 'gue', N: 200, ns: 200 },
+    { name: 'GSE: quaternion self-dual matrices', kind: 'gse', N: 200, ns: 200 },
+    { name: 'Wishart (sample covariance), c = 0.5', kind: 'wishart1', N: 200, ns: 100, c: 0.5 },
+    { name: 'Tracy-Widom edge: GUE, many small matrices', kind: 'gue', N: 100, ns: 1500 },
+    { name: 'CUE: Haar-random unitary matrices', kind: 'cue', N: 60, ns: 40 },
+  ];
+  sel('.rm-pre').replaceChildren(...EX.map((e, i) => new Option(e.name, String(i))), new Option('My own settings', 'own'));
+  sel('.rm-kind').replaceChildren(...(Object.keys(M.KINDS) as M.Kind[]).map((k) => new Option(M.KINDS[k].name, k)));
+  const MODEL: Record<string, string> = {
+    gauss: 'Eigenvalues are scaled so the density is the Wigner semicircle on [-2, 2]. By default they come from the tridiagonal beta-Hermite model (Dumitriu and Edelman 2002), which has exactly the same eigenvalue law as the full matrix but costs only O(N) per sample.',
+    laguerre: 'Eigenvalues of X X* / n for a p x n Gaussian matrix with p/n = c, sampled with the bidiagonal beta-Laguerre model. The density is the Marchenko-Pastur law.',
+    circular: 'Eigenphases of a Haar-random unitary (CUE), a symmetric one V^T V (COE) or alternate eigenvalues of a COE of twice the size (CSE, Dyson 1962). The density is flat. Computed with a Cayley transform and a Hermitian eigen-solver.',
+  };
+  function setKind(k: M.Kind) { sel('.rm-kind').value = k; q('.rm-cw').hidden = M.KINDS[k].family !== 'laguerre'; q('.rm-model').textContent = MODEL[M.KINDS[k].family] + ` Level repulsion index beta = ${M.KINDS[k].beta}.`; }
+  function loadEx(i: number) { const e = EX[i]; setKind(e.kind); inp('.rm-N').value = String(e.N); inp('.rm-ns').value = String(e.ns); if (e.c) inp('.rm-c').value = String(e.c); inp('.rm-full').checked = false; }
+
+  let worker: Worker | null = null, last: M.Result | null = null, tw: M.TW | null = null, report: Section[] = [], summary = '', cls: M.Classification | null = null;
+  function call(msg: object, onProg?: (d: number, t: number) => void): Promise<any> {
+    return new Promise((resolve, reject) => {
+      worker?.terminate(); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => { const d = e.data; if (d.kind === 'progress') onProg?.(d.done, d.total); else if (d.kind === 'error') reject(new Error(d.message)); else resolve(d); };
+      worker.onerror = (e) => reject(new Error(e.message || 'The calculation failed.'));
+      worker.postMessage(msg);
+    });
+  }
+  function readParams(): M.Params {
+    const kind = sel('.rm-kind').value as M.Kind, P: M.Params = { kind, N: Math.round(num(inp('.rm-N').value)), samples: Math.round(num(inp('.rm-ns').value)), seed: Math.round(num(inp('.rm-seed').value)), full: inp('.rm-full').checked };
+    if (M.KINDS[kind].family === 'laguerre') P.ratio = num(inp('.rm-c').value);
+    if (![P.N, P.samples, P.seed].every(Number.isFinite)) throw new Error('Type whole numbers for the size, the samples and the seed.');
+    const bad = M.checkParams(P); if (bad) throw new Error(bad);
+    return P;
+  }
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+
+  async function run() {
+    showErr('.rm-err', ''); let P: M.Params;
+    try { P = readParams(); } catch (e) { showErr('.rm-err', (e as Error).message); return; }
+    q('.rm-run').setAttribute('disabled', ''); q('.rm-prog').textContent = 'Sampling…';
+    try {
+      const d = await call({ kind: 'run', params: P }, (a, t) => { q('.rm-prog').textContent = `Sample ${a} of ${t}`; });
+      last = d.result as M.Result; tw = d.tw as M.TW | null; show(last, tw);
+    } catch (e) { showErr('.rm-err', (e as Error).message); }
+    q('.rm-run').removeAttribute('disabled'); q('.rm-prog').textContent = '';
+  }
+
+  function show(r: M.Result, T: M.TW | null) {
+    q('.rm-out').hidden = false; const P = r.params, K = M.KINDS[P.kind], b = K.beta;
+    q('.rm-big').textContent = `${K.name}, size ${P.N}, ${r.used} samples: <r> = ${fmt(r.ratio.mean, 4)} ± ${fmt(r.ratio.se, 2)}`;
+    const cls = ['GOE', 'GUE', 'GSE'][b === 1 ? 0 : b === 2 ? 1 : 2];
+    const f: [string, string, string?][] = [
+      ['Level-spacing ratio <r>', `${fmt(r.ratio.mean, 4)} ± ${fmt(r.ratio.se, 2)}`, `from ${r.ratio.count} ratios; the 3 x 3 surmise for beta = ${b} gives ${fmt(r.ratio.surmise, 4)}`],
+      ['Poisson value', fmt(r.ratio.poisson, 4), '2 ln 2 - 1, for independent levels'],
+      ['Mean spacing before rescaling', fmt(r.spacing.mean, 4), 'in unfolded units it is 1 by construction'],
+      ['Spacings used', String(r.spacing.count), `bulk of each spectrum (outer 15 % at each end left out)`],
+    ];
+    if (r.edge) f.push(['Largest eigenvalue, scaled s = N^(2/3)(x_max - 2)', `mean ${fmt(r.edge.meanS, 4)}, variance ${fmt(r.edge.varS, 4)}`, T ? `Tracy-Widom beta = ${b}: mean ${fmt(T.mean, 4)}, variance ${fmt(T.variance, 4)} (finite N shifts the mean by about N^(-2/3))` : undefined]);
+    f.push(['Ensemble class', cls === 'GOE' && K.family !== 'gauss' ? K.name : K.name, `beta = ${b}: level repulsion s^${b}`]);
+    setFacts(q('.rm-facts'), f);
+    // density
+    const k = r.hist;
+    draw('.rm-f1', 'f1', { series: [line('sampled', k.x, k.y, 'both', { marker: 'circle', size: 3 }), line(K.family === 'gauss' ? 'Wigner semicircle' : K.family === 'laguerre' ? 'Marchenko-Pastur' : 'uniform', r.histTheory.x, r.histTheory.y, 'line')], xLabel: K.family === 'circular' ? 'eigenphase' : 'eigenvalue (scaled)', yLabel: 'density', w: 640, h: 300 }, 'Eigenvalue density against its theory');
+    draw('.rm-f2', 'f2', { series: [line('sampled', r.spacing.x, r.spacing.y, 'both', { marker: 'circle', size: 3, mode: 'both' }), line(`Wigner surmise (beta = ${b})`, r.spacing.x, r.spacing.surmise, 'line', { dash: [6, 4] }), line('Poisson', r.spacing.x, r.spacing.poisson, 'line', { dash: [2, 3] })], xLabel: 'spacing s (mean 1)', yLabel: 'P(s)', w: 640, h: 300 }, 'Nearest-neighbour spacing distribution');
+    draw('.rm-f3', 'f3', { series: [line('sampled', r.nv.L, r.nv.value, 'both', { marker: 'circle', size: 3 }), line(`theory (beta = ${b})`, r.nv.L, r.nv.theory, 'line', { dash: [6, 4] }), line('Poisson (= L)', r.nv.L, r.nv.poisson, 'line', { dash: [2, 3] })], xLabel: 'window length L', yLabel: 'number variance', w: 640, h: 300 }, 'Number variance');
+    draw('.rm-f4', 'f4', { series: [line('sampled', r.d3.L, r.d3.value, 'both', { marker: 'circle', size: 3 }), line(`theory (beta = ${b})`, r.d3.L, r.d3.theory, 'line', { dash: [6, 4] }), line('Poisson (= L/15)', r.d3.L, r.d3.poisson, 'line', { dash: [2, 3] })], xLabel: 'window length L', yLabel: 'rigidity Δ3', w: 640, h: 300 }, 'Spectral rigidity');
+    draw('.rm-f5', 'f5', { series: [line('sampled', r.ff.tau, r.ff.value, 'line'), line(`theory (beta = ${b})`, r.ff.tau, r.ff.theory, 'line', { dash: [6, 4] })], xLabel: 'time tau (Heisenberg units)', yLabel: 'K(tau)', w: 640, h: 300 }, 'Spectral form factor');
+    q('.rm-twbox').hidden = !r.edge;
+    if (r.edge && T) {
+      draw('.rm-f6', 'f6', { series: [line('sampled', r.edge.hist.x, r.edge.hist.y, 'both', { marker: 'circle', size: 3 }), line(`Tracy-Widom (beta = ${b})`, T.s, T.pdf, 'line')], xLabel: 's = N^(2/3) (largest eigenvalue - 2)', yLabel: 'density', w: 640, h: 300 }, 'Largest eigenvalue against Tracy-Widom');
+      q('.rm-twh').textContent = `${r.edge.s.length} samples. The curve is computed here from a Fredholm determinant of the Airy kernel (Bornemann 2010; beta = 1 and 4 from Ferrari and Spohn's relations). Finite matrices sit a little to the left of the curve.`;
+    }
+    summary = [q('.rm-big').textContent, ...f.map(([a, v, s]) => `${a}: ${v}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    report = [{ title: 'Setup and numbers', text: [q('.rm-big').textContent ?? ''], facts: f.map(([a, v]) => [a, v] as [string, string]) }, { title: 'Eigenvalue density', figure: figs.f1 }, { title: 'Nearest-neighbour spacings', figure: figs.f2 }, { title: 'Number variance', figure: figs.f3 }, { title: 'Spectral rigidity', figure: figs.f4 }, { title: 'Spectral form factor', figure: figs.f5 }, ...(r.edge ? [{ title: 'Largest eigenvalue', figure: figs.f6 }] : [])];
+  }
+
+  q('.rm-csv').addEventListener('click', () => {
+    if (!last) return; const r = last, rows: (string | number)[][] = [['table', 'x', 'measured', 'theory']];
+    r.hist.x.forEach((x, i) => rows.push(['density', x, r.hist.y[i], r.histTheory.y[i]])); r.spacing.x.forEach((x, i) => rows.push(['spacing', x, r.spacing.y[i], r.spacing.surmise[i]]));
+    r.nv.L.forEach((x, i) => rows.push(['number_variance', x, r.nv.value[i], r.nv.theory[i]])); r.d3.L.forEach((x, i) => rows.push(['rigidity_D3', x, r.d3.value[i], r.d3.theory[i]])); r.ff.tau.forEach((x, i) => rows.push(['form_factor', x, r.ff.value[i], r.ff.theory[i]]));
+    if (r.edge) r.edge.hist.x.forEach((x, i) => rows.push(['largest_eigenvalue', x, r.edge!.hist.y[i], tw ? interp(tw.s, tw.pdf, x) : ''])); 
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'random-matrices.csv', 'text/csv');
+  });
+  const interp = (xs: number[], ys: number[], x: number) => { let i = 0; while (i < xs.length - 2 && xs[i + 1] < x) i++; const t = (x - xs[i]) / (xs[i + 1] - xs[i]); return ys[i] + t * (ys[i + 1] - ys[i]); };
+  q('.rm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.rm-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  q('.rm-use').addEventListener('click', () => { if (last) { q<HTMLTextAreaElement>('.rm-paste').value = Array.from(last.firstSample, (x) => sig(x, 8)).join('\n'); q('.rm-paste').scrollIntoView({ block: 'center' }); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Random matrices', subtitle: q('.rm-big').textContent ?? '', file: 'random-matrices', sections: report }));
+
+  // ---- classify
+  async function classify(text: string) {
+    showErr('.rm-cerr', ''); q('.rm-cout').hidden = true;
+    const vals = M.parseNumbers(text); const deg = Math.round(num(inp('.rm-deg').value));
+    if (vals.length < 20) { showErr('.rm-cerr', 'Paste at least 20 levels (50 or more is better).'); return; }
+    if (!(deg >= 1 && deg <= 12)) { showErr('.rm-cerr', 'Use a polynomial degree from 1 to 12.'); return; }
+    try {
+      const d = await call({ kind: 'classify', values: vals, degree: deg }); cls = d.result as M.Classification;
+      q('.rm-cout').hidden = false; q('.rm-cbig').textContent = `<r> = ${fmt(cls.ratio, 4)} ± ${fmt(cls.ratioSe, 2)}: ${cls.verdict}`;
+      setFacts(q('.rm-cfacts'), [['Levels used', String(cls.n)], ['Nearest reference', cls.nearest, 'Poisson 0.386, GOE 0.531, GUE 0.600, GSE 0.674'], ['Brody parameter q', fmt(cls.q, 3), '0 = independent levels, 1 = Wigner-Dyson repulsion (maximum likelihood on the unfolded spacings)']]);
+      const x = cls.spacings.x;
+      draw('.rm-f7', 'f7', { series: [line('your spectrum', x, cls.spacings.y, 'both', { marker: 'circle', size: 3 }), line('Wigner surmise (GOE)', x, x.map((s) => M.wignerSurmise(1, s)), 'line', { dash: [6, 4] }), line('Poisson', x, x.map(M.poissonSpacing), 'line', { dash: [2, 3] })], xLabel: 'spacing s (mean 1)', yLabel: 'P(s)', w: 640, h: 300 }, 'Spacing distribution of the pasted spectrum');
+    } catch (e) { showErr('.rm-cerr', (e as Error).message); }
+  }
+  q('.rm-classify').addEventListener('click', () => classify(q<HTMLTextAreaElement>('.rm-paste').value));
+  q<HTMLInputElement>('.rm-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { const t = await f.text(); q<HTMLTextAreaElement>('.rm-paste').value = t.slice(0, 2_000_000); classify(t); } });
+
+  sel('.rm-pre').addEventListener('change', () => { if (sel('.rm-pre').value !== 'own') { loadEx(Number(sel('.rm-pre').value)); void run(); } });
+  sel('.rm-kind').addEventListener('change', () => { setKind(sel('.rm-kind').value as M.Kind); sel('.rm-pre').value = 'own'; });
+  for (const c of ['.rm-N', '.rm-ns', '.rm-seed', '.rm-c', '.rm-full']) q(c).addEventListener('input', () => { sel('.rm-pre').value = 'own'; });
+  q('.rm-run').addEventListener('click', run);
+  loadEx(0); void run();
+</script>
