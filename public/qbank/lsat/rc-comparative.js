@@ -9,7 +9,9 @@ import cr_right_to_erasure from './_rc/cr-right-to-erasure.js';
 import cr_modern_adaptations from './_rc/cr-modern-adaptations.js';
 import cr_service_charges from './_rc/cr-service-charges.js';
 import cr_dissenting_opinions from './_rc/cr-dissenting-opinions.js';
-const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions]; // more original passages, one per file in _rc/
+import cr_bench_trials from './_rc/cr-bench-trials.js';
+import cr_tourism_caps from './_rc/cr-tourism-caps.js';
+const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions, cr_bench_trials, cr_tourism_caps]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
