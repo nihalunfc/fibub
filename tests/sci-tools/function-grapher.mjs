@@ -57,4 +57,10 @@ export default async (check) => {
   { const g = surfaceGrid((x, y) => Math.sqrt(1 - x * x - y * y), -1, 1, -1, 1, 10); check('grapher: undefined surface points are counted', g.bad > 0 && near(g.zmax, 1, 1e-12)); }
   { const [X, Y, D] = project(1, 0, 0, Math.PI / 2, 0); check('grapher: projection turns the box', near(X, 0, 1e-15) && near(Y, 0, 1e-15) && near(D, -1, 1e-15)); }
   { let ok = false; try { readSurface('z = z + 1'); } catch { ok = true; } check('grapher: surface rejects z on the right', ok && readSurface('x*y').params.length === 0); }
+  // New with the QCD vacuum dark energy article (Lee et al. 2026, ApJ 1012, 172): the typed density formula peaks at the phantom crossing.
+  { const t = 'y = 0.8809*(1.13534/(1 + e^((x - 0.66)/0.83)))*(0.4404*(1.13534/(1 + e^((x - 0.66)/0.83))) + sqrt((0.4404*(1.13534/(1 + e^((x - 0.66)/0.83))))^2 + 0.3109(1 + x)^3))';
+    const k = keyPoints(readCurve(t).make({}).f, 0, 3), m = k.find((p) => p.what === 'max'), y0 = k.find((p) => p.what === 'y-intercept');
+    const abs = (a, b, d) => Math.abs(a - b) <= d;
+    check('grapher: QCD dark energy density peaks at z = 0.6415, y = 0.7344', m && abs(m.x, 0.6415, 2e-4) && abs(m.y, 0.7344, 1e-4) && abs(y0.y, 0.6889, 1e-4));
+    check('grapher: LCDM far-future Hubble rate 56.83 at x = -1', abs(readCurve('y = 68.15sqrt(0.3046(1 + x)^3 + 0.6954)').make({}).f(-1), 56.83, 0.005)); }
 };

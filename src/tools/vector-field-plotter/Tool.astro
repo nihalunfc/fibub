@@ -1,0 +1,468 @@
+---
+// #T1277 Vector fields: arrows, streamlines, flowing particles, divergence and curl, critical points, Green's theorem.
+import '../../styles/astro.css';
+---
+<div class="ax vf">
+  <div class="ax-card">
+    <div class="ax-row vf-top">
+      <div class="ax-seg" role="group" aria-label="What to type">
+        <button type="button" class="vf-m" data-m="field" aria-pressed="true">Field (P, Q)</button>
+        <button type="button" class="vf-m" data-m="grad" aria-pressed="false">Gradient of φ</button>
+      </div>
+      <label class="vf-exl">Example <select class="vf-ex" aria-label="Example"></select></label>
+    </div>
+    <div class="vf-f">
+      <div class="ax-grid vf-pq">
+        <label>P(x, y) = <input class="vf-P" value="-y" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+        <label>Q(x, y) = <input class="vf-Q" value="x" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      </div>
+    </div>
+    <div class="vf-g" hidden>
+      <label>φ(x, y) = <input class="vf-phi" value="sin(x) sin(y)" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <div class="vf-params"></div>
+    <p class="ax-err vf-err" hidden></p>
+    <p class="vf-note" aria-live="polite"></p>
+    <p class="ax-help">Type formulas in x and y. Use * or a space between letters. Any other single letter (a, c, m, k) becomes a slider. r and th are the polar radius and angle. Functions: sin, cos, tan, exp, ln, sqrt, abs, atan2 and more. pi and e work.</p>
+  </div>
+
+  <div class="ax-card">
+    <div class="vf-layers">
+      <label>Arrows <select class="vf-ar"><option value="scaled">Length shows size</option><option value="unit">Same length, colour shows size</option><option value="off">Off</option></select></label>
+      <label>Heat-map <select class="vf-heat"><option value="none">None</option><option value="div">Divergence (spreading)</option><option value="curl">Curl (spinning)</option><option value="mag">Size |F|</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="vf-sl" checked /> Streamlines</label>
+      <label class="ax-check"><input type="checkbox" class="vf-pa" checked /> Flowing particles</label>
+      <label class="ax-check"><input type="checkbox" class="vf-cp" checked /> Rest points</label>
+    </div>
+    <canvas class="vf-cv" role="img" aria-label="Vector field"></canvas>
+    <div class="ax-row vf-nav" style="margin-top:10px">
+      <div class="ax-seg" role="group" aria-label="What a tap does">
+        <button type="button" class="vf-t" data-t="tracer" aria-pressed="true">Drop a tracer</button>
+        <button type="button" class="vf-t" data-t="circle" aria-pressed="false">Circle (Green)</button>
+      </div>
+      <div class="ax-seg"><button type="button" class="vf-zin" aria-label="Zoom in">+</button><button type="button" class="vf-zout" aria-label="Zoom out">−</button></div>
+      <button type="button" class="btn secondary small vf-reset">Reset view</button>
+      <button type="button" class="btn secondary small vf-pause" aria-pressed="false">Pause</button>
+    </div>
+    <label class="vf-rad" hidden>Circle radius <input type="range" class="vf-r" min="0.1" max="6" step="0.05" value="1" /> <b class="vf-rv">1</b></label>
+    <p class="ax-help vf-hint">Drag to move. Scroll or press + and − to zoom. Tap to drop a tracer and read the field there.</p>
+    <p class="vf-read" aria-live="polite"></p>
+    <p class="ax-help vf-legend"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary vf-png">PNG</button>
+      <button type="button" class="btn secondary vf-csv">CSV of samples</button>
+    </div>
+  </div>
+
+  <div class="ax-card vf-circ" hidden>
+    <h2>Green's theorem on your circle</h2>
+    <dl class="ax-facts vf-cf"></dl>
+    <p class="vf-cmsg" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Rest points in view</h2>
+    <p class="ax-help vf-cn" style="margin:0 0 8px"></p>
+    <div class="ax-scroll"><table class="vf-ct"></table></div>
+    <h2 style="margin-top:16px">Divergence and curl</h2>
+    <dl class="ax-facts vf-dc"></dl>
+  </div>
+</div>
+
+<style is:inline>
+  .vf-top { justify-content: space-between; }
+  .vf-exl { flex: 1 1 220px; max-width: 360px; }
+  .vf-pq input, .vf-g input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; }
+  .vf-params { display: grid; gap: 8px; margin-top: 12px; }
+  .vf-params:empty { display: none; }
+  .vf-par { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 5em; gap: 10px; align-items: center; font-size: 15px; color: var(--ink); }
+  .vf-par b { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .vf-par input[type=range] { width: 100%; accent-color: var(--accent); }
+  .vf-note { margin: 10px 0 0; font-size: 15px; }
+  .vf-note b.bk { color: var(--bad); }
+  .vf-layers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; margin-bottom: 10px; align-items: end; }
+  .vf-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--bg); }
+  .vf-nav .ax-seg button { min-height: 40px; }
+  .vf-nav .vf-zin, .vf-nav .vf-zout { min-width: 44px; font-size: 18px; }
+  .vf-rad { display: grid; grid-template-columns: auto minmax(0, 1fr) 3em; gap: 10px; align-items: center; margin-top: 8px; font-size: 15px; color: var(--ink); }
+  .vf-rad input { width: 100%; accent-color: var(--accent); }
+  .vf-read { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; min-height: 1.4em; overflow-wrap: anywhere; }
+  .vf-cmsg { margin: 10px 0 0; font-size: 15px; }
+  .vf-ct td:first-child { white-space: nowrap; }
+</style>
+
+<script>
+  import { readFormulas, gradientOf, jacobian, divCurl, classify, findZeros, evenLines, unitDir, rk4, circleIntegrals, divCurlText, viridis, rgb, diverge, hex, percentile, type VF, type Bounds, type Line, type Crit } from '../../lib/sci/vector-field-plotter';
+  import { contour, type Piece } from '../../lib/sci/grapher';
+  import { niceTicks } from '../../lib/sci/plot';
+    import { pagePalette, LIGHT, save, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.vf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.vf-cv');
+  const ASPECT = 0.75;
+  const fmt = (v: number) => (Number.isFinite(v) ? (Math.abs(v) < 1e-8 ? '0' : String(+v.toPrecision(5))) : 'undefined');
+
+  type Ex = { name: string; mode?: 'field' | 'grad'; P?: string; Q?: string; phi?: string; params?: Record<string, number>; sx: number; cx?: number; cy?: number; note: string; broken?: boolean };
+  const EX: Record<string, Ex> = {
+    rot: { name: 'Rotation (−y, x)', P: '-y', Q: 'x', sx: 4, note: 'A solid spin: every point goes round the origin. The curl is 2 everywhere and the divergence is 0. The origin is a centre.' },
+    src: { name: 'Source (x, y)', P: 'x', Q: 'y', sx: 4, note: 'Everything flows outwards from the origin. Divergence is 2 everywhere (spreading), curl is 0. The origin is a source.' },
+    saddle: { name: 'Saddle (x, −y)', P: 'x', Q: '-y', sx: 4, note: 'Flow comes in along the y axis and leaves along the x axis. Divergence 0, curl 0. The origin is a saddle.' },
+    shear: { name: 'Shear flow (y, 0)', P: 'y', Q: '0', sx: 4, note: 'Layers slide past each other. Divergence 0, curl −1: a shear spins a paddle wheel even though no path curves. Every point on the x axis is a rest point (a line of them).' },
+    dipole: { name: 'Dipole: gradient of x/(x²+y²)', P: '(y^2-x^2)/(x^2+y^2)^2', Q: '-2*x*y/(x^2+y^2)^2', sx: 3, broken: true, note: 'BROKEN at the origin: the field is infinite there, so no arrow, rest point or integral exists at that point. Away from it the flow is a pair of loops, like iron filings round two close magnets.' },
+    vortex: { name: 'Vortex (−y, x)/(x²+y²)', P: '-y/(x^2+y^2)', Q: 'x/(x^2+y^2)', sx: 3, broken: true, note: 'BROKEN at the origin. Away from it the curl is 0 everywhere, yet a circle round the origin has circulation 2π. Green\'s theorem seems to fail, but it needs the field to be smooth inside the circle, and one point is missing. Try the Circle tool: move it over the origin and off it.' },
+    sink1r: { name: 'Point source 1/r (x, y)/(x²+y²)', P: 'x/(x^2+y^2)', Q: 'y/(x^2+y^2)', sx: 3, broken: true, note: 'BROKEN at the origin. Away from it the divergence is 0 (what flows out through one circle flows through every bigger one), yet the flux through any circle round the origin is 2π. All of the source is hidden in the one missing point.' },
+    vdp: { name: 'Van der Pol oscillator', P: 'y', Q: 'm*(1-x^2)*y - x', params: { m: 1 }, sx: 5, note: 'x\' = y, y\' = m(1 − x²)y − x. The origin is a spiral source, and paths from inside and outside wind onto one closed loop, the limit cycle. Slide m: small m gives a near circle, large m a sharp relaxation oscillation.' },
+    pend: { name: 'Pendulum phase field', P: 'y', Q: '-sin(x) - c*y', params: { c: 0.2 }, sx: 7, note: 'x is the angle, y the angular speed, c the friction. Rest points at x = 0, ±2π are stable spirals (hanging down); at x = ±π are saddles (balanced upright). With c = 0 the hanging points become true centres.' },
+    cycle: { name: 'Limit cycle (radius 1)', P: 'x - y - x*(x^2+y^2)', Q: 'x + y - y*(x^2+y^2)', sx: 2, note: 'In polar form r\' = r(1 − r²), θ\' = 1. The origin is a spiral source and every path winds onto the circle r = 1, which is never reached but approached forever.' },
+    lv: { name: 'Predator and prey', P: 'x*(1-y)', Q: 'y*(x-1)', sx: 3, cx: 1.5, cy: 1.5, note: 'Lotka–Volterra, x = prey, y = predators. The point (1, 1) passes the linear test for a centre, and here it is a true centre: closed loops. The origin is a saddle (extinction).' },
+    g1: { name: 'Gradient: saddle φ = x² − y²', mode: 'grad', phi: 'x^2 - y^2', sx: 4, note: 'The gradient field ∇φ points uphill and is always at right angles to the contour lines. Gradient fields have zero curl, so a loop around any circle gives circulation 0.' },
+    g2: { name: 'Gradient: hills sin x sin y', mode: 'grad', phi: 'sin(x) sin(y)', sx: 7, note: 'Hills (sinks of ∇φ, where flow ends) and hollows (sources) sit in a checkerboard, with saddles between.' },
+    g3: { name: 'Gradient: Himmelblau', mode: 'grad', phi: '(x^2+y-11)^2 + (x+y^2-7)^2', sx: 6, note: 'A famous test landscape with four equal hollows. The arrows flow towards higher φ; follow them backwards to find the minima.' },
+    g4: { name: 'Gradient: cone √(x²+y²)', mode: 'grad', phi: 'sqrt(x^2+y^2)', sx: 3, broken: true, note: 'BROKEN at the origin: the cone has a sharp tip, so there is no single slope there and the gradient is undefined. Everywhere else it is a unit vector pointing straight away from the tip.' },
+  };
+
+  let mode: 'field' | 'grad' = 'field', tool: 'tracer' | 'circle' = 'tracer';
+  let params: Record<string, number> = {};
+  let view = { cx: 0, cy: 0, sx: 4 }, home = { ...view };
+  let W = 600, H = 450;
+  let F: VF | null = null, PHI: ((x: number, y: number) => number) | null = null;
+  let nodes: any[] = [];
+  let pNames: string[] = [];
+  let tracer: { x: number; y: number } | null = null;
+  let circle = { x: 0, y: 0, r: 1 };
+  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let curEx = 'rot';
+
+  // Cached geometry for the current view
+  type Cache = { b: Bounds; arrows: { x: number; y: number; u: number; v: number; m: number }[]; p95: number; lines: Line[]; crits: Crit[]; heat: Float32Array | null; hw: number; hh: number; hs: number; contours: Piece[]; tline: { x: number; y: number }[] };
+  let cache: Cache | null = null;
+  const bounds = (): Bounds => { const hy = (view.sx * H) / W; return { xa: view.cx - view.sx, xb: view.cx + view.sx, ya: view.cy - hy, yb: view.cy + hy }; };
+
+  // ---------- Reading the formulas ----------
+  function setErr(m: string) { const e = q('.vf-err'); e.hidden = !m; e.textContent = m; }
+  function read(): boolean {
+    try {
+      if (mode === 'field') {
+        const f = readFormulas([q<HTMLInputElement>('.vf-P').value, q<HTMLInputElement>('.vf-Q').value], ['P', 'Q']);
+        pNames = f.params; nodes = f.nodes; const mk = f.make(params); F = (x, y, o) => mk(x, y, o); PHI = null;
+      } else {
+        const f = readFormulas([q<HTMLInputElement>('.vf-phi').value], ['φ']);
+        pNames = f.params; nodes = []; const mk = f.make(params), t = new Float64Array(1);
+        PHI = (x, y) => { mk(x, y, t); return t[0]; }; F = gradientOf(PHI);
+      }
+      setErr(''); return true;
+    } catch (e) { F = null; PHI = null; setErr((e as Error).message); return false; }
+  }
+  function renderParams() {
+    const box = q('.vf-params');
+    box.replaceChildren(...pNames.map((n) => {
+      if (!(n in params)) params[n] = 1;
+      const d = document.createElement('div'); d.className = 'vf-par';
+      const v = params[n], span = Math.max(5, Math.abs(v) * 3);
+      d.innerHTML = `<b>${n}</b><input type="range" min="${-span}" max="${span}" step="0.01" aria-label="Value of ${n}" /><span></span>`;
+      const r = d.querySelector('input')!, s = d.querySelector('span')!; r.value = String(v); s.textContent = fmt(v);
+      r.addEventListener('input', () => { params[n] = +r.value; s.textContent = fmt(params[n]); if (read()) schedule(); });
+      return d;
+    }));
+  }
+
+  // ---------- Computing what to draw ----------
+  function compute() {
+    if (!F) { cache = null; return; }
+    const b = bounds(), f = F, o = new Float64Array(2);
+    const nxA = Math.max(8, Math.round(W / 36)), nyA = Math.max(6, Math.round(nxA * (H / W)));
+    const arrows: Cache['arrows'] = [];
+    for (let j = 0; j < nyA; j++) for (let i = 0; i < nxA; i++) {
+      const x = b.xa + ((b.xb - b.xa) * (i + 0.5)) / nxA, y = b.ya + ((b.yb - b.ya) * (j + 0.5)) / nyA;
+      f(x, y, o); const m = Math.hypot(o[0], o[1]);
+      if (Number.isFinite(m)) arrows.push({ x, y, u: o[0], v: o[1], m });
+    }
+    const p95 = percentile(arrows.map((a) => a.m), 0.95) || 1;
+    // streamlines
+    const dsep = ((b.xb - b.xa) / W) * 11;
+    const lines = q<HTMLInputElement>('.vf-sl').checked ? evenLines(unitDir(f, 1e-9 * (1 + p95)), b, dsep) : [];
+    // critical points
+    let crits: Crit[] = [];
+    if (q<HTMLInputElement>('.vf-cp').checked) crits = findZeros(f, b).map((p) => classify(jacobian(f, p.x, p.y), p.x, p.y));
+    // heat-map
+    const kind = q<HTMLSelectElement>('.vf-heat').value, hw = Math.max(20, Math.round(W / 5)), hh = Math.max(15, Math.round(H / 5));
+    let heat: Float32Array | null = null, hs = 1;
+    if (kind !== 'none') {
+      heat = new Float32Array(hw * hh);
+      for (let j = 0; j < hh; j++) for (let i = 0; i < hw; i++) {
+        const x = b.xa + ((b.xb - b.xa) * (i + 0.5)) / hw, y = b.ya + ((b.yb - b.ya) * (hh - j - 0.5)) / hh;
+        if (kind === 'mag') { f(x, y, o); heat[j * hw + i] = Math.hypot(o[0], o[1]); }
+        else { const d = divCurl(f, x, y); heat[j * hw + i] = kind === 'div' ? d.div : d.curl; }
+      }
+      if (kind === 'mag') hs = Math.max(1e-12, p95 * 1.2);
+      else { const ab = Array.from(heat, Math.abs); hs = Math.max(percentile(ab, 0.9), 1e-6 * (1 + p95)) ; }
+    }
+    // contours of phi
+    let contours: Piece[] = [];
+    if (PHI) {
+      const vals: number[] = [];
+      for (let j = 0; j < 30; j++) for (let i = 0; i < 40; i++) vals.push(PHI(b.xa + ((b.xb - b.xa) * i) / 39, b.ya + ((b.yb - b.ya) * j) / 29));
+      const lo = percentile(vals, 0.04), hi = percentile(vals, 0.96);
+      if (hi > lo) for (let k = 1; k <= 14; k++) { const lev = lo + ((hi - lo) * k) / 15; contours.push(...contour((x, y) => PHI!(x, y) - lev, b.xa, b.xb, b.ya, b.yb, 90, 68)); }
+    }
+    cache = { b, arrows, p95, lines, crits, heat, hw, hh, hs, contours, tline: tracer ? traceFrom(tracer.x, tracer.y, b, f) : [] };
+  }
+  function traceFrom(x0: number, y0: number, b: Bounds, f: VF) {
+    const d = unitDir(f), ds = (b.xb - b.xa) / 220, o = new Float64Array(2), pts: { x: number; y: number }[] = [];
+    const run = (sign: number) => {
+      const out: { x: number; y: number }[] = []; let x = x0, y = y0; const prev: [number, number] = [0, 0];
+      const dir = sign > 0 ? d : (xx: number, yy: number, oo: Float64Array) => { const r = d(xx, yy, oo); oo[0] = -oo[0]; oo[1] = -oo[1]; return r; };
+      for (let s = 0; s < 1200; s++) {
+        if (!rk4(dir, x, y, ds, false, o, prev)) break;
+        x = o[0]; y = o[1];
+        if (x < b.xa - (b.xb - b.xa) || x > b.xb + (b.xb - b.xa) || y < b.ya - (b.yb - b.ya) || y > b.yb + (b.yb - b.ya)) break;
+        out.push({ x, y });
+      }
+      return out;
+    };
+    return [...run(-1).reverse(), { x: x0, y: y0 }, ...run(1)];
+  }
+
+  // ---------- Drawing ----------
+  const dark = (pal: Palette) => pal.bg !== '#ffffff';
+  function magCol(t: number, pal: Palette): string {
+    if (pal.red) { const k = 0.35 + 0.65 * Math.min(1, Math.max(0, t)); return `rgb(${Math.round(163 * k)},0,0)`; }
+    return rgb(viridis(t, dark(pal)));
+  }
+  function drawStatic(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (!cache) return;
+    const c = cache, b = c.b, X = (x: number) => ((x - b.xa) / (b.xb - b.xa)) * w, Y = (y: number) => h - ((y - b.ya) / (b.yb - b.ya)) * h;
+    // heat-map
+    if (c.heat) {
+      const kind = q<HTMLSelectElement>('.vf-heat').value, img = new ImageData(c.hw, c.hh), bg = hex(pal.bg);
+      for (let i = 0; i < c.heat.length; i++) {
+        const v = c.heat[i]; let col: [number, number, number];
+        if (!Number.isFinite(v)) col = bg;
+        else if (pal.red) { const k = Math.min(1, Math.abs(kind === 'mag' ? v / c.hs : Math.tanh(v / c.hs))) * 0.8; col = [163 * k, 0, 0]; }
+        else col = kind === 'mag' ? viridis(v / c.hs, dark(pal)) : diverge(v / c.hs, bg);
+        img.data[i * 4] = col[0]; img.data[i * 4 + 1] = col[1]; img.data[i * 4 + 2] = col[2]; img.data[i * 4 + 3] = kind === 'mag' ? 150 : 255;
+      }
+      const t = document.createElement('canvas'); t.width = c.hw; t.height = c.hh; t.getContext('2d')!.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true; ctx.globalAlpha = kind === 'mag' ? 0.55 : 0.9; ctx.drawImage(t, 0, 0, w, h); ctx.globalAlpha = 1;
+    }
+    // axes and grid
+    ctx.font = '11px system-ui, sans-serif'; ctx.lineWidth = 1;
+    for (const v of niceTicks(b.xa, b.xb, Math.max(3, Math.round(w / 90)))) { const px = X(v); ctx.strokeStyle = v === 0 ? pal.muted : pal.grid; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText(fmt(v), px, h - 4); }
+    for (const v of niceTicks(b.ya, b.yb, Math.max(3, Math.round(h / 90)))) { const py = Y(v); ctx.strokeStyle = v === 0 ? pal.muted : pal.grid; ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText(fmt(v), 4, py - 3); }
+    // contours of phi
+    if (c.contours.length) { ctx.strokeStyle = pal.muted; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; for (const p of c.contours) { ctx.beginPath(); p.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.stroke(); } ctx.globalAlpha = 1; }
+    // streamlines with a direction arrow in the middle
+    if (c.lines.length) {
+      ctx.strokeStyle = pal.ink; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.1; ctx.fillStyle = pal.ink;
+      for (const l of c.lines) {
+        ctx.beginPath(); for (let i = 0; i < l.x.length; i++) (i ? ctx.lineTo(X(l.x[i]), Y(l.y[i])) : ctx.moveTo(X(l.x[i]), Y(l.y[i]))); ctx.stroke();
+        const n = l.x.length; if (n > 8) { const k = Math.floor(n / 2), ax = X(l.x[k + 1]) - X(l.x[k - 1]), ay = Y(l.y[k + 1]) - Y(l.y[k - 1]), m = Math.hypot(ax, ay) || 1, ux = ax / m, uy = ay / m, px = X(l.x[k]), py = Y(l.y[k]); ctx.beginPath(); ctx.moveTo(px + ux * 5, py + uy * 5); ctx.lineTo(px - ux * 4 - uy * 3.2, py - uy * 4 + ux * 3.2); ctx.lineTo(px - ux * 4 + uy * 3.2, py - uy * 4 - ux * 3.2); ctx.closePath(); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+    // arrows
+    const am = q<HTMLSelectElement>('.vf-ar').value;
+    if (am !== 'off') {
+      const cell = (w / Math.max(8, Math.round(w / 36))) * 0.9;
+      ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      for (const a of c.arrows) {
+        if (a.m < 1e-12) continue;
+        const t = a.m / c.p95, len = am === 'unit' ? cell * 0.8 : Math.min(cell, cell * 0.85 * Math.min(t, 1.15) + 2);
+        const ux = a.u / a.m, uy = -a.v / a.m, px = X(a.x), py = Y(a.y), x0 = px - (ux * len) / 2, y0 = py - (uy * len) / 2, x1 = px + (ux * len) / 2, y1 = py + (uy * len) / 2, hd = Math.min(6, len * 0.4);
+        const col = magCol(Math.min(1, t), pal); ctx.strokeStyle = col; ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1 + ux * 1, y1 + uy * 1); ctx.lineTo(x1 - ux * hd - uy * hd * 0.55, y1 - uy * hd + ux * hd * 0.55); ctx.lineTo(x1 - ux * hd + uy * hd * 0.55, y1 - uy * hd - ux * hd * 0.55); ctx.closePath(); ctx.fill();
+      }
+    }
+    // rest points
+    if (q<HTMLInputElement>('.vf-cp').checked) for (const p of c.crits) {
+      const px = X(p.x), py = Y(p.y), good = p.kind === 'sink' || p.kind === 'spiral sink';
+      ctx.lineWidth = 2; ctx.strokeStyle = pal.ink; ctx.fillStyle = p.kind === 'saddle' ? pal.bg : good ? pal.accent : p.kind === 'centre' ? pal.accent2 : pal.bad;
+      ctx.beginPath(); if (p.kind === 'saddle') ctx.rect(px - 5, py - 5, 10, 10); else ctx.arc(px, py, 5.5, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    // tracer and circle
+    if (c.tline.length > 1) { ctx.strokeStyle = pal.accent2; ctx.lineWidth = 3; ctx.beginPath(); c.tline.forEach((p, i) => (i ? ctx.lineTo(X(p.x), Y(p.y)) : ctx.moveTo(X(p.x), Y(p.y)))); ctx.stroke(); }
+    if (tracer) { ctx.fillStyle = pal.accent2; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(tracer.x), Y(tracer.y), 6, 0, 7); ctx.fill(); ctx.stroke(); }
+    if (tool === 'circle') { ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.ellipse(X(circle.x), Y(circle.y), (circle.r / (b.xb - b.xa)) * w, (circle.r / (b.xb - b.xa)) * w, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = pal.accent; ctx.beginPath(); ctx.arc(X(circle.x), Y(circle.y), 4, 0, 7); ctx.fill(); }
+  }
+
+  // ---------- Particles ----------
+  const NP = 420, TR = 6;
+  const px = new Float32Array(NP * TR), py = new Float32Array(NP * TR), age = new Int16Array(NP);
+  function spawn(i: number) {
+    const b = bounds(); const x = b.xa + Math.random() * (b.xb - b.xa), y = b.ya + Math.random() * (b.yb - b.ya);
+    for (let k = 0; k < TR; k++) { px[i * TR + k] = x; py[i * TR + k] = y; }
+    age[i] = (Math.random() * 90) | 0;
+  }
+  function stepParticles() {
+    if (!F || !cache) return; const b = cache.b, o = new Float64Array(2), o2 = new Float64Array(2), sp = ((b.xb - b.xa) * 0.0045);
+    for (let i = 0; i < NP; i++) {
+      const base = i * TR; let x = px[base], y = py[base]; // newest first
+      F(x, y, o); let m = Math.hypot(o[0], o[1]);
+      if (!Number.isFinite(m) || m < 1e-9 || age[i]++ > 160 || x < b.xa || x > b.xb || y < b.ya || y > b.yb) { spawn(i); continue; }
+      const s = sp * (0.25 + Math.min(m / cache.p95, 1.8)) / m;
+      F(x + o[0] * s * 0.5, y + o[1] * s * 0.5, o2); const m2 = Math.hypot(o2[0], o2[1]);
+      if (!Number.isFinite(m2) || m2 < 1e-12) { spawn(i); continue; }
+      const s2 = sp * (0.25 + Math.min(m2 / cache.p95, 1.8)) / m2;
+      for (let k = TR - 1; k > 0; k--) { px[base + k] = px[base + k - 1]; py[base + k] = py[base + k - 1]; }
+      px[base] = x + o2[0] * s2; py[base] = y + o2[1] * s2;
+    }
+  }
+  let base: HTMLCanvasElement | null = null, raf = 0;
+  function present(withParticles: boolean) {
+    if (!base) return; const dpr = cv.width / W, ctx = cv.getContext('2d')!;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(base, 0, 0);
+    if (!withParticles || !cache) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const b = cache.b, pal = pagePalette(), X = (x: number) => ((x - b.xa) / (b.xb - b.xa)) * W, Y = (y: number) => H - ((y - b.ya) / (b.yb - b.ya)) * H;
+    ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.strokeStyle = pal.red ? '#a30000' : pal.bg === '#ffffff' ? '#0a0a0a' : '#f5f5f5';
+    for (let i = 0; i < NP; i++) {
+      const o = i * TR; ctx.globalAlpha = Math.min(0.85, age[i] / 12);
+      ctx.beginPath(); ctx.moveTo(X(px[o]), Y(py[o])); for (let k = 1; k < TR; k++) ctx.lineTo(X(px[o + k]), Y(py[o + k])); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function loop() {
+    raf = 0;
+    if (!q<HTMLInputElement>('.vf-pa').checked || paused || document.hidden || !cache) return;
+    stepParticles(); present(true); raf = requestAnimationFrame(loop);
+  }
+  const wake = () => { if (!raf) raf = requestAnimationFrame(loop); };
+
+  // ---------- Putting it together ----------
+  let pending = false;
+  function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; redraw(); }); }
+  function redraw() {
+    W = Math.max(240, Math.round(cv.clientWidth || cv.parentElement!.clientWidth || 600)); H = Math.round(W * ASPECT);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W} / ${H}`;
+    compute();
+    base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height;
+    const bx = base.getContext('2d')!; bx.setTransform(dpr, 0, 0, dpr, 0, 0); drawStatic(bx, W, H, pagePalette());
+    for (let i = 0; i < NP; i++) spawn(i);
+    present(false); wake(); results(); legend();
+    cv.setAttribute('aria-label', F ? `Vector field ${mode === 'field' ? `(${q<HTMLInputElement>('.vf-P').value}, ${q<HTMLInputElement>('.vf-Q').value})` : `gradient of ${q<HTMLInputElement>('.vf-phi').value}`}, ${cache?.crits.length ?? 0} rest points in view` : 'Vector field, formula needs fixing');
+  }
+  function legend() {
+    const l = q('.vf-legend'); if (!cache || !F) { l.textContent = ''; return; }
+    const kind = q<HTMLSelectElement>('.vf-heat').value;
+    const parts = [`Arrow colour: dark purple is small, yellow is large (|F| up to ${fmt(cache.p95)}).`];
+    if (kind === 'div') parts.push('Heat-map: orange is spreading out (divergence above 0), blue is squeezing in.');
+    if (kind === 'curl') parts.push('Heat-map: orange is anticlockwise spin (curl above 0), blue is clockwise.');
+    if (kind === 'mag') parts.push('Heat-map: brighter is a bigger |F|.');
+    parts.push('Circle marks: red source, blue sink, square saddle, gold centre.');
+    l.textContent = parts.join(' ');
+  }
+  function results() {
+    const ct = q('.vf-ct'), cn = q('.vf-cn'), dc = q('.vf-dc');
+    if (!F || !cache) { ct.replaceChildren(); cn.textContent = 'Fix the formula above to see results.'; dc.replaceChildren(); return; }
+    const cr = cache.crits;
+    cn.textContent = cr.length ? 'Found by Newton\'s method from a grid of starting points and classified from the eigenvalues of the Jacobian (the trace–determinant test). Only points inside the view are searched; zoom out to look further. Points where F is infinite are not rest points and are not listed.' : 'No rest points inside this view (or the field is undefined there). Zoom out to look further.';
+    ct.innerHTML = cr.length ? '<thead><tr><th>Point</th><th>Type</th><th class="r">Trace</th><th class="r">Det</th><th>Eigenvalues</th></tr></thead><tbody>' + cr.map((c) => {
+      const e = c.eig, ev = e.im1 ? `${fmt(e.re1)} ± ${fmt(e.im1)} i` : `${fmt(e.re1)}, ${fmt(e.re2)}`;
+      return `<tr><td>(${fmt(c.x)}, ${fmt(c.y)})</td><td><b>${c.kind}</b><br><small>${c.text}</small></td><td class="r">${fmt(c.tr)}</td><td class="r">${fmt(c.det)}</td><td>${ev}</td></tr>`;
+    }).join('') + '</tbody>' : '';
+    let div = '', curl = '';
+    if (mode === 'field' && nodes.length === 2) { const t = divCurlText(nodes[0], nodes[1]); div = t.div ?? ''; curl = t.curl ?? ''; }
+    const row = (k: string, v: string, s: string) => `<div><dt>${k}</dt><dd>${v}<small>${s}</small></dd></div>`;
+    dc.innerHTML = mode === 'field'
+      ? row('div F = ∂P/∂x + ∂Q/∂y', div || 'not a simple formula', div ? 'worked out exactly' : 'read it from the heat-map or tap a point') + row('curl F = ∂Q/∂x − ∂P/∂y', curl || 'not a simple formula', curl ? 'worked out exactly' : 'read it from the heat-map or tap a point')
+      : row('curl ∇φ', '0', 'always, for a smooth φ') + row('div ∇φ', 'Laplacian of φ', 'positive where φ curves up (hollows), shown in the heat-map');
+    readout(); circleOut();
+  }
+  function readout() {
+    const r = q('.vf-read'); if (!F || !tracer) { r.textContent = F ? 'Tap the picture to drop a tracer (the gold path) and read the field there.' : ''; return; }
+    const o = new Float64Array(2); F(tracer.x, tracer.y, o);
+    if (!Number.isFinite(o[0]) || !Number.isFinite(o[1])) { r.textContent = `At (${fmt(tracer.x)}, ${fmt(tracer.y)}) the field is undefined (a singular point). Move the tracer a little.`; return; }
+    const d = divCurl(F, tracer.x, tracer.y);
+    r.textContent = `At (${fmt(tracer.x)}, ${fmt(tracer.y)}): F = (${fmt(o[0])}, ${fmt(o[1])}), |F| = ${fmt(Math.hypot(o[0], o[1]))}, div = ${fmt(d.div)}, curl = ${fmt(d.curl)}.`;
+  }
+  function circleOut() {
+    const box = q('.vf-circ'); box.hidden = tool !== 'circle' || !F; if (box.hidden || !F) return;
+    const c = circleIntegrals(F, circle.x, circle.y, circle.r), f = q('.vf-cf');
+    const row = (k: string, v: string, s = '') => `<div><dt>${k}</dt><dd>${v}<small>${s}</small></dd></div>`;
+    f.innerHTML = row('Circulation ∮F·dr', fmt(c.circulation), 'round the circle, anticlockwise') + row('Total curl ∬curl dA', fmt(c.curlArea), 'inside the circle') + row('Flux ∮F·n ds', fmt(c.flux), 'out through the circle') + row('Total divergence ∬div dA', fmt(c.divArea), 'inside the circle');
+    const msg = q('.vf-cmsg');
+    const tol = (a: number, b: number) => Math.abs(a - b) <= 2e-3 * (1 + Math.abs(a) + Math.abs(b));
+    const g = tol(c.circulation, c.curlArea), dv = tol(c.flux, c.divArea);
+    if (!c.finite) msg.innerHTML = '<b class="bk">The field is undefined at some points on or inside the circle,</b> so Green\'s theorem does not apply. Move the circle away from the singular point.';
+    else if (g && dv) msg.textContent = `Green's theorem checks out: circulation ${fmt(c.circulation)} equals total curl ${fmt(c.curlArea)}, and flux ${fmt(c.flux)} equals total divergence ${fmt(c.divArea)}.`;
+    else msg.innerHTML = `<b class="bk">They do not match</b> (${g ? '' : `circulation ${fmt(c.circulation)} against curl ${fmt(c.curlArea)}`}${!g && !dv ? '; ' : ''}${dv ? '' : `flux ${fmt(c.flux)} against divergence ${fmt(c.divArea)}`}). Green's theorem needs F to be smooth at every point inside the circle. Here something inside is missing, such as a singular point at the origin. The difference is exactly the strength of that hidden point.`;
+  }
+
+  // ---------- Controls ----------
+  function loadExample(id: string) {
+    const e = EX[id]; if (!e) return; curEx = id;
+    setMode(e.mode ?? 'field', false);
+    if (e.mode === 'grad') q<HTMLInputElement>('.vf-phi').value = e.phi!; else { q<HTMLInputElement>('.vf-P').value = e.P!; q<HTMLInputElement>('.vf-Q').value = e.Q!; }
+    params = { ...(e.params ?? {}) }; view = { cx: e.cx ?? 0, cy: e.cy ?? 0, sx: e.sx }; home = { ...view }; tracer = null;
+    circle = { x: 0.5, y: 0, r: 1 };
+    q('.vf-note').innerHTML = (e.broken ? '<b class="bk">Broken case. </b>' : '') + e.note.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/^BROKEN/, 'Broken');
+    read(); renderParams(); schedule();
+  }
+  function setMode(m: 'field' | 'grad', go = true) {
+    mode = m; root.querySelectorAll<HTMLElement>('.vf-m').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.vf-f').hidden = m !== 'field'; q('.vf-g').hidden = m !== 'grad';
+    if (go) { q('.vf-note').textContent = ''; read(); renderParams(); schedule(); }
+  }
+  const sel = q<HTMLSelectElement>('.vf-ex');
+  sel.innerHTML = '<optgroup label="Fields">' + Object.entries(EX).filter(([, e]) => e.mode !== 'grad').map(([k, e]) => `<option value="${k}">${e.name}${e.broken ? ' (broken)' : ''}</option>`).join('') + '</optgroup><optgroup label="Gradient fields">' + Object.entries(EX).filter(([, e]) => e.mode === 'grad').map(([k, e]) => `<option value="${k}">${e.name}${e.broken ? ' (broken)' : ''}</option>`).join('') + '</optgroup>';
+  sel.addEventListener('change', () => loadExample(sel.value));
+  root.querySelectorAll<HTMLElement>('.vf-m').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.m as any); }));
+  for (const c of ['.vf-P', '.vf-Q', '.vf-phi']) q(c).addEventListener('input', () => { params = {}; if (read()) { renderParams(); schedule(); } else { renderParams(); results(); } });
+  for (const c of ['.vf-ar', '.vf-heat', '.vf-sl', '.vf-pa', '.vf-cp']) q(c).addEventListener('change', () => schedule());
+  root.querySelectorAll<HTMLElement>('.vf-t').forEach((b) => b.addEventListener('click', () => {
+    tool = b.dataset.t as any; root.querySelectorAll<HTMLElement>('.vf-t').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    q('.vf-rad').hidden = tool !== 'circle';
+    q('.vf-hint').textContent = tool === 'circle' ? 'Tap or drag on the picture to move the circle. The slider sets its radius.' : 'Drag to move. Scroll or press + and − to zoom. Tap to drop a tracer and read the field there.';
+    schedule();
+  }));
+  q<HTMLInputElement>('.vf-r').addEventListener('input', (e) => { circle.r = +(e.target as HTMLInputElement).value; q('.vf-rv').textContent = fmt(circle.r); schedule(); });
+  const zoom = (k: number, ax = 0.5, ay = 0.5) => {
+    const b = bounds(), wx = b.xa + (b.xb - b.xa) * ax, wy = b.yb - (b.yb - b.ya) * ay;
+    view.sx = Math.min(1e4, Math.max(1e-4, view.sx * k)); view.cx = wx - (wx - view.cx) * k; view.cy = wy - (wy - view.cy) * k; schedule();
+  };
+  q('.vf-zin').addEventListener('click', () => zoom(0.7)); q('.vf-zout').addEventListener('click', () => zoom(1 / 0.7));
+  q('.vf-reset').addEventListener('click', () => { view = { ...home }; schedule(); });
+  const pb = q('.vf-pause'); pb.textContent = paused ? 'Play' : 'Pause'; pb.setAttribute('aria-pressed', String(paused));
+  pb.addEventListener('click', () => { paused = !paused; pb.textContent = paused ? 'Play' : 'Pause'; pb.setAttribute('aria-pressed', String(paused)); wake(); });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
+  // pointer: drag moves the view (or the circle); a tap drops a tracer
+  let down: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
+  const toWorld = (e: PointerEvent) => { const r = cv.getBoundingClientRect(), b = bounds(); return { x: b.xa + ((e.clientX - r.left) / r.width) * (b.xb - b.xa), y: b.yb - ((e.clientY - r.top) / r.height) * (b.yb - b.ya) }; };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy, moved: false }; if (tool === 'circle') { const p = toWorld(e); circle.x = p.x; circle.y = p.y; schedule(); } });
+  cv.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true;
+    if (tool === 'circle') { const p = toWorld(e); circle.x = p.x; circle.y = p.y; schedule(); return; }
+    if (down.moved) { const r = cv.getBoundingClientRect(), k = (2 * view.sx) / r.width; view.cx = down.cx - (e.clientX - down.x) * k; view.cy = down.cy + (e.clientY - down.y) * k; schedule(); }
+  });
+  cv.addEventListener('pointerup', (e) => { if (down && !down.moved && tool === 'tracer') { tracer = toWorld(e); schedule(); } down = null; });
+  cv.addEventListener('pointercancel', () => { down = null; });
+
+  // ---------- Downloads ----------
+  const fname = () => `vector-field-${curEx}`;
+  q('.vf-png').addEventListener('click', () => {
+    if (!cache) return; const c = document.createElement('canvas'), s = 2; c.width = W * s; c.height = H * s;
+    const ctx = c.getContext('2d')!; ctx.scale(s, s); drawStatic(ctx, W, H, LIGHT);
+    ctx.fillStyle = LIGHT.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillText('fibub.com', W - 8, 16);
+    c.toBlob((b) => b && save(b, `${fname()}.png`, 'image/png'), 'image/png');
+  });
+  q('.vf-csv').addEventListener('click', () => {
+    if (!F) return; const b = bounds(), o = new Float64Array(2), rows = ['x,y,P,Q,magnitude,divergence,curl'];
+    for (let j = 0; j <= 24; j++) for (let i = 0; i <= 24; i++) {
+      const x = b.xa + ((b.xb - b.xa) * i) / 24, y = b.ya + ((b.yb - b.ya) * j) / 24; F(x, y, o); const d = divCurl(F, x, y);
+      rows.push([x, y, o[0], o[1], Math.hypot(o[0], o[1]), d.div, d.curl].map((v) => (Number.isFinite(v) ? +v.toPrecision(8) : '')).join(','));
+    }
+    save(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }), `${fname()}.csv`, 'text/csv');
+  });
+
+  new ResizeObserver(() => { const w = Math.round(cv.clientWidth); if (w && w !== W) schedule(); }).observe(cv);
+  new MutationObserver(() => schedule()).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  document.addEventListener('visibilitychange', wake);
+  loadExample('rot');
+</script>

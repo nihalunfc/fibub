@@ -1,0 +1,407 @@
+---
+// #T1279 3D surfaces: parametric surfaces, implicit surfaces, space curves and graphs z = f(x, y).
+import '../../styles/astro.css';
+import { EXAMPLES } from '../../lib/sci/surface-plotter';
+const groups = [...new Set(EXAMPLES.map((e) => e.group))];
+---
+<div class="ax sp">
+  <div class="ax-card">
+    <div class="ax-row sp-top">
+      <div class="ax-seg" role="group" aria-label="What to draw">
+        <button type="button" data-m="param" aria-pressed="true">Parametric</button>
+        <button type="button" data-m="implicit" aria-pressed="false">Implicit</button>
+        <button type="button" data-m="curve" aria-pressed="false">Space curve</button>
+        <button type="button" data-m="graph" aria-pressed="false">z = f(x, y)</button>
+      </div>
+      <label class="sp-exl">Example <select class="sp-ex">
+        {groups.map((g) => (
+          <optgroup label={g}>{EXAMPLES.filter((e) => e.group === g).map((e) => <option value={e.id}>{e.broken ? '⚠ ' : ''}{e.label}</option>)}</optgroup>
+        ))}
+      </select></label>
+    </div>
+    <p class="ax-help sp-note" aria-live="polite"></p>
+    <div class="sp-fields"></div>
+    <div class="sp-ranges ax-grid"></div>
+    <div class="sp-params"></div>
+    <div class="ax-grid sp-opts">
+      <label>Detail <select class="sp-res"></select></label>
+      <label>Colour by <select class="sp-col"><option value="height">Height</option><option value="curv">Gaussian curvature</option><option value="flat">One colour</option></select></label>
+      <label class="sp-tubel" hidden>Curve as <select class="sp-tube"><option value="0">Thin line</option><option value="0.015">Thin tube</option><option value="0.03" selected>Tube</option><option value="0.06">Thick tube</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="sp-wire" /> Wireframe</label>
+    </div>
+    <p class="ax-help sp-help">Formulas use u, v (or x, y, z, or t). Any other single letter, such as a or R, becomes a slider. Use * or a space between letters: a*x or a x. Functions: sin, cos, tan, sinh, cosh, exp, ln, sqrt, abs and more. pi is π.</p>
+    <p class="ax-err sp-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="sp-cv" role="img" tabindex="0" aria-label="3D view of the surface. Drag to turn, pinch or scroll to zoom, arrow keys turn it."></canvas>
+    <div class="ax-row sp-nav" style="margin-top:10px">
+      <div class="ax-seg"><button type="button" class="sp-zin" aria-label="Zoom in">+</button><button type="button" class="sp-zout" aria-label="Zoom out">−</button></div>
+      <button type="button" class="btn secondary small sp-reset">Reset view</button>
+      <label class="ax-check"><input type="checkbox" class="sp-spin" /> Spin</label>
+    </div>
+    <div class="ax-grid sp-turn" style="margin-top:10px">
+      <label>Turn <input type="range" class="sp-az" min="-180" max="180" step="1" value="-45" /></label>
+      <label>Tilt <input type="range" class="sp-el" min="-90" max="90" step="1" value="30" /></label>
+    </div>
+    <p class="ax-help">Drag to turn. Pinch, scroll or use + and − to zoom. Tap a point to read its numbers.</p>
+    <p class="sp-read" aria-live="polite"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary sp-png">PNG</button>
+      <button type="button" class="btn secondary sp-obj">OBJ mesh</button>
+      <button type="button" class="btn secondary sp-stl">STL for 3D printing</button>
+    </div>
+    <div class="ax-grid" style="margin-top:10px"><label>Print size, longest side (mm) <input class="sp-mm" inputmode="decimal" value="60" /></label></div>
+    <p class="ax-help sp-printnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>About this shape</h2>
+    <dl class="ax-facts sp-facts"></dl>
+    <p class="sp-topo"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .sp-top { justify-content: space-between; }
+  .sp-exl { flex: 1 1 220px; max-width: 360px; }
+  .sp-note { margin: 10px 0 0; }
+  .sp-fields { display: grid; gap: 8px; margin-top: 10px; }
+  .sp-fields label { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; align-items: center; }
+  .sp-fields input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; min-width: 0; }
+  .sp-ranges, .sp-opts { margin-top: 10px; }
+  .sp-params { display: grid; gap: 8px; margin-top: 12px; }
+  .sp-params:empty { display: none; }
+  .sp-par { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 6em; gap: 10px; align-items: center; font-size: 15px; color: var(--ink); }
+  .sp-par b { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .sp-par input[type=range] { width: 100%; accent-color: var(--accent); }
+  .sp-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: grab; background: var(--bg); }
+  .sp-nav .ax-seg button { min-width: 44px; font-size: 18px; padding: 4px 12px; }
+  .sp-turn input[type=range] { width: 100%; accent-color: var(--accent); }
+  .sp-read { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; min-height: 1.4em; overflow-wrap: anywhere; }
+  .sp-topo { margin: 12px 0 0; }
+  .sp-warn { color: var(--warn); }
+</style>
+
+<script>
+  import { readSpec, bounds, meshArea, meshVolume, topology, curvScale, RAMP_HEIGHT, RAMP_CURV, FLAT_RGB, toOBJ, toSTL, EXAMPLES, type Built, type Reading, type Spec, type Mode } from '../../lib/sci/surface-plotter';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.sp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.sp-cv'), ctx = cv.getContext('2d')!;
+  type M = { fl: string[]; rl: string[]; first: string; res: [string, number][] };
+  const GRID: [string, number][] = [['Draft', 30], ['Normal', 60], ['Fine', 100], ['Very fine', 160]];
+  const MODES: Record<Mode, M> = {
+    param: { fl: ['x(u, v) =', 'y(u, v) =', 'z(u, v) ='], rl: ['u from', 'u to', 'v from', 'v to'], first: 'sphere', res: GRID },
+    implicit: { fl: ['F(x, y, z)'], rl: ['x from', 'x to', 'y from', 'y to', 'z from', 'z to'], first: 'heart', res: [['Draft', 24], ['Normal', 40], ['Fine', 60], ['Very fine', 80]] },
+    curve: { fl: ['x(t) =', 'y(t) =', 'z(t) ='], rl: ['t from', 't to'], first: 'trefoil', res: [['Draft', 60], ['Normal', 150], ['Fine', 300], ['Very fine', 600]] },
+    graph: { fl: ['z ='], rl: ['x from', 'x to', 'y from', 'y to', 'z from (cut off below)', 'z to (cut off above)'], first: 'wave', res: GRID },
+  };
+  let mode: Mode = 'param', reading: Reading | null = null, built: Built | null = null, K: Float64Array | null = null, kScale = 1;
+  let params: Record<string, number> = {}, az = -0.8, el = 0.5, zoom = 1, picked = -1, exampleId = 'sphere';
+  let cx = 0, cy = 0, cz = 0, rad = 1, refit = true, spin = false;
+
+  // ---------- fields ----------
+  function renderFields(spec: Spec) {
+    const M = MODES[mode];
+    q('.sp-fields').replaceChildren(...M.fl.map((l, i) => {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      inp.value = spec.f[i] ?? ''; inp.className = 'sp-f'; inp.spellcheck = false; inp.autocapitalize = 'off'; inp.setAttribute('autocomplete', 'off');
+      inp.setAttribute('aria-label', l); lab.append(l, inp); return lab;
+    }));
+    q('.sp-ranges').replaceChildren(...M.rl.map((l, i) => {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      inp.value = spec.r[i] ?? ''; inp.className = 'sp-r'; inp.spellcheck = false; inp.setAttribute('aria-label', l); lab.append(l, inp); return lab;
+    }));
+    const sel = q<HTMLSelectElement>('.sp-res');
+    sel.replaceChildren(...M.res.map(([n, v]) => { const o = document.createElement('option'); o.value = String(v); o.textContent = `${n} (${v})`; return o; }));
+    sel.value = String(M.res.some(([, v]) => v === spec.res) ? spec.res : M.res[1][1]);
+    q('.sp-tubel').hidden = mode !== 'curve';
+    if (mode === 'curve') q<HTMLSelectElement>('.sp-tube').value = String(spec.tube ?? 0.03);
+    root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
+  }
+  const readBoxes = (): Spec => ({
+    mode,
+    f: [...root.querySelectorAll<HTMLInputElement>('.sp-f')].map((i) => i.value),
+    r: [...root.querySelectorAll<HTMLInputElement>('.sp-r')].map((i) => i.value),
+    res: Number(q<HTMLSelectElement>('.sp-res').value),
+    tube: Number(q<HTMLSelectElement>('.sp-tube').value),
+  });
+
+  // ---------- building ----------
+  const err = q('.sp-err');
+  function fail(msg: string) { err.textContent = msg; err.hidden = false; }
+  function reread(fit: boolean) {
+    try {
+      reading = readSpec(readBoxes()); err.hidden = true;
+      for (const p of reading.params) if (!(p in params)) params[p] = 1;
+      renderParams();
+      refit = fit; rebuild();
+    } catch (e: any) { reading = null; fail(e?.message ? String(e.message) : 'This formula could not be read'); }
+  }
+  function renderParams() {
+    const box = q('.sp-params'), names = reading?.params ?? [];
+    box.replaceChildren(...names.map((p) => {
+      const row = document.createElement('div'), b = document.createElement('b'), rg = document.createElement('input'), nb = document.createElement('input');
+      row.className = 'sp-par'; b.textContent = p;
+      rg.type = 'range'; rg.min = '-5'; rg.max = '5'; rg.step = '0.05'; rg.value = String(params[p]); rg.setAttribute('aria-label', `Slider for ${p}`);
+      nb.inputMode = 'decimal'; nb.value = String(params[p]); nb.setAttribute('aria-label', `Value of ${p}`);
+      const set = (v: number) => { if (!Number.isFinite(v)) return; params[p] = v; rebuildSoon(); };
+      rg.oninput = () => { nb.value = rg.value; set(Number(rg.value)); };
+      nb.oninput = () => { const v = Number(nb.value.replace(',', '.')); if (nb.value.trim() && Number.isFinite(v)) { rg.value = String(Math.max(-5, Math.min(5, v))); set(v); } };
+      row.append(b, rg, nb); return row;
+    }));
+  }
+  let building = 0;
+  const rebuildSoon = () => { if (!building) building = requestAnimationFrame(() => { building = 0; rebuild(); }); };
+  function rebuild() {
+    if (!reading) return;
+    try { built = reading.build(params); } catch (e: any) { fail(String(e?.message ?? 'Could not build this shape')); return; }
+    K = null; picked = -1;
+    if (refit) fit();
+    if (q<HTMLSelectElement>('.sp-col').value === 'curv') ensureK();
+    facts(); schedule();
+  }
+  function fit() {
+    if (!built) return;
+    const pts = built.mesh.pos.length ? built.mesh.pos : (built.line ? built.line.filter(Number.isFinite) : new Float64Array(0));
+    if (!pts.length) return;
+    const b = bounds(pts);
+    cx = (b.min[0] + b.max[0]) / 2; cy = (b.min[1] + b.max[1]) / 2; cz = (b.min[2] + b.max[2]) / 2;
+    rad = Math.max(1e-9, Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) / 2);
+  }
+  function ensureK() {
+    if (K || !built?.curvature) return;
+    K = built.curvature(); kScale = curvScale(K);
+  }
+
+  // ---------- facts ----------
+  const note = q('.sp-note');
+  function facts() {
+    const dl = q('.sp-facts'), topo = q('.sp-topo'); dl.replaceChildren();
+    if (!built) return;
+    const add = (t: string, v: string, s = '') => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = t; b.textContent = v; if (s) { const sm = document.createElement('small'); sm.textContent = s; b.append(sm); } d.append(a, b); dl.append(d); };
+    const m = built.mesh, ex = EXAMPLES.find((e) => e.id === exampleId);
+    note.textContent = '';
+    if (ex) { if (ex.broken) { const b = document.createElement('b'); b.textContent = 'Broken or odd case. '; note.append(b); } note.append(ex.note); }
+    topo.textContent = ''; topo.className = 'sp-topo';
+    let size = '';
+    const pts = m.pos.length ? m.pos : (built.line ?? new Float64Array(0)).filter(Number.isFinite);
+    if (pts.length) { const b = bounds(pts); size = [0, 1, 2].map((k) => sig(b.max[k] - b.min[k], 3)).join(' × '); }
+    if (built.mode === 'curve' && built.line) {
+      let L = 0; const p = built.line;
+      for (let i = 3; i < p.length; i += 3) { const d = Math.hypot(p[i] - p[i - 3], p[i + 1] - p[i - 2], p[i + 2] - p[i - 1]); if (Number.isFinite(d)) L += d; }
+      add('Curve length', sig(L, 4), 'sum of short straight steps');
+      add('Size x × y × z', size);
+      topo.textContent = 'A space curve has a length but no area. The tube is only there to make it easy to see and to print.';
+    } else {
+      const area = meshArea(m); add('Surface area', m.tri.length ? sig(area, 4) : '–', 'sum of the triangle areas');
+      const t = m.tri.length ? topology(m) : null;
+      if (t?.closed && t.orientable) add('Volume', sig(Math.abs(meshVolume(m)), 4), 'inside the closed surface');
+      add('Size x × y × z', size || '–');
+      add('Triangles', String(m.tri.length / 3), `${m.pos.length / 3} points`);
+      if (K) { let lo = Infinity, hi = -Infinity; for (const v of K) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } if (lo <= hi) add('Curvature K', `${sig(lo, 3)} to ${sig(hi, 3)}`, 'Gaussian, blue negative, orange positive'); }
+      if (t) {
+        let s: string;
+        if (t.closed && t.orientable) s = `Closed and two-sided: it has an inside and an outside. Euler characteristic ${t.euler} (a sphere has 2, a torus 0, each handle takes off 2).`;
+        else if (t.closed) { s = `Closed but one-sided: the mesh cannot be given an inside and an outside (${t.flipped} edges disagree). Euler characteristic ${t.euler}. This is how a Klein bottle or Boy's surface behaves.`; topo.className = 'sp-topo sp-warn'; }
+        else if (!t.orientable && t.boundaryEdges > 0) { s = `Open edge, and one-sided: going once round brings you to the other face, like a Möbius strip. The mesh cannot be given an inside and an outside (${t.flipped} edges disagree).`; topo.className = 'sp-topo sp-warn'; }
+        else s = `Open surface with a rim (${t.boundaryEdges} edge segments). It has two faces but encloses no volume.`;
+        if (t.badEdges) s += ` ${t.badEdges} edges are shared by three or more triangles: the surface crosses itself or pinches there.`;
+        topo.textContent = s;
+      }
+    }
+    if (built.bad && built.mode !== 'implicit') { const p = document.createElement('span'); p.textContent = ` ${built.bad} grid points have no value${built.note ? ' (' + built.note.replace(/\.$/, '') + ')' : ''}.`; topo.append(p); }
+    else if (built.note) { const p = document.createElement('span'); p.textContent = ' ' + built.note; topo.append(p); }
+    const closed = built.mode !== 'curve' && m.tri.length > 0 && topology(m).closed;
+    q('.sp-printnote').textContent = !m.tri.length ? 'Nothing to download yet.' : closed ? 'This shape is closed, so a slicer can print it as a solid.' : 'This shape is an open surface or a thin tube. Most slicers can print a tube; for a surface, use "thicken" or "solidify" in your slicer or in Blender or MeshLab.';
+  }
+
+  // ---------- drawing ----------
+  let raf = 0;
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+  let VX = new Float32Array(0), VY = new Float32Array(0), VD = new Float32Array(0), SX = new Float32Array(0), SY = new Float32Array(0);
+  const fills = new Map<number, string>();
+  const LX = -0.35, LY = 0.55, LZ = 0.76, LL = Math.hypot(LX, LY, LZ);
+  let lastW = 0, lastH = 0, lastScale = 1;
+  function project(pos: ArrayLike<number>, n: number, scale: number) {
+    if (VX.length < n) { VX = new Float32Array(n); VY = new Float32Array(n); VD = new Float32Array(n); SX = new Float32Array(n); SY = new Float32Array(n); }
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), W = lastW, H = lastH;
+    for (let i = 0; i < n; i++) {
+      const x = pos[3 * i] - cx, y = pos[3 * i + 1] - cy, z = pos[3 * i + 2] - cz;
+      const X = x * ca - y * sa, Y = x * sa + y * ca;
+      VX[i] = X; VY[i] = z * ce + Y * se; VD[i] = -Y * ce + z * se;
+      SX[i] = W / 2 + X * scale; SY[i] = H / 2 - VY[i] * scale;
+    }
+  }
+  function draw() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(200, Math.round(cv.getBoundingClientRect().width || 360)), H = Math.round(W * 0.8);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
+    lastW = W; lastH = H;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    if (!built) return;
+    const scale = (zoom * Math.min(W, H) * 0.46) / rad; lastScale = scale;
+    const colMode = q<HTMLSelectElement>('.sp-col').value, wire = q<HTMLInputElement>('.sp-wire').checked;
+    const useK = colMode === 'curv' && K, m = built.mesh, nv = m.pos.length / 3, nt = m.tri.length / 3;
+    ctx.lineJoin = 'round';
+    if (nt) {
+      project(m.pos, nv, scale);
+      // colour index per vertex
+      const zmin = cz - rad, zspan = 2 * rad; // heights over the bounding sphere keep colours stable while turning
+      const bb = bounds(m.pos), z0 = bb.min[2], zs = bb.max[2] - bb.min[2] || 1;
+      void zmin; void zspan;
+      const ci = new Float32Array(nv);
+      for (let i = 0; i < nv; i++) {
+        if (colMode === 'flat') ci[i] = -1;
+        else if (useK) { const k = K![i]; ci[i] = Number.isFinite(k) ? 127.5 + 127.5 * Math.max(-1, Math.min(1, k / kScale)) : 127.5; }
+        else ci[i] = 255 * Math.max(0, Math.min(1, (m.pos[3 * i + 2] - z0) / zs));
+      }
+      const ramp = useK ? RAMP_CURV : RAMP_HEIGHT;
+      // depth sort (counting sort into buckets)
+      let dmin = Infinity, dmax = -Infinity; const dep = new Float32Array(nt);
+      for (let t = 0; t < nt; t++) { const d = (VD[m.tri[3 * t]] + VD[m.tri[3 * t + 1]] + VD[m.tri[3 * t + 2]]) / 3; dep[t] = d; if (d < dmin) dmin = d; if (d > dmax) dmax = d; }
+      const NB = 2048, cnt = new Uint32Array(NB + 1), span = dmax - dmin || 1, order = new Uint32Array(nt);
+      for (let t = 0; t < nt; t++) cnt[Math.min(NB - 1, Math.floor(((dep[t] - dmin) / span) * NB)) + 1]++;
+      for (let b = 0; b < NB; b++) cnt[b + 1] += cnt[b];
+      for (let t = 0; t < nt; t++) order[cnt[Math.min(NB - 1, Math.floor(((dep[t] - dmin) / span) * NB))]++] = t;
+      const edgesToo = nt <= 25000;
+      ctx.lineWidth = wire ? 1 : 0.7;
+      for (let o = 0; o < nt; o++) {
+        const t = order[o], a = m.tri[3 * t], b = m.tri[3 * t + 1], c = m.tri[3 * t + 2];
+        const ux = VX[b] - VX[a], uy = VY[b] - VY[a], ud = VD[b] - VD[a], wx = VX[c] - VX[a], wy = VY[c] - VY[a], wd = VD[c] - VD[a];
+        const nx = uy * wd - ud * wy, ny = ud * wx - ux * wd, nd = ux * wy - uy * wx, nl = Math.hypot(nx, ny, nd) || 1;
+        const sh = 0.32 + 0.68 * Math.abs((nx * LX + ny * LY + nd * LZ) / (nl * LL));
+        const lv = Math.max(0, Math.min(15, Math.round(sh * 15))), idx = ci[a] < 0 ? -1 : Math.round((ci[a] + ci[b] + ci[c]) / 3);
+        const key = (idx + 1) * 16 + lv; let col = fills.get(key);
+        if (!col) {
+          const k = lv / 15; let r: number, g: number, bl: number;
+          if (idx < 0) { r = FLAT_RGB[0]; g = FLAT_RGB[1]; bl = FLAT_RGB[2]; } else { r = ramp[3 * idx]; g = ramp[3 * idx + 1]; bl = ramp[3 * idx + 2]; }
+          col = `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(bl * k)})`; fills.set(key, col);
+        }
+        ctx.beginPath(); ctx.moveTo(SX[a], SY[a]); ctx.lineTo(SX[b], SY[b]); ctx.lineTo(SX[c], SY[c]); ctx.closePath();
+        if (wire) {
+          ctx.fillStyle = pal.bg; ctx.fill();
+          const h = m.hide[t], v = [a, b, c];
+          ctx.beginPath();
+          for (let e = 0; e < 3; e++) if (!(h & (1 << e))) { ctx.moveTo(SX[v[e]], SY[v[e]]); ctx.lineTo(SX[v[(e + 1) % 3]], SY[v[(e + 1) % 3]]); }
+          ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke();
+        } else { ctx.fillStyle = col; ctx.fill(); if (edgesToo) { ctx.strokeStyle = col; ctx.stroke(); } }
+      }
+    } else if (built.line) {
+      const n = built.line.length / 3; project(built.line, n, scale);
+      const segs: number[] = []; for (let i = 0; i < n - 1; i++) if (Number.isFinite(SX[i]) && Number.isFinite(SX[i + 1])) segs.push(i);
+      segs.sort((p, r) => VD[p] + VD[p + 1] - (VD[r] + VD[r + 1]));
+      const zs = bounds(built.line.filter(Number.isFinite));
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (const i of segs) {
+        const f = Math.max(0, Math.min(1, ((built.line[3 * i + 2] - zs.min[2]) / (zs.max[2] - zs.min[2] || 1))));
+        const idx = q<HTMLSelectElement>('.sp-col').value === 'flat' ? -1 : Math.round(f * 255);
+        ctx.strokeStyle = idx < 0 ? `rgb(${FLAT_RGB.join(',')})` : `rgb(${RAMP_HEIGHT[3 * idx]},${RAMP_HEIGHT[3 * idx + 1]},${RAMP_HEIGHT[3 * idx + 2]})`;
+        ctx.beginPath(); ctx.moveTo(SX[i], SY[i]); ctx.lineTo(SX[i + 1], SY[i + 1]); ctx.stroke();
+      }
+    }
+    drawAxes(pal, W, H);
+    if (picked >= 0) {
+      const n = built.mesh.pos.length ? built.mesh.pos : built.line!; project(n, n.length / 3, scale);
+      ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(SX[picked], SY[picked], 6, 0, 7); ctx.stroke();
+      ctx.strokeStyle = pal.bg; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(SX[picked], SY[picked], 8, 0, 7); ctx.stroke();
+    }
+  }
+  /** A small x, y, z compass in the corner so you know which way is which. */
+  function drawAxes(pal: ReturnType<typeof pagePalette>, W: number, H: number) {
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), ox = 34, oy = H - 34, L = 22;
+    ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1.5;
+    for (const [lab, x, y, z] of [['x', 1, 0, 0], ['y', 0, 1, 0], ['z', 0, 0, 1]] as [string, number, number, number][]) {
+      const X = x * ca - y * sa, Y = x * sa + y * ca, px = ox + X * L, py = oy - (z * ce + Y * se) * L;
+      ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = pal.ink; ctx.fillText(lab, ox + (px - ox) * 1.35, oy + (py - oy) * 1.35);
+    }
+    void W;
+  }
+
+  // ---------- reading a point ----------
+  const read = q('.sp-read');
+  function pick(px: number, py: number) {
+    if (!built) return;
+    const src = built.mesh.pos.length ? built.mesh.pos : built.line;
+    if (!src) return;
+    const n = src.length / 3; project(src, n, lastScale);
+    let best = -1, bd = Infinity;
+    for (let i = 0; i < n; i++) { if (!Number.isFinite(SX[i])) continue; const d = (SX[i] - px) ** 2 + (SY[i] - py) ** 2; if (d < bd) { bd = d; best = i; } }
+    if (bd > 28 * 28) best = -1;
+    else { let bz = -Infinity; for (let i = 0; i < n; i++) { if (!Number.isFinite(SX[i])) continue; const d = (SX[i] - px) ** 2 + (SY[i] - py) ** 2; if (d <= bd + 60 && VD[i] > bz) { bz = VD[i]; best = i; } } }
+    picked = best;
+    if (best < 0) { read.textContent = ''; schedule(); return; }
+    let s = `x = ${sig(src[3 * best], 4)}, y = ${sig(src[3 * best + 1], 4)}, z = ${sig(src[3 * best + 2], 4)}`;
+    const uv = built.mesh.uv;
+    if (uv && built.mode === 'param') s += `  (u = ${sig(uv[2 * best], 3)}, v = ${sig(uv[2 * best + 1], 3)})`;
+    if (K && Number.isFinite(K[best])) s += `, curvature K = ${sig(K[best], 3)}`;
+    read.textContent = s; schedule();
+  }
+
+  // ---------- turning and zooming ----------
+  const ptrs = new Map<number, { x: number; y: number }>();
+  let moved = 0, pinch0 = 0, zoom0 = 1;
+  const syncSliders = () => { q<HTMLInputElement>('.sp-az').value = String(Math.round((az * 180) / Math.PI)); q<HTMLInputElement>('.sp-el').value = String(Math.round((el * 180) / Math.PI)); };
+  const wrapAz = () => { while (az > Math.PI) az -= 2 * Math.PI; while (az < -Math.PI) az += 2 * Math.PI; };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; } cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (ptrs.size === 1) { az += dx * 0.01; el = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, el + dy * 0.01)); wrapAz(); syncSliders(); }
+    else if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; zoom = Math.max(0.2, Math.min(12, (zoom0 * Math.hypot(a.x - b.x, a.y - b.y)) / pinch0)); }
+    schedule();
+  });
+  const up = (e: PointerEvent) => {
+    const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); cv.style.cursor = 'grab'; if (ptrs.size < 2) pinch0 = 0;
+    if (had && e.type === 'pointerup' && moved < 6 && ptrs.size === 0) { const r = cv.getBoundingClientRect(); pick(e.clientX - r.left, (e.clientY - r.top) * (lastH / r.height)); }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(0.2, Math.min(12, zoom * Math.exp(-e.deltaY * 0.0015))); schedule(); }, { passive: false });
+  cv.addEventListener('keydown', (e) => {
+    const k = e.key; let used = true;
+    if (k === 'ArrowLeft') az -= 0.1; else if (k === 'ArrowRight') az += 0.1; else if (k === 'ArrowUp') el = Math.min(Math.PI / 2, el + 0.1); else if (k === 'ArrowDown') el = Math.max(-Math.PI / 2, el - 0.1);
+    else if (k === '+' || k === '=') zoom = Math.min(12, zoom * 1.2); else if (k === '-') zoom = Math.max(0.2, zoom / 1.2); else used = false;
+    if (used) { e.preventDefault(); wrapAz(); syncSliders(); schedule(); }
+  });
+  q('.sp-zin').addEventListener('click', () => { zoom = Math.min(12, zoom * 1.25); schedule(); });
+  q('.sp-zout').addEventListener('click', () => { zoom = Math.max(0.2, zoom / 1.25); schedule(); });
+  q('.sp-reset').addEventListener('click', () => { az = -0.8; el = 0.5; zoom = 1; syncSliders(); schedule(); });
+  q('.sp-az').addEventListener('input', (e) => { az = (Number((e.target as HTMLInputElement).value) * Math.PI) / 180; schedule(); });
+  q('.sp-el').addEventListener('input', (e) => { el = (Number((e.target as HTMLInputElement).value) * Math.PI) / 180; schedule(); });
+  const spinTick = () => { if (!spin) return; az += 0.012; wrapAz(); syncSliders(); draw(); requestAnimationFrame(spinTick); };
+  q<HTMLInputElement>('.sp-spin').addEventListener('change', (e) => { spin = (e.target as HTMLInputElement).checked; if (spin) requestAnimationFrame(spinTick); });
+
+  // ---------- controls ----------
+  q('.sp-col').addEventListener('change', () => {
+    if (q<HTMLSelectElement>('.sp-col').value === 'curv') { if (!built?.curvature) { read.textContent = 'Curvature needs a surface; a curve has none, so height colours are used.'; } else ensureK(); facts(); }
+    schedule();
+  });
+  q('.sp-wire').addEventListener('change', schedule);
+  q('.sp-res').addEventListener('change', () => reread(false));
+  q('.sp-tube').addEventListener('change', () => reread(false));
+  let typing = 0;
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('sp-f') || t.classList.contains('sp-r')) { exampleId = ''; clearTimeout(typing); typing = window.setTimeout(() => reread(true), 350); } });
+  root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m as Mode; load(MODES[mode].first); q<HTMLSelectElement>('.sp-ex').value = MODES[mode].first; }));
+  q('.sp-ex').addEventListener('change', (e) => { const id = (e.target as HTMLSelectElement).value; const ex = EXAMPLES.find((x) => x.id === id); if (ex) { mode = ex.spec.mode; load(id); } });
+  function load(id: string) {
+    const ex = EXAMPLES.find((x) => x.id === id)!; exampleId = id; mode = ex.spec.mode;
+    params = { ...(ex.params ?? {}) }; read.textContent = ''; zoom = 1;
+    renderFields(ex.spec); reread(true);
+  }
+  const dl = (b: Blob | Uint8Array, name: string, type: string) => save(b, name, type);
+  const fname = () => (exampleId || 'surface').replace(/[^a-z0-9-]/gi, '') || 'surface';
+  const mm = () => { const v = Number(q<HTMLInputElement>('.sp-mm').value.replace(',', '.')); return Number.isFinite(v) && v > 0 ? Math.min(v, 5000) : 60; };
+  q('.sp-png').addEventListener('click', () => { draw(); cv.toBlob((b) => b && dl(b, `${fname()}.png`, 'image/png')); });
+  q('.sp-obj').addEventListener('click', () => { if (built?.mesh.tri.length) dl(new Blob([toOBJ(built.mesh, mm(), fname())], { type: 'text/plain' }), `${fname()}.obj`, 'text/plain'); else read.textContent = 'There is nothing to download yet.'; });
+  q('.sp-stl').addEventListener('click', () => { if (built?.mesh.tri.length) dl(toSTL(built.mesh, mm()), `${fname()}.stl`, 'model/stl'); else read.textContent = 'There is nothing to download yet.'; });
+  new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  window.addEventListener('resize', schedule);
+  q<HTMLSelectElement>('.sp-ex').value = 'sphere';
+  load('sphere'); syncSliders();
+  (window as any).__sp = { get built() { return built; }, get K() { return K; } };
+</script>

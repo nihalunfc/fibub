@@ -1,0 +1,545 @@
+---
+// #T1276 Complex plotter: domain colouring of w = f(z), modulus shading and conformal grids.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cp">
+  <div class="ax-card">
+    <div class="ax-row cp-top">
+      <label class="cp-fl">w = f(z) = <input class="cp-in" value="(z^2-1)/(z^2+1)" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Formula in z" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="cp-exl">Example <select class="cp-ex">
+        <optgroup label="Everyday functions">
+          <option value="sq">z²: squaring doubles every angle</option>
+          <option value="rat" selected>(z²−1)/(z²+1): zeros and poles</option>
+          <option value="cube">z³ − 1: the three cube roots of 1</option>
+          <option value="sin">sin(z): zeros at nπ, huge off the axis</option>
+          <option value="gamma">Γ(z): poles at 0, −1, −2, …</option>
+          <option value="zeta">ζ(z): zeros on the line Re z = ½</option>
+          <option value="blaschke">Blaschke product: |f| = 1 on the unit circle</option>
+          <option value="joukowski">z + 1/z: Joukowski map (conformal)</option>
+          <option value="geo">1/(1−z) and its series (slider n)</option>
+        </optgroup>
+        <optgroup label="Broken or strange">
+          <option value="essential">exp(1/z): essential singularity</option>
+          <option value="sqrt">√z: branch cut</option>
+          <option value="log">log z: branch cut</option>
+          <option value="conj">conj(z): not complex-differentiable</option>
+          <option value="geo2">Geometric series partial sum: diverges outside |z| &lt; 1</option>
+        </optgroup>
+      </select></label>
+    </div>
+    <p class="ax-help cp-note" aria-live="polite"></p>
+    <div class="cp-params"></div>
+    <p class="ax-err cp-err" hidden></p>
+    <p class="ax-help">Use z for the variable, i for √−1, e and pi. Functions: exp, log, sqrt, sin, cos, tan, sinh, cosh, tanh, asin, acos, atan, gamma, zeta, conj, Re, Im, abs, arg. Operators + − * / ^. Any other single letter (a, n, k…) becomes a slider.</p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row cp-top">
+      <div class="ax-seg" role="group" aria-label="View">
+        <button type="button" data-m="phase" aria-pressed="true">Phase colours</button>
+        <button type="button" data-m="mod" aria-pressed="false">Modulus relief</button>
+        <button type="button" data-m="conf" aria-pressed="false">Conformal map</button>
+      </div>
+    </div>
+    <div class="ax-row cp-opts" style="margin-top:8px">
+      <label class="ax-check cp-o-ph"><input type="checkbox" class="cp-rings" checked /> Modulus rings</label>
+      <label class="ax-check cp-o-ph"><input type="checkbox" class="cp-lines" /> Phase lines</label>
+      <label class="ax-check"><input type="checkbox" class="cp-mark" checked /> Mark zeros and poles</label>
+      <label class="cp-o-cf" hidden>Grid <select class="cp-grid"><option value="cart">Squares (x and y lines)</option><option value="polar">Circles and rays</option></select></label>
+    </div>
+    <div class="cp-views">
+      <figure class="cp-fig"><figcaption class="cp-cap cp-cap-z">z-plane</figcaption><canvas class="cp-cv cp-cz" role="img" aria-label="z plane"></canvas></figure>
+      <figure class="cp-fig cp-fw" hidden><figcaption class="cp-cap">w-plane: the image of the grid</figcaption><canvas class="cp-cv cp-cw" role="img" aria-label="w plane"></canvas></figure>
+    </div>
+    <div class="ax-row cp-nav" style="margin-top:10px">
+      <div class="ax-seg"><button type="button" class="cp-zin" aria-label="Zoom in">+</button><button type="button" class="cp-zout" aria-label="Zoom out">−</button></div>
+      <button type="button" class="btn secondary small cp-reset">Reset view</button>
+      <button type="button" class="btn secondary small cp-fit" hidden>Fit w-plane</button>
+    </div>
+    <p class="ax-help">Drag to move, pinch or scroll to zoom, tap or click to read the values. <span class="cp-legend-text">Hue is the angle of f(z) (red = positive real, then yellow, green, cyan, blue, magenta); dark means |f| near 0, light means |f| large.</span></p>
+    <p class="cp-read" aria-live="polite">Tap the picture to read z and f(z).</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary cp-png">PNG</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Zeros and poles in view</h2>
+    <p class="ax-help cp-sn" style="margin:0 0 8px"></p>
+    <div class="ax-scroll"><table class="cp-st"></table></div>
+    <p class="ax-help">Found by counting how many times the colours wind round each small square (the argument principle), then zooming into the squares that count. A zero and a pole inside the same tiny square cancel and can be missed; zoom in to separate them. Branch cuts and essential singularities are not zeros or poles and are not marked.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .cp-top { justify-content: space-between; }
+  .cp-fl { flex: 1 1 260px; display: flex; flex-direction: column; font-weight: 600; }
+  .cp-in { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; }
+  .cp-exl { flex: 1 1 220px; max-width: 420px; }
+  .cp-note { min-height: 1.3em; color: var(--ink); }
+  .cp-params { display: grid; gap: 8px; margin-top: 10px; }
+  .cp-params:empty { display: none; }
+  .cp-par { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 6em; gap: 10px; align-items: center; font-size: 15px; }
+  .cp-par b { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .cp-par input[type=range] { width: 100%; accent-color: var(--accent); }
+  .cp-views { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+  .cp-views.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+  .cp-fig { margin: 0; min-width: 0; }
+  .cp-cap { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .cp-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--bg); }
+  .cp-nav .ax-seg button { min-width: 44px; font-size: 18px; padding: 4px 12px; }
+  .cp-read { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-height: 1.4em; }
+  .cp-st td:first-child, .cp-st th:first-child { white-space: nowrap; }
+  .cp-broken { color: var(--warn, #8a5300); font-weight: 600; }
+</style>
+
+<script>
+  import { compileComplex, findSpecials, phaseColour, modulusColour, ExprError, type Compiled, type Special } from '../../lib/sci/complex-plotter';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { sig } from '../../lib/sci/num';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cz = q<HTMLCanvasElement>('.cp-cz'), cw = q<HTMLCanvasElement>('.cp-cw');
+  const input = q<HTMLInputElement>('.cp-in');
+
+  type V = { cx: number; cy: number; hw: number };
+  type Ex = { f: string; v: V; note: string; broken?: boolean; params?: Record<string, [number, number, number, number]>; mode?: 'phase' | 'mod' | 'conf'; polar?: boolean };
+  const EX: Record<string, Ex> = {
+    sq: { f: 'z^2', v: { cx: 0, cy: 0, hw: 2 }, note: 'Squaring doubles every angle, so the colours go round twice: a double zero at the origin.' },
+    rat: { f: '(z^2-1)/(z^2+1)', v: { cx: 0, cy: 0, hw: 3 }, note: 'Zeros at ±1 (the colours wind once, dark) and poles at ±i (the colours wind the other way, bright).' },
+    cube: { f: 'z^3-1', v: { cx: 0, cy: 0, hw: 2 }, note: 'Three zeros, the cube roots of 1, spaced 120 degrees apart on the unit circle.' },
+    sin: { f: 'sin(z)', v: { cx: 0, cy: 0, hw: 8 }, note: 'Zeros at every multiple of π on the real axis. Off the axis |sin z| grows like e^|Im z|, so the picture turns bright.' },
+    gamma: { f: 'gamma(z)', v: { cx: 0, cy: 0, hw: 6 }, note: 'The gamma function has a simple pole at 0, −1, −2, … and no zeros at all.' },
+    zeta: { f: 'zeta(z)', v: { cx: 0, cy: 0, hw: 20 }, note: 'Riemann zeta: a pole at 1, trivial zeros at −2, −4, −6, … and the first non-trivial zeros on the line Re z = ½ at heights ±14.13, ±21.02, … They sit just inside the top and bottom edges.' },
+    blaschke: { f: 'z*(z-0.5)/(1-0.5*z)*(z-0.3*i)/(1+0.3*i*z)', v: { cx: 0, cy: 0, hw: 2 }, note: 'A Blaschke product has |f| = 1 exactly on the unit circle, so the brightness ring sits on it; zeros inside, poles mirrored outside.' },
+    joukowski: { f: 'z+1/z', v: { cx: 0, cy: 0, hw: 2.4 }, mode: 'conf', polar: true, note: 'The Joukowski map sends circles |z| = r to ellipses and the unit circle to the slit [−2, 2]. It is the classic first step to airfoil shapes.' },
+    geo: { f: '1/(1-z)', v: { cx: 0, cy: 0, hw: 2.5 }, note: 'A single simple pole at z = 1. Compare with the next example, the geometric series 1 + z + z² + …' },
+    essential: { f: 'exp(1/z)', v: { cx: 0, cy: 0, hw: 0.6 }, broken: true, note: 'Broken: z = 0 is an essential singularity. Near it the function takes almost every value infinitely often (Picard\'s theorem), so the colours wrap endlessly. It is neither a pole nor a zero.' },
+    sqrt: { f: 'sqrt(z)', v: { cx: 0, cy: 0, hw: 3 }, broken: true, note: 'Broken: no single-valued square root exists round a loop about 0. The principal root jumps across the negative real axis (a branch cut), and the colours break there.' },
+    log: { f: 'log(z)', v: { cx: 0, cy: 0, hw: 3 }, broken: true, note: 'Broken: the principal logarithm has its imaginary part in (−π, π], so it jumps by 2πi across the negative real axis. The branch point at 0 is where the colours all meet.' },
+    conj: { f: 'conj(z)', v: { cx: 0, cy: 0, hw: 2 }, broken: true, note: 'Broken: conj(z) is not complex-differentiable. The colours run backwards round the origin (hue goes the wrong way), the signature of a function that flips orientation.' },
+    geo2: { f: '(1-z^n)/(1-z)', v: { cx: 0, cy: 0, hw: 2.5 }, params: { n: [1, 80, 1, 12] }, broken: true, note: 'The partial sum 1 + z + … + z^(n−1) of the series for 1/(1−z). Inside the unit circle it matches 1/(1−z); outside it blows up as n grows, because the series diverges there. Drag n and watch.' },
+  };
+
+  let mode: 'phase' | 'mod' | 'conf' = 'phase';
+  let comp: Compiled | null = null;
+  const params: Record<string, number> = {};
+  const HOME: V = { cx: 0, cy: 0, hw: 3 };
+  let vz: V = { ...HOME }, vw: V = { cx: 0, cy: 0, hw: 3 }, homeZ: V = { ...HOME };
+  let wAuto = true;
+  let specials: Special[] = [];
+  let picked: { x: number; y: number } | null = null;
+  let W = 600, H = 450;
+  let gen = 0;
+  const fmt = (v: number) => { const t = sig(v, 5); return /e|×/i.test(t) ? t : t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
+  const fmtC = (re: number, im: number) => (!Number.isFinite(re) || !Number.isFinite(im) ? 'undefined' : `${fmt(re)} ${im < 0 ? '−' : '+'} ${fmt(Math.abs(im))}i`);
+
+  // ---------- Formula ----------
+  function showErr(m: string) { const e = q('.cp-err'); e.textContent = m; e.hidden = !m; }
+  function readFormula(): boolean {
+    try {
+      comp = compileComplex(input.value);
+      comp.f(0.3, 0.2);
+      showErr('');
+    } catch (e) {
+      comp = null;
+      showErr(input.value.trim() ? ((e as Error).message || 'Could not read that formula.') : 'Type a formula in z.');
+      return false;
+    }
+    return true;
+  }
+  function renderParams(def?: Record<string, [number, number, number, number]>) {
+    const names = comp?.params ?? [];
+    const box = q('.cp-params');
+    const have = [...box.querySelectorAll<HTMLElement>('.cp-par')].map((e) => e.dataset.p);
+    if (have.join() === names.join() && !def) return;
+    box.replaceChildren(...names.map((p) => {
+      const d0 = def?.[p] ?? [-5, 5, 0.05, params[p] ?? 1];
+      if (def?.[p] || !(p in params)) params[p] = d0[3];
+      const d = document.createElement('label'); d.className = 'cp-par'; d.dataset.p = p;
+      d.innerHTML = '<b></b><input type="range" /><input class="cp-pv" inputmode="decimal" />';
+      d.querySelector('b')!.textContent = `${p} =`;
+      const [rg, nb] = d.querySelectorAll('input');
+      rg.min = String(d0[0]); rg.max = String(d0[1]); rg.step = String(d0[2]); rg.value = String(params[p]); nb.value = String(params[p]);
+      rg.dataset.p = p; nb.dataset.p = p; rg.setAttribute('aria-label', `Slider for ${p}`); nb.setAttribute('aria-label', `Value of ${p}`);
+      return d;
+    }));
+  }
+  const evalAt = (re: number, im: number): [number, number] => comp ? comp.f(re, im) : [NaN, NaN];
+  function pf() { // the function with the current parameter values
+    if (!comp) return null;
+    try { return compileComplexWith(); } catch { return null; }
+  }
+  let fz: ((re: number, im: number) => [number, number]) | null = null;
+  function compileComplexWith() {
+    const c = compileComplex(input.value, params); fz = c.f; return c.f;
+  }
+
+  // ---------- Geometry ----------
+  const aspect = () => H / W;
+  const toZ = (v: V, px: number, py: number): [number, number] => { const u = (2 * v.hw) / W; return [v.cx + (px - W / 2) * u, v.cy - (py - H / 2) * u]; };
+  const toPx = (v: V, x: number, y: number): [number, number] => { const u = W / (2 * v.hw); return [W / 2 + (x - v.cx) * u, H / 2 - (y - v.cy) * u]; };
+
+  // ---------- Painting the colour field in passes ----------
+  const off = document.createElement('canvas');
+  let job: { g: number; step: number; row: number; vals: Float32Array; nx: number; ny: number; t0: number } | null = null;
+  let lastPassMs = 0;
+  function startField() {
+    gen++;
+    if (mode === 'conf') { job = null; paint(); return; }
+    beginPass(6);
+  }
+  function beginPass(step: number) {
+    const nx = Math.ceil(W / step), ny = Math.ceil(H / step);
+    job = { g: gen, step, row: 0, vals: new Float32Array(nx * ny * 2), nx, ny, t0: performance.now() };
+    requestAnimationFrame(work);
+  }
+  function work() {
+    const j = job; if (!j || j.g !== gen || !fz) return;
+    const t = performance.now();
+    while (j.row < j.ny && performance.now() - t < 12) {
+      const py = j.row * j.step + j.step / 2;
+      for (let i = 0; i < j.nx; i++) {
+        const [x, y] = toZ(vz, i * j.step + j.step / 2, py);
+        let r: [number, number];
+        try { r = fz(x, y); } catch { r = [NaN, NaN]; }
+        j.vals[(j.row * j.nx + i) * 2] = r[0]; j.vals[(j.row * j.nx + i) * 2 + 1] = r[1];
+      }
+      j.row++;
+    }
+    if (j.row < j.ny) { requestAnimationFrame(work); return; }
+    colourPass(j);
+    paint();
+    const dt = performance.now() - j.t0;
+    const next = j.step === 6 ? 3 : j.step === 3 ? 1 : 0;
+    if (next) {
+      // skip the full-resolution pass when it would take more than a few seconds
+      const cost = dt * Math.pow(j.step / next, 2);
+      if (cost > 6000 && next === 1) { beginPass(2); return; }
+      if (cost > 20000) return;
+      beginPass(next);
+    }
+    lastPassMs = dt;
+  }
+  function colourPass(j: NonNullable<typeof job>) {
+    off.width = W; off.height = H;
+    const ctx = off.getContext('2d')!;
+    const img = ctx.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+    const rings = q<HTMLInputElement>('.cp-rings').checked, lines = q<HTMLInputElement>('.cp-lines').checked;
+    const lm = (i: number, jj: number) => { i = Math.min(j.nx - 1, Math.max(0, i)); jj = Math.min(j.ny - 1, Math.max(0, jj)); const k = (jj * j.nx + i) * 2; return Math.log10(Math.hypot(j.vals[k], j.vals[k + 1]) || 1e-300); };
+    for (let jy = 0; jy < j.ny; jy++) for (let jx = 0; jx < j.nx; jx++) {
+      const k = (jy * j.nx + jx) * 2, re = j.vals[k], im = j.vals[k + 1];
+      let c: number;
+      if (mode === 'phase') c = phaseColour(re, im, { rings, lines });
+      else {
+        // light from the upper left: shade from the slope of log|f| towards the light
+        const dx = lm(jx + 1, jy) - lm(jx - 1, jy), dy = lm(jx, jy + 1) - lm(jx, jy - 1);
+        const sh = Number.isFinite(dx + dy) ? Math.max(-1, Math.min(1, -(dx + dy) * 3)) : 0;
+        c = modulusColour(re, im, sh);
+      }
+      const x0 = jx * j.step, y0 = jy * j.step;
+      for (let yy = y0; yy < Math.min(H, y0 + j.step); yy++) { const base = yy * W; for (let xx = x0; xx < Math.min(W, x0 + j.step); xx++) px[base + xx] = c; }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  // ---------- Overlay drawing ----------
+  function halo(ctx: CanvasRenderingContext2D, t: string, x: number, y: number, size = 12, align: CanvasTextAlign = 'center', ink = '#fff', edge = '#000') {
+    ctx.font = `${size}px system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.strokeStyle = edge; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y); ctx.fillStyle = ink; ctx.fillText(t, x, y);
+  }
+  function axes(ctx: CanvasRenderingContext2D, v: V, onColour: boolean, pal = pagePalette()) {
+    const [x0] = toZ(v, 0, 0), [x1] = toZ(v, W, 0), [, y1] = toZ(v, 0, H), [, y0] = toZ(v, 0, 0);
+    const xt = niceTicks(x0, x1, Math.max(3, Math.round(W / 90))), yt = niceTicks(y1, y0, Math.max(3, Math.round(H / 80)));
+    const xs = xt.length > 1 ? xt[1] - xt[0] : 1, ys = yt.length > 1 ? yt[1] - yt[0] : 1;
+    const ink = onColour ? '#fff' : pal.muted, edge = onColour ? '#000' : pal.bg;
+    ctx.save();
+    ctx.strokeStyle = onColour ? 'rgba(255,255,255,.55)' : pal.line; ctx.lineWidth = 1;
+    ctx.beginPath();
+    const [ox, oy] = toPx(v, 0, 0);
+    if (ox >= 0 && ox <= W) { ctx.moveTo(ox, 0); ctx.lineTo(ox, H); }
+    if (oy >= 0 && oy <= H) { ctx.moveTo(0, oy); ctx.lineTo(W, oy); }
+    ctx.stroke();
+    for (const t of xt) { const [px] = toPx(v, t, 0); if (px < 14 || px > W - 14) continue; halo(ctx, tickLabel(t, xs), px, H - 8, 11, 'center', ink, edge); }
+    for (const t of yt) { const [, py] = toPx(v, 0, t); if (py < 10 || py > H - 14) continue; halo(ctx, tickLabel(t, ys) + 'i', 4, py, 11, 'left', ink, edge); }
+    ctx.restore();
+  }
+  function wheel(ctx: CanvasRenderingContext2D) {
+    // the hue key: a small circle, red at the right (arg 0), counter-clockwise like the complex plane
+    const R = 22, cx = W - R - 10, cy = R + 10;
+    for (let a = 0; a < 360; a += 4) {
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -(a + 5) * Math.PI / 180, -a * Math.PI / 180); ctx.closePath();
+      ctx.fillStyle = `hsl(${a},90%,50%)`; ctx.fill();
+    }
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(cx, cy, R + 1.5, 0, 7); ctx.stroke();
+    halo(ctx, 'arg f', cx, cy + R + 11, 10.5);
+  }
+  function marks(ctx: CanvasRenderingContext2D, v: V) {
+    if (!q<HTMLInputElement>('.cp-mark').checked) return;
+    for (const s of specials) {
+      const [x, y] = toPx(v, s.re, s.im);
+      if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
+      ctx.lineWidth = 2.2;
+      if (s.kind === 'zero') { ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
+      else if (s.kind === 'essential') { ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 8); ctx.lineTo(x - 8, y); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
+      else { ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke(); }
+      if (s.order > 1) halo(ctx, String(s.order), x + 11, y - 9, 12, 'left');
+    }
+  }
+  function pickMark(ctx: CanvasRenderingContext2D, v: V) {
+    if (!picked) return;
+    const [x, y] = toPx(v, picked.x, picked.y);
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  function lineColours() { const light = pagePalette().bg === '#ffffff'; return light ? ['#0072B2', '#D55E00'] : ['#56B4E9', '#E69F00']; }
+  function polyline(ctx: CanvasRenderingContext2D, pts: [number, number][], jump: number) {
+    ctx.beginPath(); let pen = false, px = 0, py = 0;
+    for (const [x, y] of pts) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 1e6 || Math.abs(y) > 1e6) { pen = false; continue; }
+      if (pen && Math.hypot(x - px, y - py) > jump) pen = false;
+      if (pen) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      pen = true; px = x; py = y;
+    }
+    ctx.stroke();
+  }
+  type Line = { kind: 'h' | 'v' | 'c' | 'r'; c: number };
+  function gridLines(): Line[] {
+    const polar = q<HTMLSelectElement>('.cp-grid').value === 'polar';
+    const out: Line[] = [];
+    if (!polar) {
+      const [xa, ya] = toZ(vz, 0, H), [xb, yb] = toZ(vz, W, 0);
+      const xt = niceTicks(xa, xb, 10), yt = niceTicks(ya, yb, 8 * H / W + 2);
+      for (const t of xt.slice(0, 40)) out.push({ kind: 'v', c: t });
+      for (const t of yt.slice(0, 40)) out.push({ kind: 'h', c: t });
+    } else {
+      const R = Math.hypot(Math.abs(vz.cx) + vz.hw, Math.abs(vz.cy) + vz.hw * aspect());
+      const rt = niceTicks(0, R, 8).filter((r) => r > 0);
+      for (const r of rt.slice(0, 30)) out.push({ kind: 'c', c: r });
+      for (let k = 0; k < 16; k++) out.push({ kind: 'r', c: (k * Math.PI) / 8 });
+    }
+    return out;
+  }
+  function samples(l: Line): [number, number][] {
+    const pts: [number, number][] = [];
+    const [xa, ya] = toZ(vz, -W * 0.2, H * 1.2), [xb, yb] = toZ(vz, W * 1.2, -H * 0.2);
+    const N = 360;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      if (l.kind === 'h') pts.push([xa + (xb - xa) * t, l.c]);
+      else if (l.kind === 'v') pts.push([l.c, ya + (yb - ya) * t]);
+      else if (l.kind === 'c') { const a = 2 * Math.PI * t; pts.push([l.c * Math.cos(a), l.c * Math.sin(a)]); }
+      else { const R = Math.hypot(Math.abs(vz.cx) + vz.hw * 1.3, Math.abs(vz.cy) + vz.hw * aspect() * 1.3) * 1.2; pts.push([R * t * Math.cos(l.c), R * t * Math.sin(l.c)]); }
+    }
+    return pts;
+  }
+  let imagePts: { l: Line; w: [number, number][] }[] = [];
+  function computeImages() {
+    imagePts = [];
+    if (!fz) return;
+    for (const l of gridLines()) {
+      const w: [number, number][] = samples(l).map(([x, y]) => { try { return fz!(x, y); } catch { return [NaN, NaN] as [number, number]; } });
+      imagePts.push({ l, w });
+    }
+  }
+  function fitW() {
+    const xs: number[] = [], ys: number[] = [];
+    for (const { w } of imagePts) for (const [x, y] of w) if (Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 1e8 && Math.abs(y) < 1e8) { xs.push(x); ys.push(y); }
+    if (xs.length < 4) { vw = { cx: 0, cy: 0, hw: 3 }; return; }
+    xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+    const at = (a: number[], p: number) => a[Math.min(a.length - 1, Math.floor(p * a.length))];
+    const x0 = at(xs, 0.08), x1 = at(xs, 0.92), y0 = at(ys, 0.08), y1 = at(ys, 0.92);
+    const hw = Math.max((x1 - x0) / 2 * 1.25, (y1 - y0) / 2 * 1.25 / aspect(), 1e-6);
+    vw = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw };
+  }
+  function drawGridPlane(ctx: CanvasRenderingContext2D, v: V, which: 'z' | 'w') {
+    const pal = pagePalette(), [cH, cV] = lineColours();
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    axes(ctx, v, false, pal);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); ctx.lineWidth = 1.8;
+    const polar = q<HTMLSelectElement>('.cp-grid').value === 'polar';
+    for (const { l, w } of imagePts) {
+      ctx.strokeStyle = polar ? (l.kind === 'c' ? cH : cV) : (l.kind === 'h' ? cH : cV);
+      const src = which === 'w' ? w : samples(l);
+      polyline(ctx, src.map(([x, y]) => toPx(v, x, y)), which === 'w' ? W * 0.4 : W * 3);
+    }
+    ctx.restore();
+  }
+
+  function paint() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(240, Math.round(cz.clientWidth || cz.parentElement!.clientWidth || 600)); H = Math.round(W * 0.75);
+    for (const c of [cz, cw]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.aspectRatio = `${W} / ${H}`; }
+    const a = cz.getContext('2d')!; a.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (mode === 'conf') {
+      drawGridPlane(a, vz, 'z');
+      const b = cw.getContext('2d')!; b.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawGridPlane(b, vw, 'w');
+      const mk = q<HTMLInputElement>('.cp-mark').checked;
+      if (mk) { marks(a, vz); }
+      if (picked && fz) { pickMark(a, vz); const r = fz(picked.x, picked.y); if (Number.isFinite(r[0])) { const [x, y] = toPx(vw, r[0], r[1]); b.beginPath(); b.arc(x, y, 7, 0, 7); b.strokeStyle = '#000'; b.lineWidth = 4; b.stroke(); b.strokeStyle = '#fff'; b.lineWidth = 2; b.stroke(); } }
+    } else {
+      if (off.width === W && off.height === H) a.drawImage(off, 0, 0, W, H); else { a.fillStyle = '#888'; a.fillRect(0, 0, W, H); }
+      axes(a, vz, true);
+      marks(a, vz); pickMark(a, vz);
+      if (mode === 'phase') wheel(a);
+    }
+    cz.setAttribute('aria-label', `z plane for f(z) = ${input.value}, real part ${fmt(vz.cx - vz.hw)} to ${fmt(vz.cx + vz.hw)}`);
+  }
+
+  // ---------- Zeros and poles ----------
+  let stT = 0;
+  function scheduleSpecials() {
+    clearTimeout(stT);
+    stT = window.setTimeout(() => {
+      if (!fz) { specials = []; renderSpecials(); return; }
+      const x0 = vz.cx - vz.hw, x1 = vz.cx + vz.hw, hh = vz.hw * aspect(), y0 = vz.cy - hh, y1 = vz.cy + hh;
+      try { specials = findSpecials((re, im) => fz!(re, im), x0, x1, y0, y1, 32, 40); } catch { specials = []; }
+      specials.sort((a, b) => Math.hypot(a.re, a.im) - Math.hypot(b.re, b.im));
+      renderSpecials(); paint();
+    }, 280);
+  }
+  function renderSpecials() {
+    const t = q<HTMLTableElement>('.cp-st');
+    const n = specials.length;
+    q('.cp-sn').textContent = !comp ? '' : n ? `${n} found in the current view (${specials.filter((s) => s.kind === 'zero').length} zeros, ${specials.filter((s) => s.kind === 'pole').length} poles${specials.some((s) => s.kind === 'essential') ? ', and a wild point (essential singularity)' : ''}).` : 'None found in the current view. Pan or zoom out to look further, or this function has none here.';
+    t.hidden = !n;
+    t.innerHTML = '<thead><tr><th>Kind</th><th>Order</th><th>Location z</th></tr></thead><tbody></tbody>';
+    t.tBodies[0].replaceChildren(...specials.slice(0, 40).map((s) => {
+      const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td></td><td></td>';
+      tr.cells[0].textContent = s.kind === 'zero' ? 'Zero' : s.kind === 'pole' ? 'Pole' : 'Essential';
+      tr.cells[1].textContent = s.kind === 'essential' ? 'none (wild)' : s.order === 1 ? 'simple' : String(s.order);
+      const re = Math.abs(s.re) < 1e-7 ? 0 : s.re, im = Math.abs(s.im) < 1e-7 ? 0 : s.im;
+      tr.cells[2].textContent = fmtC(re, im);
+      return tr;
+    }));
+  }
+
+  // ---------- Reading values ----------
+  function readOut() {
+    const el = q('.cp-read');
+    if (!picked || !fz) { el.textContent = 'Tap the picture to read z and f(z).'; return; }
+    let r: [number, number] = [NaN, NaN]; try { r = fz(picked.x, picked.y); } catch { /* shown as undefined */ }
+    if (!Number.isFinite(r[0]) || !Number.isFinite(r[1])) { el.textContent = `z = ${fmtC(picked.x, picked.y)}: f(z) is not defined or infinite here.`; return; }
+    const m = Math.hypot(r[0], r[1]), a = Math.atan2(r[1], r[0]);
+    el.textContent = `z = ${fmtC(picked.x, picked.y)}   f(z) = ${fmtC(r[0], r[1])}   |f| = ${fmt(m)}   arg = ${fmt(a)} rad (${fmt((a * 180) / Math.PI)}°)`;
+  }
+
+  // ---------- Gestures ----------
+  function attach(cv: HTMLCanvasElement, get: () => V, set: (v: V) => void, isZ: boolean) {
+    const pts = new Map<number, { x: number; y: number }>();
+    let pinch = 0, moved = false, t0 = 0;
+    const local = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; };
+    const zoomAt = (f: number, px: number, py: number) => {
+      const v = get(), [zx, zy] = toZ(v, px, py), hw = Math.min(1e7, Math.max(1e-9, v.hw * f));
+      const u = (2 * hw) / W; set({ hw, cx: zx - (px - W / 2) * u, cy: zy + (py - H / 2) * u });
+    };
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); moved = false; t0 = performance.now(); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+    cv.addEventListener('pointermove', (e) => {
+      const old = pts.get(e.pointerId); if (!old) return;
+      const p = local(e);
+      if (pts.size === 1) {
+        if (Math.hypot(p.x - old.x, p.y - old.y) < 0.5) return;
+        const v = get(), u = (2 * v.hw) / W; set({ hw: v.hw, cx: v.cx - (p.x - old.x) * u, cy: v.cy + (p.y - old.y) * u });
+        moved = true; pts.set(e.pointerId, p);
+      } else if (pts.size === 2) {
+        pts.set(e.pointerId, p);
+        const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch > 0 && d > 0) zoomAt(pinch / d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        pinch = d; moved = true;
+      }
+    });
+    const up = (e: PointerEvent) => {
+      const had = pts.get(e.pointerId); pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+      if (had && !moved && pts.size === 0 && performance.now() - t0 < 600 && isZ) {
+        const p = local(e), [x, y] = toZ(get(), p.x, p.y); picked = { x, y }; readOut(); paint();
+      } else if (had && !moved && pts.size === 0 && !isZ && fz) {
+        const p = local(e), [wx, wy] = toZ(get(), p.x, p.y); readW(wx, wy);
+      }
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); pinch = 0; });
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(Math.max(-1, Math.min(1, e.deltaY * 0.002))), ((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H); }, { passive: false });
+    return zoomAt;
+  }
+  function readW(wx: number, wy: number) { q('.cp-read').textContent = `w = ${fmtC(wx, wy)} (tap the z-plane to see where a point goes)`; }
+  let zoomZ: (f: number, px: number, py: number) => void, zoomW: (f: number, px: number, py: number) => void;
+  zoomZ = attach(cz, () => vz, (v) => { vz = v; changedView(); }, true);
+  zoomW = attach(cw, () => vw, (v) => { vw = v; wAuto = false; paint(); }, false);
+
+  let vt = 0;
+  function changedView() {
+    if (mode === 'conf') { computeImages(); if (wAuto) fitW(); paint(); }
+    else { startFieldSoon(); paint(); }
+    scheduleSpecials();
+  }
+  function startFieldSoon() { clearTimeout(vt); vt = window.setTimeout(startField, 0); }
+
+  // ---------- Controls ----------
+  function setMode(m: 'phase' | 'mod' | 'conf') {
+    mode = m;
+    root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.cp-fw').hidden = m !== 'conf'; q('.cp-views').classList.toggle('two', m === 'conf');
+    root.querySelectorAll<HTMLElement>('.cp-o-ph').forEach((e) => (e.hidden = m !== 'phase'));
+    q('.cp-o-cf').hidden = m !== 'conf'; q('.cp-fit').hidden = m !== 'conf';
+    q('.cp-legend-text').textContent = m === 'phase' ? 'Hue is the angle of f(z) (red = positive real, then yellow, green, cyan, blue, magenta); dark means |f| near 0, light means |f| large.'
+      : m === 'mod' ? 'Colour is log |f| (dark blue small, yellow large), shaded as if lit from the upper left so peaks (poles) and pits (zeros) stand out. Colour-blind safe.'
+      : 'Left: a grid in the z-plane. Right: where f sends every line. Where f is analytic, the grid squares stay square (angles are kept) except at points where f′(z) = 0.';
+    wAuto = true; update(false);
+  }
+  function update(reread = true) {
+    if (reread && !readFormula()) { fz = null; specials = []; renderSpecials(); paint(); return; }
+    if (!comp) return;
+    renderParams();
+    pf();
+    readOut();
+    if (mode === 'conf') { computeImages(); if (wAuto) fitW(); paint(); } else startField();
+    scheduleSpecials();
+  }
+  function loadExample(id: string) {
+    const e = EX[id]; if (!e) return;
+    input.value = e.f;
+    for (const k of Object.keys(params)) delete params[k];
+    comp = null;
+    try { comp = compileComplex(e.f); } catch { /* shown by update */ }
+    renderParams(e.params);
+    vz = { ...e.v }; homeZ = { ...e.v }; picked = null;
+    if (e.polar !== undefined) q<HTMLSelectElement>('.cp-grid').value = e.polar ? 'polar' : 'cart';
+    const n = q('.cp-note'); n.textContent = e.note; n.classList.toggle('cp-broken', !!e.broken);
+    wAuto = true;
+    if (e.mode && e.mode !== mode) setMode(e.mode); else if (!e.mode && mode === 'conf' && id !== 'joukowski') { setMode('phase'); } else update(true);
+  }
+
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t === input) { q('.cp-note').textContent = ''; picked = null; update(true); return; }
+    if (t.dataset.p) { const v = Number(t.value.replace(',', '.')); if (!Number.isFinite(v)) return; params[t.dataset.p] = v; root.querySelectorAll<HTMLInputElement>(`[data-p="${t.dataset.p}"]`).forEach((o) => { if (o !== t) o.value = String(v); }); update(false); }
+  });
+  q('.cp-ex').addEventListener('change', (e) => loadExample((e.target as HTMLSelectElement).value));
+  root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as 'phase' | 'mod' | 'conf')));
+  for (const c of ['.cp-rings', '.cp-lines']) q(c).addEventListener('change', () => startField());
+  q('.cp-mark').addEventListener('change', () => paint());
+  q('.cp-grid').addEventListener('change', () => { wAuto = true; update(false); });
+  q('.cp-zin').addEventListener('click', () => zoomZ(0.6, W / 2, H / 2));
+  q('.cp-zout').addEventListener('click', () => zoomZ(1 / 0.6, W / 2, H / 2));
+  q('.cp-reset').addEventListener('click', () => { vz = { ...homeZ }; wAuto = true; changedView(); });
+  q('.cp-fit').addEventListener('click', () => { wAuto = true; fitW(); paint(); });
+  void zoomW;
+  q('.cp-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); const two = mode === 'conf';
+    c.width = cz.width * (two ? 2 : 1) + (two ? 12 : 0); c.height = cz.height + 36;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(cz, 0, 36); if (two) x.drawImage(cw, cz.width + 12, 36);
+    x.fillStyle = '#000'; x.font = '600 22px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`f(z) = ${input.value}   fibub.com/science/complex-plotter`, 10, 18);
+    c.toBlob((b) => { if (b) save(b, 'complex-plot.png', 'image/png'); });
+  });
+  new ResizeObserver(() => { const w = Math.round(cz.clientWidth); if (w && w !== W) { startFieldSoon(); if (mode === 'conf') { computeImages(); } paint(); } }).observe(cz);
+  new MutationObserver(() => { startFieldSoon(); paint(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  W = Math.max(240, Math.round(cz.clientWidth || 600)); H = Math.round(W * 0.75);
+  loadExample('rat');
+</script>
