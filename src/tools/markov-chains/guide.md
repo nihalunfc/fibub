@@ -6,7 +6,7 @@ code: T1301
 section: discrete-maths-and-graph-theory
 title: "Markov chains: transition matrix, stationary distribution, absorption and continuous-time generator"
 summary: "Type a transition matrix or a generator and get its state graph, P^n in exact fractions, stationary distributions, communicating classes, periods, absorption probabilities, mean first-passage times and a simulated path."
-seoTitle: "Markov chain calculator: stationary distribution and absorption"
+seoTitle: "Markov chain calculator: stationary and absorption"
 status: live
 ads: true
 order: 3324
