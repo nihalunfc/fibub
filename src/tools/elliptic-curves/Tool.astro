@@ -1,0 +1,425 @@
+---
+// #T1339 Elliptic curves: the real curve and its chord-and-tangent group law, curves over F_p, a toy key exchange, and rational torsion.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ec">
+  <div class="ax-card">
+    <div class="ax-seg" role="group" aria-label="What to explore">
+      <button type="button" data-m="real" aria-pressed="true">Real curve</button>
+      <button type="button" data-m="fp" aria-pressed="false">Over F<sub>p</sub></button>
+      <button type="button" data-m="dh" aria-pressed="false">Key exchange</button>
+      <button type="button" data-m="rat" aria-pressed="false">Rational points</button>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ec-w">Example <select class="ec-ex" aria-label="Example"></select></label>
+    </div>
+    <p class="ax-help ec-note" aria-live="polite"></p>
+    <p class="ec-eq">y² = x³ + <input class="ec-a" inputmode="decimal" aria-label="a" value="-1" spellcheck="false" />x + <input class="ec-b" inputmode="decimal" aria-label="b" value="1" spellcheck="false" /><span class="ec-pw"> over F<sub>p</sub>, p = <input class="ec-p" inputmode="numeric" aria-label="p" value="23" spellcheck="false" /></span></p>
+    <p class="ax-err ec-err" hidden></p>
+    <p class="ec-inv" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ec-ctl ec-ctl-real">
+      <div class="ax-row">
+        <div class="ax-seg" role="group" aria-label="Tap moves">
+          <button type="button" class="ec-mp" aria-pressed="true">Move P</button>
+          <button type="button" class="ec-mq" aria-pressed="false">Move Q</button>
+        </div>
+        <button type="button" class="btn secondary small ec-flipp">Flip P</button>
+        <button type="button" class="btn secondary small ec-flipq">Flip Q</button>
+        <button type="button" class="btn secondary small ec-same">Q = P (tangent)</button>
+      </div>
+      <div class="ax-row" style="margin-top:8px">
+        <div class="ax-seg" role="group" aria-label="Step">
+          <button type="button" data-s="1" aria-pressed="false">1 Line</button>
+          <button type="button" data-s="2" aria-pressed="false">2 Third point</button>
+          <button type="button" data-s="3" aria-pressed="true">3 Reflect</button>
+        </div>
+        <button type="button" class="btn secondary small ec-play">Play</button>
+      </div>
+    </div>
+    <div class="ec-ctl ec-ctl-fp" hidden>
+      <div class="ax-row">
+        <label class="ec-w">Base point G <select class="ec-g" aria-label="Base point"></select></label>
+        <label class="ec-w">Multiples to show <input class="ec-k" inputmode="numeric" value="6" aria-label="Number of multiples" style="width:4em" /></label>
+      </div>
+    </div>
+    <div class="ec-ctl ec-ctl-dh" hidden>
+      <div class="ax-grid">
+        <label>Base point G <select class="ec-g2" aria-label="Base point"></select></label>
+        <label>Alice's secret s <input class="ec-s" inputmode="numeric" value="3" /></label>
+        <label>Bob's secret t <input class="ec-t" inputmode="numeric" value="7" /></label>
+      </div>
+    </div>
+    <canvas class="ec-cv" role="img" aria-label="Elliptic curve picture"></canvas>
+    <p class="ec-trace ax-help" aria-live="polite"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ec-png">PNG</button>
+      <button type="button" class="btn secondary ec-csv">CSV</button>
+      <button type="button" class="btn secondary ec-copy">Copy result</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="ec-h">Result</h2>
+    <div class="ec-out" aria-live="polite"></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ec-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
+  .ec-w select { max-width: 100%; }
+  .ec-eq { font-size: 18px; margin: 12px 0 4px; font-family: ui-serif, Georgia, 'Times New Roman', serif; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .ec-eq input { display: inline-block; width: 4.2em; max-width: 30%; font: inherit; text-align: center; padding: 6px 4px; }
+  .ec-eq input.ec-p { width: 5.5em; }
+  .ec-inv { margin: 6px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .ec-cv { display: block; width: 100%; max-width: 640px; margin: 12px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: manipulation; cursor: crosshair; background: var(--bg); }
+  .ec-trace { min-height: 1.4em; overflow-wrap: anywhere; }
+  .ec-out p, .ec-out li { overflow-wrap: anywhere; }
+  .ec-out table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .ec-out td, .ec-out th { border: 1px solid var(--line); padding: 3px 8px; text-align: right; white-space: nowrap; }
+  .ec-out .ec-sc { overflow-x: auto; max-width: 100%; }
+  .ec-bad { color: var(--bad, #b3261e); font-weight: 600; }
+</style>
+
+<script>
+  import * as E from '../../lib/sci/elliptic-curves';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  type Mode = 'real' | 'fp' | 'dh' | 'rat';
+  type Ex = { id: string; label: string; a: number; b: number; p?: number; mode: Mode; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'j1728', label: 'y² = x³ − x (j = 1728)', a: -1, b: 0, p: 5, mode: 'real', note: 'Two pieces: an oval and an open branch. j = 1728: the curve has an extra symmetry (it maps to itself when you turn the plane through a quarter turn in the complex numbers). Over the rationals the torsion is Z/2 × Z/2.' },
+    { id: 'j0', label: 'y² = x³ + 1 (j = 0)', a: 0, b: 1, p: 7, mode: 'rat', note: 'j = 0: six-fold symmetry. Rational torsion group is cyclic of order 6: the points (−1,0), (0,±1), (2,±3) and O.' },
+    { id: 'z7', label: 'y² = x³ − 43x + 166 (torsion Z/7)', a: -43, b: 166, p: 11, mode: 'rat', note: 'The classic Nagell–Lutz example with seven rational torsion points, all with integer coordinates; (3, 8) has order 7.' },
+    { id: 'p17', label: 'y² = x³ + 2x + 2 mod 17', a: 2, b: 2, p: 17, mode: 'fp', note: 'The textbook curve of Paar and Pelzl: 19 points including O, so the group is cyclic of prime order 19 and every point except O generates it. G = (5, 1).' },
+    { id: 'p23', label: 'y² = x³ + x + 1 mod 23', a: 1, b: 1, p: 23, mode: 'fp', note: 'A curve with 28 points (Hasse allows 24 ± 9.59, so 15 to 33). The group is cyclic of order 28 (see the structure line in the result).' },
+    { id: 'dh17', label: 'Key exchange on p = 17', a: 2, b: 2, p: 17, mode: 'dh', note: 'Alice and Bob each pick a secret number, send the multiple of G, and both end with the same point. Watch how few steps it takes to break: the group has only 19 elements.' },
+    { id: 'two', label: 'y² = x³ − 3x + 1 (two pieces)', a: -3, b: 1, p: 13, mode: 'real', note: 'Three real roots, so the real curve has an oval and an unbounded branch. The oval is a subgroup of the group law.' },
+    { id: 'one', label: 'y² = x³ + x + 1 (one piece)', a: 1, b: 1, p: 23, mode: 'real', note: 'Only one real root: a single branch. Try tapping to move P and Q, and press Play.' },
+    { id: 'anom', label: 'Anomalous: y² = x³ + x + 5 mod 11', a: 1, b: 5, p: 11, mode: 'fp', broken: true, note: 'Broken for cryptography: the number of points equals p (11). Such "anomalous" curves have a fast attack (Smart, Satoh and Araki) that solves the discrete logarithm in a few steps, whatever the size of p.' },
+    { id: 'cusp', label: 'Broken: y² = x³ (cusp)', a: 0, b: 0, p: 7, mode: 'real', broken: true, note: 'Singular: the discriminant is 0 and there is a cusp at (0, 0) where the curve has no tangent line. The chord-and-tangent rule fails at the cusp; this is not an elliptic curve.' },
+    { id: 'node', label: 'Broken: y² = x³ − 3x + 2 (node)', a: -3, b: 2, p: 7, mode: 'real', broken: true, note: 'Singular: the curve crosses itself at (1, 0) (a node). With two tangent lines there, the tangent rule has no single answer. Discriminant 0, j undefined.' },
+    { id: 'bad', label: 'Broken: y² = x³ − x mod 2 (bad reduction)', a: -1, b: 0, p: 2, mode: 'fp', broken: true, note: 'A smooth curve over the rationals can turn singular when you reduce mod a prime. Here Δ = 64 is divisible by 2, so the reduction mod 2 is singular and the point count is not a group order.' },
+    { id: 'comp', label: 'Broken: p = 15 is not prime', a: 2, b: 2, p: 15, mode: 'fp', broken: true, note: 'F_p needs p prime (a field). With 15 = 3 × 5, some numbers have no inverse, so the chord slope can fail to exist. The tool refuses and says so.' },
+  ];
+
+  const root = document.querySelector('.ec') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.ec-cv');
+  const sel = q<HTMLSelectElement>('.ec-ex');
+  let mode: Mode = 'real';
+  let A = -1, B = 1, p = 23;
+  let P: { x: number; s: 1 | -1 } = { x: -0.8, s: 1 }, Qp: { x: number; s: 1 | -1 } = { x: 1.5, s: -1 };
+  let move: 'P' | 'Q' = 'P', step = 3, sameQ = false;
+  let view = { xa: -3, xb: 4, ya: -3, yb: 3 };
+  let W = 600, H = 450, text = '', csvRows: (string | number)[][] = [];
+  let fpPts: [number, number][] = [], fpInfo: E.FpInfo | null = null, gSel: [number, number] | null = null;
+  let dh: E.Ecdh | null = null, dhG: E.FPt = null;
+
+  const fmt = (v: number, d = 4) => (Number.isFinite(v) ? String(+v.toPrecision(d)) : '—');
+  const fp = (v: E.FPt) => (v === null ? 'O' : `(${v[0]}, ${v[1]})`);
+  const err = (m: string) => { const e = q('.ec-err'); e.textContent = m; e.hidden = !m; };
+  EX.forEach((e) => sel.append(new Option(e.label, e.id)));
+  [...sel.options].forEach((o, i) => { if (EX[i].broken) o.text = o.text; });
+
+  function setMode(m: Mode) {
+    mode = m;
+    root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.ec-ctl-real').hidden = m !== 'real'; q('.ec-ctl-fp').hidden = m !== 'fp'; q('.ec-ctl-dh').hidden = m !== 'dh';
+    q('.ec-pw').hidden = m === 'real' || m === 'rat';
+    q('.ec-csv').hidden = m === 'real';
+    recompute();
+  }
+  function loadExample(id: string, keepMode = false) {
+    const e = EX.find((x) => x.id === id)!;
+    q<HTMLInputElement>('.ec-a').value = String(e.a); q<HTMLInputElement>('.ec-b').value = String(e.b); q<HTMLInputElement>('.ec-p').value = String(e.p ?? 23);
+    q('.ec-note').textContent = (e.broken ? 'Broken case. ' : '') + e.note;
+    sel.value = id;
+    if (!keepMode) setMode(e.mode); else recompute();
+  }
+
+  function readParams(): boolean {
+    const a = Number(q<HTMLInputElement>('.ec-a').value.replace(',', '.')), b = Number(q<HTMLInputElement>('.ec-b').value.replace(',', '.'));
+    if (!Number.isFinite(a) || !Number.isFinite(b)) { err('Type numbers for a and b.'); return false; }
+    if (Math.abs(a) > 1000 || Math.abs(b) > 1000) { err('Keep a and b between −1000 and 1000.'); return false; }
+    if (mode !== 'real' && (!Number.isInteger(a) || !Number.isInteger(b))) { err('For finite fields, key exchange and rational points a and b must be whole numbers.'); return false; }
+    A = a; B = b;
+    if (mode === 'fp' || mode === 'dh') {
+      const pp = Number(q<HTMLInputElement>('.ec-p').value);
+      if (!Number.isInteger(pp) || pp < 2) { err('p must be a whole number, 2 or more.'); return false; }
+      if (!E.isPrime(pp)) { err(`p = ${pp} is not prime (${E.factor(pp).map(([f, e]) => (e > 1 ? `${f}^${e}` : f)).join(' × ')}), so numbers mod p are not a field and the group law breaks. Pick a prime such as 17, 23 or 101.`); return false; }
+      if (pp > (mode === 'dh' ? 3000 : 200000)) { err(mode === 'dh' ? 'For the key exchange keep p at most 3000.' : 'Keep p at most 200,000.'); return false; }
+      p = pp;
+    }
+    err('');
+    return true;
+  }
+
+  function invariants() {
+    const D = E.discriminant(A, B), kind = E.singularKind(A, B);
+    if (kind !== 'smooth') return `Δ = 0: singular (${kind}). Not an elliptic curve; j is undefined.`;
+    const j = E.jInvariant(A, B);
+    return `Δ = ${fmt(D, 6)}   j = ${fmt(j, 8)}   real pieces: ${E.realComponents(A, B)}`;
+  }
+
+  function recompute() {
+    if (!readParams()) { text = ''; q('.ec-out').textContent = ''; q('.ec-inv').textContent = ''; q('.ec-trace').textContent = ''; blank(); return; }
+    q('.ec-inv').textContent = (mode === 'fp' || mode === 'dh') ? `Over the integers: ${invariants()}${E.singularModP(A, B, p) ? `   Mod ${p}: Δ ≡ 0, so the reduction is singular (bad reduction).` : ''}` : invariants();
+    if (mode === 'real') doReal(); else if (mode === 'fp') doFp(); else if (mode === 'dh') doDh(); else doRat();
+    q('.ec-h').textContent = { real: 'Group law result', fp: `Points over F_${p}`, dh: 'Key exchange', rat: 'Rational points' }[mode];
+    paint();
+  }
+  function blank() { const c = cv.getContext('2d')!; const w = cv.clientWidth || 600; cv.width = w; cv.height = Math.round(w * 0.75); c.fillStyle = pagePalette().bg; c.fillRect(0, 0, cv.width, cv.height); }
+
+  // ---------- real ----------
+  const ptOf = (s: { x: number; s: 1 | -1 }): E.RPt => { const r = E.pointsAtX(A, B, s.x); if (!r.length) return null; const y = Math.abs(r[0][1]); return [s.x, y * s.s]; };
+  function snapX(x: number) { // nearest x where the curve exists
+    if (E.rhs(A, B, x) >= 0) return x;
+    let best = x, d = Infinity;
+    for (let t = -400; t <= 400; t++) { const c = x + t * 0.01; if (E.rhs(A, B, c) >= 0 && Math.abs(c - x) < d) { d = Math.abs(c - x); best = c; } }
+    return best;
+  }
+  function doReal() {
+    if (E.isSingular(A, B)) {
+      const cusp = E.singularKind(A, B) === 'cusp';
+      text = cusp ? 'Singular curve y² = x³ (cusp at the origin). The group law is not defined at the cusp; away from it the chord-and-tangent rule works, but the points do not form the group of an elliptic curve.' : 'Singular curve (node). Away from the node the chord-and-tangent rule works, but tangent lines at the node are not unique, so this is not an elliptic curve.';
+      q('.ec-out').innerHTML = ''; const p1 = document.createElement('p'); p1.className = 'ec-bad'; p1.textContent = text; q('.ec-out').append(p1);
+      const sing = E.realRoots(A, B); view = autoView(); void sing; q('.ec-trace').textContent = ''; csvRows = []; return;
+    }
+    const rts = E.realRoots(A, B);
+    P.x = snapX(P.x); Qp.x = snapX(Qp.x);
+    if (sameQ) { Qp.x = P.x; Qp.s = P.s; }
+    view = autoView(rts);
+    const p1 = ptOf(P), q1 = ptOf(Qp);
+    if (!p1 || !q1) { q('.ec-out').textContent = 'Tap on the curve to place P and Q.'; return; }
+    const r = E.addReal(A, p1, q1);
+    const out = q('.ec-out'); out.innerHTML = '';
+    const li = (t: string) => { const e = document.createElement('p'); e.textContent = t; out.append(e); };
+    li(`P = (${fmt(p1[0], 6)}, ${fmt(p1[1], 6)})   Q = (${fmt(q1[0], 6)}, ${fmt(q1[1], 6)})`);
+    if (r.kind === 'vertical') li('Q = −P: the line through them is vertical, it meets the curve nowhere else, so P + Q = O, the point at infinity (the identity).');
+    else {
+      li(r.kind === 'tangent' ? `Tangent at P: slope λ = (3x² + a) / 2y = ${fmt(r.slope, 8)}.` : `Chord through P and Q: slope λ = (y_Q − y_P) / (x_Q − x_P) = ${fmt(r.slope, 8)}.`);
+      li(`Third meeting point of the line with the curve: (${fmt(r.third![0], 8)}, ${fmt(r.third![1], 8)}). Reflect it in the x-axis:`);
+      li(`P + Q = (${fmt(r.R![0], 10)}, ${fmt(r.R![1], 10)})   (x₃ = λ² − x_P − x_Q, y₃ = λ(x_P − x₃) − y_P)`);
+      li(`On the curve? ${E.onCurve(A, B, r.R, 1e-7) ? 'yes' : 'no (rounding)'}`);
+    }
+    text = out.innerText ?? out.textContent ?? '';
+    q('.ec-trace').textContent = 'Tap the picture to move the chosen point. With the three steps you can see the line, its third crossing, and the reflection that gives P + Q.';
+    csvRows = [['point', 'x', 'y'], ['P', p1[0], p1[1]], ['Q', q1[0], q1[1]], ['P+Q', r.R ? r.R[0] : 'O', r.R ? r.R[1] : 'O']];
+  }
+  function autoView(rts: number[] = E.realRoots(A, B)) {
+    const lo = Math.min(...rts, 0) - 1.2, hi = Math.max(Math.max(...rts) + 2.4, lo + 4);
+    const ratio = H / W, ys = (hi - lo) * ratio;
+    return { xa: lo, xb: hi, ya: -ys / 2, yb: ys / 2 };
+  }
+
+  // ---------- F_p ----------
+  function doFp() {
+    const out = q('.ec-out'); out.innerHTML = ''; q('.ec-trace').textContent = '';
+    const info = E.analyseFp(A, B, p); fpInfo = info; fpPts = info.points;
+    const h = info.hasse;
+    const add = (t: string, bad = false) => { const e = document.createElement('p'); e.textContent = t; if (bad) e.className = 'ec-bad'; out.append(e); return e; };
+    add(`#E(F_${p}) = ${info.N} points (the ${info.N - 1} grid points plus O at infinity).`.replace(`${info.N - 1} grid points`, `${info.N - 1} points you can see`));
+    add(`Hasse bound: |p + 1 − #E| = ${Math.abs(h.trace)} ≤ 2√p = ${fmt(h.bound, 4)}, so #E must lie between ${h.low} and ${h.high}. Trace of Frobenius t = ${h.trace}. ${h.ok ? 'Check passed.' : 'FAILED (the curve is singular).'}`);
+    if (info.singular) add(`Singular mod ${p} (Δ ≡ 0): this count includes the singular point and is not the order of a group.`, true);
+    else {
+      if (info.N === p) add(`#E = p: an "anomalous" curve. Its discrete logarithm is easy (Smart's attack), so it is avoided in cryptography.`, true);
+      if (info.orders) {
+        add(`Group structure: ${info.structure}.`);
+        const rows = [...info.orders.entries()].sort((x, y) => x[0] - y[0]);
+        const t = document.createElement('div'); t.className = 'ec-sc';
+        t.innerHTML = '<table><thead><tr><th>order of point</th>' + rows.map((r) => `<th>${r[0]}</th>`).join('') + '</tr></thead><tbody><tr><th>how many</th>' + rows.map((r) => `<td>${r[1]}</td>`).join('') + '</tbody></table>';
+        out.append(t);
+        const gs = q<HTMLSelectElement>('.ec-g'); const keep = gs.value;
+        gs.replaceChildren(...fpPts.slice(0, 400).map((pt) => new Option(`(${pt[0]}, ${pt[1]})  order ${E.pointOrder(A, p, pt, info.N)}`, pt.join(','))));
+        if (keep && [...gs.options].some((o) => o.value === keep)) gs.value = keep;
+        const [gx, gy] = gs.value.split(',').map(Number); gSel = gs.value ? [gx, gy] : null;
+        if (gSel) {
+          const k = Math.max(1, Math.min(60, Math.floor(Number(q<HTMLInputElement>('.ec-k').value)) || 6));
+          const ms: string[] = [];
+          for (let i = 1; i <= Math.min(k, info.N); i++) ms.push(`${i}G = ${fp(E.mulFp(A, p, i, gSel))}`);
+          add(ms.join('   '));
+        }
+      } else add(p > 3000 ? 'p is too large to list every point here; only the count is shown.' : '');
+    }
+    text = out.innerText ?? out.textContent ?? '';
+    csvRows = [['x', 'y'], ...fpPts.map((pt) => [pt[0], pt[1]])];
+  }
+  // ---------- key exchange ----------
+  function doDh() {
+    const out = q('.ec-out'); out.innerHTML = '';
+    const add = (t: string, bad = false) => { const e = document.createElement('p'); e.textContent = t; if (bad) e.className = 'ec-bad'; out.append(e); };
+    const info = E.analyseFp(A, B, p, true); fpInfo = info; fpPts = info.points;
+    if (info.singular) { add(`Singular mod ${p}: not a group. Pick another a, b or p.`, true); dh = null; text = ''; return; }
+    const gs = q<HTMLSelectElement>('.ec-g2'); const keep = gs.value;
+    gs.replaceChildren(...fpPts.slice(0, 400).map((pt) => new Option(`(${pt[0]}, ${pt[1]})  order ${E.pointOrder(A, p, pt, info.N)}`, pt.join(','))));
+    if (keep && [...gs.options].some((o) => o.value === keep)) gs.value = keep; else if ([...gs.options].some((o) => o.value === '5,1')) gs.value = '5,1';
+    if (!gs.value) { add('This curve has no points to use as a base point.', true); dh = null; return; }
+    const [gx, gy] = gs.value.split(',').map(Number); dhG = [gx, gy];
+    const s = Math.floor(Number(q<HTMLInputElement>('.ec-s').value)), t = Math.floor(Number(q<HTMLInputElement>('.ec-t').value));
+    if (!(s >= 1) || !(t >= 1) || s > 1e9 || t > 1e9) { add('Secrets s and t must be whole numbers from 1 up.', true); dh = null; return; }
+    dh = E.ecdh(A, p, dhG, info.N, s, t);
+    add(`Group has ${info.N} points (${info.structure}). G = ${fp(dhG)} has order n = ${dh.n}.`);
+    add(`Alice sends A = sG = ${s}G = ${fp(dh.A)}. Bob sends B = tG = ${t}G = ${fp(dh.B)}.`);
+    add(`Alice computes sB = ${fp(dh.shared1)}. Bob computes tA = ${fp(dh.shared2)}. ${dh.match ? 'They agree: the shared secret is that point (it equals stG).' : 'They differ: something is wrong.'}`);
+    if (dh.recovered) add(`An eavesdropper who sees only G and A finds s by trying 1G, 2G, 3G, … : ${dh.recovered} after ${dh.steps} steps. Real curves have about 2²⁵⁶ points, so this takes longer than the age of the universe; this one is a toy.`, dh.n < 100);
+    if (dh.n < 8) add(`G has a tiny order (${dh.n}), so only ${dh.n} different shared secrets are possible: a weak choice of G.`, true);
+    if (info.N === p) add('Anomalous curve (#E = p): weak even if p were huge.', true);
+    text = out.innerText ?? out.textContent ?? '';
+    csvRows = [['k', 'kG x', 'kG y']];
+    let R: E.FPt = null; for (let i = 1; i <= dh.n; i++) { R = E.addFp(A, p, R, dhG); csvRows.push(R ? [i, R[0], R[1]] : [i, 'O', 'O']); }
+  }
+  // ---------- rational ----------
+  let tors: E.Torsion | null = null;
+  function doRat() {
+    const out = q('.ec-out'); out.innerHTML = '';
+    const add = (t: string, bad = false) => { const e = document.createElement('p'); e.textContent = t; if (bad) e.className = 'ec-bad'; out.append(e); };
+    if (E.isSingular(A, B)) { add('Singular curve: no group, no torsion.', true); tors = null; text = ''; view = autoView(); return; }
+    tors = E.torsion(A, B);
+    view = autoView();
+    add(`Nagell–Lutz: a torsion point has whole-number coordinates, and y = 0 or y² divides D = 4a³ + 27b² = ${tors.D}.`);
+    add(`Whole-number points passing that test: ${tors.candidates}. Of these, those that return to O within 12 doublings are torsion (Mazur's theorem: the order is never above 12).`);
+    add(`Torsion group of E(ℚ): ${tors.group}, ${tors.order} points including O.`);
+    if (tors.points.length) {
+      const t = document.createElement('div'); t.className = 'ec-sc';
+      t.innerHTML = '<table><thead><tr><th>x</th><th>y</th><th>order</th></tr></thead><tbody>' + tors.points.map((r) => `<tr><td>${r.x}</td><td>${r.y}</td><td>${r.order}</td></tr>`).join('') + '</tbody></table>';
+      out.append(t);
+    }
+    const others = E.integerPoints(A, B, 100).filter(([x, y]) => !tors!.points.some((t2) => t2.x === x && t2.y === y));
+    if (others.length) add(`Other whole-number points with |x| ≤ 100 (not torsion, so they have infinite order and generate a free part): ${others.slice(0, 12).map((o) => `(${o[0]}, ${o[1]})`).join(', ')}${others.length > 12 ? ', …' : ''}.`);
+    if (tors.note) add(tors.note, true);
+    text = out.innerText ?? out.textContent ?? '';
+    csvRows = [['x', 'y', 'order'], ...tors.points.map((r) => [r.x, r.y, r.order])];
+  }
+
+  // ---------- painting ----------
+  function sizeCanvas(square: boolean) {
+    W = Math.max(240, Math.round(cv.clientWidth || 600)); H = square ? W : Math.round(W * 0.75);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W} / ${H}`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+  }
+  function paint(target?: CanvasRenderingContext2D, w = 0, h = 0) {
+    const pal = pagePalette();
+    const ctx = target ?? sizeCanvas(mode === 'fp' || mode === 'dh');
+    const cw = target ? w : W, ch = target ? h : H;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, cw, ch);
+    if (mode === 'real' || mode === 'rat') {
+      if (target) view = autoViewFor(cw, ch); else if (view.yb - view.ya !== (view.xb - view.xa) * (ch / cw)) view = autoViewFor(cw, ch);
+      drawReal(ctx, cw, ch, pal);
+    } else drawFp(ctx, cw, ch, pal);
+    cv.setAttribute('aria-label', mode === 'fp' || mode === 'dh' ? `Points of y² = x³ + ${A}x + ${B} over F_${p}` : `Graph of y² = x³ + ${A}x + ${B}`);
+  }
+  function autoViewFor(w: number, h: number) { const v = E.isSingular(A, B) ? autoViewSing() : autoView(); const ys = (v.xb - v.xa) * (h / w); return { xa: v.xa, xb: v.xb, ya: -ys / 2, yb: ys / 2 }; }
+  function autoViewSing() { const r = E.realRoots(A, B); const lo = Math.min(...r, 0) - 1.5, hi = Math.max(...r) + 2.5; return { xa: lo, xb: hi, ya: -1, yb: 1 }; }
+  function drawReal(ctx: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) {
+    const X = (x: number) => ((x - view.xa) / (view.xb - view.xa)) * w, Y = (y: number) => h / 2 - (y / (view.yb - view.ya)) * h - 0;
+    const Yv = (y: number) => h - ((y - view.ya) / (view.yb - view.ya)) * h;
+    void Y;
+    const xt = niceTicks(view.xa, view.xb, Math.max(4, Math.round(w / 70))), yt = niceTicks(view.ya, view.yb, Math.max(4, Math.round(h / 70)));
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); for (const v of xt) { ctx.moveTo(X(v), 0); ctx.lineTo(X(v), h); } for (const v of yt) { ctx.moveTo(0, Yv(v)); ctx.lineTo(w, Yv(v)); } ctx.stroke();
+    ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), h); ctx.moveTo(0, Yv(0)); ctx.lineTo(w, Yv(0)); ctx.stroke();
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const xs = xt.length > 1 ? xt[1] - xt[0] : 1, ys = yt.length > 1 ? yt[1] - yt[0] : 1;
+    for (const v of xt) if (Math.abs(v) > xs * 1e-6) ctx.fillText(tickLabel(v, xs), X(v), Math.min(h - 14, Yv(0) + 3));
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; for (const v of yt) if (Math.abs(v) > ys * 1e-6) ctx.fillText(tickLabel(v, ys), Math.min(w - 30, X(0) + 4), Yv(v));
+    // the curve: sample x densely, clustered at the roots
+    const rts = E.realRoots(A, B), xsamp: number[] = [];
+    const N = 1400; for (let i = 0; i <= N; i++) xsamp.push(view.xa + ((view.xb - view.xa) * i) / N);
+    for (const r of rts) for (let k = 1; k <= 60; k++) { const d = (k / 60) ** 3 * 0.15; xsamp.push(r + d, r - d); }
+    xsamp.push(...rts); xsamp.sort((u, v) => u - v);
+    ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.strokeStyle = pal.ink;
+    for (const sgn of [1, -1]) {
+      ctx.beginPath(); let pen = false;
+      for (const x of xsamp) { const f = E.rhs(A, B, x); if (!(f >= -1e-12)) { pen = false; continue; } const y = Math.sqrt(Math.max(0, f)) * sgn; if (pen) ctx.lineTo(X(x), Yv(y)); else ctx.moveTo(X(x), Yv(y)); pen = true; }
+      ctx.stroke();
+    }
+    if (E.isSingular(A, B)) { const sp: [number, number] = A === 0 ? [0, 0] : [-3 * B / (2 * A), 0]; ctx.fillStyle = pal.bad; ctx.beginPath(); ctx.arc(X(sp[0]), Yv(0), 6, 0, 7); ctx.fill(); ctx.fillStyle = pal.bad; ctx.textAlign = 'left'; ctx.fillText(A === 0 ? 'cusp' : 'node', X(sp[0]) + 9, Yv(0) - 10); return; }
+    const dot = (pt: E.RPt, col: string, lab: string, ring = false) => { if (!pt) return; const x = X(pt[0]), y = Yv(pt[1]); ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); if (ring) { ctx.fillStyle = pal.bg; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); } ctx.fillStyle = col; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(lab, x + 8, y - 6); };
+    if (mode === 'rat') { if (tors) for (const t of tors.points) dot([t.x, t.y], pal.accent, ''); return; }
+    const p1 = ptOf(P), q1 = ptOf(Qp); if (!p1 || !q1) return;
+    const r = E.addReal(A, p1, q1);
+    if (step >= 1 && r.kind !== 'identity') {
+      ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.setLineDash([7, 5]); ctx.beginPath();
+      if (r.kind === 'vertical') { ctx.moveTo(X(p1[0]), 0); ctx.lineTo(X(p1[0]), h); }
+      else { const m = r.slope; ctx.moveTo(0, Yv(p1[1] + m * (view.xa - p1[0]))); ctx.lineTo(w, Yv(p1[1] + m * (view.xb - p1[0]))); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (step >= 2 && r.third) dot(r.third, pal.accent2, '−(P+Q)', true);
+    if (step >= 3) { if (r.third && r.R) { ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(X(r.third[0]), Yv(r.third[1])); ctx.lineTo(X(r.R[0]), Yv(r.R[1])); ctx.stroke(); ctx.setLineDash([]); } dot(r.R, pal.accent, r.R ? 'P+Q' : '');
+      if (!r.R) { ctx.fillStyle = pal.accent; ctx.font = '600 14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('P + Q = O (point at infinity, off the top)', w / 2, 6); } }
+    dot(p1, pal.ink, 'P'); dot(q1, pal.ink, sameQ ? 'Q=P' : 'Q');
+  }
+  function drawFp(ctx: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) {
+    if (!fpInfo || fpInfo.singular && !fpPts.length) { return; }
+    const m = 28, side = Math.min(w, h) - m - 8, cell = side / p;
+    const X = (x: number) => m + (x + 0.5) * cell, Y = (y: number) => 8 + side - (y + 0.5) * cell;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    if (p <= 60) { ctx.beginPath(); for (let i = 0; i < p; i++) { ctx.moveTo(X(i), 8); ctx.lineTo(X(i), 8 + side); ctx.moveTo(m, Y(i)); ctx.lineTo(m + side, Y(i)); } ctx.stroke(); }
+    ctx.strokeStyle = pal.muted; ctx.strokeRect(m, 8, side, side);
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const step2 = p <= 30 ? 1 : p <= 60 ? 5 : Math.ceil(p / 6 / 10) * 10;
+    for (let i = 0; i < p; i += step2) { ctx.fillText(String(i), X(i), 8 + side + 3); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(String(i), m - 4, Y(i)); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; }
+    const rad = Math.max(1.6, Math.min(6, cell * 0.38));
+    ctx.fillStyle = pal.ink; for (const pt of fpPts) { ctx.beginPath(); ctx.arc(X(pt[0]), Y(pt[1]), rad, 0, 7); ctx.fill(); }
+    const g = mode === 'dh' ? dhG : gSel;
+    if (g && fpInfo && !fpInfo.singular) {
+      const lim = mode === 'dh' && dh ? dh.n : Math.min(fpInfo.N, Math.max(1, Math.floor(Number(q<HTMLInputElement>('.ec-k').value)) || 6));
+      let R: E.FPt = null; const seq: E.FPt[] = [];
+      for (let i = 1; i <= lim; i++) { R = E.addFp(A, p, R, g); seq.push(R); }
+      ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.2; ctx.beginPath(); let started = false;
+      seq.forEach((s) => { if (!s) return; if (!started) { ctx.moveTo(X(s[0]), Y(s[1])); started = true; } else ctx.lineTo(X(s[0]), Y(s[1])); }); if (mode === 'fp') ctx.stroke();
+      ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      if (mode === 'fp') seq.forEach((s, i) => { if (!s) return; ctx.beginPath(); ctx.arc(X(s[0]), Y(s[1]), rad + 2, 0, 7); ctx.fillStyle = pal.accent; ctx.fill(); if (cell > 9 && (mode === 'fp' ? true : false)) { ctx.fillStyle = pal.ink; ctx.fillText(String(i + 1), X(s[0]) + rad + 2, Y(s[1]) - 2); } });
+      if (mode === 'dh' && dh) {
+        const lab = (pt: E.FPt, t: string, col: string) => { if (!pt) return; ctx.beginPath(); ctx.arc(X(pt[0]), Y(pt[1]), rad + 4, 0, 7); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = col; ctx.fillText(t, X(pt[0]) + rad + 5, Y(pt[1]) - 3); };
+        lab(g, 'G', pal.ink); lab(dh.A, 'A', pal.accent2); lab(dh.B, 'B', pal.bad); lab(dh.shared1, 'secret', pal.accent);
+      }
+    }
+  }
+
+  // ---------- events ----------
+  sel.addEventListener('change', () => loadExample(sel.value, false));
+  root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.matches('.ec-a,.ec-b,.ec-p,.ec-s,.ec-t,.ec-k')) recompute(); });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.matches('.ec-g,.ec-g2')) recompute(); });
+  q('.ec-mp').addEventListener('click', () => { move = 'P'; q('.ec-mp').setAttribute('aria-pressed', 'true'); q('.ec-mq').setAttribute('aria-pressed', 'false'); });
+  q('.ec-mq').addEventListener('click', () => { move = 'Q'; q('.ec-mq').setAttribute('aria-pressed', 'true'); q('.ec-mp').setAttribute('aria-pressed', 'false'); sameQ = false; });
+  q('.ec-flipp').addEventListener('click', () => { P.s = (P.s * -1) as 1 | -1; recompute(); });
+  q('.ec-flipq').addEventListener('click', () => { Qp.s = (Qp.s * -1) as 1 | -1; sameQ = false; recompute(); });
+  q('.ec-same').addEventListener('click', () => { sameQ = !sameQ; q('.ec-same').textContent = sameQ ? 'Q is separate again' : 'Q = P (tangent)'; recompute(); });
+  root.querySelectorAll<HTMLElement>('[data-s]').forEach((b) => b.addEventListener('click', () => setStep(Number(b.dataset.s))));
+  function setStep(n: number) { step = n; root.querySelectorAll<HTMLElement>('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.s) === n))); paint(); }
+  let timer = 0;
+  q('.ec-play').addEventListener('click', () => {
+    clearInterval(timer); let s = 0; setStep(0);
+    timer = window.setInterval(() => { s++; if (s > 3) { clearInterval(timer); return; } setStep(s); }, 1100);
+  });
+  cv.addEventListener('pointerdown', (e) => {
+    if (mode !== 'real') return;
+    const r = cv.getBoundingClientRect(), x = view.xa + ((e.clientX - r.left) / r.width) * (view.xb - view.xa), y = view.yb - ((e.clientY - r.top) / r.height) * (view.yb - view.ya);
+    const s = (y >= 0 ? 1 : -1) as 1 | -1, xx = snapX(x);
+    if (move === 'P') { P = { x: xx, s }; if (sameQ) Qp = { ...P }; } else { Qp = { x: xx, s }; sameQ = false; q('.ec-same').textContent = 'Q = P (tangent)'; }
+    recompute();
+  });
+  q('.ec-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), w = 1200, h = mode === 'fp' || mode === 'dh' ? 1200 : 900; c.width = w; c.height = h + 70;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h + 70);
+    x.save(); x.translate(0, 70);
+    const keep = view; if (mode === 'real' || mode === 'rat') view = autoViewFor(w, h);
+    const palBak = pagePalette; void palBak; paint(x, w, h); view = keep; x.restore();
+    x.fillStyle = '#000'; x.font = '600 28px system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.fillText(`y² = x³ + ${A}x + ${B}${mode === 'fp' || mode === 'dh' ? ' over F_' + p : ''}   (fibub.com)`, 14, 36);
+    c.toBlob((b) => { if (b) save(b, 'elliptic-curve.png', 'image/png'); });
+  });
+  q('.ec-csv').addEventListener('click', () => { if (csvRows.length) save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'elliptic-curve.csv', 'text/csv'); });
+  q('.ec-copy').addEventListener('click', async () => { const b = q('.ec-copy'); try { await navigator.clipboard.writeText(text || q('.ec-inv').textContent || ''); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== W) paint(); }).observe(cv);
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  loadExample('j1728', false); loadExample('one', false);
+</script>
