@@ -17,7 +17,9 @@ import cr_noncompete from './_rc/cr-noncompete.js';
 import cr_gene_drives from './_rc/cr-gene-drives.js';
 import cr_naming_rights from './_rc/cr-naming-rights.js';
 import cr_ruin_reconstruction from './_rc/cr-ruin-reconstruction.js';
-const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions, cr_bench_trials, cr_tourism_caps, cr_plea_bargaining, cr_cloud_seeding, cr_noncompete, cr_gene_drives, cr_naming_rights, cr_ruin_reconstruction]; // more original passages, one per file in _rc/
+import cr_sentencing_guidelines from './_rc/cr-sentencing-guidelines.js';
+import cr_dictionaries from './_rc/cr-dictionaries.js';
+const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions, cr_bench_trials, cr_tourism_caps, cr_plea_bargaining, cr_cloud_seeding, cr_noncompete, cr_gene_drives, cr_naming_rights, cr_ruin_reconstruction, cr_sentencing_guidelines, cr_dictionaries]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
