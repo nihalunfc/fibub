@@ -41,6 +41,7 @@ import Downloads from '../../components/Downloads.astro';
 
 <script>
   import { SENSORS } from '../../lib/astro/optics';
+  import { cropFactor, ruleOfThumb, npfSeconds, fieldOfView, trailArc, trailMinutes, trailSequence } from '../../lib/sci/startrail';
   import { wireDownloads, paint, type Figure, type Section } from '../../lib/report';
 
   const root = document.querySelector<HTMLElement>('.st')!;
@@ -63,42 +64,40 @@ import Downloads from '../../components/Downloads.astro';
     return d;
   }));
   const secs = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${s < 10 ? s.toFixed(1) : Math.round(s)} s`);
-  const npf = (N: number, p: number, f: number, dec: number) => (35 * N + 30 * p) / f / Math.max(0.05, Math.cos((Math.min(89.9, Math.abs(dec)) * Math.PI) / 180));
 
   let eFacts: [string, string][] = [], tFacts: [string, string][] = [], table: string[][] = [], fig: Figure | null = null;
   function calc() {
     const w = v('.s-w'), h = v('.s-h'), p = v('.s-px'), f = v('.s-fl'), N = v('.s-n'), dec = v('.s-dec');
     if ([w, h, p, f, N].some((x) => !(x > 0))) return;
-    const crop = 43.27 / Math.hypot(w, h);
-    const r500 = 500 / (f * crop), r300 = 300 / (f * crop);
-    const n = npf(N, p, f, Number.isFinite(dec) ? dec : 0);
+    const crop = cropFactor(w, h);
+    const r500 = ruleOfThumb(500, f, crop), r300 = ruleOfThumb(300, f, crop);
+    const n = npfSeconds(N, p, f, Number.isFinite(dec) ? dec : 0);
     const rows: [string, string, string?][] = [
       ['NPF rule (sharp stars)', secs(n), `at declination ${Number.isFinite(dec) ? dec : 0}°; best for today's high-resolution sensors`],
       ['500 rule (old rule of thumb)', secs(r500), 'stars look sharp on a phone screen, trailed when zoomed in'],
       ['300 rule (stricter)', secs(r300), 'a quick check for high-resolution cameras'],
       ['Crop factor', `${crop.toFixed(2)}×`, `${(f * crop).toFixed(0)} mm full-frame equivalent`],
-      ['Field of view', `${((2 * Math.atan(w / 2 / f) * 180) / Math.PI).toFixed(1)}° × ${((2 * Math.atan(h / 2 / f) * 180) / Math.PI).toFixed(1)}°`],
+      ['Field of view', `${fieldOfView(w, h, f).wide.toFixed(1)}° × ${fieldOfView(w, h, f).high.toFixed(1)}°`],
     ];
     fill(q('.s-out'), rows); eFacts = rows.map(([k, a, s]) => [k, s ? `${a} (${s})` : a]);
     const decs = [0, 20, 40, 60, 75, 85];
-    table = decs.map((d) => [`${d}°`, secs(npf(N, p, f, d)), d === 0 ? 'Orion, the ecliptic' : d === 20 ? 'Pleiades area' : d === 40 ? 'Cygnus, Andromeda' : d === 60 ? 'Cassiopeia' : d === 75 ? 'Little Dipper' : 'Near the pole star']);
+    table = decs.map((d) => [`${d}°`, secs(npfSeconds(N, p, f, d)), d === 0 ? 'Orion, the ecliptic' : d === 20 ? 'Pleiades area' : d === 40 ? 'Cygnus, Andromeda' : d === 60 ? 'Cassiopeia' : d === 75 ? 'Little Dipper' : 'Near the pole star']);
     const tb = q<HTMLTableElement>('.s-tab'); tb.innerHTML = '<thead><tr><th>Declination</th><th class="r">NPF limit</th><th>Area of sky</th></tr></thead>';
     const body = tb.createTBody(); for (const r of table) { const tr = body.insertRow(); r.forEach((x, i) => { const c = tr.insertCell(); c.textContent = x; if (i === 1) c.className = 'r'; }); }
 
     // Star trails: the sky turns 15° an hour (360° in a sidereal day of 23 h 56 m).
     const sub = v('.t-sub'), gap = Math.max(0, v('.t-gap') || 0), mb = v('.t-mb');
     let minutes = v('.t-min'), arc = v('.t-arc');
-    const rate = 360 / (23.9345 * 60); // degrees per minute
-    if (document.activeElement === q('.t-min') && minutes > 0) { arc = minutes * rate; q<HTMLInputElement>('.t-arc').value = arc.toFixed(1); }
-    else if (arc > 0) { minutes = arc / rate; q<HTMLInputElement>('.t-min').value = String(Math.round(minutes)); }
+    if (document.activeElement === q('.t-min') && minutes > 0) { arc = trailArc(minutes); q<HTMLInputElement>('.t-arc').value = arc.toFixed(1); }
+    else if (arc > 0) { minutes = trailMinutes(arc); q<HTMLInputElement>('.t-min').value = String(Math.round(minutes)); }
     if (!(minutes > 0 && sub > 0)) return;
-    const frames = Math.ceil((minutes * 60) / (sub + gap));
+    const seq = trailSequence(minutes, sub, gap, mb > 0 ? mb : 0), frames = seq.frames;
     const trows: [string, string, string?][] = [
       ['Total time', minutes >= 60 ? `${Math.floor(minutes / 60)} h ${Math.round(minutes % 60)} min` : `${Math.round(minutes)} min`],
       ['Arc around the pole', `${arc.toFixed(1)}°`, 'the same for every star'],
       ['Frames to shoot', `${frames}`, `${sub} s each, ${gap} s gap; set your intervalometer to ${frames}`],
-      ['Space needed', mb > 0 ? `${((frames * mb) / 1024).toFixed(1)} GB` : '-', mb > 0 ? `${mb} MB per frame` : ''],
-      ['Gaps in the trails', gap > 2 ? 'Visible' : 'Hidden', gap > 2 ? 'keep the gap at 1 to 2 s for smooth lines' : 'gaps of 1 to 2 s blend away when stacked'],
+      ['Space needed', seq.gigabytes !== null ? `${seq.gigabytes.toFixed(1)} GB` : '-', mb > 0 ? `${mb} MB per frame` : ''],
+      ['Gaps in the trails', seq.gapsVisible ? 'Visible' : 'Hidden', gap > 2 ? 'keep the gap at 1 to 2 s for smooth lines' : 'gaps of 1 to 2 s blend away when stacked'],
     ];
     fill(q('.t-out'), trows); tFacts = trows.map(([k, a, s]) => [k, s ? `${a} (${s})` : a]);
     fig = trailFigure(arc);
