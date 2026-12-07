@@ -1,0 +1,21 @@
+---
+// #T1322 Schrödinger 2D
+---
+<div class="tool-ui s2">
+  <label>TODO input <input class="s2-in" type="number" value="1" step="any" /></label>
+  <p class="s2-out" aria-live="polite"></p>
+</div>
+
+<style is:inline>
+  .s2 { display: grid; gap: .75rem; }
+</style>
+
+<script>
+  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  const root = document.querySelector('.s2') as HTMLElement;
+  const input = root.querySelector('.s2-in') as HTMLInputElement;
+  const out = root.querySelector('.s2-out') as HTMLElement;
+  const update = () => { out.textContent = 'TODO result for ' + input.value; };
+  input.addEventListener('input', update);
+  update();
+</script>

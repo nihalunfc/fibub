@@ -12,7 +12,7 @@ order: 7
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [counting-statistics, gamma-shielding, calibration-curve, plot-maker, decay-chain, spectrometer-calibration, curve-fitter, uncertainty-calculator]
+related: [counting-statistics, gamma-shielding, calibration-curve, plot-maker, decay-chain, spectrometer-calibration, curve-fitter, uncertainty-calculator, invariant-mass]
 sources:
   - "Weighted non-linear least squares (Levenberg-Marquardt) with Poisson weights, Gaussian peak area A σ √(2π) and FWHM = 2√(2 ln 2) σ: standard results, for example Knoll, G. F., Radiation Detection and Measurement, and Bevington and Robinson, Data Reduction and Error Analysis for the Physical Sciences."
   - "Checked against SciPy curve_fit (absolute Poisson sigma) on the same spectrum and NumPy polyfit for the calibration, in tests written for this page."
