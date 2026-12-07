@@ -44,7 +44,7 @@ You get the flux, instrumental magnitude, signal-to-noise ratio from the CCD equ
 
 - **Aperture radius, sky ring**: the circle that collects the star's light and the ring that measures the sky. Sizes are in pixels or in units of the star's FWHM.
 - **Gain, read noise, dark current, exposure**: used by the CCD equation for the errors. Filled from the header when it has GAIN, RDNOISE and EXPTIME.
-- **Zero point**: the magnitude is zero point minus 2.5 log10(flux per second).
+- **Zero point**: the magnitude is zero point minus 2.5 log10(flux per second), where the flux is in the units of your image (usually ADU). Papers that define an instrumental magnitude from electrons per second (for example m = 25 - 2.5 log10(g F / t)) give a value 2.5 log10(g) lower; add that to your zero point, or give the zero point for ADU.
 - **Saturation**: a peak at or above this level is flagged; above 85 percent a warning of nonlinearity is shown.
 - **Re-centre each star**: a Gaussian-windowed centre of mass above the sky, repeated until it settles.
 - **Follow pointing shifts**: finds the offset between frames from the star pattern, so stars are found even when the telescope drifts several pixels.
