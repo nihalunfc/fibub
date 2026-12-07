@@ -1,0 +1,250 @@
+---
+// #T1332 Quaternion fractals: 3D slices of 4D Julia sets, the Mandelbulb, and a quaternion calculator.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax qj">
+  <div class="ax-card">
+    <div class="ax-row">
+      <label class="qj-exl">Example <select class="qj-ex" aria-label="Example">
+        <optgroup label="Quaternion Julia sets (q → q² + c)">
+          <option value="j1" selected>Classic: c = −0.2 + 0.8i</option>
+          <option value="j2">A coral: c = −0.125 − 0.256i + 0.847j + 0.0895k</option>
+          <option value="j3">Smooth ball: c = 0</option>
+          <option value="j4">Basilica in 4D: c = −1</option>
+        </optgroup>
+        <optgroup label="Mandelbulb and Mandelbrot">
+          <option value="b8">Mandelbulb, power 8</option>
+          <option value="b2">Power 2: the smooth cousin</option>
+          <option value="b4">Power 4</option>
+          <option value="m1">Quaternion Mandelbrot (3D slice)</option>
+        </optgroup>
+        <optgroup label="Broken or strange">
+          <option value="x1">Fatou dust: c far away, the set falls apart</option>
+          <option value="x2">Too few iterations: a fake blobby edge</option>
+          <option value="x3">Slice that misses the set</option>
+          <option value="x4">Why the Mandelbulb is not a true 3D Mandelbrot</option>
+        </optgroup>
+      </select></label>
+    </div>
+    <p class="ax-help qj-note" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-seg" role="group" aria-label="Which fractal">
+      <button type="button" data-k="julia" aria-pressed="true">Quaternion Julia</button>
+      <button type="button" data-k="bulb" aria-pressed="false">Mandelbulb</button>
+      <button type="button" data-k="mandel" aria-pressed="false">Quaternion Mandelbrot</button>
+    </div>
+    <div class="qj-views">
+      <figure class="qj-fig"><canvas class="qj-cv" role="img" aria-label="Ray-marched fractal"></canvas>
+        <figcaption class="qj-st ax-help" aria-live="polite">Drawing…</figcaption></figure>
+    </div>
+    <p class="ax-help">Drag to turn the fractal, pinch or use + and − to zoom. A rough picture appears first and sharpens by itself. The 3D picture is a slice: the fourth number is held fixed.</p>
+    <div class="ax-row qj-nav">
+      <div class="ax-seg"><button type="button" class="qj-zin" aria-label="Zoom in">+</button><button type="button" class="qj-zout" aria-label="Zoom out">−</button></div>
+      <label class="ax-check"><input type="checkbox" class="qj-cut" checked /> Cut it open</label>
+      <button type="button" class="btn secondary small qj-png">Download PNG</button>
+    </div>
+    <div class="qj-params"></div>
+  </div>
+
+  <div class="ax-card qj-flat" >
+    <h2>A flat cut for comparison</h2>
+    <p class="ax-help">The plane through the 4D set with the j and k parts fixed (the first slider below sets z = the k part). This is the old escape-time picture: points are coloured by how many steps it takes to fly away; black never escapes.</p>
+    <canvas class="qj-flatcv" width="240" height="240" role="img" aria-label="Flat cut of the Julia set"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Quaternion calculator</h2>
+    <p class="ax-help">A quaternion is a + b i + c j + d k with i² = j² = k² = ijk = −1. Multiplying them is not commutative: p·q and q·p are different.</p>
+    <div class="qj-calc">
+      <div class="qj-q" data-q="p"><b>p</b><input inputmode="decimal" value="1" aria-label="p real part" /><input inputmode="decimal" value="2" aria-label="p i part" /><input inputmode="decimal" value="0" aria-label="p j part" /><input inputmode="decimal" value="0" aria-label="p k part" /></div>
+      <div class="qj-q" data-q="q"><b>q</b><input inputmode="decimal" value="0" aria-label="q real part" /><input inputmode="decimal" value="0" aria-label="q i part" /><input inputmode="decimal" value="3" aria-label="q j part" /><input inputmode="decimal" value="1" aria-label="q k part" /></div>
+    </div>
+    <p class="ax-err qj-cerr" hidden></p>
+    <div class="ax-scroll"><table class="qj-ct"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .qj-exl { flex: 1 1 260px; max-width: 520px; }
+  .qj-note { min-height: 1.3em; color: var(--ink); margin: 8px 0 0; }
+  .qj-views { margin-top: 10px; }
+  .qj-fig { margin: 0; }
+  .qj-cv { display: block; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: grab; background: var(--bg); image-rendering: auto; }
+  .qj-st { text-align: center; margin: 6px 0 0; }
+  .qj-nav { margin-top: 6px; }
+  .qj-nav .ax-seg button { min-width: 44px; font-size: 18px; padding: 4px 12px; }
+  .qj-params { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); margin-top: 10px; }
+  .ax .qj-p { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 4em; gap: 8px; align-items: center; font-size: 15px; min-height: 40px; }
+  .qj-p b { font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
+  .qj-p input[type=range] { width: 100%; accent-color: var(--accent); }
+  .qj-p span { font-variant-numeric: tabular-nums; text-align: right; }
+  .qj-flatcv { display: block; width: 100%; max-width: 360px; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .qj-calc { display: grid; gap: 8px; }
+  .qj-q { display: grid; grid-template-columns: 1.4em repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center; }
+  .qj-q input { min-width: 0; font-variant-numeric: tabular-nums; }
+  .qj-ct th { text-align: left; white-space: nowrap; font-weight: 600; }
+  .qj-ct td { font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as QJ from '../../lib/sci/quaternion-julia';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.qj')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.qj-cv');
+  type Cfg = { kind: QJ.Kind; c: QJ.Q; slice: number; power: number; iter: number; yaw: number; pitch: number; zoom: number; cut: boolean; z0?: number };
+  type Ex = Partial<Cfg> & { note: string; broken?: boolean };
+  const EX: Record<string, Ex> = {
+    j1: { kind: 'julia', c: [-0.2, 0.8, 0, 0], slice: 0, iter: 14, note: 'A 3D slice (the real part fixed at 0) of the 4D Julia set of q → q² + c. A point is in the set if iterating q² + c never flies away. Cut open, it shows nested shells: because c only uses 1 and i, the set is a surface of revolution. Give c a j or k part (next example) and the symmetry breaks.' },
+    j2: { kind: 'julia', c: [-0.125, -0.256, 0.847, 0.0895], slice: 0, iter: 16, yaw: 0.9, note: 'A popular choice of c that gives a branching, coral-like solid. Change the four sliders: tiny changes of c reshape the whole set.' },
+    j3: { kind: 'julia', c: [0, 0, 0, 0], slice: 0, iter: 10, cut: false, note: 'With c = 0 the map q → q² keeps points inside the unit ball and sends every point outside it to infinity. The Julia set is the smooth unit 3-sphere: no fractal at all.' },
+    j4: { kind: 'julia', c: [-1, 0, 0, 0], slice: 0, iter: 18, note: 'For c = −1 the origin falls into the 2-cycle 0 → −1 → 0 (a "basilica"). The solid has the same blobs-on-blobs shape as the flat basilica, here in 3D slices of 4D.' },
+    b8: { kind: 'bulb', power: 8, iter: 9, slice: 0, cut: false, yaw: 0.5, pitch: 0.35, note: 'The Mandelbulb: repeat (x, y, z) → (x, y, z)⁸ + (x, y, z), where the power uses spherical angles (White and Nylander, 2009). It was invented to look like a 3D Mandelbrot. It is a nice picture, not a theorem: see the last example.' },
+    b2: { kind: 'bulb', power: 2, iter: 12, slice: 0, cut: false, yaw: 0.6, note: 'Power 2 gives a smooth, lumpy heart-shaped solid. Higher powers add more lobes and more detail.' },
+    b4: { kind: 'bulb', power: 4, iter: 10, slice: 0, cut: false, yaw: 0.6, note: 'Power 4: four-fold symmetry round the vertical axis, with cauliflower detail growing on every lobe.' },
+    m1: { kind: 'mandel', slice: 0, iter: 14, cut: true, yaw: 0.7, note: 'The quaternion Mandelbrot set: points c = (slice, x, y, z) for which q → q² + c started at 0 stays bounded. It is the 4D set that all the Julia sets are labelled by. The slice at 0 is cut open.' },
+    x1: { kind: 'julia', c: [0.8, 0.8, 0, 0], slice: 0, iter: 14, cut: false, broken: true, note: 'Broken: when c is far from the Mandelbrot set the Julia set is not one piece but a "dust" of infinitely many points (a Cantor set). The ray marcher steps over most of it, so you only see speckles at best. The maths is fine; pixels cannot show a set with no volume.' },
+    x2: { kind: 'julia', c: [-0.2, 0.8, 0, 0], slice: 0, iter: 3, broken: true, note: 'Broken: with only 3 iterations the test "has it escaped yet?" is too generous, so the shape is a blobby cloud far larger than the true set. More iterations tighten it to the real surface. Slide Iterations up and watch it shrink.' },
+    x3: { kind: 'julia', c: [-0.2, 0.8, 0, 0], slice: 1.6, iter: 14, broken: true, note: 'Broken: the 3D picture is one slice of a 4D set. At real part 1.6 the slice misses the set completely, so nothing is drawn. Move the first slider back toward 0 and the shape appears, like cutting a loaf at its crust.' },
+    x4: { kind: 'bulb', power: 8, iter: 9, slice: 0, cut: true, broken: true, yaw: 0.9, note: 'Broken as a claim, not as a picture: there is no 3D number system where you can add, multiply and divide like complex numbers (Frobenius, 1878: only 1, 2, 4 and 8 dimensions work, and 4 loses commutativity). The Mandelbulb copies the angle trick of z^n, so it is a fractal with no algebra behind it. Its power-8 section along the vertical axis does match the real map z → z⁸ + c.' },
+  };
+  const DEF: Cfg = { kind: 'julia', c: [-0.2, 0.8, 0, 0], slice: 0, power: 8, iter: 14, yaw: 0.6, pitch: 0.35, zoom: 1, cut: true };
+  let cfg: Cfg = { ...DEF };
+
+  // ---- parameter sliders ----
+  type Def = { id: string; label: string; min: number; max: number; step: number; get: () => number; set: (v: number) => void; show: (k: QJ.Kind) => boolean };
+  const defs: Def[] = [
+    { id: 'cw', label: 'c real', min: -1.5, max: 1.5, step: 0.005, get: () => cfg.c[0], set: (v) => { cfg.c = [v, cfg.c[1], cfg.c[2], cfg.c[3]]; }, show: (k) => k === 'julia' },
+    { id: 'cx', label: 'c  i', min: -1.5, max: 1.5, step: 0.005, get: () => cfg.c[1], set: (v) => { cfg.c = [cfg.c[0], v, cfg.c[2], cfg.c[3]]; }, show: (k) => k === 'julia' },
+    { id: 'cy', label: 'c  j', min: -1.5, max: 1.5, step: 0.005, get: () => cfg.c[2], set: (v) => { cfg.c = [cfg.c[0], cfg.c[1], v, cfg.c[3]]; }, show: (k) => k === 'julia' },
+    { id: 'cz', label: 'c  k', min: -1.5, max: 1.5, step: 0.005, get: () => cfg.c[3], set: (v) => { cfg.c = [cfg.c[0], cfg.c[1], cfg.c[2], v]; }, show: (k) => k === 'julia' },
+    { id: 'sl', label: 'Slice (real part)', min: -2, max: 2, step: 0.01, get: () => cfg.slice, set: (v) => { cfg.slice = v; }, show: (k) => k !== 'bulb' },
+    { id: 'pw', label: 'Power', min: 2, max: 12, step: 1, get: () => cfg.power, set: (v) => { cfg.power = v; }, show: (k) => k === 'bulb' },
+    { id: 'it', label: 'Iterations', min: 2, max: 30, step: 1, get: () => cfg.iter, set: (v) => { cfg.iter = v; }, show: () => true },
+  ];
+  const pbox = q('.qj-params');
+  const rows = defs.map((d) => {
+    const el = document.createElement('label'); el.className = 'qj-p';
+    el.innerHTML = `<b>${d.label}</b><input type="range" min="${d.min}" max="${d.max}" step="${d.step}" aria-label="${d.label}" /><span></span>`;
+    const r = el.querySelector('input')!, s = el.querySelector('span')!;
+    r.addEventListener('input', () => { d.set(Number(r.value)); s.textContent = String(Number(r.value)); startDraw(true); flat(); });
+    r.addEventListener('change', () => startDraw(false));
+    pbox.append(el); return { d, el, r, s };
+  });
+  function syncParams() { for (const { d, el, r, s } of rows) { el.hidden = !d.show(cfg.kind); r.value = String(d.get()); s.textContent = String(Math.round(d.get() * 1000) / 1000); } }
+
+  // ---- worker rendering in passes ----
+  let worker: Worker | null = null, jobId = 0, started = 0;
+  const pass = document.createElement('canvas');
+  let passW = 0, lastDone = 0;
+  const isDark = () => pagePalette().bg !== '#ffffff';
+  function ensureWorker() {
+    if (worker) return worker;
+    worker = new Worker(new URL('../../lib/sci/quaternion-julia-worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent) => {
+      const m = e.data; if (m.id !== jobId) return;
+      if (m.done) { onDone(m.ms); return; }
+      const w = passW;
+      const ctx = pass.getContext('2d')!; ctx.putImageData(new ImageData(m.data as Uint8ClampedArray<ArrayBuffer>, w, m.y1 - m.y0), 0, m.y0);
+      blit();
+    };
+    return worker;
+  }
+  function blit() {
+    const c = cv.getContext('2d')!;
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(pass, 0, 0, cv.width, cv.height);
+  }
+  let passes: number[] = [], pi = 0, timer = 0;
+  function startDraw(quick: boolean) {
+    clearTimeout(timer);
+    cv.width = cv.height = Math.max(200, Math.round((cv.clientWidth || 340)));
+    const fin = Math.min(cv.width, 320);
+    passes = quick ? [40] : [40, 96, fin];
+    if (quick) timer = window.setTimeout(() => startDraw(false), 350);
+    pi = 0; nextPass();
+  }
+  function nextPass() {
+    const w = passes[pi]; if (!w) return;
+    passW = w; pass.width = w; pass.height = w;
+    jobId++; started = performance.now();
+    q('.qj-st').textContent = `Drawing… (${w} × ${w} preview${pi === passes.length - 1 ? ', final' : ''})`;
+    ensureWorker().postMessage({ id: jobId, scene: { kind: cfg.kind, c: cfg.c, slice: cfg.slice, power: cfg.power, iter: cfg.iter, yaw: cfg.yaw, pitch: cfg.pitch, zoom: cfg.zoom, cut: cfg.cut }, w, h: w, dark: isDark() });
+  }
+  function onDone(ms: number) {
+    pi++;
+    if (pi < passes.length) { nextPass(); return; }
+    lastDone = jobId;
+    cv.dataset.done = String(jobId);
+    q('.qj-st').textContent = `Drawn in ${ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(1) + ' s'} at ${passW} × ${passW} pixels, ${cfg.iter} iterations.`;
+  }
+
+  // ---- flat cut ----
+  function flat() {
+    const card = q('.qj-flat'); card.hidden = cfg.kind !== 'julia'; if (card.hidden) return;
+    const fc = q<HTMLCanvasElement>('.qj-flatcv'), ctx = fc.getContext('2d')!, n = 120;
+    const it = QJ.juliaPlane(cfg.c, cfg.slice, 0, 0, 0, 1.8, n, Math.max(20, cfg.iter * 4));
+    const img = ctx.createImageData(n, n), pal = pagePalette(), dark = pal.bg !== '#ffffff';
+    for (let i = 0; i < n * n; i++) {
+      const v = it[i], t = v / 255;
+      const rgb = v === 0 ? (dark ? [0, 0, 0] : [10, 10, 10]) : [Math.round(30 + 220 * Math.sqrt(t)), Math.round(100 + 120 * Math.sqrt(t)), Math.round(210 - 190 * t)];
+      img.data[4 * i] = rgb[0]; img.data[4 * i + 1] = rgb[1]; img.data[4 * i + 2] = rgb[2]; img.data[4 * i + 3] = 255;
+    }
+    fc.width = n; fc.height = n; ctx.putImageData(img, 0, 0);
+  }
+
+  // ---- UI ----
+  function apply(id: string) {
+    const e = EX[id];
+    cfg = { ...DEF, ...e } as Cfg; cfg.c = [...(e.c ?? DEF.c)] as QJ.Q;
+    q<HTMLInputElement>('.qj-cut').checked = cfg.cut;
+    const n = q('.qj-note'); n.textContent = e.note; n.classList.toggle('qj-broken', !!e.broken);
+    setKind(cfg.kind, false);
+  }
+  function setKind(k: QJ.Kind, redraw = true) {
+    cfg.kind = k;
+    root.querySelectorAll<HTMLButtonElement>('.ax-seg button[data-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    syncParams(); flat(); startDraw(false); void redraw;
+  }
+  q('.qj-ex').addEventListener('change', (e) => apply((e.target as HTMLSelectElement).value));
+  root.querySelectorAll<HTMLButtonElement>('.ax-seg button[data-k]').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.k as QJ.Kind)));
+  q('.qj-cut').addEventListener('change', (e) => { cfg.cut = (e.target as HTMLInputElement).checked; startDraw(false); });
+  q('.qj-zin').addEventListener('click', () => { cfg.zoom = Math.min(6, cfg.zoom * 1.4); startDraw(false); });
+  q('.qj-zout').addEventListener('click', () => { cfg.zoom = Math.max(0.5, cfg.zoom / 1.4); startDraw(false); });
+  q('.qj-png').addEventListener('click', () => { cv.toBlob((b) => { if (b) save(b, 'quaternion-fractal.png', 'image/png'); }); });
+
+  // drag to turn; two-finger pinch to zoom
+  const pts = new Map<number, { x: number; y: number }>(); let pinch = 0;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+  cv.addEventListener('pointermove', (e) => {
+    const o = pts.get(e.pointerId); if (!o) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) cfg.zoom = Math.max(0.5, Math.min(6, cfg.zoom * d / pinch)); pinch = d; }
+    else { cfg.yaw -= (e.clientX - o.x) * 0.01; cfg.pitch = Math.max(-1.5, Math.min(1.5, cfg.pitch + (e.clientY - o.y) * 0.01)); }
+    startDraw(true);
+  });
+  const up = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = 0; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); cfg.zoom = Math.max(0.5, Math.min(6, cfg.zoom * Math.exp(-e.deltaY * 0.001))); startDraw(true); }, { passive: false });
+
+  // ---- calculator ----
+  function calc() {
+    const read = (id: string): QJ.Q | null => { const v = [...q(`[data-q=${id}]`).querySelectorAll('input')].map((i) => Number(i.value.replace(',', '.').trim() === '' ? NaN : i.value.replace(',', '.'))); return v.every(Number.isFinite) ? (v as QJ.Q) : null; };
+    const p = read('p'), qq = read('q'), err = q('.qj-cerr'), t = q<HTMLTableElement>('.qj-ct');
+    if (!p || !qq) { err.hidden = false; err.textContent = 'Type four numbers for each quaternion (use 0 where there is none).'; t.innerHTML = ''; return; }
+    err.hidden = true;
+    const pq = QJ.qmul(p, qq), qp = QJ.qmul(qq, p), nf = (x: number) => String(Number(x.toPrecision(6)));
+    const rows: [string, string][] = [['p', QJ.qstr(p)], ['q', QJ.qstr(qq)], ['p · q', QJ.qstr(pq)], ['q · p', QJ.qstr(qp)], ['p · q − q · p', QJ.qstr(QJ.qadd(pq, qp.map((x) => -x) as QJ.Q))], ['Conjugate of p', QJ.qstr(QJ.qconj(p))], ['|p|, |q|', `${nf(QJ.qnorm(p))}, ${nf(QJ.qnorm(qq))}`], ['|p·q| = |p||q|?', `${nf(QJ.qnorm(pq))} and ${nf(QJ.qnorm(p) * QJ.qnorm(qq))}`]];
+    if (QJ.qnorm(p) > 1e-12) rows.splice(6, 0, ['Inverse of p', QJ.qstr(QJ.qinv(p))]);
+    t.innerHTML = '<tbody></tbody>';
+    t.tBodies[0].replaceChildren(...rows.map(([a, b]) => { const tr = document.createElement('tr'); tr.innerHTML = '<th scope="row"></th><td></td>'; tr.cells[0].textContent = a; tr.cells[1].textContent = b; return tr; }));
+  }
+  root.querySelectorAll('.qj-calc input').forEach((i) => i.addEventListener('input', calc));
+  calc();
+  new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== cv.width && !pts.size) startDraw(false); }).observe(cv);
+  apply('j1');
+  void lastDone;
+</script>
