@@ -60,6 +60,19 @@ The made-up example has 8 sequences of 80 bases, with a gap in Epsilon and an N 
 - Very distant sequences can make the Jukes-Cantor or Kimura correction undefined (more than about 75 % or so different). The page tells you which pair; check the alignment or use the p-distance.
 - These methods give one tree but no measure of support. For publication, use bootstrapping and model-based methods (maximum likelihood or Bayesian) in dedicated software; this tool is for learning, quick looks and teaching.
 
+## If you already have a distance matrix
+
+This page starts from an alignment: it computes the distances itself, so there is no box for pasting a
+matrix someone else has published. If you have only a published table of pairwise distances, the trees
+it implies are still worth building — neighbour joining and UPGMA need nothing but the matrix — and three
+checks are worth running first, because a matrix of n taxa holds n(n-1)/2 numbers for only 2n-3 branches:
+
+- **Is it a metric?** For every three taxa, the two shorter distances must add to at least the longest.
+- **Do the two methods agree?** Neighbour joining lets each lineage run at its own rate, UPGMA forces one
+  clock. If both find the same groups, the grouping does not depend on that assumption.
+- **Are all the branch lengths positive?** Neighbour joining returns negative lengths on a matrix that no
+  tree can hold, so nine positive branches on six taxa is evidence the matrix is sound.
+
 ## Frequently asked questions
 
 **Can I use protein sequences?** Not yet: the distances and parsimony here are for DNA and RNA. U is read as T.
