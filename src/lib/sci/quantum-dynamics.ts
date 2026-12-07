@@ -96,7 +96,8 @@ export const KINDS: Record<Kind, KindInfo> = {
     { id: 'd1', label: 'Detuning Δ1', value: 0, help: 'H = Δ1/2 σz1 + Δ2/2 σz2 + Ω1/2 σx1 + Ω2/2 σx2 + J/2 (coupling).' },
     { id: 'd2', label: 'Detuning Δ2', value: 0, help: 'Detuning of qubit 2.' },
     { id: 'o1', label: 'Drive Ω1', value: 0, help: 'Drive on qubit 1 only.' }, { id: 'o2', label: 'Drive Ω2', value: 0, help: 'Drive on qubit 2 only.' },
-    { id: 'J', label: 'Coupling J', value: 1, help: 'Strength of the interaction between the qubits.' }, ...T1T2],
+    { id: 'J', label: 'Coupling J', value: 1, help: 'Strength of the interaction between the qubits.' },
+    { id: 'Jan', label: 'Anisotropy Jan', value: 0, help: 'Adds Jan/2 (σxσx − σyσy) = Jan (σ+σ+ + σ−σ−): pairs of excitations are created or destroyed together (anisotropic XY coupling).' }, ...T1T2],
     couplings: [{ value: 'xy', label: 'Exchange XX+YY: J/2 (σxσx + σyσy)' }, { value: 'zz', label: 'Ising ZZ: J/2 σzσz' }, { value: 'heis', label: 'Heisenberg: J/2 (σxσx + σyσy + σzσz)' }],
     inits: [{ value: 'eg', label: '|e g>' }, { value: 'ge', label: '|g e>' }, { value: 'ee', label: '|e e>' }, { value: 'gg', label: '|g g>' }, { value: 'phi+', label: 'Bell state (|e e> + |g g>)/√2' }, { value: 'psi+', label: 'Bell state (|e g> + |g e>)/√2' }, { value: '++', label: 'Both along +x' }] },
   cavity: { name: 'Driven, damped cavity', cavity: true, params: [
@@ -112,6 +113,7 @@ export const KINDS: Record<Kind, KindInfo> = {
     { id: 'N', label: 'Fock levels N', value: 12, int: true, min: 2, max: 30, help: 'The cavity is cut off at N−1 photons. Raise it until nothing changes.' },
     { id: 'delta', label: 'Atom − cavity detuning δ', value: 0, help: 'H = δ/2 σz + g (a σ+ + a† σ−), in the frame rotating with the cavity.' },
     { id: 'g', label: 'Coupling g', value: 1, help: 'Atom-cavity coupling. One excitation swaps back and forth at 2g (vacuum Rabi oscillations).' },
+    { id: 'eps', label: 'Cavity drive ε', value: 0, help: 'Coherent drive of the cavity, H += ε (a + a†), in the frame rotating with the drive (the cavity is at the drive frequency).' },
     { id: 'kappa', label: 'Cavity decay κ', value: 0, help: 'Photon loss rate.' }, { id: 'gamma', label: 'Atom decay γ', value: 0, help: 'Spontaneous emission rate of the atom.' },
     { id: 'nth', label: 'Thermal photons n̄', value: 0, help: 'Hot bath on the cavity.' },
     { id: 'are', label: 'Start α (real part)', value: 3, help: 'Used for the coherent start state.' }, { id: 'aim', label: 'Start α (imaginary part)', value: 0, help: 'Used for the coherent start state.' },
@@ -188,7 +190,7 @@ export function buildModel(kind: Kind, p: Record<string, number | string>, init:
     const one = (o: CM, q: number) => (q === 0 ? kron(o, I2) : kron(I2, o));
     const xx = kron(sx, sx), yy = kron(sy, sy), zz = kron(sz, sz);
     const cpl = coupling === 'zz' ? zz : coupling === 'heis' ? madd(madd(xx, yy), zz) : madd(xx, yy);
-    let H = mscale(one(sz, 0), g('d1') / 2); H = madd(H, one(sz, 1), g('d2') / 2); H = madd(H, one(sx, 0), g('o1') / 2); H = madd(H, one(sx, 1), g('o2') / 2); H = madd(H, cpl, g('J') / 2);
+    let H = mscale(one(sz, 0), g('d1') / 2); H = madd(H, one(sz, 1), g('d2') / 2); H = madd(H, one(sx, 0), g('o1') / 2); H = madd(H, one(sx, 1), g('o2') / 2); H = madd(H, cpl, g('J') / 2); if (p.Jan !== undefined && g('Jan') !== 0) H = madd(H, madd(xx, yy, -1), g('Jan') / 2);
     const coll: [string, CM][] = [];
     for (const q of [0, 1]) {
       if (g1 > 0) { coll.push([`qubit ${q + 1} relaxation`, mscale(one(sm, q), Math.sqrt(g1 * (nth + 1)))]); if (nth > 0) coll.push([`qubit ${q + 1} thermal excitation`, mscale(one(sp, q), Math.sqrt(g1 * nth))]); }
@@ -219,7 +221,7 @@ export function buildModel(kind: Kind, p: Record<string, number | string>, init:
     const a = kron(eye(2), destroy(N)), ad = dag(a), sigp = kron(sp, eye(N)), sigm = kron(sm, eye(N)), szz = kron(sz, eye(N));
     const delta = g('delta'), gg = g('g'), kappa = g('kappa'), gamma = g('gamma'), nth = g('nth');
     if (kappa < 0 || gamma < 0 || nth < 0) throw new Error('κ, γ and n̄ cannot be negative.');
-    let H = mscale(szz, delta / 2); H = madd(H, madd(mmul(a, sigp), mmul(ad, sigm)), gg);
+    let H = mscale(szz, delta / 2); H = madd(H, madd(mmul(a, sigp), mmul(ad, sigm)), gg); if (p.eps !== undefined && g('eps') !== 0) H = madd(H, madd(a, ad), g('eps'));
     const coll: [string, CM][] = [];
     if (kappa > 0) { coll.push(['photon loss √(κ(n̄+1)) a', mscale(a, Math.sqrt(kappa * (nth + 1)))]); if (nth > 0) coll.push(['thermal photons √(κ n̄) a†', mscale(ad, Math.sqrt(kappa * nth))]); }
     if (gamma > 0) coll.push(['atom decay √γ σ−', mscale(sigm, Math.sqrt(gamma))]);
