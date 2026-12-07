@@ -3,7 +3,9 @@ import { place } from './_util.js';
 import sf_default_pensions from './_rc/sf-default-pensions.js';
 import sf_rock_art from './_rc/sf-rock-art.js';
 import sf_class_actions from './_rc/sf-class-actions.js';
-const extra = [sf_default_pensions, sf_rock_art, sf_class_actions]; // more original passages, one per file in _rc/
+import sf_time_banks from './_rc/sf-time-banks.js';
+import sf_mapmaking from './_rc/sf-mapmaking.js';
+const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

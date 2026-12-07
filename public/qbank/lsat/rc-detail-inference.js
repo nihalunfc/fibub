@@ -3,7 +3,9 @@ import { place } from './_util.js';
 import di_tardigrades from './_rc/di-tardigrades.js';
 import di_plain_language from './_rc/di-plain-language.js';
 import di_guild_marks from './_rc/di-guild-marks.js';
-const extra = [di_tardigrades, di_plain_language, di_guild_marks]; // more original passages, one per file in _rc/
+import di_lichen_symbiosis from './_rc/di-lichen-symbiosis.js';
+import di_trade_secrets from './_rc/di-trade-secrets.js';
+const extra = [di_tardigrades, di_plain_language, di_guild_marks, di_lichen_symbiosis, di_trade_secrets]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

@@ -5,8 +5,43 @@ const E = ['gre'];
 const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]];
 const r1 = (x) => Math.round(x * 10) / 10;
 // Sign display tidied ("+ -3" reads "- 3", "1x" reads "x"): signs() in ../_util.js.
+const nt = (id, level, sub, q, answer, calc, sol, trap, tol = 0) => ({ id, type: 'nat', level, exams: E, format: 'numeric', sub, q: `<p>${q}</p>`, answer, calc, tol, sol: `<p>${sol}</p>`, ...(trap ? { trap } : {}) });
+const mc = (id, level, sub, q, options, answer, sol, trap) => ({ id, type: 'mcq', level, exams: E, format: 'single', sub, q: `<p>${q}</p>`, options, answer, sol: `<p>${sol}</p>`, ...(trap ? { trap } : {}) });
+const GEO_ITEMS = [
+  nt('geo-001', 2, 'polygons', 'What is the sum of the interior angles of a hexagon, in degrees?', 720, () => (6 - 2) * 180,
+    'A polygon with n sides has an angle sum of (n − 2) × 180°. For n = 6: 4 × 180 = <b>720</b>.', 'Using n × 180 (1080) or forgetting to subtract 2.'),
+  nt('geo-002', 3, 'circles', 'A circle has radius 7. To the nearest tenth, what is the length of an arc that spans a central angle of 90°?', 11, () => Math.round(((2 * Math.PI * 7) / 4) * 10) / 10,
+    'The full circumference is 2π × 7 = 14π. A 90° arc is one quarter: 14π ÷ 4 = 3.5π ≈ 10.9956, which is <b>11.0</b> to the nearest tenth.', 'Using the area formula, or taking a quarter of the diameter.', 0.05),
+  nt('geo-003', 3, 'coordinates', 'What is the distance between the points (−2, 3) and (4, −5)?', 10, () => Math.hypot(4 - -2, -5 - 3),
+    'The horizontal change is 4 − (−2) = 6 and the vertical change is −5 − 3 = −8. By Pythagoras, the distance is √(36 + 64) = √100 = <b>10</b> (a 6-8-10 triangle).', 'Subtracting coordinates with the wrong sign: 4 − 2 gives 2, not 6.'),
+  nt('geo-004', 3, 'rectangles', 'A rectangle has a diagonal of length 13 and a width of 5. What is its area?', 60, () => 5 * Math.sqrt(13 * 13 - 5 * 5),
+    'The diagonal splits the rectangle into right triangles, so the length is √(13<sup>2</sup> − 5<sup>2</sup>) = √144 = 12 (the 5-12-13 triple). Area = 5 × 12 = <b>60</b>.', 'Giving the length, 12, instead of the area.'),
+  nt('geo-005', 4, 'triangles', 'An equilateral triangle has sides of length 6. To the nearest hundredth, what is its area?', 15.59, () => (Math.sqrt(3) / 4) * 36,
+    'The height splits the triangle into two 30-60-90 triangles: the height is 3√3. Area = ½ × 6 × 3√3 = 9√3 ≈ <b>15.59</b>.', 'Using height 6 or half-base times side.', 0.01),
+  nt('geo-006', 3, 'solids', 'The total surface area of a cube is 150. What is its volume?', 125, () => (Math.sqrt(150 / 6)) ** 3,
+    'A cube has 6 equal square faces, so each has area 150 ÷ 6 = 25 and the edge is 5. Volume = 5<sup>3</sup> = <b>125</b>.', 'Dividing by 4 or 8 instead of 6 faces.'),
+  nt('geo-007', 5, 'coordinates', 'A line passes through the points (2, 5) and (6, 13). What is the x-coordinate of the point where it crosses the x-axis?', -0.5, () => 2 - 5 / ((13 - 5) / (6 - 2)),
+    'The slope is (13 − 5) ÷ (6 − 2) = 2. The line is y − 5 = 2(x − 2), or y = 2x + 1. At y = 0, x = <b>−0.5</b>.', 'Giving the y-intercept (1) instead of the x-intercept.'),
+  nt('geo-008', 5, 'circles', 'Two circles share the same centre and have radii 5 and 13. A chord of the larger circle is tangent to the smaller circle. How long is the chord?', 24, () => 2 * Math.sqrt(13 * 13 - 5 * 5),
+    'The radius to the point of tangency is perpendicular to the chord and has length 5. It also bisects the chord. Half the chord is √(13<sup>2</sup> − 5<sup>2</sup>) = 12, so the chord is 2 × 12 = <b>24</b>.', 'Giving half the chord (12).'),
+  mc('geo-009', 2, 'triangles', 'The angles of a triangle are in the ratio 2 : 3 : 4. What is the measure of the largest angle?', ['60°', '70°', '80°', '90°', '100°'], 2,
+    'The parts add to 2 + 3 + 4 = 9, and the angles add to 180°, so one part is 20°. The largest is 4 × 20° = <b>80°</b>.', 'Using 4 × 15 or forgetting that the angles total 180°.'),
+  mc('geo-010', 3, 'circles', 'A circle has circumference 10π. What is its area?', ['10π', '25π', '50π', '100π', '5π'], 1,
+    'Circumference = 2πr = 10π, so r = 5. Area = πr<sup>2</sup> = <b>25π</b>.', 'Using the circumference as the radius, which gives 100π.'),
+  mc('geo-011', 3, 'coordinates', 'The line y = 3x − 6 and the two axes enclose a triangle. What is its area?', ['12', '9', '18', '6', '3'], 3,
+    'The x-intercept is where y = 0: 3x = 6, x = 2. The y-intercept is −6. The legs are 2 and 6, so the area is ½ × 2 × 6 = <b>6</b>.', 'Forgetting the ½, which gives 12.'),
+  mc('geo-012', 4, 'circles', 'A square is inscribed in a circle of radius 5, with all four corners on the circle. What is the area of the square?', ['50', '25', '100', '25π', '100π'], 0,
+    'The diagonal of the square is a diameter, 10. For a square, area = diagonal<sup>2</sup> ÷ 2 = 100 ÷ 2 = <b>50</b>. (Side = 5√2, so side<sup>2</sup> = 50.)', 'Taking the diameter as the side, which gives 100.'),
+  mc('geo-013', 4, 'angles', 'In triangle ABC, AB = AC and angle A = 50°. What is the measure of the exterior angle at B, formed by extending side CB past B?', ['65°', '100°', '115°', '130°', '50°'], 2,
+    'AB = AC, so angles B and C are equal: (180° − 50°) ÷ 2 = 65°. The exterior angle at B is supplementary to angle B: 180° − 65° = <b>115°</b>. (Also equal to angle A + angle C = 50° + 65°.)', 'Giving the base angle, 65°, instead of the exterior angle.'),
+  mc('geo-014', 4, 'solids', 'A cone has base radius 4 and height 9. What is its volume?', ['36π', '144π', '16π', '72π', '48π'], 4,
+    'Volume of a cone = ⅓πr<sup>2</sup>h = ⅓ × π × 16 × 9 = <b>48π</b>.', 'Leaving out the ⅓ gives the cylinder volume, 144π.'),
+  mc('geo-015', 5, 'circles', 'A triangle has vertices at (0, 0), (6, 0) and (6, 8). What is the radius of the circle that passes through all three vertices?', ['4', '5', '6', '7.5', '10'], 1,
+    'The angle at (6, 0) is a right angle, so the hypotenuse, from (0, 0) to (6, 8), is a diameter of the circle. Its length is √(36 + 64) = 10, so the radius is <b>5</b>.', 'Giving the hypotenuse, 10, which is the diameter.'),
+];
 export default tidyGens({
   topic: 'geometry',
+  items: GEO_ITEMS,
   gens: [
     { id: 'geo-g01', type: 'nat', level: 2, exams: E, format: 'numeric', sub: 'triangles',
       make(r) {

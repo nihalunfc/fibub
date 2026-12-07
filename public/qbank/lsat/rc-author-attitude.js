@@ -3,7 +3,9 @@ import { place } from './_util.js';
 import aa_microfinance from './_rc/aa-microfinance.js';
 import aa_jazz_recordings from './_rc/aa-jazz-recordings.js';
 import aa_de_extinction from './_rc/aa-de-extinction.js';
-const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction]; // more original passages, one per file in _rc/
+import aa_open_plan_offices from './_rc/aa-open-plan-offices.js';
+import aa_photo_archives from './_rc/aa-photo-archives.js';
+const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction, aa_open_plan_offices, aa_photo_archives]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

@@ -3,7 +3,9 @@ import { place } from './_util.js';
 import cr_urban_trees from './_rc/cr-urban-trees.js';
 import cr_author_intent from './_rc/cr-author-intent.js';
 import cr_ranked_voting from './_rc/cr-ranked-voting.js';
-const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting]; // more original passages, one per file in _rc/
+import cr_body_cameras from './_rc/cr-body-cameras.js';
+import cr_rewilding from './_rc/cr-rewilding.js';
+const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

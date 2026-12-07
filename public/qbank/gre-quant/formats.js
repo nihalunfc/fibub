@@ -4,8 +4,43 @@ import { tidyGens } from '../_util.js';
 const E = ['gre'];
 const neg = (v) => String(v).replace('-', '−');
 // Sign display tidied ("+ -3" reads "- 3", "1x" reads "x"): signs() in ../_util.js.
+const nt = (id, level, sub, q, answer, calc, sol, trap, tol = 0) => ({ id, type: 'nat', level, exams: E, format: 'numeric', sub, q: `<p>${q}</p>`, answer, calc, tol, sol: `<p>${sol}</p>`, ...(trap ? { trap } : {}) });
+const ms = (id, level, sub, q, options, answer, sol, trap) => ({ id, type: 'msq', level, exams: E, format: 'multi', sub, q: `<p>${q}</p><p>Select <b>all</b> that apply.</p>`, options, answer, sol: `<p>${sol}</p>`, ...(trap ? { trap } : {}) });
+const FORMAT_ITEMS = [
+  nt('ne-001', 2, 'rates', 'A cyclist rides 180 km at 60 km/h and then 120 km at 40 km/h. What is her average speed for the whole trip, in km/h?', 50, () => (180 + 120) / (180 / 60 + 120 / 40),
+    'Time for the first part: 180 ÷ 60 = 3 h. Second part: 120 ÷ 40 = 3 h. Total distance 300 km in 6 h, so the average speed is 300 ÷ 6 = <b>50</b> km/h.', 'Averaging the two speeds: (60 + 40) ÷ 2 = 50 happens to match here only because the times are equal; in general use total distance over total time.'),
+  nt('ne-002', 3, 'percent', 'A shop buys a jacket for 80 dollars, marks the price up by 40%, and then sells it at 25% off the marked price. What is the selling price, in dollars?', 84, () => 80 * 1.4 * 0.75,
+    'Marked price = 80 × 1.40 = 112. Discount 25% of 112 = 28. Selling price = 112 − 28 = <b>84</b> dollars.', 'Adding 40% and subtracting 25% as if they were on the same base (a net +15% gives 92).'),
+  nt('ne-003', 3, 'mixtures', 'A tank holds 12 litres of a solution that is 25% acid. How many litres of pure water must be added to make the solution 15% acid?', 8, () => (0.25 * 12) / 0.15 - 12,
+    'The acid stays at 0.25 × 12 = 3 litres. After adding x litres of water, 3 ÷ (12 + x) = 0.15, so 12 + x = 20 and x = <b>8</b>.', 'Adding the water to the acid only, or using the final volume (20 litres) as the answer.'),
+  nt('ne-004', 3, 'algebra', 'The sum of two numbers is 34 and their difference is 8. What is their product?', 273, () => ((34 + 8) / 2) * ((34 - 8) / 2),
+    'The larger number is (34 + 8) ÷ 2 = 21 and the smaller is (34 − 8) ÷ 2 = 13. Their product is 21 × 13 = <b>273</b>.', 'Giving the larger number, or the product of the sum and the difference.'),
+  nt('ne-005', 4, 'work', 'Machine A can fill an order in 12 hours and machine B can fill it in 18 hours. Working together, how many hours will they take? Give your answer as a decimal.', 7.2, () => 1 / (1 / 12 + 1 / 18),
+    'In one hour A does 1/12 of the order and B does 1/18. Together: 1/12 + 1/18 = 3/36 + 2/36 = 5/36 per hour. Time = 36 ÷ 5 = <b>7.2</b> hours.', 'Averaging the two times (15 hours) or adding the rates without inverting.', 0.01),
+  nt('ne-006', 4, 'counting', 'How many different arrangements of all the letters of the word BALLOON are there?', 1260, () => 5040 / (2 * 2),
+    'There are 7 letters, with L repeated twice and O repeated twice. Arrangements = 7! ÷ (2! × 2!) = 5,040 ÷ 4 = <b>1260</b>.', 'Using 7! (5,040) and ignoring the repeated letters.'),
+  nt('ne-007', 3, 'sequences', 'A sequence starts with a<sub>1</sub> = 3, and each later term is found by a<sub>n+1</sub> = 2a<sub>n</sub> − 1. What is a<sub>6</sub>?', 65, () => { let a = 3; for (let i = 1; i < 6; i++) a = 2 * a - 1; return a; },
+    'Work term by term: 3, 5, 9, 17, 33, <b>65</b>. (Each term is 1 more than a power of 2 times 2: a<sub>n</sub> = 2<sup>n</sup> + 1.)', 'Stopping one term early: a<sub>6</sub> is the sixth term, so five steps are needed.'),
+  nt('ne-008', 5, 'interest', 'An account holds 5000 dollars and earns 4% interest compounded once a year. How much interest, to the nearest dollar, has it earned after 3 years?', 624, () => Math.round(5000 * (1.04 ** 3 - 1)),
+    'After 3 years the balance is 5000 × 1.04<sup>3</sup> = 5000 × 1.124864 = 5624.32. The interest is 5624.32 − 5000 = 624.32, which is <b>624</b> to the nearest dollar.', 'Simple interest, 5000 × 0.04 × 3 = 600, ignores interest on interest.'),
+  ms('ma-001', 2, 'primes', 'Which of the following numbers are prime?', ['51', '53', '57', '59', '61', '63'], [1, 3, 4],
+    '51 = 3 × 17, 57 = 3 × 19 and 63 = 7 × 9 are not prime. 53, 59 and 61 have no divisor other than 1 and themselves, so the answers are <b>53, 59 and 61</b>.', 'Numbers whose digits add to a multiple of 3 are divisible by 3: that rules out 51, 57 and 63 quickly.'),
+  ms('ma-002', 3, 'absolute value', 'Which of the following values of x satisfy |x − 3| &lt; 2?', ['0', '1', '2', '3', '4', '5'], [2, 3, 4],
+    '|x − 3| &lt; 2 means −2 &lt; x − 3 &lt; 2, so 1 &lt; x &lt; 5. The values strictly between 1 and 5 are <b>2, 3 and 4</b>.', 'Including 1 and 5, where |x − 3| equals 2 exactly and the inequality is strict.'),
+  ms('ma-003', 3, 'odd and even', 'n is an integer. Which of the following must be even?', ['n<sup>2</sup> + n', 'n<sup>2</sup> + 1', '3n + 2', 'n<sup>3</sup> − n', '2n + 1', 'n<sup>2</sup> + n + 1'], [0, 3],
+    'n<sup>2</sup> + n = n(n + 1) is the product of consecutive integers, so one factor is even. n<sup>3</sup> − n = (n − 1)n(n + 1) contains consecutive integers too, so it is even. The others can be odd: n = 1 gives 3n + 2 = 5 and 2n + 1 = 3, and n = 2 gives n<sup>2</sup> + 1 = 5. Also n<sup>2</sup> + n + 1 is always odd (even plus 1). Answers: <b>n<sup>2</sup> + n and n<sup>3</sup> − n</b>.', 'Testing only n = 2 (even), where many expressions happen to be even.'),
+  ms('ma-004', 4, 'exponents', 'Which of the following are equal to 2<sup>10</sup>?', ['4<sup>5</sup>', '8<sup>3</sup>', '32<sup>2</sup>', '2<sup>5</sup> + 2<sup>5</sup>', '1024', '16<sup>3</sup>'], [0, 2, 4],
+    'Write each as a power of 2. 4<sup>5</sup> = 2<sup>10</sup>. 8<sup>3</sup> = 2<sup>9</sup>. 32<sup>2</sup> = 2<sup>10</sup>. 2<sup>5</sup> + 2<sup>5</sup> = 2<sup>6</sup>. 1024 = 2<sup>10</sup>. 16<sup>3</sup> = 2<sup>12</sup>. The answers are <b>4<sup>5</sup>, 32<sup>2</sup> and 1024</b>.', 'Treating 2<sup>5</sup> + 2<sup>5</sup> as 2<sup>10</sup>: adding powers does not add exponents.'),
+  ms('ma-005', 4, 'triangles', 'Two sides of a triangle have length 5 and 9. Which of the following could be the length of the third side?', ['3', '4', '5', '13', '14', '15'], [2, 3],
+    'The third side must be greater than 9 − 5 = 4 and less than 9 + 5 = 14. Of the choices, only <b>5 and 13</b> fit; 4 and 14 are the exact ends and are not allowed.', 'Including the ends, where the triangle would collapse into a straight line.'),
+  ms('ma-006', 4, 'median', 'The numbers in the list 3, 5, 8, x, 12 are not in order. For which of these values of x is the median of the list equal to 8?', ['6', '7', '8', '10', '12', '15'], [2, 3, 4, 5],
+    'For x ≥ 8 the order is 3, 5, 8, x, 12 or 3, 5, 8, 12, x, and the middle value is 8. For x below 8 (such as 6 or 7), the middle value is x itself. So the answers are <b>8, 10, 12 and 15</b>.', 'Assuming x must lie between the neighbouring values to leave the median unchanged.'),
+  ms('ma-007', 5, 'inequalities', 'Which of the following inequalities are true for every real number x?', ['x<sup>2</sup> ≥ x', 'x<sup>2</sup> + 1 &gt; x', '|x| ≥ x', 'x<sup>3</sup> ≥ x', 'x<sup>2</sup> + x ≥ −0.25', 'x<sup>2</sup> + 1 &gt; 2x'], [1, 2, 4],
+    'x<sup>2</sup> + 1 − x has no real roots (discriminant −3), so it is always positive. |x| ≥ x always. x<sup>2</sup> + x + 0.25 = (x + 0.5)<sup>2</sup> ≥ 0. The others fail: x = 0.5 breaks x<sup>2</sup> ≥ x, x = −0.5 breaks x<sup>3</sup> ≥ x, and x = 1 gives 2 &gt; 2, which is false. Answers: <b>x<sup>2</sup> + 1 &gt; x, |x| ≥ x and x<sup>2</sup> + x ≥ −0.25</b>.', 'Testing only whole numbers: fractions and negatives break the false ones.'),
+];
 export default tidyGens({
   topic: 'formats',
+  items: FORMAT_ITEMS,
   gens: [
     { id: 'ne-g01', type: 'nat', level: 2, exams: E, format: 'numeric', sub: 'numeric entry',
       make(r) {

@@ -40,8 +40,42 @@ function fixed(r) {
 }
 const swap = (F) => ({ ...F, A: F.B, B: F.A, fa: F.fb, fb: F.fa, a: F.b, b: F.a });
 // Sign display tidied ("+ -3" reads "- 3", "1x" reads "x"): signs() in ../_util.js.
+const qi = (id, level, sub, q, a, b, answer, sol, trap) => ({ id, type: 'mcq', level, exams: E, format: 'qc', sub, q: `<p>${q}</p>${qc(a, b)}`, options: QC.slice(), answer, sol: `<p>${sol}</p><p><b>Answer ${'ABCD'[answer]}:</b> ${QC[answer]}</p>`, ...(trap ? { trap } : {}) });
+const QC_ITEMS = [
+  qi('qc-001', 2, 'percent', 'Compare the two quantities.', '15% of 80', '80% of 15', 2,
+    '15% of 80 = 0.15 × 80 = 12 and 80% of 15 = 0.80 × 15 = 12. In general, x% of y always equals y% of x, because both are xy ÷ 100.', 'Assuming the bigger percentage gives the bigger answer without checking the number it is taken of.'),
+  qi('qc-002', 3, 'exponents', 'Compare the two quantities.', '2<sup>30</sup>', '3<sup>20</sup>', 1,
+    'Write both with the same exponent: 2<sup>30</sup> = (2<sup>3</sup>)<sup>10</sup> = 8<sup>10</sup> and 3<sup>20</sup> = (3<sup>2</sup>)<sup>10</sup> = 9<sup>10</sup>. Since 9<sup>10</sup> is larger, B is greater.', 'Comparing the bases (2 against 3) or the exponents (30 against 20) alone: the two effects pull in opposite directions.'),
+  qi('qc-003', 3, 'roots', 'x &gt; 1', '√x', 'x', 1,
+    'Try x = 4: √4 = 2 and x = 4, so B is greater. Try x = 1.21: √x = 1.1 and x = 1.21, again B. Algebraically, for x &gt; 1, x = √x × √x and √x &gt; 1, so x &gt; √x always.', 'Using the rule from 0 &lt; x &lt; 1, where the square root is the larger. The condition x &gt; 1 reverses it.'),
+  qi('qc-004', 3, 'statistics', 'The three numbers are 12, 18 and 31.', 'The mean of the three numbers', 'The median of the three numbers', 0,
+    'Mean = (12 + 18 + 31) ÷ 3 = 61 ÷ 3 ≈ 20.3. The median is the middle value, 18. So A is greater: the large value 31 pulls the mean above the median.', 'Assuming the mean and the median are close enough to call equal.'),
+  qi('qc-005', 4, 'factorials', 'n is an integer greater than 1.', 'n! ÷ (n − 2)!', 'n<sup>2</sup>', 1,
+    'n! ÷ (n − 2)! = n(n − 1) = n<sup>2</sup> − n. Since n is positive, n<sup>2</sup> − n is less than n<sup>2</sup> for every n &gt; 1. Check n = 3: 3! ÷ 1! = 6 and 3<sup>2</sup> = 9, so B is greater.', 'Cancelling too much (n! ÷ (n − 2)! is not n ÷ (n − 2)) or forgetting that the factorial leaves two factors, not one.'),
+  qi('qc-006', 4, 'ratios', 'x and y are positive and x ÷ y &gt; 1 ÷ 2.', '2x', 'y', 0,
+    'Multiply both sides of x ÷ y &gt; 1 ÷ 2 by 2y, which is positive so the inequality keeps its direction: 2x &gt; y. A is greater.', 'Thinking you cannot compare without actual values. Because y is positive, the inequality can be rearranged freely.'),
+  qi('qc-007', 3, 'integers', 'y is an integer and 1 &lt; y &lt; 10.', 'y<sup>2</sup>', '3y', 3,
+    'Try y = 2: y<sup>2</sup> = 4 and 3y = 6, so B is greater. Try y = 5: y<sup>2</sup> = 25 and 3y = 15, so A is greater. Different allowed values give different results. (They are equal at y = 3, the turning point.)', 'Testing only one value, or only the smallest values.'),
+  qi('qc-008', 4, 'geometry', 'A rectangle has a perimeter of 20.', 'The area of the rectangle', '25', 3,
+    'The sides add to 10. A 5-by-5 square has area 25, equal to B. A 4-by-6 rectangle has area 24, which is less than B. The area is at most 25, but it may or may not reach 25, so the relationship cannot be determined.', 'Assuming a rectangle is a square. The maximum area of 25 occurs only for the square.'),
+  qi('qc-009', 2, 'decimals', 'Compare the two quantities.', '0.4 × 0.5', '0.2', 2,
+    '4 × 5 = 20 and there are two decimal places in total, so 0.4 × 0.5 = 0.20, which equals 0.2.', 'Placing the decimal point wrongly and getting 2.0 or 0.02.'),
+  qi('qc-010', 2, 'percent change', 'The price of a coat is raised by 20%, and then the new price is reduced by 20%.', 'The final price', 'The original price', 1,
+    'Take an original price of 100. After +20% it is 120. After a 20% cut it is 120 − 24 = 96, which is less than 100. The cut applies to a larger amount, so the final price is lower. B is greater.', 'Assuming that +20% and −20% cancel.'),
+  qi('qc-011', 4, 'primes', 'p is a prime number greater than 3.', 'The remainder when p<sup>2</sup> is divided by 12', '1', 2,
+    'Test p = 5: 25 = 2 × 12 + 1, remainder 1. p = 7: 49 = 4 × 12 + 1, remainder 1. p = 11: 121 = 10 × 12 + 1. The reason: p is not divisible by 2 or 3, so p = 6k ± 1 and p<sup>2</sup> = 36k<sup>2</sup> ± 12k + 1, which leaves remainder 1. The quantities are equal.', 'Stopping after one prime that happens to give a different-looking answer from the pattern, or assuming "cannot be determined" because p has many values.'),
+  qi('qc-012', 5, 'inequalities', 'x &gt; 0', 'x + 1 ÷ x', '2', 3,
+    'Try x = 1: 1 + 1 = 2, so the quantities are equal. Try x = 2: 2 + 0.5 = 2.5, so A is greater. Two different results, so the relationship cannot be determined. (Since (x − 1)<sup>2</sup> ≥ 0, x + 1 ÷ x is never less than 2.)', 'Stopping at x = 1 and answering C, or at x = 2 and answering A. Always test the edge case where the two sides can touch.'),
+  qi('qc-013', 5, 'sequences', 'Compare the two quantities.', 'The sum of the integers from 1 to 50', '25 × 51', 2,
+    'The sum of 1 to n is n(n + 1) ÷ 2, so for n = 50 it is 50 × 51 ÷ 2 = 25 × 51 = 1,275. The quantities are equal. (Pairing 1 with 50, 2 with 49, and so on gives 25 pairs of 51.)', 'Multiplying 50 × 51 and forgetting to halve.'),
+  qi('qc-014', 3, 'exponents', 'Compare the two quantities.', '4<sup>10</sup>', '2<sup>19</sup>', 0,
+    '4<sup>10</sup> = (2<sup>2</sup>)<sup>10</sup> = 2<sup>20</sup>, which is twice 2<sup>19</sup>. A is greater.', 'Multiplying the exponents wrongly (10 × 2 gives 20, not 19), or comparing 4 with 2 without converting to a common base.'),
+  qi('qc-015', 5, 'fractions', '0 &lt; a &lt; b', '(a + 1) ÷ (b + 1)', 'a ÷ b', 0,
+    'Cross-multiply (all quantities positive): is b(a + 1) &gt; a(b + 1)? That is ab + b &gt; ab + a, which simplifies to b &gt; a, true. Check with a = 1, b = 2: 2 ÷ 3 ≈ 0.67 against 1 ÷ 2 = 0.5. A is greater: adding the same positive amount to both parts moves a fraction below 1 closer to 1.', 'Believing adding 1 to the top and bottom leaves a fraction unchanged.'),
+];
 export default tidyGens({
   topic: 'qc',
+  items: QC_ITEMS,
   gens: [
     { id: 'qc-g01', type: 'mcq', level: 2, exams: E, format: 'qc', sub: 'numbers',
       make(r) {

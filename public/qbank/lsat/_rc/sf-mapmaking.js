@@ -1,0 +1,30 @@
+// LSAT RC passage (humanities): maps as arguments. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p6');
+export default {
+  group: 'p6',
+  passage: { title: 'Passage: maps are not mirrors', passage: `<p>A map is easily mistaken for a picture of the world, and the mistake is understandable, since the best maps are accurate to a degree no earlier generation could have imagined. Yet even the most accurate map is the product of choices. A mapmaker must decide what to show and what to leave out, how to flatten a curved surface onto a flat page, and which features deserve a bold line. These choices are not mistakes to be corrected by better technique; they are what makes a map useful. Even a street map that seems purely factual leaves out the steepness of hills and the state of the pavement. A map that recorded everything would be as large as the territory and as hard to read.</p>
+<p>The best-known example of the consequences of such choices is the cylindrical projection devised in the sixteenth century for sailors. Its great virtue was that a line of constant compass bearing appears as a straight line, which made it invaluable for navigation. Its cost was that areas far from the equator are stretched, so that northern lands appear far larger than they are. For centuries the cost seemed trivial, since sailors were interested in direction rather than size. But as the projection moved from the chart-room to the classroom wall, its distortion came to shape how generations of students pictured the relative size of countries and continents.</p>
+<p>The same is true of colour, symbols and labels: a road drawn thicker than a footpath tells the reader which routes count, and a name printed in one language rather than another tells the reader whose country it is. Historians of cartography have drawn a broader lesson from cases like this. Maps do not merely record places; they make arguments about them. A colonial survey that marks an area as "unoccupied" because no buildings are visible makes a claim about who has rights to the land. A tourist map that enlarges a city centre and shrinks the surrounding districts makes a claim about what matters. In neither case need the mapmaker have intended to mislead; the claim is built into the decisions about what to include.</p>
+<p>It would be wrong to conclude that maps cannot be trusted. A map is reliable for the purpose it was made to serve, and a navigator’s chart is a better guide to a coastline than any verbal description. What the historians urge is a habit of asking, whenever we read a map, what it was for and whom it served. A reader who asks this will not be misled by the projection that exaggerates the north, and will recognise that a map that appears to show nothing in a region may simply have been drawn by someone who was not looking for what was there.</p>` },
+  items: [
+    it('lsat-rsf-601', 3, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['give a concrete example of how a mapmaker’s choice can have consequences beyond its original purpose', 'argue that sailors should not use charts', 'show that all maps are inaccurate', 'describe the history of the compass', 'criticise students for misreading maps'],
+      '<p>It uses the cylindrical projection to show a useful choice later shaping what students picture. {A}.</p>'),
+    it('lsat-rsf-602', 2, 'detail', 'According to the passage, the cylindrical projection',
+      ['shows lines of constant compass bearing as straight lines', 'shows all areas at their true relative size', 'was invented for use in classrooms', 'was designed to mislead', 'shrinks northern lands'],
+      '<p>Paragraph 2: "a line of constant compass bearing appears as a straight line". {A}. It stretches, not shrinks, northern areas.</p>'),
+    it('lsat-rsf-603', 4, 'function of a sentence', 'The author’s mention of a map as large as the territory it shows serves primarily to',
+      ['illustrate why leaving things out is necessary for a map to be useful', 'show that maps can be made too small', 'criticise modern mapmakers', 'argue for more accurate maps', 'suggest that maps are decorative'],
+      '<p>It supports "what makes a map useful": a complete map would be "as hard to read". {A}.</p>'),
+    it('lsat-rsf-604', 4, 'inference', 'The passage suggests which one of the following about a map that shows an area as “unoccupied”?',
+      ['It may reflect the mapmaker’s criteria for what to look for rather than the actual absence of people.', 'It proves that nobody lived in the area.', 'It was drawn deliberately to deceive.', 'It is more reliable than a map that shows buildings.', 'It was made for sailors.'],
+      '<p>The last sentence: such a map "may simply have been drawn by someone who was not looking for what was there". {A}. {C} is rejected by "need not have intended to mislead".</p>'),
+    it('lsat-rsf-605', 4, 'organisation', 'Which one of the following best describes the structure of the passage?',
+      ['A common misconception is corrected, an example is given, a general lesson is drawn, and a qualification is added.', 'A hypothesis is stated and then tested by experiment.', 'A history of mapmaking is given in order of date.', 'Two views are compared and one is shown to be wrong.', 'A problem is stated and several solutions are proposed.'],
+      '<p>P1 maps are not mirrors; P2 the projection example; P3 maps make arguments; P4 qualification that maps remain reliable for their purpose. {A}.</p>'),
+    it('lsat-rsf-606', 5, 'application', 'The final paragraph’s advice would most likely lead a reader of a tourist map that enlarges a city centre to',
+      ['ask what the map was made for and recognise that its proportions serve that purpose', 'discard the map as useless', 'assume the map is a mirror of the city', 'conclude that the mapmaker intended to deceive', 'ignore the scale entirely'],
+      '<p>The advice is to ask "what it was for and whom it served". {A}. {B} is rejected by paragraph 4’s "it would be wrong to conclude" sentence.</p>'),
+  ],
+};

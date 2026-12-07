@@ -12,6 +12,14 @@ export default {
       tab('Tab 1: Grant rules', '<p>A city fund gives research grants of up to 50,000 dollars. Applicants must be based in the city. A project must finish within 18 months. At least 20% of the money must be spent on work that involves the public, such as workshops or open data.</p>') +
       tab('Tab 2: Note from the fund manager', '<p>This year we received 40 applications and can fund about 10. Panels have told us they favour projects that publish their data openly, and that they rarely fund projects asking for the full 50,000 dollars unless the budget is explained line by line.</p>') +
       tab('Tab 3: Three applications', '<table class="qb-match"><tr><th>Project</th><th>Amount asked</th><th>Length</th><th>Public share</th><th>Open data?</th></tr><tr><td>River sensors</td><td>48,000</td><td>12 months</td><td>25%</td><td>Yes</td></tr><tr><td>School gardens</td><td>30,000</td><td>20 months</td><td>40%</td><td>Yes</td></tr><tr><td>Bus timing</td><td>50,000</td><td>15 months</td><td>15%</td><td>No</td></tr></table>') },
+    m3: { title: 'Set 3: A community pool', passage:
+      tab('Tab 1: Pool rules', '<p>A swim costs 6 dollars per visit, or 40 dollars for a pass valid for 10 visits. Each paying adult may bring up to 2 children under 12 for free. The pool closes at 9 pm on weekdays and at 6 pm on weekends.</p>') +
+      tab('Tab 2: Email from the manager, 14 June', '<p>The main pool will be closed for retiling from 1 July to 14 July, both dates included. The small pool stays open but does not offer lane swimming. Any pass that would have expired during the closure will be extended by 14 days.</p>') +
+      tab('Tab 3: Visits in May', '<table class="qb-match"><tr><th>Time slot</th><th>Visits</th><th>Share who swam lanes</th></tr><tr><td>Morning</td><td>1,200</td><td>80%</td></tr><tr><td>Midday</td><td>600</td><td>35%</td></tr><tr><td>Afternoon</td><td>900</td><td>20%</td></tr><tr><td>Evening</td><td>1,500</td><td>60%</td></tr></table>') },
+    m4: { title: 'Set 4: A school trip', passage:
+      tab('Tab 1: Trip rules', '<p>The school needs one teacher for every 12 students, or part of 12. The museum charges 8 dollars per student; teachers enter free. Every person on the trip needs a coach seat, and only whole coaches can be hired.</p>') +
+      tab('Tab 2: Note from the principal', '<p>So far 140 students have returned their forms. On past trips about 10% of students dropped out, so please plan for 10% fewer than 140. The museum takes 15% off the student entry fee when more than 100 students attend.</p>') +
+      tab('Tab 3: Coach quotes', '<table class="qb-match"><tr><th>Company</th><th>Seats per coach</th><th>Price per coach (dollars)</th></tr><tr><td>Redline</td><td>50</td><td>600</td></tr><tr><td>Summit</td><td>40</td><td>500</td></tr><tr><td>Greenway</td><td>60</td><td>750</td></tr></table>') },
   },
   items: [
     { id: 'msr-001', type: 'mcq', level: 2, exams: E, format: 'msr', group: 'm1', sub: 'single choice',
@@ -45,5 +53,48 @@ export default {
       options: ['About one in four', 'About one in ten', 'About half', 'About one in forty', 'All of them'],
       answer: 0,
       sol: '<p>Tab 2: about 10 funded out of 40 applications: 10 ÷ 40 = 1/4.</p>' },
+    { id: 'msr-007', type: 'mcq', level: 2, exams: E, format: 'msr', group: 'm3', sub: 'single choice',
+      q: '<p>Two adults take three children, aged 5, 8 and 10, to the pool for a single visit. Based on the pool rules, what is the lowest total cost for the family?</p>',
+      options: ['12 dollars', '18 dollars', '24 dollars', '30 dollars', '36 dollars'],
+      answer: 0,
+      sol: '<p>Tab 1: each paying adult may bring up to 2 children under 12 free. Two adults can bring up to 4 children free, so all 3 children swim free. Only the two adults pay: 2 × 6 = 12 dollars.</p><p>Paying for the children as well gives 30 dollars (D); 18 dollars (B) wrongly charges for one child; 24 and 36 charge for more people than needed.</p>' },
+    { id: 'msr-008', type: 'msq', level: 3, exams: E, format: 'msr', group: 'm3', sub: 'yes or no',
+      q: '<p>Select every statement that is supported by the information.</p>',
+      options: ['More than half of the visits in May were lane swims.', 'More people swam lanes in the evening slot than in the morning slot in May.', 'On a Saturday the pool stays open until 9 pm.', 'During the closure, lane swimming is available in the small pool.', 'Buying a pass costs less per visit than paying for each visit separately.'],
+      answer: [0, 4],
+      sol: '<ol><li><b>Yes.</b> Lane swims: morning 960, midday 210, afternoon 180, evening 900 = 2,250 out of 4,200 visits, about 53.6%.</li><li><b>No.</b> Evening: 60% of 1,500 = 900; morning: 80% of 1,200 = 960, which is more.</li><li><b>No.</b> Weekends close at 6 pm.</li><li><b>No.</b> The small pool does not offer lane swimming.</li><li><b>Yes.</b> 40 dollars for 10 visits is 4 dollars a visit, against 6 dollars each.</li></ol>',
+      trap: 'Statement 2: the evening slot has more visits, but a smaller share of them were lane swims.' },
+    { id: 'msr-009', type: 'mcq', level: 4, exams: E, format: 'msr', group: 'm3', sub: 'single choice',
+      q: '<p>A swimmer\'s pass has visits left and is due to expire on 5 July. Based on the information, until which date will the pass now be valid?</p>',
+      options: ['5 July', '14 July', '15 July', '19 July', '28 July'],
+      answer: 3,
+      sol: '<p>5 July falls inside the closure (1 to 14 July), so the pass is extended by 14 days (Tab 2): 5 July + 14 days = 19 July.</p><p>A (5 July) ignores the extension; B and C are the end of the closure; E adds the 14 days to the end of the closure instead of to the expiry date.</p>' },
+    { id: 'msr-010', type: 'mcq', level: 3, exams: E, format: 'msr', group: 'm3', sub: 'single choice',
+      q: '<p>Which time slot had the fewest lane swimmers in May?</p>',
+      options: ['Morning', 'Midday', 'Afternoon', 'Evening', 'Midday and afternoon had the same number'],
+      answer: 2,
+      sol: '<p>Lane swimmers: Morning 80% × 1,200 = 960; Midday 35% × 600 = 210; Afternoon 20% × 900 = 180; Evening 60% × 1,500 = 900. The fewest is the afternoon, 180.</p>',
+      trap: 'Midday has the fewest visits (600), but it is not the slot with the fewest lane swimmers.' },
+    { id: 'msr-011', type: 'mcq', level: 3, exams: E, format: 'msr', group: 'm4', sub: 'single choice',
+      q: '<p>Assume exactly 10% of the 140 students drop out. According to the trip rules, how many teachers are needed for the students who go?</p>',
+      options: ['9', '10', '11', '12', '13'],
+      answer: 2,
+      sol: '<p>Students going: 140 × 0.9 = 126. One teacher is needed for every 12 students <i>or part of 12</i>: 126 ÷ 12 = 10.5, so 11 teachers.</p><p>10 rounds down; 12 uses all 140 students (140 ÷ 12 = 11.67).</p>' },
+    { id: 'msr-012', type: 'mcq', level: 3, exams: E, format: 'msr', group: 'm4', sub: 'single choice',
+      q: '<p>126 students and 11 teachers will travel. What is the lowest total price for coaches from the three companies?</p>',
+      options: ['1,800 dollars', '2,000 dollars', '2,160 dollars', '2,250 dollars', '2,400 dollars'],
+      answer: 0,
+      sol: '<p>137 people need seats. Redline: 137 ÷ 50 = 2.74, so 3 coaches at 600 = 1,800. Summit: 137 ÷ 40 = 3.4, so 4 coaches at 500 = 2,000. Greenway: 137 ÷ 60 = 2.28, so 3 coaches at 750 = 2,250. The lowest is Redline at 1,800 dollars.</p>',
+      trap: 'Dividing the number of people by the seats and not rounding up: coaches are hired whole.' },
+    { id: 'msr-013', type: 'msq', level: 4, exams: E, format: 'msr', group: 'm4', sub: 'yes or no',
+      q: '<p>Select every statement that is supported by the information, assuming 126 students and 11 teachers go.</p>',
+      options: ['The students\' museum entry, after the group discount, totals less than 1,000 dollars.', 'The teachers must pay the 8 dollar entry fee.', 'Redline charges less per seat than either of the other two companies.', 'A group of exactly 100 students would receive the group discount.'],
+      answer: [0, 2],
+      sol: '<ol><li><b>Yes.</b> 126 is more than 100, so the fee is 8 × 0.85 = 6.80 dollars each: 126 × 6.80 = 856.80 dollars.</li><li><b>No.</b> Teachers enter free.</li><li><b>Yes.</b> Redline: 600 ÷ 50 = 12 dollars a seat; Summit: 500 ÷ 40 = 12.50; Greenway: 750 ÷ 60 = 12.50.</li><li><b>No.</b> The discount needs <i>more than</i> 100 students, and exactly 100 is not more than 100.</li></ol>' },
+    { id: 'msr-014', type: 'mcq', level: 4, exams: E, format: 'msr', group: 'm4', sub: 'single choice',
+      q: '<p>The school hires the cheapest coaches for 126 students and 11 teachers and pays for the students\' entry after the group discount. What is the total cost of coaches plus entry?</p>',
+      options: ['2,400.00 dollars', '2,656.80 dollars', '2,731.60 dollars', '2,808.00 dollars', '3,000.00 dollars'],
+      answer: 1,
+      sol: '<p>Coaches: 3 Redline coaches = 1,800 dollars. Entry: 126 students × 6.80 dollars = 856.80 dollars. Total 1,800 + 856.80 = 2,656.80 dollars.</p><p>2,808.00 forgets the discount (1,800 + 126 × 8); 2,731.60 also charges the 11 teachers at the discounted rate (137 × 6.80 = 931.60).</p>' },
   ],
 };
