@@ -1,21 +1,291 @@
 ---
-// #T1324 Delay equations
+// #T1324 Delay equations: y'(t) = f(t, y(t), y(t - tau)) with a history, time series, delay portrait and a delay sweep.
+import '../../styles/astro.css';
 ---
-<div class="tool-ui de">
-  <label>TODO input <input class="de-in" type="number" value="1" step="any" /></label>
-  <p class="de-out" aria-live="polite"></p>
+<div class="tool-ui ax de">
+  <div class="ax-card">
+    <label class="de-exl">Example <select class="de-ex" aria-label="Example"></select></label>
+    <p class="de-plain" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="de-eqs">
+      <label><span>u′(t) =</span> <input class="de-f1" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label><span>v′(t) = (leave empty for one equation)</span> <input class="de-f2" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <p class="ax-help">Letters you can use: t, u, v, and ud, vd for the delayed values u(t − τ), v(t − τ), plus the sliders a, b, c.</p>
+    <div class="de-hist">
+      <label><span>History u(t) for t ≤ 0</span> <input class="de-h1" spellcheck="false" autocapitalize="off" value="1" /></label>
+      <label><span>History v(t) for t ≤ 0</span> <input class="de-h2" spellcheck="false" autocapitalize="off" value="1" /></label>
+    </div>
+    <div class="de-pars"></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Delay τ <input class="de-tau" inputmode="decimal" /></label>
+      <label>Run until t = <input class="de-T" inputmode="decimal" /></label>
+    </div>
+    <input type="range" class="de-taur" min="0.05" max="40" step="0.05" aria-label="Delay slider" />
+    <p class="ax-err de-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="de-cap">Time series. Dashed vertical lines mark t = τ, 2τ, 3τ, …: the history's kinks are smoothed out at every one.</p>
+    <canvas class="de-cv de-cv1" role="img" aria-label="Solution against time"></canvas>
+    <div class="ax-legend de-leg"></div>
+    <p class="de-read" aria-live="polite">Tap or hover on the graph to read values.</p>
+    <p class="de-cap de-cap2"></p>
+    <canvas class="de-cv de-cv2" role="img" aria-label="Delay portrait"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary de-png">PNG</button>
+      <button type="button" class="btn secondary de-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="de-status"></p>
+    <dl class="ax-facts de-facts"></dl>
+    <p class="de-why"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Sweep the delay</h2>
+    <p class="ax-help">Runs the equation for many delays and plots the peaks and troughs of u after the start-up. One dot per peak: one dot is a steady state or a cycle, two dots is a double-period cycle, a smear is chaos.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>τ from <input class="de-s0" inputmode="decimal" /></label>
+      <label>τ to <input class="de-s1" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small de-sweep">Run the sweep</button><span class="de-prog ax-help"></span></div>
+    <canvas class="de-cv de-cv3" role="img" aria-label="Peaks against delay" hidden></canvas>
+  </div>
 </div>
 
 <style is:inline>
-  .de { display: grid; gap: .75rem; }
+  .de-exl { display: grid; max-width: 520px; }
+  .de-plain { margin: 10px 0 0; font-size: 15px; }
+  .de-eqs, .de-hist { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+  .de-hist { margin-top: 10px; }
+  .de input.de-f1, .de input.de-f2, .de input.de-h1, .de input.de-h2 { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .de-pars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px 14px; margin-top: 12px; }
+  .de-pars:empty { display: none; }
+  .de-par { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 4.8em; gap: 8px; align-items: center; }
+  .de input[type=range] { width: 100%; accent-color: var(--accent); }
+  .de-taur { margin-top: 8px; }
+  .de-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .de-cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .de-cap:empty { display: none; }
+  .de-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .de-status { margin: 0 0 10px; }
+  .de-why { margin: 10px 0 0; font-size: 15px; }
+  .de-why:empty { display: none; }
+  .de-leg i { width: 18px !important; height: 4px !important; border-radius: 2px !important; vertical-align: middle !important; }
+  .de [hidden] { display: none !important; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  import * as D from '../../lib/sci/delay-equations';
+  import { drawPlot, autoRange, colours, recolour, mapper, fmtNum, type Line } from '../../lib/sci/fractional-derivatives-plot';
+  import { liveCanvas, readFormula, num } from '../../lib/sci/fractional-derivatives-ui';
+  import { save, LIGHT } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  type Par = { k: string; min: number; max: number; step: number; val: number };
+  type Ex = { label: string; f1: string; f2?: string; h1?: string; h2?: string; pars?: Par[]; tau: number; T: number; sweep?: [number, number]; plain: string; why?: string; broken?: boolean };
+  const MG = 'a*ud/(1+ud^10)-b*u';
+  const MGP: Par[] = [{ k: 'a', min: 0.05, max: 0.4, step: 0.005, val: 0.2 }, { k: 'b', min: 0.02, max: 0.3, step: 0.005, val: 0.1 }];
+  const EX: Ex[] = [
+    { label: 'Mackey–Glass, chaos (τ = 17)', f1: MG, h1: '1.2', pars: MGP, tau: 17, T: 600, sweep: [2, 30], plain: 'Blood-cell production with a delay (Mackey and Glass, 1977). One equation, one number, yet the solution never repeats. The delay portrait (u against u(t − τ)) shows the strange attractor.' },
+    { label: 'Mackey–Glass, steady cycle (τ = 10)', f1: MG, h1: '1.2', pars: MGP, tau: 10, T: 800, sweep: [2, 30], plain: 'Same equation with a shorter delay: a clean repeating cycle, and the portrait is a closed loop.' },
+    { label: 'Mackey–Glass, settles (τ = 2)', f1: MG, h1: '1.2', pars: MGP, tau: 2, T: 150, sweep: [2, 30], plain: 'A short delay: the oscillation dies out and u settles on the steady state u = 1.' },
+    { label: 'Hutchinson (delayed logistic growth)', f1: 'a*u*(1-ud)', h1: '0.5', pars: [{ k: 'a', min: 0.2, max: 3, step: 0.05, val: 1.2 }], tau: 2, T: 120, sweep: [0.2, 4], plain: 'A population whose crowding is felt after a delay. Without the delay it simply levels off at 1; with a·τ above π/2 it oscillates for ever (a Hopf bifurcation).' },
+    { label: 'Delayed feedback u′ = −a·u(t − τ)', f1: '-a*ud', h1: '1', pars: [{ k: 'a', min: 0.1, max: 3, step: 0.05, val: 1 }], tau: 1, T: 30, sweep: [0.2, 4], plain: 'The simplest delay equation. At τ = 1 and a = 1 it decays in oscillation. The exact solution on 0 ≤ t ≤ 1 is 1 − t, then t²/2 − 2t + 3/2 on [1, 2].' },
+    { label: 'Nicholson’s blowflies', f1: 'a*ud*exp(-ud)-b*u', h1: '1', pars: [{ k: 'a', min: 0.5, max: 12, step: 0.1, val: 8 }, { k: 'b', min: 0.2, max: 2, step: 0.05, val: 1 }], tau: 2, T: 150, sweep: [0.2, 4], plain: 'Fits Nicholson’s lab blowfly counts: births depend on the population a delay ago (egg to adult), deaths on the population now. Boom-and-bust cycles.' },
+    { label: 'Predator and prey with delayed hunting', f1: 'u*(1-vd)', f2: 'a*v*(u-1)', h1: '1.5', h2: '1', pars: [{ k: 'a', min: 0.2, max: 2, step: 0.05, val: 1 }], tau: 0.6, T: 80, plain: 'Lotka–Volterra cycles where the predators feel the prey with a delay (blue: prey u, orange: predators v). The portrait shows u against v.' },
+    { label: 'Broken: a·τ above π/2 grows without limit', f1: '-a*ud', h1: '1', pars: [{ k: 'a', min: 0.1, max: 3, step: 0.05, val: 1.8 }], tau: 1, T: 40, broken: true, plain: 'With no delay the equation u′ = −a u decays. With a delay of 1 and a = 1.8 (a·τ = 1.8 > π/2 ≈ 1.571) the oscillation grows for ever.', why: 'The delayed push arrives when the signal has already turned round, so it adds to the swing instead of damping it. The tool computes the leading root of λ = −a e^(−λτ) with the Lambert W function; its real part is above 0 exactly when a·τ > π/2.' },
+    { label: 'Broken: u′ = u(t − τ)², faster than exponential', f1: 'ud^2', h1: '1.5', tau: 1, T: 30, broken: true, plain: 'Without delay u′ = u² explodes at a finite time. With a delay there is no such time, but the growth is still faster than any exponential.', why: 'Each delay interval squares the growth of the one before, so the solution reaches 10^9 within a few delays and the solver stops. A delay prevents a finite-time blow-up but not runaway growth.' },
+    { label: 'Broken: u′ = −u − 4 u(t − τ), unstable once τ passes 0.34', f1: '-b*u-a*ud', h1: '1', pars: [{ k: 'a', min: 0, max: 6, step: 0.1, val: 4 }, { k: 'b', min: 0, max: 3, step: 0.1, val: 1 }], tau: 0.5, T: 25, broken: true, plain: 'The no-delay equation u′ = −5u decays quickly. Add a delay of only 0.5 and the oscillation grows. Short delays can break fast feedback loops (an amplifier with phase lag).', why: 'The leading characteristic root has a positive real part: delay turns strong damping into negative damping because the correction arrives a quarter-cycle late.' },
+  ];
+
   const root = document.querySelector('.de') as HTMLElement;
-  const input = root.querySelector('.de-in') as HTMLInputElement;
-  const out = root.querySelector('.de-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv1 = $<HTMLCanvasElement>('.de-cv1'), cv2 = $<HTMLCanvasElement>('.de-cv2'), cv3 = $<HTMLCanvasElement>('.de-cv3');
+  const sel = $<HTMLSelectElement>('.de-ex');
+  sel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  const P: Record<string, number> = { a: 0, b: 0, c: 0 };
+  let exI = 0, sol: D.DDESolution | null = null, dim = 1, tau = 1, probe: number | null = null;
+  let lines1: Line[] = [], lines2: Line[] = [], lines3: Line[] = [], o1: any = { xlim: [0, 1], ylim: [0, 1] }, o2: any = { xlim: [0, 1], ylim: [0, 1] }, o3: any = null;
+  let sweepRun = 0;
+  const err = (m: string) => { const e = $('.de-err'); e.textContent = m; e.hidden = !m; };
+  const facts = (rows: [string, string, string?][]) => { $('.de-facts').innerHTML = rows.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join(''); };
+  const status = (cls: string, a: string, b = '') => { const s = $('.de-status'); s.innerHTML = '<span class="ax-pill ' + cls + '"></span> '; (s.firstElementChild as HTMLElement).textContent = a; s.append(' ' + b); };
+
+  const names = ['t', 'u', 'v', 'ud', 'vd', 'a', 'b', 'c'];
+  function build() {
+    const f1 = readFormula($<HTMLInputElement>('.de-f1').value, names), f2s = $<HTMLInputElement>('.de-f2').value.trim();
+    if (!f1.ok) { err('u′: ' + f1.msg); return null; }
+    const f2 = f2s ? readFormula(f2s, names) : null;
+    if (f2 && !f2.ok) { err('v′: ' + f2.msg); return null; }
+    const h1 = readFormula($<HTMLInputElement>('.de-h1').value, ['t', 'a', 'b', 'c']);
+    if (!h1.ok) { err('History u: ' + h1.msg); return null; }
+    const h2 = f2 ? readFormula($<HTMLInputElement>('.de-h2').value, ['t', 'a', 'b', 'c']) : null;
+    if (h2 && !h2.ok) { err('History v: ' + h2.msg); return null; }
+    const tauV = num($<HTMLInputElement>('.de-tau').value), T = num($<HTMLInputElement>('.de-T').value);
+    if (!(tauV > 0) || tauV > 200) { err('The delay τ must be a positive number (at most 200).'); return null; }
+    if (!(T > 0) || T > 5000) { err('"Run until" must be a positive number, at most 5000.'); return null; }
+    if (T / tauV > 4000) { err('That is more than 4000 delays: lower "Run until" or raise τ.'); return null; }
+    err('');
+    const d = f2 ? 2 : 1;
+    const A = P.a, B = P.b, C = P.c;
+    const fF = (t: number, y: ArrayLike<number>, yd: ArrayLike<number>, out: number[]) => {
+      const v = [t, y[0], d > 1 ? y[1] : 0, yd[0], d > 1 ? yd[1] : 0, A, B, C];
+      out[0] = f1.f(v); if (d > 1) out[1] = (f2 as any).f(v);
+    };
+    const hist = (t: number) => { const v = [t, A, B, C]; return d > 1 ? [h1.f(v), (h2 as any).f(v)] : [h1.f(v)]; };
+    const m = Math.max(8, Math.min(400, Math.ceil(tauV / 0.06)));
+    return { dde: { dim: d, f: fF, tau: tauV, hist, T, m } as D.DDE, f1, T, tauV, d };
+  }
+
+  function stability(b: NonNullable<ReturnType<typeof build>>): string[] {
+    if (b.d !== 1) return [];
+    const out: string[] = [], g = (u: number) => { const o = [0]; b.dde.f(0, [u], [u], o); return o[0]; };
+    const eqs: number[] = [];
+    for (const s0 of [0, 0.3, 1, 2, 4]) { let u = s0; for (let i = 0; i < 60; i++) { const h = 1e-6, d = (g(u + h) - g(u - h)) / (2 * h); if (!Number.isFinite(d) || d === 0) break; u -= g(u) / d; if (!Number.isFinite(u) || Math.abs(u) > 1e6) break; } if (Number.isFinite(u) && Math.abs(g(u)) < 1e-9 && !eqs.some((e) => Math.abs(e - u) < 1e-6)) eqs.push(u); }
+    for (const u of eqs.sort((x, y) => x - y).slice(0, 3)) {
+      const h = 1e-6, f = (x: number, y: number) => { const o = [0]; b.dde.f(0, [x], [y], o); return o[0]; };
+      const p = (f(u + h, u) - f(u - h, u)) / (2 * h), q = (f(u, u + h) - f(u, u - h)) / (2 * h);
+      const r = D.characteristicRoots(p, q, b.tauV)[0];
+      if (!r) continue;
+      const stable = r[0] < -1e-9;
+      out.push(`u* = ${fmtNum(u, 5)}: ${stable ? 'stable' : r[0] > 1e-9 ? 'unstable' : 'on the edge'} (leading root ${fmtNum(r[0], 3)}${Math.abs(r[1]) > 1e-9 ? ' ± ' + fmtNum(Math.abs(r[1]), 3) + 'i' : ''}${Math.abs(r[1]) > 1e-9 ? `, wobble period ≈ ${fmtNum((2 * Math.PI) / Math.abs(r[1]), 3)}` : ''})`);
+    }
+    return out;
+  }
+
+  function recompute() {
+    const b = build(); if (!b) return;
+    tau = b.tauV;
+    sol = D.solveDDE(b.dde);
+    dim = b.d;
+    const s = sol, N = s.t.length, ex = EX[exI];
+    const col0 = 'main', last = Math.floor(N * 0.6);
+    lines1 = [{ x: s.t, y: s.y[0], color: '', width: 2.2, role: 'main' }];
+    if (dim > 1) lines1.push({ x: s.t, y: s.y[1], color: '', width: 2.2, role: 'exact' });
+    const vl: number[] = []; for (let k = 1; k <= 8 && k * tau < b.T; k++) vl.push(k * tau);
+    const all = lines1;
+    const rng = autoRange(all, 0.002);
+    o1 = { xlim: [0, b.T], ylim: s.blewUp ? autoRange(all, 0.05) : rng, xlabel: 't', ylabel: dim > 1 ? 'u (blue), v (orange)' : 'u(t)', vlines: tau * 8 < b.T * 4 && b.T / tau < 40 ? vl : [], probeX: probe };
+    // portrait
+    const mshift = b.dde.m;
+    if (dim === 1) { lines2 = [{ x: s.y[0].slice(mshift), y: s.y[0].slice(0, N - mshift), color: '', width: 1.4, role: 'main' }]; o2 = { xlim: null, ylim: null, xlabel: 'u(t − τ)', ylabel: 'u(t)' }; lines2 = [{ x: s.y[0].slice(0, N - mshift), y: s.y[0].slice(mshift), color: '', width: 1.4, role: 'main' }]; }
+    else { lines2 = [{ x: s.y[0], y: s.y[1], color: '', width: 1.4, role: 'main' }]; o2 = { xlim: null, ylim: null, xlabel: 'prey u', ylabel: 'predators v' }; }
+    const xr = autoRange([{ x: [], y: lines2[0].x, color: '' }], 0.002), yr = autoRange(lines2, 0.002);
+    o2.xlim = xr; o2.ylim = yr;
+    $('.de-cap2').textContent = dim === 1 ? 'Delay portrait: u(t) against u(t − τ). A steady state is a dot, a cycle is a closed loop, chaos is a tangle that never closes.' : 'Phase portrait: prey against predators.';
+    $('.de-leg').innerHTML = `<span><i style="background:${colours({ bg: '#fff', red: false } as any)[0]}"></i>u</span>` + (dim > 1 ? `<span><i style="background:${colours({ bg: '#fff', red: false } as any)[1]}"></i>v</span>` : '');
+    // numbers
+    const rows: [string, string, string?][] = [['Delay τ', fmtNum(tau, 4), `${b.dde.m} steps per delay (step ${fmtNum(s.h, 3)})`]];
+    const stab = stability(b);
+    let cls = 'good', msg = '', note = '';
+    if (s.blewUp) { cls = 'bad'; msg = 'Grew beyond 10^9 and stopped.'; note = 'Either the equation really grows without bound, or a parameter is too large.'; }
+    else {
+      const seg = Array.from(s.y[0]).slice(last), mn = Math.min(...seg), mx = Math.max(...seg), range = mx - mn, scale = Math.max(1e-9, Math.abs(mx), Math.abs(mn));
+      const ci = D.cycleInfo(s.t, s.y[0], last);
+      if (range < 1e-4 * scale) { msg = `Settles to u ≈ ${fmtNum(seg[seg.length - 1], 5)}.`; note = 'No oscillation is left at the end of the run.'; }
+      else if (ci.period && ci.spread < 0.01) { msg = `A steady cycle, period ≈ ${fmtNum(ci.period, 4)}.`; note = `Peaks all reach about ${fmtNum(mx, 4)}.`; rows.push(['Period', fmtNum(ci.period, 4), `${fmtNum(ci.period / tau, 3)} delays`], ['Swing', `${fmtNum(mn, 4)} to ${fmtNum(mx, 4)}`]); }
+      else if (ci.period && ci.peaks >= 3) { cls = 'warn'; msg = 'Irregular: the peaks differ from cycle to cycle.'; note = 'This is what chaos looks like. Change the history by 0.00001 and the far future changes.'; rows.push(['Peak heights', `${fmtNum(mn, 3)} to ${fmtNum(mx, 3)}`, `spread ${fmtNum(ci.spread * 100, 3)} %`]); }
+      else { cls = Math.abs(seg[seg.length - 1]) > 20 * Math.abs(s.y[0][Math.floor(N * 0.1)] || 1) ? 'warn' : 'good'; msg = cls === 'warn' ? 'Still changing and growing at the end of the run.' : 'Still changing at the end of the run.'; note = 'Run longer to see where it ends up.'; }
+    }
+    status(cls, msg, note);
+    for (const t of stab) rows.push(['Steady state (linearised)', t.split(':')[0], t.split(':').slice(1).join(':').trim()]);
+    facts(rows);
+    $('.de-why').textContent = ex.why ?? '';
+    probe = null; $('.de-read').textContent = 'Tap or hover on the graph to read values.';
+    c1.redraw(); c2.redraw();
+    (window as any).__de = { get sol() { return sol; }, get status() { return msg; }, P, tau };
+  }
+
+  const c1 = liveCanvas(cv1, 0.6, (ctx, w, h, pal) => drawPlot(ctx, w, h, pal, recolour(lines1, pal), { ...o1, probeX: probe }));
+  const c2 = liveCanvas(cv2, 0.8, (ctx, w, h, pal) => drawPlot(ctx, w, h, pal, recolour(lines2, pal), o2));
+  const c3 = liveCanvas(cv3, 0.6, (ctx, w, h, pal) => { if (o3) drawPlot(ctx, w, h, pal, recolour(lines3, pal), o3); });
+
+  function setPars(pars: Par[]) {
+    const box = $('.de-pars'); box.replaceChildren(...pars.map((p) => {
+      P[p.k] = p.val;
+      const d = document.createElement('label'); d.className = 'de-par';
+      d.innerHTML = '<span></span><input type="range" /><input class="de-pv" inputmode="decimal" />';
+      d.firstElementChild!.textContent = p.k + ' =';
+      const [rg, nb] = d.querySelectorAll('input'); rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.val); nb.value = String(p.val);
+      rg.dataset.k = nb.dataset.k = p.k; rg.setAttribute('aria-label', 'Slider for ' + p.k); nb.setAttribute('aria-label', p.k);
+      return d;
+    }));
+    for (const k of ['a', 'b', 'c']) if (!pars.some((p) => p.k === k)) P[k] = 0;
+  }
+  function load(i: number) {
+    sweepRun++; cv3.hidden = true; o3 = null; $('.de-prog').textContent = '';
+    exI = i; const e = EX[i]; sel.value = String(i);
+    $<HTMLInputElement>('.de-f1').value = e.f1; $<HTMLInputElement>('.de-f2').value = e.f2 ?? '';
+    $<HTMLInputElement>('.de-h1').value = e.h1 ?? '1'; $<HTMLInputElement>('.de-h2').value = e.h2 ?? '1';
+    $<HTMLElement>('.de-h2').closest('label')!.hidden = !e.f2;
+    setPars(e.pars ?? []);
+    $<HTMLInputElement>('.de-tau').value = String(e.tau); $<HTMLInputElement>('.de-taur').value = String(e.tau); $<HTMLInputElement>('.de-T').value = String(e.T);
+    const [s0, s1] = e.sweep ?? [e.tau / 4, e.tau * 3];
+    $<HTMLInputElement>('.de-s0').value = String(s0); $<HTMLInputElement>('.de-s1').value = String(s1);
+    $('.de-plain').textContent = (e.broken ? 'Broken: ' : '') + e.plain;
+    recompute();
+  }
+  sel.addEventListener('change', () => load(Number(sel.value)));
+  root.addEventListener('input', (ev) => {
+    const t = ev.target as HTMLInputElement;
+    if (t.dataset.k) { const v = num(t.value); if (!Number.isFinite(v)) return; P[t.dataset.k] = v; root.querySelectorAll<HTMLInputElement>(`[data-k="${t.dataset.k}"]`).forEach((o) => { if (o !== t) o.value = String(v); }); recompute(); return; }
+    if (t.classList.contains('de-taur')) { $<HTMLInputElement>('.de-tau').value = t.value; recompute(); return; }
+    if (t.matches('.de-f1, .de-f2, .de-h1, .de-h2, .de-tau, .de-T')) { if (t.classList.contains('de-tau')) $<HTMLInputElement>('.de-taur').value = t.value; $<HTMLElement>('.de-h2').closest('label')!.hidden = !$<HTMLInputElement>('.de-f2').value.trim(); recompute(); }
+  });
+  function readProbe(e: PointerEvent) {
+    if (!sol) return;
+    const r = cv1.getBoundingClientRect(), m = mapper(r.width, r.height, o1), t = Math.max(0, Math.min(sol.t[sol.t.length - 1], m.ix(e.clientX - r.left)));
+    probe = t; const i = Math.min(sol.t.length - 1, Math.round(t / sol.h));
+    $('.de-read').textContent = `t = ${fmtNum(t, 4)}   u = ${fmtNum(sol.y[0][i], 6)}` + (dim > 1 ? `   v = ${fmtNum(sol.y[1][i], 6)}` : '');
+    c1.redraw();
+  }
+  cv1.addEventListener('pointerdown', readProbe); cv1.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) readProbe(e); });
+
+  // ---------- delay sweep ----------
+  $('.de-sweep').addEventListener('click', () => {
+    const b = build(); if (!b) return;
+    const s0 = num($<HTMLInputElement>('.de-s0').value), s1 = num($<HTMLInputElement>('.de-s1').value);
+    if (!(s0 > 0) || !(s1 > s0) || s1 > 200) { err('For the sweep, τ from must be positive and smaller than τ to.'); return; }
+    const run = ++sweepRun, NT = 120, mx: number[] = [], mxx: number[] = [], mn: number[] = [], mnx: number[] = [];
+    cv3.hidden = false; let i = 0;
+    const step = () => {
+      if (run !== sweepRun) return;
+      const t0 = Date.now();
+      while (i < NT && Date.now() - t0 < 40) {
+        const tv = s0 + ((s1 - s0) * i) / (NT - 1), Tend = Math.min(900, Math.max(b.T, 30 * tv));
+        const r = D.solveDDE({ ...b.dde, tau: tv, T: Tend, m: Math.max(8, Math.min(60, Math.ceil(tv / 0.2))) });
+        if (!r.blewUp) { const ex = D.extrema(r.y[0], Math.floor(r.t.length * 0.6)); const pk = ex.max.slice(-12), tr = ex.min.slice(-12); for (const v of pk) { mx.push(v); mxx.push(tv); } for (const v of tr) { mn.push(v); mnx.push(tv); } if (!pk.length) { const v = r.y[0][r.t.length - 1]; mx.push(v); mxx.push(tv); } }
+        i++;
+      }
+      $('.de-prog').textContent = `${Math.round((i / NT) * 100)} %`;
+      lines3 = [{ x: mxx, y: mx, color: '', width: -1, dots: true, role: 'main' }, { x: mnx, y: mn, color: '', width: -1, dots: true, role: 'exact' }];
+      o3 = { xlim: [s0, s1], ylim: autoRange(lines3, 0.005), xlabel: 'delay τ', ylabel: 'peaks (blue) and troughs (orange) of u', vlines: [tau] };
+      c3.redraw();
+      if (i < NT) setTimeout(step, 0); else $('.de-prog').textContent = 'Done. Dashed line: the current τ.';
+    };
+    step();
+  });
+
+  $('.de-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), w = 1200, h = 720; c.width = w; c.height = h + 70;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.save(); x.translate(0, 70); drawPlot(x, w, h, LIGHT, recolour(lines1, LIGHT), { ...o1, probeX: null }); x.restore();
+    x.fillStyle = '#000'; x.font = '600 28px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${EX[exI].label}, τ = ${fmtNum(tau, 4)}   (fibub.com)`, 14, 36);
+    c.toBlob((b) => { if (b) save(b, 'delay-equation.png', 'image/png'); });
+  });
+  $('.de-csv').addEventListener('click', () => {
+    if (!sol) return;
+    const rows: (string | number)[][] = [['t', 'u', ...(dim > 1 ? ['v'] : [])]];
+    for (let i = 0; i < sol.t.length; i += Math.max(1, Math.floor(sol.t.length / 5000))) rows.push([+sol.t[i].toPrecision(10), +sol.y[0][i].toPrecision(10), ...(dim > 1 ? [+sol.y[1][i].toPrecision(10)] : [])]);
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'delay-equation.csv', 'text/csv');
+  });
+  load(0);
 </script>

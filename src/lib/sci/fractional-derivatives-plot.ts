@@ -81,7 +81,7 @@ export function drawPlot(ctx: CanvasRenderingContext2D, w: number, h: number, pa
       if (pen) ctx.lineTo(px, py); else ctx.moveTo(px, py);
       pen = true;
     }
-    ctx.stroke();
+    if (l.width !== -1) ctx.stroke();
     if (l.dots) for (let i = 0; i < n; i++) { if (Number.isFinite(l.x[i]) && Number.isFinite(l.y[i])) { ctx.beginPath(); ctx.arc(m.sx(l.x[i]), m.sy(l.y[i]), 2, 0, 7); ctx.fill(); } }
     ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
