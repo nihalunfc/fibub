@@ -13,7 +13,7 @@ order: 3319
 icon: table
 works: offline
 updated: 2026-12-06
-related: [correlation-matrix, community-ordination, metabolite-volcano-pca, plot-maker]
+related: [correlation-matrix, community-ordination, metabolite-volcano-pca, plot-maker, persistent-homology]
 sources:
   - "Agglomerative linkage (single, complete, average, Ward) with the Lance-Williams update, as in scipy.cluster.hierarchy.linkage. Heights, merge order, cluster sizes and the leaf order of the dendrogram were checked against SciPy 1.18 for Ward, average, complete and single linkage with Euclidean, Manhattan and 1 - Pearson distances, in tests written for this page."
   - "Ward linkage is defined for Euclidean distances (Ward 1963; Murtagh and Legendre 2014), so this page switches to Euclidean when Ward is chosen."
