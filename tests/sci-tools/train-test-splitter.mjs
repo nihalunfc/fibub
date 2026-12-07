@@ -67,4 +67,24 @@ export default async (check) => {
     subj.forEach((s, i) => { if (!first.has(s)) first.set(s, gw[i]); else if (first.get(s) !== gw[i]) split++; sizes[gw[i]]++; groups[gw[i]].add(s); });
     check('train-test-splitter: a grouped 10-fold split keeps every subject whole, 34 to 35 per fold, 8,470 to 8,719 slices', split === 0 && Math.min(...groups.map((g) => g.size)) === 34 && Math.max(...groups.map((g) => g.size)) === 35 && Math.min(...sizes) === 8470 && Math.max(...sizes) === 8719);
   }
+  // New with the article on the air-quality classification reports (E3S Web of Conferences 632: 02012,
+  // doi:10.1051/e3sconf/202563202012): the supports 409/111/294/186 recover a 5,000-row dataset of 2,045/555/
+  // 1,470/930, and a stratified 20 % split of it has only one possible answer, whatever the seed.
+  {
+    const counts = [2045, 555, 1470, 930], names = ['Good', 'Moderate', 'Poor', 'Hazardous'], want = [409, 111, 294, 186];
+    const labels = names.flatMap((c, i) => new Array(counts[i]).fill(c));
+    check('train-test-splitter: the recovered air-quality dataset is 5,000 rows, each class a fifth of its support',
+      labels.length === 5000 && counts.every((c, i) => c === 5 * want[i]));
+    // Every training quota is exactly four fifths of its class, so sklearn's allocation has no remainder to share
+    // out and the random generator never runs. approximateMode must therefore ignore the generator entirely.
+    const quota = approximateMode(counts, 4000, rng(1));
+    check('train-test-splitter: the 4,000 training rows allocate with no remainder, exactly 4/5 of each class',
+      quota.every((q, i) => q === (counts[i] * 4) / 5) && quota.reduce((a, b) => a + b, 0) === 4000);
+    const seeds = [1, 7, 42, 2026];
+    check('train-test-splitter: a stratified 20 % split gives the paper’s supports 409/111/294/186 for every seed',
+      seeds.every((s) => {
+        const b = balance(labels, stratifiedSplit(labels, 0.2, 0, s), 3);
+        return names.every((c, i) => b.counts[b.classes.indexOf(c)][1] === want[i] && b.counts[b.classes.indexOf(c)][0] === (counts[i] * 4) / 5);
+      }));
+  }
 };
