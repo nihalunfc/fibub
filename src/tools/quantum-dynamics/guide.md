@@ -41,6 +41,8 @@ Presets cover the classic cases: Rabi oscillations, Ramsey fringes with dephasin
 - **Detuning Δ and drive Ω**: the qubit Hamiltonian is H = Δ/2 σz + Ω/2 σx. With Δ = 0 the drive is on resonance and the qubit swings fully between the states.
 - **T1 and T2**: T1 is the relaxation time (the excited state decays at rate 1/T1); T2 is the time over which superpositions lose their phase. T2 cannot exceed 2·T1; the extra pure dephasing rate is 1/T2 − 1/(2·T1). Leave a time at 0 to switch it off.
 - **Thermal photons n̄**: a warm bath. Downward jumps happen at rate γ(n̄+1) and upward jumps at γ·n̄.
+- **Anisotropy Jan (two qubits)**: adds Jan/2 (σxσx − σyσy), a term that creates or destroys two excitations together (anisotropic XY coupling).
+- **Cavity drive ε (atom in a cavity)**: adds ε (a + a†), a coherent drive of the cavity.
 - **Coupling (two qubits)**: exchange XX+YY swaps excitations, Ising ZZ shifts phases, Heisenberg does both. All are written J/2 times the product.
 - **Cavity**: H = Δ a†a + ε(a + a†) with photon loss rate κ. **Fock levels N** cuts the infinite ladder; raise it until nothing changes (the tool warns when a coherent state is close to the cut).
 - **Atom in a cavity**: H = δ/2 σz + g(a σ+ + a† σ−) in the frame rotating with the cavity, with cavity loss κ and atom decay γ.
