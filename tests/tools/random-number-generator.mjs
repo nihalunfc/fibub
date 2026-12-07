@@ -1,6 +1,27 @@
 // #T1255 Random number generator
 export const path = '/everyday/random-number-generator/';
 export default async ({ page, check, BASE }) => {
+  // The maths on its own: Schulz et al. (2012), PLoS ONE 7: e41531 (blog: human-random-digits-27-percent-predictable-secure-generator-stays-at-11).
+  // below() is a line-for-line copy of the one in src/tools/random-number-generator/Tool.astro; keep them in step.
+  {
+    const below = (n) => {
+      const buf = new Uint32Array(1);
+      const limit = 4294967296 - (4294967296 % n);
+      do crypto.getRandomValues(buf); while (buf[0] >= limit);
+      return buf[0] % n;
+    };
+    const near = (a, b, t) => Math.abs(a - b) <= t;
+    const N = 90000, train = Array.from({ length: N }, () => below(9) + 1), test = Array.from({ length: N }, () => below(9) + 1);
+    const counts = Array(10).fill(0); for (const d of train) counts[d]++;
+    check(counts.slice(1).every((c) => near(c / N, 1 / 9, 0.006)) && counts[0] === 0, 'random-number-generator: 90,000 digits 1-9 each within 0.6 points of 1 in 9');
+    const fav = counts.indexOf(Math.max(...counts));
+    check(near(test.filter((d) => d === fav).length / N, 1 / 9, 0.006), 'random-number-generator: favourite-digit guess (h = 0) scores 1 in 9 on fresh digits, unlike people\'s 14 %');
+    const lg = (n) => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
+    const pmf = (k, n, p) => Math.exp(lg(n) - lg(k) - lg(n - k) + k * Math.log(p) + (n - k) * Math.log(1 - p));
+    const q = (n, p, x) => { let c = 0; for (let k = 0; k <= n; k++) { c += pmf(k, n, p); if (c >= x) return k; } return n; };
+    check(q(300, 1 / 9, 0.025) === 23 && q(300, 1 / 9, 0.975) === 44, 'random-number-generator: 95 % chance band for 300 guesses at 1 in 9 is 23 to 44 hits (7.7 to 14.7 %)');
+  }
+  if (!page) return;
   await page.goto(`${BASE}/everyday/random-number-generator/`); await page.waitForTimeout(400);
   const lis = async () => (await page.locator('.rn .rn-res li').allTextContents());
   let r = (await lis()).map(Number);
