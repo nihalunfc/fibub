@@ -12,7 +12,7 @@ order: 1966
 icon: file
 works: offline
 updated: 2026-11-10
-related: [medical-terms, health-log, records-organiser]
+related: [medical-terms, health-log, records-organiser, medicine-schedule]
 sources:
   - "Everything on the outputs is what you type. fibub adds no medical content, checks no medicines and gives no advice."
   - "Wallet card size 85.6 × 54 mm is the standard bank-card size (ISO/IEC 7810 ID-1). The summary is A4."

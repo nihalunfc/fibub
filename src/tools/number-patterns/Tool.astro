@@ -1,0 +1,391 @@
+---
+// #T1282 Number patterns: visual number theory.
+import '../../styles/astro.css';
+---
+<div class="ax np">
+  <div class="ax-card">
+    <label class="np-vl">Pattern <select class="np-view">
+      <optgroup label="Primes">
+        <option value="ulam">Ulam and Sacks spirals</option>
+        <option value="gauss">Gaussian primes</option>
+        <option value="pix">Counting primes: π(x), x/ln x, li(x)</option>
+        <option value="gaps">Gaps between primes</option>
+      </optgroup>
+      <optgroup label="Modular arithmetic">
+        <option value="times">Times-table circle</option>
+        <option value="pascal">Pascal's triangle mod m</option>
+        <option value="totient">Euler's totient φ(n)</option>
+      </optgroup>
+      <optgroup label="Sequences and fractions">
+        <option value="cscatter">Collatz: stopping times</option>
+        <option value="cpath">Collatz: one number's path</option>
+        <option value="ctree">Collatz: tree of reverse paths</option>
+        <option value="farey">Farey fractions and Ford circles</option>
+        <option value="digits">Digits of π, e, √2 as a walk</option>
+      </optgroup>
+    </select></label>
+    <p class="ax-help np-blurb" aria-live="polite"></p>
+    <div class="np-ctl ax-grid"></div>
+    <p class="ax-err np-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="np-cv" role="img" aria-label="Number pattern drawing" tabindex="0"></canvas>
+    <p class="np-read" aria-live="polite">Tap the picture to read a value.</p>
+    <p class="np-facts"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary np-png">PNG</button>
+      <button type="button" class="btn secondary np-csv" hidden>CSV</button>
+    </div>
+    <p class="ax-help">For calculations on one number (factors, GCD, modular inverses) open the <a href="/science/number-theory-toolkit/">Number theory toolkit</a>.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .np-vl { max-width: 460px; }
+  .np-ctl { margin-top: 10px; align-items: end; }
+  .np-ctl label { min-width: 0; }
+  .np-ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .np-ctl .np-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .np-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
+  .np-read { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-height: 1.4em; }
+  .np-facts { margin: 6px 0 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .np-pre { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import { sieve, countPrimes, ulamPositions, sacks, polyValues, polyRun, isPrimeSmall, chords, collatzTimes, collatzPath, collatzTree, pascalMod, isGaussianPrime, li, primeGaps, farey, ford, totients, digitsOf, digitWalk } from '../../lib/sci/number-patterns';
+  import { RAMP_HEIGHT } from '../../lib/sci/surface-plotter';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  type Pal = ReturnType<typeof pagePalette>;
+  type Ctl = { k: string; label: string; t: 'range' | 'select' | 'check' | 'text'; min?: number; max?: number; step?: number; v: any; opts?: [string, any][] };
+  type Out = { facts?: string; hit?: (x: number, y: number) => string; csv?: () => string };
+  type View = { blurb: string; ctl: Ctl[]; aspect: number; draw: (c: CanvasRenderingContext2D, W: number, H: number, p: Pal, v: Record<string, any>) => Out };
+
+  const root = document.querySelector<HTMLElement>('.np')!;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.np-cv'), ctx = cv.getContext('2d')!;
+  const fmt = (n: number) => n.toLocaleString('en-US');
+  const rgb = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+  const ramp = (i: number) => `rgb(${RAMP_HEIGHT[3 * i]},${RAMP_HEIGHT[3 * i + 1]},${RAMP_HEIGHT[3 * i + 2]})`;
+
+  // ---------- caches ----------
+  let sv: Uint8Array = new Uint8Array(0);
+  const primesTo = (n: number) => { if (sv.length <= n) sv = sieve(n); return sv; };
+  let ct: Uint16Array = new Uint16Array(0);
+  const collatzTo = (n: number) => { if (ct.length <= n) ct = collatzTimes(n); return ct; };
+  let ph: Int32Array = new Int32Array(0);
+  const phiTo = (n: number) => { if (ph.length <= n) ph = totients(n); return ph; };
+
+  // ---------- chart frame ----------
+  type Fr = { X: (v: number) => number; Y: (v: number) => number; l: number; t: number; r: number; b: number };
+  function frame(c: CanvasRenderingContext2D, p: Pal, W: number, H: number, xr: [number, number], yr: [number, number], xl: string, yl: string, grid = true): Fr {
+    const l = 46, t = 12, r = W - 12, b = H - 36;
+    const X = (v: number) => l + ((v - xr[0]) / (xr[1] - xr[0] || 1)) * (r - l), Y = (v: number) => b - ((v - yr[0]) / (yr[1] - yr[0] || 1)) * (b - t);
+    c.font = '11px system-ui, sans-serif'; c.lineWidth = 1; c.fillStyle = p.muted; c.strokeStyle = p.grid;
+    const xt = niceTicks(xr[0], xr[1], Math.max(3, Math.floor((r - l) / 70))), yt = niceTicks(yr[0], yr[1], 5);
+    c.textAlign = 'center'; c.textBaseline = 'top';
+    for (const v of xt) { const x = X(v); if (x < l - 1 || x > r + 1) continue; if (grid) { c.beginPath(); c.moveTo(x, t); c.lineTo(x, b); c.stroke(); } c.fillText(tickLabel(v, xt[1] - xt[0]), x, b + 4); }
+    c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (const v of yt) { const y = Y(v); if (y < t - 1 || y > b + 1) continue; if (grid) { c.beginPath(); c.moveTo(l, y); c.lineTo(r, y); c.stroke(); } c.fillText(tickLabel(v, yt[1] - yt[0]), l - 5, y); }
+    c.strokeStyle = p.line; c.strokeRect(l, t, r - l, b - t);
+    c.fillStyle = p.ink; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(xl, (l + r) / 2, H - 2);
+    c.save(); c.translate(11, (t + b) / 2); c.rotate(-Math.PI / 2); c.textBaseline = 'top'; c.fillText(yl, 0, -2); c.restore();
+    return { X, Y, l, t, r, b };
+  }
+  const text = (c: CanvasRenderingContext2D, p: Pal, s: string, x: number, y: number, align: CanvasTextAlign = 'left') => { c.font = '12px system-ui, sans-serif'; c.fillStyle = p.ink; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+  /** Paint a w by h pixel image (from a callback filling RGBA) scaled into the box. */
+  function bitmap(c: CanvasRenderingContext2D, w: number, h: number, fill: (d: Uint8ClampedArray) => void, dx: number, dy: number, dw: number, dh: number) {
+    const off = document.createElement('canvas'); off.width = w; off.height = h;
+    const o = off.getContext('2d')!, img = o.createImageData(w, h); fill(img.data); o.putImageData(img, 0, 0);
+    c.imageSmoothingEnabled = w > dw || h > dh; c.drawImage(off, dx, dy, dw, dh);
+  }
+
+  const POLYS: [string, number[]][] = [['None', []], ['n² + n + 41 (Euler)', [1, 1, 41]], ['n² − 79n + 1601', [1, -79, 1601]], ['2n² + 29', [2, 0, 29]], ['4n² + 4n + 59', [4, 4, 59]]];
+
+  const VIEWS: Record<string, View> = {
+    ulam: {
+      blurb: 'Write 1, 2, 3 ... in a square spiral and mark the primes: they pile up along diagonal lines. The Sacks spiral puts n at radius √n and angle 2π√n and shows curved arms instead. Add a polynomial such as n² + n + 41, which makes primes for n = 0 to 39, and see its values line up.',
+      aspect: 1,
+      ctl: [
+        { k: 'lay', label: 'Layout', t: 'select', v: 'ulam', opts: [['Ulam square spiral', 'ulam'], ['Sacks spiral', 'sacks']] },
+        { k: 'n', label: 'Numbers up to', t: 'select', v: 40000, opts: [['2,500', 2500], ['10,000', 10000], ['40,000', 40000], ['160,000', 160000], ['640,000', 640000]] },
+        { k: 'poly', label: 'Mark values of', t: 'select', v: 1, opts: POLYS.map(([n], i) => [n, i] as [string, number]) },
+      ],
+      draw(c, W, H, p, v) {
+        const layout = v.lay as string, N = layout === 'sacks' ? Math.min(v.n, 160000) : (Math.round(Math.sqrt(v.n)) ** 2);
+        const flags = primesTo(N), co = POLYS[v.poly][1], pv = new Map<number, boolean>(); // value -> is prime
+        let run = '';
+        if (co.length) { const vals = polyValues(co[0], co[1], co[2], 400); for (const x of vals) if (x >= 1 && x <= N) pv.set(x, isPrimeSmall(x)); const r = polyRun(co[0], co[1], co[2], 400); run = ` The polynomial gives primes for n = 0 to ${r.firstFail - 1}, then fails at n = ${r.firstFail} (value ${fmt(co[0] * r.firstFail ** 2 + co[1] * r.firstFail + co[2])}).`; }
+        const ink = rgb(p.ink), bg = rgb(p.bg), acc = rgb(p.accent), bad = rgb(p.bad), pc = countPrimes(flags, N);
+        if (layout === 'ulam') {
+          const s = Math.round(Math.sqrt(N)), { xs, ys } = ulamPositions(s * s);
+          let mnx = 1e9, mxy = -1e9; for (let i = 0; i < xs.length; i++) { if (xs[i] < mnx) mnx = xs[i]; if (ys[i] > mxy) mxy = ys[i]; }
+          const grid = new Int32Array(s * s), side = Math.min(W, H);
+          bitmap(c, s, s, (d) => {
+            for (let i = 0; i < d.length; i += 4) { d[i] = bg[0]; d[i + 1] = bg[1]; d[i + 2] = bg[2]; d[i + 3] = 255; }
+            for (let i = 0; i < xs.length; i++) {
+              const n = i + 1, px = xs[i] - mnx, py = mxy - ys[i]; if (px >= s || py >= s) continue; grid[py * s + px] = n;
+              const pp = pv.get(n); const col = pp === undefined ? (flags[n] ? ink : null) : pp ? acc : bad;
+              if (col) { const o = 4 * (py * s + px); d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; }
+            }
+          }, (W - side) / 2, 0, side, side);
+          return { facts: `${fmt(s * s)} numbers, ${fmt(countPrimes(flags, s * s))} of them prime (${sig((100 * countPrimes(flags, s * s)) / (s * s), 3)} %).${run}`, hit: (x, y) => {
+            const px = Math.floor(((x - (W - side) / 2) / side) * s), py = Math.floor((y / side) * s); if (px < 0 || py < 0 || px >= s || py >= s) return '';
+            const n = grid[py * s + px]; if (!n) return '';
+            const f = flags[n] ? 'prime' : `not prime (divisible by ${smallest(n)})`; return `n = ${fmt(n)}, ${f}`;
+          } };
+        }
+        // Sacks
+        const R = Math.sqrt(N), sc = (Math.min(W, H) / 2 - 8) / R, pts: [number, number, number][] = [];
+        for (let n = 1; n <= N; n++) { const pp = pv.get(n); if (pp === undefined && !flags[n]) continue; const [a, b] = sacks(n); pts.push([W / 2 + a * sc, H / 2 - b * sc, n]); }
+        c.fillStyle = p.muted; c.fillRect(W / 2 - 1.5, H / 2 - 1.5, 3, 3);
+        const sz = N > 50000 ? 1.3 : 2;
+        for (const [x, y, n] of pts) { const pp = pv.get(n); c.fillStyle = pp === undefined ? p.ink : pp ? p.accent : p.bad; c.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
+        return { facts: `${fmt(pc)} primes up to ${fmt(N)} (each turn of the spiral is one perfect square).${run}`, hit: (x, y) => { let bd = 15 * 15, bn = 0; for (const [px, py, n] of pts) { const d = (px - x) ** 2 + (py - y) ** 2; if (d < bd) { bd = d; bn = n; } } return bn ? `n = ${fmt(bn)}, ${flags[bn] ? 'prime' : 'not prime'}` : ''; } };
+      },
+    },
+    times: {
+      blurb: 'Put N points round a circle and join point i to point k × i (mod N). With k = 2 the chords wrap round a cardioid, with k = 3 a nephroid with two cusps; in general there are k − 1 cusps. Press Animate to sweep k and watch the shapes change.',
+      aspect: 1,
+      ctl: [
+        { k: 'N', label: 'Points N', t: 'range', min: 2, max: 400, step: 1, v: 200 },
+        { k: 'k', label: 'Multiplier k', t: 'range', min: 0, max: 100, step: 0.05, v: 2 },
+        { k: 'anim', label: 'Animate k', t: 'check', v: false },
+        { k: 'sp', label: 'Speed', t: 'range', min: 1, max: 20, step: 1, v: 5 },
+      ],
+      draw(c, W, H, p, v) {
+        const N = v.N, k = v.k, R = Math.min(W, H) / 2 - 10, cx = W / 2, cy = H / 2;
+        const pt = (i: number): [number, number] => [cx + R * Math.cos((2 * Math.PI * i) / N - Math.PI / 2), cy + R * Math.sin((2 * Math.PI * i) / N - Math.PI / 2)];
+        c.strokeStyle = p.line; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
+        c.strokeStyle = p.accent; c.globalAlpha = Math.max(0.25, Math.min(0.9, 90 / N)); c.lineWidth = 0.8; c.beginPath();
+        for (const [i, j] of chords(N, k)) { const a = pt(i), b = pt(j); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
+        c.stroke(); c.globalAlpha = 1;
+        const nm = Number.isInteger(k) ? (k === 2 ? 'a cardioid (1 cusp)' : k === 3 ? 'a nephroid (2 cusps)' : k === 1 || k === 0 ? 'a point or a line' : `an envelope with ${k - 1} cusps`) : 'a shape with no whole-number cusp count (k is not a whole number)';
+        return { facts: `k = ${sig(k, 4)} with N = ${N}: ${nm}. Point i is joined to point ${sig(k, 3)} × i mod ${N}.`, hit: (x, y) => { let bd = 14 * 14, bi = -1; for (let i = 0; i < N; i++) { const a = pt(i), d = (a[0] - x) ** 2 + (a[1] - y) ** 2; if (d < bd) { bd = d; bi = i; } } return bi < 0 ? '' : `Point ${bi} joins point ${sig((((k * bi) % N) + N) % N, 4)} (${sig(k, 3)} × ${bi} mod ${N})`; } };
+      },
+    },
+    cscatter: {
+      blurb: 'For every n up to N, how many steps does the Collatz rule (halve if even, otherwise 3n + 1) take to reach 1? The plot shows thousands of numbers that all arrive, in bands. Nobody has proved that every number arrives.',
+      aspect: 0.7,
+      ctl: [{ k: 'N', label: 'n up to', t: 'select', v: 10000, opts: [['1,000', 1000], ['10,000', 10000], ['100,000', 100000], ['1,000,000', 1000000]] }],
+      draw(c, W, H, p, v) {
+        const N = v.N, t = collatzTo(N); let mx = 0, arg = 1; for (let n = 1; n <= N; n++) if (t[n] > mx) { mx = t[n]; arg = n; }
+        const yr: [number, number] = [0, niceTicks(0, mx, 5).slice(-1)[0] ?? mx], f = frame(c, p, W, H, [0, N], yr, 'n', 'steps to reach 1');
+        const w = f.r - f.l, h = f.b - f.t, dens = new Float32Array(Math.ceil(w) * Math.ceil(h)), ww = Math.ceil(w);
+        for (let n = 1; n <= N; n++) { const x = Math.floor(((n / N) * w)), y = Math.floor(h - 1 - (t[n] / yr[1]) * (h - 1)); if (y >= 0 && y < h) dens[y * ww + Math.min(ww - 1, x)]++; }
+        let top = 1; for (const d of dens) if (d > top) top = d; const ink = rgb(p.accent), bg = rgb(p.bg);
+        bitmap(c, ww, Math.ceil(h), (d) => { for (let i = 0; i < dens.length; i++) { const a = dens[i] ? Math.min(1, 0.35 + 0.65 * Math.sqrt(dens[i] / top)) : 0; d[4 * i] = ink[0] * a + bg[0] * (1 - a); d[4 * i + 1] = ink[1] * a + bg[1] * (1 - a); d[4 * i + 2] = ink[2] * a + bg[2] * (1 - a); d[4 * i + 3] = a ? 255 : 0; } }, f.l, f.t, ww, Math.ceil(h));
+        c.strokeStyle = p.line; c.strokeRect(f.l, f.t, f.r - f.l, f.b - f.t);
+        return { facts: `Longest below ${fmt(N)}: n = ${fmt(arg)} takes ${mx} steps. (n = 27 takes 111.)`, hit: (x) => { const n = Math.round(((x - f.l) / w) * N); return n >= 1 && n <= N ? `n = ${fmt(n)} takes ${t[n]} steps to reach 1` : ''; }, csv: () => 'n,steps\n' + Array.from({ length: N }, (_, i) => `${i + 1},${t[i + 1]}`).join('\n') };
+      },
+    },
+    cpath: {
+      blurb: 'Follow one number: halve it if even, otherwise triple it and add 1. The path often shoots far above the start before it falls. Try 27, 97, 871 or a huge number; the sums are exact (BigInt).',
+      aspect: 0.65,
+      ctl: [{ k: 'n', label: 'Start (whole number)', t: 'text', v: '27' }, { k: 'log', label: 'Log scale up', t: 'check', v: true }],
+      draw(c, W, H, p, v) {
+        const s = String(v.n).trim().replace(/[, ]/g, '');
+        if (!/^\d{1,60}$/.test(s) || BigInt(s) < 1n) { err('Type a whole number from 1 up (at most 60 digits).'); return { facts: '' }; }
+        const path = collatzPath(BigInt(s), 200000); const done = path[path.length - 1] === 1n;
+        let peak = path[0]; for (const x of path) if (x > peak) peak = x;
+        const lg = (b: bigint) => { const t = b.toString(); return t.length <= 15 ? Math.log10(Number(t)) : t.length - 1 + Math.log10(Number(t.slice(0, 15)) / 1e14); };
+        const ys = path.map((b) => (v.log ? lg(b) : Number(b))), top = Math.max(...ys), yr: [number, number] = [v.log ? 0 : 0, top * 1.05 || 1];
+        const f = frame(c, p, W, H, [0, path.length - 1 || 1], yr, 'step', v.log ? 'log10 of the value' : 'value');
+        c.strokeStyle = p.accent; c.lineWidth = 1.5; c.beginPath(); ys.forEach((y, i) => { const X = f.X(i), Y = f.Y(y); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke();
+        const pk = ys.indexOf(top); c.fillStyle = p.bad; c.beginPath(); c.arc(f.X(pk), f.Y(top), 4, 0, 7); c.fill();
+        const ps = peak.toString();
+        return { facts: `${done ? `${fmt(path.length - 1)} steps to reach 1.` : 'Stopped after 200,000 steps without reaching 1.'} Highest value: ${ps.length > 24 ? ps.slice(0, 6) + '… (' + ps.length + ' digits)' : BigInt(ps).toLocaleString('en-US')} at step ${pk}.`, hit: (x) => { const i = Math.round(((x - f.l) / (f.r - f.l)) * (path.length - 1)); return i >= 0 && i < path.length ? `Step ${i}: ${path[i].toString().length > 24 ? path[i].toString().slice(0, 8) + '…' : BigInt(path[i]).toLocaleString('en-US')}` : ''; } };
+      },
+    },
+    ctree: {
+      blurb: 'Grow the tree backwards from 1: every number m has the parent-in-reverse 2m, and also (m − 1) / 3 when that is an odd whole number. Each step doubling bends one way, each reverse 3n + 1 step bends the other. Every number that reaches 1 hangs somewhere on this tree; the open question is whether every whole number does.',
+      aspect: 0.85,
+      ctl: [
+        { k: 'd', label: 'Depth (steps from 1)', t: 'range', min: 8, max: 90, step: 1, v: 32 },
+        { k: 'a', label: 'Bend at halving steps', t: 'range', min: 0.05, max: 0.4, step: 0.01, v: 0.16 },
+        { k: 'b', label: 'Bend at 3n + 1 steps', t: 'range', min: 0.1, max: 0.8, step: 0.01, v: 0.3 },
+      ],
+      draw(c, W, H, p, v) {
+        const nodes = collatzTree(v.d, v.a, -v.b);
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const n of nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+        const sc = Math.min((W - 24) / (x1 - x0 || 1), (H - 24) / (y1 - y0 || 1)), ox = (W - (x1 - x0) * sc) / 2 - x0 * sc, oy = (H + (y1 - y0) * sc) / 2 + y0 * sc;
+        const X = (x: number) => ox + x * sc, Y = (y: number) => oy - y * sc;
+        c.lineWidth = 1; c.strokeStyle = p.muted; c.beginPath();
+        for (const n of nodes) if (n.parent >= 0 && !n.odd) { const a = nodes[n.parent]; c.moveTo(X(a.x), Y(a.y)); c.lineTo(X(n.x), Y(n.y)); } c.stroke();
+        c.strokeStyle = OKABE_ITO[1]; c.lineWidth = 1.4; c.beginPath();
+        for (const n of nodes) if (n.parent >= 0 && n.odd) { const a = nodes[n.parent]; c.moveTo(X(a.x), Y(a.y)); c.lineTo(X(n.x), Y(n.y)); } c.stroke();
+        c.fillStyle = p.ink; c.beginPath(); c.arc(X(0), Y(0), 3.5, 0, 7); c.fill(); text(c, p, '1', X(0) + 6, Y(0) + 2);
+        return { facts: `${fmt(nodes.length)} numbers reach 1 within ${v.d} steps${nodes.length >= 12000 ? ' (drawing stops at 12,000)' : ''}. Orange branches are reverse 3n + 1 steps; grey are doublings.`, hit: (x, y) => { let bd = 13 * 13, bi = -1; nodes.forEach((n, i) => { const d = (X(n.x) - x) ** 2 + (Y(n.y) - y) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi < 0 ? '' : `${nodes[bi].n.toLocaleString('en-US')} reaches 1 in ${nodes[bi].depth} steps`; } };
+      },
+    },
+    pascal: {
+      blurb: 'Pascal\'s triangle with every entry reduced mod m. With m = 2 (odd or even) it draws the Sierpiński triangle; other m give their own fractal lace. Zero cells are left blank; the other residues use colours.',
+      aspect: 0.62,
+      ctl: [
+        { k: 'm', label: 'Modulus m', t: 'select', v: 2, opts: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((x) => [String(x), x] as [string, number]) },
+        { k: 'rows', label: 'Rows', t: 'select', v: 256, opts: [[ '64', 64], ['81', 81], ['128', 128], ['243', 243], ['256', 256], ['512', 512], ['729', 729]] },
+      ],
+      draw(c, W, H, p, v) {
+        const m = v.m, rows = v.rows, tri = pascalMod(rows, m), w = 2 * rows, bg = rgb(p.bg), mx = Math.min(W, (H - 4) * 2 * 1.0), dw = W - 8, dh = Math.min(H - 8, dw * 0.55);
+        let nonzero = 0;
+        bitmap(c, w, rows, (d) => {
+          for (let i = 0; i < d.length; i += 4) { d[i] = bg[0]; d[i + 1] = bg[1]; d[i + 2] = bg[2]; d[i + 3] = 255; }
+          for (let r = 0; r < rows; r++) for (let k = 0; k <= r; k++) { const val = tri[r][k]; if (!val) continue; nonzero++; const idx = m === 2 ? 70 : Math.round((255 * (val - 1)) / (m - 2)); for (let dx = 0; dx < 2; dx++) { const o = 4 * (r * w + (rows - 1 - r) + 2 * k + dx); d[o] = RAMP_HEIGHT[3 * idx]; d[o + 1] = RAMP_HEIGHT[3 * idx + 1]; d[o + 2] = RAMP_HEIGHT[3 * idx + 2]; } }
+        }, 4, 4, dw, dh);
+        void mx;
+        const total = (rows * (rows + 1)) / 2;
+        return { facts: `${rows} rows, ${sig((100 * nonzero) / total, 3)} % of the entries are not 0 mod ${m}.${m === 2 ? ' Row n has 2^(number of 1s in n written in binary) odd entries.' : ''}`, hit: (x, y) => {
+          const r = Math.floor(((y - 4) / dh) * rows); if (r < 0 || r >= rows) return ''; const gx = ((x - 4) / dw) * w - (rows - 1 - r), k = Math.floor(gx / 2); if (k < 0 || k > r) return '';
+          return `Row ${r}, position ${k}: C(${r}, ${k}) mod ${m} = ${tri[r][k]}`; } };
+      },
+    },
+    gauss: {
+      blurb: 'A Gaussian prime is a prime in the complex numbers a + bi with whole a and b. On the axes only primes that are 3 mod 4 count; elsewhere a + bi is prime when a² + b² is a prime. The picture has 4-fold symmetry. Open question: can you walk to infinity on Gaussian primes with steps of bounded length?',
+      aspect: 1,
+      ctl: [{ k: 'R', label: 'Radius', t: 'range', min: 5, max: 150, step: 1, v: 40 }, { k: 'grid', label: 'Show grid', t: 'check', v: true }],
+      draw(c, W, H, p, v) {
+        const R = v.R, side = Math.min(W, H), cell = side / (2 * R + 1), ox = (W - side) / 2; let count = 0;
+        if (v.grid && cell > 6) { c.strokeStyle = p.grid; c.lineWidth = 1; c.beginPath(); for (let i = -R; i <= R + 1; i++) { const x = ox + (i + R) * cell; c.moveTo(x, 0); c.lineTo(x, side); c.moveTo(ox, (i + R) * cell); c.lineTo(ox + side, (i + R) * cell); } c.stroke(); }
+        c.strokeStyle = p.line; c.beginPath(); c.moveTo(ox, side / 2); c.lineTo(ox + side, side / 2); c.moveTo(W / 2, 0); c.lineTo(W / 2, side); c.stroke();
+        const pts: [number, number, number, number][] = [];
+        for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (isGaussianPrime(a, b)) { count++; const x = ox + (a + R + 0.5) * cell, y = side - (b + R + 0.5) * cell; pts.push([x, y, a, b]); c.fillStyle = a === 0 || b === 0 ? p.bad : p.accent; const s = Math.max(1.4, cell * 0.8); c.fillRect(x - s / 2, y - s / 2, s, s); }
+        return { facts: `${fmt(count)} Gaussian primes with |a|, |b| up to ${R}. Red: on the axes (3, 7, 11, 19 ... and their negatives and multiples of i). 2 is not prime here: 2 = −i(1 + i)².`, hit: (x, y) => { let bd = 14 * 14, bp: typeof pts[0] | null = null; for (const q of pts) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < bd) { bd = d; bp = q; } } return bp ? `${bp[2]} ${bp[3] < 0 ? '−' : '+'} ${Math.abs(bp[3])}i is a Gaussian prime (norm ${bp[2] ** 2 + bp[3] ** 2})` : ''; } };
+      },
+    },
+    pix: {
+      blurb: 'π(x) counts the primes up to x. The Prime Number Theorem says it grows like x / ln x; the logarithmic integral li(x) is a much better fit. The second view shows how far off each estimate is. Where li(x) is above π(x) it overshoots, which holds for every x checked so far, but not for every x: Littlewood proved it flips sign.',
+      aspect: 0.72,
+      ctl: [
+        { k: 'X', label: 'x up to', t: 'select', v: 100000, opts: [['1,000', 1000], ['10,000', 10000], ['100,000', 100000], ['1,000,000', 1000000], ['10,000,000', 10000000]] },
+        { k: 'show', label: 'Show', t: 'select', v: 'counts', opts: [['The counts', 'counts'], ['The errors', 'err']] },
+      ],
+      draw(c, W, H, p, v) {
+        const X = v.X, f = primesTo(X), K = Math.min(600, X - 1), xs: number[] = [], pi: number[] = [], lg: number[] = [], lim: number[] = [];
+        let cnt = 0, idx = 1; const step = X / K;
+        for (let i = 0; i <= K; i++) { const x = Math.max(2, Math.round(i * step)); while (idx <= x) { cnt += f[idx]; idx++; } xs.push(x); pi.push(cnt); lg.push(x / Math.log(x)); lim.push(li(x)); }
+        const series = v.show === 'counts' ? [pi, lg, lim] : [pi.map((a, i) => a - lg[i]), pi.map((a, i) => a - lim[i])];
+        const names = v.show === 'counts' ? ['π(x)', 'x / ln x', 'li(x)'] : ['π(x) − x/ln x', 'π(x) − li(x)'], cols = v.show === 'counts' ? [OKABE_ITO[0], OKABE_ITO[1], OKABE_ITO[2]] : [OKABE_ITO[1], OKABE_ITO[2]];
+        let lo = Infinity, hi = -Infinity; for (const s of series) for (const y of s) { if (y < lo) lo = y; if (y > hi) hi = y; } if (v.show === 'counts') lo = 0;
+        const fr = frame(c, p, W, H, [0, X], [lo, hi * 1.05], 'x', v.show === 'counts' ? 'number of primes' : 'error');
+        series.forEach((s, j) => { c.strokeStyle = cols[j]; c.lineWidth = j === 0 && v.show === 'counts' ? 2.2 : 1.8; c.setLineDash(j === 1 && v.show === 'counts' ? [6, 3] : []); c.beginPath(); s.forEach((y, i) => { const px = fr.X(xs[i]), py = fr.Y(y); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke(); }); c.setLineDash([]);
+        names.forEach((n, j) => { c.fillStyle = cols[j]; c.fillRect(fr.l + 8, fr.t + 8 + 16 * j, 14, 3); text(c, p, n, fr.l + 28, fr.t + 10 + 16 * j); });
+        const P = pi[pi.length - 1];
+        return { facts: `At x = ${fmt(X)}: π(x) = ${fmt(P)}, x/ln x = ${fmt(Math.round(lg[lg.length - 1]))} (${sig((100 * (lg[lg.length - 1] - P)) / P, 3)} % off), li(x) = ${fmt(Math.round(lim[lim.length - 1]))} (${sig((100 * (lim[lim.length - 1] - P)) / P, 3)} % off).`, hit: (x) => { const t = Math.round(((x - fr.l) / (fr.r - fr.l)) * K); if (t < 0 || t > K) return ''; return `x = ${fmt(xs[t])}: π = ${fmt(pi[t])}, x/ln x = ${fmt(Math.round(lg[t]))}, li = ${fmt(Math.round(lim[t]))}`; }, csv: () => 'x,pi(x),x/ln(x),li(x)\n' + xs.map((x, i) => `${x},${pi[i]},${lg[i].toFixed(3)},${lim[i].toFixed(3)}`).join('\n') };
+      },
+    },
+    gaps: {
+      blurb: 'How often does each gap between neighbouring primes occur? Gaps of 6, 12, 30 ... (multiples of 6) turn out more common than their neighbours. The record gaps keep growing, but slowly: no prime gap is ever 1 after 2 and every even size is expected to appear infinitely often (unproved for most).',
+      aspect: 0.62,
+      ctl: [{ k: 'X', label: 'Primes up to', t: 'select', v: 1000000, opts: [['10,000', 10000], ['100,000', 100000], ['1,000,000', 1000000], ['10,000,000', 10000000]] }],
+      draw(c, W, H, p, v) {
+        const f = primesTo(v.X), g = primeGaps(f, v.X); const maxShow = 60, bars: [number, number][] = []; for (let s = 1; s <= maxShow; s++) bars.push([s, g.counts.get(s) ?? 0]);
+        const top = Math.max(1, ...bars.map((b) => b[1])), fr = frame(c, p, W, H, [0, maxShow + 1], [0, top * 1.05], 'gap size', 'how many times');
+        const bw = (fr.r - fr.l) / (maxShow + 1);
+        for (const [s, n] of bars) { c.fillStyle = s % 6 === 0 ? p.accent2 : p.accent; c.fillRect(fr.X(s) - bw * 0.4, fr.Y(n), bw * 0.8, fr.b - fr.Y(n)); }
+        const rec = g.records[g.records.length - 1];
+        return { facts: `${fmt(g.total)} gaps. Biggest: ${rec.gap}, after the prime ${fmt(rec.after)}. Record gaps so far: ${g.records.map((r) => `${r.gap} (after ${fmt(r.after)})`).slice(-6).join(', ')}. Orange bars: multiples of 6.`, hit: (x) => { const s = Math.round((x - fr.l) / bw - 0.0); const b = bars[s - 1]; return b ? `Gap ${b[0]} occurs ${fmt(b[1])} times` : ''; }, csv: () => 'gap,count\n' + [...g.counts.entries()].sort((a, b) => a[0] - b[0]).map((e) => e.join(',')).join('\n') };
+      },
+    },
+    farey: {
+      blurb: 'The Farey sequence of order n lists every fraction between 0 and 1 whose denominator is at most n. Draw a circle of diameter 1/b² on each fraction a/b (a Ford circle) and neighbouring fractions\' circles just touch. The circles show where rationals are crowded and where there are gaps.',
+      aspect: 0.36,
+      ctl: [{ k: 'n', label: 'Order n', t: 'range', min: 1, max: 40, step: 1, v: 12 }],
+      draw(c, W, H, p, v) {
+        const F = farey(v.n), l = 12, w = W - 24, base = H - 14;
+        c.strokeStyle = p.line; c.beginPath(); c.moveTo(l, base); c.lineTo(l + w, base); c.stroke();
+        const sc = Math.min(w, (base - 8) * 1) ;
+        const dr: { x: number; y: number; r: number; a: number; b: number }[] = [];
+        for (const [a, b] of F) { if (b === 1) continue; const fc = ford(a, b), r = fc.r * w * 1, cx = l + fc.x * w, cy = base - r; dr.push({ x: cx, y: cy, r, a, b }); }
+        void sc;
+        dr.forEach((d, i) => { c.strokeStyle = ramp(Math.min(255, Math.round(255 * Math.log2(d.b) / Math.log2(v.n + 1)))); c.lineWidth = 1.4; c.beginPath(); c.arc(d.x, d.y, Math.max(0.6, d.r), 0, 7); c.stroke(); if (d.r > 8) text(c, p, `${d.a}/${d.b}`, d.x, d.y, 'center'); void i; });
+        c.fillStyle = p.ink; for (const [a, b] of F) { const d = { x: l + (a / b) * w };  c.beginPath(); c.arc(d.x, base, 1.6, 0, 7); c.fill(); }
+        text(c, p, '0', l, base - 8, 'center'); text(c, p, '1', l + w, base - 8, 'center');
+        const list = v.n <= 8 ? ' ' + F.map(([a, b]) => `${a}/${b}`).join(', ') : '';
+        return { facts: `F${v.n} has ${F.length} fractions (1 + the sum of φ(b) for b up to ${v.n}). The circles for 0 and 1 (diameter 1) are left out.${list}`, hit: (x, y) => { let bd = Infinity, bi = -1; dr.forEach((d, i) => { const dist = Math.abs(Math.hypot(d.x - x, d.y - y) - d.r); if (dist < bd) { bd = dist; bi = i; } }); if (bi < 0 || bd > 14) return ''; const d = dr[bi]; return `${d.a}/${d.b} = ${sig(d.a / d.b, 5)}, circle radius 1/${2 * d.b * d.b}`; }, csv: () => 'numerator,denominator\n' + F.map((f) => f.join(',')).join('\n') };
+      },
+    },
+    totient: {
+      blurb: 'φ(n) counts the numbers up to n that share no factor with n. Primes sit on the top line φ(n) = n − 1; the bands below belong to numbers with small factors, and the lowest line is φ(n) = n/2 (powers of 2). It is a picture of the multiplicative structure of the integers.',
+      aspect: 0.8,
+      ctl: [{ k: 'N', label: 'n up to', t: 'select', v: 5000, opts: [['1,000', 1000], ['5,000', 5000], ['20,000', 20000], ['100,000', 100000]] }, { k: 'ref', label: 'Show reference lines', t: 'check', v: true }],
+      draw(c, W, H, p, v) {
+        const N = v.N, phi = phiTo(N), f = frame(c, p, W, H, [0, N], [0, N], 'n', 'φ(n)'); const sz = N > 20000 ? 1 : 1.8;
+        c.fillStyle = p.accent; for (let n = 1; n <= N; n++) c.fillRect(f.X(n) - sz / 2, f.Y(phi[n]) - sz / 2, sz, sz);
+        if (v.ref) { c.lineWidth = 1; c.setLineDash([5, 4]); c.strokeStyle = p.accent2; c.beginPath(); c.moveTo(f.X(0), f.Y(0)); c.lineTo(f.X(N), f.Y(N)); c.stroke(); c.strokeStyle = p.muted; c.beginPath(); c.moveTo(f.X(0), f.Y(0)); c.lineTo(f.X(N), f.Y(N / 2)); c.stroke(); c.setLineDash([]); text(c, p, 'φ(n) = n − 1 (primes)', f.l + 8, f.t + 10); }
+        let s = 0; for (let n = 1; n <= N; n++) s += phi[n];
+        return { facts: `Sum of φ(n) for n up to ${fmt(N)} = ${fmt(s)} (about 3/π² × n² = ${fmt(Math.round((3 / Math.PI ** 2) * N * N))}). φ(36) = ${phiTo(Math.max(N, 36))[36]}.`, hit: (x) => { const n = Math.round(((x - f.l) / (f.r - f.l)) * N); return n >= 1 && n <= N ? `φ(${fmt(n)}) = ${fmt(phi[n])}${phi[n] === n - 1 ? ' (n is prime)' : ''}` : ''; }, csv: () => 'n,phi\n' + Array.from({ length: N }, (_, i) => `${i + 1},${phi[i + 1]}`).join('\n') };
+      },
+    },
+    digits: {
+      blurb: 'Turn each digit 0 to 9 into a step of length 1 in one of ten directions, and walk. If the digits of π behave like random digits, the walk wanders like a random walk, about √(number of digits) from the start. Honest note: no one has proved that π, e or √2 are "normal" (that every digit string is equally likely); this picture is evidence, not proof.',
+      aspect: 0.85,
+      ctl: [
+        { k: 'c', label: 'Number', t: 'select', v: 'pi', opts: [['π', 'pi'], ['e', 'e'], ['√2', 'sqrt2'], ['Random digits (for comparison)', 'rand']] },
+        { k: 'n', label: 'Digits', t: 'select', v: 5000, opts: [['1,000', 1000], ['5,000', 5000], ['20,000', 20000]] },
+      ],
+      draw(c, W, H, p, v) {
+        let ds: string; if (v.c === 'rand') { ds = ''; const a = new Uint8Array(v.n); crypto.getRandomValues(a); for (const b of a) ds += b % 10; } else ds = digitsOf(v.c, v.n);
+        const { x, y } = digitWalk(ds); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < x.length; i++) { x0 = Math.min(x0, x[i]); x1 = Math.max(x1, x[i]); y0 = Math.min(y0, y[i]); y1 = Math.max(y1, y[i]); }
+        const sc = Math.min((W - 20) / (x1 - x0 || 1), (H - 20) / (y1 - y0 || 1)), ox = (W - (x1 - x0) * sc) / 2 - x0 * sc, oy = (H + (y1 - y0) * sc) / 2 + y0 * sc, n = x.length;
+        const seg = Math.max(1, Math.floor(n / 120)); c.lineWidth = 1.2; c.lineJoin = 'round';
+        for (let s = 0; s < n - 1; s += seg) { c.strokeStyle = ramp(Math.round((255 * s) / n)); c.beginPath(); c.moveTo(ox + x[s] * sc, oy - y[s] * sc); for (let i = s + 1; i <= Math.min(n - 1, s + seg); i++) c.lineTo(ox + x[i] * sc, oy - y[i] * sc); c.stroke(); }
+        c.fillStyle = p.ink; c.beginPath(); c.arc(ox, oy, 3.5, 0, 7); c.fill(); text(c, p, 'start', ox + 7, oy - 6); c.fillStyle = p.bad; c.beginPath(); c.arc(ox + x[n - 1] * sc, oy - y[n - 1] * sc, 4, 0, 7); c.fill();
+        const cnt = new Array(10).fill(0); for (const ch of ds) cnt[+ch]++; const dist = Math.hypot(x[n - 1], y[n - 1]);
+        return { facts: `After ${fmt(ds.length)} digits the walk ends ${sig(dist, 3)} steps from the start; a random walk typically ends about √${fmt(ds.length)} = ${sig(Math.sqrt(ds.length), 3)} away. Digit counts 0 to 9: ${cnt.join(', ')}. Start: ${ds.slice(0, 20)}…`, hit: (px, py) => { let bd = 12 * 12, bi = -1; for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 3000))) { const d = (ox + x[i] * sc - px) ** 2 + (oy - y[i] * sc - py) ** 2; if (d < bd) { bd = d; bi = i; } } return bi < 0 ? '' : `After ${fmt(bi)} digits: position (${sig(x[bi], 3)}, ${sig(y[bi], 3)})`; }, csv: () => 'index,digit\n' + [...ds].map((d, i) => `${i + 1},${d}`).join('\n') };
+      },
+    },
+  };
+  const smallest = (n: number) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return i; return n; };
+
+  // ---------- controls and drawing ----------
+  const errEl = q('.np-err'); const err = (m: string) => { errEl.textContent = m; errEl.hidden = !m; };
+  let cur = 'ulam', vals: Record<string, any> = {}, last: Out = {}, raf = 0, anim = 0, animT = 0;
+  const saved: Record<string, Record<string, any>> = {};
+  function buildControls() {
+    const V = VIEWS[cur]; q('.np-blurb').textContent = V.blurb; vals = saved[cur] ??= Object.fromEntries(V.ctl.map((c) => [c.k, c.v]));
+    const box = q('.np-ctl'); box.replaceChildren();
+    for (const c of V.ctl) {
+      const lab = document.createElement('label'); let inp: HTMLInputElement | HTMLSelectElement;
+      if (c.t === 'select') { inp = document.createElement('select'); for (const [n, val] of c.opts!) { const o = document.createElement('option'); o.value = String(val); o.textContent = n; inp.append(o); } inp.value = String(vals[c.k]); }
+      else { inp = document.createElement('input'); if (c.t === 'check') { inp.type = 'checkbox'; inp.checked = !!vals[c.k]; lab.className = 'ax-check'; } else if (c.t === 'range') { inp.type = 'range'; inp.min = String(c.min); inp.max = String(c.max); inp.step = String(c.step); inp.value = String(vals[c.k]); } else { inp.value = String(vals[c.k]); inp.spellcheck = false; inp.inputMode = 'numeric'; } }
+      inp.dataset.k = c.k; inp.setAttribute('aria-label', c.label);
+      const val = document.createElement('span'); val.className = 'np-val';
+      const upd = () => { if (c.t === 'range') val.textContent = ' ' + sig(Number(inp.value), 4); };
+      upd();
+      inp.addEventListener('input', () => {
+        const raw = c.t === 'check' ? (inp as HTMLInputElement).checked : inp.value; const typeNum = c.t === 'range' || (c.t === 'select' && typeof c.opts![0][1] === 'number');
+        vals[c.k] = typeNum ? Number(raw) : raw; upd();
+        if (c.k === 'anim') { if (vals.anim) startAnim(); }
+        schedule();
+      });
+      if (c.t === 'check') lab.append(inp, c.label); else { lab.append(c.label, val, inp); }
+      box.append(lab);
+    }
+    if (cur === 'times') { const row = document.createElement('div'); row.className = 'np-pre'; for (const [n, k] of [['Cardioid k=2', 2], ['Nephroid k=3', 3], ['k=4', 4], ['k=5', 5], ['k=34', 34]] as [string, number][]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = n; b.onclick = () => { vals.k = k; vals.anim = false; buildControls(); schedule(); }; row.append(b); } box.append(row); }
+    q('.np-csv').hidden = true;
+  }
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+  function draw() {
+    const V = VIEWS[cur], dpr = Math.min(devicePixelRatio || 1, 2), W = Math.max(240, Math.round(cv.getBoundingClientRect().width || 360)), H = Math.round(W * V.aspect);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    cv.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const p = pagePalette(); ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; ctx.setLineDash([]);
+    err('');
+    try { last = V.draw(ctx, W, H, p, vals); } catch (e: any) { last = {}; err('Could not draw this: ' + (e?.message ?? 'unknown problem')); }
+    q('.np-facts').textContent = last.facts ?? ''; q('.np-csv').hidden = !last.csv;
+  }
+  function startAnim() { cancelAnimationFrame(anim); animT = 0; const tick = (t: number) => { if (cur !== 'times' || !vals.anim) return; const dt = animT ? (t - animT) / 1000 : 0; animT = t; vals.k = (vals.k + dt * 0.1 * vals.sp) % 100; const r = q<HTMLInputElement>('[data-k="k"]'); if (r) { r.value = String(vals.k); const sp = r.parentElement!.querySelector('.np-val'); if (sp) sp.textContent = ' ' + sig(vals.k, 4); } draw(); anim = requestAnimationFrame(tick); }; anim = requestAnimationFrame(tick); }
+  q<HTMLSelectElement>('.np-view').addEventListener('change', (e) => { cur = (e.target as HTMLSelectElement).value; q('.np-read').textContent = 'Tap the picture to read a value.'; buildControls(); schedule(); });
+  cv.addEventListener('click', (e) => { const r = cv.getBoundingClientRect(), s = last.hit?.(e.clientX - r.left, (e.clientY - r.top) * ((VIEWS[cur].aspect * r.width) / r.height)); q('.np-read').textContent = s || 'Tap the picture to read a value.'; });
+  q('.np-png').addEventListener('click', () => { draw(); cv.toBlob((b) => b && save(b, `number-pattern-${cur}.png`, 'image/png')); });
+  q('.np-csv').addEventListener('click', () => { if (last.csv) save(new Blob([last.csv() + '\n'], { type: 'text/csv' }), `number-pattern-${cur}.csv`, 'text/csv'); });
+  new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  window.addEventListener('resize', schedule);
+  buildControls(); draw();
+  const params = new URLSearchParams(location.search).get('view'); if (params && params in VIEWS) { cur = params; q<HTMLSelectElement>('.np-view').value = cur; buildControls(); draw(); }
+</script>

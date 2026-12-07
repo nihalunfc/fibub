@@ -5,9 +5,9 @@ export default async ({ page, check, BASE }) => {
   await page.click('.rb-example'); await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelectorAll('.tool-ui details').forEach((d) => (d.open = true)));
   check(!(await page.evaluate(() => document.querySelector('.rb-doc').classList.contains('left'))), 'resume: centred header by default');
-  await page.check('input[name=rb-header][value=left]'); await page.waitForTimeout(400);
+  await page.click('label:has(> input[name=rb-header][value=left]) span'); await page.waitForTimeout(400);
   check(await page.evaluate(() => document.querySelector('.rb-doc').classList.contains('left')), 'resume: left header applies to preview');
-  await page.click('label:has(input[name=rb-density][value=compact])'); await page.waitForTimeout(400);
+  await page.click('label:has(> input[name=rb-density][value=compact]) span'); await page.waitForTimeout(400); // the radio is visually hidden; tap its label, as a person would
   check(await page.evaluate(() => document.querySelector('.rb-doc').classList.contains('compact')), 'resume: compact applies to preview');
   const [dx] = await Promise.all([page.waitForEvent('download'), page.click('.rb-docx')]);
   const fs = await import('node:fs');

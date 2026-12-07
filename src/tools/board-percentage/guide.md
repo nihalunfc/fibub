@@ -12,7 +12,7 @@ order: 2259
 icon: percent
 works: offline
 updated: 2026-11-16
-related: [gpa-converter, weighted-grade-calculator, percentage-calculator]
+related: [gpa-converter, weighted-grade-calculator, percentage-calculator, cgpa-to-percentage]
 sources:
   - "CBSE does not officially publish an aggregate percentage or divide; its result shows marks and grades per subject. Best-five percentage is how many schools and colleges work it out, so ask the one you are applying to (checked 2026-11-16, cbse.gov.in)."
   - "Kerala grade bands and points as commonly published (A+ 90-100 with 9 points down to E below 20 with 1 point). Not confirmed on an official page when this tool was written: check the official source, keralapareekshabhavan.in or dhsekerala.gov.in (checked 2026-11-16)."

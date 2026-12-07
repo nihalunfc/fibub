@@ -1,0 +1,158 @@
+---
+// #T1101 Image splitter
+---
+<div class="tool-ui is">
+  <section class="panel">
+    <label class="is-drop">
+      <input class="is-file visually-hidden" type="file" accept="image/*" />
+      <strong>Choose a picture</strong>
+      <span>or drop it here. It stays on your device.</span>
+    </label>
+    <p class="is-name" aria-live="polite"></p>
+  </section>
+  <section class="panel is-set" hidden>
+    <div class="is-modes" role="group" aria-label="What to make">
+      <button type="button" class="is-mode on" data-mode="grid">Equal pieces (Instagram grid)</button><button type="button" class="is-mode" data-mode="poster">Poster on paper sheets</button>
+    </div>
+    <div class="is-gridset">
+      <div class="is-chips" role="group" aria-label="Quick choices">
+        <button type="button" class="is-chip" data-r="1" data-c="3">3 × 1</button><button type="button" class="is-chip" data-r="2" data-c="3">3 × 2</button><button type="button" class="is-chip" data-r="3" data-c="3">3 × 3</button><button type="button" class="is-chip" data-r="4" data-c="3">3 × 4</button><button type="button" class="is-chip" data-r="2" data-c="2">2 × 2</button><button type="button" class="is-chip" data-r="1" data-c="2">2 × 1</button>
+      </div>
+      <div class="is-grid">
+        <label>Columns (across)<input class="is-cols" type="number" min="1" max="20" step="1" value="3" inputmode="numeric" /></label>
+        <label>Rows (down)<input class="is-rows" type="number" min="1" max="20" step="1" value="3" inputmode="numeric" /></label>
+        <label>Save as<select class="is-fmt"><option value="png">PNG (best quality)</option><option value="jpg">JPG (smaller)</option></select></label>
+      </div>
+      <label class="is-chk"><input class="is-post" type="checkbox" checked /> Number the files in Instagram posting order (post 1 first; the app shows the newest post at top left)</label>
+    </div>
+    <div class="is-posterset" hidden>
+      <div class="is-grid">
+        <label>Sheets across<input class="is-pcols" type="number" min="1" max="10" step="1" value="3" inputmode="numeric" /></label>
+        <label>Paper<select class="is-paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+        <label>Paper turned<select class="is-orient"><option value="p">Upright (portrait)</option><option value="l">Sideways (landscape)</option></select></label>
+        <label>Blank edge (mm)<input class="is-margin" type="number" min="0" max="40" step="1" value="10" inputmode="decimal" /></label>
+        <label>Overlap to glue (mm)<input class="is-overlap" type="number" min="0" max="50" step="1" value="10" inputmode="decimal" /></label>
+      </div>
+    </div>
+    <div class="is-stage"><canvas class="is-canvas" aria-label="Preview with cut lines"></canvas></div>
+    <p class="is-info" aria-live="polite"></p>
+    <p class="is-err" role="alert"></p>
+    <div class="is-btns"><button class="btn is-zip" type="button">Download ZIP of pictures</button><button class="btn secondary is-pdf" type="button">Download PDF of pages</button></div>
+  </section>
+</div>
+
+<style is:inline>
+  .is { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 32px; }
+  .is [hidden] { display: none !important; }
+  .is-drop { display: grid; place-items: center; gap: 4px; text-align: center; padding: 36px 16px; border: 2px dashed var(--line); border-radius: var(--radius); cursor: pointer; }
+  .is-drop strong { font-size: 19px; color: var(--accent); } .is-drop span, .is-name, .is-info { color: var(--muted); font-size: 14px; }
+  .is-drop.over, .is-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+  .is-modes, .is-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .is-mode, .is-chip { font: inherit; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .is-mode.on, .is-chip.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+  .is-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 8px 0; }
+  .is-grid label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
+  .is input[type=number], .is select { font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; min-width: 0; }
+  .is-chk { display: flex; gap: 8px; align-items: flex-start; min-height: 44px; margin-top: 6px; } .is-chk input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+  .is-stage { display: flex; justify-content: center; padding: 8px; border-radius: 8px; background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px; margin-top: 8px; }
+  .is-canvas { max-width: 100%; height: auto; max-height: 60vh; }
+  .is-err { color: #b00020; margin: 0; } .is-err:empty { display: none; }
+  .is-btns { display: flex; flex-wrap: wrap; gap: 8px; } .is-btns .btn { min-height: 48px; }
+</style>
+
+<script>
+  import { gridTiles, posterPlan, PAPERS, mmToPt, tileName } from '../../lib/web/split';
+  const root = document.querySelector('.is') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const num = (s: string) => Number($<HTMLInputElement>(s).value);
+  const canvas = $<HTMLCanvasElement>('.is-canvas'); const ctx = canvas.getContext('2d')!;
+  let img: ImageBitmap | null = null; let fileName = 'image'; let mode: 'grid' | 'poster' = 'grid';
+  const full = () => { const c = document.createElement('canvas'); c.width = img!.width; c.height = img!.height; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img!, 0, 0); return c; };
+
+  function params() {
+    if (mode === 'grid') {
+      const cols = Math.floor(num('.is-cols')), rows = Math.floor(num('.is-rows'));
+      if (!(cols >= 1 && rows >= 1 && cols <= 20 && rows <= 20)) return { error: 'Columns and rows must be whole numbers from 1 to 20.' } as const;
+      if (img && (cols > img.width || rows > img.height)) return { error: 'The picture is too small for that many pieces.' } as const;
+      return { grid: gridTiles(img!.width, img!.height, rows, cols), rows, cols } as const;
+    }
+    const [pw0, ph0] = PAPERS[$<HTMLSelectElement>('.is-paper').value as 'a4' | 'letter']; const land = $<HTMLSelectElement>('.is-orient').value === 'l';
+    const plan = posterPlan(img!.width, img!.height, land ? ph0 : pw0, land ? pw0 : ph0, mmToPt(num('.is-margin')), mmToPt(num('.is-overlap')), Math.floor(num('.is-pcols')));
+    if (!plan) return { error: 'Check the sheets across, blank edge and overlap: the overlap must be small next to the page.' } as const;
+    if (plan.rows * plan.cols > 200) return { error: 'That would need more than 200 sheets. Use fewer sheets across.' } as const;
+    return { plan } as const;
+  }
+  function update() {
+    if (!img) return; const p = params(); const err = $('.is-err'), info = $('.is-info');
+    const W = Math.min(img.width, 900), s = W / img.width; canvas.width = W; canvas.height = Math.round(img.height * s); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    $('.is-chip.on')?.classList.remove('on');
+    if ('error' in p) { err.textContent = p.error; info.textContent = ''; $<HTMLButtonElement>('.is-zip').disabled = $<HTMLButtonElement>('.is-pdf').disabled = true; return; }
+    err.textContent = ''; $<HTMLButtonElement>('.is-zip').disabled = $<HTMLButtonElement>('.is-pdf').disabled = false;
+    ctx.lineWidth = 2; ctx.strokeStyle = '#ff2d2d'; ctx.setLineDash([8, 5]);
+    if ('grid' in p) {
+      root.querySelectorAll<HTMLElement>('.is-chip').forEach((c) => c.classList.toggle('on', +c.dataset.r! === p.rows && +c.dataset.c! === p.cols));
+      for (const t of p.grid) ctx.strokeRect(t.x * s, t.y * s, t.w * s, t.h * s);
+      const t0 = p.grid[0]; info.textContent = `${p.grid.length} pieces, each about ${t0.w} × ${t0.h} px (the picture is ${img.width} × ${img.height} px).`;
+    } else {
+      const pl = p.plan; const k = canvas.width / pl.posterW;
+      for (const t of pl.tiles) ctx.strokeRect(t.x * k, t.y * k, t.dw * k, t.dh * k);
+      const cm = (pt: number) => (pt / 72 * 2.54).toFixed(1);
+      info.textContent = `${pl.cols} across × ${pl.rows} down = ${pl.cols * pl.rows} sheets. The finished poster is about ${cm(pl.posterW)} × ${cm(pl.posterH)} cm after you trim the blank edges and overlap the sheets.`;
+    }
+  }
+  async function load(f: File | undefined) {
+    if (!f) return; if (!f.type.startsWith('image/')) { $('.is-name').textContent = 'That is not a picture. Choose a JPG, PNG or WebP file.'; return; }
+    try { img = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { $('.is-name').textContent = 'Your browser could not open that picture.'; return; }
+    fileName = f.name; $('.is-name').textContent = `${f.name}: ${img.width} × ${img.height} px`; ($('.is-set') as HTMLElement).hidden = false; update();
+  }
+  const fin = $<HTMLInputElement>('.is-file'); fin.addEventListener('change', () => load(fin.files?.[0]));
+  const drop = $('.is-drop');
+  ['dragover', 'dragenter'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); load((e as DragEvent).dataTransfer?.files?.[0]); });
+  root.addEventListener('input', update); root.addEventListener('change', update);
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement; const m = t.closest('.is-mode') as HTMLElement | null; const ch = t.closest('.is-chip') as HTMLElement | null;
+    if (m) { mode = m.dataset.mode as 'grid' | 'poster'; root.querySelectorAll('.is-mode').forEach((x) => x.classList.toggle('on', x === m)); ($('.is-gridset') as HTMLElement).hidden = mode !== 'grid'; ($('.is-posterset') as HTMLElement).hidden = mode !== 'poster'; update(); }
+    if (ch) { $<HTMLInputElement>('.is-cols').value = ch.dataset.c!; $<HTMLInputElement>('.is-rows').value = ch.dataset.r!; update(); }
+  });
+  function download(blob: Blob, name: string) { const a = document.createElement('a'); const u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
+  const crop = (src: HTMLCanvasElement, sx: number, sy: number, sw: number, sh: number, maxSide = 0) => {
+    const k = maxSide ? Math.min(1, maxSide / Math.max(sw, sh)) : 1; const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+    c.getContext('2d')!.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height); return c;
+  };
+  const blobOf = (c: HTMLCanvasElement, type: string) => new Promise<Blob>((r) => c.toBlob((b) => r(b!), type, 0.92));
+  $('.is-zip').addEventListener('click', async () => {
+    const p = params(); if ('error' in p) return; const { zipSync } = await import('fflate'); const src = full(); const data: Record<string, Uint8Array> = {};
+    const ext = mode === 'grid' ? $<HTMLSelectElement>('.is-fmt').value : 'jpg'; const type = ext === 'png' ? 'image/png' : 'image/jpeg';
+    const tiles = 'grid' in p ? p.grid : p.plan.tiles.map((t) => ({ x: Math.round(t.sx), y: Math.round(t.sy), w: Math.max(1, Math.round(t.sw)), h: Math.max(1, Math.round(t.sh)), row: t.row, col: t.col }));
+    const rows = 'grid' in p ? p.rows : p.plan.rows, cols = 'grid' in p ? p.cols : p.plan.cols;
+    for (const t of tiles) data[tileName(fileName, t, tiles.length, rows, cols, mode === 'grid' && $<HTMLInputElement>('.is-post').checked, ext)] = new Uint8Array(await (await blobOf(crop(src, t.x, t.y, t.w, t.h), type)).arrayBuffer());
+    download(new Blob([zipSync(data, { level: 0 })], { type: 'application/zip' }), fileName.replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') + '-pieces.zip');
+  });
+  $('.is-pdf').addEventListener('click', async () => {
+    const p = params(); if ('error' in p) return; const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+    const doc = await PDFDocument.create(); const font = await doc.embedFont(StandardFonts.Helvetica); const src = full();
+    const [a, b] = PAPERS[$<HTMLSelectElement>('.is-paper').value as 'a4' | 'letter']; const land = mode === 'poster' && $<HTMLSelectElement>('.is-orient').value === 'l';
+    const PW = land ? b : a, PH = land ? a : b;
+    if ('grid' in p) {
+      const m = 28.35;
+      for (const t of p.grid) {
+        const pg = doc.addPage([PW, PH]); const jpg = await doc.embedJpg(await (await blobOf(crop(src, t.x, t.y, t.w, t.h, 2400), 'image/jpeg')).arrayBuffer());
+        const k = Math.min((PW - 2 * m) / t.w, (PH - 2 * m) / t.h); const w = t.w * k, h = t.h * k;
+        pg.drawImage(jpg, { x: (PW - w) / 2, y: (PH - h) / 2, width: w, height: h });
+        pg.drawText(`Piece row ${t.row + 1}, column ${t.col + 1}`, { x: m, y: 12, size: 8, font, color: rgb(0.4, 0.4, 0.4) });
+      }
+    } else {
+      const pl = p.plan; const m = mmToPt(num('.is-margin'));
+      for (const t of pl.tiles) {
+        const pg = doc.addPage([PW, PH]); const px = Math.min(2400 / Math.max(t.sw, t.sh), 1);
+        const jpg = await doc.embedJpg(await (await blobOf(crop(src, t.sx, t.sy, Math.max(1, t.sw), Math.max(1, t.sh), Math.round(Math.max(t.sw, t.sh) * px)), 'image/jpeg')).arrayBuffer());
+        pg.drawImage(jpg, { x: m, y: PH - m - t.dh, width: t.dw, height: t.dh });
+        pg.drawRectangle({ x: m, y: PH - m - t.dh, width: t.dw, height: t.dh, borderColor: rgb(0.6, 0.6, 0.6), borderWidth: 0.5 });
+        pg.drawText(`Sheet row ${t.row + 1} of ${pl.rows}, column ${t.col + 1} of ${pl.cols}`, { x: 14, y: 5, size: 7, font, color: rgb(0.4, 0.4, 0.4) });
+      }
+    }
+    download(new Blob([await doc.save()], { type: 'application/pdf' }), fileName.replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') + (mode === 'grid' ? '-pieces.pdf' : '-poster.pdf'));
+  });
+</script>

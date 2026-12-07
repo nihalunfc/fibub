@@ -55,4 +55,8 @@ export default async (check) => {
     const sp = naturalSpline(xe, xe.map(rf)); check('numerics: Runge function, natural spline max error = scipy (0.0220)', near(err(xe, (x) => splineEval(sp, x)), REF.runge.spline, 1e-9)); }
   bad = ''; try { checkPoints([1, 2, 1], [0, 1, 2]); } catch (e) { bad = e.message; } check('numerics: repeated x refused', bad.includes('same x'));
   check('numerics: points sorted by x', checkPoints([3, 1, 2], [9, 1, 4]).ys.join() === '1,4,9');
+  // New with the DESI DR2 BAO article (Phys. Rev. D 112, 083515): flat LCDM, Omega_m = 0.2975, h r_d = 101.54 Mpc.
+  { const f = (x) => 1 / Math.sqrt(0.2975 * (1 + x) ** 3 + 0.7025), abs = (a, b, d) => Math.abs(a - b) <= d;
+    check('numerics: DESI LRG1 comoving integral to z = 0.51 (Simpson n = 8)', abs(simpson(f, 0, 0.51, 8), 0.4489994616, 2e-10) && abs(reference(f, 0, 0.51), 0.4489995486, 2e-10));
+    check('numerics: DESI D_M/r_d = 13.257 at z = 0.51 and 38.851 at z = 2.33', abs((reference(f, 0, 0.51) * 2997.92458) / 101.54, 13.257, 5e-4) && abs((reference(f, 0, 2.33) * 2997.92458) / 101.54, 38.851, 5e-4)); }
 };

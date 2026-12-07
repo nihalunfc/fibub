@@ -1,0 +1,100 @@
+---
+// #T1215 Solar panel calculator
+---
+<div class="tool-ui spc">
+  <section class="panel">
+    <h3>Your electricity use</h3>
+    <div class="spc-row">
+      <label>Yearly use (kWh)<input data-k="use" inputmode="decimal" value="9000" /></label>
+      <label>Or monthly bill (leave use blank)<input data-k="bill" inputmode="decimal" placeholder="Optional" /></label>
+      <label>Electricity price per kWh<input data-k="price" inputmode="decimal" value="0.16" /></label>
+    </div>
+    <p class="spc-small">Your yearly kWh is on a bill or in your utility account. The price is in your own currency; the 0.16 is only an example.</p>
+  </section>
+  <section class="panel">
+    <h3>Sunshine and panels</h3>
+    <div class="spc-row">
+      <label>Pick a region (rough)<select data-k="region"></select></label>
+      <label>Peak sun hours a day<input data-k="sun" inputmode="decimal" value="4.5" /></label>
+      <label>System losses (%)<input data-k="loss" inputmode="decimal" value="14" /></label>
+      <label>Panel size (watts)<input data-k="pw" inputmode="decimal" value="400" /></label>
+      <label>Panel area (m²)<input data-k="pa" inputmode="decimal" value="1.95" /></label>
+      <label>Roof area you can use<span class="spc-pair"><input data-k="roof" inputmode="decimal" value="40" aria-label="Roof area" /><select data-k="ru" aria-label="Unit"><option value="m">m²</option><option value="ft">sq ft</option></select></span></label>
+      <label>Installed cost per watt<input data-k="cpw" inputmode="decimal" value="2.80" /></label>
+    </div>
+    <p class="spc-small">Peak sun hours are the hours a day of full-strength sunshine (1,000 W/m²) that add up to the day's energy, averaged over the year. The region table is a rough guide only: look up your own place in a free tool such as NREL PVWatts and type it in.</p>
+  </section>
+  <section class="panel spc-res" aria-live="polite">
+    <p class="spc-big spc-main"></p>
+    <p class="spc-line spc-l1"></p>
+    <p class="spc-line spc-l2"></p>
+    <p class="spc-line spc-l3"></p>
+    <p class="spc-say spc-work"></p>
+    <div class="spc-btns"><button type="button" class="spc-copy">Copy result</button><button type="button" class="spc-reset">Reset</button></div>
+  </section>
+  <p class="spc-fine">A rough planning estimate, not a quote. Real output depends on roof direction, tilt, shade, weather and the inverter; costs, tariffs and incentives differ by place and change. Check the official source and get installer quotes. For a place-specific yield see <a href="/science/solar-pv-yield/">Solar PV yield</a>; to size storage see <a href="/science/home-battery-sizing/">Home battery sizing</a>. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .spc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .spc .panel { padding: 16px; }
+  .spc h3 { font-size: 16px; margin: 0 0 10px; }
+  .spc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .spc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .spc input, .spc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .spc input:focus, .spc select:focus { border-color: var(--accent); outline: none; }
+  .spc-pair { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; }
+  .spc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .spc button.spc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .spc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .spc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .spc-big { font-size: 22px; font-weight: 700; }
+  .spc-small, .spc-fine, .spc-say { color: var(--muted); font-size: 13px; }
+  .spc-small { margin: 10px 0 0; }
+  .spc-fine { margin: 0; }
+</style>
+
+<script>
+  import { solar, SQFT } from '../../lib/everyday/solar-panel-calculator';
+  const root = document.querySelector('.spc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  // Rough, rounded yearly averages chosen by fibub (not an official table).
+  const REGIONS: [string, number][] = [['Type my own', 0], ['Southwest US, Gulf states (about 6)', 6], ['India, most of the country (about 5.5)', 5.5], ['Southern US, California (about 5)', 5], ['Central and Northeast US, southern Canada (about 4)', 4], ['Pacific Northwest, northern Canada (about 3.3)', 3.3], ['UK and northern Europe (about 2.8)', 2.8]];
+  el('region').innerHTML = REGIONS.map((r, i) => `<option value="${i}">${r[0]}</option>`).join('');
+  el('region').value = '0';
+  let text = '';
+  const calc = () => {
+    const price = num(el('price').value);
+    let use = num(el('use').value);
+    const bill = num(el('bill').value);
+    if (!(use > 0) && bill > 0 && price > 0) use = (bill * 12) / price;
+    const roofIn = num(el('roof').value);
+    const roof = Number.isFinite(roofIn) && roofIn > 0 ? (el('ru').value === 'ft' ? roofIn / SQFT : roofIn) : 0;
+    const v = { useKwh: use, sunHours: num(el('sun').value), panelW: num(el('pw').value), panelM2: num(el('pa').value), roofM2: roof, lossPct: num(el('loss').value), costPerW: num(el('cpw').value), price };
+    const clear = (m: string) => { out('spc-main').textContent = m; for (const c of ['spc-l1', 'spc-l2', 'spc-l3', 'spc-work']) out(c).textContent = ''; text = ''; };
+    if (!(use > 0)) return clear('Type your yearly kWh, or a monthly bill with a price per kWh.');
+    if (use > 1e7) return clear('That is more than any home uses: check the kWh.');
+    if (!(v.sunHours > 0 && v.sunHours <= 8)) return clear('Peak sun hours should be between 0 and 8 (most places are 2.5 to 6.5).');
+    if (!(v.lossPct >= 0 && v.lossPct < 90)) return clear('System losses should be between 0 and 90 percent (14 is a common default).');
+    if (!(v.panelW > 0) || !(v.panelM2 > 0)) return clear('Type the panel watts and panel area, both above 0.');
+    if (!(v.costPerW >= 0) || !(price >= 0)) return clear('Cost per watt and price per kWh cannot be negative or blank.');
+    const r = solar(v);
+    if (r.panels < 1) return clear('Your roof area is smaller than one panel. Type a bigger roof area or a smaller panel.');
+    out('spc-main').textContent = `${r.panels} panels = ${n(r.kw, 2)} kW system`;
+    out('spc-l1').textContent = `Makes about ${n(r.yearKwh, 0)} kWh a year, ${n(r.cover, 0)}% of your ${n(use, 0)} kWh. Needs ${n(r.area, 1)} m² (${n(r.area * SQFT, 0)} sq ft) of roof${r.limited ? `: your roof only fits ${r.maxPanels} panels, but ${r.needPanels} would cover all of your use` : ''}.`;
+    out('spc-l2').textContent = `Cost about ${n(r.cost, 0)} at ${n(v.costPerW, 2)} per watt. Saves about ${n(r.saving, 0)} a year at ${n(price, 3)} per kWh.`;
+    out('spc-l3').textContent = r.payback === Infinity ? 'Simple payback: type a price per kWh above 0 to see it.' : `Simple payback about ${n(r.payback, 1)} years (cost ÷ yearly saving; ignores incentives, export rates, inflation and panel ageing).`;
+    out('spc-work').textContent = `Working: ${n(v.sunHours, 2)} sun hours × 365 × (1 − ${n(v.lossPct, 0)}%) = ${n(r.perKw, 0)} kWh a year per kW. ${n(use, 0)} ÷ ${n(r.perKw, 0)} = ${n(r.needKw, 2)} kW needed, so ${r.needPanels} panels of ${n(v.panelW, 0)} W. Panel efficiency ≈ ${n(r.eff, 1)}% (watts ÷ area ÷ 1,000 W/m²).`;
+    text = `Solar estimate: ${r.panels} × ${n(v.panelW, 0)} W = ${n(r.kw, 2)} kW, about ${n(r.yearKwh, 0)} kWh a year (${n(r.cover, 0)}% of ${n(use, 0)} kWh), cost about ${n(r.cost, 0)}, payback about ${r.payback === Infinity ? 'n/a' : n(r.payback, 1) + ' years'}. Rough planning estimate.`;
+  };
+  for (const k of ['use', 'bill', 'price', 'sun', 'loss', 'pw', 'pa', 'roof', 'cpw']) el(k).addEventListener('input', calc);
+  el('ru').addEventListener('change', () => { const x = num(el('roof').value), ft = el('ru').value === 'ft'; if (x > 0) el('roof').value = String(+(ft ? x * SQFT : x / SQFT).toFixed(1)); calc(); });
+  el('region').addEventListener('change', () => { const h = REGIONS[+el('region').value][1]; if (h) el('sun').value = String(h); calc(); });
+  el('sun').addEventListener('input', () => { el('region').value = '0'; });
+  (root.querySelector('.spc-reset') as HTMLElement).addEventListener('click', () => { const d: Record<string, string> = { use: '9000', bill: '', price: '0.16', sun: '4.5', loss: '14', pw: '400', pa: '1.95', roof: '40', cpw: '2.80', ru: 'm', region: '0' }; for (const k in d) el(k).value = d[k]; calc(); });
+  (root.querySelector('.spc-copy') as HTMLElement).addEventListener('click', async (e) => { if (text) { try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } } });
+  calc();
+</script>

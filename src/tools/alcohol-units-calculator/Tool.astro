@@ -1,0 +1,97 @@
+---
+// #T1208 Alcohol units calculator
+---
+<div class="tool-ui al">
+  <section class="panel">
+    <h3>Your drinks in a week</h3>
+    <label class="al-u">Volume unit <select data-k="vu"><option value="ml">mL</option><option value="oz">US fl oz</option></select></label>
+    <ul class="al-list" aria-label="Drinks"></ul>
+    <button type="button" class="al-add">Add a drink</button>
+  </section>
+  <section class="panel al-res" aria-live="polite">
+    <p class="al-big al-units"></p>
+    <p class="al-us"></p>
+    <p class="al-ca"></p>
+    <p class="al-pure"></p>
+    <p class="al-kcal"></p>
+    <p class="al-uk"></p>
+    <p class="al-caw"></p>
+    <p class="al-work"></p>
+    <p class="al-say"></p>
+  </section>
+  <div class="al-btns"><button type="button" class="al-copy">Copy result</button> <button type="button" class="al-dl">Download CSV</button> <button type="button" class="al-reset">Reset</button></div>
+  <p class="al-fine">UK unit and 14 unit guide (UK Chief Medical Officers 2016), US standard drink (NIAAA), Canada's Guidance on Alcohol and Health (CCSA 2023): all checked 2026-12-05; check the official source. This page gives no blood alcohol or driving advice: do not drive after drinking. Not medical advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .al { display: grid; gap: 14px; margin-bottom: 32px; }
+  .al .panel { padding: 16px; }
+  .al h3 { font-size: 16px; margin: 0 0 10px; }
+  .al-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 14px; }
+  .al-list li { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; align-items: end; }
+  .al-list li select { grid-column: 1 / -1; }
+  .al label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .al-u { max-width: 220px; }
+  .al input, .al select { font: inherit; color: var(--ink); padding: 9px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .al input:focus, .al select:focus { border-color: var(--accent); outline: none; }
+  .al-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .al-big { font-size: 24px; font-weight: 700; }
+  .al-say, .al-work { color: var(--muted); font-size: 14px; }
+  .al button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .al-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .al-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  const root = document.querySelector('.al') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const OZ = 29.5735;
+  // name, volume mL, ABV %
+  const P: [string, number, number][] = [['Pint of beer (568 mL, 4%)', 568, 4], ['Bottle or can of beer (330 mL, 5%)', 330, 5], ['Glass of wine (175 mL, 13%)', 175, 13], ['Small glass of wine (125 mL, 12%)', 125, 12], ['Spirit measure (25 mL, 40%)', 25, 40], ['Peg of spirit (30 mL, 40%)', 30, 40], ['Large peg (60 mL, 40%)', 60, 40], ['Cider pint (568 mL, 4.5%)', 568, 4.5], ['Custom', 0, 0]];
+  const list = root.querySelector('.al-list') as HTMLElement;
+  let text = '', csv = '';
+  const vol = (ml: number) => (el('vu').value === 'oz' ? +(ml / OZ).toFixed(1) : ml);
+  const addRow = (p: number, q: number) => {
+    const li = document.createElement('li');
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Drink');
+    P.forEach(([name], i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = name; sel.append(o); }); sel.value = String(p);
+    const mk = (label: string, cls: string, v: string) => { const l = document.createElement('label'); l.append(label); const i = document.createElement('input'); i.inputMode = 'decimal'; i.className = cls; i.value = v; i.addEventListener('input', () => { if (cls !== 'al-q') sel.value = String(P.length - 1); calc(); }); l.append(i); return l; };
+    const lv = mk('Volume', 'al-v', String(vol(P[p][1]))), la = mk('ABV %', 'al-a', String(P[p][2])), lq = mk('Number a week', 'al-q', String(q));
+    sel.addEventListener('change', () => { const i = +sel.value; if (i < P.length - 1) { (lv.querySelector('input') as HTMLInputElement).value = String(vol(P[i][1])); (la.querySelector('input') as HTMLInputElement).value = String(P[i][2]); } calc(); });
+    const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove'; rm.addEventListener('click', () => { li.remove(); calc(); });
+    li.append(sel, lv, la, lq); li.append(rm); list.append(li);
+  };
+  const calc = () => {
+    const f = el('vu').value === 'oz' ? OZ : 1;
+    const rows = [...list.children].map((li) => ({ name: P[+(li.querySelector('select') as HTMLSelectElement).value][0], ml: num((li.querySelector('.al-v') as HTMLInputElement).value) * f, abv: num((li.querySelector('.al-a') as HTMLInputElement).value), q: num((li.querySelector('.al-q') as HTMLInputElement).value) }));
+    const names = ['al-units', 'al-us', 'al-ca', 'al-pure', 'al-kcal', 'al-uk', 'al-caw', 'al-work'];
+    const bad = (m: string) => { names.forEach((c) => (out(c).textContent = '')); out('al-say').textContent = m; text = csv = ''; };
+    if (!rows.length) return bad('Add at least one drink.');
+    if (rows.some((r) => !(r.ml >= 0) || !(r.abv >= 0) || !(r.q >= 0))) return bad('Volume, ABV and the number a week must be numbers, 0 or more.');
+    if (rows.some((r) => r.abv > 96)) return bad('ABV cannot be more than 96%. Check the strength on the label.');
+    if (rows.some((r) => r.ml > 5000 || r.q > 1000)) return bad('That volume or number looks too big. Check the numbers.');
+    const pure = rows.reduce((s, r) => s + r.ml * (r.abv / 100) * r.q, 0); // mL pure ethanol
+    const g = pure * 0.789, units = pure / 10, us = g / 14, ca = pure / 17.05;
+    out('al-units').textContent = `${n(units)} UK units in the week`;
+    out('al-us').textContent = `${n(us)} US standard drinks (14 g each)`;
+    out('al-ca').textContent = `${n(ca)} Canadian standard drinks (17.05 mL each)`;
+    out('al-pure').textContent = `Pure alcohol: ${n(pure)} mL (${n(g)} g).`;
+    out('al-kcal').textContent = `About ${n(g * 7, 0)} kcal from the alcohol alone (7 kcal per gram, mixers not counted).`;
+    out('al-uk').textContent = units > 14 ? `UK guide (14 units a week): ${n(units - 14)} units over. Spread drinking over 3 or more days and have drink-free days.` : `UK guide (14 units a week): ${n(14 - units)} units under.`;
+    out('al-caw').textContent = `Canada's Guidance: ${ca <= 2 ? 'at 2 standard drinks or fewer a week the risk is low' : ca < 7 ? 'at 3 to 6 standard drinks a week the risk is moderate' : 'at 7 or more standard drinks a week the risk is increasingly high'}.`;
+    out('al-work').textContent = rows.filter((r) => r.q > 0 && r.ml > 0).map((r) => `${n(r.ml, 0)} mL × ${n(r.abv)}% ÷ 1000 = ${n((r.ml * r.abv) / 1000, 2)} units × ${n(r.q, 0)}`).join('; ') + '.';
+    out('al-say').textContent = 'This gives no blood alcohol or driving advice. Do not drive after drinking. Not medical advice.';
+    text = names.slice(0, 7).map((c) => out(c).textContent).join('\n');
+    csv = 'Drink,mL,ABV %,Number,UK units\n' + rows.map((r) => `"${r.name}",${r.ml.toFixed(0)},${r.abv},${r.q},${((r.ml * r.abv * r.q) / 1000).toFixed(2)}`).join('\n') + `\nTotal,,,,${units.toFixed(2)}\n`;
+  };
+  el('vu').addEventListener('change', () => { const oz = el('vu').value === 'oz'; list.querySelectorAll('.al-v').forEach((i) => { const v = num((i as HTMLInputElement).value); if (Number.isFinite(v)) (i as HTMLInputElement).value = String(+(oz ? v / OZ : v * OZ).toFixed(oz ? 1 : 0)); }); calc(); });
+  root.querySelector('.al-add')!.addEventListener('click', () => { addRow(2, 1); calc(); });
+  out('al-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); out('al-copy').textContent = 'Copied'; setTimeout(() => (out('al-copy').textContent = 'Copy result'), 1500); } catch { out('al-say').textContent = 'Copy did not work here; select the text by hand.'; } });
+  out('al-dl').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'alcohol-units.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  const reset = () => { el('vu').value = 'ml'; list.innerHTML = ''; addRow(0, 4); addRow(2, 3); calc(); };
+  out('al-reset').addEventListener('click', reset);
+  reset();
+</script>

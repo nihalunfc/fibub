@@ -1,0 +1,73 @@
+---
+// #T1147 Extract PDF images
+---
+<div class="tool-ui xi">
+  <label class="xi-drop">Choose a PDF <input class="xi-file" type="file" accept="application/pdf,.pdf" /></label>
+  <p class="xi-msg" role="status" aria-live="polite">Pick a PDF to list the pictures inside it. Nothing is uploaded.</p>
+  <div class="xi-top" hidden>
+    <label class="xi-min">Skip pictures smaller than
+      <select class="xi-small"><option value="0" selected>Show all</option><option value="64">64 pixels wide</option><option value="200">200 pixels wide</option><option value="500">500 pixels wide</option></select></label>
+    <button class="btn xi-zip" type="button">Download all as a ZIP</button>
+  </div>
+  <ul class="xi-list"></ul>
+</div>
+
+<style is:inline>
+  .xi { display: grid; gap: .75rem; }
+  .xi-drop { display: grid; gap: .4rem; padding: 1rem; border: 2px dashed var(--line); border-radius: var(--radius); font-weight: 600; }
+  .xi-msg { margin: 0; } .xi-msg.err { color: var(--warn); }
+  .xi-top { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; justify-content: space-between; } .xi-top[hidden] { display: none; }
+  .xi-min { display: grid; gap: .25rem; font-weight: 600; }
+  .xi select { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+  .xi-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .75rem; }
+  .xi-list li { border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem; display: grid; gap: .35rem; align-content: start; font-size: 14px; }
+  .xi-thumb { height: 110px; display: grid; place-items: center; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; border-radius: 6px; overflow: hidden; }
+  .xi-thumb img { max-width: 100%; max-height: 110px; }
+  .xi-meta { margin: 0; color: var(--muted); }
+  .xi-list .btn { padding: 10px 12px; min-height: 44px; }
+</style>
+
+<script>
+  import { listImages, imageFile, type PdfImage, type Saved } from '../../lib/docs/pdfimages';
+  import { download } from '../../lib/docs/pdfpages';
+  const root = document.querySelector('.xi') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const msg = $<HTMLElement>('.xi-msg'), list = $<HTMLElement>('.xi-list'), top = $<HTMLElement>('.xi-top'), small = $<HTMLSelectElement>('.xi-small');
+  let bytes: Uint8Array | null = null, images: PdfImage[] = [], urls: string[] = [];
+  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('err', err); };
+  const cache = new Map<number, Saved | null>();
+  const get = async (im: PdfImage) => { if (!cache.has(im.id)) cache.set(im.id, await imageFile(bytes!, im)); return cache.get(im.id)!; };
+  const shown = () => images.filter((i) => i.width >= Number(small.value));
+  const kb = (n: number) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+
+  async function render() {
+    urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; list.textContent = '';
+    const rows = shown(), hidden = images.length - rows.length;
+    say(images.length ? `Found ${images.length} picture${images.length === 1 ? '' : 's'}${hidden ? ` (${hidden} hidden as too small)` : ''}.` : 'No pictures found. The pages may be text only, or drawn with vector shapes or scans stored in a way that is not an image object.');
+    top.hidden = !rows.length;
+    for (const im of rows) {
+      const li = document.createElement('li'), s = im.kind !== 'none' ? await get(im) : null;
+      const pg = im.pages.length === 1 ? `page ${im.pages[0]}` : `pages ${im.pages.join(', ')}`;
+      const t = document.createElement('div'); t.className = 'xi-thumb';
+      if (s && (im.kind === 'jpg' || im.kind === 'png')) { const u = URL.createObjectURL(new Blob([s.bytes], { type: s.mime })); urls.push(u); const g = new Image(); g.src = u; g.alt = `Picture ${im.id} from ${pg}`; t.append(g); } else t.textContent = 'No preview';
+      const m = document.createElement('p'); m.className = 'xi-meta';
+      m.textContent = `#${im.id} · ${pg} · ${im.width} x ${im.height} px${s ? ' · ' + (im.kind === 'jp2' ? 'JP2' : im.kind.toUpperCase()) + ' · ' + kb(s.bytes.length) : ''}. ${s ? '' : im.note}`;
+      li.append(t, m);
+      if (s) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = `Download ${s.name.split('.').pop()!.toUpperCase()}`; b.addEventListener('click', () => download(s.bytes, s.name, s.mime)); li.append(b); }
+      list.append(li);
+    }
+  }
+  $('.xi-file').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement, f = i.files?.[0]; i.value = ''; if (!f) return;
+    say('Reading the PDF...'); list.textContent = ''; top.hidden = true; cache.clear();
+    try { bytes = new Uint8Array(await f.arrayBuffer()); ({ images } = await listImages(bytes)); await render(); }
+    catch (err) { images = []; say((err as Error).message, true); }
+  });
+  small.addEventListener('change', render);
+  $('.xi-zip').addEventListener('click', async () => {
+    const { zipSync } = await import('fflate'); const files: Record<string, Uint8Array> = {}; let n = 0;
+    for (const im of shown()) { const s = im.kind === 'none' ? null : await get(im); if (s) { files[s.name] = s.bytes; n++; } }
+    if (!n) { say('Nothing here can be saved.', true); return; }
+    download(zipSync(files, { level: 0 }), 'pdf-images.zip', 'application/zip'); say(`Saved a ZIP with ${n} picture${n === 1 ? '' : 's'}.`);
+  });
+</script>

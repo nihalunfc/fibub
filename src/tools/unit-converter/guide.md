@@ -12,7 +12,7 @@ order: 692
 icon: ruler
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, pvt-correlations, gas-law-calculator, psychrometric-calculator, physical-constants, dimensional-analysis, concentration-converter, lab-unit-converter, scientific-notation-formatter]
+related: [uncertainty-calculator, pvt-correlations, gas-law-calculator, psychrometric-calculator, physical-constants, dimensional-analysis, concentration-converter, lab-unit-converter, scientific-notation-formatter, scientific-calculator, unit-safe-formula-sheet]
 sources:
   - "SI units and prefixes: BIPM, The International System of Units (SI brochure, 9th edition). Inch, foot, yard, mile and pound: the 1959 international yard and pound agreement. US gallon (231 cubic inches) and imperial gallon (4.54609 litres) by definition; standard gravity 9.80665 m/s² (CGPM 1901); thermochemical calorie 4.184 J; international table calorie and Btu."
   - "Each factor is written by fibub as arithmetic on those definitions. Checked against the Python pint package (BSD licence), used only for testing; no code copied."

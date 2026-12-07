@@ -1,0 +1,120 @@
+---
+// #T1124 Chmod calculator
+const who = [['u', 'Owner'], ['g', 'Group'], ['o', 'Everyone else']];
+const bits = [['r', 'Read'], ['w', 'Write'], ['x', 'Execute']];
+---
+<div class="tool-ui cm">
+  <section class="panel">
+    <h3>Permissions</h3>
+    <table class="cm-grid">
+      <thead><tr><th></th>{bits.map(([, n]) => <th>{n}</th>)}</tr></thead>
+      <tbody>{who.map(([w, wn]) => <tr><th scope="row">{wn}</th>{bits.map(([b, bn]) => <td><label class="cm-box"><input type="checkbox" data-b={w + b} aria-label={wn + ' can ' + bn.toLowerCase()} /></label></td>)}</tr>)}</tbody>
+    </table>
+    <div class="cm-special">
+      <label><input type="checkbox" data-b="suid" /> Setuid (run as the owner)</label>
+      <label><input type="checkbox" data-b="sgid" /> Setgid (run as the group, or inherit the folder's group)</label>
+      <label><input type="checkbox" data-b="sticky" /> Sticky (only owners delete in a shared folder)</label>
+    </div>
+    <p class="cm-presets" aria-label="Common modes">
+      {[['644', 'files'], ['755', 'programs, folders'], ['600', 'private files'], ['700', 'private folders'], ['664', 'group files'], ['775', 'group folders'], ['400', 'read-only key'], ['1777', 'shared tmp folder'], ['777', 'everyone (avoid)']].map(([o, n]) => <button type="button" data-o={o}>{o} <small>{n}</small></button>)}
+    </p>
+  </section>
+  <section class="panel">
+    <h3>Octal and symbolic</h3>
+    <div class="cm-row">
+      <label>Octal (3 or 4 digits) <input data-k="oct" inputmode="numeric" value="755" maxlength="4" /></label>
+      <label>Symbolic (9 characters) <input data-k="sym" value="rwxr-xr-x" maxlength="9" spellcheck="false" /></label>
+      <label>It is a <select data-k="kind"><option value="file">File</option><option value="dir">Folder</option></select></label>
+      <label>Name <input data-k="name" value="file.txt" spellcheck="false" /></label>
+      <label class="cm-ck"><input type="checkbox" data-k="rec" /> Apply inside folders too (-R)</label>
+    </div>
+    <p class="cm-err" aria-live="polite"></p>
+  </section>
+  <section class="panel cm-res" aria-live="polite">
+    <p class="cm-ls"></p>
+    <p class="cm-cmd1"></p>
+    <p class="cm-cmd2"></p>
+    <ul class="cm-say"></ul>
+    <div class="cm-btns"><button type="button" class="cm-copy">Copy command</button></div>
+  </section>
+  <section class="panel">
+    <h3>Umask helper</h3>
+    <p class="cm-small">The umask removes permissions from new files and folders. New files start from 666 and new folders from 777, then the umask's bits are taken away.</p>
+    <div class="cm-row">
+      <label>Umask (octal) <input data-k="um" inputmode="numeric" value="022" maxlength="4" /></label>
+      <label>Or: I want new folders to be <input data-k="want" inputmode="numeric" placeholder="e.g. 750" maxlength="3" /></label>
+    </div>
+    <p class="cm-um" aria-live="polite"></p>
+  </section>
+  <p class="cm-fine">Modes follow POSIX and the GNU/Linux chmod manual (man7.org, checked 2026-12-05); check the official source for your system. Special bits behave a little differently on each operating system. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cm .panel { padding: 16px; }
+  .cm h3 { font-size: 16px; margin: 0 0 10px; }
+  .cm-grid { border-collapse: collapse; width: 100%; max-width: 420px; }
+  .cm-grid th, .cm-grid td { padding: 4px 6px; text-align: center; font-size: 14px; border-bottom: 1px solid var(--line); }
+  .cm-grid th[scope="row"] { text-align: left; font-weight: 600; }
+  .cm .cm-box { display: flex; justify-content: center; align-items: center; min-height: 44px; }
+  .cm input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent); }
+  .cm-special { display: grid; gap: 4px; margin-top: 10px; }
+  .cm-special label, .cm .cm-ck { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); min-height: 36px; }
+  .cm-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+  .cm-presets small { color: var(--muted); }
+  .cm button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cm-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .cm label { font-size: 14px; color: var(--muted); }
+  .cm-row label { display: grid; gap: 4px; }
+  .cm input:not([type="checkbox"]), .cm select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .cm input:focus, .cm select:focus { border-color: var(--accent); outline: none; }
+  .cm-err { color: #b00020; font-size: 14px; margin: 8px 0 0; min-height: 1em; }
+  .cm-res p { margin: 6px 0; overflow-wrap: anywhere; }
+  .cm-ls, .cm-cmd1, .cm-cmd2 { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; }
+  .cm-ls { font-size: 20px; font-weight: 700; }
+  .cm-say { margin: 8px 0; padding-left: 18px; font-size: 14px; }
+  .cm-small, .cm-fine { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+</style>
+
+<script>
+  import { toOctal, toSymbolic, parseOctal, parseSymbolic, symbolicCmd, explain, umaskFile, umaskDir } from '../../lib/everyday/chmod';
+  const root = document.querySelector('.cm') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const bx = (b: string) => root.querySelector(`[data-b="${b}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const MAP: Record<string, number> = { ur: 0o400, uw: 0o200, ux: 0o100, gr: 0o040, gw: 0o020, gx: 0o010, or: 0o004, ow: 0o002, ox: 0o001, suid: 0o4000, sgid: 0o2000, sticky: 0o1000 };
+  let mode = 0o755;
+  const render = (skip = '') => {
+    for (const [k, v] of Object.entries(MAP)) bx(k).checked = (mode & v) !== 0;
+    const o = toOctal(mode), short = mode & 0o7000 ? o : o.slice(1), sym = toSymbolic(mode), dir = el('kind').value === 'dir';
+    if (skip !== 'oct') el('oct').value = short;
+    if (skip !== 'sym') el('sym').value = sym;
+    const name = el('name').value.trim() || (dir ? 'folder' : 'file.txt'), r = el('rec').checked ? '-R ' : '';
+    const qn = /[^\w.\/-]/.test(name) ? `'${name.replace(/'/g, "'\\''")}'` : name;
+    out('cm-ls').textContent = (dir ? 'd' : '-') + sym;
+    out('cm-cmd1').textContent = `chmod ${r}${short} ${qn}`;
+    out('cm-cmd2').textContent = `chmod ${r}${symbolicCmd(mode)} ${qn}`;
+    const ul = out('cm-say'); ul.innerHTML = '';
+    for (const t of explain(mode, dir)) { const li = document.createElement('li'); li.textContent = t; ul.append(li); }
+    out('cm-err').textContent = '';
+  };
+  for (const k of Object.keys(MAP)) bx(k).addEventListener('change', () => { mode = 0; for (const [kk, v] of Object.entries(MAP)) if (bx(kk).checked) mode |= v; render(); });
+  el('oct').addEventListener('input', () => { const m = parseOctal(el('oct').value); if (m === null) return void (out('cm-err').textContent = 'Octal needs 3 or 4 digits, each 0 to 7 (for example 755 or 4755).'); mode = m; render('oct'); });
+  el('sym').addEventListener('input', () => { const m = parseSymbolic(el('sym').value); if (m === null) return void (out('cm-err').textContent = 'Symbolic needs 9 characters like rwxr-xr-x (r, w, x or -; s, S, t, T for special bits).'); mode = m; render('sym'); });
+  for (const k of ['kind', 'name', 'rec']) el(k).addEventListener('input', () => render());
+  root.querySelectorAll('.cm-presets button').forEach((b) => b.addEventListener('click', () => { mode = parseOctal((b as HTMLElement).dataset.o!)!; render(); }));
+  out('cm-copy').addEventListener('click', () => navigator.clipboard?.writeText(out('cm-cmd1').textContent || ''));
+  const um = () => {
+    const w = el('want').value.trim(), u = el('um').value.trim();
+    if (w) {
+      if (!/^[0-7]{3}$/.test(w)) return void (out('cm-um').textContent = 'Type three octal digits for the folder permissions you want, like 750.');
+      const m = ~parseInt(w, 8) & 0o777; el('um').value = m.toString(8).padStart(3, '0');
+      out('cm-um').textContent = `Use umask ${m.toString(8).padStart(3, '0')}. New folders become ${w} and new files ${umaskFile(m).toString(8).padStart(3, '0')} (files never get execute by default).`; return;
+    }
+    if (!/^[0-7]{3,4}$/.test(u)) return void (out('cm-um').textContent = 'Type the umask as 3 or 4 octal digits, like 022.');
+    const v = parseInt(u, 8) & 0o777;
+    out('cm-um').textContent = `Umask ${u}: new files get ${umaskFile(v).toString(8).padStart(3, '0')} (${toSymbolic(umaskFile(v))}) and new folders ${umaskDir(v).toString(8).padStart(3, '0')} (${toSymbolic(umaskDir(v))}).`;
+  };
+  el('um').addEventListener('input', () => { el('want').value = ''; um(); }); el('want').addEventListener('input', um);
+  render(); um();
+</script>

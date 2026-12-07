@@ -1,0 +1,126 @@
+---
+// #T1220 Pool calculator
+---
+<div class="tool-ui plc">
+  <section class="panel">
+    <h3>Pool volume</h3>
+    <div class="plc-row">
+      <label>Units<select data-k="units"><option value="us">US (feet, gallons)</option><option value="m">Metric (metres, litres)</option></select></label>
+      <label>Shape<select data-k="shape"><option value="rect">Rectangle</option><option value="round">Round</option><option value="oval">Oval</option><option value="kidney">Kidney (rough)</option></select></label>
+      <label><span class="plc-l1">Length (ft)</span><input data-k="a" inputmode="decimal" value="32" /></label>
+      <label><span class="plc-l2">Width (ft)</span><input data-k="b" inputmode="decimal" value="16" /></label>
+      <label class="plc-cw"><span class="plc-l3">Width of other lobe (ft)</span><input data-k="c" inputmode="decimal" value="12" /></label>
+      <label><span class="plc-du">Shallow end depth (ft)</span><input data-k="sh" inputmode="decimal" value="3.5" /></label>
+      <label><span class="plc-du">Deep end depth (ft)</span><input data-k="dp" inputmode="decimal" value="5.5" /></label>
+    </div>
+    <p class="plc-out plc-vol" aria-live="polite"></p>
+    <p class="plc-small">Water depth, not wall height. A pool with a sloping floor uses the average of the two depths. Round and oval pools assume a flat or evenly sloping floor.</p>
+  </section>
+  <section class="panel">
+    <h3>Chlorine</h3>
+    <div class="plc-row">
+      <label>Product<select data-k="prod"></select></label>
+      <label>Free chlorine now (ppm)<input data-k="cn" inputmode="decimal" value="1" /></label>
+      <label>Free chlorine wanted (ppm)<input data-k="ct" inputmode="decimal" value="3" /></label>
+    </div>
+    <p class="plc-out plc-cl" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>pH and alkalinity</h3>
+    <div class="plc-row">
+      <label>pH now<input data-k="phn" inputmode="decimal" value="7.9" /></label>
+      <label>pH wanted<input data-k="pht" inputmode="decimal" value="7.4" /></label>
+      <label><span class="plc-pu">Label dose per 10,000 gal for each 0.2 pH step (oz)</span><input data-k="phd" inputmode="decimal" value="12" /></label>
+      <label>Alkalinity now (ppm)<input data-k="an" inputmode="decimal" value="70" /></label>
+      <label>Alkalinity wanted (ppm)<input data-k="at" inputmode="decimal" value="90" /></label>
+    </div>
+    <p class="plc-out plc-ph" aria-live="polite"></p>
+    <p class="plc-out plc-al" aria-live="polite"></p>
+    <p class="plc-small">The pH label dose is an example (about 12 oz of sodium bisulfate): type the amount from your own product's label, because strength and your alkalinity change it. Add chemicals in portions, run the pump, wait and retest.</p>
+  </section>
+  <div class="plc-btns"><button type="button" class="plc-copy">Copy result</button><button type="button" class="plc-reset">Reset</button></div>
+  <p class="plc-fine">Ranges: the US CDC (cdc.gov, Home Pool and Hot Tub Water Treatment and Testing, checked 2026-12-05) recommends pH 7.0 to 7.8 and free chlorine of at least 1 ppm in pools (2 ppm if cyanuric acid is used) and 3 ppm in hot tubs; it gives no alkalinity range, so the usual 80 to 120 ppm here is a common manufacturer figure, not confirmed on an official page. Follow the product label: strengths differ by brand, never mix chlorine with acids or other chemicals, add chemicals to water, never water to chemicals, and keep them away from children. Check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .plc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .plc .panel { padding: 16px; }
+  .plc h3 { font-size: 16px; margin: 0 0 10px; }
+  .plc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .plc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .plc input, .plc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .plc input:focus, .plc select:focus { border-color: var(--accent); outline: none; }
+  .plc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .plc button.plc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .plc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .plc-out { margin: 12px 0 0; overflow-wrap: anywhere; font-weight: 600; }
+  .plc-small, .plc-fine { color: var(--muted); font-size: 13px; }
+  .plc-small { margin: 10px 0 0; }
+  .plc-fine { margin: 0; }
+  .plc [hidden] { display: none; }
+</style>
+
+<script>
+  import { poolArea, poolLitres, PRODUCTS, chlorineDose, bicarbG, phSteps, GAL_L, FT, OZ_G, FLOZ_ML } from '../../lib/everyday/pool-calculator';
+  import type { PoolShape } from '../../lib/everyday/pool-calculator';
+  const root = document.querySelector('.plc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  el('prod').innerHTML = PRODUCTS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+  el('prod').value = 'liquid125';
+  const set = (c: string, t: string) => { out(c).textContent = t; };
+  let litres = 0;
+  const calc = () => {
+    const us = el('units').value === 'us', L = us ? FT : 1, v = (k: string) => num(el(k).value), s = el('shape').value as PoolShape;
+    const a = v('a') * L, b = (s === 'round' ? 1 : v('b')) * L, c = (s === 'kidney' ? v('c') : 1) * L, sh = v('sh') * L, dp = v('dp') * L;
+    litres = 0;
+    for (const x of ['plc-cl', 'plc-ph', 'plc-al']) set(x, '');
+    if (![a, b, c, sh, dp].every(Number.isFinite) || !(a > 0 && b > 0 && c > 0 && sh > 0 && dp > 0)) return set('plc-vol', 'Type the pool sizes and both depths (numbers above 0).');
+    if (a > 200 * L || b > 200 * L || c > 200 * L || sh > 10 * L || dp > 10 * L) return set('plc-vol', 'Those sizes look too big for a pool: check the numbers and units.');
+    litres = poolLitres(poolArea(s, a, b, c), sh, dp);
+    set('plc-vol', `Volume: about ${n(litres, 0)} litres = ${n(litres / GAL_L, 0)} US gallons${s === 'kidney' ? ' (kidney shapes are a rough estimate, maybe 10% out)' : ''}.`);
+    // Chlorine
+    const cn = v('cn'), ct = v('ct'), p = PRODUCTS.find((x) => x.id === el('prod').value)!;
+    if (!Number.isFinite(cn) || !Number.isFinite(ct) || cn < 0 || ct < 0) set('plc-cl', 'Type chlorine levels in ppm (0 or more).');
+    else if (ct > 10 || ct <= cn) set('plc-cl', ct > 10 ? 'More than 10 ppm is unsafe for swimming: check the number.' : 'The level you want is not above the level now: no chlorine needed.');
+    else {
+      const d = chlorineDose(litres, ct - cn, p.pct, p.liquid);
+      set('plc-cl', p.liquid ? `Chlorine: add about ${n(d.ml, 0)} mL (${n(d.ml / FLOZ_ML, 1)} US fl oz) of ${p.pct}% liquid chlorine to raise ${n(ct - cn, 1)} ppm.` : `Chlorine: add about ${n(d.g, 0)} g (${n(d.g / OZ_G, 1)} oz) of ${p.name.split(' (')[0]} to raise ${n(ct - cn, 1)} ppm.`);
+    }
+    // pH
+    const pn = v('phn'), pt = v('pht'), dose = v('phd');
+    if (![pn, pt, dose].every(Number.isFinite) || pn < 5 || pn > 9 || pt < 5 || pt > 9 || dose <= 0) set('plc-ph', 'Type pH values between 5 and 9 and a label dose above 0.');
+    else if (Math.abs(pt - pn) < 0.05) set('plc-ph', 'pH is already at the level you want.');
+    else {
+      const steps = phSteps(pt - pn), per = (litres / (10000 * GAL_L)) * dose;
+      set('plc-ph', `pH: ${pt < pn ? 'lower' : 'raise'} by ${n(Math.abs(pt - pn), 1)}: about ${steps} step${steps === 1 ? '' : 's'} of 0.2, so ${n(per * steps, 1)} ${us ? 'oz' : 'g'} of your product if its label dose for this pool is ${n(per, 1)} ${us ? 'oz' : 'g'} a step. Add half, retest, then add the rest. ${pt < pn ? '' : 'Raising pH usually uses soda ash.'}`);
+    }
+    // Alkalinity
+    const an = v('an'), at = v('at');
+    if (![an, at].every(Number.isFinite) || an < 0 || at < 0) set('plc-al', 'Type alkalinity in ppm (0 or more).');
+    else if (at <= an) set('plc-al', at < an ? 'Alkalinity is above the level you want: lowering it needs acid and aeration; follow the product label.' : 'Alkalinity is already at the level you want.');
+    else { const g = bicarbG(litres, at - an); set('plc-al', `Alkalinity: add about ${n(g, 0)} g (${n(g / OZ_G, 1)} oz, ${n(g / 453.59237, 2)} lb) of sodium bicarbonate (baking soda) to raise ${n(at - an, 0)} ppm.`); }
+  };
+  const labels = () => {
+    const us = el('units').value === 'us', u = us ? 'ft' : 'm', s = el('shape').value;
+    const L: Record<string, string[]> = { rect: ['Length', 'Width'], round: ['Diameter', ''], oval: ['Length', 'Width'], kidney: ['Length', 'Width of one lobe'] };
+    out('plc-l1').textContent = `${L[s][0]} (${u})`; out('plc-l2').textContent = `${L[s][1]} (${u})`; out('plc-l3').textContent = `Width of other lobe (${u})`;
+    root.querySelectorAll('.plc-du').forEach((x, i) => (x.textContent = `${i ? 'Deep' : 'Shallow'} end depth (${u})`));
+    out('plc-pu').textContent = `Label dose per ${us ? '10,000 gal' : '37,850 L'} for each 0.2 pH step (${us ? 'oz' : 'g'})`;
+    el('b').parentElement!.hidden = s === 'round'; el('c').parentElement!.hidden = s !== 'kidney';
+  };
+  el('units').addEventListener('change', () => {
+    const us = el('units').value === 'us', f = us ? 1 / FT : FT;
+    for (const k of ['a', 'b', 'c', 'sh', 'dp']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(x * f).toFixed(2)); }
+    const d = num(el('phd').value); if (Number.isFinite(d)) el('phd').value = String(+(us ? d / OZ_G : d * OZ_G).toFixed(1));
+    labels(); calc();
+  });
+  el('shape').addEventListener('change', () => { labels(); calc(); });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.plc-reset') as HTMLElement).addEventListener('click', () => { for (const [k, x] of Object.entries({ units: 'us', shape: 'rect', a: '32', b: '16', c: '12', sh: '3.5', dp: '5.5', prod: 'liquid125', cn: '1', ct: '3', phn: '7.9', pht: '7.4', phd: '12', an: '70', at: '90' })) el(k).value = x; labels(); calc(); });
+  (root.querySelector('.plc-copy') as HTMLElement).addEventListener('click', async (e) => { const t = ['plc-vol', 'plc-cl', 'plc-ph', 'plc-al'].map((c) => out(c).textContent).filter(Boolean).join('\n'); try { await navigator.clipboard.writeText(t); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  labels(); calc();
+</script>

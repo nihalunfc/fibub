@@ -1,0 +1,113 @@
+---
+// #T1148 Business card maker
+---
+<div class="tool-ui bc">
+  <div class="bc-form">
+    <label>Name <input class="bc-name" data-k="name" type="text" value="Jane Smith" maxlength="60" /></label>
+    <label>Job title <input data-k="title" type="text" value="Senior Designer" maxlength="60" /></label>
+    <label>Company <input data-k="company" type="text" value="Acme Studio" maxlength="60" /></label>
+    <label>Phone <input data-k="phone" type="tel" value="+1 555 0100" maxlength="40" /></label>
+    <label>Email <input data-k="email" type="email" value="jane@example.com" maxlength="80" /></label>
+    <label>Website <input data-k="web" type="text" value="example.com" maxlength="80" /></label>
+  </div>
+  <label class="bc-wide">Address (new line for each line)
+    <textarea data-k="address" rows="2" maxlength="200">12 Main Street&#10;Springfield 12345</textarea></label>
+  <div class="bc-form">
+    <label>Card size <select class="bc-size"></select></label>
+    <label>Print sheet <select class="bc-sheet"></select></label>
+    <label>Layout <select class="bc-sides"><option value="two">Front and back</option><option value="one">One side only</option></select></label>
+    <label>Text position <select class="bc-align"><option value="left">Left</option><option value="center">Centred</option></select></label>
+    <label>Font <select class="bc-font"><option>Helvetica</option><option>Times</option></select></label>
+    <label>Accent colour <input class="bc-accent" type="color" value="#1a56db" /></label>
+    <label>QR code <select class="bc-qr"><option value="none">None</option><option value="web">Opens my website</option><option value="vcard">Saves my contact (vCard)</option></select></label>
+    <label>Logo (optional) <input class="bc-logo" type="file" accept="image/*" /></label>
+  </div>
+  <p class="bc-msg" role="status" aria-live="polite"></p>
+  <div class="bc-prev"><canvas class="bc-cv" aria-label="Card preview"></canvas></div>
+  <div class="bc-row">
+    <button class="btn bc-sheetbtn" type="button">Download 10-up sheet (PDF)</button>
+    <button class="btn secondary bc-one" type="button">Download one card (PDF)</button>
+  </div>
+  <p class="bc-hint">Print the sheet at Actual size (100%). For two-sided cards, print page 1, turn the paper over along the long edge and print page 2: the back page already has its columns swapped so the sides line up. Cut along the marks in the margins.</p>
+</div>
+
+<style is:inline>
+  .bc { display: grid; gap: .75rem; }
+  .bc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .6rem; }
+  .bc label { display: grid; gap: .25rem; font-weight: 600; }
+  .bc input[type=text], .bc input[type=tel], .bc input[type=email], .bc select, .bc textarea { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .bc input[type=color] { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--surface); }
+  .bc-msg, .bc-hint { margin: 0; } .bc-hint { font-size: 14px; } .bc-msg.err { color: var(--warn); }
+  .bc-prev { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .bc-cv { max-width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+  .bc-row { display: flex; flex-wrap: wrap; gap: .75rem; }
+</style>
+
+<script>
+  import { CARD_SIZES, SHEETS, cardPdf, sheetPdf, vcard, contactLines, type Opts, type Data, type Logo } from '../../lib/docs/bizcard';
+  import { encodeQr } from '../../lib/sci/qr';
+  import { download } from '../../lib/docs/pdfpages';
+  const root = document.querySelector('.bc') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const v = (s: string) => $<HTMLInputElement>(s).value;
+  const sizeSel = $<HTMLSelectElement>('.bc-size'), sheetSel = $<HTMLSelectElement>('.bc-sheet'), msg = $<HTMLElement>('.bc-msg'), cv = $<HTMLCanvasElement>('.bc-cv');
+  CARD_SIZES.forEach((s) => sizeSel.add(new Option(s.name, s.id))); SHEETS.forEach((s) => sheetSel.add(new Option(s.name, s.id)));
+  let logo: Logo | null = null, logoImg: HTMLImageElement | null = null;
+  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('err', err); };
+  const data = (): Data => { const d: any = {}; root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((e) => (d[e.dataset.k!] = e.value)); return d; };
+  function qrFor(d: Data): boolean[][] | null {
+    const k = v('.bc-qr'); if (k === 'none') return null;
+    const text = k === 'web' ? (/^https?:\/\//i.test(d.web.trim()) ? d.web.trim() : 'https://' + d.web.trim()) : vcard(d);
+    if (k === 'web' && !d.web.trim()) { say('Type a website to make the QR code.', true); return null; }
+    try { return encodeQr(text, 'L').modules; } catch { say('That is too much text for a QR code. Use "Opens my website" or shorten the details.', true); return null; }
+  }
+  const opts = (): Opts => { const d = data(); say(''); return { size: CARD_SIZES.find((s) => s.id === sizeSel.value)!, data: d, sides: v('.bc-sides') as 'two', align: v('.bc-align') as 'left', font: v('.bc-font') as 'Helvetica', accent: v('.bc-accent'), logo, qr: qrFor(d) }; };
+  // A quick canvas preview of both sides, same layout idea as the PDF.
+  function preview() {
+    const o = opts(), k = 4, w = o.size.w * k, h = o.size.h * k, host = $<HTMLElement>('.bc-prev');
+    host.querySelectorAll('.bc-extra').forEach((e) => e.remove());
+    const paint = (c: HTMLCanvasElement, side: 'front' | 'back') => {
+      c.width = w; c.height = h; const x = c.getContext('2d')!, d = o.data, one = o.sides === 'one', ctr = o.align === 'center', m = 5 * k;
+      const fam = o.font === 'Times' ? '"Times New Roman", serif' : 'Helvetica, Arial, sans-serif';
+      x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = o.accent; x.fillRect(0, h - 2.2 * k, w, 2.2 * k);
+      x.textAlign = ctr ? 'center' : 'left'; const tx = ctr ? w / 2 : m;
+      const line = (t: string, y: number, pt: number, bold: boolean, col: string) => { x.font = `${bold ? 'bold ' : ''}${pt * 25.4 / 72 * k}px ${fam}`; x.fillStyle = col; x.fillText(t, tx, y, w - 2 * m); };
+      const qr = o.qr;
+      const dq = (side2: number, qx: number, qy: number) => { if (!qr) return; const c = side2 / (qr.length + 2); x.fillStyle = '#fff'; x.fillRect(qx, qy, side2, side2); x.fillStyle = '#000'; qr.forEach((r, i) => r.forEach((b, j) => b && x.fillRect(qx + (j + 1) * c, qy + (i + 1) * c, c + 0.5, c + 0.5))); };
+      if (side === 'front') {
+        let top = m;
+        if (logoImg && logo) { const lh = Math.min(o.size.h * 0.28, 14) * k, lw = Math.min(lh * logo.w / logo.h, w * 0.4), hh = lw * logo.h / logo.w; x.drawImage(logoImg, one ? w - m - lw : ctr ? (w - lw) / 2 : m, m, lw, hh); if (!one) top = m + hh + 3 * k; }
+        const base = one ? m + 5 * k : Math.max(top + 6 * k, h * 0.45);
+        line(d.name || 'Your name', base, 17, true, '#000'); let y = base + 6.5 * k;
+        if (d.title) { line(d.title, y, 10.5, false, '#333'); y += 5 * k; }
+        if (d.company) { line(d.company, y, 10, true, o.accent); y += 5.5 * k; }
+        if (one) { y += 2 * k; for (const l of contactLines(d)) { if (y > h - 4.5 * k) break; line(l, y, 8.5, false, '#111'); y += 3.8 * k; } dq(17 * k, w - m - 17 * k, h - 4.5 * k - 17 * k); }
+      } else {
+        let y = m + 3 * k + 3.5 * k; for (const l of contactLines(d)) { if (y > h - 4.5 * k) break; line(l, y, 10, false, '#111'); y += 4.8 * k; }
+        const q = Math.min(o.size.h - 12, 24) * k; dq(q, w - m - q, (h - q) / 2);
+      }
+    };
+    paint(cv, 'front');
+    if (o.sides === 'two') { const c2 = document.createElement('canvas'); c2.className = 'bc-cv bc-extra'; c2.setAttribute('aria-label', 'Back of the card'); host.append(c2); paint(c2, 'back'); }
+    return o;
+  }
+  const report = (n: number) => n ? ` ${n} character${n > 1 ? 's' : ''} the font cannot show ${n > 1 ? 'were' : 'was'} replaced by "?".` : '';
+  root.addEventListener('input', () => preview());
+  $('.bc-logo').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement, f = i.files?.[0]; i.value = ''; if (!f) return;
+    try {
+      const b = await createImageBitmap(f), c = document.createElement('canvas'), s = Math.min(1, 800 / Math.max(b.width, b.height)); c.width = Math.round(b.width * s); c.height = Math.round(b.height * s);
+      c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height);
+      const blob = await new Promise<Blob>((r) => c.toBlob((x) => r(x!), 'image/png')); logo = { bytes: new Uint8Array(await blob.arrayBuffer()), type: 'png', w: c.width, h: c.height };
+      logoImg = new Image(); await new Promise((r) => { logoImg!.onload = r; logoImg!.src = c.toDataURL(); }); preview();
+    } catch { say('That file could not be read as a picture.', true); }
+  });
+  $('.bc-sheetbtn').addEventListener('click', async () => {
+    const o = preview()!; const r = await sheetPdf(o, SHEETS.find((s) => s.id === sheetSel.value)!);
+    download(r.bytes, 'business-cards-sheet.pdf'); say(`Saved a sheet of 10 cards (${r.pages} page${r.pages > 1 ? 's' : ''}).${report(r.replaced)}`);
+  });
+  $('.bc-one').addEventListener('click', async () => {
+    const o = preview()!; const r = await cardPdf(o); download(r.bytes, 'business-card.pdf'); say(`Saved one card.${report(r.replaced)}`);
+  });
+  preview();
+</script>

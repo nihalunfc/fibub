@@ -13,7 +13,7 @@ order: 1742
 icon: piggy
 works: offline
 updated: 2026-11-10
-related: [sip-calculator, india-income-tax, compound-interest]
+related: [sip-calculator, india-income-tax, compound-interest, atal-pension-yojana-calculator]
 sources:
   - "Exit at 60 or superannuation: at least 20% annuity and up to 80% lump sum for All Citizen and corporate subscribers; at least 40% annuity for government subscribers; corpus up to Rs 8 lakh may be taken in full; non-government corpus above Rs 8 lakh up to Rs 12 lakh: lump sum up to Rs 6 lakh, the rest by instalments over at least 6 years or annuity: PFRDA press release on the amended Exit and Withdrawal Regulations, 19 December 2025 (copy at https://www.gconnect.in/gc22/wp-content/uploads/2025/12/Press-Release-Key-changes-Exit-Regulations-.pdf) (checked 2026-11-10). Check the official source: https://www.pfrda.org.in and https://npstrust.org.in"
   - "Default 10% return and 6% annuity rate: estimates, not official figures; NPS returns depend on the funds chosen and annuity rates on the insurer. Estimate, check the official source"

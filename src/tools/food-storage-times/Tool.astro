@@ -1,0 +1,112 @@
+---
+// #T1229 Food storage times
+---
+<div class="tool-ui fs">
+  <section class="panel">
+    <h3>Search the chart</h3>
+    <label>Type a food (for example chicken, milk, soup) <input data-k="q" type="search" autocomplete="off" /></label>
+    <div class="fs-cats" role="group" aria-label="Filter by group"></div>
+    <div class="fs-scroll"><table class="fs-tbl"><thead><tr><th>Food</th><th>Fridge (40 °F / 4 °C)</th><th>Freezer (0 °F / -18 °C)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="fs-count fs-small" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Use-by countdown</h3>
+    <div class="fs-row">
+      <label>Food <select data-k="food"></select></label>
+      <label>Stored in <select data-k="where"><option value="fr">The fridge</option><option value="fz">The freezer</option></select></label>
+      <label>Date it was bought, cooked or opened <input data-k="date" type="date" /></label>
+    </div>
+    <div class="fs-res" aria-live="polite">
+      <p class="fs-big fs-use"></p>
+      <p class="fs-left"></p>
+      <p class="fs-small fs-say"></p>
+    </div>
+    <div class="fs-btns"><button type="button" class="btn secondary fs-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Safe temperatures</h3>
+    <ul class="fs-rules">
+      <li>Fridge at 40 °F (4 °C) or colder; freezer at 0 °F (-18 °C). A cheap fridge thermometer is worth having.</li>
+      <li>Do not leave food out more than 2 hours (1 hour if it is hotter than 90 °F or 32 °C). The danger zone for bacteria is 40 to 140 °F (4 to 60 °C).</li>
+      <li>Cook to a safe inside temperature (use a food thermometer): poultry and reheated leftovers 165 °F (74 °C); ground meat 160 °F (71 °C); beef, pork, lamb steaks, chops and roasts, and fish, 145 °F (63 °C).</li>
+      <li>Frozen food is safe for ever at 0 °F; the times above are for best quality. Thaw in the fridge, cold water or microwave (see <a href="/everyday/thawing-time-calculator/">thawing time</a>).</li>
+      <li>When in doubt, throw it out. A smell test does not tell you whether harmful bacteria are present.</li>
+    </ul>
+    <p class="fs-small">Times are fibub's own wording of the USDA FSIS "Cold Food Storage Chart" and the FDA/USDA FoodKeeper (foodsafety.gov and fsis.usda.gov), written from memory and not re-checked online on 2026-12-05. Produce times are approximate. Health Canada and the UK Food Standards Agency give similar advice (the UK says fridge 5 °C or below). Check the official source. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .fs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fs .panel { padding: 16px; }
+  .fs h3 { font-size: 16px; margin: 0 0 10px; }
+  .fs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .fs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .fs input, .fs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .fs input:focus, .fs select:focus { border-color: var(--accent); outline: none; }
+  .fs-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .fs-cats button { font: inherit; font-size: 13px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .fs-cats button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .fs-scroll { overflow-x: auto; }
+  .fs-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .fs-tbl th, .fs-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .fs-tbl .fs-n { font-weight: 700; } .fs-tbl small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .fs-tbl button { font: inherit; font-size: 13px; padding: 4px 10px; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .fs-big { font-size: 20px; font-weight: 700; margin: 12px 0 4px; overflow-wrap: anywhere; }
+  .fs-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .fs-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .fs-rules { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; }
+  .fs-btns { margin-top: 10px; }
+  .fs .btn { padding: 8px 14px; min-height: 40px; }
+</style>
+
+<script>
+  import { FOODS, CATS, fridgeText, freezerText, addDays, addMonths, daysBetween, range } from '../../lib/everyday/food-storage-times';
+  const root = document.querySelector('.fs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  let cat = '';
+  let text = '';
+  const tb = $('.fs-tbl tbody');
+  const render = () => {
+    const q = el('q').value.trim().toLowerCase(); tb.innerHTML = '';
+    const list = FOODS.filter((f) => (!cat || f.cat === cat) && (!q || f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q)));
+    for (const f of list) {
+      const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.className = 'fs-n'; a.textContent = f.name; if (f.note) { const s = document.createElement('small'); s.textContent = f.note; a.append(s); }
+      const b = document.createElement('td'); b.textContent = fridgeText(f);
+      const c = document.createElement('td'); c.textContent = freezerText(f);
+      const d = document.createElement('td'); const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Countdown'; bt.setAttribute('aria-label', 'Count down for ' + f.name);
+      bt.addEventListener('click', () => { el('food').value = f.id; if (!f.fr) el('where').value = 'fz'; countdown(); $('.fs-use').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+      d.append(bt); tr.append(a, b, c, d); tb.append(tr);
+    }
+    $('.fs-count').textContent = list.length ? `${list.length} of ${FOODS.length} foods` : 'No food matches that. Try a shorter word, like "chick" or "cheese".';
+  };
+  const cb = $('.fs-cats');
+  for (const c of ['All', ...CATS]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.setAttribute('aria-pressed', String((c === 'All' && !cat))); b.addEventListener('click', () => { cat = c === 'All' ? '' : c; cb.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); }); cb.append(b); }
+  const fs = el('food'); for (const f of FOODS) { const o = document.createElement('option'); o.value = f.id; o.textContent = f.name; fs.append(o); }
+  fs.value = 'cooked-meat';
+  const today = new Date(); el('date').value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const nice = (s: string) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const countdown = () => {
+    const f = FOODS.find((x) => x.id === el('food').value)!, place = el('where').value as 'fr' | 'fz', d = el('date').value;
+    const use = $('.fs-use'), left = $('.fs-left'), say = $('.fs-say'); left.textContent = ''; say.textContent = ''; text = '';
+    if (!d) { use.textContent = 'Pick the date to get a use-by date.'; return; }
+    const span = place === 'fr' ? f.fr : f.fz;
+    if (!span) { use.textContent = place === 'fr' ? `${f.name} is not kept in the fridge: use the freezer.` : `${f.name}: freezing is not recommended.`; say.textContent = f.note || ''; return; }
+    const [lo, hi] = span;
+    const early = place === 'fr' ? addDays(d, lo) : addMonths(d, lo), late = place === 'fr' ? addDays(d, hi) : addMonths(d, hi);
+    use.textContent = place === 'fr' ? `Use by ${nice(early)}` : `Best quality until ${nice(early)}`;
+    const t = new Date(), now = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    const dl = daysBetween(now, early);
+    left.textContent = dl > 1 ? `${dl} days left.` : dl === 1 ? '1 day left: use it tomorrow at the latest.' : dl === 0 ? 'Last day: use it today.' : place === 'fr' ? `Past the date by ${-dl} ${-dl === 1 ? 'day' : 'days'}: when in doubt, throw it out.` : `Past the best-quality date by ${-dl} days: still safe if kept at 0 °F, but it may taste worse.`;
+    say.textContent = `${place === 'fr' ? 'Fridge' : 'Freezer'} time for ${f.name.toLowerCase()}: ${place === 'fr' ? fridgeText(f) : freezerText(f)}. The date uses the shorter end of the range (${nice(early)}); the longest is ${nice(late)}. ${place === 'fz' ? 'Frozen food at 0 °F stays safe; the time is for best quality. ' : ''}${f.note ? f.note : ''}`;
+    text = `${f.name} (${place === 'fr' ? 'fridge' : 'freezer'}) from ${nice(d)}: ${use.textContent}`;
+  };
+  el('q').addEventListener('input', render);
+  for (const k of ['food', 'where']) el(k).addEventListener('change', countdown);
+  el('date').addEventListener('input', countdown);
+  $('.fs-copy').addEventListener('click', async () => { const b = $('.fs-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy the text'; } });
+  void range;
+  render(); countdown();
+</script>

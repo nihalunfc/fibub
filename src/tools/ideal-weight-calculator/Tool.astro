@@ -1,0 +1,103 @@
+---
+// #T1196 Ideal weight: healthy range from height (BMI 18.5 to 24.9) and the Devine, Robinson, Miller and Hamwi formulas.
+---
+<div class="tool-ui iw">
+  <p class="iw-safe">An estimate for adults, not medical advice. Muscle, bone size, age and health all matter. Talk to your doctor about your own weight.</p>
+  <section class="panel">
+    <div class="iw-grid">
+      <label>Sex (for the formulas) <select data-k="sex"><option value="m" selected>Male</option><option value="f">Female</option></select></label>
+      <label>Height in <select data-k="hunit"><option value="cm" selected>centimetres</option><option value="ft">feet and inches</option></select></label>
+      <label class="iw-cm">Height (cm) <input data-k="cm" inputmode="decimal" value="175" /></label>
+      <label class="iw-ft" hidden>Feet <input data-k="ft" inputmode="decimal" value="5" /></label>
+      <label class="iw-ft" hidden>Inches <input data-k="in" inputmode="decimal" value="9" /></label>
+      <label>Show weights in <select data-k="wunit"><option value="kg" selected>kilograms</option><option value="lb">pounds</option></select></label>
+    </div>
+    <label class="iw-chk"><input type="checkbox" data-k="asian" /> Use the Asian cut-offs (healthy BMI 18.5 to 22.9)</label>
+    <label>Your weight now, to compare (optional) <input data-k="now" inputmode="decimal" placeholder="optional" /></label>
+  </section>
+  <section class="iw-res" aria-live="polite">
+    <p class="iw-say"></p>
+    <p class="iw-note"></p>
+    <div class="iw-stats">
+      <div class="good"><span>Healthy weight range (BMI)</span><b class="iw-range"></b></div>
+      <div><span>Formulas range</span><b class="iw-frange"></b></div>
+      <div><span>Your BMI now</span><b class="iw-bmi"></b></div>
+    </div>
+    <div class="panel iw-tw"><table>
+      <thead><tr><th>Method</th><th>Weight</th><th>The working</th></tr></thead><tbody class="iw-body"></tbody>
+    </table></div>
+    <div class="iw-actions"><button type="button" class="iw-copy">Copy result</button><span class="iw-copied" role="status"></span></div>
+    <p class="iw-links">For your own BMI and waist, use the <a href="/everyday/body-measures/">BMI calculator</a>; for body fat, the <a href="/everyday/body-fat-calculator/">body fat calculator</a>.</p>
+  </section>
+  <p class="iw-fine">Healthy range uses BMI 18.5 to 24.9 (WHO); the Asian option uses 22.9 as the top of healthy (WHO expert consultation, 2004, which also gives 23 and 27.5 as action points). The four formulas are old rules from small studies, made for heights over 5 feet (152 cm), and are only a rough guide. Check the official source and ask your doctor. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .iw { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .iw .panel { padding: 16px; display: grid; gap: 12px; }
+  .iw-safe { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .iw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .iw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .iw label[hidden] { display: none; }
+  .iw input:not([type=checkbox]), .iw select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .iw-chk { display: flex !important; align-items: center; gap: 10px; color: var(--ink) !important; min-height: 32px; }
+  .iw-chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .iw-res { display: grid; gap: 12px; min-width: 0; }
+  .iw-say { margin: 0; font-size: 17px; font-weight: 600; }
+  .iw-note { margin: 0; font-size: 14px; }
+  .iw-note:empty { display: none; }
+  .iw-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .iw-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .iw-stats span { font-size: 13px; color: var(--muted); }
+  .iw-stats b { font-size: 20px; }
+  .iw-stats .good b { color: var(--good); }
+  .iw-tw { overflow-x: auto; }
+  .iw table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .iw th, .iw td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .iw th { font-size: 12px; color: var(--muted); }
+  .iw-actions { display: flex; align-items: center; gap: 12px; }
+  .iw-copy { font: inherit; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  .iw-copied { font-size: 14px; color: var(--muted); }
+  .iw-links { margin: 0; font-size: 14px; }
+  .iw-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  @media (max-width: 640px) { .iw-stats { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  import { ideal, inchesToCm, kgToLb, bmi, bmiBand, FORMULAS, type Sex } from '../../lib/health/ideal-weight.ts';
+  const root = document.querySelector('.iw') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const k = <T extends HTMLInputElement | HTMLSelectElement>(n: string) => root.querySelector(`[data-k="${n}"]`) as T;
+  const num = (s: string) => { const n = parseFloat(String(s).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+  let summary = '';
+  const update = () => {
+    const ft = k('hunit').value === 'ft';
+    root.querySelectorAll<HTMLElement>('.iw-ft').forEach((e) => { e.hidden = !ft; });
+    q('.iw-cm').hidden = ft;
+    const cm = ft ? inchesToCm(num(k('ft').value), num(k('in').value)) : num(k('cm').value);
+    const lb = k('wunit').value === 'lb';
+    const w = (kg: number) => lb ? `${Math.round(kgToLb(kg))} lb` : `${(Math.round(kg * 10) / 10).toFixed(1)} kg`;
+    const say = q('.iw-say'), body = q('.iw-body');
+    const blank = (m: string) => { say.textContent = m; q('.iw-note').textContent = ''; body.innerHTML = ''; ['.iw-range', '.iw-frange', '.iw-bmi'].forEach((s) => { q(s).textContent = '-'; }); summary = ''; };
+    if (cm <= 0) return blank(num(k('cm').value) < 0 ? 'Height must be more than 0.' : 'Type your height to see a healthy weight range.');
+    if (cm < 100 || cm > 250) return blank('This is for adults. Type a height between 100 cm and 250 cm.');
+    const sex = k('sex').value as Sex, asian = k('asian').checked;
+    const r = ideal(cm, sex, asian);
+    q('.iw-range').textContent = `${w(r.range.lo)} to ${w(r.range.hi)}`;
+    q('.iw-frange').textContent = `${w(r.formulaLow)} to ${w(r.formulaHigh)}`;
+    const nowRaw = k('now').value.trim(); const now = nowRaw ? num(nowRaw) / (lb ? 2.2046226 : 1) : 0;
+    q('.iw-bmi').textContent = now > 0 ? `${bmi(now, cm).toFixed(1)}, ${bmiBand(bmi(now, cm), asian)}` : 'type your weight';
+    say.textContent = `At ${Math.round(cm)} cm a healthy weight (BMI ${asian ? '18.5 to 22.9' : '18.5 to 24.9'}) is ${w(r.range.lo)} to ${w(r.range.hi)}.`;
+    q('.iw-note').textContent = r.short ? 'Under 5 feet (152 cm) the four formulas are less reliable and can give very low numbers.' : '';
+    const over = cm / 2.54 - 60; // below 5 ft the formulas subtract, so show the minus sign
+    body.innerHTML = `<tr><td>BMI 18.5 to ${asian ? '22.9 (Asian)' : '24.9'}</td><td>${w(r.range.lo)} to ${w(r.range.hi)}</td><td>BMI × height in metres squared</td></tr>`
+      + r.formulas.map((f) => { const [b, p] = FORMULAS[f.id][sex]; return `<tr><td>${f.name} (${f.year})</td><td>${w(f.kg)}</td><td>${b} kg + ${p} kg × ${over.toFixed(1)} inches over 5 ft</td></tr>`; }).join('');
+    summary = `Healthy weight at ${Math.round(cm)} cm: ${w(r.range.lo)} to ${w(r.range.hi)} (BMI). Formulas: ${r.formulas.map((f) => `${f.name} ${w(f.kg)}`).join(', ')}. An estimate, not medical advice. From fibub.com.`;
+  };
+  root.addEventListener('input', update);
+  root.addEventListener('change', update);
+  q('.iw-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(summary || 'No result yet'); q('.iw-copied').textContent = 'Copied'; } catch { q('.iw-copied').textContent = 'Could not copy'; }
+  });
+  update();
+</script>

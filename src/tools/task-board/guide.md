@@ -12,7 +12,7 @@ order: 3090
 icon: sliders
 works: offline
 updated: 2026-11-22
-related: [labour-productivity, shift-scheduler, daily-close, demand-forecaster]
+related: [labour-productivity, shift-scheduler, daily-close, demand-forecaster, raci-matrix-maker, todo-list]
 sources:
   - "Fibub's own simple rules: the person who is free first takes the task that suits best, weighing urgency and due time, the area they know and are already in, and whether it fits their shift. It is a fair first plan, not a mathematical optimum."
   - "The example tasks and names are made up."

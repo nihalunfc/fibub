@@ -1,0 +1,133 @@
+---
+// #T1141 Bulk photo resizer. Sizes in src/lib/image/bulk.ts, ZIP and names in src/lib/image/batch.ts. Nothing is uploaded.
+---
+<div class="tool-ui br2">
+  <label class="b-drop">
+    <input class="b-input visually-hidden" type="file" accept="image/*" multiple />
+    <strong>Choose photos</strong>
+    <span>or drop many here. They stay on this device.</span>
+  </label>
+  <div class="b-opts">
+    <label>Resize by
+      <select class="b-mode"><option value="long">Long edge</option><option value="exact">Exact size</option><option value="percent">Percent</option></select>
+    </label>
+    <label class="b-w-long">Long edge (pixels)<input class="b-long" type="number" min="16" max="20000" step="1" value="1600" /></label>
+    <label class="b-w-exact" hidden>Width (pixels)<input class="b-width" type="number" min="16" max="20000" step="1" value="1200" /></label>
+    <label class="b-w-exact" hidden>Height (pixels)<input class="b-height" type="number" min="16" max="20000" step="1" value="800" /></label>
+    <label class="b-w-exact" hidden>How to fit
+      <select class="b-fit"><option value="inside">Fit inside (keep shape)</option><option value="fill">Fill and crop</option><option value="stretch">Stretch (may distort)</option></select>
+    </label>
+    <label class="b-w-pct" hidden>Percent of original<input class="b-pct" type="number" min="1" max="400" step="1" value="50" /></label>
+    <label>Format<select class="b-fmt"><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG</option></select></label>
+    <label class="b-qw">Quality: <b class="b-qv">85</b><input class="b-q" type="range" min="40" max="100" value="85" /></label>
+    <label>Name pattern<input class="b-pat" type="text" value="{name}" spellcheck="false" autocomplete="off" /></label>
+    <label class="b-chk"><input class="b-noenl" type="checkbox" checked /> Do not enlarge small photos</label>
+  </div>
+  <p class="b-ex"></p>
+  <p class="b-say" aria-live="polite"></p>
+  <ul class="b-list"></ul>
+  <div class="b-btns" hidden>
+    <button type="button" class="btn b-go">Resize photos</button>
+    <button type="button" class="btn b-zip" hidden>Download ZIP</button>
+    <button type="button" class="btn secondary b-clear">Clear list</button>
+  </div>
+  <p class="b-fine">Photos are resized on this page. Nothing is uploaded. Location and camera details are not copied into the new files.</p>
+</div>
+
+<style is:inline>
+  .br2 { display: grid; gap: 12px; margin-bottom: 32px; }
+  .b-drop { display: grid; gap: 6px; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .b-drop:focus-within, .b-drop.over { border-color: var(--accent); }
+  .b-drop span { font-size: 14px; color: var(--muted); }
+  .b-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .b-opts { grid-template-columns: 1fr; } }
+  .br2 label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); } .br2 label[hidden] { display: none; }
+  .br2 select, .br2 input[type=number], .br2 input[type=text] { font: inherit; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .br2 input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .b-chk { display: flex !important; align-items: center; gap: 8px; min-height: 44px; color: var(--ink) !important; } .b-chk input { width: 20px; height: 20px; }
+  .br2 p { margin: 0; } .b-ex, .b-fine { font-size: 14px; color: var(--muted); } .b-say { color: #b91c1c; font-size: 14px; }
+  .b-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .b-list li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .b-list .nm { font-size: 14px; overflow-wrap: anywhere; } .b-list .st { font-size: 13px; color: var(--muted); } .b-list .err .st { color: #b91c1c; }
+  .b-list a { font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; color: var(--accent); }
+  .b-btns { display: flex; gap: 8px; flex-wrap: wrap; } .b-btns[hidden], .b-btns [hidden] { display: none; } .b-btns .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { targetSize, checkOpts, type Opts } from '../../lib/image/bulk';
+  import { baseName, extFor, applyPattern, uniqueNames, zipBlobs, canvasBlob, fmtSize } from '../../lib/image/batch';
+  const root = document.querySelector('.br2') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  type Item = { file: File; w: number; h: number; li: HTMLLIElement; blob?: Blob; url?: string; name?: string };
+  const items: Item[] = [];
+
+  const opts = (): Opts => ({ mode: $('.b-mode').value as Opts['mode'], long: Number($('.b-long').value), width: Number($('.b-width').value), height: Number($('.b-height').value), fit: $('.b-fit').value as Opts['fit'], percent: Number($('.b-pct').value), noEnlarge: ($('.b-noenl') as HTMLInputElement).checked });
+  const mime = () => $('.b-fmt').value;
+  const newName = (i: number) => `${applyPattern($('.b-pat').value, baseName(items[i].file.name), i, items.length)}.${extFor(mime())}`;
+
+  function refresh() {
+    const o = opts(), bad = checkOpts(o); $('.b-say').textContent = bad;
+    $('.b-ex').textContent = items.length ? `First new name: ${newName(0)}` : `Example name: ${applyPattern($('.b-pat').value, 'IMG_2041', 0, 12)}.${extFor(mime())}`;
+    items.forEach((it, i) => {
+      const st = it.li.querySelector('.st') as HTMLElement;
+      if (it.blob) return;
+      if (bad) { st.textContent = `${it.w} x ${it.h} px`; return; }
+      const t = targetSize(it.w, it.h, o);
+      st.textContent = `${it.w} x ${it.h} px to ${t.w} x ${t.h} px${t.note ? ' (' + t.note + ')' : ''} as ${newName(i)}`;
+    });
+  }
+  function stale() { items.forEach((it) => { if (it.url) URL.revokeObjectURL(it.url); delete it.blob; delete it.url; (it.li.querySelector('.act') as HTMLElement).innerHTML = ''; }); $('.b-zip').hidden = true; refresh(); }
+  const onChange = () => { $('.b-w-long').hidden = $('.b-mode').value !== 'long'; root.querySelectorAll<HTMLElement>('.b-w-exact').forEach((e) => (e.hidden = $('.b-mode').value !== 'exact')); $('.b-w-pct').hidden = $('.b-mode').value !== 'percent'; $('.b-qw').hidden = mime() === 'image/png'; stale(); };
+  ['.b-mode', '.b-long', '.b-width', '.b-height', '.b-fit', '.b-pct', '.b-fmt', '.b-pat', '.b-noenl'].forEach((q) => { $(q).addEventListener('input', onChange); $(q).addEventListener('change', onChange); });
+  $('.b-q').addEventListener('input', () => { $('.b-qv').textContent = $('.b-q').value; });
+  $('.b-q').addEventListener('change', stale);
+
+  async function add(list: FileList | File[]) {
+    let bad = 0;
+    for (const f of [...list]) {
+      let bmp: ImageBitmap; try { bmp = await createImageBitmap(f); } catch { bad++; continue; }
+      const li = document.createElement('li');
+      li.innerHTML = '<div><div class="nm"></div><div class="st"></div></div><span class="act"></span>';
+      (li.querySelector('.nm') as HTMLElement).textContent = f.name; $('.b-list').appendChild(li);
+      items.push({ file: f, w: bmp.width, h: bmp.height, li }); bmp.close?.();
+    }
+    if (bad) $('.b-say').textContent = `${bad} file${bad === 1 ? ' was' : 's were'} skipped: not a picture this browser can open (iPhone HEIC photos need the HEIC to JPG tool first).`;
+    $('.b-btns').hidden = !items.length; stale(); if (bad) $('.b-say').textContent = `${bad} file${bad === 1 ? ' was' : 's were'} skipped: not a picture this browser can open (iPhone HEIC photos need the HEIC to JPG tool first).`;
+  }
+  $('.b-input').addEventListener('change', (e) => { const t = e.target as HTMLInputElement; if (t.files) add(t.files); t.value = ''; });
+  const drop = $('.b-drop');
+  ['dragover', 'dragenter'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files; if (f) add(f); });
+  $('.b-clear').addEventListener('click', () => { items.forEach((i) => i.url && URL.revokeObjectURL(i.url)); items.length = 0; $('.b-list').innerHTML = ''; $('.b-btns').hidden = true; refresh(); });
+
+  $('.b-go').addEventListener('click', async () => {
+    const o = opts(); if (checkOpts(o)) { refresh(); return; }
+    const btn = $('.b-go'); btn.setAttribute('disabled', ''); const q = Number($('.b-q').value) / 100, m = mime();
+    const names = uniqueNames(items.map((_, i) => newName(i)));
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i], st = it.li.querySelector('.st') as HTMLElement; btn.textContent = `Resizing ${i + 1} of ${items.length}...`;
+      try {
+        const bmp = await createImageBitmap(it.file); const t = targetSize(bmp.width, bmp.height, o);
+        const c = document.createElement('canvas'); c.width = t.w; c.height = t.h; const x = c.getContext('2d')!;
+        if (m === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, t.w, t.h); }
+        x.imageSmoothingQuality = 'high';
+        if (t.crop) x.drawImage(bmp, t.crop[0], t.crop[1], t.crop[2], t.crop[3], 0, 0, t.w, t.h); else x.drawImage(bmp, 0, 0, t.w, t.h);
+        bmp.close?.();
+        const blob = await canvasBlob(c, m, q); if (!blob) throw new Error('save');
+        if (it.url) URL.revokeObjectURL(it.url);
+        it.blob = blob; it.url = URL.createObjectURL(blob); it.name = names[i]; it.li.classList.remove('err');
+        st.textContent = `Done: ${t.w} x ${t.h} px, ${fmtSize(it.file.size)} to ${fmtSize(blob.size)}`;
+        (it.li.querySelector('.act') as HTMLElement).innerHTML = '<a download>Save</a>';
+        const a = it.li.querySelector('a') as HTMLAnchorElement; a.href = it.url; a.download = it.name;
+      } catch { it.li.classList.add('err'); st.textContent = 'This picture could not be resized.'; }
+    }
+    btn.removeAttribute('disabled'); btn.textContent = 'Resize photos'; $('.b-zip').hidden = !items.some((i) => i.blob);
+  });
+  $('.b-zip').addEventListener('click', async () => {
+    const done = items.filter((i) => i.blob);
+    const z = await zipBlobs(done.map((i) => ({ name: i.name!, blob: i.blob! })));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = 'resized-photos.zip'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  onChange();
+</script>

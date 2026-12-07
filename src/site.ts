@@ -19,6 +19,9 @@ export const SHELVES = [
   { id: 'everyday', name: 'Everyday', blurb: 'Developer helpers, home and kitchen maths, fitness, media and life admin.' },
   { id: 'science', name: 'Science', blurb: 'Astronomy and more science tools, worked out in your browser.' },
   { id: 'collecting', name: 'Collecting', blurb: 'Check, value and record coins, banknotes, bullion and any collection.' },
+  // Prototypes (nihal, 2026-12-04): models of tools that would need a licence, regulatory approval or checks we cannot
+  // do ourselves before anyone relies on them. Every page on this shelf carries a "not for official or professional use" banner.
+  { id: 'prototypes', name: 'Prototypes', blurb: 'Working models of tools that would need approval, a licence or outside checks before real use. Try them, do not rely on them.' },
 ] as const;
 
 // Science is big, so its tools sit in subjects (Physics, Chemistry, ...) and each subject in sections
@@ -90,6 +93,8 @@ export const SUBJECTS: Record<string, Subject[]> = {
     { id: 'planning', name: 'Time and sharing', blurb: 'Planners, time zones, shifts, links and QR codes.' },
     { id: 'internet', name: 'Internet and phone signal', blurb: 'Test your internet speed, find the best Wi-Fi spot at home and compare mobile networks. For Canada, India, the UK and the USA.' },
     { id: 'devices', name: 'Device checks', blurb: 'Test your microphone, speakers, camera, keyboard, mouse, touch screen, display, controller and sensors in the browser. Nothing is recorded or sent.' },
+    { id: 'work', name: 'Work and careers', blurb: 'Notice periods, business days, org charts and interview practice, worked out on your device.' },
+    { id: 'pets', name: 'Pets', blurb: 'Pet age in human years and food amounts from the label.' },
   ],
 };
 
@@ -207,6 +212,7 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'pharmacology', subject: 'health', name: 'Pharmacology' },
     { id: 'toxicology', subject: 'health', name: 'Toxicology' },
     { id: 'clinical-calculators', subject: 'health', name: 'Clinical calculators' },
+    { id: 'referrals-admin', subject: 'health', name: 'Referrals and appointments' },
     { id: 'medical-imaging', subject: 'health', name: 'Medical imaging' },
     { id: 'nutrition-and-dietetics', subject: 'health', name: 'Nutrition and dietetics' },
     { id: 'exercise-and-sport-science', subject: 'health', name: 'Exercise and sport science' },
@@ -280,6 +286,7 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'mortgages', subject: 'borrowing', name: 'Mortgages and homes' },
     { id: 'debt', subject: 'borrowing', name: 'Credit cards and debt' },
     { id: 'interest', subject: 'saving', name: 'Savings and interest' },
+    { id: 'india-schemes', subject: 'saving', name: 'India savings schemes' },
     { id: 'investing', subject: 'saving', name: 'Investing' },
     { id: 'retirement', subject: 'saving', name: 'Retirement' },
     { id: 'income-tax', subject: 'tax', name: 'Income tax' },
@@ -317,6 +324,9 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'doc-checks', subject: 'privacy', name: 'Compare and check' },
     { id: 'templates', subject: 'writing', name: 'Invoices, letters and templates' },
     { id: 'text-tools', subject: 'writing', name: 'Text helpers' },
+    { id: 'read-dictate', subject: 'writing', name: 'Read aloud and dictation' },
+    { id: 'print-sheets', subject: 'writing', name: 'Cards, envelopes and print sheets' },
+    { id: 'events-lists', subject: 'writing', name: 'Events, seating and sign-ups' },
     { id: 'jobs', subject: 'career', name: 'Jobs and applications' },
     { id: 'lab-results', subject: 'health-records', name: 'Lab results' },
     { id: 'records-files', subject: 'health-records', name: 'Records, scans and summaries' },
@@ -326,16 +336,27 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'encode-decode', subject: 'developer', name: 'Encode and decode' },
     { id: 'dev-text', subject: 'developer', name: 'Text and data' },
     { id: 'web-colours', subject: 'developer', name: 'Colours and icons' },
+    { id: 'web-servers', subject: 'developer', name: 'Web, servers and networks' },
+    { id: 'spreadsheets', subject: 'developer', name: 'Spreadsheets, SQL and BI' },
     { id: 'walls-floors', subject: 'home-diy', name: 'Paint, walls and floors' },
     { id: 'building', subject: 'home-diy', name: 'Concrete, decks and stairs' },
     { id: 'yard', subject: 'home-diy', name: 'Yard and landscaping' },
     { id: 'heating-cooling', subject: 'home-diy', name: 'Heating and cooling' },
     { id: 'woodwork', subject: 'home-diy', name: 'Woodwork and fixings' },
+    { id: 'electrical', subject: 'home-diy', name: 'Electrical and solar' },
+    { id: 'garden-pool', subject: 'home-diy', name: 'Garden, pool and aquarium' },
+    { id: 'moving-cleaning', subject: 'home-diy', name: 'Moving and cleaning' },
     { id: 'measures', subject: 'kitchen', name: 'Measures and temperatures' },
     { id: 'recipes', subject: 'kitchen', name: 'Recipes and meals' },
+    { id: 'baking', subject: 'kitchen', name: 'Baking, dough and drinks' },
+    { id: 'food-safety', subject: 'kitchen', name: 'Thawing and storing food' },
     { id: 'running', subject: 'fitness', name: 'Running and training' },
     { id: 'nutrition', subject: 'fitness', name: 'Food and water' },
     { id: 'sleep-cycles', subject: 'fitness', name: 'Sleep, cycles and pregnancy' },
+    { id: 'body-health', subject: 'fitness', name: 'Body and health checks' },
+    { id: 'baby-care', subject: 'fitness', name: 'Babies and children' },
+    { id: 'swim-cycle', subject: 'fitness', name: 'Swimming, cycling and racing' },
+    { id: 'pet-care', subject: 'pets', name: 'Pet age and food' },
     { id: 'video-audio', subject: 'media', name: 'Video and audio' },
     { id: 'images-icons', subject: 'media', name: 'Images' },
     { id: 'dj-library', subject: 'music', name: 'Track analysis and library' },
@@ -345,15 +366,22 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'music-business', subject: 'music', name: 'Fees, royalties and releases' },
     { id: 'grades', subject: 'study', name: 'Grades' },
     { id: 'classroom', subject: 'study', name: 'Timers and classroom' },
+    { id: 'maths-calcs', subject: 'study', name: 'Calculators and maths' },
+    { id: 'teaching', subject: 'study', name: 'Sheets for teachers' },
     { id: 'immigration', subject: 'life-admin', name: 'Canada immigration' },
     { id: 'reminders-travel', subject: 'life-admin', name: 'Dates, reminders and travel' },
     { id: 'passwords', subject: 'security', name: 'Passwords' },
     { id: 'plan-time', subject: 'planning', name: 'Plans and time zones' },
     { id: 'sharing', subject: 'planning', name: 'Links and sharing' },
+    { id: 'random-games', subject: 'planning', name: 'Random picks and games' },
+    { id: 'lists-habits', subject: 'planning', name: 'Lists and habits' },
+    { id: 'work-days', subject: 'work', name: 'Work dates and pay' },
+    { id: 'work-charts', subject: 'work', name: 'Charts and plans' },
     { id: 'connection', subject: 'internet', name: 'Speed and signal' },
     { id: 'sound-camera', subject: 'devices', name: 'Microphone, speakers and camera' },
     { id: 'controls', subject: 'devices', name: 'Keyboard, mouse, touch and controllers' },
     { id: 'screen-sensors', subject: 'devices', name: 'Screen, sensors and battery' },
+    { id: 'reading-help', subject: 'devices', name: 'Reading and access' },
   ],
   // Collecting: sections only, no subjects.
   collecting: [
@@ -361,6 +389,10 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'metals', name: 'Metals and bullion', blurb: 'Melt value at today\u2019s prices, purity and bullion weights.' },
     { id: 'coins-notes', name: 'Coins and banknotes', blurb: 'Dates in other calendars, serial numbers and old money.' },
     { id: 'any-collection', name: 'Any collection', blurb: 'Catalogue and value what you own, kept on your device.' },
+  ],
+  // Prototypes: sections only, no subjects.
+  prototypes: [
+    { id: 'health-prototypes', name: 'Health and care', blurb: 'Waiting-room and clinic models that would need medical-device approval before real use.' },
   ],
   // The Learn shelf (see LEARN_SHELF below): one section per school subject.
   learn: [
@@ -387,7 +419,7 @@ export const sectionLabel = (s: { name: string; subject?: string }, shelf = 'sci
  * Old plain numbers (#3, #1211) stay as search aliases. scripts/renumber.mjs and new-tool.mjs follow this.
  */
 export const CODES = [
-  { prefix: 'T', name: 'Tools', shelves: ['science', 'documents', 'money', 'vehicles', 'everyday', 'collecting'], text: 'Everything on the Tools tab: Science, Documents, Money, Vehicles, Everyday and Collecting.' },
+  { prefix: 'T', name: 'Tools', shelves: ['science', 'documents', 'money', 'vehicles', 'everyday', 'collecting', 'prototypes'], text: 'Everything on the Tools tab: Science, Documents, Money, Vehicles, Everyday, Collecting and Prototypes.' },
   { prefix: 'L', name: 'Learn', shelves: ['learn'], text: 'School science and maths activities, Class 8 to 12.' },
 ] as const;
 export const codePrefix = (shelf: string) => CODES.find((c) => (c.shelves as readonly string[]).includes(shelf))?.prefix ?? 'T';

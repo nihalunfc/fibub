@@ -1,6 +1,6 @@
 ---
 title: 'Thermodynamics: practice questions'
-seoTitle: 'Thermodynamics Class 11 Chemistry questions and answers'
+seoTitle: 'Thermodynamics Class 11 Chemistry questions with answers'
 summary: 'Board-style practice for Class 11 Thermodynamics: 1, 2, 3 and 5 mark questions, a case study and assertion-reason questions with worked answers.'
 minutes: 75
 updated: 2026-11-23

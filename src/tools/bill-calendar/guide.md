@@ -12,7 +12,7 @@ order: 15
 icon: wallet
 works: offline
 updated: 2026-11-22
-related: [budget-calculator, loan-payoff-planner, planner, currency-converter]
+related: [budget-calculator, loan-payoff-planner, planner, currency-converter, subscription-tracker, event-countdown]
 flow:
   - { icon: wallet, label: "Add bills" }
   - { icon: calendar, label: "See month" }

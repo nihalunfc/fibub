@@ -1,0 +1,120 @@
+---
+// #T1108 Margin calculator. Maths in src/lib/money3/margin.ts.
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <p class="mc-hint">Fill in any two boxes. The other three are worked out. Type in a worked-out box to take its place.</p>
+    <div class="mc-row">
+      <label>Cost (what you pay) <input data-k="cost" inputmode="decimal" value="60" /></label>
+      <label><span class="mc-pl">Selling price (before tax)</span> <input data-k="price" inputmode="decimal" value="" /></label>
+      <label>Profit <input data-k="profit" inputmode="decimal" /></label>
+      <label>Margin % (profit ÷ price) <input data-k="margin" inputmode="decimal" /></label>
+      <label>Markup % (profit ÷ cost) <input data-k="markup" inputmode="decimal" value="25" /></label>
+    </div>
+    <details class="mc-more">
+      <summary>Sales tax (GST, VAT, HST)</summary>
+      <div class="mc-row">
+        <label>Tax rate % <input data-k="tax" inputmode="decimal" placeholder="0" /></label>
+        <label>The selling price box is
+          <select data-k="tmode"><option value="ex">Before tax (tax added on top)</option><option value="in">Tax included (what the customer pays)</option></select>
+        </label>
+      </div>
+      <p class="mc-small">Margin and markup are always worked out on the price without tax, because the tax goes to the government, not to you.</p>
+    </details>
+  </section>
+  <section class="panel mc-res" aria-live="polite">
+    <p class="mc-big mc-main"></p>
+    <p class="mc-line mc-work"></p>
+    <p class="mc-line mc-taxl"></p>
+    <p class="mc-say"></p>
+    <div class="mc-btns"><button type="button" class="mc-copy">Copy result</button><button type="button" class="mc-reset">Reset</button></div>
+  </section>
+  <section class="panel">
+    <h3>Common markups and the margin they give</h3>
+    <div class="mc-scroll"><table class="mc-tbl"><thead><tr><th>Markup</th><th>Margin</th><th>Price on <span class="mc-cb"></span></th></tr></thead><tbody></tbody></table></div>
+    <h3 class="mc-h2">Margins and the markup you need</h3>
+    <div class="mc-scroll"><table class="mc-tbl2"><thead><tr><th>Margin</th><th>Markup</th><th>Price on <span class="mc-cb"></span></th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="mc-fine">Margin = profit ÷ selling price. Markup = profit ÷ cost. A 50% markup is only a 33.3% margin. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .mc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mc .panel { padding: 16px; }
+  .mc h3 { font-size: 16px; margin: 0 0 10px; }
+  .mc .mc-h2 { margin-top: 16px; }
+  .mc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input, .mc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc input.calc { background: var(--accent-soft); border-style: dashed; }
+  .mc-hint, .mc-small, .mc-say, .mc-fine { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .mc-fine { margin: 0; }
+  .mc-more { margin-top: 12px; }
+  .mc-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .mc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .mc-big { font-size: 24px; font-weight: 700; }
+  .mc button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .mc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .mc-scroll { overflow-x: auto; }
+  .mc-tbl, .mc-tbl2 { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .mc-tbl th, .mc-tbl td, .mc-tbl2 th, .mc-tbl2 td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+</style>
+
+<script>
+  import { solve, markupToMargin, marginToMarkup, type Key } from '../../lib/money3/margin';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const KEYS: Key[] = ['cost', 'price', 'profit', 'margin', 'markup'];
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  let order: Key[] = ['markup', 'cost', 'price', 'profit', 'margin']; // most recent first
+  let summary = '';
+  const DEF = { cost: '60', markup: '25' };
+
+  const setBoxes = (vals: Record<Key, number>, known: Key[], t: number, inc: boolean) => {
+    for (const k of KEYS) {
+      let x = vals[k];
+      if (k === 'price' && inc) x = x * (1 + t / 100);
+      if (!known.includes(k)) el(k).value = Number.isFinite(x) ? String(+x.toFixed(k === 'margin' || k === 'markup' ? 4 : 4)) : '';
+      el(k).classList.toggle('calc', !known.includes(k));
+    }
+  };
+
+  const table = (cost: number) => {
+    const base = Number.isFinite(cost) && cost > 0 ? cost : 100;
+    root.querySelectorAll('.mc-cb').forEach((s) => (s.textContent = `cost ${n(base)}`));
+    (root.querySelector('.mc-tbl tbody') as HTMLElement).innerHTML = [10, 20, 25, 30, 40, 50, 75, 100, 150, 200].map((k) => `<tr><td>${k}%</td><td>${n(markupToMargin(k), 1)}%</td><td>${n(base * (1 + k / 100))}</td></tr>`).join('');
+    (root.querySelector('.mc-tbl2 tbody') as HTMLElement).innerHTML = [10, 20, 25, 30, 40, 50, 60, 75].map((m) => `<tr><td>${m}%</td><td>${n(marginToMarkup(m), 1)}%</td><td>${n(base / (1 - m / 100))}</td></tr>`).join('');
+  };
+
+  const calc = () => {
+    const t = Math.max(0, num(el('tax').value) || 0), inc = el('tmode').value === 'in' && t > 0;
+    let known = order.slice(0, 2);
+    // Margin and markup together cannot be solved: keep the newest one and pair it with the next money box.
+    if (known.includes('margin') && known.includes('markup')) known = [known[0], order.find((x) => x !== 'margin' && x !== 'markup')!];
+    const vals = known.map((k) => { let x = num(el(k).value); if (k === 'price' && inc) x = x / (1 + t / 100); return [k, x] as [Key, number]; });
+    const msg = (m: string) => { out('mc-main').textContent = ''; out('mc-work').textContent = ''; out('mc-taxl').textContent = ''; out('mc-say').textContent = m; summary = ''; KEYS.forEach((k) => el(k).classList.remove('calc')); table(NaN); };
+    if (vals.some(([, x]) => !Number.isFinite(x))) return msg('Fill in any two boxes (numbers, 0 or more) and the rest are worked out.');
+    if (vals.some(([k, x]) => x < 0 && k !== 'markup' && k !== 'margin' && k !== 'profit')) return msg('Cost and price cannot be negative.');
+    if (vals.some(([, x]) => Math.abs(x) > 1e12)) return msg('That number is too big to work with.');
+    const r = solve(vals[0], vals[1]);
+    if (!r.sol) return msg(r.why!);
+    const s = r.sol;
+    setBoxes(s, known, t, inc);
+    const gross = s.price * (1 + t / 100);
+    out('mc-main').textContent = `Margin ${n(s.margin, 2)}% · Markup ${n(s.markup, 2)}%`;
+    out('mc-work').textContent = `Cost ${n(s.cost)} + profit ${n(s.profit)} = price ${n(s.price)}. Margin = ${n(s.profit)} ÷ ${n(s.price)} = ${n(s.margin, 2)}%. Markup = ${n(s.profit)} ÷ ${n(s.cost)} = ${n(s.markup, 2)}%.`;
+    out('mc-taxl').textContent = t > 0 ? `With ${n(t, 2)}% tax the customer pays ${n(gross)} (tax ${n(gross - s.price)}).` : '';
+    out('mc-say').textContent = s.profit < 0 ? 'The price is below the cost, so this sells at a loss.' : s.price === 0 ? 'With a price of 0 there is no margin to show.' : '';
+    summary = [`Cost ${n(s.cost)}`, `Price ${n(s.price)}${t > 0 ? ` (customer pays ${n(gross)} with ${n(t, 2)}% tax)` : ''}`, `Profit ${n(s.profit)}`, `Margin ${n(s.margin, 2)}%`, `Markup ${n(s.markup, 2)}%`].join('\n');
+    table(s.cost);
+  };
+  const touch = (k: Key) => { order = [k, ...order.filter((x) => x !== k)]; };
+  KEYS.forEach((k) => el(k).addEventListener('input', () => { touch(k); calc(); }));
+  ['tax', 'tmode'].forEach((k) => el(k).addEventListener('input', calc));
+  out('mc-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  out('mc-reset').addEventListener('click', () => { KEYS.forEach((k) => (el(k).value = '')); el('cost').value = DEF.cost; el('markup').value = DEF.markup; el('tax').value = ''; order = ['markup', 'cost', 'price', 'profit', 'margin']; calc(); });
+  calc();
+</script>

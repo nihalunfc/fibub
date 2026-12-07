@@ -1,0 +1,32 @@
+// #T1282 Number patterns
+export const path = '/science/number-patterns/';
+export default async ({ page, check, BASE }) => {
+  await page.goto(`${BASE}/science/number-patterns/`, { timeout: 120000 }); await page.waitForTimeout(800);
+  const facts = async () => (await page.textContent('.np .np-facts')) || '';
+  const pick = async (v) => { await page.selectOption('.np .np-view', v); await page.waitForTimeout(700); };
+  const painted = () => page.evaluate(() => { const c = document.querySelector('.np-cv'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4 * 11) if (d[i] !== d[0] || d[i + 1] !== d[1]) n++; return n; });
+  check((await facts()).includes('4,203') || (await facts()).includes('prime'), 'number-patterns: Ulam view shows prime count text');
+  check((await painted()) > 300, 'number-patterns: Ulam spiral is painted');
+  check((await facts()).includes('fails at n = 40') && (await facts()).includes('1,681'), 'number-patterns: Euler polynomial fails at n = 40 (1,681)');
+  await pick('cpath');
+  check((await facts()).includes('111 steps') && (await facts()).includes('9,232'), 'number-patterns: Collatz 27 takes 111 steps, peak 9,232');
+  await page.fill('.np [data-k="n"]', 'abc'); await page.waitForTimeout(500);
+  check(await page.isVisible('.np .np-err') && !(await page.textContent('.np')).includes('NaN'), 'number-patterns: bad Collatz start gives a message, no NaN');
+  await page.fill('.np [data-k="n"]', '1'); await page.waitForTimeout(400);
+  check((await facts()).includes('0 steps'), 'number-patterns: Collatz 1 takes 0 steps');
+  await pick('pix'); await page.selectOption('.np [data-k="X"]', '1000000'); await page.waitForTimeout(1200);
+  check((await facts()).includes('78,498'), 'number-patterns: pi(10^6) = 78,498');
+  await pick('totient'); await page.selectOption('.np [data-k="N"]', '1000'); await page.waitForTimeout(600);
+  check((await facts()).includes('304,192') && (await facts()).includes('φ(36) = 12'), 'number-patterns: sum of totients to 1000 is 304,192, phi(36) = 12');
+  await pick('gaps'); await page.waitForTimeout(1500);
+  check((await facts()).includes('114') && (await facts()).includes('492,113'), 'number-patterns: largest gap below 10^6 is 114 after 492,113');
+  await pick('digits'); await page.waitForTimeout(900);
+  check((await facts()).includes('3141592653'), 'number-patterns: digits of pi start 3141592653');
+  await pick('times'); await page.waitForTimeout(500);
+  check((await facts()).includes('cardioid'), 'number-patterns: k = 2 is a cardioid');
+  await pick('pascal'); await page.waitForTimeout(500);
+  await page.click('.np .np-cv', { position: { x: 180, y: 100 } });
+  check((await page.textContent('.np .np-read')).includes('mod 2') || (await page.textContent('.np .np-read')).includes('Tap'), 'number-patterns: tapping Pascal reads a value');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.np .np-png')]);
+  check(dl.suggestedFilename().endsWith('.png'), 'number-patterns: PNG download works');
+};

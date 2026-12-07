@@ -19,7 +19,7 @@ const w = (n: number) => (0.6 + Math.log2(n + 1) * 0.7).toFixed(2);
 const curve = (a: string, b: string) => {
   const p = byId.get(a)!, q = byId.get(b)!;
   const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
-  return `M${p.x.toFixed(1)} ${p.y.toFixed(1)} Q${(c + (mx - c) * 0.25).toFixed(1)} ${(c + (my - c) * 0.25).toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+  return `M${p.x.toFixed(0)} ${p.y.toFixed(0)} Q${(c + (mx - c) * 0.25).toFixed(0)} ${(c + (my - c) * 0.25).toFixed(0)} ${q.x.toFixed(0)} ${q.y.toFixed(0)}`;
 };
 const leaf = (id: string) => !nodes.some((n) => n.parent === id);
 const r = (n: (typeof nodes)[number]) => (n.id === 'home' ? 9 : Math.min(8, 3 + Math.sqrt(n.count) / 3)).toFixed(1);
@@ -56,18 +56,18 @@ const groups = [
             {shown.map((l) => <path class={l.kind === 'related' ? 'rel' : 'art'} d={curve(l.a, l.b)} stroke-width={w(l.n)}><title>{`${byId.get(l.a)!.name} ↔ ${byId.get(l.b)!.name}: ${l.n} ${l.kind === 'related' ? 'related-tool links' : 'article links'}`}</title></path>)}
           </g>
           <g class="tree">
-            {nodes.filter((n) => n.parent).map((n) => { const p = byId.get(n.parent!)!; return <line x1={p.x.toFixed(1)} y1={p.y.toFixed(1)} x2={n.x.toFixed(1)} y2={n.y.toFixed(1)} />; })}
+            {nodes.filter((n) => n.parent).map((n) => { const p = byId.get(n.parent!)!; return <line x1={p.x.toFixed(0)} y1={p.y.toFixed(0)} x2={n.x.toFixed(0)} y2={n.y.toFixed(0)} />; })}
           </g>
           <g class="nodes">
             {nodes.map((n) => {
               const deg2 = (n.angle * 180) / Math.PI, flip = Math.cos(n.angle) < 0;
               return (
                 <a href={n.url}>
-                  <circle class={`n-${branch(n.id)}`} cx={n.x.toFixed(1)} cy={n.y.toFixed(1)} r={r(n)}><title>{n.count ? `${n.name}: ${n.count}` : n.name}</title></circle>
+                  <circle class={`n-${branch(n.id)}`} cx={n.x.toFixed(0)} cy={n.y.toFixed(0)} r={r(n)}><title>{n.count ? `${n.name}: ${n.count}` : n.name}</title></circle>
                   {leaf(n.id) ? (
-                    <text class="lab" transform={`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)}) rotate(${(flip ? deg2 + 180 : deg2).toFixed(1)})`} x={flip ? -10 : 10} y="4" text-anchor={flip ? 'end' : 'start'}>{n.name.length > 24 ? n.name.slice(0, 23) + '…' : n.name}</text>
+                    <text class="lab" transform={`translate(${n.x.toFixed(0)} ${n.y.toFixed(0)}) rotate(${(flip ? deg2 + 180 : deg2).toFixed(1)})`} x={flip ? -10 : 10} y="4" text-anchor={flip ? 'end' : 'start'}>{n.name.length > 24 ? n.name.slice(0, 23) + '…' : n.name}</text>
                   ) : (
-                    <text class="lab hub" x={n.x.toFixed(1)} y={(n.y - 11).toFixed(1)} text-anchor="middle">{n.name}</text>
+                    <text class="lab hub" x={n.x.toFixed(0)} y={(n.y - 11).toFixed(0)} text-anchor="middle">{n.name}</text>
                   )}
                 </a>
               );

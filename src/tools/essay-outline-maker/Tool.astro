@@ -1,0 +1,114 @@
+---
+// #T1157 Essay outline maker: thesis, hook, body paragraphs, counter-argument and conclusion, with a word budget per part.
+---
+<div class="tool-ui eo">
+  <section class="eo-sec">
+    <div class="eo-grid">
+      <label class="eo-wide">Essay question or topic <input type="text" data-k="prompt" maxlength="200" placeholder="e.g. Should schools start later in the morning?" /></label>
+      <label>Target length (words) <input type="number" data-k="target" min="100" max="20000" step="50" value="1000" inputmode="numeric" /></label>
+      <label>Body paragraphs
+        <select class="eo-n"><option>3</option><option>4</option><option>5</option></select>
+      </label>
+      <label class="eo-chk"><input type="checkbox" class="eo-counter" checked /> Include a counter-argument</label>
+    </div>
+    <p class="eo-say" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="eo-sec eo-part" data-part="intro">
+    <h2>1. Introduction <span class="eo-b"></span></h2>
+    <label>Hook: a question, fact or short story that makes the reader curious<textarea data-k="hook" rows="2"></textarea></label>
+    <label>Background: what the reader needs to know<textarea data-k="background" rows="2"></textarea></label>
+    <label>Thesis: your answer to the question, in one sentence<textarea data-k="thesis" rows="2"></textarea></label>
+  </section>
+
+  <div class="eo-bodies"></div>
+
+  <section class="eo-sec eo-part eo-counter-sec" data-part="counter">
+    <h2 class="eo-ct">Counter-argument <span class="eo-b"></span></h2>
+    <label>The strongest view against yours<textarea data-k="counterClaim" rows="2"></textarea></label>
+    <label>Your response: why your thesis still stands<textarea data-k="rebuttal" rows="2"></textarea></label>
+  </section>
+
+  <section class="eo-sec eo-part" data-part="conclusion">
+    <h2 class="eo-cc">Conclusion <span class="eo-b"></span></h2>
+    <label>Restate the thesis in new words<textarea data-k="restate" rows="2"></textarea></label>
+    <label>Closing thought: why it matters<textarea data-k="closing" rows="2"></textarea></label>
+  </section>
+
+  <section class="eo-sec">
+    <h2>Your outline</h2>
+    <pre class="eo-out" aria-label="Outline as text"></pre>
+    <div class="eo-row">
+      <button type="button" class="btn eo-copy">Copy as text</button>
+      <button type="button" class="btn secondary eo-print">Print or save as PDF</button>
+      <button type="button" class="btn secondary eo-txt">Download .txt</button>
+    </div>
+    <p class="eo-msg note" role="status" aria-live="polite"></p>
+  </section>
+  <p class="note">Word budgets are a guide: introduction 10%, conclusion 10%, counter-argument 10%, and the rest shared by the body paragraphs. Your outline stays on this page and is never uploaded or saved.</p>
+</div>
+
+<style is:inline>
+  .eo { display: grid; gap: 16px; margin-bottom: 32px; }
+  .eo-sec { display: grid; gap: 10px; }
+  .eo h2 { font-size: 18px; margin: 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .eo-b { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .eo-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; }
+  .eo-wide { grid-column: 1 / -1; }
+  .eo label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .eo .eo-chk { display: flex; gap: 8px; align-items: center; color: var(--ink); }
+  .eo input[type=text], .eo input[type=number], .eo select, .eo textarea { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .eo-part { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .eo-part.hide { display: none; }
+  .eo-say { margin: 0; font-size: 14px; color: var(--muted); }
+  .eo-out { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  .eo-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media print { body * { visibility: hidden !important; } .eo-out, .eo-out * { visibility: visible !important; } .eo-out { position: absolute; left: 0; top: 0; width: 100%; border: 0 !important; font-size: 12pt; } }
+</style>
+
+<script>
+  import { blank, blankBody, budget, toText, words, type Outline } from '../../lib/docs/essay';
+  import { save as saveFile } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.eo')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const o: Outline = blank();
+  const mk = (tag: string, cls = '', txt = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+
+  function drawBodies() {
+    const h = $('.eo-bodies'); h.textContent = '';
+    o.bodies.forEach((b, i) => {
+      const s = mk('section', 'eo-sec eo-part'); s.dataset.part = 'body' + i;
+      const t = mk('h2', '', `${i + 2}. Body paragraph ${i + 1} `); t.append(mk('span', 'eo-b'));
+      s.append(t);
+      const f = (label: string, key: keyof typeof b, rows = 2) => { const l = mk('label', '', label), a = mk('textarea') as HTMLTextAreaElement; a.rows = rows; a.value = b[key]; a.addEventListener('input', () => { b[key] = a.value; update(); }); l.append(a); s.append(l); };
+      f('Main point of this paragraph (a few words)', 'point', 1);
+      f('Topic sentence: the point, as a full sentence', 'topic');
+      f('Evidence: a fact, quote, example or statistic (with its source)', 'evidence');
+      f('Analysis: how this evidence supports your thesis', 'analysis');
+      h.append(s);
+    });
+  }
+  function update() {
+    const b = budget(o.target, o.bodies.length, o.counter), say = $('.eo-say');
+    $('.eo-counter-sec').classList.toggle('hide', !o.counter);
+    const tag = (el: Element | null, planned: number | undefined, typed: number) => { if (el) el.textContent = planned ? `(about ${planned} words${typed ? `, ${typed} written in notes` : ''})` : ''; };
+    if (!b) say.textContent = 'Enter a target length of at least 100 words to see the word budget.';
+    else say.textContent = `Budget for ${b.total} words: introduction ${b.intro}, ${o.bodies.length} body paragraphs ${b.bodies.join(' + ')}, ${o.counter ? `counter-argument ${b.counter}, ` : ''}conclusion ${b.conclusion}.`;
+    tag($('[data-part="intro"] .eo-b'), b?.intro, words(o.hook + ' ' + o.background + ' ' + o.thesis));
+    o.bodies.forEach((p, i) => tag(root.querySelector(`[data-part="body${i}"] .eo-b`), b?.bodies[i], words(p.topic + ' ' + p.evidence + ' ' + p.analysis)));
+    tag($('[data-part="counter"] .eo-b'), b?.counter, words(o.counterClaim + ' ' + o.rebuttal));
+    tag($('[data-part="conclusion"] .eo-b'), b?.conclusion, words(o.restate + ' ' + o.closing));
+    $('.eo-out').textContent = toText(o);
+  }
+  root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-k]').forEach((e) => e.addEventListener('input', () => { const k = e.dataset.k as keyof Outline; (o as any)[k] = k === 'target' ? Number(e.value) : e.value; update(); }));
+  $<HTMLSelectElement>('.eo-n').addEventListener('change', (e) => {
+    const n = Number((e.target as HTMLSelectElement).value);
+    while (o.bodies.length < n) o.bodies.push(blankBody());
+    o.bodies.length = n; drawBodies(); update();
+  });
+  $<HTMLInputElement>('.eo-counter').addEventListener('change', (e) => { o.counter = (e.target as HTMLInputElement).checked; update(); });
+  $('.eo-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(toText(o)); $('.eo-msg').textContent = 'Copied the outline.'; } catch { $('.eo-msg').textContent = 'Could not copy. Select the outline and copy it.'; } });
+  $('.eo-print').addEventListener('click', () => window.print());
+  $('.eo-txt').addEventListener('click', () => saveFile(new Blob([toText(o)], { type: 'text/plain' }), 'essay-outline.txt', 'text/plain'));
+  drawBodies(); update();
+</script>

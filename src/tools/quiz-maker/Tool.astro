@@ -1,0 +1,187 @@
+---
+// #T1251 Quiz maker: MC, true/false and short answer; play, print, JSON.
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui qm">
+  <div class="qm-modes" role="group" aria-label="View">
+    <button type="button" class="btn qm-m" data-m="edit" aria-pressed="true">Write</button>
+    <button type="button" class="btn secondary qm-m" data-m="play" aria-pressed="false">Play</button>
+    <button type="button" class="btn secondary qm-m" data-m="sheet" aria-pressed="false">Question sheet</button>
+  </div>
+  <section class="panel qm-edit">
+    <label>Quiz title <input data-k="title" maxlength="80" value="My quiz" /></label>
+    <div class="qm-list"></div>
+    <p class="qm-btns"><button type="button" class="btn secondary qm-add">Add question</button> <button type="button" class="btn secondary qm-shuf">Shuffle the order now</button></p>
+    <p class="qm-btns"><button type="button" class="btn secondary qm-save">Save quiz</button> <label class="qm-file btn secondary">Load quiz <input type="file" accept=".json,application/json" class="qm-load" /></label></p>
+    <p class="qm-say" aria-live="polite"></p>
+  </section>
+  <section class="panel qm-play" hidden aria-live="polite">
+    <p class="qm-opt"><label><input type="checkbox" data-k="sq" /> Shuffle questions</label> <label><input type="checkbox" data-k="so" /> Shuffle choices</label></p>
+    <div class="qm-stage"></div>
+  </section>
+  <section class="panel qm-sheet" hidden>
+    <p class="qm-opt qm-noprint"><label><input type="checkbox" data-k="sq2" /> Shuffle questions</label> <label><input type="checkbox" data-k="so2" /> Shuffle choices</label> <button type="button" class="btn secondary qm-reshuf">Shuffle again</button></p>
+    <div class="qm-paper"></div>
+    <p class="qm-btns qm-noprint"><button type="button" class="btn qm-print">Print</button> <button type="button" class="btn secondary qm-copy">Copy result</button></p>
+    <Downloads label="Save as" />
+  </section>
+  <p class="qm-help qm-noprint">Nothing you write is stored or sent anywhere. Use Save quiz to keep it.</p>
+</div>
+
+<style is:inline>
+  .qm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .qm > * { min-width: 0; } .qm [hidden] { display: none !important; }
+  .qm .panel { padding: 16px; }
+  .qm-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .qm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .qm input[type=text], .qm input:not([type]), .qm select, .qm textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .qm input:focus, .qm select:focus, .qm textarea:focus { border-color: var(--accent); outline: none; }
+  .qm-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 12px 0; display: grid; gap: 8px; }
+  .qm-card h3 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .qm-x { min-height: 40px; min-width: 40px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; cursor: pointer; }
+  .qm-o { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: center; }
+  .qm-o input[type=radio] { width: 22px; height: 22px; accent-color: var(--accent); padding: 0; }
+  .qm-tf { display: flex; gap: 16px; } .qm-tf label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 16px; } .qm-tf input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .qm-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .qm-file { display: inline-flex; cursor: pointer; } .qm-file input { display: none; }
+  .qm-opt { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; } .qm-opt label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; } .qm-opt input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .qm-say, .qm-help { font-size: 14px; color: var(--muted); } .qm-say.warn { color: var(--bad, #b3261e); }
+  .qm-q { font-size: 20px; font-weight: 650; margin: 8px 0 12px; overflow-wrap: anywhere; }
+  .qm-ch { display: grid; gap: 8px; }
+  .qm-ch button { text-align: left; min-height: 48px; font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; overflow-wrap: anywhere; }
+  .qm-ch button.good { border: 3px solid var(--good, #146c34); } .qm-ch button.good::after { content: '  (right)'; } .qm-ch button.no { border: 3px solid var(--bad, #b3261e); } .qm-ch button.no::after { content: '  (not this one)'; }
+  .qm-fb { font-weight: 650; margin: 10px 0; } .qm-fb.good { color: var(--good, #146c34); } .qm-fb.bad { color: var(--bad, #b3261e); }
+  .qm-big { font-size: 24px; font-weight: 700; }
+  .qm-paper { background: #fff; color: #000; border: 1px solid var(--line); border-radius: 8px; padding: 16px; font-size: 15px; }
+  .qm-paper h2 { margin: 0 0 8px; } .qm-paper ol { padding-left: 22px; } .qm-paper li { margin-bottom: 12px; overflow-wrap: anywhere; } .qm-paper .ln { border-bottom: 1px solid #000; height: 22px; margin-top: 8px; } .qm-paper .brk { page-break-before: always; break-before: page; }
+  @media print { .qm > :not(.qm-sheet), .qm-noprint, .dl { display: none !important; } .qm-sheet { border: 0; padding: 0; } .qm-paper { border: 0; } }
+</style>
+
+<script>
+  import { blank, problem, isRight, answerText, shuffle, shuffleOpts, fromJson, accepted, type MQ, type QType } from '../../lib/quiz-maker';
+  import { save, wireDownloads, fileSafe, type Section } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.qm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const k = (n: string) => q<HTMLInputElement>(`[data-k="${n}"]`);
+  let qs: MQ[] = [
+    { type: 'mc', q: 'What is the capital of France?', opts: ['Paris', 'Rome', 'Madrid', 'Berlin'], correct: 0, answers: '' },
+    { type: 'tf', q: 'A triangle has 4 sides.', opts: [], correct: 1, answers: '' },
+    { type: 'short', q: '7 x 8 = ?', opts: [], correct: 0, answers: '56\nfifty-six' },
+  ];
+  const list = q('.qm-list');
+  const OPEN = (t: QType) => (t === 'mc' ? 'Multiple choice' : t === 'tf' ? 'True or false' : 'Short answer');
+  function renderEdit() {
+    list.innerHTML = '';
+    qs.forEach((x, i) => {
+      const c = document.createElement('div'); c.className = 'qm-card';
+      let h = `<h3><span>Question ${i + 1}</span><button type="button" class="qm-x" data-del="${i}" aria-label="Remove question ${i + 1}">×</button></h3>
+        <label>Type <select data-i="${i}" data-f="type">${(['mc', 'tf', 'short'] as QType[]).map((t) => `<option value="${t}" ${t === x.type ? 'selected' : ''}>${OPEN(t)}</option>`).join('')}</select></label>
+        <label>Question <textarea data-i="${i}" data-f="q" rows="2"></textarea></label>`;
+      if (x.type === 'mc') h += x.opts.map((_, j) => `<div class="qm-o"><input type="radio" name="c${i}" data-i="${i}" data-f="correct" data-j="${j}" ${x.correct === j ? 'checked' : ''} aria-label="Choice ${j + 1} is the right answer" /><input data-i="${i}" data-f="opt" data-j="${j}" placeholder="Choice ${String.fromCharCode(65 + j)}" maxlength="200" /></div>`).join('') + `<button type="button" class="qm-x" data-addopt="${i}" style="width:auto;padding:0 12px">Add a choice</button><span class="qm-help">Tick the round button next to the right choice.</span>`;
+      else if (x.type === 'tf') h += `<div class="qm-tf"><label><input type="radio" name="c${i}" data-i="${i}" data-f="correct" data-j="0" ${x.correct === 0 ? 'checked' : ''} /> True is right</label><label><input type="radio" name="c${i}" data-i="${i}" data-f="correct" data-j="1" ${x.correct === 1 ? 'checked' : ''} /> False is right</label></div>`;
+      else h += `<label>Accepted answers (one per line) <textarea data-i="${i}" data-f="answers" rows="2"></textarea></label>`;
+      c.innerHTML = h; list.appendChild(c);
+      (c.querySelector('[data-f="q"]') as HTMLTextAreaElement).value = x.q;
+      c.querySelectorAll<HTMLInputElement>('[data-f="opt"]').forEach((o) => (o.value = x.opts[+o.dataset.j!]));
+      const a = c.querySelector<HTMLTextAreaElement>('[data-f="answers"]'); if (a) a.value = x.answers;
+    });
+    check();
+  }
+  function check() {
+    const bad = qs.map((x, i) => ({ i, p: problem(x) })).filter((x) => x.p);
+    const s = q('.qm-say'); s.className = 'qm-say' + (bad.length ? ' warn' : '');
+    s.textContent = !qs.length ? 'Add a question to begin.' : bad.length ? bad.slice(0, 3).map((b) => `Question ${b.i + 1} ${b.p}.`).join(' ') + ' Those are left out of the quiz.' : `${qs.length} ${qs.length === 1 ? 'question' : 'questions'}, ready to play or print.`;
+  }
+  const good = () => qs.filter((x) => !problem(x));
+  list.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement; const i = +(t.dataset.i ?? -1); if (i < 0) return; const f = t.dataset.f;
+    if (f === 'q') qs[i].q = t.value; else if (f === 'answers') qs[i].answers = t.value; else if (f === 'opt') qs[i].opts[+t.dataset.j!] = t.value; else if (f === 'correct') qs[i].correct = +t.dataset.j!;
+    else if (f === 'type') { const b = blank(t.value as QType); qs[i] = { ...b, q: qs[i].q }; renderEdit(); return; }
+    check();
+  });
+  list.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement; const d = t.closest<HTMLElement>('[data-del]'), a = t.closest<HTMLElement>('[data-addopt]');
+    if (d) { qs.splice(+d.dataset.del!, 1); renderEdit(); } else if (a && qs[+a.dataset.addopt!].opts.length < 8) { qs[+a.dataset.addopt!].opts.push(''); renderEdit(); }
+  });
+  q('.qm-add').addEventListener('click', () => { if (qs.length < 200) qs.push(blank('mc')); renderEdit(); });
+  q('.qm-shuf').addEventListener('click', () => { qs = shuffle(qs); renderEdit(); });
+  q('.qm-save').addEventListener('click', () => save(new TextEncoder().encode(JSON.stringify({ title: k('title').value, questions: qs }, null, 1)), fileSafe(k('title').value) + '.json', 'application/json'));
+  q('.qm-load').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; const r = f.size > 2e6 ? 'That file is too big for a quiz.' : fromJson(await f.text());
+    if (typeof r === 'string') { const s = q('.qm-say'); s.textContent = r; s.className = 'qm-say warn'; } else { qs = r.questions; k('title').value = r.title; renderEdit(); }
+    (e.target as HTMLInputElement).value = '';
+  });
+  // Play
+  const stage = q('.qm-stage');
+  let deck: MQ[] = [], pos = 0, score = 0, missed: MQ[] = [];
+  function startPlay() {
+    deck = good(); if (k('sq').checked) deck = shuffle(deck); if (k('so').checked) deck = deck.map((x) => shuffleOpts(x));
+    pos = 0; score = 0; missed = []; step();
+  }
+  function step() {
+    stage.innerHTML = '';
+    if (!deck.length) { stage.innerHTML = '<p>There are no complete questions yet. Go back to Write and finish at least one.</p>'; return; }
+    if (pos >= deck.length) {
+      const pct = Math.round((score / deck.length) * 100);
+      stage.innerHTML = `<p class="qm-big"></p><p class="qm-miss"></p><p><button type="button" class="btn qm-again">Play again</button></p>`;
+      stage.querySelector('.qm-big')!.textContent = `Score: ${score} out of ${deck.length} (${pct}%)`;
+      stage.querySelector('.qm-miss')!.textContent = missed.length ? 'To check: ' + missed.map((m) => `${m.q} Answer: ${answerText(m)}`).join(' / ') : 'Every answer was right.';
+      (stage.querySelector('.qm-again') as HTMLElement).onclick = startPlay; return;
+    }
+    const x = deck[pos];
+    const head = document.createElement('p'); head.className = 'qm-help'; head.textContent = `Question ${pos + 1} of ${deck.length}. Score so far: ${score}.`;
+    const qt = document.createElement('p'); qt.className = 'qm-q'; qt.textContent = x.q;
+    const fb = document.createElement('p'); fb.className = 'qm-fb'; fb.setAttribute('aria-live', 'polite');
+    const next = document.createElement('button'); next.type = 'button'; next.className = 'btn'; next.textContent = pos + 1 === deck.length ? 'See score' : 'Next question'; next.hidden = true; next.onclick = () => { pos++; step(); };
+    const done = (ok: boolean) => { if (ok) score++; else missed.push(x); fb.textContent = ok ? 'Right.' : `Not quite. Answer: ${answerText(x)}`; fb.className = 'qm-fb ' + (ok ? 'good' : 'bad'); head.textContent = `Question ${pos + 1} of ${deck.length}. Score so far: ${score}.`; next.hidden = false; next.focus(); };
+    stage.append(head, qt);
+    if (x.type === 'short') {
+      const inp = document.createElement('input'); inp.setAttribute('aria-label', 'Your answer'); inp.placeholder = 'Type your answer'; inp.autocomplete = 'off';
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'btn'; go.textContent = 'Check answer'; go.style.marginTop = '8px';
+      const fin = () => { if (!inp.value.trim()) { fb.textContent = 'Type an answer first.'; return; } inp.disabled = true; go.hidden = true; done(isRight(x, inp.value)); };
+      go.onclick = fin; inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); fin(); } };
+      stage.append(inp, go);
+    } else {
+      const box = document.createElement('div'); box.className = 'qm-ch';
+      const labels = x.type === 'tf' ? ['True', 'False'] : x.opts.map((o, j) => (o.trim() ? `${String.fromCharCode(65 + j)}. ${o}` : ''));
+      labels.forEach((l, j) => { if (!l) return; const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = () => { box.querySelectorAll('button').forEach((bb, jj) => { (bb as HTMLButtonElement).disabled = true; if (+(bb as HTMLElement).dataset.j! === x.correct) bb.classList.add('good'); }); if (j !== x.correct) b.classList.add('no'); done(j === x.correct); }; b.dataset.j = String(j); box.appendChild(b); });
+      stage.appendChild(box);
+    }
+    stage.append(fb, next);
+  }
+  // Sheet
+  let sheetText = '', sheetSecs: Section[] = [];
+  function renderSheet() {
+    let d = good(); if (k('sq2').checked) d = shuffle(d); if (k('so2').checked) d = d.map((x) => shuffleOpts(x));
+    const paper = q('.qm-paper'); paper.innerHTML = '';
+    const h = document.createElement('h2'); h.textContent = k('title').value || 'Quiz'; paper.appendChild(h);
+    const who = document.createElement('p'); who.textContent = 'Name: ______________________   Date: ______________   Score: ____ / ' + d.length; paper.appendChild(who);
+    const ol = document.createElement('ol'); const key = document.createElement('ol'); const lines: string[] = [], keyLines: string[] = [];
+    d.forEach((x, i) => {
+      const li = document.createElement('li'); li.textContent = x.q; lines.push(`${i + 1}. ${x.q}`);
+      if (x.type === 'mc') { const u = document.createElement('div'); x.opts.forEach((o, j) => { if (o.trim()) { const r = document.createElement('div'); r.textContent = `${String.fromCharCode(65 + j)}. ${o}`; u.appendChild(r); lines.push(`   ${String.fromCharCode(65 + j)}. ${o}`); } }); li.appendChild(u); }
+      else if (x.type === 'tf') { const r = document.createElement('div'); r.textContent = 'True  /  False'; li.appendChild(r); lines.push('   True / False'); }
+      else { const ln = document.createElement('div'); ln.className = 'ln'; li.appendChild(ln); }
+      ol.appendChild(li);
+      const kl = document.createElement('li'); kl.textContent = answerText(x); key.appendChild(kl); keyLines.push(`${i + 1}. ${answerText(x)}`);
+    });
+    paper.appendChild(ol);
+    const kh = document.createElement('h2'); kh.className = 'brk'; kh.textContent = 'Answer key'; paper.append(kh, key);
+    if (!d.length) paper.textContent = 'There are no complete questions yet. Go back to Write and finish at least one.';
+    sheetText = d.length ? `${h.textContent}\n${lines.join('\n')}\n\nAnswer key\n${keyLines.join('\n')}` : '';
+    sheetSecs = d.length ? [{ title: 'Questions', text: lines }, { title: 'Answer key', text: keyLines }] : [];
+  }
+  const show = (m: string) => {
+    root.querySelectorAll<HTMLElement>('.qm-m').forEach((b) => { const on = b.dataset.m === m; b.classList.toggle('secondary', !on); b.setAttribute('aria-pressed', String(on)); });
+    q('.qm-edit').hidden = m !== 'edit'; q('.qm-play').hidden = m !== 'play'; q('.qm-sheet').hidden = m !== 'sheet';
+    if (m === 'play') startPlay(); if (m === 'sheet') renderSheet();
+  };
+  root.querySelectorAll<HTMLElement>('.qm-m').forEach((b) => b.addEventListener('click', () => show(b.dataset.m!)));
+  ['sq', 'so'].forEach((n) => k(n).addEventListener('change', startPlay)); ['sq2', 'so2'].forEach((n) => k(n).addEventListener('change', renderSheet));
+  q('.qm-reshuf').addEventListener('click', renderSheet);
+  q('.qm-print').addEventListener('click', () => window.print());
+  q('.qm-copy').addEventListener('click', async (e) => { if (sheetText) { try { await navigator.clipboard.writeText(sheetText); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  wireDownloads(q('.dl'), () => ({ title: k('title').value || 'Quiz', sections: sheetSecs, file: fileSafe(k('title').value) }));
+  void accepted;
+  renderEdit();
+</script>

@@ -1,0 +1,104 @@
+---
+// #T1111 GST calculator India. Maths in src/lib/india/gst.ts
+---
+<div class="tool-ui gstc">
+  <section class="panel">
+    <div class="gstc-row">
+      <label>What do you want to do?
+        <select data-k="mode"><option value="add">Add GST to a price (price is without GST)</option><option value="remove">Take GST out of a price (price includes GST)</option></select>
+      </label>
+      <label>Where is the sale?
+        <select data-k="supply"><option value="intra">Inside one state (CGST + SGST)</option><option value="inter">To another state (IGST)</option></select>
+      </label>
+    </div>
+    <div class="gstc-lines"></div>
+    <div class="gstc-btns"><button type="button" class="btn secondary gstc-add">Add another line</button> <button type="button" class="btn secondary gstc-reset">Reset</button></div>
+  </section>
+  <section class="panel gstc-res" aria-live="polite">
+    <p class="gstc-big"></p>
+    <p class="gstc-sum"></p>
+    <table class="gstc-tbl"><thead><tr><th>Rate</th><th>Amount without GST</th><th>GST</th></tr></thead><tbody></tbody></table>
+    <p class="gstc-say"></p>
+    <div class="gstc-btns"><button type="button" class="btn gstc-copy">Copy result</button> <button type="button" class="btn secondary gstc-csv">Download CSV</button> <button type="button" class="btn secondary gstc-print">Print</button></div>
+  </section>
+  <p class="gstc-fine">Rates are the ones in force since 22 September 2025 after the GST Council's 56th meeting: 5% and 18% for most goods and services, 40% for a few sin and luxury goods, 0% for exempt items, plus the special 0.25% and 3% for some precious items. Source: CBIC rate notifications dated 17 September 2025, cbic-gst.gov.in, checked 2026-12-05. Which rate applies to your item depends on its HSN or SAC code: check the official source or your accountant. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .gstc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gstc .panel { padding: 16px; }
+  .gstc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-bottom: 12px; }
+  .gstc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gstc input, .gstc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .gstc input:focus, .gstc select:focus { border-color: var(--accent); outline: none; }
+  .gstc-line { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .gstc-line .gstc-nm { grid-column: 1 / -1; }
+  .gstc-line .gstc-x { grid-column: 1 / -1; justify-self: start; font-size: 13px; }
+  .gstc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .gstc-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .gstc-sum, .gstc-say { margin: 4px 0; overflow-wrap: anywhere; }
+  .gstc-say { color: var(--muted); font-size: 14px; }
+  .gstc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  .gstc-tbl th, .gstc-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .gstc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  @media print { .gstc-btns, .gstc-fine { display: none; } }
+</style>
+
+<script>
+  import { gstTotals, type GstLine } from '../../lib/india/gst';
+  const root = document.querySelector('.gstc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const sel = (k: string) => q(`[data-k="${k}"]`) as HTMLSelectElement;
+  const inr = (v: number) => '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const RATES: [string, string][] = [['0', '0% (exempt or nil)'], ['0.25', '0.25% (rough diamonds)'], ['3', '3% (gold, silver)'], ['5', '5%'], ['18', '18%'], ['40', '40% (sin and luxury goods)'], ['12', '12% (old rate, before 22 Sep 2025)'], ['28', '28% (old rate, before 22 Sep 2025)']];
+  const box = q('.gstc-lines');
+  let text = '';
+  const addLine = (name = '', amount = '', rate = '18') => {
+    const d = document.createElement('div'); d.className = 'gstc-line';
+    const nm = document.createElement('input'); nm.className = 'gstc-nm'; nm.placeholder = 'Item (optional)'; nm.value = name; nm.setAttribute('aria-label', 'Item name');
+    const am = document.createElement('input'); am.className = 'gstc-am'; am.inputMode = 'decimal'; am.placeholder = 'Amount in ₹'; am.value = amount; am.setAttribute('aria-label', 'Amount in rupees');
+    const rt = document.createElement('select'); rt.className = 'gstc-rt'; rt.setAttribute('aria-label', 'GST rate');
+    for (const [v, t] of RATES) { const o = document.createElement('option'); o.value = v; o.textContent = t; rt.append(o); }
+    rt.value = rate;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'btn secondary gstc-x'; x.textContent = 'Remove this line';
+    x.addEventListener('click', () => { d.remove(); if (!box.children.length) addLine(); calc(); });
+    for (const e of [nm, am]) e.addEventListener('input', calc);
+    rt.addEventListener('change', calc);
+    d.append(nm, am, rt, x); box.append(d);
+  };
+  const calc = () => {
+    const mode = sel('mode').value as 'add' | 'remove', inter = sel('supply').value === 'inter';
+    const rows = [...box.children].map((d) => ({ name: (d.querySelector('.gstc-nm') as HTMLInputElement).value.trim(), amount: Number((d.querySelector('.gstc-am') as HTMLInputElement).value.replace(/,/g, '')), raw: (d.querySelector('.gstc-am') as HTMLInputElement).value.trim(), rate: Number((d.querySelector('.gstc-rt') as HTMLSelectElement).value) }));
+    const lines: GstLine[] = rows.map((r) => ({ name: r.name, amount: r.amount, rate: r.rate }));
+    const bad = rows.some((r) => r.raw !== '' && !(r.amount > 0));
+    const t = gstTotals(lines, mode, inter);
+    const tb = q('.gstc-tbl tbody'); tb.innerHTML = '';
+    if (!(t.total > 0)) {
+      q('.gstc-big').textContent = ''; q('.gstc-sum').textContent = '';
+      q('.gstc-say').textContent = bad ? 'Type amounts as plain numbers more than 0 (for example 1180).' : 'Type an amount to see the GST.';
+      text = ''; return;
+    }
+    q('.gstc-big').textContent = mode === 'add' ? `Total with GST: ${inr(t.total)}` : `Price without GST: ${inr(t.base)}`;
+    q('.gstc-sum').textContent = `Without GST ${inr(t.base)} · GST ${inr(t.gst)} · With GST ${inr(t.total)}. ` + (inter ? `IGST ${inr(t.igst)}.` : `CGST ${inr(t.cgst)} + SGST ${inr(t.sgst)}.`);
+    for (const r of t.byRate) { const tr = document.createElement('tr'); for (const c of [r.rate + '%', inr(r.base), inr(r.gst)]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); }
+    q('.gstc-say').textContent = (mode === 'add' ? 'GST = amount × rate ÷ 100; total = amount + GST.' : 'Amount without GST = price ÷ (1 + rate ÷ 100); GST = price − that.') + (bad ? ' Lines with an unreadable amount were left out.' : '') + ' GST is rounded to the paisa on each line.';
+    text = ['GST calculation', ...rows.filter((r) => r.amount > 0).map((r) => `${r.name || 'Item'}: ${inr(r.amount)} at ${r.rate}%`), `Without GST: ${inr(t.base)}`, inter ? `IGST: ${inr(t.igst)}` : `CGST: ${inr(t.cgst)}, SGST: ${inr(t.sgst)}`, `GST total: ${inr(t.gst)}`, `With GST: ${inr(t.total)}`].join('\n');
+  };
+  for (const k of ['mode', 'supply']) sel(k).addEventListener('change', calc);
+  q('.gstc-add').addEventListener('click', () => { addLine(); (box.lastElementChild!.querySelector('.gstc-nm') as HTMLElement).focus(); });
+  q('.gstc-reset').addEventListener('click', () => { box.innerHTML = ''; sel('mode').value = 'add'; sel('supply').value = 'intra'; addLine('', '1000', '18'); calc(); });
+  q('.gstc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); (q('.gstc-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => ((q('.gstc-copy') as HTMLElement).textContent = 'Copy result'), 1500); } catch { q('.gstc-say').textContent = 'Copy did not work in this browser; select the text and copy it by hand.'; } });
+  q('.gstc-print').addEventListener('click', () => window.print());
+  q('.gstc-csv').addEventListener('click', () => {
+    const inter = sel('supply').value === 'inter', mode = sel('mode').value;
+    const rows = [['Item', mode === 'add' ? 'Amount without GST' : 'Price with GST', 'Rate %', 'Amount without GST', 'GST', inter ? 'IGST' : 'CGST', inter ? '' : 'SGST', 'Total']];
+    for (const d of box.children) {
+      const nm = (d.querySelector('.gstc-nm') as HTMLInputElement).value, a = Number((d.querySelector('.gstc-am') as HTMLInputElement).value.replace(/,/g, '')), r = Number((d.querySelector('.gstc-rt') as HTMLSelectElement).value);
+      if (!(a > 0)) continue; const t = gstTotals([{ name: nm, amount: a, rate: r }], mode as 'add' | 'remove', inter);
+      rows.push([nm, String(a), String(r), String(t.base), String(t.gst), String(inter ? t.igst : t.cgst), inter ? '' : String(t.sgst), String(t.total)]);
+    }
+    const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'gst-calculation.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  addLine('', '1000', '18'); calc();
+</script>

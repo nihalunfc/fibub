@@ -1,0 +1,116 @@
+---
+// #T1171 Remittance cost
+---
+<div class="tool-ui rm">
+  <section class="panel">
+    <h3>The transfer</h3>
+    <div class="q-row">
+      <label>Amount to send <input data-k="amt" inputmode="decimal" value="1000" /></label>
+      <label>You send (currency) <input data-k="from" maxlength="8" value="CAD" /></label>
+      <label>They receive (currency) <input data-k="to" maxlength="8" value="INR" /></label>
+      <label>Mid-market rate (1 <span class="rm-f">CAD</span> = ? <span class="rm-t">INR</span>) <input data-k="mid" inputmode="decimal" value="83" /></label>
+      <label>The fee is
+        <select data-k="mode"><option value="top" selected>Added on top of the amount</option><option value="in">Taken out of the amount</option></select>
+      </label>
+    </div>
+    <p class="q-small">Type the mid-market rate yourself from a source you trust, such as a search engine's converter or a central bank page. This page never fetches live rates.</p>
+  </section>
+  <section class="panel">
+    <h3>Providers</h3>
+    <div class="rm-rows"></div>
+    <div class="q-btns"><button type="button" class="rm-add">Add a provider</button></div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="q-big rm-big"></p>
+    <p class="q-say rm-say"></p>
+    <div class="q-wrap"><table class="rm-tbl"><thead><tr><th>Provider</th><th>You pay</th><th>They get</th><th>Fee</th><th>FX margin</th><th>Real cost</th></tr></thead><tbody></tbody></table></div>
+    <p class="q-small">Real cost = what you pay minus what the money they get is worth at the mid-market rate. It is the fee plus the hidden exchange-rate margin.</p>
+  </section>
+  <div class="q-btns"><button type="button" class="q-main rm-copy">Copy result</button><button type="button" class="rm-csv">Download table (CSV)</button><button type="button" class="rm-reset">Reset</button></div>
+  <p class="q-fine">Use each provider's own quote for the exact amount, rate and fee before you send, and check the official source for any limits or taxes. Nothing you type leaves this page; no rates are fetched.</p>
+</div>
+
+
+<style is:inline>
+  .rm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rm .panel { padding: 16px; }
+  .rm h3 { font-size: 16px; margin: 0 0 10px; }
+  .rm .q-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .rm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rm input, .rm select, .rm textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .rm input:focus, .rm select:focus, .rm textarea:focus { border-color: var(--accent); outline: none; }
+  .rm .q-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rm button, .rm .q-file { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rm button.q-main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .rm .q-big { font-size: 24px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .rm .q-say, .rm .q-small { color: var(--muted); font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
+  .rm .q-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .rm p { margin: 4px 0; overflow-wrap: anywhere; }
+  .rm .q-wrap { overflow-x: auto; }
+  .rm table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .rm th, .rm td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .rm tr.q-best td { font-weight: 700; background: var(--accent-soft); }
+  .rm details summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .rm .q-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .rm .q-ck input { width: auto; }
+
+.rm .rm-rows { display: grid; gap: 10px; margin-bottom: 10px; }
+.rm .rm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.rm .rm-row .rm-nm { grid-column: 1 / -1; }
+.rm .rm-row button { grid-column: 1 / -1; }
+.rm .rm-tbl th, .rm .rm-tbl td { font-size: 13px; padding: 6px 4px; }
+</style>
+
+<script>
+  import { fmt, fmtN, num, copyText, downloadCsv } from '../../lib/money/quick';
+  const root = document.querySelector('.rm') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  type P = [string, string, string];
+  const base = (): P[] => [['Bank', '15', '81.2'], ['Transfer app', '3.99', '82.5'], ['Cash agent', '0', '81.9']];
+  let ps: P[] = base(); let copy = ''; let csv: unknown[][] = [];
+  const build = () => {
+    const box = q('rm-rows'); box.innerHTML = '';
+    ps.forEach((p, i) => {
+      const d = document.createElement('div'); d.className = 'rm-row';
+      d.innerHTML = '<label class="rm-nm">Name <input data-c="0" maxlength="40" /></label><label>Fee <input data-c="1" inputmode="decimal" /></label><label>Rate they offer <input data-c="2" inputmode="decimal" /></label><button type="button">Remove this provider</button>';
+      const ins = Array.from(d.querySelectorAll('input')) as HTMLInputElement[];
+      ins.forEach((x, c) => { x.value = p[c]; x.addEventListener('input', () => { p[c] = x.value; calc(); }); });
+      (d.querySelector('button') as HTMLElement).addEventListener('click', () => { ps.splice(i, 1); build(); calc(); });
+      box.append(d);
+    });
+  };
+  const clearAll = (m: string) => { q('rm-big').textContent = ''; q('rm-say').textContent = m; (q('rm-tbl').querySelector('tbody') as HTMLElement).innerHTML = ''; copy = ''; csv = []; };
+  const calc = () => {
+    const from = el('from').value.trim().toUpperCase() || 'sent', to = el('to').value.trim().toUpperCase() || 'received';
+    root.querySelectorAll('.rm-f').forEach((x) => (x.textContent = from)); root.querySelectorAll('.rm-t').forEach((x) => (x.textContent = to));
+    const amt = num(el('amt').value), mid = num(el('mid').value), top = el('mode').value === 'top';
+    if (!(amt > 0)) return clearAll('Type the amount to send (more than 0).');
+    if (!(mid > 0)) return clearAll('Type the mid-market rate (more than 0).');
+    const rows: { name: string; paid: number; got: number; fee: number; margin: number; cost: number; eff: number }[] = [];
+    let skipped = 0;
+    for (const [n, f, r] of ps) {
+      const fee = f.trim() === '' ? 0 : num(f), rate = num(r);
+      if (!Number.isFinite(fee) || fee < 0 || !(rate > 0)) { skipped++; continue; }
+      if (!top && fee >= amt) { skipped++; continue; }
+      const paid = top ? amt + fee : amt, got = (top ? amt : amt - fee) * rate;
+      rows.push({ name: n.trim() || 'Provider', paid, got, fee, margin: (mid - rate) / mid * 100, cost: paid - got / mid, eff: got / paid });
+    }
+    if (!rows.length) return clearAll('Add a provider with a rate more than 0 and a fee of 0 or more.');
+    let bi = 0; rows.forEach((r, i) => { if (r.eff > rows[bi].eff) bi = i; });
+    const b = rows[bi], worst = rows.reduce((a, r) => (r.eff < a.eff ? r : a), rows[0]);
+    q('rm-big').textContent = `Best: ${b.name}`;
+    q('rm-say').textContent = `${b.name} delivers ${fmt(b.got)} ${to} for ${fmt(b.paid)} ${from}; its real cost is ${fmt(b.cost)} ${from} (${fmtN(b.cost / b.paid * 100, 2)}% of what you pay).` + (rows.length > 1 && worst !== b ? ` Compared with ${worst.name}, the recipient gets ${fmt(b.got - worst.got * b.paid / worst.paid)} ${to} more for the same spend.` : '') + (skipped ? ` ${skipped} provider${skipped === 1 ? '' : 's'} skipped (needs a rate more than 0 and a sensible fee).` : '') + (rows.some((r) => r.margin < 0) ? ' A rate above the mid-market rate gives a negative margin: check you typed both rates the same way round.' : '');
+    const tb = q('rm-tbl').querySelector('tbody') as HTMLElement; tb.innerHTML = '';
+    rows.forEach((r, i) => { const tr = document.createElement('tr'); if (i === bi) tr.className = 'q-best'; for (const x of [r.name, fmt(r.paid), fmt(r.got), fmt(r.fee), fmtN(r.margin, 2) + '%', `${fmt(r.cost)} (${fmtN(r.cost / r.paid * 100, 2)}%)`]) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } tb.append(tr); });
+    copy = `${q('rm-big').textContent}. ${q('rm-say').textContent}`;
+    csv = [['Provider', `You pay (${from})`, `They get (${to})`, 'Fee', 'FX margin %', 'Real cost', 'Real cost % of paid'], ...rows.map((r) => [r.name, r.paid.toFixed(2), r.got.toFixed(2), r.fee.toFixed(2), r.margin.toFixed(3), r.cost.toFixed(2), (r.cost / r.paid * 100).toFixed(2)])];
+  };
+  build(); calc();
+  root.addEventListener('input', calc); el('mode').addEventListener('change', calc);
+  q('rm-add').addEventListener('click', () => { ps.push([`Provider ${ps.length + 1}`, '0', '']); build(); calc(); });
+  q('rm-copy').addEventListener('click', (e) => { if (copy) copyText(copy, e.currentTarget as HTMLElement); });
+  q('rm-csv').addEventListener('click', () => { if (csv.length) downloadCsv('remittance-costs.csv', csv); });
+  q('rm-reset').addEventListener('click', () => { ps = base(); const d: Record<string, string> = { amt: '1000', from: 'CAD', to: 'INR', mid: '83', mode: 'top' }; for (const k in d) el(k).value = d[k]; build(); calc(); });
+
+</script>

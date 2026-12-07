@@ -12,7 +12,7 @@ order: 2047
 icon: clock
 works: offline
 updated: 2026-11-10
-related: [study-timer, group-maker]
+related: [study-timer, group-maker, kitchen-timers, eye-break-timer, times-tables-practice, event-countdown]
 sources:
   - "fibub's own working. The time is read from your device's clock."
 flow:

@@ -12,7 +12,7 @@ order: 505
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [lca-compare, tree-carbon, budget-calculator, scope-emissions, solar-pv-yield]
+related: [lca-compare, tree-carbon, budget-calculator, scope-emissions, solar-pv-yield, flight-time-calculator]
 sources:
   - "Footprint arithmetic (amount × emission factor, summed by category) written by fibub. No agency's factor table is included: the default factors are rounded example values chosen to show the sums, labelled on the page as examples to replace."
   - "Flight distances by Vincenty, T. (1975) Direct and inverse solutions of geodesics on the ellipsoid with application of nested equations. Survey Review 23(176), 88–93, on the WGS84 ellipsoid; checked against GeographicLib (Karney 2013) and pyproj."

@@ -12,7 +12,7 @@ order: 1711
 icon: pencil
 works: offline
 updated: 2026-11-10
-related: [number-to-words, mail-merge, break-even]
+related: [number-to-words, mail-merge, break-even, rent-receipt-maker, cash-counter, uae-tax-calculator, contact-follow-up-tracker]
 sources:
   - "India GST: the usual split is CGST + SGST for a customer in your own state and IGST for another state, each at the rate you enter. Rent receipts follow the HRA practice of employers in India. Rates and rules change, so check the official source (cbic-gst.gov.in, incometax.gov.in) or your accountant."
 flow:

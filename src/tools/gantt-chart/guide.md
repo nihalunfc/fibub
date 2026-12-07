@@ -12,7 +12,7 @@ order: 823
 icon: calendar
 works: offline
 updated: 2026-11-09
-related: [grant-budget, data-management-plan, plate-layout, project-scheduler, planner, equipment-booking]
+related: [grant-budget, data-management-plan, plate-layout, project-scheduler, planner, equipment-booking, flowchart-maker, org-chart-maker, raci-matrix-maker]
 sources:
   - "The forward and backward passes (critical path method) are written by fibub and checked in the tests against networkx 3.7 on 400 random task networks with lags, leads, fixed starts and milestones."
   - "The example project is made up."

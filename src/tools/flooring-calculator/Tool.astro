@@ -1,0 +1,173 @@
+---
+// #T1119 Flooring calculator
+---
+<div class="tool-ui fl">
+  <section class="panel">
+    <h3>Flooring</h3>
+    <div class="fl-row">
+      <label>Units <select data-k="units"><option value="ft">Feet, sq ft</option><option value="m">Metres, m²</option></select></label>
+      <label>Type of flooring
+        <select data-k="kind"><option value="laminate">Laminate</option><option value="hardwood">Hardwood</option><option value="vinyl">Vinyl plank</option><option value="carpet">Carpet (from a roll)</option></select>
+      </label>
+      <label>Waste allowance (%) <input data-k="waste" inputmode="decimal" value="10" /></label>
+      <label class="fl-boxl">Coverage per box <span class="fl-au">(sq ft)</span> <input data-k="cover" inputmode="decimal" value="20" /></label>
+      <label class="fl-rollw" hidden>Roll width <span class="fl-lu">(ft)</span> <input data-k="roll" inputmode="decimal" value="12" /></label>
+      <label>Price per <span class="fl-pu">sq ft</span> (your currency) <input data-k="price" inputmode="decimal" placeholder="Optional" /></label>
+    </div>
+    <p class="fl-small fl-hint"></p>
+  </section>
+  <section class="panel">
+    <h3>Rooms</h3>
+    <p class="fl-small">One row per room. For an L-shape or a room with a bay, press "Add a part" and type the second rectangle.</p>
+    <div class="fl-rooms"></div>
+    <button type="button" class="fl-add">Add a room</button>
+  </section>
+  <section class="panel">
+    <h3>Underlay</h3>
+    <div class="fl-row">
+      <label class="fl-ck"><input type="checkbox" data-k="ul" /> Add underlay</label>
+      <label>Underlay price per <span class="fl-pu2">sq ft</span> <input data-k="uprice" inputmode="decimal" placeholder="Optional" /></label>
+    </div>
+  </section>
+  <section class="panel fl-res" aria-live="polite">
+    <p class="fl-big fl-main"></p>
+    <p class="fl-line fl-area"></p>
+    <p class="fl-line fl-buy"></p>
+    <p class="fl-line fl-under"></p>
+    <p class="fl-line fl-cost"></p>
+    <p class="fl-say"></p>
+    <div class="fl-btns"><button type="button" class="fl-copy">Copy result</button><button type="button" class="fl-csv">Download CSV</button><button type="button" class="fl-reset">Reset</button></div>
+  </section>
+  <p class="fl-fine">Allowances are common guidance, not a rule: 5 to 10% for straight lay, 15% or more for diagonal or herringbone, and more for small or awkward rooms. Check the maker's instructions. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .fl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fl .panel { padding: 16px; }
+  .fl h3 { font-size: 16px; margin: 0 0 10px; }
+  .fl-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .fl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .fl label[hidden] { display: none; }
+  .fl .fl-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .fl input, .fl select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .fl input[type="checkbox"] { width: auto; }
+  .fl input:focus, .fl select:focus { border-color: var(--accent); outline: none; }
+  .fl button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .fl-rooms { display: grid; gap: 12px; margin-bottom: 10px; }
+  .fl-room { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .fl-head { display: grid; grid-template-columns: 1fr 44px; gap: 8px; align-items: end; }
+  .fl-part { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 8px; align-items: end; }
+  .fl-res p { margin: 6px 0; overflow-wrap: anywhere; }
+  .fl-big { font-size: 24px; font-weight: 700; }
+  .fl-small, .fl-say, .fl-fine { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .fl-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+
+<script>
+  import { area, totalArea, boxesFor, carpetLength, carpetRun, WASTE, type Room } from '../../lib/everyday/flooring';
+  const root = document.querySelector('.fl') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const roomsEl = out('fl-rooms');
+  const FT = 3.28084, SQFT = 10.7639;
+  let metric = false;
+  const U = () => (metric ? { l: 'm', a: 'm²' } : { l: 'ft', a: 'sq ft' });
+
+  const addPart = (room: HTMLElement, l: string, w: string, first: boolean) => {
+    const d = document.createElement('div'); d.className = 'fl-part';
+    d.innerHTML = `<label>${first ? 'Length' : 'Part length'} <span class="fl-lu">(${U().l})</span><input class="fl-l" inputmode="decimal" /></label><label>${first ? 'Width' : 'Part width'} <span class="fl-lu">(${U().l})</span><input class="fl-w" inputmode="decimal" /></label>` + (first ? '<span></span>' : '<button type="button" aria-label="Remove part">✕</button>');
+    (d.querySelector('.fl-l') as HTMLInputElement).value = l; (d.querySelector('.fl-w') as HTMLInputElement).value = w;
+    d.querySelector('button')?.addEventListener('click', () => { d.remove(); calc(); });
+    room.querySelector('.fl-parts')!.append(d);
+  };
+  const addRoom = (name: string, l: string, w: string) => {
+    const r = document.createElement('div'); r.className = 'fl-room';
+    r.innerHTML = `<div class="fl-head"><label>Room name<input class="fl-rn" /></label><button type="button" class="fl-rm" aria-label="Remove room">✕</button></div><div class="fl-parts"></div><button type="button" class="fl-ap">Add a part (L-shape)</button>`;
+    (r.querySelector('.fl-rn') as HTMLInputElement).value = name;
+    addPart(r, l, w, true);
+    r.querySelector('.fl-rm')!.addEventListener('click', () => { r.remove(); calc(); });
+    r.querySelector('.fl-ap')!.addEventListener('click', () => { addPart(r, '', '', false); calc(); });
+    r.addEventListener('input', calc);
+    roomsEl.append(r);
+  };
+  const read = (): Room[] => [...roomsEl.querySelectorAll('.fl-room')].map((r, i) => ({
+    name: (r.querySelector('.fl-rn') as HTMLInputElement).value || `Room ${i + 1}`,
+    parts: [...r.querySelectorAll('.fl-part')].map((p) => ({ l: num((p.querySelector('.fl-l') as HTMLInputElement).value), w: num((p.querySelector('.fl-w') as HTMLInputElement).value) })),
+  }));
+  const labels = () => {
+    const u = U(), carpet = el('kind').value === 'carpet';
+    root.querySelectorAll('.fl-lu').forEach((s) => (s.textContent = `(${u.l})`));
+    root.querySelectorAll('.fl-au').forEach((s) => (s.textContent = `(${u.a})`));
+    root.querySelectorAll('.fl-pu, .fl-pu2').forEach((s) => (s.textContent = u.a));
+    (out('fl-boxl') as HTMLElement).hidden = carpet; (out('fl-rollw') as HTMLElement).hidden = !carpet;
+    out('fl-hint').textContent = carpet ? 'Carpet comes in a roll, usually 12 ft (3.66 m) or 15 ft (4.57 m) wide. Each room is cut from the roll, so the roll width matters as much as the area.' : 'Boxes are sold by the area they cover. The box count is rounded up, because you cannot buy part of a box.';
+  };
+  const lines: string[][] = [];
+  const calc = () => {
+    const rooms = read(), u = U(), kind = el('kind').value, carpet = kind === 'carpet';
+    const set = (c: string, t: string) => (out(c).textContent = t);
+    for (const c of ['fl-main', 'fl-area', 'fl-buy', 'fl-under', 'fl-cost']) set(c, '');
+    lines.length = 0;
+    const bad = rooms.some((r) => r.parts.some((p, i) => (i === 0 || p.l || p.w) && !(p.l > 0 && p.w > 0)));
+    const wa = num(el('waste').value);
+    if (!rooms.length) return set('fl-say', 'Add a room to start.');
+    if (bad) return set('fl-say', 'Type a length and width more than 0 for every room and part (or remove the empty one).');
+    if (!(wa >= 0 && wa <= 100)) return set('fl-say', 'Type a waste allowance between 0 and 100.');
+    const a = totalArea(rooms), price = num(el('price').value), up = num(el('uprice').value);
+    set('fl-area', `Floor area: ${n(a)} ${u.a} in ${rooms.length} room${rooms.length > 1 ? 's' : ''}${rooms.length > 1 ? ' (' + rooms.map((r) => `${r.name} ${n(area(r))}`).join(', ') + ')' : ''}.`);
+    let bought = 0;
+    if (carpet) {
+      const rw = num(el('roll').value);
+      if (!(rw > 0)) return set('fl-say', 'Type the roll width, more than 0.');
+      const run = carpetLength(rooms, rw), withW = run * (1 + wa / 100);
+      bought = withW * rw;
+      set('fl-main', `Order about ${n(withW)} ${u.l} of ${n(rw)} ${u.l} wide carpet`);
+      set('fl-buy', `That is ${n(bought)} ${u.a} of carpet for ${n(a)} ${u.a} of floor, because strips are cut whole. Cuts: ${rooms.map((r) => `${r.name} ${n(r.parts.reduce((s, p) => s + (p.l > 0 && p.w > 0 ? carpetRun(p, rw) : 0), 0))} ${u.l}`).join(', ')}.`);
+      lines.push(['carpet roll length', n(withW), u.l]);
+    } else {
+      const cv = num(el('cover').value);
+      if (!(cv > 0)) return set('fl-say', 'Type the coverage per box, more than 0.');
+      const withW = a * (1 + wa / 100), boxes = boxesFor(a, wa, cv);
+      bought = boxes * cv;
+      set('fl-main', `Buy ${n(boxes, 0)} box${boxes === 1 ? '' : 'es'}`);
+      set('fl-buy', `${n(a)} ${u.a} + ${n(wa, 1)}% waste = ${n(withW)} ${u.a}, ÷ ${n(cv)} per box = ${n(withW / cv, 2)}, rounded up to ${n(boxes, 0)} (${n(bought)} ${u.a}, ${n(bought - withW)} spare).`);
+      lines.push(['boxes', n(boxes, 0), `${n(cv)} ${u.a} each`]);
+    }
+    lines.unshift(['floor area', n(a), u.a]);
+    if (el('ul').checked) {
+      const ua = a * (1 + wa / 100);
+      set('fl-under', `Underlay: ${n(ua)} ${u.a} (area plus waste). Rolls are usually 100 sq ft (about 9 m²), so ${n(Math.ceil(ua / (metric ? 9.29 : 100)), 0)} roll${Math.ceil(ua / (metric ? 9.29 : 100)) === 1 ? '' : 's'} of that size.`);
+      lines.push(['underlay', n(ua), u.a]);
+    }
+    const parts: string[] = []; let tot = 0;
+    if (price >= 0 && Number.isFinite(price) && price > 0) { const c = bought * price; tot += c; parts.push(`flooring ${n(c)}`); lines.push(['flooring cost', n(c), '']); }
+    if (el('ul').checked && up > 0) { const c = a * (1 + wa / 100) * up; tot += c; parts.push(`underlay ${n(c)}`); lines.push(['underlay cost', n(c), '']); }
+    if (parts.length) set('fl-cost', `Cost: ${parts.join(' + ')} = ${n(tot)}. You pay for the whole boxes or carpet you buy.`), lines.push(['total cost', n(tot), '']);
+    set('fl-say', 'Keep a spare box from the same batch for future repairs; colours can vary between batches.');
+  };
+  const reset = () => {
+    metric = false; el('units').value = 'ft'; el('kind').value = 'laminate'; el('waste').value = '10'; el('cover').value = '20'; el('roll').value = '12'; el('price').value = ''; el('uprice').value = ''; el('ul').checked = false;
+    roomsEl.innerHTML = ''; addRoom('Living room', '15', '12'); labels(); calc();
+  };
+  el('units').addEventListener('change', () => {
+    const m = el('units').value === 'm'; if (m === metric) return; metric = m;
+    const f = m ? 1 / FT : FT;
+    roomsEl.querySelectorAll('.fl-l, .fl-w').forEach((i) => { const v = num((i as HTMLInputElement).value); if (Number.isFinite(v)) (i as HTMLInputElement).value = String(+(v * f).toFixed(2)); });
+    el('roll').value = m ? '3.66' : '12';
+    const cv = num(el('cover').value); if (Number.isFinite(cv)) el('cover').value = String(+(cv * (m ? 1 / SQFT : SQFT)).toFixed(2));
+    labels(); calc();
+  });
+  el('kind').addEventListener('change', () => { el('waste').value = String(WASTE[el('kind').value]); labels(); calc(); });
+  for (const k of ['waste', 'cover', 'roll', 'price', 'uprice']) el(k).addEventListener('input', calc);
+  el('ul').addEventListener('change', calc);
+  out('fl-add').addEventListener('click', () => { addRoom(`Room ${roomsEl.children.length + 1}`, '', ''); calc(); });
+  out('fl-reset').addEventListener('click', reset);
+  out('fl-copy').addEventListener('click', () => navigator.clipboard?.writeText([out('fl-main').textContent, out('fl-area').textContent, out('fl-buy').textContent, out('fl-under').textContent, out('fl-cost').textContent].filter(Boolean).join('\n')));
+  out('fl-csv').addEventListener('click', () => {
+    const csv = 'item,amount,note\n' + lines.map((l) => l.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n') + '\n';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'flooring.csv'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  reset();
+</script>

@@ -1,0 +1,91 @@
+---
+// #T1159 Handwriting worksheet maker: trace-the-letters sheets and lined practice pages as a PDF.
+---
+<div class="tool-ui hwm">
+  <section class="panel">
+    <div class="hwm-grid">
+      <label class="hwm-wide">Title <input data-k="title" value="Trace the letters" maxlength="60" /></label>
+      <label class="hwm-wide">Letters, words or names to trace, one line each
+        <textarea data-k="text" rows="4">A a
+B b
+Mia
+Dad</textarea></label>
+      <label>Guide lines <select data-k="guide"><option value="3">Primary 3-line</option><option value="4">4-line (cursive guide)</option><option value="wide">Wide ruled</option></select></label>
+      <label>Size <select data-k="size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
+      <label>Tracing style <select data-k="style"><option value="dotted">Dotted outline</option><option value="grey">Light grey letters</option></select></label>
+      <label>Letter shapes <select data-k="font"><option value="print">Print (plain)</option><option value="script">Cursive-style (uses a script font on your device)</option></select></label>
+      <label>Blank practice rows after each line <input data-k="blank" inputmode="numeric" value="1" /></label>
+      <label>Paper <select data-k="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+    </div>
+    <div class="hwm-checks">
+      <label><input type="checkbox" data-k="across" checked /> Repeat the word across the line</label>
+      <label><input type="checkbox" data-k="fill" checked /> Fill the rest of the page with blank lines</label>
+      <label><input type="checkbox" data-k="name" checked /> Name and date line</label>
+    </div>
+    <p class="hwm-help">Letters are drawn with fonts already on your device, so the look changes a little between phones and computers. Print at 100 % size.</p>
+  </section>
+  <section class="hwm-res" aria-live="polite">
+    <p class="hwm-msg" hidden></p>
+    <p class="hwm-line"></p>
+    <div class="hwm-prev"><canvas class="hwm-cv" aria-label="Preview of the first page"></canvas></div>
+    <div class="hwm-actions"><button type="button" class="btn hwm-pdf">Download PDF</button> <button type="button" class="btn secondary hwm-png">Download page 1 as PNG</button> <button type="button" class="btn secondary hwm-print">Print</button></div>
+  </section>
+  <p class="hwm-fine">Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hwm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .hwm > *, .hwm-res > * { min-width: 0; }
+  .hwm .panel { padding: 16px; }
+  .hwm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .hwm-wide { grid-column: 1 / -1; }
+  .hwm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hwm input:not([type=checkbox]), .hwm select, .hwm textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .hwm input:focus, .hwm select:focus, .hwm textarea:focus { border-color: var(--accent); outline: none; }
+  .hwm-checks { display: grid; gap: 4px; margin-top: 12px; }
+  .hwm-checks label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; min-height: 40px; }
+  .hwm-checks input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .hwm-help, .hwm-fine { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .hwm-msg { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .hwm-line { margin: 0; font-size: 15px; }
+  .hwm-prev { border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #fff; max-height: 640px; overflow: auto; }
+  .hwm-cv { width: 100%; height: auto; display: block; background: #fff; }
+  .hwm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media print { .hwm .panel, .hwm-actions, .hwm-fine, .hwm-line { display: none !important; } .hwm-prev { border: none; max-height: none; padding: 0; } }
+</style>
+
+<script>
+  import { layout, drawPage, rowsPerPage, type Opts } from '../../lib/everyday/handwriting';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.hwm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const opts = (): Opts => ({ title: f('title').value, name: f('name').checked, lines: f('text').value.split(/\r?\n/).slice(0, 200), guide: f('guide').value as Opts['guide'], size: f('size').value as Opts['size'], style: f('style').value as Opts['style'], font: f('font').value as Opts['font'], across: f('across').checked, blank: Math.min(10, Math.max(0, Math.round(parseFloat(f('blank').value) || 0))), fill: f('fill').checked, paper: f('paper').value as Opts['paper'] });
+  const cv = q<HTMLCanvasElement>('.hwm-cv');
+  function run() {
+    const o = opts(), { pages, per } = layout(o), msg = q('.hwm-msg');
+    const typed = o.lines.filter((l) => l.trim()).length;
+    msg.hidden = true;
+    if (!typed) { msg.textContent = 'No text to trace: the sheet shows blank practice lines. Type letters, words or names above to trace them.'; msg.hidden = false; }
+    if (pages.length > 30) { msg.textContent = `That would make ${pages.length} pages; the most is 30. Use fewer lines.`; msg.hidden = false; }
+    q('.hwm-line').textContent = `${per} rows on a page, ${pages.length} page${pages.length === 1 ? '' : 's'}, ${typed} line${typed === 1 ? '' : 's'} to trace.`;
+    drawPage(cv, o, pages[0], 1, pages.length, 4);
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.hwm-png').addEventListener('click', () => { const o = opts(), { pages } = layout(o); const c = document.createElement('canvas'); drawPage(c, o, pages[0], 1, pages.length, 8); c.toBlob((b) => b && save(b, 'handwriting-worksheet.png', 'image/png')); });
+  q('.hwm-print').addEventListener('click', () => window.print());
+  q('.hwm-pdf').addEventListener('click', async () => {
+    const o = opts(), { pages } = layout(o); if (pages.length > 30) return;
+    const { PDFDocument } = await import('pdf-lib');
+    const doc = await PDFDocument.create(), [Wm, Hm] = o.paper === 'a4' ? [210, 297] : [215.9, 279.4], mm = 72 / 25.4;
+    for (let i = 0; i < pages.length; i++) {
+      const c = document.createElement('canvas'); drawPage(c, o, pages[i], i + 1, pages.length, 200 / 25.4);
+      const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/png'));
+      const img = await doc.embedPng(new Uint8Array(await blob.arrayBuffer())), p = doc.addPage([Wm * mm, Hm * mm]);
+      p.drawImage(img, { x: 0, y: 0, width: Wm * mm, height: Hm * mm });
+    }
+    save(await doc.save(), 'handwriting-worksheet.pdf', 'application/pdf');
+  });
+  void rowsPerPage;
+  run();
+</script>

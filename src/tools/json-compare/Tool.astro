@@ -1,0 +1,136 @@
+---
+// #T1088 JSON compare
+const jc_a = "{\"name\":\"fibub\",\"version\":1,\"tags\":[\"free\",\"private\"],\"size\":{\"w\":10,\"h\":2.5},\"old\":true}";
+const jc_b = "{\"name\":\"fibub\",\"version\":2,\"tags\":[\"free\",\"private\",\"fast\"],\"size\":{\"w\":10,\"h\":3},\"new\":\"yes\"}";
+---
+<div class="tool-ui jc">
+  <section class="panel jc-in">
+    <label>Original (A)
+      <textarea class="jc-a" rows="8" spellcheck="false" autocomplete="off">{jc_a}</textarea>
+    </label>
+    <label>Changed (B)
+      <textarea class="jc-b" rows="8" spellcheck="false" autocomplete="off">{jc_b}</textarea>
+    </label>
+    <div class="jc-btns"><button type="button" class="btn jc-swap">Swap A and B</button><button type="button" class="btn jc-ex">Example</button><button type="button" class="btn jc-clear">Clear</button></div>
+  </section>
+  <p class="jc-say" aria-live="polite"></p>
+  <section class="panel jc-list">
+    <div class="jc-bar"><h3>Changes by path</h3><span class="jc-btns">
+      <button type="button" class="btn jc-copy">Copy list</button><button type="button" class="btn jc-dl">Download CSV</button></span></div>
+    <div class="jc-filters" role="group" aria-label="Show">
+      <label><input type="checkbox" data-f="added" checked /> Added</label>
+      <label><input type="checkbox" data-f="removed" checked /> Removed</label>
+      <label><input type="checkbox" data-f="changed" checked /> Changed</label>
+    </div>
+    <div class="jc-wrap"><table class="jc-tbl"><thead><tr><th>What</th><th>Path</th><th>Was (A)</th><th>Now (B)</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>Side by side</h3>
+    <p class="jc-hint">Both documents are laid out with keys in the same order, so only real differences are marked. Red lines are only in A, green lines only in B.</p>
+    <div class="jc-sbs"><pre class="jc-l"></pre><pre class="jc-r"></pre></div>
+  </section>
+</div>
+
+<style is:inline>
+  .jc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .jc .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .jc h3 { margin: 0; font-size: 16px; }
+  .jc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .jc textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; resize: vertical; }
+  .jc textarea:focus { border-color: var(--accent); outline: none; }
+  .jc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .jc .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .jc .btn:hover { border-color: var(--accent); }
+  .jc-say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .jc-say.err { color: var(--bad); }
+  .jc-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .jc-filters { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .jc-filters label { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 36px; }
+  .jc-wrap { overflow-x: auto; }
+  .jc-tbl { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .jc-tbl th, .jc-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .jc-tbl td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .jc-tbl td:first-child { font-family: inherit; font-weight: 600; white-space: nowrap; }
+  .jc-tbl .added td:first-child { color: var(--good); }
+  .jc-tbl .removed td:first-child { color: var(--bad); }
+  .jc-tbl .changed td:first-child { color: var(--warn); }
+  .jc-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .jc-sbs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .jc-sbs pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; overflow-x: auto; min-width: 0; max-height: 440px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 6px 0; }
+  .jc-sbs .ln { display: block; padding: 0 6px; white-space: pre; min-height: 1.5em; }
+  .jc-sbs .del { background: color-mix(in srgb, var(--bad) 18%, transparent); }
+  .jc-sbs .add { background: color-mix(in srgb, var(--good) 18%, transparent); }
+  .jc-sbs .gap { background: var(--surface); }
+</style>
+
+<script>
+  import { tryParse, sortKeys, diffJson } from '../../lib/dev/json';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.jc') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const A = $<HTMLTextAreaElement>('.jc-a'), B = $<HTMLTextAreaElement>('.jc-b'), say = $('.jc-say'), tbody = $('.jc-tbl tbody');
+  const L = $('.jc-l'), R = $('.jc-r');
+  const EXA = A.value, EXB = B.value;
+  let diffs: ReturnType<typeof diffJson> = [];
+  const show = (v: any) => (v === undefined ? '' : JSON.stringify(v));
+  const clip = (s: string) => (s.length > 160 ? s.slice(0, 160) + '...' : s);
+  function lcsLines(a: string[], b: string[]) {
+    const n = a.length, m = b.length;
+    if (n * m > 4_000_000) return null;
+    const t = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+    const ops: ['=' | '-' | '+', string][] = []; let i = 0, j = 0;
+    while (i < n && j < m) { if (a[i] === b[j]) { ops.push(['=', a[i]]); i++; j++; } else if (t[i + 1][j] >= t[i][j + 1]) ops.push(['-', a[i++]]); else ops.push(['+', b[j++]]); }
+    while (i < n) ops.push(['-', a[i++]]); while (j < m) ops.push(['+', b[j++]]);
+    return ops;
+  }
+  const line = (cls: string, s: string) => { const d = document.createElement('span'); d.className = 'ln ' + cls; d.textContent = s; return d; };
+  function rows() {
+    tbody.textContent = '';
+    const on = new Set([...root.querySelectorAll<HTMLInputElement>('.jc-filters input:checked')].map((x) => x.dataset.f));
+    for (const d of diffs) {
+      if (!on.has(d.kind)) continue;
+      const tr = document.createElement('tr'); tr.className = d.kind;
+      [d.kind[0].toUpperCase() + d.kind.slice(1), d.path, clip(show(d.a)), clip(show(d.b))].forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.append(td); });
+      tbody.append(tr);
+    }
+  }
+  function run() {
+    const ra = tryParse(A.value), rb = tryParse(B.value);
+    L.textContent = ''; R.textContent = ''; diffs = []; tbody.textContent = '';
+    if (!A.value.trim() || !B.value.trim()) { say.className = 'jc-say'; say.textContent = 'Paste a JSON document in both boxes to compare them.'; return; }
+    if (!ra.ok || !rb.ok) {
+      say.className = 'jc-say err';
+      say.textContent = !ra.ok ? `A has a mistake at line ${ra.line}, column ${ra.col}: ${ra.message}.` : `B has a mistake at line ${(rb as any).line}, column ${(rb as any).col}: ${(rb as any).message}.`;
+      return;
+    }
+    diffs = diffJson(ra.value, rb.value);
+    const c = (k: string) => diffs.filter((d) => d.kind === k).length;
+    say.className = 'jc-say';
+    say.textContent = diffs.length ? `${diffs.length} difference${diffs.length === 1 ? '' : 's'}: ${c('added')} added, ${c('removed')} removed, ${c('changed')} changed.` : 'No differences: both documents hold the same data (key order and spacing are ignored).';
+    rows();
+    const la = JSON.stringify(sortKeys(ra.value), null, 2).split('\n'), lb = JSON.stringify(sortKeys(rb.value), null, 2).split('\n');
+    const ops = lcsLines(la, lb);
+    if (!ops) { L.append(line('', 'Too large for the side-by-side view; use the path list.')); return; }
+    const fl = document.createDocumentFragment(), fr = document.createDocumentFragment();
+    for (const [o, s] of ops) {
+      if (o === '=') { fl.append(line('', s)); fr.append(line('', s)); }
+      else if (o === '-') { fl.append(line('del', s)); fr.append(line('gap', '')); }
+      else { fl.append(line('gap', '')); fr.append(line('add', s)); }
+    }
+    L.append(fl); R.append(fr);
+  }
+  [A, B].forEach((e) => e.addEventListener('input', run));
+  root.querySelectorAll('.jc-filters input').forEach((e) => e.addEventListener('change', rows));
+  $('.jc-swap').addEventListener('click', () => { const t = A.value; A.value = B.value; B.value = t; run(); });
+  $('.jc-ex').addEventListener('click', () => { A.value = EXA; B.value = EXB; run(); });
+  $('.jc-clear').addEventListener('click', () => { A.value = ''; B.value = ''; run(); A.focus(); });
+  const text = () => diffs.map((d) => `${d.kind}\t${d.path}\t${show(d.a)}\t${show(d.b)}`).join('\n');
+  $('.jc-copy').addEventListener('click', () => { if (diffs.length) copyText(text(), say); else say.textContent = 'There is no list to copy.'; });
+  $('.jc-dl').addEventListener('click', () => {
+    if (!diffs.length) { say.textContent = 'There is nothing to download.'; return; }
+    const q = (s: string) => '"' + s.replace(/"/g, '""') + '"';
+    saveText('json-differences.csv', 'change,path,was,now\n' + diffs.map((d) => [d.kind, d.path, show(d.a), show(d.b)].map(q).join(',')).join('\n'), 'text/csv');
+  });
+  run();
+</script>

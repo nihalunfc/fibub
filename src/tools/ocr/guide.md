@@ -13,7 +13,7 @@ order: 1789
 icon: search
 works: offline
 updated: 2026-11-10
-related: [scan-to-pdf, text-cleaner, word-counter, file-converter]
+related: [scan-to-pdf, text-cleaner, word-counter, file-converter, read-aloud]
 sources:
   - "Text reading by Tesseract OCR (Apache License 2.0) through tesseract.js 7.0.0 (Apache License 2.0); language models are Tesseract's tessdata_best integer models (Apache License 2.0), from the @tesseract.js-data packages. All files are served from fibub.com itself."
   - "Clean-up filter (grey, shadow levelling, contrast) and the word boxes are fibub's own code."

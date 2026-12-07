@@ -1,0 +1,76 @@
+---
+// #T1252 Reference list checker: APA 7 and MLA 9 formatting faults, with fibub's own rules.
+---
+<div class="tool-ui rl">
+  <section class="panel">
+    <label>Paste your reference list (a blank line between references, or one per line)
+      <textarea class="rl-in" rows="9" spellcheck="false"></textarea></label>
+    <div class="rl-row">
+      <label>Style <select class="rl-style"><option value="apa">APA 7</option><option value="mla">MLA 9</option></select></label>
+      <button type="button" class="btn secondary rl-sample">Try an example</button>
+    </div>
+    <p class="rl-help">Tip: put *asterisks* around titles that should be in italics, because pasting usually loses them.</p>
+  </section>
+  <section class="panel rl-res" aria-live="polite">
+    <h2>Result</h2>
+    <p class="rl-sum"></p>
+    <div class="rl-list"></div>
+    <p class="rl-btns"><button type="button" class="btn rl-copy">Copy result</button> <button type="button" class="btn secondary rl-csv">Download CSV</button></p>
+  </section>
+  <p class="rl-help">This checks formatting only, with fibub's own rules. It cannot tell whether a source is real or its details are right. Check the official source (APA 7 and MLA 9) and your teacher's instructions. Nothing you paste leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .rl > * { min-width: 0; }
+  .rl h2 { margin: 0 0 8px; font-size: 18px; }
+  .rl .panel { padding: 16px; }
+  .rl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rl textarea, .rl select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .rl textarea:focus, .rl select:focus { border-color: var(--accent); outline: none; }
+  .rl-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; } .rl-row label { min-width: 140px; }
+  .rl-help, .rl-sum { font-size: 14px; color: var(--muted); }
+  .rl-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0 0 10px; }
+  .rl-ref { margin: 0 0 6px; overflow-wrap: anywhere; font-weight: 600; }
+  .rl-card ul { margin: 0; padding-left: 20px; } .rl-card li { margin: 3px 0; overflow-wrap: anywhere; }
+  .rl-tag { font-weight: 700; } .rl-tag.fix { color: var(--bad, #b3261e); } .rl-tag.chk { color: var(--warn, #8a5300); } .rl-ok { color: var(--good, #146c34); font-weight: 650; margin: 0; }
+  .rl-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+
+<script>
+  import { splitRefs, checkList, type Style } from '../../lib/reference-list-checker';
+  import { csv } from '../../lib/sci/num';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.rl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = q<HTMLTextAreaElement>('.rl-in'), sel = q<HTMLSelectElement>('.rl-style');
+  const SAMPLE: Record<Style, string> = {
+    apa: ['Smith, John, & Jones, Mary. (2020). Learning to code well. *Journal of Things*, 12(3), 45-67. doi:10.1234/abc.', 'Brown, K. A. (2019). Sleep and memory: A review. *Sleep Journal*, 4(1), 1–10. https://doi.org/10.1000/xyz', 'Adams, P. 2018. Cooking basics. Penguin.'].join('\n\n'),
+    mla: ['Smith, J., and Mary Jones. "Learning to Code". *Journal of Things*, vol. 12, no. 3, 2020, 45-67.', 'Adams, Paul. *Cooking Basics*. Penguin, 2018.'].join('\n\n'),
+  };
+  inp.value = SAMPLE.apa;
+  let report = '', rows: (string | number)[][] = [];
+  function run() {
+    const refs = splitRefs(inp.value), style = sel.value as Style, list = q('.rl-list'), sum = q('.rl-sum'); list.innerHTML = ''; report = ''; rows = [];
+    if (!refs.length) { sum.textContent = 'Paste at least one reference to check it.'; return; }
+    if (refs.length > 500) { sum.textContent = 'That is more than 500 references. Paste a smaller part at a time.'; return; }
+    const { results, italics } = checkList(refs, style);
+    const fix = results.reduce((n, r) => n + r.issues.filter((i) => i.level === 'fix').length, 0), chk = results.reduce((n, r) => n + r.issues.filter((i) => i.level === 'check').length, 0);
+    const clean = results.filter((r) => !r.issues.length).length;
+    sum.textContent = `${refs.length} ${refs.length === 1 ? 'reference' : 'references'} checked: ${fix} to fix, ${chk} to check, ${clean} with nothing found.` + (italics ? '' : ' No italics markers (*like this*) were found, so remember that book and journal titles are usually in italics.');
+    const out: string[] = [sum.textContent];
+    results.forEach((r, i) => {
+      const c = document.createElement('div'); c.className = 'rl-card';
+      const p = document.createElement('p'); p.className = 'rl-ref'; p.textContent = `${i + 1}. ${r.text}`; c.appendChild(p); out.push(`\n${i + 1}. ${r.text}`);
+      if (!r.issues.length) { const o = document.createElement('p'); o.className = 'rl-ok'; o.textContent = 'Nothing found.'; c.appendChild(o); out.push('   Nothing found.'); rows.push([i + 1, r.text, '', 'ok']); }
+      else { const ul = document.createElement('ul'); r.issues.forEach((s) => { const li = document.createElement('li'); const t = document.createElement('span'); t.className = 'rl-tag ' + (s.level === 'fix' ? 'fix' : 'chk'); t.textContent = s.level === 'fix' ? 'Fix: ' : 'Check: '; li.append(t, document.createTextNode(s.msg)); ul.appendChild(li); out.push(`   ${s.level === 'fix' ? 'Fix' : 'Check'}: ${s.msg}`); rows.push([i + 1, r.text, s.msg, s.level]); }); c.appendChild(ul); }
+      list.appendChild(c);
+    });
+    report = out.join('\n');
+  }
+  inp.addEventListener('input', run); sel.addEventListener('change', () => { if (inp.value === SAMPLE.apa || inp.value === SAMPLE.mla) inp.value = SAMPLE[sel.value as Style]; run(); });
+  q('.rl-sample').addEventListener('click', () => { inp.value = SAMPLE[sel.value as Style]; run(); });
+  q('.rl-copy').addEventListener('click', async (e) => { if (report) { try { await navigator.clipboard.writeText(report); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  q('.rl-csv').addEventListener('click', () => { if (rows.length) save(new TextEncoder().encode(csv([['No.', 'Reference', 'Note', 'Level'], ...rows])), 'reference-check.csv', 'text/csv'); });
+  run();
+</script>

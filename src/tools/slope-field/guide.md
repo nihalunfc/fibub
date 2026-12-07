@@ -12,7 +12,7 @@ order: 1474
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [derivative-slope, riemann-sums, ode-solver, population-growth-models]
+related: [derivative-slope, riemann-sums, ode-solver, population-growth-models, vector-field-plotter, equation-atlas]
 sources:
   - "Standard school mathematics: first-order differential equations, slope (direction) fields, separation of variables and linear equations solved with an integrating factor; Newton's law of cooling and a well-stirred mixing tank as models. Written for fibub; no textbook text, figures or exercises are used, and the story numbers are made up."
   - "Checked against scipy solve_ivp (rtol 1e-12) for every ready-made equation, and the general solutions of the two linear equations against sympy 1.14 dsolve. The numerical curves use the classical fourth-order Runge-Kutta method."

@@ -1,0 +1,145 @@
+---
+// #T1232 Interview practice
+import { BANK, STAR } from '../../lib/everyday/interview-practice';
+const cats = Object.entries(BANK).map(([id, c]) => [id, c.name]);
+---
+<div class="tool-ui ipr">
+  <section class="panel">
+    <div class="ipr-row">
+      <label>Question type
+        <select data-k="cat">
+          <option value="all">Any type</option>
+          {cats.map(([id, n]) => <option value={id}>{n}</option>)}
+          <option value="mine">Only my own questions</option>
+        </select>
+      </label>
+      <label>Think time (seconds) <input data-k="th" inputmode="numeric" value="30" /></label>
+      <label>Answer time (seconds) <input data-k="an" inputmode="numeric" value="120" /></label>
+    </div>
+    <details class="ipr-mine"><summary>Write your own questions</summary>
+      <label>One question per line
+        <textarea data-k="mine" rows="3" placeholder="What would you do in your first 30 days?"></textarea>
+      </label>
+      <label class="ipr-ck"><input type="checkbox" data-k="usemine" checked /> Mix them into the random pick</label>
+    </details>
+    <label class="ipr-ck"><input type="checkbox" data-k="rec" /> Record my answer with the microphone (stays on this device)</label>
+  </section>
+
+  <section class="panel ipr-main" aria-live="polite">
+    <p class="ipr-q">Press "New question" to start.</p>
+    <p class="ipr-phase"></p>
+    <p class="ipr-clock">0:00</p>
+    <div class="ipr-btns">
+      <button type="button" class="btn" data-a="new">New question</button>
+      <button type="button" class="btn" data-a="start">Start timer</button>
+      <button type="button" class="btn secondary" data-a="skip">Skip to answer</button>
+      <button type="button" class="btn secondary" data-a="stop">Stop</button>
+    </div>
+    <p class="ipr-msg"></p>
+    <div class="ipr-audio" hidden>
+      <p>Your recording (kept in this page's memory only):</p>
+      <audio controls></audio>
+      <a class="btn secondary ipr-dl" download="interview-answer.webm">Download recording</a>
+    </div>
+  </section>
+
+  <section class="panel ipr-star">
+    <h3>Notes: plan your answer</h3>
+    <p class="ipr-hint">STAR is a way to answer "tell me about a time" questions. Notes are not stored; download them to keep them.</p>
+    {STAR.map(([l, n, h]) => <label><span><strong>{l}</strong> {n}: {h}</span><textarea data-star={l} rows="2"></textarea></label>)}
+    <div class="ipr-btns"><button type="button" class="btn secondary" data-a="notes">Download notes (.txt)</button><button type="button" class="btn secondary" data-a="wipe">Clear notes</button></div>
+  </section>
+  <p class="ipr-fine">Questions are fibub's own wording. The microphone is only used if you tick the box and press Start: the sound stays in this page, is never uploaded, and is lost when you close it unless you download it. The timer and notes also stay on this device.</p>
+</div>
+
+<style is:inline>
+  .ipr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ipr .panel { padding: 16px; }
+  .ipr h3 { font-size: 16px; margin: 0 0 6px; }
+  .ipr-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ipr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .ipr .ipr-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .ipr input, .ipr select, .ipr textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ipr input[type="checkbox"] { width: auto; }
+  .ipr input:focus, .ipr select:focus, .ipr textarea:focus { border-color: var(--accent); outline: none; }
+  .ipr summary { cursor: pointer; font-size: 14px; margin-top: 10px; }
+  .ipr-q { font-size: 20px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ipr-phase { margin: 0; font-weight: 700; color: var(--accent); }
+  .ipr-clock { font-size: 44px; font-weight: 700; margin: 2px 0 8px; font-variant-numeric: tabular-nums; }
+  .ipr-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ipr .btn { min-height: 44px; }
+  .ipr-msg, .ipr-fine, .ipr-hint { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .ipr-audio { margin-top: 10px; display: grid; gap: 8px; }
+  .ipr-audio audio { width: 100%; }
+  .ipr-audio[hidden] { display: none; }
+  .ipr-main.go .ipr-clock { color: var(--accent); }
+</style>
+
+<script>
+  import { STAR, pool, pick, fmt, secs } from '../../lib/everyday/interview-practice';
+  import { save } from '../../lib/report';
+  const root = document.querySelector('.ipr') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let question = '', phase: 'idle' | 'think' | 'answer' | 'done' = 'idle', end = 0, tick = 0;
+  let rec: MediaRecorder | null = null, stream: MediaStream | null = null, chunks: Blob[] = [], audioUrl = '';
+  const say = (t: string) => (q('ipr-msg').textContent = t);
+  const think = () => secs(el('th').value, 0, 600, 30), answer = () => secs(el('an').value, 10, 1800, 120);
+  const stopTimer = () => { clearInterval(tick); tick = 0; };
+  const stopRec = () => { if (rec && rec.state !== 'inactive') rec.stop(); stream?.getTracks().forEach((t) => t.stop()); stream = null; };
+  const show = () => {
+    const left = (end - Date.now()) / 1000;
+    q('ipr-clock').textContent = fmt(left);
+    root.querySelector('.ipr-main')!.classList.toggle('go', phase === 'answer');
+    if (left <= 0 && (phase === 'think' || phase === 'answer')) next();
+  };
+  const begin = (p: 'think' | 'answer', s: number) => {
+    phase = p; end = Date.now() + s * 1000; stopTimer(); tick = window.setInterval(show, 250);
+    q('ipr-phase').textContent = p === 'think' ? 'Think: plan your answer. No talking yet.' : 'Answer out loud now.';
+    show();
+  };
+  const startRec = async () => {
+    if (!el('rec').checked) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { say('Recording is not available in this browser. The timer still works.'); return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      chunks = []; rec = new MediaRecorder(stream);
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = () => {
+        if (!chunks.length) return;
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        const blob = new Blob(chunks, { type: rec!.mimeType || 'audio/webm' });
+        audioUrl = URL.createObjectURL(blob);
+        (root.querySelector('.ipr-audio audio') as HTMLAudioElement).src = audioUrl;
+        const a = root.querySelector('.ipr-dl') as HTMLAnchorElement; a.href = audioUrl; a.download = 'interview-answer.' + (blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm');
+        (root.querySelector('.ipr-audio') as HTMLElement).hidden = false;
+      };
+      rec.start(); say('Recording... it stays on this device.');
+    } catch { say('The microphone is blocked or missing, so nothing is being recorded. The timer still works.'); }
+  };
+  const next = async () => {
+    if (phase === 'think') { begin('answer', answer()); await startRec(); }
+    else if (phase === 'answer') { phase = 'done'; stopTimer(); stopRec(); q('ipr-phase').textContent = 'Time is up. Add notes below, then try another question.'; q('ipr-clock').textContent = '0:00'; root.querySelector('.ipr-main')!.classList.remove('go'); if (el('rec').checked && !q('ipr-msg').textContent.includes('blocked')) say('Recording saved below.'); }
+  };
+  const newQ = () => {
+    stopTimer(); stopRec(); phase = 'idle';
+    const qs = pool(el('cat').value, el('mine').value, el('usemine').checked);
+    if (!qs.length) { question = ''; q('ipr-q').textContent = 'Write at least one question of your own first.'; return; }
+    question = pick(qs, question);
+    q('ipr-q').textContent = question; q('ipr-phase').textContent = 'Press Start timer when you are ready.'; q('ipr-clock').textContent = fmt(think()); say('');
+  };
+  root.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => {
+    const a = (b as HTMLElement).dataset.a;
+    if (a === 'new') newQ();
+    else if (a === 'start') { if (!question) newQ(); if (!question) return; stopRec(); say(''); const t = think(); if (t > 0) begin('think', t); else { phase = 'think'; next(); } }
+    else if (a === 'skip') { if (phase === 'think') next(); }
+    else if (a === 'stop') { stopTimer(); stopRec(); phase = 'idle'; q('ipr-phase').textContent = 'Stopped.'; }
+    else if (a === 'wipe') root.querySelectorAll('[data-star]').forEach((t) => ((t as HTMLTextAreaElement).value = ''));
+    else if (a === 'notes') {
+      const body = STAR.map(([l, n]) => `${l} - ${n}\n${(root.querySelector(`[data-star="${l}"]`) as HTMLTextAreaElement).value}\n`).join('\n');
+      save(new Blob([`Question: ${question || '(none)'}\n\n${body}`], { type: 'text/plain' }), 'interview-notes.txt', 'text/plain');
+    }
+  }));
+  root.addEventListener('input', () => { if (phase === 'idle' && question) q('ipr-clock').textContent = fmt(think()); });
+  window.addEventListener('pagehide', () => { stopRec(); if (audioUrl) URL.revokeObjectURL(audioUrl); });
+</script>

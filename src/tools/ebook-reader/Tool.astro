@@ -1,0 +1,158 @@
+---
+// #T1155 E-book reader: open an EPUB on your device, read it in a clean page, with contents, text size and themes.
+---
+<div class="tool-ui er" data-state="empty" data-theme="light">
+  <label class="er-drop">
+    <input class="er-file visually-hidden" type="file" accept=".epub,application/epub+zip" />
+    <strong>Choose an EPUB book to read</strong>
+    <span>or drop it here. It stays on your device.</span>
+  </label>
+  <p class="note bad er-err" role="alert" hidden></p>
+
+  <div class="er-work" hidden>
+    <div class="er-bar">
+      <button type="button" class="btn secondary er-toc-btn" aria-expanded="false">Contents</button>
+      <button type="button" class="btn secondary er-smaller" aria-label="Smaller text">A-</button>
+      <button type="button" class="btn secondary er-bigger" aria-label="Bigger text">A+</button>
+      <label class="er-lab">Theme
+        <select class="er-theme"><option value="light">Light</option><option value="dark">Dark</option><option value="sepia">Sepia</option></select>
+      </label>
+      <label class="er-lab">Font
+        <select class="er-font"><option value="serif">Serif</option><option value="sans">Sans-serif</option></select>
+      </label>
+    </div>
+    <h2 class="er-title"></h2>
+    <p class="er-meta note"></p>
+    <nav class="er-toc" aria-label="Contents" hidden><ol class="er-toc-list"></ol></nav>
+    <article class="er-page" tabindex="-1"></article>
+    <div class="er-nav">
+      <button type="button" class="btn er-prev">Previous</button>
+      <span class="er-pos" aria-live="polite"></span>
+      <button type="button" class="btn er-next">Next</button>
+    </div>
+    <label class="er-keep"><input type="checkbox" class="er-save" /> Remember my place and settings on this device</label>
+    <p class="note er-keep-note" hidden>Only the chapter, your place in it, the text size, theme and font are kept, in this browser. The book itself is never saved or sent. <button type="button" class="er-forget">Clear</button></p>
+    <button type="button" class="btn secondary er-other">Open another book</button>
+  </div>
+  <p class="note">The book is opened on your device only. Scripts, styles and anything that would load from the internet are removed from the pages. Books with copy protection (DRM) cannot be opened.</p>
+</div>
+
+<style is:inline>
+  .er { display: grid; gap: 14px; margin-bottom: 32px; }
+  .er-drop { display: grid; place-items: center; gap: 4px; text-align: center; padding: 36px 16px; border: 2px dashed var(--line); border-radius: var(--radius); cursor: pointer; background: var(--bg); }
+  .er-drop strong { font-size: 19px; color: var(--accent); }
+  .er-drop span { color: var(--muted); font-size: 14px; }
+  .er-drop.over, .er-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+  .er:not([data-state="empty"]) .er-drop { display: none; }
+  .er-work { display: grid; gap: 12px; }
+  .er-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+  .er-lab { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+  .er-lab select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .er-title { margin: 0; font-size: 20px; }
+  .er-meta { margin: 0; }
+  .er-toc { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .er-toc ol { list-style: none; margin: 0; padding: 0; }
+  .er-toc button { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; color: var(--accent); padding: 8px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .er-page { --er-bg: #fff; --er-fg: #111; --er-size: 18px; padding: 20px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--er-bg); color: var(--er-fg); font-size: var(--er-size); line-height: 1.65; overflow-wrap: anywhere; font-family: Georgia, 'Times New Roman', serif; outline: 0; }
+  .er[data-theme="dark"] .er-page { --er-bg: #121212; --er-fg: #e6e6e6; }
+  .er[data-theme="sepia"] .er-page { --er-bg: #f4ecd8; --er-fg: #3b2f1c; }
+  .er[data-font="sans"] .er-page { font-family: system-ui, Arial, sans-serif; }
+  .er-page h1, .er-page h2, .er-page h3, .er-page h4 { line-height: 1.25; margin: 1.2em 0 .5em; }
+  .er-page h1 { font-size: 1.6em; } .er-page h2 { font-size: 1.35em; } .er-page h3 { font-size: 1.15em; }
+  .er-page p { margin: .8em 0; }
+  .er-page img { max-width: 100%; height: auto; display: block; margin: 1em auto; }
+  .er-page a { color: inherit; text-decoration: underline; cursor: pointer; }
+  .er-page blockquote { border-left: 3px solid currentColor; margin: 1em 0; padding-left: 1em; opacity: .85; }
+  .er-page table { border-collapse: collapse; max-width: 100%; display: block; overflow-x: auto; }
+  .er-page th, .er-page td { border: 1px solid currentColor; padding: .25em .5em; }
+  .er-page pre { white-space: pre-wrap; }
+  .er-nav { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .er-pos { font-size: 14px; color: var(--muted); text-align: center; }
+  .er-keep { display: flex; gap: 8px; align-items: center; }
+  .er-forget { font: inherit; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 6px 0; }
+</style>
+
+<script>
+  import { parseEpub, renderChapter, EpubError, type Book } from '../../lib/docs/epub';
+  const root = document.querySelector<HTMLElement>('.er')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const KEY = 'fibub-ebook-v1';
+  const page = $('.er-page');
+  let book: Book | null = null, cur = 0, size = 18, urls: string[] = [], bookKey = '';
+  const err = (m = '') => { const e = $('.er-err'); e.textContent = m; e.hidden = !m; };
+  const save = $<HTMLInputElement>('.er-save'), note = $('.er-keep-note');
+
+  function persist() {
+    if (!save.checked || !book) return;
+    const h = document.documentElement.scrollHeight - innerHeight, top = page.getBoundingClientRect().top + scrollY;
+    const frac = Math.max(0, Math.min(1, (scrollY - top) / Math.max(1, page.offsetHeight - innerHeight * 0.5)));
+    try { localStorage.setItem(KEY, JSON.stringify({ key: bookKey, ch: cur, frac: Number.isFinite(frac) && h > 0 ? frac : 0, size, theme: root.dataset.theme, font: root.dataset.font ?? 'serif' })); } catch { /* storage blocked */ }
+  }
+  function show(i: number, frag = '', frac = 0) {
+    if (!book) return;
+    cur = Math.max(0, Math.min(book.chapters.length - 1, i));
+    urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
+    page.textContent = '';
+    try {
+      const r = renderChapter(book, cur, urls);
+      page.append(...Array.from(r.root.childNodes));
+      if (!page.textContent?.trim() && !page.querySelector('img')) page.textContent = 'This part of the book is empty.';
+    } catch (e: any) { page.textContent = e?.message || 'This chapter could not be shown.'; }
+    $('.er-pos').textContent = `${cur + 1} of ${book.chapters.length}: ${book.chapters[cur].title.slice(0, 40)}`;
+    $<HTMLButtonElement>('.er-prev').disabled = cur === 0; $<HTMLButtonElement>('.er-next').disabled = cur === book.chapters.length - 1;
+    const words = (page.textContent?.match(/\S+/g) ?? []).length;
+    $('.er-meta').textContent = `${book.author ? book.author + ' · ' : ''}${words.toLocaleString('en')} words in this part, about ${Math.max(1, Math.round(words / 238))} min`;
+    if (frag) { const t = page.querySelector<HTMLElement>('#' + CSS.escape('ep-' + frag)); if (t) { t.scrollIntoView(); persist(); return; } }
+    const top = page.getBoundingClientRect().top + scrollY;
+    scrollTo(0, frac > 0 ? top + frac * Math.max(0, page.offsetHeight - innerHeight * 0.5) : Math.max(0, top - 70));
+    persist();
+  }
+  function setSize(n: number) { size = Math.max(12, Math.min(36, n)); page.style.setProperty('--er-size', size + 'px'); persist(); }
+  function setTheme(t: string) { root.dataset.theme = t; $<HTMLSelectElement>('.er-theme').value = t; persist(); }
+  function setFont(f: string) { root.dataset.font = f; $<HTMLSelectElement>('.er-font').value = f; persist(); }
+
+  async function open(file: File) {
+    err();
+    try {
+      const b = parseEpub(new Uint8Array(await file.arrayBuffer()));
+      book = b; bookKey = `${b.title}|${b.author}|${b.chapters.length}`;
+      root.dataset.state = 'ready'; $('.er-work').hidden = false; $('.er-title').textContent = b.title;
+      const list = $('.er-toc-list'); list.textContent = '';
+      for (const t of b.toc) {
+        const li = document.createElement('li'), btn = document.createElement('button'); btn.type = 'button'; btn.textContent = t.label || b.chapters[t.index].title; btn.style.paddingLeft = t.depth * 16 + 'px';
+        btn.addEventListener('click', () => { show(t.index, t.frag); $('.er-toc').hidden = true; $('.er-toc-btn').setAttribute('aria-expanded', 'false'); });
+        li.append(btn); list.append(li);
+      }
+      let saved: any = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* ignore */ }
+      if (saved && saved.key === bookKey) { setSize(saved.size || 18); setTheme(saved.theme || 'light'); setFont(saved.font || 'serif'); save.checked = true; note.hidden = false; show(saved.ch || 0, '', saved.frac || 0); }
+      else show(0);
+    } catch (e: any) {
+      root.dataset.state = 'empty'; $('.er-work').hidden = true;
+      err(e instanceof EpubError ? e.message : 'That file could not be opened as an EPUB.');
+    }
+  }
+  const fileIn = $<HTMLInputElement>('.er-file'), drop = $('.er-drop');
+  fileIn.addEventListener('change', () => { const f = fileIn.files?.[0]; if (f) void open(f); });
+  ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) void open(f); });
+  $('.er-prev').addEventListener('click', () => show(cur - 1)); $('.er-next').addEventListener('click', () => show(cur + 1));
+  $('.er-smaller').addEventListener('click', () => setSize(size - 2)); $('.er-bigger').addEventListener('click', () => setSize(size + 2));
+  $('.er-theme').addEventListener('change', (e) => setTheme((e.target as HTMLSelectElement).value));
+  $('.er-font').addEventListener('change', (e) => setFont((e.target as HTMLSelectElement).value));
+  $('.er-toc-btn').addEventListener('click', () => { const t = $('.er-toc'); t.hidden = !t.hidden; $('.er-toc-btn').setAttribute('aria-expanded', String(!t.hidden)); });
+  page.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-ch]'); if (!a) return;
+    e.preventDefault(); const i = Number(a.dataset.ch), frag = a.dataset.frag ?? '';
+    if (i === cur && frag) { page.querySelector<HTMLElement>('#' + CSS.escape('ep-' + frag))?.scrollIntoView(); } else show(i, frag);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!book || root.dataset.state !== 'ready') return;
+    const tag = (e.target as HTMLElement).tagName; if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight') show(cur + 1); else if (e.key === 'ArrowLeft') show(cur - 1);
+  });
+  let tick = 0; addEventListener('scroll', () => { if (!save.checked) return; clearTimeout(tick); tick = window.setTimeout(persist, 400); }, { passive: true });
+  save.addEventListener('change', () => { note.hidden = !save.checked; if (save.checked) persist(); else localStorage.removeItem(KEY); });
+  $('.er-forget').addEventListener('click', () => { localStorage.removeItem(KEY); save.checked = false; note.hidden = true; });
+  $('.er-other').addEventListener('click', () => { root.dataset.state = 'empty'; $('.er-work').hidden = true; book = null; fileIn.value = ''; page.textContent = ''; urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; scrollTo(0, 0); });
+</script>

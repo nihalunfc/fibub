@@ -1,0 +1,78 @@
+---
+// #T1149 Envelope printer
+---
+<div class="tool-ui ep">
+  <div class="ep-form">
+    <label>Envelope <select class="ep-env"></select></label>
+    <label>How it feeds into the printer
+      <select class="ep-feed"><option value="landscape">Long edge first (landscape)</option><option value="portrait-right">Short edge first, text turned right</option><option value="portrait-left">Short edge first, text turned left</option></select></label>
+    <label>Font <select class="ep-font"><option>Helvetica</option><option>Times</option><option>Courier</option></select></label>
+    <label>Recipient size (pt) <input class="ep-rs" type="number" min="6" max="30" value="12" step="0.5" inputmode="decimal" /></label>
+    <label>Return address size (pt) <input class="ep-ts" type="number" min="5" max="20" value="9" step="0.5" inputmode="decimal" /></label>
+  </div>
+  <label class="ep-big">Return address (your own, top left)
+    <textarea class="ep-ret" rows="4" placeholder="Your name&#10;12 Example Street&#10;Town AB1 2CD"></textarea></label>
+  <label class="ep-big">Recipient addresses. For a batch, leave a blank line between addresses: each one gets its own envelope.
+    <textarea class="ep-rec" rows="6" placeholder="Jane Smith&#10;45 Sample Road&#10;City 12345"></textarea></label>
+  <details class="ep-more"><summary>More options</summary>
+    <div class="ep-form">
+      <label class="ep-ck"><input class="ep-up" type="checkbox" /> Capital letters (some post offices prefer them)</label>
+      <label>Move recipient right (mm) <input class="ep-dx" type="number" min="-40" max="40" value="0" step="1" inputmode="decimal" /></label>
+      <label>Move recipient down (mm) <input class="ep-dy" type="number" min="-40" max="40" value="0" step="1" inputmode="decimal" /></label>
+      <label>Margin (mm) <input class="ep-mg" type="number" min="3" max="30" value="10" step="1" inputmode="decimal" /></label>
+    </div>
+  </details>
+  <p class="ep-count" aria-live="polite"></p>
+  <canvas class="ep-cv" aria-label="Preview of the first envelope"></canvas>
+  <div class="ep-row"><button class="btn ep-pdf" type="button">Download PDF</button></div>
+  <p class="ep-hint">Print at Actual size (100%), not "Fit to page". Load one envelope first and print a test on plain paper cut to the same size to check the position. Printers differ, so use the "Move recipient" boxes to adjust.</p>
+</div>
+
+<style is:inline>
+  .ep { display: grid; gap: .75rem; }
+  .ep-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .6rem; }
+  .ep label { display: grid; gap: .25rem; font-weight: 600; }
+  .ep .ep-ck { display: flex; gap: .5rem; align-items: center; min-height: 44px; }
+  .ep select, .ep input[type=number], .ep textarea { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .ep input[type=checkbox] { width: auto; }
+  .ep-more summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  .ep-count, .ep-hint { margin: 0; } .ep-hint { font-size: 14px; } .ep-count { font-weight: 600; }
+  .ep-cv { max-width: 100%; height: auto; border: 1px solid var(--line); background: #fff; justify-self: start; }
+</style>
+
+<script>
+  import { ENVELOPES, parseBlocks, layout, pageFor, toPage, buildPdf, type Opts, type Feed, type FontName } from '../../lib/docs/envelope';
+  import { download } from '../../lib/docs/pdfpages';
+  const root = document.querySelector('.ep') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const v = (s: string) => $<HTMLInputElement>(s).value;
+  const envSel = $<HTMLSelectElement>('.ep-env'), cv = $<HTMLCanvasElement>('.ep-cv');
+  ENVELOPES.forEach((e) => envSel.add(new Option(e.name, e.id)));
+  const nz = (s: string, d: number, lo: number, hi: number) => { const n = parseFloat(v(s)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const opts = (): Opts => ({
+    env: ENVELOPES.find((e) => e.id === envSel.value)!, feed: v('.ep-feed') as Feed, ret: parseBlocks(v('.ep-ret'))[0] ?? [], font: v('.ep-font') as FontName,
+    retSize: nz('.ep-ts', 9, 5, 20), recSize: nz('.ep-rs', 12, 6, 30), upper: $<HTMLInputElement>('.ep-up').checked, dx: nz('.ep-dx', 0, -40, 40), dy: nz('.ep-dy', 0, -40, 40), margin: nz('.ep-mg', 10, 3, 30),
+  });
+  const recs = () => { const t = v('.ep-rec'); return t.trim() ? parseBlocks(t) : []; };
+  const css: Record<string, string> = { Helvetica: 'Helvetica, Arial, sans-serif', Times: '"Times New Roman", serif', Courier: '"Courier New", monospace' };
+  function update() {
+    const o = opts(), r = recs(), c = cv.getContext('2d')!, k = 3.2, { env } = o;
+    cv.width = Math.round(env.w * k); cv.height = Math.round(env.h * k);
+    c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.strokeStyle = '#999'; c.strokeRect(0.5, 0.5, cv.width - 1, cv.height - 1);
+    const m = (t: string, s: number) => { c.font = `${s}px ${css[o.font]}`; return c.measureText(o.upper ? t.toUpperCase() : t).width; };
+    const first = r[0] ?? ['Recipient name', 'Street and number', 'Town and code'];
+    const L = layout({ ...o, ret: o.ret.length ? o.ret : ['Your name', 'Your street', 'Your town'] }, first, m);
+    c.fillStyle = '#111';
+    for (const it of L.items) { c.font = `${it.size * k * 25.4 / 72}px ${css[o.font]}`; c.fillText(o.upper ? it.text.toUpperCase() : it.text, it.x * k, it.y * k); }
+    if (o.feed !== 'landscape') { c.fillStyle = '#777'; c.font = '14px sans-serif'; c.fillText(o.feed === 'portrait-right' ? 'Fed short edge first: the page is turned, the text reads this way.' : 'Fed short edge first: the page is turned, the text reads this way.', 8, cv.height - 8); }
+    const pg = pageFor(env, o.feed);
+    $('.ep-count').textContent = `${Math.max(1, r.length)} envelope${r.length > 1 ? 's' : ''} (${envSel.selectedOptions[0].text}), page ${Math.round(pg.pw)} x ${Math.round(pg.ph)} mm.${L.shrunk ? ' A long line was made a little smaller to fit.' : ''}${!r.length ? ' Type a recipient to print.' : ''}`;
+  }
+  root.addEventListener('input', update);
+  $('.ep-pdf').addEventListener('click', async () => {
+    const r = recs(); if (!r.length) { $('.ep-count').textContent = 'Type at least one recipient address first.'; return; }
+    const out = await buildPdf(opts(), r); download(out.bytes, r.length > 1 ? 'envelopes.pdf' : 'envelope.pdf');
+    $('.ep-count').textContent = `Saved ${r.length} envelope${r.length > 1 ? 's' : ''}.${out.replaced ? ` ${out.replaced} character${out.replaced > 1 ? 's' : ''} the printer font cannot show ${out.replaced > 1 ? 'were' : 'was'} replaced by "?".` : ''}`;
+  });
+  update();
+</script>

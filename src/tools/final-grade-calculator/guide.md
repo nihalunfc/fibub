@@ -12,7 +12,7 @@ order: 2043
 icon: target
 works: offline
 updated: 2026-11-10
-related: [weighted-grade-calculator, gpa-converter, rubric-grade-calculator]
+related: [weighted-grade-calculator, gpa-converter, rubric-grade-calculator, attendance-calculator]
 sources:
   - "Standard weighted-average formula: needed = (target − current × (1 − weight)) ÷ weight. fibub's own working."
   - "The A/B/C/D cut-offs (90/80/70/60), the plus-minus scale and the UK class boundaries (70/60/50/40) are common defaults, not rules; your school's or university's scale may differ, so edit them and check your official grading policy."

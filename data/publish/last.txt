@@ -1,3 +1,3 @@
-2026-11-29
-src/blog/discoveries/primordial-black-hole-inside-sun-like-star-atom-sized-horizon-disk-threshold.md
-src/blog/discoveries/norma-arm-masers-milky-way-bar-shock-front-4-3-kpc-kinematic-distance.md
+2026-12-06
+src/blog/discoveries/geminids-crack-thermal-stress-20-kelvin-surface-heating-before-melting.md
+src/blog/discoveries/phaethon-geminid-parent-perihelion-1000-k-heating-rates-orbit-versus-spin.md

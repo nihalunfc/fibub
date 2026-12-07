@@ -1,0 +1,366 @@
+---
+// #T1283 Special functions: plot and evaluate Gamma, Bessel, Airy, Legendre, zeta, Lambert W and friends.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sf">
+  <div class="ax-card">
+    <label class="sf-fl">Function
+      <select class="sf-fn" aria-label="Function"></select>
+    </label>
+    <div class="sf-params"></div>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>x from <input class="sf-a" inputmode="decimal" spellcheck="false" /></label>
+      <label>x to <input class="sf-b" inputmode="decimal" spellcheck="false" /></label>
+      <label>y from <input class="sf-ya" inputmode="decimal" spellcheck="false" placeholder="auto" /></label>
+      <label>y to <input class="sf-yb" inputmode="decimal" spellcheck="false" placeholder="auto" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <div class="ax-seg"><button type="button" class="sf-zin" aria-label="Zoom in">+</button><button type="button" class="sf-zout" aria-label="Zoom out">−</button></div>
+      <button type="button" class="btn secondary small sf-auto">Reset range</button>
+    </div>
+    <p class="ax-err sf-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="sf-eq">
+      <p class="sf-eqt"></p>
+      <p class="sf-where ax-help"></p>
+    </div>
+    <canvas class="sf-cv" role="img" aria-label="Graph"></canvas>
+    <p class="sf-leg"></p>
+    <p class="ax-help">Tap or move over the graph to read values. Dashed vertical lines mark poles (where the function blows up), open circles mark zeros, grey bands mark where it is not defined.</p>
+    <p class="sf-trace" aria-live="polite"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary sf-png">PNG</button>
+      <button type="button" class="btn secondary sf-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Value at a point</h2>
+    <div class="ax-grid"><label>x = <input class="sf-at" inputmode="decimal" spellcheck="false" value="1.5" /></label></div>
+    <div class="sf-vals"></div>
+    <h2 style="margin-top:18px">Special points</h2>
+    <p class="sf-pts ax-help"></p>
+    <h2 style="margin-top:18px">Table of values</h2>
+    <div class="ax-scroll"><table class="sf-tbl"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .sf-fl { display: flex; flex-direction: column; font-weight: 600; }
+  .sf-params { display: grid; gap: 8px; margin-top: 12px; }
+  .sf-params:empty { display: none; }
+  .sf-par { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 5em; gap: 10px; align-items: center; font-size: 15px; }
+  .sf-par input[type=range] { width: 100%; accent-color: var(--accent); }
+  .sf-eq { margin-bottom: 10px; }
+  .sf-eqt { margin: 0; font-size: 17px; font-family: ui-serif, Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+  .sf-where { margin: 6px 0 0; }
+  .sf-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: pan-y; cursor: crosshair; background: var(--bg); }
+  .sf-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 14px; }
+  .sf-sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .sf-trace { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; min-height: 1.4em; overflow-wrap: anywhere; }
+  .sf-val { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .sf-val code { font-size: 16px; overflow-wrap: anywhere; }
+  .sf-tbl td, .sf-tbl th { white-space: nowrap; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/special-functions';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, csv } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  type Par = { k: string; label: string; min: number; max: number; step: number; def: number };
+  type Curve = { name: string; f: (x: number) => number };
+  type Fn = {
+    id: string; group: string; name: string; params?: Par[]; range: [number, number]; eq: string; where: string; domain?: string;
+    curves: (p: Record<string, number>) => Curve[]; poles?: (a: number, b: number, p: Record<string, number>) => number[]; zerosKnown?: string;
+  };
+  const N = (k = 'n', label = 'Order n', max = 12, def = 2): Par => ({ k, label, min: 0, max, step: 1, def });
+  const ints = (a: number, b: number, test: (n: number) => boolean) => { const o: number[] = []; for (let n = Math.ceil(a); n <= b && o.length < 60; n++) if (test(n)) o.push(n); return o; };
+  const FUNCS: Fn[] = [
+    { id: 'gamma', group: 'Gamma family', name: 'Gamma Γ(x)', range: [-5, 5], curves: () => [{ name: 'Γ(x)', f: S.gamma }], poles: (a, b) => ints(a, b, (n) => n <= 0),
+      eq: 'Γ(x) = ∫₀^∞ t^(x−1) e^(−t) dt for x > 0, extended by Γ(x+1) = x Γ(x)', where: 'Factorials (Γ(n+1) = n!), the gamma, chi-squared and Student t distributions, the volume of spheres in n dimensions, string and number theory.', domain: 'Not defined at 0, −1, −2, … (simple poles). Never zero.' },
+    { id: 'lgamma', group: 'Gamma family', name: 'log-Gamma ln|Γ(x)|', range: [-5, 10], curves: () => [{ name: 'ln|Γ(x)|', f: S.lgamma }], poles: (a, b) => ints(a, b, (n) => n <= 0),
+      eq: 'ln Γ(x) = ∫₀^∞ ((x−1) e^(−t) − (e^(−t) − e^(−xt))/(1 − e^(−t)))/t dt; Stirling: ln Γ(x) ≈ (x−½) ln x − x + ½ ln 2π', where: 'Statistics (likelihoods with factorials without overflow), combinatorics, Stirling\'s approximation, statistical mechanics.', domain: 'Shown as ln|Γ|; goes to +∞ at 0, −1, −2, …' },
+    { id: 'digamma', group: 'Gamma family', name: 'Digamma ψ(x)', range: [-5, 6], curves: () => [{ name: 'ψ(x)', f: S.digamma }], poles: (a, b) => ints(a, b, (n) => n <= 0),
+      eq: 'ψ(x) = Γ′(x)/Γ(x) = −γ + Σ_{k≥0} (1/(k+1) − 1/(k+x))', where: 'Harmonic numbers (H_n = ψ(n+1) + γ), Bayesian statistics (Dirichlet and gamma priors), renormalisation in quantum field theory.', domain: 'Poles at 0, −1, −2, …; ψ(1) = −γ ≈ −0.5772.' },
+    { id: 'beta', group: 'Gamma family', name: 'Beta B(x, b)', params: [{ k: 'b', label: 'b', min: 0.1, max: 6, step: 0.1, def: 2 }], range: [-3, 5], curves: (p) => [{ name: `B(x, ${p.b})`, f: (x) => S.beta(x, p.b) }],
+      poles: (a, b, p) => [...ints(a, b, (n) => n <= 0), ...ints(a - p.b, b - p.b, (n) => n <= 0).map((n) => n)].filter((v, i, arr) => arr.indexOf(v) === i && v >= a && v <= b),
+      eq: 'B(x, b) = ∫₀¹ t^(x−1) (1−t)^(b−1) dt = Γ(x) Γ(b) / Γ(x+b)', where: 'The beta distribution (Bayesian priors for probabilities), Dirichlet integrals, binomial coefficients, scattering amplitudes (Veneziano).', domain: 'Poles where x is 0, −1, −2, … (the integral only converges for x > 0 and b > 0; the formula continues it).' },
+    { id: 'erf', group: 'Error function', name: 'Error function erf(x)', range: [-3, 3], curves: () => [{ name: 'erf(x)', f: S.erf }],
+      eq: 'erf x = (2/√π) ∫₀ˣ e^(−t²) dt', where: 'The normal distribution: Φ(x) = ½(1 + erf(x/√2)). Heat diffusion, error analysis, signal processing.' },
+    { id: 'erfc', group: 'Error function', name: 'Complementary erfc(x)', range: [-3, 5], curves: () => [{ name: 'erfc(x)', f: S.erfc }],
+      eq: 'erfc x = 1 − erf x = (2/√π) ∫ₓ^∞ e^(−t²) dt', where: 'Tail probabilities of the normal distribution, bit error rates in communications (Q-function), diffusion boundary problems.' },
+    { id: 'besselj', group: 'Bessel functions', name: 'Bessel J_ν(x)', params: [{ k: 'n', label: 'Order ν', min: 0, max: 12, step: 0.1, def: 0 }], range: [0, 25], curves: (p) => [{ name: `J_${p.n}(x)`, f: (x) => S.besselJ(p.n, x) }],
+      eq: 'x² y″ + x y′ + (x² − ν²) y = 0;  J_ν(x) = Σ (−1)^k / (k! Γ(k+ν+1)) · (x/2)^(2k+ν)', where: 'Vibrating drums, waves in cylinders and optical fibres, the Airy diffraction pattern (J₁), FM radio, heat flow in a cylinder.', domain: 'For non-integer ν the function is only real for x > 0 (shown from 0).' },
+    { id: 'bessely', group: 'Bessel functions', name: 'Bessel Y_ν(x)', params: [{ k: 'n', label: 'Order ν', min: 0, max: 12, step: 0.1, def: 0 }], range: [0, 25], curves: (p) => [{ name: `Y_${p.n}(x)`, f: (x) => S.besselY(p.n, x) }],
+      eq: 'Same equation as J_ν; Y_ν(x) = (J_ν cos νπ − J_−ν) / sin νπ', where: 'The second solution of Bessel\'s equation: needed whenever the origin is excluded, such as waves in a ring or round a wire.', domain: 'Not defined for x ≤ 0; Y_ν → −∞ as x → 0.' },
+    { id: 'besseli', group: 'Bessel functions', name: 'Modified Bessel I_ν(x)', params: [{ k: 'n', label: 'Order ν', min: 0, max: 8, step: 0.1, def: 0 }], range: [0, 6], curves: (p) => [{ name: `I_${p.n}(x)`, f: (x) => S.besselI(p.n, x) }],
+      eq: 'x² y″ + x y′ − (x² + ν²) y = 0;  I_ν(x) = i^(−ν) J_ν(ix)', where: 'Diffusion and heat flow in cylinders, the von Mises distribution on a circle, Rice noise, relativistic quantum mechanics.', domain: 'Grows like e^x for large x.' },
+    { id: 'besselk', group: 'Bessel functions', name: 'Modified Bessel K_ν(x)', params: [{ k: 'n', label: 'Order ν', min: 0, max: 8, step: 0.1, def: 0 }], range: [0, 6], curves: (p) => [{ name: `K_${p.n}(x)`, f: (x) => S.besselK(p.n, x) }],
+      eq: 'Same equation as I_ν; K_ν(x) = ∫₀^∞ e^(−x cosh t) cosh(νt) dt', where: 'Screened potentials (Yukawa), Matérn covariance in spatial statistics, cosmic-ray and plasma physics, Airy and Hankel connections.', domain: 'Not defined for x ≤ 0; K_ν → +∞ as x → 0.' },
+    { id: 'sphj', group: 'Bessel functions', name: 'Spherical Bessel j_n(x)', params: [N('n', 'Order n', 12, 1)], range: [0, 30], curves: (p) => [{ name: `j_${p.n}(x)`, f: (x) => S.sphericalJ(p.n, x) }],
+      eq: 'x² y″ + 2x y′ + (x² − n(n+1)) y = 0;  j_n(x) = √(π/2x) J_(n+½)(x)', where: 'Quantum scattering and a particle in a spherical well, Mie scattering of light by droplets, radiation from antennas.', domain: 'j_0(x) = sin x / x; the point x = 0 is regular (value 1 for n = 0, else 0).' },
+    { id: 'sphy', group: 'Bessel functions', name: 'Spherical Bessel y_n(x)', params: [N('n', 'Order n', 12, 1)], range: [0, 30], curves: (p) => [{ name: `y_${p.n}(x)`, f: (x) => S.sphericalY(p.n, x) }],
+      eq: 'Same equation as j_n;  y_n(x) = √(π/2x) Y_(n+½)(x),  y_0(x) = −cos x / x', where: 'The irregular partner of j_n in scattering and radiation problems.', domain: 'Not defined for x ≤ 0; y_n → −∞ as x → 0.' },
+    { id: 'airy', group: 'Airy functions', name: 'Airy Ai(x) and Bi(x)', range: [-12, 4], curves: () => [{ name: 'Ai(x)', f: (x) => S.airy(x).ai }, { name: 'Bi(x)', f: (x) => S.airy(x).bi }],
+      eq: 'y″ = x y;  Ai(x) = (1/π) ∫₀^∞ cos(t³/3 + xt) dt', where: 'Rainbows and optical caustics, a quantum particle in a linear potential, turning points in WKB approximations, waves near a shore.', domain: 'Ai decays for x > 0 and oscillates for x < 0; Bi grows without bound for x > 0.' },
+    { id: 'legp', group: 'Orthogonal polynomials', name: 'Legendre P_n(x)', params: [N('n', 'Degree n', 20, 3)], range: [-1, 1], curves: (p) => [{ name: `P_${p.n}(x)`, f: (x) => S.legendreP(p.n, x) }],
+      eq: '(1 − x²) y″ − 2x y′ + n(n+1) y = 0;  P_n(x) = (1/2ⁿ n!) dⁿ/dxⁿ (x² − 1)ⁿ', where: 'Gravitational and electric potentials (multipole expansions), the hydrogen atom, Gauss–Legendre integration.', domain: 'Usually used for −1 ≤ x ≤ 1; the polynomials grow quickly outside.' },
+    { id: 'legpm', group: 'Orthogonal polynomials', name: 'Associated Legendre P_n^m(x)', params: [N('n', 'Degree n', 12, 3), N('m', 'Order m', 12, 1)], range: [-1, 1], curves: (p) => [{ name: `P_${p.n}^${Math.min(p.m, p.n)}(x)`, f: (x) => S.legendrePm(p.n, Math.min(p.m, p.n), x) }],
+      eq: 'P_n^m(x) = (−1)^m (1 − x²)^(m/2) dᵐ/dxᵐ P_n(x)   (m ≤ n, Condon–Shortley sign)', where: 'Spherical harmonics (atomic orbitals, the shape of the Earth\'s gravity and magnetic fields), quantum angular momentum.', domain: 'Defined here for −1 ≤ x ≤ 1 only; m is limited to n.' },
+    { id: 'hermite', group: 'Orthogonal polynomials', name: 'Hermite H_n(x)', params: [N('n', 'Degree n', 12, 4)], range: [-4, 4], curves: (p) => [{ name: `H_${p.n}(x)`, f: (x) => S.hermiteH(p.n, x) }],
+      eq: 'y″ − 2x y′ + 2n y = 0;  H_n(x) = (−1)ⁿ e^(x²) dⁿ/dxⁿ e^(−x²)   (physicists\' convention)', where: 'Wavefunctions of the quantum harmonic oscillator, Gauss–Hermite integration, the Edgeworth series in statistics.' },
+    { id: 'laguerre', group: 'Orthogonal polynomials', name: 'Laguerre L_n(x)', params: [N('n', 'Degree n', 12, 3)], range: [-1, 14], curves: (p) => [{ name: `L_${p.n}(x)`, f: (x) => S.laguerreL(p.n, x) }],
+      eq: 'x y″ + (1 − x) y′ + n y = 0;  L_n(x) = (eˣ/n!) dⁿ/dxⁿ (xⁿ e^(−x))', where: 'Radial wavefunctions of the hydrogen atom, quantum optics, Gauss–Laguerre integration.' },
+    { id: 'cheb', group: 'Orthogonal polynomials', name: 'Chebyshev T_n(x) and U_n(x)', params: [N('n', 'Degree n', 16, 5)], range: [-1.2, 1.2], curves: (p) => [{ name: `T_${p.n}(x)`, f: (x) => S.chebyshevT(p.n, x) }, { name: `U_${p.n}(x)`, f: (x) => S.chebyshevU(p.n, x) }],
+      eq: 'T_n(cos θ) = cos nθ;  U_n(cos θ) = sin((n+1)θ) / sin θ', where: 'Best polynomial approximation (the minimax property), Chebyshev filters in electronics, spectral methods for differential equations.', domain: 'Between −1 and 1 the curves stay within ±1 (T) and wiggle evenly; outside they grow fast.' },
+    { id: 'zeta', group: 'Zeta and friends', name: 'Riemann zeta ζ(x) on the real line', range: [-8, 6], curves: () => [{ name: 'ζ(x)', f: S.zeta }], poles: (a, b) => (a <= 1 && b >= 1 ? [1] : []),
+      eq: 'ζ(s) = Σ_{n≥1} n^(−s) for s > 1; continued to other s by ζ(s) = 2^s π^(s−1) sin(πs/2) Γ(1−s) ζ(1−s)', where: 'Prime numbers (the Euler product ζ(s) = Π 1/(1 − p^(−s))), ζ(2) = π²/6, the Casimir effect, regularising divergent sums (ζ(−1) = −1/12), string theory.', domain: 'A simple pole at s = 1 (the harmonic series). Zeros at the negative even integers −2, −4, −6, …' },
+    { id: 'zetacrit', group: 'Zeta and friends', name: 'Zeta on the critical line, |ζ(½+it)| and Z(t)', range: [0, 50], curves: () => [{ name: '|ζ(½+it)|', f: (t) => { const z = S.czeta([0.5, t]); return Math.hypot(z[0], z[1]); } }, { name: 'Z(t)', f: S.zetaZ }],
+      eq: 'Z(t) = e^(iθ(t)) ζ(½ + it), with θ(t) = arg Γ(¼ + it/2) − (t/2) ln π;  Z is real, and |Z(t)| = |ζ(½+it)|', where: 'The Riemann Hypothesis says every non-trivial zero of ζ lies on this line, so Z(t) crosses zero at each one (14.1347, 21.0220, 25.0109, …). Prime counting, random matrices, quantum chaos.', domain: 'x here is the height t. The zeros of Z are the heights of the non-trivial zeros of ζ.', zerosKnown: 'zeta' },
+    { id: 'lambert', group: 'Other functions', name: 'Lambert W (both real branches)', range: [-0.5, 6], curves: () => [{ name: 'W₀(x)', f: (x) => S.lambertW(x, 0) }, { name: 'W₋₁(x)', f: (x) => S.lambertW(x, -1) }],
+      eq: 'W(x) e^(W(x)) = x  (W is the inverse of w ↦ w e^w)', where: 'Delay differential equations, projectile motion with drag, Wien\'s displacement law, diode circuits, counting trees in combinatorics.', domain: 'Not real for x < −1/e ≈ −0.3679. W₀ ≥ −1 for x ≥ −1/e; W₋₁ ≤ −1 exists only for −1/e ≤ x < 0, falling to −∞ at 0.', poles: (a, b) => (a <= 0 && b >= 0 ? [0] : []) },
+    { id: 'elliptic', group: 'Other functions', name: 'Complete elliptic K(k) and E(k)', range: [-1, 1], curves: () => [{ name: 'K(k)', f: (k) => S.ellipticKE(k).K }, { name: 'E(k)', f: (k) => S.ellipticKE(k).E }], poles: (a, b) => [-1, 1].filter((v) => v >= a && v <= b),
+      eq: 'K(k) = ∫₀^(π/2) dθ / √(1 − k² sin²θ);   E(k) = ∫₀^(π/2) √(1 − k² sin²θ) dθ', where: 'The exact period of a pendulum (T = 4√(L/g) K(sin(θ₀/2))), the perimeter of an ellipse, magnetic fields of current loops, elliptic curves.', domain: 'k is the modulus (m = k²). K → ∞ as |k| → 1; |k| > 1 is not real.' },
+    { id: 'sinc', group: 'Other functions', name: 'sinc(x) = sin x / x', range: [-25, 25], curves: () => [{ name: 'sinc(x)', f: S.sinc }],
+      eq: 'sinc x = sin x / x = ½ ∫_{−1}^{1} e^(ixt) dt', where: 'The ideal low-pass filter and the sampling theorem in signal processing, single-slit diffraction (intensity ∝ sinc²), Fourier transforms of a box.', domain: 'x = 0 looks undefined but the limit is 1 (a removable gap, filled in).' },
+    { id: 'fresnel', group: 'Other functions', name: 'Fresnel S(x) and C(x)', range: [-8, 8], curves: () => [{ name: 'S(x)', f: (x) => S.fresnel(x).S }, { name: 'C(x)', f: (x) => S.fresnel(x).C }],
+      eq: 'S(x) = ∫₀ˣ sin(πt²/2) dt,   C(x) = ∫₀ˣ cos(πt²/2) dt', where: 'Diffraction at an edge, the Cornu (Euler) spiral, easing curves for roads and railways, ultrasound and radar.', domain: 'Both tend to ½ as x → ∞ (and −½ as x → −∞), with shrinking wiggles.' },
+    { id: 'expint', group: 'Other functions', name: 'Exponential integrals Ei(x) and E₁(x)', range: [-5, 5], curves: () => [{ name: 'Ei(x)', f: S.expintEi }, { name: 'E₁(x)', f: S.expint1 }], poles: (a, b) => (a <= 0 && b >= 0 ? [0] : []),
+      eq: 'E₁(x) = ∫ₓ^∞ e^(−t)/t dt (x > 0);   Ei(x) = −PV ∫_{−x}^∞ e^(−t)/t dt', where: 'Radiative transfer, the Theis well function in groundwater hydrology, the logarithmic integral li(x) = Ei(ln x) in prime counting.', domain: 'E₁ exists only for x > 0. Ei is defined for x ≠ 0 (principal value) and has a logarithmic singularity at 0.' },
+  ];
+
+  const root = document.querySelector<HTMLElement>('.sf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.sf-cv');
+  const sel = q<HTMLSelectElement>('.sf-fn');
+  const groups = [...new Set(FUNCS.map((f) => f.group))];
+  sel.innerHTML = groups.map((g) => `<optgroup label="${g}">${FUNCS.filter((f) => f.group === g).map((f) => `<option value="${f.id}">${f.name}</option>`).join('')}</optgroup>`).join('');
+
+  let fn = FUNCS[0];
+  const P: Record<string, number> = {};
+  let curves: Curve[] = [];
+  let xa = -5, xb = 5, ya = NaN, yb = NaN; // ya/yb NaN: automatic
+  let data: { x: number[]; ys: number[][] } = { x: [], ys: [] };
+  let view = { ya: -1, yb: 1 };
+  let poles: number[] = [];
+  let zeros: number[][] = [];
+  let bad: [number, number][] = [];
+  let probe: number | null = null;
+  let W = 600, H = 420;
+  const COL = (pal: Palette) => pal.red ? ['#a30000', '#c00000', '#7a0000'] : pal.bg === '#ffffff' ? [OKABE_ITO[0], OKABE_ITO[1], OKABE_ITO[2]] : ['#56B4E9', '#E69F00', '#5fd3a8'];
+  const fmt = (v: number, n = 6) => { if (!Number.isFinite(v)) return v === Infinity ? '∞' : v === -Infinity ? '−∞' : 'not defined'; const t = sig(v, n); return /e|×/i.test(t) ? t : t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
+  const num = (s: string) => { const t = s.trim().replace(',', '.').replace(/π/g, 'pi'); if (!t) return NaN; const m = /^([+-]?[\d.]+(?:e[+-]?\d+)?)?\s*\*?\s*(pi)?$/i.exec(t.replace(/\s/g, '')); if (m && (m[1] || m[2])) return (m[1] ? Number(m[1]) : 1) * (m[2] ? Math.PI : 1); return Number(t); };
+  const showErr = (m: string) => { const e = q('.sf-err'); e.textContent = m; e.hidden = !m; };
+
+  function setFunction(id: string, keepRange = false) {
+    fn = FUNCS.find((f) => f.id === id) ?? FUNCS[0];
+    sel.value = fn.id;
+    for (const k of Object.keys(P)) delete P[k];
+    const box = q('.sf-params');
+    box.replaceChildren(...(fn.params ?? []).map((p) => {
+      P[p.k] = p.def;
+      const d = document.createElement('label'); d.className = 'sf-par';
+      d.innerHTML = '<span></span><input type="range" /><input class="sf-pv" inputmode="decimal" />';
+      d.querySelector('span')!.textContent = p.label + ' =';
+      const [rg, nb] = d.querySelectorAll('input');
+      rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.def); nb.value = String(p.def);
+      rg.dataset.k = p.k; nb.dataset.k = p.k; rg.setAttribute('aria-label', `Slider for ${p.label}`); nb.setAttribute('aria-label', p.label);
+      return d;
+    }));
+    if (!keepRange) { xa = fn.range[0]; xb = fn.range[1]; ya = NaN; yb = NaN; q<HTMLInputElement>('.sf-ya').value = ''; q<HTMLInputElement>('.sf-yb').value = ''; }
+    probe = null;
+    recompute();
+  }
+
+  function recompute() {
+    q('.sf-eqt').textContent = fn.eq;
+    q('.sf-where').innerHTML = '';
+    const w = q('.sf-where');
+    const a = document.createElement('span'); a.textContent = 'Where it appears: ' + fn.where; w.append(a);
+    if (fn.domain) { const d = document.createElement('span'); d.style.display = 'block'; d.style.marginTop = '4px'; d.textContent = 'Domain: ' + fn.domain; w.append(d); }
+    q<HTMLInputElement>('.sf-a').value = fmt(xa, 8); q<HTMLInputElement>('.sf-b').value = fmt(xb, 8);
+    if (!(xb > xa) || !Number.isFinite(xa) || !Number.isFinite(xb)) { showErr('The range must have x from smaller than x to, with ordinary numbers.'); return; }
+    if (xb - xa > 1e4) { showErr('That range is very large. Keep it under 10,000 wide.'); return; }
+    showErr('');
+    for (const p of fn.params ?? []) if (!Number.isFinite(P[p.k])) P[p.k] = p.def;
+    curves = fn.curves(P);
+    const n = 900;
+    const xs: number[] = [], ys: number[][] = curves.map(() => []);
+    for (let i = 0; i <= n; i++) {
+      const x = xa + ((xb - xa) * i) / n; xs.push(x);
+      curves.forEach((c, j) => { let v = NaN; try { v = c.f(x); } catch { /* undefined */ } ys[j].push(Number.isFinite(v) && Math.abs(v) < 1e300 ? v : NaN); });
+    }
+    data = { x: xs, ys };
+    // automatic y range from the middle of the values
+    const all = ys.flat().filter(Number.isFinite).sort((p, q2) => p - q2);
+    let lo = 0, hi = 1;
+    if (all.length) { lo = all[Math.floor(all.length * 0.02)]; hi = all[Math.min(all.length - 1, Math.floor(all.length * 0.98))]; }
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.12;
+    view = { ya: Number.isFinite(ya) ? ya : lo - pad, yb: Number.isFinite(yb) ? yb : hi + pad };
+    if (!(view.yb > view.ya)) view = { ya: view.ya - 1, yb: view.ya + 1 };
+    // special points
+    poles = (fn.poles ? fn.poles(xa, xb, P) : []).filter((v) => v >= xa && v <= xb);
+    zeros = ys.map((y) => findZeros(xs, y, curves[ys.indexOf(y)]));
+    bad = [];
+    const first = ys[0]; let s = -1;
+    for (let i = 0; i < first.length; i++) {
+      const isBad = ys.every((y) => !Number.isFinite(y[i]));
+      if (isBad && s < 0) s = i; if (!isBad && s >= 0) { bad.push([xs[Math.max(0, s - 1)], xs[i]]); s = -1; }
+    }
+    if (s >= 0) bad.push([xs[Math.max(0, s - 1)], xs[xs.length - 1]]);
+    q('.sf-leg').replaceChildren(...curves.map((c, j) => { const sp = document.createElement('span'); sp.innerHTML = '<i class="sf-sw"></i>'; (sp.firstChild as HTMLElement).style.background = COL(pagePalette())[j % 3]; sp.append(c.name); return sp; }));
+    points(); values(); table(); draw();
+  }
+  function findZeros(xs: number[], ys: number[], c: Curve): number[] {
+    const out: number[] = [];
+    for (let i = 0; i + 1 < xs.length && out.length < 40; i++) {
+      const y0 = ys[i], y1 = ys[i + 1];
+      if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
+      if (y0 === 0) { out.push(xs[i]); continue; }
+      if (y0 * y1 < 0) {
+        let lo = xs[i], hi = xs[i + 1], flo = y0;
+        for (let k = 0; k < 70; k++) { const m = (lo + hi) / 2, fm = c.f(m); if (fm * flo <= 0) hi = m; else { lo = m; flo = fm; } }
+        const r = (lo + hi) / 2, fr = Math.abs(c.f(r));
+        const scale = Math.max(Math.abs(y0), Math.abs(y1));
+        if (fr < scale * 1e-3 || fr < 1e-6) out.push(r); // a pole flips the sign too, but |f| stays huge there
+      }
+    }
+    return out;
+  }
+  function points() {
+    const parts: string[] = [];
+    curves.forEach((c, j) => { if (zeros[j].length) parts.push(`${c.name} is zero at x ≈ ${zeros[j].slice(0, 12).map((z) => fmt(z, 8)).join(', ')}${zeros[j].length > 12 ? ', …' : ''}.`); else parts.push(`${c.name} has no zero in this range.`); });
+    if (poles.length) parts.push(`Poles (blow-ups) at x = ${poles.slice(0, 14).map((v) => fmt(v)).join(', ')}${poles.length > 14 ? ', …' : ''}.`);
+    if (bad.length) parts.push(`Not defined for x in ${bad.slice(0, 4).map(([a, b]) => `(${fmt(a, 4)}, ${fmt(b, 4)})`).join(' and ')}.`);
+    if (fn.zerosKnown === 'zeta') { const z = S.zetaZeros(Math.max(0.5, xa), Math.min(xb, 120), 0.2); if (z.length) parts.push(`Zeros of Z(t), that is non-trivial zeros of ζ at height t: ${z.slice(0, 10).map((v) => fmt(v, 9)).join(', ')}${z.length > 10 ? ', …' : ''}.`); }
+    q('.sf-pts').textContent = parts.join(' ');
+  }
+  function values() {
+    const x = num(q<HTMLInputElement>('.sf-at').value);
+    const box = q('.sf-vals');
+    if (!Number.isFinite(x)) { box.textContent = 'Type a number for x.'; return; }
+    box.replaceChildren(...curves.map((c) => {
+      let v = NaN; try { v = c.f(x); } catch { /* undefined */ }
+      const d = document.createElement('div'); d.className = 'sf-val';
+      const ok = Number.isFinite(v);
+      const txt = ok ? v.toPrecision(12) : '';
+      d.innerHTML = '<span></span><code></code><button type="button" class="btn secondary small">Copy</button>';
+      d.querySelector('span')!.textContent = c.name.replace(/\(x\)/, '') + ' at x = ' + fmt(x, 8) + ':';
+      d.querySelector('code')!.textContent = ok ? txt : v === Infinity || v === -Infinity ? 'infinite here (a pole)' : 'not defined at this x';
+      const btn = d.querySelector('button') as HTMLButtonElement; btn.disabled = !ok;
+      btn.addEventListener('click', async () => { try { await navigator.clipboard.writeText(txt); btn.textContent = 'Copied'; } catch { btn.textContent = 'Select the number'; } setTimeout(() => (btn.textContent = 'Copy'), 1500); });
+      return d;
+    }));
+  }
+  function table() {
+    const t = q<HTMLTableElement>('.sf-tbl');
+    t.innerHTML = '<thead><tr><th>x</th>' + curves.map((c) => `<th>${c.name}</th>`).join('') + '</tr></thead><tbody></tbody>';
+    const rows: HTMLElement[] = [];
+    for (let i = 0; i <= 10; i++) {
+      const x = xa + ((xb - xa) * i) / 10;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${fmt(x, 6)}</td>` + curves.map((c) => { let v = NaN; try { v = c.f(x); } catch { /* undefined */ } return `<td>${Number.isFinite(v) ? fmt(v, 9) : v === Infinity ? '∞ (pole)' : v === -Infinity ? '−∞ (pole)' : 'not defined'}</td>`; }).join('');
+      rows.push(tr);
+    }
+    t.tBodies[0].replaceChildren(...rows);
+  }
+
+  // ---------- Drawing ----------
+  const sx = (x: number, w: number) => ((x - xa) / (xb - xa)) * w;
+  const sy = (y: number, h: number) => h - ((y - view.ya) / (view.yb - view.ya)) * h;
+  function drawInto(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, extras = true) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const xt = niceTicks(xa, xb, Math.max(4, Math.round(w / 80))), yt = niceTicks(view.ya, view.yb, Math.max(4, Math.round(h / 60)));
+    const xs = xt.length > 1 ? xt[1] - xt[0] : 1, ys = yt.length > 1 ? yt[1] - yt[0] : 1;
+    ctx.fillStyle = pal.grid;
+    for (const [a, b] of bad) { ctx.fillStyle = pal.red ? '#1c0000' : pal.bg === '#ffffff' ? '#e8e8e8' : '#2a2a2a'; ctx.fillRect(sx(a, w), 0, Math.max(2, sx(b, w) - sx(a, w)), h); }
+    ctx.lineWidth = 1; ctx.strokeStyle = pal.grid;
+    ctx.beginPath(); for (const v of xt) { ctx.moveTo(sx(v, w), 0); ctx.lineTo(sx(v, w), h); } for (const v of yt) { ctx.moveTo(0, sy(v, h)); ctx.lineTo(w, sy(v, h)); } ctx.stroke();
+    const ax = Math.min(w - 1, Math.max(0, sx(0, w))), ay = Math.min(h - 1, Math.max(0, sy(0, h)));
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; ctx.beginPath();
+    if (xa <= 0 && xb >= 0) { ctx.moveTo(ax, 0); ctx.lineTo(ax, h); }
+    if (view.ya <= 0 && view.yb >= 0) { ctx.moveTo(0, ay); ctx.lineTo(w, ay); }
+    ctx.stroke();
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+    const ly = Math.min(h - 16, Math.max(3, ay + 4));
+    for (const v of xt) { if (Math.abs(v) < xs * 1e-6) continue; const x = sx(v, w); if (x < 14 || x > w - 14) continue; ctx.fillText(tickLabel(v, xs), x, ly); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+    for (const v of yt) { if (Math.abs(v) < ys * 1e-6) continue; const y = sy(v, h); if (y < 10 || y > h - 10) continue; const t = tickLabel(v, ys); ctx.strokeStyle = pal.bg; ctx.strokeText(t, 4, y); ctx.fillText(t, 4, y); }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.4;
+    for (const p of poles) { ctx.beginPath(); ctx.moveTo(sx(p, w), 0); ctx.lineTo(sx(p, w), h); ctx.stroke(); }
+    ctx.setLineDash([]);
+    const col = COL(pal), span = view.yb - view.ya;
+    curves.forEach((c, j) => {
+      const y = data.ys[j]; ctx.strokeStyle = col[j % 3]; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();
+      let pen = false;
+      for (let i = 0; i < data.x.length; i++) {
+        const v = y[i];
+        if (!Number.isFinite(v)) { pen = false; continue; }
+        const px = sx(data.x[i], w), py = Math.max(-5000, Math.min(h + 5000, sy(v, h)));
+        if (pen && Number.isFinite(y[i - 1]) && y[i - 1] * v < 0 && Math.abs(v - y[i - 1]) > span * 1.2) pen = false; // jump across a pole
+        if (pen) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+        pen = true;
+      }
+      ctx.stroke();
+      ctx.fillStyle = pal.bg; ctx.lineWidth = 1.8;
+      for (const z of zeros[j]) { const x = sx(z, w), yy = sy(0, h); if (yy < 0 || yy > h) continue; ctx.beginPath(); ctx.arc(x, yy, 4, 0, 7); ctx.fill(); ctx.stroke(); }
+    });
+    if (extras && probe != null) {
+      const x = sx(probe, w);
+      ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); ctx.setLineDash([]);
+      curves.forEach((c, j) => { let v = NaN; try { v = c.f(probe!); } catch { /* none */ } if (Number.isFinite(v)) { ctx.beginPath(); ctx.arc(x, sy(v, h), 5, 0, 7); ctx.fillStyle = col[j % 3]; ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.stroke(); } });
+    }
+    ctx.restore();
+  }
+  function paint() {
+    W = Math.max(260, Math.round(cv.clientWidth || cv.parentElement!.clientWidth || 600)); H = Math.round(W * 0.7);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W} / ${H}`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawInto(ctx, W, H, pagePalette());
+    cv.setAttribute('aria-label', `Graph of ${curves.map((c) => c.name).join(' and ')} for x from ${fmt(xa)} to ${fmt(xb)}`);
+  }
+  const draw = () => requestAnimationFrame(paint);
+  function readProbe(e: PointerEvent | MouseEvent) {
+    const r = cv.getBoundingClientRect(); probe = xa + ((e.clientX - r.left) / r.width) * (xb - xa);
+    q('.sf-trace').textContent = curves.map((c) => { let v = NaN; try { v = c.f(probe!); } catch { /* none */ } return `${c.name.replace('(x)', '')}(${fmt(probe!, 5)}) = ${Number.isFinite(v) ? fmt(v, 8) : 'not defined'}`; }).join('   ');
+    draw();
+  }
+  cv.addEventListener('pointerdown', readProbe); cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) readProbe(e); });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(), f = Math.exp(Math.max(-1, Math.min(1, e.deltaY * 0.002))), c = xa + ((e.clientX - r.left) / r.width) * (xb - xa); xa = c - (c - xa) * f; xb = c + (xb - c) * f; recompute(); }, { passive: false });
+
+  // ---------- Controls ----------
+  sel.addEventListener('change', () => setFunction(sel.value));
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset.k) { const v = Number(t.value.replace(',', '.')); if (!Number.isFinite(v)) return; P[t.dataset.k] = v; root.querySelectorAll<HTMLInputElement>(`[data-k="${t.dataset.k}"]`).forEach((o) => { if (o !== t) o.value = String(v); }); recompute(); return; }
+    if (t.classList.contains('sf-a') || t.classList.contains('sf-b')) { const a = num(q<HTMLInputElement>('.sf-a').value), b = num(q<HTMLInputElement>('.sf-b').value); if (Number.isFinite(a) && Number.isFinite(b) && b > a) { xa = a; xb = b; recompute(); } else showErr('The range must have x from smaller than x to, with ordinary numbers.'); return; }
+    if (t.classList.contains('sf-ya') || t.classList.contains('sf-yb')) { ya = num(q<HTMLInputElement>('.sf-ya').value); yb = num(q<HTMLInputElement>('.sf-yb').value); if (Number.isFinite(ya) && Number.isFinite(yb) && yb <= ya) { showErr('y from must be smaller than y to.'); return; } recompute(); return; }
+    if (t.classList.contains('sf-at')) values();
+  });
+  q('.sf-zin').addEventListener('click', () => { const c = (xa + xb) / 2, h = (xb - xa) / 2 * 0.6; xa = c - h; xb = c + h; recompute(); });
+  q('.sf-zout').addEventListener('click', () => { const c = (xa + xb) / 2, h = (xb - xa) / 2 / 0.6; xa = c - h; xb = c + h; recompute(); });
+  q('.sf-auto').addEventListener('click', () => { xa = fn.range[0]; xb = fn.range[1]; ya = NaN; yb = NaN; q<HTMLInputElement>('.sf-ya').value = ''; q<HTMLInputElement>('.sf-yb').value = ''; recompute(); });
+  q('.sf-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), w = 1200, h = 840; c.width = w; c.height = h + 70;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.save(); x.translate(0, 70); drawInto(x, w, h, LIGHT, false); x.restore();
+    x.fillStyle = '#000'; x.font = '600 30px system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(`${fn.name}${(fn.params ?? []).map((p) => `, ${p.k} = ${P[p.k]}`).join('')}   (fibub.com)`, 14, 36);
+    c.toBlob((b) => { if (b) save(b, `${fn.id}.png`, 'image/png'); });
+  });
+  q('.sf-csv').addEventListener('click', () => {
+    const rows: (string | number)[][] = [['x', ...curves.map((c) => c.name)]];
+    for (let i = 0; i < data.x.length; i += 2) rows.push([+data.x[i].toPrecision(12), ...data.ys.map((y) => (Number.isFinite(y[i]) ? +y[i].toPrecision(12) : ''))]);
+    save(new Blob([csv(rows)], { type: 'text/csv' }), `${fn.id}.csv`, 'text/csv');
+  });
+  new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== W) draw(); }).observe(cv);
+  new MutationObserver(() => { q('.sf-leg').replaceChildren(...curves.map((c, j) => { const sp = document.createElement('span'); sp.innerHTML = '<i class="sf-sw"></i>'; (sp.firstChild as HTMLElement).style.background = COL(pagePalette())[j % 3]; sp.append(c.name); return sp; })); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  setFunction('besselj');
+</script>

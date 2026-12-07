@@ -1,0 +1,77 @@
+---
+// #T1146 Protect PDF
+---
+<div class="tool-ui pr">
+  <label class="pr-drop">Choose a PDF <input class="pr-file" type="file" accept="application/pdf,.pdf" /></label>
+  <p class="pr-file-say" aria-live="polite">No file chosen yet. Your PDF never leaves this device.</p>
+  <div class="pr-form">
+    <label>Password to open the file
+      <input class="pr-user" type="password" autocomplete="new-password" placeholder="Needed to read the PDF" /></label>
+    <label class="pr-show"><input class="pr-see" type="checkbox" /> Show the passwords as I type</label>
+    <p class="pr-hint">Anyone who does not know this cannot open the PDF at all. We cannot recover it for you, so keep a copy somewhere safe.</p>
+    <details class="pr-more">
+      <summary>Limits on printing and copying (optional)</summary>
+      <label>Owner password
+        <input class="pr-owner" type="password" autocomplete="new-password" placeholder="Leave blank to use the same one" /></label>
+      <p class="pr-hint">The owner password is the one that is allowed to change the limits below. Most PDF apps respect these limits, but a determined person can get around them. Only the password to open the file really keeps a PDF private.</p>
+      <label class="pr-ck"><input class="pr-p" data-p="print" type="checkbox" checked /> Allow printing</label>
+      <label class="pr-ck"><input class="pr-p" data-p="copy" type="checkbox" checked /> Allow copying text and pictures</label>
+      <label class="pr-ck"><input class="pr-p" data-p="edit" type="checkbox" checked /> Allow editing the contents</label>
+      <label class="pr-ck"><input class="pr-p" data-p="annotate" type="checkbox" checked /> Allow comments and notes</label>
+      <label class="pr-ck"><input class="pr-p" data-p="forms" type="checkbox" checked /> Allow filling in form fields</label>
+      <label class="pr-ck"><input class="pr-p" data-p="assemble" type="checkbox" checked /> Allow adding, removing and turning pages</label>
+    </details>
+  </div>
+  <p class="pr-strength" aria-live="polite"></p>
+  <button class="btn pr-go" type="button" disabled>Lock the PDF and download</button>
+  <p class="pr-msg" role="status" aria-live="polite"></p>
+  <p class="pr-hint">The file is locked with AES-256 encryption (the strongest standard PDF method, from PDF 2.0). Older PDF apps from before 2017 may not open it. fibub does not remove passwords from PDFs.</p>
+</div>
+
+<style is:inline>
+  .pr { display: grid; gap: .75rem; }
+  .pr-drop { display: grid; gap: .4rem; padding: 1rem; border: 2px dashed var(--line); border-radius: var(--radius); font-weight: 600; }
+  .pr-form { display: grid; gap: .6rem; }
+  .pr-form label, .pr-more label { display: grid; gap: .25rem; font-weight: 600; }
+  .pr .pr-ck, .pr .pr-show { display: flex; gap: .5rem; align-items: center; font-weight: 400; min-height: 44px; }
+  .pr input[type=password] { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .pr-more summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; min-height: 44px; display: flex; align-items: center; }
+  .pr-hint, .pr-msg, .pr-strength, .pr-file-say { margin: 0; font-size: 15px; }
+  .pr-msg.err { color: var(--warn); }
+</style>
+
+<script>
+  import { protectPdf, ALL_PERMS, type Perms } from '../../lib/docs/pdfprotect';
+  import { download } from '../../lib/docs/pdfpages';
+  const root = document.querySelector('.pr') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const user = $<HTMLInputElement>('.pr-user'), owner = $<HTMLInputElement>('.pr-owner'), go = $<HTMLButtonElement>('.pr-go'), msg = $<HTMLElement>('.pr-msg');
+  let file: File | null = null;
+  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('err', err); };
+  function strength() {
+    const p = user.value, el = $('.pr-strength');
+    if (!p) { el.textContent = ''; return; }
+    const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(p)).length;
+    el.textContent = p.length < 8 ? 'Short: at least 8 characters is better.' : p.length >= 12 || kinds >= 3 ? 'Good: long enough to be hard to guess.' : 'Fair: add a few more characters or a number.';
+  }
+  const ready = () => { go.disabled = !file || !(user.value || owner.value); };
+  $('.pr-file').addEventListener('change', (e) => {
+    const i = e.target as HTMLInputElement; file = i.files?.[0] || null; i.value = '';
+    $('.pr-file-say').textContent = file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : 'No file chosen yet. Your PDF never leaves this device.';
+    say(''); ready();
+  });
+  user.addEventListener('input', () => { strength(); ready(); }); owner.addEventListener('input', ready);
+  $('.pr-see').addEventListener('change', (e) => { const t = (e.target as HTMLInputElement).checked ? 'text' : 'password'; user.type = t; owner.type = t; });
+  go.addEventListener('click', async () => {
+    if (!file) return;
+    const perms: Perms = { ...ALL_PERMS };
+    root.querySelectorAll<HTMLInputElement>('.pr-p').forEach((c) => { (perms as any)[c.dataset.p!] = c.checked; });
+    go.disabled = true; say('Locking the file...');
+    try {
+      const out = await protectPdf(new Uint8Array(await file.arrayBuffer()), { userPassword: user.value, ownerPassword: owner.value, perms });
+      download(out, file.name.replace(/\.pdf$/i, '') + '-locked.pdf');
+      say(`Done. ${file.name.replace(/\.pdf$/i, '')}-locked.pdf needs the password to open. Keep the password safe: it cannot be recovered.`);
+    } catch (e) { say((e as Error).message || 'Something went wrong while locking the file.', true); }
+    ready();
+  });
+</script>

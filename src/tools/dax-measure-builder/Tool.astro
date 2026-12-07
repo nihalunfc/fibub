@@ -1,0 +1,94 @@
+---
+// #T1098 DAX measure builder
+import { KINDS } from '../../lib/web/daxbuild';
+---
+<div class="tool-ui dx">
+  <section class="panel">
+    <div class="dx-kinds" role="group" aria-label="Choose a measure">
+      {KINDS.map((k, i) => <button type="button" class={'dx-kind' + (i === 2 ? ' on' : '')} data-id={k.id}>{k.label}</button>)}
+    </div>
+    <p class="dx-blurb"></p>
+    <div class="dx-grid">
+      <label data-show="new">Name for the new measure<input data-k="name" type="text" value="Sales YoY %" spellcheck="false" autocomplete="off" /></label>
+      <label>Base measure name<input data-k="base" type="text" value="Total Sales" spellcheck="false" autocomplete="off" /><small>The measure everything builds on.</small></label>
+      <label>Fact table<input data-k="fact" type="text" value="Sales" spellcheck="false" autocomplete="off" /><small>The table with your numbers.</small></label>
+      <label>Column<input data-k="col" type="text" value="Amount" spellcheck="false" autocomplete="off" /></label>
+      <label>How to combine it<select data-k="agg"><option value="SUM">Add up (SUM)</option><option value="AVERAGE">Average</option><option value="COUNT">Count numbers</option><option value="DISTINCTCOUNT">Count different values</option><option value="ROWS">Count rows of the table</option></select></label>
+      <label data-show="date">Date table<input data-k="dateTable" type="text" value="Date" spellcheck="false" autocomplete="off" /></label>
+      <label data-show="date">Date column<input data-k="dateCol" type="text" value="Date" spellcheck="false" autocomplete="off" /></label>
+      <label data-show="cat">Category table<input data-k="catTable" type="text" value="Product" spellcheck="false" autocomplete="off" /></label>
+      <label data-show="cat">Category column<input data-k="catCol" type="text" value="Category" spellcheck="false" autocomplete="off" /></label>
+      <label data-show="win">Window length<input data-k="n" type="number" min="1" step="1" value="7" inputmode="numeric" /></label>
+      <label data-show="win">Window unit<select data-k="unit"><option value="DAY">Days</option><option value="MONTH">Months</option></select></label>
+      <label data-show="rank">Rank order<select data-k="desc"><option value="1">Biggest is 1</option><option value="0">Smallest is 1</option></select></label>
+      <label data-show="sel">Share of<select data-k="selected"><option value="0">The grand total</option><option value="1">What the visual shows (ALLSELECTED)</option></select></label>
+      <label class="dx-chk" data-show="new"><input data-k="withBase" type="checkbox" checked /> Include the base measure in the code</label>
+    </div>
+    <p class="dx-note">Type the names exactly as they appear in Power BI's Fields pane. Names with spaces are quoted for you.</p>
+  </section>
+  <section class="panel">
+    <h2>Your DAX</h2>
+    <p class="dx-problems" role="status" aria-live="polite"></p>
+    <pre class="dx-code" tabindex="0"></pre>
+    <button class="btn dx-copy" type="button">Copy DAX</button>
+    <p class="dx-plain"></p>
+    <h3>Each part explained</h3>
+    <ul class="dx-steps"></ul>
+    <p class="dx-note">Paste into Power BI Desktop: Home, New measure. Mark your date table (Table tools, Mark as date table) so the time functions work. Format percent measures as Percentage.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .dx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 32px; }
+  .dx h2 { font-size: 19px; margin: 0 0 8px; } .dx h3 { font-size: 16px; margin: 16px 0 6px; }
+  .dx-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dx-kind { font: inherit; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dx-kind.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+  .dx-blurb, .dx-note { color: var(--muted); font-size: 14px; }
+  .dx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+  .dx-grid label { display: grid; gap: 4px; font-weight: 600; min-width: 0; align-content: start; }
+  .dx-grid small { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .dx-grid [hidden] { display: none; }
+  .dx input[type=text], .dx input[type=number], .dx select { font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; min-width: 0; }
+  .dx-chk { display: flex !important; align-items: center; gap: 8px; min-height: 44px; }
+  .dx-chk input { width: 20px; height: 20px; }
+  .dx-code { margin: 8px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow-x: auto; font-size: 14px; max-width: 100%; box-sizing: border-box; white-space: pre; }
+  .dx-copy { min-height: 44px; }
+  .dx-problems { color: #b00020; margin: 0; } .dx-problems:empty { display: none; }
+  .dx-steps { padding-left: 20px; display: grid; gap: 6px; font-size: 15px; } .dx-steps code { word-break: break-all; }
+</style>
+
+<script>
+  import { KINDS, buildDax, type DaxIn, type Kind } from '../../lib/web/daxbuild';
+  const root = document.querySelector('.dx') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const names: Record<Kind, string> = { base: 'Total Sales', sply: 'Sales Last Year', yoy: 'Sales YoY %', running: 'Sales Running Total', pct: 'Sales % of Total', moving: 'Sales 7-Day Average', rank: 'Sales Rank' };
+  let kind: Kind = 'yoy';
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function update() {
+    const k = KINDS.find((x) => x.id === kind)!;
+    $('.dx-blurb').textContent = k.blurb;
+    const show = (n: string, on: boolean) => root.querySelectorAll<HTMLElement>(`[data-show="${n}"]`).forEach((e) => (e.hidden = !on));
+    for (const n of ['date', 'cat', 'win', 'rank', 'sel']) show(n, k.needs.includes(n as never));
+    show('new', kind !== 'base');
+    (el('base').parentElement as HTMLElement).querySelector('small')!.textContent = kind === 'base' ? 'The name of the measure you are making.' : 'The measure everything builds on.';
+    const i: DaxIn = { kind, fact: el('fact').value, col: el('col').value, agg: el('agg').value, base: el('base').value, dateTable: el('dateTable').value, dateCol: el('dateCol').value, catTable: el('catTable').value, catCol: el('catCol').value, n: Number(el('n').value), unit: el('unit').value, desc: el('desc').value === '1', selected: el('selected').value === '1', withBase: el('withBase').checked, name: el('name').value };
+    const o = buildDax(i);
+    $('.dx-problems').textContent = o.problems.join(' ');
+    $('.dx-code').textContent = o.code;
+    $('.dx-plain').textContent = o.plain;
+    $('.dx-steps').innerHTML = o.steps.map((s) => `<li><code>${esc(s.part)}</code>: ${esc(s.meaning)}</li>`).join('');
+  }
+  root.addEventListener('input', update); root.addEventListener('change', update);
+  root.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement; const kb = t.closest('.dx-kind') as HTMLElement | null;
+    if (kb) { kind = kb.dataset.id as Kind; root.querySelectorAll('.dx-kind').forEach((x) => x.classList.toggle('on', x === kb)); el('name').value = names[kind]; update(); return; }
+    if (t.closest('.dx-copy')) {
+      const b = $('.dx-copy'); const txt = $('.dx-code').textContent || '';
+      try { await navigator.clipboard.writeText(txt); } catch { const r = document.createRange(); r.selectNodeContents($('.dx-code')); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); document.execCommand('copy'); }
+      b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy DAX'), 1500);
+    }
+  });
+  update();
+</script>

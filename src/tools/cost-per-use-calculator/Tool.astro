@@ -1,0 +1,116 @@
+---
+// #T1173 Cost per use
+---
+<div class="tool-ui cu">
+  <section class="panel">
+    <div class="cu-cols">
+    <div class="cu-col">
+      <h3>Item A</h3>
+      <label>Name <input data-k="an" maxlength="40" value="Cheap boots" /></label>
+      <label>Price <input data-k="ap" inputmode="decimal" value="60" /></label>
+      <label>Times you use it <input data-k="au" inputmode="decimal" value="2" /></label>
+      <label>...per <select data-k="aw"><option value="52" selected>week</option><option value="12">month</option><option value="1">year</option></select></label>
+      <label>Years you will keep it <input data-k="ay" inputmode="decimal" value="1" /></label>
+      <label>Resale value at the end <input data-k="ar" inputmode="decimal" value="0" /></label>
+      <label>Upkeep a year (repairs, cleaning) <input data-k="ak" inputmode="decimal" value="0" /></label>
+    </div>
+    <div class="cu-col">
+      <h3>Item B</h3>
+      <label>Name <input data-k="bn" maxlength="40" value="Quality boots" /></label>
+      <label>Price <input data-k="bp" inputmode="decimal" value="220" /></label>
+      <label>Times you use it <input data-k="bu" inputmode="decimal" value="2" /></label>
+      <label>...per <select data-k="bw"><option value="52" selected>week</option><option value="12">month</option><option value="1">year</option></select></label>
+      <label>Years you will keep it <input data-k="by" inputmode="decimal" value="5" /></label>
+      <label>Resale value at the end <input data-k="br" inputmode="decimal" value="40" /></label>
+      <label>Upkeep a year (repairs, cleaning) <input data-k="bk" inputmode="decimal" value="10" /></label>
+    </div>
+    </div>
+    <p class="q-small">Compare two items, or clear item B's price to look at one. Money amounts can be in any currency.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="q-big cu-big"></p>
+    <p class="q-say cu-say"></p>
+    <div class="q-wrap"><table class="cu-t"><thead><tr><th></th><th class="cu-na">A</th><th class="cu-nb">B</th></tr></thead><tbody></tbody></table></div>
+    <p class="cu-cmp"></p>
+  </section>
+  <div class="q-btns"><button type="button" class="q-main cu-copy">Copy result</button><button type="button" class="cu-reset">Reset</button></div>
+  <p class="q-fine">Cost per use = (price + upkeep over the years − resale value) ÷ total uses. It ignores interest and inflation, and cannot value comfort or quality, so treat it as one input to the decision. Nothing you type leaves this page.</p>
+</div>
+
+
+<style is:inline>
+  .cu { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cu .panel { padding: 16px; }
+  .cu h3 { font-size: 16px; margin: 0 0 10px; }
+  .cu .q-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .cu label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cu input, .cu select, .cu textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .cu input:focus, .cu select:focus, .cu textarea:focus { border-color: var(--accent); outline: none; }
+  .cu .q-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cu button, .cu .q-file { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cu button.q-main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .cu .q-big { font-size: 24px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .cu .q-say, .cu .q-small { color: var(--muted); font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
+  .cu .q-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .cu p { margin: 4px 0; overflow-wrap: anywhere; }
+  .cu .q-wrap { overflow-x: auto; }
+  .cu table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cu th, .cu td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .cu tr.q-best td { font-weight: 700; background: var(--accent-soft); }
+  .cu details summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .cu .q-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .cu .q-ck input { width: auto; }
+
+.cu .cu-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 18px; }
+.cu .cu-col { display: grid; gap: 10px; align-content: start; }
+.cu .cu-t td:first-child { color: var(--muted); }
+</style>
+
+<script>
+  import { fmt, fmtN, num, copyText } from '../../lib/money/quick';
+  const root = document.querySelector('.cu') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const cpu = (v: number) => (Math.abs(v) < 1 ? fmt(v, 3) : fmt(v, 2));
+  let copy = '';
+  type R = { name: string; total: number; uses: number; per: number; perYear: number; perMonth: number };
+  const read = (k: 'a' | 'b'): R | string | null => {
+    const name = el(k + 'n').value.trim() || (k === 'a' ? 'Item A' : 'Item B');
+    if (k === 'b' && el('bp').value.trim() === '') return null;
+    const p = num(el(k + 'p').value), u = num(el(k + 'u').value), w = Number(el(k + 'w').value), y = num(el(k + 'y').value);
+    const r = el(k + 'r').value.trim() === '' ? 0 : num(el(k + 'r').value), up = el(k + 'k').value.trim() === '' ? 0 : num(el(k + 'k').value);
+    const who = name;
+    if (!Number.isFinite(p) || p < 0) return `${who}: type a price of 0 or more.`;
+    if (!(u > 0)) return `${who}: type how many times you use it (more than 0).`;
+    if (!(y > 0)) return `${who}: type the years you will keep it (more than 0).`;
+    if (!Number.isFinite(r) || r < 0 || !Number.isFinite(up) || up < 0) return `${who}: resale value and upkeep must be 0 or more.`;
+    if (r > p) return `${who}: the resale value cannot be more than the price.`;
+    const uses = u * w * y, total = p + up * y - r;
+    return { name, total, uses, per: total / uses, perYear: total / y, perMonth: total / y / 12 };
+  };
+  const calc = () => {
+    const a = read('a'), b = read('b');
+    const tb = q('cu-t').querySelector('tbody') as HTMLElement; tb.innerHTML = '';
+    const bad = typeof a === 'string' ? a : typeof b === 'string' ? b : a === null ? 'Type item A.' : '';
+    if (bad) { q('cu-big').textContent = ''; q('cu-say').textContent = bad; q('cu-cmp').textContent = ''; copy = ''; return; }
+    const A = a as R, B = b as R | null;
+    q('cu-na').textContent = A.name; q('cu-nb').textContent = B ? B.name : ''; (q('cu-nb') as HTMLElement).style.display = B ? '' : 'none';
+    const rows: [string, (r: R) => string][] = [['Total cost of owning', (r) => fmt(r.total)], ['Number of uses', (r) => fmtN(r.uses, 0)], ['Cost per use', (r) => cpu(r.per)], ['Cost per year', (r) => fmt(r.perYear)], ['Cost per month', (r) => fmt(r.perMonth)]];
+    for (const [l, f] of rows) { const tr = document.createElement('tr'); for (const x of B ? [l, f(A), f(B)] : [l, f(A)]) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } tb.append(tr); }
+    q('cu-big').textContent = `${A.name}: ${cpu(A.per)} a use` + (B ? `, ${B.name}: ${cpu(B.per)} a use` : '');
+    q('cu-say').textContent = `${A.name} costs ${fmt(A.total)} over ${fmtN(A.uses, 0)} uses.`;
+    let cmp = '';
+    if (B) {
+      const d = A.per - B.per;
+      cmp = Math.abs(d) < 0.0005 ? 'Both cost the same per use.' : d > 0 ? `${B.name} is cheaper per use, by ${cpu(d)} a use (${fmtN(d / A.per * 100, 0)}% less).` : `${A.name} is cheaper per use, by ${cpu(-d)} a use (${fmtN(-d / B.per * 100, 0)}% less).`;
+      if (B.total > A.total && B.per < A.per) cmp += ` ${B.name} costs ${fmt(B.total - A.total)} more in total but spreads over more uses.`;
+      else if (A.total > B.total && A.per < B.per) cmp += ` ${A.name} costs ${fmt(A.total - B.total)} more in total but spreads over more uses.`;
+    }
+    q('cu-cmp').textContent = cmp;
+    copy = `${q('cu-big').textContent}. ${q('cu-say').textContent} ${cmp}`;
+  };
+  calc(); root.addEventListener('input', calc); root.addEventListener('change', calc);
+  q('cu-copy').addEventListener('click', (e) => { if (copy) copyText(copy, e.currentTarget as HTMLElement); });
+  q('cu-reset').addEventListener('click', () => { const d: Record<string, string> = { an: 'Cheap boots', ap: '60', au: '2', aw: '52', ay: '1', ar: '0', ak: '0', bn: 'Quality boots', bp: '220', bu: '2', bw: '52', by: '5', br: '40', bk: '10' }; for (const k in d) el(k).value = d[k]; calc(); });
+
+</script>

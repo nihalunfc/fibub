@@ -1,0 +1,128 @@
+---
+// #T1246 Exam countdown and revision planner.
+---
+<div class="tool-ui ex">
+  <section class="panel">
+    <h2>Your exams</h2>
+    <label class="ex-today">Today <input type="date" data-k="today" /></label>
+    <div class="ex-rows"></div>
+    <p><button type="button" class="btn secondary ex-add">Add exam</button></p>
+  </section>
+  <section class="panel">
+    <h2>When you can study</h2>
+    <div class="ex-grid">
+      <label>Sessions per day <input data-k="per" inputmode="numeric" value="2" /></label>
+      <label>Session length <select data-k="len"><option value="0.5">30 minutes</option><option value="1" selected>1 hour</option><option value="1.5">1.5 hours</option><option value="2">2 hours</option></select></label>
+      <label>First session at <input type="time" data-k="at" value="17:00" /></label>
+    </div>
+    <fieldset class="ex-rest"><legend>Rest days (no revision)</legend></fieldset>
+  </section>
+  <section class="panel ex-res" aria-live="polite">
+    <h2>Days left</h2>
+    <ul class="ex-left"></ul>
+    <h2>Revision timetable</h2>
+    <p class="ex-sum"></p>
+    <div class="ex-wrap"><table class="ex-tbl"><thead><tr><th>Date</th><th>Sessions</th></tr></thead><tbody></tbody></table></div>
+    <p class="ex-actions"><button type="button" class="btn ex-ics">Download .ics</button> <button type="button" class="btn secondary ex-print">Print</button> <button type="button" class="btn secondary ex-copy">Copy result</button></p>
+  </section>
+  <section class="panel">
+    <label class="ex-chk"><input type="checkbox" class="ex-keep" /> Remember my exams on this device</label>
+    <p class="ex-help">Off to start with. When ticked, your exams and settings are kept in this browser only and are never sent anywhere. <button type="button" class="ex-link ex-clear">Clear saved exams</button></p>
+  </section>
+  <p class="ex-help">Revision stops the day before each exam. Check your own exam timetable with your school or board.</p>
+</div>
+
+<style is:inline>
+  .ex { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .ex > * { min-width: 0; }
+  .ex h2 { margin: 0 0 8px; font-size: 18px; } .ex .ex-res h2:nth-of-type(2) { margin-top: 18px; }
+  .ex .panel { padding: 16px; }
+  .ex label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ex input, .ex select, .ex textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ex input:focus, .ex select:focus, .ex textarea:focus { border-color: var(--accent); outline: none; }
+  .ex-today { max-width: 220px; margin-bottom: 12px; }
+  .ex-row { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 8px; align-items: end; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .ex-row .ex-t { grid-column: 1 / -1; }
+  .ex-x { min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; font-size: 18px; cursor: pointer; }
+  .ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-bottom: 12px; }
+  .ex-rest { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; } .ex-rest legend { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .ex-rest label { display: inline-flex; grid-template-columns: none; align-items: center; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-size: 15px; min-height: 44px; box-sizing: border-box; }
+  .ex-rest input { width: 20px; height: 20px; padding: 0; accent-color: var(--accent); }
+  .ex-left { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .ex-left li { display: flex; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .ex-left b { font-size: 20px; white-space: nowrap; }
+  .ex-wrap { overflow-x: auto; } .ex-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ex-tbl th, .ex-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; } .ex-tbl td:first-child { white-space: nowrap; }
+  .ex-chk { display: flex !important; align-items: center; gap: 10px; color: var(--ink) !important; font-size: 16px !important; } .ex-chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .ex-help, .ex-sum { font-size: 14px; color: var(--muted); } .ex-sum.warn { color: var(--bad, #b3261e); }
+  .ex-link { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; padding: 6px 0; }
+  @media print { .ex > .panel:not(.ex-res), .ex-actions, .ex-help { display: none; } }
+</style>
+
+<script>
+  import { plan, parseTopics, daysBetween, dayNum, toIcs, weekday } from '../../lib/exam-countdown';
+  import { save } from '../../lib/report';
+  const KEY = 'fibub-exam-countdown-v1';
+  const root = document.querySelector<HTMLElement>('.ex')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const k = (n: string) => q<HTMLInputElement>(`[data-k="${n}"]`);
+  const rowsEl = q('.ex-rows');
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const plus = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+  const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  q('.ex-rest').insertAdjacentHTML('beforeend', [1, 2, 3, 4, 5, 6, 0].map((d) => `<label><input type="checkbox" data-rest="${d}" ${d === 0 ? 'checked' : ''} /> ${WD[d]}</label>`).join(''));
+  const addRow = (name = '', date = '', topics = '') => {
+    const d = document.createElement('div'); d.className = 'ex-row';
+    d.innerHTML = `<label>Exam or subject<input data-r="n" maxlength="40" placeholder="Maths" /></label><label>Exam date<input type="date" data-r="d" /></label><button type="button" class="ex-x" aria-label="Remove this exam">×</button><label class="ex-t">Topics to revise (commas or new lines)<textarea data-r="t" rows="2"></textarea></label>`;
+    (d.querySelector('[data-r="n"]') as HTMLInputElement).value = name; (d.querySelector('[data-r="d"]') as HTMLInputElement).value = date; (d.querySelector('[data-r="t"]') as HTMLTextAreaElement).value = topics;
+    rowsEl.appendChild(d);
+  };
+  const exams = () => [...rowsEl.querySelectorAll<HTMLElement>('.ex-row')].map((r) => ({ name: (r.querySelector('[data-r="n"]') as HTMLInputElement).value.trim(), date: (r.querySelector('[data-r="d"]') as HTMLInputElement).value, topics: parseTopics((r.querySelector('[data-r="t"]') as HTMLTextAreaElement).value) }));
+  const rests = () => [...root.querySelectorAll<HTMLInputElement>('[data-rest]')].filter((c) => c.checked).map((c) => +c.dataset.rest!);
+  const nice = (s: string) => new Date(dayNum(s) * 86400000).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  let text = '', ics = '';
+  function run() {
+    const today = k('today').value, per = Math.floor(Number(k('per').value)), ex = exams();
+    const left = q('.ex-left'), sum = q('.ex-sum'), tb = q('.ex-tbl tbody'); left.innerHTML = ''; tb.innerHTML = ''; sum.className = 'ex-sum'; text = ''; ics = '';
+    if (isNaN(dayNum(today))) { sum.textContent = 'Pick today\'s date first.'; return; }
+    const lines: string[] = [];
+    ex.filter((e) => e.name || e.date).sort((a, b) => (dayNum(a.date) || 9e9) - (dayNum(b.date) || 9e9)).forEach((e) => {
+      const li = document.createElement('li'); const s = document.createElement('span'); const b = document.createElement('b');
+      if (isNaN(dayNum(e.date))) { s.textContent = `${e.name || 'Exam'}: pick a date.`; b.textContent = '-'; }
+      else { const n = daysBetween(today, e.date); s.textContent = `${e.name || 'Exam'} on ${nice(e.date)}`; b.textContent = n > 1 ? `${n} days` : n === 1 ? 'Tomorrow' : n === 0 ? 'Today' : 'Done'; lines.push(`${e.name || 'Exam'}: ${b.textContent === 'Done' ? 'already past' : b.textContent === 'Today' || b.textContent === 'Tomorrow' ? b.textContent : n + ' days left'} (${e.date})`); }
+      li.append(s, b); left.appendChild(li);
+    });
+    if (!left.children.length) left.innerHTML = '<li>Add an exam name and date to see the days left.</li>';
+    if (!(per >= 1 && per <= 12)) { sum.textContent = 'Type a number of sessions per day from 1 to 12.'; return; }
+    const r = plan(ex, today, per, rests());
+    if (!r.ex.length) { sum.textContent = 'Add an exam with a date after today to get a timetable.'; return; }
+    const byDay = new Map<string, string[]>(); r.sessions.forEach((s) => { (byDay.get(s.date) ?? byDay.set(s.date, []).get(s.date)!).push(`${s.exam}: ${s.topic}`); });
+    byDay.forEach((v, d) => { const tr = document.createElement('tr'); const a = document.createElement('td'); a.textContent = nice(d); const c = document.createElement('td'); c.textContent = v.join('; '); tr.append(a, c); tb.appendChild(tr); lines.push(`${nice(d)}: ${v.join('; ')}`); });
+    const days = byDay.size;
+    sum.textContent = `${r.sessions.length} sessions over ${days} study ${days === 1 ? 'day' : 'days'}.` + (r.unplaced.length ? ` ${r.unplaced.length} ${r.unplaced.length === 1 ? 'topic does' : 'topics do'} not fit (${r.unplaced.slice(0, 4).map((u) => u.topic).join(', ')}${r.unplaced.length > 4 ? ', ...' : ''}). Add sessions per day or remove a rest day.` : ' Every topic fits.');
+    if (r.unplaced.length) sum.classList.add('warn');
+    text = lines.join('\n');
+    ics = toIcs(ex, r.sessions, Number(k('at').value.slice(0, 2)) + Number(k('at').value.slice(3, 5)) / 60 || 17, Number(k('len').value));
+    store();
+  }
+  function store() {
+    if (!q<HTMLInputElement>('.ex-keep').checked) return;
+    localStorage.setItem(KEY, JSON.stringify({ per: k('per').value, len: k('len').value, at: k('at').value, rest: rests(), ex: exams().map((e) => ({ ...e, topics: e.topics.join(', ') })) }));
+  }
+  const defaults = () => { addRow('Maths', plus(14), 'Algebra, Geometry, Trigonometry, Statistics'); addRow('Science', plus(16), 'Cells, Forces, Chemical reactions'); };
+  k('today').value = iso(new Date());
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && Array.isArray(s.ex)) { q<HTMLInputElement>('.ex-keep').checked = true; k('per').value = s.per; k('len').value = s.len; k('at').value = s.at; root.querySelectorAll<HTMLInputElement>('[data-rest]').forEach((c) => (c.checked = s.rest.includes(+c.dataset.rest!))); s.ex.forEach((e: any) => addRow(e.name, e.date, e.topics)); }
+  } catch { /* ignore */ }
+  if (!rowsEl.children.length) defaults();
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.ex-add').addEventListener('click', () => { addRow(); run(); });
+  rowsEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.ex-x'); if (b) { b.parentElement!.remove(); run(); } });
+  q('.ex-keep').addEventListener('change', () => { if (q<HTMLInputElement>('.ex-keep').checked) store(); else localStorage.removeItem(KEY); });
+  q('.ex-clear').addEventListener('click', () => { localStorage.removeItem(KEY); q<HTMLInputElement>('.ex-keep').checked = false; rowsEl.innerHTML = ''; defaults(); run(); });
+  q('.ex-ics').addEventListener('click', () => { if (ics) save(new TextEncoder().encode(ics), 'revision-plan.ics', 'text/calendar'); });
+  q('.ex-print').addEventListener('click', () => window.print());
+  q('.ex-copy').addEventListener('click', async (e) => { if (text) { try { await navigator.clipboard.writeText(text); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  run();
+</script>

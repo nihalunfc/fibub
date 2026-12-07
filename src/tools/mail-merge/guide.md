@@ -12,7 +12,7 @@ order: 1710
 icon: table
 works: offline
 updated: 2026-11-10
-related: [invoice-maker, file-converter]
+related: [invoice-maker, file-converter, envelope-printer]
 sources:
   - "Word files are read and written as standard .docx (Office Open XML) with the fflate library. CSV follows the usual comma, semicolon or tab separated format."
 flow:

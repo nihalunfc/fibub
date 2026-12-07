@@ -12,7 +12,7 @@ order: 1716
 icon: percent
 works: offline
 updated: 2026-11-10
-related: [budget-calculator, sales-tax-calculator, break-even]
+related: [budget-calculator, sales-tax-calculator, break-even, margin-calculator, discount-calculator, fraction-calculator]
 sources:
   - "Standard percentage formulas. Nothing region-specific; fibub's own working."
 flow:

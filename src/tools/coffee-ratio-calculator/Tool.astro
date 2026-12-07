@@ -1,0 +1,87 @@
+---
+// #T1231 Coffee ratio calculator
+---
+<div class="tool-ui cof">
+  <section class="panel">
+    <div class="cof-row">
+      <label>Brew method <select data-k="m"></select></label>
+      <label>Ratio, 1 : <input data-k="r" inputmode="decimal" value="16" /></label>
+      <label>I know the
+        <select data-k="mode">
+          <option value="coffee">Coffee (grams)</option>
+          <option value="water">Water (millilitres)</option>
+          <option value="cups">Number of cups</option>
+        </select>
+      </label>
+      <label><span class="cof-vl">Coffee (g)</span> <input data-k="v" inputmode="decimal" value="20" /></label>
+      <label>Cup size (ml) <input data-k="cup" inputmode="decimal" value="240" /></label>
+    </div>
+    <p class="cof-hint"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="cof-say"></p>
+    <p class="cof-big"></p>
+    <p class="cof-sub"></p>
+    <p class="cof-str"></p>
+    <p class="cof-time"></p>
+  </section>
+  <div class="cof-btns"><button type="button" class="btn" data-a="copy">Copy result</button><button type="button" class="btn secondary" data-a="reset">Reset</button></div>
+  <p class="cof-msg" aria-live="polite"></p>
+  <p class="cof-fine">The SCA Golden Cup standard (Specialty Coffee Association) uses 55 g of coffee per litre of water, 1:18.2, with a range of about 10% either side. Method ratios here are common starting points from brewing guides, not rules: taste and adjust. Water is counted as 1 g per ml. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cof { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cof .panel { padding: 16px; }
+  .cof-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .cof label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cof input, .cof select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cof input:focus, .cof select:focus { border-color: var(--accent); outline: none; }
+  .cof p { margin: 4px 0; overflow-wrap: anywhere; }
+  .cof-big { font-size: 24px; font-weight: 700; }
+  .cof-say, .cof-hint, .cof-msg, .cof-fine { color: var(--muted); font-size: 13px; }
+  .cof-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cof .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { METHODS, calc, check, type Mode } from '../../lib/everyday/coffee-ratio-calculator';
+  const root = document.querySelector('.cof') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const sel = el('m') as unknown as HTMLSelectElement;
+  for (const m of METHODS) sel.add(new Option(m.name, m.id));
+  sel.value = 'pour';
+  let result = '';
+  const labels: Record<string, string> = { coffee: 'Coffee (g)', water: 'Water (ml)', cups: 'Cups' };
+  const run = () => {
+    const m = METHODS.find((x) => x.id === sel.value)!;
+    const mode = el('mode').value as Mode;
+    q('cof-vl').textContent = labels[mode];
+    q('cof-hint').textContent = `${m.name}: usual range 1:${m.low} to 1:${m.high}. ${m.note}`;
+    const i = { method: m.id, ratio: num(el('r').value), mode, value: num(el('v').value), cupMl: num(el('cup').value) };
+    const bad = check(i);
+    result = '';
+    for (const c of ['cof-big', 'cof-sub', 'cof-str', 'cof-time']) q(c).textContent = '';
+    q('cof-say').textContent = bad || '';
+    if (bad) return;
+    const o = calc(i);
+    q('cof-big').textContent = `${n(o.coffee)} g coffee + ${n(o.water, 0)} ml water`;
+    q('cof-sub').textContent = `About ${n(o.tbsp)} level tablespoons of ground coffee, ${n(o.cups, 1)} cups of ${n(i.cupMl, 0)} ml. Working: ${m.id === 'espresso' ? 'yield' : 'water'} = coffee x ${n(i.ratio, 2)}.`;
+    q('cof-str').textContent = `Strength: 1:${n(i.ratio, 2)} is ${o.strength}.`;
+    q('cof-time').textContent = `Brew time: ${m.time}. Water: ${m.temp}.`;
+    result = `${m.name} at 1:${n(i.ratio, 2)}: ${n(o.coffee)} g coffee + ${n(o.water, 0)} ml water (${n(o.cups, 1)} cups). ${q('cof-time').textContent}`;
+  };
+  sel.addEventListener('change', () => { const m = METHODS.find((x) => x.id === sel.value)!; el('r').value = String(m.ratio); run(); });
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  root.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', async () => {
+    const m = q('cof-msg');
+    if ((b as HTMLElement).dataset.a === 'reset') { sel.value = 'pour'; el('r').value = '16'; el('mode').value = 'coffee'; el('v').value = '20'; el('cup').value = '240'; run(); m.textContent = ''; return; }
+    if (!result) { m.textContent = 'Fix the numbers above first.'; return; }
+    try { await navigator.clipboard.writeText(result); m.textContent = 'Copied.'; } catch { m.textContent = 'Could not copy here: select the text instead.'; }
+  }));
+  run();
+</script>

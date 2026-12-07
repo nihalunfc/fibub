@@ -69,4 +69,6 @@ export default async (check) => {
       && abs(U.convert('2*115 mm*(2800 rpm/rev) to m/s').value, 10.73333333, 5e-9)
       && abs(U.convert('2*115 mm*2000 rpm to m/s').value / U.convert('2*115 mm*(2000 rpm/rev) to m/s').value, 2 * Math.PI, 1e-12));
   }
+  // Pinned by the article on the Pa 30 knots (Cunningham et al. 2026, ApJ 1010, 28, doi:10.3847/1538-4357/ae9cb2).
+  check('units: 7500 ly is 4.7431e8 au and 100 km/s for 844 yr is 17,804 au (Pa 30)', near(U.convert('7500 ly to au').value, 474308078.132, 1e-9) && near(U.convert('100 km/s * 844 yr to au').value, 17804.14, 1e-6) && near(U.convert('1e16 cm to au').value, 668.4587, 1e-6));
 };

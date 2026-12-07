@@ -1,0 +1,30 @@
+// #T1253 World clock
+export const path = '/everyday/world-clock/';
+export default async ({ page, check, BASE, browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 800 }, timezoneId: 'America/Toronto', locale: 'en-GB' });
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/everyday/world-clock/?c=london,mumbai,dubai`); await p.waitForTimeout(600);
+  const card = (id) => p.locator(`.wc-card[data-id="${id}"]`);
+  check((await p.locator('.wc-card').count()) === 4, 'worldclock: link with 3 cities + your own place = 4 clocks');
+  const off = await card('mumbai').locator('.wc-off').textContent();
+  check(/UTC\+05:30/.test(off) && /(9|10) hours 30 minutes ahead of you/.test(off), 'worldclock: Mumbai shows UTC+05:30 and 9.5 or 10.5 hours ahead of Toronto');
+  const t1 = await card('london').locator('.wc-time').textContent(); await p.waitForTimeout(1300);
+  check(t1 !== await card('london').locator('.wc-time').textContent(), 'worldclock: the clock ticks');
+  await p.fill('[data-k="date"]', '2026-12-07'); await p.fill('[data-k="time"]', '09:00'); await p.selectOption('[data-k="base"]', 'you');
+  const rows = async () => (await p.locator('.wc-tbl tbody tr').allTextContents());
+  let r = await rows();
+  check(r[0].includes('09:00') && r.find((x) => x.startsWith('London')).includes('14:00') && r.find((x) => x.startsWith('Mumbai')).includes('19:30') && r.find((x) => x.startsWith('Dubai')).includes('18:00'), 'worldclock: Toronto 09:00 on 7 Dec = London 14:00, Mumbai 19:30, Dubai 18:00');
+  check(r.find((x) => x.startsWith('London')).includes('Working hours') && r.find((x) => x.startsWith('Mumbai')).includes('Early or late'), 'worldclock: fit labels working hours / early or late');
+  await p.fill('[data-k="date"]', '2026-07-07');
+  r = await rows();
+  check(r.find((x) => x.startsWith('London')).includes('14:00') && r.find((x) => x.startsWith('Mumbai')).includes('18:30'), 'worldclock: in July (daylight saving) London 14:00 and Mumbai 18:30');
+  await p.fill('[data-k="time"]', ''); 
+  check((await p.textContent('.wc-say')).includes('Pick a date') , 'worldclock: blank time gives a message');
+  await p.fill('.wc-q', 'sydn'); await p.click('.wc-sug button');
+  check((await p.locator('.wc-card').count()) === 5 && p.url().includes('sydney'), 'worldclock: adding Sydney adds a clock and updates the link');
+  await p.fill('.wc-q', 'zzzz');
+  check((await p.textContent('.wc-sug')).includes('No city'), 'worldclock: unknown city gives a message');
+  await p.click('[data-rm="sydney"]');
+  check((await p.locator('.wc-card').count()) === 4 && !p.url().includes('sydney'), 'worldclock: remove a city');
+  await ctx.close();
+};

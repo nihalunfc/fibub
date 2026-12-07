@@ -13,7 +13,7 @@ order: 1786
 icon: piggy
 works: offline
 updated: 2026-11-16
-related: [rrsp-tfsa, us-paycheck, retirement-planner]
+related: [rrsp-tfsa, us-paycheck, retirement-planner, 401k-calculator]
 sources:
   - "2026 limits: 401(k) $24,500, catch-up $8,000 (50+) and $11,250 (60-63); IRA $7,500, catch-up $1,100; Roth IRA phase-out $153,000-$168,000 single and $242,000-$252,000 joint: IRS IR-2025-111, https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500 (checked 2026-11-10)"
   - "Method: compound growth of yearly contributions; traditional withdrawals taxed at the retirement rate, Roth withdrawals tax-free (qualified). fibub's own calculation."
