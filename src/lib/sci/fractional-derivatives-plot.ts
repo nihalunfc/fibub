@@ -104,7 +104,7 @@ function logT(lim: [number, number]): number[] {
 /** Cividis-like colour map (colour-blind safe, dark to light). t in [0,1]. */
 const CIV = [[0, 32, 77], [47, 68, 108], [97, 100, 110], [140, 134, 112], [187, 170, 98], [255, 233, 69]];
 export function cividis(t: number): [number, number, number] {
-  const u = Math.max(0, Math.min(1, t)) * (CIV.length - 1), i = Math.min(CIV.length - 2, Math.floor(u)), f = u - i;
+  const u = (t >= 0 ? Math.min(1, t) : 0) * (CIV.length - 1), i = Math.min(CIV.length - 2, Math.floor(u)), f = u - i;
   return [0, 1, 2].map((k) => Math.round(CIV[i][k] * (1 - f) + CIV[i + 1][k] * f)) as [number, number, number];
 }
 

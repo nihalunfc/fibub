@@ -1,21 +1,308 @@
 ---
-// #T1325 SDE simulator
+// #T1325 SDE simulator: many paths, the spreading density, and the Fokker-Planck equation side by side.
+import '../../styles/astro.css';
 ---
-<div class="tool-ui ss">
-  <label>TODO input <input class="ss-in" type="number" value="1" step="any" /></label>
-  <p class="ss-out" aria-live="polite"></p>
+<div class="tool-ui ax ss">
+  <div class="ax-card">
+    <label class="ss-exl">Example <select class="ss-ex" aria-label="Example"></select></label>
+    <p class="ss-plain" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ss-eqs">
+      <label><span>Drift a(t, x): the push</span> <input class="ss-a" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label><span>Noise b(t, x): the size of the random kicks</span> <input class="ss-b" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <p class="ss-eqt ax-help"></p>
+    <div class="ss-pars"></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Start x₀ <input class="ss-x0" inputmode="decimal" /></label>
+      <label>Run until t = <input class="ss-T" inputmode="decimal" /></label>
+      <label>Paths <select class="ss-paths"><option>500</option><option selected>2000</option><option>6000</option><option>15000</option></select></label>
+      <label>Time steps <select class="ss-steps"><option>20</option><option>100</option><option selected>500</option><option>2000</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <div class="ax-seg" role="group" aria-label="Scheme">
+        <button type="button" class="ss-sch" data-s="em" aria-pressed="true">Euler–Maruyama</button>
+        <button type="button" class="ss-sch" data-s="milstein" aria-pressed="false">Milstein</button>
+      </div>
+      <label class="ss-seedl">Seed <input class="ss-seed" inputmode="numeric" value="1" /></label>
+      <button type="button" class="btn secondary small ss-new">New paths</button>
+    </div>
+    <p class="ax-err ss-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="ss-cap">Paths. Thin lines: 30 of the simulated paths. Thick line: the average of all of them. Dashed: average ± 2 standard deviations.</p>
+    <canvas class="ss-cv ss-cv1" role="img" aria-label="Sample paths"></canvas>
+    <div class="ax-legend ss-leg"></div>
+    <p class="ss-read" aria-live="polite">Tap or hover on a graph to read values.</p>
+    <p class="ss-cap">Simulation: how the paths spread. Each column is the histogram of all paths at that time (lighter = more paths; each column is scaled to its own peak).</p>
+    <canvas class="ss-cv ss-cv2" role="img" aria-label="Density of simulated paths over time"></canvas>
+    <p class="ss-cap">Fokker–Planck equation: the same density, found by solving the equation for the probability density directly, with no random numbers.</p>
+    <canvas class="ss-cv ss-cv3" role="img" aria-label="Fokker-Planck density over time"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ss-png">PNG</button>
+      <button type="button" class="btn secondary ss-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>One moment in time</h2>
+    <label class="ss-tsl">Time t = <b class="ss-tv"></b>
+      <input type="range" class="ss-ts" min="0" max="100" step="1" value="100" aria-label="Time to look at" />
+    </label>
+    <canvas class="ss-cv ss-cv4" role="img" aria-label="Density at the chosen time"></canvas>
+    <div class="ax-legend ss-leg4"></div>
+    <p class="ss-status"></p>
+    <dl class="ax-facts ss-facts"></dl>
+    <p class="ss-why"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>How good is the method?</h2>
+    <p class="ax-help">For geometric Brownian motion the exact answer is known, so we can measure the error of each scheme for different step counts, using the same random numbers. Euler–Maruyama improves like the square root of the step, Milstein like the step itself.</p>
+    <div class="ax-grid" style="margin-top:8px"><label>Growth μ <input class="ss-gm" inputmode="decimal" value="0.1" /></label><label>Noise σ <input class="ss-gs" inputmode="decimal" value="0.6" /></label></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ss-conv">Measure the error</button><span class="ax-help ss-cprog"></span></div>
+    <div class="ax-scroll"><table class="ss-ctab" hidden></table></div>
+    <p class="ss-cout"></p>
+  </div>
 </div>
 
 <style is:inline>
-  .ss { display: grid; gap: .75rem; }
+  .ss-exl { display: grid; max-width: 520px; }
+  .ss-plain { margin: 10px 0 0; font-size: 15px; }
+  .ss-eqs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+  .ss input.ss-a, .ss input.ss-b { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .ss-eqt { font-family: ui-serif, Georgia, serif; font-size: 15px !important; color: var(--ink) !important; }
+  .ss-pars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px 14px; margin-top: 10px; }
+  .ss-pars:empty { display: none; }
+  .ss-par { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) 4.8em; gap: 8px; align-items: center; }
+  .ss input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ss-seedl { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px !important; }
+  .ss-seedl input { width: 6em; }
+  .ss-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .ss-cap { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .ss-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ss-status { margin: 12px 0 10px; }
+  .ss-why, .ss-cout { margin: 10px 0 0; font-size: 15px; }
+  .ss-why:empty, .ss-cout:empty { display: none; }
+  .ss-leg i, .ss-leg4 i { width: 18px !important; height: 4px !important; border-radius: 2px !important; vertical-align: middle !important; }
+  .ss [hidden] { display: none !important; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  import * as S from '../../lib/sci/sde-simulator';
+  import { drawPlot, autoRange, colours, recolour, mapper, fmtNum, cividis, M, type Line } from '../../lib/sci/fractional-derivatives-plot';
+  import { liveCanvas, readFormula, num } from '../../lib/sci/fractional-derivatives-ui';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  type Par = { k: string; min: number; max: number; step: number; val: number };
+  type Exact = { kind: 'bm' | 'ou' | 'gbm' | 'cir' | 'bridge'; p: string[] };
+  type Ex = { label: string; a: string; b: string; x0: number; T: number; pars?: Par[]; exact?: Exact; steps?: number; scheme?: 'em' | 'milstein'; paths?: number; eqt: string; plain: string; why?: string; broken?: boolean };
+  const EX: Ex[] = [
+    { label: 'Brownian motion with drift', a: 'mu', b: 'sigma', x0: 0, T: 4, pars: [{ k: 'mu', min: -2, max: 2, step: 0.05, val: 0.5 }, { k: 'sigma', min: 0, max: 3, step: 0.05, val: 1 }], exact: { kind: 'bm', p: ['mu', 'sigma'] }, eqt: 'dX = μ dt + σ dW', plain: 'The basic random walk in continuous time: a steady push μ plus random kicks. The cloud of paths spreads like √t and drifts at speed μ; the Fokker–Planck solution is the heat equation with a wind.' },
+    { label: 'Ornstein–Uhlenbeck (mean reversion)', a: 'theta*(mu-x)', b: 'sigma', x0: -1, T: 4, pars: [{ k: 'theta', min: 0.1, max: 4, step: 0.05, val: 1.5 }, { k: 'mu', min: -2, max: 2, step: 0.05, val: 1 }, { k: 'sigma', min: 0, max: 2, step: 0.05, val: 0.6 }], exact: { kind: 'ou', p: ['theta', 'mu', 'sigma'] }, eqt: 'dX = θ (μ − X) dt + σ dW', plain: 'A spring pulling X back to μ while noise shakes it (interest rates, a particle in a trap, a neuron’s voltage). The cloud stops spreading and settles into a bell curve of variance σ²/(2θ).' },
+    { label: 'Geometric Brownian motion (a share price)', a: 'mu*x', b: 'sigma*x', x0: 1, T: 3, pars: [{ k: 'mu', min: -0.5, max: 1, step: 0.01, val: 0.1 }, { k: 'sigma', min: 0, max: 1.2, step: 0.01, val: 0.4 }], exact: { kind: 'gbm', p: ['mu', 'sigma'] }, eqt: 'dX = μ X dt + σ X dW', plain: 'The Black–Scholes model of a price. The noise is proportional to X, so X never goes below 0 and the density is lognormal: most paths end below the mean, a few run very high.' },
+    { label: 'Cox–Ingersoll–Ross (interest rate)', a: 'kappa*(theta-x)', b: 'sigma*sqrt(x)', x0: 0.2, T: 4, pars: [{ k: 'kappa', min: 0.1, max: 4, step: 0.05, val: 2 }, { k: 'theta', min: 0.2, max: 2, step: 0.05, val: 1 }, { k: 'sigma', min: 0.05, max: 1.5, step: 0.05, val: 0.5 }], exact: { kind: 'cir', p: ['kappa', 'theta', 'sigma'] }, eqt: 'dX = κ (θ − X) dt + σ √X dW', plain: 'Mean-reverting like OU, but the noise shrinks to 0 at X = 0 so the rate stays positive when 2κθ ≥ σ² (the Feller condition). The density is not a bell curve.' },
+    { label: 'Double-well: noise-driven hopping', a: 'x-x^3', b: 'sigma', x0: -1, T: 60, steps: 2000, pars: [{ k: 'sigma', min: 0.1, max: 1.2, step: 0.05, val: 0.6 }], eqt: 'dX = (X − X³) dt + σ dW', plain: 'Two stable states at ±1 with a hill between them. Without noise a path stays in its well for ever; with noise it hops across now and then (climate tipping, chemical reactions, switching genes). The density becomes two humps.' },
+    { label: 'Stochastic logistic growth', a: 'r*x*(1-x)', b: 'sigma*x', x0: 0.1, T: 8, pars: [{ k: 'r', min: 0.1, max: 3, step: 0.05, val: 1.2 }, { k: 'sigma', min: 0, max: 1, step: 0.05, val: 0.3 }], eqt: 'dX = r X (1 − X) dt + σ X dW', plain: 'Population growth that levels off at 1 with random environmental noise: paths scatter around the carrying capacity.' },
+    { label: 'Brownian bridge: pinned to 1 at t = 1', a: '(1-x)/(1-t)', b: '1', x0: 0, T: 0.995, steps: 500, exact: { kind: 'bridge', p: [] }, eqt: 'dX = (1 − X)/(1 − t) dt + dW', plain: 'Random paths forced to end at exactly 1 at t = 1: the push grows as the deadline nears. The spread t(1 − t) rises, then falls back to 0. (Stopped just before t = 1, where the drift is infinite.)' },
+    { label: 'Broken: Euler explodes on dX = −X³ dt + noise', a: '-x^3', b: '0.5', x0: 3, T: 5, steps: 20, broken: true, paths: 500, eqt: 'dX = −X³ dt + 0.5 dW', plain: 'The true solution always falls towards 0. With only 20 steps the Euler method overshoots, and every path flies off to infinity.', why: 'The restoring force −x³ is so strong at x = 3 that one step of size 0.25 overshoots to −3 − …, bigger than where it started, and each step makes it worse. Raise Time steps to 2000 and it behaves. For such super-linear drifts the explicit Euler method does not even converge in the mean (Hutzenthaler, Jentzen and Kloeden 2011).' },
+    { label: 'Broken: CIR with noise too big (Feller condition fails)', a: 'kappa*(theta-x)', b: 'sigma*sqrt(x)', x0: 0.1, T: 5, steps: 500, broken: true, pars: [{ k: 'kappa', min: 0.1, max: 4, step: 0.05, val: 0.5 }, { k: 'theta', min: 0.05, max: 2, step: 0.05, val: 0.1 }, { k: 'sigma', min: 0.05, max: 2, step: 0.05, val: 1.2 }], eqt: 'dX = κ (θ − X) dt + σ √X dW', plain: 'Here 2κθ = 0.1 is below σ² = 1.44, so the true process touches 0. The Euler step can land below 0 and then √X is not a number: those paths are lost.', why: 'The scheme has no way to stop at 0. The count of lost paths is shown below. Practical fixes are to take max(X, 0) inside the square root or to use an implicit or exact scheme.' },
+    { label: 'Broken: dX = X² dt + 0.2 X dW blows up in finite time', a: 'x^2', b: '0.2*x', x0: 1, T: 6, steps: 2000, broken: true, paths: 500, eqt: 'dX = X² dt + 0.2 X dW', plain: 'The drift X² makes X reach infinity in finite time (like the ordinary equation x′ = x²). Paths are removed as they pass 10¹².', why: 'This one is real, not a numerical error: no solution exists beyond the explosion time, which is random. The Fokker–Planck solution leaks probability out of the right edge of the picture.' },
+  ];
+
   const root = document.querySelector('.ss') as HTMLElement;
-  const input = root.querySelector('.ss-in') as HTMLInputElement;
-  const out = root.querySelector('.ss-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cvs = ['.ss-cv1', '.ss-cv2', '.ss-cv3', '.ss-cv4'].map((s) => $<HTMLCanvasElement>(s));
+  const sel = $<HTMLSelectElement>('.ss-ex');
+  sel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  const P: Record<string, number> = {};
+  let exI = 0, scheme: 'em' | 'milstein' = 'em', sim: S.Sim | null = null, fp: ReturnType<typeof S.fokkerPlanck> | null = null;
+  let xl = 0, xr = 1, nb = 120, hist: Float64Array[] = [], probe: { c: number; v: number } | null = null, slice = 100, exactAt: ((k: number) => { mean: number; variance: number; pdf?: (x: number) => number } | null) = () => null;
+  let lines1: Line[] = [], o1: any = { xlim: [0, 1], ylim: [0, 1] }, hmax = 1, fmax = 1;
+  const err = (m: string) => { const e = $('.ss-err'); e.textContent = m; e.hidden = !m; };
+  const facts = (rows: [string, string, string?][]) => { $('.ss-facts').innerHTML = rows.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join(''); };
+  const status = (cls: string, a: string, b = '') => { const s = $('.ss-status'); s.innerHTML = '<span class="ax-pill ' + cls + '"></span> '; (s.firstElementChild as HTMLElement).textContent = a; s.append(' ' + b); };
+
+  function recompute() {
+    const ex = EX[exI], names = ['t', 'x', ...(ex.pars ?? []).map((p) => p.k)];
+    const fa = readFormula($<HTMLInputElement>('.ss-a').value, names), fb = readFormula($<HTMLInputElement>('.ss-b').value, names);
+    if (!fa.ok) { err('Drift: ' + fa.msg); return; } if (!fb.ok) { err('Noise: ' + fb.msg); return; }
+    const x0 = num($<HTMLInputElement>('.ss-x0').value), T = num($<HTMLInputElement>('.ss-T').value);
+    if (!Number.isFinite(x0)) { err('Type a number for the start x₀.'); return; }
+    if (!(T > 0) || T > 1e4) { err('"Run until" must be a positive number, at most 10,000.'); return; }
+    err('');
+    const pv = (ex.pars ?? []).map((p) => P[p.k]);
+    const A = (t: number, x: number) => fa.f([t, x, ...pv]), B = (t: number, x: number) => fb.f([t, x, ...pv]);
+    const paths = Number($<HTMLSelectElement>('.ss-paths').value), steps = Number($<HTMLSelectElement>('.ss-steps').value), seed = Math.floor(num($<HTMLInputElement>('.ss-seed').value) || 1);
+    sim = S.simulate(A, B, x0, T, steps, paths, scheme, seed, 100);
+    const K = sim.times.length - 1;
+    // exact moments (when a closed form is known)
+    const g = (k: string) => P[k];
+    exactAt = (k) => {
+      const t = sim!.times[k], e = ex.exact; if (!e || ex.a !== $<HTMLInputElement>('.ss-a').value) return null;
+      if (e.kind === 'bm') { const m = S.bmMoments(x0, g(e.p[0]), g(e.p[1]), t); return { ...m, pdf: (x) => S.normalPdf(x, m.mean, m.variance) }; }
+      if (e.kind === 'ou') { const m = S.ouMoments(x0, g(e.p[0]), g(e.p[1]), g(e.p[2]), t); return { ...m, pdf: (x) => S.normalPdf(x, m.mean, m.variance) }; }
+      if (e.kind === 'gbm') { const m = S.gbmMoments(x0, g(e.p[0]), g(e.p[1]), t); return { ...m, pdf: (x) => S.lognormalPdf(x, x0, g(e.p[0]), g(e.p[1]), t) }; }
+      if (e.kind === 'cir') return S.cirMoments(x0, g(e.p[0]), g(e.p[1]), g(e.p[2]), t);
+      if (e.kind === 'bridge') { const m = { mean: x0 + t * (1 - x0), variance: t * (1 - t) }; return { ...m, pdf: (x) => S.normalPdf(x, m.mean, m.variance) }; }
+      return null;
+    };
+    // x range from the sample quantiles over all times
+    const all: number[] = []; for (let k = 0; k <= K; k += 2) for (let p = 0; p < paths; p += Math.max(1, Math.floor(paths / 300))) { const v = sim.X[k][p]; if (Number.isFinite(v)) all.push(v); }
+    all.sort((p, q) => p - q);
+    let lo = all.length ? all[Math.floor(all.length * 0.001)] : x0 - 1, hi = all.length ? all[Math.min(all.length - 1, Math.floor(all.length * 0.999))] : x0 + 1;
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.15; xl = lo - pad; xr = hi + pad;
+    if (ex.exact?.kind === 'gbm' || ex.exact?.kind === 'cir' || ex.label.startsWith('Stochastic logistic')) xl = Math.max(xl, lo >= 0 ? Math.min(0, lo) : xl);
+    // histograms
+    hist = [];
+    for (let k = 0; k <= K; k++) { const h = new Float64Array(nb); let n = 0; for (let p = 0; p < paths; p++) { const v = sim.X[k][p]; if (!Number.isFinite(v)) continue; const bi = Math.floor(((v - xl) / (xr - xl)) * nb); if (bi >= 0 && bi < nb) { h[bi]++; } n++; } const w = (xr - xl) / nb; for (let i = 0; i < nb; i++) h[i] = n ? h[i] / (paths * w) : 0; hist.push(h); }
+    hmax = 0; for (const h of hist) for (const v of h) if (v > hmax) hmax = v;
+    // Fokker-Planck on the same x range
+    fp = S.fokkerPlanck(A, B, x0, Math.max(0.01 * (xr - xl), 1e-3), xl, xr, 360, T, K, Math.max(2, Math.ceil(16 * 100 / K)));
+    fmax = 0; for (const r of fp.p) for (const v of r) if (v > fmax) fmax = v;
+    // paths plot
+    const col = pagePalette();
+    lines1 = [];
+    const mean = new Float64Array(K + 1), up = new Float64Array(K + 1), dn = new Float64Array(K + 1), em = new Float64Array(K + 1);
+    for (let k = 0; k <= K; k++) { const mv = S.meanVar(sim.X[k]); mean[k] = mv.mean; const sd = Math.sqrt(mv.variance); up[k] = mv.mean + 2 * sd; dn[k] = mv.mean - 2 * sd; const e = exactAt(k); em[k] = e ? e.mean : NaN; }
+    const show = Math.min(30, paths); const px = Array.from(sim.times);
+    for (let p = 0; p < show; p++) lines1.push({ x: px, y: Array.from({ length: K + 1 }, (_, k) => sim!.X[k][p]), color: '', width: 1, alpha: 0.55, role: 'alt' });
+    lines1.push({ x: px, y: Array.from(up), color: '', width: 1.6, dash: [5, 4], role: 'ghost' }, { x: px, y: Array.from(dn), color: '', width: 1.6, dash: [5, 4], role: 'ghost' });
+    if (em.some(Number.isFinite)) lines1.push({ x: px, y: Array.from(em), color: '', width: 2, dash: [7, 4], role: 'exact' });
+    lines1.push({ x: px, y: Array.from(mean), color: '', width: 2.8, role: 'main' });
+    o1 = { xlim: [0, T], ylim: [xl, xr], xlabel: 't', ylabel: 'X(t)', probeX: null };
+    $('.ss-leg').innerHTML = `<span><i style="background:${colours({ bg: '#fff', red: false } as any)[0]}"></i>average of all paths</span>` + (em.some(Number.isFinite) ? `<span><i style="background:${colours({ bg: '#fff', red: false } as any)[1]}"></i>exact mean</span>` : '') + `<span><i style="background:#777"></i>± 2 standard deviations</span>`;
+    $('.ss-eqt').textContent = ex.eqt;
+    $('.ss-why').textContent = ex.why && ex.a === $<HTMLInputElement>('.ss-a').value ? ex.why : '';
+    detail();
+    cvs.forEach((_, i) => cl[i].redraw());
+    (window as any).__ss = { get sim() { return sim; }, get fp() { return fp; }, P, get exact() { return exactAt; } };
+  }
+
+  function detail() {
+    if (!sim || !fp) return;
+    const K = sim.times.length - 1, k = Math.round((slice / 100) * K), t = sim.times[k];
+    $('.ss-tv').textContent = fmtNum(t, 4);
+    const mv = S.meanVar(sim.X[k]), lost = sim.invalid + sim.blown, e = exactAt(k), fm = S.densityMoments(fp.x, fp.p[k]);
+    const se = Math.sqrt(mv.variance / Math.max(1, mv.n));
+    const rows: [string, string, string?][] = [['Average of the paths', fmtNum(mv.mean, 5), `± ${fmtNum(se, 2)} (standard error)`]];
+    if (e) rows.push(['Exact average', fmtNum(e.mean, 5)]);
+    rows.push(['Fokker–Planck average', fmtNum(fm.mean, 5), `${fmtNum(fm.mass * 100, 5)} % of the probability inside the picture`]);
+    rows.push(['Variance of the paths', fmtNum(mv.variance, 4)]); if (e) rows.push(['Exact variance', fmtNum(e.variance, 4)]);
+    rows.push(['Fokker–Planck variance', fmtNum(fm.variance, 4)]);
+    if (lost) rows.push(['Paths lost', String(lost), `${sim.invalid} not a number, ${sim.blown} beyond 10^12 (counted over the whole run)`]);
+    facts(rows);
+    const ok = e && Math.abs(mv.mean - e.mean) < 4 * se + 1e-9;
+    if (lost > sim.paths * 0.5) status('bad', 'Most paths were lost.', 'The method or the equation has broken down (see the note below).');
+    else if (lost > 0) status('warn', `${lost} of ${sim.paths} paths were lost.`, 'They became not-a-number or exploded; the statistics use the rest.');
+    else if (e) status(ok ? 'good' : 'warn', ok ? 'The simulation agrees with the exact answer.' : 'The average is more than 4 standard errors from the exact value.', ok ? '' : 'Try more paths or more time steps.');
+    else status('good', 'Simulated.', 'No closed form for this equation: compare the histogram with the Fokker–Planck curve instead.');
+  }
+
+  // ---------- drawing ----------
+  const cl = [
+    liveCanvas(cvs[0], 0.62, (ctx, w, h, pal) => drawPlot(ctx, w, h, pal, recolour(lines1, pal).map((l) => (l.role === 'alt' ? { ...l, color: pal.muted } : l)), { ...o1, probeX: probe?.c === 0 ? probe.v : null })),
+    liveCanvas(cvs[1], 0.5, (ctx, w, h, pal) => heat(ctx, w, h, pal, (k, i) => (hist[k] ? hist[k][i] : 0), hmax)),
+    liveCanvas(cvs[2], 0.5, (ctx, w, h, pal) => heat(ctx, w, h, pal, (k, i) => (fp ? fp.p[k][Math.floor((i / nb) * 360)] : 0), fmax || hmax)),
+    liveCanvas(cvs[3], 0.55, (ctx, w, h, pal) => slicePlot(ctx, w, h, pal)),
+  ];
+  function heat(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, val: (k: number, i: number) => number, vmax: number) {
+    const T = num($<HTMLInputElement>('.ss-T').value), o = { xlim: [0, T] as [number, number], ylim: [xl, xr] as [number, number], xlabel: 't', ylabel: 'X' };
+    drawPlot(ctx, w, h, pal, [], o);
+    if (!sim) return;
+    const K = sim.times.length - 1, img = new ImageData(K + 1, nb);
+    for (let k = 0; k <= K; k++) { let top = 0; for (let i = 0; i < nb; i++) { const v = val(k, i); if (v > top) top = v; } top = top || 1; for (let i = 0; i < nb; i++) { const c = cividis(Math.pow(Math.max(0, val(k, i)) / top, 0.7)), q = ((nb - 1 - i) * (K + 1) + k) * 4; img.data[q] = c[0]; img.data[q + 1] = c[1]; img.data[q + 2] = c[2]; img.data[q + 3] = 255; } }
+    const off = document.createElement('canvas'); off.width = K + 1; off.height = nb; off.getContext('2d')!.putImageData(img, 0, 0);
+    const m = mapper(w, h, o); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, M.l, M.t, m.pw, m.ph);
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; ctx.strokeRect(M.l + 0.5, M.t + 0.5, m.pw, m.ph);
+    const x = M.l + (slice / 100) * m.pw; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, M.t); ctx.lineTo(x, M.t + m.ph); ctx.stroke(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  function slicePlot(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    if (!sim || !fp) { drawPlot(ctx, w, h, pal, [], { xlim: [0, 1], ylim: [0, 1] }); return; }
+    const K = sim.times.length - 1, k = Math.round((slice / 100) * K), col = colours(pal), bw = (xr - xl) / nb;
+    const hx: number[] = [], hy: number[] = [];
+    for (let i = 0; i < nb; i++) { hx.push(xl + i * bw, xl + (i + 1) * bw); hy.push(hist[k][i], hist[k][i]); }
+    const lines: Line[] = [{ x: hx, y: hy, color: col[0], width: 1.6, alpha: 0.9 }, { x: Array.from(fp.x), y: Array.from(fp.p[k]), color: col[2], width: 2.4 }];
+    const e = exactAt(k);
+    if (e?.pdf) { const xs = Array.from(fp.x), pdf = e.pdf; lines.push({ x: xs, y: xs.map((x) => pdf(x)), color: col[1], width: 2, dash: [7, 4] }); }
+    const top = Math.max(...hy, ...fp.p[k]) * 1.1 || 1;
+    drawPlot(ctx, w, h, pal, lines, { xlim: [xl, xr], ylim: [0, top], xlabel: 'X', ylabel: 'probability density' });
+    $('.ss-leg4').innerHTML = `<span><i style="background:${col[0]}"></i>histogram of the paths</span><span><i style="background:${col[2]}"></i>Fokker–Planck</span>` + (e?.pdf ? `<span><i style="background:${col[1]}"></i>exact density</span>` : '');
+  }
+
+  function setPars(pars: Par[]) {
+    const box = $('.ss-pars'); for (const k of Object.keys(P)) delete P[k];
+    box.replaceChildren(...pars.map((p) => {
+      P[p.k] = p.val;
+      const d = document.createElement('label'); d.className = 'ss-par';
+      d.innerHTML = '<span></span><input type="range" /><input class="ss-pv" inputmode="decimal" />';
+      d.firstElementChild!.textContent = p.k + ' =';
+      const [rg, n] = d.querySelectorAll('input'); rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.val); n.value = String(p.val);
+      rg.dataset.k = n.dataset.k = p.k; rg.setAttribute('aria-label', 'Slider for ' + p.k); n.setAttribute('aria-label', p.k);
+      return d;
+    }));
+  }
+  function load(i: number) {
+    exI = i; const e = EX[i]; sel.value = String(i);
+    $<HTMLInputElement>('.ss-a').value = e.a; $<HTMLInputElement>('.ss-b').value = e.b; $<HTMLInputElement>('.ss-x0').value = String(e.x0); $<HTMLInputElement>('.ss-T').value = String(e.T);
+    $<HTMLSelectElement>('.ss-steps').value = String(e.steps ?? 500); $<HTMLSelectElement>('.ss-paths').value = String(e.paths ?? 2000);
+    scheme = e.scheme ?? 'em'; root.querySelectorAll('.ss-sch').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.s === scheme)));
+    setPars(e.pars ?? []); slice = 100; $<HTMLInputElement>('.ss-ts').value = '100';
+    $('.ss-plain').textContent = (e.broken ? 'Broken: ' : '') + e.plain;
+    recompute();
+  }
+  sel.addEventListener('change', () => load(Number(sel.value)));
+  root.addEventListener('input', (ev) => {
+    const t = ev.target as HTMLInputElement;
+    if (t.dataset.k) { const v = num(t.value); if (!Number.isFinite(v)) return; P[t.dataset.k] = v; root.querySelectorAll<HTMLInputElement>(`[data-k="${t.dataset.k}"]`).forEach((o) => { if (o !== t) o.value = String(v); }); recompute(); return; }
+    if (t.classList.contains('ss-ts')) { slice = Number(t.value); detail(); cl[1].redraw(); cl[2].redraw(); cl[3].redraw(); return; }
+    if (t.matches('.ss-a, .ss-b, .ss-x0, .ss-T, .ss-seed')) recompute();
+  });
+  root.addEventListener('change', (ev) => { if ((ev.target as HTMLElement).matches('.ss-paths, .ss-steps')) recompute(); });
+  root.querySelectorAll('.ss-sch').forEach((b) => b.addEventListener('click', () => { scheme = (b as HTMLElement).dataset.s as 'em' | 'milstein'; root.querySelectorAll('.ss-sch').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); recompute(); }));
+  $('.ss-new').addEventListener('click', () => { $<HTMLInputElement>('.ss-seed').value = String(1 + Math.floor(Math.random() * 1e6)); recompute(); });
+  function readProbe(e: PointerEvent, c: number) {
+    if (!sim) return; const cv = cvs[c], r = cv.getBoundingClientRect(), T = num($<HTMLInputElement>('.ss-T').value);
+    const m = mapper(r.width, r.height, c === 0 ? o1 : { xlim: [0, T], ylim: [xl, xr] });
+    const t = Math.max(0, Math.min(T, m.ix(e.clientX - r.left))), K = sim.times.length - 1, k = Math.round((t / T) * K);
+    slice = Math.round((k / K) * 100); $<HTMLInputElement>('.ss-ts').value = String(slice);
+    const mv = S.meanVar(sim.X[k]); probe = { c: 0, v: sim.times[k] };
+    $('.ss-read').textContent = `t = ${fmtNum(sim.times[k], 4)}   average = ${fmtNum(mv.mean, 5)}   spread (std. dev.) = ${fmtNum(Math.sqrt(mv.variance), 4)}`;
+    detail(); cl.forEach((c2) => c2.redraw());
+  }
+  [0, 1, 2].forEach((c) => { cvs[c].addEventListener('pointerdown', (e) => readProbe(e, c)); cvs[c].addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) readProbe(e, c); }); });
+
+  $('.ss-conv').addEventListener('click', () => {
+    const mu = num($<HTMLInputElement>('.ss-gm').value), sg = num($<HTMLInputElement>('.ss-gs').value);
+    if (!Number.isFinite(mu) || !(sg >= 0)) { $('.ss-cout').textContent = 'Type numbers for μ and σ (σ is not negative).'; return; }
+    $('.ss-cprog').textContent = 'Working…';
+    setTimeout(() => {
+      const r = S.strongConvergence(mu, sg, 1, 1, [4, 8, 16, 32, 64, 128], 3000, 11);
+      const tb = $<HTMLTableElement>('.ss-ctab'); tb.hidden = false;
+      tb.innerHTML = '<thead><tr><th>Steps</th><th class="r">Euler–Maruyama error</th><th class="r">Milstein error</th></tr></thead><tbody>' + r.steps.map((n, j) => `<tr><td>${n}</td><td class="r">${fmtNum(r.em[j], 3)}</td><td class="r">${fmtNum(r.mil[j], 3)}</td></tr>`).join('') + '</tbody>';
+      $('.ss-cout').textContent = `Measured order: Euler–Maruyama ${fmtNum(r.emOrder, 3)} (theory 0.5), Milstein ${fmtNum(r.milOrder, 3)} (theory 1). Error means the average distance between the simulated and exact value of X at t = 1, for the same random numbers.`;
+      $('.ss-cprog').textContent = ''; (window as any).__ssconv = r;
+    }, 30);
+  });
+
+  $('.ss-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), w = 1200, h = 760; c.width = w; c.height = h + 70;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.save(); x.translate(0, 70); drawPlot(x, w, h, LIGHT, recolour(lines1, LIGHT).map((l) => (l.role === 'alt' ? { ...l, color: '#999' } : l)), o1); x.restore();
+    x.fillStyle = '#000'; x.font = '600 28px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${EX[exI].label}: ${EX[exI].eqt}   (fibub.com)`, 14, 36);
+    c.toBlob((b) => { if (b) save(b, 'sde-paths.png', 'image/png'); });
+  });
+  $('.ss-csv').addEventListener('click', () => {
+    if (!sim) return;
+    const show = Math.min(30, sim.paths), rows: (string | number)[][] = [['t', 'mean', 'std dev', ...Array.from({ length: show }, (_, i) => 'path ' + (i + 1))]];
+    for (let k = 0; k < sim.times.length; k++) { const mv = S.meanVar(sim.X[k]); rows.push([+sim.times[k].toPrecision(8), +mv.mean.toPrecision(8), +Math.sqrt(mv.variance).toPrecision(8), ...Array.from({ length: show }, (_, p) => (Number.isFinite(sim!.X[k][p]) ? +sim!.X[k][p].toPrecision(8) : ''))]); }
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'sde-paths.csv', 'text/csv');
+  });
+  load(1);
 </script>
