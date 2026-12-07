@@ -294,7 +294,7 @@ class Parser {
         const spec = this.group(); const b = bodyOf(); return [this.tabular(spec?.raw ?? 'l', b.raw, b.at, line)];
       }
       case 'tabular*': return null;
-      case 'center': case 'flushleft': case 'flushright': case 'quote': case 'quotation': case 'verse': case 'small': case 'footnotesize': case 'minipage': case 'subfigure': case 'subtable': case 'adjustwidth': case 'spacing': case 'singlespace': case 'doublespace': case 'onehalfspace': case 'multicols': case 'sloppypar': case 'samepage': case 'raggedright': case 'raggedleft': case 'flushcenter': {
+      case 'ruledtabular': case 'subequations': case 'center': case 'flushleft': case 'flushright': case 'quote': case 'quotation': case 'verse': case 'small': case 'footnotesize': case 'minipage': case 'subfigure': case 'subtable': case 'adjustwidth': case 'spacing': case 'singlespace': case 'doublespace': case 'onehalfspace': case 'multicols': case 'sloppypar': case 'samepage': case 'raggedright': case 'raggedleft': case 'flushcenter': {
         let width: string | undefined;
         if (base === 'minipage' || base === 'subfigure' || base === 'subtable') { this.opt(); const w2 = this.group(); width = w2?.raw; if (base !== 'minipage') { /* subfigure[pos]{width} */ } }
         else if (base === 'multicols' || base === 'spacing' || base === 'adjustwidth') { this.group(); }
@@ -723,7 +723,7 @@ class Renderer {
       }
       case 'verb': return { h: `<pre class="lpv-verb">${esc(b.text)}</pre>`, m: '```\n' + b.text + '\n```\n\n' };
       case 'thm': return this.thmBlock(b);
-      case 'proof': { this.depth++; const r = this.blocks(b.c); this.depth--; const t = b.title ? this.inl(b.title) : { h: 'Proof', m: 'Proof' }; const body = r.h.replace(/<\/p>(?![\s\S]*<\/p>)/, ' <span class="lpv-qed">∎</span></p>'); return { h: `<div class="lpv-proof"><i>${t.h}.</i> ${body}</div>`, m: `*${t.m}.* ${r.m.trim()} ∎\n\n` }; }
+      case 'proof': { this.depth++; const r = this.blocks(b.c); this.depth--; const t = b.title ? this.inl(b.title) : { h: 'Proof', m: 'Proof' }; const body = r.h.includes('∎') ? r.h : r.h.replace(/<\/p>(?![\s\S]*<\/p>)/, ' <span class="lpv-qed">∎</span></p>'); return { h: `<div class="lpv-proof"><i>${t.h}.</i> ${body}</div>`, m: `*${t.m}.* ${r.m.trim()}${r.m.includes('∎') ? '' : ' ∎'}\n\n` }; }
       case 'bibl': return this.bibl(b);
       case 'maketitle': return this.makeTitle();
       case 'toc': {

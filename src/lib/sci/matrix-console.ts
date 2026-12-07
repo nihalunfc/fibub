@@ -996,7 +996,10 @@ const BUILTINS: Record<string, Builtin> = {
   norm: (_i, a) => { const A = mat(a[0]); const p = a.length > 1 ? (a[1].t === 'm' && isStr(a[1]) ? toStr(a[1]) : num(a[1])) : 2; const abs = A.re.map((x, k) => Math.hypot(x, A.im ? A.im[k] : 0)); const isVec = A.r === 1 || A.c === 1; if (isVec || p === 'fro') { if (p === 'fro' || p === 2) return scalar(Math.sqrt(abs.reduce((s, x) => s + x * x, 0))); if (p === Infinity || p === 'inf' || p === 'Inf') return scalar(Math.max(...abs)); if (p === -Infinity) return scalar(Math.min(...abs)); if (p === 1) return scalar(abs.reduce((s, x) => s + x, 0)); if (typeof p === 'number') return scalar(abs.reduce((s, x) => s + x ** p, 0) ** (1 / p)); } if (p === 1) { let m = 0; for (let j = 0; j < A.c; j++) m = Math.max(m, abs.slice(j * A.r, (j + 1) * A.r).reduce((s, x) => s + x, 0)); return scalar(m); } if (p === Infinity || p === 'inf' || p === 'Inf') { let m = 0; for (let i = 0; i < A.r; i++) { let s = 0; for (let j = 0; j < A.c; j++) s += abs[i + j * A.r]; m = Math.max(m, s); } return scalar(m); } if (p === 2) return scalar(L.svals(A)[0] ?? 0); throw new MErr('norm: unsupported norm type.'); },
   cond: (_i, a) => { const s = L.svals(mat(a[0])); return scalar(s.length ? (s[s.length - 1] === 0 ? Infinity : s[0] / s[s.length - 1]) : 0); },
   svd: (_i, a, n) => { const A = mat(a[0]); const r = L.svdThin(A); if (n <= 1) return colVec(r.S); const S = zeros(r.S.length, r.S.length); r.S.forEach((s, i) => { S.re[i + i * S.r] = s; }); return [r.U, S, r.V]; },
-  eig: (_i, a, n) => { const A = mat(a[0]); if (A.im) throw new MErr('eig: complex matrices are not supported.'); if (n <= 1) { const e = L.eigvals(A); return mk(e.re.length, 1, e.re, e.im); } const { V, D } = L.eigFull(A); return [V, D]; },
+  eig: (_i, a, n) => {
+    const A = mat(a[0]); if (A.im) throw new MErr('eig: complex matrices are not supported.');
+    if (a.length > 1 && a[1].t === 'm' && !isStr(a[1])) return genEig(A, mat(a[1]), n);
+    if (n <= 1) { const e = L.eigvals(A); return mk(e.re.length, 1, e.re, e.im); } const { V, D } = L.eigFull(A); return [V, D]; },
   qr: (_i, a, n) => { const { Q, R } = L.qrFull(mat(a[0])); const A = mat(a[0]); const econ = a.length > 1; const k = Math.min(A.r, A.c); const Qe = econ ? mk(A.r, k, Q.re.slice(0, A.r * k)) : Q; const Re = econ ? mk(k, A.c, L.toRows(R).slice(0, k).flatMap((r) => r)).re : R.re; const Rm = econ ? L.fromRows(L.toRows(R).slice(0, k)) : R; void Re; return n <= 1 ? [Rm] : [Qe, Rm]; },
   lu: (_i, a, n) => { const { L: Lm, U, P } = L.luMat(mat(a[0])); return n <= 1 ? [U] : n === 2 ? [L.matmul(L.transpose(P, false), Lm), U] : [Lm, U, P]; },
   chol: (_i, a) => L.chol(mat(a[0])),
@@ -1111,5 +1114,29 @@ function fullSvdV(A: Mat): { V: Mat; S: number[] } {
   const order = values.map((_, i) => i).sort((p, q) => values[q] - values[p]);
   const V = mk(A.c, A.c, order.flatMap((k) => vectors.re.slice(k * A.c, (k + 1) * A.c)));
   return { V, S: order.map((k) => Math.sqrt(Math.max(0, values[k]))) };
+}
+
+/** Generalised eigenvalues of the pencil A - lambda B (eig(A, B)); infinite eigenvalues are shown as Inf. */
+function genEig(A: Mat, B: Mat, n: number): Val | Val[] {
+  if (B.im) throw new MErr('eig: complex matrices are not supported.');
+  if (A.r !== A.c || B.r !== A.r || B.c !== A.c) throw new MErr('eig(A, B): A and B must be square matrices of the same size.');
+  const sB = L.svals(B), condB = sB.length ? (sB[sB.length - 1] === 0 ? Infinity : sB[0] / sB[sB.length - 1]) : 1;
+  if (condB < 1e10) {
+    const M = L.solve(B, A);
+    if (n <= 1) { const e = L.eigvals(M); return mk(e.re.length, 1, e.re, e.im); }
+    const { V, D } = L.eigFull(M); return [V, D];
+  }
+  if (n > 1) throw new MErr('eig(A, B): eigenvectors are not available when B is singular (the pencil has infinite eigenvalues). Ask for the eigenvalues only.');
+  // singular B: shift so A - sigma B is invertible, then lambda = sigma + 1/mu for mu an eigenvalue of (A - sigma B)^-1 B; mu = 0 means lambda = Inf
+  const na = Math.max(1e-300, ...A.re.map(Math.abs)), nb = Math.max(1e-300, ...B.re.map(Math.abs));
+  for (const t of [0.7, -1.3, 2.9, -4.1, 0.31, 7.7]) {
+    const sigma = (t * na) / nb, C = mk(A.r, A.c, A.re.map((x, k) => x - sigma * B.re[k]));
+    const sC = L.svals(C); if (!sC.length || sC[sC.length - 1] === 0 || sC[0] / sC[sC.length - 1] > 1e12) continue;
+    const mu = L.eigvals(L.solve(C, B)); const big = Math.max(...mu.re.map((x, i) => Math.hypot(x, mu.im[i])));
+    const re: number[] = [], im: number[] = [];
+    mu.re.forEach((x, i) => { const y = mu.im[i]; if (Math.hypot(x, y) <= 1e-11 * big) { re.push(Infinity); im.push(0); } else { const [qr, qi] = L.cdiv(1, 0, x, y); re.push(sigma + qr); im.push(qi); } });
+    return mk(re.length, 1, re, im.some((v) => v !== 0) ? im : null);
+  }
+  throw new MErr('eig(A, B): the pencil A - lambda*B looks singular (det(A - lambda*B) is zero for every lambda), so its eigenvalues are not defined.');
 }
 export const BUILTIN_NAMES = Object.keys(BUILTINS).concat(Object.keys(CONSTS)).filter((n) => !/_str$|^floorDiv$/.test(n)).sort();

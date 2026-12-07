@@ -390,7 +390,20 @@ export function expm(A: Mat): Mat {
   const sc = 1 / 2 ** sq, As = mk(n, n, A.re.map((x) => x * sc), A.im ? A.im.map((x) => x * sc) : null);
   let term = eye(n), sum = eye(n);
   for (let k = 1; k <= 22; k++) { term = matmul(term, As); term = mk(n, n, term.re.map((x) => x / k), term.im ? term.im.map((x) => x / k) : null); sum = binary('+', sum, term); }
-  for (let i = 0; i < sq; i++) sum = matmul(sum, sum);
+  // Upper triangular input: repeated squaring multiplies the rounding error of the diagonal 2^sq times (an error of about 1e-8 for
+  // [-2000 1e7; 0 3]), so the diagonal and first superdiagonal of exp(A 2^(i-sq)) are rewritten with their exact formulas
+  // (Al-Mohy and Higham 2009, section on triangular matrices) after every squaring.
+  let tri = !A.im && n >= 2; for (let j = 0; j < n && tri; j++) for (let i = j + 1; i < n; i++) if (A.re[i + j * n] !== 0) { tri = false; break; }
+  const fixTri = (t: number) => {
+    for (let j = 0; j < n; j++) sum.re[j + j * n] = Math.exp(A.re[j + j * n] * t);
+    for (let j = 0; j + 1 < n; j++) {
+      const l1 = A.re[j + j * n] * t, l2 = A.re[j + 1 + (j + 1) * n] * t, diff = Math.abs(l1 - l2), top = Math.max(l1, l2);
+      const dd = diff < 1e-8 ? Math.exp((l1 + l2) / 2) : (Math.exp(top) * -Math.expm1(-diff)) / diff; // (e^l1 - e^l2)/(l1 - l2), without overflow
+      sum.re[j + (j + 1) * n] = A.re[j + (j + 1) * n] * t * dd;
+    }
+  };
+  if (tri) fixTri(sc);
+  for (let i = 0; i < sq; i++) { sum = matmul(sum, sum); if (tri) fixTri(sc * 2 ** (i + 1)); }
   return sum;
 }
 export function mpower(A: Mat, p: number, warn?: Warn): Mat {
