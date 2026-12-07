@@ -1,0 +1,174 @@
+---
+// #T1350 Kymograph maker: line-scan time stacks into a distance-time picture and read speeds from it. Stays in the browser.
+import '../../styles/astro.css';
+---
+<div class="ax ky">
+  <div class="ax-card">
+    <h2>1. Open a time series</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small ky-open">Open TIFF stack, video or frames</button>
+      <input type="file" class="ky-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp,video/*" hidden />
+      <button type="button" class="btn secondary small ky-ex">Use an example</button>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Video frames per second to read <input class="ky-vfps" type="number" min="1" max="120" step="1" value="10" inputmode="numeric" /></label>
+      <label>Most frames to read <input class="ky-vmax" type="number" min="10" max="2000" step="10" value="400" inputmode="numeric" /></label>
+    </div>
+    <p class="ax-help">A multi-page TIFF (8, 16 or 32-bit), a short video (read by seeking to each frame), or several pictures in name order. Colour becomes grey. Nothing is uploaded. Large stacks need memory: keep it to a few hundred megapixels in all.</p>
+    <p class="ax-err ky-err" hidden></p>
+    <p class="ax-help ky-info" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card ky-main" hidden>
+    <h2>2. Draw the line to follow</h2>
+    <div class="ax-seg ky-tools" role="group" aria-label="Line type">
+      <button type="button" data-t="line" aria-pressed="true">Straight line</button>
+      <button type="button" data-t="seg" aria-pressed="false">Segmented line</button>
+    </div>
+    <p class="ax-help ky-hint">Drag from the start to the end of the path.</p>
+    <div class="ax-grid">
+      <label>Line width (pixels averaged across) <select class="ky-w"><option>1</option><option>3</option><option>5</option><option>7</option><option>9</option></select></label>
+      <label>Pixel size (<input class="ky-u" type="text" value="µm" maxlength="6" style="width:4em;display:inline-block" /> per pixel) <input class="ky-px" type="number" min="0" step="any" inputmode="decimal" value="1" /></label>
+      <label>Time per frame (<input class="ky-tu" type="text" value="s" maxlength="6" style="width:4em;display:inline-block" />) <input class="ky-dt" type="number" min="0" step="any" inputmode="decimal" value="1" /></label>
+    </div>
+    <div class="ax-row" style="margin:8px 0"><button type="button" class="btn small ky-fin" hidden>Finish line</button><button type="button" class="btn secondary small ky-clr">Clear line</button></div>
+    <label class="ky-fr">Frame <input class="ky-slider" type="range" min="1" max="1" value="1" /> <b class="ky-frv">1</b></label>
+    <canvas class="ky-cv" aria-label="Frame of the time series with the line" style="touch-action:none"></canvas>
+  </div>
+
+  <div class="ax-card ky-out" hidden>
+    <h2>3. Kymograph</h2>
+    <p class="ax-help ky-kinfo"></p>
+    <div class="ax-grid">
+      <label>Display min <input class="ky-lo" type="number" step="any" inputmode="decimal" /></label>
+      <label>Display max <input class="ky-hi" type="number" step="any" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin:6px 0"><button type="button" class="btn secondary small ky-auto">Auto contrast</button></div>
+    <p class="ax-help">Distance runs across (0 at the start of your line), time runs down. Drag along a streak on the picture to measure its speed.</p>
+    <canvas class="ky-kv" aria-label="Kymograph: distance across, time down" style="touch-action:none"></canvas>
+    <p class="ax-big ky-last" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="ky-tab"></table></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small ky-png">Download PNG</button>
+      <button type="button" class="btn secondary small ky-csv">Download speeds (CSV)</button>
+      <button type="button" class="btn secondary small ky-mat">Download kymograph (CSV)</button>
+      <button type="button" class="btn secondary small ky-undo">Remove last line</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .ky canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; }
+  .ky .ky-cv, .ky .ky-kv { cursor: crosshair; }
+  .ky .ky-fr { display: block; margin: 6px 0; }
+  .ky .ky-fr input { width: 60%; vertical-align: middle; }
+  .ky .ky-tab td, .ky .ky-tab th { padding: 5px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+  .ky .ky-tab th:first-child, .ky .ky-tab td:first-child { text-align: left; }
+</style>
+
+<script>
+  import { kymograph, velocity, toGrey8, exampleMovie, pathLength, type Pt, type Kymo } from '../../lib/sci/kymograph-maker';
+  import { autoRange } from '../../lib/sci/microscopy-stack';
+  import { loadGrey, loadFile, loadVideoFrames, byName, putRgba, pngBlob } from '../../lib/sci/microscopy-load';
+  import { save, fileSafe } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ky')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.ky-cv'), kv = q<HTMLCanvasElement>('.ky-kv');
+  let W = 0, H = 0, frames: Float32Array[] = [], name = 'kymograph', tool = 'line', path: Pt[] = [], closed = false, dragging = false, kymo: Kymo | null = null, fr = 0, range: [number, number] = [0, 1];
+  let lines: { x0: number; t0: number; x1: number; t1: number }[] = [], kd: { x0: number; t0: number; x1: number; t1: number } | null = null, kx = 1, ky = 1;
+  const err = (m: string) => { const e = q('.ky-err'); e.textContent = m; e.hidden = !m; };
+  const num = (c: string) => Number(q<HTMLInputElement>(c).value);
+  const fx = (v: number, d = 4) => (isFinite(v) ? String(+v.toPrecision(d)) : 'n/a');
+  const px = () => (num('.ky-px') > 0 ? num('.ky-px') : 1), dt = () => (num('.ky-dt') > 0 ? num('.ky-dt') : 1);
+  const u = () => q<HTMLInputElement>('.ky-u').value.trim() || 'px', tu = () => q<HTMLInputElement>('.ky-tu').value.trim() || 'frame';
+
+  function setFrames(w: number, h: number, f: Float32Array[], info: string, pixel?: number, unit?: string, dtv?: number) {
+    W = w; H = h; frames = f; path = []; closed = false; kymo = null; lines = []; fr = 0; range = autoRange(f[0]);
+    if (pixel) q<HTMLInputElement>('.ky-px').value = String(+pixel.toPrecision(6)); if (unit) q<HTMLInputElement>('.ky-u').value = unit; if (dtv) q<HTMLInputElement>('.ky-dt').value = String(+dtv.toPrecision(6));
+    const s = q<HTMLInputElement>('.ky-slider'); s.max = String(f.length); s.value = '1'; q('.ky-frv').textContent = '1';
+    q('.ky-info').textContent = info; q('.ky-main').hidden = false; q('.ky-out').hidden = true; drawFrame();
+  }
+  async function open(files: File[]) {
+    err(''); q('.ky-info').textContent = 'Reading ...';
+    try {
+      files.sort(byName); const f0 = files[0]; name = f0.name.replace(/\.[^.]+$/, '');
+      if (f0.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv)$/i.test(f0.name)) {
+        const fps = Math.max(1, num('.ky-vfps') || 10), r = await loadVideoFrames(f0, fps, Math.max(2, num('.ky-vmax') || 400), (d, t) => (q('.ky-info').textContent = `Reading frame ${d} of ${t} ...`));
+        setFrames(r.w, r.h, r.frames, `${f0.name}: ${r.frames.length} frames of ${r.w} × ${r.h} read at ${fps} per second.`, undefined, undefined, 1 / fps); q<HTMLInputElement>('.ky-tu').value = 's'; return;
+      }
+      const all: Float32Array[] = []; let w = 0, h = 0, cal = {} as { pixelSize?: number; unit?: string; frameInterval?: number }, bits = 8;
+      for (const f of files) {
+        if (/\.tiff?$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; bits = l.bits; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); l.planes.forEach((p) => all.push(p.data)); }
+        else { const g = await loadGrey(f); if (!w) { w = g.w; h = g.h; } else if (g.w !== w || g.h !== h) throw new Error(`${f.name} is ${g.w} × ${g.h}, not ${w} × ${h}.`); all.push(g.data); }
+      }
+      if (all.length < 2) throw new Error('Only one frame found. A kymograph needs a time series: a multi-page TIFF, a video, or several pictures.');
+      setFrames(w, h, all, `${files.length === 1 ? files[0].name : files.length + ' files'}: ${all.length} frames of ${w} × ${h}, ${bits}-bit${cal.pixelSize ? `, pixel ${fx(cal.pixelSize)} ${cal.unit}` : ''}.`, cal.pixelSize, cal.unit, cal.frameInterval);
+    } catch (e) { err(e instanceof Error ? e.message : 'Could not read that file.'); q('.ky-info').textContent = ''; }
+  }
+  q('.ky-open').addEventListener('click', () => q<HTMLInputElement>('.ky-file').click());
+  q<HTMLInputElement>('.ky-file').addEventListener('change', (e) => { const f = Array.from((e.target as HTMLInputElement).files || []); if (f.length) open(f); (e.target as HTMLInputElement).value = ''; });
+  q('.ky-ex').addEventListener('click', () => { const m = exampleMovie(); name = 'example'; q<HTMLInputElement>('.ky-tu').value = 's'; setFrames(m.w, m.h, m.frames, 'Example: 80 frames of 140 × 60 pixels. One bright spot moves right at 1.5 pixels per frame and one left at 1 pixel per frame. Draw a line along the middle (try left to right).', 0.5, 'µm', 2); });
+
+  function drawFrame() {
+    if (!frames.length) return;
+    putRgba(cv, toRgbaGrey(frames[fr], range[0], range[1]), W, H);
+    const ctx = cv.getContext('2d')!; ctx.strokeStyle = '#ffd400'; ctx.fillStyle = '#ffd400'; ctx.lineWidth = Math.max(1, W / 300);
+    if (path.length) { ctx.beginPath(); path.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); const r = Math.max(2, W / 200); for (const p of path) { ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); } }
+  }
+  const toRgbaGrey = (v: Float32Array, lo: number, hi: number) => { const g = toGrey8({ cols: v.length, rows: 1, data: v }, lo, hi), o = new Uint8ClampedArray(v.length * 4); for (let i = 0; i < v.length; i++) { o[4 * i] = o[4 * i + 1] = o[4 * i + 2] = g[i]; o[4 * i + 3] = 255; } return o; };
+  q('.ky-slider').addEventListener('input', () => { fr = Number(q<HTMLInputElement>('.ky-slider').value) - 1; q('.ky-frv').textContent = String(fr + 1); drawFrame(); });
+
+  const toImg = (e: PointerEvent): Pt => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(W, ((e.clientX - r.left) / r.width) * W)), Math.max(0, Math.min(H, ((e.clientY - r.top) / r.height) * H))]; };
+  cv.addEventListener('pointerdown', (e) => {
+    if (!frames.length) return; const p = toImg(e);
+    if (tool === 'seg') { if (closed) { path = []; closed = false; } path.push(p); q('.ky-fin').hidden = path.length < 2; drawFrame(); return; }
+    cv.setPointerCapture(e.pointerId); dragging = true; path = [p, p]; closed = false; drawFrame();
+  });
+  cv.addEventListener('pointermove', (e) => { if (dragging) { path[1] = toImg(e); drawFrame(); } });
+  cv.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; if (pathLength(path) < 2) { path = []; drawFrame(); return; } closed = true; build(); });
+  q('.ky-fin').addEventListener('click', () => { if (path.length >= 2) { closed = true; q('.ky-fin').hidden = true; build(); } });
+  q('.ky-clr').addEventListener('click', () => { path = []; closed = false; kymo = null; lines = []; q('.ky-out').hidden = true; q('.ky-fin').hidden = true; drawFrame(); });
+  q('.ky-tools').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; tool = b.dataset.t!; root.querySelectorAll('.ky-tools button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); path = []; closed = false; q('.ky-hint').textContent = tool === 'seg' ? 'Tap each point of the path, then press Finish line.' : 'Drag from the start to the end of the path.'; q('.ky-fin').hidden = true; drawFrame(); });
+  q('.ky-w').addEventListener('change', () => { if (closed) build(); });
+
+  function build() {
+    if (!closed || path.length < 2) return;
+    kymo = kymograph({ w: W, h: H, frames }, path, Number(q<HTMLSelectElement>('.ky-w').value));
+    if (!kymo.cols) return; range = range; const r = autoRange(kymo.data); q<HTMLInputElement>('.ky-lo').value = String(+r[0].toFixed(2)); q<HTMLInputElement>('.ky-hi').value = String(+r[1].toFixed(2));
+    lines = []; q('.ky-out').hidden = false;
+    q('.ky-kinfo').textContent = `${kymo.cols} columns (line length ${fx(pathLength(path), 5)} pixels) × ${kymo.rows} rows (frames), line width ${q<HTMLSelectElement>('.ky-w').value} px.`;
+    drawK(); drawFrame();
+  }
+  q('.ky-px').addEventListener('input', renderTable); q('.ky-dt').addEventListener('input', renderTable); q('.ky-u').addEventListener('input', renderTable); q('.ky-tu').addEventListener('input', renderTable);
+  ['.ky-lo', '.ky-hi'].forEach((c) => q(c).addEventListener('input', drawK)); q('.ky-auto').addEventListener('click', () => { if (!kymo) return; const r = autoRange(kymo.data); q<HTMLInputElement>('.ky-lo').value = String(+r[0].toFixed(2)); q<HTMLInputElement>('.ky-hi').value = String(+r[1].toFixed(2)); drawK(); });
+
+  function drawK() {
+    if (!kymo) return; const lo = num('.ky-lo'), hi = num('.ky-hi'), g = toGrey8(kymo, isFinite(lo) ? lo : 0, isFinite(hi) ? hi : 1);
+    kx = Math.max(1, Math.min(6, Math.floor(700 / kymo.cols))); ky = Math.max(1, Math.min(8, Math.floor(360 / kymo.rows)));
+    const tmp = document.createElement('canvas'), rgba = new Uint8ClampedArray(g.length * 4); for (let i = 0; i < g.length; i++) { rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = g[i]; rgba[4 * i + 3] = 255; }
+    putRgba(tmp, rgba, kymo.cols, kymo.rows); kv.width = kymo.cols * kx; kv.height = kymo.rows * ky;
+    const ctx = kv.getContext('2d')!; ctx.imageSmoothingEnabled = false; ctx.drawImage(tmp, 0, 0, kv.width, kv.height);
+    ctx.lineWidth = 2; ctx.font = `${Math.max(12, Math.round(kv.height / 22))}px sans-serif`;
+    const all = kd ? [...lines, kd] : lines;
+    all.forEach((l, i) => { ctx.strokeStyle = '#ffd400'; ctx.beginPath(); ctx.moveTo(l.x0 * kx, l.t0 * ky); ctx.lineTo(l.x1 * kx, l.t1 * ky); ctx.stroke(); if (i < lines.length) { ctx.fillStyle = '#ffd400'; ctx.fillText(String(i + 1), l.x1 * kx + 4, l.t1 * ky + 12); } });
+    renderTable();
+  }
+  const rowsOf = () => lines.map((l, i) => { const v = velocity(l.x0, l.t0, l.x1, l.t1, px(), dt()); return { n: i + 1, ...l, dx: v.dx, dt: v.dt, v: v.v }; });
+  function renderTable() {
+    const rs = rowsOf(), last = q('.ky-last'), t = q<HTMLTableElement>('.ky-tab');
+    if (!rs.length) { last.textContent = ''; t.innerHTML = ''; return; }
+    const r = rs[rs.length - 1]; last.textContent = Number.isFinite(r.v) ? `Line ${r.n}: ${fx(r.v)} ${u()}/${tu()} (${fx(r.dx)} ${u()} in ${fx(r.dt)} ${tu()})` : `Line ${r.n}: no speed (it runs straight across time, or has no length).`;
+    t.innerHTML = `<thead><tr><th>Line</th><th>Start (px, frame)</th><th>End (px, frame)</th><th>Distance (${u()})</th><th>Time (${tu()})</th><th>Speed (${u()}/${tu()})</th></tr></thead><tbody>` + rs.map((x) => `<tr><td>${x.n}</td><td>${fx(x.x0, 5)}, ${fx(x.t0, 5)}</td><td>${fx(x.x1, 5)}, ${fx(x.t1, 5)}</td><td>${fx(x.dx)}</td><td>${fx(x.dt)}</td><td>${fx(x.v)}</td></tr>`).join('') + '</tbody>';
+  }
+  const kpos = (e: PointerEvent) => { const r = kv.getBoundingClientRect(); return { x: Math.max(0, Math.min(kymo!.cols, ((e.clientX - r.left) / r.width) * kymo!.cols)), t: Math.max(0, Math.min(kymo!.rows, ((e.clientY - r.top) / r.height) * kymo!.rows)) }; };
+  kv.addEventListener('pointerdown', (e) => { if (!kymo) return; kv.setPointerCapture(e.pointerId); const p = kpos(e); kd = { x0: p.x, t0: p.t, x1: p.x, t1: p.t }; });
+  kv.addEventListener('pointermove', (e) => { if (!kd) return; const p = kpos(e); kd.x1 = p.x; kd.t1 = p.t; drawK(); });
+  kv.addEventListener('pointerup', () => { if (!kd) return; const l = kd; kd = null; if (Math.hypot(l.x1 - l.x0, l.t1 - l.t0) >= 2) lines.push(l); drawK(); });
+  q('.ky-undo').addEventListener('click', () => { lines.pop(); drawK(); });
+
+  q('.ky-png').addEventListener('click', async () => { if (kymo) { drawK(); save(await pngBlob(kv), `${fileSafe(name)}-kymograph.png`, 'image/png'); } });
+  const csvOut = (rows: (string | number)[][]) => '﻿' + rows.map((r) => r.join(',')).join('\n');
+  q('.ky-csv').addEventListener('click', () => { const rs = rowsOf(); save(new TextEncoder().encode(csvOut([['line', 'start_px', 'start_frame', 'end_px', 'end_frame', `distance_${u()}`, `time_${tu()}`, `speed_${u()}_per_${tu()}`], ...rs.map((r) => [r.n, r.x0, r.t0, r.x1, r.t1, r.dx, r.dt, r.v])])), `${fileSafe(name)}-speeds.csv`, 'text/csv'); });
+  q('.ky-mat').addEventListener('click', () => { if (!kymo) return; const rows: (string | number)[][] = [['time_' + tu(), ...Array.from({ length: kymo.cols }, (_, c) => `d_${+(c * px()).toFixed(4)}_${u()}`)]]; for (let t = 0; t < kymo.rows; t++) rows.push([+(t * dt()).toFixed(6), ...Array.from(kymo.data.subarray(t * kymo.cols, (t + 1) * kymo.cols), (v) => +v.toFixed(4))]); save(new TextEncoder().encode(csvOut(rows)), `${fileSafe(name)}-kymograph.csv`, 'text/csv'); });
+</script>
