@@ -57,6 +57,8 @@ The first example is a made-up coaxial cable: a 1 cm radius wire at 100 V inside
 
 ## FAQ
 
+**My wire is very thin and the capacitance looks low.** A round electrode is drawn on a square grid, so a circle becomes a staircase, and the error grows as the electrode shrinks relative to the box. A 1 mm wire in a 30 cm box needs a grid step near 0.25 mm to come within a few per cent, which is finer than the largest grid here (161 points) can give for that ratio: expect the capacitance a few per cent low, always low rather than high. For a wire thinner than about a hundredth of the box, use the closed form instead — 2πε₀ ÷ ln(R/r) per metre for a wire on the axis of a cylinder — and use the solver for the field's shape rather than its size. The shape is the part that survives: at a fixed surface field the near-wire profile barely depends on the far wall at all, because the field there falls as 1/x whatever encloses it.
+
 **Can it include a dielectric?** Not region by region. If the whole space is filled with one material, multiply the capacitance and charges by its εr.
 
 **Why is there a charge on the box?** In a grounded box, every field line that leaves an electrode ends somewhere; lines that do not end on another electrode end on the box, which then carries the balancing charge.
