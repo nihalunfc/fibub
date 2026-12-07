@@ -1,0 +1,280 @@
+---
+// #T1362 Stellar structure: Lane-Emden polytropes, white dwarfs (Chandrasekhar), neutron stars (TOV), main-sequence homology.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax tool-ui ss">
+  <div class="ax-card">
+    <div class="ax-seg ss-tabs" role="group" aria-label="Kind of star">
+      <button type="button" data-t="poly" aria-pressed="true">Polytrope</button>
+      <button type="button" data-t="wd" aria-pressed="false">White dwarf</button>
+      <button type="button" data-t="ns" aria-pressed="false">Neutron star</button>
+      <button type="button" data-t="ms" aria-pressed="false">Main sequence</button>
+    </div>
+  </div>
+
+  <div class="ax-card ss-p" data-p="poly">
+    <h2>Lane-Emden polytrope</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ss-pre"><option value="sun3">Sun as n = 3 (Eddington model)</option><option value="n15">Convective star, n = 3/2</option><option value="n1">Giant planet, n = 1</option><option value="n0">Uniform density, n = 0</option><option value="n45">Very centrally condensed, n = 4.5</option><option value="custom">My own numbers</option></select></label>
+      <label>Polytropic index n <input class="ss-n" type="number" step="0.1" min="0" max="4.99" value="3" /></label>
+      <label>You know <select class="ss-mode"><option value="MR">mass and radius</option><option value="KRHO">K and central density</option><option value="MK">mass and K</option></select></label>
+      <label class="ss-g-M">Mass (solar masses) <input class="ss-M" type="number" step="any" value="1" /></label>
+      <label class="ss-g-R">Radius (solar radii) <input class="ss-R" type="number" step="any" value="1" /></label>
+      <label class="ss-g-K">K (SI: Pa (m³/kg)<sup>1+1/n</sup>) <input class="ss-K" type="number" step="any" value="3.8e9" /></label>
+      <label class="ss-g-rho">Central density (g/cm³) <input class="ss-rho" type="number" step="any" value="76" /></label>
+      <label>Mean molecular weight μ <input class="ss-mu" type="number" step="0.01" min="0.3" value="0.6" /></label>
+    </div>
+    <p class="ax-help">Pressure is P = K ρ<sup>1+1/n</sup>. μ turns P and ρ into a temperature for an ideal gas (radiation pressure ignored); leave it as it is if you only want shapes.</p>
+  </div>
+
+  <div class="ax-card ss-p" data-p="wd" hidden>
+    <h2>White dwarf (degenerate electrons, Chandrasekhar's equation of state)</h2>
+    <div class="ax-grid">
+      <label>Central density (g/cm³) <input class="ss-wrho" type="number" step="any" value="3e6" /></label>
+      <label>Mean molecular weight per electron μ<sub>e</sub> <input class="ss-mue" type="number" step="0.01" min="0.5" value="2" /></label>
+    </div>
+    <p class="ax-help">μ<sub>e</sub> is 2 for carbon and oxygen, 2.15 for iron and 1 for pure hydrogen. The curve is the whole family of white dwarfs for that μ<sub>e</sub>; your star is the dot.</p>
+  </div>
+
+  <div class="ax-card ss-p" data-p="ns" hidden>
+    <h2>Neutron star (Tolman-Oppenheimer-Volkoff)</h2>
+    <div class="ax-grid">
+      <label>Equation of state <select class="ss-eos"><option value="g2">Γ = 2 polytrope, K = 100 (G = c = M☉ = 1)</option><option value="read">Piecewise polytrope (Read et al. form), SLy-like</option><option value="rows">My own pieces (table)</option><option value="poly">Single polytrope, K in CGS</option></select></label>
+      <label>Central density (g/cm³) <input class="ss-nrho" type="number" step="any" value="7.9e14" /></label>
+    </div>
+    <div class="ax-grid ss-e ss-e-read" style="margin-top:10px" hidden>
+      <label>log₁₀ p₁ (dyn/cm²) <input class="ss-lp" type="number" step="0.001" value="34.384" /></label>
+      <label>Γ₁ <input class="ss-g1" type="number" step="0.001" value="3.005" /></label>
+      <label>Γ₂ <input class="ss-g2" type="number" step="0.001" value="2.988" /></label>
+      <label>Γ₃ <input class="ss-g3" type="number" step="0.001" value="2.851" /></label>
+    </div>
+    <div class="ax-grid ss-e ss-e-poly" style="margin-top:10px" hidden>
+      <label>K (CGS) <input class="ss-pk" type="number" step="any" value="1e-3" /></label>
+      <label>Γ <input class="ss-pg" type="number" step="0.01" value="2" /></label>
+    </div>
+    <div class="ss-e ss-e-rows" style="margin-top:10px" hidden>
+      <label>One piece per line: lower density (g/cm³), Γ, and K (CGS, first line only)
+        <textarea class="ss-rows" rows="4" spellcheck="false">0  1.35692395  3.99873692e-8
+1.8e14  3.0
+5.01e14  2.9
+1e15  2.8</textarea></label>
+    </div>
+    <p class="ax-help ss-eosnote"></p>
+    <p class="ax-help">Piecewise-polytrope parameters for many equations of state are tabulated in Read, Lackey, Owen and Friedman (2009, Phys. Rev. D 79, 124032, arXiv:0812.2163); the crust in the Read form is the single polytrope Γ = 1.35692395, K = 3.99873692×10⁻⁸ (CGS). Enter log p₁ and the three Γ, or type your own pieces.</p>
+  </div>
+
+  <div class="ax-card ss-p" data-p="ms" hidden>
+    <h2>Main-sequence homology</h2>
+    <div class="ax-grid">
+      <label>Opacity <select class="ss-op"><option value="kramers">Kramers (a = 1, b = 3.5)</option><option value="electron">Electron scattering (a = 0, b = 0)</option><option value="custom">My own a and b</option></select></label>
+      <label>Energy source <select class="ss-en"><option value="pp">pp chain (ν = 4)</option><option value="cno">CNO cycle (ν = 16)</option><option value="custom">My own λ and ν</option></select></label>
+      <label>a (κ ∝ ρ<sup>a</sup> T<sup>−b</sup>) <input class="ss-a" type="number" step="0.1" value="1" /></label>
+      <label>b <input class="ss-b" type="number" step="0.1" value="3.5" /></label>
+      <label>λ (ε ∝ ρ<sup>λ</sup> T<sup>ν</sup>) <input class="ss-l" type="number" step="0.1" value="1" /></label>
+      <label>ν <input class="ss-nu" type="number" step="0.1" value="4" /></label>
+      <label>Mass (solar masses) <input class="ss-sm" type="number" step="any" min="0.01" value="2" /></label>
+      <label>μ of this star <input class="ss-smu" type="number" step="0.01" min="0.3" value="0.62" /></label>
+    </div>
+    <p class="ax-help">Homology compares stars, it does not give absolute sizes. Here the Sun (1 M☉, μ = 0.62, 1 R☉, 1 L☉) is the reference, so every result reads "times the Sun". Real stars bend away from a single power law because the opacity and energy source change with mass.</p>
+  </div>
+
+  <div class="ax-card ss-out">
+    <p class="ax-err ss-err" hidden></p>
+    <div class="ax-big ss-big" aria-live="polite"></div>
+    <dl class="ax-facts ss-facts" style="margin-top:12px"></dl>
+    <p class="ax-help ss-meaning"></p>
+  </div>
+
+  <div class="ax-card ss-figs">
+    <h2>Plots</h2>
+    <canvas class="ax-fig ss-f1"></canvas>
+    <canvas class="ax-fig ss-f2"></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ss-copy">Copy result</button>
+      <button type="button" class="btn secondary small ss-csv">Download data (CSV)</button>
+      <button type="button" class="btn secondary small ss-svg">Plot 1 (SVG)</button>
+    </div>
+    <p class="ax-help ss-status" aria-live="polite"></p>
+    <Downloads />
+  </div>
+  <div class="ax-card">
+    <h2>How it is solved</h2>
+    <p class="ax-help ss-method"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .ss canvas.ax-fig { max-width: 760px; margin: 8px auto 0; }
+  .ss textarea { min-height: 90px; }
+  .ss .ss-facts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+  .ss .ss-tabs { max-width: 100%; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/stellar-structure';
+  import { chartFigure, OKABE_ITO, svgPainter, drawChart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv, num } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.ss')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const val = (c: string) => num(inp(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const Rsun = S.C.Rsun, Ms = S.Msun, CHART = { w: 520, h: 330, font: 13 };
+  let tab = 'poly', figs: Figure[] = [], charts: any[] = [], csvText = '', report: string[] = [], reportTitle = '';
+  const status = (m: string) => { q('.ss-status').textContent = m; };
+
+  function show(facts: [string, string, string?][], big: string, meaning: string, method: string) {
+    q('.ss-err').hidden = true; q('.ss-big').textContent = big;
+    q('.ss-facts').replaceChildren(...facts.map((f) => fact(f[0], f[1], f[2])));
+    q('.ss-meaning').textContent = meaning; q('.ss-method').textContent = method;
+  }
+  function fail(m: string) { q('.ss-err').textContent = m; q('.ss-err').hidden = false; q('.ss-big').textContent = ''; q('.ss-facts').replaceChildren(); q('.ss-meaning').textContent = ''; figs = []; charts = []; csvText = ''; for (const c of ['.ss-f1', '.ss-f2']) { const cv = q<HTMLCanvasElement>(c); cv.width = 0; cv.height = 0; cv.style.aspectRatio = ''; } }
+  function plots(cs: any[], alts: string[]) {
+    charts = cs; figs = cs.map((c, i) => chartFigure({ ...CHART, ...c }, alts[i]));
+    figs.forEach((f, i) => paint(q<HTMLCanvasElement>('.ss-f' + (i + 1)), f));
+    q('.ss-f2').hidden = figs.length < 2;
+  }
+  const line = (name: string, x: number[], y: number[], color: string, extra: any = {}) => ({ name, x, y, mode: 'line', width: 1.8, color, ...extra });
+
+  // ---------------------------------------------------------------- polytrope
+  const PRE: Record<string, { n: number; mode: string; M?: number; R?: number }> = { sun3: { n: 3, mode: 'MR', M: 1, R: 1 }, n15: { n: 1.5, mode: 'MR', M: 1, R: 1 }, n1: { n: 1, mode: 'MR', M: 9.546e-4, R: 0.10045 }, n0: { n: 0, mode: 'MR', M: 1, R: 1 }, n45: { n: 4.5, mode: 'MR', M: 1, R: 1 } };
+  function poly() {
+    const n = val('.ss-n'); if (!(n >= 0) || n > 4.99) { fail(n >= 5 ? 'For n = 5 the radius is infinite and for n above 5 so is the mass: choose n below 5 (try 4.99).' : 'Type the polytropic index n as a number from 0 to 4.99.'); return; }
+    const mode = sel('.ss-mode').value as 'MR' | 'KRHO' | 'MK';
+    for (const [k, c] of [['M', '.ss-g-M'], ['R', '.ss-g-R'], ['K', '.ss-g-K'], ['rho', '.ss-g-rho']] as const) q(c).hidden = !(mode === 'MR' ? ['M', 'R'] : mode === 'KRHO' ? ['K', 'rho'] : ['M', 'K']).includes(k);
+    let le: S.LaneEmden, st: S.PolyStar;
+    try {
+      le = S.laneEmden(n);
+      st = S.polytrope(le, { mode, n, M: val('.ss-M') * Ms, R: val('.ss-R') * Rsun, K: val('.ss-K'), rhoc: val('.ss-rho') * 1000, mu: val('.ss-mu') });
+      if (![st.M, st.R, st.rhoc, st.Pc].every(Number.isFinite)) throw new Error('One of the numbers is empty or not a number.');
+    } catch (e: any) { fail(e.message); return; }
+    const exact = S.leExact(n, 0) != null;
+    const ser = [line('Numerical θ(ξ)', le.xi, le.theta, OKABE_ITO[0], { width: 2.4 })];
+    if (exact) ser.push(line('Exact solution', le.xi, le.xi.map((x) => S.leExact(n, x)!), OKABE_ITO[1], { width: 1.2, dash: [5, 4] }));
+    const rr = st.r.map((r) => r / st.R);
+    plots([
+      { xLabel: 'ξ', yLabel: 'θ(ξ) = (ρ/ρc)^(1/n)', series: ser, legend: exact ? 'below' : 'none', yMin: 0 },
+      { xLabel: 'r / R', yLabel: 'fraction of the central or total value', legend: 'below', series: [line('ρ/ρc', rr, st.rho.map((v) => v / st.rhoc), OKABE_ITO[0]), line('P/Pc', rr, st.P.map((v) => v / st.Pc), OKABE_ITO[1]), line('M(r)/M', rr, st.m.map((v) => v / st.M), OKABE_ITO[2])], yMin: 0, yMax: 1 },
+    ], ['Lane-Emden solution θ against ξ', 'Density, pressure and enclosed mass against radius']);
+    const f: [string, string, string?][] = [['ξ₁ (first zero)', sig(le.xi1, 7), 'the surface, in units of a'], ['−ξ₁²θ′(ξ₁)', sig(le.omega, 7), 'sets the mass'], ['ρc / mean density', sig(le.rhoRatio, 5), 'how centrally condensed'],
+      ['Mass', sig(st.M / Ms, 5) + ' M☉'], ['Radius', sig(st.R / Rsun, 5) + ' R☉', sig(st.R / 1000, 5) + ' km'], ['Central density', sig(st.rhoc / 1000, 5) + ' g/cm³'], ['Central pressure', sig(st.Pc * 10, 4) + ' dyn/cm²', sig(st.Pc, 4) + ' Pa'],
+      ['K', n === 0 ? 'not used' : sig(st.K, 5), 'SI units'], ['Binding energy', sig(-st.W, 4) + ' J', 'GM² 3/((5−n)R); unbinding energy'], ['Scale length a', sig(st.a / 1000, 5) + ' km']];
+    if (st.Tc) f.push(['Central temperature', sig(st.Tc, 4) + ' K', `ideal gas, μ = ${sig(val('.ss-mu'), 3)}`]);
+    show(f, `ξ₁ = ${sig(le.xi1, 7)},  −ξ₁²θ′ = ${sig(le.omega, 7)},  ρc/ρ̄ = ${sig(le.rhoRatio, 5)}`,
+      `A polytrope is a star whose pressure follows P = K ρ^(1+1/n). The Lane-Emden equation θ″ + (2/ξ)θ′ + θⁿ = 0 gives its shape once; the first zero ξ₁ is the surface, and ω = −ξ₁²θ′(ξ₁) fixes the mass. n = 3 is the Eddington standard model of the Sun (radiation plus gas) and the ultra-relativistic white dwarf; n = 3/2 is a fully convective star or a non-relativistic degenerate gas.`,
+      `θ starts from the series θ = 1 − ξ²/6 + nξ⁴/120 − n(8n−5)ξ⁶/15120 at ξ = 0.01 and is integrated with an adaptive Dormand-Prince RK45 step (relative tolerance 1e-11) until θ crosses zero; the root is refined by bisection on the last step. Then a = R/ξ₁, ρc = M/(4π a³ ω), K = 4πG a² ρc^(1−1/n)/(n+1), M(r) = 4π a³ ρc (−ξ²θ′).`);
+    csvText = csv([['xi', 'theta', 'dtheta_dxi', 'r_m', 'rho_kg_m3', 'P_Pa', 'm_kg', ...(st.T ? ['T_K'] : [])], ...le.xi.map((x, i) => [x, le.theta[i], le.dtheta[i], st.r[i], st.rho[i], st.P[i], st.m[i], ...(st.T ? [st.T[i]] : [])].map((v) => (typeof v === 'number' ? +v.toPrecision(9) : v)))]);
+    report = [`n = ${n}; mass ${sig(st.M / Ms, 5)} M☉, radius ${sig(st.R / Rsun, 5)} R☉.`]; reportTitle = 'Lane-Emden polytrope';
+  }
+
+  // ---------------------------------------------------------------- white dwarf
+  function wd() {
+    const rho = val('.ss-wrho') * 1000, mue = val('.ss-mue');
+    if (!(rho > 0) || !(mue > 0)) { fail('Type a central density above 0 and a μₑ above 0.'); return; }
+    if (rho > 1e17) { fail('Above about 10¹⁴ g/cm³ (10¹⁷ kg/m³) electrons are no longer the main pressure: nuclei fall apart into neutrons. Try 10¹⁴ g/cm³ or less.'); return; }
+    const xc = S.wdX(rho, mue), w = S.whiteDwarf(xc, mue, true);
+    if (!w.ok) { fail('The integration did not finish for these numbers.'); return; }
+    const cur = S.wdCurve(mue, 1e7, 1e14, 50), mch = S.chandrasekharMass(mue), Rm = (w.R / 1000);
+    const C = (S.C.G * w.M * Ms) / (w.R * S.C.c ** 2);
+    plots([
+      { xLabel: 'Mass (M☉)', yLabel: 'Radius (km)', legend: 'below', series: [line('All white dwarfs for this μₑ', cur.map((p) => p.M), cur.map((p) => p.R / 1000), OKABE_ITO[0], { width: 2 }), line('Chandrasekhar mass', [mch, mch], [0, Math.max(...cur.map((p) => p.R)) / 1000], OKABE_ITO[3], { dash: [5, 4], width: 1.2 }), { name: 'Your star', x: [w.M], y: [Rm], mode: 'points', marker: 'circle', size: 6, color: OKABE_ITO[1] }], xMin: 0, yMin: 0 },
+      { xLabel: 'r (km)', yLabel: 'ρ (g/cm³)', legend: 'none', series: [line('ρ(r)', w.r.map((r) => r / 1000), w.rho.map((v) => v / 1000), OKABE_ITO[0])], yMin: 0 },
+    ], ['White dwarf radius against mass', 'Density profile of the white dwarf']);
+    const nr = S.whiteDwarf(wdLow(mue), mue);
+    show([['Mass', sig(w.M, 5) + ' M☉'], ['Radius', sig(Rm, 5) + ' km', sig(w.R / Rsun, 4) + ' R☉'], ['x = p_F/(mₑc) at centre', sig(xc, 4), xc < 0.3 ? 'non-relativistic' : xc > 3 ? 'ultra-relativistic' : 'mildly relativistic'], ['Central pressure', sig(w.P[0] * 10, 4) + ' dyn/cm²'], ['Mean density', sig((3 * w.M * Ms) / (4 * Math.PI * w.R ** 3) / 1000, 4) + ' g/cm³'], ['Compactness GM/Rc²', sig(C, 3), 'surface gravity ' + sig((S.C.G * w.M * Ms) / w.R ** 2 * 100, 3) + ' cm/s²'], ['Chandrasekhar mass', sig(mch, 5) + ' M☉', `5.83/μₑ² with μₑ = ${sig(mue, 3)}`], ['Mass of the heaviest on this curve', sig(Math.max(...cur.map((p) => p.M)), 5) + ' M☉', 'at ρc = 10¹⁴ g/cm³']],
+      `M = ${sig(w.M, 5)} M☉,  R = ${sig(Rm, 5)} km`,
+      `Heavier white dwarfs are smaller: the electrons are squeezed until they move at nearly the speed of light, the pressure softens from ρ^(5/3) to ρ^(4/3), and no star can exceed the Chandrasekhar mass ${sig(mch, 4)} M☉ for this μₑ. The dot is your star on the full mass-radius curve.`,
+      `Hydrostatic equilibrium with the exact pressure of a cold, fully degenerate electron gas, P = (π mₑ⁴c⁵/3h³)[x(2x²−3)√(1+x²) + 3 asinh x] and ρ = (8π mₑ³c³/3h³) μₑ mᵤ x³, in the variable y = x²: dy/dr = −2 (G μₑ mᵤ/mₑc²) m √(1+y)/r² and dm/dr = 4πr²ρ, integrated with RK45 from the centre until y = 0 (the surface). Newtonian gravity, no Coulomb corrections, zero temperature, no general relativity.`);
+    void nr;
+    csvText = csv([['r_m', 'rho_kg_m3', 'P_Pa', 'm_Msun'], ...w.r.map((r, i) => [r, w.rho[i], w.P[i], w.m[i]].map((v) => +v.toPrecision(9)))]);
+    csvExtra = csv([['rho_c_kg_m3', 'x_c', 'M_Msun', 'R_m'], ...cur.map((p) => [p.rhoc, p.xc, p.M, p.R].map((v) => +v.toPrecision(9)))]);
+    report = [`μₑ = ${mue}, central density ${sig(rho / 1000, 4)} g/cm³: M = ${sig(w.M, 5)} M☉, R = ${sig(Rm, 5)} km. Chandrasekhar mass ${sig(mch, 5)} M☉.`]; reportTitle = 'White dwarf';
+  }
+  const wdLow = (_m: number) => 0.01;
+  let csvExtra = '';
+
+  // ---------------------------------------------------------------- neutron star
+  const EOSNOTE: Record<string, string> = { g2: 'The classic test problem: P = 100 ρ² in units G = c = M☉ = 1. Its maximum mass is about 1.64 M☉.', read: 'Crust plus three core pieces with the pieces joined where pressure meets. The default numbers are SLy-like: check them against Table III of Read et al. (2009) before quoting results.', rows: 'Pressure is continuous at each boundary (K of later lines follows from it), and so is the energy density.', poly: 'One polytrope P = K ρ^Γ, rest-mass density ρ in g/cm³, P in dyn/cm².' };
+  function buildEos(): S.Eos {
+    const k = sel('.ss-eos').value;
+    if (k === 'g2') return S.buildEos([{ rho0: 0, Gamma: 2, K: (100 * S.GEO.P) / S.GEO.rho ** 2 }]);
+    if (k === 'read') return S.readEos(val('.ss-lp'), val('.ss-g1'), val('.ss-g2'), val('.ss-g3'));
+    if (k === 'poly') { const K = val('.ss-pk'), G = val('.ss-pg'); if (!(K > 0)) throw new Error('K must be above 0.'); return S.buildEos([{ rho0: 0, Gamma: G, K }]); }
+    const rows = inp('.ss-rows') as unknown as HTMLTextAreaElement, lines = rows.value.split('\n').map((l) => l.trim()).filter(Boolean);
+    const parsed = lines.map((l, i) => { const p = l.split(/[\s,;]+/).map(num); if (p.length < 2 || p.slice(0, 2).some((v) => !Number.isFinite(v))) throw new Error(`Line ${i + 1}: write lower density, Γ and (first line only) K.`); if (i === 0 && !(p[2] > 0)) throw new Error('The first line needs K as a third number.'); return { rho0: p[0], Gamma: p[1], K: p[2] }; });
+    return S.buildEos(parsed);
+  }
+  let nsTimer = 0, nsBusy = 0;
+  function ns() {
+    for (const g of ['read', 'rows', 'poly']) q('.ss-e-' + g).hidden = sel('.ss-eos').value !== g;
+    q('.ss-eosnote').textContent = EOSNOTE[sel('.ss-eos').value];
+    let eos: S.Eos; const rhoc = val('.ss-nrho');
+    try { eos = buildEos(); if (!(rhoc > 0) || !Number.isFinite(rhoc)) throw new Error('Type a central density above 0 (g/cm³); neutron stars are around 5×10¹⁴ to 3×10¹⁵.'); } catch (e: any) { fail(e.message); return; }
+    if (rhoc > 5e16) { fail('A central density above 5×10¹⁶ g/cm³ is far beyond any neutron-star equation of state here. Try 10¹⁵.'); return; }
+    const myRun = ++nsBusy; q('.ss-big').textContent = 'Working…';
+    setTimeout(() => {
+      if (myRun !== nsBusy) return;
+      let s: S.NS, nw: S.NS, curve: S.NSCurve, mm: ReturnType<typeof S.maxMass>;
+      try { s = S.tov(eos, rhoc, true, true); nw = S.tov(eos, rhoc, false); curve = S.tovCurve(eos, 3e13, 3e16, 36); mm = S.maxMass(eos, 1e14, 3e16, 36); } catch (e: any) { fail(e.message); return; }
+      if (!s.ok) { fail('The integration did not finish for these numbers: try another central density.'); return; }
+      const cs = S.eosCs2(eos, mm.rhoc), cs0 = S.eosCs2(eos, rhoc);
+      plots([
+        { xLabel: 'Radius (km)', yLabel: 'Mass (M☉)', legend: 'below', series: [line('TOV (general relativity)', curve.map((p) => p.R), curve.map((p) => p.M), OKABE_ITO[0], { width: 2.2 }), line('Newtonian', curve.map((p) => p.Rnewt), curve.map((p) => p.Mnewt), OKABE_ITO[1], { dash: [5, 4], width: 1.4 }), { name: 'Your star', x: [s.R], y: [s.M], mode: 'points', marker: 'circle', size: 6, color: OKABE_ITO[2] }, ...(mm.found ? [{ name: 'Maximum mass', x: [mm.R], y: [mm.M], mode: 'points', marker: 'diamond', size: 6, color: OKABE_ITO[3] }] : [])], yMin: 0, xMin: 0 },
+        { xLabel: 'r (km)', yLabel: 'ρ (g/cm³)', legend: 'none', series: [line('ρ(r)', s.r, s.rho, OKABE_ITO[0])], yMin: 0 },
+      ], ['Neutron star mass against radius', 'Density profile']);
+      const warn = cs > 1 ? ' Note: the sound speed exceeds the speed of light at the maximum-mass density, so this equation of state is not causal there.' : '';
+      show([['Mass (TOV)', sig(s.M, 5) + ' M☉'], ['Radius (TOV)', sig(s.R, 5) + ' km'], ['Compactness GM/Rc²', sig(s.C, 4), `redshift z = ${sig(1 / Math.sqrt(1 - 2 * s.C) - 1, 3)}`], ['Baryonic mass', sig(s.Mb, 5) + ' M☉', 'proper mass integral'], ['Newtonian mass', sig(nw.M, 5) + ' M☉', `${sig((nw.M / s.M - 1) * 100, 3)} % off`], ['Newtonian radius', sig(nw.R, 5) + ' km', `${sig((nw.R / s.R - 1) * 100, 3)} % off`], ['Maximum mass', mm.found ? sig(mm.M, 5) + ' M☉' : 'beyond the range', mm.found ? `R = ${sig(mm.R, 4)} km, ρc = ${sig(mm.rhoc, 3)} g/cm³` : 'try another equation of state'], ['Sound speed² / c² at your ρc', sig(cs0, 3), cs0 > 1 ? 'acausal' : 'below 1: causal']],
+        `M = ${sig(s.M, 5)} M☉,  R = ${sig(s.R, 5)} km,  GM/Rc² = ${sig(s.C, 4)}`,
+        `The TOV equations are Newtonian hydrostatic equilibrium plus general-relativistic corrections that grow with compactness. The dashed Newtonian curve (same equation of state, no corrections) has no maximum mass, which is the quickest way to see what general relativity changes.${warn}`,
+        `With G = c = M☉ = 1: dP/dr = −(ε+P)(m+4πr³P)/(r(r−2m)), dm/dr = 4πr²ε, integrated outward with RK45 from the centre until P falls to 10⁻¹⁰ of its central value (the radius is then extrapolated to P = 0). The equation of state is a piecewise polytrope P = Kρ^Γ with ε = (1+a)ρc² + P/(Γ−1), where a keeps ε continuous at the boundaries. The maximum mass is the top of M(ρc) found by golden-section search.`);
+      csvText = csv([['r_km', 'rho_g_cm3', 'P_dyn_cm2', 'm_Msun'], ...s.r.map((r, i) => [r, s.rho[i], s.P[i], s.m[i]].map((v) => +v.toPrecision(9)))]);
+      csvExtra = csv([['rho_c_g_cm3', 'M_Msun', 'R_km', 'compactness', 'M_newtonian', 'R_newtonian_km'], ...curve.map((p) => [p.rhoc, p.M, p.R, p.C, p.Mnewt, p.Rnewt].map((v) => +v.toPrecision(9)))]);
+      report = [`TOV, central density ${sig(rhoc, 4)} g/cm³: M = ${sig(s.M, 5)} M☉, R = ${sig(s.R, 5)} km; maximum mass ${mm.found ? sig(mm.M, 5) : 'n/a'} M☉.`]; reportTitle = 'Neutron star (TOV)';
+    }, 20);
+  }
+
+  // ---------------------------------------------------------------- main sequence
+  function ms() {
+    const a = val('.ss-a'), b = val('.ss-b'), l = val('.ss-l'), nu = val('.ss-nu'), M = val('.ss-sm'), mu = val('.ss-smu');
+    if (![a, b, l, nu, M, mu].every(Number.isFinite) || M <= 0 || mu <= 0) { fail('Fill in every box with a number; mass and μ must be above 0.'); return; }
+    let h: ReturnType<typeof S.homology>; try { h = S.homology(a, b, l, nu); } catch (e: any) { fail(e.message); return; }
+    const mu0 = 0.62, Mr = M, mr = mu / mu0, f = (e: { mu: number; M: number }) => Math.pow(Mr, e.M) * Math.pow(mr, e.mu);
+    const Ms_ = Array.from({ length: 41 }, (_, i) => 0.1 * Math.pow(500, i / 40));
+    plots([
+      { xLabel: 'Mass (M☉)', yLabel: 'L / L☉', xLog: true, yLog: true, legend: 'none', series: [line('L', Ms_, Ms_.map((m) => Math.pow(m, h.L.M) * Math.pow(mr, h.L.mu)), OKABE_ITO[0]), { name: 'Your star', x: [M], y: [f(h.L)], mode: 'points', marker: 'circle', size: 6, color: OKABE_ITO[1] }] },
+      { xLabel: 'Mass (M☉)', yLabel: 'R / R☉', xLog: true, yLog: true, legend: 'none', series: [line('R', Ms_, Ms_.map((m) => Math.pow(m, h.R.M) * Math.pow(mr, h.R.mu)), OKABE_ITO[2]), { name: 'Your star', x: [M], y: [f(h.R)], mode: 'points', marker: 'circle', size: 6, color: OKABE_ITO[1] }] },
+    ], ['Luminosity against mass from homology', 'Radius against mass from homology']);
+    const e = (x: number) => sig(x, 4);
+    show([['L ∝ μ^p M^q R^s', `μ^${e(h.trans.mu)} M^${e(h.trans.M)} R^${e(h.trans.R)}`, 'radiative transport'], ['R ∝', `M^${e(h.R.M)} μ^${e(h.R.mu)}`, 'after balancing the energy generation'], ['L ∝', `M^${e(h.L.M)} μ^${e(h.L.mu)}`], ['Central T ∝', `M^${e(h.T.M)} μ^${e(h.T.mu)}`], ['Central ρ ∝', `M^${e(h.rho.M)} μ^${e(h.rho.mu)}`], [`R at ${sig(M, 3)} M☉`, e(f(h.R)) + ' R☉'], ['L', e(f(h.L)) + ' L☉'], ['Tc', e(f(h.T)) + ' × solar'], ['ρc', e(f(h.rho)) + ' × solar']],
+      `L ∝ M^${e(h.L.M)},  R ∝ M^${e(h.R.M)}`,
+      `If every layer of a star is a scaled copy of every other, how its luminosity and radius change with mass follows from the equations alone. Kramers opacity with the pp chain gives L ∝ M^5.46, close to the observed M^3.5 to M^4 for real stars; electron scattering gives exactly L ∝ μ⁴M³.`,
+      `Scalings used: ρ ∝ M/R³, T ∝ μM/R, radiative transport L ∝ R T⁴/(κρ) with κ ∝ ρ^a T^−b, and nuclear energy L ∝ M ρ^λ T^ν. Setting the two luminosities equal gives R as a power of M and μ; everything is then taken relative to the Sun (M = 1, μ = 0.62).`);
+    csvText = csv([['M_Msun', 'L_Lsun', 'R_Rsun', ...[]], ...Ms_.map((m) => [m, Math.pow(m, h.L.M) * Math.pow(mr, h.L.mu), Math.pow(m, h.R.M) * Math.pow(mr, h.R.mu)].map((v) => +v.toPrecision(7)))]);
+    report = [`Homology with a = ${a}, b = ${b}, λ = ${l}, ν = ${nu}: L ∝ M^${e(h.L.M)}, R ∝ M^${e(h.R.M)}.`]; reportTitle = 'Main-sequence homology';
+  }
+
+  // ---------------------------------------------------------------- wiring
+  let timer = 0;
+  function run() { csvExtra = ''; ({ poly, wd, ns, ms } as Record<string, () => void>)[tab](); }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 150); };
+  root.querySelectorAll<HTMLButtonElement>('.ss-tabs button').forEach((b) => b.addEventListener('click', () => {
+    tab = b.dataset.t!; root.querySelectorAll('.ss-tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    root.querySelectorAll<HTMLElement>('.ss-p').forEach((p) => (p.hidden = p.dataset.p !== tab)); run();
+  }));
+  for (const p of root.querySelectorAll<HTMLElement>('.ss-p')) { p.addEventListener('input', later); p.addEventListener('change', later); }
+  sel('.ss-pre').addEventListener('change', () => { const p = PRE[sel('.ss-pre').value]; if (!p) return; inp('.ss-n').value = String(p.n); sel('.ss-mode').value = p.mode; inp('.ss-M').value = String(p.M); inp('.ss-R').value = String(p.R); run(); });
+  inp('.ss-n').addEventListener('input', () => { sel('.ss-pre').value = 'custom'; });
+  sel('.ss-op').addEventListener('change', () => { const o = S.OPACITY[sel('.ss-op').value as 'kramers']; if (o) { inp('.ss-a').value = String(o.a); inp('.ss-b').value = String(o.b); } });
+  sel('.ss-en').addEventListener('change', () => { const o = S.ENERGY[sel('.ss-en').value as 'pp']; if (o) { inp('.ss-l').value = String(o.lambda); inp('.ss-nu').value = String(o.nu); } });
+  for (const c of ['.ss-a', '.ss-b']) inp(c).addEventListener('input', () => { sel('.ss-op').value = 'custom'; });
+  for (const c of ['.ss-l', '.ss-nu']) inp(c).addEventListener('input', () => { sel('.ss-en').value = 'custom'; });
+  q('.ss-copy').addEventListener('click', async () => { const t = `${q('.ss-big').textContent}\n` + Array.from(q('.ss-facts').children).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.childNodes[0].textContent}`).join('\n'); try { await navigator.clipboard.writeText(t); status('Copied.'); } catch { status('Your browser did not allow copying.'); } });
+  q('.ss-csv').addEventListener('click', () => { if (!csvText) { status('Nothing to download yet.'); return; } save(new Blob([csvText], { type: 'text/csv' }), `stellar-structure-${tab}.csv`, 'text/csv'); if (csvExtra) setTimeout(() => save(new Blob([csvExtra], { type: 'text/csv' }), `stellar-structure-${tab}-curve.csv`, 'text/csv'), 400); });
+  q('.ss-svg').addEventListener('click', () => { const c = charts[0]; if (!c) return; const P = svgPainter(CHART.w, CHART.h); drawChart(P, { ...CHART, ...c, colors: OKABE_ITO }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), `stellar-structure-${tab}.svg`, 'image/svg+xml'); });
+  document.addEventListener('fibub:theme', () => figs.forEach((f, i) => paint(q<HTMLCanvasElement>('.ss-f' + (i + 1)), f)));
+  wireDownloads(q('.dl'), () => ({ title: reportTitle || 'Stellar structure', file: 'stellar-structure', sections: figs.length ? figs.map((fg, i) => ({ title: i ? 'Profile' : reportTitle, figure: fg, ...(i === 0 ? { text: report, facts: Array.from(q('.ss-facts').children).map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]) } : {}) } as Section)) : [] }));
+  run();
+</script>
