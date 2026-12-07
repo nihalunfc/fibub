@@ -12,7 +12,7 @@ order: 1
 icon: clock
 works: offline
 updated: 2026-11-09
-related: [cosmology-calculator, redshift-calculator, uncertainty-calculator, schwarzschild-orbits, gps-relativity, relativistic-kinematics, gw-chirp]
+related: [cosmology-calculator, redshift-calculator, uncertainty-calculator, schwarzschild-orbits, gps-relativity, relativistic-kinematics, gw-chirp, black-hole-imager]
 sources:
   - "Lorentz transformation, spacetime interval, relativity of simultaneity, relativistic Doppler effect and the twin paradox: standard results of special relativity, for example Taylor, E. F. and Wheeler, J. A., Spacetime Physics (2nd edition, 1992)."
   - "Checked by fibub against SymPy (interval invariance and composition of boosts) and NumPy (example events, and a numerical integral of the traveller's proper time)."

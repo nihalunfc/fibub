@@ -12,7 +12,7 @@ order: 3343
 icon: chart
 works: offline
 updated: 2026-12-07
-related: [relativistic-kinematics, spectrum-peak-fitter, counting-statistics, feynman-diagram, decay-chain, curve-fitter]
+related: [relativistic-kinematics, spectrum-peak-fitter, counting-statistics, feynman-diagram, decay-chain, curve-fitter, upper-limits]
 sources:
   - "Binned Poisson maximum likelihood and the likelihood chi-squared: Baker, S. and Cousins, R. D. (1984), Nucl. Instrum. Methods 221, 437. Significance from the likelihood ratio: Cowan, G., Cranmer, K., Gross, E. and Vitells, O. (2011), Eur. Phys. J. C 71, 1554 (asymptotic formulae). Crystal Ball line shape: Oreglia, M. (1980), SLAC-R-236, Appendix D; double-sided form as used in CMS and LHCb analyses. Voigt profile through the Faddeeva function: Weideman, J. A. C. (1994), SIAM J. Numer. Anal. 31, 1497. Masses: PDG values."
   - "Checked against numpy (four-vector masses), scipy.stats.crystalball, scipy.special.voigt_profile, scipy.stats.poisson and a scipy.optimize minimisation with a finite-difference Hessian, in tests/research2/invariant-mass.mjs."

@@ -1,0 +1,353 @@
+---
+// #T1361 Gravitational lensing: lens models, images, critical curves and caustics, time delays, Einstein radii, microlensing.
+// Nothing is uploaded; the example data are made up with a seeded generator.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax gl">
+  <div class="ax-card">
+    <h2>Distances and Einstein radius</h2>
+    <div class="ax-grid">
+      <label>Lens redshift <input class="gl-zl" inputmode="decimal" value="0.5" /></label>
+      <label>Source redshift <input class="gl-zs" inputmode="decimal" value="2" /></label>
+      <label>H0 (km/s/Mpc) <input class="gl-h0" inputmode="decimal" value="70" /></label>
+      <label>Ωm (flat universe) <input class="gl-om" inputmode="decimal" value="0.3" /></label>
+      <label>Lens mass (solar masses) <input class="gl-mass" inputmode="decimal" value="1e12" /></label>
+      <label>Velocity dispersion (km/s) <input class="gl-sig" inputmode="decimal" value="250" /></label>
+    </div>
+    <dl class="ax-facts gl-dist" style="margin-top:12px"></dl>
+    <p class="ax-help">Distances are for a flat ΛCDM universe. The Einstein radius is the angular size of the ring a source directly behind the lens would form. Use the SIS value for a galaxy, the point-mass value for a star or compact object.</p>
+    <p class="ax-err gl-derr" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Lens and source</h2>
+    <label>Example <select class="gl-pre">
+      <option value="quad">Quad: elliptical galaxy + shear (SIE)</option>
+      <option value="ring">Einstein ring (SIS, source behind the lens)</option>
+      <option value="double">Double image (SIS, offset source)</option>
+      <option value="point">Point mass</option>
+      <option value="binary">Two point masses</option>
+      <option value="cluster">Cluster: NFW halo + two galaxies</option>
+    </select></label>
+    <h3>Lens components</h3>
+    <div class="ax-scroll"><table class="gl-lt"><thead><tr><th>Type</th><th class="r">x (″)</th><th class="r">y (″)</th><th class="r">θE, α(Rs), γ or κ</th><th class="r">q or Rs (″)</th><th class="r">angle (°)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small gl-add">Add a component</button></div>
+    <p class="ax-help">Point mass, SIS (singular isothermal sphere) and SIE (elliptical): strength is the Einstein radius θE in arcseconds; q is the axis ratio (1 = round) and the angle is the major axis from the x axis. NFW: strength is the deflection at the scale radius Rs. Shear: strength γ, angle the shear direction. Mass sheet: constant convergence κ.</p>
+    <h3>Source</h3>
+    <div class="ax-grid">
+      <label>Kind <select class="gl-sk"><option value="sersic">Sérsic galaxy</option><option value="gaussian">Gaussian blob</option><option value="point">Point source (quasar)</option></select></label>
+      <label>x (″) <input class="gl-sx" inputmode="decimal" value="0.05" /></label>
+      <label>y (″) <input class="gl-sy" inputmode="decimal" value="0.03" /></label>
+      <label>Size: half-light radius or σ (″) <input class="gl-ss" inputmode="decimal" value="0.1" /></label>
+      <label>Sérsic index n <input class="gl-sn" inputmode="decimal" value="1" /></label>
+      <label>Axis ratio q <input class="gl-sq" inputmode="decimal" value="0.8" /></label>
+      <label>Angle (°) <input class="gl-sp" inputmode="decimal" value="20" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Field half-width (″) <input class="gl-fov" inputmode="decimal" value="2.5" /></label>
+      <label>Pixels per side <select class="gl-px"><option>96</option><option selected>160</option><option>240</option></select></label>
+    </div>
+    <p class="ax-err gl-err" hidden></p>
+  </div>
+
+  <div class="ax-card gl-out" hidden>
+    <h2>Image plane and source plane</h2>
+    <p class="ax-big gl-big" aria-live="polite"></p>
+    <div class="gl-pair">
+      <div><h3>Image plane (what you see)</h3><canvas class="gl-c1" width="480" height="480"></canvas></div>
+      <div><h3>Source plane (caustics)</h3><canvas class="gl-c2" width="480" height="480"></canvas></div>
+    </div>
+    <p class="ax-help">Left: the lensed image with critical curves (red dashed, where a source would be infinitely magnified), the lens centres (+) and the images of the source centre (circles). Right: the caustics (the image of the critical curves) and the source: a source crossing a caustic gains or loses a pair of images.</p>
+    <h3>Images of the source centre</h3>
+    <div class="ax-scroll"><table class="gl-it"></table></div>
+    <p class="ax-help">μ is the signed magnification (negative means a mirror-flipped image). Parity: a minimum or maximum of the arrival time is unflipped; a saddle is flipped. Time delays use the redshifts above and are relative to the first image to arrive.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small gl-copy">Copy result</button><button type="button" class="btn secondary small gl-csv">Download images (CSV)</button></div>
+    <h3>Mock observation</h3>
+    <div class="ax-grid">
+      <label>PSF FWHM (″) <input class="gl-psf" inputmode="decimal" value="0.12" /></label>
+      <label>Peak signal (counts) <input class="gl-peak" inputmode="decimal" value="400" /></label>
+      <label>Sky (counts per pixel) <input class="gl-sky" inputmode="decimal" value="20" /></label>
+      <label>Read noise (counts) <input class="gl-rn" inputmode="decimal" value="5" /></label>
+      <label>Noise seed <input class="gl-seed" inputmode="numeric" value="42" /></label>
+    </div>
+    <canvas class="gl-c3" width="480" height="480" style="margin-top:10px"></canvas>
+    <p class="ax-help">The lensed image blurred by a Gaussian point-spread function, with Poisson photon noise and Gaussian read noise: what a telescope might record.</p>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Microlensing light curve (Paczyński)</h2>
+    <p class="ax-help">A point lens passing in front of a point source brightens it by A(u) = (u² + 2) / (u √(u² + 4)), where u is the separation in Einstein radii. Paste a light curve (time, flux, uncertainty) to fit it, or use the made-up example.</p>
+    <label><span>Columns: time, flux, uncertainty</span> <textarea class="gl-ml" rows="5" spellcheck="false"></textarea></label>
+    <DataFile target=".gl-ml" maxMB={5} maxCols={5} maxRows={20000} />
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="gl-noblend" /> No blended light (fix the blend flux to 0)</label>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small gl-fit">Fit</button><span class="ax-help gl-fits" style="margin:0"></span></div>
+    <p class="ax-err gl-merr" hidden></p>
+    <dl class="ax-facts gl-mres" style="margin-top:12px"></dl>
+    <canvas class="ax-fig gl-mfig"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Microlensing magnification map (ray shooting)</h2>
+    <div class="ax-grid">
+      <label>Stars (mass 1 each) <input class="gl-ns" inputmode="numeric" value="20" /></label>
+      <label>Smooth convergence κc <input class="gl-kc" inputmode="decimal" value="0.3" /></label>
+      <label>Shear γ <input class="gl-g" inputmode="decimal" value="0.3" /></label>
+      <label>Rays per side <select class="gl-rays"><option>1000</option><option selected>1600</option><option>2400</option></select></label>
+      <label>Map half-width (θE) <input class="gl-mh" inputmode="decimal" value="4" /></label>
+      <label>Seed <input class="gl-mseed" inputmode="numeric" value="3" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small gl-shoot">Shoot rays</button><button type="button" class="btn secondary small gl-sstop" hidden>Stop</button><progress class="gl-prog" max="100" value="0" hidden></progress><span class="ax-help gl-ss2" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err gl-serr" hidden></p>
+    <div class="gl-mout" hidden>
+      <canvas class="gl-c4" width="480" height="480"></canvas>
+      <p class="ax-help">Source-plane magnification map in units of the Einstein radius of one star: dark is demagnified, bright is highly magnified. Bright lines are caustics. The white line is the path of a source.</p>
+      <div class="ax-grid"><label>Track start (x, y)<input class="gl-t0" value="-3.5, -1.5" /></label><label>Track end (x, y)<input class="gl-t1" value="3.5, 1.5" /></label></div>
+      <canvas class="ax-fig gl-tfig" style="margin-top:10px"></canvas>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small gl-tcsv">Download the light curve (CSV)</button></div>
+    </div>
+    <p class="ax-help">Next steps: distances for other redshifts in the <a href="/science/cosmology-calculator/">cosmology calculator</a> and <a href="/science/redshift-calculator/">redshift calculator</a>; the same kind of orbit mathematics in the <a href="/science/schwarzschild-orbits/">Schwarzschild orbits</a> tool.</p>
+  </div>
+</div>
+
+<script>
+  import * as L from '../../lib/sci/gravitational-lensing';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { numericColumns, num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.gl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const ctx2 = (c: string) => q<HTMLCanvasElement>(c).getContext('2d')!;
+
+  type Row = { type: L.LensType; x: string; y: string; s: string; q: string; a: string };
+  const R = (type: L.LensType, x: number, y: number, s: number, qq = 1, a = 0): Row => ({ type, x: String(x), y: String(y), s: String(s), q: String(qq), a: String(a) });
+  type Pre = { lens: Row[]; src: { kind: string; x: number; y: number; size: number; n: number; q: number; a: number }; fov: number };
+  const PRE: Record<string, Pre> = {
+    quad: { lens: [R('sie', 0, 0, 1.2, 0.75, 30), R('shear', 0, 0, 0.05, 1, -20)], src: { kind: 'sersic', x: 0.05, y: 0.03, size: 0.1, n: 1, q: 0.8, a: 20 }, fov: 2.5 },
+    ring: { lens: [R('sis', 0, 0, 1)], src: { kind: 'sersic', x: 0, y: 0, size: 0.1, n: 1, q: 1, a: 0 }, fov: 2.2 },
+    double: { lens: [R('sis', 0, 0, 1.2)], src: { kind: 'gaussian', x: 0.3, y: 0, size: 0.05, n: 1, q: 1, a: 0 }, fov: 2.5 },
+    point: { lens: [R('point', 0, 0, 1)], src: { kind: 'gaussian', x: 0.4, y: 0, size: 0.06, n: 1, q: 1, a: 0 }, fov: 2.2 },
+    binary: { lens: [R('point', -0.7, 0, 0.8), R('point', 0.7, 0, 0.6)], src: { kind: 'gaussian', x: 0.1, y: 0.15, size: 0.04, n: 1, q: 1, a: 0 }, fov: 2.6 },
+    cluster: { lens: [R('nfw', 0, 0, 7, 10), R('sie', -4, 1.5, 1.4, 0.8, 10), R('sie', 5, -2, 1.1, 0.9, 80)], src: { kind: 'sersic', x: 0.6, y: 0.4, size: 0.25, n: 1, q: 0.6, a: 40 }, fov: 14 },
+  };
+  let rows: Row[] = [], lastFig: (Figure | null)[] = [null, null, null], report: Section[] = [], copyText = '', imgCsv = '', timer = 0, mlFig: Figure | null = null, trackFig: Figure | null = null, trackCsv = '';
+
+  function buildRows() {
+    const tb = q<HTMLTableElement>('.gl-lt').tBodies[0]; tb.replaceChildren();
+    rows.forEach((r, i) => {
+      const tr = tb.insertRow(); const s = document.createElement('select'); s.innerHTML = '<option value="sie">SIE</option><option value="sis">SIS</option><option value="point">Point mass</option><option value="nfw">NFW</option><option value="shear">Shear</option><option value="sheet">Mass sheet</option>'; s.value = r.type; s.setAttribute('aria-label', 'Lens type'); tr.insertCell().append(s);
+      const ins = (['x', 'y', 's', 'q', 'a'] as const).map((k) => { const c = tr.insertCell(); c.className = 'r'; const e = document.createElement('input'); e.value = r[k]; e.inputMode = 'decimal'; e.setAttribute('aria-label', k); c.append(e); return e; });
+      const d = document.createElement('button'); d.type = 'button'; d.className = 'btn secondary small'; d.textContent = 'Remove'; d.addEventListener('click', () => { rows.splice(i, 1); buildRows(); schedule(); }); tr.insertCell().append(d);
+      const upd = () => { r.type = s.value as L.LensType; (['x', 'y', 's', 'q', 'a'] as const).forEach((k, j) => (r[k] = ins[j].value)); };
+      s.addEventListener('change', () => { upd(); schedule(); }); ins.forEach((e) => e.addEventListener('input', () => { upd(); schedule(); }));
+    });
+  }
+  function setPreset(id: string) {
+    const p = PRE[id]; rows = p.lens.map((r) => ({ ...r })); sel('.gl-sk').value = p.src.kind; inp('.gl-sx').value = String(p.src.x); inp('.gl-sy').value = String(p.src.y); inp('.gl-ss').value = String(p.src.size); inp('.gl-sn').value = String(p.src.n); inp('.gl-sq').value = String(p.src.q); inp('.gl-sp').value = String(p.src.a); inp('.gl-fov').value = String(p.fov); buildRows();
+  }
+
+  // ----- distances -----
+  function distances(): { cos: L.Cosmo; d: L.Dist; zl: number; zs: number } | null {
+    q('.gl-derr').hidden = true;
+    const zl = num(inp('.gl-zl').value), zs = num(inp('.gl-zs').value), H0 = num(inp('.gl-h0').value), Om = num(inp('.gl-om').value);
+    const bad = !(zl > 0) ? 'The lens redshift must be above 0.' : !(zs > zl) ? 'The source must be farther than the lens: its redshift has to be larger.' : !(H0 > 0) ? 'H0 must be above 0.' : !(Om > 0 && Om <= 1) ? 'Ωm must be between 0 and 1 (a flat universe is assumed).' : zs > 20 ? 'Redshifts up to 20, please.' : '';
+    if (bad) { q('.gl-derr').textContent = bad; q('.gl-derr').hidden = false; return null; }
+    const cos = { H0, Om }, d = L.distances(zl, zs, cos);
+    const fact = (k: string, v: string, sm = '') => { const e = document.createElement('div'); e.innerHTML = '<dt></dt><dd></dd>'; e.querySelector('dt')!.textContent = k; const dd = e.querySelector('dd')!; dd.textContent = v; if (sm) { const s = document.createElement('small'); s.textContent = sm; dd.append(s); } return e; };
+    const out = [fact('Distance to the lens', `${sig(d.Dl, 5)} Mpc`, 'angular-diameter'), fact('Distance to the source', `${sig(d.Ds, 5)} Mpc`), fact('Lens to source', `${sig(d.Dls, 5)} Mpc`), fact('Scale at the lens', `${sig(d.Dl * 1000 * L.ARCSEC, 4)} kpc per arcsec`), fact('Critical density', `${sig(L.sigmaCrit(d), 4)} M☉/kpc²`)];
+    const M = num(inp('.gl-mass').value), sv = num(inp('.gl-sig').value);
+    if (M > 0) { const t = L.einsteinPoint(M, d); out.push(fact('Einstein radius of that mass', `${sig(t, 4)} ″`, `point mass; ${sig(t * d.Dl * 1000 * L.ARCSEC, 3)} kpc at the lens`)); }
+    if (sv > 0) { const t = L.einsteinSIS(sv, d); out.push(fact('Einstein radius, isothermal galaxy', `${sig(t, 4)} ″`, `mass inside it ${sig(L.massInEinstein(t, d), 3)} M☉`)); }
+    q('.gl-dist').replaceChildren(...out); return { cos, d, zl, zs };
+  }
+
+  // ----- lens model -----
+  const fail = (m: string) => { q('.gl-err').textContent = m; q('.gl-err').hidden = false; q('.gl-out').style.opacity = '0.5'; };
+  function readLens(): L.Lens[] | string {
+    const out: L.Lens[] = [];
+    if (!rows.length) return 'Add at least one lens component.';
+    for (const r of rows) {
+      const x = num(r.x), y = num(r.y), s = num(r.s), qq = num(r.q), a = num(r.a);
+      if (![x, y, s].every(Number.isFinite)) return 'Every lens needs numbers for x, y and its strength.';
+      if (r.type === 'sie') { if (!(qq > 0.05 && qq <= 1)) return 'The SIE axis ratio q must be between 0.05 and 1.'; if (!(s > 0)) return 'Einstein radii must be above 0.'; out.push({ type: 'sie', x, y, theta: s, q: qq, phi: Number.isFinite(a) ? a : 0 }); }
+      else if (r.type === 'sis' || r.type === 'point') { if (!(s > 0)) return 'Einstein radii must be above 0.'; out.push({ type: r.type, x, y, theta: s }); }
+      else if (r.type === 'nfw') { if (!(s > 0) || !(qq > 0)) return 'NFW needs a deflection and a scale radius above 0 (second number column is Rs).'; out.push({ type: 'nfw', x, y, theta: s, rs: qq }); }
+      else if (r.type === 'shear') out.push({ type: 'shear', x, y, gamma: s, phi: Number.isFinite(a) ? a : 0 });
+      else out.push({ type: 'sheet', x, y, kappa: s });
+    }
+    return out;
+  }
+  function run() {
+    clearTimeout(timer); q('.gl-err').hidden = true; q('.gl-out').style.opacity = '1';
+    const dd = distances(); const lens = readLens(); if (typeof lens === 'string') return fail(lens);
+    const src = { kind: sel('.gl-sk').value as 'sersic' | 'gaussian' | 'point', x: num(inp('.gl-sx').value), y: num(inp('.gl-sy').value), size: num(inp('.gl-ss').value), n: num(inp('.gl-sn').value), q: num(inp('.gl-sq').value), phi: num(inp('.gl-sp').value), amp: 1 };
+    const half = num(inp('.gl-fov').value), px = Number(sel('.gl-px').value);
+    if (![src.x, src.y].every(Number.isFinite)) return fail('Type numbers for the source position.');
+    if (src.kind !== 'point' && !(src.size > 0)) return fail('The source size must be above 0.');
+    if (src.kind === 'sersic' && !(src.n >= 0.3 && src.n <= 8)) return fail('The Sérsic index n should be between 0.3 and 8.');
+    if (!(src.q > 0.05 && src.q <= 1)) return fail('The source axis ratio must be between 0.05 and 1.');
+    if (!(half > 0.05 && half <= 100)) return fail('The field half-width must be between 0.05 and 100 arcseconds.');
+    q('.gl-out').hidden = false;
+    // image plane
+    const S: L.Source = { ...src, phi: src.phi };
+    let img: Float32Array; let fluxRatio = NaN;
+    if (src.kind === 'point') { img = new Float32Array(px * px); } else { img = L.render(lens, S, half, px, 2); let t = 0; for (const v of img) t += v; t *= ((2 * half) / px) ** 2; fluxRatio = t / L.sourceFlux(S); }
+    const ims = L.findImages(lens, src.x, src.y, half, 220);
+    if (src.kind === 'point') { const sg = Math.max(0.6 * (2 * half) / px, 1e-6); for (const im of ims) for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { const x = -half + (i + 0.5) * (2 * half) / px, y = half - (j + 0.5) * (2 * half) / px; img[j * px + i] += Math.abs(im.mu) * Math.exp(-0.5 * ((x - im.x) ** 2 + (y - im.y) ** 2) / (sg * sg)); } fluxRatio = ims.reduce((s, i) => s + Math.abs(i.mu), 0); }
+    const { crit, caus } = L.criticalAndCaustics(lens, half, 220);
+    drawImagePlane(img, px, half, lens, crit, ims); drawSourcePlane(half, caus, src, lens);
+    // table
+    const sc = dd ? L.delayScale(dd.zl, dd.d) / 86400 : NaN;
+    const f0 = ims.length ? ims[0].fermat : 0;
+    const head = ['Image', 'x (″)', 'y (″)', 'μ', 'Parity', 'Time delay (days)'];
+    const trows = ims.map((im, k) => [String(k + 1), sig(im.x, 5), sig(im.y, 5), sig(im.mu, 4), im.parity, Number.isFinite(sc) ? sig(sc * (im.fermat - f0), 4) : '–']);
+    const tab = q<HTMLTableElement>('.gl-it'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j !== 4) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    trows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j !== 4) td.className = 'r'; }); });
+    const total = ims.reduce((s, i) => s + Math.abs(i.mu), 0);
+    q('.gl-big').textContent = `${ims.length} image${ims.length === 1 ? '' : 's'} of the source centre, total magnification of the point ${sig(total, 4)}${src.kind !== 'point' ? `; the whole source is magnified ${sig(fluxRatio, 4)}×` : ''}`;
+    if (!ims.length) q('.gl-big').textContent = 'No image found inside the field: widen the field or check the lens and source positions.';
+    copyText = `Lens: ${rows.map((r) => `${r.type}(${r.x}, ${r.y}; ${r.s})`).join(' + ')}; source at (${src.x}, ${src.y})\n` + trows.map((r) => `image ${r[0]}: (${r[1]}, ${r[2]}) mu = ${r[3]} ${r[4]}, delay ${r[5]} d`).join('\n');
+    imgCsv = csv([head, ...trows]);
+    lastRender = { img, px, half, lens, src: S };
+    mock();
+    report = [{ title: 'Lens model', text: [`Lenses: ${rows.map((r) => `${r.type} at (${r.x}, ${r.y}), strength ${r.s}`).join('; ')}. Source ${src.kind} at (${src.x}, ${src.y}).`, q('.gl-big').textContent!], table: { head, rows: trows, align: ['r', 'r', 'r', 'r', 'l', 'r'] }, figure: lastFig[0] ?? undefined }, { title: 'Source plane and caustics', figure: lastFig[1] ?? undefined }, { title: 'Mock observation', figure: lastFig[2] ?? undefined }];
+  }
+  let lastRender: { img: Float32Array; px: number; half: number; lens: L.Lens[]; src: L.Source } | null = null;
+
+  const stretch = (v: number, hi: number) => Math.asinh((10 * Math.max(v, 0)) / (hi || 1)) / Math.asinh(10);
+  function paintArray(c: CanvasRenderingContext2D, a: Float32Array, n: number, hi: number, W = 480, flipScale = 1) {
+    const off = document.createElement('canvas'); off.width = n; off.height = n; const o = off.getContext('2d')!, id = o.createImageData(n, n);
+    for (let i = 0; i < a.length; i++) { const s = Math.min(1, stretch(a[i], hi) * flipScale), g = Math.round(255 * s); id.data[4 * i] = g; id.data[4 * i + 1] = g; id.data[4 * i + 2] = g; id.data[4 * i + 3] = 255; }
+    o.putImageData(id, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(off, 0, 0, W, W);
+  }
+  const snap = (c: HTMLCanvasElement, alt: string): Figure => { const cp = document.createElement('canvas'); cp.width = c.width; cp.height = c.height; cp.getContext('2d')!.drawImage(c, 0, 0); return { w: 480, h: 480, alt, draw: (ctx, W, H) => ctx.drawImage(cp, 0, 0, W, H) }; };
+  function drawImagePlane(img: Float32Array, px: number, half: number, lens: L.Lens[], crit: [number, number, number, number][], ims: L.ImagePos[]) {
+    const c = ctx2('.gl-c1'), W = 480, X = (x: number) => ((x + half) / (2 * half)) * W, Y = (y: number) => ((half - y) / (2 * half)) * W;
+    let hi = 0; for (const v of img) if (v > hi) hi = v; paintArray(c, img, px, hi);
+    c.strokeStyle = '#ff6b6b'; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.beginPath(); for (const s of crit) { c.moveTo(X(s[0]), Y(s[1])); c.lineTo(X(s[2]), Y(s[3])); } c.stroke(); c.setLineDash([]);
+    c.strokeStyle = '#56B4E9'; c.lineWidth = 1.5; for (const l of lens) if (l.type !== 'shear' && l.type !== 'sheet') { c.beginPath(); c.moveTo(X(l.x) - 6, Y(l.y)); c.lineTo(X(l.x) + 6, Y(l.y)); c.moveTo(X(l.x), Y(l.y) - 6); c.lineTo(X(l.x), Y(l.y) + 6); c.stroke(); }
+    c.strokeStyle = '#E69F00'; c.lineWidth = 1.5; ims.forEach((im) => { c.beginPath(); c.arc(X(im.x), Y(im.y), 7, 0, 7); c.stroke(); });
+    c.fillStyle = '#fff'; c.font = '12px system-ui, sans-serif'; c.fillText(`${sig(2 * half, 3)}″ field`, 8, 470); lastFig[0] = snap(q<HTMLCanvasElement>('.gl-c1'), 'Image plane with critical curves');
+  }
+  function drawSourcePlane(half: number, caus: [number, number, number, number][], src: { x: number; y: number; size: number; kind: string }, lens: L.Lens[]) {
+    const c = ctx2('.gl-c2'), W = 480; c.fillStyle = '#000'; c.fillRect(0, 0, W, W);
+    let mx = half * 0.6; for (const s of caus) mx = Math.max(mx, Math.abs(s[0]), Math.abs(s[1])); mx = Math.min(mx * 1.15, half); mx = Math.max(mx, Math.abs(src.x) * 1.5, Math.abs(src.y) * 1.5, 0.2);
+    const X = (x: number) => ((x + mx) / (2 * mx)) * W, Y = (y: number) => ((mx - y) / (2 * mx)) * W;
+    c.strokeStyle = '#ffd166'; c.lineWidth = 1.6; c.beginPath(); for (const s of caus) { c.moveTo(X(s[0]), Y(s[1])); c.lineTo(X(s[2]), Y(s[3])); } c.stroke();
+    c.fillStyle = '#56B4E9'; c.beginPath(); c.arc(X(src.x), Y(src.y), Math.max(4, src.kind === 'point' ? 4 : (src.size / (2 * mx)) * W), 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.font = '12px system-ui, sans-serif'; c.fillText(`${sig(2 * mx, 3)}″ across`, 8, 470); void lens; lastFig[1] = snap(q<HTMLCanvasElement>('.gl-c2'), 'Source plane with caustics');
+  }
+  function mock() {
+    if (!lastRender) return; const { img, px, half } = lastRender;
+    const fwhm = num(inp('.gl-psf').value), peak = num(inp('.gl-peak').value), sky = num(inp('.gl-sky').value), rn = num(inp('.gl-rn').value), seed = Math.round(num(inp('.gl-seed').value));
+    const pxs = (2 * half) / px; const sg = Number.isFinite(fwhm) && fwhm > 0 ? fwhm / 2.3548 / pxs : 0;
+    const b = L.gaussianBlur(img, px, sg), m = L.mockImage(b, Number.isFinite(peak) && peak > 0 ? peak : 400, Math.max(0, Number.isFinite(sky) ? sky : 0), Math.max(0, Number.isFinite(rn) ? rn : 0), Number.isFinite(seed) ? seed : 1);
+    let hi = 0; for (const v of m) if (v > hi) hi = v; paintArray(ctx2('.gl-c3'), m, px, hi); lastFig[2] = snap(q<HTMLCanvasElement>('.gl-c3'), 'Mock observation');
+    if (report[2]) report[2].figure = lastFig[2]!;
+  }
+
+  // ----- microlensing light curve -----
+  function demoCurve() {
+    let s = 11; const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+    const p = [30, 0.25, 14, 100, 12], rows_ = ['t\tflux\terr'];
+    for (let i = 0; i < 90; i++) { const t = -10 + (i * 80) / 89, e = 2.5, f = L.microFlux(t, p) + e * (rnd() + rnd() + rnd() + rnd() - 2) * Math.sqrt(3); rows_.push(`${t.toFixed(2)}\t${f.toFixed(2)}\t${e}`); }
+    return rows_.join('\n');
+  }
+  function fit() {
+    q('.gl-merr').hidden = true;
+    const c = numericColumns(inp('.gl-ml').value);
+    if (c.headers.length < 3) { q('.gl-merr').textContent = 'Paste three columns: time, flux and uncertainty.'; q('.gl-merr').hidden = false; return; }
+    const t: number[] = [], f: number[] = [], e: number[] = [];
+    for (let r = 0; r < c.rows; r++) { const a = c.cols[0][r], b = c.cols[1][r], s = c.cols[2][r]; if ([a, b, s].every(Number.isNaN)) continue; if (![a, b, s].every(Number.isFinite) || !(s > 0)) { q('.gl-merr').textContent = `Row ${r + 1}: time, flux and a positive uncertainty are needed.`; q('.gl-merr').hidden = false; return; } t.push(a); f.push(b); e.push(s); }
+    if (t.length < 8) { q('.gl-merr').textContent = 'Need at least 8 points.'; q('.gl-merr').hidden = false; return; }
+    const imax = f.indexOf(Math.max(...f)), base = [...f].sort((a, b) => a - b)[Math.floor(f.length * 0.2)], peak = f[imax];
+    const start = [t[imax], 0.3, (Math.max(...t) - Math.min(...t)) / 6, Math.max(base * 0.9, 1e-3), base * 0.1];
+    let best: L.MicroFit | null = null;
+    for (const u0 of [0.1, 0.3, 0.7, 1.0]) for (const tf of [0.5, 1, 2]) { try { const r = L.fitMicrolensing(t, f, e, [start[0], u0, start[2] * tf, Math.max(peak / (L.paczynski(u0) + 0.0), 1e-3) * 0.9, base * 0.1], q<HTMLInputElement>('.gl-noblend').checked); if (Number.isFinite(r.chi2) && (!best || r.chi2 < best.chi2)) best = r; } catch { /* try next */ } }
+    if (!best) { q('.gl-merr').textContent = 'The fit did not converge. Check the data, or try fixing the blend.'; q('.gl-merr').hidden = false; return; }
+    const names = ['t0 (time of peak)', 'u0 (closest approach, θE)', 'tE (Einstein time)', 'Fs (source flux)', 'Fb (blend flux)'];
+    const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const s = document.createElement('small'); s.textContent = sm; dd.append(s); } return d; };
+    best.p[1] = Math.abs(best.p[1]); best.p[2] = Math.abs(best.p[2]);
+    q('.gl-mres').replaceChildren(...best.p.map((v, i) => fact(names[i], `${sig(v, 5)} ± ${sig(best!.err[i], 2)}`)), fact('χ² / dof', `${sig(best.chi2, 4)} / ${best.dof}`, `peak magnification ${sig(L.paczynski(Math.abs(best.p[1])), 4)}`));
+    q('.gl-fits').textContent = best.converged ? '' : 'The fitter stopped before converging: the numbers may be rough.';
+    const tt = Array.from({ length: 300 }, (_, i) => Math.min(...t) + ((Math.max(...t) - Math.min(...t)) * i) / 299);
+    mlFig = chartFigure({ xLabel: 'time', yLabel: 'flux', legend: 'inside', series: [{ name: 'data', x: t, y: f, yErr: e, mode: 'points', color: OKABE_ITO[0], size: 2.6 }, { name: 'Paczyński fit', x: tt, y: tt.map((x) => L.microFlux(x, best!.p)), mode: 'line', color: OKABE_ITO[1], width: 2.2 }] }, 'Microlensing light curve with the Paczyński fit');
+    paint(q<HTMLCanvasElement>('.gl-mfig'), mlFig);
+  }
+
+  // ----- ray shooting -----
+  let shooting = 0;
+  function shoot() {
+    q('.gl-serr').hidden = true; const id = ++shooting;
+    const ns = Math.round(num(inp('.gl-ns').value)), kc = num(inp('.gl-kc').value), g = num(inp('.gl-g').value), rays = Number(sel('.gl-rays').value), mh = num(inp('.gl-mh').value), seed = Math.round(num(inp('.gl-mseed').value));
+    const bad = !(ns >= 1 && ns <= 400) ? 'Stars: between 1 and 400.' : !(kc >= 0 && kc < 1) ? 'The smooth convergence must be from 0 up to (not including) 1.' : !(Number.isFinite(g) && Math.abs(g) < 1.5) ? 'Shear: a number between -1.5 and 1.5.' : !(mh >= 1 && mh <= 20) ? 'Map half-width: between 1 and 20 Einstein radii.' : '';
+    if (bad) { q('.gl-serr').textContent = bad; q('.gl-serr').hidden = false; return; }
+    const fieldHalf = Math.max(8, Math.sqrt(ns) * 1.2 + mh * 1.5 + 4);
+    const stars = L.randomStars(ns, fieldHalf, seed), st = L.startShoot({ stars, kappaSmooth: kc, gamma: g, rays, fieldHalf: fieldHalf * 1, mapHalf: mh, mapPx: 240 });
+    q('.gl-shoot').hidden = true; q('.gl-sstop').hidden = false; q<HTMLProgressElement>('.gl-prog').hidden = false;
+    let stop = false; q('.gl-sstop').onclick = () => { stop = true; };
+    const step = () => {
+      if (id !== shooting) return;
+      const done = L.shootRows(st, Math.max(4, Math.round(2.5e6 / (rays * Math.max(1, ns))))) || stop;
+      q<HTMLProgressElement>('.gl-prog').value = (100 * st.row) / rays; q('.gl-ss2').textContent = `${Math.round((100 * st.row) / rays)} %`;
+      if (!done) { requestAnimationFrame(step); return; }
+      q('.gl-shoot').hidden = false; q('.gl-sstop').hidden = true; q<HTMLProgressElement>('.gl-prog').hidden = true; q('.gl-ss2').textContent = stop ? 'Stopped early.' : 'Done.';
+      mapDone(st, mh);
+    };
+    requestAnimationFrame(step);
+  }
+  let curMap: { map: Float32Array; mh: number } | null = null;
+  function mapDone(st: L.ShootState, mh: number) {
+    const map = L.magnificationMap(st); curMap = { map, mh }; q('.gl-mout').hidden = false; drawMap(); track();
+  }
+  function parseXY(s: string): [number, number] | null { const m = s.split(/[,\s;]+/).map(Number).filter((v) => Number.isFinite(v)); return m.length >= 2 ? [m[0], m[1]] : null; }
+  function drawMap() {
+    if (!curMap) return; const { map, mh } = curMap, c = ctx2('.gl-c4');
+    const lg = new Float32Array(map.length); for (let i = 0; i < map.length; i++) lg[i] = Math.log10(Math.max(map[i], 0.05)) + 1.3; // 0.05 -> 0, 1 -> 1.3, 10 -> 2.3
+    const off = document.createElement('canvas'); off.width = 240; off.height = 240; const o = off.getContext('2d')!, id = o.createImageData(240, 240);
+    for (let i = 0; i < lg.length; i++) { const s = Math.min(1, Math.max(0, lg[i] / 2.6)), g = Math.round(255 * s); id.data[4 * i] = g; id.data[4 * i + 1] = g; id.data[4 * i + 2] = g; id.data[4 * i + 3] = 255; }
+    o.putImageData(id, 0, 0); c.drawImage(off, 0, 0, 480, 480);
+    const a = parseXY(inp('.gl-t0').value), b = parseXY(inp('.gl-t1').value);
+    if (a && b) { const X = (x: number) => ((x + mh) / (2 * mh)) * 480, Y = (y: number) => ((mh - y) / (2 * mh)) * 480; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(a[0]), Y(a[1])); c.lineTo(X(b[0]), Y(b[1])); c.stroke(); c.fillStyle = '#E69F00'; c.beginPath(); c.arc(X(a[0]), Y(a[1]), 4, 0, 7); c.fill(); }
+  }
+  function track() {
+    if (!curMap) return; const a = parseXY(inp('.gl-t0').value), b = parseXY(inp('.gl-t1').value);
+    if (!a || !b) { q('.gl-serr').textContent = 'Track start and end: type two numbers each, such as -3, -1.'; q('.gl-serr').hidden = false; return; } q('.gl-serr').hidden = true;
+    const tr = L.trackThrough(curMap.map, 240, curMap.mh, a[0], a[1], b[0], b[1], 300), ok = tr.s.map((_, i) => i).filter((i) => Number.isFinite(tr.mag[i]));
+    trackFig = chartFigure({ xLabel: 'distance along the track (θE)', yLabel: 'magnification', legend: 'none', yLog: true, series: [{ name: 'magnification', x: ok.map((i) => tr.s[i]), y: ok.map((i) => Math.max(tr.mag[i], 0.02)), mode: 'line', color: OKABE_ITO[0], width: 1.8 }] }, 'Magnification along the source track');
+    paint(q<HTMLCanvasElement>('.gl-tfig'), trackFig); trackCsv = csv([['distance_thetaE', 'magnification'], ...ok.map((i) => [tr.s[i], tr.mag[i]])]); drawMap();
+  }
+
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 350); };
+  sel('.gl-pre').addEventListener('change', () => { setPreset(sel('.gl-pre').value); run(); });
+  q('.gl-add').addEventListener('click', () => { rows.push(R('sis', 0, 0, 1)); buildRows(); schedule(); });
+  ['.gl-zl', '.gl-zs', '.gl-h0', '.gl-om', '.gl-mass', '.gl-sig'].forEach((c) => inp(c).addEventListener('input', schedule));
+  ['.gl-sx', '.gl-sy', '.gl-ss', '.gl-sn', '.gl-sq', '.gl-sp', '.gl-fov'].forEach((c) => inp(c).addEventListener('input', schedule)); sel('.gl-sk').addEventListener('change', schedule); sel('.gl-px').addEventListener('change', schedule);
+  ['.gl-psf', '.gl-peak', '.gl-sky', '.gl-rn', '.gl-seed'].forEach((c) => inp(c).addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(mock, 250); }));
+  q('.gl-fit').addEventListener('click', fit); q('.gl-noblend').addEventListener('change', fit); q('.gl-shoot').addEventListener('click', shoot);
+  ['.gl-t0', '.gl-t1'].forEach((c) => inp(c).addEventListener('input', track));
+  q('.gl-csv').addEventListener('click', () => save(new Blob([imgCsv], { type: 'text/csv' }), 'lens-images.csv', 'text/csv'));
+  q('.gl-tcsv').addEventListener('click', () => save(new Blob([trackCsv], { type: 'text/csv' }), 'microlensing-track.csv', 'text/csv'));
+  q('.gl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.gl-copy').textContent = 'Copied'; } catch { q('.gl-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.gl-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { if (mlFig) paint(q<HTMLCanvasElement>('.gl-mfig'), mlFig); if (trackFig) paint(q<HTMLCanvasElement>('.gl-tfig'), trackFig); });
+  inp('.gl-ml').value = demoCurve(); inp('.gl-ml').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(fit, 500); });
+  setPreset('quad'); run(); fit();
+  wireDownloads(q('.dl'), () => ({ title: 'Gravitational lensing', subtitle: q('.gl-big').textContent ?? '', file: 'gravitational-lensing', sections: report.filter((s) => s.figure || s.table) }));
+</script>
+
+<style is:inline>
+  .gl h3 { margin: 18px 0 8px; font-size: 15px; }
+  .gl a { color: var(--accent); }
+  .gl .gl-lt input, .gl .gl-lt select { min-width: 80px; padding: 5px 7px; }
+  .gl .gl-lt td, .gl .gl-lt th, .gl .gl-it td, .gl .gl-it th { white-space: nowrap; }
+  .gl .gl-big { font-size: clamp(15px, 3.6vw, 20px); overflow-wrap: anywhere; }
+  .gl .gl-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .gl canvas.gl-c1, .gl canvas.gl-c2, .gl canvas.gl-c3, .gl canvas.gl-c4 { width: 100%; max-width: 480px; height: auto; aspect-ratio: 1; background: #000; display: block; border: 1px solid var(--line, #ccc); }
+  .gl .gl-prog { width: 120px; accent-color: var(--accent); }
+  .gl textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+</style>

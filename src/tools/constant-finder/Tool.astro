@@ -1,0 +1,179 @@
+---
+// #T1365 Constant finder: type a decimal and find what it is. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { CF_PRESETS, ATOMS } from '../../lib/sci/constant-finder';
+const names = ATOMS.map((a) => a.ascii).join(', ');
+---
+<div class="ax cfd">
+  <div class="ax-card">
+    <h2>The number</h2>
+    <label>Example
+      <select class="cf-preset">{CF_PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+    </label>
+    <label style="margin-top:8px">Decimal (8 to 300 digits; paste as many digits as you trust)
+      <textarea class="cf-in" rows="3" spellcheck="false" autocomplete="off"></textarea>
+    </label>
+    <p class="ax-help cf-blurb"></p>
+    <div class="ax-row" style="margin-top:8px">
+      <label>Longest polynomial to try
+        <select class="cf-deg"><option value="4">degree 4</option><option value="6">degree 6</option><option value="8" selected>degree 8</option><option value="10">degree 10</option></select>
+      </label>
+      <label>Or load a constant
+        <select class="cf-load"><option value="">Choose…</option>{ATOMS.map((a) => <option value={a.id}>{a.label}  {a.blurb}</option>)}</select>
+      </label>
+      <label>Digits to load <input class="cf-ld" type="number" min="10" max="300" value="60" inputmode="numeric" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small cf-go">Find it</button><button type="button" class="btn secondary small cf-stop" hidden>Stop</button><span class="ax-help cf-status" role="status"></span></div>
+    <p class="ax-err cf-err" hidden></p>
+  </div>
+
+  <div class="cf-out" hidden>
+    <div class="ax-card">
+      <h2>Best answer</h2>
+      <p class="ax-big cf-best"></p>
+      <p class="cf-honest"></p>
+      <dl class="ax-facts cf-facts"></dl>
+      <ul class="cf-notes"></ul>
+      <div class="ax-row"><button type="button" class="btn secondary small cf-copy">Copy result</button><button type="button" class="btn secondary small cf-csv">Download candidates (CSV)</button></div>
+    </div>
+    <div class="ax-card"><h2>All fits, simplest first</h2>
+      <p class="ax-help">"Digits used" counts the digits of the coefficients in the formula. "Digits explained" is how many of your digits it reproduces. A fit is only believable when it explains many more digits than it uses, after allowing for the number of formulas tried (the "luck" column is the number of digits of pure luck it would take).</p>
+      <div class="ax-scroll"><table class="cf-tab"><thead><tr><th>Formula</th><th>Found by</th><th class="r">Used</th><th class="r">Explained</th><th class="r">Luck (digits)</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="ax-card"><h2>Is it algebraic?</h2><p class="cf-alg"></p></div>
+    <div class="ax-card"><h2>Continued fraction and rational approximations</h2><p class="cf-cfnote"></p><p class="cf-cf" style="overflow-wrap:anywhere"></p>
+      <div class="ax-scroll"><table class="cf-conv"><thead><tr><th>Fraction</th><th class="r">Matches (digits)</th><th class="r">Digits used</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Search your own basis</h2>
+    <p class="ax-help">Look for integers a₀, a₁, … with a₀·x + a₁·b₁ + a₂·b₂ + … = 0. List constants by name ({names}), or write <code>name = decimal</code>.</p>
+    <label style="margin-top:8px">Basis (one per line or separated by commas)
+      <textarea class="cf-basis" rows="3" spellcheck="false">catalan, ln2, gamma</textarea>
+    </label>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" class="cf-one" checked /> include 1 in the basis</label>
+      <span class="ax-seg cf-meth" role="group" aria-label="Method"><button type="button" data-m="pslq" aria-pressed="false">PSLQ</button><button type="button" data-m="lll" aria-pressed="false">LLL</button><button type="button" data-m="both" aria-pressed="true">Both</button></span>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small cf-bgo">Search this basis</button></div>
+    <p class="ax-err cf-berr" hidden></p>
+    <div class="cf-bout" hidden></div>
+  </div>
+  <Downloads />
+</div>
+
+<script>
+  import { wireDownloads, type Section } from '../../lib/report';
+  import { CF_PRESETS, type Report, type UserBasisResult } from '../../lib/sci/constant-finder';
+
+  const root = document.querySelector<HTMLElement>('.cfd')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  let worker: Worker | null = null, reqId = 0, last: Report | null = null, lastBasis: UserBasisResult | null = null, mode: 'identify' | 'basis' | 'text' = 'identify';
+  let method: 'pslq' | 'lll' | 'both' = 'both';
+  const fresh = new Map<number, string>();
+
+  function startWorker() {
+    worker = new Worker(new URL('../../lib/sci/constant-finder-worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = onMsg;
+    worker.onerror = () => { busy(false); fail('The finder stopped unexpectedly. Try fewer digits.'); startWorker(); };
+  }
+  function busy(on: boolean, text = 'Working…') { q('.cf-stop').hidden = !on; q('.cf-status').textContent = on ? text : ''; }
+  function fail(m: string) { const e = q('.cf-err'); e.textContent = m; e.hidden = false; q('.cf-out').hidden = true; last = null; }
+  const send = (m: object) => { if (!worker) startWorker(); worker!.postMessage({ id: ++reqId, ...m }); return reqId; };
+
+  function run() {
+    q('.cf-err').hidden = true; busy(true, 'Working…');
+    fresh.set(send({ kind: 'identify', text: inp('.cf-in').value, maxDegree: +inp('.cf-deg').value }), 'identify');
+  }
+  function onMsg(e: MessageEvent<any>) {
+    const m = e.data; if (m.id !== reqId) return;
+    if (m.progress) { q('.cf-status').textContent = m.progress + '…'; return; }
+    const what = fresh.get(m.id); busy(false);
+    if (!m.ok) { if (what === 'basis') { const b = q('.cf-berr'); b.textContent = m.error; b.hidden = false; q('.cf-bout').hidden = true; } else fail(m.error); return; }
+    if (m.kind === 'text') { const ta = inp('.cf-in'); ta.value = m.out; run(); return; }
+    if (m.kind === 'identify') { q('.cf-err').hidden = true; last = m.out; renderMain(m.out); }
+    if (m.kind === 'basis') { q('.cf-berr').hidden = true; lastBasis = m.out; renderBasis(m.out); }
+  }
+
+  const pill = (v: string) => `<span class="ax-pill ${v === 'strong' ? 'good' : v === 'plausible' ? 'warn' : ''}">${v === 'strong' ? 'strong' : v === 'plausible' ? 'plausible' : 'probably chance'}</span>`;
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+  const fmt = (v: number) => (Math.abs(v) < 0.05 ? '0' : v.toFixed(1));
+
+  function renderMain(r: Report) {
+    q('.cf-out').hidden = false;
+    const good = r.candidates.filter((c) => c.verdict !== 'weak'), best = good[0];
+    q('.cf-best').textContent = best ? best.formula : 'No simple formula found';
+    const h = q('.cf-honest');
+    if (best) {
+      h.textContent = `Digits typed: ${r.input.f}. Digits used by the formula: ${fmt(best.used)}. Digits explained: ${best.explained}. After allowing for ${best.tries} formula${best.tries > 1 ? 's' : ''} tried, matching by luck would take a ${fmt(best.surprise)}-digit coincidence.${best.verdict === 'strong' ? '' : ' That is not very convincing: type more digits to be sure.'}`;
+    } else h.textContent = `${r.input.f} digits typed and nothing short enough fits them. That is the honest answer: it is not a small combination of the constants tried, or more digits are needed.`;
+    q('.cf-facts').innerHTML = [['Digits typed', String(r.input.f)], ['Formulas tried', String(r.tries)], ['Time', r.ms < 1000 ? r.ms + ' ms' : (r.ms / 1000).toFixed(1) + ' s'], ['Fits found', String(good.length)]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    const notes = q('.cf-notes'); notes.replaceChildren(...r.notes.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    const tb = q('.cf-tab tbody');
+    tb.innerHTML = r.candidates.length ? r.candidates.map((c) => `<tr class="${c.verdict === 'weak' ? 'dim' : ''}"><td>${esc(c.formula)}${c.relation ? `<br><small>${esc(c.relation)}</small>` : ''}</td><td>${esc(c.method)}</td><td class="r">${fmt(c.used)}</td><td class="r">${c.explained}</td><td class="r">${fmt(c.surprise)}</td><td>${pill(c.verdict)}</td></tr>`).join('') : '<tr><td colspan="6">Nothing fits within the digits you gave.</td></tr>';
+    const a = r.algebraic;
+    q('.cf-alg').textContent = a && a.found ? `Yes: x is a root of ${a.poly} = 0 (degree ${a.degree}). ${a.note}` : (a?.note ?? '');
+    const cf = r.cf;
+    q('.cf-cfnote').textContent = cf?.note ?? '';
+    q('.cf-cf').textContent = cf ? `[${cf.terms.slice(0, cf.convergents.length).map(String).join('; ').replace('; ', '; ')}]`.replace(/;/, ';') : '';
+    q('.cf-conv tbody').innerHTML = cf ? cf.convergents.slice(0, 12).map((c) => `<tr><td>${c.p}${c.q === 1n ? '' : '/' + c.q}</td><td class="r">${Math.max(0, -c.errLog10 - 0).toFixed(1)}</td><td class="r">${c.usedDigits.toFixed(1)}</td></tr>`).join('') : '';
+  }
+  function renderBasis(b: UserBasisResult) {
+    const el = q('.cf-bout'); el.hidden = false;
+    el.innerHTML = b.found
+      ? `<p class="ax-big">${esc(b.formula)}</p><p>Relation: ${esc(b.relation)}. Found by ${b.method}. Digits used ${fmt(b.used)}, digits explained ${b.explained}, luck needed ${fmt(b.surprise)} digits: ${pill(b.verdict)}${b.agree ? '<br>' + esc(b.agree) : ''}</p>`
+      : `<p>${esc(b.note)}</p>`;
+  }
+
+  const copy = async (s: string, b: HTMLElement) => { try { await navigator.clipboard.writeText(s); } catch { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } const o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); };
+  const summary = () => {
+    if (!last) return '';
+    const best = last.candidates.find((c) => c.verdict !== 'weak');
+    return [`x = ${last.input.text}`, best ? `${best.formula}  (${best.method}; digits used ${fmt(best.used)}, explained ${best.explained})` : 'No simple formula found', last.algebraic?.found ? `Algebraic: ${last.algebraic.poly} = 0` : '', last.cf ? `Continued fraction: [${last.cf.terms.slice(0, last.cf.convergents.length).join(', ')}]` : ''].filter(Boolean).join('\n');
+  };
+  q('.cf-copy').addEventListener('click', (e) => copy(summary(), e.currentTarget as HTMLElement));
+  q('.cf-csv').addEventListener('click', () => {
+    if (!last) return; const rows = [['formula', 'relation', 'method', 'digits_used', 'digits_explained', 'luck_digits', 'verdict'], ...last.candidates.map((c) => [c.formula, c.relation ?? '', c.method, c.used.toFixed(2), String(c.explained), c.surprise.toFixed(2), c.verdict])];
+    import('../../lib/report').then(({ save }) => save(new Blob([rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n') + '\n'], { type: 'text/csv' }), 'constant-finder.csv', 'text/csv'));
+  });
+
+  function loadPreset(id: string) {
+    const p = CF_PRESETS.find((x) => x.id === id)!;
+    q('.cf-blurb').textContent = p.blurb; if (p.basis) q<HTMLTextAreaElement>('.cf-basis').value = p.basis;
+    busy(true, 'Computing digits…'); fresh.set(send({ kind: 'preset', name: id, digits: 60 }), 'preset');
+  }
+  q('.cf-preset').addEventListener('change', () => loadPreset(inp('.cf-preset').value));
+  q('.cf-load').addEventListener('change', () => { const v = inp('.cf-load').value; if (!v) return; q('.cf-blurb').textContent = 'The constant to the digits you chose: see what else it is.'; busy(true, 'Computing digits…'); fresh.set(send({ kind: 'constant', name: v, digits: Math.min(300, Math.max(10, +inp('.cf-ld').value || 60)) }), 'preset'); });
+  q('.cf-go').addEventListener('click', run);
+  q('.cf-stop').addEventListener('click', () => { worker?.terminate(); worker = null; reqId++; busy(false); fail('Stopped. Try fewer digits, or a smaller polynomial degree.'); });
+  q('.cf-in').addEventListener('input', () => { q('.cf-blurb').textContent = ''; });
+  root.querySelectorAll<HTMLButtonElement>('.cf-meth button').forEach((b) => b.addEventListener('click', () => { method = b.dataset.m as typeof method; root.querySelectorAll('.cf-meth button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+  q('.cf-bgo').addEventListener('click', () => { q('.cf-berr').hidden = true; busy(true, 'Searching…'); fresh.set(send({ kind: 'basis', text: inp('.cf-in').value, basis: q<HTMLTextAreaElement>('.cf-basis').value, one: inp('.cf-one').checked, method }), 'basis'); });
+
+  wireDownloads(q('.dl'), () => {
+    const sections: Section[] = [];
+    if (last) {
+      const best = last.candidates.find((c) => c.verdict !== 'weak');
+      sections.push({ title: 'Input', text: [last.input.text], facts: [['Digits typed', String(last.input.f)], ['Formulas tried', String(last.tries)]] });
+      sections.push({ title: 'Best answer', text: [best ? best.formula : 'No simple formula found'], note: best ? `Digits used ${fmt(best.used)}, digits explained ${best.explained}, luck needed ${fmt(best.surprise)} digits.` : undefined });
+      if (last.candidates.length) sections.push({ title: 'All fits', table: { head: ['Formula', 'Method', 'Used', 'Explained', 'Verdict'], rows: last.candidates.map((c) => [c.formula, c.method, fmt(c.used), String(c.explained), c.verdict]) } });
+      if (last.algebraic?.found) sections.push({ title: 'Algebraic number', text: [`Root of ${last.algebraic.poly} = 0`] });
+      if (last.cf) sections.push({ title: 'Continued fraction', text: [`[${last.cf.terms.slice(0, last.cf.convergents.length).join(', ')}]`] });
+    }
+    return { title: 'Constant finder', subtitle: last ? last.input.text.slice(0, 40) : '', file: 'constant-finder', sections };
+  });
+  inp('.cf-preset').value = 'zeta2'; loadPreset('zeta2');
+</script>
+
+<style is:inline>
+  .cfd code { font-size: 13px; }
+  .cfd .cf-out { display: grid; gap: 14px; }
+  .cfd textarea { word-break: break-all; }
+  .cfd .cf-best { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .cfd .cf-notes { margin: 8px 0 10px; padding-left: 20px; font-size: 15px; }
+  .cfd .cf-tab small { color: var(--muted); }
+  .cfd td { overflow-wrap: anywhere; }
+</style>

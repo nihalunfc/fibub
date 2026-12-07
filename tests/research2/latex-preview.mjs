@@ -46,4 +46,6 @@ const al = renderLatex(String.raw`\begin{document}\begin{align}a&=b\label{q1}\\ 
 check(al.labels.q1.num === '1' && al.labels.q2.num === '2' && /\\x\{\$\}/.test(al.html), 'align rows numbered; verbatim kept');
 const lst = renderLatex(String.raw`\begin{document}\begin{enumerate}\item a\item b\begin{itemize}\item c\end{itemize}\end{enumerate}\end{document}`, { math });
 check((lst.html.match(/<ol/g) || []).length === 1 && (lst.html.match(/<ul/g) || []).length === 1, 'nested lists');
+const qh = renderLatex(String.raw`\begin{document}\begin{proof}Done. \qedhere\end{proof}\begin{proof}Again.\end{proof}\begin{ruledtabular}\begin{tabular}{ll}a&b\end{tabular}\end{ruledtabular}\end{document}`, { math });
+check((qh.html.match(/∎/g) || []).length === 2 && !qh.warnings.some((w) => /ruledtabular/.test(w.msg)), 'a proof with \\qedhere has one end mark, not two; ruledtabular is accepted');
 console.log(`latex-preview: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);
