@@ -13,7 +13,7 @@ order: 3353
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [number-theory-toolkit, function-grapher, number-patterns, fractal-explorer, series-lab, symbolic-algebra]
+related: [number-theory-toolkit, function-grapher, number-patterns, fractal-explorer, series-lab, symbolic-algebra, recurrence-explorer, riemann-surfaces]
 sources:
   - "Tropical geometry: Maclagan and Sturmfels, Introduction to Tropical Geometry (2015); Mikhalkin, Enumerative tropical algebraic geometry in R^2 (2005)."
   - "p-adic numbers and Hensel's lemma: Gouvea, p-adic Numbers: An Introduction (3rd ed., 2020); Koblitz, p-adic Numbers, p-adic Analysis and Zeta-Functions. Product formula: Artin, Algebraic Numbers and Algebraic Functions."

@@ -12,7 +12,7 @@ order: 3359
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [function-grapher, ode-solver, chaos-explorer, pde-explorer, series-lab, equation-atlas]
+related: [function-grapher, ode-solver, chaos-explorer, pde-explorer, series-lab, equation-atlas, physics-informed-nets, recurrence-explorer]
 sources:
   - "Sparse identification of nonlinear dynamics: Brunton, Proctor and Kutz (2016), PNAS 113(15), 3932; sequential thresholded least squares as in that paper."
   - "Symbolic regression with linear scaling: Keijzer (2003), Improving symbolic regression with interval arithmetic and linear scaling, EuroGP; genetic programming after Koza (1992)."

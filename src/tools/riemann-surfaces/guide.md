@@ -12,7 +12,7 @@ order: 3356
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [complex-plotter, function-grapher, surface-plotter, special-functions, poincare-disk, equation-atlas]
+related: [complex-plotter, function-grapher, surface-plotter, special-functions, poincare-disk, equation-atlas, four-d-viewer, curved-space-plotter]
 sources:
   - "Riemann surfaces and monodromy: standard complex analysis (Needham, Visual Complex Analysis ch. 12; Ahlfors, Complex Analysis; DLMF section 4.2 for the logarithm and its principal branch). The tool checks that every point satisfies w^q = z^p and that a loop round 0 multiplies z^(1/n) by e^(2 pi i/n) and adds 2 pi i to log z. Pictures are fibub's own."
 flow:

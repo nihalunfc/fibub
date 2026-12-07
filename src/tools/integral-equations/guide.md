@@ -13,7 +13,7 @@ order: 3349
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [numerical-methods, ode-solver, riemann-sums, function-grapher, special-functions, equation-atlas]
+related: [numerical-methods, ode-solver, riemann-sums, function-grapher, special-functions, equation-atlas, transform-visualiser, fractional-derivatives]
 sources:
   - "Methods: Nyström method with Gauss–Legendre quadrature and the trapezoid rule for Volterra equations (Atkinson, The Numerical Solution of Integral Equations of the Second Kind, Cambridge 1997; Press et al., Numerical Recipes, chapter 19). Tikhonov regularisation, truncated SVD and the discrepancy principle: Hansen, Discrete Inverse Problems (SIAM 2010)."
   - "Abel's equation (1823) and the half-derivative inversion y = (1/π) d/dx ∫ g(t)/√(x−t) dt: Polyanin and Manzhirov, Handbook of Integral Equations (CRC, 2nd ed. 2008), section 1.1; Fredholm alternative and characteristic values: Courant and Hilbert, Methods of Mathematical Physics, vol. 1, chapter 3."

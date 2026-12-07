@@ -13,7 +13,7 @@ order: 3352
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [function-grapher, special-functions, broken-functions, chaos-explorer, series-lab, limit-zoom]
+related: [function-grapher, special-functions, broken-functions, chaos-explorer, series-lab, limit-zoom, recurrence-explorer, fractional-derivatives]
 sources:
   - "Cauchy's equation and Hamel bases: Aczel, Lectures on Functional Equations and Their Applications (1966); Kuczma, An Introduction to the Theory of Functional Equations and Inequalities (2009)."
   - "Iterative roots and Koenigs linearisation: Kuczma, Choczewski and Ger, Iterative Functional Equations (1990); Milnor, Dynamics in One Complex Variable, chapter 8."

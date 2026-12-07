@@ -13,7 +13,7 @@ order: 3346
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [function-grapher, ode-solver, numerical-methods, special-functions, pde-explorer, equation-atlas]
+related: [function-grapher, ode-solver, numerical-methods, special-functions, pde-explorer, equation-atlas, integral-equations, sde-simulator]
 sources:
   - "Definitions and closed forms: I. Podlubny, Fractional Differential Equations (Academic Press, 1999), chapters 1 and 2: Riemann–Liouville and Caputo derivatives, D^α t^k = Γ(k+1)/Γ(k+1−α) t^(k−α), the Mittag-Leffler function and its asymptotics."
   - "Numerics: Grünwald–Letnikov sums with Richardson extrapolation; Diethelm, Ford and Freed, 'A predictor-corrector approach for the numerical solution of fractional differential equations', Nonlinear Dynamics 29 (2002), 3–22; Mittag-Leffler distributed waiting times from Kozubowski and Rachev (1999); Metzler and Klafter, Physics Reports 339 (2000), for subdiffusion with mean squared distance t^α/Γ(1+α)."

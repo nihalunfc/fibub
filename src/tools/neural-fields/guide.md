@@ -12,7 +12,7 @@ order: 3358
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [pde-explorer, ode-solver, chaos-explorer, fractal-explorer, equation-atlas, eigen-visualiser]
+related: [pde-explorer, ode-solver, chaos-explorer, fractal-explorer, equation-atlas, eigen-visualiser, sde-simulator, physics-informed-nets]
 sources:
   - "Gray-Scott reaction-diffusion: Gray and Scott (1984); feed and kill families named by Pearson (1993), Science 261, 189. Laplacian on the donut: finite-volume Laplace-Beltrami operator for the metric of a torus of radii R and r; on the sphere: nearest-neighbour graph Laplacian on Fibonacci points, calibrated to the l = 1 spherical harmonic."
   - "Lenia: Bert Chan (2019), Lenia: Biology of Artificial Life, Complex Systems 28(3); kernel core exp(4 - 1/(r(1-r))) and growth 2 exp(-(u-mu)^2/(2 sigma^2)) - 1, convolution by FFT."

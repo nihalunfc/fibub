@@ -13,7 +13,7 @@ order: 3350
 icon: wave
 works: offline
 updated: 2026-12-07
-related: [complex-plotter, fourier-visualiser, special-functions, pde-explorer, ode-solver, ct-reconstruction]
+related: [complex-plotter, fourier-visualiser, special-functions, pde-explorer, ode-solver, ct-reconstruction, integral-equations, recurrence-explorer]
 sources:
   - "Laplace inversion by partial fractions with repeated poles (standard method, for example Oppenheim and Willsky, Signals and Systems); checked against the pairs in the tables of Abramowitz and Stegun chapter 29 and against a numerical Laplace integral."
   - "z-transform and unit circle: Oppenheim and Schafer, Discrete-Time Signal Processing. Hilbert transform pairs: Hahn, Hilbert Transforms in Signal Processing; the tool uses the FFT form (multiply by -i sign of frequency)."

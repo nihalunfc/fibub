@@ -12,7 +12,7 @@ order: 3360
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [ode-solver, pde-explorer, numerical-methods, function-grapher, equation-atlas, chaos-explorer]
+related: [ode-solver, pde-explorer, numerical-methods, function-grapher, equation-atlas, chaos-explorer, equation-finder, neural-fields]
 sources:
   - "Physics-informed neural networks: Raissi, Perdikaris and Karniadakis (2019), Journal of Computational Physics 378, 686."
   - "Spectral bias of networks: Rahaman et al. (2019), On the spectral bias of neural networks, ICML. Failure modes of PINNs: Krishnapriyan et al. (2021), NeurIPS."

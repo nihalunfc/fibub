@@ -13,7 +13,7 @@ order: 3351
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [sequence-explorer, number-patterns, series-lab, chaos-explorer, complex-plotter, number-theory-toolkit]
+related: [sequence-explorer, number-patterns, series-lab, chaos-explorer, complex-plotter, number-theory-toolkit, functional-equations, exotic-algebra]
 sources:
   - "Linear recurrences, characteristic equation, closed forms with repeated roots and generating functions: Graham, Knuth and Patashnik, Concrete Mathematics, chapter 7; Flajolet and Sedgewick, Analytic Combinatorics, chapter 4."
   - "Pisano periods (OEIS A001175) and cat map periods (Dyson and Falk 1992, Period of a discrete cat mapping; OEIS A004146): checked in the tests, for example pi(10) = 60 and the 101 by 101 cat map returning after 25 steps."
