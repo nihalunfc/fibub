@@ -1,0 +1,217 @@
+---
+// #T1343 Missing data. Logic in src/lib/sci/missing-data.ts (Little's test checked against numpy in tests/rt2-b1-data.mjs).
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui md">
+  <div class="ax-card">
+    <h2>Your table</h2>
+    <label>Paste cells with the column names in the first row, or open a file
+      <textarea class="md-in" rows="6" spellcheck="false" autocapitalize="off" wrap="off" placeholder="Copy cells in your spreadsheet and paste them here"></textarea>
+    </label>
+    <DataFile target=".md-in" maxMB={20} maxCols={100} maxRows={100000} />
+    <label style="margin-top:10px">Codes that mean "missing", comma separated
+      <input class="md-codes" type="text" value="NA, N/A, n/a, NaN, null, ., -999" autocapitalize="off" />
+    </label>
+    <p class="ax-help">Empty cells always count as missing. Add the code your data uses, such as -999, 99 or a dot. A code is only matched when it fills the whole cell.</p>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small md-ex">Use the example</button>
+      <button type="button" class="btn secondary small md-clear">Clear</button>
+    </div>
+    <p class="ax-err md-err" hidden></p>
+  </div>
+
+  <div class="ax-card md-rep" hidden>
+    <h2>Missingness report</h2>
+    <p class="ax-big md-big" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="md-cols"></table></div>
+    <h3 style="margin:16px 0 4px;font-size:15px">Pattern matrix</h3>
+    <p class="ax-help" style="margin:0 0 8px">Each row is one pattern of gaps seen in the data, most common first. Coloured squares are missing cells, grey ones are filled. The last column counts the rows with that pattern.</p>
+    <div class="ax-scroll"><table class="md-pat" aria-label="Missing data patterns"></table></div>
+  </div>
+
+  <div class="ax-card md-mcar" hidden>
+    <h2>Little's test: are the gaps random?</h2>
+    <p class="ax-help" style="margin:0 0 8px">Little's MCAR test asks whether the missing values are "missing completely at random" (nothing about the data predicts which cells are empty). It uses the number columns only.</p>
+    <p class="md-mres" aria-live="polite"></p>
+    <button type="button" class="btn secondary small md-run" hidden>Run the test</button>
+  </div>
+
+  <div class="ax-card md-imp" hidden>
+    <h2>Fill the gaps (imputation)</h2>
+    <p class="ax-pill warn" style="display:block;border-radius:10px;padding:8px 10px;font-weight:500;line-height:1.4">Filling gaps with one value per cell makes the data look more complete than it is. Standard errors come out too small and relationships look too strong. For a paper, prefer multiple imputation or a model that handles gaps; use this for quick looks, charts and tools that cannot take blanks.</p>
+    <div class="md-opts">
+      <label>Method
+        <select class="md-method">
+          <option value="mean">Column mean (numbers)</option>
+          <option value="median">Column median (numbers)</option>
+          <option value="mode">Most common value (any column)</option>
+          <option value="locf">Carry forward: last known value (LOCF)</option>
+          <option value="nocb">Carry back: next known value (NOCB)</option>
+          <option value="linear">Straight line between known values</option>
+          <option value="group">Mean (or most common) within a group</option>
+          <option value="knn">Nearest neighbours (k-NN)</option>
+        </select>
+      </label>
+      <label class="md-gl" hidden>Group column <select class="md-group"></select></label>
+      <label class="md-kl" hidden>Neighbours (k) <input class="md-k" type="number" min="1" max="50" value="5" inputmode="numeric" /></label>
+    </div>
+    <p class="ax-help md-mhelp"></p>
+    <fieldset class="md-fs"><legend>Columns to fill</legend><div class="md-colpick"></div></fieldset>
+    <p class="ax-big md-ibig" aria-live="polite"></p>
+    <ul class="md-notes"></ul>
+    <div class="ax-scroll md-prev"></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small dh-csv">Download filled CSV</button>
+      <button type="button" class="btn secondary small dh-xlsx">Download Excel</button>
+      <button type="button" class="btn secondary small dh-copy">Copy</button>
+      <span class="ax-help dh-done" style="margin:0" aria-live="polite"></span>
+    </div>
+    <p class="ax-help">The download has one extra column per filled column (for example <code>temp_imputed</code>): 1 where the value was filled in, 0 where it is your own data, so you can always tell them apart.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .md-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px 12px; margin-top: 12px; }
+  .md-fs { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0 0; padding: 8px 12px; min-width: 0; }
+  .md-fs legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
+  .md-colpick { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .md-cols .bar { display: inline-block; height: 10px; background: var(--warn); border-radius: 3px; vertical-align: middle; min-width: 0; }
+  .md-pat { width: auto !important; border-collapse: separate !important; border-spacing: 2px; }
+  .md-pat th { white-space: nowrap; font-size: 12px; padding: 2px 4px !important; border: 0 !important; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; max-height: 110px; overflow: hidden; }
+  .md-pat td { border: 0 !important; padding: 0 !important; }
+  .md-pat td.c { width: 22px; height: 22px; background: var(--line); border-radius: 3px; }
+  .md-pat td.c.m { background: var(--warn); }
+  .md-pat td.n { padding: 0 6px !important; font-size: 13px; }
+  .md-notes { margin: 6px 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .md-mres { margin: 0 0 8px; font-size: 15.5px; }
+  .md-prev table { min-width: 280px; }
+  .md-prev td.imp { background: var(--warn-soft); }
+</style>
+
+<script>
+  import { readTable } from '../../lib/sci/tableconv';
+  import { report, littleMcar, impute, makeMissing, asNum, type Method, type Report } from '../../lib/sci/missing-data';
+  import { square } from '../../lib/sci/reshape-data';
+  import { preview, wireOutput, debounce } from '../../lib/sci/data-handling-ui';
+
+  const root = document.querySelector<HTMLElement>('.md')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const input = q<HTMLTextAreaElement>('.md-in');
+  let head: string[] = [], body: string[][] = [], isM: (s: string) => boolean = () => false, rep: Report | null = null, result: string[][] | null = null;
+  const EXAMPLE = [
+    'plant,site,height_cm,leaves,soil_ph',
+    'P01,north,12.4,8,6.5', 'P02,north,13.1,9,6.4', 'P03,north,NA,9,6.6', 'P04,north,14.0,,6.5', 'P05,south,9.8,6,7.1', 'P06,south,10.5,7,7.2',
+    'P07,south,,7,-999', 'P08,south,10.9,7,7.0', 'P09,east,15.2,10,6.8', 'P10,east,15.9,11,6.7', 'P11,east,16.4,,6.9', 'P12,east,15.5,10,.',
+    'P13,north,12.9,8,6.5', 'P14,south,10.1,7,7.2', 'P15,east,NA,11,6.8', 'P16,north,13.5,9,6.6',
+  ].join('\n');
+  const HELP: Record<Method, string> = {
+    mean: 'Each gap gets the average of the filled cells in its column. Keeps the mean, shrinks the spread.',
+    median: 'Each gap gets the middle value of its column. Less pulled around by extreme values than the mean.',
+    mode: 'Each gap gets the most common value in its column. The only simple choice for categories.',
+    locf: 'Each gap copies the nearest filled cell above it. Only sensible when the rows are in time order. Gaps at the very top stay empty.',
+    nocb: 'Each gap copies the nearest filled cell below it. Only sensible when the rows are in time order. Gaps at the very bottom stay empty.',
+    linear: 'Each gap between two known values is placed on the straight line joining them. Gaps before the first or after the last known value stay empty. Rows must be in order.',
+    group: 'Each gap gets the mean (numbers) or the most common value (text) of the other rows in the same group, such as the same site.',
+    knn: 'Each gap gets the average (or most common value) of the k most similar rows, judged on the other number columns (scaled to equal weight). Rows that share no filled number column cannot be matched.',
+  };
+  const fmt = (x: number) => (Math.round(x * 10) / 10).toLocaleString('en');
+  const el = <K extends keyof HTMLElementTagNameMap>(t: K, text = '', cls = '') => { const e = document.createElement(t); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+
+  function drawReport() {
+    const r = rep!;
+    q('.md-big').textContent = `${r.missingCells.toLocaleString('en')} of ${r.cells.toLocaleString('en')} cells missing (${r.cells ? fmt((100 * r.missingCells) / r.cells) : 0} %). ${r.complete.toLocaleString('en')} of ${r.rows.toLocaleString('en')} rows are complete.`;
+    const t = q<HTMLTableElement>('.md-cols'); t.replaceChildren();
+    const th = el('thead'); const hr = el('tr'); ['Column', 'Type', 'Missing', '%', ''].forEach((h, i) => hr.append(el('th', h, i === 2 || i === 3 ? 'r' : ''))); th.append(hr); t.append(th);
+    const tb = el('tbody');
+    r.cols.forEach((c) => { const tr = el('tr'); tr.append(el('td', c.name), el('td', c.numeric ? 'number' : 'text'), el('td', String(c.missing), 'r'), el('td', fmt(c.pct), 'r')); const b = el('td'); const bar = el('span', '', 'bar'); bar.style.width = `${Math.round(c.pct * 1.2)}px`; bar.setAttribute('role', 'presentation'); b.append(bar); tr.append(b); tb.append(tr); });
+    t.append(tb);
+    // Pattern matrix
+    const p = q<HTMLTableElement>('.md-pat'); p.replaceChildren();
+    const ph = el('thead'), pr = el('tr'); r.cols.forEach((c) => pr.append(el('th', c.name))); pr.append(el('th', 'Rows')); ph.append(pr); p.append(ph);
+    const pb = el('tbody');
+    r.patterns.slice(0, 30).forEach((pt) => { const tr = el('tr'); pt.mask.forEach((m, j) => { const td = el('td', '', 'c' + (m ? ' m' : '')); td.title = `${r.cols[j].name}: ${m ? 'missing' : 'filled'}`; tr.append(td); }); tr.append(el('td', pt.count.toLocaleString('en'), 'n')); pb.append(tr); });
+    p.append(pb);
+  }
+
+  function runMcar() {
+    const r = rep!;
+    const nc = r.cols.map((c, j) => (c.numeric ? j : -1)).filter((j) => j >= 0);
+    const out = q('.md-mres');
+    q('.md-mcar').hidden = false;
+    if (nc.length < 2) { out.textContent = 'Little\'s test needs at least two columns of numbers.'; return; }
+    if (nc.length > 30) { out.textContent = 'Little\'s test works on up to 30 number columns; this table has more.'; return; }
+    const X = body.map((row) => nc.map((j) => (isM(row[j] ?? '') ? NaN : asNum(row[j]))));
+    const m = littleMcar(X);
+    if ('error' in m) { out.textContent = m.error; return; }
+    const p = m.p < 0.0001 ? '< 0.0001' : m.p.toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+    out.replaceChildren(
+      el('strong', `χ² = ${m.chi2.toFixed(2)}, df = ${m.df}, p ${m.p < 0.0001 ? '' : '= '}${p}`),
+      el('span', ` (${m.vars} number columns, ${m.patterns} patterns, ${m.n} rows).`),
+      el('br'),
+      el('span', m.p < 0.05
+        ? 'The gaps do not look random: which cells are empty seems to depend on the values. Mean or median filling can bias results; think about why the data are missing.'
+        : 'No evidence against random gaps (a high p does not prove they are random). Simple filling is less risky, but it still understates uncertainty.'));
+    if (!m.converged) out.append(el('br'), el('span', 'Note: the estimate had not fully settled after many steps, so treat the numbers as approximate.'));
+  }
+
+  function buildImpute() {
+    const r = rep!;
+    q('.md-imp').hidden = false;
+    const box = q('.md-colpick'); box.replaceChildren();
+    r.cols.forEach((c, j) => { if (!c.missing) return; const l = el('label', '', 'ax-check'); const cb = el('input'); cb.type = 'checkbox'; cb.value = String(j); cb.checked = true; cb.addEventListener('change', runImpute); l.append(cb, ` ${c.name} (${c.missing})`); box.append(l); });
+    const g = q<HTMLSelectElement>('.md-group'); g.replaceChildren();
+    r.cols.forEach((c, j) => { const o = el('option', c.name); o.value = String(j); g.append(o); });
+    const gi = r.cols.findIndex((c) => !c.numeric && !c.missing && new Set(body.map((b) => b[r.cols.indexOf(c)])).size < body.length); if (gi >= 0) g.value = String(gi);
+    runImpute();
+  }
+
+  function runImpute() {
+    if (!rep) return;
+    const cols = [...root.querySelectorAll<HTMLInputElement>('.md-colpick input:checked')].map((c) => Number(c.value));
+    const method = q<HTMLSelectElement>('.md-method').value as Method;
+    q('.md-mhelp').textContent = HELP[method];
+    q('.md-gl').hidden = method !== 'group'; q('.md-kl').hidden = method !== 'knn';
+    q('.dh-done').textContent = '';
+    if (!cols.length) { q('.md-ibig').textContent = rep.missingCells ? 'Tick at least one column to fill.' : 'Nothing is missing, so there is nothing to fill.'; result = null; q('.md-prev').replaceChildren(); q('.md-notes').replaceChildren(); return; }
+    const k = Math.min(50, Math.max(1, Math.round(Number(q<HTMLInputElement>('.md-k').value) || 5)));
+    const r = impute(head, body, isM, { method, cols, group: Number(q<HTMLSelectElement>('.md-group').value), k });
+    result = r.table;
+    q('.md-ibig').textContent = `${r.filled.toLocaleString('en')} cell${r.filled === 1 ? '' : 's'} filled${r.left ? `, ${r.left.toLocaleString('en')} left empty` : ''}.`;
+    const ul = q('.md-notes'); ul.replaceChildren();
+    r.perCol.forEach((c) => ul.append(el('li', `${c.name}: ${c.filled} filled${c.left ? `, ${c.left} left empty` : ''}`)));
+    r.notes.forEach((n) => ul.append(el('li', n)));
+    preview(q('.md-prev'), r.table, 12);
+    // Shade filled cells in the preview.
+    const flagCols = r.table[0].map((h, j) => (h.endsWith('_imputed') && j >= head.length ? j : -1)).filter((j) => j >= 0);
+    q('.md-prev').querySelectorAll('tbody tr').forEach((tr, i) => { flagCols.forEach((fj) => { if (r.table[i + 1][fj] === '1') { const name = r.table[0][fj].slice(0, -8); const col = head.indexOf(name); if (col >= 0) (tr.children[col] as HTMLElement).classList.add('imp'); } }); });
+  }
+
+  function load() {
+    q('.md-err').hidden = true;
+    for (const c of ['.md-rep', '.md-mcar', '.md-imp']) q(c).hidden = true;
+    rep = null; result = null;
+    if (!input.value.trim()) return;
+    const { rows } = readTable(input.value);
+    if (rows.length < 2) { q('.md-err').textContent = 'Add the column names in the first row and at least one row of data.'; q('.md-err').hidden = false; return; }
+    const sq = square(rows); head = sq[0]; body = sq.slice(1);
+    isM = makeMissing(q<HTMLInputElement>('.md-codes').value.split(','));
+    rep = report(head, body, isM);
+    q('.md-rep').hidden = false; drawReport();
+    q('.md-mcar').hidden = false;
+    if (rep.missingCells === 0) { q('.md-mres').textContent = 'Nothing is missing, so there is nothing to test or fill.'; return; }
+    if (body.length <= 3000) { q('.md-run').hidden = true; runMcar(); } else { q('.md-mres').textContent = 'A large table: press the button to run the test (it can take a few seconds).'; q('.md-run').hidden = false; }
+    buildImpute();
+  }
+
+  const d = debounce(load, 300);
+  input.addEventListener('input', d);
+  q('.md-codes').addEventListener('input', d);
+  q('.md-run').addEventListener('click', () => { runMcar(); q('.md-run').hidden = true; });
+  for (const c of ['.md-method', '.md-group', '.md-k']) q(c).addEventListener('change', runImpute);
+  q('.md-k').addEventListener('input', debounce(runImpute, 300));
+  q('.md-ex').addEventListener('click', () => { input.value = EXAMPLE; load(); });
+  q('.md-clear').addEventListener('click', () => { input.value = ''; load(); input.focus(); });
+  wireOutput(root, () => result, 'filled');
+  input.value = EXAMPLE; load();
+</script>
