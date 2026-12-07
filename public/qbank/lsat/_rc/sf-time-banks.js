@@ -1,0 +1,31 @@
+// LSAT RC passage (social science): time banks and the limits of volunteering. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p5');
+export default {
+  group: 'p5',
+  passage: { title: 'Passage: an hour for an hour', passage: `<p>In a time bank, members earn credit by giving an hour of help to another member, whether that help is gardening, tutoring, cooking or driving someone to an appointment, and spend the credit by receiving an hour of help in return. Every hour is worth the same regardless of the task, so a retired lawyer’s hour of advice buys no more than a teenager’s hour of dog-walking. Time banks began in the 1980s in several countries as a response to unemployment and the thinning of neighbourly ties, and they have since appeared in housing estates, hospitals and small towns.</p>
+<p>Supporters make a claim that goes beyond convenience. Conventional markets, they argue, assign value only to work that people will pay for, and charity assigns value only to the giver’s generosity. Both ignore a large supply of useful human effort: time that people would gladly give but that no market asks for. By recording every hour as equal, a time bank is said to recognise the worth of tasks, such as caring for a neighbour, that the economy undervalues, and to build relationships that money cannot.</p>
+<p>The evidence for these claims is real but uneven. Participants frequently report that they feel less isolated, and several evaluations have found that members use health services somewhat less than similar non-members. Yet most time banks stay small, and many close within a few years. One difficulty is the balance of giving and receiving: people who are most in need of help are often least able to give it, and so a bank’s ledger can fill with credit that nobody wishes to spend while requests pile up unanswered. Organisers who try to repair this by paying staff or granting free credits to the frail find that they have blurred the principle of reciprocity on which the system depends.</p>
+<p>A deeper challenge concerns the equal value of hours. The principle is attractive, but it can clash with the fact that some tasks require training and carry legal duties; a member who offers an hour of home nursing should not be treated like one who offers an hour of weeding. Most banks quietly handle this by excluding skilled tasks or by treating them separately, which in effect restores the distinction between kinds of work that the principle was meant to abolish.</p>
+<p>Some organisers also report that members are reluctant to ask for help, since asking feels like admitting a need, so that even a balanced ledger can hide unmet demand. None of this shows that time banks are mistaken. It shows that they are best understood as supplements to existing services rather than substitutes for them, and that their strongest results may be in the connections they create rather than in the hours they exchange. A bank that treats its ledger as the goal risks missing what members value most.</p>` },
+  items: [
+    it('lsat-rsf-501', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is described, its supporters’ claims are presented, evidence and difficulties are assessed, and a measured conclusion is drawn.', 'A practice is described and then shown to be a failure.', 'Two practices are compared and one is declared superior.', 'A law is explained and then applied to cases.', 'A history is given and a prediction is made.'],
+      '<p>P1 how time banks work; P2 supporters’ claims; P3 and P4 evidence and difficulties; P5 conclusion. {A}.</p>'),
+    it('lsat-rsf-502', 3, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['present the reasoning behind the claim that time banks do more than provide convenience', 'give statistics on time-bank membership', 'show that markets are unfair', 'describe how hospitals use time banks', 'criticise charitable giving'],
+      '<p>It reports the supporters’ argument that markets and charity both ignore a supply of effort. {A}.</p>'),
+    it('lsat-rsf-503', 4, 'function of a sentence', 'The author mentions organisers who pay staff or grant free credits in order to',
+      ['show that attempts to fix the imbalance can undermine the principle of reciprocity', 'prove that time banks are profitable', 'argue that credits should never be spent', 'suggest that members prefer money', 'show that frail members cannot be helped'],
+      '<p>The sentence says such repairs "blurred the principle of reciprocity on which the system depends". {A}.</p>'),
+    it('lsat-rsf-504', 4, 'inference', 'The passage suggests that, in practice, many time banks',
+      ['treat skilled tasks differently from other tasks, despite the principle that all hours are equal', 'charge members money for each hour', 'refuse to accept any new members', 'give the same credit for skilled and unskilled tasks without exception', 'have abandoned recording hours'],
+      '<p>Paragraph 4: banks "quietly" exclude or separate skilled tasks. {A}. {D} is the principle, not the practice described.</p>'),
+    it('lsat-rsf-505', 4, 'author’s view', 'The author would most likely agree that time banks are best viewed as',
+      ['useful additions to existing services whose main value may lie in the connections they build', 'complete replacements for health services', 'schemes that have failed everywhere', 'markets in disguise', 'charities with no principles'],
+      '<p>Last paragraph: "supplements ... rather than substitutes" and strongest results "in the connections". {A}.</p>'),
+    it('lsat-rsf-506', 5, 'application', 'Which one of the following developments would pose the most direct difficulty for a time bank of the kind described in the third paragraph?',
+      ['A bank whose members are mostly elderly and in need of help, with few able to offer it', 'A bank whose members are evenly mixed in age and ability', 'A bank that records hours carefully', 'A bank in which members meet at social events', 'A bank that uses volunteers to answer the phone'],
+      '<p>Paragraph 3: those most in need are "least able to give", so credits pile up while requests go unanswered. {A}.</p>'),
+  ],
+};

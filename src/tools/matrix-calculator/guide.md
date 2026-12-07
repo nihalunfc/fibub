@@ -32,6 +32,10 @@ A matrix calculator for homework, lab work and checking your own working. Type a
 - **Solve A x = B**: one solution, no solution, or infinitely many, written with free variables.
 - **Products and powers**: A × B, A + B, A − B, the transpose and Aⁿ (negative n uses the inverse).
 - **Eigenvalues and eigenvectors**, including complex ones, with the characteristic polynomial and each eigenvalue's algebraic and geometric multiplicity (so you can see whether A is diagonalisable).
+  In exact fractions the polynomial itself is a test, not just a route to the roots: the coefficient of λ raised to n−2
+  is the sum of the 2×2 principal minors, which for a matrix with 1s down the diagonal is exactly the sum of
+  (1 − a_ij·a_ji) over all pairs. So it is exactly zero when every pair really is reciprocal, as a comparison matrix
+  claims to be, and its size counts the rounded cells. A floating-point eigen-solver hides that; exact fractions show it.
 - **Decompositions**: LU (P A = L U), QR, Cholesky (A = L Lᵀ) and the singular value decomposition (A = U Σ Vᵀ) with the rank, 2-norm and condition number.
 
 Work the algebra by hand in [[symbolic-algebra]], and put matrices to work on real problems in the [[lp-solver]] or the [[leontief-multipliers]].

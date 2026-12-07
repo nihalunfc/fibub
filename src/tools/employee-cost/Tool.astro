@@ -1,0 +1,112 @@
+---
+// #T1410 Employee Cost. Maths and example rates in src/lib/gaps/employee-cost.ts.
+---
+<div class="tool-ui ec">
+  <section class="panel">
+    <h3>The job</h3>
+    <div class="ec-row">
+      <label>Yearly salary <input data-k="salary" inputmode="decimal" value="60000" /></label>
+      <label>Hours per week <input data-k="hours" inputmode="decimal" value="40" /></label>
+      <label>Paid weeks per year <input data-k="paid" inputmode="decimal" value="52" /></label>
+      <label>Weeks away (leave, holidays) <input data-k="leave" inputmode="decimal" value="4" /></label>
+    </div>
+    <p class="ec-help">Cost per hour worked divides by the hours the person is actually at work: paid weeks minus weeks away, times hours per week.</p>
+  </section>
+  <section class="panel">
+    <h3>Employer costs on top of salary</h3>
+    <label>Start from an example
+      <select data-k="preset"></select>
+    </label>
+    <div class="ec-note"></div>
+    <div class="ec-scroll"><table class="ec-lines"><thead><tr><th>Cost</th><th>Type</th><th class="num">Rate or amount</th><th class="num">Pay not charged up to</th><th class="num">Charged up to (0 = no limit)</th><th></th></tr></thead><tbody class="ec-edit"></tbody></table></div>
+    <div class="ec-btns"><button type="button" class="ec-add">Add a line</button></div>
+    <div class="ec-row ec-gap"><label>Other yearly costs (equipment, training, software) <input data-k="other" inputmode="decimal" placeholder="0" /></label></div>
+    <p class="ec-help">A percent line charges that percent of the salary, after skipping the first "not charged" amount and stopping at the "charged up to" limit. A fixed line is a yearly amount, such as health insurance.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ec-big ec-main"></p>
+    <div class="ec-scroll"><table><tbody class="ec-rows"></tbody></table></div>
+    <p class="ec-help ec-say"></p>
+    <div class="ec-btns"><button type="button" class="ec-copy">Copy result</button></div>
+  </section>
+  <p class="ec-fine">Employer taxes change every year and differ by province, state and employer. These are starting examples, not advice: check the official source named above. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ec-gap { margin-top: 12px; }
+  .ec-note { font-size: 13px; color: var(--muted); margin: 8px 0; }
+  .ec-lines input, .ec-lines select { padding: 6px 8px; min-width: 90px; }
+  .ec-lines td.num input { text-align: right; }
+  .ec { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ec .panel { padding: 16px; }
+  .ec h3 { font-size: 16px; margin: 0 0 10px; }
+  .ec-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .ec label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ec input, .ec select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ec input:focus, .ec select:focus { border-color: var(--accent); outline: none; }
+  .ec-help, .ec-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .ec-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ec button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ec-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .ec-scroll { overflow-x: auto; }
+  .ec table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ec th, .ec td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .ec td.num, .ec th.num { text-align: right; white-space: nowrap; }
+  .ec-bad { color: var(--bad, #b00020); }
+  .ec-good { color: var(--good, #0a7a3b); }
+</style>
+
+<script>
+  import { PRESETS, compute, type Line } from '../../lib/gaps/employee-cost';
+  const root = document.querySelector('.ec') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (k: string) => { const s = el(k).value.trim().replace(/,/g, ''); return s === '' ? NaN : Number(s); };
+  const f = (v: number, d = 2) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '-');
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  let lines: Line[] = [];
+  let text = '';
+  const sel = el('preset') as unknown as HTMLSelectElement;
+  sel.innerHTML = PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+
+  const draw = () => {
+    q('ec-edit').innerHTML = lines.map((l, i) => `<tr data-i="${i}">
+      <td><input data-f="label" aria-label="Name of cost ${i + 1}" value="${esc(l.label)}" /></td>
+      <td><select data-f="kind" aria-label="Type of cost ${i + 1}"><option value="pct"${l.kind === 'pct' ? ' selected' : ''}>% of pay</option><option value="fixed"${l.kind === 'fixed' ? ' selected' : ''}>Fixed per year</option></select></td>
+      <td class="num"><input data-f="value" inputmode="decimal" aria-label="Rate or amount ${i + 1}" value="${l.value}" /></td>
+      <td class="num"><input data-f="exempt" inputmode="decimal" aria-label="Pay not charged up to, line ${i + 1}" value="${l.exempt}" ${l.kind === 'fixed' ? 'disabled' : ''} /></td>
+      <td class="num"><input data-f="cap" inputmode="decimal" aria-label="Charged up to, line ${i + 1}" value="${l.cap}" ${l.kind === 'fixed' ? 'disabled' : ''} /></td>
+      <td><button type="button" data-del="${i}" aria-label="Remove line ${i + 1}">Remove</button></td></tr>`).join('');
+  };
+  const run = () => {
+    const r = compute({ salary: num('salary'), lines, otherFixed: num('other') || 0, hoursPerWeek: num('hours'), paidWeeks: num('paid'), leaveWeeks: num('leave') || 0 });
+    const rows = q('ec-rows');
+    if (!r.ok) { q('ec-main').textContent = ''; rows.innerHTML = ''; q('ec-say').textContent = r.why; text = ''; return; }
+    q('ec-main').textContent = `Real cost ${f(r.total)} a year, ${f(r.perHour)} per hour worked`;
+    const data: [string, string][] = [['Salary', f(num('salary'))], ...r.lines.map((l) => [l.label, f(l.amount)] as [string, string]), ...((num('other') || 0) > 0 ? [['Other yearly costs', f(num('other'))] as [string, string]] : []),
+      ['Extra on top of salary', `${f(r.extras)} (${f(r.extraPct, 1)}% of salary)`], ['Total yearly cost', f(r.total)], ['Per month', f(r.perMonth)], ['Hours worked per year', f(r.hours, 0)], ['Salary per hour worked', f(r.salaryPerHour)], ['Total cost per hour worked', f(r.perHour)]];
+    rows.innerHTML = data.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="num"><strong>${b}</strong></td></tr>`).join('');
+    q('ec-say').textContent = '';
+    text = data.map(([a, b]) => `${a}: ${b}`).join('\n');
+  };
+  const load = (id: string) => {
+    const p = PRESETS.find((x) => x.id === id)!;
+    lines = p.lines.map((l) => ({ ...l }));
+    q('ec-note').innerHTML = p.source ? `${esc(p.note)}<br>Source: ${esc(p.source)}. Checked ${p.checked}. Check the official source before you rely on these numbers.` : esc(p.note);
+    draw(); run();
+  };
+  sel.addEventListener('input', () => load(sel.value));
+  q('ec-edit').addEventListener('input', (ev) => {
+    const t = ev.target as HTMLInputElement, tr = t.closest('tr'); if (!tr || !t.dataset.f) return;
+    const l = lines[Number(tr.dataset.i)], k = t.dataset.f;
+    if (k === 'label') l.label = t.value;
+    else if (k === 'kind') { l.kind = t.value as Line['kind']; draw(); }
+    else (l as any)[k] = Number(t.value.replace(/,/g, '')) || 0;
+    run();
+  });
+  q('ec-edit').addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest('[data-del]') as HTMLElement | null; if (!b) return; lines.splice(Number(b.dataset.del), 1); draw(); run(); });
+  q('ec-add').addEventListener('click', () => { lines.push({ label: 'New cost', kind: 'pct', value: 0, exempt: 0, cap: 0 }); draw(); run(); });
+  ['salary', 'hours', 'paid', 'leave', 'other'].forEach((k) => el(k).addEventListener('input', run));
+  q('ec-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  sel.value = 'us'; load('us');
+</script>

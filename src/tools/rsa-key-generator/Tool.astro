@@ -1,0 +1,100 @@
+---
+// #T1441 Key pair generator
+---
+<div class="tool-ui kg">
+  <section class="panel kg-warn" role="note">
+    <p><strong>Keep the private key secret.</strong> Anyone who has it can act as you on every server that trusts the matching public key. Never paste it into a chat, email or website, and never share it. Only the public key is safe to share.</p>
+    <p>The keys are made inside this page by your browser's own cryptography (Web Crypto). Nothing is uploaded and nothing is saved; when you close or reload the page they are gone.</p>
+  </section>
+  <section class="panel">
+    <h3>1. Choose a key type</h3>
+    <label>Type
+      <select class="kg-type">
+        <option value="rsa2048">RSA 2048 bit (works everywhere)</option>
+        <option value="rsa3072">RSA 3072 bit</option>
+        <option value="rsa4096">RSA 4096 bit (slow to make)</option>
+        <option value="p256">ECDSA P-256</option>
+        <option value="p384">ECDSA P-384</option>
+        <option value="ed25519">Ed25519 (modern, short)</option>
+      </select>
+    </label>
+    <p class="kg-help kg-hint"></p>
+    <label>Comment for the public key (optional, like you@laptop) <input class="kg-comment" spellcheck="false" maxlength="80" /></label>
+    <div class="kg-btns"><button type="button" class="kg-go">Generate key pair</button></div>
+    <p class="kg-status" aria-live="polite"></p>
+  </section>
+  <section class="panel kg-res" hidden>
+    <h3>Public key (safe to share)</h3>
+    <label>OpenSSH line, for authorized_keys or GitHub <textarea class="kg-ssh" rows="3" readonly spellcheck="false"></textarea></label>
+    <button type="button" class="kg-copy" data-for="kg-ssh">Copy</button>
+    <label>PEM (SPKI) <textarea class="kg-pub" rows="6" readonly spellcheck="false"></textarea></label>
+    <div class="kg-btns"><button type="button" class="kg-copy" data-for="kg-pub">Copy</button><button type="button" class="kg-dl" data-for="kg-pub" data-name="public.pem">Download</button></div>
+    <p class="kg-fp"></p>
+    <h3 class="kg-priv-h">Private key (keep secret)</h3>
+    <label>PEM (PKCS#8) <textarea class="kg-priv" rows="8" readonly spellcheck="false"></textarea></label>
+    <div class="kg-btns"><button type="button" class="kg-copy" data-for="kg-priv">Copy</button><button type="button" class="kg-dl" data-for="kg-priv" data-name="private.pem">Download</button></div>
+    <p class="kg-help">After downloading a private key for SSH, restrict it: <code>chmod 600 private.pem</code>. Some SSH tools prefer the OpenSSH private format; if yours does, convert it with <code>ssh-keygen -p -N "" -f private.pem</code>.</p>
+  </section>
+  <p class="kg-fine">Keys come from the Web Crypto API (W3C) and follow PKCS#8 and SPKI (RFC 5208, RFC 5280) and the OpenSSH public key format (RFC 4253, RFC 5656, RFC 8709), checked 2026-12-07. Check the official source and your organisation's rules for key sizes. For important systems, many people prefer to make keys on the machine that will use them.</p>
+</div>
+
+<style is:inline>
+  .kg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .kg .panel { padding: 16px; display: grid; gap: 10px; }
+  .kg-warn { border-color: #b00020 !important; }
+  .kg-warn p { margin: 0 0 6px; font-size: 14px; }
+  .kg h3 { font-size: 16px; margin: 0; }
+  .kg label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .kg input, .kg select, .kg textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .kg textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; resize: vertical; }
+  .kg input:focus, .kg select:focus, .kg textarea:focus { border-color: var(--accent); outline: none; }
+  .kg button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; justify-self: start; }
+  .kg button:disabled { opacity: .5; cursor: wait; }
+  .kg-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kg-help, .kg-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .kg-status { margin: 0; font-size: 14px; min-height: 1em; }
+  .kg-fp { margin: 0; font-size: 13px; overflow-wrap: anywhere; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .kg-priv-h { color: #b00020; }
+  .kg code { overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { pemWrap, opensshLine, fingerprint, keyBits } from '../../lib/gaps/rsa-key-generator';
+  const root = document.querySelector('.kg') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const type = q<HTMLSelectElement>('kg-type');
+  const HINT: Record<string, string> = {
+    rsa2048: 'RSA 2048 is accepted by almost every server and service.', rsa3072: 'RSA 3072 is a bit stronger and a bit slower to use.',
+    rsa4096: 'RSA 4096 can take several seconds to make, longer on a phone.', p256: 'ECDSA P-256 is short and fast and widely supported.',
+    p384: 'ECDSA P-384 is a stronger curve, still short.', ed25519: 'Ed25519 is short, fast and modern. Older servers may not accept it.',
+  };
+  const hint = () => { q('kg-hint').textContent = HINT[type.value] || ''; };
+  type.addEventListener('change', hint); hint();
+  // Ed25519 is not in every browser: try it, and take it off the list if it fails.
+  (async () => { try { await crypto.subtle.generateKey({ name: 'Ed25519' } as any, true, ['sign', 'verify']); } catch { const o = type.querySelector('[value="ed25519"]'); if (o) { o.setAttribute('disabled', ''); o.textContent = 'Ed25519 (not supported by this browser)'; } } })();
+  if (!crypto?.subtle) { q('kg-status').textContent = 'This browser cannot make keys here (it needs a secure https page).'; q<HTMLButtonElement>('kg-go').disabled = true; }
+  const gen = async (t: string): Promise<CryptoKeyPair> => {
+    if (t.startsWith('rsa')) return (await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: parseInt(t.slice(3), 10), publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify'])) as CryptoKeyPair;
+    if (t === 'ed25519') return (await crypto.subtle.generateKey({ name: 'Ed25519' } as any, true, ['sign', 'verify'])) as CryptoKeyPair;
+    return (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: t === 'p256' ? 'P-256' : 'P-384' }, true, ['sign', 'verify'])) as CryptoKeyPair;
+  };
+  q('kg-go').addEventListener('click', async () => {
+    const btn = q<HTMLButtonElement>('kg-go'), st = q('kg-status'); btn.disabled = true; st.textContent = 'Making your keys, please wait...';
+    try {
+      const kp = await gen(type.value);
+      const spki = new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey)), pk8 = new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey));
+      q<HTMLTextAreaElement>('kg-ssh').value = opensshLine(spki, q<HTMLInputElement>('kg-comment').value);
+      q<HTMLTextAreaElement>('kg-pub').value = pemWrap('PUBLIC KEY', spki);
+      q<HTMLTextAreaElement>('kg-priv').value = pemWrap('PRIVATE KEY', pk8);
+      q('kg-fp').textContent = `${keyBits(spki)}. Fingerprint ${await fingerprint(spki)}`;
+      (q('kg-res') as HTMLElement).hidden = false; st.textContent = 'Done. Copy or download the keys now; they are not saved anywhere.';
+    } catch { st.textContent = 'This browser could not make that kind of key. Try another type.'; }
+    btn.disabled = false;
+  });
+  root.querySelectorAll('.kg-copy').forEach((b) => b.addEventListener('click', () => navigator.clipboard?.writeText(q<HTMLTextAreaElement>((b as HTMLElement).dataset.for!).value)));
+  root.querySelectorAll('.kg-dl').forEach((b) => b.addEventListener('click', () => {
+    const el = b as HTMLElement, a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([q<HTMLTextAreaElement>(el.dataset.for!).value], { type: 'application/x-pem-file' })); a.download = el.dataset.name!;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }));
+</script>

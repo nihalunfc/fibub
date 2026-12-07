@@ -1,6 +1,13 @@
 // #T1203 Cycling zones
+import { zones, ftpFrom20 } from '../../src/lib/everyday/cyclezones.ts';
 export const path = '/everyday/cycling-power-zones/';
 export default async ({ page, check, BASE }) => {
+  // No browser: critical power vs FTP article (Karsten et al. 2021, doi:10.3389/fphys.2020.613151): 20-min 262 W, CP 256 W, W' 16.974 kJ.
+  check(ftpFrom20(262).toFixed(1) === '248.9', 'cycling-power-zones: (no browser) 262 W x 0.95 = FTP 248.9 W (paper 249 W)');
+  const z4 = zones(249, null)[3], z4cp = zones(256, null)[3];
+  check(z4.lo === 227 && z4.hi === 261 && z4cp.lo === 233 && z4cp.hi === 269, 'cycling-power-zones: (no browser) zone 4 is 227-261 W at FTP 249, 233-269 W at CP 256');
+  const p20 = 256 + 16974 / 1200;
+  check(p20.toFixed(1) === '270.1' && Math.abs(ftpFrom20(p20) - 256) < 1, 'cycling-power-zones: (no browser) CP model 20-min power 270.1 W gives FTP 256.6 W, within 1 W of CP');
   await page.goto(`${BASE}/everyday/cycling-power-zones/`); await page.waitForTimeout(400);
   const big = async () => (await page.textContent('.cz .cz-big')).trim();
   const rows = async () => page.locator('.cz tbody tr').allTextContents();

@@ -1,0 +1,17 @@
+import { near, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/marketplace-profit.ts';
+const i = { price: 1000, cost: 400, commissionPct: 10, fixedFee: 20, paymentPct: 2, shipping: 60, adCost: 30, feeTaxPct: 18, returnsPct: 0, returnLoss: 0 };
+const r = L.compute(i);
+near(r.totalFees, 165.2, 1e-9, 'fees incl tax (140 + 25.2)');
+near(r.feeTax, 25.2, 1e-9, 'tax on fees');
+near(r.profit, 344.8, 1e-9, 'profit per sale');
+near(r.marginPct, 34.48, 1e-9, 'margin');
+near(L.priceFor(i, 0), 598.3, 0.05, 'break-even price');
+near(L.compute({ ...i, price: L.priceFor(i, 0) }).profit, 0, 1e-6, 'profit at break-even is 0');
+const p20 = L.priceFor(i, 20);
+near(p20, 780.07, 0.01, 'price for 20% margin');
+near(L.compute({ ...i, price: p20 }).marginPct, 20, 1e-6, 'margin at that price is 20%');
+const j = { ...i, returnsPct: 10, returnLoss: 100 };
+near(L.compute(j).profit, 300.32, 1e-9, 'with 10% returns');
+near(L.compute({ ...j, price: L.priceFor(j, 15) }).marginPct, 15, 1e-6, 'target margin with returns');
+ok(Number.isNaN(L.priceFor({ ...i, commissionPct: 90, paymentPct: 20 }, 0)), 'fees above 100% have no price');

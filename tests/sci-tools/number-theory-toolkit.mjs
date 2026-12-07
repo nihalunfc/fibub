@@ -48,4 +48,18 @@ export default async (check) => {
     const bad = Object.entries(P).filter(([n, v]) => { const r = pell(BigInt(n)); return `${r.x},${r.y}` !== v; }); check('nt: Pell equation x² − n·y² = 1 agrees with sympy diop_DN for 8 values of n (incl. 61, 991)', bad.length === 0 && pell(16n) === null); }
   check('nt: fraction as decimal', fracDecimal(355n, 113n, 10) === '3.1415929203…' && fracDecimal(-1n, 8n) === '−0.125');
   { const [p, q] = decimalToFraction('-3.125'); check('nt: decimal to fraction', p === -25n && q === 8n); }
+  // New with /blog/discoveries/rsa-example-modulus-33-leaves-nine-messages-unencrypted/ :
+  // the worked RSA example of Suwarjono, Sumaryanti and Lamalewa (2021), E3S Web Conf. 328: 03005,
+  // doi:10.1051/e3sconf/202132803005 (p = 3, q = 11, n = 33, e = 3, d = 7, message 9, ciphertext 3).
+  { const n = 33n, e = 3n, d = 7n;
+    check('nt: the paper\u2019s RSA key is self-consistent (3\u207b\u00b9 mod 20 = 7, 9\u00b3 mod 33 = 3, 3\u2077 mod 33 = 9)',
+      modInv(3n, 20n) === 7n && modPow(9n, e, n) === 3n && modPow(3n, d, n) === 9n && gcd(9n, n) === 3n);
+    const xs = Array.from({ length: 33 }, (_, i) => BigInt(i));
+    const fixedE = xs.filter((x) => modPow(x, e, n) === x);
+    const fails = xs.filter((x) => modPow(modPow(x, e, n), d, n) !== x);
+    const formula = (1n + gcd(e - 1n, 2n)) * (1n + gcd(e - 1n, 10n));
+    check('nt: RSA n = 33, e = 3 leaves exactly 9 messages unchanged (Blakley-Borosh count) and decrypts all 33',
+      fixedE.length === 9 && fixedE.join(',') === '0,1,10,11,12,21,22,23,32' && formula === 9n && fails.length === 0);
+    check('nt: e = 11 passes gcd(e, 20) = 1 yet is the identity map on all 33 messages (\u03bb(33) = 10)',
+      gcd(11n, 20n) === 1n && lcm(2n, 10n) === 10n && xs.every((x) => modPow(x, 11n, n) === x)); }
 };

@@ -1,0 +1,30 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/ics-calendar-tool.ts';
+
+const a = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-CALNAME:Work\r\nBEGIN:VEVENT\r\nUID:one@x\r\nDTSTART;TZID=America/Toronto:20261207T093000\r\nDTEND;TZID=America/Toronto:20261207T103000\r\nSUMMARY:Team sync\\, weekly\r\nLOCATION:Room 4\; floor 2\r\nDESCRIPTION:Line one\\nLine two that is long enough to be\r\n  folded by a calendar program\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10\r\nBEGIN:VALARM\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:two@x\r\nDTSTART;VALUE=DATE:20261225\r\nDTEND;VALUE=DATE:20261226\r\nSUMMARY:Holiday\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:three@x\r\nDTSTART:20261207T120000Z\r\nDURATION:PT90M\r\nSUMMARY:Call\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:four@x\r\nDTSTART:20261207T080000\r\nSUMMARY:Floating\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+const c = L.parseIcs(a, 'a.ics');
+eq(c.events.length, 4, 'four events (VALARM not counted)');
+eq(c.name, 'Work', 'calendar name');
+eq(c.events[0].summary, 'Team sync, weekly', 'text unescaped');
+eq(c.events[0].location, 'Room 4; floor 2', 'semicolon unescaped');
+eq(c.events[0].description, 'Line one\nLine two that is long enough to be folded by a calendar program', 'unfolded and unescaped description');
+// 09:30 Toronto (EST, UTC-5) = 14:30Z
+const r0 = L.resolve(c.events[0].start);
+eq(new Date(r0.ms).toISOString(), '2026-12-07T14:30:00.000Z', 'TZID to UTC');
+const rows = c.events.map((e) => L.row(e, 'UTC'));
+eq(rows[0].start, '2026-12-07 14:30', 'shown in UTC');
+eq(L.row(c.events[0], 'Asia/Kolkata').start, '2026-12-07 20:00', 'shown in Kolkata (+5:30)');
+eq(rows[1].start + '|' + rows[1].end + '|' + rows[1].allDay, '2026-12-25|2026-12-25|true', 'all-day end is inclusive');
+eq(rows[2].end, '2026-12-07 13:30', 'DURATION adds 90 minutes');
+eq([rows[3].start, rows[3].note], ['2026-12-07 08:00', 'no time zone, shown as written'], 'floating kept as written');
+eq(L.rruleWords('FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10'), 'Every week on Monday and Wednesday, 10 times', 'rrule words');
+eq(L.rruleWords('FREQ=MONTHLY;INTERVAL=2;BYDAY=1FR'), 'Every 2 months on the 1st Friday', 'rrule nth weekday');
+eq(L.rruleWords('FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=5;UNTIL=20300101T000000Z'), 'Every year in March on day 5, until 2030-01-01', 'rrule yearly');
+const b = L.parseIcs(a.replace('one@x', 'five@x'), 'b.ics');
+const m = L.mergeIcs([c, b]);
+eq([m.kept, m.dropped], [5, 3], 'merge dedupes by UID');
+ok(m.text.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75), 'folded to 75 octets');
+eq(L.parseIcs(m.text).events.length, 5, 'merged file reads back');
+const csv = L.toCsv(rows);
+ok(csv.startsWith('Subject,Start,End') && csv.includes('"Team sync, weekly"'), 'csv quoting');
+eq(L.parseLine('DTSTART;TZID="A:B":20260101T000000').params.TZID, 'A:B', 'quoted colon in param');
