@@ -15,7 +15,10 @@ import mp_gift_economies from './_rc/mp-gift-economies.js';
 import mp_cuneiform_letters from './_rc/mp-cuneiform-letters.js';
 import mp_lunar_calendars from './_rc/mp-lunar-calendars.js';
 import mp_plain_meaning_rule from './_rc/mp-plain-meaning-rule.js';
-const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments, mp_mailbox_rule, mp_bird_compass, mp_serial_novels, mp_gift_economies, mp_cuneiform_letters, mp_lunar_calendars, mp_plain_meaning_rule]; // more original passages, one per file in _rc/
+import mp_genericide from './_rc/mp-genericide.js';
+import mp_weekend from './_rc/mp-weekend.js';
+import mp_oxygenation from './_rc/mp-oxygenation.js';
+const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments, mp_mailbox_rule, mp_bird_compass, mp_serial_novels, mp_gift_economies, mp_cuneiform_letters, mp_lunar_calendars, mp_plain_meaning_rule, mp_genericide, mp_weekend, mp_oxygenation]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
