@@ -1,6 +1,12 @@
 // #T1202 Swim pace
+import { css, parseTime } from '../../src/lib/everyday/swim.ts';
 export const path = '/everyday/swim-pace-calculator/';
 export default async ({ page, check, BASE }) => {
+  // No browser: time-of-day CSS article (Tuna et al. 2026, doi:10.3390/life16091432), 50 m and 400 m means at 09:00 and 17:00.
+  const am = css(265.98, 26.20, 400, 50), pm = css(264.37, 26.14, 400, 50);
+  check(am.toFixed(4) === '1.4597' && pm.toFixed(4) === '1.4692' && ((pm / am - 1) * 100).toFixed(2) === '0.65', 'swim-pace-calculator: (no browser) 50/400 CSS 1.4597 -> 1.4692 m/s (+0.65%), paper 1.46 -> 1.47');
+  check(Math.abs(css(parseTime('4:25.98'), parseTime('2:08.96')) - am) < 2e-4 && Math.abs(css(parseTime('4:24.37'), parseTime('2:08.24')) - pm) < 2e-4, 'swim-pace-calculator: (no browser) equivalent 200 m times give the same CSS in the on-page box');
+  check(css(264.37, 26.20, 400, 50) > am && css(265.98, 26.14, 400, 50) < am, 'swim-pace-calculator: (no browser) a faster 400 raises CSS, a faster 50 lowers it');
   await page.goto(`${BASE}/everyday/swim-pace-calculator/`); await page.waitForTimeout(400);
   const t = async (c) => (await page.textContent(`.sw .${c}`)).trim();
   check((await t('sw-pace')).startsWith('2:00 per 100 m'), 'swim-pace-calculator: 1500 m in 30:00 = 2:00 per 100 m');

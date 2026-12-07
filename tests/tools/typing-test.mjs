@@ -1,6 +1,19 @@
 // #T1105 Typing test
 export const path = '/everyday/typing-test/';
 export default async ({ page, check, BASE }) => {
+  // The maths on its own: Jia et al. (2026), FingerType, Sensors 26: 897 (blog: fingertype-thumb-typing-10-63-wpm-character-count-convention).
+  // 100 average phrases of 29.04 characters; the paper's (|T| - 1) count gives 10.63 WPM for 31.654 s a phrase, the tool 11.01.
+  {
+    const { typingStats } = await import(new URL('../../src/lib/money3/typing.ts', import.meta.url).href);
+    const near = (a, b, t) => Math.abs(a - b) <= t, run = 'a'.repeat(2904);
+    const sec = (wpm) => 100 * (28.04 * 12) / wpm;
+    check(near(sec(10.63), 3165.4, 0.05) && near(typingStats(run, run, sec(10.63)).gross, 11.01, 0.005), 'typing-test: FingerType 10.63 WPM (research count) = 11.01 WPM gross in the tool');
+    const model = 100 * 29.04 * 0.807 * (28.04 * 12) / (29.04 * 0.807 * 11.02); // Eq. 7 time behind the printed 11.02
+    check(near(model, 3053.4, 0.05) && near(typingStats(run, run, model).gross, 11.41, 0.005), 'typing-test: the model time behind 11.02 WPM reads 11.41 WPM counted one interval per character');
+    const p = 'the quick brown fox jumps over the lazy dog';
+    check(near(typingStats(p, p, 20).gross, 25.8, 0.05) && near(typingStats(p, p.replace('fox', 'fax'), 20).net, 22.8, 0.05), 'typing-test: 43 characters in 20 s -> gross 25.8, one wrong -> net 22.8');
+  }
+  if (!page) return;
   await page.goto(`${BASE}/everyday/typing-test/`); await page.waitForTimeout(500);
   const t = async (s) => (await page.textContent(`.tt .${s}`)).trim();
   // The maths, exactly: 19 characters, 1 wrong, 12 seconds
