@@ -52,6 +52,7 @@ The budget table shows why: the two temperatures give 44 % and 43 % of the varia
 - D/L can only be dated below its equilibrium (1/K′). Close to it, small errors in D/L give huge errors in age.
 - Rates differ between amino acids, materials and even species: calibrate within the same material and lab method.
 - Older samples often deviate from simple first-order kinetics. Many labs use empirical fits (for example power functions) instead; this tool uses the classic model only.
+- Because of that, **calibrate near in age**. In Arctic foraminifera the apparent first-order rate constant for aspartic acid falls by about twelve times between 10 and 400 thousand years, so a rate calibrated on a young horizon dates an old sample far too young, and the other way round. Between neighbouring horizons the model is a good interpolation.
 
 ## FAQ
 
