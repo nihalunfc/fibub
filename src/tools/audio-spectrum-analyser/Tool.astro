@@ -131,7 +131,7 @@ import Downloads from '../../components/Downloads.astro';
     else q('.as-big').textContent = 'No clear peak above the lowest level shown';
     const facts = [
       fact('Source', source === 'mic' ? `microphone${frozen ? ' (frozen)' : ''}` : fileInfo!.name, source === 'mic' ? `live, ${sig(fs, 5)} samples per second` : `${sig(fileInfo!.dur, 4)} s analysed at ${sig(fs, 5)} samples per second${fileInfo!.resampled ? ' (resampled by the browser)' : ''}`),
-      fact('Resolution', `${sig(df, 3)} Hz`, `${n}-point FFT, ${({ hann: 'Hann', hamming: 'Hamming', blackman: 'Blackman', rect: 'rectangular' } as Record<string, string>)[o.w]} window of ${sig(n / fs, 3)} s${source === 'file' ? `, ${fileInfo!.frames} frames averaged` : ''}`),
+      fact('Resolution', `${sig(df, 3)} Hz`, `${n}-point FFT, ${({ hann: 'Hann', hamming: 'Hamming', blackman: 'Blackman', rect: 'rectangular' } as Record<string, string>)[o.w]} window of ${sig(n / fs, 3)} s${source === 'file' ? `, ${fileInfo!.frames} frame${fileInfo!.frames === 1 ? '' : 's'} averaged` : ''}`),
       fact('Closest pair it can separate', `${sig((5 * fs) / n, 3)} Hz`, 'about five bins apart: two tones closer than this show as one peak, however fine the bins'),
       fact('Overall level', `${d1(source === 'file' ? fileInfo!.rms : rmsDb(buf!))} dBFS`, source === 'file' ? 'RMS of the whole analysed sound' : 'RMS of the latest block'),
       fact('Highest frequency', `${hz(fs / 2)}`, 'half the sample rate (Nyquist)'),
