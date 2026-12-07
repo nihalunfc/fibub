@@ -220,9 +220,10 @@ import Downloads from '../../components/Downloads.astro';
       let s: S.NS, nw: S.NS, curve: S.NSCurve, mm: ReturnType<typeof S.maxMass>;
       try { s = S.tov(eos, rhoc, true, true); nw = S.tov(eos, rhoc, false); curve = S.tovCurve(eos, 3e13, 3e16, 36); mm = S.maxMass(eos, 1e14, 3e16, 36); } catch (e: any) { fail(e.message); return; }
       if (!s.ok) { fail('The integration did not finish for these numbers: try another central density.'); return; }
+      const ytop = Math.max(...curve.map((p) => p.M), s.M) * 1.25, nc = curve.filter((p) => p.Mnewt <= ytop * 1.5);
       const cs = S.eosCs2(eos, mm.rhoc), cs0 = S.eosCs2(eos, rhoc);
       plots([
-        { xLabel: 'Radius (km)', yLabel: 'Mass (M☉)', legend: 'below', series: [line('TOV (general relativity)', curve.map((p) => p.R), curve.map((p) => p.M), OKABE_ITO[0], { width: 2.2 }), line('Newtonian', curve.map((p) => p.Rnewt), curve.map((p) => p.Mnewt), OKABE_ITO[1], { dash: [5, 4], width: 1.4 }), { name: 'Your star', x: [s.R], y: [s.M], mode: 'points', marker: 'circle', size: 6, color: OKABE_ITO[2] }, ...(mm.found ? [{ name: 'Maximum mass', x: [mm.R], y: [mm.M], mode: 'points', marker: 'diamond', size: 6, color: OKABE_ITO[3] }] : [])], yMin: 0, xMin: 0 },
+        { xLabel: 'Radius (km)', yLabel: 'Mass (M☉)', legend: 'below', series: [line('TOV (general relativity)', curve.map((p) => p.R), curve.map((p) => p.M), OKABE_ITO[0], { width: 2.2 }), line('Newtonian', nc.map((p) => p.Rnewt), nc.map((p) => p.Mnewt), OKABE_ITO[1], { dash: [5, 4], width: 1.4 }), { name: 'Your star', x: [s.R], y: [s.M], mode: 'points', marker: 'circle', size: 6, color: OKABE_ITO[2] }, ...(mm.found ? [{ name: 'Maximum mass', x: [mm.R], y: [mm.M], mode: 'points', marker: 'diamond', size: 6, color: OKABE_ITO[3] }] : [])], yMin: 0, xMin: 0, yMax: ytop },
         { xLabel: 'r (km)', yLabel: 'ρ (g/cm³)', legend: 'none', series: [line('ρ(r)', s.r, s.rho, OKABE_ITO[0])], yMin: 0 },
       ], ['Neutron star mass against radius', 'Density profile']);
       const warn = cs > 1 ? ' Note: the sound speed exceeds the speed of light at the maximum-mass density, so this equation of state is not causal there.' : '';
