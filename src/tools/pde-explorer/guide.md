@@ -11,13 +11,8 @@ ads: false
 order: 3297
 icon: sliders
 works: offline
-<<<<<<< HEAD
 updated: 2026-12-07
-related: [ode-solver, numerical-methods, function-grapher, chaos-explorer, slope-field, vector-field-plotter, broken-functions, special-functions, equation-atlas, sde-simulator]
-=======
-updated: 2026-12-06
-related: [ode-solver, numerical-methods, function-grapher, chaos-explorer, slope-field, vector-field-plotter, broken-functions, special-functions, equation-atlas, fem-solver]
->>>>>>> origin/main
+related: [ode-solver, numerical-methods, function-grapher, chaos-explorer, slope-field, vector-field-plotter, broken-functions, special-functions, equation-atlas, sde-simulator, fem-solver]
 sources:
   - "Standard finite-difference schemes: FTCS for heat, leapfrog for the wave equation, upwind and Lax–Wendroff for advection, Godunov flux for Burgers, Zabusky–Kruskal (1965) for KdV, Crank–Nicolson for Schrödinger, Jacobi, Gauss–Seidel and SOR for Laplace, explicit Euler for Gray–Scott (Pearson 1993 parameter families)."
   - "Checked in tests/sci.mjs against exact results: the decay of a heat sine mode exp(−D π² t), the KdV one-soliton u = (c/2) sech²(√c (x − c t)/2), conserved totals, Burgers' break time −1/min u0′, and the optimal SOR factor 2/(1 + sin(π/N))."

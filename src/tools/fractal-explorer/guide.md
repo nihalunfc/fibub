@@ -11,13 +11,8 @@ ads: true
 order: 547
 icon: search
 works: offline
-<<<<<<< HEAD
 updated: 2026-12-07
-related: [function-grapher, chaos-explorer, cellular-automata, turing-pattern-simulator, poincare-disk, broken-functions, exotic-algebra, quaternion-julia]
-=======
-updated: 2026-11-09
-related: [function-grapher, chaos-explorer, cellular-automata, turing-pattern-simulator, poincare-disk, broken-functions, percolation-simulator]
->>>>>>> origin/main
+related: [function-grapher, chaos-explorer, cellular-automata, turing-pattern-simulator, poincare-disk, broken-functions, exotic-algebra, quaternion-julia, percolation-simulator]
 sources:
   - "Escape-time algorithm with smooth colouring, the cardioid and bulb test, the chaos game and Moran's equation are standard mathematics; the Barnsley fern's four maps are the well-known ones from Michael Barnsley's 1988 book Fractals Everywhere (mathematical constants)."
   - "Checked against a plain Python loop over complex numbers (escape counts and smooth values) and scipy brentq (similarity dimensions)."
