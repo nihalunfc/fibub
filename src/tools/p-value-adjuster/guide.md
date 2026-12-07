@@ -12,7 +12,7 @@ order: 3314
 icon: sigma
 works: offline
 updated: 2026-12-06
-related: [hypothesis-tests, metabolite-volcano-pca, meta-analysis]
+related: [hypothesis-tests, metabolite-volcano-pca, meta-analysis, glm-calculator]
 sources:
   - "Methods as in R stats::p.adjust (Bonferroni 1936; Holm 1979; Hochberg 1988; Hommel 1988; Benjamini and Hochberg 1995; Benjamini and Yekutieli 2001) and Storey (2002) with a fixed lambda, as in the qvalue package without the smoother. Example p-values made up."
 flow:

@@ -1,0 +1,229 @@
+---
+// #T1348 Mixed models: linear mixed model with random intercepts and one optional random slope.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax mm">
+  <div class="ax-card">
+    <h2>1. Data</h2>
+    <label>Example <select class="mm-ex"><option value="ex" selected>Plant height over 5 weeks, 8 plants, two diets</option><option value="">My own data</option></select></label>
+    <label style="margin-top:10px">Long-format table with a header row (one row per measurement)
+      <textarea class="mm-data" rows="8" spellcheck="false" wrap="off"></textarea>
+    </label>
+    <DataFile target=".mm-data" maxMB={5} maxCols={30} maxRows={50000} />
+    <p class="ax-help">Long format means one row for each measurement: a column that says which subject, plant or school it belongs to (the grouping column), the response, and the predictors. Rows with an empty cell or NA in a column the model uses are left out. The example is made up. Nothing leaves your device.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <div class="ax-grid">
+      <label>Response (y) <select class="mm-y"></select></label>
+      <label>Grouping (random effect) <select class="mm-grp"></select></label>
+      <label>Random slope for <select class="mm-slope"></select></label>
+      <label>Fit by <select class="mm-method"><option value="reml" selected>REML (best for variances and tests)</option><option value="ml">ML (to compare fixed effects)</option></select></label>
+      <label>Confidence <select class="mm-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+    </div>
+    <fieldset>
+      <legend>Fixed effects (predictors)</legend>
+      <div class="mm-cols"></div>
+    </fieldset>
+    <p class="ax-help">Every group gets its own intercept (a random intercept). Choose a random slope if the effect of a predictor, usually time, may differ from group to group. Same as lme4's <code>y ~ x + (1 + x | group)</code>.</p>
+    <p class="ax-err mm-err" hidden></p>
+  </div>
+
+  <div class="ax-card mm-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big mm-big" aria-live="polite"></p>
+    <p class="ax-help mm-notes"></p>
+    <p class="ax-err mm-warn" hidden></p>
+    <h3>Fixed effects</h3>
+    <div class="ax-scroll"><table class="mm-fixed"></table></div>
+    <p class="ax-help mm-fixhelp"></p>
+    <h3>Random effects</h3>
+    <div class="ax-scroll"><table class="mm-rand"></table></div>
+    <p class="ax-help mm-icc"></p>
+    <h3>Fit</h3>
+    <dl class="ax-facts mm-facts"></dl>
+    <p class="ax-help mm-facthelp"></p>
+    <h3>Likelihood-ratio tests</h3>
+    <div class="ax-scroll"><table class="mm-lrt"></table></div>
+    <p class="ax-help">Each row refits the model by ML without that part and compares the two fits (χ² = difference in −2 log-likelihood).</p>
+    <h3>Group effects (BLUPs)</h3>
+    <p class="ax-help">How far each group sits from the average, as predicted by the model (they are shrunk towards 0 when a group has little data).</p>
+    <div class="ax-scroll" style="max-height:320px;overflow-y:auto"><table class="mm-blup"></table></div>
+    <h3>Plots</h3>
+    <canvas class="ax-fig mm-fig1"></canvas>
+    <canvas class="ax-fig mm-fig2" style="margin-top:10px"></canvas>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small mm-copy">Copy result</button>
+      <button type="button" class="btn secondary small mm-csv">Tables CSV</button>
+      <button type="button" class="btn secondary small mm-fitcsv">Fitted values CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .mm h3 { margin: 16px 0 6px; font-size: 15px; }
+  .mm fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 10px; min-width: 0; }
+  .mm legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .mm .mm-col { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .mm .mm-col:last-child { border-bottom: 0; }
+  .mm .mm-col label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+  .mm .mm-col .mm-name { min-width: 110px; font-weight: 600; }
+  .mm td, .mm th { white-space: nowrap; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import { readTable, isMissing, type Table } from '../../lib/sci/regression';
+  import * as M from '../../lib/sci/mixed-models';
+  import { g, fp, fillTable, setFacts, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.mm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.mm-data');
+  type Cfg = { inc: boolean; groups: boolean; ref: string };
+  let table: Table | null = null, cfg = new Map<string, Cfg>();
+  let figs: Figure[] = [], report: Section[] = [], csvRows: (string | number)[][] = [], fitCsv: (string | number)[][] = [], copyText = '';
+  const COLORS = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#999999'];
+
+  const levelsOf = (col: string) => { const i = table!.headers.indexOf(col); const v = [...new Set(table!.rows.map((r) => r[i]).filter((c) => !isMissing(c)))]; return table!.numeric[i] ? v.sort((a, b) => Number(a) - Number(b)) : v.sort((a, b) => a.localeCompare(b)); };
+  const isNum = (col: string) => table!.numeric[table!.headers.indexOf(col)];
+
+  function readData(pre?: boolean) {
+    try { table = readTable(box.value); } catch (e) { table = null; showError((e as Error).message); return; }
+    const h = table.headers, oldY = sel('.mm-y').value, oldG = sel('.mm-grp').value;
+    const txt = h.filter((_, i) => !table!.numeric[i]);
+    const y = pre ? 'height' : h.includes(oldY) ? oldY : h[h.length - 1];
+    const grp = pre ? 'plant' : h.includes(oldG) && oldG !== y ? oldG : txt[0] ?? h[0];
+    sel('.mm-y').replaceChildren(...h.map((c) => new Option(c, c, false, c === y)));
+    sel('.mm-grp').replaceChildren(...h.map((c) => new Option(c, c, false, c === grp)));
+    if (pre) { cfg = new Map(); h.forEach((c) => cfg.set(c, { inc: c === 'week' || c === 'diet', groups: false, ref: '' })); }
+    else h.forEach((c) => { if (!cfg.has(c)) cfg.set(c, { inc: c !== y && c !== grp && table!.numeric[h.indexOf(c)], groups: false, ref: '' }); });
+    buildCols(pre ? 'week' : undefined); calc();
+  }
+  function buildCols(wantSlope?: string) {
+    const y = sel('.mm-y').value, grp = sel('.mm-grp').value, el = q('.mm-cols'); el.replaceChildren();
+    for (const c of table!.headers) {
+      if (c === y || c === grp) continue;
+      const k = cfg.get(c) ?? { inc: false, groups: false, ref: '' }; cfg.set(c, k);
+      const row = document.createElement('div'); row.className = 'mm-col'; row.dataset.col = c;
+      const l1 = document.createElement('label'), i1 = document.createElement('input'); i1.type = 'checkbox'; i1.checked = k.inc; i1.className = 'mm-inc';
+      const nm = document.createElement('span'); nm.className = 'mm-name'; nm.textContent = c; l1.append(i1, nm); row.append(l1);
+      const num = isNum(c);
+      if (num) { const l2 = document.createElement('label'), i2 = document.createElement('input'); i2.type = 'checkbox'; i2.checked = k.groups; i2.className = 'mm-grpc'; l2.append(i2, ' treat as groups'); row.append(l2); }
+      if (!num || k.groups) { const l3 = document.createElement('label'), s = document.createElement('select'); s.className = 'mm-ref'; const lv = levelsOf(c); s.replaceChildren(...lv.map((v) => new Option(v, v, false, v === (k.ref || lv[0])))); l3.append('compare with ', s); row.append(l3); }
+      el.append(row);
+    }
+    refreshSlope(wantSlope);
+  }
+  function readCfg() {
+    root.querySelectorAll<HTMLElement>('.mm-col').forEach((row) => {
+      const k = cfg.get(row.dataset.col!)!;
+      k.inc = row.querySelector<HTMLInputElement>('.mm-inc')!.checked;
+      const gp = row.querySelector<HTMLInputElement>('.mm-grpc'); if (gp) k.groups = gp.checked;
+      const rf = row.querySelector<HTMLSelectElement>('.mm-ref'); if (rf) k.ref = rf.value;
+    });
+  }
+  function refreshSlope(want?: string) {
+    readCfg();
+    const cur = want ?? sel('.mm-slope').value;
+    const opts = table!.headers.filter((c) => cfg.get(c)?.inc && isNum(c) && !cfg.get(c)!.groups && c !== sel('.mm-y').value && c !== sel('.mm-grp').value);
+    sel('.mm-slope').replaceChildren(new Option('None (random intercepts only)', ''), ...opts.map((c) => new Option(c, c, false, c === cur)));
+  }
+  function showError(m: string) { const e = q('.mm-err'); e.textContent = m; e.hidden = false; q('.mm-out').hidden = true; report = []; }
+
+  function calc() {
+    if (!table) return;
+    readCfg();
+    const y = sel('.mm-y').value, grp = sel('.mm-grp').value;
+    try {
+      if (y === grp) throw new Error('The response and the grouping column must be different.');
+      if (!isNum(y)) throw new Error(`The response ${y} has text in it. Choose a numeric column.`);
+      const xs = table.headers.filter((c) => c !== y && c !== grp && cfg.get(c)?.inc);
+      if (!xs.length) throw new Error('Tick at least one fixed-effect predictor (for example time or treatment).');
+      const categorical = xs.filter((c) => cfg.get(c)!.groups || !isNum(c)), reference: Record<string, string> = {};
+      categorical.forEach((c) => { reference[c] = cfg.get(c)!.ref || levelsOf(c)[0]; });
+      const slope = sel('.mm-slope').value || undefined;
+      const spec: M.LmmSpec = { y, group: grp, xs, categorical, reference, slope, method: sel('.mm-method').value as 'reml' | 'ml', conf: Number(sel('.mm-conf').value) };
+      const run = M.runLmm(table, spec);
+      q('.mm-err').hidden = true; q('.mm-out').hidden = false;
+      render(run, spec);
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  function render(run: ReturnType<typeof M.runLmm>, spec: M.LmmSpec) {
+    const f = run.fit, pct = `${Math.round((spec.conf ?? 0.95) * 100)} %`, reml = f.method === 'reml';
+    q('.mm-big').textContent = `${f.n} rows in ${f.nGroups} ${spec.group} groups; ${f.slopeName ? 'random intercept and slope' : 'random intercept'}; ${reml ? 'REML' : 'ML'} log-likelihood ${g(f.logLik, 6)}`;
+    q('.mm-notes').textContent = [...run.notes, ...f.notes].join(' ');
+    const warn = q('.mm-warn');
+    warn.hidden = !f.singular;
+    warn.textContent = f.singular ? 'Singular fit: a variance is estimated at (or very near) zero, or the intercept and slope are almost perfectly correlated. The model may be more complex than the data support; consider dropping the random slope.' : '';
+    const fh = ['Term', 'Estimate', 'Std. error', 'df', 't', 'p', `${pct} CI low`, `${pct} CI high`];
+    const frows = f.names.map((nm, j) => [nm, g(f.beta[j]), g(f.se[j], 4), Number.isFinite(f.df[j]) ? g(f.df[j], 4) : '∞ (z)', g(f.t[j], 4), fp(f.pval[j]), g(f.lo[j]), g(f.hi[j])]);
+    fillTable(q('.mm-fixed'), fh, frows, f.pval.map((p, j) => p < 0.05 && f.names[j] !== 'Intercept'));
+    q('.mm-fixhelp').textContent = f.dfMethod === 'Satterthwaite' ? 'Degrees of freedom and p-values by the Satterthwaite approximation (as lmerTest); the confidence intervals use the same t distribution. Standard errors treat the variance components as known.' : 'p-values use the normal curve (Wald z), as statsmodels does; with few groups they are too optimistic. Use REML for Satterthwaite degrees of freedom.';
+    const rh = ['Group', 'Variance', 'Std. dev.', ...(f.slopeName ? ['Correlation'] : [])];
+    const rrows = [[`${spec.group} intercept`, g(f.tau[0][0]), g(f.sdRe[0]), ...(f.slopeName ? [''] : [])], ...(f.slopeName ? [[`${spec.group} slope (${f.slopeName})`, g(f.tau[1][1]), g(f.sdRe[1]), f.corr === null ? '–' : g(f.corr, 3)]] : []), ['Residual', g(f.sigma2), g(Math.sqrt(f.sigma2)), ...(f.slopeName ? [''] : [])]];
+    fillTable(q('.mm-rand'), rh, rrows);
+    q('.mm-icc').textContent = `Intraclass correlation (ICC) = ${g(f.icc ?? NaN, 3)}. ${f.iccNote}`;
+    const facts: [string, string][] = [['Rows', String(f.n)], ['Groups', String(f.nGroups)], ['Fixed coefficients', String(f.p)], ['Parameters counted', String(f.npar)], [reml ? 'REML criterion (−2 log-lik)' : 'Deviance (−2 log-lik)', g(f.crit, 7)], ['Log-likelihood', g(f.logLik, 7)], ['AIC', g(f.aic, 7)], ['BIC', g(f.bic, 7)], ['ICC', g(f.icc ?? NaN, 3)]];
+    setFacts(q('.mm-facts'), facts);
+    q('.mm-facthelp').textContent = reml ? 'REML values compare models with the same fixed effects only. To compare different fixed effects by AIC, BIC or a likelihood-ratio test, use the ML rows below (or switch "Fit by" to ML).' : 'ML values can be compared across models fitted to the same rows, including different fixed effects.';
+    const lrt = M.compareModels(run.data, run.terms);
+    const lh = ['Compared part', 'df', 'χ²', 'p'];
+    const lrows = lrt.map((l) => [l.label, String(l.df), g(l.chi2, 4), fp(l.p)]);
+    fillTable(q('.mm-lrt'), lh, lrows);
+    const bh = ['Group', ...f.blupNames.map((n) => `${n} (deviation)`), ...f.blupNames.map((n, k) => { const j = k === 0 ? f.names.indexOf('Intercept') : f.names.indexOf(f.slopeName ?? ''); return j >= 0 ? `${n} (group total)` : ''; }).filter(Boolean)];
+    const brows = f.groups.map((gp, i) => [gp, ...f.blup[i].map((b) => g(b, 5)), ...f.blup[i].map((b, k) => { const j = k === 0 ? f.names.indexOf('Intercept') : f.names.indexOf(f.slopeName ?? ''); return j >= 0 ? g(f.beta[j] + b, 5) : ''; }).filter((s) => s !== '')]);
+    fillTable(q('.mm-blup'), bh, brows);
+    // Plots
+    const lim = f.groups.length > 8 ? 'none' : 'below';
+    const xcol = f.slopeName ?? run.design.numericCols[0];
+    figs = [chartFigure({ xLabel: 'Fitted value (fixed + group effect)', yLabel: 'Residual', h: 300, legend: 'none', series: [{ name: 'Rows', x: f.fitted, y: f.resid, mode: 'points', marker: 'circle', size: 4 }], marks: [{ kind: 'hline', at: 0, dash: [4, 4] }] }, 'Residuals against fitted values')];
+    if (xcol) {
+      const xi = run.design.names.indexOf(xcol), series = f.groups.flatMap((gp, gi) => {
+        const idx = f.data.group.map((v, i) => (v === gi ? i : -1)).filter((i) => i >= 0).sort((a, b) => f.data.X[a][xi] - f.data.X[b][xi]);
+        const col = COLORS[gi % COLORS.length];
+        return [{ name: gp, x: idx.map((i) => f.data.X[i][xi]), y: idx.map((i) => f.data.y[i]), mode: 'points' as const, marker: 'circle' as const, size: 3, color: col }, { name: `${gp} fit`, x: idx.map((i) => f.data.X[i][xi]), y: idx.map((i) => f.fitted[i]), mode: 'line' as const, marker: 'none' as const, color: col }];
+      });
+      figs.push(chartFigure({ xLabel: xcol, yLabel: spec.y, h: 340, legend: lim, series }, `${spec.y} against ${xcol} with one fitted line per ${spec.group} group`));
+    }
+    figs.forEach((fg, i) => paint(q<HTMLCanvasElement>(`.mm-fig${i + 1}`), fg));
+    q('.mm-fig2').hidden = figs.length < 2;
+    csvRows = [fh, ...frows, [], rh, ...rrows, [], ['Likelihood-ratio tests'], lh, ...lrows, [], bh, ...brows];
+    fitCsv = [['Row', 'Group', 'Observed', 'Fitted (fixed + group)', 'Fixed part only', 'Residual'], ...f.data.y.map((v, i) => [run.design.used[i] + 1, f.groups[f.data.group[i]], v, f.fitted[i], f.marginal[i], f.resid[i]])];
+    copyText = [q('.mm-big').textContent, '', fh.join('\t'), ...frows.map((r) => r.join('\t')), '', rh.join('\t'), ...rrows.map((r) => r.join('\t')), '', q('.mm-icc').textContent, ...facts.map(([k, v]) => `${k}: ${v}`)].join('\n');
+    report = [
+      { title: 'Model', text: [q('.mm-big').textContent!, ...(run.notes), ...(f.singular ? [warn.textContent!] : [])] },
+      { title: 'Fixed effects', table: { head: fh, rows: frows }, note: q('.mm-fixhelp').textContent! },
+      { title: 'Random effects', table: { head: rh, rows: rrows }, note: q('.mm-icc').textContent! },
+      { title: 'Fit', facts, note: q('.mm-facthelp').textContent! },
+      { title: 'Likelihood-ratio tests (ML)', table: { head: lh, rows: lrows } },
+      ...figs.map((fg, i) => ({ title: i ? 'Data and group fits' : 'Residuals', figure: fg })),
+    ];
+  }
+
+  let tmr = 0;
+  q('.mm-ex').addEventListener('change', () => { if (sel('.mm-ex').value) { box.value = M.EXAMPLE_MIXED; readData(true); } });
+  box.addEventListener('input', () => { sel('.mm-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => { cfg = new Map(); readData(); }, 400); });
+  box.addEventListener('change', () => { sel('.mm-ex').value = ''; cfg = new Map(); readData(); });
+  for (const c of ['.mm-y', '.mm-grp']) sel(c).addEventListener('change', () => { buildCols(); calc(); });
+  root.addEventListener('change', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('.mm-ex') || t === box || t.matches('.mm-y, .mm-grp')) return;
+    if (t.closest('.mm-cols')) { readCfg(); if (t.classList.contains('mm-grpc')) buildCols(sel('.mm-slope').value); else refreshSlope(); }
+    calc();
+  });
+  document.addEventListener('fibub:theme', () => figs.forEach((fg, i) => paint(q<HTMLCanvasElement>(`.mm-fig${i + 1}`), fg)));
+  q('.mm-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'mixed-model.csv', 'text/csv'));
+  q('.mm-fitcsv').addEventListener('click', () => fitCsv.length && save(new TextEncoder().encode(csv(fitCsv)), 'mixed-model-fitted.csv', 'text/csv'));
+  wireCopy(q<HTMLButtonElement>('.mm-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'Mixed model', subtitle: q('.mm-big').textContent ?? '', file: 'mixed-model', sections: report }));
+  box.value = M.EXAMPLE_MIXED; readData(true);
+</script>
