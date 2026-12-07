@@ -156,7 +156,7 @@ export class Sim {
     const P = this.momentumDensity(); let ps = 0, kin = 0, px = 0, py = 0;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const w = P[j * n + i]; ps += w; kin += 0.5 * (this.k[i] ** 2 + this.k[j] ** 2) * w; px += this.k[i] * w; py += this.k[j] * w; }
     void N2;
-    const kinetic = kin / ps, potential = pot / nrm, interaction = (0.5 * this.g * nl * dA) / nrm;
+    const kinetic = kin / ps, potential = pot / nrm, interaction = (0.5 * this.g * nl) / nrm;
     return { norm: nrm * dA, x: mx / nrm, y: my / nrm, px: px / ps, py: py / ps, sx: Math.sqrt(Math.max(0, mxx / nrm - (mx / nrm) ** 2)), sy: Math.sqrt(Math.max(0, myy / nrm - (my / nrm) ** 2)), kinetic, potential, interaction, energy: kinetic + potential + interaction };
   }
   energy() { const o = this.observables(); return { total: o.energy, kinetic: o.kinetic, potential: o.potential, interaction: o.interaction }; }
