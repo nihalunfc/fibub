@@ -116,6 +116,7 @@ const shapes = Object.entries(SHAPES).map(([id, s]) => ({ id, name: s.name }));
 </div>
 
 <style is:inline>
+  .fem .ax-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
   .fem canvas.fem-geo, .fem canvas.fem-map { display: block; width: 100%; max-width: 640px; height: auto; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
   .fem .fem-bcrow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; align-items: end; margin-bottom: 8px; }
   .fem .fem-bcrow > b { font-size: 14px; align-self: center; overflow-wrap: anywhere; }

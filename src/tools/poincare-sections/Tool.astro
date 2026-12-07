@@ -1,21 +1,313 @@
 ---
-// #T1319 Poincaré sections
+// #T1319 Poincaré sections: Hamiltonian chaos explorer. Click on the section to start an orbit; colour by orbit or by chaos indicator;
+// Lyapunov exponent, SALI and GALI2 per orbit; chaotic share against energy. Orbits run in a Web Worker.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
 ---
-<div class="tool-ui ps">
-  <label>TODO input <input class="ps-in" type="number" value="1" step="any" /></label>
-  <p class="ps-out" aria-live="polite"></p>
+<div class="ax tool-ui ps">
+  <div class="ax-card">
+    <h2>1. System and energy</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ps-ex"></select></label>
+      <label>System <select class="ps-sys"><option value="hh">Hénon-Heiles</option><option value="pendulum">Double pendulum</option><option value="quartic">Coupled quartic oscillators</option><option value="crtbp">Restricted three-body problem</option><option value="map">Standard (Chirikov) map</option><option value="custom">My own Hamiltonian H(q1, q2, p1, p2)</option></select></label>
+    </div>
+    <p class="ax-help ps-note"></p>
+    <div class="ax-grid ps-params" style="margin-top:8px"></div>
+    <div class="ps-custom" hidden>
+      <label style="margin-top:8px">H(q1, q2, p1, p2) <input class="ps-h" value="(p1^2 + p2^2)/2 + (q1^2 + q2^2)/2 + q1^2*q2 - q2^3/3" spellcheck="false" /></label>
+      <div class="ax-grid" style="margin-top:8px"><label>Cut where <select class="ps-cutdof"><option value="1">q1 = value, going up (plot q2, p2)</option><option value="2">q2 = value, going up (plot q1, p1)</option></select></label><label>Value <input class="ps-cutv" type="number" step="any" value="0" /></label></div>
+    </div>
+    <div class="ps-energy" style="margin-top:10px">
+      <label><span class="ps-elabel">Energy</span> <input class="ps-e" type="range" min="0" max="1" step="0.0005" value="0.5" /></label>
+      <div class="ax-row" style="margin-top:4px"><input class="ps-en" type="number" step="any" style="max-width:150px" aria-label="Energy value" /><span class="ax-help ps-einfo"></span></div>
+    </div>
+    <p class="ax-err ps-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. The section</h2>
+    <div class="ax-row" style="margin-bottom:8px">
+      <button type="button" class="btn small ps-seeds">Add 12 orbits</button>
+      <button type="button" class="btn secondary small ps-stop">Stop</button>
+      <button type="button" class="btn secondary small ps-clear">Clear orbits</button>
+      <button type="button" class="btn secondary small ps-zout">Zoom out</button>
+      <button type="button" class="btn secondary small ps-reset">Reset view</button>
+    </div>
+    <div class="ax-grid">
+      <label>Colour by <select class="ps-color"><option value="orbit">Orbit</option><option value="chaos">Chaos verdict (blue regular, orange chaotic)</option></select></label>
+    </div>
+    <canvas class="ps-cv" aria-label="Poincaré section" style="margin-top:8px"></canvas>
+    <p class="ax-help ps-hover">Click a point to start an orbit there. Drag a box to zoom in.</p>
+    <p class="ax-help ps-status" aria-live="polite"></p>
+    <div class="ax-legend ps-legend"></div>
+  </div>
+
+  <details class="ax-card">
+    <summary><b>Integration settings</b></summary>
+    <div class="ax-grid" style="margin-top:10px">
+      <label class="ps-g-flow">Crossings per orbit (at most) <input class="ps-nc" type="number" min="20" max="5000" step="10" value="400" /></label>
+      <label class="ps-g-flow">Longest run (time units) <input class="ps-tmax" type="number" min="50" max="100000" step="50" value="4000" /></label>
+      <label class="ps-g-flow">Step size h <input class="ps-h0" type="number" min="0.005" max="0.2" step="0.005" value="0.05" /></label>
+      <label class="ps-g-flow">Integrator <select class="ps-meth"><option value="auto">Automatic</option><option value="gl6">Gauss-Legendre, 6th order (any H)</option><option value="yoshida6">Yoshida, 6th order (H = T + V only)</option></select></label>
+      <label class="ps-g-map">Map iterations per orbit <input class="ps-iters" type="number" min="200" max="100000" step="100" value="3000" /></label>
+    </div>
+    <p class="ax-help">The integrators are symplectic, so the energy error stays tiny (shown for every orbit). The crossing of the section plane is found to machine precision. Smaller h is safer; the energy error should stay below about 1e-8.</p>
+  </details>
+
+  <div class="ax-card">
+    <h2>3. Orbits and chaos indicators</h2>
+    <div class="ax-scroll"><table class="ps-table"><thead><tr><th>#</th><th>Start</th><th class="r">Points</th><th class="r">λ</th><th class="r">SALI</th><th class="r">GALI₂</th><th>Verdict</th><th class="r">Energy error</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help ps-tabhelp">Click a row to highlight the orbit and see its SALI against time.</p>
+    <canvas class="ax-fig ps-sali" style="max-width:640px;margin-top:8px" hidden></canvas>
+    <p class="ax-help">λ is the largest Lyapunov exponent (growth rate of a small separation per unit time; per iteration for the map). A regular orbit has λ near 0 (about ln T / T); a chaotic one has λ clearly above 0. SALI and GALI₂ measure how two small deviations align: both stay of order 1 on a regular orbit (SALI in the map falls slowly, as 1/n²) and drop towards 0 exponentially on a chaotic one.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. How much of the section is chaotic</h2>
+    <div class="ax-grid">
+      <label>Points per side <input class="ps-sg" type="number" min="4" max="30" step="1" value="10" /></label>
+      <label>Values to try <input class="ps-sn" type="number" min="3" max="16" step="1" value="8" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small ps-sweep">Chaotic share against <span class="ps-sweeplabel">energy</span></button><span class="ax-help ps-swst"></span></div>
+    <canvas class="ax-fig ps-swc" style="max-width:640px;margin-top:8px" hidden></canvas>
+    <p class="ax-help ps-swtxt"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Save</h2>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small ps-png">Download the section (PNG)</button>
+      <button type="button" class="btn secondary small ps-csv">Download the points (CSV)</button>
+      <button type="button" class="btn secondary small ps-copy">Copy the table</button>
+    </div>
+    <p class="ax-help">Related: one orbit at a time in the <a href="/science/chaos-explorer/">chaos explorer</a>, general ODE solving in the <a href="/science/ode-solver/">ODE solver</a>, and many-body orbits in the <a href="/science/nbody-simulator/">N-body simulator</a>.</p>
+    <Downloads />
+  </div>
 </div>
 
 <style is:inline>
-  .ps { display: grid; gap: .75rem; }
+  .ps .ax-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+  .ps canvas.ps-cv { display: block; width: 100%; max-width: 680px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  .ps input.ps-h { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .ps input[type=range] { width: 100%; }
+  .ps tr[data-o] { cursor: pointer; }
+  .ps tr.on td { font-weight: 700; }
+  .ps td i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .ps details > summary { cursor: pointer; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
-  const root = document.querySelector('.ps') as HTMLElement;
-  const input = root.querySelector('.ps-in') as HTMLInputElement;
-  const out = root.querySelector('.ps-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  import { BUILTIN, makeFlow, customFlow, sectionRegion, initialOnSection, type FlowSystem } from '../../lib/sci/poincare-sections';
+  import { chartFigure, OKABE_ITO, niceTicks } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.ps')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const TWO = 2 * Math.PI;
+  const PAL = [...OKABE_ITO.slice(0, 6), '#8c564b', '#7f7f7f', '#2a9d8f', '#b5179e', '#6a994e', '#c1121f', '#3a86ff', '#ff8800'];
+
+  // ---- examples ----
+  type Ex = { name: string; sys: string; params?: Record<string, number>; E?: number; K?: number; seeds?: number; note: string; hsrc?: string };
+  const EX: Record<string, Ex> = {
+    hh12: { name: 'Hénon-Heiles, E = 1/12 (regular)', sys: 'hh', E: 1 / 12, note: 'Below E = 1/10 almost every orbit lies on a smooth closed curve (an invariant torus). The islands are separate families of orbits.' },
+    hh8: { name: 'Hénon-Heiles, E = 1/8 (mixed)', sys: 'hh', E: 1 / 8, note: 'Islands of regular motion float in a chaotic sea: about half of the section is chaotic.' },
+    hh6: { name: 'Hénon-Heiles, E near 1/6 (mostly chaotic)', sys: 'hh', E: 1 / 6 - 0.001, note: 'Close to the escape energy 1/6 nearly everything is chaotic, apart from a few small islands.' },
+    pend: { name: 'Double pendulum, E = -1 (mixed)', sys: 'pendulum', E: -1, note: 'Equal masses and lengths, g = 1. Starts regular near the bottom (E = -3) and becomes chaotic as the energy rises.' },
+    quart0: { name: 'Quartic oscillators, a = 0 (integrable)', sys: 'quartic', params: { a: 0 }, E: 0.5, note: 'The two oscillators do not interact, so every orbit lies on a torus and the Lyapunov exponent is zero.' },
+    quart: { name: 'Quartic oscillators, a = 0.5', sys: 'quartic', params: { a: 0.5 }, E: 0.5, note: 'With coupling a = 0.5 the motion is chaotic in most of the section. Change a to explore (a = 0, 1 and 3 are special).' },
+    crtbp: { name: 'Restricted three-body problem, μ = 0.01', sys: 'crtbp', params: { mu: 0.01 }, E: -1.6, note: 'Jacobi constant C = 3.2. Stable orbits around the heavy body appear as nested curves; chaos grows near the second mass.' },
+    map05: { name: 'Standard map, K = 0.5', sys: 'map', K: 0.5, seeds: 20, note: 'Mostly smooth curves with a small chaotic layer at the resonances.' },
+    map097: { name: 'Standard map, K = 0.9716 (last golden torus)', sys: 'map', K: 0.9716, seeds: 24, note: 'K = 0.971635 is where the last torus that spans the whole map (golden-mean winding) breaks; above it chaotic orbits can travel from one side to the other.' },
+    map2: { name: 'Standard map, K = 2', sys: 'map', K: 2, seeds: 12, note: 'Mostly chaos with islands left around the resonances.' },
+    cust: { name: 'Typed Hamiltonian (Hénon-Heiles)', sys: 'custom', E: 1 / 8, note: 'Any H(q1, q2, p1, p2): the derivatives come from finite differences. Here it is Hénon-Heiles typed out.' },
+  };
+  const exSel = sel('.ps-ex'); for (const [id, e] of Object.entries(EX)) exSel.add(new Option(e.name, id)); exSel.add(new Option('My own settings', 'custom-settings'));
+
+  // ---- state ----
+  type Orbit = { id: number; tag: number; pts: Float64Array; n: number; start: [number, number]; lyap: number; sali: number; gali2: number; chaotic: boolean | null; energyErr: number; time: number; method: string; saliT: Float64Array; saliV: Float64Array; color: string; none?: boolean; escaped?: boolean };
+  let orbits: Orbit[] = [], nextId = 1, selOrbit = -1, region: { pts: [number, number][]; bounds: [number, number, number, number] | null; dx: number; dy: number } = { pts: [], bounds: null, dx: 0, dy: 0 };
+  let view: [number, number, number, number] = [0, 1, 0, 1], flow: FlowSystem | null = null, worker: Worker | null = null, jobId = 0, running = false, sweepPts: any[] = [], saliFig: Figure | null = null, swFig: Figure | null = null;
+  let layout = { W: 600, H: 500, l: 52, r: 12, t: 10, b: 38 };
+  const isMap = () => sel('.ps-sys').value === 'map';
+  const err = (m: string) => { const e = q('.ps-err'); e.textContent = m; e.hidden = !m; };
+  const status = (m: string) => { q('.ps-status').textContent = m; };
+
+  function params(): Record<string, number> { const o: Record<string, number> = {}; root.querySelectorAll<HTMLInputElement>('.ps-params input').forEach((i) => (o[i.dataset.k!] = +i.value)); return o; }
+  function buildParams(vals: Record<string, number> = {}) {
+    const box = q('.ps-params'); box.replaceChildren(); const id = sel('.ps-sys').value;
+    if (id === 'map') { const l = document.createElement('label'); l.textContent = 'Kick strength K '; const i = document.createElement('input'); i.type = 'number'; i.step = '0.05'; i.min = '0'; i.max = '10'; i.value = String(vals.K ?? 0.9716); i.dataset.k = 'K'; i.addEventListener('input', () => { custom(); clearOrbits(); }); l.append(i); box.append(l); return; }
+    for (const p of BUILTIN[id]?.params ?? []) { const l = document.createElement('label'); l.textContent = p.label + ' '; const i = document.createElement('input'); i.type = 'number'; i.step = String(p.step); i.value = String(vals[p.k] ?? p.d); i.dataset.k = p.k; i.addEventListener('input', () => { custom(); sysChanged(false); }); l.append(i); box.append(l); }
+  }
+  function currentFlow(): FlowSystem | string | null {
+    const id = sel('.ps-sys').value; if (id === 'map') return null;
+    if (id === 'custom') return customFlow(inp('.ps-h').value, +sel('.ps-cutdof').value as 1 | 2, +inp('.ps-cutv').value || 0);
+    return makeFlow(id, params());
+  }
+  const toDisp = (E: number) => (flow?.toDisplay ? flow.toDisplay(E) : E), fromDisp = (c: number) => (flow?.fromDisplay ? flow.fromDisplay(c) : c);
+  const energy = () => fromDisp(+inp('.ps-en').value);
+  function sysChanged(resetE: boolean, keepOrbits = false) {
+    const id = sel('.ps-sys').value; q('.ps-custom').hidden = id !== 'custom'; root.querySelectorAll<HTMLElement>('.ps-g-flow').forEach((x) => (x.hidden = id === 'map')); root.querySelectorAll<HTMLElement>('.ps-g-map').forEach((x) => (x.hidden = id !== 'map')); q('.ps-energy').hidden = id === 'map';
+    q('.ps-sweeplabel').textContent = id === 'map' ? 'K' : 'energy'; q<HTMLButtonElement>('.ps-seeds').textContent = id === 'map' ? 'Add 12 orbits' : 'Add 12 orbits';
+    if (id === 'map') { flow = null; view = [0, TWO, 0, TWO]; if (!keepOrbits) clearOrbits(); draw(); return; }
+    const f = currentFlow(); if (typeof f === 'string') { err(f); return; } err(''); flow = f!;
+    const r = flow.energyRange, e = inp('.ps-e'), disp = flow.toDisplay ? [toDisp(r[1]), toDisp(r[0])].sort((a, b) => a - b) : [r[0], r[1]];
+    e.min = String(disp[0]); e.max = String(disp[1]); e.step = String((disp[1] - disp[0]) / 2000);
+    if (resetE) { inp('.ps-en').value = String(+toDisp(r[2]).toPrecision(6)); e.value = inp('.ps-en').value; }
+    q('.ps-elabel').textContent = flow.energyLabel; if (!keepOrbits) clearOrbits(); recomputeRegion(true); draw();
+  }
+  function recomputeRegion(fit: boolean) {
+    if (!flow) return; const E = energy(); let reg = sectionRegion(flow, E, flow.view, 70);
+    if (reg.bounds && !flow.wrap) { // widen once if the region touches the box
+      const b = reg.bounds, v = flow.view; if (b[0] <= v[0] + 0.02 * (v[1] - v[0]) || b[1] >= v[1] - 0.02 * (v[1] - v[0]) || b[2] <= v[2] + 0.02 * (v[3] - v[2]) || b[3] >= v[3] - 0.02 * (v[3] - v[2])) reg = sectionRegion(flow, E, [v[0] * 2, v[1] * 2, v[2] * 2, v[3] * 2], 90);
+    }
+    region = reg as typeof region; q('.ps-einfo').textContent = reg.bounds ? '' : 'No motion is possible at this energy: raise it.';
+    if (fit && reg.bounds) { const b = reg.bounds, px = 0.06 * (b[1] - b[0] || 1), py = 0.06 * (b[3] - b[2] || 1); view = flow.wrap ? [-Math.PI, Math.PI, b[2] - py, b[3] + py] : [b[0] - px, b[1] + px, b[2] - py, b[3] + py]; }
+  }
+  const custom = () => { sel('.ps-ex').value = 'custom-settings'; q('.ps-note').textContent = ''; };
+
+  // ---- drawing ----
+  const css = (v: string, d: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || d;
+  const sx = (x: number) => layout.l + ((x - view[0]) / (view[1] - view[0])) * (layout.W - layout.l - layout.r), sy = (y: number) => layout.H - layout.b - ((y - view[2]) / (view[3] - view[2])) * (layout.H - layout.t - layout.b);
+  const ix = (px: number) => view[0] + ((px - layout.l) / (layout.W - layout.l - layout.r)) * (view[1] - view[0]), iy = (py: number) => view[2] + ((layout.H - layout.b - py) / (layout.H - layout.t - layout.b)) * (view[3] - view[2]);
+  const names = (): [string, string] => (isMap() ? ['q', 'p'] : flow?.names ?? ['q', 'p']);
+  const wrapQ = (x: number) => { if (!(flow?.wrap) && !isMap()) return x; const P = isMap() ? TWO : TWO, lo = isMap() ? 0 : -Math.PI; return ((((x - lo) % P) + P) % P) + lo; };
+  function colorOf(o: Orbit) { if (sel('.ps-color').value === 'chaos') return o.chaotic === true ? OKABE_ITO[1] : o.chaotic === false ? OKABE_ITO[0] : '#888'; return o.color; }
+  function draw() {
+    const cv = q<HTMLCanvasElement>('.ps-cv'), W = Math.min(680, cv.parentElement!.clientWidth - 2 || 340), H = Math.round(W * (W < 460 ? 1 : 0.82)), dpr = Math.min(2, window.devicePixelRatio || 1);
+    layout = { W, H, l: W < 460 ? 44 : 52, r: 10, t: 10, b: 36 }; cv.width = W * dpr; cv.height = H * dpr; cv.style.aspectRatio = `${W} / ${H}`;
+    const c = cv.getContext('2d')!; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const ink = css('--ink', '#000'), muted = css('--muted', '#555'), line = css('--line', '#ddd'); c.font = '12px system-ui, sans-serif';
+    c.save(); c.beginPath(); c.rect(layout.l, layout.t, W - layout.l - layout.r, H - layout.t - layout.b); c.clip();
+    if (flow && region.pts.length > 1) { // faint cells of the allowed region
+      c.fillStyle = css('--surface', '#f1f1f1'); const cw = (region.dx / (view[1] - view[0])) * (W - layout.l - layout.r), ch = (region.dy / (view[3] - view[2])) * (H - layout.t - layout.b);
+      for (const p of region.pts) c.fillRect(sx(p[0]) - cw / 2 - 0.5, sy(p[1]) - ch / 2 - 0.5, cw + 1, ch + 1);
+    }
+    for (const o of orbits) {
+      if (o.none) continue; c.fillStyle = colorOf(o); const hi = o.id === selOrbit, s = hi ? 2.6 : 1.7, a = selOrbit >= 0 && !hi ? 0.35 : 1; c.globalAlpha = a;
+      for (let i = 0; i < o.n; i++) { const x = wrapQ(o.pts[2 * i]), y = o.pts[2 * i + 1]; const X = sx(isMap() ? x : x), Y = isMap() ? sy(y) : sy(y); if (X < layout.l - 4 || X > W || Y < 0 || Y > H) continue; c.fillRect(X - s / 2, Y - s / 2, s, s); }
+    }
+    c.globalAlpha = 1; c.restore();
+    // axes
+    c.strokeStyle = ink; c.lineWidth = 1; c.strokeRect(layout.l, layout.t, W - layout.l - layout.r, H - layout.t - layout.b);
+    c.fillStyle = muted; c.textAlign = 'center'; c.textBaseline = 'top';
+    for (const t of niceTicks(view[0], view[1], W < 460 ? 4 : 6)) { if (t < view[0] || t > view[1]) continue; const X = sx(t); c.strokeStyle = line; c.beginPath(); c.moveTo(X, layout.t); c.lineTo(X, H - layout.b); c.stroke(); c.fillText(String(+t.toPrecision(4)), X, H - layout.b + 4); }
+    c.textAlign = 'right'; c.textBaseline = 'middle'; for (const t of niceTicks(view[2], view[3], 5)) { if (t < view[2] || t > view[3]) continue; const Y = sy(t); c.strokeStyle = line; c.beginPath(); c.moveTo(layout.l, Y); c.lineTo(W - layout.r, Y); c.stroke(); c.fillText(String(+t.toPrecision(4)), layout.l - 4, Y); }
+    c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(names()[0], layout.l + (W - layout.l - layout.r) / 2, H - 2); c.save(); c.translate(11, layout.t + (H - layout.t - layout.b) / 2); c.rotate(-Math.PI / 2); c.textBaseline = 'top'; c.fillText(names()[1], 0, -4); c.restore();
+    if (drag) { c.strokeStyle = OKABE_ITO[0]; c.lineWidth = 1.5; c.strokeRect(Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.abs(drag.x1 - drag.x0), Math.abs(drag.y1 - drag.y0)); }
+    legend();
+  }
+  function legend() {
+    const lg = q('.ps-legend'); if (sel('.ps-color').value === 'chaos') lg.innerHTML = `<span><i style="background:${OKABE_ITO[0]}"></i>regular</span><span><i style="background:${OKABE_ITO[1]}"></i>chaotic</span><span><i style="background:#888"></i>unsure</span>`; else lg.innerHTML = orbits.length ? `<span>${orbits.length} orbit${orbits.length > 1 ? 's' : ''}, one colour each</span>` : '';
+  }
+
+  // ---- pointer: click to launch, drag to zoom ----
+  let drag: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  const cv0 = q<HTMLCanvasElement>('.ps-cv');
+  const pos = (e: PointerEvent) => { const r = cv0.getBoundingClientRect(), k = layout.W / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; };
+  cv0.addEventListener('pointerdown', (e) => { const p = pos(e); drag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; cv0.setPointerCapture(e.pointerId); });
+  cv0.addEventListener('pointermove', (e) => { const p = pos(e); q('.ps-hover').textContent = `${names()[0]} = ${sig(ix(p.x), 4)}, ${names()[1]} = ${sig(iy(p.y), 4)}. Click to start an orbit here; drag a box to zoom.`; if (drag) { drag.x1 = p.x; drag.y1 = p.y; draw(); } });
+  cv0.addEventListener('pointerup', (e) => {
+    const p = pos(e), d = drag; drag = null; if (!d) return; const dx = Math.abs(p.x - d.x0), dy = Math.abs(p.y - d.y0);
+    if (dx > 8 && dy > 8) { const a = [ix(d.x0), ix(p.x)].sort((m, n) => m - n), b = [iy(d.y0), iy(p.y)].sort((m, n) => m - n); view = [a[0], a[1], b[0], b[1]]; draw(); status('Zoomed. The orbits already drawn keep their points; click inside the box to start new orbits close together.'); return; }
+    launch([[ix(p.x), iy(p.y)]]); draw();
+  });
+  q('.ps-zout').addEventListener('click', () => { const cx = (view[0] + view[1]) / 2, cy = (view[2] + view[3]) / 2, w = view[1] - view[0], h = view[3] - view[2]; view = [cx - w, cx + w, cy - h, cy + h]; draw(); });
+  q('.ps-reset').addEventListener('click', () => { if (isMap()) view = [0, TWO, 0, TWO]; else recomputeRegion(true); draw(); });
+  sel('.ps-color').addEventListener('input', () => draw());
+
+  // ---- running orbits ----
+  function spec() { const id = sel('.ps-sys').value; if (id === 'map') return { kind: 'map', K: params().K ?? 0.9716 }; return id === 'custom' ? { kind: 'flow', id, params: {}, custom: { src: inp('.ps-h').value, cut: +sel('.ps-cutdof').value as 1 | 2, cutValue: +inp('.ps-cutv').value || 0 } } : { kind: 'flow', id, params: params() }; }
+  function start() { worker?.terminate(); worker = new Worker(new URL('./ps.worker.ts', import.meta.url), { type: 'module' }); worker.onerror = (e) => { running = false; err('The calculation stopped: ' + (e.message || 'worker error')); }; worker.onmessage = (ev) => handle(ev.data); return worker; }
+  function launch(seeds: [number, number][]) {
+    err(''); const map = isMap(); if (!map) { const f = currentFlow(); if (typeof f === 'string') { err(f); return; } flow = f!; }
+    const E = map ? 0 : energy(); if (!map) { for (const s of seeds) if (!initialOnSection(flow!, E, s[0], s[1]) && seeds.length === 1) { status('That point is outside the allowed region at this energy (the grey area). Click inside it.'); return; } }
+    const w = worker && running ? worker : start(), id = ++jobId; running = true;
+    const tags = seeds.map(() => nextId++); const base = tags[0];
+    w.postMessage({ type: 'orbits', id, spec: spec(), E, seeds, tags, h: +inp('.ps-h0').value || 0.05, maxCross: Math.round(+inp('.ps-nc').value) || 400, tMax: +inp('.ps-tmax').value || 4000, method: sel('.ps-meth').value, iters: Math.round(+inp('.ps-iters').value) || 3000 });
+    status(`Running ${seeds.length} orbit${seeds.length > 1 ? 's' : ''}…`); void base;
+  }
+  function handle(m: any) {
+    if (m.type === 'error') { running = false; err(m.message); status(''); return; }
+    if (m.type === 'orbit') {
+      if (m.none) { status('One start point was outside the allowed region and was skipped.'); return; }
+      const o: Orbit = { id: m.tag, tag: m.tag, pts: m.pts, n: m.n, start: m.start, lyap: m.lyap, sali: m.sali, gali2: m.gali2, chaotic: m.chaotic, energyErr: m.energyErr, time: m.time, method: m.method, saliT: m.saliT, saliV: m.saliV, color: PAL[(m.tag - 1) % PAL.length], escaped: m.escaped };
+      orbits.push(o); if (orbits.length > 400) orbits.shift(); drawTable(); draw();
+    } else if (m.type === 'orbits-done') { running = false; status(`${orbits.length} orbit${orbits.length === 1 ? '' : 's'} on the section. Click to add more.`); }
+    else if (m.type === 'sweep') { sweepPts.push(m.point); drawSweep(); }
+    else if (m.type === 'sweep-done') { running = false; q('.ps-swst').textContent = ''; }
+  }
+  function clearOrbits() { worker?.terminate(); worker = null; running = false; orbits = []; selOrbit = -1; drawTable(); q<HTMLCanvasElement>('.ps-sali').hidden = true; draw(); status(''); }
+  q('.ps-clear').addEventListener('click', clearOrbits);
+  q('.ps-stop').addEventListener('click', () => { worker?.terminate(); worker = null; running = false; q('.ps-swst').textContent = ''; status('Stopped.'); });
+  q('.ps-seeds').addEventListener('click', () => addSeeds(12));
+  function addSeeds(n: number) {
+    let s = 987654321 + nextId * 7919; const r = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+    const seeds: [number, number][] = [];
+    if (isMap()) { for (let i = 0; i < n; i++) seeds.push([r() * TWO, r() * TWO]); }
+    else { if (!region.pts.length) { err('No motion is possible at this energy.'); return; } for (let i = 0; i < n; i++) { const p = region.pts[Math.floor(r() * region.pts.length)]; seeds.push([p[0] + (r() - 0.5) * 0.002, p[1] + (r() - 0.5) * 0.002]); } }
+    launch(seeds);
+  }
+
+  // ---- table and SALI plot ----
+  const fmtE = (v: number) => (Number.isFinite(v) ? (v === 0 ? '< 1e-16' : v.toExponential(1)) : 'n/a');
+  function drawTable() {
+    const tb = q('.ps-table tbody'); tb.replaceChildren(); const shown = orbits.slice(-40).reverse();
+    for (const o of shown) {
+      const tr = document.createElement('tr'); tr.dataset.o = String(o.id); if (o.id === selOrbit) tr.className = 'on';
+      const verdict = o.escaped ? 'escaped' : o.chaotic === true ? 'chaotic' : o.chaotic === false ? 'regular' : 'unsure';
+      tr.innerHTML = `<td><i style="background:${o.color}"></i>${o.id}</td><td>${sig(o.start[0], 3)}, ${sig(o.start[1], 3)}</td><td class="r">${o.n}</td><td class="r">${Number.isFinite(o.lyap) ? sig(o.lyap, 3) : 'n/a'}</td><td class="r">${fmtE(o.sali)}</td><td class="r">${fmtE(o.gali2)}</td><td>${verdict}</td><td class="r">${o.energyErr ? fmtE(o.energyErr) : '0'}</td>`;
+      tr.addEventListener('click', () => { selOrbit = selOrbit === o.id ? -1 : o.id; drawTable(); draw(); saliPlot(); }); tb.append(tr);
+    }
+  }
+  function saliPlot() {
+    const o = orbits.find((x) => x.id === selOrbit), cv = q<HTMLCanvasElement>('.ps-sali'); if (!o || !o.saliT.length) { cv.hidden = true; return; } cv.hidden = false;
+    saliFig = chartFigure({ w: 640, h: 280, font: 14, xLabel: 'Time', yLabel: 'SALI', yLog: true, legend: 'none', series: [{ name: 'SALI', x: Array.from(o.saliT), y: Array.from(o.saliV), mode: 'line', width: 1.8, color: OKABE_ITO[0] }] }, 'SALI against time'); paint(cv, saliFig);
+  }
+
+  // ---- sweep ----
+  q('.ps-sweep').addEventListener('click', () => {
+    const map = isMap(), grid = Math.round(+inp('.ps-sg').value) || 10, n = Math.max(3, Math.round(+inp('.ps-sn').value) || 8); sweepPts = []; err('');
+    let values: number[]; if (map) values = Array.from({ length: n }, (_, i) => (6 * i) / (n - 1)).map((v) => +v.toFixed(3)); else { const f = currentFlow(); if (typeof f === 'string') { err(f); return; } flow = f!; const r = flow.energyRange; values = Array.from({ length: n }, (_, i) => r[0] + ((r[1] - r[0]) * (i + 0.5)) / n); if (flow.id === 'hh') values = values.map((v) => Math.min(v, 1 / 6 - 0.001)); }
+    const w = start(); running = true; q('.ps-swst').textContent = 'Working…'; w.postMessage({ type: 'sweep', id: ++jobId, spec: spec(), values, grid, h: 0.1, tMax: 1200 });
+  });
+  function drawSweep() {
+    const cv = q<HTMLCanvasElement>('.ps-swc'); cv.hidden = false; const map = isMap(); const xs = sweepPts.map((p) => (!map && flow?.toDisplay ? flow.toDisplay(p.E) : p.E));
+    swFig = chartFigure({ w: 640, h: 300, font: 14, xLabel: map ? 'Kick strength K' : flow?.energyLabel ?? 'Energy', yLabel: 'Chaotic share of the section', yMin: 0, yMax: 1.02, legend: 'none', series: [{ name: 'chaotic share', x: xs, y: sweepPts.map((p) => p.fraction), mode: 'both', marker: 'circle', size: 4, color: OKABE_ITO[1], width: 2 }] }, 'Chaotic share against energy'); paint(cv, swFig);
+    q('.ps-swtxt').textContent = `Each point is the share of a ${Math.round(+inp('.ps-sg').value) || 10} by ${Math.round(+inp('.ps-sg').value) || 10} grid of start points (inside the allowed region) whose orbit is chaotic by the SALI and Lyapunov tests, ${map ? '3000 iterations each' : '1200 time units each'}. A coarse grid gives a rough share, not an exact area.`;
+  }
+
+  // ---- controls ----
+  sel('.ps-sys').addEventListener('change', () => { custom(); buildParams(); sysChanged(true); if (isMap()) { const k = inp('.ps-params input'); if (k) k.value = '0.9716'; } });
+  for (const c of ['.ps-h', '.ps-cutdof', '.ps-cutv']) q(c).addEventListener('input', () => { custom(); sysChanged(false); });
+  inp('.ps-e').addEventListener('input', () => { inp('.ps-en').value = String(+(+inp('.ps-e').value).toPrecision(6)); custom(); clearOrbitsKeepWorker(); recomputeRegion(true); draw(); });
+  inp('.ps-en').addEventListener('input', () => { if (inp('.ps-en').value === '') return; inp('.ps-e').value = inp('.ps-en').value; custom(); clearOrbitsKeepWorker(); recomputeRegion(true); draw(); });
+  function clearOrbitsKeepWorker() { clearOrbits(); }
+  function apply(id: string) {
+    const e = EX[id]; if (!e) return; sel('.ps-sys').value = e.sys; buildParams(e.sys === 'map' ? { K: e.K ?? 0.9716 } : e.params ?? {}); if (e.sys === 'custom') inp('.ps-h').value = e.hsrc ?? inp('.ps-h').value;
+    sysChanged(true, true); if (e.E !== undefined && e.sys !== 'map') { inp('.ps-en').value = String(+toDisp(e.E).toPrecision(6)); inp('.ps-e').value = inp('.ps-en').value; }
+    clearOrbits(); if (e.sys !== 'map') { recomputeRegion(true); } sel('.ps-ex').value = id; q('.ps-note').textContent = e.note + (BUILTIN[e.sys] ? ' ' + BUILTIN[e.sys].note : ''); draw(); addSeeds(e.seeds ?? 14);
+  }
+  exSel.addEventListener('change', () => { if (exSel.value !== 'custom-settings') apply(exSel.value); });
+  for (const c of ['.ps-nc', '.ps-tmax', '.ps-h0', '.ps-meth', '.ps-iters']) q(c).addEventListener('input', () => custom());
+
+  // ---- save ----
+  q('.ps-png').addEventListener('click', () => q<HTMLCanvasElement>('.ps-cv').toBlob((b) => { if (b) save(b, 'poincare-section.png', 'image/png'); }));
+  q('.ps-csv').addEventListener('click', () => { const rows = [`orbit,${names()[0]},${names()[1]}`]; for (const o of orbits) for (let i = 0; i < o.n; i++) rows.push(`${o.id},${o.pts[2 * i]},${o.pts[2 * i + 1]}`); save(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }), 'poincare-points.csv', 'text/csv'); });
+  q('.ps-copy').addEventListener('click', async () => { const t = Array.from(q('.ps-table tbody').children).map((r) => Array.from(r.children).map((c) => c.textContent).join('\t')).join('\n'); try { await navigator.clipboard.writeText('#\tStart\tPoints\tlambda\tSALI\tGALI2\tVerdict\tEnergy error\n' + t); status('Copied.'); } catch { status('Copy did not work; select the table and copy by hand.'); } });
+  document.addEventListener('fibub:theme', () => { draw(); if (saliFig) saliPlot(); if (swFig) drawSweep(); });
+  window.addEventListener('resize', () => draw());
+  window.addEventListener('pagehide', () => worker?.terminate());
+  wireDownloads(q('.dl'), () => {
+    const sections: Section[] = [];
+    const cv = q<HTMLCanvasElement>('.ps-cv'), snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height; snap.getContext('2d')!.drawImage(cv, 0, 0);
+    const fig: Figure = { w: 600, h: Math.round((600 * cv.height) / cv.width), alt: 'Poincaré section', draw: (ctx, w, h) => ctx.drawImage(snap, 0, 0, w, h) };
+    const rows = orbits.slice(-25).map((o) => [String(o.id), `${sig(o.start[0], 3)}, ${sig(o.start[1], 3)}`, String(o.n), Number.isFinite(o.lyap) ? sig(o.lyap, 3) : 'n/a', fmtE(o.sali), o.chaotic === true ? 'chaotic' : o.chaotic === false ? 'regular' : 'unsure']);
+    sections.push({ title: 'Section', text: [q('.ps-note').textContent ?? ''], figure: fig, table: { head: ['#', 'Start', 'Points', 'λ', 'SALI', 'Verdict'], rows } }); if (swFig) sections.push({ title: 'Chaotic share', figure: swFig });
+    return { title: 'Poincaré sections', subtitle: sel('.ps-ex').selectedOptions[0]?.textContent ?? '', file: 'poincare-sections', sections };
+  });
+  void makeFlow;
+
+  buildParams(); apply('hh8');
 </script>
