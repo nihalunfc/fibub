@@ -1,0 +1,196 @@
+---
+// #T1490 Photo editor
+import { PRESETS, ASPECTS } from '../../lib/gaps/photo-editor';
+const groups = [
+  ['Light', [['exposure', 'Exposure'], ['brightness', 'Brightness'], ['contrast', 'Contrast']]],
+  ['Colour', [['saturation', 'Saturation'], ['vibrance', 'Vibrance'], ['warmth', 'Warmth'], ['tint', 'Tint'], ['grayscale', 'Black and white'], ['sepia', 'Sepia']]],
+  ['Detail and mood', [['sharpen', 'Sharpen'], ['blur', 'Blur'], ['vignette', 'Dark corners']]],
+] as const;
+---
+<div class="tool-ui pe">
+  <label class="pe-drop">Choose a photo <input class="pe-file" type="file" accept="image/*" /></label>
+  <p class="pe-msg" role="status" aria-live="polite">Your photo stays on your device. Nothing is uploaded.</p>
+  <div class="pe-work" hidden>
+    <div class="pe-stage">
+      <canvas class="pe-cv" aria-label="Photo preview"></canvas>
+      <p class="pe-dims"></p>
+      <div class="pe-row">
+        <button type="button" class="pe-hold">Hold to see the original</button>
+        <button type="button" class="pe-undo">Undo</button>
+        <button type="button" class="pe-reset">Reset all</button>
+      </div>
+    </div>
+    <div class="pe-side">
+      <section class="panel">
+        <h3>Filters</h3>
+        <div class="pe-presets">{PRESETS.map((p) => <button type="button" data-preset={p.id}>{p.label}</button>)}</div>
+      </section>
+      {groups.map(([title, items]) => (
+        <section class="panel">
+          <h3>{title}</h3>
+          {items.map(([k, n]) => <label class="pe-sl">{n} <output data-o={k}>0</output><input type="range" data-p={k} min={k === 'sharpen' || k === 'blur' || k === 'vignette' || k === 'grayscale' || k === 'sepia' ? 0 : -100} max="100" value="0" /></label>)}
+        </section>
+      ))}
+      <section class="panel">
+        <h3>Turn and crop</h3>
+        <div class="pe-row">
+          <button type="button" class="pe-rl">Rotate left</button>
+          <button type="button" class="pe-rr">Rotate right</button>
+          <button type="button" class="pe-fh">Flip left-right</button>
+          <button type="button" class="pe-fv">Flip up-down</button>
+        </div>
+        <label class="pe-f">Crop shape
+          <select class="pe-asp">{ASPECTS.map((a) => <option value={a.id}>{a.label}</option>)}</select>
+        </label>
+        <p class="pe-help">The crop is always shown in the preview. Make it smaller, then slide it to the part you want.</p>
+        <label class="pe-sl pe-sz">Crop size <output data-o="size">100</output>%<input type="range" class="pe-size" min="10" max="100" value="100" /></label>
+        <label class="pe-sl pe-szh" hidden>Crop height <output data-o="sizeh">100</output>%<input type="range" class="pe-sizeh" min="10" max="100" value="100" /></label>
+        <label class="pe-sl">Slide left to right <input type="range" class="pe-px" min="0" max="100" value="50" /></label>
+        <label class="pe-sl">Slide up and down <input type="range" class="pe-py" min="0" max="100" value="50" /></label>
+      </section>
+      <section class="panel">
+        <h3>Save</h3>
+        <div class="pe-opts">
+          <label class="pe-f">Format
+            <select class="pe-fmt"><option value="image/jpeg">JPG (small files)</option><option value="image/png">PNG (no loss)</option><option value="image/webp">WebP (small, modern)</option></select>
+          </label>
+          <label class="pe-sl pe-q">Quality <output data-o="q">90</output>%<input type="range" class="pe-quality" min="40" max="100" value="90" /></label>
+        </div>
+        <button type="button" class="pe-dl">Download full-size photo</button>
+        <p class="pe-help pe-out" aria-live="polite"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .pe { margin-bottom: 32px; display: grid; gap: 10px; }
+  .pe-drop { display: grid; gap: 6px; padding: 14px; border: 2px dashed var(--line); border-radius: 12px; font-size: 15px; color: var(--ink); }
+  .pe-msg, .pe-help, .pe-dims { font-size: 13px; color: var(--muted); margin: 4px 0; }
+  .pe-work { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .pe-work { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } .pe-stage { position: sticky; top: 8px; } }
+  .pe-cv { width: 100%; max-height: 70vh; object-fit: contain; background: #e5e7eb; border: 1px solid var(--line); border-radius: 8px; display: block; touch-action: manipulation; }
+  .pe-side { display: grid; gap: 10px; min-width: 0; }
+  .pe .panel { padding: 12px; min-width: 0; }
+  .pe h3 { font-size: 15px; margin: 0 0 6px; }
+  .pe-presets, .pe-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .pe button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .pe-hold { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pe-sl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 14px; color: var(--ink); margin: 6px 0; align-items: center; }
+  .pe-sl input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); min-height: 28px; }
+  .pe-sl output { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pe-f { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin: 8px 0; }
+  .pe-f select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+</style>
+
+<script>
+  import { DEFAULTS, withPreset, applyAll, cropRect, turnedSize, fitSize, ASPECTS } from '../../lib/gaps/photo-editor';
+  import type { Params } from '../../lib/gaps/photo-editor';
+  const root = document.querySelector('.pe') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const fileIn = $<HTMLInputElement>('.pe-file'), work = $<HTMLElement>('.pe-work'), msg = $<HTMLElement>('.pe-msg'), cv = $<HTMLCanvasElement>('.pe-cv'), dims = $<HTMLElement>('.pe-dims');
+  const sliders = [...root.querySelectorAll<HTMLInputElement>('[data-p]')];
+  const asp = $<HTMLSelectElement>('.pe-asp'), size = $<HTMLInputElement>('.pe-size'), sizeH = $<HTMLInputElement>('.pe-sizeh'), px = $<HTMLInputElement>('.pe-px'), py = $<HTMLInputElement>('.pe-py');
+  const fmt = $<HTMLSelectElement>('.pe-fmt'), qual = $<HTMLInputElement>('.pe-quality');
+  type State = { p: Params; rot: number; fh: boolean; fv: boolean; asp: string; size: number; sizeH: number; px: number; py: number };
+  const fresh = (): State => ({ p: { ...DEFAULTS }, rot: 0, fh: false, fv: false, asp: 'free', size: 100, sizeH: 100, px: 50, py: 50 });
+  let st = fresh();
+  let img: HTMLImageElement | null = null, name = 'photo';
+  let prev: HTMLCanvasElement | null = null; // downscaled copy for the preview
+  const history: string[] = [];
+  let baseKey = '', base: ImageData | null = null, showOrig = false, raf = 0;
+  const PREVIEW = 1100, MAXEXPORT = 8000;
+
+  function geometry(sw: number, sh: number) {
+    const t = turnedSize(sw, sh, st.rot);
+    const a = ASPECTS.find((x) => x.id === st.asp)!;
+    return { t, rect: cropRect(t.w, t.h, a.r, st.size / 100, a.r ? st.size / 100 : st.sizeH / 100, st.px / 100, st.py / 100) };
+  }
+  // Turn, flip and crop the picture into a canvas of the cropped size.
+  function makeBase(src: CanvasImageSource, sw: number, sh: number): HTMLCanvasElement {
+    const { t, rect } = geometry(sw, sh);
+    const c = document.createElement('canvas'); c.width = rect.w; c.height = rect.h;
+    const x = c.getContext('2d', { willReadFrequently: true })!;
+    x.translate(-rect.x + t.w / 2, -rect.y + t.h / 2);
+    x.rotate(st.rot * Math.PI / 180); x.scale(st.fh ? -1 : 1, st.fv ? -1 : 1);
+    x.drawImage(src, -sw / 2, -sh / 2, sw, sh);
+    return c;
+  }
+  function draw() {
+    raf = 0; if (!prev) return;
+    const key = JSON.stringify([st.rot, st.fh, st.fv, st.asp, st.size, st.sizeH, st.px, st.py]);
+    if (key !== baseKey || !base) { const c = makeBase(prev, prev.width, prev.height); base = c.getContext('2d')!.getImageData(0, 0, c.width, c.height); baseKey = key; }
+    cv.width = base.width; cv.height = base.height;
+    const out = new ImageData(new Uint8ClampedArray(base.data), base.width, base.height);
+    if (!showOrig) applyAll(out.data, out.width, out.height, st.p);
+    cv.getContext('2d')!.putImageData(out, 0, 0);
+    if (img) { const g = geometry(img.naturalWidth, img.naturalHeight).rect; dims.textContent = `Full-size result: ${g.w} x ${g.h} pixels`; }
+  }
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  function sync() {
+    for (const s of sliders) { s.value = String(st.p[s.dataset.p as keyof Params]); (root.querySelector(`[data-o="${s.dataset.p}"]`) as HTMLElement).textContent = s.value; }
+    asp.value = st.asp; size.value = String(st.size); sizeH.value = String(st.sizeH); px.value = String(st.px); py.value = String(st.py);
+    (root.querySelector('[data-o="size"]') as HTMLElement).textContent = String(st.size); (root.querySelector('[data-o="sizeh"]') as HTMLElement).textContent = String(st.sizeH);
+    (root.querySelector('.pe-szh') as HTMLElement).hidden = st.asp !== 'free';
+    (root.querySelector('.pe-sz') as HTMLElement).firstChild!.textContent = st.asp === 'free' ? 'Crop width ' : 'Crop size ';
+    schedule();
+  }
+  const commit = () => { const j = JSON.stringify(st); if (history[history.length - 1] !== j) history.push(j); };
+
+  for (const s of sliders) {
+    s.addEventListener('input', () => { st.p[s.dataset.p as keyof Params] = +s.value; (root.querySelector(`[data-o="${s.dataset.p}"]`) as HTMLElement).textContent = s.value; schedule(); });
+    s.addEventListener('change', commit);
+  }
+  root.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => { st.p = withPreset(b.dataset.preset!); sync(); commit(); }));
+  const geo = (f: () => void) => () => { f(); sync(); commit(); };
+  $<HTMLElement>('.pe-rl').addEventListener('click', geo(() => { st.rot = (st.rot + 270) % 360; }));
+  $<HTMLElement>('.pe-rr').addEventListener('click', geo(() => { st.rot = (st.rot + 90) % 360; }));
+  $<HTMLElement>('.pe-fh').addEventListener('click', geo(() => { st.fh = !st.fh; }));
+  $<HTMLElement>('.pe-fv').addEventListener('click', geo(() => { st.fv = !st.fv; }));
+  asp.addEventListener('change', () => { st.asp = asp.value; sync(); commit(); });
+  for (const [el, k] of [[size, 'size'], [sizeH, 'sizeH'], [px, 'px'], [py, 'py']] as const) {
+    el.addEventListener('input', () => { st[k] = +el.value; sync(); }); el.addEventListener('change', commit);
+  }
+  $<HTMLElement>('.pe-undo').addEventListener('click', () => { if (history.length > 1) { history.pop(); st = JSON.parse(history[history.length - 1]); sync(); } });
+  $<HTMLElement>('.pe-reset').addEventListener('click', () => { st = fresh(); sync(); commit(); });
+  const hold = $<HTMLElement>('.pe-hold');
+  const setOrig = (v: boolean) => { showOrig = v; schedule(); };
+  hold.addEventListener('pointerdown', (e) => { e.preventDefault(); hold.setPointerCapture(e.pointerId); setOrig(true); });
+  hold.addEventListener('pointerup', () => setOrig(false)); hold.addEventListener('pointercancel', () => setOrig(false));
+  hold.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setOrig(true); } });
+  hold.addEventListener('keyup', () => setOrig(false));
+
+  fmt.addEventListener('change', () => { (root.querySelector('.pe-q') as HTMLElement).hidden = fmt.value === 'image/png'; });
+  qual.addEventListener('input', () => { (root.querySelector('[data-o="q"]') as HTMLElement).textContent = qual.value; });
+
+  fileIn.addEventListener('change', () => {
+    const f = fileIn.files?.[0]; if (!f) return;
+    const url = URL.createObjectURL(f); const im = new Image();
+    im.onload = () => {
+      img = im; name = f.name.replace(/\.[^.]+$/, '') || 'photo';
+      const s = fitSize(im.naturalWidth, im.naturalHeight, PREVIEW);
+      prev = document.createElement('canvas'); prev.width = s.w; prev.height = s.h; prev.getContext('2d')!.drawImage(im, 0, 0, s.w, s.h);
+      st = fresh(); history.length = 0; baseKey = ''; base = null; commit();
+      work.hidden = false; sync(); msg.textContent = `Loaded ${f.name} (${im.naturalWidth} x ${im.naturalHeight}). Nothing is uploaded.`;
+    };
+    im.onerror = () => { msg.textContent = 'That file could not be opened as a picture. Try a JPG, PNG or WebP.'; URL.revokeObjectURL(url); };
+    im.src = url;
+  });
+
+  $<HTMLElement>('.pe-dl').addEventListener('click', () => {
+    if (!img) return; const out = $<HTMLElement>('.pe-out');
+    const s = fitSize(img.naturalWidth, img.naturalHeight, MAXEXPORT);
+    let c: HTMLCanvasElement;
+    try {
+      c = makeBase(img, s.w, s.h);
+      const x = c.getContext('2d', { willReadFrequently: true })!; const d = x.getImageData(0, 0, c.width, c.height);
+      applyAll(d.data, d.width, d.height, st.p); x.putImageData(d, 0, 0);
+    } catch { out.textContent = 'This photo is too large for your browser to edit at full size. Try a smaller one.'; return; }
+    const type = fmt.value, ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+    c.toBlob((b) => {
+      if (!b) { out.textContent = 'Could not make the file. Try PNG.'; return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${name}-edited.${ext}`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      out.textContent = `Saved ${c.width} x ${c.height} pixels, ${(b.size / 1024).toFixed(0)} KB.` + (s.w < img!.naturalWidth ? ' Very large photos are limited to 8000 pixels on the long side.' : '');
+    }, type, type === 'image/png' ? undefined : +qual.value / 100);
+  });
+</script>

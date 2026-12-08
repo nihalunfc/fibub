@@ -1,0 +1,132 @@
+---
+// #T1492 Pixel art maker
+---
+<div class="tool-ui pam">
+  <section class="panel pam-bar">
+    <label>Grid <select class="pam-n"><option>8</option><option selected>16</option><option>24</option><option>32</option><option>48</option><option>64</option></select></label>
+    <div class="pam-tools" role="group" aria-label="Tools">
+      <button type="button" class="pam-t on" data-t="pencil">Pencil</button>
+      <button type="button" class="pam-t" data-t="eraser">Eraser</button>
+      <button type="button" class="pam-t" data-t="fill">Fill</button>
+      <button type="button" class="pam-t" data-t="pick">Eyedropper</button>
+    </div>
+    <label>Mirror <select class="pam-mirror"><option value="">Off</option><option value="x">Left-right</option><option value="y">Top-bottom</option><option value="xy">Both</option></select></label>
+    <div class="pam-tools">
+      <button type="button" class="pam-undo">Undo</button><button type="button" class="pam-redo">Redo</button><button type="button" class="pam-clear">Clear</button>
+    </div>
+  </section>
+  <div class="pam-main">
+    <div class="pam-stage"><canvas class="pam-canvas" width="512" height="512" aria-label="Drawing grid. Tap or drag to paint."></canvas></div>
+    <section class="panel pam-side">
+      <label>Palette <select class="pam-pal"></select></label>
+      <div class="pam-sw" role="group" aria-label="Colours"></div>
+      <label>Custom colour <span class="pam-row"><input type="color" class="pam-col" value="#000000" /><button type="button" class="pam-add">Add to palette</button></span></label>
+      <label>Open a small image to pixelate it <input type="file" class="pam-file" accept="image/*" /></label>
+      <label class="pam-ck"><input type="checkbox" class="pam-snap" /> Snap the opened image to the palette</label>
+      <hr />
+      <label>Save size <select class="pam-scale"></select></label>
+      <label class="pam-ck"><input type="checkbox" class="pam-trans" checked /> Transparent background</label>
+      <div class="pam-tools"><button type="button" class="btn pam-save">Download PNG</button><button type="button" class="pam-css">Copy as CSS box-shadow</button></div>
+      <p class="pam-msg" aria-live="polite"></p>
+    </section>
+  </div>
+  <p class="pam-small">Your drawing stays on this device and is gone when you close the page, so download it to keep it.</p>
+</div>
+
+<style is:inline>
+  .pam { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pam .panel { padding: 16px; }
+  .pam-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .pam-main { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .pam-stage { border: 1px solid var(--line); border-radius: 8px; line-height: 0; background: #fff; }
+  .pam-canvas { width: 100%; height: auto; display: block; touch-action: none; image-rendering: pixelated; cursor: crosshair; }
+  .pam-side { display: grid; gap: 10px; }
+  .pam label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pam label.pam-ck { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+  .pam select, .pam input[type="file"] { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 0; box-sizing: border-box; max-width: 100%; }
+  .pam button:not(.pam-s) { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .pam button.on { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .pam-tools, .pam-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pam-sw { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pam-s { width: 36px; height: 36px; border: 1px solid #888; border-radius: 6px; cursor: pointer; padding: 0; }
+  .pam-s.on { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .pam input[type="color"] { width: 56px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .pam hr { border: 0; border-top: 1px solid var(--line); width: 100%; margin: 4px 0; }
+  .pam-small, .pam-msg { color: var(--muted); font-size: 13px; margin: 0; min-height: 1em; }
+  @media (max-width: 760px) { .pam-main { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<script>
+  import { PALETTES, create, clone, get, setPixel, fill, History, pixelate, snapToPalette, toRGBA, toBoxShadow, type Art } from '../../lib/gaps/pixel-art-maker';
+  const root = document.querySelector('.pam') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.pam-canvas'), ctx = cv.getContext('2d')!;
+  const nSel = q<HTMLSelectElement>('.pam-n'), mirror = q<HTMLSelectElement>('.pam-mirror'), palSel = q<HTMLSelectElement>('.pam-pal'), sw = q('.pam-sw');
+  const col = q<HTMLInputElement>('.pam-col'), scaleSel = q<HTMLSelectElement>('.pam-scale'), trans = q<HTMLInputElement>('.pam-trans'), msg = q('.pam-msg');
+  let art: Art = create(16), tool = 'pencil', colour = '#000000', hist = new History();
+  const pals: Record<string, string[]> = {}; for (const [k, v] of Object.entries(PALETTES)) pals[k] = v.slice(); pals['My colours'] = [];
+  for (const k of Object.keys(pals)) palSel.add(new Option(k, k));
+  for (const s of [1, 2, 4, 8, 10, 16, 20, 32]) scaleSel.add(new Option(s + 'x', String(s), false, s === 10));
+
+  const paint = () => {
+    const S = cv.width, cell = S / art.n; ctx.clearRect(0, 0, S, S);
+    for (let y = 0; y < art.n; y++) for (let x = 0; x < art.n; x++) {
+      const c = art.px[y * art.n + x];
+      ctx.fillStyle = c || ((x + y) % 2 ? '#e4e4e4' : '#fafafa'); ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+    if (art.n <= 32) { ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= art.n; i++) { ctx.moveTo(i * cell + .5, 0); ctx.lineTo(i * cell + .5, S); ctx.moveTo(0, i * cell + .5); ctx.lineTo(S, i * cell + .5); } ctx.stroke(); }
+  };
+  const swatches = () => {
+    sw.innerHTML = '';
+    for (const c of pals[palSel.value]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pam-s' + (c === colour ? ' on' : ''); b.style.background = c; b.setAttribute('aria-label', 'Colour ' + c); b.addEventListener('click', () => { colour = c; col.value = c; setTool('pencil', true); swatches(); }); sw.append(b); }
+  };
+  const setTool = (t: string, keep = false) => { tool = t; root.querySelectorAll('.pam-t').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.t === t)); if (!keep) msg.textContent = ''; };
+  root.querySelectorAll('.pam-t').forEach((b) => b.addEventListener('click', () => setTool((b as HTMLElement).dataset.t!)));
+  palSel.addEventListener('change', swatches);
+  col.addEventListener('input', () => { colour = col.value; setTool(tool === 'eraser' ? 'pencil' : tool, true); swatches(); });
+  q('.pam-add').addEventListener('click', () => { if (!pals['My colours'].includes(col.value)) pals['My colours'].push(col.value); palSel.value = 'My colours'; swatches(); });
+  nSel.addEventListener('change', () => { hist.push(art); art = create(+nSel.value); paint(); });
+  q('.pam-clear').addEventListener('click', () => { hist.push(art); art = create(art.n); paint(); });
+  q('.pam-undo').addEventListener('click', () => { const p = hist.undo(art); if (p) { art = p; nSel.value = String(art.n); paint(); } });
+  q('.pam-redo').addEventListener('click', () => { const p = hist.redo(art); if (p) { art = p; nSel.value = String(art.n); paint(); } });
+
+  const cellAt = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [Math.floor(((e.clientX - r.left) / r.width) * art.n), Math.floor(((e.clientY - r.top) / r.height) * art.n)]; };
+  let down = false;
+  const act = (e: PointerEvent, first: boolean) => {
+    const [x, y] = cellAt(e); if (x < 0 || y < 0 || x >= art.n || y >= art.n) return;
+    if (tool === 'pick') { const c = get(art, x, y); if (c) { colour = c; col.value = c; swatches(); setTool('pencil', true); } return; }
+    if (tool === 'fill') { if (first) { hist.push(art); fill(art, x, y, colour); paint(); } return; }
+    if (first) hist.push(art);
+    setPixel(art, x, y, tool === 'eraser' ? '' : colour, mirror.value); paint();
+  };
+  cv.addEventListener('pointerdown', (e) => { down = true; cv.setPointerCapture(e.pointerId); act(e, true); });
+  cv.addEventListener('pointermove', (e) => { if (down && (tool === 'pencil' || tool === 'eraser')) act(e, false); });
+  const up = () => { down = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+  q<HTMLInputElement>('.pam-file').addEventListener('change', (ev) => {
+    const f = (ev.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const im = new Image(), url = URL.createObjectURL(f);
+    im.onload = () => {
+      const c = document.createElement('canvas'), n = art.n, w = Math.min(im.naturalWidth, 512), h = Math.round((im.naturalHeight * w) / im.naturalWidth);
+      c.width = w; c.height = h; const x = c.getContext('2d')!; x.drawImage(im, 0, 0, w, h);
+      // fit the picture inside the grid keeping its shape: stretch to square only if it is square already
+      const side = Math.max(w, h), sq = document.createElement('canvas'); sq.width = sq.height = side; const sx = sq.getContext('2d')!; sx.drawImage(c, (side - w) / 2, (side - h) / 2);
+      hist.push(art); art = pixelate(sx.getImageData(0, 0, side, side).data, side, side, n);
+      if (q<HTMLInputElement>('.pam-snap').checked) art = snapToPalette(art, pals[palSel.value].length ? pals[palSel.value] : pals['Basic 16']);
+      paint(); URL.revokeObjectURL(url); msg.textContent = 'Image pixelated into the grid. Tidy it up with the tools.';
+    };
+    im.onerror = () => { msg.textContent = 'That file could not be opened as a picture.'; URL.revokeObjectURL(url); };
+    im.src = url;
+  });
+  q('.pam-save').addEventListener('click', () => {
+    const s = +scaleSel.value, W = art.n * s, c = document.createElement('canvas'); c.width = c.height = W;
+    c.getContext('2d')!.putImageData(new ImageData(toRGBA(art, s, trans.checked ? '' : '#ffffff'), W, W), 0, 0);
+    c.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `pixel-art-${art.n}x${art.n}-${s}x.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); msg.textContent = `Saved ${W} x ${W} px.`; }, 'image/png');
+  });
+  q('.pam-css').addEventListener('click', () => {
+    const css = toBoxShadow(art, 10);
+    if (!css) { msg.textContent = 'Draw something first.'; return; }
+    navigator.clipboard?.writeText(`/* put this on a 10px by 10px element, then position it */\n.pixel-art { width: 10px; height: 10px; ${css} }`); msg.textContent = 'Copied. Put it on a 10 px square element.';
+  });
+  swatches(); paint();
+</script>

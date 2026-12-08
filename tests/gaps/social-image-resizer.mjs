@@ -1,0 +1,15 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/social-image-resizer.ts';
+ok(new Set(L.SIZES.map((s) => s.id)).size === L.SIZES.length, 'ids unique');
+ok(L.SIZES.every((s) => L.SOURCES[s.platform]), 'every platform has a source');
+eq(L.sizeById('ig-portrait').w / L.sizeById('ig-portrait').h, 0.8, 'Instagram portrait is 4:5');
+eq(L.sizeById('yt-thumb').w / L.sizeById('yt-thumb').h, 16 / 9, 'YouTube thumbnail is 16:9');
+eq(L.sizeById('ig-story').h / L.sizeById('ig-story').w, 16 / 9, 'story is 9:16');
+const f = L.fitRect(4000, 3000, 1080, 1080); near(f.dw, 1080, 1e-9, 'fit width'); near(f.dh, 810, 1e-9, 'fit height'); near(f.dy, 135, 1e-9, 'fit centres vertically'); eq(f.dx, 0, 'fit dx');
+const c = L.cropRect(4000, 3000, 1080, 1080, 0.5, 0.5); near(c.cw, 3000, 1e-6, 'crop width 3000'); near(c.ch, 3000, 1e-6, 'crop height 3000'); near(c.sx, 500, 1e-6, 'centred crop starts at 500');
+const l = L.cropRect(4000, 3000, 1080, 1080, 0, 0.5); eq(l.sx, 0, 'focus at left edge clamps to 0');
+const r = L.cropRect(4000, 3000, 1080, 1080, 1, 0.5); near(r.sx, 1000, 1e-6, 'focus at right edge clamps to 1000');
+const t = L.cropRect(1000, 1000, 1600, 400, 0.5, 0.2); near(t.ch, 250, 1e-6, 'wide crop height'); near(t.sy, 75, 1e-6, 'focus 20% down');
+eq(L.ratio(1080, 1350), '4:5', 'ratio 4:5'); eq(L.ratio(1280, 720), '16:9', 'ratio 16:9');
+ok(L.isSharp(4000, 3000, 1080, 1080, 'fill') && !L.isSharp(500, 500, 1080, 1080, 'fit'), 'sharpness check');
+eq(L.fileName('my photo', L.sizeById('pin'), 'png'), 'my_photo-pin-1000x1500.png', 'file name');

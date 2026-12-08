@@ -1,0 +1,1 @@
+ENABLE word list (Enhanced North American Benchmark Lexicon), public domain. Copied from github.com/dolph/dictionary on 2026-12-07. Used by word-finder and random-word-generator; loaded only when those pages need it.
