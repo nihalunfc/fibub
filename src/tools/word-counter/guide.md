@@ -12,7 +12,7 @@ order: 1768
 icon: pencil
 works: offline
 updated: 2026-11-16
-related: [abstract-word-counter, readability-checker, case-converter, typing-test, word-cloud-maker, reading-time-calculator, keyword-density, words-to-pages]
+related: [abstract-word-counter, readability-checker, case-converter, typing-test, word-cloud-maker, reading-time-calculator, keyword-density, words-to-pages, word-frequency-counter]
 sources:
   - "Reading time uses 238 words a minute (Brysbaert, 2019, silent reading of non-fiction) and speaking time 150 words a minute, a common speech rate. Limits are the usual published ones; check the exact limit of the place you submit to."
   - "Added limits: YouTube title 100 characters, Instagram caption 2,200 characters and LinkedIn post 3,000 characters, as published in each platform's help pages; checked 2026-11-16. Platforms change these, so check the official source. Handwriting time uses 20 words a minute, a common figure for neat writing."
