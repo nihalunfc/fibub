@@ -14,7 +14,7 @@ order: 4160
 icon: calendar
 works: offline
 updated: 2026-12-08
-related: [ontario-overtime-calculator, timesheet, ei-calculator, stat-holiday-pay, severance-pay-calculator, pto-accrual-calculator]
+related: [ontario-overtime-calculator, timesheet, ei-calculator, stat-holiday-pay, severance-pay-calculator, pto-accrual-calculator, uk-holiday-entitlement]
 sources:
   - "Official pages opened 2026-12-08: ontario.ca (Your guide to the Employment Standards Act, Vacation: 2 weeks and 4% under 5 years, 3 weeks and at least 6% from 5 years); canada.ca (Annual vacations and general holidays, federal: 4% / 6% after 5 years / 8% after 10 years); gov.bc.ca (ESA Part 7 section 58); alberta.ca (vacation pay); manitoba.ca (Employment Standards: Vacations); gnb.ca (vacation time and pay: 6% from 8 years); gov.nl.ca (Your Rights at Work: 6% from 15 years); yukon.ca (at least 4%); ece.gov.nt.ca (Employment Standards fact sheet: 6% after 5 years)."
   - "Not confirmed on an official page, so shown with a warning: Saskatchewan (page gives weeks, not percentages), Quebec (the old CNT page said 5 years; the Act says 3), Nova Scotia (official page not opened), Prince Edward Island and Nunavut (pages not opened). Rates and rules change: check the official source for your province or territory. Not legal advice."
