@@ -130,7 +130,11 @@ export function pointAtTime(px: ArrayLike<number>, py: ArrayLike<number>, clock:
 }
 
 // ---------- hanging chain ----------
-/** Chain of length len hanging between (0, 0) and (d, h): y = a cosh((x - x0)/a) + c. Needs len > sqrt(d^2 + h^2). */
+/**
+ * Chain of length len hanging between (0, 0) and (d, h): y = a cosh((x - x0)/a) + c. Needs len > sqrt(d^2 + h^2).
+ * `sag` is the greatest vertical distance from the straight chord down to the curve, the engineer's sag. It is largest
+ * where the curve is parallel to the chord, at x = x0 + a asinh(h/d), whatever the height difference h.
+ */
 export function chain(d: number, h: number, len: number): { a: number; x0: number; c: number; sag: number } | null {
   const chord = Math.hypot(d, h); if (!(len > chord * (1 + 1e-12)) || !(d > 0)) return null;
   const r = Math.sqrt(len * len - h * h); // = 2 a sinh(d / (2a))
@@ -138,7 +142,9 @@ export function chain(d: number, h: number, len: number): { a: number; x0: numbe
   // f decreases from huge (small a) towards d (large a); r > d here because len > chord
   if (!(r > d)) return null; for (let i = 0; i < 300; i++) { const m = Math.sqrt(lo * hi); if (f(m) > 0) lo = m; else hi = m; }
   const a = Math.sqrt(lo * hi); const x0 = d / 2 - a * Math.atanh(h / len); const c = -a * Math.cosh(x0 / a); // y(0) = 0
-  return { a, x0, c, sag: 0 };
+  const xs = x0 + a * Math.asinh(h / d); // where the curve is parallel to the chord
+  const sag = (h * xs) / d - (a * Math.cosh((xs - x0) / a) + c);
+  return { a, x0, c, sag };
 }
 export const chainY = (k: { a: number; x0: number; c: number }, x: number) => k.a * Math.cosh((x - k.x0) / k.a) + k.c;
 

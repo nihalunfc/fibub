@@ -2913,3 +2913,75 @@ return {
   ],
 };
 })();
+
+// ---- ss-tale-types ----
+export const ss_tale_types = (() => {
+// LSAT RC passage (humanities, structure and function): folktale classification. Original, written for fibub.
+const it = rc('p3211');
+return {
+  group: 'p3211',
+  passage: { title: 'Passage: sorting the stories that everyone knows', passage: `<p>A collector who gathers folktales from many regions soon meets a puzzle: stories from villages thousands of kilometres apart sometimes tell nearly the same plot. A youngest son sets out to seek a cure for a sick father, meets a stranger who asks him for food, and succeeds where his elder brothers failed because he alone was kind. In one country the cure is a bird’s feather, in another a spring of water, and in a third a golden apple. Early students of the subject, who were struck by such resemblances, wished to find order in them, and by the early twentieth century scholars had produced catalogues in which each plot was given a number and a short summary, with the places where it had been recorded listed beneath.</p>
+<p>The catalogues were an achievement, and they remain in use. A researcher who finds an unfamiliar tale in a village archive can look up its type, find versions from elsewhere and see at once which details are shared and which are local. They also made possible a debate about origins. Some scholars argued that a plot had been invented once and carried from place to place by travellers, soldiers and traders, so that its versions form a family with a single ancestor. Others argued that similar situations in human life, such as rivalry between brothers, might produce similar stories independently.</p>
+<p>The catalogues have limits, however, and the limits arise from their method. To assign a tale to a type, a cataloguer must decide which of its features count and which can be set aside. A cataloguer who takes the plot as the essential element will group together tales that are told for different reasons, and will separate tales that a village would regard as the same. A story about the kind youngest son may be told to children as a lesson, to adults as a joke on an elder brother, or at a funeral as a comfort. The catalogue records the plot and notes nothing of the occasion. The tale that sounds the same in the index may do quite different work on different days.</p>
+<p>Recent folklorists have therefore added to the catalogues a new kind of study, which pays attention to who told the story, to whom, and on what occasion. They do not reject the older work; without the catalogues they would not know which stories to compare. But they insist that a tale is an event as well as a text, and that to treat it only as a plot is to know what was said without knowing what it meant.</p>` },
+  items: [
+    it('lsat-rcs-30001', 2, 'function', 'The first paragraph primarily serves to',
+      ['introduce the puzzle of similar plots in distant places and the cataloguing that scholars devised in response', 'argue that tales from different countries are identical', 'criticise the methods of the early scholars', 'describe the occasions on which tales were told', 'trace the origin of the golden apple'],
+      '<p>The paragraph poses the puzzle of resemblance and says that scholars responded with numbered catalogues. {A}. The criticism comes only in the third paragraph.</p>'),
+    it('lsat-rcs-30002', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Catalogues of tale types are valuable but record only plots, so recent folklorists add attention to the occasion on which a tale was told.', 'Catalogues of tale types are useless.', 'Every folktale was invented in a single place.', 'The kind youngest son appears only in one region.', 'Folktales are told only at funerals.'],
+      '<p>The second paragraph praises the catalogues, the third states their limit and the fourth describes the new approach. {A}. The author says the catalogues remain in use.</p>'),
+    it('lsat-rcs-30003', 3, 'function', 'The author mentions that the cure in the story may be a feather, a spring or an apple primarily in order to',
+      ['show how a plot stays constant while some details change from place to place', 'argue that each country invented a different story', 'prove that the youngest son was always kind', 'explain why the elder brothers failed', 'suggest that the story was told only to children'],
+      '<p>The example shows variation in detail within one plot, which is what the catalogues record. {A}. The author says the stories tell “nearly the same plot”.</p>'),
+    it('lsat-rcs-30004', 3, 'function', 'The second paragraph’s discussion of the origin of plots serves primarily to',
+      ['show that the catalogues made a debate about origins possible', 'prove that a plot was invented once', 'argue that rivalry between brothers is uncommon', 'criticise the use of catalogues', 'describe how tales are told at funerals'],
+      '<p>The paragraph says the catalogues “made possible a debate about origins” and then sets out two sides without choosing between them. {A}.</p>'),
+    it('lsat-rcs-30005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A puzzle is introduced, a response to it is described and praised, a limit of the response is explained, and a newer approach that supplements it is introduced.', 'A theory is stated and then refuted by a series of examples.', 'Two scholars’ views are compared and one is shown to be correct.', 'A history of folktales is told in order, from the earliest to the latest.', 'A definition of a tale is given and then illustrated with a single case.'],
+      '<p>Paragraph 1 poses the puzzle, paragraph 2 describes the catalogues, paragraph 3 gives their limits and paragraph 4 describes the recent approach. {A}. The passage does not refute the catalogues.</p>'),
+    it('lsat-rcs-30006', 4, 'function', 'The author’s reference to a story told at a funeral serves primarily to',
+      ['illustrate that the same plot may do different work depending on the occasion', 'show that funerals are the main occasion for telling tales', 'argue that tales told at funerals are different plots from those told to children', 'explain how a cataloguer chooses a type', 'prove that the origin of the tale is the funeral'],
+      '<p>The funeral, the joke and the lesson are three occasions for one plot. {A}. The author says the plot is the same, not different.</p>'),
+    it('lsat-rcs-30007', 5, 'application', 'Which one of the following research projects would best exemplify the newer kind of study described in the last paragraph?',
+      ['A study of how one village’s storytellers told the same plot differently to children at bedtime and to adults at a wedding, and why', 'A catalogue that gives a new number to each plot in a region', 'A map showing where a plot was recorded and in what year', 'A comparison of the summaries of two tale types from different countries', 'A list of all the objects that appear in a plot'],
+      '<p>The newer approach attends to “who told the story, to whom, and on what occasion”. {A} does exactly that. The other options are further work on plots as texts, which is the older approach.</p>')
+  ],
+};
+})();
+
+// ---- ss-dinosaur-growth ----
+export const ss_dinosaur_growth = (() => {
+// LSAT RC passage (natural science, structure and function): reading growth from fossil bone. Original, written for fibub.
+const it = rc('p3212');
+return {
+  group: 'p3212',
+  passage: { title: 'Passage: how fast did a dinosaur grow up?', passage: `<p>Nobody has watched a dinosaur grow, and for most of the history of the science its life was reconstructed from its skeleton and from comparison with living animals. A great deal could be said about how large a creature was and how it stood, but the question of how fast it matured seemed beyond reach. Some scientists supposed that a giant reptile took as long as a crocodile to reach full size, which would mean decades; others suggested that these animals grew rapidly, in the way that a bird does.</p>
+<p>The question has been opened by the study of bone. A thin slice of fossil bone, examined under a microscope, shows a pattern of rings, as does a slice of a tree. Many animals lay down bone in a regular rhythm, with a dense line in each season of slow growth. Counting the lines gives the animal’s age at death, and measuring the gaps between them shows how quickly it was growing at each stage. The first results from this method suggested that some of the large plant-eating dinosaurs reached adult size in about twenty years, far faster than any living reptile of comparable size would, and more like a large mammal or bird.</p>
+<p>Later work has qualified these results. As an animal ages, its bones are rebuilt from the inside, and the earliest rings can be erased as old bone is replaced by new. A scientist who counts only the rings that remain may underestimate the age of an old animal, and so overestimate how rapidly it grew. Researchers have found ways to correct for this, such as comparing bones from several animals of different ages to see how the missing rings might be estimated. They have also looked at the texture of the bone, which in fast-growing animals contains many channels for blood vessels, and have found this texture in many dinosaurs.</p>
+<p>The picture that has emerged is not a single answer but a range. Some dinosaurs appear to have grown quickly, and some more slowly, and at different rates at different stages of life, with fast growth in youth and slower growth after maturity. The rings do not tell us everything, and the estimates remain open to revision. But the method has changed the question. Where scientists once asked whether dinosaurs were slow reptiles or fast-growing birds, they now ask how the growth of each species fitted the world it lived in, and the evidence for that question is written in the bone itself.</p>` },
+  items: [
+    it('lsat-rcs-30008', 2, 'function', 'The first paragraph primarily serves to',
+      ['introduce the question of how fast dinosaurs matured and the competing early suppositions', 'describe how rings are counted in fossil bone', 'argue that dinosaurs were birds', 'show that crocodiles grow faster than dinosaurs', 'explain why dinosaurs became extinct'],
+      '<p>The first paragraph states the problem and gives two rival suppositions. {A}. Bone rings come in the second paragraph.</p>'),
+    it('lsat-rcs-30009', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The study of rings in fossil bone has shown that dinosaurs grew at a range of rates, and has changed the question that scientists ask about their growth.', 'All dinosaurs grew as slowly as crocodiles.', 'Counting rings in bone always gives the exact age of an animal.', 'Dinosaurs grew faster than any other animal.', 'Bone texture shows nothing about growth.'],
+      '<p>The last paragraph says the picture is a range and that the method has “changed the question”. {A}. The third paragraph says that rings can be erased, so the count is not always exact.</p>'),
+    it('lsat-rcs-30010', 3, 'function', 'The author’s comparison of fossil bone to a slice of a tree serves primarily to',
+      ['help the reader picture how rings in the bone record seasons of growth', 'show that dinosaurs were plants', 'argue that trees grow faster than dinosaurs', 'prove that bones cannot be rebuilt', 'compare the ages of the two kinds of organism'],
+      '<p>The comparison appears while the author explains the pattern of rings, which many readers already know from trees. {A}.</p>'),
+    it('lsat-rcs-30011', 3, 'function', 'The third paragraph primarily serves to',
+      ['qualify the first results by identifying a source of error and describing ways of correcting it', 'reject the method of counting rings', 'prove that dinosaurs grew slowly', 'describe the blood vessels of mammals', 'show that all fossil bones lose their rings'],
+      '<p>The paragraph says that rings can be erased, that this leads to an overestimate, and that researchers have found corrections. {A}. It does not reject the method.</p>'),
+    it('lsat-rcs-30012', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A question is posed, a method that addresses it is described together with its first result, the result is qualified, and the changed state of the question is summarised.', 'A theory is proposed and then supported by three experiments.', 'Two competing methods are compared and one is rejected.', 'A history of the discovery of dinosaurs is given in order.', 'A series of fossil sites is described and compared.'],
+      '<p>Paragraph 1 poses the question, paragraph 2 describes the method and its first result, paragraph 3 qualifies it, and paragraph 4 summarises where the question now stands. {A}.</p>'),
+    it('lsat-rcs-30013', 4, 'function', 'The author mentions the channels for blood vessels in bone primarily in order to',
+      ['give a second line of evidence for fast growth that does not depend on counting rings', 'argue that dinosaurs had blood like mammals', 'show that rings are always erased', 'explain why plants are eaten by dinosaurs', 'suggest that bone cannot be studied under a microscope'],
+      '<p>The author says the texture of the bone “in fast-growing animals contains many channels” and was found in many dinosaurs, adding evidence independent of ring counts. {A}.</p>'),
+    it('lsat-rcs-30014', 5, 'application', 'Which one of the following would be the most analogous use of a method like the one described in the passage?',
+      ['Estimating how fast a long-dead tree grew from the spacing of rings in a surviving section, correcting for the rings that decay at the centre', 'Measuring the height of a standing tree and subtracting its age', 'Counting the leaves on a living tree to find how many seasons have passed', 'Asking a gardener how fast she believes a tree should grow', 'Comparing the size of two trees in different forests'],
+      '<p>The passage describes reading growth from rings in old tissue and correcting for rings erased by later rebuilding. {A} matches both the use and the correction. The other options do not read growth from internal records.</p>')
+  ],
+};
+})();
