@@ -1,4 +1,4 @@
-// #T1585 Mediation analysis
+// #T1637 Mediation analysis
 export const path = '/science/mediation-analysis/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/mediation-analysis/`); await page.waitForSelector('.ma .ma-big', { state: 'visible', timeout: 90000 });

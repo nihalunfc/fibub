@@ -1,8 +1,8 @@
 ---
 name: Circular statistics
-num: 3714
+num: 3935
 shelf: science
-code: T1584
+code: T1636
 section: statistics
 title: "Circular statistics: mean direction, Rayleigh test and rose diagram (free)"
 seoTitle: "Circular statistics online: mean direction and Rayleigh test"

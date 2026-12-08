@@ -1,4 +1,4 @@
-// #T1595 Multiple alignment. BLOSUM62 and global affine pairwise scores were compared with Biopython 1.8x
+// #T1647 Multiple alignment. BLOSUM62 and global affine pairwise scores were compared with Biopython 1.8x
 // (substitution_matrices.load('BLOSUM62'), PairwiseAligner with open -10, extend -0.5, end gaps charged): the sum of the
 // whole matrix is -543, and four random-pair optimal scores match exactly. The sum-of-pairs score of a
 // fixed 4 x 11 alignment (90.0) was computed with an independent Python script. Quality on a made-up family with a

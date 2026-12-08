@@ -1,4 +1,4 @@
-// #T1595 Multiple alignment
+// #T1647 Multiple alignment
 export const path = '/science/multiple-alignment/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/multiple-alignment/`); await page.waitForFunction(() => document.querySelector('.ma .ma-big')?.textContent, null, { timeout: 30000 }); await page.waitForTimeout(300);

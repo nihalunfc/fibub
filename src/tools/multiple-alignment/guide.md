@@ -1,8 +1,8 @@
 ---
 name: Multiple alignment
-num: 3725
+num: 3946
 shelf: science
-code: T1595
+code: T1647
 section: molecular-biology
 title: "Multiple alignment: align DNA or protein sequences in your browser, with Clustal colours and export"
 summary: "Align up to about 50 DNA or protein sequences from FASTA by progressive alignment with a guide tree, affine gaps and optional refinement. See a Clustal-coloured view with consensus and conservation, a percent identity matrix and the guide tree, and export FASTA, Clustal or Newick."

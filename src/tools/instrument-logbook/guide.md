@@ -1,8 +1,8 @@
 ---
 name: Instrument logbook
-num: 3728
+num: 3949
 shelf: science
-code: T1598
+code: T1650
 section: lab-management
 title: "Instrument logbook: usage log, maintenance and calibration schedule for shared lab equipment"
 seoTitle: "Lab instrument logbook with maintenance schedule"

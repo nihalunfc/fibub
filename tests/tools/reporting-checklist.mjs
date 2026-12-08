@@ -1,4 +1,4 @@
-// #T1597 Reporting checklist
+// #T1649 Reporting checklist
 export const path = '/science/reporting-checklist/';
 export default async ({ page, check, BASE, readFileSync }) => {
   const R = '.rc ';

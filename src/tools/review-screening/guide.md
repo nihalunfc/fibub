@@ -1,8 +1,8 @@
 ---
 name: Review screening
-num: 3726
+num: 3947
 shelf: science
-code: T1596
+code: T1648
 section: writing-and-publishing
 title: "Systematic review screening: import records, remove duplicates, screen titles and abstracts with a second reviewer"
 seoTitle: "Systematic review screening tool (free, private)"

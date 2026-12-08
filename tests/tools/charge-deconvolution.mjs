@@ -1,4 +1,4 @@
-// #T1593 Charge deconvolution
+// #T1645 Charge deconvolution
 export const path = '/science/charge-deconvolution/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/charge-deconvolution/`); await page.waitForTimeout(1500);

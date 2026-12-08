@@ -1,4 +1,4 @@
-// #T1594 XRD pattern match. Simulated powder patterns of the three example CIFs were compared with pymatgen 2026.x
+// #T1646 XRD pattern match. Simulated powder patterns of the three example CIFs were compared with pymatgen 2026.x
 // XRDCalculator (Cu Ka1, 1.5406 A, 10 to 90 degrees; same cell and atoms): positions agree to 0.001 degrees and
 // relative intensities to 0.3 (of 100). gemmi agreed for NaCl and ZnO. Phase scores and the RIR estimate are checked on
 // patterns built from known scales (made-up RIR values 4.0, 5.5 and 3.4).

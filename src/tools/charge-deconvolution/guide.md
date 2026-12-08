@@ -1,8 +1,8 @@
 ---
 name: Charge deconvolution
-num: 3723
+num: 3944
 shelf: science
-code: T1593
+code: T1645
 section: analytical-chemistry
 title: "Charge deconvolution: find charge states and the neutral mass from an electrospray mass spectrum"
 summary: "Paste an electrospray peak list or profile and get the charge-state series, the neutral mass of each protein with its error in ppm, a zero-charge mass spectrum, and the charge of resolved isotope envelopes read from their spacing."

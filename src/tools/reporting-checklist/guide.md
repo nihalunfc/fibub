@@ -1,8 +1,8 @@
 ---
 name: Reporting checklist
-num: 3727
+num: 3948
 shelf: science
-code: T1597
+code: T1649
 section: writing-and-publishing
 title: "Reporting checklist: CONSORT, STROBE, PRISMA, ARRIVE, STARD and CARE with page numbers, for journal submission"
 seoTitle: "CONSORT, PRISMA, STROBE checklist maker (free)"

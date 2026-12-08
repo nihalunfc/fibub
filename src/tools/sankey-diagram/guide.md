@@ -1,8 +1,8 @@
 ---
 name: Sankey diagram
-num: 3720
+num: 3941
 shelf: science
-code: T1590
+code: T1642
 section: figures-and-data-presentation
 title: "Sankey diagram maker: flows from a table, SVG, PNG and PDF (free)"
 summary: "Turn rows of source, target and value into a layered Sankey diagram with node and link colours, value labels and journal or slide sizes. Download SVG, PNG or PDF. Loops are detected and explained."

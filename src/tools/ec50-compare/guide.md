@@ -1,8 +1,8 @@
 ---
 name: EC50 compare
-num: 3719
+num: 3940
 shelf: science
-code: T1589
+code: T1641
 section: statistics
 title: "EC50 compare: test whether dose-response curves differ (free)"
 summary: "Fit 4-parameter logistic curves to 2 to 6 dose-response data sets and test whether EC50 or slope differs: extra sum-of-squares F test, AICc, relative potency with intervals and a global fit."

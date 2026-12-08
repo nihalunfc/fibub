@@ -1,8 +1,8 @@
 ---
 name: Bayesian t-test
-num: 3716
+num: 3937
 shelf: science
-code: T1586
+code: T1638
 section: statistics
 title: "Bayesian t-test: Bayes factor for one-sample, paired and two-group data (free)"
 seoTitle: "Bayesian t-test online: free JZS Bayes factor calculator"

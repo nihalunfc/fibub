@@ -1,4 +1,4 @@
-// #T1584 Circular statistics. Reference numbers from Python 3: pingouin circ_mean, circ_r, circ_rayleigh, circ_vtest,
+// #T1636 Circular statistics. Reference numbers from Python 3: pingouin circ_mean, circ_r, circ_rayleigh, circ_vtest,
 // circ_corrcl (its own documentation examples too), astropy.stats circvar and circstd, and pycircstat (CircStat port)
 // kappa, mean confidence limits and watson_williams, on the made-up wind bearings below.
 import * as C from '../../src/lib/sci/circular-stats.ts';

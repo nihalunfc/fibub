@@ -1,8 +1,8 @@
 ---
 name: Friedman test
-num: 3717
+num: 3938
 shelf: science
-code: T1587
+code: T1639
 section: statistics
 title: "Friedman test: repeated measures nonparametric test online (free)"
 seoTitle: "Friedman test online: free repeated-measures calculator"

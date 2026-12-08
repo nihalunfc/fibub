@@ -1,8 +1,8 @@
 ---
 name: Mediation analysis
-num: 3715
+num: 3936
 shelf: science
-code: T1585
+code: T1637
 section: statistics
 title: "Mediation analysis: indirect effect, bootstrap CI and moderation (free, online)"
 seoTitle: "Mediation analysis online: free indirect effect calculator"

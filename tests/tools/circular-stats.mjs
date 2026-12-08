@@ -1,4 +1,4 @@
-// #T1584 Circular statistics
+// #T1636 Circular statistics
 export const path = '/science/circular-stats/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/circular-stats/`); await page.waitForSelector('.cs .cs-big', { state: 'visible', timeout: 90000 });

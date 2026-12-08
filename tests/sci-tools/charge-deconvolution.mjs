@@ -1,4 +1,4 @@
-// #T1593 Charge deconvolution. m/z values for the made-up protein (M = 16951.49) and the pairwise charge formula
+// #T1645 Charge deconvolution. m/z values for the made-up protein (M = 16951.49) and the pairwise charge formula
 // were recomputed in Python with plain arithmetic; spectra are synthetic with 15 ppm random m/z error.
 import * as C from '../../src/lib/sci/charge-deconvolution.ts';
 

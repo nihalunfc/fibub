@@ -1,4 +1,4 @@
-// #T1587 Friedman test
+// #T1639 Friedman test
 export const path = '/science/friedman-test/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/friedman-test/`); await page.waitForSelector('.ft .ft-big', { state: 'visible', timeout: 90000 });

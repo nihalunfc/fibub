@@ -1,4 +1,4 @@
-// #T1591 Polar plot
+// #T1643 Polar plot
 export const path = '/science/polar-plot/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/polar-plot/`); await page.waitForSelector('.pp .pp-fig', { state: 'visible', timeout: 60000 });

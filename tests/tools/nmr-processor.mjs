@@ -1,4 +1,4 @@
-// #T1592 NMR processor
+// #T1644 NMR processor
 export const path = '/science/nmr-processor/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/nmr-processor/`); await page.waitForTimeout(1500);

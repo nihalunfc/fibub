@@ -1,4 +1,4 @@
-// #T1592 NMR processor. The transform, window and phase were compared with NumPy 2 (numpy.fft.fft, fftshift) on a
+// #T1644 NMR processor. The transform, window and phase were compared with NumPy 2 (numpy.fft.fft, fftshift) on a
 // 64-point FID: window exp(-pi LB t - (pi GW t)^2 / (4 ln 2)), first point halved, zero filled to 128; the numbers
 // below are NumPy's. Peak positions, widths and areas are checked against the made-up FID's known lines.
 import * as N from '../../src/lib/sci/nmr-processor.ts';

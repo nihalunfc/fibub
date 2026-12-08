@@ -1,4 +1,4 @@
-// #T1589 EC50 compare
+// #T1641 EC50 compare
 export const path = '/science/ec50-compare/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/ec50-compare/`); await page.waitForSelector('.ec .ec-big', { state: 'visible', timeout: 60000 });
