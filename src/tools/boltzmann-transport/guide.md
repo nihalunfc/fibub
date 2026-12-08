@@ -67,3 +67,5 @@ Real BoltzTraP-style codes take a band structure from a first-principles calcula
 **What is the Hall carrier density?** 1/(e |R_H|). For a single parabolic band with constant τ it is the true density; for energy-dependent τ it is off by the Hall factor (3π/8 for non-degenerate acoustic-phonon scattering).
 
 **Why is there a minimum temperature for tight-binding bands?** The energy grid has a finite spacing (t/2000); the thermal window must span several grid points.
+
+**Why do my conductivity and Hall numbers differ from a fitting program that uses the same tau(E)?** Some programs write the transport distribution as D(E) v² τ(E), with the full v². The conductivity of a cubic crystal uses only the x component, v_x² = v²/3, which is what this tool uses; with the full v² a program's conductivity comes out three times larger and its Hall coefficient a third as large for the same τ(E). The Seebeck coefficient and Lorenz number do not depend on this choice.
