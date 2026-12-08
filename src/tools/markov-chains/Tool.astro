@@ -22,6 +22,16 @@ const first = PRESETS[0];
     <label style="margin-top:8px">State names, separated by commas <input class="mk-names" type="text" value={first.states} spellcheck="false" autocomplete="off" /></label>
     <label style="margin-top:8px"><span class="mk-mlabel">Transition matrix P: one row per state, entries as fractions or decimals</span> <textarea class="mk-mat" rows="6" spellcheck="false">{first.matrix}</textarea></label>
     <label style="margin-top:8px">Starting distribution (one number per state, adding to 1) <input class="mk-x0" type="text" value={first.x0} spellcheck="false" autocomplete="off" /></label>
+    <details class="mk-gb" style="margin-top:8px"><summary>Build the chain from a graph</summary>
+      <label style="margin-top:8px">Edges, one per line: two node names and an optional weight <textarea class="mk-edges" rows="5" spellcheck="false" placeholder={"A B\nB C 2\nC A"}></textarea></label>
+      <div class="ax-row" style="margin-top:6px">
+        <label class="ax-check"><input type="checkbox" class="mk-dir" /> Edges are one-way (arrows)</label>
+        <label class="ax-check"><input type="checkbox" class="mk-lazy" /> Lazy walk (stay put half the time)</label>
+        <button type="button" class="btn secondary small mk-build">Build the chain</button>
+      </div>
+      <p class="ax-help">The random walk moves along an edge with probability weight / total weight of the edges at the node. Edges work both ways unless you tick one-way. A lazy walk keeps a bipartite graph from being periodic. This fills the boxes above.</p>
+      <p class="ax-err mk-gerr" hidden></p>
+    </details>
     <p class="ax-help mk-blurb">{first.blurb}</p>
     <p class="ax-err mk-err" hidden></p>
     <div class="ax-row mk-fix" hidden><button type="button" class="btn secondary small mk-norm">Scale each row to add to 1</button></div>
@@ -40,6 +50,7 @@ const first = PRESETS[0];
     <div class="ax-card">
       <h2>Long run</h2>
       <div class="mk-stat"></div>
+      <div class="mk-kem"></div>
       <h3>Mean first-passage times <span class="mk-unit"></span></h3>
       <p class="ax-help">Row i, column j: the average number of steps (or time) to reach j starting from i. On the diagonal it is the mean return time. ∞ means it may never get there.</p>
       <div class="ax-scroll"><table class="mk-pass"></table></div>
@@ -90,7 +101,7 @@ const first = PRESETS[0];
 </div>
 
 <script>
-  import { PRESETS, parseChain, normaliseRows, classesOf, stationaryDistributions, absorption, passageTimes, exactPower, toF, fPower, evolve, expmGenerator, simulate, qText, qDec, MarkovError, type Chain } from '../../lib/sci/markov-chains';
+  import { PRESETS, parseChain, normaliseRows, classesOf, stationaryDistributions, absorption, passageTimes, exactPower, toF, fPower, evolve, expmGenerator, simulate, qText, qDec, MarkovError, kemenyConstant, chainFromGraph, type Chain } from '../../lib/sci/markov-chains';
   import { parseQ, Q } from '../../lib/sci/matrix';
   import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
   import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
@@ -210,6 +221,15 @@ const first = PRESETS[0];
       const d = document.createElement('details'); d.innerHTML = '<summary>Long-run fraction of time in each state, from each starting state</summary>'; const w2 = document.createElement('div'); w2.className = 'ax-scroll'; w2.append(lr); d.append(w2); st.append(d);
       report.push(sec(lr, 'Long-run fraction of time, from each starting state'));
     }
+    { // Kemeny's constant
+      const kem = q('.mk-kem'), K = kemenyConstant(c, stat, pass); kem.replaceChildren();
+      if (K) {
+        kem.append(mk("Kemeny's constant", 'h3'));
+        const big = mk(`K = ${cell(K)}${fmtMode() === 'f' && K.d !== 1n ? ` ≈ ${qDec(K)}` : ''} ${c.continuous ? 'time units' : 'steps'}`, 'p'); big.className = 'ax-big mk-kemv'; kem.append(big);
+        kem.append(mk(`K = Σ over j ≠ i of π_j · m_ij: start anywhere (i), pick a target j with the long-run probabilities π_j, and K is the mean time to get there. It comes out the same for every start i. It equals ${c.continuous ? 'the sum of 1/(−λ) over the non-zero eigenvalues λ of Q' : 'trace(Z) − 1 with Z = (I − P + 1π)⁻¹, and the sum of 1/(1 − λ) over the eigenvalues λ ≠ 1 of P'}. A small K means the chain mixes fast.`, 'p')); kem.lastElementChild!.className = 'ax-help';
+        report.push({ title: "Kemeny's constant", text: [`K = ${cell(K)}${K.d !== 1n ? ` ≈ ${qDec(K)}` : ''} (K = Σ over j ≠ i of π_j m_ij, the same for every start state i)`] });
+      } else kem.append(mk("Kemeny's constant is shown for chains where every state can reach every other (one closed class holding all states).", 'p')), (kem.lastElementChild!.className = 'ax-help');
+    }
     q('.mk-unit').textContent = c.continuous ? '(time units)' : '(steps)';
     table(q<HTMLTableElement>('.mk-pass'), names, pass.map((r, i) => [names[i], ...r.map((v) => cell(v))]), 'From \\ to');
     report.unshift({ title: 'Structure', text: [q('.mk-sum').textContent!, q('.mk-cnote').textContent!], ...(gf ? { figure: gf } : {}) }, sec(q<HTMLTableElement>('.mk-classes'), 'Communicating classes'), { ...sec(stT, c.continuous ? 'Stationary distribution' : 'Stationary distribution') }, sec(q<HTMLTableElement>('.mk-pass'), 'Mean first-passage and return times'));
@@ -305,6 +325,14 @@ const first = PRESETS[0];
   q('.mk-mode').addEventListener('change', () => { resetMode(); calc(); });
   ['.mk-names', '.mk-mat', '.mk-x0'].forEach((s) => q(s).addEventListener('input', () => { resetMode(); calc(); }));
   q('.mk-fmt').addEventListener('change', calc);
+  q('.mk-build').addEventListener('click', () => {
+    const ge = q('.mk-gerr');
+    try {
+      const g = chainFromGraph(q<HTMLTextAreaElement>('.mk-edges').value, { directed: inp('.mk-dir').checked, lazy: inp('.mk-lazy').checked });
+      inp('.mk-mode').value = 'd'; inp('.mk-names').value = g.names.join(', '); q<HTMLTextAreaElement>('.mk-mat').value = g.matrix;
+      inp('.mk-x0').value = g.names.map((_, i) => (i === 0 ? '1' : '0')).join(', '); inp('.mk-n').value = '5'; q('.mk-blurb').textContent = `Random walk on a graph with ${g.names.length} nodes.`; ge.hidden = true; calc();
+    } catch (e) { ge.textContent = (e as Error).message; ge.hidden = false; }
+  });
   q('.mk-n').addEventListener('input', () => nstep());
   q('.mk-run').addEventListener('click', simulateNow);
   q('.mk-start').addEventListener('change', simulateNow);

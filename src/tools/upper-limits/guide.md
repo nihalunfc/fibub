@@ -11,7 +11,7 @@ ads: true
 order: 3425
 icon: sliders
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [counting-statistics, invariant-mass, spectrum-peak-fitter, mcmc-fitter, bayesian-ab-test, curve-fitter]
 sources:
   - "Feldman, G. J. and Cousins, R. D. (1998), Unified approach to the classical statistical analysis of small signals, Physical Review D 57, 3873 (the ranking and the n = 0 limit of 2.44 at 90 %)."
@@ -56,6 +56,10 @@ For a counting experiment N is Poisson with mean s + b. With an uncertain b the 
 ## Worked example
 
 Nothing seen, no background, 90 %: classical 2.30, Bayesian flat 2.30, Feldman-Cousins 2.44. At 95 % the CLs limit is 3.00 (that is -ln 0.05). With n = 7 and b = 3.2 (known) at 95 %: classical 9.95, CLs and Bayesian 9.98, profile likelihood 9.10, Feldman-Cousins interval 0.09 to 10.60 (a two-sided 95 % interval, so its upper end is a 97.5 % limit). Twelve events over b = 3.2 give p = 1.3e-4 (Z = 3.65). For s = 20, b = 10 the Asimov Z is 5.09. Every figure matches an independent scipy calculation.
+
+## From events to a branching ratio or cross-section
+
+The box "Limit on a branching ratio or cross-section" multiplies the limit in events by what one event is worth. Give a single-event sensitivity (the branching ratio that yields one expected event), or the number of parent decays N with the efficiency above (SES = 1/(N × efficiency)), or choose cross-section to use the efficiency and luminosity above (one event is σ = 1/(efficiency × luminosity)). The systematic on that normalisation is folded in as the factor (1 + systematic), the shortcut many kaon and B-physics papers use. Example: no events seen, background 0.252, Feldman-Cousins limit 2.18 events, SES 9.33e-10 and a 9 % systematic give B < 2.2e-9. The median expected limit and its 1σ band are converted the same way.
 
 ## Limits
 

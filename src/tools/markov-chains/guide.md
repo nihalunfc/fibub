@@ -12,7 +12,7 @@ ads: true
 order: 3324
 icon: sliders
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [matrix-calculator, graph-algorithms, distribution-explorer, random-walk-diffusion, combinatorics-calculator]
 sources:
   - "Norris, J. R. (1997), Markov Chains, Cambridge University Press: classes, periods, stationary distributions, hitting times and continuous-time chains. Kemeny, J. G. and Snell, J. L. (1960), Finite Markov Chains, Van Nostrand: the fundamental matrix N = (I − T)^-1, absorption probabilities and the variance of absorption time."
@@ -55,6 +55,10 @@ Classes come from reachability: two states communicate if each can reach the oth
 ## Worked example
 
 The weather preset: from Sunny the next day is Sunny 7/10, Cloudy 2/10, Rainy 1/10; from Cloudy 3/10, 4/10, 3/10; from Rainy 2/10, 3/10, 5/10. The stationary distribution is π = (21/46, 13/46, 6/23) ≈ (0.4565, 0.2826, 0.2609), and the mean return time to Rainy is 1/π = 23/6 ≈ 3.83 days. After 5 days starting from Sunny the distribution is (0.46848, 0.2794, 0.25212), already close to π. Gambler's ruin with a fair coin and goal 5: starting with 2 you reach 5 with probability 2/5 and the game lasts 6 steps on average. These numbers were checked with numpy.
+
+## Kemeny's constant and chains from graphs
+
+For a chain where every state can reach every other, the Long run section shows Kemeny's constant K = the sum over j ≠ i of π_j m_ij, where m_ij is the mean first-passage time from i to j. Pick a target with the long-run probabilities and K is the average time to reach it; it is the same from every start. It also equals trace(Z) − 1 with Z = (I − P + 1π)⁻¹, and the sum of 1/(1 − λ) over the eigenvalues λ ≠ 1 of P (for a generator: the sum of 1/(−λ)). A small K means fast mixing. Example: the weather preset gives K = 70/23 ≈ 3.043 steps. Under "Build the chain from a graph" you type one edge per line ("A B" or "A B 2" with a weight), and the tool fills the matrix of the random walk (weight over total weight at each node), with options for one-way edges and a lazy walk that stays put half the time. A 5-cycle with one chord gives K = 245/66 ≈ 3.712, the value in Kooij and Dubbeldam (2025).
 
 ## Limits
 

@@ -18,4 +18,12 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.selectOption('.rlc .rl-pre', '0'); await wait();
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.rlc .rl-csv[data-f=bode]')]); const f2 = OUT + 'rl.csv'; await d.saveAs(f2); check(readFileSync(f2, 'utf8').startsWith('omega_rad_s,'), 'root-locus: Bode CSV download'); }
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.rlc .rl-svg[data-f=locus]')]); check((await d.suggestedFilename()).endsWith('.svg'), 'root-locus: SVG download'); }
+  await page.selectOption('.rlc .rl-pre', '8'); await wait();
+  check((await t('.rl-big')).includes('K = 1: stable') && (await t('.rl-tfacts')).includes('3.39') && (await t('.rl-tfacts')).includes('11.53'), 'root-locus: PI controller preset settles in 3.39 s with 11.53 % overshoot (Daskin 2025)');
+  await page.selectOption('.rlc .rl-pre', '9'); await wait();
+  check((await t('.rl-big')).includes('K = 1.2000: stable') && (await t('.rl-pill')).includes('99.9'), 'root-locus: PID locus over kd is stable up to kd = 99.95');
+  await page.fill('.rlc .rl-tf', '0'); await wait();
+  check((await t('.rl-err')).includes('filter time'), 'root-locus: derivative without a filter gives a plain message');
+  await page.fill('.rlc .rl-tf', '0.1'); await page.selectOption('.rlc .rl-vary', 'all'); await wait();
+  check((await t('.rl-big')).includes('stable'), 'root-locus: PID with all gains together draws and reads out');
 };
