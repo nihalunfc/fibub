@@ -1,0 +1,33 @@
+// LSAT RC passage (natural science, main point): seeds that wait in the soil. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p804');
+export default {
+  group: 'p804',
+  passage: { title: 'Passage: seeds that wait', passage: `<p>Most seeds germinate within a season of falling to the ground, but a surprising number do not. Seeds of many wild plants can lie in soil for years, decades or, in a few documented cases, centuries before growing. A seed that waits is not dead. It is dormant, a state in which its embryo is alive but its metabolism is nearly stopped and it responds only to specific signals. Researchers who dig soil from old fields, lakebeds and archaeological sites and place it in greenhouses have often been rewarded with seedlings of species that had not grown there for generations. These hidden stores are called seed banks.</p>
+<p>Dormancy is not a flaw in the seed. It solves a problem that every plant faces: its offspring must germinate when conditions will let them survive. A seed that sprouts in a warm autumn week and is killed by the winter has wasted its parent’s investment. Many seeds therefore require a signal that the right season has come: a period of cold, a soaking, a flush of light as the soil is disturbed, or the heat and smoke of a fire. Some species in fire-prone regions have seed coats that crack only after intense heat, so that seedlings emerge in cleared and fertilised ground after a blaze. Others spread the risk through variation, releasing seeds that differ in how long they wait. Some of a plant’s seeds germinate in the first spring, and others hold back, so that one bad year cannot erase the line.</p>
+<p>The length of a seed’s survival depends on how well it resists and repairs damage. Dry, cool and dark conditions slow the chemical injury that accumulates in a seed, and some seeds can repair damage to their DNA once they are wetted. Seed banks created by people rely on this. Collections around the world store seeds of crop plants and wild relatives, dried and kept at low temperatures, in the expectation that most will survive for decades, with periodic tests to check that they still germinate.</p>
+<p>The soil seed bank has practical consequences. A field that has been cleared of a weed may be re-infested from buried seeds years later. A heathland overgrown with scrub may regenerate when the scrub is cleared and the soil disturbed, because the seeds of the heath plants are still there. Yet the bank can also mislead: a species that is absent above ground may seem to have been lost when it is only waiting, and a species that is present may be no sign that conditions suit it. What a seed bank represents is not the present plant community but a record of past ones and, perhaps, a reserve for the future.</p>` },
+  items: [
+    it('lsat-rcm-6022', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Dormant seeds that wait for the right signal form soil seed banks, which serve as a survival strategy for plants and carry practical consequences for land management.', 'All seeds germinate within a season of falling.', 'Seed banks made by people are unreliable.', 'Fire always destroys the seeds in a soil bank.', 'Weeds are impossible to remove from a field.'],
+      '<p>The passage describes dormancy, explains why it helps plants, how long seeds last and what seed banks mean in practice. {A}. The first sentence rejects {B}.</p>'),
+    it('lsat-rcm-6023', 2, 'detail', 'According to the passage, some species in fire-prone regions have seed coats that',
+      ['crack only after intense heat', 'dissolve in cold water', 'germinate before the fire', 'prevent any growth for ever', 'attract insects'],
+      '<p>Paragraph 2: seed coats "crack only after intense heat". {A}.</p>'),
+    it('lsat-rcm-6024', 3, 'function', 'The author mentions seeds that differ in how long they wait primarily to',
+      ['show how a plant can spread risk so that a single bad year does not erase the line', 'prove that seeds can think', 'argue that all seeds wait the same time', 'explain how humans store seeds', 'describe how fire produces seedlings'],
+      '<p>The text says "so that one bad year cannot erase the line". {A}.</p>'),
+    it('lsat-rcm-6025', 3, 'inference', 'The passage suggests that seed banks created by people keep seeds dry and cold because',
+      ['those conditions slow the chemical damage that builds up in seeds', 'wet seeds always germinate at once', 'cold seeds need no testing', 'light makes seeds stronger', 'dry seeds cannot be damaged by DNA injury'],
+      '<p>Paragraph 3: "Dry, cool and dark conditions slow the chemical injury that accumulates in a seed." {A}. Tests are still needed ({C}).</p>'),
+    it('lsat-rcm-6026', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is described, its function is explained, the factors behind its duration are discussed, and its practical consequences and limits are noted.', 'A theory is stated and then rejected.', 'Two plants are compared at length.', 'A chronological history of research is given.', 'A problem is posed and left unresolved.'],
+      '<p>P1 dormancy and seed banks; P2 why it helps; P3 how long seeds last; P4 consequences and what a bank can mislead about. {A}.</p>'),
+    it('lsat-rcm-6027', 4, 'inference', 'The passage suggests that finding no seedlings of a particular species in a heathland indicates',
+      ['little by itself, since the species may be dormant in the soil', 'that the species has certainly gone extinct there', 'that conditions suit the species well', 'that the soil has been cleared of weeds', 'that the species never grew there'],
+      '<p>Paragraph 4: an absent species "may seem to have been lost when it is only waiting". {A}.</p>'),
+    it('lsat-rcm-6028', 5, 'weaken', 'Which one of the following, if true, would most call into question the author’s suggestion that a soil seed bank can serve as a record of past plant communities?',
+      ['The seeds of many species lose their ability to germinate within a year in soil, so that species which grew there long ago leave no seeds.', 'Some seeds survive for centuries.', 'Many seeds need a signal such as fire to germinate.', 'Heathland plants regenerate when scrub is cleared.', 'Seed collections are tested for germination.'],
+      '<p>A record of past communities needs seeds of past species to survive. If many species leave none, the bank is an incomplete record. {A}. {B}, {C}, {D} and {E} are consistent with the passage or do not bear on what a bank records.</p>'),
+  ],
+};
