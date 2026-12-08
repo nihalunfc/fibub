@@ -3514,7 +3514,7 @@ return {
     it('lsat-rcd-28018', 3, 'inference', 'The author would most likely agree that a buyer who purchases land “as it stands” without testing the soil',
       ['has probably accepted the risk of what the soil proves to be', 'can cancel if the soil is poor', 'has made a mutual mistake', 'is protected by the rule on basic facts', 'cannot be held to the contract'],
       '<p>The third paragraph says such a buyer "has accepted the risk". {A}.</p>'),
-    it('lsat-rcd-28019', 4, 'inference', 'Which one of the following, if true, is most strongly supported by the passage?',
+    it('lsat-rcd-28019', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
       ['If a seller knew that the buyer wrongly believed the yard was included, a court would be more likely to relieve the buyer.', 'A court will always relieve a party who made a mistake.', 'A mistake about the future never matters.', 'Courts always reach the same result on similar facts.', 'A party who has regrets can cancel a contract.'],
       '<p>The second paragraph says a unilateral mistake is not excused "unless the other side knew of the error or ought to have known of it". {A}. {D} contradicts the critics’ point that results differ.</p>'),
     it('lsat-rcd-28020', 4, 'inference', 'The author’s response to the criticism that the line between a basic fact and a matter of value is blurred is best described as',
@@ -3523,6 +3523,78 @@ return {
     it('lsat-rcd-28021', 5, 'application', 'A seller and a buyer agree to the sale of an orchard, both believing that the water rights for it have been renewed. Unknown to both, the rights lapsed a week earlier, and without them the land has little use as an orchard. Based on the passage, a court would most likely',
       ['allow the buyer to cancel, since both are mistaken about a fact that is basic to the bargain', 'hold the buyer to the contract, since the mistake concerns value', 'hold the seller liable for the buyer’s expected profit', 'refuse relief because the buyer did not survey the land', 'refuse relief because only one party is mistaken'],
       '<p>Both share a false belief about a basic fact, the water rights, as with the warehouse and the withdrawn approval. {A}. Nothing suggests the buyer accepted the risk, and the mistake is not about value, so {B} and {D} fail; it is mutual, so {E} fails.</p>')
+  ],
+};
+})();
+
+// ---- di-legislative-history ----
+export const di_legislative_history = (() => {
+// LSAT RC passage (law, detail and inference): legislative history in interpreting statutes. Original, written for fibub.
+const it = rc('p3109');
+return {
+  group: 'p3109',
+  passage: { title: 'Passage: should judges read the debates behind a law?', passage: `<p>A statute is written in words, but the words are chosen by committees working under pressure, and no committee can foresee every case. When a judge meets a provision whose meaning is unclear, a question arises that has divided courts for generations: may she look beyond the text to the record of how the law was made? She cannot send the case back to the legislature to ask what it meant. That record, called legislative history, includes drafts, reports written by committees, and speeches made during debate.</p>
+<p>The case for consulting it is easy to state. Suppose a town ordinance forbids “vehicles” in the park, and a cyclist is stopped. The word does not say whether a bicycle is a vehicle. If the committee report that accompanied the ordinance explained that the rule was aimed at cars and motorcycles, a judge who ignores the report is left to guess, and her guess may be farther from the town’s purpose than the report would have been. Supporters add that legislators rely on committee explanations when they vote, so these documents reflect what the body as a whole understood it was doing.</p>
+<p>The case against is just as familiar. Only the text of a statute is voted on by the members and signed by the chief executive; a committee report is not. Reports are written by staff, and staff who want a particular result may insert into the report what they could not win in the text, knowing that a court may later read it. A single member’s speech may represent only one member’s view. With a heap of documents to choose from, a judge may find support for almost any conclusion, and a method that can justify any result has stopped constraining anyone. Opponents therefore prefer to rest on the words themselves, read in the light of the rest of the statute and of ordinary usage.</p>
+<p>Many courts have settled on a middle course. They begin with the text and consult the history only if the text remains unclear after it has been read in context. They give most weight to materials that reflect what the whole body saw, such as an official report to which no one objected, and least weight to a lone statement. And they never use history to override words that are clear. This approach does not end the argument, since judges differ about when a text is “unclear”, but it keeps the history as a check on the text and not as a replacement for it.</p>` },
+  items: [
+    it('lsat-rcd-29001', 2, 'detail', 'According to the passage, legislative history includes',
+      ['drafts, committee reports and speeches made during debate', 'only the text of the statute as signed', 'the opinions of judges in earlier cases', 'the personal letters of the chief executive', 'the rules of the court that applies the law'],
+      '<p>The first paragraph lists “drafts, reports written by committees, and speeches made during debate”. {A}.</p>'),
+    it('lsat-rcd-29002', 2, 'detail', 'According to the passage, one objection to relying on committee reports is that they',
+      ['are written by staff and are not voted on by the members', 'are always secret', 'contradict every statute', 'are written by judges', 'cannot be read by courts'],
+      '<p>The third paragraph says that only the text is voted on and signed, while reports are “written by staff”. {A}.</p>'),
+    it('lsat-rcd-29003', 3, 'inference', 'The passage suggests that supporters of consulting legislative history would most likely agree that',
+      ['members of a legislature may rely on committee explanations when they vote', 'a committee report is binding on a court', 'speeches by a single member always outweigh the text', 'drafts should be written by judges', 'the text of a statute is never unclear'],
+      '<p>Paragraph 2 reports the supporters’ claim that “legislators rely on committee explanations when they vote”. {A}. The passage does not say that any report is binding.</p>'),
+    it('lsat-rcd-29004', 3, 'inference', 'The author’s description of the objection that a judge “may find support for almost any conclusion” most strongly suggests which one of the following?',
+      ['A method that lets a judge reach whatever result she prefers does little to limit her.', 'Judges should never read anything except the statute’s text.', 'Legislative history is always written by dishonest staff.', 'Statutes are usually clear.', 'Courts should ignore the purpose of a law.'],
+      '<p>The sentence concludes that “a method that can justify any result has stopped constraining anyone”. {A}. The passage does not say that history should always be ignored, since it describes a middle course.</p>'),
+    it('lsat-rcd-29005', 4, 'inference', 'It can be inferred from the passage that, on the middle course described, a judge would most likely give the greatest weight to',
+      ['an official committee report that the whole body saw and that no member objected to', 'a single member’s speech made during the debate', 'a draft that was later rewritten', 'a staff note written after the law took effect', 'a newspaper article about the vote'],
+      '<p>The fourth paragraph gives most weight to “an official report to which no one objected” and least to a lone statement. {A}.</p>'),
+    it('lsat-rcd-29006', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Courts that follow the middle course may still disagree among themselves about whether a particular text is unclear.', 'Courts that follow the middle course always reach the same result.', 'The text of a statute can be overridden by a clear committee report.', 'Only legislative history can show what a word means.', 'Staff never influence the content of a statute.'],
+      '<p>The last paragraph says the approach “does not end the argument, since judges differ about when a text is ‘unclear’”. {A}. The same paragraph says history never overrides clear words.</p>'),
+    it('lsat-rcd-29007', 5, 'application', 'A statute forbids “noisy tools” on a building site after eight in the evening, and it is unclear whether a radio is such a tool. An official report to which no member objected states that the rule was meant to stop machinery that disturbs neighbours and not music. A single member’s speech says the rule should cover radios. Based on the passage, a court following the middle course would most likely',
+      ['hold that the radio is not covered, because the text is unclear and the official report carries the most weight', 'hold that the radio is covered, because the single member’s speech was the most vivid', 'decline to decide the case, because the text is unclear', 'ignore the report, because staff wrote it', 'conclude that the statute is void'],
+      '<p>The text is unclear, so the court may consult the history. It gives most weight to the official report and least to a lone statement. {A}. It would not ignore the report merely because staff wrote it, as the third paragraph’s opponents would, since the middle course admits such reports.</p>')
+  ],
+};
+})();
+
+// ---- di-elephant-infrasound ----
+export const di_elephant_infrasound = (() => {
+// LSAT RC passage (natural science, detail and inference): elephant calls too low to hear. Original, written for fibub.
+const it = rc('p3110');
+return {
+  group: 'p3110',
+  passage: { title: 'Passage: calls that travel under the human ear', passage: `<p>Anyone who has stood near an elephant has felt, rather than heard, a rumble that seems to come from the animal’s chest. The sound is real, and much of it lies below twenty cycles a second, the frequency below which the human ear stops registering sound. Such infrasound has an unusual property. Because low frequencies lose energy slowly as they pass through air and are bent less by trees and hills, they can carry for several kilometres, far beyond the reach of a high-pitched call. For animals that live in family groups and range over hundreds of square kilometres, a voice that carries so far could be a considerable advantage.</p>
+<p>The first good evidence that elephants use this advantage came from playback experiments. Researchers recorded a female’s rumble, played it through a loudspeaker some distance from a family group, and watched the group’s response. When the call came from a familiar female, the group often answered and moved toward the speaker; when the same speaker played the call of an unfamiliar female, the group bunched together and moved away. The responses occurred at distances of more than a kilometre, which a quiet call at ordinary frequencies would be unlikely to cross. A call of this sort, then, conveys not only a presence but an identity.</p>
+<p>The calls are not made at random times. Observers have found that elephants rumble most often in the early morning and in the evening, when the air near the ground is cooler than the air above it. On such occasions a layer of cool air traps the sound and lets it travel further than at midday, when rising warm air scatters it. Some researchers argue that the animals have, in effect, learned the best hours for long-distance conversation. Others point out that the same hours are those when elephants are most active for other reasons, such as moving to water, and the question is unsettled.</p>
+<p>A more speculative claim is that elephants also listen through the ground. A strong rumble sets up a faint vibration in the soil, and the thick pads of an elephant’s feet may be able to pick it up. A few experiments suggest that elephants lift a foot or lean forward when a distant call is played. The evidence is thinner than for the airborne calls, because the effects of ground and air are difficult to separate, and the claim should be regarded as a good idea that has not yet been established.</p>` },
+  items: [
+    it('lsat-rcd-29008', 2, 'detail', 'According to the passage, low-frequency sound can travel far because it',
+      ['loses energy slowly in air and is bent less by trees and hills', 'is louder than high-pitched sound', 'is produced only by large animals', 'is heard best by the human ear', 'travels faster than light'],
+      '<p>The first paragraph says low frequencies “lose energy slowly” and “are bent less by trees and hills”. {A}.</p>'),
+    it('lsat-rcd-29009', 2, 'detail', 'According to the passage, in the playback experiments the family group responded to an unfamiliar female’s call by',
+      ['bunching together and moving away from the speaker', 'answering and moving toward the speaker', 'ignoring the call completely', 'dispersing in all directions', 'making no sound'],
+      '<p>The second paragraph says the group “bunched together and moved away”. {A}. Answering and approaching was the response to a familiar female.</p>'),
+    it('lsat-rcd-29010', 3, 'inference', 'The passage suggests that the results of the playback experiments support which one of the following?',
+      ['Elephants can tell one individual’s call from another’s.', 'Elephants cannot hear sounds above twenty cycles a second.', 'Elephants answer every call they hear.', 'Elephants respond only to calls from their own family group.', 'Elephants hear through their feet.'],
+      '<p>The groups responded differently to familiar and unfamiliar callers, so the call carries “an identity”. {A}. The experiments do not show that elephants answer every call or hear through their feet.</p>'),
+    it('lsat-rcd-29011', 3, 'inference', 'It can be inferred from the passage that a rumble made at midday, compared with one made in the early morning, would most likely',
+      ['travel a shorter distance, because rising warm air scatters it', 'travel further, because the air is hot', 'be inaudible to elephants', 'be lower in frequency', 'be heard through the feet only'],
+      '<p>The third paragraph says that at midday “rising warm air scatters” the sound, while a layer of cool air in the morning or evening traps it. {A}.</p>'),
+    it('lsat-rcd-29012', 4, 'inference', 'The passage most strongly supports which one of the following statements about the claim that elephants listen through the ground?',
+      ['It rests on less evidence than the claim about airborne calls because the effects of ground and air are hard to separate.', 'It has been proved by experiments on elephants’ feet.', 'It has been disproved by playback experiments.', 'It was the first claim about elephant calls to be tested.', 'It is supported by the observation that elephants rumble at midday.'],
+      '<p>The last paragraph says the evidence “is thinner” because ground and air effects are difficult to separate, and calls the claim a good idea “not yet established”. {A}.</p>'),
+    it('lsat-rcd-29013', 4, 'inference', 'The author’s statement that elephants rumble most often in the early morning and evening is presented as',
+      ['an observation whose explanation is disputed', 'proof that elephants have learned the best hours for calling', 'a result that contradicts the playback experiments', 'evidence that elephants cannot hear at midday', 'an example of ground-borne sound'],
+      '<p>Some researchers argue that the animals have learned the best hours; others say those hours are also times of other activity, and “the question is unsettled”. {A}.</p>'),
+    it('lsat-rcd-29014', 5, 'application', 'Which one of the following, if true, would most support the claim that elephants detect calls through their feet?',
+      ['When a call was played through the air only, with the ground isolated by a thick mat, elephants did not respond, but when vibrations were sent through the soil alone, elephants lifted a foot and turned toward the speaker.', 'Elephants rumble more often when the air is cool.', 'Elephants answer calls from familiar females more often than from strangers.', 'Elephants’ feet are thick.', 'Elephants travel to water in the early morning.'],
+      '<p>The author says ground and air effects are hard to separate. A test that separates them, with a response only to ground vibration, would support the claim. {A}. The other facts are in the passage already or do not separate the two routes.</p>')
   ],
 };
 })();
