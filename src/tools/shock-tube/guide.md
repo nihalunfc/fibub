@@ -14,7 +14,7 @@ order: 3953
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [lattice-boltzmann, pde-explorer, potential-flow, ode-solver, boundary-layer, mhd-solver]
+related: [lattice-boltzmann, pde-explorer, potential-flow, ode-solver, boundary-layer, mhd-solver, sedov-taylor]
 sources:
   - "Toro, E. F. (2009), Riemann Solvers and Numerical Methods for Fluid Dynamics, 3rd ed., Springer: exact Riemann solver (chapter 4), HLL and HLLC fluxes with pressure-based wave speeds (chapter 10), Roe flux (chapter 11), MUSCL and slope limiters (chapter 13), the five standard test problems."
   - "Godunov, S. K. (1959), Mat. Sb. 47, 271. Harten, A., Lax, P. D. and van Leer, B. (1983), SIAM Review 25, 35 (HLL). Roe, P. L. (1981), J. Comput. Phys. 43, 357. Van Leer, B. (1979), J. Comput. Phys. 32, 101 (MUSCL)."
