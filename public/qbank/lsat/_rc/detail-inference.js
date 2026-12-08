@@ -3309,3 +3309,111 @@ return {
   ],
 };
 })();
+
+// ---- di-whistleblower-protection ----
+export const di_whistleblower_protection = (() => {
+// LSAT RC passage (law, detail and inference): whistleblower protection statutes. Original, written for fibub.
+const it = rc('p2908');
+return {
+  group: 'p2908',
+  passage: { title: 'Passage: protecting the employee who speaks up', passage: `<p>A whistleblower is an employee who reports wrongdoing inside an organisation to someone in a position to act, whether a regulator, a journalist or a higher official. Employers have long punished such employees by dismissal, demotion or quiet exclusion, and employment law in many countries once offered little protection, because it treated the relationship between employer and employee as a private matter in which either side could end the job at will. Over the past half-century, statutes in several countries have created protection, though their form varies.</p>
+<p>The statutes generally require an employee to show three things. First, that the information concerned a type of wrongdoing the law covers, such as fraud, safety violations or the endangering of public health. Second, that it was reported to an appropriate recipient, with internal channels often preferred to external ones. Third, that the report was made in good faith, in the sense that the employee reasonably believed it to be true. If those conditions are met, an employee who is dismissed may seek reinstatement or compensation. In some systems the burden then shifts: once the employee shows that she reported and was punished, the employer must prove that the punishment was for some other reason.</p>
+<p>Critics of such statutes worry that their lines discourage the very reports they are meant to encourage. An employee who goes first to a journalist may lose protection that an employee who first told a manager would have kept, even if she feared that the manager was implicated. A reasonable-belief test leaves her uncertain, at the time she acts, whether a tribunal will later find her belief reasonable. Some lawyers advise employees to keep records and to seek advice before reporting, which assumes resources that few employees have.</p>
+<p>Supporters answer that some structure is needed. A rule shielding any disclosure to anyone would expose organisations to leaks of legitimate trade secrets and to false accusations that damage reputations before they can be investigated. The statutes seek a balance: they protect disclosures made in a way likely to lead to correction of the problem, and withhold protection from those that serve only to cause harm. Whether a particular statute strikes the balance well is debated, but few suggest a return to the at-will rule, since many cases of concealed wrongdoing have come to light only because an employee spoke up. Employers, for their part, point out that an accusation can harm a business badly even when it later proves false.</p>` },
+  items: [
+    it('lsat-rcd-27001', 2, 'detail', 'According to the passage, employment law once gave whistleblowers little protection because',
+      ['it treated employment as a private matter in which either side could end the job at will', 'it forbade employees to report fraud', 'regulators refused to receive reports', 'courts could not award compensation', 'journalists were not allowed to publish'],
+      '<p>The first paragraph says the relationship was treated "as a private matter in which either side could end the job at will". {A}.</p>'),
+    it('lsat-rcd-27002', 2, 'detail', 'Which one of the following is stated in the passage to be something the statutes generally require an employee to show?',
+      ['That she reasonably believed her report to be true', 'That she first told a journalist', 'That she had kept records for a year', 'That the employer had already been fined', 'That she had been demoted before reporting'],
+      '<p>The second paragraph lists the third requirement as good faith, in the sense that "the employee reasonably believed it to be true". {A}. Internal channels are often preferred, so going first to a journalist is not required.</p>'),
+    it('lsat-rcd-27003', 3, 'detail', 'According to the passage, in some systems an employee who has shown that she reported and was punished',
+      ['need not go further, because the employer must then prove that the punishment had some other reason', 'must also prove that the employer acted in bad faith', 'loses protection unless she used an internal channel', 'receives automatic reinstatement', 'must pay the employer’s costs'],
+      '<p>The second paragraph says "the burden then shifts" to the employer to prove another reason. {A}.</p>'),
+    it('lsat-rcd-27004', 3, 'inference', 'The passage suggests that an employee who fears that her manager is implicated in wrongdoing and who goes first to a journalist',
+      ['may lose a protection that she would have kept had she told the manager first', 'will always be reinstated', 'cannot be protected by any statute', 'must have reported in bad faith', 'will receive compensation'],
+      '<p>The third paragraph says she "may lose protection that an employee who first told a manager would have kept, even if she feared that the manager was implicated". {A}. The passage says "may", not "must" or "cannot".</p>'),
+    it('lsat-rcd-27005', 4, 'inference', 'The passage suggests that supporters of the statutes would most likely oppose a rule that',
+      ['protected any disclosure made to anyone, whatever the way it was made', 'protected disclosures made in a way likely to lead to correction', 'allowed reinstatement for dismissed employees', 'preferred internal reporting channels', 'shifted the burden to the employer in some cases'],
+      '<p>The fourth paragraph says that a rule shielding any disclosure to anyone would expose organisations to leaks of trade secrets and false accusations. {A}. The other rules are features the supporters accept.</p>'),
+    it('lsat-rcd-27006', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['Advice to keep records and seek counsel before reporting may be out of reach for many employees.', 'Employees never report wrongdoing.', 'All countries use the same whistleblower statute.', 'Reasonable-belief tests make reporting certain to be protected.', 'Employers have always supported statutes protecting whistleblowers.'],
+      '<p>The third paragraph says such advice "assumes resources that few employees have". {A}. The passage says that the statutes’ form varies among countries.</p>'),
+    it('lsat-rcd-27007', 5, 'application', 'Which one of the following, if true, would most strengthen the critics’ worry described in the third paragraph?',
+      ['Surveys of employees who witnessed wrongdoing found that many stayed silent because they were unsure whether the law would protect them.', 'Many employers have internal complaint channels.', 'Some statutes cover safety violations.', 'Whistleblowers sometimes seek compensation.', 'Regulators receive many reports each year.'],
+      '<p>The critics’ worry is that the statutes’ lines discourage the reports they are meant to encourage. Evidence that uncertainty about protection keeps witnesses silent supports it directly. {A}. The others do not link uncertainty to silence.</p>')
+  ],
+};
+})();
+
+// ---- di-rock-varnish ----
+export const di_rock_varnish = (() => {
+// LSAT RC passage (natural science, detail and inference): desert rock varnish. Original, written for fibub.
+const it = rc('p2909');
+return {
+  group: 'p2909',
+  passage: { title: 'Passage: the dark skin of desert rocks', passage: `<p>In deserts around the world, rock faces and boulders often carry a thin, dark coating that ranges in colour from brown to blue-black and has a glossy sheen. Called rock varnish, it is rarely thicker than a sheet of paper, yet it covers vast areas. Peoples of North America and Australia once cut images into it, so that the pale rock beneath showed through the dark surface. It has attracted researchers for two centuries because it seemed to offer a way of dating surfaces and a record of climate.</p>
+<p>Chemical analysis shows that the varnish is mostly clay minerals cemented by oxides of manganese and iron. The clay is dust carried by wind and settled on the rock; the manganese and iron are present in the dust and the rock in tiny amounts. The puzzle is how these metals become concentrated in the coating, since manganese is far more abundant in the varnish than in the dust around it. One explanation is that microbes living on the rock oxidise the manganese and iron, forming the oxides that cement the dust. Support comes from the finding that varnish forms faster in places where microbes are plentiful, and electron microscopes have revealed cell-like structures in it. A rival view holds that chemical reactions alone can concentrate the metals, with water from dew and rare rain dissolving them and depositing them again as it dries. Laboratory experiments have so far produced manganese-rich layers by both routes, and the matter is unsettled.</p>
+<p>Dating has proved difficult. Varnish grows slowly, by perhaps a few thousandths of a millimetre in a thousand years, and the rate differs with climate and local dust supply. Early attempts to read age from thickness were therefore unreliable. A later method uses the layering within the coating: wetter periods lay down different layers from drier ones, and a layer sequence that can be matched across a region gives a relative chronology that can be tied to known climatic changes. The method has been used to date the exposure of rock surfaces by retreating glaciers and the age of rock carvings, though the results are given as wide ranges rather than exact years.</p>
+<p>Researchers are also interested in the varnish for another reason. Its stable, mineral-rich layers could preserve traces of the microbes that formed them. Some scientists have suggested that similar coatings might form on the rocks of Mars and that, if they did, they would be a place to look for signs of ancient life. That remains speculation, since no such coating has been confirmed there.</p>` },
+  items: [
+    it('lsat-rcd-27008', 2, 'detail', 'According to the passage, rock varnish consists mostly of',
+      ['clay minerals cemented by oxides of manganese and iron', 'pure manganese metal', 'dried microbes', 'volcanic glass', 'salt left by dew'],
+      '<p>The second paragraph says the varnish "is mostly clay minerals cemented by oxides of manganese and iron". {A}.</p>'),
+    it('lsat-rcd-27009', 2, 'detail', 'According to the passage, early attempts to read the age of varnish from its thickness were unreliable because',
+      ['growth rate differs with climate and the local supply of dust', 'varnish does not grow at all', 'varnish is thicker than a sheet of paper', 'the carvings hide the layers', 'microbes remove the oldest layers'],
+      '<p>The third paragraph says the growth rate "differs with climate and local dust supply", so thickness gave unreliable ages. {A}.</p>'),
+    it('lsat-rcd-27010', 3, 'detail', 'The passage cites which one of the following as support for the explanation involving microbes?',
+      ['Varnish forms faster where microbes are plentiful.', 'Varnish forms only on rocks with carvings.', 'Laboratory experiments show that only microbes can make manganese-rich layers.', 'Dew never dissolves metals.', 'Varnish is thickest in the driest places.'],
+      '<p>The second paragraph says support comes from the finding that varnish forms faster where microbes are plentiful, and from cell-like structures seen under microscopes. {A}. The experiments produced layers by both routes.</p>'),
+    it('lsat-rcd-27011', 3, 'inference', 'The passage suggests that the puzzle about rock varnish arises because',
+      ['the varnish contains far more manganese than the dust from which it is largely made', 'varnish contains no metals', 'clay cannot form in a desert', 'wind never carries dust', 'varnish is only found on carvings'],
+      '<p>The puzzle is "how these metals become concentrated in the coating, since manganese is far more abundant in the varnish than in the dust around it". {A}.</p>'),
+    it('lsat-rcd-27012', 4, 'inference', 'If the rival explanation is correct, it follows that',
+      ['manganese-rich varnish could form on a rock where no microbes live', 'varnish forms only where microbes are plentiful', 'dew has no role in forming varnish', 'varnish cannot be used for dating', 'cell-like structures cannot occur in varnish'],
+      '<p>The rival view says "chemical reactions alone" can concentrate the metals. If so, microbes are not necessary, and varnish could form without them. {A}. The passage does not say that this view rules out dating.</p>'),
+    it('lsat-rcd-27013', 4, 'inference', 'The passage suggests that dates obtained by matching layers are given as wide ranges most probably because',
+      ['varnish grows very slowly and at rates that vary, so layers cannot be tied to exact years', 'layers are never found in varnish', 'carvings are too recent to date', 'microbes erase the layers', 'glaciers destroy the varnish'],
+      '<p>The passage says growth is slow and variable, and that the layer sequence gives a "relative chronology" tied to known climatic changes, which cannot fix exact years. {A}.</p>'),
+    it('lsat-rcd-27014', 5, 'application', 'Which one of the following, if true, would most undermine the use of layer sequences to date rock surfaces across a region?',
+      ['Layers laid down in the same wet period differed greatly from one rock to another in the region because of local differences in dust supply and shelter.', 'Varnish grows slowly.', 'Some rocks carry carvings.', 'Manganese is rare in dust.', 'Mars has rocks.'],
+      '<p>The method depends on matching one layer sequence "across a region". If layers from the same period differ greatly between rocks, matching fails. {A}. The others are facts already given or irrelevant to matching.</p>')
+  ],
+};
+})();
+
+// ---- di-coin-debasement ----
+export const di_coin_debasement = (() => {
+// LSAT RC passage (social science, detail and inference): debasement of coinage. Original, written for fibub.
+const it = rc('p2910');
+return {
+  group: 'p2910',
+  passage: { title: 'Passage: lighter coins, heavier prices', passage: `<p>Before paper money, rulers commonly paid their debts in coin, and a coin’s value rested on the weight of precious metal it held. Because a ruler controlled the mint, he could reduce the silver in each coin while keeping its face value unchanged, an act historians call debasement. A ruler who recalled coins of ten parts silver to one part copper and reissued them as seven parts silver to three of copper could stretch the same stock of silver over more coins and pay his bills with the difference. The practice was common in medieval and early modern Europe, and similar episodes are known from the Roman empire, from China and from the Islamic lands.</p>
+<p>Debasement did not usually succeed for long. Merchants responded by weighing coins, demanding payment in older, heavier coins, or raising their prices. Observers in many places noted a pattern, later associated with the English financier Thomas Gresham, that bad money drives out good: when two coins of equal face value but unequal metal circulate, people spend the lighter and hoard or melt the heavier. Good coins therefore disappeared from circulation within a few years of a debasement, leaving only poorer ones in use. Prices rose, though not always in step with the loss of silver, partly because the effects spread unevenly. Governments sometimes forbade the weighing of coins, with little effect.</p>
+<p>Historians once treated debasement as simple fraud by spendthrift kings, but more recent studies add nuance. Some debasements responded to shortages of silver that made it impossible to keep coin at its old weight, particularly when mining output fell or when silver flowed abroad to pay for imports. Others were carried out with the consent of assemblies who accepted that an emergency required a levy. And some rulers, having debased, later recalled the base coin and restored the good, at a cost to the treasury, to regain trust; the restoration of English coinage in the early 1560s under Elizabeth I is the best-known example.</p>
+<p>The lesson that economists draw is not that debasement always failed but that it worked only as long as it was not fully understood. Each gain came at the cost of the ruler’s reputation, and subjects who expected debasement to recur began to demand a premium for accepting coin at all, which made later borrowing dearer. By the time paper money arrived, the experience with coin had taught governments, however imperfectly, that a promise to maintain value is worth more when it is believed.</p>` },
+  items: [
+    it('lsat-rcd-27015', 2, 'detail', 'According to the passage, debasement consisted of',
+      ['reducing the precious metal in each coin while keeping its face value unchanged', 'raising the face value of coins while keeping their metal unchanged', 'replacing coins with paper money', 'melting all coins down', 'forbidding merchants to weigh coins'],
+      '<p>The first paragraph defines debasement as reducing "the silver in each coin while keeping its face value unchanged". {A}.</p>'),
+    it('lsat-rcd-27016', 2, 'detail', 'According to the passage, when two coins of equal face value but unequal metal circulate, people tend to',
+      ['spend the lighter coin and hoard or melt the heavier', 'spend the heavier coin and hoard the lighter', 'refuse both', 'spend both equally', 'send the lighter coin abroad'],
+      '<p>The second paragraph says people "spend the lighter and hoard or melt the heavier". {A}.</p>'),
+    it('lsat-rcd-27017', 3, 'inference', 'The passage suggests that a ruler who debased the coinage gained because he could',
+      ['make more coins from the same stock of silver', 'raise the face value of every coin', 'avoid paying any debts', 'persuade merchants to hoard good coin', 'collect silver from assemblies'],
+      '<p>The first paragraph says he could "stretch the same stock of silver over more coins and pay his bills with the difference". {A}.</p>'),
+    it('lsat-rcd-27018', 3, 'detail', 'According to the passage, some debasements were made because',
+      ['silver had become short, for example when it flowed abroad to pay for imports', 'rulers wished to reward merchants', 'paper money had been introduced', 'mints had closed', 'assemblies had forbidden coin'],
+      '<p>The third paragraph says some debasements "responded to shortages of silver" that arose "when silver flowed abroad to pay for imports". {A}.</p>'),
+    it('lsat-rcd-27019', 4, 'inference', 'It can be inferred from the passage that a ruler with a reputation for debasing coin would most likely',
+      ['find that lenders asked more of him for later loans', 'be offered cheaper loans', 'see merchants stop weighing coins', 'find that his coins were hoarded in preference to older coins', 'be trusted more by his subjects'],
+      '<p>The last paragraph says subjects who expected debasement "demand a premium for accepting coin", which made "later borrowing dearer". {A}.</p>'),
+    it('lsat-rcd-27020', 4, 'inference', 'The passage suggests that more recent studies differ from the older view of debasement mainly in that they',
+      ['show that some debasements had causes or consents beyond simple fraud by rulers', 'prove that debasement never occurred', 'show that debasement always raised prices in step with lost silver', 'claim that all rulers restored the good coin', 'argue that silver was never in short supply'],
+      '<p>The older view saw "simple fraud by spendthrift kings"; the newer studies add silver shortages, assemblies’ consent and restorations. {A}. The passage says prices did not always rise in step with the loss of silver.</p>'),
+    it('lsat-rcd-27021', 5, 'application', 'Which one of the following, if true, would most support the economists’ lesson that debasement worked only as long as it was not fully understood?',
+      ['In several cases a debasement raised revenue in its first year but less in each later year, as merchants learned to weigh coins and refuse light ones.', 'Some rulers collected taxes in silver.', 'Silver was mined in several countries.', 'Elizabeth I restored the coinage.', 'Coins were made in mints.'],
+      '<p>The lesson is that gains faded as people understood what was happening. Falling returns as merchants learned to weigh coins fit that directly. {A}. The others do not show returns fading with understanding.</p>')
+  ],
+};
+})();
