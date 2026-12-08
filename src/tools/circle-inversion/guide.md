@@ -13,7 +13,7 @@ order: 3934
 icon: orbit
 works: offline
 updated: 2026-12-08
-related: [poincare-disk, conformal-maps, complex-plotter, equation-atlas, function-grapher, continued-fractions]
+related: [poincare-disk, conformal-maps, complex-plotter, equation-atlas, function-grapher, continued-fractions, projective-geometry, geodesic-domes]
 sources:
   - "Inversion in a circle: H. S. M. Coxeter, Introduction to Geometry (2nd ed., 1969), chapter 6; D. Pedoe, Geometry: A Comprehensive Course (1970)."
   - "Descartes' circle theorem: R. Descartes' letter to Princess Elisabeth of Bohemia (1643); F. Soddy, The Kiss Precise, Nature 137 (1936); complex form: J. C. Lagarias, C. L. Mallows and A. R. Wilks, Beyond the Descartes circle theorem, American Mathematical Monthly 109 (2002). Integer gaskets: R. L. Graham et al., Apollonian circle packings, J. Number Theory 100 (2003). Dimension of the gasket, about 1.3057: C. T. McMullen, Hausdorff dimension and conformal dynamics III, Comm. Math. Phys. 1998."
