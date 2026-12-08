@@ -1,0 +1,126 @@
+---
+// #T1743 Cosmic recombination: Saha and Peebles three-level atom, free electron fraction, visibility function, last scattering, sound horizon.
+// Everything is computed in the page; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const fields = [
+  { f: 'h', l: 'h (H0 / 100)' }, { f: 'Om', l: 'Ωm (all matter)' }, { f: 'Ob', l: 'Ωb (baryons)' }, { f: 'Tcmb', l: 'CMB temperature (K)' },
+  { f: 'Yp', l: 'Helium mass fraction Yp' }, { f: 'Neff', l: 'Neutrino species N_eff' }, { f: 'fudge', l: 'Recombination fudge factor F' }, { f: 'zre', l: 'Reionisation z (0 = none)' },
+];
+---
+<div class="ax rcb">
+  <div class="ax-card">
+    <h2>Universe</h2>
+    <div class="ax-grid">
+      <label>Preset <select class="rc-pre">
+        <option value="planck">Planck-like (RECFAST fudge 1.125)</option>
+        <option value="plain">Plain Peebles (no fudge, F = 1)</option>
+        <option value="reion">With reionisation at z = 7.7 (τ ≈ 0.054)</option>
+        <option value="highb">Twice the baryons</option>
+        <option value="neff">Extra neutrino species (N_eff = 4)</option>
+        <option value="he">More helium (Yp = 0.30)</option>
+        <option value="lowm">Low matter density (Ωm = 0.2)</option>
+      </select></label>
+      {fields.map((x) => <label>{x.l} <input class={`rc-${x.f}`} data-f={x.f} inputmode="decimal" /></label>)}
+    </div>
+    <p class="ax-help">Flat universe with matter, radiation (photons plus N_eff neutrino species) and a cosmological constant. The fudge factor F multiplies the case-B recombination coefficient; RECFAST uses 1.125 to mimic the more detailed multi-level atom, and F = 1 is Peebles' original three-level atom.</p>
+    <p class="ax-err rc-err" hidden></p>
+  </div>
+
+  <div class="ax-card rc-out">
+    <h2>Result</h2>
+    <p class="ax-big rc-big"></p>
+    <div class="ax-scroll"><table class="rc-facts"></table></div>
+    <h3>Free electron fraction</h3>
+    <canvas class="ax-fig rc-f1"></canvas>
+    <p class="ax-help">x_e = free electrons per hydrogen nucleus. Solid: the Peebles three-level atom (this tool's answer). Dashed: the Saha equilibrium, which recombines too fast because it ignores that Lyman-alpha photons keep re-ionising the atoms. The freeze-out at the end is why the universe is left with a small residual ionisation.</p>
+    <h3>Visibility function</h3>
+    <canvas class="ax-fig rc-f2"></canvas>
+    <p class="ax-help">g(z) = (dτ/dz) e^(−τ): the chance per unit redshift that a CMB photon last scattered there. The peak is the surface of last scattering; its width sets how blurred the CMB is.</p>
+    <h3>Optical depth</h3>
+    <canvas class="ax-fig rc-f3"></canvas>
+    <p class="ax-help">Thomson optical depth from today back to redshift z. The CMB photons seen today were last scattered where τ rises through 1.</p>
+    <h3>Gas and radiation temperature</h3>
+    <canvas class="ax-fig rc-f4"></canvas>
+    <p class="ax-help">The gas stays locked to the radiation temperature by Compton scattering until about z ≈ 150, then cools faster (as 1/(1+z)²) than the CMB.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small rc-copy">Copy result</button><button type="button" class="btn secondary small rc-csv">x_e(z) (CSV)</button></div>
+    <p class="ax-help">Next steps: the sound horizon found here is the BAO ruler in the <a href="/science/matter-power-spectrum/">matter power spectrum</a>; distances and ages are in the <a href="/science/cosmology-calculator/">cosmology calculator</a>; the glowing surface is a <a href="/science/blackbody-calculator/">blackbody</a> of about 3000 K.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as R from '../../lib/sci/cosmic-recombination';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rcb')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => (q<HTMLInputElement>(c)).value;
+  const PRE: Record<string, Partial<R.Recomb>> = {
+    planck: {}, plain: { fudge: 1 }, reion: { zre: 7.7 }, highb: { Ob: 0.0986 }, neff: { Neff: 4 }, he: { Yp: 0.3 }, lowm: { Om: 0.2 },
+  };
+  const F = ['h', 'Om', 'Ob', 'Tcmb', 'Yp', 'Neff', 'fudge', 'zre'] as const;
+  const setPreset = (id: string) => { const p: R.Recomb = { ...R.PLANCK_RECOMB, ...PRE[id] }; F.forEach((f) => { q<HTMLInputElement>(`.rc-${f}`).value = String(p[f]); }); };
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7'];
+  let figs: [string, Figure][] = [], report: Section[] = [], copyText = '', tab = '';
+  const fillTable = (t: HTMLTableElement, head: string[], rows: string[][]) => {
+    t.innerHTML = ''; const th = t.createTHead().insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; th.append(c); });
+    const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((v) => { tr.insertCell().textContent = v; }); });
+  };
+  const line = (name: string, x: number[], y: number[], i: number, dash?: number[]) => ({ name, x, y, mode: 'line' as const, width: 1.8, color: COL[i % 4], dash });
+
+  function update() {
+    const err = q('.rc-err'); err.hidden = true;
+    const p: R.Recomb = { h: num(val('.rc-h')), Om: num(val('.rc-Om')), Ob: num(val('.rc-Ob')), Tcmb: num(val('.rc-Tcmb')), Yp: num(val('.rc-Yp')), Neff: num(val('.rc-Neff')), fudge: num(val('.rc-fudge')), zre: num(val('.rc-zre')) };
+    const bad = R.recombProblem(p); if (bad) { err.textContent = bad; err.hidden = false; return; }
+    const T = R.solveRecombination(p), at = (a: number[], z: number) => R.at(T, a, z);
+    const zstar = R.crossing(T, T.tauRec, 1), vis = R.visibilityPeak(T), zd = R.dragEpoch(T), rs = R.soundHorizonAt(p, zstar), rd = R.soundHorizonAt(p, zd), dm = R.comovingDistanceMpc(p, zstar);
+    const half = R.crossing(T, T.xeRec.map((v) => v - 0.5), 0), saha = R.sahaHalfRedshift(p), tauRe = p.zre > 0 ? at(T.tau, 60) - at(T.tauRec, 60) : 0;
+    q('.rc-big').textContent = Number.isFinite(zstar) ? `Last scattering at z ≈ ${sig(zstar, 5)}, about ${sig(R.ageAt(p, zstar) / 1000, 4)} thousand years after the Big Bang` : 'No last-scattering surface found for these numbers';
+    const rows: string[][] = [
+      ['Last scattering z_* (τ = 1)', sig(zstar, 5), `the CMB photons were released here, at ${sig(p.Tcmb * (1 + zstar), 4)} K`],
+      ['Visibility peak and width', `z = ${sig(vis.z, 5)}, FWHM ${sig(vis.fwhm, 3)}`, 'the most likely last-scattering redshift, and how thick the surface is'],
+      ['Half ionised (x_e = 0.5)', `z = ${sig(half, 4)}`, `Saha alone (hydrogen only) says z = ${sig(saha, 4)}`],
+      ['Drag epoch z_d', sig(zd, 5), 'when the baryons let go of the photons (sets the BAO ruler)'],
+      ['Sound horizon r_*', `${sig(rs, 5)} Mpc`, 'how far a sound wave travelled before last scattering (comoving)'],
+      ['Sound horizon r_d at the drag epoch', `${sig(rd, 5)} Mpc`, 'the BAO standard ruler'],
+      ['Angular size 100 θ_* = 100 r_* / D_M', sig(100 * rs / dm, 5), `D_M(z_*) = ${sig(dm, 5)} Mpc: the first acoustic peak sits near ℓ = π / θ_*`],
+      ['x_e at z = 1100, 1000, 800', [1100, 1000, 800].map((z) => sig(at(T.xeRec, z), 3)).join(', '), 'free electrons per hydrogen nucleus'],
+      ['Frozen-out x_e at z = 200, 100', [200, 100].map((z) => sig(at(T.xeRec, z), 3)).join(', '), 'the residual ionisation left over'],
+      ['Matter temperature at z = 100', `${sig(at(T.Tm, 100), 4)} K`, `the CMB is ${sig(p.Tcmb * 101, 4)} K there`],
+      ...(p.zre > 0 ? [['Reionisation optical depth τ_reio', sig(tauRe, 3), `from the tanh step at z = ${p.zre} (hydrogen and singly ionised helium)`]] : []),
+    ];
+    fillTable(q<HTMLTableElement>('.rc-facts'), ['Quantity', 'Value', 'Meaning'], rows);
+    const sel = T.z.map((_, i) => i).filter((i) => T.z[i] <= 2500 && T.z[i] >= 5).reverse();
+    const zs = sel.map((i) => T.z[i]), pick = (a: number[]) => sel.map((i) => a[i]);
+    const f1 = chartFigure({ xLabel: 'redshift z', yLabel: 'free electron fraction x_e', yLog: true, legend: 'below', series: [line('Peebles three-level atom', zs, pick(T.xe), 0), line('Saha equilibrium', zs, pick(T.xsaha).map((v) => (v > 1e-5 ? v : NaN)), 1, [5, 4]), ...(p.zre > 0 ? [line('without reionisation', zs, pick(T.xeRec), 2, [2, 3])] : [])], w: 560, h: 320, yMin: 1e-5, xMax: 2500, xMin: 0 }, 'Free electron fraction against redshift');
+    const gs = sel.map((i) => T.z[i]).filter((z) => z >= 600 && z <= 1600), gi = sel.filter((i) => T.z[i] >= 600 && T.z[i] <= 1600);
+    const f2 = chartFigure({ xLabel: 'redshift z', yLabel: 'visibility g(z) = dτ/dz e^−τ', legend: 'none', series: [line('visibility', gs, gi.map((i) => T.gRec[i]), 0)], w: 560, h: 280, yMin: 0, marks: [{ kind: 'vline', at: zstar, color: '#D55E00', dash: [4, 3], label: 'z_*' }] }, 'Visibility function');
+    const f3 = chartFigure({ xLabel: 'redshift z', yLabel: 'optical depth τ', yLog: true, legend: p.zre > 0 ? 'below' : 'none', series: [line('recombination only', zs, pick(T.tauRec), 0), ...(p.zre > 0 ? [line('with reionisation', zs, pick(T.tau), 1, [5, 4])] : [])], w: 560, h: 280, yMin: 1e-3, marks: [{ kind: 'hline', at: 1, color: '#555555', dash: [4, 3], label: 'τ = 1' }] }, 'Optical depth against redshift');
+    const zt = sel.map((i) => T.z[i]).filter((z) => z <= 1500), ti = sel.filter((i) => T.z[i] <= 1500);
+    const f4 = chartFigure({ xLabel: 'redshift z', yLabel: 'temperature (K)', yLog: true, legend: 'below', series: [line('radiation T_r', zt, ti.map((i) => T.Tr[i]), 0), line('gas T_m', zt, ti.map((i) => T.Tm[i]), 1, [5, 4])], w: 560, h: 280 }, 'Gas and radiation temperature');
+    figs = [['.rc-f1', f1], ['.rc-f2', f2], ['.rc-f3', f3], ['.rc-f4', f4]]; figs.forEach(([k, f]) => paint(q<HTMLCanvasElement>(k), f));
+    const step = Math.max(1, Math.floor(T.z.length / 800));
+    tab = csv([['z', 'x_e', 'x_e_Saha', 'x_e_Peebles_no_reionisation', 'T_matter_K', 'T_radiation_K', 'tau', 'visibility'], ...T.z.map((z, i) => [z, T.xe[i], T.xsaha[i], T.xeRec[i], T.Tm[i], T.Tr[i], T.tau[i], T.g[i]]).filter((_, i) => i % step === 0)]);
+    copyText = [`Cosmic recombination (Peebles three-level atom, F = ${p.fudge})`, `h=${p.h}, Om=${p.Om}, Ob=${p.Ob}, Tcmb=${p.Tcmb}, Yp=${p.Yp}, Neff=${p.Neff}, zre=${p.zre}`, ...rows.map((r) => `${r[0]}: ${r[1]}`)].join('\n');
+    report = [{ title: 'Recombination results', table: { head: ['Quantity', 'Value', 'Meaning'], rows, align: ['l', 'r', 'l'] }, figure: f1 }, { title: 'Visibility function', figure: f2 }, { title: 'Optical depth', figure: f3 }, { title: 'Temperatures', figure: f4 }];
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 250); };
+  q('.rc-pre').addEventListener('change', () => { setPreset(val('.rc-pre')); update(); });
+  root.addEventListener('input', later);
+  q('.rc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.rc-copy').textContent = 'Copied'; } catch { q('.rc-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.rc-copy').textContent = 'Copy result'; }, 1500); });
+  q('.rc-csv').addEventListener('click', () => save(new Blob([tab], { type: 'text/csv' }), 'recombination.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => figs.forEach(([k, f]) => paint(q<HTMLCanvasElement>(k), f)));
+  setPreset('planck'); update();
+  wireDownloads(q('.dl'), () => ({ title: 'Cosmic recombination', subtitle: copyText.split('\n')[1] ?? '', file: 'cosmic-recombination', sections: report }));
+</script>
+
+<style is:inline>
+  .rcb h3 { margin: 18px 0 8px; font-size: 15px; }
+  .rcb .rc-out a { color: var(--accent); }
+  .rcb .rc-facts td, .rcb .rc-facts th { text-align: left; padding: 5px 10px 5px 0; vertical-align: top; }
+  .rcb .rc-facts td:last-child { color: var(--muted); font-size: 13px; }
+  .rcb .ax-big { margin: 0 0 10px; font-size: clamp(18px, 4.5vw, 24px); }
+</style>
