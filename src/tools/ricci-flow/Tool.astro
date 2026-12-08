@@ -1,0 +1,312 @@
+---
+// #T1393 Ricci flow: curve-shortening flow, Ricci flow on a symmetric 2-sphere, and a 3D neck pinch.
+import '../../styles/astro.css';
+---
+<div class="ax rf">
+  <div class="ax-card">
+    <div class="ax-seg" role="group" aria-label="What to flow">
+      <button type="button" class="rf-m" data-m="curve" aria-pressed="true">Curve</button>
+      <button type="button" class="rf-m" data-m="sphere" aria-pressed="false">Surface</button>
+      <button type="button" class="rf-m" data-m="neck" aria-pressed="false">3D neck</button>
+    </div>
+    <div class="ax-row rf-top">
+      <label class="rf-exl">Example <select class="rf-ex"></select></label>
+    </div>
+    <p class="rf-eqn"></p>
+    <p class="rf-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row">
+      <button type="button" class="btn small rf-play">Pause</button>
+      <button type="button" class="btn secondary small rf-reset">Restart</button>
+      <label class="rf-sp">Speed <select class="rf-speed"><option value="0.25">×¼</option><option value="1" selected>×1</option><option value="4">×4</option></select></label>
+      <button type="button" class="btn secondary small rf-draw">Draw a curve</button>
+    </div>
+    <canvas class="rf-cv rf-main" role="img" aria-label="The shape as it flows"></canvas>
+    <p class="rf-cap ax-help"></p>
+    <canvas class="rf-cv rf-hist" role="img" aria-label="A measured quantity against time"></canvas>
+    <p class="rf-cap2 ax-help"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary rf-png">PNG</button>
+      <button type="button" class="btn secondary rf-copy">Copy result</button>
+    </div>
+  </div>
+
+  <div class="ax-card rf-inputs">
+    <h2>Settings</h2>
+    <div class="rf-in rf-in-curve">
+      <label><span>x(t) for t from 0 to 2π</span> <input class="rf-x" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label><span>y(t)</span> <input class="rf-y" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <div class="rf-in rf-in-sphere" hidden>
+      <label><span>Starting size at height u (u = −1 bottom pole, 1 top pole; 1 everywhere is a round sphere)</span> <input class="rf-b" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <div class="rf-in rf-in-neck" hidden>
+      <label><span>Starting radius φ(x) round the circle x from 0 to 2π</span> <input class="rf-p" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <p class="ax-err rf-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="rf-status"></p>
+    <dl class="ax-facts rf-facts"></dl>
+    <p class="rf-note"></p>
+    <p class="ax-help">To see the curvature behind these numbers on a surface, open the <a href="/science/curved-space-plotter/">curved-space plotter</a>; the heat equation is in the <a href="/science/pde-explorer/">PDE explorer</a>.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .rf-top { align-items: end; margin-top: 10px; }
+  .rf-exl { flex: 1 1 240px; max-width: 460px; }
+  .rf-eqn { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; margin: 10px 0 0; overflow-wrap: anywhere; }
+  .rf-why { margin: 10px 0 0; font-size: 15px; }
+  .rf-why:empty, .rf-note:empty, .rf-cap2:empty { display: none; }
+  .rf-cv { display: block; width: 100%; max-width: 620px; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .rf-main.drawing { touch-action: none; cursor: crosshair; }
+  .rf-hist { max-width: 520px; }
+  .rf-sp { display: flex; flex-direction: row !important; align-items: center; gap: 6px !important; }
+  .rf-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 14px; }
+  .rf-in[hidden] { display: none; }
+  .rf-in input { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .rf-status { margin: 0 0 10px; }
+  .rf-note { margin: 10px 0 0; font-size: 15px; }
+</style>
+
+<script>
+  import { Curve, paramCurve, rotationIndex, selfIntersects, signedArea, perimeter, curvatures, Sphere2, Necklace, closeStroke, type Pt } from '../../lib/sci/ricci-flow';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { VIRIDIS, DIVERGING, colour } from '../../lib/sci/pde-explorer';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+  import { parseEq, fillBox } from '../../lib/eq-param';
+
+  const root = document.querySelector('.rf') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.rf-main'), hv = $<HTMLCanvasElement>('.rf-hist');
+  type Mode = 'curve' | 'sphere' | 'neck';
+  type Ex = { name: string; m: Mode; a: string; b?: string; why: string; kind?: string };
+  const EXS: Ex[] = [
+    { name: 'Circle: shrinks to a round point', m: 'curve', a: 'cos(t)', b: 'sin(t)', why: 'A circle of radius r shrinks as r² = r₀² − 2t, so it vanishes at t = r₀²/2. Its area falls by exactly 2π per unit time.' },
+    { name: 'Ellipse: becomes round, then a point', m: 'curve', a: '2*cos(t)', b: 'sin(t)', why: 'Grayson (1987): a simple closed curve first becomes convex, then more and more like a circle, then shrinks to a point. The ratio L²/(4πA) (1 for a circle) falls toward 1 in the numbers below.' },
+    { name: 'Peanut with a thin waist', m: 'curve', a: '(2+cos(2*t))*cos(t)', b: '(1.2+0.3*cos(2*t))*sin(t)*0.8', why: 'The waist moves fastest toward the middle, but the curve never pinches itself: embedded curves stay embedded.' },
+    { name: 'Five-pointed star', m: 'curve', a: '(1.5+0.5*cos(5*t))*cos(t)', b: '(1.5+0.5*cos(5*t))*sin(t)', why: 'The sharp tips have the most curvature and move inward fastest. The star smooths into a circle long before it vanishes.' },
+    { name: 'Spiral-ish dent (non-convex)', m: 'curve', a: '(1.6-0.9*exp(-((t-3.1)^2)))*cos(t)', b: '(1.6-0.9*exp(-((t-3.1)^2)))*sin(t)', why: 'A deep dent smooths out first and the curve becomes convex, as the theorem says.' },
+    { name: 'Broken: figure eight forms a singularity', m: 'curve', a: 'sin(t+0.013)*1.6', b: 'sin(2*(t+0.013))*1.6', kind: 'eight', why: 'A figure eight turns through 0 in total, not 2π, so it can never become one round circle. Each lobe loses area at 2π per unit time, with opposite signs, so both lobes vanish together and the curvature at the crossing blows up. Grayson\'s theorem is only for curves that do not cross themselves.' },
+    { name: 'Broken: loop with a crossing (curl)', m: 'curve', a: '(1+1.1*cos(t))*cos(t)*1.2', b: '(1+1.1*cos(t))*sin(t)*1.2', kind: 'limacon', why: 'This curve has a small inner loop, so it crosses itself. It is not embedded, so the theorem does not apply; the inner loop shrinks to a point first (a singularity) while the outer loop carries on.' },
+    { name: 'Surface: round sphere', m: 'sphere', a: '1', why: 'On a round 2-sphere of radius ρ, the metric shrinks as ρ² = ρ₀² − 2t. The area falls by exactly 8π per unit time, so the sphere vanishes at t = A₀/(8π).' },
+    { name: 'Surface: dumbbell becomes round', m: 'sphere', a: '1-0.6*exp(-((u/0.35)^2))', why: 'In 2D a thin neck does not pinch off: Hamilton and Chow showed any 2-sphere becomes round as it shrinks. The negative curvature in the neck disappears first.' },
+    { name: 'Surface: egg (one end bigger)', m: 'sphere', a: '1+0.6*u', why: 'The bigger end has smaller curvature. The flow evens the curvature out until the surface is round.' },
+    { name: 'Surface: peanut with a bump', m: 'sphere', a: '1-0.35*exp(-((u/0.4)^2))+0.3*exp(-(((u-0.7)/0.15)^2))', why: 'Every bump is smoothed. Gauss–Bonnet says ∫K dA = 4π all the time, which the numbers below confirm.' },
+    { name: 'Broken: waist so thin the scheme crawls', m: 'sphere', a: '1-0.97*exp(-((u/0.2)^2))', kind: 'thin', why: 'The curvature at the waist is hugely negative, so the time step the explicit method may take is tiny (it must follow the smallest e^{2v}). The maths is fine; the simulation just takes many small steps until the neck opens.' },
+    { name: 'Broken: wiggly surface cannot be built in 3D', m: 'sphere', a: '1+0.7*cos(9*u)', kind: 'wiggle', why: 'Any conformal factor gives a legitimate curved surface, but not every one fits in ordinary 3D space. Where the profile would need a slope steeper than 1 the picture is flattened (shown in the numbers). The flow itself is still correct.' },
+    { name: '3D neck pinch: a dumbbell necklace', m: 'neck', a: '1+0.45*cos(x)', why: 'In 3D, unlike 2D, a neck can pinch off in finite time (Hamilton; Angenent and Knopf). Near the neck the shape becomes a cylinder shrinking as φ² = φ₀² − 2t, and the curvature there goes to infinity.' },
+    { name: '3D: two necks', m: 'neck', a: '1+0.55*cos(2*x)', why: 'Two necks pinch at the same time because the starting shape is symmetric.' },
+    { name: 'Broken: a perfect cylinder does not pinch', m: 'neck', a: '1', kind: 'cyl', why: 'With no neck every part shrinks at the same rate, φ² = 1 − 2t, and the whole thing vanishes at t = 1/2 at once. The singularity is global, not a neck pinch.' },
+    { name: 'Broken: radius touches zero already', m: 'neck', a: '1-cos(x)', kind: 'zero', why: 'A radius of 0 at the start means the shape is already pinched there. The tool lifts it to a tiny positive value and shows that the neck snaps immediately.' },
+  ];
+  for (const [i, e] of EXS.entries()) { const o = document.createElement('option'); o.value = String(i); o.textContent = e.name; $<HTMLSelectElement>('.rf-ex').appendChild(o); }
+
+  let mode: Mode = 'curve', playing = true, speed = 1, raf = 0, drawing = false, stroke: Pt[] = [], why = '', kind = '';
+  let curve: Curve | null = null, c0: Pt[] = [], A0 = 0, sphere: Sphere2 | null = null, sA0 = 0, neck: Necklace | null = null, nPhi0 = 1, hist: { t: number; v: number; w: number }[] = [], done = '', lastText = '', sK = '';
+  const errEl = $<HTMLElement>('.rf-err');
+
+  function fn(src: string, names: string[]) {
+    let node; try { node = parse(src); } catch (e) { throw new Error(e instanceof ExprError ? e.message : 'Could not read that formula'); }
+    for (const v of variables(node)) if (!names.includes(v)) throw new Error(`"${v}" is not a letter this box knows. Use ${names.map((n) => `"${n}"`).join(' and ')} and numbers.`);
+    return compile(node, names);
+  }
+  function fit(c: HTMLCanvasElement, ratio: number) {
+    const w = Math.max(240, Math.min(620, Math.round(c.getBoundingClientRect().width || 320))), h = Math.round(w * ratio), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    c.style.aspectRatio = `${w} / ${h}`; const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  }
+
+  function build() {
+    errEl.hidden = true; done = ''; hist = []; curve = null; sphere = null; neck = null;
+    try {
+      if (mode === 'curve') {
+        const fx = fn($<HTMLInputElement>('.rf-x').value, ['t']), fy = fn($<HTMLInputElement>('.rf-y').value, ['t']);
+        const P = paramCurve((t) => fx([t]), (t) => fy([t]), 400); if (P.some((p) => !isFinite(p[0] + p[1]))) throw new Error('The curve is not defined for every t between 0 and 2π.');
+        start(P);
+      } else if (mode === 'sphere') {
+        const f = fn($<HTMLInputElement>('.rf-b').value, ['u']); const probe = Array.from({ length: 41 }, (_, i) => f([-1 + i / 20]));
+        if (probe.some((v) => !isFinite(v) || v <= 0)) throw new Error('The starting size must be positive for every u from −1 to 1.');
+        sphere = new Sphere2(160, (u) => Math.log(f([u]))); sA0 = sphere.area(); push();
+      } else {
+        const f = fn($<HTMLInputElement>('.rf-p').value, ['x']); const probe = Array.from({ length: 61 }, (_, i) => f([(2 * Math.PI * i) / 60]));
+        if (probe.some((v) => !isFinite(v))) throw new Error('The radius is not defined for every x from 0 to 2π.');
+        if (probe.some((v) => v < 0)) throw new Error('The radius must not go below 0.');
+        neck = new Necklace(200, (x) => f([x])); nPhi0 = neck.neck(); push();
+      }
+    } catch (e) { errEl.textContent = (e as Error).message; errEl.hidden = false; }
+    draw();
+  }
+  function start(P: Pt[]) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    if (!(x1 - x0 > 1e-6 && y1 - y0 > 1e-6)) throw new Error('That curve is a point or a line. Give it some area.');
+    curve = new Curve(P, 200); c0 = curve.P.map((p) => [p[0], p[1]] as Pt); A0 = Math.abs(signedArea(curve.P)); push();
+  }
+  function push() {
+    if (curve) hist.push({ t: curve.t, v: Math.abs(signedArea(curve.P)) / (A0 || 1), w: 0 });
+    else if (sphere) hist.push({ t: sphere.t, v: sphere.area() / sA0, w: 0 });
+    else if (neck) hist.push({ t: neck.t, v: neck.neck(), w: neck.widest() });
+  }
+
+  
+  function frame() {
+    raf = 0; if (!playing) return;
+    try {
+      if (curve) {
+        const emb = !selfIntersects(curve.P); const P0 = perimeter(curve.P), A = Math.abs(signedArea(curve.P));
+        const fin = emb ? A < 2e-3 * A0 : P0 < 0.06 * perimeter(c0) || Math.max(...Array.from(curvatures(curve.P)).map(Math.abs)) > 150;
+        if (fin) { done = emb ? 'It has shrunk to a point.' : 'The curvature has blown up: a singularity.'; playing = false; $<HTMLElement>('.rf-play').textContent = 'Play'; }
+        else { const h = (emb ? Math.max(A, 1e-3) / A0 : 1); const dt = Math.max(1e-4, 0.004 * speed * Math.min(1, h + 0.3)); curve.advance(dt, 400); push(); }
+      } else if (sphere) {
+        const T = sphere.extinctionTime();
+        if (sphere.area() < 0.01 * sA0) { done = 'It has shrunk to a point (round, as the theorem says).'; playing = false; $<HTMLElement>('.rf-play').textContent = 'Play'; }
+        else { const dt = (T / 220) * speed; sphere.advance(dt, 4000); push(); }
+      } else if (neck) {
+        if (neck.neck() <= 0.03) { done = `The neck has pinched: its radius is below 0.03 at t = ${sig(neck.t, 4)}.`; playing = false; $<HTMLElement>('.rf-play').textContent = 'Play'; }
+        else { const dt = Math.max(2e-4, (nPhi0 * nPhi0 / 2 / 160) * speed * Math.max(0.2, neck.neck() ** 2 / (nPhi0 * nPhi0))); neck.advance(dt, 0.03, 600); push(); }
+      }
+    } catch { done = 'The numbers overflowed.'; playing = false; }
+    draw(); if (playing) raf = requestAnimationFrame(frame);
+  }
+  const kick = () => { if (!raf && playing) raf = requestAnimationFrame(frame); };
+
+  function frameCurve(pal: ReturnType<typeof pagePalette>) {
+    const { ctx, w, h } = fit(cv, 1); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of c0.length ? c0 : stroke) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    if (!isFinite(x0)) { x0 = -2; x1 = 2; y0 = -2; y1 = 2; }
+    const ext = Math.max(x1 - x0, y1 - y0, 1e-6) * 1.25, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, S = w / ext;
+    view = { cx, cy, S, w };
+    const X = (p: Pt): [number, number] => [w / 2 + (p[0] - cx) * S, h / 2 - (p[1] - cy) * S];
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, h / 2 + cy * S); ctx.lineTo(w, h / 2 + cy * S); ctx.moveTo(w / 2 - cx * S, 0); ctx.lineTo(w / 2 - cx * S, h); ctx.stroke();
+    const path = (P: Pt[]) => { ctx.beginPath(); P.forEach((p, i) => { const q = X(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); };
+    if (drawing || (!curve && stroke.length)) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.5; ctx.beginPath(); stroke.forEach((p, i) => { const q = X(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Draw a closed shape with your finger or mouse', 10, 20); return; }
+    if (!curve) return;
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; path(c0); ctx.stroke(); ctx.setLineDash([]);
+    const k = curvatures(curve.P); const sgn = rotationIndex(curve.P) < 0 ? -1 : 1; let lo = Infinity, hi = -Infinity; for (const v of k) { lo = Math.min(lo, v * sgn); hi = Math.max(hi, v * sgn); }
+    const kc = Math.max(1, Math.min(hi, 40)); const P = curve.P, n = P.length; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    for (let i = 0; i < n; i++) { const a = X(P[i]), b = X(P[(i + 1) % n]), c = colour(VIRIDIS, Math.max(0, k[i] * sgn), 0, kc); ctx.strokeStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`t = ${sig(curve.t, 4)}`, 8, 8);
+    $<HTMLElement>('.rf-cap').textContent = 'Dashed: the start. Colour: curvature (dark = flat, yellow = sharply bent, capped at 40). Each point moves inward at a speed equal to its curvature.';
+  }
+  let view = { cx: 0, cy: 0, S: 100, w: 300 };
+
+  function frameSphere(pal: ReturnType<typeof pagePalette>) {
+    const s = sphere!; const { ctx, w, h } = fit(cv, 0.8); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const pr = s.profile(); const N = s.N; sK = ''; let kmin = Infinity, kmax = -Infinity; for (const v of pr.K) { kmin = Math.min(kmin, v); kmax = Math.max(kmax, v); }
+    const zt = pr.z[N], rmax = Math.max(...pr.r); const sc = Math.min((w * 0.84) / (2 * rmax), (h * 0.8) / Math.max(zt, 1e-9)), cxp = w / 2, top = (h - zt * sc) / 2;
+    // K colour scale: symmetric about 0 when there are negative values, clipped at the 5th and 95th percentile
+    const sorted = Array.from(pr.K).sort((a, b) => a - b); const p5 = sorted[Math.floor(0.05 * N)], p95 = sorted[Math.floor(0.95 * N)];
+    const neg = p5 < 0; const lo = neg ? -Math.max(Math.abs(p5), 1e-9) : Math.min(p5, p95), hi = neg ? Math.max(Math.abs(p5), p95) : Math.max(p95, lo + 1e-9);
+    const map = neg ? DIVERGING : VIRIDIS;
+    for (let j = 0; j < N; j++) { const c = colour(map, pr.K[j], neg ? -Math.max(Math.abs(p5), p95) : lo, neg ? Math.max(Math.abs(p5), p95) : hi); ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6;
+      const y0 = top + pr.z[j] * sc, y1 = top + pr.z[j + 1] * sc; ctx.beginPath(); ctx.moveTo(cxp - pr.r[j] * sc, y0); ctx.lineTo(cxp + pr.r[j] * sc, y0); ctx.lineTo(cxp + pr.r[j + 1] * sc, y1); ctx.lineTo(cxp - pr.r[j + 1] * sc, y1); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.beginPath(); for (let j = 0; j <= N; j++) { const y = top + pr.z[j] * sc; j ? ctx.lineTo(cxp + pr.r[j] * sc, y) : ctx.moveTo(cxp + pr.r[j] * sc, y); } for (let j = N; j >= 0; j--) ctx.lineTo(cxp - pr.r[j] * sc, top + pr.z[j] * sc); ctx.closePath(); ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = pal.line; for (let j = 4; j < N; j += 16) { const y = top + pr.z[j] * sc, rr = pr.r[j] * sc; ctx.beginPath(); ctx.ellipse(cxp, y, rr, rr * 0.22, 0, 0, Math.PI); ctx.stroke(); }
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`t = ${sig(s.t, 4)}`, 8, 8);
+    ctx.textAlign = 'right'; ctx.fillText(`K: ${sig(lo, 2)} to ${sig(hi, 2)}`, w - 8, 8);
+    sK = pr.clipped ? 'This shape is too bumpy to sit in ordinary 3D space: where the profile would need a slope above 1 the drawing is flattened. The numbers are still right.' : '';
+    $<HTMLElement>('.rf-cap').textContent = `A surface of revolution with the same geometry. Colour is Gaussian curvature K${neg ? ' (blue negative, orange positive, white zero)' : ''}.`;
+  }
+
+  function frameNeck(pal: ReturnType<typeof pagePalette>) {
+    const s = neck!; const { ctx, w, h } = fit(cv, 0.7); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const M = s.M, arc = s.arc(), L = arc[M], R = s.scalar(); const rmax = Math.max(1.5, s.widest() * 1.05, nPhi0 * 1.05); const mx = 10, sx = (w - 2 * mx) / L, sy = (h * 0.42) / rmax, cy = h / 2;
+    let rs = []; for (const v of R) rs.push(v); rs.sort((a, b) => a - b); const rmin = rs[Math.floor(0.05 * M)] ?? 0, rmaxv = Math.min(rs[Math.floor(0.97 * M)] ?? 1, 60 * Math.max(1, rmin));
+    for (let j = 0; j < M; j++) { const c = colour(VIRIDIS, Math.log10(Math.max(0.1, R[j])), Math.log10(Math.max(0.1, rmin)), Math.log10(Math.max(rmaxv, rmin * 1.01 + 1))); ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6; const j1 = (j + 1) % M; const x0 = mx + arc[j] * sx, x1 = mx + arc[j + 1] * sx; ctx.beginPath(); ctx.moveTo(x0, cy - s.phi[j] * sy); ctx.lineTo(x1, cy - s.phi[j1] * sy); ctx.lineTo(x1, cy + s.phi[j1] * sy); ctx.lineTo(x0, cy + s.phi[j] * sy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; for (const sg of [-1, 1]) { ctx.beginPath(); for (let j = 0; j < M; j++) { const x = mx + arc[j] * sx, y = cy - sg * s.phi[j] * sy; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(mx, cy); ctx.lineTo(w - mx, cy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`t = ${sig(s.t, 4)}`, 8, 8);
+    $<HTMLElement>('.rf-cap').textContent = 'Side view of a 3D shape: at every position along the circle the cross-section is a sphere of radius φ (the picture shows the width 2φ). Colour: scalar curvature on a log scale (bright = large). The circle x wraps around, so the left and right ends join.';
+  }
+
+  function histPlot(pal: ReturnType<typeof pagePalette>) {
+    const { ctx, w, h } = fit(hv, 0.4); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const cap = $<HTMLElement>('.rf-cap2');
+    if (hist.length < 2) { cap.textContent = ''; return; }
+    const m = { l: 44, r: 8, t: 8, b: 20 }, pw = w - m.l - m.r, ph = h - m.t - m.b, tm = hist[hist.length - 1].t || 1;
+    let hi = Math.max(...hist.map((p) => Math.max(p.v, p.w))); if (mode !== 'neck') hi = Math.max(hi, 1); const lo = 0;
+    const X = (t: number) => m.l + (t / tm) * pw, Y = (v: number) => m.t + (1 - (v - lo) / (hi - lo || 1)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const ts = niceTicks(lo, hi, 4), st = ts.length > 1 ? ts[1] - ts[0] : 1; for (const v of ts) { const y = Y(v); ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(w - m.r, y); ctx.stroke(); ctx.fillText(tickLabel(v, st), m.l - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('time', m.l + pw / 2, h - 14);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((p, i) => { i ? ctx.lineTo(X(p.t), Y(p.v)) : ctx.moveTo(X(p.t), Y(p.v)); }); ctx.stroke();
+    if (mode === 'neck') { ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 3]); ctx.beginPath(); let first = true; for (let i = 0; i <= 60; i++) { const t = (tm * i) / 60, v2 = nPhi0 * nPhi0 - 2 * t; if (v2 < 0) break; const x = X(t), y = Y(Math.sqrt(v2)); first ? ctx.moveTo(x, y) : ctx.lineTo(x, y); first = false; } ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle = pal.accent2; ctx.beginPath(); hist.forEach((p, i) => { i ? ctx.lineTo(X(p.t), Y(p.w)) : ctx.moveTo(X(p.t), Y(p.w)); }); ctx.stroke(); }
+    cap.textContent = mode === 'curve' ? 'Area left (as a fraction of the start) against time. For a simple curve it is a straight line falling at 2π per unit time.' : mode === 'sphere' ? 'Area left (as a fraction of the start) against time: a straight line falling by 8π per unit time.' : 'Blue: the neck radius. Orange: the widest radius. Dashed: a cylinder of the starting neck radius, √(φ₀² − 2t).';
+  }
+
+  function numbers() {
+    const f = $<HTMLElement>('.rf-facts'), st = $<HTMLElement>('.rf-status'), note = $<HTMLElement>('.rf-note'); const row = (k: string, v: string, s = '') => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`; let h = '', s = '', n = '';
+    if (curve) {
+      const A = signedArea(curve.P), Ab = Math.abs(A), L = perimeter(curve.P), emb = !selfIntersects(curve.P), idx = rotationIndex(curve.P), kk = curvatures(curve.P);
+      h += row('Time', sig(curve.t, 4)) + row('Area', sig(Ab, 4), 'start ' + sig(A0, 4)) + row('Area lost / time', curve.t > 1e-3 ? sig((A0 - Ab) / curve.t, 4) : '-', emb ? 'should be 2π = 6.283' : 'only valid for curves that do not cross');
+      h += row('Length', sig(L, 4)) + row('L² / (4π A)', Ab > 1e-9 ? sig(L * L / (4 * Math.PI * Ab), 4) : '-', '1 for a circle') + row('Largest curvature', sig(Math.max(...Array.from(kk).map(Math.abs)), 3)) + row('Turning number', String(idx), emb ? 'embedded: no crossings' : 'the curve crosses itself') + row('Disappears at about', sig(curve.t + (emb ? Ab / (2 * Math.PI) : 0), 4), emb ? 't + A / 2π' : 'no simple formula here');
+      s = emb ? '<span class="ax-pill good">Embedded</span> Grayson: it becomes convex, then round, then shrinks to a point.' : '<span class="ax-pill bad">Crosses itself</span> Grayson\'s theorem does not cover this: expect a singularity before it vanishes.';
+      if (done) s += ' ' + done; if (kind === 'eight' || idx === 0) n = 'Total turning is 0, not 2π, so this curve can never end as one round circle.';
+    } else if (sphere) {
+      const K = sphere.curvature(), pr = { min: Math.min(...K), max: Math.max(...K) }, A = sphere.area();
+      h += row('Time', sig(sphere.t, 4)) + row('Area', sig(A, 5), 'start ' + sig(sA0, 5)) + row('Area lost / time', sphere.t > 1e-6 ? sig((sA0 - A) / sphere.t, 5) : '-', '8π = 25.13') + row('∫K dA', sig(sphere.gaussBonnet(), 5), '4π = 12.566 (Gauss–Bonnet)') + row('Smallest K', sig(pr.min, 3)) + row('Largest K', sig(pr.max, 3)) + row('Vanishes at', sig(sphere.extinctionTime(), 4), 'A / (8π) from now');
+      s = pr.min < 0 ? '<span class="ax-pill warn">Negative curvature</span> The neck is saddle-shaped. Watch it vanish.' : '<span class="ax-pill good">Curvature positive</span> The flow evens K out, so the surface gets rounder.'; if (done) s += ' ' + done; n = sK;
+      if (kind === 'thin') n = (n ? n + ' ' : '') + 'Thin waist: the safe time step is tiny, so it may take a moment to open.';
+    } else if (neck) {
+      const R = neck.scalar(); const Rm = Math.max(...R);
+      h += row('Time', sig(neck.t, 4)) + row('Neck radius', sig(neck.neck(), 4), 'start ' + sig(nPhi0, 4)) + row('Widest radius', sig(neck.widest(), 4)) + row('Cylinder prediction', sig(Math.sqrt(Math.max(0, nPhi0 * nPhi0 - 2 * neck.t)), 4), 'neck can not close faster than this') + row('Largest scalar curvature', sig(Rm, 3), 'a cylinder of radius φ has 2/φ²');
+      s = neck.neck() <= 0.03 ? '<span class="ax-pill bad">Pinched</span> The neck has closed up: the curvature is huge and the flow cannot go on.' : '<span class="ax-pill warn">Neck narrowing</span> The thin part shrinks while the wide parts barely move.'; if (done) s += ' ' + done;
+    }
+    f.innerHTML = h; st.innerHTML = s; note.textContent = n; lastText = [...f.querySelectorAll('div')].map((d) => d.textContent).join('; ');
+  }
+  function draw() {
+    const pal = pagePalette();
+    if (mode === 'curve') frameCurve(pal); else if (mode === 'sphere' && sphere) frameSphere(pal); else if (mode === 'neck' && neck) frameNeck(pal); else { const { ctx, w, h } = fit(cv, 1); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); }
+    histPlot(pal); numbers();
+  }
+
+  function setMode(m: Mode) {
+    mode = m; for (const b of root.querySelectorAll<HTMLElement>('.rf-m')) b.setAttribute('aria-pressed', String(b.dataset.m === m));
+    for (const k of ['curve', 'sphere', 'neck']) $<HTMLElement>('.rf-in-' + k).hidden = k !== m;
+    $<HTMLElement>('.rf-draw').hidden = m !== 'curve';
+    const sel = $<HTMLSelectElement>('.rf-ex'); sel.innerHTML = ''; for (const [i, e] of EXS.entries()) if (e.m === m) { const o = document.createElement('option'); o.value = String(i); o.textContent = e.name; sel.appendChild(o); }
+    $<HTMLElement>('.rf-eqn').textContent = m === 'curve' ? 'Curve-shortening flow: X_t = κN (each point moves inward at speed equal to the curvature).' : m === 'sphere' ? 'Ricci flow on a surface: ∂g/∂t = −2K g, with g = e^{2v} × (round sphere), so v_t = e^{−2v}(Δv − 1).' : 'Ricci flow of a warped 3D shape: φ_t = φ_ss − (1 − φ_s²)/φ and ψ_t = 2 (φ_ss/φ) ψ.';
+    load(+sel.value);
+  }
+  function load(i: number) {
+    const e = EXS[i]; if (!e) return; why = e.why; kind = e.kind || ''; $<HTMLElement>('.rf-why').textContent = why; stroke = []; drawing = false; cv.classList.remove('drawing');
+    if (e.m === 'curve') { $<HTMLInputElement>('.rf-x').value = e.a; $<HTMLInputElement>('.rf-y').value = e.b!; } else if (e.m === 'sphere') $<HTMLInputElement>('.rf-b').value = e.a; else $<HTMLInputElement>('.rf-p').value = e.a;
+    $<HTMLSelectElement>('.rf-ex').value = String(i); restart();
+  }
+  function restart() { build(); playing = !errEl.hidden ? false : true; $<HTMLElement>('.rf-play').textContent = playing ? 'Pause' : 'Play'; cancelAnimationFrame(raf); raf = 0; kick(); }
+  root.querySelectorAll<HTMLElement>('.rf-m').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  $<HTMLSelectElement>('.rf-ex').addEventListener('change', (e) => load(+(e.target as HTMLSelectElement).value));
+  $<HTMLElement>('.rf-play').addEventListener('click', (e) => { playing = !playing; (e.target as HTMLElement).textContent = playing ? 'Pause' : 'Play'; if (playing) { if (done) { restart(); } else kick(); } });
+  $<HTMLElement>('.rf-reset').addEventListener('click', restart);
+  $<HTMLSelectElement>('.rf-speed').addEventListener('change', (e) => { speed = +(e.target as HTMLSelectElement).value; });
+  let tmr = 0; for (const c of ['.rf-x', '.rf-y', '.rf-b', '.rf-p']) $<HTMLInputElement>(c).addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(restart, 300); });
+  // drawing a curve
+  $<HTMLElement>('.rf-draw').addEventListener('click', () => { drawing = true; stroke = []; c0 = []; curve = null; hist = []; cv.classList.add('drawing'); playing = false; $<HTMLElement>('.rf-play').textContent = 'Play'; draw(); });
+  const toWorld = (e: PointerEvent): Pt => { const r = cv.getBoundingClientRect(); const k = view.w / r.width; return [view.cx + ((e.clientX - r.left) * k - view.w / 2) / view.S, view.cy - ((e.clientY - r.top) * k - view.w / 2) / view.S]; };
+  let down = false;
+  cv.addEventListener('pointerdown', (e) => { if (!drawing) return; down = true; stroke = [toWorld(e)]; c0 = []; view = { cx: 0, cy: 0, S: view.w / 5, w: view.w }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => { if (!drawing || !down) return; stroke.push(toWorld(e)); draw(); });
+  cv.addEventListener('pointerup', () => {
+    if (!drawing || !down) return; down = false; drawing = false; cv.classList.remove('drawing');
+    let L = 0; for (let i = 1; i < stroke.length; i++) L += Math.hypot(stroke[i][0] - stroke[i - 1][0], stroke[i][1] - stroke[i - 1][1]);
+    if (stroke.length < 8 || L < 0.5) { errEl.textContent = 'Draw a bigger closed shape: press, drag round, and let go.'; errEl.hidden = false; stroke = []; draw(); return; }
+    errEl.hidden = true; why = 'Your own curve. The flow closes it up (last point joined to the first) and smooths it.'; kind = ''; $<HTMLElement>('.rf-why').textContent = why;
+    try { const P = closeStroke(stroke, 160); const sm = P.map((p, i) => { const a = P[(i + 159) % 160], b = P[(i + 1) % 160]; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4] as Pt; }); hist = []; done = ''; start(sm); playing = true; $<HTMLElement>('.rf-play').textContent = 'Pause'; kick(); } catch (er) { errEl.textContent = (er as Error).message; errEl.hidden = false; }
+    draw();
+  });
+  window.addEventListener('resize', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  $<HTMLElement>('.rf-png').addEventListener('click', () => { const pal = pagePalette(); const parts = [cv, hv]; const W = Math.max(cv.width, hv.width); const c = document.createElement('canvas'); c.width = W; c.height = cv.height + hv.height + 70; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(`Ricci flow (${mode}), t = ${sig(curve?.t ?? sphere?.t ?? neck?.t ?? 0, 4)}`, 10, 10); let y = 40; for (const p of parts) { x.drawImage(p, 0, y); y += p.height; } x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Ricci flow', 10, c.height - 24); c.toBlob((b) => b && save(b, 'ricci-flow.png', 'image/png')); });
+  $<HTMLElement>('.rf-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText('Ricci flow: ' + lastText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+
+  setMode('curve');
+  { const q = parseEq(location.search, 1)[0]; if (q) fillBox($<HTMLInputElement>('.rf-x'), q); }
+  (window as any).__rf = { get curve() { return curve; }, get sphere() { return sphere; }, get neck() { return neck; }, get mode() { return mode; }, get done() { return done; } };
+</script>
