@@ -1,0 +1,145 @@
+---
+// #T1867 Drain pipe slope. Maths in src/lib/everyday/drain-pipe-slope.ts (also used by the test and the blog chart).
+import { RUN_UNITS, DROP_UNITS, SIZES, REGIONS } from '../../lib/everyday/drain-pipe-slope';
+---
+<div class="tool-ui dp">
+  <section class="panel">
+    <h3>What do you want to find?</h3>
+    <div class="dp-row">
+      <label>I want to know
+        <select data-k="mode"><option value="fall">How far to drop over my run</option><option value="slope">The slope I have from a drop</option></select>
+      </label>
+      <label>Pipe size (nominal)
+        <select data-k="size">{SIZES.map((s) => <option value={s.in} selected={s.in === 3}>{s.in} in ({s.mm} mm)</option>)}</select>
+      </label>
+      <label>Plumbing code
+        <select data-k="region">{REGIONS.map((r) => <option value={r.id}>{r.name}</option>)}</select>
+      </label>
+    </div>
+    <div class="dp-row dp-in">
+      <label>Run length (horizontal)
+        <span class="dp-pair"><input data-k="run" inputmode="decimal" value="20" /><select data-k="runu" aria-label="Run unit">{Object.entries(RUN_UNITS).map(([id, u]) => <option value={id}>{u.name}</option>)}</select></span>
+      </label>
+      <label class="dp-fall">Slope you plan
+        <span class="dp-pair"><input data-k="sl" inputmode="decimal" value="0.25" /><select data-k="slk" aria-label="Slope unit"><option value="inft">in per foot</option><option value="pct">percent (%)</option><option value="ratio">1 in ...</option></select></span>
+      </label>
+      <label class="dp-slope" hidden>Drop you measured
+        <span class="dp-pair"><input data-k="drop" inputmode="decimal" value="3" /><select data-k="dropu" aria-label="Drop unit">{Object.entries(DROP_UNITS).map(([id, u]) => <option value={id}>{u.name}</option>)}</select></span>
+      </label>
+    </div>
+    <label class="dp-chk"><input type="checkbox" data-k="relaxed" /> UPC: allow the lower slope for 4 in and larger pipe (where the quarter-inch slope is impractical)</label>
+  </section>
+  <section class="panel dp-res" aria-live="polite">
+    <p class="dp-big dp-main"></p>
+    <p class="dp-sub dp-sub1"></p>
+    <p class="dp-work dp-steps"></p>
+    <p class="dp-verdict"></p>
+    <p class="dp-say"></p>
+  </section>
+  <section class="panel">
+    <h3>Minimum slope by pipe size</h3>
+    <p class="dp-work dp-rnote"></p>
+    <table class="dp-tbl"><thead><tr><th>Pipe</th><th>In per ft</th><th>Percent</th><th>Fall per 10 ft</th></tr></thead><tbody></tbody></table>
+  </section>
+  <div class="dp-btns"><button type="button" class="dp-copy">Copy result</button> <button type="button" class="dp-reset">Reset</button></div>
+  <p class="dp-fine">Minimum slopes are from the model plumbing codes (IPC 704.1, UPC 708.1) and the Canadian National Plumbing Code as commonly published, NOT re-opened on 2026-12-08. Local rules differ and codes are updated: check the official source and ask your building or plumbing authority. Vent pipes, fixture traps and pumped systems have other rules. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dp .panel { padding: 16px; }
+  .dp h3 { font-size: 16px; margin: 0 0 10px; }
+  .dp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .dp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dp input:not([type=checkbox]), .dp select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dp input:focus, .dp select:focus { border-color: var(--accent); outline: none; }
+  .dp [hidden] { display: none; }
+  .dp-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .dp-chk { display: flex !important; gap: 8px; align-items: center; margin-top: 4px; }
+  .dp-chk input { width: 20px; height: 20px; }
+  .dp-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .dp-big { font-size: 24px; font-weight: 700; }
+  .dp-sub { font-size: 17px; font-weight: 600; }
+  .dp-verdict { font-weight: 700; }
+  .dp-verdict.ok { color: var(--good, #146c34); }
+  .dp-verdict.bad { color: var(--warn, #8a5300); }
+  .dp-work, .dp-say, .dp-fine { color: var(--muted); font-size: 13px; }
+  .dp-fine { margin: 0; }
+  .dp-tbl { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .dp-tbl th, .dp-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+  .dp-tbl th:first-child, .dp-tbl td:first-child { text-align: left; }
+  .dp-tbl tr.now { font-weight: 700; background: var(--surface); }
+  .dp button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { RUN_UNITS, DROP_UNITS, SIZES, REGIONS, minSlope, toFraction, describe, dropOver, slopeFrom, inchesText, type Region, type SlopeKind } from '../../lib/everyday/drain-pipe-slope';
+  const root = document.querySelector('.dp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const clear = (m: string) => { for (const c of ['dp-main', 'dp-sub1', 'dp-steps', 'dp-verdict']) { out(c).textContent = ''; } out('dp-verdict').className = 'dp-verdict'; out('dp-say').textContent = m; last = ''; };
+  const table = (reg: Region, size: number) => {
+    const relaxed = el('relaxed').checked;
+    out('dp-rnote').textContent = REGIONS.find((r) => r.id === reg)!.note;
+    (root.querySelector('.dp-tbl tbody') as HTMLElement).innerHTML = SIZES.map((s) => {
+      const f = minSlope(reg, s.in, relaxed), d = describe(f);
+      return `<tr class="${s.in === size ? 'now' : ''}"><td>${s.in} in (${s.mm} mm)</td><td>${inchesText(d.inFt, 16)} (${n(d.inFt, 3)})</td><td>${n(d.pct)}%</td><td>${n(f * 10 * 12, 2)} in (${n(f * 3048, 0)} mm)</td></tr>`;
+    }).join('');
+  };
+  const calc = () => {
+    const mode = el('mode').value, reg = el('region').value as Region, size = +el('size').value;
+    (root.querySelector('.dp-fall') as HTMLElement).hidden = mode !== 'fall';
+    (root.querySelector('.dp-slope') as HTMLElement).hidden = mode !== 'slope';
+    const min = minSlope(reg, size, el('relaxed').checked);
+    table(reg, size);
+    const run = num(el('run').value);
+    if (!(run > 0)) return clear('Type the run length as a number more than 0.');
+    const runM = run * RUN_UNITS[el('runu').value].m;
+    if (runM > 100000) return clear('That run is very long; check the unit.');
+    const mn = describe(min), pipe = `${size} in`;
+    let frac: number;
+    if (mode === 'fall') {
+      const f = toFraction(el('slk').value as SlopeKind, num(el('sl').value));
+      if (f === null) return clear('Type the slope as a number more than 0.');
+      frac = f;
+      const dm = dropOver(runM, f), dIn = dm / 0.0254;
+      out('dp-main').textContent = `Drop ${inchesText(dIn)} in (${n(dm * 1000, 0)} mm) over ${n(run)} ${el('runu').value}`;
+      const d = describe(f);
+      out('dp-sub1').textContent = `Slope ${n(d.inFt, 3)} in per ft = ${n(d.pct)}% = 1 in ${n(d.oneIn, 1)}`;
+      out('dp-steps').textContent = `Working: run ${n(runM, 3)} m × slope ${n(f, 5)} = ${n(dm, 4)} m, which is ${n(dIn, 3)} in.`;
+    } else {
+      const dv = num(el('drop').value);
+      const f = slopeFrom(dv * DROP_UNITS[el('dropu').value].m, runM);
+      if (f === null) return clear('Type the drop as a number more than 0.');
+      frac = f;
+      const d = describe(f);
+      out('dp-main').textContent = `Slope ${n(d.inFt, 3)} in per ft = ${n(d.pct)}%`;
+      out('dp-sub1').textContent = `That is 1 in ${n(d.oneIn, 1)}, or ${n(d.deg, 2)} degrees`;
+      out('dp-steps').textContent = `Working: drop ${n(dv * DROP_UNITS[el('dropu').value].m * 1000, 1)} mm ÷ run ${n(runM * 1000, 0)} mm = ${n(f, 5)}.`;
+    }
+    const ok = frac >= min - 1e-9, needIn = (runM * min) / 0.0254;
+    const v = out('dp-verdict');
+    v.className = 'dp-verdict ' + (ok ? 'ok' : 'bad');
+    v.textContent = ok
+      ? `Meets the minimum for ${pipe} pipe (${inchesText(mn.inFt, 16)} in per ft, ${n(mn.pct)}%).`
+      : `Too flat for ${pipe} pipe: the minimum is ${inchesText(mn.inFt, 16)} in per ft (${n(mn.pct)}%), a drop of at least ${inchesText(needIn)} in over this run.`;
+    out('dp-say').textContent = frac > 0.0833 * 4 ? 'This is a very steep run; check the numbers and the units.' : 'Slopes are for horizontal drain pipes. Keep the fall even, with no dips, and check the official source for your area.';
+    last = `Drain slope for ${pipe} pipe: ${out('dp-main').textContent}. ${v.textContent}`;
+  };
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.dp-reset') as HTMLElement).addEventListener('click', () => {
+    const d: Record<string, string> = { mode: 'fall', size: '3', region: 'ipc', run: '20', runu: 'ft', sl: '0.25', slk: 'inft', drop: '3', dropu: 'in' };
+    for (const k in d) el(k).value = d[k]; el('relaxed').checked = false; calc();
+  });
+  const copyBtn = root.querySelector('.dp-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  calc();
+</script>
