@@ -2985,3 +2985,75 @@ return {
   ],
 };
 })();
+
+// ---- sf-street-photography ----
+export const sf_street_photography = (() => {
+// LSAT RC passage (humanities, structure and function): candid street photographs and the claim that they are honest. Original, written for fibub.
+const it = rc('p3311');
+return {
+  group: 'p3311',
+  passage: { title: 'Passage: the honest snapshot and the stranger in the frame', passage: `<p>For the first decades of photography, a portrait required a sitter to hold still for many seconds, usually with the head braced and the face composed. The results look stiff to modern eyes, and they were: no one could photograph a person in the middle of a laugh or a quarrel. That changed in the early twentieth century, when small cameras and faster film allowed photographers to work in the street, unseen and in a fraction of a second. A new kind of picture appeared, of strangers caught in the course of ordinary lives, and the word “candid” soon became a compliment. With it came a claim that has outlasted the first admirers of the form: the unposed picture is the honest one. Some of its admirers also saw the form as a kind of respect for ordinary life.</p>
+<p>The claim has a plain appeal. A person who poses decides how to look, and the picture records a decision. A person who does not know she is being photographed seems to have no such control, and the photograph seems to show how she really was. Photographers of the early period often wrote as though their art were mostly a matter of being in the right place and ready, so that the moment would present itself and the shutter would simply record it.</p>
+<p>The claim does not survive a look at how the pictures were made. A street photographer may take dozens of frames to get one he likes, and choose the one in which a gesture is clearest or a shadow falls well. He decides where to stand, when to press the shutter and what to leave outside the edge, and he later discards nearly everything. The stranger in the frame did not choose how to look, but the photographer chose almost everything else. A candid picture is therefore no less shaped than a posed one; the shaping has only passed from the sitter to the photographer.</p>
+<p>This does not make the form dishonest. It makes it a different kind of record. A street photograph is best read as the meeting of a stranger’s unguarded moment and a photographer’s way of seeing, and it tells us at least as much about the second as about the first. It also raises a question that the posed portrait did not, namely what the photographer owes to a person who never agreed to take part. The best practitioners have answered it in different ways, but none of them could pretend that the question did not arise.</p>` },
+  items: [
+    it('lsat-rcs-31001', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A development in technology is described, a claim that came with it is stated and then criticised, and a revised understanding is offered.', 'A technique is described and then compared with several others in turn.', 'A series of famous photographs is discussed in chronological order.', 'A theory is proposed and then supported by laboratory experiments.', 'An argument is stated and then repeated in stronger terms.'],
+      '<p>Paragraph 1 describes the technology and the claim; paragraph 2 states the claim’s appeal; paragraph 3 criticises it; paragraph 4 offers a different reading. {A}.</p>'),
+    it('lsat-rcs-31002', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['explain why the claim that unposed photographs are honest seems plausible', 'refute the claim that unposed photographs are honest', 'describe the technology of early cameras', 'present the author’s conclusion', 'give examples of famous street photographs'],
+      '<p>The second paragraph begins “The claim has a plain appeal” and gives the reasoning behind it. The refutation comes in the third paragraph. {A}.</p>'),
+    it('lsat-rcs-31003', 3, 'function', 'The author mentions that a sitter in early photography had to hold still “for many seconds” primarily in order to',
+      ['show the technical limit that small cameras and faster film later removed', 'argue that early portraits were more honest than later ones', 'criticise sitters for being stiff', 'explain why street photographs are popular', 'suggest that photography has not changed'],
+      '<p>The detail sets up the change described in the next sentences: small cameras and faster film allowed photographers to work in the street. {A}.</p>'),
+    it('lsat-rcs-31004', 3, 'function', 'The author’s statement that a photographer “later discards nearly everything” serves primarily to',
+      ['support the point that a candid picture is the product of many choices', 'show that street photographers waste film', 'argue that posed portraits are better', 'suggest that photographers are dishonest', 'explain how small cameras work'],
+      '<p>The sentence belongs to the list of the photographer’s choices: where to stand, when to press, what to leave out, and what to discard. {A}.</p>'),
+    it('lsat-rcs-31005', 4, 'function', 'The third paragraph’s sentence “The stranger in the frame did not choose how to look, but the photographer chose almost everything else” serves primarily to',
+      ['restate the claim in paragraph two in a way that shows where the control actually lies', 'introduce a new example of a photograph', 'concede that the claim is correct', 'explain how cameras were improved', 'contrast two historical periods'],
+      '<p>The sentence takes the point of the second paragraph, that the sitter lacks control, and shows that the photographer holds it instead. {A}.</p>'),
+    it('lsat-rcs-31006', 4, 'function of a paragraph', 'The primary function of the last paragraph is to',
+      ['suggest a way of understanding street photographs that avoids the false claim and raises a question about duty', 'repeat the criticism made in the third paragraph', 'argue that street photography should be abandoned', 'give a history of the question of consent', 'describe how photographers select frames'],
+      '<p>The last paragraph says the form is “a different kind of record” and then raises the question of what is owed to the stranger. {A}. It does not call for abandoning the form ({C}).</p>'),
+    it('lsat-rcs-31007', 5, 'function', 'The author’s remark that the best practitioners “could not pretend that the question did not arise” serves primarily to',
+      ['indicate that the question about the photographer’s duty is a serious one that any honest practitioner must face', 'show that all photographers agree on the answer', 'argue that photographers have done wrong', 'suggest that the question is unanswerable', 'imply that photographers should stop working in the street'],
+      '<p>The remark closes the paragraph by stressing that the question cannot be avoided, though the answers differ (“in different ways”). {A}. It does not say that all agree ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-ultimatum-game ----
+export const sf_ultimatum_game = (() => {
+// LSAT RC passage (social science, structure and function): a bargaining experiment and what it shows about fairness. Original, written for fibub.
+const it = rc('p3312');
+return {
+  group: 'p3312',
+  passage: { title: 'Passage: a bargaining game played in many places', passage: `<p>Economists and psychologists have a simple experiment for studying fairness. One player, the proposer, is given a sum of money and may offer any part of it to a second player, the responder. The responder may accept, in which case each keeps what was agreed, or refuse, in which case both get nothing. The game is played once, between strangers, so there is no reason to build a reputation. Standard theory says that the proposer should offer the smallest amount allowed and that the responder, who is better off with something than nothing, should accept. That is not what happens. In university laboratories, proposers commonly offer close to half, and responders often reject offers below about a fifth of the sum, giving up real money to punish a split that they find unfair.</p>
+<p>For some years these results were taken as a discovery about human nature: people everywhere, it was said, carry a taste for fairness that outweighs narrow self-interest. The finding was cited in discussions of everything from wages to taxes, and the game became a standard teaching example. Some writers even proposed that evolution had built a taste for fairness into us.</p>
+<p>The picture changed when researchers played the game in small communities around the world, among herders, foragers and farmers. The results varied much more than the laboratory results had suggested. In some groups proposers offered far less than half and responders accepted. In a few, proposers offered more than half, and responders turned down large offers, apparently from a worry that a gift would create an obligation. Across the communities, the amounts offered tended to follow the way people made their living: groups that depended on trading and cooperating with people outside the family offered more than those whose work was done in small households.</p>
+<p>These findings do not show that people lack a sense of fairness. They show that the sense of fairness people bring to the game is not a fixed quantity but a set of expectations learned in their own communities about what a reasonable split looks like. A laboratory result tells us what a particular kind of student expects of a stranger, and no more. It would be a mistake to treat any result of this kind as a measurement of a universal trait, and equally a mistake to conclude that the game teaches nothing. What it measures, it measures well: the norms that people bring to a meeting with someone they will not see again.</p>` },
+  items: [
+    it('lsat-rcs-31008', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An experiment and a standard prediction are described, an early interpretation is reported, later findings challenge it, and a revised conclusion is drawn.', 'A theory is stated and then confirmed by a series of experiments.', 'Two experiments are compared, and the second is shown to be superior.', 'A historical account of a game is followed by a prediction of its uses.', 'A series of findings is listed with no conclusion.'],
+      '<p>Paragraph 1 describes the game and the prediction; paragraph 2 reports the early interpretation; paragraph 3 describes the later findings; paragraph 4 draws the conclusion. {A}.</p>'),
+    it('lsat-rcs-31009', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['report how the laboratory results were first interpreted', 'describe the rules of the game', 'present the author’s own conclusion', 'give the results of experiments in small communities', 'criticise economists for ignoring fairness'],
+      '<p>The second paragraph says what the laboratory results were “taken as” and how they were used. The author’s conclusion is in the last paragraph. {A}.</p>'),
+    it('lsat-rcs-31010', 3, 'function', 'The author mentions that “standard theory” predicts the proposer will offer the smallest amount primarily in order to',
+      ['set up a contrast with what the experiments found', 'show that economists are mistaken about everything', 'explain why the responder rejects offers', 'argue that fairness has no value', 'give an example of an offer that responders accept'],
+      '<p>The prediction is stated, then “That is not what happens”. {A}.</p>'),
+    it('lsat-rcs-31011', 3, 'function', 'The author’s mention of responders who “turned down large offers” serves primarily to',
+      ['show that the results in some communities differed from the usual pattern in an unexpected direction', 'prove that generous offers are always rejected', 'argue that responders lack self-interest', 'explain how proposers choose their offers', 'suggest that the game cannot be played in small communities'],
+      '<p>The detail belongs to the variety described in the third paragraph: in a few communities, the departure from the laboratory pattern ran the other way. {A}. The author says it happened “in a few” ({B}).</p>'),
+    it('lsat-rcs-31012', 4, 'function', 'The author’s statement that offers “tended to follow the way people made their living” serves primarily to',
+      ['suggest an explanation for the differences among the communities', 'show that herders are more generous than farmers', 'argue that wealth causes fairness', 'explain why laboratory results are uniform', 'prove that responders reject low offers'],
+      '<p>The statement offers a pattern in the data that may explain the variation: groups dependent on cooperation with outsiders offered more. {A}. The author does not say herders are more generous ({B}).</p>'),
+    it('lsat-rcs-31013', 4, 'function of a paragraph', 'The primary function of the last paragraph is to',
+      ['say what the results show and what they do not show about fairness and about the game', 'present a new experiment', 'criticise the laboratory results as dishonest', 'argue that the game should no longer be used', 'repeat the description of the game'],
+      '<p>The final paragraph says the findings “do not show that people lack a sense of fairness”, warns against treating a result as a universal trait, and says what the game does measure. {A}. It does not say the game is useless ({D}).</p>'),
+    it('lsat-rcs-31014', 5, 'function', 'The author’s phrase “someone they will not see again” serves primarily to',
+      ['indicate that the game’s results concern norms for dealings with strangers, not for dealings with people one will meet again', 'show that proposers and responders are always friends', 'suggest that the game is illegal', 'argue that fairness requires repeated meetings', 'imply that the game has no rules'],
+      '<p>The phrase limits what the game measures: the norms people bring to a one-off meeting with a stranger. {A}. It does not say anything about friendship ({B}).</p>')
+  ],
+};
+})();
