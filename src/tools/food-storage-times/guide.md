@@ -12,7 +12,7 @@ order: 3248
 icon: search
 works: offline
 updated: 2026-12-05
-related: [thawing-time-calculator, grocery-list-maker, meal-planner, roast-time]
+related: [thawing-time-calculator, grocery-list-maker, meal-planner, roast-time, pantry-tracker]
 sources:
   - "Fridge and freezer times are fibub's own wording of the USDA Food Safety and Inspection Service Cold Food Storage Chart and the FDA / USDA FoodKeeper (fsis.usda.gov, foodsafety.gov): for example raw ground meat 1 to 2 days fridge and 3 to 4 months freezer, raw steaks 3 to 5 days and 6 to 12 months, leftovers 3 to 4 days, milk 1 week, eggs in the shell 3 to 5 weeks. Written from memory and not re-checked online on 2026-12-05. Produce times (apples, carrots, lettuce, berries) are approximate. Check the official source."
   - "Safe temperatures from USDA FSIS: fridge 40 F (4 C) or below, freezer 0 F (-18 C), danger zone 40 to 140 F, 2 hours out (1 hour above 90 F), poultry and leftovers 165 F (74 C), ground meat 160 F (71 C), steaks, chops, roasts and fish 145 F (63 C). Health Canada and the UK Food Standards Agency (fridge 5 C or below; advises eating cooked rice within 1 day) were not re-read for figures on 2026-12-05."
