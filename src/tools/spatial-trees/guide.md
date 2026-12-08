@@ -13,7 +13,7 @@ order: 4263
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [voronoi-delaunay, algorithm-visualiser, big-o-plotter, graph-algorithms, convex-hull, random-walk-diffusion]
+related: [voronoi-delaunay, algorithm-visualiser, big-o-plotter, graph-algorithms, convex-hull, random-walk-diffusion, space-filling-curves]
 sources:
   - "R. A. Finkel and J. L. Bentley, Quad trees: a data structure for retrieval on composite keys, Acta Informatica 4 (1974), 1-9. J. L. Bentley, Multidimensional binary search trees used for associative searching, Communications of the ACM 18 (1975), 509-517 (the k-d tree)."
   - "J. Barnes and P. Hut, A hierarchical O(N log N) force-calculation algorithm, Nature 324 (1986), 446-449."
