@@ -1,0 +1,233 @@
+---
+// #T1948 Binary orbits: fit a visual binary orbit to epochs, separations and position angles.
+import DataFile from '../../components/DataFile.astro';
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax bo">
+  <div class="ax-card">
+    <h2>Your measurements</h2>
+    <label>Example
+      <select class="bo-ex">
+        <option value="a" selected>Simulated binary, 38-year orbit, with a parallax</option>
+        <option value="b">Simulated binary, 12-year orbit, with radial velocities and a parallax</option>
+        <option value="c">Short arc: only a quarter of the orbit seen</option>
+      </select></label>
+    <label style="margin-top:10px">Epoch, separation, position angle (degrees), error in separation, error in angle. One epoch per line. A header row is fine.
+      <textarea class="bo-in" rows="9" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".bo-in" />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Epochs are <select class="bo-tu"><option value="year" selected>decimal years</option><option value="jd">Julian dates</option><option value="mjd">modified Julian dates</option></select></label>
+      <label>Separations are in <select class="bo-su"><option value="arcsec" selected>arcseconds</option><option value="mas">milliarcseconds</option></select></label>
+      <label>Parallax (mas, optional) <input class="bo-plx" inputmode="decimal" placeholder="for masses" /></label>
+      <label>Parallax error (mas) <input class="bo-plxe" inputmode="decimal" placeholder="optional" /></label>
+    </div>
+    <label style="margin-top:10px">Radial velocities (optional): epoch, velocity (km/s), error, star (1 = the bright star, 2 = the companion; 1 if left out)
+      <textarea class="bo-rv" rows="4" spellcheck="false" wrap="off"></textarea></label>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Period guess (years, optional) <input class="bo-pg" inputmode="decimal" placeholder="search all" /></label>
+      <label>Fix the eccentricity (optional) <input class="bo-fe" inputmode="decimal" placeholder="fit it" /></label>
+    </div>
+    <p class="ax-help bo-truth"></p>
+    <p class="ax-err bo-err" hidden></p>
+  </div>
+
+  <div class="ax-card bo-out" hidden>
+    <h2>Fitted orbit</h2>
+    <p class="ax-big bo-big"></p>
+    <p class="ax-help bo-sub"></p>
+    <div class="ax-scroll"><table class="bo-tab"><thead><tr><th>Element</th><th class="r">Value</th><th>Meaning</th></tr></thead><tbody></tbody></table></div>
+    <dl class="ax-facts bo-facts" style="margin-top:14px"></dl>
+    <canvas class="ax-fig bo-sky" style="margin-top:14px"></canvas>
+    <canvas class="ax-fig bo-rho" style="margin-top:8px"></canvas>
+    <canvas class="ax-fig bo-th" style="margin-top:8px"></canvas>
+    <canvas class="ax-fig bo-rvf" style="margin-top:8px" hidden></canvas>
+    <details style="margin-top:10px"><summary>Residuals, epoch by epoch</summary>
+      <div class="ax-scroll"><table class="bo-res"><thead></thead><tbody></tbody></table></div></details>
+  </div>
+
+  <div class="ax-card bo-eph" hidden>
+    <h2>Ephemeris</h2>
+    <label>Epochs to predict (same units as your epochs, separated by commas)
+      <input class="bo-ep" spellcheck="false" /></label>
+    <div class="ax-scroll" style="margin-top:8px"><table class="bo-et"><thead><tr><th>Epoch</th><th class="r">Separation</th><th class="r">Position angle</th></tr></thead><tbody></tbody></table></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small bo-copy">Copy result</button>
+      <button type="button" class="btn secondary small bo-csv">Orbit and ephemeris (CSV)</button>
+    </div>
+    <p class="ax-help">Separations and angles are the model's. Position angle runs from north through east. The orbit is a fit to your numbers; a short arc can fit many orbits, so look at the errors.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { parseTable, num, sig, pm, csv } from '../../lib/sci/num';
+  import { fitBinary, ephemeris, thieleInnes, position, rhoTheta, rvShape, separationRange, simulate, toYears, fromYears, relativeK, type Epoch, type RvPoint, type Fit, type Elements } from '../../lib/sci/binary-orbits';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bo')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  let figs: Figure[] = [], canv: string[] = [], report: Section[] = [], last: { fit: Fit; unit: 'year' | 'jd' | 'mjd'; text: string; rows: string[][] } | null = null;
+  const pad = (n: number, d = 4) => n.toFixed(d);
+
+  // ---- examples (simulated: made here from known elements with noise, never real measurements)
+  const EX: Record<string, { el: Elements; times: number[]; sr: number; st: number; plx: number; rvT?: number[]; frac?: number; mf?: number; seed: number; label: string }> = {
+    a: { el: { a: 0.95, i: 55, Om: 130, w: 70, e: 0.45, P: 38, T: 1996.2 }, times: [1983.4, 1986.9, 1989.1, 1991.8, 1994.0, 1996.9, 1999.3, 2001.5, 2004.2, 2007.8, 2010.6, 2013.9, 2016.5, 2019.7, 2022.3, 2024.6], sr: 0.003, st: 0.4, plx: 60, seed: 11, label: 'Simulated from a = 0.95″, i = 55°, Ω = 130°, ω = 70°, e = 0.45, P = 38 yr, T = 1996.2, parallax 60 mas.' },
+    b: { el: { a: 0.35, i: 70, Om: 70, w: 200, e: 0.3, P: 12, T: 2003.5 }, times: [2000.2, 2001.9, 2003.1, 2004.4, 2005.6, 2007.0, 2008.8, 2010.3, 2011.7, 2013.0, 2014.6, 2016.2, 2017.9, 2019.3, 2021.1, 2022.6], sr: 0.002, st: 0.5, plx: 45, rvT: [2000.8, 2002.3, 2003.6, 2004.9, 2006.1, 2007.7, 2009.4, 2011.0, 2012.2, 2013.9, 2015.3, 2016.8, 2018.6, 2020.2, 2021.9, 2023.0], mf: 0.4, seed: 23, label: 'Simulated from a = 0.35″, i = 70°, Ω = 70°, ω = 200°, e = 0.3, P = 12 yr, T = 2003.5, parallax 45 mas, companion share of the mass 0.4.' },
+    c: { el: { a: 1.4, i: 65, Om: 20, w: 300, e: 0.35, P: 140, T: 2012.0 }, times: [2002.4, 2004.7, 2006.3, 2008.1, 2010.0, 2011.6, 2013.2, 2015.5, 2017.3, 2019.8, 2021.4, 2023.9], sr: 0.002, st: 0.3, plx: 80, seed: 5, label: 'Simulated from a = 1.4″, i = 65°, Ω = 20°, ω = 300°, e = 0.35, P = 140 yr (only about 15 % of it observed), parallax 80 mas. Short arcs leave the period uncertain.' },
+  };
+  function loadExample(k: string) {
+    const x = EX[k], times = x.times.slice();
+    const rvT = x.rvT ?? [];
+    const aAU = x.el.a / (x.plx / 1000), K1 = x.mf ? x.mf * relativeK(aAU, x.el.i, x.el.P, x.el.e) : 0;
+    const sim = simulate(x.el, times, x.sr, x.st, x.seed, rvT, K1, 8.5, 0.15);
+    q<HTMLTextAreaElement>('.bo-in').value = 'epoch\tsep_arcsec\tPA_deg\terr_sep\terr_PA\n' + sim.astrometry.map((p) => [p.t.toFixed(2), p.rho.toFixed(4), p.theta.toFixed(2), x.sr, x.st].join('\t')).join('\n');
+    q<HTMLTextAreaElement>('.bo-rv').value = sim.rv.length ? 'epoch\tvel_km_s\terr\tstar\n' + sim.rv.map((p) => [p.t.toFixed(2), p.v.toFixed(2), p.s, 1].join('\t')).join('\n') : '';
+    q('.bo-tu').setAttribute('data-x', ''); q<HTMLSelectElement>('.bo-tu').value = 'year'; q<HTMLSelectElement>('.bo-su').value = 'arcsec';
+    inp('.bo-plx').value = String(x.plx); inp('.bo-plxe').value = String(Math.round(x.plx * 0.01 * 10) / 10 || 0.5); inp('.bo-pg').value = ''; inp('.bo-fe').value = '';
+    const t1 = times[times.length - 1]; inp('.bo-ep').value = [1, 2, 3, 5].map((d) => (t1 + d).toFixed(1)).join(', ');
+    q('.bo-truth').textContent = x.label + ' Noise is made up for this example.';
+  }
+
+  const readTable = (text: string, minCols: number) => parseTable(text).filter((r) => r.length >= minCols && r.slice(0, minCols).every((c) => Number.isFinite(num(c))));
+  const eph = (fit: Fit, ts: number[]) => ephemeris(fit.el, ts);
+
+  function run() {
+    const err = q('.bo-err'); err.hidden = true;
+    try {
+      const tu = q<HTMLSelectElement>('.bo-tu').value as 'year' | 'jd' | 'mjd', su = q<HTMLSelectElement>('.bo-su').value, k = su === 'mas' ? 0.001 : 1;
+      const rows = readTable(q<HTMLTextAreaElement>('.bo-in').value, 3);
+      if (rows.length < 4) throw new Error('Paste at least 4 epochs. Each line needs the epoch, the separation and the position angle (degrees).');
+      const data: Epoch[] = rows.map((r) => {
+        const sr = num(r[3] ?? ''), st = num(r[4] ?? '');
+        return { t: toYears(num(r[0]), tu), rho: num(r[1]) * k, theta: num(r[2]), sRho: sr > 0 ? sr * k : undefined, sTheta: st > 0 ? st : undefined };
+      });
+      if (data.some((p) => !(p.rho > 0))) throw new Error('Separations must be above 0.');
+      const rvRows = readTable(q<HTMLTextAreaElement>('.bo-rv').value, 2);
+      const rv: RvPoint[] = rvRows.map((r) => ({ t: toYears(num(r[0]), tu), v: num(r[1]), s: num(r[2] ?? '') > 0 ? num(r[2]) : 1, star: num(r[3] ?? '') === 2 ? 2 : 1 }));
+      if (rv.length && rv.length < 3) throw new Error('Give at least 3 radial velocities, or leave the box empty.');
+      const plx = num(inp('.bo-plx').value), plxe = num(inp('.bo-plxe').value), pg = num(inp('.bo-pg').value), fe = num(inp('.bo-fe').value);
+      if (inp('.bo-fe').value.trim() && !(fe >= 0 && fe < 1)) throw new Error('The fixed eccentricity must be from 0 up to (not including) 1.');
+      const fit = fitBinary(data, { rv: rv.length ? rv : undefined, plx: plx > 0 ? plx : undefined, plxErr: plxe > 0 ? plxe : 0, Pguess: pg > 0 ? pg : undefined, fixE: inp('.bo-fe').value.trim() ? fe : undefined });
+      show(fit, data, rv, tu);
+    } catch (x) { err.textContent = (x as Error).message; err.hidden = false; q('.bo-out').hidden = true; q('.bo-eph').hidden = true; }
+  }
+
+  function show(fit: Fit, data: Epoch[], rv: RvPoint[], tu: 'year' | 'jd' | 'mjd') {
+    q('.bo-out').hidden = false; q('.bo-eph').hidden = false;
+    const { el, err } = fit, f = (u: number, v: number, unit = '') => (Number.isFinite(err[u as never] ?? NaN) ? '' : '') + '';
+    void f;
+    const val = (v: number, e: number, unit = '') => (e > 0 && Number.isFinite(e) ? pm(v, e) : sig(v, 5)) + unit;
+    const Tshow = fromYears(el.T, tu), TshowErr = err.T;
+    q('.bo-big').textContent = `P = ${val(el.P, err.P)} yr, e = ${val(el.e, err.e)}, a = ${val(el.a, err.a)}″`;
+    q('.bo-sub').textContent = `${data.length} epochs${rv.length ? ` and ${rv.length} radial velocities` : ''}. Reduced χ² = ${sig(fit.redChi2, 3)} (${fit.dof} degrees of freedom)${fit.unweighted ? '; no errors were given, so the uncertainties are scaled to the scatter' : fit.redChi2 > 2 ? '; well above 1: errors may be too small or the orbit is not fully captured' : ''}.`;
+    const tb = q('.bo-tab tbody'); tb.innerHTML = '';
+    const line = (a: string, b: string, c: string) => { const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td class="r"></td><td></td>'; tr.children[0].textContent = a; tr.children[1].textContent = b; tr.children[2].textContent = c; tb.append(tr); };
+    const elRows: [string, string, string][] = [
+      ['P (years)', val(el.P, err.P), `the time for one orbit (${sig(el.P * 365.25, 5)} days)`],
+      ['T (periastron)', val(Tshow, TshowErr), 'the epoch of closest approach, in your epoch units'],
+      ['e', val(el.e, err.e), '0 is a circle; close to 1 is a long thin ellipse'],
+      ['a (arcsec)', val(el.a, err.a), 'the semi-major axis on the sky'],
+      ['i (degrees)', val(el.i, err.i), '0 is face-on; 90 is edge-on; above 90 the companion goes clockwise'],
+      ['Ω (degrees)', val(el.Om, err.Om), fit.resolvedBranch ? 'position angle of the node where the companion recedes' : 'position angle of a node; it could also be Ω + 180° (radial velocities would decide)'],
+      ['ω (degrees)', val(el.w, err.w), fit.resolvedBranch ? 'angle from that node to periastron' : 'angle from the node to periastron; if Ω is turned by 180° so is ω'],
+    ];
+    elRows.forEach((r) => line(...r));
+    const facts: [string, string, string?][] = [];
+    const sr = separationRange(el);
+    facts.push(['Closest and widest separation', `${sig(sr.min, 3)}″ to ${sig(sr.max, 3)}″`, 'from the fitted orbit over one period']);
+    facts.push(['Next periastron', fit.periastronTimes.length ? sig(fromYears(fit.periastronTimes.find((t) => t > Math.max(...data.map((d) => d.t))) ?? fit.periastronTimes[fit.periastronTimes.length - 1], tu), 7) : '–', 'the first one after your last epoch']);
+    facts.push(['Fit scatter', `${sig(fit.rmsRho * 1000, 3)} mas, ${sig(fit.rmsTheta, 3)}°`, 'root-mean-square misfit in separation and angle']);
+    if (fit.mass) {
+      facts.push(['Semi-major axis in AU', sig(fit.aAU!, 4), 'a divided by the parallax']);
+      facts.push(['Total mass', `${sig(fit.mass.total, 4)} ± ${sig(fit.mass.err, 2)} M☉`, 'Kepler: (a in AU)³ / P² (years); covariances included']);
+      if (fit.mass.m1 !== undefined) {
+        facts.push(['Bright star', `${sig(fit.mass.m1, 3)} ± ${sig(fit.mass.err1 ?? 0, 2)} M☉`, 'from the share of the radial-velocity motion']);
+        facts.push(['Companion', `${sig(fit.mass.m2!, 3)} ± ${sig(fit.mass.err2 ?? 0, 2)} M☉`, fit.mass.fromK2 ? 'from K₁ and K₂' : 'from K₁ and the orbit size']);
+      }
+    }
+    if (fit.K1 !== undefined) facts.push(['K₁ (bright star)', `${sig(fit.K1, 4)} ± ${sig(fit.errK1 ?? 0, 2)} km/s`, `systemic velocity ${sig(fit.gamma!, 4)} km/s`]);
+    if (fit.K2 !== undefined) facts.push(['K₂ (companion)', `${sig(fit.K2, 4)} ± ${sig(fit.errK2 ?? 0, 2)} km/s`]);
+    if (fit.orbitalPlx) facts.push(['Orbital parallax', `${sig(fit.orbitalPlx, 4)} mas`, 'from K₁ + K₂ and the orbit alone, no distance needed']);
+    if (!fit.mass) facts.push(['Total mass', 'needs a parallax', 'enter one above to get masses']);
+    q('.bo-facts').replaceChildren(...facts.map(([a, b, c]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; if (c) { const s = document.createElement('small'); s.textContent = c; d.querySelector('dd')!.append(s); } return d; }));
+
+    // ----- figures
+    const ti = thieleInnes(el.a, el.i, el.Om, el.w), n = 400, curve = { X: [] as number[], Y: [] as number[] };
+    for (let j = 0; j <= n; j++) { const p = position(ti, el.e, el.P, el.T, el.T + (el.P * j) / n); curve.X.push(p.X); curve.Y.push(p.Y); }
+    const obsX = data.map((d) => d.rho * Math.cos((d.theta * Math.PI) / 180)), obsY = data.map((d) => d.rho * Math.sin((d.theta * Math.PI) / 180));
+    const mod = data.map((d) => position(ti, el.e, el.P, el.T, d.t));
+    const per = position(ti, el.e, el.P, el.T, el.T);
+    const ext = 1.12 * Math.max(...curve.X.map(Math.abs), ...curve.Y.map(Math.abs), ...obsX.map(Math.abs), ...obsY.map(Math.abs));
+    const sky = chartFigure({ w: 520, h: 520, xLabel: 'East offset (arcsec), east to the left', yLabel: 'North offset (arcsec)', xReverse: true, xMin: -ext, xMax: ext, yMin: -ext, yMax: ext, legend: 'below',
+      marks: [{ kind: 'hline', at: 0, color: '#bbbbbb' }, { kind: 'vline', at: 0, color: '#bbbbbb' }],
+      series: [
+        { name: 'Fitted orbit', x: curve.Y, y: curve.X, mode: 'line', width: 2 },
+        { name: 'Measured', x: obsY, y: obsX, mode: 'points', size: 5 },
+        { name: 'Model at those epochs', x: mod.map((p) => p.Y), y: mod.map((p) => p.X), mode: 'points', marker: 'open-circle', size: 5 },
+        { name: 'Periastron', x: [per.Y], y: [per.X], mode: 'points', marker: 'diamond', size: 7 },
+        { name: 'Bright star', x: [0], y: [0], mode: 'points', marker: 'cross', size: 8 },
+      ] }, 'Sky orbit of the companion around the bright star, with the measurements');
+    const t0 = Math.min(...data.map((d) => d.t)), t1 = Math.max(...data.map((d) => d.t)), tEnd = Math.max(t1, t0 + el.P) + 0.03 * el.P, tBeg = t0 - 0.03 * (t1 - t0);
+    const ts: number[] = []; for (let j = 0; j <= 500; j++) ts.push(tBeg + ((tEnd - tBeg) * j) / 500);
+    const em = ephemeris(el, ts);
+    // unwrap the model angle, and shift the data to sit next to it
+    const thM: number[] = []; em.forEach((p, j) => { let v = p.theta; if (j) { const prev = thM[j - 1]; v += 360 * Math.round((prev - v) / 360); } thM.push(v); });
+    const near = (t: number, th: number) => { let b = 0, bd = Infinity; ts.forEach((x, j) => { const dd = Math.abs(x - t); if (dd < bd) { bd = dd; b = j; } }); return th + 360 * Math.round((thM[b] - th) / 360); };
+    const x2 = (arr: number[]) => arr.map((t) => fromYears(t, tu));
+    const xl = tu === 'year' ? 'Epoch (year)' : tu === 'jd' ? 'Epoch (JD)' : 'Epoch (MJD)';
+    const rhoF = chartFigure({ h: 260, xLabel: xl, yLabel: 'Separation (arcsec)', legend: 'none', series: [{ name: 'Model', x: x2(ts), y: em.map((p) => p.rho), mode: 'line', width: 2 }, { name: 'Measured', x: x2(data.map((d) => d.t)), y: data.map((d) => d.rho), yErr: data.map((d) => d.sRho), mode: 'points', size: 5 }] }, 'Separation against epoch, with the fitted model');
+    const thF = chartFigure({ h: 260, xLabel: xl, yLabel: 'Position angle (degrees)', legend: 'none', series: [{ name: 'Model', x: x2(ts), y: thM, mode: 'line', width: 2 }, { name: 'Measured', x: x2(data.map((d) => d.t)), y: data.map((d) => near(d.t, d.theta)), yErr: data.map((d) => d.sTheta), mode: 'points', size: 5 }] }, 'Position angle against epoch, with the fitted model');
+    figs = [sky, rhoF, thF]; canv = ['.bo-sky', '.bo-rho', '.bo-th'];
+    const rvC = q<HTMLCanvasElement>('.bo-rvf');
+    if (rv.length && fit.K1 !== undefined || rv.some((p) => p.star === 2)) {
+      const g = ts.map((t) => rvShape(el.e, el.w, el.P, el.T, t)), series: any[] = [];
+      if (fit.K1 !== undefined) series.push({ name: 'Bright star, model', x: x2(ts), y: g.map((v) => fit.gamma! - fit.K1! * v), mode: 'line', width: 2 }, { name: 'Bright star', x: x2(rv.filter((p) => p.star !== 2).map((p) => p.t)), y: rv.filter((p) => p.star !== 2).map((p) => p.v), yErr: rv.filter((p) => p.star !== 2).map((p) => p.s), mode: 'points', size: 5 });
+      if (fit.K2 !== undefined) series.push({ name: 'Companion, model', x: x2(ts), y: g.map((v) => fit.gamma! + fit.K2! * v), mode: 'line', width: 2, dash: [6, 4] }, { name: 'Companion', x: x2(rv.filter((p) => p.star === 2).map((p) => p.t)), y: rv.filter((p) => p.star === 2).map((p) => p.v), yErr: rv.filter((p) => p.star === 2).map((p) => p.s), mode: 'points', size: 5, marker: 'square' });
+      figs.push(chartFigure({ h: 260, xLabel: xl, yLabel: 'Radial velocity (km/s)', legend: 'below', series }, 'Radial velocities against epoch, with the fitted model')); canv.push('.bo-rvf'); rvC.hidden = false;
+    } else rvC.hidden = true;
+    figs.forEach((fg, j) => paint(q<HTMLCanvasElement>(canv[j]), fg));
+
+    // residual table
+    const th = q('.bo-res thead'); th.innerHTML = '<tr><th>Epoch</th><th class="r">Sep (″)</th><th class="r">Δ sep (mas)</th><th class="r">PA (°)</th><th class="r">Δ PA (°)</th></tr>';
+    const bd = q('.bo-res tbody'); bd.innerHTML = '';
+    data.forEach((d, j) => { const r = fit.residuals[j], tr = document.createElement('tr'); tr.innerHTML = '<td></td><td class="r"></td><td class="r"></td><td class="r"></td><td class="r"></td>'; [sig(fromYears(d.t, tu), 8), pad(d.rho, 4), sig(r.dRho * 1000, 3), pad(d.theta, 2), sig(r.dTheta, 3)].forEach((s, c) => (tr.children[c].textContent = s)); bd.append(tr); });
+    last = { fit, unit: tu, text: '', rows: [] };
+    ephTable();
+    const mass = fit.mass ? `, M = ${sig(fit.mass.total, 4)} ± ${sig(fit.mass.err, 2)} Msun` : '';
+    last.text = `Binary orbit fit (${data.length} epochs${rv.length ? ', ' + rv.length + ' RVs' : ''}): P = ${val(el.P, err.P)} yr, T = ${val(Tshow, TshowErr)}, e = ${val(el.e, err.e)}, a = ${val(el.a, err.a)} arcsec, i = ${val(el.i, err.i)} deg, Omega = ${val(el.Om, err.Om)} deg, omega = ${val(el.w, err.w)} deg${mass}; reduced chi2 = ${sig(fit.redChi2, 3)}.`;
+    report = [
+      { title: 'Fitted orbit', facts: [['Result', q('.bo-big').textContent!], ...elRows.map((r) => [r[0], `${r[1]}`] as [string, string]), ...facts.map((f2) => [f2[0], f2[1]] as [string, string])], note: q('.bo-sub').textContent! },
+      { title: 'Orbit on the sky', figure: sky }, { title: 'Separation and angle', figure: rhoF }, { title: 'Position angle', figure: thF }, ...(canv.length > 3 ? [{ title: 'Radial velocities', figure: figs[3] }] : []),
+    ];
+  }
+
+  function ephTable() {
+    if (!last) return;
+    const { fit, unit } = last, tb = q('.bo-et tbody'); tb.innerHTML = '';
+    const ts = inp('.bo-ep').value.split(/[,;\s]+/).map(num).filter((v) => Number.isFinite(v));
+    const rows = eph(fit, ts.map((t) => toYears(t, unit)));
+    last.rows = rows.map((r, j) => [String(ts[j]), r.rho.toFixed(5), r.theta.toFixed(3)]);
+    rows.forEach((r, j) => { const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td class="r"></td><td class="r"></td>'; tr.children[0].textContent = String(ts[j]); tr.children[1].textContent = `${r.rho.toFixed(4)}″ (${(r.rho * 1000).toFixed(1)} mas)`; tr.children[2].textContent = `${r.theta.toFixed(2)}°`; tb.append(tr); });
+  }
+
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 500); };
+  for (const c of ['.bo-in', '.bo-rv', '.bo-plx', '.bo-plxe', '.bo-pg', '.bo-fe']) q(c).addEventListener('input', later);
+  for (const c of ['.bo-tu', '.bo-su']) q(c).addEventListener('change', run);
+  inp('.bo-ep').addEventListener('input', ephTable);
+  q('.bo-ex').addEventListener('change', () => { loadExample(q<HTMLSelectElement>('.bo-ex').value); run(); });
+  q('.bo-copy').addEventListener('click', async () => { if (last) { try { await navigator.clipboard.writeText(last.text); q('.bo-copy').textContent = 'Copied'; setTimeout(() => (q('.bo-copy').textContent = 'Copy result'), 1500); } catch { /* clipboard blocked */ } } });
+  q('.bo-csv').addEventListener('click', () => {
+    if (!last) return; const { fit } = last, el = fit.el, ti = thieleInnes(el.a, el.i, el.Om, el.w);
+    const rows: (string | number)[][] = [['# P_yr', el.P, 'T_yr', el.T, 'e', el.e, 'a_arcsec', el.a, 'i_deg', el.i, 'Omega_deg', el.Om, 'omega_deg', el.w], ['phase', 'epoch_yr', 'X_north_arcsec', 'Y_east_arcsec', 'sep_arcsec', 'PA_deg']];
+    for (let j = 0; j <= 360; j++) { const t = el.T + (el.P * j) / 360, p = position(ti, el.e, el.P, el.T, t), r = rhoTheta(p.X, p.Y); rows.push([(j / 360).toFixed(4), t.toFixed(4), p.X.toFixed(5), p.Y.toFixed(5), r.rho.toFixed(5), r.theta.toFixed(3)]); }
+    rows.push([]); rows.push(['# ephemeris', 'epoch', 'sep_arcsec', 'PA_deg']); last.rows.forEach((r) => rows.push(['', ...r]));
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'binary-orbit.csv', 'text/csv');
+  });
+  document.addEventListener('fibub:theme', () => figs.forEach((fg, j) => paint(q<HTMLCanvasElement>(canv[j]), fg)));
+  wireDownloads(q('.dl'), () => ({ title: 'Binary orbit fit', file: 'binary-orbit', sections: report }));
+  loadExample('a'); run();
+</script>

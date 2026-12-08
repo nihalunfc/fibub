@@ -1,0 +1,11 @@
+// Paper checks for transmission-spectra: HIP 67522 b (Thao et al. 2024, arXiv:2409.16355: R = 9.763 R_earth, M = 13.8 M_earth,
+// Teq = 1176 K, mu = 2.3, quoted scale height about 3000 km) and TOI-776 c (Teske et al. 2025, arXiv:2502.20501: 2.047 R_earth,
+// 6.9 M_earth, Teq 420 K, R* = 0.547 R_sun, mu about 7.7, CO2 peak-to-trough about 46 ppm). Kempton et al. (2018) scale factors for the TSM.
+import * as S from '../../src/lib/sci/transmission-spectra.ts';
+export default async (check) => {
+  const R = 9.763 * S.R_EARTH, H = S.scaleHeight(1176, 2.3, S.gravity(13.8 * S.M_EARTH, R)) / 1000;
+  check('transmission-spectra: HIP 67522 b scale height about 3000 km', Math.abs(H - 3000) < 60);
+  const R2 = 2.047 * S.R_EARTH, H2 = S.scaleHeight(420, 7.7, S.gravity(6.9 * S.M_EARTH, R2)), ppm = S.featureSize(H2, R2, 0.547 * S.R_SUN) * 1e6;
+  check('transmission-spectra: TOI-776 c one scale height is about 5 ppm, so a 46 ppm CO2 feature is about 9 H', Math.abs(ppm - 5.07) < 0.1 && Math.abs(46 / ppm - 9.07) < 0.3);
+  check('transmission-spectra: TSM scale factors 0.190 / 1.26 / 1.28 / 1.15 (Kempton 2018 Table 1)', [S.tsmScale(1.4).s, S.tsmScale(2.0).s, S.tsmScale(3.0).s, S.tsmScale(6).s].join() === '0.19,1.26,1.28,1.15');
+};
