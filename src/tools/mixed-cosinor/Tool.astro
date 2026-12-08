@@ -7,7 +7,9 @@ import DataFile from '../../components/DataFile.astro';
 <div class="ax mcs">
   <div class="ax-card">
     <h2>1. Your data</h2>
-    <label>Example <select class="mcs-ex"><option value="ex" selected>Body temperature in 12 shift workers, two groups</option><option value="">My own data</option></select></label>
+    <label>Example <select class="mcs-ex"><option value="ex" selected>Body temperature in 12 shift workers, two groups</option><option value="sum">Summary of a figure: 8 time points with mean, SEM and n</option><option value="">My own data</option></select></label>
+    <label style="margin-top:10px">Data format <select class="mcs-fmt"><option value="subj" selected>One row per measurement (subject, time, value)</option><option value="sum">Summary: one row per time point (mean and SEM or SD)</option></select></label>
+    <p class="ax-help">Use the summary format when a paper only gives means at each time point, for example numbers read off a figure. The result is then a single weighted cosinor of the means: there are no subjects, so no mixed model.</p>
     <label style="margin-top:10px">Table with a header row, one row per measurement: subject, time, value (and optionally a group)
       <textarea class="mcs-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
     <DataFile target=".mcs-data" maxMB={5} maxCols={30} maxRows={50000} />
@@ -22,6 +24,11 @@ import DataFile from '../../components/DataFile.astro';
       <label>Time is in <select class="mcs-unit"><option value="hours" selected>hours</option><option value="minutes">minutes</option><option value="days">days</option></select></label>
       <label>Value <select class="mcs-v"></select></label>
       <label>Group (optional, one per subject) <select class="mcs-g"></select></label>
+      <label class="mcs-sumonly" hidden>Spread column (SEM or SD) <select class="mcs-sp"></select></label>
+      <label class="mcs-sumonly" hidden>The spread is <select class="mcs-spt"><option value="sem" selected>SEM (standard error of the mean)</option><option value="sd">SD (standard deviation)</option></select></label>
+      <label class="mcs-sumonly" hidden>n per time point <select class="mcs-nc"></select></label>
+      <label class="mcs-sumonly mcs-nnl" hidden>Same n at every time point <input class="mcs-nn" inputmode="decimal" value="" placeholder="for example 10" /></label>
+      <label class="mcs-sumonly" hidden>Weights and intervals <select class="mcs-sb"><option value="scaled" selected>SEMs as relative weights (interval from the scatter of the means)</option><option value="exact">SEMs as exact (interval from the SEMs)</option></select></label>
       <label>Period (hours) <input class="mcs-period" inputmode="decimal" value="24" /></label>
       <label>Confidence level <select class="mcs-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
       <label>Random effects in the mixed model <select class="mcs-re"><option value="int" selected>Intercept only (subjects differ in MESOR)</option><option value="diag">Intercept, cos and sin, independent (subjects also differ in amplitude and timing)</option><option value="full">Intercept, cos and sin, all correlated</option></select></label>
@@ -31,6 +38,18 @@ import DataFile from '../../components/DataFile.astro';
     </div>
     <p class="ax-help">A cosinor fits y = MESOR + A·cos(2π(t − peak) ÷ period) to each subject: the MESOR is the rhythm-adjusted mean, the amplitude A is half the peak-to-trough swing, and the acrophase is where the peak falls. The population-mean method averages the subjects’ fits (Bingham 1982); the mixed model fits all subjects at once and lets the subjects differ at random.</p>
     <p class="ax-err mcs-err" hidden></p>
+  </div>
+
+  <div class="ax-card mcs-sout" hidden>
+    <h2>3. Results (summary data)</h2>
+    <p class="ax-big mcs-sbig" aria-live="polite"></p>
+    <p class="ax-err mcs-swarn" hidden></p>
+    <div class="ax-scroll"><table class="mcs-stab"></table></div>
+    <p class="ax-help mcs-shelp"></p>
+    <h3>Each time point</h3>
+    <div class="ax-scroll"><table class="mcs-spts"></table></div>
+    <canvas class="ax-fig mcs-sfig" role="img" aria-label="Means with the fitted cosine"></canvas>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn small mcs-scopy">Copy result</button><button type="button" class="btn secondary small mcs-scsv">Tables CSV</button></div>
   </div>
 
   <div class="ax-card mcs-out" hidden>
@@ -105,22 +124,64 @@ import DataFile from '../../components/DataFile.astro';
   const isMissing = (c: string) => c === '' || /^(na|nan|n\/a|null|none|-|\.|missing)$/i.test(c.trim());
   const numericCol = (j: number) => { const v = table!.rows.map((r) => (r[j] ?? '').trim()).filter((s) => !isMissing(s)); return v.length > 0 && v.every((s) => Number.isFinite(Number(s.replace(',', '.')))); };
 
+  const SUMEX = C.EXAMPLE_SUMMARY;
+  let sfig: Figure | null = null, scsv: (string | number)[][] = [], scopy = '';
+  const isSum = () => sel('.mcs-fmt').value === 'sum';
   function readTable(pre?: boolean) {
     try { table = C.tableFrom(box.value); } catch (e) { table = null; showError((e as Error).message); return; }
     const h = table.head, find = (re: RegExp, d: number) => { const i = h.findIndex((x) => re.test(x)); return i >= 0 ? i : Math.min(d, h.length - 1); };
     const keep = (c: string, d: string) => (h.includes(sel(c).value) ? sel(c).value : d);
-    const s = pre ? 'subject' : keep('.mcs-s', h[find(/subj|id|animal|patient|person|name/i, 0)]), t = pre ? 'hour' : keep('.mcs-t', h[find(/time|hour|clock|day|zt|ct/i, 1)]), v = pre ? 'temp' : keep('.mcs-v', h[find(/value|temp|y|measure|level|rate/i, 2)]);
+    const sum = isSum(), s = pre ? (sum ? h[0] : 'subject') : keep('.mcs-s', h[find(/subj|id|animal|patient|person|name/i, 0)]), t = pre ? (sum ? h[0] : 'hour') : keep('.mcs-t', h[find(/time|hour|clock|day|zt|ct/i, 1)]), v = pre ? (sum ? h[Math.min(1, h.length - 1)] : 'temp') : keep('.mcs-v', h[find(/value|temp|y|measure|level|rate/i, 2)]);
     sel('.mcs-s').replaceChildren(...h.map((c) => new Option(c, c, false, c === s)));
     sel('.mcs-t').replaceChildren(...h.map((c) => new Option(c, c, false, c === t)));
     sel('.mcs-v').replaceChildren(...h.map((c) => new Option(c, c, false, c === v)));
     const gc = pre ? 'group' : h.includes(sel('.mcs-g').value) ? sel('.mcs-g').value : '';
     sel('.mcs-g').replaceChildren(new Option('none', '', false, gc === ''), ...h.map((c) => new Option(c, c, false, c === gc)));
+    const sp = pre && sum ? h[Math.min(2, h.length - 1)] : h.includes(sel('.mcs-sp').value) ? sel('.mcs-sp').value : h[find(/sem|se$|sd|err|spread|dev/i, 2)], nc = h.includes(sel('.mcs-nc').value) ? sel('.mcs-nc').value : (h.find((c) => /^n$|count|number/i.test(c)) ?? '');
+    sel('.mcs-sp').replaceChildren(...h.map((c) => new Option(c, c, false, c === sp)));
+    sel('.mcs-nc').replaceChildren(new Option('one number for all (type it)', '', false, nc === ''), ...h.map((c) => new Option(c, c, false, c === nc)));
     calc();
   }
   function showError(m: string) { const e = q('.mcs-err'); e.textContent = m; e.hidden = false; q('.mcs-out').hidden = true; run++; }
 
+  function calcSum() {
+    const h = table!.head, ti = h.indexOf(sel('.mcs-t').value), vi = h.indexOf(sel('.mcs-v').value), si = h.indexOf(sel('.mcs-sp').value), ni = sel('.mcs-nc').value ? h.indexOf(sel('.mcs-nc').value) : -1;
+    if (new Set([ti, vi, si, ...(ni >= 0 ? [ni] : [])]).size < (ni >= 0 ? 4 : 3)) throw new Error('Time, mean, spread and n must be different columns.');
+    if (![ti, vi, si, ...(ni >= 0 ? [ni] : [])].every(numericCol)) throw new Error('The time, mean, spread and n columns must be numbers.');
+    period = Number(q<HTMLInputElement>('.mcs-period').value.replace(',', '.'));
+    if (!(period > 0)) throw new Error('Type a period above 0 (in hours), for example 24.');
+    const spt = sel('.mcs-spt').value as 'sem' | 'sd', nn = Number(q<HTMLInputElement>('.mcs-nn').value.replace(',', '.'));
+    q('.mcs-nnl').hidden = !(spt === 'sd' && ni < 0);
+    const rd = C.readSummary(table!.rows, { time: ti, mean: vi, spread: si, n: ni }, spt, sel('.mcs-unit').value as C.Unit, nn);
+    const conf = Number(sel('.mcs-conf').value), f = C.fitSummary(rd.rows, period, { basis: sel('.mcs-sb').value as 'scaled' | 'exact', level: conf });
+    q('.mcs-err').hidden = true; q('.mcs-out').hidden = true; q('.mcs-sout').hidden = false;
+    const lvl = `${Math.round(conf * 100)} %`, rg = f.reg, ex = f.basis === 'exact';
+    const w = [...f.notes, ...(rd.dropped ? [`${rd.dropped} row${rd.dropped === 1 ? '' : 's'} with a missing value left out.`] : []), 'The intervals depend on the reported SEMs: if they are digitised from a figure or rounded, so are the intervals.'];
+    q('.mcs-swarn').textContent = w.join(' '); q('.mcs-swarn').hidden = false;
+    q('.mcs-sbig').textContent = `MESOR ${f3(f.mesor)}, amplitude ${f3(f.amp)}, peak at ${hh(f.peak)}; rhythm test p ${pv(f.p)}`;
+    const sh = ['Quantity', 'Estimate', `${lvl} limits`], sr: string[][] = [
+      ['MESOR', f3(f.mesor), `${f3(f.mesorLo)} to ${f3(f.mesorHi)}`], ['Cosine coefficient', f3(f.beta), ''], ['Sine coefficient', f3(f.gamma), ''],
+      ['Amplitude', f3(f.amp), rg.inside ? `0 to ${f3(rg.ampHi)} (the region holds zero amplitude)` : `${f3(rg.ampLo)} to ${f3(rg.ampHi)}`],
+      ['Peak time (acrophase)', `${hh(f.peak)}, ${deg(f.peak)}`, rg.inside ? 'not defined: no clear rhythm' : `${hh(rg.peakLo)} to ${hh(rg.peakHi)}`],
+      [ex ? 'Rhythm test (chi-square, 2 df)' : `Rhythm test (F, ${f.statDf} df)`, f3(f.stat), `p ${pv(f.p)}`], ['Weighted R²', f3(f.r2), ''], [`Weighted residual chi-square (${f.df} df)`, f3(f.chi2Resid), `p ${pv(f.residP)}`]];
+    fillTable(q('.mcs-stab'), sh, sr); q('.mcs-stab').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    q('.mcs-shelp').textContent = ex ? 'SEMs trusted as exact: the covariance is (X′WX)⁻¹ with weights 1/SEM², the limits use chi-square and normal values. If the weighted residual chi-square is large, the cosine does not fit the means as tightly as the SEMs claim.' : 'SEMs used only as relative weights (1/SEM²): the covariance is (X′WX)⁻¹ times the weighted residual mean square, with F and t values on ' + f.df + ' degrees of freedom, as R lm with weights.';
+    const ph = ['Time (h)', 'Mean', 'SEM', 'Fitted', 'Residual'], pr = rd.rows.map((r, i) => [g(r.t, 4), g(r.mean, 4), g(r.se, 3), g(f.fitted[i], 4), g(f.resid[i], 3)]);
+    fillTable(q('.mcs-spts'), ph, pr);
+    scsv = [sh, ...sr, [], ph, ...pr]; scopy = [q('.mcs-sbig').textContent, '', ...sr.map((r) => r.join('\t'))].join('\n');
+    const tt = rd.rows.map((r) => r.t), x = Array.from({ length: 241 }, (_, i) => Math.min(...tt) + ((Math.max(...tt) - Math.min(...tt)) * i) / 240);
+    const chart: any = { xLabel: 'Time (h)', yLabel: sel('.mcs-v').value, legend: 'below', series: [{ name: 'Means', x: tt, y: rd.rows.map((r) => r.mean), mode: 'points', color: OKABE_ITO[6], size: 3.6 }, { name: 'Fitted cosine', x, y: x.map((t) => f.mesor + f.beta * Math.cos((2 * Math.PI * t) / period) + f.gamma * Math.sin((2 * Math.PI * t) / period)), mode: 'line', color: OKABE_ITO[0], width: 2.2 }], marks: [] };
+    sfig = { w: 720, h: 340, alt: 'Means with the fitted cosine', draw: (ctx, W, H, pal) => drawChart(canvasPainter(ctx), { ...chart, w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4'] }) };
+    paint(q<HTMLCanvasElement>('.mcs-sfig'), sfig);
+  }
+
   function calc() {
     if (!table) return;
+    const sum = isSum();
+    root.querySelectorAll<HTMLElement>('.mcs-sumonly').forEach((e) => (e.hidden = !sum || e.classList.contains('mcs-nnl')));
+    sel('.mcs-s').parentElement!.hidden = sum; sel('.mcs-g').parentElement!.hidden = sum; sel('.mcs-re').parentElement!.hidden = sum; sel('.mcs-meth').parentElement!.hidden = sum;
+    if (sum) { run++; q('.mcs-out').hidden = true; try { calcSum(); } catch (e) { q('.mcs-sout').hidden = true; showError((e as Error).message); } return; }
+    q('.mcs-sout').hidden = true;
     const my = ++run;
     try {
       const h = table.head, si = h.indexOf(sel('.mcs-s').value), ti = h.indexOf(sel('.mcs-t').value), vi = h.indexOf(sel('.mcs-v').value), gi = sel('.mcs-g').value ? h.indexOf(sel('.mcs-g').value) : -1;
@@ -268,10 +329,15 @@ import DataFile from '../../components/DataFile.astro';
     return out;
   }
 
-  sel('.mcs-ex').addEventListener('change', () => { if (sel('.mcs-ex').value === 'ex') { box.value = C.EXAMPLE; q<HTMLInputElement>('.mcs-period').value = '24'; sel('.mcs-unit').value = 'hours'; readTable(true); } });
+  sel('.mcs-ex').addEventListener('change', () => { if (sel('.mcs-ex').value === 'sum') { box.value = SUMEX; sel('.mcs-fmt').value = 'sum'; q<HTMLInputElement>('.mcs-period').value = '24'; sel('.mcs-unit').value = 'hours'; readTable(true); } else if (sel('.mcs-ex').value === 'ex') { sel('.mcs-fmt').value = 'subj'; box.value = C.EXAMPLE; q<HTMLInputElement>('.mcs-period').value = '24'; sel('.mcs-unit').value = 'hours'; readTable(true); } });
   let tmr = 0;
   box.addEventListener('input', () => { sel('.mcs-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => readTable(), 400); });
-  for (const c of ['.mcs-s', '.mcs-t', '.mcs-v', '.mcs-g', '.mcs-unit', '.mcs-conf', '.mcs-re', '.mcs-meth', '.mcs-ga', '.mcs-gb']) sel(c).addEventListener('change', calc);
+  for (const c of ['.mcs-s', '.mcs-t', '.mcs-v', '.mcs-g', '.mcs-unit', '.mcs-conf', '.mcs-re', '.mcs-meth', '.mcs-ga', '.mcs-gb', '.mcs-sp', '.mcs-spt', '.mcs-nc', '.mcs-sb']) sel(c).addEventListener('change', calc);
+  sel('.mcs-fmt').addEventListener('change', () => { sel('.mcs-ex').value = ''; readTable(); });
+  q('.mcs-nn').addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 500); });
+  document.addEventListener('fibub:theme', () => sfig && paint(q<HTMLCanvasElement>('.mcs-sfig'), sfig));
+  q('.mcs-scsv').addEventListener('click', () => scsv.length && save(new TextEncoder().encode(csv(scsv)), 'mixed-cosinor-summary.csv', 'text/csv'));
+  wireCopy(q<HTMLButtonElement>('.mcs-scopy'), () => scopy);
   q('.mcs-period').addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 500); });
   sel('.mcs-plot').addEventListener('change', plot);
   document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.mcs-fig'), fig));

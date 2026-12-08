@@ -13,7 +13,7 @@ order: 3960
 icon: orbit
 works: offline
 updated: 2026-12-08
-related: [schwarzschild-orbits, black-hole-imager, spacetime-diagram, gw-chirp, gravitational-lensing, accretion-disks]
+related: [schwarzschild-orbits, black-hole-imager, spacetime-diagram, gw-chirp, gravitational-lensing, accretion-disks, neutron-stars]
 sources:
   - "Kerr geodesics, Carter constant, circular-orbit energies and angular momenta, ISCO, photon and marginally bound radii: Bardeen, J. M., Press, W. H. and Teukolsky, S. A. (1972), ApJ 178, 347; Carter, B. (1968), Phys. Rev. 174, 1559; Chandrasekhar, S. (1983), The Mathematical Theory of Black Holes."
   - "Mino-time equations and the fundamental frequencies of bound orbits as quadratures: Mino, Y. (2003), Phys. Rev. D 67, 084027; Schmidt, W. (2002), Class. Quantum Grav. 19, 2743; Fujita, R. and Hikida, W. (2009), Class. Quantum Grav. 26, 135002."

@@ -19,4 +19,14 @@ near('known D recovered (0.6)', r.D, 0.6, 0.02); near('half-time follows 0.224 w
 let a = ''; try { F.normalise(s, 90, { bg: false, ref: false, full: false }); } catch (e) { a = e.message; } yes('too many pre-bleach frames gives a message', a.includes('pre-bleach frames'));
 let b = ''; try { F.analyse([0, 1, 2, 3, 4, 5], [0.2, 0.2, 0.2, 0.2, 0.2, 0.2], 1); } catch (e) { b = e.message; } yes('no recovery gives a message', b.includes('does not recover'));
 let c = ''; try { F.normalise({ t: s.t, roi: s.roi }, 5, { bg: true, ref: false, full: false }); } catch (e) { c = e.message; } yes('background without a column gives a message', c.includes('no background column'));
+// diffusion conventions and effective radius (reference: scipy ive + brentq, numpy polyfit on the same profile)
+near('Soumpasis t1/2 / tauD (scipy brentq)', F.soumpasisHalfRatio(), ref.conv.ratio, 1e-9);
+{ const cv = F.diffusionFormulas(0.85, 1.5), ref224 = (ref.conv.ratio / 4) * 2.25 / 0.85;
+  near('Soumpasis formula D = 0.224 w^2/t1/2', cv[0].D, ref224, 1e-9); near('Axelrod disc D = 0.88 w^2/(4 t1/2)', cv[1].D, (0.88 / 4) * 2.25 / 0.85, 1e-12);
+  near('confocal form with re = rn is w^2/(4 t1/2)', cv[2].D, 2.25 / (4 * 0.85), 1e-12); near('confocal / Soumpasis gap is about 11.6%', cv[2].D / cv[0].D, 0.25 / (ref.conv.ratio / 4), 1e-9); yes('gap between 11% and 12%', cv[2].D / cv[0].D > 1.11 && cv[2].D / cv[0].D < 1.12); yes('three rows without a profile', cv.length === 3); }
+{ const txt = ref.conv.x.map((x, i) => `${x}\t${ref.conv.I[i]}`).join('\n'), e = F.effectiveRadius(txt);
+  near('effective radius from a noisy profile (numpy polyfit)', e.re, ref.conv.re_noisy, 1e-6); near('profile centre', e.x0, ref.conv.x0, 1e-4);
+  const ex = F.effectiveRadius(ref.conv.x.map((x, i) => `${x}\t${ref.conv.exact_I[i]}`).join('\n')); near('noise-free profile gives re = 2 exactly', ex.re, 2, 1e-9); near('noise-free depth K = 1.6', ex.K, 1.6, 1e-9);
+  const cv = F.diffusionFormulas(0.85, 1.5, e.re); near('confocal D with measured re', cv[2].D, (e.re ** 2 + 2.25) / (8 * 0.85), 1e-12); yes('a fourth row appears with a profile', cv.length === 4); }
+let pe = ''; try { F.effectiveRadius('1 2\n2 3'); } catch (e) { pe = e.message; } yes('profile without a dip gives a message', pe.includes('profile'));
 process.exit(bad ? 1 : 0);

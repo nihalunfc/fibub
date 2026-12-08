@@ -42,6 +42,8 @@ It is built to be honest rather than flashy: the parts that have an exact answer
 ## What each setting does
 
 - **Normalisation**: median of ratios (DESeq2) or TMM (edgeR). Both correct for sequencing depth and assume most genes do not change.
+- **Multiple-testing correction**: Benjamini-Hochberg (the default and what DESeq2 and edgeR report) controls the false discovery rate: of the genes you call, about this share are false calls. Bonferroni multiplies each p-value by the number of genes tested (capped at 1) and controls the chance of even one false call; it is the right choice when a single false gene is costly, but with thousands of genes it finds far fewer. Independent filtering works with either.
+- **Fold change cut-off for plots (log2)**: genes must pass both the adjusted p-value cut-off and this size of change (in either direction) to be counted in the headline, coloured in the table and the volcano and MA plots. It does not change the test or the adjusted p-values: the test is still of "no change", not of "change by at least this much". Set it to 0 to count by adjusted p alone.
 - **Dispersion**: Cox-Reid maximum likelihood (the default and what DESeq2 does) or a quick method of moments.
 - **Drop genes with fewer total counts than**: removes genes that cannot carry any signal. Default 10 counts over all samples.
 - **Adjusted p-value cut-off** and **fold change cut-off for plots**: decide which genes are coloured and counted in the headline. They do not change the test.
@@ -52,7 +54,7 @@ It is built to be honest rather than flashy: the parts that have an exact answer
 1. Size factors s_j: median over genes of count / geometric mean of the gene's counts (genes with a zero are skipped). TMM trims 30% of log ratios and 5% of average intensity against a reference sample.
 2. For each gene the counts k_j follow a negative binomial with mean s_j times m_g (m_g is the mean for the sample's group) and variance mu + alpha mu^2. The dispersion alpha is the value that maximises the likelihood minus the Cox-Reid term 0.5 log det(X'WX).
 3. A trend alpha(m) = a0 + a1/m is fitted to all genes with a gamma regression; each gene's alpha is then pulled toward the trend by a log-normal prior whose spread is estimated from the data. Genes far above the trend keep their own estimate.
-4. The group log fold change is found by iteratively reweighted least squares and tested with a Wald test (estimate divided by its standard error, compared with a normal distribution). Adjusted p-values use Benjamini-Hochberg.
+4. The group log fold change is found by iteratively reweighted least squares and tested with a Wald test (estimate divided by its standard error, compared with a normal distribution). Adjusted p-values use Benjamini-Hochberg, or Bonferroni (p times the number of tests, at most 1) if you choose it.
 
 ## Worked example
 
@@ -67,6 +69,8 @@ DESeq2 and edgeR do more: designs with several factors, batches and interactions
 ## FAQs
 
 **Why not just use a t-test on log counts?** With few samples the variance of each gene is badly estimated. Sharing information across genes is what gives the test its power.
+
+**Can I see a result without my own data?** Yes: the page opens with the built-in simulated example already loaded (2,000 made-up genes, four samples per group), and the button above the table loads it again.
 
 **What does an empty adjusted p-value mean?** Independent filtering set the gene aside because its average count was too low to ever be significant.
 

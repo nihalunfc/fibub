@@ -52,6 +52,10 @@ You see the curve with the fitted unloading branch, a table of every number with
 - **Initial contact**: extends the loading curve to zero load and shifts the depths so that contact is at zero depth.
 - **Thermal drift and frame compliance**: the drift rate (nm/s) is removed using the time column; the compliance (nm/mN) removes the elastic deflection of the instrument frame.
 
+## S and hc in, Er and H out
+
+Papers seldom print the curve; they print the contact stiffness S, the contact depth hc (or the area A) and the peak load. Section 3b takes those straight to the reduced modulus, the sample modulus and the hardness with the tip and Poisson ratios of section 2. Choose the unit of S (mN/nm, µN/nm or N/m) and whether you know hc or A. From hc the area comes from the tip function; from A, hc is found by inverting it. The β convention is switchable: the original 1992 paper used 1.000, Berkovich work since King (1987) uses 1.034 and Vickers 1.012. The table shows Er and E under all three, so you can match whichever the paper used (the choice changes Er by up to 3.4%). With the example's S = 0.1774 mN/nm and hc = 363.6 nm this gives Er = 84.49 GPa, E = 88.58 GPa and H = 3.088 GPa for β = 1.034, and Er = 87.37 GPa for β = 1.000 (checked against a separate Python calculation). It cannot check that the S and hc you type were measured well, and it does not know whether the paper used a pile-up or sink-in correction.
+
 ## The method
 
 The unloading data are fitted to P = B (h - hf)^m. The contact stiffness is the slope at the maximum depth, S = B m (hmax - hf)^(m-1). The contact depth is hc = hmax - ε Pmax / S, the area A(hc) comes from the tip function, the hardness is H = Pmax / A, and the reduced modulus is Er = (√π / 2β) S / √A. The sample modulus follows from 1/Er = (1 - ν²)/E + (1 - νi²)/Ei. Work is the area under the loading and unloading curves; the elastic fraction We/Wt tells how much of the work is recovered. The standard error of S comes from the fit covariance.
@@ -69,6 +73,8 @@ This is the single-curve analysis of one test. The software of an instrument als
 **Which units do I paste?** Any of mN, µN, nN, N for load and nm, µm, Å for depth; choose them above the table.
 
 **Why is my modulus a negative or missing number?** The reduced modulus must be lower than what the diamond tip allows. Check the units and the column order.
+
+**The paper gives S and hc, not a curve. What now?** Use section 3b. Pick the units, say whether you have hc or A, and match β to the paper (1.034 for a Berkovich unless it says otherwise).
 
 **Does it work for spherical tips?** Not directly. Use the custom area function with the coefficients of your calibrated tip, but note that the Hertz analysis for spheres is a different method.
 

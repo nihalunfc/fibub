@@ -17,4 +17,9 @@ export default async ({ page, check, BASE, OUT, writeFileSync, readFileSync }) =
   check((await t('.de-big')).includes('genes differ'), 'de: small 2 v 2 table works');
   await page.fill('.de .de-data', 'gene\ta1\ta2\tb1\tb2\ng1\t1\t2\t3\t4'); await page.waitForTimeout(2500);
   check((await t('.de-err2')).includes('pass the low-count filter') || (await t('.de-err')) !== '', 'de: too few genes gives a friendly message');
+  // Bonferroni
+  await page.click('.de .de-ex'); await page.waitForTimeout(6000);
+  const bh = await t('.de-big'); await page.selectOption('.de .de-padj', 'bonferroni'); await page.waitForTimeout(6000);
+  const bf = await t('.de-big'), n = (x) => Number(x.match(/(\d+) genes differ/)[1]);
+  check(n(bf) < n(bh) && n(bf) > 0, `de: Bonferroni calls fewer genes than BH (${n(bf)} against ${n(bh)})`);
 };

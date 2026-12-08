@@ -16,7 +16,7 @@ works: offline
 updated: 2026-12-08
 related: [path-analysis, factor-analysis, regression-workbench, correlation-matrix]
 sources:
-  - "Maximum-likelihood confirmatory factor analysis after Joreskog (1969), Psychometrika 34:183; fit indices after Bentler (1990, CFI), Tucker and Lewis (1973), Steiger and Lind (1980, RMSEA) and Hu and Bentler (1999, cut-offs); modification indices as score tests after Sorbom (1989); composite reliability and average variance extracted after Fornell and Larcker (1981), Journal of Marketing Research 18:39. Formulas follow the lavaan package (Rosseel 2012, Journal of Statistical Software 48); results checked against R lavaan 0.6-17 on the made-up example data."
+  - "Maximum-likelihood confirmatory factor analysis after Joreskog (1969), Psychometrika 34:183; fit indices after Bentler (1990, CFI), Tucker and Lewis (1973), Steiger and Lind (1980, RMSEA) and Hu and Bentler (1999, cut-offs); modification indices as score tests after Sorbom (1989); composite reliability and average variance extracted after Fornell and Larcker (1981), Journal of Marketing Research 18:39. Formulas follow the lavaan package (Rosseel 2012, Journal of Statistical Software 48); robust corrections after Satorra and Bentler (1994, Latent Variables Analysis, Sage) and Yuan and Bentler (2000, Sociological Methodology 30:165); ordinal estimation after Olsson (1979, Psychometrika 44:443), Muthen (1984, Psychometrika 49:115) and Asparouhov and Muthen (2010, Mplus Web Note 12). Results checked against R lavaan 0.6-17 (ML, MLM, MLR and WLSMV) on made-up data."
 flow:
   - { icon: table, label: "Paste data" }
   - { icon: sliders, label: "Write model" }
@@ -41,6 +41,12 @@ You paste the item scores (or a published covariance matrix and the sample size)
 
 - **Scaling**: a hidden factor has no natural unit. "Marker" fixes the first loading of each factor at 1, so the factor is measured in that item's units. "Standardised" fixes each factor's variance at 1 so every loading is free. Fit, standardised loadings and factor correlations are identical either way.
 - **Factor correlations**: free lets factors correlate (the usual choice); zero forces them apart, which is a much stronger claim and usually fits worse.
+- **Estimator** (what the paper's methods section says it used):
+  - *Maximum likelihood* (default): continuous, roughly normal items. Papers say "ML" or "maximum likelihood".
+  - *Robust ML, Satorra-Bentler*: the same estimates, but the chi-square is divided by a scaling factor c and the standard errors are robust to skewed or heavy-tailed items. Papers say "Satorra-Bentler scaled chi-square", "robust ML", "MLM" (lavaan) or "ML with robust standard errors". It needs the raw rows, because the correction uses the fourth moments of the data.
+  - *Robust ML, Yuan-Bentler*: the correction behind Mplus "MLR" and lavaan `estimator = "MLR"`, with the observed information. It is the most common choice when a paper says "robust maximum likelihood (MLR)". For complete data it differs from Satorra-Bentler by a percent or two. Raw rows needed.
+  - *Ordinal items, WLSMV*: for Likert-type items with a few ordered categories (agree to disagree, yes/no). The items are treated as cut-up versions of hidden normal variables; thresholds and polychoric (tetrachoric for two categories) correlations are estimated first, then the model is fitted to them by diagonally weighted least squares, with a mean-and-variance adjusted chi-square. Papers say "WLSMV", "DWLS", "polychoric correlations" or "ordinal CFA", and "robust CFI/TLI/RMSEA". The loadings are on the hidden-variable scale, so they are not comparable with ML loadings. Raw rows needed, items with up to 12 categories.
+  With a robust estimator the table shows the unscaled chi-square, the scaling factor, the scaled chi-square and its p, and CFI, TLI and RMSEA worked out from the scaled statistics (lavaan's "scaled" values). The headline uses the scaled values.
 - **Confidence level**: for the intervals on loadings. The RMSEA interval is always 90 %.
 
 ## The method
@@ -57,7 +63,7 @@ The built-in data are 300 made-up respondents answering nine items: x1 to x3 are
 
 ## Limits
 
-lavaan and AMOS also fit full structural models, several groups with invariance tests, ordinal items (polychoric correlations), robust corrections for non-normal data (MLR, Satorra-Bentler), missing data by full-information ML, bifactor and second-order models with labelled constraints and bootstrap standard errors. This tool fits first-order models with continuous items and complete rows; use a path or SEM program for the rest. Two correlated factors with two items each can be identified, but a factor with fewer than three items is fragile. With small samples (under about 200) fit indices are unstable, and chi-square flags tiny misfits in large ones.
+lavaan and AMOS also fit full structural models, several groups with invariance tests, missing data by full-information ML, the Brosseau-Liard "robust" variants of RMSEA and CFI, weighted least squares with the full weight matrix (ADF, WLS) and ordinal models with covariates (MIMIC) or thresholds that differ between groups, bifactor and second-order models with labelled constraints and bootstrap standard errors. This tool fits first-order models for continuous items (ML, MLM, MLR) or ordinal items (WLSMV, delta parameterisation, no modification indices and no AIC/BIC) with complete rows; use a path or SEM program for the rest. Two correlated factors with two items each can be identified, but a factor with fewer than three items is fragile. With small samples (under about 200) fit indices are unstable, and chi-square flags tiny misfits in large ones.
 
 ## Privacy
 
@@ -66,6 +72,10 @@ Your data and covariance matrices stay in your browser. Nothing is uploaded or s
 ## FAQs
 
 **What is the difference between this and exploratory factor analysis?** Exploratory analysis lets the data suggest the factors. CFA fixes which items belong to which factor in advance and tests that claim. Do not run both on the same sample and report only the CFA.
+
+**Which estimator should I choose to match a paper?** Use the one the paper names. If it only says "robust" for continuous items, MLR (Yuan-Bentler) is the most likely, and Satorra-Bentler when the software was EQS, Mplus MLM or lavaan MLM. Five or more categories that are not badly skewed are often analysed as continuous with MLR; four or fewer categories or strong floor and ceiling effects call for WLSMV. Fit indices from WLSMV and from ML are different quantities and should not be compared with each other.
+
+**Why do robust and plain standard errors differ?** The plain ones assume normal items. With skewed or heavy-tailed items they are too small or too large; the robust ones use the data's own fourth moments. With normal data the two agree closely.
 
 **Can I add paths between factors?** No. Factor covariances are estimated; regression paths between factors need a full SEM program.
 

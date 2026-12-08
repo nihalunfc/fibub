@@ -43,6 +43,8 @@ Everything runs in your browser; the plate never leaves your computer. Nothing i
 - **Subtract the blank wells**: removes the mean of the wells labelled Blank (for kinetics, the blank at the same time).
 - **Curve and weighting**: 4PL is the usual symmetric S-curve; the 5PL adds an asymmetry term. Weighting 1/y or 1/y squared stops the highest, noisiest standards from dominating.
 - **Replicate spread limit**: samples whose replicates differ by more than this CV are flagged. A replicate far from the others (modified z above 3.5) is left out when there are three or more.
+- **Concentration unit of the standards**: tells the tool what unit your standard concentrations are in, so that pIC50 (or pEC50) = -log10 of the IC50 in mol/L is right. The curve table shows the IC50 or EC50 (the concentration at the half-way response between a and d) with its standard error and the pIC50 beside it. For the 4PL this is the fitted c; for the 5PL the half-way concentration is c (2^(1/g) - 1)^(1/b), not c, and it has no standard error here because the covariance of the five parameters is not kept. A bigger pIC50 is a more potent compound. It is only a potency if the "standards" are really a dose series of one compound.
+- **Z-prime across many plates** (Screen quality): paste a table with Plate, Well and Value columns, or grids each started by a line such as "Plate: P1". The same control wells you painted in step 2 are used on every plate, so all plates must share one layout. You get a row per plate with Z-prime, the signal window |mean positive - mean negative| and the CV of each control, and a control chart of Z-prime in the order pasted, with the 0.5 line and, from three plates up, the mean and mean +/- 3 SD. Use it to spot a drifting or failing plate in a screening run.
 - **Hit threshold**: robust z-score a sample must reach to count as a hit in a screen.
 - **Window and cut-off (growth)**: how many consecutive reads are fitted together, and the lowest signal used.
 - **Rate from**: a time range you choose (best for initial rates) or the steepest straight stretch. With the extinction coefficient and path length the rate is shown in micromolar per time unit.
@@ -60,7 +62,7 @@ The first built-in plate is an ELISA-style endpoint plate (made up): standards f
 
 ## Limits
 
-SoftMax Pro and Gen5 also read instrument files directly, handle several plates and protocols, and offer many more curve types. This tool works on one plate at a time pasted as text, CSV, TSV or Excel; it does not read proprietary instrument files, correct for path length automatically, normalise across plates, or fit dose-response curves for each compound (use [[dose-response]]). The edge-effect test assumes most sample wells are alike. Hit calling is a simple robust z-score, not a full statistical screening workflow. Growth rates assume the signal is proportional to cell density (OD can saturate above about 1).
+SoftMax Pro and Gen5 also read instrument files directly, handle several plates and protocols, and offer many more curve types. This tool works on one plate at a time pasted as text, CSV, TSV or Excel; it does not read proprietary instrument files, correct for path length automatically, normalise hits across plates (the many-plate table reports only Z-prime, window and control CV, with one shared layout), or fit dose-response curves for each compound in a plate (use [[dose-response]]). The edge-effect test assumes most sample wells are alike. Hit calling is a simple robust z-score, not a full statistical screening workflow. Growth rates assume the signal is proportional to cell density (OD can saturate above about 1).
 
 ## Privacy
 
@@ -73,6 +75,8 @@ Your plate data and layout stay in your browser. Nothing is uploaded or stored.
 **4PL or 5PL?** Start with the 4PL. Use the 5PL when the standards are clearly asymmetric and you have at least six or seven concentrations.
 
 **Why a time range for rates?** The steepest window picks the noisiest high slope; a fixed early range is the proper initial rate.
+
+**Is the IC50 from a 4PL the same as from a 5PL?** Only if the 5PL is symmetric (g = 1). The tool reports the half-response concentration for both, which is what papers mean by IC50.
 
 **What Z-prime do I need?** Above 0.5 is excellent for screening; 0 to 0.5 is marginal; below 0 the controls overlap.
 
