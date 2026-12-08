@@ -1,0 +1,18 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/week-number.ts';
+const d = (s) => L.parse(s);
+eq(L.isoWeek(d('2020-12-31')), { year: 2020, week: 53 }, '2020-12-31 is W53');
+eq(L.isoWeek(d('2021-01-03')), { year: 2020, week: 53 }, '2021-01-03 is 2020-W53');
+eq(L.isoWeek(d('2021-01-04')), { year: 2021, week: 1 }, '2021-01-04 is W1');
+eq(L.isoWeek(d('2026-01-01')), { year: 2026, week: 1 }, '2026-01-01 is W1');
+eq(L.isoWeek(d('2024-12-30')), { year: 2025, week: 1 }, '2024-12-30 is 2025-W01');
+eq(L.isoWeek(d('2016-01-01')), { year: 2015, week: 53 }, '2016-01-01 is 2015-W53');
+eq(L.weeksInIsoYear(2020), 53, '2020 has 53'); eq(L.weeksInIsoYear(2026), 53, '2026 has 53'); eq(L.weeksInIsoYear(2025), 52, '2025 has 52');
+eq(L.fmt(L.isoWeekStart(2026, 1)), '2025-12-29', '2026-W01 starts Monday 2025-12-29');
+eq(L.fmt(L.isoWeekStart(2020, 53)), '2020-12-28', '2020-W53 Monday');
+eq(L.isoWeekday(d('2026-12-07')), 1, '2026-12-07 is a Monday');
+eq(L.usWeek(d('2021-01-03')).week, 2, 'US: 2021-01-03 (Sunday) is week 2');
+eq(L.usWeek(d('2021-01-01')).week, 1, 'US: 2021-01-01 is week 1');
+eq(L.usWeek(d('2026-12-31')).week, 53, 'US: 2026-12-31 is week 53');
+eq(L.listWeeks(2026).length, 53, 'list length'); eq(L.fmt(L.listWeeks(2026)[52].end), '2027-01-03', 'last week ends 2027-01-03');
+eq(L.parse('2026-02-30'), null, 'rejects impossible date');

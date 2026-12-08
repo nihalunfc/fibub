@@ -1,0 +1,118 @@
+---
+// #T1513 Logo maker
+import '../../styles/astro.css';
+import { FONTS, SHAPES } from '../../lib/gaps/logo-maker';
+import { ICON_NAMES } from '../../lib/icons';
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+---
+<div class="tool-ui ax lgm">
+  <div class="ax-card">
+    <h2>1. Words</h2>
+    <div class="ax-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))">
+      <label>Name <input class="lgm-name" maxlength="40" value="Green Leaf" autocomplete="off" /></label>
+      <label>Tagline (optional) <input class="lgm-tag" maxlength="60" value="Fresh and local" autocomplete="off" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Font style <select class="lgm-font">{Object.entries(FONTS).map(([k, v]) => <option value={k}>{v.label}</option>)}</select></label>
+      <label>Weight <select class="lgm-weight"><option value="400">Regular</option><option value="600">Semi-bold</option><option value="800" selected>Bold</option></select></label>
+      <label>Letter spacing <input class="lgm-sp" type="range" min="-0.03" max="0.3" step="0.01" value="0.02" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><label class="ax-check"><input type="checkbox" class="lgm-up" /> Capital letters</label></div>
+    <p class="ax-help">Fonts are the ones already on the viewer's device, so the logo looks a little different on other computers. For a fixed look, export a PNG.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Layout and mark</h2>
+    <div class="ax-grid">
+      <label>Layout <select class="lgm-layout"><option value="icon-left">Mark on the left</option><option value="icon-top">Mark on top</option><option value="text">Text only</option><option value="badge-circle">Round badge</option><option value="badge-shield">Shield badge</option></select></label>
+      <label>Mark <select class="lgm-mark"><option value="shape">Shape</option><option value="icon">Icon</option><option value="initials">Initials</option><option value="none">None</option></select></label>
+      <label class="lgm-shapew">Shape <select class="lgm-shape">{SHAPES.map((s) => <option value={s}>{cap(s)}</option>)}</select></label>
+      <label class="lgm-iconw" hidden>Icon <select class="lgm-icon">{ICON_NAMES.map((s) => <option value={s}>{cap(s)}</option>)}</select></label>
+    </div>
+    <p class="ax-help lgm-markhelp">An icon or initials can sit inside a shape. Choose "Icon" and a shape, or "None" for the shape to draw the icon alone.</p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Main colour <input class="lgm-c1" type="color" value="#1a7f37" /></label>
+      <label>Second colour <input class="lgm-c2" type="color" value="#555555" /></label>
+      <label>Name colour <input class="lgm-c3" type="color" value="#111111" /></label>
+    </div>
+    <p class="ax-help">The main colour fills the mark or badge. The second colour is the tagline. The name colour is used outside badges (inside a badge the text switches to black or white for contrast).</p>
+  </div>
+
+  <div class="ax-card" aria-live="polite">
+    <h2>3. Preview</h2>
+    <div class="lgm-prev">
+      <div class="lgm-pane lgm-light" role="img" aria-label="Logo on a light background"></div>
+      <div class="lgm-pane lgm-dark" role="img" aria-label="Logo on a dark background"></div>
+    </div>
+    <p class="ax-help lgm-warn"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="lgm-tr" checked /> Transparent background in the files</label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small lgm-svg">Download SVG</button>
+      <button type="button" class="btn secondary small lgm-png" data-size="512">PNG 512 px</button>
+      <button type="button" class="btn secondary small lgm-png" data-size="1024">PNG 1024 px</button>
+    </div>
+    <p class="ax-help">SVG stays sharp at any size and can be edited in design tools. The PNG size is the longest side. If the background is not transparent, the files get a white background. You made it yourself: check that your name or mark does not copy someone else's trademark.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .lgm [hidden] { display: none; }
+  .lgm .lgm-prev { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+  .lgm .lgm-pane { display: flex; align-items: center; justify-content: center; min-height: 180px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; }
+  .lgm .lgm-light { background: #ffffff; }
+  .lgm .lgm-dark { background: #111111; }
+  .lgm .lgm-pane svg { max-width: 100%; height: auto; display: block; }
+  .lgm input[type=color] { width: 100%; height: 40px; padding: 2px; }
+</style>
+
+<script>
+  import { buildLogo, contrastRatio, okColour, type Cfg } from '../../lib/gaps/logo-maker';
+  import { ICONS } from '../../lib/icons';
+  const root = document.querySelector('.lgm') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const cfg = (bg: string | null = null): Cfg => ({
+    name: v('.lgm-name'), tagline: v('.lgm-tag'), layout: v('.lgm-layout') as Cfg['layout'], font: v('.lgm-font') as Cfg['font'], weight: Number(v('.lgm-weight')),
+    spacing: Number(v('.lgm-sp')), upper: q<HTMLInputElement>('.lgm-up').checked, mark: v('.lgm-mark') as Cfg['mark'], shape: v('.lgm-shape') as Cfg['shape'], icon: v('.lgm-icon'),
+    primary: v('.lgm-c1'), secondary: v('.lgm-c2'), text: v('.lgm-c3'), background: bg,
+  });
+  const make = (bg: string | null = null) => buildLogo(cfg(bg), ICONS as unknown as Record<string, string>);
+  const fileBg = () => (q<HTMLInputElement>('.lgm-tr').checked ? null : '#ffffff');
+
+  const update = () => {
+    const mark = v('.lgm-mark'), layout = v('.lgm-layout'), badge = layout.startsWith('badge');
+    q('.lgm-shapew').hidden = mark === 'none' || (badge && mark !== 'shape');
+    q('.lgm-iconw').hidden = mark !== 'icon';
+    // In a badge the shape is only used when the mark itself is a shape.
+    const sh = q<HTMLSelectElement>('.lgm-shape'), has = !!sh.querySelector('option[value=none]'), want = mark === 'icon' || mark === 'initials';
+    if (want && !has) { const o = document.createElement('option'); o.value = 'none'; o.textContent = 'None (mark alone)'; sh.prepend(o); }
+    if (!want && has) { sh.querySelector('option[value=none]')!.remove(); if (!sh.value) sh.value = 'circle'; }
+    const r = make();
+    q('.lgm-light').innerHTML = r.svg; q('.lgm-dark').innerHTML = r.svg;
+    const c = cfg(), notes: string[] = [];
+    if (okColour(c.text) && !badge) {
+      if (contrastRatio(c.text, '#ffffff') < 3) notes.push('The name colour is hard to read on white.');
+      if (contrastRatio(c.text, '#111111') < 3) notes.push('The name colour is hard to read on dark backgrounds.');
+    }
+    q('.lgm-warn').textContent = notes.join(' ') || 'Light and dark previews show how the logo looks on both.';
+  };
+  for (const el of root.querySelectorAll('input:not(.lgm-tr), select')) { el.addEventListener('input', update); el.addEventListener('change', update); }
+
+  const save = (blob: Blob, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const slug = () => (v('.lgm-name').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'logo');
+  q('.lgm-svg').addEventListener('click', () => save(new Blob([make(fileBg()).svg], { type: 'image/svg+xml' }), slug() + '.svg'));
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.lgm-png')) b.addEventListener('click', () => {
+    const size = Number(b.dataset.size), r = make(fileBg());
+    const img = new Image();
+    img.onload = () => {
+      const k = size / Math.max(r.width, r.height), cv = document.createElement('canvas');
+      cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+      cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob((bl) => bl && save(bl, `${slug()}-${size}.png`), 'image/png');
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg);
+  });
+  update();
+</script>

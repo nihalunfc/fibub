@@ -83,3 +83,7 @@ into src/lib/everyday/whogrowth.ts.
 
 The phone number checker uses libphonenumber-js (MIT licence, by Nikolay Kuchumov and contributors),
 built on Google's open libphonenumber metadata (Apache License 2.0).
+
+The rhyme finder uses the CMU Pronouncing Dictionary (Copyright 1993-2015 Carnegie Mellon University,
+BSD-style licence, see public/words/cmudict-LICENSE.txt). The token counter uses gpt-tokenizer
+(MIT licence, by Bazyli Brzóska and contributors).

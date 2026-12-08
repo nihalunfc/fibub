@@ -1,0 +1,259 @@
+---
+// #T1348 Colocalisation: Pearson, Spearman, Manders with Costes thresholds, Li's ICQ and Costes randomisation for two channels. Stays in the browser.
+import '../../styles/astro.css';
+---
+<div class="ax cl">
+  <div class="ax-card">
+    <h2>1. Open your channels</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small cl-open">Open image(s)</button>
+      <input type="file" class="cl-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" hidden />
+      <button type="button" class="btn secondary small cl-ex">Use an example</button>
+    </div>
+    <p class="ax-help">One colour picture (red, green, blue become channels), or one TIFF with several channels or pages, or two single-channel pictures. 8 and 16-bit TIFF work. Nothing is uploaded.</p>
+    <p class="ax-err cl-err" hidden></p>
+    <div class="ax-grid cl-sel" hidden>
+      <label>Channel 1 <select class="cl-a"></select></label>
+      <label>Channel 2 <select class="cl-b"></select></label>
+      <label>Background to subtract, channel 1 <input class="cl-bga" type="number" min="0" step="any" inputmode="decimal" value="0" /></label>
+      <label>Background to subtract, channel 2 <input class="cl-bgb" type="number" min="0" step="any" inputmode="decimal" value="0" /></label>
+    </div>
+    <div class="ax-row cl-sel" hidden style="margin-top:6px">
+      <button type="button" class="btn secondary small cl-est">Estimate background (most common level)</button>
+      <span class="ax-help cl-info"></span>
+    </div>
+  </div>
+
+  <div class="ax-card cl-main" hidden>
+    <h2>2. Region of interest (optional)</h2>
+    <div class="ax-seg cl-tools" role="group" aria-label="Region shape">
+      <button type="button" data-t="none" aria-pressed="true">Whole image</button>
+      <button type="button" data-t="rect" aria-pressed="false">Rectangle</button>
+      <button type="button" data-t="ellipse" aria-pressed="false">Ellipse</button>
+      <button type="button" data-t="poly" aria-pressed="false">Polygon</button>
+    </div>
+    <p class="ax-help cl-hint">Drag on the picture to measure only inside a region, for example one cell.</p>
+    <div class="ax-row" style="margin:6px 0"><button type="button" class="btn small cl-fin" hidden>Close polygon</button><button type="button" class="btn secondary small cl-clr">Clear region</button>
+      <label class="ax-check"><input type="checkbox" class="cl-white" checked /> Show colocalised pixels in white</label></div>
+    <div class="cl-figs">
+      <div><canvas class="cl-cv" aria-label="Merged picture: channel 1 green, channel 2 magenta" style="touch-action:none"></canvas><p class="ax-help">Channel 1 green, channel 2 magenta; white where both are above their Costes thresholds.</p></div>
+      <div><canvas class="cl-sc" width="420" height="420" aria-label="Scatter plot of channel 1 against channel 2 intensity"></canvas><p class="ax-help">Each pixel's channel 1 intensity (across) against channel 2 (up), darker = more pixels. Dashed lines: the Costes thresholds. Blue line: the fit.</p></div>
+    </div>
+  </div>
+
+  <div class="ax-card cl-res" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big cl-big" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="cl-tab"></table></div>
+    <h3>Is it more than chance? (Costes randomisation)</h3>
+    <div class="ax-grid">
+      <label>Block size (pixels) <input class="cl-psf" type="number" min="1" step="1" inputmode="numeric" value="3" /></label>
+      <label>Shuffles <input class="cl-nr" type="number" min="10" max="1000" step="10" inputmode="numeric" value="100" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small cl-rand">Run randomisation</button></div>
+    <p class="ax-help">Channel 2 is cut into square blocks about the size of the microscope's point spread function, the blocks are shuffled and r is measured again. P is the share of shuffles with a lower r than the real one: 0.95 or more means the overlap is unlikely to be chance.</p>
+    <p class="cl-rout ax-big" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small cl-csv">Download CSV</button>
+      <button type="button" class="btn secondary small cl-png">Download PNG report</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .cl .cl-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 720px) { .cl .cl-figs { grid-template-columns: minmax(0, 1fr); } }
+  .cl canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; }
+  .cl .cl-cv { cursor: crosshair; }
+  .cl .cl-sc { background: var(--bg); }
+  .cl .cl-tab td, .cl .cl-tab th { padding: 5px 8px; text-align: left; vertical-align: top; }
+  .cl .cl-tab td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>
+
+<script>
+  import { analyse, maskRect, maskEllipse, maskPolygon, subtractBg, modeLevel, costesRandomisation, exampleChannels, type Pt, type ColocResult } from '../../lib/sci/colocalisation';
+  import type { Plane } from '../../lib/sci/microscopy-stack';
+  import { loadFile, byName } from '../../lib/sci/microscopy-load';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.cl-cv'), sc = q<HTMLCanvasElement>('.cl-sc');
+  let W = 0, H = 0, src: Plane[] = [], name = 'colocalisation', tool = 'none', roi: Uint8Array | null = null, shape: { kind: string; a?: Pt; b?: Pt; pts: Pt[] } | null = null;
+  let A = new Float32Array(0), B = new Float32Array(0), res: ColocResult | null = null, rand: { p: number; mean: number; sd: number; n: number; real: number; block: number } | null = null, timer = 0;
+
+  const err = (m: string) => { const e = q('.cl-err'); e.textContent = m; e.hidden = !m; };
+  const fx = (v: number, d = 4) => (isFinite(v) ? String(+v.toFixed(d)) : 'n/a');
+  const NUMS = '.cl-bga,.cl-bgb';
+
+  function setSources(w: number, h: number, pl: Plane[], info: string) {
+    W = w; H = h; src = pl; rand = null; shape = null; roi = null;
+    const opts = pl.map((p, i) => `<option value="${i}">${p.name.replace(/</g, '&lt;')}</option>`).join('');
+    q('.cl-a').innerHTML = opts; q('.cl-b').innerHTML = opts;
+    q<HTMLSelectElement>('.cl-a').value = '0'; q<HTMLSelectElement>('.cl-b').value = String(Math.min(1, pl.length - 1));
+    q<HTMLInputElement>('.cl-bga').value = '0'; q<HTMLInputElement>('.cl-bgb').value = '0';
+    root.querySelectorAll('.cl-sel').forEach((e) => ((e as HTMLElement).hidden = false)); q('.cl-info').textContent = info;
+    q('.cl-main').hidden = false; q('.cl-res').hidden = false; recompute();
+  }
+  async function open(files: File[]) {
+    err('');
+    try {
+      files.sort(byName); const pl: Plane[] = []; let w = 0, h = 0, bits = 8;
+      for (const f of files) {
+        const l = await loadFile(f); if (!w) { w = l.w; h = l.h; bits = l.bits; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}. Both channels must be the same size.`);
+        l.planes.forEach((p, i) => pl.push({ name: l.rgb ? p.name : l.planes.length > 1 ? `${l.name} #${i + 1}` : l.name, data: p.data }));
+      }
+      if (pl.length < 2) throw new Error('Only one channel found. Open a colour picture, a TIFF with two or more channels, or two single-channel pictures together (select both files).');
+      name = files[0].name.replace(/\.[^.]+$/, '');
+      setSources(w, h, pl, `${pl.length} channels of ${w} × ${h} pixels, ${bits}-bit.`);
+    } catch (e) { err(e instanceof Error ? e.message : 'Could not read that file.'); }
+  }
+  q('.cl-open').addEventListener('click', () => q<HTMLInputElement>('.cl-file').click());
+  q<HTMLInputElement>('.cl-file').addEventListener('change', (e) => { const f = Array.from((e.target as HTMLInputElement).files || []); if (f.length) open(f); (e.target as HTMLInputElement).value = ''; });
+  q('.cl-ex').addEventListener('click', () => { const s = exampleChannels(); name = 'example'; setSources(s.w, s.h, [{ name: 'Example channel 1', data: s.A }, { name: 'Example channel 2', data: s.B }], 'Example: two made-up channels, 128 × 128 pixels, with one shared blob in the middle and blobs in only one channel at the sides. Background about 20.'); });
+  q('.cl-est').addEventListener('click', () => {
+    const a = src[Number(q<HTMLSelectElement>('.cl-a').value)], b = src[Number(q<HTMLSelectElement>('.cl-b').value)]; if (!a || !b) return;
+    q<HTMLInputElement>('.cl-bga').value = String(modeLevel(a.data, roi)); q<HTMLInputElement>('.cl-bgb').value = String(modeLevel(b.data, roi)); recompute();
+  });
+  root.querySelectorAll(NUMS).forEach((e) => e.addEventListener('input', () => schedule()));
+  q('.cl-a').addEventListener('change', () => { rand = null; schedule(); }); q('.cl-b').addEventListener('change', () => { rand = null; schedule(); });
+  function schedule() { clearTimeout(timer); timer = window.setTimeout(recompute, 120); }
+
+  function recompute() {
+    if (!src.length) return;
+    rand = null; q('.cl-rout').textContent = '';
+    const bgA = Math.max(0, Number(q<HTMLInputElement>('.cl-bga').value) || 0), bgB = Math.max(0, Number(q<HTMLInputElement>('.cl-bgb').value) || 0);
+    A = subtractBg(src[Number(q<HTMLSelectElement>('.cl-a').value)].data, bgA); B = subtractBg(src[Number(q<HTMLSelectElement>('.cl-b').value)].data, bgB);
+    res = analyse(A, B, roi);
+    if (res.n < 3) { q('.cl-big').textContent = 'Fewer than 3 pixels are inside the region. Draw a larger region.'; q('.cl-tab').innerHTML = ''; draw(); return; }
+    render();
+  }
+
+  const ROWS: [string, (r: ColocResult) => string, string][] = [
+    ["Pearson's r", (r) => fx(r.pearson), 'Do the two channels rise and fall together? +1 yes, 0 not related, -1 opposite.'],
+    ["Pearson's r above thresholds", (r) => fx(r.pearsonAbove), 'r using only pixels where both channels are above their Costes thresholds (Coloc 2: r above).'],
+    ["Pearson's r below thresholds", (r) => fx(r.pearsonBelow), 'Should be near 0: it is what the Costes threshold search aims for.'],
+    ["Spearman's rho", (r) => fx(r.spearman), 'Like r but on ranks, so it is not fooled by a few very bright pixels.'],
+    ['Manders M1', (r) => fx(r.m1), 'Share of channel 1 light found where channel 2 is above 0. Sensitive to background; subtract it first.'],
+    ['Manders M2', (r) => fx(r.m2), 'Share of channel 2 light found where channel 1 is above 0.'],
+    ['Manders tM1 (Costes)', (r) => fx(r.tm1), 'Share of channel 1 light where channel 2 is at or above its threshold.'],
+    ['Manders tM2 (Costes)', (r) => fx(r.tm2), 'Share of channel 2 light where channel 1 is at or above its threshold.'],
+    ["Li's ICQ", (r) => fx(r.icq), 'Share of pixels where both channels are on the same side of their means, minus 0.5: +0.5 together, 0 random, -0.5 opposite.'],
+    ['Threshold, channel 1', (r) => fx(r.t1, 2), 'Costes automatic threshold for channel 1.'],
+    ['Threshold, channel 2', (r) => fx(r.t2, 2), 'Costes automatic threshold for channel 2 (on the fitted line).'],
+    ['Fit: channel 2 = m × channel 1 + c', (r) => (r.costes ? `m = ${fx(r.slope)}, c = ${fx(r.intercept, 2)}` : 'n/a'), 'Least-squares line through the pixels.'],
+    ['Pixels used', (r) => String(r.n), 'Pixels inside the region (or the whole image).'],
+  ];
+  function render() {
+    const r = res!, pearsonTxt = fx(r.pearson, 3);
+    q('.cl-big').textContent = `Pearson's r = ${pearsonTxt}${isFinite(r.pearson) ? (r.pearson >= 0.7 ? ' (strong overlap)' : r.pearson >= 0.4 ? ' (moderate overlap)' : r.pearson > 0.1 ? ' (weak overlap)' : r.pearson > -0.1 ? ' (no relation)' : ' (they exclude each other)') : ' (one channel is flat, so r cannot be worked out)'}`;
+    let t = '<thead><tr><th>Measure</th><th class="n">Value</th><th>Meaning</th></tr></thead><tbody>';
+    for (const [n, f, m] of ROWS) t += `<tr><td>${n}</td><td class="n">${f(r)}</td><td>${m}</td></tr>`;
+    if (!r.costes) t += '<tr><td colspan="3">No Costes thresholds: they need the channels to rise together (a positive fit line) and some spread in both.</td></tr>';
+    q('.cl-tab').innerHTML = t + '</tbody>';
+    draw();
+  }
+
+  function draw() {
+    if (!res) return;
+    const rgba = new ImageData(W, H), d = rgba.data, mx1 = Math.max(1, pctMax(A)), mx2 = Math.max(1, pctMax(B)), show = q<HTMLInputElement>('.cl-white').checked;
+    for (let i = 0; i < W * H; i++) {
+      const a = Math.min(1, A[i] / mx1), b = Math.min(1, B[i] / mx2), both = show && res.costes && A[i] >= res.t1 && B[i] >= res.t2 && (!roi || roi[i]);
+      if (both) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; } else { d[4 * i] = 255 * b; d[4 * i + 1] = 255 * a; d[4 * i + 2] = 255 * b; }
+      if (roi && !roi[i]) { d[4 * i] *= 0.35; d[4 * i + 1] *= 0.35; d[4 * i + 2] *= 0.35; }
+      d[4 * i + 3] = 255;
+    }
+    cv.width = W; cv.height = H; const ctx = cv.getContext('2d')!; ctx.putImageData(rgba, 0, 0);
+    if (shape) { ctx.strokeStyle = '#ffd400'; ctx.lineWidth = Math.max(1, W / 250); ctx.beginPath(); outline(ctx); ctx.stroke(); }
+    scatter();
+  }
+  const pctMax = (v: Float32Array) => { const s = v.length > 100000 ? Float32Array.from({ length: 100000 }, (_, i) => v[Math.floor((i * v.length) / 100000)]) : v.slice(); s.sort(); return s[Math.floor(s.length * 0.999)] || s[s.length - 1] || 1; };
+  function outline(ctx: CanvasRenderingContext2D) {
+    if (!shape) return;
+    if (shape.kind === 'rect' && shape.a && shape.b) ctx.rect(shape.a[0], shape.a[1], shape.b[0] - shape.a[0], shape.b[1] - shape.a[1]);
+    else if (shape.kind === 'ellipse' && shape.a && shape.b) ctx.ellipse((shape.a[0] + shape.b[0]) / 2, (shape.a[1] + shape.b[1]) / 2, Math.abs(shape.b[0] - shape.a[0]) / 2, Math.abs(shape.b[1] - shape.a[1]) / 2, 0, 0, Math.PI * 2);
+    else if (shape.kind === 'poly') { shape.pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); if ((shape as { closed?: boolean }).closed) ctx.closePath(); }
+  }
+
+  function scatter(target: HTMLCanvasElement = sc, size = 420) {
+    const pal = pagePalette(), ctx = target.getContext('2d')!, r = res!, m = 52, pw = size - m - 12, ph = size - m - 12;
+    target.width = size; target.height = size; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, size, size);
+    let M1 = 1, M2 = 1; for (let i = 0; i < A.length; i++) { if (roi && !roi[i]) continue; if (A[i] > M1) M1 = A[i]; if (B[i] > M2) M2 = B[i]; }
+    const N = 128, bins = new Uint32Array(N * N); let top = 1;
+    for (let i = 0; i < A.length; i++) { if (roi && !roi[i]) continue; const x = Math.min(N - 1, Math.floor((A[i] / M1) * N)), y = Math.min(N - 1, Math.floor((B[i] / M2) * N)), k = y * N + x; bins[k]++; if (bins[k] > top) top = bins[k]; }
+    const cw = pw / N, ch = ph / N, lt = Math.log(1 + top);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = bins[y * N + x]; if (!c) continue; const t = Math.log(1 + c) / lt; ctx.fillStyle = pal.red ? `rgba(163,0,0,${0.15 + 0.85 * t})` : `rgba(31,95,174,${0.12 + 0.88 * t})`; ctx.fillRect(m + x * cw, size - m - (y + 1) * ch, Math.ceil(cw), Math.ceil(ch)); }
+    const X = (v: number) => m + (v / M1) * pw, Y = (v: number) => size - m - (v / M2) * ph;
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.strokeRect(m, 12, pw, ph);
+    ctx.fillStyle = pal.ink; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    for (const f of [0, 0.5, 1]) { ctx.fillText(String(Math.round(M1 * f)), m + f * pw, size - m + 16); ctx.textAlign = 'right'; ctx.fillText(String(Math.round(M2 * f)), m - 6, size - m - f * ph + 4); ctx.textAlign = 'center'; }
+    ctx.fillText('Channel 1 intensity', m + pw / 2, size - 8); ctx.save(); ctx.translate(14, 12 + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('Channel 2 intensity', 0, 0); ctx.restore();
+    if (r.costes) {
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = pal.accent2; ctx.beginPath(); ctx.moveTo(X(r.t1), 12); ctx.lineTo(X(r.t1), 12 + ph); ctx.moveTo(m, Y(r.t2)); ctx.lineTo(m + pw, Y(r.t2)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.5; ctx.beginPath(); const y0 = r.intercept, y1 = r.slope * M1 + r.intercept; ctx.moveTo(X(0), Y(Math.max(0, y0))); ctx.lineTo(X(M1), Y(Math.min(M2, y1))); ctx.stroke();
+    }
+  }
+
+  // --- region drawing ---
+  const toImg = (e: PointerEvent): Pt => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(W, ((e.clientX - r.left) / r.width) * W)), Math.max(0, Math.min(H, ((e.clientY - r.top) / r.height) * H))]; };
+  let dragging = false;
+  function setRoi() {
+    if (!shape) roi = null;
+    else if (shape.kind === 'rect' && shape.a && shape.b) roi = maskRect(W, H, shape.a[0], shape.a[1], shape.b[0], shape.b[1]);
+    else if (shape.kind === 'ellipse' && shape.a && shape.b) roi = maskEllipse(W, H, shape.a[0], shape.a[1], shape.b[0], shape.b[1]);
+    else if (shape.kind === 'poly' && (shape as { closed?: boolean }).closed) roi = maskPolygon(W, H, shape.pts);
+    else roi = null;
+    if (roi && !roi.some((v) => v)) roi = null;
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    if (!src.length || tool === 'none') return; const p = toImg(e);
+    if (tool === 'poly') { if (!shape || shape.kind !== 'poly' || (shape as { closed?: boolean }).closed) shape = { kind: 'poly', pts: [] }; shape.pts.push(p); q('.cl-fin').hidden = shape.pts.length < 3; draw(); return; }
+    cv.setPointerCapture(e.pointerId); dragging = true; shape = { kind: tool, a: p, b: p, pts: [] }; draw();
+  });
+  cv.addEventListener('pointermove', (e) => { if (dragging && shape) { shape.b = toImg(e); draw(); } });
+  cv.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; if (shape && shape.a && shape.b && Math.abs(shape.a[0] - shape.b[0]) < 2 && Math.abs(shape.a[1] - shape.b[1]) < 2) shape = null; setRoi(); recompute(); });
+  q('.cl-fin').addEventListener('click', () => { if (shape && shape.kind === 'poly' && shape.pts.length >= 3) { (shape as { closed?: boolean }).closed = true; q('.cl-fin').hidden = true; setRoi(); recompute(); } });
+  q('.cl-clr').addEventListener('click', () => { shape = null; roi = null; q('.cl-fin').hidden = true; recompute(); });
+  q('.cl-tools').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return; tool = b.dataset.t!;
+    root.querySelectorAll('.cl-tools button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    q('.cl-hint').textContent = tool === 'poly' ? 'Tap each corner of the region, then press Close polygon.' : tool === 'none' ? 'Measuring the whole image.' : 'Drag on the picture to draw the region.';
+    if (tool === 'none') { shape = null; roi = null; recompute(); }
+  });
+  q('.cl-white').addEventListener('change', draw);
+
+  // --- randomisation, in slices so the page stays responsive ---
+  q('.cl-rand').addEventListener('click', async () => {
+    if (!res || res.n < 3) return;
+    const block = Math.max(1, Math.round(Number(q<HTMLInputElement>('.cl-psf').value) || 3)), n = Math.max(10, Math.min(1000, Math.round(Number(q<HTMLInputElement>('.cl-nr').value) || 100)));
+    if (Math.floor(W / block) * Math.floor(H / block) < 4) { q('.cl-rout').textContent = 'The blocks are too big for this image: use a smaller block size.'; return; }
+    const out = q('.cl-rout'), rs: number[] = []; out.textContent = 'Shuffling ...';
+    const chunk = 10; let real = NaN;
+    for (let done = 0; done < n; done += chunk) {
+      const r = costesRandomisation(A, B, W, H, block, Math.min(chunk, n - done), roi, 1000 + done); real = r.real; rs.push(...r.rs);
+      out.textContent = `Shuffling ... ${Math.min(n, done + chunk)} of ${n}`; await new Promise((ok) => setTimeout(ok, 0));
+    }
+    const ok = rs.filter((x) => isFinite(x)), mean = ok.reduce((s, x) => s + x, 0) / (ok.length || 1), sd = Math.sqrt(ok.reduce((s, x) => s + (x - mean) ** 2, 0) / Math.max(1, ok.length - 1));
+    const p = ok.length ? ok.filter((x) => x < real).length / ok.length : NaN;
+    rand = { p, mean, sd, n: ok.length, real, block };
+    out.textContent = `P = ${fx(p, 3)} (real r ${fx(real, 3)}; shuffled r ${fx(mean, 3)} ± ${fx(sd, 3)}, ${ok.length} shuffles of ${block}-pixel blocks)${p >= 0.95 ? ': unlikely to be chance.' : ': could be chance.'}`;
+  });
+
+  // --- downloads ---
+  function csv() {
+    const r = res!, rows: string[][] = [['Measure', 'Value'], ['File', name], ['Channel 1', q<HTMLSelectElement>('.cl-a').selectedOptions[0].text], ['Channel 2', q<HTMLSelectElement>('.cl-b').selectedOptions[0].text], ['Background subtracted, channel 1', q<HTMLInputElement>('.cl-bga').value], ['Background subtracted, channel 2', q<HTMLInputElement>('.cl-bgb').value], ['Region', roi ? 'drawn region' : 'whole image']];
+    for (const [n, f] of ROWS) rows.push([n, f(r).replace(',', ';')]);
+    if (rand) rows.push(['Costes P', fx(rand.p, 4)], ['Shuffled r mean', fx(rand.mean, 4)], ['Shuffled r SD', fx(rand.sd, 4)], ['Shuffles', String(rand.n)], ['Block size (px)', String(rand.block)]);
+    return rows.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(',')).join('\n');
+  }
+  q('.cl-csv').addEventListener('click', () => { if (res) save(new TextEncoder().encode('﻿' + csv()), `${fileSafe(name)}-colocalisation.csv`, 'text/csv'); });
+  q('.cl-png').addEventListener('click', () => {
+    if (!res) return; const c = document.createElement('canvas'), s = document.createElement('canvas'); scatter(s, 420);
+    const lines = ROWS.slice(0, 12).map(([n, f]) => `${n}: ${f(res!)}`).concat(rand ? [`Costes P: ${fx(rand.p, 3)} (${rand.n} shuffles)`] : []);
+    const ph = 420, tw = Math.max(W, 420) * (ph / H), iw = Math.round(W * (ph / H)); c.width = iw + 420 + 30; c.height = ph + 40 + lines.length * 20 + 20;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false; x.drawImage(cv, 10, 10, iw, ph); x.drawImage(s, iw + 20, 10);
+    x.fillStyle = '#000'; x.font = '14px sans-serif'; x.textAlign = 'left'; lines.forEach((l, i) => x.fillText(l, 12, ph + 40 + i * 20)); x.fillText('fibub.com colocalisation', 12, c.height - 8); void tw;
+    c.toBlob((b) => b && save(b, `${fileSafe(name)}-colocalisation.png`, 'image/png'));
+    draw();
+  });
+</script>

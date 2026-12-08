@@ -68,6 +68,10 @@ The three holes are made up. With a 0.5 g/t cut-off, at most 2 m of internal was
 
 ## FAQ
 
+**Why does my composite count not match a published one?** Because two rules decide it that papers almost never print: what happens to the short last piece of a hole (keep it, drop it, merge it into the one before, or share the length out), and the minimum share of a composite that has to be sampled before it counts at all. On short holes the first rule moves the count by a whole composite per hole, a quarter to a third of the total, and unsampled gaps under a coverage threshold move it by as much again. So a count cannot be reproduced from the sample length and the composite length alone: if you are reporting composites, give the rule and the coverage threshold, or simply give the metres of core composited, which is unambiguous.
+
+**What does compositing do to the mean and the spread?** Nothing to the length-weighted mean — it is preserved exactly, to the last decimal the page can print — and that is worth knowing, because it means any difference between a composite mean and an estimated grade is not a support effect and has to be explained some other way. The coefficient of variation is a different matter: it falls by roughly √2 each time the composite length doubles, which also makes a published composite CV a **floor** on the raw-sample CV, with √2 times it as the ceiling you would get if the samples were uncorrelated.
+
 **Why weight by length?** A 2 m sample stands for twice as much rock as a 1 m sample, so it counts twice as much in the average.
 
 **Can I use it for base metals?** Yes. Pick % as the unit and set the cut-offs in %.

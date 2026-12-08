@@ -78,4 +78,33 @@ export default async (check) => {
   { const c = rsEncode([...enc('fibub')], 6); const e = c.slice(); e[0] ^= 1; e[4] ^= 0xff; e[10] ^= 7; const d = rsDecode(e, 6); check('ecc: 3 errors corrected with 6 check bytes, including a check byte', d.ok && d.positions.join() === '0,4,10' && d.magnitudes.join() === '1,255,7' && new TextDecoder().decode(Uint8Array.from(d.message)) === 'fibub'); }
   check('ecc: RS too long rejected', (() => { try { rsEncode(new Array(250).fill(1), 10); return false; } catch (e) { return /at most 255/.test(e.message); } })());
   check('ecc: hex reader', readHex('0x4f, 6b').join() === '79,107' && readHex('4f6b').join() === '79,107' && (() => { try { readHex('zz'); return false; } catch { return true; } })());
+
+  // New with the article on the diagonal Hamming memory code (ETASR 15(5): 28201-28207, doi:10.48084/etasr.12069):
+  // the paper's 56-bit word is eight interleaved Hamming (7,4) words, 32 data bits plus 24 check bits.
+  check('ecc: Hamming (7,4) syndrome equals the position of a single error, for all seven positions', (() => {
+    const cw = hammingEncode([1, 0, 1, 1], 3);
+    for (let p = 1; p <= 7; p++) { const r = cw.slice(); r[p - 1] ^= 1; const d = hammingDecode(r, 3); if (d.syndrome !== p || d.position !== p || d.status !== 'corrected') return false; }
+    return true;
+  })());
+  {
+    const payload = [1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1];
+    const stored = Array.from({ length: 8 }, (_, j) => payload.slice(4 * j, 4 * j + 4)).flatMap((b) => hammingEncode(b, 3));
+    const decode = (bits) => Array.from({ length: 8 }, (_, j) => hammingDecode(bits.slice(7 * j, 7 * j + 7), 3));
+    const ok = (bits) => { const got = decode(bits).flatMap((d) => d.data); return got.length === 32 && got.every((v, i) => v === payload[i]); };
+    check('ecc: eight diagonals of Hamming (7,4) store 32 data bits in 56 bits with 24 check bits', stored.length === 56 && stored.length - 32 === 24 && ok(stored));
+    check('ecc: the diagonal word recovers the data after every one of its 56 single-bit errors', (() => {
+      for (let p = 0; p < 56; p++) { const r = stored.slice(); r[p] ^= 1; if (!ok(r)) return false; }
+      return true;
+    })());
+    // Every double error is corrected exactly when the two bits fall on different diagonals: C(8,2) x 7^2 of the
+    // C(56,2) pairs. The rest are miscorrected with no flag, because a plain (7,4) code has no double-error syndrome.
+    let good = 0, silent = 0, flagged = 0, total = 0;
+    for (let a = 0; a < 56; a++) for (let b = a + 1; b < 56; b++) {
+      total++; const r = stored.slice(); r[a] ^= 1; r[b] ^= 1;
+      if (ok(r)) good++; else if (decode(r).some((d) => d.status === 'double')) flagged++; else silent++;
+    }
+    const pairs = (8 * 7) / 2 * 7 ** 2; // C(8,2) x 7^2
+    check('ecc: of the 1,540 double errors, C(8,2) x 7^2 are corrected and the rest are silently miscorrected',
+      total === (56 * 55) / 2 && good === pairs && silent === total - pairs && flagged === 0);
+  }
 };

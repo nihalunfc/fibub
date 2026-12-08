@@ -1,0 +1,141 @@
+---
+// #T1494 Bingo cards
+---
+<div class="tool-ui bcg">
+  <section class="panel bcg-set">
+    <label>Game <select class="bcg-kind"><option value="75">75-ball (B-I-N-G-O, 5 x 5, free centre)</option><option value="90">90-ball (UK ticket, 3 x 9)</option><option value="words">Word bingo (your own list)</option></select></label>
+    <label>How many different cards <input type="number" class="bcg-count" min="1" max="200" value="8" inputmode="numeric" /></label>
+    <label>Cards per page <select class="bcg-per"><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option></select></label>
+    <label>Title on each card <input class="bcg-title" value="Bingo" maxlength="40" /></label>
+    <div class="bcg-words" hidden>
+      <label>Grid size <select class="bcg-size"><option value="3">3 x 3</option><option value="4">4 x 4</option><option value="5" selected>5 x 5</option></select></label>
+      <label class="bcg-ck"><input type="checkbox" class="bcg-free" checked /> Free space in the centre (3 x 3 and 5 x 5)</label>
+      <label>Your words, one per line <textarea class="bcg-list" rows="8">Apple
+Banana
+Cherry
+Dog
+Elephant
+Fish
+Giraffe
+House
+Igloo
+Jelly
+Kite
+Lion
+Moon
+Nest
+Orange
+Pear
+Queen
+Robot
+Sun
+Tree
+Umbrella
+Violin
+Whale
+Xylophone
+Yacht
+Zebra</textarea></label>
+    </div>
+    <p class="bcg-small bcg-rule"></p>
+    <div class="bcg-btns"><button type="button" class="btn bcg-make">Make new cards</button> <button type="button" class="bcg-print">Print the cards</button></div>
+    <p class="bcg-msg" aria-live="polite"></p>
+  </section>
+  <section class="bcg-cards" aria-label="Your bingo cards"></section>
+  <section class="panel bcg-call">
+    <h3>Caller</h3>
+    <p class="bcg-small">Draws each number or word once, in random order, using your browser's secure random numbers. Call it out and tick it off on the cards.</p>
+    <p class="bcg-now" aria-live="polite">Press Draw to start</p>
+    <div class="bcg-btns"><button type="button" class="btn bcg-draw">Draw next</button> <button type="button" class="bcg-reset">Start a new game</button></div>
+    <p class="bcg-left"></p>
+    <p class="bcg-hist" aria-label="Called so far"></p>
+  </section>
+</div>
+
+<style is:inline>
+  .bcg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bcg .panel { padding: 16px; }
+  .bcg-set { display: grid; gap: 10px; }
+  .bcg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bcg label.bcg-ck { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+  .bcg select, .bcg input:not([type="checkbox"]), .bcg textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bcg button:not(.btn) { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .bcg-small, .bcg-msg, .bcg-left { color: var(--muted); font-size: 13px; margin: 0; }
+  .bcg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+  .bcg-card { border: 2px solid #000; border-radius: 6px; padding: 8px; background: #fff; color: #000; break-inside: avoid; }
+  .bcg-card h4 { margin: 0 0 6px; text-align: center; font-size: 18px; letter-spacing: .1em; }
+  .bcg-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .bcg-t th, .bcg-t td { border: 1px solid #000; text-align: center; font-size: 15px; font-weight: 600; padding: 0; height: 40px; overflow: hidden; overflow-wrap: anywhere; line-height: 1.1; }
+  .bcg-t td.w { font-size: 12px; font-weight: 500; }
+  .bcg-t td.b { background: #eee; }
+  .bcg-t td.f { background: #ddd; font-size: 11px; }
+  .bcg-t th { background: #000; color: #fff; height: 30px; }
+  .bcg-cardno { font-size: 11px; text-align: right; margin: 4px 0 0; }
+  .bcg-now { font-size: 40px; font-weight: 700; margin: 8px 0; min-height: 1.2em; }
+  .bcg-hist { display: flex; flex-wrap: wrap; gap: 4px; font-size: 13px; }
+  .bcg-hist span { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+  .bcg-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bcg-call h3 { margin: 0 0 6px; font-size: 16px; }
+  .bcg-print-page { display: none; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .bcg-cards, .bcg-cards * { visibility: visible !important; }
+    .bcg-cards { position: absolute; left: 0; top: 0; width: 100%; display: block; }
+    .bcg-card { width: 46%; display: inline-block; vertical-align: top; margin: 1.5%; }
+    .bcg-cards[data-per="1"] .bcg-card { width: 90%; display: block; margin: 0 auto 8mm; }
+    .bcg-cards[data-per="1"] .bcg-t td { height: 24mm; font-size: 22pt; }
+    .bcg-cards[data-per="2"] .bcg-card { width: 90%; display: block; margin: 0 auto 8mm; }
+    .bcg-cards[data-per="2"] .bcg-t td { height: 16mm; font-size: 16pt; }
+    .bcg-cards[data-per="4"] .bcg-t td { height: 12mm; }
+    .bcg-cards[data-per="1"] .bcg-card { page-break-after: always; }
+    .bcg-cards[data-per="2"] .bcg-card:nth-child(2n) { page-break-after: always; }
+    .bcg-cards[data-per="4"] .bcg-card:nth-child(4n) { page-break-after: always; }
+    .bcg-t th { background: #000 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+
+<script>
+  import { makeCards, cleanWords, cryptoRng, Caller, ballItems, FREE } from '../../lib/gaps/bingo-card-generator';
+  const root = document.querySelector('.bcg') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const kind = q<HTMLSelectElement>('.bcg-kind'), count = q<HTMLInputElement>('.bcg-count'), per = q<HTMLSelectElement>('.bcg-per'), title = q<HTMLInputElement>('.bcg-title');
+  const size = q<HTMLSelectElement>('.bcg-size'), free = q<HTMLInputElement>('.bcg-free'), list = q<HTMLTextAreaElement>('.bcg-list');
+  const out = q('.bcg-cards'), msg = q('.bcg-msg'), now = q('.bcg-now'), hist = q('.bcg-hist'), left = q('.bcg-left');
+  const rng = cryptoRng(); let caller: Caller | null = null;
+  const RULES: Record<string, string> = {
+    '75': 'Columns follow B 1-15, I 16-30, N 31-45, G 46-60, O 61-75. The centre is free. No number repeats on a card.',
+    '90': 'UK ticket: 3 rows of 9, 15 numbers, 5 in each row. Column 1 holds 1-9, column 2 10-19, and so on to the last column 80-90. Each column has 1 to 3 numbers, smallest at the top.',
+    'words': 'Each card holds a different random pick and order of your words. You need at least as many words as squares.',
+  };
+  const items = () => (kind.value === 'words' ? cleanWords(list.value) : ballItems(kind.value as '75' | '90'));
+  function resetCaller() { caller = new Caller(items(), rng); now.textContent = 'Press Draw to start'; hist.innerHTML = ''; left.textContent = `${caller.left} left to call`; }
+  function make() {
+    q('.bcg-words').hidden = kind.value !== 'words'; q('.bcg-rule').textContent = RULES[kind.value];
+    const n = Math.max(1, Math.min(200, Math.floor(+count.value || 1))); const words = cleanWords(list.value), sz = +size.value;
+    out.innerHTML = ''; out.dataset.per = per.value; msg.textContent = '';
+    if (kind.value === 'words' && words.length < sz * sz - (free.checked && sz % 2 ? 1 : 0)) { msg.textContent = `Add more words: a ${sz} x ${sz} card needs ${sz * sz - (free.checked && sz % 2 ? 1 : 0)} different words and you have ${words.length}.`; return; }
+    const res = makeCards(kind.value as any, n, rng, { words, size: sz, free: free.checked });
+    if (res.short) msg.textContent = `Only ${res.cards.length} different cards are possible with these words, so that is how many were made. Add more words for more cards.`;
+    res.cards.forEach((card, i) => {
+      const d = document.createElement('div'); d.className = 'bcg-card';
+      const h = document.createElement('h4'); h.textContent = title.value || 'Bingo'; d.append(h);
+      const t = document.createElement('table'); t.className = 'bcg-t'; t.setAttribute('role', 'presentation');
+      if (kind.value === '75') { const hr = t.insertRow(); for (const l of 'BINGO') { const th = document.createElement('th'); th.textContent = l; hr.append(th); } }
+      for (const row of card) { const tr = t.insertRow(); for (const v of row) { const td = tr.insertCell(); if (v === FREE) { td.className = 'f'; td.textContent = 'FREE'; } else if (v === 0) { td.className = 'b'; } else { td.textContent = String(v); if (kind.value === 'words') td.className = 'w'; } } }
+      d.append(t); const no = document.createElement('p'); no.className = 'bcg-cardno'; no.textContent = 'Card ' + (i + 1); d.append(no); out.append(d);
+    });
+    resetCaller();
+  }
+  q('.bcg-make').addEventListener('click', make);
+  for (const el of [kind, per]) el.addEventListener('change', make);
+  q('.bcg-print').addEventListener('click', () => window.print());
+  q('.bcg-draw').addEventListener('click', () => {
+    if (!caller) resetCaller(); const v = caller!.next();
+    if (v === null) { now.textContent = 'All called!'; return; }
+    now.textContent = v; left.textContent = `${caller!.left} left to call`;
+    hist.innerHTML = ''; for (const c of caller!.called.slice().reverse()) { const s = document.createElement('span'); s.textContent = c; hist.append(s); }
+  });
+  q('.bcg-reset').addEventListener('click', resetCaller);
+  list.addEventListener('change', resetCaller);
+  make();
+</script>

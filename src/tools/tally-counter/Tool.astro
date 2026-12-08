@@ -1,0 +1,124 @@
+---
+// #T1478 Tally counter
+---
+<div class="tool-ui tc">
+  <div class="tc-top panel">
+    <div class="tc-total">Total of all: <b class="tc-tot">0</b></div>
+    <div class="tc-bar">
+      <button type="button" class="tc-addc">Add a counter</button>
+      <button type="button" class="tc-resetall">Reset all</button>
+      <button type="button" class="tc-copy">Copy as CSV</button>
+    </div>
+    <p class="tc-msg" aria-live="polite"></p>
+  </div>
+  <div class="tc-list"></div>
+  <section class="panel">
+    <label class="tc-ck"><input type="checkbox" class="tc-keep" /> Keep my counters on this device</label>
+    <p class="tc-help">Off by default. When ticked, names, counts and steps are saved in this browser only and never sent anywhere. <button type="button" class="tc-clear">Clear saved counters</button></p>
+    <p class="tc-help"><b>Keys:</b> press 1 to 9 to add to the counter with that number, Shift + the number to take one away. Phones buzz briefly on each tap if they can.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .tc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tc .panel { padding: 16px; }
+  .tc-total { font-size: 20px; margin-bottom: 8px; }
+  .tc-total b { font-size: 28px; font-variant-numeric: tabular-nums; }
+  .tc-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tc button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .tc-msg, .tc-help { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .tc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+  .tc-c { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; background: var(--surface); }
+  .tc-head { display: flex; gap: 8px; align-items: center; }
+  .tc-key { flex: none; min-width: 28px; text-align: center; font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+  .tc-num { font-size: 64px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+  .tc .tc-plus { font-size: 44px; font-weight: 700; min-height: 96px; background: var(--accent); color: #fff; border-color: var(--accent); touch-action: manipulation; }
+  .tc-row2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .tc label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .tc .tc-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: 14px; min-height: 36px; }
+  .tc input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .tc input:not([type="checkbox"]) { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+</style>
+
+<script>
+  import { newCounter, add, setStep, resetOne, resetAll, total, keyToIndex, toCsv } from '../../lib/gaps/tally-counter';
+  import type { Counter } from '../../lib/gaps/tally-counter';
+  const KEY = 'fibub-tally-v1';
+  const root = document.querySelector('.tc') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const listEl = q('.tc-list'), keep = q<HTMLInputElement>('.tc-keep'), msg = q('.tc-msg');
+  let list: Counter[] = [newCounter(1)];
+
+  const save = () => { if (keep.checked) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} } };
+  const buzz = () => { try { navigator.vibrate?.(12); } catch {} };
+  function build() {
+    listEl.innerHTML = '';
+    list.forEach((c, i) => {
+      const d = document.createElement('div');
+      d.className = 'tc-c'; d.dataset.i = String(i);
+      d.innerHTML = '<div class="tc-head"><span class="tc-key" title="Key"></span><input class="tc-name" aria-label="Counter name" maxlength="40"></div>' +
+        '<div class="tc-num" aria-live="polite"></div>' +
+        '<button type="button" class="tc-plus" data-a="plus" aria-label="Add">+</button>' +
+        '<div class="tc-row2"><button type="button" data-a="minus">-</button><button type="button" data-a="reset">Reset</button><button type="button" data-a="del">Remove</button></div>' +
+        '<label>Step <input class="tc-step" type="number" min="0" step="any" inputmode="decimal"></label>';
+      (d.querySelector('.tc-key') as HTMLElement).textContent = i < 9 ? String(i + 1) : '-';
+      (d.querySelector('.tc-name') as HTMLInputElement).value = c.name;
+      (d.querySelector('.tc-step') as HTMLInputElement).value = String(c.step);
+      listEl.appendChild(d);
+    });
+    paint();
+  }
+  function paint() {
+    listEl.querySelectorAll<HTMLElement>('.tc-c').forEach((d) => {
+      (d.querySelector('.tc-num') as HTMLElement).textContent = String(list[Number(d.dataset.i)].count);
+    });
+    q('.tc-tot').textContent = String(total(list));
+  }
+  const bump = (i: number, s: 1 | -1) => { list = add(list, i, s); paint(); save(); buzz(); };
+
+  listEl.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
+    const card = (e.target as HTMLElement).closest('.tc-c') as HTMLElement | null;
+    if (!b || !card) return;
+    const i = Number(card.dataset.i), a = b.dataset.a;
+    if (a === 'plus') bump(i, 1);
+    else if (a === 'minus') bump(i, -1);
+    else if (a === 'reset') { list = resetOne(list, i); paint(); save(); }
+    else if (a === 'del' && list.length > 1) { list = list.filter((_, k) => k !== i); build(); save(); }
+  });
+  listEl.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement, card = el.closest('.tc-c') as HTMLElement | null;
+    if (!card) return;
+    const i = Number(card.dataset.i);
+    if (el.classList.contains('tc-name')) list = list.map((c, k) => (k === i ? { ...c, name: el.value } : c));
+    if (el.classList.contains('tc-step')) list = setStep(list, i, Number(el.value));
+    save();
+  });
+  q('.tc-addc').addEventListener('click', () => { if (list.length < 30) { list = [...list, newCounter(list.length + 1)]; build(); save(); } });
+  q('.tc-resetall').addEventListener('click', () => { list = resetAll(list); paint(); save(); });
+  q('.tc-copy').addEventListener('click', async () => {
+    const csv = toCsv(list);
+    try { await navigator.clipboard.writeText(csv); msg.textContent = 'Copied. Paste it into a spreadsheet.'; }
+    catch { msg.textContent = 'Could not copy. Select the text yourself: ' + csv.replace(/\n/g, ' | '); }
+  });
+  keep.addEventListener('change', () => { if (keep.checked) save(); else { try { localStorage.removeItem(KEY); } catch {} } });
+  q('.tc-clear').addEventListener('click', () => { keep.checked = false; try { localStorage.removeItem(KEY); } catch {} msg.textContent = 'Saved counters cleared.'; });
+  document.addEventListener('keydown', (e) => {
+    if ((e.target as HTMLElement).closest('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const m = /^Digit([1-9])$/.exec(e.code);
+    if (!m) return;
+    const i = keyToIndex(m[1], list.length);
+    if (i >= 0) { bump(i, e.shiftKey ? -1 : 1); e.preventDefault(); }
+  });
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (Array.isArray(s) && s.length) {
+        list = s.slice(0, 30).map((c: any) => ({ name: String(c.name).slice(0, 40), count: Number(c.count) || 0, step: Number(c.step) > 0 ? Number(c.step) : 1 }));
+        keep.checked = true;
+      }
+    }
+  } catch {}
+  build();
+</script>

@@ -1,0 +1,151 @@
+---
+// #T1533 Bowling score
+---
+<div class="tool-ui bs">
+  <section class="panel">
+    <div class="bs-top">
+      <label>Players <select class="bs-n"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <p class="bs-turn" aria-live="polite"></p>
+    </div>
+    <div class="bs-pad" role="group" aria-label="Pins knocked down by the next ball"></div>
+    <div class="bs-btns"><button type="button" class="bs-undo">Undo last ball</button> <button type="button" class="bs-new">New game</button> <button type="button" class="bs-demo">Show a perfect game</button></div>
+  </section>
+  <div class="bs-cards" aria-live="polite"></div>
+  <p class="bs-say bs-err" role="status"></p>
+  <div class="bs-btns"><button type="button" class="bs-copy">Copy scores</button></div>
+  <p class="bs-fine">Standard ten-pin scoring: a strike scores 10 plus the next two balls, a spare 10 plus the next ball, the 10th frame gives up to three balls. Type balls in the box under each card using X (strike), / (spare), - (miss) and numbers, for example "X 7/ 9- X". Impossible entries, such as 8 then 5, are flagged. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bs .panel { padding: 16px; }
+  .bs-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
+  .bs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bs input, .bs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 0; }
+  .bs input:focus, .bs select:focus { border-color: var(--accent); outline: none; }
+  .bs-turn { margin: 0; font-weight: 700; }
+  .bs-pad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 0; }
+  .bs button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bs-pad button { font-weight: 700; padding: 8px 0; }
+  .bs button:disabled { opacity: .35; cursor: default; }
+  .bs button:focus-visible { outline: 2px solid var(--accent); }
+  .bs-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bs-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .bs-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .bs-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .bs-head input { font-weight: 700; width: 60%; }
+  .bs-total { font-size: 22px; font-weight: 700; }
+  .bs-fr { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; }
+  .bs-f { border: 1px solid var(--line); border-radius: 6px; text-align: center; font-size: 13px; }
+  .bs-f small { display: block; color: var(--muted); font-size: 10px; }
+  .bs-m { display: flex; justify-content: flex-end; gap: 2px; padding: 0 4px; min-height: 22px; font-weight: 700; }
+  .bs-m span { min-width: 16px; border: 1px solid var(--line); border-radius: 3px; font-size: 13px; }
+  .bs-s { font-weight: 700; font-size: 15px; min-height: 22px; }
+  .bs-roll { width: 100%; }
+  .bs-say, .bs-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .bs-err { color: #b3261e; font-size: 14px; }
+</style>
+
+<script>
+  import { scoreGame, tokenise } from '../../lib/everyday/bowling-score';
+  const root = document.querySelector('.bs') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const nSel = q('bs-n') as HTMLSelectElement;
+  let names = ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6'];
+  let rolls: string[] = ['', '', '', '', '', ''];
+  let active = 0;
+  const count = () => Number(nSel.value);
+  const games = () => Array.from({ length: count() }, (_, i) => scoreGame(rolls[i]));
+
+  const buildPad = () => {
+    const pad = q('bs-pad'); pad.innerHTML = '';
+    for (const k of ['-', '1', '2', '3', '4', '5', '6', '7', '8', '9', '/', 'X']) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k;
+      b.setAttribute('aria-label', k === '-' ? 'Miss, no pins' : k === 'X' ? 'Strike' : k === '/' ? 'Spare' : `${k} pins`);
+      b.addEventListener('click', () => press(k)); pad.append(b);
+    }
+  };
+  const press = (k: string) => {
+    const g = scoreGame(rolls[active]);
+    if (g.complete || g.error) return;
+    rolls[active] = (rolls[active] + ' ' + k).trim();
+    const after = scoreGame(rolls[active]);
+    // move on when this player's frame is finished
+    if (!after.error && (after.complete || after.frameNo > g.frameNo)) {
+      for (let s = 1; s <= count(); s++) { const j = (active + s) % count(); if (!scoreGame(rolls[j]).complete) { active = j; break; } }
+    }
+    render();
+  };
+
+  const render = () => {
+    const gs = games(); const cards = q('bs-cards'); const focus = document.activeElement as HTMLElement | null;
+    const keepFocus = focus && focus.classList.contains('bs-roll') ? focus.dataset.i : null;
+    cards.innerHTML = '';
+    gs.forEach((g, i) => {
+      const c = document.createElement('div'); c.className = 'bs-card' + (i === active ? ' on' : '');
+      const head = document.createElement('div'); head.className = 'bs-head';
+      const nm = document.createElement('input'); nm.value = names[i]; nm.setAttribute('aria-label', `Name of player ${i + 1}`);
+      nm.addEventListener('input', () => { names[i] = nm.value; turn(); });
+      const tot = document.createElement('span'); tot.className = 'bs-total'; tot.textContent = String(g.total);
+      head.append(nm, tot); c.append(head);
+      const fr = document.createElement('div'); fr.className = 'bs-fr';
+      for (let f = 0; f < 10; f++) {
+        const d = document.createElement('div'); d.className = 'bs-f';
+        const fm = g.frames[f];
+        d.innerHTML = `<small>${f + 1}</small><div class="bs-m">${(fm ? fm.marks : []).map((m) => `<span>${m}</span>`).join('')}</div><div class="bs-s">${fm && fm.score !== null ? fm.score : ''}</div>`;
+        fr.append(d);
+      }
+      c.append(fr);
+      const r = document.createElement('input'); r.className = 'bs-roll'; r.dataset.i = String(i); r.value = rolls[i]; r.placeholder = 'Balls, e.g. X 7/ 9-'; r.setAttribute('aria-label', `Balls for ${names[i]}`); r.autocomplete = 'off';
+      r.addEventListener('input', () => { rolls[i] = r.value; active = i; update(false); });
+      r.addEventListener('focus', () => { if (active !== i) { active = i; turn(); pad(); document.querySelectorAll('.bs-card').forEach((e, j) => e.classList.toggle('on', j === i)); } });
+      c.append(r); cards.append(c);
+    });
+    if (keepFocus !== null) { const e = cards.querySelector(`.bs-roll[data-i="${keepFocus}"]`) as HTMLInputElement | null; if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }
+    turn(); pad(); errs();
+  };
+  // Re-draw only the numbers while typing in a box, so the cursor stays put.
+  const update = (_full: boolean) => {
+    const gs = games(); const cards = root.querySelectorAll('.bs-card');
+    gs.forEach((g, i) => {
+      const c = cards[i]; (c.querySelector('.bs-total') as HTMLElement).textContent = String(g.total);
+      c.querySelectorAll('.bs-f').forEach((d, f) => { const fm = g.frames[f]; (d.querySelector('.bs-m') as HTMLElement).innerHTML = (fm ? fm.marks : []).map((m) => `<span>${m}</span>`).join(''); (d.querySelector('.bs-s') as HTMLElement).textContent = fm && fm.score !== null ? String(fm.score) : ''; });
+      c.classList.toggle('on', i === active);
+    });
+    turn(); pad(); errs();
+  };
+  const errs = () => {
+    const gs = games(); const e = gs.map((g, i) => g.error ? `${names[i] || 'Player ' + (i + 1)}: ${g.error}` : '').filter(Boolean);
+    q('bs-err').textContent = e.join(' ');
+  };
+  const turn = () => {
+    const g = scoreGame(rolls[active]); const nm = names[active] || `Player ${active + 1}`;
+    q('bs-turn').textContent = g.complete ? `${nm}: game finished, ${g.total} pins` : `${nm}: frame ${g.frameNo}, ${g.rackLeft} pins standing`;
+  };
+  const pad = () => {
+    const g = scoreGame(rolls[active]); const dead = g.complete || !!g.error;
+    q('bs-pad').querySelectorAll('button').forEach((b) => {
+      const k = (b as HTMLElement).dataset.k!; let ok = !dead;
+      if (ok) {
+        if (k === 'X') ok = g.rackLeft === 10;
+        else if (k === '/') ok = g.rackLeft < 10;
+        else if (k !== '-') ok = Number(k) <= g.rackLeft && !(Number(k) === g.rackLeft && g.rackLeft < 10);
+      }
+      (b as HTMLButtonElement).disabled = !ok;
+    });
+  };
+
+  nSel.addEventListener('change', () => { if (active >= count()) active = 0; render(); });
+  q('bs-undo').addEventListener('click', () => { const t = tokenise(rolls[active]); t.pop(); rolls[active] = t.join(' '); render(); });
+  q('bs-new').addEventListener('click', () => { rolls = ['', '', '', '', '', '']; active = 0; render(); });
+  q('bs-demo').addEventListener('click', () => { rolls[0] = 'X X X X X X X X X X X X'; active = 0; render(); });
+  q('bs-copy').addEventListener('click', async (e) => {
+    const b = e.target as HTMLElement;
+    const txt = games().map((g, i) => `${names[i] || 'Player ' + (i + 1)}: ${g.total}${g.complete ? '' : ' (frame ' + g.frameNo + ')'}  [${rolls[i]}]`).join('\n');
+    try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy scores'), 1500);
+  });
+  buildPad();
+  rolls[0] = 'X 7/ 9- X -8 8/ -6 X X X 8 1'; rolls[1] = 'X X 9/ 7';
+  render();
+</script>

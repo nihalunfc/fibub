@@ -71,6 +71,44 @@ export default async (check) => {
   check('pedigree: remove refuses someone with children, allows a leaf', msg.includes('has children') && removePerson(people, 'Nora').length === 14);
   msg = ''; try { addChild(people, 'Child', 'M'); } catch (e) { msg = e.message; }
   check('pedigree: add a child needs a known sex', msg.includes('sex first'));
+
+  { // New with /blog/discoveries/limousin-porencephaly-common-ancestor-six-generations-inbreeding-loops/
+    // (Jacinto et al. 2026, Genet Sel Evol 58: 40): our minimal scaffold for 24 calves tracing to one bull
+    // within six generations. Two descent lines from Sy meet four generations later.
+    const T = `id\tfather\tmother\tsex\taffected\tcarrier\tproband
+Sy\t-\t-\tM
+SyDam1\t-\t-\tF
+SyDam2\t-\t-\tF
+A1\tSy\tSyDam1\tM
+A1dam\t-\t-\tF
+A2\tA1\tA1dam\tM
+A2dam\t-\t-\tF
+A3\tA2\tA2dam\tM
+A3dam\t-\t-\tF
+Sire\tA3\tA3dam\tM\t\tyes
+B1\tSy\tSyDam2\tF
+B1sire\t-\t-\tM
+B2\tB1sire\tB1\tF
+B2sire\t-\t-\tM
+B3\tB2sire\tB2\tF
+B3sire\t-\t-\tM
+Dam1\tB3sire\tB3\tF\t\tyes
+Dam2\tB3sire\tB3\tF\t\tyes
+Case1\tSire\tDam1\tM\tyes\t\tyes
+Case2\tSire\tDam2\tF\tyes`;
+    const lim = read(T), pr = checkPeople(lim.people), LL = layout(lim.people);
+    check('pedigree: the Limousin scaffold reads and checks clean', lim.errors.length === 0 && pr.errors.length === 0 && pr.warnings.length === 0 && lim.people.length === 20);
+    check('pedigree: six generations, I to VI, bull I-1 and first case VI-1',
+      LL.rows.length === 6 && roman(1) === 'I' && roman(6) === 'VI' && LL.label.get('Sy') === 'I-1' && LL.label.get('Case1') === 'VI-1');
+    check('pedigree: both affected calves have consanguineous parents, married-in couples do not',
+      consanguineous(lim.people, 'Sire', 'Dam1') && consanguineous(lim.people, 'Sire', 'Dam2')
+      && !consanguineous(lim.people, 'B1sire', 'B1') && !consanguineous(lim.people, 'A3', 'A3dam'));
+    check('pedigree: layout marks exactly the two consanguineous unions', LL.couples.filter((c) => c.consang).length === 2
+      && LL.couples.filter((c) => c.consang).every((c) => c.father === 'Sire'));
+    const cutPeople = lim.people.map((q) => (q.id === 'B1' ? { ...q, father: 'Outside' } : q))
+      .concat([{ id: 'Outside', father: '', mother: '', sex: 'M', affected: false, carrier: false, deceased: false, proband: false, twin: '', adopted: '', note: '' }]);
+    check('pedigree: cutting the second line from the bull removes the blood relationship', !consanguineous(cutPeople, 'Sire', 'Dam1'));
+  }
   // Drawing: symbols counted in the SVG.
   const { w, h } = drawingSize(L), P = svgPainter(w, h);
   drawPedigree(P, people, L, { ink: '#000', bg: '#fff', muted: '#555', accent: '#00f' });

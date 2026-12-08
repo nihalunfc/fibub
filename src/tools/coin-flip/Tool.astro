@@ -1,0 +1,106 @@
+---
+// #T1590 Coin flip
+---
+<div class="tool-ui cf">
+  <section class="panel cf-stage">
+    <div class="cf-scene"><button type="button" class="cf-coin" aria-label="Flip the coin"><span class="cf-face cf-h">H</span><span class="cf-face cf-t">T</span></button></div>
+    <p class="cf-now" aria-live="polite">Press Flip or the space bar.</p>
+    <div class="cf-ctl">
+      <label>How many coins <input class="cf-n" type="number" min="1" max="1000" step="1" value="1" inputmode="numeric" /></label>
+      <button type="button" class="cf-go">Flip</button>
+      <button type="button" class="cf-reset">Clear tally</button>
+    </div>
+    <p class="cf-small">Between 1 and 1000 coins at once. The big coin shows the last flip.</p>
+  </section>
+  <section class="panel">
+    <h3>Tally</h3>
+    <div class="cf-grid">
+      <div><b class="cf-heads">0</b><span>Heads</span></div>
+      <div><b class="cf-tails">0</b><span>Tails</span></div>
+      <div><b class="cf-total">0</b><span>Total</span></div>
+      <div><b class="cf-streak">0</b><span>Longest streak</span></div>
+    </div>
+    <p class="cf-pct" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Last 50 flips</h3>
+    <p class="cf-hist" aria-label="History, newest first"></p>
+  </section>
+  <p class="cf-small">Flips use your browser's secure random numbers (crypto.getRandomValues), so each side is a fair 50-50 chance. Nothing is saved or sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .cf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cf .panel { padding: 16px; }
+  .cf h3 { font-size: 16px; margin: 0 0 10px; }
+  .cf-stage { text-align: center; }
+  .cf-scene { perspective: 700px; display: flex; justify-content: center; padding: 8px 0; }
+  .cf-coin { position: relative; width: 150px; height: 150px; padding: 0; border: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.2,.7,.2,1); border-radius: 50%; }
+  .cf-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 64px; font-weight: 800; border: 6px solid var(--ink); background: var(--surface); color: var(--ink); backface-visibility: hidden; -webkit-backface-visibility: hidden; box-sizing: border-box; }
+  .cf-t { transform: rotateY(180deg); background: var(--ink); color: var(--bg); }
+  .cf-coin:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; }
+  .cf-now { font-size: 20px; font-weight: 700; margin: 8px 0; min-height: 1.4em; overflow-wrap: anywhere; }
+  .cf-ctl { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: end; }
+  .cf label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; text-align: left; }
+  .cf input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 130px; box-sizing: border-box; }
+  .cf input:focus { border-color: var(--accent); outline: none; }
+  .cf button.cf-go, .cf button.cf-reset { font: inherit; font-size: 15px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cf button.cf-go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .cf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .cf-grid b { display: block; font-size: 24px; }
+  .cf-grid span { font-size: 13px; color: var(--muted); }
+  .cf-pct { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+  .cf-hist { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; min-height: 28px; }
+  .cf-chip { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 50%; font-size: 13px; font-weight: 700; border: 2px solid var(--ink); }
+  .cf-chip.t { background: var(--ink); color: var(--bg); }
+  .cf-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  @media (max-width: 420px) { .cf-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { .cf-coin { transition: none; } }
+</style>
+
+<script>
+  import { flipMany, tally, longestStreak, lastN, cryptoRng } from '../../lib/gaps/coin-flip';
+  import type { Side } from '../../lib/gaps/coin-flip';
+  const root = document.querySelector('.cf') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const nIn = q('cf-n') as HTMLInputElement;
+  const coin = q('cf-coin');
+  let all: Side[] = [];
+  let deg = 0;
+  const NAME = { H: 'Heads', T: 'Tails' };
+  const renderStats = () => {
+    const t = tally(all), s = longestStreak(all);
+    q('cf-heads').textContent = String(t.heads);
+    q('cf-tails').textContent = String(t.tails);
+    q('cf-total').textContent = String(t.total);
+    q('cf-streak').textContent = s.length ? `${s.length} ${NAME[s.side as Side].toLowerCase()}` : '0';
+    q('cf-pct').textContent = t.total ? `Heads ${(100 * t.heads / t.total).toFixed(1)}%, tails ${(100 * t.tails / t.total).toFixed(1)}%.` : '';
+    const h = q('cf-hist'); h.innerHTML = '';
+    for (const f of lastN(all, 50).reverse()) { const c = document.createElement('span'); c.className = 'cf-chip' + (f === 'T' ? ' t' : ''); c.textContent = f; h.append(c); }
+  };
+  const go = () => {
+    const n = Math.max(1, Math.min(1000, Math.floor(Number(nIn.value)) || 1));
+    nIn.value = String(n);
+    const r = flipMany(n, cryptoRng);
+    const last = r[r.length - 1];
+    all = all.concat(r);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    deg = Math.ceil(deg / 360) * 360 + (reduce ? 0 : 1440) + (last === 'T' ? 180 : 0);
+    coin.style.transform = `rotateY(${deg}deg)`;
+    const t = tally(r);
+    q('cf-now').textContent = n === 1 ? NAME[last] + '!' : `${t.heads} heads and ${t.tails} tails. Last coin: ${NAME[last].toLowerCase()}.`;
+    renderStats();
+  };
+  q('cf-go').addEventListener('click', go);
+  coin.addEventListener('click', go);
+  q('cf-reset').addEventListener('click', () => { all = []; q('cf-now').textContent = 'Tally cleared. Flip again.'; renderStats(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space') return;
+    const t = e.target as HTMLElement;
+    if (t && /^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(t.tagName)) return;
+    if (!root.isConnected) return;
+    e.preventDefault(); go();
+  });
+  document.addEventListener('keyup', (e) => { const t = e.target as HTMLElement; if (e.code === 'Space' && !(t && /^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(t.tagName))) e.preventDefault(); });
+  renderStats();
+</script>

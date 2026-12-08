@@ -1,0 +1,171 @@
+---
+// #T1350 Wound healing: scratch-assay gap detection from local texture, closure and migration rate. Stays in the browser.
+import '../../styles/astro.css';
+---
+<div class="ax sa">
+  <div class="ax-card">
+    <h2>1. Open the images</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small sa-open">Open images</button>
+      <input type="file" class="sa-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" hidden />
+      <button type="button" class="btn secondary small sa-ex">Use an example</button>
+    </div>
+    <p class="ax-help">One picture per time point, in name order (or one multi-page TIFF). Phase-contrast or brightfield. Read on this page only, never uploaded.</p>
+    <p class="ax-err sa-err" hidden></p>
+    <p class="ax-help sa-info" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card sa-main" hidden>
+    <h2>2. Find the gap</h2>
+    <div class="ax-grid">
+      <label>Scratch runs <select class="sa-dir"><option value="y" selected>top to bottom</option><option value="x">left to right</option></select></label>
+      <label>Texture window (pixels, radius) <input class="sa-r" type="number" min="1" max="30" step="1" value="4" inputmode="numeric" /></label>
+      <label>Threshold <select class="sa-tm"><option value="auto" selected>automatic for each image (Otsu)</option><option value="first">automatic from image 1, same for all</option><option value="manual">typed</option></select></label>
+      <label>Typed threshold (grey-level spread) <input class="sa-t" type="number" min="0" step="any" inputmode="decimal" value="20" /></label>
+      <label>Ignore bits smaller than (pixels) <input class="sa-min" type="number" min="1" step="1" value="200" inputmode="numeric" /></label>
+      <label class="ax-check"><input type="checkbox" class="sa-big" /> Keep only the largest gap</label>
+    </div>
+    <p class="ax-help">The gap is where the picture is smooth: the local spread of grey levels in the window is below the threshold. Cells make texture, the empty scratch does not. If the gap looks wrong, change the window or the threshold, or fix it by hand below.</p>
+    <div class="ax-grid">
+      <label>Pixel size (<input class="sa-u" type="text" value="µm" maxlength="6" style="width:4em;display:inline-block" /> per pixel) <input class="sa-px" type="number" min="0" step="any" inputmode="decimal" value="1" /></label>
+      <label>Time between images (<input class="sa-tu" type="text" value="h" maxlength="6" style="width:4em;display:inline-block" />) <input class="sa-dt" type="number" min="0" step="any" inputmode="decimal" value="1" /></label>
+    </div>
+
+    <h3>Image</h3>
+    <label class="sa-fr">Image <input class="sa-slider" type="range" min="1" max="1" value="1" /> <b class="sa-frv">1</b> <span class="sa-tnow"></span></label>
+    <div class="ax-seg sa-tools" role="group" aria-label="Manual correction">
+      <button type="button" data-t="none" aria-pressed="true">View</button>
+      <button type="button" data-t="add" aria-pressed="false">Add to gap</button>
+      <button type="button" data-t="remove" aria-pressed="false">Remove from gap</button>
+    </div>
+    <p class="ax-help sa-hint">Red is the gap. Switch to Add or Remove, tap the corners of a region and press Close region.</p>
+    <div class="ax-row" style="margin:6px 0"><button type="button" class="btn small sa-fin" hidden>Close region</button><button type="button" class="btn secondary small sa-undo">Undo last correction</button><label class="ax-check"><input type="checkbox" class="sa-show" checked /> Show gap</label></div>
+    <canvas class="sa-cv" aria-label="Image with the detected gap in red" style="touch-action:none"></canvas>
+  </div>
+
+  <div class="ax-card sa-res" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big sa-big" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="sa-tab"></table></div>
+    <canvas class="sa-plot" width="720" height="360" aria-label="Closure against time"></canvas>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small sa-csv">Download CSV</button><button type="button" class="btn secondary small sa-png">Download plot (PNG)</button><button type="button" class="btn secondary small sa-ovl">Download this image with gap (PNG)</button></div>
+    <p class="ax-help">Gap area = gap pixels × pixel size². Mean width = gap area ÷ length of the scratch (the image side it runs along). Closure = (area at time 0 − area now) ÷ area at time 0. Migration rate = how fast the mean width shrinks, from a straight-line fit of width against time, so it is the speed of both edges together.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .sa canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sa .sa-cv { cursor: crosshair; background: #000; }
+  .sa .sa-fr { display: block; margin: 6px 0; }
+  .sa .sa-fr input { width: 55%; vertical-align: middle; }
+  .sa .sa-tab td, .sa .sa-tab th { padding: 5px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+  .sa .sa-tab input { width: 5em; }
+  .sa .sa-tab th:first-child, .sa .sa-tab td:first-child { text-align: left; }
+</style>
+
+<script>
+  import { localStd, autoThreshold, detectGap, applyEdits, measureGap, closure, migrationRate, exampleScratch, type Edit, type Pt, type GapStats } from '../../lib/sci/scratch-assay';
+  import { autoRange } from '../../lib/sci/microscopy-stack';
+  import { loadFile, loadGrey, byName, pngBlob } from '../../lib/sci/microscopy-load';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { niceTicks } from '../../lib/sci/plot';
+
+  const root = document.querySelector<HTMLElement>('.sa')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.sa-cv');
+  type Im = { name: string; g: Float32Array; edits: Edit[]; time: number | null; std?: Float32Array; stdR?: number; gap?: Uint8Array; st?: GapStats; thr?: number };
+  let W = 0, H = 0, ims: Im[] = [], cur = 0, tool = 'none', pts: Pt[] = [], range: [number, number] = [0, 255], name = 'scratch', timer = 0, firstThr: number | null = null;
+  const err = (m: string) => { const e = q('.sa-err'); e.textContent = m; e.hidden = !m; };
+  const num = (c: string) => Number(q<HTMLInputElement>(c).value);
+  const fx = (v: number, d = 4) => (isFinite(v) ? String(+v.toPrecision(d)) : 'n/a');
+  const px = () => (num('.sa-px') > 0 ? num('.sa-px') : 1), u = () => q<HTMLInputElement>('.sa-u').value.trim() || 'px', tu = () => q<HTMLInputElement>('.sa-tu').value.trim() || 'frame';
+  const timeOf = (i: number) => ims[i].time ?? i * num('.sa-dt');
+
+  function setImages(w: number, h: number, list: { name: string; g: Float32Array }[], info: string, pixel?: number, unit?: string) {
+    W = w; H = h; ims = list.map((l) => ({ name: l.name, g: l.g, edits: [], time: null })); cur = 0; pts = []; range = autoRange(list[0].g);
+    if (pixel) q<HTMLInputElement>('.sa-px').value = String(+pixel.toPrecision(6)); if (unit) q<HTMLInputElement>('.sa-u').value = unit;
+    const s = q<HTMLInputElement>('.sa-slider'); s.max = String(list.length); s.value = '1'; q('.sa-frv').textContent = '1';
+    q('.sa-info').textContent = info; q('.sa-main').hidden = false; q('.sa-res').hidden = false; recompute();
+  }
+  async function open(files: File[]) {
+    err(''); q('.sa-info').textContent = 'Reading ...';
+    try {
+      files.sort(byName); const list: { name: string; g: Float32Array }[] = []; let w = 0, h = 0, cal = {} as { pixelSize?: number; unit?: string };
+      for (const f of files) {
+        if (/\.tiff?$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); l.planes.forEach((p, i) => list.push({ name: l.planes.length > 1 ? `${l.name} #${i + 1}` : l.name, g: p.data })); }
+        else { const g = await loadGrey(f); if (!w) { w = g.w; h = g.h; } else if (g.w !== w || g.h !== h) throw new Error(`${f.name} is ${g.w} × ${g.h}, not ${w} × ${h}. All images must be the same size.`); list.push({ name: g.name, g: g.data }); }
+      }
+      if (!list.length) throw new Error('No image found.');
+      name = files[0].name.replace(/\.[^.]+$/, ''); setImages(w, h, list, `${list.length} image${list.length > 1 ? 's' : ''} of ${w} × ${h} pixels, in this order: ${list.map((l) => l.name).join(', ').slice(0, 200)}.`, cal.pixelSize, cal.unit);
+    } catch (e) { err(e instanceof Error ? e.message : 'Could not read that file.'); q('.sa-info').textContent = ''; }
+  }
+  q('.sa-open').addEventListener('click', () => q<HTMLInputElement>('.sa-file').click());
+  q<HTMLInputElement>('.sa-file').addEventListener('change', (e) => { const f = Array.from((e.target as HTMLInputElement).files || []); if (f.length) open(f); (e.target as HTMLInputElement).value = ''; });
+  q('.sa-ex').addEventListener('click', () => { const s = exampleScratch(); name = 'example'; q<HTMLInputElement>('.sa-dt').value = '6'; q<HTMLInputElement>('.sa-min').value = '200'; setImages(s.w, s.h, s.imgs.map((g, i) => ({ name: `example ${i + 1}`, g })), `Example: 5 made-up images of ${s.w} × ${s.h} pixels with a gap that narrows from about ${s.widths[0]} to ${s.widths[s.widths.length - 1]} pixels, 6 hours apart, pixel 2 µm.`, 2, 'µm'); });
+
+  function compute(i: number) {
+    const im = ims[i], r = Math.max(1, Math.round(num('.sa-r') || 4)); if (!im.std || im.stdR !== r) { im.std = localStd(im.g, W, H, r); im.stdR = r; }
+    const tm = q<HTMLSelectElement>('.sa-tm').value; let thr: number;
+    if (tm === 'manual') thr = Math.max(0, num('.sa-t')); else if (tm === 'first') { if (!ims[0].std || ims[0].stdR !== r) { ims[0].std = localStd(ims[0].g, W, H, r); ims[0].stdR = r; } thr = autoThreshold(ims[0].std); } else thr = autoThreshold(im.std);
+    im.thr = thr;
+    const base = detectGap(im.std, W, H, thr, Math.max(1, Math.round(num('.sa-min') || 1)), q<HTMLInputElement>('.sa-big').checked);
+    im.gap = applyEdits(base, W, H, im.edits); im.st = measureGap(im.gap, W, H, px(), q<HTMLSelectElement>('.sa-dir').value as 'x' | 'y');
+  }
+  function recompute() { clearTimeout(timer); ims.forEach((_, i) => compute(i)); draw(); table(); }
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(recompute, 150); };
+  ['.sa-dir', '.sa-r', '.sa-tm', '.sa-t', '.sa-min', '.sa-big', '.sa-px'].forEach((c) => { q(c).addEventListener('input', schedule); q(c).addEventListener('change', schedule); });
+  ['.sa-dt', '.sa-u', '.sa-tu'].forEach((c) => q(c).addEventListener('input', () => { draw(); table(); }));
+  q('.sa-slider').addEventListener('input', () => { cur = Number(q<HTMLInputElement>('.sa-slider').value) - 1; pts = []; q('.sa-frv').textContent = String(cur + 1); q('.sa-fin').hidden = true; draw(); });
+  q('.sa-show').addEventListener('change', draw);
+
+  function render(c: HTMLCanvasElement, i: number, overlay: boolean) {
+    const im = ims[i]; c.width = W; c.height = H; const ctx = c.getContext('2d')!, d = new ImageData(W, H), sc = range[1] > range[0] ? 255 / (range[1] - range[0]) : 0;
+    for (let k = 0; k < W * H; k++) { const v = Math.max(0, Math.min(255, (im.g[k] - range[0]) * sc)); let r = v, g = v, b = v; if (overlay && im.gap![k]) { r = 255 * 0.45 + v * 0.55; g = v * 0.55; b = v * 0.55; } d.data[4 * k] = r; d.data[4 * k + 1] = g; d.data[4 * k + 2] = b; d.data[4 * k + 3] = 255; }
+    ctx.putImageData(d, 0, 0); return ctx;
+  }
+  function draw() {
+    if (!ims.length) return; const im = ims[cur]; if (!im.gap) compute(cur);
+    const ctx = render(cv, cur, q<HTMLInputElement>('.sa-show').checked);
+    if (pts.length) { ctx.strokeStyle = tool === 'add' ? '#ffd400' : '#00e5ff'; ctx.lineWidth = Math.max(1, W / 250); ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); }
+    q('.sa-tnow').textContent = `${im.name} · time ${fx(timeOf(cur))} ${tu()} · threshold ${fx(im.thr ?? NaN, 3)}`;
+    plot();
+  }
+  const toImg = (e: PointerEvent): Pt => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(W, ((e.clientX - r.left) / r.width) * W)), Math.max(0, Math.min(H, ((e.clientY - r.top) / r.height) * H))]; };
+  cv.addEventListener('pointerdown', (e) => { if (tool === 'none' || !ims.length) return; pts.push(toImg(e)); q('.sa-fin').hidden = pts.length < 3; draw(); });
+  q('.sa-fin').addEventListener('click', () => { if (pts.length < 3) return; ims[cur].edits.push({ mode: tool as 'add' | 'remove', pts }); pts = []; q('.sa-fin').hidden = true; compute(cur); draw(); table(); });
+  q('.sa-undo').addEventListener('click', () => { if (pts.length) pts.pop(); else ims[cur].edits.pop(); compute(cur); draw(); table(); });
+  q('.sa-tools').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; tool = b.dataset.t!; pts = []; q('.sa-fin').hidden = true; root.querySelectorAll('.sa-tools button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw(); });
+
+  function series() {
+    const areas = ims.map((m) => m.st!.area), t = ims.map((_, i) => timeOf(i)), cl = closure(areas), wd = ims.map((m) => m.st!.meanWidth);
+    return { areas, t, cl, wd, rate: migrationRate(t, wd), arate: migrationRate(t, areas) };
+  }
+  function table() {
+    if (!ims.length || !ims[0].st) return; const s = series();
+    q('.sa-big').textContent = ims.length > 1 ? `Closure at the last image: ${fx(s.cl[s.cl.length - 1], 4)} %${s.rate ? `. Migration rate: ${fx(s.rate.rate, 4)} ${u()} per ${tu()} (R² ${fx(s.rate.r2, 3)})` : ''}` : `Gap area ${fx(ims[0].st.area)} ${u()}², mean width ${fx(ims[0].st.meanWidth)} ${u()}`;
+    q('.sa-tab').innerHTML = `<thead><tr><th>Image</th><th>Time (${tu()})</th><th>Gap area (${u()}²)</th><th>% of image</th><th>Mean width (${u()})</th><th>Closure (%)</th></tr></thead><tbody>` + ims.map((m, i) => `<tr><td>${m.name.replace(/</g, '&lt;')}</td><td><input type="number" step="any" data-i="${i}" value="${+timeOf(i).toFixed(6)}" aria-label="Time of image ${i + 1}"></td><td>${fx(m.st!.area)}</td><td>${fx(m.st!.percentOfImage, 3)}</td><td>${fx(m.st!.meanWidth)}</td><td>${fx(s.cl[i], 4)}</td></tr>`).join('') + '</tbody>';
+    plot();
+  }
+  q('.sa-tab').addEventListener('input', (e) => { const t = e.target as HTMLInputElement, i = Number(t.dataset.i); if (!isNaN(i) && t.value !== '' && isFinite(Number(t.value))) { ims[i].time = Number(t.value); const s = series(); q('.sa-big').textContent = `Closure at the last image: ${fx(s.cl[s.cl.length - 1], 4)} %${s.rate ? `. Migration rate: ${fx(s.rate.rate, 4)} ${u()} per ${tu()} (R² ${fx(s.rate.r2, 3)})` : ''}`; plot(); } });
+
+  function plot(c: HTMLCanvasElement = q<HTMLCanvasElement>('.sa-plot')) {
+    if (!ims.length || !ims[0].st) return; const pal = pagePalette(), ctx = c.getContext('2d')!, w = c.width, h = c.height, s = series();
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const L = 70, R = 16, T = 16, B = 46, pw = w - L - R, ph = h - T - B;
+    const tmax = Math.max(...s.t), tmin = Math.min(...s.t), ymax = Math.max(100, ...s.cl.filter(isFinite)), ymin = Math.min(0, ...s.cl.filter(isFinite));
+    const X = (v: number) => L + (tmax > tmin ? (v - tmin) / (tmax - tmin) : 0.5) * pw, Y = (v: number) => T + ph - ((v - ymin) / (ymax - ymin || 1)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '14px sans-serif'; ctx.textAlign = 'right';
+    for (const v of niceTicks(ymin, ymax, 6)) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke(); ctx.fillText(String(+v.toFixed(2)), L - 6, Y(v) + 5); }
+    ctx.textAlign = 'center'; if (tmax > tmin) for (const v of niceTicks(tmin, tmax, 6)) { ctx.fillText(String(+v.toFixed(2)), X(v), T + ph + 18); }
+    ctx.fillStyle = pal.ink; ctx.fillText(`Time (${tu()})`, L + pw / 2, h - 8); ctx.save(); ctx.translate(16, T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('Closure (%)', 0, 0); ctx.restore();
+    ctx.strokeStyle = pal.ink; ctx.strokeRect(L, T, pw, ph);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); s.t.forEach((t, i) => (i ? ctx.lineTo(X(t), Y(s.cl[i])) : ctx.moveTo(X(t), Y(s.cl[i])))); ctx.stroke();
+    ctx.fillStyle = pal.accent; s.t.forEach((t, i) => { if (isFinite(s.cl[i])) { ctx.beginPath(); ctx.arc(X(t), Y(s.cl[i]), 5, 0, 7); ctx.fill(); } });
+  }
+
+  const csv = () => { const s = series(), rows: (string | number)[][] = [['image', `time_${tu()}`, `gap_area_${u()}2`, 'gap_pixels', 'percent_of_image', `mean_width_${u()}`, 'closure_percent', 'corrections']];
+    ims.forEach((m, i) => rows.push([`"${m.name.replace(/"/g, '""')}"`, s.t[i], m.st!.area, m.st!.pixels, m.st!.percentOfImage, m.st!.meanWidth, s.cl[i], m.edits.length]));
+    if (s.rate) rows.push([], ['migration_rate_' + u() + '_per_' + tu(), s.rate.rate], ['rate_r2', s.rate.r2]); return '﻿' + rows.map((r) => r.join(',')).join('\n'); };
+  q('.sa-csv').addEventListener('click', () => ims.length && save(new TextEncoder().encode(csv()), `${fileSafe(name)}-wound-healing.csv`, 'text/csv'));
+  q('.sa-png').addEventListener('click', async () => { const c = document.createElement('canvas'); c.width = 720; c.height = 360; plot(c); save(await pngBlob(c), `${fileSafe(name)}-closure.png`, 'image/png'); });
+  q('.sa-ovl').addEventListener('click', async () => { const c = document.createElement('canvas'); render(c, cur, true); save(await pngBlob(c), `${fileSafe(ims[cur].name)}-gap.png`, 'image/png'); });
+</script>

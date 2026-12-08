@@ -1,6 +1,6 @@
 ---
 name: Budget planner
-related: [emergency-fund-calculator, gift-budget-planner]
+related: [emergency-fund-calculator, gift-budget-planner, quit-smoking-savings]
 num: 10
 shelf: money
 section: budgeting

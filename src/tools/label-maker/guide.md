@@ -12,7 +12,7 @@ order: 1760
 icon: table
 works: offline
 updated: 2026-11-10
-related: [image-resizer, mail-merge, invoice-maker, barcode-generator, business-card-maker, envelope-printer]
+related: [image-resizer, mail-merge, invoice-maker, barcode-generator, business-card-maker, envelope-printer, name-badge-maker]
 sources:
   - "Sheet layouts are the common grids sold for sticky label paper (Letter 3 x 10 at 2.625 x 1 in, A4 3 x 7 at 63.5 x 38.1 mm). Names such as 5160 are used only to describe the size. Check your pack for exact measures."
 flow:

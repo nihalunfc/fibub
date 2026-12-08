@@ -1,0 +1,226 @@
+---
+// #T1475 Online piano
+---
+<div class="tool-ui vp">
+  <section class="panel">
+    <div class="vp-row">
+      <label>Octaves <select data-k="oct"><option value="auto">Fit my screen</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+      <label>Note names <select data-k="names"><option value="letters">C D E</option><option value="solfege">Do Re Mi</option><option value="sargam">Sa Re Ga</option><option value="off">Off</option></select></label>
+      <label>Volume <input type="range" data-k="vol" min="0" max="100" value="70" /></label>
+    </div>
+    <div class="vp-row vp-btns">
+      <button type="button" class="vp-down" aria-label="Move one octave down">Octave -</button>
+      <span class="vp-range" aria-live="polite"></span>
+      <button type="button" class="vp-up" aria-label="Move one octave up">Octave +</button>
+      <label class="vp-ck"><input type="checkbox" data-k="sus" /> Sustain</label>
+      <label class="vp-ck"><input type="checkbox" data-k="keys" checked /> Show computer keys</label>
+    </div>
+    <p class="vp-help">Play with the mouse, with several fingers on a touch screen, or with your computer keyboard: the A row plays white keys and the Q and W row plays black keys. Sustain lets notes keep ringing after you let go.</p>
+  </section>
+  <section class="panel vp-stage">
+    <div class="vp-kb" role="group" aria-label="Piano keys" style="--n:14"></div>
+  </section>
+  <section class="panel">
+    <div class="vp-row vp-btns">
+      <button type="button" class="vp-rec">Record</button>
+      <button type="button" class="vp-play" disabled>Play back</button>
+      <button type="button" class="vp-clr" disabled>Clear recording</button>
+    </div>
+    <p class="vp-status" aria-live="polite">Press Record, play something, then press Stop.</p>
+    <p class="vp-last"><b>Last notes:</b> <span class="vp-notes">none yet</span></p>
+  </section>
+  <p class="vp-fine">The sound is made on your device with Web Audio (no recordings), so it is a simple piano-like tone. Your recording stays on this page and is forgotten when you leave. Nothing is sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .vp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .vp .panel { padding: 16px; }
+  .vp-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+  .vp-row label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .vp label.vp-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); min-height: 44px; }
+  .vp input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .vp input[type="range"] { accent-color: var(--accent); min-height: 32px; }
+  .vp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-height: 44px; }
+  .vp button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .vp button:disabled { opacity: .5; cursor: default; }
+  .vp .vp-rec[aria-pressed="true"] { background: #b00020; border-color: #b00020; color: #fff; }
+  .vp-btns { align-items: center; }
+  .vp-range { font-size: 14px; color: var(--muted); }
+  .vp-help, .vp-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .vp-stage { padding: 10px; }
+  .vp-kb { position: relative; display: flex; height: 190px; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .vp-k { position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; padding-bottom: 6px; font-size: 11px; line-height: 1.1; cursor: pointer; text-align: center; overflow: hidden; }
+  .vp-w { flex: 1 1 0; min-width: 0; background: #fff; color: #111; border: 1px solid #333; border-radius: 0 0 6px 6px; }
+  .vp-b { position: absolute; top: 0; height: 62%; width: calc(60% / var(--n)); background: #111; color: #eee; border: 1px solid #000; border-radius: 0 0 5px 5px; z-index: 2; }
+  .vp-k.on.vp-w { background: var(--accent); color: #fff; }
+  .vp-k.on.vp-b { background: var(--accent); color: #fff; }
+  .vp-k .vp-nm { font-weight: 700; }
+  .vp-k .vp-ky { opacity: .65; text-transform: uppercase; }
+  .vp-kb.nokeys .vp-ky { display: none; }
+  .vp-notes { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .vp-last { margin: 10px 0 0; }
+  .vp-status { margin: 10px 0 0; font-weight: 600; }
+  @media (max-width: 560px) { .vp-kb { height: 160px; } .vp-k { font-size: 9px; } }
+</style>
+
+<script>
+  import { buildKeys, noteName, fullName, midiFreq, keyToMidi, midiToKey, pushRecent, normalizeRecording, recordingLength, octavesFor, defaultStart, type Ev, type Names } from '../../lib/gaps/virtual-piano';
+  const root = document.querySelector('.vp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const kb = q('.vp-kb');
+  let octaves = 2, start = 60, userStart = false;
+
+  // ---- sound ----
+  let ctx: AudioContext | null = null, master: GainNode | null = null;
+  type Voice = { rel: GainNode; oscs: OscillatorNode[] };
+  const voices = new Map<number, Voice>();
+  const audio = () => {
+    if (!ctx) {
+      const AC = window.AudioContext || (window as any).webkitAudioContext;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = +el('vol').value / 100; master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  };
+  const noteOn = (midi: number) => {
+    const c = audio(), t = c.currentTime, f = midiFreq(midi);
+    voiceOff(midi, true);
+    const decay = Math.min(6, Math.max(1.5, 6 - (midi - 36) * 0.06));
+    const filt = c.createBiquadFilter(); filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(Math.min(f * 9, 10000), t);
+    filt.frequency.exponentialRampToValueAtTime(Math.max(f * 2, 500), t + 1.2);
+    const env = c.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.7, t + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.28, t + 0.4);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    const rel = c.createGain(); rel.gain.value = 1;
+    const parts: [OscillatorType, number, number][] = [['triangle', 0, 0.5], ['sine', 6, 0.3], ['sine', -6, 0.3], ['sine', 1200, 0.12]];
+    const oscs = parts.map(([type, cents, g]) => {
+      const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = cents;
+      const og = c.createGain(); og.gain.value = g; o.connect(og).connect(filt); o.start(t); o.stop(t + decay + 0.1); return o;
+    });
+    filt.connect(env).connect(rel).connect(master!);
+    oscs[0].onended = () => { rel.disconnect(); voices.get(midi)?.rel === rel && voices.delete(midi); };
+    voices.set(midi, { rel, oscs });
+  };
+  const voiceOff = (midi: number, quick = false) => {
+    const v = voices.get(midi); if (!v || !ctx) return;
+    const tau = quick ? 0.01 : el('sus').checked ? 0.6 : 0.07;
+    const t = ctx.currentTime;
+    v.rel.gain.setTargetAtTime(0.0001, t, tau);
+    v.oscs.forEach((o) => { try { o.stop(t + tau * 8 + 0.05); } catch {} });
+    voices.delete(midi);
+  };
+
+  // ---- state: which notes are down, recording ----
+  const down = new Map<number, Set<string>>(); // midi -> who holds it (pointer ids or key names)
+  let recent: string[] = [];
+  let recording = false, recStart = 0, rec: Ev[] = [], saved: Ev[] = [];
+  let playTimers: number[] = [];
+  const keyEl = (m: number) => kb.querySelector(`[data-midi="${m}"]`) as HTMLElement | null;
+  const press = (m: number, who: string, fromPlayback = false) => {
+    const s = down.get(m) || new Set(); const was = s.size > 0; s.add(who); down.set(m, s);
+    if (was) return;
+    noteOn(m); keyEl(m)?.classList.add('on');
+    recent = pushRecent(recent, fullName(m)); q('.vp-notes').textContent = recent.join(' ');
+    if (recording && !fromPlayback) rec.push({ t: performance.now() - recStart, midi: m, on: true });
+  };
+  const release = (m: number, who: string, fromPlayback = false) => {
+    const s = down.get(m); if (!s || !s.delete(who)) return;
+    if (s.size) return;
+    down.delete(m); voiceOff(m); keyEl(m)?.classList.remove('on');
+    if (recording && !fromPlayback) rec.push({ t: performance.now() - recStart, midi: m, on: false });
+  };
+  const releaseAll = () => { for (const [m, s] of [...down]) for (const w of [...s]) release(m, w); };
+
+  // ---- drawing the keys ----
+  const label = (m: number) => {
+    const st = el('names').value;
+    const nm = st === 'off' ? '' : noteName(m, st as Names);
+    const k = midiToKey(m, start);
+    return `<span class="vp-nm">${nm}</span><span class="vp-ky">${k === "'" ? "'" : k}</span>`;
+  };
+  const draw = () => {
+    releaseAll();
+    const keys = buildKeys(start, octaves);
+    const nW = keys.filter((k) => !k.black).length;
+    kb.style.setProperty('--n', String(nW));
+    kb.innerHTML = '';
+    for (const k of keys) {
+      const d = document.createElement('div');
+      d.className = 'vp-k ' + (k.black ? 'vp-b' : 'vp-w'); d.dataset.midi = String(k.midi);
+      d.setAttribute('role', 'button'); d.setAttribute('aria-label', fullName(k.midi));
+      d.innerHTML = label(k.midi);
+      if (k.black) d.style.left = `calc(${(k.whiteIndex + 1) / nW * 100}% - ${0.3 / nW * 100}%)`;
+      kb.append(d);
+    }
+    q('.vp-range').textContent = `${fullName(start)} to ${fullName(start + octaves * 12 - 1)}`;
+    (q('.vp-down') as HTMLButtonElement).disabled = start <= 24;
+    (q('.vp-up') as HTMLButtonElement).disabled = start + octaves * 12 >= 108;
+  };
+  const choose = () => {
+    const v = el('oct').value;
+    octaves = v === 'auto' ? octavesFor(root.clientWidth || window.innerWidth) : +v;
+    if (!userStart) start = defaultStart(octaves);
+    draw();
+  };
+  el('oct').addEventListener('change', () => { userStart = false; choose(); });
+  el('names').addEventListener('change', draw);
+  el('keys').addEventListener('change', () => kb.classList.toggle('nokeys', !el('keys').checked));
+  el('vol').addEventListener('input', () => { if (master) master.gain.value = +el('vol').value / 100; });
+  q('.vp-down').addEventListener('click', () => { start -= 12; userStart = true; draw(); });
+  q('.vp-up').addEventListener('click', () => { start += 12; userStart = true; draw(); });
+  let lastW = root.clientWidth;
+  window.addEventListener('resize', () => { if (el('oct').value === 'auto' && Math.abs(root.clientWidth - lastW) > 40) { lastW = root.clientWidth; choose(); } });
+
+  // ---- mouse and touch: each pointer holds one key, sliding changes key ----
+  const held = new Map<number, number>(); // pointerId -> midi
+  const keyAt = (x: number, y: number) => { const e = document.elementFromPoint(x, y) as HTMLElement | null; const k = e?.closest?.('.vp-k') as HTMLElement | null; return k && kb.contains(k) ? +k.dataset.midi! : null; };
+  kb.addEventListener('pointerdown', (e) => {
+    const m = keyAt(e.clientX, e.clientY); if (m === null) return;
+    e.preventDefault(); held.set(e.pointerId, m); press(m, 'p' + e.pointerId);
+  });
+  kb.addEventListener('pointermove', (e) => {
+    const cur = held.get(e.pointerId); if (cur === undefined) return;
+    const m = keyAt(e.clientX, e.clientY);
+    if (m !== null && m !== cur) { release(cur, 'p' + e.pointerId); held.set(e.pointerId, m); press(m, 'p' + e.pointerId); }
+  });
+  const up = (e: PointerEvent) => { const cur = held.get(e.pointerId); if (cur !== undefined) { release(cur, 'p' + e.pointerId); held.delete(e.pointerId); } };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  kb.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ---- computer keyboard ----
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const m = keyToMidi(e.key, start); if (m === null) return;
+    e.preventDefault(); if (e.repeat) return;
+    press(m, 'k' + e.key.toLowerCase());
+  });
+  document.addEventListener('keyup', (e) => { const m = keyToMidi(e.key, start); if (m !== null) release(m, 'k' + e.key.toLowerCase()); });
+  window.addEventListener('blur', releaseAll);
+
+  // ---- record and play back ----
+  const rb = q('.vp-rec') as HTMLButtonElement, pb = q('.vp-play') as HTMLButtonElement, cb = q('.vp-clr') as HTMLButtonElement, st = q('.vp-status');
+  const sync = () => { pb.disabled = !saved.length; cb.disabled = !saved.length; };
+  rb.addEventListener('click', () => {
+    stopPlay();
+    if (!recording) { recording = true; rec = []; recStart = performance.now(); rb.textContent = 'Stop'; rb.setAttribute('aria-pressed', 'true'); st.textContent = 'Recording... play some notes.'; return; }
+    for (const [m, s] of [...down]) if (s.size) rec.push({ t: performance.now() - recStart, midi: m, on: false });
+    recording = false; rb.textContent = 'Record'; rb.setAttribute('aria-pressed', 'false');
+    saved = normalizeRecording(rec); sync();
+    st.textContent = saved.length ? `Recorded ${saved.filter((x) => x.on).length} notes, ${(recordingLength(saved) / 1000).toFixed(1)} seconds.` : 'Nothing was recorded.';
+  });
+  const stopPlay = () => { playTimers.forEach(clearTimeout); playTimers = []; for (const [m, s] of [...down]) if (s.has('play')) release(m, 'play', true); pb.textContent = 'Play back'; };
+  pb.addEventListener('click', () => {
+    if (playTimers.length) { stopPlay(); st.textContent = 'Stopped.'; return; }
+    pb.textContent = 'Stop playback'; st.textContent = 'Playing...';
+    for (const e of saved) playTimers.push(window.setTimeout(() => e.on ? press(e.midi, 'play', true) : release(e.midi, 'play', true), e.t));
+    playTimers.push(window.setTimeout(() => { stopPlay(); st.textContent = 'Played back.'; }, recordingLength(saved) + 600));
+  });
+  cb.addEventListener('click', () => { stopPlay(); saved = []; sync(); st.textContent = 'Recording cleared.'; });
+
+  choose();
+</script>

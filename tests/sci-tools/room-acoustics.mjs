@@ -3,7 +3,7 @@
 // privately against the standard's printed attenuation values).
 import { roomModes, modeCount, reverb, criticalDistance } from '../../src/lib/sci/phroom.ts';
 import { airAbsorption, soundSpeed, mFromAlpha } from '../../src/lib/sci/phair.ts';
-export default async (check) => {
+export default async (check, hh) => {
   const near = (a, b, rel = 1e-9) => Math.abs(a - b) <= rel * Math.max(1, Math.abs(b));
   for (const [f, t, rh, p, a] of [[1000, 20, 50, 101.325, 0.004664731873821476], [4000, 20, 50, 101.325, 0.029665528426392612], [125, 0, 30, 101.325, 0.0004655122890889773], [8000, 30, 90, 90, 0.054918064720468486], [500, -10, 60, 101.325, 0.00321293403207802], [2000, 15, 10, 101.325, 0.04939031782148015]])
     check(`air absorption ISO 9613-1 formula ${f} Hz ${t} °C ${rh} % ${p} kPa`, near(airAbsorption(f, t, rh, p).alpha, a, 1e-9));
@@ -25,4 +25,23 @@ export default async (check) => {
   check('Eyring ≤ Sabine always', r.bands.every((b) => b.eyring < b.sabine));
   check('Eyring = Sabine for small α (limit)', (() => { const q = reverb(5, 4, 2.5, [{ name: 'a', area: 85, alpha: [1e-4, 1e-4, 1e-4, 1e-4, 1e-4, 1e-4] }], [0, 0, 0, 0, 0, 0], 20, 50, 101.325, false); return Math.abs(q.bands[0].eyring / q.bands[0].sabine - 1) < 1e-4; })());
   check('critical distance √(QR/16π)', near(criticalDistance(16 * Math.PI, 2), Math.SQRT2, 1e-12));
+
+  // --- Pinned by the article "A 0.07 s reverberation time: Sabine asks 38 per cent more absorption than Eyring"
+  // (src/blog/discoveries/chamber-0-07-second-reverberation-sabine-asks-38-per-cent-more-than-eyring.md).
+  // Setting the two formulas equal for one reverberation time gives abar_Sabine = -ln(1 - abar_Eyring), so the
+  // absorption areas they demand differ by exactly abar/(1 - exp(-abar)). Checked on the 1.3 x 2.4 x 2.1 m half of
+  // the chamber in that article, with the air term off so the identity is exact.
+  { const L = 1.3, W = 2.4, H = 2.1, S = 2 * (L * W + L * H + W * H);
+    const rtAt = (alpha, key) => { const q = reverb(L, W, H, [{ name: 'envelope', area: S, alpha: Array(6).fill(alpha) }], [0, 0, 0, 0, 0, 0], 20, 50, 101.325, false); return q.bands[2][key]; };
+    for (const aS of [0.1455, 0.5, 0.6907, 0.9]) {
+      // The Eyring coefficient that gives the same time must satisfy 1 - exp(-aS); then the areas are S times each.
+      const aE = 1 - Math.exp(-aS);
+      hh.rel(`reverb: Eyring and Sabine agree on the time when ᾱ_E = 1 − e^−${aS}`, rtAt(aE, 'eyring'), rtAt(aS, 'sabine'), 1e-12);
+      hh.rel(`reverb: the absorption areas differ by ᾱ/(1 − e^−ᾱ) at ᾱ = ${aS}`, aS / aE, aS / (1 - Math.exp(-aS)), 1e-12);
+    } }
+  // A fully absorbing room must have no reverberation at all: Eyring gives exactly 0, while Sabine still returns
+  // 0.161 V/S, which is the failure the Eyring form exists to repair.
+  { const q = reverb(1.3, 2.4, 2.1, [{ name: 'envelope', area: 21.78, alpha: [1, 1, 1, 1, 1, 1] }], [0, 0, 0, 0, 0, 0], 20, 50, 101.325, false);
+    check('reverb: with ᾱ = 1 the Eyring time is exactly 0 and Sabine is not', q.bands[2].eyring === 0 && q.bands[2].sabine > 0);
+    hh.rel('reverb: with ᾱ = 1 Sabine still returns k V / S', q.bands[2].sabine, (q.k * q.V) / 21.78, 1e-12); }
 };

@@ -1,0 +1,141 @@
+---
+// #T1342 Join tables. Logic in src/lib/sci/join-tables.ts (checked in tests/rt2-b1-data.mjs).
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui jt">
+  <div class="ax-card">
+    <h2>Two tables</h2>
+    <div class="jt-two">
+      <div>
+        <label>Left table (the one you keep rows from) <textarea class="jt-a" rows="6" spellcheck="false" autocapitalize="off" wrap="off" placeholder="Paste cells with column names in the first row"></textarea></label>
+        <DataFile target=".jt-a" maxMB={20} maxCols={200} maxRows={200000} label="Open left file" />
+      </div>
+      <div>
+        <label>Right table (the one you look things up in) <textarea class="jt-b" rows="6" spellcheck="false" autocapitalize="off" wrap="off" placeholder="Paste cells with column names in the first row"></textarea></label>
+        <DataFile target=".jt-b" maxMB={20} maxCols={200} maxRows={200000} label="Open right file" />
+      </div>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small jt-ex">Use the example</button>
+      <button type="button" class="btn secondary small jt-clear">Clear</button>
+    </div>
+    <p class="ax-err jt-err" hidden></p>
+  </div>
+
+  <div class="ax-card jt-set" hidden>
+    <h2>How to join</h2>
+    <div class="jt-keys"></div>
+    <label style="margin-top:10px">Kind of join
+      <select class="jt-type">
+        <option value="left">Left: every left row, plus matches (like VLOOKUP)</option>
+        <option value="inner">Inner: only rows found in both</option>
+        <option value="right">Right: every right row, plus matches</option>
+        <option value="full">Full: every row from both</option>
+        <option value="anti">Anti: left rows with no match</option>
+        <option value="semi">Semi: left rows that have a match</option>
+      </select>
+    </label>
+    <div class="jt-checks">
+      <label class="ax-check"><input type="checkbox" class="jt-trim" checked /> Ignore spaces at the ends of keys</label>
+      <label class="ax-check"><input type="checkbox" class="jt-case" checked /> Ignore capitals ("Ann" = "ann")</label>
+      <label class="ax-check"><input type="checkbox" class="jt-num" checked /> Treat numbers as numbers (7 = 7.0 = 007)</label>
+    </div>
+    <p class="ax-help">The key columns tell the page which cells to compare. A row with an empty key never matches, as in Excel. Columns with the same name in both tables get .x (left) and .y (right).</p>
+  </div>
+
+  <div class="ax-card jt-res" hidden>
+    <h2>Result</h2>
+    <p class="ax-big jt-big" aria-live="polite"></p>
+    <div class="jt-rep"></div>
+    <div class="ax-scroll jt-prev"></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small dh-csv">Download CSV</button>
+      <button type="button" class="btn secondary small dh-xlsx">Download Excel</button>
+      <button type="button" class="btn secondary small dh-copy">Copy</button>
+      <span class="ax-help dh-done" style="margin:0" aria-live="polite"></span>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .jt-two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+  .jt-keys { display: grid; gap: 8px; }
+  .jt-pair { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .jt-checks { display: grid; gap: 6px; margin-top: 10px; }
+  .jt-rep ul { margin: 6px 0 10px; padding-left: 20px; font-size: 14.5px; }
+  .jt-rep li { margin: 3px 0; overflow-wrap: anywhere; }
+  .jt-rep .jt-w { color: var(--warn); }
+  .jt-prev table { min-width: 280px; }
+</style>
+
+<script>
+  import { readTable } from '../../lib/sci/tableconv';
+  import { joinTables, type JoinType, type Table, type KeyInfo } from '../../lib/sci/join-tables';
+  import { square } from '../../lib/sci/reshape-data';
+  import { preview, wireOutput, debounce } from '../../lib/sci/data-handling-ui';
+
+  const root = document.querySelector<HTMLElement>('.jt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const A = q<HTMLTextAreaElement>('.jt-a'), B = q<HTMLTextAreaElement>('.jt-b');
+  let result: Table | null = null, ta: Table = [], tb: Table = [];
+  const EX_A = 'id,sample,site\n1,S-01,North\n2,S-02,North\n3,S-03,South\n4,S-04,South\n5,S-05,East';
+  const EX_B = 'id,ph,temp_c\n1,6.8,11.2\n2,7.1,10.9\n3,6.5,12.4\n3,6.6,12.6\n9,7.4,9.8';
+
+  const parse = (s: string): Table => { if (!s.trim()) return []; const r = square(readTable(s).rows); return r.length >= 1 ? r : []; };
+  function keySelect(side: 'l' | 'r', n: number, head: string[], pick: number) {
+    const s = document.createElement('select'); s.className = `jt-k${side}`; s.dataset.n = String(n);
+    if (n > 0) { const o = document.createElement('option'); o.value = ''; o.textContent = '(none)'; s.append(o); }
+    head.forEach((h, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = h || `(column ${i + 1})`; s.append(o); });
+    s.value = n > 0 && pick < 0 ? '' : String(Math.max(0, pick)); s.addEventListener('change', go); return s;
+  }
+  function buildKeys() {
+    const box = q('.jt-keys'); box.replaceChildren();
+    const guess = (head: string[], other: string[]) => { const m = head.findIndex((h) => other.some((o) => o.trim().toLowerCase() === h.trim().toLowerCase())); return m < 0 ? 0 : m; };
+    const gl = guess(ta[0], tb[0]), gr = tb[0].findIndex((h) => h.trim().toLowerCase() === ta[0][gl].trim().toLowerCase());
+    for (let n = 0; n < 3; n++) {
+      const row = document.createElement('div'); row.className = 'jt-pair';
+      const l = document.createElement('label'); l.append(n ? `Extra key ${n + 1}, left ` : 'Key column, left table ', keySelect('l', n, ta[0], n ? -1 : gl));
+      const r = document.createElement('label'); r.append(n ? `Extra key ${n + 1}, right ` : 'Key column, right table ', keySelect('r', n, tb[0], n ? -1 : gr < 0 ? 0 : gr));
+      row.append(l, r); box.append(row);
+    }
+  }
+  const li = (parent: HTMLElement, text: string, warn = false) => { const l = document.createElement('li'); l.textContent = text; if (warn) l.className = 'jt-w'; parent.append(l); };
+  const keys = (a: KeyInfo[]) => a.slice(0, 8).map((k) => k.key + (k.count > 1 ? ` (${k.count} rows)` : '')).join('; ') + (a.length > 8 ? `; and ${a.length - 8} more` : '');
+
+  function go() {
+    q('.dh-done').textContent = ''; q('.jt-err').hidden = true;
+    const ls = [...root.querySelectorAll<HTMLSelectElement>('.jt-kl')].map((s) => s.value), rs = [...root.querySelectorAll<HTMLSelectElement>('.jt-kr')].map((s) => s.value);
+    const lk: number[] = [], rk: number[] = [];
+    ls.forEach((v, i) => { if (v !== '' && rs[i] !== '') { lk.push(Number(v)); rk.push(Number(rs[i])); } });
+    if (!lk.length) { q('.jt-err').textContent = 'Choose a key column in both tables.'; q('.jt-err').hidden = false; q('.jt-res').hidden = true; return; }
+    const { table, report: r } = joinTables(ta, tb, { type: q<HTMLSelectElement>('.jt-type').value as JoinType, leftKeys: lk, rightKeys: rk, trim: q<HTMLInputElement>('.jt-trim').checked, ignoreCase: q<HTMLInputElement>('.jt-case').checked, numeric: q<HTMLInputElement>('.jt-num').checked });
+    result = table;
+    q('.jt-res').hidden = false;
+    q('.jt-big').textContent = `${r.resultRows.toLocaleString('en')} row${r.resultRows === 1 ? '' : 's'}, ${table[0].length} columns (left ${r.leftRows.toLocaleString('en')} rows, right ${r.rightRows.toLocaleString('en')} rows)`;
+    const rep = q('.jt-rep'); rep.replaceChildren();
+    const ul = document.createElement('ul');
+    li(ul, `${r.matchedKeys.toLocaleString('en')} key${r.matchedKeys === 1 ? '' : 's'} found on both sides.`);
+    li(ul, r.unmatchedLeftRows ? `${r.unmatchedLeftRows} left row${r.unmatchedLeftRows === 1 ? '' : 's'} have no partner in the right table: ${keys(r.unmatchedLeft)}.` : 'Every left key was found in the right table.', !!r.unmatchedLeftRows);
+    li(ul, r.unmatchedRightRows ? `${r.unmatchedRightRows} right row${r.unmatchedRightRows === 1 ? '' : 's'} have no partner in the left table: ${keys(r.unmatchedRight)}.` : 'Every right key was found in the left table.', !!r.unmatchedRightRows);
+    if (r.dupLeft.length) li(ul, `Repeated keys in the left table: ${keys(r.dupLeft)}.`, true);
+    if (r.dupRight.length) li(ul, `Repeated keys in the right table: ${keys(r.dupRight)}. Each left row is copied once per match, so the result can have more rows than the left table.`, true);
+    if (r.manyToMany.length) li(ul, `Many-to-many warning: ${r.manyToMany.slice(0, 5).join('; ')}. Every pair is produced; this is rarely what you want. Remove or combine the repeats first.`, true);
+    if (r.blankLeft || r.blankRight) li(ul, `Rows with an empty key never match: ${r.blankLeft} on the left, ${r.blankRight} on the right.`, true);
+    rep.append(ul);
+    preview(q('.jt-prev'), table, 12);
+  }
+
+  function load() {
+    ta = parse(A.value); tb = parse(B.value);
+    if (ta.length < 1 || tb.length < 1 || !ta[0].length || !tb[0].length) { q('.jt-set').hidden = true; q('.jt-res').hidden = true; return; }
+    q('.jt-set').hidden = false; buildKeys(); go();
+  }
+  const d = debounce(load, 250);
+  A.addEventListener('input', d); B.addEventListener('input', d);
+  for (const c of ['.jt-type', '.jt-trim', '.jt-case', '.jt-num']) q(c).addEventListener('change', go);
+  q('.jt-ex').addEventListener('click', () => { A.value = EX_A; B.value = EX_B; load(); });
+  q('.jt-clear').addEventListener('click', () => { A.value = ''; B.value = ''; load(); A.focus(); });
+  wireOutput(root, () => result, 'joined');
+  A.value = EX_A; B.value = EX_B; load();
+</script>

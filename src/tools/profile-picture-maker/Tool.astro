@@ -1,0 +1,89 @@
+---
+// #T1491 Profile picture maker
+---
+<div class="tool-ui ppm">
+  <section class="panel">
+    <label class="ppm-file">Open a photo <input type="file" class="ppm-in" accept="image/*" /></label>
+    <p class="ppm-hint">Your photo stays on this device. Drag the picture to move it, and use the zoom slider to frame your face.</p>
+  </section>
+  <div class="ppm-main">
+    <div class="ppm-stage"><canvas class="ppm-canvas" width="400" height="400" aria-label="Preview of your picture. Drag to move."></canvas></div>
+    <section class="panel ppm-opts">
+      <label>Zoom <input type="range" class="ppm-zoom" min="1" max="4" step="0.01" value="1" /></label>
+      <label>Shape <select class="ppm-shape"><option value="circle">Circle</option><option value="rounded">Rounded square</option><option value="square">Square</option></select></label>
+      <label>Border width <input type="range" class="ppm-bw" min="0" max="40" step="1" value="0" /></label>
+      <label>Border colour <input type="color" class="ppm-bc" value="#ffffff" /></label>
+      <label>Background behind the photo <select class="ppm-bgmode"><option value="colour">A colour</option><option value="clear">Transparent</option></select></label>
+      <label class="ppm-bgc">Background colour <input type="color" class="ppm-bg" value="#ffffff" /></label>
+      <p class="ppm-small">The background shows in the corners of a round or rounded picture and behind a photo with see-through parts. Choose transparent to keep it empty.</p>
+      <label>Size to save <select class="ppm-size"><option value="400">400 x 400 px</option><option value="800">800 x 800 px</option><option value="1080">1080 x 1080 px</option></select></label>
+      <button type="button" class="btn ppm-save">Download PNG</button>
+      <p class="ppm-msg" aria-live="polite"></p>
+    </section>
+  </div>
+  <p class="ppm-small">Want the photo's own background gone first? Use the <a href="/everyday/background-remover/">background remover</a>, save the see-through PNG, then open it here and pick a colour or transparent. Nothing you open leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ppm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ppm .panel { padding: 16px; }
+  .ppm-main { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .ppm-stage { background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px; border: 1px solid var(--line); border-radius: 12px; line-height: 0; }
+  .ppm-canvas { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; }
+  .ppm-opts { display: grid; gap: 10px; }
+  .ppm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ppm select, .ppm input[type="file"] { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ppm input[type="color"] { width: 64px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ppm input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+  .ppm-small, .ppm-hint { color: var(--muted); font-size: 13px; margin: 0; }
+  .ppm-msg { font-size: 14px; margin: 0; min-height: 1em; }
+  @media (max-width: 720px) { .ppm-main { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<script>
+  import { layout, borderPx, cornerRadius, panAfterDrag } from '../../lib/gaps/profile-picture-maker';
+  const root = document.querySelector('.ppm') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.ppm-canvas'), file = q<HTMLInputElement>('.ppm-in'), zoom = q<HTMLInputElement>('.ppm-zoom');
+  const shape = q<HTMLSelectElement>('.ppm-shape'), bw = q<HTMLInputElement>('.ppm-bw'), bc = q<HTMLInputElement>('.ppm-bc');
+  const bgmode = q<HTMLSelectElement>('.ppm-bgmode'), bg = q<HTMLInputElement>('.ppm-bg'), sizeSel = q<HTMLSelectElement>('.ppm-size'), msg = q<HTMLElement>('.ppm-msg');
+  let img: HTMLImageElement | null = null, panX = 0, panY = 0;
+
+  const rrect = (c: CanvasRenderingContext2D, x: number, y: number, s: number, r: number) => { c.beginPath(); c.roundRect(x, y, s, s, r); };
+  function draw(c: CanvasRenderingContext2D, size: number) {
+    c.clearRect(0, 0, size, size);
+    const b = borderPx(+bw.value, size), r = cornerRadius(shape.value, size);
+    c.save(); rrect(c, 0, 0, size, r); c.clip();
+    if (bgmode.value === 'colour') { c.fillStyle = bg.value; c.fillRect(0, 0, size, size); }
+    if (img) { const l = layout(img.naturalWidth, img.naturalHeight, +zoom.value, panX, panY, size); c.drawImage(img, l.dx, l.dy, l.dw, l.dh); }
+    c.restore();
+    if (b > 0) { c.save(); rrect(c, 0, 0, size, r); c.clip(); c.lineWidth = b * 2; c.strokeStyle = bc.value; rrect(c, 0, 0, size, r); c.stroke(); c.restore(); }
+  }
+  const render = () => { cv.getContext('2d')!.imageSmoothingQuality = 'high'; draw(cv.getContext('2d')!, 400); };
+  for (const el of [zoom, shape, bw, bc, bgmode, bg]) el.addEventListener('input', () => { q('.ppm-bgc').style.display = bgmode.value === 'clear' ? 'none' : ''; render(); });
+  file.addEventListener('change', () => {
+    const f = file.files?.[0]; if (!f) return;
+    const im = new Image(), url = URL.createObjectURL(f);
+    im.onload = () => { img = im; panX = panY = 0; zoom.value = '1'; msg.textContent = ''; render(); URL.revokeObjectURL(url); };
+    im.onerror = () => { msg.textContent = 'That file could not be opened as a picture. Try a JPG, PNG or WebP.'; URL.revokeObjectURL(url); };
+    im.src = url;
+  });
+  let drag: { x: number; y: number } | null = null;
+  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drag || !img) return;
+    const k = 400 / cv.getBoundingClientRect().width, l = layout(img.naturalWidth, img.naturalHeight, +zoom.value, panX, panY, 400);
+    // dragging right moves the photo right, which means panning towards its left edge (smaller pan)
+    [panX, panY] = panAfterDrag(l, 400, panX, panY, -(e.clientX - drag.x) * k, -(e.clientY - drag.y) * k);
+    drag = { x: e.clientX, y: e.clientY }; render();
+  });
+  const end = () => { drag = null; cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  q('.ppm-save').addEventListener('click', () => {
+    if (!img) { msg.textContent = 'Open a photo first.'; return; }
+    const s = +sizeSel.value, c = document.createElement('canvas'); c.width = c.height = s;
+    const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'; draw(x, s);
+    c.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `profile-picture-${s}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); msg.textContent = `Saved ${s} x ${s} px.`; }, 'image/png');
+  });
+  render();
+</script>

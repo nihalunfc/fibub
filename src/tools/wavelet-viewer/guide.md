@@ -50,6 +50,10 @@ The made-up example is 2 seconds sampled at 200 Hz: an 8 Hz wave for the first s
 
 ## FAQ
 
+**The level energies add up to more than my signal. Why?** Because of the **Edges** setting. Symmetric (mirror) extension pads the signal at each end, so the transform holds more coefficients than the signal has samples and their energies sum to more than the signal's — on a short record with a long filter, a great deal more. Only **Periodic** extension conserves energy exactly, so a level-energy table, an energy share per band, or any distortion figure built from band energies has to be read in periodic mode. Symmetric is the better default for looking at a signal, because it avoids a false jump where the ends meet; it is the wrong mode for adding energies up.
+
+**Can I measure distortion from the level energies?** Only with care, and the answer is a setting as much as a measurement. The band edges sit at the sample rate divided by 2, 4, 8 and so on, so which band your fundamental falls in depends entirely on the sample rate, and the answer runs away when the fundamental lands on an edge. It is also worth separating a decaying offset from real harmonics first: a switching transient can read as 60 % distortion by band energy when a Fourier series over one cycle shows the harmonics are a tenth of that and the rest is the offset dying away.
+
 **Is "Daubechies-4" db2 or db4?** Both names are used. Many textbooks call the 4-coefficient filter D4; PyWavelets and MATLAB call it db2 and use db4 for the 8-coefficient filter. Both are offered and labelled with their tap counts.
 
 **Do the numbers match PyWavelets?** Yes. The CWT is computed the same way as pywt.cwt (integrated wavelet resampled for each scale, precision 2¹²), and the tests compare coefficients at several scales to 8 significant figures; the DWT matches pywt.wavedec in both edge modes.

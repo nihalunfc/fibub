@@ -12,7 +12,7 @@ order: 826
 icon: resume
 works: offline
 updated: 2026-11-09
-related: [practice-problems, uncertainty-calculator, plot-maker, flashcards, rubric-grade-calculator, sig-fig-checker, figure-checker, abstract-word-counter]
+related: [practice-problems, uncertainty-calculator, plot-maker, flashcards, rubric-grade-calculator, sig-fig-checker, figure-checker, abstract-word-counter, lab-notebook]
 sources:
   - "The section prompts, the figure and table checklist, the example rubric and its level descriptions are written by fibub from common practice in science teaching; no school, exam board or university rubric is copied."
   - "The score is a weighted mean, checked against NumPy on 500 random rubrics."

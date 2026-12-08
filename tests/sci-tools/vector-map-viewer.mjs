@@ -3,7 +3,7 @@
 // poles, agree with pyproj to 3e-8 relative above 1,000 m²; 11 pyshp-written layers (point, multipoint, line, polygon
 // with holes and parts, Z and M, UTF-8 and cp1252, no .prj, UTM, BNG, Lambert-93, Albers, Web Mercator) matched
 // pyshp + pyproj to 1e-13 degrees and every attribute; 9 .prj files (ESRI and GDAL WKT 1) matched pyproj both ways.
-import { readAny, readGeoJSON, readKML, readCsv, measure, ringArea, parseWkt, toWkt, toGeoJSON, toKML, toCsvWkt, projectionFromPrj, readShp, EXAMPLE } from '../../src/lib/sci/vecmap.ts';
+import { readAny, readGeoJSON, readKML, readCsv, measure, ringArea, parseWkt, toWkt, toGeoJSON, toKML, toCsvWkt, projectionFromPrj, readShp, geoDist, EXAMPLE } from '../../src/lib/sci/vecmap.ts';
 import { readFileSync } from 'node:fs';
 
 export const UTM33 = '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';
@@ -13,7 +13,7 @@ const rel = (a, b) => Math.abs(a - b) / Math.abs(b);
 const LAND = JSON.parse(readFileSync(new URL('../../src/data/world-land-110m.json', import.meta.url), 'utf8'));
 const ring = (i) => { const r = []; for (let k = 0; k < LAND[i].length; k += 2) r.push([LAND[i][k], LAND[i][k + 1]]); return r; };
 
-export default async (check) => {
+export default async (check, h) => {
   // Example farm: pyproj geometry_area_perimeter (outer perimeter) and geometry_length
   const E = readGeoJSON(EXAMPLE), m = E.features.map((f) => measure(f.geometry));
   check('vecmap: example areas as pyproj', rel(m[0].area, 378585.826) < 1e-8 && rel(m[1].area, 393780.076) < 1e-8 && rel(m[2].area, 367248.333) < 1e-8);
@@ -66,4 +66,34 @@ export default async (check) => {
   check('kml: folders, CDATA, entities, SchemaData', kml.features[0].properties.name === 'W1 & W2' && kml.features[0].properties.description === '<b>deep</b>' && kml.features[0].properties.folder === 'Wells' && kml.features[0].properties.depth === 12.5);
   let proj = ''; try { readGeoJSON('{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[500000,5700000]}}]}'); } catch (e) { proj = e.message; }
   check('geojson: projected coordinates explained', /not longitude and latitude/.test(proj));
+
+  // ------ exact projection and geodesic identities (added with the seismic-spread article, 2026-12-08)
+  {
+    // On the equator a geodesic runs along a circle of radius a, so one degree of longitude is exactly a pi/180.
+    h.rel('vecmap: one degree of longitude on the equator is exactly a pi/180', geoDist([0, 0], [1, 0]), (6378137 * Math.PI) / 180, 1e-11);
+    const P = projectionFromPrj('PROJCS["WGS 84 / UTM zone 50S",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",0],PARAMETER["central_meridian",117],PARAMETER["scale_factor",0.9996],PARAMETER["false_easting",500000],PARAMETER["false_northing",10000000],UNIT["metre",1]]');
+    // A point on the central meridian projects to exactly the false easting, and comes back exactly.
+    h.near('vecmap: the central meridian projects to exactly the false easting', P.fwd(117, -1.147)[0], 500000, 1e-6);
+    h.near('vecmap: and unprojects back to exactly the central meridian', P.inv(500000, 9873000)[0], 117, 1e-9);
+    // Along the central meridian the northing is the meridian arc times k0, so 100 m of grid is 100/k0 on the ground.
+    h.rel('vecmap: on the central meridian a 100 m grid step is exactly 100/0.9996 m on the ground', geoDist(P.inv(500000, 9873000), P.inv(500000, 9873100)), 100 / 0.9996, 1e-10);
+    // Published line ends (E3S Web Conf. 464: 02008, Table 1). Whole-metre coordinates, so the grid length of
+    // each line is an exact square root, and each one is shorter than 23 x 5 m by more than rounding allows.
+    const LINES = [[[825390, 9873072], [825387, 9872961], 12330], [[825338, 9873017], [825451, 9873003], 12965], [[825372, 9873076], [825361, 9872965], 12442]];
+    for (const [a, b, sq] of LINES) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+      h.rel(`vecmap: the grid length of the line through (${a[0]}, ${a[1]}) is exactly sqrt(${sq}) m`, L, Math.sqrt(sq), 1e-12);
+      check(`vecmap: that line falls short of 23 x 5 m by more than its own rounding bound (sqrt(${sq}))`, 115 - L > (Math.abs(dx) + Math.abs(dy)) / L);
+      // Unprojected and measured on the ellipsoid it is shorter still, because the scale factor here is above one.
+      const g = measure({ type: 'LineString', coordinates: [P.inv(a[0], a[1]), P.inv(b[0], b[1])] }).length;
+      check(`vecmap: and its ground length is shorter than its grid length (sqrt(${sq}))`, g < L && L / g > 1.0009 && L / g < 1.00092);
+    }
+    // The scale factor can only ever move a 115 m line by about a tenth of a metre inside a UTM zone.
+    let worst = 0;
+    for (let E = 166000; E <= 834000; E += 20000) {
+      const kk = 100 / geoDist(P.inv(E, 9873000), P.inv(E, 9873100));
+      worst = Math.max(worst, Math.abs(115 * (1 - 1 / kk)));
+    }
+    check('vecmap: across a whole UTM zone the grid-ground difference on a 115 m line stays under 12 cm', worst < 0.12);
+  }
 };

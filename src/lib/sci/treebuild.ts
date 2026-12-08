@@ -63,6 +63,91 @@ export function distanceMatrix(seqs: Seq[], model: Model, gaps: 'pairwise' | 'co
   return { D, counts: C, sites: cols?.length };
 }
 
+/** A distance matrix as published in a paper, parsed from text. Rows may be full, or lower or upper
+ * triangular (with or without the diagonal); separators may be commas, tabs, semicolons or spaces. A first
+ * line holding only names is taken as a header, and otherwise names come from the start of each row, or are
+ * made up as A, B, C... Where both halves are given and disagree, the two are averaged and the largest
+ * disagreement is reported, since a published matrix is often rounded asymmetrically. Percentages are left
+ * exactly as typed: this reads numbers, it does not rescale them. Throws with a message for a reader. */
+export function parseMatrix(text: string): { D: number[][]; names: string[]; asymmetry: number } {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  if (!lines.length) throw new Error('No rows found.');
+  const cut = (l: string) => l.split(/[,;\t]+|\s{1,}/).map((c) => c.trim()).filter((c) => c !== '');
+  const num = (c: string) => {
+    const v = Number(c.replace('%', '').replace(/^\(|\)$/g, ''));
+    return c === '-' || c === '.' || c === '' ? NaN : v;
+  };
+  let names: string[] = [], rows: string[][] = lines.map(cut);
+  // A first line whose cells are all non-numeric is a header of names.
+  // A first line is a header only if it names about as many columns as there are rows left: a lone word on the
+  // first line is the first row's own name (the empty corner of a triangle), not a one-column header.
+  if (rows.length > 1 && rows[0].every((c) => !Number.isFinite(num(c))) && rows[0].length >= rows.length - 1) { names = rows[0].slice(); rows = rows.slice(1); }
+  // A leading cell that is not a number is this row's name.
+  const lead = rows.map((r) => (Number.isFinite(num(r[0])) ? null : r[0]));
+  if (lead.every((x) => x !== null)) { names = names.length === rows.length ? names : (lead as string[]); rows = rows.map((r) => r.slice(1)); }
+  else if (lead.some((x) => x !== null)) throw new Error('Some rows start with a name and some with a number. Give a name on every row, or on none.');
+  // A header may carry one extra leading cell (the corner), which the row names then repeat.
+  if (names.length === rows.length + 1) names = names.slice(1);
+  const n = rows.length;
+  if (n < 3) throw new Error(`A tree needs at least three things to compare; this has ${n}.`);
+  if (names.length && names.length !== n) throw new Error(`There are ${n} rows but ${names.length} names.`);
+  if (!names.length) names = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + (i % 26)) + (i < 26 ? '' : String(Math.floor(i / 26) + 1)));
+  const seen = new Set<string>();
+  for (const nm of names) { if (seen.has(nm)) throw new Error(`The name "${nm}" is used twice. Give each row its own name.`); seen.add(nm); }
+  const D = Array.from({ length: n }, () => new Array<number>(n).fill(NaN));
+  for (let i = 0; i < n; i++) D[i][i] = 0;
+  let asymmetry = 0;
+  // Decide the layout from every row's length at once, not row by row: for a middle row, "one short of its
+  // own position" and "one short of the rest of the line" can be the same count, so a row on its own is
+  // ambiguous while the whole block never is.
+  const len = rows.map((r) => r.length);
+  const shapes: [string, number[]][] = [
+    ['full', len.map(() => n)],
+    ['lower', len.map((_, i) => i)],
+    ['lower+', len.map((_, i) => i + 1)],
+    ['upper', len.map((_, i) => n - i - 1)],
+    ['upper+', len.map((_, i) => n - i)],
+  ];
+  const shape = shapes.find(([, want]) => want.every((w, i) => w === len[i]))?.[0];
+  if (!shape) {
+    const odd = len.findIndex((k, i) => k !== n && k !== i && k !== i + 1 && k !== n - i - 1 && k !== n - i);
+    const i = odd < 0 ? 0 : odd;
+    throw new Error(`Row ${i + 1} (${names[i]}) has ${len[i]} number${len[i] === 1 ? '' : 's'}, which fits neither a full row of ${n} nor a triangle. Check for a missing or extra value — and if this is a triangle with no names, give the empty row a dash, since a blank line is skipped.`);
+  }
+  for (let i = 0; i < n; i++) {
+    const r = rows[i], k = r.length;
+    const cols = shape === 'full' ? r.map((_, j) => j)
+      : shape === 'lower' || shape === 'lower+' ? Array.from({ length: k }, (_, j) => j)
+      : Array.from({ length: k }, (_, j) => (shape === 'upper' ? i + 1 + j : i + j));
+    for (let c = 0; c < cols.length; c++) {
+      const j = cols[c], v = num(r[c]);
+      if (j === i) continue;                                                   // a diagonal cell is 0 by definition
+      if (!Number.isFinite(v)) { if (r[c] === '-' || r[c] === '.') continue; throw new Error(`"${r[c]}" in row ${i + 1} (${names[i]}) is not a number.`); }
+      if (v < 0) throw new Error(`Row ${i + 1} (${names[i]}) has a negative distance, ${r[c]}. Distances cannot be below zero.`);
+      if (Number.isFinite(D[i][j])) { asymmetry = Math.max(asymmetry, Math.abs(D[i][j] - v)); D[i][j] = (D[i][j] + v) / 2; }
+      else D[i][j] = v;
+      D[j][i] = D[i][j];
+    }
+  }
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (!Number.isFinite(D[i][j])) throw new Error(`No distance was given between ${names[i]} and ${names[j]}.`);
+  }
+  return { D, names, asymmetry };
+}
+
+/** Triples that break the triangle inequality, d(i,k) > d(i,j) + d(j,k) by more than `tol`. A real distance
+ * matrix has none; the tightest passing triple's slack says how close the published numbers came. */
+export function triangleCheck(D: number[][], tol = 1e-12): { bad: [number, number, number][]; slack: number } {
+  const n = D.length, bad: [number, number, number][] = [];
+  let slack = Infinity;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
+    if (i === j || j === k || i === k) continue;
+    const s = D[i][j] + D[j][k] - D[i][k];
+    if (s < -tol) bad.push([i, j, k]); else slack = Math.min(slack, s);
+  }
+  return { bad, slack: Number.isFinite(slack) ? slack : 0 };
+}
+
 // ---------- Newick helpers ----------
 const quote = (s: string) => (/[\s(),:;[\]'_]/.test(s) ? `'${s.replace(/'/g, "''")}'` : s);
 const f = (x: number) => String(+x.toPrecision(10));

@@ -1,0 +1,125 @@
+---
+// #T1584 Rhyme finder
+---
+<div class="tool-ui rf">
+  <section class="panel">
+    <div class="rf-tabs" role="group" aria-label="Mode">
+      <button type="button" class="rf-tab" data-mode="rhyme" aria-pressed="true">Find rhymes</button>
+      <button type="button" class="rf-tab" data-mode="count" aria-pressed="false">Count syllables</button>
+    </div>
+    <p class="rf-load" aria-live="polite">Loading the word list (about 4 MB, once)...</p>
+    <div class="rf-pane" data-pane="rhyme">
+      <label>Word <input class="rf-word" value="love" autocomplete="off" spellcheck="false" /></label>
+      <label>Show up to <select class="rf-max"><option value="60">60 words</option><option value="200" selected>200 words</option><option value="1000">1000 words</option></select></label>
+      <p class="rf-help">Perfect rhymes sound the same from the last stressed vowel on (love, dove). Near rhymes share the main vowel and the type of ending sound, or all the vowel sounds (love, rub).</p>
+      <div class="rf-res" aria-live="polite"></div>
+    </div>
+    <div class="rf-pane" data-pane="count" hidden>
+      <label>Type or paste a sentence, poem or song lyrics <textarea class="rf-text" rows="6" spellcheck="false">The quick brown fox
+jumps over the lazy dog</textarea></label>
+      <p class="rf-help">Each line is counted on its own. Words marked with a star are not in the dictionary, so their syllables are a guess.</p>
+      <div class="rf-cres" aria-live="polite"></div>
+    </div>
+  </section>
+  <p class="rf-fine">Pronunciations come from the CMU Pronouncing Dictionary (US English). Words are looked up on this page; nothing you type leaves your device.</p>
+</div>
+
+<style is:inline>
+  .rf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rf .panel { padding: 16px; display: grid; gap: 12px; }
+  .rf-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .rf button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .rf button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .rf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rf input, .rf select, .rf textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .rf input:focus, .rf select:focus, .rf textarea:focus { border-color: var(--accent); outline: none; }
+  .rf-pane { display: grid; gap: 12px; }
+  .rf-pane[hidden] { display: none; }
+  .rf-help, .rf-fine, .rf-load { color: var(--muted); font-size: 13px; margin: 0; }
+  .rf h3 { font-size: 16px; margin: 8px 0 4px; }
+  .rf h4 { font-size: 14px; margin: 10px 0 4px; color: var(--muted); }
+  .rf-words { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+  .rf-words button { min-height: 36px; padding: 4px 10px; }
+  .rf-line { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .rf-line b { white-space: nowrap; }
+  .rf-est { color: #b45309; }
+  .rf-total { font-weight: 700; margin: 8px 0 0; }
+</style>
+
+<script>
+  import { parseDict, buildIndex, findRhymes, groupBySyllables, countLines } from '../../lib/gaps/rhyme-finder';
+  import type { Index } from '../../lib/gaps/rhyme-finder';
+  const root = document.querySelector('.rf') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const loadNote = q<HTMLElement>('.rf-load'), word = q<HTMLInputElement>('.rf-word'), max = q<HTMLSelectElement>('.rf-max');
+  const res = q<HTMLElement>('.rf-res'), text = q<HTMLTextAreaElement>('.rf-text'), cres = q<HTMLElement>('.rf-cres');
+  let idx: Index | null = null, started = false;
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+  const list = (words: string[], cap: number) => {
+    const shown = words.slice(0, cap);
+    return '<ul class="rf-words">' + shown.map((w) => `<li><button type="button" data-w="${esc(w)}">${esc(w)}</button></li>`).join('') + '</ul>' + (words.length > cap ? `<p class="rf-help">Showing ${cap} of ${words.length}. Pick a bigger number above to see more.</p>` : '');
+  };
+  const grouped = (words: string[], cap: number) => {
+    if (!idx) return '';
+    const g = groupBySyllables(idx.dict, words.slice(0, cap));
+    let h = '';
+    for (const [n, ws] of g) h += `<h4>${n} syllable${n === 1 ? '' : 's'}</h4>` + list(ws, ws.length);
+    if (words.length > cap) h += `<p class="rf-help">Showing ${cap} of ${words.length}. Pick a bigger number above to see more.</p>`;
+    return h;
+  };
+
+  const showRhymes = () => {
+    if (!idx) return;
+    const cap = Number(max.value);
+    if (!word.value.trim()) { res.innerHTML = '<p class="rf-help">Type a word to see its rhymes.</p>'; return; }
+    const r = findRhymes(idx, word.value);
+    if (!r.found) { res.innerHTML = `<p>"${esc(r.word)}" is not in the dictionary. Check the spelling, or try a simpler form of the word.</p>`; return; }
+    res.innerHTML = `<p><b>${esc(r.word)}</b> has ${r.syllables} syllable${r.syllables === 1 ? '' : 's'}.</p>`
+      + `<h3>Perfect rhymes (${r.perfect.length})</h3>` + (r.perfect.length ? grouped(r.perfect, cap) : '<p class="rf-help">No perfect rhymes found.</p>')
+      + `<h3>Near rhymes (${r.near.length})</h3>` + (r.near.length ? grouped(r.near, cap) : '<p class="rf-help">No near rhymes found.</p>');
+  };
+
+  const showCount = () => {
+    if (!idx) return;
+    const c = countLines(idx.dict, text.value);
+    if (!c.words) { cres.innerHTML = '<p class="rf-help">Type some words to count their syllables.</p>'; return; }
+    let h = '';
+    c.lines.forEach((l, i) => {
+      if (!l.words.length) return;
+      const ws = l.words.map((w) => `${esc(w.word)}${w.estimated ? '<span class="rf-est" title="Estimated">*</span>' : ''} <small>(${w.syllables})</small>`).join(' ');
+      h += `<div class="rf-line"><span>${ws}</span><b>${l.syllables}</b></div>`;
+    });
+    h += `<p class="rf-total">Total: ${c.total} syllables in ${c.words} word${c.words === 1 ? '' : 's'}.</p>`;
+    if (c.estimated) h += `<p class="rf-help">* ${c.estimated} word${c.estimated === 1 ? ' was' : 's were'} not in the dictionary, so ${c.estimated === 1 ? 'its' : 'their'} syllables are estimated from the spelling.</p>`;
+    cres.innerHTML = h;
+  };
+
+  const load = async () => {
+    if (started) return;
+    started = true;
+    try {
+      const r = await fetch('/words/cmudict.txt');
+      if (!r.ok) throw new Error('bad');
+      idx = buildIndex(parseDict(await r.text()));
+      loadNote.hidden = true;
+      showRhymes(); showCount();
+    } catch {
+      started = false;
+      loadNote.textContent = 'Could not load the word list. Check your connection and reload the page.';
+    }
+  };
+
+  root.querySelectorAll<HTMLButtonElement>('.rf-tab').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll<HTMLButtonElement>('.rf-tab').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    root.querySelectorAll<HTMLElement>('.rf-pane').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.mode; });
+  }));
+  word.addEventListener('input', showRhymes);
+  max.addEventListener('change', showRhymes);
+  text.addEventListener('input', showCount);
+  res.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button[data-w]') as HTMLElement | null;
+    if (b) { word.value = b.dataset.w as string; showRhymes(); word.focus(); }
+  });
+  load();
+</script>

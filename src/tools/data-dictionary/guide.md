@@ -12,7 +12,7 @@ order: 817
 icon: table
 works: offline
 updated: 2026-11-09
-related: [sql-playground, data-cleaner, table-converter, plot-maker, csv-profiler, dataset-readme, metadata-builder, science-file-converter]
+related: [sql-playground, data-cleaner, table-converter, plot-maker, csv-profiler, dataset-readme, metadata-builder, science-file-converter, missing-data, join-tables]
 sources:
   - "Column statistics and type rules are written by fibub. The tests check missing and distinct counts, minimum, maximum, mean, standard deviation and median against pandas on six tables, and check the exported Table Schema against the data with the frictionless Python package (Frictionless Data, MIT licence)."
   - "The Table Schema export follows the published Frictionless Table Schema specification (specs.frictionlessdata.io)."
@@ -44,7 +44,7 @@ Profile the data for gaps and odd values first with the [[csv-profiler]], and ad
 1. **Open.** Press *Open a file* for a CSV, TSV or Excel (.xlsx) file, or paste cells from a spreadsheet. The first row should hold the column names.
 2. **Profile.** Check the missing-value codes your data uses; the dictionary updates as you type.
 3. **Describe.** Fill in a title, a one-line description and the unit under each column.
-4. **Export.** Choose Markdown (for a README or data paper), CSV (one row per column) or a Frictionless **Table Schema** in JSON, and copy or download it.
+4. **Export.** Choose Markdown (for a README or data paper), CSV (one row per column) or a Frictionless **Table Schema** in JSON, and copy or download it. *Download PDF* makes a printable codebook with your titles, units and descriptions.
 
 ## The Table Schema export
 

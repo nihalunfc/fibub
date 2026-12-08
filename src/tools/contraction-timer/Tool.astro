@@ -1,0 +1,96 @@
+---
+// #T1547 Contraction timer: tap start and stop for each contraction; duration, gap and last-hour averages.
+---
+<div class="tool-ui ct">
+  <section class="panel">
+    <p class="ct-big" aria-live="polite"><span class="ct-state">Ready</span> <span class="ct-clock">0:00</span></p>
+    <button type="button" class="btn ct-btn">Contraction started</button>
+    <p class="ct-fine">Tap when a contraction begins and again when it ends.</p>
+  </section>
+  <section class="ct-res" aria-live="polite">
+    <p class="ct-rule"></p>
+    <dl class="ct-stats">
+      <div><dt>Contractions in the last hour</dt><dd class="ct-n">0</dd></div>
+      <div><dt>Average length</dt><dd class="ct-dur">-</dd></div>
+      <div><dt>Average time apart (start to start)</dt><dd class="ct-gap">-</dd></div>
+      <div><dt>Last one</dt><dd class="ct-last">-</dd></div>
+    </dl>
+    <p class="ct-meaning"></p>
+    <div class="ct-wrap"><table class="ct-tbl"><thead><tr><th>#</th><th>Started</th><th>Lasted</th><th>Apart</th></tr></thead><tbody></tbody></table></div>
+    <div class="ct-actions"><button type="button" class="btn secondary ct-copy">Copy result</button> <button type="button" class="btn secondary ct-csv">Download CSV</button> <button type="button" class="btn secondary ct-undo">Remove last</button> <button type="button" class="btn secondary ct-reset">Start over</button> <span class="ct-ok" hidden>Copied</span></div>
+  </section>
+  <section class="panel ct-note">
+    <h2>About the 5-1-1 pattern</h2>
+    <p>Many maternity services use a rule of thumb for a first baby: contractions about <strong>5 minutes apart</strong>, each lasting about <strong>1 minute</strong>, for about <strong>1 hour</strong>. Some say 3-1-1 for second or later babies or if you live far away. These are general guides only; your own midwife or maternity unit may tell you something different, and that advice comes first.</p>
+    <p><strong>Always call your midwife or maternity unit when advised.</strong> Call at once, whatever the timings show, if your waters break, you have bleeding beyond spotting, your baby moves much less, you have constant severe pain, a headache with vision changes, or you are worried. This page is not medical advice and cannot tell you that you are or are not in labour.</p>
+    <p class="ct-src">Source: UC San Diego Health, "When to go to the hospital" (contractions about 5 minutes apart, about a minute long, for a couple of hours; water breaking and bleeding as separate reasons to call), checked 2026-12-08. Check your own unit's advice.</p>
+  </section>
+  <section class="panel">
+    <label class="ct-keep"><input type="checkbox" class="ct-remember" /> Keep my timings on this device</label>
+    <p class="ct-fine">Off by default. When ticked, your timings are saved in this browser only, so the page survives a refresh. They are never sent anywhere. <button type="button" class="btn secondary ct-clear">Clear saved timings</button></p>
+  </section>
+</div>
+
+<style is:inline>
+  .ct { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .ct > *, .ct-res > * { min-width: 0; }
+  .ct .panel { padding: 16px; }
+  .ct-big { margin: 0 0 12px; font-size: 18px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+  .ct-clock { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ct-btn { width: 100%; min-height: 84px; font-size: 22px; }
+  .ct-btn.on { background: #b3261e; border-color: #b3261e; color: #fff; }
+  .ct-fine { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .ct-res { display: grid; gap: 12px; }
+  .ct-rule { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; }
+  .ct-rule.pattern { border-color: #b3261e; font-weight: 600; }
+  .ct-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; margin: 0; }
+  .ct-stats div { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .ct-stats dt { font-size: 13px; color: var(--muted); }
+  .ct-stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; }
+  .ct-meaning { margin: 0; font-size: 14px; color: var(--muted); }
+  .ct-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .ct-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ct-tbl th, .ct-tbl td { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; }
+  .ct-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ct-note h2 { margin: 0 0 8px; font-size: 18px; }
+  .ct-note p { margin: 0 0 8px; font-size: 15px; }
+  .ct-src { font-size: 13px; color: var(--muted); }
+  .ct-keep { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+  .ct-keep input { width: 22px; height: 22px; accent-color: var(--accent); }
+  @media print { .ct .panel:not(.ct-note), .ct-actions { display: none !important; } }
+</style>
+
+<script>
+  import { lastHour, rule511, fmtSec, clock, toCsv, type Contraction } from '../../lib/contraction-timer';
+  const root = document.querySelector<HTMLElement>('.ct')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const KEY = 'fibub-contractions-v1';
+  let list: Contraction[] = [];
+  const remember = () => q<HTMLInputElement>('.ct-remember').checked;
+  const store = () => { try { if (remember()) localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* ignore */ } };
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s)) { list = s; q<HTMLInputElement>('.ct-remember').checked = true; } } catch { /* ignore */ }
+  const running = () => list.length > 0 && list[list.length - 1].end === null;
+  function render() {
+    const on = running(), btn = q('.ct-btn');
+    btn.textContent = on ? 'Contraction ended' : 'Contraction started'; btn.classList.toggle('on', on);
+    q('.ct-state').textContent = on ? 'Contraction' : list.length ? 'Resting' : 'Ready';
+    const s = lastHour(list), r = rule511(s), r3 = rule511(s, 3);
+    q('.ct-n').textContent = String(s.count);
+    q('.ct-dur').textContent = fmtSec(s.avgDur); q('.ct-gap').textContent = fmtSec(s.avgGap);
+    q('.ct-last').textContent = s.count ? `${fmtSec(s.lastDur)} long, ${fmtSec(s.lastGap)} apart` : '-';
+    const rl = q('.ct-rule'); rl.textContent = r.text; rl.classList.toggle('pattern', r.state === 'pattern' || r3.state === 'pattern');
+    if (r.state !== 'pattern' && r3.state === 'pattern') rl.textContent = r3.text;
+    q('.ct-meaning').textContent = s.count ? `Averages use the ${s.count} contraction${s.count > 1 ? 's' : ''} that started in the hour before your latest one. "Apart" is counted from the start of one to the start of the next.` : 'Your first timing will show here.';
+    const tb = q('.ct-tbl').querySelector('tbody')!; tb.replaceChildren();
+    [...list].reverse().forEach((c, i) => { const n = list.length - i, tr = tb.insertRow(); [String(n), clock(c.start), c.end === null ? 'now' : fmtSec((c.end - c.start) / 1000), n > 1 ? fmtSec((c.start - list[n - 2].start) / 1000) : '-'].forEach((t) => (tr.insertCell().textContent = t)); });
+  }
+  function tick() { const c = list[list.length - 1]; const ref = running() ? c.start : c ? c.end! : 0; const sec = ref ? Math.max(0, Math.floor((Date.now() - ref) / 1000)) : 0; q('.ct-clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+  q('.ct-btn').addEventListener('click', () => { if (running()) list[list.length - 1].end = Date.now(); else list.push({ start: Date.now(), end: null }); store(); render(); tick(); });
+  q('.ct-undo').addEventListener('click', () => { list.pop(); store(); render(); tick(); });
+  q('.ct-reset').addEventListener('click', () => { list = []; store(); render(); tick(); });
+  q('.ct-remember').addEventListener('change', () => { if (remember()) store(); else { try { localStorage.removeItem(KEY); } catch { /* ignore */ } } });
+  q('.ct-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } q<HTMLInputElement>('.ct-remember').checked = false; });
+  q('.ct-copy').addEventListener('click', async () => { const s = lastHour(list); const t = `Contractions in the last hour: ${s.count}. Average length ${fmtSec(s.avgDur)}, average time apart ${fmtSec(s.avgGap)}. ${rule511(s).text}`; try { await navigator.clipboard.writeText(t); } catch { /* ignore */ } const ok = q('.ct-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  q('.ct-csv').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCsv(list)], { type: 'text/csv' })); a.download = 'contractions.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+  render(); tick(); setInterval(tick, 500);
+</script>

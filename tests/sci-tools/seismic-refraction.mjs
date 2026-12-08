@@ -6,7 +6,7 @@ import { fitSeg, segment, crossover, interceptDepths, crossoverDepths, dippingLa
 const EXP = {"flat": [0.01, 0.026481436858480516, 0.035797047366105186, 0.04079704736610518, 0.04829704736610517, 0.055797047366105204], "flatx": [5.0, 20.0, 40.0, 60.0, 90.0, 120.0], "dipF": [0.03516436615916979, 0.051010987551182, 0.0668576089431942, 0.08270423033520641], "dipR": [0.05655248099634434, 0.06564496086082774, 0.07473744072531113, 0.08382992058979455], "dipx": [30.0, 60.0, 90.0, 120.0]};
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
-export default async (check) => {
+export default async (check, hh) => {
   const V = [500, 1800, 4000], H = [4, 10];
   check('refraction: flat 3-layer first arrivals match Fermat ray paths (1e-9 s)', forwardTimes(V, H, EXP.flatx).first.every((t, i) => near(t, EXP.flat[i], 1e-9)));
   // Dipping two-layer case: lines through the Fermat times, then the dipping solution.
@@ -45,4 +45,43 @@ export default async (check) => {
     check('refraction: Ahad Rafidah article, two-layer fit of the rounded picks gives 530 and 1890 m/s and 4.00 m',
       near(lines[0].v, 529.9, 0.5) && near(lines[1].v, 1890, 1) && near(interceptDepths(lines.map((l) => l.v), lines.map((l) => l.ti))[0], 4.0, 0.01)); }
   { const p = sortPicks([30, -10, 20, NaN], [3, 1, 2, 5]); check('refraction: picks sorted by offset, ms to s, gaps dropped', p.x.join() === '10,20,30' && p.t.join() === '0.001,0.002,0.003'); }
+  // Blog article "Glacier-margin refraction: 1.45 m of depth for every millisecond of pick error" (Watts et al. 2022,
+  // Front. Earth Sci. 10: 734682). Lateral Moraine 1860/2420/4460 m/s with Z1 = 1.5 m; Terminal Moraine 2460/2920 m/s
+  // with Z1 = 1.6 m. Everything is pinned to the closed forms ti = 2 h cos(th_c)/V1 and h/ti = V1/(2 cos th_c).
+  {
+    const cos = (a, b) => Math.sqrt(1 - (a / b) ** 2);
+    const LV = [1860, 2420, 4460], Z1 = 1.5, Z2 = 10;
+    const hdL = forwardTimes(LV, [Z1, Z2 - Z1], [0]).heads;
+    hh.rel('refraction: lateral site, intercept time is exactly 2 h cos(th_c)/V1',
+      hdL[1].ti, (2 * Z1 * cos(1860, 2420)) / 1860, 1e-14);
+    hh.rel('refraction: lateral site, depth per second of intercept time is exactly V1/(2 cos th_c)',
+      Z1 / hdL[1].ti, 1860 / (2 * cos(1860, 2420)), 1e-14);
+    hh.rel('refraction: lateral site, the basement intercept adds both layers exactly',
+      hdL[2].ti, (2 * Z1 * cos(1860, 4460)) / 1860 + (2 * (Z2 - Z1) * cos(2420, 4460)) / 2420, 1e-14);
+    const xcL = [1, 2].map((n) => (hdL[n].ti - hdL[n - 1].ti) / (1 / LV[n - 1] - 1 / LV[n]));
+    hh.near('refraction: lateral site, crossovers 8.29 m and 33.52 m', xcL[0], 8.29, 5e-3);
+    hh.near('refraction: lateral site, basement crossover 33.52 m', xcL[1], 33.52, 5e-3);
+    // The paper's geometry: 48 geophones 1.5 m apart with the shot 1.5 m off the end, so offsets 1.5 to 72 m.
+    const offs = Array.from({ length: 48 }, (_, i) => 1.5 + i * 1.5);
+    const F = forwardTimes(LV, [Z1, Z2 - Z1], offs);
+    check('refraction: lateral site, only 5 of 48 offsets lie inside the first crossover',
+      offs.filter((x) => x < xcL[0]).length === 5);
+    check('refraction: lateral site, all three branches arrive first inside the 72 m spread',
+      new Set(F.layer).size === 3 && F.layer.includes(2));
+    // Terminal Moraine: a 1.187 velocity ratio, so one millisecond is worth 2.283 m.
+    const hdT = forwardTimes([2460, 2920], [1.6], [0]).heads;
+    hh.rel('refraction: terminal site, 1.6 m gives exactly 2 x 1.6 cos(th_c)/2460',
+      hdT[1].ti, (2 * 1.6 * cos(2460, 2920)) / 2460, 1e-14);
+    hh.near('refraction: terminal site, intercept 0.7007 ms and crossover 10.94 m',
+      hdT[1].ti * 1000, 0.7007, 5e-4);
+    hh.near('refraction: terminal site, crossover 10.94 m',
+      hdT[1].ti / (1 / 2460 - 1 / 2920), 10.94, 5e-3);
+    hh.rel('refraction: terminal site, crossover depth is exactly (xc/2)sqrt((V2-V1)/(V2+V1))',
+      crossoverDepths([2460, 2920], [10])[0], 5 * Math.sqrt(460 / 5380), 1e-12);
+    check('refraction: the terminal pair needs 2.283 m per ms against the lateral pair 1.454 m per ms',
+      Math.abs(2460 / (2 * cos(2460, 2920)) / 1000 - 2.2831) < 5e-4
+      && Math.abs(1860 / (2 * cos(1860, 2420)) / 1000 - 1.4537) < 5e-4);
+    // The deepest test pit, 0.56 m, would give under half a millisecond of intercept time.
+    hh.near('refraction: terminal site, a 0.56 m layer gives 0.245 ms', forwardTimes([2460, 2920], [0.56], [0]).heads[1].ti * 1000, 0.245, 5e-4);
+  }
 };

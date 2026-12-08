@@ -13,7 +13,7 @@ order: 3167
 icon: file
 works: offline
 updated: 2026-12-05
-related: [label-maker, barcode-generator, paper-sizes, printable-paper]
+related: [label-maker, barcode-generator, paper-sizes, printable-paper, letterhead-maker]
 sources:
   - "Card sizes: 3.5 x 2 in (88.9 x 50.8 mm) is the standard in the US and Canada; 85 x 55 mm is the common size in the UK, Europe and India (ISO 7810 ID-1 is 85.6 x 54 mm). Sheets: US Letter 8.5 x 11 in and A4 210 x 297 mm, 2 across and 5 down. vCard 3.0 is RFC 2426. Checked 2026-12-05. Printers and print shops differ, so check the official source (your printer's template) if you send the file to a shop."
 flow:

@@ -41,4 +41,39 @@ export default async ({ page, check, BASE, OUT, readFileSync, writeFileSync }) =
   check((await t('.tb-err')).includes('too many for the Kimura'), 'tree builder: saturated distance message');
   await page.fill('.tbld .tb-in', '>a\nACGT\n>a\nACGA\n>c\nACGG'); await page.waitForTimeout(600);
   check((await t('.tb-err')).includes('used twice'), 'tree builder: duplicate names');
+
+  // ---- Distance matrix mode ----
+  await page.selectOption('.tbld .tb-k', 'matrix'); await page.waitForTimeout(900);
+  check((await page.textContent('.tbld .tb-h2')) === 'Distance matrix' && (await page.inputValue('.tbld .tb-in')).includes('Epsilon'), 'tree builder: switching to matrix loads its own example, not the FASTA it replaced');
+  check((await t('.tb-big')) === 'Neighbour-joining tree of 5 things' && await page.isHidden('.tbld .tb-dw'), 'tree builder: matrix example builds a tree, with no distance model to choose');
+  check((await t('.tb-facts')).includes('holds for every triple'), 'tree builder: the triangle inequality is checked and reported');
+  check((await page.locator('.tbld .tb-m option[value="mp"]').getAttribute('disabled')) !== null, 'tree builder: parsimony is unavailable from distances');
+  // The same three distances as a full square, a header-row triangle and a named triangle: one tree each time.
+  for (const [how, text] of [
+    ['a full square with names', 'A 0 2 4\nB 2 0 3\nC 4 3 0'],
+    ['an upper triangle under a header', 'A B C\n0 2 4\n0 3\n0'],
+    ['a lower triangle with no diagonal', 'A\nB 2\nC 4 3'],
+  ]) {
+    await page.fill('.tbld .tb-in', text); await page.waitForTimeout(700);
+    const d = await t('.tb-dm');
+    check((await t('.tb-big')) === 'Neighbour-joining tree of 3 things' && d.includes('2.0000') && d.includes('4.0000') && d.includes('3.0000'), `tree builder: ${how} gives the same three distances`);
+  }
+  // Numbers that cannot all be distances are drawn, and said so.
+  await page.fill('.tbld .tb-in', 'A 0 9 1\nB 9 0 1\nC 1 1 0'); await page.waitForTimeout(700);
+  check((await t('.tb-facts')).includes('broken by') && (await t('.tb-note')).includes('further than going by way of'), 'tree builder: a broken triangle is named, with the shorter route');
+  // Each refusal reaches the page.
+  for (const [text, word, name] of [
+    ['A 0 2 9 9\nB 2 0 3\nC 9 3 0', 'Row 1', 'ragged row'],
+    ['A 0 -2 4\nB -2 0 3\nC 4 3 0', 'negative', 'negative distance'],
+    ['A 0 2\nB 2 0', 'at least three', 'too few rows'],
+  ]) {
+    await page.fill('.tbld .tb-in', text); await page.waitForTimeout(650);
+    check((await t('.tb-err')).includes(word) && await page.isHidden('.tbld .tb-out'), `tree builder: matrix ${name} refused`);
+  }
+  // UPGMA on the same given numbers, and switching back keeps the FASTA that was there.
+  await page.fill('.tbld .tb-in', 'A 0 2 4\nB 2 0 3\nC 4 3 0'); await page.waitForTimeout(650);
+  await page.selectOption('.tbld .tb-m', 'upgma'); await page.waitForTimeout(700);
+  check((await t('.tb-big')) === 'UPGMA tree of 3 things', 'tree builder: UPGMA from a given matrix');
+  await page.selectOption('.tbld .tb-k', 'fasta'); await page.waitForTimeout(900);
+  check((await page.textContent('.tbld .tb-h2')) === 'Aligned sequences' && (await page.inputValue('.tbld .tb-in')).startsWith('>'), 'tree builder: switching back restores the sequence input');
 };
