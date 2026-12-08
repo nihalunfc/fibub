@@ -21,7 +21,7 @@ flow:
   - { icon: table, label: "Paste data" }
   - { icon: sliders, label: "Pick model" }
   - { icon: check, label: "Read odds" }
-  - { icon: chart, label: "Probabilities" }
+  - { icon: chart, label: "See chart" }
 ---
 
 ## What it does
