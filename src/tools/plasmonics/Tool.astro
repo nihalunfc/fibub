@@ -1,0 +1,251 @@
+---
+// #T2041 Plasmonics: metal permittivity, surface plasmon polaritons, prism-coupled SPR sensors (Kretschmann and Otto) and localised
+// plasmons of spheres, rods and discs. Everything runs in this page; nothing is sent anywhere.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax plsn">
+  <div class="ax-card">
+    <h2>Metal and light</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pl-pre">
+        <option value="spr">Gold SPR biosensor (Kretschmann, water)</option>
+        <option value="otto">Silver, Otto prism set-up</option>
+        <option value="spp">Silver surface plasmon on air</option>
+        <option value="sphere">Gold nanosphere in water</option>
+        <option value="rod">Gold nanorod, aspect ratio 3</option>
+        <option value="custom">Your own values</option>
+      </select></label>
+      <label>Metal <select class="pl-metal"><option value="Au">Gold</option><option value="Ag">Silver</option><option value="Cu">Copper</option><option value="Al">Aluminium</option><option value="drude">Your own Drude metal</option></select></label>
+      <label>Wavelength in vacuum (nm) <input class="pl-lam" inputmode="decimal" value="633" /></label>
+      <label>Plot range from (nm) <input class="pl-from" inputmode="decimal" value="400" /></label>
+      <label>to (nm) <input class="pl-to" inputmode="decimal" value="1200" /></label>
+    </div>
+    <div class="ax-grid pl-dr" hidden style="margin-top:10px">
+      <label>Background ε∞ <input class="pl-einf" inputmode="decimal" value="1" /></label>
+      <label>Plasma energy ħωp (eV) <input class="pl-wp" inputmode="decimal" value="9" /></label>
+      <label>Damping ħγ (eV) <input class="pl-g" inputmode="decimal" value="0.07" /></label>
+    </div>
+    <p class="ax-help">The built-in metals use the Lorentz-Drude fits of Rakic and co-workers (1998), valid from about 0.2 to 12 eV (100 nm to 6 µm). Real films vary with how they are made: for serious work paste in your own measured values via the Drude option or compare with the tool for dielectric functions.</p>
+    <p class="ax-err pl-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The metal and its surface plasmon</h2>
+    <dl class="ax-facts pl-facts"></dl>
+    <p class="ax-help pl-spphelp"></p>
+    <canvas class="ax-fig pl-f1"></canvas>
+    <p class="ax-help">The real part of ε (blue) is negative where the metal reflects like a mirror; the imaginary part (orange) is the loss. Plasmons need Re ε below minus the dielectric's ε.</p>
+    <canvas class="ax-fig pl-f2"></canvas>
+    <p class="ax-help">How far a surface plasmon travels along a flat metal surface before its intensity falls to 1/e (air above the metal). It is long in the red and infrared, and short near the resonance.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pl-csv1">Download ε and SPP table (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Prism-coupled sensor (reflectance against angle)</h2>
+    <div class="ax-grid">
+      <label>Set-up <select class="pl-geo"><option value="kretschmann">Kretschmann (prism, metal film, sample)</option><option value="otto">Otto (prism, gap, thick metal)</option></select></label>
+      <label>Prism index <input class="pl-np" inputmode="decimal" value="1.515" /></label>
+      <label class="pl-kr">Metal film thickness (nm) <input class="pl-d" inputmode="decimal" value="50" /></label>
+      <label class="pl-ot" hidden>Gap (nm) <input class="pl-gap" inputmode="decimal" value="600" /></label>
+      <label>Sample index <input class="pl-ns" inputmode="decimal" value="1.33" /></label>
+      <label>Index change to compare <input class="pl-dn" inputmode="decimal" value="0.005" /></label>
+      <label class="pl-kr">Coating thickness (nm, 0 for none) <input class="pl-cd" inputmode="decimal" value="0" /></label>
+      <label class="pl-kr">Coating index <input class="pl-cn" inputmode="decimal" value="1.45" /></label>
+    </div>
+    <p class="ax-help">The index of the prism glass (1.515 for BK7 at 633 nm). The sample is water (1.33) or air (1). Light is p-polarised and goes through the prism, so it can only couple to the plasmon beyond the critical angle.</p>
+    <dl class="ax-facts pl-sfacts"></dl>
+    <canvas class="ax-fig pl-f3"></canvas>
+    <p class="ax-help pl-f3help"></p>
+    <canvas class="ax-fig pl-f4"></canvas>
+    <p class="ax-help">The deepest dip (lowest reflectance) is where the film lets the right amount of light through to the plasmon: too thin and the plasmon leaks back into the prism, too thick and no light arrives. Best thickness is marked in the numbers above.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pl-csv2">Download reflectance curves (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Metal nanoparticle (localised plasmon)</h2>
+    <div class="ax-grid">
+      <label>Shape <select class="pl-shape"><option value="sphere">Sphere</option><option value="rod">Rod (prolate spheroid)</option><option value="disc">Disc (oblate spheroid)</option></select></label>
+      <label class="pl-arbox" hidden>Aspect ratio (1 to 12) <input class="pl-ar" inputmode="decimal" value="3" /></label>
+      <label>Radius of the same-volume sphere (nm) <input class="pl-req" inputmode="decimal" value="10" /></label>
+      <label>Medium index <input class="pl-nm" inputmode="decimal" value="1.333" /></label>
+      <label>Extra damping ħΔγ (eV) <input class="pl-xg" inputmode="decimal" value="0" /></label>
+      <label>Spectrum from (nm) <input class="pl-lf" inputmode="decimal" value="400" /></label>
+      <label>to (nm) <input class="pl-lt" inputmode="decimal" value="800" /></label>
+    </div>
+    <p class="ax-help">The particle is much smaller than the wavelength, so only a dipole forms (quasistatic limit). Extra damping stands in for surface scattering, which broadens the peak in particles under about 10 nm. For rods and discs the same-volume radius keeps the amount of metal fixed as the shape changes.</p>
+    <dl class="ax-facts pl-lfacts"></dl>
+    <canvas class="ax-fig pl-f5"></canvas>
+    <p class="ax-help pl-f5help"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pl-copy">Copy result</button><button type="button" class="btn secondary small pl-csv3">Download the spectrum (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as P from '../../lib/sci/plasmonics';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.plsn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '—');
+  const cfmt = (c: P.C, n = 4) => `${fmt(c[0], n)} ${c[1] < 0 ? '−' : '+'} ${fmt(Math.abs(c[1]), n)}i`;
+
+  type Pre = { metal: string; lam: number; geo?: string; np?: number; d?: number; gap?: number; ns?: number; shape?: string; ar?: number; req?: number; nm?: number; lf?: number; lt?: number };
+  const PRE: Record<string, Pre> = {
+    spr: { metal: 'Au', lam: 633, geo: 'kretschmann', np: 1.515, d: 50, ns: 1.33, shape: 'sphere', req: 10, nm: 1.333, lf: 400, lt: 800 },
+    otto: { metal: 'Ag', lam: 633, geo: 'otto', np: 1.515, gap: 600, ns: 1, shape: 'sphere', req: 10, nm: 1.333, lf: 400, lt: 800 },
+    spp: { metal: 'Ag', lam: 633, geo: 'kretschmann', np: 1.515, d: 50, ns: 1, shape: 'sphere', req: 10, nm: 1, lf: 300, lt: 700 },
+    sphere: { metal: 'Au', lam: 520, geo: 'kretschmann', np: 1.515, d: 50, ns: 1.33, shape: 'sphere', req: 10, nm: 1.333, lf: 400, lt: 800 },
+    rod: { metal: 'Au', lam: 800, geo: 'kretschmann', np: 1.515, d: 50, ns: 1.33, shape: 'rod', ar: 3, req: 8, nm: 1.333, lf: 450, lt: 1100 },
+  };
+  function setPreset(id: string) {
+    const p = PRE[id]; if (!p) return;
+    sel('.pl-metal').value = p.metal; inp('.pl-lam').value = String(p.lam); sel('.pl-geo').value = p.geo!; inp('.pl-np').value = String(p.np);
+    if (p.d) inp('.pl-d').value = String(p.d); if (p.gap) inp('.pl-gap').value = String(p.gap); inp('.pl-ns').value = String(p.ns); inp('.pl-cd').value = '0';
+    sel('.pl-shape').value = p.shape!; if (p.ar) inp('.pl-ar').value = String(p.ar); inp('.pl-req').value = String(p.req); inp('.pl-nm').value = String(p.nm); inp('.pl-xg').value = '0';
+    inp('.pl-lf').value = String(p.lf); inp('.pl-lt').value = String(p.lt); layout();
+  }
+  function layout() {
+    q('.pl-dr').hidden = sel('.pl-metal').value !== 'drude';
+    const ot = sel('.pl-geo').value === 'otto';
+    root.querySelectorAll<HTMLElement>('.pl-kr').forEach((e) => { e.hidden = ot; }); root.querySelectorAll<HTMLElement>('.pl-ot').forEach((e) => { e.hidden = !ot; });
+    q('.pl-arbox').hidden = sel('.pl-shape').value === 'sphere';
+  }
+  const err = (m: string) => { q('.pl-err').textContent = m; q('.pl-err').hidden = !m; };
+  const get = (c: string, name: string, lo: number, hi: number, hint: string): number => { const v = num(inp(c).value); if (!(v >= lo && v <= hi)) throw new Error(`${name}: ${hint}`); return v; };
+
+  let figs: Figure[] = [], report: Section[] = [], copyText = '', csv1 = '', csv2 = '', csv3 = '';
+  const FIGS = ['.pl-f1', '.pl-f2', '.pl-f3', '.pl-f4', '.pl-f5'];
+  const facts = (el: HTMLElement, rows: [string, string, string][]) => el.replaceChildren(...rows.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+  const draw = (i: number) => paint(q<HTMLCanvasElement>(FIGS[i]), figs[i]);
+
+  function update() {
+    try { run(); err(''); } catch (e) { err((e as Error).message); }
+  }
+  function run() {
+    const lam = get('.pl-lam', 'Wavelength', 150, 20000, 'a number from 150 to 20000 nm.');
+    let metal: P.Metal;
+    if (sel('.pl-metal').value === 'drude') metal = { kind: 'drude', einf: get('.pl-einf', 'ε∞', 0.1, 100, 'a number from 0.1 to 100.'), wp: get('.pl-wp', 'Plasma energy', 0.1, 50, 'a number from 0.1 to 50 eV.'), gamma: get('.pl-g', 'Damping', 0, 20, 'a number from 0 to 20 eV.') };
+    else metal = { kind: 'ld', id: sel('.pl-metal').value };
+    if (metal.kind === 'ld' && (lam < 100 || lam > 6000)) throw new Error('The built-in metal fits are valid from 100 nm to 6000 nm; pick a wavelength inside it.');
+    const from = get('.pl-from', 'Plot range from', 150, 20000, 'a number from 150 nm.'), to = get('.pl-to', 'Plot range to', 150, 20000, 'a number from 150 nm.');
+    if (!(to > from)) throw new Error('Plot range: the end must be larger than the start.');
+    const E = P.HC / lam, eps = P.epsMetal(metal, E);
+    const nsP = get('.pl-ns', 'Sample index', 1, 4, 'a number from 1 to 4.');
+    const sp = P.spp(eps, nsP * nsP, lam);
+    const nk = P.nkOf(eps);
+    const metalName = metal.kind === 'ld' ? P.METALS[metal.id].name.toLowerCase() : 'Drude metal';
+    // ----- card 2
+    const rows: [string, string, string][] = [
+      ['Photon energy', `${fmt(E)} eV`, 'E = 1239.84 eV nm / wavelength'],
+      ['Permittivity ε', cfmt(eps), 'real part negative means a metal that can carry a plasmon; imaginary part is loss'],
+      ['Index n + ik', cfmt(nk), 'the same thing as a refractive index; k is the absorption'],
+    ];
+    if (sp.ok) {
+      rows.push(['SPP effective index', fmt(sp.neff[0]), `above 1 (and above the sample index ${fmt(nsP, 3)}): the plasmon is slower than light in the sample, so it cannot be excited head-on`]);
+      rows.push(['SPP wavelength', `${fmt(sp.lambdaSPP)} nm`, 'shorter than the light wavelength']);
+      rows.push(['Propagation length', sp.Lprop < 1e4 ? `${fmt(sp.Lprop)} nm` : `${fmt(sp.Lprop / 1000)} µm`, 'distance over which the plasmon intensity falls to 1/e']);
+      rows.push(['Field depth in the sample', `${fmt(sp.deltaDiel)} nm`, 'how far the evanescent field reaches into the sample, 1/e in amplitude']);
+      rows.push(['Field depth in the metal', `${fmt(sp.deltaMetal)} nm`, 'the skin depth of the plasmon in the metal']);
+    } else rows.push(['Surface plasmon', 'none', `needs Re ε below −${fmt(nsP * nsP, 3)} (minus the sample's ε) at this wavelength; here the metal is too weak or too transparent`]);
+    if (metal.kind === 'drude') rows.push(['Surface plasmon energy ħωp / √(ε∞ + ε_s)', `${fmt(P.omegaSP(metal.wp, metal.einf, nsP * nsP))} eV`, 'the high-energy limit of the dispersion for a lossless Drude metal']);
+    facts(q('.pl-facts'), rows);
+    q('.pl-spphelp').textContent = `Material: ${metalName}. The surface plasmon is computed on a flat interface with the sample index from the next card (${fmt(nsP, 3)}).`;
+    const N = 240; const ls = Array.from({ length: N }, (_, i) => from + ((to - from) * i) / (N - 1));
+    const es = ls.map((l) => P.epsMetal(metal, P.HC / l)); const sps = ls.map((l, i) => P.spp(es[i], nsP * nsP, l));
+    const base = { w: 720, h: 320, legend: 'inside' as const, xLabel: 'Wavelength (nm)' };
+    figs[0] = chartFigure({ ...base, yLabel: 'Permittivity ε', series: [{ name: 'Re ε', x: ls, y: es.map((e) => e[0]), mode: 'line' }, { name: 'Im ε', x: ls, y: es.map((e) => e[1]), mode: 'line' }] }, `Real and imaginary parts of the permittivity of ${metalName} against wavelength`);
+    const ok = sps.map((s, i) => s.ok && Number.isFinite(s.Lprop) && s.Lprop > 0 ? i : -1).filter((i) => i >= 0);
+    figs[1] = chartFigure({ ...base, yLabel: 'Propagation length (µm)', yLog: true, series: [{ name: 'SPP propagation length', x: ok.map((i) => ls[i]), y: ok.map((i) => sps[i].Lprop / 1000), mode: 'line' }] }, 'Surface plasmon propagation length against wavelength');
+    draw(0); draw(1);
+    csv1 = csv([['wavelength_nm', 'E_eV', 'eps1', 'eps2', 'n', 'k', 'spp_neff', 'spp_Lprop_nm'], ...ls.map((l, i) => { const k = P.nkOf(es[i]); return [l, P.HC / l, es[i][0], es[i][1], k[0], k[1], sps[i].ok ? sps[i].neff[0] : '', sps[i].ok ? sps[i].Lprop : '']; })]);
+    // ----- card 3
+    const geo = sel('.pl-geo').value as 'kretschmann' | 'otto';
+    const np = get('.pl-np', 'Prism index', 1.0, 4, 'a number from 1 to 4.');
+    const cd = geo === 'kretschmann' ? get('.pl-cd', 'Coating thickness', 0, 1000, 'a number from 0 to 1000 nm.') : 0;
+    const cfg: P.Config = { geometry: geo, nPrism: np, metal: eps, thickness: geo === 'kretschmann' ? get('.pl-d', 'Film thickness', 0, 500, 'a number from 0 to 500 nm.') : 0, gap: geo === 'otto' ? get('.pl-gap', 'Gap', 1, 5000, 'a number from 1 to 5000 nm.') : 0, nSample: nsP, coat: cd > 0 ? { n: get('.pl-cn', 'Coating index', 1, 4, 'a number from 1 to 4.'), d: cd } : undefined };
+    const dn = get('.pl-dn', 'Index change', 0.0001, 0.5, 'a number from 0.0001 to 0.5.');
+    const crit = P.criticalAngle(np, nsP);
+    const srows: [string, string, string][] = [];
+    let dip: P.Dip, dip2: P.Dip; const th: number[] = [], R1: number[] = [], R2: number[] = [];
+    if (!Number.isFinite(crit)) { srows.push(['Critical angle', 'none', 'the prism index must be above the sample index for total internal reflection']); facts(q('.pl-sfacts'), srows); throw new Error('Prism index must be larger than the sample index.'); }
+    dip = P.sprDip(cfg, lam); dip2 = P.sprDip({ ...cfg, nSample: nsP + dn }, lam, dip.angle - 6);
+    const lo = Math.max(crit - 6, 5), hi = 89;
+    for (let i = 0; i <= 400; i++) { const t = lo + ((hi - lo) * i) / 400; th.push(t); R1.push(P.reflectance(cfg, lam, t)); R2.push(P.reflectance({ ...cfg, nSample: nsP + dn }, lam, t)); }
+    srows.push(['Critical angle', `${fmt(crit)}°`, 'beyond this the light is totally reflected inside the prism, and its evanescent field can reach the metal']);
+    if (dip.found) {
+      srows.push(['Resonance angle', `${fmt(dip.angle, 5)}°`, 'the angle of lowest reflectance: the light drives the surface plasmon']);
+      srows.push(['Dip depth (lowest R)', fmt(dip.rmin), 'close to 0 means nearly all the light goes into the plasmon']);
+      srows.push(['Dip width (FWHM)', Number.isFinite(dip.fwhm) ? `${fmt(dip.fwhm)}°` : '—', 'width of the dip at half its depth; narrow dips give sharper readings']);
+      if (dip2.found) { srows.push([`Angle shift for +${dn} index`, `${fmt(dip2.angle - dip.angle, 4)}°`, `sensitivity ${fmt((dip2.angle - dip.angle) / dn, 4)} degrees per refractive index unit (RIU)`]); if (Number.isFinite(dip.fwhm) && dip.fwhm > 0) srows.push(['Figure of merit', `${fmt((dip2.angle - dip.angle) / dn / dip.fwhm, 3)} per RIU`, 'sensitivity divided by dip width: higher is a better sensor']); }
+      q('.pl-f3help').textContent = `Reflectance of p-polarised light at ${lam} nm. Blue: sample index ${fmt(nsP, 4)}; orange: ${fmt(nsP + dn, 4)}. The dashed vertical line is the critical angle.`;
+    } else { srows.push(['Resonance', 'not found', 'no clear dip between the critical angle and 89°: try a different film thickness or wavelength']); q('.pl-f3help').textContent = 'No resonance dip between the critical angle and 89° for these values.'; }
+    figs[2] = chartFigure({ w: 720, h: 340, legend: 'inside', xLabel: 'Angle of incidence in the prism (degrees)', yLabel: 'Reflectance Rp', yMin: 0, yMax: 1.05, series: [{ name: `n = ${fmt(nsP, 4)}`, x: th, y: R1, mode: 'line' }, { name: `n = ${fmt(nsP + dn, 4)}`, x: th, y: R2, mode: 'line' }], marks: [{ kind: 'vline', at: crit, dash: [4, 4] }] }, 'p-polarised reflectance against angle of incidence for two sample indices');
+    if (geo === 'kretschmann') {
+      const scan = P.bestThickness(cfg, lam, 10, 120, 2); let bi = 0; scan.forEach((s, i) => { if (s.rmin < scan[bi].rmin) bi = i; });
+      srows.push(['Best film thickness', `${fmt(scan[bi].d)} nm`, `gives the deepest dip, R = ${fmt(scan[bi].rmin, 3)}, among 10 to 120 nm`]);
+      figs[3] = chartFigure({ w: 720, h: 300, legend: 'none', xLabel: 'Metal film thickness (nm)', yLabel: 'Lowest reflectance', yMin: 0, series: [{ name: 'dip depth', x: scan.map((s) => s.d), y: scan.map((s) => s.rmin), mode: 'line' }] }, 'Depth of the resonance dip against film thickness');
+      q('.pl-f4').hidden = false; draw(3);
+    } else { q('.pl-f4').hidden = true; figs[3] = figs[2]; }
+    facts(q('.pl-sfacts'), srows); draw(2);
+    csv2 = csv([['angle_deg', `Rp_n${nsP}`, `Rp_n${nsP + dn}`], ...th.map((t, i) => [t, R1[i], R2[i]])]);
+    // ----- card 4
+    const kind = sel('.pl-shape').value;
+    const ar = kind === 'sphere' ? 1 : get('.pl-ar', 'Aspect ratio', 1, 12, 'a number from 1 to 12.');
+    const shape: P.Shape = kind === 'sphere' ? { kind: 'sphere' } : kind === 'rod' ? { kind: 'rod', aspect: ar } : { kind: 'disc', aspect: ar };
+    const req = get('.pl-req', 'Radius', 1, 40, 'a number from 1 to 40 nm (above that the small-particle formulas stop working).');
+    const nmed = get('.pl-nm', 'Medium index', 1, 3, 'a number from 1 to 3.');
+    const xg = get('.pl-xg', 'Extra damping', 0, 5, 'a number from 0 to 5 eV.');
+    const lf = get('.pl-lf', 'Spectrum from', 150, 5000, 'a number from 150 nm.'), lt = get('.pl-lt', 'Spectrum to', 150, 5000, 'a number from 150 nm.');
+    if (!(lt > lf)) throw new Error('Spectrum range: the end must be larger than the start.');
+    const pm: P.Metal = metal.kind === 'ld' ? { kind: 'ld', id: metal.id, extraGamma: xg } : metal.kind === 'drude' ? { ...metal, gamma: metal.gamma + xg } : metal;
+    const spec = P.lsprSpectrum(pm, shape, req, nmed, lf, lt, 400);
+    const { L, a } = P.shapeAxes(shape, req);
+    const sum = (f: (p: P.LSPRPoint) => number) => spec.pts.map(f);
+    const pAvg = P.peakOf(spec.lam, sum((p) => p.ext));
+    const lrows: [string, string, string][] = [['Semi-axes', `${fmt(a[0], 3)} × ${fmt(a[1], 3)} × ${fmt(a[2], 3)} nm`, 'the first is along the symmetry axis (the long axis of a rod)'], ['Depolarisation factors', `${fmt(L[0], 4)}, ${fmt(L[1], 4)}, ${fmt(L[2], 4)}`, 'add up to 1; a small factor means a strong red shift']];
+    const longPk = P.peakOf(spec.lam, spec.pts.map((p) => p.cext[0])), transPk = P.peakOf(spec.lam, spec.pts.map((p) => p.cext[1]));
+    if (kind === 'sphere') { if (pAvg) lrows.push(['Resonance peak', `${fmt(pAvg.x, 4)} nm`, `extinction cross section ${fmt(pAvg.y)} nm²`]); }
+    else { if (longPk) lrows.push(['Longitudinal peak', `${fmt(longPk.x, 4)} nm`, 'light polarised along the long axis (rod) or the symmetry axis (disc)']); if (transPk) lrows.push(['Transverse peak', `${fmt(transPk.x, 4)} nm`, 'light polarised across']); }
+    if (pAvg) { const f = P.frohlichWavelength(pm, kind === 'sphere' ? 1 / 3 : L[0], nmed, lf, lt); if (Number.isFinite(f)) lrows.push(['Fröhlich condition', `${fmt(f, 4)} nm`, `where Re ε = −${fmt((1 - (kind === 'sphere' ? 1 / 3 : L[0])) / (kind === 'sphere' ? 1 / 3 : L[0]), 3)} × ε_medium; the peak sits a little off it because Im ε is not zero`]); }
+    let sensText = '';
+    try {
+      const sp2 = P.lsprSpectrum(pm, shape, req, nmed + 0.05, lf, lt + 150, 400); const pk2 = P.peakOf(sp2.lam, kind === 'sphere' ? sp2.pts.map((p) => p.ext) : sp2.pts.map((p) => p.cext[0]));
+      const pk1 = kind === 'sphere' ? pAvg : longPk;
+      if (pk1 && pk2) { const s = (pk2.x - pk1.x) / 0.05; lrows.push(['Sensitivity', `${fmt(s, 3)} nm per RIU`, 'peak shift for a medium index 0.05 higher, divided by 0.05']); sensText = `, sensitivity ${fmt(s, 3)} nm/RIU`; }
+    } catch { /* ignore */ }
+    const vol = (4 * Math.PI / 3) * a[0] * a[1] * a[2];
+    if (pAvg) { const p = P.lsprAt(pm, shape, req, nmed, pAvg.x); lrows.push(['Efficiency at the peak', fmt(p.ext / (Math.PI * req * req), 3), `extinction divided by the area π r² of the same-volume sphere; ${fmt(p.sca / p.ext, 3)} of it is scattering, the rest absorption`]); }
+    lrows.push(['Particle volume', `${fmt(vol, 4)} nm³`, 'volume of the metal']);
+    facts(q('.pl-lfacts'), lrows);
+    const sers: { name: string; x: number[]; y: number[]; mode: 'line' }[] = [];
+    if (kind === 'sphere') sers.push({ name: 'Extinction', x: spec.lam, y: sum((p) => p.ext), mode: 'line' }, { name: 'Scattering', x: spec.lam, y: sum((p) => p.sca), mode: 'line' }, { name: 'Absorption', x: spec.lam, y: sum((p) => p.abs), mode: 'line' });
+    else sers.push({ name: 'Along symmetry axis', x: spec.lam, y: sum((p) => p.cext[0]), mode: 'line' }, { name: 'Across', x: spec.lam, y: sum((p) => p.cext[1]), mode: 'line' }, { name: 'Random orientation', x: spec.lam, y: sum((p) => p.ext), mode: 'line' });
+    figs[4] = chartFigure({ w: 720, h: 340, legend: 'inside', xLabel: 'Wavelength (nm)', yLabel: kind === 'sphere' ? 'Cross section (nm²)' : 'Extinction cross section (nm²)', yMin: 0, series: sers }, 'Extinction spectrum of the nanoparticle'); draw(4);
+    q('.pl-f5help').textContent = kind === 'sphere' ? 'Absorption dominates for small spheres; scattering grows as the sixth power of the radius. Valid while the radius is well below the wavelength.' : 'The peak along the long axis moves to the red as the particle gets longer; the one across stays near the sphere position.';
+    csv3 = csv([['wavelength_nm', 'ext_avg_nm2', 'sca_avg_nm2', 'abs_avg_nm2', 'ext_axis1_nm2', 'ext_axis2_nm2', 'ext_axis3_nm2'], ...spec.pts.map((p) => [p.lam, p.ext, p.sca, p.abs, p.cext[0], p.cext[1], p.cext[2]])]);
+    copyText = `Plasmonics: ${metalName}, ${lam} nm: ε = ${cfmt(eps)}\n` + [...rows.slice(3, 6), ...srows.slice(0, 5), ...lrows.slice(2, 5)].map((f) => `${f[0]}: ${f[1]}`).join('\n') + (sensText ? `\nLSPR${sensText}` : '');
+    report = [{ title: 'Plasmonics', text: [copyText.split('\n')[0]], facts: [...rows, ...srows, ...lrows].map((f) => [f[0], f[1]] as [string, string]) }, { title: 'Permittivity', figure: figs[0] }, { title: 'Propagation length', figure: figs[1] }, { title: 'Reflectance against angle', figure: figs[2] }, ...(geo === 'kretschmann' ? [{ title: 'Film thickness', figure: figs[3] }] : []), { title: 'Nanoparticle spectrum', figure: figs[4] }];
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 200); };
+  sel('.pl-pre').addEventListener('change', () => { setPreset(sel('.pl-pre').value); update(); });
+  ['.pl-lam', '.pl-from', '.pl-to', '.pl-einf', '.pl-wp', '.pl-g', '.pl-np', '.pl-d', '.pl-gap', '.pl-ns', '.pl-dn', '.pl-cd', '.pl-cn', '.pl-ar', '.pl-req', '.pl-nm', '.pl-xg', '.pl-lf', '.pl-lt'].forEach((c) => inp(c).addEventListener('input', () => { sel('.pl-pre').value = 'custom'; later(); }));
+  ['.pl-metal', '.pl-geo', '.pl-shape'].forEach((c) => sel(c).addEventListener('change', () => { sel('.pl-pre').value = 'custom'; layout(); update(); }));
+  q('.pl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pl-copy').textContent = 'Copied'; } catch { q('.pl-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pl-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pl-csv1').addEventListener('click', () => save(new Blob([csv1], { type: 'text/csv' }), 'plasmonics-metal.csv', 'text/csv'));
+  q('.pl-csv2').addEventListener('click', () => save(new Blob([csv2], { type: 'text/csv' }), 'plasmonics-reflectance.csv', 'text/csv'));
+  q('.pl-csv3').addEventListener('click', () => save(new Blob([csv3], { type: 'text/csv' }), 'plasmonics-lspr.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs.length >= 5) FIGS.forEach((_, i) => { if (figs[i]) draw(i); }); });
+  wireDownloads(q('.dl'), () => ({ title: 'Plasmonics', subtitle: copyText.split('\n')[0] ?? '', file: 'plasmonics', sections: report }));
+  setPreset('spr'); update();
+</script>
+
+<style is:inline>
+  .plsn h3 { margin: 18px 0 8px; font-size: 15px; }
+  .plsn .ax-facts dd { font-size: 16px; }
+</style>
