@@ -12,7 +12,7 @@ order: 3241
 icon: calendar
 works: offline
 updated: 2026-12-05
-related: [seeding-rate-calculator, irrigation-scheduler, mulch-calculator, planner, fertiliser-blend-calculator, plant-watering-schedule, compost-calculator]
+related: [seeding-rate-calculator, irrigation-scheduler, mulch-calculator, planner, fertiliser-blend-calculator, plant-watering-schedule, compost-calculator, plant-spacing-calculator]
 sources:
   - "Spacings, plants per square foot, days to maturity, frost tolerance and planting offsets in the crop table are fibub's own rounded working, in the style of university extension vegetable planting guides (for example University of Minnesota Extension and Oregon State University Extension). They were written from general knowledge and not re-checked line by line on 2026-12-05. Seed packets and your local extension office come first. Check the official source."
   - "Frost dates are averages you type in; find them from a local extension service or weather office. The 4 ft (1.2 m) maximum bed width is the common reach rule of thumb."

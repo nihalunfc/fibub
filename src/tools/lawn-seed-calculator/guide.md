@@ -12,7 +12,7 @@ order: 3242
 icon: calculator
 works: offline
 updated: 2026-12-05
-related: [seeding-rate-calculator, fertiliser-blend-calculator, mulch-calculator, irrigation-scheduler]
+related: [seeding-rate-calculator, fertiliser-blend-calculator, mulch-calculator, irrigation-scheduler, sod-calculator]
 sources:
   - "Seed rates by grass type (lb per 1000 sq ft, new lawn and overseeding) are rounded typical ranges from university extension lawn guides (for example Penn State Extension and University of Maryland Extension), from general knowledge and not re-checked line by line on 2026-12-05. The seed bag label always comes first. Check the official source."
   - "Fertiliser maths: nitrogen needed = target N x area; product = nitrogen needed divided by the label's N percent. The advice not to exceed about 1 lb N per 1000 sq ft per application of quick-release fertiliser is the usual extension rule of thumb, not re-checked on 2026-12-05. 1 lb per 1000 sq ft = 0.488 kg per 100 m2."
