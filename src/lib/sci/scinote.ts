@@ -101,7 +101,7 @@ export type Formatted = {
 
 /** Text of a unit for siunitx: µ, °C, Ω and % written as its commands; anything else is passed as written (siunitx v3 reads literal units). */
 export function siUnit(unit: string): string {
-  return unit.replace(/°C/g, '\\degreeCelsius').replace(/°/g, '\\degree').replace(/[µμ]/g, '\\micro ').replace(/Ω/g, '\\ohm').replace(/%/g, '\\percent').replace(/\s+$/, '');
+  return unit.replace(/°C/g, '\\degreeCelsius').replace(/°/g, '\\degree').replace(/[µμ]/g, '\\micro ').replace(/Ω/g, '\\ohm').replace(/%/g, '\\percent ').replace(/\s+$/, '');
 }
 const texText = (s: string) => s.replace(/[\\&%$#_{}~^]/g, (c) => (c === '\\' ? '\\textbackslash{}' : c === '~' ? '\\textasciitilde{}' : c === '^' ? '\\textasciicircum{}' : '\\' + c));
 /** A unit for LaTeX maths: \mathrm{...}, with µ as \mu. */
