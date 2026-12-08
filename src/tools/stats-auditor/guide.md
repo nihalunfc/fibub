@@ -1,8 +1,8 @@
 ---
 name: Stats auditor
-num: 3574
+num: 3632
 shelf: science
-code: T1474
+code: T1532
 section: statistics
 title: "Stats auditor: check a paper's mean, SD, variance, CV, SE and confidence interval against each other"
 summary: "Paste the summary row a paper prints — n, mean, min, max, SD, variance, median, CV, standard error, a confidence interval, a set of percentages — and see which numbers agree, which are impossible, and what the impossible one would have to be. Free, private and offline."

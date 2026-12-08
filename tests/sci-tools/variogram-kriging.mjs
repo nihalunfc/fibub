@@ -1,4 +1,4 @@
-// #T1472 Variogram and ordinary-kriging fitter. Everything here is pinned to something that cannot drift:
+// #T1530 Variogram and ordinary-kriging fitter. Everything here is pinned to something that cannot drift:
 // the algebra of the three variogram models, the properties of the ordinary-kriging system (weights sum to
 // one, exactness at a sample, a pure nugget giving the mean), a fully hand-computable two-sample example, a
 // model fitted back from lags it generated itself, and the covariance form of the same kriging system solved
