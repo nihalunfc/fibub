@@ -1,4 +1,4 @@
-// #T2035 US required minimum distribution (RMD) from the IRS Uniform Lifetime Table. Plain maths, no DOM.
+// #T2143 US required minimum distribution (RMD) from the IRS Uniform Lifetime Table. Plain maths, no DOM.
 // Confirmed on irs.gov/publications/p590b (checked 2026-12-08): age 73 uses 26.5 and age 75 uses 24.6 in Table III; first RMD may wait
 // until April 1 of the following year. The rest of the table below is the IRS Table III (2022 onwards) as recorded from memory and was
 // NOT re-read on that page (the fetched text stopped before Appendix B): check the official source.

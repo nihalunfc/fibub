@@ -1,4 +1,4 @@
-// Asphalt (hot-mix) quantity. Plain TypeScript, no DOM. #T2047
+// Asphalt (hot-mix) quantity. Plain TypeScript, no DOM. #T2155
 export const FT = 0.3048, IN = 0.0254, LB = 0.45359237, SQFT = 0.09290304;
 export const DENSITY_LB_FT3 = 145; // compacted hot-mix asphalt, about 2.3 t/m3 (2,323 kg/m3)
 export const lbFt3ToTm3 = (d: number) => (d * LB) / FT ** 3 / 1000;

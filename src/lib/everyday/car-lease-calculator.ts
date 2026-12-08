@@ -1,4 +1,4 @@
-// Car lease payment for #T2022. Plain TypeScript, no DOM.
+// Car lease payment for #T2130. Plain TypeScript, no DOM.
 // Method (checked 2026-12-08, moneyzine.com "Money factors in car leases"): depreciation = net capitalised cost - residual;
 // finance charge = (net cap cost + residual) x money factor x term; payment = (depreciation + finance charge) / term;
 // APR = money factor x 2400. Sales tax here is charged on each monthly payment (the common US method); rules differ by state,

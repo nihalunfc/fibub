@@ -1,4 +1,4 @@
-// Gutter and downspout sizing. Plain TypeScript, no DOM. #T2046
+// Gutter and downspout sizing. Plain TypeScript, no DOM. #T2154
 // Method: effective roof area = footprint x pitch factor; flow to carry = effective area x rainfall intensity.
 // Published gutter and downspout capacities are quoted as roof area drained at 1 in/hr, so a gutter handles
 // capacity / intensity square feet at a heavier rain. Values are rule-of-thumb chart figures, editable on the page.

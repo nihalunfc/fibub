@@ -1,4 +1,4 @@
-// Horsepower, torque and rpm for #T2023. Plain TypeScript, no DOM.
+// Horsepower, torque and rpm for #T2131. Plain TypeScript, no DOM.
 // hp = torque (lb-ft) x rpm / 5252 (standard engineering relation; 5252 = 33,000 / 2pi rounded).
 // 1 hp (mechanical) = 745.6999 W, 1 PS (metric) = 735.49875 W, 1 lb-ft = 1.3558179 Nm.
 export const W_PER_HP = 745.6999, W_PER_PS = 735.49875, NM_PER_LBFT = 1.3558179;

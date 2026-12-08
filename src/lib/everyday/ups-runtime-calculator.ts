@@ -1,4 +1,4 @@
-// UPS / battery backup runtime maths. Plain TypeScript, no DOM. #T2042
+// UPS / battery backup runtime maths. Plain TypeScript, no DOM. #T2150
 // Runtime (h) = battery Wh x usable depth x inverter efficiency x battery health / load W.
 // Standard arithmetic; the defaults are typical figures to edit, not standards.
 export const CHEMISTRIES = [

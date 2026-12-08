@@ -1,4 +1,4 @@
-// Bathroom exhaust fan and range hood sizing. Plain TypeScript, no DOM. #T2044
+// Bathroom exhaust fan and range hood sizing. Plain TypeScript, no DOM. #T2152
 // Bathroom (HVI rules as widely published): up to 100 sq ft with a 8 ft ceiling, 1 cfm per sq ft, at least 50 cfm;
 // bigger rooms add up fixtures (toilet 50, shower 50, tub 50, jetted tub 100); or 8 air changes an hour.
 // Kitchen hood (rules of thumb): electric range 100 cfm per foot of range width; gas range total burner BTU/h / 100.

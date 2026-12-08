@@ -1,4 +1,4 @@
-// Duct sizing helpers: equal friction (friction rate) or velocity, round and rectangular. Plain TypeScript, no DOM. #T2043
+// Duct sizing helpers: equal friction (friction rate) or velocity, round and rectangular. Plain TypeScript, no DOM. #T2151
 // Friction loss in round galvanised duct (ASHRAE Fundamentals, as printed in ACCA Manual D style charts):
 //   dp = 0.109136 x Q^1.9 / D^5.02   (dp in inches of water per 100 ft, Q in cfm, D in inches).
 // Round equivalent of a rectangular duct (Huebscher): De = 1.30 (a b)^0.625 / (a + b)^0.25.

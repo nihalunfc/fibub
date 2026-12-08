@@ -1,4 +1,4 @@
-// Siding quantity. Plain TypeScript, no DOM; all lengths in feet. #T2048
+// Siding quantity. Plain TypeScript, no DOM; all lengths in feet. #T2156
 export const MATERIALS = [
   { id: 'vinyl', name: 'Vinyl', pieceLen: 12, exposure: 8, note: 'double-4 lap, 12 ft panel' },
   { id: 'fibre', name: 'Fibre cement', pieceLen: 12, exposure: 6.25, note: '8.25 in plank, 6.25 in showing' },

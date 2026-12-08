@@ -1,4 +1,4 @@
-// Bike tyre pressure estimate for #T2025. Plain TypeScript, no DOM. An estimate, not a rule.
+// Bike tyre pressure estimate for #T2133. Plain TypeScript, no DOM. An estimate, not a rule.
 // Idea (checked 2026-12-08, renehersecycles.com "Tire pressure take-home"): Frank Berto's chart aims at about 15% tyre drop and
 // chart weights are per wheel; wider tyres need less pressure, rough ground and gravel allow less, supple tubeless casings run lower.
 // The formula below is fibub's own simple fit, not the Berto, SILCA or Rene Herse calculator:

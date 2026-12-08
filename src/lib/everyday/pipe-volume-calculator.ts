@@ -1,4 +1,4 @@
-// Water volume and weight in a pipe run. Plain TypeScript, no DOM. #T2045
+// Water volume and weight in a pipe run. Plain TypeScript, no DOM. #T2153
 // Volume = pi/4 x inside diameter^2 x length. Inside diameters (inches) are typical published values
 // (ASTM B88 copper wall tables, ASTM F876 PEX, ASME B36.10 / ASTM D1785 schedule 40 and 80); makers vary a little.
 export const IN_MM = 25.4, FT_M = 0.3048, GAL_L = 3.785411784, WATER_KG_L = 0.998;

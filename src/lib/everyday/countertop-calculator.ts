@@ -1,4 +1,4 @@
-// Countertop area and slabs. Plain TypeScript, no DOM; all lengths in inches. #T2049
+// Countertop area and slabs. Plain TypeScript, no DOM; all lengths in inches. #T2157
 export type Shape = 'straight' | 'l' | 'u';
 /** Top area in sq in. Lengths are outside lengths along each run; depth includes the overhang. Corners are counted once. */
 export function area(shape: Shape, a: number, b: number, c: number, depth: number) {

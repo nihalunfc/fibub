@@ -1,4 +1,4 @@
-// Quarter-mile estimates for #T2024. Plain TypeScript, no DOM. Estimates only.
+// Quarter-mile estimates for #T2132. Plain TypeScript, no DOM. Estimates only.
 // Fox (2001): ET = 6.269 x (weight/hp)^(1/3), trap = 230 x (hp/weight)^(1/3).
 // Hale (1986): ET = 5.825 x (weight/hp)^(1/3), trap = 234 x (hp/weight)^(1/3).
 // Weight is the car with driver, in lb; hp is peak engine hp (checked 2026-12-08, stealth316.com/2-calc-hp-et-mph.htm).

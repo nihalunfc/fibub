@@ -1,4 +1,4 @@
-// #T2036 Systematic withdrawal plan (SWP) from an Indian mutual fund. Plain maths, no DOM.
+// #T2144 Systematic withdrawal plan (SWP) from an Indian mutual fund. Plain maths, no DOM.
 // Monthly steps with a constant yearly return converted to a monthly rate. Tax is a simple estimate on the gain part of each withdrawal
 // (average cost), with an editable rate and yearly exemption; rules can differ by fund and holding time: check the official source.
 export const inr = (n: number, d = 0) => (isFinite(n) ? n : 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: d, minimumFractionDigits: d });

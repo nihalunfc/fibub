@@ -1,4 +1,4 @@
-// #T2037 Home loan eligibility (India) from income, existing EMIs and FOIR. Plain maths, no DOM.
+// #T2145 Home loan eligibility (India) from income, existing EMIs and FOIR. Plain maths, no DOM.
 // FOIR (fixed obligations to income ratio) limits and the way lenders count income are lender practice, not law: every number here is editable.
 export const inr = (n: number) => (isFinite(n) ? n : 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 export function inrWords(n: number) {

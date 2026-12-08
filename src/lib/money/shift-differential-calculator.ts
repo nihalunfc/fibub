@@ -1,4 +1,4 @@
-// #T2034 Shift differential pay: base rate plus night, weekend and holiday differentials (flat or percent), overtime on top.
+// #T2142 Shift differential pay: base rate plus night, weekend and holiday differentials (flat or percent), overtime on top.
 // Plain maths, no DOM. The overtime rule here is the "regular rate" idea (differentials count towards the rate the overtime
 // premium is worked from); employers and countries differ, so the tool lets you switch it off. Check your contract or the official source.
 export type Mode = 'flat' | 'pct';
