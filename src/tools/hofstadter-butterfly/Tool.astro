@@ -1,0 +1,248 @@
+---
+// #T2116 Hofstadter butterfly: Harper spectrum against flux, gap Chern numbers (TKNN and Fukui), Hall staircase, Wannier diagram.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax hb">
+  <div class="ax-card">
+    <label>Try an example
+      <select class="hb-ex" aria-label="Example"></select>
+    </label>
+    <div class="ax-grid hb-ctl">
+      <label>Lattice
+        <select class="hb-lat"><option value="square">Square</option><option value="honey">Honeycomb</option></select>
+      </label>
+      <label>Picture
+        <select class="hb-view"><option value="bf">Butterfly</option><option value="wd">Wannier diagram</option></select>
+      </label>
+      <label>Largest denominator q <span class="hb-qv"></span><input class="hb-qmax" type="range" min="3" max="60" step="1" value="30" /></label>
+      <label>Flux from <input class="hb-f0" type="number" min="0" max="1" step="0.01" value="0" inputmode="decimal" /></label>
+      <label>Flux to <input class="hb-f1" type="number" min="0" max="1" step="0.01" value="1" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help" style="margin-top:6px">Flux is the number of magnetic flux quanta through one cell (one square, or one hexagon). The picture uses every fraction p/q with q up to the largest denominator.</p>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="ax-check hb-landau-l"><input type="checkbox" class="hb-landau" /> Show the Landau levels at small flux</label>
+    </div>
+    <p class="ax-err hb-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="hb-note"></p>
+    <canvas class="hb-cv ax-fig" role="img" aria-label="Hofstadter butterfly"></canvas>
+    <p class="hb-prog" aria-live="polite"></p>
+    <p class="ax-help hb-help">Tap the picture to pick a flux: the nearest fraction p/q is analysed below.</p>
+    <div class="ax-legend hb-leg"></div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary hb-png">PNG</button>
+      <button type="button" class="btn secondary hb-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>One flux in detail</h2>
+    <div class="ax-grid hb-sel">
+      <label>p (flux quanta) <input class="hb-p" type="number" min="0" step="1" value="1" inputmode="numeric" /></label>
+      <label>q (sites in the cell) <input class="hb-q" type="number" min="1" max="120" step="1" value="3" inputmode="numeric" /></label>
+    </div>
+    <p class="ax-err hb-err2" hidden></p>
+    <dl class="ax-facts hb-facts" style="margin-top:12px"></dl>
+    <div class="ax-scroll hb-tw"><table class="hb-tab"></table></div>
+    <p class="ax-help hb-tabhelp"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small hb-fuk">Check the Chern numbers numerically</button><span class="hb-fukmsg" aria-live="polite"></span></div>
+    <canvas class="hb-st ax-fig" role="img" aria-label="Hall conductance against energy" style="margin-top:12px"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary hb-bcsv">Bands CSV</button>
+      <button type="button" class="btn secondary hb-copy">Copy result</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .hb label { font-weight: 600; }
+  .hb input[type=range] { width: 100%; accent-color: var(--accent); }
+  .hb-note { margin: 0 0 10px; font-size: 15px; }
+  .hb-cv { cursor: crosshair; touch-action: manipulation; aspect-ratio: 3 / 2; }
+  .hb-prog { margin: 6px 0 0; font-size: 14px; color: var(--muted); min-height: 1.3em; }
+  .hb-tab th, .hb-tab td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .hb-tab th:first-child, .hb-tab td:first-child { text-align: left; }
+  .hb-fukmsg { font-size: 14px; }
+  .hb-leg i.hb-pos { background: #0072B2; } .hb-leg i.hb-neg { background: #D55E00; } .hb-leg i.hb-zero { background: #888; }
+</style>
+
+<script>
+  import { fractions, gcd, squareBands, squareGaps, fukuiChern, landauSquare, landauHoney, honeycombEnergies, hallStaircase } from '../../lib/sci/hofstadter-butterfly';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save, pagePalette, LIGHT, type Figure, type Palette } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+
+  type Lat = 'square' | 'honey'; type View = 'bf' | 'wd';
+  type Ex = { id: string; label: string; lat: Lat; view: View; qmax: number; f0: number; f1: number; landau: boolean; p: number; q: number; note: string };
+  const EX: Ex[] = [
+    { id: 'classic', label: 'The butterfly (square lattice, q up to 30)', lat: 'square', view: 'bf', qmax: 30, f0: 0, f1: 1, landau: false, p: 1, q: 3, note: 'Every fraction p/q of a flux quantum per square gives q energy bands (black stripes). The gaps between them make the famous butterfly: the picture repeats itself at smaller and smaller scales and is the same left and right of 1/2.' },
+    { id: 'fan', label: 'Landau fan at small flux (the left edge)', lat: 'square', view: 'bf', qmax: 60, f0: 0, f1: 0.1, landau: true, p: 1, q: 20, note: 'Near the bottom of the band and at weak field the bands collapse into Landau levels, which rise like E = -4 + 4 pi phi (n + 1/2) (dashed lines): a fan that starts at the band edge. Further up the fan bends, and the butterfly takes over.' },
+    { id: 'wannier', label: 'Wannier diagram: filling against flux', lat: 'square', view: 'wd', qmax: 24, f0: 0, f1: 1, landau: false, p: 2, q: 5, note: 'Each dot is a gap: its height is the fraction of states below it (r/q) and its colour is the Chern number, which is the Hall conductance in units of e squared over h. The gaps line up on straight lines, n = s phi + t, whose slope and offset are the integers of the TKNN equation.' },
+    { id: 'half', label: 'Half a flux quantum: Dirac points', lat: 'square', view: 'bf', qmax: 30, f0: 0.3, f1: 0.7, landau: false, p: 1, q: 2, note: 'At phi = 1/2 the two bands touch at E = 0 in two Dirac points, so the middle gap closes. Every even q has such a touching in the centre, which is why the butterfly pinches at E = 0.' },
+    { id: 'honey', label: 'Honeycomb lattice (graphene), q up to 8', lat: 'honey', view: 'bf', qmax: 8, f0: 0, f1: 1, landau: true, p: 1, q: 6, note: 'Graphene has its own butterfly (Rammal 1985): bands from -3 to 3 with a zero-energy Landau level in the middle and levels at plus and minus the square root of n at weak field (dashed). Dots are the energies at a few wave vectors, so bands look like short clouds.' },
+    { id: 'fine', label: 'Detail: flux 2/5 and its four gaps', lat: 'square', view: 'bf', qmax: 40, f0: 0.3, f1: 0.5, landau: false, p: 2, q: 5, note: 'Zoom in on a window of flux. Flux 2/5 has 5 bands and 4 gaps; the table below lists the Chern number of each gap from r = 5 s + 2 t.' },
+  ];
+  const q$ = <T extends Element>(s: string) => document.querySelector<T>(`.hb ${s}`)!;
+  const exSel = q$<HTMLSelectElement>('.hb-ex'); EX.forEach((e) => exSel.add(new Option(e.label, e.id)));
+  const lat = q$<HTMLSelectElement>('.hb-lat'), view = q$<HTMLSelectElement>('.hb-view'), qmaxIn = q$<HTMLInputElement>('.hb-qmax'), f0In = q$<HTMLInputElement>('.hb-f0'), f1In = q$<HTMLInputElement>('.hb-f1'), landauIn = q$<HTMLInputElement>('.hb-landau');
+  const pIn = q$<HTMLInputElement>('.hb-p'), qIn = q$<HTMLInputElement>('.hb-q');
+  const cv = q$<HTMLCanvasElement>('.hb-cv'), stCv = q$<HTMLCanvasElement>('.hb-st');
+
+  type Row = { p: number; q: number; phi: number; bands?: [number, number][]; pts?: number[] };
+  let rows: Row[] = [], token = 0, selP = 1, selQ = 3, ex = EX[0];
+
+  function setErr(sel: string, m: string) { const e = q$<HTMLElement>(sel); e.textContent = m; e.hidden = !m; }
+  const num = (el: HTMLInputElement, d: number) => { const v = Number(el.value); return Number.isFinite(v) && el.value.trim() !== '' ? v : d; };
+  function params() {
+    const L = lat.value as Lat; let f0 = num(f0In, 0), f1 = num(f1In, 1); let msg = '';
+    if (f0 < 0 || f0 > 1 || f1 < 0 || f1 > 1) { msg = 'Flux must lie between 0 and 1.'; f0 = Math.min(1, Math.max(0, f0)); f1 = Math.min(1, Math.max(0, f1)); }
+    if (f1 <= f0) { msg = 'Flux "to" must be larger than flux "from". Showing 0 to 1 instead.'; f0 = 0; f1 = 1; }
+    setErr('.hb-err', msg);
+    return { L, f0, f1, qmax: Number(qmaxIn.value), V: view.value as View };
+  }
+  function limits() { const h = lat.value === 'honey'; qmaxIn.max = h ? '10' : '60'; qmaxIn.min = h ? '2' : '3'; if (Number(qmaxIn.value) > Number(qmaxIn.max)) qmaxIn.value = qmaxIn.max; if (Number(qmaxIn.value) < Number(qmaxIn.min)) qmaxIn.value = qmaxIn.min; q$<HTMLElement>('.hb-qv').textContent = qmaxIn.value; view.disabled = h; if (h) view.value = 'bf'; }
+
+  // ---- computing (fluxes up to 1/2 only; the right half is the mirror image)
+  function start() {
+    limits(); const P = params(); const my = ++token; rows = [];
+    const list = fractions(P.qmax).filter(([p, qq]) => p / qq <= 0.5 + 1e-12 && (p / qq >= P.f0 - 0.5 / (qq * qq) || 1 - p / qq <= P.f1 + 1e-9 || true));
+    // keep a fraction if it or its mirror lies in the window
+    const todo = list.filter(([p, qq]) => { const f = p / qq, m = 1 - f; return (f >= P.f0 - 1e-12 && f <= P.f1 + 1e-12) || (m >= P.f0 - 1e-12 && m <= P.f1 + 1e-12); });
+    let i = 0; const total = todo.length;
+    q$('.hb-prog').textContent = 'Working: 0%';
+    const step = () => {
+      if (my !== token) return; const t0 = performance.now();
+      while (i < todo.length && performance.now() - t0 < 12) {
+        const [p, qq] = todo[i++];
+        if (P.L === 'square') rows.push({ p, q: qq, phi: p / qq, bands: squareBands(p, qq) });
+        else { const e: number[] = []; for (const [a, b] of [[0, 0], [0.5, 0.25], [0.2, 0.7], [0.8, 0.45], [0.35, 0.1]]) e.push(...honeycombEnergies(p, qq, a, b)); rows.push({ p, q: qq, phi: p / qq, pts: e }); }
+      }
+      draw(); q$('.hb-prog').textContent = i < total ? `Working: ${Math.round((100 * i) / total)}%` : `${rows.length * 2 - (rows.some((r) => r.phi === 0.5) ? 1 : 0) - (rows.some((r) => r.phi === 0) ? 1 : 0)} fluxes drawn.`;
+      if (i < total) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ---- drawing
+  const tCol = (t: number, pal: Palette) => (t > 0 ? '#0072B2' : t < 0 ? '#D55E00' : pal.muted);
+  function makeFig(w: number, h: number): Figure {
+    const P = params();
+    return { w, h, alt: P.V === 'wd' ? 'Wannier diagram: gaps of the Hofstadter spectrum, coloured by Chern number' : 'Hofstadter butterfly: energy bands against magnetic flux', draw: (ctx, W, H, pal) => {
+      const red = pal.bg === '#000000' && pal.ink !== '#f5f5f5'; const ml = 52, mr = 12, mt = 12, mb = 40, pw = W - ml - mr, ph = H - mt - mb;
+      const honey = P.L === 'honey'; const e0 = honey ? -3.2 : -4.2, e1 = honey ? 3.2 : 4.2; const y0 = P.V === 'wd' ? 0 : e0, y1 = P.V === 'wd' ? 1 : e1;
+      const X = (f: number) => ml + ((f - P.f0) / (P.f1 - P.f0)) * pw, Y = (v: number) => mt + (1 - (v - y0) / (y1 - y0)) * ph;
+      ctx.save(); ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+      const yt = P.V === 'wd' ? [0, 0.25, 0.5, 0.75, 1] : honey ? [-3, -2, -1, 0, 1, 2, 3] : [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (const v of yt) { ctx.beginPath(); ctx.moveTo(ml, Y(v)); ctx.lineTo(ml + pw, Y(v)); ctx.stroke(); ctx.fillText(String(v), ml - 6, Y(v)); }
+      const span = P.f1 - P.f0, ft = span > 0.6 ? [0, 0.25, 0.5, 0.75, 1] : Array.from({ length: 6 }, (_, k) => +(P.f0 + (span * k) / 5).toFixed(3));
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (const f of ft) { if (f < P.f0 - 1e-9 || f > P.f1 + 1e-9) continue; ctx.beginPath(); ctx.moveTo(X(f), mt); ctx.lineTo(X(f), mt + ph); ctx.stroke(); ctx.fillText(String(f), X(f), mt + ph + 6); }
+      ctx.fillStyle = pal.ink; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('magnetic flux per cell (flux quanta)', ml + pw / 2, H - 18);
+      ctx.save(); ctx.translate(13, mt + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(P.V === 'wd' ? 'fraction of states below the gap' : 'energy (hopping = 1)', 0, 0); ctx.restore();
+      ctx.beginPath(); ctx.rect(ml, mt, pw, ph); ctx.clip();
+      const wpx = Math.max(1.6, Math.min(3, pw * Math.min(1, span) / (P.qmax * P.qmax * 1.1)));
+      for (const r of rows) for (const phi of r.phi === 0.5 || r.phi === 0 ? [r.phi] : [r.phi, 1 - r.phi]) {
+        if (phi < P.f0 - 1e-12 || phi > P.f1 + 1e-12) continue; const x = X(phi), mir = phi !== r.phi;
+        if (r.bands && P.V === 'bf') { ctx.fillStyle = pal.ink; for (const [a, b] of r.bands) { const ya = Y(b), yb = Y(a); ctx.fillRect(x - wpx / 2, ya, wpx, Math.max(1, yb - ya)); } }
+        else if (r.bands && P.V === 'wd') {
+          if (r.q === 1) continue; const gaps = squareGaps(r.p, r.q, r.bands);
+          for (const g of gaps) if (g.open) { const t = mir ? -g.t : g.t; ctx.fillStyle = red ? pal.ink : tCol(t, pal); ctx.fillRect(x - Math.max(1, wpx) / 2, Y(g.r / r.q) - 1, Math.max(1.5, wpx), 2.5); }
+        } else if (r.pts) { ctx.fillStyle = pal.ink; for (const v of r.pts) ctx.fillRect(x - wpx / 2, Y(v) - 0.5, wpx, 1.2); }
+      }
+      if (landauIn.checked && P.V === 'bf') {
+        ctx.strokeStyle = red ? pal.ink : '#D55E00'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+        const lv = (n: number, f: number) => (honey ? landauHoney(f, n) : landauSquare(f, n));
+        for (let n = honey ? 0 : 0; n < 7; n++) for (const sg of honey ? (n === 0 ? [1] : [1, -1]) : [1]) {
+          ctx.beginPath(); let first = true; for (let k = 0; k <= 80; k++) { const f = P.f0 + (span * k) / 80; if (f > 0.5 && P.f1 > 0.5 && f > 0.25) break; const v = sg * lv(n, f); if (!honey ? v > e1 : Math.abs(v) > e1) break; (first ? ctx.moveTo(X(f), Y(v)) : ctx.lineTo(X(f), Y(v))); first = false; } ctx.stroke();
+          if (!honey) { ctx.beginPath(); first = true; for (let k = 0; k <= 80; k++) { const f = P.f0 + (span * k) / 80; if (f > 0.25) break; const v = -lv(n, f); if (v < -e1) break; (first ? ctx.moveTo(X(f), Y(v)) : ctx.lineTo(X(f), Y(v))); first = false; } ctx.stroke(); }
+        }
+        ctx.setLineDash([]);
+      }
+      // the selected flux
+      const sf = selP / selQ; if (sf >= P.f0 && sf <= P.f1) { ctx.strokeStyle = red ? pal.ink : '#009E73'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(sf), mt); ctx.lineTo(X(sf), mt + ph); ctx.stroke(); }
+      ctx.restore();
+    } };
+  }
+  function draw() {
+    const w = Math.max(300, Math.round(cv.parentElement!.clientWidth - 32)), h = Math.round(w * (w < 500 ? 0.9 : 0.62)); paint(cv, makeFig(w, h));
+    const P = params(); const leg = q$('.hb-leg'); leg.innerHTML = P.V === 'wd' ? '<span><i class="hb-pos"></i>Chern number above 0</span><span><i class="hb-neg"></i>below 0</span><span><i class="hb-zero"></i>0</span>' : '<span>Black stripes are the allowed energy bands.' + (landauIn.checked ? ' Dashed lines: Landau levels. ' : ' ') + 'Green line: the flux analysed below.</span>';
+  }
+
+  // ---- one flux
+  let curBands: [number, number][] | null = null, curSel = { p: 1, q: 3 }, curText = '';
+  const f4 = (v: number) => (Math.abs(v) < 5e-10 ? '0' : sig(v, 5));
+  function analyse() {
+    const L = lat.value as Lat; let p = Math.round(num(pIn, 1)), qq = Math.round(num(qIn, 3)); setErr('.hb-err2', ''); q$('.hb-fukmsg').textContent = '';
+    const lim = L === 'honey' ? 10 : 120;
+    if (!(qq >= 1) || qq > lim || p < 0 || p > qq) { setErr('.hb-err2', `Use whole numbers with q from 1 to ${lim} and p from 0 to q (flux p/q).`); return; }
+    const g = gcd(p, qq) || qq; if (p === 0) { p = 0; qq = 1; } else if (g > 1) { p /= g; qq /= g; setErr('.hb-err2', `${pIn.value}/${qIn.value} reduces to ${p}/${qq}, which is what is analysed.`); }
+    pIn.value = String(p); qIn.value = String(qq); selP = p; selQ = qq; curSel = { p, q: qq };
+    const tab = q$<HTMLElement>('.hb-tab'), facts = q$<HTMLElement>('.hb-facts');
+    if (L === 'honey') {
+      curBands = null; const e: number[] = []; for (const [a, b] of [[0, 0], [0.5, 0.25], [0.2, 0.7]]) e.push(...honeycombEnergies(p, qq, a, b)); e.sort((x, y) => x - y);
+      const pos = e.filter((v) => v > 1e-6), lv1 = p > 0 ? landauHoney(p / qq, 1) : NaN;
+      facts.innerHTML = `<div><dt>Flux</dt><dd>${p}/${qq}<small>per hexagon</small></dd></div><div><dt>Energies sampled</dt><dd>${e.length}<small>4q levels at each of 3 wave vectors</small></dd></div><div><dt>Lowest positive level</dt><dd>${pos.length ? f4(pos[0]) : 'none'}<small>weak-field formula ${Number.isFinite(lv1) ? f4(lv1) : 'n/a'}</small></dd></div><div><dt>Highest energy</dt><dd>${f4(e[e.length - 1])}<small>at zero flux: 3</small></dd></div>`;
+      tab.innerHTML = ''; q$('.hb-tabhelp').textContent = 'Honeycomb: the picture above shows the spectrum. Band edges and Chern numbers are worked out for the square lattice only.'; q$('.hb-fuk').setAttribute('hidden', ''); curText = `Honeycomb flux ${p}/${qq}: highest energy ${f4(e[e.length - 1])}`; stairs(null); draw(); return;
+    }
+    q$('.hb-fuk').removeAttribute('hidden');
+    const b = squareBands(p, qq); curBands = b; const gaps = squareGaps(p, qq, b);
+    const open = gaps.filter((x) => x.open).length, width = b.reduce((s, x) => s + (x[1] - x[0]), 0);
+    facts.innerHTML = `<div><dt>Flux</dt><dd>${p}/${qq}<small>${qq} band${qq > 1 ? 's' : ''}</small></dd></div><div><dt>Open gaps</dt><dd>${open} of ${Math.max(0, qq - 1)}<small>${qq % 2 === 0 && qq > 1 ? 'the middle gap is closed (Dirac points)' : 'every gap is open'}</small></dd></div><div><dt>Total bandwidth</dt><dd>${f4(width)}<small>sum of the band widths, hopping = 1</small></dd></div><div><dt>Lowest and highest energy</dt><dd>${f4(b[0][0])} to ${f4(b[qq - 1][1])}</dd></div>`;
+    let h = '<thead><tr><th>Band</th><th>from E</th><th>to E</th><th>width</th><th>gap above</th><th>Chern t (TKNN)</th><th>numeric</th></tr></thead><tbody>'; const lines = ['band,from,to,width,gap_above,chern_TKNN'];
+    b.forEach((x, j) => { const gp = j < qq - 1 ? gaps[j] : null; h += `<tr><td>${j + 1}</td><td>${f4(x[0])}</td><td>${f4(x[1])}</td><td>${f4(x[1] - x[0])}</td><td>${gp ? (gp.open ? f4(gp.size) : 'closed') : ''}</td><td>${gp ? (gp.open ? String(gp.t) : '-') : ''}</td><td class="hb-fk" data-r="${j + 1}"></td></tr>`; lines.push([j + 1, x[0], x[1], x[1] - x[0], gp ? gp.size : '', gp ? gp.t : ''].join(',')); });
+    tab.innerHTML = h + '</tbody>';
+    q$('.hb-tabhelp').textContent = qq === 1 ? 'With one band the whole spectrum is the free-electron band from -4 to 4 (zero flux, or a whole flux quantum).' : `Chern t is the Hall conductance in units of e squared over h when the Fermi energy sits in that gap. It comes from r = ${qq} s + ${p} t with |t| at most ${qq}/2 (r is the number of filled bands). The sign follows the convention that the lowest Landau level counts +1.`;
+    curText = `Hofstadter flux ${p}/${qq} (square lattice, hopping 1)\n` + lines.join('\n'); curBandsCsv = lines.join('\n') + '\n';
+    stairs({ p, q: qq }); draw();
+  }
+  let curBandsCsv = '';
+  function stairs(s: { p: number; q: number } | null) {
+    if (!s || s.q === 1) { paint(stCv, chartFigure({ series: [{ name: 'free band', x: [-4.2, 4.2], y: [0, 0], mode: 'line' }], xLabel: 'energy', yLabel: 'Hall conductance (e²/h)', w: 560, h: 300, font: 13 }, 'Hall conductance is zero for a single band')); return; }
+    const b = squareBands(s.p, s.q), g = squareGaps(s.p, s.q, b); const xs: number[] = [-4.5], ys: number[] = [0]; let cur = 0;
+    const cen = b.map((x) => (x[0] + x[1]) / 2);
+    for (let j = 0; j < s.q; j++) { const nxt = j < s.q - 1 ? (g[j].open ? g[j].t : null) : 0; if (nxt === null) continue; xs.push(cen[j], cen[j]); ys.push(cur, nxt); cur = nxt; }
+    xs.push(4.5); ys.push(cur);
+    paint(stCv, chartFigure({ series: [{ name: `flux ${s.p}/${s.q}`, x: xs, y: ys, mode: 'line', width: 2.2 }], xLabel: 'Fermi energy', yLabel: 'Hall conductance (e²/h)', title: `Hall conductance staircase at flux ${s.p}/${s.q}`, legend: 'none', w: 560, h: 320, font: 13 }, `Hall conductance against energy at flux ${s.p}/${s.q}: steps by the Chern numbers of the bands`));
+  }
+
+  // ---- events
+  function apply(id: string) {
+    ex = EX.find((e) => e.id === id)!; exSel.value = id; lat.value = ex.lat; view.value = ex.view; qmaxIn.value = String(ex.qmax); f0In.value = String(ex.f0); f1In.value = String(ex.f1); landauIn.checked = ex.landau; pIn.value = String(ex.p); qIn.value = String(ex.q);
+    q$('.hb-note').textContent = ex.note; limits(); analyse(); start();
+  }
+  exSel.addEventListener('change', () => apply(exSel.value));
+  for (const el of [lat, view, qmaxIn, f0In, f1In, landauIn]) el.addEventListener('input', () => { if (el === lat) { if (lat.value === 'honey') { qmaxIn.value = '8'; qIn.value = '6'; } else { qmaxIn.value = '30'; qIn.value = '3'; } pIn.value = '1'; q$('.hb-note').textContent = EX.find((e) => e.lat === lat.value)!.note; } limits(); if (el === lat) analyse(); if (el === landauIn) draw(); else start(); });
+  for (const el of [pIn, qIn]) el.addEventListener('input', () => { analyse(); });
+  cv.addEventListener('pointerdown', (e) => {
+    const P = params(); const r = cv.getBoundingClientRect();
+    const wFig = cv.width / Math.min(3, window.devicePixelRatio || 1), k = wFig / r.width, x = (e.clientX - r.left) * k, f = P.f0 + ((x - 52) / (wFig - 52 - 12)) * (P.f1 - P.f0);
+    if (f < P.f0 || f > P.f1 || !rows.length) return; let best = rows[0], d = 9, mirror = false; for (const row of rows) for (const m of [false, true]) { const phi = m ? 1 - row.phi : row.phi, dd = Math.abs(phi - f); if (dd < d - 1e-12) { d = dd; best = row; mirror = m; } }
+    pIn.value = String(mirror ? best.q - best.p : best.p); qIn.value = String(best.q); analyse();
+  });
+  q$('.hb-fuk').addEventListener('click', () => {
+    const { p, q: qq } = curSel; if (qq > 24) { q$('.hb-fukmsg').textContent = ' The numerical check runs for q up to 24.'; return; }
+    q$('.hb-fukmsg').textContent = ' Working...';
+    setTimeout(() => {
+      const g = squareGaps(p, qq); let bad = 0, n = 0; const cells = document.querySelectorAll<HTMLElement>('.hb .hb-fk');
+      for (const x of g) { const cell = cells[x.r - 1]; if (!x.open) { cell.textContent = '-'; continue; } const f = fukuiChern(p, qq, x.r, qq < 8 ? 12 : 16); n++; cell.textContent = String(f.C); if (f.C !== x.t) bad++; }
+      q$('.hb-fukmsg').textContent = bad === 0 ? ` All ${n} open gaps agree with the TKNN equation.` : ` ${bad} of ${n} gaps differ: the grid may be too coarse for a small gap.`;
+    }, 20);
+  });
+  q$('.hb-png').addEventListener('click', () => { const fig = makeFig(1200, 800), c = document.createElement('canvas'); c.width = 1200; c.height = 800; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 800); fig.draw(g, 1200, 800, LIGHT); g.fillStyle = '#000'; g.font = '600 14px system-ui, sans-serif'; g.textAlign = 'right'; g.fillText('fibub.com', 1190, 790); c.toBlob((b) => { if (b) save(b, 'hofstadter-butterfly.png', 'image/png'); }); });
+  q$('.hb-csv').addEventListener('click', () => {
+    const out: (string | number)[][] = [['flux', 'p', 'q', 'band', 'E_low', 'E_high']];
+    for (const r of rows) for (const phi of r.phi === 0.5 || r.phi === 0 ? [r.phi] : [r.phi, 1 - r.phi]) { if (r.bands) r.bands.forEach((b, j) => out.push([+phi.toFixed(8), phi === r.phi ? r.p : r.q - r.p, r.q, j + 1, b[0], b[1]])); else for (const v of r.pts!) out.push([+phi.toFixed(8), phi === r.phi ? r.p : r.q - r.p, r.q, '', v, v]); }
+    save(new Blob([csv(out)], { type: 'text/csv' }), 'hofstadter-spectrum.csv', 'text/csv');
+  });
+  q$('.hb-bcsv').addEventListener('click', () => { if (curBandsCsv) save(new Blob([curBandsCsv], { type: 'text/csv' }), `hofstadter-${curSel.p}-${curSel.q}-bands.csv`, 'text/csv'); });
+  q$('.hb-copy').addEventListener('click', () => { navigator.clipboard?.writeText(curText).catch(() => {}); });
+  new ResizeObserver(() => { draw(); }).observe(cv.parentElement!);
+  new MutationObserver(() => { draw(); if (curBands) stairs(curSel); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  void pagePalette;
+  apply('classic');
+</script>
