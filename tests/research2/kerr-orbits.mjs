@@ -53,4 +53,16 @@ near(K.frameDragging(0.5, 1e4), 2 * 0.5 / 1e12, 1e-3, 'frame dragging far away t
 ok(K.constantsFor(0, 4, 30, 0) === null || !K.describe(K.constantsFor(0, 4, 30, 0)).ok, 'a periapsis inside the separatrix is refused (plunge)');
 ok(K.circular(2, 0.5, 1) === null, 'no circular orbit inside the photon orbit');
 ok(!K.circular(K.isco(0.9, 1) - 0.3, 0.9, 1).stable, 'circular orbit just inside the ISCO is unstable');
+// 9 QPO triplet, relativistic precession model (Stella & Vietri 1999; Motta+ 2014). Reference: kerr-rpm.ref.json from /tmp python
+// (independent numpy formulas and scipy fsolve; the GRO J1655-40 triplet 441, 298, 17.3 Hz is only a worked example, all numbers computed here).
+const rpm = JSON.parse(readFileSync(new URL('./kerr-rpm.ref.json', import.meta.url), 'utf8'));
+for (const [M, a, r, f1, f2, f3] of rpm.fwd) { const x = K.rpmForward(M, a, r); near(x.nuPhi, f1, 1e-12, `RPM nu_phi (M=${M}, a=${a}, r=${r})`); near(x.nuPer, f2, 1e-10, 'RPM nu_per'); near(x.nuNod, f3, 1e-10, 'RPM nu_nod'); }
+for (const [M, a, r] of [[10, 0.5, 8], [5.3, 0.29, 5.68], [8, 0.9, 3.5], [14, 0.1, 12], [3, 0.7, 6], [20, 0.05, 9], [7, 0.95, 2.5]]) {
+  const f = K.rpmForward(M, a, r), sol = K.rpmInverse(f.nuPhi, f.nuPer, f.nuNod), hit = sol.find((s) => Math.abs(s.r - r) < 1e-3);
+  ok(!!hit && Math.abs(hit.M - M) < 1e-6 * M && Math.abs(hit.a - a) < 1e-6 && Math.abs(hit.r - r) < 1e-6 * r, `round trip forward then inverse recovers M, a, r to 1e-6 (M=${M}, a=${a}, r=${r}; ${sol.length} solution(s))`);
+}
+{ const [t0, t1, t2] = rpm.inv[0].tri, sol = K.rpmInverse(t0, t1, t2), want = rpm.inv[0].sol, s = sol.find((x) => Math.abs(x.r - want[2]) < 0.05);
+  ok(!!s && Math.abs(s.M - want[0]) < 1e-6 && Math.abs(s.a - want[1]) < 1e-6 && Math.abs(s.r - want[2]) < 1e-6, 'triplet 441, 298, 17.3 Hz: M, a, r equal the python fsolve answer (5.300, 0.2861, 5.680)'); }
+ok(K.rpmInverse(441, 500, 17) .length === 0 && K.rpmInverse(-1, 2, 3).length === 0 && K.rpmInverse(441, 298, 300).length === 0, 'inconsistent or non-physical triplets give no solution, not NaN');
+ok(K.rpmForward(10, 0.5, 1.2) === null, 'RPM forward inside the photon orbit is refused');
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

@@ -33,6 +33,10 @@ An atom placed in a magnetic field has its energy levels split (the Zeeman effec
 
 Presets include the hydrogen 21 cm line, rubidium 87 and caesium 133 (the clock states), sodium D lines and lithium 2P, cadmium red and mercury green lines. Next steps: the field-free lines are in [[hydrogen-spectrum]], the orbitals behind the Stark states in [[hydrogen-orbitals]], and a line you measured can be identified with [[spectral-line-identifier]].
 
+## Alkali Rydberg Stark maps
+
+The fourth task draws the Stark map of a rubidium, caesium or sodium Rydberg state. Zero-field energies come from quantum defects (Rb: Li and others 2003, Han and others 2006; Cs: Deiglmayr and others 2016, Weber and Sansonetti 1987; Na: Lorenzen and Niemax 1983), the radial dipole integrals from Numerov integration in the Marinescu model potential, and the field is diagonalised in a basis of n l j m_j states with n near your choice. You get the map with level repulsion, the avoided crossings of your state marked, the Inglis-Teller field 1/(3 n^5) atomic units (535.65 V/cm for n = 20), and the static polarisability by a sum over states. Checks: all 195 levels of an Rb 20S basis agree with the ARC library to 0.013 GHz at 100 V/cm, and the polarisabilities of Rb 20S (0.0720 MHz/(V/cm)^2), Rb 25D5/2 (-0.0188), Cs 30S (1.273) and Na 20P3/2 (-1.342) agree with ARC to 0.2 percent; a positive value means the level moves down. The "Hydrogen" choice has no core and reproduces the 3/2 n k F fan of hydrogen.
+
 ## How to use it
 
 1. Choose a task: a line pattern, levels in a magnetic field, or a hydrogen Stark map.
@@ -59,7 +63,7 @@ Rubidium 87, ground state 5S1/2, I = 3/2, with A (I + 1/2) = 6834.68 MHz. For F 
 
 ## Limits
 
-Hyperfine levels use a pure A j.i coupling: there is no electric-quadrupole (B) hyperfine term, no diamagnetic shift and no hyperfine mixing between different J. The Stark map is for hydrogen only (infinite nuclear mass, no fine structure, bound states only; the continuum is left out, which makes the quadratic shifts a percent or two too small); alkali atoms need quantum defects and the Stark maps of real Rydberg codes. Line patterns assume LS coupling and weak fields; use the levels mode for the strong-field regime. There are no hyperfine components inside the line patterns and no transitions between the level curves.
+Hyperfine levels use a pure A j.i coupling: there is no electric-quadrupole (B) hyperfine term, no diamagnetic shift and no hyperfine mixing between different J. The hydrogen Stark map has infinite nuclear mass, no fine structure and bound states only (the continuum is left out, which makes the quadratic shifts a percent or two too small). The alkali Stark map covers Rb 87, Cs 133 and Na 23 with fixed m_j, at most 520 states, no hyperfine structure and no magnetic field; accuracy is that of the quantum defects (Rb nS to nD for n of 8 or more, Cs from 12), and n is limited to 80. Line patterns assume LS coupling and weak fields; use the levels mode for the strong-field regime. There are no hyperfine components inside the line patterns and no transitions between the level curves.
 
 ## FAQs
 

@@ -428,3 +428,30 @@ export function spinFacts(f0: number, f1: number) {
   const P = 1 / f0, Pd = -f1 / (f0 * f0);
   return { P, Pdot: Pd, age: Pd > 0 ? P / (2 * Pd) / YR_S : NaN, B: Pd > 0 ? 3.2e19 * Math.sqrt(P * Pd) : NaN, Edot: 4 * Math.PI * Math.PI * 1e45 * (-f1) * f0 };
 }
+
+// ------------------------------------------------------------------ Shklovskii and Galactic acceleration corrections to the period derivative
+const KPC_M = 3.0856775814913673e19, MASYR_RAD_S = MAS / YR_S; // mas/yr in rad/s
+/** Galactic longitude and latitude (radians) from J2000 right ascension and declination (radians), using the IAU north-pole definition. */
+export function galacticLB(ra: number, dec: number): { l: number; b: number } {
+  const raP = 192.85948 * D2R, decP = 27.12825 * D2R, lNCP = 122.93192 * D2R;
+  const sb = Math.sin(dec) * Math.sin(decP) + Math.cos(dec) * Math.cos(decP) * Math.cos(ra - raP);
+  const y = Math.cos(dec) * Math.sin(ra - raP), x = Math.sin(dec) * Math.cos(decP) - Math.cos(dec) * Math.sin(decP) * Math.cos(ra - raP);
+  let l = lNCP - Math.atan2(y, x); l = ((l % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  return { l, b: Math.asin(Math.max(-1, Math.min(1, sb))) };
+}
+export const GAL = { R0: 8.0, Omega0: 27.2 } as const; // kpc, km/s/kpc (Lazaridis et al. 2009, from Eisenhauer et al. 2003 and Feast and Whitelock 1997)
+/** Shklovskii term: Pdot_Shk = P mu^2 d / c, with mu total proper motion in mas/yr, d in kpc. */
+export function shklovskii(P: number, muMasYr: number, dKpc: number): number { const mu = muMasYr * MASYR_RAD_S; return (P * mu * mu * dKpc * KPC_M) / C_MS; }
+/** Fractional change of the period derivative from Galactic acceleration, (Pdot/P)_Gal = a_los / c. Vertical part: Holmberg and Flynn (2004) K_z (valid to about |z| = 1.5 kpc); planar part: flat rotation curve (Damour and Taylor 1991); the form is Eq. 16 and 17 of Lazaridis et al. (2009), MNRAS 400, 805. Returns s^-1. */
+export function galacticAccel(l: number, b: number, dKpc: number): { fracZ: number; fracPlane: number; frac: number; z: number } {
+  const z = dKpc * Math.abs(Math.sin(b)), Kz = (2.27 * z + 3.68 * (1 - Math.exp(-4.31 * z))) * 1e-9 * 1e-2; // cm s^-2 -> m s^-2
+  const fracZ = -(Kz * Math.abs(Math.sin(b))) / C_MS;
+  const beta = (dKpc / GAL.R0) * Math.cos(b) - Math.cos(l), om = (GAL.Omega0 * 1e3) / KPC_M; // rad/s
+  const fracPlane = -((om * om * GAL.R0 * KPC_M) / C_MS) * (Math.cos(l) + beta / (beta * beta + Math.sin(l) ** 2)) * Math.cos(b);
+  return { fracZ, fracPlane, frac: fracZ + fracPlane, z };
+}
+/** Intrinsic spin-down numbers after removing the Shklovskii term and (optionally) the Galactic acceleration. I = 1e45 g cm^2. */
+export function intrinsicSpin(P: number, PdotObs: number, muMasYr: number, dKpc: number, lb: { l: number; b: number } | null) {
+  const shk = shklovskii(P, muMasYr, dKpc), gal = lb ? galacticAccel(lb.l, lb.b, dKpc) : null, galTerm = gal ? P * gal.frac : 0, Pdot = PdotObs - shk - galTerm;
+  return { shk, galTerm, gal, Pdot, age: Pdot > 0 ? P / (2 * Pdot) / YR_S : NaN, B: Pdot > 0 ? 3.2e19 * Math.sqrt(P * Pdot) : NaN, Edot: Pdot > 0 ? (4 * Math.PI * Math.PI * 1e45 * Pdot) / (P * P * P) : NaN };
+}

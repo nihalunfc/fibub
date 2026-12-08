@@ -1,0 +1,131 @@
+---
+// #T1792 TV mount height
+---
+<div class="tool-ui tvm">
+  <section class="panel">
+    <div class="tvm-row">
+      <label>Units
+        <select data-k="unit"><option value="in">Inches (heights in inches)</option><option value="cm">Centimetres</option></select>
+      </label>
+      <label>TV size, corner to corner (inches) <input data-k="diag" inputmode="decimal" value="55" /></label>
+      <label>Picture shape
+        <select data-k="ar"><option>16:9</option><option>21:9</option><option>4:3</option></select>
+      </label>
+      <label><span class="tvm-el">Eye height when seated (in)</span> <input data-k="eye" inputmode="decimal" value="42" /></label>
+      <label><span class="tvm-dl">Distance from eyes to the TV (in)</span> <input data-k="dist" inputmode="decimal" value="108" /></label>
+      <label>Where do you want the middle of the screen? (optional) <input data-k="mid" inputmode="decimal" placeholder="Blank = at eye level" /></label>
+      <label class="tvm-ck"><input type="checkbox" data-k="fire" /> It will go above a fireplace</label>
+      <label class="tvm-mt" hidden>Height of the mantel (optional) <input data-k="mantel" inputmode="decimal" placeholder="e.g. 54" /></label>
+    </div>
+    <p class="tvm-small">Eye height: measure from the floor to your eyes while seated and looking ahead. Many sofas put eyes at about 40 to 44 in (100 to 110 cm); measure yours.</p>
+  </section>
+  <section class="panel tvm-res" aria-live="polite">
+    <p class="tvm-big"></p>
+    <p class="tvm-sub"></p>
+    <p class="tvm-tilt"></p>
+    <p class="tvm-warn"></p>
+    <p class="tvm-say"></p>
+    <svg class="tvm-fig" viewBox="0 0 320 190" role="img" aria-label="Side view: the wall, the TV, and a line from the seated eyes to the middle of the screen"></svg>
+    <details><summary>Show the working</summary><p class="tvm-w"></p></details>
+  </section>
+  <div class="tvm-btns"><button type="button" class="tvm-copy">Copy result</button> <button type="button" class="tvm-reset">Reset</button></div>
+  <p class="tvm-fine">Rule of thumb: put the middle of the screen at seated eye level. Higher is possible with a tilting mount, but looking up for long is tiring for the neck. Fix the mount to studs or use wall anchors rated for the TV's weight, and check the TV and mount manuals. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .tvm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tvm .panel { padding: 16px; }
+  .tvm-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .tvm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tvm .tvm-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .tvm input, .tvm select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .tvm input[type="checkbox"] { width: auto; }
+  .tvm input:focus, .tvm select:focus { border-color: var(--accent); outline: none; }
+  .tvm [hidden] { display: none; }
+  .tvm-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .tvm-big { font-size: 24px; font-weight: 700; }
+  .tvm-say, .tvm-small { color: var(--muted); font-size: 14px; }
+  .tvm-small { font-size: 13px; margin: 10px 0 0; }
+  .tvm-warn { color: var(--warn, #b45309); font-weight: 600; }
+  .tvm-fig { width: 100%; max-width: 420px; height: auto; display: block; margin: 10px 0; }
+  .tvm button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .tvm-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tvm-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .tvm summary { cursor: pointer; font-size: 14px; margin-top: 8px; }
+</style>
+
+<script>
+  import { ASPECTS, IN_CM, placement, lookAngle, tiltFor } from '../../lib/everyday/tv-mount-height';
+  const root = document.querySelector('.tvm') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const LIMIT = 10; // degrees looking up: fibub's rule of thumb, not a standard
+  let copyText = '';
+
+  const draw = (eyeC: number, distC: number, p: ReturnType<typeof placement>, mantelC: number) => {
+    // Side view, centimetres scaled to fit 320 x 190. Floor at y=175, wall at the right.
+    const top = Math.max(p.top, eyeC, mantelC || 0) * 1.08, s = 165 / top, fl = 178, wallX = 296;
+    const px = Math.min(distC * s, 230), y = (h: number) => fl - h * s;
+    const eyeX = wallX - px - 10;
+    let g = `<line x1="8" x2="${wallX}" y1="${fl}" y2="${fl}" style="stroke:var(--muted)"/><line x1="${wallX}" x2="${wallX}" y1="${fl}" y2="6" style="stroke:var(--muted);stroke-width:2"/>`;
+    if (mantelC > 0) g += `<rect x="${wallX - 22}" y="${y(mantelC)}" width="22" height="4" style="fill:var(--muted)"/>`;
+    g += `<rect x="${wallX - 9}" y="${y(p.top)}" width="8" height="${p.height * s}" rx="1" style="fill:var(--ink)"/>`;
+    g += `<circle cx="${eyeX}" cy="${y(eyeC)}" r="5" style="fill:var(--accent)"/><line x1="${eyeX}" x2="${wallX - 9}" y1="${y(eyeC)}" y2="${y(p.centre)}" style="stroke:var(--accent);stroke-dasharray:4 3"/>`;
+    g += `<line x1="${eyeX}" x2="${wallX - 9}" y1="${y(eyeC)}" y2="${y(eyeC)}" style="stroke:var(--muted);stroke-dasharray:2 3"/>`;
+    g += `<text x="${eyeX}" y="${y(eyeC) - 9}" text-anchor="middle" style="fill:var(--ink);font:11px system-ui">eyes</text><text x="${wallX - 14}" y="${y(p.top) - 4}" text-anchor="end" style="fill:var(--ink);font:11px system-ui">TV</text>`;
+    out('tvm-fig').innerHTML = g;
+  };
+
+  const calc = () => {
+    const cm = el('unit').value === 'cm', u = cm ? 1 : IN_CM, ul = cm ? 'cm' : 'in';
+    out('tvm-el').textContent = `Eye height when seated (${ul})`;
+    out('tvm-dl').textContent = `Distance from eyes to the TV (${ul})`;
+    (root.querySelector('.tvm-mt') as HTMLElement).toggleAttribute('hidden', !el('fire').checked);
+    for (const c of ['tvm-big', 'tvm-sub', 'tvm-tilt', 'tvm-warn', 'tvm-w']) out(c).textContent = '';
+    out('tvm-fig').innerHTML = '';
+    copyText = '';
+    const say = (m: string) => { out('tvm-say').textContent = m; };
+    const diagC = num(el('diag').value) * IN_CM, eyeC = num(el('eye').value) * u, distC = num(el('dist').value) * u;
+    const midRaw = num(el('mid').value), mantelRaw = num(el('mantel').value);
+    if (!(diagC > 0)) return say('Type the TV size in inches (a number more than 0, like 55).');
+    if (!(eyeC > 0)) return say(`Type your seated eye height (a number more than 0, in ${ul}).`);
+    if (!(distC > 0)) return say(`Type the distance from your eyes to the TV (a number more than 0, in ${ul}).`);
+    if (el('mid').value.trim() !== '' && !(midRaw > 0)) return say('The middle of the screen must be a height more than 0, or leave it empty.');
+    say('');
+    const ar = ASPECTS[el('ar').value], centre = Number.isFinite(midRaw) ? midRaw * u : eyeC;
+    const p = placement(diagC, centre, ar), up = lookAngle(centre - eyeC, distC), tilt = tiltFor(centre, eyeC, distC), topUp = lookAngle(p.top - eyeC, distC);
+    const f = (v: number) => `${n(v / u)} ${ul}`;
+    out('tvm-big').textContent = `Middle of the screen ${f(p.centre)} from the floor`;
+    out('tvm-sub').textContent = `Bottom edge ${f(p.bottom)}, top edge ${f(p.top)}. The screen is ${f(p.width)} wide and ${f(p.height)} high.`;
+    out('tvm-tilt').textContent = tilt > 0.05 ? `You look up ${n(up)} degrees at the middle (${n(topUp)} at the top edge). Tilt the TV down about ${n(tilt)} degrees to face you.` : `The middle is at or below eye level (${n(up)} degrees), so no downward tilt is needed.`;
+    let w = '';
+    if (up > LIMIT) w = `Looking up more than about ${LIMIT} degrees gets tiring. Lower the TV, sit further back, or use a tilting or pull-down mount.`;
+    if (el('fire').checked) {
+      w += (w ? ' ' : '') + 'Over a fireplace: check that the wall and the spot stay cool enough. Many TV makers say not to mount where heat or smoke reaches the set. Check your TV and mount manuals.';
+      if (mantelRaw > 0 && p.bottom < mantelRaw * u) w += ` The bottom edge (${f(p.bottom)}) is below the mantel (${f(mantelRaw * u)}), so it will not fit.`;
+    }
+    out('tvm-warn').textContent = w;
+    out('tvm-w').textContent = `Height of the screen = diagonal / sqrt(1 + ratio squared) = ${n(p.height, 2)} cm; bottom = centre - height / 2 = ${n(p.bottom, 2)} cm. Look-up angle = atan((${n(centre, 1)} - ${n(eyeC, 1)}) / ${n(distC, 1)}) = ${n(up, 2)} degrees.`;
+    draw(eyeC, distC, p, mantelRaw > 0 && el('fire').checked ? mantelRaw * u : 0);
+    copyText = `${out('tvm-big').textContent}. ${out('tvm-sub').textContent} ${out('tvm-tilt').textContent}`;
+  };
+  let prevU = 'in';
+  el('unit').addEventListener('change', () => {
+    const k = el('unit').value === 'cm' ? IN_CM : 1 / IN_CM;
+    if (el('unit').value !== prevU) for (const key of ['eye', 'dist', 'mid', 'mantel']) { const v = num(el(key).value); if (Number.isFinite(v)) el(key).value = String(+(v * k).toFixed(1)); }
+    prevU = el('unit').value;
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  root.querySelector('.tvm-copy')!.addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C on the text'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  root.querySelector('.tvm-reset')!.addEventListener('click', () => {
+    el('unit').value = 'in'; el('diag').value = '55'; el('ar').value = '16:9'; el('eye').value = '42'; el('dist').value = '108'; el('mid').value = ''; el('mantel').value = ''; el('fire').checked = false; calc();
+  });
+  calc();
+</script>

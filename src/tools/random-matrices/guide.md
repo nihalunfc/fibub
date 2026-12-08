@@ -12,7 +12,7 @@ order: 3338
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [matrix-calculator, eigen-visualiser, distribution-explorer, spin-chains, quantum-statistics, random-walk-diffusion]
+related: [matrix-calculator, eigen-visualiser, distribution-explorer, spin-chains, quantum-statistics, random-walk-diffusion, anderson-localisation]
 sources:
   - "Methods: Dumitriu and Edelman (2002), J. Math. Phys. 43, 5830 (tridiagonal beta-Hermite and beta-Laguerre models); Killip and Nenciu (2004) and Mezzadri (2007), Notices AMS 54, 592 (Haar unitaries); Dyson (1962), J. Math. Phys. 3, 1191 (CSE from COE); Wigner (1957) and Mehta, Random Matrices (2004) for the surmise, number variance, rigidity and form factor; Atas, Bogomolny, Giraud and Roux (2013), Phys. Rev. Lett. 110, 084101 for the ratio statistic; Bornemann (2010), Math. Comp. 79, 871, and Ferrari and Spohn (2005), Commun. Math. Phys. 265, 1 for Tracy-Widom by Fredholm determinants; Marsaglia and Tsang (2000) for gamma variables. Checked against numpy and scipy."
 flow:

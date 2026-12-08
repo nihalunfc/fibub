@@ -12,7 +12,7 @@ order: 1
 icon: image
 works: offline
 updated: 2026-11-08
-related: [gps-track-analyser, fits-viewer, biodiversity-indices, plot-maker]
+related: [gps-track-analyser, fits-viewer, biodiversity-indices, plot-maker, radiation-processes]
 sources:
   - "Index formulas (NDVI, NDWI after McFeeters, MNDWI after Xu, NBR, EVI with its standard coefficients 2.5, 6, 7.5 and 1, SAVI after Huete, NDBI): the published equations, written by fibub; no data tables are copied."
   - "TIFF 6.0 and the GeoTIFF tags (pixel scale, tie point, geokeys): open specifications, reader and writer written by fibub; Deflate uses the fflate library (MIT)."

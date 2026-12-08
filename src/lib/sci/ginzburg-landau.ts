@@ -298,3 +298,134 @@ export function superheatingField(kappa: number, opt: { h?: number; tol?: number
 /** Asymptotic formulas for H_sh / Hc: kappa << 1 gives 2^(-1/4) / sqrt(kappa); kappa >> 1 gives sqrt(5)/3 = 0.745 (Galaiko 1966, Kramer 1968, Parr 1976; Transtrum, Catelani and Sethna 2011). */
 export const superheatingSmallKappa = (kappa: number) => Math.pow(2, -0.25) / Math.sqrt(kappa);
 export const superheatingLargeKappa = () => Math.sqrt(5) / 3;
+
+// ----- superheating field of the MeissnerHalf state (half-space, field parallel to the surface) -----
+// Transtrum, Catelani and Sethna, PRB 83, 094505 (2011), arXiv 1008.4553. Here lengths are in lambda and fields in sqrt(2) Hc:
+//   f''/kappa^2 = f^3 - f + q^2 f,  q'' = f^2 q,  f'(0) = 0, q'(0) = H, f -> 1 and q -> 0 deep inside.
+// The MeissnerHalf state is followed from H = 0 by fixing the surface value f(0) = f0 (which passes smoothly through the fold of
+// H), and its stability is the sign of the second variation for perturbations ~ cos(k y) along the surface. With the
+// transverse current eliminated it is, per unit area,
+//   (1/kappa^2)(df'^2 + k^2 df^2) + (q^2 + 3f^2 - 1) df^2 + 4 f q df dq + f^2 dq^2 + f^2/(f^2 + k^2) dq'^2,
+// whose lowest eigenvalue first reaches zero at Hs: at k = 0 for kappa < 1.15, at k > 0 above (Transtrum et al.).
+
+/** Solve A x = b in place for a band matrix (kl sub- and ku super-diagonals) with partial pivoting. a[i][j] holds A(i, j) for |i - j| within the band. */
+function bandSolve(n: number, kl: number, ku: number, get: (i: number, j: number) => number, b: Float64Array): Float64Array {
+  const w = 2 * kl + ku + 1, M = new Float64Array(n * w), off = kl + ku; // row i stores columns i - kl .. i + kl + ku at index j - i + kl
+  const at = (i: number, j: number) => i * w + (j - i + kl);
+  for (let i = 0; i < n; i++) for (let j = Math.max(0, i - kl); j <= Math.min(n - 1, i + ku); j++) M[at(i, j)] = get(i, j);
+  for (let k = 0; k < n; k++) {
+    let p = k, big = Math.abs(M[at(k, k)]); for (let i = k + 1; i <= Math.min(n - 1, k + kl); i++) { const v = Math.abs(M[at(i, k)]); if (v > big) { big = v; p = i; } }
+    const last = Math.min(n - 1, k + off);
+    if (p !== k) { for (let j = k; j <= last; j++) { const t = M[at(k, j)]; M[at(k, j)] = M[at(p, j)]; M[at(p, j)] = t; } const t = b[k]; b[k] = b[p]; b[p] = t; }
+    const d = M[at(k, k)]; if (d === 0) throw new Error('singular');
+    for (let i = k + 1; i <= Math.min(n - 1, k + kl); i++) { const m = M[at(i, k)] / d; if (m === 0) continue; for (let j = k; j <= last; j++) M[at(i, j)] -= m * M[at(k, j)]; b[i] -= m * b[k]; }
+  }
+  const x = new Float64Array(n);
+  for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let j = i + 1; j <= Math.min(n - 1, i + off); j++) s -= M[at(i, j)] * x[j]; x[i] = s / M[at(i, i)]; }
+  return x;
+}
+/** Number of negative eigenvalues of a symmetric band matrix (half-bandwidth m), by LDL^T without pivoting (Sylvester's law of inertia). */
+function negCount(n: number, m: number, get: (i: number, j: number) => number): number {
+  const w = m + 1, L = new Float64Array(n * w), D = new Float64Array(n); // L[i*w + (i-j)] for j in i-m..i
+  let neg = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = Math.max(0, i - m); j <= i; j++) {
+      let s = get(i, j); for (let k = Math.max(0, i - m, j - m); k < j; k++) s -= L[i * w + (i - k)] * L[j * w + (j - k)] * D[k];
+      if (j < i) L[i * w + (i - j)] = s / D[j]; else { D[i] = Math.abs(s) < 1e-300 ? 1e-300 : s; L[i * w] = 1; if (D[i] < 0) neg++; }
+    }
+  }
+  return neg;
+}
+export type MeissnerHalf = { kappa: number; dx: number; f: Float64Array; q: Float64Array; H: number; ok: boolean };
+function halfGrid(kappa: number, fine = 1) { const dx = Math.min(0.04, 0.15 / kappa) / fine, L = 10 * Math.max(1, 1 / kappa), n = Math.round(L / dx) + 1; return { dx, n }; }
+/** MeissnerHalf state with surface order parameter f0, by Newton's method from the guess st (changed in place). Returns H in units of Hc. */
+function halfStep(st: MeissnerHalf, f0: number): boolean {
+  const { kappa, dx, f, q } = st, N = f.length, k2 = kappa * kappa, h2 = 1 / (dx * dx), n = 2 * (N - 1);
+  f[0] = f0;
+  for (let it = 0; it < 60; it++) {
+    // unknowns (f_i, q_i) for i = 0 .. N-2 at 2i, 2i+1; node N-1 is fixed (f = 1, q = 0). Rows: 2i = F_i, 2i+1 = G_i (row 1 = f_0 - f0).
+    const fv = (i: number) => (i < 0 ? f[1] : i >= N - 1 ? 1 : f[i]), qv = (i: number) => (i >= N - 1 ? 0 : q[i]);
+    const R = new Float64Array(n);
+    for (let i = 0; i < N - 1; i++) {
+      R[2 * i] = -((fv(i - 1) - 2 * f[i] + fv(i + 1)) * h2 - k2 * (f[i] ** 3 - f[i] + q[i] * q[i] * f[i]));
+      R[2 * i + 1] = i === 0 ? -(f[0] - f0) : -((qv(i - 1) - 2 * q[i] + qv(i + 1)) * h2 - f[i] * f[i] * q[i]);
+    }
+    const get = (r: number, c: number) => {
+      const i = r >> 1, j = c >> 1, cf = (c & 1) === 0;
+      if ((r & 1) === 0) { // F_i
+        if (cf) { if (j === i) return -2 * h2 - k2 * (3 * f[i] * f[i] - 1 + q[i] * q[i]); if (j === i + 1) return i === 0 ? 2 * h2 : h2; if (j === i - 1) return h2; return 0; }
+        return j === i ? -2 * k2 * q[i] * f[i] : 0;
+      }
+      if (i === 0) return c === 0 ? 1 : 0;
+      if (!cf) { if (j === i) return -2 * h2 - f[i] * f[i]; if (j === i - 1 || j === i + 1) return h2; return 0; }
+      return j === i ? -2 * f[i] * q[i] : 0;
+    };
+    let d: Float64Array; try { d = bandSolve(n, 3, 3, get, R); } catch { return false; }
+    let mx = 0; for (let i = 0; i < N - 1; i++) { f[i] += d[2 * i]; q[i] += d[2 * i + 1]; mx = Math.max(mx, Math.abs(d[2 * i]), Math.abs(d[2 * i + 1])); }
+    if (!Number.isFinite(mx)) return false;
+    if (mx < 1e-11) { st.H = Math.abs((q[1] - q[0]) / dx - (dx * f0 * f0 * q[0]) / 2) * SQRT2; return true; }
+  }
+  return false;
+}
+/** Number of negative modes of the second variation at wavenumber k (in 1/lambda), shifted by sigma. */
+function negModes(st: MeissnerHalf, k: number, sigma = 0): number {
+  const { kappa, dx, f, q } = st, n = f.length - 1, k2 = kappa * kappa;
+  const w = (i: number) => (i === 0 ? dx / 2 : dx), c = (i: number) => { const m = (f[i] + f[i + 1]) / 2, m2 = m * m; return m2 / (m2 + k * k); };
+  const get = (r: number, s: number) => {
+    if (s > r) { const t = r; r = s; s = t; }
+    const i = r >> 1, j = s >> 1, fr = (r & 1) === 0, fs = (s & 1) === 0;
+    if (i === j) {
+      if (r === s) {
+        if (fr) return w(i) * (q[i] * q[i] + 3 * f[i] * f[i] - 1 + (k * k) / k2 - sigma) + (1 / k2 / dx) * (i > 0 ? 2 : 1);
+        return w(i) * (f[i] * f[i] - sigma) + (c(i) + (i > 0 ? c(i - 1) : 0)) / dx;
+      }
+      return w(i) * 2 * f[i] * q[i];
+    }
+    if (i === j + 1 && fr === fs) return fr ? -1 / k2 / dx : -c(j) / dx;
+    return 0;
+  };
+  return negCount(2 * n, 3, get);
+}
+/** Lowest eigenvalue of the second variation at wavenumber k (bisection on the inertia), per unit weight. */
+export function lowestMode(st: MeissnerHalf, k: number, lo = -2, hi = 2): number {
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (negModes(st, k, m) > 0) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+}
+export type SuperheatingStable = { kappa: number; Hs: number; kc: number; f0: number; branch: { f0: number; H: number }[]; fit: number; state: MeissnerHalf };
+/** Fits of Transtrum et al. (2011), in units of Hc: Dolgert's Pade form below kappa_c = 1.1495, sqrt(10)/6 + 0.3852/sqrt(kappa) above (in sqrt(2) Hc). */
+export function superheatingFit(kappa: number): number {
+  const v = kappa < 1.1495 ? 2 ** -0.75 / Math.sqrt(kappa) * (1 + 4.6825120 * kappa + 3.3478315 * kappa * kappa) / (1 + 4.0195994 * kappa + 1.0005712 * kappa * kappa) : Math.sqrt(10) / 6 + 0.3852 / Math.sqrt(kappa);
+  return v * SQRT2;
+}
+/**
+ * Static superheating field Hs (units of Hc) of a semi-infinite superconductor with GL parameter kappa (0.05 to 50): the field
+ * at which the MeissnerHalf state first becomes unstable, with the critical wavenumber kc along the surface (1/lambda; 0 = 1D),
+ * and the branch H(f0) followed up to the instability. fine > 1 refines the grid (dx / fine).
+ */
+export function superheatingStable(kappa: number, fine = 1): SuperheatingStable {
+  if (!(kappa >= 0.05 && kappa <= 50)) throw new Error('Use kappa from 0.05 to 50.');
+  const { dx, n } = halfGrid(kappa, fine), f = new Float64Array(n).fill(1), q = new Float64Array(n);
+  for (let i = 0; i < n; i++) q[i] = 0.02 * Math.exp(-i * dx);
+  const st: MeissnerHalf = { kappa, dx, f, q, H: 0, ok: true };
+  const ks = [0, ...Array.from({ length: 16 }, (_, i) => 0.05 * Math.pow((3 * Math.sqrt(kappa) + 3) / 0.05, i / 15))];
+  const unstable = () => { for (const k of ks) if (negModes(st, k) > 0) return true; return false; };
+  const branch: { f0: number; H: number }[] = []; let good: { f: Float64Array; q: Float64Array; f0: number } | null = null, bad = NaN;
+  for (let f0 = 0.995; f0 > 0.01; f0 -= 0.01) {
+    if (!halfStep(st, f0)) break;
+    branch.push({ f0, H: st.H });
+    if (unstable()) { bad = f0; break; }
+    good = { f: f.slice(), q: q.slice(), f0 };
+  }
+  if (!good || !Number.isFinite(bad)) throw new Error('Could not follow the MeissnerHalf state to its instability.');
+  let lo = good.f0, hi = bad; // lo stable, hi unstable (f0 decreases as H grows)
+  for (let it = 0; it < 14; it++) {
+    const m = (lo + hi) / 2; f.set(good.f); q.set(good.q);
+    if (!halfStep(st, m)) { hi = m; continue; }
+    if (unstable()) hi = m; else { lo = m; good = { f: f.slice(), q: q.slice(), f0: m }; }
+  }
+  f.set(good.f); q.set(good.q); halfStep(st, good.f0);
+  // critical wavenumber: the k with the lowest mode at threshold (golden search around the best grid value)
+  let kb = 0, eb = Infinity; for (const k of ks) { const e = lowestMode(st, k); if (e < eb) { eb = e; kb = k; } }
+  if (kb > 0) { let a = kb / 1.6, b = kb * 1.6; for (let i = 0; i < 25; i++) { const m1 = a + 0.382 * (b - a), m2 = a + 0.618 * (b - a); if (lowestMode(st, m1) < lowestMode(st, m2)) b = m2; else a = m1; } kb = (a + b) / 2; }
+  return { kappa, Hs: st.H, kc: kb, f0: good.f0, branch, fit: superheatingFit(kappa), state: st };
+}

@@ -1,0 +1,106 @@
+---
+// #T1780 Generator size
+---
+<div class="tool-ui gen">
+  <section class="panel">
+    <h3>What do you want to run?</h3>
+    <p class="gen-small">Tick the appliances and set how many. Running watts are what it draws all the time; starting watts are the short surge when a motor kicks in. The numbers are typical examples: read your own nameplate and type it over.</p>
+    <div class="gen-list"></div>
+  </section>
+  <section class="panel">
+    <h3>Fuel</h3>
+    <div class="gen-row">
+      <label>Fuel <select data-k="fuel"></select></label>
+      <label>Litres per kWh at full load <input data-k="lpk" inputmode="decimal" /></label>
+      <label>Hours it runs <input data-k="hrs" inputmode="decimal" value="8" /></label>
+    </div>
+  </section>
+  <section class="panel gen-res" aria-live="polite">
+    <p class="gen-big gen-rec"></p>
+    <p class="gen-tot"></p>
+    <p class="gen-work"></p>
+    <p class="gen-fuel"></p>
+    <p class="gen-say"></p>
+    <div class="gen-btns"><button type="button" class="gen-copy">Copy result</button><button type="button" class="gen-reset">Reset</button></div>
+  </section>
+  <p class="gen-fine">Method: add the running watts, then add the single biggest starting surge on top; the generator should also stay under 80% of its rating when running. Fuel use is a rough estimate (an idle generator burns about a quarter of its full-load fuel). Always check the appliance nameplates and the generator maker's figures; a generator must be used outdoors, never indoors. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .gen { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gen .panel { padding: 16px; }
+  .gen h3 { font-size: 16px; margin: 0 0 10px; }
+  .gen-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .gen label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gen input, .gen select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .gen input:focus, .gen select:focus { border-color: var(--accent); outline: none; }
+  .gen-item { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: center; }
+  .gen-item input[type="checkbox"] { width: 22px; height: 22px; }
+  .gen-nm { color: var(--ink); font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .gen-nums { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .gen-small, .gen-fine { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .gen-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .gen-big { font-size: 24px; font-weight: 700; }
+  .gen-say { color: var(--muted); font-size: 14px; }
+  .gen-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .gen button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { APPLIANCES, FUELS, totals, need, nextSize, fuelPerHour, kva, LOAD_LIMIT } from '../../lib/everyday/generator-size-calculator';
+  const root = document.querySelector('.gen') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const DEFAULT_ON: Record<string, number> = { fridge: 1, sump: 1, lights: 1, tv: 1, router: 1 };
+  const list = out('gen-list');
+  const build = () => {
+    list.innerHTML = '';
+    for (const a of APPLIANCES) {
+      const d = document.createElement('div'); d.className = 'gen-item'; d.dataset.id = a.id;
+      d.innerHTML = `<input type="checkbox" data-f="on" aria-label="Use ${a.name}" /><div class="gen-nm"></div><div class="gen-nums"><label>How many<input data-f="qty" inputmode="numeric" value="1" /></label><label>Running W<input data-f="run" inputmode="decimal" value="${a.run}" /></label><label>Starting W<input data-f="start" inputmode="decimal" value="${a.start}" /></label></div>`;
+      (d.querySelector('.gen-nm') as HTMLElement).textContent = a.name;
+      (d.querySelector('[data-f="on"]') as HTMLInputElement).checked = !!DEFAULT_ON[a.id];
+      list.append(d);
+    }
+  };
+  const sel = k('fuel') as unknown as HTMLSelectElement;
+  for (const [id, f] of Object.entries(FUELS)) sel.add(new Option(f.name, id));
+  const resetFuel = () => { sel.value = 'petrol'; k('lpk').value = String(FUELS.petrol.lPerKwh); k('hrs').value = '8'; };
+  let text = '';
+  const calc = () => {
+    const lines = [] as { qty: number; run: number; start: number }[];
+    const names: string[] = [];
+    list.querySelectorAll('.gen-item').forEach((d) => {
+      const g = (f: string) => d.querySelector(`[data-f="${f}"]`) as HTMLInputElement;
+      if (!g('on').checked) return;
+      const qty = num(g('qty').value), run = num(g('run').value), start = num(g('start').value);
+      if (!(qty > 0) || !(run >= 0)) return;
+      lines.push({ qty, run, start: Number.isFinite(start) ? start : run });
+      names.push(`${qty} x ${(d.querySelector('.gen-nm') as HTMLElement).textContent}`);
+    });
+    for (const c of ['gen-rec', 'gen-tot', 'gen-work', 'gen-fuel', 'gen-say']) out(c).textContent = '';
+    text = '';
+    if (!lines.length) { out('gen-say').textContent = 'Tick at least one appliance with a running wattage above 0.'; return; }
+    const t = totals(lines);
+    if (!(t.run > 0)) { out('gen-say').textContent = 'The running watts add up to 0: type a wattage above 0.'; return; }
+    const nd = need(t), size = nextSize(nd);
+    out('gen-rec').textContent = size ? `Get a generator of at least ${n(nd)} W: the next common size is ${n(size)} W` : `You need about ${n(nd)} W: bigger than common portable generators. Ask an electrician.`;
+    out('gen-tot').textContent = `Running total ${n(t.run)} W · biggest surge adds ${n(t.extra)} W · peak ${n(t.peak)} W${size ? ` · ${n(size)} W is about ${n(kva(size), 1)} kVA at 0.8 power factor` : ''}`;
+    out('gen-work').textContent = `Peak = ${n(t.run)} + ${n(t.extra)} = ${n(t.peak)} W. Running ${n(t.run)} W ÷ ${LOAD_LIMIT} = ${n(t.run / LOAD_LIMIT)} W. The bigger of the two is ${n(nd)} W.`;
+    const lpk = num(k('lpk').value), hrs = num(k('hrs').value);
+    if (size && lpk > 0 && hrs >= 0) {
+      const lph = fuelPerHour(t.run, size, lpk);
+      out('gen-fuel').textContent = `Fuel on a ${n(size)} W generator carrying ${n(t.run)} W: about ${n(lph, 2)} litres an hour, ${n(lph * hrs, 1)} litres in ${n(hrs, 1)} hours.`;
+    } else if (size) out('gen-fuel').textContent = 'Type litres per kWh (above 0) and hours (0 or more) to see fuel use.';
+    out('gen-say').textContent = 'Too small and it overloads or trips when a motor starts; too big wastes fuel at light load. Motors with a soft starter or inverter drive surge less than the figures shown.';
+    text = `Generator size: ${names.join(', ')}. Running ${n(t.run)} W, peak ${n(t.peak)} W, need ${n(nd)} W${size ? `, next common size ${n(size)} W` : ''}.`;
+  };
+  list.addEventListener('input', calc); list.addEventListener('change', calc);
+  for (const s of ['lpk', 'hrs']) k(s).addEventListener('input', calc);
+  sel.addEventListener('change', () => { k('lpk').value = String(FUELS[sel.value].lPerKwh); calc(); });
+  out('gen-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  out('gen-reset').addEventListener('click', () => { build(); resetFuel(); calc(); });
+  build(); resetFuel(); calc();
+</script>

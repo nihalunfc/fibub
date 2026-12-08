@@ -51,5 +51,20 @@ for (const L of [1, 2, 3, 4]) { let w = 0; for (const [m, v] of REF.alphas[L]) w
 // 10. edge cases
 { check(R.compileBeta('g^2 + x', '').error !== '' && R.compileBeta('g^2', 'eps 1').error !== '' && R.compileBeta('g^', '').error.startsWith('Formula'), 'an unknown name, a malformed parameter and a malformed formula all give plain messages');
   check(Number.isNaN(R.epsExpansion(1, 1).uStar2) && R.epsExpansion(1, 0.2).uStar2 > 0, 'the two-loop fixed point is reported as absent at eps = 1 (n = 1) and present at 0.2'); }
+// 7. wishlist 2026-12-08: fixed nf, beta coefficients per nf, and decoupling at the thresholds, against /tmp-free python (rg-flows.decoupling.ref.json: scipy DOP853 with the
+//    RunDec-style MS-bar decoupling of Chetyrkin, Kniehl and Steinhauser 1997, written separately in python)
+{ const D = JSON.parse(readFileSync(new URL('./rg-flows.decoupling.ref.json', import.meta.url), 'utf8')); let w = 0;
+  for (const c of D.cases) { const v = R.runAlphaS(c.a0, c.mu0, c.mu, c.loops, R.DEFAULT_TH, { match: c.match, k: c.k }); w = Math.max(w, Math.abs(v / c.v - 1)); }
+  check(w < 1e-7, `decoupling: ${D.cases.length} runs (3 and 4 loops, no, one-loop and two-loop matching, matching scale m_h and 2 m_h, down from M_Z and up from the tau scale) agree with python to ${w.toExponential(1)}`);
+  w = 0; for (const c of D.fixed) w = Math.max(w, Math.abs(R.runAlphaS(0.118, 91.1876, c.mu, c.loops, R.DEFAULT_TH, { nf: c.nf }) / c.v - 1));
+  check(w < 1e-8, `fixed nf = 3, 4, 5, 6 four-loop running agrees with python to ${w.toExponential(1)}`);
+  w = 0; for (const [nf, b] of Object.entries(D.beta)) R.qcdBeta(Number(nf)).forEach((x, i) => { w = Math.max(w, Math.abs(x / b[i] - 1)); }); check(w < 1e-12, `beta coefficients b0..b3 for nf = 3 to 6 agree with python (worst ${w.toExponential(1)})`);
+  const t = D.tau_1180, a = R.runAlphaS(0.118, 91.1876, 1.77686, 4, R.DEFAULT_TH, { match: 2 });
+  check(near(a, t[4][2], 1e-7) && a > 0.31 && a < 0.33, `alpha_s(m_tau) from alpha_s(MZ) = 0.1180: four loops with two-loop matching ${a.toFixed(4)} (python ${t[4][2].toFixed(4)}), continuous ${R.runAlphaS(0.118, 91.1876, 1.77686, 4).toFixed(4)}; the known value is 0.32 to 0.33`);
+  const k1 = R.runAlphaS(0.118, 91.1876, 3.0, 4, R.DEFAULT_TH, { match: 2, k: 1 }), k2 = R.runAlphaS(0.118, 91.1876, 3.0, 4, R.DEFAULT_TH, { match: 2, k: 2 }), o1 = R.runAlphaS(0.118, 91.1876, 3.0, 4, R.DEFAULT_TH, { match: 1, k: 2 }), o0 = R.runAlphaS(0.118, 91.1876, 3.0, 4, R.DEFAULT_TH, { match: 1, k: 1 });
+  check(Math.abs(k1 - k2) < Math.abs(o1 - o0) + 1e-9 && Math.abs(k1 / k2 - 1) < 1e-2, `matching scale m_h versus 2 m_h at 3 GeV: two-loop matching differs by ${Math.abs(k1 / k2 - 1).toExponential(1)}, one-loop matching by ${Math.abs(o1 / o0 - 1).toExponential(1)} (the scale dependence shrinks with the order)`);
+  const up = R.runAlphaS(0.1, 91.1876, 1.5, 4, R.DEFAULT_TH, { match: 2, k: 1.5 }), back = R.runAlphaS(up, 1.5, 91.1876, 4, R.DEFAULT_TH, { match: 2, k: 1.5 }); check(near(back, 0.1, 1e-9), 'with matching, running down and back up returns the starting coupling');
+  check(R.runAlphaS(0.118, 91.1876, 1.0, 4, R.DEFAULT_TH, { match: 0 }) === R.runAlphaS(0.118, 91.1876, 1.0, 4), 'matching 0 equals the old continuous running'); }
+
 console.log(fails ? `${fails} of ${n} FAILED` : `all ${n} passed`);
 process.exit(fails ? 1 : 0);

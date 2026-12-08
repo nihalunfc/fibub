@@ -1,0 +1,105 @@
+---
+// #T1796 Cross stitch calculator
+---
+<div class="tool-ui csc">
+  <section class="panel">
+    <h3>Your pattern and fabric</h3>
+    <div class="csc-row">
+      <label>Stitches wide <input data-k="w" inputmode="numeric" value="140" /></label>
+      <label>Stitches high <input data-k="h" inputmode="numeric" value="180" /></label>
+      <label>Fabric
+        <select data-k="cloth"></select>
+      </label>
+      <label>Fabric count (holes or threads per inch) <select data-k="count"></select></label>
+      <label>Margin on every side <span class="csc-pair"><input data-k="m" inputmode="decimal" value="3" aria-label="Margin" /><select data-k="mu" aria-label="Margin unit"><option value="in">in</option><option value="cm">cm</option></select></span></label>
+    </div>
+    <p class="csc-small">Aida count is stitches per inch. On evenweave or linen the count is threads per inch, and stitching over 2 threads (the usual way) gives half as many stitches per inch. The margin leaves room for the frame, hoop or folded edges; 3 in (about 7.5 cm) is a common choice.</p>
+  </section>
+  <section class="panel csc-res" aria-live="polite">
+    <p class="csc-big csc-fin"></p>
+    <p class="csc-cut"></p>
+    <p class="csc-st"></p>
+    <p class="csc-say"></p>
+  </section>
+  <section class="panel">
+    <h3>The same design on other fabric counts</h3>
+    <table class="csc-tbl"><thead><tr><th>Count</th><th>Finished size</th></tr></thead><tbody></tbody></table>
+  </section>
+  <div class="csc-btns"><button type="button" class="csc-copy">Copy result</button><button type="button" class="csc-reset">Reset</button><span class="csc-ok" aria-live="polite"></span></div>
+  <p class="csc-fine">Arithmetic only: size = stitches / stitches per inch. Fabric is woven by hand or machine, so check the label count and your own tension. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .csc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .csc .panel { padding: 16px; }
+  .csc h3 { font-size: 16px; margin: 0 0 10px; }
+  .csc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .csc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .csc-pair { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .csc input, .csc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .csc input:focus, .csc select:focus { border-color: var(--accent); outline: none; }
+  .csc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .csc-big { font-size: 24px; font-weight: 700; }
+  .csc-say, .csc-small, .csc-fine { color: var(--muted); font-size: 13px; }
+  .csc-small { margin: 10px 0 0; } .csc-fine { margin: 0; }
+  .csc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .csc-tbl th, .csc-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  .csc-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .csc-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .csc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .csc .csc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .csc-ok { font-size: 13px; color: var(--muted); }
+</style>
+
+<script>
+  import { CLOTHS, stitchesPerInch, size } from '../../lib/everyday/cross-stitch-calculator';
+  import type { Cloth } from '../../lib/everyday/cross-stitch-calculator';
+  const root = document.querySelector('.csc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let copyText = '';
+  const clothSel = el('cloth') as unknown as HTMLSelectElement, countSel = el('count') as unknown as HTMLSelectElement;
+  for (const c of CLOTHS) { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; clothSel.append(o); }
+  const fillCounts = (keep?: number) => {
+    const c = CLOTHS.find((x) => x.id === clothSel.value)!;
+    countSel.innerHTML = '';
+    for (const v of c.counts) { const o = document.createElement('option'); o.value = String(v); o.textContent = `${v} count`; countSel.append(o); }
+    countSel.value = String(c.counts.includes(keep as number) ? keep : c.counts[1]);
+  };
+  const fmt = (a: number, b: number) => `${n(a, 1)} x ${n(b, 1)} in (${n(a * 2.54, 1)} x ${n(b * 2.54, 1)} cm)`;
+
+  const calc = () => {
+    const say = (m: string) => { for (const c of ['csc-fin', 'csc-cut', 'csc-st']) out(c).textContent = ''; out('csc-say').textContent = m; root.querySelector('.csc-tbl tbody')!.innerHTML = ''; copyText = ''; };
+    const w = num(el('w').value), h = num(el('h').value);
+    if (!(Number.isInteger(w) && w > 0 && Number.isInteger(h) && h > 0) || w > 100000 || h > 100000) return say('Type the stitches wide and high as whole numbers more than 0.');
+    const cloth = clothSel.value as Cloth, count = Number(countSel.value);
+    const r = size({ w, h, cloth, count, margin: num(el('m').value), marginUnit: el('mu').value as 'in' | 'cm' });
+    if (!r) return say('Margin: type a number, 0 or more.');
+    out('csc-fin').textContent = `Finished design: ${fmt(r.wIn, r.hIn)}`;
+    out('csc-cut').textContent = `Cut the fabric at least ${fmt(r.cutWIn, r.cutHIn)}`;
+    out('csc-st').textContent = `${n(r.stitches, 0)} stitches, ${n(r.spi, 1)} stitches per inch.`;
+    out('csc-say').textContent = `${n(w, 0)} / ${n(r.spi, 1)} = ${n(r.wIn, 2)} in wide; ${n(h, 0)} / ${n(r.spi, 1)} = ${n(r.hIn, 2)} in high; plus ${n(r.marginIn, 2)} in margin on each side. Round up to the next piece you can buy.`;
+    const tb = root.querySelector('.csc-tbl tbody') as HTMLElement; tb.innerHTML = '';
+    for (const c of CLOTHS.find((x) => x.id === cloth)!.counts) {
+      const rr = size({ w, h, cloth, count: c, margin: 0, marginUnit: 'in' })!;
+      const tr = document.createElement('tr'); if (c === count) tr.className = 'now';
+      for (const t of [`${c} count (${n(rr.spi, 1)} per inch)`, fmt(rr.wIn, rr.hIn)]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+      tb.append(tr);
+    }
+    copyText = `Cross stitch ${w} x ${h} stitches on ${count} count ${cloth === 'aida' ? 'Aida' : cloth === 'even2' ? 'evenweave over 2' : 'evenweave over 1'}: design ${fmt(r.wIn, r.hIn)}; cut fabric ${fmt(r.cutWIn, r.cutHIn)}.`;
+  };
+  clothSel.addEventListener('change', () => { fillCounts(Number(countSel.value)); calc(); });
+  for (const k of ['w', 'h', 'm']) el(k).addEventListener('input', calc);
+  for (const k of ['count', 'mu']) el(k).addEventListener('change', calc);
+  (root.querySelector('.csc-copy') as HTMLElement).addEventListener('click', async () => {
+    const ok = out('csc-ok');
+    if (!copyText) { ok.textContent = 'Nothing to copy yet.'; return; }
+    try { await navigator.clipboard.writeText(copyText); ok.textContent = 'Copied.'; } catch { ok.textContent = 'Could not copy; select the text instead.'; }
+  });
+  (root.querySelector('.csc-reset') as HTMLElement).addEventListener('click', () => {
+    el('w').value = '140'; el('h').value = '180'; clothSel.value = 'aida'; fillCounts(14); el('m').value = '3'; el('mu').value = 'in'; calc();
+  });
+  clothSel.value = 'aida'; fillCounts(14); calc();
+</script>

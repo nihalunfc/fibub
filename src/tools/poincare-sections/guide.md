@@ -12,7 +12,7 @@ order: 3342
 icon: orbit
 works: offline
 updated: 2026-12-07
-related: [chaos-explorer, ode-solver, nbody-simulator, lagrangian-helper, coupled-oscillators]
+related: [chaos-explorer, ode-solver, nbody-simulator, lagrangian-helper, coupled-oscillators, three-body]
 sources:
   - "Hénon, M. and Heiles, C. (1964), The applicability of the third integral of motion: some numerical experiments, Astronomical Journal 69, 73."
   - "Chirikov, B. V. (1979), A universal instability of many-dimensional oscillator systems, Physics Reports 52, 263."

@@ -1,0 +1,168 @@
+---
+// #T1744 BBN network: neutron-proton freeze-out and a small nuclear network for D/H, Yp, 3He and 7Li against baryon density and N_eff.
+// Everything is computed in the page; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const rates = [
+  ['npdg', 'n(p,γ)²H'], ['dpg', '²H(p,γ)³He'], ['ddn', '²H(d,n)³He'], ['ddp', '²H(d,p)³H'], ['tdn', '³H(d,n)⁴He'], ['he3dp', '³He(d,p)⁴He'],
+  ['he3np', '³He(n,p)³H'], ['he3ag', '³He(α,γ)⁷Be'], ['tag', '³H(α,γ)⁷Li'], ['be7np', '⁷Be(n,p)⁷Li'], ['li7pa', '⁷Li(p,α)⁴He'],
+];
+---
+<div class="ax bbn">
+  <div class="ax-card">
+    <h2>Universe and physics</h2>
+    <div class="ax-grid">
+      <label>Preset <select class="bb-pre">
+        <option value="std">Standard BBN (Planck baryon density)</option>
+        <option value="low">Few baryons (η10 = 3)</option>
+        <option value="high">Many baryons (η10 = 10)</option>
+        <option value="neff">One extra neutrino species (N_eff = 4.044)</option>
+        <option value="tau">Longer neutron lifetime (900 s)</option>
+        <option value="dpg">²H(p,γ)³He 5% faster</option>
+        <option value="old">Old textbook: N_eff = 3, τ = 885.7 s</option>
+      </select></label>
+      <label>Baryon-to-photon ratio η10 <input class="bb-eta" inputmode="decimal" /></label>
+      <label>Baryon density Ωb h² <input class="bb-ob" inputmode="decimal" /></label>
+      <label>Neutrino species N_eff <input class="bb-neff" inputmode="decimal" /></label>
+      <label>Neutron lifetime τ_n (s) <input class="bb-taun" inputmode="decimal" /></label>
+    </div>
+    <details style="margin-top:10px"><summary>Multiply individual nuclear rates (what-if)</summary>
+      <div class="ax-grid" style="margin-top:8px">
+        {rates.map(([id, l]) => <label>{l} <input class={`bb-r-${id}`} data-g={id} inputmode="decimal" value="1" /></label>)}
+      </div>
+      <p class="ax-help">A multiplier changes the rate and its reverse together, so the balance between them is kept. Try 0.9 or 1.1 to see which reaction a result depends on.</p>
+    </details>
+    <p class="ax-help">η10 is the number of baryons per photon in units of 10⁻¹⁰ (Planck: about 6.1; η10 = 273.9 Ωb h²). N_eff counts neutrino-like radiation (standard 3.044). The neutron lifetime sets the strength of all the neutron-proton weak rates.</p>
+    <p class="ax-err bb-err" hidden></p>
+  </div>
+
+  <div class="ax-card bb-out">
+    <h2>Result</h2>
+    <dl class="ax-facts bb-facts"></dl>
+    <div class="ax-scroll" style="margin-top:12px"><table class="bb-obs"></table></div>
+    <p class="ax-help bb-obsnote">Observed values are rounded from the papers named in the guide; check the originals before you quote them.</p>
+    <h3>Abundances while the universe cools</h3>
+    <canvas class="ax-fig bb-f1"></canvas>
+    <p class="ax-help">Mass fraction of each nucleus against temperature (T9 = temperature in billions of kelvin; time runs to the right). Neutrons turn into protons until deuterium survives at T9 ≈ 0.9, then nearly all the remaining neutrons end up in helium-4.</p>
+    <h3>Neutron-proton freeze-out</h3>
+    <canvas class="ax-fig bb-f2"></canvas>
+    <p class="ax-help">The ratio n/p follows the equilibrium value exp(−Q/kT) (Q = 1.293 MeV) until the weak reactions become slower than the expansion near T9 ≈ 10, then drifts down slowly as free neutrons decay (880 s lifetime) until deuterium forms.</p>
+    <h3>Abundances against baryon density</h3>
+    <p class="ax-help bb-scanstat"></p>
+    <canvas class="ax-fig bb-f3"></canvas>
+    <p class="ax-help">The classic "Schramm plot": predicted Yp (mass fraction of helium-4), D/H, ³He/H and ⁷Li/H against η10. Points mark the observed values at the Planck baryon density. Deuterium is the best baryometer; lithium-7 is predicted higher than observed (the lithium problem).</p>
+    <h3>Helium against extra radiation</h3>
+    <canvas class="ax-fig bb-f4"></canvas>
+    <p class="ax-help">Yp as N_eff changes at the chosen η10: extra radiation makes the universe expand faster, so weak freeze-out happens earlier and more neutrons (hence helium) survive.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small bb-copy">Copy result</button><button type="button" class="btn secondary small bb-csv">Abundances (CSV)</button><button type="button" class="btn secondary small bb-csv2">η scan (CSV)</button></div>
+    <p class="ax-help">Next steps: <a href="/science/cosmic-recombination/">cosmic recombination</a> comes 380,000 years later; the <a href="/science/cosmology-calculator/">cosmology calculator</a> gives ages and distances; <a href="/science/nuclear-levels/">nuclear levels</a> shows the nuclei involved.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as B from '../../lib/sci/bbn-network';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv, fmtExp } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bbn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => (q<HTMLInputElement>(c)).value;
+  const set = (c: string, v: string) => { q<HTMLInputElement>(c).value = v; };
+  const PRE: Record<string, { eta10?: number; neff?: number; taun?: number; dpg?: number }> = {
+    std: {}, low: { eta10: 3 }, high: { eta10: 10 }, neff: { neff: 4.044 }, tau: { taun: 900 }, dpg: { dpg: 1.05 }, old: { neff: 3, taun: 885.7 },
+  };
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#999999'];
+  let figs: [string, Figure][] = [], report: Section[] = [], copyText = '', tabA = '', tabS = '', token = 0, last: B.BBNResult | null = null;
+  const sciN = (x: number, n = 3) => (Number.isFinite(x) && x !== 0 ? fmtExp(x, n) : '–');
+  const line = (name: string, x: number[], y: number[], i: number, dash?: number[]) => ({ name, x, y: y.map((v) => (v > 0 && Number.isFinite(v) ? v : NaN)), mode: 'line' as const, width: 1.8, color: COL[i % COL.length], dash });
+  function setPreset(id: string) {
+    const p = PRE[id] ?? {}, d = B.STANDARD_BBN;
+    set('.bb-eta', String(p.eta10 ?? d.eta10)); set('.bb-ob', sig(B.obh2FromEta(p.eta10 ?? d.eta10), 4)); set('.bb-neff', String(p.neff ?? d.neff)); set('.bb-taun', String(p.taun ?? d.taun));
+    root.querySelectorAll<HTMLInputElement>('[data-g]').forEach((e) => { e.value = String(e.dataset.g === 'dpg' && p.dpg ? p.dpg : 1); });
+  }
+  const readScale = () => { const s: Record<string, number> = {}; root.querySelectorAll<HTMLInputElement>('[data-g]').forEach((e) => { const v = num(e.value); s[e.dataset.g!] = v; }); return s; };
+
+  function update() {
+    const err = q('.bb-err'); err.hidden = true; token++;
+    const inp: B.BBNInput = { eta10: num(val('.bb-eta')), neff: num(val('.bb-neff')), taun: num(val('.bb-taun')), scale: readScale() };
+    const bad = B.bbnProblem(inp); if (bad) { err.textContent = bad; err.hidden = false; return; }
+    const r = B.runBBN(inp); last = r;
+    const L = r.T9.length - 1, facts: [string, string, string][] = [
+      ['Helium-4, Yp', sig(r.Yp, 4), 'mass fraction of the baryons in ⁴He'],
+      ['Deuterium, D/H', sciN(r.DH, 4), 'number of ²H per hydrogen'],
+      ['Helium-3, ³He/H', sciN(r.He3H, 3), 'including the tritium that later decays to it'],
+      ['Lithium-7, ⁷Li/H', sciN(r.Li7H, 3), `⁷Li ${sciN(r.Li7only, 2)} + ⁷Be ${sciN(r.Be7only, 2)} (⁷Be captures an electron later)`],
+      ['n/p at the start of nucleosynthesis', sig(r.npAtNuc, 4), `at T9 = ${sig(r.T9nuc, 3)}, ${sig(r.tNuc, 3)} s after the Big Bang`],
+    ];
+    const f = q('.bb-facts'); f.innerHTML = ''; facts.forEach(([t, v, s]) => { const e = document.createElement('div'); e.innerHTML = '<dt></dt><dd><small></small></dd>'; e.querySelector('dt')!.textContent = t; e.querySelector('dd')!.prepend(document.createTextNode(v)); e.querySelector('small')!.textContent = s; f.append(e); });
+    // comparison table
+    const ob = q<HTMLTableElement>('.bb-obs'); ob.innerHTML = '<thead><tr><th>Quantity</th><th>This run</th><th>Observed</th><th>Source</th></tr></thead>';
+    const tb = ob.createTBody(), obsRows: string[][] = [
+      ['Yp', sig(r.Yp, 4), '0.245 ± 0.003', 'helium in metal-poor galaxies (Aver et al. 2015; Valerdi et al. 2019)'],
+      ['D/H', sciN(r.DH, 4), '2.527 ± 0.030 × 10⁻⁵', 'quasar absorption (Cooke et al. 2018)'],
+      ['⁷Li/H', sciN(r.Li7H, 3), '≈ 1.6 × 10⁻¹⁰', 'old halo stars, the "Spite plateau" (Sbordone et al. 2010)'],
+    ];
+    obsRows.forEach((row) => { const tr = tb.insertRow(); row.forEach((v) => { tr.insertCell().textContent = v; }); });
+    // figure 1: abundances vs T9 (thinned)
+    const idx = r.T9.map((_, i) => i).filter((i) => i % 4 === 0 || i === L), T9s = idx.map((i) => r.T9[i]);
+    const f1 = chartFigure({ xLog: true, yLog: true, xReverse: true, xLabel: 'temperature T9 (10⁹ K)', yLabel: 'mass fraction X', legend: 'below', series: B.SPECIES.map((_, s) => line(B.SPECIES_LATEX[s], T9s, idx.map((i) => r.X[s][i]), s, s > 3 ? [5, 4] : undefined)), w: 560, h: 340, yMin: 1e-12, yMax: 2, xMin: 0.01, xMax: 30 }, 'Light element mass fractions against temperature');
+    // figure 2: n/p
+    const eq = T9s.map((x) => B.npEquilibrium(x));
+    const f2 = chartFigure({ xLog: true, yLog: true, xReverse: true, xLabel: 'temperature T9 (10⁹ K)', yLabel: 'n/p', legend: 'below', series: [line('network', T9s, idx.map((i) => r.Y[0][i] / r.Y[1][i]), 0), line('equilibrium exp(−Q/kT)', T9s, eq, 1, [5, 4])], w: 560, h: 280, xMin: 0.05, xMax: 30, yMin: 1e-3, yMax: 2 }, 'Neutron to proton ratio against temperature');
+    figs = [['.bb-f1', f1], ['.bb-f2', f2]];
+    // abundance table at the end
+    copyText = [`Big Bang nucleosynthesis: eta10 = ${inp.eta10}, N_eff = ${inp.neff}, tau_n = ${inp.taun} s`, ...facts.map((x) => `${x[0]}: ${x[1]}`)].join('\n');
+    const tab: string[][] = B.SPECIES.map((n, s) => [B.SPECIES_LATEX[s], sciN(r.Y[s][L], 4), sciN(r.X[s][L], 4)]);
+    tabA = csv([['T9', 'time_s', ...B.SPECIES.map((n) => `X_${n}`)], ...idx.filter((_, k) => k % 2 === 0).map((i) => [r.T9[i], r.t[i], ...r.X.map((x) => x[i])])]);
+    report = [{ title: 'Primordial abundances', table: { head: ['Quantity', 'Value', 'Meaning'], rows: facts.map((x) => [x[0], x[1], x[2]]), align: ['l', 'r', 'l'] }, figure: f1 }, { title: 'Final abundances of each nucleus', table: { head: ['Nucleus', 'Per baryon Y', 'Mass fraction X'], rows: tab, align: ['l', 'r', 'r'] }, figure: f2 }];
+    figs.forEach(([k, g]) => paint(q<HTMLCanvasElement>(k), g));
+    scan(inp, token);
+  }
+
+  // scans in the background, one run per timer tick so the page stays responsive
+  function scan(inp: B.BBNInput, tok: number) {
+    const etas = Array.from({ length: 22 }, (_, i) => 1.5 * Math.pow(12 / 1.5, i / 21)), dns = [-1, -0.5, 0, 0.5, 1, 1.5, 2], jobs: (() => void)[] = [];
+    const R1: B.BBNResult[] = [], R2: B.BBNResult[] = [], st = q('.bb-scanstat'); let done = 0; const total = etas.length + dns.length;
+    st.textContent = 'Running the scan over η10 and N_eff: 0%';
+    etas.forEach((e) => jobs.push(() => { R1.push(B.runBBN({ ...inp, eta10: e, n: 2500 })); }));
+    dns.forEach((d) => jobs.push(() => { R2.push(B.runBBN({ ...inp, neff: inp.neff + d, n: 2500 })); }));
+    const step = () => {
+      if (tok !== token) return; const j = jobs.shift();
+      if (!j) { finishScan(R1, etas, R2, dns, inp); st.textContent = ''; return; }
+      j(); done++; st.textContent = `Running the scan over η10 and N_eff: ${Math.round(100 * done / total)}%`; setTimeout(step, 0);
+    };
+    setTimeout(step, 30);
+  }
+  function finishScan(R1: B.BBNResult[], etas: number[], R2: B.BBNResult[], dns: number[], inp: B.BBNInput) {
+    const mk = (n: string, f: (r: B.BBNResult) => number, i: number, dash?: number[]) => line(n, etas, R1.map(f), i, dash);
+    const vline = [{ kind: 'vline' as const, at: inp.eta10, color: '#555555', dash: [4, 3], label: 'this run' }];
+    const obs = (name: string, y: number, e: number, i: number) => ({ name, x: [6.12], y: [y], yErr: [e], mode: 'points' as const, color: COL[i], marker: 'circle' as const, size: 5 });
+    const f3 = chartFigure({ xLog: true, yLog: true, xLabel: 'baryon-to-photon ratio η10', yLabel: 'abundance', legend: 'below', series: [mk('Yp (mass fraction)', (r) => r.Yp, 0), mk('D/H', (r) => r.DH, 1), mk('³He/H', (r) => r.He3H, 2), mk('⁷Li/H', (r) => r.Li7H, 3), obs('observed Yp', 0.245, 0.003, 0), obs('observed D/H', 2.527e-5, 0.03e-5, 1), obs('observed ⁷Li/H', 1.6e-10, 0.3e-10, 3)], w: 560, h: 340, marks: vline, yMin: 1e-11, yMax: 1, xMin: 1.5, xMax: 12 }, 'Primordial abundances against baryon density');
+    const ns = dns.map((d) => inp.neff + d);
+    const f4 = chartFigure({ xLabel: 'N_eff', yLabel: 'Yp', legend: 'below', series: [{ name: 'Yp', x: ns, y: R2.map((r) => r.Yp), mode: 'both' as const, color: COL[0], width: 1.8, marker: 'circle' as const, size: 4 }], w: 560, h: 280, marks: [{ kind: 'vline', at: inp.neff, color: '#555555', dash: [4, 3], label: 'this run' }] }, 'Helium against N_eff');
+    figs = figs.filter(([k]) => k === '.bb-f1' || k === '.bb-f2').concat([['.bb-f3', f3], ['.bb-f4', f4]]); figs.forEach(([k, g]) => paint(q<HTMLCanvasElement>(k), g));
+    tabS = csv([['eta10', 'Yp', 'D_H', 'He3_H', 'Li7_H'], ...etas.map((e, i) => [e, R1[i].Yp, R1[i].DH, R1[i].He3H, R1[i].Li7H])]);
+    report = report.slice(0, 2).concat([{ title: 'Abundances against baryon density', figure: f3 }, { title: 'Helium against N_eff', figure: f4 }]);
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 300); };
+  q('.bb-pre').addEventListener('change', () => { setPreset(val('.bb-pre')); update(); });
+  q('.bb-eta').addEventListener('input', () => { const e = num(val('.bb-eta')); if (e > 0) set('.bb-ob', sig(B.obh2FromEta(e), 4)); });
+  q('.bb-ob').addEventListener('input', () => { const o = num(val('.bb-ob')); if (o > 0) set('.bb-eta', sig(B.etaFromObh2(o), 5)); });
+  root.addEventListener('input', later);
+  q('.bb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.bb-copy').textContent = 'Copied'; } catch { q('.bb-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.bb-copy').textContent = 'Copy result'; }, 1500); });
+  q('.bb-csv').addEventListener('click', () => save(new Blob([tabA], { type: 'text/csv' }), 'bbn-abundances.csv', 'text/csv'));
+  q('.bb-csv2').addEventListener('click', () => { if (tabS) save(new Blob([tabS], { type: 'text/csv' }), 'bbn-eta-scan.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => figs.forEach(([k, g]) => paint(q<HTMLCanvasElement>(k), g)));
+  setPreset('std'); update(); void last;
+  wireDownloads(q('.dl'), () => ({ title: 'BBN network', subtitle: copyText.split('\n')[0] ?? '', file: 'bbn-network', sections: report }));
+</script>
+
+<style is:inline>
+  .bbn h3 { margin: 18px 0 8px; font-size: 15px; }
+  .bbn .bb-out a { color: var(--accent); }
+  .bbn .bb-obs td, .bbn .bb-obs th { text-align: left; padding: 5px 10px 5px 0; vertical-align: top; }
+  .bbn .bb-obs td:last-child { color: var(--muted); font-size: 13px; }
+  .bbn details summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+</style>

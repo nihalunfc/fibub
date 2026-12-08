@@ -12,7 +12,7 @@ order: 3592
 icon: pencil
 works: offline
 updated: 2026-12-07
-related: [drawing-pad, favicon-maker, photo-palette]
+related: [drawing-pad, favicon-maker, photo-palette, cross-stitch-calculator]
 sources:
   - "Preset palettes: Basic 16 is a classic paint-style set; Gameboy uses the four well-known green shades of the original handheld; Pastel and Greys are fibub's own sets (checked 2026-12-07). Drawings are fibub's own."
 flow:
