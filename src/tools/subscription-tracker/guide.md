@@ -12,7 +12,7 @@ order: 3189
 icon: calendar
 works: offline
 updated: 2026-12-05
-related: [bill-calendar, budget-calculator, statement-analyser, savings-goal]
+related: [bill-calendar, budget-calculator, statement-analyser, savings-goal, warranty-tracker]
 sources:
   - "Fibub's own arithmetic: a weekly charge counts as 52 a year, a monthly charge as 12, a yearly charge as 1; a month is a year ÷ 12. Renewal dates roll forward by the billing cycle from the date you enter (a month-end date uses the last day of shorter months)."
 flow:

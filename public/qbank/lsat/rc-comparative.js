@@ -21,7 +21,15 @@ import cr_sentencing_guidelines from './_rc/cr-sentencing-guidelines.js';
 import cr_dictionaries from './_rc/cr-dictionaries.js';
 import cr_jury_size from './_rc/cr-jury-size.js';
 import cr_prescribed_burning from './_rc/cr-prescribed-burning.js';
-const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions, cr_bench_trials, cr_tourism_caps, cr_plea_bargaining, cr_cloud_seeding, cr_noncompete, cr_gene_drives, cr_naming_rights, cr_ruin_reconstruction, cr_sentencing_guidelines, cr_dictionaries, cr_jury_size, cr_prescribed_burning]; // more original passages, one per file in _rc/
+import cr_legal_aid from './_rc/cr-legal-aid.js';
+import cr_assisted_migration from './_rc/cr-assisted-migration.js';
+import cr_apprenticeships from './_rc/cr-apprenticeships.js';
+import cr_living_shorelines from './_rc/cr-living-shorelines.js';
+import cr_product_liability from './_rc/cr-product-liability.js';
+import cr_mass_timber from './_rc/cr-mass-timber.js';
+import cr_expert_witnesses from './_rc/cr-expert-witnesses.js';
+import cr_iron_fertilisation from './_rc/cr-iron-fertilisation.js';
+const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions, cr_bench_trials, cr_tourism_caps, cr_plea_bargaining, cr_cloud_seeding, cr_noncompete, cr_gene_drives, cr_naming_rights, cr_ruin_reconstruction, cr_sentencing_guidelines, cr_dictionaries, cr_jury_size, cr_prescribed_burning, cr_legal_aid, cr_assisted_migration, cr_apprenticeships, cr_living_shorelines, cr_product_liability, cr_mass_timber, cr_expert_witnesses, cr_iron_fertilisation]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

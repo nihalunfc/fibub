@@ -1,0 +1,31 @@
+import { near, eq, ok } from './_h.mjs'; import * as L from '../../src/lib/gaps/pivot-table.ts';
+const T = [['region', 'product', 'units', 'sales'],
+  ['North', 'Pen', '10', '$100'], ['North', 'Book', '5', '$250.50'], ['South', 'Pen', '20', '$200'],
+  ['South', 'Pen', '5', '$50'], ['South', 'Bag', '', '$300'], ['East', 'Pen', 'n/a', '$10']];
+const base = { rows: ['region'], values: [{ col: 'sales', agg: 'sum' }] };
+let p = L.pivot(T, base);
+eq(p.rowKeys, [['East'], ['North'], ['South']], 'rows sorted by label');
+eq(p.rowTotals.map((r) => r[0]), [10, 350.5, 550], 'sum of sales by region');
+near(p.grand[0], 910.5, 1e-9, 'grand total');
+p = L.pivot(T, { ...base, cols: 'product' });
+eq(p.colKeys, ['Bag', 'Book', 'Pen'], 'column keys');
+eq(p.cells[2].map((c) => c[0]), [300, null, 250], 'South by product (null when no rows)');
+near(p.colTotals[2][0], 360, 1e-9, 'Pen column total');
+p = L.pivot(T, { rows: ['region'], values: [{ col: 'units', agg: 'avg' }] });
+near(p.rowTotals[2][0], 12.5, 1e-9, 'average ignores blanks: South (20+5)/2');
+eq(p.rowTotals[0][0], null, 'text-only group has no average'); ok(p.notes.length === 1, 'note about non-numbers');
+near(p.grand[0], 10, 1e-9, 'grand average is of all numbers, not an average of averages');
+p = L.pivot(T, { rows: ['region'], values: [{ col: 'product', agg: 'distinct' }, { col: 'product', agg: 'count' }] });
+eq(p.rowTotals.map((r) => r.join('/')), ['1/1', '2/2', '2/3'], 'distinct and count');
+p = L.pivot(T, { ...base, sort: 'value-desc' }); eq(p.rowKeys[0], ['South'], 'sort by value desc');
+p = L.pivot(T, { ...base, sort: 'value-asc' }); eq(p.rowKeys[0], ['East'], 'sort by value asc');
+p = L.pivot(T, { ...base, filters: [{ col: 'product', values: ['pen'] }] });
+eq([p.used, p.skipped, p.grand[0]], [4, 2, 360], 'filter keeps Pen rows');
+p = L.pivot(T, { ...base, filters: [{ col: 'product', values: ['Pen'], not: true }] }); eq(p.grand[0], 550.5, 'filter is not');
+p = L.pivot(T, { rows: ['region'], values: [{ col: 'sales', agg: 'max' }, { col: 'sales', agg: 'min' }] });
+eq(p.rowTotals[2], [300, 50], 'max and min');
+p = L.pivot(T, base); near(L.share(p, 0, p.rowTotals[2][0]), 550 / 910.5, 1e-9, 'percent of total');
+eq(L.toNum('(1,200.5)'), -1200.5, 'brackets are negative'); eq(L.toNum('abc'), null, 'text is not a number');
+const rows = L.toRows(p); eq(rows[0], ['region', 'Sum of sales'], 'csv header'); eq(rows[rows.length - 1], ['Grand total', '910.5'], 'csv grand total');
+ok(L.rowsToCsv([['a,b', 'c']]) === '"a,b",c', 'csv quoting');
+eq(L.toRows(L.pivot(T, { ...base, cols: 'product' }))[0], ['region', 'Bag', 'Book', 'Pen', 'Total: Sum of sales'], 'header with columns and total');

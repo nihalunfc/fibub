@@ -62,6 +62,10 @@ In the Kronig-Penney model with V₀ = 0.5 eV, wells 0.5 nm and barriers 0.2 nm 
 
 ## FAQ
 
+**How do I get the hopping energy from a published band plot or Fermi velocity?** Read it off one of three places. The band maximum at Γ is 3t, the energy at M is t, and for graphene the Fermi velocity is v = 3td/2ħ, where d is the carbon–carbon distance — so a quoted velocity divides straight back to a hopping. It is worth doing before adopting a published velocity: the usually quoted 10⁶ m/s needs t = 3.09 eV against the textbook 2.7 eV, and measured velocities from suspended graphene imply hoppings above 7 eV, which would make the π bandwidth some 55 eV. Those are renormalised slopes near the Dirac point, not band parameters, and putting one into a tight-binding model stretches every energy it gives.
+
+**For graphene, what does the lattice constant mean?** The carbon–carbon bond length, not the cell edge; the page relabels the field when you choose graphene. The cell edge is √3 times it, so 1.420 Å bonds give 2.4595 Å.
+
 **Why is the density of states per spin?** Each band holds two electrons per cell, one of each spin. Double the numbers for both spins.
 
 **Why does the density of states look slightly jagged?** For the lattice models it is counted from a grid of k-points (20,000 in 1D, 300 × 300 in 2D). Where an exact formula exists, it is drawn dashed on top so you can compare.

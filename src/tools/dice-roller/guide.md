@@ -12,7 +12,7 @@ order: 3275
 icon: target
 works: offline
 updated: 2026-12-05
-related: [random-number-generator, group-maker, classroom-timer]
+related: [random-number-generator, group-maker, classroom-timer, bowling-score, darts-scorer]
 sources:
   - "Each face is chosen with the browser's secure random generator, so every face is equally likely. Dice notation (NdS+M) is the standard way tabletop games write rolls."
 flow:

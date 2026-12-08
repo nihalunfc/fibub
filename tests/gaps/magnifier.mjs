@@ -1,0 +1,12 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/magnifier.ts';
+eq(L.zoomCaps({ zoom: { min: 1, max: 5, step: 0.1 } }), { min: 1, max: 5, step: 0.1, hardware: true }, 'hardware zoom caps');
+eq(L.zoomCaps(null), { min: 1, max: 8, step: 0.1, hardware: false }, 'digital fallback');
+eq(L.zoomCaps({}).hardware, false, 'no zoom cap');
+const c = L.zoomCaps(null); eq(L.clampZoom(20, c), 8, 'clamp high'); eq(L.clampZoom(0.2, c), 1, 'clamp low'); eq(L.clampZoom(NaN, c), 1, 'NaN');
+const r = L.cropRect(1280, 720, 2); eq([r.sx, r.sy, r.sw, r.sh], [320, 180, 640, 360], 'crop 2x centred');
+eq(L.cropRect(1280, 720, 0.5).sw, 1280, 'no zoom below 1');
+eq(L.cssFilter({ contrast: false, invert: false, gray: false }), 'none', 'no filter'); eq(L.cssFilter({ contrast: true, invert: true, gray: true }), 'grayscale(1) contrast(1.8) invert(1)', 'all filters');
+const p = [255, 0, 0, 255, 100, 100, 100, 255]; L.applyLook(p, { contrast: false, invert: true, gray: false }); eq(p, [0, 255, 255, 255, 155, 155, 155, 255], 'invert');
+const g = [255, 0, 0, 255]; L.applyLook(g, { contrast: false, invert: false, gray: true }); eq(g.slice(0, 3), [76, 76, 76], 'gray of red');
+const k = [128, 140, 100, 255]; L.applyLook(k, { contrast: true, invert: false, gray: false }); eq(k.slice(0, 3), [128, 150, 78], 'contrast');

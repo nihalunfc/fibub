@@ -1,0 +1,12 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/zip-maker.ts';
+eq(L.cleanZipPath('../a\\b//./c.txt'), 'a/b/c.txt', 'path cleaned of .. and backslashes');
+eq(L.uniquePaths(['a/x.txt', 'a/X.txt', 'a/x.txt']), ['a/x.txt', 'a/X (2).txt', 'a/x (3).txt'], 'duplicate paths get numbers');
+eq(L.formatSize(512), '512 B', 'bytes');
+eq(L.formatSize(1536), '1.50 KB', 'KB');
+eq(L.formatSize(5 * 1048576), '5.00 MB', 'MB');
+eq(L.levelFor('store'), 0, 'store level');
+eq(L.levelFor('best'), 9, 'best level');
+eq(L.levelFor('normal'), 6, 'normal level');
+near(L.savedPercent(1000, 250), 75, 1e-9, 'saved percent');
+eq(L.savedPercent(100, 120), 0, 'never negative');

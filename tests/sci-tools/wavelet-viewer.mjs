@@ -24,4 +24,38 @@ export default async (check) => {
   // Orthogonal wavelets with periodization keep the energy (Parseval).
   { const xs = x.slice(0, 256), cs = wavedec(xs, DWT_FILTERS.db4.lo, 5, 'periodization'), e = (a) => a.reduce((s, v) => s + v * v, 0);
     check('wavelet: periodization keeps the energy (db4, 5 levels)', close(cs.reduce((s, c) => s + e(c), 0), e(xs), 1e-12)); }
+
+  // --- New with the article on wavelet harmonic analysis of a switching transient
+  // (/blog/discoveries/wavelet-energy-thd-rl-transient-record-length-sets-the-reference/).
+  // Osipov, Gorunov, Bubenchikov and Katerov (2016), MATEC Web of Conf. 70: 10009,
+  // doi:10.1051/matecconf/20167010009 (CC BY 4.0). Their circuit: R = 6.35 ohm, L = 0.127 H,
+  // sqrt(2) x 220 sin(2 pi 50 t + 30 deg), closed at t = 0 with no current. Current normalised by the
+  // steady-state amplitude, sampled at 600 Hz over two cycles (24 samples), three levels, periodic edges.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol;
+    const R = 6.35, L = 0.127, f0 = 50, w = 2 * Math.PI * f0, Vm = Math.SQRT2 * 220, phi = Math.PI / 6;
+    const Zm = Math.hypot(R, w * L), th = Math.atan2(w * L, R), Im = Vm / Zm, tau = L / R;
+    const A0 = -Im * Math.sin(phi - th);
+    const inorm = (t) => (Im * Math.sin(w * t + phi - th) + A0 * Math.exp(-t / tau)) / Im;
+    check('wavelet: RL transient offset is 0.7767 of the fundamental amplitude', abs(A0 / Im, 0.7767, 5e-5) && abs(tau * f0, 1, 1e-12));
+    const en = (a) => a.reduce((s, v) => s + v * v, 0);
+    const N = 24, xs2 = []; for (let k = 0; k < N; k++) xs2.push(inorm(k / 600));
+    const want = { haar: [0.7380, 0.3811, 0.5164], db2: [0.7584, 0.3387, 0.4466], db4: [0.8018, 0.2169, 0.2705] };
+    for (const [key, [f1, fh, thd]] of Object.entries(want)) {
+      const cs = wavedec(xs2, DWT_FILTERS[key].lo, 3, 'periodization');
+      const fund = Math.sqrt((en(cs[0]) + en(cs[1])) / N), harm = Math.sqrt((en(cs[2]) + en(cs[3])) / N);
+      const tot = Math.sqrt(cs.reduce((s, c) => s + en(c), 0) / N);
+      check(`wavelet: ${key} splits the RL transient into ${f1} and ${fh} (THD ${thd})`,
+        abs(fund, f1, 5e-5) && abs(harm, fh, 5e-5) && abs(harm / fund, thd, 5e-5) && abs(tot, 0.83061, 5e-5));
+    }
+    // The deepest level the tool offers for this record, and the symmetric-mode energy inflation that makes
+    // a level-energy THD meaningless on a short record (db4 holds nearly twice the signal's energy).
+    check('wavelet: 24 samples allow four Haar levels', maxLevel(N, 2) === 4);
+    { const cs = wavedec(xs2, DWT_FILTERS.db4.lo, 3, 'symmetric');
+      check('wavelet: symmetric edges inflate the summed level energy to 1.61382 rms', abs(Math.sqrt(cs.reduce((s, c) => s + en(c), 0) / N), 1.61382, 5e-5)); }
+    // The record length behind the paper's printed total of 0.8276: 2.0752 cycles.
+    const rms = (c) => { const M = 200000, W = c / f0; let s = 0; for (let k = 0; k < M; k++) { const v = inorm(((k + 0.5) * W) / M); s += v * v; } return Math.sqrt(s / M); };
+    let lo2 = 1, hi2 = 6; for (let k = 0; k < 60; k++) { const m = (lo2 + hi2) / 2; rms(m) > 0.8276 ? (lo2 = m) : (hi2 = m); }
+    check('wavelet: the paper total 0.8276 implies a 2.0752-cycle record', abs((lo2 + hi2) / 2, 2.0752, 5e-4));
+  }
 };

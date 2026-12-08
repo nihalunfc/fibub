@@ -1,0 +1,101 @@
+---
+// #T1511 Calories burned
+import '../../styles/astro.css';
+import { ACTIVITIES } from '../../lib/gaps/calories-burned';
+const groups = [...new Set(ACTIVITIES.map((a) => a.group))];
+---
+<div class="tool-ui ax cb">
+  <div class="ax-card">
+    <h2>1. About you</h2>
+    <div class="ax-grid">
+      <label>Body weight <input class="cb-w" type="number" inputmode="decimal" min="20" max="400" step="any" value="70" /></label>
+      <label>Unit <select class="cb-u"><option value="kg">kilograms (kg)</option><option value="lb">pounds (lb)</option></select></label>
+    </div>
+    <p class="ax-help">Heavier bodies burn more for the same activity. This is only used on this page.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. What you did</h2>
+    <div class="cb-list"></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small cb-add">Add another activity</button></div>
+    <p class="ax-help">Each activity has a MET value: how many times more energy it uses than sitting still. Pick the closest match.</p>
+  </div>
+
+  <div class="ax-card" aria-live="polite">
+    <h2>3. Calories burned</h2>
+    <p class="ax-big cb-total"></p>
+    <dl class="ax-facts cb-facts"></dl>
+    <div class="ax-scroll" style="margin-top:10px"><table class="cb-table"></table></div>
+    <p class="ax-help"><b>Gross</b> calories are everything your body burns during the activity, including what it would burn anyway at rest. <b>Net</b> calories are only the extra, above resting (MET minus 1). Fitness trackers and the label on gym machines usually show gross; weight plans are best judged on net.</p>
+    <p class="ax-err cb-err" hidden></p>
+  </div>
+
+  <p class="ax-help">MET values are typical figures from the Compendium of Physical Activities (Herrmann SD et al., 2024 Adult Compendium, compendiumofphysicalactivities.com), rounded and typed in by fibub, so treat them as typical. Real burn varies with fitness, technique, terrain and body make-up, often by 20 percent or more. Check the official source for exact codes. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cb [hidden] { display: none; }
+  .cb .cb-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .cb .cb-item:first-child { border-top: 0; padding-top: 0; }
+  .cb .cb-line { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px; align-items: end; }
+  .cb .cb-line button { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 40px; }
+  @media (max-width: 420px) { .cb .cb-line { grid-template-columns: minmax(0, 1fr) auto; } .cb .cb-line label:first-child { grid-column: 1 / -1; } }
+  .cb td.r, .cb th.r { text-align: right; }
+</style>
+
+<script>
+  import { ACTIVITIES, gross, net, lbToKg } from '../../lib/gaps/calories-burned';
+  const root = document.querySelector('.cb') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector(c) as T;
+  const mk = (tag: string, text = '') => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+  const byId = new Map(ACTIVITIES.map((a) => [a.id, a]));
+  const groups = [...new Set(ACTIVITIES.map((a) => a.group))];
+  const DEFAULT = ACTIVITIES.find((a) => a.name.startsWith('Running, 5 mph'))!.id;
+  const nf = (n: number) => Math.round(n).toLocaleString('en');
+
+  const addItem = (id = DEFAULT, minutes = 30) => {
+    const row = mk('div'); row.className = 'cb-item';
+    const line = mk('div'); line.className = 'cb-line';
+    const l1 = mk('label', 'Activity'); const s = mk('select') as HTMLSelectElement; s.className = 'cb-act';
+    for (const gname of groups) {
+      const og = mk('optgroup') as HTMLOptGroupElement; og.label = gname;
+      for (const a of ACTIVITIES.filter((x) => x.group === gname)) { const o = mk('option', a.name) as HTMLOptionElement; o.value = a.id; og.append(o); }
+      s.append(og);
+    }
+    s.value = id; l1.append(s);
+    const l2 = mk('label', 'Minutes'); const m = mk('input') as HTMLInputElement; m.className = 'cb-min'; m.type = 'number'; m.min = '0'; m.max = '1440'; m.step = 'any'; m.inputMode = 'decimal'; m.value = String(minutes); l2.append(m);
+    const rm = mk('button', 'Remove') as HTMLButtonElement; rm.type = 'button'; rm.setAttribute('aria-label', 'Remove this activity');
+    rm.addEventListener('click', () => { row.remove(); update(); });
+    line.append(l1, l2, rm); row.append(line); q('.cb-list').append(row);
+    s.addEventListener('change', update); m.addEventListener('input', update);
+  };
+
+  const update = () => {
+    const wv = Number(q<HTMLInputElement>('.cb-w').value), lb = q<HTMLSelectElement>('.cb-u').value === 'lb';
+    const kg = lb ? lbToKg(wv) : wv, err = q('.cb-err');
+    const bad = !(kg >= 20 && kg <= 400);
+    err.textContent = bad ? 'Enter a body weight between 20 and 400 kg (44 to 880 lb).' : ''; err.hidden = !bad;
+    const tb = q<HTMLTableElement>('.cb-table'); tb.innerHTML = '';
+    const head = tb.createTHead().insertRow();
+    ['Activity', 'MET', 'Minutes', 'Gross kcal', 'Net kcal'].forEach((h, i) => { const th = mk('th', h); if (i) th.className = 'r'; head.append(th); });
+    const body = tb.createTBody();
+    let G = 0, N = 0, M = 0;
+    q('.cb-list').querySelectorAll('.cb-item').forEach((it) => {
+      const a = byId.get((it.querySelector('.cb-act') as HTMLSelectElement).value)!, min = Number((it.querySelector('.cb-min') as HTMLInputElement).value);
+      if (!a || !(min > 0) || bad) return;
+      const g = gross(a.met, kg, min), n = net(a.met, kg, min); G += g; N += n; M += min;
+      const tr = body.insertRow(); [a.name, String(a.met), String(+min.toFixed(1)), nf(g), nf(n)].forEach((t, i) => { const td = tr.insertCell(); td.textContent = t; if (i) td.className = 'r'; });
+    });
+    q('.cb-total').textContent = bad || !M ? 'Enter your weight and minutes' : `${nf(G)} kcal burned (gross)`;
+    const facts = q('.cb-facts'); facts.innerHTML = '';
+    const f = (k: string, v: string, sub = '') => { const d = mk('div'), dd = mk('dd', v); if (sub) dd.append(mk('small', sub)); d.append(mk('dt', k), dd); facts.append(d); };
+    f('Gross calories', bad || !M ? '-' : nf(G) + ' kcal', 'includes resting'); f('Net calories', bad || !M ? '-' : nf(N) + ' kcal', 'extra above resting'); f('Time', M ? Math.round(M) + ' min' : '-');
+    if (!M || bad) tb.innerHTML = '';
+  };
+  q('.cb-w').addEventListener('input', update); q('.cb-u').addEventListener('change', (e) => {
+    const w = q<HTMLInputElement>('.cb-w'), v = Number(w.value); if (v > 0) w.value = String(+((e.target as HTMLSelectElement).value === 'lb' ? v / 0.45359237 : v * 0.45359237).toFixed(1));
+    update();
+  });
+  q('.cb-add').addEventListener('click', () => { addItem(ACTIVITIES.find((a) => a.name.startsWith('Walking, brisk'))!.id, 30); update(); });
+  addItem(); update();
+</script>

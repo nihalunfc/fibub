@@ -10,7 +10,7 @@ const rel = (a, b, tol) => Math.abs(a / b - 1) <= tol;
 // Exact two-layer image series (k = (ρ2 − ρ1)/(ρ2 + ρ1), top thickness h).
 const img = (s, r1, k, h, kind) => { let t = 1; for (let n = 1; n < 5000; n++) { const kn = k ** n; if (Math.abs(kn) < 1e-16) break; t += 2 * kn * (kind === 'J0' ? s / Math.hypot(s, 2 * n * h) : s ** 3 / Math.hypot(s, 2 * n * h) ** 3); } return r1 * t; };
 
-export default async (check) => {
+export default async (check, h) => {
   const S = EXP.S, m3 = { rho: [120, 25, 400], h: [3, 12] }, m4 = { rho: [40, 300, 8, 1500], h: [1.5, 6, 20] };
   for (const [nm, m] of [['m3', m3], ['m4', m4]]) {
     check(`ves: ${nm} ideal Schlumberger matches SciPy j1 integration (1e-6)`, S.every((s, i) => rel(schlumbergerIdeal(s, m), EXP[nm + '_schl'][i], 1e-6)));
@@ -49,5 +49,34 @@ export default async (check) => {
     const mn = (s) => (s <= 15 ? 0.5 : s <= 100 ? 5 : 20);
     const worstAq = Math.max(...ab.map((s) => Math.abs(schlumberger(s, mn(s), noAq) / schlumberger(s, mn(s), sec) - 1)));
     check(`ves: deleting that aquifer changes no reading to 200 m by more than 3.6 % (worst ${(worstAq * 100).toFixed(2)} %)`, worstAq < 0.036 && worstAq > 0.03);
+  }
+  // Blog article "Two resistivity arrays at one tube well give models eight times apart" (Zainal Abidin et al. 2017,
+  // MATEC Web of Conf. 103: 07002). The paper prints a resistivity-depth column from a Wenner and from a pole-dipole
+  // section at the same point; read as layered earths they predict Wenner readings a factor of eight apart.
+  {
+    const WEN = [[0.75, 6.285], [2.25, 6.285], [3.825, 6.466], [5.557, 8.309], [7.463, 9.103], [9.56, 10.077],
+      [11.866, 14.115], [14.402, 28.958], [17.192, 56.416], [20.261, 87.305], [23.638, 108.04], [27.351, 117.92],
+      [31.437, 121.72], [40.873, 124.58], [46.311, 309.84]];
+    const PD = [[0.75, 63.354], [2.25, 38.039], [3.825, 32.758], [5.557, 31.728], [7.463, 6.683], [9.56, 1.838],
+      [11.866, 1.838], [14.402, 19.362], [17.192, 108.73], [20.261, 187.8], [23.638, 204.11], [27.351, 205.47],
+      [31.437, 206.34], [35.93, 207.03], [40.873, 207.64], [46.311, 208.16], [58.871, 209.03], [66.108, 209.37]];
+    const tops = (T) => ({ rho: T.map((r) => r[1]), h: T.slice(1).map((r, i) => r[0] - (i ? T[i][0] : 0)) });
+    const w = tops(WEN), p = tops(PD);
+    const AS = Array.from({ length: 20 }, (_, i) => 3 * (i + 1)); // the longest Wenner spacing a 180 m line allows is 60 m
+    // A uniform half-space of the top value would read exactly that value, which is what makes the first spacing a
+    // fair comparison: at a = 3 m both models are still close to their own surface layer.
+    h.near('ves: tube well, Wenner column reads 6.44 ohm.m at a = 3 m', wenner(3, w), 6.44, 5e-3);
+    h.near('ves: tube well, Wenner column reads 36.03 ohm.m at a = 60 m', wenner(60, w), 36.03, 5e-3);
+    h.near('ves: tube well, pole-dipole column reads 51.98 ohm.m at a = 3 m', wenner(3, p), 51.98, 5e-3);
+    check('ves: tube well, the two columns predict Wenner readings 8x apart at 3 m and cross over by 30 m',
+      wenner(3, p) / wenner(3, w) > 8 && wenner(30, p) / wenner(30, w) < 0.65);
+    const data = AS.map((a) => ({ s: a, rhoa: wenner(a, w) }));
+    const f3 = invert('wenner', data, startModel(data, 3));
+    check('ves: tube well, three layers fit the 15-row column below 0.2 % with its base at 17 to 20 m',
+      f3.rms < 0.002 && f3.model.h.reduce((s, v) => s + v, 0) > 17 && f3.model.h.reduce((s, v) => s + v, 0) < 20);
+    // Swapping the unconstrained deepest block for the one above it moves no reading by more than 8 %.
+    const w2 = tops(WEN.map((r) => (r[0] === 46.311 ? [r[0], 124.58] : r)));
+    check('ves: tube well, the deepest printed block changes no Wenner reading to 60 m by more than 8 %',
+      AS.every((a) => Math.abs(wenner(a, w2) / wenner(a, w) - 1) < 0.08) && Math.abs(wenner(60, w2) / wenner(60, w) - 1) > 0.07);
   }
 };

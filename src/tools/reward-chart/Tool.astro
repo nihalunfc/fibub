@@ -1,0 +1,164 @@
+---
+// #T1552 Reward chart
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui rc">
+  <section class="panel">
+    <div class="rc-grid">
+      <label>Child's name (optional)<input class="rc-name" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Maya" /></label>
+      <label>Chart length
+        <select class="rc-len">
+          <option value="week">One week (Mon to Sun)</option>
+          <option value="school">School days (Mon to Fri)</option>
+          <option value="14">14 days</option>
+          <option value="30">30 days</option>
+        </select>
+      </label>
+      <label>Stars needed for the reward<input class="rc-goal" type="number" inputmode="numeric" min="1" max="500" value="15" /></label>
+      <label>The reward<input class="rc-reward" type="text" maxlength="60" autocomplete="off" value="Trip to the park" /></label>
+    </div>
+    <h2>Tasks</h2>
+    <div class="rc-tasks"></div>
+    <div class="rc-row"><button type="button" class="rc-add">Add a task</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>Tap a box to give a star</h2>
+    <div class="rc-scroll"><table class="rc-tbl"><thead class="rc-head"></thead><tbody class="rc-body"></tbody></table></div>
+    <div class="rc-bar" role="progressbar" aria-label="Progress to the reward" aria-valuemin="0" aria-valuemax="100"><i class="rc-fill"></i></div>
+    <p class="rc-say" aria-live="polite"></p>
+    <div class="rc-row">
+      <button type="button" class="rc-new">Start a new chart</button>
+      <button type="button" class="rc-copy">Copy summary</button>
+    </div>
+    <label class="rc-chk"><input class="rc-blank" type="checkbox" /> Make the download a blank chart (no stars, to colour in by hand)</label>
+    <Downloads label="Print or save" class="rc-dl" />
+  </section>
+
+  <section class="panel">
+    <label class="rc-chk"><input class="rc-remember" type="checkbox" /> Remember this chart on this device</label>
+    <p class="rc-fine"><span class="rc-saved">Not saved.</span> Off by default. When ticked, the tasks and stars are kept in this browser only and never leave your device. Nothing is sent anywhere.</p>
+    <button type="button" class="rc-clear">Clear saved chart</button>
+  </section>
+</div>
+
+<style is:inline>
+  .rc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rc .panel { padding: 16px; }
+  .rc h2 { font-size: 18px; margin: 14px 0 8px; }
+  .rc h2:first-child { margin-top: 0; }
+  .rc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+  .rc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rc label.rc-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); margin-top: 12px; }
+  .rc input:not([type=checkbox]), .rc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rc input:focus, .rc select:focus { border-color: var(--accent); outline: none; }
+  .rc button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rc-task { display: flex; gap: 8px; margin-bottom: 8px; }
+  .rc-task input { flex: 1; }
+  .rc-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .rc .rc-add, .rc .rc-copy { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .rc-scroll { overflow-x: auto; }
+  .rc-tbl { border-collapse: collapse; width: 100%; }
+  .rc-tbl th, .rc-tbl td { border: 1px solid var(--line); padding: 2px; text-align: center; font-size: 13px; }
+  .rc-tbl th:first-child, .rc-tbl td:first-child { text-align: left; padding: 6px 8px; min-width: 96px; max-width: 160px; overflow-wrap: anywhere; font-size: 14px; }
+  .rc-tbl button.rc-cell { width: 100%; min-width: 44px; height: 48px; border: 0; background: transparent; font-size: 26px; line-height: 1; color: var(--accent); padding: 0; }
+  .rc-tbl button.rc-cell[aria-pressed=false] { color: transparent; }
+  .rc-tbl button.rc-cell[aria-pressed=false]::after { content: '\2606'; color: var(--line); }
+  .rc-tbl button.rc-cell[aria-pressed=true]::after { content: '\2605'; }
+  .rc-tbl button.rc-cell:focus-visible { outline: 2px solid var(--accent); }
+  .rc-bar { height: 14px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-top: 14px; }
+  .rc-fill { display: block; height: 100%; width: 0; background: var(--accent); }
+  .rc-say { margin: 10px 0 0; font-size: 16px; }
+  .rc-say.done { color: var(--good, #1a7f37); font-weight: 700; }
+  .rc-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+</style>
+
+<script>
+  import { wireDownloads, fileSafe } from '../../lib/report';
+  const root = document.querySelector('.rc') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KEY = 'fibub-reward-chart-v1';
+  const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  type St = { name: string; len: string; goal: number; reward: string; tasks: string[]; marks: boolean[][] };
+  const fresh = (): St => ({ name: '', len: 'week', goal: 15, reward: 'Trip to the park', tasks: ['Brush teeth', 'Tidy toys', 'Eat vegetables'], marks: [] });
+  let S = fresh();
+  const days = () => (S.len === 'week' ? WEEK : S.len === 'school' ? WEEK.slice(0, 5) : Array.from({ length: S.len === '30' ? 30 : 14 }, (_, i) => String(i + 1)));
+  const fit = () => { const n = days().length; S.marks = S.tasks.map((_, i) => Array.from({ length: n }, (__, d) => !!S.marks[i]?.[d])); };
+  const total = () => S.marks.reduce((a, r) => a + r.filter(Boolean).length, 0);
+  const goalOk = () => { const g = Math.floor(Number(S.goal)); return g >= 1 && g <= 500 ? g : 0; };
+  const remember = q<HTMLInputElement>('.rc-remember');
+  const store = () => { if (!remember.checked) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  const drawTasks = () => {
+    const box = q('.rc-tasks'); box.innerHTML = '';
+    S.tasks.forEach((t, i) => {
+      const r = document.createElement('div'); r.className = 'rc-task';
+      r.innerHTML = `<input type="text" maxlength="50" autocomplete="off" aria-label="Task ${i + 1}" value="${esc(t)}" /><button type="button" aria-label="Remove task ${i + 1}">Remove</button>`;
+      r.querySelector('input')!.addEventListener('input', (e) => { S.tasks[i] = (e.target as HTMLInputElement).value; drawGrid(); });
+      r.querySelector('button')!.addEventListener('click', () => { S.tasks.splice(i, 1); S.marks.splice(i, 1); drawTasks(); drawGrid(); });
+      box.append(r);
+    });
+  };
+  const drawGrid = () => {
+    fit();
+    const ds = days();
+    q('.rc-head').innerHTML = `<tr><th scope="col">Task</th>${ds.map((d) => `<th scope="col">${d}</th>`).join('')}</tr>`;
+    q('.rc-body').innerHTML = S.tasks.map((t, i) => `<tr><th scope="row">${esc(t.trim() || 'Task ' + (i + 1))}</th>${ds.map((d, j) => `<td><button type="button" class="rc-cell" data-i="${i}" data-j="${j}" aria-pressed="${S.marks[i][j]}" aria-label="${esc(t.trim() || 'Task ' + (i + 1))}, ${d}"></button></td>`).join('')}</tr>`).join('');
+    summary();
+  };
+  const summary = () => {
+    const n = total(), g = goalOk(), say = q('.rc-say'), fill = q('.rc-fill');
+    const cells = S.tasks.length * days().length;
+    if (!S.tasks.length) { say.className = 'rc-say'; say.textContent = 'Add a task to start the chart.'; fill.style.width = '0'; }
+    else if (!g) { say.className = 'rc-say'; say.textContent = `${n} star${n === 1 ? '' : 's'} so far. Type a number of stars from 1 to 500 for the goal.`; fill.style.width = '0'; }
+    else {
+      const pct = Math.min(100, Math.round((n / g) * 100)), rw = S.reward.trim();
+      fill.style.width = pct + '%'; q('.rc-bar').setAttribute('aria-valuenow', String(pct));
+      say.className = 'rc-say' + (n >= g ? ' done' : '');
+      say.textContent = n >= g ? `${n} of ${g} stars: goal reached!${rw ? ' Time for: ' + rw + '.' : ''}` : `${n} of ${g} stars (${pct}%). ${g - n} more to go${rw ? ' for: ' + rw : ''}.`;
+      if (g > cells) say.textContent += ` Note: this chart only has ${cells} boxes, so the goal cannot be reached. Lower the goal or add tasks or days.`;
+    }
+    store();
+  };
+  const report = () => {
+    const blank = q<HTMLInputElement>('.rc-blank').checked, ds = days(), g = goalOk(), n = total();
+    return {
+      title: (S.name.trim() ? S.name.trim() + "'s reward chart" : 'Reward chart'), file: fileSafe('reward-chart' + (S.name.trim() ? '-' + S.name.trim() : '')),
+      subtitle: 'Colour or tick a box each time a task is done.',
+      sections: [
+        { title: 'Goal', facts: [['Reward', S.reward.trim() || '-'], ['Stars needed', g ? String(g) : '-'], ...(blank ? [] : [['Stars so far', String(n)] as [string, string]])] },
+        { title: 'This chart', table: { head: ['Task', ...ds], rows: S.tasks.map((t, i) => [t.trim() || 'Task ' + (i + 1), ...ds.map((_, j) => (!blank && S.marks[i]?.[j] ? '*' : ''))]) }, note: 'A * is a star earned.' },
+      ],
+    };
+  };
+  wireDownloads(q('.rc-dl'), report);
+
+  q('.rc-body').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.rc-cell'); if (!b) return;
+    const i = +b.dataset.i!, j = +b.dataset.j!; S.marks[i][j] = !S.marks[i][j];
+    b.setAttribute('aria-pressed', String(S.marks[i][j])); summary();
+  });
+  q<HTMLInputElement>('.rc-name').addEventListener('input', (e) => { S.name = (e.target as HTMLInputElement).value; store(); });
+  q<HTMLInputElement>('.rc-reward').addEventListener('input', (e) => { S.reward = (e.target as HTMLInputElement).value; summary(); });
+  q<HTMLInputElement>('.rc-goal').addEventListener('input', (e) => { S.goal = Number((e.target as HTMLInputElement).value); summary(); });
+  q<HTMLSelectElement>('.rc-len').addEventListener('change', (e) => { S.len = (e.target as HTMLSelectElement).value; drawGrid(); });
+  q('.rc-add').addEventListener('click', () => { S.tasks.push(''); S.marks.push([]); drawTasks(); drawGrid(); (q('.rc-task:last-child input') as HTMLInputElement).focus(); });
+  q('.rc-new').addEventListener('click', () => { S.marks = S.tasks.map(() => []); drawGrid(); });
+  q('.rc-copy').addEventListener('click', async () => { const t = q('.rc-say').textContent || ''; try { await navigator.clipboard.writeText((S.name.trim() ? S.name.trim() + ': ' : '') + t); q('.rc-copy').textContent = 'Copied'; setTimeout(() => (q('.rc-copy').textContent = 'Copy summary'), 1500); } catch {} });
+  remember.addEventListener('change', () => {
+    if (remember.checked) { store(); q('.rc-saved').textContent = 'Saved in this browser only.'; }
+    else { try { localStorage.removeItem(KEY); } catch {} q('.rc-saved').textContent = 'Not saved.'; }
+  });
+  q('.rc-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} remember.checked = false; q('.rc-saved').textContent = 'Saved chart deleted from this browser.'; });
+
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && Array.isArray(s.tasks) && Array.isArray(s.marks)) {
+      S = { name: String(s.name ?? '').slice(0, 40), len: ['week', 'school', '14', '30'].includes(s.len) ? s.len : 'week', goal: Number(s.goal) || 15, reward: String(s.reward ?? '').slice(0, 60), tasks: s.tasks.slice(0, 40).map((t: unknown) => String(t).slice(0, 50)), marks: s.marks };
+      remember.checked = true; q('.rc-saved').textContent = 'Saved in this browser only.';
+    }
+  } catch {}
+  q<HTMLInputElement>('.rc-name').value = S.name; q<HTMLSelectElement>('.rc-len').value = S.len; q<HTMLInputElement>('.rc-goal').value = String(S.goal); q<HTMLInputElement>('.rc-reward').value = S.reward;
+  drawTasks(); drawGrid();
+</script>
