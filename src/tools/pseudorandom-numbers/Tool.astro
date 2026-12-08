@@ -1,0 +1,251 @@
+---
+// #T2052 Pseudorandom numbers: how computers fake randomness, and the tests that catch the fakes.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax pn">
+  <div class="ax-card">
+    <label>Ready-made example <select class="pn-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help pn-why"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Generator <select class="pn-kind" aria-label="Generator">
+        <option value="middle">Middle-square (von Neumann)</option><option value="lcg">LCG: type your own a, c, m</option><option value="randu">RANDU (65539, 0, 2^31)</option><option value="minstd">MINSTD (16807, 0, 2^31 − 1)</option><option value="xorshift">xorshift32 (Marsaglia)</option><option value="pcg">PCG32 (O'Neill)</option></select></label>
+      <label>Seed <input class="pn-seed" type="text" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="ax-grid pn-p" data-k="middle"><label>Digits <select class="pn-dig"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></label></div>
+    <div class="ax-grid pn-p" data-k="lcg" hidden><label>a (multiplier) <input class="pn-a" type="text" inputmode="numeric" value="1664525" /></label><label>c (increment) <input class="pn-c" type="text" inputmode="numeric" value="1013904223" /></label><label>m (modulus) <input class="pn-m" type="text" inputmode="numeric" value="4294967296" /></label></div>
+    <div class="ax-grid pn-p" data-k="pcg" hidden><label>Stream number <input class="pn-seq" type="text" inputmode="numeric" value="54" /></label></div>
+    <p class="ax-help pn-note"></p>
+    <div class="ax-grid">
+      <label>Numbers to test <select class="pn-n"><option value="1000">1,000</option><option value="10000" selected>10,000</option><option value="100000">100,000</option></select></label>
+      <label>Which bits to test <select class="pn-bits"><option value="0">All of the number (x ÷ m)</option><option value="4">Only the lowest 4 bits</option><option value="1">Only the lowest bit</option></select></label>
+    </div>
+    <p class="ax-err pn-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The numbers and the seed</h2>
+    <p class="pn-first" aria-live="polite"></p>
+    <p class="ax-help">A pseudorandom generator is a formula: the same seed always gives the same list. That is useful for tests and simulations that must be repeatable, and a risk for anything that must be secret.</p>
+    <div class="ax-row pn-btns"><button type="button" class="btn small pn-clock">New seed from the clock</button></div>
+    <p class="pn-repro" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Period and cycles</h2>
+    <p class="ax-help">Every generator has a finite number of states, so it must repeat. The period is how many numbers come out before it does.</p>
+    <p class="pn-hd" aria-live="polite"></p>
+    <dl class="ax-facts pn-pfacts"></dl>
+    <div class="ax-row pn-btns"><button type="button" class="btn small pn-find">Find the period</button><button type="button" class="btn secondary small pn-all" hidden>Try every seed</button></div>
+    <p class="pn-allres" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Statistical tests</h2>
+    <p class="ax-help">Each test asks how likely a truly random list would look at least this lopsided: the p-value. About 1 in 1,000 genuine lists gets p below 0.001, so below that we say the generator fails. A good generator's p-values wander between 0 and 1; p near 1 means suspiciously perfect.</p>
+    <div class="ax-scroll"><table class="pn-tab"><thead><tr><th>Test</th><th class="r">Statistic</th><th class="r">Degrees of freedom</th><th class="r">p-value</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+    <ul class="pn-det ax-help"></ul>
+  </div>
+
+  <div class="ax-card">
+    <h2>Pairs: each number against the next</h2>
+    <p class="ax-help">Every dot is (one number, the next number). Random numbers fill the square evenly. A linear congruential generator puts the dots on a lattice of parallel lines; the spectral test measures how far apart the lines are.</p>
+    <canvas class="pn-sc" role="img" aria-label="Each number plotted against the next" width="360" height="360"></canvas>
+    <dl class="ax-facts pn-sfacts"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>Triples in a cube</h2>
+    <p class="ax-help">Three numbers in a row make a point in a cube. Drag to turn it. Marsaglia (1968) showed that for any LCG the points lie on a small number of flat planes. For RANDU it is only 15.</p>
+    <canvas class="pn-cube" role="img" aria-label="Rotatable cube of consecutive triples" width="360" height="360"></canvas>
+    <div class="ax-row pn-btns"><button type="button" class="btn small pn-edge">Turn to look along the planes</button><button type="button" class="btn secondary small pn-reset">Reset the view</button></div>
+    <dl class="ax-facts pn-cfacts"></dl>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary pn-png">PNG of the pairs</button><button type="button" class="btn secondary pn-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .pn-btns { margin: 8px 0; }
+  .pn-first, .pn-repro, .pn-hd, .pn-allres { margin: 8px 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .pn-sc, .pn-cube { display: block; width: 100%; max-width: 380px; height: auto; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .pn-cube { cursor: grab; touch-action: none; }
+  .pn-p[hidden] { display: none; }
+  .pn-tab td, .pn-tab th { padding: 5px 8px; }
+  .pn-det { padding-left: 18px; }
+  .pn-bad { color: var(--bad); font-weight: 700; }
+  .pn-good { color: var(--good, #146c34); font-weight: 700; }
+  .pn-warn { color: var(--warn, #8a5300); font-weight: 700; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/pseudorandom-numbers';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.pn') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s), sel = (s: string) => $<HTMLSelectElement>(s);
+  const err = (s: string) => { const e = $('.pn-err') as HTMLElement; e.hidden = !s; e.textContent = s; };
+  const row = (k: string, v: string, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+  const fmt = (v: number) => v.toLocaleString('en-US');
+  const pstr = (p: number) => (!Number.isFinite(p) ? 'n/a' : p === 0 ? '< 1e-300' : p < 0.0001 ? p.toExponential(1) : p.toFixed(4));
+  const SAFE = Number.MAX_SAFE_INTEGER;
+
+  type Ex = { id: string; name: string; kind: P.Kind; seed: string; digits?: number; a?: string; c?: string; m?: string; seq?: string; bits?: string; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'minstd', name: 'MINSTD: a respectable old LCG (Park and Miller)', kind: 'minstd', seed: '1', why: 'x → 16807 x mod (2^31 − 1). Prime modulus, period 2^31 − 2. It passes these tests, but its pairs and triples still sit on lattices.' },
+    { id: 'pcg', name: 'PCG32: a modern generator', kind: 'pcg', seed: '42', seq: '54', why: 'A 64-bit LCG whose output is scrambled by a shift, xor and rotate (O\'Neill 2014). With seed 42 and stream 54 the first output is 0xa15c02b7, the reference value from the PCG demo.' },
+    { id: 'xorshift', name: 'xorshift32 with Marsaglia\'s example seed', kind: 'xorshift', seed: '2463534242', why: 'Only shifts and xors: x ^= x << 13; x ^= x >> 17; x ^= x << 5. Period 2^32 − 1 (every non-zero state). Fast, passes simple tests, but fails stricter ones.' },
+    { id: 'nr', name: 'An LCG with full period (Numerical Recipes values)', kind: 'lcg', seed: '1', a: '1664525', c: '1013904223', m: '4294967296', why: 'a = 1664525, c = 1013904223, m = 2^32 satisfy the Hull-Dobell rules, so every seed visits all 4,294,967,296 values before repeating. The lowest bits are still weak: try "Only the lowest 4 bits".' },
+    { id: 'small', name: 'A tiny full-period LCG: a = 5, c = 3, m = 16', kind: 'lcg', seed: '0', a: '5', c: '3', m: '16', why: 'Hull-Dobell holds, so all 16 values appear once per cycle. The pairs plot shows the 16 points of the lattice.' },
+    { id: 'zx81', name: 'A lattice you can see: a = 75, c = 74, m = 65537 (ZX81)', kind: 'lcg', seed: '1', a: '75', c: '74', m: '65537', why: 'The pairs lie on a handful of long parallel lines, because a is small compared with m. The spectral test measures their spacing.' },
+    { id: 'hdfail', name: 'Hull-Dobell fails: a = 4, c = 1, m = 16', kind: 'lcg', seed: '1', a: '4', c: '1', m: '16', broken: true, why: 'Broken: a − 1 = 3 is not divisible by 2, so the period is far shorter than 16. Find the period to see how short.' },
+    { id: 'randu', name: 'Broken: RANDU (IBM, 1960s)', kind: 'randu', seed: '1', broken: true, why: 'Broken: RANDU passes the simple tests, but its consecutive triples lie on just 15 planes, since x(n+2) = 6 x(n+1) − 9 x(n) mod 2^31. Turn the cube to look along them. Results from many 1970s simulations were affected.' },
+    { id: 'lowbit', name: 'Broken: the low bit of a power-of-two LCG', kind: 'lcg', seed: '1', a: '1103515245', c: '12345', m: '2147483648', bits: '1', broken: true, why: 'Broken: with m = 2^31 and odd a and c, the lowest bit goes 0, 1, 0, 1 and bit j repeats every 2^(j+1) numbers. Tested on the whole number it looks fine; tested on the low bits it fails everything.' },
+    { id: 'ms0', name: 'Broken: middle-square from seed 0', kind: 'middle', seed: '0', digits: 4, broken: true, why: 'Broken: 0 squared is 0, so the middle is 0 again, forever. Von Neumann\'s method (1946) also drifts into 0 or short cycles from many seeds.' },
+    { id: 'ms2100', name: 'Broken: middle-square falls into a 4-cycle', kind: 'middle', seed: '2100', digits: 4, broken: true, why: 'Broken: 2100 → 4100 → 8100 → 6100 → 2100. Seed 6239 takes 107 steps to fall into the same 4-cycle: the longest run before repeating among 4-digit seeds.' },
+    { id: 'xor0', name: 'Broken: xorshift32 from seed 0', kind: 'xorshift', seed: '0', broken: true, why: 'Broken: shifting and xoring zero gives zero. The all-zero state is the one state xorshift can never leave, so seeds must be non-zero.' },
+  ];
+  sel('.pn-ex').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  let gen: P.Gen | null = null, S: { raw: number[]; u: number[] } = { raw: [], u: [] }, kind: P.Kind = 'minstd', tests: P.TestResult[] = [], dual: { nu: number; s: number[]; exact: boolean } | null = null, yaw = 0.6, pitch = 0.4, haveLcg: { a: number; c: number; m: number } | null = null, lastPeriod = '';
+  const NOTE: Record<P.Kind, string> = {
+    middle: 'Square the number, keep the middle digits. John von Neumann, 1946: simple, and a bad generator.',
+    lcg: 'x → (a x + c) mod m. Type your own numbers. a, c and the seed are reduced mod m.',
+    randu: 'The multiplier 65539 and modulus 2^31 of IBM\'s RANDU. Use an odd seed.',
+    minstd: 'The "minimal standard" of Park and Miller (1988).',
+    xorshift: 'Marsaglia (2003). The seed must not be 0.',
+    pcg: 'PCG32 (O\'Neill 2014): a 64-bit LCG with a permuted output. The seed and the stream number choose the sequence.',
+  };
+
+  function readParams(): P.Params | null {
+    kind = sel('.pn-kind').value as P.Kind;
+    for (const el of root.querySelectorAll('.pn-p')) (el as HTMLElement).hidden = (el as HTMLElement).dataset.k !== kind;
+    $('.pn-note').textContent = NOTE[kind];
+    const seed = Number(inp('.pn-seed').value.replace(/,/g, ''));
+    if (!Number.isInteger(seed) || seed < 0 || seed > SAFE) { err('Seed: a whole number from 0 up.'); return null; }
+    if (kind === 'middle') { const d = Number(sel('.pn-dig').value); if (seed >= 10 ** d) { err(`Seed: a whole number below 10^${d} = ${fmt(10 ** d)} for ${d} digits.`); return null; } err(''); haveLcg = null; return { seed, digits: d }; }
+    if (kind === 'lcg') {
+      const a = Number(inp('.pn-a').value.replace(/,/g, '')), c = Number(inp('.pn-c').value.replace(/,/g, '')), m = Number(inp('.pn-m').value.replace(/,/g, ''));
+      if (![a, c, m].every((v) => Number.isInteger(v) && v >= 0 && v <= SAFE)) { err('a, c and m: whole numbers (up to 9,007,199,254,740,991).'); return null; }
+      if (m < 2) { err('m must be at least 2.'); return null; }
+      err(''); haveLcg = { a: a % m, c: c % m, m }; return { seed: seed % m, a: a % m, c: c % m, m };
+    }
+    if (kind === 'randu' || kind === 'minstd') { err(''); haveLcg = kind === 'randu' ? { ...P.RANDU } : { ...P.MINSTD }; return { seed: seed % haveLcg.m }; }
+    if (kind === 'xorshift') { if (seed > 4294967295) { err('Seed: a whole number below 2^32 = 4,294,967,296.'); return null; } err(''); haveLcg = null; return { seed }; }
+    const seq = Number(inp('.pn-seq').value); if (!Number.isInteger(seq) || seq < 0 || seq > SAFE) { err('Stream number: a whole number from 0 up.'); return null; } err(''); haveLcg = null; return { seed, seq };
+  }
+  const mk = (p: P.Params) => P.makeGen(kind, p);
+
+  function run() {
+    const p = readParams(); if (!p) return; gen = mk(p); const N = Number(sel('.pn-n').value); S = P.stream(gen, N);
+    const g2 = mk(p), first = Array.from({ length: 8 }, () => g2.next()), g3 = mk(p), again = Array.from({ length: 8 }, () => g3.next());
+    $('.pn-first').innerHTML = `<b>${gen.name}</b>, seed ${fmt(p.seed)}. First outputs: ${first.map((x) => fmt(x)).join(', ')} … as fractions of 1: ${first.slice(0, 5).map((x) => (x / gen!.m).toFixed(5)).join(', ')}`;
+    const same = first.every((x, i) => x === again[i]);
+    $('.pn-repro').innerHTML = `Run it again with the same seed: ${again.slice(0, 5).map(fmt).join(', ')} … ${same ? '<span class="pn-good">identical</span>' : '<span class="pn-bad">different</span>'}. A different seed gives a different list.`;
+    syncAll(); periodInfo(false); runTests(); pictures(); cube();
+  }
+  function runTests() {
+    const bits = Number(sel('.pn-bits').value), u = bits ? P.lowBits(S.raw, bits) : S.u; tests = P.runAll(u, bits ? 2 ** bits : 0);
+    $('.pn-tab tbody').innerHTML = tests.map((t) => `<tr><td>${t.name}</td><td class="r">${Number.isFinite(t.stat) ? t.stat.toFixed(2) : 'n/a'}</td><td class="r">${t.df ?? '-'}</td><td class="r">${pstr(t.p)}</td><td><span class="${t.verdict === 'ok' ? 'pn-good' : t.verdict === 'n/a' ? '' : 'pn-bad'}">${t.verdict === 'ok' ? 'looks random' : t.verdict}</span></td></tr>`).join('');
+    $('.pn-det').innerHTML = tests.map((t) => `<li><b>${t.name}:</b> ${t.detail}.</li>`).join('') + (bits ? `<li>These tests are on the lowest ${bits} bit${bits === 1 ? '' : 's'} of each number only.</li>` : '');
+  }
+
+  // ---------- period ----------
+  function periodInfo(compute: boolean) {
+    const hd = $('.pn-hd') as HTMLElement; let h = '';
+    if (haveLcg) { const q = haveLcg, r = P.hullDobell(q.a, q.c, q.m); h = `<b>Hull-Dobell test</b> for a = ${fmt(q.a)}, c = ${fmt(q.c)}, m = ${fmt(q.m)}: c and m share no factor: ${r.coprime ? 'yes' : '<span class="pn-bad">no</span>'}; a − 1 divisible by every prime factor of m (${r.primes.slice(0, 6).join(', ')}${r.primes.length > 6 ? ', …' : ''}): ${r.primesOk ? 'yes' : `<span class="pn-bad">no, not by ${r.missing.slice(0, 4).join(', ')}</span>`}; ${q.m % 4 === 0 ? `a − 1 divisible by 4 (as 4 divides m): ${r.fourOk ? 'yes' : '<span class="pn-bad">no</span>'}.` : '4 does not divide m, so nothing more to check.'} ${r.full ? `<span class="pn-good">Full period: every seed visits all ${fmt(q.m)} values.</span>` : '<span class="pn-warn">Not a full period: some values are never reached, and the period is shorter than m.</span>'}`; }
+    hd.innerHTML = h;
+    const lines: string[] = [], f: string[] = [];
+    let theory = '';
+    if (kind === 'xorshift') theory = 'Period 2^32 − 1 = 4,294,967,295: every non-zero 32-bit state appears once (Marsaglia 2003). The state 0 is a dead end.';
+    else if (kind === 'pcg') theory = 'The 64-bit state is a full-period LCG (c is odd and a − 1 is divisible by 4), so the period is 2^64 = 18,446,744,073,709,551,616 (O\'Neill 2014).';
+    else if (kind === 'minstd') theory = 'Period m − 1 = 2,147,483,646: 16807 is a primitive root of the prime 2^31 − 1 (Park and Miller 1988).';
+    else if (kind === 'randu') theory = 'Period 2^29 = 536,870,912 for odd seeds, a quarter of the modulus (a power-of-two LCG with c = 0).';
+    $('.pn-pfacts').innerHTML = theory ? row('Known period', theory.split(':')[0].replace(/\.$/, ''), theory.length > 70 ? '' : '') : '';
+    void lines; void f;
+    if (compute) { findCycle(theory); }
+  }
+  function findCycle(theory: string) {
+    const p = readParams(); if (!p) return; const cap = 4_000_000; let r: { mu: number; lam: number; capped: boolean }, step: (x: number) => number;
+    if (kind === 'middle') { const d = p.digits!; step = (x) => P.middleStep(x, d); }
+    else if (haveLcg) { const q = haveLcg; step = (x) => P.lcgStep(x, q.a, q.c, q.m); }
+    else { $('.pn-pfacts').innerHTML = row('Known period', theory); $('.pn-allres').textContent = 'The period is too long to find by walking (billions of steps or more), so the known result is shown.'; return; }
+    r = P.brent(step, p.seed, cap); const m = kind === 'middle' ? 10 ** p.digits! : haveLcg!.m;
+    if (r.capped) { $('.pn-pfacts').innerHTML = row('Walked', `${fmt(cap)} steps`, 'no repeat yet') + (theory ? row('Known period', theory.split(':')[0]) : ''); $('.pn-allres').textContent = `No repeat in the first ${fmt(cap)} steps, so the period is longer than that${theory ? '. ' + theory : '.'}`; return; }
+    $('.pn-pfacts').innerHTML = row('Steps before the cycle', fmt(r.mu), r.mu ? 'the "tail": numbers that never come back' : 'starts in the cycle') + row('Cycle length (period)', fmt(r.lam), `of ${fmt(m)} possible values`) + row('Share of values visited', ((r.lam + r.mu) / m * 100).toFixed(r.lam + r.mu < m / 1000 ? 4 : 1) + '%');
+    $('.pn-allres').textContent = r.lam <= 8 ? `This seed ends in a cycle of only ${r.lam} number${r.lam === 1 ? '' : 's'}: after ${r.mu} step${r.mu === 1 ? '' : 's'} it just repeats.` : `After ${fmt(r.mu)} steps the sequence repeats with period ${fmt(r.lam)}.`;
+    lastPeriod = `period ${fmt(r.lam)}`;
+  }
+  function allSeeds() {
+    const d = Number(sel('.pn-dig').value), n = 10 ** d; if (d > 4) return; const step = (x: number) => P.middleStep(x, d); let zero = 0, fixed = 0, longTail = 0, best = { s: 0, t: 0 }; const cyc = new Map<number, number>();
+    for (let s = 0; s < n; s++) { const r = P.brent(step, s, 100000); const end = (() => { let x = s; for (let i = 0; i < r.mu; i++) x = step(x); return x; })(); if (r.lam === 1) { if (end === 0) zero++; else fixed++; } cyc.set(r.lam, (cyc.get(r.lam) || 0) + 1); if (r.mu > best.t) best = { s, t: r.mu }; if (r.mu + r.lam > longTail) longTail = r.mu + r.lam; }
+    const top = [...cyc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([l, c]) => `${fmt(c)} seeds end in a cycle of length ${l}`).join('; ');
+    $('.pn-allres').textContent = `All ${fmt(n)} ${d}-digit seeds: ${fmt(zero)} end stuck at 0, ${fmt(fixed)} at another fixed number. ${top}. The longest walk before repeating is ${longTail} numbers (seed ${best.s} has a tail of ${best.t}).`;
+  }
+
+  // ---------- pairs picture ----------
+  function pictures() {
+    const cv = $<HTMLCanvasElement>('.pn-sc'), pal = pagePalette(), W = 360, d = Math.min(2, window.devicePixelRatio || 1); cv.width = W * d; cv.height = W * d; const c = cv.getContext('2d')!; c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = pal.bg; c.fillRect(0, 0, W, W);
+    const pad = 8, sz = W - 2 * pad, bits = Number(sel('.pn-bits').value), u = bits ? P.lowBits(S.raw, bits) : S.u, X = (v: number) => pad + v * sz, Y = (v: number) => pad + (1 - v) * sz;
+    c.strokeStyle = pal.line; c.strokeRect(pad, pad, sz, sz);
+    let sf = ''; dual = null;
+    if (haveLcg && !bits && haveLcg.m <= 2 ** 53) { const q = haveLcg, n2 = P.nu2(q.a, q.m); const lines = Math.round(n2.nu * 1.4142); void lines;
+      const s = n2.s, cnt = Math.abs(s[0]) + Math.abs(s[1]), off = Number(((BigInt(s[1]) * BigInt(q.c)) % BigInt(q.m) + BigInt(q.m)) % BigInt(q.m)) / q.m; // lines s1 u + s2 v = k + off (off = s2 c / m mod 1)
+      if (cnt <= 140 && cnt >= 1) { c.strokeStyle = pal.grid; c.lineWidth = 1; for (let k = -cnt - 1; k <= cnt + 1; k++) { c.beginPath(); if (s[1] !== 0) { c.moveTo(X(0), Y((k + off) / s[1])); c.lineTo(X(1), Y((k + off - s[0]) / s[1])); } else { c.moveTo(X((k + off) / s[0]), Y(0)); c.lineTo(X((k + off) / s[0]), Y(1)); } c.stroke(); } }
+      sf = row('Spectral test ν₂', n2.nu.toFixed(n2.nu < 100 ? 3 : 1), `pairs lie on lines ${fmt(Math.round((1 / n2.nu) * 1e6) / 1e6)} apart`) + row('Best possible', `about ${Math.sqrt(q.m).toFixed(q.m < 1e6 ? 1 : 0)}`, '√m: evenly spread points') + row('Quality', `${(n2.nu / Math.sqrt(q.m) * 100).toFixed(0)}%`, 'ν₂ ÷ √m; near 100% is a fine lattice');
+    } else sf = row('Points drawn', fmt(Math.min(4000, u.length - 1)), 'consecutive pairs') + (bits ? row('Looking at', `lowest ${bits} bit${bits === 1 ? '' : 's'}`, 'so few values, so few points') : '');
+    $('.pn-sfacts').innerHTML = sf;
+    c.fillStyle = pal.accent; const n = Math.min(4000, u.length - 1), r = n < 600 ? 2.4 : 1.4; for (let i = 0; i < n; i++) c.fillRect(X(u[i]) - r / 2, Y(u[i + 1]) - r / 2, r, r);
+  }
+
+  // ---------- cube ----------
+  let cubeDual: { s: number[]; planes: number; exact: boolean; nu: number } | null = null;
+  function cubeData() {
+    cubeDual = null; if (!haveLcg || haveLcg.m > 2 ** 53) return;
+    const q = haveLcg; const r = P.nu3(q.a, q.m, 150); if (r.s[0] < 0 || (r.s[0] === 0 && r.s[1] < 0)) r.s = r.s.map((v) => (v === 0 ? 0 : -v)) as [number, number, number]; const t = Math.min(S.raw.length, 20000); const planes = P.planesCount(S.raw.slice(0, t), r.s, q.m); cubeDual = { s: r.s, planes, exact: r.exact, nu: r.nu };
+  }
+  function cube() {
+    cubeData(); const cv = $<HTMLCanvasElement>('.pn-cube'), pal = pagePalette(), W = 360, d = Math.min(2, window.devicePixelRatio || 1); cv.width = W * d; cv.height = W * d; const c = cv.getContext('2d')!; c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = pal.bg; c.fillRect(0, 0, W, W);
+    const bits = Number(sel('.pn-bits').value), u = bits ? P.lowBits(S.raw, bits) : S.u, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), sc = 150;
+    const proj = (x: number, y: number, z: number) => { x -= 0.5; y -= 0.5; z -= 0.5; const x1 = cy * x + sy * z, z1 = -sy * x + cy * z, y2 = cp * y - sp * z1; return [W / 2 + x1 * sc, W / 2 - y2 * sc]; };
+    c.strokeStyle = pal.line; c.lineWidth = 1; const V = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    for (const [a, b] of E) { const p = proj(V[a][0], V[a][1], V[a][2]), q = proj(V[b][0], V[b][1], V[b][2]); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
+    c.fillStyle = pal.accent; const n = Math.min(5000, u.length - 2); for (let i = 0; i < n; i++) { const p = proj(u[i], u[i + 1], u[i + 2]); c.fillRect(p[0] - 0.9, p[1] - 0.9, 1.8, 1.8); }
+    const q = haveLcg; let h = '';
+    if (q && !bits) { const k = P.planesBound(3, q.m); h = row('Marsaglia bound', fmt(Math.floor(k)), `at most (3! m)^(1/3) planes for any LCG with this m`) + (cubeDual?.exact ? row('Planes found', fmt(cubeDual.planes), `s = (${cubeDual.s.join(', ')}): ${cubeDual.s[0]}x ${cubeDual.s[1] < 0 ? '−' : '+'} ${Math.abs(cubeDual.s[1])}y ${cubeDual.s[2] < 0 ? '−' : '+'} ${Math.abs(cubeDual.s[2])}z = k·m`) : '') + (cubeDual ? row('Spectral test ν₃', cubeDual.exact ? cubeDual.nu.toFixed(3) : `> 150`, cubeDual.exact ? `planes ${(1 / cubeDual.nu).toFixed(4)} apart` : 'no wide-spaced planes found: the planes are finer than 1/150') : ''); }
+    else h = row('Triples drawn', fmt(n), bits ? `lowest ${bits} bit${bits === 1 ? '' : 's'} only` : 'no LCG structure to measure');
+    $('.pn-cfacts').innerHTML = h;
+  }
+  let drag: { x: number; y: number } | null = null; const cvc = $<HTMLCanvasElement>('.pn-cube');
+  cvc.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; cvc.setPointerCapture(e.pointerId); });
+  cvc.addEventListener('pointermove', (e) => { if (!drag) return; yaw += (e.clientX - drag.x) * 0.01; pitch += (e.clientY - drag.y) * 0.01; pitch = Math.max(-1.55, Math.min(1.55, pitch)); drag = { x: e.clientX, y: e.clientY }; cube(); });
+  cvc.addEventListener('pointerup', () => { drag = null; });
+  $('.pn-edge').addEventListener('click', () => {
+    const s = cubeDual?.exact ? cubeDual.s : null; if (!s || (s[0] === 0 && s[1] === 0)) { $('.pn-allres').textContent = 'There is no plane pattern to look along for this generator.'; return; }
+    const dx = s[1], dy = -s[0], dz = 0, len = Math.hypot(dx, dy); const x = dx / len, y = dy / len; yaw = Math.atan2(-x, dz); const z1 = Math.sqrt(x * x + dz * dz); pitch = Math.atan2(y, z1); cube();
+  });
+  $('.pn-reset').addEventListener('click', () => { yaw = 0.6; pitch = 0.4; cube(); });
+
+  // ---------- events ----------
+  function loadEx(id: string) {
+    const e = EX.find((x) => x.id === id)!; sel('.pn-ex').value = id; sel('.pn-kind').value = e.kind; inp('.pn-seed').value = e.seed; if (e.digits) sel('.pn-dig').value = String(e.digits); if (e.a) inp('.pn-a').value = e.a; if (e.c) inp('.pn-c').value = e.c; if (e.m) inp('.pn-m').value = e.m; if (e.seq) inp('.pn-seq').value = e.seq; sel('.pn-bits').value = e.bits ?? '0';
+    $('.pn-why').textContent = e.why; $('.pn-allres').textContent = ''; run();
+    if (e.kind === 'randu') { yaw = 0.6; pitch = 0.4; $('.pn-edge').dispatchEvent(new Event('click')); }
+    if (e.id === 'ms0' || e.id === 'ms2100' || e.id === 'hdfail' || e.id === 'small') { periodInfo(true); }
+  }
+  const off = () => { sel('.pn-ex').selectedIndex = -1; $('.pn-why').textContent = ''; };
+  sel('.pn-ex').addEventListener('change', (ev) => loadEx((ev.target as HTMLSelectElement).value));
+  let tm = 0; const later = (fn: () => void) => { clearTimeout(tm); tm = window.setTimeout(fn, 350); };
+  for (const s of ['.pn-seed', '.pn-a', '.pn-c', '.pn-m', '.pn-seq']) inp(s).addEventListener('input', () => { off(); later(run); });
+  for (const s of ['.pn-kind', '.pn-dig', '.pn-n', '.pn-bits']) sel(s).addEventListener('change', () => { off(); $('.pn-allres').textContent = ''; run(); });
+  $('.pn-find').addEventListener('click', () => { periodInfo(true); });
+  $('.pn-all').addEventListener('click', allSeeds);
+  function syncAll() { ($('.pn-all') as HTMLElement).hidden = !(sel('.pn-kind').value === 'middle' && Number(sel('.pn-dig').value) <= 4); }
+  for (const s of ['.pn-kind', '.pn-dig']) sel(s).addEventListener('change', syncAll);
+  $('.pn-clock').addEventListener('click', () => { off(); const k = sel('.pn-kind').value; let s = Date.now() % 1000000000; if (k === 'randu' || k === 'lcg') s |= 1; if (k === 'middle') s = s % 10 ** Number(sel('.pn-dig').value); inp('.pn-seed').value = String(s || 1); run(); });
+  window.addEventListener('resize', () => {});
+  new MutationObserver(() => { pictures(); cube(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `${gen?.name}: ${tests.map((t) => `${t.id} p=${pstr(t.p)}`).join(', ')}${lastPeriod ? '; ' + lastPeriod : ''}. fibub.com`;
+  $('.pn-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.pn-png').addEventListener('click', () => $<HTMLCanvasElement>('.pn-sc').toBlob((b) => b && save(b, 'pairs-plot.png', 'image/png')));
+  loadEx('minstd'); syncAll();
+</script>
