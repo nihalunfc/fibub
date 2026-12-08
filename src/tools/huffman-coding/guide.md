@@ -12,7 +12,7 @@ order: 579
 icon: table
 works: offline
 updated: 2026-11-09
-related: [entropy-calculator, compress-file, error-correcting-codes, cipher-teacher, algorithm-visualiser, zip-checker]
+related: [entropy-calculator, compress-file, error-correcting-codes, cipher-teacher, algorithm-visualiser, zip-checker, lz-compression]
 sources:
   - "Methods: Huffman (1952), canonical Huffman codes as used in DEFLATE (RFC 1951), and arithmetic coding as in Cover and Thomas, Elements of Information Theory (general textbook methods)."
   - "Checked against a Python reference written for this tool: heapq Huffman with the same tie rule, and an exact fractions.Fraction arithmetic coder, on four messages and a probability list (codes, bits, final intervals and tags all equal)."
