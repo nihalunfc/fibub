@@ -1,0 +1,143 @@
+---
+// #T1534 Darts scorer
+---
+<div class="tool-ui ds">
+  <section class="panel">
+    <div class="ds-opts">
+      <label>Game <select class="ds-start"><option value="501" selected>501</option><option value="301">301</option><option value="701">701</option></select></label>
+      <label>Players <select class="ds-n"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label class="ds-ck"><input type="checkbox" class="ds-dout" checked /> Double out</label>
+    </div>
+    <p class="ds-small">Double out: the last dart must be a double (the bull counts). Going below 0, or to 1, is a bust and the score goes back to what it was at the start of the visit.</p>
+  </section>
+  <section class="panel ds-turn" aria-live="polite">
+    <p class="ds-who"></p>
+    <form class="ds-form">
+      <label>Score of the three darts (0 to 180) <input class="ds-in" inputmode="numeric" autocomplete="off" /></label>
+      <label>Darts thrown if this wins the leg <select class="ds-darts"><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></label>
+      <button type="submit" class="ds-add">Add visit</button>
+    </form>
+    <p class="ds-msg" role="status"></p>
+    <p class="ds-co"></p>
+  </section>
+  <div class="ds-boards"></div>
+  <div class="ds-btns"><button type="button" class="ds-undo">Undo last visit</button> <button type="button" class="ds-next">Next leg</button> <button type="button" class="ds-reset">New game</button> <button type="button" class="ds-copy">Copy scores</button></div>
+  <details class="panel ds-tbl">
+    <summary>Checkout finder (2 to 170)</summary>
+    <label>Score left <input class="ds-find" inputmode="numeric" value="170" /></label>
+    <p class="ds-found" aria-live="polite"></p>
+  </details>
+  <p class="ds-small">Checkouts are found by search: the fewest darts first, then a favourite double. S is single, D double, T treble, Bull is 50 and 25 is the outer bull. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ds { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ds .panel { padding: 16px; }
+  .ds-opts { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .ds label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ds .ds-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .ds input, .ds select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 0; }
+  .ds input[type="checkbox"] { width: 22px; height: 22px; }
+  .ds input:focus, .ds select:focus { border-color: var(--accent); outline: none; }
+  .ds-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; align-items: end; }
+  .ds button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ds-add { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  .ds-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ds-who { font-size: 18px; font-weight: 700; margin: 0 0 8px; }
+  .ds-msg { margin: 8px 0 0; color: #b3261e; font-size: 14px; }
+  .ds-msg.good { color: var(--ink); }
+  .ds-co { margin: 6px 0 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+  .ds-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .ds-boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+  .ds-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .ds-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .ds-card h4 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+  .ds-card .ds-big { font-size: 34px; font-weight: 700; line-height: 1.1; }
+  .ds-card p { margin: 2px 0; font-size: 13px; color: var(--muted); }
+  .ds-tbl summary { cursor: pointer; margin-bottom: 8px; }
+</style>
+
+<script>
+  import { applyVisit, average3, checkout, routeText } from '../../lib/everyday/darts-scorer';
+  type Visit = { score: number; darts: number; bust: boolean };
+  const root = document.querySelector('.ds') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLInputElement;
+  let names = ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6'];
+  let visits: Visit[][] = [[], [], [], [], [], []];
+  let legs = [0, 0, 0, 0, 0, 0];
+  let first = 0, turn = 0, winner = -1;
+  const n = () => Number(q('ds-n').value);
+  const start = () => Number(q('ds-start').value);
+  const dout = () => q('ds-dout').checked;
+  const left = (i: number) => start() - visits[i].reduce((s, v) => s + (v.bust ? 0 : v.score), 0);
+  const msg = (t: string, good = false) => { const m = q('ds-msg'); m.textContent = t; m.classList.toggle('good', good); };
+
+  const render = () => {
+    const nm = (i: number) => names[i] || `Player ${i + 1}`;
+    const b = q('ds-boards'); b.innerHTML = '';
+    for (let i = 0; i < n(); i++) {
+      const v = visits[i], sc = v.reduce((s, x) => s + (x.bust ? 0 : x.score), 0), dt = v.reduce((s, x) => s + x.darts, 0);
+      const c = document.createElement('div'); c.className = 'ds-card' + (i === turn && winner < 0 ? ' on' : '');
+      const h = document.createElement('h4'); const inp = document.createElement('input'); inp.value = names[i]; inp.setAttribute('aria-label', `Name of player ${i + 1}`); inp.style.width = '100%';
+      inp.addEventListener('input', () => { names[i] = inp.value; who(); }); h.append(inp);
+      const big = document.createElement('div'); big.className = 'ds-big'; big.textContent = String(left(i));
+      const a = document.createElement('p'); a.textContent = `3-dart average ${average3(sc, dt).toFixed(1)}`;
+      const l = document.createElement('p'); l.textContent = `Legs won ${legs[i]} · last ${v.length ? (v[v.length - 1].bust ? 'bust' : v[v.length - 1].score) : '-'}`;
+      c.append(h, big, a, l); b.append(c);
+    }
+    who(); suggest();
+  };
+  const who = () => {
+    const nm = names[turn] || `Player ${turn + 1}`;
+    q('ds-who').textContent = winner >= 0 ? `${names[winner] || 'Player ' + (winner + 1)} wins the leg. Press "Next leg".` : `${nm} to throw, ${left(turn)} left`;
+  };
+  const suggest = () => {
+    const co = q('ds-co'); if (winner >= 0) { co.textContent = ''; return; }
+    const r = left(turn); const route = r <= 180 ? checkout(r, dout()) : null;
+    co.textContent = route ? `Checkout: ${routeText(route)}` : r <= 170 && r > 1 ? 'No checkout from here in three darts: set up a score.' : '';
+  };
+  const submit = (e: Event) => {
+    e.preventDefault();
+    if (winner >= 0) { msg('The leg is over. Press "Next leg" to play another.'); return; }
+    const raw = q('ds-in').value.trim();
+    if (raw === '') { msg('Type the total of the three darts, for example 60.'); return; }
+    const v = Number(raw), r = left(turn), res = applyVisit(r, v, dout());
+    if (!res.ok) { msg(res.message); return; }
+    const darts = res.won ? Number(q('ds-darts').value) : 3;
+    visits[turn].push({ score: v, darts, bust: res.bust });
+    q('ds-in').value = ''; msg(res.message, res.won || !res.bust);
+    if (res.won) { winner = turn; legs[turn]++; }
+    else turn = (turn + 1) % n();
+    render(); q('ds-in').focus();
+  };
+  const reset = (all: boolean, keep = false) => {
+    visits = [[], [], [], [], [], []]; winner = -1;
+    if (all) { legs = [0, 0, 0, 0, 0, 0]; first = 0; } else if (!keep) first = (first + 1) % n();
+    turn = first; msg(''); render();
+  };
+
+  q('ds-form').addEventListener('submit', submit);
+  for (const k of ['ds-start', 'ds-dout']) q(k).addEventListener('change', () => reset(false, true));
+  q('ds-n').addEventListener('change', () => { first = 0; reset(true); });
+  q('ds-undo').addEventListener('click', () => {
+    if (winner >= 0) { legs[winner]--; visits[winner].pop(); turn = winner; winner = -1; }
+    else { const p = (turn + n() - 1) % n(); if (!visits[p].length) { msg('Nothing to undo.'); return; } visits[p].pop(); turn = p; }
+    msg(''); render();
+  });
+  q('ds-next').addEventListener('click', () => reset(false));
+  q('ds-reset').addEventListener('click', () => reset(true));
+  q('ds-copy').addEventListener('click', async (e) => {
+    const b = e.target as HTMLElement;
+    const t = Array.from({ length: n() }, (_, i) => { const v = visits[i]; const sc = v.reduce((s, x) => s + (x.bust ? 0 : x.score), 0); return `${names[i] || 'Player ' + (i + 1)}: ${left(i)} left, avg ${average3(sc, v.reduce((s, x) => s + x.darts, 0)).toFixed(1)}, legs ${legs[i]}`; }).join('\n');
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy scores'), 1500);
+  });
+  const find = () => {
+    const v = Number(q('ds-find').value.trim() === '' ? NaN : q('ds-find').value), out = q('ds-found');
+    if (!Number.isInteger(v) || v < 2 || v > 170) { out.textContent = 'Type a whole number from 2 to 170.'; return; }
+    const r = checkout(v, true);
+    out.textContent = r ? `${v}: ${routeText(r)} (${r.length} dart${r.length > 1 ? 's' : ''})` : `${v}: no checkout with three darts (it is one of the "bogey" scores).`;
+  };
+  q('ds-find').addEventListener('input', find);
+  find(); render();
+</script>
