@@ -1,4 +1,4 @@
-// #T1450 Stats auditor. Pinned to closed forms, not to printed decimals: Popoviciu's and the
+// #T1474 Stats auditor. Pinned to closed forms, not to printed decimals: Popoviciu's and the
 // Bhatia-Davis bound are both exact for a two-point distribution (half the values at the minimum,
 // half at the maximum, so variance = (mean - min)(max - mean) = (max - min)^2 / 4); a constant
 // sample has variance 0 and CV 0; CV = SD / mean, variance = SD^2, SE = SD / sqrt(n) and

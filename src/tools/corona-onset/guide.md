@@ -1,8 +1,8 @@
 ---
 name: Corona onset
-num: 3548
+num: 3573
 shelf: science
-code: T1449
+code: T1473
 section: electromagnetism
 title: "Corona onset calculator: inception voltage and surface gradient from Peek's law"
 summary: "Work out the voltage at which corona starts on a wire, an overhead line, a bundle, a sphere in a shell or a sphere above a plane. Peek's law gives the onset surface gradient, the relative air density is computed from temperature and pressure, and the margin against your operating voltage comes with a table and chart of onset against conductor radius."

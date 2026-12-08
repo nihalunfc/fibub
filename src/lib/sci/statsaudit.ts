@@ -1,4 +1,4 @@
-// #T1450 Stats auditor: are the numbers in a printed summary row consistent with one another?
+// #T1474 Stats auditor: are the numbers in a printed summary row consistent with one another?
 // Pure arithmetic, no DOM. Every check is run twice: once on the printed values as they stand, and
 // once over the rounding budget (one unit in the last printed place of each input, propagated as an
 // interval), so a mismatch in the fourth decimal is reported as "passes within rounding" instead of

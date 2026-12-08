@@ -1,4 +1,4 @@
-// #T1449 Corona onset. Maths: src/lib/sci/corona.ts.
+// #T1473 Corona onset. Maths: src/lib/sci/corona.ts.
 // Anchors are closed forms plus one published worked example.
 import {
   REFS, airDensity, absHumidity, humidityFactor, peekField, sphereField, bundleRadius,

@@ -1,8 +1,8 @@
 ---
 name: Variogram kriging
-num: 3551
+num: 3572
 shelf: science
-code: T1448
+code: T1472
 section: mining-and-economic-geology
 title: "Variogram and ordinary kriging calculator: fit a semivariogram and estimate a grade with its error"
 summary: "Paste sample locations with values. Get the experimental semivariogram, spherical, exponential and Gaussian models fitted by weighted least squares, ordinary kriging at a point or on a grid with the kriging variance and weights, and leave-one-out cross-validation."
