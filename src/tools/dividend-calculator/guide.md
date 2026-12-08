@@ -12,7 +12,7 @@ order: 1755
 icon: sliders
 works: offline
 updated: 2026-11-10
-related: [compound-interest, return-calculator, canada-income-tax, uk-income-tax, india-income-tax]
+related: [compound-interest, return-calculator, canada-income-tax, uk-income-tax, india-income-tax, uk-dividend-tax]
 sources:
   - "Dividend yield = yearly dividend per share / price. Yield on cost = yearly dividend per share / your average cost. Income = dividend per share x shares held at the start of the year; DRIP buys shares at the year-end price. Checked by hand: 100 shares at 3 a share pay 300, then 309 after reinvesting."
 flow:
