@@ -1,0 +1,123 @@
+---
+// #T2192 Storage unit size
+import { ITEMS, KITS, PACK, HEIGHT_FT } from '../../lib/everyday/storage-unit-size';
+---
+<div class="tool-ui sus">
+  <section class="panel">
+    <h3>What are you storing?</h3>
+    <p class="sus-kits">Quick start, adds to the list: {KITS.map((k) => <button type="button" data-kit={k.id}>+ {k.name}</button>)}</p>
+    <div class="sus-items">
+      {ITEMS.map((i) => <label><span>{i.name}</span><input type="number" min="0" step="1" inputmode="numeric" data-q={i.id} placeholder="0" /></label>)}
+      <label><span>Anything else (cubic feet)</span><input type="number" min="0" step="any" inputmode="decimal" data-k="extra" placeholder="0" /></label>
+    </div>
+    <details class="sus-set">
+      <summary>Settings and price</summary>
+      <div class="sus-opts">
+        <label>Ceiling height (ft) <small>Most units are 8 ft high.</small><input data-k="h" inputmode="decimal" value={HEIGHT_FT} /></label>
+        <label>Share of the space you can fill (%) <small>Leaves room for an aisle and odd shapes. Lower is roomier.</small><input data-k="pack" inputmode="decimal" value={Math.round(PACK * 100)} /></label>
+        <label>Rent per sq ft a month <small>From the storage company, in your own currency. Leave empty to skip costs.</small><input data-k="price" inputmode="decimal" placeholder="e.g. 1.25" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel sus-res" aria-live="polite">
+    <p class="sus-big"></p>
+    <p class="sus-conv"></p>
+    <p class="sus-say"></p>
+    <div class="sus-tw"><table class="sus-tbl"><thead><tr><th>Unit</th><th>Floor</th><th>Fits (cu ft)</th><th class="sus-cc">Rent a month</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <div class="sus-btns"><button type="button" class="sus-copy">Copy result</button> <button type="button" class="sus-reset">Reset</button></div>
+  <p class="sus-fine">Item sizes are the box around each item (length x width x height), so they are a little generous: you can stack, stand things on end and take furniture apart. Unit sizes 5 x 5 to 10 x 30 ft are the common ones, but companies differ and climate-controlled units may be smaller; check the official source, the storage company's own size guide. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sus { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sus .panel { padding: 16px; }
+  .sus h3 { font-size: 16px; margin: 0 0 10px; }
+  .sus-kits { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+  .sus-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px 12px; }
+  .sus-items label, .sus-opts label { display: grid; grid-template-columns: 1fr 74px; align-items: center; gap: 8px; font-size: 14px; }
+  .sus-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 10px; }
+  .sus-opts label { grid-template-columns: 1fr; color: var(--muted); }
+  .sus-opts small { font-size: 12px; }
+  .sus input { font: inherit; color: var(--ink); padding: 9px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sus input:focus { border-color: var(--accent); outline: none; }
+  .sus-set { margin-top: 12px; font-size: 14px; }
+  .sus-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .sus-big { font-size: 24px; font-weight: 700; }
+  .sus-say, .sus-fine { color: var(--muted); font-size: 13px; }
+  .sus-fine { margin: 0; }
+  .sus-tw { overflow-x: auto; margin-top: 10px; }
+  .sus-tbl { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .sus-tbl th, .sus-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .sus-tbl tr.pick td { font-weight: 700; border-left: 0; background: var(--surface); }
+  .sus-tbl tr.small td { color: var(--muted); }
+  .sus button { font: inherit; font-size: 14px; padding: 8px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { ITEMS, KITS, UNITS, CUFT_M3, SQFT_M2, FT_M, totalCuFt, usable, pickUnit, checkSettings, itemVolume } from '../../lib/everyday/storage-unit-size';
+  const root = document.querySelector('.sus') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const qEl = (id: string) => root.querySelector(`[data-q="${id}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let last = '';
+  const quantities = () => { const q: Record<string, number> = {}; for (const i of ITEMS) { const v = Number(qEl(i.id).value); if (v > 0) q[i.id] = Math.floor(v); } return q; };
+
+  const calc = () => {
+    const tb = root.querySelector('.sus-tbl tbody') as HTMLElement;
+    const clear = (m: string) => { out('sus-big').textContent = ''; out('sus-conv').textContent = ''; tb.innerHTML = ''; out('sus-say').textContent = m; last = ''; };
+    const h = Number(el('h').value), pk = Number(el('pack').value) / 100;
+    const bad = checkSettings(h, pk);
+    if (bad) return clear(bad);
+    const extraTxt = el('extra').value;
+    const extra = extraTxt.trim() === '' ? 0 : Number(extraTxt);
+    if (!Number.isFinite(extra) || extra < 0) return clear('Anything else must be a number of cubic feet, 0 or more.');
+    for (const i of ITEMS) if (qEl(i.id).value.trim() !== '' && !(Number(qEl(i.id).value) >= 0)) return clear('Quantities must be 0 or more.');
+    const q = quantities(), vol = totalCuFt(q, extra);
+    const priceTxt = el('price').value.trim(), price = priceTxt === '' ? NaN : Number(priceTxt);
+    if (priceTxt !== '' && !(price >= 0)) return clear('Rent per sq ft must be a number, 0 or more.');
+    const hasCost = Number.isFinite(price);
+    (root.querySelector('.sus-cc') as HTMLElement).hidden = !hasCost;
+    if (vol <= 0) return clear('Add some items, or press a quick start, to see the size you need.');
+    const p = pickUnit(vol, h, pk);
+    const items = Object.values(q).reduce((a, b) => a + b, 0);
+    out('sus-conv').textContent = `${n(vol, 1)} cu ft of belongings (${n(vol * CUFT_M3, 1)} m³), so about ${n(p.needed, 0)} cu ft of unit at ${n(pk * 100)}% full.`;
+    let line = '';
+    if (p.unit) {
+      const u = p.unit;
+      out('sus-big').textContent = `Take a ${u.name} unit`;
+      const cost = hasCost ? ` About ${n(u.area * price, 2)} a month at ${n(price, 2)} per sq ft.` : '';
+      out('sus-say').textContent = `It is ${n(u.area * SQFT_M2, 1)} m² (${n(u.l * FT_M, 1)} x ${n(u.w * FT_M, 1)} m) and your things fill about ${n(p.fill * 100)}% of its volume at ${n(h, 1)} ft high.${cost} If you are close to the next size, take the bigger one: it is easier than a second trip.`;
+      line = `Storage unit: ${u.name} for ${n(vol, 1)} cu ft of belongings (${n(p.fill * 100)}% full at ${n(h, 1)} ft high).`;
+    } else {
+      out('sus-big').textContent = 'More than one 10 x 30 ft unit';
+      out('sus-say').textContent = 'That is more than the largest common size holds at this fill share. Split it across two units, or lower the share you fill.';
+      line = `Storage unit: more than a 10 x 30 ft unit for ${n(vol, 1)} cu ft.`;
+    }
+    tb.innerHTML = UNITS.map((u) => {
+      const us = usable(u, h, pk), cls = p.unit && u.name === p.unit.name ? 'pick' : us < vol ? 'small' : '';
+      return `<tr class="${cls}"><td>${u.name}${cls === 'pick' ? ' (best)' : ''}</td><td>${n(u.area)} sq ft, ${n(u.area * SQFT_M2, 1)} m²</td><td>${n(us)}</td>${hasCost ? `<td>${n(u.area * price, 2)}</td>` : ''}</tr>`;
+    }).join('');
+    last = `${line} ${items} item${items === 1 ? '' : 's'}${extra > 0 ? ' plus extra' : ''}.`;
+  };
+  void itemVolume;
+  root.querySelectorAll('[data-kit]').forEach((b) => b.addEventListener('click', () => {
+    const k = KITS.find((x) => x.id === (b as HTMLElement).dataset.kit)!;
+    for (const [id, c] of Object.entries(k.q)) qEl(id).value = String((Number(qEl(id).value) || 0) + c);
+    calc();
+  }));
+  root.addEventListener('input', calc);
+  (root.querySelector('.sus-reset') as HTMLElement).addEventListener('click', () => {
+    root.querySelectorAll('input[data-q], input[data-k="extra"], input[data-k="price"]').forEach((i) => ((i as HTMLInputElement).value = ''));
+    el('h').value = '8'; el('pack').value = '70'; calc();
+  });
+  const copyBtn = root.querySelector('.sus-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  qEl('box-m').value = '20'; qEl('mattress-queen').value = '1'; qEl('dresser').value = '1'; qEl('sofa').value = '1';
+  calc();
+</script>

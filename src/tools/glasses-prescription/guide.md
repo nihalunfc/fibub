@@ -12,7 +12,7 @@ order: 1968
 icon: eye
 works: offline
 updated: 2026-11-10
-related: [visual-acuity-converter, medical-terms, health-summary-card]
+related: [visual-acuity-converter, medical-terms, health-summary-card, contact-lens-converter]
 sources:
   - "Prescription terms and the transposition rule (new SPH = SPH + CYL, new CYL = −CYL, new AXIS = AXIS ± 90) are standard optics arithmetic; the explanations are fibub's own wording, informed by public eye-health pages (NHS, NIH National Eye Institute, MedlinePlus). Checked 2026-11-10."
   - "Spherical equivalent = SPH + CYL ÷ 2. Results are rounded to 2 decimals, halves away from zero."

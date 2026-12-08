@@ -12,7 +12,7 @@ order: 1749
 icon: coin
 works: offline
 updated: 2026-11-10
-related: [bill-splitter, tip-calculator, budget-calculator, fuel-cost]
+related: [bill-splitter, tip-calculator, budget-calculator, fuel-cost, carpool-cost-split]
 sources:
   - "Standard accounting: each balance is what a person paid minus their share. Payments are matched largest debtor to largest creditor, so at most one fewer than the number of people."
 flow:
