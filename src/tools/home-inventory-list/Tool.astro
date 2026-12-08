@@ -1,0 +1,135 @@
+---
+// #T1554 Home inventory list
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui hl">
+  <section class="panel">
+    <p class="hl-fine">List what you own room by room. Photos are not part of this tool: take them with your phone and keep them in a folder with the same room names.</p>
+    <label class="hl-cur">Currency <select class="hl-currency"></select></label>
+    <div class="hl-items"></div>
+    <datalist id="hl-rooms"></datalist>
+    <div class="hl-row"><button type="button" class="hl-add">Add an item</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>Totals by room</h2>
+    <p class="hl-say" aria-live="polite"></p>
+    <div class="hl-scroll"><table class="hl-tbl"><thead><tr><th>Room</th><th>Items</th><th>Value</th></tr></thead><tbody class="hl-rooms"></tbody><tfoot class="hl-foot"></tfoot></table></div>
+    <div class="hl-row"><button type="button" class="hl-csv">Download CSV</button><button type="button" class="hl-copy">Copy totals</button></div>
+    <Downloads label="List for your insurer" class="hl-dl" />
+    <p class="hl-fine">The PDF is a plain list sorted by room, with the purchase date, value, serial number and notes of every item, and the room totals. Use the value you would pay to replace the item today: check your policy and the official source for how your insurer counts it.</p>
+  </section>
+
+  <section class="panel">
+    <label class="hl-chk"><input class="hl-remember" type="checkbox" /> Remember my list on this device</label>
+    <p class="hl-fine"><span class="hl-saved">Not saved.</span> Off by default. When ticked, the list, with serial numbers and notes, is kept in this browser only and never leaves your device. Do not type ID numbers, passwords or card numbers.</p>
+    <button type="button" class="hl-clear">Clear saved list</button>
+  </section>
+</div>
+
+<style is:inline>
+  .hl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hl .panel { padding: 16px; }
+  .hl h2 { font-size: 18px; margin: 0 0 10px; }
+  .hl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hl label.hl-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .hl-cur { max-width: 260px; margin-bottom: 8px; }
+  .hl input:not([type=checkbox]), .hl select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .hl input:focus, .hl select:focus { border-color: var(--accent); outline: none; }
+  .hl button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .hl .hl-add, .hl .hl-csv { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .hl-item { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: end; }
+  .hl-item .hl-wide { grid-column: 1 / -1; }
+  .hl-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .hl-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .hl-say { margin: 0 0 8px; font-size: 16px; }
+  .hl-scroll { overflow-x: auto; }
+  .hl-tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .hl-tbl th, .hl-tbl td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  .hl-tbl th:nth-child(n+2), .hl-tbl td:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+  .hl-foot td { font-weight: 700; }
+</style>
+
+<script>
+  import { byRoom, grand, sorted, csvRows, roomOf, valid, type Item } from '../../lib/home-inventory-list';
+  import { money, num, defaultCurrency, CURRENCIES } from '../../lib/money';
+  import { downloadCsv } from '../../lib/money/chart';
+  import { wireDownloads } from '../../lib/report';
+  const root = document.querySelector('.hl') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KEY = 'fibub-home-inventory-v1';
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  let cur = defaultCurrency();
+  let items: Item[] = [
+    { room: 'Living room', name: 'Television', bought: '2024-11-29', value: 800, serial: '', notes: '55 inch' },
+    { room: 'Living room', name: 'Sofa', bought: '2022-05-10', value: 1200, serial: '', notes: '' },
+    { room: 'Kitchen', name: 'Fridge freezer', bought: '2023-03-02', value: 900, serial: '', notes: '' },
+  ];
+  const sel = q<HTMLSelectElement>('.hl-currency');
+  sel.innerHTML = CURRENCIES.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+  const remember = q<HTMLInputElement>('.hl-remember');
+  const store = () => { if (!remember.checked) return; try { localStorage.setItem(KEY, JSON.stringify({ cur, items })); } catch {} };
+  const fmt = (n: number) => money(n, cur, 2);
+
+  const drawItems = () => {
+    const box = q('.hl-items'); box.innerHTML = '';
+    items.forEach((it, i) => {
+      const r = document.createElement('div'); r.className = 'hl-item';
+      r.innerHTML = `<label>Room<input data-f="room" list="hl-rooms" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Kitchen" value="${esc(it.room)}" /></label>` +
+        `<label>Item<input data-f="name" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Laptop" value="${esc(it.name)}" /></label>` +
+        `<label>Purchase date<input data-f="bought" type="date" value="${it.bought}" /></label>` +
+        `<label>Value (cost to replace)<input data-f="value" type="text" inputmode="decimal" placeholder="0" value="${it.value || ''}" /></label>` +
+        `<label>Serial number<input data-f="serial" type="text" maxlength="60" autocomplete="off" value="${esc(it.serial)}" /></label>` +
+        `<label>Notes<input data-f="notes" type="text" maxlength="200" autocomplete="off" placeholder="Brand, model, condition" value="${esc(it.notes)}" /></label>` +
+        `<button type="button" class="hl-del" aria-label="Remove ${esc(it.name || 'item')}">Remove</button>`;
+      r.querySelectorAll<HTMLInputElement>('input').forEach((el) => el.addEventListener('input', () => {
+        const f = el.dataset.f as 'room' | 'name' | 'bought' | 'value' | 'serial' | 'notes';
+        if (f === 'value') it.value = num(el.value); else it[f] = el.value; calc();
+      }));
+      r.querySelector('.hl-del')!.addEventListener('click', () => { items.splice(i, 1); drawItems(); calc(); });
+      box.append(r);
+    });
+  };
+  const calc = () => {
+    const rs = byRoom(items), n = rs.reduce((a, r) => a + r.count, 0);
+    q('.hl-rooms').innerHTML = rs.map((r) => `<tr data-room="${esc(r.room)}"><td>${esc(r.room)}</td><td>${r.count}</td><td>${fmt(r.total)}</td></tr>`).join('');
+    q('.hl-foot').innerHTML = rs.length ? `<tr><td>All rooms</td><td>${n}</td><td class="hl-grand">${fmt(grand(items))}</td></tr>` : '';
+    q('#hl-rooms').innerHTML = [...new Set(items.map((it) => it.room.trim()).filter(Boolean))].map((r) => `<option value="${esc(r)}">`).join('');
+    const neg = items.filter((it) => it.name.trim() && !valid(it.value)).length;
+    const none = items.filter((it) => it.name.trim() && !it.value).length;
+    q('.hl-say').textContent = !rs.length ? 'Add an item to see the total.' : `${n} item${n === 1 ? '' : 's'} in ${rs.length} room${rs.length === 1 ? '' : 's'}, worth ${fmt(grand(items))} to replace.` + (none ? ` ${none} item${none === 1 ? ' has' : 's have'} no value yet.` : '') + (neg ? ' A value below 0 counts as 0.' : '');
+    store();
+  };
+  const report = () => {
+    const rs = byRoom(items), list = sorted(items);
+    return {
+      title: 'Home inventory', file: 'home-inventory', subtitle: `Made on ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })} with fibub.com`,
+      sections: list.length ? [
+        { title: 'Total', facts: [['Items', String(list.length)], ['Replacement value', fmt(grand(items))]] as [string, string][] },
+        { title: 'By room', table: { head: ['Room', 'Items', 'Value'], rows: rs.map((r) => [r.room, String(r.count), fmt(r.total)]), align: ['l', 'r', 'r'] as ('l' | 'r')[] } },
+        { title: 'All items', table: { head: ['Room', 'Item', 'Bought', 'Value', 'Serial no.', 'Notes'], rows: list.map((it) => [roomOf(it), it.name, it.bought, fmt(valid(it.value) ? it.value : 0), it.serial, it.notes]), align: ['l', 'l', 'l', 'r', 'l', 'l'] as ('l' | 'r')[] }, note: 'Values are the cost to replace each item today, as typed by the owner. Check the policy for how your insurer counts them.' },
+      ] : [],
+    };
+  };
+  wireDownloads(q('.hl-dl'), report);
+  q('.hl-add').addEventListener('click', () => { items.push({ room: items.length ? items[items.length - 1].room : '', name: '', bought: '', value: 0, serial: '', notes: '' }); drawItems(); calc(); (q('.hl-item:last-child [data-f=name]') as HTMLInputElement).focus(); });
+  q('.hl-csv').addEventListener('click', () => { if (!sorted(items).length) { q('.hl-say').textContent = 'Add at least one item first.'; return; } downloadCsv('home-inventory.csv', csvRows(items)); });
+  q('.hl-copy').addEventListener('click', async () => {
+    const t = byRoom(items).map((r) => `${r.room}: ${r.count} item${r.count === 1 ? '' : 's'}, ${fmt(r.total)}`).join('\n') + `\nTotal: ${fmt(grand(items))}`;
+    try { await navigator.clipboard.writeText(t); q('.hl-copy').textContent = 'Copied'; setTimeout(() => (q('.hl-copy').textContent = 'Copy totals'), 1500); } catch {}
+  });
+  sel.addEventListener('change', () => { cur = sel.value; calc(); });
+  remember.addEventListener('change', () => {
+    if (remember.checked) { store(); q('.hl-saved').textContent = 'Saved in this browser only.'; }
+    else { try { localStorage.removeItem(KEY); } catch {} q('.hl-saved').textContent = 'Not saved.'; }
+  });
+  q('.hl-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} remember.checked = false; q('.hl-saved').textContent = 'Saved list deleted from this browser.'; });
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && Array.isArray(s.items)) {
+      items = s.items.slice(0, 1000).map((x: any) => ({ room: String(x?.room ?? '').slice(0, 40), name: String(x?.name ?? '').slice(0, 80), bought: String(x?.bought ?? ''), value: Number(x?.value) || 0, serial: String(x?.serial ?? '').slice(0, 60), notes: String(x?.notes ?? '').slice(0, 200) }));
+      if (CURRENCIES.some((c) => c[0] === s.cur)) cur = s.cur; remember.checked = true; q('.hl-saved').textContent = 'Saved in this browser only.';
+    }
+  } catch {}
+  sel.value = cur; drawItems(); calc();
+</script>
