@@ -1,0 +1,328 @@
+---
+// #T1503 Optimal transport: move one pile of mass onto another at least cost; exact (Hungarian / min-cost flow) against Sinkhorn.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ot">
+  <div class="ax-card">
+    <div class="ax-grid">
+      <label>Try an example
+        <select class="ot-ex" aria-label="Try an example"></select>
+      </label>
+    </div>
+    <p class="ot-exnote ax-help" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <div class="ax-seg" role="group" aria-label="What to move">
+        <button type="button" data-mode="2d" aria-pressed="true">Points</button>
+        <button type="button" data-mode="1d" aria-pressed="false">Histograms</button>
+      </div>
+      <div class="ax-seg" role="group" aria-label="Cost of moving one unit">
+        <button type="button" data-p="1" aria-pressed="false">Distance (W1)</button>
+        <button type="button" data-p="2" aria-pressed="true">Distance squared (W2)</button>
+      </div>
+      <div class="ax-seg" role="group" aria-label="Which plan to draw">
+        <button type="button" data-plan="exact" aria-pressed="true">Exact plan</button>
+        <button type="button" data-plan="sink" aria-pressed="false">Sinkhorn plan</button>
+      </div>
+    </div>
+    <div class="ot-eps" style="margin-top:12px">
+      <label>Blur &epsilon; for Sinkhorn: <b class="ot-epsv"></b>
+        <input type="range" class="ot-eps-r" min="0" max="100" step="1" value="66" aria-label="Epsilon" />
+      </label>
+      <p class="ax-help">&epsilon; sets how much the plan is smeared. Large: every point sends a little to every other. Small: close to the exact plan, but slow, and the plain method runs out of numbers.</p>
+      <label class="ax-check"><input type="checkbox" class="ot-log" /> Log-domain Sinkhorn (steadier for small &epsilon;)</label>
+    </div>
+    <p class="ax-err ot-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ot-edit2d">
+      <div class="ax-row">
+        <div class="ax-seg" role="group" aria-label="What a tap does">
+          <button type="button" data-tap="A" aria-pressed="true">Tap adds to A (circles)</button>
+          <button type="button" data-tap="B" aria-pressed="false">Tap adds to B (squares)</button>
+          <button type="button" data-tap="X" aria-pressed="false">Tap removes</button>
+        </div>
+      </div>
+      <div class="ax-row" style="margin-top:8px">
+        <button type="button" class="btn secondary small ot-clearA">Clear A</button>
+        <button type="button" class="btn secondary small ot-clearB">Clear B</button>
+        <label class="ot-heavy">Extra mass on the first point of A: <b class="ot-heavyv">1x</b>
+          <input type="range" class="ot-heavy-r" min="1" max="10" step="1" value="1" aria-label="Extra mass on the first point of A" />
+        </label>
+      </div>
+    </div>
+    <p class="ot-edit1d ax-help">Draw by dragging: the top half of the picture sets the heights of histogram A, the bottom half sets B. Heights are relative; each histogram is rescaled to total mass 1 before moving.</p>
+    <canvas class="ot-cv ot-cv-main" role="img" aria-label="Two sets of points joined by the transport plan"></canvas>
+    <p class="ot-legend ax-help"></p>
+    <div class="ot-pills ax-row" aria-live="polite" style="margin-top:8px"></div>
+    <dl class="ax-facts ot-facts" style="margin-top:12px"></dl>
+    <p class="ot-explain ax-help"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Moving between the two</h2>
+    <div class="ax-row">
+      <label style="flex:1;min-width:200px">Time t: <b class="ot-tv">0.50</b>
+        <input type="range" class="ot-t" min="0" max="100" step="1" value="50" aria-label="Time t from source to target" />
+      </label>
+      <button type="button" class="btn small ot-play">Play</button>
+    </div>
+    <div class="ot-pair">
+      <div><h3 style="margin:10px 0 0;font-size:15px">Displacement (McCann): the mass moves</h3><canvas class="ot-cv ot-cv-d" role="img" aria-label="Displacement interpolation"></canvas></div>
+      <div><h3 style="margin:10px 0 0;font-size:15px">Linear blend: the mass fades out and in</h3><canvas class="ot-cv ot-cv-l" role="img" aria-label="Linear blend"></canvas></div>
+    </div>
+    <p class="ax-help">The left picture slides every piece of mass along its line in the plan, so the cloud travels, as a parcel would. The right one is the ordinary average (1 - t) A + t B: points of A dim while points of B brighten, and nothing travels. Halfway, one is a cloud in the middle and the other is two ghosts. With the Sinkhorn plan the travelling cloud is smeared.</p>
+  </div>
+
+  <div class="ax-card">
+    <div class="dl">
+      <span class="dl-l">Copy or download</span>
+      <button type="button" class="btn secondary ot-copy">Copy result</button>
+      <button type="button" class="btn secondary ot-png">PNG</button>
+      <button type="button" class="btn secondary ot-csv">CSV of the plan</button>
+    </div>
+    <p class="ot-trace ax-help" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .ot .ot-cv { display: block; width: 100%; max-width: 560px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; }
+  .ot .ot-cv-main.d1 { touch-action: none; cursor: ns-resize; }
+  .ot .ot-cv-main.d2 { cursor: crosshair; }
+  .ot .ot-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px 14px; }
+  .ot .ot-heavy { flex: 1; min-width: 200px; }
+  .ot input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ot .ot-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .ot [hidden] { display: none !important; }
+  .ot .ax-facts dd { font-size: 17px; }
+</style>
+
+<script>
+  import * as O from '../../lib/sci/optimal-transport';
+  import { csv } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  type Mode = '2d' | '1d';
+  type Ex = { label: string; mode: Mode; p?: 1 | 2; plan?: 'exact' | 'sink'; eps?: number; log?: boolean; heavy?: number; A?: O.Pt[]; B?: O.Pt[]; hA?: number[]; hB?: number[]; t?: number; note: string };
+  const NB = 24, MAXPTS = 40;
+  const r = O.rng(7);
+  const blob = (cx: number, cy: number, s: number, n: number, seed: number): O.Pt[] => { const g = O.rng(seed); const out: O.Pt[] = []; for (let i = 0; i < n; i++) { const u = g() * 2 * Math.PI, v = Math.sqrt(-2 * Math.log(1 - g() * 0.98)) * s; out.push([Math.min(0.97, Math.max(0.03, cx + v * Math.cos(u))), Math.min(0.97, Math.max(0.03, cy + v * Math.sin(u)))]); } return out; };
+  const ring = (cx: number, cy: number, rad: number, n: number): O.Pt[] => Array.from({ length: n }, (_, i) => [cx + rad * Math.cos((2 * Math.PI * i) / n), cy + rad * Math.sin((2 * Math.PI * i) / n)] as O.Pt);
+  const line = (x0: number, y0: number, x1: number, y1: number, n: number): O.Pt[] => Array.from({ length: n }, (_, i) => [x0 + ((x1 - x0) * i) / (n - 1), y0 + ((y1 - y0) * i) / (n - 1)] as O.Pt);
+  const gauss = (mu: number, s: number) => O.binCentres(NB).map((x) => Math.exp(-((x - mu) ** 2) / (2 * s * s)));
+  const add = (a: number[], b: number[]) => a.map((x, i) => x + b[i]);
+  const EX: Ex[] = [
+    { label: 'Two clouds swap corners (exact vs Sinkhorn)', mode: '2d', p: 2, A: blob(0.27, 0.3, 0.09, 14, 5), B: blob(0.72, 0.7, 0.09, 14, 9), eps: 0.05, note: 'Fourteen points to fourteen points. The Hungarian method finds the one best one-to-one assignment; Sinkhorn with a large blur smears each point over many partners.' },
+    { label: 'A ring into a disc', mode: '2d', p: 2, A: ring(0.5, 0.5, 0.36, 16), B: blob(0.5, 0.5, 0.08, 16, 21), eps: 0.03, note: 'Every point of the ring walks inward along a straight line; the lines never cross for squared distance.' },
+    { label: 'Slide a row sideways (W1 = the shift)', mode: '2d', p: 1, A: line(0.15, 0.3, 0.85, 0.3, 10), B: line(0.15, 0.7, 0.85, 0.7, 10), eps: 0.05, note: 'Ten points shifted straight up by 0.4, so every piece of the plan has length 0.4 and W1 = 0.4 exactly.' },
+    { label: 'Unequal numbers of points (mass must split)', mode: '2d', p: 2, A: blob(0.3, 0.5, 0.1, 6, 31), B: blob(0.7, 0.5, 0.1, 10, 41), eps: 0.05, note: 'Six points to ten: no one-to-one matching exists, so some points send mass to two partners. The tool switches from Hungarian to min-cost flow.' },
+    { label: 'One heavy point (unequal masses)', mode: '2d', p: 2, A: blob(0.3, 0.5, 0.12, 8, 51), B: blob(0.72, 0.5, 0.12, 8, 61), heavy: 6, eps: 0.05, note: 'The first point of A carries six times the mass of the others, so it must send to several partners. Hungarian does not apply; the min-cost flow does.' },
+    { label: 'One point to many', mode: '2d', p: 2, A: [[0.15, 0.5]], B: ring(0.75, 0.5, 0.2, 8), eps: 0.05, note: 'A single point of mass 1 splits equally among eight targets. The plan is one row, the cost is the average squared distance.' },
+    { label: 'Histograms: one bump slides right', mode: '1d', p: 1, hA: gauss(0.25, 0.07), hB: gauss(0.7, 0.07), eps: 0.01, note: 'In one dimension the best plan simply keeps order: the k-th piece of A goes to the k-th piece of B. W1 is the area between the two cumulative curves, here about 0.45.' },
+    { label: 'Histograms: one bump into two', mode: '1d', p: 2, hA: gauss(0.5, 0.06), hB: add(gauss(0.2, 0.05), gauss(0.8, 0.05)), eps: 0.01, note: 'The single bump splits in half, one half going left and the other right. Linear blending never does this; it just fades.' },
+    { label: 'Broken: epsilon too small, plain Sinkhorn underflows', mode: '2d', p: 2, A: blob(0.2, 0.25, 0.05, 10, 71), B: blob(0.8, 0.75, 0.05, 10, 81), eps: 0.0006, log: false, note: 'The method computes exp(-cost / epsilon). With epsilon this small that is exp(-hundreds), which rounds to 0 in a computer, so a division by zero follows. Tick "Log-domain" to rescue it.' },
+    { label: 'Broken: small epsilon, log-domain, still slow', mode: '2d', p: 2, A: blob(0.3, 0.5, 0.15, 12, 91), B: blob(0.7, 0.5, 0.15, 12, 93), eps: 0.003, log: true, note: 'No underflow, but the sweeps shrink the error very slowly when epsilon is small: after the allowed sweeps the plan still misses the row and column sums. Smaller epsilon means more sweeps (roughly 1 / epsilon).' },
+    { label: 'Broken: histograms with different totals', mode: '1d', p: 1, hA: gauss(0.3, 0.08).map((x) => x * 1), hB: gauss(0.7, 0.08).map((x) => x * 0.25), eps: 0.01, note: 'A weighs four times as much as B. Optimal transport needs equal totals, so both are rescaled to 1 first: the answer is about a different problem. Unbalanced transport (not covered here) lets mass be created or destroyed at a price.' },
+    { label: 'Broken: a mass that cannot be matched one to one', mode: '2d', p: 1, A: [[0.2, 0.5], [0.5, 0.5], [0.8, 0.5]], B: [[0.35, 0.5], [0.65, 0.5]], eps: 0.05, note: 'Three points to two. The assignment problem needs equal numbers; the plan here splits the middle point in half between the two targets.' },
+  ];
+
+  const root = document.querySelector('.ot') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const qa = <T extends HTMLElement = HTMLElement>(s: string) => Array.from(root.querySelectorAll(s)) as T[];
+  const S = {
+    mode: '2d' as Mode, p: 2 as 1 | 2, plan: 'exact' as 'exact' | 'sink', epsPos: 66, log: false, heavy: 1, tap: 'A' as 'A' | 'B' | 'X', t: 0.5,
+    A: [] as O.Pt[], B: [] as O.Pt[], hA: [] as number[], hB: [] as number[],
+  };
+  type Res = {
+    ok: boolean; msg: string; A: O.Pt[]; B: O.Pt[]; a: number[]; b: number[]; C: number[][]; ex1: ReturnType<typeof O.solveExact>; ex2: ReturnType<typeof O.solveExact>; ex: ReturnType<typeof O.solveExact>; sk: O.SinkhornResult | null; plan: O.Plan; totA: number; totB: number; w1q?: number; w2q?: number;
+  };
+  let R: Res | null = null, text = '', csvRows: (string | number)[][] = [];
+  const eps = () => Math.pow(10, -3.3 + 0.033 * S.epsPos);
+  const fmt = (v: number, d = 4) => (Number.isFinite(v) ? (Math.abs(v) < 1e-3 && v !== 0 ? v.toExponential(2) : String(+v.toFixed(d))) : 'not defined');
+  const COLA = '#0072B2', COLB = '#D55E00';
+  const colors = (pal: Palette) => (pal.red ? [pal.ink, pal.accent2] : pal.bg === '#0a0a0a' ? ['#56B4E9', '#E69F00'] : [COLA, COLB]);
+
+  function build(): { A: O.Pt[]; B: O.Pt[]; wa: number[]; wb: number[] } {
+    if (S.mode === '2d') { const wa = S.A.map((_, i) => (i === 0 ? S.heavy : 1)); return { A: S.A, B: S.B, wa, wb: S.B.map(() => 1) }; }
+    const cs = O.binCentres(NB), A: O.Pt[] = [], B: O.Pt[] = [], wa: number[] = [], wb: number[] = [];
+    cs.forEach((x, i) => { if (S.hA[i] > 0.004) { A.push([x, 0]); wa.push(S.hA[i]); } if (S.hB[i] > 0.004) { B.push([x, 0]); wb.push(S.hB[i]); } });
+    return { A, B, wa, wb };
+  }
+  function compute() {
+    const { A, B, wa, wb } = build();
+    const err = (msg: string) => { R = { ok: false, msg, A, B, a: [], b: [], C: [], ex1: null as any, ex2: null as any, ex: null as any, sk: null, plan: [], totA: 0, totB: 0 }; };
+    if (!A.length || !B.length) { err(S.mode === '2d' ? 'Add at least one point to each cloud: tap the picture.' : 'Draw some bars in both histograms: drag in the top half and the bottom half.'); return; }
+    const a = O.normalise(wa)!, b = O.normalise(wb)!;
+    const C = O.costMatrix(A, B, S.p), C1 = O.costMatrix(A, B, 1), C2 = O.costMatrix(A, B, 2);
+    const ex1 = O.solveExact(a, b, C1), ex2 = O.solveExact(a, b, C2), ex = S.p === 1 ? ex1 : ex2;
+    const sk = O.sinkhorn(a, b, C, eps(), { maxIter: S.log ? 1500 : 3000, log: S.log });
+    const plan = S.plan === 'exact' ? ex.plan : sk.plan;
+    R = { ok: true, msg: '', A, B, a, b, C, ex1, ex2, ex, sk, plan, totA: wa.reduce((x, y) => x + y, 0), totB: wb.reduce((x, y) => x + y, 0) };
+    if (S.mode === '1d') { R.w1q = O.w1d(A.map((p) => p[0]), a, B.map((p) => p[0]), b, 1); R.w2q = O.w1d(A.map((p) => p[0]), a, B.map((p) => p[0]), b, 2); }
+  }
+
+  // ---------- drawing ----------
+  function setup(cv: HTMLCanvasElement, hFn: (w: number) => number) {
+    const w = Math.max(240, Math.min(560, cv.parentElement!.clientWidth - (cv.parentElement!.classList.contains('ax-card') ? 32 : 0))), h = Math.round(hFn(w)), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  }
+  const rad = (w: number) => Math.min(20, 2.5 + 24 * Math.sqrt(w));
+  function drawMain(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const [cA, cB] = colors(pal);
+    if (!R || !R.ok) { ctx.fillStyle = pal.muted; ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Nothing to move yet', w / 2, h / 2); return; }
+    const { A, B, a, b, plan } = R;
+    if (S.mode === '2d') {
+      const pad = 18, sx = (x: number) => pad + x * (w - 2 * pad), sy = (y: number) => h - pad - y * (h - 2 * pad);
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.strokeRect(pad, pad, w - 2 * pad, h - 2 * pad);
+      ctx.strokeStyle = pal.ink;
+      for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) { const m = plan[i][j]; if (m < 1e-4) continue; ctx.globalAlpha = Math.min(0.9, 0.18 + m * 6); ctx.lineWidth = Math.min(7, 0.8 + m * 28); ctx.beginPath(); ctx.moveTo(sx(A[i][0]), sy(A[i][1])); ctx.lineTo(sx(B[j][0]), sy(B[j][1])); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = cA; A.forEach((p, i) => { ctx.beginPath(); ctx.arc(sx(p[0]), sy(p[1]), rad(a[i]), 0, 6.3); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.5; ctx.stroke(); });
+      ctx.fillStyle = cB; B.forEach((p, j) => { const rr = rad(b[j]); ctx.fillRect(sx(p[0]) - rr, sy(p[1]) - rr, 2 * rr, 2 * rr); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.5; ctx.strokeRect(sx(p[0]) - rr, sy(p[1]) - rr, 2 * rr, 2 * rr); });
+    } else {
+      const L = 10, bw = (w - 2 * L) / NB, yA = h * 0.4, yB = h * 0.6, sc = h * 0.34, cs = O.binCentres(NB);
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, yA); ctx.lineTo(w - L, yA); ctx.moveTo(L, yB); ctx.lineTo(w - L, yB); ctx.stroke();
+      ctx.fillStyle = cA; S.hA.forEach((v, i) => { if (v > 0) ctx.fillRect(L + i * bw + 1, yA - v * sc, bw - 2, v * sc); });
+      ctx.fillStyle = cB; S.hB.forEach((v, i) => { if (v > 0) ctx.fillRect(L + i * bw + 1, yB, bw - 2, v * sc); });
+      ctx.strokeStyle = pal.ink;
+      for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) { const m = plan[i][j]; if (m < 2e-4) continue; ctx.globalAlpha = Math.min(0.9, 0.2 + m * 5); ctx.lineWidth = Math.min(8, 0.7 + m * 40); ctx.beginPath(); ctx.moveTo(L + A[i][0] * (w - 2 * L), yA); ctx.lineTo(L + B[j][0] * (w - 2 * L), yB); ctx.stroke(); }
+      ctx.globalAlpha = 1; ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('A', L + 2, 14); ctx.fillText('B', L + 2, h - 6); void cs;
+    }
+  }
+  function blobsFor(kind: 'd' | 'l', t: number): O.Blob[] { if (!R || !R.ok) return []; return kind === 'd' ? O.displacement(R.A, R.B, R.plan, t) : O.linearBlend(R.A, R.a, R.B, R.b, t); }
+  function drawInterp(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, kind: 'd' | 'l', t: number) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (!R || !R.ok) return;
+    const [cA, cB] = colors(pal), bl = blobsFor(kind, t);
+    if (S.mode === '2d') {
+      const pad = 18, sx = (x: number) => pad + x * (w - 2 * pad), sy = (y: number) => h - pad - y * (h - 2 * pad);
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.strokeRect(pad, pad, w - 2 * pad, h - 2 * pad);
+      if (kind === 'd') {
+        // colour slides from A's colour to B's colour
+        const mix = (x: string, y: string, u: number) => { const f = (s: string, k: number) => parseInt(s.slice(1 + 2 * k, 3 + 2 * k), 16); return `rgb(${[0, 1, 2].map((k) => Math.round(f(x, k) * (1 - u) + f(y, k) * u)).join(',')})`; };
+        ctx.fillStyle = pal.red ? pal.ink : mix(cA.startsWith('#') ? cA : COLA, cB.startsWith('#') ? cB : COLB, t);
+        ctx.globalAlpha = 0.75; for (const p of bl) { ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), rad(p.w), 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1;
+      } else {
+        const nA = R.A.length;
+        bl.forEach((p, k) => { const isA = k < nA && (1 - t) * R!.a[k] === p.w; ctx.fillStyle = isA ? cA : cB; ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), rad(p.w), 0, 6.3); ctx.fill(); });
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      const L = 10, FB = 120, bw = (w - 2 * L) / FB, base = h - 22, sc = h - 40; const dens = new Array(FB).fill(0);
+      for (const p of bl) { const k = Math.min(FB - 1, Math.max(0, Math.floor(p.x * FB))); dens[k] += p.w * FB; }
+      const mx = Math.max(...dens, 1e-9), top = Math.max(mx, 6); ctx.fillStyle = pal.ink; ctx.globalAlpha = 0.8;
+      dens.forEach((v, k) => { if (v > 0) { const hh = (v / top) * sc; ctx.fillRect(L + k * bw, base - hh, Math.max(1, bw - 0.5), hh); } });
+      ctx.globalAlpha = 1; ctx.strokeStyle = pal.line; ctx.beginPath(); ctx.moveTo(L, base); ctx.lineTo(w - L, base); ctx.stroke();
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('0', L, h - 6); ctx.textAlign = 'right'; ctx.fillText('1', w - L, h - 6);
+    }
+  }
+  function drawAll() {
+    const pal = pagePalette(), sq = (w: number) => (S.mode === '2d' ? Math.min(w, 420) : Math.min(w * 0.62, 280));
+    { const { ctx, w, h } = setup(q<HTMLCanvasElement>('.ot-cv-main'), sq); drawMain(ctx, w, h, pal); }
+    for (const [sel, kind] of [['.ot-cv-d', 'd'], ['.ot-cv-l', 'l']] as const) { const { ctx, w, h } = setup(q<HTMLCanvasElement>(sel), (w) => (S.mode === '2d' ? Math.min(w, 300) : 160)); drawInterp(ctx, w, h, pal, kind, S.t); }
+  }
+  function drawInterpOnly() { const pal = pagePalette(); for (const [sel, kind] of [['.ot-cv-d', 'd'], ['.ot-cv-l', 'l']] as const) { const cv = q<HTMLCanvasElement>(sel), ctx = cv.getContext('2d')!, dpr = cv.width / (parseFloat(cv.style.width) || cv.width); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawInterp(ctx, cv.width / dpr, cv.height / dpr, pal, kind, S.t); } }
+
+  // ---------- results ----------
+  function pill(cls: string, t: string) { return `<span class="ax-pill ${cls}">${t}</span>`; }
+  function render() {
+    compute();
+    q('.ot-epsv').textContent = fmt(eps(), 4);
+    q('.ot-tv').textContent = S.t.toFixed(2);
+    q('.ot-heavyv').textContent = `${S.heavy}x`;
+    qa('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
+    qa('[data-p]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.p) === S.p)));
+    qa('[data-plan]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.plan === S.plan)));
+    qa('[data-tap]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tap === S.tap)));
+    q<HTMLInputElement>('.ot-log').checked = S.log; q<HTMLInputElement>('.ot-eps-r').value = String(S.epsPos); q<HTMLInputElement>('.ot-heavy-r').value = String(S.heavy);
+    q('.ot-edit2d').hidden = S.mode !== '2d'; q('.ot-edit1d').hidden = S.mode !== '1d';
+    const mc = q('.ot-cv-main'); mc.classList.toggle('d1', S.mode === '1d'); mc.classList.toggle('d2', S.mode === '2d');
+    q('.ot-legend').innerHTML = S.mode === '2d' ? `<span><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${COLA};margin-right:5px"></i>A (circles): ${S.A.length} points</span><span><i style="display:inline-block;width:11px;height:11px;background:${COLB};margin-right:5px"></i>B (squares): ${S.B.length} points</span><span>Line thickness = mass sent. Size of a dot = its mass.</span>` : `<span><i style="display:inline-block;width:11px;height:11px;background:${COLA};margin-right:5px"></i>A (top)</span><span><i style="display:inline-block;width:11px;height:11px;background:${COLB};margin-right:5px"></i>B (bottom)</span><span>Line thickness = mass sent from a bar to a bar.</span>`;
+    const pills = q('.ot-pills'), facts = q('.ot-facts'), exp = q('.ot-explain');
+    if (!R || !R.ok) { pills.innerHTML = pill('warn', R?.msg ?? ''); facts.innerHTML = ''; exp.textContent = ''; text = R?.msg ?? ''; csvRows = [['source', 'target', 'mass']]; drawAll(); return; }
+    const { ex, ex1, ex2, sk, a, b } = R; const P = R.plan;
+    const w1 = ex1.cost, w2 = O.wasserstein(ex2.cost, 2), sc = sk!.cost, exc = ex.cost;
+    const ps: string[] = [];
+    ps.push(ex.method === 'hungarian' ? pill('good', 'Exact: Hungarian, one-to-one') : pill('warn', 'Exact: min-cost flow (mass splits)'));
+    if (Math.abs(R.totA - R.totB) > 0.01 * Math.max(R.totA, R.totB) && S.mode === '1d') ps.push(pill('warn', `Totals differ (${fmt(R.totA, 2)} vs ${fmt(R.totB, 2)}): both rescaled to 1`));
+    if (sk!.underflow) ps.push(pill('bad', 'Sinkhorn underflowed: epsilon is too small for the plain method'));
+    else if (!sk!.converged) ps.push(pill('warn', `Sinkhorn not converged after ${sk!.iterations} sweeps (error ${fmt(sk!.error, 3)})`));
+    else ps.push(pill('good', `Sinkhorn converged in ${sk!.iterations} sweeps`));
+    pills.innerHTML = ps.join('');
+    const item = (t: string, v: string, s = '') => `<div><dt>${t}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`;
+    const nz = (M: O.Plan) => M.reduce((s, row) => s + row.filter((x) => x > 1e-6).length, 0);
+    const above = sk!.underflow ? 'no value' : `${fmt(((sc - exc) / Math.max(exc, 1e-12)) * 100, 2)}% above exact`;
+    facts.innerHTML = item('Exact W1', fmt(w1), 'Wasserstein-1 (earth mover)') + item('Exact W2', fmt(w2), 'Wasserstein-2') + item(`Sinkhorn cost (${S.p === 1 ? 'W1' : 'W2'} units)`, sk!.underflow ? 'not defined' : fmt(sc), above) + item('Plan size', `${nz(ex.plan)} links exact`, sk!.underflow ? '' : `${nz(sk!.plan)} links with blur`) + (S.mode === '1d' ? item('Sorted-quantile check', `W1 ${fmt(R.w1q!)}`, `W2 ${fmt(R.w2q!)}: equals the exact values`) : '');
+    exp.textContent = S.p === 1 ? 'Cost = distance moved. W1 is the cheapest total of mass times distance. In one dimension it is the area between the two cumulative curves.' : 'Cost = distance squared, so one long move is much dearer than two short ones; the exact plan then never crosses itself. W2 is the square root of the cheapest total.';
+    // CSV and text
+    csvRows = [['source', 'target', 'mass', 'distance']];
+    for (let i = 0; i < R.A.length; i++) for (let j = 0; j < R.B.length; j++) if (P[i][j] > 1e-9) csvRows.push([i + 1, j + 1, P[i][j], O.dist(R.A[i], R.B[j], 1)]);
+    text = `Optimal transport, ${S.mode === '2d' ? `${R.A.length} to ${R.B.length} points` : 'histograms'}: W1 = ${fmt(w1, 6)}, W2 = ${fmt(w2, 6)} (exact, ${ex.method === 'hungarian' ? 'Hungarian' : 'min-cost flow'}). Sinkhorn at epsilon ${fmt(eps(), 4)}: ${sk!.underflow ? 'underflow' : fmt(sc, 6)}.`;
+    void a; void b;
+    drawAll();
+  }
+  let pend = 0; const later = () => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; render(); }); };
+
+  // ---------- setting up data ----------
+  const sel = q<HTMLSelectElement>('.ot-ex');
+  sel.innerHTML = '<option value="-1">Choose an example...</option>' + EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  function load(e: Ex) {
+    stop(); S.mode = e.mode; if (e.p) S.p = e.p; S.plan = e.plan ?? 'exact'; S.log = e.log ?? false; S.heavy = e.heavy ?? 1;
+    if (e.eps) S.epsPos = Math.max(0, Math.min(100, Math.round((Math.log10(e.eps) + 3.3) / 0.033)));
+    if (e.mode === '2d') { S.A = (e.A ?? []).map((p) => [...p] as O.Pt); S.B = (e.B ?? []).map((p) => [...p] as O.Pt); } else { const mx = Math.max(...(e.hA ?? [1]), ...(e.hB ?? [1]), 1e-9); S.hA = (e.hA ?? []).map((x) => x / mx); S.hB = (e.hB ?? []).map((x) => x / mx); }
+    q('.ot-exnote').textContent = e.note; render();
+  }
+  sel.addEventListener('change', () => { const i = Number(sel.value); if (i >= 0) load(EX[i]); });
+  qa('[data-mode]').forEach((b) => b.addEventListener('click', () => { const m = b.dataset.mode as Mode; if (m === S.mode) return; S.mode = m; if (m === '1d' && !S.hA.some((x) => x > 0)) { S.hA = gauss(0.3, 0.07); S.hB = gauss(0.7, 0.07); } if (m === '2d' && !S.A.length && !S.B.length) { S.A = blob(0.3, 0.3, 0.09, 12, 5); S.B = blob(0.7, 0.7, 0.09, 12, 9); } q('.ot-exnote').textContent = ''; stop(); render(); }));
+  qa('[data-p]').forEach((b) => b.addEventListener('click', () => { S.p = Number(b.dataset.p) as 1 | 2; render(); }));
+  qa('[data-plan]').forEach((b) => b.addEventListener('click', () => { S.plan = b.dataset.plan as 'exact' | 'sink'; render(); }));
+  qa('[data-tap]').forEach((b) => b.addEventListener('click', () => { S.tap = b.dataset.tap as 'A' | 'B' | 'X'; render(); }));
+  q('.ot-eps-r').addEventListener('input', (e) => { S.epsPos = Number((e.target as HTMLInputElement).value); later(); });
+  q('.ot-log').addEventListener('change', (e) => { S.log = (e.target as HTMLInputElement).checked; render(); });
+  q('.ot-heavy-r').addEventListener('input', (e) => { S.heavy = Number((e.target as HTMLInputElement).value); later(); });
+  q('.ot-clearA').addEventListener('click', () => { S.A = []; render(); }); q('.ot-clearB').addEventListener('click', () => { S.B = []; render(); });
+  q('.ot-t').addEventListener('input', (e) => { stop(); S.t = Number((e.target as HTMLInputElement).value) / 100; q('.ot-tv').textContent = S.t.toFixed(2); drawInterpOnly(); });
+  let timer = 0;
+  function stop() { if (timer) { cancelAnimationFrame(timer); timer = 0; q('.ot-play').textContent = 'Play'; } }
+  q('.ot-play').addEventListener('click', () => {
+    if (timer) { stop(); return; }
+    q('.ot-play').textContent = 'Pause'; const dur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 3500, from = S.t >= 0.99 ? 0 : S.t, t0 = performance.now();
+    const tick = (now: number) => { const u = Math.min(1, (now - t0) / (dur * (1 - from))); S.t = from + (1 - from) * u; q<HTMLInputElement>('.ot-t').value = String(Math.round(S.t * 100)); q('.ot-tv').textContent = S.t.toFixed(2); drawInterpOnly(); if (u < 1) timer = requestAnimationFrame(tick); else { timer = 0; q('.ot-play').textContent = 'Play'; } };
+    timer = requestAnimationFrame(tick);
+  });
+
+  // ---------- drawing on the main picture ----------
+  const mainCv = q<HTMLCanvasElement>('.ot-cv-main');
+  const pos = (e: PointerEvent) => { const b = mainCv.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height }; };
+  let dragging = false;
+  function paint1d(e: PointerEvent) {
+    const { x, y } = pos(e), i = Math.min(NB - 1, Math.max(0, Math.floor(x * NB))), top = y < 0.5;
+    const v = top ? (0.4 - y) / 0.34 : (y - 0.6) / 0.34;
+    const val = Math.max(0, Math.min(1, v)); (top ? S.hA : S.hB)[i] = val < 0.02 ? 0 : val; q('.ot-exnote').textContent = ''; later();
+  }
+  mainCv.addEventListener('pointerdown', (e) => {
+    if (S.mode === '1d') { dragging = true; mainCv.setPointerCapture(e.pointerId); paint1d(e); return; }
+    const { x, y } = pos(e), pad = 18 / mainCv.getBoundingClientRect().width, px = (x - pad) / (1 - 2 * pad), py = 1 - (y - pad) / (1 - 2 * pad);
+    if (px < 0 || px > 1 || py < 0 || py > 1) return;
+    if (S.tap === 'X') { let best: { s: 'A' | 'B'; i: number; d: number } | null = null; (['A', 'B'] as const).forEach((s) => (s === 'A' ? S.A : S.B).forEach((p, i) => { const d = Math.hypot(p[0] - px, p[1] - py); if (!best || d < best.d) best = { s, i, d }; })); const bb = best as { s: 'A' | 'B'; i: number; d: number } | null; if (bb && bb.d < 0.08) (bb.s === 'A' ? S.A : S.B).splice(bb.i, 1); }
+    else { const L = S.tap === 'A' ? S.A : S.B; if (L.length >= MAXPTS) { q('.ot-trace').textContent = `At most ${MAXPTS} points in each cloud: remove some first.`; return; } L.push([px, py]); }
+    q('.ot-exnote').textContent = ''; render();
+  });
+  mainCv.addEventListener('pointermove', (e) => { if (dragging) paint1d(e); });
+  mainCv.addEventListener('pointerup', () => { dragging = false; }); mainCv.addEventListener('pointercancel', () => { dragging = false; });
+
+  // ---------- output ----------
+  q('.ot-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { q('.ot-trace').textContent = text; b.textContent = 'Select the text below'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.ot-csv').addEventListener('click', () => save(new Blob([csv(csvRows as any)], { type: 'text/csv' }), 'optimal-transport-plan.csv', 'text/csv'));
+  q('.ot-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), w = 1000, h = S.mode === '2d' ? 1000 : 520; c.width = w; c.height = h + 70; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    drawMain(x, w, h, LIGHT); x.fillStyle = '#000'; x.font = '600 26px system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(text.slice(0, 74) + '   (fibub.com)', 14, h + 36);
+    c.toBlob((b) => { if (b) save(b, 'optimal-transport.png', 'image/png'); });
+  });
+  new MutationObserver(() => drawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => drawAll());
+  void r;
+  load(EX[0]); sel.value = '0';
+</script>
