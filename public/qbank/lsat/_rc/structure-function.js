@@ -3309,3 +3309,75 @@ return {
   ],
 };
 })();
+
+// ---- sf-tide-mills ----
+export const sf_tide_mills = (() => {
+// LSAT RC passage (history of technology, structure and function): the tide mill, its timetable and its decline. Original, written for fibub.
+const it = rc('p3709');
+return {
+  group: 'p3709',
+  passage: { title: 'Passage: the mill that ran on the moon', passage: `<p>A tide mill is a mill that works by the rise and fall of the sea, and it looks like any other water mill except for the pond. At high tide the incoming sea pushes open gates in a bank and fills the pond; as the tide turns the gates swing shut, and the miller lets the trapped water out through a channel that turns the wheel. Tide mills stood on the coasts of Britain, Spain, the Netherlands and eastern North America from at least the seventh century, and some ground grain until the twentieth.</p>
+<p>Their virtue was reliability. A river mill stops when the river freezes in winter or falls in summer, and a windmill stops when the wind drops. A tide mill, in contrast, ran on a timetable that could be printed in advance, since the tides depend mainly on the moon and the sun and not on the weather. The miller knew weeks ahead when work could be done, and farmers planned the carriage of their grain to match.</p>
+<p>The same timetable was also their limit. A mill driven by one tide could work for only a few hours on either side of low water, and since the tides advance by about fifty minutes a day, the working hours shifted around the clock; a miller might have to start at three in the morning one week and at midday the next. The pond held only so much water, and the output of a tide mill was therefore small beside that of a large river mill, which could run all day. For this reason tide mills were often built where no other power was available, in flat country with no fast streams, rather than where they could compete.</p>
+<p>Why, then, were any built at all? Because a small and steady supply of flour at a known time can be worth more to a village than a large and unpredictable one. Their decline came not from any defect in the design but from the arrival of steam engines and cheap coal, which could grind at any hour and in any place. A few have been restored as museums, and engineers have looked again at the same idea on a much greater scale: barrages across estuaries that trap the tide behind gates and release it through turbines. The old pond and gate, in short, were an early version of a method that is still being tried.</p>` },
+  items: [
+    it('lsat-rcs-34015', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how tide mills worked, why they were valued and limited, and why they declined', 'to argue that tide mills should replace all other mills', 'to describe the history of steam engines', 'to prove that the moon causes the tides', 'to compare the cost of flour in different countries'],
+      '<p>The passage describes the mechanism (paragraph 1), the advantage (2), the limit (3), and the reasons for their use and decline (4). {A}. The author does not argue for replacement ({B}).</p>'),
+    it('lsat-rcs-34016', 2, 'function', 'The first paragraph serves primarily to',
+      ['explain how a tide mill works and where such mills were found', 'argue that water mills are better than windmills', 'show why tide mills declined', 'describe the work of a miller each day', 'introduce the problem of the freezing of rivers'],
+      '<p>The paragraph describes the pond, the gates and the wheel and says where tide mills stood. {A}. The reasons for decline come in the last paragraph ({C}).</p>'),
+    it('lsat-rcs-34017', 3, 'function', 'The author mentions that a river mill stops when the river freezes and a windmill when the wind drops primarily in order to',
+      ['contrast the unreliability of other mills with the dependability of the tide mill', 'show that rivers freeze in the same weeks as the tide turns', 'argue that windmills are better than tide mills', 'explain why tide mills were built in the seventh century', 'describe how a pond is filled'],
+      '<p>The paragraph opens with “Their virtue was reliability” and uses the other mills as the contrast. {A}.</p>'),
+    it('lsat-rcs-34018', 3, 'function', 'The author mentions that a miller might start at three in the morning one week and at midday the next in order to',
+      ['illustrate how the tides moved the working hours around the clock', 'show that millers were lazy', 'prove that river mills ran all day', 'argue that tide mills were more powerful than river mills', 'explain why barrages were built'],
+      '<p>The example follows the statement that “the working hours shifted around the clock”. {A}.</p>'),
+    it('lsat-rcs-34019', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A device is described, its advantage and then its limit are explained, a question about its use is answered, and a modern descendant is noted.', 'A theory is stated and defended against four objections.', 'Two kinds of mill are compared in equal detail and one is chosen.', 'A series of dates is given in order and then summed up.', 'A problem is posed and shown to have no solution.'],
+      '<p>Paragraph 1 describes the mill; 2 gives its advantage; 3 its limit; 4 answers “Why, then, were any built at all?”, gives the cause of decline and notes the modern barrage. {A}.</p>'),
+    it('lsat-rcs-34020', 4, 'function', 'The author mentions barrages across estuaries in the last paragraph primarily in order to',
+      ['show that the principle of the tide mill is still being used on a larger scale', 'argue that barrages are cheaper than steam engines', 'explain why the tide mill was abandoned', 'suggest that museums should close', 'prove that the tides are predictable'],
+      '<p>The author ends by saying that the old pond and gate “were an early version of a method that is still being tried”. {A}.</p>'),
+    it('lsat-rcs-34021', 5, 'function', 'The question “Why, then, were any built at all?” in the last paragraph serves primarily to',
+      ['turn from the limits described in the third paragraph to the reason the mills were nevertheless valued', 'show that the author doubts the facts of the first paragraph', 'introduce a new objection to tide mills', 'ask the reader to choose between the mills', 'change the subject to steam engines'],
+      '<p>The third paragraph ends with limits: small output and awkward hours. The question then prompts the answer that “a small and steady supply of flour at a known time” could be worth more to a village. {A}. The author does not turn to steam engines until after the answer ({E}).</p>')
+  ],
+};
+})();
+
+// ---- sf-levee-effect ----
+export const sf_levee_effect = (() => {
+// LSAT RC passage (natural hazards and policy, structure and function): why flood walls can raise the size of later losses. Original, written for fibub.
+const it = rc('p3710');
+return {
+  group: 'p3710',
+  passage: { title: 'Passage: the wall that invites the water', passage: `<p>After a great flood, a river town usually asks for a wall. The levee, an embankment built along the river to hold its water within the channel, is one of the oldest forms of flood defence, and where it is high enough it works. A family behind a well-built levee may not see the river overflow for decades, and the land near it, once too risky to build on, becomes valuable.</p>
+<p>The difficulty lies in what follows. Because the flooding seems to be over, people build houses, shops and factories on the land the levee protects, and the value of what is behind it rises year after year. When, at last, a flood larger than the levee was built for arrives, as sooner or later it will, the water that breaks through meets more property than it would have met before the wall existed. Researchers who have studied the history of flood losses in several countries have found cases in which the damage from a single great flood after levees were raised exceeded the total of the smaller floods that the levees had prevented. The pattern has been given a name, the levee effect, and it is an instance of a more general problem: a protection that reduces the frequency of harm can increase its size.</p>
+<p>It would be wrong to conclude that levees should not be built. In many places they have saved lives and allowed cities to exist where they could not otherwise have done so. The more modest conclusion is that a levee should be treated as a part of a plan and not the whole of it. A town that builds one should also decide where building is allowed behind it, keep an area of land that can flood safely and so take pressure off the wall, and warn residents that protection is not the same as safety.</p>
+<p>Several countries have started to act on this advice. Some have bought farmland behind their levees and given it back to the river, where the water can spread in a flood; some have set rules that limit building in the zone behind the wall; and some have placed the levee farther from the river’s edge to give the stream room. Such steps are not cheap, but they cost less than a flood that finds a town grown larger and more confident than its defences.</p>` },
+  items: [
+    it('lsat-rcs-34022', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how flood walls can raise the size of later losses and to recommend that they be part of a wider plan', 'to argue that levees should never be built', 'to describe the history of every river town', 'to prove that floods are growing larger each year', 'to compare the cost of levees in several countries'],
+      '<p>The passage explains the levee effect (paragraph 2) and says a levee should be “a part of a plan and not the whole of it” (paragraph 3). {A}. The author says it would be “wrong” to conclude that levees should not be built ({B}).</p>'),
+    it('lsat-rcs-34023', 2, 'function', 'The statement in the first paragraph that the land near a levee “becomes valuable” serves primarily to',
+      ['prepare for the later point that more property is placed behind the wall', 'show that levees never work', 'argue that land should be cheap', 'describe how a levee is built', 'suggest that families should leave the river'],
+      '<p>The rising value of land leads to building behind the wall, which is the basis of the levee effect in the second paragraph. {A}.</p>'),
+    it('lsat-rcs-34024', 3, 'function', 'The author mentions the researchers who have studied flood losses in several countries primarily in order to',
+      ['offer evidence that the levee effect has occurred in real cases', 'show that levees are always harmful', 'argue that floods are no longer a danger', 'explain how levees are built', 'describe a plan for farmland'],
+      '<p>The researchers found cases in which one great flood after levees were raised did more damage than all the smaller floods that the levees had prevented. That is evidence for the effect. {A}. The author does not say that levees are always harmful ({B}).</p>'),
+    it('lsat-rcs-34025', 3, 'function', 'The sentence “It would be wrong to conclude that levees should not be built” serves primarily to',
+      ['guard against a conclusion that the preceding discussion might seem to support', 'introduce a new objection to levees', 'repeat the point of the first paragraph', 'show that the author doubts the researchers', 'change the topic to farmland'],
+      '<p>The second paragraph describes a harm from levees; this sentence stops the reader from over-reading it, and the author goes on to say levees have saved lives. {A}.</p>'),
+    it('lsat-rcs-34026', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A defence is introduced, a hidden cost of it is explained and supported, a limited conclusion is drawn, and examples of acting on it are given.', 'A rule is stated and tested against four cases.', 'Two defences are compared and one is chosen.', 'A history of floods is given in order of date.', 'A series of objections to levees is answered one by one.'],
+      '<p>Paragraph 1 introduces the levee; 2 explains and supports the levee effect; 3 draws a modest conclusion; 4 gives examples of countries acting on it. {A}.</p>'),
+    it('lsat-rcs-34027', 4, 'function', 'The statement that “a protection that reduces the frequency of harm can increase its size” serves primarily to',
+      ['place the levee effect within a more general pattern', 'show that levees reduce the size of floods', 'contradict the first paragraph', 'argue that no protection works', 'introduce the list of countries'],
+      '<p>The sentence says that the pattern is “an instance of a more general problem”, and so widens the point beyond levees. {A}. The author does not say that no protection works ({D}).</p>'),
+    it('lsat-rcs-34028', 5, 'function', 'The last paragraph relates to the third paragraph primarily in that it',
+      ['gives examples of steps that match the advice given in the third paragraph', 'questions the advice given in the third paragraph', 'repeats the evidence of the second paragraph', 'argues that the advice has failed in every country', 'introduces a different subject'],
+      '<p>The third paragraph advises deciding where building is allowed, keeping land that can flood safely and warning residents. The last paragraph begins “Several countries have started to act on this advice” and lists steps that match it. {A}.</p>')
+  ],
+};
+})();

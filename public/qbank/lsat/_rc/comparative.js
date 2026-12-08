@@ -3159,7 +3159,7 @@ return {
       '<p>Passage A says the grounds "lie in remote deserts, where a survey team may need weeks to cover an area". {A}.</p>'),
     it('lsat-rcc-28010', 3, 'relationship', 'Which one of the following best describes the relationship between Passage B and Passage A?',
       ['Passage B argues that the priority Passage A gives to spraying swarms is misplaced, while granting that spraying is sometimes necessary.', 'Passage B repeats the conclusion of Passage A.', 'Passage B argues that locusts are not harmful.', 'Passage B shows that no pesticide kills locusts.', 'Passage B gives details of a survey mentioned in Passage A.'],
-      '<p>Passage B says spending "mostly on aircraft" is "paying for the cure and starving the prevention", yet admits that spraying "remains necessary". {A}.</p>'),
+      '<p>Passage B says a country that "spends most of its money on aircraft" is "paying for the cure and starving the prevention", yet admits that spraying "remains necessary". {A}.</p>'),
     it('lsat-rcc-28011', 3, 'agreement', 'Both authors would most likely agree that',
       ['spraying is needed once swarms have formed', 'early warning is useless', 'swarms cannot cross borders', 'biological products are always best', 'locusts cause little damage'],
       '<p>Passage A calls spraying the dependable defence; Passage B says "no sensible plan would be without it" once a swarm forms. {A}.</p>'),
@@ -3228,7 +3228,7 @@ return {
       '<p>Passage B ends by saying the story “should be treated as a hypothesis” and that the size of the wolves’ effect is unknown. {A}. It explicitly says that the evidence “does not show that wolves did nothing”.</p>', 'Reading doubt about the size of an effect as denial that any effect exists.'),
     it('lsat-rcc-29009', 2, 'detail', 'According to Passage A, with wolves present the elk',
       ['spent less time in open valleys and more time in the cover of trees', 'increased in numbers along the streams', 'stopped eating willows entirely', 'left the park', 'began to eat fish'],
-      '<p>Passage A says they “spent less time in the open valleys ... and more time in the cover of the trees”. {A}. Passage A does not say they stopped grazing altogether.</p>'),
+      '<p>Passage A says they “spent less time in open valleys ... and more time in the cover of the trees”. {A}. Passage A does not say they stopped grazing altogether.</p>'),
     it('lsat-rcc-29010', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
       ['Passage B qualifies the explanation offered in Passage A by pointing to other factors and gaps in the evidence.', 'Passage B gives a historical account of events that Passage A predicts.', 'Passage B disproves every claim made in Passage A.', 'Passage B repeats Passage A in different words.', 'Passage B concerns a different park and a different predator.'],
       '<p>Passage B accepts that parts of the story are “almost certainly true” but points to hunting, other predators, wetter years and uneven recovery. {A}. It does not disprove Passage A.</p>'),
@@ -3678,6 +3678,78 @@ return {
     it('lsat-rcc-34021', 5, 'application', 'Which one of the following arrangements would the author of Passage B be most likely to prefer?',
       ['A theatre gives each visitor a printed text with a short synopsis to read in the foyer and shows no titles during the performance', 'A theatre projects a full translation above the stage and also on small screens at every seat', 'A theatre gives no information about the story at all', 'A theatre performs every opera in a language chosen at random', 'A theatre bans singers from acting'],
       '<p>Passage B recommends a synopsis and printed text beforehand, so that audiences can watch the stage without the screen. {A}. The other options add screens or withhold information.</p>')
+  ],
+};
+})();
+
+// ---- cr-cultured-pearls ----
+export const cr_cultured_pearls = (() => {
+// LSAT RC passage (commerce and law, comparative): whether cultured pearls should be sold simply as pearls. Original, written for fibub.
+const it = rc('p3703');
+return {
+  group: 'p3703',
+  passage: { title: 'Passages: what to call a farmed pearl', passage: `<b>Passage A</b>
+<p>Until the early twentieth century a pearl was a rare find: divers opened thousands of oysters to find a few, and a necklace of matched pearls could cost as much as a house. Then growers learned to place a small bead or a piece of tissue inside a living oyster and return it to the water, where the animal coats the irritant in the same layers of nacre that it would lay around a grain of sand. Some jewellers insist that only pearls formed with no human help should be called pearls. This confuses how a pearl starts with what it is. A cultured pearl is made of the same material, by the same animal and in the same way, and it can hardly be told from a natural one without an X-ray. No one denies that a cultivated tomato is a tomato, or that farmed salmon is salmon. To call the product anything else is to protect the prices of a vanishing supply and to treat honest growers as if they sold a copy. Buyers deserve to know how a pearl was made, but that is a matter for a plain note on the label, not for a different name.</p>
+<b>Passage B</b>
+<p>The word “pearl” has long carried a promise about rarity, and that promise is part of what buyers pay for. A natural pearl is the product of chance in the sea; no one can plan it, and only a tiny fraction of oysters make one. A cultured pearl is the product of a grower’s decision, made thousands of times a year, which is why a cultured string costs a small fraction of a natural one. If both are sold under one word, a buyer who sees a low price may take it for a bargain, and a seller who offers a cultured pearl at a natural price may be believed. It may be true that the two are made of the same material, but a diamond made in a laboratory is also the same material as a mined one, and few would say that the word “natural” has no meaning there. The law should require sellers to say “cultured” in every sale, in the same size as the word pearl, since a note in small type on a label is the kind of disclosure that buyers miss. Honest growers lose nothing by this: the word “cultured” describes their work accurately and, in most markets, has already become a mark of quality in its own right.</p>` },
+  items: [
+    it('lsat-rcc-34022', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['A cultured pearl is a true pearl, and buyers should be told how it was made by a note and not by a different name for the product.', 'Natural pearls are no longer found anywhere.', 'Cultured pearls should be sold at the same price as natural pearls.', 'Jewellers who prefer natural pearls are dishonest.', 'Only X-rays can show whether a pearl is worth buying.'],
+      '<p>Passage A argues that the cultured pearl is the same material made by the same animal, and that disclosure should be by “a plain note on the label”. {A}. The author says the supply of natural pearls is “vanishing” ({B}), not gone, and does not say that prices should be equal ({C}).</p>', 'Reading a defence of the name as a claim about price.'),
+    it('lsat-rcc-34023', 2, 'detail', 'According to Passage B, a cultured string costs',
+      ['a small fraction of what a natural one costs', 'more than a natural string', 'the same as a natural string', 'nothing at all', 'only what the oyster costs'],
+      '<p>Passage B says that a cultured string costs “a small fraction of a natural one”. {A}.</p>'),
+    it('lsat-rcc-34024', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Both accept that buyers should be told how a pearl was made, but they disagree about whether the name alone should show the difference.', 'Passage B shows that the facts in Passage A are false.', 'Passage A and Passage B disagree about how pearls form in the oyster.', 'Passage B repeats the argument of Passage A in other words.', 'Passage A argues that pearls should never be sold, and Passage B argues that they should.'],
+      '<p>Passage A would put the information on a note; Passage B would put it in the name, in “every sale”. Both agree that the buyer should know. {A}. Neither disputes how the oyster makes nacre ({C}).</p>'),
+    it('lsat-rcc-34025', 3, 'inference', 'The author of Passage A would be most likely to agree that a buyer who looks at a cultured pearl and a natural pearl of the same size',
+      ['could not reliably tell them apart by eye', 'would always prefer the natural one', 'would see that the cultured one is made of glass', 'would find the natural one cheaper', 'would be able to tell them apart only by the oyster’s age'],
+      '<p>Passage A says that a cultured pearl “can hardly be told from a natural one without an X-ray”. {A}. It says the cultured pearl is made of the same material, not glass ({C}).</p>'),
+    it('lsat-rcc-34026', 4, 'function', 'The author of Passage B mentions laboratory diamonds primarily in order to',
+      ['show that the same material can still deserve a different description when its origin differs', 'prove that cultured pearls are made in laboratories', 'argue that diamonds should cost less than pearls', 'suggest that natural pearls are not valuable', 'explain how oysters form nacre'],
+      '<p>Passage B grants that the two pearls share a material, and replies that this is also true of laboratory and mined diamonds, where “natural” still means something. {A}.</p>'),
+    it('lsat-rcc-34027', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Buyers have a reasonable claim to be told whether a pearl is cultured.', 'Cultured pearls are inferior in quality to natural ones.', 'The word “cultured” should never appear in a sale.', 'Growers are dishonest.', 'Natural pearls can be grown on request.'],
+      '<p>Passage A says buyers “deserve to know how a pearl was made”; Passage B wants “cultured” stated in every sale. {A}. Passage B says the word has become “a mark of quality” ({B} is not supported by either).</p>'),
+    it('lsat-rcc-34028', 5, 'application', 'Which one of the following findings would most support the position of Passage B over that of Passage A?',
+      ['In a survey, most buyers who saw a cultured string sold under the plain word pearl believed that they were paying a natural price for a natural product', 'Most buyers who read the label on a cultured string understood that it was cultured', 'Cultured pearls are made of the same material as natural ones', 'Some jewellers prefer to sell only natural pearls', 'Divers once opened thousands of oysters to find a few pearls'],
+      '<p>Passage B’s worry is that buyers are misled when one word covers both. Evidence that buyers are in fact misled by the plain word supports it. {A}. The other options are either points that both passages accept or findings that support Passage A’s view that labels work ({B}).</p>')
+  ],
+};
+})();
+
+// ---- cr-carrier-pigeons ----
+export const cr_carrier_pigeons = (() => {
+// LSAT RC passage (history, comparative): how much the carrier pigeon mattered to armies. Original, written for fibub.
+const it = rc('p3704');
+return {
+  group: 'p3704',
+  passage: { title: 'Passages: the bird in the basket', passage: `<b>Passage A</b>
+<p>Historians who dismiss the military carrier pigeon as a curiosity have misjudged its place. Before portable radio, a commander who needed to reach a unit beyond the end of a telegraph line had few choices: a rider who might be caught, a runner who might be lost, or a signal flag that could be seen only from a hill. A pigeon, released near the front and flying home at a speed no rider could match, could carry a short message over fifty or a hundred kilometres in an afternoon. Armies kept lofts of birds in the rear, trained them by moving the lofts forward a little at a time, and sent birds forward in baskets. In sieges, when every road was closed, pigeons carried news out of the encircled town, and the records of several campaigns mention messages that arrived when no other method could have succeeded. The method had weaknesses: weather, hawks and gunfire took their share. But a service that delivers even most of its messages in the one place where nothing else can is no curiosity. It is a necessary part of the history of communication.</p>
+<b>Passage B</b>
+<p>The record of the military pigeon is less impressive than its reputation. Most of the famous flights come from accounts written long after the event, often by men who kept the birds and had reason to praise them. Where logs made at the time survive, they show that a substantial share of birds never arrived, and a sender could not even tell whether a bird had reached home, since the bird could fly only one way. Messages had to be short, and they could be read by anyone who caught the bird. The pigeon filled a gap, but it was a narrow gap: in the decades when the field telegraph and, later, portable radio spread, armies that owned both used the pigeon only as a reserve in case the others failed. To say that the bird “changed war” is to take the stories of survivors for evidence about a service. Its true significance is smaller and more interesting: it shows that commanders of the period would accept an unreliable channel when nothing else was at hand, and that they preferred to stake a message on a bird than to wait.</p>` },
+  items: [
+    it('lsat-rcc-34029', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['The military carrier pigeon was an important means of communication in situations where nothing else could reach.', 'Pigeons were the fastest animals known to armies.', 'Telegraph lines were never used in war.', 'Pigeons never failed to deliver a message.', 'Historians have never written about pigeons.'],
+      '<p>Passage A concludes that the pigeon is “no curiosity” and “a necessary part of the history of communication”, because it worked “in the one place where nothing else can”. {A}. The author admits that weather, hawks and gunfire “took their share” ({D}).</p>'),
+    it('lsat-rcc-34030', 2, 'detail', 'According to Passage B, where logs made at the time survive, they show that',
+      ['a substantial share of birds never arrived', 'every bird returned within an hour', 'pigeons carried long messages', 'messages could not be read by anyone but the receiver', 'radio was never used'],
+      '<p>Passage B says that the logs “show that a substantial share of birds never arrived”. {A}. It says that messages “could be read by anyone who caught the bird” ({D}).</p>'),
+    it('lsat-rcc-34031', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B questions the evidence behind the estimate of the pigeon’s importance that Passage A defends, while granting that the bird filled a gap.', 'Passage B argues that the pigeon should be used more often today.', 'Passage B gives an example of the argument of Passage A.', 'Passage B shows that Passage A has the date of the first pigeon loft wrong.', 'Passage B argues that nobody used pigeons.'],
+      '<p>Passage A makes the case for importance; Passage B doubts the sources and says the gap was narrow, but admits “the pigeon filled a gap”. {A}. {E} is contradicted by the statement that armies used the bird as a reserve.</p>'),
+    it('lsat-rcc-34032', 3, 'inference', 'The author of Passage A would be most likely to agree that, before portable radio, a unit beyond the end of a telegraph line',
+      ['had few ways of sending news to a commander', 'could always be reached by telegraph', 'never needed to send a message', 'had no use for a rider or a runner', 'could send a message only by pigeon'],
+      '<p>Passage A says that such a commander “had few choices”, and lists riders, runners and flags as well as the pigeon. {A}. The author does not say that the pigeon was the only means ({E}).</p>'),
+    it('lsat-rcc-34033', 4, 'function', 'The author of Passage B mentions that the famous flights are described by “men who kept the birds and had reason to praise them” primarily in order to',
+      ['suggest that the sources for the stories may not be disinterested', 'show that the birds were mistreated', 'argue that the stories must be false', 'explain why radio was invented', 'support the claim that pigeons flew faster than riders'],
+      '<p>The author says the accounts were “written long after the event” by people with a reason to praise. The purpose is to cast doubt on the sources, not to prove that the stories are false. {A} puts it correctly; {C} goes too far.</p>'),
+    it('lsat-rcc-34034', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Armies used carrier pigeons to send messages when other means were unavailable.', 'Carrier pigeons were more reliable than the telegraph.', 'Every message sent by pigeon was received.', 'Radio had no effect on how armies communicated.', 'Carrier pigeons were never used in sieges.'],
+      '<p>Passage A describes pigeons used where nothing else could reach; Passage B says commanders “would accept an unreliable channel when nothing else was at hand”. {A}. Both agree that the bird was unreliable at times ({C} is rejected by both).</p>'),
+    it('lsat-rcc-34035', 5, 'application', 'Which one of the following findings, if established, would most weaken the position of Passage B?',
+      ['Logs written at the time in several campaigns show that nearly all birds arrived and that commanders changed their orders on the strength of the messages', 'Some birds were taken by hawks', 'Armies that had radio used pigeons as a reserve', 'The famous accounts were written long after the events', 'A bird could fly only one way'],
+      '<p>Passage B rests on logs that show poor delivery and a narrow role. Logs showing high delivery and real influence would cut against it. {A}. The other options repeat points that Passage B itself makes or accepts.</p>')
   ],
 };
 })();
