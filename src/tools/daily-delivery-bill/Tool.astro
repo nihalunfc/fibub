@@ -1,0 +1,219 @@
+---
+// #T2236 Daily delivery bill
+---
+<div class="tool-ui ddb">
+  <section class="panel">
+    <div class="ddb-grid">
+      <label>Month <input data-k="month" type="month" value="2026-12" /></label>
+      <label>Money sign <input data-k="cur" value="" maxlength="4" placeholder="e.g. ₹ or $" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>What comes each day</h3>
+    <div class="ddb-items"></div>
+    <button type="button" class="ddb-add">+ Add an item</button>
+  </section>
+  <section class="panel">
+    <h3>Mark the days</h3>
+    <label class="ddb-for">Marking days for <select data-k="for"></select></label>
+    <p class="ddb-fine">Tap a day to change it: normal → skipped → one extra → normal. On a day with no delivery, tap to add one.</p>
+    <div class="ddb-cal" role="grid"></div>
+    <p class="ddb-legend"><span class="ddb-k ddb-skip">0</span> skipped <span class="ddb-k ddb-extra">3</span> extra <span class="ddb-k ddb-off">·</span> no delivery</p>
+    <button type="button" class="ddb-unmark">Clear marks for this item</button>
+  </section>
+  <section class="panel ddb-res" aria-live="polite">
+    <p class="ddb-big"></p>
+    <table class="ddb-table"><thead><tr><th>Item</th><th>Units or days</th><th>Amount</th></tr></thead><tbody></tbody></table>
+    <p class="ddb-msg"></p>
+    <details><summary>Show the working</summary><ol class="ddb-work"></ol></details>
+  </section>
+  <div class="ddb-btns">
+    <button type="button" class="ddb-copy">Copy bill</button>
+    <button type="button" class="ddb-csv">Download CSV</button>
+    <button type="button" class="ddb-reset">Start again</button>
+  </div>
+  <div class="panel">
+    <label class="ddb-check"><input type="checkbox" data-k="keep" /> Remember my items and marks on this device</label>
+    <p class="ddb-fine">Off by default. When ticked, the items, rates and marked days are kept in this browser only (localStorage), so you can mark days as the month goes; nothing is sent anywhere. <button type="button" class="ddb-clear">Clear saved</button></p>
+  </div>
+  <p class="ddb-fine">The starting items and rates are only an example: type your own. House help is worked out as monthly pay ÷ days in the month for each unpaid leave day or extra day; agree the rule with the person you pay, as many people use 30 days or count working days instead.</p>
+</div>
+
+<style is:inline>
+  .ddb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ddb .panel { padding: 16px; }
+  .ddb h3 { font-size: 16px; margin: 0 0 10px; }
+  .ddb-grid, .ddb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+  .ddb-row { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 12px; }
+  .ddb-grid label, .ddb-row label, .ddb-for { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ddb-row label[hidden] { display: none; }
+  .ddb input, .ddb select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ddb input[type=checkbox] { width: 20px; height: 20px; padding: 0; }
+  .ddb-check { display: flex; gap: 8px; align-items: center; font-size: 15px; }
+  .ddb input:focus, .ddb select:focus { border-color: var(--accent); outline: none; }
+  .ddb button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ddb-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ddb-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: 8px 0; }
+  .ddb-cal .ddb-h { font-size: 12px; color: var(--muted); text-align: center; }
+  .ddb .ddb-day { padding: 4px 0; min-height: 44px; display: grid; place-items: center; line-height: 1.1; font-size: 13px; border-radius: 8px; }
+  .ddb-day small { font-size: 11px; color: var(--muted); }
+  .ddb .ddb-day.is-skip, .ddb-k.ddb-skip { border-color: var(--bad, #b42318); color: var(--bad, #b42318); }
+  .ddb .ddb-day.is-extra, .ddb-k.ddb-extra { border-color: var(--good, #067647); color: var(--good, #067647); font-weight: 700; }
+  .ddb .ddb-day.is-off { background: var(--bg); color: var(--muted); }
+  .ddb-k { display: inline-block; min-width: 22px; text-align: center; border: 1px solid var(--line); border-radius: 6px; margin: 0 4px 0 8px; }
+  .ddb-legend, .ddb-fine { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .ddb-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ddb-big { font-size: 24px; font-weight: 700; }
+  .ddb-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ddb-table th, .ddb-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .ddb-table td:last-child, .ddb-table th:last-child { text-align: right; }
+  .ddb-work { font-size: 14px; padding-left: 20px; }
+</style>
+
+<script>
+  import { EXAMPLE, DAY_SETS, daysInMonth, weekday, normal, onDay, nextMark, monthBill, toCsv } from '../../lib/everyday/daily-delivery-bill';
+  import type { Item, Days } from '../../lib/everyday/daily-delivery-bill';
+  const KEY = 'fibub-delivery-bill-v1';
+  const MAX = 8;
+  const root = document.querySelector('.ddb') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const fresh = (): Item[] => EXAMPLE.map((it) => ({ ...it, marks: {} }));
+  let items: Item[] = fresh();
+  let monthKey = el('month').value; // marks belong to this month
+  let last = '';
+  const ym = () => { const [y, m] = el('month').value.split('-').map(Number); return { y, m }; };
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+
+  const renderItems = () => {
+    const box = q('ddb-items');
+    box.innerHTML = items.map((it, i) => `<div class="ddb-row" data-i="${i}">
+      <label>Item <input data-f="name" value="${esc(it.name)}" maxlength="40" /></label>
+      <label>Paid by <select data-f="kind"><option value="unit"${it.kind === 'unit' ? ' selected' : ''}>Per unit</option><option value="monthly"${it.kind === 'monthly' ? ' selected' : ''}>Monthly pay (help)</option></select></label>
+      <label${it.kind === 'monthly' ? ' hidden' : ''}>Units a day <input data-f="qty" inputmode="decimal" value="${it.qty}" /></label>
+      <label>${it.kind === 'monthly' ? 'Monthly pay' : 'Price per unit'} <input data-f="rate" inputmode="decimal" value="${it.rate}" /></label>
+      <label>Comes on <select data-f="days">${(Object.keys(DAY_SETS) as Days[]).map((d) => `<option value="${d}"${it.days === d ? ' selected' : ''}>${DAY_SETS[d]}</option>`).join('')}</select></label>
+      <label${it.kind === 'unit' ? ' hidden' : ''}>Paid days off a month <input data-f="paidLeave" inputmode="decimal" value="${it.paidLeave}" /></label>
+      <button type="button" data-f="remove" aria-label="Remove ${esc(it.name)}">Remove</button>
+    </div>`).join('');
+    (q('ddb-add') as HTMLButtonElement).disabled = items.length >= MAX;
+    renderFor();
+  };
+  const renderFor = () => {
+    const sel = el('for') as unknown as HTMLSelectElement;
+    const keep = Math.min(Number(sel.value || 0), Math.max(0, items.length - 1));
+    sel.innerHTML = items.map((it, i) => `<option value="${i}">${esc(it.name || 'Item ' + (i + 1))}</option>`).join('');
+    sel.value = String(keep);
+  };
+  const renderCal = () => {
+    const cal = q('ddb-cal');
+    const it = items[Number(el('for').value)];
+    const { y, m } = ym();
+    if (!it || !y || !m) { cal.innerHTML = ''; return; }
+    const heads = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="ddb-h">${d}</div>`).join('');
+    const pad = (weekday(y, m, 1) + 6) % 7;
+    let html = heads + '<div></div>'.repeat(pad);
+    for (let d = 1; d <= daysInMonth(y, m); d++) {
+      const n = normal(it, y, m, d), u = onDay(it, y, m, d);
+      const cls = u < n ? 'is-skip' : u > n ? 'is-extra' : n === 0 ? 'is-off' : '';
+      const show = it.kind === 'monthly' ? (u === 0 ? (n ? 'off' : '·') : u === 1 ? '✓' : '+1') : u === 0 ? (n ? '0' : '·') : String(u);
+      html += `<button type="button" class="ddb-day ${cls}" data-d="${d}" aria-label="${d}: ${show}">${d}<small>${show}</small></button>`;
+    }
+    cal.innerHTML = html;
+  };
+  const run = () => {
+    const cur = el('cur').value;
+    const money = (v: number) => cur + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const tb = q('ddb-table').querySelector('tbody') as HTMLElement;
+    const w = q('ddb-work');
+    const clear = (msg: string) => { q('ddb-big').textContent = ''; tb.innerHTML = ''; q('ddb-msg').textContent = msg; w.innerHTML = ''; last = ''; };
+    const { y, m } = ym();
+    if (!y || !m) return clear('Month: pick a month.');
+    if (!items.length) return clear('Add an item to start your bill.');
+    for (const it of items) {
+      const nm = it.name || 'An item';
+      if (!Number.isFinite(it.rate) || it.rate < 0) return clear(`${nm}: type a price of 0 or more.`);
+      if (it.kind === 'unit' && (!Number.isFinite(it.qty) || it.qty < 0 || it.qty > 1000)) return clear(`${nm}: units a day should be a number from 0 to 1,000.`);
+      if (it.kind === 'monthly' && (!Number.isFinite(it.paidLeave) || it.paidLeave < 0)) return clear(`${nm}: paid days off should be 0 or more.`);
+    }
+    renderCal();
+    const b = monthBill(items, y, m);
+    const label = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    q('ddb-big').textContent = `${label}: ${money(b.total)}`;
+    tb.innerHTML = b.rows.map((r, i) => {
+      const it = items[i];
+      const what = it.kind === 'monthly' ? `${r.units} days worked${r.skipped ? `, ${r.skipped} off (${r.unpaid} unpaid)` : ''}${r.extra ? `, ${r.extra} extra` : ''}` : `${r.units}${r.skipped ? `, ${r.skipped} skipped` : ''}${r.extra ? `, ${r.extra} extra` : ''}`;
+      return `<tr><td>${esc(r.name || 'Item ' + (i + 1))}</td><td>${what}</td><td>${money(r.total)}</td></tr>`;
+    }).join('') + `<tr><th>Total</th><th></th><th>${money(b.total)}</th></tr>`;
+    q('ddb-msg').textContent = 'Tap the days in the calendar above as they happen, then copy the bill to check it with the delivery person.';
+    w.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; w.appendChild(li); };
+    b.rows.forEach((r, i) => {
+      const it = items[i];
+      if (it.kind === 'monthly') add(`${r.name}: ${money(it.rate)} − ${r.unpaid} unpaid day(s) × ${money(r.perDay)} (pay ÷ ${daysInMonth(y, m)} days)${r.extra ? ` + ${r.extra} extra day(s) × ${money(r.perDay)}` : ''} = ${money(r.total)}.`);
+      else add(`${r.name}: ${r.normalUnits} normal units − ${r.skipped} skipped + ${r.extra} extra = ${r.units} × ${money(it.rate)} = ${money(r.total)}.`);
+    });
+    add(`Total: ${money(b.total)}.`);
+    last = `${label} bill\n` + b.rows.map((r) => `${r.name}: ${money(r.total)}`).join('\n') + `\nTotal: ${money(b.total)}`;
+    save();
+  };
+  const save = () => { try { if (el('keep').checked) localStorage.setItem(KEY, JSON.stringify({ items, month: el('month').value, cur: el('cur').value })); } catch {} };
+
+  q('ddb-items').addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement; const row = t.closest('[data-i]') as HTMLElement; if (!row || !t.dataset.f) return;
+    const it = items[Number(row.dataset.i)]; const f = t.dataset.f;
+    if (f === 'name') { it.name = t.value; renderFor(); }
+    else if (f === 'kind' || f === 'days') return;
+    else (it as any)[f] = t.value.trim() === '' ? NaN : Number(t.value);
+    run();
+  });
+  q('ddb-items').addEventListener('change', (e) => {
+    const t = e.target as HTMLSelectElement; const row = t.closest('[data-i]') as HTMLElement; if (!row) return;
+    const it = items[Number(row.dataset.i)];
+    if (t.dataset.f === 'kind') { it.kind = t.value as Item['kind']; it.marks = {}; renderItems(); run(); }
+    if (t.dataset.f === 'days') { it.days = t.value as Days; it.marks = {}; run(); }
+  });
+  q('ddb-items').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement; if (t.dataset.f !== 'remove') return;
+    items.splice(Number((t.closest('[data-i]') as HTMLElement).dataset.i), 1); renderItems(); run();
+  });
+  q('ddb-add').addEventListener('click', () => { if (items.length >= MAX) return; items.push({ name: 'Water can', kind: 'unit', qty: 1, rate: 0, days: 'all', paidLeave: 0, marks: {} }); renderItems(); (el('for') as unknown as HTMLSelectElement).value = String(items.length - 1); run(); });
+  q('ddb-cal').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('[data-d]') as HTMLElement; if (!b) return;
+    const it = items[Number(el('for').value)]; const { y, m } = ym(); const d = Number(b.dataset.d);
+    const nx = nextMark(it, y, m, d);
+    if (nx === null) delete it.marks[d]; else it.marks[d] = nx;
+    run();
+  });
+  el('for').addEventListener('change', () => run());
+  el('month').addEventListener('change', () => {
+    if (el('month').value !== monthKey) { items.forEach((it) => { it.marks = {}; }); monthKey = el('month').value; }
+    run();
+  });
+  el('cur').addEventListener('input', run);
+  q('ddb-unmark').addEventListener('click', () => { const it = items[Number(el('for').value)]; if (it) it.marks = {}; run(); });
+  el('keep').addEventListener('change', () => { if (el('keep').checked) save(); else { try { localStorage.removeItem(KEY); } catch {} } });
+  q('ddb-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} el('keep').checked = false; });
+  q('ddb-reset').addEventListener('click', () => { items = fresh(); renderItems(); run(); });
+  const copyBtn = q('ddb-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy bill'; }, 1500);
+  });
+  q('ddb-csv').addEventListener('click', () => {
+    const { y, m } = ym(); if (!last) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([toCsv(items, y, m)], { type: 'text/csv' }));
+    a.download = `delivery-bill-${el('month').value}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  const now = new Date();
+  el('month').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  try {
+    const s = localStorage.getItem(KEY);
+    if (s) { const d = JSON.parse(s); if (Array.isArray(d.items)) items = d.items.slice(0, MAX); if (d.month) el('month').value = d.month; el('cur').value = d.cur || ''; el('keep').checked = true; }
+  } catch {}
+  monthKey = el('month').value;
+  renderItems();
+  run();
+</script>

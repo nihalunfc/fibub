@@ -12,7 +12,7 @@ order: 3753
 icon: calendar
 works: offline
 updated: 2026-12-08
-related: [garden-planner, irrigation-scheduler, ics-calendar-tool, habit-tracker]
+related: [garden-planner, irrigation-scheduler, ics-calendar-tool, habit-tracker, grow-light-calculator]
 sources:
   - "Calendar file: iCalendar format, RFC 5545 (IETF), one repeating all-day event per plant (RRULE FREQ=DAILY with an INTERVAL)."
   - "Watering intervals are the ones you type. Plants differ with light, pot size, season and soil, so check the plant's own care label."

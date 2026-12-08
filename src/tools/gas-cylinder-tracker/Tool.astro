@@ -1,0 +1,148 @@
+---
+// #T2235 Gas cylinder tracker
+import { SIZES, DEFAULTS as D } from '../../lib/everyday/gas-cylinder-tracker';
+---
+<div class="tool-ui gct">
+  <section class="panel">
+    <h3>Your cylinder</h3>
+    <div class="gct-grid">
+      <label>Cylinder size
+        <select data-k="preset">{SIZES.map((s) => <option value={s.kg} selected={s.kg === D.sizeKg}>{s.name}</option>)}<option value="">Other (type it)</option></select>
+      </label>
+      <label>Gas in a full cylinder (kg) <input data-k="size" inputmode="decimal" value={D.sizeKg} /></label>
+      <label>Connected on <input data-k="start" type="date" value={D.start} /></label>
+      <label>Price of a refill <input data-k="price" inputmode="decimal" value={D.price} /></label>
+      <label>Money sign <input data-k="cur" value="" maxlength="4" placeholder="e.g. ₹ or $" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>How fast you use it</h3>
+    <div class="gct-grid">
+      <label>Work it out from
+        <select data-k="mode"><option value="past" selected>How long my last cylinder lasted</option><option value="cooking">My cooking time</option></select>
+      </label>
+      <label class="gct-past">Last cylinder lasted (days) <input data-k="lastDays" inputmode="decimal" value={D.lastDays} /></label>
+      <label class="gct-cook" hidden>Burner time a day (minutes, all burners added) <input data-k="minutes" inputmode="decimal" value={D.minutes} /></label>
+      <label class="gct-cook" hidden>Average burner power (kW, estimate) <input data-k="burnerKw" inputmode="decimal" value={D.burnerKw} /></label>
+      <label class="gct-cook" hidden>Energy in 1 kg of gas (kWh, estimate) <input data-k="kwhPerKg" inputmode="decimal" value={D.kwhPerKg} /></label>
+      <label>Meals cooked a day <input data-k="meals" inputmode="decimal" value={D.meals} /></label>
+      <label>Book the refill this many days early <input data-k="lead" inputmode="decimal" value={D.leadDays} /></label>
+    </div>
+  </section>
+  <section class="panel gct-res" aria-live="polite">
+    <p class="gct-big"></p>
+    <p class="gct-dates"></p>
+    <p class="gct-cost"></p>
+    <details><summary>Show the working</summary><ol class="gct-work"></ol></details>
+  </section>
+  <div class="gct-btns">
+    <button type="button" class="gct-copy">Copy result</button>
+    <button type="button" class="gct-ics">Add booking day to calendar (.ics)</button>
+    <button type="button" class="gct-reset">Reset</button>
+  </div>
+  <div class="panel gct-keep">
+    <label class="gct-check"><input type="checkbox" data-k="keep" /> Remember my cylinder on this device</label>
+    <p class="gct-fine">Off by default. When ticked, these boxes are kept in this browser only (localStorage) so the dates are here next time; nothing is sent anywhere. <button type="button" class="gct-clear">Clear saved</button></p>
+  </div>
+  <p class="gct-fine">The cooking-time way is a rough estimate: burner power (1.75 kW) and the energy in a kilogram of LPG (about 12.8 kWh, from roughly 46 MJ) are round figures by fibub, and real burners rarely run at full flame. "How long my last cylinder lasted" is more accurate. Cylinder sizes and prices vary: check the label and your supplier.</p>
+</div>
+
+<style is:inline>
+  .gct { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gct .panel { padding: 16px; }
+  .gct h3 { font-size: 16px; margin: 0 0 10px; }
+  .gct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .gct-grid label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gct-grid label[hidden] { display: none; }
+  .gct input, .gct select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .gct input[type=checkbox] { width: 20px; height: 20px; padding: 0; }
+  .gct-check { display: flex; gap: 8px; align-items: center; font-size: 15px; }
+  .gct input:focus, .gct select:focus { border-color: var(--accent); outline: none; }
+  .gct-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .gct-big { font-size: 24px; font-weight: 700; }
+  .gct-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .gct-work { font-size: 14px; padding-left: 20px; }
+  .gct-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gct button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { DEFAULTS, calc, validDate } from '../../lib/everyday/gas-cylinder-tracker';
+  const KEY = 'fibub-gas-cylinder-v1';
+  const FIELDS = ['preset', 'size', 'start', 'price', 'cur', 'mode', 'lastDays', 'minutes', 'burnerKw', 'kwhPerKg', 'meals', 'lead'];
+  const root = document.querySelector('.gct') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const f1 = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const nice = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  let last = '', bookIso = '';
+  const showMode = () => {
+    const cook = el('mode').value === 'cooking';
+    root.querySelectorAll<HTMLElement>('.gct-cook').forEach((n) => { n.hidden = !cook; });
+    (q('gct-past')).hidden = cook;
+  };
+  const run = () => {
+    showMode();
+    const cur = el('cur').value;
+    const m = (v: number) => cur + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const clear = (msg: string) => { q('gct-big').textContent = ''; q('gct-dates').textContent = msg; q('gct-cost').textContent = ''; q('gct-work').innerHTML = ''; last = ''; bookIso = ''; };
+    const v = (k: string) => num(el(k).value);
+    const mode = el('mode').value as 'past' | 'cooking';
+    const names: [string, string, boolean][] = [['size', 'Gas in a full cylinder', false], ['price', 'Price of a refill', true], ['meals', 'Meals a day', true], ['lead', 'Days early', true]];
+    if (mode === 'past') names.push(['lastDays', 'Last cylinder lasted', false]);
+    else names.push(['minutes', 'Burner time a day', false], ['burnerKw', 'Burner power', false], ['kwhPerKg', 'Energy in 1 kg', false]);
+    for (const [k, n, zeroOk] of names) { const x = v(k); if (!Number.isFinite(x) || x < 0 || (!zeroOk && x === 0)) return clear(`${n}: type a number${zeroOk ? ' (0 or more)' : ' more than 0'}.`); }
+    if (v('size') > 100) return clear('Gas in a full cylinder: more than 100 kg is not a home cylinder, check the number.');
+    if (mode === 'cooking' && v('minutes') > 1440) return clear('Burner time: a day has 1,440 minutes.');
+    if (!validDate(el('start').value)) return clear('Connected on: pick the date the cylinder was connected.');
+    const i = { ...DEFAULTS, sizeKg: v('size'), mode, lastDays: v('lastDays'), minutes: v('minutes'), burnerKw: v('burnerKw'), kwhPerKg: v('kwhPerKg'), price: v('price'), meals: v('meals'), start: el('start').value, leadDays: v('lead') };
+    const r = calc(i);
+    bookIso = r.book;
+    q('gct-big').textContent = `Lasts about ${f1(r.days)} days`;
+    q('gct-dates').textContent = `Runs out around ${nice(r.empty)}. Book the refill by ${nice(r.book)} (${i.leadDays} days early).`;
+    q('gct-cost').textContent = i.price > 0
+      ? `Cooking gas costs ${m(r.perDay)} a day, ${m(r.perMonth)} a month and ${m(r.perYear)} a year${i.meals > 0 ? `, about ${m(r.perMeal)} a meal` : ''}. That is ${f1(r.refillsYear)} refills a year.`
+      : `That is ${f1(r.refillsYear)} refills a year. Type the refill price to see the cost a day and a meal.`;
+    const w = q('gct-work'); w.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; w.appendChild(li); };
+    if (mode === 'past') add(`Use: ${i.sizeKg} kg ÷ ${i.lastDays} days = ${r.kgPerDay.toFixed(3)} kg a day.`);
+    else add(`Use: ${i.minutes} min ÷ 60 × ${i.burnerKw} kW ÷ ${i.kwhPerKg} kWh per kg = ${r.kgPerDay.toFixed(3)} kg a day.`);
+    add(`Days: ${i.sizeKg} kg ÷ ${r.kgPerDay.toFixed(3)} kg = ${f1(r.days)} days. Runs out: ${i.start} + ${Math.floor(r.days)} days = ${r.empty}.`);
+    add(`Book by: ${Math.floor(r.days)} − ${i.leadDays} = ${Math.max(0, Math.floor(r.days) - i.leadDays)} days after connecting = ${r.book}.`);
+    if (i.price > 0) add(`Cost: ${m(i.price)} ÷ ${f1(r.days)} days = ${m(r.perDay)} a day; × 30.44 = ${m(r.perMonth)} a month${i.meals > 0 ? `; ÷ ${i.meals} meals = ${m(r.perMeal)} a meal` : ''}.`);
+    last = `Gas cylinder (${i.sizeKg} kg, connected ${i.start}): lasts about ${f1(r.days)} days, runs out around ${r.empty}, book by ${r.book}.${i.price > 0 ? ` ${m(r.perDay)} a day, ${m(r.perMonth)} a month.` : ''}`;
+    save();
+  };
+  const save = () => { try { if (el('keep').checked) { const d: Record<string, string> = {}; for (const f of FIELDS) d[f] = el(f).value; localStorage.setItem(KEY, JSON.stringify(d)); } } catch {} };
+  el('preset').addEventListener('change', () => { if (el('preset').value) el('size').value = el('preset').value; });
+  el('size').addEventListener('input', () => { const opt = [...(el('preset') as unknown as HTMLSelectElement).options].find((o) => o.value && Math.abs(Number(o.value) - Number(el('size').value)) < 1e-9); el('preset').value = opt ? opt.value : ''; });
+  el('keep').addEventListener('change', () => { if (el('keep').checked) save(); else { try { localStorage.removeItem(KEY); } catch {} } });
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  q('gct-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} el('keep').checked = false; });
+  q('gct-reset').addEventListener('click', () => {
+    const d = DEFAULTS;
+    const set: Record<string, string> = { preset: String(d.sizeKg), size: String(d.sizeKg), start: new Date().toISOString().slice(0, 10), price: String(d.price), cur: '', mode: d.mode, lastDays: String(d.lastDays), minutes: String(d.minutes), burnerKw: String(d.burnerKw), kwhPerKg: String(d.kwhPerKg), meals: String(d.meals), lead: String(d.leadDays) };
+    for (const k in set) el(k).value = set[k];
+    run();
+  });
+  const copyBtn = q('gct-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  q('gct-ics').addEventListener('click', () => {
+    if (!bookIso) return;
+    const d = bookIso.replace(/-/g, '');
+    const next = new Date(Date.UTC(+bookIso.slice(0, 4), +bookIso.slice(5, 7) - 1, +bookIso.slice(8, 10) + 1)).toISOString().slice(0, 10).replace(/-/g, '');
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//fibub//gas-cylinder-tracker//EN', 'BEGIN:VEVENT', `UID:gas-${d}@fibub.com`, `DTSTAMP:${d}T000000Z`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next}`, 'SUMMARY:Book the gas cylinder refill', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    a.download = 'book-gas-refill.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); for (const f of FIELDS) if (typeof d[f] === 'string') el(f).value = d[f]; el('keep').checked = true; } } catch {}
+  if (!el('keep').checked) el('start').value = new Date().toISOString().slice(0, 10);
+  run();
+</script>
