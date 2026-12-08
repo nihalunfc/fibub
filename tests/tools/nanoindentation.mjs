@@ -9,6 +9,7 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await t('.ni-verdict')).includes('H = 0.') === false && !(await t('.ni-verdict')).includes('H = 3.09 '), 'nano: choosing a cube corner tip changes hardness');
   await page.selectOption('.ni .ni-tip', 'berkovich'); await wait();
   check((await t('.ni-ngres')).includes('H0 = 3.9') && (await t('.ni-ngres')).includes('h* = 12'), 'nano: Nix-Gao example H0 3.97 GPa, h* about 125 nm');
+  check((await t('.ni-dverdict')).includes('Er = 84.49 GPa') && (await t('.ni-dtab')).includes('87.37'), 'nano: S and hc shortcut gives Er 84.49 GPa and Er 87.37 at beta 1');
   await page.fill('.ni .ni-in', 'hello'); await wait(900);
   check((await t('.ni-err')).includes('could not find enough rows'), 'nano: text without numbers gives a friendly message');
   await page.click('.ni .ni-ex'); await wait(1200);
