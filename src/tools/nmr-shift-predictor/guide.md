@@ -29,7 +29,7 @@ When you make or isolate a compound, the first question is whether the NMR spect
 
 Be clear about what it is. It is a rule-based estimate: base shifts for each kind of carbon and proton plus additive corrections for the neighbouring groups (alkane, alkene, benzene and Shoolery-type increments), written as simple rules. It is not a quantum chemical calculation and not a database look-up, so typical errors are a few ppm for 13C and a few tenths of a ppm for 1H, and larger for crowded, charged, strained or heavily conjugated molecules. Everything runs in your browser and your structure is not uploaded. To draw a structure first use the [[molecule-sketcher]], to process a measured spectrum use [[nmr-processor]], and to flag solvent and impurity peaks use [[nmr-impurity-checker]].
 
-![Simulated 1H spectrum of ethyl acetate at 400 MHz: a quartet near 3.9 ppm, a singlet near 2.2 ppm and a triplet near 1.2 ppm](/guides/nmr-shift-predictor/ethyl-acetate-1h.png)
+![Simulated 1H spectrum of ethyl acetate at 400 MHz: a quartet near 4.1 ppm, a singlet near 2.2 ppm and a triplet near 1.2 ppm](/guides/nmr-shift-predictor/ethyl-acetate-1h.png)
 
 *Ethyl acetate, 400 MHz, 1 Hz line width: the CH2 quartet, the acetyl singlet and the CH3 triplet.*
 
@@ -56,7 +56,7 @@ Each carbon is classified (sp3, alkene, aromatic, carbonyl, nitrile, alkyne). Sp
 
 ## Worked example
 
-Ethyl acetate, CCOC(C)=O. The page predicts 13C signals at 172.0 (C=O), 60.8 (OCH2), 17.7 (CH3 of the acetyl group) and 12.8 ppm (CH3 of the ethyl group), against measured values near 171.1, 60.4, 21.0 and 14.2: mean difference 1.5 ppm, largest 3.3 ppm for the acetyl methyl. For 1H it predicts 3.86 (2H, quartet, J about 7 Hz), 2.18 (3H, singlet) and 1.24 ppm (3H, triplet), against measured 4.12, 2.04 and 1.26. Over twelve simple benzene, carbonyl, alkene and alcohol compounds the mean absolute error was about 0.7 ppm for carbon and 0.1 ppm for hydrogen; those compounds are the easy cases and some of them guided the choice of constants, so expect errors several times larger for polyfunctional molecules.
+Ethyl acetate, CCOC(C)=O. The page predicts 13C signals at 172.0 (C=O), 60.8 (OCH2), 17.7 (CH3 of the acetyl group) and 14.3 ppm (CH3 of the ethyl group), against measured values near 171.1, 60.4, 21.0 and 14.2: mean difference 1.1 ppm, largest 3.3 ppm for the acetyl methyl. For 1H it predicts 4.09 (2H, quartet, J about 7 Hz), 2.18 (3H, singlet) and 1.27 ppm (3H, triplet), against measured 4.12, 2.04 and 1.26. Over twelve simple benzene, carbonyl, alkene and alcohol compounds the mean absolute error was about 0.7 ppm for carbon and 0.1 ppm for hydrogen; those compounds are the easy cases and some of them guided the choice of constants, so expect errors several times larger for polyfunctional molecules.
 
 ## Limits
 
