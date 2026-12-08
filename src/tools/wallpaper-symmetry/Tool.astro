@@ -1,21 +1,325 @@
 ---
-// #T1609 Wallpaper patterns
+// #T1609 Wallpaper patterns: draw in one cell and see it repeated by the 17 wallpaper groups and 7 frieze groups, with the symmetry elements.
+import '../../styles/astro.css';
 ---
-<div class="tool-ui ws">
-  <label>TODO input <input class="ws-in" type="number" value="1" step="any" /></label>
-  <p class="ws-out" aria-live="polite"></p>
+<div class="tool-ui ax ws">
+  <div class="ax-card">
+    <div class="ax-seg ws-mode" role="group" aria-label="Mode">
+      <button type="button" data-m="explore" aria-pressed="true">Draw a pattern</button>
+      <button type="button" data-m="quiz" aria-pressed="false">Which group is it?</button>
+    </div>
+    <div class="ws-explore">
+      <label style="margin-top:12px">Pattern group
+        <select class="ws-ex" aria-label="Pattern group"></select>
+      </label>
+      <p class="ws-why ax-help"></p>
+      <div class="ws-ctl"></div>
+      <div class="ax-row ws-opts">
+        <label class="ax-check"><input type="checkbox" class="ws-el" checked /> Show the symmetry elements</label>
+        <label class="ax-check"><input type="checkbox" class="ws-fill" /> Fill the shapes I draw</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="ax-card ws-drawcard">
+    <h2>Draw in this cell</h2>
+    <canvas class="ws-draw" role="img" aria-label="Drawing cell. Draw with a finger or the mouse; the pattern below repeats it."></canvas>
+    <div class="ax-row ws-sw" style="margin-top:10px"></div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small ws-undo">Undo</button>
+      <button type="button" class="btn secondary small ws-clear">Clear</button>
+      <button type="button" class="btn secondary small ws-reset">Back to the F</button>
+    </div>
+    <p class="ax-help">Anything you draw anywhere in the picture is moved into the cell and then copied by every symmetry of the group.</p>
+  </div>
+
+  <div class="ax-card ws-patcard">
+    <canvas class="ws-pat" role="img" aria-label="The repeating pattern"></canvas>
+    <p class="ws-hover ax-help" aria-live="polite">Tap a mark to read what it is.</p>
+    <p class="ws-leg ax-help"></p>
+    <div class="dl ws-dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ws-png">Pattern PNG</button>
+      <button type="button" class="btn secondary ws-svg">Pattern SVG</button>
+      <button type="button" class="btn secondary ws-tile">Tile SVG</button>
+    </div>
+  </div>
+
+  <div class="ax-card ws-qcard" hidden>
+    <h2>Which of the 17 groups is this?</h2>
+    <canvas class="ws-qcv" role="img" aria-label="A pattern to identify"></canvas>
+    <p class="ax-help ws-qhelp">Look for the biggest turn (2, 3, 4 or 6 fold), then mirrors, then glides. Tap your answer.</p>
+    <div class="ws-choices" role="group" aria-label="Choices"></div>
+    <p class="ws-qout" aria-live="polite" style="font-weight:600;margin:10px 0 0"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ws-hint">Show a hint</button>
+      <button type="button" class="btn small ws-next">New pattern</button>
+      <label class="ax-check"><input type="checkbox" class="ws-qfr" /> include the 7 frieze groups</label>
+    </div>
+    <p class="ax-help ws-score"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <p class="ws-verdict" aria-live="polite"></p>
+    <dl class="ax-facts ws-facts"></dl>
+    <p class="ax-help ws-note"></p>
+  </div>
 </div>
 
 <style is:inline>
-  .ws { display: grid; gap: .75rem; }
+  .ws-draw, .ws-pat, .ws-qcv { display: block; width: 100%; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ws-draw { max-width: 360px; touch-action: none; cursor: crosshair; }
+  .ws-pat, .ws-qcv { max-width: 760px; touch-action: pan-y; }
+  .ws-ctl { display: grid; gap: 8px; margin-top: 12px; }
+  .ws-ctl:empty { display: none; }
+  .ws-par { display: grid; grid-template-columns: 9em minmax(0, 1fr) 4.4em; gap: 10px; align-items: center; font-size: 15px; color: var(--ink); }
+  .ws-par input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ws-par output { text-align: right; font-variant-numeric: tabular-nums; }
+  .ws-opts { margin-top: 12px; }
+  .ws-why, .ws-leg { margin: 8px 0 0; }
+  .ws-sw button { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; }
+  .ws-sw button[aria-pressed=true] { border-color: var(--ink); }
+  .ws-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .ws-choices button { min-height: 52px; font-size: 18px; font-weight: 700; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ws-choices button.good { border-color: var(--good); color: var(--good); }
+  .ws-choices button.bad { border-color: var(--bad); color: var(--bad); }
+  .ws-choices button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .ws-verdict { margin: 0 0 12px; font-weight: 600; }
+  .ws-verdict.good { color: var(--good); }
+  .ws-verdict.warn { color: var(--warn); }
+  .ws-verdict.bad { color: var(--bad); }
+  @media (max-width: 480px) { .ws-par { grid-template-columns: 6.8em minmax(0, 1fr) 3.6em; gap: 8px; font-size: 14px; } }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  import * as G from '../../lib/sci/wallpaper-symmetry';
+  import { sig } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
   const root = document.querySelector('.ws') as HTMLElement;
-  const input = root.querySelector('.ws-in') as HTMLInputElement;
-  const out = root.querySelector('.ws-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const dcv = q<HTMLCanvasElement>('.ws-draw'), dctx = dcv.getContext('2d')!, pcv = q<HTMLCanvasElement>('.ws-pat'), pctx = pcv.getContext('2d')!, qcv = q<HTMLCanvasElement>('.ws-qcv'), qctx = qcv.getContext('2d')!;
+  const fmt = (x: number, n = 4) => (Number.isFinite(x) ? sig(x, n) : '—');
+  const COLS = ['#0072B2', '#D55E00', '#009E73', '#CC79A7'];
+  const COLNAME = ['blue', 'orange', 'green', 'pink'];
+
+  type Stroke = { pts: G.P2[]; ci: number; closed?: boolean };
+  const circle = (cx: number, cy: number, r: number): G.P2[] => Array.from({ length: 12 }, (_, i) => [cx + r * Math.cos((i * Math.PI) / 6), cy + r * Math.sin((i * Math.PI) / 6)] as G.P2);
+  const FSHAPE = (): Stroke[] => [{ pts: [[0.2, 0.2], [0.2, 0.62], [0.42, 0.62]], ci: 0 }, { pts: [[0.2, 0.43], [0.34, 0.43]], ci: 0 }, { pts: circle(0.45, 0.25, 0.045), ci: 1, closed: true }];
+  const ARROW = (): Stroke[] => [{ pts: [[0.5, 0.78], [0.62, 0.55], [0.55, 0.55], [0.55, 0.3], [0.45, 0.3], [0.45, 0.55], [0.38, 0.55]], ci: 0, closed: true }];
+
+  type Ex = { id: string; label: string; group: string; gid?: string; why: string; broken?: string; mode: 'group' | 'rot'; strokes?: () => Stroke[] };
+  const EX: Ex[] = [
+    ...G.WALLPAPER.map((g): Ex => ({ id: g.id, group: 'Wallpaper groups (17)', gid: g.id, label: `${g.hm}  (${g.conway})`, mode: 'group', why: g.desc })),
+    ...G.FRIEZE.map((g): Ex => ({ id: g.id, group: 'Frieze groups (7)', gid: g.id, label: `Frieze ${g.hm}  (${g.conway})`, mode: 'group', why: g.desc })),
+    { id: 'b-five', group: 'Broken', label: 'Broken: why 5-fold turns cannot tile', mode: 'rot', why: 'Turn a lattice by 360° ÷ n. Blue dots are the lattice; orange dots are the turned copy.', broken: 'For n = 5 (and 7, 8, 9, 10, 12...) the turned lattice does not land on the original: only the centre matches. If it did, the sum of the two vectors v turned by +72° and −72° would be a lattice vector 0.618 times as long as v, shorter than the shortest one. Only 2, 3, 4 and 6 work. Pentagons leave gaps for the same reason.' },
+    { id: 'b-hidden', group: 'Broken', label: 'Broken: a symmetric motif hides the group', mode: 'group', gid: 'p4', strokes: ARROW, why: 'Group p4 with a motif that already has a mirror line.', broken: 'The pattern looks like p4m (it has mirrors), but the group chosen is p4. A motif with its own symmetry, placed at a turn centre, adds symmetry, so the whole pattern belongs to a bigger group than the one you picked. When you name a pattern, look at the whole pattern, not at one motif.' },
+  ];
+
+  let preset = false, ex = EX[0], g = G.groupById('p1'), strokes: Stroke[] = FSHAPE(), color = 0, rotN = 5, rotLat = 'square', mode: 'explore' | 'quiz' = 'explore';
+  let dW = 340, dH = 340, pW = 700, pH = 520;
+  let facts: { k: string; v: string; s?: string }[] = [], verdict = { cls: '', text: '' }, note = '';
+
+  // ---------- geometry helpers ----------
+  const cellPoly = (gr: G.Group): G.P2[] => { const [A, B] = G.basis(gr.lattice); return gr.kind === 'frieze' ? [[0, -0.5], [1, -0.5], [1, 0.5], [0, 0.5]] : [[0, 0], [A[0], A[1]], [A[0] + B[0], A[1] + B[1]], [B[0], B[1]]]; };
+  const toGroup = (gr: G.Group, p: G.P2): G.P2 => (gr.kind === 'frieze' ? [p[0], p[1] - 0.5] : p);
+  const cart = (gr: G.Group, p: G.P2): G.P2 => (gr.kind === 'frieze' ? [p[0], p[1]] : G.fromCell(gr.lattice, p[0], p[1]));
+  type View = { s: number; cx: number; cy: number };
+  const bounds = (pts: G.P2[]) => ({ x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])) });
+  function patView(gr: G.Group, w: number, h: number): View {
+    const [A, B] = G.basis(gr.lattice);
+    if (gr.kind === 'frieze') { const s = w / 3.2; return { s, cx: 1.5, cy: 0 }; }
+    const pts: G.P2[] = [[0, 0], [3 * A[0], 3 * A[1]], [3 * B[0], 3 * B[1]], [3 * (A[0] + B[0]), 3 * (A[1] + B[1])]], b = bounds(pts);
+    return { s: 0.97 * Math.min(w / (b.x1 - b.x0), h / (b.y1 - b.y0)), cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 };
+  }
+  function patSize(gr: G.Group, w: number) { if (gr.kind === 'frieze') return Math.round((w / 3.2) * 1.3); const [A, B] = G.basis(gr.lattice), pts: G.P2[] = [[0, 0], [3 * A[0], 3 * A[1]], [3 * B[0], 3 * B[1]], [3 * (A[0] + B[0]), 3 * (A[1] + B[1])]], b = bounds(pts); return Math.round(w * Math.max(0.5, Math.min(1, (b.y1 - b.y0) / (b.x1 - b.x0)))); }
+  function drawView(gr: G.Group, w: number, h: number): View {
+    const b = bounds(cellPoly(gr)), padx = (b.x1 - b.x0) * 0.2, pady = (b.y1 - b.y0) * 0.2;
+    return { s: Math.min(w / (b.x1 - b.x0 + padx), h / (b.y1 - b.y0 + pady)), cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 };
+  }
+  const sx = (v: View, w: number, x: number) => w / 2 + (x - v.cx) * v.s, sy = (v: View, h: number, y: number) => h / 2 - (y - v.cy) * v.s;
+
+  // ---------- painting ----------
+  function strokePath(c: CanvasRenderingContext2D, pts: G.P2[], X: (p: G.P2) => number, Y: (p: G.P2) => number, closed: boolean) { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(X(p), Y(p)) : c.moveTo(X(p), Y(p)))); if (closed) c.closePath(); }
+  function paintMotif(c: CanvasRenderingContext2D, w: number, h: number, v: View, gr: G.Group, st: Stroke[], opt: { fill: boolean; ranges: [number, number, number, number]; ops: G.Op[] | null; lw: number; hi?: number }) {
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    const [i0, i1, j0, j1] = opt.ranges, ops = opt.ops ?? gr.ops;
+    for (const s of st) {
+      const col = COLS[s.ci % COLS.length];
+      for (const o of ops) for (let i = i0; i <= i1; i++) for (let j = gr.kind === 'frieze' ? 0 : j0; j <= (gr.kind === 'frieze' ? 0 : j1); j++) {
+        const pts = s.pts.map((p) => { const t = G.apply(o, toGroup(gr, p)), cc = cart(gr, [t[0] + i, t[1] + j]); return cc; });
+        const bb = bounds(pts), x0 = sx(v, w, bb.x0), x1 = sx(v, w, bb.x1), y0 = sy(v, h, bb.y1), y1 = sy(v, h, bb.y0);
+        if (x1 < -4 || x0 > w + 4 || y1 < -4 || y0 > h + 4) continue;
+        const closed = !!s.closed || opt.fill;
+        strokePath(c, pts, (p) => sx(v, w, p[0]), (p) => sy(v, h, p[1]), closed);
+        if (closed && (opt.fill || s.closed)) { c.fillStyle = col + (opt.fill ? '66' : 'cc'); c.fill(); }
+        c.strokeStyle = col; c.lineWidth = opt.lw; c.stroke();
+      }
+    }
+  }
+  const elCache = new Map<string, ReturnType<typeof G.elements>>();
+  const getEl = (gr: G.Group) => { let e = elCache.get(gr.id); if (!e) { e = G.elements(gr, -3, 5, -3, 5); elCache.set(gr.id, e); } return e; };
+  function paintElements(c: CanvasRenderingContext2D, w: number, h: number, v: View, gr: G.Group, pal: Palette, alpha = 0.85) {
+    const e = getEl(gr), L = (w + h) / v.s * 2;
+    c.save(); c.lineCap = 'butt';
+    for (const l of e.lines) { const mx = l.x, my = l.y; c.setLineDash(l.mirror ? [] : [7, 5]); c.strokeStyle = l.mirror ? pal.bad : pal.accent2; c.lineWidth = l.mirror ? 1.8 : 1.5; c.globalAlpha = alpha; c.beginPath(); c.moveTo(sx(v, w, mx - l.ux * L), sy(v, h, my - l.uy * L)); c.lineTo(sx(v, w, mx + l.ux * L), sy(v, h, my + l.uy * L)); c.stroke(); }
+    c.setLineDash([]); c.globalAlpha = 1;
+    for (const r of e.rotations) { const X = sx(v, w, r.x), Y = sy(v, h, r.y); if (X < -10 || X > w + 10 || Y < -10 || Y > h + 10) continue; if (gr.kind === 'frieze' && Math.abs(r.y) > 1e-6) continue; c.beginPath(); const R = 7.5; if (r.order === 2) c.ellipse(X, Y, R * 0.75, R * 1.15, 0, 0, 6.2832); else { const n = r.order === 3 ? 3 : r.order === 4 ? 4 : 6, off = n === 4 ? Math.PI / 4 : -Math.PI / 2; for (let k = 0; k < n; k++) { const a = off + (k * 2 * Math.PI) / n; (k ? c.lineTo.bind(c) : c.moveTo.bind(c))(X + R * Math.cos(a), Y + R * Math.sin(a)); } c.closePath(); } c.fillStyle = pal.ink; c.fill(); c.strokeStyle = pal.bg; c.lineWidth = 1.5; c.stroke(); }
+    c.restore();
+  }
+  function paintPattern(c: CanvasRenderingContext2D, w: number, h: number, pal: Palette, gr: G.Group, st: Stroke[], o: { el: boolean; fill: boolean; cell: boolean }) {
+    c.fillStyle = pal.bg; c.fillRect(0, 0, w, h); const v = patView(gr, w, h);
+    paintMotif(c, w, h, v, gr, st, { fill: o.fill, ranges: [-3, 5, -3, 5], ops: null, lw: Math.max(1.6, v.s * 0.022) });
+    if (o.cell) { const poly = cellPoly(gr); c.setLineDash([5, 4]); c.strokeStyle = pal.muted; c.lineWidth = 1.2; for (let i = 0; i < 3; i++) for (let j = 0; j < (gr.kind === 'frieze' ? 1 : 3); j++) { const [A, B] = G.basis(gr.lattice), ox = A[0] * i + (gr.kind === 'frieze' ? 0 : B[0] * j), oy = A[1] * i + (gr.kind === 'frieze' ? 0 : B[1] * j); strokePath(c, poly, (p) => sx(v, w, p[0] + ox), (p) => sy(v, h, p[1] + oy), true); c.stroke(); } c.setLineDash([]); }
+    if (o.el) paintElements(c, w, h, v, gr, pal);
+  }
+  function paintDraw() {
+    const pal = pagePalette(), c = dctx, w = dW, h = dH; c.fillStyle = pal.bg; c.fillRect(0, 0, w, h); const v = drawView(g, w, h), poly = cellPoly(g);
+    // neighbouring cells faint
+    paintMotif(c, w, h, v, g, strokes, { fill: q<HTMLInputElement>('.ws-fill').checked, ranges: [0, 0, 0, 0], ops: [g.ops[0]], lw: 3 });
+    strokePath(c, poly, (p) => sx(v, w, p[0]), (p) => sy(v, h, p[1]), true); c.strokeStyle = pal.ink; c.globalAlpha = 0.7; c.lineWidth = 1.6; c.stroke(); c.globalAlpha = 1;
+    if (q<HTMLInputElement>('.ws-el').checked) paintElements(c, w, h, v, g, pal, 0.5);
+    c.fillStyle = pal.muted; c.font = '12px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText('one cell', 8, 16);
+  }
+  function sizes() {
+    const wd = Math.min(760, Math.max(280, Math.floor(root.clientWidth - 34))); pW = wd; pH = patSize(g, pW); const dwd = Math.min(360, wd); const [A, B] = G.basis(g.lattice), b = bounds(cellPoly(g)); dW = dwd; dH = Math.round(dwd * Math.max(0.55, Math.min(1, (b.y1 - b.y0 + 0.2 * (b.y1 - b.y0)) / (b.x1 - b.x0 + 0.2 * (b.x1 - b.x0))))); void A; void B;
+    const r = Math.min(2, window.devicePixelRatio || 1); for (const [cv, ct, w, h] of [[dcv, dctx, dW, dH], [pcv, pctx, pW, pH]] as [HTMLCanvasElement, CanvasRenderingContext2D, number, number][]) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); ct.setTransform(r, 0, 0, r, 0, 0); }
+  }
+  let raf = 0;
+  function draw() { cancelAnimationFrame(raf); raf = requestAnimationFrame(drawNow); }
+  function drawNow() {
+    if (mode === 'quiz') { drawQuiz(); return; }
+    sizes(); const pal = pagePalette();
+    if (ex.mode === 'rot') { paintRot(pctx, pW, pH, pal); return; }
+    paintDraw(); paintPattern(pctx, pW, pH, pal, g, strokes, { el: q<HTMLInputElement>('.ws-el').checked, fill: q<HTMLInputElement>('.ws-fill').checked, cell: true });
+  }
+
+  // ---------- "why not 5-fold" picture ----------
+  function latPts(lat: string): [G.P2, G.P2] { return lat === 'hex' ? [[1, 0], [0.5, Math.sqrt(3) / 2]] : lat === 'rect' ? [[1.3, 0], [0, 1]] : [[1, 0], [0, 1]]; }
+  function rotData() {
+    const [a, b] = latPts(rotLat), th = (2 * Math.PI) / rotN, c = Math.cos(th), s = Math.sin(th), pts: { p: G.P2; hit: boolean }[] = [], rp: G.P2[] = [];
+    const lat: G.P2[] = []; for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) lat.push([i * a[0] + j * b[0], i * a[1] + j * b[1]]);
+    const isLat = (p: G.P2) => { const det = a[0] * b[1] - a[1] * b[0], fi = (p[0] * b[1] - p[1] * b[0]) / det, fj = (a[0] * p[1] - a[1] * p[0]) / det; return Math.abs(fi - Math.round(fi)) < 1e-6 && Math.abs(fj - Math.round(fj)) < 1e-6; };
+    let hits = 0, total = 0;
+    for (const p of lat) { const r: G.P2 = [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; const hit = isLat(r); if (Math.hypot(...p) <= 3.6) { total++; if (hit) hits++; } pts.push({ p, hit }); rp.push(r); }
+    return { a, b, th, c, s, pts, rp, hits, total };
+  }
+  function paintRot(c: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    c.fillStyle = pal.bg; c.fillRect(0, 0, w, h); const d = rotData(), sc = Math.min(w, h) / 8.2, X = (x: number) => w / 2 + x * sc, Y = (y: number) => h / 2 - y * sc;
+    for (const t of d.pts) { if (Math.hypot(...t.p) > 3.6) continue; c.beginPath(); c.arc(X(t.p[0]), Y(t.p[1]), 5, 0, 6.2832); c.fillStyle = pal.accent; c.fill(); }
+    const rr = d.rp; d.pts.forEach((t, i) => { if (Math.hypot(...t.p) > 3.6) return; c.beginPath(); c.arc(X(rr[i][0]), Y(rr[i][1]), 3.4, 0, 6.2832); c.fillStyle = pal.accent2; c.fill(); if (t.hit) { c.beginPath(); c.arc(X(rr[i][0]), Y(rr[i][1]), 9, 0, 6.2832); c.strokeStyle = pal.good; c.lineWidth = 2; c.stroke(); } });
+    // vectors: v, v turned both ways and their sum
+    const v0: G.P2 = d.a, vp: G.P2 = [v0[0] * d.c - v0[1] * d.s, v0[0] * d.s + v0[1] * d.c], vm: G.P2 = [v0[0] * d.c + v0[1] * d.s, -v0[0] * d.s + v0[1] * d.c], sum: G.P2 = [vp[0] + vm[0], vp[1] + vm[1]];
+    const arrow = (p: G.P2, col: string, wd: number, from: G.P2 = [0, 0]) => { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); c.moveTo(X(from[0]), Y(from[1])); c.lineTo(X(from[0] + p[0]), Y(from[1] + p[1])); c.stroke(); };
+    arrow(v0, pal.ink, 2.5); arrow(vp, pal.accent2, 2); arrow(vm, pal.accent2, 2); arrow(sum, pal.bad, 3.2);
+  }
+  function buildRot() {
+    const d = rotData(), tr = 2 * Math.cos(d.th), r = G.restriction(rotN), allowedOnThis = d.hits === d.total;
+    facts = [{ k: 'Turn', v: `360° ÷ ${rotN} = ${fmt(360 / rotN, 5)}°` }, { k: '2 cos(turn)', v: fmt(tr, 6), s: r.allowed ? 'a whole number: allowed' : 'not a whole number: impossible for a lattice' }, { k: 'Dots that land on the lattice', v: `${d.hits} of ${d.total}`, s: allowedOnThis ? 'all of them: this lattice has this turn symmetry' : 'near the centre only the centre itself matches' }, { k: 'Red vector', v: 'length ' + fmt(Math.abs(tr), 4) + ' × v', s: r.allowed ? 'a whole multiple of v: fine' : 'a lattice vector shorter than v (or not a multiple of it): contradiction' }];
+    if (!r.allowed) verdict = { cls: 'bad', text: `${rotN}-fold turns cannot belong to any repeating pattern: 2 cos(360° / ${rotN}) = ${fmt(tr, 4)} is not a whole number.` };
+    else if (allowedOnThis) verdict = { cls: 'good', text: `${rotN}-fold symmetry is allowed, and this lattice has it: the group would be p${rotN} or p${rotN}m (a ${rotN === 2 ? 'p2' : rotN === 3 ? 'p3' : rotN === 4 ? 'p4' : 'p6'} pattern).` };
+    else verdict = { cls: 'warn', text: `${rotN}-fold symmetry is allowed for some lattices, but not for this one. Choose ${rotN === 4 ? 'the square' : rotN === 3 || rotN === 6 ? 'the hexagonal' : 'any'} lattice.` };
+    note = 'Quasicrystals (Penrose tilings) have 5-fold or 10-fold diffraction patterns but never repeat by sliding, so they are not wallpaper patterns.';
+  }
+
+  // ---------- facts for a group ----------
+  function buildGroup() {
+    const f = G.features(g), e = G.elements(g, -1, 2, -1, 2), per: Record<number, number> = {};
+    for (const r of e.rotations) { const p = G.toCell(g.lattice, r.x, r.y); if (g.kind === 'frieze' ? (p[0] >= -1e-6 && p[0] < 1 - 1e-6 && Math.abs(r.y) < 1e-6) : (p[0] >= -1e-6 && p[0] < 1 - 1e-6 && p[1] >= -1e-6 && p[1] < 1 - 1e-6)) per[r.order] = (per[r.order] ?? 0) + 1; }
+    const turns = Object.entries(per).sort((a, b) => Number(b[0]) - Number(a[0])).map(([o, n]) => `${n} × ${o}-fold`).join(', ') || 'none';
+    const name = g.kind === 'frieze' ? `Frieze ${g.hm}` : g.hm;
+    const hide = ex.id === 'b-hidden';
+    facts = [{ k: 'Group', v: name, s: 'Conway name ' + g.conway }, { k: 'Lattice', v: ({ oblique: 'oblique', rect: 'rectangular', square: 'square', hex: 'hexagonal', frieze: 'one direction only' } as Record<string, string>)[g.lattice] }, { k: 'Maps per cell', v: String(g.ops.length), s: g.hm.startsWith('c') && g.kind === 'wallpaper' ? 'includes the centring half-steps' : 'the copies of each mark inside one cell' }, { k: 'Turn centres per cell', v: turns, s: 'highest turn: ' + f.maxOrder + '-fold' }, { k: 'Mirror lines', v: f.mirrors ? 'yes' : 'no', s: f.glides ? 'plus glide lines that are not mirrors' : 'no separate glide lines' }, { k: 'Orbifold check', v: fmt(G.orbifoldCost(g.conway), 3), s: 'the name adds up to exactly 2' }];
+    verdict = { cls: hide ? 'warn' : 'good', text: hide ? 'This pattern is p4 with a motif that has its own mirror, so it behaves like p4m. See "What goes wrong" above.' : `${name}: ${g.desc}` };
+    note = g.kind === 'wallpaper' ? 'Red solid lines are mirrors, orange dashed lines are glide lines (reflect, then slide half a step). The marks are turn centres: lens = 2-fold, triangle = 3-fold, square = 4-fold, hexagon = 6-fold. There are exactly 17 wallpaper groups (Fedorov 1891, Polya 1924) and 7 frieze groups.' : 'The strip repeats to the left and right. Red lines are mirrors, the orange dashed line is a glide line. There are exactly 7 frieze groups.';
+  }
+  function showWhy() { const w = q('.ws-why'); w.replaceChildren(); const a = document.createElement('span'); a.textContent = ex.why; w.append(a); if (ex.broken) { const b = document.createElement('span'); b.style.display = 'block'; b.style.marginTop = '4px'; b.style.color = 'var(--warn)'; b.textContent = 'What goes wrong: ' + ex.broken; w.append(b); } }
+  function renderFacts() { const v = q('.ws-verdict'); v.textContent = verdict.text; v.className = 'ws-verdict ' + verdict.cls; q('.ws-facts').replaceChildren(...facts.map((f) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = f.k; dd.textContent = f.v; if (f.s) { const sm = document.createElement('small'); sm.textContent = f.s; dd.append(sm); } d.append(dt, dd); return d; })); q('.ws-note').textContent = note; }
+  function legend() { const l = q('.ws-leg'); l.textContent = ex.mode === 'rot' ? 'Blue dots: the lattice. Orange dots: the lattice turned by 360° ÷ n. Green rings: orange dots that land on a blue dot. Black arrow: a lattice vector v. Orange arrows: v turned by +360°/n and −360°/n. Red arrow: their sum, which would have to be a lattice vector.' : q<HTMLInputElement>('.ws-el').checked ? 'Red solid: mirror. Orange dashed: glide. Marks: lens = half-turn, triangle = third-turn, square = quarter-turn, hexagon = sixth-turn. Dashed grey: cells.' : 'Dashed grey: cells.'; }
+
+  // ---------- controls ----------
+  function setEx(id: string) {
+    ex = EX.find((e) => e.id === id) ?? EX[0]; sel.value = ex.id;
+    const box = q('.ws-ctl'); box.replaceChildren();
+    const isRot = ex.mode === 'rot';
+    q('.ws-drawcard').hidden = isRot; q('.ws-opts').hidden = isRot; q('.ws-dl').toggleAttribute('hidden', isRot);
+    if (isRot) {
+      const d1 = document.createElement('label'); d1.className = 'ws-par'; d1.innerHTML = '<span>Turn order n</span><input type="range" min="2" max="12" step="1" /><output></output>'; const rg = d1.querySelector('input')!, out = d1.querySelector('output')!; rg.value = String(rotN); out.textContent = String(rotN); rg.setAttribute('aria-label', 'Turn order n'); rg.addEventListener('input', () => { rotN = Number(rg.value); out.textContent = String(rotN); buildRot(); renderFacts(); draw(); }); box.append(d1);
+      const d2 = document.createElement('label'); d2.className = 'ws-par'; d2.innerHTML = '<span>Lattice</span><select><option value="square">Square</option><option value="hex">Hexagonal</option><option value="rect">Rectangular</option></select><output></output>'; const s2 = d2.querySelector('select')!; s2.value = rotLat; s2.setAttribute('aria-label', 'Lattice'); s2.addEventListener('change', () => { rotLat = s2.value; buildRot(); renderFacts(); draw(); }); box.append(d2);
+      buildRot();
+    } else {
+      g = G.groupById(ex.gid!); if (ex.strokes) { strokes = ex.strokes(); preset = true; } else if (preset) { strokes = FSHAPE(); preset = false; } buildGroup();
+    }
+    showWhy(); renderFacts(); legend(); draw();
+  }
+  const sel = q<HTMLSelectElement>('.ws-ex');
+  for (const gr of [...new Set(EX.map((e) => e.group))]) { const og = document.createElement('optgroup'); og.label = gr; for (const e of EX.filter((x) => x.group === gr)) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; og.append(o); } sel.append(og); }
+  sel.addEventListener('change', () => setEx(sel.value));
+  for (const s of ['.ws-el', '.ws-fill']) q(s).addEventListener('change', () => { legend(); draw(); });
+  // colour swatches
+  const sw = q('.ws-sw'); COLS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'Pen colour ' + COLNAME[i]); b.setAttribute('aria-pressed', String(i === 0)); b.addEventListener('click', () => { color = i; sw.querySelectorAll('button').forEach((x, k) => x.setAttribute('aria-pressed', String(k === i))); }); sw.append(b); });
+  q('.ws-undo').addEventListener('click', () => { strokes.pop(); draw(); }); q('.ws-clear').addEventListener('click', () => { strokes = []; draw(); }); q('.ws-reset').addEventListener('click', () => { strokes = FSHAPE(); draw(); });
+
+  // drawing
+  let cur: Stroke | null = null, lastP: G.P2 | null = null;
+  function dpoint(e: PointerEvent): G.P2 { const r = dcv.getBoundingClientRect(), px = ((e.clientX - r.left) * dW) / r.width, py = ((e.clientY - r.top) * dH) / r.height, v = drawView(g, dW, dH), x = (px - dW / 2) / v.s + v.cx, y = -(py - dH / 2) / v.s + v.cy; if (g.kind === 'frieze') return [x, y + 0.5] as G.P2; return G.toCell(g.lattice, x, y); }
+  dcv.addEventListener('pointerdown', (e) => { dcv.setPointerCapture(e.pointerId); const p = dpoint(e); cur = { pts: [p], ci: color }; lastP = p; strokes.push(cur); draw(); });
+  dcv.addEventListener('pointermove', (e) => { if (!cur) return; const p = dpoint(e); if (Math.hypot(p[0] - lastP![0], p[1] - lastP![1]) < 0.012) return; cur.pts.push(p); lastP = p; draw(); });
+  const dup = () => { if (cur && cur.pts.length === 1) { const [x, y] = cur.pts[0]; cur.pts = circle(x, y, 0.025); cur.closed = true; } cur = null; draw(); };
+  dcv.addEventListener('pointerup', dup); dcv.addEventListener('pointercancel', dup);
+  // reading marks on the pattern
+  pcv.addEventListener('pointerdown', (e) => { if (mode !== 'explore' || ex.mode === 'rot') return; const r = pcv.getBoundingClientRect(), px = ((e.clientX - r.left) * pW) / r.width, py = ((e.clientY - r.top) * pH) / r.height, v = patView(g, pW, pH), x = (px - pW / 2) / v.s + v.cx, y = -(py - pH / 2) / v.s + v.cy, el = getEl(g), h = q('.ws-hover');
+    let best = 'Nothing here. Tap a turn centre or a line.', bd = 14 / v.s;
+    for (const r2 of el.rotations) { const d = Math.hypot(r2.x - x, r2.y - y); if (d < bd) { bd = d; best = `A ${r2.order}-fold turn centre: turning the whole pattern by ${360 / r2.order}° about this point leaves it unchanged.`; } }
+    for (const l of el.lines) { const d = Math.abs((x - l.x) * -l.uy + (y - l.y) * l.ux); if (d < bd) { bd = d; best = l.mirror ? 'A mirror line: the pattern is the same when flipped over this line.' : `A glide line: flip over this line and slide ${fmt(l.glide, 3)} along it (half the repeat) and the pattern is unchanged.`; } }
+    h.textContent = best; });
+
+  // ---------- quiz ----------
+  type Q = { g: G.Group; strokes: Stroke[]; choices: G.Group[]; done: boolean };
+  let Qz: Q | null = null, score = 0, total = 0;
+  function newQuiz() {
+    const pool = q<HTMLInputElement>('.ws-qfr').checked ? G.GROUPS : G.WALLPAPER, gr = pool[Math.floor(Math.random() * pool.length)], sd = 1 + Math.floor(Math.random() * 99999);
+    const same = pool.filter((p) => p !== gr && p.lattice === gr.lattice), others = pool.filter((p) => p !== gr && p.lattice !== gr.lattice && p.kind === gr.kind);
+    const shuffle = <T,>(a: T[]) => a.map((x) => [Math.random(), x] as [number, T]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const picks = [...shuffle(same).slice(0, 3)]; for (const o of shuffle(others)) { if (picks.length >= 3) break; picks.push(o); }
+    Qz = { g: gr, strokes: G.randomMotif(sd).map((s) => ({ pts: s.pts, ci: s.ci, closed: false })), choices: shuffle([gr, ...picks]), done: false };
+    q('.ws-qout').textContent = ''; q('.ws-qhelp').textContent = 'Look for the biggest turn (2, 3, 4 or 6 fold), then mirrors, then glides. Tap your answer.';
+    const box = q('.ws-choices'); box.replaceChildren();
+    Qz.choices.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = (c.kind === 'frieze' ? 'frieze ' : '') + c.hm; b.addEventListener('click', () => answer(i)); box.append(b); });
+    drawQuiz();
+  }
+  function answer(i: number) {
+    if (!Qz || Qz.done) return; Qz.done = true; total++; const right = Qz.choices[i] === Qz.g; if (right) score++;
+    q('.ws-choices').querySelectorAll('button').forEach((b, k) => { if (Qz!.choices[k] === Qz!.g) b.classList.add('good'); else if (k === i) b.classList.add('bad'); });
+    const f = G.features(Qz.g), nm = (Qz.g.kind === 'frieze' ? 'frieze ' : '') + Qz.g.hm + ' (' + Qz.g.conway + ')';
+    q('.ws-qout').textContent = (right ? 'Correct: ' : `Not quite. It is ${nm}. `) + (right ? nm + '. ' : '') + `Highest turn ${f.maxOrder}-fold, mirrors ${f.mirrors ? 'yes' : 'no'}, ${f.glides ? 'with glide lines' : 'no separate glide lines'}.`;
+    q('.ws-score').textContent = `Score ${score} of ${total}.`; drawQuiz();
+  }
+  q('.ws-next').addEventListener('click', newQuiz);
+  q('.ws-qfr').addEventListener('change', newQuiz);
+  q('.ws-hint').addEventListener('click', () => { if (!Qz) return; const f = G.features(Qz.g); q('.ws-qhelp').textContent = `Hint: the highest turn is ${f.maxOrder}-fold${f.maxOrder === 1 ? ' (no turns at all)' : ''}; there ${f.mirrors ? 'are' : 'are no'} mirror lines${f.mirrors ? '' : ''}; ${f.glides ? 'there are glide lines too' : 'no glide lines apart from mirrors'}.`; });
+  function drawQuiz() {
+    if (!Qz) return; const wd = Math.min(760, Math.max(280, Math.floor(root.clientWidth - 34))), h = patSize(Qz.g, wd), r = Math.min(2, window.devicePixelRatio || 1); qcv.width = Math.round(wd * r); qcv.height = Math.round(h * r); qctx.setTransform(r, 0, 0, r, 0, 0);
+    paintPattern(qctx, wd, h, pagePalette(), Qz.g, Qz.strokes, { el: Qz.done, fill: false, cell: false });
+  }
+  root.querySelectorAll<HTMLButtonElement>('.ws-mode button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m as 'explore' | 'quiz'; root.querySelectorAll('.ws-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); q('.ws-explore').hidden = mode === 'quiz'; for (const s of ['.ws-drawcard', '.ws-patcard']) q(s).hidden = mode === 'quiz' || (ex.mode === 'rot' && s === '.ws-drawcard'); q('.ws-qcard').hidden = mode !== 'quiz'; if (mode === 'quiz') { if (!Qz) newQuiz(); else drawQuiz(); } else draw(); }));
+
+  // ---------- downloads ----------
+  const SVGCOL = COLS;
+  function svgFor(gr: G.Group, st: Stroke[], tile: boolean, fill: boolean) {
+    const [A, B] = G.basis(gr.lattice), poly = cellPoly(gr), S = 120, rng: [number, number, number, number] = tile ? [-1, 1, -1, 1] : [-1, 4, -1, 4];
+    const cells = tile ? poly : (gr.kind === 'frieze' ? [[0, -0.5], [4, -0.5], [4, 0.5], [0, 0.5]] as G.P2[] : [[0, 0], [4 * A[0], 4 * A[1]], [4 * (A[0] + B[0]), 4 * (A[1] + B[1])], [4 * B[0], 4 * B[1]]] as G.P2[]);
+    const bb = bounds(cells), X = (x: number) => ((x - bb.x0) * S).toFixed(1), Y = (y: number) => ((bb.y1 - y) * S).toFixed(1), Wd = Math.round((bb.x1 - bb.x0) * S), Ht = Math.round((bb.y1 - bb.y0) * S);
+    const out: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${Ht}" viewBox="0 0 ${Wd} ${Ht}">`, `<title>${gr.hm} wallpaper pattern (fibub.com)</title>`, `<defs><clipPath id="cell"><polygon points="${cells.map((p) => X(p[0]) + ',' + Y(p[1])).join(' ')}"/></clipPath></defs>`, '<g clip-path="url(#cell)" fill="none" stroke-linecap="round" stroke-linejoin="round">'];
+    for (const s of st) for (const o of gr.ops) for (let i = rng[0]; i <= rng[1]; i++) for (let j = gr.kind === 'frieze' ? 0 : rng[2]; j <= (gr.kind === 'frieze' ? 0 : rng[3]); j++) { const pts = s.pts.map((p) => { const t = G.apply(o, toGroup(gr, p)); return cart(gr, [t[0] + i, t[1] + j]); }); const b2 = bounds(pts); if (b2.x1 < bb.x0 - 0.1 || b2.x0 > bb.x1 + 0.1 || b2.y1 < bb.y0 - 0.1 || b2.y0 > bb.y1 + 0.1) continue; const closed = s.closed || fill, d = pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join('') + (closed ? 'Z' : ''); out.push(`<path d="${d}" stroke="${SVGCOL[s.ci % 4]}" stroke-width="${tile ? 4 : 2.5}"${closed ? ` fill="${SVGCOL[s.ci % 4]}" fill-opacity="${fill ? 0.4 : 0.8}"` : ''}/>`); }
+    out.push('</g>', '</svg>'); return out.join('\n');
+  }
+  q('.ws-svg').addEventListener('click', () => save(new Blob([svgFor(g, strokes, false, q<HTMLInputElement>('.ws-fill').checked)], { type: 'image/svg+xml' }), `${g.id}-pattern.svg`, 'image/svg+xml'));
+  q('.ws-tile').addEventListener('click', () => save(new Blob([svgFor(g, strokes, true, q<HTMLInputElement>('.ws-fill').checked)], { type: 'image/svg+xml' }), `${g.id}-tile.svg`, 'image/svg+xml'));
+  q('.ws-png').addEventListener('click', () => { const w = 1200, h = Math.round((1200 * pH) / pW), c = document.createElement('canvas'); c.width = w; c.height = h + 70; const x = c.getContext('2d')!; x.fillStyle = LIGHT.bg; x.fillRect(0, 0, w, h + 70); x.fillStyle = LIGHT.ink; x.font = '700 26px system-ui, sans-serif'; x.fillText(ex.mode === 'rot' ? ex.label : `Wallpaper pattern ${g.hm} (${g.conway})`, 24, 38); x.font = '15px system-ui, sans-serif'; x.fillStyle = LIGHT.muted; x.fillText('fibub.com · Wallpaper patterns', 24, 60); x.save(); x.translate(0, 70); if (ex.mode === 'rot') paintRot(x, w, h, LIGHT); else paintPattern(x, w, h, LIGHT, g, strokes, { el: q<HTMLInputElement>('.ws-el').checked, fill: q<HTMLInputElement>('.ws-fill').checked, cell: true }); x.restore(); c.toBlob((b) => { if (b) save(b, `${ex.id}.png`, 'image/png'); }); });
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => draw());
+  (window as unknown as { __ws: unknown }).__ws = { get g() { return g; }, get strokes() { return strokes; }, get facts() { return facts; }, get quiz() { return Qz; }, get score() { return [score, total]; }, clientOf: (x: number, y: number) => { const v = patView(g, pW, pH), r = pcv.getBoundingClientRect(); return [r.left + (sx(v, pW, x) * r.width) / pW, r.top + (sy(v, pH, y) * r.height) / pH]; }, answerGroup: (id: string) => { const i = Qz!.choices.findIndex((c) => c.id === id); if (i >= 0) answer(i); return i; } };
+  setEx('p1');
 </script>

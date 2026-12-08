@@ -13,7 +13,7 @@ order: 3434
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [complex-plotter, poincare-disk, field-line-plotter, equation-atlas, riemann-surfaces, minimal-surfaces]
+related: [complex-plotter, poincare-disk, field-line-plotter, equation-atlas, riemann-surfaces, minimal-surfaces, circle-inversion]
 sources:
   - "Joukowski map, Kutta condition and the lift formula L = rho U Gamma with Gamma = 4 pi U R sin(alpha + beta): Anderson, Fundamentals of Aerodynamics, chapter 3 and Milne-Thomson, Theoretical Hydrodynamics, chapter 6."
   - "Schwarz-Christoffel formula and the rectangle and triangle examples: Driscoll and Trefethen, Schwarz-Christoffel Mapping (Cambridge, 2002), chapters 1 and 2. K(1/2) = 1.8540746773 from the NIST DLMF (19.6)."

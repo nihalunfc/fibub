@@ -12,7 +12,7 @@ order: 7
 icon: target
 works: offline
 updated: 2026-11-09
-related: [band-structure, point-group-finder, altermagnet-bands, miller-index-calculator, xrd-peak-calculator, electron-diffraction-indexer, chiral-magnon-bands, topological-bands]
+related: [band-structure, point-group-finder, altermagnet-bands, miller-index-calculator, xrd-peak-calculator, electron-diffraction-indexer, chiral-magnon-bands, topological-bands, lattice-packings]
 sources:
   - "Reciprocal lattice, Wigner-Seitz construction of the first Brillouin zone and Voronoi-relevant vectors: standard results, for example Ashcroft, N. W. and Mermin, N. D., Solid State Physics (1976), chapters 5 and 8, and Conway, J. H. and Sloane, N. J. A., Sphere Packings, Lattices and Groups (Voronoi's criterion)."
   - "High-symmetry point names and fractional coordinates: the common textbook conventions, as also tabulated by Setyawan, W. and Curtarolo, S. (2010), Computational Materials Science 49, 299 to 312. These are labels of geometric points (facts of geometry), checked by fibub to lie on the zone surface."

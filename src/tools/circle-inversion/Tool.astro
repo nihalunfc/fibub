@@ -117,7 +117,7 @@ import '../../styles/astro.css';
   void PAL;
 
   // ---------- model (what is drawn) ----------
-  type Scene = { circles: { c: C.Circle; style: number; fill?: string; label?: string }[]; lines: { l: C.Line; style: number }[]; polys: { pts: C.P2[]; style: number }[]; dots: { p: C.P2; label?: string }[]; inv?: C.Circle; csv: string[][]; gas?: { list: C.KC[]; gen: number[]; img?: boolean } ; ford?: [number, number][]; chain?: C.Circle[]; pap?: C.Circle[] };
+  type Scene = { circles: { c: C.Circle; style: number; fill?: string; label?: string }[]; lines: { l: C.Line; style: number }[]; polys: { pts: C.P2[]; style: number }[]; dots: { p: C.P2; label?: string }[]; inv?: C.Circle; csv: string[][]; gas?: { list: C.KC[]; gen: number[]; img?: boolean } ; ford?: [number, number][]; chain?: C.Circle[]; pap?: C.Circle[]; clipUpper?: boolean };
   let S: Scene = { circles: [], lines: [], polys: [], dots: [], csv: [] };
   const GAS_COLS = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
   const ramp = (t: number) => { const x = Math.max(0, Math.min(0.9999, t)) * 4, i = Math.floor(x), f = x - i; return `rgb(${[0, 1, 2].map((c) => Math.round(GAS_COLS[i][c] * (1 - f) + GAS_COLS[i + 1][c] * f)).join(',')})`; };
@@ -239,11 +239,11 @@ import '../../styles/astro.css';
   function buildPappus() {
     const r = P.r ?? 0.4, n = Math.round(P.count ?? 8), after = (P.view ?? 0) === 1;
     const circles: C.Circle[] = []; for (let k = 0; k < n; k++) circles.push(C.pappusCircle(r, k));
-    S.pap = circles; S.csv = [['n', 'x', 'y', 'radius'], ...circles.map((c, k) => [String(k), fmtN(c.cx), fmtN(c.cy), fmtN(c.r)])];
+    S.pap = circles; S.clipUpper = true; S.csv = [['n', 'x', 'y', 'radius'], ...circles.map((c, k) => [String(k), fmtN(c.cx), fmtN(c.cy), fmtN(c.r)])];
     const A: C.Circle = { cx: 0, cy: 0, r: 1 };
     if (!after) {
       S.circles.push({ c: { cx: 0.5, cy: 0, r: 0.5 }, style: 3 }, { c: { cx: r / 2, cy: 0, r: r / 2 }, style: 3 }, { c: { cx: (1 + r) / 2, cy: 0, r: (1 - r) / 2 }, style: 3 });
-      circles.forEach((c, k) => S.circles.push({ c, style: 4 + (k % 2), label: String(k) }));
+      circles.forEach((c, k) => S.circles.push({ c: k === 0 ? c : c, style: 4 + (k % 2), label: String(k) }));
       S.dots.push({ p: [0, 0], label: 'A' }, { p: [r, 0], label: 'C' }, { p: [1, 0], label: 'B' });
     } else {
       S.inv = undefined; S.lines.push({ l: { nx: 1, ny: 0, d: 1 }, style: 3 }, { l: { nx: 1, ny: 0, d: 1 / r }, style: 3 });
@@ -276,6 +276,7 @@ import '../../styles/astro.css';
     const line = (l: C.Line) => { const ux = -l.ny, uy = l.nx, t = (v.cx * l.nx + v.cy * l.ny), fx = v.cx + l.nx * (l.d - t), fy = v.cy + l.ny * (l.d - t), L = ((w + h) / v.sc) * 1.5; c.beginPath(); c.moveTo(X(fx - ux * L), Y(fy - uy * L)); c.lineTo(X(fx + ux * L), Y(fy + uy * L)); c.stroke(); };
     const circ = (k: C.Circle, fill: boolean) => { if (k.r * v.sc > 4e5 || k.r * v.sc < 0.15) return; c.beginPath(); c.arc(X(k.cx), Y(k.cy), k.r * v.sc, 0, 2 * Math.PI); if (fill) c.fill(); c.stroke(); };
     c.lineJoin = 'round';
+    if (S.clipUpper) { c.save(); c.beginPath(); c.rect(0, 0, w, Y(0)); c.clip(); }
     if (S.gas) {
       const maxK = S.gas.list.reduce((m, k) => Math.max(m, Math.abs(k.k)), 1), lg = Math.log(maxK + 1);
       for (const k of S.gas.list) { if (k.k < 0) { c.strokeStyle = pal.ink; c.lineWidth = 2; circ({ cx: k.x, cy: k.y, r: 1 / -k.k }, false); continue; } const r = 1 / k.k; if (r * v.sc < 0.3) continue; c.fillStyle = ramp(Math.log(k.k + 1) / lg); c.strokeStyle = pal.bg; c.lineWidth = Math.min(1.2, Math.max(0.3, r * v.sc * 0.12)); circ({ cx: k.x, cy: k.y, r }, true); }
@@ -286,6 +287,7 @@ import '../../styles/astro.css';
     for (const l of S.lines) { const st = sty[l.style]; c.strokeStyle = st.stroke; c.lineWidth = l.style === 0 && S.lines.length > 4 ? 1 : st.w; if (S.lines.length > 4) c.globalAlpha = l.style === 0 ? 0.55 : 1; line(l.l); c.globalAlpha = 1; }
     for (const p of S.polys) { c.strokeStyle = sty[p.style].stroke; c.lineWidth = 2.2; c.beginPath(); let pen = false; for (const pt of p.pts) { if (Number.isNaN(pt[0])) { pen = false; continue; } const x = X(pt[0]), y = Y(pt[1]); if (!pen) { c.moveTo(x, y); pen = true; } else c.lineTo(x, y); } c.stroke(); }
     if (S.inv) { c.setLineDash([7, 5]); c.strokeStyle = pal.ink; c.lineWidth = 1.6; circ(S.inv, false); c.setLineDash([]); }
+    if (S.clipUpper) { c.restore(); c.strokeStyle = pal.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(0, Y(0)); c.lineTo(w, Y(0)); c.stroke(); }
     c.font = '13px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const s of S.circles) if (s.label && s.c.r * v.sc > 11) { c.fillStyle = pal.ink; c.fillText(s.label, X(s.c.cx), Y(s.c.cy)); }
     for (const d of S.dots) { c.fillStyle = pal.ink; c.beginPath(); c.arc(X(d.p[0]), Y(d.p[1]), 3.5, 0, 6.3); c.fill(); if (d.label) { c.textAlign = 'left'; c.fillText(d.label, X(d.p[0]) + 6, Y(d.p[1]) - 9); c.textAlign = 'center'; } }

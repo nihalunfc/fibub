@@ -180,7 +180,7 @@ import '../../styles/astro.css';
     const hfrac = hc.length ? [...hc].filter((c) => c === 'h').length / hc.length : NaN, mid = Math.floor(n / 2);
     facts = [{ k: 'Packing density', v: fmt(dens, 5), s: fmt(dens * 100, 4) + '%' }, { k: 'Stacking', v: name }, { k: 'Hägg code of inner layers', v: hc || '—', s: 'h: same layer above and below (ABA); c: different (ABC)' }, { k: 'Hexagonal layers', v: Number.isFinite(hfrac) ? fmt(hfrac * 100, 3) + '%' : '—' }, { k: 'Touching neighbours (middle layer)', v: String(L.stackKissing(seq, mid)) }, { k: 'Layer spacing', v: valid ? '0.8165 d' : 'mixed', s: '√(2/3) × sphere diameter d when layers differ, 1 d when two layers match' }];
     verdict = valid ? { cls: 'good', text: `${name}. Density ${fmt(dens, 4)} (= π/√18): every close packing of layers has this density.` } : { cls: 'bad', text: `Two neighbouring layers have the same letter, so their spheres sit directly on top of each other. The density falls to ${fmt(dens, 4)} and each sphere touches ${L.stackKissing(seq, mid)} others instead of 12.` };
-    note = 'Top: the layers seen from above, bottom to top, each in its own colour. Bottom: a side view along one row of spheres. A hexagonal layer has three kinds of hollows; A, B and C are the three places a layer can sit.';
+    note = 'Top: the layers seen from above, one outline per letter used (the top layer is drawn heavier). Bottom: a side view along one row of spheres. A hexagonal layer has three kinds of hollows; A, B and C are the three places a layer can sit.';
     legend = [{ col: 'a', t: 'A' }, { col: 'b', t: 'B' }, { col: 'g', t: 'C' }];
     renderLayerButtons();
   }
@@ -245,7 +245,8 @@ import '../../styles/astro.css';
     const col = [pal.accent, pal.accent2, pal.good], idx = (ch: string) => 'ABC'.indexOf(ch), a: L.P2 = [1, 0], b: L.P2 = [0.5, S3 / 2], off = (ch: string): L.P2 => { const k = idx(ch) / 3; return [(a[0] + b[0]) * k, (a[1] + b[1]) * k]; };
     const topH = Math.round(h * 0.52), sc = w / 5.2, cx0 = w / 2, cy0 = topH / 2;
     c.save(); c.beginPath(); c.rect(0, 0, w, topH); c.clip();
-    [...STK].forEach((ch, k) => { const o = off(ch); for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = i * a[0] + j * b[0] + o[0], y = i * a[1] + j * b[1] + o[1], X = cx0 + (x - 0.5) * sc, Y = cy0 - (y - 0.3) * sc; if (X < -sc || X > w + sc || Y < -sc || Y > topH + sc) continue; c.beginPath(); c.arc(X + k * 1.2, Y - k * 1.2, sc * 0.5, 0, 6.2832); c.fillStyle = col[idx(ch)] + (k === STK.length - 1 ? 'cc' : '33'); c.fill(); c.strokeStyle = col[idx(ch)]; c.lineWidth = 1.2; c.stroke(); } });
+    const used = [...new Set([...STK])], topCh = STK[STK.length - 1];
+    for (const ch of used) { const o = off(ch), isTop = ch === topCh; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = i * a[0] + j * b[0] + o[0], y = i * a[1] + j * b[1] + o[1], X = cx0 + (x - 0.5) * sc, Y = cy0 - (y - 0.3) * sc; if (X < -sc || X > w + sc || Y < -sc || Y > topH + sc) continue; c.beginPath(); c.arc(X, Y, sc * 0.5, 0, 6.2832); c.fillStyle = col[idx(ch)] + (isTop ? '55' : '22'); c.fill(); c.strokeStyle = col[idx(ch)]; c.lineWidth = isTop ? 2.2 : 1.2; c.stroke(); } }
     c.restore(); c.strokeStyle = pal.line; c.beginPath(); c.moveTo(0, topH); c.lineTo(w, topH); c.stroke();
     // side view along a: y and z
     const sideH = h - topH, n = STK.length; let z = 0; const zs: number[] = [];
