@@ -12,7 +12,7 @@ order: 3244
 icon: calendar
 works: offline
 updated: 2026-12-05
-related: [group-maker, planner, moving-box-calculator, meal-planner]
+related: [group-maker, planner, moving-box-calculator, meal-planner, home-maintenance-schedule]
 sources:
   - "The four-week rotation and the fairness rule are fibub's own working, not taken from any standard: each job goes to the person with the least work (in minutes) so far, and the same person does not repeat a job when someone else is free. The minutes are your own guesses. No figures need a source."
 flow:

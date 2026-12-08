@@ -12,7 +12,7 @@ order: 3765
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [rent-compare, rent-cheques, rent-receipt-maker]
+related: [rent-compare, rent-cheques, rent-receipt-maker, prorated-rent]
 sources:
   - "Ontario: rent increase guideline for 2026 is 2.1%, notice at least 90 days (Form N1), at least 12 months since the last increase or the start of the tenancy; units first occupied after 15 November 2018 are exempt. Ontario government, https://www.ontario.ca/page/residential-rent-increases, date checked 2026-12-08. Check the official source."
   - "British Columbia: maximum allowable increase for 2026 is 2.3%, notice of 3 full months on Form RTB-7, at least 12 months since the last increase or the start of the tenancy. Government of British Columbia, housing and tenancy pages on rent increases (gov.bc.ca), date checked 2026-12-08. Check the official source."
