@@ -1,0 +1,21 @@
+---
+// #T2118 Surface growth
+---
+<div class="tool-ui sg">
+  <label>TODO input <input class="sg-in" type="number" value="1" step="any" /></label>
+  <p class="sg-out" aria-live="polite"></p>
+</div>
+
+<style is:inline>
+  .sg { display: grid; gap: .75rem; }
+</style>
+
+<script>
+  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  const root = document.querySelector('.sg') as HTMLElement;
+  const input = root.querySelector('.sg-in') as HTMLInputElement;
+  const out = root.querySelector('.sg-out') as HTMLElement;
+  const update = () => { out.textContent = 'TODO result for ' + input.value; };
+  input.addEventListener('input', update);
+  update();
+</script>

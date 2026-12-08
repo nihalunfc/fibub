@@ -12,7 +12,7 @@ order: 3422
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [band-structure, brillouin-zone, hall-effect, spin-chains, quantum-dynamics, schrodinger-2d, quantum-transport, floquet-systems]
+related: [band-structure, brillouin-zone, hall-effect, spin-chains, quantum-dynamics, schrodinger-2d, quantum-transport, floquet-systems, hofstadter-butterfly]
 sources:
   - "Method: Fukui, Hatsugai and Suzuki (2005), J. Phys. Soc. Jpn. 74, 1674 (lattice Chern number); Zak (1989), Phys. Rev. Lett. 62, 2747 (Berry phase of bands); Soluyanov and Vanderbilt (2011), Phys. Rev. B 83, 235401 and Yu, Qi, Bernevig, Fang and Dai (2011), Phys. Rev. B 84, 075119 (Wannier-centre flow and Z2). Models: Su, Schrieffer and Heeger (1979); Rice and Mele (1982); Kitaev (2001); Haldane (1988), Phys. Rev. Lett. 61, 2015; Qi, Wu and Zhang (2006); Kane and Mele (2005); Bernevig, Hughes and Zhang (2006). Checked against PythTB 2.0 (bands, Chern numbers, a ribbon), numpy and exact statements."
   - "Chern marker: Bianco, R. and Resta, R. (2011), Mapping topological order in coordinate space, Phys. Rev. B 84, 241106(R); checked in tests/research2/topological-bands.mjs against numpy."
