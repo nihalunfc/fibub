@@ -1,0 +1,187 @@
+---
+// #T2031 Dynamo models: 1D mean-field alpha-Omega and alpha-squared dynamos, critical dynamo numbers, butterfly diagrams, quenching, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const PRESETS = [
+  ['eq', 'Thin shell, D = -600: equatorward butterfly diagram'], ['pole', 'Thin shell, D = +600: poleward migration'], ['near', 'Thin shell, D = -250: just below the dipole threshold'],
+  ['quad', 'Thin shell, quadrupole parity, D = -100: steady growth'], ['slab', 'Parker wave in a slab, D = -5000'], ['a2', 'Alpha-squared slab, C_alpha = 8: steady field'],
+];
+---
+<div class="ax dyn">
+  <div class="ax-card">
+    <h2>Model</h2>
+    <div class="ax-grid">
+      <label>Example <select class="dy-pre">{PRESETS.map(([v, l]) => <option value={v}>{l}</option>)}<option value="own">My own settings</option></select></label>
+      <label>Geometry <select class="dy-model"><option value="sphere">Thin shell: colatitude, alpha-Omega</option><option value="slab">Slab: Cartesian, alpha-Omega</option><option value="alpha2">Slab: alpha-squared</option></select></label>
+      <label><span class="dy-dl">Dynamo number D = C_α C_Ω</span> <input class="dy-D" type="number" step="any" value="-600" /></label>
+      <label>Alpha profile <select class="dy-ap"><option value="cos">cos θ: changes sign at the equator</option><option value="uniform">Uniform</option><option value="sin">sin θ</option></select></label>
+      <label class="dy-shl">Shear profile <select class="dy-sp"><option value="uniform">Uniform</option><option value="sin">sin θ</option></select></label>
+      <label>Radial damping κ² <input class="dy-k" type="number" min="0" step="any" value="0" /></label>
+      <label>Equatorial parity <select class="dy-par"><option value="dipole">Dipole (B odd about the equator)</option><option value="quadrupole">Quadrupole (B even)</option><option value="any">Both (seeded randomly)</option></select></label>
+      <label>Run time (diffusion times) <input class="dy-t" type="number" min="0.1" max="200" step="any" value="14" /></label>
+      <label>Grid points <input class="dy-N" type="number" min="40" max="240" step="1" value="100" /></label>
+      <label>Quench alpha at B_eq = <input class="dy-b" type="number" min="0.001" step="any" value="1" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="dy-q" checked /> Quench alpha: α → α / (1 + B²/B_eq²), so the field saturates</label>
+    <p class="ax-help">Lengths are in units of the shell radius (or slab length), time in diffusion times, so a solar cycle of about 11 years is a few tenths of a diffusion time. The field A is the poloidal vector potential and B the toroidal field. The model is a local 1D idealisation: only the two profiles you pick and the radial damping shape it. Nothing leaves your device.</p>
+    <p class="ax-err dy-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small dy-go">Run</button><button type="button" class="btn secondary small dy-stop" hidden>Stop</button><span class="ax-pill dy-stat">Ready</span></div>
+  </div>
+
+  <div class="ax-card dy-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big dy-big"></p>
+    <dl class="ax-facts dy-facts"></dl>
+    <p class="ax-help dy-note"></p>
+    <div class="ax-scroll"><table class="dy-modes"></table></div>
+    <h3>Butterfly diagram of the toroidal field B</h3>
+    <canvas class="ax-fig dy-f1"></canvas>
+    <p class="ax-help dy-hnote">Blue and orange are the two signs of B; the brightest colour is the largest value in the run.</p>
+    <canvas class="ax-fig dy-f2"></canvas>
+    <h3>Poloidal potential A</h3>
+    <canvas class="ax-fig dy-f3"></canvas>
+    <h3>Parker dynamo wave (infinite slab)</h3>
+    <p class="ax-help dy-pnote"></p>
+    <canvas class="ax-fig dy-f4"></canvas>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small dy-copy">Copy result</button><button type="button" class="btn secondary small dy-csv1">Time series (CSV)</button><button type="button" class="btn secondary small dy-csv2">Final profile (CSV)</button></div>
+    <p class="ax-help">Next steps: see the plasma physics behind the induction equation in <a href="/science/mhd-solver/">MHD solver</a>, fit a real sunspot record in <a href="/science/solar-cycle-fitter/">Solar cycle fitter</a>, or step your own equations in <a href="/science/ode-solver/">ODE solver</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { chartFigure, niceTicks } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { defaults, parkerWave, parkerDirection, type Params } from '../../lib/sci/dynamo-models';
+
+  const root = document.querySelector<HTMLElement>('.dyn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (c: string) => parseFloat(inp(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.appendChild(e); } return d; };
+  type P = { model: string; D: string; ap: string; sp: string; k: string; par: string; t: string; q: boolean };
+  const PRE: Record<string, P> = {
+    eq: { model: 'sphere', D: '-600', ap: 'cos', sp: 'uniform', k: '0', par: 'dipole', t: '14', q: true },
+    pole: { model: 'sphere', D: '600', ap: 'cos', sp: 'uniform', k: '0', par: 'dipole', t: '14', q: true },
+    near: { model: 'sphere', D: '-250', ap: 'cos', sp: 'uniform', k: '0', par: 'dipole', t: '14', q: true },
+    quad: { model: 'sphere', D: '-100', ap: 'cos', sp: 'uniform', k: '0', par: 'quadrupole', t: '3', q: true },
+    slab: { model: 'slab', D: '-5000', ap: 'cos', sp: 'uniform', k: '0', par: 'dipole', t: '6', q: true },
+    a2: { model: 'alpha2', D: '8', ap: 'uniform', sp: 'uniform', k: '0', par: 'any', t: '6', q: true },
+  };
+  const show = () => {
+    const m = sel('.dy-model').value; q('.dy-dl').textContent = m === 'alpha2' ? 'Alpha Reynolds number C_α = αL/η' : 'Dynamo number D = C_α C_Ω';
+    q('.dy-shl').hidden = m === 'alpha2'; q('.dy-par').parentElement!.hidden = m === 'alpha2';
+    const sph = m === 'sphere'; [...sel('.dy-ap').options].forEach((o) => { if (o.value === 'cos') o.textContent = sph ? 'cos θ: changes sign at the equator' : 'cos(πx): changes sign mid-slab'; if (o.value === 'sin') o.textContent = sph ? 'sin θ' : 'sin(πx)'; });
+  };
+  const setP = (p: P) => { sel('.dy-model').value = p.model; inp('.dy-D').value = p.D; sel('.dy-ap').value = p.ap; sel('.dy-sp').value = p.sp; inp('.dy-k').value = p.k; sel('.dy-par').value = p.par; inp('.dy-t').value = p.t; inp('.dy-q').checked = p.q; show(); };
+
+  let worker: Worker | null = null, stamp = 0, timer = 0, figs: Figure[] = [], report: Section[] = [], summary = '';
+  let tsCsv: (string | number)[][] = [], profCsv: (string | number)[][] = [];
+  const st: any = {};
+  const err = (m: string) => { q('.dy-err').textContent = m; q('.dy-err').hidden = !m; };
+  const stat = (m: string) => { q('.dy-stat').textContent = m; q('.dy-stop').hidden = !/Working/.test(m); };
+
+  function heat(F: Float32Array[], t: number[], x: number[], title: string, yLabel: string, sphere: boolean): Figure {
+    const w = 760, h = 360, nt = F.length, nx = x.length; let vmax = 0; for (const f of F) for (let i = 0; i < nx; i++) vmax = Math.max(vmax, Math.abs(f[i])); vmax = vmax || 1;
+    return { w, h, alt: title, draw: (ctx, W, H, pal) => {
+      const L = 62, R = 16, T = 30, B = 44, pw = W - L - R, ph = H - T - B, off = document.createElement('canvas'); off.width = nt; off.height = nx;
+      const oc = off.getContext('2d')!, img = oc.createImageData(nt, nx);
+      for (let k = 0; k < nt; k++) for (let i = 0; i < nx; i++) {
+        const v = Math.max(-1, Math.min(1, F[k][i] / vmax)), o = 4 * (i * nt + k), a = Math.abs(v), neg = v < 0;
+        const base = pal.bg === '#ffffff' ? [255, 255, 255] : [20, 20, 20], end = neg ? [0, 114, 178] : [213, 94, 0];
+        if (pal.red) { img.data[o] = 30 + 140 * a; img.data[o + 1] = 0; img.data[o + 2] = 0; } else { img.data[o] = base[0] + (end[0] - base[0]) * a; img.data[o + 1] = base[1] + (end[1] - base[1]) * a; img.data[o + 2] = base[2] + (end[2] - base[2]) * a; }
+        img.data[o + 3] = 255;
+      }
+      oc.putImageData(img, 0, 0);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, L, T, pw, ph);
+      ctx.strokeStyle = pal.line; ctx.strokeRect(L, T, pw, ph); ctx.fillStyle = pal.ink; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(title, L, 18);
+      ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText('time (diffusion times)', L + pw / 2, H - 8);
+      const t1 = t[t.length - 1]; for (const v of niceTicks(0, t1, 6)) { if (v > t1) continue; const px = L + (v / t1) * pw; ctx.fillText(String(+v.toPrecision(3)), px, T + ph + 16); ctx.beginPath(); ctx.moveTo(px, T + ph); ctx.lineTo(px, T + ph + 4); ctx.stroke(); }
+      ctx.textAlign = 'right'; const x0 = x[0], x1 = x[nx - 1];
+      for (const v of (sphere ? [90, 60, 30, 0, -30, -60, -90] : niceTicks(x0, x1, 5))) { if (v > Math.max(x0, x1) || v < Math.min(x0, x1)) continue; const py = T + ((v - x0) / (x1 - x0)) * ph; ctx.fillText(String(+v.toPrecision(3)), L - 6, py + 4); ctx.beginPath(); ctx.moveTo(L - 4, py); ctx.lineTo(L, py); ctx.stroke(); }
+      ctx.save(); ctx.translate(14, T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(yLabel, 0, 0); ctx.restore();
+    } };
+  }
+  function draw() {
+    if (!st.sim) return; const s = st.sim, sph = st.p.model === 'sphere', yl = sph ? 'latitude (degrees)' : 'position x / L', alpha2 = st.p.model === 'alpha2';
+    const f1 = heat(s.B, s.t, s.x, alpha2 ? 'B_x(z, t)' : 'Toroidal field B(latitude, t)', yl, sph); const f3 = heat(s.A, s.t, s.x, alpha2 ? 'B_y(z, t)' : 'Poloidal potential A(latitude, t)', yl, sph);
+    paint(q<HTMLCanvasElement>('.dy-f1'), f1); paint(q<HTMLCanvasElement>('.dy-f3'), f3);
+    const f2 = chartFigure({ w: 760, h: 300, title: `B at ${sph ? 'latitude' : 'x ='} ${sig(s.probeX, 3)}${sph ? '°' : ''} and the largest |B|`, xLabel: 'time (diffusion times)', yLabel: 'field', legend: 'below', series: [
+      { name: 'B at the probe', x: s.t, y: s.series, mode: 'line', width: 1.8 }, { name: 'max |B| over the domain', x: s.t, y: s.Bmax, mode: 'line', width: 1.8, dash: [5, 3] }] }, 'Toroidal field at one place and the largest value against time');
+    paint(q<HTMLCanvasElement>('.dy-f2'), f2); figs = [f1, f2, f3];
+    tsCsv = [['t', 'B_probe', 'B_max'], ...s.t.map((t: number, i: number) => [+t.toPrecision(6), +s.series[i].toPrecision(6), +s.Bmax[i].toPrecision(6)])];
+    const last = s.B.length - 1; profCsv = [[sph ? 'latitude_deg' : 'x', 'A', 'B'], ...s.x.map((x: number, i: number) => [+x.toFixed(4), +s.A[last][i].toPrecision(6), +s.B[last][i].toPrecision(6)])];
+    const D = st.D, ks = Array.from({ length: 160 }, (_, i) => 0.05 + (i * 4) / 159 * Math.PI * 4);
+    const kap = num('.dy-k');
+    const f4 = chartFigure({ w: 760, h: 300, title: 'Growth rate of a Parker wave', xLabel: 'wavenumber k (per unit length)', yLabel: 'growth rate σ (per diffusion time)', legend: 'none', series: [{ name: 'σ(k)', x: ks, y: ks.map((k) => parkerWave(D, k, kap).sigma), mode: 'line', width: 2 }, { name: 'zero', x: [ks[0], ks[ks.length - 1]], y: [0, 0], mode: 'line', width: 1, dash: [3, 3], color: '#888888' }] }, 'Growth rate of plane dynamo waves against wavenumber');
+    paint(q<HTMLCanvasElement>('.dy-f4'), f4); figs.push(f4);
+  }
+  function render() {
+    const p = st.p as Params, D = st.D, sph = p.model === 'sphere', a2 = p.model === 'alpha2';
+    const rows = st.lin ?? []; const best = [...rows].sort((a: any, b: any) => b.sigma - a.sigma)[0], c = st.crit?.crit;
+    q('.dy-out').hidden = false;
+    q('.dy-big').textContent = best ? (best.sigma > 0 ? `Growing: σ = ${sig(best.sigma, 4)}${best.omega > 1e-6 ? `, period ${sig((2 * Math.PI) / best.omega, 4)}` : ', non-oscillatory'}` : `Decaying: σ = ${sig(best.sigma, 4)}`) : 'Working…';
+    const facts: HTMLElement[] = [];
+    if (best) facts.push(fact('Leading mode', `${best.parity === 'any' ? '' : best.parity + ' '}σ = ${sig(best.sigma, 5)}, ω = ${sig(best.omega, 5)}`, best.omega > 1e-6 ? `linear cycle period 2π/ω = ${sig((2 * Math.PI) / best.omega, 5)} diffusion times` : 'a steady, non-oscillatory mode'));
+    if (c) facts.push(fact(a2 ? 'Critical C_α' : 'Critical dynamo number', c.found ? sig(c.Dc, 5) : 'none up to 10⁷', c.found ? (c.omega > 1e-6 ? `oscillatory at onset, period ${sig(c.period, 4)}` : 'steady at onset') + `; yours is ${sig(Math.abs(D) / Math.abs(c.Dc), 3)} times critical` : 'this parity never grows'));
+    if (!a2) facts.push(fact('Parker-Yoshimura rule', D === 0 ? 'no waves' : sph ? (D < 0 ? 'equatorward' : 'poleward') : (D < 0 ? 'towards larger x' : 'towards smaller x'), 'direction the wave travels in the northern half (where α is positive) for the sign of D'));
+    if (st.sim) { const s = st.sim; facts.push(fact('Saturated |B|', sig(s.amp, 4), st.quench ? 'late-time maximum, set by the quenching at B_eq' : 'no quenching: field is just the growing mode'), fact('Cycle period (measured)', Number.isFinite(s.period) ? sig(s.period, 4) : 'no oscillation', 'from zero crossings of B at the probe latitude in the second half of the run')); if (!a2) facts.push(fact('Pattern drifts', s.dir === 0 ? 'no clear drift' : sph ? (s.dir > 0 ? 'equatorward' : 'poleward') : (s.dir > 0 ? 'towards larger x' : 'towards smaller x'), s.dir !== 0 && D !== 0 ? (s.dir === parkerDirection(D) ? 'agrees with the rule' : 'differs from the rule') : '')); }
+    q('.dy-facts').replaceChildren(...facts);
+    q('.dy-note').textContent = st.sim && st.sim.tEnd < num('.dy-t') - 1e-9 ? `Without quenching the field grows without limit, so the run was cut at t = ${sig(st.sim.tEnd, 3)}.` : (c && c.found && Math.abs(D) < Math.abs(c.Dc) ? 'Below the threshold every mode decays: the run shows the seed field dying away.' : '');
+    const tb = q<HTMLTableElement>('.dy-modes'); tb.innerHTML = '<thead><tr><th>Parity</th><th class="r">Growth rate σ</th><th class="r">Frequency ω</th><th class="r">Period</th></tr></thead><tbody></tbody>';
+    rows.forEach((r: any) => { const tr = tb.tBodies[0].insertRow(); [r.parity === 'any' ? 'any' : r.parity, sig(r.sigma, 5), sig(r.omega, 5), r.omega > 1e-6 ? sig((2 * Math.PI) / r.omega, 5) : 'steady'].forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (i) td.className = 'r'; }); });
+    const pw = parkerWave(D, Math.PI, num('.dy-k'));
+    q('.dy-pnote').textContent = a2 ? 'For the alpha-squared dynamo with uniform α the plane field is a helix that grows as σ = |α k| − η k²; the walls make the first steady mode appear at α L / η = 2π.' : `Plane waves exp(σt + ikx) obey (σ + k² + κ²)² = i k D, so σ = −k² − κ² + √(|D k| / 2): they grow for k below ${sig(Math.pow(Math.abs(D) / 2, 1 / 3), 3)}, fastest near k = ${sig(Math.pow(Math.abs(D) / 8, 1 / 3), 3)} (κ = 0). At k = π: σ = ${sig(pw.sigma, 4)}, ω = ${sig(Math.abs(pw.omega), 4)}.`;
+    if (st.sim) draw();
+    const fr = (dl: Element) => [...dl.children].map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    const facts2 = fr(q('.dy-facts')); summary = `Dynamo model (${sel('.dy-model').selectedOptions[0].textContent}), D = ${D}: ` + facts2.map(([a, b]) => `${a} = ${b}`).join('; ') + '.';
+    report = [{ title: q('.dy-big').textContent!, facts: facts2, text: [q('.dy-note').textContent ?? ''].filter(Boolean), figure: figs[0] }, ...(figs[1] ? [{ title: 'Time series', figure: figs[1] }, { title: 'Poloidal potential', figure: figs[2] }, { title: 'Parker wave growth rate', figure: figs[3] }] : [])];
+  }
+  function run() {
+    err(''); worker?.terminate(); worker = null; const my = ++stamp;
+    const model = sel('.dy-model').value as Params['model'], D = num('.dy-D'), kap = num('.dy-k'), tEnd = num('.dy-t'), N = Math.round(num('.dy-N')), Beq = num('.dy-b');
+    if (!Number.isFinite(D) || D === 0) return err('Type a dynamo number other than 0.');
+    if (!(kap >= 0)) return err('The radial damping must be 0 or more.');
+    if (!(tEnd > 0 && tEnd <= 200)) return err('The run time must be between 0 and 200 diffusion times.');
+    if (!(N >= 40 && N <= 240)) return err('Use 40 to 240 grid points.');
+    if (inp('.dy-q').checked && !(Beq > 0)) return err('B_eq must be greater than 0.');
+    const p = { ...defaults(model), N, Ca: model === 'alpha2' ? D : 1, Cw: model === 'alpha2' ? 0 : D, kappa2: kap, alphaProfile: sel('.dy-ap').value as any, shearProfile: sel('.dy-sp').value as any, Beq: inp('.dy-q').checked ? Beq : 1 };
+    for (const k of Object.keys(st)) delete st[k]; st.p = p; st.D = D; st.quench = inp('.dy-q').checked; st.par = sel('.dy-par').value;
+    stat('Working: modes and threshold…'); q('.dy-go').setAttribute('disabled', '');
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev: MessageEvent<any>) => {
+      if (my !== stamp) return; const m = ev.data;
+      if (m.kind === 'error') { err(m.message); stat('Ready'); q('.dy-go').removeAttribute('disabled'); return; }
+      if (m.kind === 'lin') { st.lin = m.rows; stat('Working: threshold…'); render(); return; }
+      if (m.kind === 'crit') { st.crit = m; stat('Working: time stepping 0%'); render(); return; }
+      if (m.kind === 'progress') { stat(`Working: time stepping ${Math.round(100 * m.f)}%`); return; }
+      if (m.kind === 'sim') { st.sim = m; render(); return; }
+      if (m.kind === 'done') { stat('Ready'); worker?.terminate(); worker = null; q('.dy-go').removeAttribute('disabled'); }
+    };
+    worker.onerror = () => { err('The calculation stopped unexpectedly. Try fewer grid points.'); stat('Ready'); q('.dy-go').removeAttribute('disabled'); };
+    const probe = Math.round(N * (model === 'sphere' ? 0.25 : 0.25));
+    worker.postMessage({ kind: 'run', p, parity: st.par, tEnd, probe, quench: st.quench, critN: Math.min(N, 90), doSim: true });
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 500); };
+  const own = () => { sel('.dy-pre').value = 'own'; };
+  q('.dy-pre').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (PRE[v]) { setP(PRE[v]); run(); } });
+  sel('.dy-model').addEventListener('change', () => { const m = sel('.dy-model').value; if (m === 'alpha2') { sel('.dy-ap').value = 'uniform'; inp('.dy-D').value = '8'; inp('.dy-t').value = '6'; } else if (sel('.dy-ap').value === 'uniform' && parseFloat(inp('.dy-D').value) > 0 && parseFloat(inp('.dy-D').value) < 50) { sel('.dy-ap').value = 'cos'; inp('.dy-D').value = m === 'slab' ? '-5000' : '-600'; } show(); own(); later(); });
+  ['.dy-D', '.dy-ap', '.dy-sp', '.dy-k', '.dy-par', '.dy-t', '.dy-N', '.dy-b', '.dy-q'].forEach((c) => q(c).addEventListener('input', () => { own(); }));
+  q('.dy-go').addEventListener('click', run);
+  q('.dy-stop').addEventListener('click', () => { worker?.terminate(); worker = null; stat('Stopped'); q('.dy-go').removeAttribute('disabled'); });
+  q('.dy-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); q('.dy-copy').textContent = 'Copied'; setTimeout(() => (q('.dy-copy').textContent = 'Copy result'), 1500); } catch { q('.dy-hnote').textContent += ' Copy did not work here; select the numbers by hand.'; } });
+  q('.dy-csv1').addEventListener('click', () => { if (tsCsv.length) save(new Blob([csv(tsCsv)], { type: 'text/csv' }), 'dynamo-time-series.csv', 'text/csv'); });
+  q('.dy-csv2').addEventListener('click', () => { if (profCsv.length) save(new Blob([csv(profCsv)], { type: 'text/csv' }), 'dynamo-final-profile.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { if (st.sim) draw(); });
+  setP(PRE.eq); run();
+  wireDownloads(q('.dl'), () => ({ title: 'Dynamo models', subtitle: q('.dy-big').textContent ?? '', file: 'dynamo-models', sections: report }));
+</script>
+
+<style is:inline>
+  .dyn h3 { margin: 18px 0 8px; font-size: 15px; }
+  .dyn .dy-out a { color: var(--accent); }
+  .dyn [hidden] { display: none !important; }
+  .dyn td { white-space: nowrap; }
+  .dyn canvas.ax-fig { margin-top: 8px; }
+</style>

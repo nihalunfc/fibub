@@ -14,6 +14,12 @@ The star and deep-sky catalogue in src/lib/astro/catalog.json comes from
 OpenNGC by Mattia Verga and is shared under CC BY-SA 4.0, not the Apache
 License.
 
+The quantum defects, model-potential parameters and measured levels in
+src/lib/sci/rydberg-atoms-data.ts are taken from ARC, the Alkali Rydberg
+Calculator (N. Sibalic, J. D. Pritchard, C. S. Adams and K. J. Weatherill,
+Comput. Phys. Commun. 220, 319 (2017); PyPI package arc-alkali-rydberg-calculator),
+shared under the BSD 3-Clause License. The tool's code is fibub's own.
+
 The radiocarbon calibration curve in src/data/intcal20.txt is IntCal20:
 P. J. Reimer et al. (2020), "The IntCal20 Northern Hemisphere radiocarbon age
 calibration curve (0-55 cal kBP)", Radiocarbon 62(4): 725-757,

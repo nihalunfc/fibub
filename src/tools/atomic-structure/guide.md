@@ -13,7 +13,7 @@ order: 4128
 icon: orbit
 works: offline
 updated: 2026-12-08
-related: [hartree-fock, hydrogen-orbitals, hydrogen-spectrum, build-an-atom, diatomic-spectroscopy]
+related: [hartree-fock, hydrogen-orbitals, hydrogen-spectrum, build-an-atom, diatomic-spectroscopy, rydberg-atoms]
 sources:
   - "Slater, J. C. (1951), A simplification of the Hartree-Fock method, Physical Review 81, 385 (the X-alpha exchange); Kohn, W. and Sham, L. J. (1965), Self-consistent equations including exchange and correlation effects, Physical Review 140, A1133 (alpha = 2/3)."
   - "Herman, F. and Skillman, S. (1963), Atomic Structure Calculations, Prentice-Hall (the logarithmic radial variable and the Hartree-Fock-Slater scheme); Latter, R. (1955), Atomic energy levels for the Thomas-Fermi and Thomas-Fermi-Dirac potential, Physical Review 99, 510 (the tail correction)."
