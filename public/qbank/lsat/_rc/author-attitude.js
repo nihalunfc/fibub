@@ -3309,3 +3309,75 @@ return {
   ],
 };
 })();
+
+// ---- aa-commuting-time ----
+export const aa_commuting_time = (() => {
+// LSAT RC passage (social science, author attitude): whether long journeys to work lower satisfaction. Original, written for fibub.
+const it = rc('p3607');
+return {
+  group: 'p3607',
+  passage: { title: 'Passage: the price of the long way to work', passage: `<p>Economists have an elegant theory about commuting. A household that takes a house far from work is paying with time and gets something in return: a larger house, a quieter street or lower rent. In a market where people choose freely, the theory says, the extra time should be compensated so exactly that, on average, those who commute far and those who live nearby are equally satisfied with their lives. The theory has the appeal of tidiness, and it explains a good deal about how and where cities grow, since suburbs and rail lines can be read as the result of people trading time for space.</p>
+<p>Surveys, however, tell a different story. In several countries, people with long journeys to work report slightly lower satisfaction than those with short ones, and the gap is largest among those who drive in heavy traffic. Some economists have taken this as proof that people misjudge their choices, underestimating how much a daily journey will wear them down while expecting a bigger house to please them for years. The evidence for such a view is not negligible. People do adapt quickly to a larger house, and a long drive in traffic is unpleasant in a fresh way each morning.</p>
+<p>Yet it would be hasty to conclude that the theory has failed. Surveys compare different people, not the same people in different circumstances, and those who accept long commutes may differ in ways that bear on their satisfaction: perhaps they hold more demanding jobs, have younger children or have less choice about where to live. A study that followed the same workers before and after a move found a smaller effect than the cross-sectional surveys did. The question of whether commutes are a hidden cost therefore remains open, and the confidence with which some commentators say that it is settled is not warranted by the data.</p>
+<p>This is not a reason for indifference. Even a small, steady loss of satisfaction, repeated over millions of journeys, is worth taking seriously, and employers who allow flexible hours or remote days may be giving their staff something real. But a sound policy must be based on what is known, and what is known is that long commutes are associated with lower satisfaction, not that they cause it. Planners who ignore the question altogether risk paying for roads that bring little relief, while those who assume the answer risk paying for remedies to a problem smaller than it seems.</p>` },
+  items: [
+    it('lsat-rca-34001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The evidence shows that long commutes go with lower satisfaction but does not yet show that they cause it, though the possibility deserves to be taken seriously.', 'The economists’ theory of commuting has been shown to be false.', 'Long commutes make everyone unhappy.', 'Employers should end all remote working.', 'People never adapt to larger houses.'],
+      '<p>The third and fourth paragraphs separate association from cause and say that the question “remains open” while urging seriousness. {A}. The author calls the claim that the theory has failed “hasty” ({B}).</p>', 'Reading the survey result as the author’s conclusion instead of the author’s starting point.'),
+    it('lsat-rca-34002', 2, 'detail', 'According to the passage, a study that followed the same workers before and after a move found that',
+      ['the effect on satisfaction was smaller than the surveys had suggested', 'satisfaction rose sharply after every move', 'no workers moved house', 'the effect was larger than the surveys had suggested', 'the workers had no opinion of their commutes'],
+      '<p>The third paragraph says the study “found a smaller effect than the cross-sectional surveys did”. {A}.</p>'),
+    it('lsat-rca-34003', 3, 'attitude', 'The author’s attitude toward the economists who see the survey results as proof that people misjudge their choices is best described as',
+      ['respectful of their evidence but unwilling to accept that it settles the question', 'scornful of their methods', 'enthusiastic in their support', 'indifferent to what they say', 'puzzled by what they mean'],
+      '<p>The author says that “The evidence for such a view is not negligible” and then that it would be “hasty” to conclude the theory has failed. {A}. There is no scorn in the passage ({B}).</p>'),
+    it('lsat-rca-34004', 3, 'function', 'The author’s observation that people “adapt quickly to a larger house” serves primarily to',
+      ['show that the view that people misjudge their choices is not without support', 'argue that large houses are a mistake', 'explain why surveys are inaccurate', 'prove that commuting makes people happier', 'support the economists’ original theory'],
+      '<p>It is part of the evidence the author grants to the view that people underestimate the wear of a daily journey and overestimate the pleasure of a larger house. {A}. It does not support the original theory ({E}).</p>'),
+    it('lsat-rca-34005', 4, 'inference', 'The passage most strongly suggests that the author would agree that',
+      ['a comparison of different people cannot by itself show that long commutes cause lower satisfaction', 'surveys of satisfaction are always worthless', 'people who commute far are always more demanding at work', 'the economists’ theory is wholly correct', 'remote working lowers satisfaction'],
+      '<p>The author notes that surveys “compare different people, not the same people in different circumstances”, which leaves room for other differences. {A}. The author does not call surveys worthless ({B}).</p>'),
+    it('lsat-rca-34006', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A theory is presented, evidence against it is described, the weakness of that evidence is pointed out, and a cautious practical conclusion is drawn.', 'A theory is presented, proved and applied.', 'Two surveys are compared and the better one is chosen.', 'A history of cities is followed by a forecast.', 'A problem is stated and left unresolved.'],
+      '<p>Paragraph 1 gives the theory; 2 the surveys that seem to refute it; 3 the doubts about them; 4 the practical lesson. {A}.</p>'),
+    it('lsat-rca-34007', 5, 'application', 'Which one of the following findings would most weaken the author’s caution about the surveys?',
+      ['A study following many workers who moved from short to long commutes, with their jobs and families otherwise unchanged, finds that their satisfaction fell and stayed lower', 'A survey finds that people with large houses are happier than those with small ones', 'A study finds that people who commute far have more demanding jobs', 'A survey finds that commuters by train report higher satisfaction than drivers', 'A study finds that many people say they enjoy their journeys'],
+      '<p>The author’s caution rests on the possibility that long-distance commuters differ from others. A study that follows the same people and holds other circumstances steady removes that possibility and points to cause. {A}. The other options leave the question of cause as open as before.</p>')
+  ],
+};
+})();
+
+// ---- aa-paint-tubes ----
+export const aa_paint_tubes = (() => {
+// LSAT RC passage (humanities, author attitude): how far a new tool explains a new style of painting. Original, written for fibub.
+const it = rc('p3608');
+return {
+  group: 'p3608',
+  passage: { title: 'Passage: did a tube of paint make a movement?', passage: `<p>A remark attributed to one of the Impressionist painters holds that without the collapsible metal tube for oil paint, invented in the 1840s, there would have been no Impressionism. The claim has been repeated so often, in books and on museum walls, that it has the ring of settled history. Before the tube, painters ground their pigments and stored the paint in small bladders tied with string, which dried quickly and were awkward to carry, and colours often had to be mixed fresh each morning, sometimes by an assistant. Paint in tubes could be bought ready-made, kept for months and taken to a field or a riverbank. A painter who wished to catch a light that changed within the hour could now work out of doors.</p>
+<p>There is something in this. Painting outdoors was not new, but it had been a matter of making sketches that were finished later in a studio. The Impressionists’ finished canvases, some painted in a single session before the scene changed, depended on a supply of portable colour, and the range of bright synthetic pigments, which came in tubes, gave them hues that earlier painters had not had. A historian who dismissed the tube as a mere convenience would overlook how much it widened what could be attempted.</p>
+<p>But the remark claims too much. Landscape painters in Britain and France had worked outdoors in oils before the tube was common, using small boxes of prepared colours, and the Impressionists’ distinctive methods were as much about a change of mind as of materials: a decision to paint a passing impression and not a finished scene, to leave brushwork visible, and to accept a sketch-like canvas as complete. Those decisions were argued over in cafés and in the press, and they met resistance from exhibition juries who objected to the unfinished look, not to the paint. A painter equipped with tubes who held conventional ideas would have produced conventional pictures.</p>
+<p>The fair statement is that the tube made the new way of painting easier to practise, not that it made it possible, much less that it caused it. The temptation to credit an invention with a movement is understandable, for objects are easier to point to than ideas. But a history of art that explains changes in style mainly by changes in equipment, however neat, tells only half the story: the tools were available to every painter, and only some chose to use them in this way.</p>` },
+  items: [
+    it('lsat-rca-34008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The paint tube made Impressionist methods easier to practise, but it does not by itself explain the movement, which also required a change in ideas about painting.', 'The paint tube caused Impressionism.', 'Impressionist painters did not paint outdoors.', 'The paint tube had no influence on painting.', 'Exhibition juries were the main cause of the movement.'],
+      '<p>The last paragraph states it: the tube made the new way “easier to practise, not … possible, much less … caused it”. {A}. The author grants that the tube “widened what could be attempted” ({D}).</p>', 'Taking the claim that the author criticises as the author’s own.'),
+    it('lsat-rca-34009', 2, 'detail', 'According to the passage, before the invention of the tube, painters usually kept their paint',
+      ['in small bladders tied with string, which dried quickly', 'in sealed glass jars that could be carried easily', 'in the studio only, ready-mixed for a year', 'in metal tubes of a different kind', 'in boxes that were never used outdoors'],
+      '<p>The first paragraph says so. {A}. Boxes of prepared colours were used by some landscape painters before the tube became common ({E} overstates this).</p>'),
+    it('lsat-rca-34010', 3, 'attitude', 'The author’s attitude toward the remark about the paint tube is best described as',
+      ['acceptance of what is true in it combined with criticism of its overstatement', 'complete agreement', 'contempt for those who repeat it', 'confusion about its meaning', 'indifference to its truth'],
+      '<p>The author says “There is something in this” and then “the remark claims too much”. {A}. The author does not agree entirely ({B}).</p>'),
+    it('lsat-rca-34011', 3, 'function', 'The second paragraph serves primarily to',
+      ['grant that the tube contributed something real before the author qualifies the claim', 'show that earlier painters never worked outdoors', 'argue that synthetic pigments were harmful', 'introduce a new theory of colour', 'conclude the author’s argument'],
+      '<p>The paragraph credits the tube with portable colour and new hues and warns against dismissing it. The next paragraph begins “But the remark claims too much”. {A}. It is not the conclusion ({E}).</p>'),
+    it('lsat-rca-34012', 4, 'function', 'The author mentions that exhibition juries objected to “the unfinished look, not to the paint” primarily in order to',
+      ['show that the dispute concerned ideas about what a finished picture should be', 'argue that juries disliked synthetic pigments', 'suggest that the tube was unpopular', 'show that the Impressionists never exhibited', 'support the claim that the tube caused the movement'],
+      '<p>The detail is evidence that the controversy was about ideas, which the author uses to argue that the change of mind mattered as much as the change of materials. {A}.</p>'),
+    it('lsat-rca-34013', 4, 'inference', 'The passage most strongly suggests that the author would regard a history of art that explains a change of style only by a change of equipment as',
+      ['incomplete, because it leaves out the choices that painters made', 'wholly mistaken about the equipment used', 'impossible to write', 'more accurate than a history of ideas', 'a useful guide to every movement'],
+      '<p>The last paragraph says such a history “tells only half the story”, since “the tools were available to every painter, and only some chose to use them in this way”. {A}. The author does not say that the account of equipment is false ({B}).</p>'),
+    it('lsat-rca-34014', 5, 'application', 'Which one of the following claims is most similar in its reasoning to the position the author takes about the paint tube?',
+      ['Cameras on telephones made casual photography of everyday scenes easier, but the habit of sharing such pictures came from a change in what people thought worth photographing', 'Cameras on telephones are the only reason that anyone takes photographs', 'Cameras on telephones have no effect on photography', 'Photography began when telephones were invented', 'The price of telephones is the main reason for the quality of photographs'],
+      '<p>The author credits the tool with making a new practice easier, while holding that a change of ideas was needed for the practice to arise. {A} does the same. The other options give either all or none of the credit to the tool.</p>')
+  ],
+};
+})();

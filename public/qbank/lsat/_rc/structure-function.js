@@ -3237,3 +3237,75 @@ return {
   ],
 };
 })();
+
+// ---- sf-tax-compliance ----
+export const sf_tax_compliance = (() => {
+// LSAT RC passage (social science, structure and function): why people pay their taxes. Original, written for fibub.
+const it = rc('p3611');
+return {
+  group: 'p3611',
+  passage: { title: 'Passage: why people pay what they owe', passage: `<p>Why do people pay their taxes? The simplest answer, that they fear being caught, fits badly with the figures. In most countries the chance that a particular return will be examined is small and the penalty for an error is modest, yet the great majority of citizens report most of what they earn. If fear were the only reason, evasion would be far higher than it is. Something else must be at work, and economists who once treated taxpayers as calculators of risk have had to look beyond their models and ask what else moves an ordinary person who fills in a form at the kitchen table.</p>
+<p>One candidate is the belief that other people are paying. Studies suggest that willingness to comply depends on how fair the system seems and on what taxpayers think their neighbours do; people also seem more willing to pay when public money appears to be spent honestly, whatever the chance of an audit. In one field experiment, a tax authority sent letters to people who were late with a payment. Some letters carried the standard reminder; others added that most people in the recipient’s area had already paid on time. The second group paid more often. The difference was small, but the extra sentence cost almost nothing, and across a whole country small differences add up to a considerable sum.</p>
+<p>The finding has limits, and the authors of the experiment were careful to note them. A message about what others do works only when it is true. Where most people in fact pay late, the same words would be recognised as false, and might even suggest to honest taxpayers that they are fools. A related risk arises when the message describes a minority: a campaign that warns that thousands are evading tax tells those who are tempted that evasion is common, and so may do harm where it was meant to do good.</p>
+<p>Neither fear nor example is therefore the whole story. A tax authority that relied on audits alone would need a very large staff to produce honesty from fear, and one that relied on messages alone would see its effect fade at the first sign that others were cheating. The sensible course is to use both: enough checking to make evasion a real risk, and a record of fairness and honest dealing that makes paying seem to be what ordinary people do. The first works mainly on those who are tempted, the second mainly on those who are not.</p>` },
+  items: [
+    it('lsat-rcs-34001', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['raise a puzzle that the fear of being caught does not explain', 'prove that most people evade taxes', 'describe a field experiment', 'argue that audits should be abolished', 'recommend a new tax'],
+      '<p>The paragraph says that fear “fits badly with the figures” and ends by saying that something else must be at work. {A}. The experiment appears in the second paragraph ({C}).</p>'),
+    it('lsat-rcs-34002', 2, 'function of a paragraph', 'The second paragraph serves primarily to',
+      ['offer evidence that beliefs about what others do can affect whether people pay', 'show that letters are the best way to collect tax', 'argue that fairness is irrelevant', 'describe the penalties for late payment', 'criticise the authors of the experiment'],
+      '<p>The paragraph introduces the belief that others are paying and describes an experiment in which that belief raised payment. {A}. It treats fairness as relevant ({B}).</p>'),
+    it('lsat-rcs-34003', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common explanation is found wanting, an alternative is supported by an experiment, the limits of the alternative are noted, and a combined approach is recommended.', 'A theory is stated and then proved by an experiment.', 'Two experiments are compared and the better one is chosen.', 'A history of taxation is followed by a prediction.', 'A single claim is repeated in each paragraph.'],
+      '<p>Paragraph 1 finds fear wanting; 2 supports the belief about others with an experiment; 3 gives the limits; 4 recommends using both. {A}.</p>'),
+    it('lsat-rcs-34004', 3, 'function', 'The author says that the difference between the two groups of letters “was small, but the extra sentence cost almost nothing” primarily in order to',
+      ['explain why a small effect can still be worth having', 'argue that the experiment was a failure', 'show that the second group paid less often', 'suggest that letters are expensive', 'introduce the problem of evasion'],
+      '<p>The sentence goes on to say that across a whole country small differences “add up to a considerable sum”. {A}. The second group paid more, not less ({C}).</p>'),
+    it('lsat-rcs-34005', 4, 'function', 'The author mentions a campaign that “warns that thousands are evading tax” primarily in order to',
+      ['give an example of how a message meant to discourage evasion could encourage it', 'show that thousands of people do evade tax', 'argue that campaigns should never be run', 'support the claim that audits are unnecessary', 'describe the penalty for evasion'],
+      '<p>The campaign is offered as a “related risk”: it tells those who are tempted that evasion is common. {A}. The author does not say that campaigns should never be run ({C}).</p>'),
+    it('lsat-rcs-34006', 4, 'function of a paragraph', 'The last paragraph serves primarily to',
+      ['conclude that fear and example are each incomplete and recommend using both', 'show that audits alone are enough', 'show that messages alone are enough', 'introduce a new experiment', 'argue that taxes should be lowered'],
+      '<p>The paragraph begins “Neither fear nor example is therefore the whole story” and ends by recommending both checking and a record of fairness. {A}.</p>'),
+    it('lsat-rcs-34007', 5, 'application', 'Which one of the following situations is most similar to the one that the author says would lead a message about what others do to fail?',
+      ['A council tells residents that nearly everyone sorts their rubbish correctly, although residents can see that most bins are full of mixed waste', 'A council sends a thank-you note to residents who sort their rubbish correctly', 'A council fines residents who sort their rubbish incorrectly', 'A council opens a new recycling centre', 'A council publishes the cost of collecting rubbish'],
+      '<p>The author says that a message about what others do works only when it is true, and that where most people in fact behave otherwise the words “would be recognised as false”. {A} describes such a case. The other options do not rest on a claim about what most people do.</p>')
+  ],
+};
+})();
+
+// ---- sf-tornado-warnings ----
+export const sf_tornado_warnings = (() => {
+// LSAT RC passage (natural science, structure and function): the trade-off in issuing tornado warnings. Original, written for fibub.
+const it = rc('p3612');
+return {
+  group: 'p3612',
+  passage: { title: 'Passage: eight minutes to reach the cellar', passage: `<p>A tornado is among the most violent of storms and among the hardest to predict. Forecasters can say a day ahead that conditions favour tornadoes over a broad region, but they cannot say which town will be struck. A tornado is also small and short-lived: the path of a typical one is a few hundred metres across, and it may stay on the ground for only a few minutes. The warning that matters most is the one issued minutes before, and every minute counts: a family that is told eight minutes ahead can reach a basement, while one that is told two cannot.</p>
+<p>Until the 1980s, most warnings relied wholly on people. Trained spotters watched the sky and reported funnels, and officials sent a warning once a funnel had been seen. This method was accurate, since few of its warnings were false, but it was slow, and a tornado at night or inside heavy rain might not be seen at all; spotters were also few in thinly settled districts. Doppler radar changed matters, because it detects the motion of raindrops toward and away from the radar and so reveals rotation within a storm before any funnel has formed.</p>
+<p>The new power brought a new problem. Rotation in a storm does not always produce a tornado; many storms rotate, and only a minority drop one. A warning issued on rotation alone therefore warns of some tornadoes that never come. Forecasters face a choice of threshold. A low threshold gives longer lead times and catches nearly every tornado, but more of the warnings will be false. A high one is accurate, but late. Studies of public response suggest that false alarms are costly in their own right, for people who have been warned repeatedly and seen nothing may be slow to act on the next warning.</p>
+<p>Authorities have not settled the choice on accuracy alone. Some warn smaller areas, shaped around a storm’s expected path, so that fewer people are warned falsely, although the warning must then be more precise. Others improve the messages themselves by saying how confident the forecasters are. The best balance between early warning and public trust remains a matter of debate, and it may differ from one community to another, according to how people have responded in the past. Researchers are also looking at ways of sending warnings straight to telephones, since a warning that is not noticed is no better than one that is not sent.</p>` },
+  items: [
+    it('lsat-rcs-34008', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['explain why the timing of a tornado warning matters so much', 'argue that tornadoes can be predicted a year in advance', 'describe how Doppler radar works', 'compare spotters with forecasters', 'discuss the cost of false alarms'],
+      '<p>The paragraph explains that forecasters can name only a broad region and that the warning that matters comes minutes before, when each minute counts. {A}. Radar is described in the second paragraph ({C}).</p>'),
+    it('lsat-rcs-34009', 2, 'function of a paragraph', 'The second paragraph serves primarily to',
+      ['contrast an older, person-based method of warning with one based on radar', 'argue that spotters should be replaced by officials', 'show that radar is always accurate', 'describe the effects of tornadoes on towns', 'introduce the choice of a threshold'],
+      '<p>The paragraph describes spotters, then explains that Doppler radar “changed matters”. {A}. The threshold appears in the third paragraph ({E}).</p>'),
+    it('lsat-rcs-34010', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A difficulty is described, two methods of meeting it are contrasted, a problem raised by the newer method is explained, and ways of dealing with the problem are noted.', 'A theory is stated and then rejected.', 'Two towns are compared in each paragraph.', 'A history of storms is given in order of date.', 'A conclusion is stated first and proved in each paragraph.'],
+      '<p>Paragraph 1 gives the difficulty; 2 contrasts spotters with radar; 3 explains the problem of false alarms; 4 describes responses and the debate. {A}.</p>'),
+    it('lsat-rcs-34011', 3, 'function', 'The comparison between a family told “eight minutes ahead” and one told two minutes ahead serves primarily to',
+      ['illustrate why a few minutes of lead time can make a difference', 'show that families never reach a basement', 'argue that warnings should be issued a day ahead', 'explain how radar detects rotation', 'suggest that false alarms are harmless'],
+      '<p>The example shows that eight minutes allows a family to reach a basement and two do not. {A}.</p>'),
+    it('lsat-rcs-34012', 4, 'function of a paragraph', 'The third paragraph serves primarily to',
+      ['explain how a gain in lead time from radar creates a trade-off between early warning and false alarms', 'argue that rotation never leads to a tornado', 'show that high thresholds are always best', 'describe how spotters are trained', 'criticise the public’s response to warnings'],
+      '<p>The paragraph begins “The new power brought a new problem” and sets out the choice of threshold. {A}. Many storms rotate and only a minority drop a tornado, so rotation does not always lead to one ({B}).</p>'),
+    it('lsat-rcs-34013', 4, 'function', 'The author mentions that people who have been warned repeatedly and seen nothing “may be slow to act on the next warning” primarily in order to',
+      ['give a reason for not simply setting the threshold low', 'argue that tornadoes are rare', 'show that spotters are more reliable than radar', 'explain how warning areas are drawn', 'support the claim that warnings should be abolished'],
+      '<p>The sentence is the author’s evidence that false alarms are “costly in their own right”, which counts against catching every tornado with a low threshold. {A}.</p>'),
+    it('lsat-rcs-34014', 5, 'application', 'Which one of the following situations is most similar to the choice of threshold that the passage describes?',
+      ['A hospital’s heart monitor sounds at the slightest irregularity, so that it catches nearly every real emergency but often sounds for harmless blips, and staff have grown slow to answer it', 'A school bell rings at the same time every day', 'A shop lowers its prices after the holiday season', 'A farmer plants earlier in the year to avoid summer heat', 'A library extends its opening hours on Saturdays'],
+      '<p>The choice is between earlier, more complete warning and fewer false alarms, with the cost that repeated false alarms make people slow to respond. {A} has the same structure. The other options involve no trade-off between sensitivity and false alarms.</p>')
+  ],
+};
+})();

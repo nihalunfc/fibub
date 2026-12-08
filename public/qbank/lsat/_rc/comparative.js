@@ -3551,7 +3551,7 @@ return {
   items: [
     it('lsat-rcc-33008', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
       ['The most important effect of the daguerreotype was to make portraits available to ordinary people.', 'Painters ruined the daguerreotype.', 'The daguerreotype was less truthful than painting.', 'Only wealthy families had portraits after the 1840s.', 'A daguerreotype took days to make.'],
-      '<p>Passage A calls the spread of portraits to working people “this plain fact” to which all else is secondary. {A}. {D} reverses its point, and {E} contradicts “a sitting lasted minutes”.</p>'),
+      '<p>Passage A calls the spread of portraits to working people “this plain fact” to which all else is secondary. {A}. {D} reverses its point, and {E} contradicts the statement that a sitting “lasted minutes”.</p>'),
     it('lsat-rcc-33009', 2, 'detail', 'According to Passage B, a daguerreotype was soon offered as proof of',
       ['identity and even of a death', 'an artist’s skill', 'the price of a miniature', 'a family’s wealth', 'a travelling artist’s journey'],
       '<p>The first paragraph of Passage B says “proof of identity and even of a death”. {A}.</p>'),
@@ -3570,6 +3570,114 @@ return {
     it('lsat-rcc-33014', 5, 'application', 'Which one of the following developments would the author of Passage B be most likely to regard as most similar to the change that the daguerreotype brought?',
       ['A recording device that listeners accepted as an exact witness of what was said, making them take more care about their words', 'A cheaper printing press that lowered the price of novels', 'A larger painting studio that produced more portraits each year', 'A new paint that dried faster', 'A shorter route for travelling artists'],
       '<p>For Passage B the change was in “what people believed an image could do”: a witness, not just a cheaper product. A recording taken as an exact witness changes behaviour in the same way. {A}. The other options concern cost or speed, which Passage B regards as secondary.</p>')
+  ],
+};
+})();
+
+// ---- cc-judicial-review ----
+export const cc_judicial_review = (() => {
+// LSAT RC passage (law, comparative): whether courts should be able to set aside laws that conflict with a constitution. Original, written for fibub.
+const it = rc('p3604');
+return {
+  group: 'p3604',
+  passage: { title: 'Passages: who has the last word on a law?', passage: `<b>Passage A</b>
+<p>A constitution that is not enforced is only advice. If a legislature may pass any law it likes and no one may ask whether the law fits the constitution, then the rights written there last only as long as the majority is willing to respect them, which is precisely when they are least needed. A court that can set aside a law offers a check that elected bodies cannot offer to themselves. Judges, being appointed for long terms and not standing for election, can afford to protect a small group that no majority would defend. Critics say that judges are unelected and that their power is therefore undemocratic. But the constitution itself was adopted by the people through a democratic process, and a court that enforces it carries out the people’s earlier, considered decision against a later and hasty one. The power is rarely used, and its mere existence leads legislatures to weigh rights while they are still drafting their laws. Experience in many countries suggests that where no such check exists, the temptation to pass a law that suits the moment, and to deal with its effects on a few people later, is hard for any legislature to resist, however good its intentions and however sincere its members may be.</p>
+<b>Passage B</b>
+<p>The case for judicial review assumes that judges are better guardians of rights than legislators, and the record does not clearly show that they are. Courts have at times struck down laws that protected workers and upheld laws that denied people their rights, and the judges who did so were as confident as those who decided better. Rights are disputed: reasonable citizens disagree about what a constitution’s broad phrases require, and when a court of a few judges settles such a disagreement, the loser has no further remedy except to wait for a change of judges. A legislature has to answer to the voters, and its decisions can be undone by the next election. Some systems have found a middle path: courts may declare that a law conflicts with the constitution, but the legislature has the last word and may reaffirm the law by a vote. This keeps the question in view without making a few judges the final authority. It also gives the public a reason to follow the argument, since the final decision is taken by people whom they chose and may remove, and not by officials whose reasoning most citizens will never read, let alone feel able to challenge.</p>` },
+  items: [
+    it('lsat-rcc-34001', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Courts should be able to set aside laws that conflict with the constitution, because otherwise the rights it protects would depend on the goodwill of the majority.', 'Judges are always wiser than legislators.', 'A constitution is advice that no one should follow.', 'Legislatures should be forbidden to draft laws about rights.', 'The power to set aside laws is used very often.'],
+      '<p>Passage A argues that unenforced rights last only as long as the majority respects them, and that a court offers the needed check. {A}. It says the power “is rarely used” ({E}).</p>', 'Reading the critics’ charge, which Passage A answers, as the author’s own view.'),
+    it('lsat-rcc-34002', 2, 'detail', 'According to Passage B, courts have at times',
+      ['struck down laws that protected workers', 'refused to hear any dispute about rights', 'been elected by the voters for short terms', 'been replaced every year', 'agreed with every law that a legislature passed'],
+      '<p>Passage B says that “courts have at times struck down laws that protected workers and upheld laws that denied people their rights”. {A}.</p>'),
+    it('lsat-rcc-34003', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B questions an assumption on which the case in Passage A rests and proposes a compromise.', 'Passage B gives further examples in support of the argument of Passage A.', 'Passage B is a summary of Passage A.', 'Passage B argues that constitutions should be abolished.', 'Passage B shows that Passage A has misquoted the constitution.'],
+      '<p>Passage A assumes that judges are the needed check; Passage B doubts that they are better guardians than legislators and describes a middle path in which the legislature keeps the last word. {A}. Passage B does not oppose constitutions ({D}).</p>'),
+    it('lsat-rcc-34004', 3, 'inference', 'The author of Passage A would be most likely to agree that',
+      ['a majority may sometimes be unwilling to defend the rights of a small group', 'a legislature should never be allowed to draft laws', 'long terms of office make judges less able to protect rights', 'a hasty decision is usually wiser than a considered one', 'elections are unnecessary'],
+      '<p>Passage A says judges can “protect a small group that no majority would defend” and that rights are least secure when the majority is unwilling to respect them. {A}. It argues the opposite of {C}.</p>'),
+    it('lsat-rcc-34005', 4, 'function', 'The author of Passage A refers to the constitution’s having been adopted “by the people through a democratic process” primarily in order to',
+      ['answer the charge that judicial review is undemocratic', 'show that the constitution is difficult to change', 'argue that the people prefer judges to legislators', 'explain why courts hear few cases', 'support the claim that the power is used often'],
+      '<p>The sentence follows the critics’ complaint that judges are unelected. It answers that a court enforces the people’s own earlier decision. {A}.</p>'),
+    it('lsat-rcc-34006', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Some body other than the legislature may usefully raise the question whether a law fits the constitution.', 'Judges should have the final say on every question of rights.', 'Legislators are never concerned about rights.', 'A constitution has no phrases that need interpreting.', 'The voters should have no part in deciding what the law is.'],
+      '<p>Passage A defends courts’ power to ask whether a law fits the constitution, and Passage B describes the middle path in which courts may declare a conflict, which “keeps the question in view”. {A}. Passage B rejects giving judges the final authority ({B}).</p>'),
+    it('lsat-rcc-34007', 5, 'application', 'Which one of the following arrangements would the author of Passage B be most likely to favour?',
+      ['A court may declare that a law conflicts with the constitution, but the legislature may pass the law again by a vote', 'A court may strike down any law, and no one may pass it again', 'A legislature may pass any law, and no one may ever ask whether it fits the constitution', 'Judges are chosen by lot and may change laws as they wish', 'A constitution is rewritten after every election'],
+      '<p>Passage B praises the system in which courts declare a conflict but the legislature keeps the last word. {A}. The other options give final authority to the judges or remove the question altogether.</p>')
+  ],
+};
+})();
+
+// ---- cc-megafauna-extinctions ----
+export const cc_megafauna_extinctions = (() => {
+// LSAT RC passage (natural science, comparative): hunting or climate as the cause of the loss of giant animals. Original, written for fibub.
+const it = rc('p3605');
+return {
+  group: 'p3605',
+  passage: { title: 'Passages: why the giant animals vanished', passage: `<b>Passage A</b>
+<p>Within a few thousand years of the first arrival of people in North America, Australia and many islands, most of the very large animals disappeared: giant sloths, huge flightless birds, mammoths. The timing is the strongest evidence. In place after place, the extinctions followed the arrival of humans, even though the climate at those times differed from place to place, while the same species had survived earlier warm periods and ice ages lasting tens of thousands of years. Large animals breed slowly, so even a modest harvest by hunters, kept up for a few centuries, could push them below the numbers needed to recover. Where people arrived later, as on some remote islands, the extinctions came later too. A cause that follows the people from place to place is more probable than one tied to the weather of a single age. The hunters need not have been numerous or especially skilful; animals that had never met a human predator may simply have been easy to approach and slow to learn fear. Bones found at some sites, with stone points among them, show that people did hunt such animals, and the small number of such sites is just what one would expect if the animals disappeared quickly.</p>
+<b>Passage B</b>
+<p>The timing of the extinctions is less tidy than the hunting account requires. In several regions the animals were declining for thousands of years before the first human sign appears, and in others they lived on for a long time after the hunters came. Climate changed rapidly at the end of the last ice age, and the grasslands on which many large grazers fed shrank and broke into patches, leaving small and separate herds. Pollen preserved in lake mud records that the plants of those regions changed during these centuries, and the grazers that fed on them would have felt the change before any hunter reached them. Animals in that condition are fragile even without hunters. The fact that earlier ice ages did not kill them off proves little, since the last change was unusually fast and came after a long period in which their numbers had been lowered. Hunting may well have delivered the final blow in some places. But a cause that explains why a whole community of large animals fell at about the same time, in lands where the people were very different, is more likely to be something shared by all of them: a changing climate.</p>` },
+  items: [
+    it('lsat-rcc-34008', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['The loss of the large animals is better explained by a rapid change of climate than by hunting, though hunting may have finished off some populations.', 'Hunting alone destroyed every large animal.', 'The climate has never changed in any region.', 'Large animals breed faster than small ones.', 'No large animal has ever been hunted by people.'],
+      '<p>Passage B questions the timing used in A and concludes that a shared cause, climate, is more likely, while allowing that hunting “may well have delivered the final blow in some places”. {A}. It does not deny hunting altogether ({E}).</p>', 'Overlooking the concession that hunting may have played a part.'),
+    it('lsat-rcc-34009', 2, 'detail', 'According to Passage A, a modest harvest by hunters could have been enough to drive large animals to extinction because',
+      ['large animals breed slowly and so could not recover from the loss', 'large animals were all hunted by thousands of people', 'hunters used weapons that no animal could survive', 'large animals could not eat grass', 'the climate was always cold'],
+      '<p>Passage A says, “Large animals breed slowly, so even a modest harvest … could push them below the numbers needed to recover”. {A}. It says the hunters “need not have been numerous” ({B}).</p>'),
+    it('lsat-rcc-34010', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B offers a different explanation of the same extinctions, and challenges the evidence about timing on which Passage A relies.', 'Passage B shows that the extinctions described in Passage A never took place.', 'Passage B gives additional examples of hunting.', 'Passage B argues that the animals in Passage A were not large.', 'Passage B repeats Passage A in different words.'],
+      '<p>Both passages treat the extinctions as having happened, but B argues that the timing is less tidy than A supposes and prefers climate as the cause. {A}.</p>'),
+    it('lsat-rcc-34011', 3, 'inference', 'The author of Passage A would be most likely to regard the survival of the same species through earlier warm periods and ice ages as',
+      ['evidence that climate change alone is an unlikely cause of the extinctions', 'proof that the animals could not breed', 'a sign that the animals were not large', 'evidence that no humans existed', 'irrelevant to the question'],
+      '<p>Passage A uses the earlier survival to argue that the cause was something that came with the people and not the weather. {A}. Passage B, not A, calls the point of little weight ({E}).</p>'),
+    it('lsat-rcc-34012', 4, 'function', 'The author of Passage B says that earlier ice ages did not kill the animals off, but “proves little”, primarily in order to',
+      ['reply to a point on which the argument in Passage A depends', 'show that ice ages never occurred', 'support the claim that hunting was the cause', 'argue that the animals were small', 'introduce a new piece of evidence about weather'],
+      '<p>The remark answers Passage A’s use of earlier survival, on the ground that the last change was unusually fast and came after the numbers had been lowered. {A}.</p>'),
+    it('lsat-rcc-34013', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Hunting by humans may have contributed to the loss of some of the large animals.', 'The large animals were not affected by any change of climate.', 'Every extinction occurred on the same day.', 'The first humans arrived in each region at the same time.', 'Large animals had never been hunted before the last ice age.'],
+      '<p>Passage A argues that hunting was the cause; Passage B says that hunting “may well have delivered the final blow in some places”. {A}. Passage A does not rule out a climate effect, but it does not assert that the large animals were wholly unaffected ({B}).</p>'),
+    it('lsat-rcc-34014', 5, 'application', 'Which one of the following findings would most support the position of Passage A over that of Passage B?',
+      ['On an island that people reached much later than the mainland, the large animals lived on through a rapid climate change and vanished within a few centuries of the first human settlement', 'Large grazers on the mainland were declining for thousands of years before any human sign appeared', 'Grasslands shrank and broke into patches at the end of the last ice age', 'Some animals survived for a long time after hunters arrived', 'Earlier ice ages were slower than the last one'],
+      '<p>A finding that the animals survived a climate change but disappeared soon after people came supports the claim that the cause followed the people. {A}. The other options match B’s account of declines before humans, patchy grasslands or slow earlier changes.</p>')
+  ],
+};
+})();
+
+// ---- cc-opera-surtitles ----
+export const cc_opera_surtitles = (() => {
+// LSAT RC passage (humanities, comparative): whether projected translations help or harm the experience of opera. Original, written for fibub.
+const it = rc('p3606');
+return {
+  group: 'p3606',
+  passage: { title: 'Passages: words above the stage', passage: `<b>Passage A</b>
+<p>Opera is sung in Italian, German, Russian and French, and most audiences understand none of these languages well. Surtitles, short lines of translation projected above the stage, were once resisted as vulgar, but they have transformed attendance. A listener who knows what is being said can follow a plot that would otherwise be a puzzle, laugh at jokes at the moment they are made, and feel the force of a confession or a farewell. Defenders of unaided listening say that the music carries the emotion, but the music of a comic scene and a tragic one can sound much alike to a newcomer, and it is the words that decide which is which. The titles are also easily ignored by those who do not need them. The cost is a few lines of text above the stage, and the gain is that many more people can enjoy an art that would otherwise belong to a small circle of those who have studied its languages, and who are not the only people who might love it. A first visit that leaves an audience bored and bewildered seldom leads to a second, and opera houses that depend on ticket sales cannot afford to lose those who come once and never return.</p>
+<b>Passage B</b>
+<p>Surtitles have made opera easier to follow, but at a price that is seldom counted. A viewer who reads a line, looks back at the stage and then reads another is dividing attention between a screen and a performance, and what is usually lost is the singer’s face and the acting that was supposed to be the point. Reading in a darkened hall also means that viewers see less of the lighting, the costume and the movement that a director has taken months to arrange, and few people can read a translation and listen closely to the music at the same moment. The titles also set the pace: laughter breaks out when the line appears, not when the singer delivers it, and a translation of a few words flattens a text that the composer set with attention to every syllable. Directors have begun to stage works in ways that assume the audience is reading, and a performer’s gestures are less carefully made because the words are taken as already explained. It would be better to give audiences a synopsis and a printed text to read beforehand, so that they can watch the stage with an understanding of the story and without the screen.</p>` },
+  items: [
+    it('lsat-rcc-34015', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Surtitles are worth their small cost because they let many more people understand and enjoy opera.', 'Opera should be sung only in English.', 'The music of opera carries all the emotion, so words are unnecessary.', 'Surtitles are a vulgar addition that audiences dislike.', 'Only people who have studied foreign languages should attend opera.'],
+      '<p>Passage A concludes that the cost is a few lines of text and the gain is wider enjoyment. {A}. The passage reports that titles “were once resisted as vulgar”, but argues that they have transformed attendance ({D}).</p>', 'Taking the view that Passage A reports and rejects (that music carries the emotion) as its own.'),
+    it('lsat-rcc-34016', 2, 'detail', 'According to Passage B, audiences laugh at a joke in an opera with surtitles',
+      ['when the line appears on the screen, not when the singer delivers it', 'only if they have read the synopsis', 'before the singer has begun', 'only in the final act', 'never, because the titles are too short'],
+      '<p>Passage B says, “laughter breaks out when the line appears, not when the singer delivers it”. {A}.</p>'),
+    it('lsat-rcc-34017', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B grants a benefit that Passage A emphasises but argues that surtitles carry costs for the performance and proposes an alternative.', 'Passage B shows that Passage A has misdescribed what surtitles are.', 'Passage B argues that opera should be performed in more languages.', 'Passage B repeats the argument of Passage A.', 'Passage B argues that nobody attends opera.'],
+      '<p>Passage B begins “Surtitles have made opera easier to follow, but at a price”, then lists costs and proposes a synopsis and printed text. {A}.</p>'),
+    it('lsat-rcc-34018', 3, 'inference', 'The author of Passage A would be most likely to agree that a newcomer who hears an opera sung in a language that he does not understand',
+      ['may be unable to tell from the music alone whether a scene is meant to be comic or tragic', 'will always be moved by the music', 'cannot enjoy opera at any time', 'should be forbidden to read the titles', 'will understand the words by the end of the first act'],
+      '<p>Passage A says the music of a comic and a tragic scene “can sound much alike to a newcomer, and it is the words that decide which is which”. {A}. It does not say that newcomers cannot enjoy opera at all ({C}).</p>'),
+    it('lsat-rcc-34019', 4, 'function', 'The author of Passage B mentions that directors have begun to stage works “in ways that assume the audience is reading” primarily in order to',
+      ['suggest that surtitles affect how performances are made as well as how they are watched', 'argue that directors dislike singers', 'show that surtitles are cheap to produce', 'support the claim that most audiences understand foreign languages', 'explain why synopses are printed'],
+      '<p>The point is that the effect of titles reaches the stage itself, since gestures are “less carefully made”. {A}.</p>'),
+    it('lsat-rcc-34020', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Knowing what is being sung can add to an audience’s understanding of an opera.', 'Surtitles should be projected on every stage.', 'The acting in an opera is of no importance.', 'Opera cannot be enjoyed without a screen.', 'Composers do not set words with care.'],
+      '<p>Passage A says understanding the words lets a listener follow the plot and feel the force of a scene, and Passage B prefers that audiences have “an understanding of the story”. {A}. Passage B objects to the screen ({B}) and says composers set words “with attention to every syllable” ({E}).</p>'),
+    it('lsat-rcc-34021', 5, 'application', 'Which one of the following arrangements would the author of Passage B be most likely to prefer?',
+      ['A theatre gives each visitor a printed text with a short synopsis to read in the foyer and shows no titles during the performance', 'A theatre projects a full translation above the stage and also on small screens at every seat', 'A theatre gives no information about the story at all', 'A theatre performs every opera in a language chosen at random', 'A theatre bans singers from acting'],
+      '<p>Passage B recommends a synopsis and printed text beforehand, so that audiences can watch the stage without the screen. {A}. The other options add screens or withhold information.</p>')
   ],
 };
 })();
