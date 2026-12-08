@@ -1,0 +1,238 @@
+---
+// #T1643 Catalan objects: six kinds of picture counted by the same numbers, with the bijections lit up together.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax co">
+  <div class="ax-card">
+    <div class="ax-row co-top">
+      <label class="co-w">Ready-made example <select class="co-ex" aria-label="Ready-made example"></select></label>
+      <label class="co-nw">n <input class="co-n" type="number" min="1" max="30" step="1" value="4" inputmode="numeric" aria-label="n" /></label>
+    </div>
+    <input class="co-ns" type="range" min="1" max="30" step="1" value="4" aria-label="n slider" />
+    <p class="ax-help co-why"></p>
+    <p class="ax-err co-err" hidden></p>
+    <p class="co-count" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>One object, six pictures</h2>
+    <p class="ax-help">These six pictures are the same object. Each has a part called pair 1, pair 2, and so on, and Play lights pair after pair in all six at once: that is the bijection (a perfect one-to-one match) between them. Tap a picture to browse all of its kind below.</p>
+    <div class="ax-row co-ctl"><button type="button" class="btn secondary small co-play">Play</button><button type="button" class="btn secondary small co-step">Next pair</button><button type="button" class="btn secondary small co-rand">New random one</button></div>
+    <div class="co-six"></div>
+    <p class="co-map" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card co-gal">
+    <h2>Every object of this kind</h2>
+    <p class="ax-help co-gh"></p>
+    <div class="ax-row"><label>Draw them as <select class="co-rep" aria-label="Kind of picture"><option value="dyck">Dyck paths</option><option value="brackets">Balanced brackets</option><option value="tree">Binary trees</option><option value="tri">Triangulations</option><option value="hand">Handshakes</option><option value="mountain">Mountain ranges</option></select></label></div>
+    <canvas class="co-cv" role="img" aria-label="All objects of this kind" width="640" height="360"></canvas>
+    <div class="ax-row co-pg"><button type="button" class="btn secondary small co-prev">Previous</button><span class="co-pgl"></span><button type="button" class="btn secondary small co-next">Next</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>The numbers</h2>
+    <dl class="ax-facts co-facts"></dl>
+    <p class="co-rec"></p>
+    <p class="ax-help co-gf">Generating function: c(x) = C<sub>0</sub> + C<sub>1</sub>x + C<sub>2</sub>x<sup>2</sup> + ... satisfies c = 1 + x c², so c(x) = (1 − √(1 − 4x)) / (2x). Cut the object after the first return to the ground and you get the recurrence C<sub>n+1</sub> = C<sub>0</sub>C<sub>n</sub> + C<sub>1</sub>C<sub>n−1</sub> + ... + C<sub>n</sub>C<sub>0</sub>.</p>
+    <h3 class="co-h3">Ballot problem</h3>
+    <p class="ax-help">In an election, A gets a votes and B gets b votes (a ≥ b). In how many orders of counting is A always ahead? When a = b + 0 and A may tie but never trail, the answer is a Catalan number.</p>
+    <div class="ax-row"><label class="co-nw">A <input class="co-a" type="number" min="0" max="60" value="5" inputmode="numeric" aria-label="Votes for A" /></label><label class="co-nw">B <input class="co-b" type="number" min="0" max="60" value="3" inputmode="numeric" aria-label="Votes for B" /></label></div>
+    <p class="co-ballot" aria-live="polite"></p>
+    <h3 class="co-h3">How fast they grow: exact ÷ 4<sup>n</sup>/(n<sup>1.5</sup>√π)</h3>
+    <p class="ax-help">The ratio creeps up to 1, like 1 − 9/(8n). Tap the graph to read a value.</p>
+    <canvas class="co-as" role="img" aria-label="Ratio of exact Catalan number to its asymptotic formula" width="640" height="260"></canvas>
+    <p class="co-aread" aria-live="polite">Tap the graph to read it.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary co-png">PNG</button><button type="button" class="btn secondary co-csv">CSV</button><button type="button" class="btn secondary co-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .co-top { align-items: end; margin-top: 4px; }
+  .co-w { flex: 1 1 260px; max-width: 520px; }
+  .co-nw input { width: 80px; }
+  .co-ns { width: 100%; max-width: 520px; margin-top: 8px; accent-color: var(--accent); }
+  .co-count { margin: 6px 0 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+  .co-ctl { margin-top: 6px; }
+  .co-six { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-top: 10px; }
+  .co-six figure { margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: var(--bg); cursor: pointer; }
+  .co-six figure[aria-current=true] { outline: 2px solid var(--accent); }
+  .co-six canvas { display: block; width: 100%; height: auto; }
+  .co-six figcaption { font-size: 12.5px; text-align: center; color: var(--muted); }
+  .co-map, .co-rec, .co-aread, .co-ballot { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .co-cv, .co-as { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; touch-action: pan-y; }
+  .co-pg { align-items: center; justify-content: center; margin-top: 8px; }
+  .co-pgl { font-size: 14px; min-width: 120px; text-align: center; }
+  .co-h3 { font-size: 16px; margin: 16px 0 0; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/catalan-objects';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.co') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const exSel = $<HTMLSelectElement>('.co-ex'), nIn = $<HTMLInputElement>('.co-n'), nSl = $<HTMLInputElement>('.co-ns'), repSel = $<HTMLSelectElement>('.co-rep'), cv = $<HTMLCanvasElement>('.co-cv'), as = $<HTMLCanvasElement>('.co-as');
+  const fmt = (v: bigint | number) => v.toLocaleString('en-US');
+  type Rep = 'dyck' | 'brackets' | 'tree' | 'tri' | 'hand' | 'mountain';
+  const REPS: [Rep, string][] = [['dyck', 'Dyck path'], ['brackets', 'Balanced brackets'], ['tree', 'Binary tree'], ['tri', 'Triangulation'], ['hand', 'Handshakes'], ['mountain', 'Mountain range']];
+  type Ex = { name: string; n: number; rep: Rep; a?: number; b?: number; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { name: 'n = 3: the five Dyck paths', n: 3, rep: 'dyck', why: 'A Dyck path goes right and up in n steps each and never rises above the diagonal. For n = 3 there are 5. Every picture below is another way of drawing the same 5 things.' },
+    { name: 'n = 4: 14 ways to cut a hexagon into triangles', n: 4, rep: 'tri', why: 'A polygon with n + 2 corners can be split into n triangles by n − 1 diagonals that do not cross: C(n) ways. The hexagon has 14.' },
+    { name: 'n = 5: 42 binary trees', n: 5, rep: 'tree', why: 'A binary tree with n nodes: each node may have a left child and a right child. There are C(n) shapes: 42 for n = 5.' },
+    { name: 'n = 4: 8 people shake hands without crossing arms', n: 4, rep: 'hand', why: '2n people stand round a table and shake hands in pairs so that no two arms cross: C(n) ways (14 for 8 people).' },
+    { name: 'n = 8: all 1,430 mountain ranges', n: 8, rep: 'mountain', why: 'A mountain range has n steps up and n steps down and never goes below the ground. n = 8 gives 1,430, the most the gallery will draw.' },
+    { name: 'Ballot problem: 5 votes to 3', n: 8, rep: 'dyck', a: 5, b: 3, why: 'Of the 56 orders in which the votes can be counted, A stays strictly ahead in 14. The ballot box below the pictures gives both counts.' },
+    { name: 'Growth: 4ⁿ / (n^1.5 √π)', n: 20, rep: 'dyck', why: 'The Catalan numbers grow almost like 4 to the power n. At n = 20 the formula is already within 5.5% of the exact value; see the graph under "The numbers".' },
+    { name: 'Broken: n = 15, too many to list', n: 15, rep: 'tree', broken: true, why: 'C(15) = 9,694,845 objects. The page stops listing at n = 8 (1,430 objects) and shows counts plus one random object chosen uniformly (by the cycle lemma), because a list this long cannot be drawn on a phone.' },
+    { name: 'Broken: n = 30, 3.8 quadrillion objects', n: 30, rep: 'hand', broken: true, why: 'C(30) = 3,814,986,502,092,304. At a billion objects a second, listing them would take 44 days. Plain 64-bit numbers also start to round at C(37): the count here uses exact big integers.' },
+    { name: 'Broken: the formula at n = 1', n: 1, rep: 'dyck', broken: true, why: 'The approximation 4ⁿ / (n^1.5 √π) says 2.26 for n = 1 when the true value is 1: it is only good for large n, and it is wrong by 126% here. The ratio graph shows how slowly it settles.' },
+  ];
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+
+  let n = 4, all: string[] | null = null, word = 'UUDUDDUD', idx = 0, hi = -1, playing = 0, seed = 7, rep: Rep = 'dyck', page = 0, cols = 4, per = 16;
+  const six: { rep: Rep; cv: HTMLCanvasElement; fig: HTMLElement }[] = [];
+  const sixBox = $('.co-six');
+  REPS.forEach(([r, name]) => { const fig = document.createElement('figure'), c = document.createElement('canvas'), cap = document.createElement('figcaption'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', name); cap.textContent = name; fig.append(c, cap); fig.addEventListener('click', () => { rep = r; repSel.value = r; page = Math.floor(idx / per); paintAll(); }); sixBox.append(fig); six.push({ rep: r, cv: c, fig }); });
+
+  // ---------- drawing one object ----------
+  function draw(ctx: CanvasRenderingContext2D, r: Rep, w: string, x0: number, y0: number, s: number, pal: Palette, h: number, small = false) {
+    const nn = w.length / 2, P = C.pairs(w), pad = s * 0.09, X0 = x0 + pad, Y0 = y0 + pad, S = s - 2 * pad, lw = small ? 1.2 : 2;
+    ctx.save(); ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const base = pal.ink, hl = pal.accent2, line = pal.accent;
+    if (r === 'dyck') {
+      const g = S / nn; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+      if (nn <= 12) for (let i = 0; i <= nn; i++) { ctx.beginPath(); ctx.moveTo(X0 + i * g, Y0 + S); ctx.lineTo(X0 + i * g, Y0); ctx.moveTo(X0, Y0 + S - i * g); ctx.lineTo(X0 + S, Y0 + S - i * g); ctx.stroke(); }
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(X0, Y0 + S); ctx.lineTo(X0 + S, Y0); ctx.stroke(); ctx.setLineDash([]);
+      let x = 0, y = 0; ctx.lineWidth = lw + 0.5;
+      for (let i = 0; i < w.length; i++) { const nx = w[i] === 'U' ? x + 1 : x, ny = w[i] === 'D' ? y + 1 : y; const k = P.findIndex((p) => p.open === i || p.close === i); ctx.strokeStyle = k === h ? hl : line; if (k === h) ctx.lineWidth = lw + 2; ctx.beginPath(); ctx.moveTo(X0 + x * g, Y0 + S - y * g); ctx.lineTo(X0 + nx * g, Y0 + S - ny * g); ctx.stroke(); ctx.lineWidth = lw + 0.5; x = nx; y = ny; }
+    } else if (r === 'brackets') {
+      const m = w.length, cw = S / m, ax = (i: number) => X0 + (i + 0.5) * cw, ay = Y0 + S * 0.35;
+      ctx.font = `${Math.max(6, Math.min(S * 0.2, cw * 1.2))}px ui-monospace, Menlo, Consolas, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const hp = P[h];
+      for (let i = 0; i < m; i++) { ctx.fillStyle = hp && (hp.open === i || hp.close === i) ? hl : base; ctx.fillText(w[i] === 'U' ? '(' : ')', ax(i), ay); }
+      P.forEach((p, k) => { const a = ax(p.open), b = ax(p.close), rr = (b - a) / 2; ctx.strokeStyle = k === h ? hl : line; ctx.lineWidth = k === h ? lw + 1.5 : lw; ctx.beginPath(); ctx.ellipse((a + b) / 2, ay + S * 0.14, rr, Math.min(rr, S * 0.4), 0, 0, Math.PI); ctx.stroke(); });
+    } else if (r === 'tree') {
+      const t = C.tree(w), L = C.treeLayout(t), mx = Math.max(1, t.size - 1), my = Math.max(1, ...L.y), px = (k: number) => X0 + (t.size === 1 ? 0.5 : L.x[k] / mx) * S, py = (k: number) => Y0 + (my === 0 ? 0.5 : L.y[k] / my) * S * 0.9 + S * 0.05;
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = lw; for (let k = 0; k < t.size; k++) for (const c of [t.left[k], t.right[k]]) if (c >= 0) { ctx.beginPath(); ctx.moveTo(px(k), py(k)); ctx.lineTo(px(c), py(c)); ctx.stroke(); }
+      const rr = Math.max(2, Math.min(S * 0.06, S / (2 * t.size + 2))); for (let k = 0; k < t.size; k++) { ctx.fillStyle = k === h ? hl : line; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px(k), py(k), k === h ? rr * 1.3 : rr, 0, 7); ctx.fill(); ctx.stroke(); }
+    } else if (r === 'tri') {
+      const m = nn + 2, cx = X0 + S / 2, cy = Y0 + S / 2, R = S * 0.46, pt = (i: number) => ({ x: cx + R * Math.sin(((i + 0.5) * 2 * Math.PI) / m + Math.PI), y: cy - R * Math.cos(((i + 0.5) * 2 * Math.PI) / m + Math.PI) });
+      // vertex 0 and m-1 form the base at the bottom
+      const T = C.triangulation(C.tree(w)); if (h >= 0 && T[h]) { ctx.fillStyle = hl; ctx.globalAlpha = 0.45; ctx.beginPath(); const a = pt(T[h].a), b = pt(T[h].b), c = pt(T[h].c); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.strokeStyle = pal.muted; ctx.beginPath(); for (let i = 0; i < m; i++) { const a = pt(i), b = pt((i + 1) % m); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); } ctx.stroke();
+      ctx.strokeStyle = line; ctx.lineWidth = lw + 0.5; ctx.beginPath(); for (const [u, v] of C.diagonals(T, nn)) { const a = pt(u), b = pt(v); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); } ctx.stroke();
+      ctx.strokeStyle = base; ctx.lineWidth = lw + 1; const a0 = pt(0), a1 = pt(m - 1); ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke();
+      ctx.fillStyle = base; for (let i = 0; i < m; i++) { const q = pt(i); ctx.beginPath(); ctx.arc(q.x, q.y, small ? 1.6 : 3, 0, 7); ctx.fill(); }
+    } else if (r === 'hand') {
+      const m = w.length, cx = X0 + S / 2, cy = Y0 + S / 2, R = S * 0.42, pt = (i: number) => ({ x: cx + R * Math.sin((2 * Math.PI * i) / m + Math.PI), y: cy - R * Math.cos((2 * Math.PI * i) / m + Math.PI) });
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+      C.chords(w).forEach(([u, v], k) => { const a = pt(u), b = pt(v); ctx.strokeStyle = k === h ? hl : line; ctx.lineWidth = k === h ? lw + 2 : lw + 0.5; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
+      ctx.fillStyle = base; for (let i = 0; i < m; i++) { const q = pt(i); ctx.beginPath(); ctx.arc(q.x, q.y, small ? 1.6 : 3, 0, 7); ctx.fill(); }
+    } else {
+      const hs = C.heights(w), m = w.length, mxh = Math.max(1, ...hs), dx = S / m, dy = (S * 0.8) / Math.max(nn / 2, mxh), gy = Y0 + S * 0.9;
+      ctx.fillStyle = pal.grid; ctx.beginPath(); ctx.moveTo(X0, gy); hs.forEach((v, i) => ctx.lineTo(X0 + i * dx, gy - v * dy)); ctx.lineTo(X0 + S, gy); ctx.closePath(); ctx.fill();
+      for (let i = 0; i < m; i++) { const k = P.findIndex((p) => p.open === i || p.close === i); ctx.strokeStyle = k === h ? hl : line; ctx.lineWidth = k === h ? lw + 2.5 : lw + 0.5; ctx.beginPath(); ctx.moveTo(X0 + i * dx, gy - hs[i] * dy); ctx.lineTo(X0 + (i + 1) * dx, gy - hs[i + 1] * dy); ctx.stroke(); }
+      ctx.strokeStyle = base; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X0 - 2, gy); ctx.lineTo(X0 + S + 2, gy); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, w: number, h: number) { const d = dpr(); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return x; }
+  function paintSix() {
+    const pal = pagePalette();
+    for (const s of six) { const w = Math.max(100, Math.floor(s.cv.parentElement!.clientWidth - 8)), ctx = size(s.cv, w, w); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, w); draw(ctx, s.rep, word, 0, 0, w, pal, hi); s.fig.setAttribute('aria-current', String(s.rep === rep)); }
+    const P = C.pairs(word); const k = hi;
+    $('.co-map').textContent = k < 0 ? 'Press Play or Next pair to light up matching parts.' : (() => { const p = P[k], T = C.triangulation(C.tree(word))[k]; return `Pair ${k + 1}: step ${p.open + 1} up and step ${p.close + 1} down in the path and mountains, brackets ${p.open + 1} and ${p.close + 1}, tree node ${k + 1}, triangle with corners ${T.a + 1}, ${T.b + 1}, ${T.c + 1}, and the handshake between people ${p.open + 1} and ${p.close + 1}.`; })();
+  }
+  function paintGal() {
+    const card = $('.co-gal') as HTMLElement;
+    if (!all) { cv.hidden = true; ($('.co-pg') as HTMLElement).hidden = true; $('.co-gh').textContent = `C(${n}) = ${fmt(C.catalan(n))} objects of each kind: too many to list. The gallery stops at n = 8 (1,430 objects). Counts and one random object are shown instead; press "New random one" for another.`; card.dataset.big = '1'; return; }
+    delete card.dataset.big; cv.hidden = false; ($('.co-pg') as HTMLElement).hidden = false; $('.co-gh').textContent = `All ${fmt(all.length)} objects, in alphabetical order of their Dyck words. Tap one to look at it above.`;
+    const pal = pagePalette(), w = Math.max(240, Math.min(680, cv.parentElement!.clientWidth - 34)), tile = w < 420 ? 80 : 96; cols = Math.floor(w / tile); const ts = w / cols, rows = w < 420 ? 4 : 3; per = cols * rows;
+    const pages = Math.max(1, Math.ceil(all.length / per)); page = Math.min(page, pages - 1);
+    const cnt = Math.min(per, all.length - page * per), h = Math.ceil(cnt / cols) * ts, ctx = size(cv, w, h); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    for (let t = 0; t < cnt; t++) { const i = page * per + t, x = (t % cols) * ts, y = Math.floor(t / cols) * ts; ctx.strokeStyle = i === idx ? pal.ink : pal.grid; ctx.lineWidth = i === idx ? 2.5 : 1; ctx.strokeRect(x + 1.5, y + 1.5, ts - 3, ts - 3); draw(ctx, rep, all[i], x + 3, y + 3, ts - 6, pal, -1, true); }
+    $('.co-pgl').textContent = `Page ${page + 1} of ${pages}`; ($('.co-prev') as HTMLButtonElement).disabled = page === 0; ($('.co-next') as HTMLButtonElement).disabled = page >= pages - 1;
+  }
+  cv.addEventListener('pointerdown', (ev) => { if (!all) return; const r = cv.getBoundingClientRect(), ts = r.width / cols, t = Math.floor((ev.clientY - r.top) / ts) * cols + Math.floor((ev.clientX - r.left) / ts), i = page * per + t; if (t < 0 || i >= all.length) return; idx = i; word = all[i]; hi = -1; paintAll(); });
+  $('.co-prev').addEventListener('click', () => { page = Math.max(0, page - 1); paintGal(); });
+  $('.co-next').addEventListener('click', () => { page++; paintGal(); });
+
+  // ---------- numbers ----------
+  const mono = (v: number) => (Number.isFinite(v) ? (v >= 1e15 || v < 1e-3 ? v.toExponential(3) : sig(v, 5)) : 'n/a');
+  function numbers() {
+    const c = C.catalan(n), ap = C.approx(n), ex = Number(c), rec = C.recurrence(n);
+    const row = (a: string, v: string, sub = '') => `<div><dt>${a}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    const perPeak = n <= 12 ? Array.from({ length: n }, (_, i) => C.narayana(n, i + 1)).join(', ') : '';
+    $('.co-facts').innerHTML = row(`C(${n})`, fmt(c), `(2n choose n) / (n + 1) = ${fmt(C.binom(2 * n, n))} / ${n + 1}`) + row('Also', fmt(C.binom(2 * n, n) - C.binom(2 * n, n + 1)), '(2n choose n) − (2n choose n + 1)') + row('Approximation', mono(ap), '4ⁿ / (n^1.5 √π)') + row('Exact ÷ approximation', Number.isFinite(ex) ? ((ex / ap)).toFixed(4) : 'n/a', `error ${Number.isFinite(ex) ? (Math.abs(ex / ap - 1) * 100).toFixed(1) : '?'}%, series 1 − 9/(8n) = ${C.ratioSeries(n).toFixed(4)}`) + (perPeak ? row('By number of peaks', perPeak, 'Narayana numbers, 1 to n peaks') : '');
+    $('.co-rec').textContent = n === 1 ? 'Recurrence: C(1) = C(0) × C(0) = 1.' : `Recurrence: C(${n}) = ${rec.terms.length <= 10 ? rec.terms.map((t, i) => `${rec.sequence[i]}×${rec.sequence[n - 1 - i]}`).join(' + ') : `${rec.terms.slice(0, 4).map((t, i) => `${rec.sequence[i]}×${rec.sequence[n - 1 - i]}`).join(' + ')} + ... + ${rec.sequence[n - 1]}×${rec.sequence[0]}`} = ${fmt(c)}.`;
+    ballot();
+  }
+  function ballot() {
+    const a = Math.round(Number($<HTMLInputElement>('.co-a').value)), b = Math.round(Number($<HTMLInputElement>('.co-b').value)), out = $('.co-ballot');
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 0 || a > 60 || b > 60) { out.textContent = 'Use whole numbers of votes from 0 to 60.'; return; }
+    if (a < b) { out.textContent = 'A cannot be ahead all the way if A has fewer votes than B. Swap the numbers.'; return; }
+    const tot = C.binom(a + b, a), strict = C.ballotAhead(a, b), level = C.ballotLevel(a, b);
+    out.textContent = `${fmt(tot)} orders in all. A stays strictly ahead in ${fmt(strict)} of them (the fraction (a − b)/(a + b) = ${a + b ? ((a - b) / (a + b)).toFixed(4) : 'n/a'}), and never trails in ${fmt(level)}${a === b ? ', which is the Catalan number C(' + a + ')' : ''}.`;
+  }
+  const M = { l: 44, r: 12, t: 14, b: 30 }; const NMAX = 60; let marker = -1;
+  function paintAs() {
+    const pal = pagePalette(), w = Math.max(240, Math.min(680, as.parentElement!.clientWidth - 34)), h = Math.round(w * 0.42), ctx = size(as, w, h);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const lo = 0.4, hi2 = 1.06, pw = w - M.l - M.r, ph = h - M.t - M.b, X = (v: number) => M.l + ((v - 1) / (NMAX - 1)) * pw, Y = (v: number) => M.t + (1 - (v - lo) / (hi2 - lo)) * ph;
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const t of [0.5, 0.6, 0.7, 0.8, 0.9, 1]) { ctx.beginPath(); ctx.moveTo(M.l, Y(t)); ctx.lineTo(M.l + pw, Y(t)); ctx.stroke(); ctx.fillText(String(t), M.l - 5, Y(t)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const t of niceTicks(1, NMAX, 6)) if (t >= 1) ctx.fillText(tickLabel(t, 10), X(t), M.t + ph + 6);
+    ctx.fillText('n', M.l + pw / 2, M.t + ph + 18 - 2);
+    ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); for (let i = 2; i <= NMAX; i++) { const v = Math.max(lo, C.ratioSeries(i)); i === 2 ? ctx.moveTo(X(i), Y(v)) : ctx.lineTo(X(i), Y(v)); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 1; i <= NMAX; i++) { const v = C.ratio(i); i === 1 ? ctx.moveTo(X(i), Y(v)) : ctx.lineTo(X(i), Y(v)); } ctx.stroke();
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(M.l, Y(1)); ctx.lineTo(M.l + pw, Y(1)); ctx.stroke();
+    const mk = marker > 0 ? marker : Math.min(n, NMAX); ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(X(mk), Y(C.ratio(mk)), 4, 0, 7); ctx.fill();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = pal.accent; ctx.fillText('exact / approximation', M.l + 6, M.t + ph - 6); ctx.fillStyle = pal.accent2; ctx.fillText('1 − 9/(8n) + 145/(128n²)', M.l + 6 + 140, M.t + ph - 6);
+  }
+  as.addEventListener('pointerdown', (ev) => { const r = as.getBoundingClientRect(), pw = r.width - M.l - M.r, i = Math.round(1 + ((ev.clientX - r.left - M.l) / pw) * (NMAX - 1)); if (i < 1 || i > NMAX) return; marker = i; const e = C.catalan(i), ap = C.approx(i); $('.co-aread').textContent = `n = ${i}: C(${i}) = ${fmt(e)}, formula ${mono(ap)}, ratio ${(Number(e) / ap).toFixed(4)} (off by ${(Math.abs(Number(e) / ap - 1) * 100).toFixed(2)}%).`; paintAs(); });
+
+  // ---------- state ----------
+  function setN(v: number, fromEx = false) {
+    const err = $('.co-err') as HTMLElement; err.hidden = true; let m = Math.round(v);
+    if (!Number.isFinite(m) || m < 1) { m = 1; err.hidden = false; err.textContent = 'n must be a whole number from 1 to 30.'; } else if (m > 30) { m = 30; err.hidden = false; err.textContent = 'n is limited to 30 here (C(30) is already 3.8 quadrillion).'; }
+    n = m; nIn.value = String(m); nSl.value = String(m); stop(); marker = -1;
+    all = n <= 8 ? C.dyckAll(n) : null;
+    if (all) { idx = Math.floor(all.length / 2); word = all[idx]; } else word = C.randomDyck(n, seed++);
+    hi = -1; page = all ? Math.floor(idx / per) : 0;
+    $('.co-count').textContent = `C(${n}) = ${fmt(C.catalan(n))} ${all ? '' : '(too many to list)'}`;
+    numbers(); paintAll(); paintAs();
+  }
+  const paintAll = () => { paintSix(); paintGal(); };
+  function stop() { if (playing) { clearInterval(playing); playing = 0; $('.co-play').textContent = 'Play'; } }
+  const step = () => { hi = (hi + 1) % n; paintSix(); };
+  $('.co-play').addEventListener('click', () => { if (playing) { stop(); return; } $('.co-play').textContent = 'Stop'; step(); playing = window.setInterval(step, 800); });
+  $('.co-step').addEventListener('click', () => { stop(); step(); });
+  $('.co-rand').addEventListener('click', () => { stop(); if (all) { idx = Math.floor(Math.random() * all.length); word = all[idx]; page = Math.floor(idx / per); } else word = C.randomDyck(n, seed++ * 7919 + 13); hi = -1; paintAll(); });
+  repSel.addEventListener('change', () => { rep = repSel.value as Rep; page = all ? Math.floor(idx / per) : 0; paintAll(); });
+  nIn.addEventListener('change', () => setN(Number(nIn.value)));
+  nSl.addEventListener('input', () => setN(Number(nSl.value)));
+  $<HTMLInputElement>('.co-a').addEventListener('input', ballot); $<HTMLInputElement>('.co-b').addEventListener('input', ballot);
+  function loadEx(i: number) { const e = EX[i]; rep = e.rep; repSel.value = e.rep; if (e.a !== undefined) { $<HTMLInputElement>('.co-a').value = String(e.a); $<HTMLInputElement>('.co-b').value = String(e.b); } $('.co-why').textContent = e.why; setN(e.n, true); }
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+  window.addEventListener('resize', () => { paintAll(); paintAs(); });
+  new MutationObserver(() => { paintAll(); paintAs(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `Catalan objects, n = ${n}\n` + Array.from(root.querySelectorAll('.co-facts div')).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.textContent}`).join('\n') + `\nExample object: ${C.brackets(word)}\n${$('.co-rec').textContent}`;
+  $('.co-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.co-csv').addEventListener('click', () => {
+    const rows: (string | number)[][] = [['n', 'catalan', 'approximation', 'ratio']]; for (let i = 0; i <= 30; i++) rows.push([i, C.catalan(i).toString(), i ? C.approx(i) : '', i ? C.ratio(i) : '']);
+    if (all) { rows.push([]); rows.push([`objects for n = ${n}`, 'dyck_word', 'brackets']); all.forEach((w, i) => rows.push([i + 1, w, C.brackets(w)])); }
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'catalan-objects.csv', 'text/csv');
+  });
+  $('.co-png').addEventListener('click', () => {
+    const pal = { ...pagePalette() }, s = 400, c = document.createElement('canvas'); c.width = s * 3; c.height = 70 + s * 2 + 60; const x = c.getContext('2d')!;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = pal.ink; x.font = '700 26px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(`One Catalan object (n = ${n}) in six pictures: ${C.brackets(word)}`, 16, 16); x.font = '16px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText(`C(${n}) = ${fmt(C.catalan(n))} objects of each kind`, 16, 46);
+    REPS.forEach(([r, name], i) => { const ox = (i % 3) * s, oy = 70 + Math.floor(i / 3) * s; draw(x, r, word, ox, oy, s - 20, pal, hi, false); x.fillStyle = pal.muted; x.font = '14px system-ui, sans-serif'; x.fillText(name, ox + 16, oy + s - 22); });
+    x.fillStyle = pal.muted; x.fillText('fibub.com/science/catalan-objects/', 16, c.height - 26);
+    c.toBlob((b) => b && save(b, 'catalan-objects.png', 'image/png'));
+  });
+  loadEx(0);
+</script>

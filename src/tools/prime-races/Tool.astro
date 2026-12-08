@@ -1,0 +1,302 @@
+---
+// #T1644 Prime races: Chebyshev bias, Goldbach comet, prime gaps, twin primes and Li(x) - pi(x).
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax pr">
+  <div class="ax-card">
+    <div class="ax-row pr-top">
+      <label class="pr-w">Ready-made example <select class="pr-ex" aria-label="Ready-made example"></select></label>
+    </div>
+    <p class="ax-help pr-why"></p>
+    <div class="ax-seg pr-tabs" role="group" aria-label="What to look at">
+      <button type="button" data-t="race" aria-pressed="true">Race</button><button type="button" data-t="gold" aria-pressed="false">Goldbach</button><button type="button" data-t="gaps" aria-pressed="false">Gaps</button><button type="button" data-t="twin" aria-pressed="false">Twins</button><button type="button" data-t="li" aria-pressed="false">Li − π</button>
+    </div>
+    <div class="ax-row pr-opts">
+      <label class="pr-nl">Count primes up to <select class="pr-n" aria-label="Count primes up to"><option value="10000">10,000</option><option value="100000">100,000</option><option value="1000000" selected>1 million</option><option value="10000000">10 million</option><option value="100000000">100 million</option><option value="1000000000">1 billion (about 15 s)</option></select></label>
+      <label class="pr-gl" hidden>Largest even number <select class="pr-ge" aria-label="Largest even number"><option value="1000">1,000</option><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="200000">200,000</option></select></label>
+      <label class="pr-rl">Remainder after dividing by <select class="pr-m" aria-label="Modulus"><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="8">8</option><option value="10">10</option><option value="12">12</option></select></label>
+      <label class="pr-rl">Class A <select class="pr-a" aria-label="Class A"></select></label>
+      <label class="pr-rl">Class B <select class="pr-b" aria-label="Class B"></select></label>
+    </div>
+    <div class="ax-row pr-rl"><div class="ax-seg pr-view" role="group" aria-label="Race view"><button type="button" data-v="two" aria-pressed="true">A minus B</button><button type="button" data-v="all" aria-pressed="false">Every class</button></div></div>
+    <p class="ax-err pr-err" hidden></p>
+    <div class="pr-run" hidden><progress class="pr-prog" max="1" value="0"></progress><button type="button" class="btn secondary small pr-cancel">Stop</button><span class="pr-pl"></span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="pr-h"></h2>
+    <p class="pr-sub ax-help"></p>
+    <canvas class="pr-cv" role="img" aria-label="Chart" width="640" height="340"></canvas>
+    <p class="pr-read" aria-live="polite">Tap the chart to read it.</p>
+    <canvas class="pr-cv2" role="img" aria-label="Second chart" width="640" height="260" hidden></canvas>
+    <p class="pr-read2" aria-live="polite" hidden></p>
+    <div class="ax-legend pr-leg"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <p class="pr-out" aria-live="polite"></p>
+    <dl class="ax-facts pr-facts"></dl>
+    <div class="pr-tw"><table class="pr-tab"></table></div>
+    <p class="ax-help pr-note"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary pr-png">PNG</button><button type="button" class="btn secondary pr-csv">CSV</button><button type="button" class="btn secondary pr-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .pr-top { align-items: end; margin-top: 4px; }
+  .pr-w { flex: 1 1 260px; max-width: 560px; }
+  .pr-tabs { margin-top: 10px; }
+  .pr-opts { margin-top: 10px; align-items: end; }
+  .pr-run { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .pr-prog { width: 200px; max-width: 60vw; accent-color: var(--accent); }
+  .pr-pl { font-size: 14px; color: var(--muted); }
+  .pr-cv, .pr-cv2 { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: crosshair; touch-action: pan-y; }
+  .pr-read, .pr-read2 { margin: 8px 0 0; font-size: 14px; min-height: 1.4em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .pr-out { margin: 0 0 12px; font-size: 16px; overflow-wrap: anywhere; }
+  .pr-tw { overflow-x: auto; margin-top: 10px; }
+  .pr-tab { border-collapse: collapse; font-size: 14px; width: 100%; font-variant-numeric: tabular-nums; }
+  .pr-tab th, .pr-tab td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  .pr-tab th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .pr [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/prime-races';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { csv, sig, sup } from '../../lib/sci/num';
+
+  const root = document.querySelector('.pr') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.pr-cv'), cv2 = $<HTMLCanvasElement>('.pr-cv2'), exSel = $<HTMLSelectElement>('.pr-ex'), nSel = $<HTMLSelectElement>('.pr-n'), mSel = $<HTMLSelectElement>('.pr-m'), aSel = $<HTMLSelectElement>('.pr-a'), bSel = $<HTMLSelectElement>('.pr-b'), gSel = $<HTMLSelectElement>('.pr-ge');
+  const fmt = (v: number) => Math.round(v).toLocaleString('en-US');
+  const OI = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9'];
+  type Tab = 'race' | 'gold' | 'gaps' | 'twin' | 'li';
+  type Ex = { name: string; tab: Tab; N: number; m?: number; a?: number; b?: number; view?: 'two' | 'all'; ge?: number; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { name: 'Chebyshev bias: 3 mod 4 against 1 mod 4 (10 million)', tab: 'race', N: 1e7, m: 4, a: 3, b: 1, why: 'Primes (apart from 2) leave remainder 1 or 3 when divided by 4. Each class has about half of all primes, yet 3 mod 4 is ahead most of the time. The band is how far ahead it is; below zero is where 1 mod 4 wins.' },
+    { name: 'First lead change: 26,861', tab: 'race', N: 1e5, m: 4, a: 3, b: 1, why: 'Up to 26,860 the primes 3 mod 4 never lose the lead. At the prime 26,861 the class 1 mod 4 takes the lead for the first time (Leech, 1957). Zoom on 10,000 to 100,000 to see the dip below zero.' },
+    { name: 'Broken: to 20,000 the bias looks permanent', tab: 'race', N: 1e4, m: 4, a: 3, b: 1, broken: true, why: 'With 10,000 as the limit 3 mod 4 never even ties again, so it is tempting to say it always leads. It does not: the lead changes hands more than 40 times by one million. A rare event can hide for a long time on a log scale.' },
+    { name: 'Broken: mod 3 never changes in 100 million', tab: 'race', N: 1e8, m: 3, a: 2, b: 1, broken: true, why: 'The class 2 mod 3 leads all the way to 100 million. The first time 1 mod 3 takes the lead is at 608,981,813,029 (Bays and Hudson, 1978), 6,000 times further than this page can reach. No finite look at the data can tell you the bias is permanent.' },
+    { name: 'Mod 8: four classes, 1, 3, 5, 7', tab: 'race', N: 1e7, m: 8, a: 3, b: 5, view: 'all', why: 'Four races at once: each curve is the number of primes in a class minus an equal quarter of all primes. The classes 5 and 7 (the non-squares) usually stay ahead of 1, the square class.' },
+    { name: 'Last digit: 1, 3, 7, 9', tab: 'race', N: 1e7, m: 10, a: 3, b: 7, view: 'all', why: 'The last digit of a prime above 5 is 1, 3, 7 or 9, about a quarter of the primes each. The four curves wander around zero, within a few hundred of a perfectly fair split at 10 million.' },
+    { name: 'Goldbach comet to 200,000', tab: 'gold', N: 1e6, ge: 200000, why: 'Each dot counts the ways to split an even number into two primes. The dots form a comet: bands that rise with the number, and the lowest band is always above zero. The dashed lines are the Hardy-Littlewood estimates.' },
+    { name: 'Prime gaps and record gaps to 100 million', tab: 'gaps', N: 1e8, why: 'The distance between neighbouring primes. A record gap is larger than every gap before it: 2, 4, 6, 8, 14, 18, 20, 22, 34, 36, ... The records stay between ln p and (ln p)² (Cramér\'s conjecture: they never pass (ln p)²).' },
+    { name: 'Twin primes against Hardy-Littlewood (100 million)', tab: 'twin', N: 1e8, why: 'Twin primes are pairs 2 apart (11 and 13). Hardy and Littlewood (1923) predicted their count: 2C₂ ∫ dt/ln²t, with C₂ = 0.66016. The actual count stays within about 1% of it.' },
+    { name: 'Li(x) − π(x) to 100 million', tab: 'li', N: 1e8, why: 'The logarithmic integral Li(x) is a better guess for the number of primes up to x than x/ln x. It overshoots π(x) at every x we can reach, by about √x / ln x.' },
+    { name: 'Broken: "checked up to 10,000" is not a proof (Goldbach)', tab: 'gold', N: 1e6, ge: 10000, broken: true, why: 'Every even number from 4 to 10,000 has at least one pair, and the count grows, so it feels certain. It is only checked, never proved: Goldbach\'s conjecture has been verified by computer up to 4 × 10¹⁸ and is still open.' },
+    { name: 'Broken: the twin prime count is a conjecture', tab: 'twin', N: 1e6, broken: true, why: 'The Hardy-Littlewood curve fits very well, but nobody has proved there are infinitely many twin primes. What is proved: there are infinitely many pairs of primes at most 246 apart (Polymath, 2014).' },
+  ];
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+
+  let tab: Tab = 'race', view: 'two' | 'all' = 'two', run: P.Race | null = null, timer = 0, gold: { g: Uint16Array; isP: Uint8Array; pr: number[]; max: number; done: number } | null = null, goldTimer = 0, stopped = false, partialAt = 0;
+  const sync = () => { const m = Number(mSel.value), cl = P.RESIDUES(m); for (const s of [aSel, bSel]) { const cur = s.value; s.innerHTML = cl.map((c) => `<option value="${c}">${c}</option>`).join(''); if (cl.includes(Number(cur))) s.value = cur; } if (!cl.includes(Number(aSel.value))) aSel.value = String(cl[0]); if (aSel.value === bSel.value || !cl.includes(Number(bSel.value))) bSel.value = String(cl.find((c) => c !== Number(aSel.value)) ?? cl[0]); };
+
+  // ---------- running ----------
+  function start() {
+    stopRun(); const N = Number(nSel.value), m = Number(mSel.value), a = Number(aSel.value), b = Number(bSel.value), err = $('.pr-err') as HTMLElement; err.hidden = true;
+    if (a === b) { err.hidden = false; err.textContent = 'Pick two different classes for A and B.'; return; }
+    run = new P.Race(N, m, a, b); stopped = false; partialAt = 0;
+    const box = $('.pr-run') as HTMLElement, prog = $<HTMLProgressElement>('.pr-prog'); box.hidden = N < 1e7;
+    const t0 = performance.now();
+    const tick = () => { if (!run) return; const p = run.step(25); prog.value = p; $('.pr-pl').textContent = `${Math.round(p * 100)}% (${((performance.now() - t0) / 1000).toFixed(1)} s)`; if (run.done) { box.hidden = true; timer = 0; render(); return; } if (performance.now() - partialAt > 500 && tab !== 'gold') { partialAt = performance.now(); render(); } timer = window.setTimeout(tick, 0); };
+    tick();
+  }
+  function stopRun() { if (timer) { clearTimeout(timer); timer = 0; } }
+  $('.pr-cancel').addEventListener('click', () => { stopRun(); stopped = true; ($('.pr-run') as HTMLElement).hidden = true; render(); });
+  function startGold() {
+    if (goldTimer) { clearTimeout(goldTimer); goldTimer = 0; }
+    const max = Number(gSel.value), isP = P.sieve(max), pr = P.primesUpTo(max), g = new Uint16Array((max >> 1) + 1); gold = { g, isP, pr, max, done: 1 };
+    const half = max >> 1, loop = () => { const t0 = performance.now(); while (gold && gold.done < half && performance.now() - t0 < 25) { const n1 = Math.min(half, gold.done + 400); P.goldbachRange(g, isP, pr, gold.done + 1, n1); gold.done = n1; } if (tab === 'gold') render(); if (gold && gold.done < half) goldTimer = window.setTimeout(loop, 0); else goldTimer = 0; };
+    loop();
+  }
+
+  // ---------- drawing helpers ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, w: number, h: number) { const d = dpr(); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return x; }
+  const M = { l: 52, r: 12, t: 14, b: 34 };
+  type Axes = { X: (v: number) => number; Y: (v: number) => number; w: number; h: number; pw: number; ph: number };
+  function frame(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, xr: [number, number], yr: [number, number], opt: { logx?: boolean; xlabel?: string; ylabel?: string; ytick?: (v: number) => string } = {}): Axes {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const pw = w - M.l - M.r, ph = h - M.t - M.b;
+    const lx0 = opt.logx ? Math.log10(xr[0]) : xr[0], lx1 = opt.logx ? Math.log10(xr[1]) : xr[1];
+    const X = (v: number) => M.l + (((opt.logx ? Math.log10(Math.max(v, xr[0])) : v) - lx0) / (lx1 - lx0)) * pw, Y = (v: number) => M.t + (1 - (v - yr[0]) / (yr[1] - yr[0])) * ph;
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.lineWidth = 1; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const yt = niceTicks(yr[0], yr[1], 5), ys = yt.length > 1 ? yt[1] - yt[0] : 1; for (const t of yt) { ctx.beginPath(); ctx.moveTo(M.l, Y(t)); ctx.lineTo(M.l + pw, Y(t)); ctx.stroke(); ctx.fillText(opt.ytick ? opt.ytick(t) : tickLabel(t, ys), M.l - 5, Y(t)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    if (opt.logx) for (let k = Math.ceil(lx0); k <= lx1; k++) { ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(X(10 ** k), M.t); ctx.lineTo(X(10 ** k), M.t + ph); ctx.stroke(); ctx.fillText('10' + sup(k), X(10 ** k), M.t + ph + 6); }
+    else { const xt = niceTicks(xr[0], xr[1], 6), xs = xt.length > 1 ? xt[1] - xt[0] : 1; for (const t of xt) ctx.fillText(tickLabel(t, xs), X(t), M.t + ph + 6); }
+    if (opt.xlabel) { ctx.textBaseline = 'bottom'; ctx.fillText(opt.xlabel, M.l + pw / 2, h - 1); }
+    ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(M.l, M.t + ph); ctx.lineTo(M.l + pw, M.t + ph); ctx.stroke();
+    return { X, Y, w, h, pw, ph };
+  }
+  const nSlots = () => (run ? (run.done ? run.pts : run.slot) : 0);
+  const legend = (items: [string, string][]) => { $('.pr-leg').innerHTML = items.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join(''); };
+  let ax: Axes | null = null, ax2: Axes | null = null;
+
+  function drawRace(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    const r = run!.r, s = nSlots(); if (s < 2) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); return; }
+    const lastB = r.bounds[s - 1];
+    if (view === 'two') {
+      let lo = 0, hi = 0; for (let i = 0; i < s; i++) { lo = Math.min(lo, r.lo[i]); hi = Math.max(hi, r.hi[i]); } const pad = Math.max(2, (hi - lo) * 0.08);
+      ax = frame(ctx, w, h, pal, [10, Math.max(100, lastB)], [lo - pad, hi + pad], { logx: true, xlabel: 'primes up to x' });
+      const { X, Y } = ax; const ia = r.classes.indexOf(r.A), ib = r.classes.indexOf(r.B);
+      ctx.fillStyle = pal.accent; ctx.globalAlpha = 0.25; ctx.beginPath(); let started = false; for (let i = 0; i < s; i++) { if (r.bounds[i] < 10) continue; const x = X(r.bounds[i]); if (!started) { ctx.moveTo(x, Y(r.hi[i])); started = true; } else ctx.lineTo(x, Y(r.hi[i])); } for (let i = s - 1; i >= 0; i--) if (r.bounds[i] >= 10) ctx.lineTo(X(r.bounds[i]), Y(r.lo[i])); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); started = false; for (let i = 0; i < s; i++) { if (r.bounds[i] < 10) continue; const x = X(r.bounds[i]), y = Y(r.counts[ia][i] - r.counts[ib][i]); started ? ctx.lineTo(x, y) : ctx.moveTo(x, y); started = true; } ctx.stroke();
+      ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(M.l, Y(0)); ctx.lineTo(M.l + ax.pw, Y(0)); ctx.stroke();
+      ctx.fillStyle = pal.accent2; for (const x of r.changes) if (x >= 10 && x <= lastB) { ctx.beginPath(); ctx.arc(X(x), Y(0), 3.2, 0, 7); ctx.fill(); }
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`above the line: ${r.A} mod ${r.m} leads`, M.l + 6, M.t + 4); ctx.textBaseline = 'bottom'; ctx.fillText(`below: ${r.B} mod ${r.m} leads`, M.l + 6, M.t + ax.ph - 4);
+      legend([[pal.accent, `primes ≡ ${r.A} minus primes ≡ ${r.B} (mod ${r.m})`], [pal.accent2, 'lead changes']]);
+    } else {
+      const ph = r.classes.length; let lo = 0, hi = 0; const tot = (i: number) => { let t = 0; for (let c = 0; c < ph; c++) t += r.counts[c][i]; return t; }; for (let i = 0; i < s; i++) { const t = tot(i); for (let c = 0; c < ph; c++) { const v = r.counts[c][i] - t / ph; lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+      const pad = Math.max(2, (hi - lo) * 0.1); ax = frame(ctx, w, h, pal, [10, Math.max(100, lastB)], [lo - pad, hi + pad], { logx: true, xlabel: 'primes up to x' }); const { X, Y } = ax;
+      ctx.lineWidth = 2; r.classes.forEach((cl, c) => { ctx.strokeStyle = OI[c % OI.length]; ctx.beginPath(); let st = false; for (let i = 0; i < s; i++) { if (r.bounds[i] < 10) continue; const x = X(r.bounds[i]), y = Y(r.counts[c][i] - tot(i) / ph); st ? ctx.lineTo(x, y) : ctx.moveTo(x, y); st = true; } ctx.stroke(); void cl; });
+      ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(M.l, Y(0)); ctx.lineTo(M.l + ax.pw, Y(0)); ctx.stroke();
+      legend(r.classes.map((cl, c) => [OI[c % OI.length], `≡ ${cl} (mod ${r.m})`] as [string, string]));
+    }
+  }
+  function drawGold(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    if (!gold) return; const half = gold.max >> 1, done = gold.done; let mx = 0; for (let n = 2; n <= done; n++) if (gold.g[n] > mx) mx = gold.g[n];
+    ax = frame(ctx, w, h, pal, [0, gold.max], [0, Math.max(10, mx * 1.08)], { xlabel: 'even number e' }); const { X, Y } = ax;
+    for (const [pass, col] of [[0, OI[1]], [1, OI[0]]] as [number, string][]) { ctx.fillStyle = col; for (let n = 2; n <= done; n++) { const e = 2 * n, three = e % 3 === 0 ? 1 : 0; if (three !== pass) continue; ctx.fillRect(X(e) - 0.6, Y(gold.g[n]) - 0.6, 1.5, 1.5); } }
+    const hl = (e: number, S: number) => P.goldbachHL(e) / P.singular(e) * S; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeStyle = pal.ink;
+    for (const S of [1, 2, 8 / 3]) { ctx.beginPath(); for (let i = 0; i <= 60; i++) { const e = 6 + ((gold.max - 6) * i) / 60; i ? ctx.lineTo(X(e), Y(hl(Math.max(8, e), S))) : ctx.moveTo(X(e), Y(hl(Math.max(8, e), S))); } ctx.stroke(); }
+    ctx.setLineDash([]); void half;
+    legend([[OI[1], 'e not divisible by 3'], [OI[0], 'e divisible by 3'], [pal.ink, 'Hardy-Littlewood estimates for S = 1, 2, 8/3']]);
+  }
+  function drawGapsMain(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    const r = run!.r, rec = run!.records.filter((q) => q.p >= 2), N = r.N; const mg = Math.max(10, ...rec.map((q) => q.gap)) * 1.1;
+    ax = frame(ctx, w, h, pal, [10, Math.max(100, N)], [0, mg], { logx: true, xlabel: 'prime p where the gap starts' }); const { X, Y } = ax;
+    ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeStyle = pal.muted; ctx.beginPath(); for (let i = 0; i <= 80; i++) { const p = 10 ** (1 + ((Math.log10(N) - 1) * i) / 80); i ? ctx.lineTo(X(p), Y(Math.log(p))) : ctx.moveTo(X(p), Y(Math.log(p))); } ctx.stroke();
+    ctx.strokeStyle = pal.accent2; ctx.beginPath(); for (let i = 0; i <= 80; i++) { const p = 10 ** (1 + ((Math.log10(N) - 1) * i) / 80); i ? ctx.lineTo(X(p), Y(Math.log(p) ** 2)) : ctx.moveTo(X(p), Y(Math.log(p) ** 2)); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); rec.forEach((q, i) => { const x = X(Math.max(10, q.p)); if (i) { ctx.lineTo(x, Y(rec[i - 1].gap)); ctx.lineTo(x, Y(q.gap)); } else ctx.moveTo(x, Y(q.gap)); }); ctx.lineTo(X(N), Y(rec[rec.length - 1].gap)); ctx.stroke();
+    ctx.fillStyle = pal.accent; for (const q of rec) { ctx.beginPath(); ctx.arc(X(Math.max(10, q.p)), Y(q.gap), 3, 0, 7); ctx.fill(); }
+    legend([[pal.accent, 'record gap so far'], [pal.muted, 'ln p'], [pal.accent2, '(ln p)²: Cramér\'s limit']]);
+  }
+  function drawGapHist(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    const r = run!.r; let mg = 10; for (let g = 0; g < 402; g++) if (r.gapHist[g] > r.piN * 0.0004 && g < 160) mg = g; mg = Math.min(160, Math.max(30, mg + 4)); let mx = 0; for (let g = 1; g <= mg; g++) mx = Math.max(mx, r.gapHist[g]);
+    ax2 = frame(ctx, w, h, pal, [0, mg], [0, mx * 1.1], { xlabel: 'gap between consecutive primes', ytick: (v) => (v >= 1e6 ? sig(v / 1e6, 3) + 'M' : v >= 1e3 ? sig(v / 1e3, 3) + 'k' : String(v)) }); const { X, Y } = ax2;
+    ctx.fillStyle = pal.accent; const bw = Math.max(1, ax2.pw / mg - 1); for (let g = 1; g <= mg; g++) if (r.gapHist[g]) ctx.fillRect(X(g) - bw / 2, Y(r.gapHist[g]), bw, M.t + ax2.ph - Y(r.gapHist[g]));
+    const lam = r.sumGaps / Math.max(1, r.piN - 1); ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.beginPath(); for (let g = 2; g <= mg; g += 0.5) { const v = (2 * (r.piN - 1) / lam) * Math.exp(-g / lam); g === 2 ? ctx.moveTo(X(g), Y(v)) : ctx.lineTo(X(g), Y(v)); } ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('bars: gaps counted;  line: random-primes model (all gaps even)', M.l + ax2.pw, M.t + 4);
+  }
+  function powers(): number[] { const out: number[] = []; for (let k = 2; 10 ** k <= (run ? run.N : 0); k++) out.push(10 ** k); return out; }
+  function drawTwin(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    const r = run!.r, s = nSlots(); if (s < 2) return; const pts: [number, number][] = []; for (let i = 0; i < s; i++) { const x = r.bounds[i]; if (x >= 1000) pts.push([x, r.twin[i] / P.twinHL(x)]); }
+    let lo = 0.9, hi = 1.1; for (const p of pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
+    ax = frame(ctx, w, h, pal, [1000, Math.max(10000, r.bounds[s - 1])], [Math.max(0.5, lo - 0.02), Math.min(2, hi + 0.02)], { logx: true, xlabel: 'x', ytick: (v) => v.toFixed(2) }); const { X, Y } = ax;
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(M.l, Y(1)); ctx.lineTo(M.l + ax.pw, Y(1)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])))); ctx.stroke();
+    legend([[pal.accent, 'twin prime pairs up to x divided by the Hardy-Littlewood estimate'], [pal.ink, 'perfect agreement = 1']]);
+  }
+  function drawLi(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    const r = run!.r, s = nSlots(); if (s < 2) return; const pts: [number, number][] = []; let hi = 1; for (let i = 0; i < s; i++) { const x = r.bounds[i]; if (x >= 100) { const v = P.Li(x) - r.pi[i]; pts.push([x, v]); hi = Math.max(hi, v); } }
+    const bound = (x: number) => (Math.sqrt(x) * Math.log(x)) / (8 * Math.PI), top = Math.max(hi, ...pts.filter((p) => p[0] >= 2657).map((p) => bound(p[0])));
+    ax = frame(ctx, w, h, pal, [100, Math.max(1000, r.bounds[s - 1])], [0, top * 1.08], { logx: true, xlabel: 'x', ytick: (v) => (v >= 1e6 ? sig(v / 1e6, 3) + 'M' : v >= 1e3 ? sig(v / 1e3, 3) + 'k' : String(Math.round(v))) }); const { X, Y } = ax;
+    ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); let st = false; for (const p of pts) if (p[0] >= 2657) { st ? ctx.lineTo(X(p[0]), Y(bound(p[0]))) : ctx.moveTo(X(p[0]), Y(bound(p[0]))); st = true; } ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])))); ctx.stroke();
+    legend([[pal.accent, 'Li(x) − π(x)'], [pal.accent2, '√x ln x / (8π): the size the Riemann Hypothesis allows']]);
+  }
+
+  const TEXT: Record<Tab, [string, string]> = {
+    race: ['Prime number race', 'Two teams of primes, sorted by their remainder, race to be the larger. Each prime is a step: one point to its own team. The line shows A minus B.'],
+    gold: ['Goldbach comet', 'Every even number from 4 up is a sum of two primes (checked, not proved). The dots count the ways, the bands come from the divisors of the number.'],
+    gaps: ['Gaps between primes', 'The gap after each prime, and the biggest gap so far (the record gaps) against ln p and (ln p)².'],
+    twin: ['Twin primes', 'Pairs of primes that differ by 2, counted up to x and compared with the Hardy-Littlewood estimate.'],
+    li: ['Li(x) − π(x)', 'How far the logarithmic integral overshoots the true prime count.'],
+  };
+  function render() {
+    const pal = pagePalette(), w = Math.max(240, Math.min(680, cv.parentElement!.clientWidth - 34));
+    $('.pr-h').textContent = TEXT[tab][0]; $('.pr-sub').textContent = TEXT[tab][1];
+    cv2.hidden = tab !== 'gaps'; ($('.pr-read2') as HTMLElement).hidden = tab !== 'gaps';
+    const ctx = size(cv, w, Math.round(w * 0.56));
+    if (tab === 'gold') { if (!gold) startGold(); else drawGold(ctx, w, Math.round(w * 0.56), pal); }
+    else if (run && nSlots() >= 2) { if (tab === 'race') drawRace(ctx, w, Math.round(w * 0.56), pal); else if (tab === 'gaps') { drawGapsMain(ctx, w, Math.round(w * 0.56), pal); if (run.done) { const c2 = size(cv2, w, Math.round(w * 0.42)); drawGapHist(c2, w, Math.round(w * 0.42), pal); } } else if (tab === 'twin') drawTwin(ctx, w, Math.round(w * 0.56), pal); else drawLi(ctx, w, Math.round(w * 0.56), pal); }
+    else { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, 200); }
+    facts();
+  }
+
+  // ---------- numbers ----------
+  const row = (a: string, v: string, sub = '') => `<div><dt>${a}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+  const table = (head: string[], rows: string[][]) => { $('.pr-tab').innerHTML = `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`; };
+  function facts() {
+    const out = $('.pr-out'), f = $('.pr-facts'), note = $('.pr-note'); f.innerHTML = ''; $('.pr-tab').innerHTML = '';
+    if (tab === 'gold') {
+      if (!gold) return; const done = gold.done, max = gold.max, half = max >> 1; let mn = 1e9, at = 0, mx = 0, atx = 0; for (let n = 2; n <= done; n++) { if (gold.g[n] < mn) { mn = gold.g[n]; at = 2 * n; } if (gold.g[n] > mx) { mx = gold.g[n]; atx = 2 * n; } }
+      out.textContent = done < half ? `Counting... ${Math.round((done / half) * 100)}%` : `Every even number from 4 to ${fmt(max)} is a sum of two primes: the fewest ways is ${mn} (for ${fmt(at)}), the most is ${fmt(mx)} (for ${fmt(atx)}).`;
+      f.innerHTML = row('Even numbers checked', fmt(done - 1), `4 to ${fmt(2 * done)}`) + row('Fewest pairs', String(mn), `at ${fmt(at)}`) + row('Most pairs', fmt(mx), `at ${fmt(atx)}`) + row('Counterexamples', mn > 0 ? '0' : '1 or more', 'none is known below 4 × 10¹⁸');
+      note.textContent = 'Pairs p + q with p ≤ q are counted once. The three dashed curves are the Hardy-Littlewood estimate 2C₂ S(e) ∫ dt / (ln t ln(e − t)) with the factor S(e) = 1 for powers of 2, 2 when 3 divides e, and 8/3 when 15 divides e. These are conjectures that match the data well; Goldbach itself is unproved.';
+      return;
+    }
+    if (!run) return; const r = run.r;
+    if (!run.done) { out.textContent = stopped ? 'Stopped early: the chart shows only the primes counted so far.' : 'Counting primes...'; return; }
+    if (tab === 'race') {
+      const sh = r.share, tot = sh[0] + sh[1] + sh[2], ia = r.classes.indexOf(r.A), ib = r.classes.indexOf(r.B);
+      const cnt = (c: number) => r.counts[c][r.pts - 1];
+      out.textContent = r.nChanges === 0 ? `No lead change up to ${fmt(r.N)}: ${r.firstLead ? (sh[2] > sh[0] ? r.A : r.B) : '-'} mod ${r.m} leads throughout. This does not mean it always will.` : `The lead changed hands ${fmt(r.nChanges)} time${r.nChanges > 1 ? 's' : ''} up to ${fmt(r.N)}; the first change is at ${fmt(r.changes[0])}.`;
+      f.innerHTML = row(`Primes ≡ ${r.A} (mod ${r.m})`, fmt(cnt(ia)), 'up to N') + row(`Primes ≡ ${r.B} (mod ${r.m})`, fmt(cnt(ib)), 'up to N') + row('Difference A − B', fmt(cnt(ia) - cnt(ib))) + row('Lead changes', fmt(r.nChanges), r.changes.length ? `first at ${fmt(r.changes[0])}` : 'none') + row(`${r.A} mod ${r.m} leads`, (100 * sh[2] / tot).toFixed(2) + '%', 'of the integers up to N') + row(`${r.B} mod ${r.m} leads`, (100 * sh[0] / tot).toFixed(2) + '%', sh[1] ? `ties for ${(100 * sh[1] / tot).toFixed(3)}%` : 'of the integers up to N') + row('π(N)', fmt(r.piN), 'all primes up to N');
+      table(['Lead changes (first 12)'], [[r.changes.slice(0, 12).map(fmt).join(', ') || 'none']]);
+      note.textContent = r.m === 4 ? 'Chebyshev noticed in 1853 that primes 3 mod 4 seem to win. Rubinstein and Sarnak (1994) showed that, if the Riemann Hypothesis and a related assumption are true, 3 mod 4 leads for about 99.59% of the integers, but the lead changes hands infinitely often. The dots on the zero line are the lead changes. Known first lead change for mod 3: 608,981,813,029.' : r.m === 3 ? 'For mod 3 the class 2 leads very strongly. The first lead change to 1 mod 3 is at 608,981,813,029 (Bays and Hudson, 1978), far beyond what a browser can count.' : 'Classes that are squares (such as 1 mod 8) tend to fall behind: this is the Chebyshev bias of Rubinstein and Sarnak.';
+    } else if (tab === 'gaps') {
+      const rec = run.records, lam = r.sumGaps / Math.max(1, r.piN - 1), big = rec[rec.length - 1];
+      out.textContent = `The biggest gap up to ${fmt(r.N)} is ${big.gap}, after the prime ${fmt(big.p)}; the average gap is ${lam.toFixed(2)}, close to ln ${fmt(r.N)} = ${Math.log(r.N).toFixed(2)}.`;
+      f.innerHTML = row('Primes', fmt(r.piN)) + row('Average gap', lam.toFixed(3), `ln N = ${Math.log(r.N).toFixed(3)}`) + row('Largest gap', String(big.gap), `after ${fmt(big.p)}`) + row('Twin primes (gap 2)', fmt(r.twinN), 'pairs up to N') + row('Most common gap', String(Array.from(r.gapHist).reduce((b, v, i) => (v > r.gapHist[b] ? i : b), 1)), 'for primes this large');
+      table(['Prime p', 'Record gap', 'gap / (ln p)²'], rec.slice(-14).reverse().map((q) => [fmt(q.p), String(q.gap), q.p > 2 ? (q.gap / Math.log(q.p) ** 2).toFixed(3) : '-']));
+      note.textContent = 'The records are 1, 2, 4, 6, 8, 14, 18, 20, 22, 34, 36, 44, 52, 72, 86, 96, 112, ... Cramér conjectured that no gap exceeds (ln p)²; the biggest ratio known is about 0.92. Gaps can be as large as we like (the n! + 2, ..., n! + n run), but nobody can prove they stay below ln² p.';
+    } else if (tab === 'twin') {
+      const pw = powers(), a = pw.map((x) => { const i = r.bounds.findIndex((b) => b >= x); return [x, r.twin[i]] as [number, number]; });
+      out.textContent = `Twin prime pairs up to ${fmt(r.N)}: ${fmt(r.twinN)}. Hardy-Littlewood predicts ${fmt(P.twinHL(r.N))}, which is ${((P.twinHL(r.N) / r.twinN - 1) * 100).toFixed(2)}% off.`;
+      f.innerHTML = row('Twin pairs', fmt(r.twinN)) + row('Estimate 2C₂ ∫ dt/ln²t', fmt(P.twinHL(r.N))) + row('Twin prime constant C₂', '0.6601618158') + row('Share of primes in a twin pair', ((200 * r.twinN) / r.piN).toFixed(2) + '%', 'a twin pair has two primes');
+      table(['x', 'Twin pairs', 'Estimate', 'Actual ÷ estimate'], a.map(([x, v]) => [fmt(x), fmt(v), fmt(P.twinHL(x)), (v / P.twinHL(x)).toFixed(4)]));
+      note.textContent = 'The estimate is a conjecture. Brun (1919) proved the sum of 1/p over twin primes converges (to about 1.9022), so twin primes are rarer than primes, but it is still unknown whether there are infinitely many. Zhang (2013) and Maynard and Tao proved there are infinitely many prime pairs at some bounded distance; Polymath got it down to 246.';
+    } else if (tab === 'li') {
+      const pw = powers(), a = pw.map((x) => { const i = r.bounds.findIndex((b) => b >= x); return [x, r.pi[i]] as [number, number]; });
+      const d = P.Li(r.N) - r.piN;
+      out.textContent = `Up to ${fmt(r.N)} there are ${fmt(r.piN)} primes. Li(N) says ${fmt(P.Li(r.N))}: too high by ${fmt(d)}. N / ln N says ${fmt(r.N / Math.log(r.N))}: too low by ${fmt(r.piN - r.N / Math.log(r.N))}.`;
+      f.innerHTML = row('π(N)', fmt(r.piN), 'true count') + row('Li(N)', fmt(P.Li(r.N)), 'logarithmic integral') + row('Li(N) − π(N)', fmt(d)) + row('N / ln N', fmt(r.N / Math.log(r.N)), 'the classic estimate');
+      table(['x', 'π(x)', 'Li(x) − π(x)', 'x/ln x − π(x)'], a.map(([x, v]) => [fmt(x), fmt(v), fmt(P.Li(x) - v), fmt(x / Math.log(x) - v)]));
+      note.textContent = 'Li(x) stays above π(x) for every x anyone has checked, so it looks as if it always does. It does not: Littlewood (1914) proved the difference changes sign infinitely often. The first crossing is known to be below about 1.4 × 10³¹⁶ (Skewes\' number was the first bound); no one has seen one.';
+    }
+  }
+
+  // ---------- reading the chart ----------
+  cv.addEventListener('pointerdown', (ev) => {
+    const r0 = cv.getBoundingClientRect(), px = ev.clientX - r0.left, pw = r0.width - M.l - M.r, read = $('.pr-read');
+    if (tab === 'gold') { if (!gold) return; const e = Math.round(((px - M.l) / pw) * gold.max / 2) * 2; if (e < 4 || e > 2 * gold.done) return; const pairs = P.decompose(e, gold.isP); read.textContent = `${fmt(e)}: ${pairs.length} way${pairs.length > 1 ? 's' : ''} (Hardy-Littlewood: ${P.goldbachHL(e).toFixed(1)}). ${pairs.slice(0, 5).map((q) => q.join(' + ')).join(', ')}${pairs.length > 5 ? ', ...' : ''}`; return; }
+    if (!run || !run.done) return; const rr = run.r, lg = (px - M.l) / pw, lo = tab === 'twin' ? 3 : tab === 'li' ? 2 : 1, x = 10 ** (lo + lg * (Math.log10(Math.max(rr.N, 100)) - lo)), i = Math.max(0, rr.bounds.findIndex((b) => b >= x)); if (lg < 0 || lg > 1) return;
+    const b = rr.bounds[i];
+    if (tab === 'race') { const ia = rr.classes.indexOf(rr.A), ib = rr.classes.indexOf(rr.B), d = rr.counts[ia][i] - rr.counts[ib][i]; read.textContent = `Up to ${fmt(b)}: ${fmt(rr.counts[ia][i])} primes ≡ ${rr.A}, ${fmt(rr.counts[ib][i])} primes ≡ ${rr.B} (mod ${rr.m}): ${d === 0 ? 'a tie' : d > 0 ? `${rr.A} leads by ${fmt(d)}` : `${rr.B} leads by ${fmt(-d)}`}. Within this slice the gap ranged from ${fmt(rr.lo[i])} to ${fmt(rr.hi[i])}.`; }
+    else if (tab === 'gaps') { const rec = run.records.filter((q) => q.p <= b); const q = rec[rec.length - 1]; read.textContent = `Up to ${fmt(b)} the record gap is ${q.gap} after ${fmt(q.p)} (ln p = ${Math.log(q.p).toFixed(1)}, (ln p)² = ${(Math.log(q.p) ** 2).toFixed(1)}).`; }
+    else if (tab === 'twin') read.textContent = `Up to ${fmt(b)}: ${fmt(rr.twin[i])} twin pairs, estimate ${fmt(P.twinHL(b))}, ratio ${(rr.twin[i] / P.twinHL(b)).toFixed(4)}.`;
+    else read.textContent = `Up to ${fmt(b)}: π = ${fmt(rr.pi[i])}, Li = ${fmt(P.Li(b))}, so Li − π = ${fmt(P.Li(b) - rr.pi[i])}.`;
+  });
+  cv2.addEventListener('pointerdown', (ev) => { if (!run || !run.done || !ax2) return; const r0 = cv2.getBoundingClientRect(), pw = r0.width - M.l - M.r; let mg = 10; for (let g = 0; g < 402; g++) if (run.r.gapHist[g] > run.r.piN * 0.0004 && g < 160) mg = g; mg = Math.min(160, Math.max(30, mg + 4)); const g = Math.round(((ev.clientX - r0.left - M.l) / pw) * mg); if (g < 1 || g > mg) return; $('.pr-read2').textContent = `Gap ${g}: ${fmt(run.r.gapHist[g])} times (${((100 * run.r.gapHist[g]) / Math.max(1, run.r.piN - 1)).toFixed(2)}% of the gaps).`; });
+
+  // ---------- wiring ----------
+  const setTab = (t: Tab) => { tab = t; root.querySelectorAll('.pr-tabs button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.t === t))); ($('.pr-gl') as HTMLElement).hidden = t !== 'gold'; ($('.pr-nl') as HTMLElement).hidden = t === 'gold'; root.querySelectorAll('.pr-rl').forEach((e) => ((e as HTMLElement).hidden = t !== 'race')); $('.pr-read').textContent = 'Tap the chart to read it.'; render(); };
+  root.querySelectorAll<HTMLButtonElement>('.pr-tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.t as Tab)));
+  root.querySelectorAll<HTMLButtonElement>('.pr-view button').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v as 'two' | 'all'; root.querySelectorAll('.pr-view button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); }));
+  nSel.addEventListener('change', () => { start(); });
+  mSel.addEventListener('change', () => { sync(); start(); });
+  aSel.addEventListener('change', () => { if (aSel.value === bSel.value) { const o = Array.from(bSel.options).find((x) => x.value !== aSel.value); if (o) bSel.value = o.value; } start(); });
+  bSel.addEventListener('change', () => { if (aSel.value === bSel.value) { const o = Array.from(aSel.options).find((x) => x.value !== bSel.value); if (o) aSel.value = o.value; } start(); });
+  gSel.addEventListener('change', () => { gold = null; startGold(); });
+  function loadEx(i: number) {
+    const e = EX[i]; $('.pr-why').textContent = e.why; nSel.value = String(e.N); if (e.m) { mSel.value = String(e.m); sync(); } if (e.a) aSel.value = String(e.a); if (e.b) bSel.value = String(e.b);
+    view = e.view || 'two'; root.querySelectorAll('.pr-view button').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.v === view))); if (e.ge) gSel.value = String(e.ge);
+    setTab(e.tab); gold = null; start(); if (e.tab === 'gold') startGold();
+  }
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+  window.addEventListener('resize', render);
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `${$('.pr-h').textContent}\n${$('.pr-out').textContent}\n` + Array.from(root.querySelectorAll('.pr-facts div')).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.textContent}`).join('\n');
+  $('.pr-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.pr-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 700; const x = c.getContext('2d')!; x.scale(1200 / 600, 1200 / 600); const pal = pagePalette(); x.fillStyle = pal.bg; x.fillRect(0, 0, 600, 350); const src = cv; x.drawImage(src, 0, 0, src.width, src.height, 0, 0, 600, (600 * src.height) / src.width); x.fillStyle = pal.muted; x.font = '11px system-ui, sans-serif'; x.fillText('fibub.com/science/prime-races/', 8, 345); c.toBlob((b) => b && save(b, 'prime-races.png', 'image/png')); });
+  $('.pr-csv').addEventListener('click', () => {
+    const rows: (string | number)[][] = [];
+    if (tab === 'gold' && gold) { rows.push(['even_number', 'goldbach_pairs']); for (let n = 2; n <= gold.done; n++) rows.push([2 * n, gold.g[n]]); }
+    else if (run && run.done) { const r = run.r; if (tab === 'gaps') { rows.push(['prime', 'record_gap']); run.records.forEach((q) => rows.push([q.p, q.gap])); } else { rows.push(['x', 'pi', ...r.classes.map((c) => `pi_${r.m}_${c}`), 'twin_pairs']); for (let i = 0; i < r.pts; i++) rows.push([r.bounds[i], r.pi[i], ...r.classes.map((_, c) => r.counts[c][i]), r.twin[i]]); } }
+    else return; save(new Blob([csv(rows)], { type: 'text/csv' }), 'prime-races.csv', 'text/csv');
+  });
+  sync(); loadEx(0);
+</script>
