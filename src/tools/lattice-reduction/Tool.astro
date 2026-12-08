@@ -1,0 +1,287 @@
+---
+// #T1949 Lattice reduction: LLL and BKZ with exact whole numbers (BigInt), shortest and closest vectors, integer relations, knapsack.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax lr">
+  <div class="ax-card">
+    <h2>Problem</h2>
+    <div class="ax-seg lr-tasks" role="group" aria-label="What to do">
+      <button type="button" data-t="reduce" aria-pressed="true">Reduce a basis</button>
+      <button type="button" data-t="svp" aria-pressed="false">Shortest vector</button>
+      <button type="button" data-t="cvp" aria-pressed="false">Closest vector</button>
+      <button type="button" data-t="relation" aria-pressed="false">Integer relation</button>
+      <button type="button" data-t="knapsack" aria-pressed="false">Knapsack</button>
+    </div>
+    <div class="ax-grid" style="margin-top:12px"><label>Example <select class="lr-pre"></select></label></div>
+    <p class="ax-help lr-note"></p>
+
+    <div class="lr-p" data-for="reduce svp cvp">
+      <label style="margin-top:10px"><span>Basis: one vector per line, whole numbers separated by spaces or commas (the rows are the basis vectors)</span> <textarea class="lr-b" rows="6" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="ax-grid" style="margin-top:10px">
+        <label data-for="reduce">Method <select class="lr-m"><option value="lll">LLL</option><option value="bkz">BKZ (stronger, slower)</option></select></label>
+        <label data-for="reduce" class="lr-betaw">BKZ block size <input class="lr-beta" inputmode="numeric" value="10" /></label>
+        <label data-for="reduce">LLL quality δ <select class="lr-delta"><option value="3/4">3/4 (original paper)</option><option value="99/100" selected>0.99 (as fplll)</option></select></label>
+      </div>
+      <label data-for="cvp" style="margin-top:10px">Target vector (whole numbers, same length) <input class="lr-t" spellcheck="false" autocomplete="off" /></label>
+    </div>
+
+    <div class="lr-p" data-for="relation" hidden>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Find <select class="lr-rm"><option value="values">a relation among several numbers</option><option value="poly">the minimal polynomial of one number</option></select></label>
+        <label>Digits used <input class="lr-dig" inputmode="numeric" value="50" /></label>
+        <label class="lr-degw" hidden>Degree to try <input class="lr-deg" inputmode="numeric" value="4" /></label>
+      </div>
+      <label style="margin-top:10px"><span class="lr-vl">Numbers, one per line</span> <textarea class="lr-vals" rows="4" spellcheck="false" autocomplete="off"></textarea></label>
+      <p class="ax-help">Write decimals (as many digits as you have) or names: pi, e, phi, sqrt(2), cbrt(5), root(7,3), ln(3), zeta(3). Sums and whole-number multiples work too, like 2*sqrt(2) + ln(5)/2.</p>
+    </div>
+
+    <div class="lr-p" data-for="knapsack" hidden>
+      <label style="margin-top:10px">Weights (whole numbers, separated by spaces or commas) <textarea class="lr-w" rows="3" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Target sum <input class="lr-s" inputmode="numeric" spellcheck="false" /></label>
+        <label>How many weights <input class="lr-kn" inputmode="numeric" value="24" /></label>
+        <label>Bits per weight <input class="lr-kb" inputmode="numeric" value="48" /></label>
+        <label>Reduction <select class="lr-kbeta"><option value="0">LLL</option><option value="10">BKZ, block 10</option></select></label>
+      </div>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small lr-gen">Make a random puzzle</button></div>
+    </div>
+
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn small lr-run">Run</button><button type="button" class="btn secondary small lr-stop" hidden>Stop</button><span class="ax-help lr-status"></span></div>
+    <p class="ax-err lr-err" hidden></p>
+  </div>
+
+  <div class="ax-card lr-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big lr-big"></p>
+    <p class="ax-help lr-meaning"></p>
+    <dl class="ax-facts lr-facts"></dl>
+    <div class="ax-scroll"><table class="lr-tab"></table></div>
+    <canvas class="ax-fig lr-fig" style="margin-top:14px"></canvas>
+    <p class="ax-help lr-figtxt"></p>
+    <details class="lr-uw" style="margin-top:10px"><summary>The method, step by step</summary><div class="lr-how ax-help"></div></details>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small lr-copy">Copy result</button><button type="button" class="btn secondary small lr-csv">Download CSV</button><button type="button" class="btn secondary small lr-svg">Figure (SVG)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .lr .ax-seg { max-width: 100%; }
+  .lr .lr-tab td, .lr .lr-tab th { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; white-space: nowrap; }
+  .lr .lr-tab td.w { white-space: normal; overflow-wrap: anywhere; }
+  .lr .lr-ok { color: var(--good); font-weight: 650; }
+  .lr .lr-bad { color: var(--bad); font-weight: 650; }
+  .lr .lr-how { line-height: 1.5; }
+  .lr .lr-how p { margin: 6px 0; }
+  .lr [hidden] { display: none !important; }
+</style>
+
+<script>
+  import { parseMatrix, rng, randomKnapsack } from '../../lib/sci/lattice-reduction';
+  import { chartFigure, svgPainter, drawChart, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.lr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const area = (c: string) => q<HTMLTextAreaElement>(c);
+
+  type Task = 'reduce' | 'svp' | 'cvp' | 'relation' | 'knapsack';
+  type Preset = { name: string; task: Task; text?: string; t?: string; vals?: string; mode?: 'values' | 'poly'; deg?: number; dig?: number; method?: 'lll' | 'bkz'; note: string; kn?: [number, number, number] };
+  const qary = (n: number, qv: number, seed: number) => { const r = rng(seed), k = n >> 1, rows: string[] = []; for (let i = 0; i < k; i++) rows.push([...Array.from({ length: n }, (_, j) => (j === i ? qv : 0))].join(' ')); for (let i = k; i < n; i++) rows.push([...Array.from({ length: k }, () => Math.floor(r() * qv)), ...Array.from({ length: n - k }, (_, j) => (j === i - k ? 1 : 0))].join(' ')); return rows.join('\n'); };
+  const PRESETS: Preset[] = [
+    { name: 'Small 3 × 3 textbook example', task: 'reduce', text: '1 1 1\n-1 0 2\n3 5 6', note: 'The classic 3-dimensional example: LLL finds the short vectors (0, 1, 0), (1, 0, 1), (-1, 0, 2).' },
+    { name: 'A badly skewed 2D basis (see the picture)', task: 'reduce', text: '3002 1003\n2999 1002', note: 'The two original vectors are long and nearly parallel; after reduction they are short and nearly at right angles. Same lattice, same points.' },
+    { name: 'Hard-looking 5 × 5 with big entries', task: 'reduce', text: '1 0 0 0 1000003\n0 1 0 0 2000011\n0 0 1 0 3141592\n0 0 0 1 2718281\n0 0 0 0 10000000', note: 'Typical of lattices built to hide a small vector; compare LLL with BKZ.' },
+    { name: 'q-ary lattice, dimension 12 (like those in lattice cryptography)', task: 'reduce', text: qary(12, 97, 5), method: 'bkz', note: 'A q-ary lattice with q = 97: LLL gives a good basis, BKZ pushes the first vector down. Raise the block size to see it improve.' },
+    { name: 'Shortest vector of a random 4-dimensional lattice', task: 'svp', text: '95 47 -12 77\n31 -74 40 8\n-60 22 91 -35\n14 83 -3 66', note: 'The exact shortest nonzero vector, found by enumeration after LLL.' },
+    { name: 'Closest vector (Babai) in 3 dimensions', task: 'cvp', text: '1 1 1\n-1 0 2\n3 5 6', t: '10 -7 23', note: 'Babai\'s nearest plane method gives a quick answer; the exact closest vector is found by enumeration.' },
+    { name: 'Integer relation: ln 2, ln 3, ln 6', task: 'relation', vals: 'ln(2)\nln(3)\nln(6)', dig: 40, mode: 'values', note: 'Finds 1·ln 2 + 1·ln 3 − 1·ln 6 = 0, i.e. ln 6 = ln 2 + ln 3.' },
+    { name: 'No relation: 1, π and e', task: 'relation', vals: '1\npi\ne', dig: 40, mode: 'values', note: 'Nobody knows a relation here, and the tool finds none: the best candidate has huge coefficients, which is how chance looks.' },
+    { name: 'Minimal polynomial of √2 + √3', task: 'relation', vals: 'sqrt(2)+sqrt(3)', deg: 4, dig: 50, mode: 'poly', note: 'Finds x⁴ − 10x² + 1 = 0.' },
+    { name: 'Minimal polynomial of the golden ratio', task: 'relation', vals: 'phi', deg: 2, dig: 30, mode: 'poly', note: 'Finds x² − x − 1 = 0.' },
+    { name: 'Knapsack: 24 weights of 48 bits (low density)', task: 'knapsack', kn: [24, 48, 11], note: 'A random subset-sum puzzle. When the density (weights ÷ bits) is below about 0.94 the lattice method finds the subset.' },
+    { name: 'Knapsack: 20 weights of 14 bits (too dense)', task: 'knapsack', kn: [20, 14, 4], note: 'Density above 1: many subsets give the same sum, so the lattice method usually fails. A good thing to see.' },
+  ];
+  let task: Task = 'reduce', worker: Worker | null = null, jobId = 0, last: Record<string, any> | null = null, lastFig: Figure | null = null, lastChart: Chart | null = null, lastText = '', lastCsv: (string | number)[][] = [], timer = 0;
+
+  const fillPresets = () => { const sel = q<HTMLSelectElement>('.lr-pre'); sel.replaceChildren(...PRESETS.map((p, i) => [p, i] as const).filter(([p]) => p.task === task).map(([p, i]) => new Option(p.name, String(i))), new Option('My own', 'own')); };
+  function setTask(t: Task) {
+    task = t;
+    root.querySelectorAll<HTMLButtonElement>('.lr-tasks button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach((el) => { el.hidden = !el.dataset.for!.split(' ').includes(t); });
+    fillPresets(); loadPreset(Number(q<HTMLSelectElement>('.lr-pre').value));
+  }
+  function loadPreset(i: number) {
+    const p = PRESETS[i]; if (!p) return;
+    q('.lr-note').textContent = p.note;
+    if (p.text !== undefined) area('.lr-b').value = p.text;
+    if (p.t !== undefined) inp('.lr-t').value = p.t; else if (task === 'cvp') inp('.lr-t').value = '';
+    if (task === 'reduce') { q<HTMLSelectElement>('.lr-m').value = p.method ?? 'lll'; }
+    if (task === 'relation') { q<HTMLSelectElement>('.lr-rm').value = p.mode ?? 'values'; area('.lr-vals').value = p.vals ?? ''; inp('.lr-dig').value = String(p.dig ?? 40); inp('.lr-deg').value = String(p.deg ?? 4); relUi(); }
+    if (task === 'knapsack' && p.kn) { inp('.lr-kn').value = String(p.kn[0]); inp('.lr-kb').value = String(p.kn[1]); knapGen(p.kn[2]); }
+    betaUi(); run();
+  }
+  const betaUi = () => { q('.lr-betaw').hidden = q<HTMLSelectElement>('.lr-m').value !== 'bkz'; };
+  const relUi = () => { const poly = q<HTMLSelectElement>('.lr-rm').value === 'poly'; q('.lr-degw').hidden = !poly; q('.lr-vl').textContent = poly ? 'The number (one value or expression)' : 'Numbers, one per line'; };
+  function knapGen(seed = Math.floor(Math.random() * 1e6)) {
+    const n = Math.max(4, Math.min(60, Number(inp('.lr-kn').value) || 24)), bits = Math.max(4, Math.min(300, Number(inp('.lr-kb').value) || 48));
+    const k = randomKnapsack(n, bits, seed); area('.lr-w').value = k.a.join(' '); inp('.lr-s').value = String(k.s);
+  }
+  const bigs = (s: string) => s.split(/[\s,;]+/).filter(Boolean).map((c) => { if (!/^[+-]?\d+$/.test(c)) throw new Error(`"${c}" is not a whole number.`); return BigInt(c); });
+
+  function collect(): any {
+    const id = ++jobId;
+    if (task === 'reduce') {
+      const B = parseMatrix(area('.lr-b').value); if (B.length > 80) throw new Error('Up to 80 vectors, please.');
+      const [p, qq] = q<HTMLSelectElement>('.lr-delta').value.split('/').map(BigInt);
+      const beta = Math.round(Number(inp('.lr-beta').value)); if (q<HTMLSelectElement>('.lr-m').value === 'bkz' && !(beta >= 2 && beta <= 60)) throw new Error('The BKZ block size must be a whole number from 2 to 60.');
+      return { id, task, B, method: q<HTMLSelectElement>('.lr-m').value, beta, delta: [p, qq] };
+    }
+    if (task === 'svp') { const B = parseMatrix(area('.lr-b').value); if (B.length > 40) throw new Error('Up to 40 vectors for the exact shortest vector.'); return { id, task, B }; }
+    if (task === 'cvp') {
+      const B = parseMatrix(area('.lr-b').value); if (B.length > 40) throw new Error('Up to 40 vectors for the closest vector.');
+      const t = bigs(inp('.lr-t').value); if (t.length !== B[0].length) throw new Error(`The target needs ${B[0].length} numbers, to match the basis.`);
+      return { id, task, B, t };
+    }
+    if (task === 'relation') {
+      const digits = Math.round(Number(inp('.lr-dig').value)); if (!(digits >= 5 && digits <= 400)) throw new Error('Use between 5 and 400 digits.');
+      const poly = q<HTMLSelectElement>('.lr-rm').value === 'poly';
+      const values = poly ? [area('.lr-vals').value.trim()] : area('.lr-vals').value.split(/\n/).map((s) => s.trim()).filter(Boolean);
+      if (!values.length || (!poly && values.length < 2)) throw new Error(poly ? 'Enter the number.' : 'Enter at least two numbers, one per line.');
+      if (values.length > 30) throw new Error('Up to 30 numbers.');
+      return { id, task, mode: poly ? 'poly' : 'values', values, degree: Math.round(Number(inp('.lr-deg').value)), digits };
+    }
+    const a = bigs(area('.lr-w').value); if (a.length < 2) throw new Error('Enter at least two weights.'); if (a.length > 80) throw new Error('Up to 80 weights.');
+    const sTxt = inp('.lr-s').value.trim(); if (!/^\d+$/.test(sTxt)) throw new Error('The target sum must be a whole number.');
+    return { id, task, a, s: BigInt(sTxt), beta: Number(q<HTMLSelectElement>('.lr-kbeta').value) };
+  }
+  const showErr = (m: string) => { const e = q('.lr-err'); e.textContent = m; e.hidden = !m; };
+  function run() {
+    clearTimeout(timer); showErr('');
+    let job: any; try { job = collect(); } catch (e) { showErr((e as Error).message); q('.lr-out').hidden = true; return; }
+    worker?.terminate(); q('.lr-status').textContent = 'Working…'; q('.lr-stop').hidden = false;
+    worker = new Worker(new URL('../../lib/sci/lattice-reduction.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev) => {
+      const r = ev.data; if (r.id !== jobId) return;
+      q('.lr-stop').hidden = true; q('.lr-status').textContent = '';
+      if (r.error) { showErr(r.error); q('.lr-out').hidden = true; return; }
+      last = r; show(job, r);
+    };
+    worker.onerror = () => { q('.lr-stop').hidden = true; q('.lr-status').textContent = ''; showErr('Something went wrong inside the calculation.'); };
+    worker.postMessage(job);
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 450); };
+
+  const fmt = (x: number) => (Number.isFinite(x) ? sig(x, 5) : '—');
+  const len = (v: bigint[]) => Math.sqrt(v.reduce((s, c) => s + Number(c) * Number(c), 0));
+  const vec = (v: bigint[]) => '(' + v.join(', ') + ')';
+  function facts(list: [string, string][]) { q('.lr-facts').replaceChildren(...list.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; })); }
+  function table(head: string[], rows: string[][], wide = false) {
+    const t = q<HTMLTableElement>('.lr-tab'); t.replaceChildren();
+    const h = t.insertRow(); for (const x of head) { const th = document.createElement('th'); th.textContent = x; h.append(th); }
+    for (const r of rows) { const tr = t.insertRow(); r.forEach((x, i) => { const c = tr.insertCell(); c.textContent = x; if (wide && i === r.length - 1) c.className = 'w'; }); }
+  }
+  function drawFig(c: Chart | null, alt: string) {
+    const cv = q<HTMLCanvasElement>('.lr-fig'); cv.hidden = !c; lastChart = c;
+    if (!c) { lastFig = null; return; }
+    const W = Math.max(300, Math.min(760, Math.round(root.clientWidth - 34)));
+    lastFig = chartFigure({ ...c, w: W, h: Math.round((W * c.h!) / c.w!) }, alt); paint(cv, lastFig);
+  }
+  const profile = (qs: { gsNorms: number[] }[], names: string[]): Chart => ({
+    w: 720, h: 400, xLabel: 'position i', yLabel: 'log2 |b*_i|', legend: 'below',
+    series: qs.map((qq, k) => ({ name: names[k], x: qq.gsNorms.map((_, i) => i + 1), y: qq.gsNorms.map((v) => Math.log2(v)), mode: 'both' as const, marker: 'circle' as const, size: 3, color: OKABE_ITO[[1, 0, 2][k] ?? k] })),
+  });
+  function plane(orig: bigint[][], red: bigint[][]): Chart {
+    const R = Math.max(...red.map(len)) || 1, ext = R * 3.2;
+    const [a, b] = red, pts: [number, number][] = [];
+    // lattice points as combinations of the reduced basis (same lattice as the original)
+    const det = Number(a[0] * b[1] - a[1] * b[0]) || 1;
+    const lim = Math.ceil(ext * Math.max(len(a), len(b)) / Math.abs(det)) + 2;
+    for (let i = -Math.min(lim, 40); i <= Math.min(lim, 40); i++) for (let j = -Math.min(lim, 40); j <= Math.min(lim, 40); j++) { const x = i * Number(a[0]) + j * Number(b[0]), y = i * Number(a[1]) + j * Number(b[1]); if (Math.abs(x) <= ext && Math.abs(y) <= ext) pts.push([x, y]); }
+    const series: Chart['series'] = [{ name: 'lattice points', x: pts.map((p) => p[0]), y: pts.map((p) => p[1]), mode: 'points', marker: 'circle', size: 2.5, color: '#888888' }];
+    orig.forEach((v, k) => series.push({ name: `original b${k + 1}`, x: [0, Number(v[0])], y: [0, Number(v[1])], mode: 'line', color: OKABE_ITO[1], width: 1.6, dash: [5, 4] }));
+    red.forEach((v, k) => series.push({ name: `reduced b${k + 1}`, x: [0, Number(v[0])], y: [0, Number(v[1])], mode: 'line', color: OKABE_ITO[0], width: 2.6 }));
+    return { w: 720, h: 560, xLabel: 'x', yLabel: 'y', legend: 'below', series, xMin: -ext, xMax: ext, yMin: -ext, yMax: ext };
+  }
+  const maxLine = (v: bigint[]) => vec(v);
+  function matrixRows(b: bigint[][]) { return b.map((r, i) => [`b${i + 1}`, ...r.map(String), fmt(len(r))]); }
+  const mhead = (m: number) => ['', ...Array.from({ length: m }, (_, i) => String(i + 1)), 'length'];
+
+  function show(job: any, r: any) {
+    q('.lr-out').hidden = false; const how = q('.lr-how'); how.replaceChildren();
+    const para = (t: string) => { const p = document.createElement('p'); p.textContent = t; how.append(p); };
+    let big = '', meaning = '', csvRows: (string | number)[][] = [], textLines: string[] = [];
+    if (job.task === 'reduce') {
+      const b: bigint[][] = r.basis, Q = r.quality, Q0 = r.before, n = b.length;
+      big = `Shortest basis vector: length ${fmt(Q.first)} (it was ${fmt(Q0.first)} before)`;
+      meaning = `${job.method === 'bkz' ? `BKZ with block size ${job.beta}` : 'LLL'} gave a new basis of the same lattice. The rows below are the reduced basis, shortest first (usually).`;
+      const f: [string, string][] = [['Dimension', `${n} vectors of ${b[0].length} numbers`], ['|b1| now', fmt(Q.first)], ['|b1| before', fmt(Q0.first)], ['Hermite factor |b1| / vol^(1/n)', fmt(Q.hermite)], ['Root Hermite factor', fmt(Q.rootHermite)], ['Orthogonality defect', fmt(Q.defect)], ['LLL swaps', String(r.swaps)], ['Time', `${r.ms < 1000 ? Math.round(r.ms) + ' ms' : (r.ms / 1000).toFixed(1) + ' s'}`]];
+      if (r.bkz) f.push(['BKZ tours', `${r.bkz.tours}${r.bkz.converged ? ' (settled)' : ' (stopped at 8)'}`], ['BKZ insertions', String(r.bkz.insertions)]);
+      if (job.method === 'bkz') f.push(['|b1| after LLL only', fmt(r.lll.first)]);
+      facts(f);
+      table(mhead(b[0].length), matrixRows(b));
+      if (n === 2 && b[0].length === 2) drawFig(plane(job.B, b), 'The lattice points with the original basis (dashed) and the reduced basis (solid).');
+      else drawFig(profile(job.method === 'bkz' ? [Q0, r.lll, Q] : [Q0, Q], job.method === 'bkz' ? ['input', 'LLL', `BKZ-${job.beta}`] : ['input', 'LLL']), 'Gram-Schmidt log lengths before and after reduction.');
+      q('.lr-figtxt').textContent = n === 2 && b[0].length === 2 ? 'Dashed orange: the basis you gave. Solid blue: the reduced basis. Grey dots: the lattice, which is the same for both.' : 'The Gram-Schmidt profile: log2 of the length of each orthogonalised vector b*_i. A good basis has a flat, gently sloping profile; a bad one falls steeply. The area under the line (the volume) never changes.';
+      para(`LLL (Lenstra, Lenstra, Lovász 1982) keeps two conditions: size reduction (every |μ_ij| ≤ ½) and the Lovász condition |b*_i + μ_i,i−1 b*_i−1|² ≥ δ|b*_i−1|² with δ = ${job.delta[0]}/${job.delta[1]}. Whenever the second fails, neighbouring vectors are swapped. All arithmetic uses exact whole numbers (Cohen's integral algorithm), so there is no rounding error whatever the size of the entries.`);
+      if (job.method === 'bkz') para(`BKZ (Schnorr and Euchner 1994) looks at each window of ${job.beta} consecutive vectors, finds the shortest vector of the lattice they span projected away from the earlier vectors (by enumeration), inserts it, and runs LLL again, tour after tour until nothing improves.`);
+      para(`The determinant is unchanged: log2 of the volume is ${fmt(Q.log2Vol)}. The lattice's first minimum λ1 is at most about √n · vol^(1/n) (Minkowski), here ${fmt(Math.sqrt(n) * 2 ** (Q.log2Vol / n))}. LLL guarantees |b1| ≤ (1/(δ − ¼))^((n−1)/2) λ1, in practice far better.`);
+      const U = r.U as bigint[][]; if (U?.length) { how.append(Object.assign(document.createElement('p'), { textContent: 'Transformation U with (reduced LLL basis) = U × (your basis):' })); const pre = document.createElement('pre'); pre.style.cssText = 'overflow:auto;font-size:12px;margin:4px 0'; pre.textContent = U.map((row) => row.join(' ')).join('\n'); how.append(pre); }
+      csvRows = [['row', ...b[0].map((_, i) => `c${i + 1}`), 'length'], ...b.map((r2, i) => [i + 1, ...r2.map(String), len(r2)])];
+      textLines = [big, ...b.map((r2) => vec(r2))];
+    } else if (job.task === 'svp') {
+      const v: bigint[] = r.vector, Q = r.quality;
+      big = `Shortest vector ${maxLine(v)}, length ${fmt(len(v))}`;
+      meaning = `The exact shortest nonzero vector in the lattice (squared length ${r.norm2}). ${r.complete ? 'The search was complete.' : 'The search hit its limit, so this may not be the shortest.'} Its length is ${fmt(len(v) / 2 ** (Q.log2Vol / job.B.length))} times vol^(1/n); the Gaussian heuristic predicts about ${fmt(Math.sqrt(job.B.length / (2 * Math.PI * Math.E)))}.`;
+      facts([['Squared length', String(r.norm2)], ['Length', fmt(len(v))], ['First vector of LLL basis', fmt(Q.first)], ['Search nodes', String(r.nodes)], ['Time', `${Math.round(r.ms)} ms`]]);
+      table(mhead(job.B[0].length), matrixRows(r.basis)); drawFig(profile([Q], ['LLL basis']), 'Gram-Schmidt profile.'); q('.lr-figtxt').textContent = 'Gram-Schmidt profile of the LLL basis the search started from.';
+      para('After LLL the basis is nearly orthogonal, so the shortest vector has small coefficients. Schnorr-Euchner enumeration walks the tree of coefficient choices from the last Gram-Schmidt coordinate to the first, cutting every branch whose partial length already exceeds the best vector found. The answer is checked with exact whole-number arithmetic.');
+      csvRows = [['coordinate', 'value'], ...v.map((c, i) => [i + 1, String(c)])]; textLines = [big];
+    } else if (job.task === 'cvp') {
+      const e = r.exact, ba = r.babai, ro = r.rounding;
+      big = `Closest lattice point ${maxLine(e.vector)}, distance ${fmt(Math.sqrt(Number(e.dist2)))}`;
+      meaning = `Babai's nearest plane gives distance ${fmt(Math.sqrt(Number(ba.dist2)))}; simple rounding gives ${fmt(Math.sqrt(Number(ro.dist2)))}; the exact search ${e.complete ? 'confirms' : 'could not finish, so it may not be'} the best.`;
+      facts([['Exact: distance', fmt(Math.sqrt(Number(e.dist2)))], ['Babai nearest plane: distance', fmt(Math.sqrt(Number(ba.dist2)))], ['Babai rounding: distance', fmt(Math.sqrt(Number(ro.dist2)))], ['Search nodes', String(e.nodes)]]);
+      table(['method', 'lattice point', 'error vector', 'distance²'], [['exact', vec(e.vector), vec(e.error), String(e.dist2)], ['nearest plane', vec(ba.vector), vec(ba.error), String(ba.dist2)], ['rounding', vec(ro.vector), vec(ro.error), String(ro.dist2)]], true);
+      drawFig(null, ''); q('.lr-figtxt').textContent = '';
+      para('Babai\'s nearest plane algorithm (1986) goes through the Gram-Schmidt vectors from last to first and subtracts the nearest whole multiple of each basis vector, so the leftover error has every Gram-Schmidt coordinate within half a step. On a reduced basis it is within 2^(n/2) of the best distance. The exact answer comes from enumeration around the target.');
+      csvRows = [['method', 'point', 'error', 'distance2'], ['exact', vec(e.vector), vec(e.error), String(e.dist2)], ['nearest plane', vec(ba.vector), vec(ba.error), String(ba.dist2)], ['rounding', vec(ro.vector), vec(ro.error), String(ro.dist2)]]; textLines = [big, meaning];
+    } else if (job.task === 'relation') {
+      const rel = r.rel, m: bigint[] = rel.coefficients, poly = job.mode === 'poly';
+      big = rel.found ? (poly ? `Minimal polynomial: ${rel.text}` : `Relation found: ${rel.text}`) : 'No short relation found at this many digits';
+      meaning = rel.found ? `Coefficients ${vec(m)}; the leftover is ${rel.residual === 0 ? 'zero' : rel.residual.toExponential(1)}, which is just rounding noise at ${job.digits} digits.` : `The best candidate is ${vec(m)} but its leftover ${rel.residual.toExponential(1)} is too large, or the coefficients are as big as chance would give. Try more digits, a higher degree, or check the numbers.`;
+      facts([['Digits used', String(job.digits)], ['Coefficient size |m|', fmt(rel.norm)], ['Leftover |Σ m·x|', rel.residual === 0 ? '0' : rel.residual.toExponential(2)], ['Verdict', rel.found ? 'a real relation' : 'nothing convincing'], ['Time', `${Math.round(r.ms)} ms`]]);
+      table(['k', 'coefficient'], m.map((c, i) => [poly ? `x^${i}` : `x${i + 1}`, String(c)]));
+      drawFig(null, ''); q('.lr-figtxt').textContent = '';
+      para(`Scale each number to a whole number x_i = round(10^${job.digits} · value). Put them in the lattice with basis rows (e_i, x_i). A combination m with Σ m_i x_i ≈ 0 has a tiny last coordinate and small coordinates elsewhere, so it is a very short vector, and LLL finds it (Lagarias and Odlyzko 1985; the same idea as PSLQ).`);
+      para(`Rule of thumb: with ${job.digits} digits and ${poly ? job.degree + 1 : job.values.length} unknowns, a random lattice has shortest vectors of size about 10^${(job.digits / (poly ? job.degree + 1 : job.values.length)).toFixed(1)}. A relation with far smaller coefficients is not an accident.`);
+      csvRows = [['k', 'coefficient'], ...m.map((c, i) => [i, String(c)])]; textLines = [big, meaning];
+    } else {
+      const k = r.knap;
+      big = k.solution ? `Subset found: ${k.solution.map((v: number, i: number) => (v ? i + 1 : 0)).filter(Boolean).length} of ${job.a.length} weights add up to the target` : 'No subset found by this lattice';
+      meaning = k.solution ? `Weights ${k.solution.map((v: number, i: number) => (v ? i + 1 : 0)).filter(Boolean).join(', ')} (numbered from 1) sum to ${k.sum}, which is the target ${job.s}.` : `The reduced lattice has no ±1 vector with last coordinate 0. Density ${fmt(k.density)}: above about 0.94 the method usually fails (many subsets share a sum); below it, try BKZ. There may still be a subset, or none.`;
+      facts([['Weights', String(job.a.length)], ['Density n / log2(max weight)', fmt(k.density)], ['Lattice dimension', String(k.basisSize)], ['Check: sum of chosen', String(k.sum)], ['Target', String(job.s)], ['Time', `${Math.round(r.ms)} ms`]]);
+      table(['#', 'weight', 'chosen'], job.a.map((w: bigint, i: number) => [String(i + 1), String(w), k.solution ? (k.solution[i] ? 'yes' : '') : '?']));
+      drawFig(null, ''); q('.lr-figtxt').textContent = '';
+      para('Coster, LaMacchia, Odlyzko and Schnorr (1991): the lattice has rows (2·e_i, N·a_i) and a last row (1, …, 1, N·s). If x_i ∈ {0,1} is the answer, then Σ x_i·row_i − last row = (2x_1 − 1, …, 2x_n − 1, 0): a vector with entries ±1 and a zero last coordinate, which is very short. LLL (or BKZ) puts it among the first rows.');
+      csvRows = [['index', 'weight', 'chosen'], ...job.a.map((w: bigint, i: number) => [i + 1, String(w), k.solution ? k.solution[i] : ''])]; textLines = [big, meaning];
+    }
+    q('.lr-big').textContent = big; q('.lr-meaning').textContent = meaning; lastText = textLines.join('\n'); lastCsv = csvRows; q('.lr-svg').hidden = !lastChart;
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('.lr-tasks button').forEach((b) => b.addEventListener('click', () => setTask(b.dataset.t as Task)));
+  q('.lr-pre').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v !== 'own') loadPreset(Number(v)); });
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.closest('.lr-pre,.lr-tasks')) return; q<HTMLSelectElement>('.lr-pre').value = 'own'; if (t.closest('.lr-m')) betaUi(); if (t.closest('.lr-rm')) relUi(); later(); });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.closest('.lr-m')) betaUi(); if (t.closest('.lr-rm')) relUi(); });
+  q('.lr-run').addEventListener('click', run);
+  q('.lr-stop').addEventListener('click', () => { worker?.terminate(); worker = null; jobId++; q('.lr-stop').hidden = true; q('.lr-status').textContent = 'Stopped.'; });
+  q('.lr-gen').addEventListener('click', () => { knapGen(); q<HTMLSelectElement>('.lr-pre').value = 'own'; run(); });
+  q('.lr-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(lastText); q('.lr-status').textContent = 'Copied.'; } catch { q('.lr-status').textContent = 'Copy was blocked by the browser.'; } });
+  q('.lr-csv').addEventListener('click', () => save(new Blob([csv(lastCsv)], { type: 'text/csv' }), `lattice-${task}.csv`, 'text/csv'));
+  q('.lr-svg').addEventListener('click', () => { if (!lastChart) return; const S = svgPainter(lastChart.w, lastChart.h); drawChart(S, { ...lastChart, bg: '#ffffff' }); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'lattice-figure.svg', 'image/svg+xml'); });
+  document.addEventListener('fibub:theme', () => { if (lastFig) paint(q<HTMLCanvasElement>('.lr-fig'), lastFig); });
+  wireDownloads(q('.dl'), () => ({ title: 'Lattice reduction', subtitle: q('.lr-big').textContent ?? '', file: 'lattice-reduction', sections: [{ title: 'Result', text: [q('.lr-meaning').textContent ?? ''], facts: [...q('.lr-facts').querySelectorAll('div')].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!] as [string, string]), table: { head: [...q('.lr-tab').querySelectorAll('th')].map((t) => t.textContent ?? ''), rows: [...q('.lr-tab').querySelectorAll('tr')].slice(1).map((tr) => [...tr.querySelectorAll('td')].map((t) => t.textContent ?? '')) }, figure: lastFig ?? undefined }] }));
+  setTask('reduce');
+</script>
