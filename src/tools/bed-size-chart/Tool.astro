@@ -1,0 +1,164 @@
+---
+// #T2238 Bed size chart
+import { REGIONS } from '../../lib/everyday/bed-size-chart';
+const us = REGIONS[0];
+---
+<div class="tool-ui bsc">
+  <section class="panel">
+    <h3>Pick a bed</h3>
+    <div class="bsc-grid">
+      <label>Country or region
+        <select data-k="region">{REGIONS.map((r) => <option value={r.id}>{r.name}</option>)}</select>
+      </label>
+      <label>Bed size
+        <select data-k="bed">{us.beds.map((b) => <option value={b.id} selected={b.id === 'queen'}>{b.name}</option>)}</select>
+      </label>
+    </div>
+  </section>
+  <section class="panel bsc-res" aria-live="polite">
+    <p class="bsc-big"></p>
+    <p class="bsc-sub"></p>
+    <h4>The nearest bed in other countries</h4>
+    <ul class="bsc-near"></ul>
+  </section>
+  <section class="panel">
+    <h3>Sheets and duvet</h3>
+    <p class="bsc-note">Measures in <b class="bsc-u">inches</b>, the unit beds are sold in for this region.</p>
+    <div class="bsc-grid">
+      <label>Mattress depth (thickness) <input data-k="depth" inputmode="decimal" value="10" /></label>
+      <label>Topper on top <input data-k="topper" inputmode="decimal" value="0" /></label>
+      <label>Flat sheet tucked under, each side <input data-k="tuck" inputmode="decimal" value="4" /></label>
+      <label>Duvet hangs over, each side <input data-k="hang" inputmode="decimal" value="15" /></label>
+    </div>
+    <div class="bsc-sheets" aria-live="polite">
+      <p class="bsc-pocket"></p>
+      <p class="bsc-flat"></p>
+      <p class="bsc-duvet"></p>
+    </div>
+  </section>
+  <section class="panel">
+    <h3 class="bsc-th">Bed sizes in this region</h3>
+    <div class="bsc-wrap"><table class="bsc-tbl"><thead><tr><th>Bed</th><th>Inches</th><th>Centimetres</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <div class="bsc-btns"><button type="button" class="bsc-copy">Copy result</button> <button type="button" class="bsc-csv">Download all sizes (CSV)</button></div>
+  <p class="bsc-fine">Mattress sizes are the usual sizes sold in each region (Wikipedia "Bed size"; the Wakefit guide for India; UK duvets from the Mattressman bedding guide; all opened 2026-12-08). Makers differ by a centimetre or two, and European widths come in many steps, so measure your own mattress and check the label before you buy. Pocket bands (standard up to 12 in, deep 13 to 17 in, extra deep 18 in or more) follow one maker's guide. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .bsc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bsc .panel { padding: 16px; }
+  .bsc h3 { font-size: 16px; margin: 0 0 10px; }
+  .bsc h4 { font-size: 15px; margin: 12px 0 4px; }
+  .bsc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .bsc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bsc input, .bsc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bsc input:focus, .bsc select:focus { border-color: var(--accent); outline: none; }
+  .bsc p { margin: 4px 0; overflow-wrap: anywhere; }
+  .bsc-big { font-size: 24px; font-weight: 700; }
+  .bsc-near { margin: 0; padding-left: 20px; font-size: 15px; }
+  .bsc-near li { margin: 2px 0; }
+  .bsc-note, .bsc-fine { color: var(--muted); font-size: 13px; }
+  .bsc-sheets { margin-top: 10px; }
+  .bsc-wrap { overflow-x: auto; }
+  .bsc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bsc-tbl th, .bsc-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .bsc-tbl tr.now td { font-weight: 700; color: var(--accent); }
+  .bsc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { REGIONS, region, bed, bedCm, nearest, pocketBand, sheets, fromCm, CM_PER_IN } from '../../lib/everyday/bed-size-chart';
+  import type { Unit } from '../../lib/everyday/bed-size-chart';
+  const root = document.querySelector('.bsc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const r1 = (v: number) => String(Math.round(v * 10) / 10);
+  const r0 = (v: number) => String(Math.round(v));
+  const both = (w: number, l: number, u: Unit) => {
+    const ci = (v: number) => (u === 'in' ? v : v / CM_PER_IN), cc = (v: number) => (u === 'cm' ? v : v * CM_PER_IN);
+    return u === 'in' ? `${r1(w)} × ${r1(l)} in (${r0(cc(w))} × ${r0(cc(l))} cm)` : `${r0(w)} × ${r0(l)} cm (${r1(ci(w))} × ${r1(ci(l))} in)`;
+  };
+  const one = (v: number, u: Unit) => (u === 'in' ? `${r1(v)} in (${r0(v * CM_PER_IN)} cm)` : `${r0(v)} cm (${r1(v / CM_PER_IN)} in)`);
+  const DEF = { in: { depth: 10, topper: 0, tuck: 4, hang: 15 }, cm: { depth: 25, topper: 0, tuck: 10, hang: 35 } };
+  let unit: Unit = 'in';
+  let last = '';
+  const fillBeds = () => {
+    const r = region(el('region').value);
+    const keep = el('bed').value;
+    el('bed').innerHTML = '';
+    for (const b of r.beds) { const o = document.createElement('option'); o.value = b.id; o.textContent = b.name; el('bed').appendChild(o); }
+    const names = r.beds.map((b) => b.id);
+    el('bed').value = names.includes(keep) ? keep : (names.includes('queen') ? 'queen' : names.includes('double') ? 'double' : names[0]);
+    if (r.unit !== unit) {
+      unit = r.unit;
+      for (const [k, v] of Object.entries(DEF[unit])) el(k).value = String(v);
+    }
+  };
+  const run = () => {
+    const rid = el('region').value, r = region(rid), b = bed(rid, el('bed').value), u = r.unit;
+    q('bsc-big').textContent = `${b.name}: ${both(b.w, b.l, u)}`;
+    const c = bedCm(rid, b);
+    const area = (c.w * c.l) / 10000;
+    q('bsc-sub').textContent = `${r.name}, width × length. That is ${area.toFixed(2)} m² (${(area * 10.7639).toFixed(1)} sq ft) of mattress, or ${r1(c.w / 2 / CM_PER_IN)} in (${r0(c.w / 2)} cm) of width each for two sleepers.`;
+    const ul = q('bsc-near'); ul.innerHTML = '';
+    const nearTxt: string[] = [];
+    for (const o of REGIONS) {
+      if (o.id === rid) continue;
+      const n = nearest(rid, b, o.id);
+      const diff = (d: number, word: [string, string]) => (Math.abs(d) < 1.5 ? '' : `${r0(Math.abs(d))} cm ${d > 0 ? word[0] : word[1]}`);
+      const parts = [diff(n.dw, ['wider', 'narrower']), diff(n.dl, ['longer', 'shorter'])].filter(Boolean);
+      const t = `${o.name}: ${n.bed.name}, ${both(n.bed.w, n.bed.l, o.unit)}, ${parts.length ? parts.join(' and ') : 'about the same'}`;
+      const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); nearTxt.push(t);
+    }
+    // sheets
+    const v = (k: string) => (el(k).value.trim() === '' ? NaN : Number(el(k).value));
+    const unitWord = u === 'in' ? 'inches' : 'centimetres';
+    q('bsc-u').textContent = unitWord;
+    let sheetTxt = '';
+    const bad = ['depth', 'topper', 'tuck', 'hang'].find((k) => !Number.isFinite(v(k)) || v(k) < 0 || (k === 'depth' && v(k) === 0));
+    const maxDepth = u === 'in' ? 30 : 75;
+    if (bad) {
+      q('bsc-pocket').textContent = bad === 'depth' ? 'Mattress depth: type a number more than 0.' : 'Topper, tuck and hang: type a number (0 or more).';
+      q('bsc-flat').textContent = ''; q('bsc-duvet').textContent = '';
+    } else if (v('depth') + v('topper') > maxDepth) {
+      q('bsc-pocket').textContent = `Mattress and topper together are over ${maxDepth} ${u}: check the numbers (they are in ${unitWord}).`;
+      q('bsc-flat').textContent = ''; q('bsc-duvet').textContent = '';
+    } else {
+      const s = sheets({ w: b.w, l: b.l, depth: v('depth'), topper: v('topper'), tuck: v('tuck'), hang: v('hang') });
+      const band = pocketBand(u === 'in' ? s.thick : s.thick / CM_PER_IN);
+      q('bsc-pocket').textContent = `Fitted sheet: ${b.w}×${b.l} ${u} with a pocket of at least ${one(s.pocket, u)}, a ${band} pocket sheet.`;
+      q('bsc-flat').textContent = `Flat sheet: at least ${both(s.flatW, s.flatL, u)} to hang down and tuck under on every side.`;
+      q('bsc-duvet').textContent = b.duvet
+        ? `Duvet: a ${b.name} duvet is usually ${both(b.duvet[0], b.duvet[1], u)}; your hang asks for about ${one(s.duvetW, u)} wide.`
+        : `Duvet or comforter: about ${one(s.duvetW, u)} wide to hang ${one(v('hang'), u)} each side. Shop sizes for a ${b.name} differ by maker, so compare with the label.`;
+      sheetTxt = [q('bsc-pocket').textContent, q('bsc-flat').textContent, q('bsc-duvet').textContent].join(' ');
+    }
+    // table
+    q('bsc-th').textContent = `Bed sizes: ${r.name}`;
+    const tb = root.querySelector('.bsc-tbl tbody') as HTMLElement; tb.innerHTML = '';
+    for (const x of r.beds) {
+      const xc = bedCm(rid, x);
+      const tr = document.createElement('tr'); if (x.id === b.id) tr.className = 'now';
+      for (const t of [x.name, `${r1(xc.w / CM_PER_IN)} × ${r1(xc.l / CM_PER_IN)}`, `${r0(xc.w)} × ${r0(xc.l)}`]) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
+      tb.appendChild(tr);
+    }
+    last = `${b.name} bed (${r.name}): ${both(b.w, b.l, u)}. ${sheetTxt} Nearest elsewhere: ${nearTxt.join('; ')}.`;
+  };
+  el('region').addEventListener('change', () => { fillBeds(); run(); });
+  root.addEventListener('input', run);
+  el('bed').addEventListener('change', run);
+  const copyBtn = q('bsc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  q('bsc-csv').addEventListener('click', () => {
+    const rows = [['Region', 'Bed', 'Width (in)', 'Length (in)', 'Width (cm)', 'Length (cm)']];
+    for (const r of REGIONS) for (const x of r.beds) { const c = bedCm(r.id, x); rows.push([r.name, x.name, r1(fromCm(c.w, 'in')), r1(fromCm(c.l, 'in')), r0(c.w), r0(c.l)]); }
+    const csv = rows.map((row) => row.map((c) => `"${c}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'bed-sizes.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  run();
+</script>

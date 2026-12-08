@@ -12,7 +12,7 @@ order: 4283
 icon: wave
 works: offline
 updated: 2026-12-08
-related: [water-heater-size-calculator, rainwater-harvesting, water-softener-size, electricity-cost]
+related: [water-heater-size-calculator, rainwater-harvesting, water-softener-size, electricity-cost, shower-cost-calculator]
 sources:
   - "Average: US EPA WaterSense, How We Use Water (epa.gov/watersense/how-we-use-water, opened and checked 2026-12-08): the average American family uses more than 300 gallons a day at home, about 70 percent indoors. The page did not give per-person or per-fixture figures. Check the official source."
   - "The per-use defaults (showerhead 2.1 gallons a minute, toilet 1.6 gallons a flush, tap 1.5 gallons a minute, 25 gallons a laundry load, 6 gallons a dishwasher load, 0.623 gallons per sq ft per inch of garden water) are typical values chosen by fibub, not re-opened from an official page; they are editable and your own meter and fixtures are better. US federal fixture maximums and WaterSense labels (for example 2.0 gpm showerheads, 1.28 gpf toilets) were NOT re-checked."
