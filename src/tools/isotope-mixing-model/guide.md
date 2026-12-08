@@ -19,7 +19,7 @@ sources:
   - "Mixing equations and the mixing-polygon check: Phillips and Gregg (2003), Oecologia 136, 261 and Phillips et al. (2014), Can. J. Zool. 92, 823. Bayesian mixing models: Parnell et al. (2010), PLoS ONE 5, e9672 (SIAR); Stock et al. (2018), PeerJ 6, e5096 (MixSIAR). Feasible-solution search: Phillips and Gregg (2003, IsoSource). Checked against scipy fsolve and a 1 % simplex grid in numpy. Example data are made up."
 flow:
   - { icon: table, label: "Paste values" }
-  - { icon: sliders, label: "Fractionation" }
+  - { icon: sliders, label: "Correct" }
   - { icon: chart, label: "Biplot" }
   - { icon: check, label: "Read shares" }
 ---
