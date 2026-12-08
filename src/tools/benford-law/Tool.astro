@@ -1,0 +1,181 @@
+---
+// #T1607 Benford's law: first-digit and second-digit frequencies, conformity tests and scale invariance.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax bl">
+  <div class="ax-card">
+    <div class="ax-row bl-top">
+      <label class="bl-w">Numbers to test <select class="bl-ex" aria-label="Numbers to test"></select></label>
+      <label class="bl-n">How many <input class="bl-count" inputmode="numeric" aria-label="How many numbers" /></label>
+    </div>
+    <p class="ax-help bl-why"></p>
+    <div class="bl-paste" hidden>
+      <label>Paste numbers (any separator: spaces, commas, new lines)<textarea class="bl-text" rows="5" spellcheck="false" placeholder="e.g. a column of populations, invoice totals, file sizes"></textarea></label>
+      <p class="ax-help">Everything stays in this page; nothing is sent anywhere. Zeros and words are skipped, signs are ignored.</p>
+    </div>
+    <p class="ax-err bl-err" hidden></p>
+    <div class="ax-row bl-opts">
+      <div class="ax-seg bl-pos" role="group" aria-label="Which digit"><button type="button" data-p="1" aria-pressed="true">First digit</button><button type="button" data-p="2" aria-pressed="false">Second digit</button><button type="button" data-p="12" aria-pressed="false">First two digits</button></div>
+    </div>
+    <canvas class="bl-cv" role="img" aria-label="Digit frequencies compared with Benford's law" width="640" height="340"></canvas>
+    <p class="bl-read" aria-live="polite">Tap a bar to read it.</p>
+    <div class="ax-legend"><span><i style="background:var(--accent)"></i>your numbers</span><span><i style="background:var(--accent2, #c26a00)"></i>Benford's law</span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Does it fit?</h2>
+    <p class="bl-verdict"></p>
+    <dl class="ax-facts bl-facts"></dl>
+    <p class="ax-help bl-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Change the units: multiply every number by k</h2>
+    <p class="ax-help">If a law of nature's numbers depends on the unit, it is a poor law. Benford data keep the same digit shape whatever k is, because multiplying only slides log10 along. Drag the slider or press Play, then compare with a capped data set such as heights.</p>
+    <div class="ax-row"><label class="bl-sl">k = <b class="bl-kv">1</b> <input type="range" class="bl-k" min="0" max="1" step="0.005" value="0" aria-label="Multiplier on a log scale" /></label>
+      <button type="button" class="btn secondary small bl-play">Play</button><button type="button" class="btn secondary small bl-k1">Reset k</button></div>
+    <h3 class="bl-h3">Why it works: the fractional part of log10</h3>
+    <p class="ax-help">The first digits are decided by the part of log10(x) after the point. If these land evenly over 0 to 1 (flat bars below, the dashed line is perfectly even), you get Benford's law: the interval for digit 1 takes 30% of the way, digit 9 only 4.6%.</p>
+    <canvas class="bl-fv" role="img" aria-label="Histogram of the fractional part of log10" width="640" height="200"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bl-png">PNG</button><button type="button" class="btn secondary bl-csv">CSV</button><button type="button" class="btn secondary bl-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .bl-top { align-items: end; margin-top: 4px; }
+  .bl-w { flex: 1 1 260px; max-width: 460px; }
+  .bl-n { width: 130px; }
+  .bl-opts { margin-top: 10px; }
+  .bl-cv, .bl-fv { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: crosshair; touch-action: pan-y; }
+  .bl-read { margin: 8px 0 0; font-size: 14px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .bl-verdict { margin: 0 0 12px; font-size: 15px; }
+  .bl-sl { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; }
+  .bl-sl input { width: 200px; max-width: 50vw; accent-color: var(--accent); }
+  .bl-h3 { font-size: 16px; margin: 16px 0 0; }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/benford-law';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.bl') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.bl-cv'), fv = $<HTMLCanvasElement>('.bl-fv'), exSel = $<HTMLSelectElement>('.bl-ex'), cBox = $<HTMLInputElement>('.bl-count'), kS = $<HTMLInputElement>('.bl-k');
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  const pc = (v: number, d = 1) => (100 * v).toFixed(d) + '%';
+
+  type Src = { id: string; name: string; n: number; gen: (n: number) => Float64Array; why: string; broken?: boolean; fixedN?: boolean; paste?: boolean };
+  const SRC: Src[] = [
+    { id: 'pow2', name: 'Powers of 2: 2, 4, 8, … 2ⁿ', n: 1000, gen: (n) => B.seq.powers(2, n), why: 'Doubling is steady growth on the log scale: log10(2ⁿ) = n × 0.30103 never repeats, so its fractional part spreads evenly. The fit is excellent.' },
+    { id: 'fib', name: 'Fibonacci numbers', n: 1000, gen: (n) => B.seq.fibonacci(n), why: 'The Fibonacci numbers grow like φⁿ, a steady multiplication, so they follow the law closely.' },
+    { id: 'fact', name: 'Factorials: 1!, 2!, … n!', n: 1000, gen: (n) => B.seq.factorial(n), why: 'n! grows faster than any power but its logarithm climbs smoothly, so the digits are Benford-like (1000! has 2568 digits).' },
+    { id: 'const', name: 'Constants of nature (39 values, SI units)', n: B.CONSTANTS.length, fixedN: true, gen: () => Float64Array.from(B.CONSTANTS.map((c) => Math.log10(c[1]))), why: 'Physical constants span about 80 powers of ten (from the Planck time to the Avogadro number). With only 39 values the bars are noisy, but chi-square accepts them; drag k to change the units and the shape stays.' },
+    { id: 'logu', name: 'Random numbers spread evenly on a log scale', n: 5000, gen: (n) => B.seq.logUniform(n, 5, 7), why: 'This is Benford’s law by construction: the logarithm is uniform over 5 whole decades.' },
+    { id: 'growth', name: 'Compound growth: products of random factors', n: 3000, gen: (n) => B.seq.growth(n, 3), why: 'Multiplying many random factors makes log10 a sum of many random terms, which spreads out wide, a common reason real data (populations, stock values, river lengths) follow Benford’s law.' },
+    { id: 'primes', name: 'Primes below 1,000,000', n: 1000000, fixedN: true, gen: (n) => B.seq.primes(n), why: 'Primes thin out like 1/ln x, which is not a steady log-scale spread. Up to 10⁶ the digits are not Benford: far fewer 1s than the law says.', broken: true },
+    { id: 'squares', name: 'Square numbers: 1, 4, 9, … n²', n: 1000, gen: (n) => B.seq.squares(n), why: 'Powers of the counting numbers grow polynomially, not exponentially: the first digit is still not Benford and depends on where you stop.', broken: true },
+    { id: 'heights', name: 'Broken: adult heights in cm (average 170, spread 10)', n: 1000, gen: (n) => B.seq.normal(n, 170, 10, 5), why: 'All the numbers sit inside one decade (and nearly all start with 1). Data with a fixed range, capped or bounded, never spread over several powers of ten, so Benford’s law does not apply.', broken: true },
+    { id: 'unif', name: 'Broken: uniform random numbers 1 to 999', n: 2000, gen: (n) => B.seq.uniform(n, 1, 999, 9), why: 'Evenly spread numbers have 11% of each first digit, since 100–199 holds as many as 900–999. The log scale is not even. If the top were 1999 instead, 1 would dominate: the answer depends on the cap.', broken: true },
+    { id: 'paste', name: 'Paste your own numbers', n: 0, gen: () => new Float64Array(0), why: 'Try populations of towns, areas of lakes, company revenues, file sizes, street numbers (not Benford) or tax figures. At least about 100 numbers over 3+ powers of ten work best.', paste: true },
+  ];
+  exSel.innerHTML = SRC.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
+
+  let src = SRC[0], base = new Float64Array(0), pos: B.Pos = 1, kLog = 0, fit: B.Fit | null = null, playing = 0, shown = new Float64Array(0), parsed: B.Parsed | null = null;
+  const kVal = () => Math.pow(10, kLog);
+
+  function load(i: number) {
+    src = SRC[i]; $('.bl-why').textContent = src.why; ($('.bl-paste') as HTMLElement).hidden = !src.paste;
+    cBox.disabled = !!src.fixedN || !!src.paste; cBox.value = src.paste ? '' : String(src.n); recompute(true);
+  }
+  function recompute(regen = false) {
+    const err = $('.bl-err') as HTMLElement; err.hidden = true;
+    if (src.paste) { parsed = B.parseNumbers($<HTMLTextAreaElement>('.bl-text').value); base = parsed.logs; if (!parsed.used && $<HTMLTextAreaElement>('.bl-text').value.trim()) { err.hidden = false; err.textContent = 'No usable numbers found yet. Use digits, for example 1250 3.4e5 0.071.'; } }
+    else if (regen) {
+      let n = Math.round(Number(cBox.value.replace(/[, ]/g, '')));
+      if (!Number.isFinite(n) || n < 10) { n = src.n; if (cBox.value) { err.hidden = false; err.textContent = 'Use a whole number of at least 10.'; } }
+      const cap = src.id === 'pow2' || src.id === 'fact' || src.id === 'fib' ? 5000 : 200000; if (n > cap) { n = cap; err.hidden = false; err.textContent = `Capped at ${cap.toLocaleString()} numbers.`; }
+      base = src.gen(src.fixedN ? src.n : n);
+    }
+    shown = kLog === 0 ? base : B.scaled(base, kVal()); fit = B.fit(shown, pos); render();
+  }
+  function render() {
+    if (!fit) return;
+    const v = $('.bl-verdict'), facts = $('.bl-facts'), note = $('.bl-note');
+    const nm = fit.expected.length, which = pos === 1 ? 'first-digit' : pos === 2 ? 'second-digit' : 'first-two-digit';
+    if (!fit.n) { v.textContent = src.paste ? 'Paste some numbers to test them.' : 'No numbers.'; facts.replaceChildren(); note.textContent = ''; draw(); return; }
+    let worst = 0; fit.observed.forEach((o, i) => { if (Math.abs(o - fit!.expected[i]) > Math.abs(fit!.observed[worst] - fit!.expected[worst])) worst = i; });
+    const lab = B.labels(pos), crit = B.CHI_CRIT[fit.df];
+    v.textContent = `${fit.verdict[0].toUpperCase() + fit.verdict.slice(1)} with Benford's law (${which} test, Nigrini's mean-absolute-deviation bands). ${fit.p < 0.05 ? `Chi-square rejects it at 5%` : 'Chi-square does not reject it'} (p = ${fit.p < 0.0001 ? '< 0.0001' : f(fit.p, 3)}).`;
+    v.className = 'bl-verdict';
+    const row = (k: string, val: string, sub = '') => `<div><dt>${k}</dt><dd>${val}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    facts.innerHTML = row('Numbers used', fit.n.toLocaleString(), parsed && src.paste ? `${parsed.skipped} skipped, ${parsed.zeros} zeros` : '') + row('Chi-square', f(fit.chi2, 5), `${fit.df} degrees of freedom${crit ? `, 5% limit ${crit[0]}` : ''}`) + row('p-value', fit.p < 0.0001 ? '< 0.0001' : f(fit.p, 3), 'small = does not fit') +
+      row('MAD', f(fit.mad, 3), 'mean absolute deviation') + row('Largest gap', `digit ${lab[worst]}`, `${pc(fit.observed[worst])} seen, ${pc(fit.expected[worst])} expected`) + row('Powers of ten spanned', f(B.decades(shown), 3), 'Benford needs several');
+    const dec = B.decades(shown);
+    note.textContent = fit.n < 100 ? 'With fewer than about 100 numbers the bars are noisy; trust the chi-square p-value more than the MAD band.' : dec < 2 ? 'These numbers span fewer than 2 powers of ten. Benford’s law needs data that spread over several orders of magnitude; a narrow range like this will not follow it.' : fit.n > 20000 && fit.level !== 'bad' ? 'With very many numbers even tiny, harmless gaps make chi-square reject; the MAD band is the better guide.' : 'Chi-square asks "could this be luck?" and the MAD asks "how big is the gap?". Real data rarely pass both at huge sizes.';
+    draw();
+  }
+
+  // ---------- drawing ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number) { const d = dpr(), w = Math.max(240, Math.min(680, c.parentElement!.clientWidth - 34)), h = Math.round(w * ar); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h }; }
+  const M = { l: 44, r: 10, t: 14, b: 30 };
+  function chart(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (!fit || !fit.n) { ctx.fillStyle = pal.muted; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Nothing to show yet', w / 2, h / 2); return; }
+    const m = fit.expected.length, pw = w - M.l - M.r, ph = h - M.t - M.b, top = Math.max(...fit.observed, ...fit.expected) * 1.12, lab = B.labels(pos);
+    const Y = (v: number) => M.t + (1 - v / top) * ph, bw = pw / m;
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const yt = niceTicks(0, top, 5), ys = yt.length > 1 ? yt[1] - yt[0] : 0.1;
+    for (const t of yt) { ctx.beginPath(); ctx.moveTo(M.l, Y(t)); ctx.lineTo(M.l + pw, Y(t)); ctx.stroke(); ctx.fillText(tickLabel(t * 100, ys * 100) + '%', M.l - 5, Y(t)); }
+    ctx.fillStyle = pal.accent; ctx.globalAlpha = 0.85;
+    for (let i = 0; i < m; i++) { const x = M.l + i * bw, g = m > 20 ? 0.15 : 0.2; ctx.fillRect(x + bw * g, Y(fit.observed[i]), bw * (1 - 2 * g), Math.max(0, M.t + ph - Y(fit.observed[i]))); }
+    ctx.globalAlpha = 1; ctx.strokeStyle = pal.accent2; ctx.fillStyle = pal.accent2; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i < m; i++) { const x = M.l + (i + 0.5) * bw; i ? ctx.lineTo(x, Y(fit.expected[i])) : ctx.moveTo(x, Y(fit.expected[i])); } ctx.stroke();
+    if (m <= 20) for (let i = 0; i < m; i++) { ctx.beginPath(); ctx.arc(M.l + (i + 0.5) * bw, Y(fit.expected[i]), 3.5, 0, 7); ctx.fill(); }
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let i = 0; i < m; i++) if (m <= 20 || i % 10 === 0) ctx.fillText(lab[i], M.l + (i + 0.5) * bw, M.t + ph + 6);
+    if (sel >= 0) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.strokeRect(M.l + sel * bw, M.t, bw, ph); }
+    ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(M.l, M.t + ph); ctx.lineTo(M.l + pw, M.t + ph); ctx.stroke();
+  }
+  function frac(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); if (!shown.length) return;
+    const T = 30, bins = new Array(20).fill(0); for (let i = 0; i < shown.length; i++) { const fr = shown[i] - Math.floor(shown[i]); bins[Math.min(19, Math.floor(fr * 20))]++; }
+    const top = Math.max(...bins, shown.length / 20) * 1.15, pw = w - M.l - M.r, ph = h - T - M.b, bw = pw / 20, Y = (v: number) => T + (1 - v / top) * ph;
+    ctx.fillStyle = pal.accent; ctx.globalAlpha = 0.85; bins.forEach((c, i) => ctx.fillRect(M.l + i * bw + 2, Y(c), bw - 4, T + ph - Y(c))); ctx.globalAlpha = 1;
+    ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(M.l, Y(shown.length / 20)); ctx.lineTo(M.l + pw, Y(shown.length / 20)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) ctx.fillText(String(t), M.l + t * pw, T + ph + 6);
+    // where the first digits sit on this axis: 1 starts at 0, 2 at 0.301, ..., 9 at 0.954
+    ctx.fillStyle = pal.ink; ctx.textBaseline = 'bottom'; for (let d = 1; d <= 9; d++) ctx.fillText(String(d), M.l + (Math.log10(d) + 0.5 * (Math.log10(d + 1) - Math.log10(d))) * pw, T - 8);
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); for (let d = 1; d <= 10; d++) { const x = M.l + Math.log10(d) * pw; ctx.moveTo(x, T - 6); ctx.lineTo(x, T); } ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('first digit of the numbers landing in each slice', M.l, 2);
+  }
+  let sel = -1;
+  const paint = () => { const a = size(cv, 0.53); chart(a.x, a.w, a.h, pagePalette()); const b = size(fv, 0.31); frac(b.x, b.w, b.h, pagePalette()); };
+  const draw = paint;
+  cv.addEventListener('pointerdown', (ev) => {
+    if (!fit || !fit.n) return; const r = cv.getBoundingClientRect(), m = fit.expected.length, pw = r.width - M.l - M.r, i = Math.floor(((ev.clientX - r.left - M.l) / pw) * m);
+    if (i < 0 || i >= m) return; sel = i; const lab = B.labels(pos)[i];
+    $('.bl-read').textContent = `Digit ${lab}: ${pc(fit.observed[i], 2)} of your numbers (${Math.round(fit.observed[i] * fit.n).toLocaleString()}), Benford's law says ${pc(fit.expected[i], 2)}.`; paint();
+  });
+
+  // ---------- wiring ----------
+  exSel.addEventListener('change', () => { sel = -1; $('.bl-read').textContent = 'Tap a bar to read it.'; load(Number(exSel.value)); });
+  cBox.addEventListener('change', () => recompute(true));
+  $<HTMLTextAreaElement>('.bl-text').addEventListener('input', () => recompute(true));
+  root.querySelectorAll<HTMLButtonElement>('.bl-pos button').forEach((b) => b.addEventListener('click', () => { pos = Number(b.dataset.p) as B.Pos; sel = -1; root.querySelectorAll('.bl-pos button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); recompute(); }));
+  const setK = (t: number) => { kLog = t; kS.value = String(t); $('.bl-kv').textContent = f(kVal(), 4); recompute(); };
+  kS.addEventListener('input', () => setK(Number(kS.value)));
+  $('.bl-k1').addEventListener('click', () => { stop(); setK(0); });
+  const stop = () => { if (playing) { clearInterval(playing); playing = 0; $('.bl-play').textContent = 'Play'; } };
+  $('.bl-play').addEventListener('click', () => { if (playing) { stop(); return; } $('.bl-play').textContent = 'Stop'; playing = window.setInterval(() => setK((kLog + 0.01) % 1), 80); });
+  window.addEventListener('resize', paint);
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `${$('.bl-verdict').textContent}\n` + Array.from(root.querySelectorAll('.bl-facts div')).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.textContent}`).join('\n');
+  $('.bl-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.bl-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 636; const x = c.getContext('2d')!; x.scale(2, 2); chart(x, 600, 318, { ...pagePalette() }); c.toBlob((b) => b && save(b, 'benford-law.png', 'image/png')); });
+  $('.bl-csv').addEventListener('click', () => { if (!fit) return; const lab = B.labels(pos), rows: (string | number)[][] = [['digit', 'count', 'observed_share', 'benford_share']]; fit.expected.forEach((e, i) => rows.push([lab[i], Math.round(fit!.observed[i] * fit!.n), fit!.observed[i], e])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'benford-digits.csv', 'text/csv'); });
+  load(0);
+</script>

@@ -12,7 +12,7 @@ order: 583
 icon: table
 works: offline
 updated: 2026-11-09
-related: [graph-algorithms, sql-playground, lp-solver, vehicle-routing, queueing-calculator, project-scheduler, shift-scheduler]
+related: [graph-algorithms, sql-playground, lp-solver, vehicle-routing, queueing-calculator, project-scheduler, shift-scheduler, optimal-transport]
 sources:
   - "Standard operations-research methods (northwest corner rule, least-cost method, Vogel's approximation, MODI / u-v method with stepping-stone loops, Hungarian method of Kuhn and Munkres), written by fibub."
   - "Checked against scipy (BSD licence): optimize.linprog (HiGHS) for 150 random transportation problems and optimize.linear_sum_assignment for 150 random assignment tables, including unbalanced, degenerate, forbidden and maximising cases; all optima equal."

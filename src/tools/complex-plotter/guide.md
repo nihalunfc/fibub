@@ -13,7 +13,7 @@ order: 3295
 icon: wave
 works: offline
 updated: 2026-12-07
-related: [function-grapher, fractal-explorer, fourier-visualiser, poincare-disk, symbolic-algebra, special-functions, series-lab, broken-functions, equation-atlas, transform-visualiser, riemann-surfaces, conformal-maps]
+related: [function-grapher, fractal-explorer, fourier-visualiser, poincare-disk, symbolic-algebra, special-functions, series-lab, broken-functions, equation-atlas, transform-visualiser, riemann-surfaces, conformal-maps, random-polynomials]
 sources:
   - "Domain colouring: Farris, Wegert (Visual Complex Functions) and Needham (Visual Complex Analysis) describe the same method. The pictures are fibub's own."
   - "Gamma and zeta use the Lanczos approximation and the Euler-Maclaurin formula (DLMF sections 5 and 25); checked against published values, for example Gamma(1/2) = sqrt(pi) and zeta(1/2) = -1.4603545088."

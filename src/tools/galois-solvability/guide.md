@@ -12,7 +12,7 @@ order: 3622
 icon: orbit
 works: offline
 updated: 2026-12-07
-related: [polynomial-zeros, group-explorer, complex-plotter, riemann-surfaces, symbolic-algebra]
+related: [polynomial-zeros, group-explorer, complex-plotter, riemann-surfaces, symbolic-algebra, random-polynomials]
 sources:
   - "Topological proof that the general quintic is not solvable by radicals: V. I. Arnold, Abel's theorem in problems and solutions (Kluwer, 2004); also Khovanskii, Topological Galois Theory (Springer, 2014), chapter 1."
   - "Discriminants of x^2+bx+c, x^3+px+q and x^5+px+q (3125q^4 + 256p^5): standard; derived series S3 > A3 > 1, S4 > A4 > V4 > 1 and S5 > A5 = A5 checked by computer in the site's tests."

@@ -323,6 +323,52 @@ export function besselY(n: number, x: BF, p: number): BF {
   const res = sub(sub(r1, div(fin, pi_, w), w), div(ser, pi_, w), w);
   return rnd(res, p);
 }
+/** Modified Bessel function I_nu(x) of the first kind: whole or real order; x < 0 only for whole orders. All terms are positive, so no digits are lost. */
+export function besselI(nu: BF, x: BF, p: number): BF {
+  const integer = isInt(nu), xa = Math.abs(toNumber(x)); if (xa > 2000) throw new PrecError('Use |x| up to 2000 for Bessel functions.');
+  if (!integer && x.m < 0n) throw new PrecError('For a non-integer order, I_nu(x) needs x > 0 (it is complex for negative x).');
+  if (integer) { const n = Math.abs(Number(toBigInt(nu))); if (n > 100000) throw new PrecError('The order must be below 100000.'); const sgn = x.m < 0n && n % 2 === 1; const r = besselIpos(fromInt(BigInt(n)), abs(x), p, true); return sgn ? neg(r) : r; }
+  return besselIpos(nu, x, p, false);
+}
+function besselIpos(nu: BF, x: BF, p: number, integer: boolean): BF {
+  if (x.m === 0n) return nu.m === 0n ? ONE : ZERO; // x = 0: I_0 = 1, other (non-negative or integer) orders vanish
+  const xa = toNumber(x), nuv = Math.abs(toNumber(nu)), w = p + 30 + Math.ceil(0.1 * xa) + Math.max(0, -ilog2(x)) + Math.ceil(nuv > 1 ? Math.log2(nuv) : 0), h = shift(x, -1), h2 = mul(h, h, w);
+  let term: BF;
+  if (integer) { let f = 1n; for (let i = 2n; i <= toBigInt(nu); i++) f *= i; term = div(powInt(h, Number(toBigInt(nu)), w), fromInt(f), w); }
+  else term = div(pow(h, nu, w), gamma(add(nu, ONE, w), w), w);
+  let sum = term; const n0 = integer ? Number(toBigInt(nu)) : 0;
+  for (let k = 1; k < 200000; k++) { const den = integer ? fromInt(k * (n0 + k)) : mul(fromInt(k), add(nu, fromInt(k), w), w); term = div(mul(term, h2, w), den, w); sum = add(sum, term, w); if (tiny(term, w - 30) && k > xa) break; }
+  return rnd(sum, p);
+}
+/** Modified Bessel function K_nu(x) of the second kind, x > 0, whole or real order. */
+export function besselK(nu: BF, x: BF, p: number): BF {
+  if (x.m <= 0n) throw new PrecError('K needs x > 0.');
+  const xa = toNumber(x); if (xa > 1000) throw new PrecError('Use x up to 1000 for K (the series loses about 2.9 x bits to cancellation).');
+  if (isInt(nu)) {
+    const n = Math.abs(Number(toBigInt(nu))); if (n > 2000) throw new PrecError('The order must be below 2000 for K.');
+    const w = p + 40 + Math.ceil(2.9 * xa) + n, h = shift(x, -1), h2 = mul(h, h, w), gm = eulerGamma(w), In = besselIpos(fromInt(BigInt(n)), x, w, true);
+    // K_n = (1/2)(x/2)^-n sum_{k<n} (n-k-1)!/k! (-x^2/4)^k + (-1)^(n+1) ln(x/2) I_n + (-1)^n (1/2)(x/2)^n sum_k [psi(k+1) + psi(n+k+1)] (x^2/4)^k/(k!(n+k)!)
+    let fin = ZERO; for (let k = 0; k < n; k++) { const t = mul(div(factorialBF(n - k - 1), factorialBF(k), w), mul(powInt(neg(h2), k, w), powInt(h, -n, w), w), w); fin = add(fin, t, w); }
+    fin = shift(fin, -1);
+    let Hk = ZERO, Hnk = ZERO; for (let i = 1; i <= n; i++) Hnk = add(Hnk, div(ONE, fromInt(i), w), w);
+    let term = div(powInt(h, n, w), factorialBF(n), w), ser = mul(term, sub(add(Hk, Hnk, w), shift(gm, 1), w), w);
+    for (let k = 1; k < 200000; k++) { Hk = add(Hk, div(ONE, fromInt(k), w), w); Hnk = add(Hnk, div(ONE, fromInt(n + k), w), w); term = div(mul(term, h2, w), fromInt(k * (n + k)), w); const t2 = mul(term, sub(add(Hk, Hnk, w), shift(gm, 1), w), w); ser = add(ser, t2, w); if (tiny(t2, w - 30) && k > xa) break; }
+    let r = add(fin, shift(ser, -1) , w); if (n % 2 === 1) r = sub(fin, shift(ser, -1), w);
+    const lg = mul(log(h, w), In, w); r = n % 2 === 0 ? sub(r, lg, w) : add(r, lg, w);
+    return rnd(r, p);
+  }
+  // non-integer order: K_nu = (pi/2) (I_-nu - I_nu) / sin(pi nu); the difference cancels for large x and near integer orders
+  const nuv = toNumber(nu), frac = Math.abs(nuv - Math.round(nuv)), extra = Math.ceil(2.9 * xa) + (frac > 0 ? Math.ceil(-Math.log2(frac)) : 0) + 30, w = p + extra;
+  const a = besselIpos(neg(nu), x, w, false), b = besselIpos(nu, x, w, false), sn = sin(mul(pi(w), nu, w), w);
+  return rnd(div(mul(shift(pi(w), -1), sub(a, b, w), w), sn, w), p);
+}
+/** Euler's beta function B(a, b) = Gamma(a) Gamma(b) / Gamma(a + b). */
+export function beta(a: BF, b: BF, p: number): BF {
+  const q = p + 25, pole = (v: BF) => isInt(v) && v.m <= 0n;
+  if (pole(a) || pole(b)) throw new PrecError('Beta has a pole when a or b is zero or a negative integer.');
+  const s = add(a, b, q); if (pole(s)) return ZERO;
+  return rnd(div(mul(gamma(a, q), gamma(b, q), q), gamma(s, q), q), p);
+}
 export function erf(x: BF, p: number): BF {
   if (x.m === 0n) return ZERO; const xa = Math.abs(toNumber(x)); if (xa > 60) return x.m > 0n ? ONE : fromInt(-1);
   const w = p + 30 + Math.ceil(1.45 * xa * xa), x2 = mul(x, x, w); let term = x, sum = x;
@@ -409,7 +455,7 @@ export function parseExpr(src: string): Node {
 type Env = Map<string, BF>;
 type Inf = { inf: 1 | -1 };
 const INF_NAMES = new Set(['inf', 'infinity', 'oo']);
-export const FUNCS: Record<string, number> = { sqrt: 1, cbrt: 1, root: 2, exp: 1, ln: 1, log: 1, log10: 1, log2: 1, logb: 2, sin: 1, cos: 1, tan: 1, cot: 1, sec: 1, csc: 1, asin: 1, acos: 1, atan: 1, atan2: 2, sinh: 1, cosh: 1, tanh: 1, asinh: 1, acosh: 1, atanh: 1, gamma: 1, lgamma: 1, loggamma: 1, factorial: 1, fact: 1, zeta: 1, besselj: 2, bessely: 2, erf: 1, erfc: 1, lambertw: -1, agm: 2, abs: 1, floor: 1, ceil: 1, round: 1, sign: 1, min: 2, max: 2, hypot: 2, pow: 2, binomial: 2, sum: -2, prod: -2, integral: -2, limit: -2, findroot: -2 };
+export const FUNCS: Record<string, number> = { sqrt: 1, cbrt: 1, root: 2, exp: 1, ln: 1, log: 1, log10: 1, log2: 1, logb: 2, sin: 1, cos: 1, tan: 1, cot: 1, sec: 1, csc: 1, asin: 1, acos: 1, atan: 1, atan2: 2, sinh: 1, cosh: 1, tanh: 1, asinh: 1, acosh: 1, atanh: 1, gamma: 1, lgamma: 1, loggamma: 1, factorial: 1, fact: 1, zeta: 1, besselj: 2, bessely: 2, besseli: 2, besselk: 2, beta: 2, erf: 1, erfc: 1, lambertw: -1, agm: 2, abs: 1, floor: 1, ceil: 1, round: 1, sign: 1, min: 2, max: 2, hypot: 2, pow: 2, binomial: 2, sum: -2, prod: -2, integral: -2, limit: -2, findroot: -2 };
 let work = { calls: 0, deadline: 0 };
 export function setDeadline(ms: number) { work = { calls: 0, deadline: ms > 0 ? Date.now() + ms : 0 }; }
 const tick = () => { if (work.deadline && ++work.calls % 16 === 0 && Date.now() > work.deadline) throw new PrecError('This took too long. Lower the number of digits or simplify the expression.'); };
@@ -457,6 +503,7 @@ function callFn(n: Node & { t: 'call' }, env: Env, p: number): BF {
     case 'sinh': return sinh(a, p); case 'cosh': return cosh(a, p); case 'tanh': return tanh(a, p); case 'asinh': return asinh(a, p); case 'acosh': return acosh(a, p); case 'atanh': return atanh(a, p);
     case 'gamma': return gamma(a, p); case 'lgamma': case 'loggamma': return lgamma(a, p); case 'factorial': case 'fact': return factorial(a, p);
     case 'zeta': return zeta(a, p); case 'besselj': return besselJ(intArg(a, 'order'), b, p); case 'bessely': return besselY(intArg(a, 'order'), b, p);
+    case 'besseli': return besselI(a, b, p); case 'besselk': return besselK(a, b, p); case 'beta': return beta(a, b, p);
     case 'erf': return erf(a, p); case 'erfc': return erfc(a, p); case 'agm': return agm(a, b, p);
     case 'abs': return abs(a); case 'sign': return fromInt(sign(a));
     case 'floor': return floorBF(a); case 'ceil': return neg(floorBF(neg(a))); case 'round': return floorBF(add(a, { m: 1n, e: -1 }, q));

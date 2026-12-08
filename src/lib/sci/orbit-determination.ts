@@ -116,10 +116,74 @@ export function prepare(o: Obs): Prep {
   return { jd: o.jd, t: s.t, ra: o.ra, dec: o.dec, R: s.R, Rv: s.Rv, Ro: s.Ro, Rov: s.Rov, L: radec2vec(o.ra, o.dec), site: o.site };
 }
 
+// ---------- optional planetary perturbations (Cowell integration, planets from astronomy-engine) ----------
+export type PertMode = 'none' | 'jupiter-saturn' | 'all';
+/** Sun-to-planet mass ratios (IAU 2012 / DE430 values); the Earth entry is the Earth-Moon barycentre with both masses. */
+const PLANETS: { body: A.Body; ratio: number; name: string }[] = [
+  { body: A.Body.Mercury, ratio: 6023657.9, name: 'Mercury' }, { body: A.Body.Venus, ratio: 408523.72, name: 'Venus' }, { body: A.Body.EMB, ratio: 328900.56, name: 'Earth and Moon' },
+  { body: A.Body.Mars, ratio: 3098703.59, name: 'Mars' }, { body: A.Body.Jupiter, ratio: 1047.348644, name: 'Jupiter' }, { body: A.Body.Saturn, ratio: 3497.9018, name: 'Saturn' },
+  { body: A.Body.Uranus, ratio: 22902.98, name: 'Uranus' }, { body: A.Body.Neptune, ratio: 19412.26, name: 'Neptune' },
+];
+export const PERT_NAMES: Record<PertMode, string> = { none: 'Sun only (two-body)', 'jupiter-saturn': 'Sun, Jupiter and Saturn', all: 'Sun and all eight planets' };
+let PERT: PertMode = 'none';
+/** Choose the force model used by every propagation from now on (solve() sets it from its options). */
+export function setPerturbations(m: PertMode) { PERT = m; }
+export const getPerturbations = () => PERT;
+const activePlanets = () => (PERT === 'all' ? PLANETS : PERT === 'jupiter-saturn' ? PLANETS.filter((p) => p.body === A.Body.Jupiter || p.body === A.Body.Saturn) : []);
+const GRID = 0.5; // days between stored planet positions
+const grid = new Map<string, V3>();
+const gridPos = (b: A.Body, k: number): V3 => { const key = `${b}:${k}`; let v = grid.get(key); if (!v) { const h = A.HelioVector(b, A.AstroTime.FromTerrestrialTime(k * GRID)); v = [h.x, h.y, h.z]; if (grid.size > 60000) grid.clear(); grid.set(key, v); } return v; };
+/** Heliocentric equatorial J2000 position (AU) of a planet at tt days since J2000 (TT), cubic Lagrange interpolation of a 0.5-day table. */
+export function planetPosition(b: A.Body, tt: number): V3 {
+  const u = tt / GRID, k = Math.floor(u), f = u - k;
+  const w = [-f * (f - 1) * (f - 2) / 6, (f + 1) * (f - 1) * (f - 2) / 2, -(f + 1) * f * (f - 2) / 2, (f + 1) * f * (f - 1) / 6];
+  const out: V3 = [0, 0, 0];
+  for (let j = 0; j < 4; j++) { const p = gridPos(b, k - 1 + j); out[0] += w[j] * p[0]; out[1] += w[j] * p[1]; out[2] += w[j] * p[2]; }
+  return out;
+}
+/** Acceleration (AU/day^2) at heliocentric r and time tt: Sun plus the chosen planets (direct and indirect terms). */
+export function acceleration(r: V3, tt: number, mode: PertMode = PERT): V3 {
+  const rn = norm(r); let a: V3 = mul(r, -MU / (rn * rn * rn));
+  const list = mode === 'all' ? PLANETS : mode === 'jupiter-saturn' ? PLANETS.filter((p) => p.body === A.Body.Jupiter || p.body === A.Body.Saturn) : [];
+  for (const pl of list) {
+    const rp = planetPosition(pl.body, tt), d = sub(rp, r), dn = norm(d), pn = norm(rp), m = MU / pl.ratio;
+    a = add(a, lin([m / (dn * dn * dn), d], [-m / (pn * pn * pn), rp]));
+  }
+  return a;
+}
+const DPc = [[], [1 / 5], [3 / 40, 9 / 40], [44 / 45, -56 / 15, 32 / 9], [19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729], [9017 / 3168, -355 / 33, 46732 / 5247, 49 / 176, -5103 / 18656], [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84]];
+const DPb5 = [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84, 0], DPb4 = [5179 / 57600, 0, 7571 / 16695, 393 / 640, -92097 / 339200, 187 / 2100, 1 / 40];
+/** Integrate r'' = a(r, t) from tStart to tEnd (TT days since J2000) with an adaptive Dormand-Prince 5(4) step (relative tolerance 1e-12). */
+export function integratePert(r0: V3, v0: V3, tStart: number, tEnd: number, mode: PertMode = PERT): { r: V3; v: V3 } {
+  if (tEnd === tStart) return { r: [...r0], v: [...v0] };
+  const dir = tEnd > tStart ? 1 : -1, T = Math.abs(tEnd - tStart);
+  let y = [...r0, ...v0], t = 0, h = Math.min(T, 0.5);
+  const f = (yy: number[], tt: number) => { const a = acceleration([yy[0], yy[1], yy[2]], tt, mode); return [yy[3], yy[4], yy[5], a[0], a[1], a[2]]; };
+  let k1 = f(y, tStart);
+  for (let guard = 0; t < T && guard < 200000; guard++) {
+    if (t + h > T) h = T - t;
+    const ks = [k1];
+    for (let i = 1; i < 7; i++) { const z = y.slice(); for (let j = 0; j < i; j++) for (let m = 0; m < 6; m++) z[m] += dir * h * DPc[i][j] * ks[j][m]; ks.push(f(z, tStart + dir * (t + h * [0, 0.2, 0.3, 0.8, 8 / 9, 1, 1][i]))); }
+    const y5 = y.slice(); let err = 0;
+    for (let m = 0; m < 6; m++) { let d5 = 0, d4 = 0; for (let i = 0; i < 7; i++) { d5 += DPb5[i] * ks[i][m]; d4 += DPb4[i] * ks[i][m]; } y5[m] = y[m] + dir * h * d5; err = Math.max(err, Math.abs(h * (d5 - d4)) / (1e-15 + 1e-12 * Math.max(Math.abs(y[m]), Math.abs(y5[m]), m < 3 ? 1e-3 : 1e-5))); }
+    if (err <= 1 || h < 1e-9) { y = y5; t += h; k1 = ks[6]; }
+    h = Math.min(4, h * Math.min(4, Math.max(0.2, 0.9 * Math.pow(Math.max(err, 1e-10), -0.2))));
+  }
+  return { r: [y[0], y[1], y[2]], v: [y[3], y[4], y[5]] };
+}
+/** State at tEnd from the state (r0, v0) at tStart (both TT days since J2000) under the current force model. */
+export function prop(r0: V3, v0: V3, tStart: number, tEnd: number): { r: V3; v: V3 } {
+  if (PERT === 'none') { const s = propagate(r0, v0, tEnd - tStart); return { r: s.r, v: s.v }; }
+  return integratePert(r0, v0, tStart, tEnd);
+}
+
 /** Predicted direction from an observer at state (r0, v0 at time t0, TT days since J2000), with light-time. */
 export function modelDir(r0: V3, v0: V3, t0: number, t: number, R: V3) {
-  let rho = norm(sub(r0, R)) , r: V3 = r0;
+  let rho = norm(sub(r0, R)), r: V3 = r0;
   for (let k = 0; k < 8; k++) { const te = t - rho / C_AUD; r = propagate(r0, v0, te - t0).r; const nr = norm(sub(r, R)); if (Math.abs(nr - rho) < 1e-13) { rho = nr; break; } rho = nr; }
+  if (PERT !== 'none') { // two-body light-time first, then two passes with the perturbed motion
+    for (let k = 0; k < 2; k++) { r = prop(r0, v0, t0, t - rho / C_AUD).r; rho = norm(sub(r, R)); }
+  }
   const d = sub(r, R), { ra, dec } = vec2radec(d);
   return { ra, dec, rho, r };
 }
@@ -295,7 +359,7 @@ export function differentialCorrection(start: { r: V3; v: V3; t: number }, P: Pr
 
 /** Elements at epoch tE (TT days) with 1-sigma uncertainties from the state covariance. */
 export function elementsWithErrors(state: number[], t0: number, tE: number, cov: number[][] | null, scale = 1) {
-  const el = (s: number[]) => { const p = propagate([s[0], s[1], s[2]], [s[3], s[4], s[5]], tE - t0); return stateToElements(p.r, p.v); };
+  const el = (s: number[]) => { const p = prop([s[0], s[1], s[2]], [s[3], s[4], s[5]], t0, tE); return stateToElements(p.r, p.v); };
   const base = el(state);
   const keys: (keyof Elements)[] = ['a', 'e', 'i', 'Om', 'w', 'M', 'q', 'Q', 'P', 'n'];
   const sigma: Partial<Record<keyof Elements, number>> = {};
@@ -321,10 +385,11 @@ export function ephemeris(state: number[], t0: number, jds: number[], site: Site
 export function prelimRms(c: Prelim, P: Prep[]): number { const t0 = P[Math.floor((P.length - 1) / 2)].t, s = propagate(c.r, c.v, t0 - c.t), r = residualsOf([...s.r, ...s.v], t0, P); return Math.sqrt(r.reduce((a, x) => a + x * x, 0) / r.length); }
 
 // ---------- the whole job ----------
-export interface SolveOpts { sigma?: number; epochJd?: number | null; scale?: boolean }
+export interface SolveOpts { sigma?: number; epochJd?: number | null; scale?: boolean; /** force model for the least-squares fit and everything after it (default: Sun only) */ perturb?: PertMode }
 export interface Solution { gaussTriple?: [number, number, number]; laplaceIdx?: number[]; ok: boolean; why?: string; prep: Prep[]; gauss: Prelim | null; laplace: Prelim | null; gaussEl?: Elements; laplaceEl?: Elements; dc?: DCResult; el?: Elements; sigma?: Partial<Record<keyof Elements, number>>; epochTT?: number; used?: number[]; gaussRms?: number }
 
 export function solve(obs: Obs[], opt: SolveOpts = {}): Solution {
+  setPerturbations('none'); // Gauss and Laplace are two-body methods
   const sorted = [...obs].sort((a, b) => a.jd - b.jd);
   if (sorted.length < 3) return { ok: false, why: 'Need at least 3 observations.', prep: [], gauss: null, laplace: null };
   const sg = opt.sigma ?? 1;
@@ -347,6 +412,7 @@ export function solve(obs: Obs[], opt: SolveOpts = {}): Solution {
   const toEl = (c: Prelim | null) => { if (!c) return undefined; const s = propagate(c.r, c.v, P[ib].t - c.t); return stateToElements(s.r, s.v); };
   const starts = [...scored.slice(0, 6).map((x) => x.c), ...(lap ? [lap] : [])];
   if (!starts.length) return { ok: false, why: 'Neither Gauss nor Laplace found a physical orbit. Check that the observations are of one object and in time order, or add observations spread over a longer arc.', prep: P, gauss: null, laplace: null };
+  setPerturbations(opt.perturb ?? 'none');
   let best: DCResult | null = null;
   for (const s of starts.slice(0, 8)) { const dc = differentialCorrection(s, P, sig, P[ib].t); if (dc.ok && Number.isFinite(dc.rms) && (!best || dc.chi2 < best.chi2 - 1e-9)) best = dc; if (best && best.rms < 50 && best.converged) break; }
   if (!best) return { ok: false, why: 'The least-squares fit did not work from any starting orbit.', prep: P, gauss, laplace: lap };
@@ -359,7 +425,11 @@ export function solve(obs: Obs[], opt: SolveOpts = {}): Solution {
 // ---------- synthetic observations ----------
 export function mulberry32(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /** Observations of an object with the given ecliptic elements (epoch = the TT Julian date `epochTT`), with Gaussian noise in arcseconds. */
-export function synthesize(el: { a: number; e: number; i: number; Om: number; w: number; M: number }, epochJdTT: number, jds: number[], site: Site | null, noiseArcsec = 0, seed = 1): Obs[] {
+export function synthesize(el: { a: number; e: number; i: number; Om: number; w: number; M: number }, epochJdTT: number, jds: number[], site: Site | null, noiseArcsec = 0, seed = 1, perturb: PertMode = 'none'): Obs[] {
+  const keep = PERT; PERT = perturb;
+  try { return synthesizeNow(el, epochJdTT, jds, site, noiseArcsec, seed); } finally { PERT = keep; }
+}
+function synthesizeNow(el: { a: number; e: number; i: number; Om: number; w: number; M: number }, epochJdTT: number, jds: number[], site: Site | null, noiseArcsec: number, seed: number): Obs[] {
   const st = elementsToState(el), t0 = epochJdTT - JD_J2000, rng = mulberry32(seed);
   const gauss = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
   return jds.map((jd) => {
@@ -425,7 +495,15 @@ export function parseMpcLine(line: string): Obs | null {
 export function parseObservations(text: string, defaultSite: Site | null): { obs: Obs[]; errors: string[] } {
   const obs: Obs[] = [], errors: string[] = [];
   text.split(/\r?\n/).forEach((raw, idx) => {
-    const line = raw.replace(/\s+$/, ''); if (!line.trim() || /^\s*(#|\/\/)/.test(line)) return;
+    let line = raw.replace(/\s+$/, ''); if (!line.trim() || /^\s*(#|\/\/)/.test(line)) return;
+    // a site typed as "lon=-155.47 lat=19.82 alt=4205" (any order, alt in metres) at the end of a line
+    let typed: Site | null = null;
+    const kv = [...line.matchAll(/\b(lon|lat|alt)(?:itude|gitude)?\s*[:=]\s*([+-]?\d+(?:\.\d+)?)/gi)];
+    if (kv.length) {
+      const g: Record<string, number> = {}; for (const m of kv) g[m[1].toLowerCase()] = Number(m[2]);
+      if (!('lon' in g) || !('lat' in g)) { errors.push(`Line ${idx + 1}: a typed site needs lon= and lat= (alt= in metres is optional), for example "lon=-155.47 lat=19.82 alt=4205".`); return; }
+      typed = { lat: g.lat, lon: g.lon, h: g.alt ?? 0 }; line = line.replace(/[,;\s]*\b(lon|lat|alt)(?:itude|gitude)?\s*[:=]\s*[+-]?\d+(?:\.\d+)?/gi, '').trim();
+    }
     try {
       const mpc = parseMpcLine(line);
       let o: Obs;
@@ -443,6 +521,7 @@ export function parseObservations(text: string, defaultSite: Site | null): { obs
       }
       if (!(o.ra >= 0 && o.ra < 360 + 1e-9)) throw new Error('RA must be between 0 and 24 hours (0 to 360 degrees).');
       if (!(Math.abs(o.dec) <= 90)) throw new Error('Dec must be between -90 and +90 degrees.');
+      if (typed) o = { ...o, site: typed };
       if (o.site && !(Math.abs(o.site.lat) <= 90 && Math.abs(o.site.lon) <= 360)) throw new Error('The site latitude or longitude is out of range.');
       obs.push(o);
     } catch (e) { errors.push(`Line ${idx + 1}: ${(e as Error).message}`); }

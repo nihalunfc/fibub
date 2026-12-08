@@ -46,4 +46,16 @@ ok(Math.abs(G.hc2Linearised(2, 0.1) - 2 * Math.SQRT2) < Math.abs(G.hc2Linearised
   d.init('cooled'); d.step(200); ok(Number.isFinite(d.meanB()) && Number.isFinite(d.freeEnergy()), 'disc runs without non-finite numbers'); }
 for (const [bad, why] of [[{ kappa: 0 }, 'kappa too small'], [{ h: 5 }, 'grid spacing too large'], [{ nx: 3 }, 'sample too small']]) { let t = false; try { new G.GinzburgLandau(bad); } catch (e) { t = String(e.message).length > 5; } ok(t, `friendly error for ${why}`); }
 ok(Number.isNaN(G.hc1OverHc(0.5)) && G.hc1OverHc(5) > 0 && G.hc1OverHc(5) < 1, 'Hc1 theory is undefined for type I and between 0 and Hc for kappa = 5');
+// 9 superheating field of the Meissner state: static 1D fold against scipy solve_bvp continuation, the first integral, and the asymptotes
+{ const SH = JSON.parse(readFileSync(new URL('./ginzburg-landau.sh.ref.json', import.meta.url), 'utf8')), Hc = 1 / Math.SQRT2;
+  for (const k of ['0.5', '1.0']) { const r = G.superheatingField(Number(k)); near(r.Hsh, SH[k].Hsh, 3e-3, `superheating field (1D fold) at kappa = ${k} equals scipy solve_bvp continuation`);
+    for (const hh of ['0.6', '0.9']) { const m = G.meissnerState(Number(k), Number(hh) * Hc); near(m.f[0], SH[k].chk[hh][0], 3e-4, `Meissner order parameter at the surface, kappa = ${k}, H = ${hh} Hc, equals scipy`); near(m.A[0], SH[k].chk[hh][1], 3e-4, `Meissner vector potential at the surface, kappa = ${k}, H = ${hh} Hc, equals scipy`); } }
+  { const m = G.meissnerState(2, 0.9 * Hc), f0 = m.f[0], A0 = m.A[0]; near(Math.sqrt(f0 * f0 * A0 * A0 + 0.5 * (1 - f0 * f0) ** 2), 0.9 * Hc, 2e-4, 'first integral H^2 = f0^2 A0^2 + (1 - f0^2)^2 / 2 holds for the computed profile'); }
+  { const m = G.meissnerState(5, 0.1 * Hc); const i = m.x.findIndex((v) => v >= 5); near(m.A[i] / m.A[0], Math.exp(-1), 2e-3, 'weak field: the field decays as exp(-x / lambda) with lambda = kappa xi'); ok(m.f.every((v) => v > 0.99), 'weak field barely suppresses the order parameter'); }
+  { const k = 0.03, r = G.superheatingField(k, { h: 0.002 }); near(r.Hsh / G.superheatingSmallKappa(k), 1, 0.03, 'kappa << 1: the fold approaches 2^(-1/4) / sqrt(kappa) (within 3% at kappa = 0.03)'); }
+  { const r = G.superheatingField(50, { h: 0.1 }); near(r.Hsh, 1, 3e-3, 'kappa >> 1: the 1D fold tends to Hc (derived: the surface layer closes when f0 -> 0 at A0^2 = 1 - 1/sqrt 2)'); ok(r.f0 < 0.25, 'at the fold the surface order parameter is strongly suppressed'); }
+  near(G.superheatingLargeKappa(), 0.745356, 1e-5, 'large-kappa value sqrt(5) / 3 = 0.7454 (published asymptote, full GL stability)');
+  ok(G.superheatingField(1).Hsh > G.superheatingField(2).Hsh && G.superheatingField(2).Hsh > G.superheatingField(10).Hsh, 'the superheating field falls as kappa rises');
+  ok(G.superheatingField(1).Hsh > 1, 'the superheating field is above Hc');
+  const bad = G.meissnerState(1, 3); ok(!bad.converged, 'above the fold no Meissner profile exists and the solver says so (no NaN)'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

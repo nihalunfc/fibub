@@ -79,6 +79,20 @@ import Downloads from '../../components/Downloads.astro';
     <p class="ax-help">Ion-acoustic wave: damping per radian (−γ/ω) against k λDe for your Te/Ti. Ion Landau damping is small only when Te ≫ Ti.</p>
     <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pw-wcsv">Download warm-wave data (CSV)</button></div>
   </div>
+  <div class="ax-card">
+    <h2>Drifting beams: beam-plasma and two-stream instability</h2>
+    <div class="ax-grid">
+      <label>Case <select class="pw-bm"><option value="beam">Beam through a plasma at rest</option><option value="two">Two equal counter-streaming beams</option></select></label>
+      <label>Beam density / plasma density <input class="pw-bn" inputmode="decimal" value="0.02" /></label>
+      <label>Beam (or each stream) energy (eV) <input class="pw-be" inputmode="decimal" value="500" /></label>
+    </div>
+    <p class="ax-help">Cold electrons, no magnetic field, electrostatic waves: 1 = Σ ωⱼ² / (ω − k vⱼ)². The plasma density is the electron density above. A beam or a stream makes some waves grow exponentially: the growth rate γ is the imaginary part of ω. For two streams the density ratio is ignored (each carries half).</p>
+    <p class="ax-err pw-berr" hidden></p>
+    <dl class="ax-facts pw-bf" style="margin-top:10px"></dl>
+    <canvas class="ax-fig pw-f7" style="margin-top:10px"></canvas>
+    <p class="ax-help">Growth rate against wavenumber (k times the beam speed, over the plasma frequency). The curve is zero where the mode is stable. The dashed line is the textbook formula for the peak (weak beam) or the exact two-stream curve.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pw-bcsv">Download growth-rate data (CSV)</button></div>
+  </div>
 </div>
 
 <script>
@@ -236,6 +250,7 @@ import Downloads from '../../components/Downloads.astro';
     csvText = csv([['f_Hz', 'R', 'L', 'P', 'S', 'D', 'n2_plus', 'n2_minus'], ...fs.map((f, i) => [f, scan.St[i].R, scan.St[i].L, scan.St[i].P, scan.St[i].S, scan.St[i].D, scan.plus[i], scan.minus[i]])]);
     report = [{ title: 'Plasma', facts: facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'At your frequency', facts: here.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Dispersion: n² against frequency', figure: f1fig }, { title: 'Dispersion: ω against k', figure: f2fig }, { title: 'CMA diagram', figure: f3fig }, { title: 'Wave-normal surface', figure: f4 }];
     warm(d);
+    beams(d);
   }
 
   function warm(d: Inp) {
@@ -269,15 +284,49 @@ import Downloads from '../../components/Downloads.astro';
     report = report.filter((s) => !s.title.startsWith('Warm')).concat([{ title: 'Warm plasma', facts: wf.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Landau damping of Langmuir waves', figure: f5 }]);
   }
 
+
+  let beamCsv = '';
+  function beams(d: Inp) {
+    const berr = (m: string) => { q('.pw-berr').textContent = m; q('.pw-berr').hidden = !m; };
+    const mode = q<HTMLSelectElement>('.pw-bm').value, r = num(inp('.pw-bn').value), E = num(inp('.pw-be').value);
+    if (!(E > 0 && E < 5e6)) { berr('Beam energy: above 0 eV and below 5 MeV (the formulas are not relativistic).'); return; }
+    if (mode === 'beam' && !(r > 0 && r <= 1)) { berr('Beam density ratio: above 0 and at most 1 (for example 0.02 for 2 %).'); return; }
+    berr('');
+    const wp = P.omegaP(d.sp[0]), v = Math.sqrt((2 * E * P.QE) / P.ME), warn = v > 0.3 * P.C0 ? ' The beam is faster than 0.3 c, so relativistic corrections matter.' : '';
+    const bs = mode === 'beam' ? P.beamPlasma(wp, r, v) : P.twoStream(wp, v);
+    const kscale = wp / v, ks = Array.from({ length: 360 }, (_, i) => (kscale * 0.01 * (i + 1) * (mode === 'two' ? 0.6 : 0.5)) ), sc = P.beamScan(bs, ks);
+    const exact = mode === 'two' ? ks.map((k) => P.twoStreamGrowthExact(wp, v, k)) : ks.map(() => NaN), weak = P.weakBeamGrowthMax(wp, r);
+    const f: [string, string, string][] = [['Beam speed', `${sig(v, 4)} m/s`, `${sig(v / P.C0, 3)} c from ${sig(E, 4)} eV electrons${warn}`], ['Electron plasma frequency', hz(wp), `ωpe = ${sig(wp, 4)} rad/s`]];
+    if (!(sc.gmax > 0)) f.push(['Stability', 'no growing mode found', 'in this range of k']);
+    else {
+      f.push(['Maximum growth rate γ', `${sig(sc.gmax, 4)} 1/s`, `γ/ωpe = ${sig(sc.gmax / wp, 4)}; amplitude grows e-fold in ${sig(1 / sc.gmax, 3)} s`]);
+      f.push(['Fastest mode k', `${sig(sc.kmax, 4)} 1/m`, `wavelength ${sig((2 * Math.PI) / sc.kmax, 4)} m; k v / ωpe = ${sig((sc.kmax * v) / wp, 3)}`]);
+      f.push(['Unstable up to k', `${sig(sc.kcut, 4)} 1/m`, mode === 'two' ? 'cutoff at k v = ωpe (exact for two equal streams)' : 'above this the beam no longer drives the plasma wave']);
+      if (mode === 'beam') f.push(['Weak-beam formula', `${sig(weak, 4)} 1/s`, `(√3 / 2^(4/3)) (nb/n0)^(1/3) ωpe; good for nb/n0 ≲ 0.01, here ${sig((100 * sc.gmax) / weak - 100, 3)} % away`]);
+      else f.push(['Exact two-stream peak', `${sig(wp / (2 * Math.SQRT2), 4)} 1/s`, 'ωb / 2 with ωb = ωpe / √2, at k v = √3 ωb / 2']);
+    }
+    q('.pw-bf').replaceChildren(...f.map((x) => fact(...x)));
+    const xs = ks.map((k) => (k * v) / wp), series: any[] = [{ name: 'growth rate from the roots', x: xs, y: sc.gamma.map((g) => g / wp), mode: 'line', width: 2 }];
+    if (mode === 'two') series.push({ name: 'exact formula', x: xs, y: exact.map((g) => g / wp), mode: 'line', color: OKABE_ITO[1], dash: [5, 4] });
+    const marks: any[] = mode === 'beam' ? [{ kind: 'hline', at: weak / wp, color: '#888888', dash: [4, 3], label: 'weak-beam peak' }] : [];
+    const f7 = chartFigure({ w: CW, h: CH(320), xLabel: 'k v / ωpe', yLabel: 'growth rate γ / ωpe', xMin: 0, series, marks, legend: 'inside' }, 'Growth rate of the beam-plasma or two-stream instability against wavenumber');
+    figs[6] = f7; paint(q<HTMLCanvasElement>('.pw-f7'), f7);
+    beamCsv = csv([['k_per_m', 'growth_rate_per_s', 'real_frequency_rad_per_s'], ...ks.map((k, i) => [k, sc.gamma[i], sc.wr[i]])]);
+    report = report.filter((s) => !s.title.startsWith('Beam')).concat([{ title: 'Beam instability', facts: f.map((x) => [x[0], `${x[1]} (${x[2]})`] as [string, string]) }, { title: 'Beam instability growth rate', figure: f7 }]);
+    copyText += '\n' + f.map((x) => `${x[0]}: ${x[1]} (${x[2]})`).join('\n');
+  }
+
   // wiring
   let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); };
   q<HTMLSelectElement>('.pw-pre').addEventListener('change', () => { const p = PRE.find((x) => x.id === q<HTMLSelectElement>('.pw-pre').value); if (p) { setPre(p); compute(); } });
   ['.pw-ne', '.pw-b', '.pw-te', '.pw-ti', '.pw-nu', '.pw-a1', '.pw-z1', '.pw-s1', '.pw-a2', '.pw-z2', '.pw-s2', '.pw-f', '.pw-th', '.pw-fmin', '.pw-fmax'].forEach((c) => inp(c).addEventListener('input', () => { if (!['.pw-f', '.pw-th', '.pw-fmin', '.pw-fmax'].includes(c)) q<HTMLSelectElement>('.pw-pre').value = ''; later(); }));
   inp('.pw-kl').addEventListener('input', later);
+  ['.pw-bn', '.pw-be'].forEach((c) => inp(c).addEventListener('input', later)); q('.pw-bm').addEventListener('change', later);
+  q('.pw-bcsv').addEventListener('click', () => save(new Blob([beamCsv], { type: 'text/csv' }), 'plasma-waves-beam-growth.csv', 'text/csv'));
   q('.pw-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'plasma-waves-dispersion.csv', 'text/csv'));
   q('.pw-wcsv').addEventListener('click', () => save(new Blob([warmCsv], { type: 'text/csv' }), 'plasma-waves-warm.csv', 'text/csv'));
   q('.pw-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pw-copy').textContent = 'Copied'; } catch { q('.pw-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pw-copy').textContent = 'Copy result'; }, 1500); });
-  document.addEventListener('fibub:theme', () => { ['.pw-f1', '.pw-f2', '.pw-f3', '.pw-f4', '.pw-f5', '.pw-f6'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i])); });
+  document.addEventListener('fibub:theme', () => { ['.pw-f1', '.pw-f2', '.pw-f3', '.pw-f4', '.pw-f5', '.pw-f6', '.pw-f7'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i])); });
   wireDownloads(q('.dl'), () => ({ title: 'Plasma waves', subtitle: copyText.split('\n')[0] ?? '', file: 'plasma-waves', sections: report }));
   q<HTMLSelectElement>('.pw-pre').value = PRE[0].id; setPre(PRE[0]); compute();
 </script>

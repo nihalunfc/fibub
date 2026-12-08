@@ -1,0 +1,274 @@
+---
+// #T1629 Voronoi diagrams and Delaunay triangulations: tap points, see the cells, the triangles, the empty circles and Lloyd relaxation.
+import '../../styles/astro.css';
+---
+<div class="ax vd">
+  <div class="ax-card">
+    <div class="ax-row vd-top">
+      <label class="vd-w">Example <select class="vd-ex"></select></label>
+      <label class="vd-w">Distance <select class="vd-metric"><option value="L2">Straight line (L2)</option><option value="L1">Taxicab (L1)</option><option value="Linf">Chessboard (L∞)</option></select></label>
+      <label class="vd-w">Tap does <select class="vd-tool"><option value="add">Add a point (drag to move)</option><option value="remove">Remove a point</option><option value="size">Change a circle size (power diagram)</option></select></label>
+    </div>
+    <div class="vd-checks">
+      <label><input type="checkbox" class="vd-cells" checked /> Voronoi cells</label>
+      <label><input type="checkbox" class="vd-tri" checked /> Delaunay triangles</label>
+      <label><input type="checkbox" class="vd-circ" /> Empty circles</label>
+      <label><input type="checkbox" class="vd-nn" /> Nearest-neighbour graph</label>
+      <label><input type="checkbox" class="vd-mst" /> Minimum spanning tree</label>
+      <label><input type="checkbox" class="vd-pow" /> Power diagram (weights)</label>
+    </div>
+    <div class="ax-row vd-btns">
+      <button type="button" class="btn small vd-rand">Random points</button>
+      <select class="vd-n" aria-label="How many random points"><option value="8">8</option><option value="20">20</option><option value="40" selected>40</option><option value="100">100</option><option value="250">250</option></select>
+      <button type="button" class="btn secondary small vd-lloyd">Lloyd step</button>
+      <button type="button" class="btn secondary small vd-lrun">Run Lloyd</button>
+      <button type="button" class="btn secondary small vd-order">Other insertion order</button>
+      <button type="button" class="btn secondary small vd-clear">Clear</button>
+    </div>
+    <p class="ax-err vd-err" hidden></p>
+    <p class="vd-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="vd-cv vd-main" role="img" aria-label="Points with their Voronoi cells and Delaunay triangles"></canvas>
+    <p class="ax-help vd-cap"></p>
+    <p class="vd-read" aria-live="polite">Tap the picture to add a point. Drag a point to move it.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="vd-status"></p>
+    <dl class="ax-facts vd-facts"></dl>
+    <canvas class="vd-cv vd-en" role="img" aria-label="Energy after each Lloyd step" hidden></canvas>
+    <p class="ax-help vd-encap" hidden>Energy is the sum over cells of the squared distance from each point of the cell to its site. Every Lloyd step lowers it (or leaves it), until the sites sit at their cells' centres of mass.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary vd-png">PNG</button>
+      <button type="button" class="btn secondary vd-svg">SVG</button>
+      <button type="button" class="btn secondary vd-csv">CSV of the points</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .vd-top { align-items: end; }
+  .vd-w { flex: 1 1 200px; max-width: 340px; }
+  .vd-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
+  .vd-checks label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+  .vd-checks input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .vd-checks label.vd-off { opacity: 0.45; }
+  .vd-btns { margin-top: 10px; align-items: center; }
+  .vd-cv { display: block; width: 100%; max-width: 640px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; }
+  .vd-main { cursor: crosshair; }
+  .vd-en { max-width: 520px; touch-action: pan-y; }
+  .vd-cv[hidden] { display: none; }
+  .vd-why { margin: 10px 0 0; font-size: 15px; }
+  .vd-why:empty { display: none; }
+  .vd-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .vd-status { margin: 0 0 10px; }
+</style>
+
+<script>
+  import * as V from '../../lib/sci/voronoi-delaunay';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+
+  const root = document.querySelector('.vd') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.vd-main'), cvE = $<HTMLCanvasElement>('.vd-en');
+  const BOX: [number, number, number, number] = [0, 0, 1, 1];
+  let pts: V.Pt[] = [], metric: V.Metric = 'L2', weighted = false, order: number[] | undefined, why = '', hist: number[] = [], raf = 0, note = '';
+  let hot = -1, pick = -1;
+  type Cache = { tris: V.Tri[]; edges: [number, number][]; cells: V.Poly[]; hull: number[]; ec: ReturnType<typeof V.emptyCircle>; groups: number[][]; mstE: { edges: [number, number][]; length: number }; nnE: [number, number][]; en: number; minAng: number };
+  let C: Cache | null = null;
+  const chk = (s: string) => $<HTMLInputElement>(s);
+
+  type Ex = { label: string; pts: () => V.Pt[]; metric?: V.Metric; power?: boolean; show?: Partial<Record<'cells' | 'tri' | 'circ' | 'nn' | 'mst', boolean>>; lloyd?: number; broken?: boolean; why: string };
+  const rnd = (n: number, seed: number) => { const r = V.rng(seed); return Array.from({ length: n }, () => ({ x: 0.04 + 0.92 * r(), y: 0.04 + 0.92 * r() })); };
+  const EXS: Ex[] = [
+    { label: 'Eight points: cells and triangles', pts: () => rnd(8, 11), why: 'Each coloured cell is everything closer to its point than to any other. The black triangles join points whose cells touch: that is the Delaunay triangulation, the dual of the Voronoi diagram.' },
+    { label: 'Empty circles: the Delaunay test', pts: () => rnd(14, 5), show: { circ: true }, why: 'Every triangle has a circle through its three corners. In a Delaunay triangulation that circle is empty of other points, and its centre is a corner of the Voronoi cells.' },
+    { label: 'Lloyd relaxation: random to even', pts: () => rnd(40, 3), lloyd: 40, why: 'Each step moves every point to the centre of mass of its own cell. Cells even out and the energy falls until the diagram is "centroidal": the pattern behind blue-noise sampling and many natural cell patterns.' },
+    { label: 'Hexagonal lattice: the best Lloyd result', pts: () => { const p: V.Pt[] = []; for (let j = 0; j < 7; j++) for (let i = 0; i < 6; i++) p.push({ x: 0.1 + 0.16 * i + (j % 2 ? 0.08 : 0), y: 0.08 + 0.14 * j }); return p; }, why: 'Points on a staggered lattice give hexagonal cells (except at the edge). In the plane the hexagonal pattern has the least energy, which is why bees and cooling cracks like it.' },
+    { label: 'Nearest neighbour graph and minimum spanning tree', pts: () => rnd(25, 21), show: { nn: true, mst: true, cells: false }, why: 'Each point joined to its nearest neighbour (orange) is always part of the minimum spanning tree (blue), which is always part of the Delaunay triangulation (grey). So the cheapest network can be found from the triangles alone.' },
+    { label: 'Taxicab distance: borders become blocky', pts: () => rnd(12, 8), metric: 'L1', why: 'With taxicab distance (blocks walked, not straight line) the borders bend at 45 degrees. Some borders become whole grey regions where two points tie.' },
+    { label: 'Chessboard distance', pts: () => rnd(12, 9), metric: 'Linf', why: 'With the chessboard distance (the larger of the across and up steps) the borders are made of 45-degree and straight pieces. The Delaunay triangulation of this metric is different, so it is not drawn.' },
+    { label: 'Power diagram: circles of different sizes', pts: () => [{ x: 0.25, y: 0.3, w: 0.01 }, { x: 0.7, y: 0.25, w: 0.06 }, { x: 0.5, y: 0.65, w: 0.03 }, { x: 0.18, y: 0.78, w: 0.0 }, { x: 0.82, y: 0.78, w: 0.02 }, { x: 0.5, y: 0.35, w: 0.005 }], power: true, why: 'Each point has a circle (its weight is the radius squared). A bigger circle claims more space, and the borders are straight lines at right angles to the line between centres, shifted towards the smaller circle. Drag the circle sizes with "Change a circle size".' },
+    { label: 'Broken: a square grid (the triangulation is not unique)', pts: () => { const p: V.Pt[] = []; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) p.push({ x: 0.14 + 0.18 * i, y: 0.14 + 0.18 * j }); return p; }, show: { circ: true }, broken: true, why: 'Every little square has all four corners on one circle, so either diagonal is a valid Delaunay edge. The Voronoi cells have four cells meeting at one point. Press "Other insertion order" and the diagonals change.' },
+    { label: 'Broken: points on a circle', pts: () => Array.from({ length: 10 }, (_, i) => ({ x: 0.5 + 0.38 * Math.cos(i * 2 * Math.PI / 10), y: 0.5 + 0.38 * Math.sin(i * 2 * Math.PI / 10) })), show: { circ: true }, broken: true, why: 'All ten points sit on one circle, so any triangulation of the ten-sided shape is Delaunay, and all the cells meet at the centre. Move one point inward a little and the tie breaks.' },
+    { label: 'Broken: points in a line', pts: () => Array.from({ length: 7 }, (_, i) => ({ x: 0.1 + 0.8 * i / 6, y: 0.2 + 0.6 * i / 6 })), broken: true, why: 'Three points on a line have no circle through them, so there are no triangles at all. The Voronoi cells are parallel stripes, all running off to infinity. Nudge one point sideways and triangles appear.' },
+    { label: 'Broken: a heavy circle swallows a point', pts: () => [{ x: 0.5, y: 0.5, w: 0.12 }, { x: 0.62, y: 0.5, w: 0.0 }, { x: 0.2, y: 0.25, w: 0.01 }, { x: 0.8, y: 0.8, w: 0.01 }, { x: 0.25, y: 0.8, w: 0.0 }], power: true, broken: true, why: 'In a power diagram a point inside a much larger circle gets no cell at all, even though it exists. Ordinary Voronoi cells can never be empty; weighted ones can.' },
+  ];
+
+  // ----- compute -----
+  function compute() {
+    const n = pts.length; note = '';
+    const ok = metric === 'L2' && !weighted;
+    let tris: V.Tri[] = [], cells: V.Poly[] = [];
+    if (n >= 3 && ok) tris = V.delaunay(pts, order && order.length === n ? order : undefined);
+    if (metric === 'L2' && n >= 1) cells = V.cells(pts, BOX, weighted);
+    const edges = V.edgesOf(tris), hull = n >= 3 ? V.hull(pts) : [];
+    const ec = tris.length ? V.emptyCircle(pts, tris) : { violations: 0, ties: 0, tieQuads: 0 };
+    const groups = tris.length ? V.cocircularGroups(pts, tris) : [];
+    const mstE = V.mst(pts), nnE = V.nearestNeighbourEdges(pts);
+    const en = metric === 'L2' && !weighted && n ? V.energy(pts, cells) : NaN;
+    let minAng = Infinity; for (const t of tris) minAng = Math.min(minAng, V.minAngle(pts[t[0]], pts[t[1]], pts[t[2]]));
+    C = { tris, edges, cells, hull, ec, groups, mstE, nnE, en, minAng: tris.length ? minAng : NaN };
+  }
+
+  // ----- drawing -----
+  const tint = (i: number, dark: boolean) => `hsl(${(i * 137.508) % 360} ${dark ? 38 : 62}% ${dark ? 24 : 86}%)`;
+  const dot = (i: number, dark: boolean) => `hsl(${(i * 137.508) % 360} ${dark ? 70 : 75}% ${dark ? 62 : 36}%)`;
+  let W = 400;
+  const fit = () => { const w = Math.max(260, Math.min(640, Math.round(cv.getBoundingClientRect().width || cv.parentElement!.clientWidth - 32 || 320))); W = w; const dpr = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr); } cv.style.aspectRatio = '1 / 1'; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx; };
+  const sx = (x: number) => x * W, sy = (y: number) => (1 - y) * W;
+  const off = document.createElement('canvas');
+  function draw(forExport?: CanvasRenderingContext2D) {
+    if (!C) return; const pal = pagePalette(); const dark = pal.bg !== '#ffffff'; const ctx = forExport ?? fit(); const w = W;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, w);
+    const show = { cells: chk('.vd-cells').checked, tri: chk('.vd-tri').checked, circ: chk('.vd-circ').checked, nn: chk('.vd-nn').checked, mst: chk('.vd-mst').checked };
+    // cells
+    if (show.cells) {
+      if (metric === 'L2') {
+        C.cells.forEach((poly, i) => { if (poly.length < 3) return; ctx.beginPath(); poly.forEach(([x, y], k) => (k ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y)))); ctx.closePath(); ctx.fillStyle = tint(i, dark); ctx.fill(); });
+        ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.4; C.cells.forEach((poly) => { if (poly.length < 3) return; ctx.beginPath(); poly.forEach(([x, y], k) => (k ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y)))); ctx.closePath(); ctx.stroke(); });
+      } else {
+        const g = 150; const lab = V.labelGrid(pts, BOX, g, g, metric, 1e-9); off.width = g; off.height = g; const oc = off.getContext('2d')!; const img = oc.createImageData(g, g);
+        const rgb = pts.map((_, i) => { const t = document.createElement('canvas').getContext('2d')!; t.fillStyle = tint(i, dark); t.fillRect(0, 0, 1, 1); const d = t.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; });
+        const tieRGB = dark ? [90, 90, 90] : [150, 150, 150];
+        for (let k = 0; k < g * g; k++) { const L = lab[k], c = L < 0 ? tieRGB : rgb[L]; img.data[4 * k] = c[0]; img.data[4 * k + 1] = c[1]; img.data[4 * k + 2] = c[2]; img.data[4 * k + 3] = 255; }
+        oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, w, w); ctx.imageSmoothingEnabled = true;
+        // borders where the label changes
+        ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.2; const cs = w / g; ctx.beginPath();
+        for (let j = 0; j < g; j++) for (let i = 0; i < g; i++) { const L = lab[j * g + i]; if (i + 1 < g && lab[j * g + i + 1] !== L) { ctx.moveTo((i + 1) * cs, j * cs); ctx.lineTo((i + 1) * cs, (j + 1) * cs); } if (j + 1 < g && lab[(j + 1) * g + i] !== L) { ctx.moveTo(i * cs, (j + 1) * cs); ctx.lineTo((i + 1) * cs, (j + 1) * cs); } }
+        ctx.stroke();
+      }
+    }
+    // circles of the power diagram
+    if (weighted) { ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; pts.forEach((p) => { if ((p.w ?? 0) > 0) { ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), Math.sqrt(p.w!) * w, 0, 7); ctx.stroke(); } }); }
+    // Delaunay
+    if (show.tri && C.tris.length) { ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; ctx.beginPath(); for (const [a, b] of C.edges) { ctx.moveTo(sx(pts[a].x), sy(pts[a].y)); ctx.lineTo(sx(pts[b].x), sy(pts[b].y)); } ctx.stroke(); }
+    if (show.circ && C.tris.length) {
+      ctx.lineWidth = 1; const many = C.tris.length > 80;
+      C.tris.forEach((t, ti) => { const cc = V.circumcircle(pts[t[0]], pts[t[1]], pts[t[2]]); if (!cc) return; const tie = C!.groups.some((g) => t.every((q) => g.includes(q))); ctx.strokeStyle = tie ? pal.bad : pal.accent2; ctx.globalAlpha = many ? 0.35 : 0.8; ctx.beginPath(); ctx.arc(sx(cc.x), sy(cc.y), cc.r * w, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; if (!many) { ctx.fillStyle = tie ? pal.bad : pal.accent2; ctx.beginPath(); ctx.arc(sx(cc.x), sy(cc.y), 2.5, 0, 7); ctx.fill(); } void ti; });
+    }
+    // graphs
+    const seg = (E: [number, number][], col: string, wid: number) => { ctx.strokeStyle = col; ctx.lineWidth = wid; ctx.beginPath(); for (const [a, b] of E) { ctx.moveTo(sx(pts[a].x), sy(pts[a].y)); ctx.lineTo(sx(pts[b].x), sy(pts[b].y)); } ctx.stroke(); };
+    if (show.mst) seg(C.mstE.edges, pal.accent, 3.2); if (show.nn) seg(C.nnE, pal.accent2, 2);
+    // points
+    pts.forEach((p, i) => { ctx.fillStyle = dot(i, dark); ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), i === hot ? 7 : 5, 0, 7); ctx.fill(); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.stroke(); });
+    if (!forExport) {
+      $<HTMLElement>('.vd-cap').textContent = metric !== 'L2' ? 'Taxicab and chessboard distance: the cells come from the nearest point on a grid of squares, so borders are pixel-fine. Grey squares are ties.' : weighted ? 'Power diagram: cells are shifted by the circle sizes. A point with no cell is inside a bigger circle.' : `Coloured cells: Voronoi. Grey lines: Delaunay triangles. ${show.circ ? 'Circles: through each triangle\'s corners (red where four or more points share one).' : ''}`;
+    }
+  }
+  function drawEnergy() {
+    const show = hist.length > 1; cvE.hidden = !show; $<HTMLElement>('.vd-encap').hidden = !show; if (!show) return;
+    const pal = pagePalette(); const w = Math.max(260, Math.min(520, Math.round(cvE.getBoundingClientRect().width || 320))), h = Math.round(w * 0.5), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cvE.width !== Math.round(w * dpr)) { cvE.width = Math.round(w * dpr); cvE.height = Math.round(h * dpr); } cvE.style.aspectRatio = `${w} / ${h}`; const ctx = cvE.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const m = { l: 52, r: 10, t: 10, b: 28 }; const lo = Math.min(...hist), hi = Math.max(...hist), pad = (hi - lo || hi * 0.1 || 1) * 0.08; const pw = w - m.l - m.r, ph = h - m.t - m.b;
+    const PX = (i: number) => m.l + i / Math.max(1, hist.length - 1) * pw, PY = (v: number) => m.t + (1 - (v - (lo - pad)) / (hi - lo + 2 * pad)) * ph;
+    ctx.font = '11px system-ui, sans-serif'; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of niceTicks(lo - pad, hi + pad, 4)) { if (v < lo - pad || v > hi + pad) continue; ctx.beginPath(); ctx.moveTo(m.l, PY(v)); ctx.lineTo(w - m.r, PY(v)); ctx.stroke(); ctx.fillText(tickLabel(v, (hi - lo) / 4 || 1), m.l - 4, PY(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('Lloyd steps', m.l + pw / 2, h - 14); ctx.strokeStyle = pal.line; ctx.strokeRect(m.l, m.t, pw, ph);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.4; ctx.beginPath(); hist.forEach((v, i) => (i ? ctx.lineTo(PX(i), PY(v)) : ctx.moveTo(PX(i), PY(v)))); ctx.stroke();
+  }
+  function facts() {
+    if (!C) return; const n = pts.length; const rows: [string, string, string?][] = []; let st = '';
+    const ok = metric === 'L2' && !weighted;
+    rows.push(['Points', String(n)]);
+    if (n === 0) st = 'Tap the picture to add points, or press Random points.';
+    else if (n < 3 && ok) st = 'Add a third point to get a triangle.';
+    else if (ok) {
+      const h = C.hull.length, T = C.tris.length;
+      if (T === 0) st = 'All the points are on one line: no circle passes through three of them, so there are no Delaunay triangles. The cells are parallel stripes.';
+      else if (C.ec.violations) st = `${C.ec.violations} point(s) lie inside a circumcircle: the triangulation is not Delaunay.`;
+      else if (C.groups.length) st = `Ties: ${C.groups.length} circle(s) have four or more points on them. The triangulation is valid but not unique here: either diagonal works.`;
+      else st = 'In general position: every circumcircle is empty and the triangulation is unique.';
+      rows.push(['Delaunay triangles', String(T), `Euler: 2n - 2 - h = ${2 * n - 2 - h}`], ['Edges', String(C.edges.length), `3n - 3 - h = ${3 * n - 3 - h}`], ['Points on the hull', String(h)], ['Voronoi corners', String(T), 'one per triangle (circle centres)'], ['Empty-circle test', C.ec.violations ? `${C.ec.violations} fail` : 'all empty', `${T} circles checked`], ['Smallest angle', Number.isFinite(C.minAng) ? sig(C.minAng * 180 / Math.PI, 3) + '°' : '-', 'Delaunay makes it as big as possible']);
+      if (C.groups.length) rows.push(['Tie circles', String(C.groups.length), `largest holds ${Math.max(...C.groups.map((g) => g.length))} points`]);
+    } else if (metric !== 'L2') st = 'Taxicab and chessboard distances have their own Voronoi diagrams; the Delaunay triangles below are for straight-line distance only, so they are not drawn.';
+    else st = 'The weighted (power) diagram has its own dual, the regular triangulation, which is not drawn here.';
+    if (n >= 2) { const sub1 = V.edgeSubset(C.nnE, C.mstE.edges); rows.push(['Minimum spanning tree', sig(C.mstE.length, 4), 'total length'], ['Nearest-neighbour edges', String(C.nnE.length), sub1 ? 'all in the tree' : 'not all in the tree']); if (ok && C.tris.length) rows.push(['Tree inside Delaunay', V.edgeSubset(C.mstE.edges, C.edges) ? 'yes' : 'no', 'always yes in straight-line distance']); }
+    if (metric === 'L2' && !weighted && n) rows.push(['Energy', sig(C.en, 5), 'sum of squared distances to the sites']);
+    if (weighted) { const empty = C.cells.filter((c) => c.length < 3).length; rows.push(['Points with no cell', String(empty)]); }
+    $<HTMLElement>('.vd-status').textContent = st; $<HTMLElement>('.vd-facts').innerHTML = rows.map(([a, b, s]) => `<div><dt>${a}</dt><dd>${b}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+    const dis = !ok; for (const s of ['.vd-tri', '.vd-circ']) chk(s).closest('label')!.classList.toggle('vd-off', dis); $<HTMLButtonElement>('.vd-order').disabled = !ok || n < 4; $<HTMLButtonElement>('.vd-lloyd').disabled = n < 2; $<HTMLButtonElement>('.vd-lrun').disabled = n < 2;
+  }
+  function update(keepHist = false) { if (!keepHist) hist = []; compute(); if (hist.length === 0 && C && Number.isFinite(C.en)) hist = [C.en]; draw(); drawEnergy(); facts(); $<HTMLElement>('.vd-why').textContent = why; }
+  // hist keeps only runs of Lloyd steps: it starts when you press Lloyd and resets when points change by hand
+  const resetHist = () => { hist = []; };
+  const redraw = () => { draw(); drawEnergy(); };
+
+  // ----- Lloyd -----
+  function lloydOnce(): number {
+    const before = pts; const next = metric === 'L2' && !weighted ? V.lloyd(pts, BOX) : V.lloydGrid(pts, BOX, metric);
+    let mv = 0; next.forEach((p, i) => { mv = Math.max(mv, Math.hypot(p.x - before[i].x, p.y - before[i].y)); }); pts = next; order = undefined; return mv;
+  }
+  function step() { if (pts.length < 2) return; if (hist.length === 0) { compute(); if (C && Number.isFinite(C.en)) hist = [C.en]; } lloydOnce(); compute(); if (C && Number.isFinite(C.en)) hist.push(C.en); draw(); drawEnergy(); facts(); }
+  function run(steps: number) {
+    cancelAnimationFrame(raf); let k = 0; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { while (k++ < steps) { step(); } return; }
+    const tick = () => { for (let i = 0; i < 1 && k < steps; i++, k++) step(); if (k < steps) raf = setTimeout(tick, 120) as unknown as number; };
+    tick();
+  }
+
+  // ----- events -----
+  function fillEx() { const s = $<HTMLSelectElement>('.vd-ex'); s.append(new Option('Choose an example…', '')); EXS.forEach((e, i) => s.append(new Option(e.label, String(i)))); }
+  function applyExample(i: number) {
+    cancelAnimationFrame(raf); clearTimeout(raf); const e = EXS[i]; pts = e.pts().map((p) => ({ ...p })); metric = e.metric ?? 'L2'; $<HTMLSelectElement>('.vd-metric').value = metric; weighted = !!e.power; chk('.vd-pow').checked = weighted; order = undefined;
+    const sh = { cells: true, tri: true, circ: false, nn: false, mst: false, ...(e.show ?? {}) }; chk('.vd-cells').checked = sh.cells; chk('.vd-tri').checked = sh.tri; chk('.vd-circ').checked = sh.circ; chk('.vd-nn').checked = sh.nn; chk('.vd-mst').checked = sh.mst;
+    why = (e.broken ? 'Broken: ' : '') + e.why; update(); if (e.lloyd) run(e.lloyd);
+  }
+  $<HTMLSelectElement>('.vd-ex').addEventListener('change', (ev) => { const v = (ev.target as HTMLSelectElement).value; if (v !== '') applyExample(+v); });
+  $<HTMLSelectElement>('.vd-metric').addEventListener('change', (ev) => { metric = (ev.target as HTMLSelectElement).value as V.Metric; why = ''; update(); });
+  chk('.vd-pow').addEventListener('change', () => { weighted = chk('.vd-pow').checked; if (weighted) { pts = pts.map((p) => ({ ...p, w: p.w ?? 0.004 })); $<HTMLSelectElement>('.vd-metric').value = 'L2'; metric = 'L2'; } why = ''; update(); });
+  for (const s of ['.vd-cells', '.vd-tri', '.vd-circ', '.vd-nn', '.vd-mst']) chk(s).addEventListener('change', redraw);
+  $<HTMLElement>('.vd-rand').addEventListener('click', () => { cancelAnimationFrame(raf); clearTimeout(raf); const n = +$<HTMLSelectElement>('.vd-n').value; pts = rnd(n, (Math.random() * 1e9) | 0); if (weighted) pts = pts.map((p) => ({ ...p, w: 0.001 + 0.004 * Math.random() })); order = undefined; why = ''; update(); });
+  $<HTMLElement>('.vd-clear').addEventListener('click', () => { cancelAnimationFrame(raf); clearTimeout(raf); pts = []; order = undefined; why = ''; update(); });
+  $<HTMLElement>('.vd-lloyd').addEventListener('click', () => { why = ''; step(); });
+  $<HTMLElement>('.vd-lrun').addEventListener('click', () => { why = ''; run(30); });
+  $<HTMLElement>('.vd-order').addEventListener('click', () => { const n = pts.length; const r = V.rng((Math.random() * 1e9) | 0); const o = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } order = o; update(true); });
+
+  // pointer: add / drag / remove / size
+  const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height, px: r.width }; };
+  const nearest = (x: number, y: number, rad: number) => { let b = -1, bd = rad; pts.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; b = i; } }); return b; };
+  cv.addEventListener('pointerdown', (e) => {
+    const { x, y, px } = pos(e); const tool = $<HTMLSelectElement>('.vd-tool').value; const near = nearest(x, y, 16 / px); why = ''; hist = []; note = '';
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    if (tool === 'remove') { if (near >= 0) { pts.splice(near, 1); order = undefined; update(); } return; }
+    if (tool === 'size') { if (near >= 0) { pick = near; cv.setPointerCapture(e.pointerId); if (!weighted) { weighted = true; chk('.vd-pow').checked = true; pts = pts.map((p) => ({ ...p, w: p.w ?? 0 })); } } return; }
+    cv.setPointerCapture(e.pointerId);
+    if (near >= 0) pick = near; else { pts.push({ x, y, ...(weighted ? { w: 0.004 } : {}) }); pick = pts.length - 1; order = undefined; update(); }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const { x, y, px } = pos(e); const tool = $<HTMLSelectElement>('.vd-tool').value;
+    if (pick >= 0 && (e.buttons & 1)) {
+      if (tool === 'size') { const p = pts[pick]; p.w = Math.min(0.2, Math.hypot(x - p.x, y - p.y) ** 2); update(); }
+      else { pts[pick] = { ...pts[pick], x: Math.max(0.005, Math.min(0.995, x)), y: Math.max(0.005, Math.min(0.995, y)) }; order = undefined; update(); }
+      return;
+    }
+    hot = nearest(x, y, 16 / px); if (pts.length && x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+      let bi = -1, bd = Infinity; pts.forEach((p, i) => { const d = weighted ? (x - p.x) ** 2 + (y - p.y) ** 2 - (p.w ?? 0) : V.dist(metric, x - p.x, y - p.y); if (d < bd) { bd = d; bi = i; } });
+      $<HTMLElement>('.vd-read').textContent = weighted ? `(${x.toFixed(3)}, ${y.toFixed(3)}) belongs to point ${bi + 1} (smallest distance² − circle² = ${sig(bd, 3)}).` : `(${x.toFixed(3)}, ${y.toFixed(3)}) is in the cell of point ${bi + 1}, ${sig(bd, 3)} away (${metric === 'L2' ? 'straight line' : metric === 'L1' ? 'taxicab' : 'chessboard'}).`;
+    }
+    redraw();
+  });
+  const up = () => { pick = -1; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', () => { hot = -1; redraw(); });
+  window.addEventListener('resize', redraw);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  $<HTMLElement>('.vd-png').addEventListener('click', () => { const pal = pagePalette(); const c = document.createElement('canvas'); const s = 900, pad = 56; c.width = s; c.height = s + pad + 30; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = pal.ink; x.font = '600 24px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(`Voronoi diagram of ${pts.length} points`, 14, 14); const t = document.createElement('canvas'); t.width = s; t.height = s; const tc = t.getContext('2d')!; const w0 = W; W = s; draw(tc); W = w0; x.drawImage(t, 0, pad); x.font = '16px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Voronoi diagrams', 14, s + pad + 6); c.toBlob((b) => b && save(b, 'voronoi.png', 'image/png')); redraw(); });
+  $<HTMLElement>('.vd-svg').addEventListener('click', () => {
+    const s = 800; const X = (v: number) => (v * s).toFixed(2), Y = (v: number) => ((1 - v) * s).toFixed(2); let g = '';
+    if (metric === 'L2') C?.cells.forEach((poly) => { if (poly.length > 2) g += `<polygon points="${poly.map(([x, y]) => X(x) + ',' + Y(y)).join(' ')}" fill="none" stroke="#000" stroke-width="1.5"/>`; });
+    if (C?.tris.length) for (const [a, b] of C.edges) g += `<line x1="${X(pts[a].x)}" y1="${Y(pts[a].y)}" x2="${X(pts[b].x)}" y2="${Y(pts[b].y)}" stroke="#888" stroke-width="1"/>`;
+    for (const p of pts) g += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4" fill="#000"/>`;
+    save(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><rect width="100%" height="100%" fill="#fff"/>${g}</svg>`], { type: 'image/svg+xml' }), 'voronoi.svg', 'image/svg+xml');
+  });
+  $<HTMLElement>('.vd-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['point', 'x', 'y', 'weight']]; pts.forEach((p, i) => rows.push([i + 1, p.x, p.y, p.w ?? 0])); save(new Blob([csv(rows)], { type: 'text/csv' }), fileSafe('voronoi-points') + '.csv', 'text/csv'); });
+  void resetHist; void note;
+
+  fillEx(); pts = rnd(12, 4); why = ''; update();
+  (window as any).__vd = { get pts() { return pts; }, get C() { return C; }, get hist() { return hist; }, get metric() { return metric; } };
+</script>

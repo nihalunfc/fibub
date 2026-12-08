@@ -1,0 +1,416 @@
+---
+// #T1628 Integer partitions: Ferrers diagrams, conjugates, Glaisher's bijection, p(n), restricted counts and Ramanujan's congruences.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ip">
+  <div class="ax-card">
+    <div class="ax-grid">
+      <label>Try an example
+        <select class="ip-ex" aria-label="Try an example"></select>
+      </label>
+      <label>n (the number to split)
+        <input class="ip-n" type="number" inputmode="numeric" min="0" max="5000" step="1" value="10" />
+      </label>
+    </div>
+    <p class="ip-exnote ax-help" aria-live="polite"></p>
+    <div class="ax-seg ip-tabs" role="group" aria-label="What to show" style="margin-top:10px">
+      <button type="button" data-tab="diagram" aria-pressed="true">Diagrams</button>
+      <button type="button" data-tab="glaisher" aria-pressed="false">Glaisher</button>
+      <button type="button" data-tab="count" aria-pressed="false">Count p(n)</button>
+      <button type="button" data-tab="restricted" aria-pressed="false">Restricted</button>
+      <button type="button" data-tab="congruence" aria-pressed="false">Congruences</button>
+    </div>
+    <p class="ax-err ip-err" hidden></p>
+  </div>
+
+  <div class="ax-card ip-pick">
+    <div class="ax-row">
+      <button type="button" class="btn secondary small ip-prev" aria-label="Previous partition">Back</button>
+      <button type="button" class="btn secondary small ip-next" aria-label="Next partition">Next</button>
+      <button type="button" class="btn secondary small ip-rand">Random</button>
+      <span class="ip-pos ax-help"></span>
+    </div>
+    <label style="margin-top:10px">Or type your own partition (parts separated by spaces or plus signs)
+      <input class="ip-typed" inputmode="text" spellcheck="false" placeholder="5 3 1 1" />
+    </label>
+  </div>
+
+  <div class="ax-card ip-panel" data-panel="diagram">
+    <h2>Ferrers diagram</h2>
+    <p class="ip-eq ip-lamtext"></p>
+    <canvas class="ip-cv ip-cv-d" role="img" aria-label="Ferrers diagram of the partition"></canvas>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small ip-flip">Flip to the conjugate</button>
+      <label class="ax-check"><input type="checkbox" class="ip-dur" checked /> Mark the Durfee square</label>
+    </div>
+    <p class="ax-help">Each row is one part. Flipping the picture over its diagonal turns rows into columns and gives the conjugate partition. The Durfee square is the biggest square that fits in the top left corner.</p>
+    <dl class="ax-facts ip-facts"></dl>
+    <div class="ip-durtab"></div>
+  </div>
+
+  <div class="ax-card ip-panel" data-panel="glaisher" hidden>
+    <h2>Euler and Glaisher: odd parts and distinct parts</h2>
+    <div class="ax-row">
+      <div class="ax-seg" role="group" aria-label="Direction">
+        <button type="button" data-gmode="odd" aria-pressed="true">Odd parts to distinct</button>
+        <button type="button" data-gmode="dist" aria-pressed="false">Distinct to odd</button>
+      </div>
+    </div>
+    <p class="ip-eq ip-gtext" style="margin-top:10px"></p>
+    <canvas class="ip-cv ip-cv-g" role="img" aria-label="Rows of the partition while it is merged or split"></canvas>
+    <p class="ip-gstep" aria-live="polite"></p>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small ip-gback">Step back</button>
+      <button type="button" class="btn secondary small ip-gstepbtn">Step</button>
+      <button type="button" class="btn small ip-gplay">Play</button>
+      <button type="button" class="btn secondary small ip-greset">Start again</button>
+    </div>
+    <p class="ax-help">Odd to distinct: while two parts are equal, merge them into one part twice as big (3 + 3 becomes 6). The total never changes, and each partition into odd parts ends at exactly one partition into different parts. Going back, split any even part in half until every part is odd.</p>
+    <p class="ip-gcount ax-help"></p>
+  </div>
+
+  <div class="ax-card ip-panel" data-panel="count" hidden>
+    <h2>How many partitions? p(n)</h2>
+    <div class="ax-big ip-big"></div>
+    <p class="ip-eq ip-rec"></p>
+    <dl class="ax-facts ip-cfacts"></dl>
+    <canvas class="ip-cv ip-cv-c" role="img" aria-label="Relative error of two formulas for p(n) against n"></canvas>
+    <p class="ax-help ip-chartnote">Both axes are logarithmic. The orange curve is the Hardy-Ramanujan leading formula, which is still several per cent off at n = 100. The blue curve adds the first correction term of the full Rademacher series and is wrong only in the 14th digit by n = 1000. A dot marks your n.</p>
+    <div class="ax-scroll"><table class="ip-ctab"></table></div>
+  </div>
+
+  <div class="ax-card ip-panel" data-panel="restricted" hidden>
+    <h2>Partitions with a rule</h2>
+    <div class="ax-grid">
+      <label>Rule
+        <select class="ip-kind" aria-label="Rule">
+          <option value="all">Any partition</option>
+          <option value="distinct">All parts different</option>
+          <option value="odd">Only odd parts</option>
+          <option value="atmost">At most k parts</option>
+          <option value="exactly">Exactly k parts</option>
+          <option value="maxpart">Every part at most k</option>
+          <option value="set">Parts only from a list</option>
+        </select>
+      </label>
+      <label class="ip-kwrap">k <input class="ip-k" type="number" inputmode="numeric" min="1" max="200" step="1" value="3" /></label>
+      <label class="ip-setwrap">List of allowed parts <input class="ip-set" inputmode="text" spellcheck="false" value="1 2 5" /></label>
+    </div>
+    <p class="ip-big2 ax-big"></p>
+    <p class="ip-eq ip-gf"></p>
+    <p class="ip-gfnote ax-help"></p>
+    <div class="ip-grid"></div>
+  </div>
+
+  <div class="ax-card ip-panel" data-panel="congruence" hidden>
+    <h2>Ramanujan's congruences</h2>
+    <label>Pattern
+      <select class="ip-cong" aria-label="Pattern">
+        <option value="5,4,5">p(5k + 4) mod 5 (Ramanujan, 1919)</option>
+        <option value="7,5,7">p(7k + 5) mod 7 (Ramanujan)</option>
+        <option value="11,6,11">p(11k + 6) mod 11 (Ramanujan, 1938)</option>
+        <option value="5,3,5">p(5k + 3) mod 5 (does not hold)</option>
+        <option value="13,6,13">p(13k + 6) mod 13 (does not hold)</option>
+        <option value="7,4,7">p(7k + 4) mod 7 (does not hold)</option>
+      </select>
+    </label>
+    <p class="ip-big2 ax-big ip-cverdict" style="margin-top:10px"></p>
+    <p class="ip-eq ip-cnote"></p>
+    <div class="ax-scroll"><table class="ip-cetab"></table></div>
+    <p class="ax-help">Checked for every term up to n = 5000. Ramanujan noticed these in 1918 from a table of p(n) and proved them. They hold for 5, 7 and 11 only in this simple form; nearby patterns fail.</p>
+  </div>
+
+  <div class="ax-card">
+    <p class="ip-trace ax-help" aria-live="polite"></p>
+    <div class="dl">
+      <span class="dl-l">Copy or download</span>
+      <button type="button" class="btn secondary ip-copy">Copy result</button>
+      <button type="button" class="btn secondary ip-png">PNG</button>
+      <button type="button" class="btn secondary ip-csv">CSV</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .ip .ip-cv { display: block; width: 100%; max-width: 640px; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ip .ip-eq { margin: 6px 0 0; font-family: ui-serif, Georgia, 'Times New Roman', serif; font-size: 17px; overflow-wrap: anywhere; }
+  .ip .ip-big2 { margin: 12px 0 0; overflow-wrap: anywhere; }
+  .ip .ip-big { overflow-wrap: anywhere; }
+  .ip .ip-gstep { margin: 8px 0; font-weight: 600; min-height: 1.4em; }
+  .ip .ip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 4px 12px; margin-top: 12px; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .ip .ip-grid span.hit { font-weight: 700; color: var(--accent); }
+  .ip .ip-grid span { overflow-wrap: anywhere; }
+  .ip td.z { font-weight: 700; color: var(--good); }
+  .ip td.nz { font-weight: 700; color: var(--bad); }
+  .ip table td, .ip table th { white-space: nowrap; }
+  .ip .ip-pos { margin: 0; }
+  .ip [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/integer-partitions';
+  import { niceTicks } from '../../lib/sci/plot';
+  import { csv } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  type Tab = 'diagram' | 'glaisher' | 'count' | 'restricted' | 'congruence';
+  type Ex = { label: string; tab: Tab; n: number; lam?: number[]; gmode?: 'odd' | 'dist'; kind?: P.Kind; k?: number; set?: string; cong?: string; note: string; flip?: boolean };
+  const EX: Ex[] = [
+    { label: 'p(7) = 15: every way to split 7', tab: 'diagram', n: 7, note: 'Seven has 15 partitions. Step through them with Back and Next; each is a Ferrers diagram.' },
+    { label: 'Flip 5 + 3 + 1 + 1 into its conjugate', tab: 'diagram', n: 10, lam: [5, 3, 1, 1], flip: true, note: 'Rows become columns: 5 + 3 + 1 + 1 turns into 4 + 2 + 2 + 1 + 1. The Durfee square is 2 by 2.' },
+    { label: 'A partition that equals its own conjugate', tab: 'diagram', n: 10, lam: [4, 3, 2, 1], note: '4 + 3 + 2 + 1 is self-conjugate: the diagram is symmetric. Their number equals the number of partitions into different odd parts.' },
+    { label: 'Glaisher: 3+3+3+1+1 becomes 6+3+2', tab: 'glaisher', n: 11, lam: [3, 3, 3, 1, 1], gmode: 'odd', note: 'Merging equal parts turns odd parts into different parts. Press Play.' },
+    { label: 'Glaisher backwards: 8+3+1 into odd parts', tab: 'glaisher', n: 12, lam: [8, 3, 1], gmode: 'dist', note: 'Splitting the even part 8 in halves again and again gives eight 1s, so the result is 3 plus nine 1s: only odd parts remain.' },
+    { label: 'p(100) = 190569292, by the pentagonal recurrence', tab: 'count', n: 100, note: 'Euler: p(n) = p(n-1) + p(n-2) - p(n-5) - p(n-7) + p(n-12) + ... The numbers 1, 2, 5, 7, 12, 15 are the pentagonal numbers.' },
+    { label: 'p(1000) is a 32-digit number', tab: 'count', n: 1000, note: 'Exact, with big integers. The first correction term of the Rademacher series is right to about 14 digits here.' },
+    { label: 'Different parts and odd parts are equally many', tab: 'restricted', n: 30, kind: 'distinct', note: 'Euler: partitions of n into different parts and into odd parts are equally many. For 30 there are 296 of each.' },
+    { label: 'At most 3 parts', tab: 'restricted', n: 20, kind: 'atmost', k: 3, note: 'Partitions with at most 3 parts: the nearest whole number to (n + 3)^2 / 12. By flipping, the same count has every part at most 3.' },
+    { label: 'Only parts 1, 2 and 5 (coin change)', tab: 'restricted', n: 100, kind: 'set', set: '1 2 5', note: 'Ways to make 100 from coins of 1, 2 and 5: counting partitions with parts from a list.' },
+    { label: 'Ramanujan: p(5k+4) is always a multiple of 5', tab: 'congruence', n: 100, cong: '5,4,5', note: 'p(4) = 5, p(9) = 30, p(14) = 135, p(19) = 490 and so on, without exception.' },
+    { label: 'Ramanujan: 7k+5 and 11k+6', tab: 'congruence', n: 100, cong: '11,6,11', note: 'The same miracle for 11: p(6) = 11, p(17) = 297 = 27 x 11, p(28) = 3718 = 338 x 11.' },
+    { label: 'Broken: the asymptotic is far off for small n', tab: 'count', n: 10, note: 'The Hardy-Ramanujan formula exp(pi sqrt(2n/3)) / (4 n sqrt 3) is 14.5% too big at n = 10, 4.6% at n = 100 and still 1.4% at n = 1000: it is only a limit, never exact.' },
+    { label: 'Broken: p(5k+3) is not always a multiple of 5', tab: 'congruence', n: 100, cong: '5,3,5', note: 'The pattern fails at once: p(3) = 3 is not a multiple of 5. Only 5k+4, 7k+5 and 11k+6 work.' },
+    { label: 'Broken: p(13k+6) looks promising but fails', tab: 'congruence', n: 100, cong: '13,6,13', note: 'p(6) = 11 is not divisible by 13. Congruences modulo 13 do exist, but only along far sparser progressions (Atkin, 1967).' },
+    { label: 'Broken: n = 0, the empty partition', tab: 'diagram', n: 0, note: 'p(0) = 1: the one way to split nothing is to have no parts. There is nothing to draw.' },
+  ];
+
+  const root = document.querySelector('.ip') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const qa = <T extends HTMLElement = HTMLElement>(s: string) => Array.from(root.querySelectorAll(s)) as T[];
+  const S = {
+    tab: 'diagram' as Tab, n: 10, lam: [5, 3, 1, 1] as number[], list: [] as number[][], idx: 0, flipT: 0, gmode: 'odd' as 'odd' | 'dist', gstep: 0, steps: [] as ReturnType<typeof P.mergeSteps>,
+    kind: 'all' as P.Kind, k: 3, set: [1, 2, 5], cong: '5,4,5', timer: 0, lastText: '', csvRows: [] as (string | number)[][],
+  };
+  let table: bigint[] = P.partitionTable(5000);
+  const MAXN = 5000, MAXLIST = 40, MAXDRAW = 400;
+  const fmtBig = (v: bigint) => v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+  // ---------- helpers ----------
+  const err = (m: string) => { const e = q('.ip-err'); e.hidden = !m; e.textContent = m; };
+  const stair = (n: number): number[] => { const out: number[] = []; let rem = n, k = Math.max(1, Math.ceil((Math.sqrt(8 * n + 1) - 1) / 2)); while (rem > 0) { const a = Math.min(k, rem); out.push(a); rem -= a; k = Math.max(1, k - 1); if (out.length > 1 && a === 1) k = 1; } return out; };
+  const threes = (n: number): number[] => [...Array(Math.floor(n / 3)).fill(3), ...Array(n % 3).fill(1)];
+  const isOdd = (l: number[]) => l.every((a) => a % 2 === 1);
+  const isDistinct = (l: number[]) => new Set(l).size === l.length;
+  const show = (l: number[]) => (l.length ? l.join(' + ') : '(empty)');
+  const filt = () => (S.tab === 'glaisher' ? (S.gmode === 'odd' ? isOdd : isDistinct) : () => true);
+  const rand = (n: number): number[] => { const out: number[] = []; let rem = n; const cap = Math.max(2, Math.ceil(Math.sqrt(n) * 1.5)); while (rem > 0) { const a = 1 + Math.floor(Math.random() * Math.min(rem, cap)); out.push(a); rem -= a; } return P.sortDesc(out); };
+
+  const randOdd = (n: number): number[] => { const out: number[] = []; let rem = n; const cap = Math.max(1, Math.ceil(Math.sqrt(n) * 1.5)); while (rem > 0) { let a = 1 + Math.floor(Math.random() * Math.min(rem, cap)); if (a % 2 === 0) a -= 1; out.push(Math.max(1, a)); rem -= Math.max(1, a); } return P.sortDesc(out); };
+  const randFor = (n: number): number[] => (S.tab === 'glaisher' ? (S.gmode === 'odd' ? randOdd(n) : P.oddToDistinct(randOdd(n))) : rand(n));
+  function rebuildList(pickBest: boolean) {
+    const f = filt();
+    S.list = S.n <= MAXLIST ? P.listPartitions(S.n).filter(f) : [];
+    if (S.list.length) {
+      if (pickBest) { let b = 0; S.list.forEach((l, i) => { if (P.durfee(l) > P.durfee(S.list[b])) b = i; }); S.idx = b; }
+      else { const i = S.list.findIndex((l) => l.join() === S.lam.join()); S.idx = i >= 0 ? i : 0; }
+      S.lam = S.list[S.idx];
+    } else if (S.n === 0) S.lam = [];
+    else if (!f(S.lam) || P.sumOf(S.lam) !== S.n) S.lam = S.tab === 'glaisher' ? (S.gmode === 'odd' ? threes(S.n) : stair(S.n)) : stair(S.n);
+  }
+  function setSteps() { S.steps = S.gmode === 'odd' ? P.mergeSteps(S.lam) : P.splitSteps(S.lam); S.gstep = 0; stop(); }
+  function stop() { if (S.timer) { clearInterval(S.timer); S.timer = 0; q('.ip-gplay').textContent = 'Play'; } }
+
+  // ---------- drawing ----------
+  function setup(cv: HTMLCanvasElement, hFn: (w: number) => number) {
+    const w = Math.max(240, Math.min(640, cv.parentElement!.clientWidth - 32)), h = hFn(w), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  }
+  function drawFerrers(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, lam: number[], t: number, mark: boolean, hi: number | null) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (!lam.length) { ctx.fillStyle = pal.muted; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('The empty partition: nothing to draw', w / 2, h / 2); return; }
+    const D = Math.max(lam.length, lam[0]), pad = 12, s = Math.max(2, Math.min(34, (w - 2 * pad) / D)), k = P.durfee(lam);
+    const gap = s > 8 ? 2 : s > 4 ? 1 : 0.5;
+    ctx.strokeStyle = pal.line; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad + D * s, pad + D * s); ctx.stroke(); ctx.setLineDash([]);
+    const ease = t * t * (3 - 2 * t);
+    lam.forEach((a, r) => { for (let c = 0; c < a; c++) {
+      const x0 = c, y0 = r, x1 = r, y1 = c; const x = pad + (x0 + (x1 - x0) * ease) * s, y = pad + (y0 + (y1 - y0) * ease) * s;
+      const inD = mark && r < k && c < k; const isHi = hi !== null && a === hi;
+      ctx.fillStyle = isHi ? pal.accent2 : inD ? pal.accent : pal.ink; ctx.globalAlpha = inD || isHi ? 1 : 0.78;
+      ctx.fillRect(x + gap / 2, y + gap / 2, s - gap, s - gap);
+    } });
+    ctx.globalAlpha = 1;
+  }
+  function drawDiagram() {
+    const { ctx, w, h } = setup(q<HTMLCanvasElement>('.ip-cv-d'), (w) => { const D = Math.max(S.lam.length, S.lam[0] || 1); return Math.max(110, Math.min(34, (w - 24) / D) * D + 24); });
+    drawFerrers(ctx, w, h, pagePalette(), S.lam, S.flipT, q<HTMLInputElement>('.ip-dur').checked, null);
+  }
+  function drawGlaisher() {
+    const st = S.steps[S.gstep]; const mx = Math.max(...S.steps.flatMap((x) => x.state), 1), rows = Math.max(...S.steps.map((x) => x.state.length), 1);
+    const { ctx, w, h } = setup(q<HTMLCanvasElement>('.ip-cv-g'), (w) => { const s = Math.max(2, Math.min(26, (w - 24) / mx)); return Math.max(90, Math.min(rows * s + 24, 420)); });
+    const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const pad = 12, s = Math.max(2, Math.min(26, (w - 24) / mx, (h - 24) / rows)), gap = s > 8 ? 2 : s > 4 ? 1 : 0.5;
+    st.state.forEach((a, r) => { const hl = st.merged !== null && a === st.merged; for (let c = 0; c < a; c++) { ctx.fillStyle = hl ? pal.accent2 : pal.ink; ctx.globalAlpha = hl ? 1 : 0.78; ctx.fillRect(pad + c * s + gap / 2, pad + r * s + gap / 2, s - gap, s - gap); } });
+    ctx.globalAlpha = 1;
+  }
+  function logPlot(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, n: number) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const L = 44, R = 10, T = 12, B = 30, X0 = 0, X1 = 3.0, Y0 = -16, Y1 = 0.3;
+    const px = (x: number) => L + ((Math.log10(x) - X0) / (X1 - X0)) * (w - L - R), py = (y: number) => T + ((Y1 - Math.log10(Math.max(y, 1e-17))) / (Y1 - Y0)) * (h - T - B);
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let e = -16; e <= 0; e += 4) { const y = py(Math.pow(10, e)); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w - R, y); ctx.stroke(); ctx.fillText(e === 0 ? '100%' : `1e${e + 2}%`.replace('1e', '10^'), L - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const v of [1, 10, 100, 1000]) { const x = px(v); ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, h - B); ctx.stroke(); ctx.fillText(String(v), x, h - B + 4); }
+    ctx.fillText('n', (L + w - R) / 2, h - 14);
+    const NN = 1000, pn = P.partitionTable(NN);
+    const curve = (f: (n: number) => number, col: string, dash: number[]) => { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dash); ctx.beginPath(); let first = true; for (let m = 2; m <= NN; m = m < 60 ? m + 1 : Math.ceil(m * 1.04)) { const e = Math.abs(P.relError(f(m), pn[m])); if (!(e > 0)) continue; const x = px(m), y = py(e); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); } ctx.stroke(); ctx.setLineDash([]); };
+    curve(P.hardyRamanujan, pal.accent2, []); curve(P.rademacherFirst, pal.accent, [6, 4]);
+    const m = Math.min(Math.max(n, 2), NN); ctx.fillStyle = pal.ink;
+    for (const f of [P.hardyRamanujan, P.rademacherFirst]) { const e = Math.abs(P.relError(f(m), pn[m])); if (e > 0) { ctx.beginPath(); ctx.arc(px(m), py(e), 4, 0, 6.3); ctx.fill(); } }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = pal.accent2; ctx.fillText('Hardy-Ramanujan leading term', L + 6, T + 2); ctx.fillStyle = pal.accent; ctx.fillText('with first Rademacher term (dashed)', L + 6, T + 16);
+    ctx.lineWidth = 1;
+  }
+
+  // ---------- panels ----------
+  function renderDiagram() {
+    const l = S.lam, n = S.n, k = P.durfee(l), conj = P.conjugate(l);
+    q('.ip-lamtext').textContent = n === 0 ? 'n = 0: the empty partition' : `${show(l)} = ${n}`;
+    const cv = q<HTMLCanvasElement>('.ip-cv-d'), over = n > MAXDRAW; cv.hidden = over;
+    if (over) err(`Diagrams are drawn for n up to ${MAXDRAW}. The Count tab goes up to ${MAXN}.`); else drawDiagram();
+    const dl = q('.ip-facts');
+    const item = (t: string, v: string, sub = '') => `<div><dt>${t}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    dl.innerHTML = item('Parts', String(l.length), 'rows') + item('Largest part', String(l[0] ?? 0), 'columns') + item('Durfee square', `${k} x ${k}`) + item('Conjugate', conj.length ? conj.join(' + ') : '(empty)', P.isSelfConjugate(l) && n > 0 ? 'the same: self-conjugate' : 'the flipped picture');
+    const dt = q('.ip-durtab');
+    if (S.list.length && S.tab === 'diagram') {
+      const cnt: number[] = []; for (const x of S.list) { const d = P.durfee(x); cnt[d] = (cnt[d] || 0) + 1; }
+      dt.innerHTML = `<h3 style="margin:14px 0 6px;font-size:15px">Partitions of ${n} by Durfee square size</h3><div class="ax-scroll"><table><tr><th>Size</th>${cnt.map((_, i) => (i ? `<th class="r">${i}</th>` : '')).join('')}<th class="r">Total</th></tr><tr><td>Partitions</td>${cnt.map((c, i) => (i ? `<td class="r">${c}</td>` : '')).join('')}<td class="r">${S.list.length}</td></tr></table></div>`;
+    } else dt.innerHTML = '';
+    S.csvRows = [['partition'], ...(S.list.length ? S.list : [l]).slice(0, 5000).map((x) => [x.join(' + ')])];
+    S.lastText = `Partition of ${n}: ${show(l)}. Conjugate: ${conj.join(' + ') || '(empty)'}. Durfee square ${k} x ${k}. ${S.list.length ? `p(${n}) = ${S.list.length}.` : ''}`;
+  }
+  function renderGlaisher() {
+    const l = S.lam, n = S.n;
+    if (!S.steps.length || S.steps[0].state.join() !== l.join()) setSteps();
+    const st = S.steps[S.gstep];
+    q('.ip-gtext').textContent = n === 0 ? 'n = 0: nothing to do' : S.gmode === 'odd' ? `${show(l)}  becomes  ${show(S.steps[S.steps.length - 1].state)}` : `${show(l)}  becomes  ${show(S.steps[S.steps.length - 1].state)}`;
+    drawGlaisher();
+    q('.ip-gstep').textContent = `Step ${S.gstep} of ${S.steps.length - 1}: ${st.text}   (${show(st.state)})`;
+    const dist = P.restrictedCounts('distinct', n)[n], odd = P.restrictedCounts('odd', n)[n];
+    q('.ip-gcount').textContent = `For n = ${n}: ${odd} partitions into odd parts, ${dist} into different parts. Equal, as Euler proved.`;
+    const last = S.steps[S.steps.length - 1].state;
+    S.csvRows = [['step', 'partition', 'what happened'], ...S.steps.map((x, i) => [i, x.state.join(' + '), x.text])];
+    S.lastText = `Glaisher (${S.gmode === 'odd' ? 'odd to distinct' : 'distinct to odd'}): ${show(l)} -> ${show(last)} (n = ${n}). ${odd} odd-part and ${dist} distinct-part partitions.`;
+  }
+  function renderCount() {
+    const n = S.n, v = table[n];
+    q('.ip-big').textContent = `p(${n}) = ${fmtBig(v)}`;
+    const terms = P.recurrenceTerms(n, table);
+    q('.ip-rec').textContent = n === 0 ? 'p(0) = 1 by definition' : n <= 40 ? `p(${n}) = ${terms.map((t, i) => `${i ? (t.sign === 1 ? ' + ' : ' - ') : ''}p(${n - t.g})`).join('')} = ${terms.map((t, i) => `${i ? (t.sign === 1 ? ' + ' : ' - ') : ''}${t.value}`).join('')}` : `p(${n}) is the alternating sum of p(${n}-1), p(${n}-2), p(${n}-5), p(${n}-7), p(${n}-12), ... (${terms.length} terms): 1, 2, 5, 7, 12, 15 are the pentagonal numbers k(3k-1)/2.`;
+    const hr = P.hardyRamanujan(n), r1 = P.rademacherFirst(n);
+    const pct = (a: number) => (n < 1 || !isFinite(a) ? 'not defined' : (P.relError(a, v) * 100).toPrecision(3).replace(/e\+?(-?)(\d+)/, ' x 10^$1$2') + '%');
+    const big = (a: number) => (isFinite(a) ? (a < 1e15 ? Math.round(a).toLocaleString('en') : a.toExponential(5)) : 'too big to show');
+    q('.ip-cfacts').innerHTML = [['Digits', String(v.toString().length)], ['Hardy-Ramanujan', n > 0 ? big(hr) : 'not defined', `off by ${pct(hr)}`], ['Plus first Rademacher term', n > 0 ? big(r1) : 'not defined', `off by ${pct(r1)}`]].map(([t, x, s]) => `<div><dt>${t}</dt><dd>${x}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+    const cv = q<HTMLCanvasElement>('.ip-cv-c'); const { ctx, w, h } = setup(cv, (w) => Math.round(Math.min(300, w * 0.7))); logPlot(ctx, w, h, pagePalette(), n);
+    const ns = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]; const rows = ns.map((m) => `<tr><td>${m}</td><td class="r">${P.bigText(table[m], 14)}</td><td class="r">${P.hardyRamanujan(m) < 1e14 ? Math.round(P.hardyRamanujan(m)).toLocaleString('en') : P.hardyRamanujan(m).toExponential(3)}</td><td class="r">${(P.relError(P.hardyRamanujan(m), table[m]) * 100).toFixed(1)}%</td></tr>`).join('');
+    q('.ip-ctab').innerHTML = `<tr><th>n</th><th class="r">p(n)</th><th class="r">Leading formula</th><th class="r">Error</th></tr>${rows}`;
+    S.csvRows = [['n', 'p(n)', 'Hardy-Ramanujan', 'with first Rademacher term'], ...Array.from({ length: Math.min(n, 1000) + 1 }, (_, m) => [m, table[m].toString(), m ? P.hardyRamanujan(m) : '', m ? P.rademacherFirst(m) : ''])];
+    S.lastText = `p(${n}) = ${v}. Hardy-Ramanujan estimate ${n ? big(hr) : 'n/a'} (off by ${pct(hr)}).`;
+  }
+  function renderRestricted() {
+    const n = S.n, kind = S.kind, k = S.k;
+    qa('.ip-kwrap').forEach((e) => (e.hidden = !['atmost', 'exactly', 'maxpart'].includes(kind))); qa('.ip-setwrap').forEach((e) => (e.hidden = kind !== 'set'));
+    const N = Math.max(n, 30), c = P.restrictedCounts(kind, N, k, S.set), v = c[n];
+    const name: Record<string, string> = { all: 'partitions of', distinct: 'partitions into different parts of', odd: 'partitions into odd parts of', atmost: `partitions into at most ${k} parts of`, exactly: `partitions into exactly ${k} parts of`, maxpart: `partitions with every part at most ${k} of`, set: `partitions with parts from {${S.set.join(', ')}} of` };
+    q('.ip-big2').textContent = `${name[kind]} ${n}: ${fmtBig(v)}`;
+    const gf: Record<string, string> = { all: 'Product over k = 1, 2, 3, ... of 1 / (1 - x^k)', distinct: 'Product over k of (1 + x^k)', odd: 'Product over k of 1 / (1 - x^(2k-1))', atmost: `Product for j = 1 to ${k} of 1 / (1 - x^j)`, exactly: `x^${k} times the product for j = 1 to ${k} of 1 / (1 - x^j)`, maxpart: `Product for j = 1 to ${k} of 1 / (1 - x^j)`, set: `Product over a in {${S.set.join(', ')}} of 1 / (1 - x^a)` };
+    q('.ip-gf').textContent = `Generating function: ${gf[kind]} = ${P.seriesText(c, 8)}`;
+    const note: Record<string, string> = { all: 'Multiplying out the product, the coefficient of x^n counts the partitions of n (each factor says how many times that part is used).', distinct: `Euler: this equals the number of partitions into odd parts (${P.restrictedCounts('odd', n)[n]} for n = ${n}). Glaisher's bijection shows why.`, odd: `Euler: equal to the number with different parts (${P.restrictedCounts('distinct', n)[n]} for n = ${n}).`, atmost: 'Flipping the diagram shows at most k parts is the same count as every part at most k.', exactly: 'Remove the first column of k cells: exactly k parts of n is at most k parts of n - k.', maxpart: 'Same count as at most k parts (conjugate).', set: 'Like making change: how many ways to reach n from coins of the listed sizes.' };
+    q('.ip-gfnote').textContent = note[kind];
+    q('.ip-grid').innerHTML = Array.from({ length: Math.min(N, 60) + 1 }, (_, i) => `<span class="${i === n ? 'hit' : ''}">${i}: ${fmtBig(c[i])}</span>`).join('');
+    S.csvRows = [['n', 'count'], ...c.map((x, i) => [i, x.toString()])];
+    S.lastText = `${name[kind]} ${n}: ${v}`;
+  }
+  function renderCong() {
+    const [m, r, mod] = S.cong.split(',').map(Number), rows = P.congruenceRows(table, m, r, mod), bad = rows.filter((x) => x.rem !== 0), holds = bad.length === 0;
+    q('.ip-cverdict').textContent = holds ? `Holds for all ${rows.length} terms checked (n up to ${rows[rows.length - 1].n})` : `Fails: ${bad.length} of ${rows.length} terms are not multiples of ${mod}`;
+    q('.ip-cverdict').style.color = holds ? 'var(--good)' : 'var(--bad)';
+    q('.ip-cnote').textContent = holds ? `p(${m}k + ${r}) is a multiple of ${mod} for every k = 0, 1, 2, ...` : `First failure: p(${bad[0].n}) = ${fmtBig(bad[0].value)}, remainder ${bad[0].rem} when divided by ${mod}.`;
+    const show12 = rows.slice(0, 14);
+    q('.ip-cetab').innerHTML = `<tr><th>k</th><th>n = ${m}k + ${r}</th><th class="r">p(n)</th><th class="r">p(n) mod ${mod}</th></tr>` + show12.map((x, i) => `<tr><td>${i}</td><td>${x.n}</td><td class="r">${P.bigText(x.value, 16)}</td><td class="r ${x.rem === 0 ? 'z' : 'nz'}">${x.rem}</td></tr>`).join('');
+    S.csvRows = [['k', 'n', 'p(n)', `p(n) mod ${mod}`], ...rows.map((x, i) => [i, x.n, x.value.toString(), x.rem])];
+    S.lastText = `p(${m}k + ${r}) mod ${mod}: ${holds ? 'always 0' : `fails first at n = ${bad[0].n}`} (${rows.length} terms checked).`;
+  }
+
+  function render() {
+    qa('.ip-panel').forEach((p) => (p.hidden = p.dataset.panel !== S.tab));
+    qa('.ip-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === S.tab)));
+    qa('[data-gmode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gmode === S.gmode)));
+    const pickTabs = S.tab === 'diagram' || S.tab === 'glaisher'; q('.ip-pick').hidden = !pickTabs;
+    q('.ip-pos').textContent = S.list.length ? `Partition ${S.idx + 1} of ${S.list.length}` : S.n > MAXLIST ? `n above ${MAXLIST}: type a partition or press Random` : '';
+    (['.ip-prev', '.ip-next'] as const).forEach((s) => (q<HTMLButtonElement>(s).disabled = S.list.length < 2));
+    q<HTMLInputElement>('.ip-typed').placeholder = S.lam.join(' ') || '(empty)';
+    err('');
+    if (S.tab === 'diagram') renderDiagram(); else if (S.tab === 'glaisher') renderGlaisher(); else if (S.tab === 'count') renderCount(); else if (S.tab === 'restricted') renderRestricted(); else renderCong();
+    q('.ip-trace').textContent = '';
+  }
+
+  // ---------- events ----------
+  const exSel = q<HTMLSelectElement>('.ip-ex');
+  exSel.innerHTML = '<option value="-1">Choose an example...</option>' + EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  function applyEx(e: Ex) {
+    stop(); S.tab = e.tab; S.n = e.n; q<HTMLInputElement>('.ip-n').value = String(e.n);
+    if (e.gmode) S.gmode = e.gmode; if (e.kind) { S.kind = e.kind; q<HTMLSelectElement>('.ip-kind').value = e.kind; }
+    if (e.k) { S.k = e.k; q<HTMLInputElement>('.ip-k').value = String(e.k); } if (e.set) { S.set = e.set.split(/\D+/).filter(Boolean).map(Number); q<HTMLInputElement>('.ip-set').value = e.set; }
+    if (e.cong) { S.cong = e.cong; q<HTMLSelectElement>('.ip-cong').value = e.cong; }
+    S.lam = e.lam ?? []; S.flipT = e.flip ? 1 : 0; rebuildList(!e.lam); if (e.lam) { S.lam = e.lam; const i = S.list.findIndex((l) => l.join() === e.lam!.join()); if (i >= 0) S.idx = i; }
+    S.steps = []; q('.ip-exnote').textContent = e.note; render();
+  }
+  exSel.addEventListener('change', () => { const i = Number(exSel.value); if (i >= 0) applyEx(EX[i]); });
+  qa('.ip-tabs button').forEach((b) => b.addEventListener('click', () => { stop(); S.tab = b.dataset.tab as Tab; if (S.tab === 'glaisher' && !(S.gmode === 'odd' ? isOdd : isDistinct)(S.lam)) rebuildList(true); else rebuildList(false); S.steps = []; q('.ip-exnote').textContent = ''; render(); }));
+  qa('[data-gmode]').forEach((b) => b.addEventListener('click', () => { S.gmode = b.dataset.gmode as 'odd' | 'dist'; rebuildList(true); S.steps = []; render(); }));
+  q<HTMLInputElement>('.ip-n').addEventListener('input', () => {
+    const raw = q<HTMLInputElement>('.ip-n').value.trim(), v = Number(raw);
+    if (raw === '' || !Number.isFinite(v)) { err('Type a whole number for n, for example 10.'); return; }
+    if (!Number.isInteger(v) || v < 0) { err(v < 0 ? 'n cannot be negative: there is no way to split a negative number.' : 'n must be a whole number.'); return; }
+    if (v > MAXN) { err(`n up to ${MAXN} is supported.`); return; }
+    S.n = v; S.flipT = 0; stop(); S.lam = []; rebuildList(true); S.steps = []; q('.ip-exnote').textContent = ''; render();
+  });
+  const move = (d: number) => { if (S.list.length < 2) return; S.idx = (S.idx + d + S.list.length) % S.list.length; S.lam = S.list[S.idx]; S.flipT = 0; S.steps = []; render(); };
+  q('.ip-prev').addEventListener('click', () => move(-1)); q('.ip-next').addEventListener('click', () => move(1));
+  q('.ip-rand').addEventListener('click', () => { if (S.n === 0) return; if (S.list.length) { S.idx = Math.floor(Math.random() * S.list.length); S.lam = S.list[S.idx]; } else { const f = filt(); let l = P.sortDesc(randFor(S.n)); if (!f(l)) l = S.tab === 'glaisher' ? (S.gmode === 'odd' ? threes(S.n) : stair(S.n)) : stair(S.n); S.lam = l; } S.flipT = 0; S.steps = []; render(); });
+  q<HTMLInputElement>('.ip-typed').addEventListener('input', () => {
+    const t = q<HTMLInputElement>('.ip-typed').value, nums = t.split(/[^0-9]+/).filter(Boolean).map(Number);
+    if (!nums.length) { err(''); return; }
+    if (nums.some((a) => a < 1)) { err('Parts must be 1 or more.'); return; }
+    const sum = P.sumOf(nums); if (sum > MAXDRAW) { err(`Please keep the total at ${MAXDRAW} or less so the picture stays readable.`); return; }
+    const lam = P.sortDesc(nums); const f = filt();
+    if (!f(lam)) { err(S.tab === 'glaisher' ? (S.gmode === 'odd' ? 'Odd to distinct needs every part odd, for example 3 3 1 1 1.' : 'Distinct to odd needs every part different, for example 6 4 1.') : ''); return; }
+    S.n = sum; q<HTMLInputElement>('.ip-n').value = String(sum); S.lam = lam; S.flipT = 0; rebuildList(false); S.lam = lam; const i = S.list.findIndex((l) => l.join() === lam.join()); if (i >= 0) S.idx = i; S.steps = []; render();
+  });
+  let anim = 0;
+  q('.ip-flip').addEventListener('click', () => {
+    cancelAnimationFrame(anim); const from = S.flipT, to = from < 0.5 ? 1 : 0, t0 = performance.now(), dur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 900;
+    const tick = (now: number) => { const u = Math.min(1, (now - t0) / dur); S.flipT = from + (to - from) * u; drawDiagram(); if (u < 1) anim = requestAnimationFrame(tick); else { q('.ip-trace').textContent = to === 1 ? `Conjugate: ${P.conjugate(S.lam).join(' + ')}` : `Back to ${show(S.lam)}`; } };
+    anim = requestAnimationFrame(tick);
+  });
+  q('.ip-dur').addEventListener('change', drawDiagram);
+  const gTo = (i: number) => { S.gstep = Math.max(0, Math.min(S.steps.length - 1, i)); renderGlaisher(); };
+  q('.ip-gstepbtn').addEventListener('click', () => { stop(); gTo(S.gstep + 1); }); q('.ip-gback').addEventListener('click', () => { stop(); gTo(S.gstep - 1); }); q('.ip-greset').addEventListener('click', () => { stop(); gTo(0); });
+  q('.ip-gplay').addEventListener('click', () => {
+    if (S.timer) { stop(); return; }
+    if (S.gstep >= S.steps.length - 1) S.gstep = 0;
+    q('.ip-gplay').textContent = 'Pause'; renderGlaisher();
+    S.timer = window.setInterval(() => { if (S.gstep >= S.steps.length - 1) { stop(); return; } gTo(S.gstep + 1); }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 800);
+  });
+  q<HTMLSelectElement>('.ip-kind').addEventListener('change', (e) => { S.kind = (e.target as HTMLSelectElement).value as P.Kind; render(); });
+  q<HTMLInputElement>('.ip-k').addEventListener('input', (e) => { const v = Number((e.target as HTMLInputElement).value); if (Number.isInteger(v) && v >= 1 && v <= 200) { S.k = v; render(); } else err('k must be a whole number from 1 to 200.'); });
+  q<HTMLInputElement>('.ip-set').addEventListener('input', (e) => { const l = (e.target as HTMLInputElement).value.split(/[^0-9]+/).filter(Boolean).map(Number).filter((a) => a >= 1 && a <= 5000); if (!l.length) { err('Type at least one part size, for example 1 2 5.'); return; } S.set = Array.from(new Set(l)); render(); });
+  q<HTMLSelectElement>('.ip-cong').addEventListener('change', (e) => { S.cong = (e.target as HTMLSelectElement).value; render(); });
+  q('.ip-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(S.lastText); b.textContent = 'Copied'; } catch { q('.ip-trace').textContent = S.lastText; b.textContent = 'Select the text below'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.ip-csv').addEventListener('click', () => save(new Blob([csv(S.csvRows as any)], { type: 'text/csv' }), `partitions-${S.tab}-${S.n}.csv`, 'text/csv'));
+  q('.ip-png').addEventListener('click', () => {
+    const src = q<HTMLCanvasElement>(S.tab === 'glaisher' ? '.ip-cv-g' : S.tab === 'count' ? '.ip-cv-c' : '.ip-cv-d');
+    const c = document.createElement('canvas'); const w = 1000; const ratio = src.height / src.width || 0.6; const h = Math.round(w * ratio); c.width = w; c.height = h + 90; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    if (S.tab === 'diagram' || S.tab === 'glaisher' || S.tab === 'count') {
+      if (S.tab === 'diagram') drawFerrers(x, w, h, LIGHT, S.lam, S.flipT, true, null); else if (S.tab === 'count') { x.save(); logPlot(x, w, h, LIGHT, S.n); x.restore(); } else { x.drawImage(src, 0, 0, w, h); }
+    }
+    x.fillStyle = '#000'; x.font = '600 26px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(S.lastText.slice(0, 80) + '   (fibub.com)', 14, h + 45);
+    c.toBlob((b) => { if (b) save(b, `partitions-${S.tab}-${S.n}.png`, 'image/png'); });
+  });
+  new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => { if (S.tab === 'diagram') drawDiagram(); else if (S.tab === 'glaisher') drawGlaisher(); else if (S.tab === 'count') render(); });
+
+  rebuildList(true); S.lam = [5, 3, 1, 1]; S.n = 10; rebuildList(false); S.lam = [5, 3, 1, 1]; { const i = S.list.findIndex((l) => l.join() === '5,3,1,1'); if (i >= 0) { S.idx = i; S.lam = S.list[i]; } }
+  render();
+</script>

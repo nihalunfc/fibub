@@ -1,0 +1,266 @@
+---
+// #T1656 Micromagnetics: Stoner-Wohlfarth hysteresis and astroid, macrospin LLG dynamics, FMR / Kittel resonance, 1D domain walls.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax mm">
+  <div class="ax-card">
+    <h2>Your magnet</h2>
+    <div class="ax-grid">
+      <label>Material <select class="mm-mat"></select></label>
+      <label>Saturation magnetisation Ms (kA/m) <input class="mm-ms" inputmode="decimal" /></label>
+      <label>Uniaxial anisotropy K₁ (kJ/m³) <input class="mm-k" inputmode="decimal" /></label>
+      <label>Exchange stiffness A (pJ/m) <input class="mm-a" inputmode="decimal" /></label>
+      <label>Gilbert damping α <input class="mm-al" inputmode="decimal" /></label>
+      <label>Shape <select class="mm-shape"></select></label>
+    </div>
+    <div class="ax-grid mm-nrow" style="margin-top:8px" hidden>
+      <label>Nx <input class="mm-nx" inputmode="decimal" /></label><label>Ny <input class="mm-ny" inputmode="decimal" /></label><label>Nz <input class="mm-nz" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">K₁ &gt; 0 makes z the easy axis. The shape sets the demagnetising factors N (they add up to 1): a thin film has N = 1 along its normal, a sphere 1/3 each. Typical room-temperature values for the materials; real samples vary.</p>
+    <p class="ax-err mm-err" hidden></p>
+    <div class="ax-seg mm-tabs" role="group" aria-label="Calculation" style="margin-top:10px"><button type="button" data-t="sw" aria-pressed="true">Hysteresis (Stoner-Wohlfarth)</button><button type="button" data-t="dyn" aria-pressed="false">Dynamics (LLG)</button><button type="button" data-t="fmr" aria-pressed="false">Resonance (FMR)</button><button type="button" data-t="wall" aria-pressed="false">Domain wall</button></div>
+  </div>
+
+  <div class="ax-card mm-p" data-p="sw">
+    <h2>Stoner-Wohlfarth hysteresis</h2>
+    <div class="ax-grid">
+      <label>Field angle ψ from the easy axis (degrees) <input class="mm-psi" inputmode="decimal" value="30" /></label>
+      <label>Sweep to ± (units of H<sub>K</sub>) <input class="mm-hmax" inputmode="decimal" value="1.5" /></label>
+      <label>Field for the energy picture (units of H<sub>K</sub>) <input class="mm-hl" inputmode="decimal" value="0.4" /></label>
+    </div>
+    <p class="ax-help">One uniform magnet with an easy axis: the energy per volume is K sin²φ − μ₀ Ms H cos(φ − ψ). H<sub>K</sub> = 2K / (μ₀ Ms) is the field that turns it at 0 degrees. K includes the shape anisotropy of the demagnetising factors you chose.</p>
+    <dl class="ax-facts mm-swf" style="margin-top:10px"></dl>
+    <canvas class="ax-fig mm-sw1" style="margin-top:10px"></canvas>
+    <p class="ax-help">Magnetisation along the field against field: the two branches are the field coming down and going up. The jump is the switching.</p>
+    <canvas class="ax-fig mm-sw2" style="margin-top:10px"></canvas>
+    <p class="ax-help">The astroid |h∥|^(2/3) + |h⊥|^(2/3) = 1 (fields in units of H<sub>K</sub>): inside it the magnet has two stable states, outside only one. The dot is your reversed field direction at the switching field.</p>
+    <canvas class="ax-fig mm-sw3" style="margin-top:10px"></canvas>
+    <p class="ax-help">Energy against magnetisation angle φ at the chosen field: the dips are the stable states.</p>
+  </div>
+
+  <div class="ax-card mm-p" data-p="dyn" hidden>
+    <h2>Macrospin dynamics (Landau-Lifshitz-Gilbert)</h2>
+    <div class="ax-grid">
+      <label>Applied field μ₀H (mT) <input class="mm-bd" inputmode="decimal" value="150" /></label>
+      <label>Field angle from the easy axis (degrees) <input class="mm-thd" inputmode="decimal" value="170" /></label>
+      <label>Start: magnetisation tilt from +z (degrees) <input class="mm-t0" inputmode="decimal" value="0" /></label>
+      <label>Run time (ns) <input class="mm-tend" inputmode="decimal" value="5" /></label>
+    </div>
+    <p class="ax-help">The magnet starts along +z and the field switches on at t = 0, in the x-z plane. A field at 170 degrees points almost against the magnetisation: above the switching field it flips, below it only wobbles. Uses the full demagnetising factors and the crystal anisotropy, and the damping α above.</p>
+    <p class="ax-big mm-dbig" style="margin-top:10px"></p>
+    <dl class="ax-facts mm-df"></dl>
+    <canvas class="ax-fig mm-d1" style="margin-top:10px"></canvas>
+    <canvas class="ax-fig mm-d2" style="margin-top:10px"></canvas>
+    <p class="ax-help">Components of the magnetisation against time, and the path of the magnetisation tip seen from +z (x against y). Damping spirals it into a minimum of the energy.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small mm-dcsv">Download m(t) (CSV)</button></div>
+  </div>
+
+  <div class="ax-card mm-p" data-p="fmr" hidden>
+    <h2>Ferromagnetic resonance (Kittel / Smit-Beljers)</h2>
+    <div class="ax-grid">
+      <label>Field direction from the easy axis z, in the x-z plane (degrees) <input class="mm-thf" inputmode="decimal" value="90" /></label>
+      <label>Largest field to plot μ₀H (mT) <input class="mm-bmax" inputmode="decimal" value="500" /></label>
+      <label>Microwave frequency (GHz) <input class="mm-fg" inputmode="decimal" value="9.5" /></label>
+    </div>
+    <p class="ax-help">The small-angle precession frequency comes from the curvature of the energy at the equilibrium direction (Smit and Beljers), which includes any ellipsoid shape, the crystal anisotropy and any field direction. For simple cases it reduces to Kittel's formulas, shown dashed.</p>
+    <p class="ax-big mm-fbig" style="margin-top:10px"></p>
+    <dl class="ax-facts mm-ff"></dl>
+    <canvas class="ax-fig mm-f1" style="margin-top:10px"></canvas>
+    <p class="ax-help">Resonance frequency against field. The horizontal line is your microwave frequency; where it meets the curve is the resonance field.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small mm-fcsv">Download f(B) (CSV)</button></div>
+  </div>
+
+  <div class="ax-card mm-p" data-p="wall" hidden>
+    <h2>Domain wall (1D, uniaxial)</h2>
+    <p class="ax-help" style="margin:0 0 10px">A wall between two domains pointing along +z and −z. Exchange (A) wants it wide, anisotropy (K₁) wants it narrow. Needs K₁ &gt; 0 above.</p>
+    <dl class="ax-facts mm-wf"></dl>
+    <canvas class="ax-fig mm-w1" style="margin-top:10px"></canvas>
+    <p class="ax-help">The magnetisation angle θ across the wall: dots are a numerical relaxation of a 1D chain of spins, the line is the exact profile 2 arctan(e^(x/δ)).</p>
+    <canvas class="ax-fig mm-w2" style="margin-top:10px"></canvas>
+    <p class="ax-help">Where the wall energy sits: exchange energy A θ'² and anisotropy energy K sin²θ are equal at every point (equipartition), each integrating to half the wall energy.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small mm-wcsv">Download wall profile (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row"><button type="button" class="btn secondary small mm-copy">Copy result</button><button type="button" class="btn secondary small mm-csv">Download this tab's main data (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as M from '../../lib/sci/micromagnetics';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.mm')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  M.MATERIALS.forEach((m, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = m.name; sel('.mm-mat').append(o); });
+  const oc = document.createElement('option'); oc.value = 'own'; oc.textContent = 'Your own'; sel('.mm-mat').append(oc);
+  M.SHAPES.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sel('.mm-shape').append(o); });
+  let tab = 'sw';
+  const figs: Record<string, (Figure | undefined)[]> = {}, secs: Record<string, Section[]> = {}, texts: Record<string, string> = {}, csvs: Record<string, string> = {};
+  const err = (m: string) => { q('.mm-err').textContent = m; q('.mm-err').hidden = !m; return !!m; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const CW = () => Math.max(300, Math.min(720, root.clientWidth - 40)), CH = (h: number) => (CW() < 500 ? Math.round(h * 0.82) : h);
+  const rad = (d: number) => (d * Math.PI) / 180;
+
+  const setMat = (m: M.Material) => { inp('.mm-ms').value = String(m.Ms / 1e3); inp('.mm-k').value = String(m.K1 / 1e3); inp('.mm-a').value = String(m.A * 1e12); inp('.mm-al').value = String(m.alpha); };
+  const setShape = (id: string) => { const s = M.SHAPES.find((x) => x.id === id)!; if (id !== 'custom') { inp('.mm-nx').value = sig(s.N[0], 5); inp('.mm-ny').value = sig(s.N[1], 5); inp('.mm-nz').value = sig(s.N[2], 5); } q('.mm-nrow').hidden = id !== 'custom'; };
+
+  type P = { Ms: number; K1: number; A: number; alpha: number; N: M.V3 };
+  function read(): P | null {
+    const Ms = num(inp('.mm-ms').value) * 1e3, K1 = num(inp('.mm-k').value) * 1e3, A = num(inp('.mm-a').value) * 1e-12, alpha = num(inp('.mm-al').value);
+    const N: M.V3 = [num(inp('.mm-nx').value) || 0, num(inp('.mm-ny').value) || 0, num(inp('.mm-nz').value) || 0];
+    if (!(Ms > 0 && Ms < 5e6)) { err('Saturation magnetisation: above 0 and below 5000 kA/m (iron is about 1700).'); return null; }
+    if (!Number.isFinite(K1) || Math.abs(K1) > 1e8) { err('Anisotropy K₁: a number in kJ/m³ (can be 0).'); return null; }
+    if (!(A > 0)) { err('Exchange stiffness: above 0 pJ/m (typically 5 to 25).'); return null; }
+    if (!(alpha >= 0 && alpha < 2)) { err('Damping α: 0 up to about 1 (0.001 to 0.05 is typical).'); return null; }
+    if (N.some((v) => !(v >= 0 && v <= 1)) || Math.abs(N[0] + N[1] + N[2] - 1) > 0.01) { err('Demagnetising factors must be between 0 and 1 and add up to 1.'); return null; }
+    err(''); return { Ms, K1, A, alpha, N };
+  }
+
+  const mT = (b: number) => `${sig(b * 1e3, 4)} mT`;
+
+  function swTab(p: P) {
+    const psi = rad(num(inp('.mm-psi').value)), hmax = num(inp('.mm-hmax').value), hl = num(inp('.mm-hl').value);
+    if (!(hmax >= 0.2 && hmax <= 10)) { err('Sweep range: from 0.2 to 10 times H_K.'); return; }
+    if (!Number.isFinite(psi) || !Number.isFinite(hl)) { err('Angle and field must be numbers.'); return; }
+    const Keff = p.K1 + 0.5 * M.MU0 * p.Ms * p.Ms * ((p.N[0] + p.N[1]) / 2 - p.N[2]);
+    if (!(Keff > 0)) { q('.mm-swf').replaceChildren(fact('No easy axis', `K_eff = ${sig(Keff / 1e3, 4)} kJ/m³`, 'the shape anisotropy of this shape outweighs the crystal anisotropy along z, so the magnet prefers the plane; the Stoner-Wohlfarth picture needs an easy axis. Raise K₁ or pick a rod-like shape.')); ['.mm-sw1', '.mm-sw2', '.mm-sw3'].forEach((c) => (q(c).hidden = true)); texts.sw = 'Stoner-Wohlfarth: no easy axis for this shape'; secs.sw = []; csvs.sw = ''; return; }
+    ['.mm-sw1', '.mm-sw2', '.mm-sw3'].forEach((c) => (q(c).hidden = false));
+    const HK = M.swAnisotropyField(p.Ms, Keff), muHK = M.MU0 * HK, loop = M.swLoop(psi, hmax, 400), hsw = M.swSwitching(psi);
+    const f: [string, string, string][] = [
+      ['Anisotropy field H_K', `${sig(HK / 1e3, 4)} kA/m`, `μ₀H_K = ${mT(muHK)}; K_eff = ${sig(Keff / 1e3, 4)} kJ/m³ (crystal ${sig(p.K1 / 1e3, 3)} plus shape)`],
+      ['Switching field at ψ', `${sig(hsw * HK / 1e3, 4)} kA/m`, `μ₀H = ${mT(hsw * muHK)}, h = ${sig(hsw, 4)} H_K; at 0 and 90 degrees it is H_K, at 45 degrees H_K / 2`],
+      ['Coercivity (m crosses zero)', Number.isFinite(loop.hc) ? `${mT(loop.hc * muHK)}` : 'not reached', Number.isFinite(loop.hc) ? `h = ${sig(loop.hc, 4)} H_K; equals the switching field up to 45 degrees, smaller beyond` : 'increase the sweep range'],
+      ['Remanence', Number.isFinite(loop.mr) ? sig(loop.mr, 4) : 'n/a', 'magnetisation along the field at zero field, in units of Ms (cos ψ)'],
+      ['Saturation', `${sig(p.Ms / 1e3, 4)} kA/m`, `μ₀Ms = ${mT(M.MU0 * p.Ms)}`],
+    ];
+    q('.mm-swf').replaceChildren(...f.map((x) => fact(...x)));
+    const hx = loop.h.map((h) => h * muHK * 1e3);
+    const f1 = chartFigure({ w: CW(), h: CH(320), xLabel: 'μ₀H (mT)', yLabel: 'M along the field / Ms', yMin: -1.1, yMax: 1.1, series: [{ name: 'hysteresis loop', x: hx, y: loop.mH, mode: 'line', width: 2 }], legend: 'none', marks: [{ kind: 'hline', at: 0, color: '#888888', dash: [3, 3] }, { kind: 'vline', at: 0, color: '#888888', dash: [3, 3] }] }, 'Stoner-Wohlfarth hysteresis loop');
+    const ast = M.swAstroid(240), dir = [Math.cos(psi), Math.sin(psi)];
+    const f2: Figure = { w: Math.min(CW(), 420), h: Math.min(CW(), 420), alt: 'Stoner-Wohlfarth astroid in the plane of field components along and across the easy axis', draw: (ctx, W, H, pal) => {
+      const c = W / 2, s = W / 2 / 1.35; const X = (v: number) => c + v * s, Y = (v: number) => c - v * s;
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, c); ctx.lineTo(W, c); ctx.moveTo(c, 0); ctx.lineTo(c, H); ctx.stroke();
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); ast.hpar.forEach((v, i) => (i ? ctx.lineTo(X(v), Y(ast.hperp[i])) : ctx.moveTo(X(v), Y(ast.hperp[i])))); ctx.stroke();
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(c - dir[0] * c, c + dir[1] * c); ctx.lineTo(c + dir[0] * c, c - dir[1] * c); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(X(-hsw * dir[0]), Y(-hsw * dir[1]), 5, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('h∥ (along the easy axis, units of H_K)', 6, H - 6); ctx.fillText('h⊥', c + 4, 12);
+    } };
+    const phis = Array.from({ length: 361 }, (_, i) => (i * Math.PI * 2) / 360), el = phis.map((p0) => M.swEnergy(p0, hl, psi));
+    const f3 = chartFigure({ w: CW(), h: CH(260), xLabel: 'magnetisation angle φ from the easy axis (degrees)', yLabel: 'energy (units of 2K)', series: [{ name: 'energy', x: phis.map((v) => (v * 180) / Math.PI), y: el, mode: 'line', width: 2 }], legend: 'none' }, 'Stoner-Wohlfarth energy landscape');
+    figs.sw = [f1, f2, f3]; paint(q<HTMLCanvasElement>('.mm-sw1'), f1); paint(q<HTMLCanvasElement>('.mm-sw2'), f2); paint(q<HTMLCanvasElement>('.mm-sw3'), f3);
+    q<HTMLCanvasElement>('.mm-sw2').style.maxWidth = '420px'; q<HTMLCanvasElement>('.mm-sw2').style.margin = '10px auto 0';
+    texts.sw = [`Stoner-Wohlfarth: Ms = ${sig(p.Ms / 1e3, 4)} kA/m, K_eff = ${sig(Keff / 1e3, 4)} kJ/m3, field angle ${sig(psi * 180 / Math.PI, 4)} deg`, ...f.map((x) => `${x[0]}: ${x[1]} (${x[2]})`)].join('\n');
+    csvs.sw = csv([['mu0H_mT', 'h_over_HK', 'M_along_field_over_Ms', 'M_along_easy_axis_over_Ms', 'phi_deg'], ...loop.h.map((h, i) => [hx[i], h, loop.mH[i], loop.mPar[i], (loop.phi[i] * 180) / Math.PI])]);
+    secs.sw = [{ title: 'Stoner-Wohlfarth result', facts: f.map((x) => [x[0], `${x[1]} (${x[2]})`] as [string, string]) }, { title: 'Hysteresis loop', figure: f1 }, { title: 'Astroid', figure: f2 }, { title: 'Energy landscape', figure: f3 }];
+  }
+
+  function dynTab(p: P) {
+    const B = num(inp('.mm-bd').value) / 1e3, th = rad(num(inp('.mm-thd').value)), t0 = rad(num(inp('.mm-t0').value)), tEnd = num(inp('.mm-tend').value) * 1e-9;
+    if (!(B >= 0 && B < 20)) { err('Field: 0 to 20000 mT.'); return; }
+    if (!(tEnd > 0 && tEnd <= 1e-6)) { err('Run time: above 0 and at most 1000 ns.'); return; }
+    const c: M.Cfg = { Ms: p.Ms, K1: p.K1, N: p.N, alpha: p.alpha }, H: M.V3 = [(B / M.MU0) * Math.sin(th), 0, (B / M.MU0) * Math.cos(th)];
+    if (tEnd / M.llgTimestep(c, H) > 1.5e6) { err('That run would need too many time steps. Shorten the time, or lower the field.'); return; }
+    const tr = M.simulateLLG([Math.sin(t0), 0, Math.cos(t0)], c, H, tEnd, 700), end = tr.m[tr.m.length - 1], ts = M.switchingTime(tr);
+    const Keff = p.K1 + 0.5 * M.MU0 * p.Ms * p.Ms * ((p.N[0] + p.N[1]) / 2 - p.N[2]), HK = Keff > 0 ? M.swAnisotropyField(p.Ms, Keff) : NaN;
+    const r0 = M.resonance(c, [0, 0, 0]);
+    q('.mm-dbig').textContent = end[2] < 0 ? (Number.isFinite(ts) ? `Switched: m_z crosses zero after ${sig(ts * 1e9, 3)} ns` : 'Ended reversed (it started reversed)') : 'Did not switch: ends along +z';
+    const f: [string, string, string][] = [
+      ['Final magnetisation (x, y, z)', `${sig(end[0], 3)}, ${sig(end[1], 3)}, ${sig(end[2], 3)}`, 'after the run time; run longer if it is still moving'],
+      ['Time steps', String(tr.steps), `step ${sig(tr.dt * 1e12, 3)} ps (RK4, magnetisation renormalised each step)`],
+      ['Energy change', `${sig((tr.e[tr.e.length - 1] - tr.e[0]) / 1e3, 4)} kJ/m³`, 'always negative or zero with damping'],
+      ['Precession frequency at zero field', r0.stable ? `${sig(r0.f / 1e9, 4)} GHz` : 'none', 'from the energy curvature at the equilibrium'],
+    ];
+    if (Number.isFinite(HK)) { const hsw = M.swSwitching(Math.PI - th) * HK; f.push(['Stoner-Wohlfarth threshold', `${mT(hsw * M.MU0)}`, `field at this angle above which a uniform magnet switches (K_eff = ${sig(Keff / 1e3, 3)} kJ/m³)`]); }
+    q('.mm-df').replaceChildren(...f.map((x) => fact(...x)));
+    const tn = tr.t.map((t) => t * 1e9);
+    const f1 = chartFigure({ w: CW(), h: CH(280), xLabel: 'time (ns)', yLabel: 'magnetisation / Ms', yMin: -1.1, yMax: 1.1, series: [{ name: 'mx', x: tn, y: tr.m.map((m) => m[0]), mode: 'line' }, { name: 'my', x: tn, y: tr.m.map((m) => m[1]), mode: 'line', color: OKABE_ITO[2] }, { name: 'mz', x: tn, y: tr.m.map((m) => m[2]), mode: 'line', color: OKABE_ITO[1], width: 2 }], legend: 'inside' }, 'Magnetisation components against time');
+    const f2 = chartFigure({ w: Math.min(CW(), 420), h: Math.min(CW(), 420), xLabel: 'mx', yLabel: 'my', xMin: -1.05, xMax: 1.05, yMin: -1.05, yMax: 1.05, series: [{ name: 'path seen from +z', x: tr.m.map((m) => m[0]), y: tr.m.map((m) => m[1]), mode: 'line' }, { name: 'start', x: [tr.m[0][0]], y: [tr.m[0][1]], mode: 'points', marker: 'circle', size: 5, color: '#000000' }], legend: 'none' }, 'Path of the magnetisation tip seen from the z axis');
+    figs.dyn = [f1, f2]; paint(q<HTMLCanvasElement>('.mm-d1'), f1); paint(q<HTMLCanvasElement>('.mm-d2'), f2); q<HTMLCanvasElement>('.mm-d2').style.maxWidth = '420px'; q<HTMLCanvasElement>('.mm-d2').style.margin = '10px auto 0';
+    texts.dyn = [`LLG: Ms = ${sig(p.Ms / 1e3, 4)} kA/m, K1 = ${sig(p.K1 / 1e3, 4)} kJ/m3, N = (${p.N.map((v) => sig(v, 3)).join(', ')}), alpha = ${p.alpha}, field ${sig(B * 1e3, 4)} mT at ${sig(th * 180 / Math.PI, 4)} deg`, q('.mm-dbig').textContent!, ...f.map((x) => `${x[0]}: ${x[1]}`)].join('\n');
+    csvs.dyn = csv([['t_ns', 'mx', 'my', 'mz', 'energy_J_per_m3'], ...tr.t.map((t, i) => [t * 1e9, tr.m[i][0], tr.m[i][1], tr.m[i][2], tr.e[i]])]);
+    secs.dyn = [{ title: 'Dynamics result', facts: [['Outcome', q('.mm-dbig').textContent!], ...f.map((x) => [x[0], `${x[1]} (${x[2]})`] as [string, string])] }, { title: 'm(t)', figure: f1 }, { title: 'Path', figure: f2 }];
+  }
+
+  function fmrTab(p: P) {
+    const th = rad(num(inp('.mm-thf').value)), bmax = num(inp('.mm-bmax').value) / 1e3, fg = num(inp('.mm-fg').value) * 1e9;
+    if (!Number.isFinite(th)) { err('Field direction must be a number of degrees.'); return; }
+    if (!(bmax > 0 && bmax <= 20)) { err('Largest field: 1 to 20000 mT.'); return; }
+    if (!(fg > 0 && fg < 1e13)) { err('Microwave frequency: above 0 GHz.'); return; }
+    const c: M.Cfg = { Ms: p.Ms, K1: p.K1, N: p.N, alpha: p.alpha }, d: M.V3 = [Math.sin(th), 0, Math.cos(th)], mu0Ms = M.MU0 * p.Ms;
+    const pts = 80, Bs: number[] = [], fs: number[] = [], kit: number[] = []; let prev: M.V3 | undefined;
+    const sid = sel('.mm-shape').value, nn = p.N;
+    const kfn = (B: number) => (Math.abs(p.K1) < 1 && Math.abs(th - Math.PI / 2) < 1e-6 && nn[1] > 0.99 && nn[0] < 0.01 ? M.kittel.filmInPlane(B, mu0Ms) : NaN);
+    for (let i = 0; i <= pts; i++) { const B = (bmax * i) / pts, r = M.resonance(c, [d[0] * B / M.MU0, d[1] * B / M.MU0, d[2] * B / M.MU0], prev ? [prev, d] : undefined); prev = r.m0; Bs.push(B * 1e3); fs.push(r.stable ? r.f / 1e9 : NaN); kit.push(kfn(B) / 1e9); }
+    void sid;
+    const Bres = M.resonanceField(c, fg, th, bmax), here = M.resonance(c, [d[0] * (Number.isFinite(Bres) ? Bres : bmax / 2) / M.MU0, 0 * d[1], d[2] * (Number.isFinite(Bres) ? Bres : bmax / 2) / M.MU0]);
+    q('.mm-fbig').textContent = Number.isFinite(Bres) ? `Resonance at ${mT(Bres)} for ${sig(fg / 1e9, 4)} GHz` : `No resonance at ${sig(fg / 1e9, 4)} GHz below ${mT(bmax)}`;
+    const f: [string, string, string][] = [
+      ['Resonance field', Number.isFinite(Bres) ? mT(Bres) : 'not found', Number.isFinite(Bres) ? `H = ${sig(Bres / M.MU0 / 1e3, 4)} kA/m` : 'try a larger field range or a different frequency'],
+      ['Linewidth (FWHM, Gilbert damping)', Number.isFinite(Bres) ? mT(M.linewidthFWHM(fg, p.alpha)) : 'n/a', `2 α ω / γ; peak-to-peak of the derivative ${mT(M.linewidthPP(fg, p.alpha))}`],
+      ['Equilibrium direction at resonance', Number.isFinite(Bres) ? here.m0.map((v) => sig(v, 3)).join(', ') : 'n/a', 'unit vector (x, y, z)'],
+      ['g-factor used', '2.0023', `γ/2π = ${sig(M.GAMMA / (2 * Math.PI) / 1e9, 6)} GHz/T`],
+      ['Saturation', mT(mu0Ms), 'μ₀Ms; the film resonance sits at a field of order sqrt(f² / ...) between H and H + Ms'],
+    ];
+    q('.mm-ff').replaceChildren(...f.map((x) => fact(...x)));
+    const series: any[] = [{ name: 'Smit-Beljers', x: Bs, y: fs, mode: 'line', width: 2 }];
+    if (kit.some(Number.isFinite)) series.push({ name: "Kittel thin film in plane", x: Bs, y: kit, mode: 'line', color: OKABE_ITO[1], dash: [5, 4] });
+    const f1 = chartFigure({ w: CW(), h: CH(320), xLabel: 'μ₀H (mT)', yLabel: 'frequency (GHz)', series, marks: [{ kind: 'hline', at: fg / 1e9, color: '#009E73', dash: [4, 3], label: 'microwave' }], legend: 'inside' }, 'Ferromagnetic resonance frequency against applied field');
+    figs.fmr = [f1]; paint(q<HTMLCanvasElement>('.mm-f1'), f1);
+    texts.fmr = [`FMR: Ms = ${sig(p.Ms / 1e3, 4)} kA/m, K1 = ${sig(p.K1 / 1e3, 4)} kJ/m3, N = (${p.N.map((v) => sig(v, 3)).join(', ')}), field direction ${sig(th * 180 / Math.PI, 4)} deg`, q('.mm-fbig').textContent!, ...f.map((x) => `${x[0]}: ${x[1]}`)].join('\n');
+    csvs.fmr = csv([['mu0H_mT', 'f_GHz'], ...Bs.map((b, i) => [b, fs[i]])]);
+    secs.fmr = [{ title: 'FMR result', facts: [['Outcome', q('.mm-fbig').textContent!], ...f.map((x) => [x[0], `${x[1]} (${x[2]})`] as [string, string])] }, { title: 'f(B)', figure: f1 }];
+  }
+
+  function wallTab(p: P) {
+    if (!(p.K1 > 0)) { q('.mm-wf').replaceChildren(fact('No wall', 'K₁ must be above 0', 'a domain wall needs an easy axis: set a positive crystal anisotropy (for example cobalt)')); ['.mm-w1', '.mm-w2'].forEach((c) => (q(c).hidden = true)); texts.wall = 'Domain wall: K1 must be above 0'; secs.wall = []; csvs.wall = ''; return; }
+    ['.mm-w1', '.mm-w2'].forEach((c) => (q(c).hidden = false));
+    const w = M.wallParams(p.A, p.K1, p.Ms), n = M.relaxWall(p.A, p.K1, 14 * w.delta, 281), xn = n.x.map((x) => x * 1e9);
+    const f: [string, string, string][] = [
+      ['Wall parameter δ = √(A/K)', `${sig(w.delta * 1e9, 4)} nm`, 'the length that sets the profile: θ = 2 arctan(e^(x/δ))'],
+      ['Wall width πδ', `${sig(w.width * 1e9, 4)} nm`, 'Lilley definition: the tangent at the centre reaches 0 and π'],
+      ['Wall energy σ = 4√(AK)', `${sig(w.sigma * 1e3, 4)} mJ/m²`, `numerical chain gives ${sig(n.energy * 1e3, 4)} mJ/m²`],
+      ['Exchange length √(2A/μ₀Ms²)', `${sig(w.lex * 1e9, 4)} nm`, 'below this size magnets are uniform'],
+      ['Quality factor Q = 2K / μ₀Ms²', sig(w.Q, 4), w.Q > 1 ? 'hard: the anisotropy beats the shape energy (Bloch walls)' : 'soft: shape energy wins'],
+      ['Single-domain radius, sphere', `${sig(w.rc * 1e9, 4)} nm`, 'r_c ≈ 9σ / μ₀Ms²: smaller particles hold one domain'],
+    ];
+    q('.mm-wf').replaceChildren(...f.map((x) => fact(...x)));
+    const xa = Array.from({ length: 300 }, (_, i) => -7 * w.delta + (14 * w.delta * i) / 299);
+    const f1 = chartFigure({ w: CW(), h: CH(280), xLabel: 'position across the wall (nm)', yLabel: 'angle θ (rad)', yMin: -0.1, yMax: Math.PI + 0.1, series: [{ name: 'exact 2 arctan(e^(x/δ))', x: xa.map((x) => x * 1e9), y: xa.map((x) => M.wallProfile(x, w.delta)), mode: 'line', width: 2, color: '#000000' }, { name: 'relaxed chain', x: xn.filter((_, i) => i % 6 === 0), y: n.theta.filter((_, i) => i % 6 === 0), mode: 'points', marker: 'circle', size: 3, color: OKABE_ITO[0] }], legend: 'inside' }, 'Domain wall angle profile');
+    const th = xa.map((x) => M.wallProfile(x, w.delta)), ex = xa.map((x) => { const t = M.wallProfile(x, w.delta), dt = Math.sin(t) / w.delta; return p.A * dt * dt / 1e3; }), an = th.map((t) => p.K1 * Math.sin(t) ** 2 / 1e3);
+    const f2 = chartFigure({ w: CW(), h: CH(260), xLabel: 'position across the wall (nm)', yLabel: 'energy density (kJ/m³)', series: [{ name: 'exchange A θ′²', x: xa.map((x) => x * 1e9), y: ex, mode: 'line', width: 2 }, { name: 'anisotropy K sin²θ', x: xa.map((x) => x * 1e9), y: an, mode: 'line', color: OKABE_ITO[1], dash: [5, 4], width: 2 }], legend: 'inside' }, 'Energy density across the domain wall');
+    figs.wall = [f1, f2]; paint(q<HTMLCanvasElement>('.mm-w1'), f1); paint(q<HTMLCanvasElement>('.mm-w2'), f2);
+    texts.wall = [`Domain wall: A = ${sig(p.A * 1e12, 4)} pJ/m, K1 = ${sig(p.K1 / 1e3, 4)} kJ/m3, Ms = ${sig(p.Ms / 1e3, 4)} kA/m`, ...f.map((x) => `${x[0]}: ${x[1]} (${x[2]})`)].join('\n');
+    csvs.wall = csv([['x_nm', 'theta_numerical', 'theta_exact'], ...n.x.map((x, i) => [x * 1e9, n.theta[i], M.wallProfile(x, w.delta)])]);
+    secs.wall = [{ title: 'Domain wall', facts: f.map((x) => [x[0], `${x[1]} (${x[2]})`] as [string, string]) }, { title: 'Profile', figure: f1 }, { title: 'Energy density', figure: f2 }];
+  }
+
+  function compute() {
+    const p = read(); if (!p) return;
+    try { ({ sw: swTab, dyn: dynTab, fmr: fmrTab, wall: wallTab } as Record<string, (p: P) => void>)[tab](p); } catch (e) { err('Something went wrong with these numbers. Try another material.'); }
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); };
+  q('.mm-mat').addEventListener('change', () => { const v = sel('.mm-mat').value; if (v !== 'own') { setMat(M.MATERIALS[Number(v)]); compute(); } });
+  q('.mm-shape').addEventListener('change', () => { setShape(sel('.mm-shape').value); compute(); });
+  ['.mm-ms', '.mm-k', '.mm-a', '.mm-al'].forEach((c) => inp(c).addEventListener('input', () => { sel('.mm-mat').value = 'own'; later(); }));
+  ['.mm-nx', '.mm-ny', '.mm-nz', '.mm-psi', '.mm-hmax', '.mm-hl', '.mm-bd', '.mm-thd', '.mm-t0', '.mm-tend', '.mm-thf', '.mm-bmax', '.mm-fg'].forEach((c) => inp(c).addEventListener('input', later));
+  root.querySelectorAll<HTMLButtonElement>('.mm-tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.t!; root.querySelectorAll<HTMLButtonElement>('.mm-tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); root.querySelectorAll<HTMLElement>('.mm-p').forEach((s) => { s.hidden = s.dataset.p !== tab; }); compute(); }));
+  const dl = (name: string, key: string) => () => save(new Blob([csvs[key] ?? ''], { type: 'text/csv' }), name, 'text/csv');
+  q('.mm-csv').addEventListener('click', () => save(new Blob([csvs[tab] ?? ''], { type: 'text/csv' }), `micromagnetics-${tab}.csv`, 'text/csv'));
+  q('.mm-dcsv').addEventListener('click', dl('micromagnetics-dynamics.csv', 'dyn')); q('.mm-fcsv').addEventListener('click', dl('micromagnetics-fmr.csv', 'fmr')); q('.mm-wcsv').addEventListener('click', dl('micromagnetics-wall.csv', 'wall'));
+  q('.mm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(texts[tab] ?? ''); q('.mm-copy').textContent = 'Copied'; } catch { q('.mm-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.mm-copy').textContent = 'Copy result'; }, 1500); });
+  const ids: Record<string, string[]> = { sw: ['.mm-sw1', '.mm-sw2', '.mm-sw3'], dyn: ['.mm-d1', '.mm-d2'], fmr: ['.mm-f1'], wall: ['.mm-w1', '.mm-w2'] };
+  document.addEventListener('fibub:theme', () => { Object.keys(ids).forEach((k) => ids[k].forEach((c, i) => figs[k]?.[i] && paint(q<HTMLCanvasElement>(c), figs[k][i]!))); });
+  wireDownloads(q('.dl'), () => ({ title: `Micromagnetics: ${({ sw: 'Stoner-Wohlfarth', dyn: 'macrospin dynamics', fmr: 'resonance', wall: 'domain wall' } as Record<string, string>)[tab]}`, subtitle: (texts[tab] ?? '').split('\n')[0], file: 'micromagnetics-' + tab, sections: secs[tab] ?? [] }));
+  sel('.mm-mat').value = '0'; setMat(M.MATERIALS[0]); sel('.mm-shape').value = 'sphere'; setShape('sphere'); compute();
+</script>
+
+<style is:inline>
+  .mm .mm-big, .mm .mm-dbig, .mm .mm-fbig { margin: 8px 0 12px; }
+</style>
