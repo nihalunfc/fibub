@@ -12,7 +12,7 @@ order: 20
 icon: curve
 works: offline
 updated: 2026-11-08
-related: [redshift-calculator, cosmology-calculator, radial-velocity-fitter, plot-maker, uncertainty-calculator, galactic-orbits]
+related: [redshift-calculator, cosmology-calculator, radial-velocity-fitter, plot-maker, uncertainty-calculator, galactic-orbits, sersic-fitter]
 sources:
   - "Models: Hernquist bulge, Freeman (1970) disc, NFW and pseudo-isothermal halos."
   - "Example data: simulated by fibub."

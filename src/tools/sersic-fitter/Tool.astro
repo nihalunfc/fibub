@@ -1,0 +1,263 @@
+---
+// #T1947 Sersic fitter: 1D profiles and 2D FITS images, bulge + disc, b_n and half-light radius.
+import DataFile from '../../components/DataFile.astro';
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax sf">
+  <div class="ax-card">
+    <h2>What to fit</h2>
+    <div class="ax-seg" role="group" aria-label="Kind of data">
+      <button type="button" class="sf-m" data-m="profile" aria-pressed="true">A profile (pasted)</button>
+      <button type="button" class="sf-m" data-m="image" aria-pressed="false">An image (FITS)</button>
+    </div>
+
+    <div class="sf-pro" style="margin-top:12px">
+      <label>Example
+        <select class="sf-pex"><option value="bd" selected>Simulated bulge + disc profile</option><option value="s">Simulated single Sersic profile (n = 2.5)</option></select></label>
+      <label style="margin-top:10px">Radius, surface brightness, error. One point per line. A header row is fine.
+        <textarea class="sf-in" rows="8" spellcheck="false" wrap="off"></textarea></label>
+      <DataFile target=".sf-in" />
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Brightness is in <select class="sf-unit"><option value="I" selected>flux per pixel or arcsec² (linear)</option><option value="mag">magnitudes per arcsec²</option></select></label>
+        <label>Model <select class="sf-pmod"><option value="bd" selected>Bulge + exponential disc</option><option value="sersic">Sersic</option><option value="exp">Exponential disc</option><option value="devauc">de Vaucouleurs (n = 4)</option></select></label>
+        <label>Fit only beyond radius<input class="sf-rmin" inputmode="decimal" placeholder="0 = all" /></label>
+        <label>Axis ratio b/a (for total flux)<input class="sf-pq" inputmode="decimal" value="1" /></label>
+      </div>
+      <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="sf-pn4" /> Fix the bulge to n = 4 (de Vaucouleurs)</label>
+    </div>
+
+    <div class="sf-img" hidden style="margin-top:12px">
+      <label>Example
+        <select class="sf-iex"><option value="e" selected>Simulated elliptical galaxy (n = 4)</option><option value="d">Simulated disc galaxy with a bulge</option></select></label>
+      <div class="ax-row" style="margin-top:8px">
+        <button type="button" class="btn secondary small sf-open">Open a FITS image</button>
+        <button type="button" class="btn secondary small sf-sim">Load the example</button>
+        <input type="file" class="sf-file" accept=".fits,.fit,.fts,.gz,application/fits,image/fits" hidden />
+        <span class="ax-help sf-file-name" style="margin:0"></span>
+      </div>
+      <p class="ax-help">The file is read in this page and goes nowhere. Uncompressed FITS (or gzip) with the galaxy in the first image.</p>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Galaxy centre x (pixel, FITS)<input class="sf-cx" inputmode="decimal" /></label>
+        <label>Galaxy centre y (pixel, FITS)<input class="sf-cy" inputmode="decimal" /></label>
+        <label>Box half-size (pixels)<input class="sf-hs" inputmode="decimal" value="64" /></label>
+        <label>Star blur (PSF FWHM, pixels)<input class="sf-psf" inputmode="decimal" value="3" /></label>
+        <label>Gain (e⁻ per count, 0 = ignore photon noise)<input class="sf-gain" inputmode="decimal" value="1" /></label>
+        <label>Model <select class="sf-imod"><option value="sersic" selected>Sersic</option><option value="bd">Bulge + exponential disc</option><option value="devauc">de Vaucouleurs (n = 4)</option><option value="exp">Exponential disc</option></select></label>
+      </div>
+      <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="sf-in4" /> Fix the bulge to n = 4 (bulge + disc only)</label>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small sf-run">Fit the image</button><button type="button" class="btn secondary small sf-stop" hidden>Stop</button><span class="ax-help sf-prog" style="margin:0"></span></div>
+    </div>
+
+    <div class="ax-grid" style="margin-top:12px">
+      <label>Magnitude zero point<input class="sf-zp" inputmode="decimal" value="25" /></label>
+      <label>Pixel scale (arcsec per pixel, optional)<input class="sf-ps" inputmode="decimal" placeholder="for arcsec" /></label>
+    </div>
+    <p class="ax-help sf-truth"></p>
+    <p class="ax-err sf-err" hidden></p>
+  </div>
+
+  <div class="ax-card sf-out" hidden>
+    <h2>Fit</h2>
+    <p class="ax-big sf-big"></p>
+    <p class="ax-help sf-sub"></p>
+    <div class="ax-scroll"><table class="sf-tab"><thead></thead><tbody></tbody></table></div>
+    <dl class="ax-facts sf-facts" style="margin-top:14px"></dl>
+    <canvas class="ax-fig sf-fig" style="margin-top:14px"></canvas>
+    <canvas class="ax-fig sf-res" style="margin-top:8px"></canvas>
+    <canvas class="ax-fig sf-pan" style="margin-top:8px" hidden></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small sf-copy">Copy result</button>
+      <button type="button" class="btn secondary small sf-csv">Profile and model (CSV)</button>
+    </div>
+    <p class="ax-help">Errors come from the fit's curvature, scaled up if the fit is poor. Neighbouring image pixels are not independent, so they are usually too small: treat them as lower limits. Radii are along the major axis.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { parseTable, num, sig, pm, csv } from '../../lib/sci/num';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+  import { readImage } from '../../lib/astro/fits';
+  import * as S from '../../lib/sci/sersic-fitter';
+
+  const root = document.querySelector<HTMLElement>('.sf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  let mode: 'profile' | 'image' = 'profile', figs: Figure[] = [], canv: string[] = [], report: Section[] = [], copyText = '', csvRows: (string | number)[][] = [];
+  let full: S.Img2 | null = null, stop = false, running = false, fileName = '';
+
+  // ---------------- examples (simulated, never real measurements)
+  const PEX = {
+    bd: { f: (r: number) => S.sersic(r, 120, 2, 4) + 30 * Math.exp(-r / 12), label: 'Simulated from a bulge Ie = 120, re = 2, n = 4 and a disc I0 = 30, h = 12 (so the disc re = 20.1), 3 % noise.', n: 4 as number | undefined },
+    s: { f: (r: number) => S.sersic(r, 50, 6, 2.5), label: 'Simulated from Ie = 50, re = 6, n = 2.5, 4 % noise.', n: undefined },
+  };
+  function loadProfile(k: 'bd' | 's') {
+    const e = PEX[k], radii = Array.from({ length: 50 }, (_, i) => 0.3 * (60 / 0.3) ** (i / 49));
+    const d = S.simulateProfile(e.f, radii, k === 'bd' ? 0.03 : 0.04, 0.05, k === 'bd' ? 31 : 17);
+    q<HTMLTextAreaElement>('.sf-in').value = 'radius\tflux\terror\n' + d.map((p) => [p.r.toFixed(3), p.I.toFixed(4), p.s.toFixed(4)].join('\t')).join('\n');
+    sel('.sf-unit').value = 'I'; sel('.sf-pmod').value = k === 'bd' ? 'bd' : 'sersic'; inp('.sf-pn4').checked = k === 'bd'; inp('.sf-rmin').value = '';
+    q('.sf-truth').textContent = e.label + ' Noise is made up for this example.';
+  }
+  const IEX = {
+    e: { m: { x0: 64, y0: 64, sky: 100, psf: 3, comps: [{ Ie: 40, re: 14, n: 4, q: 0.7, pa: 30 }] }, label: 'Simulated elliptical: Ie = 40, re = 14 px, n = 4, b/a = 0.7, PA = 30°, sky 100, star blur 3 px, photon and read noise.', model: 'sersic' },
+    d: { m: { x0: 64, y0: 64, sky: 100, psf: 3, comps: [{ Ie: 250, re: 3.5, n: 2, q: 0.85, pa: 40 }, { Ie: 45, re: 26, n: 1, q: 0.45, pa: 70 }] }, label: 'Simulated disc galaxy: bulge Ie = 250, re = 3.5 px, n = 2, b/a = 0.85; disc Ie = 45, re = 26 px (scale length 15.5), b/a = 0.45, PA = 70°; sky 100, star blur 3 px.', model: 'bd' },
+  };
+  function loadSim(k: 'e' | 'd') {
+    const e = IEX[k]; full = { w: 129, h: 129, data: S.simulateGalaxy(e.m, 129, 129, 4, k === 'e' ? 8 : 9) }; fileName = 'simulated';
+    inp('.sf-cx').value = '65'; inp('.sf-cy').value = '65'; inp('.sf-hs').value = '64'; inp('.sf-psf').value = '3'; sel('.sf-imod').value = e.model; inp('.sf-in4').checked = false;
+    q('.sf-file-name').textContent = 'Simulated image, 129 × 129 pixels'; q('.sf-truth').textContent = e.label + ' Noise is made up for this example.';
+  }
+
+  function setMode(m: 'profile' | 'image') {
+    mode = m; root.querySelectorAll<HTMLElement>('.sf-m').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.sf-pro').hidden = m !== 'profile'; q('.sf-img').hidden = m !== 'image'; q('.sf-err').hidden = true;
+    if (m === 'profile') { loadProfileIfEmpty(); run(); } else { if (!full) loadSim('e'); q('.sf-out').hidden = true; }
+  }
+  const loadProfileIfEmpty = () => { if (!q<HTMLTextAreaElement>('.sf-in').value.trim()) loadProfile('bd'); };
+
+  const fmtV = (v: number, e: number) => (e > 0 && Number.isFinite(e) ? pm(v, e) : sig(v, 4));
+  const zp = () => (Number.isFinite(parseFloat(inp('.sf-zp').value)) ? parseFloat(inp('.sf-zp').value) : 25), ps = () => { const v = parseFloat(inp('.sf-ps').value); return v > 0 ? v : 0; };
+  const setErr = (m: string) => { const e = q('.sf-err'); e.textContent = m; e.hidden = !m; };
+  const rowsOf = (cells: string[][]) => { const tb = q('.sf-tab tbody'); tb.innerHTML = ''; cells.forEach((r) => { const tr = document.createElement('tr'); r.forEach((c, i) => { const td = document.createElement('td'); if (i > 0) td.className = 'r'; td.textContent = c; tr.append(td); }); tb.append(tr); }); };
+  const head = (h: string[]) => { const th = q('.sf-tab thead'); th.innerHTML = '<tr>' + h.map((x, i) => `<th class="${i ? 'r' : ''}"></th>`).join('') + '</tr>'; th.querySelectorAll('th').forEach((t, i) => (t.textContent = h[i])); };
+  const facts = (f: [string, string, string?][]) => q('.sf-facts').replaceChildren(...f.map(([a, b, c]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; if (c) { const s = document.createElement('small'); s.textContent = c; d.querySelector('dd')!.append(s); } return d; }));
+
+  // ---------------- 1D profile
+  function runProfile() {
+    try {
+      const rows = parseTable(q<HTMLTextAreaElement>('.sf-in').value).filter((r) => r.length >= 2 && Number.isFinite(num(r[0])) && Number.isFinite(num(r[1])) && num(r[0]) > 0);
+      if (rows.length < 5) throw new Error('Paste at least 5 lines of radius and brightness, with radii above 0.');
+      const mag = sel('.sf-unit').value === 'mag';
+      const r = rows.map((x) => num(x[0]));
+      const I = rows.map((x) => (mag ? 10 ** (-0.4 * num(x[1])) : num(x[1])));
+      const s = rows.map((x, i) => { const e = num(x[2] ?? ''); if (!(e > 0)) return 0.05 * Math.abs(I[i]); return mag ? I[i] * 0.4 * Math.LN10 * e : e; });
+      const noErr = rows.some((x) => !(num(x[2] ?? '') > 0));
+      if (!mag && I.some((v) => !(v > 0))) throw new Error('Brightness must be above 0 (use the magnitude setting if you have magnitudes).');
+      const kind = sel('.sf-pmod').value as S.ProfileKind, qq = Math.min(1, Math.max(0.05, parseFloat(inp('.sf-pq').value) || 1));
+      const rmin = parseFloat(inp('.sf-rmin').value) || 0;
+      const f = S.fitProfile(r, I, s, kind, { q: qq, rMin: rmin, nBulgeFixed: kind === 'bd' && inp('.sf-pn4').checked ? 4 : undefined });
+      showProfile(f, r, I, s, mag, noErr, rmin);
+    } catch (x) { setErr((x as Error).message); q('.sf-out').hidden = true; }
+  }
+  function showProfile(f: S.ProfileFit, r: number[], I: number[], s: number[], mag: boolean, noErr: boolean, rmin: number) {
+    setErr(''); q('.sf-out').hidden = false; q('.sf-pan').hidden = true;
+    const v = f.values, e = f.errors, sm = f.summary, pscale = ps(), z = zp();
+    q('.sf-big').textContent = f.kind === 'bd' ? `Bulge re = ${fmtV(sm.bulge!.re, e.re)}, n = ${sig(sm.bulge!.n, 3)}; disc scale length h = ${fmtV(v.h, e.h)}; B/T = ${sig(sm.BT!, 3)}`
+      : f.kind === 'exp' ? `Disc scale length h = ${fmtV(v.h, e.h)}, effective radius ${sig(sm.disk!.re, 4)}` : `re = ${fmtV(v.re, e.re)}, n = ${f.kind === 'devauc' ? '4 (fixed)' : fmtV(v.n, e.n)}`;
+    q('.sf-sub').textContent = `Reduced χ² = ${sig(f.redChi2, 3)} (${f.dof} degrees of freedom).${noErr ? ' Missing errors were taken as 5 % of the brightness.' : ''}${rmin ? ` Only radii beyond ${rmin} were fitted.` : ''}${f.redChi2 > 3 ? ' A value well above 1 means the model or the errors do not match the data.' : ''}`;
+    head(['Component', 'Ie or I0', 'Effective radius', 'n', 'b_n']);
+    const tab: string[][] = [];
+    if (sm.bulge) tab.push(['Bulge', `${fmtV(v.Ie, e.Ie)}`, fmtV(v.re, e.re), sig(sm.bulge.n, 3) + (e.n > 0 ? ` ± ${sig(e.n, 2)}` : ' (fixed)'), sig(S.bn(sm.bulge.n), 5)]);
+    if (sm.disk) tab.push(['Disc', `I0 = ${fmtV(v.I0, e.I0)}`, `${sig(sm.disk.re, 4)} (h = ${fmtV(v.h, e.h)})`, '1 (fixed)', sig(S.bn(1), 5)]);
+    if (sm.single) tab.push(['Sersic', fmtV(v.Ie, e.Ie), fmtV(v.re, e.re), f.kind === 'devauc' ? '4 (fixed)' : fmtV(v.n, e.n), sig(sm.bn!, 5)]);
+    rowsOf(tab);
+    const ft: [string, string, string?][] = [];
+    ft.push(['Total flux (b/a = ' + sig(parseFloat(inp('.sf-pq').value) || 1, 2) + ')', sig(sm.totalFlux, 4), 'integrated over the whole model, units of brightness × area']);
+    if (sm.BT !== undefined) { ft.push(['Bulge-to-total B/T', sig(sm.BT, 3), 'fraction of the light in the bulge']); ft.push(['Half-light radius, whole galaxy', sig(sm.rHalf, 4), 'radius holding half the total light']); }
+    if (!mag) ft.push(['Total magnitude', sig(S.magFromFlux(sm.totalFlux, z), 4), `zero point ${z}`]);
+    if (sm.single || sm.bulge) { const Ie = (sm.single ?? sm.bulge)!.Ie; ft.push(['Surface brightness at re', pscale ? `${sig(S.muFromI(Ie, z, pscale), 4)} mag/arcsec²` : sig(Ie, 4), pscale ? 'from Ie, the zero point and the pixel scale' : 'enter a pixel scale for mag/arcsec²']); }
+    if (pscale && sm.rHalf) ft.push(['Half-light radius in arcsec', sig(sm.rHalf * pscale, 4)]);
+    facts(ft);
+    // figures
+    const lo = Math.min(...r), hi = Math.max(...r), xs: number[] = []; for (let k = 0; k <= 300; k++) xs.push(lo * (hi / lo) ** (k / 300));
+    const fy = (g: (x: number) => number) => xs.map((x) => Math.max(g(x), 1e-300));
+    const pos = (i: number) => I[i] > 0 && I[i] - s[i] > 0;
+    const series: any[] = [{ name: 'Data', x: r.filter((_, i) => pos(i) || true), y: I, yErr: s, mode: 'points', size: 4 }, { name: 'Total model', x: xs, y: fy(f.model), mode: 'line', width: 2.2 }];
+    f.comps.forEach((c, i) => series.push({ name: c.name, x: xs, y: fy(c.f), mode: 'line', width: 1.4, dash: i ? [8, 3] : [2, 3] }));
+    const yPos = Math.min(...I.filter((x) => x > 0)) * 0.5;
+    const main = chartFigure({ h: 360, xLabel: 'Radius', yLabel: mag ? 'Intensity (from magnitudes)' : 'Surface brightness', xLog: true, yLog: true, yMin: yPos, legend: 'below', series }, 'Surface-brightness profile with the fitted model and its components');
+    const resid = chartFigure({ h: 170, xLabel: 'Radius', yLabel: 'Residual (σ)', xLog: true, legend: 'none', series: [{ name: 'Residual', x: r, y: r.map((x, i) => (I[i] - f.model(x)) / s[i]), mode: 'points', size: 4 }], marks: [{ kind: 'hline', at: 0 }] }, 'Residuals in units of the error');
+    figs = [main, resid]; canv = ['.sf-fig', '.sf-res']; q('.sf-res').hidden = false; figs.forEach((g, i) => paint(q<HTMLCanvasElement>(canv[i]), g));
+    csvRows = [['radius', 'brightness', 'error', 'model', ...f.comps.map((c) => c.name.toLowerCase())], ...r.map((x, i) => [x, I[i], s[i], f.model(x), ...f.comps.map((c) => c.f(x))])];
+    copyText = `Sersic profile fit (${f.kind}): ${q('.sf-big').textContent}; reduced chi2 ${sig(f.redChi2, 3)}.`;
+    report = [{ title: 'Fitted profile', facts: [['Result', q('.sf-big').textContent!], ...ft.map((x) => [x[0], x[1]] as [string, string])], note: q('.sf-sub').textContent!, figure: main }, { title: 'Residuals', figure: resid }];
+  }
+
+  // ---------------- 2D image
+  async function runImage() {
+    if (running) return; setErr('');
+    try {
+      if (!full) throw new Error('Open a FITS image or load the example first.');
+      const cx = parseFloat(inp('.sf-cx').value) - 1, cy = parseFloat(inp('.sf-cy').value) - 1, hs = Math.round(parseFloat(inp('.sf-hs').value));
+      if (!Number.isFinite(cx) || !Number.isFinite(cy)) throw new Error('Enter the galaxy centre in pixels (x and y, counting from 1 as in FITS).');
+      if (!(hs >= 12 && hs <= 150)) throw new Error('The box half-size must be between 12 and 150 pixels.');
+      const psf = Math.max(0, parseFloat(inp('.sf-psf').value) || 0), gain = Math.max(0, parseFloat(inp('.sf-gain').value) || 0);
+      const cut = S.cutout(full, cx, cy, hs); if (cut.w < 24 || cut.h < 24) throw new Error('The box falls mostly outside the image. Move the centre or shrink the box.');
+      const { sky, rms } = S.borderSky(cut); if (!(rms > 0)) throw new Error('The sky around the galaxy has no scatter (flat or all zeros). Check the image and the box.');
+      running = true; stop = false; q('.sf-run').setAttribute('disabled', ''); q('.sf-stop').hidden = false; q('.sf-prog').textContent = 'Fitting…';
+      const model = sel('.sf-imod').value as 'sersic' | 'devauc' | 'exp' | 'bd';
+      const f = await S.fitImage(cut, sky, rms, { model, psf, gain, nBulgeFixed: model === 'bd' && inp('.sf-in4').checked ? 4 : undefined, maxIter: 45, onIter: (it, c) => { q('.sf-prog').textContent = `Iteration ${it}, χ² = ${sig(c, 6)}`; return stop; } });
+      showImage(f, cut, sky, rms);
+      q('.sf-prog').textContent = `Done in ${f.iterations} iterations${f.converged ? '' : ' (stopped before it settled)'}.`;
+    } catch (x) { setErr((x as Error).message); q('.sf-out').hidden = true; q('.sf-prog').textContent = ''; }
+    finally { running = false; q('.sf-run').removeAttribute('disabled'); q('.sf-stop').hidden = true; }
+  }
+  function panelFig(cut: S.Img2, model: Float32Array, resid: Float32Array, rms: number, sky: number): Figure {
+    const mk = (a: Float32Array, lo: number, hi: number, asinh: boolean) => {
+      const c = document.createElement('canvas'); c.width = cut.w; c.height = cut.h; const x = c.getContext('2d')!, im = x.createImageData(cut.w, cut.h), sc = (hi - lo) / 8;
+      for (let j = 0; j < cut.h; j++) for (let i = 0; i < cut.w; i++) { const v = a[(cut.h - 1 - j) * cut.w + i]; let t = asinh ? Math.asinh((v - lo) / sc) / Math.asinh((hi - lo) / sc) : (v - lo) / (hi - lo); t = Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0)); const g = Math.round(255 * t), o = 4 * (j * cut.w + i); im.data[o] = im.data[o + 1] = im.data[o + 2] = g; im.data[o + 3] = 255; }
+      x.putImageData(im, 0, 0); return c;
+    };
+    const sorted = Float32Array.from(cut.data).sort(), hi = sorted[Math.floor(sorted.length * 0.997)], lo = sky;
+    const cs = [mk(cut.data, lo, hi, true), mk(model, lo, hi, true), mk(resid, -4 * rms, 4 * rms, false)], names = ['Data', 'Model', 'Residual (±4σ of the sky)'];
+    return { w: 3 * 260, h: 290, alt: 'The galaxy image, the fitted model and the residual, side by side', draw: (ctx, W, H, pal) => { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); const pw = W / 3; cs.forEach((c, i) => { const s = Math.min(pw - 12, H - 36); ctx.imageSmoothingEnabled = false; ctx.drawImage(c, i * pw + (pw - s) / 2, 8, s, s); ctx.fillStyle = pal.ink; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(names[i], i * pw + pw / 2, H - 10); }); } };
+  }
+  function showImage(f: S.Fit2D, cut: S.Img2 & { x0: number; y0: number }, sky: number, rms: number) {
+    q('.sf-out').hidden = false; q('.sf-res').hidden = true;
+    const v = f.values, e = f.errors, z = zp(), pscale = ps(), c0 = f.comps[0];
+    const bd = f.comps.length === 2;
+    q('.sf-big').textContent = bd ? `B/T = ${sig(f.BT!, 3)}; bulge re = ${fmtV(c0.re, e.a_re)} px, n = ${sig(c0.n, 3)}; disc re = ${fmtV(f.comps[1].re, e.b_re)} px` : `re = ${fmtV(c0.re, e.a_re)} px, n = ${e.a_n > 0 ? fmtV(c0.n, e.a_n) : sig(c0.n, 3) + ' (fixed)'}, b/a = ${fmtV(c0.q, e.a_q)}`;
+    q('.sf-sub').textContent = `Reduced χ² = ${sig(f.redChi2, 3)} (${f.npix} pixels, ${f.dof} degrees of freedom). Centre at x = ${sig(v.x0 + cut.x0 + 1, 6)}, y = ${sig(v.y0 + cut.y0 + 1, 6)} (FITS pixels); sky = ${sig(v.sky, 5)} (edge estimate ${sig(sky, 5)}, scatter ${sig(rms, 3)}).${f.redChi2 > 2 ? ' Well above 1: structure the model lacks (a companion, spiral arms, a bar) or wrong noise settings.' : ''}`;
+    head(['Component', 'Ie (per pixel)', 'Effective radius (px)', 'n', 'b/a', 'PA (°)', 'Magnitude']);
+    const pre = ['a_', 'b_'], tab: string[][] = f.comps.map((c, i) => [f.labels[i], fmtV(c.Ie, e[pre[i] + 'Ie']), fmtV(c.re, e[pre[i] + 're']), e[pre[i] + 'n'] > 0 ? fmtV(c.n, e[pre[i] + 'n']) : sig(c.n, 3) + ' (fixed)', fmtV(c.q, e[pre[i] + 'q']), fmtV(((c.pa % 180) + 180) % 180, e[pre[i] + 'pa']), sig(S.magFromFlux(f.fluxes[i], z), 4)]);
+    rowsOf(tab);
+    const tot = f.fluxes.reduce((a, b) => a + b, 0), ft: [string, string, string?][] = [];
+    ft.push(['Total flux', sig(tot, 4), 'integrated model, counts']); ft.push(['Total magnitude', sig(S.magFromFlux(tot, z), 4), `zero point ${z}`]);
+    ft.push(['Half-light radius (circle)', `${sig(f.rHalf, 4)} px`, pscale ? `${sig(f.rHalf * pscale, 4)} arcsec` : 'radius of the circle holding half the model light']);
+    ft.push(['b_n of the first component', sig(S.bn(c0.n), 5), 'sets how re relates to the profile']);
+    if (bd) ft.push(['Bulge-to-total B/T', sig(f.BT!, 3)]);
+    if (pscale) ft.push(['Surface brightness at re', `${sig(S.muFromI(c0.Ie, z, pscale), 4)} mag/arcsec²`, 'of the first component, from its Ie']);
+    ft.push(['Position angle', 'degrees', 'of the major axis, anticlockwise from the image x axis (to the right)']);
+    facts(ft);
+    // profile
+    const rmax = Math.min(cut.w, cut.h) / 2 - 2, rdat = S.ellipticalProfile(cut.data, cut.w, cut.h, v.x0, v.y0, c0.q, c0.pa, v.sky, rmax), rmod = S.ellipticalProfile(f.image, cut.w, cut.h, v.x0, v.y0, c0.q, c0.pa, v.sky, rmax);
+    const xs: number[] = []; for (let k = 0; k <= 200; k++) xs.push(0.5 * (rmax / 0.5) ** (k / 200));
+    const comp = (c: S.Comp) => xs.map((x) => Math.max(1e-300, S.sersic(x, c.Ie, c.re, c.n)));
+    const series: any[] = [{ name: 'Data (elliptical rings)', x: rdat.map((p) => p.r), y: rdat.map((p) => p.I), yErr: rdat.map((p) => p.err), mode: 'points', size: 4 }, { name: 'Model (with blur)', x: rmod.map((p) => p.r), y: rmod.map((p) => p.I), mode: 'line', width: 2.2 }];
+    f.comps.forEach((c, i) => series.push({ name: f.labels[i] + ' (no blur)', x: xs, y: comp(c), mode: 'line', width: 1.3, dash: i ? [8, 3] : [2, 3] }));
+    const pos = rdat.filter((p) => p.I > 0).map((p) => p.I);
+    const main = chartFigure({ h: 340, xLabel: 'Major-axis radius (pixels)', yLabel: 'Brightness above sky (per pixel)', xLog: true, yLog: true, yMin: Math.max(1e-3, Math.min(...pos) * 0.5), legend: 'below', series }, 'Elliptically averaged profile of the image with the fitted model');
+    const pan = panelFig(cut, f.image, f.resid, rms, v.sky);
+    figs = [main, pan]; canv = ['.sf-fig', '.sf-pan']; q('.sf-pan').hidden = false; figs.forEach((g, i) => paint(q<HTMLCanvasElement>(canv[i]), g));
+    csvRows = [['major_axis_radius_px', 'data', 'data_err', 'model'], ...rdat.map((p, i) => [p.r.toFixed(3), p.I, p.err, rmod[i]?.I ?? ''])];
+    copyText = `Sersic image fit (${f.labels.join(' + ')}): ${q('.sf-big').textContent}; reduced chi2 ${sig(f.redChi2, 3)}.`;
+    report = [{ title: 'Fitted image', facts: [['Result', q('.sf-big').textContent!], ...ft.map((x) => [x[0], x[1] + (x[2] ? ` (${x[2]})` : '')] as [string, string])], note: q('.sf-sub').textContent!, figure: main }, { title: 'Data, model and residual', figure: pan }];
+  }
+
+  async function openFile(file: File) {
+    try {
+      let buf = new Uint8Array(await file.arrayBuffer());
+      if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const im = readImage(buf); full = { w: im.w, h: im.h, data: im.planes[0] }; fileName = file.name; q('.sf-file-name').textContent = `${file.name}: ${im.w} × ${im.h} pixels`;
+      const b = S.brightest(full); inp('.sf-cx').value = String(b.x + 1); inp('.sf-cy').value = String(b.y + 1); q('.sf-truth').textContent = 'The centre was set to the brightest smoothed spot. Change it if your galaxy is elsewhere.'; setErr('');
+    } catch (x) { setErr((x as Error).message); }
+  }
+
+  root.querySelectorAll<HTMLElement>('.sf-m').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as 'profile' | 'image')));
+  sel('.sf-pex').addEventListener('change', () => { loadProfile(sel('.sf-pex').value as 'bd' | 's'); runProfile(); });
+  for (const c of ['.sf-in', '.sf-rmin', '.sf-pq', '.sf-zp', '.sf-ps']) q(c).addEventListener('input', () => { clearTimeout(t0); t0 = window.setTimeout(() => (mode === 'profile' ? runProfile() : undefined), 400); });
+  for (const c of ['.sf-unit', '.sf-pmod', '.sf-pn4']) q(c).addEventListener('change', runProfile);
+  let t0 = 0; const run = () => (mode === 'profile' ? runProfile() : undefined);
+  q('.sf-open').addEventListener('click', () => q<HTMLInputElement>('.sf-file').click());
+  q<HTMLInputElement>('.sf-file').addEventListener('change', (ev) => { const f = (ev.target as HTMLInputElement).files?.[0]; if (f) openFile(f); });
+  q('.sf-sim').addEventListener('click', () => { loadSim(sel('.sf-iex').value as 'e' | 'd'); runImage(); });
+  sel('.sf-iex').addEventListener('change', () => { loadSim(sel('.sf-iex').value as 'e' | 'd'); });
+  q('.sf-run').addEventListener('click', runImage); q('.sf-stop').addEventListener('click', () => (stop = true));
+  q('.sf-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.sf-copy').textContent = 'Copied'; setTimeout(() => (q('.sf-copy').textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  q('.sf-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'sersic-fit.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => figs.forEach((g, i) => paint(q<HTMLCanvasElement>(canv[i]), g)));
+  wireDownloads(q('.dl'), () => ({ title: 'Sersic fit', subtitle: fileName, file: 'sersic-fit', sections: report }));
+  loadProfile('bd'); runProfile(); void fileName;
+</script>

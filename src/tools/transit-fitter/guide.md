@@ -13,7 +13,7 @@ order: 3332
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [transit-planner, period-finder, curve-fitter, radial-velocity-fitter, variable-star-log]
+related: [transit-planner, period-finder, curve-fitter, radial-velocity-fitter, variable-star-log, transmission-spectra]
 sources:
   - "Mandel, K. and Agol, E. (2002), Analytic light curves for planetary transit searches, ApJ 580, L171."
   - "Seager, S. and Mallén-Ornelas, G. (2003), A unique solution of planet and star parameters from an extrasolar planet transit light curve, ApJ 585, 1038."
