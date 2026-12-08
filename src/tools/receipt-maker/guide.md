@@ -12,7 +12,7 @@ order: 3771
 icon: pencil
 works: offline
 updated: 2026-12-08
-related: [invoice-maker, rent-receipt-maker, number-to-words, purchase-order-maker]
+related: [invoice-maker, rent-receipt-maker, number-to-words, purchase-order-maker, credit-note-maker]
 sources:
   - "Tax is whatever rate you type. Rates and rules differ by country and goods, so check the official source (your tax office) before you rely on a total."
 flow:

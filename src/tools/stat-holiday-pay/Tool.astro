@@ -1,0 +1,109 @@
+---
+// #T1861 Stat holiday pay. Maths and rules in src/lib/everyday/stat-holiday-pay.ts.
+import { REGIONS } from '../../lib/everyday/stat-holiday-pay';
+---
+<div class="tool-ui shp">
+  <div class="shp-grid">
+    <label>Where do you work?
+      <select data-k="region">{REGIONS.map((r) => <option value={r.id}>{r.name}</option>)}</select>
+    </label>
+    <label data-for="ratio20 avgday">Wages in the period (see the line below)
+      <input type="text" inputmode="decimal" data-k="wages" value="4000" />
+    </label>
+    <label data-for="ON">Vacation pay on those wages, %
+      <input type="text" inputmode="decimal" data-k="vacPct" value="4" />
+    </label>
+    <label data-for="avgday">Days you worked in the period
+      <input type="text" inputmode="decimal" data-k="days" value="20" />
+    </label>
+    <label data-for="own">Your average day's pay
+      <input type="text" inputmode="decimal" data-k="own" value="" />
+    </label>
+    <label data-for="regular">Hours in a regular day
+      <input type="text" inputmode="decimal" data-k="hours" value="8" />
+    </label>
+    <label>Hourly rate (for working the holiday)
+      <input type="text" inputmode="decimal" data-k="rate" value="20" />
+    </label>
+    <label class="shp-chk"><input type="checkbox" data-k="worked" /> I worked on the holiday</label>
+    <label data-for="worked">Hours worked on the holiday
+      <input type="text" inputmode="decimal" data-k="hoursWorked" value="8" />
+    </label>
+  </div>
+  <p class="shp-period shp-hint"></p>
+
+  <div class="shp-res" aria-live="polite">
+    <p class="shp-msg" hidden></p>
+    <div class="shp-ok">
+      <p class="shp-big"><span class="shp-amt"></span> <span class="shp-sub">public holiday pay</span></p>
+      <p class="shp-formula"></p>
+      <ul class="shp-lines"></ul>
+      <p class="shp-work" hidden><strong>If you work the holiday:</strong> <span class="shp-wamt"></span></p>
+      <p class="shp-alt" hidden></p>
+    </div>
+    <p class="shp-hint shp-rule"></p>
+    <p class="shp-hint shp-src"></p>
+    <p class="shp-warn" hidden>No province page was opened for this option. Check the official source for your province before relying on it.</p>
+    <button type="button" class="btn secondary shp-copy">Copy result</button>
+  </div>
+  <p class="shp-hint">Not legal advice. You may not qualify for holiday pay (for example if you miss your last shift before or first shift after the holiday without good reason, or have not worked long enough). Check the official source for your province.</p>
+</div>
+
+<style is:inline>
+  .shp { display: grid; gap: 14px; margin-bottom: 28px; }
+  .shp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .shp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .shp input[type=text], .shp select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .shp input:focus, .shp select:focus { border-color: var(--accent); outline: none; }
+  .shp .shp-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .shp .shp-chk input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .shp-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .shp-res { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+  .shp-big { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+  .shp-sub { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .shp-formula, .shp-work, .shp-alt { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+  .shp-lines { margin: 0; padding-left: 18px; font-size: 14px; }
+  .shp-msg, .shp-warn { margin: 0; color: var(--warn); font-size: 14px; }
+  .shp [hidden] { display: none !important; }
+  .shp-copy { justify-self: start; }
+  @media (max-width: 480px) { .shp-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<script>
+  import { regionOf, holidayPay, fm } from '../../lib/everyday/stat-holiday-pay';
+  const root = document.querySelector('.shp') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const PERIOD: Record<string, string> = {
+    ON: 'Wages means regular wages earned in the 4 work weeks before the work week of the holiday, not counting overtime premium.',
+    FED: 'Wages means pay, not counting overtime pay, in the 4 weeks before the week of the holiday.',
+    BC: 'Wages and days worked are from the 30 calendar days before the holiday (include vacation and sick pay, leave out overtime).',
+    AB: 'Wages and days worked are from the 4 weeks before the holiday, leaving out overtime pay.',
+  };
+  let text = '';
+  const run = () => {
+    const r = regionOf(el('region').value);
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach((n) => {
+      const f = n.dataset.for!.split(' ');
+      n.hidden = !(f.includes(r.method) || f.includes(r.id) || (f.includes('worked') && el('worked').checked));
+    });
+    q('.shp-period').textContent = PERIOD[r.id] ?? '';
+    const o = holidayPay({ region: r.id, wages: el('wages').value, vacPct: el('vacPct').value, days: el('days').value, rate: el('rate').value, hours: el('hours').value, own: el('own').value, worked: el('worked').checked, hoursWorked: el('hoursWorked').value });
+    q('.shp-msg').hidden = o.ok; q('.shp-ok').hidden = !o.ok; q('.shp-msg').textContent = o.msg;
+    q('.shp-rule').textContent = `Rule: ${r.formula}. ${r.worked}`;
+    q('.shp-src').textContent = `Source: ${r.source}${r.checked ? ', opened 2026-12-08' : ''}.`;
+    q('.shp-warn').hidden = r.checked;
+    if (!o.ok) { text = ''; return; }
+    q('.shp-amt').textContent = fm(o.holiday);
+    q('.shp-formula').textContent = o.formula + '.';
+    q('.shp-lines').innerHTML = o.lines.map(([k, v]) => `<li>${k}: <strong>${v}</strong></li>`).join('');
+    const w = q('.shp-work'), a = q('.shp-alt');
+    w.hidden = o.premium === null; a.hidden = o.alt === null;
+    if (o.premium !== null) q('.shp-wamt').textContent = `${fm(o.premium)} for the day (holiday pay plus premium pay for the hours worked)`;
+    if (o.alt !== null) a.textContent = `${o.altLabel}: ${fm(o.alt)} for the day.`;
+    text = `${r.name}: public holiday pay ${fm(o.holiday)}${o.premium !== null ? `; ${fm(o.premium)} if worked at the premium rate` : ''}. Estimate only; check the official source.`;
+  };
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.shp-copy').addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  run();
+</script>

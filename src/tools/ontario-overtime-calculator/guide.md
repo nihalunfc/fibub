@@ -12,7 +12,7 @@ order: 3203
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [overtime-calculator, hourly-salary, timesheet, canada-income-tax, freelance-rate]
+related: [overtime-calculator, hourly-salary, timesheet, canada-income-tax, freelance-rate, vacation-pay-calculator, stat-holiday-pay]
 seoTitle: "Ontario overtime and minimum wage checker 2026"
 sources:
   - "Ontario minimum wage from 1 October 2026 (general $17.95, student $16.90, homeworker $19.70; before that $17.60, $16.60, $19.35): Government of Ontario, https://www.ontario.ca/minimumwage (checked 2026-12-05)"
