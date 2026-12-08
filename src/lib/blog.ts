@@ -1,5 +1,6 @@
 // The Blog's articles (src/blog/<kind>/<slug>.md) and how they tie to tools: each tool page links to
 // its guide ("Read the full guide") and lists the other articles that mention it ("Featured in").
+import { bodyOf } from './body';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { existsSync } from 'node:fs';
 import { BLOG_KINDS } from '../content.config';
@@ -45,7 +46,7 @@ export async function allArticles() {
 }
 
 /** Tool ids an article mentions: its `tools` list and every [[tool-id]] in its text. */
-export const mentions = (a: Article) => new Set([...a.data.tools, ...[...(a.body ?? '').matchAll(/\[\[([a-z0-9-]+)(?:\|[^\]]+)?\]\]/g)].map((m) => m[1])]);
+export const mentions = (a: Article) => new Set([...a.data.tools, ...[...bodyOf(a).matchAll(/\[\[([a-z0-9-]+)(?:\|[^\]]+)?\]\]/g)].map((m) => m[1])]);
 
 /** The guide for a tool, and the other articles that mention it (guides of other tools left out). */
 export async function articlesFor(toolId: string) {

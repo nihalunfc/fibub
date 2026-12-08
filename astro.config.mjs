@@ -54,6 +54,21 @@ const borrowedLessons = (() => {
   return new Set(ids.flatMap((id) => [`/learn/courses/medical-entrance/${id}/`, `/learn/courses/medical-entrance/${id}-questions/`]));
 })();
 
+// Vite's glob-import plugin keeps every file it transformed in a map until its next build starts, and
+// that map holds on to the whole bundling pass (its module graph and code). Astro bundles twice, the
+// server pass then the browser pass, each with its own copy of the plugin, so the server pass's memory
+// (about 2 GB for fibub) was never let go. Clearing the map when a pass ends keeps the build inside the
+// 8 GB that Cloudflare's build machine has.
+function releaseGlobMemory() {
+  let glob;
+  return {
+    name: 'fibub:release-glob-memory',
+    apply: 'build',
+    configResolved(config) { glob = config.plugins.find((p) => p.name === 'vite:import-glob'); },
+    closeBundle() { glob?.buildStart?.call({}); },
+  };
+}
+
 export default defineConfig({
   // FIBUB_CACHE=<dir> gives a quick FIBUB_ONLY build its own cache, so builds side by side don't share one.
   cacheDir: process.env.FIBUB_CACHE || undefined,
@@ -84,5 +99,5 @@ export default defineConfig({
   build: { format: 'directory', inlineStylesheets: 'auto' },
   // Never inline scripts: the CSP (public/_headers) allows only script files from this site. Small
   // stylesheets (under 6 KB) go into the page itself, saving a round trip before the first paint.
-  vite: { build: { assetsInlineLimit: (file, content) => file.endsWith('.css') && content.length < 6000 } },
+  vite: { plugins: [releaseGlobMemory()], build: { reportCompressedSize: false, assetsInlineLimit: (file, content) => file.endsWith('.css') && content.length < 6000 } },
 });

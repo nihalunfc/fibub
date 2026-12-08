@@ -8,7 +8,7 @@ import { ICON_NAMES } from './lib/icons';
 //   Tool.astro - the tool itself (markup + script). It must run entirely in the browser.
 const tools = defineCollection({
   // FIBUB_ONLY=a,b builds just those tools (quick checks while building; never for a real deploy).
-  loader: glob({ pattern: process.env.FIBUB_ONLY ? `{${process.env.FIBUB_ONLY},${process.env.FIBUB_ONLY}}/guide.md` : '*/guide.md', base: './src/tools', generateId: ({ entry }) => entry.split('/')[0] }),
+  loader: glob({ pattern: process.env.FIBUB_ONLY ? `{${process.env.FIBUB_ONLY},${process.env.FIBUB_ONLY}}/guide.md` : '*/guide.md', base: './src/tools', generateId: ({ entry }) => entry.split('/')[0], retainBody: false }),
   schema: z.object({
     name: z.string(),
     shelf: z.enum(SHELF_IDS),
@@ -56,7 +56,7 @@ const tools = defineCollection({
 // [[blog:<kind>/<slug>]] (or [[blog:<kind>/<slug>|words]]) links another article (src/lib/autolink.mjs).
 export const BLOG_KINDS = ['guides', 'howto', 'life', 'together', 'kids', 'discoveries', 'nobel'] as const;
 const blog = defineCollection({
-  loader: glob({ pattern: '*/*.md', base: './src/blog' }),
+  loader: glob({ pattern: '*/*.md', base: './src/blog', retainBody: false }),
   schema: z.object({
     title: z.string(),
     summary: z.string(),          // one or two sentences for cards and the meta description
@@ -87,7 +87,7 @@ const blog = defineCollection({
 // Long text courses (src/courses/<course>/<slug>.md, listed in order in src/courses/<course>/syllabus.ts):
 // one page per lesson at /learn/courses/<course>/<slug>/. `quiz` is the "Check yourself" box at the end.
 const lessons = defineCollection({
-  loader: glob({ pattern: '*/*.md', base: './src/courses' }),
+  loader: glob({ pattern: '*/*.md', base: './src/courses', retainBody: false }),
   schema: z.object({
     title: z.string(),
     summary: z.string(),          // one or two sentences for the lesson list and the meta description
