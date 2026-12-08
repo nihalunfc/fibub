@@ -1,0 +1,233 @@
+---
+// #T1951 p-adic numbers: expansions, valuations, distance tree, Hensel lifting, Newton polygons, exp and log (exact, BigInt).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax pa">
+  <div class="ax-card">
+    <h2>What to explore</h2>
+    <div class="ax-seg pa-tabs" role="group" aria-label="Section">
+      <button type="button" data-t="expand" aria-pressed="true">Expansion</button>
+      <button type="button" data-t="tree" aria-pressed="false">Distance tree</button>
+      <button type="button" data-t="hensel" aria-pressed="false">Hensel lifting</button>
+      <button type="button" data-t="newton" aria-pressed="false">Newton polygon</button>
+      <button type="button" data-t="explog" aria-pressed="false">exp and log</button>
+    </div>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>Example <select class="pa-pre"></select></label>
+      <label>Prime p <input class="pa-p" inputmode="numeric" value="5" /></label>
+    </div>
+    <p class="ax-help pa-note"></p>
+
+    <div class="pa-s" data-for="expand">
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Number x (a fraction or expression, like 1/3 or -5/12 + 2) <input class="pa-x" spellcheck="false" autocomplete="off" value="1/3" /></label>
+        <label>Digits to show <input class="pa-n" inputmode="numeric" value="30" /></label>
+      </div>
+    </div>
+    <div class="pa-s" data-for="tree" hidden>
+      <label style="margin-top:10px">Numbers, one per line (fractions allowed) <textarea class="pa-list" rows="5" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="ax-grid" style="margin-top:10px"><label>Levels (digits) <input class="pa-depth" inputmode="numeric" value="3" /></label></div>
+    </div>
+    <div class="pa-s" data-for="hensel newton" hidden>
+      <label style="margin-top:10px"><span>Polynomial: like <code>x^2 - 2</code> or <code>(x-1)*(x-5)*(x-25)</code>, or its coefficients highest first like <code>1 0 -2</code></span> <input class="pa-f" spellcheck="false" autocomplete="off" /></label>
+      <div class="ax-grid" style="margin-top:10px" data-for="hensel"><label>Digits wanted <input class="pa-hn" inputmode="numeric" value="30" /></label></div>
+    </div>
+    <div class="pa-s" data-for="explog" hidden>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Function <select class="pa-fn"><option value="exp">exp(x)</option><option value="log1p">log(1 + x)</option><option value="logu">log(y) for a unit y</option></select></label>
+        <label><span class="pa-xl">x</span> <input class="pa-ex" spellcheck="false" autocomplete="off" value="5" /></label>
+        <label>Digits <input class="pa-en" inputmode="numeric" value="30" /></label>
+      </div>
+    </div>
+    <p class="ax-err pa-err" hidden></p>
+  </div>
+
+  <div class="ax-card pa-out">
+    <h2>Result</h2>
+    <p class="ax-big pa-big" style="overflow-wrap:anywhere"></p>
+    <p class="ax-help pa-meaning"></p>
+    <dl class="ax-facts pa-facts"></dl>
+    <canvas class="ax-fig pa-fig" hidden style="margin-top:14px"></canvas>
+    <p class="ax-help pa-figtxt"></p>
+    <div class="ax-scroll"><table class="pa-tab"></table></div>
+    <div class="pa-extra" data-for="expand">
+      <h3 style="margin:16px 0 6px;font-size:15px">From digits to a fraction</h3>
+      <p class="ax-help" style="margin-top:0">A rational number is exactly one whose digits repeat. Type digits (highest first, using the prime above) and the tool finds the fraction by rational reconstruction.</p>
+      <div class="ax-row" style="margin-top:6px"><input class="pa-dig" spellcheck="false" autocomplete="off" placeholder="…3131313132" style="flex:1;min-width:10em;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)" /><button type="button" class="btn secondary small pa-find">Find the fraction</button></div>
+      <p class="ax-help pa-found"></p>
+    </div>
+    <details style="margin-top:10px"><summary>The method</summary><div class="ax-help pa-how"></div></details>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small pa-copy">Copy result</button><button type="button" class="btn secondary small pa-csv">Download CSV</button><button type="button" class="btn secondary small pa-svg" hidden>Figure (SVG)</button><span class="ax-help pa-status"></span></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .pa .ax-seg { max-width: 100%; }
+  .pa .pa-digits { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+  .pa .pa-tab td, .pa .pa-tab th { white-space: nowrap; }
+  .pa .pa-tab td.w { white-space: normal; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  .pa [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/p-adic-numbers';
+  import { chartFigure, svgPainter, drawChart, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.pa')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Tab = 'expand' | 'tree' | 'hensel' | 'newton' | 'explog';
+  type Preset = { name: string; tab: Tab; p: number; x?: string; n?: number; list?: string; depth?: number; f?: string; fn?: string; note: string };
+  const range27 = Array.from({ length: 27 }, (_, i) => i).join('\n');
+  const PRESETS: Preset[] = [
+    { name: '1/3 in Z₅', tab: 'expand', p: 5, x: '1/3', n: 30, note: 'Every rational number whose denominator is not divisible by p is a p-adic integer, and its digits repeat.' },
+    { name: '−1 in Z₇ (all sixes)', tab: 'expand', p: 7, x: '-1', n: 30, note: '−1 = ...666 in base 7, because ...666 + 1 carries all the way to the left and leaves 0.' },
+    { name: '7/25 in Q₅ (negative valuation)', tab: 'expand', p: 5, x: '7/25', n: 30, note: 'Division by 25 puts two digits after the point: the 5-adic absolute value of 7/25 is 25.' },
+    { name: '1/10 in Q₂', tab: 'expand', p: 2, x: '1/10', n: 40, note: '1/10 = 1/(2·5): valuation −1 at p = 2 and a repeating block of binary digits.' },
+    { name: '22/7 in Q₇ and the product formula', tab: 'expand', p: 7, x: '22/7', n: 30, note: 'The table of valuations at every prime shows the product formula |x|∞ · ∏ |x|ₚ = 1.' },
+    { name: 'Residues 0 to 26, p = 3', tab: 'tree', p: 3, list: range27, depth: 3, note: 'Each digit chooses a branch: numbers on the same branch after k levels are 3-adically within 3⁻ᵏ of each other.' },
+    { name: '1, 2, 3, 4, 10, 28, p = 3', tab: 'tree', p: 3, list: '1\n2\n3\n4\n10\n28', depth: 3, note: '4 and 1 differ by 3, so they share one branch; 28 and 1 differ by 27 = 3³, so they stay together to level 3.' },
+    { name: 'Square root of 2 in Z₇', tab: 'hensel', p: 7, f: 'x^2 - 2', n: 30, note: 'x² − 2 has the roots 3 and 4 modulo 7, and Hensel\'s lemma lifts each to a 7-adic square root of 2.' },
+    { name: 'i = √−1 in Z₅', tab: 'hensel', p: 5, f: 'x^2 + 1', n: 30, note: '−1 is a square in Z₅ (roots 2 and 3 mod 5), so the 5-adic numbers contain a square root of −1.' },
+    { name: 'Cube roots of 2 in Z₃₁', tab: 'hensel', p: 31, f: 'x^3 - 2', n: 30, note: '2 is a cube modulo 31, and 31 ≡ 1 mod 3, so there are three cube roots, all lifting.' },
+    { name: 'x² − 17 in Z₂ (Hensel fails, search instead)', tab: 'hensel', p: 2, f: 'x^2 - 17', n: 30, note: 'Here f′(x) = 2x is divisible by 2, so the simple lemma does not apply; the digit-by-digit search shows what happens.' },
+    { name: 'x³ − 2 at p = 2 (Eisenstein)', tab: 'newton', p: 2, f: 'x^3 - 2', note: 'One segment of slope −1/3: the polynomial is irreducible over Q₂ and its roots have valuation 1/3.' },
+    { name: '(x − 1)(x − 5)(x − 25) at p = 5', tab: 'newton', p: 5, f: '(x-1)*(x-5)*(x-25)', note: 'Three segments of length 1: roots of valuation 0, 1 and 2, exactly the roots 1, 5 and 25.' },
+    { name: 'x³ + 2x² + 4x + 8 at p = 2', tab: 'newton', p: 2, f: 'x^3 + 2*x^2 + 4*x + 8', note: 'A single segment of slope −1 and length 3: all three roots have 2-adic valuation 1.' },
+    { name: 'exp(5) in Z₅', tab: 'explog', p: 5, x: '5', fn: 'exp', n: 30, note: 'exp(x) converges when v(x) > 1/(p − 1): for p = 5 any multiple of 5 will do.' },
+    { name: 'log(1 + 5) in Z₅', tab: 'explog', p: 5, x: '5', fn: 'log1p', n: 30, note: 'log(1 + x) converges when v(x) ≥ 1. The result is a multiple of 5.' },
+    { name: 'log(2) in Z₃ (a unit)', tab: 'explog', p: 3, x: '2', fn: 'logu', n: 30, note: 'For a unit y, log y = log(y^(p−1)) / (p − 1).' },
+  ];
+  let tab: Tab = 'expand', lastFig: Figure | null = null, lastChart: Chart | null = null, lastText = '', lastCsv: (string | number)[][] = [], sections: any = null;
+
+  const showErr = (m: string) => { const e = q('.pa-err'); e.textContent = m; e.hidden = !m; };
+  const num = (c: string, lo: number, hi: number, label: string) => { const v = Math.round(Number(inp(c).value)); if (!(v >= lo && v <= hi)) throw new Error(`${label}: a whole number from ${lo} to ${hi}.`); return v; };
+  function setTab(t: Tab, keepPreset = false) {
+    tab = t; root.querySelectorAll<HTMLButtonElement>('.pa-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach((el) => { el.hidden = !el.dataset.for!.split(' ').includes(t); });
+    sel('.pa-pre').replaceChildren(...PRESETS.map((p, i) => [p, i] as const).filter(([p]) => p.tab === t).map(([p, i]) => new Option(p.name, String(i))), new Option('My own', 'own'));
+    if (!keepPreset) loadPreset(Number(sel('.pa-pre').value));
+  }
+  function loadPreset(i: number) {
+    const p = PRESETS[i]; if (!p) return; inp('.pa-p').value = String(p.p); q('.pa-note').textContent = p.note;
+    if (p.x !== undefined) { if (tab === 'expand') inp('.pa-x').value = p.x; else inp('.pa-ex').value = p.x; }
+    if (p.n !== undefined) { inp('.pa-n').value = String(p.n); inp('.pa-hn').value = String(p.n); inp('.pa-en').value = String(p.n); }
+    if (p.list !== undefined) q<HTMLTextAreaElement>('.pa-list').value = p.list; if (p.depth) inp('.pa-depth').value = String(p.depth);
+    if (p.f !== undefined) inp('.pa-f').value = p.f; if (p.fn) sel('.pa-fn').value = p.fn;
+    fnUi(); run();
+  }
+  const fnUi = () => { const f = sel('.pa-fn').value; q('.pa-xl').textContent = f === 'exp' ? 'x (needs v(x) > 1/(p−1))' : f === 'log1p' ? 'x in log(1 + x) (needs v(x) ≥ 1)' : 'y (a unit, v(y) = 0)'; };
+  const facts = (list: [string, string][]) => q('.pa-facts').replaceChildren(...list.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+  const table = (head: string[], rows: string[][], wideLast = false) => { const t = q<HTMLTableElement>('.pa-tab'); t.replaceChildren(); if (!head.length) return; const h = t.insertRow(); head.forEach((x) => { const th = document.createElement('th'); th.textContent = x; h.append(th); }); rows.forEach((r) => { const tr = t.insertRow(); r.forEach((x, i) => { const c = tr.insertCell(); c.textContent = x; if (wideLast && i === r.length - 1) c.className = 'w'; }); }); };
+  const how = (lines: string[]) => q('.pa-how').replaceChildren(...lines.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+  const figure = (f: Figure | null, c: Chart | null, txt = '') => { lastFig = f; lastChart = c; const cv = q<HTMLCanvasElement>('.pa-fig'); cv.hidden = !f; q('.pa-svg').hidden = !c; q('.pa-figtxt').textContent = txt; if (f) paint(cv, f); };
+  const W = () => Math.max(300, Math.min(760, Math.round(root.clientWidth - 34)));
+  const sub = (p: number) => String(p).split('').map((c) => '₀₁₂₃₄₅₆₇₈₉'[+c]).join('');
+  const pad = (s: string) => s;
+
+  function run() {
+    showErr('');
+    try {
+      const p = Number(inp('.pa-p').value); P.checkPrime(p);
+      ({ expand, tree, hensel, newton, explog } as Record<Tab, (p: number) => void>)[tab](p);
+    } catch (e) { showErr((e as Error).message); }
+  }
+  function expand(p: number) {
+    const N = num('.pa-n', 3, 400, 'Digits'), x = P.parseRational(inp('.pa-x').value);
+    if (x.n === 0n) { q('.pa-big').textContent = '0 = …000'; q('.pa-meaning').textContent = 'Zero has valuation ∞ and absolute value 0.'; facts([['Valuation', '∞'], ['|x|ₚ', '0']]); table([], []); figure(null, null); lastText = '0'; lastCsv = [['digit']]; return; }
+    const e = P.expand(x, p, N), t = P.expansionText(e, p, N + Math.max(0, -Math.min(e.v, 0)) + Math.max(e.v, 0)), a = P.absText(x, p);
+    q('.pa-big').textContent = `${P.qstr(x)} = ${t.text}`; q('.pa-big').classList.add('pa-digits');
+    q('.pa-meaning').textContent = `In base ${p}, written highest digit first and stopping after ${N} digits${e.v < 0 ? ' (the point sits where the powers of p turn negative)' : ''}. ${t.note}`;
+    facts([['Valuation vₚ(x)', String(e.v)], ['|x|ₚ = p^(−v)', a.text], ['Repeating block', e.period ? `${e.period} digit${e.period > 1 ? 's' : ''}` : 'longer than shown'], ['Digits before it repeats', String(e.pre)], ['Unit part', e.digits.slice(0, 8).join(' ') + ' …']]);
+    const pf = P.productFormula(x);
+    if (pf) {
+      const prod = pf.rows.reduce((s, r) => s * Math.pow(Number(r.p), -r.v), 1) * pf.inf;
+      table(['prime', 'vₚ(x)', '|x|ₚ'], [...pf.rows.map((r) => [r.p, String(r.v), P.absText(x, Number(r.p)).text]), ['∞ (usual size)', '', pf.inf.toPrecision(6)], ['product of all', '', Math.abs(prod - 1) < 1e-9 ? '1 (the product formula)' : String(prod)]]);
+    } else table([], []);
+    figure(null, null); how(['Write x = pᵛ · a/b with a and b not divisible by p. The first digit is d = a · b⁻¹ mod p. Then replace a by (a − d·b)/p and repeat. The remainders a stay in a finite set, so they repeat: the digits of a rational number are eventually periodic, as with decimals.', 'Valuation: the exponent of p in x. Absolute value: |x|ₚ = p^(−v). It is small when x is highly divisible by p, and obeys the strong triangle inequality |x + y|ₚ ≤ max(|x|ₚ, |y|ₚ).']);
+    lastText = q('.pa-big').textContent!; lastCsv = [['position', 'digit'], ...e.digits.map((d, i) => [e.v + i, d])]; q('.pa-found').textContent = '';
+  }
+  function tree(p: number) {
+    const xs = q<HTMLTextAreaElement>('.pa-list').value.split(/\n/).map((s) => s.trim()).filter(Boolean); if (xs.length > 81) throw new Error('Up to 81 numbers, please.');
+    const depth = num('.pa-depth', 1, 6, 'Levels'), qs = xs.map((s) => P.parseRational(s)), r = P.distanceTree(qs, p, depth);
+    q('.pa-big').textContent = r.ultrametric ? 'Ultrametric: every triangle is isosceles' : 'The strong triangle inequality failed';
+    q('.pa-big').classList.remove('pa-digits');
+    q('.pa-meaning').textContent = `Numbers in the same ball of radius ${p}⁻ᵏ share their first k digits (starting from the lowest). The distance is |x − y|ₚ = p^(−v(x−y)); in this geometry every point of a ball is its centre.`;
+    let leaves = 0; const walk = (n: P.TreeNode, lv: number) => { if (lv === depth) leaves++; n.children.forEach((c) => walk(c, lv + 1)); }; walk(r.tree, 0);
+    facts([['Numbers', String(qs.length)], ['Levels', String(depth)], ['Distinct balls at the last level', String(leaves)], ['Largest distance', String(Math.max(...r.dist.flat()))], ['Ultrametric inequality', r.ultrametric ? 'holds for every triple' : 'fails']]);
+    const names = qs.map(P.qstr);
+    if (qs.length <= 12) table(['', ...names], names.map((nm, i) => [nm, ...r.dist[i].map((d, j) => (i === j ? '0' : d >= 1 ? String(d) : `1/${Math.round(1 / d)}`))])); else table([], []);
+    const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, pal: any) => {
+      const top = 26, bot = 40, levelH = (h - top - bot) / depth, pos = new Map<P.TreeNode, number>(); let li = 0; const lw = (w - 20) / Math.max(1, leaves);
+      const place = (n: P.TreeNode, lv: number): number => { if (!n.children.length || lv === depth) { pos.set(n, 10 + (li++ + 0.5) * lw); return pos.get(n)!; } const xs2 = n.children.map((c) => place(c, lv + 1)); const x = (xs2[0] + xs2[xs2.length - 1]) / 2; pos.set(n, x); return x; };
+      place(r.tree, 0);
+      ctx.lineWidth = 1.4; ctx.strokeStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+      const dr = (n: P.TreeNode, lv: number) => { const x = pos.get(n)!, y = top + lv * levelH; for (const c of n.children) { const cx = pos.get(c)!, cy = top + (lv + 1) * levelH; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); dr(c, lv + 1); } ctx.fillStyle = lv === 0 ? pal.ink : OKABE_ITO[0]; ctx.beginPath(); ctx.arc(x, y, lv === depth ? 3.5 : 4.5, 0, 7); ctx.fill(); if (lv > 0 && lv < depth + 1 && lw > 14) { ctx.fillStyle = pal.muted; ctx.fillText(String(n.digit), x, y - 8); } if (lv === depth || !n.children.length) { ctx.fillStyle = pal.ink; ctx.save(); ctx.translate(x, y + 12); if (lw < 26) ctx.rotate(Math.PI / 2), ctx.textAlign = 'left'; ctx.fillText(n.ids.map((id) => names[id]).join(','), 0, lw < 26 ? 3 : 8); ctx.restore(); ctx.textAlign = 'center'; } };
+      dr(r.tree, 0); ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText(`level k = first k digits, base ${p}`, 8, 12);
+    };
+    const w = W(), h = Math.round(w * 0.75); figure({ w, h, alt: `Tree of p-adic balls for ${qs.length} numbers`, draw }, null, 'Each step down the tree fixes one more digit of the numbers (lowest digit first). Numbers on the same branch are close in the p-adic distance; the distance between two numbers is set by the level of their last common ancestor.');
+    how(['p-adic distance: d(x, y) = p^(−v(x − y)), where v is the exponent of p in x − y. Two numbers are close when their difference is divisible by a high power of p, that is, when they agree in many low digits.', 'The tree shows the balls: root = everything, then the p possible values of the lowest digit, then of the next digit, and so on. In an ultrametric space two balls are either nested or disjoint, which is why a tree draws them.']);
+    lastText = q('.pa-big').textContent!; lastCsv = [['', ...names], ...names.map((nm, i) => [nm, ...r.dist[i]])];
+  }
+  function hensel(p: number) {
+    const f = P.parsePoly(inp('.pa-f').value), N = num('.pa-hn', 3, 300, 'Digits wanted'); if (f.length < 2) throw new Error('The polynomial needs degree at least 1.');
+    const roots = P.rootsModP(f, p), rows: string[][] = [], lines: string[] = []; q('.pa-big').classList.remove('pa-digits');
+    q('.pa-big').textContent = roots.length ? `${P.polyStr(f)}: ${roots.length} root${roots.length > 1 ? 's' : ''} mod ${p}, ${roots.filter((r) => r.simple).length} lift${roots.filter((r) => r.simple).length === 1 ? 's' : ''} by Hensel's lemma` : `${P.polyStr(f)} has no root mod ${p}, so none in Z${sub(p)}`;
+    q('.pa-meaning').textContent = roots.length ? 'Hensel\'s lemma: a root r mod p with f′(r) not divisible by p lifts to exactly one root in Z_p. Newton\'s method doubles the number of correct digits at every step.' : 'A root in Z_p would reduce to a root mod p. There is none, so the polynomial has no p-adic integer root.';
+    for (const { r, simple } of roots) {
+      if (simple) {
+        const nl = P.newtonLift(f, p, r, N); lines.push(`Root ${r} mod ${p}: …${P.digitString(P.digitsOf(nl.root, p, Math.min(N, 40)), p)}`);
+        for (const s of nl.steps) rows.push([`${r} (mod ${p})`, String(s.k), '…' + P.digitString(P.digitsOf(s.x, p, Math.min(s.k, 24)), p), s.vf >= N + 5 ? '≥ ' + (N + 5) : String(s.vf)]);
+      } else rows.push([`${r} (mod ${p})`, '–', 'f′(r) ≡ 0 mod p: Hensel does not apply to this root', '']);
+    }
+    if (roots.some((r) => !r.simple)) { const K = Math.min(6, Math.max(2, Math.floor(Math.log(60000) / Math.log(p)))), lv = P.liftTree(f, p, K); rows.push(['digit search', '', 'solutions mod p^k for k = 1…' + K + ': ' + lv.map((l) => l.count + (l.truncated ? '+' : '')).join(', '), '']); lines.push('Solutions mod p^k: ' + lv.map((l) => l.count).join(', ')); }
+    table(['start', 'correct digits', 'root (last digits shown)', 'v(f(x))'], rows, true); facts([['Polynomial', P.polyStr(f)], ['Prime', String(p)], ['Roots mod p', String(roots.length)], ['Simple (liftable)', String(roots.filter((r) => r.simple).length)]]);
+    figure(null, null); how(['Newton step: x ← x − f(x)/f′(x), computed modulo p^(2k) when x is right modulo p^k. If f′(r) is a unit, the new x is right modulo p^(2k) (quadratic convergence, as in the real numbers).', 'If p divides f′(r) the simple lemma fails. The digit-by-digit search then tests all p extensions of every solution mod p^k and counts the solutions mod p^(k+1); the numbers show how branches die or multiply.']);
+    lastText = [q('.pa-big').textContent, ...lines].join('\n'); lastCsv = [['start', 'correct digits', 'root', 'v(f(x))'], ...rows];
+  }
+  function newton(p: number) {
+    const f = P.parsePoly(inp('.pa-f').value), np = P.newtonPolygon(f, p); q('.pa-big').classList.remove('pa-digits');
+    const one = np.segments.length === 1, irr = one && P.gcd(BigInt(np.segments[0].roots), BigInt(np.segments[0].rootValuation.split('/')[1] ?? 1)) === 1n && np.segments[0].rootValuation.includes('/') && Number(np.segments[0].rootValuation.split('/')[1]) === np.degree;
+    q('.pa-big').textContent = `${np.segments.length} segment${np.segments.length > 1 ? 's' : ''}: ${np.segments.map((s) => `slope ${s.slopeText} (${s.roots} root${s.roots > 1 ? 's' : ''})`).join(', ')}`;
+    q('.pa-meaning').textContent = `Each segment of slope −s and horizontal length m means m roots (counted in an algebraic closure) of p-adic valuation s. ${np.rootsAtZero ? np.rootsAtZero + ' further root(s) are 0. ' : ''}${np.segments.length === 1 && np.segments[0].rootValuation.includes('/') ? 'A fractional valuation means the roots lie in a ramified extension of Q_p.' : ''}`;
+    facts([['Degree', String(np.degree)], ['Segments', String(np.segments.length)], ['Roots equal to 0', String(np.rootsAtZero)], ['Eisenstein-like (irreducible)', irr ? 'yes: a single segment with coprime slope denominator = degree' : 'no, or not decided by the polygon alone']]);
+    table(['from i', 'to i', 'slope', 'roots', 'valuation of each root'], np.segments.map((s) => [String(s.x0), String(s.x1), s.slopeText, String(s.roots), s.rootValuation]));
+    const ch: Chart = { w: 720, h: 420, xLabel: 'i (power of x)', yLabel: 'vₚ of the coefficient', legend: 'below', series: [{ name: 'vₚ(aᵢ)', x: np.points.map((q2) => q2[0]), y: np.points.map((q2) => q2[1]), mode: 'points', marker: 'circle', size: 5, color: OKABE_ITO[1] }, { name: 'Newton polygon', x: np.hull.map((q2) => q2[0]), y: np.hull.map((q2) => q2[1]), mode: 'line', color: OKABE_ITO[0], width: 2.4 }] };
+    const w = W(); figure(chartFigure({ ...ch, w, h: Math.round(w * 0.58) }, 'Newton polygon: the lower convex hull of the points (i, valuation of the coefficient of x^i).'), ch, 'Orange dots: (i, vₚ of the coefficient of xⁱ). Blue: the lower convex hull, the Newton polygon.');
+    how(['Plot the points (i, vₚ(aᵢ)) for the coefficients aᵢ of f and take the lower convex hull. For a segment of slope −s and length m, f has exactly m roots of valuation s (counted with multiplicity in an algebraic closure of Q_p).', 'Eisenstein criterion: one segment from (0, 1) to (n, 0) means slope −1/n, so f is irreducible of degree n over Q_p.']);
+    lastText = [q('.pa-big').textContent].join(''); lastCsv = [['from', 'to', 'slope', 'roots', 'valuation'], ...np.segments.map((s) => [s.x0, s.x1, s.slopeText, s.roots, s.rootValuation])];
+  }
+  function explog(p: number) {
+    const N = num('.pa-en', 3, 300, 'Digits'), fn = sel('.pa-fn').value, x = P.parseRational(inp('.pa-ex').value); q('.pa-big').classList.add('pa-digits');
+    let r: { residue: bigint; terms: number }, title = '', check = '';
+    const M = BigInt(p) ** BigInt(N), mod = (a: bigint) => ((a % M) + M) % M;
+    if (fn === 'exp') {
+      r = P.expP(x, p, N); title = `exp(${P.qstr(x)})`;
+      const back = P.log1p(P.q(mod(r.residue - 1n) , 1n), p, N - 1); const want = P.residue(x, p, N - 1); check = `log(exp(x)) = x: ${back.residue % (BigInt(p) ** BigInt(N - 1)) === want % (BigInt(p) ** BigInt(N - 1)) ? 'confirmed' : 'not confirmed'} to ${N - 1} digits.`;
+    } else if (fn === 'log1p') { r = P.log1p(x, p, N); title = `log(1 + ${P.qstr(x)})`; if (p > 2 || P.val(x, p) >= 2) { const back = P.expP(P.q(r.residue, 1n), p, N - 1); const y = P.residue(P.qadd(x, P.q(1n)), p, N - 1); check = `exp(log(1 + x)) = 1 + x: ${back.residue === y ? 'confirmed' : 'not confirmed'} to ${N - 1} digits.`; } else check = 'For p = 2 the identity exp(log(1 + x)) = 1 + x needs v(x) ≥ 2.'; }
+    else { r = P.logUnit(x, p, N); title = `log(${P.qstr(x)})`; }
+    const ds = P.digitsOf(r.residue, p, N), first = ds.findIndex((d) => d !== 0), v = first < 0 ? Infinity : first;
+    q('.pa-big').textContent = `${title} = …${P.digitString(ds.slice(0, 40), p)}`;
+    q('.pa-meaning').textContent = `Correct to ${N} digits (the last ${Math.max(0, N - 40)} digits are in the CSV and report). ${Number.isFinite(v) ? `Valuation ${v}.` : ''} ${check} The series was summed with ${r.terms} terms.`;
+    facts([['Valuation of result', String(v)], ['Terms summed', String(r.terms)], ['Value mod p^N', r.residue.toString().length > 40 ? r.residue.toString().slice(0, 37) + '…' : r.residue.toString()]]);
+    table([], []); figure(null, null);
+    how(['exp(x) = Σ xᵏ/k! converges p-adically exactly when v(x) > 1/(p−1) (v(x) ≥ 1 for odd p, ≥ 2 for p = 2). log(1 + x) = Σ (−1)^(k+1) xᵏ/k converges exactly when v(x) ≥ 1. Terms get small because xᵏ is divisible by a high power of p, which beats the denominator k! or k.', 'For a unit y the logarithm is defined by log y = log(y^e)/e with e = p − 1 (e = 2 when p = 2), since y^e ≡ 1 mod p. It is a homomorphism: log(ab) = log a + log b. The sums are done with exact whole numbers modulo p^N, so every digit shown is right.']);
+    lastText = q('.pa-big').textContent + '\n' + ds.slice().reverse().join(p > 10 ? ' ' : ''); lastCsv = [['position', 'digit'], ...ds.map((d, i) => [i, d])];
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('.pa-tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.t as Tab)));
+  sel('.pa-pre').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v !== 'own') loadPreset(Number(v)); });
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.closest('.pa-pre,.pa-dig,.pa-tabs')) return; sel('.pa-pre').value = 'own'; if (t.closest('.pa-fn')) fnUi(); run(); });
+  q('.pa-find').addEventListener('click', () => { const out = q('.pa-found'); try { const p = Number(inp('.pa-p').value); P.checkPrime(p); const r = P.digitsToRational(inp('.pa-dig').value, p); out.textContent = r.fraction ? `These ${r.N} digits are the expansion of ${P.qstr(r.fraction)} (rational reconstruction; with more digits the answer is more certain).` : `No small fraction fits these ${r.N} digits, so they probably do not come from a simple rational number.`; } catch (e) { out.textContent = (e as Error).message; } });
+  q('.pa-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(lastText); q('.pa-status').textContent = 'Copied.'; } catch { q('.pa-status').textContent = 'Copy was blocked by the browser.'; } });
+  q('.pa-csv').addEventListener('click', () => save(new Blob([csv(lastCsv)], { type: 'text/csv' }), `p-adic-${tab}.csv`, 'text/csv'));
+  q('.pa-svg').addEventListener('click', () => { if (!lastChart) return; const S = svgPainter(lastChart.w, lastChart.h); drawChart(S, { ...lastChart, bg: '#ffffff' }); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'p-adic.svg', 'image/svg+xml'); });
+  document.addEventListener('fibub:theme', () => { if (lastFig) paint(q<HTMLCanvasElement>('.pa-fig'), lastFig); });
+  wireDownloads(q('.dl'), () => ({ title: 'p-adic numbers', subtitle: q('.pa-big').textContent ?? '', file: 'p-adic-numbers', sections: [{ title: 'Result', text: [q('.pa-meaning').textContent ?? ''], facts: [...q('.pa-facts').querySelectorAll('div')].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!] as [string, string]), table: q('.pa-tab').rows.length ? { head: [...q('.pa-tab').querySelectorAll('th')].map((x) => x.textContent ?? ''), rows: [...q('.pa-tab').querySelectorAll('tr')].slice(1).map((tr) => [...tr.querySelectorAll('td')].map((x) => x.textContent ?? '')) } : undefined, figure: lastFig ?? undefined }] }));
+  void sections; void pad;
+  setTab('expand');
+</script>

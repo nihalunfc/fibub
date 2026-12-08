@@ -1,0 +1,30 @@
+// #T1951 p-adic numbers
+export const path = '/science/p-adic-numbers/';
+export default async ({ page, check, OUT, BASE, readFileSync }) => {
+  await page.goto(`${BASE}/science/p-adic-numbers/`); await page.waitForTimeout(1200);
+  const t = (c) => page.textContent('.pa ' + c), wait = () => page.waitForTimeout(500);
+  check((await t('.pa-big')).startsWith('1/3 = …3131') && (await t('.pa-big')).endsWith('32') && (await t('.pa-facts')).includes('2 digits'), 'padic: 1/3 in Z_5 shows …3131…32 with a block of 2 digits');
+  await page.fill('.pa .pa-x', '7/25'); await wait();
+  check((await t('.pa-facts')).includes('-2') && (await t('.pa-facts')).includes('5²'), 'padic: 7/25 has valuation -2 and |x|_5 = 25');
+  await page.fill('.pa .pa-x', '22/7'); await page.fill('.pa .pa-p', '7'); await wait();
+  check((await t('.pa-tab')).includes('1 (the product formula)'), 'padic: product formula table closes to 1');
+  await page.fill('.pa .pa-dig', '…4444444'); await page.fill('.pa .pa-p', '5'); await page.click('.pa .pa-find'); await wait();
+  check((await t('.pa-found')).includes('-1'), 'padic: digits ...4444444 in base 5 give -1');
+  await page.fill('.pa .pa-x', '1/0'); await wait(); check((await t('.pa-err')).toLowerCase().includes('zero'), 'padic: 1/0 gives a friendly message');
+  await page.fill('.pa .pa-x', '1/3'); await page.fill('.pa .pa-p', '9'); await wait(); check((await t('.pa-err')).includes('not a prime'), 'padic: p = 9 gives a friendly message');
+  await page.fill('.pa .pa-p', '5');
+  await page.click('.pa .pa-tabs button[data-t=tree]'); await wait();
+  check((await t('.pa-big')).startsWith('Ultrametric') && await page.isVisible('.pa .pa-fig'), 'padic: distance tree drawn and ultrametric');
+  await page.click('.pa .pa-tabs button[data-t=hensel]'); await wait();
+  check((await t('.pa-big')).includes('2 roots mod 7') && (await t('.pa-tab')).includes('32'), 'padic: sqrt(2) in Z_7 lifts, precision doubling reaches 32 digits');
+  await page.selectOption('.pa .pa-pre', { label: 'x² − 17 in Z₂ (Hensel fails, search instead)' }); await wait();
+  check((await t('.pa-tab')).includes('Hensel does not apply'), 'padic: x^2-17 at p=2 says Hensel does not apply');
+  await page.click('.pa .pa-tabs button[data-t=newton]'); await wait();
+  check((await t('.pa-big')).startsWith('1 segment: slope -1/3') && await page.isVisible('.pa .pa-fig'), 'padic: Newton polygon of x^3-2 at 2 has slope -1/3');
+  await page.click('.pa .pa-tabs button[data-t=explog]'); await wait();
+  check((await t('.pa-big')).startsWith('exp(5) =') && (await t('.pa-meaning')).includes('confirmed'), 'padic: exp(5) in Z_5 with log(exp x) = x confirmed');
+  await page.fill('.pa .pa-ex', '3'); await wait(); check((await t('.pa-err')).includes('converges'), 'padic: exp(3) at p=5 explains it does not converge');
+  await page.fill('.pa .pa-ex', '5'); await wait();
+  const [d] = await Promise.all([page.waitForEvent('download'), page.click('.pa .pa-csv')]); const f = OUT + 'pa.csv'; await d.saveAs(f);
+  check(readFileSync(f, 'utf8').startsWith('position,digit'), 'padic: CSV download');
+};
