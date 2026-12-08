@@ -1,19 +1,30 @@
 // Tokamak equilibrium: fixed-boundary Grad-Shafranov solver on an (R, Z) grid. Plain TypeScript, no DOM.
 //   Delta* psi = psi_RR - psi_R / R + psi_ZZ = -mu0 R^2 p'(psi) - F F'(psi)
 // psi is the poloidal flux per radian (B_pol = |grad psi| / R). The boundary is a Miller shape (R0, a, kappa, delta) or any polygon.
-// The source is lambda [ beta0 R^2/R0^2 + (1 - beta0) ] g(psi_n) with g = (1 - psi_n^alpha)^gamma, psi_n = 0 at the axis and 1 at the boundary
-// (Freidberg's family, with gamma = 0 giving the exact Solov'ev profiles). lambda is set by the plasma current; beta0 by the poloidal beta.
+// The source is lambda [ beta0 (R^2/R0^2) gp(psi_n) + (1 - beta0) gF(psi_n) ], psi_n = 0 at the axis and 1 at the boundary: gp is the shape of p'(psi),
+// gF the shape of FF'(psi). Each is either (1 - psi_n^alpha)^gamma (Freidberg's family; gamma = 0 gives the exact Solov'ev profiles) or a polynomial
+// c0 + c1 psi_n + c2 psi_n^2 + ... scaled to peak 1; by default gF = gp. lambda is set by the plasma current; beta0 (the share of the current drive that
+// comes from the pressure gradient) by the poloidal beta or directly.
 // Dirichlet psi = 0 on the boundary by Shortley-Weller finite differences and SOR; Picard iteration for the profile feedback.
 export const MU0 = 4e-7 * Math.PI;
 
-export type Shape = { R0: number; a: number; kappa: number; delta: number };
-export type Profile = { alpha: number; gamma: number };
+/** Miller boundary: kappa and delta for an up-down symmetric shape; kappaU/deltaU (upper half) and kappaL/deltaL (lower half) override them, e.g. a lower single-null-like shape. */
+export type Shape = { R0: number; a: number; kappa: number; delta: number; kappaU?: number; kappaL?: number; deltaU?: number; deltaL?: number };
+/** Shape of one source term in psi_n: (1 - x^alpha)^gamma, or the polynomial c0 + c1 x + ... when `poly` is given. */
+export type ShapeFn = { alpha: number; gamma: number; poly?: number[] };
+/** Shape of p'(psi) (the profile itself) and, when `F` is set, a separate shape for FF'(psi). */
+export type Profile = ShapeFn & { F?: ShapeFn };
 export type Pt = [number, number];
 
+/** The four shape numbers of a boundary: elongation and triangularity of the upper and lower halves. */
+export function shapeHalves(s: Shape) { return { kU: s.kappaU ?? s.kappa, kL: s.kappaL ?? s.kappa, dU: s.deltaU ?? s.delta, dL: s.deltaL ?? s.delta }; }
+
+/** Miller boundary R = R0 + a cos(theta + asin(delta) sin theta), Z = kappa a sin theta, with the upper half (theta 0 to pi) and the lower half (pi to 2 pi) each using their own kappa and delta. */
 export function millerBoundary(s: Shape, n = 720): Pt[] {
-  const d = Math.asin(Math.max(-0.99, Math.min(0.99, s.delta)));
+  const { kU, kL, dU, dL } = shapeHalves(s), asd = (x: number) => Math.asin(Math.max(-0.99, Math.min(0.99, x)));
+  const du = asd(dU), dl = asd(dL);
   const out: Pt[] = [];
-  for (let i = 0; i < n; i++) { const th = (2 * Math.PI * i) / n; out.push([s.R0 + s.a * Math.cos(th + d * Math.sin(th)), s.kappa * s.a * Math.sin(th)]); }
+  for (let i = 0; i < n; i++) { const th = (2 * Math.PI * i) / n, up = th <= Math.PI, d = up ? du : dl, k = up ? kU : kL; out.push([s.R0 + s.a * Math.cos(th + d * Math.sin(th)), k * s.a * Math.sin(th)]); }
   return out;
 }
 
@@ -89,7 +100,23 @@ export type Eq = {
   grid: Grid; psi: Float64Array; psiAxis: number; Raxis: number; Zaxis: number; Ip: number; lambda: number; beta0: number; prof: Profile; R0: number; B0: number;
   psiN: Float64Array; iterations: number; converged: boolean; shape: Shape | null;
 };
-const gOf = (x: number, p: Profile) => (x >= 1 ? (p.gamma === 0 ? 1 : 0) : x <= 0 ? 1 : Math.pow(1 - Math.pow(x, p.alpha), p.gamma));
+const polyAt = (c: number[], x: number) => { let v = 0; for (let k = c.length - 1; k >= 0; k--) v = v * x + c[k]; return v; };
+const polyPeak = new WeakMap<number[], number>();
+const peakOf = (c: number[]) => { let m = polyPeak.get(c); if (m === undefined) { m = 0; for (let k = 0; k <= 200; k++) m = Math.max(m, polyAt(c, k / 200)); polyPeak.set(c, m); } return m; };
+const gOf = (x: number, p: ShapeFn) => (p.poly ? polyAt(p.poly, Math.min(1, Math.max(0, x))) / peakOf(p.poly) : x >= 1 ? (p.gamma === 0 ? 1 : 0) : x <= 0 ? 1 : Math.pow(1 - Math.pow(x, p.alpha), p.gamma));
+/** The shape of FF' (the same as that of p' unless a separate one is given). */
+export const profF = (p: Profile): ShapeFn => p.F ?? p;
+/** A friendly message if a profile cannot be used (empty text if it can): polynomials must be finite, at most 8 terms and not negative anywhere in 0 to 1. */
+export function profileError(p: Profile): string {
+  for (const [name, f] of [['p\u2032', p], ['FF\u2032', profF(p)]] as [string, ShapeFn][]) {
+    if (!f.poly) { if (!(f.alpha >= 0.5 && f.alpha <= 8) || !(f.gamma >= 0 && f.gamma <= 6)) return `${name}: the exponents must have α from 0.5 to 8 and γ from 0 to 6.`; continue; }
+    if (!f.poly.length || f.poly.length > 8 || !f.poly.every(Number.isFinite)) return `${name}: give 1 to 8 polynomial coefficients c0, c1, c2, ... as numbers.`;
+    let mn = Infinity, mx = -Infinity; for (let k = 0; k <= 200; k++) { const v = polyAt(f.poly, k / 200); mn = Math.min(mn, v); mx = Math.max(mx, v); }
+    if (!(mx > 0)) return `${name}: the polynomial must be above 0 somewhere between ψₙ = 0 and 1.`;
+    if (mn < -1e-9 * mx) return `${name}: the polynomial goes below 0 inside the plasma (the source must keep one sign); change the coefficients.`;
+  }
+  return '';
+}
 /** integral of g from x to 1 (composite Simpson, 200 panels) */
 export function gTail(x: number, p: Profile): number {
   if (x >= 1) return 0; const N = 200, h = (1 - x) / N; let s = gOf(x, p) + gOf(1, p);
@@ -132,7 +159,7 @@ export function solveEquilibrium(poly: Pt[], o: SolveOpts, warm?: { grid: Grid; 
     prevN = Float64Array.from(psiN);
     // source with lambda = 1
     let cur = 0;
-    for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nr; i++) { const id = j * G.nr + i; if (!G.inside[id]) continue; const r = G.R[i]; S[id] = (b0 * (r * r) / (o.R0 * o.R0) + (1 - b0)) * gOf(psiN[id], o.prof); cur += (S[id] / r) * G.h * G.h; }
+    for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nr; i++) { const id = j * G.nr + i; if (!G.inside[id]) continue; const r = G.R[i]; S[id] = o.prof.F ? b0 * ((r * r) / (o.R0 * o.R0)) * gOf(psiN[id], o.prof) + (1 - b0) * gOf(psiN[id], o.prof.F) : (b0 * (r * r) / (o.R0 * o.R0) + (1 - b0)) * gOf(psiN[id], o.prof); cur += (S[id] / r) * G.h * G.h; }
     lambda = (MU0 * o.Ip) / cur;
     // solve for psi' (lambda = 1) then scale: warm start from the previous psi / lambda_prev is not needed since psi is scaled afterwards
     const work = psi.map((v) => v / lambda);
@@ -159,7 +186,7 @@ export type Surfaces = {
 };
 
 export function pressureAt(eq: Eq, x: number, b0 = eq.beta0): number { return ((eq.lambda * b0 * Math.abs(eq.psiAxis)) / (MU0 * eq.R0 * eq.R0)) * gTail(x, eq.prof); }
-export function F2At(eq: Eq, x: number): number { const Fb = eq.B0 * eq.R0; return Fb * Fb + 2 * eq.lambda * (1 - eq.beta0) * Math.abs(eq.psiAxis) * gTail(x, eq.prof); }
+export function F2At(eq: Eq, x: number): number { const Fb = eq.B0 * eq.R0; return Fb * Fb + 2 * eq.lambda * (1 - eq.beta0) * Math.abs(eq.psiAxis) * gTail(x, profF(eq.prof)); }
 
 /** Flux-surface averages by ray sampling from the magnetic axis. Bins of psi_n (nb bins). */
 /** psi_n continued a little way outside the boundary (linear through each boundary-adjacent inside node and the boundary) so that interpolation near the edge is accurate. */
@@ -177,8 +204,8 @@ export function extendedPsiN(eq: Eq): Float64Array {
 
 export function surfaces(eq: Eq, nb = 40): Surfaces {
   const G = eq.grid, nth = 240, dth = (2 * Math.PI) / nth, xe = extendedPsiN(eq);
-  const NT = 1000, Ft = new Float64Array(NT + 1), gt = new Float64Array(NT + 1);
-  for (let k = 0; k <= NT; k++) { Ft[k] = Math.sqrt(Math.max(0, F2At(eq, k / NT))); gt[k] = gOf(k / NT, eq.prof); }
+  const NT = 1000, Ft = new Float64Array(NT + 1), gt = new Float64Array(NT + 1), gtF = new Float64Array(NT + 1);
+  for (let k = 0; k <= NT; k++) { Ft[k] = Math.sqrt(Math.max(0, F2At(eq, k / NT))); gt[k] = gOf(k / NT, eq.prof); gtF[k] = gOf(k / NT, profF(eq.prof)); }
   const dVb = new Float64Array(nb), dPhi = new Float64Array(nb), dA = new Float64Array(nb), dI = new Float64Array(nb);
   const poly = G.poly;
   // boundary distance along each ray by intersecting with the polygon is replaced by marching until outside
@@ -191,7 +218,7 @@ export function surfaces(eq: Eq, nb = 40): Surfaces {
       const b = Math.min(nb - 1, Math.floor(x * nb)), da = r * dr * dth;
       const kt = Math.min(NT, Math.max(0, Math.round(x * NT))), Fv = Ft[kt];
       dA[b] += da; dVb[b] += 2 * Math.PI * R * da; dPhi[b] += (Fv / R) * da;
-      const S = (eq.beta0 * R * R / (eq.R0 * eq.R0) + (1 - eq.beta0)) * gt[kt];
+      const S = eq.prof.F ? eq.beta0 * (R * R / (eq.R0 * eq.R0)) * gt[kt] + (1 - eq.beta0) * gtF[kt] : (eq.beta0 * R * R / (eq.R0 * eq.R0) + (1 - eq.beta0)) * gt[kt];
       dI[b] += (eq.lambda * S) / (MU0 * R) * da;
     }
   }
@@ -210,7 +237,7 @@ export function surfaces(eq: Eq, nb = 40): Surfaces {
 
 export type Summary = {
   Ip: number; Vtot: number; Atot: number; perimeter: number; Raxis: number; Zaxis: number; shift: number; q0: number; q95: number; qa: number;
-  pAvg: number; p0: number; betaP: number; betaT: number; betaN: number; li: number; Bpa: number; Bt0: number; psiAxis: number; Rin: number; Rout: number; Zmax: number; Zmin: number; kappa: number; delta: number; Wth: number;
+  pAvg: number; p0: number; betaP: number; betaT: number; betaN: number; li: number; Bpa: number; Bt0: number; psiAxis: number; Rin: number; Rout: number; Zmax: number; Zmin: number; kappa: number; delta: number; kappaU: number; kappaL: number; deltaU: number; deltaL: number; Wth: number;
 };
 
 export function summarize(eq: Eq, s: Surfaces): Summary {
@@ -236,7 +263,7 @@ export function summarize(eq: Eq, s: Surfaces): Summary {
   const Rg = 0.5 * (Rin + Rout), a = 0.5 * (Rout - Rin);
   const delta = (Rg - 0.5 * (Rtop + Rbot)) / a;
   const aMinor = a;
-  return { Ip: eq.Ip, Vtot: s.Vtot, Atot: s.Atot, perimeter: s.perimeter, Raxis: eq.Raxis, Zaxis: eq.Zaxis, shift: eq.Raxis - Rg, q0: s.q0, q95: s.q95, qa: s.qa, pAvg, p0: s.p[0] + 0, betaP, betaT, betaN: (100 * betaT * aMinor * eq.B0) / (eq.Ip / 1e6), li, Bpa, Bt0, psiAxis: eq.psiAxis, Rin, Rout, Zmax, Zmin, kappa: (Zmax - Zmin) / (2 * a), delta, Wth: 1.5 * pAvg * s.Vtot };
+  return { Ip: eq.Ip, Vtot: s.Vtot, Atot: s.Atot, perimeter: s.perimeter, Raxis: eq.Raxis, Zaxis: eq.Zaxis, shift: eq.Raxis - Rg, q0: s.q0, q95: s.q95, qa: s.qa, pAvg, p0: s.p[0] + 0, betaP, betaT, betaN: (100 * betaT * aMinor * eq.B0) / (eq.Ip / 1e6), li, Bpa, Bt0, psiAxis: eq.psiAxis, Rin, Rout, Zmax, Zmin, kappa: (Zmax - Zmin) / (2 * a), delta, kappaU: Zmax / a, kappaL: -Zmin / a, deltaU: (Rg - Rtop) / a, deltaL: (Rg - Rbot) / a, Wth: 1.5 * pAvg * s.Vtot };
 }
 
 /** Find beta0 for a target poloidal beta (secant on [0, 1]); returns the equilibrium and the reached beta_p. */
@@ -249,6 +276,12 @@ export function solveForBetaP(poly: Pt[], o: Omit<SolveOpts, 'beta0'>, betaPTarg
   let b0 = Math.min(1, Math.max(0, betaPTarget / fhi)); let f = 0;
   for (let k = 0; k < 14; k++) { f = betaAt(b0); if (Math.abs(f - betaPTarget) < 2e-4 * Math.max(1, betaPTarget)) break; if (f < betaPTarget) lo = b0; else hi = b0; const sl = (f - 0) / Math.max(b0, 1e-9); const nb = b0 + (betaPTarget - f) / (sl || 1); b0 = nb > lo && nb < hi ? nb : 0.5 * (lo + hi); }
   return { eq, sum, surf, note: '' };
+}
+
+/** Solve with the pressure share beta0 (0 to 1) given directly instead of a target poloidal beta. */
+export function solveForBeta0(poly: Pt[], o: Omit<SolveOpts, 'beta0'>, beta0: number, shape: Shape | null = null): { eq: Eq; sum: Summary; surf: Surfaces; note: string } {
+  const eq = solveEquilibrium(poly, { ...o, beta0 }, undefined, shape), surf = surfaces(eq);
+  return { eq, sum: summarize(eq, surf), surf, note: '' };
 }
 
 // ---------------------------------------------------------------- Solov'ev analytic solution (for checks and the preset)
@@ -268,7 +301,7 @@ export function solovev(R0: number, d: number, c1: number, c2: number) {
 }
 
 // ---------------------------------------------------------------- presets
-export type Preset = { id: string; name: string; shape: Shape; Ip: number; B0: number; alpha: number; gamma: number; betaP: number; note: string };
+export type Preset = { id: string; name: string; shape: Shape; Ip: number; B0: number; alpha: number; gamma: number; betaP: number; note: string; poly?: number[]; F?: ShapeFn };
 export const PRESETS: Preset[] = [
   { id: 'iter', name: 'ITER-like (15 MA, D-shaped)', shape: { R0: 6.2, a: 2.0, kappa: 1.7, delta: 0.33 }, Ip: 15, B0: 5.3, alpha: 2, gamma: 1.5, betaP: 0.65, note: 'Large D-shaped tokamak with a safety factor near 3 at the 95 % surface.' },
   { id: 'diiid', name: 'DIII-D-like (1.5 MA, strongly shaped)', shape: { R0: 1.67, a: 0.67, kappa: 1.8, delta: 0.45 }, Ip: 1.5, B0: 2.0, alpha: 2, gamma: 1.2, betaP: 1.0, note: 'Elongated, triangular plasma of a medium-size tokamak.' },
@@ -276,6 +309,8 @@ export const PRESETS: Preset[] = [
   { id: 'st', name: 'Spherical tokamak (low aspect ratio)', shape: { R0: 0.85, a: 0.6, kappa: 2.0, delta: 0.45 }, Ip: 1.2, B0: 0.5, alpha: 2, gamma: 1.2, betaP: 0.5, note: 'Fat doughnut: strong Shafranov shift and a large poloidal field.' },
   { id: 'negd', name: 'Negative triangularity', shape: { R0: 1.67, a: 0.6, kappa: 1.4, delta: -0.4 }, Ip: 1.0, B0: 2.0, alpha: 2, gamma: 1.2, betaP: 0.8, note: 'The D is flipped: a reversed triangular shape.' },
   { id: 'solovev', name: "Solov'ev (flat profiles, exact solution)", shape: { R0: 1.7, a: 0.6, kappa: 1.6, delta: 0.3 }, Ip: 1.0, B0: 2.0, alpha: 2, gamma: 0, betaP: 0.5, note: "Both p' and FF' constant in psi: the analytic Solov'ev family, the classic check of Grad-Shafranov codes." },
+  { id: 'lsn', name: 'Lower single-null-like (up-down asymmetric)', shape: { R0: 1.7, a: 0.6, kappa: 1.75, delta: 0.45, kappaU: 1.6, kappaL: 1.9, deltaU: 0.3, deltaL: 0.6 }, Ip: 1.2, B0: 2.0, alpha: 2, gamma: 1.2, betaP: 0.8, note: 'The lower half is taller and more pointed than the upper half, as in a plasma with its X-point at the bottom (here a closed shape with no X-point); the magnetic axis sits a little below the midplane.' },
+  { id: 'indep', name: 'Peaked pressure, flat-ish FF\u2032 (separate profiles)', shape: { R0: 1.67, a: 0.67, kappa: 1.6, delta: 0.35 }, Ip: 1.5, B0: 2.0, alpha: 2, gamma: 2, betaP: 0.8, F: { alpha: 2, gamma: 1, poly: [1, -0.4] }, note: 'p\u2032 follows (1 \u2212 \u03c8\u2099\u00b2)\u00b2 while FF\u2032 is the straight line 1 \u2212 0.4 \u03c8\u2099: the pressure is peaked and the current is broader than in the one-profile examples.' },
 ];
 
 /** Flux-surface outlines: for each level of psi_n, one closed curve found by marching along rays from the magnetic axis. */

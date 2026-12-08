@@ -59,6 +59,14 @@ import DataFile from '../../components/DataFile.astro';
     <div class="ax-row"><label>Show <select class="pt-dsel"><option value="roemer">Roemer delay (Earth's orbit)</option><option value="shapiro">Shapiro delay (Sun)</option><option value="dm">Dispersion delay</option><option value="binary">Binary orbit delay</option><option value="parallax">Parallax delay</option></select></label></div>
     <canvas class="ax-fig pt-f2"></canvas>
     <p class="ax-help pt-dhelp"></p>
+    <h3>Correct the spin-down for motion and the Galaxy</h3>
+    <p class="ax-help" style="margin-top:0">A pulsar that moves across the sky looks as if it spins down faster (the Shklovskii effect), and the Galaxy's pull adds a small acceleration along the line of sight. Both fake some of the observed period derivative. Leave a box empty to use the model (proper motion from PMRA and PMDEC, distance from the parallax PX).</p>
+    <div class="ax-grid">
+      <label title="Distance to the pulsar in kiloparsecs. Empty: 1 / parallax from the model.">Distance (kpc) <input class="pt-dist" inputmode="decimal" placeholder="from parallax" /></label>
+      <label title="Total proper motion in mas per year, sqrt(PMRA² + PMDEC²). Empty: from the model.">Proper motion μ (mas/yr) <input class="pt-mu" inputmode="decimal" placeholder="from model" /></label>
+      <label class="ax-check" title="Vertical pull of the disc (Holmberg and Flynn 2004) plus the flat rotation curve in the plane, R0 = 8 kpc, 27.2 km/s/kpc (Lazaridis et al. 2009)"><input type="checkbox" class="pt-gal" checked /> Also remove the Galactic acceleration</label>
+    </div>
+    <p class="ax-err pt-cerr" hidden></p>
     <h3>What the numbers mean</h3>
     <dl class="ax-facts pt-facts"></dl>
     <h3>Fitted par file</h3>
@@ -204,6 +212,33 @@ import DataFile from '../../components/DataFile.astro';
     return { v: withErr(v, s), u: s !== undefined && s > 0 && Number.isFinite(s) ? sig(s, 2) : '', unit: info.unit };
   };
 
+  let lastP: P.Par | null = null;
+  function spinFactRows(p: P.Par): [string, string, string][] {
+    const facts: [string, string, string][] = [];
+    const sf = P.spinFacts(p.f0, p.f1);
+    facts.push(['Spin period', `${sig(sf.P * 1e3, 10)} ms`, `F0 = ${sig(p.f0, 12)} Hz`]);
+    if (p.f1 < 0) facts.push(['Period derivative', sig(sf.Pdot, 4), 'seconds per second (the pulsar spins down)'], ['Characteristic age', `${sig(sf.age, 3)} yr`, 'P / 2Ṗ: an upper-limit style age if it was born spinning fast'], ['Surface magnetic field', `${sig(sf.B, 3)} G`, 'dipole estimate 3.2×10¹⁹ √(PṖ)'], ['Spin-down power', `${sig(sf.Edot, 3)} erg/s`, 'with moment of inertia 10⁴⁵ g cm²']);
+    if (p.binary !== 'none') { const fm = P.massFunction(p.pb, p.a1); facts.push(['Mass function', `${sig(fm, 5)} M☉`, 'the least mass the orbit allows for the companion: f = 4π² a1³ / (T☉ PB²)'], ['Orbital period', `${sig(p.pb, 10)} d`, `projected orbit radius ${sig(p.a1, 6)} light-seconds`]); }
+    if (p.f1 < 0) facts.push(...correctionRows(p, sf));
+    return facts;
+  }
+  function correctionRows(p: P.Par, sf: ReturnType<typeof P.spinFacts>): [string, string, string][] {
+    const e = q('.pt-cerr'); e.hidden = true; const num = (c: string) => { const t = inp(c).value.trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
+    const dIn = num('.pt-dist'), muIn = num('.pt-mu'), rows: [string, string, string][] = [];
+    const d = Number.isFinite(dIn) ? dIn : p.px > 0 ? 1 / p.px : NaN, mu = Number.isFinite(muIn) ? muIn : Math.hypot(p.pmra, p.pmdec);
+    const bad = (m: string) => { e.textContent = m; e.hidden = false; return rows; };
+    if (inp('.pt-dist').value.trim() !== '' && !(dIn > 0)) return bad('The distance is a positive number of kiloparsecs, for example 0.157.');
+    if (inp('.pt-mu').value.trim() !== '' && !(muIn >= 0)) return bad('The proper motion is a number of mas per year, zero or more.');
+    if (!(d > 0)) { rows.push(['Intrinsic spin-down', 'needs a distance', 'type a distance above, or give the model a parallax (PX)']); return rows; }
+    const gal = inp('.pt-gal').checked, lb = gal ? P.galacticLB(p.raj, p.decj) : null, r = P.intrinsicSpin(sf.P, sf.Pdot, mu, d, lb);
+    rows.push(['Shklovskii term Ṗ_Shk', sig(r.shk, 4), `P μ² d / c with μ = ${sig(mu, 4)} mas/yr and d = ${sig(d, 4)} kpc`]);
+    if (r.gal && lb) rows.push(['Galactic acceleration term', sig(r.galTerm, 4), `P × (a/c): vertical ${sig(sf.P * r.gal.fracZ, 3)}, in the plane ${sig(sf.P * r.gal.fracPlane, 3)}; l = ${sig(lb.l * 180 / Math.PI, 5)}°, b = ${sig(lb.b * 180 / Math.PI, 4)}°, z = ${sig(r.gal.z, 3)} kpc`]);
+    if (r.Pdot > 0) rows.push(['Intrinsic period derivative', sig(r.Pdot, 4), `observed ${sig(sf.Pdot, 4)} minus the terms above`], ['Intrinsic age P / 2Ṗ', `${sig(r.age, 3)} yr`, `observed-value age was ${sig(sf.age, 3)} yr`], ['Intrinsic surface field', `${sig(r.B, 3)} G`, `observed-value field was ${sig(sf.B, 3)} G`], ['Intrinsic spin-down power', `${sig(r.Edot, 3)} erg/s`, `observed-value power was ${sig(sf.Edot, 3)} erg/s; moment of inertia 10⁴⁵ g cm²`]);
+    else rows.push(['Intrinsic period derivative', sig(r.Pdot, 4), 'zero or negative: the motion and distance entered explain all the observed spin-down, so check them']);
+    return rows;
+  }
+  function renderFacts() { if (!lastP) return; const F2 = (kk: string, v: string, s2: string) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = kk; d.querySelector('dd')!.textContent = v; const e = document.createElement('small'); e.textContent = s2; d.querySelector('dd')!.append(e); return d; }; const fa = spinFactRows(lastP); q('.pt-facts').replaceChildren(...fa.map(([a, b2, c2]) => F2(a, b2, c2))); const sec = report.find((x) => x.title === 'Derived numbers'); if (sec) sec.facts = fa.map(([a, b2]) => [a, b2] as [string, string]); }
+
   function showResult(f: P.FitResult, c: NonNullable<typeof ctx>, startPar: P.Par) {
     const rows: string[][] = [];
     f.keys.forEach((k, i) => {
@@ -218,11 +253,7 @@ import DataFile from '../../components/DataFile.astro';
     const preRms = Math.sqrt(f.pre.reduce((s, r) => s + r * r, 0) / f.pre.length);
     q('.pt-sub').textContent = `${c.toas.length} arrival times over ${sig(Math.max(...c.toas.map((t) => t.day)) - Math.min(...c.toas.map((t) => t.day)), 5)} days. Before the fit the rms was ${sig(preRms * 1e6, 3)} µs. Weighted rms ${sig(f.wrms * 1e6, 3)} µs. ${f.converged ? `Converged in ${f.iterations} passes.` : 'Did not fully settle: press Fit again.'} ${f.scaled ? 'Errors are scaled by √(χ²/dof) as tempo2 does.' : 'Errors are the formal ones from the TOA uncertainties.'} ${f.chi2 / f.dof > 3 ? 'χ²/dof is far above 1: the model is missing something, or the TOA errors are too small.' : f.chi2 / f.dof < 0.5 ? 'χ²/dof is well below 1: the TOA errors may be too large.' : ''}`;
     // facts
-    const p = f.par, facts: [string, string, string][] = [];
-    const sf = P.spinFacts(p.f0, p.f1);
-    facts.push(['Spin period', `${sig(sf.P * 1e3, 10)} ms`, `F0 = ${sig(p.f0, 12)} Hz`]);
-    if (p.f1 < 0) facts.push(['Period derivative', sig(sf.Pdot, 4), 'seconds per second (the pulsar spins down)'], ['Characteristic age', `${sig(sf.age, 3)} yr`, 'P / 2Ṗ: an upper-limit style age if it was born spinning fast'], ['Surface magnetic field', `${sig(sf.B, 3)} G`, 'dipole estimate 3.2×10¹⁹ √(PṖ)'], ['Spin-down power', `${sig(sf.Edot, 3)} erg/s`, 'with moment of inertia 10⁴⁵ g cm²']);
-    if (p.binary !== 'none') { const fm = P.massFunction(p.pb, p.a1); facts.push(['Mass function', `${sig(fm, 5)} M☉`, 'the least mass the orbit allows for the companion: f = 4π² a1³ / (T☉ PB²)'], ['Orbital period', `${sig(p.pb, 10)} d`, `projected orbit radius ${sig(p.a1, 6)} light-seconds`]); }
+    const p = f.par; lastP = p; const facts = spinFactRows(p);
     const F = (kk: string, v: string, s2: string) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = kk; d.querySelector('dd')!.textContent = v; const e = document.createElement('small'); e.textContent = s2; d.querySelector('dd')!.append(e); return d; };
     q('.pt-facts').replaceChildren(...facts.map(([a, b2, c2]) => F(a, b2, c2)));
     const unc: Partial<Record<P.Key, number>> = {}; f.keys.forEach((k, i) => { if (k !== 'PHOFF' && k !== 'RAJ' && k !== 'DECJ') unc[k] = f.sigma[i]; });
@@ -236,7 +267,7 @@ import DataFile from '../../components/DataFile.astro';
 
   function prefitOnly() {
     const pf = parseModel(), c = load(pf.par, pf.fit, defaultSite());
-    buildChips(pf.par, pf.fit); last = null;
+    buildChips(pf.par, pf.fit); last = null; lastP = null;
     const r = P.residuals(pf.par, c.refDay, c.preps).res, rms = Math.sqrt(r.reduce((s, x) => s + x * x, 0) / r.length);
     q('.pt-big').textContent = `With this model: rms ${sig(rms * 1e6, 3)} µs. Press Fit to improve it.`;
     q('.pt-sub').textContent = `${c.toas.length} arrival times. The residuals are what is left when the model's predicted pulse arrival is taken from the observed one.`;
@@ -290,6 +321,7 @@ import DataFile from '../../components/DataFile.astro';
   }
 
   let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(() => { try { err(''); prefitOnly(); } catch (e) { err((e as Error).message); } }, 400); };
+  for (const c of ['.pt-dist', '.pt-mu', '.pt-gal']) q(c).addEventListener('input', renderFacts);
   sel('.pt-pre').addEventListener('change', () => { const v = sel('.pt-pre').value; if (v !== 'own') { loadExample(Number(v)); try { err(''); prefitOnly(); doFit(); } catch (e) { err((e as Error).message); } } });
   sel('.pt-site').addEventListener('change', () => { syncSite(); sel('.pt-pre').value = 'own'; later(); });
   for (const c of ['.pt-par', '.pt-tim', '.pt-lon', '.pt-lat', '.pt-alt']) inp(c).addEventListener('input', () => { sel('.pt-pre').value = 'own'; later(); });

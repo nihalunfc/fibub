@@ -1,0 +1,218 @@
+---
+// #T1747 Radiation processes: synchrotron, inverse Compton, bremsstrahlung and pion decay from a particle distribution.
+// Runs in the browser; nothing is uploaded. The preset sources are made up.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const groups = [{ k: 'el', name: 'Electrons', what: 'total energy' }, { k: 'pr', name: 'Protons', what: 'kinetic energy' }];
+---
+<div class="ax rpk">
+  <div class="ax-card">
+    <h2>The source</h2>
+    <div class="ax-grid">
+      <label>Example <select class="rp-pre">
+        <option value="blazar">Jet blob: synchrotron + self-Compton (BL Lac-like)</option>
+        <option value="snrp">Supernova remnant, protons (pion decay)</option>
+        <option value="snre">Supernova remnant, electrons (synchrotron + CMB)</option>
+        <option value="cloud">Gas cloud: electrons and protons</option>
+        <option value="custom">My own numbers</option>
+      </select></label>
+      <label>Magnetic field (µG) <input class="rp-B" type="number" step="any" value="50000" /></label>
+      <label>Gas density (hydrogen per cm³) <input class="rp-n" type="number" step="any" value="0" /></label>
+      <label>Blob radius (cm) <input class="rp-R" type="number" step="any" value="1e16" /></label>
+      <label>Doppler factor δ <input class="rp-dl" type="number" step="any" value="20" /></label>
+      <label>Redshift z <input class="rp-z" type="number" step="any" value="0.03" /></label>
+      <label>Distance (kpc, blank = luminosity) <input class="rp-D" type="number" step="any" value="134000" /></label>
+      <label>Photon energies from (eV) <input class="rp-e0" type="number" step="any" value="1e-5" /></label>
+      <label>to (eV) <input class="rp-e1" type="number" step="any" value="1e13" /></label>
+    </div>
+    <h3>Particles</h3>
+    <div class="rp-grps">
+    {groups.map((g) => (
+      <fieldset class={`rp-g rp-${g.k}`}>
+        <legend><label class="ax-check"><input type="checkbox" class={`rp-${g.k}-on`} /> {g.name}</label></legend>
+        <div class="ax-grid">
+          <label>Shape <select class={`rp-${g.k}-sh`}><option value="pl">Power law</option><option value="cut">Power law with exponential cutoff</option><option value="bpl">Broken power law</option><option value="logpar">Log parabola</option></select></label>
+          <label>Index p (N ∝ E^−p) <input class={`rp-${g.k}-p`} type="number" step="any" value="2" /></label>
+          <label class={`rp-${g.k}-x2`}>Index above the break <input class={`rp-${g.k}-p2`} type="number" step="any" value="4" /></label>
+          <label class={`rp-${g.k}-xc`}><span class={`rp-${g.k}-cl`}>Cutoff energy (GeV)</span> <input class={`rp-${g.k}-c`} type="number" step="any" value="1000" /></label>
+          <label class={`rp-${g.k}-xk`}>Curvature β <input class={`rp-${g.k}-k`} type="number" step="any" value="0.2" /></label>
+          <label>Lowest energy (GeV) <input class={`rp-${g.k}-lo`} type="number" step="any" value="0.005" /></label>
+          <label>Highest energy (GeV) <input class={`rp-${g.k}-hi`} type="number" step="any" value="1e5" /></label>
+          <label>Total energy W (erg) <input class={`rp-${g.k}-W`} type="number" step="any" value="1e47" /></label>
+        </div>
+      </fieldset>
+    ))}
+    </div>
+    <h3>Processes</h3>
+    <div class="ax-row">
+      <label class="ax-check"><input type="checkbox" class="rp-syn" /> Synchrotron</label>
+      <label class="ax-check"><input type="checkbox" class="rp-ssa" /> Self-absorption (uses the radius)</label>
+      <label class="ax-check"><input type="checkbox" class="rp-ssc" /> Self-Compton</label>
+      <label class="ax-check"><input type="checkbox" class="rp-cmb" /> Compton on the CMB</label>
+      <label class="ax-check"><input type="checkbox" class="rp-brem" /> Bremsstrahlung</label>
+      <label class="ax-check"><input type="checkbox" class="rp-pion" /> Pion decay</label>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Extra photons: temperature (K, 0 = none) <input class="rp-bt" type="number" step="any" value="0" /></label>
+      <label>Extra photons: energy density (eV/cm³) <input class="rp-bu" type="number" step="any" value="1" /></label>
+      <label class="ax-check" style="margin-top:22px"><input type="checkbox" class="rp-he" /> Gas has 10 % helium</label>
+      <label class="ax-check" style="margin-top:22px"><input type="checkbox" class="rp-nuc" /> Heavier nuclei in the cosmic rays (× 1.8)</label>
+    </div>
+    <p class="ax-help">Energies are the particles' energies in the source: electron total energy, proton kinetic energy. W is the energy held by particles between the lowest and highest energy. Self-absorption, self-Compton and the radius assume a uniform sphere.</p>
+    <p class="ax-err rp-err" hidden></p>
+  </div>
+
+  <div class="ax-card rp-out">
+    <h2>Spectrum</h2>
+    <p class="ax-big rp-big"></p>
+    <p class="ax-help rp-warn" style="color:var(--warn)" hidden></p>
+    <canvas class="ax-fig rp-f1"></canvas>
+    <canvas class="ax-fig rp-f2"></canvas>
+    <h3>What each process gives</h3>
+    <div class="ax-scroll"><table class="rp-tab"></table></div>
+    <dl class="ax-facts rp-facts" style="margin-top:12px"></dl>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small rp-copy">Copy result</button>
+      <button type="button" class="btn secondary small rp-csv">Spectrum (CSV)</button>
+    </div>
+    <p class="ax-help rp-method"></p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as R from '../../lib/sci/radiation-processes';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.rpk')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const val = (c: string) => Number(inp(c).value);
+  const chk = (c: string) => inp(c).checked;
+  const GEV = 1.602176634e-3;
+  type P = Record<string, string | boolean>;
+  const PRE: Record<string, P> = {
+    blazar: { B: '50000', n: '0', R: '1e16', dl: '20', z: '0.03', D: '134000', e0: '1e-5', e1: '1e13', el_on: true, el_sh: 'bpl', el_p: '2', el_p2: '4.2', el_c: '5', el_lo: '0.005', el_hi: '5000', el_W: '5e47', pr_on: false, syn: true, ssa: true, ssc: true, cmb: false, brem: false, pion: false, bt: '0' },
+    snrp: { B: '10', n: '1', R: '0', dl: '1', z: '0', D: '1', e0: '1e6', e1: '1e15', pr_on: true, pr_sh: 'cut', pr_p: '2.1', pr_c: '1e5', pr_lo: '1', pr_hi: '1e6', pr_W: '1e50', el_on: false, syn: false, ssa: false, ssc: false, cmb: false, brem: false, pion: true, bt: '0' },
+    snre: { B: '10', n: '0', R: '0', dl: '1', z: '0', D: '1', e0: '1e-6', e1: '1e15', el_on: true, el_sh: 'cut', el_p: '2.2', el_c: '1e4', el_lo: '1', el_hi: '1e6', el_W: '1e48', pr_on: false, syn: true, ssa: false, ssc: false, cmb: true, brem: false, pion: false, bt: '0' },
+    cloud: { B: '50', n: '100', R: '0', dl: '1', z: '0', D: '1', e0: '1e-5', e1: '1e14', el_on: true, el_sh: 'cut', el_p: '2.2', el_c: '1e4', el_lo: '0.01', el_hi: '1e5', el_W: '1e47', pr_on: true, pr_sh: 'cut', pr_p: '2.2', pr_c: '1e5', pr_lo: '1', pr_hi: '1e6', pr_W: '1e50', syn: true, ssa: false, ssc: false, cmb: true, brem: true, pion: true, bt: '0' },
+  };
+  const keyMap: Record<string, string> = { B: '.rp-B', n: '.rp-n', R: '.rp-R', dl: '.rp-dl', z: '.rp-z', D: '.rp-D', e0: '.rp-e0', e1: '.rp-e1', bt: '.rp-bt' };
+  let figs: Figure[] = [], report: Section[] = [], rows: (string | number)[][] = [], summary = '';
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+
+  function applyPreset(k: string) {
+    const p = PRE[k]; if (!p) return;
+    for (const g of ['el', 'pr']) { inp(`.rp-${g}-on`).checked = !!p[`${g}_on`]; q<HTMLSelectElement>(`.rp-${g}-sh`).value = String(p[`${g}_sh`] ?? 'pl'); inp(`.rp-${g}-p`).value = String(p[`${g}_p`] ?? '2'); inp(`.rp-${g}-p2`).value = String(p[`${g}_p2`] ?? '4'); inp(`.rp-${g}-c`).value = String(p[`${g}_c`] ?? '1000'); inp(`.rp-${g}-lo`).value = String(p[`${g}_lo`] ?? '1'); inp(`.rp-${g}-hi`).value = String(p[`${g}_hi`] ?? '1e5'); inp(`.rp-${g}-W`).value = String(p[`${g}_W`] ?? '1e47'); }
+    for (const [kk, sel] of Object.entries(keyMap)) inp(sel).value = String(p[kk]);
+    for (const c of ['syn', 'ssa', 'ssc', 'cmb', 'brem', 'pion']) inp(`.rp-${c}`).checked = !!p[c];
+    inp('.rp-he').checked = false; inp('.rp-nuc').checked = false;
+    sync();
+  }
+  function sync() {
+    for (const g of ['el', 'pr']) {
+      const sh = q<HTMLSelectElement>(`.rp-${g}-sh`).value;
+      q(`.rp-${g}-x2`).hidden = sh !== 'bpl'; q(`.rp-${g}-xc`).hidden = sh === 'pl'; q(`.rp-${g}-xk`).hidden = sh !== 'logpar';
+      q(`.rp-${g}-cl`).textContent = sh === 'cut' ? 'Cutoff energy (GeV)' : sh === 'bpl' ? 'Break energy (GeV)' : 'Reference energy (GeV)';
+      q(`.rp-${g}`).style.opacity = chk(`.rp-${g}-on`) ? '1' : '0.55';
+    }
+  }
+  function dist(g: string): R.Dist | string {
+    const sh = q<HTMLSelectElement>(`.rp-${g}-sh`).value as R.Shape, nm = g === 'el' ? 'Electrons' : 'Protons';
+    const p = val(`.rp-${g}-p`), lo = val(`.rp-${g}-lo`) * GEV, hi = val(`.rp-${g}-hi`) * GEV, W = val(`.rp-${g}-W`), c = val(`.rp-${g}-c`) * GEV;
+    if (!Number.isFinite(p)) return `${nm}: the index must be a number.`;
+    if (!(lo > 0) || !(hi > lo)) return `${nm}: the highest energy must be above the lowest, and both above 0.`;
+    if (g === 'el' && val(`.rp-${g}-lo`) < 0.000511) return 'Electrons: the lowest energy must be at least the electron rest energy, 0.000511 GeV.';
+    if (!(W > 0)) return `${nm}: the total energy W must be above 0.`;
+    if (sh !== 'pl' && !(c > 0)) return `${nm}: the cutoff or break energy must be above 0.`;
+    if (hi / lo > 1e12) return `${nm}: the energy range is more than 12 decades; narrow it.`;
+    return { shape: sh, index: p, index2: val(`.rp-${g}-p2`), curv: val(`.rp-${g}-k`), Ec: sh === 'pl' ? undefined : c, Emin: lo, Emax: hi, W };
+  }
+
+  function calc() {
+    const err = q('.rp-err'), out = q('.rp-out');
+    const fail = (m: string) => { err.textContent = m; err.hidden = false; out.hidden = true; report = []; };
+    const par: R.Params = { B: val('.rp-B') * 1e-6, R: val('.rp-R'), delta: val('.rp-dl'), z: val('.rp-z'), D: 0, syn: chk('.rp-syn'), ssa: chk('.rp-ssa'), cmb: chk('.rp-cmb'), bbT: val('.rp-bt'), bbU: val('.rp-bt') > 0 ? val('.rp-bu') * R.EV : 0, ssc: chk('.rp-ssc'), brems: chk('.rp-brem'), pion: chk('.rp-pion'), nGas: val('.rp-n'), he: chk('.rp-he'), nuclear: chk('.rp-nuc') ? 1.8 : 1, eMin: val('.rp-e0'), eMax: val('.rp-e1'), perDecade: 8 };
+    const dTxt = inp('.rp-D').value.trim(); const Dk = dTxt === '' ? 0 : Number(dTxt);
+    if (!(par.B >= 0) || !Number.isFinite(par.B)) return fail('Magnetic field: enter a number, 0 or above (in microgauss).');
+    if (!(par.eMin > 0 && par.eMax > par.eMin * 10) || par.eMax / par.eMin > 1e24) return fail('Photon energies: the top must be at least 10 times the bottom, and both above 0 (in eV).');
+    if (!(par.delta > 0) || !(par.z >= 0) || !(Dk >= 0) || !Number.isFinite(Dk)) return fail('Doppler factor must be above 0; redshift and distance 0 or more.');
+    if (!(par.nGas >= 0)) return fail('Gas density: enter 0 or more.');
+    if (chk('.rp-el-on')) { const d = dist('el'); if (typeof d === 'string') return fail(d); par.el = d; }
+    if (chk('.rp-pr-on')) { const d = dist('pr'); if (typeof d === 'string') return fail(d); par.pr = d; }
+    if (!par.el && !par.pr) return fail('Tick Electrons or Protons to give the source some particles.');
+    if (!par.el && (par.syn || par.ssc || par.cmb || par.brems)) { par.syn = par.ssc = par.cmb = par.brems = false; }
+    if ((par.ssa || par.ssc) && !(par.R > 0)) { if (par.ssc) return fail('Self-Compton needs the blob radius (cm). Enter it, or untick self-Compton.'); par.ssa = false; }
+    if (par.brems && !(par.nGas > 0) && par.el) { par.brems = false; }
+    par.D = Dk * 1e3 * R.PC;
+    const comp = (Math.log10(par.eMax / par.eMin) * 8) * (par.el ? 1 : 0) * (par.ssc ? 1 : 0);
+    if (comp > 3000) return fail('Self-Compton over this many decades is too slow: narrow the photon energy range.');
+    const res = R.sed(par);
+    if (!res.comps.length) return fail('Nothing to compute: tick a process that fits your particles (synchrotron, Compton and bremsstrahlung need electrons; pion decay needs protons and gas).');
+    err.hidden = true; out.hidden = false;
+    const obs = par.D > 0, dl = obs ? par.delta : 1, zz = obs ? par.z : 0, scale = obs ? par.delta ** 4 / (4 * Math.PI * par.D * par.D) : 1;
+    const X = res.eV.map((e) => (e * dl) / (1 + zz));
+    const yU = obs ? 'νF_ν (erg/cm²/s)' : 'νL_ν (erg/s)';
+    const comps = res.comps.map((c) => ({ name: c.name, y: Array.from(c.nuLnu, (v) => v * scale) }));
+    const tot = Array.from(res.total, (v) => v * scale), ymax = Math.max(...tot);
+    if (!(ymax > 0) || !Number.isFinite(ymax)) return fail('The spectrum is zero everywhere: check the energies and the magnetic field.');
+    const pos = (xs: number[], ys: number[]) => { const i = ys.map((y, k) => (y > ymax * 1e-12 ? k : -1)).filter((k) => k >= 0); return { x: i.map((k) => xs[k]), y: i.map((k) => ys[k]) }; };
+    const c1 = chartFigure({ w: 380, h: 290, xLabel: obs && (dl !== 1 || zz !== 0) ? 'Observed photon energy (eV)' : 'Photon energy (eV)', yLabel: yU, xLog: true, yLog: true, yMin: ymax * 1e-6, yMax: ymax * 3, legend: 'below',
+      series: [...comps.map((c) => ({ name: c.name, ...pos(X, c.y), mode: 'line' as const, width: 2 })), ...(comps.length > 1 ? [{ name: 'Total', ...pos(X, tot), mode: 'line' as const, width: 1.5, dash: [5, 4], color: '#000000' }] : [])] }, `Spectrum of the source: ${comps.map((c) => c.name).join(', ')}`);
+    const series2: { name: string; x: number[]; y: number[]; mode: 'line'; width: number }[] = []; const sd = (g: R.Grid | undefined, name: string) => { if (g) series2.push({ name, x: Array.from(g.E, (e) => e / GEV), y: Array.from(g.E, (e, i) => e * e * g.N[i]), mode: 'line', width: 2 }); };
+    sd(res.el, 'Electrons'); sd(res.pr, 'Protons');
+    const c2 = chartFigure({ w: 380, h: 230, xLabel: 'Particle energy (GeV)', yLabel: 'E² dN/dE (erg)', xLog: true, yLog: true, legend: series2.length > 1 ? 'below' : 'none', series: series2 }, 'Energy spectra of the particles, E squared times dN/dE');
+    paint(q<HTMLCanvasElement>('.rp-f1'), c1); paint(q<HTMLCanvasElement>('.rp-f2'), c2); figs = [c1, c2];
+    // table
+    const trows: string[][] = [];
+    res.comps.forEach((c, i) => {
+      let pk = 0; c.nuLnu.forEach((v, k) => { if (v > c.nuLnu[pk]) pk = k; });
+      let L = 0; for (let k = 1; k < c.nuLnu.length; k++) L += 0.5 * (c.nuLnu[k] + c.nuLnu[k - 1]) * Math.log(res.eV[k] / res.eV[k - 1]);
+      trows.push([c.name, sig(X[pk], 3), sig(comps[i].y[pk], 3), sig(L, 3)]);
+    });
+    const head = ['Process', `Peak at (eV)`, `Peak ${yU}`, 'Power in the band (erg/s, source frame)'];
+    const tab = q<HTMLTableElement>('.rp-tab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h) => { const th = document.createElement('th'); th.textContent = h; tab.tHead!.rows[0].append(th); });
+    trows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c) => { tr.insertCell().textContent = c; }); });
+    // facts
+    const fs: HTMLElement[] = [], UB = (par.B * par.B) / (8 * Math.PI);
+    if (par.B > 0) fs.push(fact('Magnetic energy density', `${sig(UB, 3)} erg/cm³`, `${sig(UB / R.EV, 3)} eV/cm³`));
+    let Ne = 0, We = 0; if (res.el) { const w = R.binWeights(res.el); w.forEach((x) => { Ne += x; }); We = par.el!.W; fs.push(fact('Electrons', `${sig(Ne, 3)}`, `mean energy ${sig(We / Ne / R.EV / 1e6, 3)} MeV`)); }
+    if (res.pr) { const w = R.binWeights(res.pr); let n = 0; w.forEach((x) => { n += x; }); fs.push(fact('Protons', `${sig(n, 3)}`, `mean kinetic energy ${sig(par.pr!.W / n / R.EV / 1e9, 3)} GeV`)); }
+    if (par.el && par.B > 0) { const g = par.el.Emax / R.MEC2, t = (par.el.Emax) / ((4 / 3) * R.SIGMA_T * R.C * g * g * UB); fs.push(fact('Synchrotron cooling time of the top electrons', `${sig(t, 3)} s`, `${sig(t / 3.156e7, 3)} yr, magnetic field only`)); fs.push(fact('Synchrotron peak of the top electrons', `${sig(R.H * R.nuCrit(g, par.B) / R.EV, 3)} eV`, '0.29 × critical energy is where its power peaks')); }
+    if (par.pr && par.nGas > 0) { const t = 1 / (0.5 * par.nGas * 3.4e-26 * R.C); fs.push(fact('Proton-proton loss time', `${sig(t / 3.156e7, 3)} yr`, 'cross-section 34 mb, half the energy lost per collision')); }
+    const sy = res.comps.find((c) => c.name === 'Synchrotron'), ic = res.comps.filter((c) => c.name.includes('Compton'));
+    if (sy && ic.length) { const m = (c: R.Component) => Math.max(...c.nuLnu); fs.push(fact('Compton dominance', sig(Math.max(...ic.map(m)) / m(sy), 3), 'highest Compton peak ÷ synchrotron peak')); }
+    if (res.tauSSA) { let k = res.tauSSA.findIndex((t, i) => i > 0 && res.tauSSA![i - 1] >= 1 && t < 1); if (k > 0) fs.push(fact('Self-absorption turnover', `${sig(res.eV[k], 3)} eV`, 'where the blob becomes transparent (optical depth 1)')); }
+    q('.rp-facts').replaceChildren(...fs);
+    q('.rp-big').textContent = `${res.comps.length > 1 ? 'Total' : res.comps[0].name} peaks at ${sig(X[tot.indexOf(ymax)], 3)} eV with ${sig(ymax, 3)} ${obs ? 'erg/cm²/s' : 'erg/s'}`;
+    const wn = q('.rp-warn'), w: string[] = [];
+    if (par.brems && par.el && par.el.Emin < 20 * R.MEC2) w.push('Bremsstrahlung uses the high-energy formula, which is only good above about 10 MeV; electrons below that are not treated well.');
+    if (par.pion && par.pr && par.pr.Emin < 1.3 * GEV) w.push('Pions are made only above 0.28 GeV of kinetic energy; protons below that add nothing.');
+    if (par.ssc && par.ssa === false) w.push('Self-absorption is off, so the radio part of the synchrotron spectrum is overestimated.');
+    wn.textContent = w.join(' '); wn.hidden = !w.length;
+    q('.rp-method').textContent = `Method: synchrotron with the exact Bessel kernel averaged over pitch angle (Rybicki and Lightman); inverse Compton with the isotropic Klein-Nishina kernel of Blumenthal and Gould (1970); bremsstrahlung from their unscreened cross-section; pion decay from Kelner, Aharonian and Bugayov (2006) above 100 GeV and the delta-function approximation of Aharonian and Atoyan (2000) below. ${obs ? `Fluxes: νF_ν = δ⁴ νL_ν/(4π D²); energies × δ/(1+z).` : 'No distance given: luminosities in the source frame.'}`;
+    summary = `${q('.rp-big').textContent}. ${trows.map((r) => `${r[0]}: peak ${r[1]} eV, ${r[2]}`).join('; ')}.`;
+    rows = [['energy_eV', ...comps.map((c) => c.name.replace(/,/g, '')), 'total'].map(String), ...X.map((x, i) => [+x.toPrecision(6), ...comps.map((c) => +c.y[i].toPrecision(6)), +tot[i].toPrecision(6)])];
+    report = [{ title: q('.rp-big').textContent!, text: [summary, q('.rp-method').textContent!], figure: c1, table: { head, rows: trows } }, { title: 'Particle spectra', figure: c2, facts: fs.map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.textContent!] as [string, string]) }];
+  }
+  root.addEventListener('input', (e) => { if (!(e.target as HTMLElement).classList.contains('rp-pre')) q<HTMLSelectElement>('.rp-pre').value = 'custom'; sync(); calc(); });
+  q('.rp-pre').addEventListener('change', (e) => { applyPreset((e.target as HTMLSelectElement).value); calc(); });
+  root.addEventListener('change', () => { sync(); calc(); });
+  q('.rp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); } catch { /* ignore */ } q('.rp-copy').textContent = 'Copied'; setTimeout(() => { q('.rp-copy').textContent = 'Copy result'; }, 1500); });
+  q('.rp-csv').addEventListener('click', () => save(new Blob([csv(rows)], { type: 'text/csv' }), 'radiation-spectrum.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.rp-out').hidden) { paint(q<HTMLCanvasElement>('.rp-f1'), figs[0]); paint(q<HTMLCanvasElement>('.rp-f2'), figs[1]); } });
+  applyPreset('blazar'); calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Radiation processes', subtitle: q('.rp-big').textContent ?? '', file: 'radiation-processes', sections: report }));
+</script>
+
+<style is:inline>
+  .rpk h3 { margin: 18px 0 8px; font-size: 15px; }
+  .rpk .rp-grps { display: grid; gap: 12px; }
+  .rpk fieldset.rp-g { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; margin: 0; min-width: 0; }
+  .rpk fieldset legend { padding: 0 6px; font-weight: 600; }
+  .rpk .ax-row label.ax-check { margin-right: 6px; }
+  .rpk .rp-tab td, .rpk .rp-tab th { white-space: normal; }
+</style>

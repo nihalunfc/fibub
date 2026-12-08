@@ -12,7 +12,7 @@ order: 1069
 icon: target
 works: offline
 updated: 2026-11-09
-related: [hydrogen-spectrum, hydrogen-orbitals, states-of-matter, quantum-scattering]
+related: [hydrogen-spectrum, hydrogen-orbitals, states-of-matter, quantum-scattering, qed-scattering]
 sources:
   - "Rutherford scattering of alpha particles by a point nucleus: head-on closest approach d = k(2e)(Ze)/K, tan(θ/2) = d/(2b), closest approach (d/2)(1 + √(1 + (2b/d)²)); Thomson's plum pudding model: standard physics."
   - "e²/(4πε₀) = 1.43996448 MeV fm (CODATA 2018)."

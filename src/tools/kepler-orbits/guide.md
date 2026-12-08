@@ -12,7 +12,7 @@ order: 1027
 icon: orbit
 works: offline
 updated: 2026-11-16
-related: [two-body-orbit, orbit-elements, energy-track, galactic-orbits, rotating-frames]
+related: [two-body-orbit, orbit-elements, energy-track, galactic-orbits, three-body, rotating-frames]
 sources:
   - "Newton's law of gravitation, Kepler's three laws, escape speed √(2GM/r) and g = g₀R²/r² outside and g₀r/R inside a uniform sphere: standard school physics found in any textbook. Planet distances and periods are rounded general values; 1 AU/yr = 4.7405 km/s from the IAU astronomical unit and the Julian year."
   - "Positions from Kepler's equation were checked against an independent velocity-Verlet integration of Newton's gravity; the swept areas by summing small triangles; g and escape speed against hand-worked values."

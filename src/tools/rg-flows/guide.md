@@ -45,7 +45,9 @@ Next, the models whose critical behaviour these maps estimate can be simulated w
 ## What each setting does
 
 - **Loop order**: how many terms of the QCD beta function are kept. More loops make the running more accurate, especially at low energy.
-- **Thresholds**: the energies at which a quark stops contributing (charm, bottom, top). The number of flavours n_f changes there and alpha_s is continuous.
+- **Thresholds**: the energies at which a quark stops contributing (charm, bottom, top). The number of flavours n_f changes there.
+- **Active quark flavours**: automatic (n_f changes at the thresholds) or fixed at 3, 4, 5 or 6 for the whole range. The results list the beta coefficients b0 to b3 that follow from n_f.
+- **Matching at a threshold**: none (alpha_s continuous), one loop (the logarithm only, which vanishes when the matching scale equals the quark mass) or two loops (adds the constant 11/72 (alpha_s/pi)^2 for MS-bar masses). **Matching scale / quark mass** moves the matching point to k times the mass; the result depends on k only at higher order.
 - **Fermions in the QED running**: leptons only, or leptons plus quarks with effective masses that stand in for the hadronic vacuum polarisation. The second option only mimics the measured running (1/alpha at the Z mass about 127.8 against the measured 127.95).
 - **M_SUSY**: above this scale the supersymmetric one-loop slopes (33/5, 1, -3) replace the Standard Model ones (41/10, -19/6, -7).
 - **beta(g) and parameters**: the formula for dg / d ln(mu), with the coupling called g. A positive range of ln(mu/mu0) runs to the ultraviolet, a negative one to the infrared.
@@ -57,7 +59,7 @@ QCD: with a = alpha_s / 4 pi, d a / d ln mu^2 = -(b0 a^2 + b1 a^3 + b2 a^4 + b3 
 
 ## Worked example
 
-With alpha_s(M_Z) = 0.1180 the four-loop flow gives alpha_s(10 GeV) = 0.1782, alpha_s(4.18 GeV) = 0.2246 and alpha_s(1.777 GeV) = 0.3191. At 2 GeV the loop orders give 0.2677 (one loop), 0.2966 (two) and 0.3011 (four), which shows how the series settles; the coupling reaches 1 at about 0.65 GeV. For the QED coupling the leptons alone move 1/alpha from 137.036 to 132.2 at the Z mass, and adding quarks with effective masses brings it to 127.8 (the measured value is about 127.95).
+With alpha_s(M_Z) = 0.1180 the four-loop flow gives alpha_s(10 GeV) = 0.1782, alpha_s(4.18 GeV) = 0.2246 and alpha_s(1.777 GeV) = 0.3191 with alpha_s continuous at the thresholds (the default) and 0.3195 with two-loop matching at the charm and bottom masses, which matches a separate python RunDec-style run and the known value of 0.32 to 0.33 for alpha_s(m_tau). At 2 GeV the continuous loop orders give 0.2677 (one loop), 0.2966 (two) and 0.3011 (four), which shows how the series settles; the coupling reaches 1 at about 0.65 GeV. Choosing a fixed n_f = 5 for the whole range instead gives the five-flavour coefficients b0 = 7.667, b1 = 38.67, b2 = 180.9, b3 = 4826. For the QED coupling the leptons alone move 1/alpha from 137.036 to 132.2 at the Z mass, and adding quarks with effective masses brings it to 127.8 (the measured value is about 127.95).
 
 For unification, start from 1/alpha at M_Z of 59.02, 29.59 and 8.48. In the Standard Model the pairs cross at 1.0 x 10^13 GeV (alpha_1 = alpha_2), 2.4 x 10^14 GeV (alpha_1 = alpha_3) and 9.6 x 10^16 GeV (alpha_2 = alpha_3): no common point. With the supersymmetric slopes above 1 TeV they cross at 9.9 x 10^15, 1.5 x 10^16 and 2.5 x 10^16 GeV, within a factor 2.6 of each other.
 
@@ -67,7 +69,7 @@ For real-space maps, the Migdal-Kadanoff map in two dimensions has K* = 0.3047 a
 
 ## Limits
 
-The QCD running uses a fixed number of flavours in each segment with alpha_s continuous at the quark masses; real analyses use the mass thresholds with higher-order matching conditions, and mass running. QED running is one loop (leading logarithm) only; the hadronic contribution is a rough effective-mass stand-in, so for precision work use a measured hadronic vacuum polarisation. Unification is one loop with no threshold corrections, and no two-loop or Yukawa effects. The beta-function part handles one coupling; flows with several couplings (such as Kosterlitz-Thouless) need a two-dimensional flow, which is not here. The epsilon-expansion exponents stop at order eps^2 and the series is asymptotic, so eps = 1 values are rough. Real-space maps are uncontrolled approximations: they show the idea of fixed points and eigenvalues but do not give exact exponents. There is no functional or exact (Wetterich) renormalisation group and no lattice calculation of the running.
+The QCD running uses a fixed number of flavours in each segment with decoupling of alpha_s at the quark masses up to two loops (the three-loop constant and the running of the quark masses themselves are not included, and the thresholds are the MS-bar masses you type, not on-shell masses). QED running is one loop (leading logarithm) only; the hadronic contribution is a rough effective-mass stand-in, so for precision work use a measured hadronic vacuum polarisation. Unification is one loop with no threshold corrections, and no two-loop or Yukawa effects. The beta-function part handles one coupling; flows with several couplings (such as Kosterlitz-Thouless) need a two-dimensional flow, which is not here. The epsilon-expansion exponents stop at order eps^2 and the series is asymptotic, so eps = 1 values are rough. Real-space maps are uncontrolled approximations: they show the idea of fixed points and eigenvalues but do not give exact exponents. There is no functional or exact (Wetterich) renormalisation group and no lattice calculation of the running.
 
 ## FAQs
 
