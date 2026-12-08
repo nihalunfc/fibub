@@ -28,4 +28,24 @@ R.one.forEach((c, i) => {
 for (const [bad, re] of [[{ hr: 1 }, /exactly 1/], [{ accrual: 40 }, /accrual/], [{ margin: 1.3, sides: 2, hr: 1 }, /one-sided/], [{ margin: 1.3, sides: 1, hr: 1.4 }, /better side/]]) {
   let msg = ''; try { S.design({ ...base, ...bad }); } catch (e) { msg = e.message; } check(re.test(msg), `edge: ${JSON.stringify(bad)} gives a friendly message`);
 }
+{ // Rubinstein and Lakatos, against independent python (closed-form event chances; continuous-time integration of the Markov model; Monte Carlo log-rank)
+  const M = JSON.parse(readFileSync(new URL('./survival-sample-size-methods.ref.json', import.meta.url), 'utf8'));
+  M.rubinstein.forEach((c, i) => {
+    const r = S.design({ ...base, hazard: S.expHazard(Math.log(2) / c.med), hr: c.hr, k: c.k, accrual: c.A, total: c.T, dropout: c.eta, alpha: c.alpha, sides: c.sides, power: c.power, method: 'rubinstein' });
+    check(rel(r.pControl, c.pc) < 1e-5 && rel(r.pTreat, c.pt) < 1e-5 && rel(r.nTotal, c.N) < 1e-5, `Rubinstein case ${i + 1}: event chances (closed form) and patients equal python`);
+  });
+  M.lakatos.forEach((c, i) => {
+    const d = { ...base, hazard: c.h.map(([from, rate]) => ({ from, rate })), hr: c.hrs[c.hrs.length - 1][1], hrPieces: c.hrs.map(([from, rate]) => ({ from, rate })), accrualPieces: c.acc.map(([from, rate]) => ({ from, rate })), k: c.k, alpha: c.alpha, sides: c.sides, power: c.power, accrual: c.A, total: c.T, dropout: c.eta, competing: c.hc, margin: c.margin, method: 'lakatos' };
+    const r = S.design(d);
+    check(rel(r.nTotal, c.N) < 0.004 && rel(r.events, c.events) < 0.004 && rel(r.pControl, c.pc) < 0.004 && rel(r.pTreat, c.pt) < 0.004, `Lakatos, ${c.name}: patients ${r.nTotal.toFixed(1)} vs ${c.N.toFixed(1)}, events and event chances equal python's continuous-time integration (within 0.4 %)`);
+  });
+  { const c = M.lakatos[1], d = { ...base, hazard: c.h.map(([from, rate]) => ({ from, rate })), hr: 0.6, hrPieces: c.hrs.map(([from, rate]) => ({ from, rate })), accrual: c.A, total: c.T, dropout: c.eta, method: 'lakatos' };
+    check(Math.abs(S.powerForN(d, M.mc.n).power - M.mc.power) < 0.03 && Math.abs(M.mc.power - 0.8) < 0.035, `Lakatos delayed effect: simulated log-rank power ${M.mc.power} (${M.mc.reps} trials) matches the 80 % design target and the formula ${S.powerForN(d, M.mc.n).power.toFixed(3)}`);
+    const pf = S.design(d), sch = S.design({ ...d, method: 'schoenfeld', hr: 0.6 }); check(pf.events > 1.3 * sch.events, 'delayed effect needs many more events than Schoenfeld says for the late HR (the point of the Lakatos method)'); }
+  { const a = S.design({ ...base, method: 'lakatos' }), b = S.design(base), r = S.design({ ...base, method: 'rubinstein' }); check(rel(a.events, b.events) < 0.01 && rel(r.events, b.events) < 0.02, `proportional hazards: Lakatos (${a.events.toFixed(1)}), Rubinstein (${r.events.toFixed(1)}) and Schoenfeld (${b.events.toFixed(1)}) agree within 2 %`); }
+  { const d = { ...base, method: 'lakatos' }, r = S.design(d); check(Math.abs(S.powerForN(d, r.nTotal).power - 0.8) < 1e-6, 'Lakatos: power for the designed N returns the target power'); }
+  let m = ''; try { S.design({ ...base, method: 'rubinstein', hazard: S.parseHazard('0, 0.1\n6, 0.05') }); } catch (e) { m = e.message; } check(/one constant/.test(m), 'edge: Rubinstein with piecewise hazards gives a friendly message');
+  m = ''; try { S.design({ ...base, method: 'lakatos', hrPieces: [{ from: 0, rate: 1 }] }); } catch (e) { m = e.message; } check(/exactly 1/.test(m), 'edge: Lakatos with a hazard ratio of 1 throughout gives a friendly message');
+  m = ''; try { S.parsePieces('0, x', 'hazard ratio'); } catch (e) { m = e.message; } check(/start time, value/.test(m), 'edge: a badly written piece gives a friendly message');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

@@ -25,4 +25,14 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check(!/NaN/.test(await page.textContent('.pr')), 'plate-reader-analyser: no NaN on screen');
   await page.selectOption('.pr .pr-ex', 'std'); await page.waitForSelector('.pr .pr-out:not([hidden]) .pr-samples tbody tr');
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.pr .pr-csv')]); const f = OUT + 'pr.csv'; await d.saveAs(f); check(readFileSync(f, 'utf8').includes('Samples'), 'plate-reader-analyser: CSV download'); }
+  // pIC50 and Z' across plates
+  check((await t('.pr-curve')).includes('pIC50') && (await t('.pr-big')).includes('pIC50'), 'plate-reader-analyser: IC50 and pIC50 are shown beside the curve terms');
+  await page.selectOption('.pr .pr-model', '4PL'); await page.selectOption('.pr .pr-cu', 'nM'); await page.waitForTimeout(900);
+  check((await t('.pr-big')).includes('pIC50 6.78'), 'plate-reader-analyser: pIC50 follows the unit (nM gives 6.78 for c = 164.7)');
+  await page.selectOption('.pr .pr-ex', 'screen'); await page.waitForSelector('.pr .pr-z', { timeout: 30000 });
+  { const rows = ['plate,well,signal']; let s = 5; const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+    for (const [pl, mp, mn] of [['P1', 1000, 100], ['P2', 700, 300], ['P3', 1000, 110]]) for (let r = 0; r < 16; r++) for (let c = 0; c < 24; c++) rows.push(`${pl},${String.fromCharCode(65 + r)}${c + 1},${(c >= 22 ? mp : c <= 1 ? mn : 500) + 30 * (rnd() - 0.5)}`);
+    await page.fill('.pr .pr-multi', rows.join('\n')); await page.waitForTimeout(1500); }
+  check((await t('.pr-multit')).includes('P2') && (await page.locator('.pr .pr-multit tbody tr').count()) === 3, 'plate-reader-analyser: a row per plate in the Z-prime table');
+  check(await page.$eval('.pr .pr-zchart', (c) => c.width > 0), 'plate-reader-analyser: the Z-prime control chart is drawn');
 };

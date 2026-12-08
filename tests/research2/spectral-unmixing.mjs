@@ -33,4 +33,15 @@ try { U.parseSpectra('a b\n1 x'); ok(false, 'text cell refused'); } catch (e) { 
 { const c = U.crosstalk(cols); ok(c.peak.join() === '0,1,2' || c.peak.length === 3, 'crosstalk finds a peak channel for each component'); near(c.X[0][0], 100, 1e-12, 'a component shows 100 % of itself in its own peak channel'); }
 { const planes = [Float32Array.from([1, 2, 3, 4]), Float32Array.from([5, 6, 7, 8.5])], t = readStack(U.writeStackTiff(2, 2, planes).buffer); ok(t.planes.length === 2 && t.w === 2 && t.h === 2 && t.planes[1].data[3] === 8.5 && t.planes[0].data[2] === 3, 'the float TIFF stack reads back page for page'); }
 { const sp = U.discSpectrum([Float32Array.from([1, 1, 1, 1, 9, 1, 1, 1, 1]), Float32Array.from(new Array(9).fill(2))], 3, 3, 1, 1, 0); ok(sp[0] === 9 && sp[1] === 2, 'a one-pixel spot gives that pixel'); }
+
+// spectra library (reference: numpy interp / nanmean / cosine on a made-up FPbase-style wide table with blank cells)
+{ const L = U.parseLibrary(REF.lib.text); ok(L.length === 3 && L[0].name === 'Dye A em' && L[0].x.length === REF.lib.nA && L[2].x.length === REF.lib.nC, 'a wide FPbase-style CSV with blank cells gives three spectra with their own ranges');
+  near(U.interp(L[0], 531), REF.lib.interp, 1e-12, 'linear interpolation equals numpy interp');
+  const cent = U.channelCentres(500, 30, 5), ch = L.map((sp) => U.toChannels(sp, cent, 20));
+  ['A', 'B', 'C'].forEach((k, i) => ch[i].values.forEach((v, j) => { if (k !== 'C' || j >= 0) near(v, REF.lib.chan[k][j], 1e-9, `channel value of Dye ${k}, channel ${j + 1}, equals numpy mean of the band`); }));
+  const sm = U.librarySimilarity(L); near(sm.cos[0][1], REF.lib.sim.AB, 1e-9, 'cosine similarity A and B over their common range equals numpy'); near(sm.cos[0][2], REF.lib.sim.AC, 1e-9, 'cosine similarity A and C'); near(sm.cos[1][2], REF.lib.sim.BC, 1e-9, 'cosine similarity B and C'); ok(sm.from === REF.lib.range[0] && sm.to === REF.lib.range[1], 'common wavelength range is the overlap of the three spectra');
+  const tab = U.referenceTable(L.map((x) => x.name), cent, ch.map((c) => c.values)), pr = U.parseSpectra(tab); ok(pr.axis.length === 5 && pr.cols.length === 3 && U.design(U.normaliseColumns(pr.cols, 'sum')).k === 3, 'the table written for the page reads back and gives a valid design'); }
+{ const L = U.parseLibrary(REF.lib.long); ok(L.length === 2 && L[0].name === 'X' && L[1].name === 'Y' && L[0].x.length === REF.lib.nA, 'a long table (name, wavelength, value) gives one spectrum per name'); }
+{ const L = U.parseLibrary('400 0.1\n500 0.9\n600 0.2', 'EGFP'); ok(L.length === 1 && L[0].name === 'EGFP' && L[0].y[1] === 0.9, 'a bare two-column table is one spectrum'); }
+{ let m = ''; try { U.parseLibrary('hello'); } catch (e) { m = e.message; } ok(m.length > 10, 'one text column gives a friendly message'); let m2 = ''; try { U.librarySimilarity([{ name: 'a', x: [400, 450], y: [1, 1] }, { name: 'b', x: [500, 550], y: [1, 1] }]); } catch (e) { m2 = e.message; } ok(m2.includes('no wavelength range'), 'spectra with no overlap cannot be compared'); }
 process.exit(fails ? 1 : 0);

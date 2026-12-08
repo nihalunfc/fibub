@@ -32,9 +32,22 @@ import Downloads from '../../components/Downloads.astro';
     <p class="np-sum" style="font-weight:700;margin:8px 0 4px"></p>
     <div class="ax-scroll"><table class="np-tab"></table></div>
     <p class="ax-help np-note"></p>
+    <div class="np-si" hidden>
+      <h3 style="font-size:15px;margin:10px 0 4px">29Si (silicon)</h3>
+      <div class="ax-scroll"><table class="np-sitab"></table></div>
+      <p class="ax-help">29Si shifts (ppm from tetramethylsilane) are typical values for the group on the silicon, not an additive rule, and good to about 5 ppm for the listed environments. The 1H and 13C shifts of SiMe3 and tert-butyldimethylsilyl groups are tabulated from published data; carbons near other silicon environments get an alpha and beta increment and are rough.</p>
+    </div>
     <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small np-csv">Peak table CSV</button><button type="button" class="btn secondary small np-copy">Copy table</button><button type="button" class="btn secondary small np-png">Spectrum PNG</button><button type="button" class="btn secondary small np-svg">Spectrum SVG</button></div>
     <Downloads />
   </div>
+
+  <details class="ax-card np-known">
+    <summary style="cursor:pointer;font-weight:700">How accurate are the rules? Predicted against measured for 16 known compounds</summary>
+    <p class="ax-help" style="margin-top:8px">Each row predicts a well-known compound and pairs its signals with typical literature shifts (CDCl3), so you can see the typical error before trusting a prediction. <strong>Used to adjust</strong> says whether a rule was tuned with that compound: for those rows the error is a best case, and only the rows marked No are a fair test (an unknown compound will do worse, often by a few ppm). Values are the usual textbook figures and vary in the last digit between papers.</p>
+    <p class="np-ksum" style="font-weight:700;margin:6px 0"></p>
+    <div class="ax-scroll"><table class="np-ktab"></table></div>
+    <p class="ax-help">Mean error is the mean absolute difference over the paired signals (n of them); largest is the worst single signal. The "Load" buttons put that compound in the predictor above.</p>
+  </details>
 
   <div class="ax-card np-cmp" hidden>
     <h2>3. Compare with your measured shifts</h2>
@@ -87,8 +100,16 @@ import Downloads from '../../components/Downloads.astro';
       m.atoms.forEach((a, i) => { if (a.el === 'H') return; const x = a.x * v.s + v.ox, y = a.y * v.s + v.oy, cx = m.atoms.reduce((t, b) => t + b.x, 0) / m.atoms.length * v.s + v.ox, cy = m.atoms.reduce((t, b) => t + b.y, 0) / m.atoms.length * v.s + v.oy, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1; P.text(x + (dx / d) * 15, y + (dy / d) * 15 - 1, String(i + 1), 10, pal.accent, 'middle', 'middle', 0, true); });
     } };
     paint(q<HTMLCanvasElement>('.np-struct'), figs.mol);
+    const si = pred.si; q('.np-si').hidden = !si.length; q('.np-sitab').innerHTML = si.length ? '<thead><tr><th>Atoms</th><th>29Si (ppm)</th><th>Error</th><th>Environment</th></tr></thead><tbody>' + si.map((x) => `<tr><td>${N.label(x.atoms)}</td><td>${fx(x.delta, 1)}</td><td>±${x.err}</td><td>${x.note}</td></tr>`).join('') + '</tbody>' : '';
     spectrum();
   }
+
+  (() => {
+    const k = N.knownCheck(), f = (v: number, d: number) => (Number.isFinite(v) ? v.toFixed(d) : '–');
+    q('.np-ksum').textContent = `All ${k.rows.length}: mean error ${f(k.cMae, 2)} ppm for 13C and ${f(k.hMae, 3)} ppm for 1H. Only the compounds the rules were not tuned with: ${f(k.heldC, 2)} ppm and ${f(k.heldH, 3)} ppm.`;
+    q('.np-ktab').innerHTML = '<thead><tr><th>Compound</th><th>Rule tested</th><th>Used to adjust</th><th>13C mean (n)</th><th>13C largest</th><th>1H mean (n)</th><th>1H largest</th><th></th></tr></thead><tbody>' + k.rows.map((r, i) => `<tr><td>${r.name}</td><td>${r.rules}</td><td>${r.fitted ? 'Yes' : 'No'}</td><td>${f(r.cMae, 2)} (${r.cN})</td><td>${f(r.cMax, 1)}</td><td>${f(r.hMae, 3)} (${r.hN})</td><td>${f(r.hMax, 2)}</td><td><button type="button" class="btn secondary small np-kload" data-i="${i}">Load</button></td></tr>`).join('') + '</tbody>';
+    q('.np-ktab').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.np-kload') as HTMLElement | null; if (!b) return; q<HTMLTextAreaElement>('.np-in').value = N.KNOWN[Number(b.dataset.i)].smiles; structure(); });
+  })();
 
   function signals() {
     if (!pred) return [];

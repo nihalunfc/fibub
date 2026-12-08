@@ -38,4 +38,23 @@ for (const [re, lab] of [['int', 'random intercept'], ['diag', 'independent rand
   msg = ''; try { M.readLong([['a', '1', '1', 'x'], ['a', '2', '2', 'y'], ['b', '1', '2', 'x']], { subject: 0, time: 1, value: 2, group: 3 }); } catch (e) { msg = e.message; } check(/two groups/.test(msg), 'edge: one subject in two groups gives a friendly message');
   const flat = { ...d, y: d.y.map((v, i) => 10 + 0.01 * Math.sin(i)) }; const f2 = M.subjectFits(flat, 24).fits, pf = M.popMean(f2, 24); check(pf.reg.inside || pf.p > 0, 'edge: a flat series does not crash and gives an interval that includes zero amplitude or a p value');
 }
+{ // summary input (mean + SEM per time point): weighted least squares against statsmodels WLS, region by dense sampling of the ellipse
+  const SR = JSON.parse(readFileSync(new URL('./mixed-cosinor-summary.ref.json', import.meta.url), 'utf8'));
+  SR.forEach((c, ci) => {
+    const rows = c.rows.map(([t, mean, se]) => ({ t, mean, se }));
+    for (const basis of ['scaled', 'exact']) {
+      const r = c[basis], f = M.fitSummary(rows, c.period, { basis });
+      check(close(f.mesor, r.beta[0], 1e-9) && close(f.beta, r.beta[1], 1e-9) && close(f.gamma, r.beta[2], 1e-9) && close(f.mesorSe, r.mesor_se, 1e-9) && close(f.mesorLo, r.mesor_lo, 1e-9), `summary set ${ci + 1} (${basis}): MESOR, cos, sin, MESOR SE and interval equal statsmodels WLS`);
+      check(f.cov.every((row, i) => row.every((v, j) => close(v, r.cov[i][j], 1e-8))) && close(f.stat, r.stat, 1e-8) && close(f.p, r.p, 1e-7), `summary set ${ci + 1} (${basis}): covariance, rhythm test statistic and p equal scipy (p = ${f.p.toExponential(2)})`);
+      check(Math.abs(f.reg.ampLo - r.ampLo) < 2e-5 && Math.abs(f.reg.ampHi - r.ampHi) < 2e-5 && (f.reg.inside || (Math.abs(f.reg.thLo - Math.atan2(f.gamma, f.beta) - r.offLo) < 2e-4 && Math.abs(f.reg.thHi - Math.atan2(f.gamma, f.beta) - r.offHi) < 2e-4)), `summary set ${ci + 1} (${basis}): region amplitude and peak limits equal dense sampling`);
+      check(close(f.chi2Resid, r.chi2, 1e-8) && close(f.r2, r.r2, 1e-8) && f.fitted.every((v, i) => close(v, r.fitted[i], 1e-9)), `summary set ${ci + 1} (${basis}): weighted residual chi-square, R² and fitted values equal numpy`);
+    }
+  });
+  const rd = M.readSummary([['0', '10', '2', '16'], ['6', '12', '2', '16'], ['12', '', '2', '16']], { time: 0, mean: 1, spread: 2, n: 3 }, 'sd');
+  check(rd.rows.length === 2 && rd.dropped === 1 && Math.abs(rd.rows[0].se - 0.5) < 1e-12, 'summary: SD and n are turned into SEM = SD / sqrt(n); rows with an empty cell are left out');
+  let m = ''; try { M.readSummary([['0', '1', '0']], { time: 0, mean: 1, spread: 2, n: -1 }, 'sem'); } catch (e) { m = e.message; } check(/above 0/.test(m), 'edge: a zero SEM gives a friendly message');
+  m = ''; try { M.fitSummary([{ t: 0, mean: 1, se: 1 }, { t: 6, mean: 2, se: 1 }, { t: 12, mean: 1, se: 1 }], 24); } catch (e) { m = e.message; } check(/at least 4/.test(m), 'edge: three time points give a friendly message');
+  const ex = M.readSummary(M.tableFrom(M.EXAMPLE_SUMMARY).rows, { time: 0, mean: 1, spread: 2, n: 3 }, 'sem'), fe = M.fitSummary(ex.rows, 24);
+  check(fe.p < 0.001 && Math.abs(fe.amp - 18) < 6, 'summary example: rhythm detected, amplitude near the 18 it was made with');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

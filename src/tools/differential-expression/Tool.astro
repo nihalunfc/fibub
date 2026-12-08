@@ -30,11 +30,12 @@ import DataFile from '../../components/DataFile.astro';
       <label>Normalisation <select class="de-norm"><option value="deseq2">Median of ratios (DESeq2)</option><option value="tmm">TMM (edgeR)</option></select></label>
       <label>Dispersion <select class="de-disp"><option value="cr">Cox-Reid maximum likelihood</option><option value="mom">Method of moments (quick)</option></select></label>
       <label>Drop genes with fewer total counts than <input class="de-min" inputmode="numeric" value="10" /></label>
+      <label>Multiple-testing correction <select class="de-padj"><option value="bh">Benjamini-Hochberg (false discovery rate)</option><option value="bonferroni">Bonferroni (strict, family-wise)</option></select></label>
       <label>Adjusted p-value cut-off <input class="de-alpha" inputmode="decimal" value="0.05" /></label>
       <label>Fold change cut-off for plots (log2) <input class="de-lfc" inputmode="decimal" value="1" /></label>
       <label class="ax-check"><input type="checkbox" class="de-indep" checked /> Independent filtering (as DESeq2)</label>
     </div>
-    <p class="ax-help">Median of ratios and TMM both assume most genes do not change. The cut-off for plots only colours genes; it does not change the test. Independent filtering sets aside genes with too few counts to ever be significant, which gives more discoveries at the same false discovery rate.</p>
+    <p class="ax-help">Median of ratios and TMM both assume most genes do not change. Benjamini-Hochberg controls the share of false discoveries among the genes called; Bonferroni controls the chance of even one false call and is much stricter (adjusted p is p times the number of genes tested, at most 1). The fold change cut-off is applied to the gene count, the table colours and the volcano and MA plots, but does not change the test or the adjusted p; it does not change the test. Independent filtering sets aside genes with too few counts to ever be significant, which gives more discoveries at the same false discovery rate.</p>
     <p class="ax-err de-err2" hidden></p>
   </div>
 
@@ -75,7 +76,7 @@ import DataFile from '../../components/DataFile.astro';
       <button type="button" class="btn secondary small de-ncsv">Normalised counts (CSV)</button>
       <button type="button" class="btn secondary small de-copy">Copy summary</button>
     </div>
-    <p class="ax-help">The log2 fold change is compared against the reference group. Adjusted p is Benjamini-Hochberg; empty means the gene was set aside by independent filtering. Privacy: your counts stay in this browser and nothing is uploaded.</p>
+    <p class="ax-help">The log2 fold change is compared against the reference group. Adjusted p is Benjamini-Hochberg unless you chose Bonferroni; empty means the gene was set aside by independent filtering. Privacy: your counts stay in this browser and nothing is uploaded.</p>
   </div>
 </div>
 
@@ -147,7 +148,7 @@ import DataFile from '../../components/DataFile.astro';
     const min = Number(v('.de-min')), alpha = Number(v('.de-alpha'));
     if (!Number.isFinite(min) || min < 0) return 'The minimum total count must be a number, for example 10.';
     if (!(alpha > 0 && alpha < 1)) return 'The adjusted p-value cut-off must be between 0 and 1, for example 0.05.';
-    return { ...defaultOptions, norm: v('.de-norm') as Options['norm'], disp: v('.de-disp') as Options['disp'], minTotal: min, alpha, independentFiltering: q<HTMLInputElement>('.de-indep').checked };
+    return { ...defaultOptions, norm: v('.de-norm') as Options['norm'], disp: v('.de-disp') as Options['disp'], minTotal: min, alpha, independentFiltering: q<HTMLInputElement>('.de-indep').checked, padjMethod: v('.de-padj') as Options['padjMethod'] };
   }
   let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 350); };
   function run() {
@@ -327,7 +328,7 @@ import DataFile from '../../components/DataFile.astro';
   q('.de-data').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(readInput, 400); });
   q('.de-ex').addEventListener('click', () => { q<HTMLTextAreaElement>('.de-data').value = exampleCounts(2000, 4); readInput(); });
   for (const c of ['.de-ga', '.de-gb']) q(c).addEventListener('input', () => { nameOptions(); if (res) { show(); drawFig(); } });
-  for (const c of ['.de-norm', '.de-disp', '.de-min', '.de-alpha', '.de-indep']) q(c).addEventListener('input', later);
+  for (const c of ['.de-norm', '.de-disp', '.de-min', '.de-alpha', '.de-indep', '.de-padj']) q(c).addEventListener('input', later);
   q('.de-lfc').addEventListener('input', () => { if (res) { show(); } });
   let rw = 0; new ResizeObserver(() => { const w = canvas.parentElement!.clientWidth; if (w !== rw) { rw = w; drawFig(); } }).observe(canvas.parentElement!);
   new MutationObserver(drawFig).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

@@ -1,0 +1,207 @@
+---
+// #T1944 Quantum Monte Carlo: VMC and DMC for small atoms, H2 and traps, run in a Web Worker. Nothing leaves this tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax qmc">
+  <div class="ax-card">
+    <h2>System and trial function</h2>
+    <div class="ax-grid">
+      <label>Example <select class="qm-pre"></select></label>
+      <label>System <select class="qm-sys"></select></label>
+      <label class="qm-la">Parameter a <input class="qm-a" inputmode="decimal" value="1.8" /></label>
+      <label class="qm-lb">Jastrow b <input class="qm-b" inputmode="decimal" value="0.35" /></label>
+      <label class="qm-lr" hidden>Bond length R (bohr) <input class="qm-R" inputmode="decimal" value="1.4" /></label>
+      <label class="qm-lw" hidden>Trap frequency ω <input class="qm-w" inputmode="decimal" value="0.5" /></label>
+      <label class="ax-check qm-lj"><input type="checkbox" class="qm-j" checked /> Jastrow factor</label>
+    </div>
+    <p class="ax-help qm-pdesc"></p>
+    <h2 style="margin-top:14px">Task</h2>
+    <div class="ax-grid">
+      <label>Task <select class="qm-task"><option value="vmc">VMC: one run at these parameters</option><option value="scan">VMC: scan a parameter</option><option value="opt">Optimise the parameters</option><option value="dmc">DMC: diffusion Monte Carlo</option></select></label>
+      <label>VMC steps <input class="qm-steps" inputmode="numeric" value="100000" /></label>
+      <label>Random seed <input class="qm-seed" inputmode="numeric" value="12345" /></label>
+      <label class="qm-ts" hidden>Scan <select class="qm-sp"><option value="a">a</option><option value="b">b</option></select></label>
+      <label class="qm-ts" hidden>From <input class="qm-lo" inputmode="decimal" value="1.2" /></label>
+      <label class="qm-ts" hidden>To <input class="qm-hi" inputmode="decimal" value="2.4" /></label>
+      <label class="qm-ts" hidden>Points <input class="qm-np" inputmode="numeric" value="13" /></label>
+      <label class="qm-to" hidden>Minimise <select class="qm-tg"><option value="energy">the energy</option><option value="variance">the variance</option></select></label>
+      <label class="qm-td" hidden>Time steps τ <input class="qm-tau" value="0.04, 0.02, 0.01" /></label>
+      <label class="qm-td" hidden>Walkers <input class="qm-wk" inputmode="numeric" value="300" /></label>
+      <label class="qm-td" hidden>DMC generations <input class="qm-dn" inputmode="numeric" value="2000" /></label>
+    </div>
+    <p class="ax-help qm-note"></p>
+    <p class="ax-err qm-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small qm-run">Run</button><button type="button" class="btn secondary small qm-stop" hidden>Stop</button><progress class="qm-prog" max="100" value="0" hidden></progress><span class="ax-help qm-status" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card qm-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big qm-big"></p>
+    <dl class="ax-facts qm-facts"></dl>
+    <h3 class="qm-h1"></h3><canvas class="ax-fig qm-f1" role="img" aria-label="First figure"></canvas>
+    <h3 class="qm-h2"></h3><canvas class="ax-fig qm-f2" role="img" aria-label="Second figure"></canvas>
+    <div class="ax-scroll"><table class="qm-table"></table></div>
+    <h3>Method</h3><p class="ax-help qm-method"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small qm-copy">Copy result</button><button type="button" class="btn secondary small qm-csv">Download data (CSV)</button><select class="qm-fig" aria-label="Figure to save"><option value="0">First figure</option><option value="1">Second figure</option></select><button type="button" class="btn secondary small qm-png">PNG</button><button type="button" class="btn secondary small qm-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { SYSTEMS, sysInfo, exactEnergy, hydrogenTrial, heliumTrial, shoTrial, lineFit, type Setup, type SysId } from '../../lib/sci/quantum-monte-carlo';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series as PS } from '../../lib/sci/plot';
+  import { num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.qmc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Fig = Figure & { svg: () => string; cv: string };
+  let worker: Worker | null = null, runId = 0, figs: Fig[] = [], report: Section[] = [], csvText = '', copyText = '';
+  const g = (v: number, n = 5) => { if (!Number.isFinite(v)) return '–'; if (v === 0) return '0'; const a = Math.abs(v); return a >= 1e-4 && a < 1e9 ? String(+v.toPrecision(n)) : v.toExponential(n - 1).replace(/\.?0+e/, 'e'); };
+  const pm = (v: number, e: number) => (Number.isFinite(e) ? `${g(v, 6)} ± ${g(e, 2)}` : g(v, 6));
+  const PRE: { id: string; name: string; sys: SysId; a: number; b: number; jas: boolean; R?: number; w?: number; note: string }[] = [
+    { id: 'he', name: 'Helium, Jastrow factor', sys: 'he', a: 1.8, b: 0.35, jas: true, note: 'Two electrons around charge 2. The Jastrow factor lets the electrons avoid each other: E is about −2.89 against exact −2.9037.' },
+    { id: 'he0', name: 'Helium, no Jastrow (a = 27/16)', sys: 'he', a: 1.6875, b: 0, jas: false, note: 'The textbook variational helium: each electron in exp(−a r). Exactly E = a² − 27a/8 = −2.8477, a bit above the Hartree-Fock limit −2.8617.' },
+    { id: 'h', name: 'Hydrogen atom, a = 0.8', sys: 'h', a: 0.8, b: 0, jas: false, note: 'With the wrong exponent the energy is above −1/2; at a = 1 the local energy is constant and the variance is zero.' },
+    { id: 'h2', name: 'H₂ molecule, R = 1.4', sys: 'h2', a: 1.2, b: 0.5, jas: true, note: 'Two electrons on two protons 1.4 bohr apart (total energy including proton repulsion). Exact −1.1745.' },
+    { id: 'hooke', name: "Hooke's atom, ω = 1/2", sys: 'hooke', a: 0.5, b: 0.5, jas: true, w: 0.5, note: 'Two electrons in a harmonic trap; for ω = 1/2 the exact energy is exactly 2 and DMC finds it.' },
+    { id: 'sho', name: 'Harmonic oscillator, a = 0.35', sys: 'sho1', a: 0.35, b: 0, jas: false, w: 1, note: 'One particle in a 1D harmonic trap with ω = 1: E(a) = a/2 + 1/(8a), exact ½ at a = ½.' },
+  ];
+  PRE.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.qm-pre').append(o); });
+  SYSTEMS.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sel('.qm-sys').append(o); });
+  const showFields = () => {
+    const i = sysInfo(sel('.qm-sys').value as SysId), t = sel('.qm-task').value;
+    q('.qm-lb').hidden = !i.paramB; q('.qm-lj').hidden = !i.paramB; q('.qm-lr').hidden = !i.hasR; q('.qm-lw').hidden = !i.hasOmega;
+    root.querySelectorAll<HTMLElement>('.qm-ts').forEach((e) => { e.hidden = t !== 'scan'; }); q('.qm-to').hidden = t !== 'opt'; root.querySelectorAll<HTMLElement>('.qm-td').forEach((e) => { e.hidden = t !== 'dmc'; });
+    q('.qm-pdesc').textContent = `a: ${i.paramA}.${i.paramB ? ' b: ' + i.paramB + '.' : ''} Atomic units (hartree, bohr).`;
+    q('.qm-sp').querySelector<HTMLOptionElement>('option[value=b]')!.hidden = !i.paramB;
+  };
+  function setPreset(id: string) {
+    const p = PRE.find((x) => x.id === id)!; sel('.qm-sys').value = p.sys; inp('.qm-a').value = String(p.a); inp('.qm-b').value = String(p.b); inp('.qm-j').checked = p.jas; inp('.qm-R').value = String(p.R ?? 1.4); inp('.qm-w').value = String(p.w ?? 0.5); sel('.qm-task').value = 'vmc'; q('.qm-note').textContent = p.note; showFields();
+  }
+  function setup(): Setup | string {
+    const s: Setup = { sys: sel('.qm-sys').value as SysId, a: num(inp('.qm-a').value), b: num(inp('.qm-b').value), jas: inp('.qm-j').checked, R: num(inp('.qm-R').value), omega: num(inp('.qm-w').value) };
+    if (Number.isNaN(s.a)) return 'The parameter a must be a number.';
+    if (sysInfo(s.sys).paramB && s.jas && Number.isNaN(s.b)) return 'The Jastrow parameter b must be a number.';
+    return s;
+  }
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442']);
+  function mkFig(cv: string, build: () => Omit<Chart, 'w' | 'h'>, alt: string, w = 720, h = 300): Fig {
+    return { cv, w, h, alt, draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); }, svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); } };
+  }
+  const facts = (rows: [string, string, string?][]) => { const dl = q('.qm-facts'); dl.replaceChildren(); for (const [k, v, s] of rows) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; if (s) { const sm = document.createElement('small'); sm.textContent = s; dd.append(sm); } d.append(dt, dd); dl.append(d); } };
+  const table = (head: string[], rows: string[][]) => { const t = q<HTMLTableElement>('.qm-table'); t.replaceChildren(); if (!rows.length) return; const hr = t.createTHead().insertRow(); head.forEach((h, i) => { const c = document.createElement('th'); c.textContent = h; if (i) c.className = 'r'; hr.append(c); }); const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; if (i) c.className = 'r'; }); }); };
+  function busy(on: boolean) { q('.qm-run').hidden = on; q('.qm-stop').hidden = !on; q<HTMLProgressElement>('.qm-prog').hidden = !on; }
+  const fail = (m: string) => { q('.qm-err').textContent = m; q('.qm-err').hidden = false; busy(false); q('.qm-status').textContent = ''; };
+  const sysName = (s: Setup) => `${sysInfo(s.sys).name}, a = ${g(s.a, 4)}${sysInfo(s.sys).paramB && s.jas ? `, b = ${g(s.b, 4)}` : ''}${s.sys === 'h2' ? `, R = ${s.R}` : ''}${sysInfo(s.sys).hasOmega ? `, ω = ${s.omega}` : ''}`;
+  const refLine = (s: Setup, xs: number[]) => { const e = exactEnergy(s); return e ? [{ name: 'exact energy', x: [Math.min(...xs), Math.max(...xs)], y: [e.E, e.E], mode: 'line' as const, dash: [5, 4], color: '#777777', width: 1.6 }] : []; };
+
+  function start() {
+    worker?.terminate(); runId++; const id = runId; q('.qm-err').hidden = true;
+    const s = setup(); if (typeof s === 'string') return fail(s);
+    const task = sel('.qm-task').value as 'vmc' | 'scan' | 'opt' | 'dmc', steps = Math.round(num(inp('.qm-steps').value)), seed = Math.round(num(inp('.qm-seed').value)) || 1;
+    const msg: Record<string, unknown> = { task, setup: s, steps, seed };
+    if (!(steps >= 200 && steps <= 2e6)) return fail('Use 200 to 2,000,000 steps.');
+    if (task === 'scan') { const lo = num(inp('.qm-lo').value), hi = num(inp('.qm-hi').value), np = Math.round(num(inp('.qm-np').value)); if (!(lo > 0 && hi > lo)) return fail('Scan from a positive value up to a larger one.'); if (!(np >= 3 && np <= 60)) return fail('Use 3 to 60 scan points.'); Object.assign(msg, { scanParam: sel('.qm-sp').value, lo, hi, points: np }); }
+    if (task === 'opt') Object.assign(msg, { target: sel('.qm-tg').value });
+    if (task === 'dmc') {
+      const taus = inp('.qm-tau').value.split(/[,;\s]+/).filter(Boolean).map(Number), wk = Math.round(num(inp('.qm-wk').value)), dn = Math.round(num(inp('.qm-dn').value));
+      if (!taus.length || taus.some((t) => !(t >= 0.001 && t <= 0.2))) return fail('List time steps between 0.001 and 0.2, for example 0.04, 0.02, 0.01.');
+      if (!(wk >= 50 && wk <= 5000)) return fail('Use 50 to 5000 walkers.'); if (!(dn >= 300 && dn <= 40000)) return fail('Use 300 to 40,000 DMC generations.');
+      Object.assign(msg, { taus, walkers: wk, dmcSteps: dn });
+    }
+    busy(true); q('.qm-status').textContent = 'Running…'; q<HTMLProgressElement>('.qm-prog').value = 0; const t0 = performance.now();
+    worker = new Worker(new URL('../../lib/sci/quantum-monte-carlo.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m = e.data;
+      if (m.type === 'progress') q<HTMLProgressElement>('.qm-prog').value = 100 * m.frac;
+      else if (m.type === 'result') { worker?.terminate(); worker = null; busy(false); q('.qm-status').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; q('.qm-out').hidden = false; figs = []; report = []; ({ vmc: showVmc, scan: showScan, opt: showOpt, dmc: showDmc } as Record<string, (s: Setup, m: any) => void>)[m.task](s, m); finish(s); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; fail(m.message); }
+    };
+    worker.onerror = () => { worker = null; fail('The simulation could not start in this browser.'); };
+    worker.postMessage(msg);
+  }
+  function finish(s: Setup) {
+    figs.forEach((f) => paint(q<HTMLCanvasElement>(f.cv), f)); q('.qm-f2').hidden = figs.length < 2; q('.qm-h2').hidden = figs.length < 2; sel('.qm-fig').querySelector<HTMLOptionElement>('option[value="1"]')!.hidden = figs.length < 2; sel('.qm-fig').value = '0';
+    report = [{ title: 'Result', text: [q('.qm-big').textContent!, sysName(s)] }, ...figs.map((f, i) => ({ title: q(i ? '.qm-h2' : '.qm-h1').textContent!, figure: f }))]; copyText = `${q('.qm-big').textContent}\n${sysName(s)}`;
+  }
+  const blocks = (a: ArrayLike<number>, nb: number) => { const n = Math.floor(a.length / nb), xs: number[] = [], ys: number[] = []; for (let i = 0; i < nb && n > 0; i++) { let t = 0; for (let k = 0; k < n; k++) t += a[i * n + k]; xs.push((i + 0.5) * n); ys.push(t / n); } return { xs, ys }; };
+
+  function showVmc(s: Setup, m: { res: any; el: Float64Array }) {
+    const r = m.res, ex = exactEnergy(s), i = sysInfo(s.sys);
+    q('.qm-big').textContent = `VMC energy ${pm(r.E, r.err)} hartree${ex ? `; exact ${g(ex.E, 7)}` : ''}`;
+    facts([['Energy', pm(r.E, r.err), 'average local energy; the error bar allows for correlation between steps (blocking)'], ['Variance of local energy', g(r.variance, 4), 'zero only for an exact eigenstate: a measure of trial-function quality'], ['Acceptance', g(r.acceptance, 3), 'fraction of electron moves accepted; the step is tuned to about 0.5'], ['Autocorrelation time', g(r.tau, 3), 'steps between independent samples'], ...(ex ? [['Exact energy', g(ex.E, 8), ex.note] as [string, string, string], ['Above exact by', g(r.E - ex.E, 3), 'never negative beyond the error bar (variational principle)'] as [string, string, string]] : []), ...(i.hf !== null && s.sys !== 'sho1' && s.sys !== 'h' && !(s.sys === 'hooke' && s.omega !== 0.5) && !(s.sys === 'h2' && s.R !== 1.4) ? [['Hartree-Fock', g(i.hf, 7), 'one-determinant limit; the rest to the exact energy is correlation'] as [string, string, string]] : [])]);
+    q('.qm-h1').textContent = 'Energy against step (block averages)'; q('.qm-h2').textContent = 'Distribution of the local energy';
+    const b = blocks(m.el, 80), el = Array.from(m.el);
+    const f1 = mkFig('.qm-f1', () => ({ xLabel: 'step', yLabel: 'energy (hartree)', legend: 'below', series: [{ name: 'block average', x: b.xs, y: b.ys, mode: 'both' as const, size: 3 }, ...refLine(s, b.xs), { name: 'run mean', x: [b.xs[0], b.xs[b.xs.length - 1]], y: [r.E, r.E], mode: 'line' as const, width: 1.2, color: '#D55E00' }] as PS[] }), 'Energy against step');
+    const sd = Math.sqrt(r.variance), lo = r.E - 4 * sd, hi = r.E + 4 * sd, nb = 40, h = new Array(nb).fill(0); for (const e of el) { const k = Math.floor(((e - lo) / (hi - lo)) * nb); if (k >= 0 && k < nb) h[k]++; }
+    const hx = h.map((_, k) => lo + ((k + 0.5) * (hi - lo)) / nb), tot = h.reduce((a: number, v: number) => a + v, 0) * ((hi - lo) / nb) || 1;
+    const f2 = mkFig('.qm-f2', () => ({ xLabel: 'local energy (hartree)', yLabel: 'density', legend: 'none', series: [{ name: 'local energy', x: hx, y: h.map((v: number) => v / tot), mode: 'both' as const, size: 3 }] as PS[] }), 'Local energy distribution');
+    figs = [f1, f2]; table([], []);
+    q('.qm-method').textContent = `Variational Monte Carlo samples electron positions from |Ψ_T|² by Metropolis moves (one electron at a time) and averages the local energy E_L = (HΨ_T)/Ψ_T = −½(∇² ln Ψ + |∇ ln Ψ|²) + V, which is computed from analytic derivatives. The error bar is by blocking. The trial function is ${i.id === 'he' || i.id === 'h2' || i.id === 'hooke' ? 'an orbital part times a two-electron Jastrow factor exp(r₁₂/(2(1 + b r₁₂))), whose 1/2 satisfies the electron-electron cusp for opposite spins' : 'a single exponential or Gaussian orbital'}. The energy is always an upper bound to the true ground-state energy.`;
+    csvText = csv([['step_block', 'block_energy'], ...b.xs.map((x, k) => [x, b.ys[k]]), [], ['E', r.E, r.err], ['variance', r.variance], ['acceptance', r.acceptance]]);
+  }
+  function showScan(s: Setup, m: { rows: { x: number; E: number; err: number; variance: number }[] }) {
+    const p = sel('.qm-sp').value as 'a' | 'b', rows = m.rows, bi = rows.reduce((k, r, j) => (r.E < rows[k].E ? j : k), 0), bv = rows.reduce((k, r, j) => (r.variance < rows[k].variance ? j : k), 0);
+    q('.qm-big').textContent = `Lowest energy ${pm(rows[bi].E, rows[bi].err)} at ${p} = ${g(rows[bi].x, 4)}; lowest variance ${g(rows[bv].variance, 3)} at ${p} = ${g(rows[bv].x, 4)}`;
+    const ex = exactEnergy(s), xs = rows.map((r) => r.x);
+    facts([['Best energy', pm(rows[bi].E, rows[bi].err), `at ${p} = ${g(rows[bi].x, 4)}`], ['Smallest variance', g(rows[bv].variance, 4), `at ${p} = ${g(rows[bv].x, 4)}; the exact state has zero variance`], ...(ex ? [['Exact energy', g(ex.E, 7), ex.note] as [string, string, string]] : [])]);
+    q('.qm-h1').textContent = `Energy against ${p}`; q('.qm-h2').textContent = `Variance against ${p}`;
+    const an: PS[] = []; if (p === 'a') { const f = s.sys === 'h' ? hydrogenTrial : s.sys === 'he' && !s.jas ? heliumTrial : s.sys === 'sho1' ? (a: number) => shoTrial(a, s.omega) : null; if (f) an.push({ name: 'exact for this trial function', x: Array.from({ length: 60 }, (_, k) => xs[0] + ((xs[xs.length - 1] - xs[0]) * k) / 59), y: Array.from({ length: 60 }, (_, k) => f(xs[0] + ((xs[xs.length - 1] - xs[0]) * k) / 59)), mode: 'line' as const, color: '#009E73', width: 1.4 }); }
+    const f1 = mkFig('.qm-f1', () => ({ xLabel: p, yLabel: 'energy (hartree)', legend: 'below', series: [{ name: 'VMC', x: xs, y: rows.map((r) => r.E), yErr: rows.map((r) => r.err), mode: 'both' as const, size: 4 }, ...an, ...refLine(s, xs)] as PS[] }), 'Energy against the scanned parameter');
+    const f2 = mkFig('.qm-f2', () => ({ xLabel: p, yLabel: 'variance of E_L', legend: 'none', series: [{ name: 'variance', x: xs, y: rows.map((r) => r.variance), mode: 'both' as const, size: 4 }] as PS[] }), 'Variance against the scanned parameter');
+    figs = [f1, f2]; table([p, 'E', 'variance'], rows.map((r) => [g(r.x, 4), pm(r.E, r.err), g(r.variance, 4)]));
+    q('.qm-method').textContent = 'Each point is its own VMC run with the same random seed and step count. The best parameter is where the energy is lowest; the variance is lowest where the trial function is closest to an eigenstate, which need not be the same parameter when the trial function is imperfect. Use Optimise to find the minimum automatically.';
+    csvText = csv([[p, 'E', 'error', 'variance'], ...rows.map((r) => [r.x, r.E, r.err, r.variance])]);
+  }
+  function showOpt(s: Setup, m: { opt: { final: { a: number; b: number }; history: { a: number; b: number; E: number; variance: number; err: number }[] }; final: any }) {
+    const h = m.opt.history, f = m.final, ex = exactEnergy(s), useB = !!sysInfo(s.sys).paramB && s.jas, tg = sel('.qm-tg').value;
+    q('.qm-big').textContent = `Optimised ${useB ? `a = ${g(m.opt.final.a, 4)}, b = ${g(m.opt.final.b, 4)}` : `a = ${g(m.opt.final.a, 4)}`}: VMC energy ${pm(f.E, f.err)}, variance ${g(f.variance, 3)}${ex ? `; exact ${g(ex.E, 7)}` : ''}`;
+    facts([['Optimised a', g(m.opt.final.a, 5), `minimising the ${tg}`], ...(useB ? [['Optimised b', g(m.opt.final.b, 5)] as [string, string]] : []), ['Energy at optimum', pm(f.E, f.err), 'a fresh VMC run with the optimised parameters'], ['Variance at optimum', g(f.variance, 4)], ...(ex ? [['Exact energy', g(ex.E, 7), ex.note] as [string, string, string], ['Recovered', `${g(100 * (1 - (f.E - ex.E) / Math.max(1e-9, Math.abs(h[0].E - ex.E))), 3)} % of the gap`, 'how much of the first-guess error is gone'] as [string, string, string]] : [])]);
+    q('.qm-h1').textContent = 'Energy at each optimisation round'; q('.qm-h2').textContent = '';
+    const xs = h.map((_, i) => i);
+    const f1 = mkFig('.qm-f1', () => ({ xLabel: 'round (0 = your starting values)', yLabel: 'energy (hartree)', legend: 'below', series: [{ name: 'VMC energy', x: xs, y: h.map((r) => r.E), yErr: h.map((r) => r.err), mode: 'both' as const, size: 4 }, ...refLine(s, xs)] as PS[] }), 'Energy at each round');
+    figs = [f1]; table(['round', 'a', 'b', 'E', 'variance'], h.map((r, i) => [String(i), g(r.a, 4), useB ? g(r.b, 4) : '–', pm(r.E, r.err), g(r.variance, 4)]));
+    q('.qm-method').textContent = `Each round samples 6000 configurations from |Ψ_T|² at the current parameters, then minimises the ${tg} over the parameters with a Nelder-Mead search, re-weighting the same configurations by |Ψ(new)/Ψ(old)|² (correlated sampling). A round is rejected where the weights become too uneven (effective sample size under 10%). Four rounds, then a long run at the final parameters.`;
+    csvText = csv([['round', 'a', 'b', 'E', 'error', 'variance'], ...h.map((r, i) => [i, r.a, r.b, r.E, r.err, r.variance])]);
+  }
+  function showDmc(s: Setup, m: { vmc: any; out: { tau: number; E: number; err: number; acc: number; walkers: number; trace: number[]; pop: number[] }[] }) {
+    const out = [...m.out].sort((a, b) => a.tau - b.tau), ex = exactEnergy(s); let big = '', ext: { a: number; ea: number } | null = null;
+    if (out.length >= 2) { const f = lineFit(out.map((o) => o.tau), out.map((o) => o.E), out.map((o) => o.err)); ext = { a: f.a, ea: f.ea }; }
+    big = ext ? `DMC energy at τ → 0: ${pm(ext.a, ext.ea)} hartree (VMC ${pm(m.vmc.E, m.vmc.err)}${ex ? `; exact ${g(ex.E, 7)}` : ''})` : `DMC energy ${pm(out[0].E, out[0].err)} at τ = ${out[0].tau} (VMC ${pm(m.vmc.E, m.vmc.err)}${ex ? `; exact ${g(ex.E, 7)}` : ''})`;
+    q('.qm-big').textContent = big;
+    facts([['VMC energy (start)', pm(m.vmc.E, m.vmc.err), 'the trial function alone'], ...out.map((o) => [`DMC, τ = ${o.tau}`, pm(o.E, o.err), `acceptance ${g(o.acc, 3)}, ${o.walkers} walkers at the end`] as [string, string, string]), ...(ext ? [['Extrapolated to τ → 0', pm(ext.a, ext.ea), 'straight-line fit of E against τ'] as [string, string, string]] : []), ...(ex ? [['Exact energy', g(ex.E, 7), ex.note] as [string, string, string]] : [])]);
+    q('.qm-h1').textContent = 'Mixed energy per generation (block averages)'; q('.qm-h2').textContent = ext ? 'Energy against time step' : '';
+    const ser: PS[] = out.map((o) => { const b = blocks(o.trace, 80); return { name: `τ = ${o.tau}`, x: b.xs.map((x) => x * o.tau), y: b.ys, mode: 'line' as const }; });
+    const tmax = Math.max(...ser.map((x) => x.x[x.x.length - 1]));
+    const f1 = mkFig('.qm-f1', () => ({ xLabel: 'projection time', yLabel: 'energy (hartree)', legend: 'below', series: [...ser, ...(ex ? [{ name: 'exact', x: [0, tmax], y: [ex.E, ex.E], mode: 'line' as const, dash: [5, 4], color: '#777777', width: 1.6 }] : []), { name: 'VMC', x: [0, tmax], y: [m.vmc.E, m.vmc.E], mode: 'line' as const, dash: [2, 3], color: '#000000', width: 1.2 }] as PS[] }), 'DMC energy against time');
+    figs = [f1];
+    if (ext) { const tt = out.map((o) => o.tau), f = lineFit(tt, out.map((o) => o.E), out.map((o) => o.err)), tl = [0, Math.max(...tt) * 1.05]; figs.push(mkFig('.qm-f2', () => ({ xLabel: 'time step τ', yLabel: 'energy (hartree)', legend: 'below', xMin: 0, series: [{ name: 'DMC', x: tt, y: out.map((o) => o.E), yErr: out.map((o) => o.err), mode: 'both' as const, size: 4 }, { name: 'fit', x: tl, y: tl.map((t) => f.a + f.b * t), mode: 'line' as const, dash: [4, 3], width: 1.2 }, ...(ex ? [{ name: 'exact', x: tl, y: [ex.E, ex.E], mode: 'line' as const, dash: [5, 4], color: '#777777', width: 1.6 }] : [])] as PS[] }), 'DMC energy against time step')); }
+    table(['τ', 'E (DMC)', 'acceptance', 'walkers'], out.map((o) => [String(o.tau), pm(o.E, o.err), g(o.acc, 3), String(o.walkers)]));
+    q('.qm-method').textContent = 'Importance-sampled diffusion Monte Carlo: walkers drift along ∇ ln Ψ_T and diffuse (a Metropolis test removes the time-step bias in the sampling), and they are copied or killed with weight exp(−τ_eff (E_L − E_T)). The trial energy E_T is steered to keep about the starting number of walkers. The energy is the average mixed estimator ⟨Ψ_T|H|Φ⟩/⟨Ψ_T|Φ⟩, which is exact for the ground state when the trial function has no nodes (true for all systems here: H, He, H₂, Hooke’s atom are singlets and the oscillator is nodeless). Several τ are run and the energy extrapolated to τ → 0. Fixed-node DMC for systems with nodes is not included.';
+    csvText = csv([['tau', 'E', 'error', 'acceptance', 'walkers'], ...out.map((o) => [o.tau, o.E, o.err, o.acc, o.walkers]), [], ['vmc', m.vmc.E, m.vmc.err], ...(ext ? [['extrapolated', ext.a, ext.ea]] : [])]);
+  }
+  sel('.qm-pre').addEventListener('change', () => { setPreset(sel('.qm-pre').value); start(); });
+  sel('.qm-sys').addEventListener('change', () => { const i = sysInfo(sel('.qm-sys').value as SysId); inp('.qm-a').value = String(i.aDefault); inp('.qm-b').value = String(i.bDefault); inp('.qm-j').checked = !!i.paramB; inp('.qm-w').value = i.id === 'sho1' ? '1' : '0.5'; showFields(); });
+  sel('.qm-task').addEventListener('change', () => { showFields(); const t = sel('.qm-task').value; if (t === 'dmc') inp('.qm-steps').value = '30000'; else if (+inp('.qm-steps').value < 50000) inp('.qm-steps').value = t === 'scan' ? '20000' : '100000'; });
+  q('.qm-run').addEventListener('click', start);
+  q('.qm-stop').addEventListener('click', () => { runId++; worker?.terminate(); worker = null; busy(false); q('.qm-status').textContent = 'Stopped.'; });
+  q('.qm-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'quantum-monte-carlo.csv', 'text/csv'));
+  q('.qm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.qm-copy').textContent = 'Copied'; } catch { q('.qm-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.qm-copy').textContent = 'Copy result'; }, 1500); });
+  q('.qm-svg').addEventListener('click', () => { const f = figs[Number(sel('.qm-fig').value)]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'quantum-monte-carlo.svg', 'image/svg+xml'); });
+  q('.qm-png').addEventListener('click', () => { const f = figs[Number(sel('.qm-fig').value)]; if (!f) return; q<HTMLCanvasElement>(f.cv).toBlob((b) => { if (b) save(b, 'quantum-monte-carlo.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.qm-out').hidden) figs.forEach((f) => paint(q<HTMLCanvasElement>(f.cv), f)); });
+  wireDownloads(q('.dl'), () => ({ title: 'Quantum Monte Carlo', subtitle: q('.qm-big').textContent ?? '', file: 'quantum-monte-carlo', sections: report }));
+  sel('.qm-pre').value = 'he'; setPreset('he'); start();
+</script>
+
+<style is:inline>
+  .qmc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .qmc .ax-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .qmc .qm-prog { width: 120px; accent-color: var(--accent); }
+  .qmc .qm-fig { width: auto; padding: 6px 8px; }
+  .qmc .qm-table td, .qmc .qm-table th { white-space: nowrap; }
+  .qmc [hidden] { display: none !important; }
+</style>

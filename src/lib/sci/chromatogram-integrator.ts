@@ -20,10 +20,10 @@ export const noEdits = (): Edits => ({ add: [], remove: [], split: [] });
 export type Peak = {
   n: number; i: number; t: number; height: number; start: number; end: number; tStart: number; tEnd: number;
   fusedLeft: boolean; fusedRight: boolean; skim: 'none' | 'rider' | 'parent'; manual: boolean;
-  area: number; areaPct: number; w50: number; w10: number; w5: number; tailing: number; asymmetry: number; plates: number; resolution: number;
+  area: number; areaPct: number; w50: number; w10: number; w5: number; tailing: number; asymmetry: number; plates: number; platesTangent: number; platesMoment: number; sn: number; resolution: number;
   baseStart: number; baseEnd: number;
 };
-export type Result = { t: number[]; y: number[]; smooth: number[]; baseline: number[]; corrected: number[]; peaks: Peak[]; noise: number; resampled: boolean };
+export type Result = { t: number[]; y: number[]; smooth: number[]; baseline: number[]; corrected: number[]; peaks: Peak[]; noise: number; /** robust SD of raw minus smoothed trace: the noise a detector shows, used for S/N */ noiseRaw: number; resampled: boolean };
 
 const median = (v: number[]) => { const a = v.filter(Number.isFinite).sort((p, q) => p - q), n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2) : NaN; };
 /** Rolling minimum then a moving average over the same window, the usual quick baseline. */
@@ -107,11 +107,16 @@ export function integrate(tIn: number[], yIn: number[], P: Params = DEFAULTS, ed
   const peaks: Peak[] = list.map((p, idx) => {
     const wd = widthAt(t, corrected, p.i, p.start, p.end, 0.5), w10 = widthAt(t, corrected, p.i, p.start, p.end, 0.1), w5 = widthAt(t, corrected, p.i, p.start, p.end, 0.05);
     return { n: idx + 1, i: p.i, t: refine(t, s, p.i), height: Math.max(corrected[p.i], c[p.i]), start: p.start, end: p.end, tStart: t[p.start], tEnd: t[p.end], fusedLeft: false, fusedRight: false, skim: 'none', manual: manual.has(p),
-      area: 0, areaPct: 0, w50: wd.w, w10: w10.w, w5: w5.w, tailing: w5.w / (2 * w5.front), asymmetry: w10.back / w10.front, plates: 5.545 * (t[p.i] / wd.w) ** 2, resolution: NaN, baseStart: 0, baseEnd: 0 };
+      area: 0, areaPct: 0, w50: wd.w, w10: w10.w, w5: w5.w, tailing: w5.w / (2 * w5.front), asymmetry: w10.back / w10.front, plates: 5.545 * (t[p.i] / wd.w) ** 2, platesTangent: NaN, platesMoment: NaN, sn: NaN, resolution: NaN, baseStart: 0, baseEnd: 0 };
   }).filter((p) => p.w50 >= P.minWidth || p.manual);
   peaks.forEach((p, k) => { p.n = k + 1; });
   // fused neighbours: the right edge of one is the left edge of the next
   for (let k = 0; k + 1 < peaks.length; k++) if (peaks[k].end >= peaks[k + 1].start) { const v = Math.max(peaks[k].end, peaks[k + 1].start); if (peaks[k].end > peaks[k + 1].start) { /* overlapping bounds: cut at the lowest point between the apexes */ let m = peaks[k].i; for (let i = peaks[k].i; i <= peaks[k + 1].i; i++) if (c[i] < c[m]) m = i; peaks[k].end = peaks[k + 1].start = m; } else { peaks[k].end = peaks[k + 1].start = v; } peaks[k].fusedRight = peaks[k + 1].fusedLeft = true; }
+  // plate counts by tangent width (16 (tR / Wb)^2) and by statistical moments (m1^2 / m2), signal-to-noise
+  const resid = y.map((v, i) => v - s[i]), rm = median(resid), noiseRaw = 1.4826 * median(resid.map((v) => Math.abs(v - rm))) || 0;
+  for (const p of peaks) {
+    const m = plateExtras(t, c, p.i, p.start, p.end); p.platesTangent = m.tangent; p.platesMoment = m.moment; p.sn = noiseRaw > 0 ? p.height / noiseRaw : NaN;
+  }
   // integration
   const trap = (a: number, b: number, f: (i: number) => number) => { let s2 = 0; for (let i = a; i < b; i++) s2 += 0.5 * (f(i) + f(i + 1)) * (t[i + 1] - t[i]); return s2; };
   const sig = P.smoothedArea ? s : y;
@@ -137,21 +142,47 @@ export function integrate(tIn: number[], yIn: number[], P: Params = DEFAULTS, ed
   const tot = peaks.reduce((a, p) => a + Math.max(0, p.area), 0);
   peaks.forEach((p, k) => { p.areaPct = tot > 0 ? (100 * p.area) / tot : NaN; if (k) p.resolution = (1.18 * (p.t - peaks[k - 1].t)) / (p.w50 + peaks[k - 1].w50); });
   void splitAt;
-  return { t, y, smooth: s, baseline: bl, corrected, peaks, noise, resampled };
+  return { t, y, smooth: s, baseline: bl, corrected, peaks, noise, noiseRaw, resampled };
+}
+
+/** Tangent-width and statistical-moment plate counts of one peak on the baseline-corrected trace c between start and end.
+ * Tangent: lines through the steepest points of the front and back meet the baseline (c = 0) at the base width Wb; N = 16 (tR / Wb)^2 (USP, Ph. Eur.).
+ * Moments: N = m1^2 / m2 with m1 the centroid time and m2 the variance of the area-weighted peak (time measured from injection at t = 0). */
+export function plateExtras(t: number[], c: number[], i: number, start: number, end: number): { tangent: number; moment: number } {
+  let jl = -1, sl = 0, jr = -1, sr = 0;
+  for (let k = Math.max(start, 1); k <= i; k++) { const d = (c[k] - c[k - 1]) / (t[k] - t[k - 1]); if (d > sl) { sl = d; jl = k; } }
+  for (let k = i + 1; k <= Math.min(end, c.length - 1); k++) { const d = (c[k] - c[k - 1]) / (t[k] - t[k - 1]); if (d < sr) { sr = d; jr = k; } }
+  let tangent = NaN;
+  if (jl > 0 && jr > 0) { const xl = 0.5 * (t[jl] + t[jl - 1]) - (0.5 * (c[jl] + c[jl - 1])) / sl, xr = 0.5 * (t[jr] + t[jr - 1]) - (0.5 * (c[jr] + c[jr - 1])) / sr, wb = xr - xl; if (wb > 0) tangent = 16 * (t[i] / wb) ** 2; }
+  let m0 = 0, m1 = 0; for (let k = start; k < end; k++) { const dt = t[k + 1] - t[k], a = 0.5 * (c[k] + c[k + 1]) * dt; m0 += a; m1 += a * 0.5 * (t[k] + t[k + 1]); }
+  let moment = NaN;
+  if (m0 > 0) { m1 /= m0; let m2 = 0; for (let k = start; k < end; k++) { const dt = t[k + 1] - t[k], a = 0.5 * (c[k] + c[k + 1]) * dt, tm = 0.5 * (t[k] + t[k + 1]); m2 += a * (tm - m1) ** 2; } m2 /= m0; if (m2 > 0) moment = (m1 * m1) / m2; }
+  return { tangent, moment };
 }
 
 // ---------- calibration ----------
-export type Calibration = { slope: number; intercept: number; r2: number; n: number; seSlope: number; seIntercept: number; sdResidual: number; lod: number; loq: number; through0: boolean; xmin: number; xmax: number };
-/** Ordinary least squares of area on amount (optionally through the origin), with the ICH Q2 detection and quantitation limits 3.3 s / slope and 10 s / slope (s = residual standard deviation). */
-export function calibrate(conc: number[], area: number[], through0 = false): Calibration {
+export type Weighting = 'none' | '1/x' | '1/x2';
+export type Calibration = { slope: number; intercept: number; r2: number; n: number; seSlope: number; seIntercept: number; sdResidual: number; lod: number; loq: number; through0: boolean; xmin: number; xmax: number; weighting: Weighting };
+/** Least squares of area on amount (optionally through the origin), optionally weighted by 1/x or 1/x² (as in bioanalytical and trace work, where the spread of the area grows with the amount).
+ * Weights are scaled to average 1, so the residual SD s = sqrt(sum w r² / df) is in signal units. R² is the weighted one (as statsmodels WLS reports). The ICH Q2 detection and quantitation limits are 3.3 s / slope and 10 s / slope. */
+export function calibrate(conc: number[], area: number[], through0 = false, weighting: Weighting = 'none'): Calibration {
   const n = conc.length; if (n < (through0 ? 2 : 3) || n !== area.length) throw new Error(through0 ? 'Need at least 2 standards.' : 'Need at least 3 standards for a line with an intercept.');
-  let slope: number, intercept: number, df: number;
-  if (through0) { let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += conc[i] * area[i]; sxx += conc[i] ** 2; } slope = sxy / sxx; intercept = 0; df = n - 1; }
-  else { const mx = conc.reduce((a, b) => a + b, 0) / n, my = area.reduce((a, b) => a + b, 0) / n; let sxx = 0, sxy = 0; for (let i = 0; i < n; i++) { sxx += (conc[i] - mx) ** 2; sxy += (conc[i] - mx) * (area[i] - my); } slope = sxy / sxx; intercept = my - slope * mx; df = n - 2; }
-  let sse = 0, sst = 0; const my = area.reduce((a, b) => a + b, 0) / n;
-  for (let i = 0; i < n; i++) { sse += (area[i] - (intercept + slope * conc[i])) ** 2; sst += (area[i] - (through0 ? 0 : my)) ** 2; }
-  const s = Math.sqrt(sse / df), mx = conc.reduce((a, b) => a + b, 0) / n, sxx = conc.reduce((a, b) => a + (through0 ? b * b : (b - mx) ** 2), 0);
-  return { slope, intercept, r2: sst > 0 ? 1 - sse / sst : NaN, n, seSlope: s / Math.sqrt(sxx), seIntercept: through0 ? 0 : s * Math.sqrt(1 / n + (mx * mx) / sxx), sdResidual: s, lod: (3.3 * s) / slope, loq: (10 * s) / slope, through0, xmin: Math.min(...conc), xmax: Math.max(...conc) };
+  if (weighting !== 'none' && conc.some((x) => !(x > 0))) throw new Error('Weighting by 1/x or 1/x² needs every standard amount to be above zero.');
+  const w0 = conc.map((x) => (weighting === '1/x' ? 1 / x : weighting === '1/x2' ? 1 / (x * x) : 1)), wm = w0.reduce((a, b) => a + b, 0) / n, w = w0.map((v) => v / wm);
+  const sw = w.reduce((a, b) => a + b, 0); // = n
+  let slope: number, intercept: number, df: number, xw = 0, yw = 0;
+  if (through0) { let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += w[i] * conc[i] * area[i]; sxx += w[i] * conc[i] ** 2; } slope = sxy / sxx; intercept = 0; df = n - 1; }
+  else { xw = conc.reduce((a, b, i) => a + w[i] * b, 0) / sw; yw = area.reduce((a, b, i) => a + w[i] * b, 0) / sw; let sxx = 0, sxy = 0; for (let i = 0; i < n; i++) { sxx += w[i] * (conc[i] - xw) ** 2; sxy += w[i] * (conc[i] - xw) * (area[i] - yw); } slope = sxy / sxx; intercept = yw - slope * xw; df = n - 2; }
+  let sse = 0, sst = 0;
+  for (let i = 0; i < n; i++) { sse += w[i] * (area[i] - (intercept + slope * conc[i])) ** 2; sst += w[i] * (area[i] - (through0 ? 0 : yw)) ** 2; }
+  const s = Math.sqrt(sse / df), sxx = conc.reduce((a, b, i) => a + w[i] * (through0 ? b * b : (b - xw) ** 2), 0);
+  return { slope, intercept, r2: sst > 0 ? 1 - sse / sst : NaN, n, seSlope: s / Math.sqrt(sxx), seIntercept: through0 ? 0 : s * Math.sqrt(1 / sw + (xw * xw) / sxx), sdResidual: s, lod: (3.3 * s) / slope, loq: (10 * s) / slope, through0, xmin: Math.min(...conc), xmax: Math.max(...conc), weighting };
+}
+/** Detection and quantitation limits from signal to noise: the amount whose peak height is `snLod` (3) or `snLoq` (10) times the noise. `areaPerHeight` is the area-to-height ratio of a typical peak of the analyte (peak area / peak height, in time units), so the area at the limit is snr x noise x areaPerHeight and the amount is that area divided by the slope. `noise` is an SD (or, with ptp true, a peak-to-peak range taken as the usual 2H/h convention: S/N = 2H/h). */
+export function snLimits(cal: Calibration, noise: number, areaPerHeight: number, opts: { snLod?: number; snLoq?: number; ptp?: boolean } = {}): { lod: number; loq: number } {
+  const f = opts.ptp ? 0.5 : 1; // S/N = 2H/h  =>  H = (S/N) h / 2
+  const at = (snr: number) => (snr * noise * f * areaPerHeight) / cal.slope;
+  return { lod: at(opts.snLod ?? 3), loq: at(opts.snLoq ?? 10) };
 }
 export const quantify = (cal: Calibration, area: number) => (area - cal.intercept) / cal.slope;
 

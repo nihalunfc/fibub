@@ -1,0 +1,196 @@
+---
+// #T1950 Iterative solvers: Jacobi, Gauss-Seidel, SOR, CG, GMRES and BiCGSTAB with preconditioners, convergence and condition number.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax is">
+  <div class="ax-card">
+    <h2>The system A x = b</h2>
+    <div class="ax-grid">
+      <label>Matrix <select class="is-mat">
+        <option value="poisson2d">Poisson 2D (5-point grid, symmetric)</option>
+        <option value="poisson1d">Poisson 1D (tridiagonal)</option>
+        <option value="convdiff">Convection-diffusion 2D (not symmetric)</option>
+        <option value="text">My own matrix (paste or open a file)</option>
+      </select></label>
+      <label class="is-mw">Grid size m <input class="is-m" inputmode="numeric" value="20" /></label>
+      <label class="is-cw" hidden>Wind speed in x <input class="is-cx" inputmode="decimal" value="40" /></label>
+      <label class="is-cw" hidden>Wind speed in y <input class="is-cy" inputmode="decimal" value="-20" /></label>
+      <label>Right-hand side b <select class="is-rhs"><option value="exact">A·(1, …, 1) (the true answer is all ones)</option><option value="ones">all ones</option><option value="random">random numbers</option><option value="text" hidden>pasted below</option></select></label>
+    </div>
+    <p class="ax-help is-mnote"></p>
+    <div class="is-tw" hidden>
+      <div class="ax-grid" style="margin-top:10px"><label>Format <select class="is-fmt"><option value="dense">Dense: one row per line</option><option value="triplets">Triplets: row column value (from 1)</option><option value="mm">Matrix Market (.mtx)</option></select></label></div>
+      <label style="margin-top:8px"><textarea class="is-text" rows="6" spellcheck="false" autocomplete="off" placeholder="4 -1 0&#10;-1 4 -1&#10;0 -1 4"></textarea></label>
+      <label style="margin-top:8px">Right-hand side (numbers, only if you chose "pasted below") <textarea class="is-btext" rows="2" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="ax-row" style="margin-top:8px"><label class="ax-check"><input type="file" class="is-file" accept=".mtx,.txt,.csv,.tsv" /></label></div>
+    </div>
+
+    <h3 style="margin:16px 0 8px;font-size:15px">Methods</h3>
+    <div class="ax-row is-meths">
+      <label class="ax-check"><input type="checkbox" data-m="jacobi" checked /> Jacobi</label>
+      <label class="ax-check"><input type="checkbox" data-m="gs" checked /> Gauss-Seidel</label>
+      <label class="ax-check"><input type="checkbox" data-m="sor" checked /> SOR</label>
+      <label class="ax-check"><input type="checkbox" data-m="cg" checked /> CG</label>
+      <label class="ax-check"><input type="checkbox" data-m="gmres" /> GMRES</label>
+      <label class="ax-check"><input type="checkbox" data-m="bicgstab" /> BiCGSTAB</label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>SOR relaxation ω (between 0 and 2) <input class="is-omega" inputmode="decimal" value="" placeholder="optimal for Poisson" /></label>
+      <label>GMRES restart <input class="is-restart" inputmode="numeric" value="30" /></label>
+      <label>Preconditioner (CG, GMRES, BiCGSTAB) <select class="is-prec"><option value="none">none</option><option value="jacobi">Jacobi (diagonal)</option><option value="ssor">SSOR</option><option value="ilu0" selected>ILU(0) (incomplete LU)</option></select></label>
+      <label>Stop when residual / |b| below <select class="is-tol"><option value="1e-4">10⁻⁴</option><option value="1e-6">10⁻⁶</option><option value="1e-8" selected>10⁻⁸</option><option value="1e-10">10⁻¹⁰</option></select></label>
+      <label>Most iterations <input class="is-maxit" inputmode="numeric" value="5000" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><label class="ax-check"><input type="checkbox" class="is-both" checked /> Also show the Krylov methods without the preconditioner</label></div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn small is-run">Solve</button><button type="button" class="btn secondary small is-stop" hidden>Stop</button><span class="ax-help is-status"></span></div>
+    <p class="ax-err is-err" hidden></p>
+  </div>
+
+  <div class="ax-card is-out" hidden>
+    <h2>Convergence</h2>
+    <p class="ax-big is-big"></p>
+    <p class="ax-help is-meaning"></p>
+    <dl class="ax-facts is-facts"></dl>
+    <canvas class="ax-fig is-fig" style="margin-top:14px"></canvas>
+    <p class="ax-help">Each line is the residual |b − A x| / |b| after every iteration, on a log scale. The steeper the line, the faster the method. The dashed line is the classical CG bound 2((√κ − 1)/(√κ + 1))^k.</p>
+    <div class="ax-scroll"><table class="is-tab"></table></div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small is-copy">Copy result</button><button type="button" class="btn secondary small is-csv">Download CSV</button><button type="button" class="btn secondary small is-svg">Figure (SVG)</button></div>
+    <h3 style="margin:18px 0 8px;font-size:15px">Iterations against condition number</h3>
+    <p class="ax-help is-snote" style="margin-top:0">Solve the 2D Poisson problem on grids from 4 × 4 to 32 × 32 with the methods ticked above (SOR uses its optimal ω for each grid) and plot the iteration count against κ. A method needing iterations ∝ κ^s has slope s: Jacobi and Gauss-Seidel about 1, CG and optimal SOR about ½.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small is-scale">Run the scaling study</button><span class="ax-help is-sprog"></span></div>
+    <canvas class="ax-fig is-sfig" hidden style="margin-top:10px"></canvas>
+    <div class="ax-scroll"><table class="is-stab" hidden></table></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .is textarea { width: 100%; box-sizing: border-box; }
+  .is .is-tab td, .is .is-tab th { white-space: nowrap; }
+  .is [hidden] { display: none !important; }
+</style>
+
+<script>
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, svgPainter, drawChart, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure } from '../../lib/report';
+  import { cgFactor } from '../../lib/sci/iterative-solvers';
+
+  const root = document.querySelector<HTMLElement>('.is')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  let worker: Worker | null = null, jobId = 0, timer = 0, lastFig: Figure | null = null, lastChart: Chart | null = null, sFig: Figure | null = null, lastText = '', lastCsv: (string | number)[][] = [], lastRuns: any[] = [], scaling: any[] | null = null;
+
+  const showErr = (m: string) => { const e = q('.is-err'); e.textContent = m; e.hidden = !m; };
+  function ui() {
+    const k = sel('.is-mat').value;
+    q('.is-mw').hidden = k === 'text'; q('.is-tw').hidden = k !== 'text'; root.querySelectorAll<HTMLElement>('.is-cw').forEach((e) => { e.hidden = k !== 'convdiff'; });
+    sel('.is-rhs').querySelector<HTMLOptionElement>('option[value=text]')!.hidden = k !== 'text';
+    if (k !== 'text' && sel('.is-rhs').value === 'text') sel('.is-rhs').value = 'exact';
+    q('.is-mnote').textContent = k === 'poisson2d' ? 'The discrete Laplacian on an m × m grid: n = m² unknowns, symmetric positive definite, with condition number about 0.4 (m + 1)². The classic test for every solver.' : k === 'poisson1d' ? 'The tridiagonal matrix (2, −1) for −u″ on m points. Easy to solve directly, but a clean model: condition number about 0.4 (m + 1)².' : k === 'convdiff' ? 'Diffusion plus a steady wind (central differences). The matrix is not symmetric, so CG may fail; try GMRES or BiCGSTAB. Larger wind speeds make it harder.' : 'Paste your own square matrix. Methods needing symmetry (CG) are tried anyway and say so if they break down.';
+  }
+  function specs() {
+    const omega = Number(inp('.is-omega').value), methods: any[] = [];
+    q('.is-meths').querySelectorAll<HTMLInputElement>('input:checked').forEach((c) => {
+      const id = c.dataset.m!;
+      methods.push(id === 'sor' ? { id, omega: inp('.is-omega').value.trim() ? omega : null } : id === 'gmres' ? { id, restart: Math.max(2, Math.round(Number(inp('.is-restart').value) || 30)) } : { id });
+    });
+    return methods;
+  }
+  function collect() {
+    const id = ++jobId, kind = sel('.is-mat').value, m = Math.round(Number(inp('.is-m').value));
+    if (kind !== 'text' && !(m >= 2 && m <= (kind === 'poisson1d' ? 40000 : 200))) throw new Error(kind === 'poisson1d' ? 'Choose m from 2 to 40000.' : 'Choose a grid size m from 2 to 200.');
+    const methods = specs(); if (!methods.length) throw new Error('Tick at least one method.');
+    const maxit = Math.round(Number(inp('.is-maxit').value)); if (!(maxit >= 1 && maxit <= 200000)) throw new Error('Most iterations: a whole number from 1 to 200000.');
+    const sorM = methods.find((x) => x.id === 'sor'); if (sorM && sorM.omega !== null && !(sorM.omega > 0 && sorM.omega < 2)) throw new Error('SOR needs ω strictly between 0 and 2.');
+    return { id, task: 'run', matrix: { kind, m, cx: Number(inp('.is-cx').value) || 0, cy: Number(inp('.is-cy').value) || 0, text: q<HTMLTextAreaElement>('.is-text').value, format: sel('.is-fmt').value }, rhs: sel('.is-rhs').value, rhsText: q<HTMLTextAreaElement>('.is-btext').value, methods, prec: sel('.is-prec').value, precOmega: 1.2, both: inp('.is-both').checked, tol: Number(sel('.is-tol').value), maxit };
+  }
+  function start(job: any, onDone: (r: any) => void, onProg?: (p: number) => void) {
+    worker?.terminate(); q('.is-status').textContent = 'Working…'; q('.is-stop').hidden = false;
+    worker = new Worker(new URL('../../lib/sci/iterative-solvers.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev) => {
+      const r = ev.data; if (r.id !== jobId) return;
+      if (r.progress !== undefined) { onProg?.(r.progress); return; }
+      q('.is-stop').hidden = true; q('.is-status').textContent = '';
+      if (r.error) { showErr(r.error); return; }
+      onDone(r);
+    };
+    worker.onerror = () => { q('.is-stop').hidden = true; q('.is-status').textContent = ''; showErr('Something went wrong inside the calculation.'); };
+    worker.postMessage(job);
+  }
+  function run() {
+    clearTimeout(timer); showErr('');
+    let job: any; try { job = collect(); } catch (e) { showErr((e as Error).message); return; }
+    // SOR omega: the optimal one for Poisson, else 1.5
+    const sorM = job.methods.find((x: any) => x.id === 'sor'); const grid = job.matrix.kind === 'poisson1d' || job.matrix.kind === 'poisson2d';
+    if (sorM && sorM.omega === null) sorM.omega = grid ? 2 / (1 + Math.sin(Math.PI / (job.matrix.m + 1))) : 1.5;
+    start(job, (r) => show(job, r));
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 500); };
+  const f = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? '—' : sig(x, 4));
+  const fe = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? '—' : x.toExponential(1));
+
+  function show(job: any, r: any) {
+    q('.is-out').hidden = false; scaling = null; q('.is-sfig').hidden = true; q('.is-stab').hidden = true; sFig = null;
+    const runs: any[] = r.runs; lastRuns = runs;
+    const fastest = runs.filter((x) => x.converged).sort((a, b) => a.matvecs - b.matvecs)[0];
+    q('.is-big').textContent = fastest ? `Fastest: ${fastest.name}, ${fastest.iterations} iterations` : 'None reached the tolerance';
+    const c = r.cond;
+    q('.is-meaning').textContent = (fastest ? `${runs.filter((x) => x.converged).length} of ${runs.length} runs reached residual ${job.tol.toExponential(0)} (fewest matrix-vector products: ${fastest.name}). ` : 'Raise the iteration limit, relax the tolerance, or try a preconditioned Krylov method. ') + (c.kappa ? `Condition number κ ≈ ${f(c.kappa)}: a bigger κ means slower convergence.` : '');
+    const facts: [string, string][] = [['Unknowns n', String(r.n)], ['Nonzeros', String(r.nnz)], ['Symmetric', r.sym ? 'yes' : 'no'], ['Condition number κ', c.kappa ? f(c.kappa) : '—']];
+    if (c.lmin !== undefined) facts.push(['Smallest, largest eigenvalue', `${f(c.lmin)}, ${f(c.lmax)}`]);
+    if (r.spec) facts.push(['Jacobi spectral radius', f(r.spec.jacobiRadius)], ['Optimal SOR ω', f(r.spec.omegaOpt)]);
+    if (c.kappa && r.sym) facts.push(['CG factor per step (√κ−1)/(√κ+1)', f(cgFactor(c.kappa))]);
+    q('.is-facts').replaceChildren(...facts.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+    const head = ['Method', 'Iterations', 'Mat-vecs', 'Final residual', ...(r.hasExact ? ['Error max|x − 1|'] : []), 'Residual drop per iteration', 'Outcome', 'ms'];
+    const rows = runs.map((x) => [x.name, String(x.iterations), String(x.matvecs), fe(x.trueRes), ...(r.hasExact ? [fe(x.err)] : []), x.rate ? f(x.rate.rate) : '—', x.converged ? 'converged' : x.reason, String(Math.round(x.ms))]);
+    const t = q<HTMLTableElement>('.is-tab'); t.replaceChildren(); const h = t.insertRow(); head.forEach((x) => { const th = document.createElement('th'); th.textContent = x; h.append(th); }); rows.forEach((rw) => { const tr = t.insertRow(); rw.forEach((x) => { tr.insertCell().textContent = x; }); });
+    const series: Chart['series'] = runs.map((x, i) => ({ name: x.name, x: x.history.map((_: number, k: number) => k), y: x.history.map((v: number) => Math.max(v, job.tol / 100)), mode: 'line' as const, color: OKABE_ITO[i % 8], width: 2 }));
+    const kmax = Math.max(...runs.map((x) => x.iterations));
+    if (c.kappa && r.sym && runs.some((x) => x.name.startsWith('CG'))) { const fac = cgFactor(c.kappa), xs: number[] = [], ys: number[] = []; for (let k = 0; k <= kmax; k += Math.max(1, Math.floor(kmax / 200))) { xs.push(k); ys.push(Math.max(2 * Math.pow(fac, k), job.tol / 100)); } series.push({ name: 'CG bound', x: xs, y: ys, mode: 'line', color: '#888888', dash: [5, 4], width: 1.4 }); }
+    const ch: Chart = { w: 720, h: 420, xLabel: 'iteration', yLabel: 'relative residual', yLog: true, yMin: job.tol / 100, yMax: 10, legend: 'below', series };
+    lastChart = ch; const W = Math.max(300, Math.min(760, Math.round(root.clientWidth - 34)));
+    lastFig = chartFigure({ ...ch, w: W, h: Math.round(W * 0.6) }, 'Residual against iteration for each method, log scale.'); paint(q<HTMLCanvasElement>('.is-fig'), lastFig);
+    lastCsv = [['iteration', ...runs.map((x) => x.name)], ...Array.from({ length: kmax + 1 }, (_, k) => [k, ...runs.map((x) => (k < x.history.length ? x.history[k] : ''))])];
+    lastText = [q('.is-big').textContent, ...rows.map((x) => x.join(' | '))].join('\n');
+  }
+  function scalingStudy() {
+    let job: any; showErr('');
+    try { job = collect(); } catch (e) { showErr((e as Error).message); return; }
+    const sizes = [4, 6, 8, 12, 16, 24, 32];
+    const methods = job.methods.map((x: any) => (x.id === 'sor' ? { id: 'sor' } : x));
+    const sj = { id: job.id, task: 'scaling', sizes, methods, prec: job.prec, precOmega: job.precOmega, tol: job.tol, maxit: job.maxit };
+    start(sj, (r) => {
+      q('.is-sprog').textContent = ''; scaling = r.scaling;
+      const names: Record<string, string> = { jacobi: 'Jacobi', gs: 'Gauss-Seidel', sor: 'SOR (optimal ω)', cg: 'CG', gmres: 'GMRES', bicgstab: 'BiCGSTAB' };
+      const series: Chart['series'] = [], rows: string[][] = [];
+      methods.forEach((m: any, i: number) => {
+        const pts = (r.scaling as any[]).filter((x) => x[m.id + 'ok']).map((x) => [Math.log(x.kappa), Math.log(Math.max(1, x[m.id]))]);
+        let slope = NaN; if (pts.length >= 3) { const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length; slope = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0); }
+        const nm = names[m.id] + (['cg', 'gmres', 'bicgstab'].includes(m.id) && job.prec !== 'none' ? ' + ' + job.prec : '');
+        series.push({ name: nm, x: (r.scaling as any[]).filter((x) => x[m.id + 'ok']).map((x) => x.kappa), y: (r.scaling as any[]).filter((x) => x[m.id + 'ok']).map((x) => Math.max(1, x[m.id])), mode: 'both', marker: 'circle', size: 3, color: OKABE_ITO[i % 8] });
+        rows.push([nm, ...(r.scaling as any[]).map((x) => (x[m.id + 'ok'] ? String(x[m.id]) : 'no')), Number.isFinite(slope) ? f(slope) : '—']);
+      });
+      const ch: Chart = { w: 720, h: 400, xLabel: 'condition number κ', yLabel: 'iterations', xLog: true, yLog: true, legend: 'below', series };
+      const W = Math.max(300, Math.min(760, Math.round(root.clientWidth - 34))); sFig = chartFigure({ ...ch, w: W, h: Math.round(W * 0.58) }, 'Iterations against condition number, log-log.');
+      q<HTMLCanvasElement>('.is-sfig').hidden = false; paint(q<HTMLCanvasElement>('.is-sfig'), sFig);
+      const t = q<HTMLTableElement>('.is-stab'); t.hidden = false; t.replaceChildren(); const h = t.insertRow(); ['Method', ...sizes.map((m) => `${m}×${m}`), 'slope s (iterations ∝ κ^s)'].forEach((x) => { const th = document.createElement('th'); th.textContent = x; h.append(th); }); rows.forEach((rw) => { const tr = t.insertRow(); rw.forEach((x) => { tr.insertCell().textContent = x; }); });
+      q('.is-snote').textContent = 'Grids 4 × 4 to 32 × 32 (κ from about 10 to 1500). A method needing iterations ∝ κ^s has slope s on the log-log plot; "no" means it did not reach the tolerance within the iteration limit.';
+    }, (p) => { q('.is-sprog').textContent = `${Math.round(p * 100)} %`; });
+  }
+  q('.is-mat').addEventListener('change', () => { ui(); run(); });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).closest('.is-file')) return; later(); });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).tagName === 'SELECT' && !(e.target as HTMLElement).classList.contains('is-mat')) later(); });
+  q('.is-file').addEventListener('change', async (e) => { const f0 = (e.target as HTMLInputElement).files?.[0]; if (!f0) return; q<HTMLTextAreaElement>('.is-text').value = await f0.text(); if (/\.mtx$/i.test(f0.name)) sel('.is-fmt').value = 'mm'; run(); });
+  q('.is-run').addEventListener('click', run);
+  q('.is-stop').addEventListener('click', () => { worker?.terminate(); worker = null; jobId++; q('.is-stop').hidden = true; q('.is-status').textContent = 'Stopped.'; });
+  q('.is-scale').addEventListener('click', () => { if (sel('.is-mat').value !== 'poisson2d') { showErr('The scaling study uses the 2D Poisson matrix: choose it above first.'); return; } scalingStudy(); });
+  q('.is-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(lastText); q('.is-status').textContent = 'Copied.'; } catch { q('.is-status').textContent = 'Copy was blocked by the browser.'; } });
+  q('.is-csv').addEventListener('click', () => save(new Blob([csv(lastCsv)], { type: 'text/csv' }), 'iterative-solvers-residuals.csv', 'text/csv'));
+  q('.is-svg').addEventListener('click', () => { if (!lastChart) return; const S = svgPainter(lastChart.w, lastChart.h); drawChart(S, { ...lastChart, bg: '#ffffff' }); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'iterative-solvers.svg', 'image/svg+xml'); });
+  document.addEventListener('fibub:theme', () => { if (lastFig) paint(q<HTMLCanvasElement>('.is-fig'), lastFig); if (sFig) paint(q<HTMLCanvasElement>('.is-sfig'), sFig); });
+  wireDownloads(q('.dl'), () => ({ title: 'Iterative solvers', subtitle: q('.is-big').textContent ?? '', file: 'iterative-solvers', sections: [{ title: 'Convergence', text: [q('.is-meaning').textContent ?? ''], facts: [...q('.is-facts').querySelectorAll('div')].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!] as [string, string]), table: { head: [...q('.is-tab').querySelectorAll('th')].map((x) => x.textContent ?? ''), rows: [...q('.is-tab').querySelectorAll('tr')].slice(1).map((tr) => [...tr.querySelectorAll('td')].map((x) => x.textContent ?? '')) }, figure: lastFig ?? undefined }, ...(sFig ? [{ title: 'Iterations against condition number', figure: sFig }] : [])] }));
+  void lastRuns; void scaling;
+  ui(); run();
+</script>

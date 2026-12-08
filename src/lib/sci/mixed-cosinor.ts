@@ -210,6 +210,47 @@ import { normCdf } from './distributions.ts';
 const normCdfSafe = normCdf;
 void normPpf;
 
+// ---------- summary input: one row per time point with a mean and its SEM (or SD and n) ----------
+// Weighted least squares of the cosinor on the means, weights 1 / SEM^2. A digitised figure gives exactly this kind of data.
+// 'scaled' multiplies the covariance by the weighted residual mean square (as R lm with weights): the SEMs only set the relative weights.
+// 'exact' trusts the SEMs as the true standard errors of the means: covariance (X'WX)^-1, chi-square based region and normal tests.
+export type SummaryRow = { t: number; mean: number; se: number };
+export type SummaryFit = {
+  m: number; df: number; basis: 'scaled' | 'exact'; mesor: number; mesorSe: number; mesorLo: number; mesorHi: number; beta: number; gamma: number; amp: number; ampSe: number; peak: number; acroDeg: number;
+  reg: Region; cov: Mat; stat: number; statDf: string; p: number; r2: number; chi2Resid: number; residP: number; sigma: number; fitted: number[]; resid: number[]; level: number; period: number; notes: string[];
+};
+export function readSummary(rows: string[][], c: { time: number; mean: number; spread: number; n: number }, spreadIs: 'sem' | 'sd', unit: Unit = 'hours', nConst = NaN): { rows: SummaryRow[]; dropped: number } {
+  const need = [c.time, c.mean, c.spread, ...(c.n >= 0 ? [c.n] : [])], keep = rows.filter((r) => need.every((j) => !isMissing(r[j] ?? ''))), out: SummaryRow[] = [];
+  for (const r of keep) {
+    const t = num(r[c.time]), mean = num(r[c.mean]), sp = num(r[c.spread]), n = c.n >= 0 ? num(r[c.n]) : nConst;
+    if (![t, mean, sp].every(Number.isFinite)) throw new Error('The time, mean and SEM (or SD) columns must be numbers.');
+    if (!(sp > 0)) throw new Error('Every SEM or SD must be above 0 (a zero cannot be turned into a weight). Check the spread column.');
+    if (spreadIs === 'sd' && !(n >= 1)) throw new Error('With SD you must also give n (a column, or one number for all time points) so the SEM can be worked out.');
+    out.push({ t: t * UNIT_H[unit], mean, se: spreadIs === 'sd' ? sp / Math.sqrt(n) : sp });
+  }
+  return { rows: out, dropped: rows.length - keep.length };
+}
+export function fitSummary(rows: SummaryRow[], period: number, o: { basis?: 'scaled' | 'exact'; level?: number } = {}): SummaryFit {
+  if (!(period > 0)) throw new Error('The period must be above 0.');
+  const m = rows.length, basis = o.basis ?? 'scaled', level = o.level ?? 0.95, notes: string[] = [];
+  if (m < 4) throw new Error(`Only ${m} time points. A cosinor has 3 parameters, so it needs at least 4 points (and a few more to say anything about the fit).`);
+  const X = design(rows.map((r) => r.t), period), w = rows.map((r) => 1 / (r.se * r.se)), sw = w.map(Math.sqrt);
+  let f: ReturnType<typeof lstsq>; try { f = lstsq(X.map((r, i) => r.map((v) => v * sw[i])), rows.map((r, i) => r.mean * sw[i])); } catch { throw new Error('The times do not allow a cosine fit (they fall on too few points of the cycle).'); }
+  const [M, b, g] = f.beta, df = m - 3, chi2Resid = f.resid.reduce((s, v) => s + v * v, 0), s2 = chi2Resid / df, scale = basis === 'scaled' ? s2 : 1;
+  const cov: Mat = f.XtXi.map((r) => r.map((v) => v * scale)), fitted = X.map((r) => r[0] * M + r[1] * b + r[2] * g), resid = rows.map((r, i) => r.mean - fitted[i]);
+  const c2: Mat = [[cov[1][1], cov[1][2]], [cov[2][1], cov[2][2]]], A = Math.hypot(b, g), u = A > 0 ? [b / A, g / A] : [1, 0], ampSe = Math.sqrt(u[0] * u[0] * c2[0][0] + 2 * u[0] * u[1] * c2[0][1] + u[1] * u[1] * c2[1][1]);
+  const r2c = basis === 'scaled' ? 2 * fInv(level, 2, df) : fInv(level, 2, 1e9) * 2, reg = region([b, g], c2, r2c, period), se = Math.sqrt(cov[0][0]);
+  const tc = basis === 'scaled' ? tInv(1 - (1 - level) / 2, df) : Math.abs(normPpf(1 - (1 - level) / 2));
+  const Ci = inv(c2), W = b * (Ci[0][0] * b + Ci[0][1] * g) + g * (Ci[1][0] * b + Ci[1][1] * g), peak = wrap((Math.atan2(g, b) / TWO_PI) * period, period);
+  const stat = basis === 'scaled' ? W / 2 : W, p = basis === 'scaled' ? fSf(stat, 2, df) : chi2Sf(W, 2);
+  const swSum = w.reduce((s, v) => s + v, 0), mw = rows.reduce((s, r, i) => s + w[i] * r.mean, 0) / swSum, tss = rows.reduce((s, r, i) => s + w[i] * (r.mean - mw) ** 2, 0);
+  if (basis === 'exact' && chi2Resid > 0) notes.push('');
+  const residP = chi2Sf(chi2Resid, df);
+  if (basis === 'exact' && residP < 0.05) notes.push('The cosine does not fit the means as closely as the reported SEMs say it should (the weighted residual chi-square is large). The intervals from the SEMs may be too narrow; "relative weights" is safer.');
+  if (basis === 'scaled' && residP > 0.95) notes.push('The means sit closer to the cosine than their SEMs would allow; the reported SEMs may be too large (or were smoothed).');
+  return { m, df, basis, mesor: M, mesorSe: se, mesorLo: M - tc * se, mesorHi: M + tc * se, beta: b, gamma: g, amp: A, ampSe, peak, acroDeg: -(360 * peak) / period, reg, cov, stat, statDf: basis === 'scaled' ? `2, ${df}` : '2', p, r2: tss > 0 ? 1 - chi2Resid / tss : NaN, chi2Resid, residP, sigma: Math.sqrt(s2), fitted, resid, level, period, notes: notes.filter(Boolean) };
+}
+
 // ---------- example ----------
 export const EXAMPLE = (() => {
   // Made-up body-temperature-like data: 12 subjects (two groups), 3 days, 6 readings a day at jittered times. Deterministic.
@@ -219,5 +260,12 @@ export const EXAMPLE = (() => {
     const grp = i <= 6 ? 'Day shift' : 'Night shift', M = 36.8 + 0.12 * nrm(), A = (grp === 'Day shift' ? 0.45 : 0.3) * (1 + 0.15 * nrm()), pk = (grp === 'Day shift' ? 17 : 21) + 1.2 * nrm();
     for (let d = 0; d < 3; d++) for (let j = 0; j < 6; j++) { const t = d * 24 + j * 4 + 2 * u(); rows.push(`S${i},${t.toFixed(1)},${(M + A * Math.cos((TWO_PI * (t - pk)) / 24) + 0.15 * nrm()).toFixed(2)},${grp}`); }
   }
+  return rows.join('\n');
+})();
+
+export const EXAMPLE_SUMMARY = (() => {
+  // Made-up summary of a hormone-like rhythm digitised from a figure: 8 time points, mean, SEM, n. Deterministic.
+  const rows = ['hour,mean,sem,n'], pk = 15, M = 52, A = 18; let s = 99; const u = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 8; i++) { const t = i * 3, se = 2.2 + 0.4 * u(); rows.push(`${t},${(M + A * Math.cos((TWO_PI * (t - pk)) / 24) + (u() - 0.5) * 2 * se).toFixed(1)},${se.toFixed(1)},10`); }
   return rows.join('\n');
 })();

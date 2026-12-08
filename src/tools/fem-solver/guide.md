@@ -12,7 +12,7 @@ order: 3340
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [pde-explorer, heat-conduction, electrostatics-solver, beam-calculator, stress-strain-analyser, ode-solver]
+related: [pde-explorer, heat-conduction, electrostatics-solver, beam-calculator, stress-strain-analyser, ode-solver, iterative-solvers]
 sources:
   - "Hughes, T. J. R. (2000), The Finite Element Method: Linear Static and Dynamic Finite Element Analysis, Dover."
   - "Ruppert, J. (1995), A Delaunay refinement algorithm for quality 2-dimensional mesh generation, Journal of Algorithms 18, 548."

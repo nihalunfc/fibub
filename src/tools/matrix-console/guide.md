@@ -12,7 +12,7 @@ order: 3334
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [matrix-calculator, eigen-visualiser, ode-solver, numerical-methods, optimisation-solver, symbolic-algebra]
+related: [matrix-calculator, eigen-visualiser, ode-solver, numerical-methods, optimisation-solver, symbolic-algebra, iterative-solvers]
 seoTitle: "Matrix console: free MATLAB and Octave online"
 sources:
   - "Language reference followed: the MATLAB and GNU Octave documentation for the commands listed in the console's help. This tool is not affiliated with MathWorks or the GNU Octave project and runs its own interpreter."

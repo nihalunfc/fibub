@@ -56,4 +56,25 @@ yes('lattice esd is reported and sensible', tb['si: a'].esd > 1e-6 && tb['si: a'
 yes('a pattern with too few points is refused in parsing', R.parsePattern('1 2\n3 4\n').p.x.length === 2);
 { let msg = ''; try { R.makePhase({ name: 'x', cell: { a: 500, b: 500, c: 500, alpha: 90, beta: 90, gamma: 90 }, ops: P.groupOps(P.groupById('P1')), sites: P.parseAtoms('Si 0 0 0') }, 100, LAM); } catch (e) { msg = e.message; } yes('a huge cell gives a message, not a freeze', msg.includes('too many reflections')); }
 yes('system inferred: hexagonal', R.inferSystem({ a: 4.7589, b: 4.7589, c: 12.99, alpha: 90, beta: 90, gamma: 120 }) === 'hexagonal');
+
+// 7. peak-table mode. References (rietveld-peaklist.ref.json): peak positions from pymatgen's XRDCalculator for corundum at a = 4.7660, c = 13.0300
+// (R-3c, Cu Ka1), shifted by a 0.03 deg zero and 0.01 deg noise; scipy least_squares on (a, c, zero) with sigma 0.02 gives the cell and esd = sqrt(diag(inv(J'J)) chi2red).
+{ const L = JSON.parse(fs.readFileSync(new URL('./rietveld-peaklist.ref.json', import.meta.url), 'utf8')), cor = phase('corundum');
+  const text = '2theta I\n' + L.peaks.map((p) => p.join(' ')).join('\n') + '\nsee note\n', pl = R.parsePeakList(text);
+  yes('peak list parser reads positions and intensities and skips text', pl.peaks.length === L.n && pl.skipped === 2 && pl.peaks[0].I > 0);
+  const f = R.refineCellToPeaks(cor, pl.peaks, { lambda: LAM, sigma: 0.02, fitZero: true }), by = Object.fromEntries(f.params.map((q) => [q.name, q]));
+  near('peak list: a vs scipy', by.a.value, L.sol[0], 1e-7); near('peak list: c vs scipy', by.c.value, L.sol[1], 1e-7); near('peak list: zero vs scipy', by['zero shift (°)'].value, L.sol[2], 1e-5);
+  near('peak list: esd(a) vs scipy', by.a.esd, L.esd[0], 1e-3); near('peak list: esd(c) vs scipy', by.c.esd, L.esd[1], 1e-3); near('peak list: esd(zero) vs scipy', by['zero shift (°)'].esd, L.esd[2], 1e-3); near('peak list: chi2 reduced vs scipy', f.chi2red, L.chi, 1e-4);
+  yes(`peak list: all ${L.n} peaks assigned, one row each, with hkl`, f.rows.length === L.n && f.unassigned.length === 0 && f.rows.every((r) => r.hkl.length === 3));
+  const r0 = f.rows[0]; yes('peak list: 012 (first line) found at 25.5 degrees', r0.hkl.join() === '1,0,2' || r0.hkl.join() === '0,1,2' || r0.hkl.map(Math.abs).sort().join() === '0,1,2');
+  yes('peak list: per-reflection residuals are small (max < 0.03 deg)', f.maxAbs2t < 0.03);
+  near('peak list: calculated relative intensity of the strongest observed line (116) is 100 %', f.rows.find((r) => r.Iobs === 100).Icalc, 100, 0.02);
+  const nz = R.refineCellToPeaks(cor, pl.peaks, { lambda: LAM, sigma: 0.02, fitZero: false }); near('peak list without zero: a vs scipy', nz.params[0].value, L.nozero.sol[0], 1e-7); near('peak list without zero: c vs scipy', nz.params[1].value, L.nozero.sol[1], 1e-7); near('peak list without zero: esd(c)', nz.params[1].esd, L.nozero.esd[1], 1e-3);
+  // d spacings in (no noise, no zero): the exact cell comes back
+  const dl = R.refineCellToPeaks(cor, L.dlist.map((q) => ({ x: q[0], I: q[1] })), { lambda: LAM, kind: 'd', sigma: 0.02 }); near('d-spacing list recovers a = 4.7660', dl.cell.a, 4.766, 2e-6); near('d-spacing list recovers c = 13.0300', dl.cell.c, 13.03, 2e-6);
+  // hkl given in the list
+  const g = R.refineCellToPeaks(cor, L.peaks.map((p, i) => ({ x: p[0], I: p[1], hkl: [L.hkl[i][0], L.hkl[i][1], L.hkl[i][3]] })), { lambda: LAM, sigma: 0.02, fitZero: true }); near('peak list with hkl given: a equals the assigned fit', g.cell.a, by.a.value, 1e-7); yes('given hkl are flagged', g.rows.every((r) => r.given));
+  // errors
+  let m1 = ''; try { R.refineCellToPeaks(cor, pl.peaks.slice(0, 2), { lambda: LAM, fitZero: true }); } catch (e) { m1 = e.message; } yes('too few peaks for the free parameters gives a message', m1.includes('more than 3 peaks'));
+  let m2 = ''; try { R.refineCellToPeaks(cor, [10, 11, 12, 13, 14, 15].map((x) => ({ x })), { lambda: LAM }); } catch (e) { m2 = e.message; } yes('peaks that match nothing give a message', m2.includes('match a reflection')); }
 process.exit(bad ? 1 : 0);

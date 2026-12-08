@@ -12,7 +12,7 @@ order: 20
 icon: curve
 works: offline
 updated: 2026-11-08
-related: [period-finder, exoplanet-mass-calculator, plot-maker, redshift-calculator, transit-planner]
+related: [period-finder, exoplanet-mass-calculator, plot-maker, redshift-calculator, transit-planner, binary-orbits]
 sources:
   - "Example data: simulated by fibub."
 flow:

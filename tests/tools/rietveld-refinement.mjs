@@ -17,5 +17,10 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.fill('.rv .rv-ph:nth-child(1) .cl[data-k=a]', '-5'); await wait(1500);
   check((await t('.rv-err2')).length > 5, 'rv: an impossible cell is explained');
   await page.click('.rv .rv-ex'); await page.waitForFunction(() => document.querySelector('.rv .rv-prog')?.textContent.startsWith('Done'), null, { timeout: 60000 });
+  await page.click('.rv .rv-pkex'); await wait(1500);
+  check((await t('.rv-pkverdict')).includes('a = 4.7659') && (await t('.rv-pkverdict')).includes('15 of 15 peaks'), 'rv: peak-table mode refines the example corundum list to a = 4.7659(3) with 15 of 15 peaks');
+  check((await page.locator('.rv .rv-pktab tbody tr').count()) === 15, 'rv: peak-table mode lists every reflection');
+  await page.fill('.rv .rv-pk', '10\n11'); await page.click('.rv .rv-pkgo'); await wait();
+  check((await t('.rv-pkerr')).length > 5, 'rv: a peak list that is too short or matches nothing is explained');
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.rv .rv-pcsv')]); const f = OUT + 'rv.csv'; await d.saveAs(f); const r = readFileSync(f, 'utf8').trim().split('\n'); check(r.length > 2000 && r[0].includes('two_theta_deg'), 'rv: pattern and fit CSV downloads'); }
 };

@@ -15,5 +15,13 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await t('.sss-err')).includes('exactly 1'), 'survival-sample-size: hazard ratio of 1 gives a friendly message');
   check(!/NaN/.test(await page.textContent('.sss')), 'survival-sample-size: no NaN on screen');
   await page.fill('.sss .sss-hr', '0.7'); await page.waitForTimeout(300);
+  check((await t('.sss-cmp')).includes('Rubinstein') && (await t('.sss-cmp')).includes('Lakatos') && (await t('.sss-cmp')).includes('Schoenfeld (used)'), 'survival-sample-size: the four formulas are shown side by side');
+  await page.selectOption('.sss .sss-find', 'n'); await page.waitForTimeout(200);
+  await page.selectOption('.sss .sss-method', 'lakatos'); await page.fill('.sss .sss-hrp', '0, 1\n6, 0.6'); await page.waitForTimeout(500);
+  { const big = await t('.sss-big'), ev = Number((big.match(/([\d,]+) events/) || [])[1]?.replace(/,/g, ''));
+    check(ev > 300 && ev < 450 && big.includes('patients') && (await t('.sss-cmphelp')).includes('Lakatos uses your pieces'), `survival-sample-size: Lakatos with a delayed effect needs many more events (${ev})`); }
+  await page.fill('.sss .sss-hrp', ''); await page.selectOption('.sss .sss-method', 'rubinstein'); await page.waitForTimeout(400);
+  check((await t('.sss-big')).includes('249 events') && !/NaN/.test(await page.textContent('.sss')), 'survival-sample-size: Rubinstein gives 249 events for the default study, no NaN');
+  await page.selectOption('.sss .sss-method', 'schoenfeld'); await page.waitForTimeout(300);
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.sss .sss-csv')]); const f = OUT + 'sss.csv'; await d.saveAs(f); check(readFileSync(f, 'utf8').includes('power curve'), 'survival-sample-size: CSV download'); }
 };
