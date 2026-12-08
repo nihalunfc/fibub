@@ -1,0 +1,298 @@
+---
+// #T2053 Space-filling curves: Hilbert, Moore, Peano, Z-order, Sierpinski and Gosper, with position <-> cell maps, locality and pictures unfolded along the curve.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sfc">
+  <div class="ax-card">
+    <label>Ready-made example <select class="sfc-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help sfc-exnote"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Curve <select class="sfc-kind" aria-label="Curve"></select></label>
+      <label>Order <span class="sfc-ordv"></span><input class="sfc-ord" type="range" min="1" max="7" value="4" aria-label="Order" style="width:100%" /></label>
+    </div>
+    <p class="ax-help sfc-blurb"></p>
+    <div class="ax-row" style="margin-top:6px">
+      <label class="ax-check"><input type="checkbox" class="sfc-col" checked /> Colour by position</label>
+      <label class="ax-check"><input type="checkbox" class="sfc-jmp" checked /> Mark jumps in red</label>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="sfc-cv" width="720" height="720" role="img" aria-label="The curve drawn on the square"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sfc-play">Play</button><button type="button" class="btn secondary small sfc-full">Show all</button><button type="button" class="btn secondary small sfc-png">Download PNG</button></div>
+    <label style="display:block;margin-top:8px">Drawn so far <input class="sfc-prog" type="range" min="0" max="1000" value="1000" aria-label="How much of the curve is drawn" style="width:100%" /></label>
+    <p class="ax-help">Tap the picture to read the position and cell under your finger.</p>
+    <p class="sfc-tap" aria-live="polite"></p>
+    <dl class="ax-facts" style="margin-top:10px">
+      <div><dt>Points</dt><dd class="sfc-fp">0</dd></div><div><dt>Steps</dt><dd class="sfc-fs">0</dd></div>
+      <div><dt>Path length</dt><dd class="sfc-fl">0<small>times the square's width</small></dd></div>
+      <div><dt>Longest step</dt><dd class="sfc-fm">0<small>times the shortest step</small></dd></div>
+      <div><dt>Jumps</dt><dd class="sfc-fj">0</dd></div>
+      <div><dt>Dimension</dt><dd class="sfc-fd">2<small>from this order and the one below</small></dd></div>
+    </dl>
+    <p class="sfc-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>From position to cell, and back</h2>
+    <p class="ax-help">The curve is a list: position 0, 1, 2 and so on. Type a position to find its cell, or a cell to find its position. Works for the grid curves (not Sierpinski or Gosper).</p>
+    <div class="ax-grid">
+      <label>Position d <input class="sfc-d" type="text" inputmode="numeric" value="0" /></label>
+      <label>Cell x <input class="sfc-x" type="text" inputmode="numeric" value="0" /></label>
+      <label>Cell y <input class="sfc-y" type="text" inputmode="numeric" value="0" /></label>
+    </div>
+    <p class="ax-err sfc-err" hidden></p>
+    <p class="sfc-map" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Does nearby in the list mean nearby on the square?</h2>
+    <p class="ax-help">Average straight-line distance (in cells) between positions k apart, and how many separate runs of positions a box of cells needs (fewer runs means fewer disk seeks or range queries). Row by row is excellent for a wide box and awful for a tall one; Hilbert does about the same either way. Grid sizes: 64 by 64, and 81 by 81 for Peano.</p>
+    <div class="ax-grid"><label>Box width (cells) <input class="sfc-box" type="text" inputmode="numeric" value="8" /></label><label>Box height (cells) <input class="sfc-boxh" type="text" inputmode="numeric" value="8" /></label></div>
+    <div class="ax-scroll"><table class="sfc-loc"></table></div>
+    <div class="ax-scroll"><table class="sfc-runs"></table></div>
+    <p class="ax-help sfc-holder"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Unfold a picture along the curve</h2>
+    <p class="ax-help">The picture is sampled on a 64 by 64 grid and listed in curve order. A smooth strip means neighbours in the list look alike. Your own picture stays on this device.</p>
+    <div class="ax-grid"><label>Picture <select class="sfc-pic" aria-label="Picture"></select></label><label>Or choose a file <input class="sfc-file" type="file" accept="image/*" /></label></div>
+    <canvas class="sfc-pcv" width="64" height="64" role="img" aria-label="The picture on a 64 by 64 grid"></canvas>
+    <div class="sfc-strips"></div>
+    <p class="sfc-rough" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Is every point visited once?</h2>
+    <p class="ax-help sfc-netto-h">A curve that fills the square and is continuous cannot visit every point just once (Netto, 1879). Pick a point where several cells meet and watch where in the list those cells are as the order grows.</p>
+    <label>Point <select class="sfc-pt" aria-label="Point"></select></label>
+    <div class="ax-scroll"><table class="sfc-net"></table></div>
+    <p class="sfc-netout" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .sfc-cv { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
+  .sfc-pcv { display: block; width: 100%; max-width: 192px; aspect-ratio: 1; margin: 10px 0; height: auto; image-rendering: pixelated; border: 1px solid var(--line); }
+  .sfc-strips canvas { display: block; width: 100%; height: 26px; border: 1px solid var(--line); margin: 2px 0 8px; }
+  .sfc-strips p { margin: 6px 0 0; font-size: 14px; }
+  .sfc-tap, .sfc-why, .sfc-map, .sfc-rough, .sfc-netout { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .sfc-tap:empty, .sfc-why:empty, .sfc-map:empty, .sfc-rough:empty, .sfc-netout:empty { display: none; }
+  .sfc-loc td, .sfc-loc th, .sfc-runs td, .sfc-runs th, .sfc-net td, .sfc-net th { text-align: right; padding: 4px 8px; white-space: nowrap; }
+  .sfc-loc td:first-child, .sfc-loc th:first-child, .sfc-runs td:first-child, .sfc-runs th:first-child { text-align: left; }
+  .sfc-net td { white-space: normal; text-align: left; }
+  .sfc-ordv { font-weight: 700; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/space-filling-curves';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.sfc') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const cv = q<HTMLCanvasElement>('.sfc-cv'), kindSel = q<HTMLSelectElement>('.sfc-kind'), ordIn = q<HTMLInputElement>('.sfc-ord'), prog = q<HTMLInputElement>('.sfc-prog');
+  const col = q<HTMLInputElement>('.sfc-col'), jmp = q<HTMLInputElement>('.sfc-jmp');
+  const dIn = q<HTMLInputElement>('.sfc-d'), xIn = q<HTMLInputElement>('.sfc-x'), yIn = q<HTMLInputElement>('.sfc-y');
+  const fmt = (n: number) => n.toLocaleString('en');
+  const sig = (v: number) => (Number.isFinite(v) ? (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) : '-');
+  let kind: S.Kind = 'hilbert', order = 4, path: S.Path = S.curvePath('hilbert', 4), stats: S.Stats, p = 1, timer = 0, mark: number | null = null, picData: Float64Array | null = null, picRgb: S.Rgb[] = [];
+  const PICSIDE = 64;
+
+  S.KIND_IDS.forEach((k) => kindSel.add(new Option(S.KINDS[k].name, k)));
+  const closed = () => S.KINDS[kind].closed;
+
+  function rebuild() {
+    stopPlay();
+    const inf = S.KINDS[kind]; order = Math.max(inf.min, Math.min(inf.max, order));
+    ordIn.min = String(inf.min); ordIn.max = String(inf.max); ordIn.value = String(order);
+    q('.sfc-ordv').textContent = `${order} (${inf.lattice ? `${fmt(S.sideOf(kind, order))} by ${fmt(S.sideOf(kind, order))} cells` : `${fmt(S.curvePath(kind, order).n)} points`})`;
+    q('.sfc-blurb').textContent = inf.blurb;
+    path = S.curvePath(kind, order); stats = S.pathStats(path, closed()); mark = null;
+    facts(); draw(); mapFields(); netto(); q('.sfc-tap').textContent = '';
+  }
+  function facts() {
+    const inf = S.KINDS[kind], w = (Math.max(path.box[2] - path.box[0], path.box[3] - path.box[1]) || 1) + (inf.lattice ? stats.step : 0);
+    q('.sfc-fp').textContent = fmt(stats.points); q('.sfc-fs').textContent = fmt(stats.steps);
+    q(".sfc-fl").innerHTML = `${(stats.length / w).toFixed(stats.length / w < 100 ? 2 : 0)}<small>times the square's width</small>`;
+    q('.sfc-fm').innerHTML = `${sig(stats.maxStep / stats.step)}<small>times the shortest step</small>`;
+    q('.sfc-fj').textContent = fmt(stats.jumps);
+    const dm = S.dimension(kind, order); q('.sfc-fd').innerHTML = `${Number.isFinite(dm) ? dm.toFixed(2) : '2'}<small>${Number.isFinite(dm) ? 'from this order and the one below' : 'in the limit; raise the order to estimate'}</small>`;
+    const why = q('.sfc-why');
+    if (!inf.continuous) why.textContent = kind === 'morton' ? `The Z-order path has ${fmt(stats.jumps)} jumps (red): after each 2 by 2 block it leaps to the next block, and the biggest leap crosses the whole square. In the limit it is not a continuous curve at all.` : `Row by row has ${fmt(stats.jumps)} jumps (red): at the end of every row it flies back to the start of the next. Neighbours in a column are a whole row apart in the list.`;
+    else why.textContent = `Each step is one cell (no jumps). The path grows ${kind === 'gosper' ? 'about 2.6' : 'about 2'} times longer with every order while the cells shrink, so the limit curve has infinite length yet fills an area: dimension 2.`;
+  }
+  // ---------- drawing ----------
+  function render(ctx: CanvasRenderingContext2D, W: number, pal: Palette, upto: number, withMark: boolean) {
+    const m = 0.04 * W, size = W - 2 * m, bw = path.box[2] - path.box[0], bh = path.box[3] - path.box[1], sc = size / (Math.max(bw, bh) || 1);
+    const ox = m + (size - bw * sc) / 2, oy = m + (size - bh * sc) / 2;
+    const X = (v: number) => ox + (v - path.box[0]) * sc, Y = (v: number) => oy + (bh - (v - path.box[1])) * sc;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    const inf = S.KINDS[kind], k = W / 360;
+    if (inf.lattice) {
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; const side = path.side; const cell = sc / side; ctx.strokeRect(X(0), oy, side * cell, side * cell);
+      if (side <= 32) for (let i = 1; i < side; i++) { ctx.beginPath(); ctx.moveTo(ox + i * cell, oy); ctx.lineTo(ox + i * cell, oy + side * cell); ctx.moveTo(ox, oy + i * cell); ctx.lineTo(ox + side * cell, oy + i * cell); ctx.stroke(); }
+    }
+    const n = path.n, last = Math.max(0, Math.min(n - 1, Math.round(upto * (n - 1)))), lw = (n > 6000 ? 0.7 : n > 1500 ? 1.1 : n > 300 ? 1.6 : 2.4) * k;
+    const total = n - 1 + (closed() ? 1 : 0), segs = last + (closed() && upto >= 1 ? 1 : 0);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = lw;
+    const dark = pal.bg !== '#ffffff'; const bands = Math.min(96, Math.max(1, segs));
+    const jumpLen = 1.5 * stats.step, wide = Math.max(bw, bh) || 1;
+    for (let b = 0; b < bands; b++) {
+      const s0 = Math.floor((b * segs) / bands), s1 = Math.floor(((b + 1) * segs) / bands); if (s1 <= s0) continue;
+      const c = col.checked ? S.viridis((dark ? 0.28 : 0) + (dark ? 0.72 : 0.92) * ((s0 + s1) / 2 / total)) : [0, 0, 0];
+      ctx.strokeStyle = col.checked ? `rgb(${c[0]},${c[1]},${c[2]})` : pal.ink; ctx.beginPath();
+      for (let i = s0; i < s1; i++) { const j = (i + 1) % n; if (jmp.checked && Math.hypot(path.x[j] - path.x[i], path.y[j] - path.y[i]) > jumpLen) continue; ctx.moveTo(X(path.x[i]), Y(path.y[i])); ctx.lineTo(X(path.x[j]), Y(path.y[j])); }
+      ctx.stroke();
+    }
+    if (jmp.checked && !S.KINDS[kind].continuous) {
+      ctx.strokeStyle = pal.bad; ctx.lineWidth = Math.max(0.8, lw * 0.7); ctx.globalAlpha = 0.55; ctx.beginPath();
+      for (let i = 0; i < segs; i++) { const j = (i + 1) % n; if (Math.hypot(path.x[j] - path.x[i], path.y[j] - path.y[i]) > jumpLen) { ctx.moveTo(X(path.x[i]), Y(path.y[i])); ctx.lineTo(X(path.x[j]), Y(path.y[j])); } }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    void wide;
+    if (upto < 1) { ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(X(path.x[last]), Y(path.y[last]), 4 * k, 0, 7); ctx.fill(); }
+    ctx.fillStyle = pal.good; ctx.beginPath(); ctx.arc(X(path.x[0]), Y(path.y[0]), 3.4 * k, 0, 7); ctx.fill();
+    if (withMark && mark !== null && mark < n) { ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2.4 * k; ctx.beginPath(); ctx.arc(X(path.x[mark]), Y(path.y[mark]), 7 * k, 0, 7); ctx.stroke(); }
+    return { X, Y, sc, ox, oy };
+  }
+  let geo: { X: (v: number) => number; Y: (v: number) => number; sc: number; ox: number; oy: number } | null = null;
+  function draw() { geo = render(cv.getContext('2d')!, 720, pagePalette(), p, true); }
+  function stopPlay() { if (timer) cancelAnimationFrame(timer); timer = 0; q('.sfc-play').textContent = 'Play'; }
+  function play() {
+    if (timer) { stopPlay(); return; } if (p >= 1) p = 0; q('.sfc-play').textContent = 'Pause'; let t0 = performance.now(), p0 = p;
+    const step = (t: number) => { p = Math.min(1, p0 + (t - t0) / 5000); prog.value = String(Math.round(p * 1000)); draw(); if (p >= 1) { stopPlay(); } else timer = requestAnimationFrame(step); };
+    timer = requestAnimationFrame(step);
+  }
+  q('.sfc-play').addEventListener('click', play);
+  q('.sfc-full').addEventListener('click', () => { stopPlay(); p = 1; prog.value = '1000'; draw(); });
+  prog.addEventListener('input', () => { stopPlay(); p = +prog.value / 1000; draw(); });
+  kindSel.addEventListener('change', () => { kind = kindSel.value as S.Kind; rebuild(); });
+  ordIn.addEventListener('input', () => { order = +ordIn.value; rebuild(); });
+  col.addEventListener('change', draw); jmp.addEventListener('change', draw);
+  // tap: read the cell
+  cv.addEventListener('click', (e) => {
+    if (!geo) return; const b = cv.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * 720, py = ((e.clientY - b.top) / b.height) * 720, out = q('.sfc-tap');
+    if (S.KINDS[kind].lattice) {
+      const side = path.side, cell = geo.sc / side, cx = Math.floor((px - geo.ox) / cell), cy = side - 1 - Math.floor((py - geo.oy) / cell);
+      if (cx < 0 || cy < 0 || cx >= side || cy >= side) { out.textContent = 'Tap inside the square.'; return; }
+      const d = S.xy2d(kind, order, cx, cy); mark = d; xIn.value = String(cx); yIn.value = String(cy); dIn.value = String(d); mapFields('d');
+      out.textContent = `Cell (${cx}, ${cy}) is position ${fmt(d)} of ${fmt(path.n)}, a fraction ${((d + 0.5) / path.n).toFixed(5)} of the way along.`;
+    } else {
+      let best = 0, bd = Infinity; for (let i = 0; i < path.n; i++) { const dd = Math.hypot(geo.X(path.x[i]) - px, geo.Y(path.y[i]) - py); if (dd < bd) { bd = dd; best = i; } }
+      mark = best; out.textContent = `The nearest point is number ${fmt(best)} of ${fmt(path.n)}, a fraction ${(best / (path.n - 1)).toFixed(5)} of the way along.`;
+    }
+    draw();
+  });
+  // ---------- 1D <-> 2D ----------
+  function parseInt0(v: string) { const t = v.trim().replace(/,/g, ''); if (!/^\d+$/.test(t)) return NaN; return Number(t); }
+  function mapFields(from: 'd' | 'xy' | '' = '') {
+    const err = q('.sfc-err'), out = q('.sfc-map'); err.hidden = true;
+    if (!S.KINDS[kind].lattice) { out.textContent = 'This curve is not built on a grid. Pick Hilbert, Moore, Peano, Z-order or Row by row.'; return; }
+    const side = path.side, N = side * side;
+    if (from === 'xy') {
+      const x = parseInt0(xIn.value), y = parseInt0(yIn.value);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x >= side || y >= side) { err.textContent = `Cell x and y must be whole numbers from 0 to ${side - 1}.`; err.hidden = false; return; }
+      dIn.value = String(S.xy2d(kind, order, x, y));
+    } else if (from === 'd' || from === '') {
+      let d = parseInt0(dIn.value); if (from === '' && !(d < N)) { d = 0; dIn.value = '0'; }
+      if (!Number.isFinite(d) || d >= N) { err.textContent = `Position must be a whole number from 0 to ${fmt(N - 1)}.`; err.hidden = false; return; }
+      const [x, y] = S.d2xy(kind, order, d); xIn.value = String(x); yIn.value = String(y);
+    }
+    const d = parseInt0(dIn.value), x = parseInt0(xIn.value), y = parseInt0(yIn.value);
+    mark = d; const t = (d + 0.5) / N;
+    const bits = kind === 'hilbert' || kind === 'morton' ? ` In binary x = ${x.toString(2).padStart(order, '0')}, y = ${y.toString(2).padStart(order, '0')}, position = ${d.toString(2).padStart(2 * order, '0')}.` : '';
+    out.textContent = `Position ${fmt(d)} is cell (${x}, ${y}); a fraction ${t.toFixed(6)} of the way along.${bits}`; draw();
+  }
+  dIn.addEventListener('input', () => mapFields('d')); xIn.addEventListener('input', () => mapFields('xy')); yIn.addEventListener('input', () => mapFields('xy'));
+  // ---------- locality ----------
+  const LOC: { k: S.Kind; o: number }[] = [{ k: 'hilbert', o: 6 }, { k: 'moore', o: 6 }, { k: 'peano', o: 4 }, { k: 'morton', o: 6 }, { k: 'rows', o: 6 }];
+  const grids = new Map<string, Int32Array>();
+  function locality() {
+    const loc = q('.sfc-loc'), runs = q('.sfc-runs'), ks = [1, 4, 16, 64, 256];
+    loc.innerHTML = `<tr><th>Positions k apart</th>${LOC.map((l) => `<th>${S.KINDS[l.k].name.split(' ')[0]}</th>`).join('')}</tr>` + ks.map((k) => `<tr><td>k = ${k}</td>${LOC.map((l) => `<td>${sig(S.meanDistance(l.k, l.o, k))}</td>`).join('')}</tr>`).join('');
+    const rd = (sel: string) => { const el = q<HTMLInputElement>(sel), v = parseInt0(el.value), r = Number.isFinite(v) ? Math.max(1, Math.min(60, v)) : 8; el.value = String(r); return r; };
+    const bw = rd('.sfc-box'), bh = rd('.sfc-boxh');
+    const run = (w: number, h: number) => LOC.map((l) => { const key = l.k + l.o; if (!grids.has(key)) grids.set(key, S.gridIndex(l.k, l.o)); return S.meanRuns(grids.get(key)!, S.sideOf(l.k, l.o), w, h); });
+    const A = run(bw, bh), B = run(bh, bw);
+    runs.innerHTML = `<tr><th>Mean runs</th>${LOC.map((l) => `<th>${S.KINDS[l.k].name.split(' ')[0]}</th>`).join('')}</tr><tr><td>${bw} wide, ${bh} tall</td>${A.map((c) => `<td>${sig(c.mean)}</td>`).join('')}</tr><tr><td>${bh} wide, ${bw} tall</td>${B.map((c) => `<td>${sig(c.mean)}</td>`).join('')}</tr>`;
+    const h = [1, 4, 16, 64, 256].map((k) => S.meanDistance('hilbert', 6, k)), r = h.map((d, i) => d / Math.sqrt(ks[i])), r2 = h.map((d, i) => d / ks[i]);
+    q('.sfc-holder').textContent = `Hilbert: distance divided by the square root of k stays near ${sig(Math.min(...r))} to ${sig(Math.max(...r))} (the curve is continuous, with Hölder exponent 1/2), but distance divided by k runs from ${sig(r2[0])} down to ${sig(r2[4])}; as the cells shrink it grows without limit, so the limit curve has no tangent anywhere. Peano has no jumps either but needs a longer list to cover the same square.`;
+  }
+  q('.sfc-box').addEventListener('change', locality); q('.sfc-boxh').addEventListener('change', locality);
+  // ---------- pictures ----------
+  const picSel = q<HTMLSelectElement>('.sfc-pic'); Object.entries(S.PICTURES).forEach(([id, v]) => picSel.add(new Option(v.name, id)));
+  let picAt: (x: number, y: number) => S.Rgb = S.PICTURES.gradient.at;
+  function strips() {
+    const pc = q<HTMLCanvasElement>('.sfc-pcv'), px = pc.getContext('2d')!, img = px.createImageData(PICSIDE, PICSIDE);
+    for (let y = 0; y < PICSIDE; y++) for (let x = 0; x < PICSIDE; x++) { const c = picAt((x + 0.5) / PICSIDE, (y + 0.5) / PICSIDE), i = ((PICSIDE - 1 - y) * PICSIDE + x) * 4; img.data.set([c[0], c[1], c[2], 255], i); }
+    px.putImageData(img, 0, 0);
+    const box = q('.sfc-strips'); box.innerHTML = ''; const res: string[] = [];
+    for (const [k, label] of [['hilbert', 'Hilbert'], ['morton', 'Z-order'], ['rows', 'Row by row']] as [S.Kind, string][]) {
+      const n = PICSIDE * PICSIDE, c = document.createElement('canvas'); c.width = n; c.height = 1; const x = c.getContext('2d')!, im = x.createImageData(n, 1), L = new Float64Array(n);
+      for (let d = 0; d < n; d++) { const [a, b] = S.d2xy(k, 6, d), rgb = picAt((a + 0.5) / PICSIDE, (b + 0.5) / PICSIDE); im.data.set([rgb[0], rgb[1], rgb[2], 255], d * 4); L[d] = S.luma(rgb); }
+      x.putImageData(im, 0, 0); c.setAttribute('role', 'img'); c.setAttribute('aria-label', `The picture listed in ${label} order`);
+      const cap = document.createElement('p'); cap.textContent = `${label}: roughness ${S.roughness(L).toFixed(3)}`; box.append(cap, c); res.push(`${label} ${S.roughness(L).toFixed(3)}`);
+    }
+    q('.sfc-rough').textContent = `Average brightness change from one entry to the next (0 to 1, smaller is smoother): ${res.join(', ')}.`;
+  }
+  picSel.addEventListener('change', () => { picAt = S.PICTURES[picSel.value].at; strips(); });
+  q<HTMLInputElement>('.sfc-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f), c = document.createElement('canvas'); c.width = c.height = PICSIDE; const x = c.getContext('2d', { willReadFrequently: true })!;
+      x.drawImage(bmp, 0, 0, PICSIDE, PICSIDE); const d = x.getImageData(0, 0, PICSIDE, PICSIDE).data;
+      picAt = (u, v) => { const i = (Math.min(PICSIDE - 1, Math.floor((1 - v) * PICSIDE)) * PICSIDE + Math.min(PICSIDE - 1, Math.floor(u * PICSIDE))) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+      strips();
+    } catch { q('.sfc-rough').textContent = 'That file could not be read as a picture. Try a PNG or JPEG.'; }
+  });
+  // ---------- visited more than once ----------
+  const ptSel = q<HTMLSelectElement>('.sfc-pt');
+  const PTS2 = [[0.5, 0.5, 'centre (1/2, 1/2)'], [0.25, 0.5, '(1/4, 1/2)'], [0.5, 0.75, '(1/2, 3/4)']], PTS3 = [[1 / 3, 1 / 3, '(1/3, 1/3)'], [2 / 3, 1 / 3, '(2/3, 1/3)'], [1 / 3, 2 / 3, '(1/3, 2/3)']];
+  function netto() {
+    const t = q('.sfc-net'), out = q('.sfc-netout'), inf = S.KINDS[kind];
+    if (!inf.lattice) { t.innerHTML = ''; out.textContent = 'Pick a grid curve (Hilbert, Moore, Peano, Z-order or Row by row) to see this.'; ptSel.innerHTML = ''; return; }
+    const list = inf.base === 3 ? PTS3 : PTS2, keep = ptSel.selectedIndex >= 0 && ptSel.options.length === 3 ? ptSel.selectedIndex : 0;
+    if (ptSel.options.length !== 3 || ptSel.dataset.b !== String(inf.base)) { ptSel.innerHTML = ''; list.forEach(([, , n], i) => ptSel.add(new Option(n as string, String(i)))); ptSel.dataset.b = String(inf.base); ptSel.selectedIndex = Math.min(keep, 2); }
+    const [px, py] = list[ptSel.selectedIndex] as number[], top = inf.base === 3 ? 6 : 9; let last: number[][] = [];
+    const rows: string[] = [];
+    for (let o = 1; o <= top; o++) { const N = S.cellsOf(kind, o), d = S.touching(kind, o, px, py), g = S.passes(d); last = g; rows.push(`<tr><td>${o}</td><td>${d.length}</td><td>${g.length}</td><td>${g.map((a) => (a[0] / N).toFixed(4)).join(', ')}</td></tr>`); }
+    t.innerHTML = `<tr><th>Order</th><th>Cells meeting</th><th>Passes</th><th>Where (fraction of the way along)</th></tr>${rows.join('')}`;
+    const N = S.cellsOf(kind, top);
+    out.textContent = last.length > 1 ? `At order ${top} this point is touched by cells at ${last.length} separate places in the list (about ${last.map((a) => (a[0] / N).toFixed(3)).join(', ')} of the way along). Those places stay apart as the order grows, so in the limit the curve passes through this point ${last.length} times.` : `Here the touching cells all sit together in the list, so this point is passed once. Try another point.`;
+  }
+  ptSel.addEventListener('change', netto);
+  // ---------- download ----------
+  q('.sfc-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 980; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 980);
+    const t = document.createElement('canvas'); t.width = t.height = 900; render(t.getContext('2d')!, 900, LIGHT, 1, false); x.drawImage(t, 0, 80);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 26px system-ui, sans-serif'; x.fillText(`${S.KINDS[kind].name} curve, order ${order}`, 16, 38);
+    x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText(`${fmt(path.n)} points, ${fmt(stats.jumps)} jumps`, 16, 66); x.fillText('fibub.com', 790, 66);
+    c.toBlob((b) => { if (b) save(b, `${kind}-curve-order-${order}.png`, 'image/png'); });
+  });
+  // ---------- examples ----------
+  const go = (k: S.Kind, o: number, opts: { play?: boolean; pic?: string; d?: string } = {}) => () => {
+    kind = k; order = o; kindSel.value = k; p = 1; prog.value = '1000'; rebuild();
+    if (opts.d) { dIn.value = opts.d; mapFields('d'); }
+    if (opts.pic) { picSel.value = opts.pic; picAt = S.PICTURES[opts.pic].at; strips(); }
+    if (opts.play) { p = 0; prog.value = '0'; draw(); play(); }
+  };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Hilbert curve, order 4', note: 'Press Play to watch it grow. Every step moves to a neighbouring cell, and every quarter of the square is finished before the next begins.', go: go('hilbert', 4, { play: true }) },
+    { name: 'Peano curve, order 3', note: 'Peano (1890) was the first. It cuts the square into nine, snaking through them, and again inside each one.', go: go('peano', 3) },
+    { name: 'Moore curve: a closed loop', note: 'Four Hilbert curves rotated to meet end to end: the last cell is next to the first, so you can run it round and round.', go: go('moore', 4) },
+    { name: 'Sierpinski curve, order 8', note: 'Not on a grid: each triangle is cut at its right angle into two triangles. The loop is closed, and the points are corners of ever smaller triangles.', go: go('sierpinski', 8) },
+    { name: 'Gosper curve (flowsnake), order 3', note: 'Seven steps in a hexagonal pattern. The curve fills a ragged island; the dimension of its edge is 2 ln 3 / ln 7, about 1.13.', go: go('gosper', 3) },
+    { name: 'Hilbert order 7: 16,384 cells on one path', note: 'Drag the "drawn so far" slider. The path length is about 128 times the width of the square: it doubles with every order.', go: go('hilbert', 7) },
+    { name: 'Position to cell on the Hilbert curve', note: 'Position 100 of the order-4 curve. In the second card you can type any position or cell and go either way.', go: go('hilbert', 4, { d: '100' }) },
+    { name: 'Unfold a gradient: Hilbert against rows', note: 'Scroll to the last cards: along the Hilbert curve a smooth picture stays smooth. Row by row is smooth along a row, then jumps back at each new row.', go: go('hilbert', 5, { pic: 'gradient' }) },
+    { name: 'Broken: Z-order jumps across the square', note: 'The red lines are jumps. After each block of four cells the Z leaps away, and the biggest leap crosses the whole square. Nearby cells can be far apart in the list, and the limit is not a continuous curve.', go: go('morton', 4) },
+    { name: 'Broken: rows jump back at every line end', note: 'Row by row has a long jump after every row, so cells above each other are a whole row apart in the list.', go: go('rows', 4) },
+    { name: 'Broken: a filling curve visits some points many times', note: 'Netto (1879): no continuous curve can fill the square and visit every point just once. Look at the last card: the centre is reached at three separate places in the list.', go: go('hilbert', 5) },
+  ];
+  const sel = q<HTMLSelectElement>('.sfc-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.sfc-exnote').textContent = e.note; e.go(); });
+  q('.sfc-exnote').textContent = EX[0].note; rebuild(); locality(); strips();
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__sfc = { get kind() { return kind; }, get order() { return order; }, get path() { return path; }, get stats() { return stats; } };
+</script>
