@@ -12,7 +12,7 @@ order: 2019
 icon: pencil
 works: offline
 updated: 2026-11-16
-related: [wallpaper-calculator, drywall-calculator, tile-calculator, ac-size-calculator, flooring-calculator]
+related: [wallpaper-calculator, drywall-calculator, tile-calculator, ac-size-calculator, flooring-calculator, trim-calculator]
 sources:
   - "Area and coverage arithmetic: fibub's own working. Default coverage (10 m² per litre, 400 sq ft per US gallon) and door and window sizes are typical figures, not a standard; check the tin."
 flow:

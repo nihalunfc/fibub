@@ -1,0 +1,98 @@
+---
+// #T1721 Tear-off flyer maker
+import { PRESETS, DEFAULTS } from '../../lib/everyday/tear-off-flyer-maker';
+const presets = Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label }));
+---
+<div class="tool-ui tof">
+  <section class="panel">
+    <div class="tof-grid">
+      <label>Start from <select data-k="preset">{presets.map((p) => <option value={p.id} selected={p.id === 'pet'}>{p.label}</option>)}</select></label>
+      <label>Paper <select data-k="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+      <label>Tabs <input data-k="tabs" type="number" inputmode="numeric" min="1" max="20" value={DEFAULTS.tabs} /></label>
+      <label>Tab height (mm) <input data-k="tabH" type="number" inputmode="decimal" min="30" max="90" value={DEFAULTS.tabH} /></label>
+    </div>
+    <label class="tof-w">Big headline <input data-k="headline" maxlength="60" value={DEFAULTS.headline} /></label>
+    <label class="tof-w">Line under it <input data-k="sub" maxlength="120" value={DEFAULTS.sub} /></label>
+    <label class="tof-w">Details (a few sentences) <textarea data-k="body" rows="3" maxlength="600">{DEFAULTS.body}</textarea></label>
+    <label class="tof-w">Key facts, one per line (shown in bold) <textarea data-k="details" rows="2" maxlength="200">{DEFAULTS.details}</textarea></label>
+    <label class="tof-w">How to reach you (big line) <input data-k="contact" maxlength="80" value={DEFAULTS.contact} /></label>
+    <label class="tof-w">Text on each tab (one or two lines, such as a name and a phone number) <textarea data-k="tabText" rows="2" maxlength="80">{DEFAULTS.tabText}</textarea></label>
+    <label class="tof-w">Picture (optional) <input class="tof-photo" type="file" accept="image/*" /></label>
+    <button type="button" class="btn secondary tof-nophoto" hidden>Remove picture</button>
+  </section>
+  <section class="tof-res" aria-live="polite">
+    <p class="tof-msg" hidden></p>
+    <p class="tof-line"></p>
+    <div class="tof-preview"></div>
+    <div class="tof-actions"><button type="button" class="btn tof-pdf">Download PDF</button> <button type="button" class="btn secondary tof-print">Print</button></div>
+    <p class="tof-warn" hidden></p>
+    <p class="tof-fine">Print at 100% (Actual size) and cut along the dashed lines with scissors. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .tof { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .tof > *, .tof-res > * { min-width: 0; }
+  .tof .panel { padding: 16px; display: grid; gap: 12px; }
+  .tof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .tof label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tof input:not([type=file]), .tof select, .tof textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-height: 44px; }
+  .tof-res { display: grid; gap: 12px; }
+  .tof-msg, .tof-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .tof-line, .tof-fine { margin: 0; font-size: 14px; color: var(--muted); }
+  .tof-preview { border: 1px solid var(--line); background: #fff; max-width: 420px; width: 100%; justify-self: center; }
+  .tof-preview svg { display: block; width: 100%; height: auto; }
+  .tof-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tof .btn { min-height: 44px; }
+  @media print { .tof .panel, .tof-actions, .tof-fine, .tof-line, .tof-msg, .tof-warn { display: none !important; } .tof-preview { border: none; max-width: none; } }
+</style>
+
+<script>
+  import { PRESETS, flyer, flyerPdf, pdfMeasure, toSvg, type Opts, type PaperId } from '../../lib/everyday/tear-off-flyer-maker';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.tof')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  let photo: { bytes: Uint8Array; w: number; h: number } | null = null, photoUrl = '';
+  let measure: Awaited<ReturnType<typeof pdfMeasure>> | null = null;
+  const opts = (): Opts => ({ paper: f('paper').value as PaperId, headline: f('headline').value, sub: f('sub').value, body: f('body').value, details: f('details').value, contact: f('contact').value, tabs: Math.floor(+f('tabs').value), tabH: +f('tabH').value, tabText: f('tabText').value, photo });
+  // Draw at once with an estimate of letter widths, then again with the real font metrics when pdf-lib has loaded.
+  const approx = { measure: (t: string, size: number, bold: boolean) => t.length * size * (bold ? 0.56 : 0.5) * 25.4 / 72, safe: (t: string) => t };
+  function run() {
+    q('.tof-nophoto').hidden = !photo;
+    const o = opts(), msg = q('.tof-msg'), pv = q('.tof-preview'), mm = measure ?? approx;
+    const fl = flyer({ ...o, headline: mm.safe(o.headline), sub: mm.safe(o.sub), body: mm.safe(o.body), details: mm.safe(o.details), contact: mm.safe(o.contact), tabText: mm.safe(o.tabText) }, mm.measure);
+    msg.hidden = true; msg.textContent = '';
+    if (fl.error) { msg.textContent = fl.error; msg.hidden = false; pv.innerHTML = ''; q('.tof-line').textContent = ''; return; }
+    pv.innerHTML = toSvg(fl, photoUrl);
+    q('.tof-line').textContent = `One page with ${o.tabs} tear-off ${o.tabs === 1 ? 'tab' : 'tabs'}, each ${fl.tabW.toFixed(1)} mm wide.`;
+    if (fl.overflow) { msg.textContent = 'The text is too long to fit on the page. Shorten the details or use a shorter tab text.'; msg.hidden = false; }
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  f('preset').addEventListener('change', () => {
+    const p = PRESETS[f('preset').value]; if (!p) return;
+    (['headline', 'sub', 'body', 'details', 'contact', 'tabText'] as const).forEach((k) => (f(k).value = (p[k] as string) ?? ''));
+    run();
+  });
+  q('.tof-photo').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement, file = i.files?.[0]; i.value = ''; if (!file) return;
+    try {
+      const b = await createImageBitmap(file), c = document.createElement('canvas'), s = Math.min(1, 1200 / Math.max(b.width, b.height));
+      c.width = Math.max(1, Math.round(b.width * s)); c.height = Math.max(1, Math.round(b.height * s));
+      const ctx = c.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(b, 0, 0, c.width, c.height);
+      const blob = await new Promise<Blob>((r) => c.toBlob((x) => r(x!), 'image/png'));
+      photo = { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height }; photoUrl = c.toDataURL('image/jpeg', 0.8); run();
+    } catch { const m = q('.tof-msg'); m.hidden = false; m.textContent = 'That file could not be read as a picture.'; }
+  });
+  q('.tof-nophoto').addEventListener('click', () => { photo = null; photoUrl = ''; run(); });
+  q('.tof-pdf').addEventListener('click', async () => {
+    try {
+      const { bytes, lost } = await flyerPdf(opts(), photo?.bytes);
+      const w = q('.tof-warn'); w.hidden = !lost.length; w.textContent = lost.length ? `These characters can't be shown in the PDF and were left out: ${lost.slice(0, 12).join(' ')}.` : '';
+      save(bytes, 'tear-off-flyer.pdf', 'application/pdf');
+    } catch (e) { const m = q('.tof-msg'); m.hidden = false; m.textContent = (e as Error).message || 'Could not make the PDF.'; }
+  });
+  q('.tof-print').addEventListener('click', () => window.print());
+  run();
+  pdfMeasure().then((m) => { measure = m; run(); }).catch(() => { /* keep the estimate */ });
+</script>

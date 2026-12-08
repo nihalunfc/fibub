@@ -1,0 +1,30 @@
+// #T1721 Tear-off flyer maker
+export const path = '/documents/tear-off-flyer-maker/';
+export default async ({ page, check, BASE }) => {
+  const lib = await import('../../src/lib/everyday/tear-off-flyer-maker.ts');
+  const m = (t, s) => t.length * s * 0.5 * lib.PT;
+  const L = lib.tabLayout('a4', 10, 55);
+  check(Math.abs(L.tabW - 18.6) < 1e-9, 'tear-off-flyer-maker: A4, 10 tabs = (210 - 24) / 10 = 18.6 mm each (lib)');
+  check(lib.tabLayout('a4', 25, 55).error && lib.tabLayout('a4', 0, 55).error && lib.tabLayout('a4', 10, 20).error && lib.tabLayout('a4', 20, 55).error === undefined, 'tear-off-flyer-maker: tab count and height limits (20 tabs on A4 = 9.3 mm is allowed) (lib)');
+  const lines = lib.wrap('one two three four five six', 10, false, 20 * 10 * 0.5 * lib.PT, m);
+  check(lines.join('|') === 'one two three|four five six' || lines.every((l) => m(l, 10) <= 20 * 10 * 0.5 * lib.PT + 1e-9), 'tear-off-flyer-maker: wrapping keeps every line within the width (lib)');
+  const F = lib.flyer(lib.DEFAULTS, m);
+  const dashV = F.ops.filter((o) => o.k === 'line' && o.x1 === o.x2).length, rot = F.ops.filter((o) => o.k === 'text' && o.rot === 90).length;
+  check(dashV === 9 && rot === 20 && !F.overflow, 'tear-off-flyer-maker: 10 tabs have 9 vertical cuts and 2 rotated lines each (lib)');
+  check(lib.flyer({ ...lib.DEFAULTS, body: 'word '.repeat(2000) }, m).overflow, 'tear-off-flyer-maker: far too much text is flagged (lib)');
+  await page.goto(`${BASE}/documents/tear-off-flyer-maker/`); await page.waitForTimeout(1500);
+  const t = async (s) => (await page.textContent(`.tof ${s}`)).trim();
+  check((await t('.tof-line')).startsWith('One page with 10 tear-off tabs, each 18.6 mm wide.') && (await page.locator('.tof .tof-preview text').count()) > 20, 'tear-off-flyer-maker: default shows 10 tabs at 18.6 mm and a preview');
+  await page.fill('.tof [data-k="tabs"]', '8'); await page.waitForTimeout(500);
+  check((await t('.tof-line')).includes('8 tear-off tabs, each 23.3 mm'), 'tear-off-flyer-maker: 8 tabs = 23.3 mm');
+  await page.fill('.tof [data-k="tabs"]', '40'); await page.waitForTimeout(500);
+  check((await t('.tof-msg')).includes('between 1 and 20') && !(await page.textContent('.tof')).includes('NaN'), 'tear-off-flyer-maker: 40 tabs gives a message');
+  await page.fill('.tof [data-k="tabs"]', '10'); await page.waitForTimeout(500);
+  const [d] = await Promise.all([page.waitForEvent('download'), page.click('.tof .tof-pdf')]);
+  const ch = []; for await (const c of await d.createReadStream()) ch.push(c);
+  const { PDFDocument } = await import('pdf-lib'); const doc = await PDFDocument.load(Buffer.concat(ch));
+  const pg = doc.getPage(0).getSize();
+  check(doc.getPageCount() === 1 && Math.abs(pg.width - 595.28) < 1 && Math.abs(pg.height - 841.89) < 1, 'tear-off-flyer-maker: PDF is one A4 page');
+  await page.selectOption('.tof [data-k="preset"]', 'blank'); await page.waitForTimeout(500);
+  check((await t('.tof-line')).startsWith('One page'), 'tear-off-flyer-maker: blank preset still draws the tabs strip');
+};

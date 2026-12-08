@@ -12,7 +12,7 @@ order: 3222
 icon: target
 works: offline
 updated: 2026-12-05
-related: [heart-rate-zones, vo2max-estimator, training-load, calorie-calculator]
+related: [heart-rate-zones, vo2max-estimator, training-load, calorie-calculator, bike-size-calculator]
 sources:
   - "Allen H, Coggan AR, McGregor S (2019). Training and Racing with a Power Meter, 3rd edition. VeloPress (seven power zones as percent of FTP; heart rate levels as percent of lactate threshold heart rate)."
   - "FTP from a 20-minute test = 95% of the average power: Allen and Coggan, as above. FTP from a ramp test = 75% of the best 1-minute power: common ramp-test convention used by training platforms, checked 2026-12-05; it is an estimate."

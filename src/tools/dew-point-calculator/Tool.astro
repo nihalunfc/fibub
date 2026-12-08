@@ -1,0 +1,113 @@
+---
+// #T1727 Dew point calculator
+---
+<div class="tool-ui dpc">
+  <section class="panel">
+    <div class="dpc-row">
+      <label>Work out
+        <select data-k="mode"><option value="td">Dew point (from temperature and humidity)</option><option value="rh">Humidity (from temperature and dew point)</option></select>
+      </label>
+      <label>Temperature unit
+        <select data-k="u"><option value="C">Celsius (°C)</option><option value="F">Fahrenheit (°F)</option></select>
+      </label>
+      <label>Air temperature <input data-k="t" inputmode="decimal" value="25" /></label>
+      <label><span class="dpc-l2">Relative humidity (%)</span> <input data-k="x" inputmode="decimal" value="60" /></label>
+    </div>
+  </section>
+  <section class="panel dpc-res" aria-live="polite">
+    <p class="dpc-big"></p>
+    <p class="dpc-comfort"></p>
+    <p class="dpc-gap"></p>
+    <p class="dpc-extra"></p>
+    <p class="dpc-say"></p>
+  </section>
+  <details class="panel dpc-tbl-d">
+    <summary>Comfort scale by dew point</summary>
+    <table class="dpc-tbl"><thead><tr><th>Dew point</th><th>Feels</th></tr></thead><tbody></tbody></table>
+  </details>
+  <div class="dpc-btns"><button type="button" class="dpc-copy">Copy result</button> <button type="button" class="dpc-reset">Reset</button></div>
+  <p class="dpc-fine">Magnus formula with the Alduchov and Eskridge (1996) constants, accurate to about 0.4 °C from -45 °C to 60 °C. The comfort bands are the usual forecaster rule of thumb (50, 60, 65, 70 and 75 °F); check the official source of your national weather service. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dpc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dpc .panel { padding: 16px; }
+  .dpc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .dpc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dpc input, .dpc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dpc input:focus, .dpc select:focus { border-color: var(--accent); outline: none; }
+  .dpc p { margin: 6px 0; overflow-wrap: anywhere; }
+  .dpc-big { font-size: 24px; font-weight: 700; }
+  .dpc-comfort { font-weight: 600; }
+  .dpc-say, .dpc-fine, .dpc-extra { color: var(--muted); font-size: 14px; }
+  .dpc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .dpc th, .dpc td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  .dpc tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .dpc-tbl-d summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .dpc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dpc button.dpc-copy { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+
+<script>
+  import { dewPoint, rhFrom, absHumidity, satVapour, comfort, gapNote, COMFORT, cToF, fToC } from '../../lib/everyday/dew-point-calculator';
+  const root = document.querySelector('.dpc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let copyText = '';
+
+  const tb = root.querySelector('.dpc-tbl tbody') as HTMLElement;
+  COMFORT.forEach((c, i) => {
+    const lo = i ? COMFORT[i - 1].upTo : -Infinity, hi = c.upTo;
+    const txt = !isFinite(lo) ? `under ${n(cToF(hi), 0)} °F (${n(hi, 1)} °C)` : !isFinite(hi) ? `${n(cToF(lo), 0)} °F (${n(lo, 1)} °C) and above` : `${n(cToF(lo), 0)} to ${n(cToF(hi), 0)} °F (${n(lo, 1)} to ${n(hi, 1)} °C)`;
+    const tr = document.createElement('tr');
+    for (const t of [txt, `${c.label}: ${c.say}`]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+    tb.append(tr);
+  });
+  const mark = (i: number) => root.querySelectorAll('.dpc-tbl tbody tr').forEach((r, j) => r.classList.toggle('now', j === i));
+
+  const labels = () => {
+    const F = el('u').value === 'F', td = el('mode').value === 'td';
+    (root.querySelector('.dpc-l2') as HTMLElement).textContent = td ? 'Relative humidity (%)' : `Dew point (${F ? '°F' : '°C'})`;
+  };
+  const calc = () => {
+    for (const c of ['dpc-big', 'dpc-comfort', 'dpc-gap', 'dpc-extra', 'dpc-say']) out(c).textContent = '';
+    mark(-1); copyText = '';
+    const F = el('u').value === 'F', td = el('mode').value === 'td', U = F ? '°F' : '°C';
+    const tIn = num(el('t').value), xIn = num(el('x').value);
+    if (!Number.isFinite(tIn) || !Number.isFinite(xIn)) { out('dpc-say').textContent = 'Type the air temperature and ' + (td ? 'the relative humidity.' : 'the dew point.'); return; }
+    const t = F ? fToC(tIn) : tIn;
+    if (t < -45 || t > 60) { out('dpc-say').textContent = `The formula is only reliable from -45 °C to 60 °C (-49 °F to 140 °F). ${n(tIn, 1)} ${U} is outside that.`; return; }
+    let tdC: number, rh: number;
+    if (td) {
+      if (xIn <= 0 || xIn > 100) { out('dpc-say').textContent = 'Relative humidity must be more than 0 and at most 100 %.'; return; }
+      rh = xIn; tdC = dewPoint(t, rh);
+    } else {
+      tdC = F ? fToC(xIn) : xIn;
+      if (tdC < -80) { out('dpc-say').textContent = 'That dew point is too low to be real.'; return; }
+      if (tdC > t + 0.001) { out('dpc-say').textContent = `The dew point cannot be higher than the air temperature (that would be over 100 % humidity). Showing 100 % instead.`; }
+      rh = rhFrom(t, tdC);
+    }
+    const tdShow = td ? tdC : Math.min(tdC, t), tdOut = F ? cToF(tdShow) : tdShow;
+    out('dpc-big').textContent = td ? `Dew point ${n(tdOut)} ${U}` : `Relative humidity ${n(rh, 0)} %`;
+    const c = comfort(tdShow); mark(COMFORT.indexOf(c));
+    out('dpc-comfort').textContent = `${c.label}: ${c.say}`;
+    out('dpc-gap').textContent = gapNote(t, tdShow);
+    const rhUse = Math.min(100, rh);
+    out('dpc-extra').textContent = `Humidity ${n(rhUse, 0)} %, dew point ${n(tdOut)} ${U}, water vapour about ${n(absHumidity(t, rhUse))} g per cubic metre, vapour pressure ${n(satVapour(t) * rhUse / 100)} hPa.`;
+    out('dpc-say').textContent = td ? `At ${n(tIn, 1)} ${U} and ${n(rh, 0)} % humidity, air cooled to ${n(tdOut)} ${U} becomes saturated and starts to drop dew.` : out('dpc-say').textContent;
+    copyText = `Air ${n(tIn, 1)} ${U}, humidity ${n(rhUse, 0)} %, dew point ${n(tdOut)} ${U} (${c.label.toLowerCase()})`;
+  };
+  el('mode').addEventListener('change', () => { el('x').value = el('mode').value === 'td' ? '60' : (el('u').value === 'F' ? '62' : '16.7'); labels(); calc(); });
+  el('u').addEventListener('change', () => {
+    const F = el('u').value === 'F', t = num(el('t').value);
+    if (Number.isFinite(t)) el('t').value = String(+(F ? cToF(t) : fToC(t)).toFixed(1));
+    if (el('mode').value === 'rh') { const x = num(el('x').value); if (Number.isFinite(x)) el('x').value = String(+(F ? cToF(x) : fToC(x)).toFixed(1)); }
+    labels(); calc();
+  });
+  for (const k of ['t', 'x']) el(k).addEventListener('input', calc);
+  (root.querySelector('.dpc-copy') as HTMLElement).addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy it from the result above'; } setTimeout(() => (b.textContent = 'Copy result'), 1600); });
+  (root.querySelector('.dpc-reset') as HTMLElement).addEventListener('click', () => { el('mode').value = 'td'; el('u').value = 'C'; el('t').value = '25'; el('x').value = '60'; labels(); calc(); });
+  labels(); calc();
+</script>

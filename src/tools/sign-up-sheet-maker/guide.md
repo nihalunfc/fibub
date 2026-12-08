@@ -12,7 +12,7 @@ order: 3182
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [printable-paper, planner, group-maker, name-badge-maker]
+related: [printable-paper, planner, group-maker, name-badge-maker, tear-off-flyer-maker, event-ticket-maker]
 sources:
   - "Time slots are start time plus slot length, counted by this page. Drawings and layout are fibub own."
 flow:

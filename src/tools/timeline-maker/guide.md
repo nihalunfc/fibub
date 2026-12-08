@@ -12,7 +12,7 @@ order: 3588
 icon: calendar
 works: offline
 updated: 2026-12-07
-related: [gantt-chart, mind-map-maker, calendar-maker]
+related: [gantt-chart, mind-map-maker, calendar-maker, family-tree-maker]
 sources:
   - "Dates are read in the usual year-month-day order (ISO 8601 style) and BC years count backwards from 1 AD with no year zero; checked 2026-12-07. Layout and drawings are fibub's own."
 flow:
