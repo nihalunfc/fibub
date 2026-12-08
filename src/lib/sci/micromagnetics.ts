@@ -1,8 +1,16 @@
 // Micromagnetics basics: Stoner-Wohlfarth hysteresis and astroid, macrospin Landau-Lifshitz-Gilbert dynamics, ferromagnetic resonance
 // (Smit-Beljers / Kittel) for any ellipsoid with uniaxial anisotropy, and 1D domain walls. SI units. Plain TypeScript, no DOM.
 export const MU0 = 4e-7 * Math.PI;
-export const GAMMA = 1.760859630e11; // electron gyromagnetic ratio |gamma_e| in rad s^-1 T^-1
-export const GAMMA0 = MU0 * GAMMA; // in m A^-1 s^-1
+export const G_FREE = 2.00231930436; // free-electron g factor (CODATA)
+const GAMMA_FREE = 1.760859630e11; // electron gyromagnetic ratio |gamma_e| in rad s^-1 T^-1 at g = G_FREE
+export let GAMMA = GAMMA_FREE; // gamma = g mu_B / hbar, rad s^-1 T^-1 (changed by setGFactor)
+export let GAMMA0 = MU0 * GAMMA; // in m A^-1 s^-1
+/** Set the g factor (gamma = g mu_B / hbar, so gamma scales with g). Call before the dynamics and resonance functions; returns false for a bad g. */
+export function setGFactor(g: number): boolean {
+  if (!(g > 0.5 && g < 10)) return false;
+  GAMMA = (GAMMA_FREE * g) / G_FREE; GAMMA0 = MU0 * GAMMA; return true;
+}
+export const gFactor = () => (GAMMA * G_FREE) / GAMMA_FREE;
 
 export type V3 = [number, number, number];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -231,19 +239,20 @@ export function wallParams(A: number, K: number, Ms: number): Wall {
 export const wallProfile = (x: number, delta: number) => 2 * Math.atan(Math.exp(x / delta));
 
 /** Relax a 1D chain of n spins (spacing dx) from theta = 0 on the left to pi on the right: Newton on the discrete energy, tridiagonal solve. */
-export function relaxWall(A: number, K: number, L: number, n: number): { x: number[]; theta: number[]; energy: number; iterations: number } {
+export function relaxWall(A: number, K: number, L: number, n: number, D = 0): { x: number[]; theta: number[]; energy: number; iterations: number } {
   const dx = L / (n - 1), x = Array.from({ length: n }, (_, i) => -L / 2 + i * dx);
   let th = x.map((xx) => wallProfile(xx, Math.max(dx * 2, Math.sqrt(A / K))) );
   th[0] = 0; th[n - 1] = Math.PI;
-  const E = (t: number[]) => { let e = 0; for (let i = 0; i < n - 1; i++) { e += (A * (t[i + 1] - t[i]) ** 2) / dx; } for (let i = 0; i < n; i++) e += K * Math.sin(t[i]) ** 2 * dx * (i === 0 || i === n - 1 ? 0.5 : 1); return e; };
+  const E = (t: number[]) => { let e = 0; for (let i = 0; i < n - 1; i++) { e += (A * (t[i + 1] - t[i]) ** 2) / dx - D * Math.sin(t[i + 1] - t[i]); } for (let i = 0; i < n; i++) e += K * Math.sin(t[i]) ** 2 * dx * (i === 0 || i === n - 1 ? 0.5 : 1); return e; };
   let it = 0;
   for (; it < 100; it++) {
     // gradient g_i = dE/dtheta_i, tridiagonal Hessian
     const g = new Array(n).fill(0), a = new Array(n).fill(0), b = new Array(n).fill(0), cc = new Array(n).fill(0);
     for (let i = 1; i < n - 1; i++) {
       const w = dx;
-      g[i] = (2 * A * (2 * th[i] - th[i - 1] - th[i + 1])) / dx + K * Math.sin(2 * th[i]) * w;
-      a[i] = (-2 * A) / dx; cc[i] = (-2 * A) / dx; b[i] = (4 * A) / dx + 2 * K * Math.cos(2 * th[i]) * w;
+      const sa = Math.sin(th[i] - th[i - 1]), sb = Math.sin(th[i + 1] - th[i]);
+      g[i] = (2 * A * (2 * th[i] - th[i - 1] - th[i + 1])) / dx + K * Math.sin(2 * th[i]) * w - D * (Math.cos(th[i] - th[i - 1]) - Math.cos(th[i + 1] - th[i]));
+      a[i] = (-2 * A) / dx - D * sa; cc[i] = (-2 * A) / dx - D * sb; b[i] = (4 * A) / dx + 2 * K * Math.cos(2 * th[i]) * w + D * (sa + sb);
     }
     let gmax = 0; for (let i = 1; i < n - 1; i++) gmax = Math.max(gmax, Math.abs(g[i]));
     if (gmax < 1e-12 * (A / dx + K * dx)) break;
@@ -263,4 +272,14 @@ export function relaxWall(A: number, K: number, L: number, n: number): { x: numb
 export function profileWidth(x: number[], th: number[]): number {
   let smax = 0; for (let i = 1; i < x.length; i++) smax = Math.max(smax, (th[i] - th[i - 1]) / (x[i] - x[i - 1]));
   return Math.PI / smax;
+}
+
+// ---------------------------------------------------------------- Neel wall with interfacial DMI
+export type WallDMI = { Keff: number; delta: number; width: number; sigmaBloch: number; sigmaNeel: number; Dc: number; spiral: boolean; chirality: 'none' | 'positive D' | 'negative D'; favoured: 'Bloch' | 'Neel' };
+/** Wall energy per area with interfacial DMI D (J/m^2): the DMI term -D theta' integrates to -pi D for a Neel wall of the favoured chirality and 0 for a Bloch wall,
+ *  so sigma_Neel = 4 sqrt(A K) - pi |D| and the profile (width pi sqrt(A/K)) is unchanged; the wall costs nothing at D_c = 4 sqrt(A K) / pi. K is the effective anisotropy
+ *  (crystal plus thin-film demagnetising term). The wall's own stray-field energy, which favours Bloch walls in thicker films, is not included. */
+export function wallDMI(A: number, Keff: number, D: number): WallDMI {
+  const s0 = 4 * Math.sqrt(A * Keff), Dc = s0 / Math.PI, sN = s0 - Math.PI * Math.abs(D);
+  return { Keff, delta: Math.sqrt(A / Keff), width: Math.PI * Math.sqrt(A / Keff), sigmaBloch: s0, sigmaNeel: sN, Dc, spiral: Math.abs(D) >= Dc, chirality: D > 0 ? 'positive D' : D < 0 ? 'negative D' : 'none', favoured: D === 0 ? 'Bloch' : 'Neel' };
 }

@@ -12,6 +12,7 @@ import Downloads from '../../components/Downloads.astro';
       <label>Uniaxial anisotropy K₁ (kJ/m³) <input class="mm-k" inputmode="decimal" /></label>
       <label>Exchange stiffness A (pJ/m) <input class="mm-a" inputmode="decimal" /></label>
       <label>Gilbert damping α <input class="mm-al" inputmode="decimal" /></label>
+      <label>g-factor (γ = g μB / ħ; 2.0023 is a free electron, fitted films 1.99 to 2.1) <input class="mm-g" inputmode="decimal" value="2.0023" /></label>
       <label>Shape <select class="mm-shape"></select></label>
     </div>
     <div class="ax-grid mm-nrow" style="margin-top:8px" hidden>
@@ -73,10 +74,15 @@ import Downloads from '../../components/Downloads.astro';
 
   <div class="ax-card mm-p" data-p="wall" hidden>
     <h2>Domain wall (1D, uniaxial)</h2>
-    <p class="ax-help" style="margin:0 0 10px">A wall between two domains pointing along +z and −z. Exchange (A) wants it wide, anisotropy (K₁) wants it narrow. Needs K₁ &gt; 0 above.</p>
+    <p class="ax-help" style="margin:0 0 10px">A wall between two domains pointing along +z and −z. Exchange (A) wants it wide, anisotropy wants it narrow. In a thin film (shape: film with its normal along z) the effective anisotropy is K₁ − μ₀Ms²/2, so the wall needs K_eff &gt; 0.</p>
+    <div class="ax-grid">
+      <label>Interfacial DMI D (mJ/m², sign sets the handedness) <input class="mm-dmi" inputmode="decimal" value="0" /></label>
+      <label>Wall type <select class="mm-wtype"><option value="neel">Néel (m turns in the plane that holds the wall's normal)</option><option value="bloch">Bloch (m turns in the plane of the wall)</option></select></label>
+    </div>
+    <p class="ax-help">DMI is the twist an interface adds. It lowers the energy of a Néel wall of one handedness by π|D| and leaves a Bloch wall alone, so with D ≠ 0 the film prefers Néel walls of fixed chirality. The wall's own stray field, which favours Bloch walls in thick films, is not included.</p>
     <dl class="ax-facts mm-wf"></dl>
     <canvas class="ax-fig mm-w1" style="margin-top:10px"></canvas>
-    <p class="ax-help">The magnetisation angle θ across the wall: dots are a numerical relaxation of a 1D chain of spins, the line is the exact profile 2 arctan(e^(x/δ)).</p>
+    <p class="ax-help">The magnetisation angle θ across the wall: dots are a numerical relaxation of a 1D chain of spins (with your D), the line is the exact profile 2 arctan(e^(x/δ)). D shifts the energy, not the profile.</p>
     <canvas class="ax-fig mm-w2" style="margin-top:10px"></canvas>
     <p class="ax-help">Where the wall energy sits: exchange energy A θ'² and anisotropy energy K sin²θ are equal at every point (equipartition), each integrating to half the wall energy.</p>
     <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small mm-wcsv">Download wall profile (CSV)</button></div>
@@ -120,6 +126,8 @@ import Downloads from '../../components/Downloads.astro';
     if (!(A > 0)) { err('Exchange stiffness: above 0 pJ/m (typically 5 to 25).'); return null; }
     if (!(alpha >= 0 && alpha < 2)) { err('Damping α: 0 up to about 1 (0.001 to 0.05 is typical).'); return null; }
     if (N.some((v) => !(v >= 0 && v <= 1)) || Math.abs(N[0] + N[1] + N[2] - 1) > 0.01) { err('Demagnetising factors must be between 0 and 1 and add up to 1.'); return null; }
+    const g = num(inp('.mm-g').value);
+    if (!M.setGFactor(g)) { err('g-factor: a number from 0.5 to 10 (2.0023 for a free electron).'); return null; }
     err(''); return { Ms, K1, A, alpha, N };
   }
 
@@ -205,7 +213,7 @@ import Downloads from '../../components/Downloads.astro';
       ['Resonance field', Number.isFinite(Bres) ? mT(Bres) : 'not found', Number.isFinite(Bres) ? `H = ${sig(Bres / M.MU0 / 1e3, 4)} kA/m` : 'try a larger field range or a different frequency'],
       ['Linewidth (FWHM, Gilbert damping)', Number.isFinite(Bres) ? mT(M.linewidthFWHM(fg, p.alpha)) : 'n/a', `2 α ω / γ; peak-to-peak of the derivative ${mT(M.linewidthPP(fg, p.alpha))}`],
       ['Equilibrium direction at resonance', Number.isFinite(Bres) ? here.m0.map((v) => sig(v, 3)).join(', ') : 'n/a', 'unit vector (x, y, z)'],
-      ['g-factor used', '2.0023', `γ/2π = ${sig(M.GAMMA / (2 * Math.PI) / 1e9, 6)} GHz/T`],
+      ['g-factor used', sig(M.gFactor(), 5), `γ/2π = ${sig(M.GAMMA / (2 * Math.PI) / 1e9, 6)} GHz/T`],
       ['Saturation', mT(mu0Ms), 'μ₀Ms; the film resonance sits at a field of order sqrt(f² / ...) between H and H + Ms'],
     ];
     q('.mm-ff').replaceChildren(...f.map((x) => fact(...x)));
@@ -219,24 +227,31 @@ import Downloads from '../../components/Downloads.astro';
   }
 
   function wallTab(p: P) {
-    if (!(p.K1 > 0)) { q('.mm-wf').replaceChildren(fact('No wall', 'K₁ must be above 0', 'a domain wall needs an easy axis: set a positive crystal anisotropy (for example cobalt)')); ['.mm-w1', '.mm-w2'].forEach((c) => (q(c).hidden = true)); texts.wall = 'Domain wall: K1 must be above 0'; secs.wall = []; csvs.wall = ''; return; }
+    const Keff = p.K1 + 0.5 * M.MU0 * p.Ms * p.Ms * ((p.N[0] + p.N[1]) / 2 - p.N[2]), D = num(inp('.mm-dmi').value) * 1e-3, kind = sel('.mm-wtype').value;
+    if (!Number.isFinite(D) || Math.abs(D) > 1) { err('DMI D: a number in mJ/m² (typically 0 to 3).'); return; }
+    if (!(Keff > 0)) { q('.mm-wf').replaceChildren(fact('No wall', `K₁ must be above 0 (K_eff = ${sig(Keff / 1e3, 4)} kJ/m³)`, 'a domain wall needs an easy axis along z: set a positive anisotropy; for a thin film the shape takes μ₀Ms²/2 from K₁, so K₁ must exceed that')); ['.mm-w1', '.mm-w2'].forEach((c) => (q(c).hidden = true)); texts.wall = 'Domain wall: K_eff must be above 0'; secs.wall = []; csvs.wall = ''; return; }
     ['.mm-w1', '.mm-w2'].forEach((c) => (q(c).hidden = false));
-    const w = M.wallParams(p.A, p.K1, p.Ms), n = M.relaxWall(p.A, p.K1, 14 * w.delta, 281), xn = n.x.map((x) => x * 1e9);
+    const w = M.wallParams(p.A, Keff, p.Ms), d = M.wallDMI(p.A, Keff, D), neel = kind === 'neel', Dsim = neel ? D : 0;
+    const n = M.relaxWall(p.A, Keff, 14 * w.delta, 281, Dsim), xn = n.x.map((x) => x * 1e9), sig0 = neel ? d.sigmaNeel : d.sigmaBloch;
     const f: [string, string, string][] = [
-      ['Wall parameter δ = √(A/K)', `${sig(w.delta * 1e9, 4)} nm`, 'the length that sets the profile: θ = 2 arctan(e^(x/δ))'],
-      ['Wall width πδ', `${sig(w.width * 1e9, 4)} nm`, 'Lilley definition: the tangent at the centre reaches 0 and π'],
-      ['Wall energy σ = 4√(AK)', `${sig(w.sigma * 1e3, 4)} mJ/m²`, `numerical chain gives ${sig(n.energy * 1e3, 4)} mJ/m²`],
+      ['Effective anisotropy K_eff', `${sig(Keff / 1e3, 4)} kJ/m³`, `crystal ${sig(p.K1 / 1e3, 3)} plus the demagnetising term of your shape`],
+      ['Wall parameter δ = √(A/K_eff)', `${sig(w.delta * 1e9, 4)} nm`, 'the length that sets the profile: θ = 2 arctan(e^(x/δ))'],
+      ['Wall width πδ', `${sig(w.width * 1e9, 4)} nm`, `Lilley definition; the numerical chain gives ${sig(M.profileWidth(n.x, n.theta) * 1e9, 4)} nm`],
+      [neel ? 'Néel wall energy 4√(A K_eff) − π|D|' : 'Bloch wall energy σ = 4√(A K_eff)', `${sig(sig0 * 1e3, 4)} mJ/m²`, `numerical chain gives ${sig(n.energy * 1e3, 4)} mJ/m²`],
+      ['Bloch wall energy (no DMI term)', `${sig(d.sigmaBloch * 1e3, 4)} mJ/m²`, neel ? `Néel is lower by π|D| = ${sig(Math.PI * Math.abs(D) * 1e3, 4)} mJ/m²` : 'DMI does not change a Bloch wall'],
+      ['Critical DMI D_c = 4√(A K_eff)/π', `${sig(d.Dc * 1e3, 4)} mJ/m²`, 'above this the wall energy is negative: the film breaks into spirals or skyrmions'],
+      ['Favoured wall', D === 0 ? 'Bloch or Néel equal (no stray field here)' : `Néel, ${D > 0 ? 'one handedness (D > 0)' : 'the opposite handedness (D < 0)'}`, 'handedness is fixed by the sign of D, so all walls in the film turn the same way'],
       ['Exchange length √(2A/μ₀Ms²)', `${sig(w.lex * 1e9, 4)} nm`, 'below this size magnets are uniform'],
-      ['Quality factor Q = 2K / μ₀Ms²', sig(w.Q, 4), w.Q > 1 ? 'hard: the anisotropy beats the shape energy (Bloch walls)' : 'soft: shape energy wins'],
-      ['Single-domain radius, sphere', `${sig(w.rc * 1e9, 4)} nm`, 'r_c ≈ 9σ / μ₀Ms²: smaller particles hold one domain'],
+      ['Quality factor Q = 2K / μ₀Ms²', sig(2 * Keff / (M.MU0 * p.Ms * p.Ms), 4), 2 * Keff / (M.MU0 * p.Ms * p.Ms) > 1 ? 'hard: the anisotropy beats the shape energy' : 'soft: shape energy wins'],
     ];
+    if (neel && d.spiral) f.splice(5, 0, ['Warning', `|D| ≥ D_c`, 'the wall energy is zero or negative, so a straight wall is not the ground state; the numbers above only describe the wall itself']);
     q('.mm-wf').replaceChildren(...f.map((x) => fact(...x)));
     const xa = Array.from({ length: 300 }, (_, i) => -7 * w.delta + (14 * w.delta * i) / 299);
     const f1 = chartFigure({ w: CW(), h: CH(280), xLabel: 'position across the wall (nm)', yLabel: 'angle θ (rad)', yMin: -0.1, yMax: Math.PI + 0.1, series: [{ name: 'exact 2 arctan(e^(x/δ))', x: xa.map((x) => x * 1e9), y: xa.map((x) => M.wallProfile(x, w.delta)), mode: 'line', width: 2, color: '#000000' }, { name: 'relaxed chain', x: xn.filter((_, i) => i % 6 === 0), y: n.theta.filter((_, i) => i % 6 === 0), mode: 'points', marker: 'circle', size: 3, color: OKABE_ITO[0] }], legend: 'inside' }, 'Domain wall angle profile');
-    const th = xa.map((x) => M.wallProfile(x, w.delta)), ex = xa.map((x) => { const t = M.wallProfile(x, w.delta), dt = Math.sin(t) / w.delta; return p.A * dt * dt / 1e3; }), an = th.map((t) => p.K1 * Math.sin(t) ** 2 / 1e3);
-    const f2 = chartFigure({ w: CW(), h: CH(260), xLabel: 'position across the wall (nm)', yLabel: 'energy density (kJ/m³)', series: [{ name: 'exchange A θ′²', x: xa.map((x) => x * 1e9), y: ex, mode: 'line', width: 2 }, { name: 'anisotropy K sin²θ', x: xa.map((x) => x * 1e9), y: an, mode: 'line', color: OKABE_ITO[1], dash: [5, 4], width: 2 }], legend: 'inside' }, 'Energy density across the domain wall');
+    const th = xa.map((x) => M.wallProfile(x, w.delta)), ex = xa.map((x) => { const t = M.wallProfile(x, w.delta), dt = Math.sin(t) / w.delta; return p.A * dt * dt / 1e3; }), an = th.map((t) => Keff * Math.sin(t) ** 2 / 1e3);
+    const f2 = chartFigure({ w: CW(), h: CH(260), xLabel: 'position across the wall (nm)', yLabel: 'energy density (kJ/m³)', series: [{ name: 'exchange A θ′²', x: xa.map((x) => x * 1e9), y: ex, mode: 'line', width: 2 }, { name: 'anisotropy K_eff sin²θ', x: xa.map((x) => x * 1e9), y: an, mode: 'line', color: OKABE_ITO[1], dash: [5, 4], width: 2 }], legend: 'inside' }, 'Energy density across the domain wall');
     figs.wall = [f1, f2]; paint(q<HTMLCanvasElement>('.mm-w1'), f1); paint(q<HTMLCanvasElement>('.mm-w2'), f2);
-    texts.wall = [`Domain wall: A = ${sig(p.A * 1e12, 4)} pJ/m, K1 = ${sig(p.K1 / 1e3, 4)} kJ/m3, Ms = ${sig(p.Ms / 1e3, 4)} kA/m`, ...f.map((x) => `${x[0]}: ${x[1]} (${x[2]})`)].join('\n');
+    texts.wall = [`Domain wall (${neel ? 'Neel' : 'Bloch'}): A = ${sig(p.A * 1e12, 4)} pJ/m, K_eff = ${sig(Keff / 1e3, 4)} kJ/m3, Ms = ${sig(p.Ms / 1e3, 4)} kA/m, D = ${sig(D * 1e3, 4)} mJ/m2`, ...f.map((x) => `${x[0]}: ${x[1]} (${x[2]})`)].join('\n');
     csvs.wall = csv([['x_nm', 'theta_numerical', 'theta_exact'], ...n.x.map((x, i) => [x * 1e9, n.theta[i], M.wallProfile(x, w.delta)])]);
     secs.wall = [{ title: 'Domain wall', facts: f.map((x) => [x[0], `${x[1]} (${x[2]})`] as [string, string]) }, { title: 'Profile', figure: f1 }, { title: 'Energy density', figure: f2 }];
   }
@@ -249,6 +264,7 @@ import Downloads from '../../components/Downloads.astro';
   q('.mm-mat').addEventListener('change', () => { const v = sel('.mm-mat').value; if (v !== 'own') { setMat(M.MATERIALS[Number(v)]); compute(); } });
   q('.mm-shape').addEventListener('change', () => { setShape(sel('.mm-shape').value); compute(); });
   ['.mm-ms', '.mm-k', '.mm-a', '.mm-al'].forEach((c) => inp(c).addEventListener('input', () => { sel('.mm-mat').value = 'own'; later(); }));
+  inp('.mm-g').addEventListener('input', later); inp('.mm-dmi').addEventListener('input', later); sel('.mm-wtype').addEventListener('change', compute);
   ['.mm-nx', '.mm-ny', '.mm-nz', '.mm-psi', '.mm-hmax', '.mm-hl', '.mm-bd', '.mm-thd', '.mm-t0', '.mm-tend', '.mm-thf', '.mm-bmax', '.mm-fg'].forEach((c) => inp(c).addEventListener('input', later));
   root.querySelectorAll<HTMLButtonElement>('.mm-tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.t!; root.querySelectorAll<HTMLButtonElement>('.mm-tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); root.querySelectorAll<HTMLElement>('.mm-p').forEach((s) => { s.hidden = s.dataset.p !== tab; }); compute(); }));
   const dl = (name: string, key: string) => () => save(new Blob([csvs[key] ?? ''], { type: 'text/csv' }), name, 'text/csv');

@@ -9,7 +9,8 @@ import Downloads from '../../components/Downloads.astro';
     <div class="ax-grid">
       <label>Example <select class="bo-pre"></select></label>
       <label>What to find <select class="bo-mode"><option value="periodic">Periodic solution (a ring or repeating cell)</option><option value="given">Start from the Twiss functions I give (a beam line)</option></select></label>
-      <label>Number of identical cells in the ring <input class="bo-n" inputmode="numeric" /></label>
+      <label>Number of identical cells N: the ring builder repeats the cell N times <input class="bo-n" inputmode="numeric" /></label>
+      <label>Plots show <select class="bo-view"><option value="cell">One cell</option><option value="ring">The whole ring (up to 24 cells drawn)</option></select></label>
     </div>
     <label class="bo-lab">Elements, one per line: <code>TYPE length strength name</code>
       <textarea class="bo-text" rows="11" spellcheck="false" autocomplete="off"></textarea></label>
@@ -30,6 +31,7 @@ import Downloads from '../../components/Downloads.astro';
       <label>Relative momentum spread σ<sub>δ</sub> <input class="bo-sd" inputmode="decimal" /></label>
     </div>
     <p class="ax-err bo-err" hidden></p>
+    <p class="ax-err bo-warn" hidden></p>
     <p class="ax-note bo-note"></p>
   </div>
 
@@ -115,8 +117,10 @@ import Downloads from '../../components/Downloads.astro';
       start = { x: { beta: bx, alpha: ax, D: Dx, Dp }, y: { beta: by, alpha: ay, D: 0, Dp: 0 } };
     }
     const a = B.analyse(parsed.elems, start);
-    if (!a.ok) { err(a.error); ['.bo-facts', '.bo-tab'].forEach((c) => q(c).replaceChildren()); return; }
+    const ringW = (r: B.RingInfo) => { q('.bo-warn').innerHTML = ''; r.warnings.forEach((w) => { const d = document.createElement('div'); d.textContent = w; q('.bo-warn').append(d); }); q('.bo-warn').hidden = !r.warnings.length; };
+    if (!a.ok) { err(a.error); if (!given) { const rr = B.ringOf(parsed.elems, a, N); ringW(rr); q('.bo-facts').replaceChildren(fact('Stability', `|trace| of the cell: ${sig(Math.abs(rr.cellTraceX), 5)} horizontal, ${sig(Math.abs(rr.cellTraceY), 5)} vertical`, 'the motion stays bounded only while |trace| < 2 (that is, |cos μ| < 1)')); } else { q('.bo-warn').hidden = true; q('.bo-facts').replaceChildren(); } q('.bo-tab').replaceChildren(); return; }
     err('');
+    const ring = given ? null : B.ringOf(parsed.elems, a, N); if (ring) ringW(ring); else q('.bo-warn').hidden = true;
     const m = B.MASS_GEV[q<HTMLSelectElement>('.bo-part').value], kin = B.kinematics(p, m), brho = B.BRHO(p);
     const epsX = (en * 1e-6) / kin.betagamma, epsY = epsX;
     const facts: [string, string, string][] = [];
@@ -127,6 +131,11 @@ import Downloads from '../../components/Downloads.astro';
       facts.push(['Phase advance per cell', `${deg(a.px.mu)} horizontal, ${deg(a.py.mu)} vertical`, `cos μ = ½ trace of the one-cell matrix = ${sig(a.px.cosMu, 5)} / ${sig(a.py.cosMu, 5)}`]);
       facts.push(['Tune of the ring', `Qx = ${sig(tx.Q, 6)}, Qy = ${sig(ty.Q, 6)}`, N > 1 ? `${N} cells; the whole number of oscillations per turn is not fixed by this calculation (only the fraction ${sig(tx.frac, 4)} / ${sig(ty.frac, 4)})` : 'for a single cell the tune is μ / 2π']);
       facts.push(['β at the start (x, y)', `${sig(a.px.beta, 5)} m, ${sig(a.py.beta, 5)} m`, `α = ${sig(a.px.alpha, 3)}, ${sig(a.py.alpha, 3)}`]);
+      if (ring) {
+        facts.push(['Ring: circumference and stability', `${sig(ring.circumference, 7)} m, ${ring.warnings.some((w) => /^Unstable/.test(w)) ? 'unstable' : 'stable'}`, `${N} cell${N > 1 ? 's' : ''}; trace of the cell ${sig(ring.cellTraceX, 5)} / ${sig(ring.cellTraceY, 5)} and of the one-turn matrix ${sig(ring.traceX, 5)} / ${sig(ring.traceY, 5)}; both must lie between −2 and 2`]);
+        facts.push(['Ring: natural chromaticity', `ξx = ${sig(ring.xiX, 5)}, ξy = ${sig(ring.xiY, 5)}`, `N times the cell value; ξ = dQ / (dp/p)`]);
+        if (a.bendAngle !== 0) facts.push(['Ring: momentum compaction', `α_c = ${sig(ring.alphaC, 5)}, γ_t = ${sig(ring.gammaT, 4)}`, `the dispersion at the start of each cell is ${sig(a.px.D, 5)} m; bends add up to ${sig(ring.bendTotal * 180 / Math.PI, 6)}° ${ring.closed ? '(closed ring)' : '(not a closed ring)'}`]);
+      }
     } else {
       facts.push(['Phase advance along the line', `${deg(a.muX)} horizontal, ${deg(a.muY)} vertical`, 'μ = ∫ ds / β']);
       facts.push(['β at the end (x, y)', `${sig(a.endX.beta, 5)} m, ${sig(a.endY.beta, 5)} m`, `α = ${sig(a.endX.alpha, 3)}, ${sig(a.endY.alpha, 3)}`]);
@@ -155,18 +164,18 @@ import Downloads from '../../components/Downloads.astro';
     rowsT.forEach((r) => { const tr = tab.tBodies[0].insertRow(); r.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (j > 1) td.className = 'r'; }); });
 
     // figures
-    const S = a.samples.map((z) => z.s);
-    const f1 = chartFigure({ w: CW, h: CH(340), xLabel: 'position along the line s (m)', yLabel: 'beta function (m)', yMin: 0, series: [{ name: 'β horizontal', x: S, y: a.samples.map((z) => z.bx), mode: 'line' }, { name: 'β vertical', x: S, y: a.samples.map((z) => z.by), mode: 'line', color: OKABE_ITO[1] }], legend: 'inside' }, 'Beta functions along the lattice');
+    const viewRing = ring && N > 1 && q<HTMLSelectElement>('.bo-view').value === 'ring', pS = viewRing ? B.tileSamples(a, Math.min(N, 24)) : a.samples, S = pS.map((z) => z.s), sizesP = viewRing ? B.beamSize({ ...a, samples: pS }, epsX, epsY, sd) : sizes;
+    const f1 = chartFigure({ w: CW, h: CH(340), xLabel: 'position along the line s (m)', yLabel: 'beta function (m)', yMin: 0, series: [{ name: 'β horizontal', x: S, y: pS.map((z) => z.bx), mode: 'line' }, { name: 'β vertical', x: S, y: pS.map((z) => z.by), mode: 'line', color: OKABE_ITO[1] }], legend: 'inside' }, 'Beta functions along the lattice');
     figs[0] = f1; paint(q<HTMLCanvasElement>('.bo-f1'), f1);
     const f4 = layoutFigure(a); figs[3] = f4; paint(q<HTMLCanvasElement>('.bo-f4'), f4);
     const hasD = a.samples.some((z) => Math.abs(z.Dx) > 1e-9);
     q('.bo-f2').hidden = !hasD; q('.bo-f2help').hidden = !hasD;
-    if (hasD) { const f2 = chartFigure({ w: CW, h: CH(280), xLabel: 'position along the line s (m)', yLabel: 'dispersion Dx (m)', series: [{ name: 'Dx', x: S, y: a.samples.map((z) => z.Dx), mode: 'line', color: OKABE_ITO[2] }], legend: 'none' }, 'Horizontal dispersion along the lattice'); figs[1] = f2; paint(q<HTMLCanvasElement>('.bo-f2'), f2); } else figs[1] = undefined;
-    const f3 = chartFigure({ w: CW, h: CH(300), xLabel: 'position along the line s (m)', yLabel: 'beam size 1σ (mm)', yMin: 0, series: [{ name: 'σx', x: S, y: sizes.map((z) => z.sx * 1e3), mode: 'line' }, { name: 'σy', x: S, y: sizes.map((z) => z.sy * 1e3), mode: 'line', color: OKABE_ITO[1] }], legend: 'inside' }, 'Beam size along the lattice');
+    if (hasD) { const f2 = chartFigure({ w: CW, h: CH(280), xLabel: 'position along the line s (m)', yLabel: 'dispersion Dx (m)', series: [{ name: 'Dx', x: S, y: pS.map((z) => z.Dx), mode: 'line', color: OKABE_ITO[2] }], legend: 'none' }, 'Horizontal dispersion along the lattice'); figs[1] = f2; paint(q<HTMLCanvasElement>('.bo-f2'), f2); } else figs[1] = undefined;
+    const f3 = chartFigure({ w: CW, h: CH(300), xLabel: 'position along the line s (m)', yLabel: 'beam size 1σ (mm)', yMin: 0, series: [{ name: 'σx', x: S, y: sizesP.map((z) => z.sx * 1e3), mode: 'line' }, { name: 'σy', x: S, y: sizesP.map((z) => z.sy * 1e3), mode: 'line', color: OKABE_ITO[1] }], legend: 'inside' }, 'Beam size along the lattice');
     figs[2] = f3; paint(q<HTMLCanvasElement>('.bo-f3'), f3);
 
-    copyText = [`Beam optics: ${parsed.elems.length} elements, ${sig(a.L, 6)} m, ${q<HTMLSelectElement>('.bo-part').value} at ${sig(p, 4)} GeV/c`, ...facts.map((f) => `${f[0]}: ${f[1]}`), '', ['element', 's_m', 'beta_x', 'beta_y', 'D_x'].join('\t'), ...rowsT.map((r) => [r[0], r[2], r[3], r[4], r[5]].join('\t'))].join('\n');
-    csvText = csv([['s_m', 'element_index', 'beta_x_m', 'alpha_x', 'mu_x_rad', 'D_x_m', 'Dp_x', 'beta_y_m', 'alpha_y', 'mu_y_rad', 'sigma_x_mm', 'sigma_y_mm'], ...a.samples.map((z, i) => [z.s, z.el, z.bx, z.ax, z.mx, z.Dx, z.Dpx, z.by, z.ay, z.my, sizes[i].sx * 1e3, sizes[i].sy * 1e3])]);
+    copyText = [`Beam optics: ${parsed.elems.length} elements${ring && N > 1 ? ` x ${N} cells` : ''}, ${sig(a.L, 6)} m, ${q<HTMLSelectElement>('.bo-part').value} at ${sig(p, 4)} GeV/c`, ...facts.map((f) => `${f[0]}: ${f[1]}`), '', ['element', 's_m', 'beta_x', 'beta_y', 'D_x'].join('\t'), ...rowsT.map((r) => [r[0], r[2], r[3], r[4], r[5]].join('\t'))].join('\n');
+    csvText = csv([['s_m', 'element_index', 'beta_x_m', 'alpha_x', 'mu_x_rad', 'D_x_m', 'Dp_x', 'beta_y_m', 'alpha_y', 'mu_y_rad', 'sigma_x_mm', 'sigma_y_mm'], ...pS.map((z, i) => [z.s, z.el, z.bx, z.ax, z.mx, z.Dx, z.Dpx, z.by, z.ay, z.my, sizesP[i].sx * 1e3, sizesP[i].sy * 1e3])]);
     report = [{ title: 'Result', facts: facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Beta functions', figure: f1 }, { title: 'Magnet layout', figure: f4 }, ...(hasD ? [{ title: 'Dispersion', figure: figs[1]! }] : []), { title: 'Beam size', figure: f3 }, { title: 'Element by element', table: { head, rows: rowsT, align: ['l', 'l', 'r', 'r', 'r', 'r', 'r', 'r'] as ('l' | 'r')[] } }];
   }
 
@@ -174,7 +183,7 @@ import Downloads from '../../components/Downloads.astro';
   const syncMode = () => { q('.bo-given').hidden = q<HTMLSelectElement>('.bo-mode').value !== 'given'; };
   sel.addEventListener('change', () => { const pr = PRE.find((x) => x.id === sel.value); if (pr) { setPre(pr); syncMode(); compute(); } });
   ['.bo-text', '.bo-n', '.bo-bx', '.bo-ax', '.bo-by', '.bo-ay', '.bo-dx', '.bo-dpx', '.bo-p', '.bo-en', '.bo-sd'].forEach((c) => inp(c).addEventListener('input', () => { if (['.bo-text', '.bo-bx', '.bo-ax', '.bo-by', '.bo-ay', '.bo-dx', '.bo-dpx'].includes(c)) { sel.value = ''; q('.bo-note').textContent = ''; } later(); }));
-  ['.bo-mode', '.bo-part'].forEach((c) => q(c).addEventListener('change', () => { if (c === '.bo-mode') { syncMode(); sel.value = ''; } compute(); }));
+  ['.bo-mode', '.bo-part', '.bo-view'].forEach((c) => q(c).addEventListener('change', () => { if (c === '.bo-mode') { syncMode(); sel.value = ''; } compute(); }));
   q('.bo-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'beam-optics.csv', 'text/csv'));
   q('.bo-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.bo-copy').textContent = 'Copied'; } catch { q('.bo-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.bo-copy').textContent = 'Copy result'; }, 1500); });
   document.addEventListener('fibub:theme', () => { ['.bo-f1', '.bo-f2', '.bo-f3', '.bo-f4'].forEach((c, i) => { const f = [figs[0], figs[1], figs[2], figs[3]][i]; if (f) paint(q<HTMLCanvasElement>(c), f); }); });
