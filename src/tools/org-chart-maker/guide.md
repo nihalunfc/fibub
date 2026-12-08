@@ -12,7 +12,7 @@ order: 3255
 icon: table
 works: offline
 updated: 2026-12-05
-related: [gantt-chart, resume-builder, planner]
+related: [gantt-chart, resume-builder, planner, family-tree-maker]
 sources:
   - "Layout and drawing are fibub's own. Nothing here depends on an official source."
 flow:

@@ -1,0 +1,100 @@
+---
+// #T1722 Place card maker
+import { SIZES } from '../../lib/everyday/place-card-maker';
+---
+<div class="tool-ui pcm">
+  <section class="panel">
+    <label class="pcm-w">Guests, one per line, or paste a CSV. Add a table or meal after a comma: "Priya Nair, Table 4, Vegetarian"
+      <textarea data-k="list" rows="7">Priya Nair, Table 1, Vegetarian
+Tom Becker, Table 1
+Aisha Khan, Table 2, Nut allergy
+Luis Fernandez, Table 2</textarea></label>
+    <div class="pcm-grid">
+      <label>Second line for guests without one (optional) <input data-k="line2" maxlength="60" /></label>
+      <label>Folded size <select data-k="size">{SIZES.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+      <label class="pcm-cw" hidden>Folded width (mm) <input data-k="cw" inputmode="decimal" value="90" /></label>
+      <label class="pcm-ch" hidden>Folded height (mm) <input data-k="ch" inputmode="decimal" value="45" /></label>
+      <label>Paper <select data-k="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+      <label>Colour <input data-k="accent" type="color" value="#1f5fae" /></label>
+      <label>Font <select data-k="font"><option value="sans">Sans-serif</option><option value="serif">Serif</option></select></label>
+    </div>
+    <fieldset class="pcm-opts"><legend>Look</legend>
+      <label><input type="checkbox" data-k="both" checked /> Name on both sides of the tent</label>
+      <label><input type="checkbox" data-k="rule" checked /> Coloured line under the name</label>
+      <label><input type="checkbox" data-k="cut" checked /> Light cut lines around each card</label>
+    </fieldset>
+  </section>
+  <section class="pcm-res" aria-live="polite">
+    <p class="pcm-msg" hidden></p>
+    <p class="pcm-line"></p>
+    <div class="pcm-preview"></div>
+    <div class="pcm-actions"><button type="button" class="btn pcm-pdf">Download PDF</button> <button type="button" class="btn secondary pcm-print">Print</button></div>
+    <p class="pcm-warn" hidden></p>
+    <p class="pcm-fine">Print on card stock at 100% (Actual size), cut out each card and fold it along the dashed line so it stands like a tent. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .pcm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .pcm > *, .pcm-res > * { min-width: 0; }
+  .pcm .panel { padding: 16px; }
+  .pcm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 12px 0; }
+  .pcm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pcm input:not([type=color]):not([type=checkbox]), .pcm select, .pcm textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-height: 44px; }
+  .pcm input[type=color] { width: 100%; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .pcm-opts { border: 1px solid var(--line); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 12px; margin: 0; }
+  .pcm-opts label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; min-height: 36px; }
+  .pcm-opts input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .pcm-res { display: grid; gap: 12px; }
+  .pcm-msg, .pcm-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .pcm-line, .pcm-fine { margin: 0; font-size: 14px; color: var(--muted); }
+  .pcm-preview { background: #fff; border: 1px solid var(--line); border-radius: 6px; display: grid; justify-content: center; max-width: 420px; width: 100%; justify-self: center; overflow: hidden; }
+  .pcm-c { border: 1px dashed #bbb; color: #111; display: grid; grid-template-rows: 1fr 1fr; font-family: Helvetica, Arial, sans-serif; text-align: center; container-type: inline-size; overflow: hidden; position: relative; }
+  .pcm-c.serif { font-family: 'Times New Roman', serif; }
+  .pcm-h { display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 0 6%; }
+  .pcm-h.up { transform: rotate(180deg); border-top: 1px dashed #bbb; }
+  .pcm-n { font-weight: 700; font-size: 9cqw; line-height: 1.1; overflow-wrap: anywhere; }
+  .pcm-x { font-size: 4.6cqw; color: #4d4d4d; }
+  .pcm-r { width: 30%; height: 2px; background: var(--pcc, #1f5fae); margin-top: 3%; }
+  .pcm-fold { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #888; }
+  .pcm .btn { min-height: 44px; }
+  @media print { .pcm .panel, .pcm-actions, .pcm-fine, .pcm-line, .pcm-msg { display: none !important; } .pcm-preview { border: none; max-width: none; } }
+</style>
+
+<script>
+  import { SIZES, parseGuests, grid, sheetCount, cardsPdf, MAX_CARDS, type Opts, type PaperId } from '../../lib/everyday/place-card-maker';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.pcm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const dims = () => { const s = SIZES.find((x) => x.id === f('size').value)!; return s.id === 'custom' ? { w: parseFloat(f('cw').value), h: parseFloat(f('ch').value) } : { w: s.w, h: s.h }; };
+  const opts = (): Opts => ({ ...dims(), paper: f('paper').value as PaperId, accent: f('accent').value, font: f('font').value as 'sans', both: f('both').checked, cut: f('cut').checked, rule: f('rule').checked });
+  const guests = () => parseGuests(f('list').value, f('line2').value);
+  const mk = (cls: string, text = '') => { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; return d; };
+  function run() {
+    const custom = f('size').value === 'custom'; q('.pcm-cw').hidden = !custom; q('.pcm-ch').hidden = !custom;
+    const o = opts(), p = guests(), g = grid(o.w, o.h, o.paper), msg = q('.pcm-msg'), pv = q('.pcm-preview'); msg.hidden = true; pv.replaceChildren(); q('.pcm-line').textContent = '';
+    if ('error' in g) { msg.textContent = g.error; msg.hidden = false; return; }
+    if (!p.length) { msg.textContent = 'Type or paste at least one name.'; msg.hidden = false; return; }
+    if (p.length > MAX_CARDS) { msg.textContent = `That is ${p.length} names; the most is ${MAX_CARDS} cards. Split the list in two.`; msg.hidden = false; return; }
+    const sheets = sheetCount(p.length, g.per);
+    q('.pcm-line').textContent = `${p.length} card${p.length > 1 ? 's' : ''}, ${g.per} per sheet (${g.cols} x ${g.rows}), so ${sheets} sheet${sheets > 1 ? 's' : ''}. Preview of the first sheet:`;
+    pv.style.gridTemplateColumns = `repeat(${g.cols}, ${100 / g.cols}%)`; pv.style.aspectRatio = `${g.pw} / ${g.ph}`; pv.style.alignContent = 'center';
+    p.slice(0, g.per).forEach((x) => {
+      const c = mk('pcm-c' + (o.font === 'serif' ? ' serif' : '')); c.style.aspectRatio = `${o.w} / ${o.h * 2}`; c.style.setProperty('--pcc', o.accent);
+      if (!o.cut) c.style.border = '1px solid transparent';
+      const half = (up: boolean) => { const h = mk('pcm-h' + (up ? ' up' : '')); h.append(mk('pcm-n', x.name)); if (x.extra) h.append(mk('pcm-x', x.extra)); if (o.rule) h.append(mk('pcm-r')); return h; };
+      c.append(o.both ? half(true) : mk('pcm-h'), half(false), mk('pcm-fold'));
+      pv.append(c);
+    });
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.pcm-pdf').addEventListener('click', async () => {
+    const o = opts(), p = guests(), g = grid(o.w, o.h, o.paper); if ('error' in g || !p.length || p.length > MAX_CARDS) return;
+    const { bytes, lost } = await cardsPdf(p, o);
+    const w = q('.pcm-warn'); w.hidden = !lost.length; w.textContent = lost.length ? `These characters can't be shown in the PDF and were left out: ${lost.slice(0, 12).join(' ')}.` : '';
+    save(bytes, 'place-cards.pdf', 'application/pdf');
+  });
+  q('.pcm-print').addEventListener('click', () => window.print());
+  run();
+</script>

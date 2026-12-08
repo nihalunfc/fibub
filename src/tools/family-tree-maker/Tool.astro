@@ -1,0 +1,113 @@
+---
+// #T1720 Family tree maker
+const sample = `Anna Lee, 1930-2010, f
+Raj Rao, 1928-2001, m
+Anna Lee + Raj Rao = Meera Rao, Dev Rao
+Meera Rao, 1955, f
+Tom Becker, 1953, m
+Meera Rao + Tom Becker = Sara Becker, Leo Becker
+Dev Rao + Pia Shah = Ian Rao`;
+---
+<div class="tool-ui ftm">
+  <section class="panel">
+    <label>People and families
+      <textarea data-k="t" rows="9" spellcheck="false">{sample}</textarea>
+    </label>
+    <p class="ftm-fine">One person per line: <b>Name, 1950-2020, f</b> (years and m / f are optional). One family per line: <b>Parent + Parent = Child, Child</b>. Lines starting with # are notes.</p>
+    <div class="ftm-row">
+      <label class="ftm-ck"><input type="checkbox" data-k="col" checked /> Colour by sex (blue, pink, grey)</label>
+      <label class="ftm-ti">Title on the picture (optional) <input data-k="title" maxlength="70" /></label>
+    </div>
+    <div class="ftm-row">
+      <label class="ftm-ck"><input type="checkbox" data-k="keep" /> Remember my tree on this device</label>
+      <button type="button" class="btn secondary" data-a="clearsaved">Clear saved tree</button>
+    </div>
+    <p class="ftm-fine">Remembering is off unless you tick it. It stays in this browser only and is never sent anywhere.</p>
+    <div class="ftm-row">
+      <label class="btn secondary ftm-file">Import GEDCOM (.ged)<input type="file" accept=".ged,.gedcom,text/plain" data-k="file" hidden /></label>
+      <button type="button" class="btn secondary" data-a="example">Example</button>
+      <button type="button" class="btn secondary" data-a="clear">Clear</button>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ftm-say"></p>
+    <p class="ftm-warn"></p>
+    <div class="ftm-chart" tabindex="0" aria-label="Family tree"></div>
+  </section>
+  <div class="ftm-btns">
+    <button type="button" class="btn" data-a="svg">Download SVG</button>
+    <button type="button" class="btn secondary" data-a="png">Download PNG</button>
+    <button type="button" class="btn secondary" data-a="pdf">Download PDF</button>
+    <button type="button" class="btn secondary" data-a="ged">Download GEDCOM</button>
+  </div>
+  <p class="ftm-msg" aria-live="polite"></p>
+  <p class="ftm-fine">The tree is drawn on this page. Nothing you type leaves your device.</p>
+</div>
+
+<style is:inline>
+  .ftm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ftm > * { min-width: 0; }
+  .ftm .panel { padding: 16px; }
+  .ftm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ftm textarea, .ftm input:not([type=checkbox]):not([type=file]) { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-height: 44px; }
+  .ftm textarea:focus { border-color: var(--accent); outline: none; }
+  .ftm-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 10px; }
+  .ftm .ftm-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .ftm .ftm-ck input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .ftm .ftm-ti { flex: 1 1 220px; }
+  .ftm .btn { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; }
+  .ftm-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ftm-chart { overflow: auto; max-width: 100%; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .ftm-chart svg { display: block; max-width: none; }
+  .ftm-say, .ftm-msg, .ftm-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .ftm-warn { color: var(--warn, #8a5300); font-size: 14px; margin: 4px 0; }
+</style>
+
+<script>
+  import { parseTree, layout, toSvg, toGedcom, fromGedcom, toText } from '../../lib/everyday/family-tree-maker';
+  import { svgToPng, svgToPdf } from '../../lib/everyday/org-chart-maker';
+  import { save } from '../../lib/report';
+  const KEY = 'fibub-family-tree-v1';
+  const root = document.querySelector('.ftm') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let svg = '';
+  const run = () => {
+    const t = parseTree(el('t').value);
+    q('ftm-warn').textContent = t.warnings.join(' ');
+    const box = q('ftm-chart');
+    if (t.error) { q('ftm-say').textContent = t.error; box.innerHTML = ''; svg = ''; return; }
+    const l = layout(t);
+    svg = toSvg(t, l, { colours: el('col').checked, title: el('title').value.trim() });
+    box.innerHTML = svg;
+    q('ftm-say').textContent = `${t.people.length} ${t.people.length === 1 ? 'person' : 'people'}, ${t.fams.length} ${t.fams.length === 1 ? 'family' : 'families'}, ${l.gens} ${l.gens === 1 ? 'generation' : 'generations'}.`;
+    try { if (el('keep').checked) localStorage.setItem(KEY, el('t').value); } catch { /* storage may be blocked */ }
+  };
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  el('file').addEventListener('change', async () => {
+    const f = el('file').files?.[0]; el('file').value = ''; if (!f) return;
+    const m = q('ftm-msg');
+    const t = fromGedcom(await f.text());
+    if (t.error) { m.textContent = t.error; return; }
+    el('t').value = toText(t); m.textContent = `Read ${t.people.length} people from the file.${t.warnings.length ? ' ' + t.warnings.join(' ') : ''}`; run();
+  });
+  root.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', async () => {
+    const a = (b as HTMLElement).dataset.a!, m = q('ftm-msg');
+    if (a === 'clear') { el('t').value = ''; run(); return; }
+    if (a === 'example') { el('t').value = (root.dataset.sample ?? ''); run(); return; }
+    if (a === 'clearsaved') { try { localStorage.removeItem(KEY); } catch { /* ignore */ } el('keep').checked = false; m.textContent = 'Saved tree cleared from this device.'; return; }
+    if (!svg) { m.textContent = 'Add some people first.'; return; }
+    try {
+      m.textContent = 'Working...';
+      if (a === 'svg') save(new Blob([svg], { type: 'image/svg+xml' }), 'family-tree.svg', 'image/svg+xml');
+      else if (a === 'png') save(await svgToPng(svg, 2), 'family-tree.png', 'image/png');
+      else if (a === 'pdf') save(await svgToPdf(svg), 'family-tree.pdf', 'application/pdf');
+      else save(new Blob([toGedcom(parseTree(el('t').value))], { type: 'text/plain;charset=utf-8' }), 'family-tree.ged', 'text/plain');
+      m.textContent = 'Saved.';
+    } catch { m.textContent = 'Could not make that file here. Try the SVG.'; }
+  }));
+  root.dataset.sample = el('t').value;
+  try { const s = localStorage.getItem(KEY); if (s) { el('t').value = s; el('keep').checked = true; q('ftm-msg').textContent = 'Loaded the tree you kept on this device.'; } } catch { /* ignore */ }
+  run();
+</script>
