@@ -1,0 +1,33 @@
+// LSAT RC passage (social science, structure and function): why panics at banks happen and how deposit insurance stops them. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p1511');
+export default {
+  group: 'p1511',
+  passage: { title: 'Passage: the queue outside the bank', passage: `<p>A bank takes in money that depositors may withdraw at any time and lends most of it out for years. This is its business, and it is also its weakness. At any moment the bank holds only a fraction of its deposits in cash, so that it could not pay all depositors at once even if every loan were sound. In ordinary times this does not matter, because only a few people withdraw on any given day and new deposits arrive to replace the money they take. The arrangement works only so long as depositors believe that it will.</p>
+<p>That dependence on belief explains a puzzling feature of bank panics, which is that they can strike institutions that were healthy a week before. Suppose that a rumour spreads that a bank is in difficulty. A depositor who doubts the rumour may nevertheless reason that others will believe it, and that if enough of them withdraw, the bank will fail whatever the truth was. The sensible course is then to withdraw early, before the cash runs out. Each person who acts on that thought makes the rumour more credible to the next, and a queue forms. The queue is not a symptom of an unsound bank so much as a cause of one. A bank that would have survived on its assets is brought down by the fear that it would not.</p>
+<p>Economists in the nineteenth century described the remedy as a lender of last resort: a central bank that would lend freely to a solvent bank against good collateral, so that depositors could be paid on demand. Later governments added a second remedy, the insurance of deposits up to a stated sum. Once depositors know that their money is guaranteed, a person who hears a rumour has no reason to hurry, and so the rumour does not produce a queue. The effect has been striking: in countries that adopted insurance, the old pattern of repeated panics largely disappeared.</p>
+<p>Insurance has a cost, however, and it is an old one in the study of insurance generally. A depositor who is certain of being repaid no longer has a reason to ask whether the bank is run prudently, and a bank that is not watched by its depositors may take more risk than it otherwise would. For that reason deposit insurance is nearly always accompanied by supervision: examiners who inspect the books, and rules that set limits on what the bank may lend. The remedy for one weakness thus depends on the vigilance of the regulators. If their attention lapses, the protection that ended the panics can become the encouragement of the recklessness that causes them.</p>` },
+  items: [
+    it('lsat-rcs-13071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain why bank panics occur, how deposit insurance prevents them and what new problem insurance creates', 'argue that banks should hold no loans', 'describe the history of one central bank', 'prove that all bank rumours are true', 'compare two kinds of insurance'],
+      '<p>Paragraphs 1 and 2 explain panics; 3 gives remedies; 4 identifies the cost of insurance. {A}.</p>'),
+    it('lsat-rcs-13072', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['explain why a bank cannot pay all depositors at once and why its stability depends on belief', 'describe the remedies for panics', 'argue that banks are always unsound', 'give an example of a rumour', 'introduce deposit insurance'],
+      '<p>The first paragraph sets out the bank\'s structure and the dependence on belief that the rest of the passage builds on. {A}. Insurance comes in paragraph 3.</p>'),
+    it('lsat-rcs-13073', 3, 'function of a sentence', 'The author states that a queue “is not a symptom of an unsound bank so much as a cause of one” primarily to',
+      ['argue that the fear of failure can bring about the failure of a bank that was sound', 'show that queues are always orderly', 'suggest that unsound banks never fail', 'support the claim that insurance is unnecessary', 'describe the lender of last resort'],
+      '<p>The sentence makes the point that panic itself can cause failure. {A}.</p>'),
+    it('lsat-rcs-13074', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['present two remedies for the weakness described and the evidence of their success', 'argue that central banks are unnecessary', 'describe the causes of the panic', 'introduce the problem of recklessness', 'report the history of one rumour'],
+      '<p>The paragraph introduces the lender of last resort and deposit insurance, and notes that panics largely disappeared. {A}. The recklessness problem comes in the next paragraph.</p>'),
+    it('lsat-rcs-13075', 4, 'function of a sentence', 'The author’s reference to “an old one in the study of insurance generally” serves primarily to',
+      ['suggest that the cost of deposit insurance is an instance of a well-known problem and not a special flaw', 'argue that insurance is old-fashioned', 'show that depositors are careless', 'introduce the lender of last resort', 'defend the nineteenth-century economists'],
+      '<p>The phrase links the problem of risk-taking to insurance in general, presenting it as a familiar difficulty. {A}.</p>'),
+    it('lsat-rcs-13076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A weakness is described, its consequence is explained, remedies are presented, and a limitation of the main remedy is discussed.', 'A theory is stated and then tested in a single experiment.', 'Two banks are compared and the second is preferred.', 'A history of banking is given in order of date.', 'A solution is proposed and then shown to be a complete success.'],
+      '<p>Paragraph 1: weakness; 2: panic; 3: remedies; 4: limitation. {A}.</p>'),
+    it('lsat-rcs-13077', 5, 'function of a sentence', 'The final sentence, that insurance “can become the encouragement of the recklessness that causes” panics, functions primarily to',
+      ['warn that the remedy may bring back the very problem it solved if supervision lapses', 'withdraw the author’s support for deposit insurance altogether', 'argue that panics are caused by supervisors', 'introduce a new remedy', 'suggest that depositors should withdraw early'],
+      '<p>The sentence closes the argument that the remedy depends on vigilance. It warns without withdrawing support ({B}). {A}.</p>'),
+  ],
+};

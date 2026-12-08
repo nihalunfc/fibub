@@ -1,0 +1,188 @@
+---
+// #T1707 Image deconvolution: 2-D Richardson-Lucy, Wiener and Tikhonov, with a PSF made from NA and wavelength or measured. In the browser, in a Worker.
+import '../../styles/astro.css';
+---
+<div class="ax tool-ui idc">
+  <div class="ax-card">
+    <h2>1. Your image</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small idc-open">Open an image</button>
+      <input type="file" class="idc-file" accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" hidden />
+      <button type="button" class="btn secondary small idc-ex">Use the example</button>
+    </div>
+    <p class="ax-help">One grey image (PNG, JPEG or TIFF, 8 or 16 bit; colour is turned to grey). Read on this page only, never uploaded. A single 2-D plane: 3-D stacks are not handled. The example is blurred beads with noise, made in your browser.</p>
+    <p class="ax-err idc-err" hidden></p>
+    <p class="ax-help idc-info" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card idc-main" hidden>
+    <h2>2. The point spread function (PSF)</h2>
+    <div class="ax-grid">
+      <label>PSF <select class="idc-p"><option value="gauss">Gaussian, width in pixels</option><option value="gna">Gaussian from NA and wavelength</option><option value="airy">Airy disk from NA and wavelength</option><option value="meas">Measured (a bead image)</option></select></label>
+      <label class="idc-g">Sigma (pixels) <input class="idc-sg" type="number" min="0.3" step="any" value="2.2" inputmode="decimal" /></label>
+      <label class="idc-n" hidden>Numerical aperture (NA) <input class="idc-na" type="number" min="0.1" max="1.7" step="any" value="1.2" inputmode="decimal" /></label>
+      <label class="idc-n" hidden>Emission wavelength (nm) <input class="idc-wl" type="number" min="200" step="any" value="520" inputmode="decimal" /></label>
+      <label class="idc-n" hidden>Pixel size in the sample (nm) <input class="idc-pxn" type="number" min="1" step="any" value="65" inputmode="decimal" /></label>
+      <label class="idc-m" hidden><button type="button" class="btn secondary small idc-bead">Open a bead image</button><input type="file" class="idc-bfile" accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" hidden /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><canvas class="idc-psf" width="96" height="96" aria-label="The PSF"></canvas><p class="ax-help idc-pinfo" style="margin:0;flex:1;min-width:160px"></p></div>
+    <p class="ax-help">The PSF is the blur one point of light makes. A Gaussian is a good stand-in for a widefield or confocal microscope: from the NA and wavelength its sigma is 0.21 λ / NA (a fit to the Airy pattern, Zhang 2007). The Airy disk is the exact pattern of a perfect round lens. A measured PSF (an image of a sub-resolution bead, one bead in the picture) is best because it contains your real optics.</p>
+
+    <h2 style="margin-top:14px">3. The method</h2>
+    <div class="ax-grid">
+      <label>Method <select class="idc-md"><option value="rl">Richardson-Lucy</option><option value="rltv">Richardson-Lucy with total variation</option><option value="wiener">Wiener filter</option><option value="tikhonov">Tikhonov filter</option></select></label>
+      <label class="idc-it">Iterations <b class="idc-itv">30</b> <input class="idc-iter" type="range" min="1" max="200" value="30" /></label>
+      <label class="idc-tvl" hidden>TV weight <input class="idc-tv" type="number" min="0" step="any" value="0.002" inputmode="decimal" /></label>
+      <label class="idc-kl" hidden><span class="idc-kt">Noise-to-signal K</span> <input class="idc-k" type="number" min="0" step="any" value="0.005" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help idc-mh"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small idc-run">Deconvolve</button><button type="button" class="btn secondary small idc-stop" hidden>Stop</button><span class="ax-help idc-prog" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err idc-err2" hidden></p>
+  </div>
+
+  <div class="ax-card idc-res" hidden>
+    <h2>4. Before and after</h2>
+    <p class="ax-help">Drag across the picture: the left of the line is the original, the right is the result.</p>
+    <canvas class="idc-cv" aria-label="Original on the left and deconvolved image on the right of a movable line" style="touch-action:pan-y"></canvas>
+    <label style="margin-top:6px">Divider <input class="idc-div" type="range" min="0" max="100" value="50" /></label>
+    <h3>Line profile</h3>
+    <label>Row <b class="idc-rowv"></b> <input class="idc-row" type="range" min="0" max="1" value="0" /></label>
+    <label class="ax-check" style="margin:4px 0"><input type="checkbox" class="idc-norm" /> Scale each to its own maximum</label>
+    <canvas class="idc-prof ax-fig" aria-label="Brightness along the chosen row, before and after"></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small idc-png">Result (PNG)</button>
+      <button type="button" class="btn secondary small idc-t16">Result (TIFF 16-bit)</button>
+      <button type="button" class="btn secondary small idc-t32">Result (TIFF 32-bit float)</button>
+      <button type="button" class="btn secondary small idc-pngp">Profile (PNG)</button>
+      <button type="button" class="btn secondary small idc-csv">Profile (CSV)</button>
+    </div>
+    <p class="ax-help">The 16-bit TIFF scales the result to 0 to 65535; the 32-bit TIFF keeps the real values. The PNG is 8-bit for looking at, not for measuring.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .idc canvas { max-width: 100%; }
+  .idc .idc-cv { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; cursor: ew-resize; background: #000; }
+  .idc .idc-prof { background: var(--surface); border: 1px solid var(--line); }
+  .idc .idc-psf { width: 96px; height: 96px; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; background: #000; }
+  .idc label input[type=range] { width: 100%; }
+</style>
+
+<script>
+  import { gaussianPsf, airyPsf, measuredPsf, sigmaFromNA, airyRadius, psfFwhm, exampleBeads, type Img } from '../../lib/sci/image-deconvolution';
+  import { autoRange, writeGreyTiff } from '../../lib/sci/microscopy-stack';
+  import { loadGrey, pngBlob } from '../../lib/sci/microscopy-load';
+  import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { save, fileSafe, pagePalette } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.idc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const num = (c: string) => Number(inp(c).value);
+  const cv = q<HTMLCanvasElement>('.idc-cv');
+  let src: Img | null = null, out: Img | null = null, range: [number, number] = [0, 255], name = 'image', worker: Worker | null = null, bead: Img | null = null, psf: Img | null = null;
+  const showErr = (m: string, c = '.idc-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const fx = (v: number, d = 3) => (Number.isFinite(v) ? sig(v, d) : '–');
+
+  function makePsf(): Img | null {
+    const t = inp('.idc-p').value; let p: Img | null = null, d = '';
+    if (t === 'gauss') { const s = num('.idc-sg'); if (!(s > 0)) return null; p = gaussianPsf(s); d = `Gaussian, sigma ${fx(s)} px`; }
+    else if (t === 'gna' || t === 'airy') {
+      const na = num('.idc-na'), wl = num('.idc-wl'), pn = num('.idc-pxn'); if (!(na > 0 && wl > 0 && pn > 0)) return null;
+      if (t === 'gna') { const s = sigmaFromNA(wl, na) / pn; p = gaussianPsf(s); d = `Gaussian, sigma = 0.21 × ${wl} / ${na} = ${fx(sigmaFromNA(wl, na))} nm = ${fx(s)} px`; }
+      else { p = airyPsf(wl, na, pn); d = `Airy disk, radius to the first dark ring 0.61 λ / NA = ${fx(airyRadius(wl, na))} nm = ${fx(airyRadius(wl, na) / pn)} px`; }
+    } else { if (!bead) { q('.idc-pinfo').textContent = 'Open an image of one bead to use as the PSF.'; return null; } p = measuredPsf(bead); d = `Measured, ${p.w} × ${p.h} px window around the brightest pixel`; }
+    q('.idc-pinfo').textContent = `${d}. Full width at half maximum ${fx(psfFwhm(p))} px.`; drawPsf(p); return p;
+  }
+  function drawPsf(p: Img) {
+    const c = q<HTMLCanvasElement>('.idc-psf'), t = document.createElement('canvas'); t.width = p.w; t.height = p.h; let m = 0; for (const v of p.data) if (v > m) m = v;
+    const d = new ImageData(p.w, p.h); for (let i = 0; i < p.data.length; i++) { const v = Math.round(255 * Math.sqrt(p.data[i] / m)); d.data[4 * i] = d.data[4 * i + 1] = d.data[4 * i + 2] = v; d.data[4 * i + 3] = 255; }
+    t.getContext('2d')!.putImageData(d, 0, 0); const x = c.getContext('2d')!; x.imageSmoothingEnabled = false; x.clearRect(0, 0, 96, 96); x.drawImage(t, 0, 0, 96, 96);
+  }
+  function layout() {
+    const t = inp('.idc-p').value, md = inp('.idc-md').value;
+    q('.idc-g').hidden = t !== 'gauss'; root.querySelectorAll<HTMLElement>('.idc-n').forEach((e) => (e.hidden = !(t === 'gna' || t === 'airy'))); q('.idc-m').hidden = t !== 'meas';
+    q('.idc-it').hidden = !(md === 'rl' || md === 'rltv'); q('.idc-tvl').hidden = md !== 'rltv'; q('.idc-kl').hidden = !(md === 'wiener' || md === 'tikhonov');
+    q('.idc-kt').textContent = md === 'wiener' ? 'Noise-to-signal K' : 'Smoothing λ';
+    if (md === 'tikhonov' && inp('.idc-k').dataset.m !== 't') { inp('.idc-k').value = '0.01'; inp('.idc-k').dataset.m = 't'; } if (md === 'wiener' && inp('.idc-k').dataset.m === 't') { inp('.idc-k').value = '0.005'; inp('.idc-k').dataset.m = 'w'; }
+    q('.idc-mh').textContent = { rl: 'Each iteration sharpens a little more and amplifies noise. 20 to 50 is usual; stop when the noise starts to look like fine speckle. It keeps all values above zero and the total brightness.', rltv: 'Richardson-Lucy with a penalty on the total variation (Dey 2006): the weight (try 0.001 to 0.01) keeps the noise down so you can use more iterations. Larger weight = smoother, flatter result.', wiener: 'One step in the Fourier domain. K is how much noise there is compared with the signal: small K sharpens more and shows more ringing and noise; large K is gentler. Can give small negative values.', tikhonov: 'One step in the Fourier domain with a penalty on the second derivative (roughness). λ larger = smoother result. Can give small negative values.' }[md] || '';
+    psf = makePsf();
+  }
+  ['.idc-p', '.idc-md'].forEach((c) => q(c).addEventListener('change', layout));
+  ['.idc-sg', '.idc-na', '.idc-wl', '.idc-pxn'].forEach((c) => q(c).addEventListener('input', () => { psf = makePsf(); }));
+  inp('.idc-iter').addEventListener('input', () => { q('.idc-itv').textContent = inp('.idc-iter').value; });
+  q('.idc-bead').addEventListener('click', () => inp('.idc-bfile').click());
+  inp('.idc-bfile').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return; try { const g = await loadGrey(f); bead = { w: g.w, h: g.h, data: g.data }; psf = makePsf(); } catch { showErr('Could not read that bead image.', '.idc-err2'); } });
+
+  function setImage(img: Img, info: string) {
+    stop(); src = img; out = null; range = autoRange(img.data); q('.idc-info').textContent = info; q('.idc-main').hidden = false; showErr('');
+    const r = inp('.idc-row'); r.max = String(img.h - 1); r.value = String(Math.floor(img.h / 2)); layout(); run();
+  }
+  q('.idc-open').addEventListener('click', () => inp('.idc-file').click());
+  inp('.idc-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return;
+    try { q('.idc-info').textContent = 'Reading ...'; const g = await loadGrey(f); if (g.w * g.h > 4.2e6) throw new Error(`That image is ${g.w} × ${g.h}. Up to about 2000 × 2000 pixels works here: crop it first.`); name = f.name.replace(/\.[^.]+$/, ''); setImage({ w: g.w, h: g.h, data: g.data }, `${g.w} × ${g.h} pixels, ${g.bits}-bit.`); }
+    catch (er) { showErr(er instanceof Error ? er.message : 'Could not read that file.'); q('.idc-info').textContent = ''; }
+  });
+  q('.idc-ex').addEventListener('click', example);
+  function example() { const e = exampleBeads(); name = 'example'; inp('.idc-p').value = 'gauss'; inp('.idc-sg').value = String(e.sigma); inp('.idc-md').value = 'rl'; inp('.idc-iter').value = '30'; q('.idc-itv').textContent = '30'; setImage(e.data, `Example: ${e.w} × ${e.h} pixels, nine beads (two pairs close together) and a thin curved fibre, blurred with a Gaussian (sigma ${e.sigma} px) and noisy.`); }
+
+  function stop() { if (worker) { worker.terminate(); worker = null; } q('.idc-stop').hidden = true; q('.idc-run').hidden = false; }
+  function run() {
+    if (!src) return; psf = makePsf(); if (!psf) { showErr('Set the PSF first.', '.idc-err2'); return; } showErr('', '.idc-err2');
+    const mode = inp('.idc-md').value, iters = Number(inp('.idc-iter').value), K = num('.idc-k');
+    if ((mode === 'wiener' || mode === 'tikhonov') && !(K >= 0)) { showErr('K must be 0 or more.', '.idc-err2'); return; }
+    stop(); out = null; q('.idc-res').hidden = false; draw(); profile();
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); const w = worker, t0 = performance.now();
+    q('.idc-stop').hidden = false; q('.idc-run').hidden = true;
+    w.onmessage = (e: MessageEvent) => {
+      const m = e.data; if (w !== worker) return;
+      if (m.error) { showErr(m.error, '.idc-err2'); stop(); return; }
+      if (m.done) { q('.idc-prog').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; stop(); return; }
+      out = { w: m.w, h: m.h, data: m.data }; q('.idc-prog').textContent = mode === 'rl' || mode === 'rltv' ? `Iteration ${m.k} of ${iters}` : 'Working ...'; draw(); profile();
+    };
+    w.onerror = () => { showErr('The calculation failed in this browser.', '.idc-err2'); stop(); };
+    w.postMessage({ mode, w: src.w, h: src.h, data: Float32Array.from(src.data), psf, iterations: iters, tv: num('.idc-tv'), k: K });
+    q('.idc-prog').textContent = 'Starting ...';
+  }
+  q('.idc-run').addEventListener('click', run);
+  q('.idc-stop').addEventListener('click', () => { stop(); q('.idc-prog').textContent = out ? 'Stopped: showing the last iteration.' : 'Stopped.'; });
+
+  const showRange = (): [number, number] => { let hi = range[1]; if (out) { const r = autoRange(out.data); hi = Math.max(hi, r[1]); } return [range[0], hi]; };
+  const toGrey = (im: Img, r: [number, number], d: ImageData, x0: number, x1: number) => {
+    const sc = r[1] > r[0] ? 255 / (r[1] - r[0]) : 0;
+    for (let y = 0; y < im.h; y++) for (let x = x0; x < x1; x++) { const v = Math.max(0, Math.min(255, (im.data[y * im.w + x] - r[0]) * sc)), i = 4 * (y * im.w + x); d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  };
+  function draw(target: HTMLCanvasElement = cv, withLine = true) {
+    if (!src) return; const W = src.w, H = src.h; target.width = W; target.height = H; const ctx = target.getContext('2d')!, d = new ImageData(W, H), r = showRange();
+    const cut = out ? Math.round((Number(inp('.idc-div').value) / 100) * W) : W;
+    toGrey(src, r, d, 0, cut); if (out) toGrey(out, r, d, cut, W); ctx.putImageData(d, 0, 0);
+    if (out && withLine) { ctx.strokeStyle = '#ffd400'; ctx.lineWidth = Math.max(1, W / 300); ctx.beginPath(); ctx.moveTo(cut + 0.5, 0); ctx.lineTo(cut + 0.5, H); ctx.stroke(); }
+  }
+  inp('.idc-div').addEventListener('input', () => draw());
+  const drag = (e: PointerEvent) => { const b = cv.getBoundingClientRect(); inp('.idc-div').value = String(Math.max(0, Math.min(100, ((e.clientX - b.left) / b.width) * 100))); draw(); };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); drag(e); }); cv.addEventListener('pointermove', (e) => { if (e.buttons) drag(e); });
+
+  const profChart = (w: number, h: number): Chart => {
+    const y = Number(inp('.idc-row').value), s = src!, norm = inp('.idc-norm').checked, row = (im: Img) => Array.from(im.data.slice(y * im.w, y * im.w + im.w)), a = row(s), x = a.map((_, i) => i);
+    const sc = (v: number[]) => { const m = norm ? Math.max(...v) || 1 : 1; return v.map((t) => t / m); };
+    const series: Chart['series'] = [{ name: 'Original', x, y: sc(a), mode: 'line', marker: 'none', color: OKABE_ITO[6] === '#000000' ? '#888888' : OKABE_ITO[5], width: 1.4 }];
+    if (out) series.push({ name: 'Deconvolved', x, y: sc(row(out)), mode: 'line', marker: 'none', color: OKABE_ITO[1], width: 1.6 });
+    return { w, h, xLabel: 'x (pixels)', yLabel: norm ? 'Brightness (scaled)' : 'Brightness', series, legend: 'below', font: 13 };
+  };
+  function paint(c: HTMLCanvasElement, w: number, h: number, scale: number) {
+    const pal = pagePalette(); c.width = w * scale; c.height = h * scale; const ctx = c.getContext('2d')!; ctx.setTransform(scale, 0, 0, scale, 0, 0); drawChart(canvasPainter(ctx), { ...profChart(w, h), ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg });
+  }
+  function profile() { if (!src) return; q('.idc-rowv').textContent = String(Number(inp('.idc-row').value) + 1) + ' of ' + src.h; paint(q<HTMLCanvasElement>('.idc-prof'), 560, 300, 2); }
+  inp('.idc-row').addEventListener('input', profile); inp('.idc-norm').addEventListener('change', profile);
+
+  const file = (s: string) => `${fileSafe(name)}-${s}`;
+  q('.idc-png').addEventListener('click', async () => { if (!out || !src) return; const c = document.createElement('canvas'); c.width = out.w; c.height = out.h; const d = new ImageData(out.w, out.h); toGrey(out, showRange(), d, 0, out.w); c.getContext('2d')!.putImageData(d, 0, 0); save(await pngBlob(c), file('deconvolved.png'), 'image/png'); });
+  q('.idc-t32').addEventListener('click', () => { if (!out) return; const v = Float32Array.from(out.data); for (let i = 0; i < v.length; i += 1) if (Number.isInteger(v[i])) { v[i] += 1e-3; break; } save(writeGreyTiff(out.w, out.h, v), file('deconvolved-32bit.tif'), 'image/tiff'); });
+  q('.idc-t16').addEventListener('click', () => { if (!out) return; let lo = Infinity, hi = -Infinity; for (const v of out.data) { if (v < lo) lo = v; if (v > hi) hi = v; } lo = Math.min(lo, 0); const k = hi > lo ? 65535 / (hi - lo) : 1; save(writeGreyTiff(out.w, out.h, Array.from(out.data, (v) => Math.round((v - lo) * k))), file('deconvolved-16bit.tif'), 'image/tiff'); });
+  q('.idc-pngp').addEventListener('click', async () => { if (!src) return; const c = document.createElement('canvas'); paint(c, 640, 360, 3); save(await pngBlob(c), file('profile.png'), 'image/png'); });
+  q('.idc-csv').addEventListener('click', () => { if (!src) return; const y = Number(inp('.idc-row').value), rows = ['x_pixel,original,deconvolved']; for (let x = 0; x < src.w; x++) rows.push(`${x},${src.data[y * src.w + x]},${out ? out.data[y * out.w + x] : ''}`); save(new TextEncoder().encode('﻿' + rows.join('\n')), file(`profile-row-${y + 1}.csv`), 'text/csv'); });
+
+  example();
+</script>

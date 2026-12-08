@@ -12,7 +12,7 @@ order: 3335
 icon: pencil
 works: offline
 updated: 2026-12-07
-related: [equation-converter, formula-writer, bibtex-cleaner, citation-generator, markdown-to-word]
+related: [equation-converter, formula-writer, bibtex-cleaner, citation-generator, markdown-to-word, latex-to-word]
 seoTitle: "LaTeX preview: live viewer in your browser"
 sources:
   - "Maths is drawn by temml (MIT licence), which turns LaTeX maths into MathML. The document layer (sections, labels, citations, floats, macros) is fibub's own and covers the common article subset."

@@ -1,0 +1,244 @@
+---
+// #T1709 Peak integrator: smooth, baseline, detect, integrate and quantify chromatogram peaks. Data never leaves the browser.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui ci">
+  <div class="ax-card">
+    <h2>1. Your chromatogram</h2>
+    <label>Paste time and signal (first column time, then one column per channel). Header rows and notes above the numbers are skipped.
+      <textarea class="ci-in" rows="6" spellcheck="false" wrap="off" placeholder="time&#9;signal&#10;0.00&#9;3.1&#10;0.01&#9;3.2"></textarea></label>
+    <DataFile target=".ci-in" maxMB={20} maxCols={12} maxRows={300000} />
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ci-ex">Use the example</button><span class="ax-help ci-parse" style="margin:0" aria-live="polite"></span></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Channel <select class="ci-ch"></select></label>
+      <label>Time unit <input class="ci-tu" type="text" value="min" maxlength="6" /></label>
+      <label>Signal unit <input class="ci-su" type="text" value="mAU" maxlength="8" /></label>
+    </div>
+    <p class="ax-err ci-err" hidden></p>
+  </div>
+
+  <div class="ax-card ci-main" hidden>
+    <h2>2. Smooth, baseline and find the peaks</h2>
+    <div class="ax-grid">
+      <label>Smoothing window (points, odd) <input class="ci-w" type="number" min="3" step="2" value="11" inputmode="numeric" /></label>
+      <label>Polynomial order <input class="ci-o" type="number" min="1" max="6" step="1" value="3" inputmode="numeric" /></label>
+      <label>Baseline <select class="ci-b"><option value="als">Asymmetric least squares</option><option value="linear">Linear between valleys</option><option value="rolling">Rolling minimum</option><option value="none">None (zero)</option></select></label>
+      <label class="ci-bl">Stiffness λ (ALS) <input class="ci-l" type="number" min="1" step="any" value="1000000" inputmode="decimal" /></label>
+      <label class="ci-bl">Asymmetry p (ALS) <input class="ci-p" type="number" min="0.00001" max="0.5" step="any" value="0.001" inputmode="decimal" /></label>
+      <label class="ci-br" hidden>Window (points, 0 = automatic) <input class="ci-rw" type="number" min="0" step="1" value="0" inputmode="numeric" /></label>
+      <label><span class="ci-l-h">Smallest peak height (mAU)</span> <input class="ci-h" type="number" min="0" step="any" value="5" inputmode="decimal" /></label>
+      <label>Slope threshold (% of steepest) <input class="ci-s" type="number" min="0" step="any" value="1" inputmode="decimal" /></label>
+      <label><span class="ci-l-mw">Narrowest peak (min, at half height)</span> <input class="ci-mw" type="number" min="0" step="any" value="0" inputmode="decimal" /></label>
+      <label>Integration <select class="ci-m"><option value="drop">Drop-lines</option><option value="valley">Valley to valley</option><option value="tangent">Tangent skim for riders</option></select></label>
+      <label class="ci-rr" hidden>Rider if smaller than (× parent height) <input class="ci-r" type="number" min="0.01" max="1" step="any" value="0.2" inputmode="decimal" /></label>
+      <label class="ax-check"><input type="checkbox" class="ci-sm" /> Integrate the smoothed trace</label>
+    </div>
+    <p class="ax-help ci-mh"></p>
+    <p class="ax-err ci-err2" hidden></p>
+  </div>
+
+  <div class="ax-card ci-view" hidden>
+    <h2>3. Chromatogram</h2>
+    <div class="ax-row">
+      <div class="ax-seg ci-tools" role="group" aria-label="Edit peaks by clicking">
+        <button type="button" data-t="view" aria-pressed="true">View</button><button type="button" data-t="add" aria-pressed="false">Add peak</button><button type="button" data-t="remove" aria-pressed="false">Remove peak</button><button type="button" data-t="split" aria-pressed="false">Split peak</button>
+      </div>
+      <button type="button" class="btn secondary small ci-undo">Undo edit</button><button type="button" class="btn secondary small ci-clear">Clear edits</button>
+    </div>
+    <p class="ax-help ci-hint">Click the chart with Add, Remove or Split chosen: Add puts a peak where you click, Remove deletes the peak you click on, Split cuts the peak you click on in two at that time with a drop-line.</p>
+    <canvas class="ci-cv" aria-label="Chromatogram with baseline and integrated peaks" style="touch-action:pan-y"></canvas>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>View from <input class="ci-v0" type="range" min="0" max="1000" value="0" /></label>
+      <label>to <input class="ci-v1" type="range" min="0" max="1000" value="1000" /></label>
+      <label class="ax-check"><input type="checkbox" class="ci-showraw" checked /> Raw trace</label>
+      <label class="ax-check"><input type="checkbox" class="ci-showbl" checked /> Baseline</label>
+    </div>
+    <p class="ci-sum ax-help"></p>
+  </div>
+
+  <div class="ax-card ci-res" hidden>
+    <h2>4. Peak table</h2>
+    <div class="ax-scroll"><table class="ci-tab"></table></div>
+    <p class="ax-help ci-note"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small ci-csv">Peak table CSV</button><button type="button" class="btn secondary small ci-copy">Copy table</button><button type="button" class="btn secondary small ci-png">Chromatogram PNG</button><button type="button" class="btn secondary small ci-trace">Corrected trace CSV</button></div>
+  </div>
+
+  <div class="ax-card ci-calc" hidden>
+    <h2>5. Calibration and quantitation</h2>
+    <label>Standards: one per line, amount then area (tab, comma or space)
+      <textarea class="ci-std" rows="5" spellcheck="false" wrap="off" placeholder="1&#9;120.5&#10;5&#9;601&#10;10&#9;1190"></textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <label>Add peak <select class="ci-sp" style="min-width:5em"></select></label>
+      <label>as a standard of amount <input class="ci-sa" type="number" step="any" inputmode="decimal" style="width:7em" /></label>
+      <button type="button" class="btn secondary small ci-add">Add</button>
+      <label>Amount unit <input class="ci-au" type="text" value="mg/L" maxlength="10" style="width:6em" /></label>
+      <label class="ax-check"><input type="checkbox" class="ci-z" /> Line through zero</label>
+    </div>
+    <p class="ax-help">A standard is a peak whose amount you know. Run each standard, add its peak here with the amount, then open a sample chromatogram and read the amounts of its peaks from the table. Mixing standards from different runs is fine: it is only a list of pairs.</p>
+    <p class="ax-err ci-err3" hidden></p>
+    <dl class="ax-facts ci-cal"></dl>
+    <canvas class="ci-calcv ax-fig" aria-label="Calibration line: area against amount" hidden></canvas>
+    <label class="ax-check" style="margin-top:6px"><input type="checkbox" class="ci-useq" checked /> Show amounts in the peak table</label>
+  </div>
+</div>
+
+<style is:inline>
+  .ci .ci-cv { display: block; width: 100%; height: 340px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: crosshair; }
+  .ci textarea { min-height: 6em; }
+  .ci .ci-tab td, .ci .ci-tab th { text-align: right; white-space: nowrap; }
+  .ci .ci-tab td:first-child, .ci .ci-tab th:first-child { text-align: left; }
+  .ci .ci-tab tr.neg td { color: var(--bad); }
+  .ci label input[type=range] { width: 100%; }
+  .ci .ci-calcv { background: var(--surface); border: 1px solid var(--line); max-width: 520px; }
+</style>
+
+<script>
+  import { integrate, calibrate, quantify, exampleChromatogram, DEFAULTS, noEdits, type Params, type Result, type Edits, type Calibration, type Peak } from '../../lib/sci/chromatogram-integrator';
+  import { parseTable, num, sig, csv } from '../../lib/sci/num';
+  import { niceTicks, drawChart, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { save, fileSafe, pagePalette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ci')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const val = (c: string) => Number(inp(c).value);
+  const cv = q<HTMLCanvasElement>('.ci-cv');
+  let headers: string[] = [], cols: number[][] = [], res: Result | null = null, edits: Edits = noEdits(), editLog: ('add' | 'remove' | 'split')[] = [], tool = 'view', timer = 0, cal: Calibration | null = null, name = 'chromatogram';
+  const fx = (v: number, d = 4) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const err = (m: string, c = '.ci-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const tu = () => inp('.ci-tu').value.trim() || 'min', su = () => inp('.ci-su').value.trim() || 'a.u.', au = () => inp('.ci-au').value.trim() || 'units';
+
+  function parse() {
+    const text = inp('.ci-in').value; err(''); headers = []; cols = [];
+    const rows = parseTable(text); if (!rows.length) { q('.ci-parse').textContent = ''; ['.ci-main', '.ci-view', '.ci-res', '.ci-calc'].forEach((c) => (q(c).hidden = true)); return; }
+    const isNum = (r: string[]) => r.length >= 2 && Number.isFinite(num(r[0])) && Number.isFinite(num(r[1]));
+    const first = rows.findIndex(isNum); if (first < 0) { err('I could not find rows of numbers. Use two or more columns: time, then signal.'); return; }
+    const data = rows.slice(first).filter(isNum), width = Math.min(...data.slice(0, 50).map((r) => r.length)), head = first > 0 && rows[first - 1].length >= 2 ? rows[first - 1] : [];
+    headers = Array.from({ length: width }, (_, i) => head[i] || (i === 0 ? 'Time' : `Channel ${i}`));
+    cols = headers.map((_, i) => data.map((r) => num(r[i])));
+    const bad = cols[0].findIndex((v, i) => !Number.isFinite(v) || (i && v <= cols[0][i - 1]));
+    if (bad >= 0) { const nonfin = !Number.isFinite(cols[0][bad]); err(nonfin ? `Row ${bad + 1}: the time is not a number.` : `Row ${bad + 1}: time must keep increasing from row to row.`); return; }
+    q('.ci-parse').textContent = `${data.length} points, ${width - 1} channel${width > 2 ? 's' : ''}, ${fx(cols[0][0])} to ${fx(cols[0][cols[0].length - 1])}.`;
+    const sel = q<HTMLSelectElement>('.ci-ch'), keep = sel.value; sel.innerHTML = headers.slice(1).map((h, i) => `<option value="${i + 1}">${h.replace(/</g, '&lt;')}</option>`).join(''); if (keep && Number(keep) < width) sel.value = keep;
+    ['.ci-main', '.ci-view', '.ci-res', '.ci-calc'].forEach((c) => (q(c).hidden = false)); edits = noEdits(); editLog = []; inp('.ci-v0').value = '0'; inp('.ci-v1').value = '1000'; compute();
+  }
+  function params(): Params {
+    return { window: Math.max(3, Math.round(val('.ci-w')) | 1), order: Math.max(1, Math.round(val('.ci-o'))), baseline: inp('.ci-b').value as Params['baseline'], lambda: Math.max(1, val('.ci-l')), asym: Math.min(0.5, Math.max(1e-5, val('.ci-p'))), rollWindow: Math.max(0, Math.round(val('.ci-rw')) || 0),
+      minHeight: Math.max(0, val('.ci-h') || 0), slopePct: Math.max(0, val('.ci-s') || 0), minWidth: Math.max(0, val('.ci-mw') || 0), mode: inp('.ci-m').value as Params['mode'], riderRatio: Math.min(1, Math.max(0.01, val('.ci-r') || 0.2)), smoothedArea: inp('.ci-sm').checked };
+  }
+  const MH: Record<string, string> = {
+    drop: 'Drop-lines: each peak is cut from its neighbour by a vertical line at the valley, and its area is measured down to the baseline. Simple and common; the tail of a big peak goes to the next one.',
+    valley: 'Valley to valley: a straight line joins the start and end of each peak, so peaks that sit on a neighbour\'s tail are measured above that tail. A negative area means this is the wrong choice for that peak: try the tangent skim.',
+    tangent: 'Tangent skim: a small peak on the tail of a big one (a rider) is measured above a straight line that touches the signal after it; the area under that line goes to the big peak. Other peaks use drop-lines. Straight-line skims differ a little from the exponential skims of some software.',
+  };
+  function layout() {
+    const b = inp('.ci-b').value; root.querySelectorAll<HTMLElement>('.ci-bl').forEach((e) => (e.hidden = b !== 'als')); q('.ci-br').hidden = !(b === 'rolling' || b === 'linear'); q('.ci-rr').hidden = inp('.ci-m').value !== 'tangent'; q('.ci-mh').textContent = MH[inp('.ci-m').value];
+    q('.ci-l-h').textContent = `Smallest peak height (${su()})`; q('.ci-l-mw').textContent = `Narrowest peak (${tu()}, at half height)`;
+  }
+  function compute() {
+    if (!cols.length) return; layout(); err('', '.ci-err2');
+    const ch = Number(q<HTMLSelectElement>('.ci-ch').value) || 1, y = cols[ch];
+    if (y.some((v) => !Number.isFinite(v))) { err(`Column "${headers[ch]}" has a cell that is not a number.`, '.ci-err2'); return; }
+    try { res = integrate(cols[0], y, params(), edits); } catch (e) { res = null; err(e instanceof Error ? e.message : 'Could not integrate.', '.ci-err2'); return; }
+    name = headers[ch] || 'chromatogram'; table(); draw(); quant();
+  }
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(compute, 200); };
+  ['.ci-ch', '.ci-w', '.ci-o', '.ci-b', '.ci-l', '.ci-p', '.ci-rw', '.ci-h', '.ci-s', '.ci-mw', '.ci-m', '.ci-r', '.ci-sm'].forEach((c) => { q(c).addEventListener('input', schedule); q(c).addEventListener('change', schedule); });
+  ['.ci-tu', '.ci-su'].forEach((c) => q(c).addEventListener('input', () => { layout(); table(); draw(); quant(); }));
+  inp('.ci-in').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(parse, 300); }); inp('.ci-in').addEventListener('change', parse);
+
+  q('.ci-ex').addEventListener('click', () => {
+    const e = exampleChromatogram(); inp('.ci-in').value = 'Time (min)\tSignal (mAU)\n' + e.t.map((t, i) => `${t}\t${e.y[i].toFixed(3)}`).join('\n');
+    inp('.ci-tu').value = 'min'; inp('.ci-su').value = 'mAU'; inp('.ci-b').value = 'als'; inp('.ci-m').value = 'drop'; inp('.ci-h').value = '5'; inp('.ci-std').value = ''; parse(); starterStandards();
+  });
+  function starterStandards() { inp('.ci-std').value = '1\t41.3\n2\t80.9\n5\t203.4\n10\t401.2\n20\t812.6'; inp('.ci-au').value = 'mg/L'; quant(); }
+
+  // ---------- table ----------
+  const flags = (p: Peak) => [p.manual ? 'added' : '', p.skim === 'rider' ? 'rider' : p.skim === 'parent' ? 'has rider' : '', p.fusedLeft || p.fusedRight ? 'fused' : '', p.area < 0 ? 'negative area' : ''].filter(Boolean).join(', ');
+  let amounts: (number | null)[] = [];
+  function table() {
+    if (!res) return; const T = tu(), S = su(), showQ = !!cal && inp('.ci-useq').checked;
+    amounts = res.peaks.map((p) => (cal ? quantify(cal, p.area) : null));
+    q('.ci-tab').innerHTML = `<thead><tr><th>#</th><th>RT (${T})</th><th>Height (${S})</th><th>Area (${S}·${T})</th><th>Area %</th><th>Width ½ (${T})</th><th>Tailing (USP)</th><th>Asym. 10%</th><th>Plates</th><th>Rs</th>${showQ ? `<th>Amount (${au()})</th>` : ''}<th style="text-align:left">Notes</th></tr></thead><tbody>` +
+      res.peaks.map((p, k) => `<tr class="${p.area < 0 ? 'neg' : ''}"><td>${p.n}</td><td>${fx(p.t)}</td><td>${fx(p.height)}</td><td>${fx(p.area)}</td><td>${fx(p.areaPct, 3)}</td><td>${fx(p.w50, 3)}</td><td>${fx(p.tailing, 3)}</td><td>${fx(p.asymmetry, 3)}</td><td>${fx(p.plates, 4)}</td><td>${Number.isFinite(p.resolution) ? fx(p.resolution, 3) : '–'}</td>${showQ ? `<td>${amounts[k] !== null && cal ? fx(amounts[k]!) + (amounts[k]! < cal.xmin || amounts[k]! > cal.xmax ? ' *' : '') : '–'}</td>` : ''}<td style="text-align:left">${flags(p)}</td></tr>`).join('') + '</tbody>';
+    q('.ci-note').textContent = res.peaks.length ? `${res.peaks.length} peaks. Rs = USP resolution to the previous peak, 1.18 (t2 − t1) / (w½1 + w½2). Plates = 5.545 (tR / w½)². Tailing = W5% / 2f (USP, at 5 % of the height). Asymmetry = b / a at 10 %.${showQ && cal ? ' * = outside the range of the standards: treat with care.' : ''}${res.resampled ? ' Times were uneven, so the trace was resampled to an even step.' : ''}` : 'No peaks found: lower the smallest peak height or the slope threshold, or check the baseline.';
+    q('.ci-sum').textContent = res.peaks.length ? `Noise about ${fx(res.noise, 3)} ${S} (from the point-to-point scatter of the smoothed trace). Total area ${fx(res.peaks.reduce((a, p) => a + p.area, 0))} ${S}·${T}.` : '';
+    const sp = q<HTMLSelectElement>('.ci-sp'), keep = sp.value; sp.innerHTML = res.peaks.map((p) => `<option value="${p.n}">${p.n} (${fx(p.t, 3)} ${T})</option>`).join(''); if (keep && Number(keep) <= res.peaks.length) sp.value = keep;
+  }
+
+  // ---------- drawing ----------
+  let X0 = 0, X1 = 1, ML = 58, MR = 12, MT = 12, MB = 34, cw = 0, chh = 0, yLo = 0, yHi = 1;
+  const viewRange = (): [number, number] => { const t = res!.t, a = t[0], b = t[t.length - 1], p0 = val('.ci-v0') / 1000, p1 = val('.ci-v1') / 1000, lo = Math.min(p0, p1 - 0.01), hi = Math.max(p1, p0 + 0.01); return [a + (b - a) * lo, a + (b - a) * hi]; };
+  function paintTo(c: HTMLCanvasElement, W: number, Hh: number, scale: number, pal = pagePalette(), interactive = true) {
+    if (!res) return; const r = res, ctx = c.getContext('2d')!; c.width = Math.round(W * scale); c.height = Math.round(Hh * scale); ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    [X0, X1] = viewRange(); cw = W; chh = Hh; const pw = W - ML - MR, ph = Hh - MT - MB; let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < r.t.length; i++) if (r.t[i] >= X0 && r.t[i] <= X1) { const v = inp('.ci-showraw').checked ? r.y[i] : r.smooth[i]; if (v < lo) lo = v; if (v > hi) hi = v; if (r.baseline[i] < lo) lo = r.baseline[i]; }
+    if (!(hi > lo)) { lo = 0; hi = 1; } const pad = (hi - lo) * 0.06; yLo = lo - pad; yHi = hi + pad;
+    const tx = (x: number) => ML + ((x - X0) / (X1 - X0)) * pw, ty = (v: number) => MT + ph - ((v - yLo) / (yHi - yLo)) * ph;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, Hh); ctx.font = '12px system-ui, sans-serif'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of niceTicks(yLo, yHi, 5)) { const y = ty(v); if (y < MT || y > MT + ph) continue; ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + pw, y); ctx.stroke(); ctx.fillText(String(+v.toPrecision(4)), ML - 5, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of niceTicks(X0, X1, 7)) { ctx.fillText(String(+v.toPrecision(5)), tx(v), MT + ph + 4); }
+    ctx.fillStyle = pal.ink; ctx.fillText(`Time (${tu()})`, ML + pw / 2, Hh - 15); ctx.save(); ctx.translate(12, MT + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(`Signal (${su()})`, 0, 0); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(ML, MT, pw, ph); ctx.clip();
+    const sig2 = r.t.map((_, i) => (inp('.ci-sm').checked ? r.smooth[i] : r.y[i]));
+    r.peaks.forEach((p, k) => { // filled area between the trace and the peak's base line
+      const col = OKABE_ITO[k % 6]; ctx.fillStyle = col + '55'; ctx.beginPath(); const base = (i: number) => (p.skim === 'rider' || inp('.ci-m').value !== 'drop') && (p.fusedLeft || p.fusedRight || p.skim === 'rider') ? p.baseStart + ((p.baseEnd - p.baseStart) * (r.t[i] - r.t[p.start])) / (r.t[p.end] - r.t[p.start] || 1) : r.baseline[i];
+      for (let i = p.start; i <= p.end; i++) (i === p.start ? ctx.moveTo : ctx.lineTo).call(ctx, tx(r.t[i]), ty(sig2[i]));
+      for (let i = p.end; i >= p.start; i--) ctx.lineTo(tx(r.t[i]), ty(base(i))); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); for (const i of [p.start, p.end]) { ctx.moveTo(tx(r.t[i]), ty(sig2[i])); ctx.lineTo(tx(r.t[i]), ty(r.baseline[i])); } ctx.stroke(); ctx.setLineDash([]);
+    });
+    const line = (arr: number[], col: string, w: number, dash: number[] = []) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.beginPath(); let on = false; for (let i = 0; i < r.t.length; i++) { if (r.t[i] < X0 - (X1 - X0) * 0.01 || r.t[i] > X1 + (X1 - X0) * 0.01) { on = false; continue; } (on ? ctx.lineTo : ctx.moveTo).call(ctx, tx(r.t[i]), ty(arr[i])); on = true; } ctx.stroke(); ctx.setLineDash([]); };
+    if (inp('.ci-showraw').checked) line(r.y, pal.muted, 1); line(r.smooth, pal.ink, 1.4); if (inp('.ci-showbl').checked) line(r.baseline, pal.warn, 1.4, [6, 4]);
+    ctx.restore(); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.strokeRect(ML, MT, pw, ph);
+    ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = 'bold 12px system-ui, sans-serif';
+    for (const p of r.peaks) { if (p.t < X0 || p.t > X1) continue; ctx.fillText(String(p.n), tx(p.t), Math.max(MT + 12, ty(r.smooth[p.i]) - 3)); }
+    void interactive;
+  }
+  function draw() {
+    if (!res) return; const W = cv.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1); ML = W < 420 ? 46 : 58; paintTo(cv, W, cv.clientHeight || 340, dpr);
+  }
+  window.addEventListener('resize', () => draw());
+  ['.ci-v0', '.ci-v1', '.ci-showraw', '.ci-showbl'].forEach((c) => q(c).addEventListener('input', draw));
+  q('.ci-tools').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; tool = b.dataset.t!; root.querySelectorAll('.ci-tools button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cv.style.cursor = tool === 'view' ? 'default' : 'crosshair'; });
+  cv.addEventListener('click', (e) => {
+    if (!res || tool === 'view') return; const b = cv.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * cw, pw = cw - ML - MR; if (x < ML || x > ML + pw) return;
+    const t = X0 + ((x - ML) / pw) * (X1 - X0), key = tool as 'add' | 'remove' | 'split'; edits[key].push(t); editLog.push(key); compute();
+    q('.ci-hint').textContent = tool === 'add' ? `Added a peak near ${fx(t)} ${tu()} (if the trace has a bump there).` : tool === 'remove' ? `Removed the peak at ${fx(t)} ${tu()} (if one was there).` : `Split the peak at ${fx(t)} ${tu()} (if one was there).`;
+  });
+  q('.ci-undo').addEventListener('click', () => { const k = editLog.pop(); if (k) { edits[k].pop(); compute(); } });
+  q('.ci-clear').addEventListener('click', () => { edits = noEdits(); editLog = []; compute(); });
+
+  // ---------- calibration ----------
+  function standards(): { x: number[]; y: number[] } { const x: number[] = [], y: number[] = []; for (const r of parseTable(inp('.ci-std').value)) { const a = num(r[0]), b = num(r[1]); if (Number.isFinite(a) && Number.isFinite(b)) { x.push(a); y.push(b); } } return { x, y }; }
+  function quant() {
+    const s = standards(), facts = q('.ci-cal'), c = q<HTMLCanvasElement>('.ci-calcv'); cal = null; err('', '.ci-err3'); facts.innerHTML = ''; c.hidden = true;
+    if (s.x.length) {
+      try { cal = calibrate(s.x, s.y, inp('.ci-z').checked); } catch (e) { err(e instanceof Error ? e.message : 'Calibration failed.', '.ci-err3'); }
+      if (cal && !(cal.slope > 0)) { err('The slope is not positive: check that amounts and areas are the right way round.', '.ci-err3'); cal = null; }
+    }
+    if (cal) {
+      const k = cal, S = `${su()}·${tu()}`;
+      facts.innerHTML = [['Slope', `${fx(k.slope)} ± ${fx(k.seSlope, 2)}`, `${S} per ${au()}`], ['Intercept', `${fx(k.intercept)} ± ${fx(k.seIntercept, 2)}`, k.through0 ? 'fixed at 0' : S], ['R²', fx(k.r2, 5), `${k.n} standards`], ['Detection limit (3.3 s / slope)', `${fx(k.lod, 3)} ${au()}`, 'ICH Q2'], ['Quantitation limit (10 s / slope)', `${fx(k.loq, 3)} ${au()}`, 'ICH Q2']].map(([a, b, d]) => `<div><dt>${a}</dt><dd>${b}<small>${d}</small></dd></div>`).join('');
+      c.hidden = false; const pal = pagePalette(), W = 480, H = 320, ctx = c.getContext('2d')!; c.width = W * 2; c.height = H * 2; ctx.setTransform(2, 0, 0, 2, 0, 0);
+      const x1 = Math.max(...s.x) * 1.05, ch = { w: W, h: H, xLabel: `Amount (${au()})`, yLabel: `Area (${S})`, xMin: 0, xMax: x1, legend: 'none' as const, font: 12, series: [{ name: 'standards', x: s.x, y: s.y, mode: 'points' as const, marker: 'circle' as const, color: OKABE_ITO[0] }, { name: 'fit', x: [0, x1], y: [k.intercept, k.intercept + k.slope * x1], mode: 'line' as const, marker: 'none' as const, color: OKABE_ITO[1] }] };
+      drawChart(canvasPainter(ctx), { ...ch, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg });
+    }
+    table();
+  }
+  inp('.ci-std').addEventListener('input', quant); inp('.ci-z').addEventListener('change', quant); inp('.ci-useq').addEventListener('change', table); inp('.ci-au').addEventListener('input', quant);
+  q('.ci-add').addEventListener('click', () => {
+    if (!res) return; const n = Number(q<HTMLSelectElement>('.ci-sp').value), p = res.peaks.find((x) => x.n === n), a = val('.ci-sa'); if (!p) { err('Choose a peak first.', '.ci-err3'); return; } if (!Number.isFinite(a) || inp('.ci-sa').value === '') { err('Type the amount of that standard.', '.ci-err3'); return; }
+    inp('.ci-std').value = (inp('.ci-std').value.trim() ? inp('.ci-std').value.trim() + '\n' : '') + `${a}\t${+p.area.toPrecision(7)}`; inp('.ci-sa').value = ''; quant();
+  });
+
+  // ---------- downloads ----------
+  const file = (s: string) => `${fileSafe(name)}-${s}`;
+  q('.ci-csv').addEventListener('click', () => { if (!res) return; const q2 = !!cal; save(new TextEncoder().encode('﻿' + csv([['peak', `rt_${tu()}`, `height_${su()}`, `area_${su()}_${tu()}`, 'area_percent', `width_half_${tu()}`, 'tailing_usp', 'asymmetry_10pct', 'plates_usp', 'resolution', ...(q2 ? [`amount_${au()}`] : []), `start_${tu()}`, `end_${tu()}`, 'notes'], ...res.peaks.map((p, k) => [p.n, p.t, p.height, p.area, p.areaPct, p.w50, p.tailing, p.asymmetry, p.plates, Number.isFinite(p.resolution) ? p.resolution : '', ...(q2 ? [amounts[k] ?? ''] : []), p.tStart, p.tEnd, flags(p)])])), file('peaks.csv'), 'text/csv'); });
+  q('.ci-copy').addEventListener('click', async () => { if (!res) return; const txt = res.peaks.map((p) => [p.n, fx(p.t, 5), fx(p.height, 5), fx(p.area, 5), fx(p.areaPct, 4), fx(p.w50, 4), fx(p.tailing, 4), fx(p.plates, 5)].join('\t')).join('\n'); try { await navigator.clipboard.writeText(`peak\tRT\theight\tarea\tarea %\twidth 1/2\ttailing\tplates\n${txt}`); q('.ci-copy').textContent = 'Copied'; setTimeout(() => (q('.ci-copy').textContent = 'Copy table'), 1500); } catch { /* no clipboard */ } });
+  q('.ci-png').addEventListener('click', () => { if (!res) return; const c = document.createElement('canvas'); ML = 58; paintTo(c, 900, 420, 2); c.toBlob((b) => b && save(b, file('chromatogram.png'), 'image/png')); draw(); });
+  q('.ci-trace').addEventListener('click', () => { if (!res) return; const r = res; save(new TextEncoder().encode('﻿' + csv([[`time_${tu()}`, 'raw', 'smoothed', 'baseline', 'corrected'], ...r.t.map((t, i) => [t, r.y[i], r.smooth[i], r.baseline[i], r.corrected[i]])])), file('corrected-trace.csv'), 'text/csv'); });
+
+  q('.ci-ex').dispatchEvent(new Event('click'));
+</script>

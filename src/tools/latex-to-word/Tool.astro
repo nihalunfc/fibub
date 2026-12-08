@@ -1,0 +1,139 @@
+---
+// #T1711 LaTeX to Word: a .tex (or a project .zip) to a real .docx with Word equations. All in the browser.
+// The engine is src/lib/docs/latex-to-word.ts (checked in tests/research2/latex-to-word.mjs); the preview maths is drawn by temml.
+import '../../styles/astro.css';
+import '../../styles/math.css';
+---
+<div class="ax l2w">
+  <div class="l2w-tabs" role="tablist">
+    <button type="button" class="l2w-tab on" data-pane="ed" role="tab">LaTeX</button>
+    <button type="button" class="l2w-tab" data-pane="pv" role="tab">Preview</button>
+    <button type="button" class="l2w-tab" data-pane="wn" role="tab">Warnings <span class="l2w-wc">0</span></button>
+  </div>
+  <div class="l2w-pane on" data-p="ed">
+    <div class="ax-row l2w-bar">
+      <label class="btn secondary small l2w-openlab">Open .tex or project .zip<input type="file" class="l2w-file visually-hidden" accept=".tex,.zip,.txt,application/zip" /></label>
+      <label>Citations <select class="l2w-cite"><option value="auto">Automatic</option><option value="numbered">Numbered [1]</option><option value="authoryear">Author-year</option></select></label>
+    </div>
+    <p class="ax-help l2w-proj" hidden></p>
+    <label class="l2w-lab">LaTeX source<textarea class="l2w-src" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20"></textarea></label>
+    <details class="l2w-more">
+      <summary>References (.bib) and pictures</summary>
+      <label class="l2w-lab">Paste your .bib file for \cite<textarea class="l2w-bib" spellcheck="false" rows="7"></textarea></label>
+      <label class="l2w-lab">Pictures for \includegraphics, and a .bib file (they stay on this device)<input type="file" class="l2w-extra" accept="image/png,image/jpeg,image/gif,.bib,.png,.jpg,.jpeg,.gif" multiple /></label>
+      <p class="ax-help l2w-imgnote"></p>
+    </details>
+  </div>
+  <div class="l2w-pane" data-p="pv">
+    <div class="ax-row l2w-dl">
+      <label class="l2w-fnl">File name <input class="l2w-fn" type="text" value="document" maxlength="60" /></label>
+      <button type="button" class="btn l2w-docx">Download Word (.docx)</button>
+    </div>
+    <p class="ax-help l2w-stat" aria-live="polite"></p>
+    <div class="l2w-paper"><div class="lpv l2w-out" aria-live="polite"></div></div>
+    <p class="ax-help">The preview is a quick picture of the common LaTeX subset. In Word, equations are real, editable equations; page breaks and fonts follow Word, not LaTeX.</p>
+  </div>
+  <div class="l2w-pane" data-p="wn">
+    <h2>Warnings</h2>
+    <p class="ax-help">Anything the converter could not turn into Word is listed here with its line. Unknown commands are skipped and their text is kept.</p>
+    <ul class="l2w-wlist"></ul>
+  </div>
+  <p class="l2w-msg note" role="status" aria-live="polite"></p>
+  <p class="note">Everything happens on your device: your files are never uploaded, and the page works offline once loaded.</p>
+</div>
+
+<style is:inline>
+  .l2w { display: grid; gap: 10px; margin-bottom: 32px; }
+  .l2w .l2w-tabs { display: flex; gap: 6px; }
+  .l2w .l2w-tab { flex: 1; padding: 10px 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; font: inherit; font-size: 14px; cursor: pointer; }
+  .l2w .l2w-tab.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .l2w .l2w-pane { display: none; min-width: 0; }
+  .l2w .l2w-pane.on { display: block; }
+  .l2w .l2w-lab { display: block; margin: 8px 0; font-size: 14px; }
+  .l2w textarea { width: 100%; box-sizing: border-box; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; tab-size: 2; white-space: pre; overflow: auto; margin-top: 4px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .l2w .l2w-src { min-height: 320px; }
+  .l2w .l2w-bar, .l2w .l2w-dl { gap: 10px; align-items: end; }
+  .l2w .l2w-fnl { display: grid; gap: 4px; font-size: 14px; }
+  .l2w .l2w-fn { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); max-width: 220px; }
+  .l2w summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+  .l2w .l2w-paper { background: #fff; color: #111; border: 1px solid var(--line); border-radius: 6px; padding: 18px 16px; overflow-x: auto; color-scheme: light; max-height: 78vh; overflow-y: auto; }
+  .l2w .l2w-wlist { padding-left: 1.2em; font-size: 14px; }
+  .l2w .l2w-wlist li { margin: 6px 0; }
+  .l2w .l2w-wlist button { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-align: left; text-decoration: underline; }
+  .l2w .l2w-msg { margin: 0; }
+  .l2w .lw-m { display: inline; }
+  .l2w label.btn { position: relative; overflow: hidden; }
+  .l2w .visually-hidden { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+
+<script>
+  import { latexToDocx, buildProject, LP_CSS, type ConvertResult } from '../../lib/docs/latex-to-word';
+  import { EXAMPLES, EX_BIB } from '../../lib/sci/latex-preview-examples';
+  import { save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.l2w')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const src = q<HTMLTextAreaElement>('.l2w-src'), bib = q<HTMLTextAreaElement>('.l2w-bib'), out = q('.l2w-out'), msg = q('.l2w-msg');
+  let images: Record<string, Uint8Array> = {}, others: string[] = [], last: ConvertResult | null = null, temml: any = null, timer = 0, seq = 0;
+
+  const st = document.createElement('style'); st.textContent = LP_CSS; document.head.append(st);
+  const setTab = (p: string) => { root.querySelectorAll<HTMLElement>('.l2w-tab').forEach((t) => t.classList.toggle('on', t.dataset.pane === p)); root.querySelectorAll<HTMLElement>('.l2w-pane').forEach((x) => x.classList.toggle('on', x.dataset.p === p)); };
+  root.querySelectorAll<HTMLElement>('.l2w-tab').forEach((t) => t.addEventListener('click', () => setTab(t.dataset.pane!)));
+
+  const preview = (tex: string, disp: boolean) => (temml ? temml.renderToString(tex, { displayMode: disp, throwOnError: false, strict: false, output: 'mathml' }) : '');
+
+  async function run() {
+    const my = ++seq;
+    if (!src.value.trim()) { out.innerHTML = ''; last = null; q('.l2w-stat').textContent = 'Nothing to convert yet. Paste some LaTeX or open a .tex file.'; q('.l2w-wc').textContent = '0'; q('.l2w-wlist').replaceChildren(); return; }
+    try {
+      const r = await latexToDocx({ tex: src.value, bib: bib.value, cite: q<HTMLSelectElement>('.l2w-cite').value as 'auto', images, otherFiles: others, previewMath: preview });
+      if (my !== seq) return;
+      last = r; out.innerHTML = r.html;
+      const s = r.stats;
+      q('.l2w-stat').textContent = `${s.words.toLocaleString('en')} words, ${s.sections} sections, ${s.mathOk} equations${s.mathFailed ? ` (${s.mathFailed} kept as text)` : ''}, ${s.figures} figures (${s.images} picture${s.images === 1 ? '' : 's'} embedded), ${s.tables} tables, ${s.citations} citations, ${s.footnotes} footnotes.`;
+      q('.l2w-wc').textContent = String(r.warnings.length);
+      q('.l2w-wlist').replaceChildren(...(r.warnings.length ? r.warnings.map((w) => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.textContent = `Line ${w.line}: ${w.msg.replace(/ Check the spelling, or see the list of supported commands below\./, '')}`; b.addEventListener('click', () => { setTab('ed'); const lines = src.value.split('\n'); let pos = 0; for (let i = 0; i < w.line - 1 && i < lines.length; i++) pos += lines[i].length + 1; src.focus(); src.setSelectionRange(pos, pos + (lines[w.line - 1]?.length ?? 0)); }); li.append(b); return li; }) : [Object.assign(document.createElement('li'), { textContent: 'No warnings.' })]));
+    } catch (e) { q('.l2w-stat').textContent = 'That could not be read: ' + ((e as Error).message || 'unknown problem'); }
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 350); };
+  src.addEventListener('input', later); bib.addEventListener('input', later); q('.l2w-cite').addEventListener('change', run);
+
+  const note = () => { const n = Object.keys(images).length; q('.l2w-imgnote').textContent = n ? `${n} picture${n === 1 ? '' : 's'} loaded: ${Object.keys(images).slice(0, 6).map((k) => k.split('/').pop()).join(', ')}${n > 6 ? ', ...' : ''}.` : 'No pictures loaded. Figures show a placeholder in the document.'; };
+  q<HTMLInputElement>('.l2w-extra').addEventListener('change', async (e) => {
+    for (const f of Array.from((e.target as HTMLInputElement).files ?? [])) {
+      if (/\.bib$/i.test(f.name)) bib.value = (bib.value ? bib.value + '\n\n' : '') + (await f.text()).slice(0, 3_000_000);
+      else images[f.name] = new Uint8Array(await f.arrayBuffer());
+    }
+    note(); run();
+  });
+
+  q<HTMLInputElement>('.l2w-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    try {
+      const dec = (b: Uint8Array) => new TextDecoder('utf-8').decode(b);
+      if (/\.zip$/i.test(f.name)) {
+        const { unzipSync } = await import('fflate');
+        if (f.size > 120e6) { msg.textContent = 'That zip is over 120 MB. Remove big files (data, PDFs) and try again.'; return; }
+        const files = unzipSync(new Uint8Array(await f.arrayBuffer()), { filter: (x) => !/\.(pdf|eps|ps)$/i.test(x.name) || x.originalSize < 40e6 });
+        const p = buildProject(files, dec);
+        src.value = p.tex; bib.value = p.bib; images = p.images; others = p.others; note();
+        const pr = q('.l2w-proj'); pr.hidden = false; pr.textContent = `Project ${f.name}: main file ${p.main}, ${Object.keys(p.images).length} picture(s), ${p.bib ? 'a .bib file' : 'no .bib file'}.${p.notes.length ? ' ' + p.notes.join(' ') : ''}`;
+        msg.textContent = '';
+      } else { src.value = (await f.text()).slice(0, 3_000_000); q('.l2w-proj').hidden = true; }
+      q<HTMLInputElement>('.l2w-fn').value = f.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 60) || 'document';
+      run();
+    } catch (err) { msg.textContent = 'Could not open that file: ' + ((err as Error).message || 'unknown problem'); }
+  });
+
+  q('.l2w-docx').addEventListener('click', async () => {
+    if (!src.value.trim()) { msg.textContent = 'Paste some LaTeX first.'; return; }
+    clearTimeout(timer); await run(); if (!last) return;
+    const name = (q<HTMLInputElement>('.l2w-fn').value.trim().replace(/[\\/:*?"<>|]+/g, '-') || 'document') + '.docx';
+    save(last.docx, name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    msg.textContent = `Saved ${name}.${last.warnings.length ? ` ${last.warnings.length} warning(s): see the Warnings tab.` : ''}`;
+  });
+
+  src.value = EXAMPLES.paper; bib.value = EX_BIB; note();
+  (async () => { temml = (await import('temml')).default; run(); })();
+  run();
+</script>

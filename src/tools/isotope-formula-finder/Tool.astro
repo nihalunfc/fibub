@@ -1,0 +1,194 @@
+---
+// #T1708 Formula finder: molecular formulas from an accurate mass and an optional isotope pattern.
+// Maths: src/lib/sci/isotope-formula-finder.ts (checked in tests/research2/isotope-formula-finder.mjs); isotope patterns: src/lib/sci/chem.ts.
+import DataFile from '../../components/DataFile.astro';
+import Downloads from '../../components/Downloads.astro';
+import '../../styles/astro.css';
+---
+<div class="ax iff">
+  <div class="ax-card">
+    <div class="ax-row iff-ex"><span class="ax-help" style="margin:0">Try</span></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Measured m/z <input class="iff-mz" inputmode="decimal" value="195.0877" autocomplete="off" /></label>
+      <label>Ion type <select class="iff-ad"></select></label>
+      <label>Mass tolerance (ppm) <input class="iff-ppm" inputmode="decimal" value="5" /></label>
+    </div>
+    <p class="ax-help">The m/z is of the ion you measured. The ion type says what was added to or removed from the molecule (for example [M+H]+ adds one proton). The tolerance is how far the measured mass may be from the calculated one: about 1 to 3 ppm for an Orbitrap, 5 to 10 for a time-of-flight.</p>
+    <label style="margin-top:10px">Measured isotope peaks (optional): m/z and intensity, one per line <textarea class="iff-peaks" rows="4" placeholder="195.0877 100&#10;196.0909 9.1" spellcheck="false"></textarea></label>
+    <DataFile target=".iff-peaks" maxCols={2} />
+    <p class="ax-help">Include the monoisotopic peak and the ones after it (M+1, M+2 ...). Candidates are scored by how well their calculated pattern matches. Leave empty to rank by mass error alone.</p>
+    <details class="iff-more">
+      <summary>Elements and filters</summary>
+      <p class="ax-help">The most and fewest atoms of each element to try. Setting a maximum of 0 leaves the element out. Fewer elements means fewer, better answers.</p>
+      <div class="iff-lim"></div>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>LEWIS rule <select class="iff-lewis"><option value="1" selected>On</option><option value="0">Off</option></select></label>
+        <label>SENIOR rule <select class="iff-senior"><option value="1" selected>On</option><option value="0">Off</option></select></label>
+        <label>H/C ratio <select class="iff-hc"><option value="off">Off</option><option value="common">0.2 to 3.1 (common)</option><option value="extended" selected>0.1 to 6 (extended)</option></select></label>
+        <label>Element/C ratios <select class="iff-ratios"><option value="off">Off</option><option value="common" selected>Common</option><option value="extended">Extended</option></select></label>
+        <label>N, O, P, S combinations <select class="iff-combos"><option value="1" selected>On</option><option value="0">Off</option></select></label>
+        <label>Isotope weight in score (0 to 1) <input class="iff-w" inputmode="decimal" value="0.6" /></label>
+      </div>
+      <p class="ax-help">LEWIS: a neutral molecule needs a whole-number, non-negative ring-and-double-bond count (RDBE). SENIOR: the atoms' valences must be able to join up. The ratio and combination limits come from the Seven Golden Rules (Kind and Fiehn, 2007): they throw out formulas that real molecules almost never have.</p>
+    </details>
+    <p class="ax-err iff-err" hidden></p>
+  </div>
+
+  <div class="ax-card iff-out">
+    <p class="ax-big iff-big" aria-live="polite"></p>
+    <p class="ax-help iff-sum"></p>
+    <div class="ax-scroll"><table class="iff-tab"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small iff-csv">Download CSV</button><button type="button" class="btn secondary small iff-copy">Copy top formula</button><span class="ax-help iff-msg" style="margin:0" role="status"></span></div>
+  </div>
+
+  <div class="ax-card iff-out">
+    <h2>Measured and calculated peaks</h2>
+    <p class="ax-help iff-sel">Tap a row above to compare another candidate.</p>
+    <canvas class="ax-fig iff-fig" style="margin-top:6px"></canvas>
+    <div class="ax-scroll"><table class="iff-cmp"></table></div>
+    <Downloads />
+  </div>
+  <p class="note">Everything is calculated on your device. Nothing you type or open is uploaded, and the page works offline once loaded.</p>
+</div>
+
+<style is:inline>
+  .iff { display: grid; gap: 14px; }
+  .iff textarea { width: 100%; box-sizing: border-box; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; margin-top: 4px; }
+  .iff summary { cursor: pointer; color: var(--accent); margin-top: 10px; font-size: 14px; }
+  .iff .iff-lim { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .iff .iff-lim label { display: grid; grid-template-columns: 2.2em 1fr 1fr; gap: 4px; align-items: center; font-size: 14px; }
+  .iff .iff-lim input { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 4px; text-align: center; }
+  .iff table { border-collapse: collapse; font-size: 14px; width: 100%; font-variant-numeric: tabular-nums; }
+  .iff th, .iff td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .iff th:first-child, .iff td:first-child { text-align: left; }
+  .iff .iff-tab tbody tr { cursor: pointer; }
+  .iff .iff-tab tbody tr:hover, .iff .iff-tab tbody tr.on { background: var(--line); }
+  .iff .iff-tab tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+</style>
+
+<script>
+  import { ADDUCTS, FormulaError, hill, parseFormula } from '../../lib/sci/chem';
+  import { ELEMENT_ORDER, DEFAULT_LIMITS, DEFAULT_RULES, EXAMPLES, findFormulas, rank, ionPattern, toFormula, type Cand, type Limits, type Sym, type FindResult } from '../../lib/sci/isotope-formula-finder';
+  import { num, parseTable, csv } from '../../lib/sci/num';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.iff')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  let cands: Cand[] = [], found: FindResult | null = null, sel = 0, fig: Figure | null = null, timer = 0;
+  void FormulaError; void parseFormula;
+
+  const adSel = q<HTMLSelectElement>('.iff-ad');
+  adSel.replaceChildren(...ADDUCTS.map((a) => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.label; return o; }));
+  adSel.value = 'M+H';
+  const lim = q('.iff-lim');
+  for (const s of ELEMENT_ORDER) {
+    const l = document.createElement('label'); l.innerHTML = `<b>${s}</b><input data-e="${s}" data-b="0" inputmode="numeric" aria-label="Fewest ${s} atoms" /><input data-e="${s}" data-b="1" inputmode="numeric" aria-label="Most ${s} atoms" />`;
+    lim.append(l);
+  }
+  const setLimits = (L: Limits) => lim.querySelectorAll<HTMLInputElement>('input').forEach((i) => { i.value = String(L[i.dataset.e as Sym][Number(i.dataset.b)]); });
+  setLimits(DEFAULT_LIMITS);
+  const getLimits = (): Limits => {
+    const L = { ...DEFAULT_LIMITS } as Limits;
+    for (const s of ELEMENT_ORDER) {
+      const a = lim.querySelector<HTMLInputElement>(`input[data-e="${s}"][data-b="0"]`)!, b = lim.querySelector<HTMLInputElement>(`input[data-e="${s}"][data-b="1"]`)!;
+      const lo = Math.max(0, Math.floor(num(a.value) || 0)), hi = Math.max(lo, Math.floor(num(b.value) || 0));
+      L[s] = [lo, Math.min(hi, s === 'H' ? 400 : 200)];
+    }
+    return L;
+  };
+  const ex = q('.iff-ex');
+  for (const e of EXAMPLES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = e.name; b.addEventListener('click', () => {
+    q<HTMLInputElement>('.iff-mz').value = String(e.mz); adSel.value = e.adduct; q<HTMLInputElement>('.iff-ppm').value = String(e.ppm); q<HTMLTextAreaElement>('.iff-peaks').value = e.peaks;
+    setLimits({ ...DEFAULT_LIMITS, ...(e.limits ?? {}) } as Limits); run();
+  }); ex.append(b); }
+
+  const peaks = (): [number, number][] => parseTable(q<HTMLTextAreaElement>('.iff-peaks').value).map((r) => [num(r[0]), num(r[1])] as [number, number]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && a > 0 && b >= 0);
+  const err = (m: string) => { q('.iff-err').textContent = m; q('.iff-err').hidden = !m; };
+  const hideOut = (h: boolean) => root.querySelectorAll<HTMLElement>('.iff-out').forEach((x) => (x.hidden = h));
+  const cell = (r: HTMLTableRowElement, t: string) => { const td = r.insertCell(); td.textContent = t; return td; };
+
+  function run() {
+    const mz = num(q<HTMLInputElement>('.iff-mz').value), ppm = num(q<HTMLInputElement>('.iff-ppm').value);
+    if (!(mz > 0)) { err('Type the measured m/z as a positive number, such as 195.0877.'); hideOut(true); return; }
+    if (!(ppm > 0) || ppm > 1000) { err('Type a mass tolerance in ppm between 0 and 1000, such as 5.'); hideOut(true); return; }
+    err(''); hideOut(false);
+    const rules = { lewis: q<HTMLSelectElement>('.iff-lewis').value === '1', senior: q<HTMLSelectElement>('.iff-senior').value === '1', hc: q<HTMLSelectElement>('.iff-hc').value as 'off', ratios: q<HTMLSelectElement>('.iff-ratios').value as 'off', combos: q<HTMLSelectElement>('.iff-combos').value === '1' };
+    void DEFAULT_RULES;
+    found = findFormulas({ mz, adduct: adSel.value, ppm, limits: getLimits(), rules });
+    const w = Math.min(1, Math.max(0, num(q<HTMLInputElement>('.iff-w').value)));
+    cands = rank(found, { mz, adduct: adSel.value, ppm, meas: peaks(), weightIso: Number.isFinite(w) ? w : 0.6 });
+    sel = 0; table(); draw();
+  }
+
+  function table() {
+    const tb = q<HTMLTableElement>('.iff-tab'); tb.replaceChildren();
+    const withIso = cands.some((c) => c.iso);
+    q('.iff-big').textContent = cands.length ? `${cands[0].formula}  (${cands[0].ppm >= 0 ? '+' : ''}${cands[0].ppm.toFixed(2)} ppm${cands[0].iso ? `, pattern match ${(cands[0].iso.cosine * 100).toFixed(1)} %` : ''})` : 'No formula fits';
+    const f = found!;
+    q('.iff-sum').textContent = cands.length
+      ? `${cands.length} formula${cands.length === 1 ? '' : 's'} within ±${f.tolDa < 0.01 ? (f.tolDa * 1000).toFixed(2) + ' mDa' : f.tolDa.toFixed(4) + ' Da'} of the neutral mass ${f.target.toFixed(4)} (${f.rejected.toLocaleString('en')} more were removed by the filters).${f.truncated ? ' The search stopped early because it was very large: narrow the element limits or the tolerance.' : ''}${withIso ? ' Ranked by mass error and isotope pattern together.' : ' Ranked by mass error. Add isotope peaks above to separate look-alikes.'}`
+      : `Nothing fits at ${num(q<HTMLInputElement>('.iff-ppm').value)} ppm with these elements and filters. Try a larger tolerance, a different ion type, more elements, or switch some filters off.${f.rejected ? ` (${f.rejected.toLocaleString('en')} formulas were removed by the filters.)` : ''}`;
+    if (!cands.length) { q<HTMLElement>('.iff-msg').textContent = ''; return; }
+    const hr = tb.createTHead().insertRow();
+    ['Formula', 'Ion', 'Calc. m/z', 'Error (ppm)', 'Error (mDa)', 'RDBE', 'H/C', ...(withIso ? ['Pattern %'] : []), 'Score'].forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i === 0) th.style.textAlign = 'left'; hr.append(th); });
+    const bd = tb.createTBody();
+    cands.slice(0, 60).forEach((c, i) => {
+      const r = bd.insertRow(); r.tabIndex = 0; if (i === sel) r.className = 'on';
+      cell(r, c.formula); cell(r, c.ionFormula); cell(r, c.ionMz.toFixed(5)); cell(r, c.ppm.toFixed(2)); cell(r, c.mDa.toFixed(2)); cell(r, String(c.rdbe)); cell(r, Number.isFinite(c.hc) ? c.hc.toFixed(2) : '–');
+      if (withIso) cell(r, c.iso ? (c.iso.cosine * 100).toFixed(1) : '–');
+      cell(r, c.score.toFixed(1));
+      const pick = () => { sel = i; bd.querySelectorAll('tr').forEach((x, j) => x.classList.toggle('on', j === i)); draw(); };
+      r.addEventListener('click', pick); r.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    });
+    if (cands.length > 60) { const r = bd.insertRow(); const td = r.insertCell(); td.colSpan = 9; td.style.textAlign = 'left'; td.textContent = `${cands.length - 60} more are in the CSV.`; }
+  }
+
+  function draw() {
+    const c = cands[sel]; const cmp = q<HTMLTableElement>('.iff-cmp'); cmp.replaceChildren();
+    if (!c || !found) { fig = null; return; }
+    const meas = peaks(), mz = num(q<HTMLInputElement>('.iff-mz').value);
+    const { peaks: th, z } = ionPattern(c.counts, found.adduct);
+    q('.iff-sel').textContent = `Showing ${c.formula} as ${found.adduct.label}: ion ${c.ionFormula}, calculated m/z ${c.ionMz.toFixed(5)}.`;
+    const maxM = Math.max(1e-9, ...meas.map((m) => m[1]));
+    const tx: number[] = [], ty: number[] = [], tr: number[] = [];
+    for (const p of th.filter((p) => p.abundance >= 0.3)) { tx.push(p.mz); ty.push(p.abundance / 2); tr.push(p.abundance / 2); }
+    const lo = Math.min(mz, ...(meas.length ? meas.map((m) => m[0]) : [mz])) - 0.8 / z, hi = Math.max(mz, ...th.filter((p) => p.abundance >= 0.3).map((p) => p.mz), ...(meas.length ? meas.map((m) => m[0]) : [mz])) + 0.8 / z;
+    const series = [
+      { name: `Calculated ${c.formula}`, x: tx, y: ty, yErr: tr, mode: 'points' as const, marker: 'circle' as const, size: 2.5, width: 3, color: OKABE_ITO[0] },
+      ...(meas.length ? [{ name: 'Measured', x: meas.map((m) => m[0]), y: meas.map((m) => (100 * m[1]) / maxM), mode: 'points' as const, marker: 'open-circle' as const, size: 5, color: OKABE_ITO[1] }] : [{ name: 'Measured m/z', x: [mz], y: [100], mode: 'points' as const, marker: 'open-circle' as const, size: 5, color: OKABE_ITO[1] }]),
+    ];
+    fig = chartFigure({ h: 300, xLabel: 'm/z', yLabel: 'Relative abundance (%)', yMin: 0, yMax: 108, xMin: lo, xMax: hi, legend: 'below', series }, `Measured peaks and the calculated isotope pattern of ${c.formula}`);
+    paint(q<HTMLCanvasElement>('.iff-fig'), fig);
+    if (c.iso) {
+      const hr = cmp.createTHead().insertRow(); ['Peak', 'Calc. m/z', 'Calc. %', 'Measured m/z', 'Measured %'].forEach((h, i) => { const t = document.createElement('th'); t.textContent = h; if (i === 0) t.style.textAlign = 'left'; hr.append(t); });
+      const bd = cmp.createTBody();
+      for (const r of c.iso.rows) { const row = bd.insertRow(); cell(row, r.k === 0 ? 'M' : `M+${r.k}`); cell(row, r.theoMz.toFixed(4)); cell(row, r.theo.toFixed(1)); cell(row, r.measMz === null ? 'missing' : r.measMz.toFixed(4)); cell(row, r.meas === null ? '–' : r.meas.toFixed(1)); }
+    }
+  }
+
+  q('.iff-csv').addEventListener('click', () => {
+    if (!cands.length) return;
+    const rows: (string | number)[][] = [['formula', 'ion_formula', 'neutral_mass', 'calc_mz', 'error_ppm', 'error_mDa', 'RDBE', 'H_C', 'isotope_cosine', 'score'], ...cands.map((c) => [c.formula, c.ionFormula, c.neutralMass.toFixed(5), c.ionMz.toFixed(5), c.ppm.toFixed(3), c.mDa.toFixed(3), c.rdbe, Number.isFinite(c.hc) ? c.hc.toFixed(3) : '', c.iso ? c.iso.cosine.toFixed(4) : '', c.score.toFixed(2)])];
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'formula-candidates.csv', 'text/csv');
+  });
+  q('.iff-copy').addEventListener('click', async () => {
+    if (!cands.length) return;
+    const t = `${cands[0].formula} (${cands[0].ppm.toFixed(2)} ppm${cands[0].iso ? `, isotope match ${(cands[0].iso.cosine * 100).toFixed(1)} %` : ''})`;
+    try { await navigator.clipboard.writeText(t); q('.iff-msg').textContent = 'Copied.'; } catch { q('.iff-msg').textContent = 'Could not copy. Select the text and copy it.'; }
+  });
+  wireDownloads(root, () => {
+    const c = cands[sel];
+    if (!c) return { title: 'Formula finder', sections: [], file: 'formula-finder' };
+    return { title: 'Formula finder', subtitle: `m/z ${q<HTMLInputElement>('.iff-mz').value}, ${found!.adduct.label}, ${q<HTMLInputElement>('.iff-ppm').value} ppm`, file: 'formula-finder', sections: [
+      { title: 'Candidates', table: { head: ['Formula', 'Calc. m/z', 'ppm', 'RDBE', 'Score'], rows: cands.slice(0, 20).map((x) => [x.formula, x.ionMz.toFixed(5), x.ppm.toFixed(2), String(x.rdbe), x.score.toFixed(1)]), align: ['l', 'r', 'r', 'r', 'r'] }, note: 'Check the answer against MS/MS and your sample chemistry before reporting a formula.' },
+      ...(fig ? [{ title: `Measured and calculated: ${c.formula}`, figure: fig }] : []),
+    ] };
+  });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).closest('.iff-more, .iff-mz, .iff-ppm, .iff-peaks, .iff-ad')) { clearTimeout(timer); timer = window.setTimeout(run, 250); } });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).closest('select')) run(); });
+  window.addEventListener('resize', () => { if (fig) paint(q<HTMLCanvasElement>('.iff-fig'), fig); });
+  q<HTMLTextAreaElement>('.iff-peaks').value = EXAMPLES[0].peaks;
+  void hill; void toFormula;
+  run();
+</script>

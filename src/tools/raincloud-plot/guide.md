@@ -12,7 +12,7 @@ order: 3413
 icon: chart
 works: offline
 updated: 2026-12-07
-related: [plot-maker, descriptive-stats, hypothesis-tests, bootstrap-permutation]
+related: [plot-maker, descriptive-stats, hypothesis-tests, bootstrap-permutation, broken-axis-plot]
 sources:
   - "Kernel density: a Gaussian kernel with SciPy's gaussian_kde bandwidth rules (Scott's factor n^(-1/5) or Silverman's (3n/4)^(-1/5) times the sample standard deviation, n-1). Checked against scipy 1.18 on test data."
   - "Estimation plots follow the idea of Ho et al. 2019 (DABEST, Nature Methods 16:565): show every point, then the effect size with its bootstrap distribution. Here the interval is the percentile bootstrap, not BCa."

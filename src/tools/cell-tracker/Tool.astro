@@ -1,0 +1,265 @@
+---
+// #T1706 Cell tracker: spot detection, LAP linking and MSD for a movie or image sequence. Everything stays in the browser.
+import '../../styles/astro.css';
+---
+<div class="ax tool-ui ct">
+  <div class="ax-card">
+    <h2>1. Open a movie</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small ct-open">Open images or a TIFF stack</button>
+      <input type="file" class="ct-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" hidden />
+      <button type="button" class="btn secondary small ct-vopen">Open a video</button>
+      <input type="file" class="ct-vfile" accept="video/*" hidden />
+      <label class="ax-check">sample video at <input class="ct-fps" type="number" min="0.1" max="30" step="any" value="2" inputmode="decimal" style="width:5em" /> frames per second</label>
+      <button type="button" class="btn secondary small ct-ex">Use the example</button>
+    </div>
+    <p class="ax-help">Several pictures in name order, one multi-page TIFF, or a short video. Read on this page only, never uploaded. The example is made in your browser: particles doing a random walk with drift and a few moving steadily.</p>
+    <p class="ax-err ct-err" hidden></p>
+    <p class="ax-help ct-info" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card ct-main" hidden>
+    <h2>2. Find and link the spots</h2>
+    <div class="ax-grid">
+      <label>How to find spots <select class="ct-m"><option value="log">Laplacian of Gaussian (LoG)</option><option value="dog">Difference of Gaussians (DoG)</option><option value="threshold">Threshold + connected pieces</option></select></label>
+      <label>Spot diameter (pixels) <input class="ct-d" type="number" min="2" max="80" step="any" value="6" inputmode="decimal" /></label>
+      <label><span class="ct-thl">Threshold (times the noise)</span> <input class="ct-t" type="number" min="0" step="any" value="6" inputmode="decimal" /></label>
+      <label>Spots are <select class="ct-b"><option value="1">bright on dark</option><option value="0">dark on bright</option></select></label>
+      <label>Smallest piece (pixels) <input class="ct-min" type="number" min="1" step="1" value="4" inputmode="numeric" /></label>
+      <label>Largest move between frames (pixels) <input class="ct-ld" type="number" min="0.5" step="any" value="8" inputmode="decimal" /></label>
+      <label>Close gaps of up to (frames) <select class="ct-gap"><option value="0">0 (no gap closing)</option><option value="1" selected>1</option><option value="2">2</option></select></label>
+      <label>Shortest track (spots) <input class="ct-ml" type="number" min="2" step="1" value="5" inputmode="numeric" /></label>
+      <label>Pixel size (<input class="ct-u" type="text" value="µm" maxlength="6" style="width:4em;display:inline-block" /> per pixel) <input class="ct-px" type="number" min="0" step="any" value="0.5" inputmode="decimal" /></label>
+      <label>Time between frames (<input class="ct-tu" type="text" value="s" maxlength="6" style="width:4em;display:inline-block" />) <input class="ct-dt" type="number" min="0" step="any" value="2" inputmode="decimal" /></label>
+      <label class="ax-check"><input type="checkbox" class="ct-drift" /> Remove common drift before the statistics</label>
+    </div>
+    <p class="ax-help">LoG and DoG look for blobs of the diameter you give; the threshold is how many times the background noise a blob must stand out (about 5 to 8 is usual). The plain threshold takes a grey level; leave it empty for Otsu's automatic level. Spots in neighbouring frames are joined by the best overall matching, never farther apart than the largest move. Gap closing joins a track that vanished for a frame or two to one that appears nearby.</p>
+    <p class="ax-err ct-err2" hidden></p>
+    <div class="ax-row ct-prog" hidden><progress class="ct-bar" max="100" value="0"></progress> <span class="ax-help ct-pt" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card ct-view" hidden>
+    <h2>3. Tracks on the movie</h2>
+    <div class="ax-row" style="margin-bottom:6px">
+      <button type="button" class="btn small ct-play" aria-pressed="false">Play</button>
+      <label class="ct-fr" style="flex:1;min-width:140px">Frame <b class="ct-frv">1</b> <input class="ct-slider" type="range" min="1" max="1" value="1" /></label>
+    </div>
+    <div class="ax-row">
+      <label class="ax-check"><input type="checkbox" class="ct-ss" checked /> Spots</label>
+      <label class="ax-check"><input type="checkbox" class="ct-st" checked /> Tracks</label>
+      <label class="ax-check"><input type="checkbox" class="ct-si" /> Track numbers</label>
+      <label>Tail <select class="ct-tail"><option value="10">last 10 frames</option><option value="30">last 30 frames</option><option value="0">whole track</option></select></label>
+    </div>
+    <p class="ax-help ct-now"></p>
+    <canvas class="ct-cv" aria-label="Movie frame with spots and tracks drawn on it"></canvas>
+  </div>
+
+  <div class="ax-card ct-res" hidden>
+    <h2>4. Results</h2>
+    <p class="ax-big ct-big" aria-live="polite"></p>
+    <dl class="ax-facts ct-facts"></dl>
+    <div class="ct-plots">
+      <div><h3>Mean squared displacement</h3><canvas class="ct-msd ax-fig" aria-label="Mean squared displacement against time, log scale"></canvas></div>
+      <div><h3>Trajectories from the origin</h3><canvas class="ct-rose ax-fig" aria-label="All tracks drawn from the same starting point"></canvas></div>
+    </div>
+    <p class="ax-help ct-how"></p>
+    <h3>Per track</h3>
+    <div class="ax-scroll"><table class="ct-tab"></table></div>
+    <p class="ax-help ct-more"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small ct-csvt">Tracks CSV</button>
+      <button type="button" class="btn secondary small ct-csvs">Spots CSV</button>
+      <button type="button" class="btn secondary small ct-csvm">MSD CSV</button>
+      <button type="button" class="btn secondary small ct-pngf">This frame (PNG)</button>
+      <button type="button" class="btn secondary small ct-pngm">MSD plot (PNG)</button>
+      <button type="button" class="btn secondary small ct-pngr">Trajectories (PNG)</button>
+      <button type="button" class="btn secondary small ct-copy">Copy summary</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .ct canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .ct .ct-cv { background: #000; }
+  .ct .ct-fr input { width: 100%; }
+  .ct .ct-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin: 10px 0; }
+  .ct .ct-plots h3 { margin: 0 0 6px; font-size: 15px; }
+  .ct .ct-plots canvas { background: var(--surface); }
+  .ct .ct-tab td, .ct .ct-tab th { text-align: right; white-space: nowrap; }
+  .ct .ct-tab td:first-child, .ct .ct-tab th:first-child { text-align: left; }
+  .ct progress { width: 160px; max-width: 100%; }
+</style>
+
+<script>
+  import { detect, link, analyse, type Spot, type Track, type Method, type TrackStat, type MsdPoint, exampleMovie } from '../../lib/sci/cell-tracker';
+  import { autoRange } from '../../lib/sci/microscopy-stack';
+  import { loadFile, loadGrey, loadVideoFrames, byName, pngBlob } from '../../lib/sci/microscopy-load';
+  import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { save, fileSafe, pagePalette } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.ct')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const num = (c: string) => Number(inp(c).value);
+  const cv = q<HTMLCanvasElement>('.ct-cv');
+  let W = 0, H = 0, frames: Float32Array[] = [], range: [number, number] = [0, 255], name = 'movie', cur = 0, run = 0, timer = 0, playing = 0;
+  let spots: Spot[][] = [], tracks: Track[] = [], stats: TrackStat[] = [], ens: MsdPoint[] = [], ensFit = { alpha: NaN, Dalpha: NaN, D: NaN }, detKey = '', trackOf = new Map<Spot, number>(), summary = '';
+  const fx = (v: number, d = 3) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const showErr = (m: string, c = '.ct-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const u = () => inp('.ct-u').value.trim() || 'px', tu = () => inp('.ct-tu').value.trim() || 'frame';
+  const px = () => (num('.ct-px') > 0 ? num('.ct-px') : 1), dt = () => (num('.ct-dt') > 0 ? num('.ct-dt') : 1);
+  const colour = (id: number) => OKABE_ITO[(id - 1) % 6];
+
+  function setMovie(w: number, h: number, fr: Float32Array[], info: string) {
+    W = w; H = h; frames = fr; range = autoRange(fr[0]); cur = 0; detKey = ''; stopPlay();
+    const s = inp('.ct-slider'); s.max = String(fr.length); s.value = '1'; q('.ct-frv').textContent = '1';
+    q('.ct-info').textContent = info; q('.ct-main').hidden = false; q('.ct-view').hidden = false; showErr('');
+    const sz = Math.max(w, h); if (sz > 0) inp('.ct-ld').value = String(Math.max(2, Math.round(sz / 25)));
+    process();
+  }
+  async function openImages(files: File[]) {
+    showErr(''); q('.ct-info').textContent = 'Reading ...';
+    try {
+      files.sort(byName); const fr: Float32Array[] = []; let w = 0, h = 0, cal: { pixelSize?: number; unit?: string; frameInterval?: number } = {};
+      for (const f of files) {
+        if (/\.tiff?$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); const keep = l.planes.length > 1 && l.rgb ? [l.planes[0]] : l.planes; keep.forEach((p) => fr.push(p.data)); }
+        else { const g = await loadGrey(f); if (!w) { w = g.w; h = g.h; } else if (g.w !== w || g.h !== h) throw new Error(`${f.name} is ${g.w} × ${g.h}, not ${w} × ${h}. All pictures must be the same size.`); fr.push(g.data); }
+      }
+      if (fr.length < 2) throw new Error('Tracking needs at least 2 frames. Open several pictures at once, or a multi-page TIFF.');
+      if (fr.length * w * h > 120e6) throw new Error('That is too much for one page. Crop it or use fewer frames.');
+      name = files[0].name.replace(/\.[^.]+$/, '');
+      if (cal.pixelSize) inp('.ct-px').value = String(+cal.pixelSize.toPrecision(6)); if (cal.unit) inp('.ct-u').value = cal.unit; if (cal.frameInterval) inp('.ct-dt').value = String(cal.frameInterval);
+      setMovie(w, h, fr, `${fr.length} frames of ${w} × ${h} pixels.`);
+    } catch (e) { showErr(e instanceof Error ? e.message : 'Could not read that file.'); q('.ct-info').textContent = ''; }
+  }
+  async function openVideo(f: File) {
+    showErr(''); q('.ct-info').textContent = 'Sampling the video ...';
+    try {
+      const fps = Math.max(0.1, num('.ct-fps') || 2), v = await loadVideoFrames(f, fps, 200, (d, t) => { q('.ct-info').textContent = `Sampling the video: frame ${d} of ${t} ...`; }, 640);
+      if (v.frames.length < 2) throw new Error('The video is too short for that sampling rate.');
+      name = f.name.replace(/\.[^.]+$/, ''); inp('.ct-dt').value = String(+(1 / fps).toPrecision(6)); inp('.ct-tu').value = 's'; inp('.ct-u').value = 'px'; inp('.ct-px').value = '1';
+      setMovie(v.w, v.h, v.frames, `${v.frames.length} frames sampled at ${fps} per second, scaled to ${v.w} × ${v.h} pixels. Set the pixel size below.`);
+    } catch (e) { showErr(e instanceof Error ? e.message : 'Could not read that video.'); q('.ct-info').textContent = ''; }
+  }
+  q('.ct-open').addEventListener('click', () => inp('.ct-file').click());
+  inp('.ct-file').addEventListener('change', (e) => { const f = Array.from((e.target as HTMLInputElement).files || []); if (f.length) openImages(f); (e.target as HTMLInputElement).value = ''; });
+  q('.ct-vopen').addEventListener('click', () => inp('.ct-vfile').click());
+  inp('.ct-vfile').addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) openVideo(f); (e.target as HTMLInputElement).value = ''; });
+  function example() {
+    const mv = exampleMovie(); name = 'example';
+    inp('.ct-m').value = 'log'; inp('.ct-d').value = '6'; inp('.ct-t').value = '6'; inp('.ct-px').value = '0.5'; inp('.ct-u').value = 'µm'; inp('.ct-dt').value = '2'; inp('.ct-tu').value = 's'; inp('.ct-gap').value = '1'; inp('.ct-ml').value = '5'; inp('.ct-b').value = '1';
+    setMovie(mv.w, mv.h, mv.frames, `Example: ${mv.frames.length} frames of ${mv.w} × ${mv.h} pixels, 14 particles made in your browser (random walk with a little drift; every third one moves steadily).`);
+    inp('.ct-ld').value = '8';
+    process();
+  }
+  q('.ct-ex').addEventListener('click', example);
+
+  const key = () => [num('.ct-d'), num('.ct-t'), inp('.ct-m').value, inp('.ct-b').value, num('.ct-min')].join('|');
+  function params() { return { method: inp('.ct-m').value as Method, diameter: Math.max(2, num('.ct-d') || 6), threshold: inp('.ct-t').value.trim() === '' && inp('.ct-m').value === 'threshold' ? NaN : Math.max(0, num('.ct-t')), bright: inp('.ct-b').value === '1', minArea: Math.max(1, Math.round(num('.ct-min') || 4)) }; }
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(process, 250); };
+  async function process() {
+    if (!frames.length) return; const my = ++run, k = key(), P = params();
+    q('.ct-thl').textContent = P.method === 'threshold' ? 'Grey-level threshold (empty = Otsu)' : 'Threshold (times the noise)';
+    if (!(num('.ct-ld') > 0)) { showErr('The largest move between frames must be above 0.', '.ct-err2'); return; } showErr('', '.ct-err2');
+    if (k !== detKey) {
+      const bar = q('.ct-prog'); bar.hidden = false; spots = []; let id = 0;
+      for (let t = 0; t < frames.length; t++) {
+        const s = detect(frames[t], W, H, P, t, id); id += s.length; spots.push(s);
+        if (t % 2 === 1) { q<HTMLProgressElement>('.ct-bar').value = ((t + 1) / frames.length) * 100; q('.ct-pt').textContent = `Finding spots: frame ${t + 1} of ${frames.length}`; await new Promise((r) => setTimeout(r, 0)); if (my !== run) return; }
+      }
+      detKey = k; bar.hidden = true;
+    }
+    if (my !== run) return;
+    const total = spots.reduce((a, s) => a + s.length, 0);
+    if (!total) { tracks = []; stats = []; ens = []; show(); q('.ct-res').hidden = true; showErr('No spots found. Try a lower threshold, or set the diameter to the size of one spot in pixels.', '.ct-err2'); return; }
+    if (total > 400000) { showErr('That is over 400,000 spots: raise the threshold.', '.ct-err2'); return; }
+    tracks = link(spots, { maxDist: num('.ct-ld'), maxGap: Number(inp('.ct-gap').value), minLength: Math.max(2, Math.round(num('.ct-ml') || 2)) });
+    trackOf = new Map(); tracks.forEach((t) => t.spots.forEach((s) => trackOf.set(s, t.id)));
+    const a = analyse(tracks, { px: px(), dt: dt() }, inp('.ct-drift').checked); stats = a.stats; ens = a.ensemble; ensFit = a.ensFit;
+    q('.ct-res').hidden = false; show(); results();
+  }
+  ['.ct-m', '.ct-d', '.ct-t', '.ct-b', '.ct-min', '.ct-ld', '.ct-gap', '.ct-ml'].forEach((c) => { q(c).addEventListener('input', schedule); q(c).addEventListener('change', schedule); });
+  ['.ct-px', '.ct-dt', '.ct-drift'].forEach((c) => { q(c).addEventListener('input', schedule); q(c).addEventListener('change', schedule); });
+  ['.ct-u', '.ct-tu'].forEach((c) => q(c).addEventListener('input', () => frames.length && tracks.length && results()));
+
+  function render(c: HTMLCanvasElement, f: number, ov: boolean) {
+    c.width = W; c.height = H; const ctx = c.getContext('2d')!, d = new ImageData(W, H), sc = range[1] > range[0] ? 255 / (range[1] - range[0]) : 0, g = frames[f];
+    for (let i = 0; i < W * H; i++) { const v = Math.max(0, Math.min(255, (g[i] - range[0]) * sc)); d.data[4 * i] = v; d.data[4 * i + 1] = v; d.data[4 * i + 2] = v; d.data[4 * i + 3] = 255; }
+    ctx.putImageData(d, 0, 0); if (!ov) return;
+    const lw = Math.max(1, W / 280), tail = Number(q<HTMLSelectElement>('.ct-tail').value);
+    if (q<HTMLInputElement>('.ct-st').checked) for (const t of tracks) {
+      const pts = t.spots.filter((s) => s.frame <= f && (!tail || s.frame > f - tail)); if (pts.length < 2 || t.spots[0].frame > f) continue;
+      ctx.strokeStyle = colour(t.id); ctx.lineWidth = lw; ctx.beginPath(); pts.forEach((s, i) => (i ? ctx.lineTo(s.x + 0.5, s.y + 0.5) : ctx.moveTo(s.x + 0.5, s.y + 0.5))); ctx.stroke();
+    }
+    if (q<HTMLInputElement>('.ct-ss').checked) for (const s of spots[f] || []) {
+      const id = trackOf.get(s); ctx.strokeStyle = id ? colour(id) : '#888'; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(s.x + 0.5, s.y + 0.5, Math.max(2, s.r), 0, 7); ctx.stroke();
+      if (id && q<HTMLInputElement>('.ct-si').checked) { ctx.fillStyle = '#ffd400'; ctx.font = `${Math.max(9, W / 45)}px sans-serif`; ctx.fillText(String(id), s.x + s.r + 2, s.y - s.r); }
+    }
+  }
+  function show() {
+    if (!frames.length) return; render(cv, cur, true);
+    q('.ct-now').textContent = `Frame ${cur + 1} of ${frames.length} · time ${fx(cur * dt())} ${tu()} · ${(spots[cur] || []).length} spots, ${tracks.filter((t) => t.spots[0].frame <= cur && t.spots[t.spots.length - 1].frame >= cur).length} tracks active`;
+  }
+  inp('.ct-slider').addEventListener('input', () => { cur = Number(inp('.ct-slider').value) - 1; q('.ct-frv').textContent = String(cur + 1); show(); });
+  ['.ct-ss', '.ct-st', '.ct-si', '.ct-tail'].forEach((c) => q(c).addEventListener('change', show));
+  function stopPlay() { if (playing) { clearInterval(playing); playing = 0; } q('.ct-play').textContent = 'Play'; q('.ct-play').setAttribute('aria-pressed', 'false'); }
+  q('.ct-play').addEventListener('click', () => {
+    if (playing) return stopPlay(); q('.ct-play').textContent = 'Pause'; q('.ct-play').setAttribute('aria-pressed', 'true');
+    playing = window.setInterval(() => { cur = (cur + 1) % frames.length; inp('.ct-slider').value = String(cur + 1); q('.ct-frv').textContent = String(cur + 1); show(); }, 150);
+  });
+
+  const msdChart = (w: number, h: number): Chart => {
+    const L = u(), tau = ens.map((e) => e.tau), fit = tau.length ? [tau[0], tau[tau.length - 1]] : [];
+    const s: Chart['series'] = [{ name: 'Mean of all tracks', x: tau, y: ens.map((e) => e.msd), yErr: ens.map((e) => e.sem), mode: 'both', marker: 'circle', color: OKABE_ITO[0] }];
+    if (Number.isFinite(ensFit.Dalpha) && Number.isFinite(ensFit.alpha) && fit.length) s.push({ name: `fit: α = ${fx(ensFit.alpha, 3)}`, x: fit, y: fit.map((t) => 4 * ensFit.Dalpha * t ** ensFit.alpha), mode: 'line', marker: 'none', color: OKABE_ITO[1], dash: [6, 4] });
+    return { w, h, xLabel: `Lag time (${tu()})`, yLabel: `MSD (${L}²)`, xLog: true, yLog: true, series: s, legend: 'below', font: 13 };
+  };
+  const roseChart = (w: number, h: number): Chart => {
+    const T = tracks.map((t) => { const x0 = t.spots[0].x, y0 = t.spots[0].y; return { id: t.id, x: t.spots.map((s) => (s.x - x0) * px()), y: t.spots.map((s) => -(s.y - y0) * px()) }; });
+    const R = Math.max(1e-9, ...T.flatMap((t) => [...t.x, ...t.y].map(Math.abs))) * 1.05;
+    return { w, h, xLabel: `x (${u()})`, yLabel: `y (${u()}, up)`, xMin: -R, xMax: R, yMin: -R, yMax: R, legend: 'none', font: 13, series: T.map((t) => ({ name: `track ${t.id}`, x: t.x, y: t.y, mode: 'line' as const, marker: 'none' as const, color: colour(t.id), width: 1.4 })).concat([{ name: 'origin', x: [0], y: [0], mode: 'points' as never, marker: 'cross' as never, color: '#000000', width: 1 }]) as Chart['series'] };
+  };
+  function paintChart(c: HTMLCanvasElement, make: (w: number, h: number) => Chart, w: number, h: number, scale = 2) {
+    const pal = pagePalette(), red = document.documentElement.classList.contains('red-mode');
+    c.width = w * scale; c.height = h * scale; const ctx = c.getContext('2d')!; ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const ch = make(w, h); drawChart(canvasPainter(ctx), { ...ch, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg, colors: red ? [pal.accent] : ch.colors });
+  }
+  function results() {
+    const ok = stats.filter((s) => Number.isFinite(s.D)), med = (a: number[]) => { const b = a.filter(Number.isFinite).sort((x, y) => x - y); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : NaN; };
+    const nSp = spots.reduce((a, s) => a + s.length, 0), L = u(), T = tu();
+    q('.ct-big').textContent = tracks.length ? `${tracks.length} track${tracks.length === 1 ? '' : 's'} from ${nSp} spots in ${frames.length} frames` : 'No track is long enough: lower the shortest track or raise the largest move.';
+    const facts: [string, string, string][] = [
+      ['Median speed', `${fx(med(stats.map((s) => s.speed)))} ${L}/${T}`, 'path length ÷ time, per track'],
+      ['Median straightness', fx(med(stats.map((s) => s.straight))), '1 = straight line, near 0 = wandering'],
+      ['Median D', `${fx(med(ok.map((s) => s.D)))} ${L}²/${T}`, `from ${ok.length} tracks of 5 or more spots`],
+      ['Median α', fx(med(ok.map((s) => s.alpha))), '1 = free diffusion, 2 = directed, below 1 = confined'],
+      ['All tracks: D', Number.isFinite(ensFit.D) ? `${fx(ensFit.D)} ${L}²/${T}` : '–', 'MSD = 4 D τ over the first lags'],
+      ['All tracks: α', fx(ensFit.alpha), 'log-log slope of the mean MSD'],
+    ];
+    q('.ct-facts').innerHTML = facts.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}<small>${c}</small></dd></div>`).join('');
+    q('.ct-how').textContent = `MSD(τ) is the average squared distance a spot moves in a time τ, taken over every pair of positions that far apart in time (2-D). A track's α comes from a straight line through the log-log points of its first ${'¼ of the lags (at least 3)'}; D from MSD = 4 D τ through the origin over the same lags. Tracks of fewer than 5 spots get no fit.${inp('.ct-drift').checked ? ' Common drift (the average step of all tracks in each frame) has been removed.' : ''}`;
+    const tab = q('.ct-tab'), rows = stats.slice(0, 100);
+    tab.innerHTML = `<thead><tr><th>Track</th><th>Spots</th><th>Start (${T})</th><th>Duration (${T})</th><th>Path (${L})</th><th>Net (${L})</th><th>Straight</th><th>Speed (${L}/${T})</th><th>α</th><th>D (${L}²/${T})</th></tr></thead><tbody>` +
+      rows.map((s) => `<tr><td><span style="color:${colour(s.id)}">●</span> ${s.id}</td><td>${s.n}</td><td>${fx(s.start * dt())}</td><td>${fx(s.duration)}</td><td>${fx(s.path)}</td><td>${fx(s.net)}</td><td>${fx(s.straight)}</td><td>${fx(s.speed)}</td><td>${fx(s.alpha)}</td><td>${fx(s.D)}</td></tr>`).join('') + '</tbody>';
+    q('.ct-more').textContent = stats.length > 100 ? `The first 100 of ${stats.length} tracks are shown. The CSV has them all.` : '';
+    summary = `${q('.ct-big').textContent}. ` + facts.map(([a, b]) => `${a}: ${b}`).join('; ') + '.';
+    const w = Math.max(280, Math.min(640, q('.ct-plots').clientWidth || 320));
+    if (ens.length) paintChart(q<HTMLCanvasElement>('.ct-msd'), msdChart, 480, 360); else { const c = q<HTMLCanvasElement>('.ct-msd'); c.width = 480; c.height = 40; c.getContext('2d')!.clearRect(0, 0, 480, 40); }
+    paintChart(q<HTMLCanvasElement>('.ct-rose'), roseChart, 420, 420); void w;
+  }
+
+  const file = (s: string) => `${fileSafe(name)}-${s}`;
+  const csv = (rows: (string | number)[][]) => '﻿' + rows.map((r) => r.join(',')).join('\n');
+  const dl = (text: string, s: string) => save(new TextEncoder().encode(text), file(s), 'text/csv');
+  q('.ct-csvt').addEventListener('click', () => stats.length && dl(csv([['track', 'spots', `start_${tu()}`, `duration_${tu()}`, `path_${u()}`, `net_${u()}`, 'straightness', `speed_${u()}_per_${tu()}`, `max_step_speed_${u()}_per_${tu()}`, 'alpha', `D_${u()}2_per_${tu()}`, ...[]], ...stats.map((s) => [s.id, s.n, s.start * dt(), s.duration, s.path, s.net, s.straight, s.speed, s.maxSpeed, s.alpha, s.D])]), 'tracks.csv'));
+  q('.ct-csvs').addEventListener('click', () => spots.length && dl(csv([['spot', 'frame', `time_${tu()}`, `x_${u()}`, `y_${u()}`, 'x_pixel', 'y_pixel', 'quality', 'track'], ...spots.flat().map((s) => [s.id, s.frame + 1, s.frame * dt(), s.x * px(), s.y * px(), s.x, s.y, s.q, trackOf.get(s) ?? ''])]), 'spots.csv'));
+  q('.ct-csvm').addEventListener('click', () => ens.length && dl(csv([[`lag_${tu()}`, 'lag_frames', `msd_${u()}2`, 'sem', 'pairs'], ...ens.map((e) => [e.tau, e.lag, e.msd, e.sem, e.n])]), 'msd.csv'));
+  const pngOf = async (c: HTMLCanvasElement, s: string) => save(await pngBlob(c), file(s), 'image/png');
+  q('.ct-pngf').addEventListener('click', () => { if (!frames.length) return; const c = document.createElement('canvas'); render(c, cur, true); pngOf(c, `frame-${cur + 1}.png`); });
+  q('.ct-pngm').addEventListener('click', () => { if (!ens.length) return; const c = document.createElement('canvas'); paintChart(c, msdChart, 640, 480, 3); pngOf(c, 'msd.png'); });
+  q('.ct-pngr').addEventListener('click', () => { if (!tracks.length) return; const c = document.createElement('canvas'); paintChart(c, roseChart, 600, 600, 3); pngOf(c, 'trajectories.png'); });
+  q('.ct-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); q('.ct-copy').textContent = 'Copied'; setTimeout(() => (q('.ct-copy').textContent = 'Copy summary'), 1500); } catch { /* no clipboard */ } });
+
+  example();
+</script>
