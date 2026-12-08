@@ -39,7 +39,8 @@ A photonic crystal is a material whose dielectric constant repeats in space, so 
 
 - **Radius**: discs of radius r times a. Up to 0.5 a for non-overlapping discs.
 - **ε inside, ε outside**: for rods put the high ε inside; for air holes put 1 inside and the high value outside.
-- **TM** means the electric field points along the rods (out of the plane); **TE** means the magnetic field does. In 2D they decouple, and gaps often open for one but not the other.
+- **TM** means the electric field points along the rods (out of the plane, E₂); **TE** means the magnetic field does (H₂). In 2D they decouple, and gaps often open for one but not the other.
+- **Two conventions, opposite names.** This page follows the photonic-crystal convention of Joannopoulos and of MPB, as above. Much of the waveguide, slab and grating literature uses the names the other way round, calling the field with E along the grooves “TE”, so a paper's “TE gap” may be this page's TM gap. Nothing about the physics differs; only the label does. For that reason every polarisation on this page is also written as “E along the rods” or “H along the rods”, in the menus, the chart legend and the field viewer, and that is the wording to compare against a paper. Check which field a paper means — usually from its figure or from the field component it plots — before you match a gap to one of ours.
 - **N**: the plane waves are all (2N+1)² reciprocal-lattice vectors. More is slower but more accurate; raise it until the gap edges stop changing.
 - **Bands** and **k points per leg**: how many bands and how finely the path Γ-X-M-Γ (square) or Γ-M-K-Γ (triangular) is sampled.
 - **TE: 1/ε by**: for TE light the equation contains 1/ε. "Inverse of the ε matrix" (Ho, Chan and Soukoulis) converges faster across the sharp edge between materials; "Fourier series of 1/ε" is the direct alternative. They agree as N grows.
@@ -69,6 +70,6 @@ An independent numpy and scipy plane-wave script gives the same six lowest bands
 
 **What is Δω/ω?** The gap width divided by its midgap frequency, the usual way to compare gaps in different structures.
 
-**What do the field patterns show?** For TM the field is Ez, for TE it is Hz. Modes just below a gap concentrate in the high-ε regions; those just above in the low-ε regions.
+**What do the field patterns show?** For TM (E along the rods) the field is Ez; for TE (H along the rods) it is Hz. If a paper's labels look swapped against ours, it is using the waveguide convention: compare the field component, not the name. Modes just below a gap concentrate in the high-ε regions; those just above in the low-ε regions.
 
 **Why two forms of 1/ε?** Because the product of a series with a discontinuous function converges slowly; the inverse of the ε matrix handles that edge better (Ho, Chan and Soukoulis 1990).
