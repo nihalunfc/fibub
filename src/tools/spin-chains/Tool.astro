@@ -10,6 +10,7 @@ import Downloads from '../../components/Downloads.astro';
       <label>Example <select class="sc-pre"></select></label>
       <label>Spin <select class="sc-S"><option value="0.5">1/2</option><option value="1">1</option></select></label>
       <label>Sites L <input class="sc-L" inputmode="numeric" value="14" /></label>
+      <label title="Spin operators S (default), or Pauli matrices sigma = 2S as most spin-1/2 papers write them">Couplings in <select class="sc-unit"><option value="S">spin operators S</option><option value="sigma">Pauli matrices σ (spin 1/2)</option></select></label>
       <label>Ends <select class="sc-bc"><option value="1">Periodic (ring)</option><option value="0">Open</option></select></label>
     </div>
     <div class="ax-grid" style="margin-top:10px">
@@ -22,7 +23,7 @@ import Downloads from '../../components/Downloads.astro';
       <label title="Single-ion anisotropy D (Sz)^2, spin 1 only matters">D <input class="sc-p" data-k="D" inputmode="decimal" value="0" /></label>
       <label title="An extra z field on site 2 only, which breaks the reflection symmetry">Defect field <input class="sc-p" data-k="hd" inputmode="decimal" value="0" /></label>
     </div>
-    <p class="ax-help">H = sum of Jx SxSx + Jy SySy + Jz SzSz on neighbours, plus J2 times the same on next-nearest neighbours, plus fields hx Sx + hz Sz and D Sz^2 on each site. S are spin operators (for spin 1/2, sigma = 2S), hbar = 1.</p>
+    <p class="ax-help">With "Pauli matrices σ" the same boxes hold the couplings of H = Σ J σσ + h Σ σ (for example the Ising chain -Σσzσz - g Σσx is Jz = -1, hx = -g); energies are in those units too. H = sum of Jx SxSx + Jy SySy + Jz SzSz on neighbours, plus J2 times the same on next-nearest neighbours, plus fields hx Sx + hz Sz and D Sz^2 on each site. S are spin operators (for spin 1/2, sigma = 2S), hbar = 1.</p>
     <div class="ax-grid" style="margin-top:6px">
       <label title="Auto picks the sector with Sz = 0 (or 1/2). The sector is only used when Sz is conserved.">Total 2·Sz sector <input class="sc-sec" inputmode="numeric" placeholder="auto" /></label>
       <label>Levels to find <input class="sc-k" inputmode="numeric" value="4" /></label>
@@ -107,10 +108,18 @@ import Downloads from '../../components/Downloads.astro';
 
   const pre = sel('.sc-pre');
   pre.replaceChildren(...S.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own chain', 'own'));
+  let unit: 'S' | 'sigma' = 'S';
+  const KEYS = ['Jx', 'Jy', 'Jz', 'J2', 'hx', 'hz', 'D', 'hd'] as const;
+  function setUnit(u: 'S' | 'sigma') {
+    if (u === unit) return; const f = (k: (typeof KEYS)[number]) => S.SIGMA_FACTOR[k];
+    for (const k of KEYS) { const v = num(pin(k).value); if (pin(k).value.trim() !== '' && Number.isFinite(v)) pin(k).value = String(+(u === 'sigma' ? v / f(k) : v * f(k)).toPrecision(12)); }
+    unit = u; sel('.sc-unit').value = u;
+  }
   function loadPreset(i: number) {
+    if (S.PRESETS[i].S === 1 && unit === 'sigma') { unit = 'S'; sel('.sc-unit').value = 'S'; }
     const p = S.PRESETS[i], m = S.modelFrom(p.S, p.L, p.periodic, p.p);
     sel('.sc-S').value = String(p.S); inp('.sc-L').value = String(p.L); sel('.sc-bc').value = p.periodic ? '1' : '0';
-    for (const k of ['Jx', 'Jy', 'Jz', 'J2', 'hx', 'hz', 'D', 'hd'] as const) pin(k).value = String(m[k]);
+    const md = unit === 'sigma' ? S.toSigma(m) : m; for (const k of KEYS) pin(k).value = String(+md[k].toPrecision(12));
     inp('.sc-ratio').checked = p.id === 'chaos'; inp('.sc-sec').value = '';
     inp('.sc-site').value = '1';
     q('.sc-note').textContent = p.note;
@@ -118,6 +127,7 @@ import Downloads from '../../components/Downloads.astro';
   function readModel(): S.Model {
     const m = S.modelFrom(Number(sel('.sc-S').value) as 0.5 | 1, Math.round(num(inp('.sc-L').value)), sel('.sc-bc').value === '1', {});
     for (const k of ['Jx', 'Jy', 'Jz', 'J2', 'hx', 'hz', 'D', 'hd'] as const) { const v = num(pin(k).value); if (pin(k).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for ${k}.`); m[k] = v; }
+    if (unit === 'sigma') { if (m.S !== 0.5) throw new Error('Pauli-matrix units are for spin 1/2: switch the spin or choose spin operators.'); const ms = S.fromSigma(m), bad2 = S.validate(ms); if (bad2) throw new Error(bad2); return ms; }
     const bad = S.validate(m); if (bad) throw new Error(bad);
     return m;
   }
@@ -258,6 +268,7 @@ import Downloads from '../../components/Downloads.astro';
 
   let timer = 0;
   const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 500); };
+  sel('.sc-unit').addEventListener('change', () => { setUnit(sel('.sc-unit').value as 'S' | 'sigma'); schedule(); });
   pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); schedule(); } });
   for (const el of root.querySelectorAll<HTMLElement>('.ax-card:first-child input, .ax-card:first-child select')) if (el !== pre) el.addEventListener('input', () => { if (el.classList.contains('sc-site') || el.classList.contains('sc-sec') || el.classList.contains('sc-k') || el.classList.contains('sc-L') || el.classList.contains('sc-p') || el.tagName === 'SELECT' || el.getAttribute('type') === 'checkbox') pre.value = 'own'; });
   q('.sc-run').addEventListener('click', run);

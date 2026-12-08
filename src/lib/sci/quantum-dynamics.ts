@@ -76,6 +76,12 @@ export function spinOps(j: number) {
 }
 
 // ---------- models ----------
+/** Start-state options shared by every model: a mixture w |psi><psi| + (1 - w) I/d, and a thermal start state exp(-H/T)/Z. */
+const MIXP: Param[] = [
+  { id: 'wmix', label: 'Pure-state weight w (mixed start)', value: 1, min: -1, max: 1, help: 'The start state is w |ψ><ψ| + (1 − w) I/d: w = 1 is the pure state chosen above; a Bell state with w < 1 is a Werner (isotropic) state; w = 0 is the maximally mixed state.' },
+  { id: 'Tth', label: 'Temperature T (thermal start)', value: 1, help: 'Used with the "Thermal state of H" start: ρ = exp(−H/T)/Z with k_B = ħ = 1. Small T gives the ground state, large T the maximally mixed state.' },
+];
+const THERMAL: Choice = { value: 'thermal', label: 'Thermal state of H at temperature T' };
 export type Kind = 'qubit' | 'two' | 'cavity' | 'jc' | 'spin';
 export type Param = { id: string; label: string; value: number; help: string; int?: boolean; min?: number; max?: number };
 export type Choice = { value: string; label: string };
@@ -90,16 +96,16 @@ export const KINDS: Record<Kind, KindInfo> = {
     { id: 'delta', label: 'Detuning Δ', value: 0, help: 'H = Δ/2 σz + Ω/2 σx. Δ is the qubit frequency minus the drive frequency.' },
     { id: 'omega', label: 'Drive strength Ω', value: 1, help: 'Rabi frequency of the drive.' }, ...T1T2,
     { id: 'theta', label: 'Start polar angle θ (deg)', value: 0, help: 'Used with "Bloch angles". 0 is the excited state, 180 the ground state.' },
-    { id: 'phi', label: 'Start azimuth φ (deg)', value: 0, help: 'Used with "Bloch angles".' }],
-    inits: [{ value: 'e', label: 'Excited state |e> (σz = +1)' }, { value: 'g', label: 'Ground state |g> (σz = −1)' }, { value: '+', label: 'Superposition (|e> + |g>)/√2, along +x' }, { value: '+i', label: 'Superposition along +y' }, { value: 'bloch', label: 'Bloch angles (θ, φ below)' }] },
+    { id: 'phi', label: 'Start azimuth φ (deg)', value: 0, help: 'Used with "Bloch angles".' }, ...MIXP],
+    inits: [{ value: 'e', label: 'Excited state |e> (σz = +1)' }, { value: 'g', label: 'Ground state |g> (σz = −1)' }, { value: '+', label: 'Superposition (|e> + |g>)/√2, along +x' }, { value: '+i', label: 'Superposition along +y' }, { value: 'bloch', label: 'Bloch angles (θ, φ below)' }, THERMAL] },
   two: { name: 'Two coupled qubits', cavity: false, params: [
     { id: 'd1', label: 'Detuning Δ1', value: 0, help: 'H = Δ1/2 σz1 + Δ2/2 σz2 + Ω1/2 σx1 + Ω2/2 σx2 + J/2 (coupling).' },
     { id: 'd2', label: 'Detuning Δ2', value: 0, help: 'Detuning of qubit 2.' },
     { id: 'o1', label: 'Drive Ω1', value: 0, help: 'Drive on qubit 1 only.' }, { id: 'o2', label: 'Drive Ω2', value: 0, help: 'Drive on qubit 2 only.' },
     { id: 'J', label: 'Coupling J', value: 1, help: 'Strength of the interaction between the qubits.' },
-    { id: 'Jan', label: 'Anisotropy Jan', value: 0, help: 'Adds Jan/2 (σxσx − σyσy) = Jan (σ+σ+ + σ−σ−): pairs of excitations are created or destroyed together (anisotropic XY coupling).' }, ...T1T2],
+    { id: 'Jan', label: 'Anisotropy Jan', value: 0, help: 'Adds Jan/2 (σxσx − σyσy) = Jan (σ+σ+ + σ−σ−): pairs of excitations are created or destroyed together (anisotropic XY coupling).' }, ...T1T2, ...MIXP],
     couplings: [{ value: 'xy', label: 'Exchange XX+YY: J/2 (σxσx + σyσy)' }, { value: 'zz', label: 'Ising ZZ: J/2 σzσz' }, { value: 'heis', label: 'Heisenberg: J/2 (σxσx + σyσy + σzσz)' }],
-    inits: [{ value: 'eg', label: '|e g>' }, { value: 'ge', label: '|g e>' }, { value: 'ee', label: '|e e>' }, { value: 'gg', label: '|g g>' }, { value: 'phi+', label: 'Bell state (|e e> + |g g>)/√2' }, { value: 'psi+', label: 'Bell state (|e g> + |g e>)/√2' }, { value: '++', label: 'Both along +x' }] },
+    inits: [{ value: 'eg', label: '|e g>' }, { value: 'ge', label: '|g e>' }, { value: 'ee', label: '|e e>' }, { value: 'gg', label: '|g g>' }, { value: 'phi+', label: 'Bell state (|e e> + |g g>)/√2' }, { value: 'psi+', label: 'Bell state (|e g> + |g e>)/√2' }, { value: 'psi-', label: 'Singlet (|e g> − |g e>)/√2' }, { value: '++', label: 'Both along +x' }, THERMAL] },
   cavity: { name: 'Driven, damped cavity', cavity: true, params: [
     { id: 'N', label: 'Fock levels N', value: 24, int: true, min: 2, max: 40, help: 'The cavity is cut off at N−1 photons. Raise it until nothing changes.' },
     { id: 'delta', label: 'Detuning Δ', value: 0, help: 'H = Δ a†a + ε (a + a†). Cavity frequency minus drive frequency.' },
@@ -107,8 +113,8 @@ export const KINDS: Record<Kind, KindInfo> = {
     { id: 'kappa', label: 'Decay rate κ', value: 0.2, help: 'Photons leak out at rate κ (the energy decays as e^(−κt)).' },
     { id: 'nth', label: 'Thermal photons n̄', value: 0, help: 'Hot bath: adds photons from the bath.' },
     { id: 'are', label: 'Start α (real part)', value: 2, help: 'Used for the coherent start state.' }, { id: 'aim', label: 'Start α (imaginary part)', value: 0, help: 'Used for the coherent start state.' },
-    { id: 'nfock', label: 'Start Fock number n', value: 1, int: true, min: 0, max: 39, help: 'Used for the Fock start state.' }],
-    inits: [{ value: 'coh', label: 'Coherent state |α>' }, { value: 'fock', label: 'Fock state |n>' }, { value: 'cat', label: 'Cat state (|α> + |−α>)' }, { value: 'vac', label: 'Vacuum |0>' }] },
+    { id: 'nfock', label: 'Start Fock number n', value: 1, int: true, min: 0, max: 39, help: 'Used for the Fock start state.' }, ...MIXP],
+    inits: [{ value: 'coh', label: 'Coherent state |α>' }, { value: 'fock', label: 'Fock state |n>' }, { value: 'cat', label: 'Cat state (|α> + |−α>)' }, { value: 'vac', label: 'Vacuum |0>' }, THERMAL] },
   jc: { name: 'Atom in a cavity (Jaynes-Cummings)', cavity: true, params: [
     { id: 'N', label: 'Fock levels N', value: 12, int: true, min: 2, max: 30, help: 'The cavity is cut off at N−1 photons. Raise it until nothing changes.' },
     { id: 'delta', label: 'Atom − cavity detuning δ', value: 0, help: 'H = δ/2 σz + g (a σ+ + a† σ−), in the frame rotating with the cavity.' },
@@ -117,20 +123,21 @@ export const KINDS: Record<Kind, KindInfo> = {
     { id: 'kappa', label: 'Cavity decay κ', value: 0, help: 'Photon loss rate.' }, { id: 'gamma', label: 'Atom decay γ', value: 0, help: 'Spontaneous emission rate of the atom.' },
     { id: 'nth', label: 'Thermal photons n̄', value: 0, help: 'Hot bath on the cavity.' },
     { id: 'are', label: 'Start α (real part)', value: 3, help: 'Used for the coherent start state.' }, { id: 'aim', label: 'Start α (imaginary part)', value: 0, help: 'Used for the coherent start state.' },
-    { id: 'nfock', label: 'Start Fock number n', value: 0, int: true, min: 0, max: 29, help: 'Used for the Fock start state.' }],
-    inits: [{ value: 'e-fock', label: 'Atom excited, cavity in Fock state |n>' }, { value: 'e-coh', label: 'Atom excited, cavity in coherent state |α>' }, { value: 'g-fock', label: 'Atom in ground state, cavity in Fock state |n>' }, { value: 'g-coh', label: 'Atom in ground state, cavity coherent |α>' }] },
+    { id: 'nfock', label: 'Start Fock number n', value: 0, int: true, min: 0, max: 29, help: 'Used for the Fock start state.' }, ...MIXP],
+    inits: [{ value: 'e-fock', label: 'Atom excited, cavity in Fock state |n>' }, { value: 'e-coh', label: 'Atom excited, cavity in coherent state |α>' }, { value: 'g-fock', label: 'Atom in ground state, cavity in Fock state |n>' }, { value: 'g-coh', label: 'Atom in ground state, cavity coherent |α>' }, THERMAL] },
   spin: { name: 'Spin j', cavity: false, params: [
     { id: 'j', label: 'Spin j (half-integers allowed)', value: 1, min: 0.5, max: 10, help: 'The space has 2j + 1 levels. j = 1/2 is the qubit.' },
     { id: 'delta', label: 'Field along z, Δ', value: 1, help: 'H = Δ Jz + Ω Jx + χ Jz².' },
     { id: 'omega', label: 'Field along x, Ω', value: 0, help: 'Drive.' }, { id: 'chi', label: 'Twisting χ', value: 0, help: 'Jz² term (one-axis twisting).' },
     { id: 'gam', label: 'Relaxation rate γ', value: 0, help: 'Jump operator √γ J−: the spin falls towards −j.' }, { id: 'gph', label: 'Dephasing rate γφ', value: 0, help: 'Jump operator √γφ Jz.' },
     { id: 'theta', label: 'Start polar angle θ (deg)', value: 90, help: 'For the spin coherent state: 0 points along +z.' }, { id: 'phi', label: 'Start azimuth φ (deg)', value: 0, help: 'For the spin coherent state.' },
-    { id: 'mstart', label: 'Start m (for "state |j,m>")', value: 1, help: 'The Jz value of the start state.' }],
-    inits: [{ value: 'coh', label: 'Spin coherent state (θ, φ)' }, { value: 'm', label: 'State |j, m>' }] },
+    { id: 'mstart', label: 'Start m (for "state |j,m>")', value: 1, help: 'The Jz value of the start state.' }, ...MIXP],
+    inits: [{ value: 'coh', label: 'Spin coherent state (θ, φ)' }, { value: 'm', label: 'State |j, m>' }, THERMAL] },
 };
 
 export type Obs = { name: string; op: Op };
 export type Model = {
+  rho0?: { re: Float64Array; im: Float64Array }; // a mixed start state (thermal, or mixed with the maximally mixed state); pure when absent
   kind: Kind; d: number; dims: number[]; H: CM; collapse: Op[]; collapseNames: string[]; obs: Obs[]; psi: { re: Float64Array; im: Float64Array };
   cavityDim: number; cavityIndex: number; /* which factor of dims is the cavity, or -1 */ labels: string[]; notes: string[];
 };
@@ -166,6 +173,24 @@ function lgam(x: number) { let s = 0; for (let i = 2; i < x; i++) s += Math.log(
 const rate = (T: number) => (T > 0 ? 1 / T : 0);
 
 export function buildModel(kind: Kind, p: Record<string, number | string>, init: string, coupling = 'xy'): Model {
+  const thermal = init === 'thermal', m = buildBase(kind, p, thermal ? KINDS[kind].inits[0].value : init, coupling);
+  const opt = (id: string, dflt: number) => { if (p[id] === undefined || p[id] === '') return dflt; return num(p[id], KINDS[kind].params.find((q) => q.id === id)?.label ?? id); };
+  const d = m.d, w = opt('wmix', 1); if (!(w >= -1 / (d - 1) - 1e-12 && w <= 1)) throw new Error(`The pure-state weight w must be between ${sigf(-1 / (d - 1))} and 1 (below 0 the state is still valid down to −1/(d − 1) = ${sigf(-1 / (d - 1))}).`);
+  if (thermal) {
+    const T = opt('Tth', 1); if (!(T > 0)) throw new Error('The temperature T must be positive (k_B = 1).');
+    const e = hermEig({ re: m.H.re, im: m.H.im }, d), e0 = e[0];
+    const r = hermFunc({ re: m.H.re, im: m.H.im }, d, (x) => Math.exp(-(x - e0) / T)); let tr = 0; for (let i = 0; i < d; i++) tr += r.re[i * d + i];
+    for (let i = 0; i < d * d; i++) { r.re[i] /= tr; r.im[i] /= tr; }
+    m.rho0 = r; m.notes.push(`Thermal start state exp(−H/T)/Z at T = ${sigf(T)}.`);
+  } else if (w < 1) m.rho0 = mixRho(pureRho(m.psi), w, d);
+  if (m.rho0 && thermal && w < 1) m.rho0 = mixRho(m.rho0, w, d);
+  return m;
+}
+/** w rho + (1 - w) I/d. */
+export function mixRho(r: { re: Float64Array; im: Float64Array }, w: number, d: number) {
+  const o = { re: Float64Array.from(r.re, (v) => w * v), im: Float64Array.from(r.im, (v) => w * v) }; for (let i = 0; i < d; i++) o.re[i * d + i] += (1 - w) / d; return o;
+}
+function buildBase(kind: Kind, p: Record<string, number | string>, init: string, coupling = 'xy'): Model {
   const notes: string[] = [];
   const g = (id: string) => num(p[id], KINDS[kind].params.find((q) => q.id === id)?.label ?? id);
   const bath = (T1: number, T2: number) => {
@@ -198,7 +223,8 @@ export function buildModel(kind: Kind, p: Record<string, number | string>, init:
     }
     const e = fockKet(2, 0), gg = fockKet(2, 1), plus = normalise({ re: Float64Array.of(1, 1), im: new Float64Array(2) });
     const mix = (a: { re: Float64Array; im: Float64Array }, b: { re: Float64Array; im: Float64Array }) => { const r = ket(4); for (let i = 0; i < 4; i++) { r.re[i] = a.re[i] + b.re[i]; r.im[i] = a.im[i] + b.im[i]; } return normalise(r); };
-    const psi = init === 'eg' ? tensorKet(e, gg) : init === 'ge' ? tensorKet(gg, e) : init === 'ee' ? tensorKet(e, e) : init === 'gg' ? tensorKet(gg, gg) : init === 'phi+' ? mix(tensorKet(e, e), tensorKet(gg, gg)) : init === 'psi+' ? mix(tensorKet(e, gg), tensorKet(gg, e)) : tensorKet(plus, plus);
+    const mixSigned = (a: { re: Float64Array; im: Float64Array }, b: { re: Float64Array; im: Float64Array }, sgn: number) => { const r = ket(4); for (let i = 0; i < 4; i++) { r.re[i] = a.re[i] + sgn * b.re[i]; r.im[i] = a.im[i] + sgn * b.im[i]; } return normalise(r); };
+    const psi = init === 'eg' ? tensorKet(e, gg) : init === 'ge' ? tensorKet(gg, e) : init === 'ee' ? tensorKet(e, e) : init === 'gg' ? tensorKet(gg, gg) : init === 'phi+' ? mix(tensorKet(e, e), tensorKet(gg, gg)) : init === 'psi+' ? mix(tensorKet(e, gg), tensorKet(gg, e)) : init === 'psi-' ? mixSigned(tensorKet(e, gg), tensorKet(gg, e), -1) : tensorKet(plus, plus);
     const obs: Obs[] = [{ name: '⟨σz1⟩', op: sparse(one(sz, 0)) }, { name: '⟨σz2⟩', op: sparse(one(sz, 1)) }, { name: '⟨σx1⟩', op: sparse(one(sx, 0)) }, { name: '⟨σx2⟩', op: sparse(one(sx, 1)) }];
     return { kind, d: 4, dims: [2, 2], H, collapse: coll.map((c) => sparse(c[1])), collapseNames: coll.map((c) => c[0]), obs, psi, cavityDim: 0, cavityIndex: -1, labels: ['|ee>', '|eg>', '|ge>', '|gg>'], notes };
   }
@@ -287,7 +313,7 @@ export class Solver {
     this.model = model; this.tEnd = tEnd; this.nt = nt; this.rtol = rtol; this.atol = atol;
     if (!(tEnd > 0)) throw new Error('The end time must be positive.');
     this.f = makeRhs(model.H, model.collapse);
-    const r = pureRho(model.psi), D = model.d * model.d;
+    const r = model.rho0 ?? pureRho(model.psi), D = model.d * model.d;
     this.y = new Float64Array(2 * D); this.y.set(r.re, 0); this.y.set(r.im, D);
     this.rho.push(this.snap());
     this.h = tEnd / nt / 4;
@@ -386,6 +412,30 @@ export function concurrence(r: Rho): number {
   const R = mmul(mmul(S, T), S); void M;
   const ev = hermEig({ re: R.re, im: R.im }, 4).map((x) => Math.sqrt(Math.max(x, 0))).sort((a, b) => b - a);
   return Math.max(0, ev[0] - ev[1] - ev[2] - ev[3]);
+}
+/** Negativity N = sum of |negative eigenvalues| of the partial transpose over the second part (dA x dB), and the logarithmic negativity log2 ||rho^T||_1 = log2(1 + 2N). */
+export function negativity(r: Rho, dA: number, dB: number): { N: number; logN: number } {
+  const d = dA * dB, t = { re: new Float64Array(d * d), im: new Float64Array(d * d) };
+  for (let a = 0; a < dA; a++) for (let b = 0; b < dB; b++) for (let a2 = 0; a2 < dA; a2++) for (let b2 = 0; b2 < dB; b2++) { const src = (a * dB + b2) * d + a2 * dB + b, dst = (a * dB + b) * d + a2 * dB + b2; t.re[dst] = r.re[src]; t.im[dst] = r.im[src]; }
+  let N = 0; for (const l of hermEig(t, d)) if (l < 0) N -= l;
+  return { N, logN: Math.log2(1 + 2 * N) };
+}
+const spinCache = new Map<number, { jx: Op; jy: Op; jz: Op; q: Op[] }>();
+/** Spin squeezing of a spin-j state (N = 2j spin-1/2 particles): the mean spin <J>, the smallest variance of the spin component perpendicular to it, the Kitagawa-Ueda parameter xiS2 = 2 Var/j (= 1 for a coherent state) and the Wineland parameter xiR2 = 2j Var/|<J>|^2 (= 1 for a coherent state; below 1 means useful for metrology). */
+export function spinSqueezing(r: Rho, j: number) {
+  let c = spinCache.get(j);
+  if (!c) { const { jx, jy, jz } = spinOps(j), sp = (a: CM) => sparse(a), sym = (a: CM, b: CM) => mscale(madd(mmul(a, b), mmul(b, a)), 0.5);
+    c = { jx: sp(jx), jy: sp(jy), jz: sp(jz), q: [sp(mmul(jx, jx)), sp(mmul(jy, jy)), sp(mmul(jz, jz)), sp(sym(jx, jy)), sp(sym(jx, jz)), sp(sym(jy, jz))] }; spinCache.set(j, c); }
+  const m = [expect(r, c.jx), expect(r, c.jy), expect(r, c.jz)], q = c.q.map((o) => expect(r, o));
+  const cov = [[q[0] - m[0] * m[0], q[3] - m[0] * m[1], q[4] - m[0] * m[2]], [q[3] - m[0] * m[1], q[1] - m[1] * m[1], q[5] - m[1] * m[2]], [q[4] - m[0] * m[2], q[5] - m[1] * m[2], q[2] - m[2] * m[2]]];
+  const mod = Math.hypot(m[0], m[1], m[2]);
+  if (!(mod > 1e-9)) return { mean: mod, varMin: NaN, xiS2: NaN, xiR2: NaN };
+  const n = m.map((v) => v / mod), a = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  let e1 = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]]; const l1 = Math.hypot(...e1); e1 = e1.map((v) => v / l1);
+  const e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
+  const V = (u: number[], v: number[]) => { let s = 0; for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) s += u[i] * cov[i][k] * v[k]; return s; };
+  const A = V(e1, e1), B = V(e2, e2), C = V(e1, e2), varMin = (A + B) / 2 - Math.sqrt(((A - B) / 2) ** 2 + C * C);
+  return { mean: mod, varMin, xiS2: (2 * varMin) / j, xiR2: (2 * j * varMin) / (mod * mod) };
 }
 /** Entropy of qubit/atom A's reduced state: equals the entanglement entropy when the whole state is pure. */
 export function reducedEntropy(r: Rho, dA: number, dB: number): number { return entropy(partialTrace(r, dA, dB, 0), dA); }

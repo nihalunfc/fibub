@@ -56,4 +56,36 @@ yes(M.logPrior({ kind: 'uniform', a: 0, b: 1 }, 2) === -Infinity, 'outside a uni
 yes(model.lnprob([100, 0]) === -Infinity, 'a point outside the prior has probability zero');
 try { M.initialBall(model.lnprob, [100, 0], 8, 1); yes(false, 'bad start throws'); } catch (e) { yes(/starting values/.test(e.message), 'a start outside the prior gives a plain message'); }
 yes(M.formulaParams('A*exp(-x/tau)+c').join() === 'A,tau,c', 'formula parameters found in order');
+
+// ---- Keplerian radial-velocity model and covariance matrix (upgrade 2026-12) ----
+// References (scipy brentq on Kepler's equation, scipy.stats.multivariate_normal.logpdf, numpy generalised least squares): mcmc-fitter.ref.json
+{
+  const { readFileSync } = await import('node:fs');
+  const R = JSON.parse(readFileSync(new URL('./mcmc-fitter.ref.json', import.meta.url), 'utf8'));
+  const K = await import('../../src/lib/sci/kepler-equation.ts');
+  for (const [m, e, E] of R.kepler) close(K.keplerE(m, e), E, 1e-12, `Kepler's equation E(M=${m}, e=${e}) vs scipy brentq`);
+  yes(Number.isNaN(K.keplerE(1, 1.2)) && Number.isNaN(K.keplerE(1, -0.1)), 'Kepler solver: e outside [0, 1) gives NaN, not a wrong number');
+  for (const [t, v] of R.rv) close(K.rvKeplerian(t, 4.23, 56, 0.35, 1.1, 1.3, 8), v, 1e-9, `radial velocity at t=${t} d vs scipy`);
+  const prob = { formula: 'g + K*(cos(kepf(2*pi*(x-tp)/P, e) + w) + e*cos(w))', params: ['g', 'K', 'tp', 'P', 'e', 'w'], mode: 'xy', x: [0.3, 1.7, 2.9, 5.5, 11.2], y: [1, 2, 3, 4, 5], sigma: [1, 1, 1, 1, 1], priors: [], scatter: 'none', lnfPrior: { kind: 'uniform', a: -10, b: 1 } };
+  yes(M.formulaParams(prob.formula).join() === 'g,K,tp,P,e,w', 'the RV formula text gives the parameters in the order g, K, tp, P, e, w');
+  const mod = M.makeModel(prob), pred = mod.predict([8, 56, 1.3, 4.23, 0.35, 1.1], R.rv.map((r) => r[0]));
+  pred.forEach((v, i) => close(v, R.rv[i][1], 1e-9, `formula kepf() RV model at t=${R.rv[i][0]} d`));
+  // covariance matrix
+  const c = R.cov, line = { formula: 'a + m*x', params: ['a', 'm'], mode: 'xy', x: c.x, y: c.y, sigma: null, priors: [], scatter: 'none', lnfPrior: { kind: 'uniform', a: -10, b: 1 }, cov: c.C };
+  close(M.makeModel(line).lnlike([1.5, 0.8]), c.ll, 1e-10, 'correlated-error log-likelihood vs scipy multivariate_normal.logpdf');
+  const wide = [{ kind: 'uniform', a: -20, b: 20 }, { kind: 'uniform', a: -20, b: 20 }];
+  const st = M.findStart(M.makeModel({ ...line, priors: wide }), [1, 1]);
+  close(st.x[0], R.gls.beta[0], 1e-4, 'maximum likelihood with a covariance matrix: intercept equals numpy generalised least squares');
+  close(st.x[1], R.gls.beta[1], 1e-4, 'maximum likelihood with a covariance matrix: slope equals numpy generalised least squares');
+  const mm = M.makeModel({ ...line, priors: wide });
+  const smp = M.ensembleSampler(mm.lnprob, M.initialBall(mm.lnprob, st.x, 32, 5), 5, 5000); while (smp.steps() < 5000) smp.step();
+  const fl = M.flatten(smp.chain(), 1000, 1);
+  close(M.summarise(fl, 1).std / R.gls.err[1], 1, 0.06, 'posterior sigma of the slope with a covariance matrix vs the GLS error');
+  yes(M.covProblem(c.C, 8) === null, 'a valid covariance matrix is accepted');
+  yes(/not positive definite/.test(M.covProblem([[1, 2], [2, 1]], 2)), 'a matrix that is not positive definite gets a plain message');
+  yes(/3 by 3/.test(M.covProblem([[1, 0], [0, 1]], 3)), 'a matrix of the wrong size gets a plain message');
+  yes(/symmetric/.test(M.covProblem([[1, 0.5], [0.1, 1]], 2)), 'a non-symmetric matrix gets a plain message');
+  const diag = M.makeModel({ ...line, cov: c.x.map((_, i) => c.x.map((__, j) => (i === j ? 0.25 : 0))) }), plain = M.makeModel({ ...line, cov: null, sigma: c.x.map(() => 0.5) });
+  close(diag.lnlike([1.5, 0.8]), plain.lnlike([1.5, 0.8]), 1e-12, 'a diagonal covariance equals the usual sigma likelihood');
+}
 process.exit(fails ? 1 : 0);

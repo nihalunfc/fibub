@@ -4,6 +4,7 @@
 // the histograms and contour levels a corner plot needs.
 import { parse, variables, compile } from './expr.ts';
 import { nelderMead, rng } from './optimisation-solver.ts';
+import { rvKeplerian } from './kepler-equation.ts';
 
 export type PriorKind = 'uniform' | 'normal' | 'loguniform';
 export type Prior = { kind: PriorKind; a: number; b: number };
@@ -19,7 +20,41 @@ export type Problem = {
   scatter: Scatter;
   /** Prior on ln f (or ln s) when scatter is on. */
   lnfPrior: Prior;
+  /** Optional full covariance matrix of the y values (n by n). When given it replaces sigma: the likelihood is the multivariate normal. */
+  cov?: number[][] | null;
 };
+
+/** Cholesky factor L (lower, row-major flat n*n) of a symmetric positive-definite matrix, or null if it is not positive definite. */
+export function cholesky(A: ArrayLike<ArrayLike<number>>): Float64Array | null {
+  const n = A.length, L = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      let s = A[i][j];
+      for (let k = 0; k < j; k++) s -= L[i * n + k] * L[j * n + k];
+      if (i === j) { if (!(s > 0) || !Number.isFinite(s)) return null; L[i * n + i] = Math.sqrt(s); } else L[i * n + j] = s / L[j * n + j];
+    }
+  }
+  return L;
+}
+/** Gaussian log-likelihood term -1/2 (r^T S^-1 r + ln det S + n ln 2 pi) from the Cholesky factor of S. */
+export function mvnLogLike(L: Float64Array, r: ArrayLike<number>): number {
+  const n = r.length, z = new Float64Array(n);
+  let q = 0, ld = 0;
+  for (let i = 0; i < n; i++) {
+    let s = r[i];
+    for (let k = 0; k < i; k++) s -= L[i * n + k] * z[k];
+    z[i] = s / L[i * n + i]; q += z[i] * z[i]; ld += Math.log(L[i * n + i]);
+  }
+  return -0.5 * (q + n * LOG2PI) - ld;
+}
+/** Check a pasted covariance matrix: n by n, symmetric, positive definite. Returns a plain message or null. */
+export function covProblem(cov: number[][], n: number): string | null {
+  if (cov.length !== n || cov.some((r) => r.length !== n)) return `The covariance matrix must be ${n} by ${n}, one row per data point.`;
+  if (cov.some((r) => r.some((v) => !Number.isFinite(v)))) return 'The covariance matrix has a value that is not a number.';
+  for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) if (Math.abs(cov[i][j] - cov[j][i]) > 1e-8 * (Math.abs(cov[i][j]) + Math.abs(cov[j][i]) + 1e-300)) return 'The covariance matrix is not symmetric.';
+  if (!cholesky(cov)) return 'The covariance matrix is not positive definite (a valid covariance matrix has positive variances and no perfectly redundant rows).';
+  return null;
+}
 
 const LOG2PI = Math.log(2 * Math.PI);
 
@@ -63,6 +98,8 @@ export function makeModel(p: Problem): Model {
   const out = [...p.params, ...(hasF ? [p.scatter === 'fraction' ? 'ln f' : 'ln s'] : [])];
   const n = p.y.length;
   const v = new Float64Array(np + 1);
+  const cov = p.cov && p.mode === 'xy' ? p.cov : null;
+  const L0 = cov && !hasF ? cholesky(cov) : null;
   const lnlike = (th: ArrayLike<number>): number => {
     for (let k = 0; k < np; k++) v[1 + k] = th[k];
     let s = 0;
@@ -71,6 +108,16 @@ export function makeModel(p: Problem): Model {
       return s;
     }
     const lnf = hasF ? th[np] : 0, e2 = Math.exp(2 * lnf);
+    if (cov) {
+      const r = new Float64Array(n), m = new Float64Array(n);
+      for (let i = 0; i < n; i++) { v[0] = p.x[i]; m[i] = f(v); if (!Number.isFinite(m[i])) return -Infinity; r[i] = p.y[i] - m[i]; }
+      let L = L0;
+      if (!L) {
+        const S = cov.map((row, i) => { const c = row.slice(); c[i] += p.scatter === 'fraction' ? e2 * m[i] * m[i] : e2; return c; });
+        L = cholesky(S);
+      }
+      return L ? mvnLogLike(L, r) : -Infinity;
+    }
     for (let i = 0; i < n; i++) {
       v[0] = p.x[i]; const m = f(v);
       if (!Number.isFinite(m)) return -Infinity;
@@ -284,10 +331,29 @@ export function predictiveBand(m: Model, samples: Float64Array[], xs: number[], 
 }
 
 /** Data for the classic presets, generated with a seed. */
-export function makeData(kind: 'line' | 'decay' | 'peak' | 'power' | 'gauss', seed: number) {
+export type DataKind = 'line' | 'decay' | 'peak' | 'power' | 'gauss' | 'rv' | 'linecov';
+/** The radial-velocity preset: a Keplerian orbit (P 4.23 d, K 56 m/s, e 0.2, w 1.1 rad, tp 1.3 d, gamma 8 m/s) with 3 m/s errors and 1.5 m/s of jitter. */
+export const RV_TRUTH = { g: 8, K: 56, tp: 1.3, P: 4.23, e: 0.2, w: 1.1, jitter: 1.5 };
+/** Covariance of the "correlated errors" preset: variance s^2 on the diagonal plus a smooth correlated part a^2 exp(-|dx|/l). */
+export function exampleCov(x: number[], s = 0.3, a = 0.5, l = 2): number[][] { return x.map((xi, i) => x.map((xj, j) => (i === j ? s * s : 0) + a * a * Math.exp(-Math.abs(xi - xj) / l))); }
+export function makeData(kind: DataKind, seed: number): { x: number[]; y: number[]; sigma: number[] | null; cov?: number[][] | null } {
+  if (kind === 'rv') {
+    const R = rng(seed), x: number[] = [], y: number[] = [], sigma: number[] = [], T = RV_TRUTH;
+    for (let i = 0; i < 40; i++) {
+      const t = +(0.4 + (i * 27) / 39 + 0.5 * R.u()).toFixed(3), s = 2.5 + 1.5 * R.u();
+      x.push(t); sigma.push(+s.toFixed(2)); y.push(+(rvKeplerian(t, T.P, T.K, T.e, T.w, T.tp, T.g) + Math.sqrt(s * s + T.jitter ** 2) * R.n()).toFixed(2));
+    }
+    return { x, y, sigma };
+  }
+  if (kind === 'linecov') {
+    const R = rng(seed), x = Array.from({ length: 24 }, (_, i) => +(0.4 * i + 0.1 * R.u()).toFixed(3)), C = exampleCov(x), L = cholesky(C)!;
+    const z = x.map(() => R.n()), n = x.length;
+    const y = x.map((xi, i) => { let e = 0; for (let k = 0; k <= i; k++) e += L[i * n + k] * z[k]; return +(1.5 + 0.8 * xi + e).toPrecision(5); });
+    return { x, y, sigma: x.map((_, i) => Math.sqrt(C[i][i])), cov: C };
+  }
   const R = rng(seed);
   const n = kind === 'gauss' ? 150 : kind === 'line' ? 40 : 30;
-  if (kind === 'gauss') return { x: [] as number[], y: Array.from({ length: n }, () => 2.5 + 1.3 * R.n()), sigma: null as number[] | null };
+  if (kind === 'gauss') return { x: [], y: Array.from({ length: n }, () => 2.5 + 1.3 * R.n()), sigma: null };
   const x: number[] = [], y: number[] = [], sigma: number[] = [];
   for (let i = 0; i < n; i++) {
     let xi: number, m: number, s: number;

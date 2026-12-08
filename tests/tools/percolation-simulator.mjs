@@ -12,5 +12,10 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await t('.pc-err')).includes('at least 4'), 'percolation: a tiny size gives a friendly message');
   await page.fill('.pcs .pc-Ls', '16, 32'); await page.fill('.pcs .pc-L', '64'); await page.click('.pcs .pc-snap'); await page.waitForSelector('.pcs .pc-sout:not([hidden])', { timeout: 60000 });
   check((await t('.pc-sfacts')).includes('Largest cluster'), 'percolation: cluster picture and statistics appear');
+  // mass-radius fractal dimension at p_c (added 2026-12-08)
+  await page.fill('.pcs .pc-L', '256'); await page.fill('.pcs .pc-ns', '40'); await page.click('.pcs .pc-snap'); await page.waitForFunction(() => document.querySelector('.pcs .pc-sfacts')?.textContent.includes('radii 4 to 16'), null, { timeout: 90000 });
+  { const f = (await t('.pc-sfacts')).replace(/\s+/g, ' '), mm = f.match(/Fractal dimension \(mass-radius\) ?([0-9.]+)/); check(!!mm && Math.abs(+mm[1] - 1.896) < 0.05 && /91\/48/.test(f), 'percolation: mass-radius fractal dimension at the default p is near 91/48 (' + (mm && mm[1]) + ')'); }
+  await page.fill('.pcs .pc-p', '0.2'); await page.click('.pcs .pc-snap'); await page.waitForFunction(() => /no spanning cluster in any run/i.test(document.querySelector('.pcs .pc-sfacts')?.textContent ?? ''), null, { timeout: 90000 });
+  check(true, 'percolation: far below p_c the mass-radius estimate gives a friendly message, not NaN');
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.pcs .pc-csv')]); const f = OUT + 'pc.csv'; await d.saveAs(f); check(readFileSync(f, 'utf8').startsWith('p,'), 'percolation: CSV download'); }
 };

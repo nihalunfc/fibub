@@ -11,7 +11,7 @@ ads: true
 order: 3327
 icon: sliders
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [pid-simulator, pole-placement, filter-designer, circuit-simulator, ode-solver, equation-atlas]
 sources:
   - "Method: Evans (1948), Graphical analysis of control systems, Trans. AIEE 67; Routh (1877) and Hurwitz (1895) stability criterion; Nyquist (1932), Regeneration theory, Bell System Technical Journal 11; Pade approximation of the delay. Textbook reference: Franklin, Powell and Emami-Naeini, Feedback Control of Dynamic Systems. Checked against scipy.signal and numpy.roots."
@@ -60,6 +60,10 @@ At K = 1 the closed-loop poles are -2.3247 and -0.3376 ± 0.5623j. The gain marg
 ## How the maths was checked
 
 The test script compares roots with numpy.roots, Bode points with scipy.signal.freqresp, step and impulse responses with scipy.signal.step and impulse (agreement to about 10^-12), margins with a direct evaluation of the frequency response, a delay example with the exact formula 180° - arctan(w) - w in degrees, and the Routh table, breakaway point, asymptotes and Kcrit = 6 with exact textbook results.
+
+## PI and PID controllers
+
+Choose "PI / PID controller" under "Controller in front of G(s)" and type kp, ki, kd and a derivative filter time Tf. The tool builds C(s) = kp + ki/s + kd s/(Tf s + 1), puts it in front of your plant and draws the locus over one gain: all three together (K times the controller), or kp, ki or kd alone with the others held fixed. The Bode plot, margins, Nyquist plot and step response always use the real controller at your K. Set kd to 0 for a PI controller. Example: the plant e^(-0.5 s)/(s + 1) with PI (kp, ki) = (1.0539, 1.1811) settles to within 2 % in 3.40 s, which matches the figure published by Daskin (2025). A derivative term needs Tf above 0 (a tenth of kd/kp is a common start), otherwise the controller would not be a proper transfer function.
 
 ## Limits
 

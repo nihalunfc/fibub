@@ -39,7 +39,11 @@ import sf_origin_of_trust from './_rc/sf-origin-of-trust.js';
 import sf_island_biogeography from './_rc/sf-island-biogeography.js';
 import sf_moot_cases from './_rc/sf-moot-cases.js';
 import sf_peppered_moths from './_rc/sf-peppered-moths.js';
-const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking, sf_eyewitness_memory, sf_crater_counting, sf_oral_history, sf_dialect_levelling, sf_sediment_dna, sf_glacier_surges, sf_regulatory_sandboxes, sf_aquifer_recharge, sf_census_undercount, sf_folk_song_collecting, sf_footnotes, sf_parking, sf_restorative_justice, sf_butterfly_mimicry, sf_commons_governance, sf_arbitration_clauses, sf_language_nests, sf_res_ipsa, sf_school_start_times, sf_oral_formulae, sf_judicial_notice, sf_history_of_the_index, sf_precedent, sf_varnish_cleaning, sf_coastal_fog, sf_attractive_nuisance, sf_linear_perspective, sf_public_libraries, sf_survivorship_bias, sf_decipherment, sf_origin_of_trust, sf_island_biogeography, sf_moot_cases, sf_peppered_moths]; // more original passages, one per file in _rc/
+import sf_tides_and_day_length from './_rc/sf-tides-and-day-length.js';
+import sf_peer_review from './_rc/sf-peer-review.js';
+import sf_palimpsests from './_rc/sf-palimpsests.js';
+import sf_rogue_waves from './_rc/sf-rogue-waves.js';
+const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking, sf_eyewitness_memory, sf_crater_counting, sf_oral_history, sf_dialect_levelling, sf_sediment_dna, sf_glacier_surges, sf_regulatory_sandboxes, sf_aquifer_recharge, sf_census_undercount, sf_folk_song_collecting, sf_footnotes, sf_parking, sf_restorative_justice, sf_butterfly_mimicry, sf_commons_governance, sf_arbitration_clauses, sf_language_nests, sf_res_ipsa, sf_school_start_times, sf_oral_formulae, sf_judicial_notice, sf_history_of_the_index, sf_precedent, sf_varnish_cleaning, sf_coastal_fog, sf_attractive_nuisance, sf_linear_perspective, sf_public_libraries, sf_survivorship_bias, sf_decipherment, sf_origin_of_trust, sf_island_biogeography, sf_moot_cases, sf_peppered_moths, sf_tides_and_day_length, sf_peer_review, sf_palimpsests, sf_rogue_waves]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

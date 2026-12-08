@@ -13,7 +13,8 @@ self.onmessage = (ev: MessageEvent<Msg>) => {
       const lat = P.buildLattice(m.lat, m.mode, m.L), sn = P.snapshot(lat, m.p, m.seed);
       const cd = P.clusterDistribution(lat, m.p, m.seed + 1, m.samples), fit = P.fitPower(cd.bins.map((b) => b.s), cd.bins.map((b) => b.n), 2, Math.max(8, cd.maxS / 10));
       let frac = null; if (m.fractal && lat.dim === 2) { try { frac = P.fractalDimension(lat, m.p, m.seed + 2, Math.max(4, m.samples / 2)); } catch (e) { frac = { error: (e as Error).message }; } }
-      post({ kind: 'snap', snap: { L: sn.L, dim: sn.dim, slice: sn.slice, sizes: sn.spanLabel, largestLabel: sn.largestLabel, spanLabel: sn.spanLabel, largest: sn.largest, occupied: sn.occupied, n: sn.n, meanSize: sn.meanSize, pinf: sn.pinf, spans: sn.spans }, cd, fit, frac });
+      let mass = null; if (m.fractal && lat.dim === 2 && m.L >= 32) { try { const r = P.massRadius(lat, m.p, m.seed + 3, Math.min(150, Math.max(20, m.samples * 3)), 200); mass = { d: r.d, se: r.se, used: r.used, spanned: r.spanned, radii: r.radii, mass: r.mass, window: r.window, local: r.local }; } catch (e) { mass = { error: (e as Error).message }; } }
+      post({ kind: 'snap', snap: { L: sn.L, dim: sn.dim, slice: sn.slice, sizes: sn.spanLabel, largestLabel: sn.largestLabel, spanLabel: sn.spanLabel, largest: sn.largest, occupied: sn.occupied, n: sn.n, meanSize: sn.meanSize, pinf: sn.pinf, spans: sn.spans }, cd, fit, frac, mass });
     }
   } catch (e) { post({ kind: 'error', message: (e as Error).message }); }
 };

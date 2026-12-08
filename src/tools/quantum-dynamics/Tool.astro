@@ -97,6 +97,9 @@ import Downloads from '../../components/Downloads.astro';
     { name: 'Bell state decoherence', kind: 'two', p: { d1: 0, d2: 0, o1: 0, o2: 0, J: 0, T1: 5, T2: 4, nth: 0 }, init: 'phi+', cpl: 'zz', t: 8 },
     { name: 'Two qubits swapping an excitation (XX+YY)', kind: 'two', p: { d1: 0, d2: 0, o1: 0, o2: 0, J: 1, T1: 0, T2: 0, nth: 0 }, init: 'eg', cpl: 'xy', t: 8 },
     { name: 'Spin 1 with twisting', kind: 'spin', p: { j: 1, delta: 0, omega: 0, chi: 1, gam: 0, gph: 0, theta: 90, phi: 0, mstart: 1 }, init: 'coh', t: 6 },
+    { name: 'Spin squeezing by one-axis twisting (j = 5)', kind: 'spin', p: { j: 5, delta: 0, omega: 0, chi: 0.1, gam: 0, gph: 0, theta: 90, phi: 0, mstart: 1 }, init: 'coh', t: 8 },
+    { name: 'Werner state (singlet, w = 0.6) losing its entanglement', kind: 'two', p: { d1: 0, d2: 0, o1: 0, o2: 0, J: 0, T1: 10, T2: 0, nth: 0, wmix: 0.6 }, init: 'psi-', cpl: 'zz', t: 20 },
+    { name: 'Thermal start: two coupled qubits at T = 0.5', kind: 'two', p: { d1: 0.3, d2: 0.2, o1: 0, o2: 0, J: 0.5, T1: 0, T2: 0, nth: 0, Tth: 0.5 }, init: 'thermal', cpl: 'xy', t: 10 },
   ];
   const pre = sel('.qd-pre');
   pre.replaceChildren(...PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
@@ -125,7 +128,7 @@ import Downloads from '../../components/Downloads.astro';
     const info = Q.KINDS[kind];
     sel('.qd-kind').value = kind;
     sel('.qd-init').replaceChildren(...info.inits.map((i) => new Option(i.label, i.value)));
-    sel('.qd-tgt').replaceChildren(new Option('the start state', ''), ...info.inits.map((i) => new Option(i.label, i.value)));
+    sel('.qd-tgt').replaceChildren(new Option('the start state', ''), ...info.inits.filter((i) => i.value !== 'thermal').map((i) => new Option(i.label, i.value)));
     q('.qd-cw').hidden = !info.couplings; if (info.couplings) sel('.qd-cpl').replaceChildren(...info.couplings.map((i) => new Option(i.label, i.value)));
     const box = q('.qd-params'); box.replaceChildren();
     for (const p of info.params) {
@@ -137,7 +140,7 @@ import Downloads from '../../components/Downloads.astro';
     q('.qd-phelp').textContent = 'Hold the pointer over a label for its meaning. ' + info.params[0].help;
   }
   function loadPreset(i: number) {
-    const p = PRESETS[i]; kind = p.kind; Object.assign(values[kind], p.p);
+    const p = PRESETS[i]; kind = p.kind; Object.assign(values[kind], { wmix: 1, Tth: 1 }, p.p);
     renderKind(); sel('.qd-init').value = p.init; if (p.cpl) sel('.qd-cpl').value = p.cpl; sel('.qd-tgt').value = p.tgt ?? ''; inp('.qd-t').value = String(+p.t.toFixed(3));
   }
   pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); schedule(); } });
@@ -206,7 +209,8 @@ import Downloads from '../../components/Downloads.astro';
     info.push({ name: 'Purity Tr ρ²', x: t, y: s.rho.map((r) => Q.purity(r, d)), mode: 'line', width: 1.8 });
     if (entropyOK) info.push({ name: 'Entropy S(ρ) (bits)', x: t, y: s.rho.map((r) => Q.entropy(r, d)), mode: 'line', width: 1.8 });
     if (bip) info.push({ name: m.kind === 'jc' ? 'Atom-cavity entropy (bits)' : 'Entropy of qubit 1 (bits)', x: t, y: s.rho.map((r) => Q.reducedEntropy(r, m.dims[0], m.dims[1])), mode: 'line', width: 1.8, dash: [6, 3] });
-    if (m.kind === 'two') info.push({ name: 'Concurrence', x: t, y: s.rho.map((r) => Q.concurrence(r)), mode: 'line', width: 1.8 });
+    if (m.kind === 'two') { info.push({ name: 'Concurrence', x: t, y: s.rho.map((r) => Q.concurrence(r)), mode: 'line', width: 1.8 }); info.push({ name: 'Negativity', x: t, y: s.rho.map((r) => Q.negativity(r, 2, 2).N), mode: 'line', width: 1.8, dash: [8, 3] }); info.push({ name: 'Log-negativity (bits)', x: t, y: s.rho.map((r) => Q.negativity(r, 2, 2).logN), mode: 'line', width: 1.8, dash: [3, 3] }); }
+    if (m.kind === 'spin') { const j = (m.d - 1) / 2; if (j >= 1) { const sq = s.rho.map((r) => Q.spinSqueezing(r, j)); info.push({ name: 'Squeezing ξ² (Kitagawa-Ueda)', x: t, y: sq.map((v) => v.xiS2), mode: 'line', width: 1.8 }); info.push({ name: 'Squeezing ξR² (Wineland)', x: t, y: sq.map((v) => v.xiR2), mode: 'line', width: 1.8, dash: [6, 3] }); } }
     info.push({ name: 'Fidelity with the chosen state', x: t, y: s.rho.map((r) => Q.fidelityPure(r, tgtPsi!)), mode: 'line', width: 1.8, dash: [2, 3] });
     q('.qd-f3h').textContent = (m.kind === 'two' ? 'Concurrence is 1 for a maximally entangled pair (a Bell state) and 0 for a state that can be made without entanglement. ' : '') + (bip ? 'The entropy of one part equals the entanglement between the parts only when the whole state is pure (purity 1). ' : '') + 'Purity falls from 1 as the state gets mixed; entropy rises from 0.' + (entropyOK ? '' : ' (The entropy of the whole state is left out above 12 levels.)');
     const csvRows: (string | number)[][] = [['t', ...obs.map((o) => o.name), ...pops.map((p) => 'P ' + p.name), ...info.map((i) => i.name)], ...t.map((tt, i) => [tt, ...obs.map((o) => o.y[i]), ...pops.map((p) => p.y[i]), ...info.map((x) => x.y[i])])];
@@ -243,7 +247,8 @@ import Downloads from '../../components/Downloads.astro';
     q('.qd-tnow').textContent = `t = ${fmt(data.t[i], 5)}`;
     const list: [string, string, string?][] = m.obs.map((o) => [o.name, fmt(Q.expect(r, o.op), 5)] as [string, string]);
     list.push(['Purity', fmt(Q.purity(r, d), 5)]);
-    if (m.kind === 'two') list.push(['Concurrence', fmt(Q.concurrence(r), 5)]);
+    if (m.kind === 'two') { const ng = Q.negativity(r, 2, 2); list.push(['Concurrence', fmt(Q.concurrence(r), 5)], ['Negativity', fmt(ng.N, 5), 'sum of the negative eigenvalues of the partial transpose (0 = no distillable entanglement)'], ['Log-negativity', fmt(ng.logN, 5), 'log2 of the trace norm of the partial transpose, in bits']); }
+    if (m.kind === 'spin' && m.d >= 3) { const sq = Q.spinSqueezing(r, (m.d - 1) / 2); list.push(['Squeezing ξ² (Kitagawa-Ueda)', fmt(sq.xiS2, 5), '2 Var/j for the spin component with the smallest variance perpendicular to the mean spin: 1 for a coherent state, below 1 means squeezed'], ['Squeezing ξR² (Wineland)', fmt(sq.xiR2, 5), '2j Var / |⟨J⟩|²: below 1 means the state beats the standard quantum limit for phase measurement']); }
     setFacts(q('.qd-nowfacts'), list);
     // Bloch
     if (!q('.qd-bloch').hidden) {
@@ -336,7 +341,7 @@ import Downloads from '../../components/Downloads.astro';
     try {
       const r = Q.steadyState(model), m = model;
       const list: [string, string, string?][] = m.obs.map((o) => [o.name, fmt(Q.expect(r, o.op), 5)] as [string, string]);
-      list.push(['Purity', fmt(Q.purity(r, m.d), 5)]); if (m.d <= 12) list.push(['Entropy (bits)', fmt(Q.entropy(r, m.d), 5)]); if (m.kind === 'two') list.push(['Concurrence', fmt(Q.concurrence(r), 5)]);
+      list.push(['Purity', fmt(Q.purity(r, m.d), 5)]); if (m.d <= 12) list.push(['Entropy (bits)', fmt(Q.entropy(r, m.d), 5)]); if (m.kind === 'two') { list.push(['Concurrence', fmt(Q.concurrence(r), 5)]); list.push(['Log-negativity (bits)', fmt(Q.negativity(r, 2, 2).logN, 5)]); }
       list.push(['Trace', fmt(Q.trace(r, m.d), 6), 'should be 1']);
       setFacts(q('.qd-ssfacts'), list);
     } catch (err) { e.textContent = (err as Error).message; e.hidden = false; }

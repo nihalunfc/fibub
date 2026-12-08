@@ -11,10 +11,11 @@ ads: true
 order: 3325
 icon: sliders
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [bloch-sphere, operator-algebra, quantum-circuit, schrodinger-solver, mri-bloch-simulator, ode-solver, spin-chains, dmrg-solver]
 sources:
   - "Method: Lindblad (1976), On the generators of quantum dynamical semigroups, Commun. Math. Phys. 48; Gorini, Kossakowski and Sudarshan (1976), J. Math. Phys. 17; Dormand and Prince (1980) RK5(4) for the time stepping; Wootters (1998), Phys. Rev. Lett. 80, 2245 for the concurrence; Cahill and Glauber (1969), Phys. Rev. 177, 1882 for the Wigner function; Jaynes and Cummings (1963), Proc. IEEE 51. Checked against scipy (matrix exponential of the vectorised Liouvillian) and analytic formulas."
+  - "Squeezing and mixed states: Kitagawa, M. and Ueda, M. (1993), Squeezed spin states, Phys. Rev. A 47, 5138; Wineland, D. J. et al. (1992), Phys. Rev. A 46, R6797; Werner, R. F. (1989), Phys. Rev. A 40, 4277; Vidal, G. and Werner, R. F. (2002), Computable measure of entanglement, Phys. Rev. A 65, 032314 (negativity). Checked against numpy and scipy in tests/research2/quantum-dynamics.mjs."
 flow:
   - { icon: flask, label: "Pick system" }
   - { icon: sliders, label: "Set rates" }
@@ -47,6 +48,9 @@ Presets cover the classic cases: Rabi oscillations, Ramsey fringes with dephasin
 - **Cavity**: H = Δ a†a + ε(a + a†) with photon loss rate κ. **Fock levels N** cuts the infinite ladder; raise it until nothing changes (the tool warns when a coherent state is close to the cut).
 - **Atom in a cavity**: H = δ/2 σz + g(a σ+ + a† σ−) in the frame rotating with the cavity, with cavity loss κ and atom decay γ.
 - **Spin j**: H = Δ Jz + Ω Jx + χ Jz² with relaxation √γ J− and dephasing √γφ Jz.
+- **Mixed start states**: choose "Thermal state of H" for ρ = exp(−H/T)/Z at the temperature T you type (k_B = ħ = 1; low T gives the ground state of the Hamiltonian above, high T the maximally mixed state), or set the pure-state weight w below 1 to start from w|ψ><ψ| + (1 − w) I/d. A Bell state or the singlet with w < 1 is a **Werner state**; w can go down to −1/(d − 1) (for two qubits −1/3). The master equation is linear, so a mixed start evolves as the same mixture of the two evolutions. The fidelity then compares with the pure state you pick, not with the mixture.
+- **Entanglement for two qubits**: next to the concurrence the page shows the **negativity** N (the sum of the negative eigenvalues of the partial transpose) and the **log-negativity** log2(1 + 2N) in bits. For the Werner state p|Ψ−><Ψ−| + (1 − p) I/4 the concurrence is max(0, (3p − 1)/2) and the log-negativity log2((1 + 3p)/2), both zero for p ≤ 1/3.
+- **Spin squeezing (spin j)**: for j ≥ 1 the page plots two squeezing parameters. ξ² (Kitagawa and Ueda 1993) is 2 Var/j, with Var the smallest variance of the spin component perpendicular to the mean spin; ξR² (Wineland et al. 1992) is 2j Var/|⟨J⟩|². Both are 1 for a spin coherent state; below 1 the state is squeezed, and ξR² < 1 means it beats the standard quantum limit for measuring a rotation. Try the one-axis twisting example (H = χ Jz², j = 5): ξ² drops to a minimum and then rises again.
 - **Compare with (fidelity)**: the plot shows the overlap of the state with a pure state you choose, F = ⟨ψ|ρ|ψ⟩.
 
 ## How it works
@@ -66,6 +70,7 @@ The test script compares the master-equation results with scipy for a driven qub
 - The package it stands in for is far larger: QuTiP also does Floquet and Bloch-Redfield equations, quantum trajectories (Monte Carlo), time-dependent Hamiltonians, arbitrary operators and many more systems. Here the Hamiltonian is one of five fixed forms with constant parameters.
 - The whole density matrix is stored, so the space is limited to 60 levels in total, and the steady state to 30 levels.
 - The Fock cut-off is yours to check. A cavity with many photons needs a larger N.
+- Squeezing parameters are for a single collective spin j (symmetric states); the tool does not track individual spin-1/2 particles, so there is no separate entanglement-of-particles witness.
 - Time is in units of the inverse frequency (hbar = 1); there are no physical units.
 
 ## FAQs

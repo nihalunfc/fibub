@@ -72,4 +72,17 @@ for (const m of [-1, 1, 3, 0.5]) { const M = mk('qwz', { m }); const e = T.bands
   msg = ''; try { T.evalModel(T.parseModel(1, 'A 0 0', 'A A 1 foo', '')); } catch (e) { msg = e.message; } ok(/Unknown name "foo"/.test(msg), 'unknown parameter name is reported');
   const one = T.evalModel(T.parseModel(1, 'A 0 0', 'A A 1 -1', '')); near(T.bandsAt(one, 0.25)[0], -2 * Math.cos(Math.PI / 2), 1e-12, 'single-orbital chain E = -2 cos k'); ok(Number.isNaN(T.gapInfo(one, 1).direct), 'a single band has no gap (NaN, shown as a message)');
   near(T.compileExpr('exp(i*pi)')({})[0], -1, 1e-12, 'exp(i pi) = -1 in the expression parser'); }
+// real-space Chern marker (Bianco and Resta 2011) of an open flake against numpy (dense eigh and the projector product P X P Y P)
+{ const R = JSON.parse(readFileSync(new URL('./topological-bands.marker.ref.json', import.meta.url), 'utf8'));
+  { const L = R.qwz.L, r = T.chernMarker(mk('qwz', { m: 1 }), 1, L, L, { mu: 0 });
+    near(r.marker[3 * L + 3], R.qwz.center[0], 1e-9, 'QWZ flake 8 x 8: marker of a central cell equals numpy'); near(r.marker[3 * L + 4], R.qwz.center[2], 1e-9, '... and of the neighbouring cell');
+    near(r.marker[0], R.qwz.corner, 1e-8, '... and of the corner cell (edge value, -2.94 = not the Chern number)'); near(r.marker[0 * L + 4], R.qwz.edge, 1e-8, '... and of an edge cell');
+    near(r.total, 0, 1e-9, 'marker sums to zero over a finite flake'); near(r.trace, 64, 1e-9, 'half of the 128 states are filled (trace of P)'); near(r.bulk, R.qwz.sum4, 1e-9, 'average of the central 4 x 4 cells equals numpy');
+    ok(Math.abs(r.bulk - T.chernFHS(mk('qwz', { m: 1 }), 1, 24).Craw) < 0.02, `bulk marker ${r.bulk.toFixed(4)} equals the zone-sum Chern number ${T.chernFHS(mk('qwz', { m: 1 }), 1, 24).C} in the same sign (default mid-gap energy)`); }
+  { const r = T.chernMarker(mk('haldane', { t2: 0.2, M: 0.3 }), 1, 6, 6, { mu: 0 });
+    near(r.marker[2 * 6 + 2], R.haldane.center[0], 1e-9, 'Haldane flake 6 x 6 (honeycomb orbital positions): central marker equals numpy'); near(r.marker[0], R.haldane.corner, 1e-8, '... corner cell equals numpy'); near(r.total, 0, 1e-9, '... sums to zero'); }
+  { const r = T.chernMarker(mk('qwz', { m: 3 }), 1, 8, 8), r2 = T.chernMarker(mk('qwz', { m: -1 }), 1, 8, 8); near(r.bulk, 0, 1e-3, 'trivial QWZ (m = 3): bulk marker 0'); near(r2.bulk, 1, 5e-3, 'QWZ m = -1: bulk marker +1 (sign of the zone-sum Chern number)'); }
+  { const r = T.chernMarker(mk('qwz', { m: 1 }), 1, 12, 12, { disorder: 0.8, seed: 3 }), r0 = T.chernMarker(mk('qwz', { m: 1 }), 1, 12, 12, { disorder: 0.8, seed: 3 }); ok(Math.abs(r.bulk + 1) < 0.1 && r.marker.every((v, i) => v === r0.marker[i]), `disorder W = 0.8 keeps the marker near -1 (${r.bulk.toFixed(3)}) and the seed repeats it exactly`); }
+  { let bad = 0; for (const f of [() => T.chernMarker(mk('qwz'), 1, 2, 2), () => T.chernMarker(mk('qwz'), 2, 6, 6), () => T.chernMarker(mk('qwz'), 1, 40, 40), () => T.chernMarker(T.evalModel(T.presetModel(T.PRESETS.find((p) => p.dim === 1))), 1, 6, 6)]) { try { f(); } catch { bad++; } } ok(bad === 4, 'too small a flake, no gap bands, too many orbitals and 1D models give errors'); }
+  ok(T.applyConvention(1, 'berry') === -1 && T.applyConvention(1, 'pythtb') === 1, 'sign convention switch flips the sign'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
