@@ -7,7 +7,7 @@
 import { eig } from './ctl-linalg.ts';
 
 export type Model = 'slab' | 'sphere' | 'alpha2';
-export type Profile = 'cos' | 'uniform' | 'sin';
+export type Profile = 'cos' | 'uniform' | 'sin' | 'sin2';
 export interface Params {
   model: Model; N: number; Ca: number; Cw: number; kappa2: number; alphaProfile: Profile; shearProfile: 'uniform' | 'sin'; periodic?: boolean; Beq: number;
 }
@@ -19,7 +19,7 @@ export function makeGrid(p: Params): Grid {
   const h = periodic ? send / N : send / (N + 1);
   const s = Array.from({ length: N }, (_, i) => (periodic ? i * h : (i + 1) * h));
   const x = s.map((v) => (p.model === 'sphere' ? v / Math.PI : v));
-  const prof = (v: number, kind: Profile) => (kind === 'cos' ? Math.cos(p.model === 'sphere' ? v : Math.PI * v) : kind === 'sin' ? Math.sin(p.model === 'sphere' ? v : Math.PI * v) : 1);
+  const prof = (v: number, kind: Profile) => (kind === 'cos' ? Math.cos(p.model === 'sphere' ? v : Math.PI * v) : kind === 'sin' ? Math.sin(p.model === 'sphere' ? v : Math.PI * v) : kind === 'sin2' ? Math.sin(p.model === 'sphere' ? 2 * v : 2 * Math.PI * v) : 1);
   const a = s.map((v) => prof(v, p.alphaProfile));
   const g = s.map((v, i) => (p.shearProfile === 'sin' ? Math.sin(p.model === 'sphere' ? v : Math.PI * x[i]) : 1));
   return { s, h, a, g, cot: s.map((v) => (p.model === 'sphere' ? 1 / Math.tan(v) : 0)), isin2: s.map((v) => (p.model === 'sphere' ? 1 / Math.sin(v) ** 2 : 0)), sinv: s.map((v) => (p.model === 'sphere' ? Math.sin(v) : 1)) };

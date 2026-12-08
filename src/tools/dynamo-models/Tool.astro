@@ -14,7 +14,7 @@ const PRESETS = [
       <label>Example <select class="dy-pre">{PRESETS.map(([v, l]) => <option value={v}>{l}</option>)}<option value="own">My own settings</option></select></label>
       <label>Geometry <select class="dy-model"><option value="sphere">Thin shell: colatitude, alpha-Omega</option><option value="slab">Slab: Cartesian, alpha-Omega</option><option value="alpha2">Slab: alpha-squared</option></select></label>
       <label><span class="dy-dl">Dynamo number D = C_α C_Ω</span> <input class="dy-D" type="number" step="any" value="-600" /></label>
-      <label>Alpha profile <select class="dy-ap"><option value="cos">cos θ: changes sign at the equator</option><option value="uniform">Uniform</option><option value="sin">sin θ</option></select></label>
+      <label>Alpha profile <select class="dy-ap"><option value="cos">cos θ: changes sign at the equator</option><option value="uniform">Uniform</option><option value="sin">sin θ</option><option value="sin2">sin 2θ</option></select></label>
       <label class="dy-shl">Shear profile <select class="dy-sp"><option value="uniform">Uniform</option><option value="sin">sin θ</option></select></label>
       <label>Radial damping κ² <input class="dy-k" type="number" min="0" step="any" value="0" /></label>
       <label>Equatorial parity <select class="dy-par"><option value="dipole">Dipole (B odd about the equator)</option><option value="quadrupole">Quadrupole (B even)</option><option value="any">Both (seeded randomly)</option></select></label>
@@ -72,7 +72,7 @@ const PRESETS = [
   const show = () => {
     const m = sel('.dy-model').value; q('.dy-dl').textContent = m === 'alpha2' ? 'Alpha Reynolds number C_α = αL/η' : 'Dynamo number D = C_α C_Ω';
     q('.dy-shl').hidden = m === 'alpha2'; q('.dy-par').parentElement!.hidden = m === 'alpha2';
-    const sph = m === 'sphere'; [...sel('.dy-ap').options].forEach((o) => { if (o.value === 'cos') o.textContent = sph ? 'cos θ: changes sign at the equator' : 'cos(πx): changes sign mid-slab'; if (o.value === 'sin') o.textContent = sph ? 'sin θ' : 'sin(πx)'; });
+    const sph = m === 'sphere'; [...sel('.dy-ap').options].forEach((o) => { if (o.value === 'cos') o.textContent = sph ? 'cos θ: changes sign at the equator' : 'cos(πx): changes sign mid-slab'; if (o.value === 'sin') o.textContent = sph ? 'sin θ' : 'sin(πx)'; if (o.value === 'sin2') o.textContent = sph ? 'sin 2θ' : 'sin(2πx): one full wave'; });
   };
   const setP = (p: P) => { sel('.dy-model').value = p.model; inp('.dy-D').value = p.D; sel('.dy-ap').value = p.ap; sel('.dy-sp').value = p.sp; inp('.dy-k').value = p.k; sel('.dy-par').value = p.par; inp('.dy-t').value = p.t; inp('.dy-q').checked = p.q; show(); };
 
