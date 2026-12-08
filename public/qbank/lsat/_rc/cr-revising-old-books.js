@@ -1,0 +1,35 @@
+// LSAT RC passage (humanities, comparative): revising old children's books. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2003');
+export default {
+  group: 'p2003',
+  passage: { title: 'Comparative reading: Passage A and Passage B on revising old children’s books', passage: `<p><b>Passage A</b></p>
+<p>A children’s book written a century ago was written for the readers of its day, and it carries their assumptions with it. Some of those assumptions are harmless; others insult whole groups of people in ways that a modern child will notice at once. Publishers are right to revise such books quietly when they reissue them. A story is not a monument. Its purpose is to be read, and a child who stumbles over a slur in the middle of an adventure has been hurt and has been taught nothing useful.</p>
+<p>The changes can be made with care: a word replaced, a stereotype softened, the plot left alone. Authors themselves have often revised their own work between editions, and no one called it vandalism. If the changes are small and the book remains recognisably itself, it is better that a new generation read it with a few lines altered than that it sit unread because adults are unwilling to touch it. Nothing is lost that a child would miss, and a good deal of enjoyment is gained. Nor is the practice new. Fairy tales were softened for young readers long before anyone spoke of publishing as an industry, and few people regret that the cruellest versions are no longer the ones most children meet.</p>
+<p><b>Passage B</b></p>
+<p>Altering a book that its author finished and published is a different act from editing a living writer’s draft. Once the original has been changed, readers can no longer see what its first audience saw, and the record of what people once thought and said is made smoother than it was. Such changes are also never as small as they look. A word that seems offensive may be part of a character’s voice, and replacing it alters the character. Judgements about what offends vary between countries and decades, so an edition revised in one decade may need revising again in the next. The reader who meets the unrevised book also meets the world that produced it, and that meeting, uncomfortable as it can be, is part of what a child gains from reading something old.</p>
+<p>A better course is to keep the text as the author left it and to add a short note at the front, explaining what the book reflects and why some passages may give pain. Adults can read the note with the child, and the child learns something about how attitudes change. Readers who find the book unsuitable remain free to choose another. What cannot be restored, once lost, is the original.</p>` },
+  items: [
+    it('lsat-rcc-18015', 2, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['A favours quiet, careful revision of old children’s books; B favours leaving the text unchanged and adding an explanatory note.', 'A argues that old books should be destroyed; B argues that they should be translated.', 'A and B both urge that new books replace all old ones.', 'A describes how books are printed; B describes how they are sold.', 'A is about picture books; B is about textbooks.'],
+      '<p>A endorses small changes to the text; B objects to changing the text and proposes a note. {A}. The other options describe positions and topics that neither passage has.</p>'),
+    it('lsat-rcc-18016', 2, 'detail', 'According to Passage A, authors themselves have often',
+      ['revised their own work between editions', 'refused to allow any change to their books', 'written notes explaining their books', 'published books only after a century', 'replaced plots with slurs'],
+      '<p>A says "Authors themselves have often revised their own work between editions". {A}. The others are not stated.</p>'),
+    it('lsat-rcc-18017', 3, 'agreement', 'Both passages support which one of the following?',
+      ['Some passages in old children’s books may hurt modern readers.', 'Every old children’s book should be rewritten.', 'Notes at the front of a book are pointless.', 'Children should not read books from the past.', 'Authors should never revise their own work.'],
+      '<p>A says a child may be "hurt" by a slur, and B refers to passages that "may give pain". {A}. {B} and {D} go beyond either passage, {C} is B’s own proposal, and {E} is contradicted by A and not asserted by B.</p>'),
+    it('lsat-rcc-18018', 3, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a publisher should change the wording of an old book when it is reissued', 'some old books contain offensive passages', 'a book is meant to be read', 'readers’ attitudes change over time', 'children can learn from stories'],
+      '<p>A says publishers are right to revise quietly; B says the original is lost once changed and prefers a note. {A}. Neither denies {B} or {D}, and neither disputes {C} or {E}.</p>'),
+    it('lsat-rcc-18019', 4, 'function', 'The author of Passage B mentions that a word may be “part of a character’s voice” primarily in order to',
+      ['suggest that replacing a word can change more than the word itself', 'argue that all characters speak alike', 'show that slurs are not offensive', 'explain how authors choose names', 'prove that old books are long'],
+      '<p>B’s point is that changes "are never as small as they look". The character’s voice shows how one replaced word can alter a character. {A}. The others are not what the example does.</p>'),
+    it('lsat-rcc-18020', 4, 'inference', 'The author of Passage A would most likely respond to Passage B’s proposal of a note at the front by saying that',
+      ['a child may meet a hurtful passage and be hurt before an adult has any chance to explain it', 'notes are forbidden by law', 'children cannot read notes', 'no child ever meets a slur in a book', 'publishers have no right to print notes'],
+      '<p>A’s concern is the child who "stumbles over a slur in the middle of an adventure" and is hurt. A note read in advance may not prevent that moment. {A}. The other options are not claims A makes.</p>'),
+    it('lsat-rcc-18021', 5, 'strengthen', 'Which one of the following, if true, would most strengthen Passage B’s claim that changes to an old book are never as small as they look?',
+      ['Readers given an edition in which only a few dozen words had been replaced described the main character’s personality differently from readers of the original on most of the traits asked about.', 'Some readers prefer short books.', 'Several publishers reissue old books each year.', 'Most children read books in the evening.', 'A few authors wrote their books by hand.'],
+      '<p>B’s claim is that small word changes can alter a work, for example a character. Evidence that readers perceive a character differently after only a few dozen replacements supports it directly. {A}. {B}, {C}, {D} and {E} have nothing to do with the effect of the changes.</p>'),
+  ],
+};
