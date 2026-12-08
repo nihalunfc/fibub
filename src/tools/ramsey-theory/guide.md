@@ -15,7 +15,7 @@ works: offline
 updated: 2026-12-08
 related: [graph-colouring, graph-spectra, burnside-counting, number-patterns, graph-algorithms, combinatorics-calculator]
 sources:
-  - "S. P. Radziszowski, Small Ramsey Numbers, Electronic Journal of Combinatorics, dynamic survey DS1. Exact values R(3,3) to R(3,9), R(4,4) and R(4,5) are classical; the bounds for R(3,10), R(4,6), R(5,5), R(5,6) and R(6,6) were entered on 2026-12-08 from memory of the latest revision and are chosen on the safe side. Check the survey for the newest bounds."
+  - "S. P. Radziszowski, Small Ramsey Numbers, Electronic Journal of Combinatorics, dynamic survey DS1. revision 18 (24 April 2026), Tables Ia and Ib, checked 2026-12-08: R(3,10) 40-41, R(4,6) 36-40, R(5,5) 43-46, R(5,6) 59-85, R(6,6) 102-160. Check the survey for the newest bounds."
   - "Goodman (1959) for the monochromatic triangle count; Mead, Rosa and Huang (1974) for Sim (second player wins); Schur (1916), Baumert (1965) for Schur numbers; van der Waerden (1927); Erdős and Szekeres (1935). Values are computed by the page and checked in the tool's tests. Drawings are fibub's own."
 flow:
   - { icon: sliders, label: "Pick points" }

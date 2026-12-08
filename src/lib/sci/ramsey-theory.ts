@@ -119,9 +119,9 @@ export function lisLds(a: number[]): { inc: number[]; dec: number[] } {
 
 /** Known Ramsey numbers R(s,t): exact values or bounds, from Radziszowski's dynamic survey "Small Ramsey Numbers" (Electronic Journal of Combinatorics, DS1). */
 export const RAMSEY_TABLE: { s: number; t: number; lo: number; hi: number }[] = [
-  { s: 3, t: 3, lo: 6, hi: 6 }, { s: 3, t: 4, lo: 9, hi: 9 }, { s: 3, t: 5, lo: 14, hi: 14 }, { s: 3, t: 6, lo: 18, hi: 18 }, { s: 3, t: 7, lo: 23, hi: 23 }, { s: 3, t: 8, lo: 28, hi: 28 }, { s: 3, t: 9, lo: 36, hi: 36 }, { s: 3, t: 10, lo: 40, hi: 42 },
+  { s: 3, t: 3, lo: 6, hi: 6 }, { s: 3, t: 4, lo: 9, hi: 9 }, { s: 3, t: 5, lo: 14, hi: 14 }, { s: 3, t: 6, lo: 18, hi: 18 }, { s: 3, t: 7, lo: 23, hi: 23 }, { s: 3, t: 8, lo: 28, hi: 28 }, { s: 3, t: 9, lo: 36, hi: 36 }, { s: 3, t: 10, lo: 40, hi: 41 },
   { s: 4, t: 4, lo: 18, hi: 18 }, { s: 4, t: 5, lo: 25, hi: 25 }, { s: 4, t: 6, lo: 36, hi: 40 },
-  { s: 5, t: 5, lo: 43, hi: 46 }, { s: 5, t: 6, lo: 58, hi: 87 }, { s: 6, t: 6, lo: 102, hi: 165 },
+  { s: 5, t: 5, lo: 43, hi: 46 }, { s: 5, t: 6, lo: 59, hi: 85 }, { s: 6, t: 6, lo: 102, hi: 160 },
 ];
 /** Erdos-Szekeres upper bound R(s,t) <= C(s+t-2, s-1). */
 export const erdosSzekeres = (s: number, t: number) => binom(s + t - 2, s - 1);
