@@ -1,5 +1,5 @@
 // Pure maths for pace-band (#T1546). Reuses cumTime and MI from the pace calculator's maths.
-import { cumTime, MI } from './body';
+import { cumTime, MI } from './body.ts';
 export { MI };
 export type Plan = 'even' | 'neg';
 export interface Split { at: number; split: number; total: number }
