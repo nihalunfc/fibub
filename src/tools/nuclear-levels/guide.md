@@ -20,7 +20,7 @@ sources:
 flow:
   - { icon: orbit, label: "Pick nucleus" }
   - { icon: chart, label: "Levels" }
-  - { icon: check, label: "Magic numbers" }
+  - { icon: check, label: "Magic shells" }
   - { icon: coin, label: "Binding" }
 ---
 
