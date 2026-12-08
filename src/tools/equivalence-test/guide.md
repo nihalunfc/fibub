@@ -12,7 +12,7 @@ order: 3407
 icon: scale
 works: offline
 updated: 2026-12-07
-related: [hypothesis-tests, sample-size, effect-size-converter, descriptive-stats, p-value-adjuster]
+related: [hypothesis-tests, sample-size, effect-size-converter, descriptive-stats, p-value-adjuster, bayesian-t-test]
 sources:
   - "Two one-sided tests: Schuirmann (1987), J. Pharmacokinetics and Biopharmaceutics 15, 657-680. Lakens (2017), Equivalence tests: a practical primer, Social Psychological and Personality Science 8, 355-362 (Cohen's d bounds, Welch version). Checked against statsmodels 0.15 ttost_ind (Welch and pooled), ttost_paired and scipy one-sided t tests, and a hand-derived example. Example data made up."
 flow:

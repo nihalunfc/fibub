@@ -1,0 +1,179 @@
+---
+// #T1532 Bayesian t-test: JZS Bayes factors, prior and posterior of the effect size, robustness over the prior scale.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax bt">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <div class="ax-grid">
+      <label>Comparison <select class="bt-design"><option value="two">Two independent groups</option><option value="paired">Paired (same subjects twice)</option><option value="one">One sample against 0</option></select></label>
+      <label>Start from <select class="bt-src"><option value="raw">Raw data</option><option value="sum">t value and sample size</option></select></label>
+    </div>
+    <div class="bt-rawbox">
+      <label class="bt-rawl">Values: one column per group (or per measurement). A header row is optional. Separate the columns with a tab, comma or semicolon; the columns may be different lengths (put the longer one first).
+        <textarea class="bt-data" rows="8" spellcheck="false" wrap="off"></textarea></label>
+      <DataFile target=".bt-data" maxCols={4} maxRows={100000} />
+    </div>
+    <div class="ax-grid bt-sumbox" hidden>
+      <label>t value <input class="bt-t" inputmode="decimal" value="3.5" /></label>
+      <label class="bt-n1l">Sample size n <input class="bt-n1" inputmode="numeric" value="20" /></label>
+      <label class="bt-n2l">Group 2 size n₂ <input class="bt-n2" inputmode="numeric" value="20" /></label>
+    </div>
+    <p class="ax-err bt-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Prior</h2>
+    <div class="ax-grid">
+      <label>Cauchy scale r for the effect size <select class="bt-r"><option value="0.7071067811865476" selected>0.707 (medium, default)</option><option value="1">1 (wide)</option><option value="1.4142135623730951">1.414 (ultrawide)</option><option value="custom">Custom…</option></select></label>
+      <label class="bt-rcl" hidden>Custom r <input class="bt-rc" inputmode="decimal" value="0.5" /></label>
+      <label>Alternative <select class="bt-tail"><option value="two">Different (two-sided)</option><option value="greater">Group 1 larger / mean above 0</option><option value="less">Group 1 smaller / mean below 0</option></select></label>
+      <label>Credible interval <select class="bt-level"><option value="0.95" selected>95 %</option><option value="0.9">90 %</option><option value="0.99">99 %</option></select></label>
+      <label>Evidence wording <select class="bt-word"><option value="lw">Lee and Wagenmakers</option><option value="jeffreys">Jeffreys</option></select></label>
+    </div>
+    <p class="ax-help">The prior says how big an effect you expect before seeing data: a Cauchy curve centred on 0 where r is the point that holds half of the probability on each side (so half of the effects are expected to be between −r and r). A wider r expects bigger effects.</p>
+  </div>
+
+  <div class="ax-card bt-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big bt-big"></p>
+    <p class="bt-say"></p>
+    <dl class="ax-facts bt-facts"></dl>
+    <h3>Prior and posterior of the effect size δ</h3>
+    <canvas class="ax-fig bt-post" role="img" aria-label="Prior and posterior of the effect size"></canvas>
+    <p class="ax-help">Grey: what you believed before. Blue: what the data say. The dashed lines mark the credible interval. The Bayes factor is how much higher the prior curve at 0 is than the posterior curve at 0 (Savage-Dickey), for the two-sided test.</p>
+    <h3>Does the prior scale matter?</h3>
+    <canvas class="ax-fig bt-rob" role="img" aria-label="Bayes factor for different prior scales"></canvas>
+    <p class="ax-help">BF10 across prior widths from 0.1 to 2. If the line stays on the same side of 1 (and of 3 or 1/3) the conclusion does not hang on your choice of r.</p>
+    <details class="bt-work"><summary>Show the working</summary><div class="bt-workbody"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small bt-copy">Copy result</button>
+      <button type="button" class="btn secondary small bt-csv">Download CSV</button>
+      <button type="button" class="btn secondary small bt-svg">Plots as SVG</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .bt h3 { margin: 16px 0 6px; font-size: 15px; }
+  .bt .bt-say { margin: 8px 0 0; }
+  .bt canvas.ax-fig { max-width: 720px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .bt canvas.ax-fig, html.red-mode .bt canvas.ax-fig { background: transparent; }
+  .bt .bt-work { margin-top: 12px; }
+  .bt .bt-work summary { cursor: pointer; padding: 4px 0; }
+  .bt .bt-workbody p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { csv, sig, parseTable, num } from '../../lib/sci/num';
+  import * as B from '../../lib/sci/bayesian-t-test';
+  import { chartFigure, drawChart, svgPainter, type Chart } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const box = q<HTMLTextAreaElement>('.bt-data');
+  const EX: Record<string, string> = {
+    two: 'Method B\tMethod A\n4.6\t5.1\n4.9\t4.8\n5.1\t6.2\n5.3\t5.9\n4.4\t5.5\n5.6\t6.8\n4.8\t5.0\n5.0\t6.1\n5.2\t5.7\n4.7\t6.4\n5.4',
+    paired: 'Before\tAfter\n12.1\t10.9\n14.3\t12.8\n11.8\t11.9\n15.2\t13.1\n13.6\t12.2\n12.9\t11.5\n14.8\t13.0\n13.1\t12.4',
+    one: 'Change\n0.8\n1.4\n-0.3\n0.9\n1.7\n0.2\n1.1\n0.6\n1.9\n0.4',
+  };
+  let lastDesign = 'two'; box.value = EX.two;
+  let report: Section[] = [], copyText = '', csvText = '', charts: { post: Chart; rob: Chart } | null = null;
+  const f3 = (v: number) => (Number.isFinite(v) ? sig(v, 3) : '–');
+
+  function readColumns(): number[][] {
+    const rows = parseTable(box.value), hasHead = rows.length > 0 && rows[0].some((c) => c !== '' && Number.isNaN(num(c)));
+    const body = hasHead ? rows.slice(1) : rows, w = Math.max(1, ...body.map((r) => r.length));
+    return Array.from({ length: w }, (_, j) => body.map((r) => (r[j] === undefined || r[j] === '' ? NaN : num(r[j]))).filter((v) => Number.isFinite(v) || false));
+  }
+  function summary(): B.Summary {
+    const design = val('.bt-design') as B.Design;
+    if (val('.bt-src') === 'sum') {
+      const t = num(val('.bt-t')), n1 = Math.round(num(val('.bt-n1'))), n2 = Math.round(num(val('.bt-n2')));
+      if (!Number.isFinite(t)) throw new Error('Enter the t value as a number, for example 3.5 (or −2.1).');
+      if (!Number.isFinite(n1)) throw new Error('Enter the sample size as a whole number.');
+      return B.setup(t, design, n1, n2);
+    }
+    const cols = readColumns();
+    if (design === 'one') { if (!cols[0] || cols[0].length < 2) throw new Error('Paste at least 2 values in the first column.'); return B.tFromData('one', cols[0]); }
+    if (cols.length < 2) throw new Error(design === 'paired' ? 'Paired data needs two columns: before and after.' : 'Two independent groups need two columns, one per group.');
+    if (design === 'paired') {
+      const rows = parseTable(box.value), hasHead = rows[0].some((c) => c !== '' && Number.isNaN(num(c))), body = hasHead ? rows.slice(1) : rows;
+      const a: number[] = [], b: number[] = []; body.forEach((r) => { const x = num(r[0]), y = num(r[1]); if (Number.isFinite(x) && Number.isFinite(y)) { a.push(x); b.push(y); } });
+      return B.tFromData('paired', a, b);
+    }
+    return B.tFromData('two', cols[0], cols[1]);
+  }
+
+  function calc() {
+    const err = q('.bt-err'); err.hidden = true;
+    const design = val('.bt-design') as B.Design, raw = val('.bt-src') === 'raw';
+    q('.bt-rawbox').hidden = !raw; q('.bt-sumbox').hidden = raw; q('.bt-n2l').hidden = design !== 'two'; q('.bt-n1l').firstChild!.textContent = design === 'two' ? 'Group 1 size n₁ ' : 'Sample size n ';
+    q('.bt-rcl').hidden = val('.bt-r') !== 'custom';
+    try {
+      const r = val('.bt-r') === 'custom' ? num(val('.bt-rc')) : Number(val('.bt-r'));
+      if (!(r > 0 && r <= 10)) throw new Error('The prior scale r must be a number above 0 (0.707 is the usual choice).');
+      const tail = val('.bt-tail') as B.Tail, level = Number(val('.bt-level')), word = val('.bt-word') as B.Wording;
+      const s = summary();
+      const directed = tail === 'two' ? B.bf10(s.t, s.N, s.df, r) : B.bfDirected(s, r, tail);
+      const post = B.posterior(s, r, level), ev = B.evidence(directed, word);
+      const bf01 = 1 / directed;
+      q('.bt-out').hidden = false;
+      const nameBF = tail === 'two' ? 'BF₁₀' : tail === 'greater' ? 'BF₊₀' : 'BF₋₀';
+      q('.bt-big').textContent = `${nameBF} = ${B.fmtBF(directed)}  (BF₀₁ = ${B.fmtBF(bf01)})`;
+      const what = design === 'one' ? 'the mean differs from 0' : design === 'paired' ? 'the mean change differs from 0' : 'the group means differ';
+      const dir = tail === 'two' ? what : tail === 'greater' ? (design === 'two' ? 'group 1 is larger than group 2' : 'the mean is above 0') : (design === 'two' ? 'group 1 is smaller than group 2' : 'the mean is below 0');
+      const say = ev.favours === 'none' ? 'The data favour neither hypothesis.' : ev.favours === 'H1' ? `${ev.label[0].toUpperCase() + ev.label.slice(1)} evidence that ${dir}: the data are ${B.fmtBF(directed)} times more likely if that is true than if the effect is exactly 0.` : `${ev.label[0].toUpperCase() + ev.label.slice(1)} evidence for no effect: the data are ${B.fmtBF(bf01)} times more likely if the effect is exactly 0 than if ${dir}.`;
+      q('.bt-say').textContent = say;
+      const lvl = `${Math.round(level * 100)} %`;
+      const facts: [string, string][] = [['t', f3(s.t)], ['Degrees of freedom', String(s.df)], ['Effective N', f3(s.N)], ['BF₁₀ (two-sided)', B.fmtBF(B.bf10(s.t, s.N, s.df, r))], ['Prior scale r', f3(r)], ['Posterior median δ', f3(post.median)], [`${lvl} credible interval`, `${f3(post.lo)} to ${f3(post.hi)}`], ['P(δ > 0 | data)', f3(post.pPos)]];
+      if (tail !== 'two') facts.splice(4, 0, [nameBF, B.fmtBF(directed)]);
+      q('.bt-facts').replaceChildren(...facts.map(([k, v]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); return d; }));
+      // plots
+      const marks = [{ kind: 'vline' as const, at: post.lo, color: '#555', dash: [5, 4] }, { kind: 'vline' as const, at: post.hi, color: '#555', dash: [5, 4] }];
+      const postChart: Chart = { title: undefined, xLabel: 'Effect size δ (standardised)', yLabel: 'Density', series: [{ name: 'Prior', x: post.grid, y: post.prior, mode: 'line', color: '#888888', width: 2 }, { name: 'Posterior', x: post.grid, y: post.post, mode: 'line', color: '#0072B2', width: 2.6 }], legend: 'inside', marks, yMin: 0, w: 720, h: 360 };
+      const rb = B.robustness(s, tail);
+      const robMarks = [{ kind: 'hline' as const, at: 1, color: '#555', dash: [5, 4], label: 'BF = 1' }, { kind: 'hline' as const, at: 3, color: '#aaa', dash: [2, 4], label: '3' }, { kind: 'hline' as const, at: 1 / 3, color: '#aaa', dash: [2, 4], label: '1/3' }, { kind: 'vline' as const, at: r, color: '#D55E00', dash: [5, 4], label: `r = ${f3(r)}` }];
+      const robChart: Chart = { xLabel: 'Prior scale r', yLabel: `${nameBF} (log scale)`, series: [{ name: nameBF, x: rb.rs, y: rb.bf, mode: 'line', color: '#0072B2', width: 2.6 }], legend: 'none', xLog: true, yLog: true, marks: robMarks, w: 720, h: 340 };
+      charts = { post: postChart, rob: robChart };
+      const fPost = chartFigure(postChart, 'Prior and posterior density of the standardised effect size'), fRob = chartFigure(robChart, 'Bayes factor across prior scales');
+      paint(q<HTMLCanvasElement>('.bt-post'), fPost); paint(q<HTMLCanvasElement>('.bt-rob'), fRob);
+      const dtxt = `δ = ${f3(post.median)} (${lvl} credible interval ${f3(post.lo)} to ${f3(post.hi)})`;
+      q('.bt-workbody').replaceChildren(...[
+        `t = ${f3(s.t)}, ${s.df} degrees of freedom. ${s.design === 'two' ? `Effective sample size N = n₁ n₂ / (n₁ + n₂) = ${f3(s.N)}.` : `N = n = ${s.N}.`}`,
+        `BF₁₀ = ∫ (1 + N g r²)^(−1/2) (1 + t² / ((1 + N g r²) ν))^(−(ν+1)/2) (2π)^(−1/2) g^(−3/2) e^(−1/(2g)) dg ÷ (1 + t²/ν)^(−(ν+1)/2), with ν = ${s.df}, r = ${f3(r)} (Rouder et al. 2009).`,
+        `The same number comes from the posterior: BF₁₀ = prior density at 0 ÷ posterior density at 0 = ${B.fmtBF(post.bf10)}.`,
+        tail === 'two' ? '' : `Directional test: BF = BF₁₀ × P(δ in the stated direction | data) ÷ ½ = ${B.fmtBF(B.bf10(s.t, s.N, s.df, r))} × ${f3(tail === 'greater' ? post.pPos : 1 - post.pPos)} ÷ 0.5.`,
+        `Posterior of the effect size: ${dtxt}.`,
+      ].filter(Boolean).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      copyText = [q('.bt-big').textContent, say, dtxt, `t(${s.df}) = ${f3(s.t)}, prior Cauchy r = ${f3(r)}`].join('\n');
+      csvText = csv([['r', nameBF], ...rb.rs.map((x, i) => [x, rb.bf[i]]), [], ['delta', 'prior density', 'posterior density'], ...post.grid.map((x, i) => [x, post.prior[i], post.post[i]])]);
+      report = [
+        { title: 'Bayesian t-test', text: [q('.bt-big').textContent!, say], facts, note: 'JZS Bayes factor, Rouder et al. (2009); Cauchy prior on the standardised effect size.' },
+        { title: 'Prior and posterior of the effect size', figure: fPost },
+        { title: 'Robustness over the prior scale', figure: fRob },
+      ];
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.bt-out').hidden = true; report = []; charts = null; }
+  }
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 250); });
+  root.addEventListener('change', () => {
+    const d = val('.bt-design');
+    if (d !== lastDesign) { if (Object.values(EX).includes(box.value)) box.value = EX[d]; lastDesign = d; }
+    calc();
+  });
+  new MutationObserver(() => { if (!q('.bt-out').hidden) calc(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.bt-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.bt-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'bayesian-t-test.csv', 'text/csv'); });
+  q('.bt-svg').addEventListener('click', () => {
+    if (!charts) return;
+    (['post', 'rob'] as const).forEach((k, i) => setTimeout(() => { const c = charts![k], P = svgPainter(c.w, c.h); drawChart(P, { ...c, bg: '#ffffff' }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), k === 'post' ? 'bayesian-t-test-posterior.svg' : 'bayesian-t-test-robustness.svg', 'image/svg+xml'); }, i * 300));
+  });
+  wireDownloads(q('.dl'), () => ({ title: 'Bayesian t-test', subtitle: q('.bt-big').textContent ?? '', file: 'bayesian-t-test', sections: report }));
+  calc();
+</script>

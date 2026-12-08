@@ -1,0 +1,252 @@
+---
+// #T1531 Mediation and moderation analysis (PROCESS models 4 and 1 style) with bootstrap, Sobel, simple slopes and Johnson-Neyman.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax ma">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>One row per person, one column per variable, with a header row of names. Numbers only for the variables you use; rows with a missing value in them are left out.
+      <textarea class="ma-data" rows="8" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ma-data" maxCols={40} maxRows={100000} />
+    <p class="ax-err ma-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <div class="ax-seg" role="group" aria-label="Analysis"><button type="button" class="ma-mode" data-mode="med" aria-pressed="true">Mediation (X → M → Y)</button><button type="button" class="ma-mode" data-mode="mod" aria-pressed="false">Moderation (X × W → Y)</button></div>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>X, the cause <select class="ma-x"></select></label>
+      <label><span class="ma-ml">M, the mediator</span> <select class="ma-m"></select></label>
+      <label>Y, the outcome <select class="ma-y"></select></label>
+    </div>
+    <p class="ax-help ma-covh">Covariates to control for (optional):</p>
+    <div class="ax-row ma-cov"></div>
+    <div class="ax-grid" style="margin-top:12px">
+      <label class="ma-medopt">Bootstrap resamples <select class="ma-reps"><option>1000</option><option selected>5000</option><option>10000</option></select></label>
+      <label class="ma-medopt">Random seed <input class="ma-seed" inputmode="numeric" value="1" /></label>
+      <label>Confidence level <select class="ma-conf"><option value="0.95" selected>95 %</option><option value="0.9">90 %</option><option value="0.99">99 %</option></select></label>
+      <label class="ax-check ma-modopt" style="align-self:end"><input type="checkbox" class="ma-centre" checked /> Centre X and W (mean 0)</label>
+    </div>
+    <p class="ax-help ma-modehelp"></p>
+  </div>
+
+  <div class="ax-card ma-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big ma-big"></p>
+    <p class="ma-say"></p>
+    <dl class="ax-facts ma-facts"></dl>
+    <h3 class="ma-t1h"></h3>
+    <div class="ax-scroll"><table class="ma-t1"><thead></thead><tbody></tbody></table></div>
+    <div class="ma-modbox" hidden>
+      <h3>Simple slopes of X at values of W</h3>
+      <div class="ax-scroll"><table class="ma-slopes"><thead></thead><tbody></tbody></table></div>
+      <p class="ma-jn"></p>
+    </div>
+    <h3 class="ma-fh"></h3>
+    <canvas class="ax-fig ma-fig" role="img" aria-label="Diagram"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ma-svg">Figure as SVG</button></div>
+    <details class="ma-work"><summary>Show the working</summary><div class="ma-workbody"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ma-copy">Copy result</button>
+      <button type="button" class="btn secondary small ma-csv">Download CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ma h3 { margin: 16px 0 6px; font-size: 15px; }
+  .ma .ma-say, .ma .ma-jn { margin: 8px 0 0; }
+  .ma .ma-cov label { flex-direction: row; display: inline-flex; gap: 6px; align-items: center; color: var(--ink); font-size: 15px; }
+  .ma canvas.ax-fig { max-width: 720px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .ma canvas.ax-fig, html.red-mode .ma canvas.ax-fig { background: transparent; }
+  .ma .ma-work { margin-top: 12px; }
+  .ma .ma-work summary { cursor: pointer; padding: 4px 0; }
+  .ma .ma-workbody p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as M from '../../lib/sci/mediation-analysis';
+  import { drawChart, canvasPainter, svgPainter, type Painter, type Chart } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ma')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const EXAMPLE = 'stress\trumination\tlow_mood\tage_z\tsupport\tperformance\n5.46\t3.95\t2.34\t0.74\t2.03\t5.92\n3.44\t1.56\t1.86\t0.54\t2.27\t5.51\n6.13\t3.11\t2.73\t-0.67\t5.13\t13.86\n6.41\t3.53\t4.5\t0.23\t2.18\t7.47\n2.07\t0.08\t1.34\t0.12\t3.84\t2.3\n3.05\t2.38\t2.24\t0.22\t2.1\t3.43\n5.19\t2.91\t4.3\t0.87\t3.93\t8.51\n4.53\t2.8\t1.21\t0.22\t3.38\t6.06\n4.97\t3.67\t2.46\t0.68\t2.84\t5.91\n3.72\t2.7\t1.2\t0.07\t2.96\t5.15\n6.32\t4.54\t3.26\t0.29\t2.35\t8.08\n6.17\t3.79\t2.0\t0.63\t3.45\t8.39\n5.1\t2.2\t2.17\t-1.46\t2.55\t6.37\n6.69\t3.84\t2.91\t-0.32\t1.77\t5.53\n5.7\t1.59\t0.28\t-0.47\t1.72\t4.76\n3.71\t0.59\t-0.23\t-0.64\t3.17\t6.81\n5.55\t1.92\t2.27\t-0.28\t4.58\t11.92\n3.56\t1.59\t2.94\t1.49\t3.16\t6.93\n6.32\t3.93\t4.88\t-0.87\t2.88\t8.34\n4.93\t2.34\t5.46\t0.97\t3.29\t6.95\n4.72\t1.95\t1.66\t-1.68\t4.31\t9.13\n3.98\t3.59\t1.47\t-0.33\t3.22\t6.49\n6.83\t3.79\t1.19\t0.16\t2.59\t8.51\n4.77\t3.78\t3.35\t0.59\t4.11\t7.96\n4.36\t1.9\t1.29\t0.71\t3.43\t7.23\n4.47\t2.71\t2.15\t0.79\t4.54\t9.59\n5.8\t2.42\t1.62\t-0.35\t3.18\t11.09\n5.55\t2.85\t2.21\t-0.46\t1.78\t6.98\n5.62\t4.47\t4.77\t0.86\t1.63\t3.97\n5.65\t1.61\t2.02\t-0.19\t4.65\t11.43\n8.21\t4.98\t3.46\t-1.28\t4.72\t15.16\n4.39\t2.53\t0.66\t-1.13\t2.82\t5.47\n4.23\t1.67\t-0.36\t-0.92\t2.62\t5.83\n3.78\t0.97\t0.95\t0.5\t4.46\t9.2\n5.92\t3.67\t3.02\t0.14\t1.89\t4.94\n6.69\t3.69\t5.23\t0.69\t2.11\t6.26\n4.83\t3.0\t2.42\t-0.43\t3.64\t6.06\n3.74\t2.31\t2.95\t0.16\t2.61\t4.78\n3.76\t4.05\t2.53\t0.63\t2.99\t4.52\n5.98\t3.26\t1.52\t-0.31\t2.84\t7.46';
+  const box = q<HTMLTextAreaElement>('.ma-data');
+  box.value = EXAMPLE;
+  let mode: 'med' | 'mod' = 'med', tableKey = '', table: M.Table | null = null;
+  let report: Section[] = [], copyText = '', csvText = '', figDraw: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, figSize: [number, number] = [640, 300], modChart: Chart | null = null;
+  const f3 = (v: number) => (Number.isFinite(v) ? sig(v, 3) : '–');
+  const pv = (p: number) => (p < 0.001 ? '< 0.001' : sig(p, 2));
+  const stars = (p: number) => (p < 0.001 ? '***' : p < 0.01 ? '**' : p < 0.05 ? '*' : '');
+
+  function fillSelects(t: M.Table) {
+    const key = t.headers.join('|') + mode; if (key === tableKey) return; tableKey = key;
+    const nums = t.headers.map((h, i) => [h, i] as [string, number]).filter(([, i]) => t.numeric[i]);
+    for (const c of ['.ma-x', '.ma-m', '.ma-y']) { const s = q<HTMLSelectElement>(c); s.replaceChildren(); for (const [h, i] of nums) { const o = document.createElement('option'); o.value = String(i); o.textContent = h; s.append(o); } }
+    const has = (n: string) => t.headers.indexOf(n);
+    const pick = (c: string, name: string, fb: number) => { const i = has(name); q<HTMLSelectElement>(c).value = String(i >= 0 ? i : nums[Math.min(fb, nums.length - 1)]?.[1] ?? 0); };
+    if (mode === 'med') { pick('.ma-x', 'stress', 0); pick('.ma-m', 'rumination', 1); pick('.ma-y', 'low_mood', 2); }
+    else { pick('.ma-x', 'stress', 0); pick('.ma-m', 'support', 1); pick('.ma-y', 'performance', 2); }
+    renderCov(t);
+  }
+  function renderCov(t: M.Table) {
+    const holder = q('.ma-cov'); holder.replaceChildren();
+    const used = new Set([val('.ma-x'), val('.ma-m'), val('.ma-y')]);
+    t.headers.forEach((h, i) => { if (!t.numeric[i] || used.has(String(i))) return; const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.value = String(i); if (h === 'age_z' && mode === 'med') c.checked = true; if (h === 'age_z' && mode === 'mod') c.checked = true; l.append(c, ' ' + h); holder.append(l); });
+    q('.ma-covh').textContent = holder.children.length ? 'Covariates to control for (optional):' : 'No other number columns to use as covariates.';
+  }
+
+  function arrow(P: Painter, x0: number, y0: number, x1: number, y1: number, col: string, w = 1.8) {
+    const a = Math.atan2(y1 - y0, x1 - x0), L = 11;
+    P.line([[x0, y0], [x1, y1]], col, w);
+    P.poly([[x1, y1], [x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)], [x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)]], col, col);
+  }
+  function diagram(r: M.Mediation, names: [string, string, string]) {
+    const W = 640, H = 300;
+    const draw = (P: Painter, w: number, h: number, pal: Palette) => {
+      const bw = 150, bh = 46, X = { x: 20, y: h - 70 }, Mm = { x: w / 2 - bw / 2, y: 22 }, Y = { x: w - 20 - bw, y: h - 70 };
+      const box = (b: { x: number; y: number }, t: string) => { P.poly([[b.x, b.y], [b.x + bw, b.y], [b.x + bw, b.y + bh], [b.x, b.y + bh]], null, pal.ink, 1.6); const s = t.length > 18 ? t.slice(0, 17) + '…' : t; P.text(b.x + bw / 2, b.y + bh / 2, s, 14, pal.ink, 'middle', 'middle', 0, true); };
+      box(X, names[0]); box(Mm, names[1]); box(Y, names[2]);
+      arrow(P, X.x + bw * 0.6, X.y, Mm.x + 20, Mm.y + bh, pal.accent); arrow(P, Mm.x + bw - 20, Mm.y + bh, Y.x + bw * 0.4, Y.y, pal.accent); arrow(P, X.x + bw, X.y + bh / 2, Y.x, Y.y + bh / 2, pal.ink);
+      const lab = (x: number, y: number, t: string, col: string) => P.text(x, y, t, 13, col, 'middle', 'middle', 0, true);
+      lab(X.x + bw * 0.28, (X.y + Mm.y + bh) / 2 - 4, `a = ${f3(r.a.est)}${stars(r.a.p)}`, pal.accent);
+      lab((Mm.x + bw - 20 + Y.x + bw * 0.4) / 2 + 52, (Y.y + Mm.y + bh) / 2 - 8, `b = ${f3(r.b.est)}${stars(r.b.p)}`, pal.accent);
+      lab(w / 2, Y.y + bh / 2 + 18, `direct c′ = ${f3(r.cp.est)}${stars(r.cp.p)}  (total c = ${f3(r.c.est)}${stars(r.c.p)})`, pal.ink);
+      P.text(w / 2, Mm.y + bh + 44, `indirect a×b = ${f3(r.indirect)}`, 13, pal.ink, 'middle', 'middle', 0, true);
+      P.text(10, h - 8, '* p < 0.05, ** p < 0.01, *** p < 0.001', 11, pal.muted, 'start', 'bottom');
+    };
+    return { W, H, draw };
+  }
+
+  function coefRows(f: M.Fit, only?: string[]) { return f.coefs.filter((c) => !only || only.includes(c.name)).map((c) => [c.name, f3(c.est), f3(c.se), f3(c.t), pv(c.p), `${f3(c.lo)} to ${f3(c.hi)}`]); }
+  function fillTable(tbl: HTMLElement, headers: string[], rows: string[][]) {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); headers.forEach((h, i) => { const c = document.createElement('th'); c.textContent = h; if (i) c.className = 'r'; hr.append(c); });
+    for (const r of rows) { const tr = tb.insertRow(); r.forEach((s, i) => { const c = tr.insertCell(); c.textContent = s; if (i) c.className = 'r'; }); }
+  }
+  const kv = (facts: [string, string][]) => facts.map(([k, v]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); return d; });
+
+  let running = 0;
+  function calc() {
+    const err = q('.ma-err'); err.hidden = true;
+    q('.ma-medopt').parentElement!.querySelectorAll<HTMLElement>('.ma-medopt').forEach((e) => (e.hidden = mode !== 'med'));
+    q('.ma-modopt').hidden = mode !== 'mod';
+    q('.ma-ml').textContent = mode === 'med' ? 'M, the mediator' : 'W, the moderator';
+    q('.ma-modehelp').textContent = mode === 'med' ? 'Mediation: X changes M (path a), and M changes Y (path b) while X is held fixed. The indirect effect a × b is how much of X’s effect on Y travels through M; its bootstrap interval is the main result. c′ is what is left over (direct), c is the total.' : 'Moderation: the effect of X on Y depends on W. The interaction term tells you if it does; simple slopes show the effect of X when W is low, average and high; the Johnson-Neyman range shows exactly where along W the effect is significant.';
+    try {
+      table = M.readTable(box.value);
+      fillSelects(table);
+      const ix = Number(val('.ma-x')), im = Number(val('.ma-m')), iy = Number(val('.ma-y'));
+      if (new Set([ix, im, iy]).size < 3) throw new Error('Pick three different columns for X, ' + (mode === 'med' ? 'M' : 'W') + ' and Y.');
+      const covIdx = [...root.querySelectorAll<HTMLInputElement>('.ma-cov input:checked')].map((c) => Number(c.value)).filter((i) => ![ix, im, iy].includes(i));
+      const P = M.pick(table, [ix, im, iy, ...covIdx]);
+      if (P.n < 8) throw new Error(`Only ${P.n} complete rows. Use at least 8, and many more for stable results.`);
+      const [x, m, y, ...cov] = P.cols, H = table.headers, covNames = covIdx.map((i) => H[i]), conf = Number(val('.ma-conf'));
+      const token = ++running, out = q('.ma-out'); out.hidden = false;
+      if (mode === 'med') {
+        q('.ma-big').textContent = 'Working…';
+        setTimeout(() => {
+          if (token !== running) return;
+          try {
+            const reps = Number(val('.ma-reps')), seed = Math.max(0, Math.round(Number(val('.ma-seed')) || 1));
+            const r = M.mediation({ x, m, y, cov, covNames, xName: H[ix], mName: H[im], yName: H[iy] }, reps, seed, conf);
+            showMed(r, H[ix], H[im], H[iy], covNames, P.dropped, conf, reps, seed);
+          } catch (e) { fail((e as Error).message); }
+        }, 30);
+      } else {
+        const r = M.moderation({ x, w: m, y, cov, covNames, xName: H[ix], wName: H[im], yName: H[iy] }, q<HTMLInputElement>('.ma-centre').checked, conf);
+        showMod(r, H[ix], H[im], H[iy], covNames, P.dropped, conf, { x, w: m, cov });
+      }
+    } catch (e) { fail((e as Error).message); }
+  }
+  function fail(msg: string) { running++; const err = q('.ma-err'); err.textContent = msg; err.hidden = false; q('.ma-out').hidden = true; report = []; figDraw = null; modChart = null; }
+
+  function showMed(r: M.Mediation, xn: string, mn: string, yn: string, covNames: string[], dropped: number, conf: number, reps: number, seed: number) {
+    q('.ma-modbox').hidden = true;
+    const lvl = `${Math.round(conf * 100)} %`;
+    q('.ma-big').textContent = `Indirect effect a × b = ${f3(r.indirect)}, ${lvl} CI ${f3(r.ci[0])} to ${f3(r.ci[1])}`;
+    const say = `${Number.isFinite(r.ci[0]) ? (r.bootSig ? `The bootstrap interval excludes 0, so ${xn} affects ${yn} through ${mn}.` : `The bootstrap interval includes 0, so there is no clear indirect effect of ${xn} on ${yn} through ${mn}.`) : 'Too few valid resamples for an interval.'} The direct effect c′ is ${f3(r.cp.est)} (p ${pv(r.cp.p)})${r.cp.p >= 0.05 && r.bootSig ? ', consistent with full mediation' : r.cp.p < 0.05 && r.bootSig ? ', so mediation is partial' : ''}.`;
+    q('.ma-say').textContent = say;
+    const facts: [string, string][] = [['Rows used', String(r.n) + (dropped ? ` (${dropped} left out)` : '')], ['Path a (X → M)', `${f3(r.a.est)}${stars(r.a.p)}`], ['Path b (M → Y)', `${f3(r.b.est)}${stars(r.b.p)}`], ['Total effect c', `${f3(r.c.est)}${stars(r.c.p)}`], ["Direct effect c′", `${f3(r.cp.est)}${stars(r.cp.p)}`], ['Sobel test', `z = ${f3(r.sobel.z)}, p ${pv(r.sobel.p)}`], ['Proportion mediated', Number.isFinite(r.propMediated) ? f3(r.propMediated) : '–']];
+    q('.ma-facts').replaceChildren(...kv(facts));
+    q('.ma-t1h').textContent = 'Regression paths';
+    const rows: string[][] = [[`a: ${xn} → ${mn}`, ...coefRows(r.mFit, [xn])[0].slice(1)], [`b: ${mn} → ${yn}`, ...coefRows(r.yFit, [mn])[0].slice(1)], [`c′: ${xn} → ${yn} (direct)`, ...coefRows(r.yFit, [xn])[0].slice(1)], [`c: ${xn} → ${yn} (total)`, ...coefRows(r.totalFit, [xn])[0].slice(1)], ['a × b (indirect, bootstrap)', f3(r.indirect), '–', '–', '–', `${f3(r.ci[0])} to ${f3(r.ci[1])}`]];
+    const head = ['Path', 'Estimate', 'SE', 't', 'p', `${lvl} CI`];
+    fillTable(q('.ma-t1'), head, rows);
+    q('.ma-fh').textContent = 'Path diagram';
+    const d = diagram(r, [xn, mn, yn]); figDraw = d.draw; figSize = [d.W, d.H]; modChart = null;
+    const fig = { w: d.W, h: d.H, alt: `Path diagram: ${xn} to ${mn} to ${yn}`, draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => d.draw(canvasPainter(ctx), w, h, pal) };
+    paint(q<HTMLCanvasElement>('.ma-fig'), fig);
+    q('.ma-workbody').replaceChildren(...[
+      `Model for M: ${mn} = i + a·${xn}${covNames.map((c) => ' + ' + c).join('')}. Model for Y: ${yn} = i + c′·${xn} + b·${mn}${covNames.map((c) => ' + ' + c).join('')}. Total: ${yn} = i + c·${xn}${covNames.map((c) => ' + ' + c).join('')}. Ordinary least squares.`,
+      `Indirect effect a × b = ${f3(r.a.est)} × ${f3(r.b.est)} = ${f3(r.indirect)}. With these models it equals c − c′ = ${f3(r.c.est)} − ${f3(r.cp.est)}.`,
+      `Bootstrap: ${r.reps} resamples of whole rows (seed ${seed}); the ${lvl} interval is the percentile range of a × b over the resamples. Change the seed or the number of resamples and the interval moves a little.`,
+      `Sobel: SE = √(b² SEa² + a² SEb²) = ${f3(r.sobel.se)}, z = ${f3(r.sobel.z)}. It assumes a × b is normal, which is rarely true, so trust the bootstrap more.`,
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    copyText = [q('.ma-big').textContent, say, ...rows.map((x) => x.join('\t'))].join('\n');
+    csvText = csv([head, ...rows]);
+    report = [{ title: 'Mediation analysis', text: [q('.ma-big').textContent!, say], facts, note: `OLS paths, percentile bootstrap (${r.reps} resamples, seed ${seed}), Sobel test.` }, { title: 'Regression paths', table: { head, rows, align: ['l', 'r', 'r', 'r', 'r', 'r'] } }, { title: 'Path diagram', figure: fig }];
+    q('.ma-svg').hidden = false;
+  }
+
+  function showMod(r: M.Moderation, xn: string, wn: string, yn: string, covNames: string[], dropped: number, conf: number, raw: { x: number[]; w: number[]; cov: number[][] }) {
+    const lvl = `${Math.round(conf * 100)} %`;
+    q('.ma-big').textContent = `${xn} × ${wn} interaction = ${f3(r.xw.est)}, p ${pv(r.xw.p)}`;
+    const sigI = r.xw.p < 1 - conf;
+    const say = `${sigI ? `The effect of ${xn} on ${yn} depends on ${wn}.` : `No clear sign that the effect of ${xn} on ${yn} depends on ${wn}.`} Adding the interaction changes R² by ${f3(r.r2Change)}. ${r.jn.text}`;
+    q('.ma-say').textContent = say;
+    const facts: [string, string][] = [['Rows used', String(r.n) + (dropped ? ` (${dropped} left out)` : '')], ['R²', f3(r.fit.r2)], ['R² change from interaction', f3(r.r2Change)], ['F change (1, ' + r.fit.df + ')', f3(r.fChange)], [`Mean and SD of ${wn}`, `${f3(r.mw)} and ${f3(r.sw)}`]];
+    q('.ma-facts').replaceChildren(...kv(facts));
+    q('.ma-t1h').textContent = r.centred ? 'Coefficients (X and W centred)' : 'Coefficients';
+    const head = ['Term', 'Estimate', 'SE', 't', 'p', `${lvl} CI`], rows = coefRows(r.fit);
+    fillTable(q('.ma-t1'), head, rows);
+    q('.ma-modbox').hidden = false;
+    const sh = ['W is', `${wn} value`, `Slope of ${xn}`, 'SE', 'p', `${lvl} CI`];
+    const srows = r.slopes.map((s) => [s.label, f3(s.w), f3(s.slope), f3(s.se), pv(s.p), `${f3(s.lo)} to ${f3(s.hi)}`]);
+    fillTable(q('.ma-slopes'), sh, srows);
+    q('.ma-jn').textContent = 'Johnson-Neyman: ' + r.jn.text + (r.jn.bounds.length ? ` (boundaries: ${r.jn.bounds.map(f3).join(' and ')}).` : '');
+    q('.ma-fh').textContent = 'Simple slopes plot';
+    // predicted lines, other covariates at their means
+    const names = r.fit.names, b = r.fit.beta, mx = r.centred ? raw.x.reduce((s, v) => s + v, 0) / raw.x.length : 0, mwv = r.centred ? r.mw : 0;
+    const covTerm = covNames.reduce((s, c, i) => s + b[names.indexOf(c)] * (raw.cov[i].reduce((t, v) => t + v, 0) / raw.cov[i].length), 0);
+    const xmin = Math.min(...raw.x), xmax = Math.max(...raw.x), xs = Array.from({ length: 21 }, (_, i) => xmin + ((xmax - xmin) * i) / 20);
+    const ix = names.indexOf(xn), iw = names.indexOf(wn), ii = names.indexOf(`${xn} × ${wn}`);
+    const series = r.slopes.map((s, i) => { const w = s.w - mwv; return { name: `${wn} ${s.label === 'Mean' ? 'mean' : s.label} (${f3(s.w)})`, x: xs, y: xs.map((x) => b[0] + b[ix] * (x - mx) + b[iw] * w + b[ii] * (x - mx) * w + covTerm), mode: 'line' as const, width: 2.4, dash: i === 1 ? undefined : i === 0 ? [6, 4] : [2, 3] }; });
+    const chart: Chart = { xLabel: xn, yLabel: `Predicted ${yn}`, series, legend: 'inside', w: 720, h: 380 };
+    modChart = chart; figDraw = null;
+    const fig = { w: 720, h: 380, alt: `Predicted ${yn} against ${xn} at three values of ${wn}`, draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => drawChart(canvasPainter(ctx), { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? ['#0072B2', '#D55E00', '#009E73'] : pal.red ? ['#a30000', '#c00000', '#7a0000'] : ['#56B4E9', '#E69F00', '#5fd1a5'] }) };
+    paint(q<HTMLCanvasElement>('.ma-fig'), fig);
+    q('.ma-workbody').replaceChildren(...[
+      `Model: ${yn} = b0 + b1·${xn} + b2·${wn} + b3·${xn}×${wn}${covNames.map((c) => ' + ' + c).join('')}. Ordinary least squares${r.centred ? '; X and W are centred first so b1 is the effect of X at the average W' : ''}.`,
+      `Simple slope at W = w is b1 + b3·w, with variance Var(b1) + 2w·Cov(b1,b3) + w²·Var(b3). Low and high are the mean of W minus and plus one standard deviation.`,
+      `Johnson-Neyman: solve (b1 + b3 w)² = t² (Var(b1) + 2w Cov(b1,b3) + w² Var(b3)) for w, with t the critical value on ${r.fit.df} degrees of freedom.`,
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    copyText = [q('.ma-big').textContent, say, ...rows.map((x) => x.join('\t')), '', ...srows.map((x) => x.join('\t'))].join('\n');
+    csvText = csv([head, ...rows, [], sh, ...srows]);
+    report = [{ title: 'Moderation analysis', text: [q('.ma-big').textContent!, say], facts }, { title: 'Coefficients', table: { head, rows, align: ['l', 'r', 'r', 'r', 'r', 'r'] } }, { title: 'Simple slopes', table: { head: sh, rows: srows, align: ['l', 'r', 'r', 'r', 'r', 'r'] }, text: [q('.ma-jn').textContent!] }, { title: 'Simple slopes plot', figure: fig }];
+    q('.ma-svg').hidden = false;
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('.ma-mode').forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.mode as 'med' | 'mod'; root.querySelectorAll('.ma-mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); tableKey = ''; calc();
+  }));
+  let tmr = 0;
+  box.addEventListener('input', () => { tableKey = ''; });
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 400); });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('.ma-x, .ma-m, .ma-y') && table) renderCov(table); calc(); });
+  new MutationObserver(() => { if (!q('.ma-out').hidden && report.length) calc(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.ma-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.ma-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), mode === 'med' ? 'mediation-analysis.csv' : 'moderation-analysis.csv', 'text/csv'); });
+  q('.ma-svg').addEventListener('click', () => {
+    if (figDraw) { const [w, h] = figSize, P = svgPainter(w, h); P.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); figDraw(P, w, h, LIGHT); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'mediation-diagram.svg', 'image/svg+xml'); }
+    else if (modChart) { const P = svgPainter(modChart.w, modChart.h); drawChart(P, { ...modChart, bg: '#ffffff', colors: ['#0072B2', '#D55E00', '#009E73'] }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'simple-slopes.svg', 'image/svg+xml'); }
+  });
+  wireDownloads(q('.dl'), () => ({ title: mode === 'med' ? 'Mediation analysis' : 'Moderation analysis', subtitle: q('.ma-big').textContent ?? '', file: mode === 'med' ? 'mediation-analysis' : 'moderation-analysis', sections: report }));
+  calc();
+</script>
