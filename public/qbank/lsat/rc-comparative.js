@@ -21,7 +21,9 @@ import cr_sentencing_guidelines from './_rc/cr-sentencing-guidelines.js';
 import cr_dictionaries from './_rc/cr-dictionaries.js';
 import cr_jury_size from './_rc/cr-jury-size.js';
 import cr_prescribed_burning from './_rc/cr-prescribed-burning.js';
-const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions, cr_bench_trials, cr_tourism_caps, cr_plea_bargaining, cr_cloud_seeding, cr_noncompete, cr_gene_drives, cr_naming_rights, cr_ruin_reconstruction, cr_sentencing_guidelines, cr_dictionaries, cr_jury_size, cr_prescribed_burning]; // more original passages, one per file in _rc/
+import cr_legal_aid from './_rc/cr-legal-aid.js';
+import cr_assisted_migration from './_rc/cr-assisted-migration.js';
+const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions, cr_bench_trials, cr_tourism_caps, cr_plea_bargaining, cr_cloud_seeding, cr_noncompete, cr_gene_drives, cr_naming_rights, cr_ruin_reconstruction, cr_sentencing_guidelines, cr_dictionaries, cr_jury_size, cr_prescribed_burning, cr_legal_aid, cr_assisted_migration]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
