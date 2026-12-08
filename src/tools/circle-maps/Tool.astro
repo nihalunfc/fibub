@@ -1,0 +1,341 @@
+---
+// #T1810 Circle maps: the standard circle map, rotation number, Arnold tongues, devil's staircase.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cm">
+  <div class="ax-card">
+    <div class="ax-row cm-top"><label class="cm-w">Example <select class="cm-ex" aria-label="Example"></select></label></div>
+    <p class="ax-help cm-why"></p>
+    <div class="ax-grid cm-nums">
+      <label>Drive rate Ω <input class="cm-om" inputmode="decimal" aria-label="Omega, the drive rate" /></label>
+      <label>Coupling K <input class="cm-k" inputmode="decimal" aria-label="K, the coupling strength" /></label>
+      <label>Start angle θ (0 to 1) <input class="cm-th" inputmode="decimal" aria-label="Starting angle" /></label>
+      <label>Steps shown <input class="cm-ns" inputmode="numeric" aria-label="Number of steps shown" /></label>
+    </div>
+    <div class="cm-sl"><label>Ω <input class="cm-oms" type="range" min="0" max="1" step="0.0005" aria-label="Omega slider" /></label><label>K <input class="cm-ks" type="range" min="0" max="2" step="0.005" aria-label="K slider" /></label></div>
+    <p class="ax-err cm-err" hidden></p>
+    <p class="cm-read" aria-live="polite"></p>
+    <p class="cm-read2" aria-live="polite"></p>
+    <div class="ax-row cm-btns"><label class="cm-chk"><input type="checkbox" class="cm-skip" /> Skip the first 100 steps</label><button type="button" class="btn secondary small cm-play">Play the steps</button></div>
+    <div class="cm-pair"><canvas class="cm-cob" role="img" aria-label="Cobweb plot of the circle map" width="400" height="400"></canvas><canvas class="cm-circ" role="img" aria-label="The orbit as points on a circle" width="400" height="400"></canvas></div>
+    <p class="ax-help">Left: the map as a curve (new angle against old angle) with the orbit's cobweb. Right: the same orbit as points on a circle, from first (light) to last (dark); numbers mark the first few.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Arnold tongues</h2>
+    <div class="ax-row"><label class="cm-w">Colour by <select class="cm-view" aria-label="Colour by"><option value="lock">Locked ratio p/q (tongues)</option><option value="rho">Rotation number</option><option value="lam">Lyapunov exponent (order or chaos)</option></select></label>
+      <label>Top of the picture <select class="cm-kmax" aria-label="Largest K"><option value="1">K up to 1</option><option value="2" selected>K up to 2</option></select></label><span class="cm-prog ax-help" aria-live="polite"></span></div>
+    <canvas class="cm-tg" role="img" aria-label="Arnold tongues: Omega across, K up" width="640" height="460"></canvas>
+    <div class="ax-legend cm-leg"></div>
+    <p class="cm-tread" aria-live="polite">Tap the picture to read the rotation number there and move the point above.</p>
+    <p class="ax-help cm-tnote"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cm-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Devil's staircase</h2>
+    <div class="ax-row"><label class="cm-w2">K <input class="cm-sk" type="range" min="0" max="1" step="0.01" value="1" aria-label="K for the staircase" /> <b class="cm-skv">1.00</b></label></div>
+    <canvas class="cm-st" role="img" aria-label="Rotation number against Omega: the devil's staircase" width="640" height="360"></canvas>
+    <p class="cm-sread" aria-live="polite"></p>
+    <p class="ax-help">Flat steps are mode locking: over a whole stretch of Ω the rotation number stays exactly p/q. At K = 1 the steps add up to every Ω except a thin fractal set (Jensen, Bak and Bohr, 1983). Below K = 1 the steps leave gaps between them where the motion is quasi-periodic.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cm-scsv">CSV</button><button type="button" class="btn secondary cm-spng">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How wide is a tongue?</h2>
+    <canvas class="cm-wd" role="img" aria-label="Width of the main tongues against K on log-log axes" width="640" height="360"></canvas>
+    <p class="cm-wread" aria-live="polite"></p>
+    <p class="ax-help">The tongue at p/q opens like K to the power q (the lines on the log-log plot have slopes 1, 2, 3, ...). So low ratios like 0/1 and 1/2 are wide and high ones like 1/5 are very thin until K is large. The width of the 0/1 tongue is exactly K/π.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .cm-top { align-items: end; margin-top: 4px; }
+  .cm-w { flex: 1 1 260px; max-width: 460px; }
+  .cm-w2 { display: flex; align-items: center; gap: 8px; }
+  .cm-w2 input { flex: 1 1 160px; max-width: 360px; }
+  .cm-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+  .cm-sl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .cm-sl label { display: grid; gap: 2px; font-size: 14px; }
+  .cm-read { margin: 10px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .cm-read2 { margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .cm-btns { margin-top: 8px; align-items: center; gap: 10px; }
+  .cm-chk { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  .cm-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 10px; margin-top: 10px; }
+  .cm-pair canvas, .cm-tg, .cm-st, .cm-wd { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .cm-tg, .cm-st, .cm-wd { max-width: 640px; margin: 10px auto 0; cursor: crosshair; }
+  .cm-tread, .cm-sread, .cm-wread { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+  .cm-prog { margin: 0; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/circle-maps';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.cm') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const omB = $<HTMLInputElement>('.cm-om'), kB = $<HTMLInputElement>('.cm-k'), thB = $<HTMLInputElement>('.cm-th'), nsB = $<HTMLInputElement>('.cm-ns'), omS = $<HTMLInputElement>('.cm-oms'), kS = $<HTMLInputElement>('.cm-ks');
+  const exSel = $<HTMLSelectElement>('.cm-ex'), skipB = $<HTMLInputElement>('.cm-skip');
+  const cob = $<HTMLCanvasElement>('.cm-cob'), circ = $<HTMLCanvasElement>('.cm-circ'), tg = $<HTMLCanvasElement>('.cm-tg'), st = $<HTMLCanvasElement>('.cm-st'), wd = $<HTMLCanvasElement>('.cm-wd');
+  const f = (v: number, n = 5) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  const MINUS = '−';
+
+  type Ex = { name: string; om: number; k: number; th?: number; ns?: number; skip?: boolean; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { name: 'No coupling: a plain rotation (golden number)', om: 0.3819660113, k: 0, ns: 120, why: 'With K = 0 the map just adds Ω each step. For an irrational Ω like this one the points never repeat and slowly fill the whole circle: quasi-periodic motion, the rotation number is Ω itself.' },
+    { name: 'No coupling, Ω = 1/3: three points', om: 1 / 3, k: 0, ns: 30, why: 'For a rational Ω = p/q the orbit repeats after q steps. Here just three points, visited in turn.' },
+    { name: 'Locked at 1/2 although Ω is 0.48', om: 0.48, k: 0.9, ns: 40, skip: true, why: 'Ω = 0.48 would give 0.48 turns per step with no coupling, but K = 0.9 pulls the orbit into a repeating pair of points: the rotation number is exactly 1/2. This is mode locking, and the whole range of Ω around 1/2 does the same (the 1/2 tongue).' },
+    { name: 'Two coupled clocks (0/1 lock)', om: 0.05, k: 0.4, ns: 40, skip: true, why: 'Think of two pendulum clocks on a wall with slightly different rates (Ω = 0.05 of a beat per tick). The weak coupling K = 0.4 locks them: the lag settles to a fixed value (rotation number 0). Huygens saw this in 1665. It happens whenever |Ω| < K / 2π.' },
+    { name: 'A paced heart: 2/3 lock', om: 0.655, k: 0.9, ns: 60, skip: true, why: 'A heart driven by a regular pacemaker or stimulus can beat in step at ratios like 2 beats for every 3 pulses (rotation number 2/3), the Wenckebach pattern. Models like this describe phase locking in cardiac cells (Glass and Mackey, 1988); this is a toy version, not a medical model.' },
+    { name: 'Edge of a tongue: very slow locking', om: 0.33417, k: 0.2, ns: 150, why: 'This Ω is just inside the thin 1/3 tongue at K = 0.2 (it is about 0.0003 wide). The orbit takes hundreds of steps to settle onto its 3-cycle, so the rotation number read after 700 steps is not yet exactly 1/3.' },
+    { name: 'Critical line K = 1: golden-mean orbit', om: 0.6066606, k: 1, ns: 150, why: 'At K = 1 the map just stops being invertible. This Ω is the one (0.60666...) where the rotation number is the golden mean 0.618034. It is the border between order and chaos for this map, studied by renormalisation.' },
+    { name: 'Devil’s staircase: K = 1, Ω = 0.5', om: 0.5, k: 1, ns: 40, why: 'At K = 1 the locked steps fill almost all of the Ω axis. Ω = 0.5 sits at the middle of the biggest step (1/2): the orbit locks at once.' },
+    { name: 'Broken: K = 1.5, two answers (1/3 or 1/4)', om: 0.34, k: 1.5, ns: 40, skip: true, broken: true, why: 'Above K = 1 the map folds back on itself: two different angles can be sent to the same place, and it can no longer be undone. Tongues now overlap, so the same Ω and K have two stable rhythms. Starting from different angles gives rotation number 1/3 or 1/4, so "the" rotation number is not defined. Try start angles 0, 0.1, 0.5.' },
+    { name: 'Broken: K = 1.2, 3/7 or 2/5', om: 0.42, k: 1.2, ns: 60, skip: true, broken: true, why: 'Another overlap: this single (Ω, K) has one stable orbit with rotation number 3/7 and another with 2/5. Which one you get depends only on where you start.' },
+    { name: 'Broken: K = 4, chaos', om: 0.34, k: 4, ns: 150, broken: true, why: 'For large K the Lyapunov exponent is positive: nearby starts separate exponentially, the points jump all over the circle, and the rotation number changes with the start. Nothing is "locked".' },
+  ];
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+
+  let om = 0.5, K = 0.5, th0 = 0, ns = 40, playing = 0, shown = 40, curEx: Ex | null = null;
+  const showErr = (m: string) => { const e = $('.cm-err') as HTMLElement; e.textContent = m; e.hidden = !m; };
+  const plain = (v: number) => String(Number(v.toPrecision(8)));
+
+  function load(i: number) {
+    const e = EX[i]; curEx = e; om = e.om; K = e.k; th0 = e.th ?? 0; ns = e.ns ?? 40; skipB.checked = !!e.skip;
+    $('.cm-why').textContent = e.why; syncBoxes(); recompute();
+  }
+  function syncBoxes() { omB.value = plain(om); kB.value = plain(K); thB.value = plain(th0); nsB.value = String(ns); omS.value = String(Math.min(1, Math.max(0, om))); kS.value = String(Math.min(2, K)); }
+  const num = (b: HTMLInputElement) => Number(b.value.trim().replace(',', '.').replace(MINUS, '-'));
+  function readBoxes(): boolean {
+    const a = num(omB), k = num(kB), t = num(thB), n = num(nsB);
+    if (![omB, kB, thB, nsB].every((b) => b.value.trim()) || ![a, k, t, n].every(Number.isFinite)) { showErr('Type plain numbers in all four boxes, for example Ω = 0.3 and K = 0.8.'); return false; }
+    if (k < 0 || k > 10) { showErr('K must be between 0 and 10. (0 is no coupling, 1 is the critical value.)'); return false; }
+    if (a < -5 || a > 5) { showErr('Ω should be between -5 and 5. Only its fractional part matters for the orbit.'); return false; }
+    if (n < 1 || n > 2000) { showErr('Steps shown must be between 1 and 2,000.'); return false; }
+    om = a; K = k; th0 = t - Math.floor(t); ns = Math.round(n); showErr(''); return true;
+  }
+
+  // ---------- one orbit ----------
+  let orb: number[] = [], runRes: C.Run | null = null, spread: number[] = [];
+  function recompute() {
+    cancelAnimationFrame(playing);
+    const skip = skipB.checked ? 100 : 0;
+    orb = C.orbit(th0, om, K, skip + ns).slice(skip);
+    shown = orb.length;
+    runRes = C.run(om, K, th0, 400, 2000, 16, 2e-4);
+    spread = K > 1 ? C.startSpread(om, K, 9, 2500) : [];
+    const r = runRes, rho = K > 1 ? null : C.rotation(om, K, th0, 8000);
+    let line: string;
+    if (r.lock) line = `Locked: rotation number = ${C.fmtFrac(r.lock.p, r.lock.q)} (${f(r.lock.p / r.lock.q, 6)}). Every ${r.lock.q} step${r.lock.q > 1 ? 's' : ''} the orbit comes back after going round ${r.lock.p} time${r.lock.p === 1 ? '' : 's'}.`;
+    else if (K <= 1 && Math.abs(r.lam) < 0.02) line = `Not locked: rotation number about ${f(rho!, 5)}. The motion is quasi-periodic, it never repeats exactly.`;
+    else if (K <= 1) line = `Rotation number about ${f(rho!, 5)}; the orbit has not settled into an exact repeat yet (it may be very close to the edge of a tongue).`;
+    else line = r.lam > 0.05 ? `Chaotic: rotation number from this start is about ${f(r.rho, 4)}, but it changes with the start.` : `Rotation number from this start is ${f(r.rho, 5)}.`;
+    $('.cm-read').textContent = line;
+    const inv = K < 1 ? 'K < 1: the map is invertible (one-to-one), the rotation number is well defined.' : K === 1 ? 'K = 1: critical. The slope touches 0 once, the map is still one-to-one but its inverse is not smooth.' : 'K > 1: not invertible (the slope goes negative), so tongues overlap and chaos is possible.';
+    let extra = `Lyapunov exponent λ = ${f(r.lam, 3)} (${r.lam < -0.01 ? 'negative: nearby starts converge, order' : r.lam > 0.01 ? 'positive: nearby starts separate, chaos' : 'about 0: quasi-periodic or the edge of a tongue'}). ${inv}`;
+    if (K > 1) { const mn = Math.min(...spread), mx = Math.max(...spread); extra += ` Rotation number from 9 different starting angles: ${spread.map((v) => f(v, 3)).join(', ')}${mx - mn > 0.02 ? ' (different, so it is not defined)' : ''}.`; }
+    $('.cm-read2').textContent = extra;
+    draw();
+    markTongue();
+  }
+
+  // ---------- drawing helpers ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number, maxW = 640) { const d = dpr(), w = Math.max(240, Math.min(maxW, c.parentElement!.clientWidth - (c.parentElement!.classList.contains('cm-pair') ? 0 : 34))), h = Math.round(w * ar); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h }; }
+  function ramp(t: number): [number, number, number] { // cividis-like, colour-blind safe
+    const S = [[0, 34, 78], [54, 70, 107], [105, 107, 112], [158, 147, 106], [217, 192, 82], [253, 231, 55]];
+    const u = Math.max(0, Math.min(1, t)) * (S.length - 1), i = Math.min(S.length - 2, Math.floor(u)), a = u - i;
+    return [0, 1, 2].map((j) => Math.round(S[i][j] * (1 - a) + S[i + 1][j] * a)) as [number, number, number];
+  }
+  const hex = (c: number[]) => `rgb(${c[0]},${c[1]},${c[2]})`;
+  const QCOL: [number, number, number][] = [[0, 114, 178], [230, 159, 0], [0, 158, 115], [213, 94, 0], [204, 121, 167], [86, 180, 233], [140, 100, 20], [100, 100, 200], [60, 140, 60]];
+  const qCol = (q: number) => QCOL[(q - 1) % QCOL.length];
+
+  function draw() { drawCob(); drawCirc(); }
+  function drawCob() {
+    const { x, w, h } = size(cob, 1, 420), pal = pagePalette(), m = 30, pw = w - m - 8, ph = h - m - 8;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    const X = (v: number) => m + v * pw, Y = (v: number) => 8 + (1 - v) * ph;
+    x.strokeStyle = pal.grid; x.lineWidth = 1; x.font = '11px system-ui, sans-serif'; x.fillStyle = pal.muted; x.textAlign = 'center'; x.textBaseline = 'top';
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) { x.beginPath(); x.moveTo(X(v), Y(0)); x.lineTo(X(v), Y(1)); x.stroke(); x.beginPath(); x.moveTo(X(0), Y(v)); x.lineTo(X(1), Y(v)); x.stroke(); x.fillText(String(v), X(v), Y(0) + 4); x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(String(v), m - 4, Y(v)); x.textAlign = 'center'; x.textBaseline = 'top'; }
+    x.strokeStyle = pal.muted; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(X(0), Y(0)); x.lineTo(X(1), Y(1)); x.stroke(); x.setLineDash([]);
+    x.fillStyle = pal.muted; x.textBaseline = 'bottom'; x.fillText('θ now', X(0.5), h - 1); x.save(); x.translate(10, Y(0.5)); x.rotate(-Math.PI / 2); x.textBaseline = 'top'; x.fillText('θ next', 0, -4); x.restore();
+    // the map as a curve, broken where it wraps
+    x.strokeStyle = pal.ink; x.lineWidth = 2; x.beginPath(); let prev = NaN; const N = 400;
+    for (let i = 0; i <= N; i++) { const t = i / N, v = C.wrap(C.step(t, om, K)); if (i === 0 || Math.abs(v - prev) > 0.5) x.moveTo(X(t), Y(v)); else x.lineTo(X(t), Y(v)); prev = v; }
+    x.stroke();
+    // cobweb for the first steps
+    const cnt = Math.min(shown, 60); x.lineWidth = 1.2;
+    for (let i = 0; i < cnt - 1; i++) { const a = orb[i], b = orb[i + 1]; x.strokeStyle = hex(ramp(0.9 - (0.8 * i) / Math.max(1, cnt))); x.beginPath(); x.moveTo(X(a), Y(a)); x.lineTo(X(a), Y(b)); x.lineTo(X(b), Y(b)); x.stroke(); }
+    if (orb.length) { x.fillStyle = pal.accent2; x.beginPath(); x.arc(X(orb[0]), Y(0), 3.5, 0, 6.3); x.fill(); }
+  }
+  function drawCirc() {
+    const { x, w, h } = size(circ, 1, 420), pal = pagePalette(), R = Math.min(w, h) / 2 - 22, cx = w / 2, cy = h / 2;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    x.strokeStyle = pal.line; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, R, 0, 6.3); x.stroke();
+    x.fillStyle = pal.muted; x.font = '11px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('0', cx + R + 11, cy); x.fillText('1/4', cx, cy - R - 10); x.fillText('1/2', cx - R - 12, cy); x.fillText('3/4', cx, cy + R + 10);
+    const P = (t: number, r = R) => [cx + r * Math.cos(2 * Math.PI * t), cy - r * Math.sin(2 * Math.PI * t)];
+    const cnt = Math.min(shown, orb.length), big = cnt <= 60;
+    for (let i = 0; i < cnt; i++) {
+      const [px, py] = P(orb[i]); x.fillStyle = hex(ramp(0.95 - (0.9 * i) / Math.max(1, cnt - 1)));
+      x.beginPath(); x.arc(px, py, big ? 5 : 2.5, 0, 6.3); x.fill(); if (big) { x.strokeStyle = pal.ink; x.lineWidth = 0.6; x.stroke(); }
+    }
+    x.font = 'bold 10.5px system-ui'; x.textBaseline = 'middle'; x.textAlign = 'center';
+    const seen = new Map<string, number>();
+    for (let i = 0; i < Math.min(cnt, 10); i++) { const key = orb[i].toFixed(3); if (seen.has(key)) continue; seen.set(key, i); const [px, py] = P(orb[i], R - 17); x.fillStyle = pal.ink; x.fillText(String(i), px, py); }
+  }
+  function playSteps() { cancelAnimationFrame(playing); shown = 1; const tick = () => { shown = Math.min(orb.length, shown + Math.max(1, Math.round(orb.length / 120))); draw(); if (shown < orb.length) playing = requestAnimationFrame(tick); }; playing = requestAnimationFrame(tick); }
+
+  // ---------- Arnold tongues image ----------
+  const RES_W = 320;
+  let kmax = 2, RES_H = 224, rhoA: Float32Array, lamA: Float32Array, lockA: Uint8Array, lockP: Uint8Array, tgDone = false, tgToken = 0;
+  function startTongues() {
+    kmax = Number(($('.cm-kmax') as HTMLSelectElement).value); RES_H = Math.round(RES_W * 0.7 * (kmax === 1 ? 0.5 : 1));
+    rhoA = new Float32Array(RES_W * RES_H); lamA = new Float32Array(RES_W * RES_H); lockA = new Uint8Array(RES_W * RES_H); lockP = new Uint8Array(RES_W * RES_H);
+    tgDone = false; const my = ++tgToken; let row = RES_H - 1; const t0 = performance.now();
+    const step = () => {
+      if (my !== tgToken) return;
+      const t1 = performance.now();
+      while (row >= 0 && performance.now() - t1 < 14) {
+        const k = kmax * (1 - (row + 0.5) / RES_H);
+        for (let i = 0; i < RES_W; i++) { const r = C.run((i + 0.5) / RES_W, k, 0, 250, 600, 12, 2e-4), idx = row * RES_W + i; rhoA[idx] = r.rho; lamA[idx] = r.lam; if (r.lock) { lockA[idx] = r.lock.q; lockP[idx] = r.lock.p; } }
+        row--;
+      }
+      paintTongues(); $('.cm-prog').textContent = row >= 0 ? `Drawing ${Math.round((100 * (RES_H - 1 - row)) / RES_H)}%` : `Done in ${f((performance.now() - t0) / 1000, 2)} s`;
+      if (row >= 0) requestAnimationFrame(step); else tgDone = true;
+    };
+    $('.cm-prog').textContent = 'Drawing 0%'; requestAnimationFrame(step);
+  }
+  const TM = { l: 36, r: 8, t: 8, b: 40 };
+  function paintTongues(target?: { ctx: CanvasRenderingContext2D; w: number; h: number }) {
+    const view = ($('.cm-view') as HTMLSelectElement).value, pal = pagePalette();
+    let ctx: CanvasRenderingContext2D, w: number, h: number;
+    if (target) ({ ctx, w, h } = target); else { const s = size(tg, 0.72); ctx = s.x; w = s.w; h = s.h; }
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const pw = w - TM.l - TM.r, ph = h - TM.t - TM.b;
+    const im = document.createElement('canvas'); im.width = RES_W; im.height = RES_H; const ictx = im.getContext('2d')!, id = ictx.createImageData(RES_W, RES_H), px = new Uint32Array(id.data.buffer);
+    const bgc = pal.bg === '#ffffff' ? [236, 236, 236] : [30, 30, 30], hatch = pal.bg === '#ffffff' ? [210, 205, 200] : [55, 50, 48];
+    for (let j = 0; j < RES_H; j++) {
+      const k = kmax * (1 - (j + 0.5) / RES_H);
+      for (let i = 0; i < RES_W; i++) {
+        const idx = j * RES_W + i; let c: number[];
+        if (view === 'lock') { const q = lockA[idx]; c = q ? qCol(q) : k > 1 && ((i + j) & 3) < 2 ? hatch : k > 1 ? [bgc[0] - 8, bgc[1] - 8, bgc[2] - 8] : bgc; if (q && q > 1 && pal.bg !== '#ffffff') c = c.map((v) => Math.min(255, v + 20)); }
+        else if (view === 'rho') c = ramp(rhoA[idx]);
+        else { const l = Math.max(-1.5, Math.min(1.5, lamA[idx])) / 1.5, t = Math.pow(Math.abs(l), 0.6), zero = pal.bg === '#ffffff' ? [255, 255, 255] : [20, 20, 20], end = l < 0 ? [30, 100, 190] : [225, 110, 15]; c = [0, 1, 2].map((n) => Math.round(zero[n] + (end[n] - zero[n]) * t)); }
+        px[idx] = 0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0];
+      }
+    }
+    ictx.putImageData(id, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, TM.l, TM.t, pw, ph); ctx.imageSmoothingEnabled = true;
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.strokeRect(TM.l + 0.5, TM.t + 0.5, pw, ph);
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.fillStyle = pal.muted;
+    const kt = niceTicks(0, kmax, 5), ks = kt.length > 1 ? kt[1] - kt[0] : 1;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const v of kt) ctx.fillText(tickLabel(v, ks), TM.l - 4, TM.t + (1 - v / kmax) * ph);
+    ctx.save(); ctx.translate(10, TM.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('K (coupling)', 0, -4); ctx.restore();
+    // K = 1 line
+    if (kmax > 1) { const y1 = TM.t + (1 - 1 / kmax) * ph; ctx.strokeStyle = pal.ink; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(TM.l, y1); ctx.lineTo(TM.l + pw, y1); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('K = 1: above this, not invertible', TM.l + 4, y1 - 2); }
+    // Farey labels under the picture
+    const qm = pw >= 500 ? 5 : 4; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    C.farey(qm).forEach((fr, i) => { const X = TM.l + (fr.p / fr.q) * pw; ctx.strokeStyle = pal.ink; ctx.beginPath(); ctx.moveTo(X, TM.t + ph); ctx.lineTo(X, TM.t + ph + 4); ctx.stroke(); ctx.fillStyle = view === 'lock' ? hex(qCol(fr.q)) : pal.ink; ctx.font = 'bold 11px system-ui'; const lx = Math.min(w - 12, Math.max(12, X)); ctx.fillText(fr.q === 1 ? String(fr.p) : `${fr.p}/${fr.q}`, lx, TM.t + ph + 6 + (i % 2) * 13); });
+    ctx.fillStyle = pal.muted; ctx.font = '11.5px system-ui'; ctx.textBaseline = 'bottom'; ctx.fillText('Ω (drive rate)  with the main locked ratios p/q', TM.l + pw / 2, h - 0);
+    // marker for the current point
+    const mx = TM.l + (C.wrap(om)) * pw, my = TM.t + (1 - Math.min(K, kmax) / kmax) * ph;
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx, my, 6, 0, 6.3); ctx.stroke(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mx, my, 6, 0, 6.3); ctx.stroke();
+    // legend text
+    const leg = $('.cm-leg') as HTMLElement;
+    leg.innerHTML = view === 'lock' ? [1, 2, 3, 4, 5, 6, 7].map((q) => `<span><i style="background:${hex(qCol(q))}"></i>${q === 1 ? 'p/1 (whole turns)' : 'p/' + q}</span>`).join('') + `<span><i style="background:rgb(${bgc.join(',')});border:1px solid var(--line)"></i>not locked: quasi-periodic</span><span><i style="background:rgb(${hatch.join(',')})"></i>hatched: K &gt; 1, locked or chaotic</span>` : view === 'rho' ? '<span><i style="background:rgb(0,34,78)"></i>rotation number 0</span><span><i style="background:rgb(105,107,112)"></i>0.5</span><span><i style="background:rgb(253,231,55)"></i>1</span>' : '<span><i style="background:rgb(60,130,255)"></i>blue: order (negative)</span><span><i style="background:#fff;border:1px solid var(--line)"></i>white: about 0</span><span><i style="background:rgb(235,120,20)"></i>orange: chaos (positive)</span>';
+  }
+  function markTongue() { if (tgDone || rhoA) paintTongues(); }
+  tg.addEventListener('click', (ev) => {
+    const b = tg.getBoundingClientRect(), pw = b.width - TM.l - TM.r, ph = b.height - TM.t - TM.b;
+    const o = (ev.clientX - b.left - TM.l) / pw, k = kmax * (1 - (ev.clientY - b.top - TM.t) / ph);
+    if (o < 0 || o > 1 || k < 0 || k > kmax) return;
+    om = Math.round(o * 1e4) / 1e4; K = Math.round(k * 1e3) / 1e3; curEx = null; $('.cm-why').textContent = 'Your own point, picked from the tongue picture.'; syncBoxes(); recompute();
+    const r = C.run(om, K, 0, 600, 4000, 16, 2e-4);
+    $('.cm-tread').textContent = `Ω = ${f(om, 4)}, K = ${f(K, 3)}: ${r.lock ? 'locked at ' + C.fmtFrac(r.lock.p, r.lock.q) : 'rotation number ' + f(r.rho, 5) + (K > 1 ? ' (from start 0)' : ', not locked')}; λ = ${f(r.lam, 3)} (${r.lam < -0.01 ? 'order' : r.lam > 0.01 ? 'chaos' : 'edge or quasi-periodic'}).`;
+    $('.cm-tg').scrollIntoView?.({ block: 'nearest' });
+  });
+
+  // ---------- devil's staircase ----------
+  let stData: { om: Float64Array; rho: Float64Array; locked: number } | null = null, stK = 1;
+  function drawStair() {
+    stK = Number(($('.cm-sk') as HTMLInputElement).value); $('.cm-skv').textContent = stK.toFixed(2);
+    stData = C.staircase(stK, 500, 2500);
+    const { x, w, h } = size(st, 0.56), pal = pagePalette(), m = { l: 40, r: 10, t: 10, b: 34 }, pw = w - m.l - m.r, ph = h - m.t - m.b;
+    paintStair(x, w, h, pal, m, pw, ph);
+    const lockedPct = (stData.locked * 100).toFixed(stData.locked > 0.99 ? 1 : 0);
+    $('.cm-sread').textContent = `At K = ${stK.toFixed(2)}, ${lockedPct}% of the Ω values on this scan sit on a flat step (found with 500 Ω values and 2,500 steps each; thin steps are missed, so the true share is a little higher).`;
+  }
+  function paintStair(x: CanvasRenderingContext2D, w: number, h: number, pal: Palette, m: { l: number; r: number; t: number; b: number }, pw: number, ph: number) {
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    const X = (v: number) => m.l + v * pw, Y = (v: number) => m.t + (1 - v) * ph;
+    x.font = '11.5px system-ui'; x.strokeStyle = pal.grid; x.fillStyle = pal.muted; x.lineWidth = 1;
+    for (const fr of C.farey(4)) { const y = Y(fr.p / fr.q); x.beginPath(); x.moveTo(m.l, y); x.lineTo(m.l + pw, y); x.stroke(); x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(fr.q === 1 ? String(fr.p) : `${fr.p}/${fr.q}`, m.l - 4, y); }
+    x.textAlign = 'center'; x.textBaseline = 'top'; for (const v of [0, 0.25, 0.5, 0.75, 1]) { x.fillText(String(v), X(v), m.t + ph + 4); }
+    x.fillText('Ω (drive rate)', m.l + pw / 2, m.t + ph + 18);
+    if (!stData) return;
+    x.strokeStyle = pal.accent; x.lineWidth = 2; x.beginPath();
+    for (let i = 0; i < stData.om.length; i++) { const px = X(stData.om[i]), py = Y(Math.max(0, Math.min(1, stData.rho[i]))); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); }
+    x.stroke();
+    x.setLineDash([4, 4]); x.strokeStyle = pal.muted; x.lineWidth = 1; x.beginPath(); x.moveTo(X(0), Y(0)); x.lineTo(X(1), Y(1)); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = pal.ink; x.strokeRect(m.l + 0.5, m.t + 0.5, pw, ph);
+  }
+
+  // ---------- width of tongues ----------
+  const TONGS: [number, number][] = [[0, 1], [1, 2], [1, 3], [1, 4], [1, 5]];
+  let wdData: { ks: number[]; w: number[][] } | null = null, wdToken = 0;
+  function startWidths() {
+    const my = ++wdToken, ks: number[] = []; for (let i = 0; i < 12; i++) ks.push(0.05 * Math.pow(20, i / 11)); // 0.05 .. 1
+    const wv: number[][] = TONGS.map(() => []); let i = 0;
+    $('.cm-wread').textContent = 'Working out the tongue widths...';
+    const step = () => {
+      if (my !== wdToken) return;
+      const t0 = performance.now();
+      while (i < ks.length && performance.now() - t0 < 25) { TONGS.forEach(([p, q], j) => wv[j].push(C.tongue(p, q, ks[i], 160).width)); i++; }
+      if (i < ks.length) { requestAnimationFrame(step); return; }
+      wdData = { ks, w: wv }; drawWidths();
+    };
+    requestAnimationFrame(step);
+  }
+  function slopeOf(xs: number[], ys: number[]) { const lx = xs.map(Math.log), ly = ys.map(Math.log), n = xs.length, mx = lx.reduce((a, b) => a + b) / n, my = ly.reduce((a, b) => a + b) / n; let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (lx[i] - mx) * (ly[i] - my); sxx += (lx[i] - mx) ** 2; } return sxy / sxx; }
+  function drawWidths() {
+    if (!wdData) return;
+    const { x, w, h } = size(wd, 0.56), pal = pagePalette(), m = { l: 46, r: 10, t: 10, b: 34 }, pw = w - m.l - m.r, ph = h - m.t - m.b;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    const lo = -9, hi = 0, X = (k: number) => m.l + ((Math.log10(k) - Math.log10(0.05)) / (0 - Math.log10(0.05))) * pw, Y = (wv: number) => m.t + (1 - (Math.log10(Math.max(wv, 1e-12)) - lo) / (hi - lo)) * ph;
+    x.font = '11.5px system-ui'; x.strokeStyle = pal.grid; x.fillStyle = pal.muted; x.lineWidth = 1; x.textAlign = 'right'; x.textBaseline = 'middle';
+    for (let e = lo; e <= hi; e += 3) { const y = m.t + (1 - (e - lo) / (hi - lo)) * ph; x.beginPath(); x.moveTo(m.l, y); x.lineTo(m.l + pw, y); x.stroke(); x.fillText('1e' + (e < 0 ? MINUS : '') + Math.abs(e), m.l - 4, y); }
+    x.textAlign = 'center'; x.textBaseline = 'top'; for (const k of [0.05, 0.1, 0.2, 0.5, 1]) { x.beginPath(); x.moveTo(X(k), m.t); x.lineTo(X(k), m.t + ph); x.stroke(); x.fillText(String(k), X(k), m.t + ph + 4); }
+    x.fillText('K (log scale)', m.l + pw / 2, m.t + ph + 18);
+    const lines: string[] = [];
+    TONGS.forEach(([p, q], j) => {
+      const col = hex(qCol(q === 1 ? 1 : q)); x.strokeStyle = col; x.lineWidth = 2; x.beginPath();
+      wdData!.ks.forEach((k, i) => { const px = X(k), py = Y(wdData!.w[j][i]); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); }); x.stroke();
+      const sl = slopeOf(wdData!.ks.slice(0, 7), wdData!.w[j].slice(0, 7));
+      x.fillStyle = col; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.font = 'bold 11px system-ui'; x.fillText(C.fmtFrac(p, q), X(1) - 30, Y(wdData!.w[j][wdData!.w[j].length - 1]) - 2);
+      lines.push(`${C.fmtFrac(p, q)}: slope ${sl.toFixed(2)}, width ${f(wdData!.w[j][wdData!.w[j].length - 1], 3)} at K = 1`);
+    });
+    x.strokeStyle = pal.ink; x.strokeRect(m.l + 0.5, m.t + 0.5, pw, ph);
+    $('.cm-wread').textContent = 'Slope on the log-log plot for small K, and width at K = 1 (a width of 1 would be the whole Ω axis). ' + lines.join('; ') + '.';
+  }
+
+  // ---------- downloads ----------
+  $('.cm-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 1100; c.height = 800; paintTongues({ ctx: c.getContext('2d')!, w: 1100, h: 800 }); c.toBlob((b) => b && save(b, 'arnold-tongues.png', 'image/png')); paintTongues(); });
+  $('.cm-spng').addEventListener('click', () => { if (!stData) return; const c = document.createElement('canvas'); c.width = 1000; c.height = 560; paintStair(c.getContext('2d')!, 1000, 560, pagePalette(), { l: 40, r: 10, t: 10, b: 34 }, 950, 516); c.toBlob((b) => b && save(b, 'devils-staircase.png', 'image/png')); });
+  $('.cm-scsv').addEventListener('click', () => { if (!stData) return; const rows: (string | number)[][] = [['omega', 'rotation_number']]; for (let i = 0; i < stData.om.length; i++) rows.push([stData.om[i], stData.rho[i]]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'circle-map-staircase-K' + stK.toFixed(2) + '.csv', 'text/csv'); });
+
+  // ---------- wiring ----------
+  exSel.addEventListener('change', () => load(Number(exSel.value)));
+  for (const b of [omB, kB, thB, nsB]) b.addEventListener('input', () => { if (readBoxes()) { omS.value = String(Math.min(1, Math.max(0, om))); kS.value = String(Math.min(2, K)); recompute(); } });
+  omS.addEventListener('input', () => { omB.value = plain(Number(omS.value)); if (readBoxes()) recompute(); });
+  kS.addEventListener('input', () => { kB.value = plain(Number(kS.value)); if (readBoxes()) recompute(); });
+  skipB.addEventListener('change', () => recompute());
+  $('.cm-play').addEventListener('click', playSteps);
+  ($('.cm-view') as HTMLSelectElement).addEventListener('change', () => paintTongues());
+  ($('.cm-kmax') as HTMLSelectElement).addEventListener('change', () => startTongues());
+  let stTimer = 0; ($('.cm-sk') as HTMLInputElement).addEventListener('input', () => { clearTimeout(stTimer); $('.cm-skv').textContent = Number(($('.cm-sk') as HTMLInputElement).value).toFixed(2); stTimer = window.setTimeout(drawStair, 80); });
+  new MutationObserver(() => { draw(); if (rhoA) paintTongues(); drawStair(); drawWidths(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => { draw(); if (rhoA) paintTongues(); drawWidths(); });
+  load(0); startTongues(); drawStair(); setTimeout(startWidths, 200);
+</script>
