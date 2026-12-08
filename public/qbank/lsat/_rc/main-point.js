@@ -4174,3 +4174,39 @@ return {
   ],
 };
 })();
+
+// ---- mp-desalination-brine ----
+export const mp_desalination_brine = (() => {
+// LSAT RC passage (water engineering, main point): desalination and the brine it leaves behind. Original, written for fibub.
+const it = rc('p4101');
+return {
+  group: 'p4101',
+  passage: { title: 'Passage: the water that is left over', passage: `<p>Desalination plants turn seawater into drinking water, and for dry coastal cities they have moved from a last resort to an ordinary source of supply. Most modern plants force seawater at high pressure through fine membranes. The water that passes through is fresh, and what stays behind is a salty concentrate called brine. Improvements in membranes have cut the energy needed for each litre by about half in twenty years, and in sunny, dry regions the price of desalinated water now rivals that of water piped from distant reservoirs.</p>
+<p>Attention has therefore shifted from the cost of making the water to the problem of what is left over. For every litre of fresh water, a plant gives off roughly a litre and a half of brine, which is about twice as salty as the sea. Most plants return it through an outfall pipe. Because brine is dense, it sinks and spreads along the seabed, where it can starve bottom-dwelling animals of oxygen and kill those that cannot tolerate a sudden rise in salt. Some plants also add chemicals to keep their membranes clean, and these pass into the brine as well. Fishing crews in some regions have reported smaller catches near outfalls, though a firm link has been hard to prove, since catches vary from year to year for many other reasons.</p>
+<p>Engineers have answered with diffusers, which release the brine in many small jets so that it mixes quickly with the surrounding water. Monitoring has shown the harm to be slight at well-designed outfalls in open, moving water. The same design does badly in a shallow, enclosed bay, where the water changes slowly, and several plants have been built in just such places because the land beside them is cheap and close to the city. A rule that set a limit on salinity at the edge of a small mixing zone, and held every plant to it, would push builders to choose sites by where the brine can go and not by where the land costs least.</p>
+<p>The case for desalination therefore does not rest on whether the water can be made, or even on whether it can be afforded, since both questions are now largely settled. It rests on whether cities will treat the disposal of brine as part of the plant itself, to be designed and paid for at the start, instead of a cost that falls on the sea and on those who fish it.</p>` },
+  items: [
+    it('lsat-rcm-34064', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Because the cost of desalinated water is no longer the main obstacle, the remaining question is whether cities will plan and pay for the safe disposal of brine as part of each plant.', 'Desalination is too costly to serve as an ordinary source of water for dry cities.', 'Brine from desalination plants does serious harm to the sea wherever it is released.', 'Cities with enough rainfall should not build desalination plants.', 'Improvements in membranes have halved the energy that desalination needs.'],
+      '<p>The last paragraph states the point: the case “rests on whether cities will treat the disposal of brine as part of the plant itself”. {A}. The passage says harm is slight at well-designed outfalls in open water ({C}), and the energy saving ({E}) is only a supporting detail in the first paragraph.</p>'),
+    it('lsat-rcm-34065', 2, 'detail', 'According to the passage, brine can harm the seabed because it',
+      ['is dense, so it sinks and spreads along the bottom and can starve animals there of oxygen', 'is warmer than the sea and so rises to the surface', 'is released in many small jets', 'contains no salt', 'is pumped back through membranes'],
+      '<p>The second paragraph says that “because brine is dense, it sinks and spreads along the seabed”, where it can starve bottom-dwelling animals of oxygen. {A}. The jets are the engineers’ remedy ({C}), not the cause of harm.</p>'),
+    it('lsat-rcm-34066', 3, 'function', 'The primary function of the third paragraph is to',
+      ['describe a remedy that works in some settings and fails in others, and to propose a rule that would steer builders towards the settings where it works', 'argue that diffusers should be banned', 'show that enclosed bays are the best places to build plants', 'explain how membranes remove salt from seawater', 'give the history of the study of brine'],
+      '<p>The paragraph sets out diffusers, says they work in open, moving water and “does badly” in enclosed bays, and then proposes a salinity rule. {A}. It does not say that bays are the best places ({C}); it says plants have been built there because the land is cheap.</p>'),
+    it('lsat-rcm-34067', 3, 'inference', 'The passage most strongly suggests that a plant with a well-designed diffuser, placed on an open coast with strong currents, would most likely',
+      ['cause only slight harm to life on the seabed', 'cause more harm than a plant in an enclosed bay', 'release no brine at all', 'need no chemicals to clean its membranes', 'produce more fresh water per litre of seawater than other plants'],
+      '<p>The third paragraph says harm is “slight at well-designed outfalls in open, moving water”. {A}. The passage says that the enclosed bay is the worse setting ({B}).</p>'),
+    it('lsat-rcm-34068', 4, 'function', 'The author mentions that land beside enclosed bays is “cheap and close to the city” primarily in order to',
+      ['explain why some plants have been built in places where the brine mixes poorly', 'argue that cities should buy more land', 'show that the plants in bays use less energy', 'suggest that brine does no harm in bays', 'describe the cost of piping water from reservoirs'],
+      '<p>The sentence says that plants have been built in enclosed bays “because the land beside them is cheap and close to the city”, which gives the reason for the poor siting. {A}. The author says that the bay is where the design performs badly ({D}).</p>'),
+    it('lsat-rcm-34069', 4, 'application', 'Suppose a country adopts the rule described in the last part of the third paragraph. Which one of the following would be the most likely result?',
+      ['Builders would give more weight to the ability of the site to disperse brine when choosing where to build', 'Plants would stop using membranes', 'Desalinated water would become cheaper to make', 'Plants would no longer discharge any brine', 'Cities would stop using desalination'],
+      '<p>The author says the rule “would push builders to choose sites by where the brine can go”. {A}. The rule limits salinity at the edge of a mixing zone; it does not cut the cost of water ({C}) or remove the brine ({D}).</p>'),
+    it('lsat-rcm-34070', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that the cost of desalinated water is no longer the main obstacle?',
+      ['Rising electricity prices have made desalinated water too costly for most households in the dry regions that would need it', 'Some plants add chemicals to their brine', 'Diffusers are widely used', 'Some enclosed bays are deep', 'Brine is saltier than seawater'],
+      '<p>The claim is that cost is “largely settled”. A finding that most households in dry regions cannot afford the water would show that cost is still a main obstacle: {A}. The other options concern brine and outfalls, which bear on the disposal problem and not on the cost of the water.</p>'),
+  ],
+};
+})();

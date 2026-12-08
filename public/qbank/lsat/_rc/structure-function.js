@@ -3525,3 +3525,39 @@ return {
   ],
 };
 })();
+
+// ---- sf-caravanserais ----
+export const sf_caravanserais = (() => {
+// LSAT RC passage (trade history, structure and function): caravanserais along overland trade routes. Original, written for fibub.
+const it = rc('p4105');
+return {
+  group: 'p4105',
+  passage: { title: 'Passage: inns for camels', passage: `<p>A merchant crossing the dry plateaus of Central Asia and Persia in the thirteenth century faced a danger that had little to do with robbers or weather: the next safe place to sleep might be too far to reach. Camels loaded with goods cover about thirty kilometres a day, and the journey between towns could take weeks across country with few wells. Rulers who wished to draw trade through their lands answered the problem with the caravanserai, a walled inn built beside the road, usually a day's march from the last one.</p>
+<p>The plan of the building was almost always the same. A single gate, wide enough for a loaded camel and closed at night, led into a square courtyard, with a well or cistern at its centre. Round the courtyard ran a row of rooms, raised a little above the ground, where merchants slept and kept their goods under their own eyes. The animals were housed in stables on the ground floor or in a separate court. The single gate was not a matter of style. It meant that a small staff could guard the whole building, and that a traveller who had arrived with a valuable cargo could sleep behind a locked door.</p>
+<p>The rulers who paid for these buildings did not do so out of kindness. Each caravanserai was supported by the revenue from a nearby village, from shops attached to the inn, or from a gift, which was legally set aside to pay for its upkeep. In return, a traveller was lodged and fed for three days at no charge. The expense was repaid many times over in the tolls and taxes that a busy road brought in, and in the supplies and craftsmen that settled around each inn. Some inns grew into market towns, and a number of the towns that still stand along the old routes began as an inn and a well.</p>
+<p>The system had a weakness that rulers rarely noticed in good times. A chain of inns served the trade only so long as every link was kept up. Where a dynasty fell and its endowments lapsed, a roof might collapse or a well silt up, and the day's march between the two nearest shelters would stretch, perhaps, to two. Merchants then shifted their goods to another road, and a route that had flourished for a century could be abandoned within a decade.</p>` },
+  items: [
+    it('lsat-rcs-34057', 2, 'function', 'The first paragraph serves primarily to',
+      ['describe a problem faced by merchants on long overland routes and introduce the building that rulers built to meet it', 'argue that merchants should have used horses instead of camels', 'give the plan of a caravanserai in detail', 'explain how rulers collected taxes', 'present the author’s main conclusion'],
+      '<p>The first paragraph sets out the problem of distance between safe stops and names the caravanserai as the answer. {A}. The plan is described in the second paragraph ({C}).</p>'),
+    it('lsat-rcs-34058', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain why caravanserais were built, how they were arranged and paid for, and what made the system fragile', 'to argue that caravanserais were the most beautiful buildings of their time', 'to describe how camels are trained', 'to prove that rulers were generous', 'to compare caravanserais with modern hotels'],
+      '<p>The passage covers the problem, the plan, the funding and the weakness of the system. {A}. Rulers did not act “out of kindness” ({D}).</p>'),
+    it('lsat-rcs-34059', 3, 'function', 'The author mentions that the gate was “not a matter of style” primarily in order to',
+      ['explain that the single gate served a practical purpose connected with guarding the building and its guests', 'argue that the gate was ugly', 'show that the gate was too narrow for camels', 'suggest that the building had no guards', 'describe the rooms above the courtyard'],
+      '<p>The next sentence says that the single gate meant “a small staff could guard the whole building” and travellers could sleep securely. {A}. The gate was “wide enough for a loaded camel” ({C}).</p>'),
+    it('lsat-rcs-34060', 3, 'function', 'The third paragraph serves primarily to',
+      ['show that rulers paid for caravanserais because the trade they supported repaid the expense', 'argue that travellers should pay for their lodging', 'describe the rooms in a caravanserai', 'explain why camels travel thirty kilometres a day', 'criticise the rulers who built caravanserais'],
+      '<p>The paragraph says the rulers did not build the inns out of kindness, describes how upkeep was funded, and says the cost “was repaid many times over”. {A}. Travellers were lodged for three days at no charge ({B}).</p>'),
+    it('lsat-rcs-34061', 4, 'function', 'The author’s reference to towns that “began as an inn and a well” serves primarily to',
+      ['give an example of a lasting effect that caravanserais had on the places around them', 'suggest that the wells were poorly made', 'argue that towns are better than inns', 'show that caravanserais were never abandoned', 'explain how the inns were guarded'],
+      '<p>The sentence follows the point that supplies and craftsmen settled around each inn, and shows a lasting result: some inns grew into market towns. {A}. The next paragraph says that routes were sometimes abandoned ({D}).</p>'),
+    it('lsat-rcs-34062', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is stated, the building that answered it is described, the reasons for building it are given, and a weakness of the system is noted.', 'A theory is proposed, tested and rejected.', 'Two kinds of building are compared and one is preferred.', 'A history is given in order of date with no discussion.', 'A claim is made and then qualified in each paragraph.'],
+      '<p>Paragraph 1: the problem. Paragraph 2: the plan of the building. Paragraph 3: why rulers paid for it. Paragraph 4: the weakness of a chain of inns. {A}.</p>'),
+    it('lsat-rcs-34063', 5, 'function', 'The last paragraph’s remark that a day’s march “would stretch, perhaps, to two” serves primarily to',
+      ['illustrate how the failure of a single inn could undo the usefulness of the whole chain', 'show that camels could not travel for two days', 'argue that merchants should have carried more water', 'suggest that rulers had no interest in trade', 'describe the layout of the courtyard'],
+      '<p>The paragraph says that a chain “served the trade only so long as every link was kept up”. When one inn failed, the distance between shelters doubled, and merchants left. {A}. Camels cover about thirty kilometres a day, so two days is a long gap, but the point is not that they could not manage it ({B}).</p>'),
+  ],
+};
+})();

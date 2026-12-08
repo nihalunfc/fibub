@@ -3597,3 +3597,39 @@ return {
   ],
 };
 })();
+
+// ---- aa-conductors ----
+export const aa_conductors = (() => {
+// LSAT RC passage (music, author attitude): do orchestras need a conductor? Original, written for fibub.
+const it = rc('p4103');
+return {
+  group: 'p4103',
+  passage: { title: 'Passage: the person who makes no sound', passage: `<p>Orchestra players have long told a joke at the expense of the conductor: the only member of the orchestra who makes no sound is also the only one who takes a bow alone. Behind the joke lies a serious suspicion, which several experiments have lent weight to, that the conductor does much less than the audience imagines. In one well-known trial, an orchestra played a familiar piece under three conditions, with a conductor, with a conductor whose beat was deliberately wrong, and with none. Listeners could not reliably tell the three apart, and the players, for their part, kept together throughout by listening to one another and following the leader of the first violins.</p>
+<p>It would be easy to conclude that the conductor is a luxury, but the conclusion proves less than it appears to. A familiar piece, played by a well-drilled orchestra, tests only the simplest part of the job, which is to keep time. Small orchestras have played without a conductor for centuries, and they do so well. The difficulty comes with scale and with novelty. An orchestra of a hundred players spread across a stage cannot hear itself evenly, so the sound reaching the back may lag that at the front, and a piece that changes speed, or that has never been played, offers no habit to lean on.</p>
+<p>What the conductor supplies in such cases is a decision. Someone must settle how fast a slow passage should go, how loud the brass may be allowed to play beneath a single flute, and which of two equally good readings of a phrase the orchestra will follow. Without such a person, the players must settle these things among themselves, and rehearsals become long arguments. Orchestras that try the democratic method often return, within a few seasons, to a leader, not because the players were unable to play, but because they were unwilling to spend their evenings in committee.</p>
+<p>The joke, then, is true as far as it goes. A conductor is not needed to make the players play together. But to treat that as the whole of the job is to mistake the sign for the work, much as a person might judge a ship's captain by how little he seems to do while the vessel keeps its course.</p>` },
+  items: [
+    it('lsat-rca-34057', 2, 'attitude', 'The author’s attitude toward the joke about the conductor is best described as',
+      ['qualified agreement: it is true as far as it goes but leaves out most of what a conductor does', 'complete agreement', 'angry rejection', 'indifference', 'amusement at the players who tell it'],
+      '<p>The final paragraph says that the joke “is true as far as it goes” but that treating it as the whole job is to “mistake the sign for the work”. {A}. It is neither wholly accepted ({B}) nor rejected with anger ({C}).</p>'),
+    it('lsat-rca-34058', 2, 'detail', 'According to the passage, in the experiment described in the first paragraph, listeners',
+      ['could not reliably tell which of the three conditions they were hearing', 'preferred the orchestra with no conductor', 'noticed at once when the beat was wrong', 'were all trained musicians', 'heard a piece that they had never heard before'],
+      '<p>The first paragraph says: “Listeners could not reliably tell the three apart”. {A}. The piece was a familiar one ({E}).</p>'),
+    it('lsat-rca-34059', 3, 'attitude', 'The author’s attitude toward the conclusion that the conductor is “a luxury” is best described as',
+      ['doubtful, because the evidence behind it covers only the simplest part of the conductor’s work', 'enthusiastic, because the experiments are convincing', 'neutral, because the passage reports the evidence without comment', 'hostile to those who carried out the experiments', 'doubtful, because the experiments were badly designed'],
+      '<p>The second paragraph says that the conclusion “proves less than it appears to”, because a familiar piece “tests only the simplest part of the job”. {A}. The author does not say the experiments were badly designed ({E}); the objection is to what they show.</p>'),
+    it('lsat-rca-34060', 3, 'function', 'The author mentions that small orchestras have played without a conductor for centuries primarily in order to',
+      ['concede that keeping time does not require a conductor, while setting up the point that larger and newer works do', 'argue that conductors should be replaced by violinists', 'show that large orchestras are worse than small ones', 'suggest that the experiment was never carried out', 'prove that audiences prefer small orchestras'],
+      '<p>The sentence grants the experiment’s point, that players can keep together, and the author then turns to “scale” and “novelty”, where the conductor is needed. {A}.</p>'),
+    it('lsat-rca-34061', 4, 'inference', 'The passage most strongly suggests that orchestras which try to do without a conductor and then return to one do so mainly because',
+      ['settling questions of interpretation among the players takes too much of their time', 'the players cannot keep time', 'audiences complain about the sound', 'the players dislike the music', 'conductors are cheaper than committees'],
+      '<p>The third paragraph says the players return “not because the players were unable to play, but because they were unwilling to spend their evenings in committee”. {A}. {B} is the reason the author rules out.</p>'),
+    it('lsat-rca-34062', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Although a conductor is not needed to keep an orchestra together, the conductor’s real work, making decisions about interpretation, is needed, especially in large orchestras and unfamiliar music.', 'Conductors are unnecessary because players can keep time by listening to each other.', 'Audiences cannot tell a good conductor from a bad one.', 'Orchestras should be run democratically.', 'The leader of the first violins is the most important player.'],
+      '<p>The passage grants the claim about time-keeping and then argues that the job lies in decisions. {A}. {B} is the view the author qualifies. {D} is the method that the author says often fails.</p>'),
+    it('lsat-rca-34063', 5, 'application', 'Which one of the following judgments is most analogous to the one that the author makes in the last sentence of the passage?',
+      ['Deciding that a film director has little to do because the actors seem to know their lines on the day of filming', 'Deciding that a pilot is skilful because the plane lands smoothly', 'Deciding that a bridge is safe because it has lasted a hundred years', 'Deciding that a chef is poor because the dish is cold', 'Deciding that a teacher is needed because the class is large'],
+      '<p>The author warns against judging a captain by how little he appears to do while the ship holds its course: judging the job by its visible sign. Judging a director by what shows on the day of filming makes the same error: {A}. {B} and {C} infer quality from a result, which is a sound inference and not a mistake. {D} and {E} do not involve mistaking a sign for the work.</p>', 'Choosing {B}, which draws a reasonable conclusion from a result.'),
+  ],
+};
+})();
