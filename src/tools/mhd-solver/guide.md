@@ -19,7 +19,7 @@ sources:
   - "Brio, M. and Wu, C. C. (1988), Journal of Computational Physics 75, 400: the MHD shock tube. Ryu, D. and Jones, T. W. (1995), Astrophysical Journal 442, 228 (the one-dimensional test problems); Dai, W. and Woodward, P. R. (1994), Journal of Computational Physics 115, 485."
   - "Miyoshi, T. and Kusano, K. (2005), Journal of Computational Physics 208, 315: the HLLD approximate Riemann solver. Harten, Lax and van Leer (1983), SIAM Review 25, 35 (HLL)."
   - "MUSCL reconstruction and slope limiters: van Leer (1979), Journal of Computational Physics 32, 101; Toro, Riemann Solvers and Numerical Methods for Fluid Dynamics, 3rd ed. (Springer, 2009). Time stepping: strong-stability-preserving Runge-Kutta, Shu and Osher (1988). Circularly polarised Alfvén wave test: Tóth (2000), Journal of Computational Physics 161, 605."
-  - "Checked against an independent numpy implementation of first-order HLL and HLLD (agreement to 1e-15), the eigenvalues of the flux Jacobian (numpy), the exact Sod solution with the field switched off, and the exact Alfvén wave (tests/research2/mhd-solver.mjs). The Ryu-Jones initial states are typed from memory of the paper and labelled 'after': compare with the paper before relying on them."
+  - "Checked against an independent numpy implementation of first-order HLL and HLLD (agreement to 1e-15), the eigenvalues of the flux Jacobian (numpy), the exact Sod solution with the field switched off, and the exact Alfvén wave (tests/research2/mhd-solver.mjs). The Brio-Wu and Ryu-Jones 2a initial states agree with the Athena test page and with Kriel et al. (2026, arXiv:2609.10816); the Alfvén-wave convergence order agrees with Ho (2026, arXiv:2608.14048)."
 flow:
   - { icon: sliders, label: "Plasmas" }
   - { icon: curve, label: "Solve" }
@@ -60,7 +60,7 @@ Brio-Wu (γ = 2, Bₓ = 0.75; left ρ = 1, B_y = 1, p = 1; right ρ = 0.125, B_y
 
 ## Limits
 
-Athena and PLUTO run in two and three dimensions, with constrained transport to keep ∇·B = 0, adaptive meshes, resistivity, Hall terms, cooling and gravity. This tool is one dimension, ideal MHD, one uniform grid, outflow boundaries, and the chosen reconstruction is of primitive variables; there is no exact reference, so errors are measured against a finer run of the same family. The Ryu-Jones starting states were typed in from the paper's description, so verify them against the paper if you need the published problem exactly.
+Athena and PLUTO run in two and three dimensions, with constrained transport to keep ∇·B = 0, adaptive meshes, resistivity, Hall terms, cooling and gravity. This tool is one dimension, ideal MHD, one uniform grid, outflow boundaries, and the chosen reconstruction is of primitive variables; there is no exact reference, so errors are measured against a finer run of the same family.
 
 ## FAQs
 

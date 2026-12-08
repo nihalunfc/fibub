@@ -110,7 +110,8 @@ export class DamBreak {
   constructor(S: DamSetup) {
     this.g = S.g ?? 9.81; this.a = S.a ?? 1; this.rho0 = S.rho0 ?? 1000; this.k = KERNELS[S.kernel]; this.alpha = S.alpha;
     const a = this.a, nw = S.nw; this.dp = a / nw; this.H = S.heightRatio * a; this.L = S.tankRatio * a; this.Ht = Math.max(3 * a, 1.3 * this.H);
-    this.h = 1.3 * this.dp; this.m = this.rho0 * this.dp * this.dp; this.c0 = 10 * Math.sqrt(2 * this.g * this.H); this.B = (this.c0 * this.c0 * this.rho0) / 7;
+    // sound speed: 10 x the dry-bed front speed 2 sqrt(gH), as in Ren et al. (2023) and Zhang et al. (2024)
+    this.h = 1.3 * this.dp; this.m = this.rho0 * this.dp * this.dp; this.c0 = 10 * 2 * Math.sqrt(this.g * this.H); this.B = (this.c0 * this.c0 * this.rho0) / 7;
     const dp = this.dp, xs: number[] = [], rs: number[] = [], ws: number[] = [], nh = Math.round(S.heightRatio * nw);
     for (let i = 0; i < nw; i++) for (let j = 0; j < nh; j++) { const x = dp * (i + 0.5), y = dp * (j + 0.5); xs.push(x, y); ws.push(0); const pH = this.rho0 * this.g * (this.H - y); rs.push(this.rho0 * Math.pow(1 + Math.max(0, pH) / this.B, 1 / 7)); }
     this.nFluid = ws.length;

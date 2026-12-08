@@ -132,7 +132,7 @@ import Downloads from '../../components/Downloads.astro';
       show('.sp-fa', particleFigure(db, by), 0);
       const e = db.energies(), z = db.frontPos() / db.a;
       q('.sp-big').textContent = `Front at Z/a = ${fmt(z, 3)} at T = ${fmt(db.T, 3)}`;
-      q('.sp-facts').replaceChildren(fact('Particles', String(db.n), `${db.nFluid} water, ${db.n - db.nFluid} wall`), fact('Time', `${fmt(db.t, 4)} s`, 'real time for a = 1 m column'), fact('Kinetic energy', `${fmt(e.ek, 4)} J/m`, 'per metre of tank width'), fact('Potential energy', `${fmt(e.ep, 4)} J/m`, 'relative to the floor'), fact('Sound speed used', `${fmt(db.c0, 3)} m/s`, '10 × the fastest flow: keeps density changes under 1 %'), fact('Time steps', String(db.steps), `dt = ${fmt(db.dt(), 3)} s`));
+      q('.sp-facts').replaceChildren(fact('Particles', String(db.n), `${db.nFluid} water, ${db.n - db.nFluid} wall`), fact('Time', `${fmt(db.t, 4)} s`, 'real time for a = 1 m column'), fact('Kinetic energy', `${fmt(e.ek, 4)} J/m`, 'per metre of tank width'), fact('Potential energy', `${fmt(e.ep, 4)} J/m`, 'relative to the floor'), fact('Sound speed used', `${fmt(db.c0, 3)} m/s`, '10 × 2√(gH): keeps density changes to a few percent'), fact('Time steps', String(db.steps), `dt = ${fmt(db.dt(), 3)} s`));
       const ritter = (T0: number) => 1 + 2 * Math.sqrt(db.H / db.a) * T0;
       const pts = db.front.map((f) => ({ T: f.t * Math.sqrt(db.g / db.a), z: f.z / db.a }));
       const Tm = Math.max(0.5, db.T);
