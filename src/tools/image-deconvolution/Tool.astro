@@ -1,5 +1,5 @@
 ---
-// #T1707 Image deconvolution: 2-D Richardson-Lucy, Wiener and Tikhonov, with a PSF made from NA and wavelength or measured. In the browser, in a Worker.
+// #T1707 Image deconvolution: 2-D and 3-D (z-stack) Richardson-Lucy, Wiener and Tikhonov, with a PSF made from NA and wavelength or measured. In the browser, in a Worker.
 import '../../styles/astro.css';
 ---
 <div class="ax tool-ui idc">
@@ -10,7 +10,7 @@ import '../../styles/astro.css';
       <input type="file" class="idc-file" accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" hidden />
       <button type="button" class="btn secondary small idc-ex">Use the example</button>
     </div>
-    <p class="ax-help">One grey image (PNG, JPEG or TIFF, 8 or 16 bit; colour is turned to grey). Read on this page only, never uploaded. A single 2-D plane: 3-D stacks are not handled. The example is blurred beads with noise, made in your browser.</p>
+    <p class="ax-help">One grey image (PNG, JPEG or TIFF, 8 or 16 bit; colour is turned to grey). Read on this page only, never uploaded. A single 2-D plane (for a z-stack use the 3-D section below). The example is blurred beads with noise, made in your browser.</p>
     <p class="ax-err idc-err" hidden></p>
     <p class="ax-help idc-info" aria-live="polite"></p>
   </div>
@@ -58,6 +58,74 @@ import '../../styles/astro.css';
     </div>
     <p class="ax-help">The 16-bit TIFF scales the result to 0 to 65535; the 32-bit TIFF keeps the real values. The PNG is 8-bit for looking at, not for measuring.</p>
   </div>
+  <div class="ax-card idc3-open">
+    <h2>Or a 3-D stack (z-stack)</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small idz-open">Open a z-stack (TIFF)</button>
+      <input type="file" class="idz-file" accept=".tif,.tiff,image/tiff" hidden />
+      <button type="button" class="btn secondary small idz-many">Open several images as slices</button>
+      <input type="file" class="idz-files" accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" multiple hidden />
+      <button type="button" class="btn secondary small idz-ex">Use the 3-D example</button>
+    </div>
+    <p class="ax-help">A multi-page TIFF (8, 16 or 32 bit; ImageJ and plain), or several same-sized images, one per slice, taken in name order. Everything is read on this page and deconvolved in 3-D with a 3-D Fourier transform. A stack needs a lot of memory: it is padded to a power of two in each direction, and a run that would not fit is refused with the size to aim for.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Pixel size in the sample, xy (nm) <input class="idz-px" type="number" min="1" step="any" value="100" inputmode="decimal" /></label>
+      <label>Step between slices, z (nm) <input class="idz-pz" type="number" min="1" step="any" value="300" inputmode="decimal" /></label>
+      <label class="idz-chl" hidden>Channel <select class="idz-ch"></select></label>
+      <label class="idz-frl" hidden>Time point <select class="idz-fr"></select></label>
+    </div>
+    <p class="ax-help">The voxel is not a cube when the step is bigger than the pixel: the tool uses both sizes to turn the PSF from nanometres into voxels and to weigh z against xy in the smoothing terms.</p>
+    <p class="ax-err idz-err" hidden></p>
+    <p class="ax-help idz-info" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card idz-main" hidden>
+    <h2>2. The 3-D point spread function</h2>
+    <div class="ax-grid">
+      <label>PSF <select class="idz-p"><option value="gna">Gaussian from NA, wavelength and refractive index</option><option value="bw">Born-Wolf widefield (scalar)</option><option value="gauss">Gaussian, widths in voxels</option><option value="meas">Measured (a bead stack)</option></select></label>
+      <label class="idz-g" hidden>Sigma xy (voxels) <input class="idz-sxy" type="number" min="0.3" step="any" value="1.8" inputmode="decimal" /></label>
+      <label class="idz-g" hidden>Sigma z (slices) <input class="idz-sz" type="number" min="0.3" step="any" value="1.5" inputmode="decimal" /></label>
+      <label class="idz-n">Numerical aperture (NA) <input class="idz-na" type="number" min="0.1" max="1.7" step="any" value="1.2" inputmode="decimal" /></label>
+      <label class="idz-n">Emission wavelength (nm) <input class="idz-wl" type="number" min="200" step="any" value="520" inputmode="decimal" /></label>
+      <label class="idz-n">Refractive index of the medium <input class="idz-ri" type="number" min="1" step="any" value="1.33" inputmode="decimal" /></label>
+      <label class="idz-m" hidden><button type="button" class="btn secondary small idz-bead">Open a bead stack</button><input type="file" class="idz-bfile" accept=".tif,.tiff,image/tiff" hidden /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><canvas class="idz-psfxy" width="96" height="96" aria-label="The PSF, xy plane through the centre"></canvas><canvas class="idz-psfxz" width="96" height="96" aria-label="The PSF, xz plane through the centre"></canvas><p class="ax-help idz-pinfo" style="margin:0;flex:1;min-width:160px"></p></div>
+    <p class="ax-help idz-ph"></p>
+
+    <h2 style="margin-top:14px">3. The method</h2>
+    <div class="ax-grid">
+      <label>Method <select class="idz-md"><option value="rl">Richardson-Lucy</option><option value="rltv">Richardson-Lucy with total variation</option><option value="wiener">Wiener filter</option><option value="tikhonov">Tikhonov filter</option></select></label>
+      <label class="idz-it">Iterations <b class="idz-itv">30</b> <input class="idz-iter" type="range" min="1" max="200" value="30" /></label>
+      <label class="idz-tvl" hidden>TV weight <input class="idz-tv" type="number" min="0" step="any" value="0.002" inputmode="decimal" /></label>
+      <label class="idz-kl" hidden><span class="idz-kt">Noise-to-signal K</span> <input class="idz-k" type="number" min="0" step="any" value="0.005" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help idz-mh"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small idz-run">Deconvolve</button><button type="button" class="btn secondary small idz-stop" hidden>Stop</button><span class="ax-help idz-prog" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-help idz-est"></p>
+    <p class="ax-err idz-err2" hidden></p>
+    <p class="ax-help idz-warn" hidden></p>
+  </div>
+
+  <div class="ax-card idz-res" hidden>
+    <h2>4. Before and after</h2>
+    <p class="ax-help">Left of the yellow line is the original, right of it the result. Top: one slice (x and y). Below: the side views through the stack (x and z, y and z), stretched to real depth. Drag across the top picture to move the line.</p>
+    <canvas class="idz-cv" aria-label="Original on the left and deconvolved slice on the right of a movable line" style="touch-action:pan-y"></canvas>
+    <div class="idz-side"><div><canvas class="idz-cxz" aria-label="Side view, x and z"></canvas></div><div><canvas class="idz-cyz" aria-label="Side view, y and z"></canvas></div></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Slice z <b class="idz-zv"></b> <input class="idz-z" type="range" min="0" max="0" value="0" /></label>
+      <label>Row y (side view x, z) <b class="idz-yv"></b> <input class="idz-y" type="range" min="0" max="0" value="0" /></label>
+      <label>Column x (side view y, z) <b class="idz-xv"></b> <input class="idz-x" type="range" min="0" max="0" value="0" /></label>
+      <label>Divider <input class="idz-div" type="range" min="0" max="100" value="50" /></label>
+    </div>
+    <label class="ax-check" style="margin:6px 0"><input type="checkbox" class="idz-mip" /> Maximum-intensity projection (the brightest value along each line of sight, instead of one slice)</label>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small idz-t16">Result stack (TIFF 16-bit)</button>
+      <button type="button" class="btn secondary small idz-t32">Result stack (TIFF 32-bit float)</button>
+      <button type="button" class="btn secondary small idz-png">This view (PNG)</button>
+    </div>
+    <p class="ax-help">The stacks are multi-page TIFFs with the pixel size and slice step written in, so ImageJ and Fiji open them as a z-stack. The 16-bit file scales the result to 0 to 65535; the 32-bit file keeps the real values. The PNG is 8-bit for looking at.</p>
+  </div>
 </div>
 
 <style is:inline>
@@ -66,6 +134,11 @@ import '../../styles/astro.css';
   .idc .idc-prof { background: var(--surface); border: 1px solid var(--line); }
   .idc .idc-psf { width: 96px; height: 96px; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; background: #000; }
   .idc label input[type=range] { width: 100%; }
+  .idc .idz-cv, .idc .idz-cxz, .idc .idz-cyz { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; }
+  .idc .idz-cv { cursor: ew-resize; }
+  .idc .idz-side { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .idc .idz-side > div { flex: 1 1 140px; min-width: 0; }
+  .idc .idz-psfxy, .idc .idz-psfxz { width: 96px; height: 96px; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; background: #000; }
 </style>
 
 <script>
@@ -116,9 +189,10 @@ import '../../styles/astro.css';
   inp('.idc-bfile').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return; try { const g = await loadGrey(f); bead = { w: g.w, h: g.h, data: g.data }; psf = makePsf(); } catch { showErr('Could not read that bead image.', '.idc-err2'); } });
 
   function setImage(img: Img, info: string) {
-    stop(); src = img; out = null; range = autoRange(img.data); q('.idc-info').textContent = info; q('.idc-main').hidden = false; showErr('');
+    root.dispatchEvent(new Event('idc2d')); stop(); src = img; out = null; range = autoRange(img.data); q('.idc-info').textContent = info; q('.idc-main').hidden = false; showErr('');
     const r = inp('.idc-row'); r.max = String(img.h - 1); r.value = String(Math.floor(img.h / 2)); layout(); run();
   }
+  root.addEventListener('idc3d', () => { stop(); q('.idc-main').hidden = true; q('.idc-res').hidden = true; q('.idc-info').textContent = ''; showErr(''); });
   q('.idc-open').addEventListener('click', () => inp('.idc-file').click());
   inp('.idc-file').addEventListener('change', async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return;
@@ -185,4 +259,183 @@ import '../../styles/astro.css';
   q('.idc-csv').addEventListener('click', () => { if (!src) return; const y = Number(inp('.idc-row').value), rows = ['x_pixel,original,deconvolved']; for (let x = 0; x < src.w; x++) rows.push(`${x},${src.data[y * src.w + x]},${out ? out.data[y * out.w + x] : ''}`); save(new TextEncoder().encode('﻿' + rows.join('\n')), file(`profile-row-${y + 1}.csv`), 'text/csv'); });
 
   example();
+</script>
+
+<script>
+  import { gaussianPsf3, bornWolfPsf, measuredPsf3, sigmaXYFromNA, sigmaZFromNA, axialZero, checkOptics, psfFwhm3, zScaleOf, costOf, MAX_PADDED, pickZ, stackFrom, writeStackTiff, mip, slice3, exampleBeads3, type Vol } from '../../lib/sci/deconvolution-3d';
+  import { readStack, autoRange } from '../../lib/sci/microscopy-stack';
+  import { loadGrey, byName, pngBlob } from '../../lib/sci/microscopy-load';
+  import { save, fileSafe } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.idc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const num = (c: string) => Number(inp(c).value);
+  const fx = (v: number, d = 3) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const cvs = { z: q<HTMLCanvasElement>('.idz-cv'), y: q<HTMLCanvasElement>('.idz-cxz'), x: q<HTMLCanvasElement>('.idz-cyz') };
+  let src: Vol | null = null, out: Vol | null = null, range: [number, number] = [0, 255], name = 'stack', worker: Worker | null = null, bead: Vol | null = null, psf: Vol | null = null, confirmed = '';
+  let hyper: ReturnType<typeof readStack> | null = null;
+  const mipCache: Record<string, { w: number; h: number; data: Float32Array }> = {};
+  const showErr = (m: string, c = '.idz-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const px = () => num('.idz-px'), pz = () => num('.idz-pz');
+
+  // ---- PSF ----
+  function makePsf(): Vol | null {
+    const t = inp('.idz-p').value; let p: Vol | null = null, d = ''; showErr('', '.idz-err2');
+    if (t === 'gauss') { const a = num('.idz-sxy'), b = num('.idz-sz'); if (!(a >= 0.3 && b >= 0.3)) return null; p = gaussianPsf3(a, b); d = `Gaussian, sigma ${fx(a)} voxels in x and y, ${fx(b)} slices in z`; }
+    else if (t === 'gna' || t === 'bw') {
+      const na = num('.idz-na'), wl = num('.idz-wl'), n = num('.idz-ri'), bad = checkOptics(wl, na, n); if (bad) { q('.idz-pinfo').textContent = bad; return null; }
+      if (!(px() > 0 && pz() > 0)) { q('.idz-pinfo').textContent = 'Set the pixel size and the slice step first.'; return null; }
+      if (t === 'gna') { const a = sigmaXYFromNA(wl, na), b = sigmaZFromNA(wl, na, n); p = gaussianPsf3(a / px(), b / pz()); d = `Gaussian, sigma xy = 0.21 × ${wl} / ${na} = ${fx(a)} nm = ${fx(a / px())} px, sigma z = ${fx(b)} nm = ${fx(b / pz())} slices`; }
+      else { p = bornWolfPsf(wl, na, n, px(), pz()); d = `Born-Wolf widefield PSF, ${p.w} × ${p.h} × ${p.d} voxels (first dark point on the axis ${fx(axialZero(wl, na, n))} nm from the focus)`; }
+    } else { if (!bead) { q('.idz-pinfo').textContent = 'Open a stack of one bead, with the same pixel size and slice step as your sample.'; return null; } p = measuredPsf3(bead); d = `Measured, ${p.w} × ${p.h} × ${p.d} voxel window around the brightest voxel`; }
+    const f = psfFwhm3(p); q('.idz-pinfo').textContent = `${d}. Full width at half maximum: x ${fx(f.x)}, y ${fx(f.y)}, z ${fx(f.z)} voxels` + (src ? ` (${fx(f.x * px())} nm, ${fx(f.z * pz())} nm in z).` : '.'); drawPsf(p); return p;
+  }
+  function drawPsf(p: Vol) {
+    let m = 0; for (const v of p.data) if (v > m) m = v; const cz = (p.d - 1) / 2, cy = (p.h - 1) / 2;
+    const paint = (cls: string, w: number, h: number, at: (x: number, y: number) => number) => {
+      const c = q<HTMLCanvasElement>(cls), t = document.createElement('canvas'); t.width = w; t.height = h; const d = new ImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = Math.round(255 * Math.sqrt(at(x, y) / m)), i = 4 * (y * w + x); d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+      t.getContext('2d')!.putImageData(d, 0, 0); const x = c.getContext('2d')!; x.imageSmoothingEnabled = false; x.clearRect(0, 0, 96, 96); x.drawImage(t, 0, 0, 96, 96 * Math.min(1, (h * (cls === '.idz-psfxz' ? pz() / px() : 1)) / w));
+    };
+    paint('.idz-psfxy', p.w, p.h, (x, y) => p.data[(cz * p.h + y) * p.w + x]);
+    paint('.idz-psfxz', p.w, p.d, (x, z) => p.data[(z * p.h + cy) * p.w + x]);
+  }
+  function layout() {
+    const t = inp('.idz-p').value, md = inp('.idz-md').value;
+    root.querySelectorAll<HTMLElement>('.idz-g').forEach((e) => (e.hidden = t !== 'gauss')); root.querySelectorAll<HTMLElement>('.idz-n').forEach((e) => (e.hidden = !(t === 'gna' || t === 'bw'))); q('.idz-m').hidden = t !== 'meas';
+    q('.idz-it').hidden = !(md === 'rl' || md === 'rltv'); q('.idz-tvl').hidden = md !== 'rltv'; q('.idz-kl').hidden = !(md === 'wiener' || md === 'tikhonov');
+    q('.idz-kt').textContent = md === 'wiener' ? 'Noise-to-signal K' : 'Smoothing λ';
+    const k = inp('.idz-k'); if (md === 'tikhonov' && k.dataset.m !== 't') { k.value = '0.01'; k.dataset.m = 't'; } if (md === 'wiener' && k.dataset.m === 't') { k.value = '0.005'; k.dataset.m = 'w'; }
+    q('.idz-ph').textContent = { gna: 'The Gaussian is a fit to a widefield microscope: sigma xy = 0.21 λ / NA (Zhang 2007) and sigma z = 0.376 times the distance along the axis to the first dark point, λ / (n − √(n² − NA²)), which comes from the on-axis pattern sinc²(u / 4). It is a stand-in; a measured PSF is better.', bw: 'The scalar Born-Wolf pattern: the exact lateral Airy pattern at focus and the exact on-axis defocus pattern, with the defocus scaled for the cone of light. It leaves out aberrations, a mismatch between the immersion and the sample, and the vector nature of light, so for a thick or deep sample a measured PSF is better.', gauss: 'You give sigma in voxels: along x and y in pixels, along z in slices.', meas: 'A sub-resolution bead imaged the same way as your sample (same pixel size, same slice step). The brightest voxel is the centre; the background is the median of the window\'s outer shell.' }[t] || '';
+    q('.idz-mh').textContent = { rl: 'Each iteration sharpens a little more and amplifies noise. 20 to 50 is usual. It keeps all values above zero and the total brightness.', rltv: 'Richardson-Lucy with a penalty on total variation (Dey 2006), z counted in real distance: the weight (try 0.001 to 0.01) keeps the noise down so you can use more iterations.', wiener: 'One step in the Fourier domain. K is how much noise there is compared with the signal: small K sharpens more and rings more.', tikhonov: 'One step in the Fourier domain with a penalty on the 3-D roughness (second derivative, z counted in real distance). λ larger = smoother.' }[md] || '';
+    psf = makePsf();
+  }
+  ['.idz-p', '.idz-md'].forEach((c) => q(c).addEventListener('change', layout));
+  ['.idz-sxy', '.idz-sz', '.idz-na', '.idz-wl', '.idz-ri', '.idz-px', '.idz-pz'].forEach((c) => q(c).addEventListener('input', () => { psf = makePsf(); if (src) { q('.idz-est').textContent = ''; } }));
+  inp('.idz-iter').addEventListener('input', () => { q('.idz-itv').textContent = inp('.idz-iter').value; });
+  q('.idz-bead').addEventListener('click', () => inp('.idz-bfile').click());
+  inp('.idz-bfile').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return; try { const s = readStack(await f.arrayBuffer(), 40e6); bead = pickZ(s).vol; if (bead.d < 3) throw new Error('A bead stack needs at least 3 slices.'); psf = makePsf(); } catch (er) { showErr(er instanceof Error ? er.message : 'Could not read that bead stack.', '.idz-err2'); } });
+
+  // ---- opening ----
+  const unitNm = (u?: string) => (u === 'µm' ? 1000 : u === 'nm' ? 1 : 0);
+  function setStack(v: Vol, info: string, calXY?: number, calZ?: number) {
+    stop(); root.dispatchEvent(new Event('idc3d')); src = v; out = null; for (const k of Object.keys(mipCache)) delete mipCache[k]; range = autoRange(v.data);
+    if (calXY && calXY > 0) inp('.idz-px').value = String(+calXY.toPrecision(5)); if (calZ && calZ > 0) inp('.idz-pz').value = String(+calZ.toPrecision(5));
+    q('.idz-info').textContent = info; q('.idz-main').hidden = false; q('.idz-res').hidden = true; showErr('');
+    const set = (c: string, max: number, val: number) => { const r = inp(c); r.max = String(max); r.value = String(val); };
+    set('.idz-z', v.d - 1, Math.floor(v.d / 2)); set('.idz-y', v.h - 1, Math.floor(v.h / 2)); set('.idz-x', v.w - 1, Math.floor(v.w / 2)); layout(); estimate();
+  }
+  function estimate() {
+    if (!src || !psf) { q('.idz-est').textContent = ''; return; }
+    const md = inp('.idz-md').value, one = md === 'wiener' || md === 'tikhonov', c = costOf(src.w, src.h, src.d, psf, Number(inp('.idz-iter').value), one);
+    q('.idz-est').textContent = `Working size ${c.frame.W} × ${c.frame.H} × ${c.frame.D} = ${(c.voxels / 1e6).toFixed(2)} million voxels (the stack plus a mirrored margin as wide as the PSF, rounded up to powers of two). Rough time on this kind of device: ${c.seconds < 90 ? Math.max(1, Math.round(c.seconds)) + ' seconds' : '~' + (c.seconds / 60).toFixed(1) + ' minutes'}.`;
+  }
+  ['.idz-md', '.idz-iter', '.idz-p'].forEach((c) => q(c).addEventListener('change', estimate)); inp('.idz-iter').addEventListener('input', estimate);
+  const note = (s: { cal: { zSpacing?: number; pixelSize?: number; unit?: string } }, v: Vol) => {
+    const k = unitNm(s.cal.unit), xy = k && s.cal.pixelSize ? s.cal.pixelSize * k : 0, z = k && s.cal.zSpacing ? s.cal.zSpacing * k : 0;
+    return { xy, z, text: `${v.w} × ${v.h} × ${v.d} voxels. ${xy ? `Pixel size ${fx(xy)} nm from the file.` : 'No pixel size in the file: check the box above.'} ${z ? `Slice step ${fx(z)} nm from the file.` : 'No slice step in the file: check the box above.'}` };
+  };
+  function fromHyper() {
+    if (!hyper) return; const c = Number(inp('.idz-ch').value) || 0, t = Number(inp('.idz-fr').value) || 0, p = pickZ(hyper, c, t), n = note(hyper, p.vol);
+    setStack(p.vol, n.text + (p.zSwapped ? ' The file counts its planes as time points; they are taken as slices.' : ''), n.xy, n.z);
+  }
+  async function openFile(f: File) {
+    q('.idz-info').textContent = 'Reading ...'; name = f.name.replace(/\.[^.]+$/, '');
+    const s = readStack(await f.arrayBuffer(), 80e6); if (s.planes.length < 2) throw new Error('That TIFF has one plane. For a single image use "Open an image" above; for a stack it needs several pages.');
+    hyper = s; const p = pickZ(s), fill = (sel: string, n: number, lab: string) => { const e = q<HTMLSelectElement>(sel); e.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}">${lab} ${i + 1}</option>`).join(''); };
+    fill('.idz-ch', p.channels, 'Channel'); fill('.idz-fr', p.frames, 'Time point'); q('.idz-chl').hidden = p.channels < 2; q('.idz-frl').hidden = p.frames < 2;
+    const n = note(s, p.vol); setStack(p.vol, n.text + (p.channels > 1 || p.frames > 1 ? ` The file has ${p.channels} channel(s) and ${p.frames} time point(s): pick one below.` : '') + (p.zSwapped ? ' The file counts its planes as time points; they are taken as slices.' : ''), n.xy, n.z);
+  }
+  q('.idz-open').addEventListener('click', () => inp('.idz-file').click());
+  inp('.idz-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return; try { await openFile(f); } catch (er) { showErr(er instanceof Error ? er.message : 'Could not read that file.'); q('.idz-info').textContent = ''; } });
+  ['.idz-ch', '.idz-fr'].forEach((c) => q(c).addEventListener('change', fromHyper));
+  q('.idz-many').addEventListener('click', () => inp('.idz-files').click());
+  inp('.idz-files').addEventListener('change', async (e) => {
+    const fl = Array.from((e.target as HTMLInputElement).files ?? []).sort(byName); (e.target as HTMLInputElement).value = ''; if (!fl.length) return;
+    try {
+      if (fl.length === 1) { await openFile(fl[0]); return; }
+      if (fl.length > 400) throw new Error('That is more than 400 images: take fewer slices.');
+      q('.idz-info').textContent = `Reading ${fl.length} images ...`; const planes = [];
+      for (const f of fl) { const g = await loadGrey(f); planes.push({ w: g.w, h: g.h, data: g.data }); if (planes.length > 1 && (planes[0].w !== g.w || planes[0].h !== g.h)) break; }
+      hyper = null; q('.idz-chl').hidden = true; q('.idz-frl').hidden = true; name = fl[0].name.replace(/\.[^.]+$/, '') + '-stack';
+      const v = stackFrom(planes); setStack(v, `${fl.length} images joined in name order (${fl[0].name} first, ${fl[fl.length - 1].name} last): ${v.w} × ${v.h} × ${v.d} voxels. Check the pixel size and slice step above.`);
+    } catch (er) { showErr(er instanceof Error ? er.message : 'Could not read those files.'); q('.idz-info').textContent = ''; }
+  });
+  q('.idz-ex').addEventListener('click', example);
+  function example() {
+    const e = exampleBeads3(); name = 'example-3d'; hyper = null; q('.idz-chl').hidden = true; q('.idz-frl').hidden = true;
+    inp('.idz-p').value = 'gauss'; inp('.idz-sxy').value = String(e.sxy); inp('.idz-sz').value = String(e.sz); inp('.idz-md').value = 'rl'; inp('.idz-iter').value = '30'; q('.idz-itv').textContent = '30';
+    setStack(e.data, `Example: ${e.w} × ${e.h} × ${e.d} voxels (pixel ${e.pixelNm} nm, slice step ${e.zNm} nm), seven beads (a pair 4 slices apart in z, a pair 6 pixels apart in x) and a thin tilted fibre, blurred with a Gaussian (sigma ${e.sxy} px in xy, ${e.sz} slices in z) and noisy.`, e.pixelNm, e.zNm);
+    run();
+  }
+
+  // ---- running ----
+  function stop() { if (worker) { worker.terminate(); worker = null; } q('.idz-stop').hidden = true; q('.idz-run').hidden = false; }
+  function run() {
+    if (!src) return; psf = makePsf(); if (!psf) { showErr('Set the PSF first.', '.idz-err2'); return; } showErr('', '.idz-err2'); q('.idz-warn').hidden = true;
+    const mode = inp('.idz-md').value, iters = Number(inp('.idz-iter').value), K = num('.idz-k'), one = mode === 'wiener' || mode === 'tikhonov';
+    if (one && !(K >= 0)) { showErr('K must be 0 or more.', '.idz-err2'); return; }
+    if (mode === 'rltv' && !(num('.idz-tv') >= 0)) { showErr('The TV weight must be 0 or more.', '.idz-err2'); return; }
+    if (!(px() > 0 && pz() > 0)) { showErr('Set the pixel size and the slice step (both above 0).', '.idz-err2'); return; }
+    const c = costOf(src.w, src.h, src.d, psf, iters, one); estimate();
+    if (c.tooBig) { showErr(`This stack is too large to deconvolve here: ${src.w} × ${src.h} × ${src.d} voxels plus the room the PSF needs is ${c.frame.W} × ${c.frame.H} × ${c.frame.D} = ${(c.voxels / 1e6).toFixed(1)} million voxels, and this page takes up to ${(MAX_PADDED / 1e6).toFixed(1)} million. Crop the stack (fewer pixels across or fewer slices), or use a smaller PSF window. Nothing was started.`, '.idz-err2'); return; }
+    const key = `${src.w}x${src.h}x${src.d}|${mode}|${iters}|${inp('.idz-p').value}`;
+    if (c.seconds > 60 && confirmed !== key) { confirmed = key; const w = q('.idz-warn'); w.hidden = false; w.textContent = `This will be slow: about ${c.seconds < 600 ? (c.seconds / 60).toFixed(1) + ' minutes' : Math.round(c.seconds / 60) + ' minutes'} and ${(c.voxels * 8 * 6 / 1e6).toFixed(0)} MB of memory. Press Deconvolve again to start anyway, or crop the stack or use fewer iterations first. You can press Stop at any time and keep the last iteration.`; return; }
+    stop(); out = null; for (const k of Object.keys(mipCache)) if (k.startsWith('o')) delete mipCache[k]; q('.idz-res').hidden = false; draw();
+    worker = new Worker(new URL('./worker3d.ts', import.meta.url), { type: 'module' }); const w = worker, t0 = performance.now(); let first = 0;
+    q('.idz-stop').hidden = false; q('.idz-run').hidden = true;
+    w.onmessage = (e: MessageEvent) => {
+      const m = e.data; if (w !== worker) return;
+      if (m.error) { showErr(m.error, '.idz-err2'); stop(); return; }
+      if (m.progress) { if (!first) q('.idz-prog').textContent = m.progress; else q('.idz-prog').textContent = m.progress + eta(); return; }
+      if (m.done) { q('.idz-prog').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; stop(); return; }
+      if (!first) first = performance.now(); out = { w: m.w, h: m.h, d: m.d, data: m.data }; for (const k of Object.keys(mipCache)) if (k.startsWith('o')) delete mipCache[k];
+      q('.idz-prog').textContent = !one ? `Iteration ${m.k} of ${iters}${eta(m.k)}` : 'Working ...'; draw();
+      function eta(k = 0) { const kk = k || 1, per = (performance.now() - t0) / kk, left = ((iters - kk) * per) / 1000; return !one && k && k < iters ? `, about ${left < 90 ? Math.round(left) + ' s' : (left / 60).toFixed(1) + ' min'} left` : ''; }
+    };
+    w.onerror = () => { showErr('The calculation failed in this browser (probably out of memory). Crop the stack or use a smaller PSF and try again.', '.idz-err2'); stop(); };
+    const job = { mode, w: src.w, h: src.h, d: src.d, data: Float32Array.from(src.data), psf, iterations: iters, tv: num('.idz-tv'), k: K, zScale: zScaleOf(px(), pz()) };
+    w.postMessage(job); q('.idz-prog').textContent = 'Starting ...';
+  }
+  q('.idz-run').addEventListener('click', run);
+  q('.idz-stop').addEventListener('click', () => { stop(); q('.idz-prog').textContent = out ? 'Stopped: showing the last iteration.' : 'Stopped.'; });
+
+  // ---- viewer ----
+  const showRange = (): [number, number] => { let hi = range[1]; if (out) { const r = autoRange(out.data); hi = Math.max(hi, r[1]); } return [range[0], hi]; };
+  const plane = (v: Vol, which: string, axis: 'x' | 'y' | 'z', i: number, useMip: boolean) => { if (!useMip) return slice3(v, axis, i); const k = which + axis; return (mipCache[k] ??= mip(v, axis)); };
+  function drawView(axis: 'x' | 'y' | 'z', target: HTMLCanvasElement, withLine = true, r = showRange()) {
+    if (!src) return; const useMip = inp('.idz-mip').checked, idx = Number(inp(axis === 'z' ? '.idz-z' : axis === 'y' ? '.idz-y' : '.idz-x').value);
+    const a = plane(src, 's', axis, idx, useMip), b = out ? plane(out, 'o', axis, idx, useMip) : null; target.width = a.w; target.height = a.h;
+    target.style.aspectRatio = axis === 'z' ? `${a.w} / ${a.h}` : `${a.w} / ${a.h * (pz() / px())}`;
+    const ctx = target.getContext('2d')!, d = new ImageData(a.w, a.h), sc = r[1] > r[0] ? 255 / (r[1] - r[0]) : 0, cut = b ? Math.round((Number(inp('.idz-div').value) / 100) * a.w) : a.w;
+    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) { const s = x < cut ? a : b!, v = Math.max(0, Math.min(255, (s.data[y * a.w + x] - r[0]) * sc)), i = 4 * (y * a.w + x); d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    ctx.putImageData(d, 0, 0);
+    if (withLine) {
+      ctx.lineWidth = Math.max(1, a.w / 300);
+      if (b) { ctx.strokeStyle = '#ffd400'; ctx.beginPath(); ctx.moveTo(cut + 0.5, 0); ctx.lineTo(cut + 0.5, a.h); ctx.stroke(); }
+      if (!useMip) { ctx.strokeStyle = 'rgba(0,200,255,0.75)'; ctx.beginPath();
+        if (axis === 'z') { const x = Number(inp('.idz-x').value) + 0.5, y = Number(inp('.idz-y').value) + 0.5; ctx.moveTo(x, 0); ctx.lineTo(x, a.h); ctx.moveTo(0, y); ctx.lineTo(a.w, y); }
+        else { const z = Number(inp('.idz-z').value) + 0.5; ctx.moveTo(0, z); ctx.lineTo(a.w, z); }
+        ctx.stroke(); }
+    }
+  }
+  function draw() {
+    if (!src) return; const set = (c: string, t: string, n: number) => { q(c).textContent = `${Number(inp(t).value) + 1} of ${n}`; };
+    set('.idz-zv', '.idz-z', src.d); set('.idz-yv', '.idz-y', src.h); set('.idz-xv', '.idz-x', src.w);
+    const r = showRange(); drawView('z', cvs.z, true, r); drawView('y', cvs.y, true, r); drawView('x', cvs.x, true, r);
+  }
+  ['.idz-z', '.idz-y', '.idz-x', '.idz-div', '.idz-mip'].forEach((c) => q(c).addEventListener('input', draw)); inp('.idz-mip').addEventListener('change', draw);
+  const drag = (e: PointerEvent) => { const b = cvs.z.getBoundingClientRect(); inp('.idz-div').value = String(Math.max(0, Math.min(100, ((e.clientX - b.left) / b.width) * 100))); draw(); };
+  cvs.z.addEventListener('pointerdown', (e) => { cvs.z.setPointerCapture(e.pointerId); drag(e); }); cvs.z.addEventListener('pointermove', (e) => { if (e.buttons) drag(e); });
+
+  // ---- downloads ----
+  const file = (s: string) => `${fileSafe(name)}-${s}`;
+  q('.idz-t32').addEventListener('click', () => { if (!out) return; save(writeStackTiff(out, 32, px() / 1000, pz() / 1000), file('deconvolved-3d-32bit.tif'), 'image/tiff'); });
+  q('.idz-t16').addEventListener('click', () => {
+    if (!out) return; let lo = Infinity, hi = -Infinity; for (const v of out.data) { if (v < lo) lo = v; if (v > hi) hi = v; } lo = Math.min(lo, 0); const k = hi > lo ? 65535 / (hi - lo) : 1;
+    save(writeStackTiff({ ...out, data: out.data.map((v) => Math.round((v - lo) * k)) }, 16, px() / 1000, pz() / 1000), file('deconvolved-3d-16bit.tif'), 'image/tiff');
+  });
+  q('.idz-png').addEventListener('click', async () => { if (!src) return; const c = document.createElement('canvas'); drawView('z', c, false); save(await pngBlob(c), file(inp('.idz-mip').checked ? 'mip.png' : `slice-${Number(inp('.idz-z').value) + 1}.png`), 'image/png'); });
 </script>
