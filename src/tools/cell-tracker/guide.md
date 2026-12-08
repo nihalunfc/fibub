@@ -17,6 +17,7 @@ sources:
   - "Linking by linear assignment (the Hungarian algorithm), with track ends, starts and gap closing as extra choices: Jaqaman K et al. 2008, Robust single-particle tracking in live-cell time-lapse sequences, Nature Methods 5:695-702. The assignment solver was checked against scipy.optimize.linear_sum_assignment."
   - "Spot detection by the Laplacian of Gaussian (scale-normalised, sigma = radius / sqrt 2) or the difference of Gaussians, as used in TrackMate (Tinevez JY et al. 2017, Methods 115:80-90); the blur and sub-pixel peak position were checked against scipy.ndimage."
   - "Mean squared displacement and the anomalous exponent: MSD(tau) = 4 D tau^alpha in two dimensions (Saxton MJ, Jacobson K 1997, Annual Review of Biophysics and Biomolecular Structure 26:373). Fits checked against numpy.polyfit. Drawings are fibub's own."
+  - "3-D detection and linking, intensity per channel and division and merge events follow TrackMate (Tinevez JY et al. 2017, Methods 115:80-90) and Jaqaman et al. 2008, where splitting and merging are extra assignment choices; here they use distance only. In 3-D, MSD = 6 D tau. The 3-D blur, LoG, ball and shell intensities, MSD and matching were checked against numpy and scipy (tests/research2/cell-tracker3d.mjs), the division against a generator with a known mother and daughters."
 flow:
   - { icon: image, label: "Open" }
   - { icon: sliders, label: "Detect" }
@@ -44,6 +45,8 @@ Privacy: your images and video are read in this page only. Nothing is uploaded a
 4. Type the pixel size and the time between frames so speeds and diffusion come out in real units. A TIFF saved by ImageJ fills them in for you.
 5. Drag the frame slider or press Play to check the tracks, then download the tracks, spots or MSD as CSV, or the pictures as PNG.
 
+For a z-stack movie, several colours or a dividing cell, see "3-D, several channels and division" below; none of it changes the 2-D steps above.
+
 ## What each setting does
 
 - **How to find spots**: LoG (Laplacian of Gaussian) is the best all-round choice for round spots. DoG (difference of Gaussians) is a faster approximation. "Threshold + connected pieces" keeps every group of bright pixels above a grey level (leave it empty for Otsu's automatic level) and uses their brightness-weighted centre.
@@ -54,6 +57,16 @@ Privacy: your images and video are read in this page only. Nothing is uploaded a
 - **Close gaps**: if a spot vanishes for 1 or 2 frames and appears again nearby, the two pieces are joined into one track.
 - **Shortest track**: shorter tracks are dropped.
 - **Remove common drift**: subtracts the average step of all tracks in every frame, so the stage or the whole sample drifting does not count as motion.
+
+## 3-D, several channels and division
+
+Open a multi-page TIFF (or several pictures) and three boxes appear under the open buttons: how many **channels** the file has, how many **z-slices per time point**, and the **order of the planes** (channel, then slice, then time is what ImageJ writes; the other choice is slice, then channel, then time). With 1 channel and 1 slice, which is the default, every plane is one frame of a 2-D movie exactly as before. A TIFF saved by ImageJ as a hyperstack with several time points fills the boxes in for you, and the z step too. "Use the 3-D example" shows a two-channel z-stack movie made in your browser.
+
+- **3-D tracking.** With more than one slice, spots are found in the whole stack of each time point with a 3-D Laplacian of Gaussian (or DoG, or a threshold with 3-D connected pieces). The spot diameter is the size in real space: the blur along z is the diameter in pixels times the pixel size, divided by the distance between slices, so a round cell gives one peak even when the slices are farther apart than the pixels. Spots are linked in 3-D with the same best-overall matching and gap closing; "largest move" is a distance in pixels in which z is stretched by the slice distance over the pixel size. Speed, net distance and straightness use all three directions, MSD = 6 D τ, and drift removal subtracts the average step in x, y and z.
+- **Looking at it.** The picture shows the maximum projection of all slices, or one slice you choose, with tracks and spots coloured by depth (colour bar under the picture) or by track. A second plot shows the depth of every track against time.
+- **Channels.** "Find spots in channel" picks the channel used for finding spots. The other channels are measured at every spot of every track: the mean inside a ball the size of a spot, less (if ticked) the median of a shell from 1.5 to 2.5 radii around it. The "Intensity along the tracks" section plots each channel against time and the ratio of any two channels for one track or for all, and the intensity CSV has one row per spot with all channels and the ratio.
+- **Two channels moving together.** "Also track channel" finds and links spots in a second channel on its own. For each track in the first channel the table lists the track in the second that stays closest, the share of the frames they have in common in which they are within the distance you set, and the text above the table gives how many agree in at least 80 % of the frames and how well their step directions match (cosine of the angle: 1 = same way, 0 = unrelated). It says "moving together", not "bound together": two things can travel side by side without touching.
+- **Division and merging.** Tick "Allow cells to divide and merge". If a new track starts within the distance you set of a spot in the middle of another track, and that other track goes on in the same frame, the mother is cut at that spot and the track list shows the mother with two children, in the Parent and Children columns, the events list and the CSV. The mirror case (a track that ends next to the middle of another) is a merge of two parents into one child. Each mother spot takes at most one extra child, the best overall match is used, and both pieces must be at least as long as "shortest track". This is a simple rule on distance only: cells that crowd together can be joined to the wrong mother, so look at the events list. It does not use size or brightness to decide.
 
 ## How the numbers are worked out
 
@@ -71,7 +84,7 @@ The example is made in your browser: 14 Gaussian spots on a noisy background mov
 
 ## What it does not do
 
-TrackMate also tracks splitting and merging objects (cell division), reads multi-channel and 3-D (z-stack) data, has many more detectors, and measures shape and intensity along each track. This tool is 2-D, one grey channel, and links with straight-line distances only. Colour pictures are turned to grey; for TIFF stacks with several channels, only the first channel in each plane is used.
+TrackMate has many more detectors and measures shape as well as intensity along each track. This tool finds round blobs only (no shape or size tracking), links with straight-line distances, and decides divisions by distance alone. Colour pictures are turned to grey, and a video is one grey channel. Files other than TIFF, PNG, JPEG, WebP and browser-readable video (for example ND2, CZI, LIF, OME-TIFF with its own plane table) are not read: save them as a TIFF hyperstack first. The planes are taken in the order you pick, so check the numbers of channels and slices against your acquisition; ImageJ's header is trusted only when it gives more than one time point. In 3-D the same pixel size and slice distance unit are assumed, and the MSD assumes motion in three dimensions even when a cell is confined to a thin layer. Tracking is limited to 40 million voxels per time point and 150 million in all.
 
 ## FAQs
 
@@ -82,5 +95,9 @@ TrackMate also tracks splitting and merging objects (cell division), reads multi
 **What is a good threshold?** Look at the circles on the first frame. If noise gets circles, raise it; if a real spot has none, lower it.
 
 **Can I use the speed in physical units?** Yes, once the pixel size and frame interval are right. They come from your microscope settings, not from the pictures.
+
+**Why does a 3-D track seem too far to link?** The largest move is in pixels with z stretched by the distance between slices over the pixel size. If slices are 2 µm apart and pixels 0.5 µm, one slice counts as 4 pixels.
+
+**My cells divide but the daughters are not linked to the mother.** Tick "Allow cells to divide and merge" and set the distance to a little more than the daughters sit from the mother in the frame after division. Daughters shorter than "shortest track" are dropped.
 
 **Is anything sent anywhere?** No. See the privacy line above: the work happens on this page and works offline once it has loaded.
