@@ -3165,3 +3165,75 @@ return {
   ],
 };
 })();
+
+// ---- aa-line-calling ----
+export const aa_line_calling = (() => {
+// LSAT RC passage (social science, author attitude): electronic line-calling in tennis and what it replaces. Original, written for fibub.
+const it = rc('p3406');
+return {
+  group: 'p3406',
+  passage: { title: 'Passage: the machine that says “out”', passage: `<p>When electronic line-calling arrived at professional tennis tournaments, players and spectators welcomed it as a cure for a familiar grievance. For decades, a ball landing within a hair of the line had been called in or out by a human judge whose view could be blocked, whose eyes could tire, and whose decision, once made, was final unless a player used one of a few appeals. Cameras now track the ball and decide, to within a few millimetres, where it landed. The data are clear that the machine is more often right than the people it replaced, and few who have watched a close match spoiled by a bad call will regret the old arrangement.</p>
+<p>Yet something is missing, and it is worth naming before it is forgotten. A line judge’s call was an event in the match. It had a voice, a hand signal, and sometimes a pause that showed the judge making up his mind; players argued with it, crowds jeered it, and the occasional wrong call became part of a match’s story. The recorded voice that now says “out” belongs to no one, and the arguments that used to follow a disputed call have no one to be addressed to. It would be foolish to claim that sport was better when a champion could lose a title to a misjudged ball. But it would be equally foolish to suppose that exactness is all that spectators ever wanted from an official.</p>
+<p>Organisers who adopt such systems often speak as if they were solving a technical problem. They are in fact changing what a match is. The human judge made tennis a contest between two players under the eye of fallible witnesses, and the tradition of that contest included the players’ duty to accept bad luck with grace. A system that removes error also removes much of the occasion for that grace. This is a price, and the sport may judge it worth paying. What it should not do is pretend that no price is being paid.</p>
+<p>The more sensible course is neither to restore the old judges nor to celebrate the new machines without reservation. Tournaments could keep a human official on court to announce calls, to explain them and to give spectators someone to address, while leaving the decision to the cameras. Such an arrangement would cost little, and it would keep alive part of what the old system gave a match besides its mistakes. Players, for their part, have little to lose from such a change.</p>` },
+  items: [
+    it('lsat-rca-32001', 2, 'attitude', 'The author’s attitude toward electronic line-calling is best described as',
+      ['approval of its accuracy combined with concern about what it has replaced', 'unqualified enthusiasm', 'hostility to all changes in sport', 'indifference to the way matches are played', 'confidence that it will be abandoned'],
+      '<p>The author accepts that the machine is “more often right” and that few will regret the old arrangement, but then says “something is missing”. {A}. The author does not call for abandoning it ({E}).</p>'),
+    it('lsat-rca-32002', 2, 'detail', 'According to the passage, a human line judge’s decision, once made, was',
+      ['final unless a player used one of a few appeals', 'always correct', 'never argued with', 'reviewed by the crowd', 'made by a camera'],
+      '<p>The first paragraph says so. {A}. The second paragraph says that players argued with calls ({C}).</p>'),
+    it('lsat-rca-32003', 3, 'function', 'The author’s reference to “a pause that showed the judge making up his mind” serves primarily to',
+      ['illustrate how a human call was an event in the match that drew a response', 'show that judges were slower than cameras', 'argue that judges should be allowed more time', 'suggest that spectators dislike pauses', 'support the claim that judges were often wrong'],
+      '<p>The detail is part of the author’s description of what a call used to include: a voice, a signal, a pause. {A}. The author does not criticise the pause ({B}).</p>'),
+    it('lsat-rca-32004', 3, 'inference', 'The passage most strongly suggests that the author believes that the tradition of tennis included',
+      ['an expectation that players would accept bad luck with grace', 'a ban on appeals against a call', 'a prohibition on cameras', 'a rule that matches must be decided by judges alone', 'an obligation on spectators to remain silent'],
+      '<p>The third paragraph says so. {A}. The passage says only that “a few appeals” were allowed (the passage says that players could use a few appeals, so {B} is wrong).</p>'),
+    it('lsat-rca-32005', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Electronic line-calling improves accuracy but has a cost that sport should acknowledge, and a human official on court could recover part of what has been lost.', 'Electronic line-calling should be replaced by human judges.', 'Players should be required to accept every call without protest.', 'Tennis was fairer when champions could lose through misjudged calls.', 'Cameras cannot track a tennis ball accurately.'],
+      '<p>The passage grants the gain, names the price and proposes a modest remedy. {A}. The author calls it “foolish” to claim that sport was better before ({D}) and denies that the old judges should return ({B}).</p>'),
+    it('lsat-rca-32006', 4, 'attitude', 'The author’s attitude toward organisers who “speak as if they were solving a technical problem” is best described as',
+      ['critical because they overlook that they are altering the nature of the contest', 'contemptuous of their intelligence', 'in full agreement with their view', 'uninterested in what they say', 'amused by their errors'],
+      '<p>The author’s next sentence says “They are in fact changing what a match is” and later that the sport “should not … pretend that no price is being paid”. That is criticism of what they overlook, not contempt. {A}.</p>'),
+    it('lsat-rca-32007', 5, 'application', 'Which one of the following would the author be most likely to regard as most similar to the arrangement proposed in the last paragraph?',
+      ['A railway that lets a computer control its trains but keeps a driver in the cab to speak to passengers and explain delays', 'A theatre that replaces its actors with recordings', 'A bank that closes all its branches and offers only an app', 'A school that returns to hand-copying every textbook', 'A factory that stops using machines and hires more workers'],
+      '<p>The proposal leaves the decision to the machine while keeping a person to announce and explain it. {A} does the same. The other options either remove the person ({B}, {C}) or reject the machine ({D}, {E}).</p>')
+  ],
+};
+})();
+
+// ---- aa-identification-parades ----
+export const aa_identification_parades = (() => {
+// LSAT RC passage (law, author attitude): running witness identification procedures double-blind. Original, written for fibub.
+const it = rc('p3407');
+return {
+  group: 'p3407',
+  passage: { title: 'Passage: the witness, the lineup and the officer who knows', passage: `<p>A witness to a crime is asked to look at a group of people, one of whom is a suspect, and say whether she sees the person she saw. The procedure, called an identification parade or lineup, seems straightforward, yet research over several decades has shown that it is easy to run badly. If the officer conducting it knows which person is the suspect, he may, without meaning to, lean toward that person, hesitate when the witness looks elsewhere, or say “good” at the right moment. A witness who is unsure is quick to read such signs, and a memory that was hazy at the start can harden into certainty. When she is later asked in court how sure she is, her confidence will be high, and a jury will take high confidence as a sign of accuracy.</p>
+<p>The remedy most often urged is that the lineup be run double-blind, by an officer who does not know which person is the suspect. The proposal has met resistance from police forces, some of which say that it is unnecessary because their officers are honest, and others that it is impractical for small departments. The first objection misses the point. The reform does not accuse officers of dishonesty; it recognises that no one can reliably prevent his own expectations from reaching a witness. The second has more force, but not much. A lineup can be run by any officer not involved in the case, and software can now present photographs to a witness without anyone present knowing who has been selected.</p>
+<p>Reform of this sort will not solve everything. A witness who has simply forgotten a face will still be unreliable, and a lineup in which the suspect looks very different from the others is unfair however it is run. Nor does a double-blind procedure guarantee that a witness who picks a person has picked the right one. What it does is remove one source of error that can be removed cheaply, and it produces a record of what the witness said before anyone could influence her confidence. That record has a value of its own. Courts that have required it have found that they can give far more weight to a confident identification, because they know where the confidence came from.</p>
+<p>It is sometimes said that the matter is better left to the discretion of the police. But evidence that decides whether a person is imprisoned should not depend on the habits of whoever happened to run the procedure. A fair test for a suspect is a fair test for a witness, and both are served by a system in which no one can be accused of steering.</p>` },
+  items: [
+    it('lsat-rca-32008', 2, 'attitude', 'The author’s attitude toward the double-blind lineup is best described as',
+      ['supportive, while acknowledging that it does not solve every problem of identification', 'hostile, since it accuses officers of dishonesty', 'doubtful that it could ever be put into practice', 'convinced that it makes every identification reliable', 'indifferent to whether it is adopted'],
+      '<p>The author urges it and answers its critics, but says “Reform of this sort will not solve everything” and “Nor does … guarantee” a right pick. {A}. The author says it does not accuse officers of dishonesty ({B}).</p>'),
+    it('lsat-rca-32009', 2, 'detail', 'According to the passage, an officer who knows which person is the suspect may',
+      ['lean toward that person or react when the witness looks elsewhere, without meaning to', 'deliberately alter the witness’s memory', 'refuse to run the lineup', 'always choose the suspect himself', 'prevent the witness from speaking'],
+      '<p>The first paragraph says so. {A}. The passage stresses that the influence occurs “without meaning to”, not deliberately ({B}).</p>'),
+    it('lsat-rca-32010', 3, 'function', 'The author’s mention of software that presents photographs to a witness serves primarily to',
+      ['answer the objection that the double-blind procedure is impractical for small departments', 'show that officers are dishonest', 'argue that witnesses are unreliable', 'suggest that lineups should be abolished', 'prove that confidence always indicates accuracy'],
+      '<p>The software is offered in the reply to the second objection, about impracticality. {A}.</p>'),
+    it('lsat-rca-32011', 3, 'inference', 'The passage most strongly suggests that a witness whose confidence has been increased by an officer’s signals',
+      ['may appear more reliable to a jury than her memory warrants', 'has deliberately lied', 'will always pick the suspect', 'cannot be questioned in court', 'will remember the face better than before'],
+      '<p>The first paragraph says a hazy memory “can harden into certainty” and that “a jury will take high confidence as a sign of accuracy”. {A}. The passage does not say that the witness is lying ({B}).</p>'),
+    it('lsat-rca-32012', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Running lineups double-blind is a cheap and fair remedy for one source of error in identification evidence, although it will not cure every problem.', 'Eyewitness evidence should never be used in court.', 'Police officers cannot be trusted to run lineups.', 'Software should replace judges in criminal cases.', 'A lineup is reliable provided the witness is confident.'],
+      '<p>The passage describes a problem, urges the remedy, answers objections and limits its claims. {A}. {C} contradicts the author’s remark that the reform “does not accuse officers of dishonesty”.</p>'),
+    it('lsat-rca-32013', 4, 'attitude', 'The author’s attitude toward the objection that double-blind lineups are unnecessary because police officers are honest is best described as',
+      ['unpersuaded because the problem lies in unintended influence, not in dishonesty', 'convinced that the officers are dishonest', 'respectful of its force and unable to answer it', 'uncertain whether it has been correctly stated', 'amused that it was made'],
+      '<p>The author says the objection “misses the point” because “no one can reliably prevent his own expectations from reaching a witness”. {A}. The author treats the second objection, not this one, as having “more force” ({C}).</p>'),
+    it('lsat-rca-32014', 5, 'application', 'Which one of the following situations would the author be most likely to regard as a situation that a double-blind lineup would NOT remedy?',
+      ['A witness who saw the offender for only an instant picks the wrong person because she has forgotten the face', 'An officer nods when the witness looks at the suspect’s photograph', 'An officer says “good” when the witness points to the suspect', 'An officer who knows the suspect’s identity stands where the witness can see his face', 'An officer hesitates when the witness looks at a person who is not the suspect'],
+      '<p>The third paragraph says that a witness who “has simply forgotten a face will still be unreliable” however the lineup is run. {A}. The other options each describe cues from an officer who knows the suspect, which a blind officer cannot give.</p>')
+  ],
+};
+})();

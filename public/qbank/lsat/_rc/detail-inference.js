@@ -3725,7 +3725,7 @@ return {
       ['inherent in the activity, because removing it would change the activity', 'created by the defendant’s carelessness', 'known to the plaintiff', 'unlikely to cause harm', 'listed in a contract'],
       '<p>The third paragraph says this. {A}. Risks created by the defendant’s carelessness are treated as fault to be weighed ({B}).</p>'),
     it('lsat-rcd-31003', 3, 'inference', 'The passage most strongly suggests that a club which nets the entire stadium',
-      ['would be doing more than the law requires it to do', 'would lose all of its protection against lawsuits', 'would be liable for every injury', 'would have changed the nature of baseball into a different activity in law', 'would be forbidden from doing so'],
+      ['would be doing more than the law requires it to do', 'would lose all of its protection against lawsuits', 'would be liable for every injury', 'would have ended its liability for a defective railing', 'would be forbidden from doing so'],
       '<p>The third paragraph says that “A club need not net the whole of the stadium; it need only protect some seats.” {A}. The passage does not say that doing more is forbidden ({E}).</p>'),
     it('lsat-rcd-31004', 3, 'inference', 'The passage most strongly suggests that the adoption by many jurisdictions of rules dividing blame according to fault',
       ['reduced the need for assumption of risk as a complete bar to recovery', 'made the doctrine apply more widely than before', 'abolished liability for all injuries at sports events', 'forced courts to ignore the plaintiff’s knowledge of danger', 'made clubs liable for all foul balls'],
@@ -3775,6 +3775,114 @@ return {
     it('lsat-rcd-31014', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
       ['The way the globe skimmer migrates depends on the match between its quick development and the timing of seasonal rains and winds.', 'The globe skimmer crosses the ocean entirely under its own power.', 'The globe skimmer chooses its route by memory.', 'The globe skimmer has been shown to fly in a single generation from India to Africa.', 'The globe skimmer breeds only in the ocean.'],
       '<p>The second paragraph links fast development, temporary pools, high winds and the rains. {A}. The passage says the insects glide on winds ({B}) and that whether one generation makes the entire crossing is “not yet settled” ({D}).</p>')
+  ],
+};
+})();
+
+// ---- di-cheese-rinds ----
+export const di_cheese_rinds = (() => {
+// LSAT RC passage (natural science, detail and inference): the microbes on a cheese rind. Original, written for fibub.
+const it = rc('p3408');
+return {
+  group: 'p3408',
+  passage: { title: 'Passage: the small ecosystem on a cheese rind', passage: `<p>The crust of a ripened cheese is a small ecosystem. A cheese that has aged for a few months carries on its surface a layer of yeasts, moulds and bacteria, some of which were added by the cheesemaker and many of which were not. They arrive from the milk, from the wooden shelves on which the wheels rest, and from the air of the cave or cellar. Within days they sort themselves out. Yeasts, which tolerate acid and salt, establish themselves first; as they feed on the milk sugar and acid in the young cheese, they make the surface less sour. This opens the way for bacteria and moulds that cannot grow in acid, and the community changes from week to week.</p>
+<p>Researchers who sampled rinds from several hundred cheeses on three continents found that the communities fall into a few recurring types, distinguished by whether bacteria, yeasts or moulds dominate. A cheese’s type depended less on the country where it was made than on how it was handled: cheeses washed with brine during ageing carried different organisms from cheeses left dry, and cheeses turned often differed from those left still. The same recipe produced rinds that differed from one cellar to another, and a cheese moved to a new cellar slowly acquired the organisms of its new home. Cheeses of the same type turned up as far apart as Europe and North America, which surprised the researchers.</p>
+<p>These organisms do more than live on the surface. Many produce enzymes that move into the cheese and break down its proteins and fats, creating the flavours that are called nutty, earthy or sharp. Some give the rind its colour, and some release compounds that discourage invaders such as the moulds that spoil food. In experiments, a rind from which a single species had been removed was more open to spoilage than an intact one, which suggests that the community protects itself by its variety.</p>
+<p>For makers, the discovery is both comforting and awkward. It suggests that the character of a traditional cheese may be tied to a cellar as much as to a recipe, and that a cellar scrubbed too clean might lose it. It also implies that attempts to reproduce a famous cheese elsewhere may fail because the rind community, which cannot be shipped in a crate, is missing. Several makers have begun to keep a sample from each cellar, in the hope that the organisms that make the cheese will not be lost if the cellar is renovated.</p>` },
+  items: [
+    it('lsat-rcd-32001', 2, 'detail', 'According to the passage, the first organisms to establish themselves on the surface of a young cheese are',
+      ['yeasts, which tolerate acid and salt', 'moulds, which cannot grow in acid', 'bacteria that produce enzymes', 'organisms that the cheesemaker has added', 'organisms that came with the wooden shelves only'],
+      '<p>The first paragraph says so. {A}. Moulds and bacteria that cannot grow in acid follow ({B}).</p>'),
+    it('lsat-rcd-32002', 2, 'detail', 'According to the passage, the type of rind community on a cheese depended less on',
+      ['the country where it was made than on how it was handled', 'the way it was handled than on the country where it was made', 'the colour of the rind than on its flavour', 'the number of months it aged than on the milk', 'the size of the wheel than on its shelf'],
+      '<p>The second paragraph says so. {A}. {B} reverses it.</p>'),
+    it('lsat-rcd-32003', 3, 'inference', 'The passage most strongly suggests that a maker who scrubs a cellar very thoroughly before moving cheeses into it',
+      ['might lose organisms that contribute to the character of the cheese', 'will certainly produce a cheese of better flavour', 'will prevent all spoilage', 'will change the milk used in the recipe', 'will make the cheese age faster'],
+      '<p>The last paragraph says that “a cellar scrubbed too clean might lose it”, meaning the character of the cheese. {A}. The passage does not say that cleaning prevents all spoilage, and indeed says that the community itself discourages spoilage ({C}).</p>'),
+    it('lsat-rcd-32004', 3, 'function', 'The author mentions that cheeses were “washed with brine” primarily in order to',
+      ['give an example of handling that was linked to a different type of rind community', 'show that salt kills yeasts', 'argue that brine improves flavour', 'explain how the researchers collected samples', 'suggest that dry cheeses are spoiled'],
+      '<p>The detail is one of two examples of handling that affected the community: brine-washed against dry, turned against still. {A}.</p>'),
+    it('lsat-rcd-32005', 4, 'inference', 'The passage suggests that bacteria that cannot grow in acid are able to establish themselves on a rind only after',
+      ['yeasts have made the surface less sour', 'the cheese has been moved to a new cellar', 'a single species has been removed', 'the cheesemaker has added the organisms', 'the rind has changed colour'],
+      '<p>The first paragraph says that yeasts make the surface less sour, which “opens the way” for such bacteria. {A}.</p>'),
+    it('lsat-rcd-32006', 4, 'inference', 'Which one of the following, if true, would most weaken the author’s suggestion that a rind community protects itself by its variety?',
+      ['Rinds from which a single species had been removed were no more open to spoilage than intact rinds.', 'Rinds from different cellars differ in colour.', 'Some organisms on the rind produce enzymes.', 'Cheeses washed with brine carry different organisms from cheeses left dry.', 'Makers have begun to keep samples from each cellar.'],
+      '<p>The suggestion rests on the experiment in which removing one species made the rind “more open to spoilage”. If removal made no difference, the evidence for protection by variety disappears. {A}. The other options leave it intact.</p>'),
+    it('lsat-rcd-32007', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Two cheeses made from the same recipe but aged in different cellars may differ in flavour.', 'A cheese’s flavour depends only on the milk it is made from.', 'Rind communities do not change once a cheese has been made.', 'A cheese moved to a new cellar will keep its original rind organisms for ever.', 'The organisms that spoil food are never found on rinds.'],
+      '<p>The second paragraph says that the same recipe produced different rinds in different cellars, and the third that rind organisms create flavour. {A}. The passage says that the community changes ({C}) and that a moved cheese “slowly acquired” new organisms ({D}).</p>')
+  ],
+};
+})();
+
+// ---- di-right-to-light ----
+export const di_right_to_light = (() => {
+// LSAT RC passage (law, detail and inference): the right to light through a window. Original, written for fibub.
+const it = rc('p3409');
+return {
+  group: 'p3409',
+  passage: { title: 'Passage: the right to light and the neighbour’s new building', passage: `<p>In some legal systems, an owner who has enjoyed light through a window for a long period, commonly twenty years, acquires a right to it that a neighbour may not take away by building. The right is called a right to light or, in older writing, “ancient lights”. It is odd among property rights, for it gives its owner no claim to any particular thing on the neighbour’s land. It restrains the neighbour from putting something there. And it is acquired not by purchase or inheritance but by the passage of time and by having been left undisturbed.</p>
+<p>The difficulty has always been how much light is protected. An early rule gave the owner a right to all the light that had come through the window, so that a new building which dimmed it by even a little could be stopped. Courts found this too severe, since in a growing town almost any new construction would cut some light from somebody. The rule that replaced it protects only enough light for the ordinary use of the room, judged by the standard of the ordinary person and not by the particular taste of the owner. A neighbour may therefore build, even if the room is darker than before, so long as it is still adequately lit for the purposes a room of that kind serves.</p>
+<p>Even where a right is infringed, the remedy is not always an order to stop. A court may refuse an injunction and award money instead when the harm to the owner is small and an order would waste a large building that is nearly complete. The result has changed how developers behave. Many now seek out owners whose windows would be affected before they build, and pay for a release of the right, treating the price as a cost of the project. An owner who knows this may demand a sum out of all proportion to the loss, and some courts have been unsympathetic to such demands.</p>
+<p>The right does not extend to a view. An owner whose window looks onto a park cannot prevent a neighbour from building in front of it, provided that enough light still reaches the room. This distinction surprises many people, who suppose that a long-enjoyed outlook is as valuable as the light. The law’s answer is that light is needed to use a room, while a view is a pleasure; it is hard to see how a right to the second could be limited without allowing owners to control the neighbouring land altogether.</p>` },
+  items: [
+    it('lsat-rcd-32008', 2, 'detail', 'According to the passage, a right to light is acquired by',
+      ['enjoying light through a window for a long period without disturbance', 'buying the neighbour’s land', 'inheriting the neighbour’s building', 'proving that the owner dislikes darkness', 'obtaining an injunction'],
+      '<p>The first paragraph says so. {A}. It says it is acquired “not by purchase or inheritance” ({B}, {C}).</p>'),
+    it('lsat-rcd-32009', 2, 'detail', 'According to the passage, the right to light does not extend to',
+      ['a view', 'the light that enters a window of an ordinary room', 'a room of any kind', 'a window that has been enjoyed for twenty years', 'a neighbour’s land'],
+      '<p>The last paragraph says “The right does not extend to a view.” {A}.</p>'),
+    it('lsat-rcd-32010', 3, 'inference', 'The passage most strongly suggests that a neighbour who builds so that a room is darker than before but still adequately lit for its ordinary use',
+      ['has not infringed the owner’s right under the rule that now applies', 'has necessarily infringed the right', 'must pay the owner damages in every case', 'will be ordered to demolish the building', 'has taken the owner’s view'],
+      '<p>The second paragraph says the neighbour “may therefore build, even if the room is darker than before”, so long as it is adequately lit. {A}.</p>'),
+    it('lsat-rcd-32011', 3, 'function', 'The author’s statement that adequacy is judged “by the standard of the ordinary person and not by the particular taste of the owner” serves primarily to',
+      ['indicate that an owner cannot enlarge the right by claiming an unusual need for light', 'argue that ordinary people are better judges of light than owners', 'show that the early rule was correct', 'explain how a view is protected', 'suggest that courts ignore the owner’s evidence'],
+      '<p>The standard fixes what is protected as what ordinary use needs, so that an owner’s unusual preferences do not widen it. {A}.</p>'),
+    it('lsat-rcd-32012', 4, 'inference', 'The practice of developers paying for a release of the right before they build most strongly suggests that developers',
+      ['regard the possibility of being stopped by an affected owner as a real risk to their projects', 'believe that the right to light does not exist', 'prefer buildings that block light', 'have never been refused permission to build', 'think owners will not demand large sums'],
+      '<p>The third paragraph says developers “treat the price as a cost of the project”, which they would do only if the right could hinder them. {A}. The passage says that owners may demand large sums ({E}).</p>'),
+    it('lsat-rcd-32013', 4, 'inference', 'The passage suggests that the early rule was replaced because',
+      ['under it, almost any new building in a growing town could be blocked by some owner whose light it reduced', 'it gave too little protection to owners', 'it was applied only to views', 'it required owners to pay for light', 'courts had no power to grant injunctions'],
+      '<p>The second paragraph says courts “found this too severe, since in a growing town almost any new construction would cut some light from somebody”. {A}.</p>'),
+    it('lsat-rcd-32014', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['An owner whose right to light has been infringed slightly by a nearly finished building may receive money in place of an order to stop.', 'An owner whose right to light is infringed will always obtain an order to demolish the building.', 'A court will never consider the cost of a building in deciding on a remedy.', 'A right to light gives its owner control over everything the neighbour builds.', 'A view is protected whenever light is protected.'],
+      '<p>The third paragraph describes a court refusing an injunction and awarding money where “the harm to the owner is small and an order would waste a large building that is nearly complete”. {A}. The passage says otherwise on {B} and {C}.</p>')
+  ],
+};
+})();
+
+// ---- di-lullabies ----
+export const di_lullabies = (() => {
+// LSAT RC passage (social science, detail and inference): what recordings from many societies show about lullabies. Original, written for fibub.
+const it = rc('p3410');
+return {
+  group: 'p3410',
+  passage: { title: 'Passage: lullabies around the world', passage: `<p>Songs for children differ widely from place to place, and a researcher who collects them might expect to find that each society has made its own lullabies in its own manner. When recordings from dozens of societies, collected over the last century, were compared, a more surprising picture emerged. Lullabies from places with no known contact tended to be slow, to repeat short phrases many times, and to move in gentle, falling melodies. A song for dancing from the same society tended to be faster, to have wider leaps and to mark a strong beat. The differences were large enough that the researchers could write rules for telling the two kinds apart, using only the sound. The researchers took the purpose of each song from the notes of the person who recorded it, not from its sound.</p>
+<p>In a second test, listeners recruited online heard short clips of songs from societies they did not know and were asked to guess what each song was for, choosing from dance, healing, love, mourning and lullaby. Their guesses were better than chance for every type, but lullabies were identified most reliably, and dance songs next. Listeners were fooled most often by songs of healing and of love, which share some features with the lullaby. The result does not show that the features are in our nature, since many listeners may have heard lullabies from other cultures, but it shows that the pattern is widely shared.</p>
+<p>A feature that one might have expected, a soothing text, is not part of the pattern. Many lullabies contain words that would alarm an adult: warnings of wolves, bargains with sleep, complaints from a worn-out parent. The words do not seem to matter much to the baby, who responds to the sound. Some researchers conclude that a lullaby is for two listeners, the child who is soothed by the voice and the adult who is soothed by singing it. The adult’s portion of the song often tells of the troubles of the day, which the baby hears only as a murmur.</p>
+<p>The explanation of why lullabies converge is not settled. Some think that a slow, repeated, falling tune is simply what a calm voice sounds like and so is used by any parent trying to calm a child. Others think that the shared features arose because infants respond best to them and parents who used them were better able to settle their children. The two accounts predict different things about how newborns respond, and the evidence from newborns is still thin.</p>` },
+  items: [
+    it('lsat-rcd-32015', 2, 'detail', 'According to the passage, lullabies from societies with no known contact tended to',
+      ['be slow, repeat short phrases and move in gentle, falling melodies', 'be fast and mark a strong beat', 'use wide leaps', 'have words that soothe the baby', 'be sung only by fathers'],
+      '<p>The first paragraph says so. {A}. Fast songs with a strong beat are the dance songs ({B}).</p>'),
+    it('lsat-rcd-32016', 2, 'detail', 'According to the passage, the listeners in the second test were fooled most often by songs of',
+      ['healing and of love', 'dance and mourning', 'lullabies and dance', 'mourning only', 'societies that they knew'],
+      '<p>The second paragraph says so. {A}.</p>'),
+    it('lsat-rcd-32017', 3, 'inference', 'The passage most strongly suggests that the words of a lullaby',
+      ['may be unimportant to the baby, who responds mainly to the sound', 'are always soothing', 'are usually about wolves', 'are the same in every society', 'are written for the adult listener only'],
+      '<p>The third paragraph says “The words do not seem to matter much to the baby, who responds to the sound”. {A}. It says that many lullabies have alarming words, but not usually about wolves ({C}).</p>'),
+    it('lsat-rcd-32018', 3, 'function', 'The author mentions that “many listeners may have heard lullabies from other cultures” primarily in order to',
+      ['qualify the conclusion that might be drawn from the listeners’ success', 'show that listeners were dishonest', 'argue that lullabies are all alike', 'explain why dance songs are faster', 'suggest that the second test was not carried out'],
+      '<p>The sentence says the result “does not show that the features are in our nature”, because listeners may have learned them. {A}.</p>'),
+    it('lsat-rcd-32019', 4, 'inference', 'The passage suggests that the second test would have provided stronger evidence that the features of lullabies are not learned if',
+      ['the listeners had never heard music from any other culture', 'the listeners had been shown the words of the songs', 'the songs had been dance songs only', 'the listeners had been told the answers', 'the clips had been longer'],
+      '<p>The author’s qualification is that listeners may have heard other cultures’ lullabies. Listeners with no such experience would remove that doubt. {A}.</p>'),
+    it('lsat-rcd-32020', 4, 'inference', 'The passage most strongly suggests that the two accounts in the last paragraph differ in that',
+      ['one holds that the features arise from the sound of a calm voice and the other that they were favoured by what soothes infants', 'one denies that lullabies are sung to children', 'one holds that lullabies are learned and the other that they are inherited', 'one holds that dance songs are slow', 'one concerns words and the other concerns rhythm'],
+      '<p>The first account says the tune is “simply what a calm voice sounds like”; the second says that features “arose because infants respond best to them”. {A}. Neither account concerns learning against inheritance ({C}).</p>'),
+    it('lsat-rcd-32021', 5, 'inference', 'Which one of the following, if true, would most support the second account in the last paragraph over the first?',
+      ['Newborns who have never heard a lullaby settle more quickly to slow, repeated, falling tunes than to the calm speaking voice of a parent.', 'Parents say that they enjoy singing lullabies.', 'Lullabies in some societies contain alarming words.', 'Dance songs are faster than lullabies in every society.', 'Listeners found healing songs hard to tell from love songs.'],
+      '<p>The second account holds that the features suit infants. Newborn evidence of exactly this kind would support it, and the author notes that such evidence “is still thin”. {A}. The other options do not concern how infants respond.</p>')
   ],
 };
 })();
