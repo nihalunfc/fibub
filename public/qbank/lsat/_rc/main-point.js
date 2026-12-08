@@ -3706,3 +3706,75 @@ return {
   ],
 };
 })();
+
+// ---- mp-standard-candles ----
+export const mp_standard_candles = (() => {
+// LSAT RC passage (natural science, main point): exploding white dwarfs as distance markers. Original, written for fibub.
+const it = rc('p3404');
+return {
+  group: 'p3404',
+  passage: { title: 'Passage: the stellar explosion that became a measuring stick', passage: `<p>A star the size of the Sun ends its life quietly, shrinking into a dense, cooling remnant called a white dwarf. Under certain conditions, however, the remnant’s story does not end there. If it draws gas from a companion star until its mass nears a critical limit, it can collapse and explode, briefly shining as brightly as a whole galaxy. Astronomers call this a Type Ia supernova. Because the limit is set by the physics of the white dwarf itself, the explosions were long assumed to be nearly identical, each releasing about the same light. If so, they would serve as markers of distance: a faint one must be far away and a bright one near, just as a lamp of known power looks dimmer the farther off it is.</p>
+<p>The assumption proved false in detail. When astronomers measured explosions in nearby galaxies, whose distances were known by other means, they found that peak brightness varied by a factor of two or more. Some thought the method ruined. In the early 1990s, however, a careful study showed that the variation followed a rule: the brighter explosions faded more slowly. A supernova’s decline over the weeks after its peak therefore reveals its true brightness, and the spread in brightness, once corrected, shrinks to a small fraction of what it was. The explosions are not standard, but they can be standardised, and that is enough.</p>
+<p>The corrected measurements were put to use in the late 1990s by two teams who set out to measure how much the expansion of the universe was slowing under the pull of its own matter. They found the opposite. Distant explosions were fainter than they should have been in a universe whose expansion was slowing, or even one that was coasting; they were best explained if the expansion was speeding up. The result, which led to the idea of a dark energy that fills space, was recognised with a Nobel Prize in 2011.</p>
+<p>The conclusion is not free of doubt. A fainter appearance could be caused by dust between the explosion and the telescope, or by differences between the stars that exploded long ago and those that explode now. Both possibilities have been examined, and neither has been found to account for the dimming, but astronomers who study these explosions are careful to say that their confidence rests on the continued agreement of many separate checks, not on any single one. What began as a flaw in a measuring stick has become a lesson in how a flaw, once understood, can serve as an instrument.</p>` },
+  items: [
+    it('lsat-rcm-32001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['A variation in brightness that seemed to ruin Type Ia supernovae as distance markers proved to follow a rule, which made them usable and led to evidence that cosmic expansion is speeding up, a conclusion still being checked.', 'All Type Ia supernovae release exactly the same amount of light.', 'The expansion of the universe has been shown beyond doubt to be speeding up.', 'White dwarfs explode only when they are far from other stars.', 'Dust between stars and telescopes makes distance measurement impossible.'],
+      '<p>The passage shows a flaw turned into an instrument and then states the result and its remaining doubts. {A}. {B} is the original assumption that the passage says “proved false in detail”; {C} ignores the last paragraph.</p>', 'Taking the early assumption (all explosions alike) for the passage’s own view.'),
+    it('lsat-rcm-32002', 2, 'detail', 'According to the passage, a white dwarf can explode as a Type Ia supernova if it',
+      ['draws gas from a companion star until its mass nears a critical limit', 'is much larger than the Sun', 'is far from every other star', 'cools below a certain temperature', 'is struck by a comet'],
+      '<p>The first paragraph says so. {A}. The limit is set by the physics of the white dwarf itself, not its size relative to the Sun ({B}).</p>'),
+    it('lsat-rcm-32003', 3, 'inference', 'The passage most strongly suggests that two Type Ia supernovae that fade at the same rate over the weeks after their peaks',
+      ['have nearly the same true peak brightness', 'must be at the same distance from Earth', 'must lie in the same galaxy', 'must have exploded in the same year', 'will appear equally bright from Earth'],
+      '<p>The second paragraph says the rate of fading “reveals its true brightness”. {A}. Two explosions of equal true brightness would look different if their distances differed ({E}).</p>'),
+    it('lsat-rcm-32004', 3, 'function', 'The second paragraph serves primarily to',
+      ['explain how an apparent flaw in the method was overcome', 'criticise astronomers for their early assumptions', 'describe how the universe began', 'introduce the idea of dark energy', 'argue that nearby galaxies are the best place to look'],
+      '<p>The paragraph moves from a spread in brightness that seemed to “ruin” the method to a rule that corrects it. {A}. Dark energy is introduced in the third paragraph ({D}).</p>'),
+    it('lsat-rcm-32005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An assumption is described, found to fail in detail, repaired, put to use with a surprising result, and then qualified.', 'A theory is stated and then confirmed by a single experiment.', 'Two rival methods are compared and one is rejected.', 'A series of discoveries is listed in order of their size.', 'A conclusion is stated and then repeated with more evidence in each paragraph.'],
+      '<p>Paragraph 1 gives the assumption; paragraph 2 shows it fails and how it was repaired; paragraph 3 reports the result; paragraph 4 gives the doubts. {A}.</p>'),
+    it('lsat-rcm-32006', 4, 'inference', 'It can be inferred from the passage that if the faintness of distant explosions were found to be caused entirely by dust',
+      ['the evidence for an accelerating expansion would be considerably weakened', 'the explosions would no longer be useful as distance markers for nearby galaxies', 'the white dwarfs would turn out to be heavier than thought', 'the expansion of the universe would be shown to be slowing', 'astronomers would conclude that the explosions are all identical'],
+      '<p>The fourth paragraph names dust as a possible alternative explanation of the faintness. If it accounted for the dimming entirely, the case for acceleration would lose its basis. {A}. Nothing suggests that the nearby measurements would be affected ({B}), or that slowing would follow ({D}).</p>'),
+    it('lsat-rcm-32007', 5, 'application', 'Which one of the following developments would, by the reasoning in the last paragraph, most increase astronomers’ confidence in an accelerating expansion?',
+      ['A measurement of the universe’s expansion made by a method that does not use supernovae, and that also indicates speeding up', 'A larger collection of Type Ia supernovae from one nearby galaxy', 'A finding that the explosions are brighter in galaxies containing more dust', 'A report that a Nobel Prize has been awarded in the field', 'A proof that white dwarfs have no companion stars'],
+      '<p>The author says confidence rests on “the continued agreement of many separate checks”. An independent method that agrees adds exactly that. {A}. More of the same kind of data from one galaxy adds little ({B}), and a dust effect would undermine the conclusion ({C}).</p>')
+  ],
+};
+})();
+
+// ---- mp-fugue-conversation ----
+export const mp_fugue_conversation = (() => {
+// LSAT RC passage (humanities, main point): the fugue as conversation rather than recipe. Original, written for fibub.
+const it = rc('p3405');
+return {
+  group: 'p3405',
+  passage: { title: 'Passage: the fugue, the recipe and the conversation', passage: `<p>Music students often meet the fugue as a recipe. A short theme, called the subject, is announced by one voice alone; a second voice enters with the same theme at a higher or lower pitch while the first continues with a companion line; further voices join in turn until all are sounding. After that, the textbook says, come episodes of freer writing, further entries of the subject in other keys, and a final return to the home key. The recipe is accurate, and a student who follows it can produce a piece that passes for a fugue in an examination. Yet no one who has heard a great fugue played well would say that the recipe explains why it moves them.</p>
+<p>A better comparison is with a conversation among people who disagree politely. Each voice has its own line and could stand alone, yet each must fit with the others at every moment. The subject is like a remark that is taken up, answered, turned upside down, hurried or slowed, and offered back in a different light by each speaker. A listener who follows these returns hears something the recipe cannot capture: the same phrase meaning something different each time because of what surrounds it. The composer’s skill lies less in obeying the rules of the form than in choosing which of its many possibilities to use at each point, and in knowing when to let one voice rest so that another may be heard.</p>
+<p>This view explains a fact that the recipe leaves puzzling: the great composers of fugues broke the rules freely. Some of their fugues skip the expected return of the subject in the home key; others combine the subject with a second theme, or end with a passage unlike anything in the textbook. On the recipe view these are lapses or exceptions. On the conversation view they are what we should expect, since a good conversation does not follow a script, and a participant who did only what a script allowed would be dull.</p>
+<p>The recipe is not useless. A student who knows nothing of the form needs some guide to what is happening, and the rules mark the borders within which the interesting choices are made. But a teacher who presents the rules as the substance of the fugue teaches the scaffolding in place of the building. The more useful lesson is to listen for the voices and to ask of each entry what has changed since the last one, and why the composer chose to bring the subject back at just that moment.</p>` },
+  items: [
+    it('lsat-rcm-32008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['A fugue is better understood as a conversation among independent voices than as the following of a recipe, although the rules still have some use as a guide.', 'Students should be forbidden from learning the rules of the fugue.', 'The great composers of fugues did not understand the rules of the form.', 'A fugue can have only two voices.', 'The recipe for a fugue is inaccurate.'],
+      '<p>The passage sets the recipe against the conversation, prefers the second and allows the first a limited role. {A}. The recipe is described as “accurate” ({E}), and the composers broke its rules freely, not through ignorance ({C}).</p>', 'Reading the author’s criticism of the recipe as a claim that the recipe is false.'),
+    it('lsat-rcm-32009', 2, 'detail', 'According to the passage, in the textbook account of the fugue, the subject is first announced by',
+      ['one voice alone', 'all voices together', 'a second voice at a different pitch', 'a companion line written by a student', 'the final return to the home key'],
+      '<p>The first paragraph says so. {A}. The second voice enters later ({C}).</p>'),
+    it('lsat-rcm-32010', 3, 'inference', 'The passage most strongly suggests that a student who writes a fugue by following the textbook recipe exactly',
+      ['could produce a piece that passes in an examination without achieving what moves listeners', 'will necessarily write a poor piece', 'will break the rules of the form', 'cannot include a second theme', 'will compose better music than the great composers'],
+      '<p>The first paragraph says the result “passes for a fugue in an examination”, yet the recipe does not explain “why it moves them”. {A}. The author does not say that the result must be poor ({B}).</p>'),
+    it('lsat-rcm-32011', 3, 'function', 'The author’s comparison of the subject to “a remark” in a conversation serves primarily to',
+      ['show how the same theme can mean something different each time it returns', 'argue that composers should write fewer notes', 'suggest that fugues have no rules', 'explain why students need teachers', 'prove that the subject always returns in the home key'],
+      '<p>The remark is “taken up, answered, turned upside down” and offered “in a different light”. {A}. The author does not say the rules do not exist ({C}).</p>'),
+    it('lsat-rcm-32012', 4, 'function', 'The third paragraph serves primarily to',
+      ['argue that the conversation view accounts for a fact the recipe view cannot explain well', 'give a history of the fugue', 'show that composers who broke the rules were inferior', 'describe the rules of the form in detail', 'criticise the conversation view'],
+      '<p>The paragraph begins “This view explains a fact that the recipe leaves puzzling” and then applies the fact. {A}.</p>'),
+    it('lsat-rcm-32013', 4, 'attitude', 'The author’s attitude toward the textbook recipe is best described as',
+      ['appreciative of its limited usefulness but critical of treating it as the essence of the form', 'dismissive of it as worthless', 'enthusiastic in recommending it as the best way to learn', 'indifferent to whether students use it', 'doubtful that it is accurate'],
+      '<p>The last paragraph says “The recipe is not useless” and then objects to teaching “the scaffolding in place of the building”. {A}. The first paragraph calls it “accurate” ({E}).</p>'),
+    it('lsat-rcm-32014', 5, 'application', 'Which one of the following teaching methods would the author be most likely to prefer for a first lesson on the fugue?',
+      ['Playing a fugue and asking students to follow each voice and to say how the subject differs each time it returns', 'Asking students to memorise the order of entries and then write one', 'Giving students a list of the rules and examining them on it', 'Forbidding students to listen to any fugue until they can write one', 'Telling students that the form cannot be taught'],
+      '<p>The last sentence recommends listening “for the voices” and asking “what has changed since the last one”. {A}. The other options teach rules first, which the author calls teaching the scaffolding.</p>')
+  ],
+};
+})();

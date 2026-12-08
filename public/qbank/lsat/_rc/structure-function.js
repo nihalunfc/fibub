@@ -3057,3 +3057,75 @@ return {
   ],
 };
 })();
+
+// ---- sf-roman-aqueducts ----
+export const sf_roman_aqueducts = (() => {
+// LSAT RC passage (humanities, structure and function): the buried channel behind the famous aqueduct arches. Original, written for fibub.
+const it = rc('p3411');
+return {
+  group: 'p3411',
+  passage: { title: 'Passage: the arches and the channel beneath', passage: `<p>The image that most people hold of a Roman aqueduct is a tall bridge of stone arches striding across a valley, and a number of such bridges do stand, in Spain, France and Italy, among the best-known ruins of the ancient world. The image is not false, but it gives a misleading impression of how water reached a Roman town. The great majority of an aqueduct’s length, often more than nine-tenths of it, lay in a channel cut into the ground or built just below the surface, running from a spring or a stream in the hills to a tank at the edge of the town. The arches belonged to the few stretches where the channel had to cross a valley that could not be skirted.</p>
+<p>The real difficulty lay in the slope. Water in an open channel will flow only if the channel falls steadily, but it will erode its bed if it falls too fast. Surveyors therefore had to hold the channel to a fall of perhaps a few metres for every thousand over distances of many kilometres, using little more than sighting rods, a levelling bench filled with water and a plumb-line. Where a hill stood in the way, they preferred to dig a tunnel, sometimes from both ends at once, and the two crews had to meet. Errors of a few centimetres could spoil the work. There are surviving tunnels in which the two halves meet at a visible kink, and which nonetheless carried water.</p>
+<p>Why, then, do the arches dominate our picture? Part of the answer is that they are what survives. A buried channel is easily broken, silted or ploughed away once the water stops, while a stone bridge is too massive to be worth removing and too solid to fall. Part of the answer is also that the arches were meant to be admired: the builders spent money on them and on their dignity, because a bridge was seen by every traveller, while the channel was seen by no one. The ruins that remain are thus a record of what the Romans chose to display, in addition to what they built.</p>
+<p>None of this diminishes the arches. But a visitor who stops at the bridge, however handsome, has seen the exception and missed the rule. The achievement lay in the long, quiet, almost level line of the buried channel, laid out by people who could not see the end of it, and in the patience that kept it sound for centuries.</p>` },
+  items: [
+    it('lsat-rcs-32001', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A familiar image is described and qualified, the real difficulty of the work is explained, the image’s dominance is accounted for, and a conclusion is drawn about where the achievement lay.', 'A theory of Roman engineering is stated and then confirmed by a series of experiments.', 'Several aqueducts are compared in turn and ranked by their height.', 'A history of Roman towns is followed by a prediction about their future.', 'A conclusion is stated and then repeated with a new example in each paragraph.'],
+      '<p>Paragraph 1 gives the image and its misleading effect; paragraph 2 explains the slope problem; paragraph 3 says why arches dominate; paragraph 4 concludes. {A}.</p>'),
+    it('lsat-rcs-32002', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['describe the difficulty that lay in the work on the buried channel', 'argue that the arches were not stone', 'explain why aqueducts were abandoned', 'give an account of the towns served', 'criticise the surveyors for their errors'],
+      '<p>The paragraph begins “The real difficulty lay in the slope” and describes how surveyors met it. {A}. The kink is mentioned as a sign of success despite error, not as criticism ({E}).</p>'),
+    it('lsat-rcs-32003', 3, 'function', 'The author mentions tunnels in which the two halves “meet at a visible kink” primarily in order to',
+      ['show that the work was so exact that even a flawed meeting could still carry water', 'prove that Roman builders were careless', 'argue that tunnels were better than arches', 'explain why valleys could not be skirted', 'suggest that aqueducts seldom worked'],
+      '<p>The sentence follows the remark that errors of centimetres could spoil the work; the tunnels are evidence of how fine the margin was and that it was nonetheless met well enough. {A}. They “nonetheless carried water”, so they were not failures ({E}).</p>'),
+    it('lsat-rcs-32004', 3, 'function', 'The author’s statement that a visitor who stops at the bridge “has seen the exception and missed the rule” serves primarily to',
+      ['point out that the arches are the unusual part of an aqueduct and the buried channel the usual part', 'suggest that visitors should avoid the ruins', 'argue that arches were seldom built', 'show that bridges were more costly than channels', 'imply that visitors cannot see aqueducts'],
+      '<p>The first paragraph says that nine-tenths or more lay below the surface and the arches “belonged to the few stretches” crossing valleys. {A}. The author does not say arches were rare in the sense of seldom built at all ({C}); some do stand.</p>'),
+    it('lsat-rcs-32005', 4, 'function of a paragraph', 'The primary function of the third paragraph is to',
+      ['offer reasons why the arches dominate the popular image of aqueducts', 'argue that the arches should be demolished', 'describe how the channel was surveyed', 'show that the Romans did not value the arches', 'compare Roman aqueducts with those of other peoples'],
+      '<p>The paragraph opens with the question “Why, then, do the arches dominate our picture?” and gives two reasons: survival and display. {A}. The builders spent money on the arches because they valued them ({D}).</p>'),
+    it('lsat-rcs-32006', 4, 'function', 'The author’s observation that a stone bridge is “too massive to be worth removing” serves primarily to',
+      ['help explain why arches survive in greater numbers than buried channels', 'show that bridges were built poorly', 'argue that the Romans removed their channels', 'suggest that arches were built after the channels', 'indicate that bridges carried more water'],
+      '<p>The observation belongs to the first reason given in the third paragraph: arches are “what survives”. {A}.</p>'),
+    it('lsat-rcs-32007', 5, 'function', 'The final sentence’s reference to “people who could not see the end of it” serves primarily to',
+      ['emphasise how demanding it was to keep a line almost level over a distance the builders could not survey in one view', 'suggest that the builders were unskilled', 'argue that the aqueduct was never finished', 'show that the builders disliked their work', 'imply that the arches were hidden from view'],
+      '<p>The phrase recalls the second paragraph: a fall of a few metres per thousand over many kilometres, set out with simple instruments. {A}. It praises the builders and does not question their skill ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-eclipse-records ----
+export const sf_eclipse_records = (() => {
+// LSAT RC passage (natural science, structure and function): ancient eclipse reports and the slowing of the Earth’s spin. Original, written for fibub.
+const it = rc('p3412');
+return {
+  group: 'p3412',
+  passage: { title: 'Passage: old shadows and the turning Earth', passage: `<p>Eclipses can be predicted so exactly that astronomers can say where on Earth the Moon’s shadow fell on a given afternoon three thousand years ago. Yet the prediction depends on an assumption: that the Earth has turned at a steady rate. If the planet spins a little more slowly than it once did, the shadow of an old eclipse arrives later, and so falls farther to the west than a calculation based on a steady spin would show. That shift gives historians of astronomy an unusual opportunity. A record by an ancient observer that a total eclipse darkened a particular city is a datum about the Earth’s spin, provided that the record can be trusted. Because total eclipses are rare at any one place, even a single clear record is valuable.</p>
+<p>Records of this kind come from several civilisations. Babylonian astronomers pressed their observations into clay tablets; Chinese court astronomers kept dated reports for more than two thousand years; and chronicles in Europe and the Arab world noted eclipses that frightened or inspired the people who saw them. By comparing the place where an old record says the eclipse was seen with the place that a calculation for a steady spin would put it, researchers can work out how far the Earth’s rotation has drifted. The answer is that the day has grown longer, by a small fraction of a second over a thousand years, and that over thousands of years the effect adds up to hours of lost time.</p>
+<p>The method has pitfalls. An old report may say only that the sun was “eaten”, without saying whether it was total; the calendar in use may be uncertain by a day or more; and a scribe may have copied an event from an earlier text, and a few reports were altered later to suit a ruler’s wishes. A single record can therefore mislead. The strength of the method lies in numbers. When dozens of independent records from several civilisations are used together, the errors tend to point in different directions, while the true drift points in the same one.</p>
+<p>The finding agrees with what the tides would predict: the Moon’s pull on the oceans acts as a brake on the Earth’s turning. The records of eclipses have thus given modern physics a measurement that no instrument made in the last few centuries could have supplied, and they have done so because people long ago thought a darkened sun worth writing down.</p>` },
+  items: [
+    it('lsat-rcs-32008', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A method is introduced, the sources of evidence are described, its weaknesses and the way they are overcome are discussed, and the result is related to a physical explanation.', 'A theory is proposed and then rejected on the basis of ancient records.', 'Several civilisations are compared and ranked according to the accuracy of their astronomers.', 'A single eclipse is described in detail and then generalised.', 'A prediction is stated and then repeated in each paragraph.'],
+      '<p>Paragraph 1 introduces the method; paragraph 2 describes the records and the result; paragraph 3 gives pitfalls and the remedy; paragraph 4 relates the finding to the tides. {A}.</p>'),
+    it('lsat-rcs-32009', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['describe the sources of the records and what the comparison with calculation shows', 'warn of the pitfalls of the method', 'explain the cause of the Earth’s slowing', 'argue that the ancient astronomers were more accurate than modern ones', 'give a history of the calendar'],
+      '<p>The second paragraph names the civilisations that kept records and says what the comparison reveals about the day’s length. The pitfalls follow in the third paragraph ({B}) and the tides in the last ({C}).</p>'),
+    it('lsat-rcs-32010', 3, 'function', 'The author’s qualification that the record must be one “that can be trusted” serves primarily to',
+      ['anticipate the discussion of the pitfalls of using ancient reports', 'show that the author doubts every ancient record', 'argue that only Babylonian records are reliable', 'explain why eclipses can be predicted', 'suggest that the method has been abandoned'],
+      '<p>The qualification at the end of the first paragraph prepares for the third paragraph, which explains how reports can mislead and how the method copes. {A}. The author does not doubt every record ({B}).</p>'),
+    it('lsat-rcs-32011', 3, 'function', 'The author mentions that an old report may say only that the sun was “eaten” primarily in order to',
+      ['give an example of a record that is too vague to show whether an eclipse was total', 'show that ancient observers were frightened', 'argue that ancient reports are never useful', 'explain why the Moon’s shadow moves west', 'suggest that the sun was actually eaten'],
+      '<p>The example is the first of the pitfalls: a report that does not say whether the eclipse was total. {A}. The author goes on to say the method gains strength from numbers, so records are not useless ({C}).</p>'),
+    it('lsat-rcs-32012', 4, 'function', 'The sentence “The strength of the method lies in numbers” serves primarily to',
+      ['introduce the way that the pitfalls of single records are overcome', 'repeat that single records can mislead', 'show that the method has no weaknesses', 'argue that records should be destroyed', 'conclude the discussion of the tides'],
+      '<p>The preceding sentence says a single record can mislead; this one begins the remedy, which the next sentence explains by the pointing of errors in different directions. {A}.</p>'),
+    it('lsat-rcs-32013', 4, 'function of a paragraph', 'The primary function of the last paragraph is to',
+      ['connect the finding to a physical cause and say what the old records have contributed', 'introduce a new method of measuring eclipses', 'criticise the earlier paragraphs', 'argue that instruments are better than records', 'describe the pitfalls of the method'],
+      '<p>The paragraph links the slowing to the Moon’s pull on the oceans and states what the records have supplied. {A}. It praises the records and does not argue that instruments are better ({D}).</p>'),
+    it('lsat-rcs-32014', 5, 'function', 'The author’s phrase “because people long ago thought a darkened sun worth writing down” serves primarily to',
+      ['suggest that the value of the records came from the observers’ habit of recording what frightened or interested them', 'argue that ancient observers understood the physics of eclipses', 'imply that modern scientists have little to contribute', 'show that the records are unreliable', 'explain why the Earth has slowed'],
+      '<p>The phrase ends the passage by tying the modern measurement to the ancient habit of noting an eclipse, which the second paragraph says “frightened or inspired” observers. {A}. It does not say they understood the physics ({B}).</p>')
+  ],
+};
+})();
