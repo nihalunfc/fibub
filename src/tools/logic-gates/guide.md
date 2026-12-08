@@ -12,7 +12,7 @@ order: 1432
 icon: table
 works: offline
 updated: 2026-11-16
-related: [pn-junction, logic-simplifier, rectifier-lab, venn-diagram]
+related: [pn-junction, logic-simplifier, rectifier-lab, venn-diagram, lambda-calculus]
 sources:
   - "The gates, truth tables, Boolean expressions and the NAND/NOR constructions are standard digital electronics. Every table and construction is checked in the tests for all inputs."
   - "Gate symbols are drawn by fibub in the usual distinctive-shape style. Nothing you enter is stored or sent anywhere."
