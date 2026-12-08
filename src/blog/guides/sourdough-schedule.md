@@ -1,6 +1,6 @@
 ---
 title: "Why sourdough timing changes with temperature, and how to plan backwards"
-seoTitle: "Sourdough timing: starter ratios, temperature and planning back"
+seoTitle: "Sourdough timing: starter ratios and temperature"
 summary: "How feeding ratios change when a starter peaks, how kitchen warmth speeds or slows the rise (a rule of thumb), and how to plan a loaf backwards from bake time."
 tools: [sourdough-schedule, bakers-percentage-calculator, pizza-dough-calculator, kitchen-timers]
 updated: 2026-12-06

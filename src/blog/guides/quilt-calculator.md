@@ -1,6 +1,6 @@
 ---
 title: "How big will my quilt be, and how much backing does it need?"
-seoTitle: "How big will my quilt be? Backing, binding and batting explained"
+seoTitle: "Quilt size, backing, binding and batting explained"
 summary: "How blocks, sashing and borders add up to a finished size, why backing is the surprise cost, and how binding strips and batting sizes are worked out."
 tools: [quilt-calculator, fabric-calculator, unit-converter, knitting-gauge]
 updated: 2026-12-06
