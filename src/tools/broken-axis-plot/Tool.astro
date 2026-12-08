@@ -1,21 +1,247 @@
 ---
-// #T1704 Broken axis plot
+// #T1704 Broken axis plot: bar, column, scatter, line and Kaplan-Meier charts with axis breaks, for papers. Nothing leaves the device.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
 ---
-<div class="tool-ui bap">
-  <label>TODO input <input class="bap-in" type="number" value="1" step="any" /></label>
-  <p class="bap-out" aria-live="polite"></p>
+<div class="ax bx">
+  <div class="ax-card">
+    <h2>Data</h2>
+    <div class="ax-grid">
+      <label>Kind of chart <select class="bx-kind">
+        <option value="bar">Bar (mean with error bar and points)</option>
+        <option value="column">Column of points (with mean or median line)</option>
+        <option value="scatter">Scatter</option>
+        <option value="line">Line</option>
+        <option value="km">Survival (Kaplan-Meier)</option></select></label>
+    </div>
+    <label style="margin-top:8px"><span class="bx-fmt"></span>
+      <textarea class="bx-data" rows="8" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".bx-data" maxMB={5} maxCols={30} maxRows={50000} />
+    <p class="ax-help bx-note"></p>
+    <p class="ax-err bx-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Axis breaks</h2>
+    <div class="ax-grid">
+      <label>Number of breaks <select class="bx-nb"><option value="0">None</option><option value="1" selected>One</option><option value="2">Two</option></select></label>
+      <label>Break the <select class="bx-axis"><option value="y">y axis (vertical)</option><option value="x">x axis (horizontal)</option></select></label>
+      <label>Break mark <select class="bx-style"><option value="slash">Diagonal slashes</option><option value="zigzag">Zigzag</option><option value="gap">Plain gap</option></select></label>
+      <label>Gap between segments <select class="bx-gap"><option value="8">Small</option><option value="12" selected>Medium</option><option value="20">Large</option></select></label>
+    </div>
+    <div class="bx-segs" style="margin-top:10px"></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small bx-suggest">Suggest a break from my data</button></div>
+    <p class="ax-help">Segments go from the lowest values to the highest. "Share" is how much of the axis height (or width) each takes: a segment with more share is stretched more. Leave "tick every" empty for automatic ticks. Values that fall inside a break are not drawn, and the number is shown below the figure.</p>
+    <p class="ax-err bx-err2" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Look</h2>
+    <div class="ax-grid">
+      <label class="bx-g">Error bars <select class="bx-e"><option value="sd">SD</option><option value="sem">SEM</option><option value="ci95">95% CI</option><option value="none">None</option></select></label>
+      <label class="bx-g">Line at the <select class="bx-c"><option value="mean">Mean</option><option value="median">Median</option></select></label>
+      <label class="ax-check bx-g"><input type="checkbox" class="bx-pts" checked /> Show every point</label>
+      <label class="bx-k">Number at risk every (time units, 0 = at the ticks) <input class="bx-re" inputmode="decimal" value="0" /></label>
+      <label class="ax-check bx-k"><input type="checkbox" class="bx-ci" /> 95% confidence limits</label>
+      <label class="ax-check bx-k"><input type="checkbox" class="bx-cens" checked /> Censor ticks</label>
+      <label class="ax-check bx-k"><input type="checkbox" class="bx-risk" checked /> Number at risk table</label>
+      <label class="ax-check bx-k"><input type="checkbox" class="bx-lr" checked /> Log-rank p-value</label>
+      <label>x axis label <input class="bx-xl" /></label>
+      <label>y axis label <input class="bx-yl" value="Response (units)" /></label>
+      <label>Title (optional) <input class="bx-title" /></label>
+      <label>Width <select class="bx-w"><option value="85">Single column (85 mm)</option><option value="89">Single column (89 mm)</option><option value="120">1.5 column (120 mm)</option><option value="178">Double column (178 mm)</option><option value="183">Double column (183 mm)</option><option value="240">Slide (240 mm)</option></select></label>
+      <label>Height <select class="bx-h"><option value="1">Square</option><option value="0.8">5 : 4</option><option value="1.25">Tall</option><option value="0.5625">Wide (16 : 9)</option></select></label>
+      <label>Text size (pt) <select class="bx-fs"><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>12</option></select></label>
+      <label>Colours <select class="bx-pal"><option value="oi">Colour-blind safe</option><option value="grey">Black and grey</option></select></label>
+    </div>
+  </div>
+
+  <div class="ax-card bx-out">
+    <h2>Figure <small class="bx-size"></small></h2>
+    <div class="bx-paper"><canvas class="bx-fig" role="img" aria-label="Preview of the figure"></canvas></div>
+    <p class="ax-help bx-hidden"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary" data-f="svg">SVG</button>
+      <button type="button" class="btn secondary" data-f="pdf">PDF</button>
+      <button type="button" class="btn secondary" data-f="300">PNG 300 dpi</button>
+      <button type="button" class="btn secondary" data-f="600">PNG 600 dpi</button>
+    </div>
+    <p class="ax-help bx-dlnote">SVG and PDF are vector: sharp at any size and editable in Illustrator or Inkscape. Privacy: your data stays in this browser and nothing is uploaded.</p>
+  </div>
+
+  <div class="ax-card bx-numbers">
+    <h2>The numbers</h2>
+    <p class="bx-say" style="margin:0 0 8px;font-weight:600"></p>
+    <div class="ax-scroll"><table class="bx-tab"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small bx-copy">Copy the numbers</button><button type="button" class="btn secondary small bx-csv">Download CSV</button></div>
+  </div>
 </div>
 
 <style is:inline>
-  .bap { display: grid; gap: .75rem; }
+  .bx-paper { background: #fff; border: 1px solid var(--line, #ccc); max-width: 640px; }
+  .bx-paper canvas { display: block; width: 100%; height: auto; }
+  html.red-mode .bx-paper { background: #000; }
+  .bx h2 small { font-weight: 400; font-size: 14px; color: var(--muted, #555); }
+  .bx-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr)); gap: 8px; align-items: end; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--line, #ccc); }
+  .bx-seg strong { grid-column: 1 / -1; font-size: 14px; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
-  const root = document.querySelector('.bap') as HTMLElement;
-  const input = root.querySelector('.bap-in') as HTMLInputElement;
-  const out = root.querySelector('.bap-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  import { parseGroups, parseXY, parseKM, drawBroken, suggestBreaks, extent, exampleKM, kmFit, atRiskAt, type Opts, type Seg, type Kind, type Drawn } from '../../lib/sci/broken-axis-plot';
+  import { niceRange } from '../../lib/sci/plot';
+  import { painterPdf, canvasPainter, svgPainter, pngWithDpi } from '../../lib/sci/plot';
+  import { sig, csv } from '../../lib/sci/num';
+  import { save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bx')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => q<HTMLInputElement>(c).value;
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  const EX: Record<Kind, string> = {
+    bar: 'Control\tDrug A\tDrug B\tToxin\n10.2\t14.1\t18.3\t281\n11.5\t15.2\t19.6\t305\n9.8\t13.8\t17.2\t270\n12.1\t16.0\t20.1\t296\n10.9\t15.5\t18.8\t312\n11.0\t14.7\t19.0\t288',
+    column: 'Control\tDrug A\tDrug B\tToxin\n10.2\t14.1\t18.3\t281\n11.5\t15.2\t19.6\t305\n9.8\t13.8\t17.2\t270\n12.1\t16.0\t20.1\t296\n10.9\t15.5\t18.8\t312\n11.0\t14.7\t19.0\t288',
+    scatter: 'x\tSample 1\tSample 2\n1\t2.1\t1.4\n2\t2.9\t2.2\n3\t3.4\t2.8\n4\t3.9\t3.1\n5\t4.4\t3.7\n6\t118\t96\n7\t126\t104\n8\t131\t112\n9\t139\t118\n10\t144\t121',
+    line: 'Hour\tSignal\tBaseline\n0\t1.0\t1.1\n1\t1.4\t1.0\n2\t1.9\t1.2\n3\t2.2\t1.1\n4\t210\t1.3\n5\t340\t1.2\n6\t295\t1.4\n7\t180\t1.2\n8\t6.5\t1.3',
+    km: '',
+  };
+  EX.km = exampleKM();
+  const FMT: Record<Kind, string> = {
+    bar: 'One column per group, group name in the first row (or two columns: group name, value).',
+    column: 'One column per group, group name in the first row (or two columns: group name, value).',
+    scatter: 'First column is x, each further column is a y series. Header row names the series.',
+    line: 'First column is x, each further column is a y series. Header row names the series.',
+    km: 'Columns: time, event (1 = event happened, 0 = censored) and group. Header row recognised by name.',
+  };
+  const YL: Record<Kind, string> = { bar: 'Response (units)', column: 'Response (units)', scatter: 'y (units)', line: 'Signal (units)', km: 'Survival probability' };
+  const XL: Record<Kind, string> = { bar: '', column: '', scatter: 'x (units)', line: 'Hour', km: 'Time (months)' };
+  let kind: Kind = 'bar', lastExample = '', opts: Opts | null = null, drawn: Drawn | null = null, mm: [number, number] = [85, 85], unit = 8 / 13;
+  const err = q('.bx-err'), canvas = q<HTMLCanvasElement>('.bx-fig');
+
+  // ---------- segment rows ----------
+  const LABELS = ['Lowest segment', 'Middle segment', 'Highest segment'];
+  function buildRows() {
+    const n = Number(v('.bx-nb')) + 1, box = q('.bx-segs'), keep = [...box.querySelectorAll('.bx-seg')].map((r) => [...r.querySelectorAll('input')].map((i) => (i.type === 'checkbox' ? String(i.checked) : i.value)));
+    box.replaceChildren();
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div'); d.className = 'bx-seg';
+      d.innerHTML = `<strong>${n === 1 ? 'Axis range (leave empty for automatic)' : LABELS[i === n - 1 ? 2 : i]}</strong><label>From <input inputmode="decimal" data-k="lo" /></label><label>To <input inputmode="decimal" data-k="hi" /></label><label>Share % <input inputmode="decimal" data-k="share" value="${n === 1 ? '100' : String(Math.round(100 / n))}" /></label><label>Tick every <input inputmode="decimal" data-k="tick" /></label><label class="ax-check"><input type="checkbox" data-k="log" /> Log</label>`;
+      d.querySelectorAll('input').forEach((el, k) => { if (keep[i]) { if ((el as HTMLInputElement).type === 'checkbox') (el as HTMLInputElement).checked = keep[i][k] === 'true'; else (el as HTMLInputElement).value = keep[i][k]; } el.addEventListener('input', later); el.addEventListener('change', later); });
+      box.append(d);
+    }
+  }
+  const setRows = (segs: Seg[]) => { const rows = q('.bx-segs').querySelectorAll('.bx-seg'); segs.forEach((s, i) => { const r = rows[i]; if (!r) return; const set = (k: string, val: string) => ((r.querySelector(`[data-k=${k}]`) as HTMLInputElement).value = val); set('lo', String(s.lo)); set('hi', String(s.hi)); set('share', String(s.share)); set('tick', s.tick ? String(s.tick) : ''); (r.querySelector('[data-k=log]') as HTMLInputElement).checked = !!s.log; }); };
+  const numOrNaN = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  function readRows(): Seg[] {
+    return [...q('.bx-segs').querySelectorAll('.bx-seg')].map((r) => { const g = (k: string) => (r.querySelector(`[data-k=${k}]`) as HTMLInputElement); const tick = numOrNaN(g('tick').value); return { lo: numOrNaN(g('lo').value), hi: numOrNaN(g('hi').value), share: numOrNaN(g('share').value), log: g('log').checked, tick: Number.isFinite(tick) ? tick : undefined }; });
+  }
+  function dataNow() {
+    const text = v('.bx-data'), k = kind, axis = (k === 'bar' || k === 'column' ? 'y' : v('.bx-axis')) as 'y' | 'x';
+    const grp = k === 'bar' || k === 'column' ? parseGroups(text) : { groups: [], note: '' }, xy = k === 'scatter' || k === 'line' ? parseXY(text) : { series: [], note: '' }, km = k === 'km' ? parseKM(text) : { groups: [], note: '' };
+    return { groups: grp.groups, xy: xy.series, km: km.groups, note: grp.note || xy.note || km.note, axis };
+  }
+  function autoSegs(d: ReturnType<typeof dataNow>, n: number): Seg[] {
+    const e = extent(kind, d.axis, d.groups, d.xy, d.km, v('.bx-c') as 'mean' | 'median', v('.bx-e') as any, q<HTMLInputElement>('.bx-pts').checked);
+    if (n === 1) { if (kind === 'km' && d.axis === 'y') return [{ lo: 0, hi: 1, share: 1 }]; const [lo, hi] = niceRange(Math.min(e.lo, kind === 'bar' ? 0 : e.lo), e.hi); return [{ lo, hi, share: 1 }]; }
+    const sg = n === 2 ? suggestBreaks(e.tops, Math.min(0, e.lo)) : null;
+    if (sg) return sg;
+    const lo = Math.min(0, e.lo), hi = e.hi, step = (hi - lo) / n, out: Seg[] = [];
+    for (let i = 0; i < n; i++) out.push({ lo: +(lo + i * step).toPrecision(3), hi: +(lo + (i + 0.75) * step).toPrecision(3), share: Math.round(100 / n) });
+    out[n - 1].hi = +hi.toPrecision(3); return out;
+  }
+  function suggest() { const d = dataNow(), n = Number(v('.bx-nb')) + 1; if (n === 1) q<HTMLSelectElement>('.bx-nb').value = '1'; buildRows(); const nn = Number(v('.bx-nb')) + 1; setRows(autoSegs(d, nn === 1 ? 2 : nn)); if (nn === 1) { q<HTMLSelectElement>('.bx-nb').value = '1'; buildRows(); setRows(autoSegs(d, 2)); } draw(); }
+
+  // ---------- figure ----------
+  function currentSegs(d: ReturnType<typeof dataNow>): Seg[] {
+    const raw = readRows(), n = raw.length;
+    if (n === 1 && (!Number.isFinite(raw[0].lo) || !Number.isFinite(raw[0].hi))) { const a = autoSegs(d, 1)[0]; return [{ ...raw[0], lo: Number.isFinite(raw[0].lo) ? raw[0].lo : a.lo, hi: Number.isFinite(raw[0].hi) ? raw[0].hi : a.hi, share: 1 }]; }
+    return raw;
+  }
+  function build(d: ReturnType<typeof dataNow>, segs: Seg[]): Opts {
+    const wmm = Number(v('.bx-w')), hmm = wmm * Number(v('.bx-h')), fs = Number(v('.bx-fs')), pt = (x: number) => (x / 25.4) * 72;
+    unit = fs / 13; mm = [wmm, hmm];
+    return { w: pt(wmm) / unit, h: pt(hmm) / unit, font: 13, kind, axis: d.axis, segs, breakStyle: v('.bx-style') as any, gap: Number(v('.bx-gap')), groups: d.groups, err: v('.bx-e') as any, points: q<HTMLInputElement>('.bx-pts').checked, center: v('.bx-c') as any, xy: d.xy, km: d.km, kmCI: q<HTMLInputElement>('.bx-ci').checked, kmCensor: q<HTMLInputElement>('.bx-cens').checked, kmRisk: q<HTMLInputElement>('.bx-risk').checked, kmRiskEvery: Number(v('.bx-re')) || 0, kmLogRank: q<HTMLInputElement>('.bx-lr').checked, xLabel: v('.bx-xl').trim(), yLabel: v('.bx-yl').trim(), title: v('.bx-title').trim(), grey: v('.bx-pal') === 'grey', ink: '#000000', muted: '#555555', bg: '#ffffff' };
+  }
+  function fail(m: string, which = err) { opts = null; which.textContent = m; which.hidden = false; q('.bx-out').hidden = true; q('.bx-numbers').hidden = true; }
+  function preview() {
+    if (!opts) return; const red = document.documentElement.classList.contains('red-mode');
+    const cssW = canvas.parentElement!.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1), s = cssW / opts.w;
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(opts.h * s * dpr);
+    const ctx = canvas.getContext('2d')!; ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    const o = red ? { ...opts, ink: '#a30000', muted: '#6e0000', bg: '#000000', colors: ['#a30000', '#7a0000', '#c00000', '#5a0000'] } : opts;
+    drawn = drawBroken(canvasPainter(ctx, FAMILY), o);
+  }
+  let copyText = '', csvRows: (string | number)[][] = [];
+  function numbers() {
+    const d = drawn!, o = opts!, tab = q<HTMLTableElement>('.bx-tab'); tab.replaceChildren();
+    const add = (cells: string[], th = false) => { const r = tab.insertRow(); cells.forEach((c, i) => { const e = document.createElement(th ? 'th' : 'td'); e.textContent = c; if (i) e.className = 'r'; r.append(e); }); };
+    let say = '';
+    if (o.kind === 'bar' || o.kind === 'column') {
+      const lab = o.center === 'mean' ? 'Mean' : 'Median', en = o.err === 'none' ? '' : o.err === 'ci95' ? '95% CI ±' : o.err.toUpperCase() + ' ±';
+      add(['Group', 'n', lab, ...(en ? [en] : [])], true); d.summaries.forEach((s) => add([s.name, String(s.n), sig(s.center, 4), ...(en ? [sig(s.err, 4)] : [])]));
+      csvRows = [['group', 'n', lab.toLowerCase(), ...(en ? ['error'] : [])], ...d.summaries.map((s) => [s.name, s.n, s.center, ...(en ? [s.err] : [])])]; say = `${d.summaries.length} groups.`;
+    } else if (o.kind === 'km') {
+      add(['Group', 'n', 'Events', 'Median survival'], true); d.km.forEach((k) => add([k.name, String(k.n), String(k.events), Number.isFinite(k.median) ? sig(k.median, 4) : 'not reached']));
+      csvRows = [['group', 'n', 'events', 'median_survival'], ...d.km.map((k) => [k.name, k.n, k.events, Number.isFinite(k.median) ? k.median : 'not reached'])];
+      say = d.lr ? `Log-rank test: chi-square ${sig(d.lr.chi2, 4)} on ${d.lr.df} df, p = ${d.lr.p < 1e-4 ? d.lr.p.toExponential(2) : sig(d.lr.p, 3)}.` : 'Add a group column to compare curves.';
+      if (o.kmRisk) { const t = d.axis[0]?.ticks ?? []; csvRows.push([], ['number at risk at time', ...t]); o.km.forEach((g) => csvRows.push([g.name, ...t.map((x) => atRiskAt(g, x))])); }
+    } else { add(['Series', 'Points'], true); o.xy.forEach((s) => add([s.name, String(s.x.length)])); csvRows = [['series', 'points'], ...o.xy.map((s) => [s.name, s.x.length])]; say = `${o.xy.length} series.`; }
+    q('.bx-say').textContent = say;
+    copyText = say + '\n' + csvRows.map((r) => r.join('\t')).join('\n');
+  }
+  function draw() {
+    err.hidden = true; q('.bx-err2').hidden = true;
+    const d = dataNow(); q('.bx-note').textContent = d.note;
+    const empty = kind === 'bar' || kind === 'column' ? !d.groups.length : kind === 'km' ? !d.km.length : !d.xy.length;
+    if (empty) { fail(kind === 'km' ? 'Paste time, event and group columns (event 1 = happened, 0 = censored).' : 'Paste your values: a header row, then numbers.'); return; }
+    const segs = currentSegs(d);
+    opts = build(d, segs);
+    q('.bx-out').hidden = false; q('.bx-numbers').hidden = false;
+    q('.bx-size').textContent = `${mm[0]} × ${Math.round(mm[1])} mm, ${v('.bx-fs')} pt text`;
+    preview();
+    if (drawn!.error) { const m = drawn!.error; fail(m, q('.bx-err2')); return; }
+    q('.bx-hidden').textContent = drawn!.hidden ? `${drawn!.hidden} value${drawn!.hidden === 1 ? ' falls' : 's fall'} inside a break or outside every segment, so ${drawn!.hidden === 1 ? 'it is' : 'they are'} not drawn.` : '';
+    numbers();
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(draw, 160); };
+
+  function setKind(k: Kind) {
+    const old = lastExample === v('.bx-data') || !v('.bx-data').trim();
+    kind = k;
+    q('.bx-fmt').textContent = FMT[k];
+    root.querySelectorAll<HTMLElement>('.bx-g').forEach((e) => (e.hidden = !(k === 'bar' || k === 'column')));
+    root.querySelectorAll<HTMLElement>('.bx-k').forEach((e) => (e.hidden = k !== 'km'));
+    q<HTMLSelectElement>('.bx-axis').disabled = k === 'bar' || k === 'column'; if (k === 'bar' || k === 'column') q<HTMLSelectElement>('.bx-axis').value = 'y';
+    if (old) { q<HTMLTextAreaElement>('.bx-data').value = EX[k]; lastExample = EX[k]; q<HTMLInputElement>('.bx-yl').value = YL[k]; q<HTMLInputElement>('.bx-xl').value = XL[k]; }
+    q<HTMLSelectElement>('.bx-nb').value = '1'; buildRows();
+    const d = dataNow(); setRows(autoSegs(d, 2).length === 2 && suggestBreaks(extent(kind, d.axis, d.groups, d.xy, d.km, 'mean', 'sd', true).tops, 0) ? autoSegs(d, 2) : autoSegs(d, 2));
+    if (k === 'km') { q<HTMLSelectElement>('.bx-nb').value = '0'; q('.bx-segs').replaceChildren(); buildRows(); }
+    draw();
+  }
+  q('.bx-kind').addEventListener('change', () => setKind(v('.bx-kind') as Kind));
+  q('.bx-nb').addEventListener('change', () => { buildRows(); const d = dataNow(), n = Number(v('.bx-nb')) + 1; if (n > 1) setRows(autoSegs(d, n)); draw(); });
+  q('.bx-axis').addEventListener('change', () => { buildRows(); const d = dataNow(), n = Number(v('.bx-nb')) + 1; setRows(autoSegs(d, n)); draw(); });
+  q('.bx-suggest').addEventListener('click', suggest);
+  q('.bx-data').addEventListener('input', later);
+  root.querySelectorAll('.bx .ax-card:nth-child(3) input:not([type=checkbox]), .bx .ax-card:nth-child(3) select, .bx-style, .bx-gap').forEach((el) => el.addEventListener('input', later));
+  root.querySelectorAll('.bx .ax-card:nth-child(3) input[type=checkbox]').forEach((el) => el.addEventListener('change', draw));
+
+  async function download(f: string) {
+    if (!opts) return; const o = opts, [wmm, hmm] = mm;
+    if (f === 'svg') { const P = svgPainter(o.w, o.h, FAMILY); drawBroken(P, o); save(new Blob([P.toString().replace(`width="${o.w}" height="${o.h}"`, `width="${wmm}mm" height="${+hmm.toFixed(2)}mm"`)], { type: 'image/svg+xml' }), 'broken-axis-plot.svg', 'image/svg+xml'); }
+    else if (f === 'pdf') { const { bytes, lost } = await painterPdf(o.w, o.h, (P) => drawBroken(P, o), unit); save(bytes, 'broken-axis-plot.pdf', 'application/pdf'); q('.bx-dlnote').textContent = lost.length ? `The PDF font has no ${lost.join(' ')}, so they were replaced. The SVG keeps every character.` : 'PDF saved. SVG and PDF are vector: sharp at any size and editable in Illustrator or Inkscape.'; }
+    else {
+      const dpi = Number(f), W = Math.round((wmm / 25.4) * dpi), H = Math.round((hmm / 25.4) * dpi), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d')!; ctx.setTransform(W / o.w, 0, 0, H / o.h, 0, 0); drawBroken(canvasPainter(ctx, FAMILY), o);
+      const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+      if (!blob) { err.textContent = 'This browser could not make an image that large. Try 300 dpi or the SVG.'; err.hidden = false; return; }
+      save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), dpi), `broken-axis-plot-${dpi}dpi.png`, 'image/png');
+    }
+  }
+  root.querySelectorAll<HTMLButtonElement>('.dl button').forEach((b) => b.addEventListener('click', () => download(b.dataset.f!)));
+  q('.bx-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (b.textContent = 'Copy the numbers'), 1600); });
+  q('.bx-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'broken-axis-plot-numbers.csv', 'text/csv'));
+  let rw = 0; new ResizeObserver(() => { const w = canvas.parentElement!.clientWidth; if (w !== rw) { rw = w; preview(); } }).observe(canvas.parentElement!);
+  document.addEventListener('fibub:theme', preview); new MutationObserver(preview).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  setKind('bar');
 </script>
