@@ -1,0 +1,159 @@
+---
+// #T1866 Radiator size calculator. Maths in src/lib/everyday/radiator-size-calculator.ts (also used by the test and the blog chart).
+import { LEVELS, GLAZING, WATER } from '../../lib/everyday/radiator-size-calculator';
+---
+<div class="tool-ui rs">
+  <section class="panel">
+    <h3>Your room</h3>
+    <div class="rs-row">
+      <label>Units
+        <select data-k="units"><option value="m">Metres</option><option value="ft">Feet</option></select>
+      </label>
+      <label><span class="rs-ll">Room length (m)</span> <input data-k="len" inputmode="decimal" value="4" /></label>
+      <label><span class="rs-wl">Room width (m)</span> <input data-k="wid" inputmode="decimal" value="3.5" /></label>
+      <label><span class="rs-hl">Ceiling height (m)</span> <input data-k="h" inputmode="decimal" value="2.4" /></label>
+      <label>Insulation
+        <select data-k="level">{LEVELS.map((l) => <option value={l.id} selected={l.id === 'avg'}>{l.name}</option>)}</select>
+      </label>
+      <label>Outside walls
+        <select data-k="walls"><option value="0">0 (inside room)</option><option value="1" selected>1</option><option value="2">2 (corner room)</option><option value="3">3</option></select>
+      </label>
+      <label><span class="rs-gl">Window and glass area (m²)</span> <input data-k="glazed" inputmode="decimal" value="2" /></label>
+      <label>Glazing
+        <select data-k="glazing">{GLAZING.map((g) => <option value={g.id} selected={g.id === 'double'}>{g.name}</option>)}</select>
+      </label>
+    </div>
+    <details class="rs-more">
+      <summary>More options: temperatures, warm-up margin</summary>
+      <div class="rs-row">
+        <label>Room temperature you want (°C)<input data-k="tin" inputmode="decimal" value="21" /></label>
+        <label>Coldest outside day (°C)<input data-k="tout" inputmode="decimal" value="-1" /></label>
+        <label>Extra for quick warm-up (%)<input data-k="extra" inputmode="decimal" value="0" /></label>
+      </div>
+      <p class="rs-small">The coldest day is the design temperature for your area (often about -1 to -5 °C in the UK, lower in colder climates). A higher warm-up margin helps if the heating runs only a few hours a day.</p>
+    </details>
+  </section>
+  <section class="panel rs-res" aria-live="polite">
+    <p class="rs-big rs-need"></p>
+    <p class="rs-work rs-part"></p>
+  </section>
+  <section class="panel">
+    <h3>Your radiators</h3>
+    <div class="rs-row">
+      <label>Water temperature (flow / return)
+        <select data-k="water">{WATER.map((w) => <option value={w.id}>{w.name}</option>)}<option value="custom">Custom</option></select>
+      </label>
+      <label>Flow °C<input data-k="flow" inputmode="decimal" value="75" /></label>
+      <label>Return °C<input data-k="ret" inputmode="decimal" value="65" /></label>
+      <label>Catalogue output of one radiator (W at 50 K)<input data-k="q50" inputmode="decimal" value="1000" /></label>
+    </div>
+    <details class="rs-more">
+      <summary>More options: radiator type</summary>
+      <div class="rs-row"><label>Exponent n (panel radiators about 1.3)<input data-k="n" inputmode="decimal" value="1.3" /></label></div>
+      <p class="rs-small">The catalogue figure is measured with water at 75/65 °C in a 20 °C room, which is 50 K above room temperature (EN 442). At lower water temperatures a radiator gives less, by (excess ÷ 50) to the power n.</p>
+    </details>
+    <div class="rs-res2" aria-live="polite">
+      <p class="rs-big rs-out"></p>
+      <p class="rs-big rs-cnt"></p>
+      <p class="rs-work rs-each"></p>
+      <ul class="rs-list"></ul>
+      <p class="rs-say"></p>
+    </div>
+  </section>
+  <div class="rs-btns"><button type="button" class="rs-copy">Copy result</button> <button type="button" class="rs-reset">Reset</button></div>
+  <p class="rs-fine">Rule-of-thumb figures (watts per cubic metre by insulation, window U-values, the EN 442 exponent) are common trade guidance, not re-opened on 2026-12-08: check the official source and the radiator maker's data sheet. For a heat pump or a whole house ask a heating engineer for a room-by-room heat loss. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rs .panel { padding: 16px; }
+  .rs h3 { font-size: 16px; margin: 0 0 10px; }
+  .rs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .rs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rs input, .rs select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rs input:focus, .rs select:focus { border-color: var(--accent); outline: none; }
+  .rs-res p, .rs-res2 p { margin: 4px 0; overflow-wrap: anywhere; }
+  .rs-res2 { margin-top: 12px; }
+  .rs-big { font-size: 22px; font-weight: 700; }
+  .rs-work, .rs-say, .rs-small, .rs-fine { color: var(--muted); font-size: 13px; }
+  .rs-fine { margin: 0; }
+  .rs-small { margin: 10px 0 0; }
+  .rs-more { margin-top: 12px; }
+  .rs-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .rs-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+  .rs-list li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 15px; }
+  .rs-list li.pick { font-weight: 700; }
+  .rs button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { FT, WATER, heatNeed, meanExcess, correction, count, q50Each } from '../../lib/everyday/radiator-size-calculator';
+  const root = document.querySelector('.rs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const clear = (m: string) => { for (const c of ['rs-need', 'rs-part', 'rs-out', 'rs-cnt', 'rs-each']) out(c).textContent = ''; out('rs-list').innerHTML = ''; out('rs-say').textContent = m; last = ''; };
+  const calc = () => {
+    const ft = el('units').value === 'ft', L = ft ? FT : 1;
+    const len = num(el('len').value) * L, wid = num(el('wid').value) * L, h = num(el('h').value) * L, glz = num(el('glazed').value) * L * L;
+    if (!(len > 0) || !(wid > 0)) return clear('Type the room length and width (numbers more than 0).');
+    if (!(h > 0)) return clear('Type the ceiling height (more than 0).');
+    if (!(glz >= 0)) return clear('The window area must be 0 or more.');
+    const tIn = num(el('tin').value), tOut = num(el('tout').value), xp = num(el('extra').value);
+    if (!(tIn > tOut)) return clear('The room temperature must be higher than the coldest outside day.');
+    if (!(xp >= -50 && xp <= 100)) return clear('Extra for warm-up should be between 0 and 100 %.');
+    const r = heatNeed({ area: len * wid, height: h, level: el('level').value, walls: +el('walls').value, glazed: glz, glazing: el('glazing').value, tIn, tOut, extraPct: xp });
+    if (!r) return clear('Check the numbers: sizes must be more than 0.');
+    out('rs-need').textContent = `Heat need about ${n(r.w, 0)} W (${n(r.btu, 0)} BTU/h)`;
+    const sgn = (v: number) => (v >= 0 ? '+' : '-') + n(Math.abs(v));
+    out('rs-part').textContent = `Working: ${n(len * wid, 1)} m² × ${n(h, 2)} m = ${n(len * wid * h, 1)} m³ gives ${n(r.base)} W at ${n(r.dt)} K; outside walls ${sgn(r.walls)} W; glass ${sgn(r.glass)} W; warm-up ${sgn(r.extra)} W.`;
+    // radiators
+    const flow = num(el('flow').value), ret = num(el('ret').value), q50 = num(el('q50').value), nn = num(el('n').value);
+    if (!(flow > ret) || !(q50 > 0) || !(nn > 0.5 && nn < 2.5)) { for (const c of ['rs-out', 'rs-cnt', 'rs-each']) out(c).textContent = ''; out('rs-list').innerHTML = ''; out('rs-say').textContent = 'Check the radiators: flow must be hotter than return, the catalogue output more than 0 and n between 0.5 and 2.5.'; last = ''; return; }
+    const dt = meanExcess(flow, ret, tIn);
+    if (!(dt > 0)) { for (const c of ['rs-out', 'rs-cnt', 'rs-each']) out(c).textContent = ''; out('rs-list').innerHTML = ''; out('rs-say').textContent = 'The water is not hotter than the room, so the radiator cannot heat it.'; last = ''; return; }
+    const f = correction(dt, nn), real = q50 * f, k = count(r.w, q50, f);
+    out('rs-out').textContent = `One radiator gives ${n(real)} W at ${n(dt)} K (${n(f * 100, 1)}% of its catalogue ${n(q50)} W)`;
+    out('rs-cnt').textContent = `You need ${k} of them`;
+    out('rs-each').textContent = `Working: (${n(dt)} ÷ 50)^${nn} = ${f.toFixed(3)}; ${n(r.w)} W ÷ ${n(real)} W = ${(r.w / real).toFixed(2)}, rounded up.`;
+    const rows = [1, 2, 3, 4].map((m) => `<li class="${m === k ? 'pick' : ''}"><span>${m} radiator${m > 1 ? 's' : ''}, each</span><b>${n(q50Each(r.w, m, f))} W at 50 K</b></li>`);
+    out('rs-list').innerHTML = rows.join('');
+    out('rs-say').textContent = f < 0.6 ? 'At this low water temperature radiators must be much bigger, or you can add fan convectors or underfloor heating. Ask an installer.' : 'Pick a radiator whose catalogue output at 50 K (75/65/20) is at least the figure in the list.';
+    last = `Radiator sizing: room needs about ${n(r.w)} W (${n(r.btu)} BTU/h). Water ${flow}/${ret} °C is ${n(dt)} K above the room, so a radiator rated ${n(q50)} W gives ${n(real)} W: ${k} needed.`;
+  };
+  const labels = () => {
+    const ft = el('units').value === 'ft', s = (c: string, t: string) => (out(c).textContent = t);
+    s('rs-ll', `Room length (${ft ? 'ft' : 'm'})`); s('rs-wl', `Room width (${ft ? 'ft' : 'm'})`); s('rs-hl', `Ceiling height (${ft ? 'ft' : 'm'})`); s('rs-gl', `Window and glass area (${ft ? 'sq ft' : 'm²'})`);
+  };
+  el('units').addEventListener('change', () => {
+    const ft = el('units').value === 'ft';
+    for (const k of ['len', 'wid', 'h']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(ft ? v / FT : v * FT).toFixed(2)); }
+    const g = num(el('glazed').value); if (Number.isFinite(g)) el('glazed').value = String(+(ft ? g / (FT * FT) : g * FT * FT).toFixed(2));
+    labels(); calc();
+  });
+  el('water').addEventListener('change', () => {
+    const w = WATER.find((x) => x.id === el('water').value);
+    if (w) { el('flow').value = String(w.flow); el('ret').value = String(w.ret); }
+    calc();
+  });
+  root.addEventListener('input', (e) => {
+    const k = (e.target as HTMLElement).dataset.k;
+    if (k === 'flow' || k === 'ret') el('water').value = WATER.find((w) => String(w.flow) === el('flow').value && String(w.ret) === el('ret').value)?.id ?? 'custom';
+    calc();
+  });
+  root.addEventListener('change', calc);
+  (root.querySelector('.rs-reset') as HTMLElement).addEventListener('click', () => {
+    const d: Record<string, string> = { units: 'm', len: '4', wid: '3.5', h: '2.4', level: 'avg', walls: '1', glazed: '2', glazing: 'double', tin: '21', tout: '-1', extra: '0', water: '7565', flow: '75', ret: '65', q50: '1000', n: '1.3' };
+    for (const k in d) el(k).value = d[k];
+    labels(); calc();
+  });
+  const copyBtn = root.querySelector('.rs-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  labels(); calc();
+</script>

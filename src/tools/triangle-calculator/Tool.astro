@@ -1,0 +1,84 @@
+---
+// #T1874 Triangle calculator
+---
+<div class="tool-ui tri">
+  <section class="panel">
+    <p class="tri-hint">Fill in any three boxes, at least one a side. Side a is opposite angle A, and so on. Angles are in degrees.</p>
+    <div class="tri-grid">
+      <label>Side a <input type="text" data-k="a" inputmode="decimal" autocomplete="off" value="10" /></label>
+      <label>Angle A (°) <input type="text" data-k="A" inputmode="decimal" autocomplete="off" value="30" /></label>
+      <label>Side b <input type="text" data-k="b" inputmode="decimal" autocomplete="off" value="15" /></label>
+      <label>Angle B (°) <input type="text" data-k="B" inputmode="decimal" autocomplete="off" /></label>
+      <label>Side c <input type="text" data-k="c" inputmode="decimal" autocomplete="off" /></label>
+      <label>Angle C (°) <input type="text" data-k="C" inputmode="decimal" autocomplete="off" /></label>
+    </div>
+    <div class="tri-btns"><button type="button" class="tri-clear">Clear all</button>
+      <label class="tri-dp">Decimals <select data-k="dp"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="6">6</option></select></label></div>
+    <p class="tri-err" aria-live="polite"></p>
+    <div aria-live="polite" class="tri-res"></div>
+  </section>
+</div>
+
+<style is:inline>
+  .tri { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tri .panel { padding: 16px; }
+  .tri-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tri label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tri input, .tri select { font: inherit; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; min-width: 0; width: 100%; box-sizing: border-box; }
+  .tri input:focus, .tri select:focus { border-color: var(--accent); outline: none; }
+  .tri-hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .tri-btns { display: flex; gap: 12px; align-items: end; margin-top: 10px; }
+  .tri-dp { width: 110px; }
+  .tri-err { color: var(--bad, #b3261e); font-size: 14px; margin: 8px 0; }
+  .tri-sol { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+  .tri-sol h3 { font-size: 16px; margin: 0 0 6px; }
+  .tri-note { font-size: 14px; margin: 6px 0; font-weight: 600; }
+  .tri-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  .tri-tbl th, .tri-tbl td { border-top: 1px solid var(--line); padding: 6px 4px; text-align: left; overflow-wrap: anywhere; }
+  .tri-facts { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tri-facts li { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .tri-fig { margin: 8px 0; }
+  .tri-ol { padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+  .tri-ol li { margin: 4px 0; }
+  .tri summary { cursor: pointer; font-size: 14px; }
+  .tri button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+</style>
+
+<script>
+  import { solve, drawing, fmt, type Input } from '../../lib/everyday/triangle-calculator';
+  const root = document.querySelector('.tri') as HTMLElement;
+  const k = (n: string) => root.querySelector(`[data-k="${n}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const KEYS = ['a', 'b', 'c', 'A', 'B', 'C'] as const;
+  function read(): Input | string {
+    const o: Input = {};
+    for (const key of KEYS) { const t = k(key).value.trim().replace(',', '.'); if (!t) continue; const v = Number(t); if (!Number.isFinite(v)) return `"${k(key).value}" in ${key.toLowerCase() === key ? 'side' : 'angle'} ${key} is not a number.`; o[key] = v; }
+    return o;
+  }
+  const add = (p: HTMLElement, tag: string, text: string, cls?: string) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; p.append(e); return e; };
+  function run() {
+    const res = q('.tri-res'); res.innerHTML = ''; const err = q('.tri-err'); err.textContent = '';
+    const inp = read(); if (typeof inp === 'string') { err.textContent = inp; return; }
+    const dp = Number(k('dp').value); const f = (v: number) => fmt(v, dp);
+    const r = solve(inp);
+    if ('error' in r) { err.textContent = r.error; return; }
+    if (r.note) add(res, 'p', r.note, 'tri-note');
+    r.solutions.forEach((t, i) => {
+      const box = document.createElement('div'); box.className = 'tri-sol'; res.append(box);
+      add(box, 'h3', r.solutions.length > 1 ? `Triangle ${i + 1} (${r.case})` : `Solved from ${r.case}`);
+      const fig = document.createElement('div'); fig.className = 'tri-fig'; fig.innerHTML = drawing(t); box.append(fig);
+      const tbl = document.createElement('table'); tbl.className = 'tri-tbl';
+      const rows: [string, string][] = [['Side a', f(t.a)], ['Side b', f(t.b)], ['Side c', f(t.c)], ['Angle A', f(t.A) + '°'], ['Angle B', f(t.B) + '°'], ['Angle C', f(t.C) + '°']];
+      for (let j = 0; j < 3; j++) { const tr = document.createElement('tr'); add(tr, 'td', rows[j][0]); add(tr, 'td', rows[j][1]); add(tr, 'td', rows[j + 3][0]); add(tr, 'td', rows[j + 3][1]); tbl.append(tr); }
+      box.append(tbl);
+      const ul = document.createElement('ul'); ul.className = 'tri-facts'; box.append(ul);
+      [`Area ${f(t.area)}`, `Perimeter ${f(t.perimeter)}`, `${t.bySides}, ${t.byAngles}`, `Inradius ${f(t.inradius)}`, `Circumradius ${f(t.circumradius)}`, `Heights ${f(t.heights[0])}, ${f(t.heights[1])}, ${f(t.heights[2])}`].forEach((s) => add(ul, 'li', s));
+      const det = document.createElement('details'); det.open = i === 0; add(det, 'summary', 'Show the working'); const ol = document.createElement('ol'); ol.className = 'tri-ol'; t.steps.concat([`Area = ½ × a × b × sin C = ½ × ${f(t.a)} × ${f(t.b)} × sin ${f(t.C)}° = ${f(t.area)}.`]).forEach((s) => add(ol, 'li', s)); det.append(ol); box.append(det);
+      const b = add(box, 'button', 'Copy result') as HTMLButtonElement; b.type = 'button';
+      b.addEventListener('click', async () => { await navigator.clipboard?.writeText(`Triangle: a=${f(t.a)}, b=${f(t.b)}, c=${f(t.c)}, A=${f(t.A)}°, B=${f(t.B)}°, C=${f(t.C)}°, area=${f(t.area)}, perimeter=${f(t.perimeter)}`); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); });
+    });
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.tri-clear').addEventListener('click', () => { KEYS.forEach((x) => (k(x).value = '')); run(); });
+  run();
+</script>

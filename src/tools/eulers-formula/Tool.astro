@@ -1,0 +1,270 @@
+---
+// #T1811 Euler's formula: e^(i theta) = cos theta + i sin theta, seen five ways.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ef">
+  <div class="ax-card">
+    <h2>The point on the circle</h2>
+    <div class="ax-grid ef-nums">
+      <label>Angle θ (radians) <input class="ef-th" inputmode="decimal" aria-label="Angle theta in radians" /></label>
+      <label>View of the helix <input class="ef-view" type="range" min="0" max="90" step="1" value="40" aria-label="Rotate the helix view" /></label>
+    </div>
+    <input class="ef-ths" type="range" min="-6.2832" max="12.5664" step="0.001" aria-label="Angle slider" />
+    <div class="ax-row ef-btns"><button type="button" class="btn secondary small" data-q="1/6">π/6</button><button type="button" class="btn secondary small" data-q="1/4">π/4</button><button type="button" class="btn secondary small" data-q="1/2">π/2</button><button type="button" class="btn secondary small" data-q="1">π</button><button type="button" class="btn secondary small" data-q="2">2π</button><label class="ef-chk"><input type="checkbox" class="ef-cs" /> Show cos and sin from e<sup>iθ</sup> and e<sup>−iθ</sup></label></div>
+    <p class="ax-err ef-err" hidden></p>
+    <p class="ef-read" aria-live="polite"></p>
+    <p class="ef-read2" aria-live="polite"></p>
+    <div class="ef-pair"><canvas class="ef-circ" role="img" aria-label="Unit circle with the point e to the i theta and its cos and sin shadows" width="400" height="400"></canvas><canvas class="ef-hel" role="img" aria-label="Helix of e to the i theta against theta" width="400" height="400"></canvas></div>
+    <p class="ax-help">Left: the point e<sup>iθ</sup> on the unit circle. Its shadow on the real axis is cos θ and on the imaginary axis sin θ. Right: the same point as θ grows is a helix (a spring); turn the view to see the circle end-on (90) or the cos wave side-on (0).</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ef-png">PNG of the circle</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Building e<sup>iθ</sup> from simple pieces</h2>
+    <div class="ax-row"><label class="ef-w">Method <select class="ef-mode" aria-label="Method"><option value="limit">The limit (1 + iθ/n)^n: n little rotations</option><option value="series">The power series: add the terms (iθ)^k / k!</option></select></label></div>
+    <label class="ef-sl"><span class="ef-nl">n</span> <input class="ef-n" type="range" min="1" max="60" step="1" value="8" aria-label="Number of pieces" /> <b class="ef-nv">8</b></label>
+    <canvas class="ef-bu" role="img" aria-label="Path built from little rotations or series terms" width="640" height="400"></canvas>
+    <p class="ef-bread" aria-live="polite"></p>
+    <p class="ax-help ef-bnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Multiplying adds angles; roots of unity</h2>
+    <div class="ax-grid ef-nums"><label>Angle α <input class="ef-a" type="range" min="-3.1416" max="3.1416" step="0.001" value="0.8" aria-label="Angle alpha" /></label><label>Angle β <input class="ef-b" type="range" min="-3.1416" max="3.1416" step="0.001" value="1.1" aria-label="Angle beta" /></label></div>
+    <canvas class="ef-mul" role="img" aria-label="Two points on the unit circle and their product" width="640" height="400"></canvas>
+    <p class="ef-mread" aria-live="polite"></p>
+    <label class="ef-sl">Roots of unity: n = <input class="ef-rn" type="range" min="1" max="24" step="1" value="5" aria-label="n for the nth roots of unity" /> <b class="ef-rnv">5</b></label>
+    <canvas class="ef-rt" role="img" aria-label="The n-th roots of unity on the unit circle" width="640" height="400"></canvas>
+    <p class="ef-rread" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Spirals: e<sup>(a+ib)t</sup></h2>
+    <div class="ef-sp3"><label>Decay or growth a <input class="ef-sa" type="range" min="-1" max="0.5" step="0.01" value="-0.25" aria-label="a" /> <b class="ef-sav"></b></label><label>Turning rate b <input class="ef-sb" type="range" min="0" max="6" step="0.05" value="3" aria-label="b" /> <b class="ef-sbv"></b></label></div>
+    <div class="ef-pair"><canvas class="ef-sc" role="img" aria-label="Spiral of e to the (a plus ib) t" width="400" height="400"></canvas><canvas class="ef-sw" role="img" aria-label="Real part against time with the decay envelope" width="400" height="400"></canvas></div>
+    <p class="ef-sread" aria-live="polite"></p>
+    <p class="ax-help">A damped swing (a spring, a pendulum, an electrical circuit) is the real part of a spiral: it shrinks like e<sup>at</sup> and repeats every 2π/b.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Powers, logs and the branch problem</h2>
+    <div class="ax-row"><label class="ef-w">Example <select class="ef-ex" aria-label="Example"></select></label></div>
+    <div class="ax-grid ef-nums"><label>Base z <input class="ef-z" spellcheck="false" aria-label="Base z" /></label><label>Power w <input class="ef-w2" spellcheck="false" aria-label="Power w" /></label></div>
+    <p class="ax-err ef-perr" hidden></p>
+    <p class="ef-pwhy ax-help"></p>
+    <canvas class="ef-br" role="img" aria-label="Values of z to the power w in the complex plane" width="640" height="360"></canvas>
+    <ul class="ef-list" aria-live="polite"></ul>
+    <p class="ax-help">z<sup>w</sup> means e<sup>w·ln z</sup>, and ln z = ln|z| + i(angle + 2πk) has a different answer for every whole number k. The k = 0 line is the principal value that calculators show.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .ef-nums { margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .ef-nums label, .ef-sp3 label { display: grid; gap: 4px; font-size: 14px; }
+  .ef-nums input[type=text], .ef-nums input:not([type]) { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .ef-ths { width: 100%; margin-top: 6px; }
+  .ef-btns { margin-top: 8px; gap: 8px; align-items: center; }
+  .ef-chk { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  .ef-read { margin: 10px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .ef-read2, .ef-bread, .ef-mread, .ef-rread, .ef-sread { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .ef-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 10px; margin-top: 10px; }
+  .ef-pair canvas, .ef-bu, .ef-mul, .ef-rt, .ef-br { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .ef-bu, .ef-mul, .ef-rt, .ef-br { max-width: 640px; margin: 10px auto 0; }
+  .ef-w { flex: 1 1 260px; max-width: 480px; }
+  .ef-sl { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+  .ef-sl input { flex: 1 1 120px; min-width: 80px; }
+  .ef-sp3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; margin-top: 8px; }
+  .ef-list { margin: 8px 0 0; padding-left: 18px; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ef-pwhy { margin: 8px 0 0; }
+</style>
+
+<script>
+  import * as E from '../../lib/sci/eulers-formula';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.ef') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const I = (s: string) => $<HTMLInputElement>(s);
+  const f = (v: number, n = 5) => { if (!Number.isFinite(v)) return 'n/a'; if (Math.abs(v) < 1e-12) return '0'; return sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
+  const cx = (c: E.C, n = 5) => { const re = f(c[0], n), im = f(Math.abs(c[1]), n); if (im === '0') return re; if (re === '0') return (c[1] < 0 ? '−' : '') + (im === '1' ? '' : im) + 'i'; return `${re} ${c[1] < 0 ? '−' : '+'} ${im === '1' ? '' : im}i`; };
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number, maxW = 640) { const d = dpr(), w = Math.max(240, Math.min(maxW, c.parentElement!.clientWidth - (c.parentElement!.classList.contains('ef-pair') ? 0 : 34))), h = Math.round(w * ar); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h }; }
+  type View = { x: CanvasRenderingContext2D; w: number; h: number; X: (v: number) => number; Y: (v: number) => number; s: number; pal: Palette };
+  /** A complex plane view with the unit-length scale s pixels per unit, centred at (cr, ci), showing +-half units wide. */
+  function plane(c: HTMLCanvasElement, ar: number, half: number, cr = 0, ci = 0, maxW = 640): View {
+    const { x, w, h } = size(c, ar, maxW), pal = pagePalette(), sc = w / (2 * half);
+    const X = (v: number) => w / 2 + (v - cr) * sc, Y = (v: number) => h / 2 - (v - ci) * sc;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    x.strokeStyle = pal.grid; x.lineWidth = 1; x.font = '11px system-ui'; x.fillStyle = pal.muted;
+    const lo = Math.floor(cr - w / 2 / sc), hi = Math.ceil(cr + w / 2 / sc), lo2 = Math.floor(ci - h / 2 / sc), hi2 = Math.ceil(ci + h / 2 / sc), stp = Math.max(1, Math.round((hi - lo) / 10));
+    for (let v = lo; v <= hi; v += 1) { x.strokeStyle = v === 0 ? pal.muted : pal.grid; x.beginPath(); x.moveTo(X(v), 0); x.lineTo(X(v), h); x.stroke(); if (v % stp === 0 && v !== 0) { x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(String(v), X(v), Math.min(h - 13, Math.max(2, Y(0) + 3))); } }
+    for (let v = lo2; v <= hi2; v += 1) { x.strokeStyle = v === 0 ? pal.muted : pal.grid; x.beginPath(); x.moveTo(0, Y(v)); x.lineTo(w, Y(v)); x.stroke(); if (v % stp === 0 && v !== 0) { x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(v + 'i', Math.max(2, Math.min(w - 24, X(0) + 3)), Y(v)); } }
+    return { x, w, h, X, Y, s: sc, pal };
+  }
+  const dot = (v: View, c: E.C, r: number, col: string, label?: string) => { v.x.fillStyle = col; v.x.beginPath(); v.x.arc(v.X(c[0]), v.Y(c[1]), r, 0, 6.3); v.x.fill(); v.x.strokeStyle = v.pal.bg; v.x.lineWidth = 1.5; v.x.stroke(); if (label) { v.x.fillStyle = v.pal.ink; v.x.font = 'bold 12px system-ui'; v.x.textAlign = 'left'; v.x.textBaseline = 'bottom'; v.x.fillText(label, v.X(c[0]) + 7, v.Y(c[1]) - 4); } };
+  const line = (v: View, a: E.C, b: E.C, col: string, lw = 2, dash: number[] = []) => { v.x.strokeStyle = col; v.x.lineWidth = lw; v.x.setLineDash(dash); v.x.beginPath(); v.x.moveTo(v.X(a[0]), v.Y(a[1])); v.x.lineTo(v.X(b[0]), v.Y(b[1])); v.x.stroke(); v.x.setLineDash([]); };
+  const circle = (v: View, r: number, col: string, lw = 1.5) => { v.x.strokeStyle = col; v.x.lineWidth = lw; v.x.beginPath(); v.x.arc(v.X(0), v.Y(0), r * v.s, 0, 6.3); v.x.stroke(); };
+  const parseNum = (b: HTMLInputElement) => Number(b.value.trim().replace(',', '.').replace('−', '-'));
+  const exactAngle = (t: number): string => {
+    const q = t / Math.PI; for (const d of [1, 2, 3, 4, 6, 12]) { const nn = Math.round(q * d); if (Math.abs(q * d - nn) < 1e-9) { if (nn === 0) return '0'; const g = (a: number, b: number): number => (b ? g(b, a % b) : Math.abs(a)); const k = g(nn, d), nu = nn / k, de = d / k; return `${nu === 1 ? '' : nu === -1 ? '−' : nu}π${de === 1 ? '' : '/' + de}`; } }
+    return '';
+  };
+  const NICE: Record<string, string> = { '0': '1', 'π/6': '√3/2 + i/2', 'π/4': '(1 + i)/√2', 'π/3': '1/2 + i√3/2', 'π/2': 'i', 'π': '−1', '3π/2': '−i', '2π': '1', '−π/2': '−i', '−π': '−1' };
+
+  // ---------- 1: circle and helix ----------
+  let th = Math.PI / 3;
+  function readTheta(): boolean {
+    const v = parseNum(I('.ef-th')); const t = I('.ef-th').value.trim();
+    if (!t || !Number.isFinite(v)) { const e = $('.ef-err') as HTMLElement; e.textContent = 'Type the angle as a plain number of radians, for example 1.047 (that is π/3). π is about 3.14159.'; e.hidden = false; return false; }
+    if (Math.abs(v) > 1000) { const e = $('.ef-err') as HTMLElement; e.textContent = 'Keep the angle between −1000 and 1000 radians.'; e.hidden = false; return false; }
+    ($('.ef-err') as HTMLElement).hidden = true; th = v; return true;
+  }
+  function setTheta(v: number, box = true) { th = v; if (box) I('.ef-th').value = String(Number(v.toPrecision(8))); I('.ef-ths').value = String(Math.max(-6.2832, Math.min(12.5664, v))); ($('.ef-err') as HTMLElement).hidden = true; draw1(); }
+  function draw1() {
+    const z = E.cis(th), ex = exactAngle(th);
+    $('.ef-read').textContent = `e^(iθ) = cos θ + i sin θ = ${f(z[0], 6)} ${z[1] < 0 ? '−' : '+'} ${f(Math.abs(z[1]), 6)}i`;
+    let t2 = `cos θ = ${f(z[0], 6)} is the shadow on the real axis, sin θ = ${f(z[1], 6)} the shadow on the imaginary axis. The point has gone ${f(th / (2 * Math.PI), 4)} times round the circle.`;
+    if (ex && NICE[ex]) t2 = `θ = ${ex}: e^(iθ) = ${NICE[ex]}.` + (ex === 'π' || ex === '−π' ? ' So e^(iπ) + 1 = 0: five famous numbers (e, i, π, 1, 0) in one line. A computer shows the imaginary part as 1.2246e−16, not 0, because π cannot be stored exactly.' : ex === '2π' ? ' One full turn brings you back to 1: e^(2πi) = 1.' : '') + ' ' + t2;
+    $('.ef-read2').textContent = t2;
+    // circle
+    const v = plane($('.ef-circ'), 1, 1.45, 0, 0, 420), { x } = v, pal = v.pal;
+    circle(v, 1, pal.ink, 1.8);
+    // arc of theta
+    x.strokeStyle = pal.accent2; x.lineWidth = 3; x.beginPath(); const turns = Math.min(Math.abs(th), 12.57), dir = th >= 0 ? 1 : -1; for (let i = 0; i <= 80; i++) { const a = dir * turns * i / 80, rr = 0.2 + 0.06 * Math.floor(Math.abs(a) / (2 * Math.PI)); const px = v.X(rr * Math.cos(a)), py = v.Y(rr * Math.sin(a)); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+    const cs = I('.ef-cs').checked;
+    if (cs) { const zc = E.cis(-th);
+      line(v, z, zc, pal.muted, 1.5, [4, 3]); line(v, [0, 0], zc, pal.muted, 1.8); line(v, [0, 0], z, pal.accent, 2.5); dot(v, zc, 4.5, pal.muted, 'e^(−iθ)');
+      dot(v, [z[0], 0], 5, pal.good, 'cos θ = (e^(iθ)+e^(−iθ))/2');
+    } else { line(v, [0, 0], z, pal.accent, 2.5); line(v, z, [z[0], 0], pal.muted, 1.2, [5, 4]); line(v, z, [0, z[1]], pal.muted, 1.2, [5, 4]); dot(v, [z[0], 0], 5, pal.good, 'cos'); dot(v, [0, z[1]], 5, pal.accent2, 'sin'); }
+    dot(v, z, 6, pal.accent, 'e^(iθ)');
+    // helix
+    const hv = size($('.ef-hel'), 1, 420), hx = hv.x, hp = pagePalette(), W = hv.w, H = hv.h, phi = (Number(I('.ef-view').value) * Math.PI) / 180;
+    hx.fillStyle = hp.bg; hx.fillRect(0, 0, W, H);
+    const T0 = -2 * Math.PI, T1 = 4 * Math.PI, ax = (W - 40) / (T1 - T0), rad = Math.min(H / 2 - 20, 70 + 50 * Math.sin(phi) * 0 + 70);
+    const P = (t: number, re: number, im: number): [number, number] => { const u = (t - (T0 + T1) / 2) * ax * 0.5 * Math.cos(phi) + im * rad * Math.sin(phi); return [W / 2 + u * (W > 0 ? 1 : 1) , H / 2 - re * rad * 0.9]; };
+    hx.strokeStyle = hp.grid; hx.lineWidth = 1; hx.beginPath(); { const a = P(T0, 0, 0), b = P(T1, 0, 0); hx.moveTo(a[0], a[1]); hx.lineTo(b[0], b[1]); } hx.stroke();
+    // shadow curves: cos on the back wall, sin on the floor
+    hx.lineWidth = 1.2; hx.setLineDash([3, 3]); hx.strokeStyle = hp.good; hx.beginPath(); for (let i = 0; i <= 240; i++) { const t = T0 + ((T1 - T0) * i) / 240, p = P(t, Math.cos(t), -1.15); if (i === 0) hx.moveTo(p[0], p[1]); else hx.lineTo(p[0], p[1]); } hx.stroke();
+    hx.strokeStyle = hp.accent2; hx.beginPath(); for (let i = 0; i <= 240; i++) { const t = T0 + ((T1 - T0) * i) / 240, p = P(t, -1.15, Math.sin(t)); if (i === 0) hx.moveTo(p[0], p[1]); else hx.lineTo(p[0], p[1]); } hx.stroke(); hx.setLineDash([]);
+    hx.strokeStyle = hp.accent; hx.lineWidth = 2.4; hx.beginPath(); for (let i = 0; i <= 400; i++) { const t = T0 + ((T1 - T0) * i) / 400, p = P(t, Math.cos(t), Math.sin(t)); if (i === 0) hx.moveTo(p[0], p[1]); else hx.lineTo(p[0], p[1]); } hx.stroke();
+    const tt = Math.max(T0, Math.min(T1, th)), pp = P(tt, Math.cos(tt), Math.sin(tt)); hx.fillStyle = hp.ink; hx.beginPath(); hx.arc(pp[0], pp[1], 5.5, 0, 6.3); hx.fill();
+    hx.strokeStyle = hp.muted; hx.lineWidth = 1; const pc = P(tt, Math.cos(tt), -1.15), ps = P(tt, -1.15, Math.sin(tt)); hx.beginPath(); hx.moveTo(pp[0], pp[1]); hx.lineTo(pc[0], pc[1]); hx.moveTo(pp[0], pp[1]); hx.lineTo(ps[0], ps[1]); hx.stroke();
+    hx.fillStyle = hp.muted; hx.font = '11px system-ui'; hx.textAlign = 'left'; hx.fillText('green dashes: cos θ   orange dashes: sin θ   helix: both together', 8, H - 8); hx.fillText('θ from −2π to 4π (the point stays on the helix)', 8, 14);
+  }
+  I('.ef-th').addEventListener('input', () => { if (readTheta()) setTheta(th, false); });
+  I('.ef-ths').addEventListener('input', () => setTheta(Number(I('.ef-ths').value)));
+  I('.ef-view').addEventListener('input', draw1); I('.ef-cs').addEventListener('change', draw1);
+  root.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { const [n, d] = ((b as HTMLElement).dataset.q as string).split('/').map(Number); setTheta((Math.PI * n) / (d || 1)); }));
+  $('.ef-png').addEventListener('click', () => { const c = $<HTMLCanvasElement>('.ef-circ'); c.toBlob((b) => b && save(b, 'euler-circle.png', 'image/png')); });
+
+  // ---------- 2: limit / series ----------
+  function drawBuild() {
+    const mode = ($('.ef-mode') as HTMLSelectElement).value, N = Number(I('.ef-n').value); $('.ef-nv').textContent = String(N);
+    $('.ef-nl').textContent = mode === 'limit' ? 'n =' : 'terms up to k =';
+    const target = E.cis(th), pal0 = pagePalette();
+    let pts: E.C[], err: number, rd: string, note: string;
+    if (mode === 'limit') {
+      pts = E.limitPath(th, N); const end = E.limitValue(th, N); err = E.abs(E.sub(end, target));
+      rd = `n = ${N} little rotations, each by the angle ${f(Math.atan(th / N), 4)} and stretching by ${f(Math.hypot(1, th / N), 5)}. End point (1 + iθ/n)^n = ${cx(end, 5)}; e^(iθ) = ${cx(target, 5)}; gap ${f(err, 3)} (about θ²/2n = ${f(th * th / (2 * N), 3)}).`;
+      note = 'Each step multiplies by 1 + iθ/n: a tiny turn by about θ/n and a tiny stretch. With n steps the total turn is almost θ, and the total stretch shrinks back to 1 as n grows. In the limit this is the point on the circle.';
+    } else {
+      const sp = E.seriesPath(th, N); pts = sp.sums; err = E.abs(E.sub(pts[N], target));
+      rd = `Sum of the first ${N + 1} terms = ${cx(pts[N], 5)}; e^(iθ) = ${cx(target, 5)}; gap ${f(err, 3)}. The terms 1, iθ, −θ²/2, −iθ³/6, ... turn a quarter each time, so the real parts make cos and the imaginary parts make sin.`;
+      note = 'The path starts at 1 and adds one term at a time. Each term points a quarter turn further round than the last, so the path spirals in on e^(iθ). Big angles need more terms, because the early terms are huge before they cancel.';
+    }
+    $('.ef-bread').textContent = rd; $('.ef-bnote').textContent = note;
+    let m = 1.3; for (const p of pts) m = Math.max(m, Math.abs(p[0]) + 0.1, Math.abs(p[1]) + 0.1); m = Math.min(m, 60);
+    const v = plane($('.ef-bu'), 0.625, m * 1.0 * 1, 0, 0, 640), pal = v.pal; void pal0;
+    circle(v, 1, pal.muted, 1.2);
+    v.x.strokeStyle = pal.accent; v.x.lineWidth = 2; v.x.beginPath(); pts.forEach((p, i) => { if (i === 0) v.x.moveTo(v.X(p[0]), v.Y(p[1])); else v.x.lineTo(v.X(p[0]), v.Y(p[1])); }); v.x.stroke();
+    if (pts.length <= 70) pts.forEach((p) => dot(v, p, 2.6, pal.accent));
+    dot(v, [1, 0], 4, pal.ink, '1'); dot(v, target, 6, pal.accent2, 'e^(iθ)'); dot(v, pts[pts.length - 1], 4.5, pal.good);
+  }
+  ($('.ef-mode') as HTMLSelectElement).addEventListener('change', () => { const mx = ($('.ef-mode') as HTMLSelectElement).value === 'limit' ? 60 : 30; I('.ef-n').max = String(mx); if (Number(I('.ef-n').value) > mx) I('.ef-n').value = String(mx); drawBuild(); });
+  I('.ef-n').addEventListener('input', drawBuild);
+
+  // ---------- 3: multiply and roots ----------
+  function drawMul() {
+    const a = Number(I('.ef-a').value), b = Number(I('.ef-b').value), za = E.cis(a), zb = E.cis(b), zp = E.mul(za, zb);
+    const v = plane($('.ef-mul'), 0.625, 1.6), pal = v.pal; circle(v, 1, pal.ink, 1.4);
+    line(v, [0, 0], za, pal.accent, 2.2); line(v, [0, 0], zb, pal.accent2, 2.2); line(v, [0, 0], zp, pal.good, 3);
+    dot(v, za, 5, pal.accent, 'e^(iα)'); dot(v, zb, 5, pal.accent2, 'e^(iβ)'); dot(v, zp, 6, pal.good, 'product');
+    $('.ef-mread').textContent = `e^(iα) · e^(iβ) = ${cx(za, 4)} times ${cx(zb, 4)} = ${cx(zp, 5)} = e^(i(α+β)) with α + β = ${f(a + b, 5)}. The angles ${f(a, 3)} and ${f(b, 3)} add; both lengths are 1, so the product's length is 1. This is why e^(iθ) behaves like a power: e^(iα)e^(iβ) = e^(i(α+β)).`;
+  }
+  function drawRoots() {
+    const n = Number(I('.ef-rn').value); $('.ef-rnv').textContent = String(n);
+    const r = E.roots(n), v = plane($('.ef-rt'), 0.625, 1.6), pal = v.pal; circle(v, 1, pal.ink, 1.2);
+    v.x.strokeStyle = pal.accent; v.x.lineWidth = 1.5; v.x.beginPath(); r.forEach((z, i) => { if (i === 0) v.x.moveTo(v.X(z[0]), v.Y(z[1])); else v.x.lineTo(v.X(z[0]), v.Y(z[1])); }); v.x.closePath(); v.x.stroke();
+    r.forEach((z, i) => { line(v, [0, 0], z, pal.grid, 1); dot(v, z, i === 0 ? 6 : 4.5, i === 0 ? pal.accent2 : pal.accent, n <= 12 ? (i === 0 ? '1' : '') : undefined); });
+    let s: E.C = [0, 0]; for (const z of r) s = E.add(s, z);
+    $('.ef-rread').textContent = `The ${n} solutions of z^${n} = 1 are e^(2πik/${n}) for k = 0 to ${n - 1}, spaced ${f(360 / n, 4)}° apart, the corners of a regular ${n === 1 ? 'point' : n === 2 ? 'two-point' : n + '-gon'}. By de Moivre, (cos θ + i sin θ)^${n} = cos ${n}θ + i sin ${n}θ, so each one raised to the ${n} is 1. Their sum is ${n === 1 ? '1' : '0'} (computed: ${cx(s, 3)}) and their product is ${n % 2 ? '1' : '−1'}.`;
+  }
+  I('.ef-a').addEventListener('input', drawMul); I('.ef-b').addEventListener('input', drawMul); I('.ef-rn').addEventListener('input', drawRoots);
+
+  // ---------- 4: spirals ----------
+  function drawSpiral() {
+    const a = Number(I('.ef-sa').value), b = Number(I('.ef-sb').value); $('.ef-sav').textContent = f(a, 3); $('.ef-sbv').textContent = f(b, 3);
+    const Tm = a < 0 ? Math.min(30, 5 / -a) : a > 0 ? Math.min(30, 3 / a) : 12, T = Math.max(2, b > 0 ? Math.max(Tm, 4 * Math.PI / b) : Tm), R = Math.max(1, Math.exp(Math.max(0, a) * T));
+    const v = plane($('.ef-sc'), 1, R * 1.2, 0, 0, 420), pal = v.pal;
+    v.x.strokeStyle = pal.accent; v.x.lineWidth = 2; v.x.beginPath(); for (let i = 0; i <= 800; i++) { const t = (T * i) / 800, z = E.exp([a * t, b * t]); if (i === 0) v.x.moveTo(v.X(z[0]), v.Y(z[1])); else v.x.lineTo(v.X(z[0]), v.Y(z[1])); } v.x.stroke();
+    dot(v, [1, 0], 4.5, pal.ink, 't = 0');
+    // wave
+    const { x, w, h } = size($('.ef-sw'), 1, 420), p2 = pagePalette(), m = { l: 8, r: 8, t: 12, b: 20 }, pw = w - m.l - m.r, ph = h - m.t - m.b, top = Math.max(1, Math.exp(Math.max(0, a) * T));
+    x.fillStyle = p2.bg; x.fillRect(0, 0, w, h);
+    const X = (t: number) => m.l + (t / T) * pw, Y = (u: number) => m.t + ph / 2 - (u / top) * (ph / 2);
+    x.strokeStyle = p2.grid; x.beginPath(); x.moveTo(m.l, Y(0)); x.lineTo(m.l + pw, Y(0)); x.stroke();
+    x.strokeStyle = p2.muted; x.setLineDash([4, 3]); for (const sgn of [1, -1]) { x.beginPath(); for (let i = 0; i <= 200; i++) { const t = (T * i) / 200, u = sgn * Math.exp(a * t); if (i === 0) x.moveTo(X(t), Y(u)); else x.lineTo(X(t), Y(u)); } x.stroke(); } x.setLineDash([]);
+    x.strokeStyle = p2.accent; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= 800; i++) { const t = (T * i) / 800, u = Math.exp(a * t) * Math.cos(b * t); if (i === 0) x.moveTo(X(t), Y(u)); else x.lineTo(X(t), Y(u)); } x.stroke();
+    x.fillStyle = p2.muted; x.font = '11px system-ui'; x.textAlign = 'center'; x.fillText(`time t from 0 to ${f(T, 3)}: real part e^(at) cos bt, with the envelope ±e^(at)`, w / 2, h - 5);
+    $('.ef-sread').textContent = `e^((${f(a, 3)}+${f(b, 3)}i)t): length e^(${f(a, 3)}t)${a < 0 ? `, halves every ln 2/|a| = ${f(Math.LN2 / -a, 4)}` : a > 0 ? `, doubles every ${f(Math.LN2 / a, 4)}` : ' (stays 1: a pure circle)'}; turns once every 2π/b = ${b > 0 ? f(2 * Math.PI / b, 4) : 'never (b = 0, so no turning)'}. ${a < 0 && b > 0 ? 'A damped oscillation.' : a > 0 ? 'Growing: unstable.' : a === 0 && b > 0 ? 'Undamped: runs forever.' : ''}`;
+  }
+  I('.ef-sa').addEventListener('input', drawSpiral); I('.ef-sb').addEventListener('input', drawSpiral);
+
+  // ---------- 5: powers and branches ----------
+  type Ex = { name: string; z: string; w: string; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { name: 'i to the power i', z: 'i', w: 'i', why: 'i^i = e^(i·ln i) = e^(i·iπ/2) = e^(−π/2) = 0.2079, a real number. Every branch is real too: e^(−π/2 − 2πk).' },
+    { name: 'Cube roots of 8', z: '8', w: '1/3', why: 'z^(1/3) has exactly 3 values (k = 0, 1, 2 then they repeat): one real root 2 and two complex ones, 120 degrees apart.' },
+    { name: 'Square root of −1', z: '-1', w: '1/2', why: 'The two values are i and −i. The principal one is i.' },
+    { name: 'e to the iπ', z: 'e', w: '(pi)i', why: 'With the principal logarithm (ln e = 1) this is Euler\u2019s e^(iπ) = −1 (the k = 0 line). The other branches use ln e = 1 + 2πik and give other values: e^(iπ) is only −1 on the principal branch.' },
+    { name: '2 to the power 1+i', z: '2', w: '1+i', why: '2^(1+i) = 2·e^(i ln 2) = 1.538 + 1.308i. Real base, complex power: a single principal value, other branches spiral.' },
+    { name: '1 to the power 1/4', z: '1', w: '1/4', why: 'The four fourth roots of unity: 1, i, −1, −i.' },
+    { name: 'Broken: (e^(2πi))^(1/2)', z: '1', w: '1/2', broken: true, why: '' },
+    { name: 'Broken: (−1)^(1/3) has three answers', z: '-1', w: '1/3', broken: true, why: 'A calculator says 0.5 + 0.866i, a cube-root key says −1, and the third is 0.5 − 0.866i. All three cubed give −1. "The" cube root of a negative number depends on the convention.' },
+    { name: 'Broken: 0 to the power −1', z: '0', w: '-1', broken: true, why: 'log 0 does not exist, so 0^w is undefined unless the real part of w is positive (then it is 0).' },
+    { name: 'Broken: i to the power π, an irrational power', z: 'i', w: 'pi', broken: true, why: 'With an irrational power every branch k gives a different value, infinitely many, dense on a circle: the angle π·(π/2 + 2πk) never repeats.' },
+  ];
+  ($('.ef-ex') as HTMLSelectElement).innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  function pe(m: string) { const e = $('.ef-perr') as HTMLElement; e.textContent = m; e.hidden = !m; }
+  function drawPow() {
+    const zs = I('.ef-z').value, ws = I('.ef-w2').value;
+    const z = zs.trim().toLowerCase().startsWith('e^') ? (() => { const q = E.parseComplex(zs.trim().slice(2)); return q ? E.exp(q) : null; })() : E.parseComplex(zs), w = E.parseComplex(ws);
+    const list = $('.ef-list') as HTMLElement; const cv = $<HTMLCanvasElement>('.ef-br');
+    if (!z || !w) { pe('Type numbers like 2, -1, i, 1+2i, 1/3 or pi. For e^something in the base type e^ then the exponent, like e^2.'); list.innerHTML = ''; const v = plane(cv, 0.56, 2); void v; return; }
+    pe('');
+    const ks = [-2, -1, 0, 1, 2], vals: { k: number; v: E.C | null }[] = ks.map((k) => ({ k, v: E.pow(z, w, k) }));
+    if (vals[0].v === null) { list.innerHTML = '<li>Not defined: the logarithm of 0 does not exist, so there is no value (nothing, not even a wrong one).</li>'; plane(cv, 0.56, 2); return; }
+    const mags = vals.map((q) => E.abs(q.v!)), mx = Math.max(...mags.filter((m) => m < 1e12), 1);
+    const half = Math.min(1e6, Math.max(1.5, mx * 1.2)), v = plane(cv, 0.56, half), pal = v.pal;
+    circle(v, 1, pal.line, 1);
+    vals.forEach((q) => { const c = q.v!; if (E.abs(c) < 1e12) dot(v, c, q.k === 0 ? 7 : 5, q.k === 0 ? pal.accent : pal.accent2, `k=${q.k}`); });
+    list.innerHTML = vals.map((q) => `<li>k = ${q.k}${q.k === 0 ? ' (principal)' : ''}: ${cx(q.v!, 6)}</li>`).join('');
+    const rational = Math.abs(w[1]) < 1e-12 && Math.abs(w[0] * 12 - Math.round(w[0] * 12)) < 1e-9 && Math.abs(w[0]) > 0;
+    const distinct = new Set(vals.map((q) => cx(q.v!, 6)));
+    list.innerHTML += `<li>${distinct.size < vals.length ? 'Only ' + distinct.size + ' different values appear: the branches repeat.' : 'All five branches give different values (and so do all the other k).'}${rational ? '' : ''}</li>`;
+  }
+  function loadEx(i: number) {
+    const e = EX[i]; I('.ef-z').value = e.z; I('.ef-w2').value = e.w;
+    let why = e.why;
+    if (i === 6) { I('.ef-z').value = '1'; I('.ef-w2').value = '1/2'; why = 'e^(2πi) is exactly 1, so (e^(2πi))^(1/2) is a square root of 1. Taking the log of 1 as 0 gives +1 (k = 0). Taking it as 2πi (the route you get from e^(2πi)) gives e^(πi) = −1 (k = 1). Both are right; the exponent rule (e^z)^w = e^(zw) only holds for one choice of branch. The same trap is behind the false proof that 1 = −1.'; }
+    $('.ef-pwhy').textContent = why; drawPow();
+  }
+  ($('.ef-ex') as HTMLSelectElement).addEventListener('change', () => loadEx(Number(($('.ef-ex') as HTMLSelectElement).value)));
+  I('.ef-z').addEventListener('input', () => { $('.ef-pwhy').textContent = 'Your own numbers.'; drawPow(); }); I('.ef-w2').addEventListener('input', () => { $('.ef-pwhy').textContent = 'Your own numbers.'; drawPow(); });
+
+  const all = () => { draw1(); drawBuild(); drawMul(); drawRoots(); drawSpiral(); drawPow(); };
+  new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', all);
+  setTheta(th); drawBuild(); drawMul(); drawRoots(); drawSpiral(); loadEx(0);
+</script>

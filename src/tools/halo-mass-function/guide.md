@@ -13,7 +13,7 @@ order: 4045
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [matter-power-spectrum, cosmology-calculator, fisher-forecast, gravitational-lensing]
+related: [matter-power-spectrum, cosmology-calculator, fisher-forecast, gravitational-lensing, weak-lensing]
 sources:
   - "Press, W. H. and Schechter, P. (1974), Formation of galaxies and clusters of galaxies by self-similar gravitational condensation, The Astrophysical Journal 187, 425; Sheth, R. K. and Tormen, G. (1999), Large-scale bias and the peak background split, Monthly Notices of the Royal Astronomical Society 308, 119."
   - "Tinker, J. et al. (2008), Toward a halo mass function for precision cosmology: the limits of universality, The Astrophysical Journal 688, 709 (spherical-overdensity mass function with its redshift evolution); Tinker, J. L. et al. (2010), The large-scale bias of dark matter halos, The Astrophysical Journal 724, 878."

@@ -12,7 +12,7 @@ order: 3616
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [graph-algorithms, eigen-visualiser, matrix-calculator, equation-atlas, graph-colouring]
+related: [graph-algorithms, eigen-visualiser, matrix-calculator, equation-atlas, graph-colouring, random-graphs]
 sources:
   - "Laplacian and adjacency spectra, the matrix-tree theorem (Kirchhoff 1847) and the Fiedler vector (Fiedler 1973): Brouwer and Haemers, Spectra of Graphs (Springer 2012)."
   - "Cheeger inequality for graphs: λ2/2 ≤ h ≤ √(λ2 (2 d_max − λ2)) (Mohar 1989; Alon and Milman 1985). The Petersen graph values (adjacency 3, 1, −2; 2000 spanning trees) are standard."

@@ -12,7 +12,7 @@ order: 563
 icon: curve
 works: offline
 updated: 2026-11-16
-related: [sample-size, uncertainty-calculator, plot-maker, reliability-analysis, hypothesis-tests, bootstrap-permutation, bayesian-ab-test, counting-statistics, regression-workbench, branching-processes]
+related: [sample-size, uncertainty-calculator, plot-maker, reliability-analysis, hypothesis-tests, bootstrap-permutation, bayesian-ab-test, counting-statistics, regression-workbench, branching-processes, central-limit]
 sources:
   - "Formulas are standard textbook results. Methods: Loader's saddle-point binomial and Poisson terms (as in R), Numerical Recipes series and continued fractions for the incomplete gamma and beta functions, Gauss–Legendre quadrature for the Rice and von Mises distributions."
   - "Checked against scipy.stats 1.18.1 for all 35 distributions (density or mass, CDF, survival function and quantiles at several points, and the four moments), and against mpmath at 30 digits where scipy's own far-tail values are slightly off."

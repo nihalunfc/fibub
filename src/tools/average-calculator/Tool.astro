@@ -1,0 +1,88 @@
+---
+// #T1871 Average calculator
+---
+<div class="tool-ui avg">
+  <section class="panel">
+    <label>Your numbers <textarea data-k="nums" rows="4" spellcheck="false" autocomplete="off">4 8 8 15 16 23 42</textarea></label>
+    <p class="avg-hint">Separate with spaces, commas or new lines. Paste a column straight from a spreadsheet.</p>
+    <p class="avg-err" aria-live="polite"></p>
+    <div class="avg-res" aria-live="polite">
+      <ul class="avg-cards"></ul>
+      <p class="avg-modes"></p>
+    </div>
+    <details open class="avg-steps"><summary>Show the working</summary><ol class="avg-ol"></ol></details>
+    <button type="button" class="avg-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h3>Weighted average</h3>
+    <p class="avg-hint">Use it when some values count for more: exam marks with different weights, or percentages from groups of different sizes.</p>
+    <div class="avg-two">
+      <label>Values <textarea data-k="vals" rows="4" spellcheck="false">90
+60</textarea></label>
+      <label>Weights <textarea data-k="wts" rows="4" spellcheck="false">200
+800</textarea></label>
+    </div>
+    <p class="avg-err avg-werr" aria-live="polite"></p>
+    <p class="avg-big avg-wbig" aria-live="polite"></p>
+    <p class="avg-caution"></p>
+    <details class="avg-steps"><summary>Show the working</summary><ol class="avg-wol"></ol></details>
+  </section>
+</div>
+
+<style is:inline>
+  .avg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .avg .panel { padding: 16px; }
+  .avg h3 { font-size: 16px; margin: 0 0 6px; }
+  .avg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .avg textarea { font: inherit; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; width: 100%; box-sizing: border-box; min-width: 0; resize: vertical; }
+  .avg textarea:focus { border-color: var(--accent); outline: none; }
+  .avg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .avg-hint { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .avg-err { color: var(--bad, #b3261e); font-size: 14px; margin: 4px 0; }
+  .avg-cards { list-style: none; padding: 0; margin: 10px 0 4px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (min-width: 560px) { .avg-cards { grid-template-columns: repeat(3, 1fr); } }
+  .avg-cards li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
+  .avg-cards li span { display: block; font-size: 13px; color: var(--muted); }
+  .avg-cards li b { font-size: 20px; overflow-wrap: anywhere; }
+  .avg-modes { font-size: 14px; margin: 4px 0; }
+  .avg-big { font-size: 24px; font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
+  .avg-caution { font-size: 14px; margin: 4px 0; }
+  .avg-steps { margin: 10px 0; }
+  .avg-steps summary { cursor: pointer; font-size: 14px; }
+  .avg-ol, .avg-wol { padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+  .avg-ol li, .avg-wol li { margin: 4px 0; }
+  .avg button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+</style>
+
+<script>
+  import { parseNums, stats, weightedMean, fmt } from '../../lib/everyday/average-calculator';
+  const root = document.querySelector('.avg') as HTMLElement;
+  const k = (n: string) => root.querySelector(`[data-k="${n}"]`) as HTMLTextAreaElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const fill = (ol: HTMLElement, a: string[]) => { ol.innerHTML = ''; a.forEach((s) => { const e = document.createElement('li'); e.textContent = s; ol.append(e); }); };
+  let copyText = '';
+  function badMsg(bad: string[]) { return bad.length ? `Skipped, not a number: ${bad.slice(0, 5).join(' ')}${bad.length > 5 ? ' ...' : ''}` : ''; }
+  function run() {
+    const { nums, bad } = parseNums(k('nums').value), r = stats(nums);
+    const cards = q('.avg-cards'); cards.innerHTML = ''; q('.avg-modes').textContent = '';
+    if ('error' in r) { q('.avg-err').textContent = r.error; fill(q('.avg-ol'), []); copyText = ''; return; }
+    q('.avg-err').textContent = badMsg(bad);
+    const add = (name: string, v: string) => { const li = document.createElement('li'); const s = document.createElement('span'); s.textContent = name; const b = document.createElement('b'); b.textContent = v; li.append(s, b); cards.append(li); };
+    add('Mean', fmt(r.mean)); add('Median', fmt(r.median)); add('Mode', r.modes.length ? r.modes.map((v) => fmt(v)).join(', ') : 'none');
+    add('Range', fmt(r.range)); add('Count', String(r.n)); add('Sum', fmt(r.sum)); add('Smallest', fmt(r.min)); add('Largest', fmt(r.max));
+    fill(q('.avg-ol'), r.steps);
+    copyText = `Mean ${fmt(r.mean)}, median ${fmt(r.median)}, mode ${r.modes.length ? r.modes.map((v) => fmt(v)).join(', ') : 'none'}, range ${fmt(r.range)} (${r.n} numbers, sum ${fmt(r.sum)})`;
+  }
+  function weighted() {
+    const a = parseNums(k('vals').value), b = parseNums(k('wts').value), r = weightedMean(a.nums, b.nums);
+    const bad = [...a.bad, ...b.bad];
+    if ('error' in r) { q('.avg-werr').textContent = r.error; q('.avg-wbig').textContent = ''; q('.avg-caution').textContent = ''; fill(q('.avg-wol'), []); return; }
+    q('.avg-werr').textContent = badMsg(bad);
+    q('.avg-wbig').textContent = `Weighted average = ${fmt(r.weighted)}`;
+    q('.avg-caution').textContent = r.differs ? `Careful: the plain average of these values is ${fmt(r.simple)}, which is different. Averaging percentages or rates without their weights gives the wrong answer when the groups are different sizes.` : 'Here every weight gives the same answer as a plain average.';
+    fill(q('.avg-wol'), r.steps);
+  }
+  root.addEventListener('input', (e) => { const t = (e.target as HTMLElement).dataset.k; if (t === 'nums') run(); else weighted(); });
+  q('.avg-copy').addEventListener('click', async (e) => { if (!copyText) return; await navigator.clipboard?.writeText(copyText); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); });
+  run(); weighted();
+</script>

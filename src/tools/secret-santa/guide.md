@@ -13,7 +13,7 @@ order: 3554
 icon: star
 works: offline
 updated: 2026-12-07
-related: [spin-the-wheel, group-maker, gift-budget-planner]
+related: [spin-the-wheel, group-maker, gift-budget-planner, fair-division]
 sources:
   - "The draw picks a random one-to-one pairing with nobody drawing themselves (a derangement), using the browser's crypto.getRandomValues for randomness, checked 2026-12-07."
 flow:

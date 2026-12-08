@@ -1,0 +1,94 @@
+---
+// #T1860 Vacation pay calculator. Maths and rules in src/lib/everyday/vacation-pay-calculator.ts.
+import { REGIONS } from '../../lib/everyday/vacation-pay-calculator';
+---
+<div class="tool-ui vpc">
+  <div class="vpc-grid">
+    <label>Where do you work?
+      <select class="vpc-reg" data-k="region">{REGIONS.map((r) => <option value={r.id}>{r.name}</option>)}</select>
+    </label>
+    <label>Years with this employer
+      <input type="text" inputmode="decimal" data-k="years" value="3" />
+    </label>
+    <label>Gross wages earned (before tax)
+      <input type="text" inputmode="decimal" data-k="wages" value="52000" />
+    </label>
+    <label>Vacation pay already paid (optional)
+      <input type="text" inputmode="decimal" data-k="paid" value="" placeholder="0" />
+    </label>
+    <label>Use my own percent instead (optional)
+      <input type="text" inputmode="decimal" data-k="override" value="" placeholder="e.g. 6" />
+    </label>
+  </div>
+  <p class="vpc-hint">Wages mean pay for the year or stretch you are working out, not counting vacation pay already in it. Your contract or union agreement may give more than the legal minimum.</p>
+
+  <div class="vpc-res" aria-live="polite">
+    <p class="vpc-msg" hidden></p>
+    <div class="vpc-ok">
+      <p class="vpc-big"><span class="vpc-amt"></span> <span class="vpc-sub">vacation pay</span></p>
+      <p class="vpc-line vpc-mean"></p>
+      <dl class="vpc-facts">
+        <div><dt>Rate</dt><dd class="vpc-pct"></dd></div>
+        <div><dt>Vacation time</dt><dd class="vpc-weeks"></dd></div>
+        <div><dt>Still to be paid</dt><dd class="vpc-left"></dd></div>
+        <div><dt>Per week of vacation</dt><dd class="vpc-pw"></dd></div>
+      </dl>
+      <p class="vpc-line vpc-next"></p>
+    </div>
+    <p class="vpc-work"></p>
+    <p class="vpc-src"></p>
+    <p class="vpc-warn" hidden></p>
+    <button type="button" class="btn secondary vpc-copy">Copy result</button>
+  </div>
+  <p class="vpc-hint">Not legal advice. Rules change and have exceptions (for example for some jobs, commission pay and when you quit or are let go), so check the official source for your province.</p>
+</div>
+
+<style is:inline>
+  .vpc { display: grid; gap: 14px; margin-bottom: 28px; }
+  .vpc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .vpc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .vpc input, .vpc select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .vpc input:focus, .vpc select:focus { border-color: var(--accent); outline: none; }
+  .vpc-hint, .vpc-src, .vpc-work { margin: 0; font-size: 13px; color: var(--muted); }
+  .vpc-res { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+  .vpc-big { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+  .vpc-sub { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .vpc-line { margin: 0; font-size: 15px; }
+  .vpc-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; }
+  .vpc-facts dt { font-size: 13px; color: var(--muted); }
+  .vpc-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .vpc-msg { margin: 0; color: var(--warn); }
+  .vpc-warn { margin: 0; font-size: 14px; color: var(--warn); }
+  .vpc [hidden] { display: none !important; }
+  .vpc-copy { justify-self: start; }
+  @media (max-width: 480px) { .vpc-grid, .vpc-facts { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<script>
+  import { REGIONS, regionOf, vacation, money } from '../../lib/everyday/vacation-pay-calculator';
+  const root = document.querySelector('.vpc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const val = (k: string) => (root.querySelector(`[data-k="${k}"]`) as HTMLInputElement).value;
+  let text = '';
+  const run = () => {
+    const r = regionOf(val('region'));
+    const o = vacation({ region: r.id, years: val('years'), wages: val('wages'), paid: val('paid'), override: val('override') });
+    const msg = q('.vpc-msg'), ok = q('.vpc-ok');
+    msg.hidden = o.ok; ok.hidden = !o.ok; msg.textContent = o.msg;
+    q('.vpc-src').textContent = `Source: ${r.source}, opened 2026-12-08${r.checked ? '' : ' (not confirmed, see below)'}. ${r.note}`;
+    const w = q('.vpc-warn'); w.hidden = r.checked; w.textContent = r.checked ? '' : 'Not confirmed on an official page for this place. Treat the rate as a starting point and type your own percent if you know it.';
+    if (!o.ok) { text = ''; q('.vpc-work').textContent = ''; return; }
+    q('.vpc-amt').textContent = money(o.amount);
+    q('.vpc-mean').textContent = `${o.pct}% of ${money(+val('wages').replace(/,/g, ''))} gross wages${o.usedOverride ? ' (your own percent)' : ''}.`;
+    q('.vpc-pct').textContent = `${o.pct}%`;
+    q('.vpc-weeks').textContent = `${o.weeks} weeks`;
+    q('.vpc-left').textContent = money(o.left);
+    q('.vpc-pw').textContent = money(o.perWeek);
+    q('.vpc-next').textContent = o.nextFrom !== null && !o.usedOverride ? `At ${o.nextFrom} years of service the rate goes up to ${o.nextPct}%.` : '';
+    q('.vpc-work').textContent = `Working: ${money(+val('wages').replace(/,/g, ''))} x ${o.pct} / 100 = ${money(o.amount)}${o.left !== o.amount ? `; less ${money(o.amount - o.left)} already paid = ${money(o.left)}` : ''}.`;
+    text = `${r.name}: vacation pay ${money(o.amount)} (${o.pct}% of ${money(+val('wages').replace(/,/g, ''))}), ${o.weeks} weeks of vacation. Estimate only; check the official source.`;
+  };
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.vpc-copy').addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  void REGIONS; run();
+</script>

@@ -1,0 +1,309 @@
+---
+// #T1807 Nim games: play Nim, subtraction games, Kayles, sums of games (Sprague-Grundy) and Wythoff's game.
+import '../../styles/astro.css';
+---
+<div class="ax tool-ui nm">
+  <div class="ax-card">
+    <label class="nm-exl">Example <select class="nm-ex"></select></label>
+    <div class="ax-seg nm-modes" role="group" aria-label="Which game">
+      <button type="button" data-m="play" aria-pressed="true">Play Nim</button>
+      <button type="button" data-m="sub" aria-pressed="false">Subtraction</button>
+      <button type="button" data-m="oct" aria-pressed="false">Kayles and co</button>
+      <button type="button" data-m="sum" aria-pressed="false">Sums</button>
+      <button type="button" data-m="wyth" aria-pressed="false">Wythoff</button>
+    </div>
+    <p class="ax-err nm-err" hidden></p>
+    <p class="nm-why"></p>
+  </div>
+
+  <div class="ax-card nm-p" data-for="play">
+    <h2>Play Nim</h2>
+    <div class="ax-grid">
+      <label>Heaps (stones in each) <input class="nm-heaps" type="text" value="3 4 5" inputmode="numeric" autocomplete="off" /></label>
+      <label>Opponent <select class="nm-vs"><option value="cpu">Computer (plays perfectly)</option><option value="friend">A friend (taking turns)</option></select></label>
+      <label>Who moves first <select class="nm-first"><option value="you">You</option><option value="cpu">Computer</option></select></label>
+    </div>
+    <div class="ax-row nm-opts">
+      <label class="ax-check"><input type="checkbox" class="nm-mis" /> Misère: taking the last stone loses</label>
+      <label class="ax-check"><input type="checkbox" class="nm-hint" checked /> Show the winning move</label>
+      <button type="button" class="btn secondary nm-restart">Restart</button>
+    </div>
+    <p class="nm-status" aria-live="polite"></p>
+    <div class="nm-board"></div>
+    <p class="ax-help">Tap a stone to take it and every stone after it in that row.</p>
+    <p class="nm-hinttext"></p>
+    <div class="ax-scroll"><table class="nm-bin"></table></div>
+    <p class="ax-help nm-binnote"></p>
+    <p class="ax-help nm-log"></p>
+  </div>
+
+  <div class="ax-card nm-p" data-for="sub" hidden>
+    <h2>Subtraction game</h2>
+    <div class="ax-grid">
+      <label>You may take (typed set) <input class="nm-set" type="text" value="1 2 3" inputmode="numeric" autocomplete="off" /></label>
+      <label>Show positions 0 to <input class="nm-sn" type="number" min="5" max="200" step="1" value="40" inputmode="numeric" /></label>
+    </div>
+    <p class="ax-help">One pile; players take turns removing an allowed number of stones; whoever cannot move loses.</p>
+  </div>
+
+  <div class="ax-card nm-p" data-for="oct" hidden>
+    <h2>Kayles, Dawson's Kayles and Northcott</h2>
+    <div class="ax-grid">
+      <label>Game <select class="nm-og"><option value="kayles">Kayles (knock 1 or 2 neighbouring pins)</option><option value="dawson">Dawson's Kayles (knock exactly 2 neighbours)</option><option value="northcott">Northcott's game (gaps)</option></select></label>
+      <label>Row length 0 to <input class="nm-on" type="number" min="5" max="400" step="1" value="100" inputmode="numeric" /></label>
+    </div>
+    <p class="ax-help nm-ogtext"></p>
+  </div>
+
+  <div class="ax-card nm-p" data-for="sum" hidden>
+    <h2>Sum of games</h2>
+    <label>One game per line: <code>nim 5</code>, <code>kayles 7</code>, <code>dawson 9</code>, <code>northcott 6</code>, <code>sub(1,3,4) 12</code>
+      <textarea class="nm-sumtext" rows="4" spellcheck="false">nim 5
+kayles 7
+dawson 6</textarea></label>
+  </div>
+
+  <div class="ax-card nm-p" data-for="wyth" hidden>
+    <h2>Wythoff's game</h2>
+    <label class="nm-slider">Board size: <b class="nm-wn-t">16</b> <input class="nm-wn" type="range" min="8" max="30" step="1" value="16" /></label>
+    <canvas class="nm-cv ax-fig" role="img" aria-label="Wythoff board with the cold positions"></canvas>
+    <p class="nm-read" aria-live="polite">Tap a square to see whether it is cold (the player to move loses) and the move that gets there.</p>
+  </div>
+
+  <div class="ax-card nm-res" data-for="sub oct sum wyth" hidden>
+    <h2 class="nm-rh">Result</h2>
+    <p class="nm-verdict" aria-live="polite"></p>
+    <div class="nm-cells"></div>
+    <dl class="ax-facts nm-facts"></dl>
+    <div class="ax-scroll"><table class="nm-sumtab" hidden></table></div>
+    <div class="ax-row nm-dl"><button type="button" class="btn secondary nm-csv">Download CSV</button><button type="button" class="btn secondary nm-png" hidden>Board PNG</button><button type="button" class="btn secondary nm-copy">Copy result</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .nm .nm-exl { max-width: 560px; }
+  .nm .nm-modes { margin: 12px 0 6px; }
+  .nm .nm-modes button { min-height: 42px; }
+  .nm [hidden] { display: none !important; }
+  .nm .nm-why { margin: 8px 0 0; font-size: 15px; }
+  .nm .nm-why:empty { display: none; }
+  .nm .nm-opts { margin-top: 10px; }
+  .nm .nm-status { font-weight: 650; margin: 12px 0 6px; font-size: 16px; }
+  .nm .nm-board { display: grid; gap: 8px; }
+  .nm .nm-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .nm .nm-lab { width: 62px; font-size: 13px; color: var(--muted); }
+  .nm .nm-st { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); background: var(--accent); cursor: pointer; padding: 0; }
+  .nm .nm-st:hover { opacity: .75; }
+  .nm .nm-st.hint { outline: 3px solid var(--warn); outline-offset: 2px; }
+  .nm .nm-st:disabled { cursor: default; opacity: .5; }
+  .nm .nm-empty { font-size: 13px; color: var(--muted); }
+  .nm .nm-hinttext { margin: 10px 0 0; font-size: 15px; }
+  .nm .nm-bin { margin-top: 8px; width: auto; min-width: 220px; }
+  .nm .nm-bin td, .nm .nm-bin th { text-align: right; font-family: ui-monospace, Menlo, Consolas, monospace; padding: 4px 10px; }
+  .nm .nm-bin tr.x td, .nm .nm-bin tr.x th { font-weight: 700; border-top: 2px solid var(--ink); }
+  .nm .nm-slider { display: block; } .nm .nm-slider input { width: 100%; }
+  .nm .nm-cv { display: block; width: 100%; max-width: 560px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; touch-action: manipulation; }
+  .nm .nm-read { margin: 8px 0 0; font-size: 15px; }
+  .nm .nm-verdict { margin: 0 0 10px; font-size: 15px; }
+  .nm .nm-cells { display: flex; flex-wrap: wrap; gap: 3px; margin: 10px 0; }
+  .nm .nm-cell { width: 34px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; text-align: center; font-size: 13px; line-height: 1.1; padding: 3px 0; background: var(--bg); }
+  .nm .nm-cell small { display: block; color: var(--muted); font-size: 10px; }
+  .nm .nm-cell.p { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 700; }
+  .nm .nm-cell.p small { color: inherit; opacity: .85; }
+  .nm .nm-cell.pre { border-style: dashed; }
+  .nm .nm-dl { margin-top: 12px; } .nm .nm-dl button { min-height: 40px; }
+  .nm .nm-log { overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { nimSum, bin, normalMove, misereMove, classify, allMoves, subtractionGrundy, kaylesGrundy, dawsonGrundy, findPeriod, wythoffCold, wythoffPairs, wythoffMove, isWythoffCold, parseSum, partGrundy, PHI, type Move } from '../../lib/sci/nim-games';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.nm') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const errEl = $('.nm-err');
+  const inHeaps = $<HTMLInputElement>('.nm-heaps'), selVs = $<HTMLSelectElement>('.nm-vs'), selFirst = $<HTMLSelectElement>('.nm-first'), chMis = $<HTMLInputElement>('.nm-mis'), chHint = $<HTMLInputElement>('.nm-hint');
+  const inSet = $<HTMLInputElement>('.nm-set'), inSn = $<HTMLInputElement>('.nm-sn'), selOg = $<HTMLSelectElement>('.nm-og'), inOn = $<HTMLInputElement>('.nm-on'), taSum = $<HTMLTextAreaElement>('.nm-sumtext'), inWn = $<HTMLInputElement>('.nm-wn');
+  const cv = $<HTMLCanvasElement>('.nm-cv'), exSel = $<HTMLSelectElement>('.nm-ex');
+  let mode = 'play', exWhy = '', csvRows: (string | number)[][] = [], copyText = '', timer = 0, cpuTimer = 0;
+  const err = (m: string) => { errEl.textContent = m; (errEl as HTMLElement).hidden = !m; };
+
+  type Ex = { label: string; mode: string; heaps?: string; mis?: boolean; set?: string; sn?: number; og?: string; on?: number; sum?: string; wn?: number; why: string; broken?: boolean };
+  const EXS: Ex[] = [
+    { label: 'Nim with heaps 3, 4, 5 (you can win by taking 2 from the 3)', mode: 'play', heaps: '3 4 5', why: 'The nim-sum 3 xor 4 xor 5 is 2, not 0, so the player to move wins by making it 0 again every turn.' },
+    { label: 'Nim with heaps 1, 2, 3 (lost for whoever moves)', mode: 'play', heaps: '1 2 3', why: 'The nim-sum is 0, so every move hands the opponent a position where they can restore 0. Play first and hope for a mistake.' },
+    { label: 'Nim with 1, 3, 5, 7 (the classic four rows)', mode: 'play', heaps: '1 3 5 7', why: 'Also nim-sum 0: the player who moves second wins this one.' },
+    { label: 'Misère Nim with 3, 4, 5 (last stone loses)', mode: 'play', heaps: '3 4 5', mis: true, why: 'Play like ordinary Nim until the move that would leave only heaps of 0 or 1; then leave an odd number of single stones.' },
+    { label: 'Subtraction game, take 1, 2 or 3 (period 4)', mode: 'sub', set: '1 2 3', sn: 40, why: 'The Grundy values are n mod 4 and the losing positions are the multiples of 4.' },
+    { label: 'Subtraction game, take 1, 3 or 4 (period 7)', mode: 'sub', set: '1 3 4', sn: 40, why: 'Grundy values repeat 0,1,0,1,2,3,2 forever. Losing positions are 0 and 2 more than a multiple of 7.' },
+    { label: 'Subtraction game, take 2 or 3', mode: 'sub', set: '2 3', sn: 40, why: 'Positions 0 and 1 are both lost because nobody can move; the pattern then repeats every 5.' },
+    { label: 'Kayles: Grundy values with period 12 (after a long start)', mode: 'oct', og: 'kayles', on: 100, why: 'After 71 irregular values the sequence repeats with period 12 (Guy and Smith, 1956).' },
+    { label: "Dawson's Kayles: period 34", mode: 'oct', og: 'dawson', on: 120, why: 'Octal game 0.07. Values repeat every 34 after a short start, so the whole game is solved.' },
+    { label: 'Northcott\'s game: a row with gap g is a Nim heap of g', mode: 'oct', og: 'northcott', on: 30, why: 'Each player moves their own piece toward the other. Retreating can always be answered by following, so the gaps behave as Nim heaps.' },
+    { label: 'Sum of games: Nim 5 + Kayles 7 + Dawson 6', mode: 'sum', sum: 'nim 5\nkayles 7\ndawson 6', why: 'Sprague–Grundy: every game acts as a Nim heap of its Grundy value, so the sum is won by whoever can make the xor of the values 0.' },
+    { label: "Wythoff's game: cold squares on golden-ratio lines", mode: 'wyth', wn: 20, why: 'A queen moves left, down or diagonally toward the corner. The lost squares are (⌊kφ⌋, ⌊kφ²⌋) and lie on the lines y = φx and y = x/φ.' },
+    { label: 'Broken: misère with all heaps of 1 (the nim-sum rule is wrong)', mode: 'play', heaps: '1 1 1', mis: true, broken: true, why: 'In normal play the nim-sum is 1, so you would win. In misère play the last stone loses and three single stones is a loss for the mover. This is the one place the simple rule fails.' },
+    { label: 'Broken: misère 1, 1, 5 (the nim-sum move loses)', mode: 'play', heaps: '1 1 5', mis: true, broken: true, why: 'The normal rule empties the 5, leaving 1 1, which is a win for the opponent in misère. The right move cuts the 5 down to 1, leaving an odd number of single stones.' },
+    { label: 'Broken: a short Kayles table shows no pattern', mode: 'oct', og: 'kayles', on: 60, broken: true, why: 'Kayles is periodic, but only from n = 71 onward. A table that stops at 60 cannot show it, so no period is reported. Patterns found early can be wrong.' },
+    { label: 'Broken: a subtraction set with a gap can look periodic early', mode: 'sub', set: '1 2 20', sn: 30, broken: true, why: 'With 20 in the set the sequence looks like n mod 3 for a while, then changes at 20. Periodicity needs a long enough table to be sure, so the tool reports a period only when the pattern fills a quarter of the table.' },
+  ];
+
+  // ---- common helpers ----
+  const binTable = (vals: number[], labels: string[], xlabel = 'nim-sum'): string => {
+    const x = vals.reduce((a, b) => a ^ b, 0), w = Math.max(1, ...vals.map((v) => v.toString(2).length), x.toString(2).length);
+    return `<tbody>${vals.map((v, i) => `<tr><th>${labels[i]}</th><td>${v}</td><td>${bin(v, w)}</td></tr>`).join('')}<tr class="x"><th>${xlabel}</th><td>${x}</td><td>${bin(x, w)}</td></tr></tbody>`;
+  };
+
+  // ---- play ----
+  let heaps: number[] = [], turn = 0, over = false, log: string[] = [], started = false;
+  const names = () => (selVs.value === 'cpu' ? ['You', 'The computer'] : ['Player 1', 'Player 2']);
+  function parseHeaps(): number[] | null {
+    const t = inHeaps.value.trim(); if (!t) { err('Type the heap sizes, for example 3 4 5.'); return null; }
+    const xs = t.split(/[\s,;]+/).filter(Boolean).map(Number);
+    if (xs.some((x) => !Number.isInteger(x) || x < 0)) { err('Heap sizes must be whole numbers, 0 or more.'); return null; }
+    if (xs.length > 10 || xs.some((x) => x > 30)) { err('Up to 10 heaps of up to 30 stones each, so every stone fits on a phone.'); return null; }
+    if (xs.every((x) => x === 0)) { err('At least one heap needs a stone.'); return null; }
+    err(''); return xs;
+  }
+  function startPlay() {
+    clearTimeout(cpuTimer); const h = parseHeaps(); if (!h) return; heaps = h; turn = selVs.value === 'cpu' && selFirst.value === 'cpu' ? 1 : 0; over = false; log = []; started = true; renderPlay(); maybeCpu();
+  }
+  const misere = () => chMis.checked;
+  function mover(): Move | null { return misere() ? misereMove(heaps) : normalMove(heaps); }
+  function renderPlay() {
+    const nm = names(), board = $('.nm-board'), hint = chHint.checked ? mover() : null;
+    const cpuTurn = selVs.value === 'cpu' && turn === 1;
+    board.innerHTML = heaps.map((h, i) => `<div class="nm-row"><span class="nm-lab">Heap ${i + 1}</span>${h === 0 ? '<span class="nm-empty">empty</span>' : Array.from({ length: h }, (_, j) => `<button type="button" class="nm-st${hint && !over && hint.heap === i && j === h - hint.take ? ' hint' : ''}" data-h="${i}" data-j="${j}" aria-label="Take ${h - j} from heap ${i + 1}"${over || cpuTurn ? ' disabled' : ''}></button>`).join('')}</div>`).join('');
+    const total = heaps.reduce((a, b) => a + b, 0);
+    $('.nm-status').textContent = over ? `${nm[1 - turn]} took the last stone and ${misere() ? 'loses' : 'wins'}. ${nm[misere() ? turn : 1 - turn]} wins!`.replace(/ took the last stone and (wins|loses)\. /, (_, w) => ` took the last stone and ${w}. `) : `${nm[turn]} ${nm[turn] === 'You' ? 'move' : 'moves'}: ${total} stone${total === 1 ? '' : 's'} left.`;
+    $('.nm-bin').innerHTML = binTable(heaps, heaps.map((_, i) => `Heap ${i + 1}`));
+    const x = nimSum(heaps), cls = classify(heaps, misere());
+    $('.nm-binnote').textContent = `Nim-sum ${x}. ${over ? '' : x === 0 && !misere() ? 'Zero: the player to move is in trouble.' : x !== 0 && !misere() ? 'Not zero: the player to move can win by making it zero.' : ''}`;
+    let ht = '';
+    if (!over) {
+      const mv = mover(), nmv = normalMove(heaps);
+      if (chHint.checked) {
+        if (mv) { ht = `Winning move: take ${mv.take} from heap ${mv.heap + 1} (highlighted).`; if (misere() && nmv && (nmv.heap !== mv.heap || nmv.take !== mv.take)) ht += ` The plain nim-sum rule would say take ${nmv.take} from heap ${nmv.heap + 1}, which is wrong here because of misère play.`; else if (misere() && !nmv) ht += ' The plain nim-sum rule has no move (nim-sum 0), yet this is a win in misère play.'; }
+        else ht = misere() && heaps.every((v) => v <= 1) && heaps.some((v) => v === 1) ? `This is lost for the player to move: an odd number of single stones is a loss in misère play, even though the nim-sum is ${x}${x === 1 ? ', which the plain rule calls a win' : ''}.` : 'This position is lost for the player to move if the other plays perfectly. Take a small bite and hope for a slip.';
+      } else ht = `Hint is off. ${cls === 'N' ? '' : ''}`;
+    }
+    $('.nm-hinttext').textContent = ht; $('.nm-log').textContent = log.length ? 'Moves: ' + log.join('; ') : '';
+  }
+  function play(i: number, take: number) {
+    const nm = names(); heaps[i] -= take; log.push(`${nm[turn]} took ${take} from heap ${i + 1}`);
+    if (heaps.every((x) => x === 0)) { over = true; renderPlay(); const loser = misere() ? turn : 1 - turn; $('.nm-status').textContent = `${nm[turn]} took the last stone. ${nm[loser]} ${nm[loser] === 'You' ? 'lose' : 'loses'}, so ${nm[1 - loser]} ${nm[1 - loser] === 'You' ? 'win' : 'wins'}!`; return; }
+    turn = 1 - turn; renderPlay(); maybeCpu();
+  }
+  function maybeCpu() {
+    if (over || selVs.value !== 'cpu' || turn !== 1) return;
+    cpuTimer = window.setTimeout(() => {
+      let mv = mover(); if (!mv) { const ms = allMoves(heaps), big = Math.max(...heaps); mv = ms.find((m) => heaps[m.heap] === big && m.take === 1) ?? ms[0]; }
+      play(mv.heap, mv.take);
+    }, 450);
+  }
+  $('.nm-board').addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest('.nm-st') as HTMLElement | null; if (!b || over || (selVs.value === 'cpu' && turn === 1)) return; const i = +b.dataset.h!, j = +b.dataset.j!; play(i, heaps[i] - j); });
+  [inHeaps, selVs, selFirst, chMis].forEach((e) => e.addEventListener(e === inHeaps ? 'input' : 'change', () => { exWhy = ''; clearTimeout(timer); timer = window.setTimeout(startPlay, e === inHeaps ? 400 : 0); }));
+  chHint.addEventListener('change', () => renderPlay()); $('.nm-restart').addEventListener('click', startPlay);
+
+  // ---- grids ----
+  function cellsHtml(g: number[], per: { pre: number; period: number } | null) {
+    return g.map((v, n) => `<div class="nm-cell${v === 0 ? ' p' : ''}${per && n < per.pre ? ' pre' : ''}" title="n = ${n}: Grundy value ${v}">${v}<small>${n}</small></div>`).join('');
+  }
+  const perText = (per: { pre: number; period: number } | null, N: number) => per ? `The values repeat with period ${per.period}${per.pre ? ` after an irregular start of ${per.pre} positions (dashed cells)` : ' from the very first position'}.` : `No repeating pattern shows up in positions 0 to ${N}. That does not prove there is none; try a longer table.`;
+  function showSub() {
+    const set = [...new Set(inSet.value.split(/[\s,;]+/).filter(Boolean).map(Number))].sort((a, b) => a - b);
+    if (!set.length || set.some((s) => !Number.isInteger(s) || s < 1 || s > 200)) { err('Type the amounts you may take as whole numbers from 1 to 200, for example 1 3 4.'); return false; }
+    const N = Math.round(Math.min(200, Math.max(5, Number(inSn.value) || 40))); if (Number(inSn.value) !== N) err(`The table is kept between 5 and 200 positions.`); else err('');
+    const g = subtractionGrundy(set, N), per = findPeriod(g), P = g.map((v, n) => (v === 0 ? n : -1)).filter((n) => n >= 0);
+    $('.nm-rh').textContent = `Take ${set.join(', ')}: positions 0 to ${N}`;
+    $('.nm-cells').innerHTML = cellsHtml(g, per); $('.nm-cells').hidden = false; $('.nm-sumtab').hidden = true;
+    $('.nm-verdict').textContent = `Each cell shows the Grundy value of a pile of that many stones (the small number). Blue cells have value 0: the player to move loses. ${perText(per, N)}`;
+    $('.nm-facts').innerHTML = fact('Losing positions (P)', P.slice(0, 12).join(', ') + (P.length > 12 ? ', ...' : '')) + fact('Largest Grundy value', String(Math.max(...g))) + fact('Period', per ? String(per.period) : 'none found') + fact('Irregular start', per ? String(per.pre) : '-');
+    csvRows = [['n', 'grundy', 'outcome'], ...g.map((v, n) => [n, v, v === 0 ? 'P' : 'N'])]; copyText = `Subtraction game {${set.join(',')}}: P-positions ${P.slice(0, 12).join(',')}; ${per ? 'period ' + per.period + ' from ' + per.pre : 'no period found'}`; return true;
+  }
+  const OG: Record<string, string> = {
+    kayles: "Kayles: a row of n pins. A move knocks down 1 pin, or 2 neighbouring pins, which can split the row in two. The last player to knock a pin down wins. Values from Guy and Smith's 1956 solution.",
+    dawson: "Dawson's Kayles (octal game 0.07): a move knocks down exactly 2 neighbouring pins; same winning rule.",
+    northcott: "Northcott's game: each row holds one white and one black piece with a gap between them. You move your own piece toward the other along the row. A row with a gap of g behaves exactly like a Nim heap of g, so its Grundy value is g.",
+  };
+  function showOct() {
+    const N = Math.round(Math.min(400, Math.max(5, Number(inOn.value) || 100))); if (Number(inOn.value) !== N) err('The table is kept between 5 and 400.'); else err('');
+    const kind = selOg.value, g = kind === 'kayles' ? kaylesGrundy(N) : kind === 'dawson' ? dawsonGrundy(N) : Array.from({ length: N + 1 }, (_, i) => i), per = kind === 'northcott' ? null : findPeriod(g);
+    $('.nm-ogtext').textContent = OG[kind]; $('.nm-rh').textContent = `${kind === 'kayles' ? 'Kayles' : kind === 'dawson' ? "Dawson's Kayles" : "Northcott's game"}: Grundy values for 0 to ${N}`;
+    $('.nm-cells').innerHTML = cellsHtml(g, per); $('.nm-cells').hidden = false; $('.nm-sumtab').hidden = true;
+    $('.nm-verdict').textContent = kind === 'northcott' ? 'The value of a gap g is g itself, so a position is lost exactly when the gaps have nim-sum 0.' : `Blue cells (value 0) are rows that are lost for the player to move. ${perText(per, N)}`;
+    $('.nm-facts').innerHTML = fact('Largest value', String(Math.max(...g))) + fact('Period', kind === 'northcott' ? 'not repeating' : per ? String(per.period) : 'none found') + fact('Irregular start', kind === 'northcott' ? '0' : per ? String(per.pre) : '-');
+    csvRows = [['n', 'grundy'], ...g.map((v, n) => [n, v])]; copyText = `${kind}: ` + g.slice(0, 24).join(','); return true;
+  }
+  const fact = (dt: string, dd: string, small = '') => `<div><dt>${dt}</dt><dd>${dd}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+
+  function showSum() {
+    const r = parseSum(taSum.value); if (!r.ok) { err(r.error); return false; } err('');
+    const gs = r.parts.map(partGrundy), X = gs.reduce((a, b) => a ^ b, 0), label = (p: typeof r.parts[0]) => p.kind === 'sub' ? `sub(${p.set!.join(',')}) ${p.size}` : `${p.kind} ${p.size}`;
+    $('.nm-rh').textContent = 'Sum of games'; $('.nm-cells').hidden = true; const tab = $('.nm-sumtab'); tab.hidden = false;
+    const w = Math.max(1, ...gs.map((v) => v.toString(2).length), X.toString(2).length);
+    tab.innerHTML = `<thead><tr><th>Game</th><th class="r">Grundy</th><th class="r">Binary</th><th>Move to</th></tr></thead><tbody>${r.parts.map((p, i) => `<tr><td>${label(p)}</td><td class="r">${gs[i]}</td><td class="r">${bin(gs[i], w)}</td><td>${X !== 0 && (gs[i] ^ X) < gs[i] ? `a position of value ${gs[i] ^ X}` : ''}</td></tr>`).join('')}<tr class="x"><td><b>Whole sum (xor)</b></td><td class="r"><b>${X}</b></td><td class="r"><b>${bin(X, w)}</b></td><td></td></tr></tbody>`;
+    $('.nm-verdict').textContent = X === 0 ? 'The xor of the Grundy values is 0, so the player to move loses with best play (a P-position).' : `The xor is ${X}, so the player to move wins. They should move in a game marked above, to a position whose value is the one shown: that makes the total xor 0. The Sprague–Grundy theorem guarantees such an option exists.`;
+    $('.nm-facts').innerHTML = fact('Games', String(gs.length)) + fact('Grundy value of the sum', String(X)) + fact('Winner', X === 0 ? 'second player' : 'first player');
+    csvRows = [['game', 'grundy'], ...r.parts.map((p, i) => [label(p), gs[i]]), ['sum (xor)', X]]; copyText = `Sum: ${gs.join(' xor ')} = ${X} (${X === 0 ? 'second' : 'first'} player wins)`; return true;
+  }
+
+  // ---- Wythoff ----
+  let wsel: [number, number] | null = null;
+  function showWyth() {
+    err(''); const N = +inWn.value; $('.nm-wn-t').textContent = String(N); const cold = wythoffCold(60), pal = pagePalette();
+    const W = Math.max(260, Math.min(560, cv.clientWidth || 340)), cell = Math.floor((W - 30) / (N + 1)), size = cell * (N + 1) + 30, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr); cv.style.aspectRatio = '1 / 1';
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, size, size);
+    geo = { cell, size }; const X = (x: number) => 26 + x * cell, Y = (y: number) => size - 26 - (y + 1) * cell;
+    for (let x = 0; x <= N; x++) for (let y = 0; y <= N; y++) { const c = isWythoffCold(x, y, cold); ctx.fillStyle = c ? pal.accent : pal.grid; ctx.fillRect(X(x) + 1, Y(y) + 1, cell - 2, cell - 2); if (c && cell >= 16) { ctx.fillStyle = pal.bg; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`${x},${y}`, X(x) + cell / 2, Y(y) + cell / 2); } }
+    ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+    for (const [ex, ey] of [[N / PHI, N], [N, N / PHI]]) { ctx.beginPath(); ctx.moveTo(X(0) + cell / 2, Y(0) + cell / 2); ctx.lineTo(X(ex) + cell / 2, Y(ey) + cell / 2); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let x = 0; x <= N; x += N > 20 ? 5 : 2) ctx.fillText(String(x), X(x) + cell / 2, size - 22); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let y = 0; y <= N; y += N > 20 ? 5 : 2) ctx.fillText(String(y), 22, Y(y) + cell / 2);
+    if (wsel) { const [sx, sy] = wsel; ctx.strokeStyle = pal.ink; ctx.lineWidth = 3; ctx.strokeRect(X(sx) + 1, Y(sy) + 1, cell - 2, cell - 2); const mv = wythoffMove(sx, sy, cold); if (mv) { ctx.beginPath(); ctx.moveTo(X(sx) + cell / 2, Y(sy) + cell / 2); ctx.lineTo(X(mv[0]) + cell / 2, Y(mv[1]) + cell / 2); ctx.strokeStyle = pal.warn; ctx.lineWidth = 3; ctx.stroke(); } }
+    const pairs = wythoffPairs(40); $('.nm-rh').textContent = "Wythoff's game: cold squares";
+    $('.nm-cells').hidden = true; $('.nm-sumtab').hidden = false;
+    $('.nm-sumtab').innerHTML = `<thead><tr><th class="r">k</th><th class="r">a(k) = ⌊kφ⌋</th><th class="r">b(k) = ⌊kφ²⌋</th><th class="r">b / a</th></tr></thead><tbody>${pairs.slice(0, 12).map(([a, b], k) => `<tr><td class="r">${k}</td><td class="r">${a}</td><td class="r">${b}</td><td class="r">${k ? (b / a).toFixed(4) : '-'}</td></tr>`).join('')}</tbody>`;
+    $('.nm-verdict').textContent = `Blue squares are cold: the player to move loses. They come in pairs (a, b) with b − a = k, and b / a approaches φ = ${PHI.toFixed(6)}, so the squares hug the dashed lines y = φx and x = φy.`;
+    $('.nm-facts').innerHTML = fact('Cold squares on the board', String(pairs.reduce((s, [a, b]) => s + (a <= N && b <= N ? (a === b ? 1 : 2) : a <= N || b <= N ? 1 : 0), 0))) + fact('φ', PHI.toFixed(8));
+    csvRows = [['k', 'a', 'b'], ...pairs.map(([a, b], k) => [k, a, b])]; copyText = 'Wythoff cold pairs: ' + pairs.slice(0, 10).map(([a, b]) => `(${a},${b})`).join(' ');
+    $('.nm-png').hidden = false; return true;
+  }
+  let geo = { cell: 10, size: 300 };
+  cv.addEventListener('pointerup', (ev) => {
+    const N = +inWn.value, r = cv.getBoundingClientRect(), k = r.width / geo.size, c = geo.cell * k;
+    const x = Math.floor((ev.clientX - r.left - 26 * k) / c), y = Math.floor((r.height - 26 * k - (ev.clientY - r.top)) / c);
+    if (x < 0 || y < 0 || x > N || y > N) return; wsel = [x, y]; const cold = wythoffCold(60), mv = wythoffMove(x, y, cold);
+    $('.nm-read').textContent = mv ? `(${x}, ${y}) is hot: the player to move wins by going to the cold square (${mv[0]}, ${mv[1]}).` : `(${x}, ${y}) is cold: whatever the player to move does, the opponent can reach another cold square.`; showWyth();
+  });
+  inWn.addEventListener('input', () => { wsel = null; showWyth(); });
+
+  // ---- wiring ----
+  function applyMode() {
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach((e) => { e.hidden = !e.dataset.for!.split(' ').includes(mode); });
+    root.querySelectorAll<HTMLButtonElement>('.nm-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
+    $('.nm-png').hidden = mode !== 'wyth'; $('.nm-why').textContent = exWhy;
+    if (mode === 'play') { if (!started) startPlay(); else renderPlay(); return; }
+    clearTimeout(cpuTimer); err('');
+    if (mode === 'sub') showSub(); else if (mode === 'oct') showOct(); else if (mode === 'sum') showSum(); else showWyth();
+  }
+  root.querySelectorAll<HTMLButtonElement>('.nm-modes button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m!; exWhy = ''; applyMode(); }));
+  const live = () => { exWhy = ''; clearTimeout(timer); timer = window.setTimeout(applyMode, 300); };
+  [inSet, inSn, selOg, inOn, taSum].forEach((e) => e.addEventListener(e instanceof HTMLSelectElement ? 'change' : 'input', live));
+  EXS.forEach((e, i) => exSel.append(new Option(e.label, String(i))));
+  function loadEx(i: number) {
+    const e = EXS[i]; mode = e.mode; if (e.heaps) { inHeaps.value = e.heaps; chMis.checked = !!e.mis; selVs.value = 'cpu'; selFirst.value = 'you'; started = false; }
+    if (e.set) inSet.value = e.set; if (e.sn) inSn.value = String(e.sn); if (e.og) selOg.value = e.og; if (e.on) inOn.value = String(e.on); if (e.sum) taSum.value = e.sum; if (e.wn) { inWn.value = String(e.wn); wsel = null; }
+    exWhy = e.why; applyMode();
+  }
+  exSel.addEventListener('change', () => loadEx(+exSel.value));
+  $('.nm-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), fileSafe('nim-games-' + mode) + '.csv', 'text/csv'));
+  $('.nm-png').addEventListener('click', () => cv.toBlob((b) => b && save(b, 'wythoff-board.png', 'image/png')));
+  $('.nm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); $('.nm-verdict').textContent = 'Copied: ' + copyText; } catch { $('.nm-verdict').textContent = 'Copying is blocked here. Select the numbers and copy by hand.'; } });
+  window.addEventListener('resize', () => { if (mode === 'wyth') showWyth(); });
+  new MutationObserver(() => { if (mode === 'wyth') showWyth(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__nm = { get heaps() { return heaps; }, get turn() { return turn; } };
+  loadEx(0);
+</script>

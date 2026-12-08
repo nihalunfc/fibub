@@ -12,7 +12,7 @@ order: 1
 icon: target
 works: offline
 updated: 2026-11-09
-related: [sample-size, reliability-analysis, uncertainty-calculator, method-validation]
+related: [sample-size, reliability-analysis, uncertainty-calculator, method-validation, probability-paradoxes]
 sources:
   - "Formulas: Altman and Bland (1994, BMJ 308:1552 and 309:102) for sensitivity, specificity and predictive values; Clopper and Pearson (1934, Biometrika); Wilson (1927, J Am Stat Assoc); Simel, Samsa and Matchar (1991, J Clin Epidemiol 44:763) for likelihood ratio intervals; Glas et al. (2003, J Clin Epidemiol 56:1129) for the diagnostic odds ratio; Youden (1950, Cancer); Fagan (1975, N Engl J Med 293:257) for the nomogram."
   - "Example numbers are made up for teaching."
