@@ -1,0 +1,97 @@
+---
+// #T1929 Nail size chart
+---
+<div class="tool-ui nc">
+  <section class="panel">
+    <h2 class="nc-h">Which nail for my board?</h2>
+    <div class="nc-fields">
+      <label><span>Thickness of the board you nail through</span>
+        <input data-k="th" inputmode="decimal" value="0.75" /></label>
+      <label><span>Unit</span>
+        <select data-k="unit"><option value="in">inches</option><option value="mm">millimetres</option></select></label>
+      <label><span>Nail length is this many times the thickness</span>
+        <input data-k="f" inputmode="decimal" value="3" /></label>
+    </div>
+    <p class="nc-small">Rule of thumb: about one third of the nail goes through your board and two thirds bite into the piece underneath, so the nail is about 3 times the thickness. Edit the number for softwood (3) or hard, splitty wood (2.5).</p>
+    <p class="nc-big" aria-live="polite"></p>
+    <p class="nc-say"></p>
+    <button type="button" class="nc-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h2 class="nc-h">How many nails, how much weight?</h2>
+    <div class="nc-fields">
+      <label><span>Nail size</span><select data-k="size"></select></label>
+      <label><span>Pounds</span><input data-k="lb" inputmode="decimal" value="1" /></label>
+      <label><span>or number of nails</span><input data-k="cnt" inputmode="numeric" placeholder="Type to get pounds" /></label>
+    </div>
+    <p class="nc-qty" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h2 class="nc-h">Chart (common nails)</h2>
+    <div class="nc-wrap"><table class="nc-tbl"><thead><tr><th>Size</th><th>Length in</th><th>mm</th><th>Gauge</th><th>Wire in</th><th>Per lb</th><th>Typical job</th></tr></thead><tbody></tbody></table></div>
+    <p class="nc-small">Lengths follow the penny system (checked 2026-12-08). Wire gauge, diameter and nails per pound are typical figures for common nails and change with maker and nail type (box, finish and sinker nails are thinner): not re-opened, check the box. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .nc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .nc .panel { padding: 16px; }
+  .nc-h { font-size: 17px; margin: 0 0 10px; }
+  .nc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .nc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); align-content: end; min-width: 0; }
+  .nc input, .nc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .nc input:focus, .nc select:focus { border-color: var(--accent); outline: none; }
+  .nc-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .nc-big { font-size: 24px; font-weight: 700; margin: 12px 0 4px; overflow-wrap: anywhere; }
+  .nc-say, .nc-qty { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+  .nc .nc-copy { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border-radius: 10px; background: var(--accent); color: #fff; border: 1px solid var(--accent); margin-top: 10px; cursor: pointer; }
+  .nc-wrap { overflow-x: auto; }
+  .nc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .nc-tbl th, .nc-tbl td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .nc-tbl td:last-child { min-width: 170px; }
+  .nc-tbl tr.pick { background: var(--accent-soft); font-weight: 600; }
+</style>
+
+<script>
+  import { NAILS, IN, pickNail, nailsFor, poundsFor } from '../../lib/everyday/nail-size-chart';
+  const root = document.querySelector('.nc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const num = (s: string) => { const t = k(s).value.trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
+  const f = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const frac = (v: number) => { const w = Math.floor(v), s = Math.round((v - w) * 4); return s === 0 ? `${w}` : s === 4 ? `${w + 1}` : `${w ? w + ' ' : ''}${s === 2 ? '1/2' : s + '/4'}`; };
+  let copyText = '';
+  const tb = q('.nc-tbl tbody');
+  for (const n of NAILS) {
+    const tr = document.createElement('tr'); tr.dataset.d = String(n.d);
+    for (const c of [`${n.d}d`, f(n.len, 2), f(n.len * IN, 0), n.gauge, f(n.dia, 3), String(n.perLb), n.use]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+    tb.append(tr);
+    const o = document.createElement('option'); o.value = String(n.d); o.textContent = `${n.d}d (${f(n.len)} in)`; k('size').append(o);
+  }
+  k('size').value = '16';
+  const pick = () => {
+    const mm = k('unit').value === 'mm', t = num('th'), fac = num('f');
+    tb.querySelectorAll('tr').forEach((r) => r.classList.remove('pick'));
+    const r = pickNail(mm ? t / IN : t, fac);
+    if (!r.ok) { q('.nc-big').textContent = ''; q('.nc-say').textContent = r.error; copyText = ''; return; }
+    const need = r.need;
+    if (!r.nail) { q('.nc-big').textContent = `Over ${f(need, 1)} in needed`; q('.nc-say').textContent = 'That is longer than the longest nail in the chart (60d, 6 in). Use a bolt or a structural screw, or a thinner board.'; copyText = ''; return; }
+    const n = r.nail;
+    q('.nc-big').textContent = `${n.d}d nail, ${f(n.len)} in (${f(n.len * IN, 0)} mm)`;
+    q('.nc-say').textContent = `${f(fac)} × ${f(mm ? t / IN : t, 3)} in = ${f(need, 2)} in needed (about ${frac(need)} in); the next size up is ${n.d}d. About ${f(r.biteIn, 2)} in goes into the piece underneath. ${n.use}.`;
+    tb.querySelector(`tr[data-d="${n.d}"]`)?.classList.add('pick');
+    copyText = `Board ${f(t)} ${mm ? 'mm' : 'in'} thick: ${n.d}d nail, ${f(n.len)} in (${f(n.len * IN, 0)} mm), about ${n.perLb} per lb.`;
+  };
+  const qty = () => {
+    const n = NAILS.find((x) => String(x.d) === k('size').value)!, lb = num('lb'), cnt = num('cnt');
+    if (k('cnt').value.trim() !== '') {
+      if (!(cnt > 0)) { q('.nc-qty').textContent = 'Type a number of nails more than 0, or clear the box.'; return; }
+      const p = poundsFor(n, cnt); q('.nc-qty').textContent = `${f(cnt, 0)} × ${n.d}d nails weigh about ${f(p, 2)} lb (${f(p * 0.45359237, 2)} kg), at roughly ${n.perLb} per lb.`; return;
+    }
+    if (!(lb > 0)) { q('.nc-qty').textContent = 'Type the pounds as a number more than 0.'; return; }
+    q('.nc-qty').textContent = `${f(lb)} lb of ${n.d}d nails is about ${f(nailsFor(n, lb), 0)} nails (roughly ${n.perLb} per lb).`;
+  };
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', () => { pick(); qty(); }));
+  q('.nc-copy').addEventListener('click', async (e) => { if (!copyText) return; try { await navigator.clipboard.writeText(copyText); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  pick(); qty();
+</script>

@@ -32,4 +32,33 @@ export default async (check) => {
   check('parse: header, subject names, incomplete row dropped', JSON.stringify(p.names) === '["A","B","C"]' && p.data.length === 2 && p.dropped === 1 && p.subjects[1] === 's3');
   check('parse: yes/no for binary', JSON.stringify(F.parseWide('a b c\nyes no yes\nno no yes', true).data) === '[[1,0,1],[0,0,1]]');
   check('cd groups: conditions within the critical difference share a group', JSON.stringify(F.cdGroups([1.75, 2.85, 4, 1.4], 1.4832)) === '[[3,0,1],[1,2]]');
+  // New with src/blog/discoveries/friedman-nemenyi-resolution-nine-datasets-seventeen-methods.md:
+  // the design limits of a 17-methods-on-9-datasets comparison (Tynchenko et al. 2026, MAKE 8(8): 224, CC BY 4.0).
+  // Everything here is pinned to a closed form, not to a decimal we printed.
+  const absNear = (a, b, tol) => Math.abs(a - b) <= tol;
+  check('W and chi-square are the same quantity: chi2 = W x n x (k - 1)', absNear(f.chi2, f.W * f.n * (f.k - 1), 1e-9));
+  // A 9 x 17 table in which each method beats the next on every dataset, with no tied absolute differences,
+  // so the exact Wilcoxon test applies.
+  const perfect = Array.from({ length: 9 }, (_, i) => Array.from({ length: 17 }, (_, j) => 90 - j * 3 + i * 0.37 - j * i * 0.011));
+  const fp = F.friedman(perfect);
+  check('perfect agreement over 9 datasets and 17 methods gives W = 1 and chi2 = n(k-1) = 144',
+    absNear(fp.W, 1, 1e-9) && absNear(fp.chi2, 144, 1e-9) && JSON.stringify(fp.meanRanks) === JSON.stringify(Array.from({ length: 17 }, (_, j) => 17 - j)));
+  const wx = F.pairwiseWilcoxon(perfect, 'holm');
+  check('the smallest two-sided exact Wilcoxon p on 9 paired datasets is 2 / 2^9',
+    absNear(Math.min(...wx.map((r) => r.p)), 2 / 512, 1e-12) && wx.length === 136);
+  check('so the smallest Holm-adjusted p over 136 pairs is 136 x 2 / 2^9 = 17/32, and nothing can be significant',
+    absNear(Math.min(...wx.map((r) => r.padj)), 17 / 32, 1e-12) && wx.every((r) => r.padj > 0.5));
+  check('Nemenyi, on the same table, does flag pairs (36 of 136 below 0.05)',
+    F.nemenyi(fp).filter((r) => r.p < 0.05).length === 36);
+  check('the critical difference scales as 1/sqrt(n): CD(17, 9) / CD(17, 18) = sqrt(2)',
+    absNear(F.criticalDifference(17, 9) / F.criticalDifference(17, 18), Math.SQRT2, 1e-12));
+  check('and it is more than half the 16-unit rank span at 17 methods and 9 datasets',
+    F.criticalDifference(17, 9) > 8 && F.criticalDifference(17, 9) < 8.5);
+  // With 5 methods the same perfect pattern clears 0.05, because the family is 10 pairs rather than 136.
+  const five = Array.from({ length: 9 }, (_, i) => Array.from({ length: 5 }, (_, j) => [90, 87, 84, 81, 78][j] + (i + 1) * 0.07 * (j + 1) + i * 0.013 * j * j));
+  const w5 = F.pairwiseWilcoxon(five, 'holm');
+  check('5 methods, 9 datasets: smallest Holm p is 10 x 2/2^9 = 0.0390625 and all 10 pairs are significant',
+    absNear(Math.min(...w5.map((r) => r.padj)), 10 * 2 / 512, 1e-12) && w5.every((r) => r.padj < 0.05));
+  check('but Nemenyi cannot separate neighbours there: CD(5, 9) is above the 1-unit gap',
+    F.criticalDifference(5, 9) > 2 && F.nemenyi(F.friedman(five)).filter((r) => Math.abs(r.diff) === 1).every((r) => r.p > 0.5));
 };

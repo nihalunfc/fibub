@@ -13,7 +13,7 @@ order: 3919
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [optimisation-solver, neural-network-toys, lagrange-multipliers, surface-plotter, numerical-methods, eigen-visualiser, equation-atlas, travelling-salesman, genetic-algorithms]
+related: [optimisation-solver, neural-network-toys, lagrange-multipliers, surface-plotter, numerical-methods, eigen-visualiser, equation-atlas, travelling-salesman, genetic-algorithms, reinforcement-learning]
 sources:
   - "Update rules: Polyak (1964) heavy ball; Nesterov (1983) accelerated gradient; Duchi, Hazan and Singer (2011) AdaGrad; Tieleman and Hinton (2012) RMSprop; Kingma and Ba (2015) Adam, with their default constants (momentum 0.9, beta1 0.9, beta2 0.999, epsilon 1e-8); Newton's method as in Nocedal and Wright, Numerical Optimization (2nd ed., 2006)."
   - "Test functions: Rosenbrock (1960), Beale, Himmelblau and Rastrigin, as listed in the Virtual Library of Simulation Experiments (sfu.ca/~ssurjano) with their known minima, which tests/eqviz2/optimiser-paths.mjs checks. Rates for quadratics: gradient descent shrinks the error by (kappa - 1)/(kappa + 1) per step at the best step size 2/(L + mu) (Nesterov, Introductory Lectures on Convex Optimization, 2004)."

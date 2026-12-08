@@ -44,7 +44,7 @@ export default async ({ page, check, BASE, OUT }) => {
   await pick('5'); const words = 'the of and to a in is it you that he was for on are with as his they'.split(' '); let t = ''; for (let i = 0; i < 60; i++) for (let k = 0; k < words.length; k++) if (i % (k + 1) === 0) t += words[k] + ' '; await page.fill('.pw-text', 'short text only'); await page.waitForTimeout(500);
   check(await page.locator('.pw-err').isVisible(), 'power-laws: a very short text gives a message');
   // bootstrap and downloads
-  await pick('0'); await page.locator('.pw-boot').scrollIntoViewIfNeeded(); await page.click('.pw-boot'); await page.waitForFunction(() => /^p = /.test(document.querySelector('.pw-bootr')?.textContent || ''), null, { timeout: 90000 });
+  await pick('0'); await page.locator('.pw-boot').scrollIntoViewIfNeeded(); await page.click('.pw-boot'); await page.waitForFunction(() => /^p [=<] /.test(document.querySelector('.pw-bootr')?.textContent || ''), null, { timeout: 90000 });
   check(/p = 0\.\d+: the power law is not ruled out/.test(await txt('.pw-bootr')) || /p = 1: /.test(await txt('.pw-bootr')) || (await txt('.pw-bootr')).includes('not ruled out'), `power-laws: bootstrap does not rule out true power-law data (${await txt('.pw-bootr')})`);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.pw-csv')]); check(dl.suggestedFilename().endsWith('.csv'), 'power-laws: CSV downloads');
   await page.locator('.pw-cv').scrollIntoViewIfNeeded(); await page.screenshot({ path: OUT + 'power-laws-375.png' });

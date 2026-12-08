@@ -23,4 +23,9 @@ export default async ({ page, check, BASE }) => {
   check((await facts()).includes('16 × 12 pixels, 1 channel, 5 slices, 4 × 3 µm'), 'stack-projection: 16 x 12 pixels at 0.25 um is 4 x 3 um');
   const dl = page.waitForEvent('download'); await page.click('.sp .sp-tif'); const d = await dl;
   check(d.suggestedFilename().endsWith('-max-ch1.tif'), 'stack-projection: TIFF download is named for the projection');
+  const { fileURLToPath: f2p } = await import('node:url'); const fx = (n) => f2p(new URL('../fixtures/' + n, import.meta.url));
+  await page.setInputFiles('.sp .sp-file', fx('czi/scenes.czi')); await page.waitForFunction(() => /scenes\.czi/.test(document.querySelector('.sp .sp-info')?.textContent || ''), null, { timeout: 60000 });
+  check(/2 scenes in this file: loaded scene 1/.test(await page.textContent('.sp .sp-info')), 'stack-projection: a multi-scene CZI shows a note saying which scene was loaded: ' + (await page.textContent('.sp .sp-info')).slice(0, 200));
+  await page.setInputFiles('.sp .sp-file', fx('microscopy-tiff/ome-two-series.ome.tif')); await page.waitForFunction(() => /ome-two-series/.test(document.querySelector('.sp .sp-info')?.textContent || ''), null, { timeout: 60000 });
+  check(/holds 2 images/.test(await page.textContent('.sp .sp-info')), 'stack-projection: an OME-TIFF with two images shows a note about the other one');
 };

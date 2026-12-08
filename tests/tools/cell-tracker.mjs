@@ -40,4 +40,7 @@ export default async ({ page, check, BASE, OUT, writeFileSync, readFileSync }) =
     check((await page.inputValue('.ct .ct-lc')) === '2' && (await page.inputValue('.ct .ct-lz')) === '3' && (await page.inputValue('.ct .ct-zs')) === '2', 'cell-tracker 3-D: an ImageJ hyperstack TIFF fills in its channels, slices and z step itself');
     await page.fill('.ct .ct-ld', '8'); await wait(4000);
     check((await t('.ct-big')).startsWith('1 track from'), 'cell-tracker 3-D: the moving spot in an opened 3-D, 2-channel TIFF gives one track'); }
+  const { fileURLToPath: f2p } = await import('node:url'); const fx = (n) => f2p(new URL('../fixtures/' + n, import.meta.url));
+  await page.setInputFiles('.ct .ct-file', fx('microscopy-tiff/ome-two-series.ome.tif')); await page.waitForFunction(() => /holds 2 images/.test(document.querySelector('.ct .ct-info')?.textContent || ''), null, { timeout: 60000 }).catch(() => {});
+  const ci = await page.textContent('.ct .ct-info'); check(/holds 2 images/.test(ci), 'cell-tracker: an OME-TIFF with two images shows which one was loaded: ' + ci.slice(0, 200));
 };

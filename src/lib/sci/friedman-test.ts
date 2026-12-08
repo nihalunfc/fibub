@@ -33,7 +33,7 @@ export function parseWide(text: string, binary = false): Parsed {
   return { names, subjects, data, dropped, header, idColumn: textFirst };
 }
 
-export type PairRow = { i: number; j: number; diff: number; stat: number; p: number; padj: number };
+export type PairRow = { i: number; j: number; diff: number; stat: number; p: number; padj: number; method?: 'exact' | 'normal approximation' | 'none' };
 export type Friedman = {
   n: number; k: number; chi2: number; df: number; p: number; W: number; tieCorrection: number;
   meanRanks: number[]; rankSums: number[]; medians: number[]; ranks: number[][];
@@ -72,15 +72,26 @@ export function nemenyi(f: Friedman): PairRow[] {
 /** Nemenyi critical difference in mean ranks at level alpha. */
 export const criticalDifference = (k: number, n: number, alpha = 0.05) => (qtukey(1 - alpha, k, Infinity) / Math.SQRT2) * Math.sqrt((k * (k + 1)) / (6 * n));
 
-/** Pairwise Wilcoxon signed-rank tests between conditions, adjusted for the number of pairs. */
+/**
+ * What the design can and cannot show, worked out before any data are seen: how big the Nemenyi critical difference is
+ * against the largest possible gap between two mean ranks (k - 1), and the smallest p the pairwise exact Wilcoxon route can
+ * reach (2 / 2^n for n subjects, times the number of pairs once Holm or Bonferroni is applied, capped at 1).
+ */
+export function designFacts(k: number, n: number, alpha = 0.05, adj: Adj = 'holm') {
+  const span = k - 1, cd = criticalDifference(k, n, alpha), pairsN = (k * (k - 1)) / 2;
+  const minRaw = n >= 1100 ? 0 : 2 / 2 ** n, minAdj = adj === 'none' ? minRaw : Math.min(1, minRaw * pairsN);
+  return { k, n, alpha, span, cd, cdPct: (100 * cd) / span, cdUseless: cd >= span, pairs: pairsN, minRaw, minAdj, adjUseless: minAdj >= alpha };
+}
+
+/** Pairwise Wilcoxon signed-rank tests between conditions, adjusted for the number of pairs. Each row says whether the exact or the normal-approximation p was used. */
 export function pairwiseWilcoxon(data: number[][], adj: Adj = 'holm'): PairRow[] {
   const k = data[0].length;
   const rows = pairs(k).map(([i, j]) => {
     const d = data.map((r) => r[i] - r[j]);
-    let p = 1, stat = 0, diff = 0;
-    if (d.some((v) => v !== 0)) { const w = wilcoxon(d); p = w.p; stat = w.W; }
+    let p = 1, stat = 0, diff = 0, method: PairRow['method'] = 'none';
+    if (d.some((v) => v !== 0)) { const w = wilcoxon(d); p = w.p; stat = w.W; method = w.exact ? 'exact' : 'normal approximation'; }
     diff = d.reduce((s, v) => s + v, 0) / d.length;
-    return { i, j, diff, stat, p, padj: p };
+    return { i, j, diff, stat, p, padj: p, method };
   });
   const a = applyAdj(rows.map((r) => r.p), adj);
   rows.forEach((r, x) => (r.padj = a[x]));

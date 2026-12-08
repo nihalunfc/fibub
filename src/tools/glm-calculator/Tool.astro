@@ -16,7 +16,7 @@ import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
       <textarea class="gc-data" rows="8" spellcheck="false" wrap="off"></textarea>
     </label>
     <DataFile target=".gc-data" maxMB={5} maxCols={30} maxRows={20000} />
-    <p class="ax-help">One row per observation. A column with text (such as site or treatment) becomes groups, each compared with a reference group you pick. Rows with an empty cell or NA in a column the model uses are left out. The examples are made up. Nothing leaves your device.</p>
+    <p class="ax-help">One row per observation, or, for the binomial family, one row per group with a count of events and a count of trials. A column with text (such as site or treatment) becomes groups, each compared with a reference group you pick. Rows with an empty cell or NA in a column the model uses are left out. The examples are made up. Nothing leaves your device.</p>
   </div>
 
   <div class="ax-card">
@@ -32,9 +32,12 @@ import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
       <label>Link <select class="gc-link"></select></label>
       <label class="gc-off-l">Exposure (offset) <select class="gc-off"></select></label>
       <label class="gc-ev-l">Counts as “yes” <select class="gc-ev"></select></label>
+      <label class="gc-tr-l">Trials column (optional) <select class="gc-tr"></select></label>
+      <label class="gc-wt-l">Weights column (optional) <select class="gc-wt"></select></label>
       <label>Confidence <select class="gc-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
     </div>
     <p class="ax-help gc-help"></p>
+    <p class="ax-help gc-gr-help" hidden>Grouped counts: the response column holds the events (how many “yes”) and the trials column how many were tried in that row. The fit then counts rows, not individual cases, so the deviance, Pearson chi-square and residual df are the grouped ones that published tables show. A weights column counts each row that many times (a frequency weight).</p>
     <fieldset>
       <legend>Predictors (x)</legend>
       <div class="gc-cols"></div>
@@ -125,13 +128,18 @@ import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
     sel('.gc-y').replaceChildren(...h.map((c) => new Option(c, c, false, c === y)));
     if (pre) h.forEach((c) => cfg.set(c, { inc: pre.xs.includes(c), groups: pre.categorical.includes(c), ref: '' }));
     else h.forEach((c) => { if (!cfg.has(c)) cfg.set(c, { inc: c !== y, groups: false, ref: '' }); });
+    const oldTr = sel('.gc-tr').value, oldWt = sel('.gc-wt').value;
+    const numCols = h.filter((c, i) => table!.numeric[i] && c !== y);
+    sel('.gc-tr').replaceChildren(new Option('None (one row per case)', ''), ...numCols.map((c) => new Option(c, c, false, (pre ? pre.trials === c : c === oldTr))));
+    sel('.gc-wt').replaceChildren(new Option('None', ''), ...numCols.map((c) => new Option(c, c, false, !pre && c === oldWt)));
     sel('.gc-off').replaceChildren(new Option('None', ''), ...h.filter((c, i) => table!.numeric[i] && c !== y).map((c) => new Option(`log(${c})`, c, false, pre?.offset === c)));
     buildCols(); calc();
   }
+  const fam = () => sel('.gc-fam').value as G.Family;
   function buildCols() {
     const y = sel('.gc-y').value, el = q('.gc-cols'); el.replaceChildren();
     for (const c of table!.headers) {
-      if (c === y) continue;
+      if (c === y || (c === sel('.gc-tr').value && fam() === 'binomial') || (c === sel('.gc-wt').value && fam() === 'binomial')) continue;
       const k = cfg.get(c) ?? { inc: true, groups: false, ref: '' }; cfg.set(c, k);
       const row = document.createElement('div'); row.className = 'gc-col'; row.dataset.col = c;
       const l1 = document.createElement('label'), i1 = document.createElement('input'); i1.type = 'checkbox'; i1.checked = k.inc; i1.className = 'gc-inc';
@@ -170,21 +178,23 @@ import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
     const link = sel('.gc-link').value as G.Link, y = sel('.gc-y').value;
     q('.gc-help').textContent = HELP[fam];
     q('.gc-off-l').hidden = !(fam === 'poisson' || fam === 'negbin');
-    q('.gc-ev-l').hidden = fam !== 'binomial';
+    const bin = fam === 'binomial', trials = bin && sel('.gc-tr').value ? sel('.gc-tr').value : undefined, wcol = bin && sel('.gc-wt').value ? sel('.gc-wt').value : undefined;
+    q('.gc-tr-l').hidden = !bin; q('.gc-wt-l').hidden = !bin; q('.gc-gr-help').hidden = !(trials || wcol);
+    q('.gc-ev-l').hidden = !bin || !!trials;
     q('.gc-quasi-l').hidden = !(fam === 'poisson' || fam === 'binomial');
-    if (fam === 'binomial') {
+    if (fam === 'binomial' && !trials) {
       const cur = sel('.gc-ev').value, lv = levelsOf(y);
       if ([...sel('.gc-ev').options].map((o) => o.value).join('|') !== lv.join('|')) sel('.gc-ev').replaceChildren(...lv.map((v, i) => new Option(v, v, false, lv.includes(cur) ? v === cur : i === lv.length - 1)));
     }
     readCfg();
-    const xs = table.headers.filter((c) => c !== y && cfg.get(c)?.inc);
+    const xs = table.headers.filter((c) => c !== y && c !== trials && c !== wcol && cfg.get(c)?.inc);
     try {
       if (!xs.length) throw new Error('Tick at least one predictor (x) below.');
       const off = (fam === 'poisson' || fam === 'negbin') && sel('.gc-off').value ? sel('.gc-off').value : undefined;
       if (off && xs.includes(off)) throw new Error(`${off} is the exposure, so leave it out of the predictors.`);
       const categorical = xs.filter((c) => cfg.get(c)!.groups || !isNum(c)), reference: Record<string, string> = {};
       categorical.forEach((c) => { reference[c] = cfg.get(c)!.ref || levelsOf(c)[0]; });
-      spec = { y, xs, categorical, reference, offset: off, family: fam, link, estimateDispersion: q<HTMLInputElement>('.gc-quasi').checked && !q('.gc-quasi-l').hidden, conf: Number(sel('.gc-conf').value), event: fam === 'binomial' ? sel('.gc-ev').value : undefined };
+      spec = { y, xs, categorical, reference, offset: off, family: fam, link, estimateDispersion: q<HTMLInputElement>('.gc-quasi').checked && !q('.gc-quasi-l').hidden, conf: Number(sel('.gc-conf').value), event: fam === 'binomial' && !trials ? sel('.gc-ev').value : undefined, trials, weights: wcol };
       run = G.runGlm(table, spec);
       q('.gc-err').hidden = true; q('.gc-out').hidden = false; q('.gc-pred-card').hidden = false;
       render(); buildPredict();
@@ -196,10 +206,10 @@ import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
     const sig = f.coefs.filter((c) => c.name !== 'Intercept' && c.p < 0.05).map((c) => c.name);
     q('.gc-big').textContent = `${G.FAMILY_NAME[f.family].split(' (')[0]} regression, ${G.LINK_NAME[f.link]} link: ${f.n} rows, deviance ${g(f.deviance, 5)} on ${f.dfResid} df` + (f.lr.p === f.lr.p ? `; whole model p ${fp(f.lr.p)}` : '');
     const notes = [...D.notes];
-    if (D.yLabels) notes.push(`${spec!.y}: “${D.yLabels[1]}” counts as yes (1), “${D.yLabels[0]}” as no (0).`);
+    if (D.yLabels && !D.grouped) notes.push(`${spec!.y}: “${D.yLabels[1]}” counts as yes (1), “${D.yLabels[0]}” as no (0).`);
     notes.push(...f.notes);
     q('.gc-notes').textContent = notes.join(' ');
-    const od = q('.gc-od'); od.textContent = f.overdispersion.text; od.style.color = f.overdispersion.flag ? 'var(--warn)' : '';
+    const od = q('.gc-od'); od.textContent = f.overdispersion.text + (f.gof ? ' ' + f.gof.text : ''); od.style.color = f.overdispersion.flag ? 'var(--warn)' : '';
     const rn = f.ratioName;
     const head = ['Term', 'Estimate', 'Std. error', f.useT ? 't' : 'z', 'p', `${pct} CI low`, `${pct} CI high`, ...(rn ? [rn, 'low', 'high'] : [])];
     const rows = f.coefs.map((c) => [c.name, g(c.est), g(c.se), g(c.stat, 4), fp(c.p), g(c.lo), g(c.hi), ...(rn ? (c.ratio !== undefined ? [g(c.ratio), g(c.rlo!), g(c.rhi!)] : ['', '', '']) : [])]);
@@ -209,7 +219,7 @@ import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
     const facts: [string, string][] = [
       ['Rows used', String(f.n)], ['Residual df', String(f.dfResid)], ['Deviance', g(f.deviance, 5)], ['Null deviance', g(f.nullDeviance, 5)], ['Pearson χ²', g(f.pearson, 5)],
       ['Dispersion', f.estimatedDispersion ? g(f.dispersion, 4) + ' (estimated)' : '1 (fixed)'], ...(f.alpha !== undefined ? [['Alpha (NB2)', g(f.alpha, 4)] as [string, string]] : []),
-      ['Log-likelihood', g(f.logLik, 6)], ['AIC', g(f.aic, 6)], ['BIC', g(f.bic, 6)], ['Model vs intercept only', lrTxt], ['Fitting steps', String(f.iterations)],
+      ...(f.gof ? [['Goodness of fit (deviance)', `p ${fp(f.gof.p)} on ${f.gof.df} df`] as [string, string]] : []), ['Log-likelihood', g(f.logLik, 6)], ['AIC', g(f.aic, 6)], ['BIC', g(f.bic, 6)], ['Model vs intercept only', lrTxt], ['Fitting steps', String(f.iterations)],
     ];
     setFacts(q('.gc-facts'), facts);
     q('.gc-facthelp').textContent = 'Deviance is twice the log-likelihood gap to a perfect fit; smaller is better. AIC and BIC let you compare models fitted to the same rows (lower is better; BIC punishes extra terms more).' + (f.family === 'gamma' ? ' Gamma log-likelihood and AIC use dispersion = deviance / n, as R does.' : '');
@@ -218,14 +228,14 @@ import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
     const lo = Math.min(...mu), hi = Math.max(...mu), yr = [Math.min(...f.y), Math.max(...f.y)];
     figs = [
       chartFigure({ xLabel: 'Fitted mean', yLabel: 'Deviance residual', h: 320, legend: 'none', series: [{ name: 'Rows', x: mu, y: ok ? f.devResid : mu.map(() => 0), mode: 'points', marker: 'circle', size: 4 }], marks: [{ kind: 'hline', at: 0, dash: [4, 4] }] }, 'Deviance residuals against fitted means'),
-      chartFigure({ xLabel: 'Fitted mean', yLabel: `Observed ${spec!.y}`, h: 320, legend: 'none', series: [{ name: 'Rows', x: mu, y: f.y, mode: 'points', marker: 'circle', size: 4 }, { name: 'Perfect fit', x: [Math.min(lo, yr[0]), Math.max(hi, yr[1])], y: [Math.min(lo, yr[0]), Math.max(hi, yr[1])], mode: 'line', marker: 'none', dash: [5, 4], color: '#888888' }] }, 'Observed values against fitted means with the line of equality'),
+      chartFigure({ xLabel: 'Fitted mean', yLabel: D.grouped ? `Observed share (${spec!.y} / ${spec!.trials})` : `Observed ${spec!.y}`, h: 320, legend: 'none', series: [{ name: 'Rows', x: mu, y: f.y, mode: 'points', marker: 'circle', size: 4 }, { name: 'Perfect fit', x: [Math.min(lo, yr[0]), Math.max(hi, yr[1])], y: [Math.min(lo, yr[0]), Math.max(hi, yr[1])], mode: 'line', marker: 'none', dash: [5, 4], color: '#888888' }] }, 'Observed values against fitted means with the line of equality'),
     ];
     figs.forEach((fg, i) => paint(q<HTMLCanvasElement>(`.gc-fig${i + 1}`), fg));
     coefCsv = [head, ...rows];
     fitCsv = [['Row', 'Observed', 'Fitted mean', 'Linear predictor', 'Pearson residual', 'Deviance residual'], ...f.y.map((v, i) => [D.used[i] + 1, v, f.mu[i], f.eta[i], f.pearsonResid[i], f.devResid[i]])];
     copyText = [q('.gc-big').textContent, '', head.join('\t'), ...rows.map((r) => r.join('\t')), '', ...facts.map(([k, v]) => `${k}: ${v}`)].join('\n');
     report = [
-      { title: 'Model', text: [q('.gc-big').textContent!, G.FAMILY_NAME[f.family] + ', ' + G.LINK_NAME[f.link] + ' link.', ...notes, f.overdispersion.text] },
+      { title: 'Model', text: [q('.gc-big').textContent!, G.FAMILY_NAME[f.family] + ', ' + G.LINK_NAME[f.link] + ' link.', ...notes, f.overdispersion.text, ...(f.gof ? [f.gof.text] : [])] },
       { title: 'Coefficients', table: { head, rows }, note: q('.gc-coefhelp').textContent! },
       { title: 'Fit', facts },
       { title: 'Residual plot', figure: figs[0] }, { title: 'Observed against fitted', figure: figs[1] },
@@ -252,7 +262,7 @@ import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
     const out = q('.gc-pred-out'), help = q('.gc-pred-help');
     if (x.some((v) => !Number.isFinite(v)) || !(ex > 0)) { out.textContent = 'Fill in every value (exposure above 0).'; help.textContent = ''; return; }
     const p = G.predictGlm(f, x, spec!.offset ? Math.log(ex) : 0, spec!.conf);
-    const what = f.family === 'binomial' ? `Predicted chance of “${D.yLabels?.[1] ?? 'yes'}”` : spec!.offset ? `Expected ${spec!.y}` : `Expected ${spec!.y}`;
+    const what = f.family === 'binomial' ? `Predicted chance of ${D.yLabels ? `“${D.yLabels[1]}”` : spec!.trials ? `${spec!.y} per trial` : '“yes”'}` : spec!.offset ? `Expected ${spec!.y}` : `Expected ${spec!.y}`;
     out.textContent = `${what}: ${g(p.mean, 4)}${f.family === 'binomial' ? ` (${g(p.mean * 100, 3)} %)` : ''}, ${Math.round(spec!.conf! * 100)} % CI ${g(p.lo, 4)} to ${g(p.hi, 4)}`;
     help.textContent = `Linear predictor ${g(p.eta, 5)} (${G.LINK_NAME[f.link]} scale), standard error ${g(p.se, 3)}. The interval is for the average of rows like this, not for one new row.`;
   }
@@ -262,12 +272,13 @@ import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
   q('.gc-ex').addEventListener('change', () => { if (sel('.gc-ex').value) loadExample(); });
   box.addEventListener('input', () => { sel('.gc-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => { cfg = new Map(); readData(); }, 300); });
   box.addEventListener('change', () => { sel('.gc-ex').value = ''; cfg = new Map(); readData(); });
-  sel('.gc-y').addEventListener('change', () => { buildCols(); calc(); });
-  sel('.gc-fam').addEventListener('change', () => { fillLinks(); calc(); });
+  sel('.gc-y').addEventListener('change', () => { readData(); });
+  sel('.gc-fam').addEventListener('change', () => { fillLinks(); buildCols(); calc(); });
   root.addEventListener('change', (e) => {
     const t = e.target as HTMLElement;
     if (t.closest('.gc-pred-in')) { predict(); return; }
     if (t.classList.contains('gc-grp')) { readCfg(); buildCols(); }
+    if (t.classList.contains('gc-tr') || t.classList.contains('gc-wt')) { readCfg(); buildCols(); }
     if (t.closest('.gc-ex') || t === box) return;
     calc();
   });

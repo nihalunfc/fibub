@@ -65,7 +65,7 @@ Your data and covariance matrices stay in your browser. Nothing is uploaded or s
 
 **Does a good fit prove the causal story?** No. Fit only says the model does not contradict the correlations. Other arrow patterns can fit equally well, and only design (timing, randomisation) supports causation.
 
-**Why is my model "saturated" with perfect fit?** When every possible arrow among the variables is included there is nothing left to test (df = 0). Remove an arrow you believe is zero to get a testable model.
+**Why does my saturated model show χ² = 0, CFI = 1 and RMSEA = 0?** When every possible arrow among the variables is included there is nothing left to test (df = 0), so the page says "Saturated, no fit information". Those numbers are not a sign of a perfect model: any saturated model gives them, whatever the data. They are kept in the table (marked as such) only so you can compare them with a paper that prints them. Remove an arrow you believe is zero to get a testable model.
 
 **How many rows do I need?** At least 10 rows per estimated parameter is a common guide, and 100 or more for stable fit indices.
 

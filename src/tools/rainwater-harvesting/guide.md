@@ -12,7 +12,7 @@ order: 3534
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [runoff-calculator, garden-planner, rain-gauge-average]
+related: [runoff-calculator, garden-planner, rain-gauge-average, water-usage-calculator]
 sources:
   - "Yield = roof area x rainfall x runoff coefficient, less first flush. Runoff coefficients: typical values in the Texas Water Development Board, Texas Manual on Rainwater Harvesting (3rd ed., 2005), and Indian CGWB and BIS rainwater harvesting guidance, checked 2026-12-07. Check the official source for your region."
   - "1 mm of rain on 1 square metre = 1 litre; 1 US gallon = 3.785 litres."

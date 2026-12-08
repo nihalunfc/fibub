@@ -12,7 +12,7 @@ order: 4101
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [probability-tree, diagnostic-test-calculator, binomial-distribution-lab, combinatorics-calculator, random-variable, hundred-prisoners]
+related: [probability-tree, diagnostic-test-calculator, binomial-distribution-lab, combinatorics-calculator, random-variable, hundred-prisoners, coupon-collector]
 sources:
   - "Monty Hall: Selvin, S. (1975), A problem in probability, The American Statistician 29(1); Bertrand, J. (1889), Calcul des probabilites (box and chord paradoxes); Simpson, E. H. (1951), The interpretation of interaction in contingency tables, JRSS B 13; Bernoulli, D. (1738), St Petersburg paradox. Exact formulas are worked out on the page and checked in tests/eqviz2/probability-paradoxes.mjs: birthday 23 people 0.507297, 50 people 0.970374, boy-or-girl 1/2, 1/3 and 13/27, base rate 9.17%, capped St Petersburg value L + 1, runs of 5 and 6 in 100 flips 97.2% and 80.7%. Simpson tables are made up. Drawings are fibub's own."
 flow:

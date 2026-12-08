@@ -12,7 +12,7 @@ order: 3732
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [percentage-calculator, dice-roller, random-number-generator, unit-converter]
+related: [percentage-calculator, dice-roller, random-number-generator, unit-converter, golf-club-length]
 sources:
   - "World Handicap System, Rules of Handicapping (2024 edition): Rule 5.2 at randa.org/roh/the-rules-of-handicapping/rule-5 and the Rule 5.2a rows for 3 to 9 scores as reproduced in the CONGU Guidance on the WHS Rules 2024 (Appendix I); Rule 6.1 course handicap formula (Index × Slope ÷ 113 + (Course Rating − par)) from the USGA FAQ 'Calculate Course Handicap and Playing Handicap' at usga.org; checked 2026-12-08. Check the official source."
   - "Not applied here: soft cap, hard cap, exceptional score reduction, 9-hole scores and the playing handicap allowances for each format; your club or national association sets the official Handicap Index."

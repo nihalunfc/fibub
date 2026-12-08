@@ -3031,3 +3031,219 @@ return {
   ],
 };
 })();
+
+// ---- cr-ombudsman ----
+export const cr_ombudsman = (() => {
+// LSAT RC comparative passage (law): ombudsman or courts for complaints against public bodies. Original, written for fibub.
+const it = rc('p2904');
+return {
+  group: 'p2904',
+  passage: { title: 'Comparative reading: Passage A and Passage B on complaints against public bodies', passage: `<p><b>Passage A</b></p>
+<p>Citizens who believe a public body has treated them badly, through a delayed benefit, a lost file or a curt refusal, rarely have the means to sue. A lawsuit costs money and months, and a court asks only whether the body broke the law, which is seldom the complaint. The complaint is usually that the body acted slowly, carelessly or unfairly while staying within its powers. An ombudsman, an independent officer who investigates complaints free of charge, answers this need. The officer can read the files, ask officials to explain themselves, and publish findings. Though she cannot order a decision reversed, officials usually comply, because a public report is embarrassing. The report also does more than settle one complaint: patterns in the cases show where an agency’s procedures fail, so that the agency can repair them for everyone. Courts are slow and narrow. The ombudsman is quick and cheap, and she can look at the whole of an agency’s conduct. Consider a pensioner whose payment stops after a clerical error. She does not want a ruling on the meaning of a statute; she wants the payment restored and an apology. A complaint to the ombudsman, sent on a single page, can achieve that within weeks.</p>
+<p><b>Passage B</b></p>
+<p>An ombudsman is a welcome supplement, but a poor substitute for the courts. An officer who can only recommend gets compliance when officials feel like complying, and an agency determined to resist can ignore a report at little cost beyond one bad news day. A citizen with a serious grievance, such as the loss of a benefit she needs to live on, deserves a binding answer, and only a court can give it. Courts also publish reasoned decisions that bind later cases, creating rules that officials must follow, while an ombudsman’s findings bind no one. The claim that courts look only at legality is overstated: modern courts review whether a decision was reasonable and whether proper procedure was followed. The cost of litigation is a real problem, but the remedy is to make courts cheaper and quicker, through simpler procedures, legal aid and specialist tribunals, and not to move grievances to a body without power to settle them. Consider the same pensioner if the agency simply refuses to act. A recommendation that can be set aside leaves her where she began, but a court order requires the payment, and a decision that the agency acted unreasonably tells every clerk how to act next time.</p>` },
+  items: [
+    it('lsat-rcc-27001', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['An independent ombudsman suits the complaints people usually have against public bodies better than a lawsuit does, because she is cheap, quick and able to examine an agency’s whole conduct.', 'Courts should be abolished.', 'Public bodies never act unfairly while staying within their powers.', 'Officials never comply with an ombudsman’s findings.', 'A lawsuit is always the fastest way to settle a complaint.'],
+      '<p>Passage A sets the cost and narrowness of courts against the ombudsman’s speed, cost and breadth. {A}. The passage says officials usually comply, not that they never do.</p>'),
+    it('lsat-rcc-27002', 2, 'detail', 'According to Passage A, officials usually comply with an ombudsman’s findings because',
+      ['a public report of the findings is embarrassing', 'the ombudsman can order a decision reversed', 'courts enforce every finding', 'the ombudsman charges a fee', 'officials fear losing their pensions'],
+      '<p>Passage A says that although the ombudsman "cannot order a decision reversed, officials usually comply, because a public report is embarrassing". {A}.</p>'),
+    it('lsat-rcc-27003', 3, 'relationship', 'Which one of the following best describes the relationship between Passage B and Passage A?',
+      ['Passage B grants that an ombudsman is useful but argues against the conclusion of Passage A that she can take the place of the courts.', 'Passage B repeats the argument of Passage A in different words.', 'Passage B argues that ombudsmen should be given more complaints than courts.', 'Passage B introduces a topic unrelated to Passage A.', 'Passage B shows that Passage A’s evidence is false.'],
+      '<p>Passage B calls the ombudsman "a welcome supplement" but "a poor substitute", answering Passage A’s case for her as the better route. {A}.</p>'),
+    it('lsat-rcc-27004', 3, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['The expense of going to court is a real obstacle for people with grievances against public bodies.', 'An ombudsman can order an official’s decision reversed.', 'Courts consider only whether a body broke the law.', 'Specialist tribunals should replace ombudsmen.', 'Agencies never learn from complaints.'],
+      '<p>Passage A says a lawsuit "costs money and months"; Passage B calls the cost of litigation "a real problem". {A}. The authors disagree about what courts consider.</p>'),
+    it('lsat-rcc-27005', 4, 'disagreement', 'The authors of the passages would be most likely to disagree about whether',
+      ['courts examine more than strict legality when they review decisions of public bodies', 'complaints against public bodies exist', 'a lawsuit can be costly', 'agencies sometimes act slowly', 'an ombudsman can publish findings'],
+      '<p>Passage A says a court "asks only whether the body broke the law"; Passage B says that claim is "overstated" because courts also review reasonableness and procedure. {A}. Both agree about the other points.</p>'),
+    it('lsat-rcc-27006', 4, 'function', 'The author of Passage B mentions legal aid and specialist tribunals primarily to',
+      ['suggest a way to lower the cost of litigation, which Passage A treats as a drawback, without moving grievances to a body that cannot settle them', 'argue that an ombudsman should be paid by the courts', 'show that complaints against public bodies are rare', 'describe the powers of an ombudsman', 'prove that agencies always obey the courts'],
+      '<p>Passage B accepts that litigation is costly and proposes making courts "cheaper and quicker", for example through legal aid and tribunals. {A}.</p>'),
+    it('lsat-rcc-27007', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument of Passage B?',
+      ['In a review of agencies, most rejected an ombudsman’s recommendations in cases where following them would have cost the agency money.', 'Many people had never heard of the ombudsman’s office.', 'Some agencies set up their own complaint offices.', 'Most complaints to the ombudsman concerned delays.', 'Lawsuits against public bodies take longer than complaints to the ombudsman.'],
+      '<p>Passage B claims that an agency determined to resist can ignore a recommendation at little cost. Evidence that agencies often reject recommendations that cost them money supports this. {A}. The point that lawsuits take longer than complaints supports Passage A.</p>')
+  ],
+};
+})();
+
+// ---- cr-park-concessions ----
+export const cr_park_concessions = (() => {
+// LSAT RC comparative passage (social science): auction or committee for a park concession. Original, written for fibub.
+const it = rc('p2905');
+return {
+  group: 'p2905',
+  passage: { title: 'Comparative reading: Passage A and Passage B on choosing who runs a park café', passage: `<p><b>Passage A</b></p>
+<p>When a city offers the right to run a café in a public park, it must choose among bidders. The fairest and most efficient method is an auction: the licence goes to whoever offers the most. Price is the one measure that every bidder understands and no official can bend. A committee that scores applicants on "vision" and "community value" invites favouritism, since such criteria are vague, and applicants hire consultants to write proposals instead of improving their cafés. An auction also puts the licence in the hands of the operator who values it most, and an operator values it most when she expects to serve the most customers well, since the money must be earned back. The city, in turn, collects revenue that can maintain the park. Critics fear that rich chains will outbid local operators, but a city that wishes to help local operators can say so, for instance by setting aside some licences for small businesses, and still use auctions within each group. Consider the revenue alone. A city with a small parks budget might gain enough from one auctioned licence to repair paths and replace benches across the whole park, benefits that every visitor enjoys whether or not she buys a coffee.</p>
+<p><b>Passage B</b></p>
+<p>An auction measures what a bidder will pay, and what a bidder will pay is not the same as what the public will gain. A high bid must be recovered, which may mean raising prices, cutting wages or filling the park with advertising. The winner may even be a firm that wants the site only to keep a rival out. A committee can ask the questions that price cannot. Will the operator hire local staff? Is the menu affordable to families? Will the building respect the park? The charge of favouritism is real but manageable: scoring criteria can be published in advance, scores recorded and decisions reviewed. Nor is it clear that auctions lessen the role of consultants, since bidders hire advisers to shape their bids just as applicants do for proposals. Where a licence affects the public beyond the revenue it brings, a committee that is open about its method serves the public better than the market. Consider what happens in a hot summer. An operator who has paid heavily may raise the price of a cold drink beyond the means of the families the park is meant to serve, and the city, having sold the licence, has little power to object.</p>` },
+  items: [
+    it('lsat-rcc-27008', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['Where a concession affects the public beyond the revenue it raises, an open committee serves the public better than an auction.', 'Auctions should be used for every public licence.', 'Cafés should not be allowed in parks.', 'Consultants are never needed by bidders.', 'Favouritism cannot occur under any selection method.'],
+      '<p>Passage B’s last sentence states its conclusion: where a licence affects the public beyond revenue, a transparent committee does better. {A}.</p>'),
+    it('lsat-rcc-27009', 2, 'detail', 'According to Passage A, a committee that scores applicants invites favouritism because',
+      ['the criteria it uses, such as vision and community value, are vague', 'it always chooses the highest bidder', 'it refuses to publish its decisions', 'applicants are not allowed to hire consultants', 'it collects revenue for the park'],
+      '<p>Passage A says such criteria "are vague", which invites favouritism. {A}.</p>'),
+    it('lsat-rcc-27010', 3, 'function', 'The author of Passage B responds to the charge of favouritism by',
+      ['granting that it is real while arguing that open criteria, recorded scores and review can manage it', 'denying that any committee has ever acted unfairly', 'arguing that favouritism is impossible in an auction', 'showing that bidders never hire consultants', 'proposing that the city set aside licences for small firms'],
+      '<p>Passage B says the charge "is real but manageable", then lists published criteria, recorded scores and review. {A}. The set-aside idea comes from Passage A.</p>'),
+    it('lsat-rcc-27011', 3, 'agreement', 'The authors of the two passages would be most likely to agree that',
+      ['applicants under a committee system often hire consultants to help prepare their proposals', 'auctions always select the operator who serves the public best', 'committees never act unfairly', 'small businesses should never be helped', 'a city should not collect revenue from a licence'],
+      '<p>Passage A says applicants "hire consultants to write proposals"; Passage B says bidders hire advisers "just as applicants do for proposals". Both accept that applicants do so. {A}.</p>'),
+    it('lsat-rcc-27012', 4, 'function', 'The author of Passage B mentions a firm that wants the site only to keep a rival out primarily to',
+      ['suggest that a high bid may reflect motives unconnected with serving the public', 'show that rivals are always harmed by auctions', 'argue that all bidders are dishonest', 'explain how committees score applicants', 'illustrate the revenue gained by the city'],
+      '<p>The example shows that a winning bid need not mean the winner will serve visitors well, which answers Passage A’s claim that the top bidder values the licence most for good reasons. {A}.</p>'),
+    it('lsat-rcc-27013', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['the highest bidder is likely to be the operator who serves the public best', 'a city should use some method to choose an operator', 'bidders may use consultants', 'a city can collect revenue from a licence', 'park cafés can be run by local operators'],
+      '<p>Passage A holds that the highest bidder values the licence most because she expects to serve customers well; Passage B says a high bid may be recovered at the public’s expense. {A}.</p>'),
+    it('lsat-rcc-27014', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim in Passage A that an auction puts the licence in the hands of the operator who will serve customers best?',
+      ['In several cities, winning bidders usually recovered their bids by raising prices and cutting service rather than by attracting more customers.', 'Auctions raise money for park upkeep.', 'Some winning bidders hired local staff.', 'Committees often take months to decide.', 'Park cafés are popular with families.'],
+      '<p>Passage A reasons that the money must be earned back by serving customers well. Evidence that winners usually earned it back by raising prices and cutting service breaks that link. {A}. The others do not bear on how winners recover their bids.</p>')
+  ],
+};
+})();
+
+// ---- cr-free-fares ----
+export const cr_free_fares = (() => {
+// LSAT RC comparative passage (social science): free public transport fares versus better service. Original, written for fibub.
+const it = rc('p3002');
+return {
+  group: 'p3002',
+  passage: { title: 'Comparative reading: Passage A and Passage B on fares for public transport', passage: `<p><b>Passage A</b></p>
+<p>Cities should stop charging fares on buses and trains. A fare is a toll on the people who can least afford one: a cleaner on a night shift who takes two buses each way spends a large share of her wages just reaching work, and the family that rations its trips has fewer chances at jobs, clinics and schools. Collecting fares is also wasteful. Machines, inspectors, cash handling and the seconds lost as each passenger pays at the door all cost money, and in many systems fares cover only a modest share of operating costs, so the net sum that a city gives up is smaller than critics suppose. What the city gains is larger. Boarding becomes faster, so buses keep to their timetables; ridership rises; and some of the new riders will have left their cars at home, easing congestion and cutting pollution for everyone. The change is also simple to explain: anyone may board, with no tickets, zones or passes to puzzle over, and visitors and newcomers can use the system from their first day. Public transport is a public service, like a library or a park, and the case for charging at the door of a service that benefits the whole city has always been weaker than it looks.</p>
+<p><b>Passage B</b></p>
+<p>Free fares are a generous idea that is badly aimed. When cities have tried them, ridership has indeed risen, but surveys suggest that a large share of the new passengers had been walking or cycling, which were healthy and cost the city nothing. The drivers, whose journeys cause the congestion, mostly stayed in their cars, because what keeps them there is not the price of a ticket but the wait at the stop, the circuitous route and the uncertainty of arriving on time. A bus that comes every forty minutes is not rescued by a price of zero, and a rider who has once been stranded on a cold evening does not forget it. The money that fares bring in must also be found elsewhere, either from taxes or from cuts in service, and a network that depends wholly on annual grants is exposed whenever a budget is squeezed. The argument for helping poorer riders is sound, and the cost of collecting fares is a real nuisance. But both can be met by cheaper targeted passes for people on low incomes, free travel for children, and simpler ways to pay. The rest of the money is better spent on more frequent buses, on more direct routes and on lanes that keep buses moving, since these are the changes that persuade drivers to switch.</p>` },
+  items: [
+    it('lsat-rcc-28001', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Cities should abolish fares, because fares burden poor riders, are wasteful to collect and discourage use of a service that benefits the whole city.', 'Public libraries should be funded by fares.', 'Fares cover all the operating costs of public transport.', 'Most riders on public transport are cleaners.', 'Congestion cannot be reduced by any change in transport policy.'],
+      '<p>Passage A gives three reasons for ending fares: the burden on the poor, the waste in collecting them, and the wider benefits. {A}. It says fares cover only a modest share of costs, so {C} is wrong.</p>'),
+    it('lsat-rcc-28002', 2, 'detail', 'According to Passage B, surveys of cities that tried free fares suggest that many of the new passengers',
+      ['had been walking or cycling', 'had been driving to work', 'were children', 'had never travelled before', 'were unable to afford a ticket'],
+      '<p>Passage B says "a large share of the new passengers had been walking or cycling". {A}.</p>'),
+    it('lsat-rcc-28003', 3, 'relationship', 'Which one of the following best describes the relationship between Passage B and Passage A?',
+      ['Passage B accepts some of the concerns raised in Passage A but offers different remedies and disputes the claim about drivers.', 'Passage B repeats the argument of Passage A with additional examples.', 'Passage B argues that public transport should be abolished.', 'Passage B disputes every claim made in Passage A.', 'Passage B introduces a subject unrelated to Passage A.'],
+      '<p>Passage B agrees that poorer riders deserve help and that collecting fares is a nuisance, but proposes targeted passes and better service, and doubts that free fares move drivers. {A}. It does not dispute every claim, so {D} is wrong.</p>'),
+    it('lsat-rcc-28004', 3, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Some riders on low incomes would benefit from paying less to travel.', 'Fares should be abolished for all passengers.', 'Free fares would persuade most drivers to switch to buses.', 'Frequent buses matter little to riders.', 'Fare collection costs nothing.'],
+      '<p>Passage A says fares burden poor riders; Passage B accepts "the argument for helping poorer riders" through cheaper passes. {A}. The authors disagree about {B} and {C}.</p>'),
+    it('lsat-rcc-28005', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['abolishing fares would draw many drivers out of their cars', 'some people travel by bus to reach work', 'collecting fares has costs', 'buses can be delayed by passengers paying at the door', 'congestion harms a city'],
+      '<p>Passage A expects some new riders to "have left their cars at home"; Passage B says drivers "mostly stayed in their cars". {A}. Both accept the other points: Passage B calls collection "a real nuisance".</p>'),
+    it('lsat-rcc-28006', 4, 'function', 'The author of Passage B mentions a network that depends wholly on annual grants primarily in order to',
+      ['point to a risk of replacing fare income with funds that can be cut', 'show that no taxes are needed to run buses', 'argue that buses should run at a profit', 'prove that ridership falls when fares are removed', 'suggest that grants are larger than fares'],
+      '<p>Passage B says that such a network "is exposed whenever a budget is squeezed". {A}. It does not claim that ridership falls, so {D} goes too far.</p>'),
+    it('lsat-rcc-28007', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument of Passage B?',
+      ['In several cities where waiting times were cut without any change in fares, ridership grew more than in cities that abolished fares.', 'Many passengers dislike carrying cash.', 'Some cities have libraries that charge no fee.', 'A few drivers said they would take buses if fares were lower.', 'Fare machines are sometimes out of order.'],
+      '<p>Passage B says that waiting time, routes and reliability, not price, are what keep drivers in cars. Evidence that better service raises ridership more than free fares supports that claim. {A}. The others do not compare service with price.</p>')
+  ],
+};
+})();
+
+// ---- cr-locust-control ----
+export const cr_locust_control = (() => {
+// LSAT RC comparative passage (natural science): locust control by spraying versus early warning. Original, written for fibub.
+const it = rc('p3007');
+return {
+  group: 'p3007',
+  passage: { title: 'Comparative reading: Passage A and Passage B on controlling locust swarms', passage: `<p><b>Passage A</b></p>
+<p>A swarm of desert locusts can hold tens of billions of insects and consume in a day as much food as tens of thousands of people. Swarms cross borders, outpace the officials who chase them and can leave whole districts without a harvest. Against such a threat, the only dependable defence is to kill the insects quickly and in large numbers, and for that purpose nothing has yet matched the spraying of chemical pesticides from vehicles and aircraft. Governments therefore need stores of chemicals, trained crews and aircraft that can be sent at short notice. Monitoring has its place, but it is slow and costly. The breeding grounds lie in remote deserts, where a survey team may need weeks to cover an area that a swarm crosses in a night, and a warning that arrives with no means of acting on it is of little use. The danger is not hypothetical: in past plagues, outbreaks that were allowed to spread across several countries took years and enormous sums to end, and the harvests lost in the meantime pushed many families into debt and hunger. The first duty of a country facing an outbreak is to be ready to spray, and money spent on anything else comes second.</p>
+<p><b>Passage B</b></p>
+<p>By the time a swarm is on the wing, control has already failed. Locusts begin life as solitary insects, scattered and harmless, and change into the swarming form only when rains concentrate them in small areas where food is green. At that early stage they travel on foot in dense bands of wingless young, and a small team can treat a band with a modest amount of chemical, or with a biological product made from a fungus, which kills slowly but spares most other insects. Satellite images of rainfall and vegetation can show where such conditions are likely, and scouts in the field can confirm them. Spraying mature swarms, by contrast, demands large volumes of chemical over wide areas, harms bees and other useful insects and often fails, since swarms fly widely and may be gone by the time aircraft arrive. Early work also costs less in people and fuel, because a team on the ground can reach a band the size of a football pitch in an afternoon, and it stops the bands that would otherwise grow into swarms and multiply. Spraying remains necessary when a swarm has formed, and no sensible plan would be without it. But a country that spends most of its money on aircraft is paying for the cure and starving the prevention.</p>` },
+  items: [
+    it('lsat-rcc-28008', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['Controlling locusts is best done by finding and treating young bands early, and spending mostly on spraying swarms is a mistake.', 'Locust swarms should never be sprayed.', 'Locusts are harmless in every form.', 'Satellite images can replace all other methods.', 'Biological products work faster than chemicals.'],
+      '<p>Passage B argues that control "has already failed" once swarms fly, and that money should go to prevention. {A}. It concedes that spraying "remains necessary" for formed swarms, so {B} is wrong.</p>'),
+    it('lsat-rcc-28009', 2, 'detail', 'According to Passage A, monitoring of breeding grounds is difficult because',
+      ['the grounds are in remote deserts that a survey team needs weeks to cover', 'locusts cannot be seen from the air', 'scouts refuse to work in deserts', 'swarms never return to the same place', 'satellite images are unavailable'],
+      '<p>Passage A says the grounds "lie in remote deserts, where a survey team may need weeks to cover an area". {A}.</p>'),
+    it('lsat-rcc-28010', 3, 'relationship', 'Which one of the following best describes the relationship between Passage B and Passage A?',
+      ['Passage B argues that the priority Passage A gives to spraying swarms is misplaced, while granting that spraying is sometimes necessary.', 'Passage B repeats the conclusion of Passage A.', 'Passage B argues that locusts are not harmful.', 'Passage B shows that no pesticide kills locusts.', 'Passage B gives details of a survey mentioned in Passage A.'],
+      '<p>Passage B says spending "mostly on aircraft" is "paying for the cure and starving the prevention", yet admits that spraying "remains necessary". {A}.</p>'),
+    it('lsat-rcc-28011', 3, 'agreement', 'Both authors would most likely agree that',
+      ['spraying is needed once swarms have formed', 'early warning is useless', 'swarms cannot cross borders', 'biological products are always best', 'locusts cause little damage'],
+      '<p>Passage A calls spraying the dependable defence; Passage B says "no sensible plan would be without it" once a swarm forms. {A}.</p>'),
+    it('lsat-rcc-28012', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['money spent on monitoring should come before money spent on equipment for spraying swarms', 'locust swarms can damage harvests', 'pesticides can kill locusts', 'locusts can be found in deserts', 'aircraft can be used to apply pesticides'],
+      '<p>Passage A says "money spent on anything else comes second"; Passage B says spending mainly on aircraft starves prevention. {A}. Both accept the other points.</p>'),
+    it('lsat-rcc-28013', 4, 'function', 'The author of Passage B mentions the product made from a fungus primarily in order to',
+      ['give an example of a treatment suited to young bands that harms few other insects', 'argue that spraying from aircraft is cheap', 'show that chemicals can never be used', 'explain why swarms fly at night', 'prove that locusts are solitary'],
+      '<p>Passage B says the product "kills slowly but spares most other insects" and is used on bands. {A}. It contrasts with spraying swarms, which "harms bees and other useful insects".</p>'),
+    it('lsat-rcc-28014', 5, 'weaken', 'Which one of the following, if true, would most weaken the argument of Passage B?',
+      ['In several outbreaks, scouts and satellites reported conditions favourable to bands well in advance, but no country had the means to treat the bands, and swarms formed anyway.', 'Fungal products take several days to work.', 'Some bees are harmed by pesticides.', 'Locusts feed on green vegetation.', 'Aircraft are expensive to buy.'],
+      '<p>Passage B’s plan depends on early warnings being acted on. Evidence that warnings came in time but could not be acted on, so swarms formed anyway, supports Passage A’s point that a warning without means of acting is of little use. {A}. The others agree with details that Passage B already accepts.</p>')
+  ],
+};
+})();
+
+// ---- cm-dominant-firms ----
+export const cm_dominant_firms = (() => {
+// LSAT RC passages (law, comparative): breaking up dominant firms. Original, written for fibub.
+const it = rc('p3104');
+return {
+  group: 'p3104',
+  passage: { title: 'Passages: should the law break up dominant firms?', passage: `<p><b>Passage A</b></p>
+<p>The law that governs competition should be concerned with power, not only with prices. When a single firm controls most of a market, the harm it does is not confined to what customers pay today. It can choose which rivals survive by buying them, copying them or refusing them access to the channels it controls. It can set the terms on which smaller businesses reach their customers, and a business that depends on the dominant firm for sales will think twice before complaining. Such a firm can even accumulate the political influence that comes with size, and use it to shape the rules that govern it. The history of several industries suggests that firms which enjoyed large profits from dominance rarely gave them up until a court or a rival forced them to. A low price may hide all of this, because a firm that has no serious rival can afford to charge little for years while its rivals disappear. Courts that ask only whether prices have risen will therefore approve the very conduct that later removes the choice that makes low prices possible. Where a firm has grown so large that it can decide the fate of its rivals, the law should be willing to divide it, as an ordinary precaution and not only as a last resort.</p>
+<p><b>Passage B</b></p>
+<p>The law of competition protects customers, not competitors, and it should measure what customers actually receive. A large firm is often large because it serves people well: it can spread the cost of a factory or a computer network over millions of buyers and pass the saving on in lower prices and better service. To divide such a firm because of its size is to punish success and to destroy efficiencies that may be hard to rebuild. The fear that a low price will later give way to a high one is a fear about the future, and the law should not act on guesses when the evidence of present benefit is plain. If a firm does harm by conduct, such as tying a sale of one product to another, or paying rivals not to compete, the law can forbid the conduct and fine the firm. Dividing a firm also carries costs of its own: years of litigation, the splitting of research teams and the loss of products that worked best when offered together. Such remedies remove the harm without costing customers the gains of scale. The power to divide a company should be kept for the rare case where no lesser remedy can restore competition.</p>` },
+  items: [
+    it('lsat-rcc-29001', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['The law should be ready to divide firms that have grown large enough to decide the fate of their rivals, even when prices are low.', 'Low prices are always a sign of harm to customers.', 'Large firms never provide good service.', 'The law should forbid all mergers.', 'Courts should never consider the price customers pay.'],
+      '<p>Passage A closes by saying that where a firm can decide its rivals’ fate, the law should be willing to divide it. {A}. It does not say low prices are always harmful, only that they may hide harm, and it does not deny that prices matter.</p>'),
+    it('lsat-rcc-29002', 2, 'detail', 'According to Passage B, a large firm may be able to offer lower prices because it',
+      ['can spread the cost of a factory or computer network over many buyers', 'is exempt from competition law', 'pays its rivals not to compete', 'is able to charge high prices later', 'ties the sale of one product to another'],
+      '<p>Passage B says a large firm can “spread the cost of a factory or a computer network over millions of buyers”. {A}. Paying rivals and tying sales are examples of harmful conduct, not sources of efficiency.</p>'),
+    it('lsat-rcc-29003', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B answers the central worry of Passage A by proposing that conduct be forbidden instead of firms being divided.', 'Passage B gives an example of the principle stated in Passage A.', 'Passage B is a summary of Passage A.', 'Passage B argues for the same remedy as Passage A on different grounds.', 'The two passages discuss unrelated subjects.'],
+      '<p>Passage A fears the power of large firms and favours dividing them; Passage B proposes forbidding harmful conduct and keeping division for the rare case. {A}.</p>'),
+    it('lsat-rcc-29004', 3, 'inference', 'Both passages most strongly support which one of the following?',
+      ['Some conduct by large firms can harm competition.', 'Dividing large firms is always the best remedy.', 'Large firms are always more efficient than small ones.', 'Customers do not care about the price of the goods they buy.', 'Laws on competition are never needed.'],
+      '<p>Passage A describes buying, copying and refusing access to rivals; Passage B accepts that tying sales and paying rivals not to compete do harm and should be forbidden. {A}.</p>'),
+    it('lsat-rcc-29005', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a firm that charges low prices to customers today can still be harming competition', 'a firm can harm rivals by paying them not to compete', 'a firm’s size can lower its costs', 'customers benefit from lower prices', 'tying the sale of one product to another can do harm'],
+      '<p>Passage A says a low price may hide harm to rivals and later choice; Passage B treats present benefit as plain evidence and calls the worry a guess about the future. {A}. Both agree that conduct such as paying rivals can be harmful, and Passage A does not deny that size may lower costs.</p>'),
+    it('lsat-rcc-29006', 4, 'function', 'The author of Passage A mentions that dependent businesses “will think twice before complaining” primarily in order to',
+      ['give an example of how the power of a dominant firm can harm others without raising prices', 'show that small businesses are unwilling to compete', 'argue that complaints to courts are useless', 'prove that low prices are harmful', 'explain how firms save costs'],
+      '<p>The example illustrates the claim that harm from dominance is not confined to prices: a dependent business keeps quiet, which weakens competition without any price rising. {A}.</p>'),
+    it('lsat-rcc-29007', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument of Passage A?',
+      ['In several markets where one firm bought most of its young rivals, prices stayed low for years, but once few rivals were left, prices and fees rose sharply.', 'In several markets, the largest firm has the lowest costs.', 'Firms that tie one product to another are sometimes fined.', 'Customers say they like low prices.', 'Some large firms operate computer networks.'],
+      '<p>Passage A claims that low prices can coexist with a firm’s removing its rivals and that the harm shows later. Evidence of exactly that pattern supports it. {A}. Low costs and the fining of firms support Passage B or are irrelevant.</p>')
+  ],
+};
+})();
+
+// ---- cm-wolf-reintroduction ----
+export const cm_wolf_reintroduction = (() => {
+// LSAT RC passages (natural science, comparative): the effects of reintroducing wolves. Original, written for fibub.
+const it = rc('p3105');
+return {
+  group: 'p3105',
+  passage: { title: 'Passages: what did the wolves change?', passage: `<p><b>Passage A</b></p>
+<p>When wolves were returned to a large mountain park after seventy years of absence, the changes that followed were so striking that they have become a standard example of how predators shape a landscape. Before the return, the park’s elk grazed freely along the streams, eating young willows as fast as they sprouted. With wolves present, the elk spent less time in open valleys, where they could be caught, and more time in the cover of the trees. Within a decade, willows along some streams had grown taller than a person. Their roots steadied the banks, shade cooled the water for fish, and birds that nest in willow thickets returned. Beavers, which depend on willow for food and for dams, followed, and their ponds created new homes for frogs and ducks. A single change at the top of the food chain had, it appears, passed down through every level below it. Researchers who followed the park for years reported that the changes were strongest along streams where the elk had the least cover to retreat to, and visitors who walk those streams today see a landscape quite unlike the one in old photographs.</p>
+<p><b>Passage B</b></p>
+<p>The tale of the wolf’s return is a good one, and parts of it are almost certainly true, but it has been told so often that its limits have been forgotten. Elk numbers began to fall before the wolves had grown into a large pack, partly because hunters outside the park took many animals that wintered there, and partly because cougars and bears killed calves. A run of wetter years also helped willows on some streams, whatever the elk did. The popular account also rests on a handful of well-studied valleys, which may not represent the park as a whole, and some early reports of recovery came from sites chosen because willows were already growing there. Where careful measurements have been made, willows have recovered well at some sites and hardly at all at others, and the sites that recovered are not always those where elk fear of wolves should be strongest. This does not show that wolves did nothing. It shows that the size of their effect is unknown, and that a clear answer would need comparisons with similar parks that have no wolves, which are hard to find. Until they are made, the story should be treated as a hypothesis, however pleasing it is as a lesson in how nature fits together.</p>` },
+  items: [
+    it('lsat-rcc-29008', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['The effect of wolves on the park is still uncertain, and the popular story should be treated as a hypothesis until better comparisons are made.', 'Wolves had no effect on the park.', 'Hunters outside the park caused all the changes observed.', 'Elk should be hunted to restore the willows.', 'Beavers are the main cause of willow recovery.'],
+      '<p>Passage B ends by saying the story “should be treated as a hypothesis” and that the size of the wolves’ effect is unknown. {A}. It explicitly says that the evidence “does not show that wolves did nothing”.</p>', 'Reading doubt about the size of an effect as denial that any effect exists.'),
+    it('lsat-rcc-29009', 2, 'detail', 'According to Passage A, with wolves present the elk',
+      ['spent less time in open valleys and more time in the cover of trees', 'increased in numbers along the streams', 'stopped eating willows entirely', 'left the park', 'began to eat fish'],
+      '<p>Passage A says they “spent less time in the open valleys ... and more time in the cover of the trees”. {A}. Passage A does not say they stopped grazing altogether.</p>'),
+    it('lsat-rcc-29010', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B qualifies the explanation offered in Passage A by pointing to other factors and gaps in the evidence.', 'Passage B gives a historical account of events that Passage A predicts.', 'Passage B disproves every claim made in Passage A.', 'Passage B repeats Passage A in different words.', 'Passage B concerns a different park and a different predator.'],
+      '<p>Passage B accepts that parts of the story are “almost certainly true” but points to hunting, other predators, wetter years and uneven recovery. {A}. It does not disprove Passage A.</p>'),
+    it('lsat-rcc-29011', 3, 'inference', 'Passage B suggests that a recovery of willows at a site where elk had little reason to fear wolves would',
+      ['be hard to explain by the wolf hypothesis alone', 'prove that wolves did nothing', 'show that cougars were absent', 'confirm the account in Passage A', 'show that beavers were already present'],
+      '<p>Passage B notes that recovered sites “are not always those where elk fear of wolves should be strongest”, which suggests something else was at work. {A}. It does not prove wolves did nothing, since B says it shows only that the size of the effect is unknown.</p>'),
+    it('lsat-rcc-29012', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Willows have recovered along at least some of the park’s streams.', 'Beavers were the cause of the elk’s decline.', 'Wolves are the only factor that changes how many elk survive.', 'Willows recovered at every stream in the park.', 'The park had never had wolves before.'],
+      '<p>Passage A describes willows growing taller than a person along some streams, and Passage B says willows “have recovered well at some sites”. {A}. Passage B says recovery was uneven, so recovery at every stream fails, and A says wolves had been absent for seventy years, not that the park never had them.</p>'),
+    it('lsat-rcc-29013', 4, 'function', 'The author of Passage B mentions cougars and bears primarily in order to',
+      ['point to another cause that may have reduced elk numbers before the wolves had much effect', 'show that wolves are not predators', 'argue that cougars should be removed from the park', 'explain why beavers returned', 'suggest that the park has too many fish'],
+      '<p>Cougars and bears killing calves is offered as an alternative reason for the fall in elk numbers. {A}.</p>'),
+    it('lsat-rcc-29014', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the case made in Passage A against the doubts raised in Passage B?',
+      ['In a similar park without wolves, over the same years and with the same weather, willows along the streams stayed small and elk remained in the valleys.', 'In the park with wolves, the weather in later years was wetter than before.', 'Hunters outside the park take fewer elk than they used to.', 'Bears eat berries in the autumn.', 'Willows grow quickly when watered.'],
+      '<p>Passage B says a clear answer needs comparison with similar parks without wolves. A comparison showing that willows did not recover there, with the same weather, would support the claim that wolves made the difference. {A}. The wet years alone favour Passage B’s doubts, and the other facts do not bear on the dispute.</p>')
+  ],
+};
+})();

@@ -3309,3 +3309,292 @@ return {
   ],
 };
 })();
+
+// ---- di-whistleblower-protection ----
+export const di_whistleblower_protection = (() => {
+// LSAT RC passage (law, detail and inference): whistleblower protection statutes. Original, written for fibub.
+const it = rc('p2908');
+return {
+  group: 'p2908',
+  passage: { title: 'Passage: protecting the employee who speaks up', passage: `<p>A whistleblower is an employee who reports wrongdoing inside an organisation to someone in a position to act, whether a regulator, a journalist or a higher official. Employers have long punished such employees by dismissal, demotion or quiet exclusion, and employment law in many countries once offered little protection, because it treated the relationship between employer and employee as a private matter in which either side could end the job at will. Over the past half-century, statutes in several countries have created protection, though their form varies.</p>
+<p>The statutes generally require an employee to show three things. First, that the information concerned a type of wrongdoing the law covers, such as fraud, safety violations or the endangering of public health. Second, that it was reported to an appropriate recipient, with internal channels often preferred to external ones. Third, that the report was made in good faith, in the sense that the employee reasonably believed it to be true. If those conditions are met, an employee who is dismissed may seek reinstatement or compensation. In some systems the burden then shifts: once the employee shows that she reported and was punished, the employer must prove that the punishment was for some other reason.</p>
+<p>Critics of such statutes worry that their lines discourage the very reports they are meant to encourage. An employee who goes first to a journalist may lose protection that an employee who first told a manager would have kept, even if she feared that the manager was implicated. A reasonable-belief test leaves her uncertain, at the time she acts, whether a tribunal will later find her belief reasonable. Some lawyers advise employees to keep records and to seek advice before reporting, which assumes resources that few employees have.</p>
+<p>Supporters answer that some structure is needed. A rule shielding any disclosure to anyone would expose organisations to leaks of legitimate trade secrets and to false accusations that damage reputations before they can be investigated. The statutes seek a balance: they protect disclosures made in a way likely to lead to correction of the problem, and withhold protection from those that serve only to cause harm. Whether a particular statute strikes the balance well is debated, but few suggest a return to the at-will rule, since many cases of concealed wrongdoing have come to light only because an employee spoke up. Employers, for their part, point out that an accusation can harm a business badly even when it later proves false.</p>` },
+  items: [
+    it('lsat-rcd-27001', 2, 'detail', 'According to the passage, employment law once gave whistleblowers little protection because',
+      ['it treated employment as a private matter in which either side could end the job at will', 'it forbade employees to report fraud', 'regulators refused to receive reports', 'courts could not award compensation', 'journalists were not allowed to publish'],
+      '<p>The first paragraph says the relationship was treated "as a private matter in which either side could end the job at will". {A}.</p>'),
+    it('lsat-rcd-27002', 2, 'detail', 'Which one of the following is stated in the passage to be something the statutes generally require an employee to show?',
+      ['That she reasonably believed her report to be true', 'That she first told a journalist', 'That she had kept records for a year', 'That the employer had already been fined', 'That she had been demoted before reporting'],
+      '<p>The second paragraph lists the third requirement as good faith, in the sense that "the employee reasonably believed it to be true". {A}. Internal channels are often preferred, so going first to a journalist is not required.</p>'),
+    it('lsat-rcd-27003', 3, 'detail', 'According to the passage, in some systems an employee who has shown that she reported and was punished',
+      ['need not go further, because the employer must then prove that the punishment had some other reason', 'must also prove that the employer acted in bad faith', 'loses protection unless she used an internal channel', 'receives automatic reinstatement', 'must pay the employer’s costs'],
+      '<p>The second paragraph says "the burden then shifts" to the employer to prove another reason. {A}.</p>'),
+    it('lsat-rcd-27004', 3, 'inference', 'The passage suggests that an employee who fears that her manager is implicated in wrongdoing and who goes first to a journalist',
+      ['may lose a protection that she would have kept had she told the manager first', 'will always be reinstated', 'cannot be protected by any statute', 'must have reported in bad faith', 'will receive compensation'],
+      '<p>The third paragraph says she "may lose protection that an employee who first told a manager would have kept, even if she feared that the manager was implicated". {A}. The passage says "may", not "must" or "cannot".</p>'),
+    it('lsat-rcd-27005', 4, 'inference', 'The passage suggests that supporters of the statutes would most likely oppose a rule that',
+      ['protected any disclosure made to anyone, whatever the way it was made', 'protected disclosures made in a way likely to lead to correction', 'allowed reinstatement for dismissed employees', 'preferred internal reporting channels', 'shifted the burden to the employer in some cases'],
+      '<p>The fourth paragraph says that a rule shielding any disclosure to anyone would expose organisations to leaks of trade secrets and false accusations. {A}. The other rules are features the supporters accept.</p>'),
+    it('lsat-rcd-27006', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['Advice to keep records and seek counsel before reporting may be out of reach for many employees.', 'Employees never report wrongdoing.', 'All countries use the same whistleblower statute.', 'Reasonable-belief tests make reporting certain to be protected.', 'Employers have always supported statutes protecting whistleblowers.'],
+      '<p>The third paragraph says such advice "assumes resources that few employees have". {A}. The passage says that the statutes’ form varies among countries.</p>'),
+    it('lsat-rcd-27007', 5, 'application', 'Which one of the following, if true, would most strengthen the critics’ worry described in the third paragraph?',
+      ['Surveys of employees who witnessed wrongdoing found that many stayed silent because they were unsure whether the law would protect them.', 'Many employers have internal complaint channels.', 'Some statutes cover safety violations.', 'Whistleblowers sometimes seek compensation.', 'Regulators receive many reports each year.'],
+      '<p>The critics’ worry is that the statutes’ lines discourage the reports they are meant to encourage. Evidence that uncertainty about protection keeps witnesses silent supports it directly. {A}. The others do not link uncertainty to silence.</p>')
+  ],
+};
+})();
+
+// ---- di-rock-varnish ----
+export const di_rock_varnish = (() => {
+// LSAT RC passage (natural science, detail and inference): desert rock varnish. Original, written for fibub.
+const it = rc('p2909');
+return {
+  group: 'p2909',
+  passage: { title: 'Passage: the dark skin of desert rocks', passage: `<p>In deserts around the world, rock faces and boulders often carry a thin, dark coating that ranges in colour from brown to blue-black and has a glossy sheen. Called rock varnish, it is rarely thicker than a sheet of paper, yet it covers vast areas. Peoples of North America and Australia once cut images into it, so that the pale rock beneath showed through the dark surface. It has attracted researchers for two centuries because it seemed to offer a way of dating surfaces and a record of climate.</p>
+<p>Chemical analysis shows that the varnish is mostly clay minerals cemented by oxides of manganese and iron. The clay is dust carried by wind and settled on the rock; the manganese and iron are present in the dust and the rock in tiny amounts. The puzzle is how these metals become concentrated in the coating, since manganese is far more abundant in the varnish than in the dust around it. One explanation is that microbes living on the rock oxidise the manganese and iron, forming the oxides that cement the dust. Support comes from the finding that varnish forms faster in places where microbes are plentiful, and electron microscopes have revealed cell-like structures in it. A rival view holds that chemical reactions alone can concentrate the metals, with water from dew and rare rain dissolving them and depositing them again as it dries. Laboratory experiments have so far produced manganese-rich layers by both routes, and the matter is unsettled.</p>
+<p>Dating has proved difficult. Varnish grows slowly, by perhaps a few thousandths of a millimetre in a thousand years, and the rate differs with climate and local dust supply. Early attempts to read age from thickness were therefore unreliable. A later method uses the layering within the coating: wetter periods lay down different layers from drier ones, and a layer sequence that can be matched across a region gives a relative chronology that can be tied to known climatic changes. The method has been used to date the exposure of rock surfaces by retreating glaciers and the age of rock carvings, though the results are given as wide ranges rather than exact years.</p>
+<p>Researchers are also interested in the varnish for another reason. Its stable, mineral-rich layers could preserve traces of the microbes that formed them. Some scientists have suggested that similar coatings might form on the rocks of Mars and that, if they did, they would be a place to look for signs of ancient life. That remains speculation, since no such coating has been confirmed there.</p>` },
+  items: [
+    it('lsat-rcd-27008', 2, 'detail', 'According to the passage, rock varnish consists mostly of',
+      ['clay minerals cemented by oxides of manganese and iron', 'pure manganese metal', 'dried microbes', 'volcanic glass', 'salt left by dew'],
+      '<p>The second paragraph says the varnish "is mostly clay minerals cemented by oxides of manganese and iron". {A}.</p>'),
+    it('lsat-rcd-27009', 2, 'detail', 'According to the passage, early attempts to read the age of varnish from its thickness were unreliable because',
+      ['growth rate differs with climate and the local supply of dust', 'varnish does not grow at all', 'varnish is thicker than a sheet of paper', 'the carvings hide the layers', 'microbes remove the oldest layers'],
+      '<p>The third paragraph says the growth rate "differs with climate and local dust supply", so thickness gave unreliable ages. {A}.</p>'),
+    it('lsat-rcd-27010', 3, 'detail', 'The passage cites which one of the following as support for the explanation involving microbes?',
+      ['Varnish forms faster where microbes are plentiful.', 'Varnish forms only on rocks with carvings.', 'Laboratory experiments show that only microbes can make manganese-rich layers.', 'Dew never dissolves metals.', 'Varnish is thickest in the driest places.'],
+      '<p>The second paragraph says support comes from the finding that varnish forms faster where microbes are plentiful, and from cell-like structures seen under microscopes. {A}. The experiments produced layers by both routes.</p>'),
+    it('lsat-rcd-27011', 3, 'inference', 'The passage suggests that the puzzle about rock varnish arises because',
+      ['the varnish contains far more manganese than the dust from which it is largely made', 'varnish contains no metals', 'clay cannot form in a desert', 'wind never carries dust', 'varnish is only found on carvings'],
+      '<p>The puzzle is "how these metals become concentrated in the coating, since manganese is far more abundant in the varnish than in the dust around it". {A}.</p>'),
+    it('lsat-rcd-27012', 4, 'inference', 'If the rival explanation is correct, it follows that',
+      ['manganese-rich varnish could form on a rock where no microbes live', 'varnish forms only where microbes are plentiful', 'dew has no role in forming varnish', 'varnish cannot be used for dating', 'cell-like structures cannot occur in varnish'],
+      '<p>The rival view says "chemical reactions alone" can concentrate the metals. If so, microbes are not necessary, and varnish could form without them. {A}. The passage does not say that this view rules out dating.</p>'),
+    it('lsat-rcd-27013', 4, 'inference', 'The passage suggests that dates obtained by matching layers are given as wide ranges most probably because',
+      ['varnish grows very slowly and at rates that vary, so layers cannot be tied to exact years', 'layers are never found in varnish', 'carvings are too recent to date', 'microbes erase the layers', 'glaciers destroy the varnish'],
+      '<p>The passage says growth is slow and variable, and that the layer sequence gives a "relative chronology" tied to known climatic changes, which cannot fix exact years. {A}.</p>'),
+    it('lsat-rcd-27014', 5, 'application', 'Which one of the following, if true, would most undermine the use of layer sequences to date rock surfaces across a region?',
+      ['Layers laid down in the same wet period differed greatly from one rock to another in the region because of local differences in dust supply and shelter.', 'Varnish grows slowly.', 'Some rocks carry carvings.', 'Manganese is rare in dust.', 'Mars has rocks.'],
+      '<p>The method depends on matching one layer sequence "across a region". If layers from the same period differ greatly between rocks, matching fails. {A}. The others are facts already given or irrelevant to matching.</p>')
+  ],
+};
+})();
+
+// ---- di-coin-debasement ----
+export const di_coin_debasement = (() => {
+// LSAT RC passage (social science, detail and inference): debasement of coinage. Original, written for fibub.
+const it = rc('p2910');
+return {
+  group: 'p2910',
+  passage: { title: 'Passage: lighter coins, heavier prices', passage: `<p>Before paper money, rulers commonly paid their debts in coin, and a coin’s value rested on the weight of precious metal it held. Because a ruler controlled the mint, he could reduce the silver in each coin while keeping its face value unchanged, an act historians call debasement. A ruler who recalled coins of ten parts silver to one part copper and reissued them as seven parts silver to three of copper could stretch the same stock of silver over more coins and pay his bills with the difference. The practice was common in medieval and early modern Europe, and similar episodes are known from the Roman empire, from China and from the Islamic lands.</p>
+<p>Debasement did not usually succeed for long. Merchants responded by weighing coins, demanding payment in older, heavier coins, or raising their prices. Observers in many places noted a pattern, later associated with the English financier Thomas Gresham, that bad money drives out good: when two coins of equal face value but unequal metal circulate, people spend the lighter and hoard or melt the heavier. Good coins therefore disappeared from circulation within a few years of a debasement, leaving only poorer ones in use. Prices rose, though not always in step with the loss of silver, partly because the effects spread unevenly. Governments sometimes forbade the weighing of coins, with little effect.</p>
+<p>Historians once treated debasement as simple fraud by spendthrift kings, but more recent studies add nuance. Some debasements responded to shortages of silver that made it impossible to keep coin at its old weight, particularly when mining output fell or when silver flowed abroad to pay for imports. Others were carried out with the consent of assemblies who accepted that an emergency required a levy. And some rulers, having debased, later recalled the base coin and restored the good, at a cost to the treasury, to regain trust; the restoration of English coinage in the early 1560s under Elizabeth I is the best-known example.</p>
+<p>The lesson that economists draw is not that debasement always failed but that it worked only as long as it was not fully understood. Each gain came at the cost of the ruler’s reputation, and subjects who expected debasement to recur began to demand a premium for accepting coin at all, which made later borrowing dearer. By the time paper money arrived, the experience with coin had taught governments, however imperfectly, that a promise to maintain value is worth more when it is believed.</p>` },
+  items: [
+    it('lsat-rcd-27015', 2, 'detail', 'According to the passage, debasement consisted of',
+      ['reducing the precious metal in each coin while keeping its face value unchanged', 'raising the face value of coins while keeping their metal unchanged', 'replacing coins with paper money', 'melting all coins down', 'forbidding merchants to weigh coins'],
+      '<p>The first paragraph defines debasement as reducing "the silver in each coin while keeping its face value unchanged". {A}.</p>'),
+    it('lsat-rcd-27016', 2, 'detail', 'According to the passage, when two coins of equal face value but unequal metal circulate, people tend to',
+      ['spend the lighter coin and hoard or melt the heavier', 'spend the heavier coin and hoard the lighter', 'refuse both', 'spend both equally', 'send the lighter coin abroad'],
+      '<p>The second paragraph says people "spend the lighter and hoard or melt the heavier". {A}.</p>'),
+    it('lsat-rcd-27017', 3, 'inference', 'The passage suggests that a ruler who debased the coinage gained because he could',
+      ['make more coins from the same stock of silver', 'raise the face value of every coin', 'avoid paying any debts', 'persuade merchants to hoard good coin', 'collect silver from assemblies'],
+      '<p>The first paragraph says he could "stretch the same stock of silver over more coins and pay his bills with the difference". {A}.</p>'),
+    it('lsat-rcd-27018', 3, 'detail', 'According to the passage, some debasements were made because',
+      ['silver had become short, for example when it flowed abroad to pay for imports', 'rulers wished to reward merchants', 'paper money had been introduced', 'mints had closed', 'assemblies had forbidden coin'],
+      '<p>The third paragraph says some debasements "responded to shortages of silver" that arose "when silver flowed abroad to pay for imports". {A}.</p>'),
+    it('lsat-rcd-27019', 4, 'inference', 'It can be inferred from the passage that a ruler with a reputation for debasing coin would most likely',
+      ['find that lenders asked more of him for later loans', 'be offered cheaper loans', 'see merchants stop weighing coins', 'find that his coins were hoarded in preference to older coins', 'be trusted more by his subjects'],
+      '<p>The last paragraph says subjects who expected debasement "demand a premium for accepting coin", which made "later borrowing dearer". {A}.</p>'),
+    it('lsat-rcd-27020', 4, 'inference', 'The passage suggests that more recent studies differ from the older view of debasement mainly in that they',
+      ['show that some debasements had causes or consents beyond simple fraud by rulers', 'prove that debasement never occurred', 'show that debasement always raised prices in step with lost silver', 'claim that all rulers restored the good coin', 'argue that silver was never in short supply'],
+      '<p>The older view saw "simple fraud by spendthrift kings"; the newer studies add silver shortages, assemblies’ consent and restorations. {A}. The passage says prices did not always rise in step with the loss of silver.</p>'),
+    it('lsat-rcd-27021', 5, 'application', 'Which one of the following, if true, would most support the economists’ lesson that debasement worked only as long as it was not fully understood?',
+      ['In several cases a debasement raised revenue in its first year but less in each later year, as merchants learned to weigh coins and refuse light ones.', 'Some rulers collected taxes in silver.', 'Silver was mined in several countries.', 'Elizabeth I restored the coinage.', 'Coins were made in mints.'],
+      '<p>The lesson is that gains faded as people understood what was happening. Falling returns as merchants learned to weigh coins fit that directly. {A}. The others do not show returns fading with understanding.</p>')
+  ],
+};
+})();
+
+// ---- di-ant-seed-dispersal ----
+export const di_ant_seed_dispersal = (() => {
+// LSAT RC passage (natural science, detail and inference): seed dispersal by ants. Original, written for fibub.
+const it = rc('p3004');
+return {
+  group: 'p3004',
+  passage: { title: 'Passage: plants that hire ants', passage: `<p>In dry shrublands on several continents, a large number of plant species produce seeds that carry a small, fatty attachment. The attachment is of no use to the seed itself. It is food for ants. A foraging worker finds the seed on the ground, carries it back to the nest, and there strips off and eats the fatty part, which is rich in nutrients that ants need for rearing their young. The seed, which the ants cannot digest and have no use for, is then thrown out onto a refuse heap or into an unused chamber. In effect, the plant pays the ant in food for moving its offspring. Botanists call the process ant dispersal, and they estimate that thousands of plant species depend on it.</p>
+<p>What the plant gains is less obvious than it first appears. Most seeds carried by ants travel only a few metres, a far shorter distance than seeds carried by wind or by birds, so escape from the shade and crowding of the parent plant cannot be the whole benefit. Researchers have proposed two more. The first is safety. Seeds left on the surface are eaten by rodents and by other seed-eating insects, whereas a seed in an ant’s chamber is out of sight and out of reach. In an experiment in which cages kept ants away from some seeds but not others, a much larger share of the unprotected seeds was eaten by rodents within a few weeks. The second is the soil. Refuse heaps near ant nests are richer in nitrogen and phosphorus than the soil around them, and seedlings that germinate in them often grow faster, which matters on poor ground.</p>
+<p>These advantages are not guaranteed, because not every ant plays the part the plant needs. Some species eat the seed itself, destroying it, and others drop the seed within centimetres of where they found it. In studies that compared ant species in the same area, the plants’ seeds were most successful where the common ants were medium-sized workers that carried the seed all the way into the nest. Seeds from which the fatty knob had been removed were mostly ignored by ants, which indicates that the attachment is what attracts them, not the seed.</p>
+<p>It is notable that ant-dispersed plants are especially common in places where fires are frequent. Burning kills seeds lying on the surface, but a seed buried in a nest chamber may be deep enough to survive. This may explain why the habit is so widespread in the dry, fire-prone shrublands, though that remains a hypothesis, since the plants might equally have arisen there for some other reason, such as the poor soil.</p>` },
+  items: [
+    it('lsat-rcd-28001', 2, 'detail', 'According to the passage, the fatty attachment on a seed is',
+      ['food for ants, which they remove and eat after carrying the seed to the nest', 'digested by the seed as it germinates', 'used by rodents to find the seed', 'a means of attaching the seed to birds', 'a source of nitrogen for the parent plant'],
+      '<p>The first paragraph says the attachment "is food for ants", which strip it off and eat it in the nest. {A}.</p>'),
+    it('lsat-rcd-28002', 2, 'detail', 'According to the passage, most seeds carried by ants travel',
+      ['only a few metres', 'several kilometres', 'farther than seeds carried by wind', 'farther than seeds carried by birds', 'no distance at all'],
+      '<p>The second paragraph says "Most seeds carried by ants travel only a few metres", far less than wind or bird dispersal. {A}.</p>'),
+    it('lsat-rcd-28003', 3, 'inference', 'The passage suggests that, for most ant-dispersed plants, escape from the shade and crowding of the parent plant is',
+      ['not the only benefit of dispersal by ants, and probably not the main one', 'the only benefit of dispersal by ants', 'unaffected by the ant species involved', 'a benefit larger than that of dispersal by wind', 'harmful to the seed'],
+      '<p>The passage says escape "cannot be the whole benefit" and offers safety and soil as further benefits. {A}. Nothing says it is larger than wind dispersal, which carries seeds farther.</p>'),
+    it('lsat-rcd-28004', 3, 'inference', 'The cage experiment described in the second paragraph most directly suggests that',
+      ['ants’ removal of seeds protects many of them from rodents', 'rodents prefer seeds with fatty attachments', 'ants eat more seeds than rodents', 'cages increase the growth of seedlings', 'nitrogen determines which seeds are eaten'],
+      '<p>When ants were kept away, a larger share of seeds was eaten by rodents, which implies that ants carrying seeds away protect them. {A}. The experiment says nothing about rodents’ preferences, so {B} is unsupported.</p>'),
+    it('lsat-rcd-28005', 4, 'inference', 'Which one of the following, if true, is most strongly supported by the passage?',
+      ['A plant whose seeds are carried only by ants that eat the seed itself would gain little from the arrangement.', 'Plants gain nothing from ant dispersal.', 'Ants gain nothing from carrying seeds.', 'Fire never kills seeds that lie on the surface.', 'All ant species move seeds equally well.'],
+      '<p>The third paragraph says some ants "eat the seed itself, destroying it", which gives the plant no benefit. {A}. {E} contradicts the paragraph’s account of species that differ.</p>'),
+    it('lsat-rcd-28006', 4, 'inference', 'The passage suggests that the author regards the link between fire and ant dispersal as',
+      ['a plausible hypothesis that has not been established', 'a proved fact', 'something that has been disproved', 'irrelevant to the plants’ survival', 'a result of the cage experiment'],
+      '<p>The last paragraph says the explanation "remains a hypothesis" because the plants may have arisen there "for some other reason". {A}.</p>'),
+    it('lsat-rcd-28007', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the suggestion in the second paragraph that nutrient-rich soil is a benefit of ant dispersal?',
+      ['Seeds moved by hand from ant refuse heaps to ordinary soil produced smaller seedlings than seeds left in the heaps.', 'Ants often carry seeds a short distance from the parent plant.', 'Rodents eat seeds from plants that are not carried by ants.', 'Seeds without fatty attachments are rarely carried by ants.', 'Ants prefer to carry large seeds.'],
+      '<p>The suggestion is that heaps are richer soil and seedlings there grow faster. A test showing that moving seedlings out of heaps reduces growth supports that. {A}. The others bear on distance, rodents or ant preferences, not on soil.</p>')
+  ],
+};
+})();
+
+// ---- di-home-advantage ----
+export const di_home_advantage = (() => {
+// LSAT RC passage (social science, detail and inference): home advantage in team sports. Original, written for fibub.
+const it = rc('p3009');
+return {
+  group: 'p3009',
+  passage: { title: 'Passage: why teams win more at home', passage: `<p>In almost every professional team sport that has been studied, teams win more often at home than away. The size of the advantage varies from league to league and from sport to sport, but across most leagues home teams win somewhat more than half of their matches, once draws are shared out equally. The pattern is so familiar that many fans take it for granted, but it has proved unexpectedly hard to explain, and researchers disagree about which of several causes matters most.</p>
+<p>The simplest explanation is travel. Visiting teams make long journeys, sleep in unfamiliar beds and may play within hours of arriving. If fatigue accounted for the advantage, it should be larger in leagues where teams travel farther, and some studies of large countries have indeed found such a pattern. But others have found that the advantage is no smaller in leagues where the teams live within an hour of each other, so travel is unlikely to be the whole answer.</p>
+<p>A second explanation concerns familiarity with the pitch, its surface, its dimensions and the way the ball bounces. This seems plausible in sports where grounds differ widely, but a team that shares a stadium with another, and so has no ground of its own, does not appear to lose its advantage when playing there.</p>
+<p>The third explanation concerns the crowd, and the evidence here is the most striking. In one set of experiments, referees were shown video clips of challenges between players, some with the sound of a crowd and some without. Those who heard the crowd awarded fewer fouls against the home side. Studies of real matches point the same way: when games were played in empty stadiums during a period of restrictions on public gatherings, the home advantage shrank in several leagues, and the decrease was accompanied by a fall in the number of fouls and cards given against visiting teams. Yet in most leagues the advantage did not vanish. Home teams still won more often than away teams, even with no spectators present.</p>
+<p>It would be natural to conclude that referees, swayed by the crowd, explain the whole advantage. The evidence does not support so confident a claim. If the crowd were the only cause, the advantage should have disappeared in empty stadiums. Instead, the better reading is that several factors operate together, with the crowd’s influence on officials as one of the larger ones. That reading leaves open how the factors combine, and whether they combine in the same way in sports where referees make fewer subjective calls.</p>` },
+  items: [
+    it('lsat-rcd-28008', 2, 'detail', 'According to the passage, in most leagues studied home teams',
+      ['win somewhat more than half of their matches', 'lose more often than they win', 'win all of their matches', 'win only when the crowd is large', 'win by larger margins than visiting teams'],
+      '<p>The first paragraph says home teams win "somewhat more than half of their matches". {A}.</p>'),
+    it('lsat-rcd-28009', 2, 'detail', 'According to the passage, in the experiments in which referees watched video clips, those who heard the crowd',
+      ['awarded fewer fouls against the home side', 'awarded more fouls against the home side', 'gave no decisions', 'were less certain about the clips', 'played at home grounds'],
+      '<p>The fourth paragraph reports that referees who heard the crowd "awarded fewer fouls against the home side". {A}.</p>'),
+    it('lsat-rcd-28010', 3, 'inference', 'The passage suggests that, if travel fatigue fully explained the home advantage, the advantage would be',
+      ['smaller in leagues whose teams live close to each other', 'the same in all leagues', 'absent from empty stadiums', 'absent when teams share a stadium', 'larger when the crowd is small'],
+      '<p>The second paragraph says that if fatigue accounted for the advantage, it "should be larger in leagues where teams travel farther", so smaller where teams live close together. {A}.</p>'),
+    it('lsat-rcd-28011', 3, 'inference', 'The passage most strongly suggests that a team that shares a stadium with another team',
+      ['can still enjoy a home advantage', 'always loses the home advantage', 'wins every home match', 'is never affected by the crowd', 'has no travel at all'],
+      '<p>The third paragraph says such a team "does not appear to lose its advantage". {A}.</p>'),
+    it('lsat-rcd-28012', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['Something other than the crowd contributes to home advantage.', 'The crowd has no influence on referees.', 'Travel is the main cause of home advantage in all leagues.', 'Familiarity with the pitch fully explains home advantage.', 'Fouls were more often given against home teams in empty stadiums.'],
+      '<p>The fourth paragraph says the advantage did not vanish in most leagues even without spectators, so some other cause must contribute. {A}. {B} contradicts the experiments.</p>'),
+    it('lsat-rcd-28013', 4, 'inference', 'Which one of the following does the author most clearly imply?',
+      ['The effect of a crowd on officials may be smaller in sports where referees make fewer subjective calls.', 'Referees never make mistakes.', 'Empty stadiums increase the advantage of home teams.', 'All causes of home advantage have been identified.', 'Fans cannot affect the outcome of matches.'],
+      '<p>The last sentence leaves open whether the factors combine in the same way "in sports where referees make fewer subjective calls", which implies that the crowd’s influence on officials could differ there. {A}. {D} contradicts the passage’s claim that researchers disagree.</p>'),
+    it('lsat-rcd-28014', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s conclusion that several factors operate together?',
+      ['In every league studied, the home advantage disappeared entirely in empty stadiums.', 'In some leagues, teams travel long distances.', 'Referees sometimes hear crowd noise.', 'Some teams share stadiums.', 'Fans of home teams are usually more numerous.'],
+      '<p>The author concludes that several factors operate together, partly because the advantage persisted in empty stadiums. If it had vanished entirely in every league, the crowd could be the sole cause, and the conclusion would be undermined. {A}. The others are consistent with several factors operating together.</p>')
+  ],
+};
+})();
+
+// ---- di-mutual-mistake ----
+export const di_mutual_mistake = (() => {
+// LSAT RC passage (law, detail and inference): mutual mistake in contracts. Original, written for fibub.
+const it = rc('p3012');
+return {
+  group: 'p3012',
+  passage: { title: 'Passage: when both sides are wrong about the same thing', passage: `<p>A contract is a bargain, and bargains are made on beliefs. Buyers and sellers assume that a field is dry, that a machine works or that a planned road will be built. Most of the time the beliefs are right and no one thinks about them. When they are wrong, the law must decide who should bear the loss. Its answer depends on the kind of mistake, and the doctrine can be set out as a series of sharply drawn distinctions.</p>
+<p>The simplest case is the mutual mistake, in which both parties share a false belief about a fact that is basic to their bargain. Suppose a seller and a buyer agree a price for an old harbour warehouse, each assuming that the city will allow it to be converted into flats; unknown to both, the council withdrew its approval the month before. Many courts will allow the buyer to cancel, on the ground that the thing the parties thought they were exchanging does not exist. If instead only one side is mistaken, as when a buyer wrongly believes that the seller has agreed to include the neighbouring yard, the usual rule is that the mistaken party is held to the contract, unless the other side knew of the error or ought to have known of it.</p>
+<p>Not every shared mistake qualifies. Courts distinguish a mistake about a basic fact from a mistake about the value or quality of what is sold. A buyer who pays a high price for a painting in the belief that it will rise in value, and is wrong, has no claim, because the contracts of buyers and sellers are made precisely in the face of uncertainty about the future. The same applies where one party has consciously treated a fact as doubtful. A person who buys a field “as it stands” without surveying it, knowing that the soil has not been tested, has accepted the risk of what the soil proves to be. The inquiry, in the end, is to determine who bore the risk.</p>
+<p>The reasons for this limited rule are practical. If every mistaken belief could undo a contract, no seller could be sure that a sale was final, and the law would invite parties to look for mistakes only after a bargain turned sour. A narrow rule gives relief where the foundation of the agreement has failed and withholds it where a party merely regrets a decision. Critics reply that the line between a basic fact and a matter of value is blurred, and that courts reach different results on similar facts. That criticism is fair, but the difficulty may lie in applying the line rather than in the line itself.</p>` },
+  items: [
+    it('lsat-rcd-28015', 2, 'detail', 'According to the passage, in a case of mutual mistake both parties',
+      ['share a false belief about a fact that is basic to their bargain', 'know the true facts but conceal them', 'are mistaken about different facts', 'have agreed to bear the risk', 'are mistaken only about value'],
+      '<p>The second paragraph defines mutual mistake as one in which "both parties share a false belief about a fact that is basic to their bargain". {A}.</p>'),
+    it('lsat-rcd-28016', 2, 'detail', 'According to the passage, when only one party is mistaken, the usual rule is that',
+      ['the mistaken party is held to the contract unless the other side knew or ought to have known of the error', 'the contract is always cancelled', 'the other party must pay compensation', 'the contract is void from the start', 'the court divides the loss equally'],
+      '<p>The second paragraph states this rule directly. {A}.</p>'),
+    it('lsat-rcd-28017', 3, 'inference', 'The passage suggests that a buyer who pays a high price for a painting expecting it to rise in value, and is wrong, will most likely',
+      ['be held to the contract, because the mistake concerns value rather than a basic fact', 'be allowed to cancel because the mistake is mutual', 'receive compensation from the seller', 'be allowed to cancel because the seller knew the painting’s value', 'have no contract at all'],
+      '<p>The third paragraph says such a buyer "has no claim", because mistakes about value are not basic-fact mistakes. {A}.</p>'),
+    it('lsat-rcd-28018', 3, 'inference', 'The author would most likely agree that a buyer who purchases land “as it stands” without testing the soil',
+      ['has probably accepted the risk of what the soil proves to be', 'can cancel if the soil is poor', 'has made a mutual mistake', 'is protected by the rule on basic facts', 'cannot be held to the contract'],
+      '<p>The third paragraph says such a buyer "has accepted the risk". {A}.</p>'),
+    it('lsat-rcd-28019', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['If a seller knew that the buyer wrongly believed the yard was included, a court would be more likely to relieve the buyer.', 'A court will always relieve a party who made a mistake.', 'A mistake about the future never matters.', 'Courts always reach the same result on similar facts.', 'A party who has regrets can cancel a contract.'],
+      '<p>The second paragraph says a unilateral mistake is not excused "unless the other side knew of the error or ought to have known of it". {A}. {D} contradicts the critics’ point that results differ.</p>'),
+    it('lsat-rcd-28020', 4, 'inference', 'The author’s response to the criticism that the line between a basic fact and a matter of value is blurred is best described as',
+      ['to grant that it is fair while suggesting the problem may lie in application rather than in the line itself', 'to deny that any such blurring exists', 'to argue that the doctrine should be abandoned', 'to claim that courts always agree', 'to say that the line should be drawn at price'],
+      '<p>The final paragraph calls the criticism "fair" but suggests the difficulty "may lie in applying the line". {A}.</p>'),
+    it('lsat-rcd-28021', 5, 'application', 'A seller and a buyer agree to the sale of an orchard, both believing that the water rights for it have been renewed. Unknown to both, the rights lapsed a week earlier, and without them the land has little use as an orchard. Based on the passage, a court would most likely',
+      ['allow the buyer to cancel, since both are mistaken about a fact that is basic to the bargain', 'hold the buyer to the contract, since the mistake concerns value', 'hold the seller liable for the buyer’s expected profit', 'refuse relief because the buyer did not survey the land', 'refuse relief because only one party is mistaken'],
+      '<p>Both share a false belief about a basic fact, the water rights, as with the warehouse and the withdrawn approval. {A}. Nothing suggests the buyer accepted the risk, and the mistake is not about value, so {B} and {D} fail; it is mutual, so {E} fails.</p>')
+  ],
+};
+})();
+
+// ---- di-legislative-history ----
+export const di_legislative_history = (() => {
+// LSAT RC passage (law, detail and inference): legislative history in interpreting statutes. Original, written for fibub.
+const it = rc('p3109');
+return {
+  group: 'p3109',
+  passage: { title: 'Passage: should judges read the debates behind a law?', passage: `<p>A statute is written in words, but the words are chosen by committees working under pressure, and no committee can foresee every case. When a judge meets a provision whose meaning is unclear, a question arises that has divided courts for generations: may she look beyond the text to the record of how the law was made? She cannot send the case back to the legislature to ask what it meant. That record, called legislative history, includes drafts, reports written by committees, and speeches made during debate.</p>
+<p>The case for consulting it is easy to state. Suppose a town ordinance forbids “vehicles” in the park, and a cyclist is stopped. The word does not say whether a bicycle is a vehicle. If the committee report that accompanied the ordinance explained that the rule was aimed at cars and motorcycles, a judge who ignores the report is left to guess, and her guess may be farther from the town’s purpose than the report would have been. Supporters add that legislators rely on committee explanations when they vote, so these documents reflect what the body as a whole understood it was doing.</p>
+<p>The case against is just as familiar. Only the text of a statute is voted on by the members and signed by the chief executive; a committee report is not. Reports are written by staff, and staff who want a particular result may insert into the report what they could not win in the text, knowing that a court may later read it. A single member’s speech may represent only one member’s view. With a heap of documents to choose from, a judge may find support for almost any conclusion, and a method that can justify any result has stopped constraining anyone. Opponents therefore prefer to rest on the words themselves, read in the light of the rest of the statute and of ordinary usage.</p>
+<p>Many courts have settled on a middle course. They begin with the text and consult the history only if the text remains unclear after it has been read in context. They give most weight to materials that reflect what the whole body saw, such as an official report to which no one objected, and least weight to a lone statement. And they never use history to override words that are clear. This approach does not end the argument, since judges differ about when a text is “unclear”, but it keeps the history as a check on the text and not as a replacement for it.</p>` },
+  items: [
+    it('lsat-rcd-29001', 2, 'detail', 'According to the passage, legislative history includes',
+      ['drafts, committee reports and speeches made during debate', 'only the text of the statute as signed', 'the opinions of judges in earlier cases', 'the personal letters of the chief executive', 'the rules of the court that applies the law'],
+      '<p>The first paragraph lists “drafts, reports written by committees, and speeches made during debate”. {A}.</p>'),
+    it('lsat-rcd-29002', 2, 'detail', 'According to the passage, one objection to relying on committee reports is that they',
+      ['are written by staff and are not voted on by the members', 'are always secret', 'contradict every statute', 'are written by judges', 'cannot be read by courts'],
+      '<p>The third paragraph says that only the text is voted on and signed, while reports are “written by staff”. {A}.</p>'),
+    it('lsat-rcd-29003', 3, 'inference', 'The passage suggests that supporters of consulting legislative history would most likely agree that',
+      ['members of a legislature may rely on committee explanations when they vote', 'a committee report is binding on a court', 'speeches by a single member always outweigh the text', 'drafts should be written by judges', 'the text of a statute is never unclear'],
+      '<p>Paragraph 2 reports the supporters’ claim that “legislators rely on committee explanations when they vote”. {A}. The passage does not say that any report is binding.</p>'),
+    it('lsat-rcd-29004', 3, 'inference', 'The author’s description of the objection that a judge “may find support for almost any conclusion” most strongly suggests which one of the following?',
+      ['A method that lets a judge reach whatever result she prefers does little to limit her.', 'Judges should never read anything except the statute’s text.', 'Legislative history is always written by dishonest staff.', 'Statutes are usually clear.', 'Courts should ignore the purpose of a law.'],
+      '<p>The sentence concludes that “a method that can justify any result has stopped constraining anyone”. {A}. The passage does not say that history should always be ignored, since it describes a middle course.</p>'),
+    it('lsat-rcd-29005', 4, 'inference', 'It can be inferred from the passage that, on the middle course described, a judge would most likely give the greatest weight to',
+      ['an official committee report that the whole body saw and that no member objected to', 'a single member’s speech made during the debate', 'a draft that was later rewritten', 'a staff note written after the law took effect', 'a newspaper article about the vote'],
+      '<p>The fourth paragraph gives most weight to “an official report to which no one objected” and least to a lone statement. {A}.</p>'),
+    it('lsat-rcd-29006', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Courts that follow the middle course may still disagree among themselves about whether a particular text is unclear.', 'Courts that follow the middle course always reach the same result.', 'The text of a statute can be overridden by a clear committee report.', 'Only legislative history can show what a word means.', 'Staff never influence the content of a statute.'],
+      '<p>The last paragraph says the approach “does not end the argument, since judges differ about when a text is ‘unclear’”. {A}. The same paragraph says history never overrides clear words.</p>'),
+    it('lsat-rcd-29007', 5, 'application', 'A statute forbids “noisy tools” on a building site after eight in the evening, and it is unclear whether a radio is such a tool. An official report to which no member objected states that the rule was meant to stop machinery that disturbs neighbours and not music. A single member’s speech says the rule should cover radios. Based on the passage, a court following the middle course would most likely',
+      ['hold that the radio is not covered, because the text is unclear and the official report carries the most weight', 'hold that the radio is covered, because the single member’s speech was the most vivid', 'decline to decide the case, because the text is unclear', 'ignore the report, because staff wrote it', 'conclude that the statute is void'],
+      '<p>The text is unclear, so the court may consult the history. It gives most weight to the official report and least to a lone statement. {A}. It would not ignore the report merely because staff wrote it, as the third paragraph’s opponents would, since the middle course admits such reports.</p>')
+  ],
+};
+})();
+
+// ---- di-elephant-infrasound ----
+export const di_elephant_infrasound = (() => {
+// LSAT RC passage (natural science, detail and inference): elephant calls too low to hear. Original, written for fibub.
+const it = rc('p3110');
+return {
+  group: 'p3110',
+  passage: { title: 'Passage: calls that travel under the human ear', passage: `<p>Anyone who has stood near an elephant has felt, rather than heard, a rumble that seems to come from the animal’s chest. The sound is real, and much of it lies below twenty cycles a second, the frequency below which the human ear stops registering sound. Such infrasound has an unusual property. Because low frequencies lose energy slowly as they pass through air and are bent less by trees and hills, they can carry for several kilometres, far beyond the reach of a high-pitched call. For animals that live in family groups and range over hundreds of square kilometres, a voice that carries so far could be a considerable advantage.</p>
+<p>The first good evidence that elephants use this advantage came from playback experiments. Researchers recorded a female’s rumble, played it through a loudspeaker some distance from a family group, and watched the group’s response. When the call came from a familiar female, the group often answered and moved toward the speaker; when the same speaker played the call of an unfamiliar female, the group bunched together and moved away. The responses occurred at distances of more than a kilometre, which a quiet call at ordinary frequencies would be unlikely to cross. A call of this sort, then, conveys not only a presence but an identity.</p>
+<p>The calls are not made at random times. Observers have found that elephants rumble most often in the early morning and in the evening, when the air near the ground is cooler than the air above it. On such occasions a layer of cool air traps the sound and lets it travel further than at midday, when rising warm air scatters it. Some researchers argue that the animals have, in effect, learned the best hours for long-distance conversation. Others point out that the same hours are those when elephants are most active for other reasons, such as moving to water, and the question is unsettled.</p>
+<p>A more speculative claim is that elephants also listen through the ground. A strong rumble sets up a faint vibration in the soil, and the thick pads of an elephant’s feet may be able to pick it up. A few experiments suggest that elephants lift a foot or lean forward when a distant call is played. The evidence is thinner than for the airborne calls, because the effects of ground and air are difficult to separate, and the claim should be regarded as a good idea that has not yet been established.</p>` },
+  items: [
+    it('lsat-rcd-29008', 2, 'detail', 'According to the passage, low-frequency sound can travel far because it',
+      ['loses energy slowly in air and is bent less by trees and hills', 'is louder than high-pitched sound', 'is produced only by large animals', 'is heard best by the human ear', 'travels faster than light'],
+      '<p>The first paragraph says low frequencies “lose energy slowly” and “are bent less by trees and hills”. {A}.</p>'),
+    it('lsat-rcd-29009', 2, 'detail', 'According to the passage, in the playback experiments the family group responded to an unfamiliar female’s call by',
+      ['bunching together and moving away from the speaker', 'answering and moving toward the speaker', 'ignoring the call completely', 'dispersing in all directions', 'making no sound'],
+      '<p>The second paragraph says the group “bunched together and moved away”. {A}. Answering and approaching was the response to a familiar female.</p>'),
+    it('lsat-rcd-29010', 3, 'inference', 'The passage suggests that the results of the playback experiments support which one of the following?',
+      ['Elephants can tell one individual’s call from another’s.', 'Elephants cannot hear sounds above twenty cycles a second.', 'Elephants answer every call they hear.', 'Elephants respond only to calls from their own family group.', 'Elephants hear through their feet.'],
+      '<p>The groups responded differently to familiar and unfamiliar callers, so the call carries “an identity”. {A}. The experiments do not show that elephants answer every call or hear through their feet.</p>'),
+    it('lsat-rcd-29011', 3, 'inference', 'It can be inferred from the passage that a rumble made at midday, compared with one made in the early morning, would most likely',
+      ['travel a shorter distance, because rising warm air scatters it', 'travel further, because the air is hot', 'be inaudible to elephants', 'be lower in frequency', 'be heard through the feet only'],
+      '<p>The third paragraph says that at midday “rising warm air scatters” the sound, while a layer of cool air in the morning or evening traps it. {A}.</p>'),
+    it('lsat-rcd-29012', 4, 'inference', 'The passage most strongly supports which one of the following statements about the claim that elephants listen through the ground?',
+      ['It rests on less evidence than the claim about airborne calls because the effects of ground and air are hard to separate.', 'It has been proved by experiments on elephants’ feet.', 'It has been disproved by playback experiments.', 'It was the first claim about elephant calls to be tested.', 'It is supported by the observation that elephants rumble at midday.'],
+      '<p>The last paragraph says the evidence “is thinner” because ground and air effects are difficult to separate, and calls the claim a good idea “not yet established”. {A}.</p>'),
+    it('lsat-rcd-29013', 4, 'inference', 'The author’s statement that elephants rumble most often in the early morning and evening is presented as',
+      ['an observation whose explanation is disputed', 'proof that elephants have learned the best hours for calling', 'a result that contradicts the playback experiments', 'evidence that elephants cannot hear at midday', 'an example of ground-borne sound'],
+      '<p>Some researchers argue that the animals have learned the best hours; others say those hours are also times of other activity, and “the question is unsettled”. {A}.</p>'),
+    it('lsat-rcd-29014', 5, 'application', 'Which one of the following, if true, would most support the claim that elephants detect calls through their feet?',
+      ['When a call was played through the air only, with the ground isolated by a thick mat, elephants did not respond, but when vibrations were sent through the soil alone, elephants lifted a foot and turned toward the speaker.', 'Elephants rumble more often when the air is cool.', 'Elephants answer calls from familiar females more often than from strangers.', 'Elephants’ feet are thick.', 'Elephants travel to water in the early morning.'],
+      '<p>The author says ground and air effects are hard to separate. A test that separates them, with a response only to ground vibration, would support the claim. {A}. The other facts are in the passage already or do not separate the two routes.</p>')
+  ],
+};
+})();

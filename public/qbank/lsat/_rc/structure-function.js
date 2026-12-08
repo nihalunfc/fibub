@@ -2697,3 +2697,219 @@ return {
   ],
 };
 })();
+
+// ---- sf-pottery-seriation ----
+export const sf_pottery_seriation = (() => {
+// LSAT RC passage (humanities, structure and function): ordering sites by pottery styles. Original, written for fibub.
+const it = rc('p2911');
+return {
+  group: 'p2911',
+  passage: { title: 'Passage: putting sites in order with broken pots', passage: `<p>Pottery is the archaeologist’s most common find. Fired clay does not rot, and a broken pot yields many fragments, so a single house can leave thousands of sherds. For a long time the main use of these fragments was to date a site: if a layer of earth held sherds in a certain style, the layer was assigned the date of the style. The method has an evident weakness, which is that styles had to be dated by something else first, usually a coin or a written record found with them, and most excavations had neither.</p>
+<p>A solution was proposed in the early twentieth century by archaeologists working in the American Southwest and in Egypt, who noticed that pottery styles follow a pattern. A new style appears, gradually grows popular, then fades as another takes its place. If one counts the share of each style in a series of sites or layers, the shares rise and fall like waves, and the sites can be arranged in an order in which each style’s share rises smoothly and then falls. This arrangement, called seriation, gives a relative order of sites without any outside date. It rests on an assumption: that styles spread through a population at about the same pace, so that a difference between sites means a difference in time and not in wealth or place.</p>
+<p>The assumption does not always hold, as critics soon pointed out. A style may be taken up in a capital years before it reaches villages, and a rich household may buy new styles while a poor one keeps using old ones. Seriation applied to sites from different regions or social classes can therefore put them in a false order. Archaeologists have responded by using it within a single region and class, and by combining it with other evidence, such as the layers in which sherds lie, which show which was laid down first.</p>
+<p>The method has since been strengthened by newer techniques. Radiocarbon dating of material found with sherds now supplies absolute dates for key sites, and these anchor the relative sequence to the calendar. Chemical analysis of the clay allows a sherd to be traced to a particular source, showing which sherds were traded and which made locally, so that a style that spread by trade can be told from one that spread by imitation. Seriation is no longer the main means of dating that it once was, but it remains useful, because it supplies the order in which many sites must be arranged before outside dates can be applied.</p>` },
+  items: [
+    it('lsat-rcs-27001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Seriation orders sites from changes in the share of pottery styles, has limits that archaeologists have learned to manage, and remains useful alongside newer techniques.', 'Pottery styles never change over time.', 'Coins are the only reliable way to date a site.', 'Seriation should be abandoned because it is always misleading.', 'Chemical analysis has made seriation unnecessary.'],
+      '<p>The passage describes the method, its assumption and its limits, and says that it remains useful alongside radiocarbon and chemical analysis. {A}.</p>'),
+    it('lsat-rcs-27002', 2, 'function', 'The author mentions coins and written records in the first paragraph primarily to',
+      ['show what styles were usually dated by first, and why most excavations could not use this method', 'argue that pottery should be ignored', 'describe how seriation works', 'show that most sites had written records', 'explain how clay is analysed'],
+      '<p>Styles "had to be dated by something else first, usually a coin or a written record", and most excavations had neither. That is the weakness of the method. {A}.</p>'),
+    it('lsat-rcs-27003', 3, 'function', 'The second paragraph serves primarily to',
+      ['explain how a regular pattern in the popularity of styles allows sites to be placed in order', 'prove that all pottery is from the same period', 'describe how sherds are made', 'argue that styles spread unevenly', 'introduce the use of radiocarbon dating'],
+      '<p>The paragraph describes rising and falling shares of styles and says that arranging sites by them gives a relative order. {A}. Uneven spread is the subject of the third paragraph.</p>'),
+    it('lsat-rcs-27004', 3, 'function', 'The author mentions a capital and villages, and rich and poor households, primarily to',
+      ['give examples of situations in which the assumption of an even pace of spread fails', 'argue that capitals have better pottery', 'show that poor households make no pottery', 'explain why layers lie in order', 'describe how radiocarbon dating is calibrated'],
+      '<p>These are cases where a style reaches different groups at different times, so differences between sites may not mean differences in date. {A}.</p>'),
+    it('lsat-rcs-27005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common find and its early use are described, a method that improves on that use is explained, objections to the method and responses are given, and newer techniques that supplement it are discussed.', 'Two methods of dating are compared and one is rejected.', 'A history of pottery is given in date order.', 'A claim is made and each objection is refuted without qualification.', 'A rule is stated and applied to a single case.'],
+      '<p>Paragraph 1 gives pottery and its early use, paragraph 2 the method, paragraph 3 the objections and responses, and paragraph 4 newer techniques. {A}.</p>'),
+    it('lsat-rcs-27006', 4, 'function', 'The last paragraph serves primarily to',
+      ['describe how newer techniques complement seriation and have given it a more modest role', 'reject the use of seriation altogether', 'reintroduce the dating of sites by coins', 'show that chemical analysis is unreliable', 'argue that sherds should not be traded'],
+      '<p>The paragraph says that radiocarbon dates anchor the sequence, that chemical analysis separates trade from imitation, and that seriation remains useful but is no longer the main method. {A}.</p>'),
+    it('lsat-rcs-27007', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['An order produced by combining the sherd shares of a wealthy quarter and a poor quarter of one town might mislead.', 'Seriation always gives exact calendar dates.', 'Styles spread at the same pace in every population.', 'Radiocarbon dating has made layers irrelevant.', 'Sherds cannot be traced to a source.'],
+      '<p>The third paragraph warns that sites from different social classes may be put in a false order because wealthy households adopt new styles sooner. {A}. The passage says seriation gives only relative order.</p>')
+  ],
+};
+})();
+
+// ---- sf-inflation-expectations ----
+export const sf_inflation_expectations = (() => {
+// LSAT RC passage (social science, structure and function): inflation expectations. Original, written for fibub.
+const it = rc('p2912');
+return {
+  group: 'p2912',
+  passage: { title: 'Passage: prices that rise because we expect them to', passage: `<p>When prices rise by a few percent a year, most people barely notice. When they rise by ten percent, everyone does, and a great deal of everyday behaviour changes. Workers ask for larger raises, shops mark up goods in advance, and lenders demand higher interest. Economists call what people expect prices to do "inflation expectations", and a growing body of work suggests that these expectations matter as much as the actual rise in prices, because they shape the decisions that bring about the rise.</p>
+<p>The mechanism is simple. A baker who expects flour and wages to cost five percent more next year will raise the price of bread today, so as not to be caught short. A union that expects prices to rise will ask for a raise to cover it. Each decision is reasonable on its own, yet together they make the expected rise happen: the prediction fulfils itself. A central bank that wants to hold inflation down therefore has two tasks. It must curb the demand that pushes prices up, by raising interest rates when necessary, and it must persuade people that it will keep inflation low, so that they do not build a rise into their prices and wages.</p>
+<p>The second task is harder, because it depends on credibility, which cannot be commanded. A bank that has let inflation run high in the past will find its assurances not believed. Evidence of the importance of credibility comes from episodes in which inflation fell with surprisingly little unemployment: in those cases the central bank had announced its target firmly, and public expectations moved down before prices did. In others, where an announced target had been missed repeatedly, the same interest-rate rises caused deep recessions before inflation yielded. The comparison is imperfect, since the countries differed in many ways, but it points consistently in one direction.</p>
+<p>Surveys of households add a complication. Expectations are not formed the way economists’ models assume. People tend to rely on the prices they see most often, such as petrol and groceries, and to ignore the prices of goods they rarely buy, so that expectations track the most visible prices more than the average. Younger people, who have never lived through high inflation, tend to expect less than older people who remember it. Central banks that wish to manage expectations must therefore study these habits and communicate in terms people use in daily life, instead of simply announcing a number. Whether such communication works as well as the theory promises is an open question, but it is hard to doubt that what people think will happen is part of what does.</p>` },
+  items: [
+    it('lsat-rcs-27008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['What people expect prices to do helps to determine what they do, so central banks must influence expectations as well as demand, which requires credibility and an understanding of how households form their expectations.', 'Inflation is caused only by shortages of flour.', 'Central banks can control prices by announcing a number.', 'Younger people always expect more inflation than older people.', 'Interest rates have no effect on prices.'],
+      '<p>The passage argues that expectations help to cause inflation, that banks need credibility to manage them, and that households form expectations in particular ways. {A}. The claim that interest rates have no effect on prices denies what the second paragraph says about rates.</p>'),
+    it('lsat-rcs-27009', 2, 'function', 'The author describes the baker and the union primarily to',
+      ['show how decisions that are each reasonable can together make an expected rise in prices happen', 'argue that bakers set prices unfairly', 'describe how central banks set interest rates', 'prove that wages never rise', 'compare two kinds of household'],
+      '<p>The paragraph says each decision "is reasonable on its own, yet together they make the expected rise happen". {A}.</p>'),
+    it('lsat-rcs-27010', 3, 'function', 'The third paragraph serves primarily to',
+      ['explain why persuading people is the harder task for a central bank and to give evidence of the importance of credibility', 'argue that interest rates should never be raised', 'describe how prices are measured', 'show that unemployment is always low when inflation falls', 'introduce a complication about household surveys'],
+      '<p>The paragraph opens by calling the second task harder and then gives episodes in which credibility mattered. {A}. The household surveys come in the fourth paragraph.</p>'),
+    it('lsat-rcs-27011', 3, 'function', 'The author’s remark that the comparison of episodes is "imperfect" serves primarily to',
+      ['concede a limitation of the evidence while maintaining that it points one way', 'reject the evidence as worthless', 'show that the countries were alike', 'suggest that credibility has no effect', 'introduce a new theory of prices'],
+      '<p>The author notes that the countries "differed in many ways" but says the comparison "points consistently in one direction". {A}.</p>'),
+    it('lsat-rcs-27012', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is introduced, the mechanism behind it is explained, evidence on how to manage it is given, and a complication is added.', 'Two theories are compared and one is rejected.', 'A history of inflation is given in date order.', 'A policy is proposed and each objection is answered.', 'A series of surveys is summarised without comment.'],
+      '<p>Paragraph 1 introduces expectations, paragraph 2 explains the mechanism and the bank’s two tasks, paragraph 3 gives evidence about credibility, and paragraph 4 adds the complication from household surveys. {A}.</p>'),
+    it('lsat-rcs-27013', 4, 'function', 'The final paragraph serves primarily to',
+      ['complicate the earlier account by showing that households form expectations in ways that models do not assume, and to suggest what banks should do', 'repeat the evidence from the third paragraph', 'argue that central banks should stop communicating', 'prove that the theory has been confirmed', 'describe how interest rates are set'],
+      '<p>The paragraph begins "Surveys of households add a complication", describes how people form expectations, and concludes that banks must study these habits. {A}.</p>'),
+    it('lsat-rcs-27014', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A central bank that has repeatedly missed its announced target would probably face higher costs in bringing down inflation than one with a record of meeting its target.', 'Interest-rate rises never cause a recession.', 'A bank can restore credibility at once by announcing a new target.', 'Household expectations always match the average rise in prices.', 'Older people always expect less inflation than younger people.'],
+      '<p>The third paragraph says that where targets had been missed repeatedly, rate rises "caused deep recessions before inflation yielded", while firm announcers saw inflation fall with little unemployment. {A}. The passage says that credibility "cannot be commanded".</p>')
+  ],
+};
+})();
+
+// ---- sf-film-montage ----
+export const sf_film_montage = (() => {
+// LSAT RC passage (humanities, structure and function): film editing and the meaning of juxtaposition. Original, written for fibub.
+const it = rc('p3005');
+return {
+  group: 'p3005',
+  passage: { title: 'Passage: the meaning between two shots', passage: `<p>The earliest films were, in effect, recorded plays. A camera was fixed at the front of a staged scene, and the actors moved before it for as long as the reel lasted. Audiences had no reason to expect that cutting the film into pieces and rejoining them in a different order would do more than save time. It was a mechanical convenience, like trimming the end of a ribbon, and for a while it was treated as no more than that.</p>
+<p>The discovery that joining two shots makes something that neither contains came gradually, and later it was dramatised in a classroom demonstration that has since been repeated in many film schools. A shot of a man’s impassive face is followed in turn by a shot of a bowl of soup, a child in a coffin and a woman reclining on a sofa. Viewers are said to report that the man looks hungry, grieving and amorous in turn, though his expression never changes. The demonstration is meant to show that the meaning of a shot depends on what is placed beside it, and that an editor can therefore shape a feeling that the actor never performed.</p>
+<p>The demonstration deserves to be taken with some care. When researchers later tried to repeat it under controlled conditions, the results were mixed: some viewers did read emotion into the face as the story claimed, but many described the man as simply calm, and the effect was smaller than the legend suggests. It is possible that the original audiences were primed by the context and that the face was not quite as blank as the tellers remember. A critic who treats the demonstration as proof of a law of perception goes beyond what the evidence permits.</p>
+<p>Yet the larger point does not depend on this single case. Every cut in a film asks the viewer to supply what is missing. When a character leaves a room in one shot and is seen in a street in the next, the audience supplies the journey, and no one thinks that a stretch of time has been lost. A scene can be built from fragments that were filmed weeks and miles apart, and viewers accept it as one place and one moment. This habit of filling gaps is how film tells stories at all. The classroom demonstration is therefore best seen as a vivid exaggeration of something ordinary: the viewer’s readiness to connect one image to the next, which editors rely on in every film they make.</p>` },
+  items: [
+    it('lsat-rcs-28001', 2, 'function', 'The author describes the earliest films in the first paragraph primarily in order to',
+      ['show that cutting was at first treated as a mechanical convenience, as a background to the later discovery', 'prove that early films were better than later ones', 'argue that audiences disliked the first cinema', 'explain why actors moved in front of the camera', 'describe how plays are staged'],
+      '<p>The first paragraph says cutting was "a mechanical convenience" and "no more than that", which sets up the discovery in the second paragraph. {A}.</p>'),
+    it('lsat-rcs-28002', 2, 'function', 'The classroom demonstration of the man’s face is mentioned in order to',
+      ['illustrate the claim that the meaning of a shot depends on the shots beside it', 'show that actors can change expression at will', 'prove that soup is more interesting than faces', 'argue that films should avoid close-ups', 'describe a trick used in plays'],
+      '<p>The second paragraph says the demonstration "is meant to show that the meaning of a shot depends on what is placed beside it". {A}.</p>'),
+    it('lsat-rcs-28003', 3, 'function', 'The third paragraph serves primarily to',
+      ['qualify the demonstration by noting that attempts to repeat it gave mixed results', 'refute the claim that cutting can create meaning', 'repeat the evidence of the second paragraph', 'introduce a new film technique', 'describe the researchers’ methods in detail'],
+      '<p>The third paragraph says results "were mixed" and the effect smaller than claimed, so the demonstration must be taken with care. {A}. It does not refute the larger point, which the fourth paragraph defends, so {B} is wrong.</p>'),
+    it('lsat-rcs-28004', 3, 'attitude', 'The author’s attitude toward the claim that the demonstration proves a law of perception is best described as',
+      ['cautious, since the evidence does not support so strong a claim', 'enthusiastic, because the effect is large', 'hostile, because the demonstration is a fraud', 'indifferent, because the demonstration is old', 'certain that it is false in every respect'],
+      '<p>The author says such a critic "goes beyond what the evidence permits". {A}. The author does not say the effect is absent or fraudulent, only smaller than claimed.</p>'),
+    it('lsat-rcs-28005', 4, 'function', 'The author mentions a character who leaves a room and is then seen in a street primarily to',
+      ['give an everyday example of viewers supplying what is missing between shots', 'show that characters usually leave rooms', 'argue that scenes should be filmed in order', 'prove that the demonstration succeeded', 'describe a fault in early films'],
+      '<p>The fourth paragraph uses the example to show that "the audience supplies the journey". {A}.</p>'),
+    it('lsat-rcs-28006', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An older view is described, a famous demonstration is presented and then qualified, and a more general point that does not rely on it is defended.', 'A theory is stated, tested and abandoned.', 'Three techniques of film editing are described in order of date.', 'Two critics’ views are compared and one is preferred.', 'A question is posed and left unanswered.'],
+      '<p>Paragraph 1 describes the early view, paragraph 2 presents the demonstration, paragraph 3 qualifies it, and paragraph 4 defends the larger point. {A}.</p>'),
+    it('lsat-rcs-28007', 5, 'application', 'Which one of the following claims about the demonstration is the passage most clearly committed to?',
+      ['It exaggerates something real: that viewers connect one image to the next.', 'It proves that viewers always read emotion into a blank face.', 'It shows that editing is the least important art in film.', 'It was never repeated in film schools.', 'It disproves the idea that cutting creates meaning.'],
+      '<p>The last paragraph calls the demonstration "a vivid exaggeration of something ordinary". {A}. The passage calls the results mixed, not nil, so {E} goes too far.</p>')
+  ],
+};
+})();
+
+// ---- sf-cyclone-spin ----
+export const sf_cyclone_spin = (() => {
+// LSAT RC passage (natural science, structure and function): why storms spin and drains do not (the Coriolis effect). Original, written for fibub.
+const it = rc('p3010');
+return {
+  group: 'p3010',
+  passage: { title: 'Passage: which way a storm turns', passage: `<p>Many people have heard that water leaves a sink in one direction in the northern half of the world and in the opposite direction in the southern half, and that the cause is the turning of the Earth. The claim is repeated on holiday leaflets and in school playgrounds, and there are travellers who have been shown a demonstration at the equator in which a basin of water is said to drain in one direction on one side of a line and the opposite on the other. It is, however, false, and the way in which it is false helps to explain a true statement about the world’s storms.</p>
+<p>The true statement concerns the large, rotating storms that form over warm oceans, which turn anticlockwise in the northern hemisphere and clockwise in the southern. The cause is a consequence of the Earth’s spin. A mass of air moving over the surface does not travel in a straight line relative to the ground beneath it, because the ground itself is turning; seen from the surface, the air appears to be deflected, to the right in the north and to the left in the south. In a storm, air is drawn inwards toward a region of low pressure at the centre. As it flows inward, it is deflected sideways, and the inflow becomes a circulation. In the north, where the deflection is to the right, the circulation is anticlockwise.</p>
+<p>The same reasoning shows why a sink is a different matter. The deflection is very weak: it depends on the speed of the moving fluid and becomes appreciable only over distances of hundreds of kilometres and times of many hours. Water draining from a basin travels a few centimetres in a few seconds, and the weak deflection is swamped by the shape of the basin, the way it was filled and the slightest residual swirl. In carefully prepared experiments, with a large, symmetrical tank left to settle for a day, a drain does turn in the direction that the Earth’s spin predicts. In an ordinary bathroom, however, the direction is whatever the water happened to be doing when the plug was pulled.</p>
+<p>The deflection also vanishes at the equator, and this too is confirmed by the storms. Rotating storms almost never form within a few degrees of the equator, because there is too little deflection to organise inflowing air into a spiral. A storm is therefore not a bathtub drain at large scale. It is the place where the effect is large enough, in both distance and time, to overcome everything else.</p>` },
+  items: [
+    it('lsat-rcs-28008', 2, 'function', 'The author mentions holiday leaflets and demonstrations at the equator primarily to',
+      ['show how widespread the false claim about sinks has become', 'prove that sinks drain in different directions', 'describe the training of travellers', 'argue that storms do not rotate', 'explain how a basin is filled'],
+      '<p>The first paragraph says the claim is repeated on leaflets and in playgrounds, and then calls it "false". {A}.</p>'),
+    it('lsat-rcs-28009', 2, 'function', 'The second paragraph serves primarily to',
+      ['explain why large storms turn in opposite directions in the two hemispheres', 'prove that water drains in a fixed direction', 'describe the formation of oceans', 'argue that the claim in the first paragraph is true', 'compare tanks with bathrooms'],
+      '<p>The second paragraph says storms turn anticlockwise in the north and clockwise in the south and explains the deflection that causes it. {A}.</p>'),
+    it('lsat-rcs-28010', 3, 'function', 'The author mentions an experiment with a large, symmetrical tank left to settle for a day primarily to',
+      ['show that the effect on a drain is real but can be seen only when other influences are removed', 'prove that sinks always drain anticlockwise', 'argue that tanks are better than basins', 'describe the formation of storms', 'suggest that the effect does not exist'],
+      '<p>The third paragraph says in such experiments "a drain does turn in the direction that the Earth’s spin predicts", while in an ordinary bathroom other influences swamp the effect. {A}.</p>'),
+    it('lsat-rcs-28011', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A popular claim is shown to be false, the true phenomenon it is confused with is explained, the reason for the difference is given, and a further consequence is noted.', 'A theory is stated and then supported by three experiments.', 'A history of storms is followed by a prediction.', 'Two explanations of storms are compared and one is rejected.', 'A problem is posed and left unresolved.'],
+      '<p>Paragraph 1 introduces and rejects the sink claim, paragraph 2 explains storms, paragraph 3 explains why a sink is different, paragraph 4 adds the equator. {A}.</p>'),
+    it('lsat-rcs-28012', 4, 'function', 'The final paragraph serves primarily to',
+      ['offer further support for the explanation by pointing to where storms do not form', 'introduce a new topic unrelated to storms', 'refute the explanation of the second paragraph', 'describe how to build a storm model', 'summarise the history of the claim'],
+      '<p>The final paragraph says the deflection vanishes at the equator and that storms almost never form there, which "is confirmed by the storms". {A}.</p>'),
+    it('lsat-rcs-28013', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A system that moves quickly over a long distance is more likely to show the effect of the Earth’s spin than one that moves slowly over a short distance.', 'The Earth’s spin has no effect on any fluid.', 'The direction of a sink’s drain is always determined by the hemisphere.', 'Storms form most easily at the equator.', 'Deflection is stronger over short times than over long times.'],
+      '<p>The third paragraph says deflection depends on speed and becomes appreciable only over hundreds of kilometres and many hours. {A}. {E} reverses that.</p>'),
+    it('lsat-rcs-28014', 5, 'application', 'Which one of the following observations would the author’s explanation most clearly lead one to expect?',
+      ['A rotating storm forming over warm water at a latitude of twenty degrees south would turn clockwise.', 'A storm forming at the equator would turn anticlockwise.', 'A bathroom basin in the south would always drain clockwise.', 'A storm in the north would turn clockwise.', 'A large tank would drain in a random direction after a day of settling.'],
+      '<p>In the southern hemisphere deflection is to the left, so inflow becomes a clockwise circulation, and twenty degrees from the equator is far enough for storms to form. {A}. {B} is ruled out because storms almost never form at the equator, {C} by the sink argument, and {E} by the tank experiment.</p>')
+  ],
+};
+})();
+
+// ---- ss-gold-standard ----
+export const ss_gold_standard = (() => {
+// LSAT RC passage (social science, structure and function): the gold standard and automatic adjustment. Original, written for fibub.
+const it = rc('p3111');
+return {
+  group: 'p3111',
+  passage: { title: 'Passage: the tidy theory of the gold standard', passage: `<p>Under a gold standard, a country promises to exchange its paper money for a fixed weight of gold, and the countries that follow the rule have, in effect, a common currency. Economists of the nineteenth century admired this system for a reason that has little to do with the metal itself: it was said to correct itself. Suppose that a country buys more from abroad than it sells. Gold flows out to pay the bill, the money supply shrinks, prices fall, and the country’s goods become cheaper for foreigners. Exports rise, imports fall, and the gold flows back. No official has to decide anything; the imbalance is cured by the system.</p>
+<p>The theory was elegant enough to be taught for generations, and it was believed with a conviction that its evidence did not support. Historians who have examined the years of the classical gold standard, from the 1870s to 1914, find that the adjustment seldom worked in the way described. Prices did not move in step with gold flows, and in many cases the flows were small compared with the changes that were supposed to follow from them. What kept the system together was something the theory left out: central banks. When gold began to leave, a bank raised the interest rate it charged, which drew funds from abroad and made the outflow stop without waiting for prices to fall.</p>
+<p>This correction might seem to rescue the theory in a modified form, for the banks were, after all, acting in the spirit of the rules. But their behaviour depended on a condition that was not guaranteed. The banks acted together, and each was willing to bear the pain of high interest rates because the others did the same and because the public believed that the gold promise would be kept. The system worked, in short, because of a shared confidence that it would continue to work.</p>
+<p>The importance of this lesson became clear in the 1930s. When countries met a deep depression, some chose to defend gold by cutting spending and raising rates at a moment when a different policy would have helped the economy. The countries that abandoned the standard earliest recovered earliest. The self-correcting machine of the textbook had proved to be a habit of cooperation, and when cooperation failed, the machine failed with it. The point is not that the gold standard was a bad system. It is that its admirers had given the credit for its success to an automatic mechanism when the real source was human agreement.</p>` },
+  items: [
+    it('lsat-rcs-29001', 2, 'function', 'The first paragraph primarily serves to',
+      ['describe a theory of how the gold standard was supposed to correct imbalances automatically', 'argue that the gold standard was a bad system', 'give an account of the depression of the 1930s', 'show that central banks controlled gold flows', 'compare gold with other metals'],
+      '<p>The first paragraph sets out the self-correcting theory in four steps. {A}. The central banks and the depression appear in later paragraphs.</p>'),
+    it('lsat-rcs-29002', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The gold standard’s success was due less to an automatic mechanism than to cooperation among central banks and shared confidence.', 'The gold standard should be restored.', 'Prices always moved in step with gold flows.', 'The countries that abandoned gold in the 1930s recovered last.', 'Central banks always acted against the interests of their countries.'],
+      '<p>The last paragraph states that the credit was given to an automatic mechanism when “the real source was human agreement”. {A}. The passage says that countries that abandoned gold earliest recovered earliest, which is the reverse of the claim that they recovered last.</p>'),
+    it('lsat-rcs-29003', 3, 'function', 'The author mentions that “prices did not move in step with gold flows” primarily in order to',
+      ['provide evidence that the historical record does not match the theory', 'show that gold was valuable', 'argue that banks were dishonest', 'explain why imports fell', 'prove that the theory was correct'],
+      '<p>The sentence is part of the historians’ finding that adjustment “seldom worked in the way described”. {A}.</p>'),
+    it('lsat-rcs-29004', 3, 'function', 'The third paragraph primarily serves to',
+      ['show that the central banks’ role depended on a condition, shared confidence, that the theory did not guarantee', 'argue that interest rates should always be high', 'restore the original theory without change', 'describe the effect of depression on trade', 'explain how gold is mined'],
+      '<p>The paragraph begins by granting that the correction “might seem to rescue the theory” and then says the banks’ behaviour “depended on a condition that was not guaranteed”. {A}.</p>'),
+    it('lsat-rcs-29005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A theory is described, evidence against it is presented, an apparent rescue is examined and found to rest on something outside the theory, and a later episode is used to draw a lesson.', 'A problem is stated, three solutions are compared, and one is chosen.', 'A series of historical events is listed in order without comment.', 'A definition is given and illustrated with examples.', 'Two economists’ views are described and the author sides with one.'],
+      '<p>Paragraph 1 states the theory, paragraph 2 gives the historians’ contrary evidence, paragraph 3 examines the correction, and paragraph 4 draws the lesson from the 1930s. {A}.</p>'),
+    it('lsat-rcs-29006', 4, 'function', 'The author’s reference to the countries that abandoned the standard earliest is intended primarily to',
+      ['illustrate what happened when cooperation failed and a country could no longer afford to defend gold', 'show that gold is worthless', 'argue that central banks should be abolished', 'prove that the classical gold standard was never used', 'explain why prices rose before 1914'],
+      '<p>The author says that when cooperation failed, “the machine failed with it”, and points to the early leavers as the ones that recovered earliest. {A}.</p>'),
+    it('lsat-rcs-29007', 5, 'application', 'Which one of the following situations is most analogous to the way the author says the gold standard really worked?',
+      ['A shared water supply stays fair because every household keeps within its limit, trusting that the others will do the same, though a rule says that a meter will cut off any household that uses too much', 'A river stays at a steady level because a dam of fixed size releases the same amount of water each day', 'A clock keeps the time because its spring unwinds at a steady rate', 'A thermostat keeps a room warm by switching a heater on and off', 'A road stays clear because a machine sweeps it every hour'],
+      '<p>The author says the system worked because of shared confidence and cooperation, while the theory credited an automatic mechanism. {A} has a formal automatic mechanism, but the real source is mutual trust. The other four are cases of genuine automatic devices.</p>')
+  ],
+};
+})();
+
+// ---- ss-light-pollution ----
+export const ss_light_pollution = (() => {
+// LSAT RC passage (natural science, structure and function): artificial light at night. Original, written for fibub.
+const it = rc('p3112');
+return {
+  group: 'p3112',
+  passage: { title: 'Passage: the cost of a bright night', passage: `<p>For most of human history, the night sky was the common property of everyone who looked up. Today, a child born in a large city may never see the Milky Way. Astronomers were the first to complain, since the glow of streetlights, shop windows and car parks scatters in the air above a city and washes out faint objects, and observatories have been moved to remote mountains to escape it. But astronomy turned out to be the least of the matter. In the last twenty years, biologists have found that artificial light at night affects a long list of living things.</p>
+<p>The evidence is varied. Moths that circle a lamp until they are exhausted, or are eaten, are an old story, but studies suggest that the loss of insects around lamps is large enough to affect the animals that feed on them. Young sea turtles that hatch on a beach orient toward the brightest horizon, which should be the sea, and crawl instead toward a road. Migrating birds, which navigate partly by starlight, are drawn to lit towers in cloud and fog, and thousands may strike a single building in a night. Even the flowering of some plants and the singing of birds have been shown to shift in lit areas, so that birds may begin their dawn chorus too early in the year.</p>
+<p>An obvious objection is that light protects people. Lit streets help to prevent accidents and, in the popular view, crime. The research on crime is less clear than the popular view: several studies have found that brighter streets do not reduce it, and the claim is surprisingly hard to establish. Whatever the answer, a lit crossing is not the same thing as a lit billboard. The part of the objection about accidents carries more weight, and nobody should wish to see crossings and stairs left dark.</p>
+<p>The answer to the objection, however, is not that the lights should be turned off. Much of the light that a city produces goes where nobody needs it, into the sky or onto the faces of bedrooms. Fixtures that direct light downward, bulbs of a warmer colour, dimming after midnight and timers on lights for car parks can all keep the benefits of lighting while removing a large share of the harm. Some cities have already tried them. These measures cost little compared with the energy they save. Light pollution is unusual among environmental problems in that most of the cure is simply to stop wasting something.</p>` },
+  items: [
+    it('lsat-rcs-29008', 2, 'function', 'The first paragraph primarily serves to',
+      ['introduce the problem of artificial light at night and indicate that its effects extend beyond astronomy', 'argue that observatories should be closed', 'describe how sea turtles find the sea', 'show that streetlights prevent accidents', 'explain why the Milky Way is bright'],
+      '<p>The paragraph begins with the loss of the night sky and the astronomers’ complaint, then says “astronomy turned out to be the least of the matter”. {A}.</p>'),
+    it('lsat-rcs-29009', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Artificial light at night harms many living things, and most of the harm can be removed by directing and limiting light rather than abandoning it.', 'Streetlights should be turned off in every city.', 'Light pollution affects only astronomers.', 'Lit streets reduce crime in all cases.', 'Sea turtles are the only animals harmed by lights.'],
+      '<p>The author lays out the harm in paragraph 2, takes up an objection in paragraph 3, and concludes in paragraph 4 that lights need not be turned off. {A}.</p>'),
+    it('lsat-rcs-29010', 3, 'function', 'The author’s discussion of sea turtles and migrating birds primarily serves to',
+      ['give examples of living things that are affected by artificial light', 'argue that lit towers should be removed', 'show that animals can navigate only by starlight', 'explain how observatories are built', 'compare the habits of turtles and birds'],
+      '<p>The second paragraph says the evidence is “varied” and lists several animals. {A}.</p>'),
+    it('lsat-rcs-29011', 3, 'function', 'The third paragraph primarily serves to',
+      ['consider an objection to the author’s concern and grant its stronger part while questioning the weaker', 'introduce a new kind of animal harmed by light', 'argue that lights cause accidents', 'summarise the case against light', 'describe measures that reduce light'],
+      '<p>The paragraph takes the objection that light protects people, finds the claim about crime weak and the one about accidents stronger. {A}.</p>'),
+    it('lsat-rcs-29012', 4, 'function', 'The author’s statement that “nobody should wish to see crossings and stairs left dark” primarily serves to',
+      ['concede that the safety objection has real force, in preparation for a response that keeps lighting where it is needed', 'argue that all lights should be switched off', 'show that crime is unaffected by light', 'prove that light has no effect on animals', 'explain why bulbs differ in colour'],
+      '<p>The author concedes the safety point, and paragraph 4 then answers that lighting need not be abandoned. {A}.</p>'),
+    it('lsat-rcs-29013', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is introduced, evidence of its effects is given, an objection is considered, and measures that meet the objection are proposed.', 'A hypothesis is stated, tested and rejected.', 'Two views of lighting are compared and the author declines to choose.', 'A history of lighting is followed by a prediction.', 'A rule is described and then illustrated with cases from law.'],
+      '<p>Paragraph 1 introduces the problem, paragraph 2 gives evidence, paragraph 3 raises the safety objection, and paragraph 4 proposes measures. {A}.</p>'),
+    it('lsat-rcs-29014', 5, 'application', 'Which one of the following measures would best illustrate the kind of solution that the final paragraph recommends?',
+      ['Replacing car-park lamps with shielded, warm-coloured fixtures that point down and dim after the last shift ends', 'Removing all lamps from the streets of a village', 'Painting observatories in dark colours', 'Building higher towers to display bright lights', 'Moving sea turtles to a different beach'],
+      '<p>The author recommends directed, warm, dimmed and timed lighting that keeps benefits while removing waste. {A}. Removing all lamps is the response the author rejects, and the other options do not address light.</p>')
+  ],
+};
+})();
