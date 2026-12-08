@@ -1,6 +1,6 @@
 ---
 title: "Why fabric width changes how much cloth you need to buy"
-seoTitle: "Fabric width, pattern repeat and shrinkage: how they change yardage"
+seoTitle: "Fabric width, repeat and shrinkage: how much to buy"
 summary: "How pieces pack across the roll in rows, why a wider roll sometimes saves nothing, and how pattern repeat, seams and shrinkage add to the length to buy."
 tools: [fabric-calculator, unit-converter, measure-and-mark, quilt-calculator]
 updated: 2026-12-06
