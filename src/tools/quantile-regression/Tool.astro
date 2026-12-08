@@ -1,0 +1,247 @@
+---
+// #T1766 Quantile regression: fit y on predictors at chosen quantiles, with kernel or bootstrap standard errors.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax qr">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>Example <select class="qr-ex"><option value="ex" selected>Hourly wage by age, education and sex (spread grows with education)</option><option value="">My own data</option></select></label>
+    <label style="margin-top:10px">Table with a header row (paste from a spreadsheet, or CSV)
+      <textarea class="qr-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".qr-data" maxMB={5} maxCols={30} maxRows={20000} />
+    <p class="ax-help">One row per case: a numeric outcome and one or more predictor columns (numbers, or text such as a group). Rows with an empty cell in a used column are left out. The example is made up. Nothing leaves your device.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <div class="ax-grid">
+      <label>Outcome (y) <select class="qr-y"></select></label>
+      <label>Standard errors <select class="qr-se"><option value="kernel" selected>Robust (kernel sandwich)</option><option value="iid">IID errors (kernel sparsity)</option><option value="bootstrap">Bootstrap (pairs)</option></select></label>
+      <label class="qr-bl" hidden>Bootstrap resamples <select class="qr-reps"><option>200</option><option selected>500</option><option>1000</option><option>2000</option></select></label>
+      <label class="qr-bl" hidden>Random seed <input class="qr-seed" inputmode="numeric" value="1" /></label>
+      <label>Confidence level <select class="qr-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+    </div>
+    <label style="margin-top:10px">Quantiles to fit (between 0 and 1, separated by commas)
+      <input class="qr-taus" spellcheck="false" value="0.1, 0.25, 0.5, 0.75, 0.9" style="width:100%;box-sizing:border-box" /></label>
+    <fieldset>
+      <legend>Predictors</legend>
+      <div class="qr-xs"></div>
+    </fieldset>
+    <p class="ax-help">Quantile regression models the 10th, 50th, 90th … percentile of the outcome instead of its mean, so you can see whether a predictor matters more for the low or the high end. The 0.5 quantile is median regression.</p>
+    <p class="ax-err qr-err" hidden></p>
+  </div>
+
+  <div class="ax-card qr-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big qr-big" aria-live="polite"></p>
+    <p class="qr-say"></p>
+    <p class="ax-help qr-prog" hidden></p>
+    <div class="ax-row qr-stoprow" hidden><button type="button" class="btn secondary small qr-stop">Stop</button></div>
+    <h3>Coefficients at each quantile</h3>
+    <div class="ax-scroll"><table class="qr-coef"></table></div>
+    <p class="ax-help qr-cohelp"></p>
+    <h3>Fit at each quantile</h3>
+    <div class="ax-scroll"><table class="qr-fit"></table></div>
+    <p class="ax-help">Pseudo-R1 (Koenker and Machado): 1 minus the check-function loss of the model divided by that of an intercept-only fit. It plays the role of R² at that quantile.</p>
+    <h3>Do the slopes differ across quantiles?</h3>
+    <p class="qr-eqsay"></p>
+    <div class="ax-scroll"><table class="qr-eq"></table></div>
+    <h3>Fitted quantile lines</h3>
+    <div class="ax-grid" style="max-width:420px"><label>Predictor on the x axis <select class="qr-px"></select></label></div>
+    <canvas class="ax-fig qr-fig1" role="img" aria-label="Scatter plot with fitted quantile lines"></canvas>
+    <h3>Coefficient against quantile</h3>
+    <div class="ax-grid" style="max-width:420px"><label>Coefficient <select class="qr-pc"></select></label></div>
+    <canvas class="ax-fig qr-fig2" role="img" aria-label="Coefficient against quantile with confidence band"></canvas>
+    <p class="ax-help">Solid line: the quantile regression coefficient; dashed lines: its confidence interval (kernel standard errors); grey line: the ordinary least-squares coefficient. Where the curve leaves the grey band, the effect at that quantile differs from the average effect.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small qr-svg1">Lines as SVG</button> <button type="button" class="btn secondary small qr-svg2">Coefficient plot as SVG</button></div>
+    <details class="qr-work"><summary>Show the method</summary><div class="qr-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small qr-copy">Copy result</button>
+      <button type="button" class="btn secondary small qr-csv">Tables CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .qr h3 { margin: 16px 0 6px; font-size: 15px; }
+  .qr fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 10px; min-width: 0; }
+  .qr legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .qr .qr-xs { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .qr .qr-xs label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+  .qr td, .qr th { white-space: nowrap; }
+  .qr .qr-say, .qr .qr-eqsay { margin: 6px 0; }
+  .qr .qr-work summary { cursor: pointer; padding: 4px 0; }
+  .qr .qr-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .qr canvas.ax-fig { max-width: 760px; margin-top: 10px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .qr canvas.ax-fig, html.red-mode .qr canvas.ax-fig { background: transparent; }
+</style>
+
+<script>
+  import { csv, num } from '../../lib/sci/num';
+  import { readTable, isMissing, type Table } from '../../lib/sci/regression';
+  import * as Q from '../../lib/sci/quantile-regression';
+  import { g, fillTable, wireCopy, checkList, checked } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, svgPainter, chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.qr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.qr-data');
+  box.value = Q.EXAMPLE;
+  let table: Table | null = null, fig1: Figure | null = null, fig2: Figure | null = null, ch1: any = null, ch2: any = null, report: Section[] = [], csvRows: (string | number)[][] = [], copyText = '';
+  let token = 0;
+  type State = { X: number[][]; y: number[]; names: string[]; taus: number[]; fits: Q.QFit[]; covs: number[][][]; n: number; conf: number; ols: ReturnType<typeof Q.olsFit>; notes: string[]; ynm: string; dropped: number };
+  let S: State | null = null;
+  const f3 = (v: number) => (Number.isFinite(v) ? g(v, 4) : '–');
+  const pv = (p: number) => (Number.isFinite(p) ? (p < 0.001 ? '< 0.001' : String(Number(p.toPrecision(2)) < 0.1 ? Number(p.toPrecision(2)) : Number(p.toFixed(3)))) : '–');
+
+  function readData(pre?: boolean) {
+    try { table = readTable(box.value); } catch (e) { table = null; showError((e as Error).message); return; }
+    const h = table.headers, nums = h.filter((_, i) => table!.numeric[i]), old = sel('.qr-y').value;
+    const y = pre ? 'wage' : nums.includes(old) ? old : nums[0] ?? h[0];
+    sel('.qr-y').replaceChildren(...h.map((c) => new Option(c, c, false, c === y)));
+    refreshXs(pre ? ['age', 'educ', 'sex'] : undefined);
+    calc();
+  }
+  function refreshXs(keep?: string[]) {
+    const y = sel('.qr-y').value, prev = keep ?? checked(q('.qr-xs')), cand = table!.headers.filter((c) => c !== y), chosen = prev.filter((c) => cand.includes(c));
+    checkList(q('.qr-xs'), cand, chosen.length ? chosen : cand.slice(0, 3));
+  }
+  function showError(m: string) { token++; const e = q('.qr-err'); e.textContent = m; e.hidden = false; q('.qr-out').hidden = true; report = []; }
+  const later = (fn: () => void) => setTimeout(fn, 0);
+
+  function calc() {
+    if (!table) return;
+    const myToken = ++token;
+    q('.qr-bl') && root.querySelectorAll<HTMLElement>('.qr-bl').forEach((e) => (e.hidden = sel('.qr-se').value !== 'bootstrap'));
+    const h = table.headers, yi = h.indexOf(sel('.qr-y').value), xs = checked(q('.qr-xs')), xi = xs.map((c) => h.indexOf(c));
+    try {
+      if (!table.numeric[yi]) throw new Error(`The outcome ${h[yi]} has text in it. Choose a numeric column.`);
+      if (!xs.length) throw new Error('Tick at least one predictor column.');
+      const taus = [...new Set(q<HTMLInputElement>('.qr-taus').value.split(/[,;\s]+/).filter(Boolean).map(Number))].sort((a, b) => a - b);
+      if (!taus.length || taus.some((t) => !(t > 0 && t < 1))) throw new Error('Type quantiles between 0 and 1 (for example 0.1, 0.5, 0.9), separated by commas.');
+      if (taus.length > 9) throw new Error('Please use at most 9 quantiles at once.');
+      const used = [yi, ...xi], rows = table.rows.filter((r) => used.every((j) => !isMissing(r[j])));
+      const dropped = table.rows.length - rows.length, D = Q.buildX(xi.map((j) => ({ name: h[j], values: rows.map((r) => r[j]), numeric: table!.numeric[j] })), rows.length);
+      const y = rows.map((r) => num(r[yi])), n = y.length;
+      if (n < D.names.length + 5) throw new Error(`Too few rows (${n}) for ${D.names.length} coefficients. Need at least ${D.names.length + 5}.`);
+      if (D.X.length && (() => { try { return Q.olsFit(D.X, y).se.some((s) => !Number.isFinite(s)); } catch { return true; } })()) throw new Error('The predictors are exactly related to each other (or one never changes). Untick one.');
+      q('.qr-err').hidden = true; q('.qr-out').hidden = false; q('.qr-big').textContent = 'Working…';
+      const conf = Number(sel('.qr-conf').value), st: State = { X: D.X, y, names: D.names, taus, fits: [], covs: [], n, conf, ols: Q.olsFit(D.X, y), notes: D.notes, ynm: h[yi], dropped };
+      const method = sel('.qr-se').value as Q.Method;
+      const queue: (() => void)[] = taus.map((t) => () => { const f = Q.fitAt(D.X, y, t); st.fits.push(f); st.covs.push(method === 'bootstrap' ? [] : Q.covariance(D.X, f, method)); });
+      let boot: Q.Boot | null = null;
+      queue.push(() => { S = st; renderMain(st, method, null); });
+      if (method === 'bootstrap') {
+        const reps = Number(sel('.qr-reps').value), seed = Math.max(1, Math.round(Number(q<HTMLInputElement>('.qr-seed').value) || 1));
+        const cost = Math.max(1, Math.round(4000 / Math.max(50, n)));
+        queue.push(() => { boot = Q.makeBoot(D.X, y, taus, reps, seed); });
+        const nChunks = Math.ceil(reps / cost);
+        for (let c = 0; c < nChunks; c++) queue.push(() => { boot!.run(cost); const pr = q('.qr-prog'); pr.hidden = false; q('.qr-stoprow').hidden = false; pr.textContent = `Bootstrap: ${boot!.done} of ${reps} resamples…`; });
+        queue.push(() => { q('.qr-prog').hidden = true; q('.qr-stoprow').hidden = true; if (boot!.draws[0].length > 20) renderMain(st, method, boot); });
+      }
+      // grid for the coefficient plot
+      const grid: number[] = n > 3000 ? [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9] : Array.from({ length: 19 }, (_, i) => (i + 1) / 20), gridFits: { tau: number; beta: number[]; se: number[] }[] = [];
+      for (const t of grid) queue.push(() => { const f = Q.fitAt(D.X, y, t), C = Q.covariance(D.X, f, 'kernel'); gridFits.push({ tau: t, beta: f.beta, se: C.map((r, i) => Math.sqrt(Math.max(0, r[i]))) }); });
+      queue.push(() => { gridCache = gridFits; drawCoef(); });
+      const step = () => { if (myToken !== token) return; const job = queue.shift(); if (!job) return; try { job(); } catch (e) { showError((e as Error).message); return; } later(step); };
+      later(step);
+      // x-axis choices for the lines plot
+      const px = sel('.qr-px'), cur = px.value, numNames = xs.filter((c) => table!.numeric[h.indexOf(c)]);
+      px.replaceChildren(...numNames.map((c) => new Option(c, c, false, c === cur)));
+      const pc = sel('.qr-pc'), curc = pc.value; pc.replaceChildren(...D.names.map((c) => new Option(c, c, false, c === curc)));
+      (st as any).dropped = dropped;
+    } catch (e) { showError((e as Error).message); }
+  }
+  let gridCache: { tau: number; beta: number[]; se: number[] }[] = [];
+
+  function renderMain(st: State, method: Q.Method, boot: Q.Boot | null) {
+    const lvl = `${Math.round(st.conf * 100)} %`, mname = method === 'kernel' ? 'robust kernel' : method === 'iid' ? 'IID kernel' : boot ? `bootstrap (${boot.draws[0].length} resamples)` : 'kernel (bootstrap running)';
+    const th = ['Quantile', 'Predictor', 'Coef', 'SE', 't', 'p', `${lvl} CI`], tr: string[][] = [];
+    const shown = st.fits.map((f, k) => (boot ? Q.coefTable(f, null, st.names, st.n, st.conf, boot.summary(k, st.conf)) : Q.coefTable(f, method === 'bootstrap' ? Q.covariance(st.X, f, 'kernel') : st.covs[k], st.names, st.n, st.conf)));
+    st.fits.forEach((f, k) => shown[k].forEach((c, i) => tr.push([i === 0 ? String(f.tau) : '', c.name, f3(c.est), f3(c.se), f3(c.t), pv(c.p), `${f3(c.lo)} to ${f3(c.hi)}`])));
+    fillTable(q('.qr-coef'), th, tr);
+    q('.qr-coef').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).className = ''; (r.children[1] as HTMLElement).className = ''; });
+    q('.qr-cohelp').textContent = `Each coefficient is the change in that quantile of ${st.ynm} for one more unit of the predictor, others held fixed. Standard errors: ${mname}. t tests use ${st.n - st.names.length} degrees of freedom.`;
+    const mid = st.fits.reduce((b, f) => (Math.abs(f.tau - 0.5) < Math.abs(b.tau - 0.5) ? f : b), st.fits[0]);
+    q('.qr-big').textContent = `Quantile ${mid.tau}: ` + st.names.slice(1).map((nm) => { const c = shown[st.fits.indexOf(mid)][st.names.indexOf(nm)]; return `${nm} ${f3(c.est)} (SE ${f3(c.se)})`; }).join(', ');
+    q('.qr-say').textContent = `N = ${st.n}${st.dropped ? ` (${st.dropped} row${st.dropped === 1 ? '' : 's'} with a missing value left out)` : ''}, ${st.names.length - 1} predictor column${st.names.length === 2 ? '' : 's'}. Least-squares slopes for comparison: ${st.names.slice(1).map((nm, i) => `${nm} ${f3(st.ols.beta[i + 1])}`).join(', ')}.` + (st.notes.length ? ` (${st.notes.join('; ')}.)` : '');
+    const fh = ['Quantile', 'Pseudo-R1', 'Check loss', 'Loss, intercept only', 'Kernel bandwidth', 'Sparsity 1/f(0)'], fr = st.fits.map((f) => [String(f.tau), f3(f.pseudoR1), f3(f.loss), f3(f.lossNull), f3(f.bandwidth), f3(f.sparsity)]);
+    fillTable(q('.qr-fit'), fh, fr);
+    // equality
+    let eq: Q.EqRow[] = [], eh = ['Test (slopes equal across the fitted quantiles)', 'χ²', 'df', 'p'], er: string[][] = [];
+    if (st.fits.length >= 2) {
+      try {
+        const V = boot ? boot.cov(st.fits.map((_, k) => k)) : Q.jointCov(st.X, st.fits, method === 'iid' ? 'iid' : 'kernel');
+        eq = Q.equalityTests(st.fits.map((f) => f.beta), V, st.names);
+      } catch { eq = []; }
+    }
+    er = eq.map((e) => [e.name, f3(e.chi2), String(e.df), pv(e.p)]);
+    q('.qr-eqsay').textContent = !st.fits.length || st.fits.length < 2 ? 'Fit at least two quantiles to test whether the slopes differ.' : !eq.length ? 'The test could not be computed (covariance singular).' : eq[0].p < 0.05 ? `The slopes differ across quantiles (${eq[0].name}: p ${pv(eq[0].p).startsWith('<') ? pv(eq[0].p) : '= ' + pv(eq[0].p)}): a predictor does not act the same way at the low and the high end, which a single mean regression would hide.` : `No clear difference between quantiles (${eq[0].name}: p = ${pv(eq[0].p)}). Covariance of the estimates across quantiles: ${boot ? 'bootstrap' : method === 'iid' ? 'Koenker-Bassett IID' : 'empirical scores with kernel sparsity'}.`;
+    fillTable(q('.qr-eq'), eh, er); q('.qr-eq').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    drawLines();
+    q('.qr-workbody').replaceChildren(...[
+      'The fit minimises the check-function loss Σ ρτ(y − x′β), ρτ(u) = u(τ − 1{u<0}), exactly: a primal-dual interior-point (barrier) solution followed by a polish to the vertex where the fitted plane passes through p observations. Results equal the linear-programming solution.',
+      'Robust standard errors use the sandwich (X′X)⁻¹ X′DX (X′X)⁻¹ with the Epanechnikov kernel, Hall-Sheather bandwidth and the Stata 12 scaling min(sd(y), IQR(residuals)/1.34), as statsmodels QuantReg. IID standard errors use τ(1−τ)·s²·(X′X)⁻¹ with s the kernel sparsity estimate. The bootstrap resamples whole rows (pairs) and reports the standard deviation and percentile interval of the coefficients.',
+      'The equality test stacks the slopes from all fitted quantiles and tests the differences between neighbouring quantiles with a Wald χ², using the joint covariance of the estimates (Koenker and Bassett 1982; empirical-score version for the robust option; the joint bootstrap covariance when you choose the bootstrap).',
+      'Checked against the exact linear-programming solution (scipy HiGHS) and statsmodels QuantReg.',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    csvRows = [th, ...tr, [], fh, ...fr, [], eh, ...er];
+    copyText = [q('.qr-big').textContent, q('.qr-say').textContent, '', th.join('\t'), ...tr.map((r) => r.join('\t')), '', fh.join('\t'), ...fr.map((r) => r.join('\t')), '', eh.join('\t'), ...er.map((r) => r.join('\t'))].join('\n');
+    report = [
+      { title: 'Quantile regression', text: [q('.qr-big').textContent!, q('.qr-say').textContent!] },
+      { title: 'Coefficients', table: { head: th, rows: tr, align: ['l', 'l', 'r', 'r', 'r', 'r', 'r'] as any }, text: [q('.qr-cohelp').textContent!] },
+      { title: 'Fit at each quantile', table: { head: fh, rows: fr, align: fh.map((_, i) => (i ? 'r' : 'l')) as any } },
+      ...(er.length ? [{ title: 'Equality of slopes across quantiles', text: [q('.qr-eqsay').textContent!], table: { head: eh, rows: er, align: ['l', 'r', 'r', 'r'] as any } }] : []),
+      ...(fig1 ? [{ title: 'Fitted quantile lines', figure: fig1 }] : []), ...(fig2 ? [{ title: 'Coefficient against quantile', figure: fig2 }] : []),
+    ] as Section[];
+  }
+
+  function drawLines() {
+    if (!S) return; const st = S, name = sel('.qr-px').value, j = st.names.indexOf(name);
+    if (j < 1) { fig1 = null; q<HTMLCanvasElement>('.qr-fig1').hidden = true; return; }
+    q<HTMLCanvasElement>('.qr-fig1').hidden = false;
+    const xs = st.X.map((r) => r[j]), lo = Math.min(...xs), hi = Math.max(...xs), means = st.names.map((_, c) => st.X.reduce((s, r) => s + r[c], 0) / st.n);
+    const series: any[] = [{ name: 'data', x: xs, y: st.y, mode: 'points', color: '#999999', marker: 'circle', size: 2.5 }];
+    st.fits.forEach((f, k) => { const px = [lo, hi], py = px.map((v) => f.beta.reduce((s, b, c) => s + b * (c === j ? v : means[c]), 0)); series.push({ name: `τ = ${f.tau}`, x: px, y: py, mode: 'line', color: OKABE_ITO[k % 8], width: 2.2 }); });
+    ch1 = { xLabel: name, yLabel: st.ynm + (st.names.length > 2 ? ' (other predictors at their averages)' : ''), h: 360, legend: 'below', series };
+    fig1 = chartFigure(ch1, 'Scatter plot of the data with one fitted line per quantile'); paint(q<HTMLCanvasElement>('.qr-fig1'), fig1);
+  }
+  function drawCoef() {
+    if (!S || !gridCache.length) return; const st = S, c = Math.max(0, st.names.indexOf(sel('.qr-pc').value)), z = 1.959963984540054;
+    const xs = gridCache.map((g0) => g0.tau), b = gridCache.map((g0) => g0.beta[c]), se = gridCache.map((g0) => g0.se[c]);
+    const zc = Math.abs(z), ols = st.ols.beta[c], olsSe = st.ols.se[c];
+    ch2 = { xLabel: 'Quantile τ', yLabel: `Coefficient of ${st.names[c]}`, h: 340, legend: 'below', xMin: 0, xMax: 1, series: [
+      { name: 'Quantile regression', x: xs, y: b, mode: 'both', color: OKABE_ITO[0], marker: 'circle', size: 3.5, width: 2.2 },
+      { name: '95 % interval', x: xs, y: b.map((v, i) => v + zc * se[i]), mode: 'line', color: OKABE_ITO[0], dash: [5, 4], width: 1.3 },
+      { name: '', x: xs, y: b.map((v, i) => v - zc * se[i]), mode: 'line', color: OKABE_ITO[0], dash: [5, 4], width: 1.3 },
+      { name: 'Least squares', x: [0, 1], y: [ols, ols], mode: 'line', color: '#777777', width: 1.6 },
+      { name: '', x: [0, 1], y: [ols - zc * olsSe, ols - zc * olsSe], mode: 'line', color: '#aaaaaa', dash: [2, 3], width: 1.1 },
+      { name: '', x: [0, 1], y: [ols + zc * olsSe, ols + zc * olsSe], mode: 'line', color: '#aaaaaa', dash: [2, 3], width: 1.1 },
+    ] };
+    fig2 = chartFigure(ch2, 'Coefficient against quantile with confidence band'); paint(q<HTMLCanvasElement>('.qr-fig2'), fig2);
+    report = report.filter((s) => s.title !== 'Coefficient against quantile'); if (fig2) report.push({ title: 'Coefficient against quantile', figure: fig2 } as Section);
+  }
+
+  sel('.qr-ex').addEventListener('change', () => { if (sel('.qr-ex').value === 'ex') { box.value = Q.EXAMPLE; readData(true); } });
+  let tmr = 0;
+  box.addEventListener('input', () => { sel('.qr-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => readData(), 400); });
+  sel('.qr-y').addEventListener('change', () => { refreshXs(); calc(); });
+  for (const c of ['.qr-se', '.qr-reps', '.qr-conf']) sel(c).addEventListener('change', calc);
+  q('.qr-seed').addEventListener('change', calc);
+  q('.qr-taus').addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 500); });
+  q('.qr-xs').addEventListener('change', calc);
+  sel('.qr-px').addEventListener('change', drawLines); sel('.qr-pc').addEventListener('change', drawCoef);
+  q('.qr-stop').addEventListener('click', () => { token++; q('.qr-prog').textContent = 'Bootstrap stopped. The table shows kernel standard errors.'; q('.qr-stoprow').hidden = true; });
+  document.addEventListener('fibub:theme', () => { fig1 && paint(q<HTMLCanvasElement>('.qr-fig1'), fig1); fig2 && paint(q<HTMLCanvasElement>('.qr-fig2'), fig2); });
+  q('.qr-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'quantile-regression.csv', 'text/csv'));
+  const svg = (ch: any, name: string, h: number) => { if (!ch) return; const P = svgPainter(720, h); P.poly([[0, 0], [720, 0], [720, h], [0, h]], '#ffffff', null); drawChart(P, { ...ch, w: 720, h }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), name, 'image/svg+xml'); };
+  q('.qr-svg1').addEventListener('click', () => svg(ch1, 'quantile-lines.svg', 360)); q('.qr-svg2').addEventListener('click', () => svg(ch2, 'coefficient-vs-quantile.svg', 340));
+  wireCopy(q<HTMLButtonElement>('.qr-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'Quantile regression', subtitle: q('.qr-big').textContent ?? '', file: 'quantile-regression', sections: report }));
+  readData(true);
+</script>
