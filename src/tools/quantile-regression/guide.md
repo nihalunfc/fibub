@@ -19,7 +19,7 @@ sources:
   - "Koenker and Bassett (1978), Econometrica 46:33 (the estimator) and (1982), Econometrica 50:43 (tests across quantiles); interior-point solution after Portnoy and Koenker (1997), Statistical Science 12:279; kernel sandwich and IID covariances with the Hall-Sheather bandwidth, Epanechnikov kernel and Stata 12 scaling as in statsmodels QuantReg; pseudo-R1 of Koenker and Machado (1999). Checked against the exact linear-programming solution (scipy HiGHS) and statsmodels QuantReg. Example data made up."
 flow:
   - { icon: table, label: "Paste data" }
-  - { icon: sliders, label: "Pick quantiles" }
+  - { icon: sliders, label: "Quantiles" }
   - { icon: check, label: "Read slopes" }
   - { icon: chart, label: "Plot" }
 ---
