@@ -12,7 +12,7 @@ order: 3
 icon: target
 works: offline
 updated: 2026-11-09
-related: [mri-bloch-simulator, ct-reconstruction, wave-calculator, doppler-beats, dicom-viewer]
+related: [mri-bloch-simulator, ct-reconstruction, wave-calculator, doppler-beats, dicom-viewer, photon-transport]
 sources:
   - "Acoustic impedance, plane-wave reflection and transmission (normal and oblique, with Snell's law), attenuation in dB/cm/MHz, axial resolution, near-field length D²/4λ, divergence sin θ = 1.22 λ/D, range equation and the Doppler equation: standard diagnostic ultrasound physics, for example Hoskins, P., Martin, K. and Thrush, A. (eds), Diagnostic Ultrasound: Physics and Equipment."
   - "Checked against an independent numpy script written for the tests and the textbook result that soft tissue to air reflects about 99.9 %."

@@ -12,7 +12,7 @@ order: 3734
 icon: target
 works: offline
 updated: 2026-12-08
-related: [dice-roller, random-number-generator, percentage-calculator, unit-converter]
+related: [dice-roller, random-number-generator, percentage-calculator, unit-converter, racket-scorer]
 sources:
   - "Standard darts rules as used in 501 and 301 games (for example the World Darts Federation playing rules, dartswdf.com): double-out finish, bust on going below zero or to 1, 180 as the maximum for three darts. Check the official source."
   - "Checkout routes are worked out by a search over every combination of up to three darts, not copied from a chart; where several routes need the same number of darts the page prefers treble 20 setups and common doubles, so your club's chart may show a different but equally valid route."

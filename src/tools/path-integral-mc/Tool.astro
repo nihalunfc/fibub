@@ -1,0 +1,197 @@
+---
+// #T1509 Path integral MC: one quantum particle in 1D or 2D at finite temperature, run in a Web Worker. Nothing leaves this tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax pim">
+  <div class="ax-card">
+    <h2>Particle and potential</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pi-pre"></select></label>
+      <label>Potential <select class="pi-kind"><option value="harmonic">Harmonic ½ω²x²</option><option value="anharmonic">Anharmonic x²/2 + g x⁴</option><option value="doublewell">Double well λ(x² − a²)²</option><option value="custom">Your own V(x, y)</option></select></label>
+      <label>Dimensions <select class="pi-dim"><option value="1">1D</option><option value="2">2D</option></select></label>
+      <label class="pi-p pi-p-harmonic">ω <input class="pi-om" inputmode="decimal" value="1" /></label>
+      <label class="pi-p pi-p-anharmonic" hidden>g <input class="pi-g" inputmode="decimal" value="0.1" /></label>
+      <label class="pi-p pi-p-doublewell" hidden>λ <input class="pi-lam" inputmode="decimal" value="2" /></label>
+      <label class="pi-p pi-p-doublewell" hidden>a <input class="pi-a" inputmode="decimal" value="1" /></label>
+      <label class="pi-p pi-p-custom pi-wide" hidden>V = <input class="pi-expr" value="x^2/2 + cos(3*x)/2" spellcheck="false" /></label>
+    </div>
+    <h2 style="margin-top:14px">Simulation</h2>
+    <div class="ax-grid">
+      <label>Temperature T <input class="pi-T" inputmode="decimal" value="0.5" /></label>
+      <label>Time slices P <input class="pi-P" inputmode="numeric" value="32" /></label>
+      <label>Action <select class="pi-act"><option value="primitive">Primitive</option><option value="ti">Takahashi-Imada (4th order)</option></select></label>
+      <label>Moves <select class="pi-mov"><option value="staging">Staging (Lévy bridge)</option><option value="single">Single bead</option></select></label>
+      <label class="pi-stl">Staging length <input class="pi-stage" inputmode="numeric" value="8" /></label>
+      <label>Step size <input class="pi-step" inputmode="decimal" value="0.8" /></label>
+      <label>Sweeps <input class="pi-sw" inputmode="numeric" value="20000" /></label>
+      <label>Warm-up sweeps <input class="pi-eq" inputmode="numeric" value="2000" /></label>
+      <label>Random seed <input class="pi-seed" inputmode="numeric" value="12345" /></label>
+      <label>Plot range ± <input class="pi-range" inputmode="decimal" value="4" /></label>
+      <label>Task <select class="pi-task"><option value="run">One run</option><option value="scan">Time-step scan (extrapolate τ → 0)</option></select></label>
+      <label class="pi-scl" hidden>Slices to scan <input class="pi-Ps" value="8, 16, 32, 64" /></label>
+    </div>
+    <p class="ax-help pi-note"></p>
+    <p class="ax-help">Units: ħ = m = k<sub>B</sub> = 1, so T is in units of ħω/k<sub>B</sub> and energies in ħω. The imaginary-time step is τ = 1/(T·P). More slices means a smaller Trotter error but slower sampling. A sweep is about P single-bead updates (or P/L staging moves) plus one move of the whole path.</p>
+    <p class="ax-err pi-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small pi-run">Run</button><button type="button" class="btn secondary small pi-stop" hidden>Cancel</button><progress class="pi-prog" max="100" value="0" hidden></progress><span class="ax-help pi-status" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card pi-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big pi-big"></p>
+    <dl class="ax-facts pi-facts"></dl>
+    <div class="pi-single">
+      <h3>Probability density along x</h3><canvas class="ax-fig pi-f1" role="img" aria-label="Position density from the simulation and the exact one"></canvas>
+      <h3>Imaginary-time correlation ⟨x(0) x(s)⟩ − ⟨x⟩²</h3><canvas class="ax-fig pi-f2" role="img" aria-label="Imaginary-time correlation function"></canvas>
+      <p class="ax-help pi-gap"></p>
+    </div>
+    <div class="pi-scan" hidden>
+      <h3>Energy against τ²</h3><canvas class="ax-fig pi-f3" role="img" aria-label="Energy against the square of the time step"></canvas>
+      <div class="ax-scroll"><table class="pi-table"></table></div>
+    </div>
+    <h3>Method</h3><p class="ax-help pi-method"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pi-copy">Copy result</button><button type="button" class="btn secondary small pi-csv">Download data (CSV)</button><select class="pi-fig" aria-label="Figure to save"></select><button type="button" class="btn secondary small pi-png">PNG</button><button type="button" class="btn secondary small pi-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { POT_PRESETS, blocking, columnStats, fitGap, lineFit, harmonicExact, type Setup, type PotSpec, type Series, type PotKind } from '../../lib/sci/path-integral-mc';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series as PS } from '../../lib/sci/plot';
+  import { num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pim')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Fig = Figure & { svg: () => string; cv: string };
+  type Ref = { E0: number; gap: number; energy: number; xs: number[]; dens: number[]; corr: number[]; note: string } | null;
+  let worker: Worker | null = null, runId = 0, figs: Fig[] = [], report: Section[] = [], csvText = '', copyText = '';
+  const g = (v: number, n = 5) => { if (!Number.isFinite(v)) return '–'; if (v === 0) return '0'; const a = Math.abs(v); return a >= 1e-4 && a < 1e9 ? String(+v.toPrecision(n)) : v.toExponential(n - 1).replace(/\.?0+e/, 'e'); };
+  const pm = (v: number, e: number) => `${g(v, 4)} ± ${g(e, 2)}`;
+  POT_PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.pi-pre').append(o); });
+  const showKind = () => { const k = sel('.pi-kind').value; root.querySelectorAll<HTMLElement>('.pi-p').forEach((e) => { e.hidden = !e.classList.contains('pi-p-' + k); }); q('.pi-stl').hidden = sel('.pi-mov').value !== 'staging'; q('.pi-scl').hidden = sel('.pi-task').value !== 'scan'; };
+  function setPreset(id: string) {
+    const p = POT_PRESETS.find((x) => x.id === id)!, s = p.spec;
+    sel('.pi-kind').value = s.kind!; sel('.pi-dim').value = String(s.dim ?? 1); inp('.pi-om').value = String(s.omega ?? 1); inp('.pi-g').value = String(s.g ?? 0.1); inp('.pi-lam').value = String(s.lam ?? 2); inp('.pi-a').value = String(s.a ?? 1); if (s.expr) inp('.pi-expr').value = s.expr;
+    inp('.pi-T').value = String(+(1 / p.beta).toPrecision(4)); inp('.pi-P').value = String(p.P); sel('.pi-act').value = p.action; sel('.pi-mov').value = p.moves; inp('.pi-sw').value = String(p.sweeps); inp('.pi-range').value = String(p.range); sel('.pi-task').value = 'run';
+    q('.pi-note').textContent = p.blurb; showKind();
+  }
+  function read(): { setup: Setup; Ps: number[] } | string {
+    const kind = sel('.pi-kind').value as PotKind, dim = Number(sel('.pi-dim').value) as 1 | 2;
+    const T = num(inp('.pi-T').value), P = Math.round(num(inp('.pi-P').value)), sw = Math.round(num(inp('.pi-sw').value)), eq = Math.round(num(inp('.pi-eq').value)), seed = Math.round(num(inp('.pi-seed').value)), step = num(inp('.pi-step').value), stage = Math.round(num(inp('.pi-stage').value)), range = num(inp('.pi-range').value);
+    if (!(T > 0)) return 'The temperature T must be a number above 0.';
+    if (!(P >= 4 && P <= 512)) return 'Use 4 to 512 time slices.';
+    if (!(sw >= 200 && sw <= 400000)) return 'Use 200 to 400,000 sweeps.';
+    if (!(eq >= 0)) return 'Warm-up sweeps must be 0 or more.';
+    if (!(step > 0)) return 'The step size must be above 0.';
+    if (!(range > 0)) return 'The plot range must be above 0.';
+    const pot: PotSpec = { kind, dim, omega: num(inp('.pi-om').value), g: num(inp('.pi-g').value), lam: num(inp('.pi-lam').value), a: num(inp('.pi-a').value), expr: inp('.pi-expr').value };
+    if (kind === 'harmonic' && !(pot.omega > 0)) return 'ω must be above 0.';
+    if (kind === 'anharmonic' && !(pot.g >= 0)) return 'g must be 0 or more (a negative x⁴ term has no bound state).';
+    if (kind === 'doublewell' && !(pot.lam > 0 && pot.a > 0)) return 'λ and a must be above 0.';
+    const Ps = sel('.pi-task').value === 'scan' ? inp('.pi-Ps').value.split(/[,;\s]+/).filter(Boolean).map(Number) : [];
+    if (sel('.pi-task').value === 'scan' && (Ps.length < 3 || Ps.some((x) => !Number.isInteger(x) || x < 4 || x > 512))) return 'List at least 3 slice counts between 4 and 512, for example 8, 16, 32, 64.';
+    return { setup: { pot, beta: 1 / T, P, action: sel('.pi-act').value as Setup['action'], moves: sel('.pi-mov').value as Setup['moves'], stage: Math.max(2, stage || 8), step, sweeps: sw, equil: eq, seed, nbins: 48, range }, Ps };
+  }
+  function busy(on: boolean) { q('.pi-run').hidden = on; q('.pi-stop').hidden = !on; q<HTMLProgressElement>('.pi-prog').hidden = !on; }
+  const fail = (m: string) => { q('.pi-err').textContent = m; q('.pi-err').hidden = false; busy(false); q('.pi-status').textContent = ''; };
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442']);
+  function mkFig(cv: string, build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Fig {
+    return { cv, w, h, alt, draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); }, svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); } };
+  }
+  const facts = (rows: [string, string, string?][]) => { const dl = q('.pi-facts'); dl.replaceChildren(); for (const [k, v, s] of rows) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; if (s) { const sm = document.createElement('small'); sm.textContent = s; dd.append(document.createElement('br'), sm); } d.append(dt, dd); dl.append(d); } };
+
+  function start() {
+    worker?.terminate(); worker = null; runId++; const id = runId; q('.pi-err').hidden = true;
+    const r = read(); if (typeof r === 'string') return fail(r);
+    busy(true); q('.pi-status').textContent = 'Running…'; q<HTMLProgressElement>('.pi-prog').value = 0; const t0 = performance.now();
+    worker = new Worker(new URL('../../lib/sci/path-integral-mc.worker.ts', import.meta.url), { type: 'module' });
+    const scan: { P: number; eth: Float64Array; evir: Float64Array; acc: number }[] = [];
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m = e.data;
+      if (m.type === 'progress') q<HTMLProgressElement>('.pi-prog').value = (100 * m.done) / m.total;
+      else if (m.type === 'result') { worker?.terminate(); worker = null; busy(false); q('.pi-status').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; showRun(r.setup, m.series as Series, m.ref as Ref); }
+      else if (m.type === 'point') { scan.push({ P: m.P, ...m.series }); q('.pi-status').textContent = `P = ${m.P} done`; }
+      else if (m.type === 'scandone') { worker?.terminate(); worker = null; busy(false); q('.pi-status').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; showScan(r.setup, scan, m.ref); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; fail(m.message); }
+    };
+    worker.onerror = () => { worker = null; fail('The simulation could not start in this browser.'); };
+    worker.postMessage(r.Ps.length ? { type: 'scan', setup: r.setup, Ps: r.Ps } : { type: 'run', setup: r.setup });
+  }
+
+  function showRun(s: Setup, d: Series, ref: Ref) {
+    q('.pi-out').hidden = false; q('.pi-single').hidden = false; q('.pi-scan').hidden = true;
+    const dim = s.pot.dim, tau = s.beta / s.P, T = 1 / s.beta;
+    const eth = blocking(d.eth), evir = blocking(d.evir), r2 = blocking(d.r2), ns = d.nCorr;
+    const exactE = ref ? ref.energy : s.pot.kind === 'harmonic' ? harmonicExact(s.beta, s.pot.omega, dim) : NaN;
+    q('.pi-big').textContent = `⟨E⟩ = ${pm(evir.mean, evir.err)} (virial), ${pm(eth.mean, eth.err)} (thermodynamic)${Number.isFinite(exactE) ? `; exact ${g(exactE, 6)}` : ''}`;
+    const rows: [string, string, string?][] = [
+      ['Energy, virial estimator', pm(evir.mean, evir.err), 'centroid virial: low noise, valid for any potential'],
+      ['Energy, thermodynamic estimator', pm(eth.mean, eth.err), 'derivative of the action with respect to β: noisier, but needs no force'],
+    ];
+    if (Number.isFinite(exactE)) rows.push(['Exact energy', g(exactE, 7), `${ref?.note ?? 'closed formula (ħω/2) coth(βħω/2) per dimension'} The difference is Trotter error plus statistical error.`]);
+    rows.push(['⟨r²⟩', pm(r2.mean, r2.err), 'mean squared distance from the origin, averaged over the whole path'], ['Time step τ', g(tau, 4), `1/(T P) with P = ${s.P}; the Trotter error shrinks like τ² (primitive) or τ⁴ (Takahashi-Imada) as τ → 0`], ['Acceptance', `${g(d.acc, 3)}${s.moves === 'staging' ? `, staging ${g(d.accStage, 3)}` : ''}`, 'fraction of proposed moves accepted; aim for 0.3 to 0.7'], ['Autocorrelation time', `${g(eth.tau, 3)} sweeps (thermodynamic), ${g(evir.tau, 3)} (virial)`, 'sweeps between independent samples; the error bars already include it (blocking analysis)']);
+    if (ref) rows.push(['Exact ground state, gap', `${g(ref.E0, 7)}, ${g(ref.gap, 6)}`, 'E₀ and E₁ − E₀ from exact diagonalisation']);
+    facts(rows);
+    // density
+    const tot = d.hist.reduce((a, v) => a + v, 0), w = (2 * d.range) / d.nbins, xs = Array.from({ length: d.nbins }, (_, i) => -d.range + (i + 0.5) * w), dens = Array.from(d.hist, (v) => v / tot / w);
+    const f1 = mkFig('.pi-f1', () => ({ xLabel: 'x', yLabel: 'probability density', legend: 'below', series: [{ name: 'simulation', x: xs, y: dens, mode: 'points' as const, size: 3.5 }, ...(ref ? [{ name: 'exact', x: ref.xs, y: ref.dens, mode: 'line' as const, dash: [5, 4], color: '#777777', width: 1.6 }] : [])] as PS[] }), 720, 300, 'Position density');
+    // correlation
+    const sv: number[] = [], cm: number[] = [], ce: number[] = []; const meanX = xs.reduce((a, x, i) => a + x * dens[i] * w, 0) ** 2;
+    for (let k = 0; k < ns; k++) { const c = columnStats(d.corr, ns, k); sv.push(k * tau); cm.push(c.mean - meanX); ce.push(c.err); }
+    const fit = fitGap(sv, cm, ce);
+    const f2 = mkFig('.pi-f2', () => ({ xLabel: 's (imaginary time)', yLabel: '⟨x(0) x(s)⟩', legend: 'below', yLog: cm.every((v) => v > 0), series: [{ name: 'simulation', x: sv, y: cm, yErr: ce, mode: 'both' as const, size: 3 }, ...(ref ? [{ name: 'exact', x: sv, y: ref.corr, mode: 'line' as const, dash: [5, 4], color: '#777777', width: 1.6 }] : []), ...(fit ? [{ name: `fit: gap ${g(fit.gap, 3)}`, x: sv.filter((t) => t >= fit.from * 0.5), y: sv.filter((t) => t >= fit.from * 0.5).map((t) => fit.amp * Math.exp(-fit.gap * t)), mode: 'line' as const, width: 1.2, color: '#D55E00' }] : [])] as PS[] }), 720, 300, 'Imaginary-time correlation');
+    q('.pi-gap').textContent = (fit ? `Fitting A·exp(−Δ s) to the correlation between s = ${g(fit.from, 3)} and ${g(fit.to, 3)} gives an energy gap Δ = ${g(fit.gap, 3)}${ref ? ` (exact E₁ − E₀ = ${g(ref.gap, 4)})` : ''}. ` : 'The correlation is too noisy or not positive: no gap fit. ') + 'The correlation is for the x coordinate; its decay rate is the lowest gap that x connects. It needs β large enough that the path is close to the ground state, and a mean ⟨x⟩ of zero (symmetric potential).';
+    figs = [f1, f2]; setFigOpts(['Density', 'Correlation']); (['.pi-f1', '.pi-f2']).forEach((c, i) => paint(q<HTMLCanvasElement>(c), figs[i]));
+    q('.pi-method').textContent = `The path of one particle is cut into P = ${s.P} beads at imaginary-time spacing τ = β/P = ${g(tau, 4)}. Weights follow the ${s.action === 'ti' ? 'Takahashi-Imada action (primitive plus τ³|∇V|²/24)' : 'primitive action Σ (Δx)²/2τ + τV'}, sampled by Metropolis with ${s.moves === 'staging' ? `staging moves (exact free-particle bridges over ${s.stage} beads, accepted on the potential only), single-bead moves` : 'single-bead moves'} and a centre-of-mass shift. Energies: thermodynamic E = d/2τ − ⟨Σ(Δx)²⟩/2τ²P + ⟨V⟩ and centroid virial E = d/2β + ⟨V + ½(x − x_c)·∇V⟩. Errors by blocking.`;
+    const rowsCsv: (string | number)[][] = [['quantity', 'value', 'error'], ['E_virial', evir.mean, evir.err], ['E_thermodynamic', eth.mean, eth.err], ['E_exact', exactE, ''], ['r2', r2.mean, r2.err], ['tau', tau, ''], ['T', T, ''], ['P', s.P, ''], [], ['x', 'density', 'exact_density'], ...xs.map((x, i) => [x, dens[i], ref ? ref.dens[i] : '']), [], ['s', 'C(s)', 'error', 'exact'], ...sv.map((t, i) => [t, cm[i], ce[i], ref ? ref.corr[i] : ''])];
+    csvText = csv(rowsCsv);
+    copyText = `${q('.pi-big').textContent}\nT = ${g(T, 4)}, P = ${s.P}, τ = ${g(tau, 4)}, ${s.action} action, ${d.nsamples} sweeps, potential: ${potName(s)}${fit ? `\ngap from correlation ${g(fit.gap, 4)}` : ''}`;
+    report = [{ title: 'Result', text: [q('.pi-big').textContent!, `T = ${g(T, 4)}, P = ${s.P}, ${potName(s)}`], facts: rows.map((r) => [r[0], r[1]] as [string, string]) }, { title: 'Probability density', figure: f1 }, { title: 'Imaginary-time correlation', figure: f2 }];
+  }
+  const potName = (s: Setup) => `${s.pot.kind === 'custom' ? 'V = ' + s.pot.expr : s.pot.kind}${s.pot.dim === 2 ? ' (2D)' : ''}`;
+  function setFigOpts(names: string[]) { const o = sel('.pi-fig'); o.replaceChildren(...names.map((n, i) => { const e = document.createElement('option'); e.value = String(i); e.textContent = n; return e; })); }
+
+  function showScan(s: Setup, pts: { P: number; eth: Float64Array; evir: Float64Array; acc: number }[], ref: { E0: number; energy: number } | null) {
+    q('.pi-out').hidden = false; q('.pi-single').hidden = true; q('.pi-scan').hidden = false;
+    const rows = pts.map((p) => ({ P: p.P, tau: s.beta / p.P, th: blocking(p.eth), vi: blocking(p.evir), acc: p.acc })).sort((a, b) => a.tau - b.tau);
+    const t2 = rows.map((r) => r.tau * r.tau), exp = s.action === 'ti' ? 4 : 2, tt = rows.map((r) => r.tau ** exp);
+    const fth = lineFit(tt, rows.map((r) => r.th.mean), rows.map((r) => r.th.err)), fvi = lineFit(tt, rows.map((r) => r.vi.mean), rows.map((r) => r.vi.err));
+    const exactE = ref ? ref.energy : s.pot.kind === 'harmonic' ? harmonicExact(s.beta, s.pot.omega, s.pot.dim) : NaN;
+    q('.pi-big').textContent = `τ → 0 extrapolation: ⟨E⟩ = ${pm(fth.a, fth.ea)} (thermodynamic), ${pm(fvi.a, fvi.ea)} (virial)${Number.isFinite(exactE) ? `; exact ${g(exactE, 6)}` : ''}`;
+    facts([['Extrapolated, thermodynamic', pm(fth.a, fth.ea), `straight-line fit of E against τ${exp === 4 ? '⁴' : '²'}, intercept at τ = 0`], ['Extrapolated, virial', pm(fvi.a, fvi.ea)], ...(Number.isFinite(exactE) ? [['Exact', g(exactE, 7)] as [string, string]] : []), ['Slope, thermodynamic', g(fth.b, 4), `Trotter error coefficient of τ${exp === 4 ? '⁴' : '²'}`]]);
+    const tl = Array.from({ length: 2 }, (_, i) => (i === 0 ? 0 : Math.max(...tt) * 1.05));
+    const f3 = mkFig('.pi-f3', () => ({ xLabel: `τ${exp === 4 ? '⁴' : '²'}`, yLabel: 'energy', legend: 'below', series: [{ name: 'thermodynamic', x: tt, y: rows.map((r) => r.th.mean), yErr: rows.map((r) => r.th.err), mode: 'both' as const, size: 4 }, { name: 'virial', x: tt, y: rows.map((r) => r.vi.mean), yErr: rows.map((r) => r.vi.err), mode: 'both' as const, size: 4, marker: 'square' as const }, { name: 'fit (thermodynamic)', x: tl, y: tl.map((t) => fth.a + fth.b * t), mode: 'line' as const, dash: [4, 3], width: 1.2 }, ...(Number.isFinite(exactE) ? [{ name: 'exact', x: tl, y: [exactE, exactE], mode: 'line' as const, dash: [5, 4], color: '#777777', width: 1.6 }] : [])] as PS[] }), 720, 320, 'Energy against time step');
+    figs = [f3]; setFigOpts(['Scan']); paint(q<HTMLCanvasElement>('.pi-f3'), f3);
+    const t = q<HTMLTableElement>('.pi-table'); t.replaceChildren(); const hr = t.createTHead().insertRow(); ['P', 'τ', 'E thermodynamic', 'E virial', 'acceptance'].forEach((h, i) => { const c = document.createElement('th'); c.textContent = h; if (i) c.className = 'r'; hr.append(c); });
+    const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); [String(r.P), g(r.tau, 4), pm(r.th.mean, r.th.err), pm(r.vi.mean, r.vi.err), g(r.acc, 3)].forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; if (i) c.className = 'r'; }); });
+    q('.pi-method').textContent = `The same simulation is run for each number of slices at fixed T. The Trotter error of the ${s.action === 'ti' ? 'Takahashi-Imada' : 'primitive'} action grows like τ${exp === 4 ? '⁴' : '²'}, so a straight line of energy against τ${exp === 4 ? '⁴' : '²'}, weighted by the error bars, extrapolates to the exact τ = 0 value.`;
+    csvText = csv([['P', 'tau', 'E_thermo', 'err', 'E_virial', 'err', 'acceptance'], ...rows.map((r) => [r.P, r.tau, r.th.mean, r.th.err, r.vi.mean, r.vi.err, r.acc]), [], ['extrapolated_thermo', fth.a, fth.ea], ['extrapolated_virial', fvi.a, fvi.ea], ['exact', exactE, '']]);
+    copyText = `${q('.pi-big').textContent}\nT = ${g(1 / s.beta, 4)}, ${potName(s)}, slices ${rows.map((r) => r.P).join(', ')}`;
+    report = [{ title: 'Result', text: [q('.pi-big').textContent!] }, { title: 'Energy against τ', figure: f3 }, { title: 'Table', table: { head: ['P', 'τ', 'E thermo', 'E virial'], rows: rows.map((r) => [String(r.P), g(r.tau, 4), pm(r.th.mean, r.th.err), pm(r.vi.mean, r.vi.err)]), align: ['l', 'r', 'r', 'r'] } }];
+    void t2;
+  }
+  sel('.pi-pre').addEventListener('change', () => { setPreset(sel('.pi-pre').value); start(); });
+  for (const c of ['.pi-kind', '.pi-mov', '.pi-task']) sel(c).addEventListener('change', showKind);
+  q('.pi-run').addEventListener('click', start);
+  q('.pi-stop').addEventListener('click', () => { runId++; worker?.terminate(); worker = null; busy(false); q('.pi-status').textContent = 'Cancelled.'; });
+  q('.pi-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'path-integral-mc.csv', 'text/csv'));
+  q('.pi-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pi-copy').textContent = 'Copied'; } catch { q('.pi-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pi-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pi-svg').addEventListener('click', () => { const f = figs[Number(sel('.pi-fig').value)]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'path-integral-mc.svg', 'image/svg+xml'); });
+  q('.pi-png').addEventListener('click', () => { const f = figs[Number(sel('.pi-fig').value)]; if (!f) return; q<HTMLCanvasElement>(f.cv).toBlob((b) => { if (b) save(b, 'path-integral-mc.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.pi-out').hidden) figs.forEach((f) => paint(q<HTMLCanvasElement>(f.cv), f)); });
+  wireDownloads(q('.dl'), () => ({ title: 'Path integral MC', subtitle: q('.pi-big').textContent ?? '', file: 'path-integral-mc', sections: report }));
+  sel('.pi-pre').value = 'sho'; setPreset('sho'); start();
+</script>
+
+<style is:inline>
+  .pim h3 { margin: 18px 0 8px; font-size: 15px; }
+  .pim .ax-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .pim .pi-wide { grid-column: 1 / -1; }
+  .pim .pi-prog { width: 120px; accent-color: var(--accent); }
+  .pim .pi-fig { width: auto; padding: 6px 8px; }
+  .pim .pi-table td, .pim .pi-table th { white-space: nowrap; }
+  .pim [hidden] { display: none !important; }
+</style>

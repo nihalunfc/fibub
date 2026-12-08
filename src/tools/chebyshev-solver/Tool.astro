@@ -1,0 +1,235 @@
+---
+// #T1507 Chebyshev solver: adaptive Chebyshev approximation, roots, extrema, integrals, BVPs and eigenproblems. Everything runs in this tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax chs">
+  <div class="ax-card">
+    <h2>Problem</h2>
+    <div class="ax-grid">
+      <label>Example <select class="cs-pre"></select></label>
+      <label>Task <select class="cs-mode"><option value="function">Approximate a function</option><option value="bvp">Boundary-value problem</option><option value="eigen">Eigenvalues (Sturm-Liouville)</option></select></label>
+    </div>
+    <div class="cs-m cs-m-function ax-grid">
+      <label class="wide">f(x) = <input class="cs-f" value="J0(x)" spellcheck="false" autocomplete="off" /></label>
+      <label>from a <input class="cs-a" inputmode="decimal" value="0" /></label>
+      <label>to b <input class="cs-b" inputmode="decimal" value="50" /></label>
+      <label>Exact integral (optional) <input class="cs-ei" placeholder="a number or formula" spellcheck="false" /></label>
+      <label>Value at x = <input class="cs-xv" inputmode="decimal" placeholder="e.g. 3.5" /></label>
+    </div>
+    <div class="cs-m cs-m-bvp cs-m-eigen" hidden>
+      <div class="ax-grid">
+        <label class="wide cs-eqlab"><span class="cs-eqtxt">Equation (write the unknown as u, u′ as u', u″ as u'')</span> <input class="cs-eq" spellcheck="false" autocomplete="off" /></label>
+        <label class="cs-wlab">Weight w(x) (optional) <input class="cs-w" placeholder="1" spellcheck="false" /></label>
+        <label>from a <input class="cs-ba" inputmode="decimal" value="0" /></label>
+        <label>to b <input class="cs-bb" inputmode="decimal" value="1" /></label>
+      </div>
+      <div class="ax-grid cs-bcs">
+        <fieldset class="cs-bc cs-bcl"><legend>Left end x = a</legend>
+          <select class="cs-lt"><option value="dirichlet">Dirichlet: u = γ</option><option value="neumann">Neumann: u′ = γ</option><option value="robin">Robin: α u + β u′ = γ</option></select>
+          <div class="cs-rob"><label>α <input class="cs-la" inputmode="decimal" value="1" /></label><label>β <input class="cs-lb" inputmode="decimal" value="0" /></label></div>
+          <label class="cs-gl">γ <input class="cs-lg" inputmode="decimal" value="0" /></label>
+        </fieldset>
+        <fieldset class="cs-bc cs-bcr"><legend>Right end x = b</legend>
+          <select class="cs-rt"><option value="dirichlet">Dirichlet: u = γ</option><option value="neumann">Neumann: u′ = γ</option><option value="robin">Robin: α u + β u′ = γ</option></select>
+          <div class="cs-rob"><label>α <input class="cs-ra" inputmode="decimal" value="1" /></label><label>β <input class="cs-rb" inputmode="decimal" value="0" /></label></div>
+          <label class="cs-gl">γ <input class="cs-rg" inputmode="decimal" value="0" /></label>
+        </fieldset>
+      </div>
+      <div class="ax-grid">
+        <label class="cs-gu cs-m-bvp">Starting guess u(x) (nonlinear only) <input class="cs-gs" placeholder="0" spellcheck="false" /></label>
+        <label class="cs-m-bvp">Exact solution (optional) <input class="cs-ex" placeholder="formula in x" spellcheck="false" /></label>
+        <label class="cs-m-eigen cs-cnt" hidden>How many eigenvalues <input class="cs-cnt-in" inputmode="numeric" value="8" /></label>
+        <label class="cs-m-eigen cs-exe" hidden>Exact eigenvalues (optional) <input class="cs-exn" placeholder="formula in n = 0, 1, 2 …" spellcheck="false" /></label>
+      </div>
+    </div>
+    <p class="ax-help cs-note"></p>
+    <p class="ax-err cs-err" hidden></p>
+  </div>
+
+  <div class="ax-card cs-out">
+    <h2>Result</h2>
+    <p class="ax-big cs-big"></p>
+    <dl class="ax-facts cs-facts"></dl>
+    <div class="cs-table-wrap" hidden><h3 class="cs-th"></h3><div class="ax-scroll"><table class="cs-table"></table></div></div>
+    <h3 class="cs-h1">Plot</h3>
+    <canvas class="ax-fig cs-f1" role="img" aria-label="Plot of the result"></canvas>
+    <div class="cs-f2wrap"><h3>Chebyshev coefficients</h3>
+      <canvas class="ax-fig cs-f2" role="img" aria-label="Size of the Chebyshev coefficients against their number"></canvas>
+      <p class="ax-help cs-f2help">A smooth function has coefficients that fall off fast; the solver stops when they reach rounding level (about 10⁻¹⁵ of the largest). A slow fall-off means a kink, a singularity or a very oscillatory function.</p></div>
+    <h3>Method</h3>
+    <p class="ax-help cs-method"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small cs-copy">Copy result</button><button type="button" class="btn secondary small cs-csv">Download data (CSV)</button><select class="cs-fig" aria-label="Figure to save"><option value="1">Plot</option><option value="2">Coefficients</option></select><button type="button" class="btn secondary small cs-png">PNG</button><button type="button" class="btn secondary small cs-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PRESETS, chebfun, compileFormula, roots, extrema, norms, integral, diffCheb, evalCheb, degree, solveBVP, eigenproblem, mapTo, ChebError, type Cheb, type BC, type Preset } from '../../lib/sci/chebyshev-solver';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.chs')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => Array.from(root.querySelectorAll<HTMLElement>(c));
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Fig = Figure & { svg: () => string };
+  let figs: Fig[] = [], report: Section[] = [], csvText = '', copyText = '', timer = 0, preset: Preset | null = null;
+
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.cs-pre').append(o); });
+  const g = (v: number, n = 6) => { if (!Number.isFinite(v)) return '–'; if (v === 0) return '0'; const a = Math.abs(v); return a >= 1e-4 && a < 1e9 ? String(+v.toPrecision(n)) : v.toExponential(n - 1).replace(/\.?0+e/, 'e'); };
+  const gl = (v: number) => (Number.isFinite(v) ? String(+v.toPrecision(15)) : '–');
+  const mode = () => sel('.cs-mode').value as 'function' | 'bvp' | 'eigen';
+  function showMode() {
+    const m = mode();
+    qa('.cs-m').forEach((e) => { e.hidden = !e.classList.contains('cs-m-' + m); });
+    qa('.cs-m-bvp, .cs-m-eigen').forEach((e) => { if (e.classList.contains('cs-m')) return; e.hidden = !e.classList.contains('cs-m-' + m); });
+    q('.cs-wlab').hidden = m !== 'eigen';
+    q('.cs-eqtxt').textContent = m === 'eigen' ? "Operator L u (the equation is L u = λ w u). Write u'' for u″" : "Equation (write the unknown as u, u′ as u', u″ as u'')";
+    qa('.cs-gl').forEach((e) => { e.hidden = m === 'eigen'; });
+    showBC();
+  }
+  function showBC() { qa('.cs-bc').forEach((fs) => { const t = fs.querySelector('select')!.value; (fs.querySelector('.cs-rob') as HTMLElement).hidden = t !== 'robin'; }); }
+  function bcOf(side: 'l' | 'r'): BC {
+    const t = sel(`.cs-${side}t`).value, gm = mode() === 'eigen' ? 0 : num(inp(`.cs-${side}g`).value);
+    if (t === 'dirichlet') return { alpha: 1, beta: 0, gamma: gm };
+    if (t === 'neumann') return { alpha: 0, beta: 1, gamma: gm };
+    return { alpha: num(inp(`.cs-${side}a`).value), beta: num(inp(`.cs-${side}b`).value), gamma: gm };
+  }
+  function setBC(side: 'l' | 'r', b: NonNullable<Preset['left']>) { sel(`.cs-${side}t`).value = b.type; inp(`.cs-${side}a`).value = String(b.alpha); inp(`.cs-${side}b`).value = String(b.beta); inp(`.cs-${side}g`).value = String(b.gamma); }
+  const unfix = (s: string) => s.replace(/π/g, 'pi');
+  function setPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!; preset = p; sel('.cs-mode').value = p.mode; showMode();
+    if (p.mode === 'function') { inp('.cs-f').value = p.f!; inp('.cs-a').value = gl(p.a); inp('.cs-b').value = gl(p.b); inp('.cs-ei').value = p.exactInt ?? ''; inp('.cs-xv').value = ''; }
+    else {
+      inp('.cs-eq').value = p.eq!; inp('.cs-w').value = p.weight ?? ''; inp('.cs-ba').value = p.a === 0 ? '0' : gl(p.a); inp('.cs-bb').value = p.b === Math.PI ? 'pi' : p.b === Math.PI / 2 ? 'pi/2' : gl(p.b);
+      setBC('l', p.left!); setBC('r', p.right!); inp('.cs-gs').value = p.guess ?? ''; inp('.cs-ex').value = p.exact && p.mode === 'bvp' ? p.exact : ''; inp('.cs-cnt-in').value = String(p.count ?? 8); inp('.cs-exn').value = p.mode === 'eigen' ? (p.exact ?? '') : '';
+    }
+    q('.cs-note').textContent = p.blurb; showBC(); run();
+  }
+  const evalNum = (s: string, what: string): number => { const t = s.trim(); if (!t) throw new ChebError(`Type a number for ${what}.`); const v = compileFormula(unfix(t), ['x'])([0]); if (!Number.isFinite(v)) throw new ChebError(`${what} must be a number.`); return v; };
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Fig {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  const grid = (f: Cheb, n = 500) => { const x = Array.from({ length: n + 1 }, (_, i) => f.a + ((f.b - f.a) * i) / n); return { x, y: x.map((t) => evalCheb(f, t)) }; };
+  const coefFig = (c: number[], n: number): Fig => {
+    const all = c, m = Math.max(...all.map(Math.abs)) || 1;
+    return mkFig(() => ({ xLabel: 'coefficient number k', yLabel: '|c_k| / max |c|', yLog: true, legend: 'none', yMin: 1e-18, yMax: 2, series: [{ name: '|c_k|', x: all.map((_, i) => i), y: all.map((v) => Math.max(Math.abs(v) / m, 1e-18)), mode: 'both', size: 2.5 }] }), 720, 260, `Chebyshev coefficients, ${n} used`);
+  };
+  const facts = (rows: [string, string, string?][]) => { const dl = q('.cs-facts'); dl.replaceChildren(); for (const [k, v, s] of rows) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; if (s) { const sm = document.createElement('small'); sm.textContent = s; dd.append(document.createElement('br'), sm); } d.append(dt, dd); dl.append(d); } };
+  function table(title: string, head: string[], rows: string[][]) {
+    q('.cs-table-wrap').hidden = !rows.length; q('.cs-th').textContent = title; const t = q<HTMLTableElement>('.cs-table'); t.replaceChildren();
+    const th = t.createTHead().insertRow(); head.forEach((h, i) => { const c = document.createElement('th'); c.textContent = h; if (i) c.className = 'r'; th.append(c); });
+    const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (i) td.className = 'r'; }); });
+  }
+  const fail = (m: string) => { q('.cs-err').textContent = m; q('.cs-err').hidden = false; q('.cs-out').hidden = true; };
+
+  function runFunction() {
+    const a = evalNum(inp('.cs-a').value, 'a'), b = evalNum(inp('.cs-b').value, 'b'), src = inp('.cs-f').value;
+    const fx = compileFormula(src, ['x']); const fit = chebfun((x) => fx([x]), a, b), f = fit.f;
+    const rs = roots(f), ex = extrema(f), N = norms(f), d = diffCheb(f);
+    const deg = degree(f);
+    let exactLine = ''; const eiS = inp('.cs-ei').value.trim();
+    if (eiS) { const e = evalNum(eiS, 'the exact integral'); exactLine = `exact ${g(e, 15)}, difference ${(N.integral - e).toExponential(1)}`; }
+    const xs = inp('.cs-xv').value.trim(); let xvLine = '';
+    if (xs) { const xv = evalNum(xs, 'x'); if (xv < a || xv > b) throw new ChebError(`x = ${g(xv)} is outside [${g(a)}, ${g(b)}].`); xvLine = `f(${g(xv)}) = ${g(evalCheb(f, xv), 15)}, f′(${g(xv)}) = ${g(evalCheb(d, xv), 12)}`; }
+    q('.cs-big').textContent = fit.converged ? `f is a polynomial of degree ${deg} to rounding level (${fit.n} points used)` : `Not resolved: the coefficients had not decayed after ${fit.n} points. The function is probably not smooth (a kink or singularity) or too oscillatory.`;
+    facts([
+      ['Degree', String(deg), 'the number of Chebyshev coefficients kept, minus one'],
+      ['Error estimate', fit.converged ? `${(fit.maxAbsErrEst).toExponential(1)}` : 'not reached', 'size of the first dropped coefficient'],
+      ['Integral', g(N.integral, 15) + (exactLine ? ` (${exactLine})` : ''), `of f over [${g(a)}, ${g(b)}] (Clenshaw-Curtis weights on the coefficients)`],
+      ['Mean value', g(N.mean, 10), 'integral divided by the interval length'],
+      ['L1, L2, L∞ norms', `${g(N.l1, 10)}, ${g(N.l2, 10)}, ${g(N.linf, 10)}`, 'integral of |f|, square root of the integral of f², and the biggest |f|'],
+      ['Maximum', `${g(N.max.y, 12)} at x = ${g(N.max.x, 10)}`], ['Minimum', `${g(N.min.y, 12)} at x = ${g(N.min.x, 10)}`],
+      ['Roots', String(rs.length), 'real zeros of f in [a, b], from the colleague matrix'],
+    ]);
+    if (xvLine) facts([...Array.from(q('.cs-facts').querySelectorAll('div')).map((dv) => [dv.querySelector('dt')!.textContent!, dv.querySelector('dd')!.firstChild!.textContent!, dv.querySelector('small')?.textContent] as [string, string, string?]), ['At your x', xvLine]]);
+    table(`Roots (${rs.length})`, ['#', 'x', 'f(x)'], rs.slice(0, 200).map((r, i) => [String(i + 1), g(r, 14), (evalCheb(f, r)).toExponential(1)]));
+    const grd = grid(f); const wide = rs.length > 60;
+    const f1 = mkFig(() => ({ xLabel: 'x', yLabel: 'f(x)', legend: 'below', series: [{ name: 'f(x)', x: grd.x, y: grd.y, mode: 'line', width: 1.8 }, ...(rs.length ? [{ name: `roots (${rs.length})`, x: rs, y: rs.map(() => 0), mode: 'points' as const, size: wide ? 2.5 : 4 }] : []), { name: 'extrema', x: ex.filter((e) => e.kind !== 'end').map((e) => e.x), y: ex.filter((e) => e.kind !== 'end').map((e) => e.y), mode: 'points' as const, marker: 'square' as const, size: 4 }] }), 720, 340, 'Function with roots and extrema');
+    const f2 = coefFig(fit.allC, f.c.length); figs = [f1, f2];
+    const sampleX = Array.from({ length: 401 }, (_, i) => a + ((b - a) * i) / 400);
+    csvText = csv([['x', 'f', 'dfdx'], ...sampleX.map((x) => [x, evalCheb(f, x), evalCheb(d, x)])]);
+    q('.cs-method').textContent = `f is sampled at 17, 33, 65, … Chebyshev points x_j = (a+b)/2 + (b−a)/2 · cos(πj/n) until the Chebyshev coefficients (a discrete cosine transform of the values) fall below 2×10⁻¹⁵ of the largest, then the tail is dropped (${fit.sampled} function values in all). Roots are the eigenvalues of the colleague matrix of the series, found on pieces of at most degree 48 and polished by Newton steps. Extrema are the roots of the derivative series; integrals use the antiderivative series.`;
+    copyText = `f(x) = ${src} on [${g(a)}, ${g(b)}]\n${q('.cs-big').textContent}\nIntegral = ${g(N.integral, 15)}\nL1 = ${g(N.l1, 12)}, L2 = ${g(N.l2, 12)}, Linf = ${g(N.linf, 12)}\nmax = ${g(N.max.y, 12)} at x = ${g(N.max.x, 12)}, min = ${g(N.min.y, 12)} at x = ${g(N.min.x, 12)}\nRoots (${rs.length}): ${rs.map((r) => g(r, 14)).join(', ')}`;
+    report = [{ title: 'Result', text: [`f(x) = ${src} on [${g(a)}, ${g(b)}]`, q('.cs-big').textContent!], facts: Array.from(q('.cs-facts').querySelectorAll('div')).map((dv) => [dv.querySelector('dt')!.textContent!, dv.querySelector('dd')!.firstChild!.textContent!] as [string, string]) }, { title: 'Roots', table: { head: ['#', 'x'], rows: rs.slice(0, 60).map((r, i) => [String(i + 1), g(r, 14)]), align: ['l', 'r'] } }, { title: 'Plot', figure: f1 }, { title: 'Chebyshev coefficients', figure: f2 }];
+    q('.cs-h1').textContent = 'Plot of f(x), its roots and extrema'; q('.cs-f2wrap').hidden = false;
+  }
+  function runBVP() {
+    const a = evalNum(inp('.cs-ba').value, 'a'), b = evalNum(inp('.cs-bb').value, 'b'), left = bcOf('l'), right = bcOf('r');
+    const r = solveBVP({ equation: inp('.cs-eq').value, a, b, left, right, guess: inp('.cs-gs').value, exact: unfix(inp('.cs-ex').value) });
+    const u = r.u; const ex = extrema(u), grd = grid(u, 400);
+    q('.cs-big').textContent = `${r.linear ? 'Linear' : 'Nonlinear'} ${r.order === 1 ? 'first' : 'second'}-order problem solved with ${r.n} Chebyshev points${r.converged ? '' : ' (the coefficients had not fully decayed: the solution may be under-resolved)'}.`;
+    const rows: [string, string, string?][] = [
+      ['Points used', String(r.n), 'the solver doubles the number of points until the solution\'s coefficients reach rounding level'],
+      ['Residual', r.residual.toExponential(1), 'biggest |left side − right side| of the equation at 200 test points, relative to the size of u″'],
+    ];
+    if (!r.linear) rows.push(['Newton steps', String(Math.max(0, r.newton.length - 1)), `final residual norm ${r.newton[r.newton.length - 1].res.toExponential(1)}`]);
+    if (r.error !== undefined) rows.push(['Error vs exact', r.error.toExponential(1), 'biggest difference from your exact solution on [a, b]']);
+    rows.push(['u(a), u(b)', `${g(evalCheb(u, a), 12)}, ${g(evalCheb(u, b), 12)}`], ['Maximum, minimum', `${g(Math.max(...grd.y), 10)}, ${g(Math.min(...grd.y), 10)}`], ['Integral of u', g(integral(u), 12), 'over [a, b]']);
+    const xm = (a + b) / 2; rows.push([`u at the midpoint x = ${g(xm, 8)}`, g(evalCheb(u, xm), 14)]); facts(rows);
+    table('', [], []); void ex;
+    const series: Series[] = [{ name: 'u(x)', x: grd.x, y: grd.y, mode: 'line', width: 1.8 }];
+    const exS = inp('.cs-ex').value.trim(); if (exS) { const e = compileFormula(unfix(exS), ['x']); series.push({ name: 'exact', x: grd.x, y: grd.x.map((x) => e([x])), mode: 'line', dash: [5, 4], color: '#777777', width: 1.5 }); }
+    const f1 = mkFig(() => ({ xLabel: 'x', yLabel: 'u(x)', legend: exS ? 'below' : 'none', series }), 720, 340, 'Solution of the boundary-value problem');
+    const f2 = coefFig(u.c, u.c.length); figs = [f1, f2];
+    csvText = csv([['x', 'u', 'du_dx'], ...grid(u, 400).x.map((x) => [x, evalCheb(u, x), evalCheb(diffCheb(u), x)])]);
+    q('.cs-method').textContent = `The equation is turned into one equation per Chebyshev point, using the spectral differentiation matrix D (and D² for u″); the boundary conditions replace the rows at the two ends. ${r.linear ? 'The problem is linear, so one linear solve gives u.' : "The problem is nonlinear, so Newton's method is used: each step solves the linearised problem with the Jacobian built from ∂G/∂u, ∂G/∂u′, ∂G/∂u″ and D."} The number of points doubles from 17 until the Chebyshev coefficients of u fall to about 10⁻¹².`;
+    copyText = `Equation: ${inp('.cs-eq').value} on [${g(a)}, ${g(b)}]\n${q('.cs-big').textContent}\nresidual ${r.residual.toExponential(1)}${r.error !== undefined ? `, error vs exact ${r.error.toExponential(1)}` : ''}\nu(${g(xm, 8)}) = ${g(evalCheb(u, xm), 14)}`;
+    report = [{ title: 'Result', text: [`Equation: ${inp('.cs-eq').value} on [${g(a)}, ${g(b)}]`, q('.cs-big').textContent!], facts: rows.map((x) => [x[0], x[1]] as [string, string]) }, { title: 'Solution', figure: f1 }, { title: 'Chebyshev coefficients', figure: f2 }];
+    q('.cs-h1').textContent = 'Solution u(x)'; q('.cs-f2wrap').hidden = false;
+  }
+  function runEigen() {
+    const a = evalNum(inp('.cs-ba').value, 'a'), b = evalNum(inp('.cs-bb').value, 'b'), left = bcOf('l'), right = bcOf('r');
+    const cnt = Math.round(num(inp('.cs-cnt-in').value)); if (!(cnt >= 1 && cnt <= 40)) throw new ChebError('Ask for 1 to 40 eigenvalues.');
+    const r = eigenproblem({ operator: inp('.cs-eq').value, weight: inp('.cs-w').value, a, b, left, right, count: cnt, exact: unfix(inp('.cs-exn').value) });
+    q('.cs-big').textContent = `${r.values.length} lowest eigenvalues found${r.converged ? '' : ' (not fully converged: the last two grids still differ)'}; λ₁ = ${g(r.values[0], 12)}.`;
+    facts([['Grid', `${r.n} Chebyshev points`, 'the grid grows until the lowest eigenvalues stop changing'], ['Change at last refinement', r.change.toExponential(1), 'biggest relative change of the eigenvalues when the grid grew by 40%'], ...(r.maxErr !== undefined ? [['Largest error vs exact', r.maxErr.toExponential(1), 'against your formula in n'] as [string, string, string]] : [])]);
+    table('Eigenvalues', ['n', 'λ', ...(r.exact ? ['exact', 'difference'] : [])], r.values.map((v, i) => [String(i), g(v, 14), ...(r.exact ? [g(r.exact[i], 14), (v - r.exact[i]).toExponential(1)] : [])]));
+    const fgrid = r.funcs.map((f) => grid(f, 400)), show = Math.min(r.funcs.length, 6);
+    const f1 = mkFig(() => ({ xLabel: 'x', yLabel: 'eigenfunction (normalised: ∫u² = 1)', legend: 'below', series: fgrid.slice(0, show).map((s, i) => ({ name: `n = ${i}  (λ = ${g(r.values[i], 6)})`, x: s.x, y: s.y, mode: 'line' as const, width: 1.6 })) }), 720, 360, 'Eigenfunctions');
+    figs = [f1]; q('.cs-f2wrap').hidden = true;
+    csvText = csv([['n', 'lambda', ...(r.exact ? ['exact'] : [])], ...r.values.map((v, i) => [i, v, ...(r.exact ? [r.exact[i]] : [])]), [], ['x', ...r.funcs.map((_, i) => `u_${i}`)], ...fgrid[0].x.map((x, k) => [x, ...fgrid.map((s) => s.y[k])])]);
+    q('.cs-method').textContent = 'The operator is written on the Chebyshev points with the differentiation matrices. The boundary values are eliminated through the boundary conditions, which leaves an ordinary eigenvalue problem for the interior values. Its eigenvalues come from a shifted QR algorithm; each eigenfunction comes from inverse iteration and is normalised so that its integral of u² is 1. The grid grows by 40% until the requested eigenvalues change by less than 10⁻¹¹.';
+    copyText = `Operator: ${inp('.cs-eq').value}${inp('.cs-w').value.trim() ? ` = λ (${inp('.cs-w').value}) u` : ' = λ u'} on [${g(a)}, ${g(b)}]\n` + r.values.map((v, i) => `λ${i} = ${g(v, 14)}`).join('\n');
+    report = [{ title: 'Result', text: [copyText.split('\n')[0], q('.cs-big').textContent!] }, { title: 'Eigenvalues', table: { head: ['n', 'λ'], rows: r.values.map((v, i) => [String(i), g(v, 14)]), align: ['l', 'r'] } }, { title: 'Eigenfunctions', figure: f1 }];
+    q('.cs-h1').textContent = 'Eigenfunctions (first six)';
+  }
+  function run() {
+    q('.cs-err').hidden = true; table('', [], []);
+    try { const m = mode(); if (m === 'function') runFunction(); else if (m === 'bvp') runBVP(); else runEigen(); }
+    catch (e) { fail(e instanceof ChebError ? e.message : 'That input did not work. Check the formula and the numbers.'); figs = []; return; }
+    q('.cs-out').hidden = false; qa('.cs-fig option').forEach((o, i) => { (o as HTMLOptionElement).hidden = i >= figs.length; });
+    sel('.cs-fig').value = '1'; paintAll();
+  }
+  function paintAll() { (['.cs-f1', '.cs-f2'] as string[]).forEach((cl, i) => { if (figs[i]) paint(q<HTMLCanvasElement>(cl), figs[i]); }); }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 350); };
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.closest('.cs-pre, .cs-fig')) return; if (t.closest('.cs-mode')) return; if (t.matches('select.cs-lt, select.cs-rt')) showBC(); later(); });
+  sel('.cs-pre').addEventListener('change', () => setPreset(sel('.cs-pre').value));
+  sel('.cs-mode').addEventListener('change', () => { showMode(); const first = PRESETS.find((p) => p.mode === mode() && p !== preset); if (first && preset?.mode !== mode()) { sel('.cs-pre').value = first.id; setPreset(first.id); } else run(); });
+  q('.cs-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'chebyshev-solver.csv', 'text/csv'));
+  q('.cs-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.cs-copy').textContent = 'Copied'; } catch { q('.cs-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.cs-copy').textContent = 'Copy result'; }, 1500); });
+  q('.cs-svg').addEventListener('click', () => { const f = figs[Number(sel('.cs-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'chebyshev-solver.svg', 'image/svg+xml'); });
+  q('.cs-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.cs-f1', '.cs-f2'][Number(sel('.cs-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'chebyshev-solver.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.cs-out').hidden) paintAll(); });
+  wireDownloads(q('.dl'), () => ({ title: 'Chebyshev solver', subtitle: q('.cs-big').textContent ?? '', file: 'chebyshev-solver', sections: report }));
+  sel('.cs-pre').value = 'j0'; setPreset('j0');
+</script>
+
+<style is:inline>
+  .chs h3 { margin: 18px 0 8px; font-size: 15px; }
+  .chs .ax-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .chs .wide { grid-column: 1 / -1; }
+  .chs .cs-bc { border: 1px solid var(--line, #ccc); border-radius: 8px; padding: 8px 10px; display: grid; gap: 8px; margin: 0; min-width: 0; }
+  .chs .cs-bc legend { font-size: 13px; padding: 0 4px; }
+  .chs .cs-rob { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chs .cs-fig { width: auto; padding: 6px 8px; }
+  .chs .cs-table td, .chs .cs-table th { white-space: nowrap; }
+  .chs [hidden] { display: none !important; }
+</style>

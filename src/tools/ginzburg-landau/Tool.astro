@@ -1,0 +1,241 @@
+---
+// #T1510 Ginzburg-Landau: time-dependent GL vortex simulation, magnetisation sweep and 1D N-S wall, in the browser (Web Worker).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax gl">
+  <div class="ax-card">
+    <h2>Sample</h2>
+    <div class="ax-grid">
+      <label>Example <select class="gl-pre"></select></label>
+      <label>Shape <select class="gl-shape"><option value="rect">Square</option><option value="disc">Disc</option></select></label>
+      <label>Size (coherence lengths) <input class="gl-size" inputmode="decimal" value="28" /></label>
+      <label>kappa = penetration depth / coherence length <input class="gl-k" inputmode="decimal" value="2" /></label>
+      <label>Start from <select class="gl-start"><option value="meissner">Superconducting, no field inside</option><option value="cooled">Cooled in the field (random start)</option><option value="normal">Normal metal, tiny seed</option></select></label>
+      <label>Grid spacing (coherence lengths) <input class="gl-h" inputmode="decimal" value="0.5" /></label>
+      <label>Random seed <input class="gl-seed" inputmode="numeric" value="1" /></label>
+    </div>
+    <p class="ax-err gl-err" hidden></p>
+    <p class="ax-help gl-desc"></p>
+  </div>
+
+  <div class="ax-card gl-out">
+    <h2>Live simulation</h2>
+    <div class="ax-grid">
+      <label>Applied field H (in Hc) <input class="gl-H" inputmode="decimal" value="1.2" /></label>
+      <label>Transport current I (edge-field difference, in Hc; square only) <input class="gl-J" inputmode="decimal" value="0" /></label>
+      <label>Show <select class="gl-view"><option value="psi2">|psi|^2 (superconducting density)</option><option value="phase">Phase of psi</option><option value="B">Magnetic field B</option></select></label>
+      <label>Speed <input class="gl-sp" type="range" min="10" max="800" value="150" /></label>
+    </div>
+    <input class="gl-Hs" type="range" min="0" max="4" step="0.005" value="1.2" style="width:100%;margin-top:8px" aria-label="Applied field" />
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small gl-play">Pause</button><button type="button" class="btn secondary small gl-reset">Restart</button></div>
+    <div class="ax-grid gl-figs" style="margin-top:10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px">
+      <div><h3 class="gl-vt">|psi|^2</h3><canvas class="ax-fig gl-c1"></canvas><p class="ax-help gl-vh" style="margin:4px 0 0"></p></div>
+      <div><h3>Vortices and order against time</h3><canvas class="ax-fig gl-c2"></canvas><p class="ax-help" style="margin:4px 0 0">Number of vortices (left scale) and the average |psi|^2 in the bulk (right values, scaled by 100).</p></div>
+    </div>
+    <dl class="ax-facts gl-facts" style="margin-top:12px"></dl>
+    <p class="ax-help gl-meaning">Fields are in units of Hc, the thermodynamic critical field. The upper critical field is Hc2 = sqrt(2) kappa Hc; vortices only exist in a type II sample (kappa above 0.71). H and I act on the running simulation at once; the other settings restart it.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small gl-csv">History (CSV)</button><button type="button" class="btn secondary small gl-vcsv">Vortex positions (CSV)</button><button type="button" class="btn secondary small gl-png">Picture (PNG)</button><button type="button" class="btn secondary small gl-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Magnetisation curve M(H), Hc1 and Hc2</h2>
+    <p class="ax-help" style="margin-top:0">Starts superconducting with no field, raises H step by step, waits for the vortices to settle, and records the average field B inside. The magnetisation is 4 pi M = B - H. Then it can lower H again to show hysteresis.</p>
+    <div class="ax-grid">
+      <label>H from (Hc) <input class="gl-s0" inputmode="decimal" value="0" /></label>
+      <label>to (Hc) <input class="gl-s1" inputmode="decimal" value="3.4" /></label>
+      <label>Steps <input class="gl-sn" inputmode="numeric" value="24" /></label>
+      <label>Wait per step (time) <input class="gl-sr" inputmode="decimal" value="40" /></label>
+      <label class="ax-check"><input type="checkbox" class="gl-both" checked /> Then sweep back down</label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small gl-sweep">Run sweep</button><button type="button" class="btn secondary small gl-sstop" hidden>Stop</button><progress class="gl-sprog" max="100" value="0" hidden></progress><span class="ax-help gl-sstat" style="margin:0"></span></div>
+    <p class="ax-err gl-serr" hidden></p>
+    <div class="gl-sout" hidden>
+      <div class="ax-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top:10px"><div><canvas class="ax-fig gl-c3"></canvas></div><div><canvas class="ax-fig gl-c4"></canvas></div></div>
+      <dl class="ax-facts gl-sfacts" style="margin-top:10px"></dl>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small gl-scsv">Sweep data (CSV)</button><button type="button" class="btn secondary small gl-ssvg">M(H) plot (SVG)</button></div>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Normal-superconducting wall: type I or type II?</h2>
+    <p class="ax-help" style="margin-top:0">Solves the one-dimensional Ginzburg-Landau equations for a wall between a normal and a superconducting region at H = Hc. Its energy is positive for kappa below 1/sqrt(2) (type I: walls are costly) and negative above (type II: walls are favourable, so vortices form).</p>
+    <div class="ax-grid"><label>kappa <input class="gl-wk" inputmode="decimal" value="0.5" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small gl-wrun">Solve wall</button><button type="button" class="btn secondary small gl-wscan">Scan kappa (0.2 to 2)</button><span class="ax-help gl-wstat" style="margin:0"></span></div>
+    <p class="ax-err gl-werr" hidden></p>
+    <div class="gl-wout" hidden>
+      <dl class="ax-facts gl-wfacts" style="margin-top:10px"></dl>
+      <div class="ax-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px"><div><canvas class="ax-fig gl-c5"></canvas></div><div><canvas class="ax-fig gl-c6" hidden></canvas></div></div>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .gl h3 { margin: 6px 0 6px; font-size: 15px; }
+  .gl progress { width: 140px; }
+  .gl .ax-fig { max-width: 100%; }
+  .gl .ax-row { gap: 10px; align-items: center; flex-wrap: wrap; }
+</style>
+
+<script>
+  import * as GLm from '../../lib/sci/ginzburg-landau';
+  import type { Cfg } from '../../lib/sci/ginzburg-landau.worker';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.gl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const numOf = (c: string, d = NaN) => { const v = parseFloat(inp(c).value.replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '-');
+  const S2 = Math.SQRT2;
+
+  type Pre = { name: string; shape?: 'rect' | 'disc'; size: number; k: number; start: string; H: number; J?: number; view?: string; sweep?: [number, number]; text: string };
+  const PRES: Pre[] = [
+    { name: 'Abrikosov lattice (kappa 2, cooled in a field)', size: 28, k: 2, start: 'cooled', H: 1.3, text: 'Cooled in a field of 1.3 Hc (Hc2 is 2.83 Hc for kappa 2). The order parameter starts as noise and settles into vortices, each carrying one flux quantum, which slowly arrange themselves into a triangular Abrikosov lattice with defects near the edge. Turn Show to Phase to see each vortex as a point where all colours meet.' },
+    { name: 'Vortex entry (field switched on)', size: 28, k: 2, start: 'meissner', H: 1.0, text: 'A perfect superconductor with the field suddenly set to 1.0 Hc, above Hc1 (0.42 Hc for kappa 2). Vortices nucleate at the edges, where the screening current is largest, and move inward. Lower H below 0.4 Hc and no vortices enter.' },
+    { name: 'Meissner state (field expelled)', size: 28, k: 2, start: 'meissner', H: 0.3, view: 'B', text: 'Below Hc1 the field penetrates only a layer of depth lambda (2 coherence lengths here) at the edge. Show the magnetic field B: the inside stays dark.' },
+    { name: 'Type I superconductor (kappa 0.5)', size: 36, k: 0.5, start: 'cooled', H: 0.8, text: 'For kappa below 1/sqrt(2) vortices attract rather than repel, so the flux gathers into large normal domains instead of a lattice. Try the wall energy card below: it is positive for this kappa.' },
+    { name: 'Mesoscopic disc (giant vortices)', shape: 'disc', size: 14, k: 2, start: 'cooled', H: 1.9, text: 'In a disc only a few coherence lengths across, vortices sit in shells or merge into one giant vortex. Change H slowly and watch the count jump.' },
+    { name: 'Current-driven vortex flow', size: 28, k: 2, start: 'cooled', H: 1.1, J: 0.8, text: 'A transport current sets up a Lorentz force on every vortex, so the whole lattice drifts across the sample (towards the top or bottom edge, depending on the current direction); this is flux flow and it is what makes the sample resistive. The current is the difference between the field at the top and bottom edges.' },
+  ];
+  sel('.gl-pre').replaceChildren(...PRES.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+
+  type Fr = { t: number; steps: number; dens: Float32Array; phase: Float32Array; B: Float32Array; vort: Int16Array; meanB: number; psi2: number; psi2in: number; nv: number; flux: number; G: number; area: number; H: number; J: number };
+  let worker: Worker | null = null, playing = true, latest: Fr | null = null, info = { nx: 56, ny: 56, h: 0.5, shape: 'rect', dt: 0.01 };
+  let ts: number[] = [], nvs: number[] = [], ps: number[] = [], initTimer = 0, lastDraw = 0, copyText = '', report: Section[] = [];
+  let sweepRes: { up: { H: number; B: number; psi2: number; nv: number }[]; down: { H: number; B: number; psi2: number; nv: number }[] } | null = null, figM: (Figure & { svg: () => string }) | null = null, figP: Figure | null = null, figW: Figure | null = null, scanRes: { k: number[]; s: number[] } | null = null;
+  const off = document.createElement('canvas');
+  const sizeN = () => { const L = Math.max(4, numOf('.gl-size', 28)), h = numOf('.gl-h', 0.5); return Math.max(8, Math.round(L / h) + 1); };
+  const cfg = (): Cfg => ({ kappa: numOf('.gl-k', 2), nx: sizeN(), ny: sizeN(), h: numOf('.gl-h', 0.5), shape: sel('.gl-shape').value as Cfg['shape'], H: numOf('.gl-H', 1) / S2, J: numOf('.gl-J', 0) / S2, start: sel('.gl-start').value as Cfg['start'], seed: Math.max(1, Math.round(numOf('.gl-seed', 1))) });
+  const syncSlider = () => { const s = q<HTMLInputElement>('.gl-Hs'), H = numOf('.gl-H', 1), hc2 = S2 * Math.max(0.1, numOf('.gl-k', 2)); s.max = String(Math.max(1.5, hc2 * 1.4)); s.step = String(Math.max(0.002, hc2 / 600)); s.value = String(H); };
+  function applyPreset(i: number) {
+    const p = PRES[i]; sel('.gl-shape').value = p.shape ?? 'rect'; inp('.gl-size').value = String(p.size); inp('.gl-k').value = String(p.k); sel('.gl-start').value = p.start; inp('.gl-H').value = String(p.H); inp('.gl-J').value = String(p.J ?? 0);
+    sel('.gl-view').value = p.view ?? 'psi2'; inp('.gl-seed').value = '1'; q('.gl-desc').textContent = p.text; inp('.gl-h').value = '0.5'; inp('.gl-s1').value = String(Math.round(S2 * p.k * 1.2 * 10) / 10);
+    syncSlider(); restart();
+  }
+  function restart() {
+    clearTimeout(initTimer); initTimer = window.setTimeout(() => {
+      worker?.terminate(); worker = new Worker(new URL('../../lib/sci/ginzburg-landau.worker.ts', import.meta.url), { type: 'module' });
+      ts = []; nvs = []; ps = []; latest = null; q('.gl-err').hidden = true;
+      worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'frame') { latest = m; ts.push(m.t); nvs.push(m.nv); ps.push(m.psi2in); if (ts.length > 4000) { ts = ts.filter((_, i) => i % 2 === 0); nvs = nvs.filter((_, i) => i % 2 === 0); ps = ps.filter((_, i) => i % 2 === 0); } draw(); }
+        else if (m.type === 'ready') info = m;
+        else if (m.type === 'error') { q(m.where === 'sweep' ? '.gl-serr' : '.gl-err').textContent = m.message; q(m.where === 'sweep' ? '.gl-serr' : '.gl-err').hidden = false; playing = false; q('.gl-play').textContent = 'Play'; endSweep(); }
+        else if (m.type === 'sweepProgress') { q<HTMLProgressElement>('.gl-sprog').value = ((m.phase === 'up' ? 0 : 0.5) * (inp('.gl-both').checked ? 1 : 0) + (m.i + 1) / m.n / (inp('.gl-both').checked ? 2 : 1)) * 100; q('.gl-sstat').textContent = `${m.phase === 'up' ? 'Up' : 'Down'}: H = ${fmt(m.H * S2, 3)} Hc, ${fmt(m.nv, 3)} vortices`; }
+        else if (m.type === 'sweepDone') finishSweep(m);
+        else if (m.type === 'wall') showWall(m);
+        else if (m.type === 'scan') showScan(m);
+        else if (m.type === 'scanProgress') q('.gl-wstat').textContent = `Scanning ${m.i + 1} of ${m.n}...`;
+      };
+      worker.postMessage({ type: 'init', cfg: cfg(), play: playing, perFrame: Number(inp('.gl-sp').value) });
+    }, 150);
+  }
+  for (const c of ['.gl-shape', '.gl-size', '.gl-k', '.gl-start', '.gl-h', '.gl-seed']) q(c).addEventListener('input', () => { sel('.gl-pre').value = 'own'; if (c === '.gl-k') syncSlider(); restart(); });
+  q('.gl-H').addEventListener('input', () => { syncSlider(); live(); }); q('.gl-J').addEventListener('input', live);
+  q('.gl-Hs').addEventListener('input', () => { inp('.gl-H').value = String(+(+inp('.gl-Hs').value).toFixed(3)); live(); });
+  function live() { worker?.postMessage({ type: 'set', H: numOf('.gl-H', 1) / S2, J: numOf('.gl-J', 0) / S2 }); }
+  inp('.gl-sp').addEventListener('input', () => worker?.postMessage({ type: 'speed', n: Number(inp('.gl-sp').value) }));
+  sel('.gl-view').addEventListener('input', () => draw(true));
+  sel('.gl-pre').addEventListener('change', () => { const v = sel('.gl-pre').value; if (v !== 'own') applyPreset(Number(v)); });
+  q('.gl-play').addEventListener('click', () => { playing = !playing; q('.gl-play').textContent = playing ? 'Pause' : 'Play'; worker?.postMessage({ type: playing ? 'play' : 'pause' }); });
+  q('.gl-reset').addEventListener('click', () => restart());
+
+  // ----- drawing -----
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  const hex = (s: string) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+  function hsv(h: number, s: number, v: number) { const i = Math.floor(h * 6) % 6, f = h * 6 - Math.floor(h * 6), p = v * (1 - s), qq = v * (1 - f * s), t = v * (1 - (1 - f) * s); return ([[v, t, p], [qq, v, p], [p, v, t], [p, qq, v], [t, p, v], [v, p, qq]][i] as number[]).map((x) => Math.round(x * 255)); }
+  function fieldFig(pal: Palette): Figure {
+    const view = sel('.gl-view').value;
+    return {
+      w: 520, h: 520, alt: 'The sample: superconducting density, phase or magnetic field',
+      draw: (ctx, W, H) => {
+        const f = latest; if (!f) return; const nx = info.nx, ny = info.ny; off.width = nx; off.height = ny; const oc = off.getContext('2d')!, img = oc.createImageData(nx, ny);
+        const bg = hex(pal.bg.length === 7 ? pal.bg : '#ffffff'), base = pal.red ? [0, 0, 0] : bg, c1 = pal.red ? [255, 40, 0] : view === 'B' ? [213, 94, 0] : [0, 114, 178];
+        const Hmax = Math.max(1e-9, f.H * 1.6, ...(view === 'B' ? [0] : []));
+        for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+          const id = j * nx + i, o = ((ny - 1 - j) * nx + i) * 4, p2 = f.dens[id]; let c: number[];
+          if (p2 < 0) c = [128, 128, 128];
+          else if (view === 'phase') { const a = Math.sqrt(Math.min(1, p2)); const hc = hsv((f.phase[id] / (2 * Math.PI) + 1) % 1, 0.9, 1); c = [0, 1, 2].map((k) => Math.round(base[k] + (hc[k] - base[k]) * a)); }
+          else { const a = view === 'B' ? Math.min(1, Math.max(0, f.B[id] / Hmax)) : Math.min(1, p2); c = [0, 1, 2].map((k) => Math.round(base[k] + (c1[k] - base[k]) * a)); }
+          img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = p2 < 0 ? 0 : 255;
+        }
+        oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H);
+        ctx.lineWidth = 1.6; const sx = W / (nx - 1), sy = H / (ny - 1);
+        for (let k = 0; k < f.vort.length; k += 3) { const x = (f.vort[k] + 0.5) * sx, y = H - (f.vort[k + 1] + 0.5) * sy; ctx.strokeStyle = f.vort[k + 2] > 0 ? (view === 'phase' ? pal.ink : pal.accent2) : pal.bad; ctx.beginPath(); ctx.arc(x, y, Math.max(3, sx * 0.7), 0, 2 * Math.PI); ctx.stroke(); }
+        ctx.strokeStyle = pal.line; if (info.shape === 'rect') ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+      },
+    };
+  }
+  function draw(force = false) {
+    const now = performance.now(); if (!force && now - lastDraw < 50) return; lastDraw = now; const f = latest; if (!f) return;
+    const view = sel('.gl-view').value; q('.gl-vt').textContent = view === 'psi2' ? '|psi|^2: superconducting density' : view === 'phase' ? 'Phase of psi' : 'Magnetic field B'; q('.gl-vh').textContent = view === 'B' ? 'Orange: stronger field. Circles mark vortices.' : view === 'phase' ? 'Hue is the phase; a vortex is a point where every colour meets. Circles mark vortices.' : 'Blue: superconducting. White: normal (vortex cores). Circles mark vortices.';
+    paint(q<HTMLCanvasElement>('.gl-c1'), { w: 520, h: 520, alt: 'Sample', draw: (ctx, W, H, pal) => fieldFig(pal).draw(ctx, W, H, pal) });
+    const fig = mkFig(() => ({ series: [{ name: 'vortices', x: ts, y: nvs, mode: 'line', color: OKABE_ITO[0], width: 1.8 }, { name: 'bulk |psi|^2 x 100', x: ts, y: ps.map((v) => v * 100), mode: 'line', color: OKABE_ITO[1], width: 1.8 }], xLabel: 'Time', yLabel: 'Count / scaled value', xMin: ts[0], xMax: Math.max(ts[ts.length - 1], ts[0] + 1e-6), legend: 'inside' }), 520, 340, 'Vortex number and bulk order against time');
+    paint(q<HTMLCanvasElement>('.gl-c2'), fig);
+    const k = numOf('.gl-k', 2), Hhc = f.H * S2, Bhc = f.meanB * S2, abr = (f.H > 0 ? (f.meanB * f.area) / (2 * Math.PI * k) : 0);
+    const facts: [string, string][] = [['Time', fmt(f.t, 4)], ['Vortices (net winding)', String(f.nv)], ['Flux quanta in the sample', fmt(f.flux, 4)], ['Applied field H / Hc', fmt(Hhc, 4)], ['Average field B / Hc', fmt(Bhc, 4)], ['Magnetisation -4 pi M / Hc', fmt(Hhc - Bhc, 4)], ['Average |psi|^2', fmt(f.psi2, 3)], ['Bulk |psi|^2 (4 xi from edge)', fmt(f.psi2in, 3)], ['Free energy (per xi^2, sample total)', fmt(f.G, 5)], ['Hc2 / Hc = sqrt(2) kappa', fmt(S2 * k, 4)], ['Hc1 / Hc (theory, large kappa)', Number.isFinite(GLm.hc1OverHc(k)) ? fmt(GLm.hc1OverHc(k), 3) : 'none: type I'], ['Type', k > 1 / S2 ? 'II (vortices repel each other)' : 'I (kappa below 0.707)'], ['Time step', fmt(info.dt, 3)]];
+    void abr; q('.gl-facts').replaceChildren(...facts.map(([a, b]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; return d; }));
+    copyText = ['Ginzburg-Landau (fibub.com/science/ginzburg-landau/)', `kappa = ${k}, ${sel('.gl-shape').value === 'disc' ? 'disc' : 'square'} sample ${numOf('.gl-size')} xi, H = ${fmt(Hhc, 4)} Hc`, ...facts.map(([a, b]) => `${a}: ${b}`)].join('\n');
+    report = [{ title: 'State', facts }, { title: 'Sample', figure: { w: 520, h: 520, alt: 'Sample', draw: (ctx, W, H, pal) => fieldFig(pal).draw(ctx, W, H, pal) } }, { title: 'History', figure: fig }, ...(figM ? [{ title: 'Magnetisation curve', figure: figM }] : []), ...(figW ? [{ title: 'Wall', figure: figW }] : [])];
+  }
+  q('.gl-csv').addEventListener('click', () => save(new Blob([csv([['t', 'vortices', 'bulk_psi2'], ...ts.map((t, i) => [t, nvs[i], ps[i]])])], { type: 'text/csv' }), 'ginzburg-landau-history.csv', 'text/csv'));
+  q('.gl-vcsv').addEventListener('click', () => { if (!latest) return; const h = info.h, r: (string | number)[][] = [['x_xi', 'y_xi', 'winding']]; for (let k = 0; k < latest.vort.length; k += 3) r.push([(latest.vort[k] + 0.5) * h, (latest.vort[k + 1] + 0.5) * h, latest.vort[k + 2]]); save(new Blob([csv(r)], { type: 'text/csv' }), 'ginzburg-landau-vortices.csv', 'text/csv'); });
+  q('.gl-png').addEventListener('click', () => q<HTMLCanvasElement>('.gl-c1').toBlob((b) => { if (b) save(b, 'ginzburg-landau.png', 'image/png'); }));
+  q('.gl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); const b = q('.gl-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+
+  // ----- sweep -----
+  function endSweep() { q('.gl-sweep').hidden = false; q('.gl-sstop').hidden = true; q<HTMLProgressElement>('.gl-sprog').hidden = true; }
+  q('.gl-sweep').addEventListener('click', () => {
+    const a = numOf('.gl-s0'), b = numOf('.gl-s1'), n = Math.round(numOf('.gl-sn', 24)), tr = numOf('.gl-sr', 40), e = q('.gl-serr'); e.hidden = true;
+    if (!(b > a) || !(a >= 0) || !(n >= 2 && n <= 120) || !(tr >= 1)) { e.textContent = 'Give H from (0 or more) less than to, 2 to 120 steps and a wait of at least 1.'; e.hidden = false; return; }
+    const Hs = Array.from({ length: n }, (_, i) => (a + ((b - a) * i) / (n - 1)) / S2);
+    q('.gl-sweep').hidden = true; q('.gl-sstop').hidden = false; q<HTMLProgressElement>('.gl-sprog').hidden = false; q<HTMLProgressElement>('.gl-sprog').value = 0; playing = false; q('.gl-play').textContent = 'Play'; worker?.postMessage({ type: 'pause' });
+    worker?.postMessage({ type: 'sweep', cfg: cfg(), Hs, hold: tr, both: inp('.gl-both').checked });
+  });
+  q('.gl-sstop').addEventListener('click', () => worker?.postMessage({ type: 'stop' }));
+  function finishSweep(m: NonNullable<typeof sweepRes> & { stopped: boolean }) {
+    endSweep(); q('.gl-sstat').textContent = m.stopped ? 'Stopped early.' : 'Done.'; sweepRes = m; const k = numOf('.gl-k', 2);
+    const toM = (r: { H: number; B: number }) => (r.H - r.B) * S2, Hh = (r: { H: number }) => r.H * S2;
+    const ser: Series[] = [{ name: 'H increasing', x: m.up.map(Hh), y: m.up.map(toM), mode: 'both', marker: 'circle', color: OKABE_ITO[0] }];
+    if (m.down.length) ser.push({ name: 'H decreasing', x: m.down.map(Hh), y: m.down.map(toM), mode: 'both', marker: 'square', color: OKABE_ITO[1] });
+    const hc1 = GLm.hc1OverHc(k), hc2 = GLm.hc2OverHc(k), marks = [...(Number.isFinite(hc1) ? [{ kind: 'vline' as const, at: hc1, dash: [3, 4], label: 'Hc1 theory' }] : []), { kind: 'vline' as const, at: hc2, dash: [3, 4], label: 'Hc2 = sqrt2 kappa Hc' }];
+    figM = mkFig(() => ({ series: ser.map((s) => ({ ...s })), xLabel: 'Applied field H / Hc', yLabel: '-4 pi M / Hc', legend: 'inside', marks }), 520, 340, 'Magnetisation against field');
+    figP = mkFig(() => ({ series: [{ name: 'bulk |psi|^2', x: m.up.map(Hh), y: m.up.map((r) => r.psi2), mode: 'both', marker: 'circle', color: OKABE_ITO[2] }, { name: 'vortices / 100', x: m.up.map(Hh), y: m.up.map((r) => r.nv / 100), mode: 'both', marker: 'triangle', color: OKABE_ITO[3] }], xLabel: 'Applied field H / Hc', yLabel: 'Value', yMin: 0, legend: 'inside', marks: [{ kind: 'vline', at: hc2, dash: [3, 4], label: 'Hc2' }] }), 520, 340, 'Bulk order parameter and vortex number against field');
+    q('.gl-sout').hidden = false; paint(q<HTMLCanvasElement>('.gl-c3'), figM); paint(q<HTMLCanvasElement>('.gl-c4'), figP);
+    // estimates
+    const mUp = m.up.map(toM), iPk = mUp.indexOf(Math.max(...mUp)), hc1est = Hh(m.up[iPk]), enter = m.up.find((r) => r.nv >= 0.5), hc2est = GLm.estimateHc2(m.up.map((r) => r.H), m.up.map((r) => r.psi2)) * S2, leave = m.down.length ? [...m.down].find((r) => r.nv < 0.5) : undefined;
+    const facts: [string, string][] = [['Hc1 estimate (peak of -M)', fmt(hc1est, 3) + ' Hc'], ['Hc1 theory (large kappa)', Number.isFinite(hc1) ? fmt(hc1, 3) + ' Hc' : 'none (type I)'], ['First vortex enters at', enter ? fmt(Hh(enter), 3) + ' Hc' : 'none in this range'], ['Last vortex leaves (down sweep)', m.down.length ? (leave ? fmt(Hh(leave), 3) + ' Hc' : 'not reached') : '-'], ['Hc2 estimate (bulk |psi|^2 extrapolated to 0)', Number.isFinite(hc2est) ? fmt(hc2est, 3) + ' Hc' : 'not enough points between 10 % and 60 % of the peak'], ['Hc2 theory = sqrt(2) kappa Hc', fmt(hc2, 4) + ' Hc']];
+    q('.gl-sfacts').replaceChildren(...facts.map(([a, b]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; return d; }));
+  }
+  q('.gl-scsv').addEventListener('click', () => { if (!sweepRes) return; const r: (string | number)[][] = [['direction', 'H_over_Hc', 'B_over_Hc', 'minus_4piM_over_Hc', 'bulk_psi2', 'vortices']]; for (const [d, list] of [['up', sweepRes.up], ['down', sweepRes.down]] as const) for (const x of list) r.push([d, x.H * S2, x.B * S2, (x.H - x.B) * S2, x.psi2, x.nv]); save(new Blob([csv(r)], { type: 'text/csv' }), 'ginzburg-landau-sweep.csv', 'text/csv'); });
+  q('.gl-ssvg').addEventListener('click', () => { if (figM) save(new Blob([figM.svg()], { type: 'image/svg+xml' }), 'ginzburg-landau-MH.svg', 'image/svg+xml'); });
+
+  // ----- wall -----
+  q('.gl-wrun').addEventListener('click', () => { const k = numOf('.gl-wk'); const e = q('.gl-werr'); e.hidden = true; if (!(k >= 0.1 && k <= 20)) { e.textContent = 'kappa must be between 0.1 and 20.'; e.hidden = false; return; } q('.gl-wstat').textContent = 'Solving...'; worker?.postMessage({ type: 'wall', kappa: k }); });
+  q('.gl-wscan').addEventListener('click', () => { const ks = Array.from({ length: 19 }, (_, i) => 0.2 + (1.8 * i) / 18); ks.push(1 / S2); ks.sort((a, b) => a - b); q('.gl-wstat').textContent = 'Scanning...'; worker?.postMessage({ type: 'wallScan', kappas: ks }); });
+  function showWall(m: { kappa: number; sigma: number; x: number[]; f: number[]; B: number[]; converged: boolean }) {
+    q('.gl-wstat').textContent = 'Done.'; q('.gl-wout').hidden = false; const hc = S2 * 0; void hc;
+    figW = mkFig(() => ({ series: [{ name: 'psi(x)', x: m.x, y: m.f, mode: 'line', color: OKABE_ITO[0], width: 2 }, { name: 'B(x) / Hc', x: m.x, y: m.B, mode: 'line', color: OKABE_ITO[1], width: 2 }], xLabel: 'Position x (coherence lengths); normal on the left', yLabel: 'Value', legend: 'inside', xMin: -8, xMax: Math.min(m.x[m.x.length - 1], 8 + 6 * m.kappa) }), 520, 340, 'Order parameter and field across the wall');
+    paint(q<HTMLCanvasElement>('.gl-c5'), figW);
+    const facts: [string, string][] = [['kappa', fmt(m.kappa, 4)], ['Wall energy per length (units Hc^2/8 pi x xi)', fmt(m.sigma, 5)], ['Meaning', m.sigma > 0.001 ? 'positive: type I, normal and superconducting regions avoid walls' : m.sigma < -0.001 ? 'negative: type II, walls (vortex boundaries) lower the energy' : 'about zero: the borderline kappa = 1/sqrt(2)'], ['Borderline kappa', '0.70711 = 1/sqrt(2)'], ['Converged', m.converged ? 'yes' : 'close enough for plotting (small kappa converges slowly)']];
+    q('.gl-wfacts').replaceChildren(...facts.map(([a, b]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; return d; }));
+  }
+  function showScan(m: { kappas: number[]; sigma: number[] }) {
+    q('.gl-wstat').textContent = 'Done.'; q('.gl-wout').hidden = false; scanRes = { k: m.kappas, s: m.sigma }; q('.gl-c6').hidden = false;
+    const f = mkFig(() => ({ series: [{ name: 'wall energy', x: m.kappas, y: m.sigma, mode: 'both', marker: 'circle', color: OKABE_ITO[0] }], xLabel: 'kappa', yLabel: 'Wall energy (Hc^2/8 pi x xi)', legend: 'none', marks: [{ kind: 'vline', at: 1 / S2, dash: [4, 4], label: '1/sqrt2' }, { kind: 'hline', at: 0, color: '#888' }] }), 520, 340, 'Wall energy against kappa'); paint(q<HTMLCanvasElement>('.gl-c6'), f); void scanRes;
+    report = [...report.filter((s) => s.title !== 'Wall energy scan'), { title: 'Wall energy scan', figure: f }];
+  }
+  wireDownloads(q('.dl'), () => ({ title: 'Ginzburg-Landau', subtitle: copyText.split('\n')[1] ?? '', file: 'ginzburg-landau', sections: report }));
+  applyPreset(0);
+</script>

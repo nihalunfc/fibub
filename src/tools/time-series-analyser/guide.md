@@ -12,7 +12,7 @@ order: 566
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [trend-analyser, distribution-explorer, regression-workbench, plot-maker, period-finder, fft-workbench, unit-root-cointegration, control-charts, data-cleaner, csv-profiler]
+related: [trend-analyser, distribution-explorer, regression-workbench, plot-maker, period-finder, fft-workbench, unit-root-cointegration, control-charts, data-cleaner, csv-profiler, gaussian-process]
 sources:
   - "Methods: STL as in Cleveland, Cleveland, McRae and Terpenning (1990), ported line by line from their published Fortran; classical decomposition as statsmodels' seasonal_decompose; Bartlett's formula for the ACF band; Durbin–Levinson for the PACF; the Ljung–Box test; exact ARMA likelihood by the Kalman filter."
   - "Checked against statsmodels 0.15.0 (seasonal_decompose, STL, acf, pacf, acorr_ljungbox, ARIMA and SARIMAX fits, log-likelihoods and forecasts) on all three example series."

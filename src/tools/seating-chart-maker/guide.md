@@ -12,7 +12,7 @@ order: 3180
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [group-maker, label-maker, planner]
+related: [group-maker, label-maker, planner, guest-list]
 sources:
   - "The automatic seating is a simple greedy method written for this page: groups first, keep-apart pairs avoided where seats allow. Layout is fibub own."
 flow:

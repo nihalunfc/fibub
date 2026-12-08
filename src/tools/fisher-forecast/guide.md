@@ -12,7 +12,7 @@ order: 3426
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [mcmc-fitter, curve-fitter, uncertainty-calculator, cosmology-calculator, upper-limits]
+related: [mcmc-fitter, curve-fitter, uncertainty-calculator, cosmology-calculator, upper-limits, matter-power-spectrum]
 sources:
   - "Fisher, R. A. (1935), The logic of inductive inference, Journal of the Royal Statistical Society 98, 39. Tegmark, M., Taylor, A. N. and Heavens, A. F. (1997), Karhunen-Loeve eigenvalue problems in cosmology: how should we tackle large data sets?, Astrophysical Journal 480, 22 (Fisher matrix forecasting and its conventions)."
   - "Albrecht, A. et al. (2006), Report of the Dark Energy Task Force, arXiv:astro-ph/0609591 (the figure of merit). Coe, D. (2009), Fisher matrices and confidence ellipses: a quick-start guide, arXiv:0906.4123 (ellipse axes)."

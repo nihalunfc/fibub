@@ -1,0 +1,329 @@
+---
+// #T1380 Nested sampling: Bayesian evidence and posterior by nested sampling (as MultiNest and dynesty), run in a Web Worker.
+// Nothing is uploaded; the example data are made up with a seeded generator.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+const sides = [{ id: 'a', label: 'Model A' }, { id: 'b', label: 'Model B' }];
+---
+<div class="ax ns">
+  <div class="ax-card">
+    <h2>Data and models</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ns-pre">
+        <option value="linequad">Line or curve? (compares two models)</option>
+        <option value="peak">Gaussian or Lorentzian peak? (compares two models)</option>
+        <option value="decay">Exponential decay (one model)</option>
+        <option value="gauss">Fit a distribution (Gaussian sample)</option>
+        <option value="eggbox">Test: eggbox, 18 peaks (known answer)</option>
+        <option value="gauss5">Test: Gaussian in 5 dimensions (known answer)</option>
+      </select></label>
+      <label class="ns-modelab">What to fit <select class="ns-mode"><option value="xy">y = f(x) from x, y, σ columns</option><option value="dist">A distribution to one column of values</option></select></label>
+    </div>
+    <p class="ax-help ns-testnote" hidden></p>
+    <div class="ns-data">
+      <label style="margin-top:10px"><span class="ns-dlab">Columns: x, y and (optional) the uncertainty σ of y</span> <textarea class="ns-in" rows="6" spellcheck="false"></textarea></label>
+      <DataFile target=".ns-in" maxMB={10} maxCols={20} maxRows={50000} />
+      <p class="ax-help ns-parse"></p>
+      <div class="ax-grid" style="margin-top:10px">
+        <label class="ns-sclab">Extra scatter <select class="ns-sc"><option value="none">None: trust the σ values</option><option value="fraction">Fraction of the model</option><option value="constant">Constant, added in quadrature</option></select></label>
+      </div>
+      {sides.map((s) => (
+        <div class={`ns-model ns-model-${s.id}`} hidden={s.id === 'b'}>
+          <h3>{s.label}</h3>
+          <label><span class="ns-flab">Model, y =</span> <input class={`ns-f ns-f-${s.id}`} type="text" spellcheck="false" autocomplete="off" aria-label={`${s.label} formula`} /></label>
+          <div class="ax-scroll"><table class={`ns-pt ns-pt-${s.id}`}><thead><tr><th>Parameter</th><th>Prior</th><th class="r">From / mean</th><th class="r">To / width</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      ))}
+      <label class="ax-check ns-cmp-l" style="margin-top:10px"><input type="checkbox" class="ns-cmp" /> Compare with a second model (Bayes factor)</label>
+      <p class="ax-help">Any formula in x with named parameters, such as <code>A*exp(-x/tau) + c</code> (exp, ln, sqrt, sin, cos, abs, pi). Every name other than x becomes a parameter. Uniform: any value between the two limits is equally likely. Normal: a bell curve with the mean and width you give. Log-uniform: equal weight per factor of ten (limits above 0). <strong>The priors matter here:</strong> the evidence is the likelihood averaged over the prior, so a wider range costs a model evidence.</p>
+    </div>
+    <p class="ax-err ns-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Sampler</h2>
+    <div class="ax-grid">
+      <label>Live points <input class="ns-nl" inputmode="numeric" value="400" /></label>
+      <label>New points drawn by <select class="ns-meth"><option value="multi">Several ellipsoids (multimodal)</option><option value="ellipsoid">One ellipsoid</option><option value="slice">Slice sampling</option></select></label>
+      <label>Stop at ln Z change <input class="ns-dl" inputmode="decimal" value="0.05" /></label>
+      <label>Seed <input class="ns-seed" inputmode="numeric" value="42" /></label>
+      <label class="ns-sl-l" hidden>Slice steps <input class="ns-sl" inputmode="numeric" placeholder="auto" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ns-run">Run</button><button type="button" class="btn secondary small ns-stop" hidden>Stop</button><span class="ax-help ns-status" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-help">Live points are a swarm of parameter sets that all beat a rising likelihood threshold; each round the worst one is dropped and replaced by a new random point above the threshold, so the swarm squeezes into the best region. More live points: smaller error, slower run. Runs in the background and updates when you change a setting.</p>
+  </div>
+
+  <div class="ax-card ns-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big ns-big"></p>
+    <div class="ns-bf" hidden></div>
+    <div class="ns-warn"></div>
+    <div class="ns-models"></div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small ns-copy">Copy result</button><button type="button" class="btn secondary small ns-csv">Download weighted samples (CSV)</button></div>
+    <p class="ax-help">Next steps: check the best fit with an ordinary fit in the <a href="/science/curve-fitter/">curve fitter</a> or sample the same posterior with the <a href="/science/mcmc-fitter/">MCMC fitter</a>. The likelihood assumes independent, normally distributed errors in y and exact x.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { formulaParams, makeData, makeModel, predictiveBand, priorProblem, type Prior, type PriorKind, type Problem } from '../../lib/sci/mcmc-fitter';
+  import { cornerFigure, bandFigure } from '../../lib/sci/mcmc-fitter-draw';
+  import { resampleEqual, weightedSummary, compareModels, TESTS, EGGBOX_PEAKS, type NSResult } from '../../lib/sci/nested-sampling';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { rng } from '../../lib/sci/optimisation-solver';
+  import { numericColumns, num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ns')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const SIDES = ['a', 'b'] as const;
+  type Side = (typeof SIDES)[number];
+
+  const U = (a: number, b: number): Prior => ({ kind: 'uniform', a, b });
+  type Def = { mode: 'xy' | 'dist' | 'test'; data?: () => { x: number[]; y: number[]; sigma: number[] | null }; A?: [string, Prior[]]; B?: [string, Prior[]]; scatter?: 'none' | 'fraction' | 'constant' };
+  const lineData = () => { const R = rng(21), x: number[] = [], y: number[] = []; for (let i = 0; i < 25; i++) { const xi = +(0.4 * i + 0.2).toFixed(2); x.push(xi); y.push(+(2 + 0.8 * xi + 0.5 * R.n()).toFixed(3)); } return { x, y, sigma: x.map(() => 0.5) }; };
+  const PRE: Record<string, Def> = {
+    linequad: { mode: 'xy', data: lineData, A: ['m*x + b', [U(-5, 5), U(-10, 10)]], B: ['a*x^2 + m*x + b', [U(-1, 1), U(-5, 5), U(-10, 10)]] },
+    peak: { mode: 'xy', data: () => makeData('peak', 11), A: ['A*exp(-(x-mu)^2/(2*s^2))', [U(0, 30), U(-5, 5), U(0.1, 5)]], B: ['A/(1+((x-mu)/s)^2)', [U(0, 30), U(-5, 5), U(0.1, 5)]] },
+    decay: { mode: 'xy', data: () => makeData('decay', 7), A: ['A*exp(-x/tau)', [U(0, 50), U(0.1, 20)]] },
+    gauss: { mode: 'dist', data: () => makeData('gauss', 3), A: ['exp(-(x-mu)^2/(2*s^2))/(s*sqrt(2*pi))', [U(-10, 10), { kind: 'loguniform', a: 0.05, b: 20 }]] },
+    eggbox: { mode: 'test' }, gauss5: { mode: 'test' },
+  };
+  const rowMem: Record<Side, Map<string, { kind: PriorKind; a: string; b: string }>> = { a: new Map(), b: new Map() };
+
+  let worker: Worker | null = null, timer = 0, runId = 0, hasSigma = false, testId = '';
+  let problems: Problem[] = [], res: { names: string[]; result: NSResult }[] = [];
+  let figs: [HTMLCanvasElement, Figure][] = [], report: Section[] = [], copyText = '', csvText = '', seedUsed = 42;
+  const isTest = () => !!testId;
+  const useB = () => inp('.ns-cmp').checked && !isTest();
+  const effScatter = (): 'none' | 'fraction' | 'constant' => { const v = sel('.ns-sc').value as 'none' | 'fraction' | 'constant'; return v === 'none' && !hasSigma && sel('.ns-mode').value === 'xy' ? 'constant' : v; };
+
+  function setFormula(s: Side, f: string, priors: Prior[]) {
+    inp(`.ns-f-${s}`).value = f; rowMem[s] = new Map();
+    formulaParams(f).forEach((n, i) => rowMem[s].set(n, { kind: priors[i].kind, a: String(priors[i].a), b: String(priors[i].b) }));
+    buildRows(s);
+  }
+  function setPreset(id: string) {
+    const p = PRE[id]; testId = p.mode === 'test' ? id : '';
+    q('.ns-data').hidden = isTest(); q('.ns-modelab').hidden = isTest();
+    const note = q('.ns-testnote'); note.hidden = !isTest(); if (isTest()) note.textContent = TESTS[id].note;
+    if (isTest()) { q('.ns-out').hidden = true; return; }
+    const d = p.data!(); sel('.ns-mode').value = p.mode; sel('.ns-sc').value = p.scatter ?? 'none';
+    inp('.ns-in').value = [p.mode === 'dist' ? 'value' : 'x\ty\tsigma', ...d.y.map((y, i) => (p.mode === 'dist' ? String(+y.toFixed(4)) : `${d.x[i]}\t${y}\t${+d.sigma![i].toPrecision(4)}`))].join('\n');
+    setFormula('a', p.A![0], p.A![1]);
+    inp('.ns-cmp').checked = !!p.B; q('.ns-model-b').hidden = !p.B;
+    if (p.B) setFormula('b', p.B[0], p.B[1]);
+    readData(); modeLabels();
+  }
+  function modeLabels() {
+    const dist = sel('.ns-mode').value === 'dist';
+    q('.ns-dlab').textContent = dist ? 'One column of measured values' : 'Columns: x, y and (optional) the uncertainty σ of y';
+    root.querySelectorAll('.ns-flab').forEach((e) => { e.textContent = dist ? 'Probability density of one value, p(x) =' : 'Model, y ='; });
+    q('.ns-sclab').hidden = dist; inp('.ns-cmp').closest('label')!.hidden = false;
+  }
+  function buildRows(s: Side) {
+    let ps: string[] = [];
+    try { ps = formulaParams(inp(`.ns-f-${s}`).value); } catch { /* shown on run */ }
+    const tb = q<HTMLTableElement>(`.ns-pt-${s}`).tBodies[0]; tb.replaceChildren();
+    const mk = (label: string, key: string, kind: PriorKind, a: string, b: string, fixed = false) => {
+      const tr = tb.insertRow(); tr.dataset.key = key; tr.insertCell().textContent = label;
+      const c1 = tr.insertCell(), se = document.createElement('select'); se.innerHTML = '<option value="uniform">Uniform</option><option value="normal">Normal</option><option value="loguniform">Log-uniform</option>'; se.value = kind; se.disabled = fixed; se.setAttribute('aria-label', `Prior of ${label}`); c1.append(se);
+      [a, b].forEach((v, i) => { const c = tr.insertCell(); c.className = 'r'; const e = document.createElement('input'); e.value = v; e.inputMode = 'decimal'; e.disabled = false; e.setAttribute('aria-label', `${['From or mean', 'To or width'][i]} of ${label}`); c.append(e); });
+    };
+    for (const n of ps) { if (!rowMem[s].has(n)) rowMem[s].set(n, { kind: 'uniform', a: '-10', b: '10' }); const r = rowMem[s].get(n)!; mk(n, n, r.kind, r.a, r.b); }
+    if (effScatter() !== 'none' && sel('.ns-mode').value === 'xy') mk(effScatter() === 'fraction' ? 'ln f' : 'ln s', '#lnf', 'uniform', lnf.a, lnf.b, true);
+  }
+  const lnf = { a: '-10', b: '1' };
+  function readRows(s: Side): { priors: Prior[]; lnf: Prior } | string {
+    const priors: Prior[] = []; let lp = U(-10, 1);
+    for (const tr of Array.from(q<HTMLTableElement>(`.ns-pt-${s}`).tBodies[0].rows)) {
+      const se = tr.querySelector('select')!, [a, b] = Array.from(tr.querySelectorAll('input')) as HTMLInputElement[];
+      const key = tr.dataset.key!, name = tr.cells[0].textContent!, pr: Prior = { kind: se.value as PriorKind, a: num(a.value), b: num(b.value) };
+      const bad = priorProblem(pr, name); if (bad) return bad;
+      if (key === '#lnf') { lp = pr; lnf.a = a.value; lnf.b = b.value; } else { priors.push(pr); rowMem[s].set(key, { kind: pr.kind, a: a.value, b: b.value }); }
+    }
+    return { priors, lnf: lp };
+  }
+  function readData(): { x: number[]; y: number[]; sigma: number[] | null } | string {
+    const c = numericColumns(inp('.ns-in').value), dist = sel('.ns-mode').value === 'dist';
+    q('.ns-parse').textContent = c.rows ? `${c.rows.toLocaleString('en')} rows, ${c.headers.length} column${c.headers.length === 1 ? '' : 's'}.` : '';
+    if (dist) { const y = c.cols[0]?.filter((v) => !Number.isNaN(v)) ?? []; if (y.length < 3) return 'Paste at least 3 measured values (one column).'; if (y.some((v) => !Number.isFinite(v))) return 'All values must be numbers.'; hasSigma = false; return { x: [], y, sigma: null }; }
+    if (c.headers.length < 2) return 'Paste at least two columns: x and y (and σ if you have it).';
+    const x: number[] = [], y: number[] = [], s: number[] = [];
+    for (let r = 0; r < c.rows; r++) {
+      const a = c.cols[0][r], b = c.cols[1][r], e = c.headers.length > 2 ? c.cols[2][r] : NaN;
+      if (Number.isNaN(a) && Number.isNaN(b)) continue;
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return `Row ${r + 1}: x and y must both be numbers.`;
+      x.push(a); y.push(b); if (c.headers.length > 2) { if (!(e > 0)) return `Row ${r + 1}: the uncertainty σ must be a number above 0 (or remove the third column).`; s.push(e); }
+    }
+    if (x.length < 3) return 'Need at least 3 data points.';
+    hasSigma = s.length === x.length; return { x, y, sigma: hasSigma ? s : null };
+  }
+  const fail = (m: string) => { q('.ns-err').textContent = m; q('.ns-err').hidden = false; q('.ns-status').textContent = ''; q('.ns-run').hidden = false; q('.ns-stop').hidden = true; };
+
+  function run() {
+    clearTimeout(timer); worker?.terminate(); worker = null; const id = ++runId;
+    const nl = Math.round(num(inp('.ns-nl').value)), dl = num(inp('.ns-dl').value), seed = Math.round(num(inp('.ns-seed').value)), method = sel('.ns-meth').value;
+    const slv = inp('.ns-sl').value.trim(), nsl = slv ? Math.round(num(slv)) : 0;
+    if (![nl, seed].every(Number.isFinite)) return fail('Live points and seed must be whole numbers.');
+    if (!(dl >= 0.001 && dl <= 5)) return fail('"Stop at ln Z change" must be between 0.001 and 5 (0.05 is a good default).');
+    if (nl < 20 || nl > 3000) return fail('Use between 20 and 3,000 live points.');
+    if (slv && !(nsl >= 1 && nsl <= 200)) return fail('Slice steps must be a whole number from 1 to 200 (or leave it empty).');
+    let models: ({ problem: Problem } | { test: string })[] = []; problems = [];
+    if (isTest()) {
+      if (nl < 2 * TESTS[testId].ndim + 2) return fail(`Use at least ${2 * TESTS[testId].ndim + 2} live points.`);
+      models = [{ test: testId }];
+    } else {
+      const d = readData(); if (typeof d === 'string') return fail(d);
+      const dist = sel('.ns-mode').value === 'dist';
+      for (const s of SIDES.slice(0, useB() ? 2 : 1)) {
+        const formula = inp(`.ns-f-${s}`).value.trim(), label = s === 'a' ? 'Model A' : 'Model B';
+        if (!formula) return fail(`${label}: type a formula.`);
+        let ps: string[]; try { ps = formulaParams(formula); } catch (e) { return fail(`${label} formula: ${(e as Error).message}.`); }
+        if (!ps.length) return fail(`${label}: the formula needs at least one parameter besides x.`);
+        const have = Array.from(q<HTMLTableElement>(`.ns-pt-${s}`).tBodies[0].rows).map((r) => r.dataset.key).filter((k) => k !== '#lnf');
+        const wantF = effScatter() !== 'none' && !dist;
+        if (have.join() !== ps.join() || !!q(`.ns-pt-${s} tbody tr[data-key="#lnf"]`) !== wantF) buildRows(s);
+        const pr = readRows(s); if (typeof pr === 'string') return fail(`${label}: ${pr}`);
+        const pb: Problem = { formula, params: ps, mode: dist ? 'dist' : 'xy', x: d.x, y: d.y, sigma: d.sigma, priors: pr.priors, scatter: wantF ? effScatter() : 'none', lnfPrior: pr.lnf };
+        try { makeModel(pb); } catch (e) { return fail(`${label} formula: ${(e as Error).message}.`); }
+        if (nl < 2 * (ps.length + (wantF ? 1 : 0)) + 2) return fail(`Use at least ${2 * (ps.length + 1) + 2} live points for ${label}.`);
+        problems.push(pb); models.push({ problem: pb });
+      }
+      q('.ns-pt-a').closest('.ns-model')!.querySelector('h3')!.textContent = useB() ? 'Model A' : 'Model';
+    }
+    q('.ns-err').hidden = true; seedUsed = seed;
+    q('.ns-run').hidden = true; q('.ns-stop').hidden = false; q('.ns-status').textContent = 'Starting…';
+    worker = new Worker(new URL('../../lib/sci/nested-sampling.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m = e.data;
+      if (m.type === 'progress') q('.ns-status').textContent = `${models.length > 1 ? (m.model ? 'Model B' : 'Model A') + ': ' : ''}round ${m.iter.toLocaleString('en')}, ${m.ncall.toLocaleString('en')} likelihood calls, ln Z so far ${Number.isFinite(m.logz) ? m.logz.toFixed(2) : '…'}`;
+      else if (m.type === 'done') { res = m.results; q('.ns-run').hidden = false; q('.ns-stop').hidden = true; q('.ns-status').textContent = m.stopped ? 'Stopped early.' : 'Done.'; worker?.terminate(); worker = null; summarize(); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; fail(m.message); }
+    };
+    worker.onerror = () => fail('The sampler could not start in this browser.');
+    worker.postMessage({ type: 'run', models, nlive: nl, method, seed, dlogz: dl, nslice: nsl || 3 * Math.max(...models.map((mm) => ('test' in mm ? TESTS[mm.test].ndim : makeModel(mm.problem).ndim))) + 2 });
+  }
+
+  const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const fact = (k: string, v: string, sm = '') => { const d = el('div'), dt = el('dt', '', k), dd = el('dd', '', v); if (sm) dd.append(el('small', '', sm)); d.append(dt, dd); return d; };
+  const pm = (z: number, e: number) => `${sig(z, 5)} ± ${sig(e, 2)}`;
+
+  function summarize() {
+    if (!res.length) return;
+    const out = q('.ns-models'); out.replaceChildren(); figs = []; report = []; const lines: string[] = [], warns: string[] = [];
+    const rowsCsv: (string | number)[][] = [];
+    const nm = res.length;
+    res.forEach(({ names, result: r }, k) => {
+      const label = nm > 1 ? (k ? 'Model B' : 'Model A') : isTest() ? TESTS[testId].label : 'Model';
+      const box = el('div', 'ns-mb'); out.append(box);
+      box.append(el('h3', '', nm > 1 ? `${label}: ${problems[k].mode === 'dist' ? 'density ' : 'y = '}${problems[k].formula}` : label));
+      const nd = r.ndim, sums = names.map((_, i) => weightedSummary(r, i));
+      box.append(Object.assign(el('p', 'ax-big'), { textContent: `ln Z = ${pm(r.logz, r.logzerr)}` }));
+      const head = ['Parameter', 'Median', '− (16 %)', '+ (84 %)', 'Mean', 'Std. dev.'];
+      const trows = names.map((n, i) => [n, sig(sums[i].median, 5), sig(sums[i].minus, 3), sig(sums[i].plus, 3), sig(sums[i].mean, 5), sig(sums[i].std, 3)]);
+      const sc = el('div', 'ax-scroll'), tab = el('table', 'ns-tab'); sc.append(tab); box.append(sc);
+      tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>'; head.forEach((h, j) => { const th = el('th', j ? 'r' : '', h); tab.tHead!.rows[0].append(th); });
+      trows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+      const facts = [
+        fact('Evidence ln Z', pm(r.logz, r.logzerr), 'log of the average likelihood over the prior'),
+        fact('Information H', `${sig(r.h, 3)} nats`, `posterior takes up about 1/${sig(Math.exp(Math.min(r.h, 700)), 3)} of the prior`),
+        fact('Rounds', r.niter.toLocaleString('en'), `${r.nlive} live points`),
+        fact('Likelihood calls', r.ncall.toLocaleString('en'), `${(100 * r.efficiency).toFixed(0)} % of draws were kept`),
+        fact('Effective samples', sig(r.ess, 3), 'from the posterior weights'),
+      ];
+      if (isTest()) {
+        const t = TESTS[testId], diff = r.logz - t.refLogz; facts.push(fact('Known ln Z', sig(t.refLogz, 8), `difference ${diff >= 0 ? '+' : '−'}${sig(Math.abs(diff), 2)} = ${sig(Math.abs(diff) / (r.logzerr || 1), 2)} error bars`));
+        if (testId === 'eggbox') {
+          const edge = (v: number) => (Math.abs(v) < 1e-9 || Math.abs(v - 10 * Math.PI) < 1e-9 ? 0.5 : 1), tot = EGGBOX_PEAKS.reduce((s, [a, b]) => s + edge(a) * edge(b), 0);
+          const found = EGGBOX_PEAKS.filter(([a, b]) => { let m = 0; for (let i = 0; i < r.weight.length; i++) if (Math.hypot(r.theta[2 * i] - a, r.theta[2 * i + 1] - b) < 1.5) m += r.weight[i]; return m > 0.3 * edge(a) * edge(b) / tot; }).length;
+          facts.push(fact('Peaks found', `${found} of 18`, 'peaks holding at least 30 % of their fair share of the posterior'));
+          if (found < 18) warns.push(`Only ${found} of the 18 eggbox peaks were found. Use more live points or "Several ellipsoids".`);
+        }
+      }
+      const dl = el('dl', 'ax-facts'); dl.style.marginTop = '12px'; dl.append(...facts); box.append(dl);
+      if (r.message) warns.push(`${label}: ${r.message}`);
+      if (r.logzerr > 0.3) warns.push(`${label}: the error on ln Z is ${sig(r.logzerr, 2)}. Use more live points to shrink it (it falls as 1 over the square root of the number).`);
+      if (r.ess < 300) warns.push(`${label}: only ${Math.round(r.ess)} effective samples, so the posterior plots and percentiles are rough. Use more live points.`);
+      const eq = resampleEqual(r, 6000, seedUsed + k);
+      const f1 = cornerFigure(eq, names);
+      box.append(el('h3', '', 'Posterior (corner plot)')); const c1 = el('canvas', 'ax-fig') as HTMLCanvasElement; box.append(c1); figs.push([c1, f1]);
+      box.append(el('p', 'ax-help', 'Diagonal: the posterior of each parameter alone (dashed lines: 16, 50 and 84 percent). Below: pairs of parameters, with contours enclosing 39 % and 86 % of the samples. Several separate blobs mean several modes.'));
+      let f2: Figure | null = null;
+      if (!isTest()) {
+        const pb = problems[k], dist = pb.mode === 'dist', model = makeModel(pb);
+        const lo = dist ? Math.min(...pb.y) : Math.min(...pb.x), hi = dist ? Math.max(...pb.y) : Math.max(...pb.x), span = hi - lo || 1;
+        const xs = Array.from({ length: 160 }, (_, i) => lo - (dist ? 0.15 * span : 0) + ((hi - lo + (dist ? 0.3 * span : 0)) * i) / 159);
+        const band = predictiveBand(model, eq, xs, seedUsed);
+        if (dist) {
+          const nb = Math.min(30, Math.max(8, Math.round(Math.sqrt(pb.y.length)))), w0 = xs[0], bw = (xs[xs.length - 1] - w0) / nb, cnt = new Array(nb).fill(0);
+          pb.y.forEach((v) => { cnt[Math.min(nb - 1, Math.max(0, Math.floor((v - w0) / bw)))]++; });
+          f2 = bandFigure({ x: cnt.map((_, i) => w0 + (i + 0.5) * bw), y: cnt.map((c) => c / (pb.y.length * bw)), s: null }, xs, band, { x: 'value', y: 'probability density' });
+        } else f2 = bandFigure({ x: pb.x, y: pb.y, s: pb.sigma }, xs, band, { x: 'x', y: 'y' });
+        box.append(el('h3', '', dist ? 'Data histogram and posterior predictive density' : 'Data and posterior predictive band'));
+        const c2 = el('canvas', 'ax-fig') as HTMLCanvasElement; box.append(c2); figs.push([c2, f2]);
+        box.append(el('p', 'ax-help', 'Dark band: 68 % of the models drawn from the posterior; light band: 95 %. Points are the data with their σ.'));
+      }
+      // run plots
+      const n = r.logl.length, from = Math.min(n - 2, Math.max(0, r.logvol.findIndex((v) => v <= -(1.6 * Math.max(r.h, 1) + 1)))), lx = Array.from(r.logvol), ly = Array.from(r.logl);
+      let wmax = 0; for (let i = 0; i < n; i++) if (r.weight[i] > wmax) wmax = r.weight[i];
+      const f3 = chartFigure({ xLabel: 'ln X (fraction of the prior volume left)', yLabel: 'ln L', legend: 'none', yMin: r.logl[from], series: [{ name: 'ln L', x: lx, y: ly, mode: 'line', width: 1.8 }, { name: 'live points at the end', x: lx.slice(n - r.nlive), y: ly.slice(n - r.nlive), mode: 'points', marker: 'circle', size: 1.5 }], w: 520, h: 300 }, 'Run plot: ln likelihood against the log prior volume');
+      const f4 = chartFigure({ xLabel: 'ln X', yLabel: 'posterior weight (relative to the largest)', legend: 'none', series: [{ name: 'weight', x: lx, y: Array.from(r.weight, (v) => v / (wmax || 1)), mode: 'line', width: 1.8 }], w: 520, h: 260, xMin: Math.min(...lx.slice(Math.floor(0.05 * n))) }, 'Posterior weight of each point against the log prior volume');
+      box.append(el('h3', '', 'Run plots'));
+      const c3 = el('canvas', 'ax-fig') as HTMLCanvasElement, c4 = el('canvas', 'ax-fig') as HTMLCanvasElement; box.append(c3, c4); figs.push([c3, f3], [c4, f4]);
+      box.append(el('p', 'ax-help', 'Top: how the likelihood threshold climbs as the swarm squeezes into smaller and smaller prior volume X (ln X = −rounds ÷ live points). Bottom: where the posterior weight sits along that path; the evidence is the area under likelihood × volume, and it should be a single clear hump with room to spare on both sides.'));
+      lines.push(`${label}: ln Z = ${pm(r.logz, r.logzerr)}, H = ${sig(r.h, 3)}, ${r.niter} rounds, ${r.ncall} likelihood calls`, ...names.map((n2, i) => `  ${n2} = ${sig(sums[i].median, 5)} +${sig(sums[i].plus, 3)} −${sig(sums[i].minus, 3)}`));
+      report.push({ title: label, text: [`${nm > 1 ? problems[k].formula + '. ' : ''}${r.nlive} live points, ${sel('.ns-meth').selectedOptions[0].textContent}, seed ${seedUsed}.`], table: { head, rows: trows, align: ['l', 'r', 'r', 'r', 'r', 'r'] }, facts: facts.map((f) => [f.querySelector('dt')!.textContent!, f.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), figure: f1 }, ...(f2 ? [{ title: `${label}: data and band`, figure: f2 }] : []), { title: `${label}: run plots`, figure: f3 });
+      if (k === 0) rowsCsv.push(['model', ...names, 'ln_likelihood', 'ln_prior_volume', 'weight']);
+      for (let i = 0; i < n; i++) if (r.weight[i] > 1e-12) rowsCsv.push([nm > 1 ? (k ? 'B' : 'A') : 'A', ...Array.from({ length: nd }, (_, j) => r.theta[i * nd + j]), r.logl[i], r.logvol[i], r.weight[i]]);
+    });
+    csvText = csv(rowsCsv.map((rw, i) => (i === 0 || nm > 1 ? rw : rw)));
+    q('.ns-out').hidden = false;
+    q('.ns-big').textContent = nm > 1 ? `ln Z(A) = ${pm(res[0].result.logz, res[0].result.logzerr)};  ln Z(B) = ${pm(res[1].result.logz, res[1].result.logzerr)}` : `ln Z = ${pm(res[0].result.logz, res[0].result.logzerr)}`;
+    const bf = q('.ns-bf'); bf.hidden = nm < 2; bf.replaceChildren();
+    if (nm > 1) {
+      const c = compareModels(res[0].result, res[1].result), fav = c.favours === 'neither model' ? 'The data do not favour either model.' : `${c.strength[0].toUpperCase()}${c.strength.slice(1)} evidence for ${c.favours}.`;
+      const odds = c.lnB >= 0 ? `${sig(Math.exp(Math.min(c.lnB, 700)), 3)} to 1 for A` : `${sig(Math.exp(Math.min(-c.lnB, 700)), 3)} to 1 for B`;
+      const bx = el('div', 'ns-bfbox'); bf.append(bx);
+      bx.append(Object.assign(el('p', 'ax-big'), { textContent: `ln B(A over B) = ${c.lnB >= 0 ? '+' : '−'}${sig(Math.abs(c.lnB), 3)} ± ${sig(c.err, 2)}` }));
+      bx.append(el('p', '', `${fav} The Bayes factor is ${odds} (log10 B = ${sig(c.log10B, 3)}). With equal prior odds, the probability of model A is ${(100 * c.probA).toFixed(1)} %.`));
+      bx.append(el('p', 'ax-help', 'Jeffreys scale (as read by Trotta 2008): |ln B| below 1 is inconclusive, 1 to 2.5 weak, 2.5 to 5 moderate, above 5 strong. A model with more freedom pays an "Occam factor" for every parameter the data do not need, and wider priors cost more. Change the priors and see how the answer moves.'));
+      lines.push(`ln B(A over B) = ${sig(c.lnB, 3)} ± ${sig(c.err, 2)}: ${fav}`); report.unshift({ title: 'Model comparison', text: [`ln B(A over B) = ${sig(c.lnB, 3)} ± ${sig(c.err, 2)}; ${fav} Bayes factor ${odds}.`] });
+    }
+    q('.ns-warn').replaceChildren(...warns.map((w) => el('p', 'ax-err', w)));
+    copyText = `Nested sampling (${sel('.ns-meth').selectedOptions[0].textContent}, ${inp('.ns-nl').value} live points, seed ${seedUsed})\n${lines.join('\n')}`;
+    paintAll();
+  }
+  const paintAll = () => figs.forEach(([c, f]) => paint(c, f));
+
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 900); q('.ns-status').textContent = 'Updating…'; };
+  sel('.ns-pre').addEventListener('change', () => { setPreset(sel('.ns-pre').value); run(); });
+  sel('.ns-mode').addEventListener('change', () => { modeLabels(); SIDES.forEach(buildRows); schedule(); });
+  inp('.ns-in').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => { readData(); SIDES.forEach(buildRows); run(); }, 900); });
+  SIDES.forEach((s) => { inp(`.ns-f-${s}`).addEventListener('input', () => { buildRows(s); schedule(); }); q(`.ns-pt-${s}`).addEventListener('input', schedule); q(`.ns-pt-${s}`).addEventListener('change', schedule); });
+  sel('.ns-sc').addEventListener('change', () => { SIDES.forEach(buildRows); schedule(); });
+  inp('.ns-cmp').addEventListener('change', () => { q('.ns-model-b').hidden = !inp('.ns-cmp').checked; if (inp('.ns-cmp').checked && !inp('.ns-f-b').value) setFormula('b', 'a*x^2 + m*x + b', [U(-1, 1), U(-5, 5), U(-10, 10)]); schedule(); });
+  ['.ns-nl', '.ns-dl', '.ns-seed', '.ns-sl'].forEach((c) => inp(c).addEventListener('input', schedule));
+  sel('.ns-meth').addEventListener('change', () => { q('.ns-sl-l').hidden = sel('.ns-meth').value !== 'slice'; schedule(); });
+  q('.ns-run').addEventListener('click', run);
+  q('.ns-stop').addEventListener('click', () => { worker?.postMessage({ type: 'stop' }); q('.ns-status').textContent = 'Stopping…'; });
+  q('.ns-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'nested-sampling-samples.csv', 'text/csv'));
+  q('.ns-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ns-copy').textContent = 'Copied'; } catch { q('.ns-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ns-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.ns-out').hidden) paintAll(); });
+  setPreset('linequad'); run();
+  wireDownloads(q('.dl'), () => ({ title: 'Nested sampling', subtitle: q('.ns-big').textContent ?? '', file: 'nested-sampling', sections: report }));
+</script>
+
+<style is:inline>
+  .ns h3 { margin: 18px 0 8px; font-size: 15px; }
+  .ns .ns-out a { color: var(--accent); }
+  .ns .ns-pt input, .ns .ns-pt select { min-width: 84px; padding: 5px 7px; }
+  .ns .ns-pt td, .ns .ns-pt th, .ns .ns-tab td { white-space: nowrap; }
+  .ns .ns-big, .ns .ns-mb .ax-big { font-size: clamp(16px, 4vw, 22px); overflow-wrap: anywhere; }
+  .ns .ns-bfbox { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+  .ns .ns-bfbox p { margin: 6px 0; }
+  .ns .ns-mb { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 4px; }
+  .ns .ns-warn p { margin: 6px 0; }
+</style>

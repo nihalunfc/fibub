@@ -12,7 +12,7 @@ order: 3576
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [chess-clock, tally-counter, timer-alarm]
+related: [chess-clock, tally-counter, timer-alarm, racket-scorer]
 sources:
   - "Built by fibub. The clock uses your device's own time (Date.now), checked 2026-12-07. Nothing is looked up."
 flow:

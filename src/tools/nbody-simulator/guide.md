@@ -12,7 +12,7 @@ order: 3330
 icon: orbit
 works: offline
 updated: 2026-12-07
-related: [two-body-orbit, kepler-orbits, orbit-elements, orbit-transfer-calculator, chaos-explorer, schwarzschild-orbits]
+related: [two-body-orbit, kepler-orbits, orbit-elements, orbit-transfer-calculator, chaos-explorer, schwarzschild-orbits, orbit-determination]
 sources:
   - "Yoshida, H. (1990), Construction of higher order symplectic integrators, Physics Letters A 150, 262-268 (the fourth-order composition)."
   - "Dormand, J. R. and Prince, P. J. (1980), A family of embedded Runge-Kutta formulae, Journal of Computational and Applied Mathematics 6, 19-26."

@@ -222,6 +222,11 @@ export function fitRate(t: number[], re: number[], im: number[], lo?: number, hi
     } else { const lim = first * 0.02; sel = idx.filter((i) => a[i] >= lim); const cut = sel.findIndex((i, j) => j > 2 && a[i] > a[sel[j - 1]] * 1.5); if (cut > 0) sel = sel.slice(0, cut); }
   }
   sel = sel.filter((i) => a[i] > 0); if (sel.length < 3) return null;
+  // an automatic window can start inside the noisy first stage; while the straight-line fit is poor, drop the earliest tenth of the points (found by comparing with arXiv 2611.09624, 2026: the window 10 <= t <= 25 gave 0.3541 where the automatic one gave 0.344)
+  if (lo === undefined && hi === undefined) {
+    const lin = (ix: number[]) => { let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0; for (const i of ix) { const x = t[i], y = Math.log(a[i]); sx += x; sy += y; sxx += x * x; sxy += x * y; syy += y * y; } const N = ix.length, den = N * sxx - sx * sx, v = N * syy - sy * sy; return den > 0 && v > 0 ? ((N * sxy - sx * sy) ** 2) / (den * v) : 0; };
+    for (let tries = 0; tries < 6 && sel.length > 40 && lin(sel) < 0.99; tries++) { const nxt = sel.slice(Math.max(3, Math.floor(sel.length / 10))); if (lin(nxt) <= lin(sel)) break; sel = nxt; }
+  }
   let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0; const N = sel.length;
   for (const i of sel) { const x = t[i], y = Math.log(a[i]); sx += x; sy += y; sxx += x * x; sxy += x * y; syy += y * y; }
   const den = N * sxx - sx * sx; if (!(den > 0)) return null;

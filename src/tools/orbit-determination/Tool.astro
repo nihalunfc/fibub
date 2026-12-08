@@ -1,0 +1,275 @@
+---
+// #T1504 Orbit determination: Gauss and Laplace preliminary orbits, differential correction, elements with errors, ephemeris.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="tool-ui ax odc">
+  <div class="ax-card">
+    <h2>Observations</h2>
+    <div class="ax-grid">
+      <label>Example <select class="od-pre"></select></label>
+      <label>Default observing site <select class="od-site"></select></label>
+      <label>Latitude (°) <input class="od-lat" inputmode="decimal" /></label>
+      <label>Longitude (°, east +) <input class="od-lon" inputmode="decimal" /></label>
+      <label>Height (m) <input class="od-h" inputmode="decimal" value="0" /></label>
+      <label title="The size of the random error on each RA and Dec, used to weight the fit">Error on each position (arcsec) <input class="od-sig" inputmode="decimal" value="0.1" /></label>
+      <label title="Leave empty to use the middle observation. A date (2026-12-08) or a Julian date.">Epoch of the elements (optional) <input class="od-epoch" placeholder="middle observation" /></label>
+    </div>
+    <label class="od-wide">One observation per line: <b>date (UTC), RA, Dec[, site code]</b>, or an 80-column MPC line
+      <textarea class="od-in" rows="9" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".od-in" maxMB={2} maxCols={12} maxRows={5000} label="Open a text file" />
+    <div class="ax-row" style="margin-top:8px">
+      <label class="od-chk"><input type="checkbox" class="od-scale" /> Scale the errors by √(χ²/dof)</label>
+    </div>
+    <p class="ax-help">RA as hh:mm:ss or degrees, Dec as ±dd:mm:ss or degrees, J2000, time in UTC. Site codes known here: <span class="od-codes"></span>. Lines starting with # are ignored.</p>
+    <p class="ax-err od-err" hidden></p>
+  </div>
+
+  <div class="ax-card od-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big od-big"></p>
+    <p class="ax-help od-sub"></p>
+    <div class="ax-scroll"><table class="od-t od-el"></table></div>
+    <h3>Gauss, Laplace and least squares side by side</h3>
+    <div class="ax-scroll"><table class="od-t od-cmp"></table></div>
+    <p class="ax-help od-cmphelp"></p>
+    <h3>Residuals (observed minus computed)</h3>
+    <canvas class="ax-fig od-f2"></canvas>
+    <div class="ax-scroll"><table class="od-t od-res"></table></div>
+    <h3>The orbit</h3>
+    <div class="ax-row">
+      <label>View <select class="od-view"><option value="top">From above (ecliptic x, y)</option><option value="side">From the side (x, z)</option><option value="3d">3D, turn with the sliders</option></select></label>
+      <label>Zoom <select class="od-zoom"><option value="obs">Around the observations</option><option value="all">Whole orbit</option></select></label>
+      <label class="od-w3">Turn <input type="range" class="od-az" min="0" max="360" value="35" /></label>
+      <label class="od-w3">Tilt <input type="range" class="od-el3" min="-90" max="90" value="30" /></label>
+    </div>
+    <canvas class="ax-fig od-f1"></canvas>
+    <p class="ax-help">Ecliptic J2000 coordinates in AU. Black dot: the Sun. Grey: Earth's orbit. Orange: where the object was at each observation.</p>
+    <h3>Where will it be? (ephemeris)</h3>
+    <div class="ax-grid" style="max-width:640px">
+      <label>Start (UTC date) <input class="od-e0" /></label>
+      <label>Step (days) <input class="od-es" inputmode="decimal" value="1" /></label>
+      <label>Number of dates <input class="od-en" inputmode="numeric" value="8" /></label>
+    </div>
+    <div class="ax-scroll"><table class="od-t od-eph"></table></div>
+    <p class="ax-help">Seen from the default site. Δ is the distance from the observer, r from the Sun, elongation the angle from the Sun in the sky. The longer the date is from your data, the wider the real uncertainty (two-body motion only).</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small od-csv">Residuals (CSV)</button><button type="button" class="btn secondary small od-ecsv">Ephemeris (CSV)</button><button type="button" class="btn secondary small od-png">Orbit as PNG</button><button type="button" class="btn secondary small od-copy">Copy the elements</button></div>
+    <h3>Method</h3>
+    <ul class="ax-help od-method"></ul>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .odc h3 { margin: 20px 0 8px; font-size: 15px; }
+  .odc .od-wide { display: block; margin-top: 10px; }
+  .odc textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 12.5px; }
+  .odc .od-chk { display: inline-flex; gap: 6px; align-items: center; }
+  .odc table.od-t { border-collapse: collapse; font-size: 13px; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+  .odc table.od-t th, .odc table.od-t td { border: 1px solid var(--line, #cfcfcf); padding: 3px 8px; text-align: right; white-space: nowrap; }
+  .odc table.od-t td:first-child, .odc table.od-t th:first-child { text-align: left; }
+  .odc table.od-t td.od-m { text-align: left; white-space: normal; color: var(--muted); min-width: 180px; }
+  .odc .od-w3[hidden] { display: none; }
+  .odc .od-w3 input { width: 120px; }
+</style>
+
+<script>
+  import * as O from '../../lib/sci/orbit-determination';
+  import { sig, pm, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.odc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (c: string, name: string) => { const v = Number(inp(c).value.trim().replace(',', '.')); if (inp(c).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for "${name}".`); return v; };
+  const err = (m: string) => { const e = q('.od-err'); e.textContent = m; e.hidden = !m; };
+  const D2R = Math.PI / 180;
+
+  const PRE = O.PRESETS, site = sel('.od-site');
+  sel('.od-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own observations', 'own'));
+  site.replaceChildren(new Option('Earth\'s centre (code 500)', '500'), ...Object.entries(O.STATIONS).filter(([c, s]) => s).map(([c, s]) => new Option(`${c} ${s!.name}`, c)), new Option('Type my own site', 'own'));
+  q('.od-codes').textContent = Object.keys(O.STATIONS).join(', ');
+
+  let sol: O.Solution | null = null, truth: { el: O.Elements } | null = null, curPre: O.Preset | null = null;
+  let figs: { f1?: Figure; f2?: Figure } = {}, resRows: (string | number)[][] = [], ephRows: (string | number)[][] = [], report: Section[] = [], summary = '';
+
+  function defaultSite(): O.Site | null {
+    if (site.value === '500') return null;
+    return { lat: num('.od-lat', 'latitude'), lon: num('.od-lon', 'longitude'), h: num('.od-h', 'height') };
+  }
+  function setSiteFields() {
+    const s = O.STATIONS[site.value];
+    if (site.value === '500') { inp('.od-lat').value = '0'; inp('.od-lon').value = '0'; inp('.od-h').value = '0'; }
+    else if (s) { inp('.od-lat').value = String(s.lat); inp('.od-lon').value = String(s.lon); inp('.od-h').value = String(s.h); }
+    for (const c of ['.od-lat', '.od-lon', '.od-h']) inp(c).disabled = site.value !== 'own';
+  }
+  function loadPreset(i: number) {
+    const p = PRE[i]; curPre = p;
+    site.value = p.code in O.STATIONS && O.STATIONS[p.code] ? p.code : '500'; setSiteFields();
+    q<HTMLTextAreaElement>('.od-in').value = O.presetText(p);
+    inp('.od-sig').value = String(p.noise > 0 ? p.noise : 0.1); inp('.od-epoch').value = '';
+    const t = O.stateToElements(...(Object.values(O.elementsToState(p.el)) as [O.V3, O.V3]));
+    truth = { el: t };
+  }
+
+  const fmtN = (v: number, n = 5) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const angle = (v: number, n = 5) => (Number.isFinite(v) ? sig(v, n) + '°' : '–');
+  const PRM: { k: keyof O.Elements; name: string; unit: string; meaning: string; ang?: boolean }[] = [
+    { k: 'a', name: 'a', unit: ' AU', meaning: 'semi-major axis: half the long width of the ellipse (negative: hyperbola)' },
+    { k: 'e', name: 'e', unit: '', meaning: 'eccentricity: 0 is a circle, near 1 a very long thin ellipse' },
+    { k: 'i', name: 'i', unit: '°', meaning: 'inclination to the ecliptic', ang: true },
+    { k: 'Om', name: 'Ω', unit: '°', meaning: 'longitude of the ascending node: where it crosses the ecliptic going north', ang: true },
+    { k: 'w', name: 'ω', unit: '°', meaning: 'argument of perihelion: angle from that node to the closest point to the Sun', ang: true },
+    { k: 'M', name: 'M', unit: '°', meaning: 'mean anomaly at the epoch: how far round the orbit it is, as a fraction of a circle', ang: true },
+    { k: 'q', name: 'q', unit: ' AU', meaning: 'perihelion distance: closest approach to the Sun' },
+    { k: 'Q', name: 'Q', unit: ' AU', meaning: 'aphelion distance: farthest from the Sun' },
+    { k: 'P', name: 'P', unit: ' yr', meaning: 'orbital period' },
+    { k: 'n', name: 'n', unit: '°/day', meaning: 'mean motion: average angle swept per day' },
+  ];
+
+  function tableHtml(t: HTMLTableElement, head: string[], rows: string[][], meaningCol = false) {
+    t.replaceChildren();
+    const h = t.createTHead().insertRow(); head.forEach((x) => { const c = document.createElement('th'); c.textContent = x; h.append(c); });
+    const b = t.createTBody(); rows.forEach((r) => { const tr = b.insertRow(); r.forEach((x, j) => { const c = tr.insertCell(); c.textContent = x; if (meaningCol && j === r.length - 1) c.className = 'od-m'; }); });
+  }
+
+  // ---------- figures ----------
+  const orbitFig = (): Figure | undefined => {
+    if (!sol?.ok || !sol.dc) return undefined;
+    const view = sel('.od-view').value, zoom = sel('.od-zoom').value, az = Number(inp('.od-az').value) * D2R, el3 = Number(inp('.od-el3').value) * D2R;
+    const st = sol.dc.state, path = O.orbitPath(st, sol.dc.t0), earth = O.earthPath(sol.prep[Math.floor((sol.prep.length - 1) / 2)].jd);
+    const objs = sol.prep.map((p) => { const m = O.modelDir([st[0], st[1], st[2]], [st[3], st[4], st[5]], sol!.dc!.t0, p.t, p.R); return O.eqToEcl(m.r); });
+    const proj3 = (v: O.V3): [number, number] => {
+      if (view === 'top') return [v[0], v[1]]; if (view === 'side') return [v[0], v[2]];
+      const x1 = v[0] * Math.cos(az) + v[1] * Math.sin(az), y1 = -v[0] * Math.sin(az) + v[1] * Math.cos(az);
+      return [x1, y1 * Math.sin(el3) + v[2] * Math.cos(el3)];
+    };
+    const maxObs = Math.max(1.6, ...objs.map((o) => O.norm(o))) * 1.25, maxAll = Math.max(...path.map((o) => O.norm(o)), 1.3);
+    const R = zoom === 'obs' ? maxObs : maxAll * 1.05;
+    const mk = (pts: O.V3[], name: string, extra: Partial<Chart['series'][0]>) => { const xy = pts.map(proj3); return { name, x: xy.map((p) => p[0]), y: xy.map((p) => p[1]), mode: 'line' as const, ...extra }; };
+    const series: Chart['series'] = [
+      mk(earth, 'Earth\'s orbit', { color: '#888888', width: 1.5, dash: [4, 3] }),
+      mk(path, 'Object\'s orbit', { color: OKABE_ITO[0], width: 2 }),
+      { ...mk(objs, 'Observed positions', { mode: 'points', color: OKABE_ITO[1], marker: 'circle', size: 4 }) },
+      { ...mk([[0, 0, 0]], 'Sun', { mode: 'points', color: '#000000', marker: 'circle', size: 6 }) },
+    ];
+    const label = view === 'top' ? ['x (AU)', 'y (AU)'] : view === 'side' ? ['x (AU)', 'z (AU)'] : ['across (AU)', 'up (AU)'];
+    return {
+      w: 640, h: 640, alt: 'The fitted orbit with the Earth\'s orbit and the observed positions',
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { w: W, h: H, series, xLabel: label[0], yLabel: label[1], xMin: -R, xMax: R, yMin: -R, yMax: R, legend: 'below', ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4'] }); },
+    };
+  };
+  const residFig = (): Figure | undefined => {
+    if (!sol?.ok || !sol.dc) return undefined;
+    const t0 = sol.prep[0].jd, d = sol.dc, x = sol.prep.map((p) => p.jd - t0), ra = sol.prep.map((_, i) => d.residuals[2 * i]), de = sol.prep.map((_, i) => d.residuals[2 * i + 1]);
+    const series: Chart['series'] = [
+      { name: 'RA × cos Dec', x, y: ra, mode: 'both', marker: 'circle', size: 4, color: OKABE_ITO[0], yErr: sol.prep.map(() => d.sigma[0]) },
+      { name: 'Dec', x, y: de, mode: 'both', marker: 'square', size: 4, color: OKABE_ITO[1], yErr: sol.prep.map(() => d.sigma[0]) },
+    ];
+    return { w: 720, h: 330, alt: 'Residuals of right ascension and declination in arcseconds against time', draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { w: W, h: H, series, xLabel: 'days since the first observation', yLabel: 'observed − computed (arcsec)', marks: [{ kind: 'hline', at: 0, color: '#888888' }], legend: 'below', ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00'] }); } };
+  };
+  const draw = () => { figs = { f1: orbitFig(), f2: residFig() }; if (figs.f1) paint(q<HTMLCanvasElement>('.od-f1'), figs.f1); if (figs.f2) paint(q<HTMLCanvasElement>('.od-f2'), figs.f2); };
+
+  // ---------- ephemeris ----------
+  function ephemeris() {
+    const t = q<HTMLTableElement>('.od-eph');
+    try {
+      if (!sol?.ok || !sol.dc) return;
+      const jd0 = O.parseDate(inp('.od-e0').value), step = num('.od-es', 'step'), n = Math.round(num('.od-en', 'number of dates'));
+      if (!(n >= 1 && n <= 400)) throw new Error('Use between 1 and 400 dates.');
+      if (!(step !== 0)) throw new Error('The step cannot be 0.');
+      const rows = O.ephemeris(sol.dc.state, sol.dc.t0, Array.from({ length: n }, (_, i) => jd0 + i * step), defaultSite());
+      ephRows = [['date_utc', 'ra_deg', 'dec_deg', 'delta_au', 'r_au', 'elongation_deg'], ...rows.map((r) => [O.fmtDate(r.jd), r.ra.toFixed(6), r.dec.toFixed(6), r.delta.toFixed(5), r.r.toFixed(5), r.elong.toFixed(2)])];
+      tableHtml(t, ['Date (UTC)', 'RA', 'Dec', 'Δ (AU)', 'r (AU)', 'Elongation'], rows.map((r) => [O.fmtDate(r.jd).slice(0, 16), O.fmtRA(r.ra, 2), O.fmtDec(r.dec, 1), fmtN(r.delta, 4), fmtN(r.r, 4), r.elong.toFixed(1) + '°']));
+    } catch (e) { t.replaceChildren(); ephRows = []; const p = document.createElement('caption'); p.textContent = (e as Error).message; p.style.color = 'var(--bad)'; t.append(p); }
+  }
+
+  // ---------- main ----------
+  let busy = 0;
+  function run() {
+    const my = ++busy;
+    try {
+      err('');
+      const { obs, errors } = O.parseObservations(q<HTMLTextAreaElement>('.od-in').value, defaultSite());
+      if (errors.length) throw new Error(errors.slice(0, 3).join(' '));
+      const sg = num('.od-sig', 'error on each position'); if (!(sg > 0)) throw new Error('The error on each position must be above 0 arcsec.');
+      let epochJd: number | null = null; const ev = inp('.od-epoch').value.trim(); if (ev) epochJd = O.parseDate(ev);
+      const s = O.solve(obs, { sigma: sg, epochJd, scale: inp('.od-scale').checked });
+      if (my !== busy) return;
+      if (!s.ok || !s.dc || !s.el) throw new Error(s.why ?? 'No orbit found.');
+      sol = s; show(s, sg);
+    } catch (e) { sol = null; err((e as Error).message); q('.od-out').hidden = true; }
+  }
+
+  function show(s: O.Solution, sg: number) {
+    const d = s.dc!, el = s.el!, sgm = s.sigma!, n = s.prep.length, ib = Math.floor((n - 1) / 2);
+    const epochJd = s.epochTT! + O.JD_J2000;
+    const uncertain = d.dof <= 0 || !d.cov;
+    q('.od-big').textContent = `a = ${fmtN(el.a, 5)} AU, e = ${fmtN(el.e, 4)}, i = ${fmtN(el.i, 4)}°  (rms residual ${fmtN(d.rms, 3)} arcsec)`;
+    q('.od-sub').textContent = `${n} observations over ${fmtN(s.prep[n - 1].jd - s.prep[0].jd, 4)} days, ${2 * n} measurements, ${d.dof} degrees of freedom. Elements for epoch JD ${epochJd.toFixed(3)} (TT), ecliptic and equinox J2000. ` + (d.dof <= 0 ? 'With only 3 observations there is no redundancy: the residuals are zero by construction and the error bars are not a real test. ' : d.dof > 0 ? `χ² = ${fmtN(d.chi2, 4)}, χ²/dof = ${fmtN(d.chi2 / d.dof, 3)}. ` : '') + (d.converged ? '' : 'The fit did not fully converge. ');
+    const rows = PRM.map((p) => {
+      const v = el[p.k] as number, u = sgm[p.k];
+      let txt: string; if (!Number.isFinite(v)) txt = p.k === 'Q' || p.k === 'P' ? 'open orbit (no return)' : '–'; else txt = u != null && u > 0 && Number.isFinite(u) ? pm(v, u) : sig(v, 6);
+      return [p.name, txt + (Number.isFinite(v) ? p.unit : ''), p.meaning];
+    });
+    tableHtml(q<HTMLTableElement>('.od-el'), ['Element', uncertain ? 'Value' : 'Value ± 1σ', 'Meaning'], rows, true);
+    // comparison
+    const mid = s.prep[ib].t, lsEl = O.elementsWithErrors(d.state, d.t0, mid, null).el;
+    const cols: { name: string; el: O.Elements | undefined; rms: string }[] = [
+      { name: 'Gauss', el: s.gaussEl, rms: s.gauss ? fmtN(O.prelimRms(s.gauss, s.prep), 3) + '″' : '–' },
+      { name: 'Laplace', el: s.laplaceEl, rms: s.laplace ? fmtN(O.prelimRms(s.laplace, s.prep), 3) + '″' : '–' },
+      { name: 'Least squares', el: lsEl, rms: fmtN(d.rms, 3) + '″' },
+    ];
+    if (curPre && truth) { const t = O.propagate(...(Object.values(O.elementsToState(curPre.el)) as [O.V3, O.V3]), mid - (curPre.epochJd - O.JD_J2000)); cols.push({ name: 'True (preset)', el: O.stateToElements(t.r, t.v), rms: '–' }); }
+    const cmpRows = (['a', 'e', 'i', 'Om', 'w', 'M', 'q'] as (keyof O.Elements)[]).map((k) => [PRM.find((p) => p.k === k)!.name, ...cols.map((c) => (c.el ? sig(c.el[k] as number, 6) : '–'))]);
+    cmpRows.push(['rms, all obs', ...cols.map((c) => c.rms)]);
+    tableHtml(q<HTMLTableElement>('.od-cmp'), ['', ...cols.map((c) => c.name)], cmpRows);
+    q('.od-cmphelp').textContent = `All at the epoch of the middle observation (JD ${(mid + O.JD_J2000).toFixed(3)} TT). Gauss used observations ${s.gaussTriple ? s.gaussTriple.map((i) => i + 1).join(', ') : '–'}; Laplace used ${s.laplaceIdx ? s.laplaceIdx.map((i) => i + 1).join(', ') : '–'} (a short arc suits it best and it is sensitive to noise). The least-squares fit uses all of them.`;
+    // residual table
+    resRows = [['date_utc', 'ra_deg', 'dec_deg', 'site', 'd_ra_cos_dec_arcsec', 'd_dec_arcsec']];
+    const body: string[][] = [];
+    s.prep.forEach((p, i) => { const a = d.residuals[2 * i], b = d.residuals[2 * i + 1]; resRows.push([O.fmtDate(p.jd), p.ra.toFixed(7), p.dec.toFixed(7), p.site ? `${p.site.lat},${p.site.lon}` : '500', a.toFixed(4), b.toFixed(4)]); body.push([String(i + 1), O.fmtDate(p.jd).slice(0, 19), a.toFixed(3), b.toFixed(3), (Math.hypot(a, b)).toFixed(3)]); });
+    tableHtml(q<HTMLTableElement>('.od-res'), ['#', 'Date (UTC)', 'RA cos Dec (″)', 'Dec (″)', 'Total (″)'], body);
+    if (!inp('.od-e0').value || inp('.od-e0').dataset.auto === '1') { inp('.od-e0').value = O.fmtDate(s.prep[n - 1].jd + 1).slice(0, 10); inp('.od-e0').dataset.auto = '1'; }
+    ephemeris(); draw();
+    q('.od-method').replaceChildren(...[
+      `Each observation gives a direction from the observer; Earth's position comes from astronomy-engine (times converted UTC to TT).`,
+      `Gauss: from three observations solves the eighth-degree equation for the middle distance, then repeats with exact universal-variable f and g functions and the light-time correction until it settles (${s.gauss ? 'found' : 'no solution'}).`,
+      `Laplace: fits RA and Dec with a quadratic in time about the middle observation and solves the equation of motion for the range and its rate (${s.laplace ? 'found' : 'no solution'}).`,
+      `Differential correction: Levenberg-Marquardt on the six-number state with weights 1/${sig(sg, 3)}″; uncertainties come from the covariance (JᵀWJ)⁻¹ carried to the elements.`,
+      'Two-body motion about the Sun only: no planetary perturbations, no non-gravitational forces, no relativity.',
+    ].map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    summary = [`Orbit determination, ${n} observations, rms ${fmtN(d.rms, 3)} arcsec`, `Epoch JD ${epochJd.toFixed(3)} TT (ecliptic J2000)`, ...PRM.map((p) => `${p.name} = ${Number.isFinite(el[p.k] as number) ? ((sgm[p.k] ?? 0) > 0 ? pm(el[p.k] as number, sgm[p.k]!) : sig(el[p.k] as number, 6)) : '–'}${p.unit}`)].join('\n');
+    report = [
+      { title: 'Elements', text: [q('.od-big').textContent!, q('.od-sub').textContent!], table: { head: ['Element', 'Value', 'Meaning'], rows, align: ['l', 'l', 'l'] } },
+      ...(figs.f2 ? [{ title: 'Residuals', figure: figs.f2 }] : []), ...(figs.f1 ? [{ title: 'Orbit', figure: figs.f1 }] : []),
+      { title: 'Residual table', table: { head: ['#', 'Date (UTC)', 'RA cos Dec (")', 'Dec (")'], rows: body.map((r) => r.slice(0, 4)), align: ['r', 'l', 'r', 'r'] } },
+    ];
+    q('.od-out').hidden = false;
+  }
+
+  // ---------- wiring ----------
+  let timer = 0; const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 350); };
+  const own = () => { sel('.od-pre').value = 'own'; curPre = null; truth = null; };
+  sel('.od-pre').addEventListener('change', () => { const v = sel('.od-pre').value; if (v !== 'own') { loadPreset(Number(v)); inp('.od-e0').dataset.auto = '1'; run(); } });
+  site.addEventListener('change', () => { setSiteFields(); own(); schedule(); });
+  q('.od-in').addEventListener('input', () => { own(); schedule(); });
+  for (const c of ['.od-lat', '.od-lon', '.od-h', '.od-sig', '.od-epoch']) inp(c).addEventListener('input', () => { if (c !== '.od-sig') own(); schedule(); });
+  inp('.od-scale').addEventListener('change', schedule);
+  for (const c of ['.od-e0', '.od-es', '.od-en']) inp(c).addEventListener('input', () => { inp('.od-e0').dataset.auto = c === '.od-e0' ? '0' : inp('.od-e0').dataset.auto ?? '1'; ephemeris(); });
+  const syncView = () => { for (const e of root.querySelectorAll<HTMLElement>('.od-w3')) e.hidden = sel('.od-view').value !== '3d'; };
+  for (const c of ['.od-view', '.od-zoom']) sel(c).addEventListener('change', () => { syncView(); draw(); });
+  for (const c of ['.od-az', '.od-el3']) inp(c).addEventListener('input', draw);
+  q('.od-csv').addEventListener('click', () => { if (resRows.length) save(new Blob([csv(resRows)], { type: 'text/csv' }), 'orbit-residuals.csv', 'text/csv'); });
+  q('.od-ecsv').addEventListener('click', () => { if (ephRows.length) save(new Blob([csv(ephRows)], { type: 'text/csv' }), 'orbit-ephemeris.csv', 'text/csv'); });
+  q('.od-png').addEventListener('click', () => { q<HTMLCanvasElement>('.od-f1').toBlob((b) => b && save(b, 'orbit.png', 'image/png')); });
+  q('.od-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.od-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Orbit determination', subtitle: q('.od-big').textContent ?? '', file: 'orbit-determination', sections: report }));
+  const redraw = () => { if (figs.f1) paint(q<HTMLCanvasElement>('.od-f1'), figs.f1); if (figs.f2) paint(q<HTMLCanvasElement>('.od-f2'), figs.f2); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(redraw).observe(q('.od-out'));
+
+  syncView(); sel('.od-pre').value = '0'; loadPreset(0); inp('.od-e0').dataset.auto = '1'; run();
+</script>

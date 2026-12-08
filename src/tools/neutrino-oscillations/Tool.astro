@@ -1,0 +1,388 @@
+---
+// #T1383 Neutrino oscillations: three-flavour probabilities in vacuum, constant matter and the layered Earth.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax nuc">
+  <div class="ax-card">
+    <h2>Experiment</h2>
+    <div class="ax-grid">
+      <label>Example <select class="nu-pre"></select></label>
+      <label>What to plot <select class="nu-view">
+        <option value="E">Probability against energy</option>
+        <option value="L">Probability against distance</option>
+        <option value="LE">Probability against L/E (vacuum)</option>
+        <option value="cp">CP asymmetry against energy</option>
+        <option value="osc">Oscillogram (energy against zenith angle)</option>
+        <option value="msw">Two-flavour MSW resonance</option>
+      </select></label>
+      <label class="nu-w-from">Starts as <select class="nu-from"><option value="0">electron neutrino</option><option value="1">muon neutrino</option><option value="2">tau neutrino</option></select></label>
+      <label class="nu-w-to" hidden>Ends as <select class="nu-to"><option value="0">electron</option><option value="1">muon</option><option value="2">tau</option></select></label>
+      <label class="nu-w-med">Matter <select class="nu-med"><option value="vac">Vacuum</option><option value="const">Constant density</option><option value="earth">Earth (layers, set by zenith angle)</option></select></label>
+      <label class="nu-w-L">Distance L (km) <input class="nu-L" inputmode="decimal" value="1300" /></label>
+      <label class="nu-w-rho" hidden>Density (g/cm³) <input class="nu-rho" inputmode="decimal" value="2.848" /></label>
+      <label class="nu-w-ye" hidden>Electrons per nucleon Ye <input class="nu-ye" inputmode="decimal" value="0.5" /></label>
+      <label class="nu-w-cz" hidden>cos(zenith angle) <input class="nu-cz" inputmode="decimal" value="-0.8" /></label>
+      <label class="nu-w-E1">Energy from (GeV) <input class="nu-E1" inputmode="decimal" value="0.3" /></label>
+      <label class="nu-w-E2">Energy to (GeV) <input class="nu-E2" inputmode="decimal" value="8" /></label>
+      <label class="nu-w-Ef" hidden>Fixed energy (GeV) <input class="nu-Ef" inputmode="decimal" value="1" /></label>
+      <label class="nu-w-L2" hidden>Largest value on the axis <input class="nu-L2" inputmode="decimal" value="3000" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="nu-chk"><input type="checkbox" class="nu-anti" /> Antineutrinos</label>
+      <label class="nu-chk nu-w-both"><input type="checkbox" class="nu-both" checked /> Also draw the other kind (dashed)</label>
+      <label class="nu-chk nu-w-log"><input type="checkbox" class="nu-log" /> Log energy axis</label>
+    </div>
+    <p class="ax-help nu-medhelp"></p>
+    <div class="nu-w-shells" hidden>
+      <label>Earth layers: outer radius (km), density (g/cm³), Ye, one per line (PREM-like averages, editable)
+        <textarea class="nu-shells" rows="5" spellcheck="false"></textarea></label>
+    </div>
+  </div>
+
+  <div class="ax-card nu-pcard">
+    <h2>Mixing parameters</h2>
+    <div class="ax-row"><label>Mass ordering <select class="nu-ord"><option value="NO">Normal (m3 heaviest)</option><option value="IO">Inverted (m3 lightest)</option></select></label>
+      <button type="button" class="btn secondary small nu-fit">Reset to NuFIT values</button></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label title="Solar mixing angle">sin²θ12 <input class="nu-s12" inputmode="decimal" /></label>
+      <label title="Reactor mixing angle">sin²θ13 <input class="nu-s13" inputmode="decimal" /></label>
+      <label title="Atmospheric mixing angle">sin²θ23 <input class="nu-s23" inputmode="decimal" /></label>
+      <label title="CP-violating phase in degrees">δCP (degrees) <input class="nu-dcp" inputmode="decimal" /></label>
+      <label title="Solar mass splitting">Δm²21 (eV²) <input class="nu-dm21" inputmode="decimal" /></label>
+      <label title="Atmospheric mass splitting, typed as a positive number: Δm²31 for normal, |Δm²32| for inverted">|Δm²3ℓ| (eV²) <input class="nu-dm3" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help nu-src"></p>
+    <div class="nu-msw" hidden>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Two-flavour angle θ (degrees) <input class="nu-mt" inputmode="decimal" value="33.4" /></label>
+        <label>Δm² (eV²) <input class="nu-mdm" inputmode="decimal" value="7.5e-5" /></label>
+        <label>Energy (GeV) <input class="nu-me" inputmode="decimal" value="0.01" /></label>
+      </div>
+      <p class="ax-help">The two-flavour demo uses these three numbers instead of the full matrix. The defaults are the solar ones with a 10 MeV neutrino.</p>
+    </div>
+  </div>
+
+  <p class="ax-err nu-err" hidden></p>
+
+  <div class="ax-card nu-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big nu-big"></p>
+    <canvas class="ax-fig nu-f1"></canvas>
+    <p class="ax-help nu-fhelp"></p>
+    <div class="nu-f2w" hidden><canvas class="ax-fig nu-f2"></canvas><p class="ax-help nu-f2help"></p></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small nu-csv">Download the data (CSV)</button><button type="button" class="btn secondary small nu-svg">Plot as SVG</button><button type="button" class="btn secondary small nu-png">Plot as PNG</button><button type="button" class="btn secondary small nu-copy">Copy the numbers</button></div>
+    <h3>Numbers at one point</h3>
+    <div class="ax-grid" style="max-width:520px"><label>Energy for the read-out (GeV) <input class="nu-re" inputmode="decimal" value="2.5" /></label></div>
+    <dl class="ax-facts nu-facts"></dl>
+    <div class="nu-tabs"></div>
+    <h3>Mixing matrix</h3>
+    <div class="nu-umat"></div>
+    <h3>Checks run on this result</h3>
+    <ul class="ax-help nu-checks"></ul>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .nuc h3 { margin: 20px 0 8px; font-size: 15px; }
+  .nuc .nu-chk { display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }
+  .nuc textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; box-sizing: border-box; }
+  .nuc table.nu-t { border-collapse: collapse; font-size: 13px; margin: 6px 0 12px; }
+  .nuc table.nu-t th, .nuc table.nu-t td { border: 1px solid var(--line, #cfcfcf); padding: 3px 8px; text-align: right; }
+  .nuc .nu-tabs, .nuc .nu-umat { overflow-x: auto; }
+  .nuc .nu-fig-wrap { max-width: 100%; }
+</style>
+
+<script>
+  import * as N from '../../lib/sci/neutrino-oscillations';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, niceTicks, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.nuc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (c: string, name: string) => { const v = Number(inp(c).value.trim().replace(',', '.')); if (inp(c).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for "${name}".`); return v; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+
+  type Preset = { name: string; view: string; from: number; to?: number; med: string; L?: number; rho?: number; cz?: number; E1: number; E2: number; Ef?: number; L2?: number; anti?: boolean; both?: boolean; log?: boolean; re?: number; note: string };
+  const PRESETS: Preset[] = [
+    { name: 'T2K: muon neutrinos, 295 km', view: 'E', from: 1, med: 'const', L: 295, rho: 2.6, E1: 0.1, E2: 2, both: true, re: 0.6, note: 'Tokai to Kamioka. The electron-neutrino appearance peak sits near 0.6 GeV.' },
+    { name: 'NOvA: muon neutrinos, 810 km', view: 'E', from: 1, med: 'const', L: 810, rho: 2.84, E1: 0.5, E2: 4, both: true, re: 2, note: 'Fermilab to Ash River. Matter effects are visible.' },
+    { name: 'DUNE: muon neutrinos, 1300 km', view: 'E', from: 1, med: 'const', L: 1300, rho: 2.848, E1: 0.3, E2: 8, both: true, re: 2.5, note: 'Fermilab to Lead (South Dakota). The first and second oscillation maxima show.' },
+    { name: 'DUNE: CP asymmetry for several δCP', view: 'cp', from: 1, to: 0, med: 'const', L: 1300, rho: 2.848, E1: 0.5, E2: 6, re: 2.5, note: 'P(νμ→νe) minus P(ν̄μ→ν̄e). Real matter adds a fake asymmetry even when δCP is 0 or 180°.' },
+    { name: 'JUNO and reactors: anti-electron neutrinos, 52.5 km', view: 'E', from: 0, med: 'vac', L: 52.5, E1: 0.002, E2: 0.008, anti: true, both: false, re: 0.004, note: 'Reactor antineutrinos (about 2 to 8 MeV) in vacuum: the slow solar wave and the fast atmospheric wave.' },
+    { name: 'Atmospheric muon neutrinos: oscillogram', view: 'osc', from: 1, to: 1, med: 'earth', cz: -0.8, E1: 1, E2: 50, re: 5, note: 'Muon-neutrino survival through the Earth. Straight up is cos = -1, horizontal is 0.' },
+    { name: 'Atmospheric: vacuum oscillation against L/E', view: 'LE', from: 1, med: 'vac', L: 1000, E1: 0.3, E2: 8, Ef: 1, L2: 3000, note: 'In vacuum everything depends only on L/E. The first dip of muon-neutrino survival is near 500 km/GeV.' },
+    { name: 'Earth core resonances: electron neutrinos', view: 'E', from: 0, med: 'earth', cz: -1, E1: 1, E2: 30, log: true, both: true, re: 5, note: 'A neutrino through the centre of the Earth: parametric resonances in the mantle and core.' },
+    { name: 'Solar MSW: two-flavour resonance', view: 'msw', from: 0, med: 'vac', E1: 0.01, E2: 0.01, note: 'The mixing angle in matter reaches 45 degrees at the resonance density.' },
+  ];
+  const pre = sel('.nu-pre');
+  pre.replaceChildren(...PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+
+  const COL = ['#009E73', '#0072B2', '#D55E00'], COLD = ['#5fd3a8', '#56B4E9', '#E69F00'];
+  const FL = ['e', 'μ', 'τ'], FLN = ['electron', 'muon', 'tau'];
+  let figs: Record<string, Figure & { svg?: () => string }> = {}, csvRows: (string | number)[][] = [], report: Section[] = [], summary = '', ord: 'NO' | 'IO' = 'NO';
+  let osc: { Z: Float64Array; nx: number; ny: number; x0: number; x1: number; y0: number; y1: number; log: boolean; label: string } | null = null, token = 0;
+
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : COLD }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: OKABE_ITO }); return P.toString(); },
+    };
+  }
+  const flCol = (pal: Palette, i: number) => (pal.red ? ['#a30000', '#7a0000', '#c00000'][i] : pal.bg === '#ffffff' ? COL[i] : COLD[i]);
+
+  function params(): N.Params {
+    const s12 = num('.nu-s12', 'sin²θ12'), s13 = num('.nu-s13', 'sin²θ13'), s23 = num('.nu-s23', 'sin²θ23'), d = num('.nu-dcp', 'δCP'), d21 = num('.nu-dm21', 'Δm²21'), d3 = num('.nu-dm3', '|Δm²3ℓ|');
+    for (const [v, n] of [[s12, 'sin²θ12'], [s13, 'sin²θ13'], [s23, 'sin²θ23']] as [number, string][]) if (v < 0 || v > 1) throw new Error(`${n} must be between 0 and 1.`);
+    if (d21 < 0 || d3 < 0) throw new Error('Mass splittings are typed as positive numbers; choose the ordering with the menu.');
+    const deg = (s: number) => (Math.asin(Math.sqrt(s)) * 180) / Math.PI;
+    return { th12: deg(s12), th13: deg(s13), th23: deg(s23), delta: d, dm21: d21, dm3l: d3, ordering: sel('.nu-ord').value as 'NO' | 'IO' };
+  }
+  function setParams(o: 'NO' | 'IO') { const v = N.NUFIT[o]; inp('.nu-s12').value = String(v.s12); inp('.nu-s13').value = String(v.s13); inp('.nu-s23').value = String(v.s23); inp('.nu-dcp').value = String(v.delta); inp('.nu-dm21').value = String(v.dm21); inp('.nu-dm3').value = String(v.dm3l); }
+  function parseShells(): N.Shell[] {
+    const out: N.Shell[] = [];
+    q<HTMLTextAreaElement>('.nu-shells').value.split('\n').map((l) => l.trim()).filter(Boolean).forEach((l, i) => {
+      const p = l.split(/[\s,;]+/).map(Number); if (p.length < 3 || p.some((v) => !Number.isFinite(v))) throw new Error(`Earth layer line ${i + 1}: write three numbers, radius, density and Ye.`);
+      if (p[0] <= 0 || p[1] < 0 || p[2] <= 0 || p[2] > 1) throw new Error(`Earth layer line ${i + 1}: radius must be above 0, density 0 or more, Ye between 0 and 1.`);
+      out.push({ r: p[0], rho: p[1], ye: p[2] });
+    });
+    if (!out.length) throw new Error('Give at least one Earth layer.');
+    return out;
+  }
+
+  function syncUi() {
+    const v = sel('.nu-view').value, med = sel('.nu-med').value, msw = v === 'msw', osc_ = v === 'osc', le = v === 'LE', cp = v === 'cp', Lv = v === 'L';
+    const show = (c: string, on: boolean) => { q(c).hidden = !on; };
+    show('.nu-w-to', cp || osc_); show('.nu-w-from', !msw); show('.nu-w-med', !msw && !osc_ && !le); show('.nu-w-both', !msw && !osc_ && !cp);
+    show('.nu-w-log', !msw && !Lv && !le); show('.nu-pcard .nu-msw', msw);
+    const actualMed = osc_ ? 'earth' : le ? 'vac' : med;
+    show('.nu-w-L', !msw && !osc_ && !le && !Lv && actualMed !== 'earth'); show('.nu-w-rho', !msw && actualMed === 'const'); show('.nu-w-ye', !msw && actualMed === 'const');
+    show('.nu-w-cz', !msw && !osc_ && actualMed === 'earth'); show('.nu-w-shells', !msw && actualMed === 'earth');
+    show('.nu-w-E1', !msw && !Lv && !le); show('.nu-w-E2', !msw && !Lv && !le); show('.nu-w-Ef', Lv || le); show('.nu-w-L2', Lv || le);
+    q<HTMLElement>('.nu-w-E1 input').parentElement!.firstChild!.textContent = osc_ ? 'Lowest energy (GeV) ' : 'Energy from (GeV) ';
+    q('.nu-medhelp').textContent = { vac: 'Vacuum: only the mixing matrix and mass splittings matter.', const: 'Constant density: a slab of matter of one density along the whole path. Rock near the surface is about 2.7 to 3 g/cm³, with Ye = 0.5.', earth: 'Earth: the path is a chord below the detector; its layers (mantle, core) come from the zenith angle. Cos = -1 goes through the centre. Neutrinos from above (cos above 0) cross no Earth.' }[actualMed] ?? '';
+    q('.nu-src').textContent = `Defaults: ${N.NUFIT_DATE}. Values change with every new fit: check the official source (nu-fit.org).`;
+  }
+
+  function layersFn(med: string, L: number, rho: number, ye: number, cz: number, shells: N.Shell[]) {
+    if (med === 'vac') return () => N.vacuum(L);
+    if (med === 'const') return () => N.slab(L, rho, ye);
+    const path = N.earthPath(cz, shells); return () => path;
+  }
+
+  const err = (m: string) => { const e = q('.nu-err'); e.textContent = m; e.hidden = !m; };
+  function loadPreset(i: number) {
+    const p = PRESETS[i];
+    sel('.nu-view').value = p.view; sel('.nu-from').value = String(p.from); sel('.nu-to').value = String(p.to ?? 0); sel('.nu-med').value = p.med;
+    inp('.nu-L').value = String(p.L ?? 1000); inp('.nu-rho').value = String(p.rho ?? 2.8); inp('.nu-cz').value = String(p.cz ?? -0.8);
+    inp('.nu-E1').value = String(p.E1); inp('.nu-E2').value = String(p.E2); inp('.nu-Ef').value = String(p.Ef ?? 1); inp('.nu-L2').value = String(p.L2 ?? 3000);
+    inp('.nu-anti').checked = !!p.anti; inp('.nu-both').checked = p.both ?? false; inp('.nu-log').checked = !!p.log; inp('.nu-re').value = String(p.re ?? 2.5);
+    if (p.view === 'msw') { inp('.nu-mt').value = '33.4'; inp('.nu-mdm').value = '7.5e-5'; inp('.nu-me').value = '0.01'; }
+    syncUi();
+  }
+  const own = () => { pre.value = 'own'; };
+
+  // ---------- computation ----------
+  function run() {
+    const my = ++token; err('');
+    try {
+      const view = sel('.nu-view').value;
+      const P = view === 'msw' ? null : params();
+      const prm = P ?? N.nufitParams('NO');
+      figs = {}; osc = null; q('.nu-f2w').hidden = true;
+      const anti = inp('.nu-anti').checked, both = inp('.nu-both').checked && !['osc', 'msw', 'cp'].includes(view), from = Number(sel('.nu-from').value), to = Number(sel('.nu-to').value);
+      const med = view === 'osc' ? 'earth' : view === 'LE' ? 'vac' : sel('.nu-med').value;
+      if (view === 'msw') return doMsw();
+      const rho = med === 'const' ? num('.nu-rho', 'Density') : 0, ye = med === 'const' ? num('.nu-ye', 'Ye') : 0.5;
+      if (rho < 0) throw new Error('Density cannot be negative.'); if (!(ye > 0 && ye <= 1)) throw new Error('Ye must be above 0 and at most 1.');
+      const shells = med === 'earth' ? parseShells() : N.EARTH;
+      const cz = view === 'osc' ? -1 : med === 'earth' ? num('.nu-cz', 'cos(zenith angle)') : -1;
+      if (cz < -1 || cz > 1) throw new Error('cos(zenith angle) must be between -1 and 1.');
+      if (med === 'earth' && cz >= 0 && view !== 'osc') throw new Error('The neutrino comes from above and crosses no Earth: choose a cos(zenith angle) below 0.');
+      const Lfix = med === 'earth' ? N.chordLength(cz) : (view === 'L' || view === 'LE' ? 0 : num('.nu-L', 'Distance'));
+      if (view !== 'L' && view !== 'LE' && med !== 'earth' && !(Lfix > 0)) throw new Error('Distance must be above 0.');
+      const mkLayers = (L: number) => (med === 'vac' ? N.vacuum(L) : med === 'const' ? N.slab(L, rho, ye) : N.earthPath(cz, shells));
+      const pts = 900;
+      let series: Series[] = [], xLabel = '', title = '', rows: (string | number)[][] = [], xs: number[] = [], xlog = false;
+      const kinds: boolean[] = both ? [anti, !anti] : [anti];
+      const nm = (a: number, b: number, an: boolean) => `P(ν${an ? '̄' : ''}${FL[a]} → ν${an ? '̄' : ''}${FL[b]})`;
+      if (view === 'E' || view === 'cp') {
+        const E1 = num('.nu-E1', 'Energy from'), E2 = num('.nu-E2', 'Energy to');
+        if (!(E1 > 0) || !(E2 > E1)) throw new Error('Energies must be above 0, with "to" larger than "from".');
+        xlog = inp('.nu-log').checked; xs = xlog ? N.logSpace(E1, E2, pts) : N.linSpace(E1, E2, pts); xLabel = 'Neutrino energy E (GeV)';
+        if (view === 'E') {
+          const data = kinds.map((an) => xs.map((E) => N.probMatrix(prm, E, mkLayers(Lfix), an)[from]));
+          kinds.forEach((an, k) => { for (let b = 0; b < 3; b++) series.push({ name: nm(from, b, an), x: xs, y: data[k].map((r) => r[b]), mode: 'line', width: 1.8, dash: k === 1 ? [5, 4] : undefined }); });
+          rows = [['E_GeV', ...series.map((s) => s.name)], ...xs.map((E, i) => [E, ...series.map((s) => s.y[i])])];
+          title = `Starts as a ${FLN[from]} ${anti ? 'antineutrino' : 'neutrino'}`;
+        } else {
+          const deltas = [prm.delta, 0, 90, 180, 270].filter((d, i, a) => a.findIndex((e) => Math.abs((((e - d) % 360) + 360) % 360) < 1e-9) === i);
+          deltas.forEach((d, k) => { const pp = { ...prm, delta: d }; const y = xs.map((E) => N.probMatrix(pp, E, mkLayers(Lfix), false)[from][to] - N.probMatrix(pp, E, mkLayers(Lfix), true)[from][to]); series.push({ name: k === 0 ? `your δCP = ${fmt(d, 4)}°` : `δCP = ${d}°`, x: xs, y, mode: 'line', width: k === 0 ? 2.4 : 1.4, dash: k === 0 ? undefined : [5, 3] }); });
+          rows = [['E_GeV', ...series.map((s) => s.name)], ...xs.map((E, i) => [E, ...series.map((s) => s.y[i])])];
+          title = `Asymmetry P(ν${FL[from]}→ν${FL[to]}) - P(ν̄${FL[from]}→ν̄${FL[to]})`;
+        }
+      } else {
+        const Ef = num('.nu-Ef', 'Fixed energy'), L2 = num('.nu-L2', 'Largest value'); if (!(Ef > 0) || !(L2 > 0)) throw new Error('Energy and the largest axis value must be above 0.');
+        if (view === 'L') { xs = N.linSpace(0, L2, pts); xLabel = `Distance L (km), E = ${fmt(Ef, 4)} GeV`; } else { xs = N.linSpace(0, L2, pts); xLabel = 'L / E (km per GeV)'; }
+        const E = view === 'LE' ? 1 : Ef;
+        const data = kinds.map((an) => xs.map((x) => N.probMatrix(prm, E, mkLayers(Math.max(x, 1e-9)), an)[from]));
+        kinds.forEach((an, k) => { for (let b = 0; b < 3; b++) series.push({ name: nm(from, b, an), x: xs, y: data[k].map((r) => r[b]), mode: 'line', width: 1.8, dash: k === 1 ? [5, 4] : undefined }); });
+        rows = [[view === 'L' ? 'L_km' : 'L_over_E_km_per_GeV', ...series.map((s) => s.name)], ...xs.map((x, i) => [x, ...series.map((s) => s.y[i])])];
+        title = `Starts as a ${FLN[from]} ${anti ? 'antineutrino' : 'neutrino'}`;
+      }
+      if (view === 'osc') return doOsc(prm, shells, from, to, anti, my);
+      // colours per target flavour
+      const cols = (pal: Palette) => series.map((s, i) => flCol(pal, view === 'cp' ? i % 3 : i % 3));
+      const isCp = view === 'cp';
+      const figure = mkFig((pal) => ({ title, xLabel, yLabel: isCp ? 'Probability difference' : 'Probability', xLog: xlog, yMin: isCp ? undefined : 0, yMax: isCp ? undefined : 1, series: series.map((s, i) => ({ ...s, color: isCp ? undefined : cols(pal)[i] })), legend: 'below', grid: true }), 720, 420, 'Oscillation probabilities');
+      figs.f1 = figure; paint(q<HTMLCanvasElement>('.nu-f1'), figure);
+      csvRows = rows;
+      q('.nu-fhelp').textContent = view === 'cp' ? 'Solid thick line: your δCP. Dashed lines: the same setup with δCP = 0, 90, 180 and 270 degrees. A line that is not zero at δCP = 0 or 180 is a matter effect, not CP violation.' : 'Each curve is the chance that the neutrino is found as that flavour after the distance. The three curves of one kind always add up to 1.';
+      const lay = mkLayers(view === 'L' || view === 'LE' ? 1000 : Lfix);
+      finish(prm, mkLayers, view, from, to, anti, med, rho, ye, Lfix, cz, shells);
+      void lay;
+    } catch (e) { err((e as Error).message); q('.nu-out').hidden = true; }
+  }
+
+  // ---------- oscillogram ----------
+  function doOsc(prm: N.Params, shells: N.Shell[], from: number, to: number, anti: boolean, my: number) {
+    const E1 = num('.nu-E1', 'Lowest energy'), E2 = num('.nu-E2', 'Energy to');
+    if (!(E1 > 0) || !(E2 > E1)) throw new Error('Energies must be above 0, with "to" larger than "from".');
+    const nx = 100, ny = 90, Z = new Float64Array(nx * ny), czs = N.linSpace(-1, -0.0001, nx), Es = N.logSpace(E1, E2, ny);
+    const paths = czs.map((c) => N.earthPath(c, shells));
+    let row = 0; q('.nu-out').hidden = false;
+    const step = () => {
+      if (my !== token) return;
+      const t0 = performance.now();
+      while (row < ny && performance.now() - t0 < 12) { for (let i = 0; i < nx; i++) Z[row * nx + i] = N.probMatrix(prm, Es[row], paths[i], anti)[from][to]; row++; }
+      osc = { Z, nx, ny, x0: -1, x1: 0, y0: E1, y1: E2, log: true, label: `P(ν${anti ? '̄' : ''}${FL[from]} → ν${anti ? '̄' : ''}${FL[to]})` };
+      figs.f1 = oscFigure(osc, row); paint(q<HTMLCanvasElement>('.nu-f1'), figs.f1);
+      if (row < ny) { requestAnimationFrame(step); q('.nu-big').textContent = `Computing… ${Math.round((100 * row) / ny)} %`; return; }
+      const rows: (string | number)[][] = [['cos_zenith', 'E_GeV', 'probability']]; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) rows.push([czs[i], Es[j], Z[j * nx + i]]); csvRows = rows;
+      q('.nu-fhelp').textContent = 'Colour shows the probability (dark is high). Left edge: neutrinos going straight up through the core. Right edge: arriving horizontally. Bands are the oscillation maxima; kinks near cos = -0.84 are the core edge.';
+      finish(prm, (L) => N.earthPath(-0.8, shells), 'osc', from, to, anti, 'earth', 0, 0.5, 0, -0.8, shells);
+    };
+    step();
+  }
+  function oscFigure(o: NonNullable<typeof osc>, rowsDone: number): Figure {
+    return {
+      w: 720, h: 460, alt: 'Oscillogram: probability against energy and zenith angle',
+      draw: (ctx, W, H, pal) => {
+        const P = canvasPainter(ctx), x0 = 62, y0 = 28, bw = 18, size = { w: W - x0 - 70, h: H - y0 - 62 };
+        const bg = pal.bg === '#ffffff' ? [255, 255, 255] : pal.red ? [0, 0, 0] : [10, 10, 10], hi = pal.red ? [200, 0, 0] : pal.bg === '#ffffff' ? [0, 60, 130] : [86, 180, 233];
+        const col = (v: number) => { const a = Math.max(0, Math.min(1, v)); return `rgb(${Math.round(bg[0] + (hi[0] - bg[0]) * a)},${Math.round(bg[1] + (hi[1] - bg[1]) * a)},${Math.round(bg[2] + (hi[2] - bg[2]) * a)})`; };
+        const cw = size.w / o.nx, ch = size.h / o.ny;
+        for (let j = 0; j < rowsDone; j++) for (let i = 0; i < o.nx; i++) { ctx.fillStyle = col(o.Z[j * o.nx + i]); ctx.fillRect(x0 + i * cw, y0 + size.h - (j + 1) * ch, cw + 0.6, ch + 0.6); }
+        P.line([[x0, y0], [x0 + size.w, y0], [x0 + size.w, y0 + size.h], [x0, y0 + size.h], [x0, y0]], pal.ink, 1);
+        for (const v of [-1, -0.8, -0.6, -0.4, -0.2, 0]) { const px = x0 + ((v + 1) / 1) * size.w; P.line([[px, y0 + size.h], [px, y0 + size.h + 4]], pal.ink, 1); P.text(px, y0 + size.h + 6, String(v), 11, pal.ink, 'middle', 'top'); }
+        const l1 = Math.log10(o.y0), l2 = Math.log10(o.y1);
+        for (let d = Math.ceil(l1); d <= Math.floor(l2); d++) for (const m of [1, 2, 5]) { const v = m * 10 ** d; if (v < o.y0 || v > o.y1) continue; const py = y0 + size.h - ((Math.log10(v) - l1) / (l2 - l1)) * size.h; P.line([[x0 - 4, py], [x0, py]], pal.ink, 1); P.text(x0 - 7, py, String(v), 11, pal.ink, 'end', 'middle'); }
+        P.text(x0 + size.w / 2, y0 + size.h + 26, 'cos(zenith angle)   (-1 = through the centre of the Earth)', 12, pal.ink, 'middle', 'top');
+        P.text(14, y0 + size.h / 2, 'E (GeV)', 12, pal.ink, 'middle', 'middle', -90);
+        P.text(x0, 12, o.label, 13, pal.ink, 'start', 'middle', 0, true);
+        const bx = x0 + size.w + 14; for (let k = 0; k < 60; k++) { ctx.fillStyle = col(1 - k / 59); ctx.fillRect(bx, y0 + (k * size.h) / 60, bw, size.h / 60 + 0.6); }
+        P.text(bx + bw + 4, y0, '1', 11, pal.ink, 'start', 'middle'); P.text(bx + bw + 4, y0 + size.h, '0', 11, pal.ink, 'start', 'middle');
+      },
+    };
+  }
+
+  // ---------- MSW ----------
+  function doMsw() {
+    const th = num('.nu-mt', 'θ'), dm = num('.nu-mdm', 'Δm²'), E = num('.nu-me', 'Energy');
+    if (!(th > 0 && th < 90)) throw new Error('θ must be between 0 and 90 degrees.'); if (!(dm > 0)) throw new Error('Δm² must be above 0.'); if (!(E > 0)) throw new Error('Energy must be above 0.');
+    const ye = 0.5, rho = N.logSpace(0.1, 1e4, 600), res = N.resonanceDensity(th, dm, E, ye);
+    const tm = rho.map((r) => N.thetaMatter(th, dm, N.matterA(r, ye, E)));
+    const lamPlus = rho.map((r) => { const A = N.matterA(r, ye, E), d = N.dm2Matter(th, dm, A); return (A + dm) / 2 + d / 2; });
+    const lamMinus = rho.map((r) => { const A = N.matterA(r, ye, E), d = N.dm2Matter(th, dm, A); return (A + dm) / 2 - d / 2; });
+    const hasRes = res > 0 && Number.isFinite(res);
+    const marks = hasRes ? [{ kind: 'vline' as const, at: res, color: '#D55E00', dash: [4, 3], label: `ρ_res = ${fmt(res, 3)}` }] : [];
+    const f1 = mkFig((pal) => ({ title: `Mixing angle in matter, E = ${fmt(E, 3)} GeV`, xLabel: 'Density ρ (g/cm³), Ye = 0.5', yLabel: 'θ in matter (degrees)', xLog: true, yMin: 0, yMax: 90, series: [{ name: 'θ in matter', x: rho, y: tm, mode: 'line', width: 2 }], marks, legend: 'none', grid: true }), 720, 380, 'Mixing angle in matter against density');
+    const f2 = mkFig((pal) => ({ title: 'Matter eigenvalues (level crossing avoided)', xLabel: 'Density ρ (g/cm³), Ye = 0.5', yLabel: 'Eigenvalue of 2E·H (eV²)', xLog: true, yLog: true, series: [{ name: 'upper level', x: rho, y: lamPlus, mode: 'line', width: 2 }, { name: 'lower level', x: rho, y: lamMinus.map((v) => Math.max(v, 1e-30)), mode: 'line', width: 2 }, { name: 'A (matter term)', x: rho, y: rho.map((r) => N.matterA(r, ye, E)), mode: 'line', dash: [4, 3], width: 1.2 }, { name: 'Δm² (vacuum)', x: rho, y: rho.map(() => dm), mode: 'line', dash: [2, 3], width: 1.2 }], marks, legend: 'below', grid: true }), 720, 380, 'Matter eigenvalues against density');
+    figs.f1 = f1; figs.f2 = f2; paint(q<HTMLCanvasElement>('.nu-f1'), f1); q('.nu-f2w').hidden = false; paint(q<HTMLCanvasElement>('.nu-f2'), f2);
+    q('.nu-fhelp').textContent = 'Top: the mixing angle starts at the vacuum value, passes through 45 degrees at the resonance (maximal mixing) and goes towards 90 degrees at high density, where the electron neutrino is almost purely the heavier state in matter.';
+    q('.nu-f2help').textContent = 'The two levels come close but never cross; their gap at the resonance is Δm² sin 2θ, the smallest it gets.';
+    csvRows = [['rho_g_cm3', 'theta_matter_deg', 'level_upper_eV2', 'level_lower_eV2'], ...rho.map((r, i) => [r, tm[i], lamPlus[i], lamMinus[i]])];
+    const A0 = N.matterA(150, 0.5, E);
+    const facts: [string, string, string?][] = [
+      ['Resonance density', hasRes ? `${fmt(res, 4)} g/cm³` : 'none', 'ρ_res = Δm² cos2θ / (2√2 G_F N_A Ye E) (θ above 45° has no resonance for neutrinos)'],
+      ['Mixing angle at resonance', hasRes ? `${fmt(N.thetaMatter(th, dm, N.matterA(res, ye, E)), 5)}°` : '–', 'exactly 45 degrees'],
+      ['Smallest level gap', `${fmt(dm * Math.sin(2 * th * Math.PI / 180), 4)} eV²`, 'Δm² sin2θ at the resonance'],
+      ['Adiabatic survival from the Sun core (ρ = 150 g/cm³)', fmt(N.adiabaticSurvival(th, dm, A0), 4), 'P = ½(1 + cos2θm cos2θ), neutrino leaves slowly enough to follow its level'],
+      ['Slab at resonance: oscillation depth', fmt(Math.sin(2 * (hasRes ? 45 : th) * Math.PI / 180) ** 2, 4), 'sin²2θm reaches 1: complete conversion in a thick enough slab'],
+    ];
+    setFacts(q('.nu-facts'), facts); q('.nu-tabs').replaceChildren(); q('.nu-umat').replaceChildren(); q('.nu-checks').replaceChildren();
+    q('.nu-big').textContent = hasRes ? `Resonance at ρ = ${fmt(res, 4)} g/cm³ for E = ${fmt(E, 3)} GeV; the mixing angle is 45° there.` : 'No resonance for these inputs (θ is 45° or more).';
+    summary = q('.nu-big').textContent!; q('.nu-out').hidden = false;
+    report = [{ title: 'Two-flavour MSW', facts: facts.map(([a, b]) => [a, b] as [string, string]), figure: f1 }, { title: 'Levels', figure: f2 }];
+  }
+
+  // ---------- facts, tables, checks ----------
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = ' ' + s; dd.append(e); } return d; }));
+  function tableOf(title: string, M: number[][]) {
+    const t = document.createElement('table'); t.className = 'nu-t';
+    t.innerHTML = `<caption style="text-align:left;font-weight:600;padding-bottom:3px"></caption><tr><th>from \\ to</th><th>e</th><th>μ</th><th>τ</th></tr>`;
+    t.querySelector('caption')!.textContent = title;
+    M.forEach((r, i) => { const tr = document.createElement('tr'); tr.innerHTML = `<th>${FL[i]}</th>` + r.map((v) => `<td>${fmt(v, 4)}</td>`).join(''); t.append(tr); });
+    return t;
+  }
+  function finish(prm: N.Params, mk: (L: number) => N.Layer[], view: string, from: number, to: number, anti: boolean, med: string, rho: number, ye: number, Lfix: number, cz: number, shells: N.Shell[]) {
+    const Er = (() => { const v = Number(inp('.nu-re').value.replace(',', '.')); return Number.isFinite(v) && v > 0 ? v : 1; })();
+    const Lr = view === 'L' || view === 'LE' ? Number(inp('.nu-L2').value) / 2 : Lfix;
+    const layers = view === 'osc' ? N.earthPath(cz, shells) : mk(Lr);
+    const Pn = N.probMatrix(prm, Er, layers, false), Pa = N.probMatrix(prm, Er, layers, true);
+    const J = N.jarlskog(prm), s2 = (th: number) => Math.sin(2 * th * Math.PI / 180) ** 2;
+    const Ltot = layers.reduce((s, l) => s + l.L, 0);
+    const facts: [string, string, string?][] = [
+      ['Path used for the read-out', `${fmt(Ltot, 5)} km at ${fmt(Er, 4)} GeV`, med === 'vac' ? 'vacuum' : med === 'const' ? `constant density ${fmt(rho, 4)} g/cm³` : `Earth, cos(zenith) = ${fmt(cz, 3)}`],
+      [`P(ν${FL[from]} → ν${FL[to]})`, fmt(Pn[from][to], 5), 'neutrino'],
+      [`P(ν̄${FL[from]} → ν̄${FL[to]})`, fmt(Pa[from][to], 5), 'antineutrino'],
+      ['CP asymmetry of that channel', fmt(Pn[from][to] - Pa[from][to], 4), 'neutrino minus antineutrino'],
+      ['Jarlskog invariant J', fmt(J, 4), 'the size of CP violation in oscillations; zero if δCP is 0 or 180°'],
+      ['sin²2θ12, sin²2θ13, sin²2θ23', `${fmt(s2(prm.th12), 4)}, ${fmt(s2(prm.th13), 4)}, ${fmt(s2(prm.th23), 4)}`],
+      ['Δm²31 and Δm²32', `${sig(N.dm31Of(prm), 4)} and ${sig(N.dm31Of(prm) - prm.dm21, 4)} eV²`],
+      ['Oscillation length, atmospheric', `${fmt(4 * Math.PI * Er / (Math.abs(N.dm31Of(prm)) * 5.0677), 4)} km`, 'L = 4πE / Δm² at the read-out energy'],
+      ['First atmospheric maximum', `L/E = ${fmt(Math.PI / (N.K_PHASE * Math.abs(N.dm31Of(prm))), 4)} km/GeV`, 'from 1.267 Δm² L/E = π/2'],
+      ['Resonance density in the 13 sector', `${fmt(N.resonanceDensity(prm.th13, Math.abs(N.dm31Of(prm)), Er), 4)} g/cm³`, 'at this energy (neutrinos for normal ordering, antineutrinos for inverted)'],
+    ];
+    setFacts(q('.nu-facts'), facts);
+    q('.nu-tabs').replaceChildren(tableOf('Neutrinos: P(row → column) at the read-out', Pn), tableOf('Antineutrinos: P(row → column)', Pa));
+    const U = N.pmns(prm.th12, prm.th13, prm.th23, prm.delta); const Um = [0, 1, 2].map((i) => [0, 1, 2].map((j) => U.re[i * 3 + j] ** 2 + U.im[i * 3 + j] ** 2));
+    const t = tableOf('|U|² (rows e, μ, τ; columns are the mass states 1, 2, 3)', Um); t.querySelectorAll('tr')[0].innerHTML = '<th></th><th>ν1</th><th>ν2</th><th>ν3</th>'; q('.nu-umat').replaceChildren(t);
+    // checks
+    const rowOk = Math.max(...Pn.map((r) => Math.abs(r[0] + r[1] + r[2] - 1))), colOk = Math.max(...[0, 1, 2].map((j) => Math.abs(Pn[0][j] + Pn[1][j] + Pn[2][j] - 1)));
+    const cpt = (() => { const lv = layers.map((l) => ({ ...l, rho: -l.rho })); const a = N.probMatrix(prm, Er, layers, false), b = N.probMatrix(prm, Er, lv, true); let w = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) w = Math.max(w, Math.abs(a[i][j] - b[j][i])); return w; })();
+    const li = [`Unitarity: every row and column of the probability table sums to 1 (worst error ${rowOk.toExponential(1)} and ${colOk.toExponential(1)}).`, `CPT: P(a→b) equals P(anti b → anti a) when the antineutrino sees the opposite matter potential (worst error ${cpt.toExponential(1)}).`];
+    if (med === 'vac') { const twoF = N.twoFlavourVacuum(prm.th13, Math.abs(N.dm31Of(prm)), Lr, Er); li.push(`Vacuum: P(νe→νe) at ${fmt(Er, 3)} GeV is ${fmt(Pn[0][0], 5)}; the two-flavour atmospheric formula alone would give ${fmt(1 - twoF, 5)} (the difference is the solar and 12 terms).`); }
+    q('.nu-checks').replaceChildren(...li.map((s) => { const e = document.createElement('li'); e.textContent = s; return e; }));
+    q('.nu-big').textContent = view === 'osc' ? `${osc?.label ?? ''}: at ${fmt(Er, 4)} GeV and cos = ${fmt(cz, 3)} the probability is ${fmt(Pn[from][to], 4)}.` : `At ${fmt(Er, 4)} GeV: P(ν${FL[from]}→ν${FL[to]}) = ${fmt(Pn[from][to], 4)} for neutrinos, ${fmt(Pa[from][to], 4)} for antineutrinos.`;
+    summary = [q('.nu-big').textContent, ...facts.map(([k, v]) => `${k}: ${v}`)].join('\n');
+    report = [{ title: 'Setup', facts: [['Ordering', prm.ordering === 'NO' ? 'normal' : 'inverted'], ['θ12, θ13, θ23', `${fmt(prm.th12, 4)}°, ${fmt(prm.th13, 4)}°, ${fmt(prm.th23, 4)}°`], ['δCP', `${fmt(prm.delta, 4)}°`], ['Δm²21, |Δm²3ℓ|', `${sig(prm.dm21, 4)}, ${sig(prm.dm3l, 4)} eV²`]], text: [N.NUFIT_DATE] }, { title: 'Plot', figure: figs.f1 }, { title: 'Numbers at the read-out energy', facts: facts.map(([a, b]) => [a, b] as [string, string]) }];
+    q('.nu-out').hidden = false;
+  }
+
+  // ---------- wiring ----------
+  let timer = 0; const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 250); };
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); schedule(); } });
+  sel('.nu-view').addEventListener('change', () => { own(); syncUi(); schedule(); });
+  sel('.nu-ord').addEventListener('change', () => { own(); setParams(sel('.nu-ord').value as 'NO' | 'IO'); schedule(); });
+  for (const c of ['.nu-from', '.nu-to', '.nu-med']) sel(c).addEventListener('change', () => { own(); syncUi(); schedule(); });
+  for (const c of ['.nu-anti', '.nu-both', '.nu-log']) inp(c).addEventListener('change', () => { own(); schedule(); });
+  for (const c of ['.nu-L', '.nu-rho', '.nu-ye', '.nu-cz', '.nu-E1', '.nu-E2', '.nu-Ef', '.nu-L2', '.nu-s12', '.nu-s13', '.nu-s23', '.nu-dcp', '.nu-dm21', '.nu-dm3', '.nu-mt', '.nu-mdm', '.nu-me']) inp(c).addEventListener('input', () => { own(); schedule(); });
+  inp('.nu-re').addEventListener('input', schedule); q('.nu-shells').addEventListener('input', () => { own(); schedule(); });
+  q('.nu-fit').addEventListener('click', () => { setParams(sel('.nu-ord').value as 'NO' | 'IO'); schedule(); });
+  q('.nu-shells').textContent = N.EARTH.map((s) => `${s.r}, ${s.rho}, ${s.ye}`).join('\n');
+  q('.nu-csv').addEventListener('click', () => { if (csvRows.length) save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'neutrino-oscillations.csv', 'text/csv'); });
+  q('.nu-svg').addEventListener('click', () => { const f = figs.f1; if (f?.svg) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'neutrino-oscillations.svg', 'image/svg+xml'); else { const c = q<HTMLCanvasElement>('.nu-f1'); err(''); c.toBlob((b) => b && save(b, 'neutrino-oscillations.png', 'image/png')); } });
+  q('.nu-png').addEventListener('click', () => { q<HTMLCanvasElement>('.nu-f1').toBlob((b) => b && save(b, 'neutrino-oscillations.png', 'image/png')); });
+  q('.nu-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.nu-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Neutrino oscillations', subtitle: q('.nu-big').textContent ?? '', file: 'neutrino-oscillations', sections: report }));
+  const redraw = () => { for (const [k, c] of [['f1', '.nu-f1'], ['f2', '.nu-f2']] as const) if (figs[k]) paint(q<HTMLCanvasElement>(c), figs[k]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(redraw).observe(q('.nu-out'));
+
+  setParams('NO'); loadPreset(2); syncUi(); run();
+</script>
