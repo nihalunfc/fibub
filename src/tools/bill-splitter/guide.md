@@ -12,7 +12,7 @@ order: 1748
 icon: wallet
 works: offline
 updated: 2026-11-16
-related: [trip-splitter, budget-calculator, tip-calculator, bill-calendar, percentage-calculator, tip-pool-calculator]
+related: [trip-splitter, budget-calculator, tip-calculator, bill-calendar, percentage-calculator, tip-pool-calculator, rent-split-calculator]
 sources:
   - "Standard proportional arithmetic. Shares are rounded to the cent and the odd cents go to the largest remainders, so they always add up to the bill."
 flow:
