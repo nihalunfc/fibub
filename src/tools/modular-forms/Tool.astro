@@ -1,0 +1,266 @@
+---
+// #T1397 Modular forms: the upper half plane coloured by j, E4, E6, Delta and eta, with the modular group's tiling.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax mf">
+  <div class="ax-card">
+    <label class="mf-w">Example <select class="mf-ex" aria-label="Example"></select></label>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="mf-w">Function <select class="mf-fn" aria-label="Function">
+        <option value="j">j(τ), Klein’s invariant</option><option value="E4">E₄(τ), Eisenstein, weight 4</option><option value="E6">E₆(τ), Eisenstein, weight 6</option>
+        <option value="delta">Δ(τ), the discriminant, weight 12</option><option value="eta">η(τ), Dedekind eta, weight 1/2</option></select></label>
+      <label class="mf-w">Picture <select class="mf-view" aria-label="Picture"><option value="half">Upper half plane</option><option value="disk">Unit disk (Cayley map)</option></select></label>
+    </div>
+    <div class="ax-row mf-chk">
+      <label><input type="checkbox" class="mf-red" checked /> Move τ into the fundamental domain first</label>
+      <label><input type="checkbox" class="mf-tile" checked /> Show the tiling</label>
+    </div>
+    <label class="mf-g mf-terms" hidden>Terms of the q-series <input type="range" class="mf-nt" min="1" max="120" step="1" value="12" /><output class="mf-nto"></output></label>
+    <div class="ax-row mf-btns">
+      <button type="button" class="btn secondary" data-z="in">Zoom in</button><button type="button" class="btn secondary" data-z="out">Zoom out</button><button type="button" class="btn secondary" data-z="reset">Reset view</button>
+    </div>
+    <p class="ax-help mf-note" aria-live="polite"></p>
+  </div>
+  <div class="ax-card">
+    <h2 class="mf-h">Move the tile with SL₂(ℤ)</h2>
+    <div class="ax-row">
+      <label class="mf-sm">a <input class="mf-ma" inputmode="numeric" value="1" /></label><label class="mf-sm">b <input class="mf-mb" inputmode="numeric" value="0" /></label>
+      <label class="mf-sm">c <input class="mf-mc" inputmode="numeric" value="0" /></label><label class="mf-sm">d <input class="mf-md" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="ax-row mf-btns"><button type="button" class="btn secondary" data-op="S">Apply S: τ → −1/τ</button><button type="button" class="btn secondary" data-op="T">Apply T: τ → τ + 1</button><button type="button" class="btn secondary" data-op="Ti">T⁻¹</button><button type="button" class="btn secondary" data-op="I">Back to identity</button></div>
+    <p class="ax-err mf-err" hidden></p>
+    <p class="ax-help">The pale tile with the red edge is the image of the fundamental domain under this matrix (it must have a·d − b·c = 1). Tap the picture to choose a point τ.</p>
+  </div>
+  <div class="ax-card">
+    <canvas class="mf-cv" role="img" aria-label="Modular form picture"></canvas>
+    <p class="ax-help mf-read" aria-live="polite">Tap the picture to read τ and the value. Drag to move the view.</p>
+    <div class="dl"><span class="dl-l">Download</span>
+      <button type="button" class="btn secondary mf-png">PNG</button><button type="button" class="btn secondary mf-csv">Coefficients (CSV)</button><button type="button" class="btn secondary mf-copy">Copy result</button></div>
+  </div>
+  <div class="ax-card"><h2>Result</h2><div class="mf-out" aria-live="polite"></div></div>
+</div>
+
+<style is:inline>
+  .mf-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; flex: 1 1 200px; }
+  .mf-w select { max-width: 100%; }
+  .mf-chk { margin-top: 10px; font-size: 15px; }
+  .mf-chk label { display: flex; gap: 6px; align-items: center; }
+  .mf-g { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 15px; margin-top: 8px; }
+  .mf-g[hidden] { display: none; }
+  .mf-g input { flex: 1 1 9em; min-width: 0; accent-color: var(--accent); }
+  .mf-g output { flex: 0 0 3em; }
+  .mf-btns { margin-top: 10px; }
+  .mf-btns .btn { min-height: 40px; }
+  .mf-h { font-size: 1.05rem; margin: 0 0 8px; }
+  .mf-sm { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+  .mf-sm input { width: 4.5em; }
+  .mf-cv { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  .mf-read { min-height: 2.8em; overflow-wrap: anywhere; }
+  .mf-out p { overflow-wrap: anywhere; margin: 6px 0; }
+  .mf-out code { overflow-wrap: anywhere; white-space: normal; }
+  .mf-bad { font-weight: 600; color: var(--bad, #b3261e); }
+</style>
+
+<script>
+  import * as M from '../../lib/sci/modular-forms';
+  import { phaseColour } from '../../lib/sci/complex-plotter';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import type { Kind, Cx, Mat } from '../../lib/sci/modular-forms';
+
+  type View = { cx: number; yb: number; w: number }; // centre x, bottom y, width (half-plane)
+  type Ex = { id: string; label: string; fn?: Kind; view?: 'half' | 'disk'; v?: View; red?: boolean; nt?: number; tile?: boolean; m?: Mat; note: string; broken?: boolean };
+  const HOME: View = { cx: 0, yb: -0.1, w: 3.2 };
+  const EX: Ex[] = [
+    { id: 'j', label: 'Klein’s j on the upper half plane', fn: 'j', view: 'half', v: HOME, red: true, tile: true, note: 'j takes every complex value exactly once on the fundamental domain (the tile around i·1.2, between the lines x = ±1/2 and above the unit circle). Each other tile is a copy of it, because j(τ) = j(τ + 1) = j(−1/τ).' },
+    { id: 'j-disk', label: 'j in the unit disk', fn: 'j', view: 'disk', red: true, tile: true, note: 'The Cayley map w = (τ − i)/(τ + i) turns the half plane into a disk. Tiles shrink toward the edge, which is the real axis. The point τ = i is the centre.' },
+    { id: 'j-special', label: 'j(i) = 1728 and j(ρ) = 0', fn: 'j', view: 'half', v: { cx: 0, yb: 0.5, w: 2.2 }, red: true, tile: true, note: 'Tap the point τ = i (centre bottom of the tile): j = 1728. Tap the lower corner τ = ρ = −1/2 + i√3/2: j = 0 (the colours meet there three times). These are the points where the tile’s symmetry is bigger than usual.' },
+    { id: 'e4', label: 'E₄: zero at ρ', fn: 'E4', view: 'half', v: HOME, red: true, tile: true, note: 'E₄ = 1 + 240 Σ σ₃(n)qⁿ with q = e^(2πiτ). It has weight 4: E₄(−1/τ) = τ⁴E₄(τ). Its only zero in the tile is at ρ.' },
+    { id: 'e6', label: 'E₆: zero at i', fn: 'E6', view: 'half', v: HOME, red: true, tile: true, note: 'E₆ = 1 − 504 Σ σ₅(n)qⁿ, weight 6. Its only zero in the tile is at τ = i.' },
+    { id: 'delta', label: 'Δ never vanishes', fn: 'delta', view: 'half', v: HOME, red: true, tile: true, note: 'Δ = q ∏(1 − qⁿ)²⁴ = Σ τ(n)qⁿ with Ramanujan’s τ(n) = 1, −24, 252, −1472, 4830 … It has weight 12 and no zeros in the half plane: the colours never meet at a black point.' },
+    { id: 'eta', label: 'Dedekind eta', fn: 'eta', view: 'half', v: HOME, red: true, tile: true, note: 'η = q^(1/24) ∏(1 − qⁿ), with η²⁴ = Δ. Its size is the only thing that is neatly invariant: |η|⁴ Im τ is the same on every tile’s image.' },
+    { id: 'e4-disk', label: 'E₄ in the disk', fn: 'E4', view: 'disk', red: true, tile: true, note: 'E₄ is large near the cusp at i∞, which is the point of the disk’s edge at w = 1.' },
+    { id: 'zoom', label: 'Zoom in near the real axis (tiling goes on forever)', fn: 'j', view: 'half', v: { cx: 0.25, yb: 0, w: 0.35 }, red: true, tile: true, note: 'Zooming toward the real axis shows ever smaller copies of the tile: the group has infinitely many. Every rational point on the axis is a cusp where j blows up.' },
+    { id: 'naive', label: 'Broken: the plain q-series stops working near the axis', fn: 'delta', view: 'half', v: { cx: 0, yb: 0, w: 1.6 }, red: false, nt: 12, tile: false, broken: true, note: 'With the box unticked the picture adds only the first terms of Σ τ(n)qⁿ. It is fine high up (|q| small) but near the real axis |q| → 1 and the series cannot converge: the picture turns to noise. The real axis is a natural boundary, a wall beyond which Δ cannot be continued.' },
+    { id: 'naive-many', label: 'Broken: even 120 terms do not reach the axis', fn: 'E4', view: 'half', v: { cx: 0, yb: 0, w: 1.6 }, red: false, nt: 120, tile: false, broken: true, note: 'More terms help only a little further down: at height y the terms stop shrinking until n is about 1/y, so you would need 10 terms at y = 0.3 but 1000 at y = 0.003. The modular group solves it by moving τ up first, and that is why the reduction box is ticked by default.' },
+    { id: 'tile-s', label: 'The tile after S: τ → −1/τ', fn: 'j', view: 'half', v: HOME, red: true, tile: true, m: [0, -1, 1, 0], note: 'Applying S flips the tile inside the unit circle. The function j has the same values on it, so the colours repeat.' },
+  ];
+  const root = document.querySelector('.mf') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.mf-cv'), exSel = q<HTMLSelectElement>('.mf-ex');
+  EX.forEach((e) => exSel.append(new Option(e.label, e.id)));
+  const fmt = (v: number, d = 6) => (Number.isFinite(v) ? String(+v.toPrecision(d)) : 'not defined');
+  const fc = (z: Cx, d = 6) => (Number.isFinite(z[0]) && Number.isFinite(z[1]) ? `${fmt(Math.abs(z[0]) < 1e-12 * Math.abs(z[1]) ? 0 : z[0], d)} ${z[1] < 0 ? '−' : '+'} ${fmt(Math.abs(Math.abs(z[1]) < 1e-12 * Math.abs(z[0]) ? 0 : z[1]), d)}i` : 'not defined');
+  let kind: Kind = 'j', view: 'half' | 'disk' = 'half', v: View = { ...HOME }, gam: Mat = [1, 0, 0, 1], pick: Cx | null = null, cur = EX[0], text = '', W = 320;
+  const R = 300, off = document.createElement('canvas'); off.width = off.height = R; let token = 0;
+  const NAMES: Record<Kind, string> = { j: 'j', E4: 'E₄', E6: 'E₆', delta: 'Δ', eta: 'η' };
+  const WT: Record<Kind, string> = { j: '0', E4: '4', E6: '6', delta: '12', eta: '1/2' };
+  const err = (m: string) => { const e = q('.mf-err'); e.textContent = m; e.hidden = !m; };
+
+  // view helpers: half-plane view spans x in [cx - w/2, cx + w/2], y in [yb, yb + w]
+  const disk = () => view === 'disk';
+  function pixToTau(px: number, py: number): Cx | null {
+    const u = px / W, w = py / W;
+    if (!disk()) return [v.cx - v.w / 2 + u * v.w, v.yb + v.w - w * v.w];
+    const X = (u - 0.5) * 2.2, Y = (0.5 - w) * 2.2, d = X * X + Y * Y; if (d >= 1) return null;
+    // tau = i (1 + w)/(1 - w) with w = X + iY
+    const a: Cx = [1 + X, Y], b: Cx = [1 - X, -Y], den = b[0] * b[0] + b[1] * b[1], p: Cx = [(a[0] * b[0] - a[1] * b[1]) / den, (a[0] * b[1] + a[1] * b[0]) / den];
+    return [-p[1], p[0]];
+  }
+  function tauToPix(t: Cx): [number, number] | null {
+    if (!disk()) return [((t[0] - (v.cx - v.w / 2)) / v.w) * W, ((v.yb + v.w - t[1]) / v.w) * W];
+    const num: Cx = [t[0], t[1] - 1], den: Cx = [t[0], t[1] + 1], d = den[0] * den[0] + den[1] * den[1], X = (num[0] * den[0] + num[1] * den[1]) / d, Y = (num[1] * den[0] - num[0] * den[1]) / d;
+    return [(X / 2.2 + 0.5) * W, (0.5 - Y / 2.2) * W];
+  }
+  const ginv = (): Mat => M.matInv(gam);
+  function render() {
+    const my = ++token, o = off.getContext('2d')!, img = o.createImageData(R, R), px = new Uint32Array(img.data.buffer);
+    const useRed = q<HTMLInputElement>('.mf-red').checked, tile = q<HTMLInputElement>('.mf-tile').checked, nt = +q<HTMLInputElement>('.mf-nt').value, gi = ginv();
+    const scale = (disk() ? 2.2 : v.w) / R; let row = 0;
+    const step = () => {
+      if (my !== token) return; const end = Math.min(R, row + 25);
+      for (; row < end; row++) for (let c = 0; c < R; c++) {
+        const t = pixToTau(((c + 0.5) / R) * W, ((row + 0.5) / R) * W);
+        if (!t || !(t[1] > 1e-9)) { px[row * R + c] = 0x00000000; continue; }
+        let z: Cx, col: number, ts = scale;
+        if (useRed) {
+          const r = M.reduce(t), T = r.tau; ts = scale / Math.hypot(r.deriv[0], r.deriv[1]);
+          z = fix(kind, r, T);
+          col = M.matSame(r.m, gi) ? 1 : 0;
+          if (tile) { const bd = M.boundaryDist(T); if (bd / Math.hypot(r.deriv[0], r.deriv[1]) < 1.1 * scale) col = 2; }
+          const c0 = colourOf(z);
+          const hi = col === 1 && tile && M.boundaryDist(T) / Math.hypot(r.deriv[0], r.deriv[1]) < 2.8 * scale;
+          px[row * R + c] = hi ? 0xff2020ff : col === 2 ? 0xff000000 : col === 1 ? shade(c0) : c0;
+        } else {
+          z = M.formDirect(kind, t, nt); px[row * R + c] = colourOf(z);
+        }
+        void ts;
+      }
+      o.putImageData(img, 0, 0); paint(); if (row < R) requestAnimationFrame(step);
+    };
+    step();
+  }
+  // f(tau0) = factor * f(T) for the weighted forms
+  function fix(k: Kind, r: ReturnType<typeof M.reduce>, T: Cx): Cx {
+    const m = (a: Cx, b: Cx): Cx => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+    switch (k) { case 'E4': return m(r.fE4, M.eisensteinDirect('E4', T, 14)); case 'E6': return m(r.fE6, M.eisensteinDirect('E6', T, 14)); case 'delta': return m(r.fDelta, M.deltaDirect(T, 14)); case 'eta': return m(r.fEta, M.etaDirect(T, 14)); default: return M.form('j', T); }
+  }
+  // Show |f| on a compressed scale so every function uses the full colour range (the phase is untouched).
+  const REF: Record<Kind, number> = { j: 1728, E4: 1, E6: 1, delta: 0.01, eta: 0.7 };
+  function colourOf(z: Cx): number {
+    const m = Math.hypot(z[0], z[1]); if (!(m > 0) || !Number.isFinite(m)) return phaseColour(z[0], z[1], { rings: true, lines: false });
+    const k = Math.pow(m / REF[kind], 0.28) * 0.9 / m; return phaseColour(z[0] * k, z[1] * k, { rings: true, lines: false });
+  }
+  const shade = (c: number) => { const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255, mix = (x: number) => Math.round(x * 0.5 + 127); return (255 << 24) | (mix(b) << 16) | (mix(g) << 8) | mix(r); };
+
+  function paint() {
+    const pal = pagePalette(), dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(240, Math.round(cv.clientWidth || 320)); cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr); cv.style.height = W + 'px';
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    ctx.save();
+    if (disk()) { ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2.2, 0, 7); ctx.clip(); }
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, W); ctx.restore();
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5;
+    if (disk()) { ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2.2, 0, 7); ctx.stroke(); }
+    else {
+      ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#000'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+      const tx = niceTicks(v.cx - v.w / 2, v.cx + v.w / 2, 5), sx = tx.length > 1 ? tx[1] - tx[0] : 1;
+      for (const a of tx) { const x = ((a - (v.cx - v.w / 2)) / v.w) * W; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(x - 14, W - 15, 28, 13); ctx.fillStyle = '#000'; ctx.fillText(tickLabel(a, sx), x, W - 14); }
+      ctx.textAlign = 'left'; const ty = niceTicks(v.yb, v.yb + v.w, 5), sy = ty.length > 1 ? ty[1] - ty[0] : 1;
+      for (const a of ty) { if (a <= 0) continue; const y = ((v.yb + v.w - a) / v.w) * W; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(1, y - 6, 26, 13); ctx.fillStyle = '#000'; ctx.fillText(tickLabel(a, sy), 3, y - 6); }
+    }
+    const mark = (t: Cx, label: string, col = '#fff') => { const p = tauToPix(t); if (!p || p[0] < -5 || p[0] > W + 5 || p[1] < -5 || p[1] > W + 5) return; ctx.beginPath(); ctx.arc(p[0], p[1], 4.5, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(label, p[0] + 7, p[1] - 3); };
+    mark([0, 1], 'i'); mark([-0.5, Math.sqrt(3) / 2], 'ρ');
+    if (pick) mark(pick, 'τ', '#ff0');
+  }
+  function stats() {
+    const out = q('.mf-out'); out.innerHTML = ''; const add = (t: string, bad = false) => { const e = document.createElement('p'); e.textContent = t; if (bad) e.className = 'mf-bad'; out.append(e); };
+    const nm = NAMES[kind]; q('.mf-note').textContent = (cur.broken && cur.fn === kind ? 'Broken case. ' : '') + (cur.fn === kind ? cur.note : 'Colour is the angle of the value, lightness its size (black is zero, white is infinity). Black lines are the tile edges.');
+    add(`${nm} has weight ${WT[kind]} on SL₂(ℤ): ${kind === 'j' ? 'j(γτ) = j(τ) for every γ in the group' : kind === 'eta' ? 'η(−1/τ) = √(−iτ) η(τ) and η(τ + 1) = e^(iπ/12) η(τ)' : `f(γτ) = (cτ + d)^${WT[kind]} f(τ)`}.`);
+    if (kind === 'E4' || kind === 'E6' || kind === 'delta' || kind === 'j') {
+      const key = kind as 'E4' | 'E6' | 'delta' | 'j', ex = M.qExpansion(key, 8), names = ex.coeffs.map((c, i) => { const p = ex.first + i; return (c < 0n ? '− ' : i ? '+ ' : '') + (c < 0n ? -c : c).toString() + (p === 0 ? '' : p === 1 ? ' q' : p === -1 ? ' / q' : ` q^${p}`); });
+      add(`q-expansion (q = e^(2πiτ)): ${nm} = ${names.join(' ')} + …`);
+      if (kind === 'delta') add('The coefficients are Ramanujan’s τ(n). They are multiplicative: τ(6) = τ(2)τ(3) = −24 × 252 = −6048.');
+      if (kind === 'j') add('1728 = 12³ and 196884 = 196883 + 1: the number 196883 is the size of the smallest nontrivial representation of the Monster group (“monstrous moonshine”).');
+    } else add('η = q^(1/24)(1 − q − q² + q⁵ + q⁷ − q¹² − q¹⁵ + …), the exponents are the pentagonal numbers (Euler).');
+    if (pick) {
+      const z = M.form(kind, pick), r = M.reduce(pick), mm = r.m;
+      add(`τ = ${fc(pick, 5)}: ${nm}(τ) = ${fc(z, 8)}, |${nm}| = ${fmt(Math.hypot(z[0], z[1]), 6)}.`);
+      add(`Reduced to the fundamental domain: ${fc(r.tau, 6)} by the matrix [${mm[0]} ${mm[1]}; ${mm[2]} ${mm[3]}] (${r.steps} flip${r.steps === 1 ? '' : 's'} by S).`);
+      if (pick[1] > 0.12 && kind !== 'eta') {
+        const g = gam, gt = M.mobius(g, pick), lhs = M.form(kind, gt);
+        const cd: Cx = [g[2] * pick[0] + g[3], g[2] * pick[1]];
+        let fac: Cx = [1, 0]; const k = kind === 'E4' ? 4 : kind === 'E6' ? 6 : kind === 'delta' ? 12 : 0;
+        for (let i = 0; i < k; i++) fac = [fac[0] * cd[0] - fac[1] * cd[1], fac[0] * cd[1] + fac[1] * cd[0]];
+        const rhs: Cx = [fac[0] * z[0] - fac[1] * z[1], fac[0] * z[1] + fac[1] * z[0]];
+        add(`Modularity check with your matrix [${g[0]} ${g[1]}; ${g[2]} ${g[3]}]: ${nm}(γτ) = ${fc(lhs, 8)} and (cτ + d)^${k} ${nm}(τ) = ${fc(rhs, 8)}.`);
+      }
+    }
+    if (!q<HTMLInputElement>('.mf-red').checked) add('Reduction is off: the picture sums only the first terms of the q-series. Where |q| = e^(−2π Im τ) is close to 1, near the real axis, this is wrong; that is the natural boundary.', true);
+    text = out.textContent ?? '';
+  }
+  function refresh(rebuild = true) { stats(); if (rebuild) render(); else paint(); }
+  function setNt() { q('.mf-nto').textContent = q<HTMLInputElement>('.mf-nt').value; q('.mf-terms').hidden = q<HTMLInputElement>('.mf-red').checked; }
+  function loadEx(id: string) {
+    cur = EX.find((e) => e.id === id)!; kind = cur.fn ?? kind; view = cur.view ?? view;
+    v = { ...(cur.v ?? HOME) }; if (view === 'disk') v = { ...HOME };
+    q<HTMLSelectElement>('.mf-fn').value = kind; q<HTMLSelectElement>('.mf-view').value = view;
+    q<HTMLInputElement>('.mf-red').checked = cur.red ?? true; q<HTMLInputElement>('.mf-tile').checked = cur.tile ?? true;
+    if (cur.nt) q<HTMLInputElement>('.mf-nt').value = String(cur.nt);
+    setMat(cur.m ?? [1, 0, 0, 1]); pick = null; setNt(); refresh();
+  }
+  function setMat(m: Mat) { gam = m; (['a', 'b', 'c', 'd'] as const).forEach((k, i) => (q<HTMLInputElement>('.mf-m' + k).value = String(m[i]))); err(''); }
+  function readMat() {
+    const vals = (['a', 'b', 'c', 'd'] as const).map((k) => Number(q<HTMLInputElement>('.mf-m' + k).value.trim()));
+    if (vals.some((x) => !Number.isInteger(x) || Math.abs(x) > 1e4)) { err('Type whole numbers for a, b, c and d (for example 1, 0, 0, 1).'); return false; }
+    if (vals[0] * vals[3] - vals[1] * vals[2] !== 1) { err(`a·d − b·c must be 1 for a matrix of the modular group. Yours gives ${vals[0] * vals[3] - vals[1] * vals[2]}.`); return false; }
+    err(''); gam = vals as Mat; return true;
+  }
+
+  // ----- events -----
+  exSel.addEventListener('change', () => loadEx(exSel.value));
+  q('.mf-fn').addEventListener('change', (e) => { kind = (e.target as HTMLSelectElement).value as Kind; refresh(); });
+  q('.mf-view').addEventListener('change', (e) => { view = (e.target as HTMLSelectElement).value as 'half' | 'disk'; refresh(); });
+  q('.mf-red').addEventListener('change', () => { setNt(); refresh(); });
+  q('.mf-tile').addEventListener('change', () => refresh());
+  q('.mf-nt').addEventListener('input', () => { setNt(); refresh(); });
+  root.querySelectorAll<HTMLElement>('[data-z]').forEach((b) => b.addEventListener('click', () => {
+    const z = b.dataset.z; const cy = v.yb + v.w / 2;
+    if (z === 'reset') v = { ...HOME }; else { const f = z === 'in' ? 0.5 : 2; const nw = Math.min(8, Math.max(0.002, v.w * f)); v = { cx: v.cx, yb: Math.max(-0.1, cy - nw / 2), w: nw }; if (v.yb < 0) v.yb = 0; }
+    refresh();
+  }));
+  ['a', 'b', 'c', 'd'].forEach((k) => q('.mf-m' + k).addEventListener('input', () => { if (readMat()) refresh(); }));
+  root.querySelectorAll<HTMLElement>('[data-op]').forEach((b) => b.addEventListener('click', () => {
+    if (!readMat()) return; const op = b.dataset.op!;
+    const m: Mat = op === 'S' ? M.S : op === 'T' ? M.T : op === 'Ti' ? [1, -1, 0, 1] : [1, 0, 0, 1];
+    setMat(op === 'I' ? [1, 0, 0, 1] : M.matMul(m, gam)); refresh();
+  }));
+  let drag: { x: number; y: number; cx: number; yb: number; moved: boolean } | null = null;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, cx: v.cx, yb: v.yb, moved: false }; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drag || disk()) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 6) drag.moved = true;
+    if (drag.moved) { const r = cv.getBoundingClientRect(); v = { ...v, cx: drag.cx - (dx / r.width) * v.w, yb: Math.max(0, drag.yb + (dy / r.height) * v.w) }; render(); }
+  });
+  cv.addEventListener('pointerup', (e) => {
+    const d = drag; drag = null; if (!d) return;
+    if (d.moved) { stats(); return; }
+    const r = cv.getBoundingClientRect(), t = pixToTau(((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * W);
+    if (!t || t[1] <= 0) return; pick = t; const z = M.form(kind, t);
+    q('.mf-read').textContent = `τ = ${fc(t, 5)}: ${NAMES[kind]}(τ) = ${fc(z, 6)}.`; stats(); paint();
+  });
+  q('.mf-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height + 50; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(cv, 0, 50);
+    x.fillStyle = '#000'; x.font = '600 22px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${NAMES[kind]}(τ) on the upper half plane   (fibub.com)`, 10, 26);
+    c.toBlob((b) => { if (b) save(b, 'modular-form.png', 'image/png'); });
+  });
+  q('.mf-csv').addEventListener('click', () => {
+    let csv = 'function,power_of_q,coefficient\n';
+    for (const k of ['E4', 'E6', 'delta', 'j'] as const) { const e = M.qExpansion(k, 30); e.coeffs.forEach((c, i) => { csv += `${k},${e.first + i},${c}\n`; }); }
+    save(new Blob([csv], { type: 'text/csv' }), 'q-expansions.csv', 'text/csv');
+  });
+  q('.mf-copy').addEventListener('click', async () => { const b = q('.mf-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== W) paint(); }).observe(cv);
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  exSel.value = 'j'; loadEx('j');
+</script>

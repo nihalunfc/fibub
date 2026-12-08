@@ -1,0 +1,219 @@
+---
+// #T1396 Ray optics paths: rays, wavefronts and Fermat's principle in a medium with refractive index n(x, y).
+import '../../styles/astro.css';
+---
+<div class="ax eo">
+  <div class="ax-card">
+    <div class="ax-row eo-top"><label class="eo-w">Example <select class="eo-ex"></select></label></div>
+    <div class="eo-grid">
+      <label>Refractive index n(x, y) <input class="eo-n" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <div class="ax-row eo-win"><label>Half-width <input class="eo-hw" type="number" min="0.5" max="50" step="any" value="3" inputmode="decimal" /></label><label>Half-height <input class="eo-hh" type="number" min="0.5" max="50" step="any" value="3" inputmode="decimal" /></label></div>
+    </div>
+    <p class="ax-err eo-err" hidden></p>
+    <p class="eo-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row eo-ctl">
+      <div class="ax-seg" role="group" aria-label="Kind of source"><button type="button" class="eo-src" data-k="point" aria-pressed="true">Point source</button><button type="button" class="eo-src" data-k="beam" aria-pressed="false">Parallel beam</button></div>
+      <label>Rays <input class="eo-rays" type="range" min="3" max="61" step="2" value="21" /></label>
+    </div>
+    <div class="ax-row eo-ctl">
+      <label>Direction (degrees, 0 = right) <input class="eo-dir" type="number" step="any" value="0" inputmode="decimal" /></label>
+      <label class="eo-hl" hidden>Fan half-angle (degrees) <input class="eo-half" type="number" min="1" max="180" step="any" value="30" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row eo-ctl">
+      <label class="ax-check"><input type="checkbox" class="eo-shade" checked /> Shade by n</label>
+      <label class="ax-check"><input type="checkbox" class="eo-wave" /> Wavefronts</label>
+      <label class="ax-check"><input type="checkbox" class="eo-caus" checked /> Mark crossings</label>
+      <label class="ax-check"><input type="checkbox" class="eo-fermat" /> Fermat test</label>
+    </div>
+    <canvas class="eo-cv" role="img" aria-label="Light rays in the medium"></canvas>
+    <p class="ax-help eo-legend"></p>
+    <p class="eo-read" aria-live="polite"></p>
+    <div class="ax-row eo-fbtn" hidden><button type="button" class="btn secondary small eo-snap">Put the trial path on the true ray</button><button type="button" class="btn secondary small eo-reset">Reset trial path</button></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary eo-png">PNG</button><button type="button" class="btn secondary eo-csv">CSV of rays</button><button type="button" class="btn secondary eo-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="eo-status"></p>
+    <dl class="ax-facts eo-facts"></dl>
+    <p class="eo-fres"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .eo-top { align-items: end; }
+  .eo-w { flex: 1 1 260px; max-width: 480px; }
+  .eo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 14px; margin-top: 10px; align-items: end; }
+  .eo .eo-grid > label input { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .eo-win > label { flex: 1 1 110px; }
+  .eo-ctl { margin-top: 10px; align-items: end; }
+  .eo-ctl > label:not(.ax-check) { flex: 1 1 170px; }
+  .eo-ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .eo-cv { display: block; margin: 12px auto 0; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  .eo-why, .eo-fres { margin: 10px 0 0; font-size: 15px; }
+  .eo-why:empty, .eo-fres:empty { display: none; }
+  .eo-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .eo-fbtn { margin-top: 8px; }
+  .eo-status { margin: 0 0 10px; }
+</style>
+
+<script>
+  import * as O from '../../lib/sci/eikonal-optics';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { parseEq, fillBox } from '../../lib/eq-param';
+
+  const root = document.querySelector('.eo') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.eo-cv');
+  type Ex = { label: string; n: string; hw: number; hh: number; kind: 'point' | 'beam'; src: [number, number]; dir: number; half: number; rays: number; B: [number, number]; why: string; wave?: boolean };
+  const EX: Ex[] = [
+    { label: 'Uniform glass (straight rays)', n: '1.5', hw: 3, hh: 2.5, kind: 'point', src: [-2, 0], dir: 0, half: 40, rays: 15, B: [2, 1], wave: true, why: 'With the same n everywhere, light goes straight and the wavefronts are circles. Turn on Wavefronts: they are drawn at equal optical distance from the source.' },
+    { label: 'Snell\'s law: air above, glass below', n: '1.25-0.25*tanh(y/0.02)', hw: 3, hh: 2.5, kind: 'point', src: [-2, 1.8], dir: -90, half: 45, rays: 15, B: [2, -1.5], why: 'n changes quickly from 1.0 (above) to 1.5 (below) across y = 0. The ray equation bends each ray to follow Snell\'s law, sin θ1 = 1.5 sin θ2.' },
+    { label: 'Total internal reflection', n: '1.25-0.25*tanh(y/0.02)', hw: 3, hh: 2.5, kind: 'point', src: [-2, -1.6], dir: 40, half: 45, rays: 17, B: [2, -1.5], why: 'Light starting inside the glass: rays steeper than the critical angle (about 42° from the normal) escape upward, the shallower ones are reflected back down. Same n as before, other starting side.' },
+    { label: 'Hot-road mirage', n: '1.9-0.9*exp(-(y+2)/1.5)', hw: 5, hh: 2, kind: 'point', src: [-4, 1], dir: -12, half: 22, rays: 21, B: [4, 1], why: 'Air near the hot ground is thinner (lower n), so downward rays curve back up before they reach the ground: the viewer sees a second, upside-down image of the sky on the road. The effect is exaggerated here (real air changes n by about 0.0003). Turn on the Fermat test: two true rays join the two points.' },
+    { label: 'Graded-index fibre', n: 'sqrt(max(2.1025,2.25-0.1475*y^2))', hw: 5, hh: 1.5, kind: 'point', src: [-4.8, 0], dir: 0, half: 20, rays: 21, B: [4.5, 0.4], why: 'n falls smoothly from 1.5 on the axis to 1.45 at the edge (then stays 1.45). Rays shallower than about 15° keep curving back to the middle and are guided along; steeper rays escape.' },
+    { label: 'GRIN lens (radial)', n: 'max(1,1.8-0.35*(x^2+y^2))', hw: 3, hh: 2.2, kind: 'beam', src: [-3, 0], dir: 0, half: 30, rays: 17, B: [2, 0.4], why: 'n is highest in the middle and falls with the distance from it, so a parallel beam is bent inwards with no curved glass surface at all.' },
+    { label: 'Luneburg lens', n: 'sqrt(max(1,2-x^2-y^2))', hw: 3, hh: 2, kind: 'beam', src: [-3, 0], dir: 0, half: 30, rays: 21, B: [1, 0], why: 'n = √(2 − r²) inside the unit circle: every parallel ray is focused to one point on the opposite edge, (1, 0).' },
+    { label: 'Maxwell fish-eye', n: '2/(1+x^2+y^2)', hw: 3, hh: 3, kind: 'point', src: [0.5, 0], dir: 0, half: 180, rays: 25, B: [-2, 0], why: 'n = 2/(1 + r²): every ray from a point is a circle and they all meet again at the mirror point -P/|P|², here (-2, 0). All of them take exactly the same optical time (the Fermat test shows it).' },
+    { label: 'Black-hole-like: n = 1/(1 − 1/r)', n: '1/(1-1/sqrt(x^2+y^2))', hw: 5, hh: 5, kind: 'beam', src: [-5, 0], dir: 0, half: 30, rays: 31, B: [4, 0], why: 'An optical analogy (not the real general-relativity bending): n grows without limit as r → 1, so rays are pulled in and the ones that come close are swallowed. Inside r < 1 the formula gives a negative n, which light cannot have.' },
+    { label: 'Broken: a glass ball makes a caustic', n: '1+0.5*(1-tanh((sqrt(x^2+y^2)-1)/0.02))/2', hw: 3, hh: 2, kind: 'beam', src: [-3, 0], dir: 0, half: 30, rays: 41, wave: true, B: [2, 0], why: 'A glass ball (n = 1.5) is not a perfect lens: rays near the edge focus nearer than rays near the axis (spherical aberration), so neighbouring rays cross along a curve (the caustic, shown by the red dots) where the light is far brighter. Rays then cross, so the wavefront folds over itself, and fast marching, which keeps only the first arrival, cannot show the folded part.' },
+    { label: 'Broken: n goes below zero', n: '1-1.2*exp(-(x^2+y^2))', hw: 3, hh: 2.5, kind: 'beam', src: [-3, 0], dir: 0, half: 30, rays: 31, B: [2, 0], why: 'n drops to -0.2 in the middle. A ray can only go where n > 0, and low n pushes rays away, so most rays are bent around the dark hole and any that reach its edge stop (the red cross).' },
+    { label: 'My own n(x, y) (type above)', n: '', hw: 3, hh: 3, kind: 'point', src: [-2, 0], dir: 0, half: 30, rays: 15, B: [2, 1], why: '' },
+  ];
+  let kind: 'point' | 'beam' = 'point';
+  let A: [number, number] = [-2, 0], B: [number, number] = [2, 1], W1: [number, number] = [-0.7, 0.6], W2: [number, number] = [0.7, 0.2];
+  let nf: O.NFn | null = null; let win: O.Win = { xa: -3, xb: 3, ya: -3, yb: 3 }; let rays: O.Ray[] = []; let cross: [number, number][] = []; let eik: O.Eik | null = null; let eikRes = NaN;
+  let found: O.Found[] = []; let dragging = -1; let raf = 0; let heavy = false; let timer = 0; let shade: { key: string; img: HTMLCanvasElement; lo: number; hi: number } | null = null;
+  let CW = 320, CH = 320;
+
+  function compileN(src: string): O.NFn | string {
+    if (!src.trim()) return 'Type a formula for n using x and y, for example 1.5 or 2/(1+x^2+y^2).';
+    try { const t = parse(src); const bad = variables(t).find((v) => v !== 'x' && v !== 'y'); if (bad) return `"${bad}" is not x or y. Use only x and y.`; const c = compile(t, ['x', 'y']); return (x, y) => c([x, y]); }
+    catch (e) { return e instanceof ExprError ? e.message : 'Could not read that formula.'; }
+  }
+  const fmt = (x: number) => (Math.abs(x) < 1e-9 ? '0' : sig(x, 4));
+
+  function setup() {
+    const err = $<HTMLElement>('.eo-err'); const f = compileN($<HTMLInputElement>('.eo-n').value);
+    const hw = parseFloat($<HTMLInputElement>('.eo-hw').value), hh = parseFloat($<HTMLInputElement>('.eo-hh').value);
+    const msg = typeof f === 'string' ? f : !(hw > 0 && hw <= 50 && hh > 0 && hh <= 50) ? 'Half-width and half-height must be between 0 and 50.' : '';
+    if (msg) { err.hidden = false; err.textContent = msg; return false; }
+    const g = f as O.NFn; const probe = [g(0.31, 0.17), g(1.1, -0.6), g(-0.8, 0.9)]; if (!probe.some((v) => Number.isFinite(v))) { err.hidden = false; err.textContent = 'n gives no number at the test points; check the formula.'; return false; }
+    err.hidden = true; nf = g; win = { xa: -hw, xb: hw, ya: -hh, yb: hh }; shade = null; return true;
+  }
+  function recompute(full = true) {
+    if (!nf) return; const nR = +$<HTMLInputElement>('.eo-rays').value; const dir = ((parseFloat($<HTMLInputElement>('.eo-dir').value) || 0) * Math.PI) / 180; const half = Math.max(1, Math.min(180, parseFloat($<HTMLInputElement>('.eo-half').value) || 30)) * Math.PI / 180;
+    const out: O.Ray[] = []; const lim = 6 * Math.max(win.xb - win.xa, win.yb - win.ya);
+    const srcPts: [number, number][] = [];
+    if (kind === 'point') { for (let k = 0; k < nR; k++) { const th = half >= Math.PI - 1e-9 ? dir + (2 * Math.PI * k) / nR : dir - half + (2 * half * k) / (nR - 1); out.push(O.trace(nf, win, A[0], A[1], th, lim)); } srcPts.push(A); }
+    else { const x0 = win.xa + 1e-6, span = (win.yb - win.ya) * 0.9; for (let k = 0; k < nR; k++) { const y0 = -span / 2 + (span * k) / (nR - 1); out.push(O.trace(nf, win, x0, y0 + (win.ya + win.yb) / 2, dir, lim)); srcPts.push([x0, y0]); } }
+    rays = out; cross = $<HTMLInputElement>('.eo-caus').checked && kind === 'beam' || $<HTMLInputElement>('.eo-caus').checked && half < Math.PI - 1e-9 ? O.crossings(rays) : [];
+    if ($<HTMLInputElement>('.eo-wave').checked && full) { eik = O.fastMarch(nf, win, 141, srcPts); eikRes = O.eikonalResidual(eik, nf, srcPts, 4); } else if (!$<HTMLInputElement>('.eo-wave').checked) eik = null;
+    if ($<HTMLInputElement>('.eo-fermat').checked) found = O.findRays(nf, win, A, B, full ? 180 : 80); else found = [];
+    heavy = false; draw(); stats();
+  }
+  const queue = (full = true) => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; recompute(full); }); };
+
+  // ----- drawing -----
+  function fit() {
+    const avail = Math.max(240, Math.min(640, Math.round(cv.parentElement!.clientWidth - 2 || 320))); const ar = (win.yb - win.ya) / (win.xb - win.xa); let w = avail, h = Math.round(w * ar); if (h > 520) { h = 520; w = Math.round(h / ar); } if (h < 160) h = 160;
+    CW = w; CH = h; const dpr = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+  }
+  const X = (x: number) => ((x - win.xa) / (win.xb - win.xa)) * CW, Y = (y: number) => (1 - (y - win.ya) / (win.yb - win.ya)) * CH;
+  const iX = (px: number) => win.xa + (px / CW) * (win.xb - win.xa), iY = (py: number) => win.ya + (1 - py / CH) * (win.yb - win.ya);
+  function shadeImg(pal: ReturnType<typeof pagePalette>) {
+    const key = $<HTMLInputElement>('.eo-n').value + win.xb + win.yb + pal.bg; if (shade && shade.key === key) return shade;
+    const nx = 90, ny = Math.max(20, Math.round((nx * (win.yb - win.ya)) / (win.xb - win.xa))); const vals = new Float64Array(nx * ny); const finv: number[] = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = nf!(win.xa + ((i + 0.5) / nx) * (win.xb - win.xa), win.yb - ((j + 0.5) / ny) * (win.yb - win.ya)); vals[j * nx + i] = v; if (Number.isFinite(v) && v > 0) finv.push(v); }
+    finv.sort((a, b) => a - b); const lo = finv[Math.floor(finv.length * 0.02)] ?? 0, hi = finv[Math.floor(finv.length * 0.98)] ?? 1;
+    const c = document.createElement('canvas'); c.width = nx; c.height = ny; const x = c.getContext('2d')!; const im = x.createImageData(nx, ny); const rgb = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); const bg = pal.bg.startsWith('#') ? rgb(pal.bg) : [255, 255, 255], ac = pal.accent.startsWith('#') ? rgb(pal.accent) : [31, 95, 174];
+    for (let k = 0; k < nx * ny; k++) { const v = vals[k]; let a: number; let col = ac; if (!Number.isFinite(v) || v <= 0) { a = 0.9; col = pal.bg === '#ffffff' ? [60, 60, 60] : [200, 200, 200]; } else a = hi > lo ? 0.04 + 0.34 * Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0.1; for (let q = 0; q < 3; q++) im.data[k * 4 + q] = Math.round(bg[q] + (col[q] - bg[q]) * a); im.data[k * 4 + 3] = 255; }
+    x.putImageData(im, 0, 0); shade = { key, img: c, lo, hi }; return shade;
+  }
+  function draw() {
+    if (!nf) return; const pal = pagePalette(); const ctx = fit(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, CW, CH);
+    if ($<HTMLInputElement>('.eo-shade').checked) { const s = shadeImg(pal); ctx.imageSmoothingEnabled = true; ctx.drawImage(s.img, 0, 0, CW, CH); }
+    // axes ticks along the border
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; const xt = niceTicks(win.xa, win.xb, 6), xs = xt.length > 1 ? xt[1] - xt[0] : 1; for (const v of xt) ctx.fillText(tickLabel(v, xs), X(v), CH - 2);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; for (const v of niceTicks(win.ya, win.yb, 5)) ctx.fillText(tickLabel(v, xs), 3, Y(v));
+    // wavefronts
+    if (eik && $<HTMLInputElement>('.eo-wave').checked) {
+      const fin = Array.from(eik.T).filter((v) => Number.isFinite(v)); if (fin.length) { fin.sort((a, b) => a - b); const tmax = fin[Math.floor(fin.length * 0.97)]; const step = niceTicks(0, tmax, 14); const e = eik;
+        ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.globalAlpha = 0.9;
+        for (const L of step) { if (L <= 0) continue; const lines = contourT(e, L); for (const line of lines) { ctx.beginPath(); line.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.stroke(); } }
+        ctx.setLineDash([]); ctx.globalAlpha = 1; }
+    }
+    const ferm = $<HTMLInputElement>('.eo-fermat').checked;
+    ctx.lineJoin = 'round'; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.3; ctx.globalAlpha = ferm ? 0.3 : 0.85;
+    for (const r of rays) { ctx.beginPath(); r.pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    for (const r of rays) if (r.outcome === 'absorbed') { const [x, y] = r.pts[r.pts.length - 1]; ctx.strokeStyle = pal.bad; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(x) - 4, Y(y) - 4); ctx.lineTo(X(x) + 4, Y(y) + 4); ctx.moveTo(X(x) + 4, Y(y) - 4); ctx.lineTo(X(x) - 4, Y(y) + 4); ctx.stroke(); }
+    ctx.fillStyle = pal.bad; for (const [x, y] of cross) { ctx.beginPath(); ctx.arc(X(x), Y(y), 2.6, 0, 6.2832); ctx.fill(); }
+    if (ferm) {
+      found.forEach((f, i) => { ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.beginPath(); f.pts.forEach(([x, y], k) => (k ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.stroke(); void i; });
+      const trial = O.smoothPath([A, W1, W2, B], 30); ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2.4; ctx.setLineDash([7, 4]); ctx.beginPath(); trial.forEach(([x, y], k) => (k ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.stroke(); ctx.setLineDash([]);
+      for (const [p, lab, col] of [[B, 'B', pal.ink], [W1, '', pal.accent2], [W2, '', pal.accent2]] as [[number, number], string, string][]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 7, 0, 6.2832); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.stroke(); if (lab) { ctx.fillStyle = pal.bg; ctx.font = '700 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, X(p[0]), Y(p[1]) + 0.5); } }
+    }
+    if (kind === 'point' || ferm) { ctx.fillStyle = pal.accent; ctx.beginPath(); ctx.arc(X(A[0]), Y(A[1]), 7, 0, 6.2832); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = pal.bg; ctx.font = '700 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('A', X(A[0]), Y(A[1]) + 0.5); }
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, CW - 1, CH - 1);
+    const s = $<HTMLInputElement>('.eo-shade').checked && shade ? ` Shading: darker means higher n (${fmt(shade.lo)} to ${fmt(shade.hi)}); grey blocks are places where n is undefined or not positive.` : '';
+    $<HTMLElement>('.eo-legend').textContent = 'Black lines: light rays (each follows d/ds(n dr/ds) = ∇n, so they bend toward higher n).' + (eik && $<HTMLInputElement>('.eo-wave').checked ? ' Dashed orange: wavefronts, equal optical distance from the source.' : '') + (cross.length ? ' Red dots: neighbouring rays cross (caustic).' : '') + (ferm ? ' Blue: true rays from A to B. Dashed orange: your trial path; drag A, B and the two orange handles.' : '') + s;
+  }
+  // contour of the marching solution (bilinear), reusing the grapher contour through a tiny wrapper
+  import('../../lib/sci/grapher').then((g) => { contourFn = g.contour; if (eik) draw(); });
+  let contourFn: null | ((F: (x: number, y: number) => number, xa: number, xb: number, ya: number, yb: number, nx: number, ny: number) => [number, number][][]) = null;
+  function contourT(e: O.Eik, L: number): [number, number][][] { return contourFn ? contourFn((x, y) => { const v = O.sampleT(e, x, y); return Number.isFinite(v) ? v - L : NaN; }, e.win.xa, e.win.xb, e.win.ya, e.win.yb, 120, 120) : []; }
+
+  function stats() {
+    if (!nf) return; const left = rays.filter((r) => r.outcome === 'left').length, abs = rays.filter((r) => r.outcome === 'absorbed').length, mx = rays.filter((r) => r.outcome === 'maxlen').length; const inv = Math.max(0, ...rays.map((r) => r.invErr));
+    const facts: [string, string, string?][] = [['Rays traced', String(rays.length)], ['Left the picture', String(left)], ['Stopped (n undefined or ≤ 0)', String(abs)], ['Still going at the length limit', String(mx)], ['Worst |p| − n error', inv < 1e-12 ? '0' : inv.toExponential(1), 'the ray equation keeps |n dr/ds| = n; a drift here means a bad step'], ['Crossings of neighbouring rays', String(cross.length), cross.length ? 'a caustic: rays pile up here' : 'none']];
+    if (eik && $<HTMLInputElement>('.eo-wave').checked) facts.push(['Wavefront check |∇S| vs n', Number.isFinite(eikRes) ? (eikRes * 100).toFixed(1) + '% off' : '–', 'mean difference of |∇S| from n']);
+    $<HTMLElement>('.eo-facts').innerHTML = facts.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+    $<HTMLElement>('.eo-status').innerHTML = abs ? `<span class="ax-pill warn">${abs} ray${abs === 1 ? '' : 's'} stopped</span> They reached a place where n is not defined or not above zero.` : cross.length ? '<span class="ax-pill warn">Rays cross</span> A caustic: the ray picture says the light is infinitely bright there.' : '<span class="ax-pill good">All rays traced</span>';
+    const fr = $<HTMLElement>('.eo-fres'); const ferm = $<HTMLInputElement>('.eo-fermat').checked; $<HTMLElement>('.eo-fbtn').hidden = !ferm;
+    if (!ferm) { fr.textContent = ''; $<HTMLElement>('.eo-read').textContent = ''; return; }
+    const trial = O.smoothPath([A, W1, W2, B], 30); const opl = O.pathOPL(nf, trial);
+    if (!found.length) { fr.textContent = Number.isFinite(opl) ? `Trial path optical length: ${fmt(opl)}. No true ray from A reaches B (it may be hidden by a region where n is undefined, or B is out of reach).` : 'The trial path goes through a place where n is undefined. Move it.'; return; }
+    const t0 = found[0].opl; const ex = ((opl - t0) / t0) * 100;
+    // rays with the same optical length (a perfect lens) are listed once, with how many there are
+    const groups: { v: number; c: number }[] = []; for (const f of found) { const g = groups.find((q) => Math.abs(q.v - f.opl) < 2e-3 * f.opl); if (g) g.c++; else groups.push({ v: f.opl, c: 1 }); }
+    const list = groups.slice(0, 6).map((g) => (g.c > 1 ? `${fmt(g.v)} (×${g.c})` : fmt(g.v))).join(', ') + (groups.length > 6 ? ', …' : '');
+    fr.innerHTML = `Optical length of your trial path: <b>${fmt(opl)}</b>. ${found.length === 1 ? 'The true ray from A to B' : `The true rays from A to B (${found.length} of them)`}: <b>${list}</b>. ` + (ex >= -1e-3 ? `Your path is ${ex < 0.005 ? 'as short as' : fmt(ex) + '% longer than'} the shortest true ray.` : `Your path is ${fmt(-ex)}% shorter than the shortest ray found: it may be a different route past a region where light cannot go, or the rays in between are curved (Fermat's principle says the true ray makes the length stationary, not always smallest).`) + (found.length > 1 ? (groups.length < found.length ? ' Several rays take exactly the same optical length: the medium focuses perfectly (the longer ones go round more than once).' : ' With several rays the extra images are other stationary paths.') : '');
+  }
+
+  // ----- events -----
+  const exSel = $<HTMLSelectElement>('.eo-ex'); exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  function setKind(k: 'point' | 'beam') { kind = k; $<HTMLElement>('.eo-hl').hidden = k === 'beam'; root.querySelectorAll<HTMLElement>('.eo-src').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k))); }
+  function resetTrial() { const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1; const nx = -dy / L, ny = dx / L, o = 0.18 * L; W1 = [A[0] + dx / 3 + nx * o, A[1] + dy / 3 + ny * o]; W2 = [A[0] + (2 * dx) / 3 + nx * o * 0.6, A[1] + (2 * dy) / 3 + ny * o * 0.6]; for (const w of [W1, W2]) { w[0] = Math.max(win.xa, Math.min(win.xb, w[0])); w[1] = Math.max(win.ya, Math.min(win.yb, w[1])); } }
+  function loadEx(i: number) {
+    const e = EX[i]; $<HTMLInputElement>('.eo-n').value = e.n; $<HTMLInputElement>('.eo-hw').value = String(e.hw); $<HTMLInputElement>('.eo-hh').value = String(e.hh); setKind(e.kind); A = [...e.src]; B = [...e.B]; resetTrial();
+    $<HTMLInputElement>('.eo-dir').value = String(e.dir); $<HTMLInputElement>('.eo-half').value = String(e.half); $<HTMLInputElement>('.eo-rays').value = String(e.rays); $<HTMLInputElement>('.eo-wave').checked = !!e.wave; $<HTMLElement>('.eo-why').textContent = e.why; if (e.kind === 'beam') A = [e.src[0], e.src[1]];
+    if (setup()) recompute(true);
+  }
+  exSel.addEventListener('change', () => loadEx(+exSel.value));
+  root.querySelectorAll<HTMLElement>('.eo-src').forEach((b) => b.addEventListener('click', () => { setKind(b.dataset.k as 'point' | 'beam'); recompute(true); }));
+  for (const s of ['.eo-n', '.eo-hw', '.eo-hh']) $<HTMLElement>(s).addEventListener('input', () => { exSel.value = String(EX.length - 1); $<HTMLElement>('.eo-why').textContent = ''; clearTimeout(timer); timer = window.setTimeout(() => { if (setup()) recompute(true); }, 200); });
+  for (const s of ['.eo-rays', '.eo-dir', '.eo-half', '.eo-caus', '.eo-wave', '.eo-fermat', '.eo-shade']) $<HTMLElement>(s).addEventListener('input', () => queue(true));
+  $<HTMLElement>('.eo-reset').addEventListener('click', () => { resetTrial(); recompute(false); });
+  $<HTMLElement>('.eo-snap').addEventListener('click', () => { const f = found[0]; if (!f) return; const p = f.pts; const at = (t: number) => p[Math.min(p.length - 1, Math.round(t * (p.length - 1)))]; W1 = [...at(1 / 3)]; W2 = [...at(2 / 3)]; recompute(false); });
+  const handles = () => ($<HTMLInputElement>('.eo-fermat').checked ? [A, B, W1, W2] : kind === 'point' ? [A] : []);
+  cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; let best = -1, bd = 26 * 26; handles().forEach((p, i) => { const d = (X(p[0]) - x) ** 2 + (Y(p[1]) - y) ** 2; if (d < bd) { bd = d; best = i; } }); if (best >= 0) { dragging = best; cv.setPointerCapture(e.pointerId); } else { const v = nf ? nf(iX(x), iY(y)) : NaN; $<HTMLElement>('.eo-read').textContent = Number.isFinite(v) ? `At (${fmt(iX(x))}, ${fmt(iY(y))}) the index n = ${fmt(v)} (light speed is 1/n = ${fmt(1 / v)} of its speed in empty space).` : `At (${fmt(iX(x))}, ${fmt(iY(y))}) n is not defined.`; } });
+  cv.addEventListener('pointermove', (e) => { if (dragging < 0) return; const r = cv.getBoundingClientRect(); const p: [number, number] = [Math.max(win.xa, Math.min(win.xb, iX(e.clientX - r.left))), Math.max(win.ya, Math.min(win.yb, iY(e.clientY - r.top)))]; const hs = handles(); const tgt = hs[dragging]; tgt[0] = p[0]; tgt[1] = p[1]; if (hs[dragging] === A || hs[dragging] === B) { heavy = true; queue(false); clearTimeout(timer); timer = window.setTimeout(() => recompute(true), 250); } else { draw(); stats(); } });
+  const up = () => { if (dragging >= 0) { dragging = -1; recompute(true); } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  window.addEventListener('resize', () => draw());
+  const summary = () => `Ray optics: n = ${$<HTMLInputElement>('.eo-n').value}, ${rays.length} rays, ${rays.filter((r) => r.outcome === 'absorbed').length} stopped, ${cross.length} crossings.` + (found.length ? ' True rays A->B optical lengths: ' + found.map((f) => fmt(f.opl)).join(', ') : '');
+  $<HTMLElement>('.eo-copy').addEventListener('click', () => { navigator.clipboard?.writeText(summary()).catch(() => {}); const b = $<HTMLElement>('.eo-copy'); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); });
+  $<HTMLElement>('.eo-png').addEventListener('click', () => cv.toBlob((b) => b && save(b, 'ray-optics.png', 'image/png')));
+  $<HTMLElement>('.eo-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['ray', 'x', 'y']]; rays.forEach((r, i) => r.pts.filter((_, k) => k % 3 === 0).forEach(([x, y]) => rows.push([i + 1, x, y]))); save(new Blob([csv(rows)], { type: 'text/csv' }), 'ray-optics.csv', 'text/csv'); });
+  loadEx(0);
+  { const e = parseEq(location.search, 1)[0]; if (e) fillBox($<HTMLInputElement>('.eo-n'), e); }
+  (window as any).__eo = { get rays() { return rays; }, get found() { return found; }, loadEx, get cross() { return cross; } };
+  void heavy;
+</script>

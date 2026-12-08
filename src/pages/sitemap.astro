@@ -112,9 +112,10 @@ const groups = [
   <ToolMap tools={tools} />
 </Base>
 
-<style>
-  h2 { margin-top: 28px; }
-  .muted { color: var(--muted); font-size: 14px; max-width: 760px; }
+<style is:inline>
+  /* is:inline keeps scoping attributes off every element, so this long page stays under 120 KB. */
+  main h2 { margin-top: 28px; }
+  main .muted { color: var(--muted); font-size: 14px; max-width: 760px; }
   .k-rel { color: var(--accent); }
   .k-art { color: var(--warn); }
   .net { margin: 12px 0 0; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }

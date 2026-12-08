@@ -1,0 +1,248 @@
+---
+// #T1395 Lagrange multipliers: contours of f, the constraint g = c, and the points where the gradients line up.
+import '../../styles/astro.css';
+---
+<div class="ax lm">
+  <div class="ax-card">
+    <div class="ax-row lm-top">
+      <label class="lm-w">Example <select class="lm-ex"></select></label>
+    </div>
+    <div class="lm-grid">
+      <label>Function to maximise or minimise, f(x, y) <input class="lm-f" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label>Constraint expression, g(x, y) <input class="lm-g" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <div class="ax-row lm-row2">
+      <label>Constraint type <select class="lm-ineq"><option value="eq">g = c (stay on the curve)</option><option value="le">g ≤ c (stay inside)</option><option value="ge">g ≥ c (stay outside)</option></select></label>
+      <label class="lm-c">c <input class="lm-cn" type="number" step="any" value="2" inputmode="decimal" /></label>
+      <div class="ax-seg lm-sense" role="group" aria-label="Goal"><button type="button" data-s="max" aria-pressed="true">Maximise</button><button type="button" data-s="min" aria-pressed="false">Minimise</button></div>
+      <label class="lm-v">View ± <input class="lm-win" type="number" min="0.5" max="50" step="any" value="3" inputmode="decimal" /></label>
+    </div>
+    <label class="lm-cs">Change c and watch the answer move <input class="lm-cr" type="range" min="-12" max="12" step="0.05" value="2" /></label>
+    <p class="ax-err lm-err" hidden></p>
+    <p class="lm-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="lm-cv" role="img" aria-label="Contours of f, the constraint curve and the points where the gradients are parallel"></canvas>
+    <p class="ax-help lm-legend"></p>
+    <p class="lm-read" aria-live="polite">Tap a marked point to select it.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary lm-png">PNG</button><button type="button" class="btn secondary lm-csv">CSV</button><button type="button" class="btn secondary lm-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="lm-status"></p>
+    <div class="ax-scroll"><table class="lm-tbl"><thead><tr><th>#</th><th class="r">x</th><th class="r">y</th><th class="r">f</th><th class="r">λ</th><th>What</th></tr></thead><tbody></tbody></table></div>
+    <p class="lm-warn"></p>
+    <h3 class="lm-h3">What λ means</h3>
+    <p class="lm-lam"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Three variables, as numbers</h2>
+    <div class="lm-grid">
+      <label>f(x, y, z) <input class="lm-f3" spellcheck="false" autocapitalize="off" autocomplete="off" value="x*y*z" /></label>
+      <label>g(x, y, z) <input class="lm-g3" spellcheck="false" autocapitalize="off" autocomplete="off" value="x+y+z" /></label>
+    </div>
+    <div class="ax-row lm-row2"><label class="lm-c">c <input class="lm-c3" type="number" step="any" value="3" inputmode="decimal" /></label><label class="lm-v">Search ± <input class="lm-r3" type="number" min="0.5" max="20" step="any" value="3" inputmode="decimal" /></label></div>
+    <p class="ax-err lm-err3" hidden></p>
+    <div class="ax-scroll"><table class="lm-tbl lm-tbl3"><thead><tr><th>#</th><th class="r">x</th><th class="r">y</th><th class="r">z</th><th class="r">f</th><th class="r">λ</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help lm-note3"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .lm-top { align-items: end; }
+  .lm-w { flex: 1 1 260px; max-width: 460px; }
+  .lm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 14px; margin-top: 10px; }
+  .lm .lm-grid input { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .lm-row2 { margin-top: 10px; align-items: end; }
+  .lm-row2 > label { flex: 1 1 170px; }
+  .lm-row2 > .lm-c, .lm-row2 > .lm-v { flex: 0 1 110px; }
+  .lm-cs { margin-top: 10px; }
+  .lm-cs input { width: 100%; accent-color: var(--accent); }
+  .lm-cv { display: block; width: 100%; max-width: 560px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: crosshair; touch-action: pan-y; }
+  .lm-why, .lm-warn, .lm-lam { margin: 10px 0 0; font-size: 15px; }
+  .lm-why:empty, .lm-warn:empty { display: none; }
+  .lm-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .lm-h3 { margin: 14px 0 0; font-size: 15px; }
+  .lm-tbl tbody tr { cursor: pointer; }
+  .lm-tbl tbody tr.sel td { background: var(--accent-soft, rgba(31, 95, 174, .12)); }
+  .lm-status { margin: 0 0 10px; }
+</style>
+
+<script>
+  import { constraintCurve, solve2, followPoint, solveN, type CP, type Result, type Problem } from '../../lib/sci/lagrange-multipliers';
+  import { contour } from '../../lib/sci/grapher';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { parseEq, fillBox } from '../../lib/eq-param';
+
+  const root = document.querySelector('.lm') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.lm-cv');
+  type Ex = { label: string; f: string; g: string; c: number; sense: 'max' | 'min'; ineq: 'eq' | 'le' | 'ge'; win: number; why: string };
+  const EX: Ex[] = [
+    { label: 'Nearest point to the origin on a line', f: 'x^2+y^2', g: 'x+y', c: 2, sense: 'min', ineq: 'eq', win: 3, why: 'Minimise the squared distance x²+y² while staying on the line x+y=2. The circles of f touch the line at (1,1), where their gradient points the same way as the line\'s.' },
+    { label: 'Product on a circle (a maximum and a minimum)', f: 'x*y', g: 'x^2+y^2', c: 2, sense: 'max', ineq: 'eq', win: 3, why: 'Four points line up the gradients: (1,1) and (-1,-1) are maxima (f = 1), (1,-1) and (-1,1) are minima (f = -1). λ has opposite signs for the two kinds.' },
+    { label: 'Best direction on a circle', f: 'x+y', g: 'x^2+y^2', c: 1, sense: 'max', ineq: 'eq', win: 2, why: 'The highest value of x+y on the unit circle is √2 at 45 degrees. λ = 1/√2.' },
+    { label: 'Shadow price: a budget (xy on 2x+y=c)', f: 'x*y', g: '2*x+y', c: 10, sense: 'max', ineq: 'eq', win: 8, why: 'Spend a budget c on two goods costing 2 and 1 to maximise xy. The best value is c²/8, so its rate of change is c/4: that is λ. Drag the c slider and compare.' },
+    { label: 'Nearest point on a parabola', f: 'x^2+(y-3)^2', g: 'y-x^2', c: 0, sense: 'min', ineq: 'eq', win: 4, why: 'Distance from (0,3) to the curve y = x². Two symmetric nearest points at y = 2.5 (and the origin is only a local maximum of the distance).' },
+    { label: 'Ellipse', f: 'x+2*y', g: 'x^2/4+y^2', c: 1, sense: 'max', ineq: 'eq', win: 3, why: 'Maximise x+2y on an ellipse; the answer is √8 = 2.83.' },
+    { label: 'Inequality (active): x+y inside a disc', f: 'x+y', g: 'x^2+y^2', c: 2, sense: 'max', ineq: 'le', win: 3, why: 'KKT: the best point lies on the edge, so the constraint is active and λ ≥ 0 (a bigger disc would help). The point (-1,-1) is also a stationary point on the edge, but its λ is negative, so it fails the test for a maximum.' },
+    { label: 'Inequality (inactive): the best point is inside', f: '(x-0.5)^2+y^2', g: 'x^2+y^2', c: 1, sense: 'min', ineq: 'le', win: 2, why: 'f is smallest at (0.5, 0), which is already inside the disc, so the constraint does nothing: it is inactive and λ = 0. Moving c would not change the answer.' },
+    { label: 'Waves on a circle (many points)', f: 'sin(2*x)+cos(2*y)', g: 'x^2+y^2', c: 4, sense: 'max', ineq: 'eq', win: 3, why: 'With a wiggly f there are many points where the gradients line up: maxima, minima and neither.' },
+    { label: 'Broken: a cusp where ∇g = 0', f: 'x', g: 'y^2-x^3', c: 0, sense: 'min', ineq: 'eq', win: 2, why: 'The curve y² = x³ has a sharp point at the origin where ∇g = 0. The smallest x on the curve is exactly there, but the condition ∇f = λ∇g cannot hold (no λ turns the zero vector into ∇f = (1,0)), so the method finds nothing. Always check singular points of the constraint by hand.' },
+    { label: 'Broken: unbounded (xy = 1)', f: 'x+y', g: 'x*y', c: 1, sense: 'max', ineq: 'eq', win: 6, why: 'On the two branches of xy = 1 the stationary points (1,1) and (-1,-1) are only a local minimum and a local maximum. x+y has no overall maximum: it grows without limit along the branch. Lagrange finds candidates, not a proof that they are the best.' },
+    { label: 'Broken: the constraint has no points', f: 'x', g: 'x^2+y^2', c: -1, sense: 'max', ineq: 'eq', win: 3, why: 'x²+y² is never negative, so x²+y² = -1 is empty and there is nothing to optimise.' },
+  ];
+  let sense: 'max' | 'min' = 'max'; let sel = 0; let res: Result | null = null; let prob: Problem | null = null; let timer = 0;
+  let fCache: { key: string; lines: [number, number][][][]; levels: number[] } | null = null;
+  let curEx = EX[0];
+
+  function read(src: string, label: string): { fn: (x: number, y: number) => number } | string {
+    if (!src.trim()) return `Type ${label}.`;
+    try { const t = parse(src); const v = variables(t); const bad = v.find((n) => n !== 'x' && n !== 'y'); if (bad) return `"${bad}" is not x or y. Use only x and y in ${label}.`; const c = compile(t, ['x', 'y']); return { fn: (x, y) => c([x, y]) }; }
+    catch (e) { return e instanceof ExprError ? `${label}: ${e.message}` : `Could not read ${label}.`; }
+  }
+  const fmt = (x: number) => (Math.abs(x) < 1e-9 ? '0' : sig(x, 4));
+
+  function compute() {
+    const err = $<HTMLElement>('.lm-err'); const f = read($<HTMLInputElement>('.lm-f').value, 'f'), g = read($<HTMLInputElement>('.lm-g').value, 'g');
+    const c = parseFloat($<HTMLInputElement>('.lm-cn').value), w = parseFloat($<HTMLInputElement>('.lm-win').value);
+    const msg = typeof f === 'string' ? f : typeof g === 'string' ? g : !Number.isFinite(c) ? 'Type a number for c.' : !(w > 0 && w <= 50) ? 'View must be between 0 and 50.' : '';
+    if (msg) { err.hidden = false; err.textContent = msg; return; } err.hidden = true;
+    const ff = (f as any).fn, gg = (g as any).fn;
+    if (!Number.isFinite(ff(0.37, 0.61)) && !Number.isFinite(ff(1.3, 2.1))) { err.hidden = false; err.textContent = 'f gives no number at the test points; check the formula.'; return; }
+    prob = { f: ff, g: gg, c, win: { xa: -w, xb: w, ya: -w, yb: w }, sense, ineq: $<HTMLSelectElement>('.lm-ineq').value as 'eq' | 'le' | 'ge' };
+    res = solve2(prob); sel = Math.min(sel, Math.max(0, res.points.length - 1)); if (res.best >= 0) sel = res.best;
+    fCache = null; render();
+  }
+
+  // ----- drawing -----
+  const M = 30;
+  const px = (x: number, w: number) => M + ((x - prob!.win.xa) / (prob!.win.xb - prob!.win.xa)) * (w - M - 8);
+  const py = (y: number, h: number) => 8 + (1 - (y - prob!.win.ya) / (prob!.win.yb - prob!.win.ya)) * (h - M - 8);
+  function fLevels(): { lines: [number, number][][][]; levels: number[] } {
+    const key = $<HTMLInputElement>('.lm-f').value + '|' + prob!.win.xb; if (fCache && fCache.key === key) return fCache;
+    const W = prob!.win; const vals: number[] = []; const N = 40;
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const v = prob!.f(W.xa + ((W.xb - W.xa) * i) / N, W.ya + ((W.yb - W.ya) * j) / N); if (Number.isFinite(v)) vals.push(v); }
+    vals.sort((a, b) => a - b); const lo = vals[Math.floor(vals.length * 0.03)] ?? 0, hi = vals[Math.floor(vals.length * 0.97)] ?? 1;
+    const levels: number[] = []; if (hi > lo) { const ts = niceTicks(lo, hi, 11); for (const t of ts) levels.push(t); }
+    const lines = levels.map((L) => contour((x, y) => prob!.f(x, y) - L, W.xa, W.xb, W.ya, W.yb, 110, 110));
+    fCache = { key, lines, levels }; return fCache;
+  }
+  function arrow(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, len: number, col: string, wd: number) {
+    const n = Math.hypot(dx, dy); if (n < 1e-12) return; const ux = dx / n, uy = -dy / n; // screen y is flipped
+    const x2 = x + ux * len, y2 = y + uy * len; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = wd;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * 8 + uy * 4, y2 - uy * 8 - ux * 4); ctx.lineTo(x2 - ux * 8 - uy * 4, y2 - uy * 8 + ux * 4); ctx.closePath(); ctx.fill();
+  }
+  function draw() {
+    if (!prob || !res) return; const pal = pagePalette(); const w = Math.max(240, Math.min(560, Math.round(cv.clientWidth || 320))), h = w; const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } cv.style.aspectRatio = '1 / 1';
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const W = prob.win; ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const xt = niceTicks(W.xa, W.xb, 6), xs = xt.length > 1 ? xt[1] - xt[0] : 1;
+    for (const v of xt) { const x = px(v, w); ctx.beginPath(); ctx.moveTo(x, 8); ctx.lineTo(x, h - M); ctx.stroke(); ctx.fillText(tickLabel(v, xs), x, h - M + 4); }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const v of niceTicks(W.ya, W.yb, 6)) { const y = py(v, h); ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(w - 8, y); ctx.stroke(); ctx.fillText(tickLabel(v, xs), M - 4, y); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(M, 8, w - M - 8, h - M - 8);
+    ctx.save(); ctx.beginPath(); ctx.rect(M, 8, w - M - 8, h - M - 8); ctx.clip();
+    // feasible region
+    if (prob.ineq !== 'eq') { ctx.fillStyle = pal.accent + '22'; const st = 4; for (let X = M; X < w - 8; X += st) for (let Y = 8; Y < h - M; Y += st) { const x = W.xa + ((X + st / 2 - M) / (w - M - 8)) * (W.xb - W.xa), y = W.ya + (1 - (Y + st / 2 - 8) / (h - M - 8)) * (W.yb - W.ya); const gv = prob.g(x, y) - prob.c; if (prob.ineq === 'le' ? gv <= 0 : gv >= 0) ctx.fillRect(X, Y, st, st); } }
+    // f contours
+    const fl = fLevels(); const pt = res.points[sel]; ctx.strokeStyle = pal.muted; ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
+    for (const set of fl.lines) for (const line of set) { ctx.beginPath(); line.forEach(([x, y], i) => (i ? ctx.lineTo(px(x, w), py(y, h)) : ctx.moveTo(px(x, w), py(y, h)))); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    if (pt) { const lv = contour((x, y) => prob!.f(x, y) - pt.f, W.xa, W.xb, W.ya, W.yb, 150, 150); ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; for (const line of lv) { ctx.beginPath(); line.forEach(([x, y], i) => (i ? ctx.lineTo(px(x, w), py(y, h)) : ctx.moveTo(px(x, w), py(y, h)))); ctx.stroke(); } }
+    // constraint
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 3; for (const line of res.curve) { ctx.beginPath(); line.forEach(([x, y], i) => (i ? ctx.lineTo(px(x, w), py(y, h)) : ctx.moveTo(px(x, w), py(y, h)))); ctx.stroke(); }
+    // points
+    res.points.forEach((q, i) => {
+      const X = px(q.x, w), Y = py(q.y, h);
+      if (q.active) { arrow(ctx, X, Y, q.gf[0], q.gf[1], i === sel ? 38 : 26, pal.accent, i === sel ? 3 : 2); arrow(ctx, X + 3, Y + 3, q.gg[0], q.gg[1], i === sel ? 28 : 20, pal.accent2, 1.5); }
+      ctx.lineWidth = 2; ctx.strokeStyle = pal.ink; ctx.fillStyle = q.ok ? (q.kind === 'max' ? pal.accent2 : q.kind === 'min' ? pal.accent : pal.bg) : pal.bg;
+      ctx.beginPath(); if (q.kind === 'max') ctx.rect(X - 6, Y - 6, 12, 12); else if (q.kind === 'neither') { ctx.moveTo(X, Y - 7); ctx.lineTo(X + 7, Y); ctx.lineTo(X, Y + 7); ctx.lineTo(X - 7, Y); ctx.closePath(); } else ctx.arc(X, Y, 6.5, 0, 6.2832); ctx.fill(); ctx.stroke();
+      if (i === sel) { ctx.strokeStyle = pal.bad; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, 12, 0, 6.2832); ctx.stroke(); }
+      ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(String(i + 1), X + 8, Y - 6);
+    });
+    for (const s of res.singular) { const X = px(s.x, w), Y = py(s.y, h); ctx.strokeStyle = pal.bad; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X - 7, Y - 7); ctx.lineTo(X + 7, Y + 7); ctx.moveTo(X + 7, Y - 7); ctx.lineTo(X - 7, Y + 7); ctx.stroke(); }
+    ctx.restore();
+    $<HTMLElement>('.lm-legend').textContent = 'Thick black: the constraint. Grey: contour lines of f; the orange one passes through the selected point. Blue arrow: ∇f. Orange arrow: ∇g. At a marked point the two arrows lie on one line. Circle = local minimum, square = local maximum, diamond = neither, red cross = ∇g = 0 (the method misses these).' + (prob.ineq !== 'eq' ? ' Shaded: the allowed region.' : '');
+  }
+
+  function render() {
+    if (!res || !prob) return; const sg = prob.sense === 'min' ? 'smallest' : 'largest'; const tb = $<HTMLElement>('.lm-tbl tbody'); tb.innerHTML = '';
+    res.points.forEach((q, i) => {
+      const what = !q.active ? `inside, constraint inactive (λ = 0) · ${q.kind === 'min' ? 'local min' : q.kind === 'max' ? 'local max' : 'saddle'}` : `${q.kind === 'min' ? 'local min' : q.kind === 'max' ? 'local max' : q.kind === 'flat' ? 'flat' : 'neither'}${prob!.ineq !== 'eq' ? (q.ok ? ' · passes KKT' : ' · fails KKT (λ has the wrong sign)') : ''}${i === res!.best ? ' · best' : ''}`;
+      const tr = document.createElement('tr'); if (i === sel) tr.className = 'sel'; tr.innerHTML = `<td>${i + 1}</td><td class="r">${fmt(q.x)}</td><td class="r">${fmt(q.y)}</td><td class="r">${fmt(q.f)}</td><td class="r">${fmt(q.lambda)}</td><td>${what}</td>`;
+      tr.addEventListener('click', () => { sel = i; render(); }); tb.append(tr);
+    });
+    for (const s of res.singular) { const tr = document.createElement('tr'); tr.innerHTML = `<td>×</td><td class="r">${fmt(s.x)}</td><td class="r">${fmt(s.y)}</td><td class="r">${fmt(s.f)}</td><td class="r">none</td><td>∇g = 0 here: the method cannot see this point</td>`; tb.append(tr); }
+    const st = $<HTMLElement>('.lm-status');
+    if (res.empty) st.innerHTML = '<span class="ax-pill bad">No constraint curve in view</span> g = c has no points here. Try a different c, or a wider view.';
+    else if (!res.points.length && res.singular.length) st.innerHTML = '<span class="ax-pill warn">Only a singular point</span> The gradients are never parallel on the curve, but ∇g = 0 at the cross, so check it by hand.';
+    else if (!res.points.length && !res.singular.length) st.innerHTML = '<span class="ax-pill warn">No points found</span> The gradients are never parallel on the part of the curve in view.';
+    else if (res.best >= 0) { const b = res.points[res.best]; st.innerHTML = `<span class="ax-pill good">Best found</span> The ${sg} value of f is <b>${fmt(b.f)}</b> at (${fmt(b.x)}, ${fmt(b.y)}).`; }
+    else st.innerHTML = `<span class="ax-pill warn">${res.points.length} point${res.points.length === 1 ? '' : 's'}</span> none passes the test for a ${prob.sense === 'min' ? 'minimum' : 'maximum'}.`;
+    const warn: string[] = [];
+    if (res.singular.length) warn.push(`Warning: ∇g = 0 at ${res.singular.map((s) => `(${fmt(s.x)}, ${fmt(s.y)})`).join(', ')} on the constraint. The multiplier rule does not test these points; f there is ${res.singular.map((s) => fmt(s.f)).join(', ')}. Compare it with the table by hand.`);
+    if (res.unbounded) warn.push(`Warning: along the curve inside this view f goes ${prob.sense === 'min' ? 'lower' : 'higher'} than every point in the table (${res.edgeExtreme ? fmt(prob.sense === 'min' ? res.edgeExtreme.min : res.edgeExtreme.max) : ''} at the edge of the view), so the problem may be unbounded and these are only local extremes.`);
+    $<HTMLElement>('.lm-warn').textContent = warn.join(' '); $<HTMLElement>('.lm-warn').style.color = warn.length ? 'var(--warn)' : '';
+    // lambda
+    const q = res.points[sel]; const lam = $<HTMLElement>('.lm-lam'); const rd = $<HTMLElement>('.lm-read');
+    if (!q) { lam.textContent = 'Select a point to see what its λ says.'; rd.textContent = ''; }
+    else if (!q.active) { lam.textContent = `Point ${sel + 1} is inside the allowed region, so the constraint is inactive and λ = 0: loosening or tightening c a little does not change the best value.`; rd.textContent = `Point ${sel + 1}: (${fmt(q.x)}, ${fmt(q.y)}), f = ${fmt(q.f)}`; }
+    else {
+      const dc = 0.1; const fp = followPoint(prob, q, dc);
+      lam.innerHTML = `At point ${sel + 1}, ∇f = λ∇g with λ = <b>${fmt(q.lambda)}</b>. This is the shadow price: raise c by ${dc} (from ${fmt(prob.c)} to ${fmt(prob.c + dc)}) and the extreme value of f changes by about λ × ${dc} = <b>${fmt(q.lambda * dc)}</b>.` + (fp ? ` Following the point as c moves, f really changes by ${fmt(fp.df)}.` : ' (The point could not be followed to the new c.)') + ' Use the c slider above to see it move.';
+      rd.textContent = `Point ${sel + 1}: (${fmt(q.x)}, ${fmt(q.y)}), f = ${fmt(q.f)}, λ = ${fmt(q.lambda)}, |∇f| = ${fmt(Math.hypot(...q.gf))}, |∇g| = ${fmt(Math.hypot(...q.gg))}`;
+    }
+    draw();
+  }
+
+  // ----- three variables -----
+  function compute3() {
+    const err = $<HTMLElement>('.lm-err3'); const mk = (s: string, label: string) => { try { const t = parse(s); const bad = variables(t).find((n) => !['x', 'y', 'z'].includes(n)); if (bad) throw new Error(`"${bad}" is not x, y or z in ${label}.`); const c = compile(t, ['x', 'y', 'z']); return (v: number[]) => c(v); } catch (e) { throw new Error(e instanceof ExprError ? `${label}: ${e.message}` : (e as Error).message || `Could not read ${label}.`); } };
+    const tb = $<HTMLElement>('.lm-tbl3 tbody');
+    try {
+      const f3 = mk($<HTMLInputElement>('.lm-f3').value, 'f'), g3 = mk($<HTMLInputElement>('.lm-g3').value, 'g'); const c = parseFloat($<HTMLInputElement>('.lm-c3').value), r = parseFloat($<HTMLInputElement>('.lm-r3').value);
+      if (!Number.isFinite(c) || !(r > 0)) throw new Error('Type numbers for c and the search range.');
+      err.hidden = true; const s = solveN(f3, g3, c, 3, r, 5);
+      tb.innerHTML = s.map((q, i) => `<tr><td>${i + 1}</td><td class="r">${fmt(q.v[0])}</td><td class="r">${fmt(q.v[1])}</td><td class="r">${fmt(q.v[2])}</td><td class="r">${fmt(q.f)}</td><td class="r">${fmt(q.lambda)}</td></tr>`).join('');
+      $<HTMLElement>('.lm-note3').textContent = s.length ? `${s.length} stationary point${s.length === 1 ? '' : 's'} found from a grid of starting guesses (rows go from the smallest f to the largest). Smallest f: ${fmt(s[0].f)}; largest: ${fmt(s[s.length - 1].f)}. A search can miss points, so widen the range if you expect more. Points where ∇g = 0 are skipped.` : 'No stationary points found in the search range. The constraint may be empty, or try a wider range.';
+    } catch (e) { err.hidden = false; err.textContent = (e as Error).message; tb.innerHTML = ''; }
+  }
+
+  // ----- events -----
+  const exSel = $<HTMLSelectElement>('.lm-ex'); exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  function loadEx(i: number) {
+    curEx = EX[i]; sense = curEx.sense; $<HTMLInputElement>('.lm-f').value = curEx.f; $<HTMLInputElement>('.lm-g').value = curEx.g; $<HTMLInputElement>('.lm-cn').value = String(curEx.c); $<HTMLInputElement>('.lm-cr').value = String(curEx.c);
+    $<HTMLSelectElement>('.lm-ineq').value = curEx.ineq; $<HTMLInputElement>('.lm-win').value = String(curEx.win); $<HTMLElement>('.lm-why').textContent = curEx.why; sel = 0; syncSense(); compute();
+  }
+  function syncSense() { root.querySelectorAll<HTMLElement>('.lm-sense button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === sense))); }
+  exSel.addEventListener('change', () => loadEx(+exSel.value));
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(() => { sel = 0; compute(); }, 120); };
+  for (const s of ['.lm-f', '.lm-g', '.lm-win']) $<HTMLElement>(s).addEventListener('input', () => { $<HTMLElement>('.lm-why').textContent = ''; later(); });
+  $<HTMLSelectElement>('.lm-ineq').addEventListener('change', later);
+  $<HTMLInputElement>('.lm-cn').addEventListener('input', () => { $<HTMLInputElement>('.lm-cr').value = $<HTMLInputElement>('.lm-cn').value; later(); });
+  $<HTMLInputElement>('.lm-cr').addEventListener('input', () => { $<HTMLInputElement>('.lm-cn').value = $<HTMLInputElement>('.lm-cr').value; const k = res && res.points[sel] ? sel : 0; compute(); sel = Math.min(k, Math.max(0, (res?.points.length ?? 1) - 1)); render(); });
+  root.querySelectorAll<HTMLElement>('.lm-sense button').forEach((b) => b.addEventListener('click', () => { sense = b.dataset.s as 'max' | 'min'; syncSense(); sel = 0; compute(); }));
+  for (const s of ['.lm-f3', '.lm-g3', '.lm-c3', '.lm-r3']) $<HTMLElement>(s).addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(compute3, 150); });
+  cv.addEventListener('pointerdown', (e) => {
+    if (!res || !prob) return; const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; let best = -1, bd = 28 * 28;
+    res.points.forEach((q, i) => { const d = (px(q.x, r.width) - x) ** 2 + (py(q.y, r.height) - y) ** 2; if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { sel = best; render(); }
+  });
+  window.addEventListener('resize', () => draw());
+  const summary = () => !res || !prob ? '' : `Optimise ${$<HTMLInputElement>('.lm-f').value} subject to ${$<HTMLInputElement>('.lm-g').value} ${prob.ineq === 'le' ? '<=' : prob.ineq === 'ge' ? '>=' : '='} ${prob.c}. ` + res.points.map((q, i) => `#${i + 1}: (${fmt(q.x)}, ${fmt(q.y)}) f=${fmt(q.f)} lambda=${fmt(q.lambda)} ${q.kind}${q.active ? '' : ' inactive'}`).join('; ') + (res.singular.length ? `; singular points: ${res.singular.map((s) => `(${fmt(s.x)}, ${fmt(s.y)})`).join(', ')}` : '');
+  $<HTMLElement>('.lm-copy').addEventListener('click', () => { navigator.clipboard?.writeText(summary()).catch(() => {}); const b = $<HTMLElement>('.lm-copy'); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); });
+  $<HTMLElement>('.lm-png').addEventListener('click', () => cv.toBlob((b) => b && save(b, 'lagrange-multipliers.png', 'image/png')));
+  $<HTMLElement>('.lm-csv').addEventListener('click', () => { if (!res) return; const rows: (string | number)[][] = [['#', 'x', 'y', 'f', 'lambda', 'kind', 'active']]; res.points.forEach((q, i) => rows.push([i + 1, q.x, q.y, q.f, q.lambda, q.kind, q.active ? 'yes' : 'no'])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'lagrange-multipliers.csv', 'text/csv'); });
+
+  loadEx(0); compute3();
+  { const e = parseEq(location.search, 2); if (e[0]) fillBox($<HTMLInputElement>('.lm-f'), e[0]); if (e[1]) fillBox($<HTMLInputElement>('.lm-g'), e[1]); }
+  (window as any).__lm = { get res() { return res; }, loadEx };
+  void constraintCurve;
+</script>

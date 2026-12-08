@@ -1,0 +1,273 @@
+---
+// #T1394 Stokes theorems: Green's theorem for a loop you move, exact versus closed, and 3D Stokes on a hemisphere.
+import '../../styles/astro.css';
+---
+<div class="ax sk">
+  <div class="ax-card">
+    <div class="ax-row sk-top">
+      <label class="sk-exl">Example field <select class="sk-ex"></select></label>
+    </div>
+    <div class="sk-in">
+      <label><span>P(x, y), the x part</span> <input class="sk-p" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+      <label><span>Q(x, y), the y part</span> <input class="sk-q" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <p class="ax-err sk-err" hidden></p>
+    <p class="sk-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row">
+      <div class="ax-seg" role="group" aria-label="Loop shape">
+        <button type="button" class="sk-kind" data-k="circle" aria-pressed="true">Circle</button>
+        <button type="button" class="sk-kind" data-k="rect" aria-pressed="false">Rectangle</button>
+        <button type="button" class="sk-kind" data-k="poly" aria-pressed="false">Drawn</button>
+        <button type="button" class="sk-kind" data-k="path" aria-pressed="false">Path</button>
+      </div>
+      <div class="ax-seg" role="group" aria-label="Colour map">
+        <button type="button" class="sk-map" data-m="curl" aria-pressed="true">Curl</button>
+        <button type="button" class="sk-map" data-m="div" aria-pressed="false">Divergence</button>
+        <button type="button" class="sk-map" data-m="none" aria-pressed="false">None</button>
+      </div>
+    </div>
+    <canvas class="sk-cv" role="img" aria-label="The vector field with a loop you can move"></canvas>
+    <p class="ax-help sk-cap"></p>
+    <div class="sk-sag" hidden><label>Bend of the path <b class="sk-sv"></b> <input type="range" class="sk-s" min="-2" max="2" step="0.05" value="0.8" /></label></div>
+    <p class="sk-read" aria-live="polite">Tap or hover on the picture to read curl and divergence.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary sk-png">PNG</button>
+      <button type="button" class="btn secondary sk-csv">CSV</button>
+      <button type="button" class="btn secondary sk-copy">Copy result</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="sk-status"></p>
+    <dl class="ax-facts sk-facts"></dl>
+    <p class="sk-note"></p>
+    <h3>Exact or just closed?</h3>
+    <p class="sk-exact"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Stokes in 3D: a hemisphere</h2>
+    <p class="ax-help">The same idea in space: the circulation of F round the equator of the upper hemisphere equals the flux of curl F through the hemisphere, and also through the flat disc under it (any surface with the same edge gives the same number).</p>
+    <div class="sk-in3">
+      <label><span>P(x, y, z)</span> <input class="sk-p3" spellcheck="false" autocapitalize="off" autocomplete="off" value="y" /></label>
+      <label><span>Q(x, y, z)</span> <input class="sk-q3" spellcheck="false" autocapitalize="off" autocomplete="off" value="z" /></label>
+      <label><span>R(x, y, z)</span> <input class="sk-r3" spellcheck="false" autocapitalize="off" autocomplete="off" value="x" /></label>
+    </div>
+    <label class="sk-rad">Radius a = <b class="sk-av"></b> <input type="range" class="sk-a" min="0.5" max="3" step="0.1" value="1.5" /></label>
+    <p class="ax-err sk-err3" hidden></p>
+    <dl class="ax-facts sk-facts3"></dl>
+    <p class="sk-note3"></p>
+    <p class="ax-help">Looking at fields and their curl in 3D arrows? The <a href="/science/vector-lab-3d/">3D vector lab</a> and the <a href="/science/field-line-plotter/">field line plotter</a> draw them; for a heat-map of curl and divergence with streamlines, use the <a href="/science/vector-field-plotter/">vector field plotter</a>.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .sk-top { align-items: end; }
+  .sk-exl { flex: 1 1 260px; max-width: 460px; }
+  .sk-in, .sk-in3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; margin-top: 10px; }
+  .sk-in input, .sk-in3 input { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .sk-why { margin: 10px 0 0; font-size: 15px; }
+  .sk-why:empty, .sk-note:empty, .sk-note3:empty, .sk-exact:empty { display: none; }
+  .sk-cv { display: block; width: 100%; max-width: 620px; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: grab; }
+  .sk-sag { margin-top: 8px; max-width: 360px; }
+  .sk-sag input, .sk-rad input { width: 100%; accent-color: var(--accent); }
+  .sk-rad { display: block; max-width: 360px; margin-top: 10px; }
+  .sk-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .sk-status, .sk-note, .sk-exact { margin: 0 0 10px; }
+  .sk-ok { color: var(--good, #146c34); }
+</style>
+
+<script>
+  import { green, agree, boundary, loopArea, curlDiv, troublePoints, exactness, arcPath, pathIntegral, stokes3, type Loop, type Pt, type Field2, type Field3 } from '../../lib/sci/differential-forms';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { VIRIDIS, DIVERGING, colour } from '../../lib/sci/pde-explorer';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { parseEq, fillBox } from '../../lib/eq-param';
+
+  const root = document.querySelector('.sk') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.sk-cv');
+  const HALF = 3;
+  type Ex = { name: string; p: string; q: string; why: string; loop?: Loop; kind?: string };
+  const C = (cx: number, cy: number, r: number): Loop => ({ kind: 'circle', cx, cy, r });
+  const EXS: Ex[] = [
+    { name: 'Rotation (−y, x): curl 2 everywhere', p: '-y', q: 'x', loop: C(0.4, 0.3, 1.3), why: 'Every circle gets circulation 2 × its area, and the integral of the curl (2) over the inside gives the same number. Try moving and resizing the loop: the two always match.' },
+    { name: 'Source (x, y): divergence 2', p: 'x', q: 'y', loop: C(0.4, 0.3, 1.3), why: 'Flux out of the loop equals divergence (2) times the area. The circulation is 0 because the field points straight out.' },
+    { name: 'Spiral (x − y, x + y): curl 2 and div 2', p: 'x-y', q: 'x+y', loop: C(-0.3, 0.2, 1.2), why: 'Both things at once: circulation 2 × area and flux 2 × area.' },
+    { name: 'Waves (sin y, cos x): curl changes sign', p: 'sin(y)', q: 'cos(x)', loop: C(0.5, 0.5, 1.5), why: 'Here the curl is −sin x − cos y, positive in some places and negative in others, and the loop adds it all up. The divergence is 0 everywhere.' },
+    { name: 'Gradient field (2xy, x²): exact', p: '2*x*y', q: 'x^2', loop: C(0.5, 0.3, 1.2), why: 'This field is the gradient of x²y. Its curl is 0, so every closed loop gives circulation 0 and a line integral between two points does not depend on the path (try the Path button).' },
+    { name: 'Saddle (x, −y): no curl, no divergence', p: 'x', q: '-y', loop: C(0, 0, 1.5), why: 'A flow of stagnation: curl 0 and divergence 0 everywhere, so both sides of both theorems are 0.' },
+    { name: 'Broken: the vortex (−y, x)/(x²+y²)', p: '-y/(x^2+y^2)', q: 'x/(x^2+y^2)', kind: 'vortex', loop: C(0, 0, 1.5), why: 'The curl is exactly 0 everywhere except the origin, so the area integral of the curl is 0. Yet the circulation round the origin is 2π. Green\'s theorem needs the field to be smooth everywhere inside the loop and this one has a hole. Move the loop away from the origin and the two numbers agree again.' },
+    { name: 'Broken: the point source (x, y)/(x²+y²)', p: 'x/(x^2+y^2)', q: 'y/(x^2+y^2)', kind: 'source', loop: C(0, 0, 1.5), why: 'The divergence is 0 away from the origin, so the area integral is 0, but the flux out of any loop round the origin is 2π. The same hole breaks the divergence theorem here.' },
+    { name: 'Broken: a field with a jump (0, sign x)', p: '0', q: 'sign(x)', kind: 'jump', loop: { kind: 'rect', cx: 0, cy: 0.3, w: 2, h: 2 }, why: 'The field flips from −1 to +1 across x = 0, so the true curl is an infinitely thin spike there. A numerical curl steps over it and reports 0, but the circulation round a loop that crosses the line is 4. The theorem still holds if you count the spike; a numerical area integral cannot see it.' },
+  ];
+  for (const [i, e] of EXS.entries()) { const o = document.createElement('option'); o.value = String(i); o.textContent = e.name; $<HTMLSelectElement>('.sk-ex').appendChild(o); }
+
+  let F: Field2 = (x, y) => [-y, x], loop: Loop = C(0.4, 0.3, 1.3), kind = 'circle', mapMode = 'curl', polyDraft: Pt[] = [], drawing = false, why = '', exKind = '';
+  let A: Pt = [-1.5, -1], B: Pt = [1.5, 1.2], sag = 0.8, img: ImageData | null = null, imgKey = '', lastText = '', lastG: any = null;
+  const errEl = $<HTMLElement>('.sk-err');
+
+  function fn(src: string, names: string[], err: HTMLElement) {
+    let node; try { node = parse(src); } catch (e) { throw new Error(e instanceof ExprError ? e.message : 'Could not read that formula'); }
+    for (const v of variables(node)) if (!names.includes(v)) throw new Error(`"${v}" is not a letter this box knows. Use ${names.map((n) => `"${n}"`).join(', ')} and numbers.`);
+    void err; return compile(node, names);
+  }
+  function readField(): boolean {
+    try {
+      const fp = fn($<HTMLInputElement>('.sk-p').value, ['x', 'y'], errEl), fq = fn($<HTMLInputElement>('.sk-q').value, ['x', 'y'], errEl);
+      F = (x, y) => [fp([x, y]), fq([x, y])]; errEl.hidden = true; img = null; imgKey = ''; return true;
+    } catch (e) { errEl.textContent = (e as Error).message; errEl.hidden = false; return false; }
+  }
+
+  function fit() {
+    const w = Math.max(260, Math.min(620, Math.round(cv.getBoundingClientRect().width || 320))), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr); }
+    cv.style.aspectRatio = '1 / 1'; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w };
+  }
+  const wx = (px: number, w: number) => ((px / w) * 2 - 1) * HALF, wy = (py: number, w: number) => (1 - (py / w) * 2) * HALF;
+  const sx = (x: number, w: number) => ((x / HALF + 1) / 2) * w, sy = (y: number, w: number) => ((1 - y / HALF) / 2) * w;
+
+  function heat(w: number) {
+    const key = mapMode + $<HTMLInputElement>('.sk-p').value + '|' + $<HTMLInputElement>('.sk-q').value; if (img && imgKey === key) return img;
+    const n = 90, d = new ImageData(n, n), vals = new Float64Array(n * n); const mags: number[] = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n * 2 - 1) * HALF, y = (1 - (j + 0.5) / n * 2) * HALF; const c = curlDiv(F, x, y); const v = mapMode === 'curl' ? c.curl : c.div; vals[j * n + i] = v; if (Number.isFinite(v)) mags.push(Math.abs(v)); }
+    mags.sort((a, b) => a - b); const m = Math.max(mags[Math.floor(mags.length * 0.97)] ?? 1, 1e-6);
+    for (let k = 0; k < n * n; k++) { const v = vals[k]; const c = Number.isFinite(v) ? colour(DIVERGING, v, -m, m) : [120, 120, 120]; d.data[k * 4] = c[0]; d.data[k * 4 + 1] = c[1]; d.data[k * 4 + 2] = c[2]; d.data[k * 4 + 3] = 255; }
+    img = d; imgKey = key; scale = m; void VIRIDIS; void w; return d;
+  }
+  let scale = 1;
+  const off = document.createElement('canvas');
+
+  function draw() {
+    const pal = pagePalette(); const { ctx, w } = fit(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, w);
+    if (mapMode !== 'none') { const d = heat(w); off.width = d.width; off.height = d.height; off.getContext('2d')!.putImageData(d, 0, 0); ctx.globalAlpha = pal.bg === '#ffffff' ? 0.75 : 0.55; ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, w, w); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, w / 2); ctx.lineTo(w, w / 2); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, w); ctx.stroke();
+    // arrows
+    const na = 13; ctx.strokeStyle = pal.ink; ctx.fillStyle = pal.ink; ctx.lineWidth = 1.2; const len = (w / na) * 0.7;
+    for (let i = 0; i < na; i++) for (let j = 0; j < na; j++) { const x = ((i + 0.5) / na * 2 - 1) * HALF, y = (1 - (j + 0.5) / na * 2) * HALF; const f = F(x, y); const m = Math.hypot(f[0], f[1]); if (!Number.isFinite(m) || m === 0) continue; const ux = f[0] / m, uy = f[1] / m, px = sx(x, w), py = sy(y, w), l = len * (0.45 + 0.55 * Math.min(1, Math.log10(1 + m) / 0.8)); const bx = px - ux * l / 2, by = py + uy * l / 2, ex = px + ux * l / 2, ey = py - uy * l / 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke(); const ang = Math.atan2(-(ey - by), ex - bx); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 5 * Math.cos(ang - 0.45), ey + 5 * Math.sin(ang - 0.45)); ctx.lineTo(ex - 5 * Math.cos(ang + 0.45), ey + 5 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill(); }
+    // hole markers
+    ctx.strokeStyle = pal.bad; ctx.lineWidth = 2;
+    for (const p of holes) { ctx.beginPath(); ctx.arc(sx(p[0], w), sy(p[1], w), 6, 0, 2 * Math.PI); ctx.stroke(); }
+    ctx.lineWidth = 3; ctx.strokeStyle = pal.accent;
+    if (kind === 'path') {
+      const P = arcPath(A, B, sag); ctx.beginPath(); P.forEach((p, i) => { i ? ctx.lineTo(sx(p[0], w), sy(p[1], w)) : ctx.moveTo(sx(p[0], w), sy(p[1], w)); }); ctx.stroke();
+      const S = arcPath(A, B, 0); ctx.setLineDash([5, 4]); ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx(S[0][0], w), sy(S[0][1], w)); ctx.lineTo(sx(S[1][0], w), sy(S[1][1], w)); ctx.stroke(); ctx.setLineDash([]);
+      for (const [p, l] of [[A, 'A'], [B, 'B']] as [Pt, string][]) { ctx.fillStyle = pal.accent; ctx.beginPath(); ctx.arc(sx(p[0], w), sy(p[1], w), 9, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l, sx(p[0], w), sy(p[1], w)); }
+    } else {
+      ctx.fillStyle = pal.accent; const shape = () => { ctx.beginPath(); if (loop.kind === 'circle') ctx.arc(sx(loop.cx, w), sy(loop.cy, w), (loop.r / HALF) * (w / 2), 0, 2 * Math.PI); else if (loop.kind === 'rect') ctx.rect(sx(loop.cx - loop.w / 2, w), sy(loop.cy + loop.h / 2, w), (loop.w / HALF) * (w / 2), (loop.h / HALF) * (w / 2)); else { const P = drawing ? polyDraft : loop.pts; P.forEach((p, i) => { i ? ctx.lineTo(sx(p[0], w), sy(p[1], w)) : ctx.moveTo(sx(p[0], w), sy(p[1], w)); }); if (!drawing) ctx.closePath(); } };
+      if (!(loop.kind === 'poly' && loop.pts.length < 3 && !drawing) || drawing) { ctx.globalAlpha = 0.12; if (!drawing) { shape(); ctx.fill(); } ctx.globalAlpha = 1; shape(); ctx.stroke(); }
+      // handle and direction mark
+      if (!drawing) { const hp = handle(); if (hp) { ctx.fillStyle = pal.accent; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(hp[0], w), sy(hp[1], w), 8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); } }
+    }
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(mapMode === 'none' ? '' : `${mapMode === 'curl' ? 'curl' : 'divergence'}: blue negative, orange positive (±${sig(scale, 2)})`, 8, w - 6);
+    if (kind === 'poly' && !drawing && (loop.kind !== 'poly' || loop.pts.length < 3)) { ctx.fillStyle = pal.ink; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Press and draw a closed shape', w / 2, 24); }
+  }
+  const handle = (): Pt | null => loop.kind === 'circle' ? [loop.cx + loop.r, loop.cy] : loop.kind === 'rect' ? [loop.cx + loop.w / 2, loop.cy + loop.h / 2] : null;
+  let holes: Pt[] = [];
+
+  function numbers() {
+    const f = $<HTMLElement>('.sk-facts'), st = $<HTMLElement>('.sk-status'), note = $<HTMLElement>('.sk-note'); const row = (k: string, v: string, s = '') => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`;
+    holes = []; let h = '', s = '', n = ''; lastG = null;
+    const ex = exactness(F);
+    $<HTMLElement>('.sk-exact').innerHTML = ex.exact ? '<span class="ax-pill good">Exact</span> The curl is 0 everywhere we looked and the circulation round the unit circle is 0: F is the gradient of some function, so line integrals do not depend on the path.' : ex.closed ? `<span class="ax-pill bad">Closed but not exact</span> The curl is 0 everywhere we looked (largest |curl| ${sig(ex.maxCurl, 2)}), yet the circulation round the unit circle at the origin is ${sig(ex.ringCirc, 4)}. A field with no curl can still have circulation when there is a hole in its domain.` : `<span class="ax-pill warn">Not closed</span> The curl is not 0 (largest |curl| ${sig(ex.maxCurl, 3)}), so circulation depends on the loop.`;
+    if (kind === 'path') {
+      const P = arcPath(A, B, sag), S = arcPath(A, B, 0); const ip = pathIntegral(F, P), is = pathIntegral(F, S); const same = agree(ip, is, 1e-6);
+      h = row('Along the bent path', sig(ip, 5), '∫ F · dr') + row('Along the straight line', sig(is, 5), 'dashed') + row('Difference', sig(ip - is, 3), 'the circulation round the lens between them');
+      s = same ? '<span class="ax-pill good">Same value</span> Path independent: the curl between the two paths is 0.' : '<span class="ax-pill warn">Different values</span> The field has curl, so the path matters. The difference is the integral of the curl over the lens.';
+      lastText = `Path integral: bent ${sig(ip, 5)}, straight ${sig(is, 5)}`; f.innerHTML = h; st.innerHTML = s; note.textContent = ''; return;
+    }
+    if (loop.kind === 'poly' && loop.pts.length < 3) { f.innerHTML = ''; st.innerHTML = '<span class="ax-pill warn">No loop yet</span> Choose Drawn and draw a closed shape on the picture.'; note.textContent = ''; return; }
+    const g = green(F, loop); lastG = g; holes = troublePoints(F, loop);
+    const okC = agree(g.circ, g.curlInt), okF = agree(g.flux, g.divInt);
+    h += row('Circulation ∮ F · dr', sig(g.circ, 5), 'round the loop, counter-clockwise') + row('Integral of curl', sig(g.curlInt, 5), '∬ (Q_x − P_y) dA over the inside') + row('Difference', sig(g.gapCirc, 3), okC ? 'they agree' : 'they disagree');
+    h += row('Flux ∮ F · n ds', sig(g.flux, 5), 'out of the loop') + row('Integral of divergence', sig(g.divInt, 5), '∬ (P_x + Q_y) dA') + row('Difference', sig(g.gapFlux, 3), okF ? 'they agree' : 'they disagree');
+    h += row('Loop length / area', `${sig(g.length, 4)} / ${sig(g.area, 4)}`);
+    if (okC && okF && !holes.length) s = '<span class="ax-pill good">Green\'s theorem holds</span> Both pairs of numbers agree.';
+    else if (holes.length) { s = '<span class="ax-pill bad">Hole inside the loop</span> The field is undefined or huge at ' + holes.map((p) => `(${sig(p[0], 3)}, ${sig(p[1], 3)})`).join(', ') + ', so the theorem does not apply.'; n = 'The numbers can still happen to agree (for example if the circulation is 0 anyway), but nothing guarantees it.'; }
+    else { s = '<span class="ax-pill bad">The sides disagree</span> Either the field is not smooth inside the loop, or it jumps, or the loop is too large for the number of sample points.'; if (exKind === 'jump') n = 'The curl is a spike along x = 0 that the numerical derivative steps over. Count that spike and the sides agree.'; }
+    f.innerHTML = h; st.innerHTML = s; note.textContent = n;
+    lastText = `Green: circulation ${sig(g.circ, 5)} vs curl integral ${sig(g.curlInt, 5)}; flux ${sig(g.flux, 5)} vs divergence integral ${sig(g.divInt, 5)}`;
+  }
+  function refresh() { draw(); numbers(); draw(); }
+
+  // ----- pointer -----
+  type Drag = { what: 'move' | 'size' | 'A' | 'B'; ox: number; oy: number };
+  let drag: Drag | null = null, down = false;
+  const pt = (e: PointerEvent): Pt => { const r = cv.getBoundingClientRect(); return [wx(e.clientX - r.left, r.width), wy(e.clientY - r.top, r.width)]; };
+  const pxTol = () => (14 / (cv.getBoundingClientRect().width || 300)) * 2 * HALF;
+  const read = (p: Pt) => { const c = curlDiv(F, p[0], p[1]); $<HTMLElement>('.sk-read').textContent = Number.isFinite(c.curl) ? `At (${sig(p[0], 3)}, ${sig(p[1], 3)}): F = (${sig(F(p[0], p[1])[0], 3)}, ${sig(F(p[0], p[1])[1], 3)}), curl = ${sig(c.curl, 3)}, divergence = ${sig(c.div, 3)}` : `At (${sig(p[0], 3)}, ${sig(p[1], 3)}) the field is not defined.`; };
+  cv.addEventListener('pointerdown', (e) => {
+    const p = pt(e); read(p); cv.setPointerCapture(e.pointerId); down = true;
+    if (kind === 'path') { if (Math.hypot(p[0] - A[0], p[1] - A[1]) < pxTol() * 1.5) drag = { what: 'A', ox: 0, oy: 0 }; else if (Math.hypot(p[0] - B[0], p[1] - B[1]) < pxTol() * 1.5) drag = { what: 'B', ox: 0, oy: 0 }; else { A = p; drag = { what: 'A', ox: 0, oy: 0 }; } refresh(); return; }
+    if (kind === 'poly' && (loop.kind !== 'poly' || drawing || true)) { drawing = true; polyDraft = [p]; loop = { kind: 'poly', pts: [] }; draw(); return; }
+    const hp = handle(); if (hp && Math.hypot(p[0] - hp[0], p[1] - hp[1]) < pxTol() * 1.4) { drag = { what: 'size', ox: 0, oy: 0 }; return; }
+    if (loop.kind === 'circle' || loop.kind === 'rect') { const ins = loop.kind === 'circle' ? Math.hypot(p[0] - loop.cx, p[1] - loop.cy) < loop.r : Math.abs(p[0] - loop.cx) < loop.w / 2 && Math.abs(p[1] - loop.cy) < loop.h / 2; if (!ins) { loop.cx = p[0]; loop.cy = p[1]; } drag = { what: 'move', ox: p[0] - loop.cx, oy: p[1] - loop.cy }; refresh(); }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = pt(e); if (!down) { read(p); return; }
+    if (drawing) { polyDraft.push(p); draw(); return; }
+    if (!drag) return; const cl = (v: number) => Math.max(-HALF, Math.min(HALF, v));
+    if (drag.what === 'A') A = [cl(p[0]), cl(p[1])]; else if (drag.what === 'B') B = [cl(p[0]), cl(p[1])];
+    else if (loop.kind === 'circle' || loop.kind === 'rect') { if (drag.what === 'move') { loop.cx = cl(p[0] - drag.ox); loop.cy = cl(p[1] - drag.oy); } else if (loop.kind === 'circle') loop.r = Math.max(0.15, Math.min(2.8, Math.hypot(p[0] - loop.cx, p[1] - loop.cy))); else { loop.w = Math.max(0.3, Math.min(5.5, 2 * Math.abs(p[0] - loop.cx))); loop.h = Math.max(0.3, Math.min(5.5, 2 * Math.abs(p[1] - loop.cy))); } }
+    refresh();
+  });
+  const up = () => {
+    down = false; drag = null;
+    if (drawing) {
+      drawing = false; let L = 0; for (let i = 1; i < polyDraft.length; i++) L += Math.hypot(polyDraft[i][0] - polyDraft[i - 1][0], polyDraft[i][1] - polyDraft[i - 1][1]);
+      if (polyDraft.length < 8 || L < 1) { errEl.textContent = 'Draw a bigger closed shape: press, drag round, and let go.'; errEl.hidden = false; loop = { kind: 'poly', pts: [] }; }
+      else { errEl.hidden = true; const S = simplify(polyDraft, 60); if (selfCross(S)) { errEl.textContent = 'The drawn loop crosses itself. Draw one that does not, so that "inside" is clear.'; errEl.hidden = false; loop = { kind: 'poly', pts: [] }; } else loop = { kind: 'poly', pts: S }; }
+      refresh();
+    }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  function simplify(P: Pt[], n: number): Pt[] { let tot = 0; const cum = [0]; for (let i = 1; i < P.length; i++) { tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); cum.push(tot); } const out: Pt[] = []; let j = 0; for (let k = 0; k < n; k++) { const s = (tot * k) / n; while (j < P.length - 2 && cum[j + 1] < s) j++; const f = (s - cum[j]) / ((cum[j + 1] - cum[j]) || 1); out.push([P[j][0] + f * (P[j + 1][0] - P[j][0]), P[j][1] + f * (P[j + 1][1] - P[j][1])]); } return out; }
+  function selfCross(P: Pt[]) { const n = P.length; const cr = (a: Pt, b: Pt, c: Pt, d: Pt) => { const d1 = [b[0] - a[0], b[1] - a[1]], d2 = [d[0] - c[0], d[1] - c[1]]; const den = d1[0] * d2[1] - d1[1] * d2[0]; if (Math.abs(den) < 1e-14) return false; const t = ((c[0] - a[0]) * d2[1] - (c[1] - a[1]) * d2[0]) / den, u = ((c[0] - a[0]) * d1[1] - (c[1] - a[1]) * d1[0]) / den; return t > 0 && t < 1 && u > 0 && u < 1; }; for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; if (cr(P[i], P[(i + 1) % n], P[j], P[(j + 1) % n])) return true; } return false; }
+
+  // ----- controls -----
+  function setKind(k: string) {
+    kind = k; for (const b of root.querySelectorAll<HTMLElement>('.sk-kind')) b.setAttribute('aria-pressed', String(b.dataset.k === k)); $<HTMLElement>('.sk-sag').hidden = k !== 'path'; errEl.hidden = true;
+    if (k === 'circle' && loop.kind !== 'circle') loop = C(0.4, 0.3, 1.3); if (k === 'rect' && loop.kind !== 'rect') loop = { kind: 'rect', cx: 0.4, cy: 0.3, w: 2.4, h: 1.6 }; if (k === 'poly') loop = { kind: 'poly', pts: [] };
+    $<HTMLElement>('.sk-cap').textContent = k === 'path' ? 'Drag A and B (tap elsewhere to move A). The solid path bends with the slider; the dashed line is straight. The two line integrals differ by the curl between them.' : k === 'poly' ? 'Press on the picture and draw a closed shape without crossing yourself; letting go closes it.' : 'Drag the loop to move it, or the big dot to resize it. Arrows: the field. Colour: curl or divergence.';
+    refresh();
+  }
+  function loadEx(i: number) {
+    const e = EXS[i]; $<HTMLInputElement>('.sk-p').value = e.p; $<HTMLInputElement>('.sk-q').value = e.q; why = e.why; exKind = e.kind || ''; $<HTMLElement>('.sk-why').textContent = why;
+    if (!readField()) return; if (e.loop && kind !== 'path') { loop = JSON.parse(JSON.stringify(e.loop)); if (kind === 'poly') kind = loop.kind; } if (kind !== 'path') setKind(loop.kind === 'poly' ? 'poly' : loop.kind); else refresh();
+  }
+  $<HTMLSelectElement>('.sk-ex').addEventListener('change', (e) => loadEx(+(e.target as HTMLSelectElement).value));
+  root.querySelectorAll<HTMLElement>('.sk-kind').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.k!)));
+  root.querySelectorAll<HTMLElement>('.sk-map').forEach((b) => b.addEventListener('click', () => { mapMode = b.dataset.m!; for (const x of root.querySelectorAll<HTMLElement>('.sk-map')) x.setAttribute('aria-pressed', String(x === b)); img = null; refresh(); }));
+  let tm = 0; for (const c of ['.sk-p', '.sk-q']) $<HTMLInputElement>(c).addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(() => { exKind = ''; why = ''; $<HTMLElement>('.sk-why').textContent = ''; if (readField()) refresh(); }, 250); });
+  const sv = () => { $<HTMLElement>('.sk-sv').textContent = sag.toFixed(2); }; $<HTMLInputElement>('.sk-s').addEventListener('input', (e) => { sag = +(e.target as HTMLInputElement).value; sv(); refresh(); }); sv();
+  window.addEventListener('resize', refresh); new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  // ----- 3D -----
+  const e3 = $<HTMLElement>('.sk-err3'), a3 = $<HTMLInputElement>('.sk-a');
+  function stokes() {
+    const el = $<HTMLElement>('.sk-facts3'), note = $<HTMLElement>('.sk-note3'); $<HTMLElement>('.sk-av').textContent = (+a3.value).toFixed(1);
+    try {
+      const f = ['.sk-p3', '.sk-q3', '.sk-r3'].map((c) => fn($<HTMLInputElement>(c).value, ['x', 'y', 'z'], e3)); const F3: Field3 = (x, y, z) => [f[0]([x, y, z]), f[1]([x, y, z]), f[2]([x, y, z])]; e3.hidden = true;
+      const a = +a3.value, r = stokes3(F3, a); if (![r.circ, r.hemi, r.disc, r.closed].every(Number.isFinite)) throw new Error('The field is not defined everywhere on the hemisphere.');
+      const row = (k: string, v: string, s = '') => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`; const ok = agree(r.circ, r.hemi) && agree(r.circ, r.disc);
+      el.innerHTML = row('Circulation round the equator', sig(r.circ, 6), '∮ F · dr') + row('Flux of curl F, hemisphere', sig(r.hemi, 6), 'normal pointing out (up)') + row('Flux of curl F, flat disc', sig(r.disc, 6), 'same edge, normal up') + row('Flux through the whole closed sphere', sig(r.closed, 3), 'always 0: curl F has no source');
+      note.textContent = ok ? 'All three agree: that is Stokes\' theorem.' : 'The numbers disagree: the field is probably not smooth (or not defined) somewhere on the hemisphere or disc.';
+    } catch (e) { e3.textContent = (e as Error).message; e3.hidden = false; el.innerHTML = ''; note.textContent = ''; }
+  }
+  for (const c of ['.sk-p3', '.sk-q3', '.sk-r3']) $<HTMLInputElement>(c).addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(stokes, 300); }); a3.addEventListener('input', stokes);
+
+  // ----- downloads -----
+  $<HTMLElement>('.sk-png').addEventListener('click', () => { const pal = pagePalette(); const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height + 60; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = pal.ink; x.font = '600 18px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(`F = (${$<HTMLInputElement>('.sk-p').value}, ${$<HTMLInputElement>('.sk-q').value})`, 10, 12); x.drawImage(cv, 0, 40); x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Stokes theorems', 10, c.height - 18); c.toBlob((b) => b && save(b, 'stokes-theorems.png', 'image/png')); });
+  $<HTMLElement>('.sk-csv').addEventListener('click', () => { const g = lastG; if (!g) return; const rows: (string | number)[][] = [['quantity', 'value'], ['circulation', g.circ], ['integral_of_curl', g.curlInt], ['flux', g.flux], ['integral_of_divergence', g.divInt], ['length', g.length], ['area', g.area]]; save(new Blob([csv(rows)], { type: 'text/csv' }), fileSafe('stokes-theorems') + '.csv', 'text/csv'); });
+  $<HTMLElement>('.sk-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(lastText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+
+  loadEx(0); stokes();
+  { const q = parseEq(location.search, 2); if (q[0]) { fillBox($<HTMLInputElement>('.sk-p'), q[0]); if (q[1]) fillBox($<HTMLInputElement>('.sk-q'), q[1]); } }
+  (window as any).__sk = { get g() { return lastG; }, get loop() { return loop; }, set loop(v: Loop) { loop = v; refresh(); }, loopKind: () => kind };
+</script>
