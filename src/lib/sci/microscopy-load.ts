@@ -1,19 +1,32 @@
 // Browser-side loading for the microscopy tools: TIFF stacks (8, 16, 32-bit, many pages), PNG/JPEG/WebP pictures
 // and video frames. Everything is read on this page; nothing is uploaded.
 import { readStack, type Plane, type Calibration } from './microscopy-stack.ts';
+import { readTags } from './tiff.ts';
 
-export type Loaded = { name: string; w: number; h: number; planes: Plane[]; bits: number; cal: Calibration; rgb: boolean; /** channels x slices x time as an ImageJ hyperstack file says, only when it says time has more than one point */ layout?: { channels: number; slices: number; frames: number } };
-const isTiff = (f: File) => /\.tiff?$/i.test(f.name) || f.type === 'image/tiff';
+export type Loaded = { name: string; w: number; h: number; planes: Plane[]; bits: number; cal: Calibration; rgb: boolean; /** channels x slices x time as an ImageJ hyperstack file says, only when it says time has more than one point */ layout?: { channels: number; slices: number; frames: number }; /** plain-English remarks about what was loaded or left out (pyramid levels, other series, files of a set still needed) */ notes?: string[]; /** channel names from the file, when it has them */ channelNames?: string[] };
+const isTiff = (f: File) => /\.(tiff?|btf|tf[28]|ome\.tiff?)$/i.test(f.name) || f.type === 'image/tiff';
+/** A browser cannot hold much more than 2 GB in one piece. */
+const TIFF_BYTES_MAX = 2 ** 31 - 1;
+const tooBig = (f: File) => new Error(`${f.name} is ${(f.size / 1e9).toFixed(1)} GB, more than a browser can read into memory at once (about 2 GB). Save a smaller part of it, such as fewer time points or one channel, or crop it, and open that.`);
 
 /** Reads one picture file. A colour picture gives R, G and B planes (a grey picture saved as RGB gives one). */
-export async function loadFile(f: File, maxSamples = 150e6): Promise<Loaded> {
-  const base = f.name.replace(/\.[^.]+$/, '');
+export async function loadFile(f: File, maxSamples = 150e6, opts: { /** which image of an OME-TIFF with several (0 = the first) */ series?: number; /** the other files of a multi-file OME-TIFF set, picked together with the first */ siblings?: File[] } = {}): Promise<Loaded> {
+  const base = f.name.replace(/\.[^.]+$/, '').replace(/\.ome$/i, '');
   if (isTiff(f)) {
-    const s = readStack(await f.arrayBuffer(), maxSamples);
+    if (f.size > TIFF_BYTES_MAX) throw tooBig(f);
+    const buf = await f.arrayBuffer();
+    if (/<(\w+:)?OME[\s>]/.test(String(readTags(buf).tags.get(270)?.values ?? '').slice(0, 4000))) {
+      // OME-TIFF: sizes, calibration, channel names and the plane order come from its OME-XML.
+      const { readOme } = await import('./microscopy-ome.ts');
+      const more = await Promise.all((opts.siblings ?? []).filter((g) => g !== f && g.name !== f.name && isTiff(g) && g.size <= TIFF_BYTES_MAX).map(async (g) => ({ name: g.name, buf: await g.arrayBuffer() })));
+      const o = readOme([{ name: f.name, buf }, ...more], { maxSamples, series: opts.series });
+      return { name: base, w: o.w, h: o.h, planes: o.planes.map((p, i) => ({ ...p, name: o.planes.length === 1 ? base : `${base} ${p.name || '#' + (i + 1)}` })), bits: o.bits, cal: o.cal, rgb: false, layout: o.layout, notes: o.notes.length ? o.notes : undefined, channelNames: o.channelNames.some(Boolean) ? o.channelNames : undefined };
+    }
+    const s = readStack(buf, maxSamples);
     const spp = s.planes.length && s.channels > 0 && s.channels <= 4 && s.slices === 1 && s.frames === 1 ? s.channels : 1;
     s.planes.forEach((p, i) => { p.name = s.planes.length === 1 ? base : spp > 1 ? `${base} ch${i + 1}` : `${base} #${i + 1}`; });
     const layout = s.note === 'ImageJ stack' && s.frames > 1 && s.channels * s.slices * s.frames === s.planes.length ? { channels: s.channels, slices: s.slices, frames: s.frames } : undefined;
-    return { name: base, w: s.w, h: s.h, planes: s.planes, bits: s.bits, cal: s.cal, rgb: false, layout };
+    return { name: base, w: s.w, h: s.h, planes: s.planes, bits: s.bits, cal: s.cal, rgb: false, layout, notes: s.notes?.length ? s.notes : undefined };
   }
   const bmp = await createImageBitmap(f), c = document.createElement('canvas');
   c.width = bmp.width; c.height = bmp.height;

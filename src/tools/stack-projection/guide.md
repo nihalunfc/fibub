@@ -57,6 +57,6 @@ The example has two channels of 96 x 96 pixels and 9 slices. In channel 1 the br
 
 **Are files uploaded?** No. Everything is read on your device and works offline once the page is open.
 
-**What files can it read?** Uncompressed, LZW, Deflate and PackBits TIFF, 8, 16 and 32-bit, many pages, and ImageJ stacks; plus PNG, JPEG and WebP pictures. BigTIFF and JPEG-compressed TIFF are not supported yet.
+**What files can it read?** TIFF and BigTIFF (files over 4 GB, extensions .tif, .tiff, .btf, .tf8), uncompressed or LZW, Deflate or PackBits, in strips or tiles, 8, 16 and 32-bit, many pages, ImageJ stacks, and OME-TIFF (the pixel size, z spacing, frame interval, channel names and the order of channels, slices and time points are read from its OME-XML); plus PNG, JPEG and WebP pictures. A TIFF stored with JPEG, JPEG 2000 or LERC compression is refused with its name, so save it uncompressed or with LZW or Deflate. A file that holds a pyramid (several resolution levels) loads its full-size level. An OME-TIFF with several images loads the first, and one that is part of a multi-file set loads only its own planes. A browser can read about 2 GB from one file, so a larger file needs cropping or fewer time points first. Nothing is uploaded.
 
 **Can it do time series?** Open them as a stack and project the frames you want; the tool does not know the difference between z and time.
