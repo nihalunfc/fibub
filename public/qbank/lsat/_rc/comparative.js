@@ -3753,3 +3753,75 @@ return {
   ],
 };
 })();
+
+// ---- cr-seed-libraries ----
+export const cr_seed_libraries = (() => {
+// LSAT RC passage (law and community, comparative): whether seed libraries should be exempt from seed-sale rules. Original, written for fibub.
+const it = rc('p3803');
+return {
+  group: 'p3803',
+  passage: { title: 'Passages: the packet on the library shelf', passage: `<b>Passage A</b>
+<p>A seed library works like a book library. Gardeners borrow a few packets in spring, grow the plants, let the best of them go to seed, and return a fresh supply in autumn. Some regions, however, apply to these shelves the seed laws that were written for commercial sellers: tests for germination, printed labels in a set form, and fees for a licence. A library run by volunteers in a spare room cannot pay for such tests, and several have closed rather than try, taking with them a shelf that cost the public nothing and gave neighbours a reason to meet. This is a mistake of category. The law protects buyers who pay for seed and cannot judge what they receive. A borrower pays nothing, expects nothing beyond a packet from a neighbour, and can see for herself what grows. Seed that has been saved and replanted in one district over many years also adapts to its soils and weather, a benefit that seed bought from a distant company does not offer. Rules that suit a shop should not be applied to a shelf of lent packets. Exchange without sale should be exempt.</p>
+<b>Passage B</b>
+<p>The question is not whether anyone is paid but what is in the packet. Seed can carry plant diseases and the seeds of weeds, and a mislabelled packet can bring a pest to a whole district, whoever hands it over. A harm that begins with a free packet is the same harm as one that begins with a sold one. This does not mean that a volunteer library should meet every rule written for a company. Full germination tests are costly and, for a gardener who sows a little extra, unnecessary. But a total exemption gives the careless library the same trust as the careful one. A better rule would ask for little: the name of the variety, the year of the harvest, the name of the donor, and a short note of any known disease in the garden where the seed was grown. Volunteers can do this at no cost, and when something goes wrong, the label shows where to look. The cost of a label is small beside the cost of a blighted crop. A light duty of care, and not an exemption, is the fair answer to the difference between a library and a shop.</p>` },
+  items: [
+    it('lsat-rcc-34036', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Seed libraries lend packets and do not sell them, so the rules written for commercial sellers should not be applied to them.', 'Seed libraries should charge a fee for every packet.', 'Seed bought from a company always fails to grow.', 'Germination tests are harmful to seed.', 'Volunteers should be paid for running a library.'],
+      '<p>Passage A concludes that “rules that suit a shop should not be applied to a shelf of lent packets” and that exchange without sale “should be exempt”. {A}. The author says seed from a distant company does not offer the benefit of adaptation, not that it always fails ({B}).</p>', 'Taking a point about adapted seed as a claim that bought seed fails.'),
+    it('lsat-rcc-34037', 2, 'detail', 'According to Passage B, what could a mislabelled packet of seed bring to a whole district?',
+      ['a pest', 'a licence fee', 'a germination test', 'a new library', 'a drop in the price of seed'],
+      '<p>Passage B says that “a mislabelled packet can bring a pest to a whole district, whoever hands it over”. {A}. The other options are not linked to a mislabelled packet in the passage.</p>'),
+    it('lsat-rcc-34038', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Both accept that a volunteer library should not carry the full burden placed on a company, but they disagree about whether it should be exempt altogether.', 'Passage B shows that the facts given in Passage A about volunteers are false.', 'Passage B argues that seed libraries should be closed.', 'Passage A and Passage B disagree about whether seed can carry disease.', 'Passage B repeats the argument of Passage A in other words.'],
+      '<p>Passage A would exempt exchange without sale; Passage B says full germination tests are “costly and, for a gardener who sows a little extra, unnecessary” but wants a light duty of care. {A}. Passage A does not deny that seed can carry disease; it simply does not discuss it ({D}).</p>'),
+    it('lsat-rcc-34039', 3, 'inference', 'The author of Passage A would be most likely to agree that a borrower who takes a packet from a seed library',
+      ['is in a different position from a buyer who pays a company for seed', 'is certain to receive seed that is free of disease', 'should receive a licence', 'is protected by the same law as a seller', 'cannot see what the seed will grow into'],
+      '<p>Passage A says that the law protects “buyers who pay for seed and cannot judge what they receive”, while a borrower “pays nothing, expects nothing beyond a packet from a neighbour, and can see for herself what grows”. {A}. Passage A makes no claim that the seed is free of disease ({B}).</p>'),
+    it('lsat-rcc-34040', 4, 'function', 'The author of Passage B mentions the name of the donor and a note of known disease primarily in order to',
+      ['show that a rule can be light enough for volunteers while still helping when something goes wrong', 'prove that germination tests are not needed by any gardener', 'argue that seed libraries should be run by companies', 'suggest that donors are usually dishonest', 'explain why seed adapts to local conditions'],
+      '<p>The author lists a short set of items that volunteers can supply “at no cost”, and adds that “when something goes wrong, the label shows where to look”. {A}. The author calls full tests unnecessary only for a gardener who sows a little extra, so {B} goes too far.</p>'),
+    it('lsat-rcc-34041', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['A volunteer seed library should not be required to meet every rule written for commercial seed sellers.', 'Seed libraries should be closed.', 'Seed from a library is always safer than seed from a company.', 'A mislabelled packet has never caused harm.', 'Every library should pay for germination tests.'],
+      '<p>Passage A would exempt libraries from commercial rules; Passage B says that “this does not mean that a volunteer library should meet every rule written for a company”. {A}. Passage B calls full tests costly, so it does not require them ({E}).</p>'),
+    it('lsat-rcc-34042', 5, 'application', 'Which one of the following findings, if established, would most support the position of Passage B over that of Passage A?',
+      ['An outbreak of a plant disease in one district was traced to packets that were given away unlabelled at a free exchange and that came from a diseased garden', 'Seed saved in one district for many years grows better there than bought seed', 'Several seed libraries have closed because they could not pay for tests', 'Borrowers can see for themselves what grows from a packet', 'Some gardeners sow a little extra seed'],
+      '<p>Passage B’s concern is that a free packet can carry harm. A traced outbreak shows it happening and shows that a label would have helped. {A}. The other options repeat points that Passage A makes or that both passages accept.</p>')
+  ],
+};
+})();
+
+// ---- cr-orchestra-conductors ----
+export const cr_orchestra_conductors = (() => {
+// LSAT RC passage (arts, comparative): how much a conductor shapes what an orchestra plays. Original, written for fibub.
+const it = rc('p3804');
+return {
+  group: 'p3804',
+  passage: { title: 'Passages: the person on the podium', passage: `<b>Passage A</b>
+<p>It is fashionable to say that the conductor merely beats time while the players do the work. Anyone who has heard two orchestras, or one orchestra under two leaders, play the same score under different conductors knows better. A symphony orchestra has ninety players, each reading a separate part, and the score leaves a great deal open: how fast the slow movement should go, which of the voices should be heard above the rest, how long a pause should last before the last chord. Someone must decide these things for everyone, and the decision must be the same for every player, or the result is not music but a crowd of good musicians. The conductor makes that decision, and then shows it in gesture so that the whole orchestra can follow it together. The effect is audible. The same players, under a new conductor, are often said to have a new sound within a season. A person who can change the sound of ninety people is not keeping time.</p>
+<b>Passage B</b>
+<p>Conductors are rightly admired, but the common picture of the figure on the podium shaping each phrase in the concert is partly an illusion. Several fine orchestras play without one, and the best of them are not thought to suffer for it, and a small group can keep together by watching the leader of the violins and listening. In larger groups, most of what a conductor decides is settled in rehearsal, where the tempo is fixed, the balance corrected and the pauses agreed; by the evening, the players know what is wanted, and many of the gestures that the audience sees are for the audience. This does not make the conductor unimportant. It means that the work is done earlier than people think, and that what is most visible in the concert is least decisive. A listener who gives credit for the sound to the conductor’s arms at the moment of performance is crediting the wrong hour. The proper question is not whether conductors matter but when.</p>` },
+  items: [
+    it('lsat-rcc-34043', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['A conductor makes decisions that the score leaves open and shows them to the whole orchestra, so a conductor does much more than keep time.', 'Orchestras play best when the players decide the tempo themselves.', 'Ninety players cannot read their parts without a conductor.', 'Every new conductor ruins the sound of an orchestra.', 'Conductors should stop using gestures.'],
+      '<p>Passage A concludes that “a person who can change the sound of ninety people is not keeping time”, after explaining what the conductor decides. {A}. The passage says the sound is changed, not ruined ({D}).</p>', 'Taking a point about the conductor’s influence as a claim that players cannot read.'),
+    it('lsat-rcc-34044', 2, 'detail', 'According to Passage B, what do a small group of players sometimes use to keep together?',
+      ['watching the leader of the violins and listening', 'a metronome', 'a conductor with a long baton', 'a recording of an earlier concert', 'a signal from the audience'],
+      '<p>Passage B says that “a small group can keep together by watching the leader of the violins and listening”. {A}. No metronome or recording is mentioned.</p>'),
+    it('lsat-rcc-34045', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Both treat the conductor as important, but they disagree about whether the decisive work is visible at the concert.', 'Passage B shows that no conductor has ever led an orchestra well.', 'Passage A and Passage B disagree about whether orchestras have ninety players.', 'Passage B repeats Passage A in other words.', 'Passage A argues that orchestras should play without a conductor.'],
+      '<p>Passage A stresses the conductor’s influence on the sound and the gesture that shows it; Passage B agrees that conductors matter but says the work is done in rehearsal, so that “what is most visible in the concert is least decisive”. {A}. Passage B says expressly that its view “does not make the conductor unimportant” ({B}).</p>'),
+    it('lsat-rcc-34046', 3, 'inference', 'The author of Passage B would be most likely to agree that an audience member who praises the conductor’s arms in a concert for the sound of the orchestra',
+      ['may be giving credit for work that was done earlier, in rehearsal', 'must have misheard the music', 'has never heard a small group play', 'is right about what produced the sound in every detail', 'cannot see the leader of the violins'],
+      '<p>Passage B says that such a listener “is crediting the wrong hour”, because the work is settled in rehearsal. {A}. The passage does not say that the listener has misheard anything ({B}).</p>'),
+    it('lsat-rcc-34047', 4, 'function', 'The author of Passage A mentions that the same players are often said to have a new sound within a season under a new conductor primarily in order to',
+      ['offer evidence that a conductor’s decisions affect what an orchestra plays', 'show that players resent new conductors', 'argue that a season is too short to learn a score', 'suggest that conductors should serve only one season', 'explain how a score is printed'],
+      '<p>The author says “the effect is audible” and gives this as the case: the same players sound different under a new conductor. {A}. It is evidence for the conductor’s influence, not a remark about the players’ feelings ({B}).</p>'),
+    it('lsat-rcc-34048', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Decisions about tempo, balance and pauses are important to how an orchestra sounds.', 'An orchestra cannot play without a conductor.', 'The audience cannot see the conductor’s gestures.', 'Rehearsals are a waste of time.', 'Orchestras with ninety players always sound better than small ones.'],
+      '<p>Passage A lists tempo, which voices are heard and the length of a pause as things that must be decided; Passage B says that “the tempo is fixed, the balance corrected and the pauses agreed” in rehearsal. {A}. Passage B says that several fine orchestras play without a conductor ({B}).</p>'),
+    it('lsat-rcc-34049', 5, 'application', 'Which one of the following findings, if established, would most weaken the position of Passage B?',
+      ['Recordings of the same orchestra, made at rehearsal and at concert under one conductor, show clear differences in tempo and balance that listeners attribute to the concert alone', 'Several orchestras give fine concerts without a conductor', 'Conductors spend many hours in rehearsal', 'Some gestures of a conductor are meant for the audience', 'A small group can keep together by watching the leader of the violins'],
+      '<p>Passage B holds that the concert adds little to what rehearsal has settled. Evidence that the concert itself makes clear differences in tempo and balance would cut against it. {A}. The other options repeat points that Passage B makes or accepts.</p>')
+  ],
+};
+})();
