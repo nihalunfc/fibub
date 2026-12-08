@@ -17,7 +17,7 @@ updated: 2026-12-08
 related: [relativistic-kinematics, nuclear-levels, invariant-mass, galactic-orbits, upper-limits, counting-statistics]
 sources:
   - "Lewin, J. D. and Smith, P. F. (1996), Astropart. Phys. 6, 87: spin-independent rate, kinematics and the Helm form factor with s = 0.9 fm, a = 0.52 fm, c = 1.23 A^(1/3) - 0.60 fm."
-  - "McCabe, C. (2010), Phys. Rev. D 82, 023530: closed form of the velocity integral for the truncated Maxwell-Boltzmann halo. Standard halo model values (v0 = 220 km/s, escape speed 544 km/s, density 0.3 GeV/cm^3, Sun at 232 km/s, Earth's orbital speed 29.8 km/s): Baxter et al. (2021), Eur. Phys. J. C 81, 907."
+  - "McCabe, C. (2010), Phys. Rev. D 82, 023530: closed form of the velocity integral for the truncated Maxwell-Boltzmann halo. Halo model: the older standard values (v0 = 220 km/s, Sun at 232 km/s) are the tool's defaults; Baxter et al. (2021), Eur. Phys. J. C 81, 907 (arXiv 2105.00599) recommend v0 = 238 km/s (Sun at 250.2 km/s), escape speed 544 km/s, density 0.3 GeV/cm^3 and Earth's orbital speed 29.8 km/s, loadable with one button."
   - "Poisson upper limits with a known background: Helene, O. (1983), Nucl. Instrum. Meth. 212, 319; Read, A. L. (2002), J. Phys. G 28, 2693 (CLs)."
   - "Checked in tests/research2/dark-matter-detection.mjs against scipy: two-dimensional numerical integration of the halo distribution, a separate numpy implementation of dR/dE with the Helm form factor from spherical Bessel functions, scipy quad for window rates, and chi-square and brentq for the Poisson limits."
 flow:

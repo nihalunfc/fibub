@@ -94,6 +94,8 @@ export function zvcRegime(mu: number, C: number, pts: LPoint[]): { text: string;
 
 // ---------- Hill sphere ----------
 export const hillRadius = (a: number, e: number, m: number, M: number) => a * (1 - e) * Math.cbrt(m / (3 * M));
+/** Hamilton and Burns (1991) Icarus 92, 118: initially circular satellite orbits stay bound out to about 0.49 r_H (prograde) and nearly twice that, about 0.95 r_H (retrograde; their Amphitrite runs held at 0.99 r_H and escaped at 1.0). Approximate: the edge is fractal. */
+export const HILL_STABLE = { prograde: 0.5, retrograde: 0.95 };
 export const hillRadiusRoche = (a: number, e: number, m: number, M: number) => a * (1 - e) * Math.cbrt(m / (3 * (M + m)));
 /** Distance of L1 and L2 from the smaller body in units of the separation (exact CR3BP value). */
 export function collinearDistances(mu: number) { const p = lagrangePoints(mu); return { d1: 1 - mu - p[0].x, d2: p[1].x - (1 - mu), d3: -mu - p[2].x }; }

@@ -27,8 +27,9 @@ import Downloads from '../../components/Downloads.astro';
         <label>Expected background events <input class="dm-b" inputmode="decimal" /></label>
         <label>Confidence level (%) <input class="dm-cl" inputmode="decimal" /></label>
       </div>
-      <p class="ax-help">The defaults are the "standard halo model" of the experiments: a Maxwell-Boltzmann cloud with v₀ = 220 km/s that stops at the escape speed, the Sun moving at 232 km/s and density 0.3 GeV/cm³. Set events seen and background to turn the exclusion curve into the limit of an experiment that saw that many events.</p>
+      <p class="ax-help">The defaults are the older "standard halo model" used for decades: a Maxwell-Boltzmann cloud with v₀ = 220 km/s that stops at the escape speed, the Sun moving at 232 km/s and density 0.3 GeV/cm³. Baxter et al. (2021) recommend v₀ = 238 km/s (so the Sun moves at 250.2 km/s, with the same 544 km/s escape speed and density), which recent experiments such as XENONnT use: press the second button to load it. Set events seen and background to turn the exclusion curve into the limit of an experiment that saw that many events.</p>
       <button type="button" class="btn secondary small dm-reset">Reset halo model</button>
+      <button type="button" class="btn secondary small dm-baxter">Use the Baxter et al. 2021 halo (v₀ 238)</button>
     </details>
     <p class="ax-err dm-err" hidden></p>
   </div>
@@ -140,6 +141,7 @@ import Downloads from '../../components/Downloads.astro';
   sel('.dm-pre').addEventListener('change', () => loadPre(sel('.dm-pre').value));
   ['.dm-m', '.dm-s', '.dm-e1', '.dm-e2', '.dm-x', '.dm-eff', '.dm-rho', '.dm-v0', '.dm-vs', '.dm-ve', '.dm-n', '.dm-b', '.dm-cl'].forEach((c) => inp(c).addEventListener('input', () => { sel('.dm-pre').value = ''; later(); }));
   sel('.dm-t').addEventListener('change', () => { sel('.dm-pre').value = ''; compute(); });
+  q('.dm-baxter').addEventListener('click', () => { inp('.dm-rho').value = '0.3'; inp('.dm-v0').value = '238'; inp('.dm-vs').value = '250.2'; inp('.dm-ve').value = '544'; compute(); });
   q('.dm-reset').addEventListener('click', () => { reset(); compute(); });
   q('.dm-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'wimp-recoil-spectrum.csv', 'text/csv'));
   q('.dm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.dm-copy').textContent = 'Copied'; } catch { q('.dm-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.dm-copy').textContent = 'Copy result'; }, 1500); });

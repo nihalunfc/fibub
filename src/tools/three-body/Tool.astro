@@ -257,8 +257,8 @@ import Downloads from '../../components/Downloads.astro';
       ['Hill radius (circular)', `${sig(rH * aKm, 6)} km`, `${sig(rH, 5)} of the distance between the bodies: a (m/3M)^(1/3)`],
       ['Hill radius at closest approach', `${sig(rHe * aKm, 6)} km`, e > 0 ? `eccentricity ${e}: a(1 − e)(m/3M)^(1/3)` : 'same as above for a circular orbit'],
       ['L1 and L2 distance (exact)', `${sig(d.d1 * aKm, 5)} km and ${sig(d.d2 * aKm, 5)} km`, `from the smaller body; the Hill radius approximates these to ${sig(100 * Math.abs(rH - (d.d1 + d.d2) / 2) / rH, 2)} %`],
-      ['Stable prograde satellites', `up to about ${sig(0.5 * rH * aKm, 4)} km`, 'roughly half the Hill radius (Hamilton and Burns, 1991)'],
-      ['Stable retrograde satellites', `up to about ${sig(0.7 * rH * aKm, 4)} km`, 'retrograde orbits survive further out, roughly 0.7 of the Hill radius'],
+      ['Stable prograde satellites', `up to about ${sig(T.HILL_STABLE.prograde * rH * aKm, 4)} km`, 'roughly half the Hill radius (Hamilton and Burns, 1991)'],
+      ['Stable retrograde satellites', `up to about ${sig(T.HILL_STABLE.retrograde * rH * aKm, 4)} km`, 'retrograde orbits survive nearly twice as far out, about 0.95 of the Hill radius (Hamilton and Burns, 1991)'],
     ];
     q('.tb-hbig').textContent = `Hill sphere radius ${sig(rH * aKm, 5)} km (${sig(rH * 100, 4)} % of the distance)`;
     q('.tb-hfacts').replaceChildren(...facts.map((f) => fact(...f)));
