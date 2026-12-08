@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import autolinkTools from './src/lib/autolink.mjs';
 import remarkMathml from './src/lib/mathml.mjs';
 import remarkPycells from './src/lib/pycells.mjs';
+import { scriptHash } from './scripts/tool-js.mjs';
 
 // When each page last changed, for the sitemap's <lastmod>: a tool's newest entry in the change log
 // (made from git history by scripts/changelog.mjs just before the build), else its guide's `updated`.
@@ -69,6 +70,34 @@ function releaseGlobMemory() {
   };
 }
 
+
+// Tool scripts are bundled by esbuild before the build (scripts/tool-js.mjs), not by Rollup: holding
+// 2,000+ tools' scripts and their libraries took Rollup about 3.2 GB in the browser pass (8 Dec 2026).
+// Here, in that pass only, each such script becomes a one-line import of its esbuild file, which Rollup
+// leaves as it is; scripts/tool-js-finish.mjs then copies the files into dist and points pages straight at
+// them. A script whose text is not in .tooljs/map.json (Vite-only features, or no map) is bundled as before.
+function toolScripts() {
+  let map = {}, client = false, swapped = 0, kept = 0;
+  return {
+    name: 'fibub:tool-scripts', apply: 'build', enforce: 'pre',
+    configResolved(c) {
+      client = !c.build.ssr;
+      map = client && existsSync('.tooljs/map.json') ? JSON.parse(readFileSync('.tooljs/map.json', 'utf8')) : {};
+    },
+    resolveId(id) { if (client && id.startsWith('/_astro/t/')) return { id, external: true }; },
+    transform(code, id) {
+      if (!client) return;
+      const m = id.match(/\/src\/tools\/([^/]+)\/Tool\.astro\?astro&type=script/);
+      if (!m) return;
+      const url = map[`${m[1]}:${scriptHash(code)}`];
+      if (!url) { kept++; return; }
+      swapped++;
+      return { code: `import ${JSON.stringify(url)};`, map: null };
+    },
+    closeBundle() { if (client) console.log(`tool-scripts: ${swapped} tool scripts from esbuild, ${kept} bundled by Rollup`); },
+  };
+}
+
 export default defineConfig({
   // FIBUB_CACHE=<dir> gives a quick FIBUB_ONLY build its own cache, so builds side by side don't share one.
   cacheDir: process.env.FIBUB_CACHE || undefined,
@@ -99,5 +128,5 @@ export default defineConfig({
   build: { format: 'directory', inlineStylesheets: 'auto' },
   // Never inline scripts: the CSP (public/_headers) allows only script files from this site. Small
   // stylesheets (under 6 KB) go into the page itself, saving a round trip before the first paint.
-  vite: { plugins: [releaseGlobMemory()], build: { reportCompressedSize: false, assetsInlineLimit: (file, content) => file.endsWith('.css') && content.length < 6000 } },
+  vite: { plugins: [releaseGlobMemory(), toolScripts()], build: { reportCompressedSize: false, assetsInlineLimit: (file, content) => file.endsWith('.css') && content.length < 6000 } },
 });
