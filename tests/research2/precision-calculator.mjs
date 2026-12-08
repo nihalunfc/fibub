@@ -33,6 +33,18 @@ for (const r of REF.ops) {
   let a; try { a = P.compute(r.expr, r.digits, { timeMs: 60000 }); } catch (e) { check(false, `${r.expr}: ${e.message}`); continue; }
   const k = agree(a.text, r.v, r.digits); check(k >= r.digits - 2 && a.verified, `${r.expr} to ${r.digits} digits: ${k} digits agree with mpmath, verified ${a.verified}`);
 }
+// wishlist 2026-12-08: besseli, besselk (whole and real order) and beta against mpmath at 50, 100 and 300 digits
+for (const D of [50, 100, 300]) {
+  const bad = []; let t0 = Date.now();
+  for (const r of REF.bessel_beta) {
+    let a; try { a = P.compute(r.expr, D, { timeMs: 60000 }); } catch (e) { bad.push(`${r.expr}: ${e.message}`); continue; }
+    const k = agree(a.text, r.v, D); if (k < D - 2 || !a.verified) bad.push(`${r.expr}: ${k} of ${D} digits agree, verified ${a.verified}`);
+  }
+  check(bad.length === 0, `${REF.bessel_beta.length} besseli / besselk / beta values at ${D} digits agree with mpmath (${((Date.now() - t0) / 1000).toFixed(1)} s)${bad.length ? ': ' + bad.slice(0, 5).join('; ') : ''}`);
+}
+for (const [expr, want] of [['besselk(0, -1)', 'K needs x > 0'], ['besseli(1/2, -2)', 'needs x > 0'], ['beta(0, 2)', 'pole'], ['beta(-2, 2)', 'pole'], ['besselk(1, 5000)', 'up to 1000']]) { let m = ''; try { P.compute(expr, 30); } catch (e) { m = e.message; } check(m.includes(want), `${expr} gives a friendly message: ${m}`); }
+{ const a = P.compute('beta(-3/2, 3/2)', 30); check(a.verified && a.text === '0', `beta(-3/2, 3/2) is exactly zero because a + b = 0 is a pole of the denominator: ${a.text}`); }
+{ const a = P.compute('besseli(0, 0)', 20); check(a.text === '1', 'I_0(0) = 1'); const b = P.compute('besseli(2, 0)', 20); check(b.text === '0', 'I_2(0) = 0'); }
 // identities that should give zero, cancellation handled by guard digits
 { const a = P.compute('exp(pi*sqrt(163)) - 640320^3 - 744', 20); check(a.verified && agree(a.text, '-7.4992740280181431112e-13', 20) >= 18, `e^(pi sqrt 163) - 640320^3 - 744 = ${a.text}`); }
 { const a = P.compute('sin(pi)', 30); check(a.text === '0' && a.verified, 'sin(pi) is zero to 30 digits'); }
