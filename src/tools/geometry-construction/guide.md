@@ -12,7 +12,7 @@ order: 553
 icon: compass
 works: offline
 updated: 2026-11-09
-related: [poincare-disk, function-grapher, polyhedron-viewer, knot-braid-drawer, symbolic-algebra, triangle-centres, projective-geometry]
+related: [poincare-disk, function-grapher, polyhedron-viewer, knot-braid-drawer, symbolic-algebra, triangle-centres, projective-geometry, origami-maths]
 sources:
   - "Standard coordinate geometry (line and circle intersections, shoelace area); no outside data."
   - "Checked against Python sympy: circumcentre, circumradius, incentre, area, angle and perimeter of a triangle, line–circle and circle–circle intersections, and the foot of a perpendicular."
