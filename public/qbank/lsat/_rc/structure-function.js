@@ -1,0 +1,2699 @@
+// LSAT RC passages for rc-structure-function.js, bundled into one file (one request, fewer deploy files). Originals written for fibub.
+import { rc } from './h.js';
+
+// ---- sf-default-pensions ----
+export const sf_default_pensions = (() => {
+// LSAT RC passage (social science): defaults and retirement saving. Original, written for fibub.
+const it = rc('p2');
+return {
+  group: 'p2',
+  passage: { title: 'Passage: the power of the default option', passage: `<p>Standard economic theory assumes that people choose the option that best serves their interests, given what they know. On this assumption, the way a choice is presented should matter little: whether a retirement savings plan requires employees to sign up or enrols them automatically unless they decline, an employee who wants to save will save and one who does not will not. The default, the outcome that occurs if a person does nothing, should be a mere formality.</p>
+<p>Evidence from workplace pension plans contradicts this prediction sharply. When some employers switched from requiring workers to opt in to enrolling them automatically, with the freedom to opt out at any time, participation among new employees rose dramatically, in some studies from well under half to more than four in five. Nothing about the plans’ costs or benefits had changed. Only the default had.</p>
+<p>Several explanations have been offered. Choosing a savings rate and investment mix takes effort and can be confusing, and people tend to postpone tasks whose rewards lie far in the future. A default also carries an implied recommendation: employees may reason that the employer chose it because it suits most people. And for many people, simply staying with the status quo feels safer than making an active change.</p>
+<p>The finding has been widely embraced by policymakers, and automatic enrolment has spread in several countries. But it has a less comfortable side. The same inertia that keeps employees enrolled also keeps them at whatever contribution rate and investment the default specifies. In some early programmes, the default rate was low, and many workers who would have chosen to save more on their own stayed at the low figure for years. A default, in other words, does not merely nudge people toward saving; it shapes how much they save and where the money goes. Designing one is therefore not a neutral administrative task but a decision with large consequences for people who may never notice it was made.</p>
+<p>This does not argue against defaults, which are unavoidable: every plan must specify what happens to those who do nothing. It argues for choosing them with the same care as any other policy, and for revisiting them as evidence accumulates.</p>` },
+  items: [
+    it('lsat-rsf-201', 3, 'function of a paragraph', 'The first paragraph functions primarily to',
+      ['state a theoretical prediction that the rest of the passage shows to be mistaken in an important case', 'present the author’s main conclusion', 'describe the results of studies of pension plans', 'explain why defaults are unavoidable', 'argue that employees should be required to opt in'],
+      '<p>P1 sets out standard theory’s prediction that defaults "should be a mere formality"; P2 says the evidence "contradicts this prediction sharply". {A}.</p>'),
+    it('lsat-rsf-202', 3, 'function', 'The sentence "Only the default had." serves mainly to',
+      ['emphasise that the rise in participation cannot be explained by changes in the plans’ costs or benefits', 'suggest that employers changed the plans’ benefits', 'introduce an objection to automatic enrolment', 'show that participation fell after the change', 'summarise the explanations given in the third paragraph'],
+      '<p>It follows "Nothing about the plans’ costs or benefits had changed", isolating the default as the cause. {A}.</p>'),
+    it('lsat-rsf-203', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A prediction is stated, evidence against it is given, explanations are offered, a drawback is noted, and a recommendation follows.', 'Two policies are compared and the first is found superior.', 'A problem is described and several solutions are rejected.', 'A theory is defended against a series of objections.', 'A historical narrative is followed by a prediction about future policy.'],
+      '<p>P1 prediction; P2 evidence; P3 explanations; P4 the "less comfortable side"; P5 recommendation. {A}.</p>'),
+    it('lsat-rsf-204', 4, 'detail', 'Which one of the following is NOT offered in the passage as an explanation of the effect of defaults?',
+      ['Employees distrust their employers’ recommendations.', 'Choosing a savings plan takes effort and can be confusing.', 'People postpone tasks whose rewards are far in the future.', 'A default carries an implied recommendation.', 'Staying with the status quo feels safer.'],
+      '<p>Paragraph 3 gives the other four. {A} is the opposite of the implied-recommendation explanation, which assumes employees trust the employer’s choice.</p>', 'Not noticing the EXCEPT/NOT wording.'),
+    it('lsat-rsf-205', 5, 'function', 'The author mentions early programmes with a low default rate primarily in order to',
+      ['illustrate how inertia can hold people at a default that is worse than what they would have chosen', 'show that automatic enrolment does not raise participation', 'argue that defaults should be abolished', 'explain why standard economic theory is correct', 'suggest that employees prefer low contribution rates'],
+      '<p>The example shows many workers "who would have chosen to save more on their own stayed at the low figure for years", the "less comfortable side". {A}. {C} is denied in the last paragraph.</p>'),
+    it('lsat-rsf-206', 5, 'inference', 'The author would most likely agree with which one of the following?',
+      ['The people who design a default bear responsibility for its effects on those who never actively choose.', 'Automatic enrolment should be replaced by required opt-in.', 'Most employees carefully review their default contribution rate.', 'The choice of default rarely matters once employees are enrolled.', 'Policymakers have been too slow to adopt automatic enrolment.'],
+      '<p>Designing a default "is not a neutral administrative task but a decision with large consequences for people who may never notice it was made". {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-rock-art ----
+export const sf_rock_art = (() => {
+// LSAT RC passage (natural science and archaeology): dating rock paintings. Original, written for fibub.
+const it = rc('p3');
+return {
+  group: 'p3',
+  passage: { title: 'Passage: how old is a painting on stone?', passage: `<p>Paintings on the walls of caves and rock shelters are among the oldest surviving works of human art, but determining their age has proved stubbornly difficult. Many were made with mineral pigments such as red ochre, which contain no carbon and so cannot be dated by the radiocarbon method that archaeologists use for bone, charcoal and wood. For a long time, the ages assigned to such paintings rested largely on style: images that resembled others of known age were assumed to be roughly contemporary with them.</p>
+<p>Stylistic dating has obvious weaknesses. Styles can persist for long periods or be revived, and two images that look alike to modern eyes may have been made thousands of years apart. A more direct approach became possible when researchers began to exploit thin mineral crusts that form over some paintings as water seeps across the rock. These crusts, made largely of calcite, contain tiny amounts of uranium, which decays at a known rate into thorium. Because the crust starts with almost no thorium, the ratio of the two elements indicates how long ago the crust formed.</p>
+<p>The method has an important limitation that its results must be read with: it dates the crust, not the paint. Since a crust can form only on top of a painting that already exists, its age gives a minimum age for the painting beneath it. The painting could be much older; the method cannot say by how much. A further complication is that water can wash uranium out of a crust after it forms, which would make the crust appear older than it is. Researchers try to guard against this by sampling several layers of a crust, expecting the ages to increase steadily from the outer layers to the inner ones; a sequence that does not do so suggests the crust has been disturbed.</p>
+<p>Applied carefully, the method has produced surprising results. Some paintings once assumed, on stylistic grounds, to be relatively recent have proved to lie beneath crusts many tens of thousands of years old. These findings have unsettled the view that sophisticated cave art arose first in one region and spread outward. They suggest instead that the practice of painting on stone may be older and more widespread than was once believed, though, given the method’s limits, how much older remains an open question.</p>` },
+  items: [
+    it('lsat-rsf-301', 3, 'function of a paragraph', 'The third paragraph functions primarily to',
+      ['explain the limits of the dating method and how researchers try to reduce one source of error', 'describe the chemistry of red ochre', 'present the surprising results of the method', 'argue that stylistic dating should be preferred', 'introduce the radiocarbon method'],
+      '<p>P3: the method dates the crust, not the paint (a minimum age), and uranium can wash out, which multi-layer sampling checks. {A}. Results come in P4.</p>'),
+    it('lsat-rsf-302', 3, 'detail', 'According to the passage, mineral pigments such as red ochre cannot be dated by radiocarbon because they',
+      ['contain no carbon', 'are covered by crusts', 'contain uranium', 'were applied too recently', 'wash away in water'],
+      '<p>Paragraph 1: they "contain no carbon and so cannot be dated by the radiocarbon method". {A}.</p>'),
+    it('lsat-rsf-303', 4, 'inference', 'If a crust over a painting is dated to 40,000 years ago, which one of the following can be concluded from the passage?',
+      ['The painting is at least about 40,000 years old, assuming the crust has not been disturbed.', 'The painting is exactly 40,000 years old.', 'The painting is less than 40,000 years old.', 'The painting was made with charcoal.', 'The painting’s style must be very old.'],
+      '<p>A crust "can form only on top of a painting that already exists", so its age is a minimum. {A}. The painting "could be much older", so {B} and {C} fail.</p>'),
+    it('lsat-rsf-304', 4, 'function', 'The author mentions that ages should increase steadily from outer to inner layers in order to',
+      ['describe a check researchers use to detect crusts disturbed by water', 'show that the outer layers are older than the inner ones', 'explain why red ochre contains no carbon', 'argue that the method gives the exact age of paint', 'show that stylistic dating is unreliable'],
+      '<p>"A sequence that does not do so suggests the crust has been disturbed." {A}. {B} reverses the order.</p>'),
+    it('lsat-rsf-305', 5, 'author’s attitude', 'The author’s attitude toward the new findings in the last paragraph is best described as',
+      ['interested in their implications while cautious about how precisely they date the art', 'certain that they prove cave art began in one region', 'dismissive, because the method has limits', 'indifferent to their significance', 'convinced they show the exact age of the earliest paintings'],
+      '<p>The findings "unsettled" an older view and "suggest" art is older and more widespread, "though ... how much older remains an open question". {A}.</p>'),
+    it('lsat-rsf-306', 5, 'weaken', 'Which one of the following, if true, would most undermine a conclusion drawn from a crust’s uranium-thorium date?',
+      ['Samples from that crust gave ages that were older in the outer layers than in the inner layers.', 'The painting beneath the crust resembles paintings found elsewhere.', 'The painting was made with red ochre.', 'The crust is made largely of calcite.', 'The cave also contains charcoal that can be radiocarbon dated.'],
+      '<p>Ages should increase toward the inner layers; a reversed sequence "suggests the crust has been disturbed", so the date is unreliable. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-class-actions ----
+export const sf_class_actions = (() => {
+// LSAT RC passage (law): class actions and small claims. Original, written for fibub.
+const it = rc('p4');
+return {
+  group: 'p4',
+  passage: { title: 'Passage: the small claim and the class action', passage: `<p>Suppose a company overcharges each of its two million customers by four dollars. Every customer has suffered a real, if tiny, loss, and the company has gained eight million dollars it was not entitled to. Yet no customer has any reason to sue. The cost of a lawyer, or even of a day spent in small-claims court, would exceed the four dollars many times over. Left to individual lawsuits, the wrong goes uncorrected, and the company keeps the money.</p>
+<p>The class action was designed for exactly this situation. It allows one or a few plaintiffs to sue on behalf of everyone who suffered the same harm, so that thousands of small claims are combined into one large enough to be worth bringing. The lawyers who bring the case are typically paid a share of any recovery, which gives them a reason to take on cases that no individual client could afford.</p>
+<p>Critics argue that this arrangement serves lawyers better than the people it claims to represent. In many settlements, individual class members receive a few dollars or a coupon, often after filling out a claim form that most never return, while the lawyers collect fees in the millions. Some critics add that the mere threat of a large class action pressures companies to settle even weak claims, since the cost of losing would be so great.</p>
+<p>These criticisms identify real abuses, and courts have responded by scrutinising settlements and fees more closely. But they evaluate the class action by the wrong measure. Its main purpose is not to make each class member whole; four dollars per customer was never going to change anyone’s life. Its purpose is to make the wrong unprofitable. A company that knows it may be forced to return its eight million dollars has little reason to overcharge in the first place, and the customers of every company in the industry benefit from that deterrence, whether or not they ever file a claim form.</p>
+<p>Seen this way, the low payments to individuals are not evidence that the class action has failed, and the reforms worth pursuing are those that improve deterrence, such as directing unclaimed money to purposes related to the harm rather than returning it to the defendant. Reforms that would simply make class actions harder to bring would leave the company in the opening example with its eight million dollars, and its customers with no remedy at all.</p>` },
+  items: [
+    it('lsat-rsf-401', 3, 'function of a paragraph', 'The first paragraph functions primarily to',
+      ['present a hypothetical case that shows a problem the class action is meant to solve', 'describe a real lawsuit against a company', 'state the critics’ main objection', 'argue that small-claims courts should be abolished', 'give the author’s final recommendation'],
+      '<p>The overcharging example shows a wrong that individual suits cannot fix; P2 says the class action "was designed for exactly this situation". {A}.</p>'),
+    it('lsat-rsf-402', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Class actions should be judged mainly by how well they deter wrongdoing, and reforms should strengthen rather than weaken that effect.', 'Class actions mainly enrich lawyers and should be restricted.', 'Every class member should receive full compensation.', 'Small-claims courts are the best remedy for small losses.', 'Companies always settle weak claims.'],
+      '<p>The author says critics use "the wrong measure"; the purpose is "to make the wrong unprofitable", and reforms should "improve deterrence". {A}. {B} is the critics’ view.</p>'),
+    it('lsat-rsf-403', 4, 'function', 'The phrase "four dollars per customer was never going to change anyone’s life" serves primarily to',
+      ['support the claim that compensating individuals is not the class action’s main purpose', 'show that the overcharge did no harm', 'criticise customers for not filing claim forms', 'argue that lawyers’ fees are too high', 'suggest that the company should not have to return the money'],
+      '<p>It follows "Its main purpose is not to make each class member whole". The tiny individual stake shows compensation was never the point. {A}. The author still calls it "a real ... loss", so {B} is wrong.</p>'),
+    it('lsat-rsf-404', 4, 'detail', 'Which one of the following is mentioned in the passage as a criticism of class actions?',
+      ['The threat of a large judgement can pressure companies to settle weak claims.', 'Class actions take too long to reach trial.', 'Judges lack the power to review settlements.', 'Plaintiffs must pay lawyers in advance.', 'Class actions cannot be brought for small losses.'],
+      '<p>Paragraph 3 lists {A}. {C} contradicts paragraph 4 ("courts have responded by scrutinising settlements").</p>'),
+    it('lsat-rsf-405', 5, 'inference', 'The author would most likely favour which one of the following reforms?',
+      ['Requiring unclaimed settlement money to go to a consumer-protection fund rather than back to the company', 'Requiring each class member to prove their own loss in a separate hearing', 'Banning lawyers from being paid a share of the recovery', 'Raising the minimum loss needed to join a class action', 'Abolishing class actions for claims under one hundred dollars'],
+      '<p>The author names "directing unclaimed money to purposes related to the harm rather than returning it to the defendant". {A}. The others make class actions harder to bring, which the author opposes.</p>'),
+    it('lsat-rsf-406', 5, 'organisation', 'Which one of the following best describes the structure of the passage?',
+      ['A problem is illustrated, an institution designed to solve it is described, criticisms are reported, and the author answers them by redefining the institution’s purpose.', 'An institution is described, criticised and finally rejected.', 'Two remedies for a problem are compared and both found inadequate.', 'A legal history is recounted in chronological order.', 'A principle is stated and then applied to several unrelated cases.'],
+      '<p>P1 problem; P2 class action; P3 critics; P4-5 author’s reply: judge by deterrence. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-time-banks ----
+export const sf_time_banks = (() => {
+// LSAT RC passage (social science): time banks and the limits of volunteering. Original, written for fibub.
+const it = rc('p5');
+return {
+  group: 'p5',
+  passage: { title: 'Passage: an hour for an hour', passage: `<p>In a time bank, members earn credit by giving an hour of help to another member, whether that help is gardening, tutoring, cooking or driving someone to an appointment, and spend the credit by receiving an hour of help in return. Every hour is worth the same regardless of the task, so a retired lawyer’s hour of advice buys no more than a teenager’s hour of dog-walking. Time banks began in the 1980s in several countries as a response to unemployment and the thinning of neighbourly ties, and they have since appeared in housing estates, hospitals and small towns.</p>
+<p>Supporters make a claim that goes beyond convenience. Conventional markets, they argue, assign value only to work that people will pay for, and charity assigns value only to the giver’s generosity. Both ignore a large supply of useful human effort: time that people would gladly give but that no market asks for. By recording every hour as equal, a time bank is said to recognise the worth of tasks, such as caring for a neighbour, that the economy undervalues, and to build relationships that money cannot.</p>
+<p>The evidence for these claims is real but uneven. Participants frequently report that they feel less isolated, and several evaluations have found that members use health services somewhat less than similar non-members. Yet most time banks stay small, and many close within a few years. One difficulty is the balance of giving and receiving: people who are most in need of help are often least able to give it, and so a bank’s ledger can fill with credit that nobody wishes to spend while requests pile up unanswered. Organisers who try to repair this by paying staff or granting free credits to the frail find that they have blurred the principle of reciprocity on which the system depends.</p>
+<p>A deeper challenge concerns the equal value of hours. The principle is attractive, but it can clash with the fact that some tasks require training and carry legal duties; a member who offers an hour of home nursing should not be treated like one who offers an hour of weeding. Most banks quietly handle this by excluding skilled tasks or by treating them separately, which in effect restores the distinction between kinds of work that the principle was meant to abolish.</p>
+<p>Some organisers also report that members are reluctant to ask for help, since asking feels like admitting a need, so that even a balanced ledger can hide unmet demand. None of this shows that time banks are mistaken. It shows that they are best understood as supplements to existing services rather than substitutes for them, and that their strongest results may be in the connections they create rather than in the hours they exchange. A bank that treats its ledger as the goal risks missing what members value most.</p>` },
+  items: [
+    it('lsat-rsf-501', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is described, its supporters’ claims are presented, evidence and difficulties are assessed, and a measured conclusion is drawn.', 'A practice is described and then shown to be a failure.', 'Two practices are compared and one is declared superior.', 'A law is explained and then applied to cases.', 'A history is given and a prediction is made.'],
+      '<p>P1 how time banks work; P2 supporters’ claims; P3 and P4 evidence and difficulties; P5 conclusion. {A}.</p>'),
+    it('lsat-rsf-502', 3, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['present the reasoning behind the claim that time banks do more than provide convenience', 'give statistics on time-bank membership', 'show that markets are unfair', 'describe how hospitals use time banks', 'criticise charitable giving'],
+      '<p>It reports the supporters’ argument that markets and charity both ignore a supply of effort. {A}.</p>'),
+    it('lsat-rsf-503', 4, 'function of a sentence', 'The author mentions organisers who pay staff or grant free credits in order to',
+      ['show that attempts to fix the imbalance can undermine the principle of reciprocity', 'prove that time banks are profitable', 'argue that credits should never be spent', 'suggest that members prefer money', 'show that frail members cannot be helped'],
+      '<p>The sentence says such repairs "blurred the principle of reciprocity on which the system depends". {A}.</p>'),
+    it('lsat-rsf-504', 4, 'inference', 'The passage suggests that, in practice, many time banks',
+      ['treat skilled tasks differently from other tasks, despite the principle that all hours are equal', 'charge members money for each hour', 'refuse to accept any new members', 'give the same credit for skilled and unskilled tasks without exception', 'have abandoned recording hours'],
+      '<p>Paragraph 4: banks "quietly" exclude or separate skilled tasks. {A}. {D} is the principle, not the practice described.</p>'),
+    it('lsat-rsf-505', 4, 'author’s view', 'The author would most likely agree that time banks are best viewed as',
+      ['useful additions to existing services whose main value may lie in the connections they build', 'complete replacements for health services', 'schemes that have failed everywhere', 'markets in disguise', 'charities with no principles'],
+      '<p>Last paragraph: "supplements ... rather than substitutes" and strongest results "in the connections". {A}.</p>'),
+    it('lsat-rsf-506', 5, 'application', 'Which one of the following developments would pose the most direct difficulty for a time bank of the kind described in the third paragraph?',
+      ['A bank whose members are mostly elderly and in need of help, with few able to offer it', 'A bank whose members are evenly mixed in age and ability', 'A bank that records hours carefully', 'A bank in which members meet at social events', 'A bank that uses volunteers to answer the phone'],
+      '<p>Paragraph 3: those most in need are "least able to give", so credits pile up while requests go unanswered. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-mapmaking ----
+export const sf_mapmaking = (() => {
+// LSAT RC passage (humanities): maps as arguments. Original, written for fibub.
+const it = rc('p6');
+return {
+  group: 'p6',
+  passage: { title: 'Passage: maps are not mirrors', passage: `<p>A map is easily mistaken for a picture of the world, and the mistake is understandable, since the best maps are accurate to a degree no earlier generation could have imagined. Yet even the most accurate map is the product of choices. A mapmaker must decide what to show and what to leave out, how to flatten a curved surface onto a flat page, and which features deserve a bold line. These choices are not mistakes to be corrected by better technique; they are what makes a map useful. Even a street map that seems purely factual leaves out the steepness of hills and the state of the pavement. A map that recorded everything would be as large as the territory and as hard to read.</p>
+<p>The best-known example of the consequences of such choices is the cylindrical projection devised in the sixteenth century for sailors. Its great virtue was that a line of constant compass bearing appears as a straight line, which made it invaluable for navigation. Its cost was that areas far from the equator are stretched, so that northern lands appear far larger than they are. For centuries the cost seemed trivial, since sailors were interested in direction rather than size. But as the projection moved from the chart-room to the classroom wall, its distortion came to shape how generations of students pictured the relative size of countries and continents.</p>
+<p>The same is true of colour, symbols and labels: a road drawn thicker than a footpath tells the reader which routes count, and a name printed in one language rather than another tells the reader whose country it is. Historians of cartography have drawn a broader lesson from cases like this. Maps do not merely record places; they make arguments about them. A colonial survey that marks an area as "unoccupied" because no buildings are visible makes a claim about who has rights to the land. A tourist map that enlarges a city centre and shrinks the surrounding districts makes a claim about what matters. In neither case need the mapmaker have intended to mislead; the claim is built into the decisions about what to include.</p>
+<p>It would be wrong to conclude that maps cannot be trusted. A map is reliable for the purpose it was made to serve, and a navigator’s chart is a better guide to a coastline than any verbal description. What the historians urge is a habit of asking, whenever we read a map, what it was for and whom it served. A reader who asks this will not be misled by the projection that exaggerates the north, and will recognise that a map that appears to show nothing in a region may simply have been drawn by someone who was not looking for what was there.</p>` },
+  items: [
+    it('lsat-rsf-601', 3, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['give a concrete example of how a mapmaker’s choice can have consequences beyond its original purpose', 'argue that sailors should not use charts', 'show that all maps are inaccurate', 'describe the history of the compass', 'criticise students for misreading maps'],
+      '<p>It uses the cylindrical projection to show a useful choice later shaping what students picture. {A}.</p>'),
+    it('lsat-rsf-602', 2, 'detail', 'According to the passage, the cylindrical projection',
+      ['shows lines of constant compass bearing as straight lines', 'shows all areas at their true relative size', 'was invented for use in classrooms', 'was designed to mislead', 'shrinks northern lands'],
+      '<p>Paragraph 2: "a line of constant compass bearing appears as a straight line". {A}. It stretches, not shrinks, northern areas.</p>'),
+    it('lsat-rsf-603', 4, 'function of a sentence', 'The author’s mention of a map as large as the territory it shows serves primarily to',
+      ['illustrate why leaving things out is necessary for a map to be useful', 'show that maps can be made too small', 'criticise modern mapmakers', 'argue for more accurate maps', 'suggest that maps are decorative'],
+      '<p>It supports "what makes a map useful": a complete map would be "as hard to read". {A}.</p>'),
+    it('lsat-rsf-604', 4, 'inference', 'The passage suggests which one of the following about a map that shows an area as “unoccupied”?',
+      ['It may reflect the mapmaker’s criteria for what to look for rather than the actual absence of people.', 'It proves that nobody lived in the area.', 'It was drawn deliberately to deceive.', 'It is more reliable than a map that shows buildings.', 'It was made for sailors.'],
+      '<p>The last sentence: such a map "may simply have been drawn by someone who was not looking for what was there". {A}. {C} is rejected by "need not have intended to mislead".</p>'),
+    it('lsat-rsf-605', 4, 'organisation', 'Which one of the following best describes the structure of the passage?',
+      ['A common misconception is corrected, an example is given, a general lesson is drawn, and a qualification is added.', 'A hypothesis is stated and then tested by experiment.', 'A history of mapmaking is given in order of date.', 'Two views are compared and one is shown to be wrong.', 'A problem is stated and several solutions are proposed.'],
+      '<p>P1 maps are not mirrors; P2 the projection example; P3 maps make arguments; P4 qualification that maps remain reliable for their purpose. {A}.</p>'),
+    it('lsat-rsf-606', 5, 'application', 'The final paragraph’s advice would most likely lead a reader of a tourist map that enlarges a city centre to',
+      ['ask what the map was made for and recognise that its proportions serve that purpose', 'discard the map as useless', 'assume the map is a mirror of the city', 'conclude that the mapmaker intended to deceive', 'ignore the scale entirely'],
+      '<p>The advice is to ask "what it was for and whom it served". {A}. {B} is rejected by paragraph 4’s "it would be wrong to conclude" sentence.</p>'),
+  ],
+};
+})();
+
+// ---- sf-eyewitness-memory ----
+export const sf_eyewitness_memory = (() => {
+// LSAT RC passage (law): eyewitness evidence and expert testimony. Original, written for fibub.
+const it = rc('p7');
+return {
+  group: 'p7',
+  passage: { title: 'Passage: should juries hear an expert on memory?', passage: `<p>Few kinds of evidence move a jury as strongly as a witness who points across the courtroom and says, "That is the person I saw." Yet psychologists who study memory have shown that confident identifications are sometimes wrong. Memory is not a recording; it is reconstructed each time it is recalled, and it can be altered by suggestive questioning, by the stress of the event and by what the witness learns afterward. Courts have therefore been asked to allow experts to explain these findings to juries. The question is whether they should.</p>
+<p>The case against such testimony begins with the role of the jury. Jurors, the argument goes, are the ones who decide whether a witness is believable, and a trained expert who offers general conclusions about the reliability of memory intrudes on that role. Opponents add that the findings are probabilistic: the research shows that certain conditions, such as the presence of a weapon, make errors more likely, but it cannot say whether a particular witness is mistaken. An expert, they say, may therefore leave jurors with an impression of scientific certainty that the research does not support, and may take up time that the trial cannot spare.</p>
+<p>These objections have some force, but each can be met. The point of the expert is not to tell the jury whether a witness is right; it is to supply background that jurors cannot draw from their own experience. Studies of mock juries repeatedly find that people overestimate the link between a witness’s confidence and accuracy, and assume that a vivid and detailed memory must be a correct one. Such beliefs are not harmless: they lead jurors to give the most weight to the testimony most likely to mislead. A judge can guard against overstatement by limiting the expert to the general findings and by ruling out any comment on the witness in the case.</p>
+<p>A fair conclusion is that courts should usually admit such testimony but should shape it carefully. A blanket exclusion treats a lay belief that science has shown to be mistaken as though it were common knowledge, and it denies the defence a tool for testing the one kind of evidence on which many convictions rest. A cautious rule would require the trial judge to consider whether the conditions of the identification in the case, such as poor lighting, a long delay or a suggestive line-up, make the expert’s findings relevant. Where they do, a jury that hears the findings is better placed to give the identification the weight it deserves. Such a rule would not guarantee correct verdicts, but it would reduce the chance that a mistaken identification is believed merely because its owner is sure.</p>` },
+  items: [
+    it('lsat-rsf-701', 2, 'function', 'The first paragraph serves primarily to',
+      ['introduce a problem with eyewitness evidence and the question of how courts should respond', 'argue that eyewitnesses are usually mistaken', 'defend the use of expert testimony against objections', 'describe how juries are selected', 'explain why memory is recorded accurately'],
+      '<p>The paragraph describes the power of identification, the findings about memory, and ends with "The question is whether they should." {A}. The argument for admitting experts comes later.</p>'),
+    it('lsat-rsf-702', 3, 'function', 'The author mentions the presence of a weapon in the second paragraph primarily in order to',
+      ['give an example of a condition that research links to a higher chance of error', 'show that weapons are rarely used in crimes', 'argue that juries should ignore all identifications', 'explain why experts are costly', 'suggest that stress improves memory'],
+      '<p>It is an example of conditions that "make errors more likely", offered to explain why the findings are probabilistic. {A}.</p>'),
+    it('lsat-rsf-703', 3, 'function', 'The main purpose of the third paragraph is to',
+      ['answer the objections to expert testimony by showing what it offers jurors', 'introduce a new objection to expert testimony', 'summarise the history of memory research', 'show that mock juries are unreliable', 'propose that experts decide whether a witness is correct'],
+      '<p>It begins "each can be met" and explains that the expert provides background and can be limited to general findings. {A}. {E} contradicts the paragraph’s first claim.</p>'),
+    it('lsat-rsf-704', 4, 'function', 'The reference to studies of mock juries primarily serves to',
+      ['provide evidence that jurors hold mistaken beliefs about memory that an expert could correct', 'show that juries are biased against defendants', 'demonstrate that confidence always indicates accuracy', 'argue that expert testimony wastes time', 'illustrate the stress of the event'],
+      '<p>The studies show that people "overestimate the link between a witness’s confidence and accuracy". {A}. {C} states the mistaken belief the studies expose.</p>'),
+    it('lsat-rsf-705', 4, 'function', 'The author’s statement that a judge can "limit the expert to the general findings" serves primarily to',
+      ['answer the concern that an expert might create an impression of scientific certainty', 'suggest that judges should decide the verdict', 'argue that experts should discuss the particular witness', 'support the claim that jurors cannot assess credibility', 'reject the use of research in court'],
+      '<p>It addresses overstatement, raised in paragraph 2. {A}. {C} is the opposite of the proposal.</p>'),
+    it('lsat-rsf-706', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is introduced, the case against a response is presented, the objections are answered, and a qualified conclusion is drawn.', 'Two cases are compared and a rule is derived.', 'A series of studies is summarised, followed by a recommendation to end eyewitness evidence.', 'A rule is stated and then shown to have no exceptions.', 'A hypothesis is advanced and tested against three examples.'],
+      '<p>Paragraph 1 problem, 2 objections, 3 replies, 4 conclusion. {A}.</p>'),
+    it('lsat-rsf-707', 5, 'function', 'The "cautious rule" described in the last paragraph is intended primarily to',
+      ['link the admission of an expert to the conditions of the identification in the case', 'exclude all expert testimony on memory', 'let experts testify about any witness they choose', 'require every identification to be corroborated', 'prevent the defence from challenging identification'],
+      '<p>The rule asks the judge to consider whether poor lighting, delay or suggestive line-ups make the findings relevant. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-crater-counting ----
+export const sf_crater_counting = (() => {
+// LSAT RC passage (natural science): dating planetary surfaces by craters. Original, written for fibub.
+const it = rc('p8');
+return {
+  group: 'p8',
+  passage: { title: 'Passage: counting craters to tell time', passage: `<p>No one has watched a planetary surface for more than a few decades, yet astronomers routinely claim that a plain on the Moon is three billion years old and that a region of Mars is much younger. Their tool is the simplest of observations: they count craters. The logic is that a freshly formed surface has none. As the millennia pass, impacts accumulate, so that a surface with many craters has been exposed for a long time and one with few has been renewed recently, perhaps by a flow of lava that buried older craters.</p>
+<p>Turning this idea into a calendar requires a second step. Counting craters tells us only that one region is older than another; to assign numbers of years, scientists need to know how often impacts occur. For the Moon they have been able to calibrate the rate, because samples brought back from several landing sites were dated in the laboratory by measuring the decay of radioactive elements. By pairing each sampled site with the density of craters around it, researchers built a curve relating crater density to age. Once the curve exists, a count made from orbit on an unvisited region can be read against it to estimate how long ago that region solidified.</p>
+<p>The method has several well-known weaknesses. The curve was built from a small number of sites, which are not scattered evenly in age, and there are few samples from surfaces between one and three billion years old, so that this stretch of the calendar rests on extrapolation. Extending the curve to other bodies adds a further assumption, since the rate of impacts depends on the number of objects in a planet’s neighbourhood and on its gravity. For Mars, scientists must scale the lunar rate by calculation, and independent confirmation from Martian rocks has so far been limited to a handful of meteorites whose origin on the planet cannot be fixed.</p>
+<p>Even so, the technique is valuable, because it is the only way to date large parts of the solar system that have never been visited. It also has the useful feature that its uncertainties can be estimated honestly: a count of a few dozen craters carries a larger statistical error than a count of thousands, and scientists report this error alongside the age. Many researchers describe the resulting ages as best estimates rather than facts, and revise them as more samples and better counts arrive. The method’s authors would be the first to say that a crater count is not a clock but a ruler, whose markings have to be calibrated before it can measure anything at all. Each new sample returned from a planetary surface improves the markings, and the ages that result are firmer than they were a generation ago, though still open to correction.</p>` },
+  items: [
+    it('lsat-rsf-711', 2, 'function', 'The first paragraph serves primarily to',
+      ['explain the basic reasoning by which crater counts indicate the age of a surface', 'argue that lunar plains are billions of years old', 'describe how lava flows are formed', 'criticise astronomers for relying on simple observations', 'compare the Moon with Mars in detail'],
+      '<p>It sets out that more craters imply longer exposure and fewer imply renewal. {A}. The ages are mentioned as examples, not argued for.</p>'),
+    it('lsat-rsf-712', 3, 'function', 'The second paragraph introduces the samples brought back from the Moon primarily in order to',
+      ['explain how the relationship between crater density and age was calibrated', 'argue that the Moon is the oldest body in the solar system', 'show that radioactive decay cannot be measured', 'suggest that crater counts are unnecessary', 'describe the difficulty of landing on the Moon'],
+      '<p>The samples were dated in the laboratory and paired with crater densities to "[build] a curve". {A}.</p>'),
+    it('lsat-rsf-713', 3, 'function', 'The author’s description of the "stretch of the calendar" between one and three billion years serves to',
+      ['illustrate a weakness caused by the uneven spread of dated samples', 'show that crater counts are accurate for every age', 'argue that Mars is older than the Moon', 'explain why craters form more often on the Moon', 'give a reason to reject the method entirely'],
+      '<p>Few samples fall in that range, so it "rests on extrapolation". {A}. The author calls this a weakness, not a reason to abandon the method (paragraph 4).</p>'),
+    it('lsat-rsf-714', 4, 'function', 'The reference to meteorites from Mars is included primarily to',
+      ['show that independent confirmation of the Martian scale is so far limited', 'prove that Mars is younger than the Moon', 'suggest that meteorites are more accurate than crater counts', 'explain how lava buries craters', 'argue that Martian impacts are rare'],
+      '<p>The meteorites are described as "a handful" whose origin "cannot be fixed", so confirmation is limited. {A}.</p>'),
+    it('lsat-rsf-715', 4, 'function', 'In the final paragraph, the comparison of a count of a few dozen craters with a count of thousands primarily serves to',
+      ['show that the uncertainty of an age can be estimated and depends on the size of the count', 'argue that small counts are more reliable', 'suggest that thousands of craters are always needed', 'demonstrate that scientists hide errors', 'explain why the Moon has more craters than Mars'],
+      '<p>It illustrates that "its uncertainties can be estimated honestly". {A}.</p>'),
+    it('lsat-rsf-716', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A method is introduced, its calibration is explained, its weaknesses are listed, and its value is defended.', 'A theory is proposed and then refuted by lunar samples.', 'Two methods of dating are compared and one is chosen.', 'A history of lunar exploration is presented in chronological order.', 'A series of examples leads to the conclusion that the method is unreliable.'],
+      '<p>Paragraph 1 idea, 2 calibration, 3 weaknesses, 4 value and caution. {A}.</p>'),
+    it('lsat-rsf-717', 5, 'function', 'The final sentence’s comparison of a crater count to "a ruler" rather than "a clock" serves primarily to',
+      ['emphasise that the count measures only after it has been calibrated against dated samples', 'suggest that craters measure time without calibration', 'argue that rulers are more accurate than clocks', 'criticise scientists who date lunar rocks', 'show that crater counting is not scientific'],
+      '<p>A ruler needs markings to be calibrated before it can measure; the passage has argued the count needs a calibrated curve. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-oral-history ----
+export const sf_oral_history = (() => {
+// LSAT RC passage (humanities): oral history as historical evidence. Original, written for fibub.
+const it = rc('p9');
+return {
+  group: 'p9',
+  passage: { title: 'Passage: can spoken memory be a source?', passage: `<p>For much of the last century, the historian’s trusted sources were documents: treaties, ledgers, letters, court records. These had the virtue of having been written near the time of the events they described, and they could be checked against one another. The people who left no documents, such as factory workers, farm labourers and many women, were consequently missing from the story, or appeared only as figures in the records of the people who governed them. A generation of historians, beginning in the 1960s, set out to remedy this by interviewing the living. The resulting method, oral history, brought into the record voices that archives had left out.</p>
+<p>Critics objected that memory is unreliable. People forget, embellish and adjust their stories to fit what they now believe, and an interview conducted fifty years after the fact may say as much about the speaker’s present as about the past. Some early practitioners answered by treating the interview as a source of facts, to be tested against documents and discarded where it did not match. This defence conceded too much. A historian who uses oral testimony only to confirm what documents already say has not widened the evidence but merely decorated it.</p>
+<p>A more productive response begins by asking what kind of evidence an interview supplies. Accuracy about dates and names is often poor, and it is also often beside the point. What interviews do reveal is how people understood their experience: why they remember a strike as a betrayal or a move to the city as an escape, which events they found worth retelling and which they left out. An error in an account can itself be informative. When a worker consistently recalls a factory closing a year earlier than the records show, the historian learns something about how that closing was felt, perhaps as the end of a way of life that began to fade long before the doors shut.</p>
+<p>None of this means that oral history is free of risk. Interviewers shape what they hear by the questions they ask and by the signs of approval they give, and a community’s favoured story can harden over the years into a shared script, repeated by many speakers as though each had seen it. The best practitioners therefore treat the interview as one source among several, and record not only what was said but the circumstances in which it was said. Used in this way, spoken memory does not rival the written record but fills in what it cannot show, which is how the past felt to those who lived through it. Historians who ignore it risk a past that is accurate in its dates and silent about its people.</p>` },
+  items: [
+    it('lsat-rsf-721', 2, 'function', 'The first paragraph serves primarily to',
+      ['explain why oral history arose as a response to the limits of document-based history', 'argue that documents are unreliable', 'describe how interviews should be conducted', 'criticise historians of the 1960s', 'show that workers refused to be interviewed'],
+      '<p>It describes the document tradition, the people it left out, and the turn to interviews. {A}.</p>'),
+    it('lsat-rsf-722', 3, 'function', 'The author’s remark that using oral testimony only to confirm documents "merely decorated" the evidence serves primarily to',
+      ['criticise the early practitioners’ reply to the objection about unreliable memory', 'praise the early practitioners for their caution', 'argue that documents should not be used', 'show that interviews are always inaccurate', 'introduce a new objection to oral history'],
+      '<p>The author says "This defence conceded too much". {A}.</p>'),
+    it('lsat-rsf-723', 3, 'function', 'The example of the worker who recalls a closing a year too early primarily serves to',
+      ['show that an apparent error in testimony can itself provide historical information', 'prove that workers cannot remember dates', 'argue that records are more reliable than interviews', 'illustrate the danger of shared scripts', 'show that factories closed gradually'],
+      '<p>The author says the error teaches "how that closing was felt". {A}.</p>'),
+    it('lsat-rsf-724', 4, 'function', 'The fourth paragraph’s discussion of interviewers and community scripts serves primarily to',
+      ['qualify the preceding defence of oral history by noting its risks', 'reject the method as unreliable', 'repeat the criticisms of the second paragraph', 'argue that interviewers should not ask questions', 'show that communities refuse to share their stories'],
+      '<p>It opens "None of this means that oral history is free of risk" and recommends using it with other sources. {A}.</p>'),
+    it('lsat-rsf-725', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A tradition is described, a method and an objection to it are presented, a response is developed, and the response is qualified.', 'A theory is proposed and tested against three cases.', 'Two methods are compared and one is rejected.', 'A chronology of the discipline is followed by a prediction.', 'An anecdote is told and then generalised without qualification.'],
+      '<p>Paragraph 1 background, 2 objection and weak response, 3 stronger response, 4 qualification. {A}.</p>'),
+    it('lsat-rsf-726', 4, 'function', 'The phrase "which is how the past felt to those who lived through it" in the last sentence primarily serves to',
+      ['identify the kind of evidence that spoken memory uniquely provides', 'suggest that feelings are more important than facts', 'argue that documents cannot record events', 'show that historians should avoid documents', 'criticise people who rely on shared scripts'],
+      '<p>It names what oral history "fills in" that written records "cannot show". {A}.</p>'),
+    it('lsat-rsf-727', 5, 'function', 'The author’s reference to "treaties, ledgers, letters, court records" in the first paragraph is primarily meant to',
+      ['illustrate the kinds of documents on which historians relied, which tended to reflect the viewpoint of those who governed', 'show that such documents are unimportant', 'suggest that these documents were forged', 'argue that records written near the time are unreliable', 'list the sources oral history replaced entirely'],
+      '<p>The list gives examples of the "trusted sources", which left many people out or showed them "only in the records of the people who governed them". {A}. The author never says they are replaced ({E}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-dialect-levelling ----
+export const sf_dialect_levelling = (() => {
+// LSAT RC passage (social science): why regional dialects converge. Original, written for fibub.
+const it = rc('p10');
+return {
+  group: 'p10',
+  passage: { title: 'Passage: do regional accents disappear?', passage: `<p>It is often said that regional accents are fading, flattened by television and the mobility of modern life, and that within a few generations everyone will speak in much the same way. Linguists who have studied the matter have found the picture less simple. In many countries local features are indeed disappearing, but others are spreading, and new regional varieties are forming even as old ones decline. To understand why, it helps to separate two processes that are easily confused.</p>
+<p>The first is levelling, the loss of marked local features. In villages where many generations once spoke in a distinctive way, young people now often use forms shared by a wider region. The cause is mostly the change in how people live. Where families once spent their lives within a few kilometres of their birthplace and met the same neighbours daily, people now move for work and study and meet people from many places. Features that identify a speaker as coming from a particular village are given up because they no longer serve a purpose within the new, larger group of acquaintances. A word or vowel that once told neighbours, correctly, that a speaker belonged to the village now tells strangers only that the speaker is an outsider, and the smoother form wins because it causes no confusion. Older speakers often keep the local features, so that a single household may contain three generations who speak differently.</p>
+<p>The second process runs the other way. Linguists have documented cases in which the speech of large cities has grown more distinct from that of the surrounding countryside, with sounds that spread outward from the city to its suburbs. The new features are adopted not because people are forced to use them but because they signal a shared identity. Young speakers in a large city may favour particular vowels as a way of showing that they belong to it, and an accent that outsiders consider rough may be a source of pride. Thus a region’s speech can become more uniform within itself while becoming more different from its neighbours.</p>
+<p>The influence of television, often blamed for the loss of accents, appears to be limited. Studies of children who watch a great deal of broadcast speech have found that they do not pick up the pronunciation of the presenters. What matters is conversation: the speech of friends and workmates, with whom one interacts and whom one wishes to resemble. A voice on a screen cannot respond to the viewer or be an object of loyalty, and so does not seem to shape how people talk.</p>
+<p>The prediction of a single flat accent is therefore unlikely to come true. Language change is driven by social relationships, and as those relationships are reorganised, some distinctions fade while others emerge. The map of accents is being redrawn, not erased.</p>` },
+  items: [
+    it('lsat-rsf-801', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Accents are being redrawn and not simply erased, because language change follows social relationships.', 'Television is the main cause of the loss of regional accents.', 'Within a few generations everyone will speak the same way.', 'City dwellers speak more correctly than country dwellers.', 'Linguists cannot study accents scientifically.'],
+      '<p>The thesis is in the last paragraph. {A}. {B} is the popular view the passage questions.</p>'),
+    it('lsat-rsf-802', 2, 'detail', 'According to the passage, levelling is',
+      ['the loss of marked local features of speech', 'the spread of a city accent to its suburbs', 'the effect of television on children', 'the creation of a new language', 'a deliberate government policy'],
+      '<p>Paragraph 2. {A}. {B} describes the second process.</p>'),
+    it('lsat-rsf-803', 3, 'function', 'The second paragraph serves primarily to',
+      ['explain a cause of the first process by describing a change in how people live', 'introduce a rival theory about television', 'refute the existence of levelling', 'describe an experiment on children', 'give a history of one village’s dialect'],
+      '<p>It explains levelling by greater mobility and wider acquaintance. {A}.</p>'),
+    it('lsat-rsf-804', 3, 'function', 'The author mentions that young speakers in a city may take pride in an accent that outsiders consider rough in order to',
+      ['illustrate that new features may spread because they signal belonging', 'show that outsiders speak better', 'argue that levelling never occurs', 'suggest that accents are not important', 'criticize city dwellers'],
+      '<p>The point is that identity, not compulsion, drives adoption of new features. {A}.</p>'),
+    it('lsat-rsf-805', 4, 'function', 'The fourth paragraph serves to',
+      ['qualify a commonly cited cause of accent loss by presenting evidence of its limited influence', 'introduce a new cause of levelling', 'show that children cannot learn language', 'prove that television has no role in any society', 'summarize the first three paragraphs'],
+      '<p>The paragraph takes the "often blamed" cause and shows the evidence against. {A}. {D} overstates: "appears to be limited".</p>', 'Reading "limited" as "none".'),
+    it('lsat-rsf-806', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common prediction is questioned, two processes are distinguished, a popular explanation is qualified, and a revised conclusion is offered.', 'A theory is stated and then proved by a single experiment.', 'A history of languages is followed by a call for action.', 'Two accents are compared in detail.', 'A series of definitions leads to a prediction.'],
+      '<p>Paragraph 1 questions the prediction; 2 and 3 describe the processes; 4 qualifies television; 5 concludes. {A}.</p>'),
+    it('lsat-rsf-807', 5, 'inference', 'The author would most likely agree that a region whose speech is becoming more uniform within itself',
+      ['could at the same time be becoming more distinct from neighbouring regions', 'must be losing all its local features', 'is being influenced chiefly by broadcast speech', 'will soon share the accent of the nearest village', 'cannot create new features'],
+      '<p>Paragraph 3 says exactly this. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-sediment-dna ----
+export const sf_sediment_dna = (() => {
+// LSAT RC passage (natural science): ancient DNA recovered from cave sediments. Original, written for fibub.
+const it = rc('p11');
+return {
+  group: 'p11',
+  passage: { title: 'Passage: reading the floor of a cave', passage: `<p>For decades the study of ancient human populations depended on the discovery of bones. A skeleton, or even a single tooth, could yield a sample of ancient DNA, and the handful of fossils that survive have been made to carry a great deal of weight. The method has an obvious limit, however: in most places and periods, bones were never preserved, and a site may hold plentiful traces of habitation, such as stone tools and hearths, without a single fragment of the people who made them. Recently researchers have found a way around this problem. They have discovered that DNA can be recovered not only from bones but from the sediment on the floors of caves.</p>
+<p>The reason is that living things shed genetic material continually, in skin, hair, faeces and urine, and in some environments the material binds to mineral grains and is protected from decay. Cave floors, which are sheltered from sunlight and rain and often cool and dry, are good places for this to happen. By extracting the DNA from small samples of sediment and sorting it by its source, researchers have identified the animals that lived in a cave, including mammoths, cave bears and hyenas, and in a number of sites the DNA of hominins who had left no bones at all.</p>
+<p>The technique offers several advantages. Because sediment is more abundant than bone, a layer may be sampled at many points, which makes it possible to study how the occupants of a site changed over time. It does less damage to a site than excavating for fossils, since only small samples are required. And it can reveal the presence of species whose remains are rare. In one cave, for example, the sediment contained the DNA of a group of ancient humans in layers where no bone had been found, showing that the group had been present in an area earlier than the fossil record had suggested.</p>
+<p>The method also has limitations, and researchers are careful about what they claim. DNA can move through the sediment, carried by water or disturbed by burrowing animals, so that genetic material from an upper layer may drift down into an older one and give a false impression of the date. Samples are easily contaminated by the modern DNA of those who handle them. And the quantity recovered is small and fragmented, which limits what can be learned: the DNA in sediment can show that a species was present but usually not how many individuals there were, or how they were related to each other.</p>
+<p>Despite these cautions, the technique has changed the questions that can be asked. A cave that once offered only stones can now be read as a record of who was there and when, and sites previously regarded as barren may be revisited. The floor of a cave, long dismissed as dirt to be removed in search of the real finds, has itself become one of the finds.</p>` },
+  items: [
+    it('lsat-rsf-811', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['DNA recovered from cave sediment allows researchers to detect species, including humans, that left no bones, though the method has limits.', 'Bones are the only reliable source of ancient DNA.', 'Cave floors should not be excavated.', 'Sediment DNA can show how many individuals lived in a cave.', 'Ancient humans never left bones in caves.'],
+      '<p>The passage introduces the method, its basis, advantages, limits and significance. {A}. {D} contradicts paragraph 4.</p>'),
+    it('lsat-rsf-812', 2, 'detail', 'According to the passage, DNA in sediment can be protected from decay because',
+      ['it binds to mineral grains', 'it is stored in bones', 'it is frozen in all caves', 'it is covered by stone tools', 'it is absorbed into hearths'],
+      '<p>Paragraph 2. {A}.</p>'),
+    it('lsat-rsf-813', 3, 'function', 'The first paragraph serves primarily to',
+      ['describe the limitation of an older method and introduce a way around it', 'prove that bones contain no DNA', 'criticize researchers who study fossils', 'explain how stone tools are made', 'summarize the findings of the passage'],
+      '<p>It sets out the dependence on bones, its limit, and introduces sediment. {A}.</p>'),
+    it('lsat-rsf-814', 3, 'function', 'The author mentions the cave where sediment held DNA of ancient humans in layers without bone in order to',
+      ['give an example of the technique showing that a group arrived earlier than the fossils suggested', 'argue that all caves contain human DNA', 'show that bone is more reliable than sediment', 'explain how contamination occurs', 'prove that animals shed DNA'],
+      '<p>The example illustrates the third advantage: revealing species whose remains are rare. {A}.</p>'),
+    it('lsat-rsf-815', 4, 'function', 'The fourth paragraph serves primarily to',
+      ['qualify the claims made for the technique by describing its weaknesses', 'introduce a rival technique', 'argue that the technique should be abandoned', 'give the history of the technique', 'show that contamination never happens'],
+      '<p>It lists movement of DNA, contamination and small quantities. {A}. {C} overstates: the next paragraph calls the technique transformative.</p>'),
+    it('lsat-rsf-816', 4, 'inference', 'The passage most strongly suggests that DNA moving down from an upper layer could cause researchers to',
+      ['believe that a species was present earlier than it actually was', 'conclude that the cave was empty', 'miss the DNA of animals', 'overestimate the number of bones', 'doubt the usefulness of stone tools'],
+      '<p>Paragraph 4: it could "give a false impression of the date" of an older layer. {A}.</p>'),
+    it('lsat-rsf-817', 5, 'function', 'The final sentence of the passage serves to',
+      ['sum up the change in the way cave floors are regarded', 'introduce a new advantage of the method', 'criticize earlier excavators', 'describe the equipment used', 'present a limitation of the method'],
+      '<p>It repeats the theme in a figure: the floor "has itself become one of the finds". {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-glacier-surges ----
+export const sf_glacier_surges = (() => {
+// LSAT RC passage (natural science): surging glaciers. Original, written for fibub.
+const it = rc('p21');
+return {
+  group: 'p21',
+  passage: { title: 'Passage: glaciers that sprint', passage: `<p>Most glaciers move slowly, advancing a few metres in a year and responding to changes in climate over decades. A small minority behave very differently. After many years of near stillness, a surging glacier abruptly speeds up to ten or a hundred times its normal pace, lurches forward for months or a few years, and then slows again. The surge can send the front of the ice kilometres down a valley, strewing it with crevasses, and can block rivers and flood roads. Because the behaviour does not seem to follow the weather, surges were for a long time attributed to unusual snowfall, and in some mountain regions they are still described in this way by local residents.</p>
+<p>Two explanations now compete among glaciologists. The first, developed from studies in Alaska, focuses on water beneath the ice. During the quiet phase, meltwater drains through a system of efficient tunnels that carry it quickly to the glacier’s edge. As ice builds up in the upper reaches, however, the tunnels collapse and the water is forced into a network of narrow, linked cavities. The pressure of this trapped water lifts the ice and lets it slide with little friction; the surge ends when the pressure bursts through the ice and tunnels reform. The second explanation, developed from observations in Svalbard, stresses the base of the glacier itself. Where the ice rests on soft sediment rather than rock, heat generated by sliding and warmed by the ground can soften the sediment into a slurry, and the glacier moves on a bed that has the consistency of wet clay. The surge continues until the build-up of heat is lost.</p>
+<p>These accounts are not mutually exclusive, but the evidence for each is stronger in some places than in others. Where measurements of water pressure exist, they tend to follow the pattern the first account predicts; where the bed is known to be soft sediment, the second seems to apply. A recent study of surging glaciers in the Pamir region of Central Asia suggests a third possibility: that in many cases both processes operate in turn, with the sediment softening during the long quiet phase and the water system switching during the transition to rapid movement.</p>
+<p>Whatever the cause, surging glaciers are important for a reason that goes beyond their curiosity. Because they redistribute vast amounts of ice from high elevation to low, where it melts, they can alter the glacier’s response to warming in ways that simple models do not capture. A surge that carries a quantity of ice into warmer air may accelerate a glacier’s loss, while the long quiet phase can leave it looking deceptively stable. Prediction of glacier behaviour, in a world of rapid change, therefore requires an understanding of why a small minority of glaciers leap forward.</p>` },
+  items: [
+    it('lsat-rcs-901', 2, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Surging glaciers are explained by competing and possibly complementary accounts, and understanding them matters for predicting glacier behaviour.', 'Surging glaciers are caused by heavy snowfall.', 'Most glaciers surge once every few years.', 'The Alaska explanation has been proved correct and the Svalbard one false.', 'Surging glaciers can be ignored in models of climate change.'],
+      '<p>The passage describes surges, presents two explanations and a third possibility, and ends with their importance. {A}. {B} is the older view, which the passage says explanations have moved beyond.</p>'),
+    it('lsat-rcs-902', 3, 'function', 'The author mentions the explanation that surges are caused by unusual snowfall primarily in order to',
+      ['note an older view that the behaviour of surging glaciers does not clearly support', 'prove that snowfall is the cause of most surges', 'introduce the first of the two current explanations', 'argue that glaciologists ignore local knowledge', 'show that surges are unrelated to weather in every case'],
+      '<p>The sentence says surges do not seem to follow the weather, so the snowfall account is presented as an earlier explanation. {A}. {E} is too strong: the author says "do not seem to," and stops short of ruling out any link.</p>'),
+    it('lsat-rcs-903', 3, 'function', 'The primary function of the second paragraph is to',
+      ['present two proposed mechanisms for surges and the kind of evidence from which each arose', 'refute the claim that glaciers can surge', 'describe how water tunnels are constructed by engineers', 'argue that Svalbard is the best place to study glaciers', 'show that surges are unpredictable'],
+      '<p>The paragraph sets out the Alaska account (water under the ice) and the Svalbard account (soft sediment). {A}.</p>'),
+    it('lsat-rcs-904', 4, 'inference', 'It can be inferred from the passage that, according to the first explanation, a surge ends when',
+      ['water pressure breaks through the ice and the tunnels re-form', 'all meltwater freezes', 'the sediment hardens', 'ice stops building up in the upper reaches for the first time', 'the glacier reaches the sea'],
+      '<p>Paragraph 2: "the surge ends when the pressure bursts through the ice and tunnels reform." {A}. {C} is the Svalbard account’s ending, where heat is lost.</p>', 'Mixing up the two explanations.'),
+    it('lsat-rcs-905', 4, 'function', 'The reference to the Pamir study in the third paragraph serves primarily to',
+      ['introduce a possible reconciliation of the two accounts', 'show that the Alaska explanation is wrong', 'prove that surges occur only in Central Asia', 'argue that sediment cannot soften', 'describe a surge that blocked a river'],
+      '<p>The study suggests "both processes operate in turn." {A}. The author says the accounts are "not mutually exclusive," so there is no refutation.</p>'),
+    it('lsat-rcs-906', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is described, two explanations are set out, the evidence for them is assessed, and the wider importance of the phenomenon is noted.', 'A hypothesis is stated, tested and confirmed.', 'A history of glaciology is presented in order of date.', 'Two researchers’ careers are compared.', 'A problem is posed, and the author argues that it has no solution.'],
+      '<p>Paragraph 1 describes surges, 2 gives the explanations, 3 weighs evidence, 4 explains why they matter. {A}.</p>'),
+    it('lsat-rcs-907', 5, 'application', 'A study of a surging glacier finds that it rests on hard bedrock and that water pressure rises sharply before each surge. Based on the passage, which one of the following is most reasonable to conclude?',
+      ['The study fits the first explanation and is hard to reconcile with the second, which depends on soft sediment.', 'The study confirms the second explanation.', 'The study shows that surges cannot occur on bedrock.', 'The study suggests that the glacier is not surging.', 'The study proves that snowfall causes the surges.'],
+      '<p>Bedrock rules out the sediment slurry of the second account, and the rising pressure matches the first. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-regulatory-sandboxes ----
+export const sf_regulatory_sandboxes = (() => {
+// LSAT RC passage (law): regulatory sandboxes for new financial products. Original, written for fibub.
+const it = rc('p22');
+return {
+  group: 'p22',
+  passage: { title: 'Passage: a pen for new ideas', passage: `<p>A regulator who sees a new kind of financial service faces an unpleasant choice. If the rules are applied in full, a small company with an untried idea may be unable to afford the licences, capital reserves and reporting that the rules demand, and the idea will never reach the public. If the rules are waived, customers may lose money to a product that nobody has examined. Several countries have tried to escape this dilemma by creating a “regulatory sandbox”: a supervised space in which firms can test new products with a limited number of real customers, for a limited time, under relaxed rules and the close watch of the regulator.</p>
+<p>The case for sandboxes rests on two claims. The first is that regulators learn from them. A regulator who has watched a payment app succeed or fail under supervision can write rules that fit the technology and not rules written in advance, which may be too loose or too strict. The second is that firms benefit from early contact: they are told, before they have spent their money, what the regulator expects. Some regulators add that the contact builds trust, so that firms are more willing to report problems early. Supporters argue that this reduces the cost of entry and so increases competition, which in turn benefits customers.</p>
+<p>Critics offer three replies. The first is that a sandbox is selective. Regulators can admit only a handful of firms, and those they choose will be favoured, often by receiving an informal seal of approval that helps them to raise money. The second is that customers who take part in a test bear risks that they may not understand, however carefully the terms are written. The third, and the most serious, is that the claim of learning has seldom been checked. Few countries have published how many of the products that were tested went on to be sold, or how many lessons actually changed the rules.</p>
+<p>The third criticism does not show that sandboxes are a mistake. It shows that the case for them is incomplete. A sandbox is an experiment in how to regulate, and like any experiment it should be designed so that its results can be read. This requires clear entry criteria that are published, limits on the number and kind of customers, an agreement on compensation if a test fails, and, above all, a duty on the regulator to report what it has learned and what it has changed as a result. Where these conditions are met, the sandbox may be an efficient way to test a new idea. Where they are not, it is likely to become an exercise in publicity.</p>` },
+  items: [
+    it('lsat-rcs-911', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Regulatory sandboxes may be a useful way to regulate new products, but their value depends on safeguards and on the regulator reporting what it learns.', 'Regulators should waive all rules for new financial products.', 'Sandboxes have been shown to reduce the cost of entering the market.', 'Sandboxes are a mistake and should be abolished.', 'Customers should never take part in tests of new products.'],
+      '<p>The author sets out the case and the criticisms, then says the case is "incomplete" and lists conditions. {A}. {D} confuses the incompleteness of the case with its failure.</p>'),
+    it('lsat-rcs-912', 3, 'function', 'The first paragraph serves primarily to',
+      ['describe a dilemma that regulators face and introduce a response to it', 'argue that regulators should be abolished', 'give a history of financial regulation', 'criticise companies that develop new products', 'show that new products are always dangerous'],
+      '<p>The paragraph presents the choice between full rules and waived rules and then introduces the sandbox as an attempt to escape it. {A}.</p>'),
+    it('lsat-rcs-913', 3, 'function', 'The second paragraph is best described as',
+      ['a statement of the reasons that supporters give for sandboxes', 'a rebuttal of the criticisms later in the passage', 'a description of how sandboxes are punished', 'an argument that regulators learn nothing', 'a proof that competition always rises'],
+      '<p>The paragraph opens "The case for sandboxes rests on two claims" and sets them out. {A}. The author is not yet judging them.</p>'),
+    it('lsat-rcs-914', 4, 'inference', 'Which one of the following can most reasonably be inferred from the passage about the “third criticism”?',
+      ['It concerns the lack of evidence for a claim that supporters make about regulators learning.', 'It concerns the favouring of selected firms.', 'It concerns the risks to customers in a test.', 'It states that no firm has ever left a sandbox.', 'It argues that regulators should not publish anything.'],
+      '<p>Paragraph 3 describes the third criticism as the claim of learning having "seldom been checked." {A}. {B} and {C} are the first and second criticisms.</p>', 'Mixing up the order of the three criticisms.'),
+    it('lsat-rcs-915', 4, 'function', 'The author’s list of conditions in the final paragraph is intended primarily to',
+      ['indicate how a sandbox could be designed so that its results can be judged', 'suggest that sandboxes are impossible to run', 'support the claim that the first criticism is false', 'show that regulators are not trustworthy', 'show that customers should pay for failed tests'],
+      '<p>The author says a sandbox is an experiment "designed so that its results can be read" and lists what that requires. {A}.</p>'),
+    it('lsat-rcs-916', 4, 'inference', 'It can be inferred that the author would regard a sandbox that never publishes any account of what the regulator learned as',
+      ['at risk of becoming an exercise in publicity', 'a perfect example of good design', 'sure to harm customers', 'more reliable than one that reports', 'immune to the criticism that its selection is unfair'],
+      '<p>The last sentence says that where conditions, including the duty to report, are not met, it "is likely to become an exercise in publicity." {A}.</p>'),
+    it('lsat-rcs-917', 5, 'weaken', 'Which one of the following, if true, would most weaken the critics’ second reply?',
+      ['Test customers in sandboxes are given plain-language terms, are guaranteed compensation for any loss, and may leave at any time.', 'Sandbox firms often raise money after being admitted.', 'Regulators admit only a handful of firms.', 'Some tested products later fail.', 'Sandbox rules are relaxed.'],
+      '<p>The second reply is that test customers bear risks they may not understand. Plain terms, guaranteed compensation and a free exit reduce those risks. {A}. {B} and {C} bear on the first criticism instead.</p>'),
+  ],
+};
+})();
+
+// ---- sf-aquifer-recharge ----
+export const sf_aquifer_recharge = (() => {
+// LSAT RC passage (natural science): refilling underground water stores. Original, written for fibub.
+const it = rc('p40');
+return {
+  group: 'p40',
+  passage: { title: 'Passage: refilling the ground', passage: `<p>In many dry regions, farms and cities draw water from aquifers, layers of sand and gravel in which water collects over thousands of years. When pumping outpaces the natural refill, which can be a few millimetres of rain soaking down each year, the water table falls, wells must be drilled deeper, and in some places the ground itself sinks as emptied pores collapse. Because that collapse is largely permanent, a depleted aquifer cannot simply be restored to its former capacity. In parts of the world where whole cities rest on such layers, this loss has been measured in the lowering of streets by several metres over a lifetime, and the damage to pipes, foundations and canals has run to enormous sums. Rain that falls later cannot undo it, and the cost of repair is usually borne by people who had no part in the pumping. Farmers who once relied on a well that never failed now find it dry by midsummer, and they must either deepen it at their own cost or leave the land.</p>
+<p>One response is managed aquifer recharge, in which surplus water is deliberately steered underground. In the simplest method, flood water or treated wastewater is spread over shallow basins of permeable soil and left to seep down. Where the soil is clay, which water crosses slowly, engineers instead drill injection wells that push water directly into the aquifer. Both methods treat the ground as a storage tank. Their appeal over surface reservoirs is considerable: water stored underground does not evaporate, does not need a dam, and is protected from many forms of pollution.</p>
+<p>Recharge is not a cure for overuse, however, and it would be a mistake to treat it as one. The water going in has to come from somewhere, and in a region where rivers are already fully allocated, diverting flood flows may deprive downstream users or wetlands that depend on them. Nor is the stored water always recoverable. In a coastal aquifer, recharge may be lost if the water drifts toward the sea, and in one with poor water quality, injected water can mix with salty or contaminated layers and become unusable. Operators therefore monitor the water they recover, and some projects have been closed after finding that only a small fraction of what they put in could be pumped back out.</p>
+<p>A fair judgment is that recharge is valuable where three conditions hold: a suitable aquifer, a dependable surplus to store, and a clear plan for what will be drawn out. The most successful programmes are in places that already had a firm limit on pumping. In such places recharge allows managers to bank wet years against dry ones. Without such limits, extra water simply encourages extra use, and the aquifer ends up as low as before.</p>` },
+  items: [
+    it('lsat-rcs-921', 2, 'function of a paragraph', 'The first paragraph functions primarily to',
+      ['describe how aquifers become depleted and why the loss cannot easily be reversed', 'argue that wells should be drilled deeper', 'compare injection wells with infiltration basins', 'present the author’s conclusion about recharge', 'explain how treated wastewater is made'],
+      '<p>It describes pumping that outpaces refill, falling water tables and collapse that is "largely permanent." {A}.</p>'),
+    it('lsat-rcs-922', 3, 'function', 'The author mentions clay soil in the second paragraph in order to',
+      ['explain why injection wells are used in some places instead of spreading basins', 'show that clay aquifers hold more water', 'argue that basins are always better than wells', 'illustrate how land sinks', 'suggest that clay prevents pollution'],
+      '<p>"Where the soil is clay, which water crosses slowly, engineers instead drill injection wells." {A}.</p>'),
+    it('lsat-rcs-923', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is presented, a response is described, its limits are identified, and conditions for its success are stated.', 'A theory is proposed and then replaced by another.', 'Two proposals are compared and one is rejected.', 'A history of well drilling is presented.', 'A single project is described from beginning to end.'],
+      '<p>P1 problem; P2 managed recharge; P3 its limitations; P4 conditions for success. {A}.</p>'),
+    it('lsat-rcs-924', 4, 'function of a paragraph', 'The third paragraph serves primarily to',
+      ['qualify the case for recharge by pointing to its costs and failures', 'summarise the argument of the entire passage', 'introduce a new method of recharge', 'argue that recharge should never be attempted', 'give statistics on the number of aquifers'],
+      '<p>It begins "Recharge is not a cure for overuse" and gives limits: diverted water, loss to the sea, mixing with poor water. {A}. {D} is too strong given the final paragraph.</p>'),
+    it('lsat-rcs-925', 4, 'function', 'The last sentence of the passage ("Without such limits, extra water simply encourages extra use ...") primarily serves to',
+      ['explain why recharge succeeds mainly where pumping is already limited', 'argue that aquifers cannot be refilled', 'recommend that pumping be unrestricted', 'describe a technical difficulty of injection wells', 'show that recharge has been abandoned'],
+      '<p>It gives the reason for the previous claim that successful programmes are in places with a firm limit on pumping. {A}.</p>'),
+    it('lsat-rcs-926', 3, 'attitude', 'The author’s attitude toward managed aquifer recharge is best described as',
+      ['favourable but cautious, regarding it as useful under certain conditions', 'wholly negative', 'uncritically enthusiastic', 'neutral and uninterested', 'convinced that it replaces the need for limits on pumping'],
+      '<p>The author lists advantages, limits and three conditions for value. {A}. {E} contradicts the final paragraph.</p>'),
+    it('lsat-rcs-927', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A region that expands recharge but allows unlimited pumping may find that groundwater levels are no higher than before.', 'Recharge always lowers the cost of water.', 'Sinking ground can be reversed by injection wells.', 'All coastal aquifers are unsuitable for recharge.', 'Evaporation is the main loss from underground water.'],
+      '<p>Last paragraph: "extra water simply encourages extra use, and the aquifer ends up as low as before." {A}. {C} contradicts the first paragraph on the permanence of collapse. {D} overreaches: coastal aquifers may lose water, not all are unsuitable.</p>'),
+  ],
+};
+})();
+
+// ---- sf-census-undercount ----
+export const sf_census_undercount = (() => {
+// LSAT RC passage (social science): the census and who gets missed. Original, written for fibub.
+const it = rc('p41');
+return {
+  group: 'p41',
+  passage: { title: 'Passage: the people a census misses', passage: `<p>A national census is meant to count every resident once, and governments use the result to draw electoral districts, to divide public funds, and to plan schools and hospitals. Because so much follows from the count, any error carries consequences. Statisticians distinguish two kinds. Omissions occur when a person is missed altogether; erroneous inclusions occur when someone is counted twice or counted where he does not live. The difference between omissions and inclusions is the net undercount, and it is usually positive, meaning that more people are missed than are counted wrongly. The stakes explain why the census is often contested in courts and legislatures, where even a small shift in a figure can change who wins an election or how much money a district receives. Enumerators are therefore trained, supervised and checked, and the work of a census can occupy tens of thousands of temporary staff for several months.</p>
+<p>The net figure conceals what matters most. Undercounts are not spread evenly across the population. In many countries the people most likely to be missed are young children, renters who move often, residents of crowded households with several families sharing a single address, and communities that distrust officials. Those most likely to be counted twice are people with two homes, such as students and retirees who divide the year between two cities. Since these groups differ in age, income and region, an error of one per cent nationally can mean an error of several per cent in particular neighbourhoods, and the neighbourhoods that lose are often those that already have the greatest need for public services.</p>
+<p>How do we know the count is wrong at all? Demographers rely on two main checks. In demographic analysis, they compare the census with records of births, deaths and migration to see whether the population implied by those records is larger than the number counted. In a post-enumeration survey, an independent team re-interviews a sample of households and matches its findings with the census to estimate how many people the first count missed. Each method has limits: migration records are least reliable exactly where undercounts are likely to be highest, and a survey can miss the same hard-to-reach households that the census did.</p>
+<p>Some propose that the census be adjusted statistically to correct for known undercounts. The case for adjustment is that it would give more accurate neighbourhood figures. The case against is practical and political: adjustments depend on modelling choices that can be disputed, and a number that depends on a model may be harder for the public to trust than a straightforward count. A common compromise is to publish the raw count as the official figure while releasing the survey’s estimates as a guide for those who allocate funds.</p>` },
+  items: [
+    it('lsat-rcs-931', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['introduce the purpose of a census and distinguish two kinds of counting error', 'argue for statistical adjustment of the count', 'describe the post-enumeration survey', 'explain why renters move often', 'give the history of national censuses'],
+      '<p>It states what the census is for and distinguishes omissions from erroneous inclusions. {A}.</p>'),
+    it('lsat-rcs-932', 3, 'function', 'The author’s reference to students and retirees who divide the year between two cities serves to',
+      ['give an example of people who are likely to be counted more than once', 'show that cities are growing', 'illustrate how omissions arise', 'argue that these groups should not be counted', 'explain how demographic analysis works'],
+      '<p>"Those most likely to be counted twice are people with two homes, such as students and retirees." {A}. Omissions concern the groups in the sentence before.</p>'),
+    it('lsat-rcs-933', 3, 'function of a paragraph', 'The second paragraph is primarily concerned with showing that',
+      ['a small national net error can hide large errors that fall unevenly on particular groups and places', 'the census always overcounts', 'young children are counted twice', 'public funds are divided fairly', 'omissions and inclusions are equal in size'],
+      '<p>It opens "The net figure conceals what matters most" and shows the uneven distribution. {A}.</p>'),
+    it('lsat-rcs-934', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['The kinds of error are defined, their uneven effects are described, methods of checking are explained, and a proposed correction is assessed.', 'A hypothesis is stated and then disproved by an experiment.', 'Two censuses are compared in detail.', 'A history of the census is followed by a prediction.', 'A policy is attacked and then defended.'],
+      '<p>P1 defines errors; P2 their uneven effects; P3 checks; P4 the adjustment proposal. {A}.</p>'),
+    it('lsat-rcs-935', 4, 'function', 'The author mentions that migration records are "least reliable exactly where undercounts are likely to be highest" primarily to',
+      ['point out a limitation of one method of checking the census', 'show that surveys are better than demographic analysis', 'argue that migration should be ignored', 'suggest that undercounts are rare', 'explain why renters are missed'],
+      '<p>The sentence follows "Each method has limits." {A}. It does not argue the survey is better, since it adds that surveys also miss hard-to-reach homes.</p>'),
+    it('lsat-rcs-936', 4, 'attitude', 'The author’s attitude toward statistical adjustment of the census is best described as',
+      ['balanced: it sets out an argument for and an argument against without endorsing either fully', 'strongly in favour', 'strongly opposed', 'dismissive of the whole question', 'unaware of its political implications'],
+      '<p>The paragraph gives a case for and a case against, and ends with a compromise. {A}.</p>'),
+    it('lsat-rcs-937', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A neighbourhood with many crowded multi-family households could be undercounted by more than the national net rate.', 'The national net undercount is the same in every neighbourhood.', 'Statistical adjustment has been shown to produce perfectly accurate figures.', 'Students are undercounted more than any other group.', 'Surveys are always more reliable than demographic analysis.'],
+      '<p>Paragraph 2 lists crowded households among those likely to be missed and says one per cent nationally can mean "several per cent in particular neighbourhoods." {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-folk-song-collecting ----
+export const sf_folk_song_collecting = (() => {
+// LSAT RC passage (humanities): collectors of folk songs. Original, written for fibub.
+const it = rc('p42');
+return {
+  group: 'p42',
+  passage: { title: 'Passage: the collector and the singer', passage: `<p>In the decades around 1900, scholars across Europe and North America travelled to villages and farms with notebooks, and later with wax-cylinder recorders, to collect the songs of ordinary people. They believed that these songs, handed down by ear for generations, were an unspoiled expression of a community’s character that industrial life was about to destroy. The collections they made are now treasured archives, and many songs would have been lost without them. Some, such as the clergyman who set out to rescue the ballads of his own parish, worked for decades without pay, and their notebooks run to thousands of pages in a neat and careful hand. Others were professional musicians who saw the work as a way of enriching concert music with fresh tunes. Their enthusiasm was sincere, and so was their fear that a way of life they admired would vanish before anyone had written it down.</p>
+<p>Later scholars have criticised the collectors’ methods and assumptions. The collectors frequently decided in advance what counted as "folk" music. Songs that were recently composed, that showed the influence of music halls or hymnals, or that were sung with a piano, were commonly dismissed as impure and left out. Singers who offered such songs were sometimes encouraged to search their memories for older material. The result was a body of work that fit the collectors’ notion of authentic tradition more closely than it fit the singers’ actual repertoire, which blended old and new without distinction.</p>
+<p>The collectors also edited what they gathered. A verse judged vulgar might be dropped, a melody smoothed to fit a scale a trained musician recognised, a line repaired where a singer had misremembered it. In published volumes the results appeared as the song, with no hint that it had been shaped. To a modern reader, this practice looks like falsification. But it would be unfair to condemn the collectors without noting that their aims were not those of today’s archivists. Many were preparing songs for schools and choirs, where polished and decent versions were wanted, and some were quite open about the changes they made in their notes, which survive.</p>
+<p>The criticism has had a useful consequence. Researchers now treat the notebooks and recordings as evidence about two things at once: the songs that people sang and the ideas of the people who recorded them. A published version that was altered can be compared with the original manuscript, and the differences reveal the collector’s tastes. Some scholars have gone further and returned to the descendants of the original singers, asking what the songs mean today, and finding that the tradition, far from dying out, has continued to change.</p>` },
+  items: [
+    it('lsat-rcs-941', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['describe the collectors and their beliefs and acknowledge the value of their work', 'present the criticisms of later scholars', 'argue that folk songs were invented by collectors', 'explain how wax cylinders work', 'show that industrial life improved music'],
+      '<p>P1 describes why collectors went out and ends by praising the archives. {A}. The criticisms begin in paragraph 2.</p>'),
+    it('lsat-rcs-942', 3, 'function', 'The author mentions songs sung with a piano in the second paragraph in order to',
+      ['give an example of material that collectors tended to exclude as impure', 'show that pianos were rare in villages', 'illustrate the collectors’ skill', 'argue that hymns are older than folk songs', 'suggest that collectors disliked singers'],
+      '<p>The list of songs "commonly dismissed as impure" includes those "sung with a piano." {A}.</p>'),
+    it('lsat-rcs-943', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['describe the editing that collectors performed and then qualify the criticism of it', 'recommend that songs be altered for choirs', 'show that collectors never changed what they heard', 'compare Europe and North America', 'argue that notes should be destroyed'],
+      '<p>The paragraph describes editing, says it looks like falsification, then adds "it would be unfair to condemn" without noting their aims. {A}.</p>'),
+    it('lsat-rcs-944', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An activity is described, criticisms of it are presented and partly answered, and a positive result of the criticism is noted.', 'A theory is advanced and then refuted by a collector.', 'Two collectors’ methods are compared point by point.', 'The history of music is told in order.', 'A single song is analysed verse by verse.'],
+      '<p>P1 activity; P2 and P3 criticisms with a mitigating note; P4 the useful consequence. {A}.</p>'),
+    it('lsat-rcs-945', 4, 'function', 'The reference in the final paragraph to returning to the descendants of the original singers serves to',
+      ['illustrate how scholars have used the criticism to study the tradition as a living one', 'show that descendants wish to forget the songs', 'prove that the collectors’ versions were accurate', 'argue that the tradition had died out', 'suggest that the notebooks have been lost'],
+      '<p>The scholars found that the tradition "has continued to change." {A}.</p>'),
+    it('lsat-rcs-946', 4, 'attitude', 'The author’s attitude toward the early collectors is best described as',
+      ['critical in some respects but fair-minded about their aims and about the value of their work', 'wholly admiring', 'contemptuous', 'indifferent', 'envious'],
+      '<p>The author reports the criticisms, says condemning the collectors without noting their aims would be "unfair," and praises the archives. {A}.</p>'),
+    it('lsat-rcs-947', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A collector’s published version of a song may differ in important ways from what the singer actually sang.', 'All published folk songs are exact copies of what singers sang.', 'Singers refused to share songs with collectors.', 'Collectors never explained their changes.', 'Modern archivists share the collectors’ aims.'],
+      '<p>Paragraph 3 says collectors edited verses, melodies and lines, and the results appeared with no hint of shaping. {A}. {D} is contradicted by "some were quite open about the changes they made in their notes."</p>'),
+  ],
+};
+})();
+
+// ---- sf-footnotes ----
+export const sf_footnotes = (() => {
+// LSAT RC passage (humanities): footnotes in historical writing. Original, written for fibub.
+const it = rc('p61');
+return {
+  group: 'p61',
+  passage: { title: 'Passage: the small print of history', passage: `<p>Readers of history books seldom think of the footnote as a literary form, yet it is one of the discipline’s defining inventions. Before the eighteenth century, historians usually named their sources in the body of the narrative, or not at all. The modern footnote, a numbered note at the foot of the page that directs the reader to a particular document, was developed to meet a new demand: that a claim about the past be open to checking by someone who has not read the author’s mind. A historian who writes that a king was poisoned and does not say where she found the story asks to be trusted; one who adds a note citing a letter in an archive asks to be tested.</p>
+<p>It would be wrong, however, to think of the footnote as a simple instrument of honesty. A note can mislead as easily as it can verify. A citation to a rare manuscript that few readers could consult may impress without constraining, and a long string of references after a weak claim may give it an authority that the individual sources do not bear. Some scholars have also observed that footnotes can be used as a place to put the evidence that does not fit: material that complicates the argument is exiled to the bottom of the page, where fewer readers will look.</p>
+<p>Another tradition regards the footnote as a form of conversation. In the hands of a historian who likes argument, notes become the place for asides, quarrels with other scholars and the dry jokes that would break the flow of the main text. A few writers have even constructed whole books in which the notes tell a second story, sometimes contradicting the first. These are exceptions, but they show that the footnote is more than a device for citation, since it creates a second voice that can qualify or undercut the first.</p>
+<p>Defenders of the footnote note that its function is cumulative. Each citation records not only a source but a chain of previous scholars who have relied on it, and the chain allows later historians to see who first made a claim, where an error entered, and how a story grew. A case in which a famous remark was attributed to a general, repeated in biographies for a century and finally traced to a single novel, could be exposed only because someone followed the notes back to their origin.</p>
+<p>Digital publication has begun to change the form. Notes can now link directly to scanned documents, and a reader can open the source with one click. But the change has revealed something that footnotes had hidden: how rarely readers once checked them. The value of a footnote has always lain less in the number of people who followed it than in the fact that anyone could, and that the author knew it. A discipline that makes its claims checkable keeps its authors honest even when no one checks, which is why the humble note, at the bottom of the page, has remained among history’s most important inventions.</p>` },
+  items: [
+    it('lsat-rsf-951', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['The footnote’s origin and purpose are presented, its limitations and alternative uses are discussed, and its enduring value is defended.', 'A history of printing is followed by a prediction.', 'Two theories are compared and one is rejected.', 'A series of examples is given with no conclusion.', 'The author criticises footnotes throughout.'],
+      '<p>P1 origin; P2 limits; P3 alternative use; P4 value; P5 digital change and defence. {A}.</p>'),
+    it('lsat-rsf-952', 3, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['qualify the claim that footnotes guarantee honesty by showing how they can mislead', 'prove that historians are dishonest', 'describe the history of the manuscript', 'argue that footnotes should be abolished', 'explain how digital notes work'],
+      '<p>It opens by saying it would be “wrong ... to think of the footnote as a simple instrument of honesty”. {A}. The author does not call for abolition ({D}).</p>'),
+    it('lsat-rsf-953', 3, 'function of an example', 'The author mentions the famous remark attributed to a general in order to',
+      ['show how following notes back to their origin can expose an error', 'argue that generals invent quotations', 'criticise the use of novels', 'show that footnotes are entertaining', 'prove that biographies are unreliable'],
+      '<p>It illustrates the cumulative function: tracing a remark back to a novel “could be exposed only because someone followed the notes”. {A}.</p>'),
+    it('lsat-rsf-954', 4, 'function of a phrase', 'The author describes the footnote in the third paragraph as creating “a second voice” in order to',
+      ['emphasise that it can qualify or contradict the main text', 'suggest it is written by someone else', 'prove that footnotes are mostly jokes', 'argue that they should be read first', 'dismiss them'],
+      '<p>The sentence says the second voice “can qualify or undercut the first”. {A}.</p>'),
+    it('lsat-rsf-955', 4, 'inference', 'The passage suggests that the author would agree with which one of the following?',
+      ['A note’s power to keep authors honest does not depend on many readers actually checking it.', 'Footnotes are useful only when readers check them.', 'Digital links make footnotes unnecessary.', 'Historians before the eighteenth century used footnotes extensively.', 'Long strings of citations always strengthen an argument.'],
+      '<p>Final paragraph: the value lies in “the fact that anyone could”. {A}. {E} is contradicted in paragraph 2.</p>'),
+    it('lsat-rsf-956', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Although footnotes can mislead and be put to other uses, their central value lies in making historical claims checkable.', 'Footnotes were invented to hide evidence.', 'Digital links will replace all footnotes.', 'Footnotes are best used for jokes.', 'Historians should avoid citing rare manuscripts.'],
+      '<p>The qualification in P2 and P3 lead to the defence in P4 and P5. {A}.</p>'),
+    it('lsat-rsf-957', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim in the final paragraph that making claims checkable keeps authors honest even when no one checks?',
+      ['Authors who know that their sources will be listed publicly report being more careful in handling evidence than when no citations are required.', 'Many readers skip footnotes.', 'Digital notes are cheaper to print.', 'Some footnotes contain jokes.', 'Rare manuscripts are seldom consulted.'],
+      '<p>The claim concerns the effect of the possibility of checking on authors’ behaviour; reported greater care supports it directly. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-parking ----
+export const sf_parking = (() => {
+// LSAT RC passage (social science): minimum parking requirements. Original, written for fibub.
+const it = rc('p62');
+return {
+  group: 'p62',
+  passage: { title: 'Passage: the hidden price of the parking space', passage: `<p>Many cities require developers to provide a minimum number of parking spaces with every new building: so many per apartment, so many per square metre of shop or office. The rules look like a technical matter of traffic management, and when they were first widely adopted in the middle of the twentieth century, they were justified in just those terms. Cars parked on the street obstructed traffic and caused arguments between neighbours; requiring each building to take care of its own cars was a simple way to keep the road clear.</p>
+<p>The difficulty, which has attracted growing attention from economists and planners, is that the requirements are set by formulas whose basis is thin. Many cities adopted figures drawn from manuals that recorded the peak parking demand at suburban sites where parking was free and no alternative to driving existed. Applying those figures to a downtown block, where many residents walk or take transit, produces a requirement based on the demand at a place unlike the one being built. The result is a large amount of space that the building’s users do not need.</p>
+<p>The costs of such space are borne by people who do not know that they are paying. A parking space in a garage can cost as much to build as a small flat, and because the developer must include it, the cost is passed on in rents and prices, so that a household that owns no car subsidises the spaces of those who do. Requirements also make some projects impossible: a small lot cannot hold a building and the required spaces, so the lot stays empty or holds a single-storey shop surrounded by asphalt. The effect is to spread the city outward, since buildings need more land, and to make walking and transit worse, since destinations grow farther apart.</p>
+<p>Supporters of the requirements answer that removing them would simply push cars onto the street, and that neighbourhoods will suffer if residents cannot park. There is something to this, since an area with no rules and no pricing of street space can fill quickly. But the proper remedy for crowded streets is to price kerbside parking, not to oblige every private building to supply spaces whether or not they are wanted. Cities that have removed minimums, such as several that have done so in the past decade, have not seen buildings with no parking spring up everywhere; developers have continued to provide spaces where tenants want them, and have supplied fewer where they do not. Whether that experience would hold in cities with weak transit remains a fair question.</p>
+<p>What the evidence does support is a shift in the question that the law asks. Rather than asking how many spaces a building must have, it can ask who should decide. A rule that leaves the number to the builder, the lender and the market, while the city prices the public street, assigns the cost to those who use the space. The traffic problem that the original rules aimed at is then solved by charging for the scarce resource instead of burying it in every building’s cost.</p>` },
+  items: [
+    it('lsat-rsf-961', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A policy and its original rationale are described, criticised, answered by supporters, and an alternative approach is proposed.', 'A policy is defended throughout.', 'Two cities are compared in detail.', 'A history is given with no evaluation.', 'A policy is explained and a set of rules is listed.'],
+      '<p>P1 policy and rationale; P2-3 problems; P4 supporters’ reply; P5 alternative. {A}.</p>'),
+    it('lsat-rsf-962', 3, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['question the basis for the formulas that set minimum spaces', 'defend parking requirements', 'describe how garages are built', 'explain how transit works', 'give the history of cars'],
+      '<p>“The requirements are set by formulas whose basis is thin.” {A}.</p>'),
+    it('lsat-rsf-963', 3, 'detail', 'According to the passage, the figures used for many parking requirements came from',
+      ['peak demand at suburban sites with free parking and no alternatives to driving', 'surveys of downtown residents', 'transit ridership counts', 'studies of garages', 'the cost of building spaces'],
+      '<p>Paragraph 2. {A}.</p>'),
+    it('lsat-rsf-964', 4, 'function of a sentence', 'The author’s point that a garage space can cost as much as a small flat is made in order to',
+      ['show that the cost of required spaces is large and falls on people who may not use them', 'argue that flats are too expensive', 'prove that developers are dishonest', 'show that cars are cheap', 'suggest that garages should be taller'],
+      '<p>It supports the claim that a household with no car “subsidises” spaces for those who do. {A}.</p>'),
+    it('lsat-rsf-965', 4, 'inference', 'The author would most likely agree that the best response to crowded streets is to',
+      ['charge for kerbside parking rather than require each building to provide spaces', 'build more garages', 'forbid car ownership', 'increase minimum requirements', 'ignore the problem'],
+      '<p>Paragraph 4: “the proper remedy ... is to price kerbside parking”. {A}.</p>'),
+    it('lsat-rsf-966', 5, 'qualification', 'The author’s remark in the fourth paragraph that it is “a fair question” whether the experience would hold in cities with weak transit serves to',
+      ['acknowledge a limit on how far the evidence from other cities can be generalised', 'abandon the author’s argument', 'show that transit is irrelevant', 'prove that minimums are needed', 'describe the cities that removed the rules'],
+      '<p>The author concedes uncertainty but does not retract the position. {A}.</p>'),
+    it('lsat-rsf-967', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Minimum parking requirements rest on weak evidence and impose hidden costs, and the traffic problem would be better solved by pricing public parking and letting builders decide.', 'Cars should be banned from downtowns.', 'Parking requirements were invented to raise rents.', 'All cities should copy the same rule.', 'Garages are cheaper than flats.'],
+      '<p>The final paragraph shifts the question to who decides and the use of pricing. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-restorative-justice ----
+export const sf_restorative_justice = (() => {
+// LSAT RC passage (law): restorative justice conferences. Original, written for fibub.
+const it = rc('p69');
+return {
+  group: 'p69',
+  passage: { title: 'Passage: a meeting instead of a sentence', passage: `<p>A criminal trial asks three questions: what law was broken, who broke it, and what punishment follows. The person harmed is, at most, a witness. Advocates of restorative justice argue that this order of questions leaves out the one that matters most to many victims, which is what the offence did to them and what could be done to repair it. Their answer is a conference, held after the offender has admitted responsibility, in which the victim, the offender, and often relatives or neighbours of both meet with a trained facilitator to talk about what happened and agree on what the offender will do to make amends.</p>
+<p>The practice grew from the experience of indigenous communities in New Zealand and North America, where disputes had long been settled by gathering people affected rather than by sending a case to an outside authority. New Zealand adopted a form of the conference for most youth offending in 1989, and similar programmes have since spread to many countries. In the usual pattern, the conference produces a written plan, which may include an apology, payment, work for the victim or the community, or a course of treatment. A court or prosecutor generally keeps the power to approve the plan or to impose a sentence if the offender does not comply.</p>
+<p>Evidence on results is encouraging but not conclusive. Several studies that assigned cases by lot, to a conference or to ordinary court processing, found that victims in conferences were more satisfied, less fearful of the offender and more likely to say that the offender had been held to account. Reoffending was lower in some trials, especially for violent offences, and no different in others. Researchers caution that offenders who accept a conference are volunteers, and that even a lot-based design cannot easily separate the effects of the meeting from those of the offender’s willingness to take part.</p>
+<p>Critics raise two concerns. The first is that conferences may pressure victims to forgive, or to accept a settlement that suits others, in cases where the offender is in a stronger position, such as domestic violence. Programmes have responded by training facilitators to screen for coercion and by letting victims withdraw at any time. The second concern is that a conference may treat like cases unlike. Two offenders who commit the same act can receive different plans because their victims and communities differ, and this appears to cut against the principle that the law should treat equals equally. Supporters answer that a sentence also depends on circumstances, but they admit that the variation requires monitoring.</p>
+<p>The question that the practice raises is not whether restorative justice can replace the criminal courts, which almost none of its advocates claim. It is whether the courts’ questions are sufficient. A system that asks only about guilt and penalty may be correct and yet leave the harmed person with nothing to say, and a conference is one way of giving her a voice without removing the safeguards that a trial provides.</p>` },
+  items: [
+    it('lsat-rsf-981', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is introduced and traced to its origins, evidence on it is reviewed, objections are considered, and a conclusion is drawn about what it asks of the courts.', 'A law is quoted, then repealed, then restored.', 'Two practices are compared and one is chosen.', 'A series of cases is listed in date order.', 'A practice is defended against every possible criticism.'],
+      '<p>P1 introduces; P2 origins and form; P3 evidence; P4 objections; P5 conclusion. {A}. The author does not claim to answer every objection ({E}): supporters “admit that the variation requires monitoring”.</p>'),
+    it('lsat-rsf-982', 3, 'function of a paragraph', 'The primary function of the third paragraph is to',
+      ['report evidence on how conferences work and note why it is not conclusive', 'prove that conferences always reduce reoffending', 'describe the origin of the practice', 'object to conferences on grounds of equality', 'explain how facilitators are trained'],
+      '<p>The paragraph opens “encouraging but not conclusive” and gives results and cautions. {A}. {B} is wrong because reoffending fell only in some trials.</p>'),
+    it('lsat-rsf-983', 3, 'detail', 'According to the passage, a conference is held',
+      ['after the offender has admitted responsibility', 'before any offence is reported', 'in place of any admission', 'only in New Zealand', 'with no facilitator'],
+      '<p>Paragraph 1. {A}.</p>'),
+    it('lsat-rsf-984', 4, 'function of a phrase', 'The author mentions studies that assigned cases “by lot” primarily in order to',
+      ['describe a research design that makes the comparison fairer, while noting that it still has a limit', 'show that cases are decided by chance in court', 'argue that offenders should be chosen at random', 'prove that conferences cost less', 'criticise the use of volunteers in every study'],
+      '<p>Assignment by lot compares like groups; the author then notes that willingness to take part still cannot be separated out. {A}.</p>'),
+    it('lsat-rsf-985', 4, 'function of an example', 'The mention of domestic violence in the fourth paragraph primarily serves to',
+      ['give an instance in which the offender’s stronger position may let pressure on the victim go unnoticed', 'show that conferences work best for such offences', 'argue that such cases should be tried by lot', 'prove that victims never forgive', 'describe how plans are written'],
+      '<p>It illustrates “the offender is in a stronger position”, which is where coercion is a concern, and is followed by the responses of screening and withdrawal. {A}.</p>'),
+    it('lsat-rsf-986', 5, 'inference', 'The passage suggests that, in the typical programme, a conference',
+      ['does not remove the court’s power to impose a sentence if the plan is not followed', 'replaces the court entirely', 'is open only to adults', 'is held without the victim', 'always produces the same plan'],
+      '<p>Paragraph 2: a court or prosecutor “generally keeps the power to approve the plan or to impose a sentence”. {A}. Plans differ ({E}), as paragraph 4 says.</p>'),
+    it('lsat-rsf-987', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Restorative conferences give harmed people a voice that trials leave out, with encouraging but mixed evidence and real concerns, and so ask whether the courts’ questions are enough.', 'Restorative justice should replace criminal courts.', 'Conferences always lower reoffending.', 'Trials should ignore victims.', 'New Zealand invented all criminal justice.'],
+      '<p>The final paragraph rejects replacement and poses the question about the courts’ questions. {A}. {B} is the view the author says almost none of its advocates hold.</p>'),
+  ],
+};
+})();
+
+// ---- sf-butterfly-mimicry ----
+export const sf_butterfly_mimicry = (() => {
+// LSAT RC passage (natural science): mimicry in butterflies. Original, written for fibub.
+const it = rc('p70');
+return {
+  group: 'p70',
+  passage: { title: 'Passage: the butterfly that wears a warning', passage: `<p>Birds that eat butterflies learn quickly which ones to avoid. A butterfly that is bitter or poisonous, because as a caterpillar it fed on toxic plants, gains protection by advertising the fact with bright colours, and a bird that has once been sickened by a species will leave it alone. In the nineteenth century, the English naturalist Henry Walter Bates noticed in the forests of the Amazon that some edible butterflies closely resemble toxic ones. He proposed that the resemblance is a defence: a palatable species that looks like an unpalatable one is attacked less often. This form of mimicry, now called Batesian, is a kind of bluff.</p>
+<p>Bates’s idea explained one pattern, but a German naturalist, Fritz Müller, noticed another. Several toxic species in the same region often look alike, and Müller argued that this too is useful. A young bird must sacrifice a few butterflies in order to learn what to avoid. If each toxic species had its own pattern, each would lose the same number of individuals to this education. If they share a pattern, the cost is divided among them, and all are better off. Müllerian mimicry is therefore not a bluff but a form of cooperation, even though no species intends it.</p>
+<p>The two kinds are not easy to tell apart without knowing which species are palatable, and the line between them may blur. A species that is mildly distasteful may mimic a more toxic one and benefit from both effects. Batesian mimicry also has an unusual requirement: it works only while mimics are fewer than the models. If edible mimics become common, birds will find many that are harmless and may learn that the pattern means nothing. Because of this, mimics tend to be rare in comparison with their models, and some species have evolved more than one pattern, so that no single form becomes too frequent.</p>
+<p>The mechanism of the resemblance has been clarified in recent years. In several butterfly genera, wing patterns are controlled by a small number of genes, and a change in one of them can switch a pattern from one form to another. Genetic comparisons of species that look alike show that in some cases the mimic has borrowed the pattern genes from its model through occasional interbreeding, rather than evolving the same colours separately. This adds an unexpected twist to Müller’s idea: the benefit of sharing a pattern may be so great that natural selection favours the sharing of the genes themselves.</p>
+<p>Mimicry has long been treated as one of the clearest demonstrations of natural selection, since the resemblance is too exact to be a coincidence and too useful to be an accident. The recent work suggests that it is also a window on how selection can draw on a shared stock of genetic material, rather than building each solution from nothing.</p>` },
+  items: [
+    it('lsat-rsf-991', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['Two kinds of mimicry are explained in turn, a complication is noted, new genetic evidence is described, and a general lesson is drawn.', 'A single theory is described and then abandoned.', 'A list of species is given with their habitats.', 'Two naturalists are compared with regard to their nationality.', 'A problem is stated and left unresolved.'],
+      '<p>P1 Batesian; P2 Müllerian; P3 complications; P4 genetics; P5 lesson. {A}.</p>'),
+    it('lsat-rsf-992', 3, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['present a second form of mimicry and explain its benefit', 'refute Bates’s theory', 'describe how butterflies are poisoned', 'explain the genetics of wing patterns', 'argue that birds cannot learn'],
+      '<p>Müller’s idea is introduced as “another” pattern, with the benefit of shared cost. {A}. It does not refute Bates ({B}); it adds to him.</p>'),
+    it('lsat-rsf-993', 3, 'detail', 'According to the passage, Batesian mimicry works only while',
+      ['mimics are fewer than the models they resemble', 'mimics are poisonous', 'models are rare', 'birds cannot see colour', 'all species share one pattern'],
+      '<p>Paragraph 3 says so. {A}.</p>'),
+    it('lsat-rsf-994', 4, 'function of a sentence', 'The author explains that a young bird “must sacrifice a few butterflies in order to learn” in order to',
+      ['show why species that share a pattern split a cost that each would otherwise bear alone', 'prove that birds are cruel', 'argue that mimicry is a bluff', 'describe how toxins are stored', 'suggest that young birds are never fooled'],
+      '<p>It supports the claim that a shared pattern divides the cost of educating predators. {A}. The bluff concerns Batesian mimicry ({C}).</p>'),
+    it('lsat-rsf-995', 4, 'inference', 'The passage suggests that a species of edible butterfly that has evolved several different patterns, each resembling a different toxic model, is likely to',
+      ['keep each pattern from becoming so common that birds learn the pattern is harmless', 'be less safe than a species with one pattern', 'be toxic itself', 'share its genes with birds', 'be common in every region'],
+      '<p>Paragraph 3 says some species have more than one pattern “so that no single form becomes too frequent”. {A}.</p>'),
+    it('lsat-rsf-996', 5, 'application', 'Which one of the following findings would most clearly support the passage’s claim that a pattern may spread between species through interbreeding?',
+      ['A mimic’s pattern genes closely match those of its model and differ from those of its close non-mimicking relatives.', 'Two toxic species share a colour but have unrelated genes for it.', 'A mimic is edible.', 'Birds avoid brightly coloured butterflies.', 'A butterfly has wings of two colours.'],
+      '<p>Borrowing by interbreeding predicts that the mimic’s genes resemble the model’s more than those of its own relatives. {A}. {B} would point to separate evolution of the same colours.</p>'),
+    it('lsat-rsf-997', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Mimicry in butterflies takes two forms, Batesian and Müllerian, and recent genetic work shows that selection can use shared genes to produce it.', 'All butterflies are poisonous.', 'Bates was wrong and Müller was right.', 'Mimicry is a coincidence.', 'Birds cannot learn to avoid colours.'],
+      '<p>The passage covers both kinds and the new genetics, ending on the shared stock of genes. {A}. It treats both men’s ideas as correct for different cases ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-commons-governance ----
+export const sf_commons_governance = (() => {
+// LSAT RC passage (social science): communities managing shared resources. Original, written for fibub.
+const it = rc('p79');
+return {
+  group: 'p79',
+  passage: { title: 'Passage: the pasture that nobody ruined', passage: `<p>In 1968 the ecologist Garrett Hardin published an essay called "The Tragedy of the Commons". He asked readers to imagine a pasture open to all herders. Each herder gains the full benefit of adding one more animal, but shares the cost of overgrazing with everyone else, so each has a reason to add animals until the pasture is ruined. Hardin concluded that shared resources must either be privatised or controlled by the state. The argument was elegant, widely taught, and used to justify policies that took forests, pastures and fisheries away from the communities that had used them.</p>
+<p>The political scientist Elinor Ostrom spent decades asking whether the argument described what actually happens. She and her colleagues gathered studies of communities that had shared grazing land, forests, irrigation channels and fishing grounds, in places as different as the Swiss Alps, the Philippines, Japan and Spain, some for centuries. Many of these communities had avoided ruin without a private owner and without a distant government. In the Swiss village of Törbel, for example, villagers had since the thirteenth century limited the number of cows that each household could send to the high pasture to the number it could feed through the winter. The rule was written down, and rule-breakers were fined, so the arrangement rested on more than good feeling, and it lasted through centuries of changing populations and prices.</p>
+<p>Ostrom did not argue that every commons succeeds, since many do not. Her aim was to learn what distinguishes those that survive. She found a set of features that recurred. Users knew who had the right to use the resource and where its boundaries lay. Rules were fitted to local conditions, and the people affected by the rules had a hand in making them. Someone, often a member of the community, watched whether the rules were followed, and punishments began mildly and grew with repeated offences. Disputes could be settled cheaply and quickly, and outside authorities left the community's right to organise itself alone.</p>
+<p>Hardin's model contained a hidden assumption: the herders cannot talk to each other. Where they can, and where they can see each other's animals, the supposed tragedy is no longer a certainty but a possibility, and the outcome depends on the arrangements that people build. This helps explain why the model describes some cases well, such as open ocean fisheries where no community exists to set rules.</p>
+<p>Ostrom was awarded the Nobel Prize in economics in 2009. Her work does not show that communities always manage resources better than markets or governments. It shows that the choice is not limited to those two, and that a policy that destroys a working local system in the name of preventing a tragedy may cause the very loss it claims to prevent.</p>` },
+  items: [
+    it('lsat-rsf-1001', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A well-known argument is stated, evidence that challenges it is presented, features of successful cases are listed, a flaw in the argument is identified, and a conclusion is drawn.', 'A series of case studies is given, then a theory that explains none of them.', 'Two theories are compared and the passage declines to take sides.', 'A historical narrative is followed by a prediction.', 'A problem is posed and solved by a single policy.'],
+      '<p>P1 Hardin; P2 Ostrom\'s evidence; P3 features; P4 the hidden assumption; P5 conclusion. {A}.</p>'),
+    it('lsat-rsf-1002', 3, 'function of a paragraph', 'The primary function of the third paragraph is to',
+      ['identify features that distinguish commons that survive', 'argue that every commons will succeed', 'describe the Swiss village of Törbel', 'explain Hardin\'s model', 'announce the Nobel Prize'],
+      '<p>The paragraph begins by saying Ostrom wanted to "learn what distinguishes those that survive" and lists the features. {A}. It explicitly says that many commons do not succeed ({B}).</p>'),
+    it('lsat-rsf-1003', 3, 'function of an example', 'The mention of Törbel primarily serves to',
+      ['give an instance of a community that limited use of a shared resource for centuries without private ownership', 'show that herders cannot cooperate', 'support Hardin\'s argument', 'prove that all pastures are safe', 'describe the winter climate of the Alps'],
+      '<p>Törbel is the example of a commons that avoided ruin by its own rules. {A}. It undercuts Hardin\'s argument ({C}).</p>'),
+    it('lsat-rsf-1004', 4, 'function of a sentence', 'The statement that Hardin\'s model "contained a hidden assumption" primarily serves to',
+      ['explain why the model fits some cases but not the communities Ostrom studied', 'show that Hardin was dishonest', 'prove that no tragedy of the commons can occur', 'introduce the Swiss example', 'describe how rules are enforced'],
+      '<p>The assumption (herders cannot talk) explains both the model\'s failure with communities and its fit with open fisheries. {A}. The passage says the tragedy is "a possibility", not impossible ({C}).</p>'),
+    it('lsat-rsf-1005', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A commons whose users cannot identify one another or see one another\'s use is more likely to be overused.', 'Every commons that has rules will survive.', 'Privatisation always protects a resource.', 'Outside authorities should always make the rules.', 'Ostrom believed that markets never work.'],
+      '<p>The passage says Hardin\'s model fits cases such as open ocean fisheries "where no community exists", and that the outcome depends on whether users can talk and see each other\'s use. {A}. Ostrom\'s work "does not show that communities always manage resources better" ({E} overstates).</p>'),
+    it('lsat-rsf-1006', 5, 'application', 'Which one of the following arrangements most closely resembles a feature that the passage says is found in surviving commons?',
+      ['A fishing village in which members choose a warden to check nets and fine rule-breakers at a modest rate that rises for repeat offenders', 'A distant ministry that sets a single quota for every fishing village in the country', 'A pasture open to anyone, with no records of who uses it', 'A forest owned by one family that excludes all others', 'A river from which anyone may take water without limit'],
+      '<p>Paragraph 3 mentions monitoring by someone in or close to the community and graduated punishments. {A}. {B} fails the test of rules fitted to local conditions with the people affected involved.</p>'),
+    it('lsat-rsf-1007', 5, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Communities can and often do manage shared resources successfully, so policies that assume the only choices are markets and states can cause harm.', 'Hardin\'s essay was entirely mistaken.', 'Only privately owned resources are ever protected.', 'The Nobel Prize was given for studying pastures.', 'Governments should never regulate fisheries.'],
+      '<p>The last paragraph states this. {A}. The passage grants that Hardin\'s model describes some cases well ({B}), and it does not say governments should never regulate ({E}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-arbitration-clauses ----
+export const sf_arbitration_clauses = (() => {
+// LSAT RC passage (law): mandatory arbitration clauses. Original, written for fibub.
+const it = rc('p80');
+return {
+  group: 'p80',
+  passage: { title: 'Passage: the clause that closes the courthouse door', passage: `<p>Many consumer and employment contracts contain a short clause, often several pages down, providing that any dispute will be settled by arbitration rather than in court. Arbitration is a private process in which a neutral person, chosen under rules set out in the contract, hears both sides and gives a decision that is binding and very hard to appeal. In commercial dealings between companies of similar size, it has long been popular because it is usually quicker than litigation and keeps business disputes out of the public record.</p>
+<p>The spread of the clause into everyday contracts has led to a bitter argument. Supporters make three points. Arbitration is cheaper for the person with a small claim, since there are no court fees and little need for a lawyer. Its informality lets disputes be resolved in weeks rather than years. And because businesses save on the cost of defending lawsuits, they can offer lower prices. Several studies of employment disputes have found that employees who win in arbitration receive awards that are comparable to those in court, and that cases are resolved faster.</p>
+<p>Critics reply that these virtues are exaggerated, and that the structure of the clause undermines them. Since a company writes the clause and uses it in thousands of contracts, it becomes a repeat customer of the arbitration provider, and the provider has a commercial interest in keeping that customer. Critics suspect, though it is difficult to prove, that arbitrators who rule too often for consumers find fewer appointments. Further, individual claims are so small that few people bring them at all, and the clause often forbids joining claims together in a group action, which is the only way that small harms of the same kind become worth pursuing. A company that overcharges a million customers by a few dollars each has nothing to fear from a procedure that requires each customer to claim separately.</p>
+<p>The law has not settled the question. Courts in several countries have held that a clause is valid so long as the process is fair, while others have struck down clauses that bar group claims or that name a forum so costly or remote that the consumer could not realistically use it. Legislatures have prohibited the clause in some kinds of contract, such as those for personal loans or for claims of workplace harassment, while leaving it alone in others.</p>
+<p>A fair assessment may be that arbitration is a legitimate procedure whose value depends on the conditions under which a person is bound to it. When both sides choose it freely, it can serve them well. When one side imposes it as the price of a service that the other can hardly refuse, the usual argument for enforcing contracts, that a bargain was freely made, has lost most of its force.</p>` },
+  items: [
+    it('lsat-rsf-1011', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is introduced, arguments for it and against it are set out, the state of the law is summarised, and a qualified conclusion is offered.', 'A statute is quoted and then applied to a hypothetical case.', 'The passage argues that arbitration should be abolished and gives no counterarguments.', 'The passage lists arbitrators in order of fairness.', 'A history of courts is followed by a plan for reform.'],
+      '<p>P1 introduction; P2 supporters; P3 critics; P4 law; P5 conclusion. {A}. The conclusion is qualified, not an argument for abolition ({C}).</p>'),
+    it('lsat-rsf-1012', 3, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['present the arguments made by supporters of arbitration clauses in consumer and employment contracts', 'criticise arbitration for its cost', 'explain the legal rule on group actions', 'describe the history of commercial arbitration', 'show that employees always lose'],
+      '<p>The paragraph begins "Supporters make three points". {A}. Its last sentence is evidence for supporters, so {E} is wrong.</p>'),
+    it('lsat-rsf-1013', 3, 'detail', 'According to the passage, in commercial disputes between companies of similar size arbitration has been favoured because it',
+      ['is usually quicker than litigation and keeps disputes out of the public record', 'is free of all rules', 'always favours the larger company', 'was invented by legislatures', 'forbids group actions'],
+      '<p>Paragraph 1. {A}.</p>'),
+    it('lsat-rsf-1014', 4, 'function of an example', 'The example of a company that overcharges a million customers by a few dollars each serves primarily to',
+      ['show how a ban on group claims can leave small, widespread harms without any practical remedy', 'prove that companies are dishonest', 'argue that customers should be paid for every error', 'describe how arbitrators are appointed', 'show that arbitration is quicker than a trial'],
+      '<p>The example illustrates the sentence before it: group action is the only way small harms of one kind become worth pursuing. {A}. The author does not claim that companies are generally dishonest ({B}).</p>'),
+    it('lsat-rsf-1015', 4, 'function of a sentence', 'The statement that critics suspect arbitrators who rule too often for consumers "find fewer appointments" serves primarily to',
+      ['offer a possible bias that critics consider hard to prove', 'prove that arbitrators are corrupt', 'show that consumers win too often', 'describe the rules of the providers', 'support the supporters\' claim of speed'],
+      '<p>The author adds "though it is difficult to prove", so this is a suspicion, not a finding. {A}. {B} overstates.</p>'),
+    it('lsat-rsf-1016', 5, 'inference', 'The passage suggests that the author would regard an arbitration clause as most open to objection when',
+      ['it is imposed in a take-it-or-leave-it contract for an essential service and also bars group claims', 'it is freely chosen by two businesses of similar size', 'it concerns a dispute that both sides want settled quickly and privately', 'it is used only in contracts that are negotiated line by line', 'it names a neutral and convenient forum'],
+      '<p>The conclusion says the freely-made-bargain justification loses force when one side imposes the clause as the price of a service the other can hardly refuse, and paragraph 3 criticises the ban on group claims. {A}. The other options describe conditions the author thinks arbitration can serve well.</p>'),
+    it('lsat-rsf-1017', 5, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Arbitration can be a legitimate procedure, but whether enforcing it is fair depends on whether the person bound by it had a real choice.', 'Arbitration is always cheaper than court.', 'Courts have banned arbitration everywhere.', 'Companies write clauses to hurt employees.', 'Arbitration should be limited to commercial disputes.'],
+      '<p>The final paragraph states this. {A}. The passage says courts have upheld many clauses and legislatures banned them only in some contracts ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-language-nests ----
+export const sf_language_nests = (() => {
+// LSAT RC passage (social science): language nests for threatened languages. Original, written for fibub.
+const it = rc('p199');
+return {
+  group: 'p199',
+  passage: { title: 'Passage: raising a language in the nursery', passage: `<p>When the last fluent speakers of a language are grandparents, the usual response of governments is to offer classes. Children are taught vocabulary, grammar and songs for a few hours a week, and officials hope that a language lost at home can be rebuilt in the classroom. The results have been disappointing in a consistent way. Pupils pass examinations and can name the colours, yet they seldom use the language with one another, and as adults they pass it on to no one. A language is not preserved by being studied; it is preserved by being used to do things that matter to the speakers.</p>
+<p>That insight lies behind a different approach, which began among the Māori people of New Zealand in the early 1980s and has since been copied in Hawaii, Finland and Canada. In a "language nest", very young children spend whole days in the care of older fluent speakers who talk to them only in the heritage language. The children are not taught the language; they are fed, comforted, scolded and amused in it, as any child acquires a first language. Within a few years a generation of children has emerged who speak the language as naturally as their grandparents did, and the nest has become a place where the old and the young are brought together.</p>
+<p>Nests are no cure by themselves. A child who leaves the nest for a school conducted entirely in the majority language will often lose the heritage language within a few years, because it is no longer needed in the places where the child spends the day. Communities that have kept their gains have therefore extended the idea upward, building schools in the heritage language and training teachers to staff them. The strategy also depends on a resource that cannot be replaced: fluent elders. In many places the last elders are very old, and a nest can only begin while they are still able to take part, which gives the work a hard deadline that no budget can extend.</p>
+<p>Critics have pointed out that nests reach only a small number of children and say little about the many languages that no longer have any fluent elders. This is true, but it shows the limit of the method rather than a fault in its principle. Where elders are available, the evidence suggests that no other measure has so reliably produced new speakers. Where they are not, communities must rely on recordings, written materials and adult learners who may one day take the elders’ place. Whatever the circumstances, the lesson of the nest remains that a language survives when children need it for their daily lives, and that policy should be judged by how much of a child’s day it fills, not by how many lessons it offers.</p>` },
+  items: [
+    it('lsat-rsf-1481', 2, 'function', 'The first paragraph primarily serves to',
+      ['describe a common response to language loss and the reason it has been disappointing', 'argue that languages are not worth preserving', 'introduce the author’s account of a language nest', 'criticise elderly speakers', 'compare several countries’ education budgets'],
+      '<p>The paragraph describes class-based efforts and their results, then states the lesson that use matters. {A}. The nest is introduced in paragraph 2 ({C}).</p>'),
+    it('lsat-rsf-1482', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A familiar approach and its shortcomings are described, an alternative is explained, its limits are acknowledged, and an objection to it is answered.', 'A historical narrative is presented in date order with no evaluation.', 'Two methods are described and the author declines to compare them.', 'A theory is stated and then supported by a single detailed experiment.', 'A problem is posed and three unrelated solutions are listed.'],
+      '<p>Paragraph 1: classes; 2: nests; 3: limits; 4: critics and the response. {A}.</p>'),
+    it('lsat-rsf-1483', 3, 'function', 'The author mentions that children in language nests are "fed, comforted, scolded and amused" in the heritage language primarily to',
+      ['illustrate that the children acquire the language by using it in daily life rather than by being taught it', 'suggest that nests are strict institutions', 'argue that care of children should be paid', 'show that elders dislike classrooms', 'prove that all children learn two languages equally well'],
+      '<p>The sentence is paired with "The children are not taught the language". {A}.</p>'),
+    it('lsat-rsf-1484', 4, 'function', 'The author’s discussion of children who leave the nest for a school in the majority language serves primarily to',
+      ['show why the nest approach has to be extended beyond the early years', 'argue that nests should be abandoned', 'demonstrate that children cannot learn two languages', 'suggest that schools are unnecessary', 'criticise the Māori initiative'],
+      '<p>The text says communities that kept their gains "extended the idea upward". {A}.</p>'),
+    it('lsat-rsf-1485', 4, 'function', 'The reference to a "hard deadline that no budget can extend" most likely serves to',
+      ['emphasise that the method depends on elders who are not a renewable resource', 'argue that nests are too costly', 'suggest that governments should spend less', 'criticise schools for being late', 'show that nests last only a few years'],
+      '<p>The deadline arises because the "last elders are very old", so the nest "can only begin while they are still able". {A}.</p>'),
+    it('lsat-rsf-1486', 4, 'function', 'The last paragraph’s treatment of the critics’ objection can best be described as',
+      ['conceding that the objection identifies a limit, while denying that it undermines the principle', 'rejecting the objection as false', 'accepting that the method has failed', 'ignoring the objection', 'using the objection to argue for classroom teaching'],
+      '<p>The author says "This is true, but it shows the limit of the method rather than a fault in its principle". {A}.</p>'),
+    it('lsat-rsf-1487', 5, 'function', 'The final sentence of the passage serves primarily to',
+      ['state a standard by which language policy should be judged', 'summarise the history of language nests', 'present a new objection to nests', 'introduce a fresh example from another country', 'argue that elders should be paid'],
+      '<p>It generalises the lesson of the nest into a test for policy: how much of a child’s day it fills, not how many lessons it offers. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-res-ipsa ----
+export const sf_res_ipsa = (() => {
+// LSAT RC passage (law): res ipsa loquitur. Original, written for fibub.
+const it = rc('p200');
+return {
+  group: 'p200',
+  passage: { title: 'Passage: when the accident speaks for itself', passage: `<p>A claimant who sues for negligence must ordinarily prove what the defendant did wrong. Often that is impossible, because the person harmed was not in a position to see what went wrong and the evidence lies with the defendant. A patient who wakes from an operation with a surgical sponge inside her cannot say which member of the team left it there. A pedestrian struck by a barrel that rolls from a warehouse window cannot know how it was loaded. For such cases the law has long had a doctrine, known by its Latin name, <i>res ipsa loquitur</i>: the thing speaks for itself. When an accident is of a kind that does not normally happen without carelessness, and the cause was in the defendant’s control, a court may infer negligence from the accident alone.</p>
+<p>The doctrine is easily misunderstood. It does not shift the whole burden to the defendant, nor does it make the defendant liable simply because something has gone wrong. What it does is permit a judge or jury to reason from ordinary experience: sponges do not wander into the bodies of patients when care has been taken, and barrels do not usually fall from windows in a well-run warehouse. The inference is one the defendant can answer. A defendant who shows that the barrel was stolen from the loading dock and thrown from the window by a stranger has given an explanation that removes the basis for the inference.</p>
+<p>Courts have attached conditions to its use. The claimant must show that the event is of a type that ordinarily signals negligence, that the cause was within the control of the defendant, and that the claimant did not contribute to it. The second condition is the most contested. If two or more parties handled the thing in question, or if the defendant had passed it to others before the harm occurred, the argument that the defendant alone controlled the cause grows weaker. Some courts have responded by treating control broadly, as a matter of responsibility for the whole operation, and not narrowly, as physical possession at the moment of harm.</p>
+<p>Critics fear that the doctrine rewards claimants for what they cannot prove and invites juries to punish defendants out of sympathy. The risk is real, yet it is smaller than it looks. The doctrine opens the door to a trial; it does not decide the result. A claimant who relies on it still faces a defendant free to call witnesses, produce records and explain what happened, and a jury free to be unconvinced. Properly confined, the doctrine does no more than recognise that a fair trial sometimes requires courts to draw conclusions from circumstances when direct evidence is held by only one side.</p>` },
+  items: [
+    it('lsat-rsf-1491', 2, 'function', 'The examples of the surgical sponge and the barrel in the first paragraph serve primarily to',
+      ['illustrate cases in which the claimant cannot know what went wrong because the evidence lies with the defendant', 'show that surgeons are more careless than warehouse workers', 'argue that a defendant is always liable for accidents', 'define the Latin name of the doctrine', 'prove that negligence cannot be established'],
+      '<p>The sentence before the examples states the problem: the person harmed "was not in a position to see what went wrong". {A}.</p>'),
+    it('lsat-rsf-1492', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is presented, a legal doctrine that addresses it is explained, its conditions are discussed, and a criticism is answered.', 'A rule is stated and then repealed.', 'Two doctrines are contrasted and one is declared superior.', 'A series of cases is summarised without comment.', 'A criticism is stated at the outset and is not answered.'],
+      '<p>Paragraph 1: problem and doctrine; 2: what it does and does not do; 3: conditions; 4: criticism and reply. {A}.</p>'),
+    it('lsat-rsf-1493', 3, 'function', 'The author discusses a barrel stolen from the loading dock and thrown from a window primarily in order to',
+      ['show that the inference of negligence can be answered by a defendant’s explanation', 'prove that warehouse owners are never responsible', 'illustrate a case in which the claimant contributed to the harm', 'argue that the doctrine should be abolished', 'explain why surgical sponges are left in patients'],
+      '<p>The paragraph says "The inference is one the defendant can answer", and the stolen barrel is the example. {A}.</p>'),
+    it('lsat-rsf-1494', 4, 'function', 'The author’s discussion of how courts treat "control" in the third paragraph serves primarily to',
+      ['explain why one condition of the doctrine is the most contested and how courts have responded to the difficulty', 'show that the doctrine has been abandoned', 'argue that physical possession is irrelevant', 'prove that defendants never control anything', 'introduce the claimant’s own contribution'],
+      '<p>The paragraph says the second condition "is the most contested" and describes broad and narrow readings. {A}. The author does not say possession is irrelevant ({C}), only that some courts read control more broadly.</p>'),
+    it('lsat-rsf-1495', 4, 'function', 'The phrase "the doctrine opens the door to a trial; it does not decide the result" is intended primarily to',
+      ['answer the critics’ concern by stressing that the defendant can still contest the case', 'suggest that trials are unnecessary', 'argue that juries are always sympathetic', 'show that the doctrine is complex', 'concede that the doctrine is unfair to defendants'],
+      '<p>The sentence is followed by the point that the defendant can call witnesses and explain what happened. {A}.</p>'),
+    it('lsat-rsf-1496', 4, 'function', 'The second paragraph primarily serves to',
+      ['clarify what the doctrine permits a court to do and what it does not', 'criticise the doctrine for rewarding claimants', 'list the conditions courts have attached to the doctrine', 'give the history of the Latin name', 'argue that all accidents imply negligence'],
+      '<p>The paragraph opens with "The doctrine is easily misunderstood" and explains its effect. The conditions come in paragraph 3 ({C}).</p>'),
+    it('lsat-rsf-1497', 5, 'function', 'The final sentence of the passage serves primarily to',
+      ['state the author’s overall justification for the doctrine when it is confined to proper limits', 'introduce a new condition for its use', 'call for the doctrine to be abolished', 'summarise the criticisms of the doctrine', 'give a further example of the doctrine in use'],
+      '<p>"Properly confined" signals the author’s own conclusion: a fair trial sometimes needs inference when direct evidence is held by one side. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-school-start-times ----
+export const sf_school_start_times = (() => {
+// LSAT RC passage (social science): later school start times. Original, written for fibub.
+const it = rc('p307');
+return {
+  group: 'p307',
+  passage: { title: 'Passage: an hour more in bed', passage: `<p>Around the time of puberty, the body clock of an adolescent shifts later. Teenagers become sleepy later in the evening and wake later in the morning, a change that appears in many cultures and is not simply a matter of bad habits. Yet in many countries secondary schools open before eight o’clock, so that a student whose body wants to wake at nine is asked to be at a desk at half past seven. Sleep researchers have long argued that the result is a population of tired teenagers, and a growing number of school districts have responded by moving the first bell later.</p>
+<p>The claims made for the change are broad. Advocates say that students who start later sleep longer, attend more regularly, concentrate better and are less likely to fall asleep in class. Some studies have also reported fewer car accidents among teenage drivers in districts that moved their start times. Such findings are encouraging, but they should be read with care. Most of the studies compare a district before and after a change, with no comparison group, so other changes in the same year may be responsible. The gains in test scores, where they appear, are usually small, and the extra sleep gained is often a good deal less than the hour by which the bell was moved, since many students simply go to bed later.</p>
+<p>The costs are also real, though they are rarely counted in the research. Many districts run a single fleet of buses in successive waves, carrying older students first and younger ones afterward. Moving the high school later means moving the elementary school earlier, or buying more buses, and a family whose seven-year-old must now wait at a stop in the dark may judge the trade a poor one. After-school sports and jobs run later into the evening. Teachers with young children of their own must find different child care. Parents who start work early face a similar difficulty in getting younger children to school on time. None of these obstacles is insurmountable, but each falls on specific people, who may not be the ones who gain.</p>
+<p>The right question, then, is not whether a later start helps sleepy teenagers, since on the whole it probably does, but who will bear the costs and whether they can be reduced. A district with spare buses and short routes may find the change cheap; one with long rural routes may find it very costly. For that reason the decision is best left to individual districts, which know their own roads and families, and not imposed by a single rule for a whole country. What a wise district will not do is to make the change on the strength of the research alone, ignoring the problems it will create.</p>` },
+  items: [
+    it('lsat-rcs-2001', 2, 'function of a paragraph', 'The first paragraph functions primarily to',
+      ['describe a mismatch between adolescents’ body clocks and school schedules', 'argue that teenagers should sleep less', 'present the costs of a policy change', 'criticise the research on sleep', 'compare school districts'],
+      '<p>It sets out the shift in the body clock and the early start of schools. {A}. The costs appear in paragraph 3.</p>'),
+    it('lsat-rcs-2002', 3, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['report the benefits claimed for later start times and explain why the evidence for them should be treated cautiously', 'argue that later start times have no benefits', 'describe how buses are scheduled', 'compare teenage drivers with adult drivers', 'present the author’s final recommendation'],
+      '<p>It lists the claims, then qualifies them: no comparison group, small gains, less extra sleep than expected. {A}. {B} overstates; the author later grants the change "probably" helps.</p>'),
+    it('lsat-rcs-2003', 3, 'function', 'The author mentions "a family whose seven-year-old must now wait at a stop in the dark" primarily to',
+      ['illustrate how the costs of a change may fall on people other than those who benefit', 'show that elementary schools should start later', 'argue that buses are unsafe', 'suggest that families dislike school', 'prove that later starts are impossible'],
+      '<p>The example follows the point that the costs fall on people other than teenagers. The paragraph ends: "each falls on specific people, who may not be the ones who gain." {A}.</p>'),
+    it('lsat-rcs-2004', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is described, claimed benefits are examined critically, overlooked costs are presented, and a conclusion is drawn about how to decide.', 'A theory is proposed and disproved.', 'Two school systems are compared in detail.', 'A history of bus routes is given in order.', 'An experiment is described step by step.'],
+      '<p>P1 the mismatch; P2 the claims and their weakness; P3 the costs; P4 the conclusion on who decides. {A}.</p>'),
+    it('lsat-rcs-2005', 4, 'function', 'The author’s observation that the extra sleep gained is often less than the hour by which the bell was moved serves primarily to',
+      ['qualify the claim that later start times lead to much longer sleep', 'show that teenagers dislike mornings', 'prove that districts should not change their schedules', 'explain why buses run in waves', 'argue that sleep is unimportant'],
+      '<p>It appears in the paragraph that urges care about the findings, and explains that many students go to bed later. {A}. The author does not oppose the change.</p>'),
+    it('lsat-rcs-2006', 4, 'function of a paragraph', 'The final paragraph primarily serves to',
+      ['state a conclusion about how the decision should be approached and by whom it should be made', 'introduce a new body of evidence', 'summarise the research on teenage driving', 'argue that national rules are best', 'reject the idea that sleep matters'],
+      '<p>It reframes the question, says the decision is best left to districts and warns against relying on research alone. {A}. {D} contradicts it.</p>'),
+    it('lsat-rcs-2007', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A district with long rural bus routes may find a later high-school start more costly than a compact urban district would.', 'Later start times raise test scores in every district.', 'No district can afford to change its start times.', 'Teenagers who start later always sleep an extra hour.', 'The author thinks sleep research is worthless.'],
+      '<p>Paragraph 4: one with long rural routes "may find it very costly". {A}. {D} contradicts paragraph 2.</p>'),
+  ],
+};
+})();
+
+// ---- sf-oral-formulae ----
+export const sf_oral_formulae = (() => {
+// LSAT RC passage (humanities): formulas in oral epic poetry. Original, written for fibub.
+const it = rc('p308');
+return {
+  group: 'p308',
+  passage: { title: 'Passage: the poet who never wrote it down', passage: `<p>Readers of the Greek epics attributed to Homer notice at once how often the same phrases return. Dawn is "rosy-fingered" again and again, the sea is "wine-dark", and Achilles is "swift-footed" even when he is sitting still. For a long time critics treated these epithets as ornaments, or as signs of a poet’s fondness for a favourite turn of phrase. In the 1920s a young American scholar, Milman Parry, proposed a different view. The phrases, he argued, were not decorations but tools. Each fitted a particular stretch of the poetic line, so that a singer composing aloud, with no time to revise, could always reach for a ready-made piece that scanned correctly and finished the thought.</p>
+<p>To test the idea, Parry travelled in the 1930s to the Balkans, where singers still performed long narrative songs accompanied by a one-stringed instrument. He recorded them on discs and found that the singers did not memorise a fixed text. They rebuilt each song as they sang it, from stock phrases and stock scenes, so that two performances by the same man might differ by hundreds of lines. Yet the singers, asked whether they had sung the same song twice, said that they had. For them the song was not a particular string of words but a story and a way of telling it. Parry’s conclusion was that the repeated phrases of Homer were the traces of a similar tradition, handed down and refined over generations of singers before anyone wrote the poems down.</p>
+<p>The consequences were large. If the epics grew out of such a tradition, the question "Who wrote the Iliad?" may be the wrong one, since no single author fixed the text on a page. Some scholars have also argued that the poems should be judged by the standards of live performance and not of literature composed at a desk. It has also prompted a further question: how much of any surviving poem belongs to the tradition, and how much to the particular singer whose performance happened to be taken down.</p>
+<p>Parry’s theory has not gone unchallenged. Critics point out that the Balkan songs differ from the Greek epics in many ways, and that a comparison across three thousand years and a different language can prove only so much. Others protest that treating the formulas as mere tools makes the poet a kind of machine. Careful readers have noticed that Homeric poets sometimes bend a stock phrase at a moment of great feeling, and that an epithet can gain pathos from contrast, as when a "swift-footed" hero lies motionless. The more recent view is that the formulas are both a tool and an art: a framework that made composition in performance possible, and a language that skilled singers could use with great subtlety.</p>` },
+  items: [
+    it('lsat-rcs-2008', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['introduce a puzzle about repeated phrases in Homer and present Parry’s proposed answer', 'argue that Homer did not exist', 'describe the Balkan singers', 'criticise Parry’s theory', 'compare Greek poetry with modern verse'],
+      '<p>It notes the repetition, says critics saw ornament, and sets out Parry’s view that the phrases were tools. {A}. The Balkan fieldwork is in paragraph 2.</p>'),
+    it('lsat-rcs-2009', 3, 'function', 'The author mentions that Achilles is called "swift-footed" even when he is sitting still primarily in order to',
+      ['give an example of a repeated phrase used without regard to the situation', 'show that Achilles was slow', 'argue that epithets are always accurate', 'suggest that the singers were inattentive', 'illustrate the one-stringed instrument'],
+      '<p>It is one of the examples of repeated epithets that critics once took for ornament. {A}. In paragraph 4 the same hero is used for a different point: the epithet can gain pathos by contrast.</p>'),
+    it('lsat-rcs-2010', 3, 'function', 'The reference to the singers’ view that they had sung "the same song" twice serves primarily to',
+      ['show that the singers understood a song as a story and a way of telling it rather than as a fixed text', 'prove that singers memorised every word', 'argue that the singers were dishonest', 'show that the recordings were faulty', 'illustrate the length of Greek epics'],
+      '<p>The author explains that "the song was not a particular string of words but a story and a way of telling it." {A}.</p>'),
+    it('lsat-rcs-2011', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A puzzle is presented with an explanation, the explanation is tested and its consequences are drawn, and objections and a refined view are given.', 'A theory is stated and then confirmed without objection.', 'Two poets are compared line by line.', 'A history of Greece is given in order.', 'A single formula is traced through the poems.'],
+      '<p>P1 puzzle and Parry’s explanation; P2 the fieldwork test; P3 consequences; P4 criticisms and the more recent view. {A}.</p>'),
+    it('lsat-rcs-2012', 4, 'function of a paragraph', 'The fourth paragraph functions primarily to',
+      ['present objections to Parry’s theory and a view that combines its strengths with the critics’ points', 'repeat the evidence from the Balkans', 'reject the theory entirely', 'describe how the poems were written down', 'introduce a new theory unrelated to Parry'],
+      '<p>It begins with "Parry’s theory has not gone unchallenged," gives objections, and ends with the "both a tool and an art" view. {A}.</p>'),
+    it('lsat-rcs-2013', 4, 'function', 'The author’s reference to a "swift-footed" hero who "lies motionless" serves primarily to',
+      ['illustrate that a stock epithet can take on added feeling from its context', 'show that the epithets were chosen by accident', 'argue that Achilles never moved', 'support the claim that formulas are mere ornament', 'criticise the Balkan singers'],
+      '<p>The author says an epithet "can gain pathos from contrast" and gives this example. {A}.</p>'),
+    it('lsat-rcs-2014', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['If the epics grew from a tradition of singing in performance, it may be misleading to look for a single author who fixed the text.', 'Parry’s theory has been abandoned by all scholars.', 'The Balkan singers memorised their songs word for word.', 'Homeric poets never varied stock phrases.', 'The Iliad was written down before it was performed.'],
+      '<p>Paragraph 3 says exactly this. {A}. The others contradict paragraphs 2 and 4.</p>'),
+  ],
+};
+})();
+
+// ---- sf-judicial-notice ----
+export const sf_judicial_notice = (() => {
+// LSAT RC passage (law): judicial notice. Original, written for fibub.
+const it = rc('p407');
+return {
+  group: 'p407',
+  passage: { title: 'Passage: facts a court need not be shown', passage: `<p>A trial is, in large part, a contest over facts, and the party who asserts a fact is generally expected to prove it with witnesses or documents. But no court demands proof that the sun rises in the east, that Tuesday follows Monday, or that a particular city lies in a particular country. To insist on evidence of such matters would waste time and make the law look foolish. The doctrine of judicial notice permits a judge to treat certain facts as established without formal proof, and it is among the quietest of the law’s tools, seldom noticed except when it is misused.</p>
+<p>The doctrine rests on two ideas, and the law usually recognises both. The first is that some facts are so widely known within the community that no reasonable person would dispute them. The second is that other facts, though not common knowledge, can be checked quickly and reliably against sources whose accuracy cannot be questioned, such as an official calendar or an established reference map. The first category saves the court from ceremony; the second saves it from needless disputes. In both, the rule that governs is that the fact must be beyond reasonable dispute. A judge may notice that an ordinary week has seven days, but not that a particular witness was probably tired.</p>
+<p>Difficulties begin when the line between these categories and a judge’s private knowledge blurs. A judge who happens to know something about the trade at issue, or who sits on a case about a neighbourhood that she knows well, may feel that she is simply noticing a fact. In truth she is offering evidence that no party has had the chance to challenge. The law therefore requires that parties be told when a judge proposes to take notice of a matter, so that they can object or explain why the fact is open to doubt. The protection is modest, but it is the difference between a court that reasons from shared knowledge and one that decides on the strength of one person’s experience.</p>
+<p>The internet has sharpened the problem. A judge can now check a fact in seconds, and the temptation to treat any online source as authoritative is strong. Yet the quality of such sources varies enormously. A mapping service may be reliable on the distance between two towns and quite unreliable on the cause of an illness. Some courts have accepted the content of well-established official websites while rejecting the claims of commercial or anonymous ones. That pragmatic approach seems right. The test has never been how easily a fact can be found, but whether, once found, it is beyond reasonable dispute, and the ease of searching does nothing to change that standard.</p>` },
+  items: [
+    it('lsat-rcs-2101', 2, 'function of a paragraph', 'The first paragraph functions primarily to',
+      ['introduce the doctrine of judicial notice by describing the facts that courts do not require to be proved', 'argue that trials should be abolished', 'criticise judges who misuse the doctrine', 'describe the effect of the internet on courts', 'give the history of calendars'],
+      '<p>Paragraph 1 states why courts do not demand proof of obvious facts and introduces the doctrine. {A}. The criticism of misuse comes later and is not developed here ({C}).</p>'),
+    it('lsat-rcs-2102', 2, 'function of a phrase', 'The author mentions that a judge may notice that an ordinary week has seven days, but not that a particular witness was probably tired, in order to',
+      ['contrast a fact beyond reasonable dispute with one that is open to doubt', 'show that witnesses are often tired', 'argue that weeks should be shorter', 'prove that judges are reliable', 'describe how calendars are made'],
+      '<p>The two examples illustrate the rule that the fact must be beyond reasonable dispute. {A}.</p>'),
+    it('lsat-rcs-2103', 3, 'structure', 'Which one of the following best describes the organisation of the second paragraph?',
+      ['It describes two ideas on which the doctrine rests and then states the standard that governs both.', 'It states a rule and then lists several exceptions.', 'It criticises a doctrine and then offers an alternative.', 'It narrates a case and draws a moral.', 'It compares the law of two countries.'],
+      '<p>The paragraph presents the "two ideas" and then says that in both the fact must be beyond reasonable dispute. {A}.</p>'),
+    it('lsat-rcs-2104', 3, 'function of a sentence', 'The statement that a judge who notices a fact from private knowledge "is offering evidence that no party has had the chance to challenge" serves primarily to',
+      ['explain why the blurring of notice and private knowledge is a problem', 'prove that judges are dishonest', 'argue that judges should never use their own knowledge of anything', 'show that parties should not object', 'describe how evidence is stored'],
+      '<p>It explains the difficulty named at the start of the paragraph, which is that private knowledge can pass as notice. {A}. The author does not say judges are dishonest ({B}); she says the judge may feel she is merely noticing.</p>'),
+    it('lsat-rcs-2105', 4, 'purpose of a requirement', 'The requirement that parties be told when a judge proposes to take notice of a matter is described in the passage primarily as a way of',
+      ['giving parties the chance to object or to explain why the fact is open to doubt', 'speeding up trials by removing objections', 'preventing judges from using any reference source', 'limiting notice to facts known to the judge alone', 'replacing the rule that a fact must be beyond reasonable dispute'],
+      '<p>Paragraph 3 says parties are told "so that they can object or explain why the fact is open to doubt". {A}. The requirement is called a modest protection, not a replacement for the standard ({E}).</p>'),
+    it('lsat-rcs-2106', 4, 'structure', 'Which one of the following best describes the role of the fourth paragraph in the passage?',
+      ['It shows how a new technology puts pressure on the doctrine and restates that the standard is unchanged.', 'It abandons the doctrine described earlier.', 'It introduces a second, unrelated doctrine.', 'It reports an experiment on judges.', 'It argues that the internet should replace evidence.'],
+      '<p>Paragraph 4 describes the internet’s effect, the variation in quality of sources, and concludes that the test "has never been how easily a fact can be found". {A}.</p>'),
+    it('lsat-rcs-2107', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Judicial notice lets courts treat facts beyond reasonable dispute as established, but it must be kept apart from a judge’s private knowledge and from the mere ease of finding information.', 'Judicial notice should be abolished because judges can search the internet.', 'Judges may notice any fact they happen to know well.', 'Only facts found in official websites may be proved at trial.', 'The doctrine of judicial notice applies only to calendars and maps.'],
+      '<p>The passage states the doctrine, its standard, and two threats to it: private knowledge and easy online sources. {A}. {C} is the very mistake the author warns against; {D} and {E} are too narrow.</p>', 'Choosing a claim that is true of one paragraph but omits the warnings about misuse.'),
+  ],
+};
+})();
+
+// ---- sf-history-of-the-index ----
+export const sf_history_of_the_index = (() => {
+// LSAT RC passage (humanities): how the book index changed reading. Original, written for fibub.
+const it = rc('p408');
+return {
+  group: 'p408',
+  passage: { title: 'Passage: the index and the habits of readers', passage: `<p>To find a passage in a scroll, one had to unroll it. Readers of the ancient world, working with long rolls of papyrus, could hardly skip to the middle and glance at a line; they read from the beginning, or they remembered where something was. When the codex, a stack of bound pages, replaced the roll, jumping to a particular place became possible, but only if one knew where to look. The next step, a tool that told the reader where to look, took centuries to develop, and its progress was slower and less steady than the modern reader, for whom an index is a matter of course, might expect.</p>
+<p>The earliest systematic aids appeared in the thirteenth century, in the hands of preachers and scholars who needed to find passages across enormous texts such as the Bible. Compilers produced lists of words, with references to where the words appeared, and these concordances were the product of years of labour by teams. They were not indexes in the modern sense, because the books they served had no page numbers, and so a reference had to be given by chapter and by a letter marking a division of the chapter. Even when alphabetical order was used, it was often applied only to the first letter of each word, because arranging a long list by all its letters was thought needless or pedantic.</p>
+<p>The printing press, with its identical copies, made a crucial difference. Once every copy of a book had the same pages, a number printed on each page meant the same thing to every reader, and an index could point to it. Printers began to advertise the new feature, and a book that included a careful index could be sold as more useful than one without it. By the sixteenth century an index had become something that readers expected of a serious work, and scholars who failed to provide one were sometimes mocked for their carelessness.</p>
+<p>The index changed what it meant to read. A reader with an index no longer had to proceed through a book from the first page to the last. She could consult it, taking from it what she needed and leaving the rest, in the way that people now use reference works. Dipping into books was not new, but the index made it routine. Some thinkers worried that the habit would make readers shallow, since a reader who looked up a single topic would miss the argument within which it sat. The worry was not groundless, but it overlooked what the index made possible: a reader could now compare what several books said on one subject, and test an author’s claim against another’s. A device that seemed a mere convenience had become a tool for criticism.</p>` },
+  items: [
+    it('lsat-rcs-2111', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['describe the difficulty of finding a passage in early forms of the book and introduce the later development of the index', 'argue that scrolls were better than codices', 'describe the invention of printing', 'criticise modern readers', 'explain how papyrus was made'],
+      '<p>Paragraph 1 moves from scrolls to codices to the need for a tool that tells the reader where to look. {A}. Printing is introduced later ({C}).</p>'),
+    it('lsat-rcs-2112', 2, 'function of a sentence', 'The author mentions that books of the thirteenth century had no page numbers primarily in order to',
+      ['explain why early concordances could not be indexes in the modern sense', 'argue that early books were poorly made', 'show that printers invented the concordance', 'suggest that concordances were unnecessary', 'describe the first printed books'],
+      '<p>The sentence says concordances were not indexes "in the modern sense" because without page numbers references had to be given by chapter and division. {A}.</p>'),
+    it('lsat-rcs-2113', 3, 'structure', 'Which one of the following best describes the organisation of the passage?',
+      ['It traces a development in stages and ends by considering its effect on reading and a criticism of it.', 'It states a thesis and rejects it in the last paragraph.', 'It compares two modern reference works.', 'It lists the contents of a famous index.', 'It describes a single experiment and its results.'],
+      '<p>Paragraphs 1-3 trace the stages (scroll, codex, concordance, printed index); paragraph 4 considers the effect on reading and a worry about it. {A}.</p>'),
+    it('lsat-rcs-2114', 3, 'function of a phrase', 'The reference to arranging alphabetical lists by the first letter only serves primarily to',
+      ['show that early indexing practice was less systematic than readers today might assume', 'prove that medieval scholars could not read', 'argue that alphabetical order is unnecessary today', 'describe how the printing press was built', 'suggest that concordances were useless'],
+      '<p>The detail illustrates the slow and uneven progress mentioned in paragraph 1, and the view that full alphabetical order was "needless or pedantic". {A}.</p>'),
+    it('lsat-rcs-2115', 4, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['explain why printing made a reliable index possible and how the index came to be expected of serious works', 'argue that printers were dishonest', 'describe the work of preachers', 'criticise scholars who wrote without indexes', 'show that page numbers are unnecessary'],
+      '<p>Identical copies meant a page number meant the same thing to every reader; printers advertised the feature and it became expected. {A}. The mockery of careless scholars is a detail, not the purpose ({D}).</p>'),
+    it('lsat-rcs-2116', 4, 'function of a sentence', 'The sentence beginning "The worry was not groundless" serves primarily to',
+      ['grant that a criticism has some force before pointing to a benefit the critics overlooked', 'reject the criticism without qualification', 'accept the criticism and end the passage', 'introduce an unrelated topic', 'argue that readers were shallow'],
+      '<p>The author concedes the worry and then adds "but it overlooked what the index made possible". {A}. It does not reject the criticism outright ({B}).</p>'),
+    it('lsat-rcs-2117', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['The index developed slowly and, once supported by printing, changed reading from a sequential activity into one that could consult and compare books.', 'The index is a modern invention that has no history.', 'The codex made indexes unnecessary.', 'Readers who use indexes understand books less well than others.', 'Concordances were the same as modern indexes.'],
+      '<p>The passage traces the slow development, the effect of printing, and the change in reading that the index brought. {A}. {D} is the worry the author partly answers, not the author’s own view.</p>', 'Choosing {D}: the author reports the worry but argues it overlooked what the index made possible.'),
+  ],
+};
+})();
+
+// ---- sf-precedent ----
+export const sf_precedent = (() => {
+// LSAT RC passage (law): why courts follow earlier decisions. Original, written for fibub.
+const it = rc('p509');
+return {
+  group: 'p509',
+  passage: { title: 'Passage: the weight of earlier decisions', passage: `<p>In the common-law tradition, a court faced with a dispute does not begin from a blank page. It looks for earlier decisions on similar facts and, in general, follows them. This habit, summed up in the Latin phrase stare decisis, "to stand by things decided", is so familiar to lawyers that its oddness is easily missed. A judge is not a scholar who can follow an argument wherever it leads, but an official who must often reach a result that she would not herself have chosen, because a judge in an earlier case chose otherwise.</p>
+<p>The usual justifications are practical. Following precedent makes the law predictable: a business that has signed a contract on the strength of a settled rule can plan, and a person who is advised that a course of conduct is lawful can rely on that advice. It makes the law even-handed, since like cases are treated alike whoever the parties happen to be. And it saves effort, because courts need not reargue every principle in every dispute. A fourth justification is more modest and perhaps more telling: the judge in the earlier case may simply have been right, and a rule that has survived many challenges has been tested in a way that a fresh opinion has not.</p>
+<p>These benefits come at a price, which is that mistakes can be preserved. A rule that was unwise when it was laid down, or that has become so as society has changed, may continue to govern because no litigant can persuade a court to depart from it. Most legal systems therefore allow some release. A higher court may overrule an earlier decision, usually only when the rule has proved unworkable, rests on reasoning that has since been discredited, or has been so widely contradicted by later cases that it no longer represents settled law. Lower courts, by contrast, are bound by the decisions of higher courts and generally cannot make that choice for themselves. They may, however, distinguish an earlier case, that is, point to a difference in the facts that makes the old rule inapplicable. Skilful distinguishing is one of the main ways in which the law changes by degrees.</p>
+<p>The balance is delicate. If courts overruled too readily, the predictability that justifies the practice would be lost, and judges would be seen as writing the law according to their preferences. If they overruled too rarely, errors would harden into custom, and the law would fall behind the society it governs. Defenders of the system argue that this tension is not a defect to be removed but the means by which stability and growth are kept in a workable relationship. The rule that a court should follow what has been decided, unless it has good reason to do otherwise, is simple to state and demanding to apply, and the quality of a legal system may fairly be judged by how its judges handle that "unless".</p>` },
+  items: [
+    it('lsat-rcs-3001', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain why courts follow earlier decisions and how the practice is balanced against the need for change', 'argue that precedent should be abolished', 'describe the history of a single court', 'compare common law with civil law in detail', 'report the results of a survey of judges'],
+      '<p>The passage gives the practice, its justifications, its costs, the means of release, and the balance. {A}. It defends neither abolition nor unlimited deference ({B}).</p>'),
+    it('lsat-rcs-3002', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['present reasons commonly given for following precedent', 'criticise the practice of following precedent', 'describe how a court may overrule an earlier case', 'introduce an unrelated legal doctrine', 'define the Latin phrase for the first time'],
+      '<p>It lists predictability, even-handedness, economy of effort and the chance that the earlier judge was right. {A}. The Latin phrase is defined in paragraph 1 ({E}); overruling is in paragraph 3 ({C}).</p>'),
+    it('lsat-rcs-3003', 3, 'function of a sentence', 'The author’s statement that "the judge in the earlier case may simply have been right" serves primarily to',
+      ['offer a justification for precedent that rests on the quality of the earlier decision rather than on convenience', 'argue that earlier judges were never mistaken', 'suggest that judges should not think for themselves', 'show that courts follow precedent only from laziness', 'introduce the idea of overruling'],
+      '<p>The author calls it a "more modest" justification and notes that a rule that has survived many challenges has been tested. {A}. The author does not say earlier judges are never wrong; paragraph 3 begins with the danger of preserved mistakes ({B}).</p>'),
+    it('lsat-rcs-3004', 3, 'function', 'The author’s reference to a business that has signed a contract on the strength of a settled rule is intended to illustrate',
+      ['how precedent makes the law predictable so that people can plan', 'why contracts are unenforceable', 'how a higher court may overrule a lower court', 'why judges prefer commercial cases', 'how courts distinguish earlier cases'],
+      '<p>The example follows "It makes the law predictable". {A}.</p>'),
+    it('lsat-rcs-3005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is introduced, its justifications are given, its costs and the means of reducing them are described, and the need for balance is stated.', 'A thesis is stated and then refuted point by point.', 'Two courts are compared in detail.', 'A history of a rule is given in order of date.', 'A single case is described and analysed.'],
+      '<p>P1 introduces the practice; P2 justifications; P3 costs, overruling and distinguishing; P4 balance. {A}.</p>'),
+    it('lsat-rcs-3006', 4, 'function', 'The discussion of "distinguishing" an earlier case serves primarily to',
+      ['show a way in which lower courts can contribute to gradual change in the law without overruling a higher court', 'argue that lower courts may ignore higher courts', 'explain why higher courts never overrule earlier cases', 'illustrate how a contract is formed', 'describe the effect of a discredited rule'],
+      '<p>The author says lower courts are bound but may point to a difference in the facts, and that skilful distinguishing "is one of the main ways in which the law changes by degrees". {A}. Lower courts remain bound ({B}).</p>'),
+    it('lsat-rcs-3007', 5, 'function of a phrase', 'The author’s closing remark that a legal system may be judged by "how its judges handle that \'unless\'" serves primarily to',
+      ['emphasise that the difficult part of the rule is deciding when there is good reason to depart from earlier decisions', 'suggest that judges should never depart from precedent', 'show that the rule is simple to apply', 'argue that the word is badly chosen', 'indicate that the author prefers overruling in most cases'],
+      '<p>The sentence calls the rule "simple to state and demanding to apply", and the demanding part lies in the exception. {A}. The author says it is demanding to apply, not simple ({C}), and stresses balance rather than a preference ({E}).</p>', 'Choosing {C}: the passage calls the rule demanding to apply.'),
+  ],
+};
+})();
+
+// ---- sf-varnish-cleaning ----
+export const sf_varnish_cleaning = (() => {
+// LSAT RC passage (humanities): cleaning old varnish from paintings. Original, written for fibub.
+const it = rc('p510');
+return {
+  group: 'p510',
+  passage: { title: 'Passage: the argument over a cleaned painting', passage: `<p>Few events in the life of a museum painting stir as much feeling as its cleaning. Oil paintings were traditionally finished with a coat of varnish, a clear resin that deepens the colours and protects the paint. Over the decades the varnish yellows and darkens, and dust and smoke settle in it, so that a picture painted in cool blues and silvery greens may come to look as if it were seen through tea. A conservator who removes the old varnish, with solvents applied to a small swab and tested patch by patch, can reveal colours that no living person has seen. The results are often startling, and they are sometimes denounced.</p>
+<p>The critics’ complaints fall into two kinds. The first is practical: that cleaning may remove not only varnish but also thin, translucent layers of paint, called glazes, that the artist laid on top to modify a colour, so that a cleaned picture is flatter and brighter than the painter intended. The second is a matter of taste: that people have grown used to the mellow look of old paintings, and mistake the effects of age for the artist’s own sensibility. A viewer who has admired a golden landscape for forty years may feel that she has lost it.</p>
+<p>Conservators answer the first charge with method. Modern practice relies on testing before cleaning, on solvents that dissolve varnish while leaving paint untouched, and on records, photographs and chemical analysis that document the surface at every stage. They answer the second with evidence. When varnish is removed, a painting often shows details that were obscured: a bird in a corner, the pattern of a dress, a distant figure on a hill. Documents also show that painters of earlier centuries often complained that their varnishes darkened, and some made allowance for it. A gold tone that comes from ageing is therefore not the painter’s signature but a stain over it.</p>
+<p>Neither side, however, can claim complete certainty. No cleaning is perfectly reversible, since the varnish that is removed cannot be put back, and a judgement about how much to remove is always a judgement: a thin film of old varnish may be left in order to avoid risk to the glazes beneath it. The most defensible view is that the question is not whether to clean but how far, and by whose decision. The best museums now publish the reasoning for each major cleaning and invite scholars to comment before the work begins. This does not guarantee agreement. It does make plain that a cleaned painting is the result of a series of choices by informed people, and that anyone who asks to see the picture as the artist intended must first decide what that phrase means.</p>` },
+  items: [
+    it('lsat-rcs-3101', 2, 'function of a paragraph', 'The first paragraph functions primarily to',
+      ['explain why old paintings darken and how cleaning can change their appearance', 'argue that varnish should never be used', 'describe the training of conservators', 'defend a particular museum', 'criticise the practice of cleaning'],
+      '<p>Paragraph 1 explains varnish, its yellowing, and the effect of removing it, and notes that results are "sometimes denounced". {A}. The criticisms are developed in paragraph 2 ({E}).</p>'),
+    it('lsat-rcs-3102', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['describe two kinds of objection to cleaning paintings', 'give conservators’ replies to critics', 'explain how solvents work', 'describe the history of varnish', 'argue that cleaning is always harmful'],
+      '<p>It sets out the practical complaint about glazes and the complaint about taste. {A}. The replies are in paragraph 3 ({B}).</p>'),
+    it('lsat-rcs-3103', 3, 'function', 'The author mentions a bird in a corner, the pattern of a dress and a distant figure on a hill in order to',
+      ['give examples of details that cleaning can reveal', 'show that artists hid objects in their paintings', 'argue that landscapes are more valuable than portraits', 'prove that cleaning never removes paint', 'describe the solvents used in cleaning'],
+      '<p>The examples support the conservators’ reply that a cleaned painting "often shows details that were obscured". {A}. They do not prove that cleaning never removes paint ({D}); the first charge is answered by method.</p>'),
+    it('lsat-rcs-3104', 3, 'function of a sentence', 'The statement that earlier painters "often complained that their varnishes darkened" serves primarily to',
+      ['support the claim that the golden tone of an old painting may not be what the artist intended', 'suggest that varnish was invented in the last century', 'show that painters disliked conservators', 'argue that glazes are unimportant', 'prove that cleaning is risk-free'],
+      '<p>The author concludes: "A gold tone that comes from ageing is therefore not the painter’s signature but a stain over it." {A}.</p>'),
+    it('lsat-rcs-3105', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is described, objections to it are stated, replies are given, and the limits of both sides are acknowledged with a proposed way of proceeding.', 'A thesis is advanced and conclusively proved.', 'Two paintings are compared in detail.', 'A history of museums is given in order.', 'An experiment is described step by step.'],
+      '<p>P1 the practice; P2 the objections; P3 the replies; P4 the limits and the proposal that museums publish their reasoning. {A}.</p>'),
+    it('lsat-rcs-3106', 4, 'function', 'The author’s remark that "the varnish that is removed cannot be put back" serves primarily to',
+      ['explain why cleaning involves a risk that cannot be fully undone, so that judgement is needed about how far to go', 'argue that cleaning should be forbidden', 'show that conservators are careless', 'suggest that varnish is worthless', 'prove that critics are mistaken'],
+      '<p>The remark supports the point that no cleaning is perfectly reversible and that how much to remove is "always a judgement". {A}. The author’s conclusion is that the question is how far to clean, not whether ({B}).</p>'),
+    it('lsat-rcs-3107', 5, 'function of a phrase', 'The author’s closing statement that anyone who asks to see the picture "as the artist intended" must first decide what that phrase means serves primarily to',
+      ['show that the goal of cleaning is itself open to interpretation, since the artist’s intention may include effects of varnish or ageing the artist could not fully control', 'argue that the artist’s intention is unknowable and should be ignored', 'suggest that critics have no right to complain', 'prove that conservators agree on the meaning', 'indicate that the phrase has a single clear meaning'],
+      '<p>The author has shown that artists made allowance for darkening, used glazes and varnish, and that museums make a series of choices. The phrase is therefore not self-explanatory. {A}. The author does not say the intention should be ignored ({B}) or that critics have no right to complain ({C}).</p>', 'Choosing {B}: the author asks for the phrase to be examined, not dropped.'),
+  ],
+};
+})();
+
+// ---- sf-coastal-fog ----
+export const sf_coastal_fog = (() => {
+// LSAT RC passage (natural science): coastal fog and the tallest trees. Original, written for fibub.
+const it = rc('p609');
+return {
+  group: 'p609',
+  passage: { title: 'Passage: the trees that drink from the air', passage: `<p>The tallest trees on Earth grow in a narrow belt along a cool coast where the summers are almost rainless. Winters there are wet, and the soil is well supplied for a few months, but from late spring to autumn the ground dries and the sky stays clear of rain. Yet trees more than a hundred metres tall keep their crowns green through the dry season, a habit that seems to belong to a wetter climate. The puzzle is a sharp one, because lifting water to such a height is hard work for a tree, and the demand is greatest in summer, when the air is warm and the leaves lose water fastest.</p>
+<p>A large part of the answer is fog. Cold ocean currents chill the air above them, and on summer mornings a bank of fog drifts inland over the forest. The fog helps the trees in two ways. First, the dense, needle-like foliage acts as a comb, gathering the droplets, which merge and fall to the ground as a fine rain beneath the trees. In some places this fog drip has been measured at a substantial fraction of the water that reaches the soil in the dry months. Second, the leaves themselves can take up water. In experiments, branches sprayed with a mist of water gained weight and showed a flow of water moving toward the stem, a direction opposite to the usual one, in which water moves up from the roots and out through the leaves.</p>
+<p>Some researchers have doubted that fog matters very much, pointing out that the amount of drip varies from one site to the next and is hard to measure over a whole forest. A different kind of evidence has therefore been sought. Water from fog and water from rain carry slightly different chemical signatures, and these can be read in the wood that a tree grows. Analyses of such traces suggest that fog supplied a large share of the water used by the trees in summer, and a larger share in dry years than in wet ones. This does not settle every question, but it gives a measure that does not depend on counting drops under a single tree.</p>
+<p>The finding carries a warning. Records suggest that fog along parts of this coast has become less frequent over the last century, apparently as the warming of the inland valleys has weakened the flow of cool air from the sea. Trees that rely on fog may be more sensitive to such a change than their size suggests. It would also help explain why the tallest individuals tend to stand in the foggiest places, where the crowns, the points at which the water is hardest to deliver, are watered from above as well as from below.</p>` },
+  items: [
+    it('lsat-rcs-4001', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain how coastal trees survive dry summers and why this may be threatened', 'argue that tall trees should be cut down', 'describe how to measure rainfall', 'compare two species of tree', 'report that rainfall has increased'],
+      '<p>The passage poses the puzzle, explains the role of fog, gives evidence, and closes with a warning about declining fog. {A}.</p>'),
+    it('lsat-rcs-4002', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['describe two ways in which fog supplies water to the trees', 'question whether fog matters', 'give chemical evidence about the wood', 'warn about changes in the climate', 'describe the winter rains'],
+      '<p>It names fog drip and direct uptake through the leaves. {A}. The chemical evidence is in paragraph 3 ({C}).</p>'),
+    it('lsat-rcs-4003', 3, 'function of a sentence', 'The author mentions that the winters on this coast are wet primarily to',
+      ['make clear that the puzzle concerns the dry summer months', 'show that the trees need no water in summer', 'argue that fog is unimportant', 'explain how fog forms', 'describe the chemical signature of rain'],
+      '<p>The winter rains are granted so that the author can say that the problem arises "from late spring to autumn". {A}.</p>'),
+    it('lsat-rcs-4004', 3, 'function of a sentence', 'The author describes the branches that were sprayed with mist and gained weight primarily to',
+      ['show that leaves can take up water directly, a route different from fog drip', 'prove that trees do not need roots', 'illustrate how fog drip is measured', 'suggest that the experiment was unreliable', 'show that tall trees grow in cold water'],
+      '<p>The experiment is offered for the second way fog helps, uptake through the leaves, and the flow toward the stem shows water entering from the leaves. {A}. It is not a measure of fog drip ({C}).</p>'),
+    it('lsat-rcs-4005', 4, 'function of a paragraph', 'The third paragraph functions primarily to',
+      ['answer a doubt about the importance of fog by offering a different kind of evidence', 'reject the idea that fog is important', 'introduce a second puzzle about winter rains', 'describe how fog drip is gathered under one tree', 'argue that the chemical evidence is useless'],
+      '<p>It begins with the doubt of "some researchers" and then offers chemical evidence that does not depend on counting drops. {A}. The author reports the doubt without endorsing it ({B}).</p>'),
+    it('lsat-rcs-4006', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A puzzle is posed, an explanation is given in two parts, a doubt is answered with further evidence, and an implication is drawn.', 'A theory is stated and then abandoned.', 'Two forests are compared in detail.', 'A history of the trees is given in order of date.', 'A rule is given and several exceptions are listed.'],
+      '<p>P1 the puzzle; P2 two ways fog helps; P3 doubt and chemical evidence; P4 the warning. {A}.</p>'),
+    it('lsat-rcs-4007', 5, 'function of a sentence', 'The author’s observation that the tallest individuals tend to stand in the foggiest places serves primarily to',
+      ['offer a further point that fits with the claim that fog matters most where water is hardest to deliver', 'prove that fog is the only source of water', 'argue that tall trees need no roots', 'show that fog drip is easy to measure', 'cast doubt on the chemical evidence'],
+      '<p>The sentence begins "It would also help explain", presenting the pattern as consistent with the importance of fog for the crowns. {A}. The author does not claim that fog is the only source ({B}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-attractive-nuisance ----
+export const sf_attractive_nuisance = (() => {
+// LSAT RC passage (law): the duty of landowners to child trespassers. Original, written for fibub.
+const it = rc('p610');
+return {
+  group: 'p610',
+  passage: { title: 'Passage: the landowner and the child who wandered in', passage: `<p>Under the traditional common law, the owner of land owed very little to a trespasser. The owner might not set a trap or injure an intruder on purpose, but beyond that, the trespasser took the land as he found it, and if he fell into an unmarked ditch, the loss lay where it fell. The reasoning was simple and rested on a view of ownership: a person who controls land should be free to use it as he chooses, and anyone who enters without leave has chosen the risk. For adults, the rule has seldom seemed unreasonable.</p>
+<p>The rule looks harsher when the trespasser is a young child. Courts first faced the problem in the nineteenth century, in a case that involved a railway turntable left unlocked near a village. Children climbed onto it to ride as it spun, and one of them was badly injured. The court allowed the child’s claim, reasoning that the machine had lured the children onto the land, in the way that bait lures an animal. The idea took hold under the name of the attractive nuisance doctrine, and for decades courts asked whether the dangerous thing was tempting to children. The reasoning, however, was always shaky. Children trespass on dull things as well as interesting ones, and a pond that no child would call an attraction can be as dangerous as a turntable. The lure also seems to put the blame in the wrong place, by treating the owner as responsible for the child’s curiosity.</p>
+<p>Modern courts have mostly replaced the idea of a lure with a weighing of costs. An owner may be held liable if he knew that children were likely to come onto the land, if the condition posed an unreasonable risk of serious harm, if the children, because of their youth, could not appreciate the danger, and if the burden of removing the danger was small beside the risk. The new test shifts the focus from what tempts the child to what the owner could cheaply have done. A lock on the turntable would have cost almost nothing, and the injury it would have prevented was grave.</p>
+<p>The doctrine has its critics, who say that it makes landowners pay for failures of parental supervision. The answer is that the doctrine is narrow. It does not make the owner an insurer against every harm. An owner of a vast tract of woodland, or a natural pond far from any dwelling, is not required to fence the whole of it, because the burden is heavy and the likelihood of child visitors low. The rule is best understood as a compromise between two principles: that owners should be free to control their land, and that those who cannot protect themselves should not suffer for what they cannot understand.</p>` },
+  items: [
+    it('lsat-rcs-4011', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['trace how the law came to impose a limited duty on landowners toward child trespassers', 'argue that all trespassers should be liable for damage', 'describe how railway turntables were built', 'compare the law of two countries', 'argue that parents should never be responsible for their children'],
+      '<p>The passage moves from the traditional rule through the lure idea to the modern weighing, and ends by calling the doctrine a compromise. {A}.</p>'),
+    it('lsat-rcs-4012', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['state the traditional rule and its rationale, against which the later doctrine develops', 'argue that landowners should be abolished', 'describe a modern test', 'give the author’s final conclusion', 'criticise the attractive nuisance doctrine'],
+      '<p>It states that an owner owed little to trespassers and explains why. {A}. The modern test comes in paragraph 3 ({C}).</p>'),
+    it('lsat-rcs-4013', 3, 'function', 'The author discusses the railway turntable case primarily to',
+      ['show how the attractive nuisance doctrine originated and to give an example for the later test', 'prove that turntables are the most dangerous machines', 'argue that children should not play outside', 'show that courts never allow claims by children', 'describe how trains are built'],
+      '<p>Paragraph 2 uses the case to introduce the doctrine, and paragraph 3 returns to it ("A lock on the turntable would have cost almost nothing"). {A}.</p>'),
+    it('lsat-rcs-4014', 3, 'function', 'The author’s observation that children trespass on dull things as well as interesting ones serves primarily to',
+      ['show that the idea of a lure does not reliably identify the dangers for which owners should answer', 'prove that children are never tempted', 'argue that ponds are harmless', 'support the lure theory', 'explain why turntables are interesting'],
+      '<p>The observation is a reason why the lure reasoning "was always shaky". {A}. It cuts against the lure theory, not for it ({D}).</p>'),
+    it('lsat-rcs-4015', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A traditional rule is stated, a doctrine developed to soften it is described and criticised, a modern test replaces it, and the test is defended as a narrow compromise.', 'A thesis is stated and then refuted point by point.', 'Two cases are compared in detail.', 'A series of statutes is listed in order of date.', 'A problem is described and left unresolved.'],
+      '<p>P1 the old rule; P2 the lure doctrine and its flaws; P3 the weighing test; P4 criticism answered. {A}.</p>'),
+    it('lsat-rcs-4016', 4, 'function', 'The author mentions a vast tract of woodland and a natural pond far from any dwelling primarily to',
+      ['show that the doctrine does not require owners to guard against every danger', 'argue that woodland should be fenced', 'suggest that ponds are more dangerous than turntables', 'prove that parents are never responsible', 'illustrate the traditional rule about ditches'],
+      '<p>The examples support the claim that the doctrine is narrow: where the burden is heavy and child visitors unlikely, there is no duty to fence. {A}.</p>'),
+    it('lsat-rcs-4017', 5, 'application', 'A landowner knows that children from the neighbourhood regularly cross his unfenced yard, where he has left an open, steep-sided pit several metres deep. A simple cover would cost little. Under the modern test described in the passage, the owner would most likely be',
+      ['liable if a young child fell in and was seriously hurt', 'free of liability because the children were trespassers', 'liable only if the pit had been tempting to children', 'liable even if no child had ever entered the yard and none was likely to', 'free of liability because parents are responsible for supervising'],
+      '<p>The owner knew children were likely to come, the pit poses a serious risk that young children cannot appreciate, and the cost of precaution is small. {A}. The modern test no longer turns on a lure ({C}), and it requires that children be likely to come ({D}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-linear-perspective ----
+export const sf_linear_perspective = (() => {
+// LSAT RC passage (humanities, structure and function): the invention of linear perspective. Original, written for fibub.
+const it = rc('p709');
+return {
+  group: 'p709',
+  passage: { title: 'Passage: how painters learned to make a flat wall look deep', passage: `<p>Before the fifteenth century, European painters had many ways of suggesting space but no single method for organising it. They made distant figures smaller, overlapped one object with another, and used colour to push a background away. These devices were enough to tell a story, yet they left the picture’s space unsteady: a floor might tilt upward, and a building’s sides might lean in different directions. Viewers were not troubled by this, because the purpose of a painting was usually to present a sacred scene or the ranks of a court, and not to simulate what an eye would see through a window.</p>
+<p>The change is traditionally associated with a Florentine architect, who is said to have shown that all the lines that recede from the viewer meet at a single point on the horizon, the vanishing point, and that the sizes of objects shrink in a fixed proportion as they move away. A painter who followed the rule could place a row of columns or a tiled floor with mathematical exactness. An early treatise soon set out the procedure for artists, who were advised to think of the picture as an open window through which the scene is viewed, and workshops took it up eagerly. It was a method that could be taught, which is part of why it spread so fast through Italy and then north across the Alps.</p>
+<p>The new system had an influence beyond technique. By fixing a single viewpoint, it implied that a picture was seen by one spectator, standing in a particular place. Space in a painting thus became uniform and measurable, the same everywhere, which fits the interest in measurement and geometry in the period’s science and architecture. At the same time, the system placed new demands on the painter, who now had to decide where the viewer would stand, and it exposed any error in a way that the older methods did not. A building whose lines failed to meet at the right point looked wrong at once.</p>
+<p>Perspective did not become the only way to paint, nor was it adopted everywhere. Artists in other traditions, including those of East Asia and the Islamic world, developed alternative ways of handling space, in which a scroll or a page might show a scene from several heights or from no fixed viewpoint, and these methods were not failed attempts at the European one. Even in Europe, painters later chose to bend or abandon the rule for expressive effect. The achievement of the early perspective painters was not to discover how the eye really sees, but to create a convention so persuasive that it has seemed natural to the many viewers who have grown up with it.</p>` },
+  items: [
+    it('lsat-rcs-5001', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe the development of linear perspective and assess its significance and limits', 'argue that linear perspective is the only correct way to paint', 'explain how to draw a vanishing point', 'compare two painters in detail', 'argue that early painters were unskilled'],
+      'The passage covers the earlier devices, the invention, its influence, and its limits and alternatives. {A}. It rejects the claim that perspective is the only way ({B}).'),
+    it('lsat-rcs-5002', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['describe how painters organised space before linear perspective', 'describe the vanishing point', 'argue that perspective is false', 'criticise East Asian painting', 'list the treatises of the period'],
+      'It lists the earlier devices and their unsteady results. {A}. The vanishing point comes in paragraph 2 ({B}).'),
+    it('lsat-rcs-5003', 3, 'function of a sentence', 'The author mentions that a floor might tilt upward and the sides of a building lean in different directions primarily to',
+      ['show that the older methods left the picture’s space unsteady', 'prove that viewers disliked paintings', 'argue that floors were tilted in real buildings', 'show that colour was not used', 'describe the vanishing point'],
+      'The sentence follows "left the picture’s space unsteady" and gives the examples. {A}. The author says viewers "were not troubled" ({B}).'),
+    it('lsat-rcs-5004', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['explain how the new system affected how pictures were understood and made', 'trace the spread of perspective to other continents', 'describe the early treatise', 'argue that perspective is unnatural', 'give the biography of the Florentine architect'],
+      'It says that perspective implied one spectator, made space uniform, and placed new demands on painters. {A}. Other traditions appear in paragraph 4 ({B}).'),
+    it('lsat-rcs-5005', 4, 'function of a sentence', 'The author’s reference to scrolls and pages that show a scene from several heights serves primarily to',
+      ['show that other traditions followed a different approach and were not failed versions of the European one', 'argue that scrolls are better than paintings', 'prove that perspective was never used outside Europe', 'support the claim that all painters used vanishing points', 'describe how treatises were written'],
+      'The author adds that these methods "were not failed attempts at the European one". {A}. The claim in {C} goes too far, since the author says only that perspective was not adopted everywhere.'),
+    it('lsat-rcs-5006', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['The state of affairs before an innovation is described, the innovation and its spread are explained, its wider influence is examined, and its limits are noted.', 'A theory is stated and then abandoned.', 'A chronology of painters is given.', 'Two techniques are compared and one is preferred.', 'A problem is posed and left unresolved.'],
+      'P1 before; P2 the innovation and its spread; P3 its influence; P4 its limits. {A}.'),
+    it('lsat-rcs-5007', 5, 'function of a sentence', 'The author’s final sentence, about a convention that "has seemed natural", functions primarily to',
+      ['sum up the author’s view that perspective is a persuasive convention and not a discovery of how the eye sees', 'introduce a new example', 'argue that perspective is incorrect', 'restate the first paragraph', 'claim that all viewers dislike perspective'],
+      'It says the achievement "was not to discover how the eye really sees, but to create a convention". {A}. The author does not call perspective incorrect ({C}).'),
+  ],
+};
+})();
+
+// ---- sf-public-libraries ----
+export const sf_public_libraries = (() => {
+// LSAT RC passage (social science, structure and function): libraries as shared social space. Original, written for fibub.
+const it = rc('p710');
+return {
+  group: 'p710',
+  passage: { title: 'Passage: the library as a place and not only a store of books', passage: `<p>When cities began to build public libraries in the nineteenth century, the justification was educational. Books were costly, and a library gave working people access to what they could not afford to buy. By the end of the twentieth century this reasoning appeared to be fading. Books had become cheap, information was available on a screen at home, and councils facing tight budgets asked whether branch libraries were still worth their cost. Several closed them, in the belief that few people would notice.</p>
+<p>People did notice, and the reaction surprised the planners. Researchers who studied the neighbourhoods that lost a branch found that the loss was felt less as a shortage of books than as the disappearance of a place. A sociologist who spent two years observing a busy urban branch described what happened there on an ordinary day: older people read newspapers and chatted with the staff, teenagers did homework at tables after school, new immigrants attended free language classes, and people without a home spent hours in the warmth. Many of these visitors did not borrow a single book. The library was a rare space that charged nothing, expected nothing of those who entered, and mixed people of different ages, incomes and backgrounds.</p>
+<p>The sociologist called such places social infrastructure, a term that puts them alongside roads and drains. Social infrastructure is the set of buildings and spaces in which the casual contact that sustains a community can take place. When it is strong, neighbours meet and learn about one another; when it is weak, they may live for years on the same street without speaking. The evidence is not only anecdotal. Studies comparing neighbourhoods that were alike in income found that those with well-used libraries, parks and community centres had stronger networks of acquaintance and, in some cases, lower rates of isolation among older residents. Such studies cannot prove that the library caused the difference, since neighbourhoods that value libraries may also differ in other ways, but the pattern is consistent.</p>
+<p>None of this means that the traditional role of the library has disappeared. Many readers still depend on the collection, and a growing number depend on public computers and a reliable internet connection. Branches that stayed open longer hours in poorer districts saw the sharpest rise in visits, which suggests unmet demand. The new argument adds to the old one without replacing it. If a library is judged only by the number of books lent, a council may decide that it is declining and cut it. If it is judged by the part it plays in holding a neighbourhood together, the same figures lead to a different conclusion. How a service is measured, in short, shapes what the public decides to do about it.</p>` },
+  items: [
+    it('lsat-rcs-5011', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['argue that public libraries serve a social function beyond lending books, which affects how they should be judged', 'explain how libraries buy books', 'report that all libraries have been closed', 'compare libraries in two countries', 'argue that books are no longer needed'],
+      'The passage moves from the original educational purpose to the social role and ends by saying that how a service is measured shapes decisions. {A}.'),
+    it('lsat-rcs-5012', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['explain the original justification for public libraries and why it seemed to weaken', 'describe the sociologist’s observations', 'define social infrastructure', 'argue that councils should close libraries', 'compare libraries with parks'],
+      'It gives the educational justification and then the reasons for doubt, such as cheaper books and screens. {A}. The sociologist appears in paragraph 2 ({B}).'),
+    it('lsat-rcs-5013', 3, 'function of a sentence', 'The author describes older people, teenagers, immigrants and people without a home in the library primarily to',
+      ['illustrate that the library was a free space that mixed different kinds of people, often without borrowing books', 'prove that libraries are crowded', 'argue that teenagers should not use libraries', 'show that books are unpopular', 'support the claim that councils were right to close branches'],
+      'The passage adds that "many of these visitors did not borrow a single book" and that the library "mixed people of different ages, incomes and backgrounds". {A}.'),
+    it('lsat-rcs-5014', 3, 'function of a sentence', 'The author’s statement that such studies "cannot prove that the library caused the difference" serves primarily to',
+      ['acknowledge a limit of the evidence while maintaining that the pattern is consistent with the claim', 'reject all the studies', 'argue that libraries have no effect', 'introduce a new theory', 'show that neighbourhoods are all identical'],
+      'The author concedes that other differences may explain the pattern, but adds "the pattern is consistent". {A}. The author does not reject the studies ({B}).'),
+    it('lsat-rcs-5015', 4, 'function of a paragraph', 'The third paragraph functions primarily to',
+      ['introduce a concept that explains the observations and offer evidence for it, with a qualification', 'describe how books are lent', 'argue that roads are more important than libraries', 'reject the sociologist’s view', 'summarise the final conclusion of the passage'],
+      'It names social infrastructure, cites comparisons of neighbourhoods, and notes that causation is not proved. {A}. The final conclusion is in paragraph 4 ({E}).'),
+    it('lsat-rcs-5016', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An old justification and its apparent decline are described, an unexpected reaction is reported, a concept and evidence are offered, and a conclusion about measurement is drawn.', 'A theory is stated and then refuted point by point.', 'Two libraries are compared in detail.', 'A history of libraries is given in order of date.', 'A rule is stated and exceptions are listed.'],
+      'P1 old reasoning and closures; P2 the reaction and the observed branch; P3 the concept and the evidence; P4 the conclusion. {A}.'),
+    it('lsat-rcs-5017', 5, 'function of a sentence', 'The author’s final sentence, about how a service is measured, functions primarily to',
+      ['state a general lesson that connects the passage’s example to how public decisions are made', 'repeat the first sentence of the passage', 'introduce an unrelated example', 'argue that numbers are always misleading', 'claim that libraries are declining'],
+      'It follows the contrast between judging a library by books lent and by its social role, and generalises: "How a service is measured... shapes what the public decides to do". {A}. The author does not say numbers are always misleading ({D}).'),
+  ],
+};
+})();
+
+// ---- sf-survivorship-bias ----
+export const sf_survivorship_bias = (() => {
+// LSAT RC passage (social science, structure and function): survivorship bias. Original, written for fibub.
+const it = rc('p811');
+return {
+  group: 'p811',
+  passage: { title: 'Passage: the evidence that did not come back', passage: `<p>During the Second World War, a group of mathematicians was asked how to protect bombers better. The military had studied the aircraft that returned from missions and noted where they carried the most bullet holes. The obvious conclusion was to add armour to those places. One statistician argued the opposite: armour should go where the returning aircraft had no holes. His reasoning was that the sample consisted only of aircraft that had survived. Planes hit in the places that were undamaged on returning aircraft had not returned at all, which was why no one had seen them. The holes on the survivors showed where an aircraft could be hit and still fly.</p>
+<p>The episode is often cited as an illustration of survivorship bias, the error of drawing conclusions from the cases that passed some selection while ignoring those that did not. The error is common, and easy to commit because the missing cases, by their nature, are invisible. A business magazine profiles successful founders who left university and concludes that dropping out helps; it does not mention the far larger number who left and failed, whose stories no one wrote, because failure is rarely profiled in glossy features. An observer admires old buildings and decides that older construction was better, forgetting that the poorly built houses of the same period have long since fallen down. A fund manager advertises the average return of the funds that are still open, which looks impressive until one remembers that the worst-performing funds were quietly closed and removed from the record.</p>
+<p>Guarding against the bias is harder than defining it. The first step is to ask what process delivered the cases in front of us, and what might have removed the others. If the sample is the survivors of a test, one should ask how many entered. The second step is to seek out the lost cases: records of closed funds, of failed firms, of patients who left a study. The third is to design studies so that selection is accounted for, for instance by following everyone who started and not only those who finished. A drug trial that reported results only for patients who completed the course would flatter the drug if the sickest patients had dropped out.</p>
+<p>Survivorship bias is not always a mistake to be avoided. Sometimes the survivors are exactly what we want to study: a person who wishes to know how a tree withstands storms might look only at the trees that remain. The error lies in drawing a conclusion about the whole group from a sample that selection has altered. Where the question is what caused survival, the survivors are a place to look, but they cannot be the only one.</p>` },
+  items: [
+    it('lsat-rcs-6071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain survivorship bias, illustrate it, and indicate how to guard against it', 'argue that bombers should have less armour', 'criticise business magazines', 'compare two statisticians', 'describe the history of the Second World War'],
+      '<p>The passage opens with an example, names the error, gives more examples, offers safeguards and adds a qualification. {A}. The bomber story is only the opening illustration ({B}).</p>'),
+    it('lsat-rcs-6072', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['present an example that illustrates the idea named in the second paragraph', 'define the term survivorship bias', 'list the steps for avoiding the bias', 'argue that armour is useless', 'describe an error made by a fund manager'],
+      '<p>It tells the bomber story, and paragraph 2 begins "The episode is often cited as an illustration of survivorship bias". {A}.</p>'),
+    it('lsat-rcs-6073', 3, 'function of a sentence', 'The sentence “The holes on the survivors showed where an aircraft could be hit and still fly” primarily serves to',
+      ['explain why the pattern of holes was not a guide to where armour was needed', 'prove that armour should be removed', 'describe how aircraft are built', 'argue that missions were too dangerous', 'show that statisticians disagree with each other'],
+      '<p>It states what the holes on survivors actually show, supporting the statistician’s reversal. {A}.</p>'),
+    it('lsat-rcs-6074', 3, 'function of a paragraph', 'The examples of founders, old buildings and funds in the second paragraph serve primarily to',
+      ['show that the same error appears in several different fields', 'argue that founders should finish university', 'prove that old buildings are better', 'criticise all investment funds', 'show that missing cases are easy to see'],
+      '<p>Each example involves ignoring the cases that failed or disappeared. {A}. The author says the missing cases are "invisible" ({E}).</p>'),
+    it('lsat-rcs-6075', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An example is given, the error it illustrates is named and its further instances shown, ways to guard against it are set out, and a qualification is added.', 'A theory is stated and then abandoned.', 'Two rival explanations are compared and one is chosen.', 'A history of statistics is given in order of date.', 'A problem is posed and left unresolved.'],
+      '<p>P1 bomber example; P2 name and further instances; P3 three safeguards; P4 qualification. {A}.</p>'),
+    it('lsat-rcs-6076', 4, 'function of a paragraph', 'The final paragraph functions primarily to',
+      ['qualify the preceding discussion by noting a case in which studying survivors is legitimate', 'reject the idea of survivorship bias', 'repeat the bomber example', 'give a fourth safeguard', 'argue that selection never matters'],
+      '<p>It begins "Survivorship bias is not always a mistake" and limits the error to conclusions about the whole group. {A}. The author keeps the bias as an error where inference reaches beyond survivors ({B}).</p>'),
+    it('lsat-rcs-6077', 5, 'function of a sentence', 'The author mentions a person who wishes to know how a tree withstands storms primarily to',
+      ['give an example of a question for which looking only at survivors is reasonable', 'show that trees are better than aircraft', 'support the claim that old buildings were better built', 'illustrate the danger of ignoring failed funds', 'argue that storms are rare'],
+      '<p>It illustrates "Sometimes the survivors are exactly what we want to study", since the question concerns what survivors have. {A}. {D} is the paragraph 2 point.</p>'),
+  ],
+};
+})();
+
+// ---- sf-decipherment ----
+export const sf_decipherment = (() => {
+// LSAT RC passage (humanities, structure and function): how lost scripts are deciphered. Original, written for fibub.
+const it = rc('p812');
+return {
+  group: 'p812',
+  passage: { title: 'Passage: reading a lost script', passage: `<p>Ancient scripts that no one can read are among the most tantalising puzzles of scholarship. Some have been solved, like Egyptian hieroglyphs and the Linear B tablets of Bronze Age Greece, and others, such as the script of the Indus Valley, resist every attempt, though enthusiasts regularly announce that the last of them has been read. What separates the cases is less cleverness than evidence, and the history of decipherment shows what kinds of evidence are needed.</p>
+<p>The most powerful aid is a bilingual text, in which the same message appears in a known language and an unknown script. The famous stone that gave scholars the key to hieroglyphs carried a royal decree in three scripts, one of which was Greek. Even so, the key did not open the lock at once. For two decades scholars assumed that the signs were purely pictorial, each standing for an idea. The breakthrough came when a young French scholar noticed that the oval rings, or cartouches, around certain groups of signs held royal names, and that the signs in them stood for sounds. Using the Greek versions of the names, he worked out a set of sound values and found that the same values worked in other texts, which is exactly the kind of test that a genuine reading must pass.</p>
+<p>A second kind of help is knowledge of the language behind the script. The writing on the Bronze Age tablets from Crete and mainland Greece was cracked, not through a bilingual, but by an architect and amateur who noticed that the tablets contained a set of words that appeared to be place names, and who guessed that the signs stood for syllables. He built a grid of syllable signs and, on filling it in, found that the underlying language was an early form of Greek, which no one had suspected, since many scholars had expected the tablets to record a different, local language. The result held because a known language supplied a check: the guessed sounds produced real words.</p>
+<p>Where neither help is available, decipherment is much harder. Scripts with few surviving signs, such as the Indus seals, which are short and offer no bilingual, provide too little to test a guess against. Any proposed reading can be made to sound plausible, and there is nothing to refute it. Claims of decipherment therefore deserve suspicion unless they allow predictions: a true decipherment should make sense of new texts and not merely redescribe the old ones.</p>
+<p>The lesson is that decipherment is less a flash of insight than a slow process of testing hypotheses against evidence. Bold guesses matter, as the architect’s did, but a guess becomes a result only when it can be checked.</p>` },
+  items: [
+    it('lsat-rcs-6078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain what evidence makes decipherment of a lost script possible and how a guess becomes a result', 'argue that hieroglyphs were pictures', 'describe the life of one scholar', 'prove that the Indus script has been read', 'compare Egyptian and Greek art'],
+      '<p>The passage opens with the role of evidence, gives two cases, a case where evidence is missing, and a lesson. {A}. The pictorial view was an error that the cartouches corrected ({B}).</p>'),
+    it('lsat-rcs-6079', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['show the value of a bilingual text while noting that it did not solve the problem at once', 'argue that bilingual texts are useless', 'describe the Bronze Age tablets', 'explain why the Indus script resists reading', 'list the scripts of ancient Egypt'],
+      '<p>It names the bilingual as "the most powerful aid" and then says "Even so, the key did not open the lock at once". {A}.</p>'),
+    it('lsat-rcs-6080', 3, 'function of a sentence', 'The author mentions the oval rings, or cartouches, primarily to',
+      ['identify the clue that showed some signs stood for sounds and not only for ideas', 'show that scholars always used pictures', 'describe the decree in three scripts', 'argue that royal names are always short', 'prove that Greek was the language of the tablets'],
+      '<p>The cartouches held royal names whose signs "stood for sounds", the breakthrough. {A}.</p>'),
+    it('lsat-rcs-6081', 3, 'function of a sentence', 'The final sentence of the third paragraph, “the guessed sounds produced real words”, serves primarily to',
+      ['explain why the architect’s guess could be accepted as a result', 'argue that guessing is always reliable', 'describe the grid of signs', 'show that the language was unknown', 'compare the tablets with the stone'],
+      '<p>It follows "a known language supplied a check", the reason the guess was confirmed. {A}. It does not say guessing is always reliable ({B}).</p>'),
+    it('lsat-rcs-6082', 4, 'function of a paragraph', 'The fourth paragraph functions primarily to',
+      ['show what happens when neither a bilingual nor a known language is available, and offer a test for claims', 'repeat the story of the stone', 'argue that the Indus script has been read', 'describe how seals were made', 'conclude the passage'],
+      '<p>It describes the Indus case and then says claims should "allow predictions". {A}. The conclusion is paragraph 5 ({E}).</p>'),
+    it('lsat-rcs-6083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['The need for evidence is stated, two successful cases are used to show two kinds of help, a case without help is examined, and a general lesson is drawn.', 'A theory is stated and then abandoned.', 'Two scholars are compared in detail.', 'A chronological list of scripts is given.', 'A problem is posed and left unresolved.'],
+      '<p>P1 need for evidence; P2 and P3 two successes; P4 the unsolved case and a test; P5 the lesson. {A}.</p>'),
+    it('lsat-rcs-6084', 5, 'function of a sentence', 'The author’s final sentence, “a guess becomes a result only when it can be checked”, functions primarily to',
+      ['sum up the passage by balancing the role of bold guesses with the need for evidence', 'introduce an unrelated example', 'argue that bold guesses are harmful', 'restate the first paragraph', 'claim that no script can be read'],
+      '<p>It credits the architect’s bold guess and states the condition under which a guess counts. {A}. The author says bold guesses matter ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-origin-of-trust ----
+export const sf_origin_of_trust = (() => {
+// LSAT RC passage (law, structure and function): the origin of the trust. Original, written for fibub.
+const it = rc('p911');
+return {
+  group: 'p911',
+  passage: { title: 'Passage: ownership split in two', passage: `<p>Suppose that a knight, about to leave on a long journey, transfers his land to a trusted friend, asking him to manage it and to pay the income to the knight’s wife and children until he returns. The friend becomes the legal owner. The law of the time recognised only one owner of land, and if the friend refused to carry out the request, the family had no remedy in the ordinary courts. By the later Middle Ages, the arrangement was common, and the occasional betrayal was met by an unusual response. Petitioners went to the king’s chancellor, who was a churchman, and who decided cases not by rigid rules but by conscience. He held that a man who had promised to hold land for another’s benefit must do so, whatever the common law said.</p>
+<p>From this response grew one of the most flexible institutions in the legal tradition: the trust. A trust divides ownership into two parts. The trustee holds the legal title, and may sell, lease or manage the property, but must do so for the benefit of the beneficiary, who has the right to enjoy it. If the trustee misuses it, the beneficiary can ask a court to compel performance, to recover the property from the trustee or from a third party who took it knowing of the breach, or to require the trustee to repay any profit he made. This division is the whole of the idea, and it explains why the trust has been put to so many uses.</p>
+<p>Its uses are strikingly varied. A parent can leave money for a child who is too young to manage it, a charity can hold its funds separately from the personal affairs of its officers, and an investor can pool money with others under the management of a professional. A family can keep an estate together across generations without giving any one person the right to sell it. In each case, one person has the power over the property, and another has the benefit, and the law polices the gap between them.</p>
+<p>The same flexibility has prompted worry. A trust can be used to put property beyond the reach of creditors or tax collectors, by placing it in the hands of a trustee while the person who created it keeps the benefit. Courts and legislatures have responded with rules to prevent a person from hiding behind a trust, such as the power to set aside transfers made to defeat existing debts. These rules concede that the trust’s flexibility cuts both ways. A tool devised to ensure that a promise made in trust was kept can also serve as a shield for a promise broken, and the law has had to learn to tell the one from the other.</p>` },
+  items: [
+    it('lsat-rcs-7071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe how the trust arose, explain what it is, show its uses and note the abuses it invites', 'argue that trusts should be abolished', 'compare the trust with a lease', 'tell the life story of a chancellor', 'prove that knights were unreliable'],
+      '<p>The passage tells the origin, explains the division of ownership, lists uses and ends with concerns. {A}. It does not argue for abolition ({B}).</p>'),
+    it('lsat-rcs-7072', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['describe a situation in which the ordinary law gave no remedy and a response developed', 'list the uses of the modern trust', 'warn against hiding property from creditors', 'define the duties of a charity', 'argue that the chancellor was biased'],
+      '<p>It sets out the knight’s arrangement, the gap in the law and the chancellor’s response. {A}. The uses are in paragraph 3 ({B}) and the abuses in paragraph 4 ({C}).</p>'),
+    it('lsat-rcs-7073', 3, 'function of a sentence', 'The sentence “This division is the whole of the idea, and it explains why the trust has been put to so many uses” primarily serves to',
+      ['connect the account of how a trust works to the variety of uses described next', 'introduce an objection to trusts', 'summarise the knight’s journey', 'show that the chancellor made no decisions', 'claim that trustees never act badly'],
+      '<p>It follows the explanation of the two-part ownership and leads into the paragraph on uses. {A}.</p>'),
+    it('lsat-rcs-7074', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['illustrate the range of purposes that the division of ownership can serve', 'explain how the chancellor came to hear petitions', 'argue that trusts are dangerous', 'compare common law and conscience', 'describe how creditors are paid'],
+      '<p>It lists the parent, the charity, the investor and the family estate and states that in each case "one person has the power over the property, and another has the benefit". {A}.</p>'),
+    it('lsat-rcs-7075', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An origin is narrated, the resulting institution is explained, its uses are illustrated, and its capacity for abuse and the legal response are noted.', 'A theory is stated and then abandoned.', 'Two legal systems are compared and one is preferred.', 'A list of cases is given in order of date.', 'A problem is posed and left unresolved.'],
+      '<p>P1 origin; P2 what a trust is; P3 uses; P4 abuse and response. {A}.</p>'),
+    it('lsat-rcs-7076', 4, 'function of a paragraph', 'The final paragraph functions primarily to',
+      ['qualify the favourable account of the trust by noting how its flexibility can be misused and how the law has responded', 'reject the idea of the trust', 'repeat the story of the knight', 'list further uses of trusts', 'argue that creditors should not be paid'],
+      '<p>It begins "The same flexibility has prompted worry" and describes rules that prevent misuse. {A}. It does not reject trusts ({B}), since it says the law has learned to tell good uses from bad.</p>'),
+    it('lsat-rcs-7077', 5, 'function of a sentence', 'The author’s statement that a trust is “a tool devised to ensure that a promise made in trust was kept” that “can also serve as a shield for a promise broken” primarily serves to',
+      ['sum up how the trust’s flexibility works both for and against good faith', 'argue that trusts were invented to defraud creditors', 'describe the duties of a trustee', 'show that the chancellor was a churchman', 'claim that rules against misuse are unnecessary'],
+      '<p>It closes the paragraph by stating that the flexibility "cuts both ways". {A}. The author says trusts were devised to keep promises, not to defraud ({B}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-island-biogeography ----
+export const sf_island_biogeography = (() => {
+// LSAT RC passage (natural science, structure and function): island biogeography. Original, written for fibub.
+const it = rc('p912');
+return {
+  group: 'p912',
+  passage: { title: 'Passage: why bigger islands hold more species', passage: `<p>A naturalist who counts the species of birds, plants or insects on islands soon notices two patterns. Large islands hold more species than small ones, and islands near a mainland hold more than those far out to sea. These regularities held across archipelagos with quite different climates, and they cried out for an explanation that did not depend on the peculiarities of any one place. In the 1960s two ecologists proposed one, and it has shaped the study of species ever since.</p>
+<p>Their idea was that the number of species on an island is not fixed by history alone but reflects a balance between two processes. New species arrive by crossing the water, and species already present die out. The rate of arrival falls as the island fills, since each new arrival is more likely to be a species that is already there. The rate of extinction rises, since more species mean smaller populations for each, and small populations are fragile. Where the two rates meet, the number of species stays roughly constant, though the identities of the species change as some vanish and others arrive. Distance and size then enter naturally. A distant island receives fewer immigrants, so its arrival rate is lower, and a small island supports smaller populations, so its extinction rate is higher. Both effects lower the balance point.</p>
+<p>The theory made predictions that could be tested, and a daring experiment tested them. Researchers surveyed the insects on several tiny mangrove islands, then covered some of them with tents and fumigated them, removing every animal. Within a year or two, the islands had been recolonised, and the number of species on each had returned to near its earlier figure, even though some of the species were different. The result supports the idea of balance, though it left open how much the balance depends on the type of animal and how long the islands had been isolated.</p>
+<p>The theory has since been applied far from the sea. A mountain top surrounded by lowland, a pond in a field and a patch of forest surrounded by farmland are all islands in the relevant sense, and conservationists have used the theory to estimate how many species a fragment of habitat can keep and to argue that a few large reserves may hold more than many small ones, though this last claim remains disputed, since several small areas may protect a wider range of habitats. The theory is best treated as a baseline, which tells us what to expect if only size and distance matter, and so shows where something else must be at work.</p>` },
+  items: [
+    it('lsat-rcs-7078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['present a theory that explains species numbers on islands, describe a test of it, and note how it has been extended', 'prove that large islands are always better for conservation', 'argue that mangrove islands are the best study sites', 'describe the climate of archipelagos', 'criticise naturalists for counting species'],
+      '<p>P1 poses the patterns; P2 gives the theory; P3 the test; P4 the extensions and limits. {A}. The passage says the reserve claim is disputed ({B}).</p>'),
+    it('lsat-rcs-7079', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['explain how a balance between arrival and extinction accounts for the patterns of size and distance', 'describe the experiment on mangrove islands', 'argue that history alone fixes species numbers', 'list conservation policies', 'present objections to the theory'],
+      '<p>It sets out the two processes and shows how distance and size alter them. {A}. The experiment is in paragraph 3 ({B}).</p>'),
+    it('lsat-rcs-7080', 3, 'function of a sentence', 'The author mentions that “the identities of the species change as some vanish and others arrive” primarily to',
+      ['clarify that a constant number of species does not mean a fixed list of species', 'argue that no species ever dies out', 'show that islands are always empty', 'criticise the theory', 'describe how fumigation works'],
+      '<p>It qualifies "the number of species stays roughly constant". {A}.</p>'),
+    it('lsat-rcs-7081', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['report an experiment that tested the theory’s prediction that numbers would return to balance', 'introduce the two ecologists', 'argue that the theory is false', 'define the term island', 'describe how species cross water'],
+      '<p>It describes the tents, the fumigation and the return to near the earlier figure. {A}. The two ecologists are mentioned in paragraph 1 ({B}).</p>'),
+    it('lsat-rcs-7082', 4, 'function of a sentence', 'The final sentence of the passage, “The theory is best treated as a baseline, which tells us what to expect if only size and distance matter”, functions primarily to',
+      ['suggest that departures from the theory’s predictions are themselves informative', 'claim that the theory explains every case', 'reject the theory', 'summarise the experiment', 'argue that small reserves are better than large ones'],
+      '<p>It adds that a baseline "shows where something else must be at work", so a failure of the prediction is useful. {A}. The author does not say the theory explains every case ({B}).</p>'),
+    it('lsat-rcs-7083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['Observed patterns are presented, a theory is offered to explain them, an experiment tests it, and its wider use and limits are discussed.', 'A theory is stated and then abandoned.', 'Two rival theories are compared and one is chosen.', 'A chronological history of ecology is given.', 'A problem is posed and left unresolved.'],
+      '<p>P1 patterns; P2 theory; P3 experiment; P4 applications and limits. {A}.</p>'),
+    it('lsat-rcs-7084', 5, 'function of a sentence', 'The author mentions that several small areas may protect a wider range of habitats primarily to',
+      ['explain why the claim that a few large reserves are better remains disputed', 'prove that large reserves are always best', 'support the theory’s predictions about distance', 'describe the mangrove experiment', 'argue that mountains are not islands'],
+      '<p>It follows the claim about large reserves and gives a reason that "this last claim remains disputed". {A}. The author does not say large reserves are always best ({B}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-moot-cases ----
+export const sf_moot_cases = (() => {
+// LSAT RC passage (law, structure and function): mootness. Original, written for fibub.
+const it = rc('p1011');
+return {
+  group: 'p1011',
+  passage: { title: 'Passage: when a case ends before the court can decide it', passage: `<p>Imagine that a tenant sues her landlord over an order to leave her flat, and that while the appeal is pending the landlord withdraws the order and the tenant is allowed to stay. The dispute that brought the parties to court has gone. A court asked to rule on the appeal will usually decline, saying that the case is moot. The word comes from an old term for a debate that has no practical result, and the doctrine it names is simple: courts decide live controversies, and when the controversy has ended, there is nothing for them to decide.</p>
+<p>The doctrine has two main supports. The first is constitutional in many systems, resting on the idea that the judicial power is the power to settle real disputes between parties, and not to give opinions on questions that happen to interest the judges. A court that rules in the absence of a dispute is acting like an adviser, and an adviser, the argument runs, can be consulted by anyone and has no check from the parties’ interest in the outcome. The second is practical. Parties who have nothing at stake have little reason to argue the case well, and the court may be misled by one-sided presentation. Courts are also busy, and the time spent on a question that no longer matters to anyone is time taken from questions that do.</p>
+<p>But a rule that was applied without exception would produce odd results, and the courts have therefore recognised exceptions. The most famous concerns wrongs that are capable of repetition yet evading review. Some disputes are by nature too brief to be decided before they end: a pregnancy that will be over before an appeal is heard, an election campaign that will be won or lost before a court has ruled on its conduct. If such disputes were always moot, the courts could never decide them, and the questions they raise would be settled by default. Where there is a reasonable expectation that the same party will face the same wrong again, the court will therefore proceed.</p>
+<p>A second exception concerns a defendant who stops the challenged conduct only after being sued. Were such a stop enough to end the case, a defendant could abandon a practice on the day of the hearing and resume it the day after. Courts have therefore held that voluntary cessation does not moot a case unless it is absolutely clear that the conduct cannot recur. Critics say that these exceptions are applied unevenly and invite judges to hear what they wish to hear. The answer is that the exceptions are themselves derived from the purposes of the doctrine, which is to ensure that disputes are real, and not to allow the machinery of the courts to be avoided by timing.</p>` },
+  items: [
+    it('lsat-rcs-8071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain a doctrine that limits what courts will decide, give its reasons and describe its main exceptions', 'argue that courts should decide every case that is brought to them', 'tell the history of tenancy law', 'criticise landlords who withdraw orders', 'prove that elections cannot be reviewed'],
+      '<p>P1 states the doctrine; P2 its supports; P3 and P4 its exceptions and the reply to critics. {A}. The passage does not argue that courts should hear every case ({B}).</p>'),
+    it('lsat-rcs-8072', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['introduce the doctrine of mootness through an example and a definition', 'list the exceptions to the doctrine', 'criticise the doctrine', 'describe how elections are decided', 'compare the work of judges and advisers'],
+      '<p>It gives the tenant example and says the word "moot" names the idea that courts decide live controversies. {A}. The exceptions come later ({B}).</p>'),
+    it('lsat-rcs-8073', 3, 'function of a sentence', 'The author mentions that a court ruling in the absence of a dispute is “acting like an adviser” primarily to',
+      ['state the constitutional reason that some systems give for the doctrine', 'argue that courts should become advisers', 'describe the practical costs of litigation', 'show that parties are always present', 'support the exception for repetition'],
+      '<p>The sentence belongs to the first support, the constitutional one, and explains why deciding without a dispute exceeds the judicial role. {A}. Practical costs are the second support ({C}).</p>'),
+    it('lsat-rcs-8074', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['present an exception for wrongs that recur yet end too quickly to be reviewed, and give its reason', 'argue that the doctrine is unconstitutional', 'describe the voluntary cessation exception', 'show that pregnancies are rare', 'repeat the tenant example'],
+      '<p>It sets out the "capable of repetition yet evading review" exception and says that without it such questions "would be settled by default". {A}. The voluntary cessation exception is in paragraph 4 ({C}).</p>'),
+    it('lsat-rcs-8075', 4, 'function of a sentence', 'The author mentions a defendant who could “abandon a practice on the day of the hearing and resume it the day after” primarily to',
+      ['show why stopping the conduct after being sued does not by itself make a case moot', 'argue that defendants always resume their conduct', 'prove that cases are never moot', 'describe how hearings are scheduled', 'support the constitutional reasoning of paragraph 2'],
+      '<p>The sentence explains why courts hold that voluntary cessation does not moot a case "unless it is absolutely clear that the conduct cannot recur". {A}. The author does not say defendants always resume ({B}).</p>'),
+    it('lsat-rcs-8076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A doctrine is introduced by example, the reasons for it are given, two exceptions are described, and a criticism of the exceptions is answered.', 'A theory is proposed and then refuted by a series of cases.', 'Two doctrines are contrasted and one is preferred.', 'A series of judgments is set out in order of date.', 'A problem is posed and left unresolved.'],
+      '<p>P1 example and definition; P2 supports; P3 first exception; P4 second exception and reply to critics. {A}.</p>'),
+    it('lsat-rcs-8077', 5, 'function of a sentence', 'The final sentence of the passage, which says the exceptions “are themselves derived from the purposes of the doctrine”, functions primarily to',
+      ['answer the charge that the exceptions are arbitrary by tying them to the purposes that justify the rule', 'admit that the exceptions undermine the doctrine', 'argue that judges should hear whatever they wish', 'introduce a third exception', 'summarise the tenant example'],
+      '<p>It replies to critics who say the exceptions are applied unevenly by saying that they serve the same aim as the rule: ensuring that disputes are real. {A}. The author does not concede that the exceptions undermine the rule ({B}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-peppered-moths ----
+export const sf_peppered_moths = (() => {
+// LSAT RC passage (natural science, structure and function): the peppered moth story. Original, written for fibub.
+const it = rc('p1012');
+return {
+  group: 'p1012',
+  passage: { title: 'Passage: the moth that became a textbook', passage: `<p>Few examples of evolution by natural selection have been repeated as often as that of the peppered moth. In the early nineteenth century, nearly all of these moths in Britain were pale, with a peppering of dark flecks. As coal smoke darkened the trunks of trees in industrial regions, a black form, once a rarity, became common, and by the end of the century it made up nearly all the moths near some cities. The usual explanation is that birds were the agents: pale moths resting on soot-darkened bark were easier to see and were eaten more often, while black moths were better hidden. When air pollution was reduced in the twentieth century, the pale form recovered, as the explanation predicts.</p>
+<p>The story was long supported by experiments done in the 1950s. A researcher released marked moths of both forms in a polluted wood and a clean one, and recaptured them later, finding that more of the black form survived in the polluted wood and more of the pale in the clean. Observers also watched birds taking moths from tree trunks. The result seemed to fit the theory so neatly that it became a standard illustration in textbooks, often accompanied by photographs of moths on bark.</p>
+<p>Criticism came later and was not frivolous. The moths, it was pointed out, rarely rest on open trunks, but under branches and in the upper tree where they are harder to find. The photographs had been staged by placing the moths on bark. The released moths had been put out in numbers higher than any natural density, and during the day, when the moths would normally be hidden. Some writers went further and called the experiments a fraud, a charge that was repeated by opponents of evolution. The experiments were flawed, but those who found the flaws did not conclude, as some of their readers did, that the whole idea was baseless.</p>
+<p>A new study was then undertaken to settle the matter, and its design avoided the earlier defects. Over six years, a researcher released moths at natural densities in a rural wood, let them rest where they chose, and recorded the survival of each form. Black moths were at a disadvantage wherever the wood was cleaner. Meanwhile, surveys across Britain and in North America showed the black form declining just as the air was cleaned, in the same direction in places that had never shared records. No single study proves the story, and the exact role of birds remains debated, since other factors, such as the moths’ own preference for resting places, may help. But the evidence now rests on many sources and not on one famous experiment, and the episode shows how a good idea can survive the discovery that an early test of it was poor.</p>` },
+  items: [
+    it('lsat-rcs-8078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['trace how a well-known example of natural selection was explained, criticised and then retested', 'prove that evolution does not occur', 'describe how coal is mined', 'argue that textbooks should not use photographs', 'tell the life story of a researcher'],
+      '<p>P1 explanation; P2 early experiments; P3 criticism; P4 new evidence and a conclusion. {A}. The passage says the flaws did not make the idea baseless ({B}).</p>'),
+    it('lsat-rcs-8079', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['describe the experiments that were long taken to support the explanation', 'present the criticism of the experiments', 'report the new study', 'explain what causes air pollution', 'argue that birds do not eat moths'],
+      '<p>It describes the release and recapture experiments and the watching of birds. {A}. The criticism comes in paragraph 3 ({B}).</p>'),
+    it('lsat-rcs-8080', 3, 'function of a sentence', 'The author mentions that the photographs had been staged by placing moths on bark primarily to',
+      ['give an example of a flaw that critics of the early presentation correctly identified', 'prove that the moths never rest on bark', 'show that the black form is rare', 'support the charge of fraud', 'argue that photography should be banned'],
+      '<p>It is among the criticisms the author calls "not frivolous". {A}. The author says the experiments were flawed but does not endorse the charge of fraud ({D}).</p>'),
+    it('lsat-rcs-8081', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['describe criticisms of the early evidence and the author’s view of how far they go', 'give the new study’s results', 'describe the first appearance of the black form', 'explain how birds find moths', 'argue that evolution is a fraud'],
+      '<p>It lists the flaws and ends that "those who found the flaws did not conclude ... that the whole idea was baseless". {A}.</p>'),
+    it('lsat-rcs-8082', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An explanation is presented, the evidence for it is described, the evidence is criticised, and fresh evidence is given with a qualified conclusion.', 'A theory is stated and then abandoned.', 'Two theories are compared and one is chosen.', 'A list of experiments is given in order of date with no comment.', 'A problem is posed and left unresolved.'],
+      '<p>P1 explanation; P2 early evidence; P3 criticism; P4 new evidence and conclusion. {A}.</p>'),
+    it('lsat-rcs-8083', 4, 'function of a sentence', 'The author’s statement that “the exact role of birds remains debated” primarily serves to',
+      ['qualify the conclusion by acknowledging a question that the new evidence leaves open', 'deny that birds eat moths', 'reject the new study', 'argue that natural selection is false', 'introduce the first experiments'],
+      '<p>It comes just after "no single study proves the story" and mentions other factors, such as the moths’ resting preferences. {A}. The author does not deny that predation matters ({B}).</p>'),
+    it('lsat-rcs-8084', 5, 'function of a sentence', 'The final clause, that “the episode shows how a good idea can survive the discovery that an early test of it was poor”, functions primarily to',
+      ['draw a general lesson from the history that has been told', 'repeat the early experiment', 'accuse the first researcher of fraud', 'admit that the idea has been refuted', 'introduce a new theory'],
+      '<p>It closes the passage with a moral drawn from the sequence of explanation, flawed test, criticism and better evidence. {A}. The author does not say the idea was refuted ({D}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-tides-and-day-length ----
+export const sf_tides_and_day_length = (() => {
+// LSAT RC passage (natural science, structure and function): how the Moon slows the Earth's spin. Original, written for fibub.
+const it = rc('p1111');
+return {
+  group: 'p1111',
+  passage: { title: 'Passage: the lengthening day', passage: `<p>Anyone who has watched the sea retreat from a beach and return hours later has seen the effect of the Moon’s pull. Its gravity draws the ocean toward it, raising a bulge in the water on the side of the Earth that faces the Moon. Because the Earth turns faster than the Moon circles it, the bulge is not exactly beneath the Moon but is carried slightly ahead of it by the planet’s rotation, and the oceans, crossing continents and shallow seas, lose energy to friction. This has two consequences that physicists have worked out from the laws of motion. The Earth’s rotation slows, so that the day grows longer, and the Moon, which gains the energy that the Earth loses, drifts outward, away from the planet. The Moon is measured to recede at a few centimetres a year, about as fast as a fingernail grows.</p>
+<p>Such a slow change would seem impossible to test, but the past has left a record. Some corals deposit a thin band of skeleton each day, and their growth also varies with the seasons, so that a fossil coral can show how many daily bands lie in a year. Researchers who counted the bands in fossil corals from some four hundred million years ago reported that a year then contained noticeably more days than the three hundred and sixty-five of today, a figure of around four hundred. If the year was no longer then than now, it follows that each day was shorter, and by about the amount that the slowing of the Earth would require. Similar patterns have been found in other fossils and in layered rocks that record the rhythm of ancient tides.</p>
+<p>The counts should be treated with care. Bands are sometimes unclear, a coral may skip a day in poor conditions, and the first reports were based on a small number of specimens, so that later workers have disputed some of the numbers. The rate of slowing has not been constant either. It depends on the shape of the oceans, which changes as continents drift, and calculations suggest that the present rate is unusually high, because the Atlantic Ocean’s size now sets it close to resonance with the tides. If the present rate had held throughout the past, the Moon would have been so near the Earth some billion and a half years ago that the story would be impossible.</p>
+<p>The record thus fits the mechanism but does not by itself prove the details. What it shows is that two independent lines of evidence, a theory derived from gravity and a count of bands in fossils, point to the same conclusion: that the day has been lengthening, and that the Moon is a participant in the changes that the Earth undergoes, and not only a spectator.</p>` },
+  items: [
+    it('lsat-rcs-9071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain how tides are thought to slow the Earth’s rotation and describe the fossil evidence and its limits', 'argue that the Moon has no effect on the Earth', 'describe how corals are collected', 'prove that the day has never changed', 'tell the history of the study of the Moon'],
+      '<p>P1 the mechanism; P2 the fossil evidence; P3 cautions; P4 the conclusion. {A}. The passage says the Moon does affect the Earth ({B}).</p>'),
+    it('lsat-rcs-9072', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['present evidence from fossils that bears on the slowing of the Earth’s rotation', 'describe the tidal bulge', 'warn of problems with the fossil counts', 'explain how continents drift', 'argue that corals cannot count days'],
+      '<p>It reports the counts of daily bands in fossil corals. {A}. The warnings come in paragraph 3 ({C}).</p>'),
+    it('lsat-rcs-9073', 3, 'function of a sentence', 'The author compares the Moon’s recession to “about as fast as a fingernail grows” primarily to',
+      ['convey how small the yearly change is', 'argue that the Moon will soon leave', 'suggest that fingernails and the Moon are related', 'show that the effect is large', 'support the claim that tides are rare'],
+      '<p>The comparison gives the rate a familiar scale and leads to the question of how such a slow change could be tested. {A}.</p>'),
+    it('lsat-rcs-9074', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['qualify the fossil evidence by noting uncertainties in the counts and in the rate of slowing', 'introduce the mechanism of tidal friction', 'prove that the fossil counts are wrong', 'show that the Moon was once nearer', 'argue against the theory derived from gravity'],
+      '<p>It lists problems with unclear bands and few specimens and says that the rate has varied. {A}. It does not say the counts are wrong, only that they should be treated with care ({C}).</p>'),
+    it('lsat-rcs-9075', 4, 'function of a sentence', 'The author mentions that the present rate of slowing is unusually high primarily to',
+      ['explain why simply extending the present rate back in time would give an impossible past', 'prove that the Atlantic is the largest ocean', 'argue that the Earth is spinning faster', 'show that corals grow faster today', 'suggest that the Moon is approaching'],
+      '<p>The sentence is followed by "if the present rate had held throughout the past, the Moon would have been so near ... that the story would be impossible". {A}.</p>'),
+    it('lsat-rcs-9076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A mechanism is explained, evidence for it is presented, the evidence is qualified, and a measured conclusion is drawn.', 'A hypothesis is stated and then refuted.', 'Two theories are compared and one is chosen.', 'Fossil finds are listed in order of age with no comment.', 'A problem is raised and left unresolved.'],
+      '<p>P1 mechanism; P2 fossil evidence; P3 qualifications; P4 conclusion. {A}.</p>'),
+    it('lsat-rcs-9077', 5, 'function of a sentence', 'The final sentence, which says that the Moon is “a participant in the changes that the Earth undergoes, and not only a spectator”, functions primarily to',
+      ['draw a general point from the agreement of two lines of evidence about the Earth and the Moon', 'introduce a new line of evidence', 'withdraw the earlier claims of the passage', 'accuse earlier researchers of error', 'describe the tides on a beach'],
+      '<p>It follows the statement that theory and fossils point to the same conclusion and states what that conclusion means. {A}. The author does not withdraw any claim ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-peer-review ----
+export const sf_peer_review = (() => {
+// LSAT RC passage (social science, structure and function): the history of refereeing in scientific journals. Original, written for fibub.
+const it = rc('p1112');
+return {
+  group: 'p1112',
+  passage: { title: 'Passage: who decides what gets printed', passage: `<p>Scientists commonly speak of peer review as though it had always been the foundation of their work, a process in which experts judge a paper before it is published. The history is less tidy. The first scientific journals, founded in the seventeenth century, were run by editors who chose what to print largely on their own judgment, or on that of a small circle of friends, and who sometimes printed a paper simply because it was interesting or because its author was a person of standing. When editors asked for outside opinions, they did so as they saw fit. Nothing like a settled system of sending every paper to experts existed, and even in the early twentieth century some of the most celebrated papers in physics were published without it.</p>
+<p>The spread of routine outside review came later, and it had mixed causes. One was growth. As the number of papers rose after the Second World War, and as research became more specialised, no editor could judge papers in every field, and the practice of asking specialists became a necessity and not a refinement. A second was money. Governments that began to pay for research on a large scale wanted a method for deciding who should receive grants, and the opinion of other scientists was the method that was politically and practically available. A third was a wish for a defence against criticism. A journal that could say that experts had examined a paper could answer an angry author by pointing to the report.</p>
+<p>It would be wrong to conclude that the system is a sham because its history is untidy. Studies of reviewers’ reports show that they do catch errors, request clearer statements of method and, now and then, stop papers that are plainly unsound. Yet the same studies show limits. Reviewers often disagree with each other, more often than might be expected of a process that is supposed to measure quality. They rarely have time to repeat the analysis, and they are not well placed to detect fraud, since a falsified dataset looks like a true one. There is also evidence that reviewers favour work that agrees with their own and papers by authors from well-known institutions.</p>
+<p>The right conclusion is that peer review is a useful filter, and not a guarantee. Understanding its history helps to place it correctly. A practice that arose for reasons of volume and money, and was only later given a reputation for certifying truth, should be valued for what it does well, which is to improve and screen papers, and not for what no process could do, which is to settle whether a result is right. That question is answered, if at all, by other scientists trying to repeat the work in the years afterward.</p>` },
+  items: [
+    it('lsat-rcs-9078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe how peer review developed, assess what it does well and badly, and say what it should be taken to show', 'argue that scientific journals should be abolished', 'tell the life story of a famous editor', 'prove that peer review detects all fraud', 'compare science journals with newspapers'],
+      '<p>P1 earlier practice; P2 causes of the spread; P3 strengths and limits; P4 conclusion. {A}. The author calls it a useful filter and does not seek to abolish it ({B}).</p>'),
+    it('lsat-rcs-9079', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['give causes of the spread of routine outside review', 'describe how the first journals were run', 'list the failings of reviewers', 'argue that grants should be abolished', 'prove that physics papers were reviewed'],
+      '<p>It names growth, money and defence against criticism. {A}. The first journals are described in paragraph 1 ({B}) and reviewers’ failings in paragraph 3 ({C}).</p>'),
+    it('lsat-rcs-9080', 3, 'function of a sentence', 'The author mentions that “some of the most celebrated papers in physics were published without it” primarily to',
+      ['show that important work has appeared without a settled system of outside review', 'prove that physics papers are unsound', 'argue that review should be forbidden', 'suggest that editors disliked physics', 'support the claim that review catches fraud'],
+      '<p>It follows the statement that no settled system existed, and gives an example of the point. {A}.</p>'),
+    it('lsat-rcs-9081', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['weigh the evidence of what peer review achieves against the evidence of its limits', 'show that peer review is a sham', 'explain the history of grants', 'describe the first journals', 'argue that reviewers are dishonest'],
+      '<p>It begins with the caution that the system is not a sham, gives what reviewers do catch, and then gives limits. {A}. The paragraph says explicitly that it would be wrong to call the system a sham ({B}).</p>'),
+    it('lsat-rcs-9082', 4, 'function of a sentence', 'The author mentions that “a falsified dataset looks like a true one” primarily to',
+      ['explain why reviewers are poorly placed to detect fraud', 'prove that all datasets are false', 'argue that fraud is common', 'suggest that reviewers repeat every analysis', 'describe how grants are decided'],
+      '<p>The clause follows "they are not well placed to detect fraud, since ..." and gives the reason. {A}. The author does not claim fraud is common ({C}).</p>'),
+    it('lsat-rcs-9083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common assumption is questioned by history, the causes of change are given, the practice is assessed, and a measured conclusion is drawn.', 'A theory is advanced and then abandoned.', 'Two systems are compared and one is condemned.', 'A list of journals is given in order of age.', 'A problem is posed and left unresolved.'],
+      '<p>P1 the history that qualifies the assumption; P2 the causes; P3 the assessment; P4 the conclusion. {A}.</p>'),
+    it('lsat-rcs-9084', 5, 'function of a sentence', 'The final sentence, which says that the question of whether a result is right is answered, “if at all, by other scientists trying to repeat the work”, functions primarily to',
+      ['point to a process outside peer review that bears on the truth of results, so that review is not asked to do what it cannot', 'argue that peer review should be extended', 'admit that no results are ever right', 'introduce a new cause of the spread of review', 'accuse reviewers of favouring certain authors'],
+      '<p>It follows the claim that no process could settle whether a result is right and says where the answer comes from. {A}. The author does not say that results are never right ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-palimpsests ----
+export const sf_palimpsests = (() => {
+// LSAT RC passage (humanities, structure and function): scraped manuscripts and the recovery of the text beneath. Original, written for fibub.
+const it = rc('p1211');
+return {
+  group: 'p1211',
+  passage: { title: 'Passage: the page written twice', passage: `<p>Parchment was expensive. It was made from the skin of sheep, goats or calves, which had to be soaked, scraped and stretched, and a single large book could take the skins of a whole flock, so that a monastery with a large library held a considerable part of its wealth in its books. In the early Middle Ages, a monastery whose old books were no longer wanted would sometimes scrape or wash the writing from the pages and write something new on the same sheets. The result is called a palimpsest, from a Greek word meaning “scraped again”. The practice was not vandalism by the standards of its time: the texts erased were often ones that the community no longer needed, such as a worn-out copy of a legal code or a work in a language few could read, and the new text was a prayer book or a commentary that it did.</p>
+<p>The erasure was seldom perfect. Iron-gall ink bites into the surface of the parchment, and a faint trace of it stays after scraping, as a stain or a slight roughness. For centuries the underlying text was visible only as a ghost, and scholars who wished to read it applied chemicals, including infusions of oak galls, that darkened the traces and made them briefly legible before turning the page brown and, eventually, ruining it. The reagents were applied by scholars who could not know what they were doing to the leaf, and in some cases the underlying text was lost for good within a few years of being read. Some precious texts were damaged by the very efforts made to recover them.</p>
+<p>Imaging has changed the work. A scholar may now photograph a page under light of many wavelengths, from ultraviolet to infrared, and compare the results by computer. Iron-based ink and parchment respond differently to some wavelengths, so that an image taken in the right band shows the old writing as a dark line on a pale ground, while the later text fades. In several famous cases this method has recovered works that were thought lost, including a mathematical treatise and portions of a speech by an ancient orator, without touching the page.</p>
+<p>The method has limits. Where the old ink has been completely removed, or where the parchment was scraped deeply, there is nothing left to image, and the lost text stays lost. And a recovered text is not an unambiguous gift: the reader must still decide what letters a faint stroke represents, and different readers of the same image sometimes disagree. Even so, the palimpsest has turned a loss into an opportunity, since the very practice that destroyed a text also preserved the sheet on which its traces could be found.</p>` },
+  items: [
+    it('lsat-rcs-10071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain why manuscripts were scraped and rewritten, and describe how the earlier writing is now recovered and with what limits', 'condemn medieval monasteries for destroying books', 'argue that chemical treatments are the best way to read old texts', 'describe how parchment is made', 'prove that all lost works will be recovered'],
+      '<p>P1 explains the practice; P2 the early recovery efforts; P3 imaging; P4 limits. {A}. The author says the practice was "not vandalism" ({B}), and that some chemical methods ruined pages ({C}).</p>'),
+    it('lsat-rcs-10072', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['explain what a palimpsest is and why such pages were made', 'describe modern imaging methods', 'argue that parchment was cheap', 'explain how iron-gall ink is made', 'list the works recovered'],
+      '<p>It defines the term and gives the reasons for the practice, including the cost of parchment. {A}. Imaging is in paragraph 3 ({B}).</p>'),
+    it('lsat-rcs-10073', 3, 'function of a sentence', 'The author mentions infusions of oak galls primarily to',
+      ['give an example of an earlier recovery method that risked destroying the page', 'show that oak galls are rare', 'argue that iron ink should not be used', 'describe how the later text was written', 'support the claim that parchment was expensive'],
+      '<p>The chemicals "made [the traces] briefly legible before turning the page brown and, eventually, ruining it". {A}.</p>'),
+    it('lsat-rcs-10074', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['describe a recent method that recovers the earlier text without harming the page', 'argue that scholars should stop reading palimpsests', 'show that the later text is more valuable', 'explain why monasteries scraped pages', 'list the limits of recovery'],
+      '<p>It describes multiwavelength imaging and its successes "without touching the page". {A}. Limits are in paragraph 4 ({E}).</p>'),
+    it('lsat-rcs-10075', 4, 'function of a sentence', 'The author’s remark that the practice “was not vandalism by the standards of its time” serves primarily to',
+      ['answer a likely objection by noting that the monks erased texts they no longer needed, in favour of ones they did', 'prove that all erased texts were worthless', 'blame modern scholars for the damage', 'argue that parchment should be reused today', 'suggest that monks did not read their books'],
+      '<p>The sentence is followed by the explanation that the texts erased were often ones the community "no longer needed". {A}. The author does not say all erased texts were worthless ({B}); some are now prized.</p>'),
+    it('lsat-rcs-10076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is explained, early efforts to undo it are described, a better method is presented, and the limits of that method are noted.', 'A theory is stated and then refuted.', 'Several monasteries are described in order of size.', 'A problem is raised and left unresolved.', 'Two methods are compared and one is rejected without explanation.'],
+      '<p>P1 the practice; P2 early recovery attempts; P3 imaging; P4 limits. {A}.</p>'),
+    it('lsat-rcs-10077', 5, 'function of a sentence', 'The final sentence, which says that the practice “turned a loss into an opportunity”, functions primarily to',
+      ['draw an ironic conclusion from the fact that the scraping that destroyed a text also kept the page on which its traces survive', 'introduce a new method of imaging', 'withdraw the earlier point that recovery has limits', 'argue that more manuscripts should be scraped', 'blame earlier scholars for damaging pages'],
+      '<p>The sentence gives the reason: "the very practice that destroyed a text also preserved the sheet". {A}. It follows the discussion of limits without withdrawing it ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-rogue-waves ----
+export const sf_rogue_waves = (() => {
+// LSAT RC passage (natural science, structure and function): the discovery that freak waves are real. Original, written for fibub.
+const it = rc('p1212');
+return {
+  group: 'p1212',
+  passage: { title: 'Passage: the wave that was not supposed to exist', passage: `<p>For centuries, sailors told of waves that rose out of an ordinary sea to a height far above those around them, walls of water that could break a ship and carry away the men on deck. Scientists treated these stories as exaggerations, and their reasoning was a good one. Ocean waves were described by a statistical model in which many small waves of different sizes pass through one another, and in this model a wave more than twice as high as the typical large wave in the surrounding sea should be vanishingly rare, perhaps one in many thousands. A ship that sailed for a lifetime might never meet one, and the model’s authority was such that a captain who reported one was often thought to have been frightened by an ordinary storm.</p>
+<p>The model was overturned by a measurement. On a winter day, an instrument on a drilling platform in the North Sea recorded a single wave about twice the height of those around it, in a sea that was not otherwise extreme. The platform was damaged but stood. Since then, satellite radar surveys, and records from ships and platforms, have shown that such waves are less rare than the model predicted, though they remain uncommon.</p>
+<p>Several explanations have been offered. In one, waves of different lengths that travel at slightly different speeds sometimes briefly line up, and their heights add, in the way that two ripples can combine into a larger one; this is possible within the old model, only more often than the model implied. In another, steep waves interact with each other: energy is drawn from neighbours into one wave, which grows at their expense, and the effect is stronger when waves of a similar length are moving in nearly the same direction. A third explanation looks to the currents: when waves run against a strong current, as off a coast where a current meets an oncoming swell, they shorten and steepen, so that those that are already tall are made taller.</p>
+<p>It is unlikely that only one of these is correct. The accounts apply under different conditions, and a rogue wave in the open sea may have a different origin from one off a coast. What the finding does show is how a belief can persist in a profession’s lore while being dismissed by the profession’s science, and then be vindicated by a measurement. It also has a practical lesson. Ships and platforms are built to withstand the highest waves that the old model said to expect, and some waves are now known to exceed them, which is why design standards are being revised.</p>` },
+  items: [
+    it('lsat-rcs-10078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe how the existence of unusually large ocean waves came to be accepted and outline proposed explanations for them', 'argue that sailors’ stories are always reliable', 'explain how drilling platforms are built', 'prove that one explanation of rogue waves is correct', 'describe the history of satellite radar'],
+      '<p>P1 the scientists’ doubt; P2 the measurement; P3 explanations; P4 lessons. {A}. The author says it is unlikely that only one explanation is correct ({D}).</p>'),
+    it('lsat-rcs-10079', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['explain why scientists had doubted the sailors’ accounts', 'describe a measurement made at sea', 'offer explanations of rogue waves', 'argue that design standards should change', 'describe the effect of currents'],
+      '<p>It reports the sailors’ stories and the statistical model that made scientists treat them as exaggerations. {A}. The measurement comes in paragraph 2 ({B}).</p>'),
+    it('lsat-rcs-10080', 3, 'function of a sentence', 'The author’s statement that the platform “was damaged but stood” serves primarily to',
+      ['indicate that the wave recorded was large enough to be a danger, yet was survived', 'show that platforms are never harmed by waves', 'argue that the instrument was faulty', 'explain why the sea was otherwise calm', 'prove that currents caused the wave'],
+      '<p>The detail gives the measured wave a real-world consequence. {A}. The author says the sea was "not otherwise extreme", not that it was calm ({D}).</p>'),
+    it('lsat-rcs-10081', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['present several mechanisms that might produce unusually tall waves', 'show that the statistical model is correct', 'describe how ships avoid waves', 'argue that currents are unimportant', 'report the results of satellite surveys'],
+      '<p>It sets out three explanations. {A}. The first is said to be compatible with the old model, but the paragraph as a whole does not defend that model ({B}).</p>'),
+    it('lsat-rcs-10082', 4, 'function of a sentence', 'The author says that “it is unlikely that only one of these is correct” primarily to',
+      ['suggest that the explanations may apply under different conditions and need not compete', 'argue that none of the explanations is plausible', 'show that the old model was right', 'withdraw the claim that rogue waves exist', 'describe how currents shorten waves'],
+      '<p>The next sentence says "The accounts apply under different conditions". {A}.</p>'),
+    it('lsat-rcs-10083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A doubted belief is presented with the reasons for doubt, a measurement that overturned the doubt is described, explanations are offered, and a general lesson and a practical consequence are drawn.', 'A theory is stated and then defended against all objections.', 'Three explanations are ranked from worst to best.', 'A history of ship design is given in order of date.', 'A problem is posed and said to be unanswerable.'],
+      '<p>P1 belief and doubt; P2 measurement; P3 explanations; P4 lessons. {A}.</p>'),
+    it('lsat-rcs-10084', 5, 'function of a sentence', 'The final sentence, about design standards being revised, functions primarily to',
+      ['give a practical consequence of the finding that taller waves occur more often than the old model implied', 'argue that platforms should not be built at sea', 'withdraw the claim that rogue waves are uncommon', 'show that the old model was never used', 'introduce a new explanation of rogue waves'],
+      '<p>It follows "It also has a practical lesson", and states that structures built to the old model’s limits are being revised. {A}. The passage still says such waves "remain uncommon" ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-double-jeopardy ----
+export const sf_double_jeopardy = (() => {
+// LSAT RC passage (law, structure and function): the rule against being tried twice. Original, written for fibub.
+const it = rc('p1311');
+return {
+  group: 'p1311',
+  passage: { title: 'Passage: once is enough', passage: `<p>A person who has been acquitted of a crime cannot, in most legal systems, be tried for it again. The rule is often called protection against double jeopardy, and it is so familiar that its purpose is easily overlooked. It is not mainly about fairness to the guilty, since an acquitted person may in fact have committed the crime. It exists because of what the state would be able to do without it. A government with unlimited power to retry could try a person again and again, with new juries and improved evidence, until it obtained the verdict it wanted. The accused, whose resources are small beside the state’s, would live under a permanent threat of prosecution, and every acquittal would be provisional.</p>
+<p>The rule has a second justification, which concerns the value of a verdict. If a jury’s decision could be reversed whenever prosecutors were dissatisfied, the trial would be a mere rehearsal, and the public would have no reason to treat the outcome as final. Finality is useful to everyone: it allows a person to rebuild a life, a community to move on and witnesses to be released from the duty of reliving the event. A system that values the accuracy of verdicts might still accept some wrong acquittals as the price of this finality.</p>
+<p>Yet the rule has costs, and they have become more visible. Advances in forensic science, such as the analysis of DNA, now allow evidence that was unavailable at the first trial to be tested years later, sometimes showing that an acquitted person was guilty of a grave offence. Several countries have responded by allowing a retrial for the most serious crimes, but only where there is new and compelling evidence and a senior court agrees that a retrial is in the interests of justice. Defenders of the traditional rule reply that such exceptions are never limited in practice, and that a rule which can be set aside for murder this year will be extended to lesser offences next.</p>
+<p>The disagreement rests partly on a prediction about how far an exception would spread, which cannot be settled by argument alone, and partly on a choice between two goods. It is therefore unsurprising that systems differ, with some treating an acquittal as final without exception and others admitting a narrow route to retrial. What can be said is that whichever choice a system makes, it should make it knowingly: a rule against retrial protects people from the state, and any exception, however well meant, takes back a little of that protection.</p>` },
+  items: [
+    it('lsat-rcs-11071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain the reasons for the rule against retrial after an acquittal and examine the argument over exceptions to it', 'argue that every acquitted person is innocent', 'describe the history of the jury', 'prove that DNA evidence is unreliable', 'argue that murder should be treated like lesser crimes'],
+      '<p>The first two paragraphs give the reasons for the rule; the third and fourth consider exceptions. {A}. The author says an acquitted person may in fact have committed the crime ({B}).</p>'),
+    it('lsat-rcs-11072', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['give a second justification for the rule, based on the value of a final verdict', 'describe the effects of forensic science', 'argue against any exception to the rule', 'show that juries are always correct', 'explain why prosecutors are dissatisfied'],
+      '<p>It begins "The rule has a second justification". {A}. The effect of forensic science is discussed in the third paragraph ({B}).</p>'),
+    it('lsat-rcs-11073', 3, 'function of a sentence', 'The author’s statement that the rule “is not mainly about fairness to the guilty” serves primarily to',
+      ['direct attention to the rule’s purpose of limiting what the state can do', 'argue that guilty people should be freed', 'suggest that the rule is unfair', 'show that most acquitted people are guilty', 'introduce the topic of DNA analysis'],
+      '<p>The next sentence says "It exists because of what the state would be able to do without it". {A}. The author notes that an acquitted person "may" be guilty, not that most are ({D}).</p>'),
+    it('lsat-rcs-11074', 3, 'function of a sentence', 'The author mentions that witnesses would be released from “the duty of reliving the event” primarily to',
+      ['give an example of a benefit of finality that extends beyond the accused', 'argue that witnesses should not testify', 'show that trials are painful for juries', 'prove that acquittals are always correct', 'explain why DNA is reliable'],
+      '<p>The phrase is one of three beneficiaries of finality named in the sentence (the person, the community, the witnesses). {A}.</p>'),
+    it('lsat-rcs-11075', 4, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['present a development that has led some countries to allow exceptions and the objection of the rule’s defenders', 'show that the rule has never been challenged', 'explain the rule’s origin', 'argue that exceptions should be extended to all offences', 'describe the work of a senior court'],
+      '<p>It describes forensic advances, the exceptions that followed, and the defenders’ slippery-slope reply. {A}. The author does not argue for extension ({D}).</p>'),
+    it('lsat-rcs-11076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A rule is described and its reasons given, a development that challenges it is introduced along with the dispute it has produced, and a conclusion is drawn about how to approach the choice.', 'A rule is described and then shown to be a mistake.', 'Three rules are compared and ranked.', 'A history of trials is given in order of date.', 'A single case is described and its outcome explained.'],
+      '<p>P1 and P2 give reasons for the rule; P3 describes the challenge and dispute; P4 reflects on the choice. {A}. The author does not call the rule a mistake ({B}).</p>'),
+    it('lsat-rcs-11077', 5, 'function of a sentence', 'The final sentence, that any exception “takes back a little of that protection,” functions primarily to',
+      ['remind the reader that exceptions have a cost even when they are justified', 'argue that exceptions are never justified', 'withdraw the earlier claim that the rule has costs', 'introduce a new justification for the rule', 'show that the author opposes DNA testing'],
+      '<p>The author says a system should choose "knowingly", and the sentence reminds the reader that exceptions cost something, though the author does not condemn them. {A}. The author does not say they are never justified ({B}); the passage had said that systems differ and that the question depends on a choice between goods.</p>'),
+  ],
+};
+})();
+
+// ---- sf-living-fossils ----
+export const sf_living_fossils = (() => {
+// LSAT RC passage (natural science, structure and function): species said to be unchanged for ages. Original, written for fibub.
+const it = rc('p1312');
+return {
+  group: 'p1312',
+  passage: { title: 'Passage: the animal that time forgot', passage: `<p>In the 1930s a fisherman off the coast of South Africa hauled up a heavy blue fish that nobody could name. A museum curator recognised it as a coelacanth, a type of fish that was known from fossils some four hundred million years old and was thought to have died out with the dinosaurs. The press called it a living fossil, a creature that had survived unchanged since an ancient era, and the phrase has been applied since to horseshoe crabs, ginkgo trees and a handful of other organisms. It is vivid, and it has a certain truth. It is also misleading enough that many biologists would like to see it retired.</p>
+<p>The first difficulty is that the phrase suggests that evolution stopped. Evolution does not run on a schedule, and a lineage continues to change as long as its members vary and some leave more offspring than others. Studies of the genes of modern coelacanths show that they have been changing at rates that are not unusually low. What has stayed similar is the general shape of the body, which has been kept in place, apparently, because it works well in the stable, deep habitat the animals occupy. A shape that is retained is not the same thing as a lineage that has stood still.</p>
+<p>The second difficulty concerns what the fossils show. The living coelacanths belong to only two species, whereas the fossil record contains many more, which differed widely in size, form and habit. Some lived in shallow fresh water, and some were as long as a bus. The group, in other words, was once diverse, and the animals now alive are the remnant of a larger family, and not a sample from an unaltered past. To call them unchanged is to compare a surviving pair with a lost variety.</p>
+<p>Nor is the name harmless: it invites visitors to a museum to see a coelacanth as a window on the Devonian, which it is not, since it has had the same four hundred million years of change as everything else. None of this reduces the interest of such creatures. A lineage that has survived mass extinctions with a body plan little altered can tell biologists about what makes a design durable. But the better way to use the examples is as questions, not as answers. Why did these forms persist when their relatives vanished? How much of their stability belongs to the animals, and how much to the quiet places in which they live? Treated in this way, the coelacanth ceases to be a relic and becomes a puzzle, which is a more useful thing for a scientist to be given.</p>` },
+  items: [
+    it('lsat-rcs-11078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['criticise the idea of a “living fossil” and suggest a more useful way to study such creatures', 'prove that coelacanths are extinct', 'describe how fishermen find rare fish', 'argue that evolution has stopped', 'explain how fossils are dated'],
+      '<p>The passage gives two difficulties with the phrase and ends by recommending that the animals be treated as questions. {A}. Evolution does not stop ({D}).</p>'),
+    it('lsat-rcs-11079', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['introduce the discovery of the coelacanth and the phrase it inspired, along with the author’s reservation about it', 'describe the genes of modern coelacanths', 'compare coelacanths with ginkgo trees in detail', 'argue that the fisherman was mistaken', 'explain how fossils form'],
+      '<p>It tells of the discovery, the phrase "living fossil", and says the phrase is misleading. {A}. The genes are discussed in paragraph 2 ({B}).</p>'),
+    it('lsat-rcs-11080', 3, 'function of a sentence', 'The author mentions that studies of modern coelacanths’ genes show rates of change that are not unusually low primarily to',
+      ['support the claim that the phrase wrongly suggests that evolution stopped', 'show that coelacanths are changing faster than other fish', 'prove that fossils are unreliable', 'argue that the body shape of the coelacanth has changed greatly', 'explain why coelacanths live in deep water'],
+      '<p>It follows the statement that "a lineage continues to change", and supports it. {A}. The body shape has stayed similar ({D}), and the passage does not compare rates with other fish ({B}).</p>'),
+    it('lsat-rcs-11081', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['present a second difficulty with the phrase, based on what the fossil record shows', 'argue that the coelacanth is not a fish', 'describe the habitat of living coelacanths', 'recommend a new name for the animals', 'show that all fossils are from deep water'],
+      '<p>The paragraph begins "The second difficulty concerns what the fossils show". {A}.</p>'),
+    it('lsat-rcs-11082', 4, 'function of a sentence', 'The author mentions that some fossil coelacanths “were as long as a bus” primarily to',
+      ['illustrate how much more varied the group once was than its two living species are', 'suggest that the fossils were mistaken for buses', 'argue that coelacanths have grown smaller by choice', 'show that living coelacanths are unrelated to fossil ones', 'support the claim that body shape is retained'],
+      '<p>The detail is one of the differences in "size, form and habit" that show the group was once diverse. {A}. The author says that living animals are the remnant of a larger family, not unrelated to it ({D}).</p>'),
+    it('lsat-rcs-11083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A discovery and the phrase it produced are introduced, two objections to the phrase are given, and a more productive use of such creatures is proposed.', 'A theory is stated, tested and confirmed.', 'Several living fossils are described in turn without comment.', 'A debate between two scientists is reported and settled.', 'A single fossil is described and dated.'],
+      '<p>P1 introduces the discovery and the phrase; P2 and P3 give two difficulties; P4 proposes a better approach. {A}.</p>'),
+    it('lsat-rcs-11084', 5, 'function of a sentence', 'The final sentence, that being “a puzzle” is “a more useful thing for a scientist to be given,” functions primarily to',
+      ['conclude that treating such animals as sources of questions is more productive than treating them as relics', 'argue that the coelacanth is a worthless subject for study', 'suggest that scientists dislike puzzles', 'show that the animals have no mysteries left', 'withdraw the earlier criticism of the phrase'],
+      '<p>The paragraph recommends using examples "as questions, not as answers", and the last sentence sums this up. {A}. The author says that none of this reduces the interest of such creatures ({B}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-public-comment ----
+export const sf_public_comment = (() => {
+// LSAT RC passage (law, structure and function): public comment before agencies make rules. Original, written for fibub.
+const it = rc('p1411');
+return {
+  group: 'p1411',
+  passage: { title: 'Passage: asking before the rule is made', passage: `<p>Most of the rules that govern daily life are not made by legislatures. A legislature passes a statute that states a goal, such as safe drinking water or fair labelling of food, and leaves an agency staffed by specialists to work out the details: how many parts per million of a metal a water supply may contain, or what a package must say about its contents. In many countries the law requires an agency, before it issues a binding rule of this kind, to publish a draft, invite the public to comment and consider what it receives. The procedure is usually called notice and comment, and it is one of the least noticed institutions of modern government.</p>
+<p>Its purpose is two-fold. The first is information. Agency staff are experts, but they cannot know everything, and a draft rule on the handling of grain may contain a mistake that any miller would see at once. The comment period allows those who know the subject from experience to find such errors before they become law. The second purpose is fairness. People who will be bound by a rule are entitled to learn of it in advance and to say how it will affect them, and a requirement that the agency respond to their arguments makes it harder for the agency to act arbitrarily.</p>
+<p>Critics have pointed to a gap between this picture and practice. Organisations with money and staff, such as industry associations, submit long and technical comments, often drafted by lawyers, while individual citizens, if they comment at all, send a few lines. An agency that is obliged to answer the arguments it receives will, naturally, answer the ones that are set out most carefully. The suspicion follows that the procedure serves those who are already well represented. Another complaint is delay: a rule may take years to complete, with the result that a problem has changed or worsened by the time the response arrives.</p>
+<p>These criticisms are fair, but they do not support abandoning the procedure. Some of the remedies are already visible. Agencies increasingly publish drafts in plain language, offer summaries of long documents and set up online forms that make commenting easy for an ordinary person. Some courts have also begun to say that a rule is invalid if the agency ignored a serious objection, which gives all commenters, whatever their resources, a better reason to be heard. The alternative to notice and comment is not a purer democracy but a rule made in private, and an imperfect public process is better than none. Its defects are best seen as work to be done on a useful institution and not as proof that the institution has failed.</p>` },
+  items: [
+    it('lsat-rcs-12071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe the notice-and-comment procedure, consider criticisms of it and argue that it should be improved and not abandoned', 'argue that legislatures should make all rules themselves', 'explain how drinking water is purified', 'prove that agencies are dishonest', 'describe the history of statutes in one country'],
+      '<p>The passage explains the procedure, reports criticisms and defends it with remedies. {A}. The author says that the alternative is private rulemaking, not rulemaking by legislatures ({B}).</p>'),
+    it('lsat-rcs-12072', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['explain why agencies make many rules and introduce the procedure of notice and comment', 'argue that notice and comment is useless', 'describe criticisms of agencies', 'present the author’s final recommendation', 'give a history of the labelling of food'],
+      '<p>It says that legislatures leave details to agencies and then introduces the procedure. {A}. The criticisms come in paragraph 3 ({C}), and the recommendation in paragraph 4 ({D}).</p>'),
+    it('lsat-rcs-12073', 3, 'function of a sentence', 'The author mentions that a miller would see at once a mistake in a draft rule on the handling of grain primarily to',
+      ['illustrate how the comment period lets people with experience correct the experts’ errors', 'argue that millers should write rules', 'show that grain is dangerous', 'suggest that agency staff are careless', 'support the claim that delay is the main problem'],
+      '<p>The example illustrates the "first purpose", information: those who know the subject from experience can find errors. {A}.</p>'),
+    it('lsat-rcs-12074', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['present criticisms of the procedure that the author goes on to treat as fair but not decisive', 'describe the purposes of the procedure', 'argue that the procedure should be abolished', 'give examples of statutes', 'report the results of a court ruling'],
+      '<p>The paragraph describes the gap between the picture and the practice, and the next paragraph opens "These criticisms are fair, but they do not support abandoning the procedure". {A}. The purposes are in paragraph 2 ({B}).</p>'),
+    it('lsat-rcs-12075', 4, 'function of a sentence', 'The author mentions that agencies must answer “the ones that are set out most carefully” primarily to',
+      ['explain how the procedure may end up favouring well-resourced participants', 'show that agencies ignore all comments', 'argue that long comments are always right', 'support the view that individuals never comment', 'describe how online forms work'],
+      '<p>The remark leads to "The suspicion follows that the procedure serves those who are already well represented". {A}. The author says that individuals, "if they comment at all", send a few lines, which is not the same as never commenting ({D}).</p>'),
+    it('lsat-rcs-12076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A procedure is introduced, its purposes are explained, criticisms are presented, and reforms and a defence are offered.', 'A statute is described and then repealed.', 'Two procedures are compared and the second is preferred.', 'A series of court cases is discussed in order of date.', 'A procedure is described and then shown to be a failure.'],
+      '<p>P1 introduces; P2 gives purposes; P3 gives criticisms; P4 gives reforms and defends the procedure. {A}. The author does not call it a failure ({E}).</p>'),
+    it('lsat-rcs-12077', 5, 'function of a sentence', 'The author’s statement that “The alternative to notice and comment is not a purer democracy but a rule made in private” functions primarily to',
+      ['support the conclusion that an imperfect public process is better than none', 'argue that the public should not be consulted', 'suggest that democracy is impure', 'introduce a new criticism of agencies', 'withdraw the earlier defence of the procedure'],
+      '<p>The sentence is the reason offered for not abandoning the procedure, and it is followed by "an imperfect public process is better than none". {A}. It does not suggest that the public should not be consulted ({B}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-panel-studies ----
+export const sf_panel_studies = (() => {
+// LSAT RC passage (social science, structure and function): following the same people over many years. Original, written for fibub.
+const it = rc('p1412');
+return {
+  group: 'p1412',
+  passage: { title: 'Passage: studying the same people for a lifetime', passage: `<p>Most surveys are snapshots. A pollster draws a sample of people, asks them questions on a single occasion and reports what they said. Such a survey can tell us that, in a given year, one adult in five lives alone, or that the young are more likely than the old to rent a home. What it cannot tell us is how any one person came to be where he is. To answer questions of that kind, social scientists have turned to a different design, in which the same individuals are interviewed again and again over many years. Several such panel studies, begun in the middle of the twentieth century, are still running, and some of their original participants are now in their eighties.</p>
+<p>The advantage of the design is easily stated. A snapshot that finds that people with more education earn more cannot say whether education produced the earnings, or whether the kind of person who stays in school is also the kind who works hard in a job. A panel can follow children from school into work, observe what they were like before they left and compare those who stayed on with those who did not. It can also separate change from difference: the finding that older people are more cautious may reflect the fact that they grew up in a harsher time, and only a study that follows people as they age can show whether individuals grow more cautious or whether older cohorts were simply different from the start.</p>
+<p>The design has its own difficulties. The first is cost: a study that continues for decades needs funding that outlasts the careers of its founders, and many have ended when the money did. The second is attrition. People move, lose interest, fall ill or die, and those who remain are rarely typical of those who started. A panel that began with a fair sample of the population may, after forty years, consist chiefly of the educated, the settled and the healthy, and conclusions drawn from it must allow for this. Researchers try to track down those who have left and to adjust their figures, but the correction is only partial.</p>
+<p>Neither difficulty makes the design less valuable, and the findings from panels have been among the most influential in the social sciences. They have shown, for example, how the circumstances of early childhood echo through later life, and how often people recover from setbacks that statistics drawn from a single year would have made look permanent. But they should be read with the awareness that every study is a compromise, and that a long study gets its depth at the price of the very qualities, speed and breadth, in which the snapshot excels.</p>` },
+  items: [
+    it('lsat-rcs-12078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe a research design that follows the same people over time, explaining its advantages and its difficulties', 'argue that surveys should be abolished', 'report the results of one particular panel study', 'prove that education causes higher earnings', 'explain how pollsters draw samples'],
+      '<p>The passage contrasts snapshots with panels and sets out the strengths and the problems of panels. {A}. It uses education and earnings only as an example ({D}).</p>'),
+    it('lsat-rcs-12079', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['contrast the usual kind of survey with a design that follows the same individuals over time', 'describe the difficulties of panel studies', 'argue that older people are cautious', 'give the results of a poll about rent', 'defend the use of snapshots'],
+      '<p>It describes snapshot surveys, says what they cannot tell and introduces panels. {A}. The difficulties come in paragraph 3 ({B}).</p>'),
+    it('lsat-rcs-12080', 3, 'function of a sentence', 'The author mentions the finding that people with more education earn more primarily to',
+      ['illustrate a question that a snapshot cannot settle and a panel can help to answer', 'prove that education produces higher earnings', 'argue that hard work is useless', 'show that students are lazy', 'describe the funding of panel studies'],
+      '<p>The author says a snapshot "cannot say whether education produced the earnings" or whether the same people would have worked hard anyway. {A}. The author does not say that education causes earnings ({B}).</p>'),
+    it('lsat-rcs-12081', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['describe two difficulties of panel studies', 'argue that panel studies have no value', 'compare panel studies with snapshots', 'report a study of attrition', 'give examples of influential findings'],
+      '<p>It names cost and attrition as the difficulties. {A}. The author says in paragraph 4 that neither makes the design less valuable ({B}), and influential findings are in paragraph 4 ({E}).</p>'),
+    it('lsat-rcs-12082', 4, 'function of a sentence', 'The author mentions that older people may seem more cautious because they “grew up in a harsher time” primarily to',
+      ['illustrate the difference between change within individuals and differences between groups born at different times', 'argue that older people are always cautious', 'show that the harsh times have ended', 'suggest that caution is a bad trait', 'support the claim that attrition is a problem'],
+      '<p>The sentence is offered as an instance of separating "change from difference". {A}. It is an alternative explanation, not a claim that older people are always cautious ({B}).</p>'),
+    it('lsat-rcs-12083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A familiar method is contrasted with another, the advantages of the second are given, its difficulties are described, and a balanced assessment is offered.', 'A theory is stated and then tested in a single experiment.', 'A history of surveys is given in order of date.', 'Two methods are compared and the first is shown to be superior.', 'A problem is described and a single solution is proposed.'],
+      '<p>P1 contrasts snapshots and panels; P2 the advantages; P3 the difficulties; P4 the assessment. {A}.</p>'),
+    it('lsat-rcs-12084', 5, 'function of a sentence', 'The final sentence, that a long study gets its depth “at the price of the very qualities, speed and breadth, in which the snapshot excels,” functions primarily to',
+      ['conclude that each method has strengths the other lacks, so that every study involves a compromise', 'argue that snapshots are always superior', 'withdraw the earlier praise of panel studies', 'suggest that panel studies should be shortened', 'introduce a new difficulty of attrition'],
+      '<p>It sums up the passage’s balance: the panel’s depth and the snapshot’s speed and breadth are traded against each other. {A}. The author says that the difficulties do not make the design less valuable ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-bank-runs ----
+export const sf_bank_runs = (() => {
+// LSAT RC passage (social science, structure and function): why panics at banks happen and how deposit insurance stops them. Original, written for fibub.
+const it = rc('p1511');
+return {
+  group: 'p1511',
+  passage: { title: 'Passage: the queue outside the bank', passage: `<p>A bank takes in money that depositors may withdraw at any time and lends most of it out for years. This is its business, and it is also its weakness. At any moment the bank holds only a fraction of its deposits in cash, so that it could not pay all depositors at once even if every loan were sound. In ordinary times this does not matter, because only a few people withdraw on any given day and new deposits arrive to replace the money they take. The arrangement works only so long as depositors believe that it will.</p>
+<p>That dependence on belief explains a puzzling feature of bank panics, which is that they can strike institutions that were healthy a week before. Suppose that a rumour spreads that a bank is in difficulty. A depositor who doubts the rumour may nevertheless reason that others will believe it, and that if enough of them withdraw, the bank will fail whatever the truth was. The sensible course is then to withdraw early, before the cash runs out. Each person who acts on that thought makes the rumour more credible to the next, and a queue forms. The queue is not a symptom of an unsound bank so much as a cause of one. A bank that would have survived on its assets is brought down by the fear that it would not.</p>
+<p>Economists in the nineteenth century described the remedy as a lender of last resort: a central bank that would lend freely to a solvent bank against good collateral, so that depositors could be paid on demand. Later governments added a second remedy, the insurance of deposits up to a stated sum. Once depositors know that their money is guaranteed, a person who hears a rumour has no reason to hurry, and so the rumour does not produce a queue. The effect has been striking: in countries that adopted insurance, the old pattern of repeated panics largely disappeared.</p>
+<p>Insurance has a cost, however, and it is an old one in the study of insurance generally. A depositor who is certain of being repaid no longer has a reason to ask whether the bank is run prudently, and a bank that is not watched by its depositors may take more risk than it otherwise would. For that reason deposit insurance is nearly always accompanied by supervision: examiners who inspect the books, and rules that set limits on what the bank may lend. The remedy for one weakness thus depends on the vigilance of the regulators. If their attention lapses, the protection that ended the panics can become the encouragement of the recklessness that causes them.</p>` },
+  items: [
+    it('lsat-rcs-13071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain why bank panics occur, how deposit insurance prevents them and what new problem insurance creates', 'argue that banks should hold no loans', 'describe the history of one central bank', 'prove that all bank rumours are true', 'compare two kinds of insurance'],
+      '<p>Paragraphs 1 and 2 explain panics; 3 gives remedies; 4 identifies the cost of insurance. {A}.</p>'),
+    it('lsat-rcs-13072', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['explain why a bank cannot pay all depositors at once and why its stability depends on belief', 'describe the remedies for panics', 'argue that banks are always unsound', 'give an example of a rumour', 'introduce deposit insurance'],
+      '<p>The first paragraph sets out the bank\'s structure and the dependence on belief that the rest of the passage builds on. {A}. Insurance comes in paragraph 3.</p>'),
+    it('lsat-rcs-13073', 3, 'function of a sentence', 'The author states that a queue “is not a symptom of an unsound bank so much as a cause of one” primarily to',
+      ['argue that the fear of failure can bring about the failure of a bank that was sound', 'show that queues are always orderly', 'suggest that unsound banks never fail', 'support the claim that insurance is unnecessary', 'describe the lender of last resort'],
+      '<p>The sentence makes the point that panic itself can cause failure. {A}.</p>'),
+    it('lsat-rcs-13074', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['present two remedies for the weakness described and the evidence of their success', 'argue that central banks are unnecessary', 'describe the causes of the panic', 'introduce the problem of recklessness', 'report the history of one rumour'],
+      '<p>The paragraph introduces the lender of last resort and deposit insurance, and notes that panics largely disappeared. {A}. The recklessness problem comes in the next paragraph.</p>'),
+    it('lsat-rcs-13075', 4, 'function of a sentence', 'The author’s reference to “an old one in the study of insurance generally” serves primarily to',
+      ['suggest that the cost of deposit insurance is an instance of a well-known problem and not a special flaw', 'argue that insurance is old-fashioned', 'show that depositors are careless', 'introduce the lender of last resort', 'defend the nineteenth-century economists'],
+      '<p>The phrase links the problem of risk-taking to insurance in general, presenting it as a familiar difficulty. {A}.</p>'),
+    it('lsat-rcs-13076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A weakness is described, its consequence is explained, remedies are presented, and a limitation of the main remedy is discussed.', 'A theory is stated and then tested in a single experiment.', 'Two banks are compared and the second is preferred.', 'A history of banking is given in order of date.', 'A solution is proposed and then shown to be a complete success.'],
+      '<p>Paragraph 1: weakness; 2: panic; 3: remedies; 4: limitation. {A}.</p>'),
+    it('lsat-rcs-13077', 5, 'function of a sentence', 'The final sentence, that insurance “can become the encouragement of the recklessness that causes” panics, functions primarily to',
+      ['warn that the remedy may bring back the very problem it solved if supervision lapses', 'withdraw the author’s support for deposit insurance altogether', 'argue that panics are caused by supervisors', 'introduce a new remedy', 'suggest that depositors should withdraw early'],
+      '<p>The sentence closes the argument that the remedy depends on vigilance. It warns without withdrawing support ({B}). {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-cave-climate-records ----
+export const sf_cave_climate_records = (() => {
+// LSAT RC passage (natural science, structure and function): mineral deposits in caves as records of past climate. Original, written for fibub.
+const it = rc('p1512');
+return {
+  group: 'p1512',
+  passage: { title: 'Passage: the archive in the stalagmite', passage: `<p>Anyone who has visited a limestone cave has seen the formations that grow from the floor and the ceiling, the pointed columns that hang down and the stout ones that rise to meet them. They are made of calcium carbonate, which water dissolves as it filters through the rock above and leaves behind when it drips into the open air of the cave. A stalagmite grows only a fraction of a millimetre a year, and it grows continuously for thousands of years if the drip continues. Scientists have come to regard such deposits as one of the best archives of the past climate of the continents.</p>
+<p>The reasons are practical. Tree rings and ice cores are valuable, but trees live for only centuries and ice exists only in cold places, whereas caves are found on every continent, and a stalagmite may record several hundred thousand years. The calcium carbonate, moreover, can be dated with unusual precision. It contains traces of uranium, which decays at a known rate into other elements, and measuring the proportions in a thin slice gives the age of that layer, with an error that can be small enough to date events within a few decades. Few other climate records have an independent clock built in.</p>
+<p>What the stalagmite records is chemical. The water that forms it carries a signature of the rain that fell above the cave, in the proportions of heavier and lighter forms of oxygen, and that proportion varies with the amount of rainfall and the temperature at which the rain formed. A stalagmite from a cave in a region with a seasonal monsoon, for instance, can show how the monsoon weakened and strengthened over many thousands of years, and by comparing records from several caves researchers have shown that droughts that brought down early societies occurred at the times when the stalagmites indicate that rains failed.</p>
+<p>The method has its limits, and workers in the field are careful to say so. The signal in a stalagmite may reflect not only rainfall but also the path of the water through the rock, which can change if the cave is disturbed; and growth sometimes stops altogether when the drip dries up, leaving a gap in the record. For these reasons a single stalagmite is never accepted as proof. It is the agreement among many, taken from different caves and different continents, that has given the technique its authority. The technique is also, by its nature, a record of the past that is being read with care by those who wish to understand how the climate may change in the future.</p>` },
+  items: [
+    it('lsat-rcs-13078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe how cave deposits are used as records of past climate, their advantages and their limits', 'argue that caves should be closed to visitors', 'explain how tree rings form', 'prove that monsoons have weakened', 'compare limestone with granite'],
+      '<p>The passage describes the formations, what they record, the advantages and the limits. {A}.</p>'),
+    it('lsat-rcs-13079', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['explain why stalagmites are especially valuable as climate records', 'describe the limits of the method', 'explain how the formations grow', 'argue that ice cores are useless', 'report the history of cave visits'],
+      '<p>The second paragraph gives the reasons ("The reasons are practical") for their value: age range, worldwide occurrence and precise dating. {A}.</p>'),
+    it('lsat-rcs-13080', 3, 'function of a sentence', 'The author mentions trees living for only centuries and ice existing only in cold places primarily to',
+      ['show how cave deposits cover times and places that other records cannot', 'argue that trees are unimportant', 'suggest that ice cores are inaccurate', 'describe how uranium decays', 'support the claim that droughts brought down societies'],
+      '<p>The contrast shows the advantage of stalagmites in time span and geography. {A}.</p>'),
+    it('lsat-rcs-13081', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['explain what a stalagmite records and give an example of what it can reveal', 'describe the limits of the method', 'explain how uranium is dated', 'introduce the formation of columns', 'argue that monsoons are seasonal'],
+      '<p>It says the record is chemical and gives the monsoon example. {A}.</p>'),
+    it('lsat-rcs-13082', 4, 'function of a sentence', 'The statement that “a single stalagmite is never accepted as proof” serves primarily to',
+      ['explain why researchers rely on agreement among many records', 'suggest that the method is worthless', 'argue that caves are rare', 'describe how drips dry up', 'introduce the role of uranium'],
+      '<p>It leads straight into "It is the agreement among many ... that has given the technique its authority". {A}.</p>'),
+    it('lsat-rcs-13083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A natural formation is described, the reasons for its value as a record are given, what it records is explained, and limits of the method are discussed.', 'A theory is proposed and then abandoned.', 'Several caves are described in order of age.', 'Two methods are compared and the second is preferred.', 'A problem is posed and solved in a single experiment.'],
+      '<p>Paragraphs 1 to 4 do exactly this. {A}.</p>'),
+    it('lsat-rcs-13084', 5, 'function of a sentence', 'The final sentence of the passage functions primarily to',
+      ['place the technique in a wider purpose, which is understanding how climate may change', 'withdraw the earlier praise of the technique', 'introduce a new limit of the method', 'report the result of an experiment', 'argue that climate cannot change'],
+      '<p>The last sentence connects the method to understanding future climate and does not add a limit or withdraw praise. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-cy-pres ----
+export const sf_cy_pres = (() => {
+// LSAT RC passage (law, structure and function): what a court does when a charitable gift can no longer be carried out. Original, written for fibub.
+const it = rc('p1611');
+return {
+  group: 'p1611',
+  passage: { title: 'Passage: when a charity’s purpose disappears', passage: `<p>A woman who leaves money in her will for a purpose that she cares about is, in a sense, trying to act after she is dead. Most such gifts raise no difficulty: the money goes to the school, hospital or society that she named and is spent as she wished. Occasionally, however, the purpose can no longer be carried out. A fund set aside to treat a disease may remain unspent after the disease has been wiped out; a gift to a hospital may be left with no one to receive it because the hospital has closed. The question for the law is what should happen to the money.</p>
+<p>The ordinary rule for gifts that fail is that the property returns to the donor’s family. Applied to a charitable gift, the rule would take money out of public use for no better reason than a change that nobody could have foreseen. Courts of equity therefore developed an alternative, called the doctrine of cy-pres, from an old French phrase meaning “as near as possible”. Under this doctrine, if the original purpose has become impossible or impracticable, and the donor showed a general intention to benefit charity, the court may direct the money to a purpose that is as close as can be found to what the donor wished. A fund for a vanished disease might be redirected to research on a similar one.</p>
+<p>The doctrine rests on a delicate judgment. A court cannot ask the donor what she would have wanted, and must rely on the words of her will and the circumstances in which she wrote it. If it finds that she cared only about the particular purpose, and would have preferred that the money return to her family than go to another cause, the doctrine does not apply, and the gift fails. Courts have therefore asked whether the donor’s intention was general or specific, a question to which the answer is seldom obvious. Drafting lawyers now often settle it in advance by providing for what should happen if the purpose fails.</p>
+<p>Critics offer two objections. The first is that the doctrine lets judges substitute their own tastes for the donor’s, under the cover of finding her intention. The second, from the opposite direction, is that it keeps alive purposes that no longer serve the public, so that money stays locked up in a cause that has lost its point. The doctrine’s defenders reply that the standard of “as near as possible” limits the first danger, and that the second can be met by legislation allowing the courts to change a charity’s terms when a gift has become wasteful. In both replies the common thread is that charitable gifts, unlike private ones, are held for the public benefit, and that this gives the law an interest in seeing them used.</p>` },
+  items: [
+    it('lsat-rcs-14071', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain a legal doctrine for dealing with a charitable gift that cannot be carried out, and to discuss the judgment it requires and the objections to it', 'argue that charitable gifts should be forbidden', 'describe the history of one hospital', 'compare French and English law', 'argue that donors’ families should receive all failed gifts'],
+      '<p>The passage describes the problem, the doctrine, its judgment and its criticisms. {A}. {B}, {C}, {D} and {E} are not the focus.</p>'),
+    it('lsat-rcs-14072', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['present the problem that arises when the purpose of a charitable gift can no longer be carried out', 'introduce the doctrine of cy-pres by name', 'give the objections to the doctrine', 'describe how lawyers draft wills', 'argue that most gifts fail'],
+      '<p>The first paragraph says most gifts raise no difficulty and then poses the problem with examples. {A}. {B} and {C} come later, {D} is in the third paragraph, and {E} contradicts the text.</p>'),
+    it('lsat-rcs-14073', 3, 'sentence function', 'The author mentions the ordinary rule that a failed gift returns to the donor’s family primarily in order to',
+      ['show why a different approach for charitable gifts was needed', 'argue that the family should always receive the gift', 'prove that charitable gifts are not enforced', 'describe how a court finds a donor’s intention', 'suggest that cy-pres is an old French rule of inheritance'],
+      '<p>The ordinary rule would take money out of public use, which is why courts "therefore developed an alternative". {A}. {B}, {C} and {E} are not claimed, and {D} belongs to the third paragraph.</p>'),
+    it('lsat-rcs-14074', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['explain that applying the doctrine depends on a hard judgment about the donor’s intention, and to mention a way of avoiding the difficulty', 'show that the doctrine is never applied', 'describe the closure of a hospital', 'argue that lawyers are unnecessary', 'present the two objections of the critics'],
+      '<p>The paragraph covers the general-or-specific question and the drafting remedy. {A}. {B} contradicts the text, and {C} and {E} refer to other paragraphs, while {D} is not said.</p>'),
+    it('lsat-rcs-14075', 4, 'sentence function', 'The author’s reference to the phrase “as near as possible” in the last paragraph serves primarily to',
+      ['show how the doctrine’s own standard is said to answer the charge that judges will impose their tastes', 'argue that judges should do as they like', 'suggest that the standard is too vague to use', 'show that the doctrine comes from France', 'support the objection that purposes outlive their usefulness'],
+      '<p>Defenders say the standard "limits the first danger", the substitution of the judge’s tastes. {A}. {B} and {C} are opposed to this, {D} is not the function, and {E} is the second objection, which the defenders answer another way.</p>'),
+    it('lsat-rcs-14076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is presented, the ordinary rule and its shortcoming are explained, a doctrine that meets the problem is described with the judgment it demands, and objections and replies are given.', 'A doctrine is stated, tested by an experiment and rejected.', 'Two courts’ decisions are compared and the later is preferred.', 'A history of charities is given in order of date.', 'A series of wills is described without comment.'],
+      '<p>This tracks paragraphs 1 to 4. {A}. The rest do not fit.</p>'),
+    it('lsat-rcs-14077', 5, 'sentence function', 'The final sentence of the passage, that charitable gifts are “held for the public benefit”, functions primarily to',
+      ['identify a common principle underlying the defenders’ replies to both objections', 'introduce a new objection to the doctrine', 'show that private gifts are more important', 'argue that donors have no say in what happens to their gifts', 'conclude that the doctrine should be abolished'],
+      '<p>The sentence says the "common thread" in both replies is the public interest in seeing such gifts used. {A}. {B} and {E} go against the passage’s tone, {C} is not said, and {D} overstates, since the doctrine turns on the donor’s intention.</p>'),
+  ],
+};
+})();
+
+// ---- sf-hot-spring-microbes ----
+export const sf_hot_spring_microbes = (() => {
+// LSAT RC passage (natural science, structure and function): life in near-boiling springs. Original, written for fibub.
+const it = rc('p1612');
+return {
+  group: 'p1612',
+  passage: { title: 'Passage: life in water that nearly boils', passage: `<p>Until the middle of the last century, biologists had no reason to expect life in a spring hot enough to cook an egg. Proteins, the working molecules of the cell, lose their shape when heated, much as the white of an egg turns solid, and it seemed plain that no living thing could survive above about fifty degrees Celsius. Then, in the 1960s, a researcher who scraped a pink film from the edge of a hot spring in a national park found microbes that grew happily at seventy degrees. Later searches turned up organisms that thrive in water only a little below boiling, and some that can multiply at above a hundred degrees in the deep sea, where pressure keeps the water from turning to steam.</p>
+<p>How do such creatures avoid being cooked? No single trick has been found. In some, the proteins have extra chemical bonds that hold the molecule firmly in its shape, as rivets hold a structure that might otherwise sag. In others, the cell’s membranes are built of fats that stay firm when most would melt, and the genetic material is wrapped in proteins that protect it against unwinding. Special helper proteins also repair damaged molecules. These are not exotic inventions so much as variations on tools that all cells possess, tuned to work in heat.</p>
+<p>The discovery proved to be practical as well as curious. A method used in laboratories to copy small pieces of genetic material by repeated heating and cooling had been slow, because the enzyme that did the copying was destroyed at each heating and had to be added again. When a researcher substituted the copying enzyme from a heat-loving microbe, which survives the heating, the process could be run automatically and without interruption. That change helped to make the method a routine tool in medicine and in the study of crime and ancestry.</p>
+<p>The importance of hot-spring life is also philosophical. If life can flourish in places once thought sterile, the range of worlds on which it might arise is wider than had been imagined. Biologists now speak of habitable zones in more generous terms, and the search for living things beyond the Earth has been extended to the ice-covered oceans of distant moons and to the hot, deep rocks of other planets. It would be unwise to say that this makes the discovery of such life likely. It does show, though, that a limit that once seemed built into biology was a limit only on what had been looked for.</p>` },
+  items: [
+    it('lsat-rcs-14078', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['describe the discovery of life in very hot water, how it survives, and the practical and scientific consequences', 'argue that all life requires boiling water', 'describe how to cook an egg', 'report a dispute between two researchers', 'argue that life will certainly be found on other worlds'],
+      '<p>The passage covers discovery, mechanisms, a practical use and a wider significance. {A}. {B} and {E} overstate, and {C} and {D} are not the focus.</p>'),
+    it('lsat-rcs-14079', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['explain why life in hot water was once thought impossible and how this view was overturned', 'describe the repair of damaged molecules', 'introduce the use of the enzyme in laboratories', 'argue that moons have oceans', 'show that proteins are not important'],
+      '<p>The paragraph gives the old belief (proteins lose shape) and the discovery. {A}. {B}, {C} and {D} refer to later paragraphs, and {E} contradicts the text.</p>'),
+    it('lsat-rcs-14080', 3, 'sentence function', 'The author compares extra chemical bonds in proteins to rivets primarily in order to',
+      ['illustrate how such bonds hold a molecule in its shape under heat', 'show that heat-loving microbes are made of metal', 'argue that proteins never change', 'suggest that rivets are used in laboratories', 'prove that all microbes use the same trick'],
+      '<p>The image makes clear how bonds hold a structure that might otherwise sag. {A}. {B}, {C} and {D} are not meant, and {E} contradicts "no single trick".</p>'),
+    it('lsat-rcs-14081', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['give an example of a practical benefit that came from studying heat-loving microbes', 'explain how membranes resist heat', 'argue that hot springs are dangerous', 'describe the search for life on other planets', 'present an objection to the discovery'],
+      '<p>The paragraph shows the copying enzyme from a heat-loving microbe improving a laboratory method. {A}. {B} is in the second paragraph, {D} in the fourth, and {C} and {E} are not found.</p>'),
+    it('lsat-rcs-14082', 4, 'sentence function', 'The statement that the microbes’ protective devices are “variations on tools that all cells possess” serves primarily to',
+      ['suggest that heat-resisting life does not rest on entirely new mechanisms', 'argue that all cells can live in boiling water', 'show that the microbes are not living things', 'contrast the microbes with the proteins of an egg', 'introduce the laboratory method'],
+      '<p>The sentence says the devices are "not exotic inventions" but tuned versions of ordinary tools. {A}. {B} overstates, and {C}, {D} and {E} do not fit.</p>'),
+    it('lsat-rcs-14083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A belief is described and overturned, the means of survival are explained, a practical use is given, and a wider significance is considered with a caution.', 'A hypothesis is proposed and then abandoned for another.', 'Two organisms are compared and the second is preferred.', 'A series of experiments is reported in date order.', 'A criticism is stated and then rebutted point by point.'],
+      '<p>The paragraphs run: old belief and discovery, mechanisms, practical use, wider significance and caution. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-14084', 5, 'sentence function', 'The final sentence, that the old limit “was a limit only on what had been looked for”, functions primarily to',
+      ['sum up the lesson that the supposed limit reflected where biologists had searched and not the limits of life', 'claim that life has been found on other planets', 'argue that biologists never searched at all', 'urge that no more searching be done', 'show that hot springs are common on other moons'],
+      '<p>The sentence closes the paragraph on the point that the limit lay in the search, not in biology. {A}. {B} contradicts "unwise to say ... likely", {C} overstates, {D} is opposed, and {E} is not said.</p>'),
+  ],
+};
+})();
+
+// ---- sf-autumn-leaves ----
+export const sf_autumn_leaves = (() => {
+// LSAT RC passage (natural science, structure and function): why leaves change colour in autumn. Original, written for fibub.
+const it = rc('p1711');
+return {
+  group: 'p1711',
+  passage: { title: 'Passage: the colours that were always there', passage: `<p>A visitor to a temperate forest in early October sees hillsides of yellow, orange and red, and the natural question is what has been added to the leaves to produce such colours. For some of them, the answer is nothing at all. A leaf is green because it is full of chlorophyll, the pigment that captures light for the tree’s food-making. But a leaf has other pigments too, among them the yellow and orange carotenoids, which are present all summer and are simply masked by the far larger amount of chlorophyll. As the days shorten and the nights cool, the tree stops making chlorophyll and begins to take back the useful materials from its leaves. The green fades, and the colours that were always there are revealed.</p>
+<p>The reds are different. Red leaves owe their colour to anthocyanins, pigments that are made in the autumn, from sugars that remain in the leaf, and not merely uncovered. They are not present in all species, and in those that make them the amount varies from year to year. Bright, dry, cool autumns with sunny days and frosty nights produce the strongest reds, because the sugars accumulate in the leaf while the cold keeps them from flowing away. A cloudy, warm autumn gives dull colour.</p>
+<p>Why would a tree spend resources on making a pigment in a leaf that it is about to lose? Two accounts have been proposed. According to the first, the red pigment acts as a kind of sunscreen. In cold, bright weather, a leaf that is breaking down its chlorophyll is vulnerable to damage from light, and the pigment shields it for the few weeks needed to recover the nitrogen. The second account proposes that the colour is a signal to insects, which prefer to lay eggs on healthy trees: a brilliantly red leaf could advertise that the tree is in good condition and well defended. Evidence for each exists, and the two are not exclusive. Trees that grow in places where insects are numerous, for example, do seem to turn red earlier, while experiments that shade the leaves of some species have found that shaded leaves make less pigment than leaves left in the light.</p>
+<p>Neither account has been settled, and the debate shows how an apparently simple matter can hide difficult questions. The colours of autumn are the visible end of a process with a clear function, namely the recovery of valuable materials before the leaf falls. Whether the red adds to that function, or serves a quite different one, is not yet known.</p>` },
+  items: [
+    it('lsat-rcs-15071', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain the origins of the colours of autumn leaves and to present an unsettled question about the reds', 'prove that trees can see colour', 'argue that autumn is the best season', 'describe how to grow red-leaved trees', 'report the history of forestry'],
+      '<p>The passage accounts for the yellows and oranges, the reds, and the two proposals about why trees make red pigment. {A}. {B}, {C}, {D} and {E} are not the purpose.</p>'),
+    it('lsat-rcs-15072', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['explain that some autumn colours were present in the leaf all along and are revealed when the green fades', 'describe the making of anthocyanins', 'present two accounts of why trees make red pigment', 'argue that chlorophyll is harmful', 'show that colour depends on the weather'],
+      '<p>The first paragraph says that carotenoids are "simply masked" by chlorophyll. {A}. {B}, {C} and {E} belong to later paragraphs, and {D} is not claimed.</p>'),
+    it('lsat-rcs-15073', 3, 'function', 'The author mentions that bright, dry, cool autumns with frosty nights produce the strongest reds primarily in order to',
+      ['show how the weather affects the sugars from which the red pigments are made', 'argue that yellow is the best colour', 'prove that trees never lose their leaves', 'suggest that red leaves are poisonous', 'introduce the account involving insects'],
+      '<p>The sentence explains that sugars accumulate in sunny days and are kept in the leaf by the cold. {A}. {B}, {C}, {D} and {E} are not what the sentence does.</p>'),
+    it('lsat-rcs-15074', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['present two proposed explanations of why a tree should make a pigment in a leaf it is about to lose', 'describe how the yellow pigments are made', 'argue that insects choose red leaves', 'prove that the sunscreen account is false', 'explain the effect of weather'],
+      '<p>The third paragraph asks why a tree would spend resources on red pigment and gives two accounts. {A}. {B} and {E} belong to other paragraphs, and {C} and {D} overstate what the author says.</p>'),
+    it('lsat-rcs-15075', 4, 'function', 'The author’s statement that “the two are not exclusive” serves primarily to',
+      ['indicate that both accounts of the red pigment could be true together', 'prove that the sunscreen account is correct', 'show that insects have no effect on leaves', 'argue that neither account should be studied', 'suggest that the pigments are the same'],
+      '<p>The sentence follows "Evidence for each exists" and says that accepting one does not rule out the other. {A}. {B}, {C}, {D} and {E} are not what it does.</p>'),
+    it('lsat-rcs-15076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A puzzle is posed and answered for some colours, a different process is described for others, two explanations of its purpose are given, and the question is left open.', 'A theory is stated and then refuted.', 'Two kinds of trees are compared and one is preferred.', 'A series of experiments is reported in date order.', 'A claim is made and defended against several objections.'],
+      '<p>Paragraph 1 answers the question for the yellows and oranges, paragraph 2 turns to the reds, paragraph 3 gives two accounts, and paragraph 4 says the matter is unsettled. {A}. The others do not match.</p>'),
+    it('lsat-rcs-15077', 5, 'function', 'The last paragraph’s reference to “a process with a clear function” serves primarily to',
+      ['separate what is well understood about autumn colour from the one aspect that remains in doubt', 'argue that the red pigment has no function', 'prove that the recovery of materials is a mistaken account', 'suggest that leaves fall before the nitrogen is recovered', 'introduce a third account of the red pigment'],
+      '<p>The paragraph contrasts the clear function (recovery of materials) with the open question of the red. {A}. {B} and {C} contradict the passage, {D} reverses it, and {E} is not claimed.</p>'),
+  ],
+};
+})();
+
+// ---- sf-reasonable-person ----
+export const sf_reasonable_person = (() => {
+// LSAT RC passage (law, structure and function): the reasonable person in the law of negligence. Original, written for fibub.
+const it = rc('p1712');
+return {
+  group: 'p1712',
+  passage: { title: 'Passage: the person who does not exist', passage: `<p>When one person carelessly injures another, the law of negligence asks whether the injurer failed to take the care that was due. A rule that said “take care” and stopped there would be useless, for no one could tell in advance how much care was enough. The common law’s answer has been to invent a figure against whom conduct is measured: the reasonable person. A driver, a doctor or a shopkeeper is judged by what a reasonable person in the same position would have done, and a failure to match that conduct is negligence. The figure is a fiction, not an average of real people, and a jury is invited to ask not what most people do but what a careful and sensible person ought to do.</p>
+<p>The standard has two features that explain its long life. It is objective: the defendant is not excused because he was by nature hasty, forgetful or clumsy, since otherwise the careless would be held to a lower standard than the careful, and the law would reward the very failing it seeks to discourage. It is also flexible. What a reasonable person does depends on the circumstances, including the risk, how serious the harm would be and how costly it would be to prevent it. A surgeon is measured against a reasonable surgeon, not a reasonable passer-by, and a child is generally measured against a reasonable child of the same age.</p>
+<p>Critics raise two objections. The first is that the standard is too vague, since two juries may disagree about what a reasonable person would have done, and parties cannot predict the result. The second is that the figure is not neutral, for it reflects the habits of those who defined it, who were for many years almost all men of a particular class, and what one group thinks reasonable another may not. Defenders say that vagueness is the price of a rule that has to govern an endless range of situations, and that the standard has been adapted over time, as when courts began to ask what a reasonable woman, not a reasonable man, would have understood in cases of harassment.</p>
+<p>These objections have not displaced the standard, and it is in force in nearly every common-law country. The reason is probably that no one has found a better way to turn a general duty of care into a judgment about a particular case. The reasonable person is not a person but a device, a way of asking a jury to apply the community’s own sense of what care requires, and for that purpose a fiction that everyone understands may serve better than a rule that nobody can apply.</p>` },
+  items: [
+    it('lsat-rcs-15078', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain the standard by which negligence is judged, describe the features that explain its use, and discuss objections to it', 'argue that negligence should be abolished', 'describe the career of a single surgeon', 'compare English and American juries', 'prove that most people are careless'],
+      '<p>The passage explains the reasonable person standard, its two features, the objections and the reasons for its survival. {A}. {B}, {C}, {D} and {E} are not the purpose.</p>'),
+    it('lsat-rcs-15079', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['explain why the law needs a standard against which care is measured and what that standard is', 'give the objections to the standard', 'argue that juries are unreliable', 'describe how courts treat children', 'show that the standard is an average of real people'],
+      '<p>The first paragraph says "take care" alone would be useless and introduces the reasonable person. {A}. {B} and {D} belong to later paragraphs, and {C} and {E} are contradicted by the text.</p>'),
+    it('lsat-rcs-15080', 3, 'function', 'The author mentions that the defendant is not excused because he was by nature hasty, forgetful or clumsy primarily in order to',
+      ['explain why the standard is objective, so that the careless are not held to a lower standard than the careful', 'argue that hasty people should be punished', 'prove that juries never excuse anyone', 'suggest that clumsy people cannot be reasonable', 'introduce the standard for children'],
+      '<p>The sentence gives the reason for objectivity: otherwise "the law would reward the very failing it seeks to discourage". {A}. {B}, {C}, {D} and {E} are not what the remark does.</p>'),
+    it('lsat-rcs-15081', 3, 'paragraph function', 'The second paragraph primarily serves to',
+      ['identify two features of the standard that help to explain why it has lasted', 'give the history of juries', 'argue that doctors need no standard', 'present the objections of the critics', 'show that the standard is vague'],
+      '<p>The second paragraph names objectivity and flexibility as features that "explain its long life". {A}. {B}, {C} and {E} are not its job, and {D} describes the third paragraph.</p>'),
+    it('lsat-rcs-15082', 4, 'function', 'The author’s reference to the change from a reasonable man to a reasonable woman in harassment cases serves primarily to',
+      ['give an example of how the standard has been adapted in answer to the objection that it is not neutral', 'show that juries never disagree', 'argue that women are more reasonable than men', 'prove that the standard has been abolished', 'suggest that harassment is not a matter for the law'],
+      '<p>The example comes after the objection about the figure’s origin and is offered as an adaptation. {A}. {B}, {C}, {D} and {E} are not what it does.</p>'),
+    it('lsat-rcs-15083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is stated and the standard that meets it is introduced, its features are explained, two objections and replies are given, and a final reason for its survival is offered.', 'A history of negligence is given in order of date.', 'Two standards are compared and the second is preferred.', 'A rule is stated and then shown to have no exceptions.', 'A series of cases is described without comment.'],
+      '<p>Paragraph 1 poses the problem and introduces the figure, paragraph 2 gives two features, paragraph 3 gives objections and replies, and paragraph 4 explains why it survives. {A}. The others do not match.</p>'),
+    it('lsat-rcs-15084', 5, 'function', 'The final sentence, which calls the reasonable person “a device” by which a jury applies the community’s own sense of what care requires, functions primarily to',
+      ['sum up the author’s view of why the fiction persists despite the objections to it', 'deny that the standard is a fiction', 'introduce a new objection', 'argue that juries should be replaced by rules', 'claim that the standard is precise'],
+      '<p>The sentence follows "no one has found a better way" and explains why a fiction may serve better than a rule. {A}. {B} contradicts the text, {C} is not what it does, and {D} and {E} reverse the author’s point.</p>'),
+  ],
+};
+})();
+
+// ---- sf-radio-drama ----
+export const sf_radio_drama = (() => {
+// LSAT RC passage (humanities, structure and function): radio drama. Original, written for fibub.
+const it = rc('p1811');
+return {
+  group: 'p1811',
+  passage: { title: 'Passage: the theatre with no stage', passage: `<p>For about thirty years, from the late 1920s, the most popular form of drama in much of the world was one that nobody could see. Families gathered around a wireless set in the evening to hear plays, serials and adaptations of novels, and the characters of a long-running serial could become as familiar to a listener as the neighbours. Radio had no stage and no scenery, and its early practitioners treated this as a limit to be overcome. They found that it was also a freedom.</p>
+<p>The central discovery was that sound alone can build a place. A door that creaks, a clock that ticks, a crowd that murmurs and falls silent can set a scene more swiftly than a painted backdrop, and a listener who is given only a few such cues supplies the rest. The craft of making those cues grew into a profession. Studios kept cupboards of gravel trays, door frames, coconut shells for the sound of hooves and sheets of thin metal that, shaken, gave thunder. A skilled effects operator could change the setting of a scene in a second, and could suggest a vast space, such as a cathedral or a desert, with a single well-chosen echo. The writer’s part was equally new. Without a picture, a character’s appearance and a change of place had to be conveyed through speech and noise, and playwrights learned to write lines that told the listener where they were without seeming to do so.</p>
+<p>Many early critics doubted that so thin a medium could carry serious drama. Their doubt, it turned out, was misplaced, and some of the form’s admirers have argued that radio could do what the stage could not, because the picture in the listener’s mind is made by the listener and is therefore perfectly suited to that person. A monster that is only a sound in the dark is, on this account, more frightening than any costume. The claim is hard to prove, but it explains why some of the best radio plays dealt with fear, madness and dreams, places that are within a person’s head rather than in the world.</p>
+<p>The arrival of television in the 1950s drew away the audience and the money, and radio drama declined in many countries. It did not die. In some places, public broadcasters kept a weekly play on the air for decades, and in the early twenty-first century, the spread of downloadable audio revived the form in the shape of podcasts, many of which use the same tools as the old studios. Listeners today who put on headphones to follow a story told entirely in sound are, whether they know it or not, the heirs of the families around the wireless.</p>` },
+  items: [
+    it('lsat-rcs-16071', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['describe the techniques and appeal of radio drama and to trace its decline and revival', 'argue that television is better than radio', 'prove that radio plays are more frightening than films', 'explain how a wireless set works', 'report the careers of several playwrights'],
+      '<p>The passage describes the form, its craft, its claimed strengths, and its later history. {A}. {B} and {C} claim more than the author does, and {D} and {E} are not the purpose.</p>'),
+    it('lsat-rcs-16072', 2, 'paragraph function', 'The second paragraph primarily serves to',
+      ['explain how sound was used to create setting and how this affected the work of effects operators and writers', 'describe the decline of radio drama', 'present the doubts of early critics', 'argue that radio is better than the stage', 'introduce the revival of the form'],
+      '<p>The second paragraph begins with the discovery that sound alone can build a place and goes on to describe the effects operator and the writer. {A}. {B}, {C}, {D} and {E} describe other paragraphs or go beyond what the paragraph says.</p>'),
+    it('lsat-rcs-16073', 3, 'function', 'The author mentions coconut shells for the sound of hooves and sheets of thin metal for thunder primarily in order to',
+      ['illustrate the ordinary materials with which effects were made in the studios', 'argue that horses were rarely used in drama', 'show that thunder cannot be imitated', 'suggest that the effects were unconvincing', 'prove that radio had a large budget'],
+      '<p>They are examples from the cupboards of the studios, and show how modest means could suggest a place. {A}. {B}, {C}, {D} and {E} are not what the examples do.</p>'),
+    it('lsat-rcs-16074', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['set a doubt about the medium against an argument that its lack of pictures is an advantage', 'describe the effects operator’s work', 'report the revival of radio drama', 'prove that listeners prefer fear to comedy', 'explain why television drew away the audience'],
+      '<p>The third paragraph gives the early critics’ doubt and the admirers’ reply that the listener’s own picture suits that listener. {A}. {B} and {C} belong to other paragraphs, and {D} and {E} are not claimed.</p>'),
+    it('lsat-rcs-16075', 4, 'function', 'The author’s remark that the admirers’ claim “is hard to prove” serves primarily to',
+      ['signal that the author reports the claim as one view and does not simply endorse it', 'show that the author rejects the claim entirely', 'prove that radio plays are not frightening', 'introduce the revival of the form', 'argue that critics were right'],
+      '<p>The author says the claim is hard to prove but also that it "explains" why many plays dealt with fear and dreams, so the claim is neither endorsed nor rejected. {A}. {B} and {E} go too far, {C} is not said, and {D} is not what the remark does.</p>'),
+    it('lsat-rcs-16076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A form is introduced, the central discovery and its craft are described, a doubt and a reply are considered, and the later history of the form is traced.', 'A theory is stated and refuted by experiment.', 'Two media are compared and the second is preferred.', 'A series of plays is reviewed in date order.', 'A problem is stated and several solutions are rejected.'],
+      '<p>Paragraph 1 introduces radio drama, paragraph 2 describes the discovery and the craft, paragraph 3 gives the doubt and the reply, and paragraph 4 gives the decline and revival. {A}. The others do not match.</p>'),
+    it('lsat-rcs-16077', 5, 'function', 'The last sentence’s description of today’s listeners as “the heirs of the families around the wireless” functions primarily to',
+      ['connect the modern form of the art to the earlier one as its continuation', 'suggest that radio families disapproved of podcasts', 'argue that podcasts are inferior', 'deny that radio drama ever declined', 'introduce a new objection to the medium'],
+      '<p>The sentence follows the account of podcasts that use "the same tools as the old studios" and draws the link of inheritance. {A}. {B} and {C} are not suggested, {D} contradicts the previous paragraph, and {E} is not what it does.</p>'),
+  ],
+};
+})();
+
+// ---- sf-riparian-rights ----
+export const sf_riparian_rights = (() => {
+// LSAT RC passage (law, structure and function): rights to use river water. Original, written for fibub.
+const it = rc('p1812');
+return {
+  group: 'p1812',
+  passage: { title: 'Passage: who may draw from the river', passage: `<p>A river has no owner as a field has one. The water that passes a landholder’s bank this morning will be a hundred kilometres downstream by evening, and a rule that gave each owner the right to do as he pleased with it would let the one farthest upstream take all of it. The law of water has therefore had to settle what rights a person has to use a stream, and the answers have differed with the climate of the places in which they arose.</p>
+<p>In damp regions, where water was plentiful, the common law gave the right to use a stream to those who owned land beside it, called riparian owners, from the Latin word for a bank. Each had a right to make a reasonable use of the water, such as drinking, watering stock and driving a mill, and none had the right to use it so as to seriously diminish the flow for others. Early courts demanded that the stream reach the lower owner in its natural condition, undiminished and unpolluted, but this proved too strict for a world of mills and factories, and the rule softened into one that asked whether each use was reasonable in the circumstances. The test is flexible, and it favours neighbours who must share.</p>
+<p>In dry regions, where water was scarce and the land beside a river was often not where the water was most needed, a different rule developed. Miners and farmers in the arid American West took water from streams and carried it long distances, and they needed to know that their investment in a ditch would not be undone by a later neighbour. The courts came to recognise a right acquired by use. The first person to divert water for a beneficial purpose held a right to that amount, and later users held rights that ranked below the earlier ones. In a dry year, those with the oldest rights took their full share, and those with the newest might receive nothing. The rule is put in four words: first in time, first in right.</p>
+<p>The two systems solve different problems. The riparian rule suits a place in which the supply is rarely short and the main question is how neighbours should share, while the appropriation rule suits a place in which the supply is often short and users need certainty. Each also has costs. The riparian rule leaves users uncertain whether a court would find their use reasonable, and it ties water to the ownership of land beside it. The appropriation rule gives security to old rights even when they are used wastefully, and it takes little account of the needs of fish and wildlife, which have no right to a flow. Many places now combine the two, or add a public permit system, and ask the regulator to weigh the interests that the older rules ignored.</p>` },
+  items: [
+    it('lsat-rcs-16078', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['describe two legal systems for the use of river water, the conditions in which each arose, and the costs of each', 'argue that rivers should be owned by those at the source', 'prove that the riparian rule is better than the rule of appropriation', 'report the history of mining in the West', 'explain how mills drive machinery'],
+      '<p>The passage describes the riparian rule and the rule of appropriation, why each suits its setting, and the costs of each. {A}. {B} and {C} claim positions the author does not take, and {D} and {E} are details.</p>'),
+    it('lsat-rcs-16079', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['explain why the law needs rules about the use of river water', 'describe the rule of appropriation', 'give the costs of the two systems', 'argue that upstream owners should take all the water', 'describe how mills worked'],
+      '<p>The first paragraph says that without a rule the owner farthest upstream could take all of it. {A}. {B} and {C} belong to later paragraphs, {D} is what the author warns against, and {E} is not discussed.</p>'),
+    it('lsat-rcs-16080', 3, 'function', 'The author mentions that early courts demanded that the stream reach the lower owner undiminished and unpolluted primarily in order to',
+      ['give an earlier and stricter form of the riparian rule that was later softened', 'argue that streams should never be used', 'show that mills were forbidden', 'introduce the rule of appropriation', 'prove that lower owners had no rights'],
+      '<p>The next clause says the demand "proved too strict" for mills and factories and that the rule softened to a test of reasonableness. {A}. {B}, {C} and {E} are not claimed, and {D} belongs to the next paragraph.</p>'),
+    it('lsat-rcs-16081', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['describe a rule that arose in dry regions and explain why the people there needed it', 'describe the rule of the damp regions', 'give the costs of both systems', 'argue that wasteful users should be rewarded', 'explain why fish need a flow'],
+      '<p>The third paragraph tells how miners and farmers in arid land needed certainty for their ditches and how a right acquired by use arose. {A}. {B} describes the second paragraph, {C} and {E} are the fourth, and {D} is not argued.</p>'),
+    it('lsat-rcs-16082', 4, 'function', 'The author’s statement that in a dry year “those with the newest might receive nothing” serves primarily to',
+      ['illustrate the way in which rights under the rule of appropriation rank by date of use', 'show that old rights are never enforced', 'argue that new users should be preferred', 'explain why riparian owners have no rights', 'introduce the view that fish have rights'],
+      '<p>The sentence follows the account of ranking by time and shows its effect in a shortage. {A}. {B} and {C} reverse the point, and {D} and {E} are not what it does.</p>'),
+    it('lsat-rcs-16083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is stated, two rules answering it in different climates are described in turn, and the two are compared and their costs set out.', 'A theory is stated and then refuted by an example.', 'Two courts’ decisions are compared and the second is preferred.', 'A history of a single river is given in date order.', 'A rule is stated and then shown to apply in every case.'],
+      '<p>Paragraph 1 states the problem, paragraph 2 gives the riparian rule, paragraph 3 the rule of appropriation, and paragraph 4 compares them and gives their costs. {A}. The others do not match.</p>'),
+    it('lsat-rcs-16084', 5, 'function', 'The final sentence, which says that many places combine the two rules or add a permit system and ask the regulator to weigh the interests that the older rules ignored, functions primarily to',
+      ['indicate how legal systems have responded to the costs of both rules', 'deny that either rule has costs', 'argue that regulators should be abolished', 'suggest that the older rules have always been enough', 'introduce a third rule that arose in damp regions'],
+      '<p>The sentence follows the costs of each rule and says how many places have responded, by combination and by weighing the interests, such as those of fish, that the older rules ignored. {A}. {B} and {D} contradict the passage, and {C} and {E} are not what it does.</p>'),
+  ],
+};
+})();
+
+// ---- sf-aurora ----
+export const sf_aurora = (() => {
+// LSAT RC passage (natural science, structure and function): the polar lights. Original, written for fibub.
+const it = rc('p1911');
+return {
+  group: 'p1911',
+  passage: { title: 'Passage: what makes the polar lights', passage: `<p>For most of history, the curtains of green and red light that sometimes hang in the sky near the poles had no explanation, and many peoples told stories about them. The first useful clue came in the nineteenth century, when observers noticed that displays of the lights were most frequent when large dark spots appeared on the face of the Sun and that, on the same days, compass needles twitched and telegraph lines gave strange currents. Something that left the Sun was reaching the Earth and disturbing its magnetic field, and the lights were somehow part of the effect.</p>
+<p>The modern account begins with the solar wind, a thin stream of charged particles that flows constantly outward from the Sun. The Earth’s magnetic field acts as a shield, bending most of these particles around the planet. The shield is not complete. When a gust of the wind is unusually strong, as after an eruption on the Sun’s surface, the magnetic field of the Earth is squeezed and stretched on its night side, and stores energy like a spring. When the strain is released, particles are flung down along the field lines toward the polar regions, which is why the lights are centred on rings around the magnetic poles and not on the poles of rotation.</p>
+<p>The light itself is produced when these particles strike the upper atmosphere, some one hundred kilometres up. Atoms of oxygen and molecules of nitrogen are struck by the particles and raised to states of higher energy, and they give up the extra energy as light of particular colours. Oxygen, at moderate heights, gives the common green; at much greater heights, where the air is very thin, it glows red; and nitrogen contributes blue and purple edges at the bottom of the display. The colour a watcher sees therefore tells something about the height at which the energy was released and the gas that released it.</p>
+<p>Understanding the lights has more than aesthetic use. The same disturbances that make the sky glow can induce currents in long wires, damage satellites and disrupt radio. A major storm in the nineteenth century set fire to telegraph paper and gave operators shocks; a modern storm of equal strength might damage electrical grids on a large scale. For this reason, space-weather forecasters now watch the Sun and issue warnings of coming storms, in much the way that meteorologists warn of gales. The lights that were once a mystery have become a signal, and one that societies that depend on electricity have good reason to read.</p>` },
+  items: [
+    it('lsat-rcs-17071', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain what causes the polar lights and why understanding them matters', 'argue that the Sun is dangerous', 'describe the stories that peoples tell about the lights', 'compare the lights near the north and south poles', 'report an expedition to the poles'],
+      '<p>The passage traces the early clue, the modern explanation, the colours and the practical importance. {A}. {C} is mentioned only in the opening, and the others are not the purpose.</p>'),
+    it('lsat-rcs-17072', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['describe the early observations that linked the lights to events on the Sun', 'explain how oxygen produces green light', 'warn about the damage to grids', 'describe the work of forecasters', 'argue that the Earth’s field is a shield'],
+      '<p>The paragraph gives the connection with sunspots, compass needles and telegraph lines. {A}. The others belong to later paragraphs.</p>'),
+    it('lsat-rcs-17073', 3, 'function', 'The author compares the Earth’s magnetic field on its night side to a spring primarily in order to',
+      ['illustrate how energy can be stored in the field and released suddenly', 'show that the field is made of metal', 'argue that springs produce light', 'suggest that the field is weak', 'explain why the lights are green'],
+      '<p>The spring image follows "stores energy" and the release of the strain. {A}. The others are not what the comparison does.</p>'),
+    it('lsat-rcs-17074', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['explain how the lights’ light and colours are produced in the atmosphere', 'describe the first observations of the lights', 'report the damage of a nineteenth-century storm', 'explain the solar wind', 'give the stories of peoples'],
+      '<p>The third paragraph describes the atoms, molecules and colours. {A}. The others belong to other paragraphs.</p>'),
+    it('lsat-rcs-17075', 4, 'function', 'The author’s statement that the lights are centred on rings around the magnetic poles and not on the poles of rotation is offered primarily as',
+      ['a consequence of the way particles are directed along the field lines', 'a proof that the Earth does not rotate', 'a description of the colours of the display', 'an argument against the existence of the solar wind', 'a warning about satellites'],
+      '<p>The sentence begins "which is why", so it states a consequence of the particles being flung down the field lines. {A}. The others are not what it does.</p>'),
+    it('lsat-rcs-17076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An early observation is described, a modern explanation is built up in two steps, and the practical importance of the subject is then discussed.', 'A theory is stated and then refuted.', 'Two explanations of the lights are compared and the second is preferred.', 'A series of storms is described in order of date.', 'A problem is stated and several solutions are rejected.'],
+      '<p>Paragraph 1 gives the early observation, paragraphs 2 and 3 give the account of the stream of particles and the light, and paragraph 4 turns to importance. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-17077', 5, 'function', 'The final sentence’s description of the lights as having become “a signal” functions primarily to',
+      ['sum up the passage’s movement from mystery to a phenomenon that can be read and used', 'suggest that the lights are not real', 'introduce a new account of the colours', 'argue that forecasters are unnecessary', 'deny that the lights ever were a mystery'],
+      '<p>The sentence contrasts "once a mystery" with "a signal", gathering up the passage’s course from the early stories to forecasting. {A}. {D} reverses the point, {E} contradicts the opening, and {B} and {C} are not suggested.</p>'),
+  ],
+};
+})();
+
+// ---- sf-street-vending ----
+export const sf_street_vending = (() => {
+// LSAT RC passage (social science and law, structure and function): licensing street vendors. Original, written for fibub.
+const it = rc('p1912');
+return {
+  group: 'p1912',
+  passage: { title: 'Passage: the licence for a cart', passage: `<p>In many large cities, a person who sells food or goods from a cart on the pavement needs a permit, and in many cities the permits are scarce. The number issued was often fixed decades ago and has barely moved while the population has doubled. A vendor who cannot get a permit has two choices: to give up the work or to work without one. A great many choose the second, and the result is a trade in which most of the people are, formally, breaking the law.</p>
+<p>The traditional argument for strict limits is that vendors take up public space, compete unfairly with shops that pay rent and taxes, and may sell food that has not been inspected. Each of these concerns has some basis. A pavement can become so crowded that pedestrians are pushed into the road, and a cart with no access to clean water is a real risk to health. But the remedies chosen have often fitted the problems badly. A cap on the number of permits does nothing to improve the cleanliness of any cart; it only limits how many carts there are, and it pushes the rest of them out of sight of inspectors. Pavement width and hygiene are matters that can be dealt with directly, by rules on where a cart may stand, how large it may be and what facilities it must have.</p>
+<p>The effects of the present system fall most heavily on those with the least money. Vendors without permits pay fines, or bribes to the officials who might issue them, and they live with the danger that a cart worth a month’s earnings will be seized. Where permits can be rented from those who hold them, a market has grown up in which an official licence is let out at many times its fee, the profit going to the holder and not to the public. A vendor who pays such rent has less to spend on clean water and good ingredients, which makes the very problem that the permit system is meant to solve worse.</p>
+<p>Some cities have tried a different approach. They have set out zones where vending is allowed, charged a modest fee, inspected carts for hygiene and issued permits to anyone who meets the standards. Results are not uniformly good, and the new zones have sometimes been placed where there are few customers. But they point to the better question. Instead of asking how many vendors a city should allow, a city should ask what conditions a vendor must meet, and then admit all who meet them.</p>` },
+  items: [
+    it('lsat-rcs-17078', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['argue that cities should license street vending by conditions that vendors must meet and not by caps on numbers', 'describe the history of carts', 'argue that all vending should be banned', 'explain how permits are printed', 'report the incomes of shop owners'],
+      '<p>The author criticises caps, explains their effects and proposes admitting all who meet standards. {A}. The others are not the purpose.</p>'),
+    it('lsat-rcs-17079', 2, 'paragraph function', 'The second paragraph primarily serves to',
+      ['state the usual reasons for strict limits and argue that the limits do not fit those reasons', 'describe the income of vendors', 'give the results of the zone experiments', 'argue that carts need no water', 'show that permits are rented'],
+      '<p>The paragraph sets out the concerns, grants that they have some basis and argues that caps are the wrong remedy. {A}. The others belong to other paragraphs or are false.</p>'),
+    it('lsat-rcs-17080', 3, 'function', 'The author mentions a cart “worth a month’s earnings” primarily in order to',
+      ['show how heavy a loss falls on a vendor when a cart is seized', 'argue that carts are very expensive to make', 'suggest that officials never seize carts', 'prove that shops are unfair', 'explain how the zones were chosen'],
+      '<p>The phrase illustrates the danger vendors live with, in the sentence about fines, bribes and seizure. {A}. The others are not what it does.</p>'),
+    it('lsat-rcs-17081', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['describe the burdens that the present system places on vendors and the way it can worsen the problems it is meant to solve', 'propose zones for vending', 'defend the limits on permits', 'describe the traditional case for strict limits', 'report on the cities that have tried a new approach'],
+      '<p>The paragraph covers fines, bribes, seizure and rented permits, ending with the point that rent leaves less for hygiene. {A}. {B} and {E} belong to the fourth paragraph, {D} to the second, and {C} contradicts the paragraph.</p>'),
+    it('lsat-rcs-17082', 4, 'function', 'The author’s remark that zones have sometimes been placed where there are few customers serves primarily to',
+      ['concede a weakness in some of the new schemes while keeping the point that the approach asks the better question', 'show that the approach has failed everywhere', 'argue that vending should be banned from zones', 'introduce the claim that carts are unhygienic', 'suggest that customers prefer shops'],
+      '<p>The sentence says results "are not uniformly good", but "they point to the better question". The author concedes a flaw without giving up the approach. {A}. {B} overstates, and the others do not follow.</p>'),
+    it('lsat-rcs-17083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A situation is described, the traditional justification is examined and found ill-fitted, the human costs are set out, and a different approach is proposed.', 'A theory is stated and tested by experiment.', 'Two cities are compared and the first is preferred.', 'A series of cases is listed in date order.', 'A rule is stated and defended against every objection.'],
+      '<p>The four paragraphs follow this order. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-17084', 5, 'function', 'The author’s argument that a cap on permits “pushes the rest of them out of sight of inspectors” functions primarily to',
+      ['show that the cap can make the very health problem it is meant to address harder to control', 'prove that inspectors are not needed', 'argue that carts should be larger', 'suggest that vendors prefer not to be seen', 'introduce the idea of renting permits'],
+      '<p>The point is that a cap limits numbers but does nothing for cleanliness, and drives unlicensed carts out of inspectors’ reach. {A}. {D} is an unsupported guess about preference, and the others are not what the sentence does.</p>'),
+  ],
+};
+})();
+
+// ---- sf-free-indirect-style ----
+export const sf_free_indirect_style = (() => {
+// LSAT RC passage (humanities, structure and function): free indirect style in the novel. Original, written for fibub.
+const it = rc('p2011');
+return {
+  group: 'p2011',
+  passage: { title: 'Passage: two voices in one sentence', passage: `<p>Readers of novels are rarely aware that a character’s thoughts reach them in one of three ways. The first is direct speech: “I am tired,” she thought. The second is reported speech: she thought that she was tired. The third lies between the two and is called free indirect style. Here the narrator slips into the character’s mind without announcing it, and the sentence reads: She was tired. Why must the day be so long? The second sentence has the grammar of the narrator, in the third person and the past tense, but the voice of the character, who is complaining. Most readers take such a sentence in their stride, without stopping to ask whose voice it is.</p>
+<p>The earliest writers to use it with confidence worked in the early nineteenth century, and Jane Austen is often named as the first to make it a habit. In her novels a sentence will begin in the plain manner of a narrator and then, without warning, take on the tone and prejudices of a character. The reader hears the character’s vanity or self-deception in the choice of words, and sees at the same time that the narrator does not share it. The effect is a double vision: we are inside the head and outside it. Irony becomes possible without the narrator ever stating an opinion. A reader who misses the shift misses the joke.</p>
+<p>Later writers extended the technique in two directions. Some used it to come closer to consciousness. In novels of the early twentieth century, long passages move from the narrator’s report to the character’s stream of thought with no mark at all, so that the reader must work out who is speaking from the sense. Others used it for comedy, letting a pompous character’s phrases infect the narration until the narrator seems to speak in the character’s absurd terms. In both uses the sentences look ordinary, which is why the device can pass unnoticed through a whole chapter.</p>
+<p>The technique has costs. Because the voices of character and narrator are no longer separate, the reader may be unsure whom to believe, and a translator or film adapter must find a way to carry the ambiguity into another medium. A film can show a face or play a voice-over, but neither quite reproduces a sentence that belongs to two minds at once. A translator may find that the target language has no tense that lets the narrator’s voice slide away so quietly. Some critics have seen in this ambiguity a loss of the narrator’s authority. Others see it as the very thing that made the modern novel able to represent how people actually think.</p>` },
+  items: [
+    it('lsat-rcs-18071', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain what free indirect style is and describe how writers have used it and what it costs', 'argue that films are better than novels', 'tell the life of Jane Austen', 'argue that direct speech should be abandoned', 'list the novels of the early twentieth century'],
+      '<p>The passage defines the technique, traces its use and ends with costs. {A}. The others are not its purpose.</p>'),
+    it('lsat-rcs-18072', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['define free indirect style by contrasting it with two other ways of presenting thought', 'describe the work of Jane Austen', 'warn about the loss of the narrator’s authority', 'discuss the problems of film adapters', 'argue that all novels should use direct speech'],
+      '<p>The paragraph sets out direct speech, reported speech and the third way, and illustrates the third. {A}. The others belong to other paragraphs or are not claimed.</p>'),
+    it('lsat-rcs-18073', 3, 'function', 'The author includes the sentence “Why must the day be so long?” primarily in order to',
+      ['show a sentence that has the narrator’s grammar but the character’s voice', 'argue that days are long in novels', 'give an example of direct speech', 'illustrate reported speech', 'suggest that the character is the narrator'],
+      '<p>The author explains that it has "the grammar of the narrator... but the voice of the character". {A}. {C} and {D} describe the other two methods, and {B} and {E} are not the point.</p>'),
+    it('lsat-rcs-18074', 3, 'paragraph function', 'The second paragraph primarily serves to',
+      ['show how an early master used the technique to create irony through a double vision', 'describe the costs of the technique', 'discuss its use in comedy', 'explain how translators work', 'argue that the technique began in the twentieth century'],
+      '<p>The paragraph describes Austen’s habit and the double vision and irony that follow. {A}. {B} and {D} belong to the fourth paragraph, {C} to the third, and {E} contradicts it.</p>'),
+    it('lsat-rcs-18075', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A technique is defined, its early use is described, later developments are distinguished, and its costs are weighed.', 'A theory is stated and tested by experiment.', 'Two authors are compared and the second is preferred.', 'A series of novels is described in order of date.', 'A problem is stated and several solutions are rejected.'],
+      '<p>Paragraph 1 defines, paragraph 2 describes early use, paragraph 3 describes two directions of development, and paragraph 4 weighs costs. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-18076', 4, 'function', 'The author’s remark about a film showing a face or playing a voice-over serves primarily to',
+      ['illustrate why the technique is hard to carry into another medium', 'prove that films never use voices', 'argue that novels are shorter than films', 'show that film adapters dislike novels', 'introduce the comic use of the technique'],
+      '<p>The remark follows the claim that adapters must "carry the ambiguity" and ends with "neither quite reproduces". {A}. The others are not what it does.</p>'),
+    it('lsat-rcs-18077', 5, 'function', 'The final two sentences, which report the views of two groups of critics, serve primarily to',
+      ['show that the same ambiguity can be read as a loss or as a gain', 'argue that critics are always wrong', 'prove that the narrator has no authority', 'suggest that the technique should be abandoned', 'introduce a new technique'],
+      '<p>One group sees "a loss of the narrator’s authority" and the other sees the quality that let the novel represent real thought. Both read the same feature. {A}. {B}, {C}, {D} and {E} go beyond the sentences or reverse them.</p>'),
+  ],
+};
+})();
+
+// ---- sf-starling-flocks ----
+export const sf_starling_flocks = (() => {
+// LSAT RC passage (natural science, structure and function): starling flocks. Original, written for fibub.
+const it = rc('p2012');
+return {
+  group: 'p2012',
+  passage: { title: 'Passage: a flock with no leader', passage: `<p>On winter evenings in parts of Europe, starlings gather in flocks of tens of thousands and, before settling to roost, perform a display that people travel to watch. The flock twists, stretches and folds like a dark cloud that has decided to become a single body. There is no leader. For a long time observers assumed that so coordinated an effect must depend on some means of signalling, and imagined that the birds somehow shared a plan.</p>
+<p>The explanation now accepted is much simpler. Each bird responds to a small number of neighbours and to nothing else. Studies that photographed flocks from several positions at once and reconstructed the path of every bird found that each starling adjusts its flight to the movements of about seven of its nearest neighbours, however far away they are. Whether the flock is thick or thin makes no difference. By contrast, a rule based on distance, such as “stay within a metre of anyone you can see,” would make the flock lose its coherence whenever its density changed. A rule based on a count of neighbours keeps the flock together in both conditions. Seven is not a magic number; the studies found it by testing which count of neighbours best predicted each bird’s movement, and numbers a little higher or lower did less well.</p>
+<p>The result shows how complex behaviour can arise from simple rules, with no one in charge. A change of direction by a few birds at the edge is passed from neighbour to neighbour faster than the birds themselves fly, so a wave of turning crosses the flock in a fraction of a second. The wave explains why the shapes seem to ripple. It also explains how flocks respond to predators. A falcon that attacks one side of the flock makes the birds there veer away, and the others, following their neighbours, veer in turn, so that the whole group swerves before most of its members have seen the danger.</p>
+<p>The model has limits. It describes how starlings move once they are flying together, but not why they gather in such numbers. Roosting in crowds may help individuals keep warm or find food by following others, and the great size may be a defence against predators, since a falcon finds it hard to single out one bird in a swirling mass. The rules of motion and the reasons for gathering are separate questions, and a full account of the display needs both. A model that predicts the movement of a flock does not, by itself, explain why a bird joins one.</p>` },
+  items: [
+    it('lsat-rcs-18078', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain how a flock of starlings can move together without a leader and note what that explanation leaves open', 'argue that starlings are the most intelligent birds', 'describe the diet of falcons', 'compare starlings with other flocking birds', 'report an expedition to photograph birds'],
+      '<p>The passage states the puzzle, gives the neighbour-count rule, extends it and notes limits. {A}. The others are not its purpose.</p>'),
+    it('lsat-rcs-18079', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['present the puzzle of coordination without a leader and an earlier assumption about it', 'describe the work of researchers who photographed flocks', 'explain why falcons attack flocks', 'argue that flocks should be protected', 'give the rule of seven neighbours'],
+      '<p>The paragraph describes the display, says there is no leader and mentions the assumption that signalling or a plan was needed. {A}. {B} and {E} belong to the second paragraph, and {C} and {D} are not its function.</p>'),
+    it('lsat-rcs-18080', 3, 'function', 'The author mentions a rule such as “stay within a metre of anyone you can see” primarily in order to',
+      ['show by contrast why a rule based on a count of neighbours works better', 'suggest that starlings use distances', 'argue that flocks lose all structure', 'describe the speed of a turning wave', 'explain how researchers measured density'],
+      '<p>The distance rule "would make the flock lose its coherence whenever its density changed", while a count keeps it together. {A}. {B} is the opposite, and the others are not the purpose of the example.</p>'),
+    it('lsat-rcs-18081', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['show consequences of the simple rule, namely the rippling shapes and the quick response to predators', 'raise doubts about the rule', 'give the history of the observation', 'describe the roosting habits of starlings', 'argue that falcons never attack flocks'],
+      '<p>The paragraph explains how the passing of a turn from neighbour to neighbour produces the ripple and the swerve away from a falcon. {A}. {B} and {D} belong to the fourth paragraph or are not claimed, {C} is not discussed, and {E} contradicts the paragraph.</p>'),
+    it('lsat-rcs-18082', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A puzzle is posed, a simple explanation is given, its consequences are drawn out, and its limits are noted.', 'A theory is proposed and rejected by a single experiment.', 'Two kinds of bird are compared and one is preferred.', 'A series of observations is listed in order of date.', 'A problem is stated and several solutions are rejected in turn.'],
+      '<p>Paragraph 1 poses the puzzle, paragraph 2 gives the rule, paragraph 3 draws out consequences, and paragraph 4 notes limits. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-18083', 4, 'function', 'The fourth paragraph primarily serves to',
+      ['separate the question of how the flock moves from the question of why it gathers', 'repeat the rule of seven neighbours', 'prove that gathering has no benefit', 'argue that the model is false', 'describe the work of photographers'],
+      '<p>The paragraph says the model explains movement "but not why they gather" and calls these "separate questions". {A}. {B} and {E} are not its function, {C} is contradicted by the possible benefits listed, and {D} overstates, since the model is described as limited and not false.</p>'),
+    it('lsat-rcs-18084', 5, 'function', 'The author’s description of a falcon attacking one side of the flock functions primarily to',
+      ['illustrate how a turn passed from bird to bird can move the whole group before most of its members have seen the danger', 'prove that falcons are slower than starlings', 'argue that starlings cannot see falcons', 'show that flocks always lose members', 'introduce the claim that flocks have leaders'],
+      '<p>The example shows the wave of turning at work: birds near the attack veer, and the rest follow their neighbours. {A}. {B}, {C} and {D} are not claimed, and {E} contradicts the passage.</p>'),
+  ],
+};
+})();
+
+// ---- sf-insect-metamorphosis ----
+export const sf_insect_metamorphosis = (() => {
+// LSAT RC passage (natural science, structure and function): complete metamorphosis in insects. Original, written for fibub.
+const it = rc('p2111');
+return {
+  group: 'p2111',
+  passage: { title: 'Passage: the soup inside the chrysalis', passage: `<p>A caterpillar and the butterfly it becomes are so unlike that early naturalists classed them as different animals. The change between them, called complete metamorphosis, is more drastic than most people imagine. It is natural to suppose that the caterpillar’s body is rearranged inside the chrysalis, with legs shortened and wings unfolded, like a house being altered. In fact much of the larva is taken apart. Enzymes break down most of its tissues into a rich liquid of cells and nutrients, and the adult is built largely from small clusters of cells, called imaginal discs, that have been present since the embryo stage and lay dormant while the caterpillar fed and grew. Each disc is destined to become a particular part, such as a wing, an eye or a leg.</p>
+<p>The reason for so costly an arrangement is usually put in terms of division of labour. The larva’s task is to eat and grow, and it is built for the purpose, with strong jaws, a long gut and little else. The adult’s tasks are to find a mate, lay eggs and spread to new places, and it is built for those, with wings, compound eyes and reproductive organs. Because the two stages feed on different things, a caterpillar on a leaf and a butterfly at a flower, they do not compete with one another for food. The price is a pupal stage during which the animal cannot flee, feed or fight, and in which it may be eaten or parasitised. Evolution does not give such a price without a return.</p>
+<p>That the return is real is suggested by the numbers. Insects that undergo complete metamorphosis, among them beetles, flies, wasps and butterflies, make up the great majority of known insect species. It would be rash, however, to conclude that metamorphosis alone explains their success. These groups also share other features, such as the ability to fold their wings, and a number of them evolved their forms at much the same time, so that the fact that they are many tells us less about any single trait than about the whole bundle.</p>
+<p>One question remains open. Some experiments have reported that moths trained as caterpillars to avoid a particular smell, by pairing it with a mild electric shock, kept the avoidance as adults, which would mean that a memory survived the dissolution of the nervous system. The result was received with interest and also with doubt. Critics note that traces of the smell may have lingered on the cocoon or on the adult’s body, so that the adult learned afresh. Until the matter is settled, the case stands as a reminder of how much about metamorphosis is still unknown.</p>` },
+  items: [
+    it('lsat-rcs-19071', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['describe what happens in complete metamorphosis, explain why it may have evolved, and note what remains uncertain', 'argue that caterpillars are a different species from butterflies', 'prove that beetles are more successful than moths', 'report an expedition to collect butterflies', 'argue that insects have no memory'],
+      '<p>The passage describes the process, gives a likely reason, tests the evidence for it and ends with an open question. {A}. The others are not its purpose.</p>'),
+    it('lsat-rcs-19072', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['contrast a common picture of metamorphosis with what happens in the chrysalis', 'argue that caterpillars never change', 'explain why butterflies are not eaten', 'give the history of insect classification', 'describe the results of an experiment on memory'],
+      '<p>The paragraph sets the idea of rearrangement against the fact that much of the larva is broken down and the adult built from imaginal discs. {A}. {B} contradicts the passage, and {C}, {D} and {E} are not its main work.</p>'),
+    it('lsat-rcs-19073', 3, 'function', 'The author’s comparison of the supposed rearrangement to “a house being altered” serves primarily to',
+      ['illustrate a common but mistaken view of what happens inside the chrysalis', 'describe how the adult is actually built', 'argue that houses resemble insects', 'show that enzymes are harmful', 'introduce the idea of division of labour'],
+      '<p>The passage says "it is natural to suppose" the body is rearranged, and then that "in fact much of the larva is taken apart". The house image stands for the mistaken view. {A}. {B} reverses its role, and the others are not what it does.</p>'),
+    it('lsat-rcs-19074', 3, 'paragraph function', 'The second paragraph primarily serves to',
+      ['offer an account of the benefit of the arrangement and acknowledge its cost', 'argue that the pupal stage is not dangerous', 'discuss the memory of moths', 'explain how imaginal discs form', 'prove that adults compete with larvae for food'],
+      '<p>The paragraph explains division of labour as the likely benefit and then names the helpless pupal stage as the cost. {A}. {B} contradicts it, {C} belongs to the fourth paragraph, {D} to the first, and {E} reverses the point about not competing.</p>'),
+    it('lsat-rcs-19075', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is described, a likely explanation is given, the evidence for it is qualified, and an unresolved question is raised.', 'A theory is proposed and confirmed by one experiment.', 'Two insects are compared and one is preferred.', 'A series of observations is listed in order of date.', 'A problem is stated and rejected without discussion.'],
+      '<p>Paragraph 1 describes metamorphosis, paragraph 2 explains why it may have evolved, paragraph 3 qualifies the evidence from numbers, and paragraph 4 raises the open question of memory. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-19076', 4, 'function', 'The author’s remark that these groups also share other features, such as the ability to fold their wings, serves primarily to',
+      ['suggest that the success of the groups may not be due to metamorphosis alone', 'prove that wing folding is the only cause of success', 'argue that metamorphosis is useless', 'show that wasps cannot fly', 'introduce the study of memory'],
+      '<p>The remark follows "it would be rash to conclude that metamorphosis alone explains their success". It offers another feature that could account for it. {A}. {B} and {C} go too far, and {D} and {E} are not the point.</p>'),
+    it('lsat-rcs-19077', 5, 'function', 'The author’s mention of traces of the smell on the cocoon or on the adult’s body functions primarily to',
+      ['offer a way of explaining the moths’ avoidance without supposing that memory survived metamorphosis', 'prove that moths cannot smell', 'show that caterpillars never learn', 'argue that the experiment was never performed', 'demonstrate that enzymes break down smells'],
+      '<p>The critics suggest the adult "learned afresh" from lingering traces, which would account for the result without a surviving memory. {A}. {B}, {C} and {D} go beyond the passage, and {E} is unrelated.</p>'),
+  ],
+};
+})();
+
+// ---- sf-severability-clauses ----
+export const sf_severability_clauses = (() => {
+// LSAT RC passage (law, structure and function): severability of statutes. Original, written for fibub.
+const it = rc('p2112');
+return {
+  group: 'p2112',
+  passage: { title: 'Passage: when one section falls', passage: `<p>A statute is rarely a single idea. A typical one runs to dozens of sections, each doing a different job, and when a court finds that one of them is invalid, because it exceeds the legislature’s powers or conflicts with a higher law, it faces an awkward choice. It can strike down the whole statute, which discards every valid section along with the bad one. Or it can cut out only the offending section and let the rest stand. The doctrine that governs this choice is called severability, and it has become one of the most closely watched questions in public law.</p>
+<p>The usual rule asks two questions. Can what remains work as a law on its own? And would the legislature have passed the remainder without the invalid part? A bridge toll that survives the loss of a section about land purchase can plainly work alone; a section that sets a penalty for breaking rules that no longer exist cannot. The second question is harder, because it asks a court to guess the intentions of a body of many people who never considered the matter. To help, legislatures often add a severability clause, which states that if any provision is held invalid the rest shall remain in force. Courts treat such a clause as strong evidence of intention, but they do not treat it as binding, since a clause cannot make a statute work when its remaining parts do not fit together.</p>
+<p>Courts that hesitate to sever give a reason rooted in the way laws are made. A statute is commonly a bargain: one group of legislators votes for a section it dislikes in order to secure another that it values. Cut out one half of the bargain and the other may be left standing alone, a law that no majority ever voted for. Judges who sever in such a case risk writing legislation themselves. Against this stands the cost of striking down everything. Valid provisions, which many citizens have relied on, vanish, and the legislature must begin again, often after a long delay.</p>
+<p>The tension has produced a counter-move. Some legislatures now include a clause declaring the opposite: that if any key provision falls, the whole statute falls with it. The purpose is partly strategic. If a court knows that striking one section will bring down a popular statute, it may think twice before doing so. Courts have not agreed about how far to respect such clauses, and critics argue that they put the legislature’s wishes ahead of the court’s duty to decide each question on its merits. Whichever view prevails, the doctrine shows that deciding what is invalid in a law cannot be separated from deciding what the law is.</p>` },
+  items: [
+    it('lsat-rcs-19078', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain how courts decide whether to strike down only the invalid part of a statute and discuss the competing considerations', 'argue that legislatures should write shorter statutes', 'describe the history of bridge tolls', 'prove that courts never follow legislative clauses', 'recommend that all statutes be struck down when any part is invalid'],
+      '<p>The passage explains the choice, the tests used, the reasons for hesitating and a counter-move. {A}. The others are not its purpose.</p>'),
+    it('lsat-rcs-19079', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['set out the problem that severability addresses', 'argue that courts should never strike down a statute', 'describe the usual two-part rule', 'give the history of severability clauses', 'criticise legislatures for passing long statutes'],
+      '<p>The paragraph describes the choice a court faces and names the doctrine. {A}. {C} belongs to the second paragraph, and {B}, {D} and {E} are not claimed.</p>'),
+    it('lsat-rcs-19080', 3, 'function', 'The author’s example of a section that sets a penalty for breaking rules that no longer exist serves primarily to',
+      ['illustrate a provision that could not work as law once the rest has been removed', 'show that penalties are always invalid', 'argue that legislatures should abolish penalties', 'illustrate the use of a severability clause', 'describe a bridge toll'],
+      '<p>The example contrasts with the toll, which "can plainly work alone". The penalty section cannot function once the rules are gone. {A}. The others are not what the example does.</p>'),
+    it('lsat-rcs-19081', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['explain why courts may hesitate to sever and set that hesitation against the cost of striking everything down', 'argue that statutes are never bargains', 'introduce the second question of the usual rule', 'describe the clauses that some legislatures now add', 'prove that severance is always justified'],
+      '<p>The paragraph gives the bargain reasoning for hesitating and then "against this stands the cost of striking down everything". {A}. {B} and {E} contradict it, {C} belongs to paragraph 2, and {D} to paragraph 4.</p>'),
+    it('lsat-rcs-19082', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is introduced, the usual way of answering it is set out, the reasoning for caution is given, and a recent response is described and weighed.', 'A theory is proposed and refuted in the last sentence.', 'Two courts are compared and one is preferred.', 'A series of cases is described in order of date.', 'A single case is analysed in detail.'],
+      '<p>Paragraph 1 poses the choice, paragraph 2 gives the rule, paragraph 3 explains caution, and paragraph 4 describes the opposite clauses and their critics. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-19083', 4, 'function', 'The author’s statement that a severability clause cannot make a statute work when its remaining parts do not fit together serves primarily to',
+      ['explain why courts treat such a clause as strong evidence but not as binding', 'argue that severability clauses should be banned', 'prove that statutes are always bargains', 'show that courts ignore legislatures', 'describe the opposite kind of clause'],
+      '<p>The sentence follows "courts treat such a clause as strong evidence of intention, but they do not treat it as binding" and gives the reason. {A}. {B}, {C} and {D} go beyond the passage, and {E} belongs to paragraph 4.</p>'),
+    it('lsat-rcs-19084', 5, 'function', 'The final sentence of the passage, that deciding what is invalid in a law “cannot be separated from deciding what the law is,” serves primarily to',
+      ['draw a general lesson from the preceding discussion about what the severability question involves', 'repeat the two-part rule', 'introduce a new example of a bridge toll', 'argue that courts should obey every clause', 'claim that statutes are always valid'],
+      '<p>The sentence follows the account of disagreement over clauses and states what the whole debate shows: to cut part of a law is to settle what the remaining law is. {A}. {B} and {C} are not its function, {D} is not said, since the sentence concerns what the question involves and not whether courts should obey clauses, and {E} contradicts the premise.</p>'),
+  ],
+};
+})();
+
+// ---- sf-salt-marshes ----
+export const sf_salt_marshes = (() => {
+// LSAT RC passage (natural science, structure and function): salt marshes. Original, written for fibub.
+const it = rc('p2211');
+return {
+  group: 'p2211',
+  passage: { title: 'Passage: land that grows with the sea', passage: `<p>A salt marsh is a flat stretch of grass and mud at the edge of a sheltered coast, covered by the tide at some hours and open to the air at others. Few plants can live there. The soil is soaked with salt water, it is flooded twice a day, and the mud holds so little oxygen that roots must find ways to breathe. The plants that manage are arranged in bands according to height. On the lowest ground, flooded for much of the day, a single tall cordgrass grows alone. Higher up come shorter grasses and rushes, and on the rarely flooded fringe, shrubs and ordinary meadow plants. The cause is a contest. The plants of the lower bands could probably grow higher up, but there they are crowded out by rivals that grow faster in drier soil; the plants of the upper bands are kept from the lower ground by the flooding that only the cordgrass can bear.</p>
+<p>It would be natural to suppose that a marsh simply rests at the level the sea allows. In fact it builds itself. The stems of marsh plants slow the water that floods in with each tide, and the silt it carries settles among them. Roots and dead leaves add organic matter to the mud. A marsh can in this way raise its surface by a few millimetres a year, so that if the sea rises slowly, the marsh rises with it, and the bands of plants hold their places relative to the water.</p>
+<p>The value of marshes was recognised late, and many were drained for farms and building land. They hold more carbon, per hectare, than most forests, because the waterlogged mud preserves dead plants that would decay in the open air. They shelter young fish and crabs. They also soften storms, since the grasses take the force out of waves before they reach the land behind.</p>
+<p>All of this depends on the marsh’s ability to keep pace. If the sea rises faster than the marsh can build, the lower bands drown and the marsh shrinks from the seaward side. Normally it would retreat inland, taking up new ground as the bands move upslope, but a sea wall, a road or a town may stand in the way, and the marsh is then squeezed between the water and the barrier. Dams on rivers worsen the problem by holding back the silt that would have fed the marsh. The fate of a marsh is therefore a race between rising water and rising mud, and protecting it requires not only that the existing site be left alone but that sediment reach it and that room be left for it to move.</p>` },
+  items: [
+    it('lsat-rcs-20071', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['describe how salt marshes are organised and how they build themselves, and to explain what threatens them', 'argue that salt marshes should be drained for farms', 'compare marshes with forests', 'report the results of one experiment on cordgrass', 'show that sea level has never changed'],
+      '<p>The passage describes the bands, explains the marsh’s growth, notes its value and sets out the threat of a rising sea. {A}. {B} contradicts the third paragraph, {C} is a minor point, and {D} and {E} are not its purpose.</p>'),
+    it('lsat-rcs-20072', 2, 'paragraph function', 'The second paragraph primarily serves to',
+      ['correct a natural supposition by showing that marshes build up their own surface', 'describe the bands of plants', 'argue that marshes should be drained', 'explain how dams damage marshes', 'list the animals that live in marshes'],
+      '<p>The paragraph begins with "it would be natural to suppose" and then says "in fact it builds itself". {A}. {B} belongs to paragraph 1, {C} is not claimed and {E} is only touched on in paragraph 3, and {D} belongs to paragraph 4.</p>'),
+    it('lsat-rcs-20073', 3, 'function', 'The author’s statement that the plants of the lower bands “could probably grow higher up” serves primarily to',
+      ['show that the position of each band is set partly by competition and not only by the plant’s tolerance of flooding', 'prove that cordgrass cannot survive flooding', 'argue that the upper bands do not exist', 'suggest that marshes have no plants', 'explain how silt settles'],
+      '<p>The sentence is part of "a contest": low plants are excluded from higher ground by faster rivals, and upper plants cannot bear flooding. {A}. {B} contradicts the text, and {C}, {D} and {E} are not what the sentence does.</p>'),
+    it('lsat-rcs-20074', 3, 'paragraph function', 'The third paragraph primarily serves to',
+      ['indicate why marshes are valuable and note that this was recognised late', 'describe the bands of plants', 'explain how marshes build their surface', 'argue that carbon is harmful', 'show that storms do no damage'],
+      '<p>The paragraph lists carbon storage, shelter for young animals and protection from waves, and begins by noting that the value was recognised late. {A}. {B} belongs to paragraph 1, {C} to paragraph 2, and {D} and {E} contradict the text.</p>'),
+    it('lsat-rcs-20075', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A feature of marshes is described, a common supposition about them is corrected, their value is noted, and a threat to them is analysed.', 'A theory is stated and then defended against two objections.', 'Two marshes are compared and one is preferred.', 'A series of dates is given in the order of marsh drainage.', 'A single marsh is described and no general claim is made.'],
+      '<p>Paragraph 1 describes the bands, paragraph 2 corrects the supposition, paragraph 3 gives their value and paragraph 4 analyses the threat. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-20076', 4, 'function', 'The author’s mention of dams on rivers serves primarily to',
+      ['give an example of a human action that worsens the threat to marshes by cutting off their supply of silt', 'suggest that rivers are harmful to all plants', 'argue that marshes should be dammed', 'explain why cordgrass grows tall', 'show that sea walls help marshes'],
+      '<p>The sentence says dams "worsen the problem by holding back the silt that would have fed the marsh". {A}. {B}, {C} and {D} go beyond the text, and {E} contradicts the discussion of sea walls as barriers.</p>'),
+    it('lsat-rcs-20077', 5, 'function', 'The author’s description of the fate of a marsh as “a race between rising water and rising mud” serves primarily to',
+      ['sum up the earlier account of building and drowning and prepare for the recommendation that follows', 'introduce a new species of grass', 'argue that marshes cannot be saved', 'show that mud is always rising faster than water', 'give a date for the drowning of marshes'],
+      '<p>The phrase gathers the marsh’s power to build, the threat of faster sea-level rise and the effect of dams, and leads directly to what protection requires. {A}. {B} and {E} are not in the text, {C} contradicts the recommendation, and {D} contradicts the possibility of drowning.</p>'),
+  ],
+};
+})();
+
+// ---- sf-calligraphy ----
+export const sf_calligraphy = (() => {
+// LSAT RC passage (humanities, structure and function): calligraphy and letterforms. Original, written for fibub.
+const it = rc('p2212');
+return {
+  group: 'p2212',
+  passage: { title: 'Passage: the pen behind the alphabet', passage: `<p>The letters in this book look as though a designer chose their shapes from nothing, but most of them are the sediment of tools and habits. Take a pen with a broad, flat tip, held at a steady angle to the line. A stroke drawn across the edge of the tip comes out thick; a stroke drawn in the direction of the edge comes out thin. The scribe need decide nothing: the contrast of thick and thin follows from the tool and the way it is held. Many alphabets that look planned owe their rhythm of heavy and light strokes to this accident of the nib.</p>
+<p>Speed was the second shaper. The formal capitals of the ancient world were built from several separate strokes, and the pen had to be lifted between them. A scribe copying a long book, or a clerk writing a letter, had no time for this, and so the strokes were joined, corners were rounded and shapes were simplified, until the letters that we call lower case had emerged from the hurried forms of the capitals. The process had a limit, however. A script made too fast loses the differences that let the eye tell one letter from another, and a reader pays for the scribe’s haste. The scribes met the problem by lengthening some strokes upward and others downward, so that the outline of a word became more distinctive, and the habit of ascenders and descenders survives in nearly every modern typeface.</p>
+<p>When printers began to cut metal type in the fifteenth century, they did not invent new letters. They imitated the best manuscript hands, partly because buyers expected a book to look like a book, and partly because the cutters were trained in the writing of their day. Even the abbreviations and joined pairs of letters that a scribe used to save time were reproduced in metal, where they saved nothing. Only later did designers free type from the pen, producing letters of even weight whose lines owe nothing to the angle of a nib. Yet the older pattern persists. In many of the faces in which books are still set, the thickest part of a round letter lies slightly off the upright, a trace of the pen held at a slant.</p>
+<p>Almost no one now copies a book by hand, but calligraphy has not disappeared. It survives as an art practised for its own sake, and its admirers prize what machine-made letters lack: the small variations that show a living hand. These variations do not make the writing worse. They are the record of the movement that made it. A letter, one may say, remembers its origin, and the marks of the pen are still there in the printed page.</p>` },
+  items: [
+    it('lsat-rcs-20078', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['show how the shapes of letters were influenced by tools, speed and imitation and still bear traces of the pen', 'argue that handwriting should be taught in schools', 'prove that printers invented the alphabet', 'compare two modern typefaces', 'report the discovery of an ancient manuscript'],
+      '<p>The passage traces the pen, speed and printers’ imitation, and ends on the letter remembering its origin. {A}. The others are not its purpose.</p>'),
+    it('lsat-rcs-20079', 2, 'paragraph function', 'The first paragraph primarily serves to',
+      ['show that the contrast of thick and thin strokes comes from the tool and not from a designer’s choice', 'argue that no alphabet was ever planned', 'describe the work of printers', 'explain the effect of speed on letter shapes', 'criticise scribes for carelessness'],
+      '<p>The paragraph describes the broad pen and says "the scribe need decide nothing". {A}. {B} overstates ("many alphabets" is the claim), {C} and {D} belong to later paragraphs, and {E} is not said.</p>'),
+    it('lsat-rcs-20080', 3, 'function', 'The author’s remark that a script made too fast loses the differences that let the eye tell letters apart serves primarily to',
+      ['explain why simplification of letters had a limit and led scribes to lengthen some strokes', 'show that speed was unimportant to scribes', 'argue that capitals are better than lower case', 'introduce the work of printers', 'suggest that readers dislike handwriting'],
+      '<p>The remark introduces "a limit" and the scribes’ answer of ascenders and descenders. {A}. {B} contradicts the paragraph, and {C}, {D} and {E} are not what the remark does.</p>'),
+    it('lsat-rcs-20081', 3, 'paragraph function', 'The second paragraph primarily serves to',
+      ['explain how haste reshaped letters and how the need to be read set a limit to it', 'describe the earliest printers', 'argue that the pen has no effect on letters', 'list the ancient capitals', 'show that readers never notice the shapes of letters'],
+      '<p>The paragraph gives speed as the second shaper and then the limit that readability set. {A}. {B} belongs to paragraph 3, and {C}, {D} and {E} are not its work.</p>'),
+    it('lsat-rcs-20082', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A tool’s influence is described, a second influence and its limit are added, the carrying over of both into print is traced, and a conclusion is drawn about the survival of the pen’s marks.', 'A theory is stated and then rejected in the last paragraph.', 'Two scripts are compared and one is judged better.', 'A series of printers is listed in order of date.', 'A problem is stated and several solutions are rejected in turn.'],
+      '<p>Paragraph 1 describes the nib, paragraph 2 adds speed and its limit, paragraph 3 traces the effect on type, and paragraph 4 concludes with the survival of the pen’s traces. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-20083', 4, 'function', 'The author’s observation that abbreviations and joined pairs of letters were reproduced in metal, “where they saved nothing,” serves primarily to',
+      ['show how closely early printers imitated manuscripts, even in features that had lost their purpose', 'prove that printers disliked scribes', 'argue that abbreviations are always useful', 'suggest that metal type was too costly', 'explain why modern typefaces have even weight'],
+      '<p>The scribe’s abbreviations saved time but in metal saved nothing, yet they were copied. {A}. {B}, {C}, {D} and {E} are not what the remark shows.</p>'),
+    it('lsat-rcs-20084', 5, 'function', 'The last sentence of the passage, that the marks of the pen “are still there in the printed page,” serves primarily to',
+      ['support the claim that letters carry traces of the tool that shaped them even after the tool has gone', 'announce that printing will end', 'claim that all typefaces are identical', 'argue that the pen should be used for printing', 'introduce the subject of ancient capitals'],
+      '<p>The sentence follows "A letter remembers its origin" and gives the evidence from the third paragraph of the slanted weight of round letters. {A}. {B}, {C}, {D} and {E} are not what it does.</p>'),
+  ],
+};
+})();
+
+// ---- sf-staff-notation ----
+export const sf_staff_notation = (() => {
+// LSAT RC passage (humanities, structure and function): how written music took its shape. Original, written for fibub.
+const it = rc('p2311');
+return {
+  group: 'p2311',
+  passage: { title: 'Passage: writing music down', passage: `<p>The earliest European music writing was not intended to be played from. The small marks written above the words of chants in the ninth century, called neumes, rose and fell with the voice and showed the shape of a melody, but they did not say how high or by how much. A singer who had never heard the tune could not have recovered it from the page. The marks were a reminder for those who already knew the chant, and a teacher’s memory was the true record of the music. What the notation recorded was the part that memory was most likely to lose.</p>
+<p>The decisive change came when scribes began to draw one or more horizontal lines across the page and to place the marks on or between them. A mark now had a fixed height relative to a line, and the line itself was labelled with a letter or a colour to show its pitch. An eleventh-century teacher is credited with promoting the system; whatever its origin, it meant that a singer could learn an unknown chant from a page, and within a few generations the idea had spread to choirs across the continent. The result was a revolution in teaching. Training that had taken ten years by ear could be shortened, and a composer who was far away could send a piece to a choir that had never heard him.</p>
+<p>A notation does not merely record music; it also shapes it. When scribes began to give notes distinct lengths, writing was able to hold several voices at once, and it became possible to compose music in which each voice moved independently and the parts had to fit together exactly. A composer working with a pen could now plan such music in advance, in a way that would have been impracticable for singers working from memory. At the same time, the page gave a strong preference to what could be written easily. Delicate shadings of pitch, the ornaments added by performers and the free speed of a singer’s phrase were difficult to express with the marks available, and traditions that depend upon them were often left unwritten, or were written in a stiff form that suggested the music more than it described it.</p>
+<p>The lesson is not that notation is a mere servant of music, nor that it is a master. The signs on a page and the habits of those who read them developed together, each altering the other, and a performer who reads a score is always supplying what the page leaves out.</p>` },
+  items: [
+    it('lsat-rcs-21071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe how systems of writing music developed and how they have influenced the music itself', 'argue that singers should not read music', 'prove that neumes were the best notation ever made', 'explain how to compose for several voices', 'report the discovery of a lost chant'],
+      '<p>The passage traces neumes, then lines, then note lengths, and ends by saying notation and music shaped each other. {A}. The others are not the aim.</p>'),
+    it('lsat-rcs-21072', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['show that early notation was a memory aid and not a full record of pitch', 'argue that chants were never sung', 'describe the invention of printing', 'compare chants with songs', 'criticise teachers'],
+      '<p>The paragraph says neumes "did not say how high or by how much" and were "a reminder for those who already knew the chant". {A}.</p>'),
+    it('lsat-rcs-21073', 3, 'function of a sentence', 'The author’s statement that “A singer who had never heard the tune could not have recovered it from the page” serves primarily to',
+      ['illustrate a limit of neumes that the later system overcame', 'show that singers were poorly trained', 'prove that melodies were hard to sing', 'argue that tunes should not be written', 'introduce the subject of printing'],
+      '<p>The sentence points out what neumes could not do; the second paragraph then says that with lines, "a singer could learn an unknown chant from a page". {A}.</p>'),
+    it('lsat-rcs-21074', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An early practice is described, a key innovation and its effects are explained, a further consequence is discussed together with its limits, and a general conclusion is drawn.', 'A theory is proposed and each paragraph offers a new objection to it.', 'Two systems of notation are compared and one is judged better.', 'A problem is posed and solved in the first paragraph.', 'A list of composers is given in order of date.'],
+      '<p>Paragraph 1 gives the early practice, paragraph 2 the innovation of lines and its effects, paragraph 3 the shaping of music and its limits, and paragraph 4 the conclusion. {A}.</p>'),
+    it('lsat-rcs-21075', 4, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['show that notation can change the kind of music that is composed, while favouring what is easy to write down', 'argue that ornaments are the most important part of music', 'describe the training of singers', 'prove that polyphony was invented by accident', 'criticise composers who work with a pen'],
+      '<p>The paragraph says notation "does not merely record music; it also shapes it", with music for several independent voices as the gain and unwritten shadings as the loss. {A}. The others are not its purpose.</p>'),
+    it('lsat-rcs-21076', 4, 'function of a clause', 'The author mentions “delicate shadings of pitch, the ornaments added by performers and the free speed of a singer’s phrase” primarily in order to',
+      ['give examples of musical qualities that were difficult to express in the available marks', 'argue that performers should stop adding ornaments', 'show that singing speed has never changed', 'illustrate the use of coloured lines', 'prove that composers disliked performers'],
+      '<p>They are the examples the author gives of what notation favoured less: "difficult to express with the marks available". {A}.</p>'),
+    it('lsat-rcs-21077', 5, 'function of the last paragraph', 'The final paragraph primarily serves to',
+      ['qualify two simple views of notation by suggesting that signs and the habits of readers develop together', 'announce that notation has stopped changing', 'argue that music should not be written down', 'recommend that performers follow the page exactly', 'summarise the training of a composer'],
+      '<p>It rejects both "a mere servant" and "a master" views and says the signs and the habits of readers "developed together". {A}. {D} is contradicted by "a performer ... is always supplying what the page leaves out".</p>'),
+  ],
+};
+})();
+
+// ---- sf-frost-patterns ----
+export const sf_frost_patterns = (() => {
+// LSAT RC passage (natural science, structure and function): stone circles made by frost. Original, written for fibub.
+const it = rc('p2312');
+return {
+  group: 'p2312',
+  passage: { title: 'Passage: stone circles with no builders', passage: `<p>On cold, treeless ground in Arctic and high mountain regions, travellers sometimes come upon rings of stones a metre or two across, laid out side by side like cells in a honeycomb, with fine soil in the middle of each ring. On slopes, the same stones are drawn out into parallel stripes that run downhill. The regularity is so striking that early visitors assumed that the rings were the work of people, but no one made them. They are produced by the freezing and thawing of the soil, and the process that produces them has been difficult to explain.</p>
+<p>The first step is not in doubt. Water in the soil expands by about a tenth when it freezes, and ice in a layer of soil also draws in water from below, so that the surface rises, or heaves. Because stones conduct heat differently from the soil around them, the ground under and beside a stone freezes at a different rate from the soil elsewhere, and a stone tends to be lifted as the ice grows beneath it. When the ground thaws, the soil settles back, but the gap beneath the raised stone fills with fine particles, and the stone does not return to its former place. Repeated over many winters, this ratchet brings stones up and, as they move, sideways.</p>
+<p>The puzzle is why the stones should end up in rings. One account holds that heaving is stronger in the fine, wet soil at the centre, which pushes outward and carries stones with it to the margin, where they come to rest and make a rim. Another focuses on the cooling of the surface, which makes the soil slump in a ring-shaped current, like a pot that is slowly stirred, with the stones left at the edge where the current turns downward. These accounts are not exclusive, and many researchers believe that both play a part.</p>
+<p>Recent work has been done chiefly by building the pattern in a laboratory. A tray of soil mixed with pebbles, frozen and thawed several hundred times in a cold chamber, has been seen to produce a rough pattern of rings in the course of a few months. The experiments cannot reproduce the full scale and time of the field, and some of the details differ: the rings in the tray are smaller, and they change shape if the cycle is altered. But the results show that a simple mixture, subject to nothing but freezing and thawing, is enough, and that no builder and no outside organising force is required.</p>` },
+  items: [
+    it('lsat-rcs-21078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe stone rings formed by freezing and thawing and discuss how their formation is explained', 'argue that early visitors were correct that people built the rings', 'report the construction of a laboratory', 'prove that stones conduct heat better than soil', 'compare Arctic with mountain regions'],
+      '<p>The passage describes the rings, the freezing process, two accounts of how rings form, and laboratory work. {A}. The author rejects the claim that people built them ({B}).</p>'),
+    it('lsat-rcs-21079', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['introduce a pattern in the ground and the puzzle of how it forms', 'describe the laboratory experiments', 'criticise travellers', 'prove that the rings are ancient', 'explain how soil expands'],
+      '<p>It describes the rings and stripes, notes the mistaken belief that people made them, and says the process "has been difficult to explain". {A}.</p>'),
+    it('lsat-rcs-21080', 3, 'function of a sentence', 'The author’s description of the process as a “ratchet” serves primarily to',
+      ['convey that a stone moves in one direction because it does not return to its former place after each thaw', 'suggest that the rings are made of metal', 'argue that stones move on their own in summer', 'show that soil is always dry', 'compare the stones with a tool kept in a workshop'],
+      '<p>The preceding sentence says the gap beneath the raised stone fills with fine particles, "and the stone does not return to its former place". A ratchet moves one way only. {A}.</p>'),
+    it('lsat-rcs-21081', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is described, a mechanism that is not in doubt is explained, a remaining puzzle and competing accounts are presented, and recent experimental evidence is assessed.', 'A hypothesis is stated and then refuted in each paragraph.', 'A series of experiments is described in order of date.', 'A problem is stated in the first paragraph and solved by a single theory.', 'Two regions are compared and one is preferred.'],
+      '<p>Paragraph 1 describes the rings, paragraph 2 explains the heaving that is not in doubt, paragraph 3 gives two accounts of the ring shape, and paragraph 4 weighs laboratory evidence. {A}.</p>'),
+    it('lsat-rcs-21082', 4, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['present two proposed explanations of how stones come to form rings and indicate that they may both be partly right', 'prove that one explanation is false', 'describe the effect of heat on stones', 'argue that rings cannot form', 'introduce the work of travellers'],
+      '<p>The paragraph gives the heaving-outward account and the slumping-current account and says "many researchers believe that both play a part". {A}. {B} contradicts it.</p>'),
+    it('lsat-rcs-21083', 4, 'function of a sentence', 'The author’s mention that the rings in the tray are smaller and change shape if the cycle is altered serves primarily to',
+      ['acknowledge limits of the laboratory evidence', 'prove that the experiments failed', 'argue that rings never form in the field', 'show that soil is not needed', 'suggest that the trays were too large'],
+      '<p>The sentence is among those listing what the experiments cannot reproduce: "The experiments cannot reproduce the full scale and time of the field". The author goes on to say what the results still show. {A}.</p>'),
+    it('lsat-rcs-21084', 5, 'function of the last paragraph', 'The last paragraph primarily serves to',
+      ['argue that laboratory results, despite their limits, support the view that freezing and thawing alone can produce the pattern', 'announce that the question has been settled in every detail', 'dismiss laboratory work as useless', 'propose that people did build the rings', 'compare two kinds of cold chamber'],
+      '<p>The paragraph describes the experiments, grants their limits, and then says they "show that a simple mixture, subject to nothing but freezing and thawing, is enough". {A}. {B} overstates it, since details differ; {C} and {D} contradict it.</p>'),
+  ],
+};
+})();
+
+// ---- sf-lithographic-poster ----
+export const sf_lithographic_poster = (() => {
+// LSAT RC passage (humanities, structure and function): how lithography made the poster. Original, written for fibub.
+const it = rc('p2411');
+return {
+  group: 'p2411',
+  passage: { title: 'Passage: the poster and the stone', passage: `<p>The street poster seems so natural a part of city life that it is surprising to learn how recently it became possible. Before the nineteenth century, a notice on a wall was usually text only, set in type and printed in black on a single sheet, because the available methods did not allow large, colourful images to be made cheaply. Woodcuts could be large, but they cracked and wore, and engraving on metal produced fine detail only on small plates. The commercial poster, with a bold picture and several colours, depended on a different technology, and that technology was lithography.</p>
+<p>Lithography was invented in the 1790s by a playwright who wanted a cheap way to print his scripts. Its principle is chemical rather than mechanical. A drawing is made on a smooth slab of limestone with a greasy crayon; the stone is wetted, and the water clings only to the parts that are not greasy; and when an oily ink is rolled over the surface, it sticks to the drawing and is refused by the wet stone. A sheet pressed on the stone takes the image. Because nothing is cut or incised, the artist draws as freely as on paper, and the stone can yield thousands of impressions without much loss of quality.</p>
+<p>The invention at first served maps, music and small illustrations. It was the development of colour printing from several stones, one for each colour, that changed its reach. In the middle of the century, printers in several European cities learned to build up rich pictures from layers of flat colour, and then, in the 1880s, a printer in Paris combined these methods with large sheets and commissioned work from painters. Artists who had once looked down on commercial printing discovered an audience that no gallery could provide. Posters for theatres, cabarets and bicycle makers covered the walls of the city, and collectors began to remove them from the walls.</p>
+<p>The story illustrates a point that is easy to forget: an art form often waits not for an idea but for a process that makes it affordable. The painters who made the great posters were skilled at drawing and design, but those skills had existed for centuries. What changed was the cost of putting a large coloured picture before thousands of passers-by. When a later method, photographic offset printing, replaced the stone in the twentieth century, the poster did not vanish. It had acquired a form and an audience of its own, which survived the change of machinery that had called it into being.</p>` },
+  items: [
+    it('lsat-rcs-22001', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain how a printing process made the colour poster possible and draw a general point from the example', 'argue that lithography is better than all later methods', 'describe the life of a single poster artist', 'prove that woodcuts were never used', 'criticise collectors of posters'],
+      '<p>The passage explains the limits before lithography, the process, its development and a general lesson about art forms and processes. {A}. The author does not claim superiority over later methods ({B}); offset printing is said to have replaced the stone, with the poster surviving.</p>'),
+    it('lsat-rcs-22002', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['show what earlier methods could not do and so introduce the need for a new technology', 'describe the invention of lithography', 'give an account of poster collectors', 'argue that text-only notices were better', 'introduce photographic offset printing'],
+      '<p>It lists why woodcuts and engraving could not produce cheap, large, coloured pictures and ends by naming lithography as the technology on which the poster depended. {A}.</p>'),
+    it('lsat-rcs-22003', 3, 'function of a sentence', 'The author’s statement that lithography’s “principle is chemical rather than mechanical” serves primarily to',
+      ['introduce an explanation of why an image can be printed without cutting the surface', 'argue that stone is the only suitable material', 'suggest that the process was dangerous', 'contrast lithography with the printing of music', 'show that the inventor was a chemist'],
+      '<p>The sentence leads into the explanation of grease and water on the stone, ending with the point that "nothing is cut or incised". {A}. Nothing says the inventor was a chemist ({E}); he was a playwright.</p>'),
+    it('lsat-rcs-22004', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['trace the developments that turned lithography into a means of making large coloured posters', 'argue that painters despised printing', 'describe the chemistry of the process', 'explain why maps were printed', 'show that collectors destroyed posters'],
+      '<p>It moves from the early uses to multi-stone colour printing, large sheets, and commissions from painters. {A}. The chemistry is the second paragraph’s job.</p>'),
+    it('lsat-rcs-22005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A limitation is described, a solution is explained, its development is traced, and a general lesson is drawn from the case.', 'A hypothesis is stated and tested in four experiments.', 'Two printing methods are compared and one is rejected.', 'A biography is followed by a catalogue.', 'A series of arguments is presented, each refuted in turn.'],
+      '<p>Paragraph 1: the limitation of earlier methods. Paragraph 2: the lithographic process. Paragraph 3: its development into the poster. Paragraph 4: the lesson. {A}.</p>'),
+    it('lsat-rcs-22006', 4, 'function of a sentence', 'The author’s observation that the painters’ skills “had existed for centuries” serves primarily to',
+      ['support the claim that a new process, not a new talent, was what changed', 'argue that the painters were ancient', 'show that posters were first made in the Middle Ages', 'dismiss the painters’ achievement', 'suggest that offset printing was invented by painters'],
+      '<p>The sentence supports the point that art forms wait "not for an idea but for a process". {A}. It does not dismiss the painters’ achievement ({D}), whom the author calls skilled.</p>'),
+    it('lsat-rcs-22007', 5, 'function of the last paragraph', 'The last paragraph primarily serves to',
+      ['draw a general conclusion from the history and show that the form outlasted the process that created it', 'argue that offset printing was a failure', 'announce the end of poster art', 'describe the cost of stone', 'restate the first paragraph'],
+      '<p>It states the general point about processes and affordability and notes that the poster survived the change to offset printing. {A}. {B} and {C} contradict the paragraph.</p>'),
+  ],
+};
+})();
+
+// ---- sf-lighthouse-dues ----
+export const sf_lighthouse_dues = (() => {
+// LSAT RC passage (social science, structure and function): lighthouses as a test case for public goods. Original, written for fibub.
+const it = rc('p2412');
+return {
+  group: 'p2412',
+  passage: { title: 'Passage: who pays for the light', passage: `<p>Economists distinguish ordinary goods from public goods. An ordinary good, such as a loaf of bread, can be withheld from anyone who does not pay, and one person’s eating of it leaves less for others. A public good has neither feature: once it exists, no one can easily be excluded from its benefits, and one person’s use does not reduce what is available to others. National defence is the usual example. The difficulty is plain: if people can enjoy a good without paying, many will wait for someone else to pay, and the good may never be supplied unless a government compels everyone to contribute through taxes.</p>
+<p>For many years the lighthouse was the textbook illustration. A light on a rock warns every passing ship, whether or not its owner has paid; the keeper cannot sensibly turn off the beam for those who have not subscribed. It followed, as textbook after textbook said, that lighthouses must be provided by the state, since no private owner could collect payment. The example had the force of a settled fact, and it passed from one book to the next without anyone checking it.</p>
+<p>When an economist finally looked at the history of British lighthouses, the picture proved more complicated. For a long period, many lights on the coast were built and kept by private persons, who held a grant from the Crown to charge dues. The dues were collected not at the light but in the ports, from ship owners who wished to enter, with the amount depending on the size of the vessel and the number of calls. A shipowner who declined to pay could be refused clearance. In effect, port officials, who were easy to find and already examined every ship, did the work of excluding those who had not paid. The state’s part was to grant and enforce the right, not to build the lights.</p>
+<p>The finding does not show that lighthouses are not public goods, nor that governments have no role in providing them. The private lights were few and, in the view of some critics, charged high dues and were poorly placed. What it shows is something more modest and more useful: that a claim about what a market cannot do should be tested against the cases in which a market has tried. The textbooks’ confidence had been borrowed from other textbooks. Before declaring that no private arrangement could work, economists should have asked how people had actually arranged things when the money was theirs to lose.</p>` },
+  items: [
+    it('lsat-rcs-22008', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['show that a textbook example of a public good was assumed to be true without being checked against history', 'prove that all lighthouses should be private', 'describe how bread is baked', 'argue that governments should never tax', 'explain how ships are built'],
+      '<p>The passage defines public goods, notes the lighthouse as a textbook illustration, shows the history differed, and draws a lesson about testing claims. {A}. The author denies that the finding proves {B}.</p>'),
+    it('lsat-rcs-22009', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['define public goods and the difficulty they pose', 'describe the history of British ports', 'argue that bread should be free', 'introduce the economist who looked at lighthouses', 'criticise national defence'],
+      '<p>It contrasts ordinary and public goods and states the difficulty of supplying the latter. {A}. National defence appears only as the usual example, not as an object of criticism.</p>'),
+    it('lsat-rcs-22010', 3, 'function of a sentence', 'The author’s statement that the example “passed from one book to the next without anyone checking it” serves primarily to',
+      ['suggest that the claim was accepted on the strength of repetition rather than evidence', 'prove that textbooks are always wrong', 'argue that books should not be copied', 'show that lighthouses were unimportant', 'describe how lights were built'],
+      '<p>The sentence prepares the later complaint that "The textbooks’ confidence had been borrowed from other textbooks". {A}. {B} is too strong, since the author is criticising one claim.</p>'),
+    it('lsat-rcs-22011', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A concept is defined, a standard example is presented, historical evidence complicates the example, and the author qualifies and draws a lesson from the finding.', 'A series of lighthouses is described one by one.', 'Two economic theories are compared and the older one is preferred.', 'A statistical table is presented and explained.', 'A problem is posed and left unsolved.'],
+      '<p>Paragraph 1 defines the concept, paragraph 2 gives the textbook example, paragraph 3 reports the history, paragraph 4 limits what the finding shows and draws the lesson. {A}.</p>'),
+    it('lsat-rcs-22012', 4, 'function of a detail', 'The author mentions that dues were collected in ports in order to',
+      ['explain how those who had not paid could be excluded even though the light itself could not be withheld', 'suggest that ports were dangerous', 'argue that lights were unnecessary', 'show that ships were large', 'describe a tax on bread'],
+      '<p>The paragraph says port officials "did the work of excluding those who had not paid", which answers the textbook claim that no one could collect payment. {A}.</p>'),
+    it('lsat-rcs-22013', 4, 'function of a paragraph', 'The fourth paragraph primarily serves to',
+      ['limit the conclusion that might be drawn from the history and state its more modest lesson', 'announce that governments should stop all involvement', 'criticise the economist who studied the lights', 'give a second example of a public good', 'describe the design of port offices'],
+      '<p>It begins "The finding does not show ..." and then gives the narrower point about testing claims against actual cases. {A}. {B} is the overreach the paragraph denies.</p>'),
+    it('lsat-rcs-22014', 5, 'application', 'Which one of the following describes a use of the passage’s final lesson?',
+      ['An analyst who claims that no private firm could run a certain kind of service first studies the cases in which private firms have tried.', 'A shopkeeper copies a rival’s prices.', 'A teacher repeats a textbook’s statement in class.', 'A government raises a tax without any inquiry.', 'A sailor ignores a light.'],
+      '<p>The lesson is that claims about what a market cannot do should be tested against cases where a market has tried. {A}. {B}, {C} and {D} repeat or ignore claims rather than testing them.</p>'),
+  ],
+};
+})();
+
+// ---- sf-stage-lighting ----
+export const sf_stage_lighting = (() => {
+// LSAT RC passage (humanities, structure and function): stage lighting and the style of acting. Original, written for fibub.
+const it = rc('p2511');
+return {
+  group: 'p2511',
+  passage: { title: 'Passage: how stage lighting changed acting', passage: `<p>A visitor to a European theatre of the early eighteenth century would have found it hard to see the stage clearly and harder still to see the faces of the actors. The only light came from candles and oil lamps, hung in chandeliers over the audience and set in a row along the front of the stage, and these burned throughout the performance, so that the audience was lit as much as the actors. Under such conditions, actors tended to stand close to the front, where they could be seen, and to speak and gesture in a broad manner that could be read from the back of the hall.</p>
+<p>Each later development in lighting altered that arrangement. Gas, introduced in the early nineteenth century, could be turned up and down from a central control, and for the first time a theatre could change the brightness of the stage during a scene to suggest evening, a storm or a sudden fright. A little later, the limelight, a lump of heated lime that gave a small intense beam, made it possible to follow a single performer across the stage. Electric lighting followed. The Savoy Theatre in London, which in 1881 became the first public building in the world to be lit entirely by electricity, advertised the change as safer, since fires in gaslit theatres had killed many people; but its managers also noted the cleaner, whiter light and the ease with which the house lights could be lowered.</p>
+<p>Darkening the auditorium was, in some ways, the most important change of all. Once the audience was in the dark, and attention was directed to a single lit stage, the viewer’s experience of the play began to resemble a private act of looking rather than a social event in a shared room. Audiences began to talk less, and an actor, who no longer had to project to the back of a lit hall, could use smaller gestures and a quieter voice. Playwrights, in turn, wrote scenes that depended on a glance or a pause. It is hard to imagine the realistic drama of the late nineteenth century in a theatre lit by candles.</p>
+<p>It would nevertheless be too simple to say that lighting alone produced a new style of acting. The new technologies were adopted partly because audiences and writers already wanted a more intimate drama, and some companies were using the new lights in the old, broad ways for decades. Lighting made a quieter art possible, but it did not make that art inevitable. A fair account will say that the lamp and the stage changed together, each opening possibilities that the other then used.</p>` },
+  items: [
+    it('lsat-rcs-23001', 2, 'function of a paragraph', 'The first paragraph functions primarily to',
+      ['describe conditions in the early theatre that the rest of the passage contrasts with later developments', 'argue that candles are better than electricity', 'present the author’s main conclusion', 'criticise actors for broad gestures', 'explain how limelight works'],
+      'Paragraph 1 sets out the early theatre (candles, lit audience, broad acting) as a starting point. {A}. The author’s conclusion comes in the last paragraph ({C}).'),
+    it('lsat-rcs-23002', 2, 'detail', 'According to the passage, the limelight made it possible to',
+      ['follow a single performer across the stage with a small intense beam', 'light the whole auditorium evenly', 'remove the flame from the theatre', 'turn the lights up and down from a central control', 'darken the auditorium'],
+      'Paragraph 2: the limelight "made it possible to follow a single performer across the stage". {A}. Central control belonged to gas ({D}).'),
+    it('lsat-rcs-23003', 3, 'function of a sentence', 'The author mentions that the Savoy Theatre advertised electric light as safer most likely in order to',
+      ['show that the reasons for adopting the new lighting were not limited to its effect on performance', 'prove that electric light caused no fires', 'argue that gas was never used in theatres', 'suggest that the Savoy had the best actors', 'criticise advertising'],
+      'The author says the Savoy advertised safety but "also noted" the whiter light and dimming of house lights; safety was one motive among others. {A}. The author does not say that electric light never caused fires ({B}).'),
+    it('lsat-rcs-23004', 3, 'structure', 'Which one of the following best describes the structure of the passage?',
+      ['A situation is described, a series of changes is traced, an effect of the most important change is explained, and the resulting account is qualified.', 'Two theories are compared and one is rejected.', 'A hypothesis is tested with data.', 'A list of theatres is given in order of age.', 'A problem is stated and solved by a single invention.'],
+      'Paragraph 1: the early theatre. Paragraph 2: successive technologies. Paragraph 3: the darkened auditorium and its effects. Paragraph 4: a qualification. {A}.'),
+    it('lsat-rcs-23005', 4, 'function of a sentence', 'The statement that “It is hard to imagine the realistic drama of the late nineteenth century in a theatre lit by candles” serves primarily to',
+      ['support the claim that changes in lighting and the new style of drama were closely connected', 'argue that realistic drama is the best kind of drama', 'show that candles were no longer made', 'prove that lighting alone caused realism', 'compare the Savoy with other theatres'],
+      'The sentence ends the paragraph about how darkness enabled smaller gestures and glance-based scenes. It supports a close connection but does not claim sole causation, which the last paragraph denies. {A}. {D} overstates the claim.'),
+    it('lsat-rcs-23006', 4, 'author’s view', 'The author’s view of the claim that lighting alone produced a new style of acting is best described as',
+      ['it is too simple, because audiences and writers already wanted a more intimate drama', 'it is entirely correct', 'it has been proved by experiments', 'it is irrelevant to theatre history', 'it applies only to gas lighting'],
+      'Paragraph 4 begins "It would nevertheless be too simple to say that lighting alone produced a new style of acting" and gives the reason. {A}.'),
+    it('lsat-rcs-23007', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Developments in stage lighting made a quieter, more intimate style of acting possible, though lighting and changing tastes developed together rather than one causing the other.', 'Electric light was invented to make theatre safer.', 'Actors should always use broad gestures.', 'The limelight is the most important invention in theatre.', 'Audiences were quieter in the eighteenth century.'],
+      'The passage traces how lighting enabled the new style and ends by saying the lamp and the stage changed together. {A}. {B} gives only one of the motives mentioned, and the limelight is only one development ({D}).'),
+  ],
+};
+})();
+
+// ---- sf-price-index ----
+export const sf_price_index = (() => {
+// LSAT RC passage (social science, structure and function): measuring changes in the cost of living. Original, written for fibub.
+const it = rc('p2512');
+return {
+  group: 'p2512',
+  passage: { title: 'Passage: how an index of prices is built', passage: `<p>When a government announces that prices rose by three per cent over the past year, the figure does not describe the price of any single thing. It is the change in a price index, which is built to answer a question that sounds simple: how much more does it cost this year to live as people lived last year? Pensions, wage agreements, rents and the interest on some government bonds are tied to the index in many countries, so that a small error in the figure moves large sums of money.</p>
+<p>The method begins with a survey of households, which records what families spend their money on: rent, bread, bus fares, school supplies and much else. From this, statisticians assemble a “basket” of goods and services and give each item a weight in proportion to the share of the budget that families devote to it. Staff then collect prices for the items in the basket every month, and the index reports how the cost of the same basket has changed. A rise in the price of rent, which takes a large share of the budget, moves the index much more than an equal rise in the price of salt.</p>
+<p>Three difficulties are well known. The first is substitution: if beef becomes expensive and shoppers switch to chicken, a fixed basket overstates the rise in the cost of living, because people have adapted. The second is new goods; a product that did not exist when the basket was drawn up, such as a smartphone, cannot be priced until it is added. The third is quality. If a computer costs the same as it did five years ago but is many times faster, the “same price” hides a real fall in what a buyer gets for the money, and statisticians must estimate how to adjust. Each of these problems is handled by methods that are published, debated and revised, but none can be removed entirely.</p>
+<p>These difficulties do not make the index worthless, but they do show what kind of thing it is: an estimate with known limitations, not a reading from an instrument. They also show why there is no single answer to the question of how fast prices are rising. A retired couple who spend little on transport and a good deal on heating have a different basket from a student who rents a room and travels by bus, and when prices of different things rise at different speeds, their experiences of inflation differ. Several statistical agencies therefore publish variants of the index for groups such as pensioners and low-income households, along with the main figure, so that anyone can see which version best fits their own life.</p>` },
+  items: [
+    it('lsat-rcs-23008', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['introduce the price index and explain why its accuracy matters', 'describe the survey method in detail', 'list the difficulties in measuring prices', 'argue that governments should not publish figures', 'recommend a new index'],
+      'Paragraph 1 says what the figure is and that pensions, wages and bonds are tied to it, so errors move large sums. {A}. The method comes in paragraph 2 ({B}) and the difficulties in paragraph 3 ({C}).'),
+    it('lsat-rcs-23009', 2, 'detail', 'According to the passage, the weight given to an item in the basket depends on',
+      ['the share of the family budget that households spend on it', 'how expensive the item is in the shop', 'how recently the item was invented', 'whether the item is a food', 'how many shops sell it'],
+      'Paragraph 2: items are weighted "in proportion to the share of the budget that families devote to it". {A}.'),
+    it('lsat-rcs-23010', 3, 'function of a sentence', 'The author mentions a computer that costs the same as five years ago but is much faster primarily to',
+      ['illustrate the difficulty of adjusting for changes in quality', 'argue that computers are too expensive', 'show that smartphones were once new', 'prove that prices never change', 'explain how households are surveyed'],
+      'The author introduces the computer as the third difficulty, quality: "the same price" hides a real fall in what a buyer gets. {A}. The smartphone is the example for new goods ({C}).'),
+    it('lsat-rcs-23011', 3, 'function of a sentence', 'The author’s example of beef and chicken serves to illustrate',
+      ['how a fixed basket can overstate the rise in the cost of living when shoppers change what they buy', 'why meat is expensive', 'how new goods are added to the basket', 'why pensions are tied to the index', 'why salt has a small weight'],
+      'The first difficulty, substitution, is explained with this example: a fixed basket overstates the rise because people have adapted. {A}.'),
+    it('lsat-rcs-23012', 4, 'function of a paragraph', 'The fourth paragraph functions primarily to',
+      ['draw a conclusion about the nature of the index and explain why more than one version is published', 'introduce a new method of survey', 'repeat the three difficulties without comment', 'argue that the index should be abolished', 'show that students are poorer than pensioners'],
+      'The paragraph says the index is "an estimate with known limitations" and that different households have different experiences, hence variants. {A}. The difficulties are not abolished ({D}).'),
+    it('lsat-rcs-23013', 4, 'structure', 'Which one of the following best describes the structure of the passage?',
+      ['It introduces a measure, explains how it is built, describes its limits, and draws a conclusion about how to regard it.', 'It states a theory and tests it.', 'It compares two countries’ indices.', 'It narrates the history of money.', 'It states a problem and dismisses all solutions.'],
+      'Paragraph 1: the measure and its importance. Paragraph 2: its construction. Paragraph 3: limits. Paragraph 4: a conclusion about its nature. {A}.'),
+    it('lsat-rcs-23014', 5, 'application', 'A student who rents a room and buys no heating fuel finds that the published index rose by two per cent while rents rose by eight per cent. Which one of the following is most supported by the passage?',
+      ['The student’s own cost of living may have risen faster than the headline index because rent takes a large share of the student’s budget.', 'The index has certainly been calculated incorrectly.', 'Rents are not included in any index.', 'The student’s experience cannot differ from that of any other household.', 'Statisticians publish only a single version of the index.'],
+      'The index averages across households, with weights by budget shares; a household in which rent has a larger share than average will feel a rise in rents more strongly. The fourth paragraph says experiences differ. {A}. {B} does not follow, since the index is an average, and agencies publish variants ({E}).'),
+  ],
+};
+})();
+
+// ---- sf-gossip ----
+export const sf_gossip = (() => {
+// LSAT RC passage (social science, structure and function): what gossip is for. Original, written for fibub.
+const it = rc('p2611');
+return {
+  group: 'p2611',
+  passage: { title: 'Passage: what gossip is for', passage: `<p>Gossip has a poor name. Moralists in many cultures have condemned it as idle, malicious talk, and organisations often discourage it as a waste of time. Yet studies of everyday conversation, in which researchers recorded what people talked about when free to choose, find that a large share of it, perhaps two thirds in some samples, concerns other people who are not present: who is getting on with whom, who has been unreliable, who is in difficulty. Such a widespread habit invites the question of what it is for, since habits so common are seldom pointless.</p>
+<p>One answer comes from the study of primates. Monkeys and apes maintain their alliances by grooming one another, an activity that takes time and can be done with only one animal at a time. In human groups of more than a few dozen, the argument runs, grooming of this kind would leave no time for anything else, and language took over the job. Talking lets a person keep up with several people at once and, more importantly, learn about the relations between people who are not in the room. On this view gossip is the human form of grooming, and its function is to maintain bonds.</p>
+<p>A second explanation concerns enforcement. In groups where there is no police and no court, a person who cheats can be punished only if others know of the cheating, and gossip spreads that knowledge. In experiments in which participants played a sharing game, players who could pass remarks about one another were soon identified as selfish and received less in later rounds, and generosity increased. The threat of being talked about, it seems, restrains conduct nearly as well as a formal penalty, and in a small village or a small office it is often the only penalty there is.</p>
+<p>Neither function makes gossip harmless. The channel that spreads a warning about a cheat can as easily spread an invented story, and unlike a formal accusation, a rumour gives its target no chance to reply. It is also unclear that the benefits are shared equally: a few people at the centre of a network hear more and have more influence over what is said. A fair assessment is that gossip is a tool, valuable in groups that depend on trust and dangerous when used to settle private quarrels. The reasonable policy for an organisation is not to forbid it, which is impossible, but to give members other ways to raise complaints so that rumour is not the only route.</p>` },
+  items: [
+    it('lsat-rcs-24001', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['raise the question of why gossip is so common despite its poor reputation', 'argue that gossip should be forbidden', 'describe the grooming of primates', 'report the results of a sharing game', 'recommend a policy for organisations'],
+      '<p>The paragraph contrasts gossip’s bad name with its large share of everyday talk and ends "invites the question of what it is for". {A}. The other options belong to later paragraphs.</p>'),
+    it('lsat-rcs-24002', 2, 'function', 'The author mentions the grooming of monkeys and apes primarily to',
+      ['introduce an explanation in which gossip does for humans what grooming does for other primates', 'show that monkeys gossip', 'argue that language is unnecessary', 'prove that groups of dozens cannot exist', 'explain why gossip is condemned'],
+      '<p>Grooming is the basis of the first explanation: "gossip is the human form of grooming, and its function is to maintain bonds". {A}.</p>'),
+    it('lsat-rcs-24003', 3, 'function', 'The sharing-game experiments are mentioned primarily to',
+      ['support the explanation that gossip helps enforce good conduct', 'show that people are always generous', 'prove that grooming and gossip are the same', 'argue that formal penalties are unnecessary in every group', 'illustrate how rumour harms its targets'],
+      '<p>The experiments appear in the paragraph on enforcement and show that talk about players identified selfish players and raised generosity. {A}. The author says gossip works "nearly as well" as a formal penalty, not that penalties are never needed ({D}).</p>'),
+    it('lsat-rcs-24004', 3, 'function of a paragraph', 'The fourth paragraph primarily serves to',
+      ['qualify the two explanations by noting the risks of gossip and to recommend a policy', 'reject both explanations as false', 'introduce a third explanation', 'repeat the findings of the experiments', 'describe how gossip began'],
+      '<p>The paragraph begins "Neither function makes gossip harmless", lists risks, and ends with a recommended policy. {A}. It does not reject the explanations ({B}).</p>'),
+    it('lsat-rcs-24005', 4, 'structure', 'Which one of the following best describes the organisation of the passage?',
+      ['A puzzle is posed, two explanations are given in turn, and the author then notes their limits and draws a practical conclusion.', 'A theory is stated and then refuted by a single experiment.', 'Two rival theories are compared and one is selected.', 'A history of gossip is given in order of date.', 'A series of cases is described with no conclusion.'],
+      '<p>Paragraph 1 poses the puzzle, paragraphs 2 and 3 give the bond-maintenance and enforcement explanations, and paragraph 4 gives limits and a policy. {A}. The explanations are not rivals, since the author accepts both as functions ({C}).</p>'),
+    it('lsat-rcs-24006', 4, 'inference', 'The passage most strongly suggests that the author would expect an organisation that simply banned gossip, and offered no other way to raise complaints, to',
+      ['fail to stop gossip and leave rumour as the only route for complaints', 'succeed in ending all rumour', 'improve the generosity of its members', 'become a group of more than a few dozen', 'replace gossip with grooming'],
+      '<p>The author calls forbidding gossip "impossible" and says the remedy is to give members other ways to raise complaints "so that rumour is not the only route". {A}.</p>'),
+    it('lsat-rcs-24007', 5, 'application', 'Which one of the following is the best example of the danger described in the fourth paragraph?',
+      ['A colleague repeats an invented story that a co-worker pads expense claims, and the co-worker learns of it only months later when a promotion is refused.', 'Two friends discuss which neighbours will attend a party.', 'A player in a sharing game is known to be generous.', 'A group of monkeys grooms one another for an hour.', 'An organisation publishes a formal procedure for complaints.'],
+      '<p>The danger is an invented story that spreads with no chance to reply, as with a rumour that "gives its target no chance to reply". {A}. {B} and {C} are harmless talk, and {E} is the remedy the author recommends.</p>'),
+  ],
+};
+})();
+
+// ---- sf-earthworms ----
+export const sf_earthworms = (() => {
+// LSAT RC passage (natural science, structure and function): earthworms, Darwin and invasive species. Original, written for fibub.
+const it = rc('p2612');
+return {
+  group: 'p2612',
+  passage: { title: 'Passage: the worm in the soil', passage: `<p>In 1881 Charles Darwin published his last book, which was not about evolution but about earthworms. He had worked on the subject for decades, keeping worms in pots on his study table and testing how they responded to light, to music and to the shape of leaves, and its central claim seemed to many readers almost comic: that the humble worm, by eating its way through soil, had moved more earth over the ages than any plough.</p>
+<p>His evidence was patient rather than grand. He watched a stone laid on a field and measured how far it sank over the years as worms threw up fine castings around and beneath it. He weighed the castings gathered from a measured patch and estimated how much soil was brought to the surface across a hectare in a year, a figure of several tonnes. He examined the ruins of old Roman buildings, whose floors lay buried under earth although nobody had piled it there. In each case the same process was at work: worms swallow soil, extract what feeds them, and deposit the rest at the surface.</p>
+<p>Modern research has largely confirmed his estimates and extended them. The channels worms dig let water drain into the ground, which reduces runoff, and carry air to roots. Their castings are richer in plant nutrients than the soil around them, and the leaf litter they pull down into their burrows is mixed with the mineral layers below far faster than it would be otherwise. Farmers have long known the result without knowing the cause: pasture that has been worked by worms is easier to dig and holds its water. In experiments in which worms were removed from soil, seedlings of many species grew less well than in soil with worms.</p>
+<p>The same research has shown that the picture is not uniformly pleasant. In the forests of northern North America, where the last ice age removed the native earthworms, the species now present arrived with European settlers, in the soil around imported plants and in fishing bait. Where they invade, the thick layer of leaf litter on which the forest’s wildflowers, fungi and salamanders depend is consumed within a few years, leaving bare, compacted soil, and the seedlings of some trees decline. A creature that Darwin presented as a quiet benefactor of the land is, in the wrong place, a disturbance. Some forest managers now try to stop their spread by advising anglers not to discard unused bait. An animal’s role in an ecosystem, it seems, cannot be judged apart from where it lives.</p>` },
+  items: [
+    it('lsat-rcs-24008', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['introduce Darwin’s unexpected subject and the central claim of his book', 'describe the harm done by invasive worms', 'report modern experiments on seedlings', 'explain how worms digest soil', 'argue that Darwin’s earlier work was mistaken'],
+      '<p>The paragraph names the book, its surprising subject and its claim that worms had moved more earth than any plough. {A}. The later options belong to paragraphs 3 and 4.</p>'),
+    it('lsat-rcs-24009', 2, 'function', 'The author mentions the Roman ruins with floors buried under earth primarily to',
+      ['give an example of evidence that worms bring soil to the surface over long periods', 'show that Romans built poorly', 'argue that nobody lived in the buildings', 'prove that worms live only in ruins', 'describe the weight of castings'],
+      '<p>The ruins are one of Darwin’s three kinds of evidence, with floors buried "although nobody had piled it there". {A}.</p>'),
+    it('lsat-rcs-24010', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['report that modern research supports Darwin’s view and adds to the benefits of worms', 'argue that Darwin’s estimates were far too high', 'describe the damage caused by worms in forests', 'introduce the author’s own experiment', 'compare worms with ploughs'],
+      '<p>The paragraph begins "Modern research has largely confirmed his estimates and extended them" and goes on to the drainage, aeration, nutrients and mixing. {A}. The damage is described in paragraph 4 ({C}).</p>'),
+    it('lsat-rcs-24011', 3, 'function', 'The experiments in which worms were removed from soil are mentioned primarily to',
+      ['support the claim that worms benefit plant growth', 'show that seedlings prefer dry soil', 'argue that worms cause erosion', 'explain how the ice age removed worms', 'illustrate Darwin’s method'],
+      '<p>The sentence reports that seedlings "grew less well" without worms, supporting the benefits just listed. {A}. They are modern experiments, not Darwin’s ({E}).</p>'),
+    it('lsat-rcs-24012', 4, 'function of a paragraph', 'The fourth paragraph functions primarily to',
+      ['complicate the favourable picture by showing that worms can harm ecosystems in places where they are not native', 'confirm that worms always help forests', 'summarise Darwin’s book', 'argue that no new species should ever be moved', 'show that salamanders eat worms'],
+      '<p>The paragraph opens "the picture is not uniformly pleasant" and describes invasive worms consuming leaf litter. {A}. The author’s lesson is about where an animal lives, not a ban on moving species ({D}).</p>'),
+    it('lsat-rcs-24013', 4, 'structure', 'Which one of the following best describes the organisation of the passage?',
+      ['A surprising claim is presented, the evidence for it is described, modern work is reported as confirming it, and a complication is then introduced.', 'A theory is stated and then refuted.', 'A history of Darwin’s life is told in order of date.', 'Two rival experiments are compared.', 'A problem is described and a solution proposed.'],
+      '<p>Paragraph 1 states the claim, paragraph 2 gives Darwin’s evidence, paragraph 3 reports confirming modern work, and paragraph 4 adds the complication of invasive worms. {A}.</p>'),
+    it('lsat-rcs-24014', 5, 'inference', 'Which one of the following is most supported by the final sentence of the passage?',
+      ['The same kind of worm might be a benefit in a pasture where it has long lived and a disturbance in a forest where it is newly arrived.', 'Worms should be removed from every pasture.', 'Worms are harmful everywhere.', 'Darwin’s estimates were wrong.', 'Salamanders benefit from worms in every forest.'],
+      '<p>The sentence says a role "cannot be judged apart from where it lives", and the passage has shown worms helping soil in general but harming forests where they are invaders. {A}. {B} and {C} ignore the passage’s balance, and {E} contradicts paragraph 4.</p>'),
+  ],
+};
+})();
+
+// ---- sf-mangroves ----
+export const sf_mangroves = (() => {
+// LSAT RC passage (natural science, structure and function): mangroves. Original, written for fibub.
+const it = rc('p2711');
+return {
+  group: 'p2711',
+  passage: { title: 'Passage: trees that live in the tide', passage: `<p>Most trees die if their roots are flooded with salt water, yet mangroves make their living at the edge of tropical seas, standing in mud that is covered and uncovered by the tide twice a day. Their success is the result of a series of solutions to two problems that other trees cannot solve: how to keep out salt, and how to breathe in mud with no air in it.</p>
+<p>Different mangrove species handle the salt in different ways. Some filter it at the roots, so that nearly all the salt in seawater is held back and only fresh water enters. Others let some salt in and then excrete it through glands on their leaves, where it dries into white crystals that can be tasted on a leaf. A third group stores salt in old leaves, which are then shed. For the second problem, many species send up from the mud breathing roots that stand like pencils or arch like knees, and the roots are pierced with small pores through which air enters when the tide is out. Their seedlings are equally unusual. The seed begins to grow while still on the parent tree, and the young plant drops as a long, heavy shoot that either sticks into the mud below or floats for weeks before settling elsewhere.</p>
+<p>These adaptations have consequences beyond the trees. The tangle of roots slows moving water, so that silt settles and the mud builds up around it. Young fish and shrimp shelter in the roots from larger predators, which is why mangrove coasts are often described as nurseries for fisheries far offshore. Conservation groups have also stressed that mangroves protect coasts: a belt of trees reduces the height of waves, and coastal villages behind mangroves have often suffered less damage in storms.</p>
+<p>This protective role is real but easily exaggerated. The reduction of wave height depends on the width and density of the belt, and a narrow strip does little against the long, high waves of a major tsunami or the surge of a very strong cyclone. The claim that mangroves "stop" such waves has been repeated more often than it has been tested. The reasonable claim is a more modest one: mangroves reduce the force of small and moderate waves, hold the shore in place, and provide a living that cannot be bought from a sea wall. To protect them for those reasons is sufficient, and it does not require inflated promises. A claim that is modest and true will survive the first disappointing storm; one that is large and false will not.</p>` },
+  items: [
+    it('lsat-rcs-25001', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['describe the ways in which mangroves cope with salt and with mud that lacks air', 'argue that mangroves protect coasts', 'explain why mangroves are in danger', 'compare mangroves with sea walls', 'introduce the author’s main claim about conservation'],
+      '<p>The first paragraph poses the two problems; the second describes the solutions (salt filtering, excretion, storage, breathing roots, floating seedlings). {A}. The protection argument belongs to paragraphs 3 and 4.</p>'),
+    it('lsat-rcs-25002', 2, 'detail', 'According to the passage, some mangroves rid themselves of salt by',
+      ['excreting it through glands on their leaves', 'drinking only salt water', 'burying it in the mud', 'shedding their roots', 'growing seeds on the tree'],
+      '<p>The second paragraph says some species "excrete it through glands on their leaves, where it dries into white crystals". {A}.</p>'),
+    it('lsat-rcs-25003', 3, 'function of a sentence', 'The author mentions seedlings that begin to grow while still on the parent tree primarily to',
+      ['give a further example of a feature of mangroves that is unusual among trees', 'argue that mangroves cannot reproduce', 'show how salt is excreted', 'explain why roots stand like pencils', 'illustrate the danger of tsunamis'],
+      '<p>The sentence is introduced with "equally unusual", so it adds another unusual feature. {A}.</p>'),
+    it('lsat-rcs-25004', 3, 'structure', 'Which one of the following best describes the structure of the passage?',
+      ['Two problems are posed, the trees’ solutions are described, wider effects are discussed, and a popular claim about those effects is qualified.', 'A theory is proposed and then confirmed by a series of experiments.', 'Two kinds of tree are compared and one is declared better.', 'A history of mangrove research is traced from its beginning.', 'A claim is stated and then defended against every objection.'],
+      '<p>Paragraph 1 poses the problems, paragraph 2 gives the adaptations, paragraph 3 the wider effects, paragraph 4 qualifies the claim about protection. {A}.</p>'),
+    it('lsat-rcs-25005', 4, 'function of a paragraph', 'The fourth paragraph functions primarily to',
+      ['qualify a popular claim made in the third paragraph by showing its limits', 'reject the third paragraph entirely', 'introduce a new species of mangrove', 'restate the second paragraph', 'argue that mangroves should be cut down'],
+      '<p>The fourth begins "This protective role is real but easily exaggerated" and goes on to set limits. {A}. It does not reject protection altogether; it calls for a more modest claim.</p>'),
+    it('lsat-rcs-25006', 4, 'inference', 'The passage most strongly suggests that the author would regard which one of the following as the best reason for protecting mangroves?',
+      ['They reduce the force of ordinary waves, hold the shore and shelter young fish.', 'They are certain to stop any tsunami.', 'They are the only trees that can live in the tide.', 'They are cheaper to plant than any other tree.', 'They produce salt crystals for sale.'],
+      '<p>The final paragraph recommends protecting them "for those reasons": reducing small and moderate waves, holding the shore, and providing a living. The sheltering of young fish appears in the third paragraph. {A}. The passage warns against promises that mangroves stop a tsunami.</p>'),
+    it('lsat-rcs-25007', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Mangroves have special adaptations to salt and mud, and their benefits to coasts are real but should be described modestly.', 'Mangroves protect coasts from every wave.', 'Salt crystals on leaves are the key to mangrove survival.', 'Mangrove seedlings float for weeks.', 'Conservation groups exaggerate everything.'],
+      '<p>The passage describes the adaptations and the effects, then warns that the protection claim should be stated modestly. {A}. The other options are details or overstate the author’s warning.</p>')
+  ],
+};
+})();
+
+// ---- sf-archival-silence ----
+export const sf_archival_silence = (() => {
+// LSAT RC passage (humanities, structure and function): what archives leave out. Original, written for fibub.
+const it = rc('p2712');
+return {
+  group: 'p2712',
+  passage: { title: 'Passage: the people the records forgot', passage: `<p>An archive looks like a neutral store of the past, a room in which documents wait for the historian to read them. In fact every archive is a selection. Someone decided which papers to keep and which to throw away, and the decision followed the interests of those who kept the records: governments, churches, businesses and wealthy families. People who left little paper, such as itinerant labourers, servants and most women, appear in the record only on the few occasions on which they met an institution that wrote them down.</p>
+<p>Consider the records of a market town in the eighteenth century. Its court registers record who was fined for selling short measures, and its tax lists record who owned a house. A woman who sold bread from a basket, owned no property and never quarrelled with an official would appear in none of them. Her absence from the page does not show that she did not exist, or that her work did not matter; it shows only that she did not cross the threshold at which the town’s clerks took notice. A historian who counts the bakers in the registers and concludes that the trade was small has mistaken the habits of the clerks for the facts of the town.</p>
+<p>Historians have developed two responses. The first is to read the existing records "against the grain", using documents for purposes their authors never intended. A court case about a stolen loaf, written to prove a crime, can also show what a poor family ate and where they bought it. The second is to look for other kinds of evidence entirely: songs, recipes, objects dug from the ground, and spoken memory, which may preserve what the clerks ignored. Each response has its price. Reading against the grain depends on the records that survive, and so risks building a large picture from a few chance cases. Other sources are harder to date and to check.</p>
+<p>The lesson is not that archives are worthless, nor that the past is beyond recovery. It is that a historian must ask, before asking what a record says, who made it and why, and what a record of this kind could never have said. A tax list cannot speak of friendship, and a court register, however full, cannot speak of what people did when they were not in trouble. That question does not remove the silences, but it keeps them from being read as evidence that nothing was there.</p>` },
+  items: [
+    it('lsat-rcs-25008', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['state that archives are selections shaped by the interests of those who kept them', 'describe how a market town was governed', 'argue that archives should be destroyed', 'present two methods used by historians', 'give the author’s final advice to historians'],
+      '<p>The first paragraph opens with the neutral-looking archive and then says "every archive is a selection". {A}. The two methods come in the third paragraph.</p>'),
+    it('lsat-rcs-25009', 2, 'function of a sentence', 'The author mentions a woman who sold bread from a basket in order to',
+      ['give an example of a person who would be missing from the town’s records', 'show that bread was the town’s chief trade', 'argue that tax lists are accurate', 'prove that she did not exist', 'show that clerks were careless'],
+      '<p>She "would appear in none of them" (the court registers or tax lists), so she illustrates the claim about who is missing. {A}. The author says her absence does not show she did not exist.</p>'),
+    it('lsat-rcs-25010', 3, 'structure', 'Which one of the following best describes the organisation of the passage?',
+      ['A claim about archives is made and illustrated, two responses by historians are described with their costs, and a general lesson is drawn.', 'A theory is stated and then disproved by a single case.', 'Two archives are compared and the better one is chosen.', 'A series of historical events is given in order of date.', 'A problem is posed and shown to have no solution.'],
+      '<p>Paragraph 1 makes the claim, paragraph 2 illustrates it with the market town, paragraph 3 gives two responses and their costs, paragraph 4 draws the lesson. {A}.</p>'),
+    it('lsat-rcs-25011', 3, 'function of a sentence', 'The author’s statement that a historian who counts bakers in the registers "has mistaken the habits of the clerks for the facts of the town" serves primarily to',
+      ['warn against treating the patterns of a record as the patterns of the world it records', 'argue that clerks were dishonest', 'show that bakers were rare', 'support the use of songs as evidence', 'explain how tax lists were made'],
+      '<p>The sentence concludes the market-town example: the registers show what clerks noticed, not what the town contained. {A}.</p>'),
+    it('lsat-rcs-25012', 4, 'function of a paragraph', 'The third paragraph functions primarily to',
+      ['describe two ways of dealing with gaps in the records and note a limit of each', 'argue that historians should ignore archives', 'give a detailed history of one town', 'show that court cases are always accurate', 'introduce the claim that archives are selections'],
+      '<p>The third paragraph describes reading against the grain and using other sources, and states the price of each. {A}. The selection claim comes in the first paragraph.</p>'),
+    it('lsat-rcs-25013', 4, 'function of a sentence', 'The author mentions a court case about a stolen loaf primarily to',
+      ['illustrate how a record made for one purpose can give evidence about something else', 'show that bread theft was common', 'argue that courts were unjust', 'give an example of an archive that was destroyed', 'show that poor families kept their own records'],
+      '<p>The case was "written to prove a crime" but "can also show what a poor family ate", which is what reading against the grain means. {A}.</p>'),
+    it('lsat-rcs-25014', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Archives are selections that leave out many people, so historians should ask who made a record and what it could not have said before using it as evidence.', 'Archives are worthless to historians.', 'Women never appear in any records.', 'Songs and recipes are better evidence than documents.', 'The past cannot be recovered.'],
+      '<p>The final paragraph states the lesson: archives are not worthless and the past is not beyond recovery, but the historian must ask who made a record and what it could never have said. {A}.</p>')
+  ],
+};
+})();
+
+// ---- sf-sinkholes ----
+export const sf_sinkholes = (() => {
+// LSAT RC passage (natural science, structure and function): how sinkholes form. Original, written for fibub.
+const it = rc('p2811');
+return {
+  group: 'p2811',
+  passage: { title: 'Passage: the ground that gives way', passage: `<p>When a road in a quiet suburb suddenly drops into a hole large enough to swallow a car, news reports usually treat the event as a freak of nature. Geologists see it differently. A sinkhole is not a sudden event so much as the last stage of a slow one, and the places where sinkholes occur are well known. In Florida, central Europe and southern China, the ground beneath the soil is limestone, gypsum or salt, rock that slowly dissolves in water. Rainwater picks up carbon dioxide from the soil and becomes weakly acidic, and over thousands of years it enlarges cracks in the rock into passages and then into caves.</p>
+<p>Two kinds of failure follow, and they differ in speed. In the first, the soil above a cavity is loose and sandy, and it trickles downward into the void as grains are carried away by water. The surface sags gradually, forming a shallow bowl over months or years, and the damage is usually modest. In the second, the soil is clay-rich and cohesive and can bridge a cavity like the roof of a tunnel. As the cavity grows below, the bridge looks unchanged from above, until it is too thin to bear its own weight and collapses without warning. These cover-collapse sinkholes are the dangerous ones, and the strength of the roof is exactly what hides the danger.</p>
+<p>Human activity can tip the balance. Pumping groundwater lowers the water table, removing the support that water gave to the roof of a cavity, much as a balloon supports the thin skin of a bubble. A drought followed by a heavy storm can do the same, and so can a leaking water main, which carries soil away from below a street. Studies of sinkholes in several regions have found that many appeared within days of a sharp change in the level of groundwater.</p>
+<p>It might seem that the lesson is to avoid building above soluble rock, but in some regions little else is available. Engineers therefore survey the ground with radar and by drilling before construction, fill known voids with grout and design foundations that can span a small hole. Householders in affected regions can also watch for warning signs, such as doors that jam, new cracks in walls or a slight dip in a lawn, and report them before the ground gives way. Such measures do not remove the hazard, but they turn an unpredictable event into a risk that can be managed, which is how most hazards of the natural world are met.</p>` },
+  items: [
+    it('lsat-rcs-26001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Sinkholes are the end of slow processes in soluble rock, and although the hazard cannot be removed, it can be surveyed and managed.', 'Sinkholes are rare freaks of nature.', 'Limestone never dissolves.', 'Building above soluble rock is forbidden.', 'Groundwater should never be pumped.'],
+      '<p>The passage opposes the freak-event view, explains the slow process, the two kinds of failure and human effects, and ends with management. {A}.</p>'),
+    it('lsat-rcs-26002', 2, 'function', 'The author mentions carbon dioxide from the soil primarily to',
+      ['explain how rainwater becomes acidic enough to dissolve rock', 'argue that soil is harmful to plants', 'show that sinkholes occur in cold regions only', 'describe how engineers fill voids', 'suggest that clay is soluble'],
+      '<p>The sentence says rainwater "picks up carbon dioxide from the soil and becomes weakly acidic" and so enlarges cracks. {A}.</p>'),
+    it('lsat-rcs-26003', 3, 'function', 'The second paragraph serves primarily to',
+      ['distinguish two kinds of failure by speed and show why one is more dangerous', 'list regions where sinkholes occur', 'argue that sandy soil is the safest', 'describe how groundwater is pumped', 'show that sinkholes cannot be studied'],
+      '<p>The second paragraph contrasts the gradual sag of sandy soil with the sudden cover collapse of cohesive soil, calling the latter dangerous. {A}.</p>'),
+    it('lsat-rcs-26004', 3, 'function', 'The comparison to a balloon supporting the skin of a bubble serves primarily to',
+      ['illustrate how groundwater helps hold up the roof of a cavity', 'show that sinkholes are filled with air', 'suggest that engineers use balloons', 'explain why rain is acidic', 'argue that bubbles are fragile'],
+      '<p>The comparison follows the point that pumping removes "the support that water gave to the roof of a cavity". {A}.</p>'),
+    it('lsat-rcs-26005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common view is rejected, a cause is explained, two kinds of failure are distinguished, human influences are described, and responses are discussed.', 'A theory is stated and then refuted by experiment.', 'Several regions are compared in turn.', 'A history of sinkholes is given from earliest records.', 'A problem is posed and left unanswered.'],
+      '<p>Paragraph 1 rejects the freak view and explains dissolving rock, paragraph 2 distinguishes two failures, paragraph 3 describes human influences, and paragraph 4 discusses responses. {A}.</p>'),
+    it('lsat-rcs-26006', 4, 'attitude', 'The last sentence of the passage serves primarily to',
+      ['place the management of sinkhole risk alongside the way other natural hazards are handled', 'argue that sinkholes can be removed entirely', 'suggest that engineers have failed', 'introduce a new type of rock', 'retract the earlier claims'],
+      '<p>The final sentence says that turning an unpredictable event into a managed risk "is how most hazards of the natural world are met". {A}. The author says that the measures do not remove the hazard.</p>'),
+    it('lsat-rcs-26007', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A clay-rich area with a large but unseen cavity may look safe from the surface until a collapse occurs.', 'A sandy area is more dangerous than a clay area.', 'A sinkhole never forms after a drought.', 'Leaking water mains reduce the risk of sinkholes.', 'Radar surveys have no value.'],
+      '<p>The second paragraph says cover-collapse bridges "look unchanged from above" until they fail. {A}. The author calls the clay-type collapses the dangerous ones, and says leaks and drought can bring collapse.</p>')
+  ],
+};
+})();
+
+// ---- sf-jury-instructions ----
+export const sf_jury_instructions = (() => {
+// LSAT RC passage (law, structure and function): plain-language jury instructions. Original, written for fibub.
+const it = rc('p2812');
+return {
+  group: 'p2812',
+  passage: { title: 'Passage: telling a jury what the law is', passage: `<p>At the end of a trial, before the jury leaves the room to decide, the judge explains the law that it must apply. These directions, called jury instructions, are among the most carefully drafted texts in the legal system, since an error in them is one of the most common grounds of appeal. They tell the jury what the prosecution must prove, what the standard of proof is, how to treat different kinds of evidence and what the accused may say or not say. Their importance is easy to state: jurors are laypeople, and they will have no other source of guidance on the law.</p>
+<p>For many years instructions were composed by judges, case by case, in language drawn from earlier decisions. The motive was caution. A phrase that had survived appeal could be repeated with some safety, while a new phrase might be challenged as an incorrect statement of law. The result was text that lawyers could defend but that jurors found hard to follow. Studies using mock juries found that a large share of jurors misunderstood such common terms as "reasonable doubt," "burden of proof" and "circumstantial evidence," and some believed that an accused person who did not testify must be hiding something, which is the opposite of what the instruction says.</p>
+<p>Reformers responded by writing model instructions in plain language, tested on volunteers and revised until most understood them. These projects have been adopted in several jurisdictions. Defenders of the older style resist, arguing that plain language risks losing precision, and that an instruction altered from the wording approved by higher courts may invite an appeal. The risk is real, but the evidence suggests that it is smaller than it seems. Where plain-language instructions have been tested on appeal, courts have generally upheld them, and the number of retrials caused by confusion has fallen.</p>
+<p>It would be wrong to expect plain language to cure every difficulty. Some legal ideas are hard in any wording, and a jury that hears a complex instruction once, read aloud at the end of a long trial, cannot be expected to remember all of it. Some courts now give jurors a written copy to take into the jury room, and a few allow instructions to be given at the start of the trial as well. Such steps are inexpensive and complement clearer wording, and together they make it more likely that a verdict rests on the law as the judge meant it.</p>` },
+  items: [
+    it('lsat-rcs-26008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Jury instructions that jurors can understand matter greatly, and plain wording and written copies help, though they cannot cure every difficulty.', 'Jurors always understand the law.', 'Jury instructions should be abolished.', 'Judges should never explain the law.', 'Plain language always risks a retrial.'],
+      '<p>The passage explains the importance of instructions, the problem with traditional wording, the reform and its limits. {A}.</p>'),
+    it('lsat-rcs-26009', 2, 'function', 'The author mentions studies using mock juries primarily to',
+      ['show that many jurors misunderstand the traditional wording of common terms', 'prove that the burden of proof is easy to understand', 'argue that judges draft instructions carelessly', 'suggest that mock juries are unreliable', 'describe how appeals are decided'],
+      '<p>The studies found that "a large share of jurors misunderstood such common terms". {A}.</p>'),
+    it('lsat-rcs-26010', 3, 'function', 'The second paragraph serves primarily to',
+      ['explain why the traditional instructions were written as they were and why that is a problem', 'argue that jurors are not laypeople', 'describe how appeals are lost', 'show that cautious drafting is always best', 'introduce a new rule of evidence'],
+      '<p>The paragraph gives the motive (caution) and the result (text jurors could not follow). {A}.</p>'),
+    it('lsat-rcs-26011', 3, 'attitude', 'The author’s attitude toward the objection that plain language risks appeals is best described as',
+      ['acknowledging that the risk is real while holding that the evidence shows it to be smaller than it seems', 'complete agreement', 'dismissal without argument', 'surprise that anyone raised it', 'fear of the result'],
+      '<p>The author says "The risk is real, but the evidence suggests that it is smaller than it seems". {A}.</p>'),
+    it('lsat-rcs-26012', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['The role of instructions is described, a problem with their traditional form is shown, a reform and an objection to it are discussed, and the limits of the reform are noted.', 'Two systems of law are compared in detail.', 'A series of cases is summarised in date order.', 'A rule is stated and each exception is listed.', 'A reform is proposed and then rejected.'],
+      '<p>Paragraph 1 describes the role, paragraph 2 the problem, paragraph 3 the reform and the objection, and paragraph 4 the limits. {A}.</p>'),
+    it('lsat-rcs-26013', 4, 'function', 'The last paragraph serves primarily to',
+      ['qualify the case for plain language by noting its limits and adding inexpensive supplements', 'reverse the author’s earlier support for reform', 'argue that jurors should never receive written copies', 'show that plain language has failed', 'introduce an unrelated topic'],
+      '<p>The last paragraph says plain language will not cure everything and mentions written copies and early instructions as complements. {A}.</p>'),
+    it('lsat-rcs-26014', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A juror who believes that an accused person who stays silent must be hiding something has misunderstood the instruction.', 'Mock juries always understand every instruction.', 'Courts have never upheld a plain-language instruction.', 'Written copies make instructions less clear.', 'Retrials caused by confusion have increased.'],
+      '<p>The second paragraph says some jurors held that belief, "which is the opposite of what the instruction says". {A}. The third paragraph says courts have generally upheld plain-language instructions and that retrials caused by confusion have fallen.</p>')
+  ],
+};
+})();
