@@ -1,0 +1,191 @@
+---
+// #T2114 Kondo impurity: Anderson model local moments, Kondo scales, slave bosons, resistivity minimum and exact diagonalisation on a Wilson chain.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax kdi">
+  <div class="ax-card">
+    <h2>The impurity</h2>
+    <div class="ax-grid">
+      <label>Example <select class="kd-pre"></select></label>
+      <label title="Energy of the impurity level below the Fermi energy (negative for a level that is filled)">Level eps_d <input class="kd-e" inputmode="decimal" value="-0.5" /></label>
+      <label title="Cost of putting two electrons on the impurity">Repulsion U <input class="kd-U" inputmode="decimal" value="1" /></label>
+      <label title="Hybridisation half-width Gamma = pi rho V^2: how strongly the level mixes with the metal">Gamma <input class="kd-G" inputmode="decimal" value="0.1" /></label>
+      <label title="Half-width of the flat conduction band">Bandwidth D <input class="kd-D" inputmode="decimal" value="5" /></label>
+    </div>
+    <p class="ax-help">Anderson model: one level (energy eps_d, repulsion U) coupled to a metal. Everything is in one energy unit of your choice (meV, eV, K ...). Results update as you type.</p>
+    <p class="ax-err kd-err" hidden></p>
+    <p class="ax-big kd-big"></p>
+    <p class="ax-help kd-note"></p>
+    <dl class="ax-facts kd-facts"></dl>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small kd-copy">Copy the results</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Local moment phase diagram (Hartree-Fock)</h2>
+    <canvas class="ax-fig kd-f1"></canvas>
+    <p class="ax-help">Anderson's 1961 picture: inside the curve the mean-field solution has a magnetic moment on the impurity, outside it does not. x = U / (pi Gamma), y = eps_d / U. Your impurity is the dot. Hartree-Fock gets the moment but not the Kondo screening, which is why the exact diagonalisation below matters.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Slave-boson mean field (U = infinity)</h2>
+    <label>Orbital degeneracy N <select class="sb-N"><option value="2" selected>2 (spin 1/2)</option><option value="4">4</option><option value="6">6</option></select></label>
+    <p class="ax-err sb-err" hidden></p>
+    <dl class="ax-facts sb-facts"></dl>
+    <canvas class="ax-fig kd-f2"></canvas>
+    <p class="ax-help">With double occupation forbidden, mean-field theory gives a narrow resonance of width Delta~ = Gamma r^2 sitting just above the Fermi energy (omega = 0): the Kondo resonance. Its width sets the Kondo scale. It uses eps_d, Gamma and D from above (U is taken as infinite).</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Resistivity minimum</h2>
+    <div class="ax-grid">
+      <label title="Residual resistivity from ordinary impurities">rho_0 <input class="rs-0" inputmode="decimal" value="1" /></label>
+      <label title="Extra resistivity of the Kondo impurities at T = 0 (unitary limit)">rho_Kondo(0) <input class="rs-M" inputmode="decimal" value="0.3" /></label>
+      <label title="Kondo temperature. Leave empty to use Haldane's value from above.">T_K <input class="rs-T" inputmode="decimal" placeholder="from above" /></label>
+      <label title="Phonon term a (T/T_K)^5, in the same unit as rho_0">a (phonons) <input class="rs-a" inputmode="decimal" value="1e-7" /></label>
+    </div>
+    <p class="ax-help">rho(T) = rho_0 + a (T/T_K)^5 + Hamann's Kondo term (rho_Kondo/2) [1 - ln(T/T_K) / sqrt(ln^2(T/T_K) + pi^2 S(S+1))], with S = 1/2. The Kondo term falls with temperature and the phonon term rises: the sum has a minimum.</p>
+    <p class="ax-err rs-err" hidden></p>
+    <p class="ax-big rs-big"></p>
+    <canvas class="ax-fig kd-f3"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Exact diagonalisation: impurity plus a short Wilson chain</h2>
+    <div class="ax-grid">
+      <label title="Logarithmic discretisation of the band: hoppings fall as Lambda^(-n/2)">Lambda <input class="ed-L" inputmode="decimal" value="2" /></label>
+      <label title="Bath sites in the chain. Choose an odd number for a closed-shell singlet. Up to 9.">Bath sites <input class="ed-n" inputmode="numeric" value="5" /></label>
+      <label class="ax-check" style="align-self:end"><input type="checkbox" class="ed-T" checked /> Temperature curves (up to 5 bath sites)</label>
+    </div>
+    <p class="ax-help">Impurity (site 0) coupled to a chain whose hoppings follow Wilson's logarithmic band discretisation, filled with one electron per site, solved exactly (Lanczos). A short chain captures the singlet but not the full Kondo crossover: the discrete levels show as steps, mainly at low temperature.</p>
+    <p class="ax-err ed-err" hidden></p>
+    <div class="ax-row"><button type="button" class="btn small ed-run">Solve the chain</button><span class="ax-help ed-prog" style="margin:0"></span></div>
+    <div class="ed-out" hidden>
+      <dl class="ax-facts ed-facts"></dl>
+      <h3>Screening: Sz of the impurity against Sz on each site</h3>
+      <canvas class="ax-fig kd-f4"></canvas>
+      <div class="ed-th">
+        <h3>Impurity contribution against temperature</h3>
+        <canvas class="ax-fig kd-f5"></canvas><canvas class="ax-fig kd-f6" style="margin-top:10px"></canvas>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ed-csv">Download the data (CSV)</button></div>
+    </div>
+  </div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .kdi h3 { margin: 18px 0 8px; font-size: 15px; }
+  .kdi canvas.ax-fig { width: 100%; max-width: 760px; }
+</style>
+
+<script>
+  import * as K from '../../lib/sci/kondo-impurity';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.kdi')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const fmt = (v: number | null | undefined, n = 4) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(v, n));
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'line', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
+  const figs: Record<string, Figure> = {};
+  function draw(s: string, id: string, c: Parameters<typeof chartFigure>[0], alt: string) { figs[id] = chartFigure(c, alt); paint(q<HTMLCanvasElement>(s), figs[id]); }
+
+  sel('.kd-pre').replaceChildren(...K.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own impurity', 'own'));
+  function loadPre(i: number) { const p = K.PRESETS[i]; inp('.kd-e').value = String(p.epsd); inp('.kd-U').value = String(p.U); inp('.kd-G').value = String(p.G); inp('.kd-D').value = String(p.D); inp('.ed-L').value = String(p.Lam); inp('.ed-n').value = String(p.nBath); q('.kd-note').textContent = p.note; }
+  function read() {
+    const v = { epsd: num(inp('.kd-e').value), U: num(inp('.kd-U').value), G: num(inp('.kd-G').value), D: num(inp('.kd-D').value) };
+    if (![v.epsd, v.U, v.G, v.D].every(Number.isFinite)) throw new Error('Type a number in every box.');
+    if (v.U < 0) throw new Error('U must be 0 or more.'); if (!(v.G > 0)) throw new Error('Gamma must be above 0.'); if (!(v.D > 0)) throw new Error('The bandwidth D must be above 0.');
+    return v;
+  }
+  let report: Section[] = [], summary = '', TKh: number | null = null, edCsv: (string | number)[][] = [];
+  function analytic() {
+    showErr('.kd-err', ''); let v;
+    try { v = read(); } catch (e) { showErr('.kd-err', (e as Error).message); return; }
+    const hf = K.hartreeFock(v.epsd, v.U, v.G), rj = K.rhoJ(v.epsd, v.U, v.G), h = K.haldaneTK(v.epsd, v.U, v.G);
+    TKh = h ? h.haldane : null;
+    q('.kd-big').textContent = hf.magnetic ? `Local moment forms (Hartree-Fock moment ${fmt(hf.moment, 3)}). ${h ? 'Kondo temperature T_K ≈ ' + fmt(h.haldane, 3) : ''}` : 'No local moment in Hartree-Fock: the level is a broadened resonance.';
+    const f: [string, string, string?][] = [
+      ['Hartree-Fock moment', fmt(hf.moment, 4), hf.magnetic ? `n_up = ${fmt(hf.nUp, 4)}, n_down = ${fmt(hf.nDn, 4)}` : 'non-magnetic solution'],
+      ['Impurity occupation n_d', fmt(hf.nd, 4), 'electrons on the level (Hartree-Fock)'],
+      ['U / (pi Gamma)', fmt(v.U / (Math.PI * v.G), 4), 'above 1 (at the symmetric point) a moment can form'],
+      ['Exchange rho J', rj === null ? 'n/a' : fmt(rj, 4), rj === null ? 'needs eps_d < 0 < eps_d + U' : 'Schrieffer-Wolff, H = J S.s'],
+      ['T_K (Haldane)', h ? fmt(h.haldane, 4) : 'n/a', h ? `sqrt(U Gamma/2) exp(pi eps_d (eps_d+U) / 2 Gamma U); exponent ${fmt(h.exponent, 4)}` : 'valid for a singly occupied level'],
+      ['T_K (other prefactor)', h ? fmt(h.alt, 4) : 'n/a', h ? '0.2 sqrt(2 Gamma U) exp(...): prefactors differ by a factor of order 2 between authors' : ''],
+      ['T_K (poor man scaling)', rj === null ? 'n/a' : fmt(K.scalingTK(v.D, rj), 4), rj === null ? '' : 'D exp(-1/rho J), the order of magnitude only'],
+    ];
+    setFacts(q('.kd-facts'), f);
+    summary = [q('.kd-big').textContent, ...f.map(([k, a, s]) => `${k}: ${a}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    // phase diagram
+    const ys: number[] = [], xs: number[] = []; for (let i = 1; i < 80; i++) { const y = -1 + i / 80, xc = K.hfBoundary(y); if (xc !== null) { ys.push(y); xs.push(xc); } }
+    const x0 = v.U / (Math.PI * v.G), y0 = v.U > 0 ? v.epsd / v.U : 0;
+    draw('.kd-f1', 'f1', { series: [line('moment boundary', xs, ys), line('your impurity', [x0], [y0], 'points', { marker: 'diamond', size: 7 })], xLabel: 'x = U / (pi Gamma)', yLabel: 'y = eps_d / U', xMin: 0, xMax: 8, yMin: -1, yMax: 0, w: 640, h: 340, legend: 'inside' }, 'Hartree-Fock phase diagram of the Anderson model');
+    sbDraw(v); resDraw(v);
+    report = [{ title: 'Impurity', text: [`eps_d = ${v.epsd}, U = ${v.U}, Gamma = ${v.G}, D = ${v.D}`], facts: f.map(([k, a]) => [k, a] as [string, string]) }, { title: 'Phase diagram', figure: figs.f1 }];
+  }
+  function sbDraw(v: { epsd: number; G: number; D: number }) {
+    showErr('.sb-err', ''); const N = Number(sel('.sb-N').value), s = K.slaveBoson(v.epsd, v.G, v.D, N);
+    if (!s) { setFacts(q('.sb-facts'), []); showErr('.sb-err', 'No Kondo solution here: the level must be below the Fermi energy (eps_d < 0) and deep enough compared with Gamma, and the band wide enough.'); figs.f2 = undefined as any; q<HTMLCanvasElement>('.kd-f2').hidden = true; return; }
+    q<HTMLCanvasElement>('.kd-f2').hidden = false;
+    setFacts(q('.sb-facts'), [['Resonance position', fmt(s.epsF, 4), 'above the Fermi energy (0)'], ['Resonance half-width', fmt(s.width, 4), 'Gamma r^2'], ['Kondo scale |xi|', fmt(s.TK, 4), 'distance of the resonance pole from 0'], ['Level occupation n_f', fmt(s.nf, 4), `of ${N} states`], ['Renormalisation r^2', fmt(s.r2, 4), 'quasiparticle weight']]);
+    const w0 = 6 * Math.max(s.epsF, s.width), ws = Array.from({ length: 400 }, (_, i) => -w0 + (2 * w0 * i) / 399);
+    draw('.kd-f2', 'f2', { series: [line('f-level spectral function', ws, ws.map((w) => K.sbSpectrum(s, w))), line('Fermi energy', [0, 0], [0, K.sbSpectrum(s, s.epsF)], 'line', { dash: [4, 3], color: '#888' })], xLabel: 'energy', yLabel: 'spectral weight per state', w: 640, h: 300, legend: 'none' }, 'Kondo resonance in slave-boson mean field');
+  }
+  function resDraw(v: { U: number }) {
+    showErr('.rs-err', ''); const TKtxt = inp('.rs-T').value.trim(), TK = TKtxt ? num(TKtxt) : TKh ?? NaN, rho0 = num(inp('.rs-0').value), rhoM = num(inp('.rs-M').value), a = num(inp('.rs-a').value);
+    if (![TK, rho0, rhoM, a].every(Number.isFinite) || TK <= 0 || a < 0 || rhoM < 0 || rho0 < 0) { q('.rs-big').textContent = ''; showErr('.rs-err', TKtxt || TKh ? 'Type non-negative numbers for rho_0, rho_Kondo(0) and a, and a T_K above 0.' : 'This impurity has no Haldane T_K (needs a singly occupied level): type a T_K here.'); q<HTMLCanvasElement>('.kd-f3').hidden = true; return; }
+    q<HTMLCanvasElement>('.kd-f3').hidden = false;
+    const p = { rho0, rhoM, TK, a, S: 0.5 }, m = K.resistivityMinimum(p), Ts = Array.from({ length: 200 }, (_, i) => TK * 1e-2 * Math.pow(1e4, i / 199));
+    q('.rs-big').textContent = m ? `Resistivity minimum at T = ${fmt(m.T, 3)} (${fmt(m.T / TK, 3)} T_K), rho = ${fmt(m.rho, 5)}` : 'No minimum in this range: the phonon term is too weak or the Kondo term too small.';
+    const marks = m ? [{ kind: 'vline' as const, at: m.T, dash: [4, 3] as number[], label: 'minimum' }] : [];
+    draw('.kd-f3', 'f3', { series: [line('total', Ts, Ts.map((t) => K.resistivity(t, p))), line('Kondo term', Ts, Ts.map((t) => K.hamann(t, TK, rhoM))), line('phonons', Ts, Ts.map((t) => a * (t / TK) ** 5))], xLabel: 'temperature T', yLabel: 'resistivity (your unit)', xLog: true, marks, w: 640, h: 320 }, 'Resistivity against temperature');
+    void v;
+  }
+
+  let worker: Worker | null = null, last: any = null;
+  q('.ed-run').addEventListener('click', async () => {
+    showErr('.ed-err', ''); let v;
+    try { v = read(); } catch (e) { showErr('.ed-err', (e as Error).message); return; }
+    const Lam = num(inp('.ed-L').value), nBath = Math.round(num(inp('.ed-n').value)), bad = K.validateChain(v.epsd, v.U, v.G, v.D, Lam, nBath); if (bad) { showErr('.ed-err', bad); return; }
+    q('.ed-run').setAttribute('disabled', ''); q('.ed-prog').textContent = 'Working…';
+    try {
+      const r = await new Promise<any>((resolve, reject) => { worker?.terminate(); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); worker.onmessage = (e) => (e.data.kind === 'error' ? reject(new Error(e.data.message)) : resolve(e.data.result)); worker.onerror = (e) => reject(new Error(e.message || 'The calculation failed.')); worker.postMessage({ kind: 'ed', ...v, Lam, nBath, temps: inp('.ed-T').checked }); });
+      last = r; showEd(r, v, nBath);
+    } catch (e) { showErr('.ed-err', (e as Error).message); }
+    q('.ed-run').removeAttribute('disabled'); q('.ed-prog').textContent = '';
+  });
+  function showEd(r: { g: K.EDResult; th: K.Thermo | null; chain: K.Chain }, v: any, nBath: number) {
+    const g = r.g; q('.ed-out').hidden = false;
+    const f: [string, string, string?][] = [['Sites', String(r.chain.n), `${g.dim.toLocaleString('en')} states in the sector`], ['Ground-state energy', fmt(g.E0, 8)], ['Impurity occupation', fmt(g.nd, 5)], ['Double occupancy', fmt(g.double, 5), 'both spins on the impurity'], ['Local moment <S_d²>', fmt(g.momentSq, 4), '3/4 for a free spin 1/2'], ['<Sz_d Sz_1> (first bath site)', fmt(g.sz1, 4), 'negative: antiferromagnetic'], ['Spin gap E(Sz+1) - E(Sz)', g.gapS === null ? 'n/a' : fmt(g.gapS, 4), g.singlet ? 'ground state is a singlet: the moment is screened' : 'ground state has a net spin (odd number of sites)']];
+    setFacts(q('.ed-facts'), f);
+    const js = g.szCorr.map((_, i) => i);
+    draw('.kd-f4', 'f4', { series: [line('<Sz_d Sz_j>', js, g.szCorr, 'both', { marker: 'circle' })], xLabel: 'site j (0 = impurity)', yLabel: 'correlation', w: 640, h: 280, legend: 'none' }, 'Spin correlations from the impurity');
+    q('.ed-th').hidden = !r.th;
+    if (r.th) {
+      const T = r.th.T; draw('.kd-f5', 'f5', { series: [line('T chi_imp', T, r.th.TchiImp), line('free spin 1/4', [T[0], T[T.length - 1]], [0.25, 0.25], 'line', { dash: [4, 3], color: '#888' })], xLabel: 'temperature T', yLabel: 'T chi_imp', xLog: true, w: 640, h: 300 }, 'Impurity susceptibility times temperature');
+      draw('.kd-f6', 'f6', { series: [line('S_imp', T, r.th.sImp), line('ln 2', [T[0], T[T.length - 1]], [Math.LN2, Math.LN2], 'line', { dash: [4, 3], color: '#888' })], xLabel: 'temperature T', yLabel: 'impurity entropy', xLog: true, w: 640, h: 300 }, 'Impurity entropy');
+    }
+    edCsv = [['site', 'Szd_Szj'], ...g.szCorr.map((x, i) => [i, x])]; if (r.th) edCsv.push([], ['T', 'T_chi_imp', 'S_imp'], ...r.th.T.map((t, i) => [t, r.th!.TchiImp[i], r.th!.sImp[i]]));
+    report = [...report.slice(0, 2), { title: `Exact diagonalisation (${r.chain.n} sites)`, facts: f.map(([k, a]) => [k, a] as [string, string]) }, { title: 'Screening', figure: figs.f4 }, ...(r.th ? [{ title: 'Temperature', figure: figs.f5 }, { title: 'Entropy', figure: figs.f6 }] : [])];
+    void v; void nBath;
+  }
+  q('.ed-csv').addEventListener('click', () => { if (edCsv.length) save(new Blob([csv(edCsv)], { type: 'text/csv' }), 'kondo-impurity.csv', 'text/csv'); });
+  q('.kd-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.kd-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Kondo impurity', subtitle: q('.kd-big').textContent ?? '', file: 'kondo-impurity', sections: report }));
+  const redraw = () => { for (const [id, s] of [['f1', '.kd-f1'], ['f2', '.kd-f2'], ['f3', '.kd-f3'], ['f4', '.kd-f4'], ['f5', '.kd-f5'], ['f6', '.kd-f6']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(s), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+  let timer = 0; const sched = () => { clearTimeout(timer); timer = window.setTimeout(analytic, 250); };
+  for (const c of ['.kd-e', '.kd-U', '.kd-G', '.kd-D']) q(c).addEventListener('input', () => { sel('.kd-pre').value = 'own'; sched(); });
+  for (const c of ['.rs-0', '.rs-M', '.rs-T', '.rs-a']) q(c).addEventListener('input', sched);
+  sel('.sb-N').addEventListener('change', sched);
+  sel('.kd-pre').addEventListener('change', () => { if (sel('.kd-pre').value !== 'own') { loadPre(Number(sel('.kd-pre').value)); analytic(); } });
+  loadPre(0); analytic();
+  q('.ed-run').dispatchEvent(new Event('click'));
+</script>
