@@ -1,0 +1,75 @@
+---
+// #T1978 Tree age calculator
+---
+<div class="tool-ui tac">
+  <section class="panel">
+    <div class="tac-row">
+      <label>Trunk circumference <input data-k="c" inputmode="decimal" value="188" /></label>
+      <label>Unit <select data-k="unit"><option value="cm">centimetres (cm)</option><option value="in">inches (in)</option></select></label>
+      <label>Species <select data-k="sp"></select></label>
+      <label>Growth factor (years per inch of trunk width) <input data-k="f" inputmode="decimal" /></label>
+    </div>
+    <p class="tac-small">Measure around the trunk at breast height, 1.4 m (4.5 ft) above the ground on the uphill side, with a tape. The growth factor is a typical average for the species; change it if you know better.</p>
+  </section>
+  <section class="panel tac-res" aria-live="polite">
+    <p class="tac-big tac-age"></p>
+    <p class="tac-range"></p>
+    <p class="tac-work"></p>
+    <p class="tac-warn"></p>
+    <div class="tac-btns"><button type="button" class="tac-copy">Copy result</button></div>
+  </section>
+  <details class="panel">
+    <summary>Growth factors used</summary>
+    <table class="tac-tbl"><thead><tr><th>Species</th><th>Years per inch</th></tr></thead><tbody></tbody></table>
+  </details>
+  <p class="tac-small">This is an estimate. Trees in open, rich soil grow faster and are younger than the answer; trees in crowded woods, poor soil or drought grow slower and are older. Only counting growth rings in a core sample gives a firm age. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .tac { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tac .panel { padding: 16px; }
+  .tac-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .tac label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tac input, .tac select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .tac input:focus, .tac select:focus { border-color: var(--accent); outline: none; }
+  .tac-big { font-size: 26px; font-weight: 700; margin: 0 0 4px; }
+  .tac-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .tac-small { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .tac-warn { color: var(--muted); font-size: 14px; }
+  .tac-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tac-tbl th, .tac-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .tac summary { cursor: pointer; font-size: 14px; }
+  .tac button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { SPECIES, treeAge } from '../../lib/everyday/tree-age-calculator';
+  const root = document.querySelector('.tac') as HTMLElement;
+  const k = (c: string) => root.querySelector(`[data-k="${c}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const sp = k('sp') as unknown as HTMLSelectElement;
+  for (const s of SPECIES) sp.add(new Option(`${s.name} (${s.factor})`, s.id));
+  sp.add(new Option('Other: type my own factor', 'custom'));
+  sp.value = 'red-oak'; k('f').value = '4';
+  const tb = root.querySelector('.tac-tbl tbody') as HTMLElement;
+  for (const s of SPECIES) { const tr = document.createElement('tr'); for (const t of [s.name, String(s.factor)]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); } tb.append(tr); }
+  let last = '';
+  const calc = () => {
+    const unit = (k('unit') as unknown as HTMLSelectElement).value as 'cm' | 'in';
+    const r = treeAge(num(k('c').value), unit, num(k('f').value));
+    ['tac-range', 'tac-work', 'tac-warn'].forEach((c) => (q(c).textContent = ''));
+    if ('error' in r) { q('tac-age').textContent = 'Check the numbers'; q('tac-range').textContent = r.error; last = ''; return; }
+    q('tac-age').textContent = `About ${n(r.age)} years old`;
+    q('tac-range').textContent = `Likely between ${n(r.low)} and ${n(r.high)} years (a rough range of 20% either way).`;
+    q('tac-work').textContent = `Trunk width ${n(r.diameterCm, 1)} cm (${n(r.diameterIn, 1)} in) = circumference ÷ π. Age = ${n(r.diameterIn, 1)} in × ${n(Number(k('f').value), 2)} years per inch.`;
+    q('tac-warn').textContent = r.age > 300 ? 'Very old trees often have hollow or rotted centres, and the factors below were made for younger trees. Treat this as a rough guide and ask an arborist.' : r.age < 5 ? 'A very young tree: counting the whiplike growth between branch scars may be more accurate.' : '';
+    last = `${q('tac-age').textContent}. ${q('tac-range').textContent}`;
+  };
+  sp.addEventListener('change', () => { const s = SPECIES.find((x) => x.id === sp.value); if (s) k('f').value = String(s.factor); calc(); });
+  k('f').addEventListener('input', () => { const s = SPECIES.find((x) => x.id === sp.value); if (!s || s.factor !== Number(k('f').value)) sp.value = 'custom'; calc(); });
+  k('c').addEventListener('input', calc); k('unit').addEventListener('change', calc);
+  q('tac-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(last); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  calc();
+</script>

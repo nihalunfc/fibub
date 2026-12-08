@@ -1,0 +1,109 @@
+---
+// #T1977 Data usage calculator
+---
+<div class="tool-ui duc">
+  <section class="panel">
+    <h3>Hours a day, for each thing you do online</h3>
+    <p class="duc-small">Type hours per day (0.5 is half an hour). The GB per hour is a typical figure; change it if you know yours.</p>
+    <div class="duc-rows"></div>
+    <div class="duc-set">
+      <label>Days in the month <input data-k="days" inputmode="decimal" value="30" /></label>
+      <label>People using this connection <input data-k="people" inputmode="numeric" value="1" /></label>
+      <label>Your plan, GB a month (optional) <input data-k="plan" inputmode="decimal" value="250" /></label>
+    </div>
+  </section>
+  <section class="panel duc-res" aria-live="polite">
+    <p class="duc-big duc-total"></p>
+    <p class="duc-day"></p>
+    <div class="duc-meter" hidden><span class="duc-fill"></span></div>
+    <p class="duc-fit"></p>
+    <p class="duc-sug"></p>
+    <table class="duc-tbl"><thead><tr><th>Activity</th><th>GB a month</th><th>Share</th></tr></thead><tbody></tbody></table>
+    <div class="duc-btns"><button type="button" class="duc-copy">Copy result</button> <button type="button" class="duc-csv">Download CSV</button> <button type="button" class="duc-reset">Reset</button></div>
+  </section>
+  <p class="duc-small">Figures are rounded planning numbers (1 GB = 1,000 MB) and real use varies with the app, the quality setting and the device. Video is the biggest item for most people. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .duc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .duc .panel { padding: 16px; }
+  .duc h3 { font-size: 16px; margin: 0 0 6px; }
+  .duc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .duc input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .duc input:focus { border-color: var(--accent); outline: none; }
+  .duc-rows { display: grid; gap: 10px; margin: 10px 0; }
+  .duc-r { display: grid; grid-template-columns: 1fr 92px 92px; gap: 8px; align-items: end; }
+  .duc-r .duc-n { font-size: 14px; color: var(--ink); align-self: center; overflow-wrap: anywhere; }
+  .duc-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 12px; }
+  .duc-hd { display: grid; grid-template-columns: 1fr 92px 92px; gap: 8px; font-size: 12px; color: var(--muted); }
+  .duc-big { font-size: 24px; font-weight: 700; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .duc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .duc-small { color: var(--muted); font-size: 13px; margin: 0; }
+  .duc-meter { height: 12px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: 8px 0; }
+  .duc-fill { display: block; height: 100%; background: var(--accent); }
+  .duc-meter.tight .duc-fill { background: #b45309; }
+  .duc-meter.over .duc-fill { background: #b91c1c; }
+  .duc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  .duc-tbl th, .duc-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .duc button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .duc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .duc [hidden] { display: none !important; }
+</style>
+
+<script>
+  import { ACTIVITIES, monthly, planFit, suggestPlan, round } from '../../lib/everyday/data-usage-calculator';
+  const root = document.querySelector('.duc') as HTMLElement;
+  const DEFAULT_H: Record<string, number> = { 'video-hd': 1.5, music: 1, social: 1, browsing: 1, 'video-calls': 0.25 };
+  const num = (s: string) => (s.trim() === '' ? 0 : Number(s));
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const k = (c: string) => root.querySelector(`[data-k="${c}"]`) as HTMLInputElement;
+  const rows = q('duc-rows');
+  const hd = document.createElement('div'); hd.className = 'duc-hd'; hd.innerHTML = '<span></span><span>Hours a day</span><span>GB an hour</span>'; rows.append(hd);
+  for (const a of ACTIVITIES) {
+    const r = document.createElement('div'); r.className = 'duc-r';
+    const l = document.createElement('span'); l.className = 'duc-n'; l.textContent = a.label; l.title = a.note;
+    const h = document.createElement('input'); h.inputMode = 'decimal'; h.dataset.h = a.id; h.value = String(DEFAULT_H[a.id] ?? 0); h.setAttribute('aria-label', `${a.label}: hours a day`);
+    const g = document.createElement('input'); g.inputMode = 'decimal'; g.dataset.g = a.id; g.value = String(a.gbPerHour); g.setAttribute('aria-label', `${a.label}: GB per hour`);
+    r.append(l, h, g); rows.append(r);
+  }
+  let last = '', csv = '';
+  const calc = () => {
+    const hours: Record<string, number> = {}, rates: Record<string, number> = {};
+    let bad = false;
+    root.querySelectorAll<HTMLInputElement>('[data-h]').forEach((e) => { const v = num(e.value); if (!(v >= 0) || v > 24) bad = true; hours[e.dataset.h!] = v; });
+    root.querySelectorAll<HTMLInputElement>('[data-g]').forEach((e) => { const v = num(e.value); if (!(v >= 0)) bad = true; rates[e.dataset.g!] = v; });
+    const days = num(k('days').value), people = num(k('people').value), plan = num(k('plan').value);
+    const total = q('duc-total'), meter = q('duc-meter'), tb = root.querySelector('.duc-tbl tbody') as HTMLElement;
+    tb.innerHTML = ''; meter.hidden = true;
+    if (bad || !(days > 0) || !(people > 0)) { total.textContent = 'Check the numbers'; q('duc-day').textContent = 'Hours must be between 0 and 24 a day, and days and people must be more than 0.'; q('duc-fit').textContent = ''; q('duc-sug').textContent = ''; last = ''; return; }
+    const m = monthly({ hours, rates, days, people });
+    total.textContent = `About ${n(m.total, m.total < 10 ? 2 : 1)} GB a month`;
+    q('duc-day').textContent = `That is about ${n(m.perDay, 2)} GB a day${people > 1 ? ` for ${n(people, 0)} people` : ''}.`;
+    for (const r of m.rows.filter((x) => x.gbMonth > 0).sort((a, b) => b.gbMonth - a.gbMonth)) {
+      const tr = document.createElement('tr');
+      for (const t of [r.label, n(r.gbMonth, 1), n(r.share * 100, 0) + '%']) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+      tb.append(tr);
+    }
+    let fit = '';
+    if (plan > 0) {
+      const f = planFit(m.total, plan);
+      meter.hidden = false; meter.className = 'duc-meter ' + f.level; (q('duc-fill') as HTMLElement).style.width = Math.min(100, f.pct) + '%';
+      fit = f.level === 'over' ? `Over your ${n(plan, 0)} GB plan by ${n(-f.left, 1)} GB (${n(f.pct, 0)}% of it).` : f.level === 'tight' ? `${n(f.pct, 0)}% of your ${n(plan, 0)} GB plan: tight, with only ${n(f.left, 1)} GB to spare.` : `${n(f.pct, 0)}% of your ${n(plan, 0)} GB plan, with ${n(f.left, 1)} GB to spare.`;
+    }
+    q('duc-fit').textContent = fit;
+    const s = suggestPlan(m.total);
+    q('duc-sug').textContent = m.total === 0 ? 'Add some hours above to see a plan size.' : s ? `A plan of about ${n(s, 0)} GB would leave around 20% spare. Plan sizes differ by provider, so check your own.` : 'That is above 1,000 GB a month: look at unlimited plans.';
+    last = `${total.textContent}. ${q('duc-day').textContent} ${fit}`.trim();
+    csv = 'activity,hours_per_day,gb_per_hour,gb_per_month\n' + m.rows.map((r) => `"${r.label}",${r.hoursPerDay},${r.gbPerHour},${round(r.gbMonth, 2)}`).join('\n');
+  };
+  root.addEventListener('input', calc);
+  q('duc-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(last); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('duc-csv').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'data-usage.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  q('duc-reset').addEventListener('click', () => {
+    root.querySelectorAll<HTMLInputElement>('[data-h]').forEach((e) => (e.value = String(DEFAULT_H[e.dataset.h!] ?? 0)));
+    root.querySelectorAll<HTMLInputElement>('[data-g]').forEach((e) => (e.value = String(ACTIVITIES.find((a) => a.id === e.dataset.g)!.gbPerHour)));
+    k('days').value = '30'; k('people').value = '1'; k('plan').value = '250'; calc();
+  });
+  calc();
+</script>

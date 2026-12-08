@@ -13,7 +13,7 @@ order: 2124
 icon: chart
 works: online
 updated: 2026-11-14
-related: [wifi-spot-finder, cell-signal-guide, unit-converter]
+related: [wifi-spot-finder, cell-signal-guide, unit-converter, data-usage-calculator]
 sources:
   - "Household need adds per-stream figures: HD video 5 Mbps, 4K 15 Mbps, HD video call about 3.8 Mbps down and 3.0 up, 1 Mbps for each other busy device. Rounded from public guidance by streaming and video-call services; real use varies."
   - "Test server: Cloudflare's public speed test server (speed.cloudflare.com), the one behind Cloudflare's open-source @cloudflare/speedtest library (MIT). Only random test bytes are sent; fibub does not report results to Cloudflare or anyone else."
