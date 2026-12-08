@@ -1,0 +1,224 @@
+---
+// #T1700 Path analysis: observed-variable path models fitted by maximum likelihood, lavaan style.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax pa">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <div class="ax-seg" role="group" aria-label="Input"><button type="button" class="pa-in" data-in="data" aria-pressed="true">Data columns</button><button type="button" class="pa-in" data-in="cov" aria-pressed="false">Covariance matrix + N</button></div>
+    <label style="margin-top:10px"><span class="pa-dl">One row per person, one column per variable, with a header row of names. Rows with a missing value are left out.</span>
+      <textarea class="pa-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <div class="pa-file"><DataFile target=".pa-data" maxCols={40} maxRows={100000} /></div>
+    <label class="pa-nrow" hidden>Sample size N <input class="pa-n" inputmode="numeric" value="120" /></label>
+    <p class="ax-err pa-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <label>One line per outcome, lavaan style, for example  outcome ~ predictor1 + predictor2 . A variable can be an outcome in one line and a predictor in another.
+      <textarea class="pa-model" rows="4" spellcheck="false" wrap="off"></textarea></label>
+    <p class="ax-help pa-vars"></p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Bootstrap resamples <select class="pa-reps"><option>1000</option><option selected>2000</option><option>5000</option></select></label>
+      <label>Random seed <input class="pa-seed" inputmode="numeric" value="1" /></label>
+      <label>Confidence level <select class="pa-conf"><option value="0.95" selected>95 %</option><option value="0.9">90 %</option><option value="0.99">99 %</option></select></label>
+      <label>Diagram shows <select class="pa-dia"><option value="std" selected>Standardised paths</option><option value="raw">Unstandardised paths</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">Examples: <button type="button" class="btn secondary small pa-ex" data-ex="study">Study and grades</button> <button type="button" class="btn secondary small pa-ex" data-ex="sat">Saturated model</button> <button type="button" class="btn secondary small pa-ex" data-ex="ind">Only the chain</button></div>
+  </div>
+
+  <div class="ax-card pa-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big pa-big"></p>
+    <p class="pa-say"></p>
+    <h3>Does the model fit?</h3>
+    <div class="ax-scroll"><table class="pa-fit"><thead></thead><tbody></tbody></table></div>
+    <h3>Paths</h3>
+    <div class="ax-scroll"><table class="pa-paths"><thead></thead><tbody></tbody></table></div>
+    <h3>Explained variance</h3>
+    <div class="ax-scroll"><table class="pa-r2"><thead></thead><tbody></tbody></table></div>
+    <h3 class="pa-effh">Indirect and total effects</h3>
+    <p class="ax-help pa-effn"></p>
+    <div class="ax-scroll"><table class="pa-eff"><thead></thead><tbody></tbody></table></div>
+    <h3>Path diagram</h3>
+    <canvas class="ax-fig pa-fig" role="img" aria-label="Path diagram"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pa-svg">Diagram as SVG</button></div>
+    <details class="pa-cov"><summary>Observed, implied and residual covariances</summary><div class="pa-covbody"></div></details>
+    <details class="pa-work"><summary>Show the working</summary><div class="pa-workbody"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small pa-copy">Copy result</button>
+      <button type="button" class="btn secondary small pa-csv">Download CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .pa h3 { margin: 16px 0 6px; font-size: 15px; }
+  .pa textarea.pa-model { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .pa .pa-say { margin: 8px 0 0; }
+  .pa canvas.ax-fig { max-width: 760px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .pa canvas.ax-fig, html.red-mode .pa canvas.ax-fig { background: transparent; }
+  .pa details { margin-top: 12px; }
+  .pa summary { cursor: pointer; padding: 4px 0; }
+  .pa .pa-covbody table { margin-bottom: 10px; }
+  .pa .pa-workbody p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .pa td.ok { color: var(--good, #146c34); } .pa td.no { color: var(--bad, #b3261e); }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as P from '../../lib/sci/path-analysis';
+  import { canvasPainter, svgPainter, type Painter } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pa')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const DATA = 'motivation	sleep	study_hours	anxiety	grade\n5.04	7.66	7.26	0.36	69.49\n6.63	6.09	6.31	3.83	70.55\n6.47	6.70	5.76	3.01	63.11\n4.39	6.62	5.85	3.99	49.60\n4.64	7.21	6.15	2.63	64.44\n4.37	8.20	6.10	2.53	59.77\n5.68	7.02	7.87	1.34	78.25\n4.93	8.01	8.44	2.84	68.20\n5.90	6.54	6.46	2.61	73.41\n2.78	7.36	6.07	3.04	57.17\n6.88	4.65	7.89	4.37	72.73\n4.88	5.41	6.75	3.45	62.73\n5.82	7.88	8.22	2.77	73.04\n4.84	6.35	5.86	3.13	68.83\n4.55	7.64	7.15	3.32	68.18\n5.56	7.60	8.98	3.08	74.57\n5.99	8.45	8.21	1.65	71.45\n4.76	7.89	5.97	1.86	72.16\n4.82	8.12	7.29	4.09	69.81\n5.82	6.88	8.18	2.80	72.83\n3.96	6.23	6.10	4.19	61.09\n3.18	6.20	4.74	3.61	49.56\n5.47	6.46	8.17	2.53	69.50\n4.20	5.76	4.50	2.66	53.50\n2.70	6.40	5.59	3.24	60.05\n4.02	6.90	5.92	3.15	63.32\n4.44	7.28	5.07	3.34	54.85\n3.57	6.63	6.84	1.75	72.02\n3.21	4.88	5.33	3.21	62.05\n5.04	6.92	5.34	2.79	62.80\n6.08	7.25	7.76	4.34	74.48\n4.72	8.19	6.21	-0.05	70.61\n4.11	7.64	4.27	3.00	55.15\n5.46	6.29	5.89	2.63	67.54\n5.86	6.20	7.04	3.64	67.67\n4.64	9.21	7.49	1.36	77.48\n5.65	7.83	7.23	2.84	64.05\n6.25	9.01	7.74	3.51	78.68\n4.75	9.34	7.42	2.15	67.52\n4.02	6.10	5.53	3.69	58.10\n5.42	7.42	8.01	3.03	65.71\n5.30	7.50	6.94	1.87	74.02\n6.32	7.62	7.67	3.12	78.75\n3.46	7.60	6.34	2.37	69.98\n4.21	7.22	5.06	1.94	65.88\n3.99	7.19	5.29	2.73	52.53\n2.92	5.35	6.47	3.37	57.94\n5.15	6.82	6.87	3.69	63.69\n5.63	6.18	6.36	3.18	61.27\n4.11	7.14	6.39	2.26	71.69\n6.66	6.49	6.80	4.54	66.79\n5.99	7.68	7.49	3.53	69.99\n5.75	7.90	6.47	3.71	67.68\n5.48	7.34	7.13	3.30	63.71\n6.15	7.35	5.64	2.58	60.78\n3.40	7.10	6.98	2.38	62.64\n5.74	6.51	6.27	2.79	69.19\n5.72	6.82	5.27	3.88	61.68\n2.88	6.45	4.97	3.21	59.08\n5.42	7.43	6.46	1.18	76.44\n4.70	7.02	6.49	2.80	59.22\n5.94	7.64	6.03	1.15	67.36\n4.47	5.54	6.24	3.67	63.23\n4.98	7.98	10.36	1.21	79.13\n5.41	6.16	5.24	1.96	61.50\n3.95	6.19	6.06	3.33	66.89\n5.72	6.78	6.53	2.87	73.04\n4.87	6.38	6.47	1.47	74.90\n5.59	7.32	5.09	3.45	60.34\n4.37	6.37	4.85	5.30	51.64\n6.30	5.82	7.38	1.90	79.64\n5.73	6.07	6.63	5.09	60.52\n4.79	8.44	8.38	1.51	78.60\n5.76	7.05	6.22	2.33	74.33\n6.51	5.72	7.18	3.25	68.55\n7.15	7.01	10.60	1.40	86.56\n3.11	5.29	4.27	4.92	49.39\n6.06	8.97	6.67	2.46	72.62\n5.56	5.32	6.35	2.85	69.03\n4.89	7.53	6.53	2.34	68.37\n3.79	7.60	6.83	1.06	73.13\n6.51	5.40	7.06	3.22	61.96\n3.49	7.33	4.99	3.64	51.81\n5.68	8.10	7.36	0.64	77.17\n6.56	7.51	10.13	2.18	80.25\n3.08	7.29	6.79	2.87	57.89\n4.64	8.04	3.78	3.43	47.46\n3.43	7.18	5.54	4.12	52.41\n5.29	7.37	5.88	2.23	65.00\n6.82	6.86	8.09	2.17	72.03\n7.43	7.69	7.84	2.99	76.19\n2.87	5.96	7.00	2.95	73.40\n4.31	7.87	7.27	2.15	69.43\n5.84	6.44	7.72	4.18	75.55\n6.90	5.80	7.43	5.08	68.80\n5.51	7.40	6.84	2.94	62.67\n4.10	8.86	6.81	1.82	67.58\n5.36	8.06	8.26	2.95	68.79\n4.98	6.43	6.88	1.22	75.79\n4.76	7.77	6.21	2.49	59.98\n4.12	6.50	7.17	2.01	76.42\n5.46	6.86	6.91	5.30	65.49\n5.37	7.10	6.65	3.53	55.73\n4.89	4.45	5.01	4.14	60.95\n4.73	7.21	5.84	2.56	71.83\n3.46	5.87	4.73	0.84	58.05\n4.42	6.23	3.19	3.91	54.56\n6.45	5.38	7.91	5.21	59.29\n4.77	5.33	6.52	2.87	67.33\n3.27	5.96	5.08	4.00	46.91\n6.60	7.91	8.65	3.16	79.02\n5.64	8.83	7.75	0.48	69.31\n7.53	6.97	8.26	3.80	61.66\n5.08	8.20	4.37	3.66	57.90\n4.45	6.71	5.89	3.21	73.65\n3.26	4.90	5.55	3.73	54.79\n6.59	7.16	9.02	3.56	81.22\n8.08	7.49	10.16	1.09	90.59\n4.01	6.53	7.27	3.16	65.58\n4.22	7.33	4.99	3.75	60.00';
+  const COV = (() => { const d = P.readData(DATA), S = P.covOf(d.cols, 'n-1'); return d.names.join('\t') + '\n' + S.map((r) => r.map((v) => v.toFixed(4)).join('\t')).join('\n'); })();
+  const EX: Record<string, { model: string; sat?: boolean }> = {
+    study: { model: 'study_hours ~ motivation + sleep\nanxiety ~ sleep\ngrade ~ study_hours + anxiety + motivation' },
+    sat: { model: 'study_hours ~ motivation + sleep\nanxiety ~ sleep + motivation + study_hours\ngrade ~ study_hours + anxiety + motivation + sleep' },
+    ind: { model: 'study_hours ~ motivation\ngrade ~ study_hours' },
+  };
+  const box = q<HTMLTextAreaElement>('.pa-data'), mbox = q<HTMLTextAreaElement>('.pa-model');
+  let inMode: 'data' | 'cov' = 'data';
+  box.value = DATA; mbox.value = EX.study.model;
+  let report: Section[] = [], copyText = '', csvText = '', diagram: ((Pt: Painter, w: number, h: number, pal: Palette) => void) | null = null, dsize: [number, number] = [720, 300];
+  const f3 = (v: number) => (Number.isFinite(v) ? sig(v, 3) : '–');
+  const pv = (p: number) => (!Number.isFinite(p) ? '–' : p < 0.001 ? '< 0.001' : sig(p, 2));
+  const stars = (p: number) => (p < 0.001 ? '***' : p < 0.01 ? '**' : p < 0.05 ? '*' : '');
+
+  function fillTable(tbl: HTMLElement, headers: string[], rows: string[][], cls?: (r: number, c: number) => string) {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); headers.forEach((h, i) => { const c = document.createElement('th'); c.textContent = h; if (i) c.className = 'r'; hr.append(c); });
+    rows.forEach((r, ri) => { const tr = tb.insertRow(); r.forEach((s, i) => { const c = tr.insertCell(); c.textContent = s; c.className = (i ? 'r ' : '') + (cls?.(ri, i) ?? ''); }); });
+  }
+
+  function layout(fit: P.Fit) {
+    const layer: Record<string, number> = {}; fit.spec.exo.forEach((v) => (layer[v] = 0));
+    fit.spec.eqs.forEach((e) => { layer[e.y] = 1 + Math.max(...e.xs.map((x) => layer[x] ?? 0)); });
+    const cols: string[][] = []; fit.vars.forEach((v) => { (cols[layer[v]] ??= []).push(v); });
+    return cols.filter(Boolean);
+  }
+  function drawDiagram(fit: P.Fit, std: boolean, r2: Record<string, number>) {
+    const cols = layout(fit), rowsMax = Math.max(...cols.map((c) => c.length)), W = 760, H = Math.max(260, 90 * rowsMax + 40);
+    const draw = (Pt: Painter, w: number, h: number, pal: Palette) => {
+      const bw = 128, bh = 40, pos: Record<string, { x: number; y: number }> = {};
+      cols.forEach((c, ci) => c.forEach((v, ri) => { pos[v] = { x: 12 + (cols.length === 1 ? 0 : ci * ((w - 24 - bw) / (cols.length - 1))), y: (h - 20) * (ri + 0.5) / c.length - bh / 2 + 4 }; }));
+      for (const p of fit.paths) {
+        const a = pos[p.from], b = pos[p.to], x0 = a.x + bw, y0 = a.y + bh / 2, x1 = b.x, y1 = b.y + bh / 2, ang = Math.atan2(y1 - y0, x1 - x0), L = 10;
+        const col = p.p < 0.05 ? pal.ink : pal.muted;
+        Pt.line([[x0, y0], [x1, y1]], col, p.p < 0.05 ? 1.8 : 1.1, p.p < 0.05 ? undefined : [5, 4]);
+        Pt.poly([[x1, y1], [x1 - L * Math.cos(ang - 0.4), y1 - L * Math.sin(ang - 0.4)], [x1 - L * Math.cos(ang + 0.4), y1 - L * Math.sin(ang + 0.4)]], col, col);
+        const t = (x1 - x0) > (w - 24 - bw) / Math.max(1, cols.length - 1) * 1.5 ? 0.8 : 0.4, lx = x0 + (x1 - x0) * t, ly = y0 + (y1 - y0) * t, s = `${f3(std ? p.std : p.est)}${stars(p.p)}`, tw = Pt.measure(s, 12, true) + 6;
+        Pt.poly([[lx - tw / 2, ly - 8], [lx + tw / 2, ly - 8], [lx + tw / 2, ly + 8], [lx - tw / 2, ly + 8]], pal.bg, null);
+        Pt.text(lx, ly, s, 12, pal.accent, 'middle', 'middle', 0, true);
+      }
+      for (const v of fit.vars) {
+        const b = pos[v]; Pt.poly([[b.x, b.y], [b.x + bw, b.y], [b.x + bw, b.y + bh], [b.x, b.y + bh]], pal.bg, pal.ink, 1.5);
+        const s = v.length > 16 ? v.slice(0, 15) + '…' : v;
+        Pt.text(b.x + bw / 2, b.y + bh / 2 - (r2[v] !== undefined ? 6 : 0), s, 13, pal.ink, 'middle', 'middle', 0, true);
+        if (r2[v] !== undefined) Pt.text(b.x + bw / 2, b.y + bh / 2 + 10, `R² = ${f3(r2[v])}`, 11, pal.muted, 'middle', 'middle');
+      }
+      Pt.text(8, h - 4, '* p < 0.05, ** p < 0.01, *** p < 0.001. Dashed grey = not significant.', 11, pal.muted, 'start', 'bottom');
+    };
+    return { W, H, draw };
+  }
+
+  function calc() {
+    const err = q('.pa-err'); err.hidden = true;
+    try {
+      const conf = Number(val('.pa-conf')), reps = Number(val('.pa-reps')), seed = Math.max(0, Math.round(Number(val('.pa-seed')) || 1));
+      let input: Parameters<typeof P.analyse>[1], dropped = 0;
+      if (inMode === 'data') { const d = P.readData(box.value); dropped = d.dropped; input = { data: d }; q('.pa-vars').textContent = 'Columns: ' + d.names.join(', ') + '.'; }
+      else { const c = P.readCov(box.value, Number(val('.pa-n'))); input = { cov: { ...c, N: Number(val('.pa-n')) } }; q('.pa-vars').textContent = 'Variables: ' + c.names.join(', ') + '.'; }
+      // parse first so model errors show before the bootstrap
+      P.parseModel(mbox.value, input.data ? input.data.names : input.cov!.names);
+      q('.pa-out').hidden = false; q('.pa-big').textContent = 'Working…';
+      const token = ++running;
+      setTimeout(() => { if (token !== running) return; try { show(P.analyse(mbox.value, input, { reps, seed, level: conf }), conf, reps, seed, dropped); } catch (e) { fail((e as Error).message); } }, 20);
+    } catch (e) { fail((e as Error).message); }
+  }
+  let running = 0;
+  function fail(msg: string) { running++; const err = q('.pa-err'); err.textContent = msg; err.hidden = false; q('.pa-out').hidden = true; report = []; diagram = null; }
+
+  function show(R: ReturnType<typeof P.analyse>, conf: number, reps: number, seed: number, dropped: number) {
+    const F = R.fit, lvl = `${Math.round(conf * 100)} %`, sat = F.df === 0;
+    const verdictGood = !sat && F.cfi >= 0.95 && F.rmsea <= 0.06 && F.srmr <= 0.08;
+    q('.pa-big').textContent = sat ? `Saturated model (df = 0): every path is included, so it fits perfectly by construction` : `χ²(${F.df}) = ${f3(F.chi2)}, p ${pv(F.p)}; CFI ${f3(F.cfi)}, RMSEA ${f3(F.rmsea)}, SRMR ${f3(F.srmr)}`;
+    const say = sat ? 'A saturated model cannot be tested. Read the paths below, or remove a path you think is zero and see whether the fit stays good.' : verdictGood ? 'The model fits the data well on the usual rule-of-thumb cut-offs (CFI ≥ 0.95, RMSEA ≤ 0.06, SRMR ≤ 0.08).' : F.p >= 0.05 ? 'The chi-square test does not reject the model, but check the other indices.' : 'The model does not reproduce the covariances well. A path you left out may matter: see the residual covariances at the bottom.';
+    q('.pa-say').textContent = say + (dropped ? ` ${dropped} row${dropped === 1 ? '' : 's'} with a missing value left out.` : '') + ` N = ${F.N}.`;
+    const fh = ['Index', 'Value', 'What it means'];
+    const fr: string[][] = [
+      ['Chi-square', sat ? '0' : f3(F.chi2), 'How far the model’s covariances are from the observed ones. Smaller is better.'],
+      ['Degrees of freedom', String(F.df), 'Pieces of information in the data minus the numbers estimated. 0 means every possible path is in.'],
+      ['p (chi-square)', sat ? '–' : pv(F.p), 'Above 0.05: the model is not rejected. Strict with large samples.'],
+      ['CFI', sat ? '–' : f3(F.cfi), 'Improvement over a model with no paths. 0.95 or more is good.'],
+      ['TLI', sat ? '–' : f3(F.tli), 'Like CFI, but punishes extra paths. 0.95 or more is good.'],
+      ['RMSEA (90 % CI)', sat ? '–' : `${f3(F.rmsea)} (${f3(F.rmseaLo)} to ${f3(F.rmseaHi)})`, 'Misfit per degree of freedom. 0.06 or less is good, above 0.10 is poor.'],
+      ['p (RMSEA ≤ 0.05)', sat ? '–' : pv(F.pClose), 'Test of close fit. Above 0.05 supports a close fit.'],
+      ['SRMR', sat ? '–' : f3(F.srmr), 'Average leftover correlation. 0.08 or less is good.'],
+    ];
+    fillTable(q('.pa-fit'), fh, fr, (r, c) => { if (c !== 1 || sat) return ''; const g = [null, null, F.p >= 0.05, F.cfi >= 0.95, F.tli >= 0.95, F.rmsea <= 0.06, null, F.srmr <= 0.08][r]; return g === null ? '' : g ? 'ok' : 'no'; });
+    q('.pa-fit').querySelectorAll('td:nth-child(3)').forEach((c) => c.classList.remove('r'));
+    const ph = ['Path', 'B', 'SE', 'z', 'p', `${lvl} CI`, 'Std. β', 'Std. SE'];
+    const pr = F.paths.map((p) => [`${p.from} → ${p.to}`, f3(p.est), f3(p.se), f3(p.z), pv(p.p), `${f3(p.lo)} to ${f3(p.hi)}`, f3(p.std), f3(p.stdSe)]);
+    fillTable(q('.pa-paths'), ph, pr);
+    const r2h = ['Outcome', 'Residual variance', 'SE', 'R²'];
+    const r2r = F.resid.map((x) => [x.v, f3(x.est), f3(x.se), f3(x.r2)]);
+    fillTable(q('.pa-r2'), r2h, r2r);
+    const E = R.boot.effects, eh = ['Effect', 'Estimate', 'Boot SE', `${lvl} CI`, 'Std. estimate', `Std. ${lvl} CI`, 'CI excludes 0'];
+    const er = E.map((e) => [e.label, f3(e.est), f3(e.se), `${f3(e.lo)} to ${f3(e.hi)}`, f3(e.std), `${f3(e.sLo)} to ${f3(e.sHi)}`, e.lo > 0 || e.hi < 0 ? 'yes' : 'no']);
+    q('.pa-effh').hidden = q('.pa-effn').hidden = q('.pa-eff').parentElement!.hidden = !E.length;
+    if (E.length) {
+      fillTable(q('.pa-eff'), eh, er);
+      q('.pa-effn').textContent = R.boot.parametric ? `Intervals by parametric bootstrap: ${R.boot.reps} samples of ${F.N} rows drawn from a normal distribution with your covariance matrix (seed ${seed}). Percentile intervals.` : `Intervals by percentile bootstrap: ${R.boot.reps} resamples of whole rows (seed ${seed}).`;
+    } else q('.pa-effn').textContent = '';
+    const r2o: Record<string, number> = {}; F.resid.forEach((x) => (r2o[x.v] = x.r2));
+    const d = drawDiagram(F, val('.pa-dia') === 'std', r2o); diagram = d.draw; dsize = [d.W, d.H];
+    const fig = { w: d.W, h: d.H, alt: 'Path diagram of the fitted model', draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => d.draw(canvasPainter(ctx), w, h, pal) };
+    paint(q<HTMLCanvasElement>('.pa-fig'), fig);
+    const mats = q('.pa-covbody'); mats.replaceChildren();
+    const addMat = (title: string, M: number[][], dp = 3) => { const h = document.createElement('p'); h.textContent = title; h.style.margin = '8px 0 4px'; h.style.fontWeight = '600'; const w = document.createElement('div'); w.className = 'ax-scroll'; const t = document.createElement('table'); t.innerHTML = '<thead></thead><tbody></tbody>'; w.append(t); mats.append(h, w); fillTable(t, ['', ...F.vars], M.map((r, i) => [F.vars[i], ...r.map((v) => (Math.abs(v) < 5e-5 ? '0' : v.toFixed(dp)))])); };
+    addMat('Observed covariance (ML, divisor N)', F.S); addMat('Model-implied covariance', F.Sigma); addMat('Residual correlations (observed − implied, scaled). Large values (above 0.1) point to a missing path.', F.stdResidual);
+    q('.pa-workbody').replaceChildren(...[
+      'Each outcome is a regression on its predictors. For a recursive model with uncorrelated disturbances, the maximum-likelihood estimate of every equation equals ordinary least squares with the residual variance divided by N (not N − p − 1), so the fit is exact and instant. Loops and correlated disturbances are not supported.',
+      `Exogenous variables (never an outcome) are held at their sample variances and covariances, as lavaan does by default (fixed.x = TRUE), so they use no degrees of freedom. Data points: ${F.nstat}; estimated numbers: ${F.npar}; df = ${F.df}.`,
+      'Chi-square = N × (ln|Σ| − ln|S| + trace(S Σ⁻¹) − p), with Σ the model-implied and S the observed covariance matrix. CFI and TLI compare it with a baseline in which the outcomes are uncorrelated with everything: chi-square ' + f3(F.chi2Base) + ' on ' + F.dfBase + ' df.',
+      'RMSEA = √(max(χ² − df, 0) / (df × N)); its 90 % interval comes from the noncentral chi-square distribution. SRMR is the root mean square of the standardised residuals, counting every variance and covariance.',
+      'Standard errors use the expected information (what lavaan reports by default), so the z tests are large-sample tests. Standardised paths use the model-implied variances, with delta-method standard errors.',
+      'Indirect effect = product of the paths along a route; total effect = direct + all indirect = the matching entry of (I − B)⁻¹ − I. Intervals are percentile bootstrap intervals, repeatable with the seed.',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    copyText = [q('.pa-big').textContent, q('.pa-say').textContent, '', ...fr.map((r) => r.slice(0, 2).join('\t')), '', ph.join('\t'), ...pr.map((x) => x.join('\t')), '', eh.join('\t'), ...er.map((x) => x.join('\t'))].join('\n');
+    csvText = csv([ph, ...pr, [], ['Residual', 'variance', 'SE', 'R2'], ...r2r, [], eh, ...er, [], ['Fit index', 'value'], ...fr.map((r) => r.slice(0, 2))]);
+    report = [
+      { title: 'Path analysis', text: [q('.pa-big').textContent!, q('.pa-say').textContent!], note: 'Maximum likelihood for a recursive observed-variable model; z tests from the expected information.' },
+      { title: 'Fit', table: { head: fh, rows: fr, align: ['l', 'r', 'l'] } },
+      { title: 'Paths', table: { head: ph, rows: pr, align: ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r'] } },
+      { title: 'Explained variance', table: { head: r2h, rows: r2r, align: ['l', 'r', 'r', 'r'] } },
+      ...(E.length ? [{ title: 'Indirect and total effects', table: { head: eh, rows: er, align: ['l', 'r', 'r', 'r', 'r', 'r', 'l'] }, text: [q('.pa-effn').textContent!] }] : []),
+      { title: 'Path diagram', figure: fig },
+    ] as Section[];
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('.pa-in').forEach((b) => b.addEventListener('click', () => {
+    inMode = b.dataset.in as 'data' | 'cov'; root.querySelectorAll('.pa-in').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    q('.pa-nrow').hidden = inMode === 'data'; q('.pa-file').hidden = inMode === 'cov';
+    q('.pa-dl').textContent = inMode === 'data' ? 'One row per person, one column per variable, with a header row of names. Rows with a missing value are left out.' : 'A square covariance (or correlation) matrix with the variable names on the first row. A lower triangle is fine. Give the sample size N below.';
+    box.value = inMode === 'data' ? DATA : COV; calc();
+  }));
+  root.querySelectorAll<HTMLButtonElement>('.pa-ex').forEach((b) => b.addEventListener('click', () => { mbox.value = EX[b.dataset.ex!].model; calc(); }));
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 450); });
+  root.addEventListener('change', calc);
+  new MutationObserver(() => { if (!q('.pa-out').hidden && report.length) calc(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.pa-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.pa-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'path-analysis.csv', 'text/csv'); });
+  q('.pa-svg').addEventListener('click', () => { if (diagram) { const [w, h] = dsize, S = svgPainter(w, h); S.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); diagram(S, w, h, LIGHT); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'path-diagram.svg', 'image/svg+xml'); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Path analysis', subtitle: q('.pa-big').textContent ?? '', file: 'path-analysis', sections: report }));
+  calc();
+</script>

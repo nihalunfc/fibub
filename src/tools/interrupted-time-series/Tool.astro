@@ -1,0 +1,187 @@
+---
+// #T1702 Interrupted time series: segmented regression with Newey-West standard errors.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax it">
+  <div class="ax-card">
+    <h2>1. Your series</h2>
+    <label>One row per period, in time order, with a header row. Needed: the outcome. Optional: a time column (numbers that increase) and a control series.
+      <textarea class="it-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".it-data" maxCols={20} maxRows={20000} />
+    <div class="ax-row" style="margin-top:8px">Examples: <button type="button" class="btn secondary small it-ex" data-ex="single">One series</button> <button type="button" class="btn secondary small it-ex" data-ex="control">With a control series</button></div>
+    <p class="ax-err it-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <div class="ax-grid">
+      <label>Time column <select class="it-t"></select></label>
+      <label>Outcome <select class="it-y"></select></label>
+      <label>Control series <select class="it-c"></select></label>
+      <label>First period after the change <input class="it-start" inputmode="decimal" value="25" /></label>
+      <label>Seasonality <select class="it-season"><option value="none">None</option><option value="dummies">One dummy per season</option><option value="fourier" selected>Sine and cosine pairs (Fourier)</option></select></label>
+      <label class="it-sp">Season length (periods) <input class="it-per" inputmode="numeric" value="12" /></label>
+      <label class="it-sp it-fh">Sine and cosine pairs <input class="it-harm" inputmode="numeric" value="1" /></label>
+      <label class="it-sp">Season of the first row (1 to length) <input class="it-first" inputmode="numeric" value="1" /></label>
+      <label>Autocorrelation lag <select class="it-lag"><option value="auto" selected>Automatic</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option><option>12</option></select></label>
+      <label>Confidence level <select class="it-conf"><option value="0.95" selected>95 %</option><option value="0.9">90 %</option><option value="0.99">99 %</option></select></label>
+      <label>Effect at these times (optional) <input class="it-eff" placeholder="e.g. 30, 36, 48" /></label>
+      <label class="ax-check" style="align-self:end"><input type="checkbox" class="it-corr" checked /> Small-sample correction n/(n−k)</label>
+    </div>
+    <p class="ax-help">The change happens at the "first period after the change", written in the units of your time column (or the row number if you have none). Level change is the immediate jump; slope change is the extra trend per period afterwards.</p>
+  </div>
+
+  <div class="ax-card it-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big it-big"></p>
+    <p class="it-say"></p>
+    <h3>Coefficients</h3>
+    <div class="ax-scroll"><table class="it-tab"><thead></thead><tbody></tbody></table></div>
+    <h3>Effect of the change at chosen times</h3>
+    <div class="ax-scroll"><table class="it-eft"><thead></thead><tbody></tbody></table></div>
+    <h3>Series, fit and counterfactual</h3>
+    <canvas class="ax-fig it-fig" role="img" aria-label="Interrupted time series chart"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small it-svg">Chart as SVG</button></div>
+    <h3>Are the residuals independent?</h3>
+    <p class="it-dw"></p>
+    <canvas class="ax-fig it-acf" role="img" aria-label="Residual autocorrelation"></canvas>
+    <p class="ax-help it-notes"></p>
+    <details class="it-work"><summary>Show the method</summary><div class="it-workbody"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small it-copy">Copy result</button>
+      <button type="button" class="btn secondary small it-csv">Download CSV</button>
+      <button type="button" class="btn secondary small it-fcsv">Fitted values (CSV)</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .it h3 { margin: 16px 0 6px; font-size: 15px; }
+  .it .it-say, .it .it-dw { margin: 8px 0 0; }
+  .it canvas.ax-fig { max-width: 760px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .it canvas.ax-fig, html.red-mode .it canvas.ax-fig { background: transparent; }
+  .it details { margin-top: 12px; }
+  .it summary { cursor: pointer; padding: 4px 0; }
+  .it .it-workbody p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .it td.sig { font-weight: 700; }
+</style>
+
+<script>
+  import { csv, sig, parseTable, num } from '../../lib/sci/num';
+  import * as I from '../../lib/sci/interrupted-time-series';
+  import { drawChart, canvasPainter, svgPainter, niceTicks, OKABE_ITO, type Chart, type Painter } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.it')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const DATA = 'month	admissions	control_clinics\n1	21.843	19.394\n2	22.791	20.009\n3	24.14	19.802\n4	20.991	19.332\n5	22.273	19.918\n6	20.661	19.219\n7	18.838	16.513\n8	18.005	18.194\n9	17.736	16.102\n10	19.137	17.547\n11	21.661	18.935\n12	23.343	20.169\n13	24.653	20.076\n14	23.042	20.808\n15	22.084	21.461\n16	24.203	20.431\n17	24.061	19.773\n18	24.685	20.053\n19	23.76	19.671\n20	21.145	18.646\n21	22.574	18.935\n22	23.308	19.559\n23	24.028	20.151\n24	24.023	21.111\n25	21.257	22.024\n26	21.492	23.844\n27	22.223	23.273\n28	21.143	22.816\n29	21.297	22.386\n30	18.346	21.885\n31	17.701	22.003\n32	17.339	20.416\n33	16.071	20.539\n34	15.647	21.675\n35	18.246	21.778\n36	19.569	24.478\n37	19.815	25.035\n38	20.412	25.321\n39	19.215	24.684\n40	18.853	24.957\n41	17.062	24.506\n42	16.291	23.3\n43	16.289	22.082\n44	14.894	20.726\n45	15.663	23.058\n46	14.69	22.672\n47	15.565	23.22\n48	15.447	25.612';
+  const box = q<HTMLTextAreaElement>('.it-data');
+  box.value = DATA;
+  let tableKey = '', running = 0;
+  let report: Section[] = [], copyText = '', csvText = '', fitCsv = '', chart: Chart | null = null, last: I.Its | null = null;
+  const f3 = (v: number) => (Number.isFinite(v) ? sig(v, 3) : '–');
+  const pv = (p: number) => (!Number.isFinite(p) ? '–' : p < 0.001 ? '< 0.001' : sig(p, 2));
+  const NONE = '-1';
+
+  function fill(h: string[], preset?: { t: string; y: string; c?: string; start: string; season: string }) {
+    const key = h.join('|'); if (key === tableKey && !preset) return; tableKey = key;
+    const opt = (sel: string, none: string | null) => { const s = q<HTMLSelectElement>(sel); s.replaceChildren(); if (none) { const o = document.createElement('option'); o.value = NONE; o.textContent = none; s.append(o); } h.forEach((n, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = n; s.append(o); }); };
+    opt('.it-t', '(row number)'); opt('.it-y', null); opt('.it-c', '(none)');
+    const ix = (re: RegExp) => h.findIndex((n) => re.test(n));
+    const t = preset ? h.indexOf(preset.t) : ix(/^(time|t|month|week|day|year|period|quarter|date)/i), c = preset ? (preset.c ? h.indexOf(preset.c) : -1) : ix(/control|comparison|comparator/i);
+    let y = preset ? h.indexOf(preset.y) : h.findIndex((_, i) => i !== t && i !== c); if (y < 0) y = 0;
+    q<HTMLSelectElement>('.it-t').value = String(t); q<HTMLSelectElement>('.it-y').value = String(y); q<HTMLSelectElement>('.it-c').value = String(c);
+    if (preset) { q<HTMLInputElement>('.it-start').value = preset.start; q<HTMLSelectElement>('.it-season').value = preset.season; }
+  }
+  function fillTable(tbl: HTMLElement, headers: string[], rows: string[][], cls?: (r: number, c: number) => string) {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); headers.forEach((h, i) => { const c = document.createElement('th'); c.textContent = h; if (i) c.className = 'r'; hr.append(c); });
+    rows.forEach((r, ri) => { const tr = tb.insertRow(); r.forEach((s, i) => { const c = tr.insertCell(); c.textContent = s; c.className = (i ? 'r ' : '') + (cls?.(ri, i) ?? ''); }); });
+  }
+  const cols = (pal: Palette) => (pal.bg === '#ffffff' ? OKABE_ITO : pal.red ? ['#a30000', '#c00000', '#7a0000', '#6e0000'] : ['#56B4E9', '#E69F00', '#5fd1a5', '#CC79A7']);
+
+  function calc() {
+    const err = q('.it-err'); err.hidden = true;
+    try {
+      const s = I.readSeries(box.value, parseTable, num); fill(s.headers);
+      const ti = Number(val('.it-t')), yi = Number(val('.it-y')), ci = Number(val('.it-c'));
+      if (yi === ti || (ci >= 0 && (ci === yi || ci === ti))) throw new Error('Pick different columns for time, outcome and control.');
+      const y = s.cols[yi], keep = y.map((v, i) => Number.isFinite(v) && (ti < 0 || Number.isFinite(s.cols[ti][i])) && (ci < 0 || Number.isFinite(s.cols[ci][i])));
+      const dropped = keep.filter((k) => !k).length, pick = (a: number[]) => a.filter((_, i) => keep[i]);
+      const start = num(val('.it-start'));
+      if (!Number.isFinite(start)) throw new Error('Enter the first period after the change (a number, in the units of the time column).');
+      const per = Math.round(num(val('.it-per'))), harm = Math.round(num(val('.it-harm'))), first = Math.round(num(val('.it-first')));
+      const kind = val('.it-season') as 'none' | 'dummies' | 'fourier';
+      q('.it-fh').hidden = kind !== 'fourier'; root.querySelectorAll<HTMLElement>('.it-sp').forEach((e) => { if (!e.classList.contains('it-fh')) e.hidden = kind === 'none'; });
+      if (kind !== 'none' && !(per >= 2)) throw new Error('Season length must be 2 or more (for example 12 for monthly data with a yearly pattern).');
+      if (kind === 'fourier' && !(harm >= 1 && 2 * harm <= per)) throw new Error('Use 1 or more sine and cosine pairs, at most half the season length.');
+      const effAt = val('.it-eff').split(/[,;\s]+/).filter(Boolean).map(num).filter(Number.isFinite);
+      const lagV = val('.it-lag');
+      q('.it-out').hidden = false;
+      const r = I.interruptedTimeSeries({ y: pick(y), time: ti >= 0 ? pick(s.cols[ti]) : undefined, start, control: ci >= 0 ? pick(s.cols[ci]) : undefined, season: { kind, period: per, harmonics: harm, firstPos: Number.isFinite(first) ? first : 1 }, lag: lagV === 'auto' ? 'auto' : Number(lagV), correction: q<HTMLInputElement>('.it-corr').checked, level: Number(val('.it-conf')), effectAt: effAt });
+      show(r, Number(val('.it-conf')), s.headers[yi], ci >= 0 ? s.headers[ci] : '', ti >= 0 ? s.headers[ti] : 'row', dropped);
+    } catch (e) { running++; const m = q('.it-err'); m.textContent = (e as Error).message; m.hidden = false; q('.it-out').hidden = true; report = []; chart = null; last = null; }
+  }
+
+  function show(r: I.Its, conf: number, yName: string, cName: string, tName: string, dropped: number) {
+    last = r; const lvl = `${Math.round(conf * 100)} %`, cmp = r.comparative;
+    const L = r.level, S = r.slope;
+    q('.it-big').textContent = `${cmp ? 'Treated minus control: ' : ''}level change ${f3(L.est)} (${lvl} CI ${f3(L.lo)} to ${f3(L.hi)}, p ${pv(L.p)}); slope change ${f3(S.est)} per period (${f3(S.lo)} to ${f3(S.hi)}, p ${pv(S.p)})`;
+    const lv = L.p < 1 - conf, sl = S.p < 1 - conf;
+    const dir = (v: number) => (v > 0 ? 'upward' : 'downward');
+    q('.it-say').textContent = `${lv ? `The level of ${yName} ${L.est > 0 ? 'rose' : 'fell'} by about ${f3(Math.abs(L.est))} at the change` : `No clear jump in the level of ${yName} at the change`}${sl ? `, and the trend then turned ${dir(S.est)} by ${f3(Math.abs(S.est))} per period` : lv ? ', with no clear change in the trend' : ', and no clear change in the trend'}. Standard errors allow for autocorrelation up to lag ${r.lag} (Newey-West), n = ${r.nTime} periods${dropped ? `, ${dropped} incomplete rows left out` : ''}.`;
+    const head = ['Term', 'Estimate', 'HAC SE', 't', 'p', `${lvl} CI`, 'OLS SE'];
+    const rows = r.coefs.map((c) => [c.name, f3(c.est), f3(c.se), f3(c.t), pv(c.p), `${f3(c.lo)} to ${f3(c.hi)}`, f3(c.seOls)]);
+    fillTable(q('.it-tab'), head, rows, (ri, ci) => (ci === 4 && r.coefs[ri].p < 1 - conf && /change|minus/i.test(r.coefs[ri].name) ? 'sig' : ''));
+    const eh = ['Time', 'Observed', 'Counterfactual', 'Effect', `${lvl} CI`, 'Relative change', `${lvl} CI`];
+    const er = r.effects.map((e) => [String(+e.time.toPrecision(6)), f3(e.observed), f3(e.counterfactual), f3(e.absolute), `${f3(e.absLo)} to ${f3(e.absHi)}`, `${f3(e.relative * 100)} %`, `${f3(e.relLo * 100)} to ${f3(e.relHi * 100)} %`]);
+    fillTable(q('.it-eft'), eh, er);
+    const t = r.time, preN = r.post.filter((p) => !p).length;
+    const series: Chart['series'] = [{ name: yName, x: t, y: r.y, mode: 'points', marker: 'circle', size: 3.5 }, { name: 'Fitted', x: t, y: r.fitted, mode: 'line', width: 2.2 }, { name: 'Counterfactual (no change)', x: t.slice(preN - 1), y: r.counterfactual.slice(preN - 1), mode: 'line', dash: [6, 4], width: 2 }];
+    if (r.control) { series.push({ name: cName || 'Control', x: t, y: r.control, mode: 'points', marker: 'open-square', size: 3.5 }, { name: 'Control fit', x: t, y: r.controlFitted!, mode: 'line', width: 1.4 }); }
+    const startT = t[preN];
+    chart = { xLabel: tName, yLabel: yName, series, legend: 'below', w: 760, h: r.control ? 440 : 400, marks: [{ kind: 'vline', at: startT - 0.5 * (t[preN] - t[preN - 1]), label: 'change', color: '#888888', dash: [3, 3] }] };
+    const fig = { w: chart.w, h: chart.h, alt: `${yName} over time with fitted segments and counterfactual`, draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => drawChart(canvasPainter(ctx), { ...chart!, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: cols(pal) }) };
+    paint(q<HTMLCanvasElement>('.it-fig'), fig);
+    const dwText = r.dw < 1.5 ? 'Positive autocorrelation: neighbouring residuals are alike. Plain OLS standard errors would be too small, which is why the Newey-West ones are used.' : r.dw > 2.5 ? 'Negative autocorrelation: neighbouring residuals alternate.' : 'Little first-order autocorrelation.';
+    q('.it-dw').textContent = `Durbin-Watson = ${f3(r.dw)} (2 means none). ${dwText} Bars outside the dashed lines are autocorrelations unlikely to be zero (rough 95 % band ±${f3(r.acfBand)}).`;
+    const acfFig = { w: 760, h: 230, alt: 'Autocorrelation of the residuals by lag', draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => drawAcf(canvasPainter(ctx), r, w, h, pal) };
+    paint(q<HTMLCanvasElement>('.it-acf'), acfFig);
+    q('.it-notes').textContent = r.notes.join(' ');
+    q('.it-workbody').replaceChildren(...[
+      cmp ? 'Model, stacking the treated series (G = 1) and the control (G = 0): y = b0 + b1·time + b2·G + b3·G·time + b4·after + b5·since + b6·G·after + b7·G·since. The effect of the change is b6 (level) and b7 (slope), the treated series compared with the control.' : 'Model: y = b0 + b1·time + b2·after + b3·since, where after is 0 before the change and 1 from the first period after it, and since counts the periods from the change (0 in the first period after it). b2 is the immediate jump, b3 the change in slope.',
+      'Seasonal terms (dummies or Fourier pairs) are added as extra columns, using the season of each row counted from the "season of the first row".',
+      `Standard errors: Newey-West (Bartlett weights, lag ${r.lag}); automatic lag = floor(4 (T/100)^(2/9)) = ${I.autoLag(r.nTime)}. Scores are added up over rows that share a time point before the lag step${q<HTMLInputElement>('.it-corr').checked ? ', and the result is multiplied by n/(n − k)' : ''}. Tests and intervals use the t distribution with ${r.df} degrees of freedom.`,
+      'Counterfactual: the fitted line with the change terms set to zero. Effect at time t = level change + slope change × (t − first period after the change). Relative change = effect / counterfactual, with a delta-method interval that uses the same covariance matrix.',
+    ].map((x) => { const p = document.createElement('p'); p.textContent = x; return p; }));
+    copyText = [q('.it-big').textContent, q('.it-say').textContent, '', head.join('\t'), ...rows.map((x) => x.join('\t')), '', eh.join('\t'), ...er.map((x) => x.join('\t'))].join('\n');
+    csvText = csv([head, ...rows, [], eh, ...er]);
+    fitCsv = csv([[tName, yName, 'fitted', 'counterfactual', 'residual', ...(r.control ? ['control', 'control_fitted'] : [])], ...t.map((x, i) => [x, r.y[i], r.fitted[i], r.counterfactual[i], r.resid[i], ...(r.control ? [r.control[i], r.controlFitted![i]] : [])])]);
+    report = [{ title: 'Interrupted time series', text: [q('.it-big').textContent!, q('.it-say').textContent!] }, { title: 'Coefficients', table: { head, rows, align: ['l', 'r', 'r', 'r', 'r', 'r', 'r'] } }, { title: 'Effect at chosen times', table: { head: eh, rows: er, align: ['l', 'r', 'r', 'r', 'r', 'r', 'r'] } }, { title: 'Chart', figure: fig }, { title: 'Residual autocorrelation', figure: acfFig, text: [q('.it-dw').textContent!] }] as Section[];
+  }
+  function drawAcf(P: Painter, r: I.Its, w: number, h: number, pal: Palette) {
+    const L = 50, R = 16, T0 = 14, B = 40, pw = w - L - R, ph = h - T0 - B, n = r.acf.length, py = (v: number) => T0 + ph * (1 - (v + 1) / 2), px = (i: number) => L + (pw * (i + 0.5)) / n;
+    for (const t of niceTicks(-1, 1, 4)) { P.line([[L, py(t)], [L + pw, py(t)]], t === 0 ? pal.ink : pal.grid, t === 0 ? 1.2 : 1); P.text(L - 6, py(t), String(t), 12, pal.muted, 'end', 'middle'); }
+    for (const b of [r.acfBand, -r.acfBand]) P.line([[L, py(b)], [L + pw, py(b)]], pal.muted, 1, [4, 4]);
+    r.acf.forEach((v, i) => { P.line([[px(i), py(0)], [px(i), py(v)]], Math.abs(v) > r.acfBand ? cols(pal)[1] : cols(pal)[0], 4); if (n <= 12 || i % 2 === 1 || i === 0) P.text(px(i), T0 + ph + 6, String(i + 1), 11, pal.muted, 'middle', 'top'); });
+    P.text(L + pw / 2, h - 4, 'Lag (periods)', 12, pal.ink, 'middle', 'bottom', 0, true); P.text(12, T0 + ph / 2, 'Autocorrelation', 12, pal.ink, 'middle', 'middle', -90, true);
+  }
+
+  const EX: Record<string, { t: string; y: string; c?: string; start: string; season: string }> = { single: { t: 'month', y: 'admissions', start: '25', season: 'fourier' }, control: { t: 'month', y: 'admissions', c: 'control_clinics', start: '25', season: 'fourier' } };
+  root.querySelectorAll<HTMLButtonElement>('.it-ex').forEach((b) => b.addEventListener('click', () => { box.value = DATA; tableKey = ''; fill(I.readSeries(DATA, parseTable, num).headers, EX[b.dataset.ex!]); calc(); }));
+  let tmr = 0;
+  box.addEventListener('input', () => { tableKey = ''; });
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 400); });
+  root.addEventListener('change', calc);
+  new MutationObserver(() => { if (!q('.it-out').hidden && report.length) calc(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.it-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.it-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'interrupted-time-series.csv', 'text/csv'); });
+  q('.it-fcsv').addEventListener('click', () => { if (fitCsv) save(new TextEncoder().encode(fitCsv), 'its-fitted.csv', 'text/csv'); });
+  q('.it-svg').addEventListener('click', () => { if (chart) { const S = svgPainter(chart.w, chart.h); drawChart(S, { ...chart, bg: '#ffffff', colors: OKABE_ITO }); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'interrupted-time-series.svg', 'image/svg+xml'); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Interrupted time series', subtitle: q('.it-big').textContent ?? '', file: 'interrupted-time-series', sections: report }));
+  fill(I.readSeries(DATA, parseTable, num).headers, EX.single); calc();
+</script>
