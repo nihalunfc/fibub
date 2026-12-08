@@ -49,6 +49,10 @@ This tool has three views. **Map a picture** shows a grid, circles and rays, or 
 
 Choose **Cambered airfoil, α = 5°** (circle centre −0.1 + 0.1i, wind 50 m/s). The circle has radius R = 1.1045 and β = 5.194°. The Kutta condition gives Γ = 4π·50·R·sin(5° + 5.194°) = 122.83. Lift per metre of span is ρUΓ = 1.225 × 50 × 122.83 = 7523 N/m for a unit that is one metre (chord ≈ 4.03), a lift coefficient of 1.218. The same angle on the **flat plate** gives C_L = 2π sin 5° = 0.5476, the thin-airfoil value every aerodynamics course derives.
 
+## Cross ratio and angle units (for code users)
+
+`crossRatio(z1, z2, z3, z4)` accepts the point at infinity as `null` (what `mobApply` returns at a pole) and returns the limit: for w = 1/z the points 0, 1, 2, 3 go to infinity, 1, 1/2, 1/3, and the cross ratio is 4/3 before and after. Two points at infinity are the same point, so that case throws. `imageAngle()` returns `angle` and `before` in degrees (kept for compatibility) and `angleRad` and `beforeRad` in radians, which is what every other angle in the library uses.
+
 ## Broken and edge cases
 
 - **z² at 0** doubles angles; **√z** and **log z** have branch cuts and a point where they fail; **sin z** fails at π/2.
