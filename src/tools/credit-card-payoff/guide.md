@@ -12,7 +12,7 @@ order: 1746
 icon: calculator
 works: offline
 updated: 2026-11-10
-related: [debt-snowball, loan-payoff-planner, budget-calculator, balance-transfer-calculator, bnpl-calculator]
+related: [debt-snowball, loan-payoff-planner, budget-calculator, balance-transfer-calculator, bnpl-calculator, credit-utilization-calculator]
 sources:
   - "Interest each month is the balance times the APR divided by 12. The minimum payment is a percentage of the balance with a floor, the usual rule; check your statement for your card's own rule. Balance transfer: the fee is added to the balance, the promo rate applies for the promo months, then the normal APR."
   - "Card issuers work out interest daily, so real statements can differ slightly. Check the official source: your card agreement. Drawings are fibub's own."

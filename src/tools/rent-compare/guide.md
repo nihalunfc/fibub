@@ -14,7 +14,7 @@ order: 2127
 icon: wallet
 works: offline
 updated: 2026-11-14
-related: [commute-cost, budget-calculator, fuel-cost, rent-vs-buy, electricity-cost, rent-increase-calculator]
+related: [commute-cost, budget-calculator, fuel-cost, rent-vs-buy, electricity-cost, rent-increase-calculator, rent-split-calculator]
 sources:
   - "Distances are straight lines between two points (haversine formula, Earth radius 6,371 km) times a road factor you choose (1.3 by default; roads are rarely straight). Times use typical door-to-door speeds: car 35 km/h plus 5 minutes, bus or train 20 km/h plus 10 minutes, bike 15 km/h, walking 4.8 km/h. Your own km and minutes replace them."
   - "Canadian postal code areas: the first three characters (forward sortation area) and their centre point, from GeoNames postal code data (geonames.org, CC BY 4.0), checked 2026-11-14. Full six-character postal code locations belong to Canada Post and are not included."
