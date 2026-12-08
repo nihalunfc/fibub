@@ -1,21 +1,409 @@
 ---
-// #T1705 Flow gating
+// #T1705 Flow gating: open FCS files, compensate, draw gates in a tree, get counts and statistics. Nothing leaves the device.
+import '../../styles/astro.css';
 ---
-<div class="tool-ui fg">
-  <label>TODO input <input class="fg-in" type="number" value="1" step="any" /></label>
-  <p class="fg-out" aria-live="polite"></p>
+<div class="ax fg">
+  <div class="ax-card">
+    <h2>Files</h2>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small fg-open">Open .fcs files</button>
+      <input type="file" class="fg-in" accept=".fcs,.FCS" multiple hidden />
+      <button type="button" class="btn secondary small fg-sample">Reload the synthetic samples</button>
+    </div>
+    <p class="ax-help">FCS 2.0, 3.0 and 3.1 files are read on this device, up to 2 million events each. Several files share one set of gates. The two synthetic samples are made up in your browser (blood-like cell populations with CD3, CD4 and CD8 stains) so you can try everything.</p>
+    <p class="ax-err fg-err" hidden></p>
+    <div class="fg-files" style="margin-top:8px"></div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="fg-comp" checked /> Compensate with the file's spillover matrix</label>
+    <p class="ax-help fg-compnote"></p>
+    <details style="margin-top:6px"><summary>Channels and keywords of the selected file</summary><div class="ax-scroll"><table class="fg-kw"></table></div></details>
+  </div>
+
+  <div class="ax-card fg-main">
+    <h2>Plot and gates</h2>
+    <div class="ax-grid">
+      <label>Show events in <select class="fg-pop"></select></label>
+      <label>x axis <select class="fg-x"></select></label>
+      <label>x scale <select class="fg-xs"></select></label>
+      <label>y axis <select class="fg-y"></select></label>
+      <label>y scale <select class="fg-ys"></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <span class="ax-help" style="margin:0">Draw a gate:</span>
+      <div class="ax-seg fg-tools" role="group" aria-label="Gate tool">
+        <button type="button" data-t="rect" aria-pressed="false">Rectangle</button>
+        <button type="button" data-t="poly" aria-pressed="false">Polygon</button>
+        <button type="button" data-t="ellipse" aria-pressed="false">Ellipse</button>
+        <button type="button" data-t="interval" aria-pressed="false">Interval</button>
+      </div>
+      <button type="button" class="btn secondary small fg-finish" hidden>Finish polygon</button>
+    </div>
+    <p class="ax-help fg-hint">Pick a gate tool, then drag on the plot (polygon: tap the corners, then Finish). The gate is added inside the population shown above. An interval gate needs a histogram: set y to Histogram.</p>
+    <div class="fg-paper"><canvas class="fg-plot" role="img" aria-label="Flow cytometry plot"></canvas></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small fg-png">Save plot as PNG</button>
+      <details class="fg-sc"><summary>Scale settings</summary>
+        <div class="ax-grid" style="margin-top:6px"><label>Arcsinh cofactor <input class="fg-cof" inputmode="decimal" value="150" /></label><label>Logicle width W (decades) <input class="fg-w" inputmode="decimal" value="0.5" /></label><label>Logicle decades M <input class="fg-m" inputmode="decimal" value="4.5" /></label></div>
+        <p class="ax-help">Arcsinh and logicle both show negative values after compensation without piling them on the axis. A larger cofactor or width spreads the area near zero more.</p></details></div>
+  </div>
+
+  <div class="ax-card fg-tree-card">
+    <h2>Gate tree</h2>
+    <div class="fg-tree"></div>
+    <p class="ax-help">Click a population to look at it. Rename a gate in its box. The number is the count in the selected file and the percentage is of the parent.</p>
+  </div>
+
+  <div class="ax-card fg-stats-card">
+    <h2>Statistics</h2>
+    <div class="ax-row"><label>Median, mean and CV of <select class="fg-sch"></select></label><label class="ax-check"><input type="checkbox" class="fg-all" checked /> All files</label></div>
+    <div class="ax-scroll" style="margin-top:8px"><table class="fg-stats"></table></div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small fg-scsv">Statistics (CSV)</button>
+      <button type="button" class="btn secondary small fg-ecsv">Gated events (CSV)</button>
+      <button type="button" class="btn secondary small fg-copy">Copy statistics</button>
+    </div>
+    <p class="ax-help fg-ecsvnote">The events file holds the population shown above, for the selected file, with every channel (compensated if the box is ticked). CV is 100 x SD / mean on the linear values. Privacy: files and gates stay in this browser; nothing is uploaded.</p>
+  </div>
 </div>
 
 <style is:inline>
-  .fg { display: grid; gap: .75rem; }
+  .fg-paper { background: #fff; border: 1px solid var(--line, #ccc); max-width: 620px; margin-top: 8px; }
+  .fg-paper canvas { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: crosshair; }
+  .fg-paper canvas.drawing { touch-action: none; }
+  .fg-file { display: flex; gap: 8px; align-items: center; padding: 4px 0; flex-wrap: wrap; }
+  .fg-file button.name { font: inherit; background: none; border: 1px solid var(--line, #ccc); border-radius: 8px; padding: 4px 10px; color: var(--ink); cursor: pointer; }
+  .fg-file button.name[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .fg-row { display: flex; gap: 6px; align-items: center; padding: 3px 0; flex-wrap: wrap; }
+  .fg-row button.pop { font: inherit; font-size: 14px; background: none; border: 1px solid var(--line, #ccc); border-radius: 8px; padding: 4px 8px; color: var(--ink); cursor: pointer; text-align: left; }
+  .fg-row button.pop[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .fg-row input { width: 9em !important; padding: 4px 6px !important; }
+  .fg-row .x { border: 0; background: none; color: var(--bad, #b00); cursor: pointer; font-size: 18px; line-height: 1; }
+  .fg details summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+  .fg-kw td, .fg-kw th { font-size: 12.5px; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
-  const root = document.querySelector('.fg') as HTMLElement;
-  const input = root.querySelector('.fg-in') as HTMLInputElement;
-  const out = root.querySelector('.fg-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  import { parseFcs, compensate, makeSampleFcs, sampleGates, evaluateGates, channelStats, countMask, scaleFn, scaleTicks, defaultScale, Display, type Fcs, type Gate, type GateType, type ScaleSpec, inGate } from '../../lib/sci/flow-gating';
+  import { csv as toCsv, sig } from '../../lib/sci/num';
+  import { save } from '../../lib/report';
+
+  type FileEntry = { name: string; fcs: Fcs; data: Float32Array[]; disp: Display; masks: Map<string, Uint8Array>; compensated: boolean; note: string };
+  const root = document.querySelector<HTMLElement>('.fg')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => q<HTMLInputElement>(c).value;
+  let files: FileEntry[] = [], cur = 0, gates: Gate[] = [], popId: string | null = null, nextId = 10, mode: GateType | null = null;
+  const choice = new Map<string, string>(); // channel name -> scale choice
+  const canvas = q<HTMLCanvasElement>('.fg-plot');
+  let polyPts: [number, number][] = [], dragStart: [number, number] | null = null, dragNow: [number, number] | null = null;
+  const MAXEV = 2e6;
+
+  // ---------- files ----------
+  function buildEntry(name: string, fcs: Fcs): FileEntry {
+    return { name, fcs, data: fcs.data, disp: new Display(fcs.data, fcs.chans), masks: new Map(), compensated: false, note: '' };
+  }
+  function refreshEntry(f: FileEntry) {
+    const on = q<HTMLInputElement>('.fg-comp').checked;
+    f.compensated = false; f.note = '';
+    f.data = f.fcs.data;
+    if (on && f.fcs.spill) { const c = compensate(f.fcs, f.fcs.spill); if (c) { f.data = c.data; f.compensated = true; } else f.note = 'The spillover matrix names channels this file does not have, so it was not applied.'; }
+    else if (on) f.note = 'This file has no spillover matrix ($SPILLOVER or $SPILL), so events are shown uncompensated.';
+    f.disp = new Display(f.data, f.fcs.chans);
+    f.masks = evaluateGates(f.fcs, f.data, gates);
+  }
+  function showError(m: string) { const e = q('.fg-err'); e.textContent = m; e.hidden = !m; }
+  function addFile(name: string, buf: ArrayBuffer | Uint8Array) {
+    const fcs = parseFcs(buf);
+    if (fcs.n > MAXEV) throw new Error(`${name} has ${fcs.n.toLocaleString('en')} events; this tool takes up to ${MAXEV.toLocaleString('en')}.`);
+    const e = buildEntry(name, fcs); refreshEntry(e); files.push(e); return e;
+  }
+  async function openFiles(list: FileList) {
+    showError('');
+    const had = files.length;
+    for (const f of Array.from(list)) {
+      try { addFile(f.name, await f.arrayBuffer()); } catch (e) { showError(`${f.name}: ${(e as Error).message}`); }
+    }
+    if (files.length > had) { if (files.length === had + 1 || true) cur = had; if (had === 0 || files.some((x) => x.name.startsWith('synthetic'))) {/* keep gates only if channels exist */} afterFiles(true); }
+  }
+  function loadSamples() {
+    files = []; gates = sampleGates(); nextId = 10; popId = 'g3'; cur = 0;
+    const a = addFile('synthetic-sample-1.fcs', makeSampleFcs(7, 30000, 0)), b = addFile('synthetic-sample-2.fcs', makeSampleFcs(8, 30000, -0.3));
+    void a; void b; showError(''); afterFiles(false);
+    q<HTMLSelectElement>('.fg-x').value = 'PE-A'; q<HTMLSelectElement>('.fg-y').value = 'APC-A'; syncScaleSelects(); render();
+  }
+  function afterFiles(reset: boolean) {
+    const f = files[cur]; if (!f) return;
+    const ch = f.fcs.chans, xs = q<HTMLSelectElement>('.fg-x'), ys = q<HTMLSelectElement>('.fg-y');
+    const px = xs.value, py = ys.value;
+    fillChannelSelects();
+    if (!ch.some((c) => c.name === px)) xs.value = ch[0].name;
+    if (py !== '' && !ch.some((c) => c.name === py)) ys.value = ch.find((c) => /^SSC-A/i.test(c.name))?.name ?? (ch[1]?.name ?? '');
+    void reset; syncScaleSelects();
+    files.forEach(refreshEntry);
+    fileList(); kwTable(); popSelect(); statsChannelSelect(); tree(); stats(); render();
+  }
+  function fillChannelSelects() {
+    const f = files[cur]; if (!f) return;
+    const opts = f.fcs.chans.map((c) => `<option value="${esc(c.name)}">${esc(c.label ? `${c.name} (${c.label})` : c.name)}</option>`).join('');
+    const xs = q<HTMLSelectElement>('.fg-x'), ys = q<HTMLSelectElement>('.fg-y'), px = xs.value, py = ys.value;
+    xs.innerHTML = opts; ys.innerHTML = '<option value="">Histogram</option>' + opts;
+    if (f.fcs.chans.some((c) => c.name === px)) xs.value = px; if (py === '' || f.fcs.chans.some((c) => c.name === py)) ys.value = py;
+  }
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  function fileList() {
+    const box = q('.fg-files'); box.replaceChildren();
+    files.forEach((f, i) => {
+      const d = document.createElement('div'); d.className = 'fg-file';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'name'; b.textContent = f.name; b.setAttribute('aria-pressed', String(i === cur));
+      b.addEventListener('click', () => { cur = i; fillChannelSelects(); kwTable(); fileList(); tree(); stats(); render(); });
+      const info = document.createElement('span'); info.className = 'ax-help'; info.style.margin = '0'; info.textContent = `${f.fcs.n.toLocaleString('en')} events, ${f.fcs.chans.length} channels, ${f.fcs.version}${f.compensated ? ', compensated' : ''}`;
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = 'Remove this file'; x.setAttribute('aria-label', `Remove ${f.name}`);
+      x.style.cssText = 'border:0;background:none;color:var(--bad,#b00);cursor:pointer;font-size:18px';
+      x.addEventListener('click', () => { files.splice(i, 1); cur = Math.max(0, Math.min(cur, files.length - 1)); if (!files.length) { q('.fg-main').hidden = true; q('.fg-tree-card').hidden = true; q('.fg-stats-card').hidden = true; fileList(); return; } afterFiles(false); });
+      d.append(b, info, x); box.append(d);
+    });
+    const f = files[cur]; const notes = [...(f?.fcs.notes ?? []), f?.note ?? ''].filter(Boolean);
+    q('.fg-compnote').textContent = f ? (f.fcs.spill ? `Spillover matrix: ${f.fcs.spill.names.length} channels (${f.fcs.spill.names.join(', ')}). ` : 'No spillover matrix in this file. ') + notes.join(' ') : '';
+    q('.fg-main').hidden = !files.length; q('.fg-tree-card').hidden = !files.length; q('.fg-stats-card').hidden = !files.length;
+  }
+  function kwTable() {
+    const f = files[cur]; const t = q<HTMLTableElement>('.fg-kw'); t.replaceChildren(); if (!f) return;
+    const h = t.insertRow(); ['#', 'Name', 'Label', 'Range', 'Scale'].forEach((x) => { const th = document.createElement('th'); th.textContent = x; h.append(th); });
+    f.fcs.chans.forEach((c, i) => { const r = t.insertRow(); [String(i + 1), c.name, c.label, String(c.range), c.log ? `log ${c.f1},${c.f2}` : c.gain !== 1 ? `gain ${c.gain}` : 'linear'].forEach((x) => (r.insertCell().textContent = x)); });
+  }
+
+  // ---------- scales ----------
+  const CHOICES: [string, string][] = [['auto', 'Automatic'], ['lin', 'Linear'], ['asinh', 'Arcsinh'], ['logicle', 'Logicle (biexponential)'], ['log', 'Log']];
+  function fillScaleSelect(el: HTMLSelectElement) { el.innerHTML = CHOICES.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); }
+  function specFor(chName: string): ScaleSpec {
+    const f = files[cur], c = f.fcs.chans.find((x) => x.name === chName)!, ch = choice.get(chName) ?? 'auto';
+    const base = defaultScale(c.fluor, c.range > 1 ? c.range : 262144);
+    const type = ch === 'auto' ? base.type : (ch as ScaleSpec['type']);
+    return { ...base, type, cofactor: Number(v('.fg-cof')) > 0 ? Number(v('.fg-cof')) : 150, w: Number(v('.fg-w')) >= 0 ? Number(v('.fg-w')) : 0.5, m: Number(v('.fg-m')) > 0 ? Number(v('.fg-m')) : 4.5 };
+  }
+  function syncScaleSelects() { q<HTMLSelectElement>('.fg-xs').value = choice.get(v('.fg-x')) ?? 'auto'; q<HTMLSelectElement>('.fg-ys').value = choice.get(v('.fg-y')) ?? 'auto'; }
+  function axisRange(chName: string, spec: ScaleSpec): [number, number] {
+    const f = files[cur], ci = f.fcs.chans.findIndex((c) => c.name === chName), c = f.fcs.chans[ci], d = f.data[ci];
+    let mn = Infinity, mx = -Infinity; const step = Math.max(1, Math.floor(d.length / 20000));
+    for (let i = 0; i < d.length; i += step) { if (d[i] < mn) mn = d[i]; if (d[i] > mx) mx = d[i]; }
+    const fn = scaleFn(spec);
+    if (spec.type === 'lin') { const hi = c.range > 1 && mx > 0.3 * c.range ? c.range : mx * 1.05 || 1; return [Math.min(0, mn), hi]; }
+    const lo = Math.min(0, Math.max(mn, -(spec.type === 'asinh' ? 6 * spec.cofactor * 10 : 10000))), hi = spec.type === 'log' ? Math.max(mx, 10) : Math.max(c.range > 1 ? c.range : 262144, mx);
+    return [fn(spec.type === 'log' ? 1 : lo), fn(hi)];
+  }
+
+  // ---------- tree and population ----------
+  const depth = (g: Gate): number => (g.parent ? 1 + depth(gates.find((x) => x.id === g.parent)!) : 0);
+  const kids = (id: string | null) => gates.filter((g) => g.parent === id);
+  const order = (): Gate[] => { const out: Gate[] = []; const walk = (id: string | null) => kids(id).forEach((g) => { out.push(g); walk(g.id); }); walk(null); return out; };
+  const pathName = (g: Gate): string => (g.parent ? pathName(gates.find((x) => x.id === g.parent)!) + ' / ' : '') + g.name;
+  function popSelect() {
+    const s = q<HTMLSelectElement>('.fg-pop'); s.innerHTML = '<option value="">All events</option>' + order().map((g) => `<option value="${g.id}">${'  '.repeat(depth(g))}${esc(g.name)}</option>`).join('');
+    s.value = popId && gates.some((g) => g.id === popId) ? popId : ''; if (s.value !== (popId ?? '')) popId = null;
+  }
+  function tree() {
+    const box = q('.fg-tree'); box.replaceChildren(); const f = files[cur]; if (!f) return;
+    const row = (g: Gate | null) => {
+      const id = g ? g.id : null, mask = g ? f.masks.get(g.id) : null, cnt = mask ? countMask(mask) : f.fcs.n, par = g && g.parent ? countMask(f.masks.get(g.parent)!) : f.fcs.n;
+      const d = document.createElement('div'); d.className = 'fg-row'; d.style.marginLeft = `${(g ? depth(g) + 1 : 0) * 16}px`;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pop'; b.setAttribute('aria-pressed', String(popId === id));
+      b.textContent = `${g ? g.name : 'All events'}: ${cnt.toLocaleString('en')}${g ? ` (${par ? sig((100 * cnt) / par, 3) : '0'}% of parent)` : ''}`;
+      b.addEventListener('click', () => { popId = id; q<HTMLSelectElement>('.fg-pop').value = id ?? ''; tree(); render(); });
+      d.append(b);
+      if (g) {
+        const inp = document.createElement('input'); inp.value = g.name; inp.setAttribute('aria-label', `Name of ${g.name}`);
+        inp.addEventListener('change', () => { g.name = inp.value.trim() || g.name; popSelect(); tree(); stats(); render(); });
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = 'Delete this gate and the gates inside it'; x.setAttribute('aria-label', `Delete ${g.name}`);
+        x.style.cssText = 'border:0;background:none;color:var(--bad,#b00);cursor:pointer;font-size:18px';
+        x.addEventListener('click', () => { const drop = new Set<string>(); const walk = (i: string) => { drop.add(i); kids(i).forEach((k) => walk(k.id)); }; walk(g.id); gates = gates.filter((k) => !drop.has(k.id)); if (popId && drop.has(popId)) popId = g.parent; files.forEach((fe) => { for (const i of drop) fe.masks.delete(i); }); popSelect(); tree(); stats(); render(); });
+        d.append(inp, x);
+      }
+      box.append(d);
+    };
+    row(null); order().forEach(row);
+  }
+
+  // ---------- plot ----------
+  const RAMP = [[44, 62, 158], [31, 158, 137], [181, 222, 43], [253, 231, 37], [232, 68, 30]];
+  const ramp = (t: number) => { const x = Math.max(0, Math.min(0.9999, t)) * (RAMP.length - 1), i = Math.floor(x), f = x - i; const a = RAMP[i], b = RAMP[i + 1]; return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`; };
+  let geom = { x0: 0, y0: 0, w: 1, h: 1, ax: [0, 1] as [number, number], ay: [0, 1] as [number, number], W: 600, H: 600, xs: null as ScaleSpec | null, ys: null as ScaleSpec | null };
+  const toPx = (dx: number, dy: number): [number, number] => [geom.x0 + ((dx - geom.ax[0]) / (geom.ax[1] - geom.ax[0])) * geom.w, geom.y0 + geom.h - ((dy - geom.ay[0]) / (geom.ay[1] - geom.ay[0])) * geom.h];
+  const toData = (px: number, py: number): [number, number] => [geom.ax[0] + ((px - geom.x0) / geom.w) * (geom.ax[1] - geom.ax[0]), geom.ay[0] + ((geom.y0 + geom.h - py) / geom.h) * (geom.ay[1] - geom.ay[0])];
+  function render(ctxOverride?: CanvasRenderingContext2D, size?: number) {
+    const f = files[cur]; if (!f) return;
+    const xName = v('.fg-x'), yName = v('.fg-y'), hist = yName === '';
+    const xi = f.fcs.chans.findIndex((c) => c.name === xName), yi = f.fcs.chans.findIndex((c) => c.name === yName);
+    if (xi < 0) return;
+    const cssW = size ?? Math.min(620, canvas.parentElement!.clientWidth || 360), dpr = ctxOverride ? 1 : Math.min(3, window.devicePixelRatio || 1);
+    const W = cssW, H = cssW;
+    if (!ctxOverride) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = '100%'; }
+    const ctx = ctxOverride ?? canvas.getContext('2d')!; ctx.setTransform(ctxOverride ? 1 : (canvas.width / W), 0, 0, ctxOverride ? 1 : (canvas.width / W), 0, 0);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    const xs = specFor(xName), ys = hist ? null : specFor(yName), fx = scaleFn(xs), fy = ys ? scaleFn(ys) : null;
+    const ax = axisRange(xName, xs), ay = hist ? [0, 1] as [number, number] : axisRange(yName, ys!);
+    const m = { l: 54, b: 40, t: 12, r: 12 };
+    geom = { x0: m.l, y0: m.t, w: W - m.l - m.r, h: H - m.t - m.b, ax, ay, W, H, xs, ys };
+    const mask = popId ? f.masks.get(popId) ?? null : null, n = f.fcs.n;
+    const X = f.disp.col(xi, xs), Y = hist ? null : f.disp.col(yi, ys!);
+    const ink = '#000';
+    ctx.font = '12px Helvetica, Arial, sans-serif';
+    // points or histogram
+    let shown = 0;
+    if (hist) {
+      const B = 256, h = new Float64Array(B); let tot = 0;
+      for (let i = 0; i < n; i++) if (!mask || mask[i]) { const b = Math.floor(((X[i] - ax[0]) / (ax[1] - ax[0])) * B); if (b >= 0 && b < B) { h[b]++; tot++; } }
+      shown = tot; const sm = new Float64Array(B); for (let i = 0; i < B; i++) { let s = 0, c = 0; for (let k = -2; k <= 2; k++) if (i + k >= 0 && i + k < B) { s += h[i + k]; c++; } sm[i] = s / c; }
+      const mxv = Math.max(...sm, 1); ay[0] = 0; ay[1] = mxv * 1.08; geom.ay = [0, mxv * 1.08];
+      ctx.beginPath(); ctx.moveTo(geom.x0, geom.y0 + geom.h);
+      for (let i = 0; i < B; i++) ctx.lineTo(geom.x0 + ((i + 0.5) / B) * geom.w, geom.y0 + geom.h - (sm[i] / (mxv * 1.08)) * geom.h);
+      ctx.lineTo(geom.x0 + geom.w, geom.y0 + geom.h); ctx.closePath(); ctx.fillStyle = '#b8d4f0'; ctx.fill(); ctx.strokeStyle = '#1f5fa8'; ctx.lineWidth = 1.2; ctx.stroke();
+    } else {
+      const G = 128, hgrid = new Float32Array(G * G), gx = (i: number) => Math.floor(((X[i] - ax[0]) / (ax[1] - ax[0])) * G), gy = (i: number) => Math.floor(((Y![i] - ay[0]) / (ay[1] - ay[0])) * G);
+      const stride = Math.max(1, Math.floor(n / 150000)), idx: number[] = [];
+      for (let i = 0; i < n; i += stride) if (!mask || mask[i]) idx.push(i);
+      for (const i of idx) { const a = gx(i), b = gy(i); if (a >= 0 && a < G && b >= 0 && b < G) hgrid[b * G + a]++; }
+      const sm = new Float32Array(G * G); let mxd = 1;
+      for (let b = 0; b < G; b++) for (let a = 0; a < G; a++) { let s = 0, c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const aa = a + dx, bb = b + dy; if (aa >= 0 && aa < G && bb >= 0 && bb < G) { s += hgrid[bb * G + aa]; c++; } } sm[b * G + a] = s / c; if (sm[b * G + a] > mxd) mxd = sm[b * G + a]; }
+      shown = idx.length;
+      // draw sparse events first (cheap colour lookup per bin)
+      const colour: string[] = new Array(G * G);
+      const order2 = idx.map((i) => { const a = gx(i), b = gy(i); return [i, a >= 0 && a < G && b >= 0 && b < G ? sm[b * G + a] : 0] as [number, number]; }).sort((p, q2) => p[1] - q2[1]);
+      for (const [i, dens] of order2) {
+        const t = Math.sqrt(dens / mxd); const key = Math.round(t * 40); colour[key] ??= ramp(key / 40);
+        ctx.fillStyle = colour[key]; const [px, py] = toPx(X[i], Y![i]); if (px < geom.x0 || px > geom.x0 + geom.w || py < geom.y0 || py > geom.y0 + geom.h) continue; ctx.fillRect(px - 0.8, py - 0.8, 1.7, 1.7);
+      }
+      void fy; void fx;
+    }
+    // frame, ticks, labels
+    ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.strokeRect(geom.x0, geom.y0, geom.w, geom.h);
+    ctx.fillStyle = ink; ctx.lineWidth = 1;
+    const drawTicks = (spec: ScaleSpec, fn: (x: number) => number, lo: number, hi: number, horizontal: boolean) => {
+      for (const t of scaleTicks(spec, fn, lo, hi)) {
+        const p = horizontal ? toPx(t.d, 0)[0] : toPx(0, t.d)[1];
+        ctx.beginPath();
+        if (horizontal) { ctx.moveTo(p, geom.y0 + geom.h); ctx.lineTo(p, geom.y0 + geom.h + (t.major ? 6 : 3)); } else { ctx.moveTo(geom.x0, p); ctx.lineTo(geom.x0 - (t.major ? 6 : 3), p); }
+        ctx.stroke();
+        if (t.label) { ctx.textAlign = horizontal ? 'center' : 'right'; ctx.textBaseline = horizontal ? 'top' : 'middle'; if (horizontal) ctx.fillText(t.label, p, geom.y0 + geom.h + 8); else ctx.fillText(t.label, geom.x0 - 8, p); }
+      }
+    };
+    drawTicks(xs, fx, geom.ax[0], geom.ax[1], true);
+    if (!hist) drawTicks(ys!, fy!, geom.ay[0], geom.ay[1], false);
+    const lab = (name: string) => { const c = f.fcs.chans.find((k) => k.name === name)!; return c.label ? `${c.label} (${c.name})` : c.name; };
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = '13px Helvetica, Arial, sans-serif'; ctx.fillText(lab(xName), geom.x0 + geom.w / 2, H - 2);
+    ctx.save(); ctx.translate(12, geom.y0 + geom.h / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText(hist ? 'Events' : lab(yName), 0, -4); ctx.restore();
+    ctx.font = '12px Helvetica, Arial, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = '#555';
+    ctx.fillText(`${shown.toLocaleString('en')} events shown${popId ? ' in ' + gates.find((g) => g.id === popId)!.name : ''}`, geom.x0 + geom.w - 4, geom.y0 + 3);
+    // gates that live on this plot
+    const par = popId ? gates.find((g) => g.id === popId)!.id : null; void par;
+    for (const g of kids(popId)) {
+      const sameX = g.x === xName && JSON.stringify(g.xs) === JSON.stringify(xs);
+      const sameY = hist ? g.type === 'interval' : g.y === yName && JSON.stringify(g.ys) === JSON.stringify(ys);
+      if (!sameX || !sameY || (g.type === 'interval') !== hist) continue;
+      drawGate(ctx, g, true);
+      const cnt = countMask(f.masks.get(g.id) ?? new Uint8Array(0)), parentN = popId ? countMask(f.masks.get(popId)!) : n;
+      let cx: number, cy: number;
+      if (g.type === 'poly') { const p = g.pts!; cx = p.reduce((s, q2) => s + q2[0], 0) / p.length; cy = p.reduce((s, q2) => s + q2[1], 0) / p.length; } else { const b = g.box!; cx = (b.x0 + b.x1) / 2; cy = g.type === 'interval' ? geom.ay[1] * 0.9 : Math.max(b.y0, b.y1); }
+      const [px, py] = toPx(cx, cy); ctx.fillStyle = '#000'; ctx.font = 'bold 12px Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = g.type === 'poly' ? 'middle' : 'bottom';
+      const txt = `${g.name} ${parentN ? sig((100 * cnt) / parentN, 3) : 0}%`; const tw = ctx.measureText(txt).width;
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(px - tw / 2 - 2, py - (g.type === 'poly' ? 8 : 15), tw + 4, 15); ctx.fillStyle = '#000'; ctx.fillText(txt, px, py + (g.type === 'poly' ? 0 : 0));
+    }
+    // gate being drawn
+    if (mode) drawPreview(ctx);
+  }
+  function path(ctx: CanvasRenderingContext2D, g: Pick<Gate, 'type' | 'box' | 'pts'>) {
+    ctx.beginPath();
+    if (g.type === 'poly') { g.pts!.forEach(([x, y], i) => { const [px, py] = toPx(x, y); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath(); }
+    else if (g.type === 'rect') { const b = g.box!, [a, c] = toPx(b.x0, b.y0), [d, e] = toPx(b.x1, b.y1); ctx.rect(Math.min(a, d), Math.min(c, e), Math.abs(d - a), Math.abs(e - c)); }
+    else if (g.type === 'ellipse') { const b = g.box!, [a, c] = toPx(b.x0, b.y0), [d, e] = toPx(b.x1, b.y1); ctx.ellipse((a + d) / 2, (c + e) / 2, Math.abs(d - a) / 2, Math.abs(e - c) / 2, 0, 0, Math.PI * 2); }
+    else { const b = g.box!, [a] = toPx(b.x0, 0), [d] = toPx(b.x1, 0); ctx.rect(Math.min(a, d), geom.y0, Math.abs(d - a), geom.h); }
+  }
+  function drawGate(ctx: CanvasRenderingContext2D, g: Gate, solid: boolean) { path(ctx, g); ctx.save(); ctx.beginPath(); ctx.rect(geom.x0, geom.y0, geom.w, geom.h); ctx.clip(); path(ctx, g); ctx.strokeStyle = '#d00000'; ctx.lineWidth = 2; if (!solid) ctx.setLineDash([5, 4]); ctx.stroke(); ctx.restore(); }
+  function drawPreview(ctx: CanvasRenderingContext2D) {
+    if (mode === 'poly' && polyPts.length) { const pts = polyPts.map(([x, y]) => toPx(x, y)); ctx.strokeStyle = '#d00000'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); if (dragNow) { const [px, py] = toPx(dragNow[0], dragNow[1]); ctx.lineTo(px, py); } ctx.stroke(); ctx.setLineDash([]); pts.forEach(([x, y]) => ctx.fillRect(x - 3, y - 3, 6, 6)); }
+    else if (mode && mode !== 'poly' && dragStart && dragNow) drawGate(ctx, { type: mode, box: { x0: dragStart[0], y0: dragStart[1], x1: dragNow[0], y1: dragNow[1] } } as Gate, false);
+  }
+  function makeGate(type: GateType, box?: Gate['box'], pts?: [number, number][]) {
+    const f = files[cur], xName = v('.fg-x'), yName = v('.fg-y'), id = 'g' + nextId++, name = `Gate ${nextId - 10}`;
+    const g: Gate = { id, name, parent: popId, type, x: xName, y: type === 'interval' ? undefined : yName, xs: specFor(xName), ys: type === 'interval' ? undefined : specFor(yName), box, pts };
+    void f; gates.push(g); files.forEach((fe) => (fe.masks = evaluateGates(fe.fcs, fe.data, gates)));
+    popSelect(); tree(); stats(); render();
+  }
+  function setMode(m: GateType | null) {
+    mode = m; polyPts = []; dragStart = dragNow = null;
+    root.querySelectorAll<HTMLButtonElement>('.fg-tools button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === m)));
+    canvas.classList.toggle('drawing', !!m); q('.fg-finish').hidden = m !== 'poly';
+    const hist = v('.fg-y') === '';
+    q('.fg-hint').textContent = m === 'interval' && !hist ? 'Interval gates are drawn on a histogram: set the y axis to Histogram.' : m === 'poly' ? 'Tap the corners of the polygon, then press Finish polygon (or double-click).' : m ? 'Drag on the plot to draw the gate.' : 'Pick a gate tool, then drag on the plot (polygon: tap the corners, then Finish). The gate is added inside the population shown above. An interval gate needs a histogram: set y to Histogram.';
+    render();
+  }
+  root.querySelectorAll<HTMLButtonElement>('.fg-tools button').forEach((b) => b.addEventListener('click', () => setMode(mode === b.dataset.t ? null : (b.dataset.t as GateType))));
+  const pos = (e: PointerEvent): [number, number] => { const r = canvas.getBoundingClientRect(), s = geom.W / r.width; return toData((e.clientX - r.left) * s, (e.clientY - r.top) * s); };
+  function finishPoly() { if (polyPts.length >= 3) { const pts = polyPts.slice(); polyPts = []; makeGate('poly', undefined, pts); } else { polyPts = []; render(); } }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!mode) return; const hist = v('.fg-y') === '';
+    if (mode === 'interval' && !hist) { q('.fg-hint').textContent = 'Interval gates are drawn on a histogram: set the y axis to Histogram.'; return; }
+    if (mode !== 'interval' && hist) { q('.fg-hint').textContent = 'This gate needs two channels: choose a channel for the y axis (not Histogram), or use an Interval gate.'; return; }
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId); const p = pos(e);
+    if (mode === 'poly') { polyPts.push(p); dragNow = p; render(); } else { dragStart = p; dragNow = p; }
+  });
+  canvas.addEventListener('pointermove', (e) => { if (!mode) return; dragNow = pos(e); if (dragStart || (mode === 'poly' && polyPts.length)) render(); });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!mode || mode === 'poly' || !dragStart) return; const p = pos(e), s = dragStart; dragStart = dragNow = null;
+    if (Math.abs(p[0] - s[0]) < (geom.ax[1] - geom.ax[0]) * 0.01) { render(); return; }
+    makeGate(mode, { x0: Math.min(s[0], p[0]), x1: Math.max(s[0], p[0]), y0: Math.min(s[1], p[1]), y1: Math.max(s[1], p[1]) });
+  });
+  canvas.addEventListener('dblclick', () => { if (mode === 'poly') { polyPts.pop(); finishPoly(); } });
+  q('.fg-finish').addEventListener('click', finishPoly);
+
+  // ---------- statistics ----------
+  function statsChannelSelect() { const f = files[cur]; const s = q<HTMLSelectElement>('.fg-sch'), p = s.value; s.innerHTML = f.fcs.chans.filter((c) => !c.time).map((c) => `<option value="${esc(c.name)}">${esc(c.label ? `${c.label} (${c.name})` : c.name)}</option>`).join(''); const fl = f.fcs.chans.find((c) => c.fluor && !c.time); s.value = f.fcs.chans.some((c) => c.name === p) ? p : fl?.name ?? f.fcs.chans[0].name; }
+  let csvStats: (string | number)[][] = [];
+  function statRows(f: FileEntry, chName: string) {
+    const ci = f.fcs.chans.findIndex((c) => c.name === chName), out: { pop: string; count: number; pp: number; pt: number; st: ReturnType<typeof channelStats> }[] = [];
+    const total = f.fcs.n; out.push({ pop: 'All events', count: total, pp: 100, pt: 100, st: ci >= 0 ? channelStats(f.data[ci], null) : { count: total, median: NaN, mean: NaN, cv: NaN } });
+    for (const g of order()) { const m = f.masks.get(g.id); if (!m) continue; const cnt = countMask(m), par = g.parent ? countMask(f.masks.get(g.parent)!) : total; out.push({ pop: pathName(g), count: cnt, pp: par ? (100 * cnt) / par : 0, pt: (100 * cnt) / total, st: ci >= 0 && cnt ? channelStats(f.data[ci], m) : { count: cnt, median: NaN, mean: NaN, cv: NaN } }); }
+    return out;
+  }
+  function stats() {
+    const t = q<HTMLTableElement>('.fg-stats'); t.replaceChildren(); if (!files.length) return;
+    const ch = v('.fg-sch'), all = q<HTMLInputElement>('.fg-all').checked, list = all ? files : [files[cur]];
+    const h = t.insertRow(); const heads = [...(all && files.length > 1 ? ['File'] : []), 'Population', 'Count', '% of parent', '% of total', `Median ${ch}`, 'Mean', 'CV %'];
+    heads.forEach((x, i) => { const th = document.createElement('th'); th.textContent = x; if (i > (all && files.length > 1 ? 1 : 0)) th.className = 'r'; h.append(th); });
+    const fm = (x: number) => (Number.isFinite(x) ? sig(x, 4) : '');
+    for (const f of list) for (const r of statRows(f, ch)) {
+      const row = t.insertRow(); const cells = [...(all && files.length > 1 ? [f.name] : []), r.pop, r.count.toLocaleString('en'), sig(r.pp, 3), sig(r.pt, 3), fm(r.st.median), fm(r.st.mean), fm(r.st.cv)];
+      cells.forEach((c, i) => { const td = row.insertCell(); td.textContent = c; if (i > (all && files.length > 1 ? 1 : 0)) td.className = 'r'; });
+    }
+  }
+  function allStatsCsv(): (string | number)[][] {
+    const rows: (string | number)[][] = [['file', 'population', 'count', 'percent_of_parent', 'percent_of_total', 'channel', 'median', 'mean', 'cv_percent']];
+    for (const f of files) for (const c of f.fcs.chans.filter((k) => !k.time)) for (const r of statRows(f, c.name)) rows.push([f.name, r.pop, r.count, r.pp, r.pt, c.label ? `${c.name} (${c.label})` : c.name, r.st.median, r.st.mean, r.st.cv]);
+    return rows;
+  }
+  q('.fg-scsv').addEventListener('click', () => { csvStats = allStatsCsv(); save(new TextEncoder().encode(toCsv(csvStats)), 'flow-gating-statistics.csv', 'text/csv'); });
+  q('.fg-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; const t = q<HTMLTableElement>('.fg-stats'); const txt = [...t.rows].map((r) => [...r.cells].map((c) => c.textContent).join('\t')).join('\n'); try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (b.textContent = 'Copy statistics'), 1600); });
+  q('.fg-ecsv').addEventListener('click', () => {
+    const f = files[cur]; if (!f) return; const mask = popId ? f.masks.get(popId) : null;
+    const names = f.fcs.chans.map((c) => (c.label ? `${c.name} (${c.label})` : c.name)); const parts: string[] = [names.join(',')];
+    for (let i = 0; i < f.fcs.n; i++) if (!mask || mask[i]) parts.push(f.data.map((d) => +d[i].toPrecision(7)).join(','));
+    save(new TextEncoder().encode(parts.join('\n') + '\n'), `${f.name.replace(/\.fcs$/i, '')}-${popId ? gates.find((g) => g.id === popId)!.name.replace(/[^\w-]+/g, '_') : 'all'}-events.csv`, 'text/csv');
+  });
+  q('.fg-png').addEventListener('click', async () => {
+    const cv = document.createElement('canvas'), S = 1000; cv.width = S; cv.height = S; const ctx = cv.getContext('2d')!;
+    const saveG = { ...geom }; render(ctx, S); geom = saveG; const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png')); render();
+    if (blob) save(new Uint8Array(await blob.arrayBuffer()), 'flow-plot.png', 'image/png');
+  });
+
+  // ---------- wiring ----------
+  fillScaleSelect(q('.fg-xs')); fillScaleSelect(q('.fg-ys'));
+  q('.fg-x').addEventListener('change', () => { syncScaleSelects(); render(); });
+  q('.fg-y').addEventListener('change', () => { syncScaleSelects(); if (mode) setMode(mode); else render(); });
+  q('.fg-xs').addEventListener('change', () => { choice.set(v('.fg-x'), v('.fg-xs')); render(); });
+  q('.fg-ys').addEventListener('change', () => { if (v('.fg-y')) choice.set(v('.fg-y'), v('.fg-ys')); render(); });
+  q('.fg-pop').addEventListener('change', () => { popId = v('.fg-pop') || null; tree(); render(); });
+  for (const c of ['.fg-cof', '.fg-w', '.fg-m']) q(c).addEventListener('input', () => render());
+  q('.fg-sch').addEventListener('change', stats); q('.fg-all').addEventListener('change', stats);
+  q('.fg-comp').addEventListener('change', () => { files.forEach(refreshEntry); fileList(); tree(); stats(); render(); });
+  q('.fg-open').addEventListener('click', () => q<HTMLInputElement>('.fg-in').click());
+  q('.fg-in').addEventListener('change', async (e) => { const i = e.currentTarget as HTMLInputElement; if (i.files?.length) { await openFiles(i.files); } i.value = ''; });
+  q('.fg-sample').addEventListener('click', loadSamples);
+  let rw = 0; new ResizeObserver(() => { const w = canvas.parentElement!.clientWidth; if (w !== rw) { rw = w; render(); } }).observe(canvas.parentElement!);
+  fillChannelSelects(); loadSamples();
 </script>
