@@ -13,7 +13,7 @@ order: 1738
 icon: book
 works: offline
 updated: 2026-11-16
-related: [compound-interest, sip-calculator, rrsp-tfsa, budget-calculator, canada-child-benefit-calculator]
+related: [compound-interest, sip-calculator, rrsp-tfsa, budget-calculator, canada-child-benefit-calculator, rdsp-calculator]
 sources:
   - "CESG: 20% of the first $2,500 a year, $500 a year, up to $1,000 a year with unused room, $7,200 lifetime, until the end of the year the child turns 17, and the rules for ages 16 and 17; additional CESG 20% or 10% on the first $500 by adjusted family net income: CRA, Canada Education Savings Grant, https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/registered-education-savings-plans-resps/canada-education-savings-programs-cesp/canada-education-savings-grant-cesg.html (checked 2026-11-10)"
   - "2026 income bands for the additional CESG ($58,523 and $117,045) follow the 2026 federal tax brackets: CRA, Tax rates and brackets, https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html (checked 2026-11-10)"

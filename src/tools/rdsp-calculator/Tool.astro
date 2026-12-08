@@ -1,0 +1,90 @@
+---
+// #T2016 RDSP calculator rdsp-calculator
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>The plan</h2>
+    <div class="mc-grid">
+      <label>Beneficiary's age now <input data-k="age" inputmode="numeric" value="20" /></label>
+      <label>Family net income used for 2026 ($) <input data-k="income" inputmode="decimal" value="50,000" /></label>
+      <label>Put in each year ($) <input data-k="put" inputmode="decimal" value="1,500" /></label>
+      <label>Stop putting in at age <input data-k="stop" inputmode="numeric" value="49" /></label>
+      <label>Yearly return (%) <input data-k="ret" inputmode="decimal" value="4" /></label>
+      <label>Already in the plan ($) <input data-k="bal" inputmode="decimal" value="0" /></label>
+      <label>Years of unused grant to catch up (0 to 10) <input data-k="ug" inputmode="numeric" value="0" /></label>
+      <label>Years of unused bond to catch up (0 to 10) <input data-k="ub" inputmode="numeric" value="0" /></label>
+      <label>Test a withdrawal ($, optional) <input data-k="wd" inputmode="decimal" value="" placeholder="e.g. 10,000" /></label>
+      <label>Withdrawal at age <input data-k="wage" inputmode="numeric" value="55" /></label>
+    </div>
+    <p class="mc-hint">Family net income is the income on the tax return from two years before: the parents' for a beneficiary 18 or under, the person's own (and spouse's) from 19. The bond needs no contribution. Catch-up years are an estimate: use the amounts on your CRA and Service Canada statements.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">Rules from canada.ca, checked 2026-12-08: grant 300% of the first $500 and 200% of the next $1,000 at family income of $117,045 or less (otherwise 100% of the first $1,000), up to $3,500 a year and $70,000 for life; bond up to $1,000 a year and $20,000 for life, in full at $38,237 or less and nil at $58,523 or more; both paid until December 31 of the year the beneficiary turns 49; unused years carry forward up to 10. Income is held flat in the projection. Check the official source. Not financial or tax advice. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt } from '../../lib/money/calcpage.ts';
+  import { rdsp, holdback, R } from '../../lib/money/rdsp-calculator.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const $ = fmt('CAD');
+  mount(root, (v) => {
+    const age = Math.floor(v.n('age')), income = v.n('income');
+    if (age < 0 || age > 59 || v.blank('age')) return { line: 'Type an age from 0 to 59. The plan is projected to age 60.' };
+    if (income < 0 || income > 1e8) return { line: 'Type a family net income of zero or more, with no extra zeros.' };
+    const put = Math.max(0, v.n('put')), ret = v.n('ret');
+    if (ret < -10 || ret > 30) return { line: 'Type a yearly return between -10 and 30 percent.' };
+    const r = rdsp({ age, income, perYear: put, rate: ret, balance: Math.max(0, v.n('bal')), unusedGrantYears: v.n('ug'), unusedBondYears: v.n('ub'), stopAge: v.blank('stop') ? 60 : v.n('stop') });
+    const first = r.rows[0];
+    const wage = Math.min(60, Math.max(age, Math.floor(v.blank('wage') ? 55 : v.n('wage')))), h = holdback(r.rows, wage, Math.max(0, v.n('wd')));
+    const notes = [
+      age > R.lastAge ? 'Grants and bonds stop after December 31 of the year the beneficiary turns 49, so none are added here.' : `Grant and bond are paid until the year the beneficiary turns 49. Over this plan: ${$(r.grants)} of the $70,000 grant limit and ${$(r.bonds)} of the $20,000 bond limit.`,
+      `Ten-year rule: grants and bonds paid in the 10 years before age ${wage} add up to ${$(h.holdback)}. For each $1 taken out, $3 of that must be repaid, up to the full amount${v.n('wd') > 0 ? `; a ${$(v.n('wd'))} withdrawal would repay ${$(h.repay)}` : ''}. If the plan closes, all of it is repaid.`,
+    ];
+    if (income > R.high) notes.push('Above $117,045 the grant is 100% of the first $1,000, and there is no bond.');
+    return {
+      line: `At 60 the plan could hold about ${$(r.balance)}: ${$(r.own + Math.max(0, v.n('bal')))} from you, ${$(r.grants + r.bonds)} from the government and ${$(r.growth)} of growth.`,
+      stats: [['At age 60', $(r.balance), 'good'], ['Grants (CDSG)', $(r.grants)], ['Bonds (CDSB)', $(r.bonds)], ['You put in', $(r.own)], ['Grant plus bond in year one', $(first ? first.grant + first.bond : 0)]],
+      work: [['Grant on this year\'s amount', $(first ? first.grant : 0)], ['Bond this year', $(first ? first.bond : 0)], ['Growth', $(r.growth)], ['Held back for 10 years at age ' + wage, $(h.holdback)]],
+      table: { title: 'Balance every five years', head: ['Age', 'You put in', 'Grant', 'Bond', 'Balance'], rows: r.rows.filter((_, i) => i % 5 === 4 || i === r.rows.length - 1).map((x) => [String(x.age + 1), $(x.put), $(x.grant), $(x.bond), $(x.balance)]) },
+      notes,
+      copy: `RDSP: about ${$(r.balance)} at 60 (${$(r.grants)} grants, ${$(r.bonds)} bonds, ${$(r.own)} from me) at ${ret}% a year.`,
+      csv: [['Age', 'Put in', 'Grant', 'Bond', 'Balance at end of year'], ...r.rows.map((x) => [String(x.age), x.put.toFixed(2), x.grant.toFixed(2), x.bond.toFixed(2), x.balance.toFixed(2)])], csvName: 'rdsp-projection.csv',
+    };
+  });
+</script>
