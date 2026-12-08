@@ -1,0 +1,385 @@
+---
+// #T1749 Three-body problem: Lagrange points, zero-velocity curves, Hill sphere, Lyapunov and halo orbits, Kozai-Lidov cycles.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax tb">
+  <div class="ax-card">
+    <h2>Two big bodies and a small one</h2>
+    <div class="ax-grid">
+      <label>System <select class="tb-sys"></select></label>
+      <label class="tb-cust">Mass ratio μ = m₂ / (m₁ + m₂) <input class="tb-mu" inputmode="decimal" /></label>
+      <label class="tb-cust">Distance between them (km) <input class="tb-a" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help tb-sysnote"></p>
+    <div class="ax-seg tb-tabs" role="group" aria-label="What to work out" style="margin-top:8px">
+      <button type="button" data-t="lag" aria-pressed="true">Lagrange points</button><button type="button" data-t="po" aria-pressed="false">Periodic orbits</button><button type="button" data-t="hill" aria-pressed="false">Hill sphere</button><button type="button" data-t="koz" aria-pressed="false">Kozai-Lidov</button>
+    </div>
+    <p class="ax-err tb-err" hidden></p>
+  </div>
+
+  <!-- Lagrange -->
+  <div class="tb-p" data-p="lag">
+    <div class="ax-card">
+      <h2>Lagrange points</h2>
+      <p class="ax-help">In the frame that turns with the two big bodies (distance between them = 1), a tiny third body can sit still at five places. C is the Jacobi constant, the conserved energy-like number of the small body.</p>
+      <div class="ax-scroll"><table class="tb-ltab"></table></div>
+      <p class="ax-help tb-lnote"></p>
+    </div>
+    <div class="ax-card">
+      <h2>Zero-velocity curves</h2>
+      <label>Jacobi constant C: <b class="tb-cval"></b> <input type="range" class="tb-c" step="any" style="width:100%" /></label>
+      <div class="ax-row" style="margin:6px 0"><button type="button" class="btn secondary small" data-cs="0">C = C1</button><button type="button" class="btn secondary small" data-cs="1">C = C2</button><button type="button" class="btn secondary small" data-cs="2">C = C3</button><button type="button" class="btn secondary small" data-cs="3">C = C4</button></div>
+      <canvas class="ax-fig tb-f1"></canvas>
+      <p class="ax-help tb-zn"></p>
+      <p class="ax-help">Grey: the small body cannot go there with this C (it would need an imaginary speed). White: allowed. The two black dots are the big bodies.</p>
+    </div>
+  </div>
+
+  <!-- Periodic orbits -->
+  <div class="tb-p" data-p="po" hidden>
+    <div class="ax-card">
+      <h2>Periodic orbits around L1, L2 and L3</h2>
+      <div class="ax-grid">
+        <label>Around <select class="tb-pt"><option value="L1">L1</option><option value="L2">L2</option><option value="L3">L3</option></select></label>
+        <label>Family <select class="tb-fam"><option value="lyapunov">Planar Lyapunov orbits</option><option value="halo-n">Northern halo orbits (3-D)</option><option value="halo-s">Southern halo orbits (3-D)</option></select></label>
+        <label>Members to compute <input class="tb-nm" inputmode="numeric" value="40" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small tb-build">Compute family</button><button type="button" class="btn secondary small tb-stop" hidden>Stop</button><span class="ax-help tb-pst"></span></div>
+      <p class="ax-help">A Lyapunov orbit is a closed loop in the orbital plane; halo orbits swing above and below it. Each is found by differential correction: start on the line through both big bodies, move, and adjust until the path closes. Slide through the family to see the orbit grow.</p>
+      <label class="tb-mrow" hidden>Member <b class="tb-mval"></b> <input type="range" class="tb-m" min="0" value="0" step="1" style="width:100%" /></label>
+    </div>
+    <div class="ax-card tb-pres" hidden>
+      <h2>Selected orbit</h2>
+      <p class="ax-big tb-pbig" style="font-size:1.15rem"></p>
+      <dl class="ax-facts tb-pfacts"></dl>
+      <canvas class="ax-fig tb-g1"></canvas>
+      <canvas class="ax-fig tb-g2" style="margin-top:10px"></canvas>
+      <canvas class="ax-fig tb-g3" style="margin-top:10px"></canvas>
+      <p class="ax-help">Top: seen from above (x, y); middle: edge-on along the line of the big bodies (x, z); bottom: edge-on across it (y, z). Axes are in units of the distance between the big bodies. The small dot is the Lagrange point, the dark dots the big bodies.</p>
+      <p class="ax-help tb-pn"></p>
+      <h3 style="margin:12px 0 6px;font-size:15px">The family</h3>
+      <div class="ax-scroll"><table class="tb-ftab"></table></div>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small tb-pcopy">Copy result</button><button type="button" class="btn secondary small tb-pcsv">Download this orbit (CSV)</button><button type="button" class="btn secondary small tb-fcsv">Download the family (CSV)</button></div>
+    </div>
+  </div>
+
+  <!-- Hill sphere -->
+  <div class="tb-p" data-p="hill" hidden>
+    <div class="ax-card">
+      <h2>Hill sphere</h2>
+      <div class="ax-grid">
+        <label>Orbit eccentricity of the pair <input class="tb-he" inputmode="decimal" value="0" /></label>
+      </div>
+      <p class="ax-help">The Hill sphere is the region around the smaller body where its own gravity wins over the pull of the larger one on a small satellite. Uses the masses and the distance chosen above; the eccentricity shrinks it at the closest approach.</p>
+      <p class="ax-big tb-hbig" style="font-size:1.15rem"></p>
+      <dl class="ax-facts tb-hfacts"></dl>
+      <p class="ax-help tb-hnote"></p>
+      <div class="ax-row"><button type="button" class="btn secondary small tb-hcopy">Copy result</button></div>
+    </div>
+  </div>
+
+  <!-- Kozai-Lidov -->
+  <div class="tb-p" data-p="koz" hidden>
+    <div class="ax-card">
+      <h2>Kozai-Lidov cycles</h2>
+      <div class="ax-grid">
+        <label>Example <select class="tb-kpre"></select></label>
+        <label>Inner body 1, mass (solar masses) <input class="tb-ma" inputmode="decimal" /></label>
+        <label>Inner body 2, mass (solar masses) <input class="tb-mb" inputmode="decimal" /></label>
+        <label>Distant body, mass (solar masses) <input class="tb-mc" inputmode="decimal" /></label>
+        <label>Inner semi-major axis (au) <input class="tb-ain" inputmode="decimal" /></label>
+        <label>Outer semi-major axis (au) <input class="tb-aout" inputmode="decimal" /></label>
+        <label>Inner eccentricity <input class="tb-ein" inputmode="decimal" /></label>
+        <label>Outer eccentricity <input class="tb-eout" inputmode="decimal" /></label>
+        <label>Mutual inclination (degrees) <input class="tb-inc" inputmode="decimal" /></label>
+        <label>Argument of pericentre (degrees) <input class="tb-w" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-help">A far-away third body squeezes the inner orbit; if the two orbital planes are tilted by more than 39.23° (or less than 140.77°) the inner orbit trades inclination for eccentricity in slow cycles. This uses the quadrupole-order secular equations; the inner pair's total mass sets the speed and the mass ratio between them does not matter.</p>
+      <p class="ax-big tb-kbig" style="font-size:1.15rem"></p>
+      <dl class="ax-facts tb-kfacts"></dl>
+      <p class="ax-help ax-err tb-kwarn" hidden style="color:inherit"></p>
+    </div>
+    <div class="ax-card">
+      <h2>Eccentricity and inclination against time</h2>
+      <canvas class="ax-fig tb-k1"></canvas>
+      <canvas class="ax-fig tb-k2" style="margin-top:10px"></canvas>
+      <canvas class="ax-fig tb-k3" style="margin-top:10px"></canvas>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small tb-nb">Check with direct three-body integration</button><button type="button" class="btn secondary small tb-nbstop" hidden>Stop</button><span class="ax-help tb-nbst"></span></div>
+      <p class="ax-help">The check follows all three bodies with Newton's law (no averaging), up to 40,000 inner orbits, and draws the eccentricity as dots over the secular curve. The dots ripple a little because the inner orbit's own wobble is not averaged away.</p>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small tb-kcopy">Copy result</button><button type="button" class="btn secondary small tb-kcsv">Download the secular curve (CSV)</button></div>
+    </div>
+  </div>
+  <Downloads />
+</div>
+
+<script>
+  import * as T from '../../lib/sci/three-body';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.tb')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fill = (s: HTMLSelectElement, items: [string, string][]) => { s.replaceChildren(...items.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; })); };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const table = (el: HTMLTableElement, head: string[], rows: string[][], rc: number[] = []) => {
+    el.innerHTML = '<thead><tr>' + head.map((h, i) => `<th${rc.includes(i) ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr></thead><tbody></tbody>';
+    rows.forEach((r) => { const tr = el.tBodies[0].insertRow(); r.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (rc.includes(j)) td.className = 'r'; }); });
+  };
+  const err = (m: string) => { q('.tb-err').textContent = m; q('.tb-err').hidden = !m; return !!m; };
+  const CW = () => Math.max(300, Math.min(720, root.clientWidth - 40));
+  const copyBtn = (btn: string, get: () => string) => q(btn).addEventListener('click', async () => { try { await navigator.clipboard.writeText(get()); q(btn).textContent = 'Copied'; } catch { q(btn).textContent = 'Copy failed'; } setTimeout(() => { q(btn).textContent = 'Copy result'; }, 1500); });
+
+  let tab = 'lag', mu = 0.0121505856, sys: T.System | null = null, aKm = 384400, GMsum = 0;
+  let report: Record<string, Section[]> = {}, copyTxt: Record<string, string> = {}, titleOf: Record<string, string> = { lag: 'Lagrange points', po: 'Periodic orbits', hill: 'Hill sphere', koz: 'Kozai-Lidov cycles' };
+  let figs: Record<string, Figure[]> = {};
+
+  fill(sel('.tb-sys'), [...T.SYSTEMS.map((s) => [s.id, s.name] as [string, string]), ['custom', 'Your own mass ratio']]);
+
+  function readSystem(): boolean {
+    const id = sel('.tb-sys').value; root.querySelectorAll<HTMLElement>('.tb-cust').forEach((e) => { e.hidden = id !== 'custom'; });
+    if (id === 'custom') {
+      mu = num(inp('.tb-mu').value); aKm = num(inp('.tb-a').value); sys = null;
+      if (!(mu > 0 && mu <= 0.5)) return !err('Mass ratio μ: a number above 0 and at most 0.5 (the smaller body over the total).');
+      if (!(aKm > 0)) return !err('Distance: above 0 km.');
+      GMsum = 0; q('.tb-sysnote').textContent = 'Custom mass ratio. Lengths in km and times in days are shown only for the listed systems and when you give a distance; a time unit is not available without the total mass.';
+    } else {
+      sys = T.SYSTEMS.find((s) => s.id === id)!; mu = T.muOf(sys); aKm = sys.a; GMsum = sys.GM1 + sys.GM2;
+      q('.tb-sysnote').textContent = `μ = ${sig(mu, 8)}. ${sys.note} Rounded published masses (GM) and distance: check the official source for mission work.`;
+    }
+    err(''); return true;
+  }
+  const unitTimeDays = () => (GMsum > 0 ? Math.sqrt(aKm ** 3 / GMsum) / 86400 : NaN);
+  const kmOf = (d: number) => `${sig(d * aKm, 5)} km`;
+
+  // ---------- Lagrange ----------
+  let pts: T.LPoint[] = [];
+  function doLagrange() {
+    pts = T.lagrangePoints(mu);
+    const rows = pts.map((p) => [p.name, sig(p.x, 6), sig(p.y, 6), sig(p.C, 6), p.text]);
+    table(q<HTMLTableElement>('.tb-ltab'), ['Point', 'x', 'y', 'C', 'Stability'], rows, [1, 2, 3]);
+    const d = T.collinearDistances(mu), td = unitTimeDays();
+    q('.tb-lnote').textContent = `Distances in the units above: L1 is ${sig(d.d1, 5)} from the smaller body (${kmOf(d.d1)}), L2 ${sig(d.d2, 5)} beyond it (${kmOf(d.d2)}), L3 ${sig(d.d3, 5)} from the larger one on the far side. ` + `At L1 a small error grows by a factor e every ${sig(1 / pts[0].lambda!, 3)} time units${Number.isFinite(td) ? ` (${sig(td / pts[0].lambda!, 3)} days)` : ''}; the oscillation direction has angular speed ${sig(pts[0].omega!, 5)}. Collinear points are saddle-centres: one growing and one decaying direction plus an oscillation.` + ` L4 and L5 form equilateral triangles; they are stable when μ < ${sig(T.routhLimit, 6)} (Routh), here μ = ${sig(mu, 5)}.`;
+    const cs = pts.slice(0, 4).map((p) => p.C), lo = cs[3] - 0.06, hi = cs[0] + 0.12, r = q<HTMLInputElement>('.tb-c');
+    r.min = String(lo); r.max = String(hi); if (!r.dataset.set || +r.value < lo || +r.value > hi) { r.value = String((cs[0] + cs[1]) / 2); r.dataset.set = '1'; }
+    drawZvc();
+  }
+  function zvcFigure(C: number): Figure {
+    const w = CW(), h = Math.round(w * 0.8), reg = T.zvcRegime(mu, C, pts);
+    const xmin = -1.6, xmax = 1.6, ymin = -1.28, ymax = 1.28, nx = 200, ny = Math.round(nx * (ymax - ymin) / (xmax - xmin));
+    const g = T.zvcGrid(mu, C, xmin, xmax, ymin, ymax, nx, ny);
+    void reg;
+    return { w, h, alt: `Zero-velocity curves of the circular restricted three-body problem at Jacobi constant ${sig(C, 5)}`, draw(ctx, W, H, pal) {
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+      const L = 8, Tm = 8, pw = W - 2 * L, ph = H - 2 * Tm, sx = pw / (xmax - xmin), sy = ph / (ymax - ymin), s = Math.min(sx, sy), ox = L + (pw - s * (xmax - xmin)) / 2, oy = Tm + (ph - s * (ymax - ymin)) / 2;
+      const X = (x: number) => ox + (x - xmin) * s, Y = (y: number) => oy + (ymax - y) * s;
+      ctx.fillStyle = pal.line; const cw = (s * (xmax - xmin)) / nx + 0.6, ch = (s * (ymax - ymin)) / ny + 0.6;
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (g[j * nx + i] < 0) ctx.fillRect(ox + (i * s * (xmax - xmin)) / nx, oy + (j * s * (ymax - ymin)) / ny, cw, ch);
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.strokeRect(ox, oy, s * (xmax - xmin), s * (ymax - ymin));
+      ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(X(-mu), Y(0), 6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(X(1 - mu), Y(0), Math.max(3, 6 * Math.cbrt(mu / (1 - mu)) + 1.5), 0, 7); ctx.fill();
+      ctx.font = '12px system-ui, sans-serif'; ctx.textBaseline = 'bottom';
+      for (const p of pts) { ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3, 0, 7); ctx.fill(); ctx.fillStyle = pal.ink; ctx.fillText(p.name, X(p.x) + 5, Y(p.y) - 3); }
+    } };
+  }
+  function drawZvc() {
+    const C = +inp('.tb-c').value; q('.tb-cval').textContent = sig(C, 5);
+    const f = zvcFigure(C); paint(q<HTMLCanvasElement>('.tb-f1'), f); figs.lag = [f];
+    q('.tb-zn').textContent = T.zvcRegime(mu, C, pts).text;
+    report.lag = [{ title: 'Lagrange points', table: { head: ['Point', 'x', 'y', 'C', 'Stability'], rows: pts.map((p) => [p.name, sig(p.x, 6), sig(p.y, 6), sig(p.C, 6), p.text]), align: ['l', 'r', 'r', 'r', 'l'] }, note: q('.tb-lnote').textContent! }, { title: `Zero-velocity curves at C = ${sig(C, 5)}`, figure: f, note: q('.tb-zn').textContent! }];
+    copyTxt.lag = [`Mass ratio μ = ${sig(mu, 8)}`, ...pts.map((p) => `${p.name}: x = ${sig(p.x, 7)}, y = ${sig(p.y, 7)}, C = ${sig(p.C, 7)} (${p.text})`)].join('\n');
+  }
+
+  // ---------- Periodic orbits ----------
+  let builder: T.FamilyBuilder | null = null, members: T.Member[] = [], raf = 0, building = false;
+  const stopBuild = () => { cancelAnimationFrame(raf); building = false; q('.tb-stop').hidden = true; q('.tb-build').hidden = false; };
+  function buildFamily() {
+    if (!readSystem()) return; stopBuild();
+    const n = Math.round(num(inp('.tb-nm').value)); if (!(n >= 1 && n <= 150)) { err('Members to compute: a whole number from 1 to 150.'); return; }
+    members = []; builder = new T.FamilyBuilder(mu, { point: sel('.tb-pt').value as any, kind: sel('.tb-fam').value as any, maxMembers: n, shouldStop: () => !building });
+    building = true; q('.tb-stop').hidden = false; q('.tb-build').hidden = true; q('.tb-pst').textContent = 'Working…';
+    const tick = () => {
+      if (!builder || !building) return;
+      const done = builder.work(2); members = builder.members;
+      q('.tb-pst').textContent = `${members.length} orbits found…`;
+      if (members.length && members.length !== lastShown) { showMembers(false); }
+      if (done) { finishBuild(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    let lastShown = 0; const showMembers = (final: boolean) => { lastShown = members.length; const r = q<HTMLInputElement>('.tb-m'); r.max = String(Math.max(0, members.length - 1)); if (final) r.value = String(members.length - 1); else if (+r.value > members.length - 1) r.value = String(members.length - 1); q('.tb-mrow').hidden = members.length < 2; showOrbit(+r.value); };
+    const finishBuild = () => { building = false; q('.tb-stop').hidden = true; q('.tb-build').hidden = false; const res = builder!.result(); members = res.members; q('.tb-pst').textContent = res.message || `${members.length} orbits.`; if (!members.length) { q<HTMLElement>('.tb-pres').hidden = true; err(res.message || 'No orbit found.'); return; } err(''); showMembers(true); };
+    raf = requestAnimationFrame(tick);
+  }
+  function orbitFigure(m: T.Member, ax: [number, number], names: [string, string], pt: T.LPoint, path: Float64Array[]): Figure {
+    const xs = path.map((s) => s[ax[0]]), ys = path.map((s) => s[ax[1]]);
+    const cxm = (Math.min(...xs) + Math.max(...xs)) / 2, cym = (Math.min(...ys) + Math.max(...ys)) / 2;
+    let span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1e-3) * 0.65;
+    const near = Math.abs(1 - mu - cxm) < 3 * span + 0.05; void near;
+    const xr = [cxm - span, cxm + span], yr = [cym - span, cym + span];
+    const series: any[] = [{ name: 'orbit', x: xs, y: ys, mode: 'line', color: OKABE_ITO[0], width: 2 }];
+    const bodies: [number, number][] = [[-mu, 0], [1 - mu, 0]];
+    const inView = (px: number, py: number) => px >= xr[0] && px <= xr[1] && py >= yr[0] && py <= yr[1];
+    const bx = bodies.filter(([a, b]) => inView(ax[0] === 0 ? a : b, ax[1] === 0 ? a : b));
+    if (bx.length) series.push({ name: 'big body', x: bx.map(([a, b]) => (ax[0] === 0 ? a : b)), y: bx.map(([a, b]) => (ax[1] === 0 ? a : b)), mode: 'points', marker: 'circle', size: 7, color: '#000000' });
+    const lp = [pt.x, 0]; if (inView(ax[0] === 0 ? lp[0] : 0, ax[1] === 0 ? lp[0] : 0)) series.push({ name: pt.name, x: [ax[0] === 0 ? pt.x : 0], y: [ax[1] === 0 ? pt.x : 0], mode: 'points', marker: 'cross', size: 6, color: OKABE_ITO[1] });
+    const w = Math.min(CW(), 460);
+    return chartFigure({ w, h: w, xLabel: names[0], yLabel: names[1], xMin: xr[0], xMax: xr[1], yMin: yr[0], yMax: yr[1], series, legend: 'none' }, `Orbit seen in ${names[0]} and ${names[1]}`);
+  }
+  let curOrbit: { m: T.Member; path: { t: number[]; s: Float64Array[] } } | null = null;
+  function showOrbit(i: number) {
+    const m = members[i]; if (!m) return; q('.tb-pres').hidden = false;
+    q('.tb-mval').textContent = `${i + 1} of ${members.length}`;
+    const path = T.orbitPath(mu, [m.x0, 0, m.z0, 0, m.vy0, 0], m.T, 360);
+    if (path.failed) { err('The orbit could not be followed: ' + path.failed); return; }
+    const pt = pts.find((p) => p.name === sel('.tb-pt').value)!; const td = unitTimeDays();
+    q('.tb-pbig').textContent = `Period ${sig(m.T, 6)} time units${Number.isFinite(td) ? ` = ${sig(m.T * td, 5)} days` : ''}, Jacobi constant C = ${sig(m.C, 6)}`;
+    const xs = path.s.map((s) => s[0]), ys = path.s.map((s) => s[1]), zs = path.s.map((s) => s[2]);
+    const ext = (a: number[]) => `${sig(Math.min(...a), 5)} to ${sig(Math.max(...a), 5)}`;
+    const stabTxt = m.k ? `${sig(m.k[0], 4)} and ${sig(m.k[1], 4)}: ${m.stab ?? ''}` : 'not available';
+    const facts: [string, string, string][] = [['Start (x, z, vy)', `${sig(m.x0, 7)}, ${sig(m.z0, 6)}, ${sig(m.vy0, 7)}`, 'on the line through both big bodies, moving across it'], ['x range', ext(xs), Number.isFinite(td) ? `about ${ext(xs.map((x) => (x - (pt.x)) * aKm))} km from ${pt.name}` : ''], ['y range', ext(ys), ''], ['z range', ext(zs), m.z0 === 0 ? 'flat orbit' : 'above and below the plane'], ['Stability indices', stabTxt, 'k = (λ + 1/λ)/2 of the two non-trivial pairs of the monodromy matrix; |k| ≤ 1 for both would mean stable'], ['Closing check', `${(Math.hypot(...[0, 1, 2, 3, 4, 5].map((j) => path.s[360][j] - path.s[0][j]))).toExponential(1)}`, 'distance in phase space after one period (should be tiny)']];
+    q('.tb-pfacts').replaceChildren(...facts.map((f) => fact(...f)));
+    const g1 = orbitFigure(m, [0, 1], ['x', 'y'], pt, path.s), g2 = orbitFigure(m, [0, 2], ['x', 'z'], pt, path.s), g3 = orbitFigure(m, [1, 2], ['y', 'z'], pt, path.s);
+    [['.tb-g1', g1], ['.tb-g2', g2], ['.tb-g3', g3]].forEach(([c, f]) => paint(q<HTMLCanvasElement>(c as string), f as Figure)); figs.po = [g1, g2, g3];
+    q('.tb-pn').textContent = builder?.bif && sel('.tb-fam').value !== 'lyapunov' ? `The halo family branches off the Lyapunov family at an x-amplitude of ${sig(builder.bif.A, 4)} from ${pt.name}, where the vertical stability of the planar orbit changes.` : '';
+    const rows = members.filter((_, k) => members.length <= 14 || k % Math.ceil(members.length / 14) === 0 || k === members.length - 1).map((r) => [String(r.index + 1), sig(r.x0, 6), sig(r.z0, 5), sig(r.T, 5), sig(r.C, 6), r.k ? sig(Math.max(Math.abs(r.k[0]), Math.abs(r.k[1])), 3) : '–']);
+    table(q<HTMLTableElement>('.tb-ftab'), ['#', 'x start', 'z start', 'Period', 'C', 'Largest |k|'], rows, [1, 2, 3, 4, 5]);
+    curOrbit = { m, path };
+    copyTxt.po = [`${sel('.tb-fam').selectedOptions[0].textContent} around ${pt.name}, mu = ${sig(mu, 8)}`, `x0 = ${sig(m.x0, 9)}, z0 = ${sig(m.z0, 9)}, vy0 = ${sig(m.vy0, 9)}`, `period = ${sig(m.T, 9)} (time units), C = ${sig(m.C, 9)}`, `stability: ${stabTxt}`].join('\n');
+    report.po = [{ title: 'Orbit', facts: facts.map((f) => [f[0], f[1]] as [string, string]) }, { title: 'Seen from above (x, y)', figure: g1 }, { title: 'Edge-on (x, z)', figure: g2 }, { title: 'Edge-on (y, z)', figure: g3 }, { title: 'The family', table: { head: ['#', 'x start', 'z start', 'Period', 'C', 'Largest |k|'], rows, align: ['l', 'r', 'r', 'r', 'r', 'r'] } }];
+  }
+
+  // ---------- Hill sphere ----------
+  function doHill() {
+    const e = num(inp('.tb-he').value); if (!(e >= 0 && e < 1)) { err('Eccentricity: from 0 up to (not including) 1.'); return; } err('');
+    const m = mu, Mbig = 1 - mu, rH = T.hillRadius(1, 0, m, Mbig), rHe = T.hillRadius(1, e, m, Mbig), d = T.collinearDistances(mu);
+    const facts: [string, string, string][] = [
+      ['Hill radius (circular)', `${sig(rH * aKm, 6)} km`, `${sig(rH, 5)} of the distance between the bodies: a (m/3M)^(1/3)`],
+      ['Hill radius at closest approach', `${sig(rHe * aKm, 6)} km`, e > 0 ? `eccentricity ${e}: a(1 − e)(m/3M)^(1/3)` : 'same as above for a circular orbit'],
+      ['L1 and L2 distance (exact)', `${sig(d.d1 * aKm, 5)} km and ${sig(d.d2 * aKm, 5)} km`, `from the smaller body; the Hill radius approximates these to ${sig(100 * Math.abs(rH - (d.d1 + d.d2) / 2) / rH, 2)} %`],
+      ['Stable prograde satellites', `up to about ${sig(0.5 * rH * aKm, 4)} km`, 'roughly half the Hill radius (Hamilton and Burns, 1991)'],
+      ['Stable retrograde satellites', `up to about ${sig(0.7 * rH * aKm, 4)} km`, 'retrograde orbits survive further out, roughly 0.7 of the Hill radius'],
+    ];
+    q('.tb-hbig').textContent = `Hill sphere radius ${sig(rH * aKm, 5)} km (${sig(rH * 100, 4)} % of the distance)`;
+    q('.tb-hfacts').replaceChildren(...facts.map((f) => fact(...f)));
+    q('.tb-hnote').textContent = 'Treat the numbers as estimates: the Hill sphere assumes the small body moves on a circle and is much lighter than the large one. Real satellites become unstable well inside it, and the Moon is the textbook case of a satellite of an orbiting planet.';
+    copyTxt.hill = facts.map((f) => `${f[0]}: ${f[1]}`).join('\n');
+    report.hill = [{ title: 'Hill sphere', facts: facts.map((f) => [f[0], f[1]] as [string, string]), note: q('.tb-hnote').textContent! }];
+  }
+
+  // ---------- Kozai-Lidov ----------
+  const KPRE = [
+    { id: 'planet', name: 'Planet at 1 au with a companion star at 20 au', ma: 1, mb: 0.001, mc: 0.5, ain: 1, aout: 20, ein: 0.01, eout: 0, inc: 65, w: 0 },
+    { id: 'hot', name: 'Giant planet at 5 au, binary companion at 100 au', ma: 1, mb: 0.001, mc: 1, ain: 5, aout: 100, ein: 0.05, eout: 0, inc: 80, w: 45 },
+    { id: 'crit', name: 'Just above the critical angle (45 degrees)', ma: 1, mb: 0.001, mc: 0.5, ain: 1, aout: 20, ein: 0.1, eout: 0, inc: 45, w: 0 },
+    { id: 'flat', name: 'Below the critical angle (30 degrees): no cycle', ma: 1, mb: 0.001, mc: 0.5, ain: 1, aout: 20, ein: 0.1, eout: 0, inc: 30, w: 0 },
+  ];
+  fill(sel('.tb-kpre'), [...KPRE.map((p) => [p.id, p.name] as [string, string]), ['', 'Your own']]);
+  const kload = (id: string) => { const p = KPRE.find((x) => x.id === id); if (!p) return; inp('.tb-ma').value = String(p.ma); inp('.tb-mb').value = String(p.mb); inp('.tb-mc').value = String(p.mc); inp('.tb-ain').value = String(p.ain); inp('.tb-aout').value = String(p.aout); inp('.tb-ein').value = String(p.ein); inp('.tb-eout').value = String(p.eout); inp('.tb-inc').value = String(p.inc); inp('.tb-w').value = String(p.w); doKozai(); };
+  let kdata: { tr: T.Triple; tK: number; sec: T.KozaiSample[]; end: number } | null = null, nbRun: T.DirectTriple | null = null, nbRaf = 0;
+  function readTriple(): T.Triple | null {
+    const t: T.Triple = { ma: num(inp('.tb-ma').value), mb: num(inp('.tb-mb').value), mc: num(inp('.tb-mc').value), ain: num(inp('.tb-ain').value), aout: num(inp('.tb-aout').value), ein: num(inp('.tb-ein').value), eout: num(inp('.tb-eout').value), incl: num(inp('.tb-inc').value), omega: num(inp('.tb-w').value) };
+    if (!(t.ma > 0 && t.mb >= 0 && t.mc > 0)) { err('Masses: positive numbers (the second inner mass may be 0).'); return null; }
+    if (!(t.ain > 0 && t.aout > t.ain)) { err('Axes: the outer orbit must be larger than the inner one.'); return null; }
+    if (!(t.ein >= 0 && t.ein < 0.99 && t.eout >= 0 && t.eout < 0.95)) { err('Eccentricities: inner 0 to 0.99, outer 0 to 0.95.'); return null; }
+    if (!(t.incl >= 0 && t.incl <= 180 && Number.isFinite(t.omega))) { err('Inclination: 0 to 180 degrees; argument of pericentre: a number of degrees.'); return null; }
+    err(''); return t;
+  }
+  function kfig(w: number, ser: any[], xl: string, yl: string, alt: string, extra: any = {}) { return chartFigure({ w, h: w < 500 ? 220 : 250, xLabel: xl, yLabel: yl, series: ser, legend: ser.length > 1 ? 'below' : 'none', ...extra }, alt); }
+  function doKozai() {
+    stopNb(); const tr = readTriple(); if (!tr) return;
+    const tKyr = T.kozaiTimescaleYears(tr), emaxA = T.kozaiEmaxCircular(tr.incl);
+    const sec0 = T.kozaiSecular(tr.ein, tr.incl, tr.omega, 40, 2400), pk0 = T.kozaiPeaks(sec0);
+    const nearCrit = pk0.peaks.length < 2;
+    const end = pk0.peaks.length >= 2 ? Math.min(40, Math.max(2.5, pk0.peaks[1].tau * 1.08)) : pk0.peaks.length === 1 ? Math.min(40, pk0.peaks[0].tau * 2.2) : 8;
+    const sec = sec0.filter((s) => s.tau <= end);
+    const pk = T.kozaiPeaks(sec), emax = pk.max;
+    kdata = { tr, tK: tKyr, sec, end };
+    const yr = (tau: number) => tau * tKyr;
+    const cycle = pk0.peaks.length >= 2 ? pk0.peaks[1].tau - pk0.peaks[0].tau : NaN;
+    q('.tb-kbig').textContent = emax - tr.ein > 0.05 ? `Eccentricity swings between ${sig(pk.min, 3)} and ${sig(emax, 4)}` : `No large Kozai-Lidov cycle: the eccentricity only reaches ${sig(emax, 3)}`;
+    const Pin = T.periodYears(tr.ain, tr.ma + tr.mb), Pout = T.periodYears(tr.aout, tr.ma + tr.mb + tr.mc), ma = T.mardlingAarseth(tr);
+    const conserved = Math.sqrt(1 - tr.ein ** 2) * Math.cos(tr.incl * Math.PI / 180);
+    const facts: [string, string, string][] = [
+      ['Critical angle', `${sig(T.kozaiCritical, 6)}° (and ${sig(180 - T.kozaiCritical, 6)}°)`, 'cycles need the planes tilted by more than this and less than 180 minus this'],
+      ['Highest eccentricity from the secular run', sig(emax, 5), tr.ein < 1e-3 ? `analytic √(1 − (5/3) cos² i₀) = ${sig(emaxA, 5)}` : 'the analytic formula needs a circular start; the run handles any start'],
+      ['Kozai timescale t_K', `${sig(tKyr, 4)} years`, `(1/n_in)(M_in/M_out)(a_out/a_in)³(1 − e_out²)^1.5 with an inner period of ${sig(Pin, 4)} years`],
+      ['Time to the first maximum', pk0.peaks.length ? `${sig(yr(pk0.peaks[0].tau), 4)} years (${sig(pk0.peaks[0].tau, 3)} t_K)` : 'no maximum in the run', ''],
+      ['Length of one cycle', Number.isFinite(cycle) ? `${sig(yr(cycle), 4)} years` : 'not seen in the run', 'time between two maxima of the eccentricity'],
+      ['Conserved: √(1 − e²) cos i', sig(conserved, 6), 'the inner orbit trades inclination for eccentricity at constant value of this number'],
+      ['Periods', `inner ${sig(Pin, 4)} yr, outer ${sig(Pout, 4)} yr`, `ratio ${sig(Pout / Pin, 4)}`],
+    ];
+    q('.tb-kfacts').replaceChildren(...facts.map((f) => fact(...f)));
+    const warn: string[] = []; const ratio = tr.aout / tr.ain;
+    if (ratio < ma) warn.push(`Stability: this triple is probably not stable (needs a_out/a_in above ${sig(ma, 3)} by the Mardling-Aarseth criterion; here ${sig(ratio, 3)}).`);
+    if (ratio < 8) warn.push('The outer orbit is close: the secular (averaged) equations are only a rough guide when a_out/a_in is below about 10; compare with the direct integration.');
+    if (tr.eout > 0.3) warn.push('With an eccentric outer orbit the octupole term (left out here) can flip the orbit; treat this as the quadrupole part only.');
+    if (tr.mb > 0.1 * tr.ma) warn.push('Test-particle limit: this model assumes the outer orbit carries far more angular momentum than the inner one; it is not guaranteed for a heavy second inner body.');
+    q('.tb-kwarn').textContent = warn.join(' '); q('.tb-kwarn').hidden = !warn.length;
+    void nearCrit;
+    drawKozai();
+    copyTxt.koz = facts.map((f) => `${f[0]}: ${f[1]}`).join('\n') + (warn.length ? '\n' + warn.join('\n') : '');
+  }
+  let nbSamples: { tau: number; e: number; i: number }[] = [];
+  function drawKozai() {
+    if (!kdata) return; const { sec, tK } = kdata, w = CW(), yrs = (tau: number) => tau * tK;
+    const tx = sec.map((s) => yrs(s.tau)), nbx = nbSamples.map((s) => yrs(s.tau));
+    const s1: any[] = [{ name: 'secular (averaged)', x: tx, y: sec.map((s) => s.e), mode: 'line', color: OKABE_ITO[0], width: 2 }]; if (nbSamples.length) s1.push({ name: 'direct three-body', x: nbx, y: nbSamples.map((s) => s.e), mode: 'points', marker: 'circle', size: 2.6, color: OKABE_ITO[1] });
+    const s2: any[] = [{ name: 'secular (averaged)', x: tx, y: sec.map((s) => s.i), mode: 'line', color: OKABE_ITO[0], width: 2 }]; if (nbSamples.length) s2.push({ name: 'direct three-body', x: nbx, y: nbSamples.map((s) => s.i), mode: 'points', marker: 'circle', size: 2.6, color: OKABE_ITO[1] });
+    const f1 = kfig(w, s1, 'time (years)', 'inner eccentricity e', 'Eccentricity of the inner orbit against time', { yMin: 0 });
+    const f2 = kfig(w, s2, 'time (years)', 'inclination to the outer orbit (degrees)', 'Inclination against time');
+    const wr = sec.map((s) => (((s.w + 180) % 360) + 360) % 360 - 180);
+    const f3 = chartFigure({ w: Math.min(w, 460), h: Math.min(w, 460), xLabel: 'argument of pericentre ω (degrees)', yLabel: 'eccentricity e', xMin: -180, xMax: 180, yMin: 0, series: [{ name: 'path', x: wr, y: sec.map((s) => s.e), mode: 'points', marker: 'circle', size: 1.6, color: OKABE_ITO[2] }, { name: 'start', x: [wr[0]], y: [sec[0].e], mode: 'points', marker: 'diamond', size: 6, color: OKABE_ITO[1] }], legend: 'none' }, 'Eccentricity against argument of pericentre');
+    paint(q<HTMLCanvasElement>('.tb-k1'), f1); paint(q<HTMLCanvasElement>('.tb-k2'), f2); paint(q<HTMLCanvasElement>('.tb-k3'), f3); figs.koz = [f1, f2, f3];
+    report.koz = [{ title: 'Kozai-Lidov cycles', facts: [...q('.tb-kfacts').querySelectorAll('div')].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.firstChild!.textContent!] as [string, string]), note: q('.tb-kwarn').textContent || undefined }, { title: 'Eccentricity', figure: f1 }, { title: 'Inclination', figure: f2 }, { title: 'Eccentricity against ω', figure: f3 }];
+  }
+  function stopNb() { cancelAnimationFrame(nbRaf); nbRun = null; q('.tb-nbstop').hidden = true; q('.tb-nb').hidden = false; }
+  function startNb() {
+    if (!kdata) return; const { tr, tK, end } = kdata; stopNb(); nbSamples = [];
+    const perTau = tK / T.periodYears(tr.ain, tr.ma + tr.mb), tauMax = Math.min(end, 40000 / perTau);
+    if (tauMax < 0.05) { q('.tb-nbst').textContent = 'Too many inner orbits for a direct integration in the browser.'; return; }
+    nbRun = new T.DirectTriple(tr, tauMax, 160); q('.tb-nb').hidden = true; q('.tb-nbstop').hidden = false;
+    const tick = () => { if (!nbRun) return; const done = nbRun.advance(30000); nbSamples = nbRun.samples; q('.tb-nbst').textContent = `Integrating: ${sig(100 * nbRun.t / (tauMax * nbRun.tK), 3)} % (${nbRun.steps} steps)`; drawKozai(); if (done) { q('.tb-nbst').textContent = `Done in ${nbRun.steps} steps up to ${sig(tauMax * tK, 4)} years. Highest eccentricity ${sig(nbRun.emax, 4)}${tauMax < end ? ' (the run was cut short at 40,000 inner orbits)' : ''}.`; stopNb(); drawKozai(); return; } nbRaf = requestAnimationFrame(tick); };
+    nbRaf = requestAnimationFrame(tick);
+  }
+
+  // ---------- wiring ----------
+  const setTab = (t: string) => { tab = t; root.querySelectorAll<HTMLButtonElement>('.tb-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t))); root.querySelectorAll<HTMLElement>('.tb-p').forEach((p) => { p.hidden = p.dataset.p !== t; }); refresh(); };
+  function refresh() {
+    if (!readSystem()) return;
+    if (tab === 'lag' || tab === 'po' || tab === 'hill') { if (!pts.length || tab === 'lag') doLagrange(); else pts = T.lagrangePoints(mu); }
+    if (tab === 'hill') doHill();
+    if (tab === 'po' && builder && members.length) { /* keep the family */ }
+    if (tab === 'koz' && !kdata) kload(sel('.tb-kpre').value || 'planet');
+  }
+  root.querySelectorAll<HTMLButtonElement>('.tb-tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.t!)));
+  sel('.tb-sys').addEventListener('change', () => { stopBuild(); builder = null; members = []; q<HTMLElement>('.tb-pres').hidden = true; q('.tb-pst').textContent = ''; if (!readSystem()) return; pts = T.lagrangePoints(mu); q<HTMLInputElement>('.tb-c').dataset.set = ''; doLagrange(); if (tab === 'hill') doHill(); });
+  let timer = 0; const later = (f: () => void) => { clearTimeout(timer); timer = window.setTimeout(f, 250); };
+  ['.tb-mu', '.tb-a'].forEach((c) => inp(c).addEventListener('input', () => later(() => { stopBuild(); members = []; q<HTMLElement>('.tb-pres').hidden = true; if (readSystem()) { pts = T.lagrangePoints(mu); q<HTMLInputElement>('.tb-c').dataset.set = ''; doLagrange(); if (tab === 'hill') doHill(); } })));
+  q('.tb-c').addEventListener('input', drawZvc);
+  root.querySelectorAll<HTMLButtonElement>('[data-cs]').forEach((b) => b.addEventListener('click', () => { const r = q<HTMLInputElement>('.tb-c'); r.value = String(pts[+b.dataset.cs!].C + 1e-4); drawZvc(); }));
+  q('.tb-build').addEventListener('click', buildFamily); q('.tb-stop').addEventListener('click', () => { stopBuild(); const r = builder?.result(); q('.tb-pst').textContent = `Stopped with ${members.length} orbits.`; void r; });
+  sel('.tb-pt').addEventListener('change', () => { stopBuild(); }); sel('.tb-fam').addEventListener('change', () => { stopBuild(); });
+  q('.tb-m').addEventListener('input', () => showOrbit(+q<HTMLInputElement>('.tb-m').value));
+  inp('.tb-he').addEventListener('input', () => later(doHill));
+  ['.tb-ma', '.tb-mb', '.tb-mc', '.tb-ain', '.tb-aout', '.tb-ein', '.tb-eout', '.tb-inc', '.tb-w'].forEach((c) => inp(c).addEventListener('input', () => { sel('.tb-kpre').value = ''; later(doKozai); }));
+  sel('.tb-kpre').addEventListener('change', () => kload(sel('.tb-kpre').value));
+  q('.tb-nb').addEventListener('click', startNb); q('.tb-nbstop').addEventListener('click', () => { stopNb(); q('.tb-nbst').textContent = 'Stopped.'; });
+  copyBtn('.tb-pcopy', () => copyTxt.po ?? ''); copyBtn('.tb-hcopy', () => copyTxt.hill ?? ''); copyBtn('.tb-kcopy', () => copyTxt.koz ?? '');
+  q('.tb-pcsv').addEventListener('click', () => { if (!curOrbit) return; const { path } = curOrbit; save(new Blob([csv([['t', 'x', 'y', 'z', 'vx', 'vy', 'vz'], ...path.t.map((t, i) => [t, ...Array.from(path.s[i])])])], { type: 'text/csv' }), 'cr3bp-orbit.csv', 'text/csv'); });
+  q('.tb-fcsv').addEventListener('click', () => { save(new Blob([csv([['index', 'x0', 'z0', 'vy0', 'period', 'jacobi_C', 'k1', 'k2'], ...members.map((m) => [m.index + 1, m.x0, m.z0, m.vy0, m.T, m.C, m.k?.[0] ?? '', m.k?.[1] ?? ''])])], { type: 'text/csv' }), 'cr3bp-family.csv', 'text/csv'); });
+  q('.tb-kcsv').addEventListener('click', () => { if (!kdata) return; save(new Blob([csv([['time_years', 'tau_tK', 'e', 'inclination_deg', 'omega_deg'], ...kdata.sec.map((s) => [s.tau * kdata!.tK, s.tau, s.e, s.i, s.w])])], { type: 'text/csv' }), 'kozai-lidov.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { const m: Record<string, string[]> = { lag: ['.tb-f1'], po: ['.tb-g1', '.tb-g2', '.tb-g3'], koz: ['.tb-k1', '.tb-k2', '.tb-k3'] }; Object.entries(m).forEach(([k, cs]) => cs.forEach((c, i) => figs[k]?.[i] && paint(q<HTMLCanvasElement>(c), figs[k][i]))); });
+  window.addEventListener('resize', () => later(() => { if (tab === 'lag') drawZvc(); if (tab === 'po' && members.length) showOrbit(+q<HTMLInputElement>('.tb-m').value); if (tab === 'koz') drawKozai(); }));
+  wireDownloads(q('.dl'), () => ({ title: `Three-body problem: ${titleOf[tab]}`, subtitle: (copyTxt[tab] ?? '').split('\n')[0], file: 'three-body-' + tab, sections: report[tab] ?? [] }));
+  inp('.tb-mu').value = '0.0121505856'; inp('.tb-a').value = '384400';
+  sel('.tb-sys').value = 'earth-moon'; readSystem(); pts = T.lagrangePoints(mu); doLagrange();
+</script>
+
+<style is:inline>
+  .tb .tb-p[hidden] { display: none; }
+  .tb .tb-p { display: grid; gap: 16px; }
+  .tb table td, .tb table th { white-space: nowrap; }
+  .tb .tb-ltab td:last-child { white-space: normal; min-width: 180px; }
+  .tb .tb-kwarn { margin-top: 8px; }
+</style>
