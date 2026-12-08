@@ -435,3 +435,10 @@ export const EXAMPLE_MODELS: Record<string, { name: string; model: string; hint:
   one: { name: 'One factor (poor fit)', model: 'ability =~ x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9', hint: 'All nine items on a single factor.' },
   cross: { name: 'Three factors + cross-loading', model: 'visual =~ x1 + x2 + x3 + x9\ntextual =~ x4 + x5 + x6\nspeed =~ x7 + x8 + x9', hint: 'x9 also loads on visual, as the modification indices of the first model suggest.' },
 };
+
+/** The example items cut into 3 to 5 ordered categories (like a Likert scale; x3 and x6 have 2 and 3), for the ordinal estimator. */
+export function exampleOrdinalText(): string {
+  const d = exampleData(), cuts = [[-0.8, 0.1, 0.9], [-0.3, 0.6, 1.2], [0.2], [-1, 0, 1], [-0.5, 0.5, 1.5], [-0.2, 0.8], [-0.6, 0.2, 0.7], [0, 1, 1.6], [-1.1, -0.2, 0.4]], N = d.rows.length;
+  const mean = d.names.map((_, j) => d.rows.reduce((s, r) => s + r[j], 0) / N), sd = d.names.map((_, j) => Math.sqrt(d.rows.reduce((s, r) => s + (r[j] - mean[j]) ** 2, 0) / (N - 1)));
+  return d.names.join('\t') + '\n' + d.rows.map((r) => r.map((v, j) => cuts[j].filter((c) => (v - mean[j]) / sd[j] > c).length + 1).join('\t')).join('\n');
+}

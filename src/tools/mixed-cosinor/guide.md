@@ -14,7 +14,7 @@ works: offline
 updated: 2026-12-08
 related: [cosinor-rhythm, time-series-analyser, mixed-models]
 sources:
-  - "Bingham, Arbogast, Cornelissen, Lee and Halberg (1982), Inferential statistical methods for estimating and comparing cosinor parameters, Chronobiologia 9:397-439; Cornelissen (2014), Cosinor-based rhythmometry, Theoretical Biology and Medical Modelling 11:16; Zar (1999), Biostatistical Analysis, for the Watson-Williams test; Pinheiro and Bates (2000), Mixed-Effects Models in S and S-PLUS, for the linear mixed model. Checked against an independent numpy implementation of Bingham's formulas (per-subject least squares, Hotelling T-squared, confidence region limits by dense sampling of the ellipse, two-sample tests) and statsmodels MixedLM (maximum likelihood) for three random-effects structures. Example data made up."
+  - "Bingham, Arbogast, Cornelissen, Lee and Halberg (1982), Inferential statistical methods for estimating and comparing cosinor parameters, Chronobiologia 9:397-439; Cornelissen (2014), Cosinor-based rhythmometry, Theoretical Biology and Medical Modelling 11:16; Zar (1999), Biostatistical Analysis, for the Watson-Williams test; Pinheiro and Bates (2000), Mixed-Effects Models in S and S-PLUS, for the linear mixed model. Checked against an independent numpy implementation of Bingham's formulas (per-subject least squares, Hotelling T-squared, confidence region limits by dense sampling of the ellipse, two-sample tests) and statsmodels MixedLM (maximum likelihood) for three random-effects structures. Example data made up. The summary input fits a weighted cosinor (weights 1/SEM squared) and was checked against statsmodels WLS and scipy."
 flow:
   - { icon: table, label: "Paste data" }
   - { icon: sliders, label: "Set period" }
