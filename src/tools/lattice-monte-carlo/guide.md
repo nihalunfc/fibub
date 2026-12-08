@@ -12,7 +12,7 @@ order: 3602
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [ising-model, percolation-simulator, spin-chains, mcmc-fitter, partition-function, path-integral-mc, kinetic-monte-carlo, classical-dft]
+related: [ising-model, percolation-simulator, spin-chains, mcmc-fitter, partition-function, path-integral-mc, kinetic-monte-carlo, classical-dft, spin-glass]
 sources:
   - "Metropolis, N., Rosenbluth, A. W., Rosenbluth, M. N., Teller, A. H. and Teller, E. (1953), J. Chem. Phys. 21, 1087; Swendsen, R. H. and Wang, J.-S. (1987), Phys. Rev. Lett. 58, 86; Wolff, U. (1989), Phys. Rev. Lett. 62, 361; Binder, K. (1981), Z. Phys. B 43, 119 (cumulant); Ferrenberg, A. M. and Swendsen, R. H. (1988), Phys. Rev. Lett. 61, 2635 (reweighting)."
   - "Exact results: Onsager (1944), Phys. Rev. 65, 117; Yang (1952), Phys. Rev. 85, 808; Houtappel (1950), Physica 16, 425; Wu (1982), Rev. Mod. Phys. 54, 235. Critical points: Hasenbusch (2005), J. Phys. A 38, 5869 (XY BKT); Campostrini et al. (2002), Phys. Rev. B 65, 144520 (Heisenberg). Checked against scipy and numpy in tests/research2/lattice-monte-carlo.mjs."

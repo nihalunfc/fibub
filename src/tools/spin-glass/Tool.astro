@@ -1,0 +1,230 @@
+---
+// #T2019 Spin glass: SK and Edwards-Anderson models by parallel tempering in a Web Worker, plus the SK replica-symmetric and de Almeida-Thouless theory.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax sgl">
+  <div class="ax-card">
+    <h2>Model and run</h2>
+    <div class="ax-grid">
+      <label>Example <select class="sg-pre"></select></label>
+      <label>Model <select class="sg-model"></select></label>
+      <label><span class="sg-sizelab">Sizes (comma list)</span> <input class="sg-sizes" value="32, 64" /></label>
+      <label>Field h <input class="sg-h" inputmode="decimal" value="0" /></label>
+      <label>T lowest <input class="sg-T0" inputmode="decimal" value="0.3" /></label>
+      <label>T highest <input class="sg-T1" inputmode="decimal" value="2" /></label>
+      <label>Temperatures <input class="sg-nT" inputmode="numeric" value="12" /></label>
+      <label>Disorder samples <input class="sg-ns" inputmode="numeric" value="100" /></label>
+      <label>Warm-up sweeps <input class="sg-eq" inputmode="numeric" value="400" /></label>
+      <label>Measured sweeps <input class="sg-ms" inputmode="numeric" value="1000" /></label>
+      <label>Random seed <input class="sg-seed" inputmode="numeric" value="12345" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="sg-exact" checked /> For up to 20 spins, also find each ground state exactly and report how often the run found it</label>
+    <p class="ax-help sg-note"></p>
+    <p class="ax-help">Energies are per spin in units of J (the couplings have variance 1/N for SK, 1 for Edwards-Anderson); temperature T is in units of J/k<sub>B</sub>. Each disorder sample runs two copies of the system at every temperature with parallel tempering, and q is the overlap between the two copies. Averages [ ] are over the disorder samples; error bars are the spread between samples.</p>
+    <p class="ax-err sg-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small sg-run">Run</button><button type="button" class="btn secondary small sg-stop" hidden>Stop</button><progress class="sg-prog" max="100" value="0" hidden></progress><span class="ax-help sg-status" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card sg-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big sg-big"></p>
+    <p class="ax-help sg-gs"></p>
+    <label class="ax-check"><input type="checkbox" class="sg-theory" checked /> Show the theory curves (SK model)</label>
+    <h3>Energy per spin</h3><canvas class="ax-fig sg-f1"></canvas>
+    <h3>Binder ratio of the overlap</h3><canvas class="ax-fig sg-f2"></canvas>
+    <p class="ax-help">g = ½ (3 − [⟨q⁴⟩] / [⟨q²⟩]²). Curves of different sizes cross near the spin-glass transition temperature T<sub>c</sub>. Above T<sub>c</sub> g falls to 0 for large systems.</p>
+    <h3>Spin-glass susceptibility</h3><canvas class="ax-fig sg-f3"></canvas>
+    <p class="ax-help">χ<sub>SG</sub> = N [⟨q²⟩]. It grows with size near T<sub>c</sub> and is of order N below it.</p>
+    <h3>Overlap distribution P(q)</h3>
+    <div class="ax-row"><label>Size <select class="sg-psize"></select></label><label>Temperature <select class="sg-pT"></select></label></div>
+    <canvas class="ax-fig sg-f4"></canvas>
+    <p class="ax-help">Averaged over samples. A single peak at 0 is the paramagnet; weight at many values of |q| (a continuous plateau at low T in the SK model) is the sign of many valleys (replica symmetry breaking). With a field the peak moves off zero.</p>
+    <div class="sg-eqbox" hidden><h3>Equilibration check (Gaussian couplings)</h3><canvas class="ax-fig sg-f5"></canvas>
+    <p class="ax-help">For Gaussian couplings, energy and link overlap are tied by an exact identity at equilibrium: e = −β σ² (1 − [q<sub>l</sub>]) × (bonds per spin). The two curves agree only when the run is long enough to be in equilibrium; a gap means: use more sweeps.</p></div>
+    <h3>Table at one size</h3>
+    <label>Size <select class="sg-tsize"></select></label>
+    <div class="ax-scroll"><table class="sg-table"></table></div>
+    <p class="ax-help sg-swap"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small sg-copy">Copy result</button><button type="button" class="btn secondary small sg-csv">Download the table (CSV)</button><select class="sg-fig" aria-label="Figure to save"><option value="1">Energy</option><option value="2">Binder ratio</option><option value="3">Susceptibility</option><option value="4">P(q)</option></select><button type="button" class="btn secondary small sg-png">PNG</button><button type="button" class="btn secondary small sg-svg">SVG</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>SK theory: replica symmetry and the de Almeida-Thouless line</h2>
+    <div class="ax-grid">
+      <label>Temperature T <input class="at-T" inputmode="decimal" value="0.5" /></label>
+      <label>Field h <input class="at-h" inputmode="decimal" value="0.3" /></label>
+    </div>
+    <p class="ax-big at-big"></p>
+    <p class="ax-help at-help"></p>
+    <canvas class="ax-fig at-fig"></canvas>
+    <p class="ax-help">Replica-symmetric theory of the SK model (couplings of variance J²/N, J = 1): q = ∫Dz tanh²(β(√q z + h)); the replica-symmetric solution is stable when λ = 1 − β² ∫Dz sech⁴(β(√q z + h)) &gt; 0. The line λ = 0 is the de Almeida-Thouless (AT) line; below it (small field, low T) the true state breaks replica symmetry.</p>
+    <p class="ax-err at-err" hidden></p>
+  </div>
+</div>
+
+<script>
+  import { KINDS, kindInfo, validate, geometricTemps, fitLine, rsQ, atLambda, atField, rsEnergy, E0_PARISI, E0_RS, type Kind, type Agg } from '../../lib/sci/spin-glass';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sgl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type SizeRes = { size: number; N: number; n: number; agg: Agg[]; emin: number; found: number; checked: number; swap: number[]; trips: number };
+  type Preset = { id: string; name: string; kind: Kind; sizes: string; h: number; T0: number; T1: number; nT: number; samples: number; eq: number; ms: number; note: string };
+  const PRESETS: Preset[] = [
+    { id: 'sk', name: 'SK model: transition at T = 1', kind: 'sk-gauss', sizes: '32, 64', h: 0, T0: 0.3, T1: 2, nT: 12, samples: 100, eq: 400, ms: 1000, note: 'Gaussian couplings of variance 1/N. The paramagnet has e = −1/(2T) exactly; the Binder curves cross near T = 1.' },
+    { id: 'sk-gs', name: 'SK ground state against N', kind: 'sk-gauss', sizes: '16, 24, 32, 48, 64', h: 0, T0: 0.12, T1: 1, nT: 10, samples: 60, eq: 400, ms: 600, note: 'The lowest energy found per spin approaches the Parisi value −0.7632 as N^(−2/3); the fit below extrapolates it.' },
+    { id: 'sk-small', name: 'SK with 12 spins (exact check)', kind: 'sk-gauss', sizes: '12', h: 0, T0: 0.2, T1: 2, nT: 10, samples: 40, eq: 300, ms: 1500, note: 'Small enough to find every ground state by enumeration: the report says how often parallel tempering found it.' },
+    { id: 'ea3', name: '3D Edwards-Anderson ±J', kind: 'ea3-pm', sizes: '4, 6', h: 0, T0: 0.7, T1: 2.2, nT: 14, samples: 60, eq: 800, ms: 1500, note: 'A real finite-temperature spin-glass transition in three dimensions; the Binder curves of L = 4 and 6 cross near it.' },
+    { id: 'ea2', name: '2D Edwards-Anderson ±J', kind: 'ea2-pm', sizes: '8, 12', h: 0, T0: 0.3, T1: 2, nT: 12, samples: 100, eq: 500, ms: 1000, note: 'No transition above T = 0 in two dimensions: the Binder curves do not cross.' },
+    { id: 'ea2g', name: '2D Edwards-Anderson Gaussian', kind: 'ea2-gauss', sizes: '8, 12', h: 0, T0: 0.2, T1: 2, nT: 12, samples: 100, eq: 500, ms: 1000, note: 'Gaussian bonds have a unique ground state; the equilibration check below is available.' },
+    { id: 'skh', name: 'SK in a magnetic field', kind: 'sk-gauss', sizes: '32, 64', h: 0.5, T0: 0.4, T1: 2, nT: 12, samples: 100, eq: 400, ms: 1000, note: 'At h = 0.5 the system is above the de Almeida-Thouless line down to low T: no spin-glass phase, the overlap peak moves off zero.' },
+  ];
+  KINDS.forEach((k) => { const o = document.createElement('option'); o.value = k.id; o.textContent = k.name; sel('.sg-model').append(o); });
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.sg-pre').append(o); });
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const sizeLab = () => { q('.sg-sizelab').textContent = kindInfo(sel('.sg-model').value as Kind).size + ' (comma list)'; };
+  function setPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!;
+    sel('.sg-model').value = p.kind; inp('.sg-sizes').value = p.sizes; inp('.sg-h').value = String(p.h); inp('.sg-T0').value = String(p.T0); inp('.sg-T1').value = String(p.T1); inp('.sg-nT').value = String(p.nT);
+    inp('.sg-ns').value = String(p.samples); inp('.sg-eq').value = String(p.eq); inp('.sg-ms').value = String(p.ms); q('.sg-note').textContent = p.note; sizeLab();
+  }
+  type Cfg = { kind: Kind; sizes: number[]; temps: number[]; h: number; samples: number; equil: number; meas: number; seed: number; exact: boolean };
+  function read(): Cfg | string {
+    const kind = sel('.sg-model').value as Kind;
+    const sz = inp('.sg-sizes').value.split(/[,;\s]+/).filter(Boolean).map(Number);
+    if (!sz.length || sz.some((x) => !Number.isFinite(x))) return 'Type the sizes as whole numbers separated by commas, for example 32, 64.';
+    if (sz.length > 6) return 'Up to 6 sizes, please.';
+    for (const s of sz) { const bad = validate(kind, s); if (bad) return bad; }
+    const h = num(inp('.sg-h').value), T0 = num(inp('.sg-T0').value), T1 = num(inp('.sg-T1').value), nT = Math.round(num(inp('.sg-nT').value));
+    const ns = Math.round(num(inp('.sg-ns').value)), eq = Math.round(num(inp('.sg-eq').value)), ms = Math.round(num(inp('.sg-ms').value)), seed = Math.round(num(inp('.sg-seed').value));
+    if (!Number.isFinite(h) || Math.abs(h) > 20) return 'The field must be a number between −20 and 20.';
+    if (!(T0 > 0) || !(T1 > 0) || T1 < T0) return 'Type the lowest and highest temperature as numbers above 0, lowest first.';
+    if (!Number.isFinite(nT) || nT < 2 || nT > 40) return 'Use 2 to 40 temperatures (parallel tempering needs a ladder of temperatures).';
+    if (!(ns >= 3) || ns > 5000) return 'Use 3 to 5000 disorder samples.';
+    if (!(eq >= 0) || !(ms >= 20) || eq + ms > 200000) return 'Warm-up must be 0 or more and measured sweeps at least 20 (at most 200,000 in all).';
+    if (!Number.isFinite(seed)) return 'The seed must be a whole number.';
+    return { kind, sizes: sz, temps: geometricTemps(T0, T1, nT), h, samples: ns, equil: eq, meas: ms, seed, exact: inp('.sg-exact').checked };
+  }
+  let worker: Worker | null = null, runId = 0, data = new Map<number, SizeRes>(), cfg: Cfg, figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '', pending = false;
+  const fail = (m: string) => { q('.sg-err').textContent = m; q('.sg-err').hidden = false; busy(false); q('.sg-status').textContent = ''; };
+  const busy = (on: boolean) => { q('.sg-run').hidden = on; q('.sg-stop').hidden = !on; q<HTMLProgressElement>('.sg-prog').hidden = !on; };
+  function start() {
+    worker?.terminate(); worker = null; runId++; const id = runId; q('.sg-err').hidden = true;
+    const r = read(); if (typeof r === 'string') return fail(r);
+    cfg = r; cfg.sizes = [...r.sizes].sort((a, b) => a - b); data = new Map();
+    const t0 = performance.now(); busy(true); q('.sg-status').textContent = 'Starting…';
+    worker = new Worker(new URL('../../lib/sci/spin-glass.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m = e.data;
+      if (m.type === 'progress') { const si = cfg.sizes.indexOf(m.size); q<HTMLProgressElement>('.sg-prog').value = (100 * (si * cfg.samples + m.k)) / (cfg.sizes.length * cfg.samples); q('.sg-status').textContent = `size ${m.size}: sample ${m.k} of ${m.samples}`; }
+      else if (m.type === 'size') { data.set(m.size, m as SizeRes); if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (id === runId) show(); }); } }
+      else if (m.type === 'done') { worker?.terminate(); worker = null; busy(false); q('.sg-status').textContent = `${m.stopped ? 'Stopped' : 'Done'} in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; show(); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; fail(m.message); }
+    };
+    worker.onerror = () => { worker = null; fail('The simulation could not start in this browser.'); };
+    worker.postMessage({ type: 'run', kind: r.kind, sizes: cfg.sizes, temps: r.temps, h: r.h, samples: r.samples, equil: r.equil, meas: r.meas, seed: r.seed, exact: r.exact });
+  }
+
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  const gsFit = () => {
+    const Ls = cfg.sizes.filter((s) => data.has(s)); if (Ls.length < 3 || cfg.h !== 0) return null;
+    const f = fitLine(Ls.map((s) => data.get(s)!.N ** (-2 / 3)), Ls.map((s) => data.get(s)!.emin)); return f;
+  };
+  function show() {
+    const Ls = cfg.sizes.filter((s) => data.has(s)); if (!Ls.length) return;
+    q('.sg-out').hidden = false;
+    const info = kindInfo(cfg.kind), sk = info.dim === 0, T = cfg.temps, showTh = inp('.sg-theory').checked && sk;
+    const ground = Ls.map((s) => `${data.get(s)!.N} spins: ${fmt(data.get(s)!.emin, 4)}`).join('; ');
+    q('.sg-big').textContent = `${info.name}: ${Ls.map((s) => `${data.get(s)!.N} spins (${data.get(s)!.n} samples)`).join(', ')}.`;
+    const fit = gsFit(), ex = Ls.map((s) => data.get(s)!).filter((r) => r.checked > 0).map((r) => `${r.found} of ${r.checked} ground states found exactly at ${r.N} spins`).join('; ');
+    q('.sg-gs').textContent = `Lowest energy found per spin, averaged over samples: ${ground}.` + (fit ? ` Fit e(N) = e∞ + a N^(−2/3): e∞ = ${fmt(fit.a, 4)} ± ${fmt(fit.ea, 2)}${sk && cfg.kind === 'sk-gauss' ? `, to compare with the Parisi value ${E0_PARISI} (the replica-symmetric value is ${fmt(E0_RS, 4)})` : ''}.` : '') + (ex ? ` ${ex}.` : '');
+    const curve = (f: (T: number) => number, name: string, lo: number, hi: number, dash = [5, 4]): Series => { const n = 100, x = Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1)); return { name, x, y: x.map(f), mode: 'line', dash, color: '#777777', width: 1.5 }; };
+    const ser = (key: 'e' | 'g' | 'chi' | 'q2', extra: Series[] = []): Series[] => [...Ls.map((s) => { const a = data.get(s)!.agg; return { name: `N = ${data.get(s)!.N}`, x: a.map((p) => p.T), y: a.map((p) => p[key].v), yErr: a.map((p) => p[key].err), mode: 'both' as const, size: 3 }; }), ...extra];
+    const marks = showTh ? [{ kind: 'vline' as const, at: 1, color: '#777777', dash: [2, 3], label: 'T_c = 1' }] : [];
+    const base = (series: Series[], y: string) => () => ({ xLabel: 'temperature T (J / kB)', yLabel: y, legend: 'below' as const, series, marks });
+    const para = showTh && cfg.h === 0 ? [curve((t) => -1 / (2 * t), 'paramagnet −1/(2T)', Math.max(T[0], 1), T[T.length - 1])] : [];
+    const rs = showTh && cfg.h === 0 && T[0] < 1 ? [curve(rsEnergy, 'replica symmetric', T[0], Math.min(1, T[T.length - 1]), [2, 3])] : [];
+    const f1 = mkFig(base(ser('e', [...para, ...rs]), 'energy per spin e'), 720, 300, 'Energy per spin against temperature');
+    const f2 = mkFig(base(ser('g'), 'Binder ratio g'), 720, 300, 'Binder ratio of the overlap against temperature');
+    const f3 = mkFig(base(ser('chi'), 'χ_SG = N [⟨q²⟩]'), 720, 300, 'Spin-glass susceptibility against temperature');
+    // P(q)
+    const ps = sel('.sg-psize'), pt = sel('.sg-pT'), cs = ps.value, ct = pt.value;
+    ps.replaceChildren(...Ls.map((s) => { const o = document.createElement('option'); o.value = String(s); o.textContent = `N = ${data.get(s)!.N}`; return o; })); ps.value = cs && Ls.includes(Number(cs)) ? cs : String(Ls[Ls.length - 1]);
+    if (pt.options.length !== T.length) { pt.replaceChildren(...T.map((t, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = `T = ${sig(t, 3)}`; return o; })); pt.value = String(Math.min(1, T.length - 1)); } else pt.value = ct;
+    const f4 = mkFig(() => {
+      const r = data.get(Number(ps.value)) ?? data.get(Ls[0])!, a = r.agg[Number(pt.value)] ?? r.agg[0], nb = a.P.length, x = Array.from({ length: nb }, (_, i) => -1 + (2 * (i + 0.5)) / nb);
+      return { xLabel: 'overlap q', yLabel: 'P(q)', legend: 'below' as const, series: [{ name: `N = ${r.N}, T = ${sig(a.T, 3)}`, x, y: Array.from(a.P), mode: 'line' as const }], marks: [] };
+    }, 720, 300, 'Overlap distribution P(q)');
+    figs = [f1, f2, f3, f4];
+    (['.sg-f1', '.sg-f2', '.sg-f3', '.sg-f4'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i]));
+    // equilibration
+    q('.sg-eqbox').hidden = !info.gauss; let f5: (Figure & { svg: () => string }) | null = null;
+    if (info.gauss) { f5 = mkFig(base([...Ls.map((s) => { const a = data.get(s)!.agg; return { name: `from energy, N = ${data.get(s)!.N}`, x: a.map((p) => p.T), y: a.map((p) => p.e.v), mode: 'both' as const, size: 3 }; }), ...Ls.map((s) => { const a = data.get(s)!.agg; return { name: `from link overlap, N = ${data.get(s)!.N}`, x: a.map((p) => p.T), y: a.map((p) => p.eLink), mode: 'line' as const, dash: [3, 3] }; })], 'energy per spin e'), 720, 300, 'Energy and its link-overlap value'); paint(q<HTMLCanvasElement>('.sg-f5'), f5); }
+    const ts = sel('.sg-tsize'), cur = ts.value; ts.replaceChildren(...Ls.map((s) => { const o = document.createElement('option'); o.value = String(s); o.textContent = `N = ${data.get(s)!.N}`; return o; })); ts.value = cur && Ls.includes(Number(cur)) ? cur : String(Ls[Ls.length - 1]);
+    drawTable();
+    const rows: (string | number)[][] = [['N', 'T', 'e', 'e_err', 'abs_q', 'abs_q_err', 'q2', 'q2_err', 'q4', 'binder_g', 'g_err', 'chi_SG', 'chi_err', 'e_from_link_overlap']];
+    for (const s of Ls) for (const p of data.get(s)!.agg) rows.push([data.get(s)!.N, p.T, p.e.v, p.e.err, p.aq.v, p.aq.err, p.q2.v, p.q2.err, p.q4.v, p.g.v, p.g.err, p.chi.v, p.chi.err, Number.isFinite(p.eLink) ? p.eLink : '']);
+    csvText = csv(rows);
+    copyText = `${q('.sg-big').textContent}\nh = ${cfg.h}, T from ${sig(T[0], 3)} to ${sig(T[T.length - 1], 3)} in ${T.length} steps, ${cfg.equil} warm-up and ${cfg.meas} measured sweeps.\n${q('.sg-gs').textContent}`;
+    report = [{ title: 'Result', text: [q('.sg-big').textContent!, q('.sg-gs').textContent!] }, { title: 'Energy', figure: f1 }, { title: 'Binder ratio', figure: f2 }, { title: 'Spin-glass susceptibility', figure: f3 }, { title: 'Overlap distribution', figure: f4 }, ...(f5 ? [{ title: 'Equilibration check', figure: f5 }] : [])];
+  }
+  function drawTable() {
+    const r = data.get(Number(sel('.sg-tsize').value)); if (!r) return; const tab = q<HTMLTableElement>('.sg-table');
+    tab.innerHTML = '<thead><tr><th>T</th><th class="r">e</th><th class="r">[|q|]</th><th class="r">[⟨q²⟩]</th><th class="r">g</th><th class="r">χ<sub>SG</sub></th></tr></thead><tbody></tbody>';
+    const pe = (e: { v: number; err: number }, n = 4) => `${fmt(e.v, n)} ± ${fmt(e.err, 2)}`;
+    for (const p of r.agg) { const tr = tab.tBodies[0].insertRow(); [fmt(p.T, 3), pe(p.e), pe(p.aq), pe(p.q2), pe(p.g, 3), pe(p.chi, 3)].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; td.style.whiteSpace = 'nowrap'; if (j) td.className = 'r'; }); }
+    q('.sg-swap').textContent = `Parallel tempering: swap acceptance between neighbouring temperatures ${fmt(Math.min(...r.swap), 2)} to ${fmt(Math.max(...r.swap), 2)} (aim for 0.2 or more everywhere), about ${fmt(r.trips, 3)} round trips from the lowest to the highest temperature per sample.`;
+  }
+
+  // ------------- theory card
+  let atFig: (Figure & { svg: () => string }) | null = null;
+  function atShow() {
+    const T = num(inp('.at-T').value), h = Math.abs(num(inp('.at-h').value)); const err = q('.at-err'); err.hidden = true;
+    if (!(T >= 0.05) || T > 5 || !Number.isFinite(h) || h > 5) { err.textContent = 'Use a temperature from 0.05 to 5 and a field from 0 to 5.'; err.hidden = false; return; }
+    const qq = rsQ(T, h), lam = atLambda(T, h), hat = atField(T);
+    q('.at-big').textContent = lam > 0 ? `Replica symmetric: stable (λ = ${sig(lam, 3)}), q = ${sig(qq, 4)}` : `Replica symmetry is unstable (λ = ${sig(lam, 3)}): spin-glass phase`;
+    q('.at-help').textContent = `At T = ${sig(T, 3)} the AT line is at h = ${Number.isFinite(hat) ? sig(hat, 4) : '–'}${T >= 1 ? ' (no spin-glass phase at or above T = 1 for any field in the SK model)' : ''}. ` + (h === 0 && T >= 1 ? 'Above T = 1 and with no field, q = 0: the paramagnet.' : `The replica-symmetric overlap is q = ${sig(qq, 4)}.`);
+    const Ts = Array.from({ length: 60 }, (_, i) => 0.05 + (0.95 * i) / 59);
+    atFig = mkFig(() => ({ xLabel: 'temperature T (J / kB)', yLabel: 'field h', legend: 'below' as const, series: [{ name: 'AT line', x: [...Ts, 1], y: [...Ts.map(atField), 0], mode: 'line' as const }, { name: 'your point', x: [Math.min(T, 1.5)], y: [h], mode: 'points' as const, size: 6 }], marks: [] }), 720, 280, 'de Almeida-Thouless line');
+    paint(q<HTMLCanvasElement>('.at-fig'), atFig);
+  }
+  inp('.at-T').addEventListener('input', atShow); inp('.at-h').addEventListener('input', atShow);
+
+  sel('.sg-pre').addEventListener('change', () => { setPreset(sel('.sg-pre').value); start(); });
+  sel('.sg-model').addEventListener('change', sizeLab);
+  sel('.sg-tsize').addEventListener('change', drawTable);
+  for (const c of ['.sg-psize', '.sg-pT']) sel(c).addEventListener('change', () => { if (figs[3]) paint(q<HTMLCanvasElement>('.sg-f4'), figs[3]); });
+  inp('.sg-theory').addEventListener('change', () => { if (data.size) show(); });
+  q('.sg-run').addEventListener('click', start);
+  q('.sg-stop').addEventListener('click', () => { worker?.postMessage({ type: 'stop' }); q('.sg-status').textContent = 'Stopping after this sample…'; });
+  q('.sg-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'spin-glass.csv', 'text/csv'));
+  q('.sg-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.sg-copy').textContent = 'Copied'; } catch { q('.sg-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.sg-copy').textContent = 'Copy result'; }, 1500); });
+  q('.sg-svg').addEventListener('click', () => { const f = figs[Number(sel('.sg-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'spin-glass-figure.svg', 'image/svg+xml'); });
+  q('.sg-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.sg-f1', '.sg-f2', '.sg-f3', '.sg-f4'][Number(sel('.sg-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'spin-glass-figure.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.sg-out').hidden) { (['.sg-f1', '.sg-f2', '.sg-f3', '.sg-f4'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i])); } if (atFig) paint(q<HTMLCanvasElement>('.at-fig'), atFig); });
+  setPreset('sk'); atShow(); start();
+  wireDownloads(q('.dl'), () => ({ title: 'Spin glass', subtitle: q('.sg-big').textContent ?? '', file: 'spin-glass', sections: report }));
+</script>
+
+<style is:inline>
+  .sgl h3 { margin: 18px 0 8px; font-size: 15px; }
+  .sgl .sg-big, .sgl .at-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .sgl .sg-prog { width: 120px; accent-color: var(--accent); }
+  .sgl .sg-fig { width: auto; padding: 6px 8px; }
+  .sgl .sg-table td, .sgl .sg-table th { white-space: nowrap; }
+  .sgl .ax-card + .ax-card { margin-top: 14px; }
+  .sgl [hidden] { display: none !important; }
+</style>

@@ -12,7 +12,7 @@ order: 3333
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [ising-model, random-walk-diffusion, kinetic-theory, real-gas-calculator, partition-function, quantum-statistics, hartree-fock, classical-dft]
+related: [ising-model, random-walk-diffusion, kinetic-theory, real-gas-calculator, partition-function, quantum-statistics, hartree-fock, classical-dft, rarefied-gas]
 sources:
   - "Verlet, L. (1967), Computer experiments on classical fluids I, Phys. Rev. 159, 98."
   - "Allen, M. P. and Tildesley, D. J., Computer Simulation of Liquids (2nd ed., Oxford University Press, 2017)."
