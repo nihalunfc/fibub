@@ -5,6 +5,10 @@ import { toolUrl, type Tool } from '../lib/tools';
 interface Props { changes: Change[]; tools: Tool[]; showTools?: boolean }
 const { changes, tools, showTools = true } = Astro.props;
 const byId = new Map(tools.map((t) => [t.id, t]));
+// A big batch can touch dozens of tools: show the first 12 as links and count the rest, so the
+// change log page stays under 120 KB of HTML.
+const MAX = 12;
+const live = (ids: string[]) => ids.map((id) => byId.get(id)).filter((t): t is Tool => !!t && t.data.status === 'live');
 ---
 <ol class="cl">
   {changes.map((c) => (
@@ -13,7 +17,8 @@ const byId = new Map(tools.map((t) => [t.id, t]));
       <span class="cl-t">{c.title}</span>
       {showTools && (c.tools.length > 0 || c.site) && (
         <span class="cl-tags">
-          {c.tools.map((id) => byId.get(id)).filter((t) => t && t.data.status === 'live').map((t) => <a href={toolUrl(t!)}>#{t!.data.code} {t!.data.name}</a>)}
+          {live(c.tools).slice(0, MAX).map((t) => <a href={toolUrl(t)}>#{t.data.code} {t.data.name}</a>)}
+          {live(c.tools).length > MAX && <span>+{live(c.tools).length - MAX} more</span>}
           {c.site && <span>Whole site</span>}
         </span>
       )}
@@ -21,7 +26,7 @@ const byId = new Map(tools.map((t) => [t.id, t]));
     </li>
   ))}
 </ol>
-<style>
+<style is:inline>
   .cl { list-style: none; margin: 0; padding: 0; max-width: 760px; }
   .cl li { display: grid; gap: 3px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .cl time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
