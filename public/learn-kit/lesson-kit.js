@@ -23,9 +23,20 @@ const onView = (el, fn, margin = '200px') => {
 };
 
 const mods = new Map();
+// On the live site, figures are packed a few dozen to a file (scripts/kit-bundles.mjs, to keep the deploy under
+// Cloudflare's file limit) and each folder's _bundles.js says which file holds which figure. With no _bundles.js
+// (the dev server), every figure is its own file.
+const maps = new Map();
+const bundlesIn = (dir) => {
+  if (!maps.has(dir)) maps.set(dir, import(`${dir}_bundles.js${ver}`).then((m) => m.default, () => null));
+  return maps.get(dir);
+};
 const load = (name) => {
-  const url = name.startsWith('@') ? new URL(`viz/${name.slice(1)}.js${ver}`, import.meta.url).href : `${base}figs/${name}.js${ver}`;
-  if (!mods.has(name)) mods.set(name, import(url));
+  const dir = name.startsWith('@') ? new URL('viz/', import.meta.url).href : `${base}figs/`;
+  const fig = name.replace(/^@/, '');
+  if (!mods.has(name)) mods.set(name, bundlesIn(dir).then((map) => map?.[fig]
+    ? import(dir + map[fig]).then((m) => m.figs[fig])
+    : import(`${dir}${fig}.js${ver}`)));
   return mods.get(name);
 };
 
