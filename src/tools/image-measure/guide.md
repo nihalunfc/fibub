@@ -12,7 +12,7 @@ order: 3312
 icon: pointer
 works: offline
 updated: 2026-12-06
-related: [add-scale-bar, fluorescence-image-analyser, particle-size-image, leaf-area-analyser]
+related: [add-scale-bar, fluorescence-image-analyser, particle-size-image, leaf-area-analyser, colocalisation, kymograph-maker, scratch-assay]
 sources:
   - "Length = pixel distance / pixels per unit; the angle of a line is counted counter-clockwise from the right, as in ImageJ (Schneider CA, Rasband WS, Eliceiri KW. Nature Methods 2012;9:671-675). ROI statistics use the pixels whose centres fall inside the shape. Ellipse perimeter: Ramanujan second approximation."
   - "Luminance = 0.299 R + 0.587 G + 0.114 B (ITU-R BT.601). Integrated density (IntDen) = area x mean grey and RawIntDen = sum of grey values, as in ImageJ."

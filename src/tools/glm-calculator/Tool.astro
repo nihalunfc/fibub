@@ -1,0 +1,282 @@
+---
+// #T1344 GLM calculator: Poisson, negative binomial, gamma and binomial regression with offsets and categorical predictors.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { GLM_EXAMPLES } from '../../lib/sci/glm-calculator';
+---
+<div class="ax gc">
+  <div class="ax-card">
+    <h2>1. Data</h2>
+    <label>Example <select class="gc-ex">
+      {GLM_EXAMPLES.map((e, i) => <option value={e.id} selected={i === 0}>{e.name}</option>)}
+      <option value="">My own data</option>
+    </select></label>
+    <label style="margin-top:10px">Table with a header row (paste from a spreadsheet, or CSV)
+      <textarea class="gc-data" rows="8" spellcheck="false" wrap="off"></textarea>
+    </label>
+    <DataFile target=".gc-data" maxMB={5} maxCols={30} maxRows={20000} />
+    <p class="ax-help">One row per observation. A column with text (such as site or treatment) becomes groups, each compared with a reference group you pick. Rows with an empty cell or NA in a column the model uses are left out. The examples are made up. Nothing leaves your device.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <div class="ax-grid">
+      <label>Response (y) <select class="gc-y"></select></label>
+      <label>Family <select class="gc-fam">
+        <option value="poisson">Poisson (counts)</option>
+        <option value="negbin">Negative binomial (counts, extra spread)</option>
+        <option value="gamma">Gamma (positive, skewed values)</option>
+        <option value="binomial">Binomial (yes/no)</option>
+      </select></label>
+      <label>Link <select class="gc-link"></select></label>
+      <label class="gc-off-l">Exposure (offset) <select class="gc-off"></select></label>
+      <label class="gc-ev-l">Counts as “yes” <select class="gc-ev"></select></label>
+      <label>Confidence <select class="gc-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+    </div>
+    <p class="ax-help gc-help"></p>
+    <fieldset>
+      <legend>Predictors (x)</legend>
+      <div class="gc-cols"></div>
+    </fieldset>
+    <label class="ax-check gc-quasi-l" style="margin-top:10px"><input type="checkbox" class="gc-quasi" /> Estimate the dispersion from the data (quasi model: wider, safer standard errors when counts vary more than expected)</label>
+    <p class="ax-err gc-err" hidden></p>
+  </div>
+
+  <div class="ax-card gc-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big gc-big" aria-live="polite"></p>
+    <p class="ax-help gc-notes"></p>
+    <p class="gc-od"></p>
+    <h3>Coefficients</h3>
+    <div class="ax-scroll"><table class="gc-coef"></table></div>
+    <p class="ax-help gc-coefhelp"></p>
+    <h3>Fit</h3>
+    <dl class="ax-facts gc-facts"></dl>
+    <p class="ax-help gc-facthelp"></p>
+    <h3>Plots</h3>
+    <canvas class="ax-fig gc-fig1"></canvas>
+    <canvas class="ax-fig gc-fig2" style="margin-top:10px"></canvas>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small gc-copy">Copy result</button>
+      <button type="button" class="btn secondary small gc-csv">Coefficients CSV</button>
+      <button type="button" class="btn secondary small gc-fitcsv">Fitted values CSV</button>
+    </div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card gc-pred-card" hidden>
+    <h2>4. Predict</h2>
+    <p class="ax-help">Pick values for the predictors to see what the model expects, with a confidence interval for the average.</p>
+    <div class="ax-grid gc-pred-in"></div>
+    <p class="ax-big gc-pred-out" style="margin-top:10px"></p>
+    <p class="ax-help gc-pred-help"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .gc h3 { margin: 16px 0 6px; font-size: 15px; }
+  .gc fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 10px; min-width: 0; }
+  .gc legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .gc .gc-col { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .gc .gc-col:last-child { border-bottom: 0; }
+  .gc .gc-col label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+  .gc .gc-col .gc-name { min-width: 110px; font-weight: 600; }
+  .gc .gc-col select { max-width: 100%; }
+  .gc td, .gc th { white-space: nowrap; }
+  .gc td.gc-sig { font-weight: 700; }
+  .gc .gc-od { margin: 8px 0 0; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import { readTable, isMissing, type Table } from '../../lib/sci/regression';
+  import * as G from '../../lib/sci/glm-calculator';
+  import { g, fp, fillTable, setFacts, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.gc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.gc-data');
+  type Cfg = { inc: boolean; groups: boolean; ref: string };
+  let table: Table | null = null, cfg = new Map<string, Cfg>();
+  let run: ReturnType<typeof G.runGlm> | null = null, spec: G.GlmSpec | null = null;
+  let figs: Figure[] = [], report: Section[] = [], coefCsv: (string | number)[][] = [], fitCsv: (string | number)[][] = [], copyText = '';
+
+  const levelsOf = (col: string) => { const i = table!.headers.indexOf(col); const v = [...new Set(table!.rows.map((r) => r[i]).filter((c) => !isMissing(c)))]; return table!.numeric[i] ? v.sort((a, b) => Number(a) - Number(b)) : v.sort((a, b) => a.localeCompare(b)); };
+  const isNum = (col: string) => table!.numeric[table!.headers.indexOf(col)];
+
+  function loadExample() {
+    const e = G.GLM_EXAMPLES.find((x) => x.id === sel('.gc-ex').value);
+    if (!e) return;
+    box.value = e.text; sel('.gc-fam').value = e.family; fillLinks(e.link);
+    cfg = new Map(); readData(e);
+  }
+  function fillLinks(want?: string) {
+    const f = sel('.gc-fam').value as G.Family, l = sel('.gc-link');
+    l.replaceChildren(...G.LINKS[f].map((k) => new Option(G.LINK_NAME[k] + (k === G.LINKS[f][0] ? ' (usual)' : ''), k, false, k === (want ?? G.LINKS[f][0]))));
+  }
+  function readData(pre?: (typeof G.GLM_EXAMPLES)[number]) {
+    try { table = readTable(box.value); } catch (e) { table = null; showError((e as Error).message); return; }
+    const h = table.headers, oldY = sel('.gc-y').value;
+    const y = pre?.y ?? (h.includes(oldY) ? oldY : h[h.length - 1]);
+    sel('.gc-y').replaceChildren(...h.map((c) => new Option(c, c, false, c === y)));
+    if (pre) h.forEach((c) => cfg.set(c, { inc: pre.xs.includes(c), groups: pre.categorical.includes(c), ref: '' }));
+    else h.forEach((c) => { if (!cfg.has(c)) cfg.set(c, { inc: c !== y, groups: false, ref: '' }); });
+    sel('.gc-off').replaceChildren(new Option('None', ''), ...h.filter((c, i) => table!.numeric[i] && c !== y).map((c) => new Option(`log(${c})`, c, false, pre?.offset === c)));
+    buildCols(); calc();
+  }
+  function buildCols() {
+    const y = sel('.gc-y').value, el = q('.gc-cols'); el.replaceChildren();
+    for (const c of table!.headers) {
+      if (c === y) continue;
+      const k = cfg.get(c) ?? { inc: true, groups: false, ref: '' }; cfg.set(c, k);
+      const row = document.createElement('div'); row.className = 'gc-col'; row.dataset.col = c;
+      const l1 = document.createElement('label'), i1 = document.createElement('input'); i1.type = 'checkbox'; i1.checked = k.inc; i1.className = 'gc-inc';
+      const nm = document.createElement('span'); nm.className = 'gc-name'; nm.textContent = c; l1.append(i1, nm); row.append(l1);
+      const num = isNum(c);
+      if (num) { const l2 = document.createElement('label'), i2 = document.createElement('input'); i2.type = 'checkbox'; i2.checked = k.groups; i2.className = 'gc-grp'; l2.append(i2, ' treat as groups'); row.append(l2); }
+      if (!num || k.groups) {
+        const l3 = document.createElement('label'), s = document.createElement('select'); s.className = 'gc-ref'; const lv = levelsOf(c);
+        s.replaceChildren(...lv.map((v) => new Option(v, v, false, v === (k.ref || lv[0]))));
+        l3.append('compare with ', s); row.append(l3);
+      }
+      el.append(row);
+    }
+  }
+  function readCfg() {
+    root.querySelectorAll<HTMLElement>('.gc-col').forEach((row) => {
+      const c = row.dataset.col!, k = cfg.get(c)!;
+      k.inc = row.querySelector<HTMLInputElement>('.gc-inc')!.checked;
+      const gp = row.querySelector<HTMLInputElement>('.gc-grp'); if (gp) k.groups = gp.checked;
+      const rf = row.querySelector<HTMLSelectElement>('.gc-ref'); if (rf) k.ref = rf.value;
+    });
+  }
+  function showError(m: string) { const e = q('.gc-err'); e.textContent = m; e.hidden = false; q('.gc-out').hidden = true; q('.gc-pred-card').hidden = true; run = null; report = []; }
+
+  const HELP: Record<G.Family, string> = {
+    poisson: 'Counts of events (visits, cases, defects). Models the log of the average count; exp(coefficient) is a rate ratio. Add an exposure (hours, person-years) so the counts become rates.',
+    negbin: 'Counts that vary more than Poisson allows. Adds a spread parameter alpha (found by maximum likelihood): variance = mean + alpha × mean². exp(coefficient) is a rate ratio.',
+    gamma: 'Positive, right-skewed values (costs, times, concentrations). The spread grows with the mean. With the log link, exp(coefficient) multiplies the average.',
+    binomial: 'A yes/no response. With the logit link exp(coefficient) is an odds ratio; probit and complementary log-log are alternatives with the same idea.',
+  };
+
+  function calc() {
+    if (!table) return;
+    const fam = sel('.gc-fam').value as G.Family;
+    if (!G.LINKS[fam].includes(sel('.gc-link').value as G.Link)) fillLinks();
+    const link = sel('.gc-link').value as G.Link, y = sel('.gc-y').value;
+    q('.gc-help').textContent = HELP[fam];
+    q('.gc-off-l').hidden = !(fam === 'poisson' || fam === 'negbin');
+    q('.gc-ev-l').hidden = fam !== 'binomial';
+    q('.gc-quasi-l').hidden = !(fam === 'poisson' || fam === 'binomial');
+    if (fam === 'binomial') {
+      const cur = sel('.gc-ev').value, lv = levelsOf(y);
+      if ([...sel('.gc-ev').options].map((o) => o.value).join('|') !== lv.join('|')) sel('.gc-ev').replaceChildren(...lv.map((v, i) => new Option(v, v, false, lv.includes(cur) ? v === cur : i === lv.length - 1)));
+    }
+    readCfg();
+    const xs = table.headers.filter((c) => c !== y && cfg.get(c)?.inc);
+    try {
+      if (!xs.length) throw new Error('Tick at least one predictor (x) below.');
+      const off = (fam === 'poisson' || fam === 'negbin') && sel('.gc-off').value ? sel('.gc-off').value : undefined;
+      if (off && xs.includes(off)) throw new Error(`${off} is the exposure, so leave it out of the predictors.`);
+      const categorical = xs.filter((c) => cfg.get(c)!.groups || !isNum(c)), reference: Record<string, string> = {};
+      categorical.forEach((c) => { reference[c] = cfg.get(c)!.ref || levelsOf(c)[0]; });
+      spec = { y, xs, categorical, reference, offset: off, family: fam, link, estimateDispersion: q<HTMLInputElement>('.gc-quasi').checked && !q('.gc-quasi-l').hidden, conf: Number(sel('.gc-conf').value), event: fam === 'binomial' ? sel('.gc-ev').value : undefined };
+      run = G.runGlm(table, spec);
+      q('.gc-err').hidden = true; q('.gc-out').hidden = false; q('.gc-pred-card').hidden = false;
+      render(); buildPredict();
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  function render() {
+    const { fit: f, design: D } = run!, pct = `${Math.round(spec!.conf! * 100)} %`;
+    const sig = f.coefs.filter((c) => c.name !== 'Intercept' && c.p < 0.05).map((c) => c.name);
+    q('.gc-big').textContent = `${G.FAMILY_NAME[f.family].split(' (')[0]} regression, ${G.LINK_NAME[f.link]} link: ${f.n} rows, deviance ${g(f.deviance, 5)} on ${f.dfResid} df` + (f.lr.p === f.lr.p ? `; whole model p ${fp(f.lr.p)}` : '');
+    const notes = [...D.notes];
+    if (D.yLabels) notes.push(`${spec!.y}: “${D.yLabels[1]}” counts as yes (1), “${D.yLabels[0]}” as no (0).`);
+    notes.push(...f.notes);
+    q('.gc-notes').textContent = notes.join(' ');
+    const od = q('.gc-od'); od.textContent = f.overdispersion.text; od.style.color = f.overdispersion.flag ? 'var(--warn)' : '';
+    const rn = f.ratioName;
+    const head = ['Term', 'Estimate', 'Std. error', f.useT ? 't' : 'z', 'p', `${pct} CI low`, `${pct} CI high`, ...(rn ? [rn, 'low', 'high'] : [])];
+    const rows = f.coefs.map((c) => [c.name, g(c.est), g(c.se), g(c.stat, 4), fp(c.p), g(c.lo), g(c.hi), ...(rn ? (c.ratio !== undefined ? [g(c.ratio), g(c.rlo!), g(c.rhi!)] : ['', '', '']) : [])]);
+    fillTable(q('.gc-coef'), head, rows, f.coefs.map((c) => c.p < 0.05 && c.name !== 'Intercept'));
+    q('.gc-coefhelp').textContent = `Estimates are on the ${G.LINK_NAME[f.link]} scale. ${rn === 'Ratio' ? `The “Ratio” columns are exp(estimate): the factor by which the average ${f.family === 'gamma' ? 'value' : 'count (or rate)'} is multiplied for one unit more of x, or for the group against its reference.` : rn ? `The “${rn}” columns are exp(estimate) with the same confidence limits.` : 'For the inverse link, a positive coefficient lowers the average.'} Tests are Wald ${f.useT ? `t tests with ${f.dfResid} df (dispersion estimated)` : 'z tests (dispersion fixed at 1)'}.${sig.length ? ' Bold: p < 0.05.' : ''}`;
+    const lrTxt = Number.isFinite(f.lr.stat) ? `${f.lr.kind === 'F' ? 'F' : 'χ²'} = ${g(f.lr.stat, 4)} on ${f.lr.df}${f.lr.kind === 'F' ? `, ${f.dfResid}` : ''} df, p ${fp(f.lr.p)}` : '–';
+    const facts: [string, string][] = [
+      ['Rows used', String(f.n)], ['Residual df', String(f.dfResid)], ['Deviance', g(f.deviance, 5)], ['Null deviance', g(f.nullDeviance, 5)], ['Pearson χ²', g(f.pearson, 5)],
+      ['Dispersion', f.estimatedDispersion ? g(f.dispersion, 4) + ' (estimated)' : '1 (fixed)'], ...(f.alpha !== undefined ? [['Alpha (NB2)', g(f.alpha, 4)] as [string, string]] : []),
+      ['Log-likelihood', g(f.logLik, 6)], ['AIC', g(f.aic, 6)], ['BIC', g(f.bic, 6)], ['Model vs intercept only', lrTxt], ['Fitting steps', String(f.iterations)],
+    ];
+    setFacts(q('.gc-facts'), facts);
+    q('.gc-facthelp').textContent = 'Deviance is twice the log-likelihood gap to a perfect fit; smaller is better. AIC and BIC let you compare models fitted to the same rows (lower is better; BIC punishes extra terms more).' + (f.family === 'gamma' ? ' Gamma log-likelihood and AIC use dispersion = deviance / n, as R does.' : '');
+    // Plots
+    const mu = f.mu, ok = f.devResid.every(Number.isFinite);
+    const lo = Math.min(...mu), hi = Math.max(...mu), yr = [Math.min(...f.y), Math.max(...f.y)];
+    figs = [
+      chartFigure({ xLabel: 'Fitted mean', yLabel: 'Deviance residual', h: 320, legend: 'none', series: [{ name: 'Rows', x: mu, y: ok ? f.devResid : mu.map(() => 0), mode: 'points', marker: 'circle', size: 4 }], marks: [{ kind: 'hline', at: 0, dash: [4, 4] }] }, 'Deviance residuals against fitted means'),
+      chartFigure({ xLabel: 'Fitted mean', yLabel: `Observed ${spec!.y}`, h: 320, legend: 'none', series: [{ name: 'Rows', x: mu, y: f.y, mode: 'points', marker: 'circle', size: 4 }, { name: 'Perfect fit', x: [Math.min(lo, yr[0]), Math.max(hi, yr[1])], y: [Math.min(lo, yr[0]), Math.max(hi, yr[1])], mode: 'line', marker: 'none', dash: [5, 4], color: '#888888' }] }, 'Observed values against fitted means with the line of equality'),
+    ];
+    figs.forEach((fg, i) => paint(q<HTMLCanvasElement>(`.gc-fig${i + 1}`), fg));
+    coefCsv = [head, ...rows];
+    fitCsv = [['Row', 'Observed', 'Fitted mean', 'Linear predictor', 'Pearson residual', 'Deviance residual'], ...f.y.map((v, i) => [D.used[i] + 1, v, f.mu[i], f.eta[i], f.pearsonResid[i], f.devResid[i]])];
+    copyText = [q('.gc-big').textContent, '', head.join('\t'), ...rows.map((r) => r.join('\t')), '', ...facts.map(([k, v]) => `${k}: ${v}`)].join('\n');
+    report = [
+      { title: 'Model', text: [q('.gc-big').textContent!, G.FAMILY_NAME[f.family] + ', ' + G.LINK_NAME[f.link] + ' link.', ...notes, f.overdispersion.text] },
+      { title: 'Coefficients', table: { head, rows }, note: q('.gc-coefhelp').textContent! },
+      { title: 'Fit', facts },
+      { title: 'Residual plot', figure: figs[0] }, { title: 'Observed against fitted', figure: figs[1] },
+    ];
+  }
+
+  // ---- prediction ----
+  function buildPredict() {
+    const { design: D } = run!, el = q('.gc-pred-in'), old = new Map<string, string>([...el.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-src]')].map((i) => [i.dataset.src!, i.value]));
+    el.replaceChildren();
+    const make = (label: string, node: HTMLElement) => { const l = document.createElement('label'); l.append(label + ' ', node); el.append(l); };
+    for (const c of spec!.xs) {
+      if (D.levels[c]) { const s = document.createElement('select'); s.dataset.src = c; const ref = spec!.reference[c]; s.replaceChildren(...D.levels[c].map((v) => new Option(v === ref ? `${v} (reference)` : v, v, false, v === (old.get(c) ?? ref)))); make(c, s); }
+      else { const i = document.createElement('input'); i.type = 'number'; i.step = 'any'; i.dataset.src = c; const col = table!.headers.indexOf(c), vals = D.used.map((r) => Number(table!.rows[r][col])); i.value = old.get(c) ?? String(+(vals.reduce((s, v) => s + v, 0) / vals.length).toPrecision(4)); make(c, i); }
+    }
+    if (spec!.offset) { const i = document.createElement('input'); i.type = 'number'; i.step = 'any'; i.min = '0'; i.dataset.src = '__exposure'; i.value = old.get('__exposure') ?? '1'; make(`${spec!.offset} (exposure)`, i); }
+    predict();
+  }
+  function predict() {
+    if (!run) return;
+    const { fit: f, design: D } = run, vals = new Map([...q('.gc-pred-in').querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-src]')].map((i) => [i.dataset.src!, i.value]));
+    const x = D.terms.map((t) => (t.name === 'Intercept' ? 1 : t.level !== undefined ? (vals.get(t.source) === t.level ? 1 : 0) : Number(vals.get(t.source))));
+    const ex = spec!.offset ? Number(vals.get('__exposure')) : 1;
+    const out = q('.gc-pred-out'), help = q('.gc-pred-help');
+    if (x.some((v) => !Number.isFinite(v)) || !(ex > 0)) { out.textContent = 'Fill in every value (exposure above 0).'; help.textContent = ''; return; }
+    const p = G.predictGlm(f, x, spec!.offset ? Math.log(ex) : 0, spec!.conf);
+    const what = f.family === 'binomial' ? `Predicted chance of “${D.yLabels?.[1] ?? 'yes'}”` : spec!.offset ? `Expected ${spec!.y}` : `Expected ${spec!.y}`;
+    out.textContent = `${what}: ${g(p.mean, 4)}${f.family === 'binomial' ? ` (${g(p.mean * 100, 3)} %)` : ''}, ${Math.round(spec!.conf! * 100)} % CI ${g(p.lo, 4)} to ${g(p.hi, 4)}`;
+    help.textContent = `Linear predictor ${g(p.eta, 5)} (${G.LINK_NAME[f.link]} scale), standard error ${g(p.se, 3)}. The interval is for the average of rows like this, not for one new row.`;
+  }
+
+  // ---- wiring ----
+  let tmr = 0;
+  q('.gc-ex').addEventListener('change', () => { if (sel('.gc-ex').value) loadExample(); });
+  box.addEventListener('input', () => { sel('.gc-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => { cfg = new Map(); readData(); }, 300); });
+  box.addEventListener('change', () => { sel('.gc-ex').value = ''; cfg = new Map(); readData(); });
+  sel('.gc-y').addEventListener('change', () => { buildCols(); calc(); });
+  sel('.gc-fam').addEventListener('change', () => { fillLinks(); calc(); });
+  root.addEventListener('change', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('.gc-pred-in')) { predict(); return; }
+    if (t.classList.contains('gc-grp')) { readCfg(); buildCols(); }
+    if (t.closest('.gc-ex') || t === box) return;
+    calc();
+  });
+  q('.gc-pred-in').addEventListener('input', () => predict());
+  document.addEventListener('fibub:theme', () => figs.forEach((fg, i) => paint(q<HTMLCanvasElement>(`.gc-fig${i + 1}`), fg)));
+  q('.gc-csv').addEventListener('click', () => coefCsv.length && save(new TextEncoder().encode(csv(coefCsv)), 'glm-coefficients.csv', 'text/csv'));
+  q('.gc-fitcsv').addEventListener('click', () => fitCsv.length && save(new TextEncoder().encode(csv(fitCsv)), 'glm-fitted.csv', 'text/csv'));
+  wireCopy(q<HTMLButtonElement>('.gc-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'GLM calculator', subtitle: q('.gc-big').textContent ?? '', file: 'glm', sections: report }));
+  void OKABE_ITO;
+  loadExample();
+</script>

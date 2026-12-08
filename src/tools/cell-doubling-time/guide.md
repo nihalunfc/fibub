@@ -12,7 +12,7 @@ order: 11
 icon: calculator
 works: offline
 updated: 2026-11-09
-related: [hemocytometer, media-recipe-scaler, plate-layout, solution-calculator]
+related: [hemocytometer, media-recipe-scaler, plate-layout, solution-calculator, scratch-assay]
 sources:
   - "Exponential growth, N = N₀ × 2^(t / Td), the two-count formula Td = (t₂ − t₁) × ln 2 / ln(N₂ / N₁) and the least-squares fit of ln(count) against time are general science knowledge, written by fibub."
   - "Checked in the tests against an independent NumPy least-squares script with its own Student-t quantile, on the example and four random growth series (doubling time, its 95 % interval, R², generations), and the passage planner against hand working and the same script."

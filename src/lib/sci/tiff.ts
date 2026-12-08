@@ -15,7 +15,7 @@ const SIZES: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1
 const GEO_TAGS = [33550, 33922, 34264, 34735, 34736, 34737];
 
 /** All tags of the first image (IFD) as numbers or text. */
-export function readTags(buf: ArrayBuffer) {
+export function readTags(buf: ArrayBuffer, ifdAt?: number) {
   const dv = new DataView(buf);
   if (buf.byteLength < 8) throw new Error('This file is too short to be a TIFF.');
   const bo = dv.getUint16(0);
@@ -23,7 +23,7 @@ export function readTags(buf: ArrayBuffer) {
   const le = bo === 0x4949, magic = dv.getUint16(2, le);
   if (magic === 43) throw new Error('BigTIFF files are not supported yet; save the image as a classic GeoTIFF (under 4 GB).');
   if (magic !== 42) throw new Error('This is not a TIFF file.');
-  const ifd = dv.getUint32(4, le), n = dv.getUint16(ifd, le), tags = new Map<number, Tag>();
+  const ifd = ifdAt ?? dv.getUint32(4, le), n = dv.getUint16(ifd, le), tags = new Map<number, Tag>();
   for (let k = 0; k < n; k++) {
     const e = ifd + 2 + k * 12, id = dv.getUint16(e, le), type = dv.getUint16(e + 2, le), count = dv.getUint32(e + 4, le);
     const size = (SIZES[type] ?? 1) * count, off = size <= 4 ? e + 8 : dv.getUint32(e + 8, le);
@@ -48,7 +48,8 @@ export function readTags(buf: ArrayBuffer) {
     }
     tags.set(id, { type, count, values: v });
   }
-  return { tags, le };
+  const next = ifd + 2 + n * 12 + 4 <= buf.byteLength ? dv.getUint32(ifd + 2 + n * 12, le) : 0;
+  return { tags, le, next };
 }
 
 /** TIFF LZW (MSB-first codes, early change). */
@@ -111,8 +112,8 @@ export function geoFromTags(t: Map<number, Tag>): GeoInfo {
 }
 
 /** Reads the first image of a TIFF into one Float32Array per band. maxSamples guards memory. */
-export function readTiff(buf: ArrayBuffer, maxSamples = 80e6): Raster {
-  const { tags: t, le } = readTags(buf);
+export function readTiff(buf: ArrayBuffer, maxSamples = 80e6, ifdAt?: number): Raster {
+  const { tags: t, le } = readTags(buf, ifdAt);
   const W = first(t, 256)!, H = first(t, 257)!, spp = first(t, 277, 1)!, bits = first(t, 258, 1)!, comp = first(t, 259, 1)!;
   const fmt = first(t, 339, 1)!, planar = first(t, 284, 1)!, pred = first(t, 317, 1)!;
   if (!(W > 0 && H > 0)) throw new Error('The image has no width or height.');

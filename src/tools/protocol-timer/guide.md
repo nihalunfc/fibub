@@ -12,7 +12,7 @@ order: 813
 icon: clock
 works: offline
 updated: 2026-11-09
-related: [reagent-inventory, equipment-booking, centrifuge-calculator, plate-layout, pcr-master-mix, solution-calculator]
+related: [reagent-inventory, equipment-booking, centrifuge-calculator, plate-layout, pcr-master-mix, solution-calculator, lab-notebook]
 sources:
   - "Durations, step lists and the timer logic are written by fibub. The tests replay 120 random runs (pauses, skips, restarts, added and removed time, long gaps) against an independent Python model that counts down every 10 ms, and the alarms and countdowns match."
   - "The example protocols are made up to show the format; use the times from your own method."
