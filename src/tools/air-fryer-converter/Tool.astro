@@ -1,0 +1,83 @@
+---
+// #T1934 Air fryer converter
+---
+<div class="tool-ui af">
+  <section class="panel">
+    <div class="af-row">
+      <label>Oven temperature <input data-k="t" inputmode="decimal" value="200" /></label>
+      <label>Scale
+        <select data-k="u"><option value="C">°C</option><option value="F">°F</option></select>
+      </label>
+      <label>Oven time (minutes) <input data-k="m" inputmode="decimal" value="30" /></label>
+      <label>Food
+        <select data-k="food"></select>
+      </label>
+      <label class="af-ck"><input type="checkbox" data-k="fan" /> The recipe is for a fan oven</label>
+    </div>
+    <details class="af-more">
+      <summary>More options: set the drop and time cut yourself</summary>
+      <div class="af-row">
+        <label><span class="af-dl">Lower the heat by (°C)</span> <input data-k="drop" inputmode="decimal" placeholder="Automatic" /></label>
+        <label>Cut the time by (%) <input data-k="cut" inputmode="decimal" placeholder="Automatic" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel af-res" aria-live="polite">
+    <p class="af-big"></p>
+    <p class="af-line af-chk"></p>
+    <p class="af-line af-why"></p>
+    <p class="af-warn"></p>
+    <p class="af-say"></p>
+    <button type="button" class="af-copy">Copy result</button>
+  </section>
+  <p class="af-fine">Air fryers are small, fast ovens, so these are starting points, not exact. Check your air fryer's manual, and check food a few minutes early. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .af { display: grid; gap: 14px; margin-bottom: 32px; }
+  .af .panel { padding: 16px; }
+  .af-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .af label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .af .af-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .af input, .af select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .af input[type="checkbox"] { width: auto; min-height: 0; }
+  .af input:focus, .af select:focus { border-color: var(--accent); outline: none; }
+  .af-more { margin-top: 12px; }
+  .af-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .af-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .af-big { font-size: 24px; font-weight: 700; }
+  .af-say { color: var(--muted); font-size: 14px; }
+  .af-warn { color: var(--warn, #9a5b00); font-size: 14px; }
+  .af button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 8px; min-height: 44px; }
+  .af-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { FOODS, byId, convert } from '../../lib/everyday/air-fryer-converter';
+  const root = document.querySelector('.af') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  for (const f of FOODS) { const o = document.createElement('option'); o.value = f.id; o.textContent = f.name; el('food').append(o); }
+  let copy = '';
+  const calc = () => {
+    const unit = el('u').value as 'C' | 'F';
+    (root.querySelector('.af-dl') as HTMLElement).textContent = `Lower the heat by (°${unit})`;
+    const r = convert({ temp: num(el('t').value), unit, minutes: num(el('m').value), food: el('food').value, fanRecipe: el('fan').checked, dropOverride: num(el('drop').value), cutOverridePct: num(el('cut').value) });
+    for (const c of ['af-big', 'af-chk', 'af-why', 'af-warn']) out(c).textContent = '';
+    copy = '';
+    if ('error' in r) { out('af-say').textContent = r.error; return; }
+    const oth = unit === 'C' ? 'F' : 'C';
+    out('af-big').textContent = `Air fryer: ${r.temp} °${r.unit} for ${r.minutes} min`;
+    out('af-chk').textContent = `Same heat in °${oth}: about ${r.other}. Look at it after ${r.checkAt} min, and shake or turn it.`;
+    out('af-why').textContent = `Oven ${el('t').value} °${unit} for ${el('m').value} min → ${r.dropShown} °${unit} lower and ${r.cutPct}% less time.`;
+    out('af-warn').textContent = [r.warnHot, r.warnShort].filter(Boolean).join(' ');
+    out('af-say').textContent = byId(el('food').value).tip + ' Cook in one layer, and in batches if it does not fit.';
+    copy = `Air fryer: ${r.temp} °${r.unit} for ${r.minutes} min (oven recipe: ${el('t').value} °${unit}, ${el('m').value} min)`;
+  };
+  for (const k of ['t', 'm', 'drop', 'cut']) el(k).addEventListener('input', calc);
+  for (const k of ['u', 'food', 'fan']) el(k).addEventListener('change', calc);
+  const btn = root.querySelector('.af-copy') as HTMLButtonElement;
+  btn.addEventListener('click', async () => { if (!copy) return; try { await navigator.clipboard.writeText(copy); btn.textContent = 'Copied'; } catch { btn.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (btn.textContent = 'Copy result'), 1500); });
+  calc();
+</script>

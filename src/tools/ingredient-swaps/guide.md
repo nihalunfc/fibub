@@ -12,7 +12,7 @@ order: 2016
 icon: search
 works: offline
 updated: 2026-11-10
-related: [recipe-scaler, cups-to-grams, meal-planner, baking-converter, high-altitude-baking]
+related: [recipe-scaler, cups-to-grams, meal-planner, baking-converter, high-altitude-baking, sugar-substitute-converter]
 sources:
   - "fibub's own list, written from general kitchen knowledge (no table copied). Amounts are rules of thumb; results vary by recipe. Added 2026-11-16: egg white (2 tbsp aquafaba), half-and-half (half milk, half cream) and the 3/4 and 1 1/4 rule between active dry and instant yeast, all common kitchen rules of thumb. Check the official source: your recipe and the pack label for allergies."
   - "Metric sizes use the US nutrition-label cup (240 ml), tablespoon (15 ml) and teaspoon (5 ml); 1 oz is 28 g."
