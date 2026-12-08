@@ -13,7 +13,7 @@ order: 4256
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [random-walk-diffusion, percolation-simulator, markov-chains, power-laws, lattice-monte-carlo, random-graphs]
+related: [random-walk-diffusion, percolation-simulator, markov-chains, power-laws, lattice-monte-carlo, random-graphs, polymer-chains]
 sources:
   - "N. Madras and G. Slade, The Self-Avoiding Walk, Birkhauser (1993): the standard book on the counts, the connective constant and the scaling law."
   - "H. Duminil-Copin and S. Smirnov, The connective constant of the honeycomb lattice equals the square root of 2 + the square root of 2, Annals of Mathematics 175 (2012), 1653-1665."

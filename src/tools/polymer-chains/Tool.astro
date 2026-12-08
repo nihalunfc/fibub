@@ -1,0 +1,247 @@
+---
+// #T2119 Polymer chains: ideal chain sizes, sampled chains, and force-extension with a fit to pasted data.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax pcn">
+  <div class="ax-card">
+    <h2>1. One chain at rest</h2>
+    <div class="ax-grid">
+      <label>Chain model <select class="pc-kind"><option value="fjc">Freely jointed (random links)</option><option value="frc">Freely rotating (fixed bond angle)</option><option value="wlc" selected>Worm-like (a stiff thread)</option></select></label>
+      <label class="pc-nl" title="Number of bonds (links) the chain is cut into">Bonds N <input class="pc-n" inputmode="numeric" value="500" /></label>
+      <label class="pc-ll" title="Length of one bond in nm">Bond length (nm) <input class="pc-l" inputmode="decimal" value="1" /></label>
+      <label class="pc-th" title="Angle between one bond direction and the next: 68 degrees is a polyethylene backbone">Angle between bonds (deg) <input class="pc-theta" inputmode="decimal" value="68" /></label>
+      <label class="pc-lcl" title="Total length of the thread">Contour length (nm) <input class="pc-lc" inputmode="decimal" value="1000" /></label>
+      <label class="pc-pl" title="How far the thread stays straight: the bond direction memory decays as exp(-s/P)">Persistence length (nm) <input class="pc-p" inputmode="decimal" value="50" /></label>
+    </div>
+    <p class="ax-help pc-help"></p>
+    <p class="ax-err pc-err" hidden></p>
+    <dl class="ax-facts pc-facts"></dl>
+    <div class="ax-row" style="margin-top:8px"><label>Chains to sample <input class="pc-m" inputmode="numeric" value="2000" style="width:90px" /></label><button type="button" class="btn small pc-sample">Sample chains again</button></div>
+    <canvas class="ax-fig pc-f1" style="margin-top:10px"></canvas>
+    <p class="ax-help pc-f1h">Bars: sampled end-to-end distances. Line: the Gaussian curve with the same mean square distance (good for long chains, wrong for short stiff ones).</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Pulling on the chain</h2>
+    <div class="ax-grid">
+      <label>Example <select class="fe-pre"></select></label>
+      <label title="Contour length of the molecule in nm">Contour length L (nm) <input class="fe-L" inputmode="decimal" /></label>
+      <label title="Persistence length in nm (the Kuhn length for the jointed chain is 2P)">Persistence P (nm) <input class="fe-P" inputmode="decimal" /></label>
+      <label title="Stretch modulus in pN, for the two extensible models">Stretch modulus K (pN) <input class="fe-K" inputmode="decimal" /></label>
+      <label>Temperature (K) <input class="fe-T" inputmode="decimal" value="298.15" /></label>
+      <label>Largest force (pN) <input class="fe-fmax" inputmode="decimal" value="20" /></label>
+    </div>
+    <div class="ax-row fe-models" style="margin-top:8px"></div>
+    <p class="ax-err fe-err" hidden></p>
+    <p class="ax-help fe-note"></p>
+    <canvas class="ax-fig fe-f1" style="margin-top:10px"></canvas>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Force (pN) <input class="fe-qf" inputmode="decimal" value="5" /></label>
+      <label>Extension (nm) <input class="fe-qx" inputmode="decimal" /></label>
+    </div>
+    <dl class="ax-facts fe-q" style="margin-top:8px"></dl>
+    <p class="ax-help">Type a force to read each model's extension, or an extension to read each model's force.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Fit your tweezers or AFM data</h2>
+    <label>Paste extension (nm) and force (pN), two columns <textarea class="fe-data" rows="7" spellcheck="false"></textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <label>Fit with <select class="fe-fm"></select></label>
+      <label>Extension unit <select class="fe-unit"><option value="1">nm</option><option value="1000">µm</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="fe-fixL" /> Keep L as typed above</label>
+      <button type="button" class="btn small fe-fit">Fit</button>
+      <label class="btn secondary small" style="margin:0">Open a file <input type="file" class="fe-file" accept=".csv,.txt,.tsv" hidden /></label>
+    </div>
+    <p class="ax-help">The example is synthetic data made from an extensible worm-like chain with a little noise, so the fit can be checked. Paste your own to replace it. The file is read on this device and never sent anywhere.</p>
+    <p class="ax-err fe-ferr" hidden></p>
+    <dl class="ax-facts fe-fit-out"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. Chain size and the Flory exponent</h2>
+    <div class="ax-grid"><label>Dimensions d <select class="fl-d"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
+    <label>Number of segments N <input class="fl-n" inputmode="numeric" value="1000" /></label>
+    <label title="Size of one segment in nm">Segment b (nm) <input class="fl-b" inputmode="decimal" value="1" /></label></label></div>
+    <dl class="ax-facts fl-out" style="margin-top:8px"></dl>
+    <label style="margin-top:10px">Paste N and size R (two columns) to find your own exponent <textarea class="fl-data" rows="4" spellcheck="false" placeholder="N R&#10;100 3.1&#10;1000 12.4&#10;10000 49.8"></textarea></label>
+    <dl class="ax-facts fl-fit"></dl>
+    <p class="ax-help">Size grows as N^nu. nu = 1/2 for an ideal chain and 3/5 in a good solvent (Flory); the careful value in 3D is 0.588.</p>
+  </div>
+  <div class="ax-row"><button type="button" class="btn secondary small pc-csv">Download force-extension (CSV)</button><button type="button" class="btn secondary small pc-copy">Copy the results</button></div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .pcn textarea { width: 100%; font: 13px ui-monospace, monospace; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-sizing: border-box; }
+  .pcn canvas.ax-fig { width: 100%; max-width: 760px; }
+  .pcn .ax-card { margin-bottom: 14px; }
+  .pcn .pc-mod { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/polymer-chains';
+  import { sig, csv, numericColumns } from '../../lib/sci/num';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pcn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const figs: Record<string, Figure> = {};
+  const draw = (sl: string, id: string, c: Parameters<typeof chartFigure>[0], alt: string) => { figs[id] = chartFigure(c, alt); paint(q<HTMLCanvasElement>(sl), figs[id]); };
+  const lines: string[] = [];
+  let feRows: (string | number)[][] = [];
+
+  // ---- 1. one chain
+  function show(el: string, on: boolean) { q(el).hidden = !on; }
+  function readChain(): P.Chain {
+    const kind = sel('.pc-kind').value as P.ChainKind, n = Math.round(num(inp('.pc-n').value));
+    const l = num(inp('.pc-l').value), th = num(inp('.pc-theta').value), Lc = num(inp('.pc-lc').value), Pp = num(inp('.pc-p').value);
+    for (const [v, nm] of [[n, 'N'], [kind === 'wlc' ? Lc : l, kind === 'wlc' ? 'the contour length' : 'the bond length'], [kind === 'wlc' ? Pp : 1, 'the persistence length']] as const) if (!(v > 0)) throw new Error(`Type a number above 0 for ${nm}.`);
+    if (kind === 'frc' && !(th > 0 && th < 180)) throw new Error('The angle between bonds must be between 0 and 180 degrees.');
+    const ch = P.chainFromKind(kind, { n, l, thetaDeg: th, Lc, P: Pp }), bad = P.validateChain(ch); if (bad) throw new Error(bad); return ch;
+  }
+  let chain: P.Chain | null = null, sz: P.Sizes | null = null;
+  function chainUpdate(resample = true) {
+    const kind = sel('.pc-kind').value;
+    show('.pc-ll', kind !== 'wlc'); show('.pc-th', kind === 'frc'); show('.pc-lcl', kind === 'wlc'); show('.pc-pl', kind === 'wlc');
+    q('.pc-help').textContent = kind === 'fjc' ? 'Every bond points in a random direction, whatever the one before did. R² = N b².' : kind === 'frc' ? 'Each bond makes a fixed angle with the one before and turns freely around it. Neighbouring bonds keep cos(angle) of their direction.' : 'A thread that bends smoothly. It is cut into N short bonds so it can be sampled; use many (100 or more) for a smooth thread.';
+    const err = q('.pc-err');
+    try {
+      chain = readChain(); err.hidden = true; sz = P.sizes(chain);
+      const w = kind === 'wlc' ? { R2: P.wlcR2(chain.n * chain.l, num(inp('.pc-p').value)), Rg2: P.wlcRg2(chain.n * chain.l, num(inp('.pc-p').value)) } : null;
+      const facts: [string, string, string?][] = [['RMS end-to-end distance', sig(sz.Rrms) + ' nm', 'square root of the mean of R²'], ['Radius of gyration Rg', sig(sz.Rg) + ' nm', 'RMS distance of the beads from the centre'], ['R² / Rg²', sig(sz.ratio, 3), '6 for a long ideal chain, 12 for a rigid rod'], ['Contour length', sig(sz.Lc) + ' nm'], ['Kuhn length', sig(sz.kuhn) + ' nm', 'R² divided by contour length']];
+      if (kind !== 'fjc' && Number.isFinite(sz.persistence)) facts.push(['Persistence length', sig(sz.persistence) + ' nm', 'length over which bond direction is remembered']);
+      if (w) facts.push(['Continuous worm-like value', 'RMS ' + sig(Math.sqrt(w.R2)) + ' nm, Rg ' + sig(Math.sqrt(w.Rg2)) + ' nm', 'Kratky-Porod and Benoit-Doty formulas']);
+      setFacts(q('.pc-facts'), facts);
+      lines.length = 0; for (const [k, v] of facts) lines.push(`${k}: ${v}`);
+      if (resample) sample();
+    } catch (e: any) { err.textContent = e.message; err.hidden = false; chain = null; sz = null; }
+  }
+  function sample() {
+    if (!chain || !sz) return;
+    const m0 = Math.round(num(inp('.pc-m').value)); const m = Math.max(50, Math.min(m0 || 2000, Math.floor(3e6 / chain.n), 20000));
+    const { R } = P.sampleChains(chain, m, 7), top = Math.max(...R, sz.Rrms * 2.2), bins = 24, hist = new Array(bins).fill(0);
+    for (const r of R) hist[Math.min(bins - 1, Math.floor((r / top) * bins))]++;
+    const w = top / bins, hx: number[] = [], hy: number[] = [];
+    hist.forEach((c, i) => { const a = i * w, b = a + w, y = c / m / w; hx.push(a, a, b, b); hy.push(0, y, y, 0); });
+    const gx: number[] = [], gy: number[] = []; for (let i = 0; i <= 120; i++) { const r = (top * i) / 120; gx.push(r); gy.push(P.gaussR(r, sz.R2)); }
+    const mean = R.reduce((a, b) => a + b * b, 0) / m;
+    draw('.pc-f1', 'f1', { w: 720, h: 360, xLabel: 'End-to-end distance R (nm)', yLabel: 'Probability per nm', legend: 'inside', series: [{ name: `${m} sampled chains`, x: hx, y: hy, mode: 'line' }, { name: 'Gaussian chain', x: gx, y: gy, mode: 'line', dash: [6, 4] }] }, 'Histogram of sampled end-to-end distances with the Gaussian curve');
+    q('.pc-f1h').textContent = `Sampled mean R² = ${sig(mean)} nm² against ${sig(sz.R2)} nm² from the formula. Bars: sampled end-to-end distances; line: Gaussian curve with the same mean square (good for long chains, wrong for short stiff ones).`;
+  }
+
+  // ---- 2. force-extension
+  const MODELS = Object.keys(P.FE_NAMES) as P.FEModel[];
+  const on = new Set<P.FEModel>(['odijk', 'ms', 'bouchiat']);
+  for (const m of MODELS) { const l = document.createElement('label'); l.className = 'pc-mod'; l.innerHTML = '<input type="checkbox" data-m="' + m + '"> <span></span>'; l.querySelector('span')!.textContent = P.FE_NAMES[m]; const c = l.querySelector('input')!; c.checked = on.has(m); c.addEventListener('change', () => { c.checked ? on.add(m) : on.delete(m); feUpdate(); }); q('.fe-models').append(l); }
+  sel('.fe-fm').replaceChildren(...MODELS.map((m) => new Option(P.FE_NAMES[m], m)));
+  sel('.fe-pre').replaceChildren(...P.FE_PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own molecule', 'own'));
+  function readFE(): P.FEPar {
+    const p = { L: num(inp('.fe-L').value), P: num(inp('.fe-P').value), K: num(inp('.fe-K').value), T: num(inp('.fe-T').value) };
+    if (!(p.L > 0)) throw new Error('Type a contour length above 0.'); if (!(p.P > 0)) throw new Error('Type a persistence length above 0.');
+    if (!(p.K > 0)) throw new Error('Type a stretch modulus above 0.'); if (!(p.T > 0)) throw new Error('Type a temperature above 0 K.'); return p;
+  }
+  function loadPre(i: number) {
+    const p = P.FE_PRESETS[i]; inp('.fe-L').value = String(p.L); inp('.fe-P').value = String(p.P); inp('.fe-K').value = String(p.K); inp('.fe-T').value = String(p.T); q('.fe-note').textContent = p.note;
+    on.clear(); for (const m of [p.model, 'ms', 'bouchiat'] as P.FEModel[]) on.add(m); if (p.model === 'efjc' || p.model === 'fjc') on.add('fjc');
+    root.querySelectorAll<HTMLInputElement>('.fe-models input').forEach((c) => (c.checked = on.has(c.dataset.m as P.FEModel)));
+    inp('.fe-fmax').value = p.id === 'ssdna' ? '60' : p.id === 'titin' ? '300' : '20';
+  }
+  function feUpdate() {
+    const err = q('.fe-err');
+    try {
+      const p = readFE(), fmax = num(inp('.fe-fmax').value); if (!(fmax > 0)) throw new Error('Type a largest force above 0.'); err.hidden = true;
+      const series: Series[] = [], rows: (string | number)[][] = [['model', 'force_pN', 'extension_nm']];
+      for (const m of MODELS) if (on.has(m)) { const c = P.curve(m, p, fmax); series.push({ name: P.FE_NAMES[m], x: c.x, y: c.f, mode: 'line' }); c.f.forEach((f, i) => rows.push([m, f, c.x[i]])); }
+      if (dataPts) series.push({ name: 'Your data', x: dataPts.x, y: dataPts.f, mode: 'points', marker: 'open-circle' });
+      if (fitCurve) series.push({ name: 'Fit', x: fitCurve.x, y: fitCurve.f, mode: 'line', dash: [4, 3], color: '#000000' });
+      feRows = rows;
+      draw('.fe-f1', 'f2', { w: 720, h: 400, xLabel: 'Extension x (nm)', yLabel: 'Force (pN)', legend: 'below', yMin: 0, xMin: 0, series }, 'Force against extension for the chosen chain models');
+      q('.fe-f1').title = 'Force-extension curves';
+      query();
+    } catch (e: any) { err.textContent = e.message; err.hidden = false; }
+  }
+  let lastQ: 'f' | 'x' = 'f';
+  function query() {
+    try {
+      const p = readFE(), facts: [string, string, string?][] = [];
+      for (const m of MODELS) if (on.has(m)) {
+        if (lastQ === 'f') { const f = num(inp('.fe-qf').value); if (f > 0) { const e = Math.max(P.extOf(m, f, p), 0); facts.push([P.FE_NAMES[m], sig(e * p.L) + ' nm', `${sig(e * 100, 3)} % of L at ${sig(f)} pN`]); } }
+        else { const x = num(inp('.fe-qx').value); if (x > 0) { const f = P.forceAt(m, x, p); facts.push([P.FE_NAMES[m], Number.isFinite(f) ? sig(f) + ' pN' : 'beyond the contour length', `at x = ${sig(x)} nm`]); } }
+      }
+      setFacts(q(".fe-q"), facts);
+    } catch { /* shown above */ }
+  }
+  inp('.fe-qf').addEventListener('input', () => { lastQ = 'f'; query(); }); inp('.fe-qx').addEventListener('input', () => { lastQ = 'x'; query(); });
+
+  // ---- 3. fit
+  let dataPts: { x: number[]; f: number[] } | null = null, fitCurve: P.FECurve | null = null, fitRes: P.FitResult | null = null;
+  function exampleData(): string {
+    const p = { L: 16500, P: 48, K: 1100, T: 298.15 }, out = ['extension_nm\tforce_pN']; let s = 12345;
+    const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff - 0.5; };
+    for (const f of [0.1, 0.2, 0.4, 0.7, 1, 1.5, 2, 3, 4, 6, 8, 10, 14, 18]) { const x = P.extOf('odijk', f, p) * p.L * (1 + 0.004 * rnd()); out.push(`${x.toFixed(0)}\t${f}`); }
+    return out.join('\n');
+  }
+  function readData(): { x: number[]; f: number[] } {
+    const t = numericColumns(inp('.fe-data').value as string), u = num(sel('.fe-unit').value);
+    if (t.cols.length < 2 || t.rows < 1) throw new Error('Paste two columns: extension, then force.');
+    const x: number[] = [], f: number[] = [];
+    for (let i = 0; i < t.rows; i++) { const a = t.cols[0][i] * u, b = t.cols[1][i]; if (Number.isFinite(a) && Number.isFinite(b)) { if (a <= 0 || b <= 0) throw new Error(`Row ${i + 1}: extension and force must both be above 0.`); x.push(a); f.push(b); } else throw new Error(`Row ${i + 1} is not two numbers.`); }
+    if (x.length < 4) throw new Error('Need at least 4 points to fit.'); return { x, f };
+  }
+  (q('.fe-data') as unknown as HTMLTextAreaElement).value = exampleData();
+  sel('.fe-fm').value = 'odijk';
+  function fit() {
+    const err = q('.fe-ferr'); fitRes = null; fitCurve = null;
+    try {
+      const d = readData(), p = readFE(); dataPts = d; err.hidden = true;
+      const m = sel('.fe-fm').value as P.FEModel, r = P.fitFE(m, d.x, d.f, { ...p, L: Math.max(...d.x) * 1.15 }, { L: inp('.fe-fixL').checked, K: !P.usesK(m) });
+      if (!r.ok || !Number.isFinite(r.P)) throw new Error('The fit did not settle. Try another model, or fix L.');
+      fitRes = r; fitCurve = P.curve(m, { ...p, L: r.L, P: r.P, K: r.K }, Math.max(...d.f) * 1.05);
+      const pm = (v: number, s: number) => (s > 0 && Number.isFinite(s) ? ` ± ${sig(s, 2)}` : '');
+      const facts: [string, string, string?][] = [['Contour length L', sig(r.L, 5) + pm(r.L, r.sL) + ' nm'], ['Persistence length P', sig(r.P, 4) + pm(r.P, r.sP) + ' nm', m === 'fjc' || m === 'efjc' ? 'Kuhn length = 2P = ' + sig(2 * r.P, 3) + ' nm' : undefined]];
+      if (P.usesK(m)) facts.push(['Stretch modulus K', sig(r.K, 4) + pm(r.K, r.sK) + ' pN']);
+      facts.push(['RMS misfit', sig(r.rms, 3) + (m === 'ms' || m === 'bouchiat' ? ' pN' : ' nm'), `${r.n} points; ± is one standard error from the fit`]);
+      setFacts(q('.fe-fit-out'), facts);
+    } catch (e: any) { err.textContent = e.message; err.hidden = false; setFacts(q('.fe-fit-out'), []); }
+    feUpdate();
+  }
+  q('.fe-fit').addEventListener('click', fit);
+  q('.fe-fm').addEventListener('change', fit); q('.fe-unit').addEventListener('change', fit); q('.fe-data').addEventListener('input', () => { if (inp('.fe-data').value !== undefined) fit(); });
+  q('.fe-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { (q('.fe-data') as unknown as HTMLTextAreaElement).value = await f.text(); fit(); } });
+  for (const c of ['.fe-L', '.fe-P', '.fe-K', '.fe-T', '.fe-fmax']) q(c).addEventListener('input', () => { sel('.fe-pre').value = 'own'; feUpdate(); });
+  q('.fe-pre').addEventListener('change', () => { const v = sel('.fe-pre').value; if (v !== 'own') { loadPre(Number(v)); feUpdate(); } });
+
+  // ---- 4. Flory
+  function flory() {
+    const d = Number(sel('.fl-d').value), N = Math.round(num(inp('.fl-n').value)), b = num(inp('.fl-b').value), nu = P.floryExponent(d);
+    if (!(N >= 1) || !(b > 0)) { setFacts(q('.fl-out'), []); return; }
+    setFacts(q('.fl-out'), [['Flory exponent', sig(nu, 3), `3/(d+2) in ${d} dimension${d > 1 ? 's' : ''}`], ['Ideal size b·N^½', sig(b * Math.sqrt(N)) + ' nm'], ['Swollen size b·N^ν', sig(b * Math.pow(N, nu)) + ' nm', 'good solvent, excluded volume of order b³']]);
+    try {
+      const t = numericColumns(inp('.fl-data').value as string); const N2: number[] = [], R2: number[] = [];
+      for (let i = 0; i < t.rows; i++) if (t.cols.length >= 2 && t.cols[0][i] > 0 && t.cols[1][i] > 0) { N2.push(t.cols[0][i]); R2.push(t.cols[1][i]); }
+      const f = P.fitFlory(N2, R2); setFacts(q('.fl-fit'), f ? [['Your exponent ν', sig(f.nu, 3) + (Number.isFinite(f.snu) ? ' ± ' + sig(f.snu, 2) : ''), `R = ${sig(f.a)} N^ν from ${N2.length} points`]] : []);
+    } catch { setFacts(q('.fl-fit'), []); }
+  }
+  for (const c of ['.fl-d', '.fl-n', '.fl-b', '.fl-data']) q(c).addEventListener('input', flory);
+
+  for (const c of ['.pc-kind', '.pc-n', '.pc-l', '.pc-theta', '.pc-lc', '.pc-p']) q(c).addEventListener('input', () => chainUpdate());
+  q('.pc-sample').addEventListener('click', sample); q('.pc-m').addEventListener('change', sample);
+  q('.pc-csv').addEventListener('click', () => save(new Blob([csv(feRows)], { type: 'text/csv' }), 'polymer-force-extension.csv', 'text/csv'));
+  const report = (): Section[] => {
+    const s: Section[] = [];
+    if (sz) s.push({ title: 'Chain at rest', facts: [...root.querySelectorAll('.pc-facts div')].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!] as [string, string]), figure: figs.f1 });
+    s.push({ title: 'Force-extension', facts: [...root.querySelectorAll('.fe-fit-out div')].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!] as [string, string]), figure: figs.f2, note: 'Models: ' + MODELS.filter((m) => on.has(m)).map((m) => P.FE_NAMES[m]).join(', ') });
+    return s;
+  };
+  q('.pc-copy').addEventListener('click', async () => { const t = [...root.querySelectorAll('.pc-facts div, .fe-fit-out div')].map((d) => d.querySelector('dt')!.textContent + ': ' + d.querySelector('dd')!.textContent).join('\n'); try { await navigator.clipboard.writeText(t); } catch { /* clipboard blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Polymer chains', file: 'polymer-chains', sections: report() }));
+  document.addEventListener('fibub-theme', () => { for (const [id, sl] of [['f1', '.pc-f1'], ['f2', '.fe-f1']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(sl), figs[id]); });
+
+  loadPre(0); sel('.fe-pre').value = '0'; chainUpdate(); fit(); flory();
+</script>
