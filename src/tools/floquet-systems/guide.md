@@ -22,7 +22,7 @@ sources:
 flow:
   - { icon: flask, label: "Pick system" }
   - { icon: sliders, label: "Set drive" }
-  - { icon: wave, label: "Quasienergies" }
+  - { icon: wave, label: "Quasi-levels" }
   - { icon: chart, label: "Compare" }
 ---
 
