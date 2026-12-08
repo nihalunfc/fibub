@@ -10,10 +10,11 @@ import DataFile from '../../components/DataFile.astro';
     <div class="ax-grid">
       <label>Example <select class="od-pre"></select></label>
       <label>Default observing site <select class="od-site"></select></label>
-      <label>Latitude (°) <input class="od-lat" inputmode="decimal" /></label>
       <label>Longitude (°, east +) <input class="od-lon" inputmode="decimal" /></label>
-      <label>Height (m) <input class="od-h" inputmode="decimal" value="0" /></label>
+      <label>Latitude (°) <input class="od-lat" inputmode="decimal" /></label>
+      <label>Altitude (m) <input class="od-h" inputmode="decimal" value="0" /></label>
       <label title="The size of the random error on each RA and Dec, used to weight the fit">Error on each position (arcsec) <input class="od-sig" inputmode="decimal" value="0.1" /></label>
+      <label title="Which bodies pull on the object. Two-body is fast; adding planets matters for arcs longer than a few weeks.">Gravity of <select class="od-pert"><option value="none">the Sun only (two-body)</option><option value="jupiter-saturn">the Sun, Jupiter and Saturn</option><option value="all">the Sun and all eight planets</option></select></label>
       <label title="Leave empty to use the middle observation. A date (2026-12-08) or a Julian date.">Epoch of the elements (optional) <input class="od-epoch" placeholder="middle observation" /></label>
     </div>
     <label class="od-wide">One observation per line: <b>date (UTC), RA, Dec[, site code]</b>, or an 80-column MPC line
@@ -22,7 +23,7 @@ import DataFile from '../../components/DataFile.astro';
     <div class="ax-row" style="margin-top:8px">
       <label class="od-chk"><input type="checkbox" class="od-scale" /> Scale the errors by √(χ²/dof)</label>
     </div>
-    <p class="ax-help">RA as hh:mm:ss or degrees, Dec as ±dd:mm:ss or degrees, J2000, time in UTC. Site codes known here: <span class="od-codes"></span>. Lines starting with # are ignored.</p>
+    <p class="ax-help">RA as hh:mm:ss or degrees, Dec as ±dd:mm:ss or degrees, J2000, time in UTC. Site codes known here: <span class="od-codes"></span>. Any other site can be typed on the line itself as <b>lon=-155.47 lat=19.82 alt=4205</b> (degrees east, degrees north, metres), or in the boxes above for lines without a site. Lines starting with # are ignored.</p>
     <p class="ax-err od-err" hidden></p>
   </div>
 
@@ -196,7 +197,7 @@ import DataFile from '../../components/DataFile.astro';
       if (errors.length) throw new Error(errors.slice(0, 3).join(' '));
       const sg = num('.od-sig', 'error on each position'); if (!(sg > 0)) throw new Error('The error on each position must be above 0 arcsec.');
       let epochJd: number | null = null; const ev = inp('.od-epoch').value.trim(); if (ev) epochJd = O.parseDate(ev);
-      const s = O.solve(obs, { sigma: sg, epochJd, scale: inp('.od-scale').checked });
+      const s = O.solve(obs, { sigma: sg, epochJd, scale: inp('.od-scale').checked, perturb: sel('.od-pert').value as O.PertMode });
       if (my !== busy) return;
       if (!s.ok || !s.dc || !s.el) throw new Error(s.why ?? 'No orbit found.');
       sol = s; show(s, sg);
@@ -239,7 +240,7 @@ import DataFile from '../../components/DataFile.astro';
       `Gauss: from three observations solves the eighth-degree equation for the middle distance, then repeats with exact universal-variable f and g functions and the light-time correction until it settles (${s.gauss ? 'found' : 'no solution'}).`,
       `Laplace: fits RA and Dec with a quadratic in time about the middle observation and solves the equation of motion for the range and its rate (${s.laplace ? 'found' : 'no solution'}).`,
       `Differential correction: Levenberg-Marquardt on the six-number state with weights 1/${sig(sg, 3)}″; uncertainties come from the covariance (JᵀWJ)⁻¹ carried to the elements.`,
-      'Two-body motion about the Sun only: no planetary perturbations, no non-gravitational forces, no relativity.',
+      sel('.od-pert').value === 'none' ? 'Two-body motion about the Sun only: no planetary perturbations, no non-gravitational forces, no relativity.' : `The differential correction integrates the motion of the object (Dormand-Prince, tolerance 10⁻¹²) under the gravity of ${O.PERT_NAMES[sel('.od-pert').value as O.PertMode].toLowerCase()}, with planet positions from astronomy-engine and the Sun's reflex motion included. Gauss and Laplace above are still two-body; the orbit drawing and the 'True (preset)' column use two-body motion. No non-gravitational forces, no relativity, no asteroid perturbers.`,
     ].map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
     summary = [`Orbit determination, ${n} observations, rms ${fmtN(d.rms, 3)} arcsec`, `Epoch JD ${epochJd.toFixed(3)} TT (ecliptic J2000)`, ...PRM.map((p) => `${p.name} = ${Number.isFinite(el[p.k] as number) ? ((sgm[p.k] ?? 0) > 0 ? pm(el[p.k] as number, sgm[p.k]!) : sig(el[p.k] as number, 6)) : '–'}${p.unit}`)].join('\n');
     report = [
@@ -257,7 +258,7 @@ import DataFile from '../../components/DataFile.astro';
   site.addEventListener('change', () => { setSiteFields(); own(); schedule(); });
   q('.od-in').addEventListener('input', () => { own(); schedule(); });
   for (const c of ['.od-lat', '.od-lon', '.od-h', '.od-sig', '.od-epoch']) inp(c).addEventListener('input', () => { if (c !== '.od-sig') own(); schedule(); });
-  inp('.od-scale').addEventListener('change', schedule);
+  inp('.od-scale').addEventListener('change', schedule); sel('.od-pert').addEventListener('change', schedule);
   for (const c of ['.od-e0', '.od-es', '.od-en']) inp(c).addEventListener('input', () => { inp('.od-e0').dataset.auto = c === '.od-e0' ? '0' : inp('.od-e0').dataset.auto ?? '1'; ephemeris(); });
   const syncView = () => { for (const e of root.querySelectorAll<HTMLElement>('.od-w3')) e.hidden = sel('.od-view').value !== '3d'; };
   for (const c of ['.od-view', '.od-zoom']) sel(c).addEventListener('change', () => { syncView(); draw(); });
