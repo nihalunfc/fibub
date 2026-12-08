@@ -72,3 +72,5 @@ This is plain linear unmixing with fixed reference spectra. It does not fit an u
 **What if two dyes are almost the same colour?** The warning will tell you. No algorithm can separate spectra that are nearly identical; change the dyes, add channels that sample where they differ or use lifetime imaging.
 
 **Can I use RGB photos?** Yes: a colour picture becomes three channels. It is only meaningful if you know the colour response of the camera for your references.
+
+**Can it open Nikon or Leica microscope files?** Yes: a Nikon NIS-Elements `.nd2` (uncompressed or lossless) or a Leica LAS `.lif` opens like a TIFF stack, with the pixel size, slice step, time step and channel names taken from the file when it has them. A file with several stage positions or images opens the first one and puts its name in each plane's name. Not read yet, and said so by name: older JPEG 2000 ND2 files, lossy ND2, Leica tile scans (mosaics) and pictures over about 150 million values. Nothing is uploaded.

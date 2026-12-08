@@ -101,3 +101,5 @@ TrackMate has many more detectors and measures shape as well as intensity along 
 **My cells divide but the daughters are not linked to the mother.** Tick "Allow cells to divide and merge" and set the distance to a little more than the daughters sit from the mother in the frame after division. Daughters shorter than "shortest track" are dropped.
 
 **Is anything sent anywhere?** No. See the privacy line above: the work happens on this page and works offline once it has loaded.
+
+**Can it open Nikon or Leica microscope files?** Yes: a Nikon NIS-Elements `.nd2` (uncompressed or lossless) or a Leica LAS `.lif` opens like a TIFF stack, with the pixel size, slice step, time step and channel names taken from the file when it has them. A file with several stage positions or images opens the first one and puts its name in each plane's name. Not read yet, and said so by name: older JPEG 2000 ND2 files, lossy ND2, Leica tile scans (mosaics) and pictures over about 150 million values. Nothing is uploaded.

@@ -12,6 +12,10 @@ const tooBig = (f: File) => new Error(`${f.name} is ${(f.size / 1e9).toFixed(1)}
 /** Reads one picture file. A colour picture gives R, G and B planes (a grey picture saved as RGB gives one). */
 export async function loadFile(f: File, maxSamples = 150e6, opts: { /** which image of an OME-TIFF with several (0 = the first) */ series?: number; /** the other files of a multi-file OME-TIFF set, picked together with the first */ siblings?: File[] } = {}): Promise<Loaded> {
   const base = f.name.replace(/\.[^.]+$/, '').replace(/\.ome$/i, '');
+  if (/\.(nd2|lif)$/i.test(f.name)) { // Nikon ND2, Leica LIF: their own modules, loaded only when such a file is opened
+    const { note, ...v } = await (await import('./microscopy-vendor.ts')).readVendor(f, base, maxSamples, opts);
+    return { name: base, ...v, notes: note ? [note] : undefined };
+  }
   if (/\.czi$/i.test(f.name)) { // Zeiss CZI: its own module, loaded only when such a file is opened
     const r = await (await import('./microscopy-czi.ts')).readCzi({ size: f.size, read: (o, l) => f.slice(o, o + l).arrayBuffer() }, base, maxSamples);
     return { name: base, w: r.w, h: r.h, planes: r.planes, bits: r.bits, cal: r.cal, rgb: r.rgb, layout: r.planes.length > 1 && !r.rgb ? { channels: r.channels, slices: r.slices, frames: r.frames } : undefined, notes: r.note ? [r.note] : undefined };
@@ -78,3 +82,11 @@ export function putRgba(cv: HTMLCanvasElement, rgba: Uint8ClampedArray, w: numbe
   cv.width = w; cv.height = h; cv.getContext('2d')!.putImageData(new ImageData(rgba as unknown as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
 }
 export function pngBlob(cv: HTMLCanvasElement): Promise<Blob> { return new Promise((ok, bad) => cv.toBlob((b) => (b ? ok(b) : bad(new Error('Could not make the PNG'))), 'image/png')); }
+
+/** Names of the images (Leica LIF) or stage positions (Nikon ND2) in a file, for a picker; `loadFile(f, max, { series: i })` loads the i-th. Empty for anything else. */
+export async function listSeries(f: File): Promise<string[]> { return /\.(nd2|lif)$/i.test(f.name) ? (await import('./microscopy-vendor.ts')).listVendorImages(f) : []; }
+
+/** A whole stack in the shape `readStack` returns: a TIFF as before, or a Nikon ND2 or Leica LIF file. */
+export async function loadStack(f: File, maxSamples = 150e6, opts: { series?: number } = {}) {
+  return /\.(nd2|lif)$/i.test(f.name) ? (await import('./microscopy-vendor.ts')).readVendorStack(f, maxSamples, opts) : readStack(await f.arrayBuffer(), maxSamples);
+}

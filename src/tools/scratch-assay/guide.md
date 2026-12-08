@@ -58,3 +58,5 @@ The example has five images, 220 x 160 pixels, 2 micrometres per pixel, 6 hours 
 **Are images uploaded?** No. Everything stays on your device.
 
 **Does closure count cell growth?** Yes: it measures the gap only, so proliferation and migration both close it. Use a proliferation block or short assays when you need migration alone.
+
+**Can it open Nikon or Leica microscope files?** Yes: a Nikon NIS-Elements `.nd2` (uncompressed or lossless) or a Leica LAS `.lif` opens like a TIFF stack, with the pixel size, slice step, time step and channel names taken from the file when it has them. A file with several stage positions or images opens the first one and puts its name in each plane's name. Not read yet, and said so by name: older JPEG 2000 ND2 files, lossy ND2, Leica tile scans (mosaics) and pictures over about 150 million values. Nothing is uploaded.

@@ -58,3 +58,5 @@ The example has a blob present in both channels and four blobs present in only o
 **Are images uploaded?** No. Everything is read on your device.
 
 **Do I need 16-bit images?** They give better thresholds; 8-bit PNG, JPEG and TIFF also work. Do not use images with saturated pixels or heavy JPEG compression for quantitative work.
+
+**Can it open Nikon or Leica microscope files?** Yes: a Nikon NIS-Elements `.nd2` (uncompressed or lossless) or a Leica LAS `.lif` opens like a TIFF stack, with the pixel size, slice step, time step and channel names taken from the file when it has them. A file with several stage positions or images opens the first one and puts its name in each plane's name. Not read yet, and said so by name: older JPEG 2000 ND2 files, lossy ND2, Leica tile scans (mosaics) and pictures over about 150 million values. Nothing is uploaded.

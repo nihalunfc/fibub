@@ -14,7 +14,7 @@ import DataFile from '../../components/DataFile.astro';
     <div class="ax-card">
       <h2>2. Your channel images</h2>
       <p class="ax-help">Open one image per detection channel (all the same size), or a multi-page TIFF stack, or one colour picture (red, green and blue become three channels). Files are read here and never uploaded.</p>
-      <div class="ax-row"><button type="button" class="btn small su-open">Open images</button><input type="file" class="su-file" accept="image/*,.tif,.tiff" multiple hidden /><button type="button" class="btn secondary small su-ex">Use the made-up example</button></div>
+      <div class="ax-row"><button type="button" class="btn small su-open">Open images</button><input type="file" class="su-file" accept="image/*,.tif,.tiff,.nd2,.lif" multiple hidden /><button type="button" class="btn secondary small su-ex">Use the made-up example</button></div>
       <p class="ax-help su-loaded"></p>
       <p class="ax-err su-err" hidden></p>
       <label style="margin-top:8px">Preview channel <select class="su-pv"></select></label>
