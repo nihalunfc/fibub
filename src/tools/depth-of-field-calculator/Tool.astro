@@ -1,0 +1,103 @@
+---
+// #T1786 Depth of field
+import { SENSORS } from '../../lib/everyday/depth-of-field-calculator';
+---
+<div class="tool-ui dof">
+  <section class="panel">
+    <div class="dof-row">
+      <label>Camera sensor
+        <select data-k="sensor">
+          {SENSORS.map(([id, name]) => <option value={id}>{name}</option>)}
+          <option value="custom">Other (type the circle of confusion)</option>
+        </select>
+      </label>
+      <label>Focal length (mm) <input data-k="f" inputmode="decimal" value="50" /></label>
+      <label>Aperture (f-number, for f/1.8 type 1.8) <input data-k="n" inputmode="decimal" value="1.8" /></label>
+      <label><span class="dof-sl">Distance to subject (m)</span> <input data-k="s" inputmode="decimal" value="3" /></label>
+      <label>Distance unit
+        <select data-k="unit"><option value="m">Metres</option><option value="ft">Feet</option></select>
+      </label>
+      <label>Circle of confusion (mm) <input data-k="c" inputmode="decimal" /></label>
+    </div>
+    <p class="dof-small">The circle of confusion is the biggest blur spot that still looks sharp. It is filled in from the sensor size (diagonal / 1500); change it for a stricter or looser look.</p>
+  </section>
+  <section class="panel dof-res" aria-live="polite">
+    <p class="dof-big"></p>
+    <p class="dof-sub"></p>
+    <p class="dof-hyp"></p>
+    <p class="dof-say"></p>
+    <details><summary>Show the working</summary><p class="dof-w"></p></details>
+  </section>
+  <div class="dof-btns"><button type="button" class="dof-copy">Copy result</button> <button type="button" class="dof-reset">Reset</button></div>
+  <p class="dof-fine">Depth of field is a rule of thumb, not a sharp line: "acceptably sharp" depends on the print size and how closely you look. This uses the standard thin-lens formulas; a lens focused very close (macro) differs a little. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dof { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dof .panel { padding: 16px; }
+  .dof-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .dof label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dof input, .dof select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dof input:focus, .dof select:focus { border-color: var(--accent); outline: none; }
+  .dof-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .dof-big { font-size: 24px; font-weight: 700; }
+  .dof-say, .dof-small { color: var(--muted); font-size: 14px; }
+  .dof-small { margin: 10px 0 0; font-size: 13px; }
+  .dof button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dof-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dof-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .dof summary { cursor: pointer; font-size: 14px; margin-top: 8px; }
+</style>
+
+<script>
+  import { SENSORS, cocFor, dof, MM_PER_FT } from '../../lib/everyday/depth-of-field-calculator';
+  const root = document.querySelector('.dof') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let copyText = '';
+  const sensorCoc = () => { const s = SENSORS.find((x) => x[0] === el('sensor').value); return s ? +cocFor(s[2]).toFixed(4) : NaN; };
+  const setCoc = () => { const c = sensorCoc(); if (Number.isFinite(c)) el('c').value = String(c); };
+
+  const calc = () => {
+    const ft = el('unit').value === 'ft', mm = ft ? MM_PER_FT : 1000, u = ft ? 'ft' : 'm';
+    out('dof-sl').textContent = `Distance to subject (${u})`;
+    for (const c of ['dof-big', 'dof-sub', 'dof-hyp', 'dof-w']) out(c).textContent = '';
+    copyText = '';
+    const f = num(el('f').value), N = num(el('n').value), s = num(el('s').value) * mm, c = num(el('c').value);
+    const say = (m: string) => { out('dof-say').textContent = m; };
+    if (!(f > 0)) return say('Type the focal length in millimetres (a number more than 0).');
+    if (!(N > 0)) return say('Type the aperture as a number more than 0, like 1.8 for f/1.8.');
+    if (!(c > 0)) return say('Type a circle of confusion more than 0 (try 0.03 mm), or pick a sensor.');
+    if (!(s > 0)) return say(`Type the distance to the subject (a number more than 0, in ${u}).`);
+    if (s <= f) return say('The subject must be further away than the focal length. Check the units.');
+    say('');
+    const d = dof(f, N, s, c), fmt = (v: number) => (v === Infinity ? 'infinity' : `${n(v / mm, 2)} ${u}`);
+    out('dof-big').textContent = d.far === Infinity ? `Sharp from ${fmt(d.near)} to infinity` : `Sharp from ${fmt(d.near)} to ${fmt(d.far)}`;
+    out('dof-sub').textContent = d.far === Infinity
+      ? `Everything beyond ${fmt(d.near)} is acceptably sharp, because you are focused at or past the hyperfocal distance.`
+      : `Total depth ${n(d.total / mm, 2)} ${u}: ${n(d.front / mm, 2)} ${u} in front of the subject and ${n(d.behind / mm, 2)} ${u} behind it.`;
+    out('dof-hyp').textContent = `Hyperfocal distance ${fmt(d.H)}: focus there and everything from ${fmt(d.H / 2)} to infinity is sharp.`;
+    out('dof-w').textContent = `H = f x f / (N x c) + f = ${n(f)} x ${n(f)} / (${n(N)} x ${n(c, 4)}) + ${n(f)} = ${n(d.H, 0)} mm. Near = s (H - f) / (H + s - 2f) = ${n(d.near, 0)} mm. Far = s (H - f) / (H - s) = ${d.far === Infinity ? 'infinity (s is at or beyond H)' : n(d.far, 0) + ' mm'}.`;
+    copyText = `${out('dof-big').textContent}. ${out('dof-sub').textContent} ${out('dof-hyp').textContent} (${n(f)} mm, f/${n(N)}, subject at ${n(s / mm)} ${u}, circle of confusion ${n(c, 4)} mm.)`;
+  };
+  el('sensor').addEventListener('change', () => { setCoc(); calc(); });
+  let prevU = 'm';
+  el('unit').addEventListener('change', () => {
+    const k = el('unit').value === 'ft' ? 1000 / MM_PER_FT : MM_PER_FT / 1000, v = num(el('s').value);
+    if (el('unit').value !== prevU && Number.isFinite(v)) el('s').value = String(+(v * k).toFixed(2));
+    prevU = el('unit').value;
+  });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).dataset.k === 'c') el('sensor').value = 'custom'; calc(); });
+  root.addEventListener('change', calc);
+  root.querySelector('.dof-copy')!.addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C on the text'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  root.querySelector('.dof-reset')!.addEventListener('click', () => {
+    el('sensor').value = 'ff'; el('f').value = '50'; el('n').value = '1.8'; el('s').value = '3'; el('unit').value = 'm'; setCoc(); calc();
+  });
+  setCoc(); calc();
+</script>

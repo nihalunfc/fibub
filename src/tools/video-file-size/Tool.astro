@@ -1,0 +1,132 @@
+---
+// #T1785 Video file size
+---
+<div class="tool-ui vfs">
+  <section class="panel">
+    <div class="vfs-tabs" role="group" aria-label="What to work out">
+      <button type="button" data-m="size" class="on">File size</button>
+      <button type="button" data-m="rate">Bitrate for a size limit</button>
+      <button type="button" data-m="len">How long fits</button>
+    </div>
+    <div class="vfs-row">
+      <label class="vfs-vb">Video bitrate
+        <span class="vfs-pair"><input data-k="vb" inputmode="decimal" value="8" /><select data-k="vu"><option value="1000" selected>Mbps</option><option value="1">kbps</option></select></span>
+      </label>
+      <label>Audio bitrate (kbps, 0 for none) <input data-k="ab" inputmode="decimal" value="128" /></label>
+      <label class="vfs-len">Length
+        <span class="vfs-pair3"><input data-k="hh" inputmode="numeric" value="0" aria-label="Hours" /><input data-k="mm" inputmode="numeric" value="10" aria-label="Minutes" /><input data-k="ss" inputmode="numeric" value="0" aria-label="Seconds" /></span>
+        <span class="vfs-hint">hours, minutes, seconds</span>
+      </label>
+      <label class="vfs-lim" hidden>Size limit
+        <span class="vfs-pair"><input data-k="lim" inputmode="decimal" value="25" /><select data-k="lu"><option value="1000000" selected>MB</option><option value="1000000000">GB</option></select></span>
+      </label>
+      <label class="vfs-pre" hidden>Common limits (edit if the service changed)
+        <select data-k="pre"><option value="">Choose one...</option><option value="25">Email attachment, about 25 MB</option><option value="16">WhatsApp video, about 16 MB</option><option value="10">Discord free upload, about 10 MB</option><option value="100">100 MB</option></select>
+      </label>
+      <label class="vfs-qu">Typical video bitrate (starting points)
+        <select data-k="qu"><option value="">Choose one...</option><option value="1.5">480p, 1.5 Mbps</option><option value="5">720p, 5 Mbps</option><option value="8">1080p, 8 Mbps</option><option value="35">4K, 35 Mbps</option></select>
+      </label>
+      <label>Container overhead (%) <input data-k="oh" inputmode="decimal" value="2" /></label>
+    </div>
+  </section>
+  <section class="panel vfs-res" aria-live="polite">
+    <p class="vfs-big"></p>
+    <p class="vfs-sub"></p>
+    <p class="vfs-say"></p>
+    <details><summary>Show the working</summary><p class="vfs-w"></p></details>
+  </section>
+  <div class="vfs-btns"><button type="button" class="vfs-copy">Copy result</button> <button type="button" class="vfs-reset">Reset</button></div>
+  <p class="vfs-fine">Sizes use 1 MB = 1,000,000 bytes, the way files and upload limits are usually counted. Overhead is the container's extra (about 1 to 3 percent for MP4). Variable bitrate files land near, not exactly on, this size. Upload limits change, so check the service. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .vfs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .vfs .panel { padding: 16px; }
+  .vfs-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .vfs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .vfs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .vfs input, .vfs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .vfs input:focus, .vfs select:focus { border-color: var(--accent); outline: none; }
+  .vfs [hidden] { display: none; }
+  .vfs-pair { display: grid; grid-template-columns: 1fr 96px; gap: 6px; }
+  .vfs-pair3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .vfs-hint { font-size: 12px; }
+  .vfs-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .vfs-big { font-size: 24px; font-weight: 700; }
+  .vfs-say { color: var(--muted); font-size: 14px; }
+  .vfs button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .vfs-tabs button.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .vfs-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .vfs-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .vfs summary { cursor: pointer; font-size: 14px; margin-top: 8px; }
+</style>
+
+<script>
+  import { sizeBytes, videoKbpsFor, secondsFor, toSeconds, fmtBytes, fmtTime, MB } from '../../lib/everyday/video-file-size';
+  const root = document.querySelector('.vfs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let mode = 'size', copyText = '';
+  const show = (c: string, on: boolean) => out(c).toggleAttribute('hidden', !on);
+
+  const calc = () => {
+    show('vfs-vb', mode !== 'rate'); show('vfs-qu', mode !== 'rate'); show('vfs-len', mode !== 'len');
+    show('vfs-lim', mode !== 'size'); show('vfs-pre', mode !== 'size');
+    for (const c of ['vfs-big', 'vfs-sub', 'vfs-w']) out(c).textContent = '';
+    copyText = '';
+    const vb = num(el('vb').value) * Number(el('vu').value), ab = el('ab').value.trim() === '' ? 0 : num(el('ab').value);
+    const oh = el('oh').value.trim() === '' ? 0 : num(el('oh').value) / 100;
+    const secs = toSeconds(num(el('hh').value) || 0, num(el('mm').value) || 0, num(el('ss').value) || 0);
+    const lim = num(el('lim').value) * Number(el('lu').value);
+    const say = (m: string) => { out('vfs-say').textContent = m; };
+    if (!(ab >= 0) || !(oh >= 0) || oh > 0.5) return say('Audio bitrate must be 0 or more, and overhead between 0 and 50 percent.');
+    say('');
+    if (mode === 'size') {
+      if (!(vb > 0)) return say('Type a video bitrate more than 0.');
+      if (!(secs > 0)) return say('Type a length more than 0 seconds.');
+      const b = sizeBytes(vb, ab, secs, oh), base = sizeBytes(vb, ab, secs, 0);
+      out('vfs-big').textContent = `About ${fmtBytes(b)}`;
+      out('vfs-sub').textContent = `${n(b / 1048576, 1)} MiB. Video ${fmtBytes(sizeBytes(vb, 0, secs, 0))}, audio ${fmtBytes(sizeBytes(0, ab, secs, 0))}, overhead ${fmtBytes(b - base)}. Length ${fmtTime(secs)}.`;
+      out('vfs-w').textContent = `(${n(vb)} + ${n(ab)}) kbps x ${n(secs)} s / 8 = ${fmtBytes(base)}, plus ${n(oh * 100, 1)}% overhead = ${fmtBytes(b)}.`;
+      if (lim > 0) out('vfs-sub').textContent += b <= lim ? ` Fits the ${fmtBytes(lim)} limit.` : ` Too big for the ${fmtBytes(lim)} limit by ${fmtBytes(b - lim)}: lower the bitrate or shorten it.`;
+    } else if (mode === 'rate') {
+      if (!(lim > 0)) return say('Type a size limit more than 0.');
+      if (!(secs > 0)) return say('Type a length more than 0 seconds.');
+      const k = videoKbpsFor(lim, ab, secs, oh);
+      if (!(k > 0)) return say(`The audio alone (${n(ab)} kbps) already fills ${fmtBytes(lim)} in ${fmtTime(secs)}. Use a lower audio bitrate, a shorter video or a bigger limit.`);
+      out('vfs-big').textContent = `Video bitrate up to about ${n(k, 0)} kbps (${n(k / 1000, 2)} Mbps)`;
+      out('vfs-sub').textContent = `Aim a little under, since real files drift. Length ${fmtTime(secs)}, limit ${fmtBytes(lim)}, audio ${n(ab)} kbps.`;
+      out('vfs-w').textContent = `${fmtBytes(lim)} / (1 + ${n(oh)}) x 8 / ${n(secs)} s = ${n((lim / (1 + oh)) * 8 / secs / 1000, 1)} kbps in all, minus ${n(ab)} kbps of audio = ${n(k, 1)} kbps.`;
+    } else {
+      if (!(vb > 0)) return say('Type a video bitrate more than 0.');
+      if (!(lim > 0)) return say('Type a size limit more than 0.');
+      const s = secondsFor(lim, vb, ab, oh);
+      out('vfs-big').textContent = `About ${fmtTime(s)} fits`;
+      out('vfs-sub').textContent = `At ${n(vb)} kbps video and ${n(ab)} kbps audio in ${fmtBytes(lim)}.`;
+      out('vfs-w').textContent = `${fmtBytes(lim)} / (1 + ${n(oh)}) x 8 / (${n(vb)} + ${n(ab)}) kbps = ${n(s, 1)} s.`;
+    }
+    copyText = `${out('vfs-big').textContent}. ${out('vfs-sub').textContent}`;
+  };
+  root.querySelectorAll('.vfs-tabs button').forEach((b) => b.addEventListener('click', () => {
+    mode = (b as HTMLElement).dataset.m!;
+    root.querySelectorAll('.vfs-tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    calc();
+  }));
+  el('pre').addEventListener('change', () => { if (el('pre').value) { el('lim').value = el('pre').value; el('lu').value = '1000000'; } calc(); });
+  el('qu').addEventListener('change', () => { if (el('qu').value) { el('vb').value = el('qu').value; el('vu').value = '1000'; } calc(); });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  root.querySelector('.vfs-copy')!.addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C on the text'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  root.querySelector('.vfs-reset')!.addEventListener('click', () => {
+    el('vb').value = '8'; el('vu').value = '1000'; el('ab').value = '128'; el('hh').value = '0'; el('mm').value = '10'; el('ss').value = '0'; el('lim').value = '25'; el('lu').value = '1000000'; el('oh').value = '2'; el('pre').value = ''; el('qu').value = '';
+    calc();
+  });
+  void MB;
+  calc();
+</script>

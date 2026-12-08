@@ -1,0 +1,123 @@
+---
+// #T1784 Aspect ratio
+---
+<div class="tool-ui arc">
+  <section class="panel">
+    <h3>1. What ratio is it?</h3>
+    <div class="arc-row">
+      <label>Width <input data-k="w" inputmode="decimal" value="1920" /></label>
+      <label>Height <input data-k="h" inputmode="decimal" value="1080" /></label>
+    </div>
+    <p class="arc-big arc-ratio" aria-live="polite"></p>
+    <p class="arc-say arc-dec"></p>
+    <div class="arc-chips" role="group" aria-label="Common ratios"></div>
+    <p class="arc-small">Tap a ratio to use it for the next two steps.</p>
+  </section>
+  <section class="panel">
+    <h3>2. Resize and keep the ratio</h3>
+    <div class="arc-row">
+      <label>Ratio to keep <input data-k="r" value="16:9" /></label>
+      <label>New width <input data-k="nw" inputmode="decimal" value="1280" /></label>
+      <label>New height <input data-k="nh" inputmode="decimal" /></label>
+    </div>
+    <p class="arc-resize" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>3. Black bars: fit a picture in a screen</h3>
+    <div class="arc-row">
+      <label>Screen width <input data-k="fw" inputmode="decimal" value="1920" /></label>
+      <label>Screen height <input data-k="fh" inputmode="decimal" value="1080" /></label>
+      <label>Picture ratio <input data-k="cr" value="2.39:1" /></label>
+    </div>
+    <div class="arc-frame" aria-hidden="true"><div class="arc-pic"></div></div>
+    <p class="arc-bars" aria-live="polite"></p>
+  </section>
+  <p class="arc-say arc-err" aria-live="polite"></p>
+  <div class="arc-btns"><button type="button" class="arc-copy">Copy result</button> <button type="button" class="arc-reset">Reset</button></div>
+  <p class="arc-fine">Pixel sizes are rounded to whole pixels; many video formats want even numbers, so check the last digit. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .arc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .arc .panel { padding: 16px; }
+  .arc h3 { font-size: 16px; margin: 0 0 10px; }
+  .arc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .arc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .arc input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .arc input:focus { border-color: var(--accent); outline: none; }
+  .arc p { margin: 6px 0; overflow-wrap: anywhere; }
+  .arc-big { font-size: 24px; font-weight: 700; }
+  .arc-say, .arc-small, .arc-fine { color: var(--muted); font-size: 14px; }
+  .arc-fine { font-size: 13px; margin: 0; }
+  .arc button { font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .arc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .arc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .arc-chips button { padding: 6px 12px; border-radius: 999px; min-height: 40px; }
+  .arc-chips button.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .arc-frame { margin: 12px 0 4px; background: var(--ink); width: 100%; max-width: 320px; position: relative; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); }
+  .arc-pic { background: var(--bg); }
+</style>
+
+<script>
+  import { COMMON, simplify, nearestCommon, heightFor, widthFor, fit, parseRatio } from '../../lib/everyday/aspect-ratio-calculator';
+  const root = document.querySelector('.arc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last: 'nw' | 'nh' = 'nw', copyText = '';
+
+  const chips = out('arc-chips');
+  for (const [name] of COMMON) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.r = name; chips.append(b); }
+  chips.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+    el('r').value = b.dataset.r!; el('cr').value = b.dataset.r!; calc();
+  });
+
+  const calc = () => {
+    const lines: string[] = [];
+    const w = num(el('w').value), h = num(el('h').value);
+    out('arc-err').textContent = '';
+    if (w > 0 && h > 0) {
+      const s = simplify(w, h), near = nearestCommon(w, h), exact = Number.isInteger(w) && Number.isInteger(h);
+      out('arc-ratio').textContent = near && (s.w > 50 || !exact) ? `About ${near}` : exact ? `${n(s.w)}:${n(s.h)}` : `About ${n(w / h, 3)}:1`;
+      out('arc-dec').textContent = `${n(w)} x ${n(h)} is ${n(w / h, 4)} wide for every 1 high${near && (s.w > 50 || !exact) ? ` (closest common ratio, ${n(s.w)}:${n(s.h)} exactly)` : ''}.`;
+      lines.push(`${n(w)} x ${n(h)} = ${out('arc-ratio').textContent.toLowerCase()}`);
+    } else { out('arc-ratio').textContent = ''; out('arc-dec').textContent = 'Type a width and a height (numbers more than 0) to see the ratio.'; }
+    // Resize
+    const r = parseRatio(el('r').value);
+    const nw = num(el('nw').value), nh = num(el('nh').value);
+    let msg = '';
+    if (!(r > 0)) msg = 'Type the ratio to keep, like 16:9 or 1.85.';
+    else if (last === 'nw' && nw > 0) { const hh = heightFor(nw, r); el('nh').value = String(+hh.toFixed(2)); msg = `Width ${n(nw, 2)} keeps ${el('r').value} at height ${n(hh, 2)} (about ${n(Math.round(hh))} pixels).`; }
+    else if (last === 'nh' && nh > 0) { const ww = widthFor(nh, r); el('nw').value = String(+ww.toFixed(2)); msg = `Height ${n(nh, 2)} keeps ${el('r').value} at width ${n(ww, 2)} (about ${n(Math.round(ww))} pixels).`; }
+    else msg = 'Type a new width or a new height (more than 0).';
+    out('arc-resize').textContent = msg; if (r > 0) lines.push(msg);
+    // Bars
+    const fw = num(el('fw').value), fh = num(el('fh').value), cr = parseRatio(el('cr').value);
+    const pic = root.querySelector('.arc-pic') as HTMLElement, frame = root.querySelector('.arc-frame') as HTMLElement;
+    if (fw > 0 && fh > 0 && cr > 0) {
+      const f = fit(fw, fh, cr);
+      frame.style.aspectRatio = `${fw} / ${fh}`; pic.style.width = (f.w / fw * 100) + '%'; pic.style.height = (f.h / fh * 100) + '%';
+      const bm = f.kind === 'exact' ? 'The picture fills the screen: no bars.' : f.kind === 'letterbox'
+        ? `Letterbox: the picture is ${n(Math.round(f.w))} x ${n(Math.round(f.h))}, with a bar ${n(f.barY, 1)} high at the top and the bottom (${n(f.barY * 2, 1)} in all).`
+        : `Pillarbox: the picture is ${n(Math.round(f.w))} x ${n(Math.round(f.h))}, with a bar ${n(f.barX, 1)} wide on the left and the right (${n(f.barX * 2, 1)} in all).`;
+      out('arc-bars').textContent = bm; lines.push(bm);
+    } else { out('arc-bars').textContent = 'Type the screen width and height and a picture ratio like 2.39:1 or 4:3.'; pic.style.width = pic.style.height = '0'; }
+    chips.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.r === el('r').value.trim()));
+    copyText = lines.join('\n');
+  };
+  el('nw').addEventListener('input', () => { last = 'nw'; });
+  el('nh').addEventListener('input', () => { last = 'nh'; });
+  root.addEventListener('input', calc);
+  root.querySelector('.arc-copy')!.addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C on the text'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  root.querySelector('.arc-reset')!.addEventListener('click', () => {
+    el('w').value = '1920'; el('h').value = '1080'; el('r').value = '16:9'; el('nw').value = '1280'; el('nh').value = ''; last = 'nw';
+    el('fw').value = '1920'; el('fh').value = '1080'; el('cr').value = '2.39:1'; calc();
+  });
+  calc();
+</script>
