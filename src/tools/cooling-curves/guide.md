@@ -12,7 +12,7 @@ order: 2267
 icon: curve
 works: offline
 updated: 2026-11-16
-related: [heat-conduction, calorimetry-lab, energy-stores]
+related: [heat-conduction, calorimetry-lab, energy-stores, primordial-cooling]
 sources:
   - "Infrared emission depends on surface and temperature (Stefan-Boltzmann form: power per area = emissivity x sigma x (T^4 - Troom^4), T in kelvin) and Newton's law of cooling (T = Troom + (T0 - Troom) e^(-kt)). Serves the GCSE energy practical on thermal insulation and the radiation practical, Ontario heat and thermal energy courses and NGSS HS-PS3-4. Emissivities are approximate textbook-style values: matt black 0.95, shiny black 0.88, matt white 0.90 (white paint is a good emitter of infrared), shiny silver 0.05. Cooling constants (per minute) are fibub's teaching values: bare 0.040, newspaper 0.040/(1 + 0.35 layers), bubble wrap 0.022, foam 0.013, lids x 0.7. Checked in tests/curr-physics.mjs. Drawings are fibub's own."
 flow:
