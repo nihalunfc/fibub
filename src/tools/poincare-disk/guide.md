@@ -12,7 +12,7 @@ order: 555
 icon: compass
 works: offline
 updated: 2026-11-09
-related: [function-grapher, geometry-construction, polyhedron-viewer, knot-braid-drawer, fractal-explorer, group-explorer, tissot-explorer, curved-space-plotter, conformal-maps, aperiodic-tilings, modular-forms]
+related: [function-grapher, geometry-construction, polyhedron-viewer, knot-braid-drawer, fractal-explorer, group-explorer, tissot-explorer, curved-space-plotter, conformal-maps, aperiodic-tilings, modular-forms, voronoi-delaunay]
 sources:
   - "Standard hyperbolic geometry (Poincaré disk distance, disk isometries, Gauss–Bonnet, right-triangle trigonometry); no outside data."
   - "Checked against Python mpmath at 30 digits: distances, triangle angles by the hyperbolic law of cosines, circle centres and radii, and the side, radii and area of {7,3} and {4,5} tiles."
