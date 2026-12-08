@@ -9,7 +9,7 @@ ads: false
 order: 4174
 works: offline
 updated: 2026-12-08
-related: [coord-triangle, scientific-calculator, similar-triangles, trig-ratios]
+related: [coord-triangle, scientific-calculator, similar-triangles, trig-ratios, slope-calculator]
 title: "Triangle calculator: solve any triangle from three known parts"
 summary: "Find every side, angle, the area and perimeter from any three known parts (SSS, SAS, ASA, AAS or SSA), with the working and a drawing to scale."
 seoTitle: "Triangle calculator: sides, angles, area, steps"
