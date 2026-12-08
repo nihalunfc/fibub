@@ -12,7 +12,7 @@ order: 2263
 icon: bank
 works: offline
 updated: 2026-11-16
-related: [fd-calculator, currency-converter, india-income-tax]
+related: [fd-calculator, currency-converter, india-income-tax, gic-calculator, cd-calculator]
 sources:
   - "Income Tax Department e-filing portal, Non-resident FAQs: NRE interest exempt under section 10(4)(ii) of the Income-tax Act, 1961 for a person resident outside India under FEMA, kept in Schedule IV of the Income-tax Act, 2025, which applies to tax years from 1 April 2026; eligibility follows FEMA status, not tax residence (incometax.gov.in, checked 2026-11-16)."
   - "FCNR(B) interest: exempt for a non-resident or a not ordinarily resident person under section 10(15)(iv)(fa) of the 1961 Act; the matching 2025 Act entry was not confirmed, so check the official source (checked 2026-11-16)."

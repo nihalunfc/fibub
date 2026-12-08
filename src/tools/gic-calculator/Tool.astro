@@ -1,0 +1,102 @@
+---
+// #T1974 GIC calculator
+---
+<div class="tool-ui gc">
+  <section class="panel">
+    <h3>Your GIC</h3>
+    <div class="r">
+      <label>Amount you invest (CAD) <input data-k="p" inputmode="decimal" value="10000" /></label>
+      <label>Interest rate (% a year) <input data-k="rate" inputmode="decimal" value="4.5" /></label>
+      <label>Term (years) <input data-k="yrs" inputmode="decimal" value="3" /></label>
+      <label>How the interest works
+        <select data-k="mode">
+          <option value="annual">Compounded yearly</option>
+          <option value="semi">Compounded twice a year</option>
+          <option value="monthly">Compounded monthly</option>
+          <option value="daily">Compounded daily</option>
+          <option value="simple">Simple interest, paid at maturity</option>
+          <option value="payout">Interest paid out every year</option>
+        </select>
+      </label>
+    </div>
+    <p class="fine">Type the rate your bank or credit union quotes. Nothing here is a live rate. Check the GIC's terms: some are cashable, some are locked in until maturity.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big out-mat"></p>
+    <p class="out-int"></p>
+    <p class="out-eff"></p>
+    <p class="say out-say"></p>
+    <div class="tw"><table class="tbl"><thead><tr><th>Year</th><th>Interest</th><th>Balance</th></tr></thead><tbody></tbody></table></div>
+    <button type="button" class="copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h3>GIC ladder</h3>
+    <p class="say">Split one sum equally into GICs of 1, 2, 3 ... years so one matures every year. Type the rate for each term (one rate per rung, comma separated).</p>
+    <div class="r">
+      <label>Total to ladder (CAD) <input data-k="lt" inputmode="decimal" value="50000" /></label>
+      <label>Rates for 1, 2, 3 ... years (%) <input data-k="lr" value="3.9, 4.0, 4.1, 4.2, 4.3" /></label>
+    </div>
+    <div aria-live="polite"><p class="lad-sum"></p><div class="tw"><table class="lad"><thead><tr><th>Term</th><th>Amount</th><th>Rate</th><th>At maturity</th><th>Interest</th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+  <p class="fine">CDIC note: Canada Deposit Insurance Corporation insures eligible deposits, which can include GICs, at member banks up to a limit per category. The limit and the rules for each product change, so check the official source (cdic.ca) and ask your institution. Not every credit union is covered by CDIC (provincial plans differ). Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .gc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gc .panel { padding: 16px; }
+  .gc h3 { font-size: 16px; margin: 0 0 10px; }
+  .gc .r { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .gc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gc input, .gc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .gc input:focus, .gc select:focus { border-color: var(--accent); outline: none; }
+  .gc p { margin: 4px 0; overflow-wrap: anywhere; }
+  .gc .big { font-size: 24px; font-weight: 700; }
+  .gc .sub, .gc .fine { color: var(--muted); font-size: 13px; }
+  .gc .say { color: var(--muted); font-size: 14px; }
+  .gc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .gc .tw { overflow-x: auto; }
+  .gc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .gc th, .gc td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .gc .ok { color: var(--ok, #0a7a3d); font-weight: 700; } .gc .bad { color: var(--bad, #b3261e); font-weight: 700; }
+  .gc details summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+</style>
+
+<script>
+  import { gic, ladder, MODE_NAME, type GicMode } from '../../lib/everyday/gic-calculator';
+  const root = document.querySelector('.gc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const m = (v: number) => v.toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
+  const cell = (tr: HTMLElement, vals: string[]) => vals.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+  let copyText = '';
+  const calc = () => {
+    const p = num(el('p').value), rate = num(el('rate').value), yrs = num(el('yrs').value), mode = el('mode').value as GicMode;
+    const tb = root.querySelector('.tbl tbody') as HTMLElement; tb.innerHTML = '';
+    for (const c of ['out-mat', 'out-int', 'out-eff']) q(c).textContent = '';
+    copyText = '';
+    if (!(p > 0)) { q('out-say').textContent = 'Type the amount you invest (a number more than 0).'; return; }
+    if (!(rate >= 0) || rate > 100) { q('out-say').textContent = 'Type a rate between 0 and 100 (for example 4.5).'; return; }
+    if (!(yrs > 0) || yrs > 50) { q('out-say').textContent = 'Type a term between 0 and 50 years (for example 3, or 0.5 for six months).'; return; }
+    const g = gic({ principal: p, ratePct: rate, years: yrs, mode });
+    q('out-mat').textContent = mode === 'payout' ? `${m(g.interest)} interest in total` : `${m(g.maturity)} at maturity`;
+    q('out-int').textContent = mode === 'payout' ? `You get ${m(g.perYearInterest)} a year and your ${m(p)} back at the end.` : `Interest earned: ${m(g.interest)} (about ${m(g.perYearInterest)} a year).`;
+    q('out-eff').textContent = `Effective yearly rate: ${g.effectivePct.toFixed(3)}% (${MODE_NAME[mode].toLowerCase()}).`;
+    q('out-say').textContent = 'A working example, not a quote. Interest is usually taxable in the year it is paid or credited, even in a compounding GIC, unless it is in a registered account such as a TFSA or RRSP.';
+    g.rows.forEach((r) => { const tr = document.createElement('tr'); cell(tr, [String(r.year), m(r.interest), m(r.balance)]); tb.append(tr); });
+    copyText = `GIC: ${m(p)} at ${rate}% for ${yrs} years, ${MODE_NAME[mode].toLowerCase()}: interest ${m(g.interest)}, ${m(g.maturity)} at maturity.`;
+  };
+  const lad = () => {
+    const t = num(el('lt').value), mode = el('mode').value as GicMode;
+    const rates = el('lr').value.split(/[,;\s]+/).filter(Boolean).map(Number);
+    const tb = root.querySelector('.lad tbody') as HTMLElement; tb.innerHTML = ''; const s = q('lad-sum');
+    if (!(t > 0)) { s.textContent = 'Type the total to ladder (a number more than 0).'; return; }
+    if (rates.length < 2 || rates.length > 10 || rates.some((x) => !(x >= 0) || x > 100)) { s.textContent = 'Type 2 to 10 rates, like 3.9, 4.0, 4.1.'; return; }
+    const L = ladder(t, rates, mode);
+    s.textContent = `${rates.length} rungs of ${m(L.each)}. Interest in the first year across all rungs: ${m(L.firstYearInterest)}, a blended ${L.blendedPct.toFixed(2)}%. The 1-year rung matures first, so you can renew it at the then-current longest-term rate.`;
+    L.rungs.forEach((r) => { const tr = document.createElement('tr'); cell(tr, [`${r.years} yr`, m(L.each), r.ratePct + '%', m(r.maturity), m(r.interest)]); tb.append(tr); });
+  };
+  const all = () => { calc(); lad(); };
+  root.querySelectorAll('input,select').forEach((e) => e.addEventListener('input', all));
+  q('copy').addEventListener('click', () => { if (copyText) navigator.clipboard?.writeText(copyText); });
+  all();
+</script>
