@@ -12,7 +12,7 @@ order: 3282
 icon: calendar
 works: offline
 updated: 2026-12-05
-related: [pet-food-calculator, calorie-calculator, baby-growth-percentile, due-date-calculator, cat-age-calculator, puppy-weight-predictor]
+related: [pet-food-calculator, calorie-calculator, baby-growth-percentile, due-date-calculator, cat-age-calculator, puppy-weight-predictor, dog-crate-size]
 sources:
   - "Wang T. et al. (2020), Quantitative translation of dog-to-human aging by conserved remodeling of the epigenetic landscape, Cell Systems 11(2): human age = 16 x ln(dog age in years) + 31. Fitted on Labrador retrievers, so it is not a rule for every breed. Formula as published; checked 2026-12-05 from the paper's wording as widely reported, not re-read in the journal itself."
   - "AVMA (American Veterinary Medical Association), Pets age faster than people (poster, ebusiness.avma.org, checked 2026-12-05): the medium-dog column (21 to 50 lb) was read from the AVMA file on 2026-12-05. The small-dog and large-dog columns are the commonly reproduced version of the same chart and could not be re-checked against an official page, so treat them as less certain. Check the official source."

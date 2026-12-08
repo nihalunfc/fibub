@@ -13,7 +13,7 @@ order: 3008
 icon: scissors
 works: offline
 updated: 2026-11-16
-related: [know-hand-tools, measure-and-mark, deck-calculator, stair-calculator, board-foot-calculator, trim-calculator]
+related: [know-hand-tools, measure-and-mark, deck-calculator, stair-calculator, board-foot-calculator, trim-calculator, feet-inches-calculator]
 sources:
   - "The packing is fibub's own: first-fit decreasing (each piece, longest first, goes on the first board with room), then an exact search for the fewest boards when the job is small. Each cut removes one kerf of wood; a 3 mm (1/8 in) kerf is typical of hand saws and circular saw blades, but check your own blade."
 flow:
