@@ -32,7 +32,7 @@ This tool lets you place two clouds of points (A in blue circles, B in orange sq
 ## How to use it
 
 1. Pick an example, or tap the picture to add points: choose "Tap adds to A", "Tap adds to B" or "Tap removes". In Histograms mode, drag in the top half to draw A and in the bottom half to draw B.
-2. Choose the cost: **Distance (W1)** or **Distance squared (W2)**.
+2. Have a cost table instead of points? Choose **Cost matrix** and paste it (see below). Otherwise choose the cost: **Distance (W1)** or **Distance squared (W2)**.
 3. Choose which plan to draw: exact or Sinkhorn. Move the epsilon slider to see the blur.
 4. Read the facts under the picture: exact W1 and W2, the Sinkhorn cost, and how many links the plan has.
 5. Slide time t, or press Play, to compare the **displacement** interpolation (mass travels) with the **linear blend** (mass fades).
@@ -44,11 +44,14 @@ This tool lets you place two clouds of points (A in blue circles, B in orange sq
 - **Exact plan / Sinkhorn plan**: which plan the picture and the interpolation use.
 - **Blur epsilon**: how much entropy is added. Large epsilon spreads each point over many partners and the cost is a little above the exact one; small epsilon approaches the exact plan, but needs many more sweeps.
 - **Log-domain**: the same method computed with logarithms. It avoids the underflow of the plain version at small epsilon.
+- **Cost matrix**: switch to this mode to use costs you already have (a price table, a distance table) instead of points. Paste one row per line, one number per column, separated by spaces, commas, semicolons or tabs. Add supplies (one per row) and demands (one per column) if the amounts differ; leave them blank for equal amounts. The plan comes back as a table in your own units, and the least total cost is shown. The matrix must be rectangular, every cost 0 or more, and at most 50 by 50. If the supplies and demands add to different totals, the demands are scaled to match the supplies and a note shows the factor, so check it is what you meant. The blur slider then works relative to your largest cost.
 - **Extra mass on the first point of A**: makes the masses unequal, so one point must send mass to several partners.
 
 ## Worked example
 
 Choose "Slide a row sideways". Ten points on a line at height 0.3 must reach ten points at height 0.7. The best plan matches each point with the one straight above it, so every link has length 0.4, and the tool shows exact W1 = 0.4 and W2 = 0.4. With Sinkhorn at epsilon 0.05 the cost is 0.4214, about 5% above exact, because the blur sends a little mass sideways, which costs extra. Choose "Histograms: one bump slides right": the two bumps are the same shape 0.45 apart and exact W1 is 0.4499, which also equals the area between the two cumulative curves.
+
+Choose "A published cost matrix". It is a 4 by 4 transport problem from a published paper: costs 4 5 5 7 / 8 7 5 4 / 9 6 4 5 / 3 2 9 3, stocks 100, 120, 150 and 130, needs 140, 130, 90 and 140. The tool shows a least total cost of 1880, the paper's own answer (also reached by a separate hand check), and a plan table in which the third row sends 40, 90 and 20 to columns 2, 3 and 4. Now try "supplies and demands that do not match": supplies 30 and 20 against demands 10, 10 and 10. The demands are scaled up by 50 / 30 so that everything can move, and the note says so.
 
 ## Where the method breaks
 
