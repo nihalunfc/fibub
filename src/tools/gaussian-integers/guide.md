@@ -1,15 +1,15 @@
 ---
 name: Gaussian integers
-num: 3937
+num: 3978
 shelf: science
-code: T1638
+code: T1678
 section: pure-mathematics
 title: "Gaussian integers: factorise a + bi, see Gaussian and Eisenstein primes, and Euclid's algorithm on the plane (free)"
 summary: "Factorise Gaussian integers a + bi and Eisenstein integers into primes, map which numbers are prime in the plane, watch Euclid's algorithm with nearest-lattice-point division, count sums of two squares, and see unique factorisation fail in Z[√−5]."
 seoTitle: "Gaussian integer factoriser and prime map"
 status: live
 ads: false
-order: 3937
+order: 3978
 icon: calculator
 works: offline
 updated: 2026-12-08

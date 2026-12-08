@@ -1,4 +1,4 @@
-// #T1637 Quadratic forms
+// #T1677 Quadratic forms
 export const path = '/science/quadratic-forms/';
 export default async ({ page, check, BASE, OUT }) => {
   await page.goto(`${BASE}/science/quadratic-forms/`); await page.waitForTimeout(1500);

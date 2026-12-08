@@ -1,4 +1,4 @@
-// #T1638 Gaussian integers
+// #T1678 Gaussian integers
 export const path = '/science/gaussian-integers/';
 export default async ({ page, check, BASE, OUT }) => {
   await page.goto(`${BASE}/science/gaussian-integers/`); await page.waitForTimeout(1500);

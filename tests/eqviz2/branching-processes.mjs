@@ -1,4 +1,4 @@
-// #T1636 Branching processes: pure-maths checks. Run with `node tests/eqviz2/branching-processes.mjs`.
+// #T1676 Branching processes: pure-maths checks. Run with `node tests/eqviz2/branching-processes.mjs`.
 import assert from 'node:assert/strict';
 import * as B from '../../src/lib/sci/branching-processes.ts';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('PASS  branching-processes: ' + m); };

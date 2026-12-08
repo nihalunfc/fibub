@@ -1,4 +1,4 @@
-// #T1636 Branching processes: Galton-Watson trees, extinction probability, survival curves. Pure maths, no DOM.
+// #T1676 Branching processes: Galton-Watson trees, extinction probability, survival curves. Pure maths, no DOM.
 
 export type Family = 'poisson' | 'geometric' | 'binomial' | 'custom';
 export type Offspring = { pmf: number[]; mean: number; variance: number; name: string };

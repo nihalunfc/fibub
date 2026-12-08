@@ -1,4 +1,4 @@
-// #T1636 Branching processes
+// #T1676 Branching processes
 export const path = '/science/branching-processes/';
 export default async ({ page, check, BASE, OUT }) => {
   await page.goto(`${BASE}/science/branching-processes/`); await page.waitForTimeout(1500);

@@ -1,4 +1,4 @@
-// #T1638 Gaussian integers: pure-maths checks. Run with `node tests/eqviz2/gaussian-integers.mjs`.
+// #T1678 Gaussian integers: pure-maths checks. Run with `node tests/eqviz2/gaussian-integers.mjs`.
 import assert from 'node:assert/strict';
 import * as G from '../../src/lib/sci/gaussian-integers.ts';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('PASS  gaussian-integers: ' + m); };

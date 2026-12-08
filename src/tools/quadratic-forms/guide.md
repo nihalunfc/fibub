@@ -1,15 +1,15 @@
 ---
 name: Quadratic forms
-num: 3936
+num: 3977
 shelf: science
-code: T1637
+code: T1677
 section: pure-mathematics
 title: "Quadratic forms: reduce ax² + bxy + cy², find the class number and see which primes a form represents (free)"
 summary: "Type a binary quadratic form, watch Gauss reduction walk across the upper half-plane into the fundamental domain, count the class number h(D), and see which primes the form represents as lattice points on an ellipse."
 seoTitle: "Binary quadratic forms: reduction and class number"
 status: live
 ads: false
-order: 3936
+order: 3977
 icon: sigma
 works: offline
 updated: 2026-12-08

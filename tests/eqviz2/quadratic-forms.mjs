@@ -1,4 +1,4 @@
-// #T1637 Quadratic forms: pure-maths checks. Run with `node tests/eqviz2/quadratic-forms.mjs`.
+// #T1677 Quadratic forms: pure-maths checks. Run with `node tests/eqviz2/quadratic-forms.mjs`.
 import assert from 'node:assert/strict';
 import * as Q from '../../src/lib/sci/quadratic-forms.ts';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('PASS  quadratic-forms: ' + m); };

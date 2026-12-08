@@ -1,4 +1,4 @@
-// #T1638 Gaussian integers Z[i] and Eisenstein integers Z[w]: primes, factorisation, Euclid, sums of two squares. Pure maths, no DOM.
+// #T1678 Gaussian integers Z[i] and Eisenstein integers Z[w]: primes, factorisation, Euclid, sums of two squares. Pure maths, no DOM.
 
 export type Ring = 'i' | 'w';
 export type El = [number, number]; // a + b i   or   a + b w, with w = (-1 + sqrt(-3)) / 2

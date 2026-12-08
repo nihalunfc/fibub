@@ -1,15 +1,15 @@
 ---
 name: Branching processes
-num: 3935
+num: 3976
 shelf: science
-code: T1636
+code: T1676
 section: applied-mathematics
 title: "Branching processes: Galton-Watson trees, extinction probability and survival curves (free)"
 summary: "Grow random family trees from an offspring law (Poisson, geometric, binomial or your own), find the extinction probability as the smallest fixed point of the generating function, and compare survival curves from theory and simulation."
 seoTitle: "Branching process simulator and extinction probability"
 status: live
 ads: false
-order: 3935
+order: 3976
 icon: curve
 works: offline
 updated: 2026-12-08

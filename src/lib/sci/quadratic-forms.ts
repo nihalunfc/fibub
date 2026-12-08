@@ -1,4 +1,4 @@
-// #T1637 Binary quadratic forms a x^2 + b x y + c y^2: discriminant, Gauss reduction, class number, representation. Pure maths, no DOM.
+// #T1677 Binary quadratic forms a x^2 + b x y + c y^2: discriminant, Gauss reduction, class number, representation. Pure maths, no DOM.
 
 export type Form = [number, number, number];
 
