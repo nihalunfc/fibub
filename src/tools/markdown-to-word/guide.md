@@ -12,7 +12,7 @@ order: 3171
 icon: convert
 works: offline
 updated: 2026-12-05
-related: [markdown-to-pdf, file-converter, word-counter, text-cleaner, meeting-minutes-maker]
+related: [markdown-to-pdf, file-converter, word-counter, text-cleaner, meeting-minutes-maker, latex-to-word]
 sources:
   - "The .docx file follows the Office Open XML (ECMA-376) layout for paragraphs, styles, lists, tables and hyperlinks, written by fibub's own code and zipped in your browser. Markdown follows CommonMark for the parts listed on this page."
 flow:
