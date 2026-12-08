@@ -24,5 +24,20 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await t('.cf-err')).includes('raw data'), 'cfa-model: robust estimator on a covariance matrix gives a friendly message');
   await page.selectOption('.cf .cf-est', 'ml'); await page.click('.cf .cf-in[data-in="data"]'); await page.click('.cf .cf-ex[data-ex="three"]'); await page.waitForTimeout(900);
   check(await page.$eval('.cf .cf-fig', (c) => c.width > 0), 'cfa-model: diagram drawn');
+  check((await t('.cf-rel')).includes('Whole scale') && (await t('.cf-omega')).includes('Omega-total of the whole scale (all 9 items summed) = 0.873') && (await t('.cf-omega')).includes('alpha') && (await t('.cf-omega')).includes('0.815'), 'cfa-model: omega-total 0.873 and alpha 0.815 of the whole nine-item scale are shown beside the per-factor values');
+  check((await t('.cf-conv')).includes('N × F = 44.15') && (await t('.cf-conv')).includes('RMSEA divides by N = 300') && (await t('.cf-conv')).includes('44.00'), 'cfa-model: the fit table says which chi-square and RMSEA convention is used and what the other gives (44.00)');
+  await page.selectOption('.cf .cf-chi', 'wishart'); await page.waitForTimeout(900);
+  check((await t('.cf-conv')).includes('(N − 1) × F = 44.00') && (await t('.cf-conv')).includes('N × F on the divisor-N matrix') && (await t('.cf-fit')).includes('÷ N-1'), 'cfa-model: the (N-1) chi-square convention gives 44.00 and RMSEA divided by N-1');
+  await page.selectOption('.cf .cf-chi', 'ml'); await page.selectOption('.cf .cf-rmn', 'n1'); await page.waitForTimeout(900);
+  check((await t('.cf-big')).includes('χ²(24) = 44.2') && (await t('.cf-fit')).includes('÷ N-1'), 'cfa-model: RMSEA divisor N-1 leaves chi-square alone');
+  await page.selectOption('.cf .cf-rmn', 'auto');
+  await page.click('.cf .cf-ex[data-ex="second"]'); await page.waitForTimeout(1200);
+  check((await t('.cf-big')).includes('χ²(24) = 44.2') && (await t('.cf-load')).includes('g → visual') && (await t('.cf-fac')).includes('disturbance') && (await t('.cf-omega')).includes('Omega-hierarchical') && (await t('.cf-omega')).includes('0.664'), 'cfa-model: second-order factor g gives chi-square 44.2, g loadings, disturbances and omega-hierarchical 0.664 (as lavaan)');
+  check(await page.$eval('.cf .cf-fig', (c) => c.width > 0) && !/NaN/.test(await page.textContent('.cf')), 'cfa-model: second-order diagram drawn, no NaN');
+  await page.fill('.cf .cf-model', 'a =~ x1 + x2 + x3\nb =~ x4 + x5 + x6\ng =~ a + b'); await page.waitForTimeout(900);
+  check((await t('.cf-err')).includes('every first-order') || (await t('.cf-err')).includes('at least three'), 'cfa-model: a general factor over too few factors gives a friendly message');
+  await page.click('.cf .cf-ex[data-ex="three"]'); await page.click('.cf .cf-in[data-in="cov"]'); await page.waitForTimeout(900);
+  check(await page.isVisible('.cf .cf-div') && (await t('.cf-conv')).includes('taken as divisor N − 1'), 'cfa-model: covariance input says the pasted matrix is taken as divisor N-1 and offers the other');
+  await page.click('.cf .cf-in[data-in="data"]'); await page.waitForTimeout(900);
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.cf .cf-csv')]); const f = OUT + 'cfa.csv'; await d.saveAs(f); check(readFileSync(f, 'utf8').includes('visual → x1'), 'cfa-model: CSV download'); }
 };
