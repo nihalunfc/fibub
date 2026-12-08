@@ -14,7 +14,7 @@ order: 4067
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [survival-analysis, broken-axis-plot, regression-workbench, sample-size]
+related: [survival-analysis, broken-axis-plot, regression-workbench, sample-size, fine-gray-regression, survival-sample-size]
 sources:
   - "Aalen and Johansen (1978), Scandinavian Journal of Statistics 5:141; variance as in Marubini and Valsecchi (1995), Analysing Survival Data from Clinical Trials and Observational Studies, and the cmprsk recursion; Gray (1988), Annals of Statistics 16:1141 for the K-sample test; Cox (1972) and Efron (1977) for cause-specific hazards; Kalbfleisch and Prentice (2002) for the naive estimate. Checked against R cmprsk cuminc (estimates and variances to 1e-9; Gray's chi-square within 2 %) and R survival coxph and survfit. Example data made up."
 flow:

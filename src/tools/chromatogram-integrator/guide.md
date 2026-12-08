@@ -12,7 +12,7 @@ order: 4009
 icon: chart
 works: offline
 updated: 2026-12-08
-related: [chromatography-calculator, signal-smoother, spectrum-peak-fitter, calibration-curve, curve-fitter]
+related: [chromatography-calculator, signal-smoother, spectrum-peak-fitter, calibration-curve, curve-fitter, retention-index]
 sources:
   - "Savitzky A, Golay MJE 1964, Analytical Chemistry 36:1627: smoothing and the first derivative used to find peaks; checked against scipy.signal.savgol_filter, ends included."
   - "Asymmetric least squares baseline: Eilers PHC, Boelens HFM 2005, Baseline correction with asymmetric least squares smoothing (Leiden University Medical Centre report)."

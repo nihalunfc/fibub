@@ -12,7 +12,7 @@ order: 6
 icon: curve
 works: offline
 updated: 2026-11-08
-related: [cyclic-voltammetry, tafel-corrosion-rate, battery-cycling-analyser, nernst-calculator]
+related: [cyclic-voltammetry, tafel-corrosion-rate, battery-cycling-analyser, nernst-calculator, mott-schottky]
 sources:
   - "Circuit elements and fitting: standard impedance theory (resistor, capacitor, constant phase element, semi-infinite Warburg) with modulus-weighted complex non-linear least squares."
   - "Effective capacitance of a CPE: the formula of Hsu and Mansfeld (2001)."
