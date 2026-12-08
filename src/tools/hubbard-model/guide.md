@@ -13,7 +13,7 @@ order: 3951
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [spin-chains, band-structure, dmrg-solver, ising-model, quantum-dynamics, density-matrices]
+related: [spin-chains, band-structure, dmrg-solver, ising-model, quantum-dynamics, density-matrices, kondo-impurity]
 sources:
   - "Method: Hubbard (1963), Proc. R. Soc. A 276, 238; Lieb and Wu (1968), Phys. Rev. Lett. 20, 1445 for the exact energy of the infinite one-dimensional chain; Lanczos (1950), J. Res. Natl. Bur. Stand. 45, 255; Jordan and Wigner (1928) for the fermion signs; Lieb (1989), Phys. Rev. Lett. 62, 1201 for the half-filled ground state; Fazekas (1999), Lecture Notes on Electron Correlation and Magnetism, for unrestricted Hartree-Fock. Checked against numpy dense diagonalisation of an independently built Fock-space Hamiltonian and scipy quadrature of the Lieb-Wu integral."
 flow:
