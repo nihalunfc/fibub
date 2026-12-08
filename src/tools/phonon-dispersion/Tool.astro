@@ -1,0 +1,188 @@
+---
+// #T1379 Phonon dispersion: spring-lattice dynamical matrix, bands along a path, density of states, heat capacity against Debye and Einstein.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax pdc">
+  <div class="ax-card">
+    <h2>Crystal</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pd-pre"></select></label>
+      <label>Lattice dimensions <select class="pd-dim"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+      <label>Displacement directions <select class="pd-pol"><option value="1">1 (along the line)</option><option value="2">2</option><option value="3">3</option></select></label>
+      <label>ħω unit in kelvin (1 = reduced units) <input class="pd-hw" inputmode="decimal" value="1" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Lattice vectors (one row each: x y z)<textarea class="pd-a" rows="3" spellcheck="false"></textarea></label>
+      <label>Atoms (name mass f1 f2 f3, in lattice fractions)<textarea class="pd-atoms" rows="3" spellcheck="false"></textarea></label>
+      <label>Spring shells, nearest first (k kt)<textarea class="pd-shells" rows="3" spellcheck="false"></textarea></label>
+      <label>Path (label f1 f2 f3, in reciprocal-lattice fractions)<textarea class="pd-path" rows="4" spellcheck="false"></textarea></label>
+    </div>
+    <p class="ax-help">Each shell is all neighbours at the same distance: k is the central spring along the bond, kt an optional transverse spring (needed for out-of-plane or shear stiffness). Masses and spring constants are in any consistent units; frequencies come out in sqrt(k/m).</p>
+    <p class="ax-help pd-note"></p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Points per path segment <input class="pd-seg" inputmode="numeric" value="60" /></label>
+      <label>Mesh for the density of states <input class="pd-mesh" inputmode="numeric" value="" placeholder="auto" /></label>
+      <label>Smoothing of the DOS <select class="pd-sm"><option value="0">none (histogram)</option><option value="0.008" selected>small</option><option value="0.02">medium</option></select></label>
+    </div>
+    <p class="ax-err pd-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small pd-run">Calculate</button><button type="button" class="btn secondary small pd-stop" hidden>Stop</button><progress class="pd-prog" max="100" value="0" hidden></progress><span class="ax-help pd-status" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card pd-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big pd-big"></p>
+    <div class="pd-warn"></div>
+    <dl class="ax-facts pd-facts"></dl>
+    <h3>Dispersion</h3><canvas class="ax-fig pd-f1"></canvas>
+    <p class="ax-help">Each line is one band ω(q) along the path. Acoustic bands start at 0 at Γ (the sound speed is the slope there); a gap between bands means no phonon of that frequency can travel.</p>
+    <h3>Density of states</h3><canvas class="ax-fig pd-f2"></canvas>
+    <p class="ax-help">g(ω) counts modes per unit frequency per unit cell; the area under it is the number of modes per cell (3 per atom for 3 displacement directions). Peaks are van Hove singularities where bands go flat.</p>
+    <h3>Heat capacity</h3><canvas class="ax-fig pd-f3"></canvas>
+    <p class="ax-help pd-cinfo"></p>
+    <h3>Look at one wave vector</h3>
+    <div class="ax-grid" style="max-width:520px"><label>q (f1 f2 f3, reciprocal fractions) <input class="pd-q" value="0.25 0 0" /></label></div>
+    <p class="ax-help pd-qout"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pd-copy">Copy result</button><button type="button" class="btn secondary small pd-csv">Download bands, DOS and C(T) (CSV)</button><select class="pd-fig" aria-label="Figure to save"><option value="1">Dispersion</option><option value="2">Density of states</option><option value="3">Heat capacity</option></select><button type="button" class="btn secondary small pd-png">PNG</button><button type="button" class="btn secondary small pd-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as P from '../../lib/sci/phonon-dispersion';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pdc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c), ta = (c: string) => q<HTMLTextAreaElement>(c);
+  type Vec = P.Vec;
+  let runId = 0, stopFlag = false, figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '', crystal: P.Crystal | null = null, breaks: boolean[] = [], thermoD: 1 | 2 | 3 = 3;
+  P.PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.pd-pre').append(o); });
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const vl = (v: Vec, d = 3) => v.slice(0, d).map((x) => +x.toPrecision(6)).join(' ');
+
+  function setPreset(id: string) {
+    const p = P.PRESETS.find((x) => x.id === id)!, s = p.spec;
+    sel('.pd-dim').value = String(s.dim); sel('.pd-pol').value = String(s.pol);
+    ta('.pd-a').value = s.a.slice(0, s.dim).map((v) => vl(v)).join('\n');
+    ta('.pd-atoms').value = s.atoms.map((a) => `${a.name} ${a.m} ${vl(a.frac, s.dim)}`).join('\n');
+    ta('.pd-shells').value = s.shells.map((h) => `${h.k} ${h.kt}`).join('\n');
+    ta('.pd-path').value = p.path.map((k) => `${k.label} ${vl(k.f, s.dim)}`).join('\n');
+    breaks = p.breaks ?? []; thermoD = p.thermo.d; inp('.pd-mesh').value = ''; q('.pd-note').textContent = p.note; presetAlen = s.aLen;
+  }
+  let presetAlen: number | undefined;
+  const nums = (s: string) => s.split(/[\s,;]+/).filter(Boolean).map(Number);
+  function read(): { spec: P.Spec; path: P.KPoint[]; seg: number; mesh: [number, number, number] | null; hw: number } | string {
+    const dim = Number(sel('.pd-dim').value) as 1 | 2 | 3, pol = Number(sel('.pd-pol').value) as 1 | 2 | 3;
+    const lines = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean);
+    const a = lines(ta('.pd-a').value).map((l) => { const v = nums(l); while (v.length < 3) v.push(0); return v.slice(0, 3) as Vec; });
+    if (a.some((v) => v.some((x) => !Number.isFinite(x)))) return 'The lattice vectors must be numbers.';
+    if (a.length < dim) return `Type ${dim} lattice vector${dim > 1 ? 's' : ''} (one row each).`;
+    const atoms = []; for (const [i, l] of lines(ta('.pd-atoms').value).entries()) { const w = l.split(/[\s,;]+/); const m = Number(w[1]); const f = w.slice(2).map(Number); while (f.length < 3) f.push(0); if (w.length < 2 || !Number.isFinite(m)) return `Atom ${i + 1}: write name, mass, then the position fractions, for example "A 1 0 0 0".`; if (f.some((x) => !Number.isFinite(x))) return `Atom ${i + 1}: the position must be numbers.`; atoms.push({ name: w[0], m, frac: f.slice(0, 3) as Vec }); }
+    const shells = []; for (const [i, l] of lines(ta('.pd-shells').value).entries()) { const v = nums(l); if (!v.length || v.some((x) => !Number.isFinite(x))) return `Shell ${i + 1}: write k and optionally kt, for example "1 0".`; shells.push({ k: v[0], kt: v[1] ?? 0 }); }
+    const spec: P.Spec = { dim, pol, a: a.slice(0, 3), atoms, shells, ...(presetAlen && sel('.pd-pre').value ? { aLen: presetAlen } : {}) };
+    const bad = P.validateSpec(spec); if (bad) return bad;
+    const path: P.KPoint[] = []; for (const [i, l] of lines(ta('.pd-path').value).entries()) { const w = l.split(/[\s,;]+/), f = w.slice(1).map(Number); if (w.length < 2 || f.some((x) => !Number.isFinite(x))) return `Path point ${i + 1}: write a label then the fractions, for example "X 0.5 0 0".`; while (f.length < 3) f.push(0); path.push({ label: w[0], f: f.slice(0, 3) as Vec }); }
+    if (path.length < 2) return 'The path needs at least two points.';
+    const seg = Math.round(num(inp('.pd-seg').value)); if (!(seg >= 4 && seg <= 400)) return 'Use 4 to 400 points per path segment.';
+    let mesh: [number, number, number] | null = null; const mt = inp('.pd-mesh').value.trim();
+    if (mt) { const n = Math.round(num(mt)); const lim = dim === 1 ? 20000 : dim === 2 ? 200 : 32; if (!(n >= 2 && n <= lim)) return `The mesh must be a whole number from 2 to ${lim} for ${dim} dimension${dim > 1 ? 's' : ''}.`; mesh = [n, n, n]; }
+    const hw = num(inp('.pd-hw').value); if (!(hw > 0)) return 'The ħω unit must be a number above 0 (use 1 for reduced units).';
+    return { spec, path, seg, mesh, hw };
+  }
+  const fail = (m: string) => { q('.pd-err').textContent = m; q('.pd-err').hidden = false; busy(false); q('.pd-status').textContent = ''; };
+  const busy = (on: boolean) => { q('.pd-run').hidden = on; q('.pd-stop').hidden = !on; q<HTMLProgressElement>('.pd-prog').hidden = !on; };
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000', '#600000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const Pt = svgPainter(w, h); drawChart(Pt, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return Pt.toString(); },
+    };
+  }
+  const tick = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+  async function run() {
+    runId++; const id = runId; stopFlag = false; q('.pd-err').hidden = true;
+    const r = read(); if (typeof r === 'string') return fail(r);
+    let c: P.Crystal; try { c = P.buildCrystal(r.spec); } catch (e) { return fail((e as Error).message); }
+    crystal = c; busy(true); q('.pd-status').textContent = 'Bands…'; await tick();
+    const pb = r.path.length === breaks.length + 1 ? breaks : [];
+    const pd = P.pathData(c, r.path, r.seg, pb), bands = P.bandsAlong(c, pd.q), nb = c.atoms.length * c.pol;
+    const hmax = Math.max(...bands.flat()), hmin = Math.min(...bands.flat());
+    // mesh
+    const dim = c.dim, def = dim === 1 ? 1500 : dim === 2 ? 48 : 16, mesh = r.mesh ?? ([def, def, def] as [number, number, number]);
+    const n1 = mesh[0], n2 = dim >= 2 ? mesh[1] : 1, n3 = dim >= 3 ? mesh[2] : 1, nq = n1 * n2 * n3, w = new Float64Array(nq * nb); let p = 0, last = performance.now();
+    for (let i = 0; i < n1; i++) {
+      for (let j = 0; j < n2; j++) for (let k = 0; k < n3; k++) { const m = P.modes(c, P.qOf(c, [i / n1, dim >= 2 ? j / n2 : 0, dim >= 3 ? k / n3 : 0])); for (let b = 0; b < nb; b++) w[p++] = m.omega[b]; }
+      if (performance.now() - last > 40) { last = performance.now(); q<HTMLProgressElement>('.pd-prog').value = (100 * (i + 1)) / n1; q('.pd-status').textContent = `Mesh ${n1}${dim >= 2 ? ' × ' + n2 : ''}${dim >= 3 ? ' × ' + n3 : ''}: ${Math.round((100 * (i + 1)) / n1)}%`; await tick(); if (id !== runId) return; if (stopFlag) { busy(false); q('.pd-status').textContent = 'Stopped.'; return; } }
+    }
+    const freq = { w, nq, nb };
+    let wmax = 0; for (const x of w) if (x > wmax) wmax = x; let wmin = Infinity; for (const x of w) if (x < wmin) wmin = x;
+    const sm = Number(sel('.pd-sm').value), dos = P.dosHistogram(freq, 240, sm * wmax, undefined);
+    // heat capacity
+    const hw = r.hw, Tmax = 1.6 * wmax * hw, nT = 80, Ts = Array.from({ length: nT }, (_, i) => (Tmax * (i + 1)) / nT), Cs = Ts.map((T) => P.heatCapacityExact(freq, T, c.atoms.length, hw));
+    const tfit = Ts.map((_, i) => i).filter((i) => Ts[i] >= 0.05 * wmax * hw);
+    const modesPerAtom = c.pol, d = Math.min(thermoD, dim) as 1 | 2 | 3;
+    const dfit = P.fitDebye(tfit.map((i) => Ts[i]), tfit.map((i) => Cs[i]), d, modesPerAtom, 0.05 * wmax * hw, 5 * wmax * hw);
+    const efit = P.fitEinstein(tfit.map((i) => Ts[i]), tfit.map((i) => Cs[i]), modesPerAtom, 0.05 * wmax * hw, 5 * wmax * hw);
+    // sound speeds
+    const dirs: [string, Vec][] = dim === 1 ? [['along the chain', c.a[0]]] : dim === 2 ? [['along a1', c.a[0]], ['along a2', c.a[1]]] : [['along a1', c.a[0]], ['along a2', c.a[1]], ['along a3', c.a[2]]];
+    const speeds = dirs.map(([n, v]) => ({ n, s: P.soundSpeeds(c, v).slice(0, dim === 1 ? 1 : Math.min(c.pol, 3)) }));
+    show(r, c, pd, bands, dos, Ts, Cs, dfit, efit, speeds, { hmin: Math.min(hmin, wmin), hmax: Math.max(hmax, wmax), nb, mesh: [n1, n2, n3], nq });
+    busy(false); q('.pd-status').textContent = `Done: ${nq.toLocaleString('en')} wave vectors in the mesh.`; qLook();
+  }
+  type Speeds = { n: string; s: number[] }[];
+  function show(r: { hw: number }, c: P.Crystal, pd: ReturnType<typeof P.pathData>, bands: number[][], dos: P.Dos, Ts: number[], Cs: number[], dfit: { theta: number; rms: number }, efit: { theta: number; rms: number }, speeds: Speeds, info: { hmin: number; hmax: number; nb: number; mesh: number[]; nq: number }) {
+    q('.pd-out').hidden = false; const hw = r.hw, unstable = info.hmin < -1e-6;
+    q('.pd-big').textContent = `${c.dim}D crystal with ${c.atoms.length} atom${c.atoms.length > 1 ? 's' : ''} per cell: ${info.nb} band${info.nb > 1 ? 's' : ''}, top frequency ${fmt(info.hmax, 5)}.`;
+    q('.pd-warn').replaceChildren(...(unstable ? [`Some frequencies are imaginary (shown negative, lowest ${fmt(info.hmin, 4)}): with these springs the crystal is mechanically unstable. Add stiffer or longer-range springs.`] : []).map((t) => { const e = document.createElement('p'); e.className = 'ax-err'; e.textContent = t; return e; }));
+    const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = ' ' + sm; dd.append(e); } return d; };
+    const facts = [fact('Top frequency', fmt(info.hmax, 5), 'highest band edge over the mesh'), fact('Bands', String(info.nb), `${c.atoms.length} atoms × ${c.pol} directions`), fact('Sound speed (first band)', speeds.map((x) => `${x.n}: ${x.s.map((v) => fmt(v, 4)).join(', ')}`).join('; '), 'ω / q for small q, in units of a·sqrt(k/m)'), fact('Debye temperature (fit)', `${fmt(dfit.theta, 4)}${hw !== 1 ? ' K' : ''}`, `rms ${fmt(dfit.rms, 2)} kB`), fact('Einstein temperature (fit)', `${fmt(efit.theta, 4)}${hw !== 1 ? ' K' : ''}`, `rms ${fmt(efit.rms, 2)} kB`)];
+    q('.pd-facts').replaceChildren(...facts);
+    const nB = info.nb, bandSeries = Array.from({ length: nB }, (_, b) => ({ name: `band ${b + 1}`, x: pd.dist, y: bands.map((w) => w[b]), mode: 'line' as const })), brk = pd.ticks;
+    const marks = brk.map((t) => ({ kind: 'vline' as const, at: t.x, color: '#999999', dash: [2, 3], label: t.label }));
+    const f1 = mkFig(() => ({ xLabel: 'wave vector along the path', yLabel: 'frequency ω', legend: nB > 8 ? 'none' : 'none', series: bandSeries, marks }), 720, 340, 'Phonon dispersion along the path');
+    const f2 = mkFig(() => ({ xLabel: 'frequency ω', yLabel: 'g(ω), modes per cell per unit ω', legend: 'none', series: [{ name: 'DOS', x: dos.w, y: dos.g, mode: 'line' }] }), 720, 300, 'Phonon density of states');
+    const unit = hw !== 1 ? 'temperature T (K)' : 'temperature T (units of ħω₀ / kB)';
+    const f3 = mkFig(() => ({ xLabel: unit, yLabel: 'heat capacity per atom (kB)', legend: 'below', series: [{ name: 'harmonic crystal', x: Ts, y: Cs, mode: 'line' }, { name: `Debye, θ = ${fmt(dfit.theta, 3)}`, x: Ts, y: Ts.map((T) => P.debyeC(T, dfit.theta, Math.min(thermoD, c.dim) as 1 | 2 | 3, c.pol)), mode: 'line', dash: [5, 4] }, { name: `Einstein, θ = ${fmt(efit.theta, 3)}`, x: Ts, y: Ts.map((T) => c.pol * P.einsteinC(efit.theta / T)), mode: 'line', dash: [2, 3] }] }), 720, 320, 'Heat capacity against Debye and Einstein models');
+    figs = [f1, f2, f3]; (['.pd-f1', '.pd-f2', '.pd-f3'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i]));
+    q('.pd-cinfo').textContent = `Solid line: the exact harmonic heat capacity summed over the mesh. Dashed: the best Debye model (θ = ${fmt(dfit.theta, 4)}) and dotted: the best Einstein model (θ = ${fmt(efit.theta, 4)}), fitted for T above 5% of the top frequency. At high T every curve tends to ${c.pol} kB per atom (Dulong–Petit). Debye follows the T^${thermoD} law at low T, Einstein falls exponentially; the crystal sits in between.`;
+    const rows: (string | number)[][] = [['path_x', ...Array.from({ length: nB }, (_, b) => `band${b + 1}`)]]; pd.dist.forEach((x, i) => rows.push([x, ...bands[i]]));
+    rows.push([]); rows.push(['omega', 'dos']); dos.w.forEach((x, i) => rows.push([x, dos.g[i]])); rows.push([]); rows.push(['T', 'C_per_atom_kB']); Ts.forEach((T, i) => rows.push([T, Cs[i]]));
+    csvText = csv(rows);
+    copyText = `${q('.pd-big').textContent}\nSound speeds: ${speeds.map((x) => `${x.n}: ${x.s.map((v) => sig(v, 5)).join(', ')}`).join('; ')}\nDebye temperature ${sig(dfit.theta, 5)}, Einstein temperature ${sig(efit.theta, 5)} (units of ħω₀/kB${hw !== 1 ? `, ħω₀/kB = ${hw} K` : ''}).`;
+    report = [{ title: 'Result', text: [q('.pd-big').textContent!, copyText.split('\n').slice(1).join(' ')] }, { title: 'Dispersion', figure: f1 }, { title: 'Density of states', figure: f2 }, { title: 'Heat capacity', figure: f3 }];
+  }
+  function qLook() {
+    const out = q('.pd-qout'); if (!crystal) return; const f = nums(inp('.pd-q').value); if (!f.length || f.some((x) => !Number.isFinite(x))) { out.textContent = 'Type the wave vector as up to three numbers, for example 0.25 0 0.'; return; }
+    while (f.length < 3) f.push(0); const qv = P.qOf(crystal, f.slice(0, 3) as Vec), w = P.modes(crystal, qv).omega, g = P.groupVelocities(crystal, qv).speed;
+    out.textContent = `q = (${f.slice(0, crystal.dim).join(', ')}) → ω = ${w.map((x) => fmt(x, 5)).join(', ')}.  Group speed |dω/dq| = ${g.map((x) => fmt(x, 4)).join(', ')}.`;
+  }
+  sel('.pd-pre').addEventListener('change', () => { setPreset(sel('.pd-pre').value); run(); });
+  for (const c of ['.pd-a', '.pd-atoms', '.pd-shells', '.pd-path', '.pd-dim', '.pd-pol']) q(c).addEventListener('input', () => { sel('.pd-pre').value = ''; });
+  inp('.pd-q').addEventListener('input', qLook);
+  q('.pd-run').addEventListener('click', run);
+  q('.pd-stop').addEventListener('click', () => { stopFlag = true; });
+  q('.pd-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'phonon-dispersion.csv', 'text/csv'));
+  q('.pd-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pd-copy').textContent = 'Copied'; } catch { q('.pd-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pd-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pd-svg').addEventListener('click', () => { const f = figs[Number(sel('.pd-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'phonon-figure.svg', 'image/svg+xml'); });
+  q('.pd-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.pd-f1', '.pd-f2', '.pd-f3'][Number(sel('.pd-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'phonon-figure.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.pd-out').hidden) (['.pd-f1', '.pd-f2', '.pd-f3'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i])); });
+  setPreset('di1d'); sel('.pd-pre').value = 'di1d'; run();
+  wireDownloads(q('.dl'), () => ({ title: 'Phonon dispersion', subtitle: q('.pd-big').textContent ?? '', file: 'phonon-dispersion', sections: report }));
+  void (null as unknown as Series);
+</script>
+
+<style is:inline>
+  .pdc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .pdc .pd-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .pdc .pd-prog { width: 120px; accent-color: var(--accent); }
+  .pdc textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; box-sizing: border-box; }
+  .pdc .pd-fig { width: auto; padding: 6px 8px; }
+  .pdc .pd-warn p { margin: 6px 0; }
+  .pdc [hidden] { display: none !important; }
+</style>
