@@ -1,0 +1,129 @@
+---
+// #T1613 Meeting agenda maker. Times and totals in src/lib/docs/meeting-agenda-maker.ts, downloads from src/lib/report.ts.
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ag">
+  <form class="ag-form" autocomplete="off" onsubmit="return false">
+    <fieldset class="ag-card"><legend>Meeting</legend>
+      <label>Title <input type="text" data-k="title" /></label>
+      <div class="ag-grid">
+        <label>Date <input type="date" data-k="date" /></label>
+        <label>Start time <input type="time" data-k="start" /></label>
+        <label>Meeting length (minutes) <input type="text" inputmode="numeric" data-k="length" /></label>
+        <label>Chair <input type="text" data-k="chair" /></label>
+      </div>
+      <label>Where (room or link) <input type="text" data-k="place" /></label>
+      <label>Goal of the meeting <textarea rows="2" data-k="goal" placeholder="By the end we will have decided..."></textarea></label>
+    </fieldset>
+    <fieldset class="ag-card"><legend>Agenda items</legend>
+      <div class="ag-items"></div>
+      <button type="button" class="btn secondary ag-add">Add an item</button>
+    </fieldset>
+  </form>
+
+  <section class="ag-res" aria-live="polite">
+    <p class="ag-say"></p>
+    <p class="ag-verdict"></p>
+    <div class="ag-paper"><div class="ag-doc"></div></div>
+    <div class="ag-actions"><button type="button" class="btn secondary ag-copy">Copy agenda</button><button type="button" class="btn secondary ag-print">Print</button></div>
+    <Downloads label="Download" class="ag-dl" />
+    <p class="ag-hint">Made in your browser; nothing is uploaded or kept. Each item starts when the one before it ends, counting from the start time.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .ag { display: grid; gap: 16px; margin-bottom: 32px; }
+  .ag-form { display: grid; gap: 10px; min-width: 0; }
+  .ag-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px 16px; display: grid; gap: 10px; min-width: 0; }
+  .ag-card legend { font-weight: 700; padding: 0 6px; }
+  .ag label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .ag input[type=text], .ag input[type=date], .ag textarea, .ag select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ag input:focus, .ag textarea:focus, .ag select:focus { border-color: var(--accent); outline: none; }
+  .ag-grid, .ag-item-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ag-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--bg); margin-bottom: 8px; }
+  .ag-item-h { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
+  .ag-link { font: inherit; font-size: 14px; background: none; border: 0; padding: 8px 0; min-height: 40px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+  .ag-res { display: grid; gap: 10px; min-width: 0; }
+  .ag-say { margin: 0; color: var(--warn); font-size: 14px; }
+  .ag-paper { container-type: inline-size; background: #fff; color: #121826; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .ag-doc { padding: 5cqw; font: 2.6cqw/1.4 Helvetica, Arial, sans-serif; }
+  .ag-doc h3 { margin: 0 0 2cqw; font-size: 5cqw; text-align: right; }
+  .ag-doc .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; margin-top: 2cqw; }
+  .ag-doc .k { font-size: 2.2cqw; font-weight: 700; color: #4d5466; letter-spacing: .05em; }
+  .ag-doc .m { white-space: pre-line; overflow-wrap: anywhere; }
+  .ag-doc table { width: 100%; border-collapse: collapse; margin-top: 3cqw; }
+  .ag-doc th, .ag-doc td { padding: 1cqw; border-bottom: 1px solid #ccd0d9; text-align: right; overflow-wrap: anywhere; }
+  .ag-doc th { background: #f0f2f6; }
+  .ag-doc th:first-child, .ag-doc td:first-child, .ag-doc th:nth-child(2), .ag-doc td:nth-child(2) { text-align: left; }
+  .ag-doc .tot { margin: 2cqw 0 0 auto; width: 60%; }
+  .ag-doc .tot div { display: flex; justify-content: space-between; gap: 2cqw; padding: .4cqw 0; }
+  .ag-doc .tot .g { font-weight: 700; border-top: 1px solid #121826; margin-top: 1cqw; padding-top: 1cqw; }
+  .ag-total { margin: 0; font-size: 20px; font-weight: 700; }
+  .ag-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ag-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  @media (min-width: 900px) { .ag { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .ag-res { position: sticky; top: 72px; } }
+  @media (max-width: 480px) { .ag-grid, .ag-item-g { grid-template-columns: minmax(0, 1fr); } }
+  @media print { body * { visibility: hidden !important; } .ag-paper, .ag-paper * { visibility: visible !important; } .ag-paper { position: absolute; left: 0; top: 0; width: 100%; border: 0; } }
+</style>
+<style is:inline>
+  .ag-doc .v { margin-top: 2cqw; font-weight: 700; }
+  .ag-verdict { margin: 0; font-size: 18px; font-weight: 700; }
+  .ag-verdict.over { color: var(--bad, #b3261e); }
+  .ag-move { display: flex; gap: 12px; }
+</style>
+
+<script>
+  import { agendaSections, emptyAgenda, plan } from '../../lib/docs/meeting-agenda-maker';
+  import { wireDownloads, fileSafe } from '../../lib/report';
+  const root = document.querySelector('.ag') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const V = emptyAgenda();
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const bind = () => root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((el) => { el.value = (V as any)[el.dataset.k!]; });
+  const items = () => {
+    q('.ag-items').innerHTML = V.items.map((it, i) => `<div class="ag-item" data-i="${i}">
+      <div class="ag-item-h"><span>Item ${i + 1}</span><span class="ag-move">${i > 0 ? `<button type="button" class="ag-link" data-up="${i}">Move up</button>` : ''}${V.items.length > 1 ? `<button type="button" class="ag-link" data-del="${i}">Remove</button>` : ''}</span></div>
+      <label>Topic <input type="text" data-f="topic" value="${esc(it.topic)}" /></label>
+      <div class="ag-item-g"><label>Owner <input type="text" data-f="owner" value="${esc(it.owner)}" /></label>
+      <label>Minutes <input type="text" inputmode="numeric" data-f="mins" value="${esc(it.mins)}" /></label></div></div>`).join('');
+  };
+  const render = () => {
+    const p = plan(V);
+    q('.ag-say').textContent = p.rows.length ? '' : 'Add at least one topic with minutes to build the agenda.';
+    if (V.items.some((i) => parseFloat(i.mins) < 0) || parseFloat(V.length) < 0) q('.ag-say').textContent = 'Minutes should not be negative; they count as 0.';
+    const vd = q('.ag-verdict'); vd.textContent = p.rows.length ? `Total ${p.hm(p.total)}${p.ends ? `, ends ${p.ends}` : ''}. ${p.verdict}` : '';
+    vd.classList.toggle('over', p.len > 0 && p.diff < 0);
+    q('.ag-doc').innerHTML = `<h3>${esc(V.title || 'Meeting agenda')}</h3>
+      <div class="m"><b>${esc(V.date)}</b>${V.start ? ` · ${esc(V.start)}${p.ends ? ` to ${esc(p.ends)}` : ''}` : ''}${V.place ? ` · ${esc(V.place)}` : ''}${V.chair ? ` · chair: ${esc(V.chair)}` : ''}</div>
+      ${V.goal.trim() ? `<div class="k" style="margin-top:2cqw">GOAL</div><div class="m">${esc(V.goal)}</div>` : ''}
+      <table><thead><tr><th>Time</th><th>Topic</th><th>Owner</th><th>Min</th></tr></thead><tbody>
+      ${p.rows.map((r) => `<tr><td>${r.from ? `${r.from}-${r.to}` : '-'}</td><td>${esc(r.topic || '-')}</td><td>${esc(r.owner || '-')}</td><td>${r.mins}</td></tr>`).join('')}</tbody></table>
+      <div class="v">Total ${p.hm(p.total)}</div>`;
+  };
+  root.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.dataset.k) (V as any)[el.dataset.k] = el.value;
+    else if (el.dataset.f) (V.items[+(el.closest('[data-i]') as HTMLElement).dataset.i!] as any)[el.dataset.f] = el.value;
+    render();
+  });
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b) return;
+    if (b.dataset.del) { V.items.splice(+b.dataset.del, 1); items(); render(); }
+    if (b.dataset.up) { const i = +b.dataset.up; [V.items[i - 1], V.items[i]] = [V.items[i], V.items[i - 1]]; items(); render(); }
+  });
+  q('.ag-add').addEventListener('click', () => { V.items.push({ topic: '', owner: '', mins: '10' }); items(); render(); });
+  q('.ag-print').addEventListener('click', () => window.print());
+  q('.ag-copy').addEventListener('click', async (e) => {
+    const { sections } = agendaSections(V);
+    const text = [V.title, ...sections.map((s) => [s.title, ...(s.text ?? []), ...(s.facts ?? []).map(([a, b]) => `${a}: ${b}`), ...(s.table?.rows ?? []).map((r) => r.join(' | ')), s.note ?? ''].filter(Boolean).join('\n'))].join('\n\n');
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy agenda'), 1500);
+  });
+  wireDownloads(q('.ag-dl'), () => {
+    const r = agendaSections(V);
+    return { title: V.title || 'Meeting agenda', subtitle: r.subtitle, sections: plan(V).rows.length ? r.sections : [], file: fileSafe(`agenda-${V.title}-${V.date}`) };
+  });
+  bind(); items(); render();
+</script>

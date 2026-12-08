@@ -12,7 +12,7 @@ order: 2044
 icon: calculator
 works: offline
 updated: 2026-11-10
-related: [final-grade-calculator, gpa-converter, rubric-grade-calculator, gradebook]
+related: [final-grade-calculator, gpa-converter, rubric-grade-calculator, gradebook, decision-matrix]
 sources:
   - "Standard weighted mean: sum of (score × weight) ÷ sum of weights. fibub's own working."
   - "The A/B/C/D cut-offs (90/80/70/60), the plus-minus scale and the UK class boundaries (70/60/50/40) are common defaults, not rules; edit them to match your school and check its official grading policy."
