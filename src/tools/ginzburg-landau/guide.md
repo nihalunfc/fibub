@@ -14,7 +14,7 @@ order: 3910
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [superconductor-calculator, pde-explorer, vector-field-plotter, lattice-monte-carlo, spin-chains, phase-field]
+related: [superconductor-calculator, pde-explorer, vector-field-plotter, lattice-monte-carlo, spin-chains, phase-field, liquid-crystals]
 sources:
   - "Ginzburg, V. L. and Landau, L. D. (1950), Zh. Eksp. Teor. Fiz. 20, 1064. Abrikosov, A. A. (1957), Sov. Phys. JETP 5, 1174. Kato, R., Enomoto, Y. and Maekawa, S. (1991), Phys. Rev. B 44, 6916 and Gropp, W. D. et al. (1996), J. Comput. Phys. 123, 254: gauge-invariant link-variable discretisation of the time-dependent equations."
   - "Checked against scipy (solve_bvp for the wall energy, a tridiagonal eigenvalue solver for the lattice Landau level) and exact identities, in tests/research2/ginzburg-landau.mjs."
