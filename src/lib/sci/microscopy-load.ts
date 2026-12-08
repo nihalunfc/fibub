@@ -2,12 +2,16 @@
 // and video frames. Everything is read on this page; nothing is uploaded.
 import { readStack, type Plane, type Calibration } from './microscopy-stack.ts';
 
-export type Loaded = { name: string; w: number; h: number; planes: Plane[]; bits: number; cal: Calibration; rgb: boolean; /** channels x slices x time as an ImageJ hyperstack file says, only when it says time has more than one point */ layout?: { channels: number; slices: number; frames: number } };
+export type Loaded = { name: string; w: number; h: number; planes: Plane[]; bits: number; cal: Calibration; rgb: boolean; /** channels x slices x time as an ImageJ hyperstack file says, only when it says time has more than one point */ layout?: { channels: number; slices: number; frames: number }; /** what the reader chose or skipped (scene, pyramid level, stitched tiles, objective), for a tool that wants to show it */ note?: string };
 const isTiff = (f: File) => /\.tiff?$/i.test(f.name) || f.type === 'image/tiff';
 
 /** Reads one picture file. A colour picture gives R, G and B planes (a grey picture saved as RGB gives one). */
 export async function loadFile(f: File, maxSamples = 150e6): Promise<Loaded> {
   const base = f.name.replace(/\.[^.]+$/, '');
+  if (/\.czi$/i.test(f.name)) { // Zeiss CZI: its own module, loaded only when such a file is opened
+    const r = await (await import('./microscopy-czi.ts')).readCzi({ size: f.size, read: (o, l) => f.slice(o, o + l).arrayBuffer() }, base, maxSamples);
+    return { name: base, w: r.w, h: r.h, planes: r.planes, bits: r.bits, cal: r.cal, rgb: r.rgb, layout: r.planes.length > 1 && !r.rgb ? { channels: r.channels, slices: r.slices, frames: r.frames } : undefined, note: r.note };
+  }
   if (isTiff(f)) {
     const s = readStack(await f.arrayBuffer(), maxSamples);
     const spp = s.planes.length && s.channels > 0 && s.channels <= 4 && s.slices === 1 && s.frames === 1 ? s.channels : 1;
