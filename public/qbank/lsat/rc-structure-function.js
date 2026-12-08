@@ -29,7 +29,9 @@ import sf_judicial_notice from './_rc/sf-judicial-notice.js';
 import sf_history_of_the_index from './_rc/sf-history-of-the-index.js';
 import sf_precedent from './_rc/sf-precedent.js';
 import sf_varnish_cleaning from './_rc/sf-varnish-cleaning.js';
-const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking, sf_eyewitness_memory, sf_crater_counting, sf_oral_history, sf_dialect_levelling, sf_sediment_dna, sf_glacier_surges, sf_regulatory_sandboxes, sf_aquifer_recharge, sf_census_undercount, sf_folk_song_collecting, sf_footnotes, sf_parking, sf_restorative_justice, sf_butterfly_mimicry, sf_commons_governance, sf_arbitration_clauses, sf_language_nests, sf_res_ipsa, sf_school_start_times, sf_oral_formulae, sf_judicial_notice, sf_history_of_the_index, sf_precedent, sf_varnish_cleaning]; // more original passages, one per file in _rc/
+import sf_coastal_fog from './_rc/sf-coastal-fog.js';
+import sf_attractive_nuisance from './_rc/sf-attractive-nuisance.js';
+const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking, sf_eyewitness_memory, sf_crater_counting, sf_oral_history, sf_dialect_levelling, sf_sediment_dna, sf_glacier_surges, sf_regulatory_sandboxes, sf_aquifer_recharge, sf_census_undercount, sf_folk_song_collecting, sf_footnotes, sf_parking, sf_restorative_justice, sf_butterfly_mimicry, sf_commons_governance, sf_arbitration_clauses, sf_language_nests, sf_res_ipsa, sf_school_start_times, sf_oral_formulae, sf_judicial_notice, sf_history_of_the_index, sf_precedent, sf_varnish_cleaning, sf_coastal_fog, sf_attractive_nuisance]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
