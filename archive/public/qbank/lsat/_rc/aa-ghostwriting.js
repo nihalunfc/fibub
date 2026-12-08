@@ -1,0 +1,33 @@
+// LSAT RC passage (humanities, author attitude): ghostwritten memoirs. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2806');
+export default {
+  group: 'p2806',
+  passage: { title: 'Passage: whose voice is on the page', passage: `<p>Readers of a celebrity memoir are often told, in small print or not at all, that the book was written by someone else. The ghostwriter interviews the subject for many hours, shapes the stories into chapters and produces prose that the subject then approves. Moralists have been quick to condemn the practice as a fraud on the public. The charge has a long history, and it is repeated whenever a new celebrity book tops the sales charts. That reaction, though understandable, misjudges what readers want from such books and what the ghostwriter actually does.</p>
+<p>Consider first what a memoir promises. It does not promise that the named person typed every word, any more than a speech by a prime minister promises that she drafted every sentence. It also does not promise a literary masterpiece. It promises that the events are the subject’s own, that the opinions are sincerely held and that the voice, however polished, is recognisably hers. A good ghostwriter delivers precisely that. The craft lies in listening: catching a turn of phrase, a habit of understatement or a joke that the subject makes at her own expense, and carrying it through three hundred pages. That is not forgery. It is closer to the work of a portrait painter, who gives a likeness in a medium the sitter could not have used herself.</p>
+<p>None of this means that the trade is free of problems, and the worst of them is concealment rather than collaboration. When a publisher takes pains to hide the writer’s part, the reader is led to believe that the subject has a literary gift she may lack, and the writer’s labour goes unacknowledged. Subjects, too, are poorly served, since a writer who is hidden cannot defend the book if its facts are questioned. A simple remedy is available: a credit on the title page, in the form "with" or "as told to", costs nothing and takes nothing from the subject. It is curious that the industry resists so modest a step, since the books it publishes are already known to be collaborations by anyone who reads the trade press.</p>
+<p>The objection that ghostwriting cheapens the memoir also seems to me to forget how many celebrated books have emerged from partnership. Editors have long reshaped the manuscripts of famous novelists, and oral histories depend on people who transcribe and arrange what others say. If we reserve our admiration for work that is sealed off from any second hand, we shall have little left to admire.</p>` },
+  items: [
+    it('lsat-rca-26001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Ghostwriting is a legitimate collaboration whose real fault is concealment, which a title-page credit would cure.', 'Ghostwriting is a fraud on the public.', 'Memoirs should be typed only by their subjects.', 'Editors should not reshape manuscripts.', 'Celebrity memoirs are always boring.'],
+      '<p>The author defends ghostwriting against the charge of fraud, locates the real problem in concealment and proposes a credit. {A}.</p>'),
+    it('lsat-rca-26002', 2, 'detail', 'According to the passage, the craft of the ghostwriter lies chiefly in',
+      ['listening for the subject’s turns of phrase and carrying that voice through the book', 'inventing events the subject never lived', 'hiding the writer’s part from the publisher', 'avoiding all interviews', 'writing in the style of the ghostwriter'],
+      '<p>The passage says "The craft lies in listening: catching a turn of phrase, a habit of understatement or a joke". {A}.</p>'),
+    it('lsat-rca-26003', 3, 'attitude', 'The author’s attitude toward moralists who condemn ghostwriting is best described as',
+      ['understanding of their reaction but convinced that it is mistaken', 'complete agreement', 'contempt for their motives', 'indifference', 'enthusiasm for their position'],
+      '<p>The author calls the reaction "understandable" but says it "misjudges what readers want". {A}.</p>'),
+    it('lsat-rca-26004', 3, 'function', 'The comparison to a portrait painter serves primarily to',
+      ['suggest that a ghostwriter, like a painter, may give a faithful likeness in a medium the subject could not use', 'argue that memoirs should be illustrated', 'show that painters are better than writers', 'prove that ghostwriters are forgers', 'support the claim that speeches are drafted by others'],
+      '<p>The author says the work is "closer to the work of a portrait painter, who gives a likeness in a medium the sitter could not have used herself". {A}.</p>'),
+    it('lsat-rca-26005', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['The author would accept a ghostwritten memoir if the writer’s part were acknowledged on the title page.', 'The author thinks every memoir should have an unnamed writer.', 'The author believes readers cannot tell whether a book is a collaboration.', 'The author holds that celebrities never write well.', 'The author opposes all editing.'],
+      '<p>The author’s remedy is a credit that "costs nothing and takes nothing from the subject", and the objection is to concealment. {A}. The author says that readers who follow the trade press already know the books are collaborations.</p>'),
+    it('lsat-rca-26006', 4, 'organisation', 'The final paragraph functions primarily to',
+      ['answer a further objection by pointing to a long record of partnership in respected books', 'introduce a new topic unrelated to memoirs', 'restate the moralists’ charge', 'retract the earlier claims', 'give a history of oral histories'],
+      '<p>The last paragraph addresses the objection that ghostwriting "cheapens the memoir" by citing editors and oral histories. {A}.</p>'),
+    it('lsat-rca-26007', 5, 'application', 'Which one of the following would the author most likely regard as the most serious fault in a ghostwritten memoir?',
+      ['The publisher presents the subject as the sole author and hides that anyone else wrote the book, so that readers think the subject has a gift she lacks.', 'The subject approves the final text.', 'The ghostwriter interviews the subject for many hours.', 'The memoir has a title page that says "as told to".', 'The ghostwriter reproduces the subject’s sense of humour.'],
+      '<p>The author names concealment as the worst problem, since it misleads readers about the subject’s gift and ignores the writer’s labour. {A}. The other features are what the author approves of or calls normal.</p>')
+  ],
+};

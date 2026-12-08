@@ -1,0 +1,33 @@
+// LSAT RC passage (natural science, detail and inference): why bird eggs differ in shape. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2509');
+export default {
+  group: 'p2509',
+  passage: { title: 'Passage: why eggs are not all the same shape', passage: `<p>Anyone who has looked through a collection of birds’ eggs knows that they are not all alike. The eggs of owls are nearly spherical. Those of hens are the familiar oval, with one end a little narrower than the other. Those of many shorebirds are sharply pointed, and those of a few species are almost as long and thin as a cigar. Because the hard shell is built at some cost to the female, biologists have long expected that the shape of each is the answer to a problem, and they have offered several candidates for what that problem might be.</p>
+<p>A well-known suggestion concerns cliff-nesting birds such as the guillemot, which lay on bare ledges. A pointed egg, the argument runs, rolls in a tight circle when it is knocked and so is less likely to fall off. Experiments on slopes have supported the idea in part, but the pattern in nature does not match it well: many birds that nest on level ground also lay pointed eggs, and some ledge-nesters do not.</p>
+<p>A second idea concerns strength. A spherical shape encloses the most volume with the least shell, and a more elongated shape needs more material to enclose the same volume. On this view, birds that nest in holes and cavities, where eggs are safe from rolling and need not be carried over rough ground, can afford to lay spherical eggs, which may explain the owls. The idea predicts a link between nest site and shape that has been partly confirmed, but it is silent on why the eggs of other birds with open nests vary so much.</p>
+<p>The most recent proposal has the widest support. A team that measured tens of thousands of eggs from over a thousand species found that the strongest link was not with nest site or diet but with flight. Species that are powerful fliers, such as swifts and many shorebirds, tend to lay eggs that are more elongated and more asymmetric. The authors suggest that a bird adapted to long flight has a streamlined body, which narrows the space through which a large egg must pass; a longer, thinner egg of the same volume can pass where a rounder one could not. Because shape is correlated with flight rather than demonstrated to be caused by it, the authors treat their account as a hypothesis, and they note that it cannot by itself explain every case. But it is the first idea to apply across the whole group of birds and it has changed the questions that biologists ask: not only what a particular egg shape protects against, but what the shape of the mother’s body allows.</p>` },
+  items: [
+    it('lsat-rcd-23001', 2, 'detail', 'According to the passage, the eggs of owls are',
+      ['nearly spherical', 'sharply pointed', 'long and thin like a cigar', 'the same shape as those of hens', 'laid on bare ledges'],
+      'The first paragraph says "The eggs of owls are nearly spherical". {A}. Hens’ eggs are the familiar oval ({D} is wrong).'),
+    it('lsat-rcd-23002', 2, 'detail', 'According to the passage, which one of the following did the team that measured tens of thousands of eggs find?',
+      ['The strongest link to egg shape was with flight rather than with nest site or diet.', 'The strongest link to egg shape was with diet.', 'Egg shape was unrelated to any feature of the birds.', 'All pointed eggs belong to cliff-nesting birds.', 'All owls lay elongated eggs.'],
+      'Paragraph 4: "the strongest link was not with nest site or diet but with flight". {A}.'),
+    it('lsat-rcd-23003', 3, 'inference', 'The passage suggests that the “cliff-nesting” explanation of pointed eggs is weakened by the fact that',
+      ['many birds that nest on level ground also lay pointed eggs', 'guillemots lay on bare ledges', 'pointed eggs roll in tight circles', 'model eggs were used in experiments', 'eggs differ in shape'],
+      'Paragraph 2 says the pattern in nature does not match the idea, since "many birds that nest on level ground also lay pointed eggs, and some ledge-nesters do not". {A}. {B} and {C} are the premises of the idea rather than problems for it.'),
+    it('lsat-rcd-23004', 3, 'inference', 'It can be inferred that the “strength” explanation would most likely predict that',
+      ['birds that nest in cavities are more likely to lay spherical eggs than birds with open nests on ledges', 'all birds lay pointed eggs', 'strong fliers lay spherical eggs', 'shells of spherical eggs are the thickest', 'hens lay the most elongated eggs'],
+      'Paragraph 3 says that birds that nest in cavities can afford spherical eggs, which saves shell. {A}. The flight link belongs to the later proposal ({C}).'),
+    it('lsat-rcd-23005', 4, 'inference', 'The passage suggests that the authors of the most recent proposal treat their account as a hypothesis primarily because',
+      ['a correlation between flight and shape does not by itself show that flight causes the shape', 'they did not measure any eggs', 'they have no evidence about nest sites', 'swifts do not fly', 'all eggs in the sample were spherical'],
+      'The passage says "shape is correlated with flight rather than demonstrated to be caused by it", and that the account cannot explain every case. {A}.'),
+    it('lsat-rcd-23006', 4, 'inference', 'The passage most strongly supports which one of the following about how the recent proposal differs from the earlier ones?',
+      ['It looks to what the female’s body allows rather than to what threatens the egg.', 'It ignores eggs altogether.', 'It concerns only cliff-nesting birds.', 'It claims that all eggs are equally strong.', 'It was proposed before the nesting experiments.'],
+      'The last sentence says the recent idea asks "not only what a particular egg shape protects against, but what the shape of the mother’s body allows". {A}.'),
+    it('lsat-rcd-23007', 5, 'application', 'Which one of the following findings would most strengthen the recent proposal?',
+      ['Within a family of birds, species that have evolved to fly farther lay more elongated eggs than their less mobile relatives.', 'Some birds lay eggs on ledges.', 'Hens’ eggs are oval.', 'Some owls nest in holes.', 'Eggshell is made mostly of calcium.'],
+      'The proposal links elongated, asymmetric eggs to powerful flight. A within-family pattern in which stronger fliers lay more elongated eggs adds support, and it is the sort of comparison that could separate flight from nest site. {A}. The other facts do not bear on flight.'),
+  ],
+};

@@ -179,6 +179,7 @@ export function analyse(src: string, n0 = 1): Analysis {
       const pv = rt[rt.length - 2];
       if (l.r < 0.95 && l.r > pv.r * 1.1) tests.push({ id: 'root', name: 'Root test', status: 'inconclusive', why: `|a_n|^(1/n) is still rising (${fmt(pv.r)} at n = ${pv.n}, ${fmt(l.r)} at n = ${l.n}), so it is not clear where it settles.` });
       else if (l.r < 0.95) tests.push({ id: 'root', name: 'Root test', status: 'converges', why: `|a_n|^(1/n) is ${fmt(l.r)} at n = ${l.n}, below 1, so the series converges absolutely.` });
+      else if (l.r > 1.05 && l.r < pv.r * 0.8) tests.push({ id: 'root', name: 'Root test', status: 'inconclusive', why: `|a_n|^(1/n) is ${fmt(l.r)} at n = ${l.n}, above 1, but it is still falling fast (${fmt(pv.r)} at n = ${pv.n}), so it has not settled and this test cannot decide yet. A root that keeps falling can still end below 1, as it does for tⁿ/n!.` });
       else if (l.r > 1.05) tests.push({ id: 'root', name: 'Root test', status: 'diverges', why: `|a_n|^(1/n) is ${fmt(l.r)} at n = ${l.n}, above 1, so the terms eventually grow and the series diverges.` });
       else tests.push({ id: 'root', name: 'Root test', status: 'inconclusive', why: `|a_n|^(1/n) is ${fmt(l.r)}, heading to 1, which this test cannot decide.` });
     }
@@ -259,11 +260,12 @@ export function analyse(src: string, n0 = 1): Analysis {
   const out: Analysis = { ...empty, tests, verdict, absolute };
   // --- sum estimate ---
   if (verdict === 'converges') {
-    let N = 0, s = 0, c = 0, quiet = 0;
+    let N = 0, s = 0, c = 0, quiet = 0, tmax = 0;
     const limit = (rank('ratio') === 'converges' || rank('root') === 'converges' || faster) ? 4000 : 40000;
     for (let k = 0; k < limit; k++) {
       const t = a(n0 + k);
       if (!fin(t)) break;
+      if (Math.abs(t) > tmax) tmax = Math.abs(t);
       const y = t - c, tt = s + y; c = (tt - s) - y; s = tt; N = k + 1;
       if (Math.abs(t) < 1e-19 * Math.max(1, Math.abs(s))) { if (++quiet > 3) break; } else quiet = 0;
     }
@@ -280,6 +282,13 @@ export function analyse(src: string, n0 = 1): Analysis {
       est = s + tailE; bound = Math.abs(tailE);
       out.note = `Estimate: S_N plus the integral tail C/((p−1)N^(p−1)) with p ≈ ${fmt(p)}. The error is smaller than that tail, about ${fmt(bound)}, if the power-law trend continues.`;
     } else { out.note = `Estimate: S_N after ${N} terms. The error is not bounded by this method; it is at least as small as the last few terms (${fmt(Math.abs(aNext))}).`; bound = Math.abs(aNext) * 10; }
+    // Cancellation: a compensated sum of terms as big as tmax still carries a rounding error of about
+    // eps × tmax. When that is larger than the mathematical tail, the arithmetic, not the series, sets the error.
+    const noise = Number.EPSILON * tmax;
+    if (noise > bound) {
+      out.note = `The terms grow to about ${fmt(tmax)} on the way, and they cancel down to ${fmt(est)}. Adding numbers that large in this arithmetic leaves a rounding error of about ${fmt(noise)}, which is bigger than the ${fmt(bound)} tail left by the maths. Treat the sum as accurate to ${fmt(noise)} only, and use fewer terms or a different form of the series.`;
+      bound = noise;
+    }
     out.sum = est; out.bound = bound; out.terms = N;
     out.recognised = recognise(est, Math.min(bound * 3, 1e-6));
   } else if (verdict === 'unclear' && !integralOK) out.note = 'The tests here cannot settle this one.';

@@ -21,4 +21,31 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check(!/NaN|undefined/.test(await page.textContent('.pc')), 'patch-clamp-analyser: no NaN on screen');
   await page.selectOption('.pc .pc-ex', 'vc'); await page.waitForSelector('.pc .pc-out:not([hidden]) .pc-tab tbody tr');
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.pc .pc-csv')]); const f = OUT + 'pc.csv'; await d.saveAs(f); check(readFileSync(f, 'utf8').includes('Peak (pA)'), 'patch-clamp-analyser: CSV download'); }
+  // ---- opening recording files (ABF 2, ABF 1, ATF, HEKA ASCII)
+  const FX = process.cwd() + '/tests/fixtures/patch-clamp/', open = async (f) => { await page.setInputFiles('.pc .pc-instin', FX + f); await page.waitForTimeout(1200); };
+  await page.waitForSelector('.pc .pc-instbtn');
+  await open('vc-example.abf');
+  await page.waitForFunction(() => document.querySelector('.pc .pc-big')?.textContent?.includes('Half-activation'), null, { timeout: 30000 });
+  check(!(await page.$eval('.pc .pc-inst', (e) => e.hidden)) && (await t('.pc-sum')).includes('ABF 2.0.6.0') && (await t('.pc-sum')).includes('15 of 15 sweeps'), 'patch-clamp-analyser: an ABF 2 file opens and the summary names the format, the sweeps and the channel');
+  check(!!(await t('.pc-big')).match(/V½ = [-−]2[01]/) && (await t('.pc-say')).includes('Reversal potential 53'), 'patch-clamp-analyser: the analysis runs from the opened ABF file (V½ near -21 mV, reversal 53 mV, like the pasted example)');
+  check((await page.inputValue('.pc .pc-first')) === '-80' && (await page.inputValue('.pc .pc-step')) === '10' && (await page.inputValue('.pc .pc-ts')) === '10' && (await page.inputValue('.pc .pc-te')) === '40', 'patch-clamp-analyser: commands and step times are filled from the file\'s protocol (-80 mV, +10 per sweep, 10 to 40 ms)');
+  check((await page.$$eval('.pc .pc-tab tbody tr', (r) => r.length)) === 15 && (await t('.pc-facts')).includes('Boltzmann'), 'patch-clamp-analyser: per-sweep table and Boltzmann facts come from the file');
+  await page.fill('.pc .pc-sws', '1-12'); await page.waitForTimeout(900);
+  check((await t('.pc-sum')).includes('12 of 15 sweeps') && (await page.$$eval('.pc .pc-tab tbody tr', (r) => r.length)) === 12, 'patch-clamp-analyser: choosing sweeps "1-12" analyses 12 sweeps');
+  await page.fill('.pc .pc-sws', ''); await page.waitForTimeout(600);
+  await open('cc-example.abf');
+  await page.waitForFunction(() => document.querySelector('.pc .pc-big')?.textContent?.includes('Input resistance'), null, { timeout: 30000 });
+  check((await t('.pc-big')).includes('rheobase 40 pA') && (await t('.pc-sum')).includes('ABF 1.8') && (await t('.pc-facts')).includes('F-I slope'), 'patch-clamp-analyser: an ABF 1 current-clamp file switches to current clamp and gives input resistance, rheobase 40 pA and the F-I slope');
+  await open('ep2.abf');
+  check((await page.$$eval('.pc .pc-ch option', (o) => o.length)) === 2 && (await t('.pc-inst-sum')).includes('2 channels'), 'patch-clamp-analyser: a two-channel file offers both channels');
+  await page.selectOption('.pc .pc-ch', '1'); await page.waitForTimeout(900);
+  check((await t('.pc-sum')).includes('"Vm" (mV)') && (await page.$eval('.pc .pc-tabs button[data-m=cc]', (b) => b.getAttribute('aria-pressed'))) === 'true', 'patch-clamp-analyser: picking the voltage channel switches to current clamp');
+  await open('ep.atf'); check((await t('.pc-sum')).includes('ATF') && (await t('.pc-sum')).includes('3 of 3 sweeps') && (await t('.pc-sum')).includes('0.05'), 'patch-clamp-analyser: an Axon text (ATF) file opens');
+  await open('ep.asc'); check((await t('.pc-sum')).includes('HEKA ASCII') && (await t('.pc-sum')).includes('Converted from A to pA (x 1e12)'), 'patch-clamp-analyser: a HEKA ASCII file opens, amperes shown as pA');
+  await page.setInputFiles('.pc .pc-instin', { name: 'bad.abf', mimeType: 'application/octet-stream', buffer: Buffer.from('ABF2' + 'x'.repeat(100)) }); await page.waitForTimeout(800);
+  check((await t('.pc-err')).includes('shorter than an ABF header') && !(await page.$eval('.pc .pc-err', (e) => e.hidden)), 'patch-clamp-analyser: a damaged ABF file gives a plain message');
+  await page.setInputFiles('.pc .pc-instin', { name: 'tab.csv', mimeType: 'text/csv', buffer: Buffer.from('t,s1,s2\n' + Array.from({ length: 40 }, (_, i) => `${i * 0.05},${-60 + (i > 10 ? 5 : 0)},${-60 + (i > 10 ? 9 : 0)}`).join('\n')) }); await page.waitForTimeout(1500);
+  check((await page.$eval('.pc .pc-inst', (e) => e.hidden)) && (await page.inputValue('.pc .pc-data')).startsWith('t,s1,s2'), 'patch-clamp-analyser: a plain CSV file still goes to the paste box, not the recording reader');
+  await page.selectOption('.pc .pc-ex', 'vc'); await page.waitForFunction(() => document.querySelector('.pc .pc-big')?.textContent?.includes('Half-activation'), null, { timeout: 30000 });
+  check((await page.$eval('.pc .pc-inst', (e) => e.hidden)) && (await t('.pc-big')).match(/V½ = [-−]2/), 'patch-clamp-analyser: choosing an example after a file puts the page back to the pasted-text path');
 };

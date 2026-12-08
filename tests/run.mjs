@@ -966,7 +966,9 @@ try {
     await page.goto(BASE + '/science/astronomy/');
     const rows = await page.locator('.secs .ti').count();
     check(rows === idx.filter((e) => e.p.startsWith('Science › Astronomy')).length, `subject page: /science/astronomy/ lists all ${rows} astronomy tools`);
-    await page.fill('.sp-find input', 'fits header');
+    // The filter searches the row's own visible text, and PR #343 shortened those summaries,
+    // so a word only in the cut-off part of a summary (e.g. "header") no longer matches.
+    await page.fill('.sp-find input', 'fits stretch');
     check((await page.$$eval('.secs .ti', (els) => els.filter((e) => !e.hidden).length)) === 1, 'subject page: the filter box narrows the list');
     await page.goto(BASE + '/science/sky-tonight/');
     check((await page.getAttribute('.crumbs a[href="/science/astronomy/"]', 'href')) === '/science/astronomy/', 'tool page: breadcrumb links to its subject page');
@@ -980,10 +982,12 @@ try {
     await Promise.all([page.waitForURL('**/changes/'), page.click('footer a[href="/changes/"]')]);
     const log = JSON.parse(readFileSync('src/data/changelog.json', 'utf8'));
     const shownLog = await page.locator('.cl li').count();
-    check(shownLog === Math.min(50, log.length) && shownLog > 0, `change log: footer link opens it, ${shownLog} of ${log.length} changes on page 1`);
+    // Must match pageSize in src/pages/changes/[...page].astro.
+    const PAGE_LOG = 50;
+    check(shownLog === Math.min(PAGE_LOG, log.length) && shownLog > 0, `change log: footer link opens it, ${shownLog} of ${log.length} changes on page 1`);
     const times = await page.$$eval('.cl time', (els) => els.map((e) => e.getAttribute('datetime')));
     check(times.every((t, i) => i === 0 || t <= times[i - 1]), 'change log: newest first, with times');
-    if (log.length > 50) { await page.goto(BASE + '/changes/2/'); check((await page.locator('.cl li').count()) === Math.min(50, log.length - 50), 'change log: page 2 holds the next 50'); }
+    if (log.length > PAGE_LOG) { await page.goto(BASE + '/changes/2/'); check((await page.locator('.cl li').count()) === Math.min(PAGE_LOG, log.length - PAGE_LOG), `change log: page 2 holds the next ${PAGE_LOG}`); }
     await page.goto(BASE + '/science/sky-tonight/');
     check((await page.locator('#changes .cl li').count()) === Math.min(10, log.filter((c) => c.tools.includes('sky-tonight')).length), 'change log: a tool page lists its own changes');
     await page.goto(BASE + '/');
