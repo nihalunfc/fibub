@@ -66,6 +66,48 @@ import '../../styles/astro.css';
     <h2 class="ec-h">Result</h2>
     <div class="ec-out" aria-live="polite"></div>
   </div>
+
+  <div class="ax-card ecr">
+    <h2>Research tools: minimal model, conductor, point counting, torsion and a_p</h2>
+    <p class="ax-help">For the curve in long Weierstrass form y² + a₁xy + a₃y = x³ + a₂x² + a₄x + a₆ with whole-number coefficients, the everyday jobs of a number-theory package: minimal model and reduction types, conductor, point counting up to 2⁶² by baby-step giant-step, a_p and torsion over ℚ. Everything runs in your browser.</p>
+    <label class="ec-w">Example <select class="ecr-preset" aria-label="Research example"></select></label>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>a₁ <input class="ecr-a" type="text" inputmode="numeric" value="0" /></label>
+      <label>a₂ <input class="ecr-a" type="text" inputmode="numeric" value="0" /></label>
+      <label>a₃ <input class="ecr-a" type="text" inputmode="numeric" value="1" /></label>
+      <label>a₄ <input class="ecr-a" type="text" inputmode="numeric" value="-1" /></label>
+      <label>a₆ <input class="ecr-a" type="text" inputmode="numeric" value="0" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Work over <select class="ecr-field"><option value="Q">Rationals ℚ (conductor, torsion, a_p, points)</option><option value="p">Finite field F_p (point count)</option></select></label>
+      <label class="ecr-pwrap" hidden>Prime p (up to 2⁶²) <input class="ecr-p" type="text" inputmode="numeric" value="1000000007" /></label>
+      <label class="ecr-qwrap">Point P (optional) <input class="ecr-P" type="text" spellcheck="false" value="(0, 0)" /></label>
+      <label class="ecr-qwrap">Search size (x = a/d²) <input class="ecr-amax" type="text" inputmode="numeric" value="400" /></label>
+      <label class="ecr-qwrap">a_p primes up to <input class="ecr-pmax" type="text" inputmode="numeric" value="200" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ecr-go">Compute</button><button type="button" class="btn secondary small ecr-stop" hidden>Stop</button><span class="ax-help ecr-status" role="status"></span></div>
+    <p class="ax-err ecr-err" hidden></p>
+    <div class="ecr-out" hidden>
+      <dl class="ax-facts ecr-facts"></dl>
+      <ul class="ecr-notes"></ul>
+      <div class="ecr-q">
+        <h3>Torsion over ℚ</h3><p class="ecr-tor"></p>
+        <div class="ax-scroll"><table class="ecr-tortab"><thead><tr><th>Point</th><th>Order</th></tr></thead><tbody></tbody></table></div>
+        <h3>Rational points and heights</h3>
+        <p class="ax-help">Naive height h(x) = log of the larger of |numerator| and |denominator| of x. The canonical height ĥ(P) = lim 4⁻ⁿ·h(x(2ⁿP)) is zero exactly for torsion points.</p>
+        <div class="ax-scroll"><table class="ecr-ht"><thead><tr><th>Point</th><th>Naive h(x)</th><th>Canonical ĥ</th></tr></thead><tbody></tbody></table></div>
+        <p class="ax-help ecr-foundnote"></p><div class="ecr-found"></div>
+        <h3>a_p table and partial L-series product</h3>
+        <p class="ax-help">a_p = p + 1 − #E(F_p) at good primes (0 or ±1 at bad ones). The partial product of N_p/p over good primes up to X grows like (log X)^r for rank r (Birch and Swinnerton-Dyer's observation): a hint, not a proof.</p>
+        <canvas class="ecr-apfig" width="720" height="360" role="img" aria-label="Partial product of N_p over p against X"></canvas>
+        <div class="ax-scroll"><table class="ecr-ap"><thead><tr><th>p</th><th>a_p</th><th>reduction</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="dl"><span class="dl-l">Download</span>
+        <button type="button" class="btn secondary ecr-png">PNG (a_p figure)</button>
+        <button type="button" class="btn secondary ecr-csv">CSV (a_p)</button>
+        <button type="button" class="btn secondary ecr-copy">Copy result</button></div>
+    </div>
+  </div>
 </div>
 
 <style is:inline>
@@ -422,4 +464,86 @@ import '../../styles/astro.css';
   new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== W) paint(); }).observe(cv);
   new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
   loadExample('j1728', false); loadExample('one', false);
+</script>
+
+<style is:inline>
+  .ecr h3 { font-size: 16px; margin: 16px 0 4px; }
+  .ecr .ecr-out { margin-top: 12px; }
+  .ecr .ecr-notes { margin: 8px 0; padding-left: 20px; font-size: 15px; overflow-wrap: anywhere; }
+  .ecr table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .ecr td, .ecr th { border: 1px solid var(--line); padding: 3px 8px; text-align: right; overflow-wrap: anywhere; }
+  .ecr td:first-child, .ecr th:first-child { text-align: left; }
+  .ecr .ecr-found { overflow-wrap: anywhere; font: 14px/1.6 ui-monospace, Menlo, monospace; }
+  .ecr canvas { display: block; width: 100%; max-width: 720px; height: auto; margin: 8px 0; }
+  .ecr .ecr-tor, .ecr .ecr-facts dd { overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { paint, save, type Figure } from '../../lib/report';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { EC_PRESETS as PRESETS, type EcOutput } from '../../lib/sci/elliptic-curves-research';
+
+  const root = document.querySelector<HTMLElement>('.ecr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+  let worker: Worker | null = null, reqId = 0, last: EcOutput | null = null, fig: Figure | null = null, timer = 0;
+  const sel = q<HTMLSelectElement>('.ecr-preset');
+  sel.innerHTML = PRESETS.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  const busy = (on: boolean) => { q('.ecr-stop').hidden = !on; q('.ecr-status').textContent = on ? 'Working…' : ''; };
+  const fail = (m: string) => { const e = q('.ecr-err'); e.textContent = m; e.hidden = false; q('.ecr-out').hidden = true; last = null; };
+  const startWorker = () => { worker = new Worker(new URL('../../lib/sci/elliptic-curves-research-worker.ts', import.meta.url), { type: 'module' }); worker.onmessage = onMsg; worker.onerror = () => { busy(false); fail('The calculator stopped unexpectedly. Try smaller numbers.'); startWorker(); }; };
+  const aVals = () => [...root.querySelectorAll<HTMLInputElement>('.ecr-a')].map((i) => i.value);
+  function run() {
+    clearTimeout(timer); q('.ecr-err').hidden = true; if (!worker) startWorker(); busy(true);
+    const id = ++reqId;
+    worker!.postMessage({ id, kind: 'curve', input: { a: aVals(), field: inp('.ecr-field').value, p: inp('.ecr-p').value, P: inp('.ecr-P').value, Q: '', k: '1', amax: Math.min(3000, Math.max(10, Math.floor(Number(inp('.ecr-amax').value)) || 400)), pmax: Math.min(400, Math.max(10, Math.floor(Number(inp('.ecr-pmax').value)) || 200)) } });
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 700); q('.ecr-status').textContent = 'Typing…'; };
+  function onMsg(e: MessageEvent<any>) { const m = e.data; if (m.id !== reqId) return; busy(false); if (!m.ok) return fail(m.error); last = m.out; render(m.out); }
+  const rows = (tb: HTMLElement, data: string[][]) => { tb.innerHTML = data.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join(''); };
+  const f6 = (v: number) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : v.toPrecision(6)) : 'too large');
+  const dl = (a: string, b: string) => `<div><dt>${esc(a)}</dt><dd style="font-size:15px">${esc(b)}</dd></div>`;
+
+  function render(o: EcOutput) {
+    q('.ecr-out').hidden = false;
+    const facts: [string, string][] = [['Curve', o.equation], ['Discriminant Δ', o.disc], ['Δ factored', o.discFactor], ['j-invariant', o.j], ['c₄', o.c4], ['c₆', o.c6]];
+    if (o.mode === 'Q') facts.push(['Minimal model', o.minimal.eq], ['Conductor N', o.conductor]);
+    const notes: string[] = [];
+    if (o.mode === 'Q') { notes.push(...o.minimal.steps); if (o.reduction.length) notes.push('Bad primes: ' + o.reduction.map((r) => `${r.p} (${r.type}, v(Δ) = ${r.v})`).join(', ') + '.'); notes.push(o.conductorNote); }
+    q('.ecr-q').hidden = o.mode !== 'Q';
+    if (o.mode === 'Q' && o.q) {
+      const Q = o.q;
+      if (Q.torsion) { q('.ecr-tor').textContent = `Torsion subgroup: ${Q.torsion.structure}, order ${Q.torsion.order}. ${Q.torsion.note} Cross-check by reduction: the order divides ${Q.torsion.bound}, the gcd of #E(F_p) over the good primes ${Q.torsion.reduction.map((r) => r.p).join(', ')}.`; rows(q('.ecr-tortab tbody'), [['O (point at infinity)', '1'], ...Q.torsion.points.map((p) => [p.text, String(p.order)])]); }
+      else { q('.ecr-tor').textContent = Q.torsionNote; rows(q('.ecr-tortab tbody'), []); }
+      rows(q('.ecr-ht tbody'), Q.heights.map((h) => [h.name, f6(h.naive), f6(h.canonical)]));
+      q('.ecr-foundnote').textContent = `${Q.found.length} rational point${Q.found.length === 1 ? '' : 's'} found with small height (sorted by height). These are points found, not a proven rank: 2-descent is not computed here.`;
+      q('.ecr-found').textContent = Q.found.slice(0, 40).map((f) => f.text).join('   ');
+      rows(q('.ecr-ap tbody'), Q.ap.map((r) => [String(r.p), String(r.ap), r.kind]));
+      fig = Q.bsd.length > 3 ? chartFigure({ title: 'Partial product of N_p / p over good primes up to X', xLabel: 'X', yLabel: 'product', series: [{ name: 'Π N_p/p', x: Q.bsd.map((v) => v.p), y: Q.bsd.map((v) => v.value), mode: 'line', color: OKABE_ITO[0], width: 2 }], legend: 'none', xLog: true, yLog: Q.bsd.every((v) => v.value > 0), w: 720, h: 360 }, 'The partial product of N_p over p') : null;
+    } else if (o.f) {
+      const F = o.f;
+      facts.push([`#E(F_p) for p = ${F.p}`, F.count], ['Trace a_p', F.trace], ['Group', F.group]);
+      notes.push(`Hasse's bound: ${F.hasse} (${F.hasseOk ? 'satisfied' : 'VIOLATED'}). Counted by ${F.method}.${F.groupExact ? '' : ' The group shape was found from random points: very likely, not certain.'}`);
+      fig = null;
+    }
+    q('.ecr-facts').innerHTML = facts.map(([a, b]) => dl(a, b)).join('');
+    q('.ecr-notes').replaceChildren(...notes.filter(Boolean).map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    const c = q<HTMLCanvasElement>('.ecr-apfig'); c.hidden = !fig; if (fig) paint(c, fig);
+  }
+  function load(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!;
+    root.querySelectorAll<HTMLInputElement>('.ecr-a').forEach((i, k) => { i.value = String(p.a[k]); });
+    inp('.ecr-P').value = p.P; inp('.ecr-field').value = p.p ? 'p' : 'Q'; if (p.p) inp('.ecr-p').value = String(p.p); sync(); run();
+  }
+  function sync() { const f = inp('.ecr-field').value === 'p'; q('.ecr-pwrap').hidden = !f; root.querySelectorAll<HTMLElement>('.ecr-qwrap').forEach((e) => { e.hidden = f; }); }
+  sel.addEventListener('change', () => load(sel.value));
+  q('.ecr-field').addEventListener('change', () => { sync(); run(); });
+  root.querySelectorAll('.ecr-a, .ecr-p, .ecr-P, .ecr-amax, .ecr-pmax').forEach((el) => el.addEventListener('input', later));
+  q('.ecr-go').addEventListener('click', run);
+  q('.ecr-stop').addEventListener('click', () => { worker?.terminate(); worker = null; reqId++; busy(false); fail('Stopped. Try a smaller prime or smaller coefficients.'); });
+  q('.ecr-csv').addEventListener('click', () => { if (!last?.q) return; save(new Blob([['p,a_p,reduction', ...last.q.ap.map((r) => `${r.p},${r.ap},${r.kind}`)].join('\n') + '\n'], { type: 'text/csv' }), 'elliptic-curve-ap.csv', 'text/csv'); });
+  q('.ecr-png').addEventListener('click', () => { const c = q<HTMLCanvasElement>('.ecr-apfig'); if (!c.hidden) c.toBlob((b) => b && save(b, 'elliptic-curve-lseries.png', 'image/png')); });
+  q('.ecr-copy').addEventListener('click', async (e) => { const o = last; if (!o) return; const b = e.currentTarget as HTMLElement; const t = [o.equation, `discriminant ${o.disc} = ${o.discFactor}`, `j = ${o.j}`, o.mode === 'Q' ? `conductor ${o.conductor}` : `#E(F_${o.f!.p}) = ${o.f!.count}, group ${o.f!.group}`, o.q?.torsion ? `torsion ${o.q.torsion.structure}` : ''].filter(Boolean).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => { b.textContent = 'Copy result'; }, 1200); });
+  sel.value = '37a'; load('37a');
 </script>
