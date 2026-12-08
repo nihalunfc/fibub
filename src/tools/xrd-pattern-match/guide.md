@@ -13,7 +13,7 @@ order: 3711
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [xrd-peak-calculator, cif-viewer, miller-index-calculator]
+related: [xrd-peak-calculator, cif-viewer, miller-index-calculator, reflectometry]
 sources:
   - "Bragg's law n lambda = 2 d sin(theta); wavelengths of the anode lines are the rounded values used in the XRD peak calculator."
   - "Simulated reference lines: structure factors F = sum of occupancy x f x exp(2 pi i (hx + ky + lz)) x exp(-B s^2) over the atoms in the cell, intensity |F|^2 times the Lorentz-polarisation factor (1 + cos^2 2theta) / (sin^2 theta cos theta) for an unpolarised beam, equivalent reflections added. Scattering factors: Cromer-Mann coefficients from the International Tables for Crystallography, Vol. C, Table 6.1.1.4 (Maslen, Fox and O'Keefe, 1992), neutral atoms. Simulated patterns of three example structures agreed with pymatgen's XRDCalculator to 0.001 degrees and 0.3 of 100 in relative intensity."
