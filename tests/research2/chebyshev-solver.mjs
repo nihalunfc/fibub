@@ -36,6 +36,15 @@ const D0 = C.dirichlet(), N0 = C.neumann();
   const b = C.eigenproblem({ operator: "-u'' + 10*cos(2*x)*u", a: 0, b: Math.PI, left: D0, right: D0, count: 6 }); const eb = Math.max(...[0, 1, 2].map((i) => Math.abs(b.values[2 * i + 1] - REF.mathieu_b[i]))); check(eb < 1e-9, `Mathieu b_2, b_4, b_6 (Dirichlet) vs scipy: ${eb.toExponential(1)}`); }
 { const r = C.eigenproblem({ operator: "-u''", weight: '1 + x', a: 0, b: 1, left: D0, right: D0, count: 6 }); const e = Math.max(...r.values.map((v, i) => Math.abs(v - REF.string[i]) / REF.string[i])); check(e < 1e-9, `weighted string problem vs shooting: relative error ${e.toExponential(1)}`); }
 { const r = C.eigenproblem({ operator: "-u''", a: 0, b: 1, left: D0, right: D0, count: 5, exact: '(n+1)^2*pi^2' }); check(r.maxErr < 1e-9, `-u''=lambda u on [0,1]: (n pi)^2, max error ${r.maxErr.toExponential(1)}`); }
+// 10. per-eigenvalue convergence flags (grid N against about 1.5 N)
+{ const r = C.eigenproblem({ operator: "-u''", a: 0, b: 1, left: D0, right: D0, count: 5 }), k = r.check;
+  check(k && k.ok.every(Boolean) && k.n > r.n * 1.3 && Math.max(...k.diff) < 1e-8, `-u''=lambda u, 5 lowest: all flagged converged, check grid ${k && k.n} vs ${r.n} points, max change ${k && Math.max(...k.diff).toExponential(1)}`);
+  check(k && r.values.every((v, i) => Math.abs(k.values[i] - (i + 1) ** 2 * Math.PI ** 2) < 1e-8 * (i + 1) ** 2 * 10), 'check-grid eigenvalues are still (n pi)^2'); }
+{ const r = C.eigenproblem({ operator: "-u''", weight: '1 + 50*exp(-200*(x-0.5)^2)', a: 0, b: 1, left: D0, right: D0, count: 30 }), k = r.check; const bad = k.ok.filter((o) => !o).length;
+  check(k.ok[0] && k.ok[1] && !k.ok[29] && bad > 0 && bad < 30, `narrow Gaussian weight, 30 eigenvalues: the lowest are flagged converged, the highest are not (${bad} of 30 flagged), last change ${k.diff[29].toExponential(1)}`);
+  check(k.diff[0] < 1e-9 && k.diff[29] > 1e-3, 'the change at 1.5 N is tiny for the lowest and large for the highest'); }
+{ const r = C.eigenproblem({ operator: "-u''", a: 0, b: 1, left: D0, right: D0, count: 40 }); check(r.check.ok.every(Boolean), "-u'' with 40 eigenvalues: all 40 still flagged converged (the grid grew enough)"); }
+{ const r = C.eigenproblem({ operator: "-0.5*u'' + 0.5*x^2*u", a: -10, b: 10, left: D0, right: D0, count: 8 }), k = r.check; check(k.ok.every(Boolean), 'harmonic oscillator: 8 lowest eigenvalues all converged'); }
 // 9. edge cases
 { const f = C.chebfun(fn('abs(x - 0.3)'), -1, 1); check(!f.converged, '|x-0.3| is reported as not resolved to rounding level'); }
 { let m = ''; try { C.chebfun(fn('ln(x)'), -1, 1); } catch (e) { m = e.message; } check(/not a finite number/.test(m), `ln(x) on [-1,1]: friendly message "${m.slice(0, 60)}"`); }

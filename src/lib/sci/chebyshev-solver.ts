@@ -330,7 +330,11 @@ export function solveBVP(inp: BVPInput, o: { maxN?: number; tol?: number } = {})
 
 // ---------------------------------------------------------------- eigenproblems
 export type EigInput = { operator: string; weight?: string; a: number; b: number; left: BC; right: BC; count: number; exact?: string };
-export type EigResult = { values: number[]; funcs: Cheb[]; n: number; converged: boolean; change: number; exact?: number[]; maxErr?: number; spurious: number };
+export type EigResult = { values: number[]; funcs: Cheb[]; n: number; converged: boolean; change: number; exact?: number[]; maxErr?: number; spurious: number;
+  /** Per eigenvalue: the value found on a grid half as large again (about 1.5 N), the difference from it, and whether it agrees to within `EIG_TOL` (relative to 1 + |lambda|). */
+  check?: { n: number; values: number[]; diff: number[]; ok: boolean[] } };
+/** An eigenvalue counts as converged when the grids N and about 1.5 N agree to this relative amount (of 1 + |lambda|). */
+export const EIG_TOL = 1e-9;
 /** Reduced matrices for L u = lambda w u after eliminating the boundary values through the boundary conditions. */
 function reduced(op: Residual, wf: Ev | null, a: number, b: number, left: BC, right: BC, n: number) {
   const { D, x } = diffMatrix(n, a, b), D2 = matMul(D, D), N = n + 1;
@@ -394,6 +398,11 @@ export function eigenproblem(inp: EigInput): EigResult {
     prev = vals; n = Math.min(maxN, Math.round(n * 1.4));
   }
   const out: EigResult = { values: final!.vals, funcs: final!.fn, n: final!.n + 1, converged: conv, change, spurious: 0 };
+  try {
+    const n2 = Math.round(final!.n * 1.5), r2 = reduced(op, wf, inp.a, inp.b, inp.left, inp.right, n2);
+    const ev2 = eigenvalues(r2.Mw).filter((z) => Math.abs(z.im) <= 1e-7 * (1 + Math.abs(z.re))).map((z) => z.re).sort((p, q) => p - q).slice(0, k);
+    if (ev2.length === k) { const diff = final!.vals.map((v, i) => Math.abs(v - ev2[i])); out.check = { n: n2 + 1, values: ev2, diff, ok: diff.map((d, i) => d <= EIG_TOL * (1 + Math.abs(final!.vals[i]))) }; }
+  } catch { /* the check grid is optional */ }
   if (inp.exact && inp.exact.trim()) { const ef = compileFormula(inp.exact, ['n']); out.exact = out.values.map((_, i) => ef([i])); out.maxErr = Math.max(...out.values.map((v, i) => Math.abs(v - out.exact![i]))); }
   return out;
 }
