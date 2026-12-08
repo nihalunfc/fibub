@@ -95,4 +95,36 @@ export default async (check) => {
     check('ramachandran: bad region lines give messages, good ones are kept', bad.errors.length === 2 && bad.regions.length === 1 && bad.regions[0].short === 'P'); }
   { const csv = anglesCsv(rows).trim().split('\n');
     check('ramachandran: CSV has a header and one row per residue', csv.length === 34 && csv[0].startsWith('chain,residue_number') && csv[23] === 'A,23,,ASP,D,62.5,-118.4,-180.0,other,outside the guides,outside the guides' && csv[1].startsWith('A,1,,MET,M,,150.0,')); }
+
+  // --- Gas-phase glycine dipeptide energy surface, from the printed numbers of
+  // Hernandez DJ et al. (2026), Molecules 31(22): 4048, doi:10.3390/molecules31224048 (CC BY 4.0).
+  // Pinned by src/blog/discoveries/glycine-dipeptide-ramachandran-minima-are-one-mirror-pair.md.
+  { const m1 = [wrap(280), wrap(70)], m2 = [wrap(80), wrap(290)];
+    check('ramachandran: the paper’s 0-360 minima wrap to (-80, 70) and (80, -70)', m1[0] === -80 && m1[1] === 70 && m2[0] === 80 && m2[1] === -70);
+    check('ramachandran: the two printed minima are exact antipodes, so one mirror pair', m2[0] === -m1[0] && m2[1] === -m1[1]);
+    check('ramachandran: neither glycine minimum falls in a default guide region', regionOf(GUIDE_REGIONS, m1[0], m1[1]) === null && regionOf(GUIDE_REGIONS, m2[0], m2[1]) === null);
+    // Three-glycine backbone, the middle residue carrying the scanned angles, flanking torsions at 180.
+    const chainAt = (phi, psi) => buildChain([{ name: 'GLY', phi: 180, psi: 180, omega: 180 },
+      { name: 'GLY', phi, psi, omega: 180 }, { name: 'GLY', phi: 180, psi: 180, omega: 180 }]);
+    const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const c7 = (phi, psi) => { const b = chainAt(phi, psi); return d3(b[0][3], b[2][0]); };
+    const r1 = c7(m1[0], m1[1]), r2 = c7(m2[0], m2[1]);
+    check(`ramachandran: the seven-membered-ring contact is 2.872 A at the minimum (${r1.toFixed(4)})`, Math.abs(r1 - 2.8723) < 5e-4);
+    check('ramachandran: the mirror image gives the same ring contact to 1e-12 A', Math.abs(r1 - r2) < 1e-12);
+    // Angles read straight off the built coordinates over the paper's own 36 x 36 grid.
+    const diff = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 360 - d); };
+    let worst = 0;
+    for (let i = 0; i < 36; i++) for (let j = 0; j < 36; j++) {
+      const phi = wrap(i * 10), psi = wrap(j * 10), b = chainAt(phi, psi);
+      worst = Math.max(worst, diff(dihedral(b[0][2], b[1][0], b[1][1], b[1][2]), phi),
+        diff(dihedral(b[1][0], b[1][1], b[1][2], b[2][0]), psi));
+    }
+    check(`ramachandran: all 1,296 grid angles rebuild and read back inside 1e-10 deg (${worst.toExponential(1)})`, worst < 1e-10);
+    // The torus: minima - saddles + maxima = 0 = b0 - b1 + b2, and every Morse bound holds.
+    const M = [5, 10, 5], B = [1, 2, 1];
+    check('ramachandran: the printed stationary-point counts and Betti numbers both give Euler 0 on the torus', M[0] - M[1] + M[2] === 0 && B[0] - B[1] + B[2] === 0 && M.every((m, k) => m >= B[k]));
+    // The mirror involution on the 36 x 36 grid has exactly 4 fixed points, so 650 points are independent.
+    let fix = 0;
+    for (let i = 0; i < 36; i++) for (let j = 0; j < 36; j++) if ((360 - i * 10) % 360 === i * 10 % 360 && (360 - j * 10) % 360 === j * 10 % 360) fix++;
+    check('ramachandran: 4 fixed points, so only 650 of the 1,296 scan points are symmetry-independent', fix === 4 && fix + (1296 - fix) / 2 === 650); }
 };
