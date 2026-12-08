@@ -18,9 +18,9 @@ export default async ({ page, check, OUT, BASE, readFileSync }) => {
   check((await t('.cd-err')).includes('above the mean-field critical temperature'), 'classical-dft: friendly message above the critical temperature');
   await page.fill('.cd .cd-tt', '1.2'); await page.selectOption('.cd .cd-mode', 'ljwall'); await done();
   check((await t('.cd-facts')).includes('Film thickness') && (await t('.cd-facts')).includes('Coexisting vapour / liquid'), 'classical-dft: attractive wall shows adsorption, film thickness and coexistence');
-  await page.click('.cd .cd-iso'); await done();
+  await page.click('.cd .cd-iso'); await page.waitForFunction(() => /Isotherm at/.test(document.querySelector('.cd-big').textContent), null, { timeout: 90000 });
   check((await t('.cd-big')).startsWith('Isotherm at T* = 1.2') && await page.isVisible('.cd .cd-fig2'), 'classical-dft: adsorption isotherm figure');
-  await page.click('.cd .cd-curve'); await done();
+  await page.click('.cd .cd-curve'); await page.waitForFunction(() => /critical temperature/.test(document.querySelector('.cd-big').textContent), null, { timeout: 90000 });
   check(/critical temperature T\*c ≈ 1\.[3-6]/.test(await t('.cd-big')), 'classical-dft: coexistence curve and critical temperature');
   await page.selectOption('.cd .cd-mode', 'hs'); await page.fill('.cd .cd-rhob', '1.5'); await done();
   check((await t('.cd-err')).includes('freeze'), 'classical-dft: bad density gives a friendly message');
