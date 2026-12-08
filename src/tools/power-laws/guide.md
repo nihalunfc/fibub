@@ -31,7 +31,7 @@ This tool does it the careful way, following Clauset, Shalizi and Newman (2009).
 
 ## How to use it
 
-1. Pick an example, or paste your numbers (any separators) or a text.
+1. Pick an example, or paste your numbers (any separators) or a text. Ten numbers are enough for the tool to fit (the fit needs at least 10 points in the tail); below about 50 points in the tail it fits anyway but shows a **Few points** warning with the exponent's 95% range, because the error bar is wide and the rival-model tests can rarely tell anything apart.
 2. Leave "Where the tail starts" on Find it, or type your own x_min.
 3. Read the Fit card: the exponent ± error, x_min and how many points are in the tail.
 4. Read the rival table. A p-value below 0.1 means one model clearly wins; above, the data cannot tell them apart.
@@ -60,7 +60,7 @@ With the default simulation of 1,000 numbers with a true exponent 2.5 and x_min 
 
 **Does a straight line mean a power law?** No. Log-normal data bend only slowly and look straight over a few decades. The "log-normal looks straight" example is a log-normal, yet the fit finds an exponent and the likelihood test cannot separate the two. Passing the tests only means the data are consistent with a power law.
 
-**How many points do I need?** At least hundreds, with a tail of 50 or more points. With 25 points the error bar on the exponent is about ±0.3 and no rival can be ruled out.
+**How many points do I need?** The tool will fit from 10 numbers, but for a steady estimate you want a tail of 50 or more points, ideally hundreds. For 29 evenly spaced quantiles of a power law with exponent 2.5 and x_min fixed at 1 the fit gives α = 2.518 ± 0.282, a 95% range of 1.97 to 3.07, and the tool says so in a warning instead of refusing. With 25 points the error bar on the exponent is about ±0.3 and no rival can be ruled out.
 
 **Why not fit a line to the log-log plot?** Points on a CCDF are not independent, the sparse tail bins of a histogram are noisy and log-transformed counts are biased, so the slope is too shallow or steep and its error bars are meaningless. Maximum likelihood is accurate and gives an honest error bar.
 

@@ -34,6 +34,14 @@ export default async ({ page, check, BASE, OUT }) => {
   // paste
   await pick('4'); check((await txt('.pw-verdict')).includes('Paste some numbers'), 'power-laws: empty paste box gives a prompt');
   await page.fill('.pw-text', '1 2 3'); await page.waitForTimeout(600); check(await page.locator('.pw-err').isVisible(), 'power-laws: three numbers give a message');
+  // item 179: 10 numbers are enough to fit; between 10 and the trusted size the page warns instead of refusing
+  const few = (n) => Array.from({ length: n }, (_, i) => Math.round(1000 * Math.pow(1 - ((i + 0.5) / n), -1 / 1.5))).join(' ');
+  await page.fill('.pw-text', few(9)); await page.waitForTimeout(600);
+  check(await page.locator('.pw-err').isVisible() && (await txt('.pw-err')).includes('At least 10'), 'power-laws: nine numbers are refused, naming the minimum of 10');
+  await page.fill('.pw-text', few(29)); await page.waitForTimeout(3000);
+  check(!(await page.locator('.pw-err').isVisible()) && (await txt('.pw-verdict')).includes('Few points') && /Exponent \(maximum likelihood\)[\d.]+/.test(await txt('.pw-facts')), `power-laws: 29 numbers are fitted with a few-points warning (${(await txt('.pw-verdict')).slice(0, 100)})`);
+  await page.fill('.pw-text', few(10)); await page.waitForTimeout(3000);
+  check(!(await page.locator('.pw-err').isVisible()) && (await txt('.pw-verdict')).includes('Only 10 points are in the tail'), 'power-laws: exactly 10 numbers are fitted, all of them the tail');
   const data = Array.from({ length: 400 }, (_, i) => Math.round(1000 * Math.pow(1 - ((i + 0.5) / 400), -1 / 1.5))).join(', ');
   await page.fill('.pw-text', data + ' abc 0'); await page.waitForTimeout(3000);
   check((await txt('.pw-verdict')).includes('400 numbers used, 1 words and 1 zeros') && Math.abs((await num(/Exponent \(maximum likelihood\)([\d.]+)/)) - 2.5) < 0.4, `power-laws: pasted numbers fitted (${(await txt('.pw-verdict')).slice(0, 130)})`);
