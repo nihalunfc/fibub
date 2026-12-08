@@ -12,7 +12,7 @@ order: 3425
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [counting-statistics, invariant-mass, spectrum-peak-fitter, mcmc-fitter, bayesian-ab-test, curve-fitter]
+related: [counting-statistics, invariant-mass, spectrum-peak-fitter, mcmc-fitter, bayesian-ab-test, curve-fitter, dark-matter-detection]
 sources:
   - "Feldman, G. J. and Cousins, R. D. (1998), Unified approach to the classical statistical analysis of small signals, Physical Review D 57, 3873 (the ranking and the n = 0 limit of 2.44 at 90 %)."
   - "Read, A. L. (2002), Presentation of search results: the CLs technique, Journal of Physics G 28, 2693; Junk, T. (1999), Confidence level computation for combining searches with small statistics, Nuclear Instruments and Methods A 434, 435."
