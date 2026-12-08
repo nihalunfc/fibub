@@ -1,0 +1,238 @@
+---
+// #T1394 Spherical harmonics: Y_lm, a_lm and C_l of maps on the sphere, synthetic maps, rotation.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="tool-ui ax shc">
+  <div class="ax-card">
+    <h2>The map</h2>
+    <div class="ax-grid">
+      <label>Example <select class="sh-pre"></select></label>
+      <label>Source <select class="sh-src"><option value="ylm">One harmonic Y_lm</option><option value="fn">A function f(θ, φ)</option><option value="grid">A pasted map (lat-lon grid or lon, lat, value)</option><option value="cl">A random map from a power spectrum C_l</option></select></label>
+      <label title="The largest l used for a_lm. Up to 200.">Largest l (lmax) <input class="sh-lmax" inputmode="numeric" value="32" /></label>
+    </div>
+    <div class="sh-w sh-w-ylm ax-grid" style="margin-top:8px">
+      <label>l <input class="sh-l" inputmode="numeric" value="4" /></label>
+      <label>m (−l to l) <input class="sh-m" inputmode="numeric" value="3" /></label>
+      <label>Kind <select class="sh-kind"><option value="real">Real harmonic (cos mφ or sin mφ)</option><option value="re">Real part of complex Y_lm</option><option value="im">Imaginary part of complex Y_lm</option></select></label>
+    </div>
+    <div class="sh-w sh-w-fn" hidden>
+      <label class="sh-wide">f = <input class="sh-fn" spellcheck="false" /></label>
+      <p class="ax-help">Use θ as <b>theta</b> (colatitude, radians), <b>phi</b> (longitude, radians), <b>lat</b> and <b>lon</b> (degrees), and <b>x</b>, <b>y</b>, <b>z</b> (the point on the unit sphere). Example: cos(theta)^2*cos(2*phi) + z.</p>
+    </div>
+    <div class="sh-w sh-w-grid" hidden>
+      <label class="sh-wide">Paste a grid (rows from north to south, columns from the first longitude eastwards) or lines "lon, lat, value" (degrees)
+        <textarea class="sh-grid" rows="6" spellcheck="false" wrap="off"></textarea></label>
+      <DataFile target=".sh-grid" maxMB={10} maxCols={1500} maxRows={3000} label="Open a map file" />
+      <div class="ax-grid" style="margin-top:8px"><label title="Longitude of the first column, in degrees (for a lon-lat-value list it is read from the data)">First column at lon (°) <input class="sh-lon0" inputmode="decimal" value="0" /></label>
+        <label>Rows are <select class="sh-rows"><option value="cell">cell centres (first row below 90°N)</option><option value="poles">a ring at each pole</option></select></label></div>
+    </div>
+    <div class="sh-w sh-w-cl ax-grid" hidden style="margin-top:8px">
+      <label title="Function of l, for example 1/(l*(l+1))">C_l = <input class="sh-cl" value="1/(l*(l+1))" spellcheck="false" /></label>
+      <label>Random seed <input class="sh-seed" inputmode="numeric" value="7" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label title="Keep only l from this value">Smallest l kept <input class="sh-lmin" inputmode="numeric" value="0" /></label>
+      <label title="Gaussian beam smoothing, full width at half maximum">Smoothing FWHM (°) <input class="sh-beam" inputmode="decimal" value="0" /></label>
+      <label title="Rotation about z, then y, then z (ZYZ)">Rotate α (°) <input class="sh-a" inputmode="decimal" value="0" /></label>
+      <label>β (°) <input class="sh-b" inputmode="decimal" value="0" /></label>
+      <label>γ (°) <input class="sh-g" inputmode="decimal" value="0" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><label class="sh-chk"><input type="checkbox" class="sh-nodip" /> Remove the monopole and dipole</label><label class="sh-chk"><input type="checkbox" class="sh-dl" /> Plot l(l+1)C_l/2π</label></div>
+    <p class="ax-err sh-err" hidden></p>
+  </div>
+
+  <div class="ax-card sh-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big sh-big"></p>
+    <p class="ax-help sh-sub"></p>
+    <h3>Map (Mollweide projection)</h3>
+    <canvas class="ax-fig sh-f1"></canvas>
+    <h3>Globe</h3>
+    <div class="ax-row"><label>Look from longitude <input type="range" class="sh-vlon" min="-180" max="180" value="30" /></label><label>latitude <input type="range" class="sh-vlat" min="-90" max="90" value="25" /></label></div>
+    <canvas class="ax-fig sh-f2"></canvas>
+    <h3>Angular power spectrum</h3>
+    <canvas class="ax-fig sh-f3"></canvas>
+    <p class="ax-help sh-f3n"></p>
+    <h3>Largest coefficients a_lm</h3>
+    <div class="ax-scroll"><table class="sh-t"></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sh-csv">a_lm (CSV)</button><button type="button" class="btn secondary small sh-ccsv">C_l (CSV)</button><button type="button" class="btn secondary small sh-png">Map as PNG</button><button type="button" class="btn secondary small sh-copy">Copy the numbers</button></div>
+    <h3>Checks on this result</h3><ul class="ax-help sh-checks"></ul>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .shc h3 { margin: 20px 0 8px; font-size: 15px; }
+  .shc .sh-wide { display: block; margin-top: 10px; }
+  .shc .sh-wide input { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; }
+  .shc textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 12.5px; }
+  .shc .sh-chk { display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }
+  .shc table.sh-t { border-collapse: collapse; font-size: 13px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .shc table.sh-t th, .shc table.sh-t td { border: 1px solid var(--line, #cfcfcf); padding: 3px 8px; text-align: right; }
+  .shc .sh-cl { min-width: 200px; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/spherical-harmonics';
+  import { parse, compile } from '../../lib/sci/expr';
+  import { numericColumns, sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.shc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (c: string, name: string) => { const v = Number(inp(c).value.trim().replace(',', '.')); if (inp(c).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for "${name}".`); return v; };
+  const err = (m: string) => { const e = q('.sh-err'); e.textContent = m; e.hidden = !m; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const D2R = Math.PI / 180;
+
+  const gridDemo = () => { const rows: string[] = []; for (let i = 0; i < 18; i++) { const th = (i + 0.5) * Math.PI / 18, r: string[] = []; for (let k = 0; k < 36; k++) { const ph = k * 2 * Math.PI / 36; r.push((Math.cos(th) ** 2 * Math.sin(th) ** 2 * Math.cos(2 * ph) + 0.5 * Math.cos(th)).toFixed(5)); } rows.push(r.join(' ')); } return rows.join('\n'); };
+  type Pre = { name: string; src: string; lmax: number; l?: number; m?: number; kind?: string; fn?: string; cl?: string; seed?: number; nodip?: boolean; grid?: string };
+  const PRE: Pre[] = [
+    { name: 'Real harmonic Y(4, 3)', src: 'ylm', lmax: 12, l: 4, m: 3, kind: 'real' },
+    { name: 'A smooth function (exactly band-limited)', src: 'fn', lmax: 16, fn: 'cos(theta)^2*sin(theta)^2*cos(2*phi) + 0.5*z' },
+    { name: 'A Gaussian bump (lon 40, lat 30)', src: 'fn', lmax: 48, fn: 'exp(-8*(1 - (cos(lat*pi/180)*cos(lon*pi/180 - 40*pi/180)*cos(30*pi/180) + sin(lat*pi/180)*sin(30*pi/180))))' },
+    { name: 'A sharp edge: ringing when truncated', src: 'fn', lmax: 24, fn: 'tanh(12*(z - 0.3))' },
+    { name: 'CMB-like random map, C_l = 1/(l(l+1))', src: 'cl', lmax: 64, cl: '1/(l*(l+1))', seed: 7 },
+    { name: 'Random map with a big dipole, then remove it', src: 'cl', lmax: 48, cl: '0.05*exp(-(l-1)^2*50) + 1/(l*(l+1)+2)', seed: 3, nodip: true },
+    { name: 'A pasted 18 × 36 grid', src: 'grid', lmax: 8, grid: gridDemo() },
+  ];
+  sel('.sh-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own map', 'own'));
+
+  let figs: { f1?: Figure; f2?: Figure; f3?: Figure } = {}, almRows: (string | number)[][] = [], clRows: (string | number)[][] = [], report: Section[] = [], summary = '';
+  let cur: { alm: S.Alm; grid: Float64Array[]; thetas: number[]; nphi: number; lim: number } | null = null;
+
+  function syncSrc() { for (const w of root.querySelectorAll<HTMLElement>('.sh-w')) w.hidden = !w.classList.contains('sh-w-' + sel('.sh-src').value); }
+  function loadPre(i: number) {
+    const p = PRE[i]; sel('.sh-src').value = p.src; inp('.sh-lmax').value = String(p.lmax); inp('.sh-l').value = String(p.l ?? 4); inp('.sh-m').value = String(p.m ?? 3); sel('.sh-kind').value = p.kind ?? 'real';
+    inp('.sh-fn').value = p.fn ?? ''; inp('.sh-cl').value = p.cl ?? '1/(l*(l+1))'; inp('.sh-seed').value = String(p.seed ?? 7); inp('.sh-nodip').checked = !!p.nodip; q<HTMLTextAreaElement>('.sh-grid').value = p.grid ?? '';
+    inp('.sh-lmin').value = '0'; inp('.sh-beam').value = '0'; inp('.sh-a').value = '0'; inp('.sh-b').value = '0'; inp('.sh-g').value = '0'; syncSrc();
+  }
+  const mkFn = (src: string) => { let f; try { f = compile(parse(src), ['theta', 'phi', 'lat', 'lon', 'x', 'y', 'z']); } catch (e) { throw new Error('Formula: ' + (e as Error).message); } return (t: number, p: number) => { const x = Math.sin(t) * Math.cos(p), y = Math.sin(t) * Math.sin(p), z = Math.cos(t); return f([t, p, 90 - t / D2R, ((p / D2R + 540) % 360) - 180, x, y, z]); }; };
+
+  function build() {
+    const lmax = Math.round(num('.sh-lmax', 'largest l')); if (!(lmax >= 1 && lmax <= 200)) throw new Error('The largest l must be between 1 and 200.');
+    const src = sel('.sh-src').value; let alm: S.Alm, rings: S.Ring[], note = '', input: Float64Array | null = null;
+    if (src === 'ylm' || src === 'fn') {
+      let f: (t: number, p: number) => number;
+      if (src === 'fn') { if (!inp('.sh-fn').value.trim()) throw new Error('Type a formula for f.'); f = mkFn(inp('.sh-fn').value); }
+      else { const l = Math.round(num('.sh-l', 'l')), m = Math.round(num('.sh-m', 'm')); if (!(l >= 0 && l <= lmax)) throw new Error(`l must be between 0 and the largest l (${lmax}).`); if (Math.abs(m) > l) throw new Error('|m| cannot be larger than l.'); const k = sel('.sh-kind').value; f = k === 'real' ? (t, p) => S.realYlm(l, m, t, p) : (t, p) => S.ylm(l, m, t, p)[k === 're' ? 0 : 1]; }
+      rings = S.sampleFunction(f, lmax); for (const r of rings) for (let i = 0; i < r.values.length; i++) if (!Number.isFinite(r.values[i] as number)) throw new Error('The function gives a value that is not a number somewhere on the sphere (check divisions and square roots).');
+      alm = S.analysis(rings, lmax);
+    } else if (src === 'grid') {
+      const t = q<HTMLTextAreaElement>('.sh-grid').value; if (!t.trim()) throw new Error('Paste a map first.');
+      const nc = numericColumns(t); let grid: number[][], lon0 = num('.sh-lon0', 'first longitude'), poles = sel('.sh-rows').value === 'poles';
+      const isTri = nc.headers.length === 3 && nc.rows > 3 && /lat|theta/i.test(nc.headers.join(' ')) && /lon|phi/i.test(nc.headers.join(' '));
+      if (isTri) {
+        const hs = nc.headers.map((h) => h.toLowerCase()), iLon = hs.findIndex((h) => /^(lon|longitude|phi|az)/.test(h)), iLat = hs.findIndex((h) => /^(lat|latitude|theta)/.test(h)), iV = [0, 1, 2].find((i) => i !== iLon && i !== iLat)!;
+        if (iLon < 0 || iLat < 0) throw new Error('Name the first two columns lon and lat (or phi and theta) in a header row.');
+        const colat = /theta/.test(hs[iLat]); const lons = [...new Set(nc.cols[iLon].map((v) => +v.toFixed(9)))].sort((a, b) => a - b), lats = [...new Set(nc.cols[iLat].map((v) => +(colat ? 90 - v : v).toFixed(9)))].sort((a, b) => b - a);
+        if (lons.length * lats.length !== nc.rows) throw new Error(`The list has ${nc.rows} points but ${lons.length} longitudes × ${lats.length} latitudes = ${lons.length * lats.length}: it must be a complete regular grid.`);
+        grid = lats.map(() => new Array(lons.length).fill(NaN)); nc.cols[iV].forEach((v, k) => { const a = lats.indexOf(+((colat ? 90 - nc.cols[iLat][k] : nc.cols[iLat][k])).toFixed(9)), b = lons.indexOf(+nc.cols[iLon][k].toFixed(9)); grid[a][b] = v; });
+        lon0 = lons[0]; poles = Math.abs(lats[0]) >= 90 - 1e-9;
+      } else { grid = t.replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/[\s,;\t]+/).filter(Boolean).map(Number)); }
+      const nlon = grid[0].length, nlat = grid.length; if (nlat < 4 || nlon < 4) throw new Error('The map needs at least 4 rows and 4 columns.');
+      if (grid.some((r) => r.length !== nlon)) throw new Error('Every row of the map must have the same number of values.'); if (grid.some((r) => r.some((v) => !Number.isFinite(v)))) throw new Error('The map has an entry that is not a number.');
+      const lim = poles ? Math.floor((nlat - 2) / 2) : Math.floor((nlat - 1) / 2); let L = lmax; if (L > lim) { L = lim; note = `The map has ${nlat} rows, so the exact limit is l = ${lim}; lmax reduced from ${lmax}.`; } if (L < 1) throw new Error('Too few rows for any harmonic above l = 0.');
+      const eq = S.equiangularWeights(nlat, poles); rings = Array.from(eq.theta, (th, j) => ({ theta: th, w: eq.w[j], values: grid[j] })); alm = S.analysis(rings, L, lon0 * D2R); input = null;
+      return { alm, rings, lmax: L, note, phi0: lon0 * D2R, cl: null as null | Float64Array, input, grid };
+    } else {
+      let f; try { f = compile(parse(inp('.sh-cl').value), ['l']); } catch (e) { throw new Error('C_l formula: ' + (e as Error).message); }
+      const C = Float64Array.from({ length: lmax + 1 }, (_, l) => (l === 0 ? 0 : f([l]))); if (C.some((v) => !Number.isFinite(v) || v < 0)) throw new Error('C_l must be a number that is not negative for every l from 1 to lmax.');
+      let s = Math.round(num('.sh-seed', 'seed')) >>> 0; const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      alm = S.randomAlm(C, lmax, rnd); const g = S.glGrid(lmax), rows = S.synthesis(alm, g.theta, g.nphi); rings = g.theta.map((th, j) => ({ theta: th, w: g.w[j], values: rows[j] }));
+      return { alm, rings, lmax, note, phi0: 0, cl: C, input, grid: null };
+    }
+    return { alm, rings, lmax, note, phi0: 0, cl: null as null | Float64Array, input, grid: null };
+  }
+
+  const NT = 256, NP = 512;
+  function colorMap(v: number, lim: number, dark: boolean): [number, number, number] {
+    const t = Math.max(-1, Math.min(1, v / lim)), a = Math.abs(t);
+    if (dark) return t >= 0 ? [Math.round(30 + 225 * a), Math.round(30 + 90 * a), Math.round(30 + 40 * a)] : [Math.round(30 + 26 * a), Math.round(30 + 150 * a), Math.round(30 + 200 * a)];
+    return t >= 0 ? [255, Math.round(255 - 190 * a), Math.round(255 - 215 * a)] : [Math.round(255 - 215 * a), Math.round(255 - 140 * a), 255];
+  }
+  function lookup(grid: Float64Array[], theta: number, phi: number) {
+    const fj = theta / Math.PI * NT - 0.5, j0 = Math.max(0, Math.min(NT - 1, Math.floor(fj))), j1 = Math.min(NT - 1, j0 + 1), fy = Math.max(0, Math.min(1, fj - j0));
+    const fi = ((phi / (2 * Math.PI)) % 1 + 1) % 1 * NP, i0 = Math.floor(fi) % NP, i1 = (i0 + 1) % NP, fx = fi - Math.floor(fi);
+    return (grid[j0][i0] * (1 - fx) + grid[j0][i1] * fx) * (1 - fy) + (grid[j1][i0] * (1 - fx) + grid[j1][i1] * fx) * fy;
+  }
+  const imgCanvas = (w: number, h: number, fill: (x: number, y: number) => number | null, lim: number, dark: boolean) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d')!, im = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = fill(x, y), o = 4 * (y * w + x); if (v == null) { im.data[o + 3] = 0; continue; } const [r, g, b] = colorMap(v, lim, dark); im.data[o] = r; im.data[o + 1] = g; im.data[o + 2] = b; im.data[o + 3] = 255; }
+    ctx.putImageData(im, 0, 0); return c;
+  };
+  const colorbar = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, lim: number, ink: string, dark: boolean) => {
+    for (let k = 0; k < h; k++) { const v = lim * (1 - 2 * k / (h - 1)), [r, g, b] = colorMap(v, lim, dark); ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.fillRect(x, y + k, w, 1.5); }
+    ctx.fillStyle = ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(sig(lim, 3), x + w + 4, y); ctx.textBaseline = 'middle'; ctx.fillText('0', x + w + 4, y + h / 2); ctx.textBaseline = 'bottom'; ctx.fillText(sig(-lim, 3), x + w + 4, y + h);
+  };
+  function mapFigs(alm: S.Alm, vlon: number, vlat: number) {
+    const th = Array.from({ length: NT }, (_, j) => (j + 0.5) * Math.PI / NT), grid = S.synthesis(alm, th, NP);
+    let lim = 0; for (const r of grid) for (const v of r) lim = Math.max(lim, Math.abs(v)); lim = lim || 1;
+    const moll = (dark: boolean) => { const W = 720, H = 360; return imgCanvas(W, H, (x, y) => { const X = ((x + 0.5) / W * 2 - 1) * 2 * Math.SQRT2, Y = (1 - (y + 0.5) / H * 2) * Math.SQRT2, p = S.mollweideInv(X, Y); if (!p) return null; return lookup(grid, Math.PI / 2 - p[1], ((p[0] + 2 * Math.PI) % (2 * Math.PI))); }, lim, dark); };
+    const f1: Figure = { w: 720, h: 370, alt: 'Map in the Mollweide projection', draw: (ctx, W, H, pal) => { const dark = pal.bg !== '#ffffff', im = moll(dark); ctx.drawImage(im, 0, 0, W - 60, (W - 60) / 2); ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse((W - 60) / 2, (W - 60) / 4, (W - 60) / 2 - 0.5, (W - 60) / 4 - 0.5, 0, 0, 2 * Math.PI); ctx.stroke(); colorbar(ctx, W - 50, 10, 12, (W - 60) / 2 - 20, lim, pal.ink, dark); ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('longitude 0° at the centre, increasing to the right; north up', 6, (W - 60) / 2 + 6); } };
+    const f2: Figure = { w: 440, h: 440, alt: 'The map on a globe', draw: (ctx, W, H, pal) => { const dark = pal.bg !== '#ffffff', n = 400, la = vlat * D2R, lo = vlon * D2R;
+      const c = imgCanvas(n, n, (x, y) => { const sx = ((x + 0.5) / n * 2 - 1), sy = (1 - (y + 0.5) / n * 2), r2 = sx * sx + sy * sy; if (r2 > 1) return null; const sz = Math.sqrt(1 - r2); // point in view coordinates: x right, y up, z towards the viewer
+        const px = sx, py = sy * Math.cos(la) + sz * Math.sin(la), pz = -sy * Math.sin(la) + sz * Math.cos(la); const gx = pz * Math.cos(lo) - px * Math.sin(lo), gy = pz * Math.sin(lo) + px * Math.cos(lo), gz = py; return lookup(grid, Math.acos(Math.max(-1, Math.min(1, gz))), Math.atan2(gy, gx)); }, lim, dark);
+      ctx.drawImage(c, 10, 20, 400, 400); ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.arc(210, 220, 200, 0, 2 * Math.PI); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`seen from lon ${Math.round(vlon)}°, lat ${Math.round(vlat)}°`, 210, 8); } };
+    return { f1, f2, grid, lim };
+  }
+
+  function show() {
+    const b = build(), L = b.lmax, lminS = Math.round(num('.sh-lmin', 'smallest l')); if (!(lminS >= 0 && lminS <= L)) throw new Error(`The smallest l must be between 0 and ${L}.`);
+    const beam = num('.sh-beam', 'smoothing') * D2R; if (beam < 0) throw new Error('Smoothing cannot be negative.');
+    let a = S.bandLimit(b.alm, lminS, L, beam); if (inp('.sh-nodip').checked) a = S.removeLow(a, 1);
+    const al = num('.sh-a', 'α') * D2R, be = num('.sh-b', 'β') * D2R, ga = num('.sh-g', 'γ') * D2R, rotated = al !== 0 || be !== 0 || ga !== 0; const ar = rotated ? S.rotateAlm(a, al, be, ga) : a;
+    const C0 = S.powerSpectrum(b.alm), C = S.powerSpectrum(ar);
+    // round trip on the analysis grid: truncated reconstruction versus the input samples
+    const rows = S.synthesis(b.alm, b.rings.map((r) => r.theta), b.rings[0].values.length, b.phi0); let e2 = 0, s2 = 0, mx = 0; b.rings.forEach((r, j) => { for (let k = 0; k < r.values.length; k++) { const d = (r.values[k] as number) - rows[j][k]; e2 += r.w * d * d; s2 += r.w * (r.values[k] as number) ** 2; mx = Math.max(mx, Math.abs(d)); } });
+    const rel = Math.sqrt(e2 / (s2 || 1)), vlon = Number(inp('.sh-vlon').value), vlat = Number(inp('.sh-vlat').value), M = mapFigs(ar, vlon, vlat);
+    cur = { alm: ar, grid: M.grid, thetas: [], nphi: NP, lim: M.lim };
+    figs.f1 = M.f1; figs.f2 = M.f2;
+    const dl = inp('.sh-dl').checked, ls = Array.from({ length: L }, (_, i) => i + 1), val = (c: Float64Array, l: number) => (dl ? l * (l + 1) * c[l] / (2 * Math.PI) : c[l]);
+    const series: Chart['series'] = [{ name: rotated || lminS > 0 || beam > 0 || inp('.sh-nodip').checked ? 'processed map' : 'map', x: ls, y: ls.map((l) => val(C, l)), mode: 'both', marker: 'circle', size: 3, color: OKABE_ITO[0] }];
+    let f3n = 'C_l is the mean of |a_lm|² over m: the power of the map at angular scale about 180°/l.';
+    if (b.cl) { series.push({ name: 'input C_l', x: ls, y: ls.map((l) => val(b.cl!, l)), mode: 'line', color: OKABE_ITO[1], width: 2 }); series.push({ name: 'input ± cosmic variance', x: ls, y: ls.map((l) => val(b.cl!, l) * (1 + Math.sqrt(2 / (2 * l + 1)))), mode: 'line', color: '#888888', width: 1, dash: [4, 3] }); series.push({ name: '', x: ls, y: ls.map((l) => val(b.cl!, l) * Math.max(1e-9, 1 - Math.sqrt(2 / (2 * l + 1)))), mode: 'line', color: '#888888', width: 1, dash: [4, 3] }); f3n = 'The scatter about the input is expected: with only 2l+1 values of m, C_l is uncertain by the factor √(2/(2l+1)) (cosmic variance, dashed).'; }
+    const pos = series.every((s) => s.y.every((v) => v > 0));
+    figs.f3 = { w: 720, h: 340, alt: 'Angular power spectrum', draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { w: W, h: H, series, xLabel: 'multipole l', yLabel: dl ? 'l(l+1) C_l / 2π' : 'C_l', yLog: pos, xLog: L > 20 && pos, legend: 'below', ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00'] }); } };
+    q('.sh-f3n').textContent = f3n;
+    for (const [k, c] of [['f1', '.sh-f1'], ['f2', '.sh-f2'], ['f3', '.sh-f3']] as const) paint(q<HTMLCanvasElement>(c), figs[k]!);
+    // table and downloads
+    const list: { l: number; m: number; re: number; im: number; mag: number }[] = []; for (let l = 0; l <= L; l++) for (let m = 0; m <= l; m++) { const re = ar.re[S.idx(l, m)], im = ar.im[S.idx(l, m)]; list.push({ l, m, re, im, mag: Math.hypot(re, im) }); }
+    const top = [...list].sort((x, y) => y.mag - x.mag).slice(0, 10), T = q<HTMLTableElement>('.sh-t'); T.replaceChildren(); const h = T.createTHead().insertRow(); ['l', 'm', 'Re a_lm', 'Im a_lm', '|a_lm|'].forEach((s) => { const c = document.createElement('th'); c.textContent = s; h.append(c); });
+    const tb = T.createTBody(); for (const r of top) { const tr = tb.insertRow(); [String(r.l), String(r.m), fmt(Math.abs(r.re) < 1e-12 * top[0].mag ? 0 : r.re, 5), fmt(Math.abs(r.im) < 1e-12 * top[0].mag ? 0 : r.im, 5), fmt(r.mag, 5)].forEach((s) => { tr.insertCell().textContent = s; }); }
+    almRows = [['l', 'm', 're', 'im'], ...list.map((r) => [r.l, r.m, r.re.toPrecision(10), r.im.toPrecision(10)])]; clRows = [['l', 'C_l', 'l(l+1)C_l/2pi'], ...Array.from({ length: L + 1 }, (_, l) => [l, C[l].toPrecision(10), (l * (l + 1) * C[l] / (2 * Math.PI)).toPrecision(10)])];
+    const rms = Math.sqrt(S.powerSpectrum(ar).reduce((s, c, l) => s + (2 * l + 1) * c, 0) / (4 * Math.PI));
+    q('.sh-big').textContent = `${list.length.toLocaleString('en')} coefficients up to l = ${L}; map rms ${fmt(rms, 4)}`;
+    q('.sh-sub').textContent = [`Largest value of |map| ${fmt(M.lim, 4)}.`, b.note].filter(Boolean).join(' ');
+    let dcl = 0; for (let l = 0; l <= L; l++) if (C0[l] > 0 && !inp('.sh-nodip').checked && lminS === 0 && beam === 0) dcl = Math.max(dcl, Math.abs(C[l] / C0[l] - 1));
+    const checks = [`Round trip: the map rebuilt from a_lm (l up to ${L}) differs from the input samples by ${fmt(rel, 3)} of its rms (worst point ${fmt(mx, 3)}).${rel > 0.01 ? ' The input has detail finer than lmax (or is not smooth), so some is cut off: raise lmax.' : ''}`];
+    if (rotated) checks.push(`Rotation by Wigner D leaves C_l unchanged: worst relative change ${fmt(dcl, 2)} (should be rounding error).`);
+    if (b.cl) { let s1 = 0, n = 0; for (let l = 2; l <= L; l++) if (b.cl[l] > 0) { s1 += (2 * l + 1) * C0[l] / b.cl[l]; n += 2 * l + 1; } checks.push(`Recovered C_l averaged over l = 2 to ${L}, as a ratio to the input: ${fmt(s1 / (n || 1), 4)} (expected 1 ± ${fmt(Math.sqrt(2 / (n || 1)), 2)}).`); }
+    if (sel('.sh-src').value === 'ylm') checks.push('A single real harmonic with m other than 0 gives one stored coefficient of size 1/√2 (a real map stores only m ≥ 0; the mirror m < 0 follows by symmetry).');
+    q('.sh-checks').replaceChildren(...checks.map((s) => { const li = document.createElement('li'); li.textContent = s; return li; }));
+    summary = [`Spherical harmonics, lmax = ${L}`, `map rms ${fmt(rms, 5)}`, ...top.slice(0, 5).map((r) => `a(${r.l},${r.m}) = ${fmt(r.re, 6)} + ${fmt(r.im, 6)} i`)].join('\n');
+    report = [{ title: 'Result', text: [q('.sh-big').textContent!, q('.sh-sub').textContent!], table: { head: ['l', 'm', 'Re a_lm', 'Im a_lm'], rows: top.map((r) => [String(r.l), String(r.m), fmt(r.re, 5), fmt(r.im, 5)]), align: ['r', 'r', 'r', 'r'] } }, { title: 'Map', figure: figs.f1 }, { title: 'Power spectrum', figure: figs.f3, note: f3n }];
+    q('.sh-out').hidden = false;
+  }
+  let timer = 0;
+  const run = () => { clearTimeout(timer); timer = window.setTimeout(() => { try { err(''); show(); } catch (e) { err((e as Error).message); q('.sh-out').hidden = true; } }, 250); };
+  const own = () => { sel('.sh-pre').value = 'own'; };
+  sel('.sh-pre').addEventListener('change', () => { if (sel('.sh-pre').value !== 'own') { loadPre(Number(sel('.sh-pre').value)); run(); } });
+  sel('.sh-src').addEventListener('change', () => { own(); syncSrc(); run(); });
+  for (const c of ['.sh-lmax', '.sh-l', '.sh-m', '.sh-kind', '.sh-fn', '.sh-grid', '.sh-lon0', '.sh-rows', '.sh-cl', '.sh-seed', '.sh-lmin', '.sh-beam', '.sh-a', '.sh-b', '.sh-g', '.sh-nodip', '.sh-dl']) { q(c).addEventListener('input', () => { if (!['.sh-lmin', '.sh-beam', '.sh-a', '.sh-b', '.sh-g', '.sh-nodip', '.sh-dl'].includes(c)) own(); run(); }); q(c).addEventListener('change', run); }
+  const redrawGlobe = () => { if (!cur) return; const M = mapFigs(cur.alm, Number(inp('.sh-vlon').value), Number(inp('.sh-vlat').value)); figs.f2 = M.f2; paint(q<HTMLCanvasElement>('.sh-f2'), M.f2); };
+  for (const c of ['.sh-vlon', '.sh-vlat']) inp(c).addEventListener('input', redrawGlobe);
+  q('.sh-csv').addEventListener('click', () => { if (almRows.length) save(new Blob([csv(almRows)], { type: 'text/csv' }), 'alm.csv', 'text/csv'); });
+  q('.sh-ccsv').addEventListener('click', () => { if (clRows.length) save(new Blob([csv(clRows)], { type: 'text/csv' }), 'cl.csv', 'text/csv'); });
+  q('.sh-png').addEventListener('click', () => { q<HTMLCanvasElement>('.sh-f1').toBlob((b) => b && save(b, 'map.png', 'image/png')); });
+  q('.sh-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.sh-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Spherical harmonics', subtitle: q('.sh-big').textContent ?? '', file: 'spherical-harmonics', sections: report }));
+  const redraw = () => { for (const [k, c] of [['f1', '.sh-f1'], ['f2', '.sh-f2'], ['f3', '.sh-f3']] as const) if (figs[k]) paint(q<HTMLCanvasElement>(c), figs[k]!); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(redraw).observe(q('.sh-out'));
+  sel('.sh-pre').value = '2'; loadPre(2); try { show(); } catch (e) { err((e as Error).message); }
+</script>
