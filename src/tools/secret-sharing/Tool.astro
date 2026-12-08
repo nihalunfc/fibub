@@ -1,0 +1,349 @@
+---
+// #T1900 Secret sharing: Shamir's k-of-n scheme drawn as curves and points, with a text splitter, XOR splitting and two broken cases.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ss">
+  <div class="ax-card">
+    <label>Ready-made example <select class="ss-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help ss-exnote"></p>
+    <div class="ax-seg ss-modes" style="margin-top:10px" role="group" aria-label="What to do">
+      <button type="button" data-m="pic" aria-pressed="true">Picture</button>
+      <button type="button" data-m="text" aria-pressed="false">Split text</button>
+      <button type="button" data-m="xor" aria-pressed="false">XOR</button>
+      <button type="button" data-m="bad" aria-pressed="false">Broken</button>
+    </div>
+    <p class="ax-help"><b>A teaching tool, not audited cryptography.</b> Do not use it for real passwords, keys or anything that matters. Everything runs in your browser; nothing is sent anywhere.</p>
+  </div>
+
+  <div class="ss-p" data-p="pic">
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Numbers <select class="ss-fld" aria-label="Number system">
+          <option value="real">Real numbers (picture only)</option><option value="17">GF(17), mod 17</option><option value="257">GF(257), mod 257</option><option value="1613">GF(1613), mod 1613</option></select></label>
+        <label>Shares needed, k <input class="ss-k" type="number" min="2" max="6" step="1" value="3" inputmode="numeric" /></label>
+        <label>Shares made, n <input class="ss-n" type="number" min="2" max="8" step="1" value="5" inputmode="numeric" /></label>
+        <label>Secret <input class="ss-sec" type="number" step="1" value="7" inputmode="numeric" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ss-new">New random curve</button></div>
+      <p class="ax-err ss-err" hidden></p>
+    </div>
+    <div class="ax-card">
+      <h2>Hand out shares</h2>
+      <p class="ax-help" style="margin:0 0 8px">Tap a share to give it to the person trying to rebuild the secret. They know the rule, the shares they hold and nothing else.</p>
+      <div class="ss-chips" role="group" aria-label="Shares held"></div>
+      <canvas class="ss-cv" role="img" aria-label="Polynomial through the shares"></canvas>
+      <p class="ss-leg ax-legend"></p>
+      <p class="ss-msg" aria-live="polite"></p>
+      <div class="ax-scroll"><table class="ss-work" hidden></table></div>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ss-png">PNG</button></div>
+    </div>
+  </div>
+
+  <div class="ss-p" data-p="text" hidden>
+    <div class="ax-card">
+      <label>Secret text <textarea class="ss-txt" rows="2" maxlength="600" spellcheck="false">Meet at noon</textarea></label>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Numbers <select class="ss-tf" aria-label="Field"><option value="257">GF(257): 1 byte per number</option><option value="m31">GF(2^31 − 1): 3 bytes per number</option></select></label>
+        <label>Needed, k <input class="ss-tk" type="number" min="2" max="9" value="3" inputmode="numeric" /></label>
+        <label>Shares, n <input class="ss-tn" type="number" min="2" max="12" value="5" inputmode="numeric" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn ss-split">Split it</button><button type="button" class="btn secondary small ss-copyall">Copy all shares</button></div>
+      <p class="ax-err ss-terr" hidden></p>
+      <div class="ss-shares"></div>
+    </div>
+    <div class="ax-card">
+      <h2>Rebuild</h2>
+      <p class="ax-help" style="margin:0 0 8px">One share per line. Delete lines to see that fewer than k shares give nothing.</p>
+      <textarea class="ss-in" rows="4" spellcheck="false" aria-label="Shares to rebuild from"></textarea>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ss-damage">Damage one share</button></div>
+      <p class="ss-out ax-big" style="margin-top:10px" aria-live="polite"></p>
+      <p class="ax-help ss-outn"></p>
+    </div>
+  </div>
+
+  <div class="ss-p" data-p="xor" hidden>
+    <div class="ax-card">
+      <p class="ax-help" style="margin:0 0 8px">XOR n-of-n: n − 1 shares are random bytes and the last is the secret XOR all of them. You need every share, and any n − 1 of them are pure noise.</p>
+      <label>Secret text <textarea class="ss-xtxt" rows="2" maxlength="300" spellcheck="false">Meet at noon</textarea></label>
+      <div class="ax-grid" style="margin-top:10px"><label>Shares, n <input class="ss-xn" type="number" min="2" max="8" value="4" inputmode="numeric" /></label></div>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn ss-xsplit">Split it</button></div>
+      <div class="ss-xlist"></div>
+      <p class="ss-xout ax-big" style="margin-top:10px" aria-live="polite"></p>
+      <p class="ax-help ss-xnote"></p>
+    </div>
+  </div>
+
+  <div class="ss-p" data-p="bad" hidden>
+    <div class="ax-card">
+      <h2>Broken 1: shares over real numbers leak</h2>
+      <p class="ax-help" style="margin:0 0 8px">There is no way to pick a number evenly from the whole real line, so the dealer must pick coefficients from a limited range. Then the range of the secret shrinks even with one share too few.</p>
+      <div class="ax-grid">
+        <label>Secret (−100 to 100) <input class="ss-ls" type="number" value="37" step="1" inputmode="numeric" /></label>
+        <label>Coefficients are drawn from ±R <input class="ss-lr" type="number" value="10" min="1" max="100" step="1" inputmode="numeric" /></label>
+        <label>Shares needed, k <select class="ss-lk"><option>2</option><option>3</option></select></label>
+        <label>Share given away at x <input class="ss-lx" type="number" value="1" min="1" max="9" step="1" inputmode="numeric" /></label>
+      </div>
+      <div class="ss-bar" aria-hidden="true"><i class="ss-bar-t"></i><i class="ss-bar-s"></i></div>
+      <p class="ss-lmsg" aria-live="polite"></p>
+      <p class="ax-help">Grey is everything the secret could have been before. The coloured band is what k − 1 shares leave. Over GF(p) the band is always the whole grey bar. (For k = 3 the band is an outer limit: the real answer is narrower still.)</p>
+    </div>
+    <div class="ax-card">
+      <h2>Broken 2: one polynomial used for two secrets</h2>
+      <p class="ax-help" style="margin:0 0 8px">The dealer reuses the same random coefficients for a second secret. Over GF(257) with k = 3.</p>
+      <div class="ax-grid"><label>First secret <input class="ss-r1" type="number" value="100" min="0" max="256" step="1" inputmode="numeric" /></label><label>Second secret <input class="ss-r2" type="number" value="40" min="0" max="256" step="1" inputmode="numeric" /></label></div>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ss-rnew">New random numbers</button></div>
+      <div class="ax-scroll"><table class="ss-rtab"></table></div>
+      <p class="ss-rmsg" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .ss textarea { width: 100%; box-sizing: border-box; }
+  .ss-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .ss-chips button { font: inherit; font-size: 14px; padding: 8px 10px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+  .ss-chips button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .ss-cv { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ss-leg { margin: 8px 0 0; }
+  .ss-msg, .ss-lmsg, .ss-rmsg { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .ss-p { display: grid; gap: 14px; min-width: 0; }
+  .ss-p[hidden] { display: none; }
+  .ss-work td, .ss-work th, .ss-rtab td, .ss-rtab th { white-space: nowrap; }
+  .ss-sh { display: flex; gap: 8px; align-items: center; margin-top: 8px; min-width: 0; }
+  .ss-sh code { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); }
+  .ss-sh b { flex: none; font-size: 14px; min-width: 4.5em; }
+  .ss-sh button { flex: none; }
+  .ss-bar { position: relative; height: 22px; background: var(--line); border-radius: 6px; margin-top: 14px; overflow: hidden; }
+  .ss-bar i { position: absolute; top: 0; bottom: 0; }
+  .ss-bar-s { background: var(--accent); }
+  .ss-bar-t { width: 3px; background: var(--ink); z-index: 2; }
+  .ss-xrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; }
+  .ss-xrow code { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .ss-xrow label { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; flex: none; color: var(--ink); }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/secret-sharing';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+  import { OKABE_ITO } from '../../lib/sci/plot';
+
+  const root = document.querySelector('.ss') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const rng = S.cryptoRng();
+  const num = (el: HTMLInputElement, lo: number, hi: number, d: number) => { const v = Math.round(Number(el.value)); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  const sup = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
+  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 1000) / 1000)).replace('-', '−');
+
+  // ---------- Picture ----------
+  type Pic = { real: boolean; p: number; k: number; n: number; secret: number; c: number[]; sel: boolean[]; fam: number };
+  const pic: Pic = { real: true, p: 0, k: 3, n: 5, secret: 7, c: [], sel: [], fam: 1 };
+  const fld = q<HTMLSelectElement>('.ss-fld'), kIn = q<HTMLInputElement>('.ss-k'), nIn = q<HTMLInputElement>('.ss-n'), secIn = q<HTMLInputElement>('.ss-sec');
+  const xs = () => Array.from({ length: pic.n }, (_, i) => i + 1);
+  function rollPic(keepSel = false) {
+    pic.real = fld.value === 'real'; pic.p = pic.real ? 0 : +fld.value;
+    const maxN = pic.real ? 8 : Math.min(8, pic.p - 1);
+    pic.k = num(kIn, 2, Math.min(6, maxN), 3); pic.n = num(nIn, pic.k, maxN, Math.max(pic.k, 5));
+    const err = q('.ss-err'); err.hidden = true;
+    let s = Number(secIn.value); if (!Number.isFinite(s)) s = 0;
+    if (pic.real) s = Math.max(-50, Math.min(50, Math.round(s))); else { s = S.mod(Math.round(s), pic.p); if (Number(secIn.value) !== s) { err.textContent = `Over GF(${pic.p}) the secret is a number from 0 to ${pic.p - 1}; using ${s}.`; err.hidden = false; } }
+    pic.secret = s;
+    kIn.value = String(pic.k); nIn.value = String(pic.n); secIn.value = String(s);
+    pic.c = pic.real ? [s, ...Array.from({ length: pic.k - 1 }, () => S.randInt(rng, 19) - 9)] : S.randomPoly(s, pic.k, pic.p, rng);
+    if (!keepSel || pic.sel.length !== pic.n) pic.sel = Array.from({ length: pic.n }, (_, i) => i < pic.k);
+    pic.fam = 1 + S.randInt(rng, 1e6);
+    drawChips(); renderPic();
+  }
+  const yOf = (x: number) => (pic.real ? S.evalReal(pic.c, x) : S.evalPoly(pic.c, x, pic.p));
+  function drawChips() {
+    const box = q('.ss-chips'); box.replaceChildren();
+    xs().forEach((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(pic.sel[i])); b.textContent = `x=${x}: ${fmt(yOf(x))}`; b.addEventListener('click', () => { pic.sel[i] = !pic.sel[i]; b.setAttribute('aria-pressed', String(pic.sel[i])); renderPic(); }); box.append(b); });
+  }
+  type Curve = { f: (x: number) => number; col: string; w: number; dash?: number[] };
+  function gfCurve(pts: S.Share[], p: number) {
+    const dn = pts.map((s, i) => { let d = 1; pts.forEach((u, j) => { if (j !== i) d = S.mulmod(d, S.mod(s.x - u.x, p), p); }); return S.inv(d, p); });
+    return (x: number) => { let t = 0; pts.forEach((s, i) => { let nm = 1; pts.forEach((u, j) => { if (j !== i) nm = S.mulmod(nm, S.mod(x - u.x, p), p); }); t = (t + S.mulmod(S.mulmod(nm, dn[i], p), s.y, p)) % p; }); return t; };
+  }
+  let lastCurves = 0;
+  function renderPic() {
+    const chosen = xs().filter((_, i) => pic.sel[i]).map((x) => ({ x, y: yOf(x) }));
+    const m = chosen.length, k = pic.k, pal = pagePalette();
+    const msg = q('.ss-msg'), work = q<HTMLTableElement>('.ss-work');
+    work.hidden = true;
+    const unit = pic.real ? 'real numbers' : `GF(${pic.p})`;
+    if (m >= k) {
+      const use = chosen.slice(0, k);
+      let got: number, ws: string[];
+      if (pic.real) { const w = S.weightsAtZeroReal(use.map((s) => s.x)); got = use.reduce((a, s, i) => a + w[i] * s.y, 0); ws = w.map(fmt); }
+      else { const w = S.weightsAtZero(use.map((s) => s.x), pic.p); got = S.combine(use, pic.p); ws = w.map(String); }
+      msg.innerHTML = `<b>${m} shares (at least k = ${k}): rebuilt.</b> The one curve of degree ${k - 1} through ${k} of the points crosses x = 0 at <b>${fmt(got)}</b>, the secret.`;
+      const rows = use.map((s, i) => `<tr><td>x = ${s.x}</td><td class="r">${ws[i]}</td><td class="r">${fmt(s.y)}</td><td class="r">${pic.real ? fmt(parseFloat((Number(ws[i]) * s.y).toPrecision(10))) : S.mulmod(+ws[i], s.y, pic.p)}</td></tr>`).join('');
+      work.innerHTML = `<tr><th>Share</th><th class="r">Lagrange weight at 0</th><th class="r">y</th><th class="r">weight × y</th></tr>${rows}<tr><td colspan="3"><b>Sum${pic.real ? '' : ` mod ${pic.p}`}</b></td><td class="r"><b>${fmt(got)}</b></td></tr>`;
+      work.hidden = false;
+    } else {
+      msg.innerHTML = pic.real
+        ? `<b>${m} of ${k} shares: not enough.</b> A curve of degree ${k - 1} needs ${k} points, so for any secret you like there is a curve through the ${m} points and (0, secret). Eight are drawn. (Over real numbers the dealer has to limit the coefficients, and that gives a little away: see Broken.)`
+        : `<b>${m} of ${k} shares: not enough.</b> For each of the ${pic.p} possible secrets there is exactly one curve through your ${m} points and (0, secret), so every secret is equally likely and you learn nothing. Eight of them are drawn; the true curve is dashed.`;
+    }
+    paintPic(q<HTMLCanvasElement>('.ss-cv'), 560, 340, pal, chosen);
+    q('.ss-leg').innerHTML = `<span><i style="background:${pal.accent}"></i>${m >= k ? 'rebuilt curve' : 'true curve (hidden)'}</span><span><i style="background:${pal.ink}"></i>shares you hold</span>${m < k ? `<span><i style="background:${OKABE_ITO[5]}"></i>possible curves</span>` : ''}<span><i style="background:${pal.bad}"></i>secret f(0)</span>`;
+  }
+  function paintPic(cv: HTMLCanvasElement, W: number, H: number, pal: Palette, chosen: S.Share[], scale = 1) {
+    const dpr = Math.min(3, window.devicePixelRatio || 1) * scale;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W} / ${H}`;
+    drawPicInto(cv.getContext('2d')!, W, H, pal, chosen, dpr);
+  }
+  function drawPicInto(ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette, chosen: S.Share[], dpr: number) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const k = pic.k, m = chosen.length, L = 40, R = 12, T = 12, B = 28, pw = W - L - R, ph = H - T - B;
+    const all = [pic.secret, ...xs().map(yOf)];
+    let x0: number, x1: number, y0: number, y1: number;
+    if (pic.real) { x0 = -0.4; x1 = pic.n + 0.6; y0 = Math.min(...all); y1 = Math.max(...all); const pad = Math.max(4, (y1 - y0) * 0.35); y0 -= pad; y1 += pad; }
+    else { x0 = -0.5; x1 = pic.p - 0.5; y0 = -0.5; y1 = pic.p - 0.5; }
+    const X = (x: number) => L + ((x - x0) / (x1 - x0)) * pw, Y = (y: number) => T + ph - ((y - y0) / (y1 - y0)) * ph;
+    ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    // grid and ticks
+    const tick = (lo: number, hi: number, cnt: number) => { const raw = (hi - lo) / cnt, pw10 = 10 ** Math.floor(Math.log10(raw)); const st = [1, 2, 5, 10].map((v) => v * pw10).find((v) => v >= raw) || pw10; const o: number[] = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) o.push(Math.round(v * 1e9) / 1e9); return o; };
+    ctx.textAlign = 'right'; for (const v of tick(y0, y1, 5)) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(W - R, Y(v)); ctx.stroke(); ctx.fillText(fmt(v), L - 4, Y(v) + 4); }
+    ctx.textAlign = 'center'; for (const v of tick(x0, x1, pic.real ? pic.n + 1 : 6)) { ctx.beginPath(); ctx.moveTo(X(v), T); ctx.lineTo(X(v), T + ph); ctx.stroke(); ctx.fillText(fmt(v), X(v), H - 10); }
+    ctx.strokeStyle = pal.line; ctx.beginPath(); ctx.moveTo(X(0), T); ctx.lineTo(X(0), T + ph); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+    const drawCurve = (c: Curve) => {
+      ctx.strokeStyle = c.col; ctx.fillStyle = c.col; ctx.lineWidth = c.w; ctx.setLineDash(c.dash || []);
+      if (pic.real) { ctx.beginPath(); for (let i = 0; i <= 260; i++) { const x = x0 + ((x1 - x0) * i) / 260, y = c.f(x); i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); } ctx.stroke(); }
+      else { const r = pic.p > 300 ? 1.1 : 2; for (let x = 0; x < pic.p; x++) { const y = c.f(x); ctx.fillRect(X(x) - r / 2, Y(y) - r / 2, r, r); } }
+      ctx.setLineDash([]);
+    };
+    const rg = S.seeded(pic.fam), curves: Curve[] = [];
+    if (m >= k) { const use = chosen.slice(0, k); curves.push({ f: pic.real ? (x) => S.interpReal(use, x) : gfCurve(use, pic.p), col: pal.accent, w: 2.5 }); }
+    else {
+      const free = xs().filter((x) => !chosen.some((s) => s.x === x)).slice(0, Math.max(0, k - m - 1));
+      for (let j = 0; j < 8; j++) {
+        const s = pic.real ? y0 + ((y1 - y0) * (j + 0.5)) / 8 : S.randInt(rg, pic.p);
+        const pts: S.Share[] = [...chosen, { x: 0, y: s }, ...free.map((x) => ({ x, y: pic.real ? y0 + rg() * (y1 - y0) : S.randInt(rg, pic.p) }))];
+        curves.push({ f: pic.real ? (x) => S.interpReal(pts, x) : gfCurve(pts, pic.p), col: OKABE_ITO[5], w: 1 });
+      }
+      curves.push({ f: yOf, col: pal.accent, w: 2.2, dash: [6, 4] });
+    }
+    // possible curves first (thin), true/rebuilt on top
+    curves.forEach(drawCurve);
+    ctx.restore();
+    // shares and secret
+    ctx.fillStyle = pal.ink; for (const s of chosen) { ctx.beginPath(); ctx.arc(X(s.x), Y(s.y), 4.5, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; for (const x of xs()) if (!chosen.some((s) => s.x === x)) { ctx.beginPath(); ctx.arc(X(x), Y(yOf(x)), 4, 0, 7); ctx.globalAlpha = 0.35; ctx.stroke(); ctx.globalAlpha = 1; }
+    if (m >= k) { ctx.strokeStyle = pal.bad; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X(0), Y(pic.secret), 7, 0, 7); ctx.stroke(); }
+    else { ctx.strokeStyle = pal.bad; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(X(0), Y(pic.secret), 6, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText('x', W - R - 8, H - 10);
+    lastCurves = curves.length;
+  }
+  q('.ss-png').addEventListener('click', () => {
+    const chosen = xs().filter((_, i) => pic.sel[i]).map((x) => ({ x, y: yOf(x) }));
+    const c = document.createElement('canvas'); paintPic(c, 560, 340, LIGHT, chosen, 2);
+    const o = document.createElement('canvas'); o.width = c.width; o.height = c.height + 90; const x = o.getContext('2d')!;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.fillStyle = '#0a0a0a'; x.font = 'bold 28px system-ui, sans-serif'; x.fillText(`Secret sharing, ${pic.k}-of-${pic.n} over ${pic.real ? 'real numbers' : 'GF(' + pic.p + ')'}`, 24, 40);
+    x.font = '20px system-ui, sans-serif'; x.fillStyle = '#5c5c5c'; x.fillText(`${chosen.length} shares held. fibub.com`, 24, 72); x.drawImage(c, 0, 90);
+    o.toBlob((b) => { if (b) save(b, 'secret-sharing.png', 'image/png'); });
+  });
+  [fld, kIn, nIn, secIn].forEach((e) => e.addEventListener('change', () => rollPic()));
+  q('.ss-new').addEventListener('click', () => rollPic(true));
+
+  // ---------- Text ----------
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const tt = q<HTMLTextAreaElement>('.ss-txt'), tf = q<HTMLSelectElement>('.ss-tf'), tk = q<HTMLInputElement>('.ss-tk'), tn = q<HTMLInputElement>('.ss-tn');
+  const tin = q<HTMLTextAreaElement>('.ss-in');
+  let shares: string[] = [];
+  async function copy(s: string, btn?: HTMLElement) { try { await navigator.clipboard.writeText(s); if (btn) { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = o; }, 1200); } } catch { /* ignore */ } }
+  function split() {
+    const err = q('.ss-terr'); err.hidden = true;
+    const k = num(tk, 2, 9, 3), n = num(tn, k, 12, Math.max(k, 5)); tk.value = String(k); tn.value = String(n);
+    const data = enc.encode(tt.value);
+    try { shares = S.splitBytes(data, k, n, S.FIELDS[tf.value], rng); } catch (e) { err.textContent = (e as Error).message; err.hidden = false; return; }
+    const box = q('.ss-shares'); box.replaceChildren();
+    shares.forEach((s, i) => { const r = document.createElement('div'); r.className = 'ss-sh'; r.innerHTML = `<b>Share ${i + 1}</b><code></code><button type="button" class="btn secondary small">Copy</button>`; (r.querySelector('code') as HTMLElement).textContent = s; const b = r.querySelector('button') as HTMLElement; b.addEventListener('click', () => copy(s, b)); box.append(r); });
+    tin.value = shares.slice(0, k).join('\n'); rebuild();
+  }
+  function rebuild() {
+    const out = q('.ss-out'), note = q('.ss-outn');
+    const lines = tin.value.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) { out.textContent = ''; note.textContent = 'Paste shares above.'; return; }
+    try {
+      const r = S.combineShares(lines);
+      const txt = dec.decode(r.data);
+      out.textContent = txt || '(empty)'; note.textContent = `Rebuilt from ${r.k} of the ${lines.length} shares pasted. There is no check that the text is right: a damaged share gives wrong text without a warning.`;
+    } catch (e) { out.textContent = ''; note.textContent = (e as Error).message + '.'; }
+  }
+  q('.ss-split').addEventListener('click', split);
+  [tt, tf, tk, tn].forEach((e) => e.addEventListener('change', split));
+  tin.addEventListener('input', rebuild);
+  q('.ss-copyall').addEventListener('click', (e) => copy(shares.join('\n'), e.currentTarget as HTMLElement));
+  q('.ss-damage').addEventListener('click', () => {
+    const ls = tin.value.split('\n'); const i = ls.findIndex((l) => l.trim()); if (i < 0) return;
+    const s = ls[i].trim(); const c = s[s.length - 1]; ls[i] = s.slice(0, -1) + (c === '0' ? '1' : '0'); tin.value = ls.join('\n'); rebuild();
+  });
+
+  // ---------- XOR ----------
+  const xt = q<HTMLTextAreaElement>('.ss-xtxt'), xn = q<HTMLInputElement>('.ss-xn');
+  let xsh: Uint8Array[] = [], xlen = 0; const xsel: boolean[] = [];
+  function xsplit() {
+    const n = num(xn, 2, 8, 4); xn.value = String(n);
+    const data = enc.encode(xt.value); xlen = data.length; xsh = S.xorSplit(data, n, rng); xsel.length = 0; xsh.forEach(() => xsel.push(true));
+    const box = q('.ss-xlist'); box.replaceChildren();
+    xsh.forEach((s, i) => { const r = document.createElement('div'); r.className = 'ss-xrow'; r.innerHTML = `<label><input type="checkbox" checked /> Share ${i + 1}</label><code></code>`; (r.querySelector('code') as HTMLElement).textContent = S.toHex(s) || '(empty)'; (r.querySelector('input') as HTMLInputElement).addEventListener('change', (ev) => { xsel[i] = (ev.target as HTMLInputElement).checked; xshow(); }); box.append(r); });
+    xshow();
+  }
+  function xshow() {
+    const use = xsh.filter((_, i) => xsel[i]), out = q('.ss-xout'), note = q('.ss-xnote');
+    if (!use.length) { out.textContent = ''; note.textContent = 'Tick the shares to combine.'; return; }
+    const r = S.xorCombine(use);
+    if (use.length === xsh.length) { out.textContent = dec.decode(r) || '(empty)'; note.textContent = `All ${xsh.length} shares combined with XOR give the secret.`; }
+    else { out.textContent = S.toHex(r) || '(empty)'; note.textContent = `${use.length} of ${xsh.length} shares: this is just random bytes. Every possible secret of this length is equally likely, whichever shares are missing.`; }
+  }
+  q('.ss-xsplit').addEventListener('click', xsplit); xt.addEventListener('change', xsplit); xn.addEventListener('change', xsplit);
+
+  // ---------- Broken ----------
+  const ls = q<HTMLInputElement>('.ss-ls'), lr = q<HTMLInputElement>('.ss-lr'), lk = q<HTMLSelectElement>('.ss-lk'), lx = q<HTMLInputElement>('.ss-lx');
+  function leak() {
+    const s = num(ls, -100, 100, 37), R = num(lr, 1, 100, 10), k = +lk.value, x = num(lx, 1, 9, 1);
+    ls.value = String(s); lr.value = String(R); lx.value = String(x);
+    const c = [s, ...Array.from({ length: k - 1 }, () => (rng() * 2 - 1) * R)];
+    const pts = Array.from({ length: k - 1 }, (_, i) => ({ x: x + i, y: S.evalReal(c, x + i) }));
+    const L = S.leakInterval(pts, R, 100);
+    const pct = (v: number) => ((v + 100) / 200) * 100;
+    (q('.ss-bar-s') as HTMLElement).style.cssText = `left:${pct(L.lo)}%;width:${Math.max(0.6, (L.width / L.of) * 100)}%`;
+    (q('.ss-bar-t') as HTMLElement).style.left = `calc(${pct(s)}% - 1px)`;
+    q('.ss-lmsg').innerHTML = `With ${k - 1} of ${k} shares (${pts.map((p) => `x=${p.x}`).join(', ')}) an outsider knows the secret lies between <b>${fmt(Math.round(L.lo * 100) / 100)}</b> and <b>${fmt(Math.round(L.hi * 100) / 100)}</b>: <b>${Math.round((1 - L.width / L.of) * 100)}%</b> of the possible secrets are ruled out. The black mark is the true secret.`;
+  }
+  [ls, lr, lk, lx].forEach((e) => e.addEventListener('change', leak));
+  const r1 = q<HTMLInputElement>('.ss-r1'), r2 = q<HTMLInputElement>('.ss-r2');
+  function reuse() {
+    const a = num(r1, 0, 256, 100), b = num(r2, 0, 256, 40); r1.value = String(a); r2.value = String(b);
+    const rows = S.reuseDemo(a, b, 3, [1, 2, 3, 4, 5], 257, rng);
+    q('.ss-rtab').innerHTML = `<tr><th>Person</th><th class="r">Share of secret 1</th><th class="r">Share of secret 2</th><th class="r">Difference mod 257</th></tr>` + rows.map((r) => `<tr><td>x = ${r.x}</td><td class="r">${r.y1}</td><td class="r">${r.y2}</td><td class="r"><b>${r.diff}</b></td></tr>`).join('');
+    q('.ss-rmsg').innerHTML = `Every person gets the same difference, <b>${S.mod(a - b, 257)}</b>, which is secret 1 minus secret 2 (${a} − ${b} mod 257). One person alone can work out how the two secrets differ, and if either secret is ever known, the other is too. Always draw fresh random coefficients for each secret.`;
+  }
+  [r1, r2].forEach((e) => e.addEventListener('change', reuse)); q('.ss-rnew').addEventListener('click', reuse);
+
+  // ---------- Modes and examples ----------
+  let mode = 'pic';
+  function setMode(m: string) { mode = m; root.querySelectorAll('.ss-modes button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === m))); root.querySelectorAll('.ss-p').forEach((p) => { (p as HTMLElement).hidden = (p as HTMLElement).dataset.p !== m; }); if (m === 'pic') renderPic(); }
+  root.querySelectorAll('.ss-modes button').forEach((b) => b.addEventListener('click', () => setMode((b as HTMLElement).dataset.m!)));
+  type Ex = { name: string; note: string; run: () => void };
+  const picEx = (f: string, k: number, n: number, s: number, held: number[]) => () => { setMode('pic'); fld.value = f; kIn.value = String(k); nIn.value = String(n); secIn.value = String(s); rollPic(); pic.sel = xs().map((x) => held.includes(x)); drawChips(); renderPic(); };
+  const EX: Ex[] = [
+    { name: '2-of-3 on a line (real numbers)', note: 'The secret is where a line crosses the vertical axis. Two points fix the line, so any two shares rebuild it.', run: picEx('real', 2, 3, 7, [1, 3]) },
+    { name: '3-of-5, three shares rebuild a parabola', note: 'Three points fix a parabola. Its crossing at x = 0 is the secret.', run: picEx('real', 3, 5, 12, [1, 3, 5]) },
+    { name: '3-of-5, two shares: many curves fit', note: 'Two points leave a whole family of parabolas, one for every possible secret.', run: picEx('real', 3, 5, 12, [2, 4]) },
+    { name: '4-of-7 over GF(257), four shares', note: 'The same recipe with arithmetic mod 257: the curve is a cloud of dots, and four of them rebuild the secret exactly.', run: picEx('257', 4, 7, 123, [1, 2, 5, 7]) },
+    { name: '3-of-5 over GF(17): two shares tell you nothing', note: 'Mod 17 there are 17 possible secrets, and each has exactly one curve through your two shares.', run: picEx('17', 3, 5, 11, [2, 5]) },
+    { name: 'Split a message 3-of-5', note: 'Each byte of the text is shared separately over GF(257). Copy the shares and rebuild from any three.', run: () => { setMode('text'); tf.value = '257'; tk.value = '3'; tn.value = '5'; tt.value = 'Meet at noon'; split(); } },
+    { name: 'Split a message with GF(2^31 − 1)', note: 'Three bytes per number, so the shares are shorter for the same text.', run: () => { setMode('text'); tf.value = 'm31'; tk.value = '2'; tn.value = '3'; tt.value = 'Meet at noon'; split(); } },
+    { name: 'XOR 4-of-4', note: 'All four are needed; three shares are pure noise.', run: () => { setMode('xor'); xn.value = '4'; xsplit(); } },
+    { name: 'Broken: a share over real numbers leaks', note: 'With coefficients drawn from a limited range, one share narrows the secret to a band instead of leaving it open.', run: () => { setMode('bad'); ls.value = '37'; lr.value = '10'; lk.value = '2'; lx.value = '1'; leak(); } },
+    { name: 'Broken: one polynomial for two secrets', note: 'Everyone holding two shares sees the same difference, which is the difference of the secrets.', run: () => { setMode('bad'); reuse(); } },
+  ];
+  const sel = q<HTMLSelectElement>('.ss-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.ss-exnote').textContent = e.note; e.run(); });
+  rollPic(); split(); xsplit(); leak(); reuse();
+  q('.ss-exnote').textContent = EX[0].note; EX[0].run();
+  new MutationObserver(() => { if (mode === 'pic') renderPic(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__ss = { pic, get shares() { return shares; }, lastCurves: () => lastCurves };
+</script>
