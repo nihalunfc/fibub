@@ -14,7 +14,7 @@ import DataFile from '../../components/DataFile.astro';
     <div class="ax-card">
       <h2>2. Your channel images</h2>
       <p class="ax-help">Open one image per detection channel (all the same size), or a multi-page TIFF stack, or one colour picture (red, green and blue become three channels). Files are read here and never uploaded.</p>
-      <div class="ax-row"><button type="button" class="btn small su-open">Open images</button><input type="file" class="su-file" accept="image/*,.tif,.tiff" multiple hidden /><button type="button" class="btn secondary small su-ex">Use the made-up example</button></div>
+      <div class="ax-row"><button type="button" class="btn small su-open">Open images</button><input type="file" class="su-file" accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif,image/png,image/jpeg,image/webp" multiple hidden /><button type="button" class="btn secondary small su-ex">Use the made-up example</button></div>
       <p class="ax-help su-loaded"></p>
       <p class="ax-err su-err" hidden></p>
       <label style="margin-top:8px">Preview channel <select class="su-pv"></select></label>
@@ -119,7 +119,7 @@ import DataFile from '../../components/DataFile.astro';
 
 <script>
   import * as U from '../../lib/sci/spectral-unmixing';
-  import { loadFile, byName } from '../../lib/sci/microscopy-load';
+  import { loadFile, withNotes, byName } from '../../lib/sci/microscopy-load';
   import { autoRange } from '../../lib/sci/microscopy-stack';
   import { g, fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
   import { csv } from '../../lib/sci/num';
@@ -152,10 +152,11 @@ import DataFile from '../../components/DataFile.astro';
   async function openFiles(files: File[]) {
     err(''); if (!files.length) return;
     try {
-      const out: Float32Array[] = [], nm: string[] = []; let w = 0, h = 0;
-      for (const f of [...files].sort(byName)) { const L = await loadFile(f); if (!w) { w = L.w; h = L.h; } else if (L.w !== w || L.h !== h) throw new Error(`${f.name} is ${L.w} × ${L.h} but the first image is ${w} × ${h}. All channels must be the same size.`); L.planes.forEach((p) => { out.push(p.data); nm.push(p.name); }); if (out.length * w * h > MAXPIX) throw new Error('Too many pixels for the browser here. Use smaller images or fewer channels.'); }
+      const out: Float32Array[] = [], nm: string[] = [], nts: { notes?: string[]; file?: string }[] = []; let w = 0, h = 0;
+      for (const f of [...files].sort(byName)) { const L = await loadFile(f); nts.push({ notes: L.notes, file: f.name }); if (!w) { w = L.w; h = L.h; } else if (L.w !== w || L.h !== h) throw new Error(`${f.name} is ${L.w} × ${L.h} but the first image is ${w} × ${h}. All channels must be the same size.`); L.planes.forEach((p) => { out.push(p.data); nm.push(p.name); }); if (out.length * w * h > MAXPIX) throw new Error('Too many pixels for the browser here. Use smaller images or fewer channels.'); }
       if (out.length < 2) throw new Error('At least two channels are needed to unmix. Open several images (one per channel) or a stack.');
       setPlanes(out, nm, w, h, files.length > 1 ? `${files.length} files` : files[0].name);
+      q('.su-loaded').textContent = withNotes(q('.su-loaded').textContent!, ...nts);
       const ex = q<HTMLTextAreaElement>('.su-ref'); if (!ex.value.trim() || /^channel\tDye A/.test(ex.value)) ex.value = '';
       q('.su-pickmsg').textContent = 'Now add reference spectra: paste them above or pick spots on the image.';
     } catch (e) { err(e instanceof Error ? e.message : 'I could not read those files.'); }

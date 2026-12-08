@@ -3,7 +3,7 @@
 // Frobenius norm 2*sqrt(13) of the invariance residual. Generalised eigenvalues eig(A,B) must use B (it silently ignored B before 2026-12-07);
 // the 5x5 blocks are from Kressner and Plestenjak (2023), arXiv 2305.13118, Example 3 (eigenvalues 1 +- i, 2, and an infinite one when B is singular).
 import { Interp } from '../../src/lib/sci/matrix-console.ts';
-export default async (check) => {
+export default async (check, h) => {
   const it = new Interp(), run = (s) => { const r = it.run(s); if (r.error) throw new Error(r.error.message); return r; };
   const v = (n) => it.vars.get(n).re.slice();
   run('T=[1 0;0 1;1 1]; S=diag([-2 -3]); W=[1 0 0;0 1 1]; M=W*T; B=M*S; C=S*M; A=T*S*W; sA=svd(A); sB=svd(B); sC=svd(C); cB=cond(B); cC=cond(C);');
@@ -20,4 +20,27 @@ export default async (check) => {
   run('A20=[1 0 0 0 0;0 2 0 0 0;0 0 1 1 0;0 0 -1 1 0;0 0 0 0 1]; B20=diag([1 1 1 1 0]); g=eig(A20,B20);');
   const g = it.vars.get('g'); const mods = g.re.map((x, i) => [x, g.im ? g.im[i] : 0]);
   check('matrix-console: Kressner-Plestenjak 2023 Ex 3 block: eig(A20, B20) has 1+i, 1-i, 1, 2 and one Inf', mods.filter((p) => p[0] === Infinity).length === 1 && mods.filter((p) => Math.abs(p[0] - 1) < 1e-9 && Math.abs(Math.abs(p[1]) - 1) < 1e-9).length === 2 && mods.some((p) => Math.abs(p[0] - 2) < 1e-9) && mods.some((p) => Math.abs(p[0] - 1) < 1e-9 && Math.abs(p[1]) < 1e-9));
+
+  // AHP audit from Siregar, Saragih and Surjosatyo (2018), E3S Web of Conferences 67, 02012,
+  // doi:10.1051/e3sconf/20186702012 (CC BY 4.0): the 6 x 6 comparison matrix of its Table 3 and the weights of its
+  // Table 4. lambda_max 6.329363, CI 0.065873, CR 0.053123 against the random index 1.24 the paper itself prints.
+  // The printed weights come from the column-mean recipe, not the principal eigenvector, and the row geometric mean
+  // ties the two cost criteria exactly.
+  {
+    const AHP = '[1 1 5 3 3 3; 1 1 3 3 3 3; 0.20 0.33 1 1 1 3; 0.33 0.33 1 1 3 1; 0.33 0.33 1 0.33 1 1; 0.33 0.33 0.33 1 1 1]';
+    const PAPER = [0.313, 0.283, 0.115, 0.122, 0.082, 0.085];
+    run('Q=' + AHP + '; lmax=max(real(eig(Q))); ci=(lmax-6)/5; cr=ci/1.24;');
+    h.near('matrix-console (E3S 67 02012, 2018): AHP largest eigenvalue 6.329363', v('lmax')[0], 6.329363, 5e-6);
+    h.near('matrix-console: AHP consistency index 0.065873', v('ci')[0], 0.065873, 5e-6);
+    h.near('matrix-console: AHP consistency ratio 0.053123, so the matrix is consistent', v('cr')[0], 0.053123, 5e-6);
+    run('S=sum(Q,1); wc=sum(Q ./ [S;S;S;S;S;S], 2)/6; [V2,D2]=eig(Q); d2=real(diag(D2)); [m2,k2]=max(d2); we=abs(real(V2(:,k2))); we=we/sum(we);');
+    const wc = v('wc'), we = v('we');
+    const gap = (w) => Math.max(...w.map((x, i) => Math.abs(x - PAPER[i])));
+    check('matrix-console: the column-mean AHP weights reproduce the paper to better than 0.001', gap(wc) < 1e-3);
+    check('matrix-console: the principal-eigenvector weights do not (off by more than 0.005)', gap(we) > 5e-3);
+    run('g=zeros(6,1); for i=1:6; p=1; for j=1:6; p=p*Q(i,j); end; g(i)=p^(1/6); end; wg=g/sum(g);');
+    const wg = v('wg');
+    check('matrix-console: the row geometric mean ties the two cost criteria exactly', Math.abs(wg[4] - wg[5]) < 1e-12);
+    check('matrix-console: every AHP weight recipe sums to 1', [wc, we, wg].every((w) => Math.abs(w.reduce((a, b) => a + b, 0) - 1) < 1e-12));
+  }
 };

@@ -14,7 +14,7 @@ order: 4293
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [roof-calculator, heating-btu-calculator, deck-calculator, concrete-calculator]
+related: [roof-calculator, heating-btu-calculator, deck-calculator, concrete-calculator, ice-melt-calculator]
 sources:
   - "Load = depth × density, added over the layers, per unit of roof plan area: standard physics. Pressure units: 1 lb per sq ft = 0.04788 kPa; 1 kPa = 101.97 kg per m²."
   - "Typical snow densities (fresh dry about 80 kg/m³ or 5 lb per cu ft, settled about 200 or 12.5, wet about 400 or 25, ice about 917 or 57) are rough ranges from snow science and vary widely; they are editable on the page. Not re-opened on 2026-12-08: check the official source and your local building code."

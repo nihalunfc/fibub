@@ -2769,3 +2769,75 @@ return {
   ],
 };
 })();
+
+// ---- sf-film-montage ----
+export const sf_film_montage = (() => {
+// LSAT RC passage (humanities, structure and function): film editing and the meaning of juxtaposition. Original, written for fibub.
+const it = rc('p3005');
+return {
+  group: 'p3005',
+  passage: { title: 'Passage: the meaning between two shots', passage: `<p>The earliest films were, in effect, recorded plays. A camera was fixed at the front of a staged scene, and the actors moved before it for as long as the reel lasted. Audiences had no reason to expect that cutting the film into pieces and rejoining them in a different order would do more than save time. It was a mechanical convenience, like trimming the end of a ribbon, and for a while it was treated as no more than that.</p>
+<p>The discovery that joining two shots makes something that neither contains came gradually, and later it was dramatised in a classroom demonstration that has since been repeated in many film schools. A shot of a man’s impassive face is followed in turn by a shot of a bowl of soup, a child in a coffin and a woman reclining on a sofa. Viewers are said to report that the man looks hungry, grieving and amorous in turn, though his expression never changes. The demonstration is meant to show that the meaning of a shot depends on what is placed beside it, and that an editor can therefore shape a feeling that the actor never performed.</p>
+<p>The demonstration deserves to be taken with some care. When researchers later tried to repeat it under controlled conditions, the results were mixed: some viewers did read emotion into the face as the story claimed, but many described the man as simply calm, and the effect was smaller than the legend suggests. It is possible that the original audiences were primed by the context and that the face was not quite as blank as the tellers remember. A critic who treats the demonstration as proof of a law of perception goes beyond what the evidence permits.</p>
+<p>Yet the larger point does not depend on this single case. Every cut in a film asks the viewer to supply what is missing. When a character leaves a room in one shot and is seen in a street in the next, the audience supplies the journey, and no one thinks that a stretch of time has been lost. A scene can be built from fragments that were filmed weeks and miles apart, and viewers accept it as one place and one moment. This habit of filling gaps is how film tells stories at all. The classroom demonstration is therefore best seen as a vivid exaggeration of something ordinary: the viewer’s readiness to connect one image to the next, which editors rely on in every film they make.</p>` },
+  items: [
+    it('lsat-rcs-28001', 2, 'function', 'The author describes the earliest films in the first paragraph primarily in order to',
+      ['show that cutting was at first treated as a mechanical convenience, as a background to the later discovery', 'prove that early films were better than later ones', 'argue that audiences disliked the first cinema', 'explain why actors moved in front of the camera', 'describe how plays are staged'],
+      '<p>The first paragraph says cutting was "a mechanical convenience" and "no more than that", which sets up the discovery in the second paragraph. {A}.</p>'),
+    it('lsat-rcs-28002', 2, 'function', 'The classroom demonstration of the man’s face is mentioned in order to',
+      ['illustrate the claim that the meaning of a shot depends on the shots beside it', 'show that actors can change expression at will', 'prove that soup is more interesting than faces', 'argue that films should avoid close-ups', 'describe a trick used in plays'],
+      '<p>The second paragraph says the demonstration "is meant to show that the meaning of a shot depends on what is placed beside it". {A}.</p>'),
+    it('lsat-rcs-28003', 3, 'function', 'The third paragraph serves primarily to',
+      ['qualify the demonstration by noting that attempts to repeat it gave mixed results', 'refute the claim that cutting can create meaning', 'repeat the evidence of the second paragraph', 'introduce a new film technique', 'describe the researchers’ methods in detail'],
+      '<p>The third paragraph says results "were mixed" and the effect smaller than claimed, so the demonstration must be taken with care. {A}. It does not refute the larger point, which the fourth paragraph defends, so {B} is wrong.</p>'),
+    it('lsat-rcs-28004', 3, 'attitude', 'The author’s attitude toward the claim that the demonstration proves a law of perception is best described as',
+      ['cautious, since the evidence does not support so strong a claim', 'enthusiastic, because the effect is large', 'hostile, because the demonstration is a fraud', 'indifferent, because the demonstration is old', 'certain that it is false in every respect'],
+      '<p>The author says such a critic "goes beyond what the evidence permits". {A}. The author does not say the effect is absent or fraudulent, only smaller than claimed.</p>'),
+    it('lsat-rcs-28005', 4, 'function', 'The author mentions a character who leaves a room and is then seen in a street primarily to',
+      ['give an everyday example of viewers supplying what is missing between shots', 'show that characters usually leave rooms', 'argue that scenes should be filmed in order', 'prove that the demonstration succeeded', 'describe a fault in early films'],
+      '<p>The fourth paragraph uses the example to show that "the audience supplies the journey". {A}.</p>'),
+    it('lsat-rcs-28006', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An older view is described, a famous demonstration is presented and then qualified, and a more general point that does not rely on it is defended.', 'A theory is stated, tested and abandoned.', 'Three techniques of film editing are described in order of date.', 'Two critics’ views are compared and one is preferred.', 'A question is posed and left unanswered.'],
+      '<p>Paragraph 1 describes the early view, paragraph 2 presents the demonstration, paragraph 3 qualifies it, and paragraph 4 defends the larger point. {A}.</p>'),
+    it('lsat-rcs-28007', 5, 'application', 'Which one of the following claims about the demonstration is the passage most clearly committed to?',
+      ['It exaggerates something real: that viewers connect one image to the next.', 'It proves that viewers always read emotion into a blank face.', 'It shows that editing is the least important art in film.', 'It was never repeated in film schools.', 'It disproves the idea that cutting creates meaning.'],
+      '<p>The last paragraph calls the demonstration "a vivid exaggeration of something ordinary". {A}. The passage calls the results mixed, not nil, so {E} goes too far.</p>')
+  ],
+};
+})();
+
+// ---- sf-cyclone-spin ----
+export const sf_cyclone_spin = (() => {
+// LSAT RC passage (natural science, structure and function): why storms spin and drains do not (the Coriolis effect). Original, written for fibub.
+const it = rc('p3010');
+return {
+  group: 'p3010',
+  passage: { title: 'Passage: which way a storm turns', passage: `<p>Many people have heard that water leaves a sink in one direction in the northern half of the world and in the opposite direction in the southern half, and that the cause is the turning of the Earth. The claim is repeated on holiday leaflets and in school playgrounds, and there are travellers who have been shown a demonstration at the equator in which a basin of water is said to drain in one direction on one side of a line and the opposite on the other. It is, however, false, and the way in which it is false helps to explain a true statement about the world’s storms.</p>
+<p>The true statement concerns the large, rotating storms that form over warm oceans, which turn anticlockwise in the northern hemisphere and clockwise in the southern. The cause is a consequence of the Earth’s spin. A mass of air moving over the surface does not travel in a straight line relative to the ground beneath it, because the ground itself is turning; seen from the surface, the air appears to be deflected, to the right in the north and to the left in the south. In a storm, air is drawn inwards toward a region of low pressure at the centre. As it flows inward, it is deflected sideways, and the inflow becomes a circulation. In the north, where the deflection is to the right, the circulation is anticlockwise.</p>
+<p>The same reasoning shows why a sink is a different matter. The deflection is very weak: it depends on the speed of the moving fluid and becomes appreciable only over distances of hundreds of kilometres and times of many hours. Water draining from a basin travels a few centimetres in a few seconds, and the weak deflection is swamped by the shape of the basin, the way it was filled and the slightest residual swirl. In carefully prepared experiments, with a large, symmetrical tank left to settle for a day, a drain does turn in the direction that the Earth’s spin predicts. In an ordinary bathroom, however, the direction is whatever the water happened to be doing when the plug was pulled.</p>
+<p>The deflection also vanishes at the equator, and this too is confirmed by the storms. Rotating storms almost never form within a few degrees of the equator, because there is too little deflection to organise inflowing air into a spiral. A storm is therefore not a bathtub drain at large scale. It is the place where the effect is large enough, in both distance and time, to overcome everything else.</p>` },
+  items: [
+    it('lsat-rcs-28008', 2, 'function', 'The author mentions holiday leaflets and demonstrations at the equator primarily to',
+      ['show how widespread the false claim about sinks has become', 'prove that sinks drain in different directions', 'describe the training of travellers', 'argue that storms do not rotate', 'explain how a basin is filled'],
+      '<p>The first paragraph says the claim is repeated on leaflets and in playgrounds, and then calls it "false". {A}.</p>'),
+    it('lsat-rcs-28009', 2, 'function', 'The second paragraph serves primarily to',
+      ['explain why large storms turn in opposite directions in the two hemispheres', 'prove that water drains in a fixed direction', 'describe the formation of oceans', 'argue that the claim in the first paragraph is true', 'compare tanks with bathrooms'],
+      '<p>The second paragraph says storms turn anticlockwise in the north and clockwise in the south and explains the deflection that causes it. {A}.</p>'),
+    it('lsat-rcs-28010', 3, 'function', 'The author mentions an experiment with a large, symmetrical tank left to settle for a day primarily to',
+      ['show that the effect on a drain is real but can be seen only when other influences are removed', 'prove that sinks always drain anticlockwise', 'argue that tanks are better than basins', 'describe the formation of storms', 'suggest that the effect does not exist'],
+      '<p>The third paragraph says in such experiments "a drain does turn in the direction that the Earth’s spin predicts", while in an ordinary bathroom other influences swamp the effect. {A}.</p>'),
+    it('lsat-rcs-28011', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A popular claim is shown to be false, the true phenomenon it is confused with is explained, the reason for the difference is given, and a further consequence is noted.', 'A theory is stated and then supported by three experiments.', 'A history of storms is followed by a prediction.', 'Two explanations of storms are compared and one is rejected.', 'A problem is posed and left unresolved.'],
+      '<p>Paragraph 1 introduces and rejects the sink claim, paragraph 2 explains storms, paragraph 3 explains why a sink is different, paragraph 4 adds the equator. {A}.</p>'),
+    it('lsat-rcs-28012', 4, 'function', 'The final paragraph serves primarily to',
+      ['offer further support for the explanation by pointing to where storms do not form', 'introduce a new topic unrelated to storms', 'refute the explanation of the second paragraph', 'describe how to build a storm model', 'summarise the history of the claim'],
+      '<p>The final paragraph says the deflection vanishes at the equator and that storms almost never form there, which "is confirmed by the storms". {A}.</p>'),
+    it('lsat-rcs-28013', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A system that moves quickly over a long distance is more likely to show the effect of the Earth’s spin than one that moves slowly over a short distance.', 'The Earth’s spin has no effect on any fluid.', 'The direction of a sink’s drain is always determined by the hemisphere.', 'Storms form most easily at the equator.', 'Deflection is stronger over short times than over long times.'],
+      '<p>The third paragraph says deflection depends on speed and becomes appreciable only over hundreds of kilometres and many hours. {A}. {E} reverses that.</p>'),
+    it('lsat-rcs-28014', 5, 'application', 'Which one of the following observations would the author’s explanation most clearly lead one to expect?',
+      ['A rotating storm forming over warm water at a latitude of twenty degrees south would turn clockwise.', 'A storm forming at the equator would turn anticlockwise.', 'A bathroom basin in the south would always drain clockwise.', 'A storm in the north would turn clockwise.', 'A large tank would drain in a random direction after a day of settling.'],
+      '<p>In the southern hemisphere deflection is to the left, so inflow becomes a clockwise circulation, and twenty degrees from the equator is far enough for storms to form. {A}. {B} is ruled out because storms almost never form at the equator, {C} by the sink argument, and {E} by the tank experiment.</p>')
+  ],
+};
+})();

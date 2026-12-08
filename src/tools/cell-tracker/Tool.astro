@@ -7,7 +7,7 @@ import '../../styles/astro.css';
     <h2>1. Open a movie</h2>
     <div class="ax-row">
       <button type="button" class="btn small ct-open">Open images or a TIFF stack</button>
-      <input type="file" class="ct-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" hidden />
+      <input type="file" class="ct-file" multiple accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif,image/png,image/jpeg,image/webp" hidden />
       <button type="button" class="btn secondary small ct-vopen">Open a video</button>
       <input type="file" class="ct-vfile" accept="video/*" hidden />
       <label class="ax-check">sample video at <input class="ct-fps" type="number" min="0.1" max="30" step="any" value="2" inputmode="decimal" style="width:5em" /> frames per second</label>
@@ -134,7 +134,7 @@ import '../../styles/astro.css';
   import { detect, link, analyse, type Spot, type Track, type Method, type TrackStat, type MsdPoint, exampleMovie } from '../../lib/sci/cell-tracker';
   import { detect3, link3, analyse3, measureSpot, mip, coMovement, exampleMovie3d, type Spot3, type Track3, type DivEvent, type CoRow } from '../../lib/sci/cell-tracker3d';
   import { autoRange } from '../../lib/sci/microscopy-stack';
-  import { loadFile, loadGrey, loadVideoFrames, byName, pngBlob } from '../../lib/sci/microscopy-load';
+  import { loadFile, loadGrey, withNotes, loadVideoFrames, byName, pngBlob } from '../../lib/sci/microscopy-load';
   import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
   import { save, fileSafe, pagePalette } from '../../lib/report';
   import { sig } from '../../lib/sci/num';
@@ -180,6 +180,7 @@ import '../../styles/astro.css';
     if (C > 1) { if (inp('.ct-id').value === inp('.ct-in').value) inp('.ct-id').value = String(Math.min(C - 1, Number(inp('.ct-in').value) + 1)); if (Number(inp('.ct-in').value) === Number(inp('.ct-id').value)) inp('.ct-in').value = '0'; }
   }
   /** Takes the planes with the layout in the boxes. Returns false (with a message) if they do not fit. */
+  let fileNotes = ''; // what the reader said about the file (other images it holds, tiles stitched ...), kept when the layout is changed
   function applyLayout(info = ''): boolean {
     C = Math.max(1, Math.round(num('.ct-lc') || 1)); Z = Math.max(1, Math.round(num('.ct-lz') || 1)); order = inp('.ct-lo').value;
     if (planes.length % (C * Z)) { showErr(`The file has ${planes.length} planes, which cannot be split into ${C} channel${C === 1 ? '' : 's'} × ${Z} slice${Z === 1 ? '' : 's'}: the number of planes must be a multiple of ${C * Z}. Change the numbers above.`); return false; }
@@ -188,7 +189,7 @@ import '../../styles/astro.css';
     const s = inp('.ct-slider'); s.max = String(nT()); if (cur >= nT()) cur = 0; s.value = String(cur + 1); q('.ct-frv').textContent = String(cur + 1);
     const zs = inp('.ct-zsl'); zs.max = String(Z); if (Number(zs.value) > Z) zs.value = '1'; q('.ct-zv').textContent = zs.value;
     showFrames(); detKey = ''; det2Key = ''; measKey = '';
-    q('.ct-info').textContent = info || `${nT()} time points × ${C} channel${C === 1 ? '' : 's'} × ${Z} slice${Z === 1 ? '' : 's'} of ${W} × ${H} pixels.`;
+    q('.ct-info').textContent = (info || `${nT()} time points × ${C} channel${C === 1 ? '' : 's'} × ${Z} slice${Z === 1 ? '' : 's'} of ${W} × ${H} pixels.`) + fileNotes;
     return true;
   }
   function setMovie(w: number, h: number, fr: Float32Array[], info: string) {
@@ -196,7 +197,7 @@ import '../../styles/astro.css';
     inp('.ct-lc').value = '1'; inp('.ct-lz').value = '1'; inp('.ct-c2').value = '-1';
     setLayoutUi(false); showFrames();
     const s = inp('.ct-slider'); s.max = String(fr.length); s.value = '1'; q('.ct-frv').textContent = '1';
-    q('.ct-info').textContent = info; q('.ct-main').hidden = false; q('.ct-view').hidden = false; showErr('');
+    fileNotes = ''; q('.ct-info').textContent = info; q('.ct-main').hidden = false; q('.ct-view').hidden = false; showErr('');
     const sz = Math.max(w, h); if (sz > 0) { inp('.ct-ld').value = String(Math.max(2, Math.round(sz / 25))); inp('.ct-dd').value = inp('.ct-ld').value; }
     process();
   }
@@ -213,16 +214,16 @@ import '../../styles/astro.css';
   async function openImages(files: File[]) {
     showErr(''); q('.ct-info').textContent = 'Reading ...';
     try {
-      files.sort(byName); const fr: Float32Array[] = []; let w = 0, h = 0, cal: { pixelSize?: number; unit?: string; frameInterval?: number; zSpacing?: number } = {}, lay: { channels: number; slices: number } | undefined;
+      files.sort(byName); const fr: Float32Array[] = []; const nts: { notes?: string[]; file?: string }[] = []; let w = 0, h = 0, cal: { pixelSize?: number; unit?: string; frameInterval?: number; zSpacing?: number } = {}, lay: { channels: number; slices: number } | undefined;
       for (const f of files) {
-        if (/\.tiff?$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; if (files.length === 1 && l.layout && (l.layout.channels > 1 || l.layout.slices > 1)) lay = l.layout; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); const keep = l.planes.length > 1 && l.rgb ? [l.planes[0]] : l.planes; keep.forEach((p) => fr.push(p.data)); }
+        if (/\.(tiff?|btf|tf[28]|czi|nd2|lif)$/i.test(f.name)) { const l = await loadFile(f); nts.push({ notes: l.notes, file: f.name }); if (!w) { w = l.w; h = l.h; cal = l.cal; if (files.length === 1 && l.layout && (l.layout.channels > 1 || l.layout.slices > 1)) lay = l.layout; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); const keep = l.planes.length > 1 && l.rgb ? [l.planes[0]] : l.planes; keep.forEach((p) => fr.push(p.data)); }
         else { const g = await loadGrey(f); if (!w) { w = g.w; h = g.h; } else if (g.w !== w || g.h !== h) throw new Error(`${f.name} is ${g.w} × ${g.h}, not ${w} × ${h}. All pictures must be the same size.`); fr.push(g.data); }
       }
       if (fr.length < 2) throw new Error('Tracking needs at least 2 frames. Open several pictures at once, or a multi-page TIFF.');
       if (fr.length * w * h > 150e6) throw new Error('That is too much for one page. Crop it or use fewer frames.');
       name = files[0].name.replace(/\.[^.]+$/, '');
       if (cal.pixelSize) inp('.ct-px').value = String(+cal.pixelSize.toPrecision(6)); if (cal.unit) inp('.ct-u').value = cal.unit; if (cal.frameInterval) inp('.ct-dt').value = String(cal.frameInterval); if (cal.zSpacing) inp('.ct-zs').value = String(cal.zSpacing);
-      setStack(w, h, fr, lay ? '' : `${fr.length} frames of ${w} × ${h} pixels.`, lay);
+      fileNotes = withNotes('', ...nts); setStack(w, h, fr, lay ? '' : `${fr.length} frames of ${w} × ${h} pixels.`, lay);
     } catch (e) { showErr(e instanceof Error ? e.message : 'Could not read that file.'); q('.ct-info').textContent = ''; }
   }
   async function openVideo(f: File) {
