@@ -1,0 +1,266 @@
+---
+// #T1502 Orthogonal polynomials: families, zeros, Gaussian quadrature, Gram-Schmidt from a typed weight, Chebyshev nodes versus Runge.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax op">
+  <div class="ax-card">
+    <label class="op-fl">Example
+      <select class="op-ex" aria-label="Example"></select>
+    </label>
+    <p class="ax-help op-exn" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:10px"><div class="ax-seg op-tabs" role="group" aria-label="What to look at">
+      <button type="button" data-tab="plot" aria-pressed="true">Polynomials</button><button type="button" data-tab="quad" aria-pressed="false">Quadrature</button><button type="button" data-tab="gs" aria-pressed="false">Gram–Schmidt</button><button type="button" data-tab="runge" aria-pressed="false">Chebyshev nodes</button>
+    </div></div>
+    <div class="ax-grid op-ctl" style="margin-top:12px">
+      <label class="op-famlab">Family <select class="op-fam" aria-label="Family"></select></label>
+      <label class="op-nlab"><span class="op-nl">Degree n</span> <input class="op-n" type="number" min="0" max="40" step="1" value="5" inputmode="numeric" /></label>
+      <label class="op-alab">α <input class="op-a" inputmode="decimal" value="1" spellcheck="false" /></label>
+      <label class="op-blab">β <input class="op-b" inputmode="decimal" value="0.5" spellcheck="false" /></label>
+      <label class="op-flab" style="grid-column:1 / -1"><span class="op-fl2">f(x) =</span> <input class="op-f" spellcheck="false" autocomplete="off" value="exp(x)" /></label>
+      <label class="op-wlab" style="grid-column:1 / -1">Weight w(x) = <input class="op-w" spellcheck="false" autocomplete="off" value="1 - x^2" /></label>
+      <label class="op-lolab">Interval from <input class="op-lo" inputmode="decimal" value="-1" spellcheck="false" /></label>
+      <label class="op-hilab">to <input class="op-hi" inputmode="decimal" value="1" spellcheck="false" /></label>
+    </div>
+    <label class="ax-check op-allrow" style="margin-top:10px"><input type="checkbox" class="op-all" /> Show every degree from 0 to n</label>
+    <p class="ax-err op-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="op-eq"></p>
+    <canvas class="op-cv" role="img" aria-label="Graph"></canvas>
+    <p class="op-leg ax-help"></p>
+    <p class="op-trace" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary op-png">PNG</button><button type="button" class="btn secondary op-csv">CSV</button><button type="button" class="btn secondary op-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card op-out">
+    <h2 class="op-h">What the numbers say</h2>
+    <dl class="ax-facts op-facts"></dl>
+    <p class="op-why ax-help"></p>
+    <div class="ax-scroll op-tw"><table class="op-tbl"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .op-fl { display: flex; flex-direction: column; font-weight: 600; }
+  .op-eq { margin: 0 0 10px; font-size: 16px; font-family: ui-serif, Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; white-space: pre-line; }
+  .op-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: pan-y; cursor: crosshair; background: var(--bg); }
+  .op-trace { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .op-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .op-sw { display: inline-block; width: 16px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  .op-tabs button { padding: 8px 10px; }
+  .op-tbl td, .op-tbl th { white-space: nowrap; }
+  .op [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as O from '../../lib/sci/orthogonal-polynomials';
+  import { parse, compile, variables } from '../../lib/sci/expr';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, csv } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  type Tab = 'plot' | 'quad' | 'gs' | 'runge';
+  type Ex = { name: string; tab: Tab; fam?: O.Family; n?: number; a?: string; b?: string; f?: string; w?: string; lo?: string; hi?: string; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { name: 'Legendre polynomials up to degree 5', tab: 'plot', fam: 'legendre', n: 5, note: 'Each Pₙ has n zeros inside (−1, 1), and the zeros of Pₙ and Pₙ₊₁ take turns (interlace).' },
+    { name: 'Chebyshev T: the equal ripple', tab: 'plot', fam: 'chebT', n: 7, note: 'Tₙ(cos θ) = cos nθ: between −1 and 1 it wiggles evenly, and its zeros are cos((2k−1)π/2n).' },
+    { name: 'Hermite: quantum oscillator', tab: 'plot', fam: 'hermite', n: 6, note: 'Multiply Hₙ(x) by e^(−x²/2) to get the wavefunction of a vibrating atom in level n.' },
+    { name: 'Laguerre: the hydrogen atom radial part', tab: 'plot', fam: 'laguerre', n: 4, note: 'Orthogonal on [0, ∞) with weight e^(−x), so they suit decaying quantities.' },
+    { name: 'Jacobi with α = 2, β = 0.5', tab: 'plot', fam: 'jacobi', n: 5, a: '2', b: '0.5', note: 'One family with two knobs: α = β = 0 is Legendre, α = β = −½ is Chebyshev T.' },
+    { name: 'Gauss–Legendre, 3 points, integrate eˣ', tab: 'quad', fam: 'legendre', n: 3, f: 'exp(x)', note: 'Three well-chosen points are exact for every polynomial up to degree 5, and already give e − 1/e to 4 digits (2.35034 against 2.35040).' },
+    { name: 'Gauss–Hermite: a Gaussian average', tab: 'quad', fam: 'hermite', n: 6, f: 'cos(x)', note: '∫ cos(x) e^(−x²) dx = √π e^(−1/4). Six points already agree to 7 digits.' },
+    { name: 'Gram–Schmidt from the weight 1 − x²', tab: 'gs', n: 6, w: '1 - x^2', lo: '-1', hi: '1', note: 'Typing the weight finds its orthogonal family (here Gegenbauer polynomials) and the Gauss rule that goes with it.' },
+    { name: 'Equally spaced nodes versus Chebyshev nodes', tab: 'runge', n: 12, f: '1/(1+25*x^2)', note: 'Runge, 1901: with equal spacing the wiggles at the ends grow as n grows. Chebyshev nodes bunch up at the ends and cure it.' },
+    { name: 'BROKEN: Gram–Schmidt on 1, x, x², … loses orthogonality', tab: 'gs', n: 14, w: '1', lo: '0', hi: '1', broken: true, note: 'The monomials x^k look more and more alike on [0, 1], so subtracting nearly equal numbers throws away every digit. By degree 12 the "orthogonal" set is not orthogonal at all. The three-term (Stieltjes) recurrence stays at rounding level.' },
+    { name: 'BROKEN: Gauss rule on |x| (a kink)', tab: 'quad', fam: 'legendre', n: 10, f: 'abs(x)', broken: true, note: 'The 2n−1 exactness only helps polynomials. |x| has a corner at 0, so the error falls only like 1/n² instead of exponentially: 20 points are only about 4 times better than 10.' },
+    { name: 'BROKEN: Gauss rule on a jump', tab: 'quad', fam: 'legendre', n: 12, f: 'sign(x - 0.3)', broken: true, note: 'A jump cannot be matched by a polynomial, so adding points barely helps (the error falls like 1/n at best).' },
+    { name: 'BROKEN: equally spaced nodes, n = 20', tab: 'runge', n: 20, f: '1/(1+25*x^2)', broken: true, note: 'The interpolating polynomial through 21 equally spaced points overshoots by about 60 (the function never exceeds 1): the Runge phenomenon.' },
+  ];
+  const root = document.querySelector('.op') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.op-cv'), errEl = q<HTMLElement>('.op-err'), exSel = q<HTMLSelectElement>('.op-ex'), famSel = q<HTMLSelectElement>('.op-fam');
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  famSel.innerHTML = O.FAMILIES.map((f) => `<option value="${f.id}">${f.name}</option>`).join('');
+  let tab: Tab = 'plot';
+  type Series = { name: string; pts: [number, number][]; color?: number; dash?: boolean; w?: number };
+  let ch: { series: Series[]; dots: { x: number; y: number; c: number; open?: boolean }[]; xlab: string; logy?: boolean; ymin?: number; ymax?: number; xmin?: number; xmax?: number; clipY?: [number, number] | null; marks?: { x: number; label: string }[]; bars?: boolean } = { series: [], dots: [], xlab: 'x' };
+  let tableRows: (string | number)[][] = [], resultText = '', title = '';
+
+  const info = (id: O.Family) => O.FAMILIES.find((f) => f.id === id)!;
+  const RULE: Record<O.Family, { rec: string; rod: string }> = {
+    legendre: { rec: '(k+1) P_{k+1} = (2k+1) x P_k − k P_{k−1}', rod: 'P_n = (1 / 2ⁿ n!) dⁿ/dxⁿ (x² − 1)ⁿ' },
+    chebT: { rec: 'T_{k+1} = 2x T_k − T_{k−1}', rod: 'T_n(cos θ) = cos(nθ)   (Rodrigues form: T_n = (−1)ⁿ 2ⁿ n!/(2n)! √(1−x²) dⁿ/dxⁿ (1−x²)^(n−½))' },
+    chebU: { rec: 'U_{k+1} = 2x U_k − U_{k−1}', rod: 'U_n(cos θ) = sin((n+1)θ) / sin θ' },
+    hermite: { rec: 'H_{k+1} = 2x H_k − 2k H_{k−1}', rod: 'H_n = (−1)ⁿ e^(x²) dⁿ/dxⁿ e^(−x²)' },
+    laguerre: { rec: '(k+1) L_{k+1} = (2k+1−x) L_k − k L_{k−1}', rod: 'L_n = (eˣ / n!) dⁿ/dxⁿ (xⁿ e^(−x))' },
+    jacobi: { rec: '2(k+1)(k+α+β+1)(2k+α+β) P_{k+1} = (2k+α+β+1)[(2k+α+β+2)(2k+α+β) x + α²−β²] P_k − 2(k+α)(k+β)(2k+α+β+2) P_{k−1}', rod: 'P_n = ((−1)ⁿ / 2ⁿ n!) (1−x)^(−α)(1+x)^(−β) dⁿ/dxⁿ [(1−x)^(α+n)(1+x)^(β+n)]' },
+  };
+  function expr(src: string, what: string, vars = ['x']): (v: ArrayLike<number>) => number {
+    if (!src.trim()) throw new Error(`${what} is empty: type a formula in x.`);
+    let node; try { node = parse(src.replace(/,/g, '.')); } catch (e) { throw new Error(`${what}: ${(e as Error).message}`); }
+    const bad = variables(node).filter((v) => !vars.includes(v)); if (bad.length) throw new Error(`${what} uses "${bad[0]}", but only x is known.`);
+    return compile(node, vars);
+  }
+  const numIn = (s: string, what: string) => { const f = expr(s, what, []); const v = f([]); if (!Number.isFinite(v)) throw new Error(`${what} is not a number.`); return v; };
+  const polyText = (c: number[]) => c.map((v, i) => [v, i] as const).filter(([v]) => Math.abs(v) > 1e-12).reverse().map(([v, i], k) => { const s = Math.abs(v), t = Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(s)) : sig(s, 5); const body = i === 0 ? t : (t === '1' ? '' : t) + 'x' + (i > 1 ? '^' + i : ''); return (k === 0 ? (v < 0 ? '−' : '') : v < 0 ? ' − ' : ' + ') + body; }).join('') || '0';
+  const fact = (dt: string, dd: string, small = '') => `<div><dt>${dt}</dt><dd>${dd}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+  const P = () => ({ a: numIn(q<HTMLInputElement>('.op-a').value, 'α'), b: numIn(q<HTMLInputElement>('.op-b').value, 'β') });
+
+  function show() {
+    root.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+    const vis = (cls: string, on: boolean) => (q(cls) as HTMLElement).hidden = !on;
+    const fam = famSel.value as O.Family;
+    vis('.op-famlab', tab === 'plot' || tab === 'quad'); vis('.op-nlab', true); vis('.op-alab', fam === 'jacobi' && (tab === 'plot' || tab === 'quad')); vis('.op-blab', fam === 'jacobi' && (tab === 'plot' || tab === 'quad'));
+    vis('.op-flab', tab === 'quad' || tab === 'runge'); vis('.op-wlab', tab === 'gs'); vis('.op-lolab', tab === 'gs'); vis('.op-hilab', tab === 'gs'); vis('.op-allrow', tab === 'plot');
+    q('.op-nl').textContent = tab === 'plot' ? 'Degree n' : tab === 'quad' ? 'Number of points n' : tab === 'gs' ? 'Highest degree' : 'Degree n (n + 1 nodes)';
+    q('.op-fl2').textContent = 'f(x) =';
+  }
+  const N = () => { const n = Math.round(Number(q<HTMLInputElement>('.op-n').value)); const max = tab === 'quad' ? 60 : tab === 'gs' ? 30 : tab === 'runge' ? 60 : 40; if (!Number.isFinite(n) || n < (tab === 'quad' ? 1 : 0)) throw new Error(`Type a whole number from ${tab === 'quad' ? 1 : 0} to ${max}.`); if (n > max) throw new Error(`Please keep n at ${max} or less.`); return n; };
+
+  function build() {
+    errEl.hidden = true; ch = { series: [], dots: [], xlab: 'x' }; tableRows = []; resultText = ''; let facts = '', why = '', eq = '', leg = '';
+    q('.op-tbl').innerHTML = ''; (q('.op-tw') as HTMLElement).hidden = true;
+    try {
+      const n = N(), fam = famSel.value as O.Family, fi = info(fam);
+      if (tab === 'plot') {
+        const p = fam === 'jacobi' ? P() : {}; if (fam === 'jacobi' && (p.a! <= -1 || p.b! <= -1)) throw new Error('Jacobi needs α and β above −1 (otherwise the weight cannot be integrated).');
+        const all = q<HTMLInputElement>('.op-all').checked, [lo, hi] = fam === 'hermite' ? [-4.5, 4.5] : fam === 'laguerre' ? [-0.5, 14] : [-1.05, 1.05];
+        const sx = Math.max(160, 400), sample = (k: number) => Array.from({ length: sx + 1 }, (_, i) => { const x = lo + ((hi - lo) * i) / sx; return [x, O.evalPoly(fam, k, x, p)] as [number, number]; });
+        const degs = all ? Array.from({ length: n + 1 }, (_, k) => k) : [n];
+        ch.series = degs.map((k) => ({ name: `degree ${k}`, pts: sample(k), color: k % 8, w: k === n ? 2.6 : 1.4 }));
+        const z = O.zeros(fam, n, p), z1 = O.zeros(fam, n + 1, p);
+        ch.dots = z.map((x) => ({ x, y: 0, c: 0, open: true })); ch.marks = z1.map((x) => ({ x, label: '' }));
+        const ys = ch.series.flatMap((s) => s.pts.map((p2) => p2[1])).filter(Number.isFinite), m = Math.max(...ys.map(Math.abs), 1);
+        const clip = fam === 'hermite' || fam === 'laguerre' ? Math.min(m, Math.max(5, 3 * Math.max(...O.zeros(fam, n, p).map((x) => Math.abs(O.evalPoly(fam, n, x + 0.1, p))), 1))) : Math.min(m, 6);
+        ch.clipY = [-clip * 1.1, clip * 1.1]; const il = n >= 1 && O.interlaces(z, z1);
+        eq = `${fi.name} on ${fi.interval}, ${fi.weight}${fam === 'jacobi' ? `  (α = ${sig(p.a!, 4)}, β = ${sig(p.b!, 4)})` : ''}\nthree-term recurrence: ${RULE[fam].rec}\nRodrigues: ${RULE[fam].rod}`;
+        const c = O.coefficients(fam, n, p), h = O.normSq(fam, n, p);
+        facts += fact('Polynomial', n <= 9 ? polyText(c) : `degree ${n}`, n > 9 ? 'too long to print: see the CSV for values' : '');
+        facts += fact('Squared norm ∫ pₙ² w dx', sig(h, 8), 'for the weight above');
+        facts += fact('Zeros of degree n', String(z.length), z.length ? 'filled rings on the graph, all inside the interval' : 'a constant has none');
+        if (n >= 1) facts += fact('Zeros interlace with degree n+1?', il ? 'Yes' : 'No', 'ticks at the foot of the graph mark the n+1 zeros of the next degree');
+        const rod = fam === 'legendre' || fam === 'hermite' || fam === 'laguerre' ? O.rodrigues(fam, Math.min(n, 30)) : null;
+        if (rod) { const x0 = 0.37; facts += fact('Rodrigues check at x = 0.37', Math.abs(O.polyAt(rod, x0) - O.evalPoly(fam, n, x0)) < 1e-6 * Math.max(1, Math.abs(O.evalPoly(fam, n, x0))) ? 'matches the recurrence' : 'differs (rounding at high degree)', 'exact derivative of the weight formula, done on coefficients'); }
+        why = 'Orthogonal means ∫ pₘ pₙ w dx = 0 for m ≠ n: the polynomials share nothing, like perpendicular directions. That is why a function can be expanded in them one term at a time.';
+        leg = degs.map((k) => `<span><i class="op-sw" style="background:${OKABE_ITO[k % 8]}"></i>${k === n ? 'n = ' + k + ' (zeros shown)' : k}</span>`).join('');
+        tableRows = [['k', 'zero of degree n', 'zero of degree n+1'], ...z1.map((v, i) => [i, i < z.length ? +z[i].toPrecision(12) : '', +v.toPrecision(12)])];
+        resultText = `${fi.name}, n = ${n}: zeros ${z.map((v) => sig(v, 8)).join(', ')}`; title = `${fi.name} n = ${n}`;
+      } else if (tab === 'quad') {
+        const p = fam === 'jacobi' ? P() : {}; if (fam === 'jacobi' && (p.a! <= -1 || p.b! <= -1)) throw new Error('Jacobi needs α and β above −1.');
+        const fx = expr(q<HTMLInputElement>('.op-f').value, 'f(x)'), g = (x: number) => fx([x]), rule = O.gauss(fam, n, p);
+        const approx = O.applyRule(rule, g);
+        const bad = rule.x.some((x) => !Number.isFinite(g(x))); if (bad) throw new Error('f(x) is not a real number at one of the nodes: pick a formula that is defined on the whole interval.');
+        const ref = (m: number) => O.applyRule(O.gauss(fam, m, p), g), big = ref(Math.min(400, Math.max(120, 6 * n)));
+        const err = Math.abs(approx - big);
+        eq = `∫ f(x) w(x) dx  ≈  Σ wᵢ f(xᵢ)   with the ${n} zeros of ${fi.name.split(' ')[0]} of degree ${n} as nodes\nweight: ${fi.weight} on ${fi.interval}`;
+        facts += fact(`${n}-point result`, sig(approx, 12)); facts += fact('Reference (very many points)', sig(big, 12), 'same rule with a few hundred nodes'); facts += fact('Difference', err === 0 ? '0' : err.toExponential(2), 'close to rounding when f is smooth');
+        facts += fact('Exact for', `all polynomials up to degree ${2 * n - 1}`, `2n − 1 = ${2 * n - 1}: n nodes and n weights give 2n freedoms`);
+        const sizes = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48].filter((m) => m <= 60), errs = sizes.map((m) => Math.max(1e-17, Math.abs(ref(m) - big)));
+        const mono = Array.from({ length: Math.min(2 * n + 4, 70) }, (_, k) => k), mex = mono.map((k) => O.exactMoment(fam, k, p));
+        if (fam === 'legendre' || fam === 'hermite' || fam === 'laguerre' || fam === 'chebT') {
+          const me = mono.map((k) => Math.max(1e-17, Math.abs(O.applyRule(rule, (x) => Math.pow(x, k)) - mex[k]) / Math.max(1, Math.abs(mex[k]))));
+          ch.series = [{ name: 'relative error on xᵏ', pts: mono.map((k, i) => [k, me[i]] as [number, number]), color: 1, w: 2.2 }]; ch.dots = mono.map((k, i) => ({ x: k, y: me[i], c: k <= 2 * n - 1 ? 2 : 1 })); ch.logy = true; ch.xlab = 'power k in xᵏ'; ch.marks = [{ x: 2 * n - 0.5, label: '2n−1' }];
+          leg = `<span><i class="op-sw" style="background:${OKABE_ITO[2]}"></i>exact (to rounding)</span><span><i class="op-sw" style="background:${OKABE_ITO[1]}"></i>no longer exact</span>`;
+          why = `The graph shows the error of this rule on x⁰, x¹, x², …: rounding-level (about 1e-16) up to x^${2 * n - 1}, then it jumps. That jump is the 2n − 1 rule.`;
+        } else { ch.series = [{ name: 'error', pts: sizes.map((m, i) => [m, errs[i]] as [number, number]), color: 0, w: 2.2 }]; ch.dots = sizes.map((m, i) => ({ x: m, y: errs[i], c: 0 })); ch.logy = true; ch.xlab = 'number of points'; why = 'Error against the number of points for your f.'; }
+        const conv = sizes.map((m, i) => [m, errs[i]]);
+        if (conv.length >= 6 && (fam === 'legendre')) { const e8 = errs[sizes.indexOf(8)], e16 = errs[sizes.indexOf(16)]; if (e16 > 1e-13 && e16 > e8 / 12) why += ' Here the error shrinks slowly with more points: f is not smooth (a kink, a jump or an edge singularity), and a polynomial rule cannot exploit that.'; }
+        (q('.op-tw') as HTMLElement).hidden = false; q('.op-tbl').innerHTML = '<thead><tr><th>#</th><th>node xᵢ</th><th>weight wᵢ</th><th>f(xᵢ)</th></tr></thead><tbody>' + rule.x.slice(0, 40).map((x, i) => `<tr><td>${i + 1}</td><td>${sig(x, 10)}</td><td>${sig(rule.w[i], 10)}</td><td>${sig(g(x), 8)}</td></tr>`).join('') + '</tbody>';
+        tableRows = [['i', 'node', 'weight', 'f(node)'], ...rule.x.map((x, i) => [i + 1, +x.toPrecision(14), +rule.w[i].toPrecision(14), +g(x).toPrecision(12)])];
+        resultText = `${n}-point ${fi.name.split(' ')[0]} rule for f(x) = ${q<HTMLInputElement>('.op-f').value}: ${sig(approx, 12)} (reference ${sig(big, 12)})`; title = `Gauss ${fi.name.split(' ')[0]} rule, ${n} points`;
+        q('.op-h').textContent = 'What the numbers say (nodes and weights below)';
+      } else if (tab === 'gs') {
+        const wf = expr(q<HTMLInputElement>('.op-w').value, 'w(x)'), lo = numIn(q<HTMLInputElement>('.op-lo').value, 'Interval start'), hi = numIn(q<HTMLInputElement>('.op-hi').value, 'Interval end');
+        if (!(hi > lo)) throw new Error('The interval must run from a smaller to a larger number.'); if (hi - lo > 1e4) throw new Error('Please keep the interval shorter than 10000.');
+        const m = O.measure((x) => wf([x]), lo, hi, 30, 24); let mass = 0; for (const v of m.w) mass += v; if (!(mass > 0)) throw new Error('The weight must be positive somewhere on the interval (and a real number).');
+        let neg = false; for (let i = 0; i < 200; i++) { const v = wf([lo + ((hi - lo) * (i + 0.5)) / 200]); if (!(v >= 0)) neg = true; } if (neg) throw new Error('The weight must not be negative or undefined on the interval.');
+        const deg = N(), st = O.stieltjes(m, deg + 1), nrm = O.normalise(m, st.vals), gs = O.gramSchmidtMonomials(m, deg + 1, lo, hi);
+        const errS = [], errG = []; for (let k = 2; k <= deg + 1; k++) { errS.push([k - 1, Math.max(1e-17, O.orthogonalityError(m, nrm.slice(0, k)))]); errG.push([k - 1, Math.max(1e-17, O.orthogonalityError(m, gs.slice(0, k)))]); }
+        ch.series = [{ name: 'Gram–Schmidt on 1, x, x², …', pts: errG as [number, number][], color: 1, w: 2.4 }, { name: 'three-term (Stieltjes) recurrence', pts: errS as [number, number][], color: 2, w: 2.4 }];
+        ch.dots = [...errG.map((p2) => ({ x: p2[0], y: p2[1], c: 1 })), ...errS.map((p2) => ({ x: p2[0], y: p2[1], c: 2 }))]; ch.logy = true; ch.xlab = 'highest degree used'; ch.ymin = 1e-17; ch.ymax = 10;
+        leg = `<span><i class="op-sw" style="background:${OKABE_ITO[1]}"></i>Gram–Schmidt on monomials</span><span><i class="op-sw" style="background:${OKABE_ITO[2]}"></i>three-term recurrence</span>`;
+        eq = `Orthogonalise 1, x, x², … for the inner product ⟨f, g⟩ = ∫ f g w dx on [${sig(lo, 5)}, ${sig(hi, 5)}]\nThe stable way finds the recurrence x pₖ = pₖ₊₁ + αₖ pₖ + βₖ pₖ₋₁ and builds the polynomials from it.`;
+        const eG = errG.length ? errG[errG.length - 1][1] : 0, eS = errS.length ? errS[errS.length - 1][1] : 0;
+        facts += fact('Total mass ∫ w dx', sig(mass, 10)); facts += fact(`Loss of orthogonality at degree ${deg}`, `Gram–Schmidt ${eG.toExponential(1)}`, `recurrence ${eS.toExponential(1)} (0 would be perfect)`);
+        const nn = Math.min(deg + 1, st.alpha.length), nodes = st.alpha.length >= 1 ? O.gaussRule(st.alpha.slice(0, nn), st.beta.slice(0, nn), st.mu0) : { x: [], w: [] };
+        facts += fact(`Gauss rule from this weight (${nn} points)`, nn <= 6 ? nodes.x.map((v) => sig(v, 5)).join(', ') : `${nn} nodes`, 'nodes xᵢ: exact for polynomials up to degree ' + (2 * nn - 1));
+        why = eG > 1e-3 ? 'Broken: the Gram–Schmidt version is no longer orthogonal (error shown above). The monomials xᵏ become almost parallel, so each subtraction removes nearly everything. This is why numerical libraries use the three-term recurrence.' : 'At this degree both methods are fine. Raise the highest degree (to 12 or more on [0, 1]) to watch Gram–Schmidt on monomials fall apart.';
+        (q('.op-tw') as HTMLElement).hidden = false; q('.op-tbl').innerHTML = '<thead><tr><th>k</th><th>αₖ</th><th>βₖ</th></tr></thead><tbody>' + st.alpha.map((a, k) => `<tr><td>${k}</td><td>${sig(a, 10)}</td><td>${sig(st.beta[k], 10)}</td></tr>`).join('') + '</tbody>';
+        tableRows = [['k', 'alpha_k', 'beta_k'], ...st.alpha.map((a, k) => [k, a, st.beta[k]])];
+        resultText = `Orthogonal polynomials for w(x) = ${q<HTMLInputElement>('.op-w').value} on [${lo}, ${hi}]: alpha = ${st.alpha.slice(0, 6).map((v) => sig(v, 6)).join(', ')}; orthogonality error at degree ${deg}: Gram-Schmidt ${eG.toExponential(1)}, recurrence ${eS.toExponential(1)}`; title = 'Gram–Schmidt for a typed weight';
+        q('.op-h').textContent = 'What the numbers say (recurrence coefficients below)';
+      } else {
+        const fx = expr(q<HTMLInputElement>('.op-f').value, 'f(x)'), g = (x: number) => fx([x]);
+        for (let i = 0; i <= 40; i++) { const v = g(-1 + i / 20); if (!Number.isFinite(v)) throw new Error('f(x) is not a real number somewhere on [−1, 1]: pick a formula that is defined all the way across.'); }
+        const eq2 = O.interpError(g, n, 'equi'), ec = O.interpError(g, n, 'cheb'), xs = Array.from({ length: 401 }, (_, i) => -1 + i / 200);
+        const ie = O.interpolant(O.equiNodes(n), O.equiNodes(n).map(g), 'equi'), ic = O.interpolant(O.chebNodes(n), O.chebNodes(n).map(g), 'cheb');
+        ch.series = [{ name: 'f(x)', pts: xs.map((x) => [x, g(x)] as [number, number]), color: 6, w: 2.4 }, { name: 'equally spaced nodes', pts: xs.map((x) => [x, ie(x)] as [number, number]), color: 1, w: 1.8 }, { name: 'Chebyshev nodes', pts: xs.map((x) => [x, ic(x)] as [number, number]), color: 2, w: 1.8 }];
+        ch.dots = [...O.equiNodes(n).map((x) => ({ x, y: g(x), c: 1 })), ...O.chebNodes(n).map((x) => ({ x, y: g(x), c: 2, open: true }))];
+        const fy = xs.map(g), fm = Math.max(...fy.map(Math.abs), 1); ch.clipY = [-fm * 1.6, fm * 1.6];
+        leg = `<span><i class="op-sw" style="background:${OKABE_ITO[6]}"></i>f(x)</span><span><i class="op-sw" style="background:${OKABE_ITO[1]}"></i>equally spaced nodes (filled dots)</span><span><i class="op-sw" style="background:${OKABE_ITO[2]}"></i>Chebyshev nodes (open rings)</span>`;
+        eq = `Degree-${n} polynomial through ${n + 1} points of f on [−1, 1].\nChebyshev nodes: xⱼ = cos((2j+1)π / (2n+2)), the zeros of T_(n+1).`;
+        facts += fact('Largest error, equal spacing', eq2.toExponential(2)); facts += fact('Largest error, Chebyshev nodes', ec.toExponential(2)); facts += fact('Chebyshev is better by', ec > 0 ? sig(eq2 / ec, 3) + '×' : '∞');
+        why = eq2 > 3 * ec && eq2 > 1 ? 'Broken: with equally spaced nodes the interpolating polynomial swings far outside f near the ends (the Runge phenomenon). More points make it worse, not better.' : 'For smooth f both converge at low degree; raise n for a function like 1/(1+25x²) to see the equally spaced version go wrong.';
+        tableRows = [['x', 'f', 'equal', 'chebyshev'], ...xs.filter((_, i) => i % 2 === 0).map((x) => [+x.toPrecision(8), +g(x).toPrecision(10), +ie(x).toPrecision(10), +ic(x).toPrecision(10)])];
+        resultText = `Degree ${n} interpolation of ${q<HTMLInputElement>('.op-f').value}: max error ${eq2.toExponential(2)} with equal spacing, ${ec.toExponential(2)} with Chebyshev nodes`; title = `Interpolation at ${n + 1} nodes`;
+        q('.op-h').textContent = 'What the numbers say';
+      }
+      if (tab !== 'quad' && tab !== 'gs') q('.op-h').textContent = 'What the numbers say';
+    } catch (e) { errEl.textContent = (e as Error).message; errEl.hidden = false; ch = { series: [], dots: [], xlab: 'x' }; q('.op-facts').innerHTML = ''; q('.op-why').textContent = ''; paint(); return; }
+    q('.op-facts').innerHTML = facts; q('.op-why').textContent = why; q('.op-eq').textContent = eq; q('.op-leg').innerHTML = leg; paint();
+  }
+
+  // ---------- drawing ----------
+  const col = (pal: Palette, i: number) => (pal.red ? '#a30000' : pal.bg === '#ffffff' ? OKABE_ITO[i % 8] : ['#56B4E9', '#E69F00', '#009E73', '#CC79A7', '#F0E442', '#0072B2', '#f5f5f5', '#D55E00'][i % 8]);
+  let box = { x0: 0, x1: 1, y0: 0, y1: 1, w: 0, h: 0 };
+  function paintInto(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, extras: boolean) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const pts = ch.series.flatMap((s) => s.pts).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && (!ch.logy || p[1] > 0));
+    if (!pts.length) { ctx.fillStyle = pal.muted; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Nothing to draw yet', w / 2, h / 2); return; }
+    let x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0])), y0: number, y1: number;
+    const L = ch.logy ? (v: number) => Math.log10(Math.max(v, 1e-300)) : (v: number) => v;
+    if (ch.logy) { y0 = Math.floor(L(ch.ymin ?? Math.min(...pts.map((p) => p[1])))); y1 = Math.ceil(L(ch.ymax ?? Math.max(...pts.map((p) => p[1])))); if (y1 - y0 < 3) y1 = y0 + 3; x0 -= 0.5; x1 += 0.5; }
+    else if (ch.clipY) { [y0, y1] = ch.clipY; } else { y0 = Math.min(...pts.map((p) => p[1])); y1 = Math.max(...pts.map((p) => p[1])); const pad = (y1 - y0) * 0.08 || 1; y0 -= pad; y1 += pad; }
+    const ml = 46, mr = 10, mt = 10, mb = 34, pw = w - ml - mr, ph = h - mt - mb;
+    const X = (v: number) => ml + ((v - x0) / (x1 - x0)) * pw, Y = (v: number) => mt + ph - ((L(v) - y0) / (y1 - y0)) * ph;
+    box = { x0, x1, y0, y1, w, h };
+    ctx.lineWidth = 1; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11.5px system-ui, sans-serif';
+    const xt = niceTicks(x0, x1, Math.max(3, Math.round(pw / 70))), xs = xt.length > 1 ? xt[1] - xt[0] : 1;
+    ctx.beginPath(); for (const v of xt) { ctx.moveTo(X(v), mt); ctx.lineTo(X(v), mt + ph); } ctx.stroke(); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of xt) ctx.fillText(tickLabel(v, xs), X(v), mt + ph + 4);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    if (ch.logy) { for (let e = Math.ceil(y0); e <= y1; e += Math.max(1, Math.round((y1 - y0) / 6))) { const yy = mt + ph - ((e - y0) / (y1 - y0)) * ph; ctx.beginPath(); ctx.moveTo(ml, yy); ctx.lineTo(ml + pw, yy); ctx.stroke(); ctx.fillText('1e' + e, ml - 5, yy); } }
+    else { const yt = niceTicks(y0, y1, 6), ys = yt.length > 1 ? yt[1] - yt[0] : 1; for (const v of yt) { const yy = Y(v); ctx.beginPath(); ctx.moveTo(ml, yy); ctx.lineTo(ml + pw, yy); ctx.stroke(); ctx.fillText(tickLabel(v, ys), ml - 5, yy); } ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ml, Y(0)); ctx.lineTo(ml + pw, Y(0)); ctx.stroke(); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillStyle = pal.muted; ctx.fillText(ch.xlab, ml + pw / 2, h - 2);
+    ctx.save(); ctx.beginPath(); ctx.rect(ml, mt, pw, ph); ctx.clip();
+    for (const s of ch.series) { ctx.strokeStyle = col(pal, s.color ?? 0); ctx.lineWidth = s.w ?? 2; ctx.lineJoin = 'round'; ctx.beginPath(); let pen = false; for (const p of s.pts) { if (!Number.isFinite(p[1]) || (ch.logy && p[1] <= 0)) { pen = false; continue; } if (pen) ctx.lineTo(X(p[0]), Y(p[1])); else ctx.moveTo(X(p[0]), Y(p[1])); pen = true; } ctx.stroke(); }
+    if (ch.marks) { ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2; for (const m of ch.marks) { if (ch.logy) { ctx.beginPath(); ctx.moveTo(X(m.x), mt); ctx.lineTo(X(m.x), mt + ph); ctx.stroke(); } else { ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(X(m.x), mt + ph - 12); ctx.lineTo(X(m.x), mt + ph); ctx.stroke(); ctx.setLineDash([4, 4]); } } ctx.setLineDash([]); }
+    for (const d of ch.dots) { ctx.beginPath(); ctx.arc(X(d.x), Y(d.y), ch.logy ? 3.2 : 4.2, 0, 7); if (d.open) { ctx.fillStyle = pal.bg; ctx.fill(); ctx.strokeStyle = col(pal, d.c); ctx.lineWidth = 2; ctx.stroke(); } else { ctx.fillStyle = col(pal, d.c); ctx.fill(); } }
+    ctx.restore();
+    if (ch.logy && ch.marks && ch.marks[0]) { ctx.fillStyle = pal.ink; ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('← exact | not exact →  (2n − 1)', Math.min(ml + pw - 150, X(ch.marks[0].x) + 5), mt + 4); }
+    void extras;
+  }
+  function paint() { const w = Math.max(280, Math.round(cv.clientWidth || 360)), h = Math.round(w * 0.72), dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = `${w} / ${h}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); paintInto(ctx, w, h, pagePalette(), true); cv.setAttribute('aria-label', 'Graph: ' + (title || 'orthogonal polynomials')); }
+  new ResizeObserver(() => paint()).observe(cv);
+  cv.addEventListener('pointerdown', (e) => {
+    const r = cv.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, ml = 46 / box.w, mr = 10 / box.w; const t = (fx - ml) / (1 - ml - mr); if (t < 0 || t > 1 || !ch.series.length) return;
+    const x = box.x0 + t * (box.x1 - box.x0), parts = ch.series.map((s) => { let best = s.pts[0], bd = Infinity; for (const p of s.pts) { const d = Math.abs(p[0] - x); if (d < bd) { bd = d; best = p; } } return `${s.name}: ${best ? sig(best[1], 6) : '–'}`; });
+    q('.op-trace').textContent = `${ch.xlab === 'x' ? 'x' : 'at'} ≈ ${sig(x, 4)}   ${parts.slice(0, 4).join('   ')}`;
+  });
+
+  // ---------- controls ----------
+  function load(i: number) {
+    const e = EX[i]; tab = e.tab; if (e.fam) famSel.value = e.fam; if (e.n != null) q<HTMLInputElement>('.op-n').value = String(e.n);
+    if (e.a) q<HTMLInputElement>('.op-a').value = e.a; if (e.b) q<HTMLInputElement>('.op-b').value = e.b; if (e.f) q<HTMLInputElement>('.op-f').value = e.f;
+    if (e.w) q<HTMLInputElement>('.op-w').value = e.w; if (e.lo) q<HTMLInputElement>('.op-lo').value = e.lo; if (e.hi) q<HTMLInputElement>('.op-hi').value = e.hi;
+    q<HTMLInputElement>('.op-all').checked = e.tab === 'plot' && (e.n ?? 5) <= 6;
+    q('.op-exn').textContent = e.broken ? 'Why it breaks: ' + e.note : e.note; show(); build();
+  }
+  exSel.addEventListener('change', () => load(Number(exSel.value)));
+  root.addEventListener('click', (ev) => { const t = (ev.target as HTMLElement).closest('[data-tab]') as HTMLElement | null; if (!t) return; tab = t.dataset.tab as Tab; q('.op-exn').textContent = ''; show(); build(); });
+  root.addEventListener('input', (ev) => { const t = ev.target as HTMLElement; if (t === exSel) return; if (t === famSel) show(); build(); });
+  q('.op-png').addEventListener('click', () => { const c = document.createElement('canvas'), W = 1200, H = 864; c.width = W; c.height = H + 70; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H + 70); x.save(); x.translate(0, 70); paintInto(x, W, H, LIGHT, false); x.restore(); x.fillStyle = '#000'; x.font = '600 28px system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(title || 'Orthogonal polynomials', 20, 35); x.textAlign = 'right'; x.font = '22px system-ui, sans-serif'; x.fillStyle = '#555'; x.fillText('fibub.com', W - 20, 35); c.toBlob((b) => { if (b) save(b, 'orthogonal-polynomials.png', 'image/png'); }); });
+  q('.op-csv').addEventListener('click', () => { if (tableRows.length) save(new Blob([csv(tableRows)], { type: 'text/csv' }), 'orthogonal-polynomials.csv', 'text/csv'); });
+  q('.op-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(resultText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  load(0);
+</script>

@@ -1,0 +1,203 @@
+---
+// #T1511 Random polynomials: where do the roots of polynomials with random coefficients live?
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax rp">
+  <div class="ax-card">
+    <label class="rp-fl">Example
+      <select class="rp-ex" aria-label="Example"></select>
+    </label>
+    <p class="ax-help rp-exn" aria-live="polite"></p>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>Coefficients are <select class="rp-kind" aria-label="Kind of random coefficients">
+        <option value="kac">Kac: random numbers from the bell curve</option><option value="littlewood">Littlewood: random +1 or −1</option><option value="bernoulli01">Random 0 or 1</option>
+        <option value="weyl">Weyl: bell curve ÷ √(k!)</option><option value="elliptic">Elliptic: bell curve × √(binomial)</option><option value="rule">Typed rule for each coefficient</option><option value="own">My own fixed polynomial</option></select></label>
+      <label class="rp-nl"><span>Degree n</span> <input class="rp-n" type="number" min="1" max="300" step="1" inputmode="numeric" value="50" /></label>
+      <label class="rp-cl"><span>How many polynomials</span> <input class="rp-count" type="number" min="1" max="5000" step="1" inputmode="numeric" value="100" /></label>
+      <label class="rp-sl"><span>Random seed</span> <input class="rp-seed" type="number" step="1" inputmode="numeric" value="1" /></label>
+      <label class="rp-rl" style="grid-column:1 / -1">Rule for the coefficient aₖ (use k, n, g = bell-curve number, s = ±1, u = 0 to 1) <input class="rp-rule" spellcheck="false" autocomplete="off" value="g/k" /></label>
+      <label class="rp-ol" style="grid-column:1 / -1">Coefficients, highest power first <input class="rp-own" spellcheck="false" autocomplete="off" value="1 -8 28 -56 70 -56 28 -8 1" /></label>
+      <label class="rp-pl">Change the coefficient of x^ <input class="rp-pow" type="number" min="0" max="300" step="1" inputmode="numeric" value="0" /></label>
+      <label class="rp-dl">… by adding Δ = <input class="rp-delta" spellcheck="false" autocomplete="off" value="1e-4" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small rp-new">New random sample</button><span class="rp-prog ax-help"></span></div>
+    <p class="ax-err rp-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="rp-cv" role="img" aria-label="Roots in the complex plane"></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <div class="ax-seg"><button type="button" class="rp-zin" aria-label="Zoom in">+</button><button type="button" class="rp-zout" aria-label="Zoom out">−</button></div>
+      <button type="button" class="btn secondary small rp-reset">Reset view</button>
+    </div>
+    <p class="ax-help">Tap the picture to zoom in on that spot. Each dot is a root, the grey circle is the unit circle |z| = 1.</p>
+    <p class="rp-leg ax-help"></p>
+    <p class="rp-trace" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary rp-png">PNG</button><button type="button" class="btn secondary rp-csv">Roots CSV</button><button type="button" class="btn secondary rp-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card rp-out">
+    <h2>What the numbers say</h2>
+    <dl class="ax-facts rp-facts"></dl>
+    <p class="rp-why ax-help"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .rp-fl { display: flex; flex-direction: column; font-weight: 600; }
+  .rp-cv { display: block; width: 100%; max-width: 620px; margin: 0 auto; height: auto; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 8px; touch-action: pan-y; cursor: zoom-in; background: var(--bg); }
+  .rp-trace { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .rp-sw { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; }
+  .rp [hidden] { display: none !important; }
+  .rp-prog { margin-left: 8px; }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/random-polynomials';
+  import { parse, compile, variables } from '../../lib/sci/expr';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { sig, csv } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  type Ex = { name: string; kind: string; n?: number; count?: number; seed?: number; rule?: string; own?: string; pow?: number; delta?: string; note: string; broken?: boolean; zoom?: [number, number, number] };
+  const wil = (n: number) => R.wilkinson(n).reverse().map(String).join(' ');
+  const EX: Ex[] = [
+    { name: 'Kac: roots hug the unit circle (n = 50)', kind: 'kac', n: 50, count: 100, note: 'Coefficients from the bell curve. Almost every root lies just beside the circle |z| = 1, and on average only about (2/π) ln n + 0.63 ≈ 3.1 roots are real.' },
+    { name: 'Kac, degree 200', kind: 'kac', n: 200, count: 20, note: 'The ring gets sharper as n grows. Real roots are rare: about 4.0 at n = 200, all near +1 and −1.' },
+    { name: 'Littlewood: every coefficient ±1 (n = 24)', kind: 'littlewood', n: 24, count: 1500, note: 'A fractal appears: thick bands near the circle, and a hole-and-spike pattern around z = 1, −1, i, −i and the 6th roots of unity. No root can lie in |z| < ½ or |z| > 2.' },
+    { name: 'Littlewood zoomed at z = 1', kind: 'littlewood', n: 24, count: 3000, zoom: [1, 0, 0.35], note: 'Tap to zoom further. Close to z = 1 there is a clear gap, but along the circle roots pile up near the 6th roots of unity.' },
+    { name: 'Random 0 or 1 coefficients', kind: 'bernoulli01', n: 30, count: 800, note: 'Without negative coefficients the roots spread out to a heart-like curve and many have negative real part.' },
+    { name: 'Weyl: roots fill a disc evenly', kind: 'weyl', n: 40, count: 100, note: 'Dividing a_k by √(k!) makes a random version of eˣ. Its roots are scattered evenly (density 1/π per unit area) up to radius about √n.' },
+    { name: 'Elliptic: even on the sphere', kind: 'elliptic', n: 30, count: 100, note: 'With √(binomial) weights the roots are spread evenly over the Riemann sphere, so on the plane they thin out away from the origin, and the average number of real roots is exactly √n.' },
+    { name: 'Typed: aₖ = g / k (a random series)', kind: 'rule', rule: 'g/k', n: 60, count: 100, note: 'Coefficients shrinking like 1/k: the polynomial imitates a random series with radius of convergence 1, so roots again gather at the unit circle.' },
+    { name: 'Typed: aₖ = s · k (growing coefficients)', kind: 'rule', rule: 's*k', n: 40, count: 200, note: 'Coefficients that grow push the roots inside the unit circle, towards z = 0.' },
+    { name: 'BROKEN: Wilkinson, one coefficient nudged by 2⁻²³', kind: 'own', own: wil(20), pow: 19, delta: '-2^-23', n: 20, broken: true, note: '(x−1)(x−2)…(x−20): the roots are the whole numbers 1 to 20. Adding −0.00000012 to the −210 in front of x¹⁹ sends ten roots into the complex plane (Wilkinson, 1964). The problem is perfectly well defined, but the roots are extremely sensitive to the coefficients.' },
+    { name: 'BROKEN: a repeated root (x − 1)⁸ moved by 0.0001', kind: 'own', own: '1 -8 28 -56 70 -56 28 -8 1', pow: 0, delta: '1e-4', n: 8, broken: true, note: 'Eight roots sit at 1. A change of 0.0001 in the constant term scatters them around a circle of radius 0.0001^(1/8) ≈ 0.32: a change in the answer 3000 times bigger than the change in the data.' },
+    { name: 'BROKEN: Wilkinson degree 25, no change at all', kind: 'own', own: wil(25), pow: 24, delta: '0', n: 25, broken: true, note: 'The coefficients are whole numbers up to 25! ≈ 1.6e25, far more than a double can hold exactly. Just rounding them to the nearest double (relative error 1e-16) already scatters the roots into the complex plane: the "unperturbed" roots 1..25 are not recovered.' },
+  ];
+  const root = document.querySelector('.rp') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  const cv = q<HTMLCanvasElement>('.rp-cv'), errEl = q<HTMLElement>('.rp-err'), exSel = q<HTMLSelectElement>('.rp-ex'), kindSel = q<HTMLSelectElement>('.rp-kind');
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  let token = 0, view = { cx: 0, cy: 0, h: 1.6 }, base = { cx: 0, cy: 0, h: 1.6 };
+  let allRe: number[] = [], allIm: number[] = [], pertRe: number[] = [], pertIm: number[] = [], haveP = false, tilt = '', resultText = '', polys = 0;
+
+  function ruleFn(src: string): (v: ArrayLike<number>) => number {
+    if (!src.trim()) throw new Error('The coefficient rule is empty: try g, s, 1/k or k*s.');
+    let node; try { node = parse(src.replace(/,/g, '.')); } catch (e) { throw new Error(`Rule: ${(e as Error).message}`); }
+    const bad = variables(node).filter((v) => !['k', 'n', 'g', 'u', 's'].includes(v)); if (bad.length) throw new Error(`The rule uses "${bad[0]}", but only k, n, g, u and s are known.`);
+    return compile(node, ['k', 'n', 'g', 'u', 's']);
+  }
+  const showFields = () => {
+    const k = kindSel.value, own = k === 'own';
+    (q('.rp-rl') as HTMLElement).hidden = k !== 'rule'; (q('.rp-ol') as HTMLElement).hidden = !own; (q('.rp-pl') as HTMLElement).hidden = !own; (q('.rp-dl') as HTMLElement).hidden = !own;
+    (q('.rp-nl') as HTMLElement).hidden = own; (q('.rp-cl') as HTMLElement).hidden = own; (q('.rp-sl') as HTMLElement).hidden = own; (q('.rp-new') as HTMLElement).hidden = own;
+  };
+  const fact = (dt: string, dd: string, small = '') => `<div><dt>${dt}</dt><dd>${dd}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+  const wholeIn = (s: string, lo: number, hi: number, what: string) => { const v = Number(inp(s).value); if (!Number.isFinite(v) || Math.round(v) !== v || v < lo || v > hi) throw new Error(`${what}: type a whole number from ${lo} to ${hi}.`); return v; };
+  const numExpr = (src: string, what: string) => { let node; try { node = parse(src.replace(/,/g, '.')); } catch (e) { throw new Error(`${what}: ${(e as Error).message}`); } if (variables(node).length) throw new Error(`${what} must be a plain number.`); const v = compile(node, [])([]); if (!Number.isFinite(v)) throw new Error(`${what} is not a number.`); return v; };
+
+  function run() {
+    const my = ++token; errEl.hidden = true; q('.rp-prog').textContent = ''; haveP = false; allRe = []; allIm = []; pertRe = []; pertIm = [];
+    const kind = kindSel.value; let facts = '', why = '';
+    try {
+      if (kind === 'own') {
+        const pc = R.parseCoefficients(inp('.rp-own').value); if (pc.error) throw new Error(pc.error); const c = pc.coef!, deg = c.length - 1;
+        const pow = wholeIn('.rp-pow', 0, deg, `Power of x (0 to ${deg})`), dlt = numExpr(inp('.rp-delta').value, 'Δ');
+        const r0 = R.roots(c), c2 = c.slice(); c2[pow] += dlt; const r1 = R.roots(c2); polys = 1;
+        allRe = [...r0.re]; allIm = [...r0.im]; pertRe = [...r1.re]; pertIm = [...r1.im]; haveP = dlt !== 0;
+        // match perturbed roots to the nearest unused original root for the move size
+        const used = new Set<number>(); let worst = 0, nonreal = 0, moveSum = 0;
+        for (let i = 0; i < r1.re.length; i++) { let b = -1, bd = Infinity; for (let j = 0; j < r0.re.length; j++) { if (used.has(j)) continue; const d = Math.hypot(r1.re[i] - r0.re[j], r1.im[i] - r0.im[j]); if (d < bd) { bd = d; b = j; } } if (b >= 0) used.add(b); worst = Math.max(worst, bd); moveSum += bd; if (Math.abs(r1.im[i]) > 1e-7 * Math.max(1, Math.abs(r1.re[i]))) nonreal++; }
+        const nr0 = r0.re.length - R.realCount(r0, 1e-7);
+        facts += fact('Degree', String(deg)); facts += fact('Roots found', String(r0.re.length), r0.converged ? 'iteration converged' : 'did not fully converge (a repeated root slows it down)');
+        facts += fact('Complex (non-real) roots before', String(nr0), 'filled grey rings'); if (dlt !== 0) { facts += fact('Complex roots after the change', String(nonreal), 'orange dots'); facts += fact('Largest root move', sig(worst, 3), `for a change of ${sig(Math.abs(dlt), 3)} in one coefficient`); facts += fact('Amplification', Math.abs(dlt) > 0 ? sig(worst / Math.abs(dlt), 3) + '×' : '–', 'move ÷ size of the change: a well-behaved problem gives about 1 or less'); }
+        why = dlt === 0 ? 'The polynomial as typed (the coefficients are rounded to the nearest double-precision number before the roots are found).' : 'A tiny change in one coefficient: grey rings are the roots before, orange dots after, with a line joining each root to where it went.';
+        const xs = [...allRe, ...pertRe], ys = [...allIm, ...pertIm]; setBase(xs, ys);
+        resultText = `Polynomial of degree ${deg}, coefficient of x^${pow} changed by ${sig(dlt, 4)}: largest root move ${sig(worst, 3)}, ${nonreal} complex roots afterwards (${nr0} before).`;
+        void moveSum;
+        render(facts, why, `Roots: ${r0.re.length}`); return;
+      }
+      const n = wholeIn('.rp-n', 1, 300, 'Degree'); let count = wholeIn('.rp-count', 1, 5000, 'Number of polynomials'); const seed = Number(inp('.rp-seed').value) || 1;
+      const cap = Math.max(1, Math.floor(150000 / n)); const capped = count > cap; if (capped) count = cap;
+      const fn = kind === 'rule' ? ruleFn(inp('.rp-rule').value) : null; const rnd = R.rng(seed);
+      const draw = (): number[] => { if (!fn) return R.coefficients(kind as any, n, rnd); const a: number[] = []; for (let k = 0; k <= n; k++) { const v = fn([k, n, rnd.g(), rnd.u(), rnd.s()]); a.push(Number.isFinite(v) ? v : 0); } return a; };
+      if (fn) { const test = draw(); if (test.every((v) => v === 0)) throw new Error('Every coefficient came out as 0: change the rule.'); }
+      polys = 0; let real = 0, near05 = 0, near10 = 0, maxR = 0, minR = Infinity, total = 0, fail = 0; const t0 = performance.now();
+      const step = () => {
+        if (my !== token) return; const stop = performance.now() + 40;
+        while (polys < count && performance.now() < stop) {
+          const c = draw(), r = R.roots(c); polys++; if (!r.converged) fail++;
+          real += R.realCount(r, 1e-8); near05 += R.nearCircle(r, 0.05) * r.re.length; near10 += R.nearCircle(r, 0.1) * r.re.length; total += r.re.length;
+          for (let i = 0; i < r.re.length; i++) { allRe.push(r.re[i]); allIm.push(r.im[i]); const m = Math.hypot(r.re[i], r.im[i]); if (m > maxR) maxR = m; if (m < minR) minR = m; }
+        }
+        q('.rp-prog').textContent = polys < count ? `Computing ${polys} of ${count} …` : ''; if (polys === 1 || polys === count || polys % 25 === 0) { if (polys <= 1) setBase([], []); paint(); }
+        if (polys < count) { setTimeout(step, 0); return; }
+        const ms = performance.now() - t0, mean = real / polys;
+        facts += fact('Polynomials', String(polys), capped ? `capped to keep the page quick (${n} × ${polys} roots)` : `${total} roots drawn`);
+        facts += fact('Real roots per polynomial', sig(mean, 4), 'average, counted as real when the imaginary part is below 1e-8');
+        if (kind === 'kac' || (kind === 'rule' && false)) facts += fact('Expected (Kac)', sig(R.kacExpectedReal(n), 4), `exact integral; the large-n formula (2/π) ln n + 0.6257 gives ${sig(R.kacAsymptotic(n), 4)}`);
+        else if (kind === 'elliptic') facts += fact('Expected (elliptic)', sig(Math.sqrt(n), 4), 'exactly √n');
+        facts += fact('Roots within 0.05 of |z| = 1', sig((100 * near05) / Math.max(1, total), 3) + ' %', `within 0.1: ${sig((100 * near10) / Math.max(1, total), 3)} %`);
+        facts += fact('Smallest and largest |z|', `${sig(minR, 3)} to ${sig(maxR, 3)}`);
+        if (fail) facts += fact('Slow to converge', String(fail), 'polynomials where the root search stopped at 120 rounds');
+        facts += fact('Time', sig(ms / 1000, 3) + ' s');
+        why = ({ kac: 'Kac (1943): with bell-curve coefficients almost all roots crowd round the unit circle, with real roots clustered near +1 and −1.', littlewood: 'Littlewood polynomials: every root lies in ½ < |z| < 2. The pattern is a fractal whose detail grows with the degree.', bernoulli01: 'Coefficients 0 or 1: the roots lie between the circle |z| = 1 and the golden ratio bounds, and many sit well inside.', weyl: 'Weyl ensemble: roots are evenly scattered over a disc of radius about √n, like the zeros of a random entire function.', elliptic: 'Elliptic ensemble: roots are uniform on the Riemann sphere, so under the circle |z| = 1 there are n/2 roots on average.', rule: 'A typed rule: aₖ is computed from the index k, the degree n and fresh random numbers g, u and s for each coefficient.' } as Record<string, string>)[kind] + (capped ? ' (Fewer polynomials than asked, to keep the page quick.)' : '');
+        resultText = `${polys} random polynomials of degree ${n} (${kindSel.selectedOptions[0].text}): mean real roots ${sig(mean, 4)}, ${sig((100 * near05) / Math.max(1, total), 3)} % of roots within 0.05 of the unit circle, |z| from ${sig(minR, 3)} to ${sig(maxR, 3)}.`;
+        render(facts, why, `Roots: ${total}`);
+      };
+      view = { ...view }; if (kind !== 'own') { const e = EX[Number(exSel.value)]; if (!(e && e.zoom && e.kind === kind)) { const rr = kind === 'weyl' ? Math.sqrt(n) * 1.15 : kind === 'bernoulli01' ? 2.2 : kind === 'elliptic' ? 2.6 : kind === 'littlewood' ? 2.1 : kind === 'rule' ? 2.2 : 1.5; base = { cx: 0, cy: 0, h: rr }; view = { ...base }; } }
+      step();
+    } catch (e) { errEl.textContent = (e as Error).message; errEl.hidden = false; allRe = []; allIm = []; q('.rp-facts').innerHTML = ''; q('.rp-why').textContent = ''; paint(); }
+  }
+  function render(facts: string, why: string, leg: string) {
+    q('.rp-facts').innerHTML = facts; q('.rp-why').textContent = why;
+    q('.rp-leg').innerHTML = haveP ? `<span><i class="rp-sw" style="border:2px solid currentColor;box-sizing:border-box"></i>before</span> &nbsp; <span><i class="rp-sw" style="background:#D55E00"></i>after the change</span>` : leg; paint();
+  }
+  function setBase(xs: number[], ys: number[]) {
+    if (!xs.length) return; let m = 0.5; for (let i = 0; i < xs.length; i++) m = Math.max(m, Math.abs(xs[i] - 0), Math.abs(ys[i])); const h = m * 1.12;
+    base = { cx: 0, cy: 0, h }; view = { ...base };
+  }
+  function paintInto(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, full: boolean) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const s = w / (2 * view.h), X = (x: number) => w / 2 + (x - view.cx) * s, Y = (y: number) => h / 2 - (y - view.cy) * s;
+    ctx.lineWidth = 1; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11.5px system-ui, sans-serif';
+    const tk = niceTicks(view.cx - view.h, view.cx + view.h, 6), st = tk.length > 1 ? tk[1] - tk[0] : 1;
+    ctx.beginPath(); for (const v of tk) { ctx.moveTo(X(v), 0); ctx.lineTo(X(v), h); } const ty = niceTicks(view.cy - view.h, view.cy + view.h, 6); for (const v of ty) { ctx.moveTo(0, Y(v)); ctx.lineTo(w, Y(v)); } ctx.stroke();
+    ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), h); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of tk) { if (Math.abs(v) < st * 1e-6) continue; const x = X(v); if (x > 14 && x < w - 14) ctx.fillText(tickLabel(v, st), x, Math.min(h - 14, Math.max(2, Y(0) + 3))); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; for (const v of ty) { if (Math.abs(v) < st * 1e-6) continue; const y = Y(v); if (y > 10 && y < h - 10) ctx.fillText(tickLabel(v, st) + 'i', Math.min(w - 36, Math.max(2, X(0) + 4)), y); }
+    ctx.strokeStyle = pal.red ? '#6e0000' : pal.bg === '#ffffff' ? '#8a8a8a' : '#9a9a9a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(X(0), Y(0), s, 0, 7); ctx.stroke();
+    const n = allRe.length, dot = n > 60000 ? 1.1 : n > 15000 ? 1.5 : n > 3000 ? 2 : 3.2;
+    ctx.fillStyle = pal.accent; ctx.globalAlpha = n > 20000 ? 0.45 : n > 3000 ? 0.65 : 0.9;
+    if (haveP) ctx.globalAlpha = 1;
+    if (haveP) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(X(allRe[i]), Y(allIm[i]), 5, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1; ctx.fillStyle = pal.accent2; for (let i = 0; i < pertRe.length; i++) { ctx.beginPath(); ctx.arc(X(pertRe[i]), Y(pertIm[i]), 3.4, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+    else { const d2 = dot * 2; for (let i = 0; i < n; i++) { const x = X(allRe[i]), y = Y(allIm[i]); if (x < -3 || y < -3 || x > w + 3 || y > h + 3) continue; if (dot < 2) ctx.fillRect(x - dot, y - dot, d2, d2); else { ctx.beginPath(); ctx.arc(x, y, dot, 0, 7); ctx.fill(); } } ctx.globalAlpha = 1; }
+    void full;
+  }
+  function paint() { const w = Math.max(260, Math.round(cv.clientWidth || 360)), dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr); const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); paintInto(ctx, w, w, pagePalette(), true); cv.setAttribute('aria-label', `Roots in the complex plane: ${allRe.length} dots, window from ${sig(view.cx - view.h, 3)} to ${sig(view.cx + view.h, 3)}`); }
+  new ResizeObserver(() => paint()).observe(cv);
+  cv.addEventListener('pointerdown', (e) => {
+    const r = cv.getBoundingClientRect(), s = r.width / (2 * view.h), x = view.cx + (e.clientX - r.left - r.width / 2) / s, y = view.cy - (e.clientY - r.top - r.height / 2) / s;
+    let best = Infinity, bi = -1; for (let i = 0; i < allRe.length; i++) { const d = Math.hypot(allRe[i] - x, allIm[i] - y); if (d < best) { best = d; bi = i; } }
+    if (bi >= 0 && best * s < 14) q('.rp-trace').textContent = `Root: ${sig(allRe[bi], 8)} ${allIm[bi] < 0 ? '−' : '+'} ${sig(Math.abs(allIm[bi]), 8)} i   (|z| = ${sig(Math.hypot(allRe[bi], allIm[bi]), 6)})`; else q('.rp-trace').textContent = `Zoomed in at ${sig(x, 4)} ${y < 0 ? '−' : '+'} ${sig(Math.abs(y), 4)} i`;
+    view = { cx: x, cy: y, h: Math.max(view.h / 2, base.h / 4096) }; paint();
+  });
+  q('.rp-zin').addEventListener('click', () => { view = { ...view, h: Math.max(view.h / 2, base.h / 4096) }; paint(); });
+  q('.rp-zout').addEventListener('click', () => { view = { ...view, h: Math.min(view.h * 2, base.h * 4) }; paint(); });
+  q('.rp-reset').addEventListener('click', () => { view = { ...base }; paint(); });
+  function load(i: number) {
+    const e = EX[i]; kindSel.value = e.kind; if (e.n) inp('.rp-n').value = String(e.n); if (e.count) inp('.rp-count').value = String(e.count); inp('.rp-seed').value = String(e.seed ?? 1);
+    if (e.rule) inp('.rp-rule').value = e.rule; if (e.own) inp('.rp-own').value = e.own; if (e.pow != null) inp('.rp-pow').value = String(e.pow); if (e.delta != null) inp('.rp-delta').value = e.delta;
+    q('.rp-exn').textContent = e.broken ? 'Why it breaks: ' + e.note : e.note; showFields(); run();
+    if (e.zoom) { view = { cx: e.zoom[0], cy: e.zoom[1], h: e.zoom[2] }; paint(); }
+  }
+  exSel.addEventListener('change', () => load(Number(exSel.value)));
+  root.addEventListener('input', (ev) => { const t = ev.target as HTMLElement; if (t === exSel) return; if (t === kindSel) { showFields(); q('.rp-exn').textContent = ''; } run(); });
+  q('.rp-new').addEventListener('click', () => { inp('.rp-seed').value = String((Number(inp('.rp-seed').value) || 0) + 1); run(); });
+  q('.rp-png').addEventListener('click', () => { const W = 1200, c = document.createElement('canvas'); c.width = W; c.height = W + 70; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, W, W + 70); x.save(); x.translate(0, 70); paintInto(x, W, W, LIGHT, false); x.restore(); x.fillStyle = '#000'; x.font = '600 28px system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(`Roots of random polynomials: ${kindSel.selectedOptions[0].text.split(':')[0]}`, 20, 35); x.textAlign = 'right'; x.font = '22px system-ui, sans-serif'; x.fillStyle = '#555'; x.fillText('fibub.com', W - 20, 35); c.toBlob((b) => { if (b) save(b, 'random-polynomial-roots.png', 'image/png'); }); });
+  q('.rp-csv').addEventListener('click', () => { if (!allRe.length) return; const rows: (string | number)[][] = [['re', 'im']]; for (let i = 0; i < allRe.length && i < 200000; i++) rows.push([+allRe[i].toPrecision(10), +allIm[i].toPrecision(10)]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'random-polynomial-roots.csv', 'text/csv'); });
+  q('.rp-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(resultText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  load(0);
+</script>

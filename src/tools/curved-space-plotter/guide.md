@@ -12,7 +12,7 @@ order: 3357
 icon: compass
 works: offline
 updated: 2026-12-07
-related: [poincare-disk, complex-plotter, surface-plotter, vector-lab-3d, function-grapher, equation-atlas, four-d-viewer, riemann-surfaces, ricci-flow]
+related: [poincare-disk, complex-plotter, surface-plotter, vector-lab-3d, function-grapher, equation-atlas, four-d-viewer, riemann-surfaces, ricci-flow, roulette-curves]
 sources:
   - "Sphere: great-circle distance by the haversine formula with Earth mean radius 6371.0088 km (IUGG); London to New York about 5570 km (checked). Spherical triangle angle excess = area (Girard)."
   - "Hyperbolic plane: Poincare disk, distance arcosh(1 + 2|a-b|^2 / ((1-|a|^2)(1-|b|^2))), triangle area = pi - angle sum (Lambert, Gauss); Klein model for lines (Cannon, Floyd, Kenyon and Parry, Hyperbolic Geometry, MSRI 1997)."
