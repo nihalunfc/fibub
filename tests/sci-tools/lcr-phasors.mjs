@@ -6,7 +6,7 @@ import * as L from '../../src/lib/sci/lcr-phasors.ts';
 import { seeded, isRight } from '../../src/lib/sci/elec-quiz.ts';
 const near = (a, b, r = 1e-9) => Math.abs(a - b) <= r * Math.abs(b) + 1e-15;
 
-export default async (check) => {
+export default async (check, h) => {
   const s = L.lcr(20, 0.1, 10e-6, 50, 10);
   check('lcr: reactances at 50 Hz', near(s.XL, 31.415926535897935) && near(s.XC, 318.30988618379064));
   check('lcr: impedance, current, phase match complex numbers', near(s.Z, 287.5902364171056) && near(s.I, 0.03477169504981571) && near((s.phi * 180) / Math.PI, -86.01223851483479));
@@ -26,4 +26,20 @@ export default async (check) => {
     if (!near(qs[0].answer, 2 * Math.PI * f * mH / 1000, 1e-12)) ok = false;
   }
   check('lcr: 40 seeded question sets check out', ok);
+
+  // New with the article on MATEC Web of Conferences 192: 02067 (doi:10.1051/matecconf/201819202067, CC BY 4.0):
+  // the LED driver input row rebuilt as an equivalent series R-L circuit on Thailand's 225 V, 50 Hz supply.
+  // C = 1 F makes X_C = 3.2 mOhm at 50 Hz, so the series capacitor is negligible and this is a plain R-L circuit.
+  const d = L.lcr(437.1814, 0.405881, 1, 50, 225);
+  h.near('lcr: LED driver equivalent R-L current', d.I, 0.494075, 1e-6);
+  h.near('lcr: LED driver equivalent R-L power factor', d.pf, 0.96, 1e-5);
+  h.near('lcr: LED driver equivalent R-L real power is the printed 106.7204 W', d.P, 106.7204, 1e-3);
+  const d1 = L.lcr(449.816, 0.33454, 1, 50, 225);
+  h.near('lcr: fundamental-frequency equivalent current', d1.I, 0.487087, 1e-6);
+  h.near('lcr: fundamental-frequency equivalent power factor', d1.pf, 0.973775, 1e-5);
+  h.near('lcr: fundamental-frequency equivalent gives the same 106.7204 W', d1.P, 106.7204, 1e-3);
+  h.rel('lcr: the two equivalents differ in current by the 17 % distortion factor', d1.I / d.I, 1 / Math.sqrt(1 + 0.17 ** 2), 1e-5);
+  let worst = 0;
+  for (let i = 1; i <= 200; i++) for (let k = 1; k <= 60; k++) { const q = L.lcr(i * 5, k * 0.02, 1, 50, 225); worst = Math.max(worst, q.P / (225 * q.I)); }
+  check('lcr: real power never exceeds volts x amps over 12,000 R-L circuits', worst <= 1 && worst > 0.999);
 };

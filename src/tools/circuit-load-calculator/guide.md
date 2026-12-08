@@ -52,6 +52,8 @@ On a 15 A, 120 V circuit you run a 1,200 W microwave (short use) and 100 W of LE
 
 **Why 80%?** In the US and Canada, breakers are only rated to carry their full current for short periods; loads that run for hours are held to 80% of the rating. A 15 A circuit gives 1,440 W of continuous load at 120 V.
 
+**My LED lighting adds up fine in watts but the breaker still trips.** Because the breaker sees amps, not watts, and this page works in watts at a power factor of 1. A great many LED drivers and lamps run at a power factor near 0.5, so they draw about **twice** the current their wattage suggests: eighteen 17 W LED tubes are 304 W, which looks like 1.3 A, while their actual load is about 530 VA and 2.2 A. For a load like that, enter its **volt-amps**, or the amps on its label, under *Or enter a rating* instead of its watts — the figure on an LED lamp's box is watts, and the volt-amps are usually only in the datasheet or on a meter. One more thing the watts hide: a three-phase lighting circuit's neutral carries the third, ninth and fifteenth harmonics of all three phases added together, so it can carry more current than any one phase, and sizing it from the phase current is the usual mistake.
+
 **Does it work for 3-phase or motors?** No. It assumes single-phase and a power factor of 1. Motors draw several times their running current for a moment at start-up.
 
 **Is the answer a safety guarantee?** No. It ignores wire size, length, outlet ratings, other loads on the same circuit and local rules. Use a licensed electrician for any change to wiring.

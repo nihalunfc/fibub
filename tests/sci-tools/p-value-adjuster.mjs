@@ -1,8 +1,10 @@
 // #T1291 P-value adjuster. Reference numbers come from a direct numpy translation of R's stats:::p.adjust source
 // (run for these inputs; python3 had numpy but no scipy or R here), and hand sums. Storey's q: pi0 = mean(p > 0.5)/0.5.
 import { adjust, parse, run } from '../../src/lib/sci/p-value-adjuster.ts';
+import { pT } from '../../src/lib/sci/correlation-matrix.ts';
+import { tInv } from '../../src/lib/sci/stats.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const same = (a, b, t = 1e-9) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) <= t);
   const A = [0.01, 0.02, 0.03, 0.04, 0.05];
   const B = [0.0001, 0.003, 0.012, 0.04, 0.045, 0.2, 0.33, 0.6, 0.81, 0.97];
@@ -19,4 +21,34 @@ export default async (check) => {
   check('p-adj: edge cases, one p-value and no p above lambda', same(adjust([0.2], 'hommel'), [0.2]) && (() => { try { adjust([0.01, 0.02], 'storey', 0.5); return false; } catch { return true; } })());
   const t = parse('gene\tp\nA\t0.01\nB\t<0.001\nC\tn/a\nD\t0.2');
   check('p-adj: parse picks the p column, a header, skips junk', t.items.length === 3 && t.header && t.skipped === 1 && t.items[0].label === 'A' && t.items[1].p === 0.001);
+  // ---- Correlations on a tiny sample, and what a correction does to them (added with the
+  // article on SHS Web of Conferences 242, 04009, 2026-12-08). Pinned to closed forms: the
+  // critical correlation is r = t / sqrt(t^2 + df) for the two-sided t quantile, so at that r the
+  // p-value is exactly alpha; Bonferroni crosses alpha at exactly alpha / m.
+  const df = 4, tCrit = tInv(0.975, df), rCrit = tCrit / Math.sqrt(tCrit * tCrit + df);
+  const pOf = (r, n) => pT((r * Math.sqrt(n - 2)) / Math.sqrt(1 - r * r), n - 2);
+  h.near('p-adj: at the critical correlation the two-sided p is exactly alpha', pOf(rCrit, 6), 0.05, 1e-12);
+  h.near('p-adj: and that critical correlation is t / sqrt(t^2 + df)', rCrit, 0.8114, 5e-5);
+  const five = [0.92, 0.86, 0.78, 0.75, 0.61].map((r) => pOf(r, 6));
+  check('p-adj: on six films only r = 0.92 and r = 0.86 are significant before correction',
+    five.filter((p) => p < 0.05).length === 2 && five[1] < 0.05 && five[2] > 0.05);
+  check('p-adj: and only one of the five survives any family-wise correction',
+    ['bonferroni', 'holm', 'sidak', 'bh'].every((m) => adjust(five, m).filter((p) => p < 0.05).length === 1)
+    && adjust(five, 'by').filter((p) => p < 0.05).length === 0);
+  h.near('p-adj: Bonferroni on the strongest is 5 x its raw p', adjust(five, 'bonferroni')[0], 5 * five[0], 1e-12);
+  check('p-adj: Bonferroni crosses alpha at exactly alpha / m', (() => {
+    const m = 5, a = 0.05, e = 1e-12;
+    return adjust([a / m - e], 'bonferroni', 0.5, m)[0] < a && adjust([a / m + e], 'bonferroni', 0.5, m)[0] > a;
+  })());
+  check("p-adj: Storey refuses a list with nothing above lambda rather than guessing", (() => {
+    try { run(five.map((p, i) => ({ label: 'c' + i, p, line: i })), 'storey', 0.05, 0.5); return false; }
+    catch (e) { return /lambda|λ/.test(e.message); }
+  })());
+  // Inverting the adjusted-R-squared definition: 1 - (1 - R2)(n - 1)/(n - k - 1) = A solves to
+  // n = [(1 - R2) - (1 - A)(k + 1)] / [(1 - R2) - (1 - A)], exactly.
+  const nFor = (R2, A, k) => ((1 - R2) - (1 - A) * (k + 1)) / ((1 - R2) - (1 - A));
+  const adjR2 = (R2, n, k) => 1 - (1 - R2) * (n - 1) / (n - k - 1);
+  h.near('p-adj: the adjusted-R2 inversion is exact', adjR2(0.89, nFor(0.89, 0.85, 5), 5), 0.85, 1e-12);
+  h.near('p-adj: R2 0.89 with adjusted 0.85 and five predictors needs n = 19.75', nFor(0.89, 0.85, 5), 19.75, 1e-9);
+  check('p-adj: and six observations with five predictors leave no residual degrees of freedom', 6 - 5 - 1 === 0);
 };

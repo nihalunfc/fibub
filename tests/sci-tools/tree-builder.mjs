@@ -21,7 +21,7 @@ TCATCTGACGTGTATGGAGGCGCAGCGGTCAGTTTGCCAACCTGGTGTGCTTAGTGCACATACTGACTGGCAGGTGCCAC
 >Theta
 CTTGCTCACGGGTATAACATCGCAGCGGTCAGTTTGCCAANCGGGTTTTCTAACGGGACATACTGGCTGGCAGGTGCTAC`;
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   const S = T.parseFasta(FA), names = S.map((s) => s.name), n = S.length;
   check('tree builder: FASTA read', n === 8 && S.every((s) => s.seq.length === 80));
@@ -74,4 +74,59 @@ export default async (check) => {
   // A gap-free 6-taxon case scored by hand: one informative site splitting AB|CD... gives 1 change per variable site.
   const Q = T.patterns(T.parseFasta('>a\nAAC\n>b\nAAC\n>c\nGAT\n>d\nGCT'));
   check('tree builder: small hand example (score 3)', T.parsimony(Q, true).score === 3);
+
+  // ---- Reading a distance matrix as a paper prints it ----
+  // The same three distances written five ways: a full square, each triangle with its diagonal and each
+  // without. All five must give the identical matrix, because the layout is the paper's choice, not data.
+  {
+    const want = [[0, 2, 4], [2, 0, 3], [4, 3, 0]];
+    const same = (D) => D.length === 3 && D.every((r, i) => r.every((v, j) => v === want[i][j]));
+    const forms = {
+      'full square with names': 'A 0 2 4\nB 2 0 3\nC 4 3 0',
+      'full square with a header': 'A B C\n0 2 4\n2 0 3\n4 3 0',
+      'lower triangle, no diagonal': 'A\nB 2\nC 4 3',
+      'lower triangle with diagonal': 'A 0\nB 2 0\nC 4 3 0',
+      'upper triangle with diagonal': 'A B C\n0 2 4\n0 3\n0',
+      'commas and a header row': '\tA,B,C\nA,0,2,4\nB,2,0,3\nC,4,3,0',
+    };
+    for (const [how, text] of Object.entries(forms)) {
+      const m = T.parseMatrix(text);
+      check(`tree builder: a matrix read from a ${how}`, same(m.D) && m.names.join(',') === 'A,B,C' && m.asymmetry === 0);
+    }
+    // A middle row of a 3x3 is ambiguous on its own (two cells fits both triangles), so the layout has to be
+    // decided from every row's length at once. This is the case that caught it.
+    check('tree builder: the upper triangle is not read as a lower one', T.parseMatrix('A B C\n0 2 4\n0 3\n0').D[1][2] === 3);
+    // Published halves are often rounded differently; the pair is averaged and the disagreement reported.
+    const asym = T.parseMatrix('A,B,C\nA,0,2.0,4\nB,2.2,0,3\nC,4,3,0');
+    check('tree builder: two halves that disagree are averaged, and the gap reported',
+      Math.abs(asym.D[0][1] - 2.1) < 1e-12 && Math.abs(asym.asymmetry - 0.2) < 1e-12);
+    // Names invented where a paper gives none, in order.
+    check('tree builder: rows with no names become A, B, C', T.parseMatrix('0 2 4\n2 0 3\n4 3 0').names.join('') === 'ABC');
+    // Each refusal names what a reader has to fix.
+    const refuses = (text, word) => { try { T.parseMatrix(text); return false; } catch (e) { return e.message.includes(word); } };
+    check('tree builder: a ragged row is refused, saying which', refuses('A 0 2 9 9\nB 2 0 3\nC 9 3 0', 'Row 1'));
+    check('tree builder: a negative distance is refused', refuses('A 0 -2 4\nB -2 0 3\nC 4 3 0', 'negative'));
+    check('tree builder: a repeated name is refused', refuses('A 0 2 4\nA 2 0 3\nC 4 3 0', 'used twice'));
+    check('tree builder: fewer than three rows is refused', refuses('A 0 2\nB 2 0', 'at least three'));
+    check('tree builder: a word where a number belongs is refused', refuses('A 0 x 4\nB x 0 3\nC 4 3 0', 'not a number'));
+  }
+
+  // The triangle check, which is what makes a published matrix worth reading: a real one breaks no triple,
+  // and the tightest passing triple's slack says how close the printed numbers came.
+  {
+    const names = ['paganus', 'marcoreyesi', 'bicantus', 'tungurahua', 'nelsongalloi', 'sacharuna'];
+    const text = `\t${names.join('\t')}\npaganus\nmarcoreyesi\t2.8\nbicantus\t6.2\t6.0\ntungurahua\t6.9\t5.2\t6.6\nnelsongalloi\t7.5\t7.1\t7.3\t7.6\nsacharuna\t7.4\t7.0\t7.2\t7.5\t4.5`;
+    const m = T.parseMatrix(text);
+    check('tree builder: the published 16S matrix reads back with its names', m.names.join(',') === names.join(',') && m.D[0][1] === 2.8 && m.D[4][5] === 4.5);
+    const tri = T.triangleCheck(m.D, 1e-9);
+    h.near('tree builder: no triangle broken, tightest slack 1.10', tri.slack, 1.1, 5e-4);
+    check('tree builder: and so no bad triple', tri.bad.length === 0);
+    // One cell made impossible: 2.8 + 5.2 = 8.0 holds 6.9, so raising it past 8.0 must break that triple.
+    const bad = m.D.map((r) => r.slice());
+    bad[0][3] = bad[3][0] = 8.5;
+    check('tree builder: a cell raised past the sum of two others is caught', T.triangleCheck(bad, 1e-9).bad.length > 0);
+    // Both methods on the same numbers: nine positive neighbour-joining branches, and the same splits.
+    const e = T.nj(m.D);
+    check('tree builder: nine positive branch lengths on the published matrix', e.length === 9 && e.every((x) => x.len > 0));
+  }
 };

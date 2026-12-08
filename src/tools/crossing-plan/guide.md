@@ -57,6 +57,8 @@ In the planned crosses, P4 × P3 is unrelated (0), S2 × X3 has coancestry 0.156
 
 ## FAQ
 
+**How much of a line came from one founder?** Twice its coancestry with that founder — so a plant whose coancestry with an ancestor is 0.25 is expected to carry half that ancestor's genome. This holds **only when the founders are entered as non-inbred (F = 0)**, and that is the opposite of what you want for inbreeding depression, where a pure line should be entered as F = 1. With an inbred founder the same coancestry doubles to 0.5 and the "twice the coancestry" reading stops being the genome share, so decide which question you are asking before you fill the founder column. One identity worth keeping: if a plant's other parent itself carries a share *s* of the ancestor, the plant's own inbreeding coefficient is exactly *s*/2, so its ancestral share minus a half **is** its inbreeding coefficient.
+
 **What is the difference between coancestry and relationship?** The additive relationship is twice the coancestry. Full sibs from unrelated, non-inbred parents have a coancestry of 0.25 and a relationship of 0.5.
 
 **How big a pedigree?** Up to 2,500 plants. The coancestry matrix download is for pedigrees of up to 400 plants.

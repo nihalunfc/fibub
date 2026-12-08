@@ -32,4 +32,31 @@ export default async (check) => {
   check('band: graphene v_F (t 2.7 eV, d 0.142 nm) = 8.737e5 m/s', near(B.grapheneVF(2.7, 0.142), 873730.709, 0.01));
   check('band: chain effective mass ħ²/(2ta²)', near(B.tbMass(1, 0.3), 0.4233311, 1e-6));
   { const p = B.tbPath({ kind: 'graphene', t: 1, delta: 0 }, 10); check('band: graphene path Γ K M Γ', p.ticks.map((t) => t.label).join('') === 'ΓKMΓ' && p.pts.length === 31); }
+
+  // --- New with the article on the calibrated graphene Fermi velocity
+  // (/blog/discoveries/graphene-fermi-velocity-calibration-implies-tight-binding-hopping-2-56-ev/).
+  // Tene, Guevara, Viteri, Maldonado, Pisarra, Sindona, Vacacela Gomez and Bellucci (2022), Nanomaterials
+  // 12(12): 2028, doi:10.3390/nano12122028 (CC BY 4.0). Bond length 0.142 nm; velocities 0.829 and 1.0 Mm/s.
+  {
+    const abs2 = (a, b, tol) => Math.abs(a - b) <= tol;
+    const D = 0.142, tUsed = 2.5618, tRef = 3.0902;
+    const tFromV = (v) => (2 * B.HBAR_EVS * v) / (3 * D * 1e-9);
+    check('band: graphene v_F 0.829 Mm/s inverts to t = 2.5618 eV', abs2(tFromV(0.829e6), tUsed, 5e-5) && abs2(tFromV(1e6), tRef, 5e-5));
+    check('band: graphene t = 2.5618 eV gives v_F 8.2900e5 m/s', abs2(B.grapheneVF(tUsed, D) / 1e5, 8.29, 5e-4) && abs2(B.grapheneVF(tRef, D) / 1e6, 1, 5e-5));
+    { const m = { kind: 'graphene', t: tUsed, delta: 0 };
+      check('band: graphene band maximum is 3t at Γ and t at M',
+        abs2(B.tbBands(m, 0, 0)[1], 3 * tUsed, 1e-9) && abs2(B.tbBands(m, (2 * Math.PI) / 3, 0)[1], tUsed, 1e-9)); }
+    // The paper's own confinement relations at its own velocity: gap = 2 pi hbar v / w, m* = gap / (2 v^2).
+    { const v = 0.829e6, gap = (w) => (2 * Math.PI * B.HBAR_EVS * v) / (w * 1e-9);
+      const mass = (w) => (gap(w) * 1.602176634e-19) / (2 * v * v) / 9.1093837015e-31;
+      check('band: graphene ribbon gaps 1.2698 eV at 2.7 nm and 0.017140 eV at 200 nm', abs2(gap(2.7), 1.2698, 5e-5) && abs2(gap(200), 0.01714, 5e-6));
+      check('band: those ribbons carry 0.16249 and 0.00219 electron masses', abs2(mass(2.7), 0.16249, 5e-5) && abs2(mass(200), 0.00219, 5e-6)); }
+    // How far the real band departs from the straight Dirac line at 0.2 eV, towards Γ and towards M.
+    { const m = { kind: 'graphene', t: tUsed, delta: 0 }, K = [(2 * Math.PI) / 3, (2 * Math.PI) / (3 * Math.sqrt(3))];
+      const un = (v) => { const n = Math.hypot(v[0], v[1]); return [v[0] / n, v[1] / n]; };
+      const dev = (dir, E) => { let lo = 0, hi = 1; for (let k = 0; k < 70; k++) { const q = (lo + hi) / 2; B.tbBands(m, K[0] + dir[0] * q, K[1] + dir[1] * q)[1] < E ? (lo = q) : (hi = q); } const q = (lo + hi) / 2; return (E / (1.5 * tUsed * q) - 1) * 100; };
+      const toG = un([-K[0], -K[1]]), toM = un([(2 * Math.PI) / 3 - K[0], -K[1]]);
+      check('band: graphene Dirac line is good to 1.4 % at 0.2 eV (+1.252 % to Γ, −1.354 % to M)', abs2(dev(toG, 0.2), 1.252, 2e-3) && abs2(dev(toM, 0.2), -1.354, 2e-3));
+      check('band: trigonal warping splits the two directions by 13 % at 1 eV', abs2(dev(toG, 1), 5.389, 2e-3) && abs2(dev(toM, 1), -8.037, 2e-3)); }
+  }
 };
