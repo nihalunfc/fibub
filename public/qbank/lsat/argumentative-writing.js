@@ -682,5 +682,45 @@ export default {
 <p>Perspective 1 is right about the harms. Injuries, fires and frightened animals are real costs, and a professional display delivers the spectacle far more safely.</p>
 <p>Perspective 2 is right that a ban could fail in practice. If people can still buy fireworks elsewhere, they will, and the goods may be less safe than those sold under a licence.</p>
 <p>Perspective 3 is the way between. Restricting sales to the safest types, to adults and to a few days reduces the injuries, while fines for use near buildings and parks target the worst misuse. Encouraging organised displays gives people a safer alternative without forbidding their own.</p>` },
+    { id: 'lsat-aw-071', type: 'open', level: 3, exams: ['lsat'], sub: 'environment', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should shops be required to charge a fee for every disposable coffee cup, so that customers are encouraged to bring their own?</p>
+<p><b>Perspective 1:</b> Millions of cups are used once and thrown away, and many cannot be recycled because of their plastic lining; a small fee has cut waste in places that have tried it, at almost no cost to the public.</p>
+<p><b>Perspective 2:</b> A fee is a tax on people who forget their cup, falls hardest on those with little money, and may do little if the price is too low to change habits; shops will also carry the burden of collecting it.</p>
+<p><b>Perspective 3:</b> Shops should be required to offer a discount to customers who bring their own cup and a deposit scheme for borrowed ones, with a modest fee on disposable cups if waste has not fallen after a year.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>A city should require a modest fee on disposable cups, because it changes habits cheaply, but it should pair the fee with a discount and a way to borrow a cup.</p>
+<p>Perspective 1 is right that the waste is large and that a small price has worked elsewhere. A cup used for ten minutes and then thrown away is a poor use of material, and many cups cannot be recycled at all.</p>
+<p>Perspective 2 points to a real unfairness. A fee that falls on those who forget, or who cannot afford extras, is a burden, and shops should not be left to collect it without help. These are reasons to design the scheme well, not reasons to do nothing.</p>
+<p>Perspective 3 offers the best way forward. A discount rewards a good habit without punishing anyone, a deposit scheme lets people who forgot a cup borrow one, and a fee that applies only if waste fails to fall keeps the policy honest. Together these steps answer the harm in Perspective 1 and the fairness worry in Perspective 2.</p>` },
+    { id: 'lsat-aw-072', type: 'open', level: 3, exams: ['lsat'], sub: 'education', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should public universities charge the same tuition for every degree programme, whatever it costs to teach?</p>
+<p><b>Perspective 1:</b> A single price is simple and fair, and it stops students from being steered by cost away from subjects they love; the costs of expensive programmes can be shared across the whole institution.</p>
+<p><b>Perspective 2:</b> Programmes such as medicine and engineering cost far more to teach than lectures in other fields, and a flat price makes cheaper programmes pay for them, which seems unfair to those students.</p>
+<p><b>Perspective 3:</b> Tuition should be the same for most programmes, with a modest extra charge for the most costly ones and grants for students who could not otherwise afford them.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>A public university should charge a common tuition for most programmes, with a small, targeted supplement for the costliest ones and grants to keep access open.</p>
+<p>Perspective 1 is right that cost should not decide what students study. If a degree in a costly field costs far more, talented students from poorer families may be pushed toward cheaper courses against their wishes.</p>
+<p>Perspective 2 is right that a flat price hides real differences. A student in a lecture course may feel that part of the fee goes to laboratories that she will never use, and a university that ignores costs may drift toward under-funding the programmes that are dearest.</p>
+<p>Perspective 3 combines both. A common base price keeps the system simple and protects choice, a modest supplement recognises real cost differences, and grants prevent the supplement from shutting out students who lack means.</p>` },
+    { id: 'lsat-aw-073', type: 'open', level: 3, exams: ['lsat'], sub: 'civic life', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should election day be a public holiday, so that more people can vote?</p>
+<p><b>Perspective 1:</b> Many people work long or fixed hours and find it hard to reach a polling place; a day off removes the largest obstacle and shows that voting is a public duty worth honouring.</p>
+<p><b>Perspective 2:</b> A holiday may not bring more people to the polls, since many will use it to travel or rest, and it costs businesses a day of work, while services such as hospitals and shops still need staff.</p>
+<p><b>Perspective 3:</b> Governments should instead expand early voting and postal ballots over several days and require employers to give employees paid time off to vote, with a holiday considered only if turnout stays low.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>A government should widen early and postal voting and guarantee paid time to vote before it considers making election day a holiday.</p>
+<p>Perspective 1 is right that time is a real barrier. People who work shifts or care for others may not be able to reach a polling place on a single day, and a holiday would signal the importance of voting.</p>
+<p>Perspective 2 is right that a holiday is a blunt tool. Some will treat it as a day off, hospitals and shops must stay open, and the cost to business is real.</p>
+<p>Perspective 3 attacks the same barrier more precisely. Several days of early voting and postal ballots let people choose a time that suits them, and paid time off protects those who vote on the day. If turnout still falls short, the case for a holiday will be stronger because gentler steps have been tried.</p>` },
+    { id: 'lsat-aw-074', type: 'open', level: 3, exams: ['lsat'], sub: 'housing', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should sellers of homes be required to tell buyers if the property has flooded in the past twenty years?</p>
+<p><b>Perspective 1:</b> A buyer who is not told may take on large repair bills and high insurance costs without knowing the risk; a rule that sellers must disclose past floods makes the market fairer and helps people judge what they are paying for.</p>
+<p><b>Perspective 2:</b> Sellers may not know the full history of a house, and a disclosure rule invites disputes and lawsuits about what was or was not said, while lowering prices for homeowners who have already made the property safe.</p>
+<p><b>Perspective 3:</b> Disclosure should be required, but with a simple standard form, a duty to say what repairs and protections were made, and a public flood map to supplement the seller’s statement.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>A government should require sellers to disclose past flooding, using a simple form that also records repairs, so that buyers can judge the risk fairly.</p>
+<p>Perspective 1 is right that a buyer who does not know about floods is at an unfair disadvantage. Insurance and repair costs can be large, and the seller is usually the one best placed to know.</p>
+<p>Perspective 2 raises a fair practical point. Sellers may have inherited a house with a patchy history, and a vague rule could prompt quarrels in court. A seller who has fixed the problem should also be able to show it.</p>
+<p>Perspective 3 meets both worries. A standard form reduces arguments about what was said, a record of repairs lets a careful seller show the house is now safer, and a public map checks the seller’s statement. The rule protects buyers without punishing owners who have acted.</p>` },
   ],
 };

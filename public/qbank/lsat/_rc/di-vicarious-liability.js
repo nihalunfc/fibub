@@ -1,0 +1,33 @@
+// LSAT RC passage (law, detail and inference): vicarious liability of employers. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2809');
+export default {
+  group: 'p2809',
+  passage: { title: 'Passage: when the employer pays for the employee’s mistake', passage: `<p>If a delivery driver runs a red light and injures a pedestrian, the injured person may sue the driver, but she may also sue the company that employed him. Under the doctrine of vicarious liability, an employer is held responsible for wrongs that an employee commits in the course of employment, even if the employer did nothing wrong and could not have prevented the act. To many people the rule seems odd, for it makes one person pay for another’s fault. The doctrine has nevertheless been part of the common law for centuries, and courts have offered several explanations for it, none of them wholly satisfying to every judge.</p>
+<p>The oldest is that the employer has control. A master directed what a servant did and could be blamed for how he did it. This explanation fits poorly with modern work, in which a surgeon or a lorry driver may know far more about the task than the hospital or firm that hires them. A second explanation is economic. The employer profits from the activity and so should bear the costs that it creates, and the employer is better able than most injured people to spread those costs, through insurance and prices, across the many people who benefit. A third explanation looks to incentives: if the employer must pay when workers cause harm, it has a reason to hire carefully, train well and supervise.</p>
+<p>The doctrine is limited by the requirement that the wrong occur "in the course of employment". A courier who takes a longer route to see a friend is still within it, because the detour is a small departure from his work. A courier who drives to a distant town for a weekend holiday is not. Courts have lately widened the doctrine to cover wrongs that are closely connected with what the employee was hired to do, such as a security guard who assaults a visitor he was supposed to protect. The test asks whether the employer’s enterprise created the risk of the harm.</p>
+<p>The doctrine does not free the employee from liability. In principle the injured person may still sue the employee, and the employer, once it has paid, may in theory claim the money back from him. In practice this rarely happens, since employees seldom have the means to pay and employers seldom wish to sue their own staff. The result is that the loss falls, as the rule intends, on the party best placed to carry it.</p>` },
+  items: [
+    it('lsat-rcd-26008', 2, 'detail', 'According to the passage, under vicarious liability an employer may be held responsible even if the employer',
+      ['did nothing wrong and could not have prevented the act', 'ordered the employee to commit the wrong', 'was not in business', 'had no employees', 'was not sued'],
+      '<p>The first paragraph says an employer is held responsible "even if the employer did nothing wrong and could not have prevented the act". {A}.</p>'),
+    it('lsat-rcd-26009', 2, 'detail', 'According to the passage, the control explanation of vicarious liability fits poorly with modern work because',
+      ['a skilled worker may know more about the task than the employer who hires him', 'employers no longer hire workers', 'employees no longer cause harm', 'courts no longer decide such cases', 'insurance is unavailable'],
+      '<p>The second paragraph says the control explanation "fits poorly with modern work, in which a surgeon or a lorry driver may know far more about the task" than the employer. {A}.</p>'),
+    it('lsat-rcd-26010', 3, 'inference', 'The passage suggests that a courier who takes a short detour to see a friend while on a delivery',
+      ['would probably still be acting in the course of employment', 'could never injure anyone', 'would free his employer from liability', 'is on a weekend holiday', 'is no longer an employee'],
+      '<p>The passage says a courier who "takes a longer route to see a friend is still within" the course of employment. {A}.</p>'),
+    it('lsat-rcd-26011', 3, 'detail', 'According to the passage, the incentive explanation holds that',
+      ['an employer who must pay for workers’ harms has a reason to hire carefully and supervise', 'employees should pay for all harm', 'employers should avoid insurance', 'courts should ignore the employer’s profit', 'workers should not be trained'],
+      '<p>The incentive explanation is that "if the employer must pay when workers cause harm, it has a reason to hire carefully, train well and supervise". {A}.</p>'),
+    it('lsat-rcd-26012', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A security guard’s assault on a visitor he was hired to protect may fall within the doctrine because the employer’s enterprise created the risk.', 'A courier on a weekend holiday trip is acting in the course of employment.', 'Employees are never sued in practice, and the law forbids it.', 'The control explanation is the only one that courts accept.', 'Employers may never claim money back from an employee.'],
+      '<p>The third paragraph gives exactly this example and the test "whether the employer’s enterprise created the risk". {A}. The passage says the employee may in principle be sued and the employer may in theory claim the money back.</p>'),
+    it('lsat-rcd-26013', 4, 'inference', 'The author’s account in the last paragraph suggests that',
+      ['although employees remain liable in principle, the cost usually ends up with the employer', 'employees must always pay in the end', 'injured people cannot sue the employee', 'employers always sue their staff', 'insurance never covers harm'],
+      '<p>The paragraph says suing employees "rarely happens" and that "the loss falls... on the party best placed to carry it", the employer. {A}.</p>'),
+    it('lsat-rcd-26014', 5, 'application', 'Which one of the following, if true, would most strengthen the economic explanation for vicarious liability described in the passage?',
+      ['Employers can spread the cost of employee-caused harm across customers through insurance and prices much more easily than an injured individual can bear it.', 'Courts in the past decided cases quickly.', 'Many couriers take longer routes.', 'Some surgeons know more than hospitals.', 'A master once directed a servant’s work.'],
+      '<p>The economic explanation says the employer profits and can spread costs. Evidence that it can spread costs far more easily than the injured person supports it. {A}. The others bear on other explanations or on facts the passage already gives.</p>')
+  ],
+};
