@@ -12,7 +12,7 @@ order: 3409
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [fluorescence-image-analyser, image-measure, image-stacker, stack-projection]
+related: [fluorescence-image-analyser, image-measure, image-stacker, stack-projection, spectral-unmixing]
 sources:
   - "Definitions follow Fiji's Coloc 2 plugin: Pearson (Pearson 1896), Spearman rank correlation, Manders et al. 1993 (J Microsc 169:375), Li et al. 2004 (J Neurosci 24:4070) for the ICQ, and Costes et al. 2004 (Biophys J 86:3993) for the automatic threshold and block randomisation. Tests compare every number with NumPy and SciPy on a made-up pair of images."
   - "Possible difference from Fiji: the threshold search here is exact (every candidate level) rather than stepping down in fixed steps, so thresholds can differ slightly. Images are read on this page only and never uploaded."

@@ -12,7 +12,7 @@ order: 5
 icon: chart
 works: offline
 updated: 2026-11-08
-related: [molar-mass-calculator, equation-balancer, calibration-curve, spectral-line-identifier, charge-deconvolution, isotope-formula-finder]
+related: [molar-mass-calculator, equation-balancer, calibration-curve, spectral-line-identifier, charge-deconvolution, isotope-formula-finder, isotope-dilution]
 sources:
   - "Atomic weights: IUPAC/CIAAW standard atomic weights (abridged values)."
   - "Isotope masses and abundances: the chemical-elements data set by cheminfo (MIT licence), compiled from NIST and IUPAC data."
