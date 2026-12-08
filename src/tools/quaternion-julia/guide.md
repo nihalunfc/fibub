@@ -12,7 +12,7 @@ order: 3355
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [fractal-explorer, complex-plotter, chaos-explorer, vector-lab-3d, matrix-transform, equation-atlas, four-d-viewer, riemann-surfaces, hopf-fibration]
+related: [fractal-explorer, complex-plotter, chaos-explorer, vector-lab-3d, matrix-transform, equation-atlas, four-d-viewer, riemann-surfaces, hopf-fibration, rotations-3d]
 sources:
   - "Quaternion Julia sets: J. Hart, D. Sandin and L. Kauffman, Ray tracing deterministic 3-D fractals (SIGGRAPH 1989). Distance estimate 0.5 |q| ln|q| / |q'| from Hubbard and Douady."
   - "Mandelbulb: D. White and P. Nylander, Mandelbulb power formula (2009); distance estimator from I. Quilez. Quaternion rules: W. R. Hamilton (1843). The identities are checked in the tool's test file (i^2 = j^2 = k^2 = ijk = -1, |pq| = |p||q|). Pictures are fibub's own."
