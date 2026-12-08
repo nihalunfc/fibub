@@ -12,7 +12,7 @@ order: 3311
 icon: ruler
 works: offline
 updated: 2026-12-06
-related: [image-measure, particle-size-image, fluorescence-image-analyser, artefact-scale-tool]
+related: [image-measure, particle-size-image, fluorescence-image-analyser, artefact-scale-tool, stack-projection]
 sources:
   - "Scale bar length in pixels = bar length / pixel size. Pixel size from a drawn line = known length / line length in pixels. Automatic bars use the largest 1, 2 or 5 times a power of ten that fits in a fifth of the image width."
   - "Units: 1 um = 1000 nm = 10 000 angstrom; 1 mm = 1000 um (SI prefixes, BIPM SI Brochure)."

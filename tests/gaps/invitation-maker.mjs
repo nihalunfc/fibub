@@ -1,0 +1,31 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/invitation-maker.ts';
+const meas = (t, px) => t.length * px * 0.5;
+eq(L.formatDate('2026-03-14'), 'Saturday 14 March 2026', 'date wording');
+eq(L.formatDate('2024-02-29'), 'Thursday 29 February 2024', 'leap day');
+eq(L.formatDate('2026-02-30'), '2026-02-30', 'impossible date left alone');
+eq(L.formatDate(''), '', 'empty date');
+eq(L.formatTime('14:30'), '2:30 pm', 'pm time');
+eq(L.formatTime('00:05'), '12:05 am', 'midnight');
+eq(L.formatTime('12:00'), '12:00 pm', 'noon');
+eq(L.wrapLines('aaa bbb ccc', 10, false, 40, meas), ['aaa bbb', 'ccc'], 'wrap at width');
+eq(L.wrapLines('averyveryverylongword', 10, false, 20, meas), ['averyveryverylongword'], 'long word kept');
+eq(L.SIZES.map((s) => s.id), ['5x7', 'a5', 'square', 'story'], 'four sizes');
+near(L.SIZES[0].w / L.SIZES[0].h, 5 / 7, 0.001, '5x7 ratio');
+near(L.SIZES[3].w / L.SIZES[3].h, 9 / 16, 0.001, 'story ratio');
+eq(L.DESIGNS.length, 6, 'six designs'); eq(L.TEMPLATES.length, 6, 'six templates');
+ok(L.TEMPLATES.every((t) => !/church|god|bless|temple|mosque|prayer/i.test(JSON.stringify(t))), 'no religious wording');
+for (const s of L.SIZES) for (const d of L.DESIGNS) {
+  const f = { ...L.TEMPLATES[1].defaults, date: '2026-06-20', time: '16:00' };
+  const r = L.buildLayout(s, d, f, meas, true);
+  const texts = r.ops.filter((o) => o.t === 'text');
+  ok(texts.length >= 6, `${s.id}/${d.id} has text`);
+  ok(texts.every((o) => o.y > 0 && o.y < s.h), `${s.id}/${d.id} text inside page`);
+  ok(texts.every((o) => o.text.length * o.px * 0.5 <= s.w * 0.9), `${s.id}/${d.id} text fits width`);
+  ok(r.contentTop >= 0 && r.contentBottom <= s.h, `${s.id}/${d.id} content inside page`);
+  ok(r.ops.some((o) => o.t === 'photo'), 'photo op present');
+}
+const none = L.buildLayout(L.SIZES[2], L.DESIGNS[0], { lead: '', title: 'Hi', names: '', date: '', time: '', place: '', rsvp: '', note: '' }, meas, false);
+eq(none.ops.filter((o) => o.t === 'text').length, 1, 'empty fields are skipped');
+const long = L.buildLayout(L.SIZES[2], L.DESIGNS[0], { ...L.TEMPLATES[0].defaults, note: 'word '.repeat(150) }, meas, true);
+ok(long.scale < 1 && long.contentBottom <= 1080, 'very long text shrinks to fit');

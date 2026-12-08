@@ -1,0 +1,27 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/big-number-calculator.ts';
+const P = (s) => L.parse(s);
+const F = (d) => L.fmt(d);
+eq(F(L.pow(P('2'), P('100'))), '1267650600228229401496703205376', '2^100');
+eq(F(L.factorial(P('30'))), '265252859812191058636308480000000', '30!');
+eq(L.factorial(P('5000')).n.toString().length, 16326, '5000! has 16326 digits');
+const r2 = F(L.sqrt(P('2'), 50));
+eq(r2.slice(0, 51), '1.4142135623730950488016887242096980785696718753769', 'sqrt(2) first 49 places');
+eq(r2, '1.41421356237309504880168872420969807856967187537695', 'sqrt(2) to 50 places (rounded)');
+eq(F(L.div(P('1'), P('7'), 30)), '0.142857142857142857142857142857', '1/7 to 30 places');
+eq(F(L.div(P('2'), P('3'), 5)), '0.66667', '2/3 rounds');
+eq(F(L.div(P('-2'), P('3'), 5)), '-0.66667', '-2/3 rounds away from zero');
+eq(F(L.sub(P('12345678901234567890'), P('98765432109876543210'))), '-86419753208641975320', 'big subtraction goes negative');
+eq(F(L.add(P('0.1'), P('0.2'))), '0.3', '0.1 + 0.2 exact');
+eq(F(L.mul(P('1.5'), P('-2.25'))), '-3.375', 'decimal multiply');
+eq(F(L.mod(P('100'), P('7'))), '2', 'mod');
+eq(F(L.gcd(P('48'), P('18'))), '6', 'gcd');
+eq(F(L.lcm(P('4'), P('6'))), '12', 'lcm');
+eq(F(L.pow(P('2'), P('-3'), 5)), '0.125', '2^-3');
+eq(L.sci(P('123456789012345678901234567890')), '1.2345678901234567890 × 10^29'.replace('1.2345678901234567890', '1.234567890123456789'), 'scientific notation');
+eq(L.sci(P('0.00012')), '1.2 × 10^-4', 'sci small');
+eq(L.digitCount(P('1267650600228229401496703205376')).int, 31, 'digit count');
+eq(F(L.parse('1.5e3')), '1500', 'parse e-notation');
+ok(L.parse('abc') === null, 'bad input is null');
+let threw = false; try { L.div(P('1'), P('0'), 5); } catch { threw = true; }
+ok(threw, 'divide by zero throws');

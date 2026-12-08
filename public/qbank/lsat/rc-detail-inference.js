@@ -17,7 +17,21 @@ import di_easements from './_rc/di-easements.js';
 import di_woodblock_prints from './_rc/di-woodblock-prints.js';
 import di_permafrost from './_rc/di-permafrost.js';
 import di_stained_glass from './_rc/di-stained-glass.js';
-const extra = [di_tardigrades, di_plain_language, di_guild_marks, di_lichen_symbiosis, di_trade_secrets, di_tree_rings_volcanoes, di_railway_time, di_termite_mounds, di_maritime_salvage, di_tuning_temperament, di_bat_moths, di_moral_rights, di_firefly_flashes, di_easements, di_woodblock_prints, di_permafrost, di_stained_glass]; // more original passages, one per file in _rc/
+import di_slime_moulds from './_rc/di-slime-moulds.js';
+import di_ultramarine from './_rc/di-ultramarine.js';
+import di_mycorrhizal_networks from './_rc/di-mycorrhizal-networks.js';
+import di_scribal_errors from './_rc/di-scribal-errors.js';
+import di_soft_body_fossils from './_rc/di-soft-body-fossils.js';
+import di_fresnel_lenses from './_rc/di-fresnel-lenses.js';
+import di_necessity_defence from './_rc/di-necessity-defence.js';
+import di_singing_dunes from './_rc/di-singing-dunes.js';
+import di_mantis_shrimp_vision from './_rc/di-mantis-shrimp-vision.js';
+import di_surnames from './_rc/di-surnames.js';
+import di_lightning_paths from './_rc/di-lightning-paths.js';
+import di_sonnet_travels from './_rc/di-sonnet-travels.js';
+import di_haiku_season_words from './_rc/di-haiku-season-words.js';
+import di_remittances from './_rc/di-remittances.js';
+const extra = [di_tardigrades, di_plain_language, di_guild_marks, di_lichen_symbiosis, di_trade_secrets, di_tree_rings_volcanoes, di_railway_time, di_termite_mounds, di_maritime_salvage, di_tuning_temperament, di_bat_moths, di_moral_rights, di_firefly_flashes, di_easements, di_woodblock_prints, di_permafrost, di_stained_glass, di_slime_moulds, di_ultramarine, di_mycorrhizal_networks, di_scribal_errors, di_soft_body_fossils, di_fresnel_lenses, di_necessity_defence, di_singing_dunes, di_mantis_shrimp_vision, di_surnames, di_lightning_paths, di_sonnet_travels, di_haiku_season_words, di_remittances]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

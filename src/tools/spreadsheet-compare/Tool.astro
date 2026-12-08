@@ -1,0 +1,191 @@
+---
+// #T1509 Spreadsheet compare
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax scm">
+  <div class="ax-card">
+    <h2>1. Your two files</h2>
+    <div class="ax-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">
+      <div>
+        <button type="button" class="btn secondary small scm-open" data-side="a">Open the first file (A)</button>
+        <input type="file" class="scm-file" data-side="a" hidden />
+        <p class="ax-help scm-info" data-side="a">Nothing opened yet.</p>
+        <label class="scm-sheetw" data-side="a" hidden>Sheet <select class="scm-sheet" data-side="a"></select></label>
+      </div>
+      <div>
+        <button type="button" class="btn secondary small scm-open" data-side="b">Open the second file (B)</button>
+        <input type="file" class="scm-file" data-side="b" hidden />
+        <p class="ax-help scm-info" data-side="b">Nothing opened yet.</p>
+        <label class="scm-sheetw" data-side="b" hidden>Sheet <select class="scm-sheet" data-side="b"></select></label>
+      </div>
+    </div>
+    <p class="ax-help">CSV, TSV, TXT or Excel (.xlsx), up to 15 MB, 100 columns and 100,000 rows each. The first row must hold the column names. Your files stay on this page.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small scm-ex">Try an example</button></div>
+    <p class="ax-err scm-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. How to match rows</h2>
+    <div class="ax-row">
+      <label>Match rows by
+        <select class="scm-mode"><option value="key">A key column (an ID, email or name)</option><option value="pos">Row position (row 2 with row 2)</option></select>
+      </label>
+    </div>
+    <div class="scm-keys" style="margin-top:8px">
+      <p class="ax-help" style="margin:0 0 4px">Key columns (tick one or more; together they must identify a row):</p>
+      <div class="ax-row scm-keybox"></div>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="scm-case" /> Ignore capital letters</label>
+      <label class="ax-check"><input type="checkbox" class="scm-trim" checked /> Ignore spaces at the ends of cells</label>
+    </div>
+    <p class="ax-help">Numbers such as 10 and 10.0 count as the same. Columns are matched by their name, so their order does not matter.</p>
+  </div>
+
+  <div class="ax-card" aria-live="polite">
+    <h2>3. What is different</h2>
+    <p class="ax-help scm-msg">Open two files, or try the example.</p>
+    <dl class="ax-facts scm-facts"></dl>
+    <ul class="scm-notes" style="padding-left:20px;margin:10px 0 0;font-size:14px"></ul>
+    <div class="scm-colsw" hidden>
+      <h3 style="font-size:15px;margin:14px 0 4px">Column differences</h3>
+      <p class="scm-cols" style="margin:0;font-size:14px"></p>
+    </div>
+    <div class="ax-row scm-filters" style="margin-top:12px" hidden>
+      <label>Show <select class="scm-show"><option value="all">Everything</option><option value="changed">Changed cells</option><option value="added">Added rows</option><option value="removed">Removed rows</option></select></label>
+      <label>Find text <input class="scm-find" placeholder="Part of a value or key" /></label>
+    </div>
+    <div class="ax-scroll" style="margin-top:10px"><table class="scm-table"></table></div>
+    <p class="ax-help scm-more"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small scm-dl" disabled>Download diff CSV</button>
+      <button type="button" class="btn secondary small scm-copy" disabled>Copy summary</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .scm .scm-keybox label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .scm [hidden] { display: none; }
+  .scm del { background: var(--bad-soft); color: var(--bad); text-decoration: line-through; padding: 0 3px; border-radius: 3px; }
+  .scm ins { background: var(--good-soft); color: var(--good); text-decoration: none; font-weight: 600; padding: 0 3px; border-radius: 3px; }
+  .scm td.scm-tag, .scm .scm-tag { white-space: nowrap; font-weight: 600; }
+  .scm td { max-width: 260px; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { compare, diffCsv, columnDiff, type Table, type Diff } from '../../lib/gaps/spreadsheet-compare';
+  import { loadSheets, type Sheet } from '../../lib/gaps/sheet-file';
+  const root = document.querySelector('.scm') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector(c) as T;
+  const mk = (tag: string, text = '') => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+  type Side = 'a' | 'b';
+  const files: Record<Side, { name: string; sheets: Sheet[]; idx: number } | null> = { a: null, b: null };
+  let diff: Diff | null = null;
+  const MAXSHOW = 200;
+  const err = (m: string) => { const e = q('.scm-err'); e.textContent = m; e.hidden = !m; };
+  const sel = (s: Side) => root.querySelector(`.scm-sheet[data-side=${s}]`) as HTMLSelectElement;
+  const table = (s: Side): Table | null => { const f = files[s]; return f ? f.sheets[f.idx].table : null; };
+
+  const setFile = (s: Side, name: string, sheets: Sheet[], note = '') => {
+    files[s] = { name, sheets, idx: 0 };
+    const sh = sel(s); sh.innerHTML = '';
+    sheets.forEach((x, i) => { const o = mk('option', `${x.name} (${Math.max(0, x.table.length - 1)} rows)`) as HTMLOptionElement; o.value = String(i); sh.append(o); });
+    (root.querySelector(`.scm-sheetw[data-side=${s}]`) as HTMLElement).hidden = sheets.length < 2;
+    const t = sheets[0].table;
+    (root.querySelector(`.scm-info[data-side=${s}]`) as HTMLElement).textContent = `${name}: ${Math.max(0, t.length - 1).toLocaleString('en')} rows, ${t[0].length} columns. ${note}`.trim();
+  };
+  const refreshKeys = () => {
+    const a = table('a'), b = table('b'), box = q('.scm-keybox');
+    const keep = new Set([...box.querySelectorAll<HTMLInputElement>('input:checked')].map((c) => c.value));
+    box.innerHTML = '';
+    if (!a || !b) return;
+    const cd = columnDiff(a[0], b[0]);
+    const first = !box.dataset.set && !keep.size; box.dataset.set = '1';
+    cd.common.forEach((c, i) => {
+      const l = mk('label'), c1 = mk('input') as HTMLInputElement; c1.type = 'checkbox'; c1.value = c.name;
+      c1.checked = keep.has(c.name) || (first && i === 0);
+      l.append(c1, document.createTextNode(c.name)); box.append(l);
+    });
+  };
+  const keys = () => [...root.querySelectorAll<HTMLInputElement>('.scm-keybox input:checked')].map((c) => c.value);
+
+  const cellsRow = (cells: HTMLElement[]) => { const tr = mk('tr'); cells.forEach((c) => tr.append(c)); return tr; };
+  const render = () => {
+    const tb = q<HTMLTableElement>('.scm-table'); tb.innerHTML = '';
+    if (!diff) return;
+    const show = q<HTMLSelectElement>('.scm-show').value, find = q<HTMLInputElement>('.scm-find').value.trim().toLowerCase();
+    const hit = (...v: string[]) => !find || v.some((x) => x.toLowerCase().includes(find));
+    const head = tb.createTHead().insertRow();
+    for (const h of ['Change', 'Key', 'Row A / B', 'Column', 'Old value', 'New value']) head.append(mk('th', h));
+    const body = tb.createTBody();
+    let shown = 0, total = 0;
+    const push = (tag: string, key: string, rows: string, col: string, o: string, n: string, hi = false) => {
+      total++; if (shown >= MAXSHOW) return; shown++;
+      const t = mk('td', tag); t.className = 'scm-tag';
+      const od = mk('td'), nd = mk('td');
+      if (hi) { if (o !== '') od.append(mk('del', o)); else od.textContent = '(empty)'; if (n !== '') nd.append(mk('ins', n)); else nd.textContent = '(empty)'; } else { od.textContent = o; nd.textContent = n; }
+      body.append(cellsRow([t, mk('td', key), mk('td', rows), mk('td', col), od, nd]));
+    };
+    if (show === 'all' || show === 'changed') for (const c of diff.changed) for (const x of c.cells) if (hit(c.key, x.col, x.old, x.new)) push('Changed', c.key, `${c.rowA} / ${c.rowB}`, x.col, x.old, x.new, true);
+    if (show === 'all' || show === 'added') for (const r of diff.added) if (hit(r.key, ...r.values)) push('Added', r.key, `- / ${r.row}`, '', '', r.values.join(' | '));
+    if (show === 'all' || show === 'removed') for (const r of diff.removed) if (hit(r.key, ...r.values)) push('Removed', r.key, `${r.row} / -`, '', r.values.join(' | '), '');
+    q('.scm-more').textContent = total > shown ? `Showing the first ${shown} of ${total.toLocaleString('en')} lines. The download has every difference.` : (total ? '' : 'Nothing matches this filter.');
+  };
+
+  const update = () => {
+    const a = table('a'), b = table('b');
+    const facts = q('.scm-facts'); facts.innerHTML = '';
+    q('.scm-notes').innerHTML = '';
+    q<HTMLButtonElement>('.scm-dl').disabled = q<HTMLButtonElement>('.scm-copy').disabled = true;
+    if (!a || !b) { diff = null; q('.scm-msg').hidden = false; q('.scm-colsw').hidden = true; q('.scm-filters').hidden = true; render(); return; }
+    const byPos = q<HTMLSelectElement>('.scm-mode').value === 'pos';
+    q('.scm-keys').hidden = byPos;
+    diff = compare(a, b, { keys: keys(), byPosition: byPos, trim: q<HTMLInputElement>('.scm-trim').checked, ignoreCase: q<HTMLInputElement>('.scm-case').checked });
+    const d = diff, cellCount = d.changed.reduce((n, c) => n + c.cells.length, 0);
+    q('.scm-msg').hidden = true;
+    const f = (k: string, v: string, sub = '') => { const x = mk('div'), dd = mk('dd', v); if (sub) dd.append(mk('small', sub)); x.append(mk('dt', k), dd); facts.append(x); };
+    f('Rows in A', d.rowsA.toLocaleString('en')); f('Rows in B', d.rowsB.toLocaleString('en'));
+    f('Unchanged rows', d.same.toLocaleString('en')); f('Added rows', d.added.length.toLocaleString('en'), 'only in B');
+    f('Removed rows', d.removed.length.toLocaleString('en'), 'only in A'); f('Changed cells', cellCount.toLocaleString('en'), `in ${d.changed.length.toLocaleString('en')} row${d.changed.length === 1 ? '' : 's'}`);
+    const ul = q('.scm-notes'); for (const n of d.notes) ul.append(mk('li', n));
+    q('.scm-colsw').hidden = false;
+    q('.scm-cols').textContent = `${d.common.length} columns in both. Only in A: ${d.onlyA.join(', ') || 'none'}. Only in B: ${d.onlyB.join(', ') || 'none'}.`;
+    q('.scm-filters').hidden = false;
+    const any = d.added.length + d.removed.length + cellCount > 0;
+    q<HTMLButtonElement>('.scm-dl').disabled = q<HTMLButtonElement>('.scm-copy').disabled = !any;
+    if (!any && !d.notes.length) ul.append(mk('li', 'No differences found in the shared columns.'));
+    render();
+  };
+
+  const wire = (s: Side) => {
+    const inp = root.querySelector(`.scm-file[data-side=${s}]`) as HTMLInputElement;
+    root.querySelector(`.scm-open[data-side=${s}]`)!.addEventListener('click', () => inp.click());
+    inp.addEventListener('change', async () => {
+      const f = inp.files?.[0]; inp.value = ''; if (!f) return;
+      try { err(''); const r = await loadSheets(f); setFile(s, f.name, r.sheets, r.notes.join(' ')); refreshKeys(); update(); }
+      catch (e) { err((e as Error).message); }
+    });
+    sel(s).addEventListener('change', () => { files[s]!.idx = Number(sel(s).value); const t = table(s)!; (root.querySelector(`.scm-info[data-side=${s}]`) as HTMLElement).textContent = `${files[s]!.name}: ${Math.max(0, t.length - 1).toLocaleString('en')} rows, ${t[0].length} columns.`; refreshKeys(); update(); });
+  };
+  wire('a'); wire('b');
+  q('.scm-ex').addEventListener('click', () => {
+    const A = [['id', 'name', 'qty', 'price'], ['1', 'Pen', '10', '1.50'], ['2', 'Book', '5', '4.00'], ['3', 'Bag', '2', '12.00']];
+    const B = [['id', 'name', 'qty', 'colour'], ['1', 'Pen', '10', 'blue'], ['2', 'Book', '7', 'red'], ['4', 'Cup', '1', 'white']];
+    err(''); q('.scm-keybox').innerHTML = ''; delete q('.scm-keybox').dataset.set;
+    setFile('a', 'example-a.csv', [{ name: 'Sheet', table: A }]); setFile('b', 'example-b.csv', [{ name: 'Sheet', table: B }]);
+    refreshKeys(); update();
+  });
+  for (const c of ['.scm-mode', '.scm-case', '.scm-trim']) q(c).addEventListener('change', update);
+  q('.scm-keybox').addEventListener('change', update);
+  q('.scm-show').addEventListener('change', render); q('.scm-find').addEventListener('input', render);
+  q('.scm-dl').addEventListener('click', () => {
+    if (!diff) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + diffCsv(diff)], { type: 'text/csv' })); a.download = 'spreadsheet-differences.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  q('.scm-copy').addEventListener('click', (e) => {
+    if (!diff) return; const d = diff;
+    const txt = `Rows in A: ${d.rowsA}, rows in B: ${d.rowsB}, unchanged: ${d.same}, added: ${d.added.length}, removed: ${d.removed.length}, changed rows: ${d.changed.length}`;
+    navigator.clipboard?.writeText(txt); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy summary'), 1500);
+  });
+</script>

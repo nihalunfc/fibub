@@ -1,0 +1,209 @@
+---
+// #T1510 Pivot table
+import '../../styles/astro.css';
+const aggs = [['count', 'Count of rows'], ['sum', 'Sum'], ['avg', 'Average'], ['min', 'Minimum'], ['max', 'Maximum'], ['distinct', 'Distinct count']];
+---
+<div class="tool-ui ax pvt">
+  <div class="ax-card">
+    <h2>1. Your table</h2>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small pvt-open">Open a CSV or Excel file</button>
+      <input type="file" class="pvt-file" hidden />
+      <button type="button" class="btn secondary small pvt-ex">Try an example</button>
+      <label class="pvt-sheetw" hidden>Sheet <select class="pvt-sheet"></select></label>
+    </div>
+    <p class="ax-help pvt-info">Nothing opened yet. CSV, TSV, TXT or Excel (.xlsx), up to 15 MB, 100 columns and 100,000 rows. The first row must hold the column names. Your file stays on this page.</p>
+    <p class="ax-err pvt-err" hidden></p>
+  </div>
+
+  <div class="ax-card pvt-setup" hidden>
+    <h2>2. Build the pivot</h2>
+    <div class="ax-grid">
+      <label>Rows (group by) <select class="pvt-r1"></select></label>
+      <label>Then by (optional) <select class="pvt-r2"></select></label>
+      <label>Columns (optional) <select class="pvt-c"></select></label>
+    </div>
+    <p class="ax-help">Rows make one line per value. Columns spread a second field across the top.</p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Value field <select class="pvt-v1"></select></label>
+      <label>Calculate <select class="pvt-a1">{aggs.map(([v, n]) => <option value={v}>{n}</option>)}</select></label>
+      <label>Second value (optional) <select class="pvt-v2"></select></label>
+      <label>Calculate <select class="pvt-a2">{aggs.map(([v, n]) => <option value={v}>{n}</option>)}</select></label>
+    </div>
+    <p class="ax-help">Sum, average, minimum and maximum use only cells that are numbers (commas, currency signs and % are fine). Count counts rows. Distinct count counts different values.</p>
+    <h3 style="font-size:15px;margin:14px 0 6px">Filters</h3>
+    <div class="ax-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-items:end">
+      <label>Column <select class="pvt-fc"></select></label>
+      <label>Keep rows where it <select class="pvt-fn"><option value="is">is</option><option value="not">is not</option></select></label>
+      <label>Value <input class="pvt-fv" list="pvt-dl" placeholder="Type or pick" /></label>
+      <datalist id="pvt-dl"></datalist>
+      <button type="button" class="btn secondary small pvt-fadd">Add filter</button>
+    </div>
+    <ul class="pvt-filters" style="padding-left:20px;margin:8px 0 0;font-size:14px"></ul>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>Sort rows by <select class="pvt-sort"><option value="label">Name, A to Z</option><option value="value-desc">First value, biggest first</option><option value="value-asc">First value, smallest first</option></select></label>
+      <label>Show numbers as <select class="pvt-pct"><option value="val">The values</option><option value="pct">Percent of grand total (count and sum)</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="pvt-tot" checked /> Grand totals</label>
+      <label class="ax-check"><input type="checkbox" class="pvt-chart" /> Bar chart of the first value</label>
+    </div>
+  </div>
+
+  <div class="ax-card pvt-resc" aria-live="polite" hidden>
+    <h2>3. The pivot table</h2>
+    <dl class="ax-facts pvt-facts"></dl>
+    <ul class="pvt-notes" style="padding-left:20px;margin:10px 0 0;font-size:14px"></ul>
+    <div class="ax-scroll" style="margin-top:10px"><table class="pvt-table"></table></div>
+    <p class="ax-help pvt-more"></p>
+    <figure class="pvt-fig" hidden style="margin:12px 0 0"><canvas class="ax-fig pvt-canvas" width="720" height="360" role="img" aria-label="Bar chart of the first value by row"></canvas></figure>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small pvt-dl">Download CSV</button>
+      <button type="button" class="btn secondary small pvt-copy">Copy for Excel</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .pvt [hidden] { display: none; }
+  .pvt .pvt-table th, .pvt .pvt-table td { white-space: nowrap; }
+  .pvt .pvt-table td.r, .pvt .pvt-table th.r { text-align: right; }
+  .pvt .pvt-table tr.pvt-tot td { font-weight: 700; border-top: 2px solid var(--line); }
+  .pvt .pvt-table td.pvt-rt { font-weight: 600; }
+  .pvt .pvt-filters button { font: inherit; font-size: 13px; padding: 4px 8px; margin-left: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 32px; }
+</style>
+
+<script>
+  import { pivot, toRows, rowsToCsv, rowsToTsv, fmt, valueLabel, type Table, type Agg, type Filter, type Pivot } from '../../lib/gaps/pivot-table';
+  import { loadSheets, type Sheet } from '../../lib/gaps/sheet-file';
+  const root = document.querySelector('.pvt') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const mk = (tag: string, text = '') => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+  let sheets: Sheet[] = [], cur: Table = [], filters: Filter[] = [], result: Pivot | null = null, fname = '';
+  const MAXROWS = 200;
+
+  const fill = (s: HTMLSelectElement, names: string[], none?: string, pick = '') => {
+    s.innerHTML = '';
+    if (none) { const o = mk('option', none) as HTMLOptionElement; o.value = ''; s.append(o); }
+    for (const n of names) { const o = mk('option', n) as HTMLOptionElement; o.value = n; s.append(o); }
+    if (pick) s.value = pick;
+  };
+  const isNum = (c: number) => { const v = cur.slice(1, 60).map((r) => r[c] ?? '').filter((x) => x.trim() !== ''); return v.length > 0 && v.filter((x) => /^[-+(]?[$£€₹]?[\d,]*\.?\d+%?\)?$/.test(x.trim())).length / v.length > 0.8; };
+  const setTable = (name: string, i: number) => {
+    cur = sheets[i].table; fname = name; filters = [];
+    const h = cur[0];
+    const firstText = h.find((_, c) => !isNum(c)) ?? h[0], firstNum = h.find((_, c) => isNum(c)) ?? h[0];
+    fill(sel('.pvt-r1'), h, undefined, firstText); fill(sel('.pvt-r2'), h, '(none)'); fill(sel('.pvt-c'), h, '(none)');
+    fill(sel('.pvt-v1'), h, undefined, firstNum); fill(sel('.pvt-v2'), h, '(none)'); fill(sel('.pvt-fc'), h);
+    sel('.pvt-a1').value = isNum(h.indexOf(firstNum)) ? 'sum' : 'count';
+    q('.pvt-info').textContent = `${name}: ${(cur.length - 1).toLocaleString('en')} rows, ${h.length} columns.`;
+    q('.pvt-setup').hidden = false; q('.pvt-resc').hidden = false;
+    fillValues(); update();
+  };
+  const fillValues = () => {
+    const c = cur[0].indexOf(sel('.pvt-fc').value), dl = q('#pvt-dl'); dl.innerHTML = '';
+    const set = [...new Set(cur.slice(1).map((r) => r[c] ?? ''))].filter((x) => x !== '').slice(0, 300);
+    for (const v of set) { const o = mk('option') as HTMLOptionElement; o.value = v; dl.append(o); }
+  };
+
+  const draw = (p: Pivot) => {
+    const fig = q('.pvt-fig'), on = q<HTMLInputElement>('.pvt-chart').checked && p.rowKeys.length > 0;
+    fig.hidden = !on; if (!on) return;
+    const cv = q<HTMLCanvasElement>('.pvt-canvas'), g = cv.getContext('2d')!, st = getComputedStyle(root);
+    const ink = st.getPropertyValue('--ink').trim() || '#000', line = st.getPropertyValue('--line').trim() || '#ccc', acc = st.getPropertyValue('--accent').trim() || '#06c';
+    const items = p.rowKeys.map((k, i) => ({ k: k.join(' / '), v: p.rowTotals[i][0] ?? 0 })).slice(0, 15);
+    const W = cv.width, rowH = 22, padL = 150, padR = 70, H = Math.max(120, items.length * rowH + 50);
+    cv.height = H; g.clearRect(0, 0, W, H);
+    g.font = '13px system-ui, sans-serif'; g.textBaseline = 'middle';
+    g.fillStyle = ink; g.fillText(valueLabel(p.values[0]), 8, 14);
+    const max = Math.max(...items.map((i) => Math.abs(i.v)), 1e-9), bw = W - padL - padR;
+    items.forEach((it, i) => {
+      const y = 34 + i * rowH, w = Math.max(1, (Math.abs(it.v) / max) * bw);
+      g.fillStyle = ink; const t = it.k.length > 20 ? it.k.slice(0, 19) + '…' : it.k; g.textAlign = 'right'; g.fillText(t, padL - 8, y + 8);
+      g.fillStyle = acc; g.fillRect(padL, y, w, 16);
+      g.fillStyle = ink; g.textAlign = 'left'; g.fillText(fmt(it.v), padL + w + 6, y + 8);
+    });
+    g.strokeStyle = line; g.beginPath(); g.moveTo(padL, 28); g.lineTo(padL, H - 6); g.stroke();
+    cv.setAttribute('aria-label', 'Bar chart of ' + valueLabel(p.values[0]) + ': ' + items.map((i) => `${i.k} ${fmt(i.v)}`).join(', '));
+  };
+
+  const update = () => {
+    if (!cur.length) return;
+    const r1 = sel('.pvt-r1').value, r2 = sel('.pvt-r2').value, c = sel('.pvt-c').value;
+    const rows = [r1, r2].filter((x, i) => x && (i === 0 || x !== r1));
+    const values = [{ col: sel('.pvt-v1').value, agg: sel('.pvt-a1').value as Agg }];
+    if (sel('.pvt-v2').value) values.push({ col: sel('.pvt-v2').value, agg: sel('.pvt-a2').value as Agg });
+    const p = pivot(cur, { rows, cols: c && c !== r1 ? c : undefined, values, filters, sort: sel('.pvt-sort').value as 'label' });
+    result = p;
+    const facts = q('.pvt-facts'); facts.innerHTML = '';
+    const f = (k: string, v: string) => { const d = mk('div'); d.append(mk('dt', k), mk('dd', v)); facts.append(d); };
+    f('Rows used', p.used.toLocaleString('en')); f('Filtered out', p.skipped.toLocaleString('en')); f('Groups', p.rowKeys.length.toLocaleString('en'));
+    const ul = q('.pvt-notes'); ul.innerHTML = '';
+    for (const n of p.notes) ul.append(mk('li', n));
+    const pct = sel('.pvt-pct').value === 'pct', tot = q<HTMLInputElement>('.pvt-tot').checked;
+    const rowsOut = toRows(p, { totals: tot, percent: pct });
+    const tb = q<HTMLTableElement>('.pvt-table'); tb.innerHTML = '';
+    if (rowsOut.length > 1 || p.rowKeys.length === 0) {
+      const hr = tb.createTHead().insertRow();
+      rowsOut[0].forEach((h, i) => { const th = mk('th', h); if (i >= p.rowFields.length) th.className = 'r'; hr.append(th); });
+      const b = tb.createTBody();
+      const body = rowsOut.slice(1), hasTot = tot;
+      body.slice(0, MAXROWS + 1).forEach((r, ri) => {
+        const isTot = hasTot && ri === body.length - 1;
+        if (!isTot && ri >= MAXROWS) return;
+        const tr = b.insertRow(); if (isTot) tr.className = 'pvt-tot';
+        r.forEach((cell, i) => { const td = tr.insertCell(); td.textContent = cell; if (i >= p.rowFields.length) td.className = 'r'; });
+      });
+      if (hasTot && body.length - 1 > MAXROWS) { const tr = b.insertRow(); tr.className = 'pvt-tot'; body[body.length - 1].forEach((cell, i) => { const td = tr.insertCell(); td.textContent = cell; if (i >= p.rowFields.length) td.className = 'r'; }); }
+    }
+    q('.pvt-more').textContent = p.rowKeys.length > MAXROWS ? `Showing the first ${MAXROWS} of ${p.rowKeys.length.toLocaleString('en')} lines. The download has them all.` : '';
+    draw(p);
+  };
+
+  const drawFilters = () => {
+    const ul = q('.pvt-filters'); ul.innerHTML = '';
+    filters.forEach((f, i) => {
+      const li = mk('li', `${f.col} ${f.not ? 'is not' : 'is'} "${f.values[0]}"`);
+      const b = mk('button', 'Remove') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', 'Remove filter ' + (i + 1));
+      b.addEventListener('click', () => { filters.splice(i, 1); drawFilters(); update(); });
+      li.append(b); ul.append(li);
+    });
+  };
+
+  const err = (m: string) => { const e = q('.pvt-err'); e.textContent = m; e.hidden = !m; };
+  q('.pvt-open').addEventListener('click', () => q<HTMLInputElement>('.pvt-file').click());
+  q<HTMLInputElement>('.pvt-file').addEventListener('change', async (e) => {
+    const inp = e.target as HTMLInputElement, f = inp.files?.[0]; inp.value = ''; if (!f) return;
+    try {
+      err(''); const r = await loadSheets(f); sheets = r.sheets;
+      const s = sel('.pvt-sheet'); s.innerHTML = '';
+      sheets.forEach((x, i) => { const o = mk('option', `${x.name} (${Math.max(0, x.table.length - 1)} rows)`) as HTMLOptionElement; o.value = String(i); s.append(o); });
+      q('.pvt-sheetw').hidden = sheets.length < 2;
+      setTable(f.name, 0); drawFilters();
+      if (r.notes.length) q('.pvt-info').textContent += ' ' + r.notes.join(' ');
+    } catch (x) { err((x as Error).message); }
+  });
+  sel('.pvt-sheet').addEventListener('change', () => { setTable(fname, Number(sel('.pvt-sheet').value)); drawFilters(); });
+  q('.pvt-ex').addEventListener('click', () => {
+    const rows = ['Region,Product,Units,Sales', 'North,Pen,10,100', 'North,Book,5,250.5', 'South,Pen,20,200', 'South,Pen,5,50', 'South,Bag,3,300', 'East,Pen,4,40', 'East,Book,6,300', 'West,Bag,2,200'];
+    sheets = [{ name: 'Sheet', table: rows.map((r) => r.split(',')) }]; q('.pvt-sheetw').hidden = true; err('');
+    setTable('example.csv', 0); drawFilters(); sel('.pvt-r1').value = 'Region'; sel('.pvt-v1').value = 'Sales'; sel('.pvt-a1').value = 'sum'; update();
+  });
+  sel('.pvt-fc').addEventListener('change', () => { q<HTMLInputElement>('.pvt-fv').value = ''; fillValues(); });
+  q('.pvt-fadd').addEventListener('click', () => {
+    const v = q<HTMLInputElement>('.pvt-fv').value.trim(); if (!v) return;
+    filters.push({ col: sel('.pvt-fc').value, values: [v], not: sel('.pvt-fn').value === 'not' });
+    q<HTMLInputElement>('.pvt-fv').value = ''; drawFilters(); update();
+  });
+  for (const c of ['.pvt-r1', '.pvt-r2', '.pvt-c', '.pvt-v1', '.pvt-a1', '.pvt-v2', '.pvt-a2', '.pvt-sort', '.pvt-pct', '.pvt-tot', '.pvt-chart']) q(c).addEventListener('change', update);
+  const out = () => toRows(result!, { totals: q<HTMLInputElement>('.pvt-tot').checked, percent: sel('.pvt-pct').value === 'pct' });
+  q('.pvt-dl').addEventListener('click', () => {
+    if (!result) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rowsToCsv(out())], { type: 'text/csv' })); a.download = 'pivot-table.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  q('.pvt-copy').addEventListener('click', (e) => {
+    if (!result) return; navigator.clipboard?.writeText(rowsToTsv(out()));
+    const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy for Excel'), 1500);
+  });
+</script>

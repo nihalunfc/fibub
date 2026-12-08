@@ -12,6 +12,7 @@ const demo = '225 30 128\n081 73 7\n002 38 100\n168 73 165\n092 65 33\n199 16 13
     <div class="ax-grid">
       <label>Each line holds <select class="ps-fmt"><option value="rake">Strike, dip, rake</option><option value="striae">Strike, dip, striation trend, plunge, sense</option></select></label>
       <label>Planes typed as <select class="ps-pf"><option value="rhr">Strike (right-hand rule)</option><option value="dd">Dip direction</option></select></label>
+      <label>Most a striation may sit off its plane <select class="ps-off"><option value="5">5° (strict)</option><option value="10">10°</option><option value="20" selected>20°</option><option value="35">35°</option><option value="90">90° (accept anything)</option></select></label>
     </div>
     <label style="margin-top:10px">One fault per line <textarea class="ps-in" rows="9" spellcheck="false">{demo}</textarea></label>
     <DataFile target=".ps-in" maxCols={6} maxRows={5000} />
@@ -73,7 +74,10 @@ const demo = '225 30 128\n081 73 7\n002 38 100\n168 73 165\n092 65 33\n199 16 13
     const fmt = sel('.ps-fmt') as 'rake' | 'striae';
     q('.ps-help').textContent = HELP[fmt];
     const err = (m: string) => { q('.ps-err').textContent = m; q('.ps-err').hidden = !m; q('.ps-out').hidden = !!m; if (m) { report = []; fig = null; } };
-    const r = parseFaults(q<HTMLTextAreaElement>('.ps-in').value, fmt, sel('.ps-pf') === 'dd');
+    // A striation lies in its fault plane, so a line further off than this is a transcription slip rather
+    // than measurement scatter. The limit is adjustable because field data is routinely a few degrees off.
+    const maxOff = Number(sel('.ps-off')) || 20;
+    const r = parseFaults(q<HTMLTextAreaElement>('.ps-in').value, fmt, sel('.ps-pf') === 'dd', maxOff);
     const notes = [...r.bad.map((b) => `line ${b.row} skipped: ${b.why}`), ...r.warn.map((w) => `line ${w.row}: ${w.why}`)];
     q('.ps-warn').hidden = !notes.length; q('.ps-warn').textContent = notes.slice(0, 6).join('; ') + (notes.length > 6 ? `; and ${notes.length - 6} more` : '') + (notes.length ? '.' : '');
     const F = r.faults;

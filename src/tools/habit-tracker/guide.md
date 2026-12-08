@@ -12,7 +12,7 @@ order: 3276
 icon: check
 works: offline
 updated: 2026-12-05
-related: [planner, task-board, grocery-list-maker, bill-calendar]
+related: [planner, task-board, grocery-list-maker, bill-calendar, reward-chart]
 sources:
   - "Streak rules are fibub's own: a streak counts days in a row ending today, or yesterday if today is still open."
 flow:

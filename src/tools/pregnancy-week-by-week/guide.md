@@ -13,7 +13,7 @@ order: 3135
 icon: calendar
 works: offline
 updated: 2026-12-05
-related: [due-date-calculator, ovulation-calendar, health-log, period-tracker, baby-growth-percentile]
+related: [due-date-calculator, ovulation-calendar, health-log, period-tracker, baby-growth-percentile, contraction-timer]
 sources:
   - "NHS, due date calculator and pregnancy pages (nhs.uk, checked 2026-12-05): the due date is worked out from the first day of the last period, adjusted if the cycle is not 28 days; pregnancy normally lasts 37 to 42 weeks from the first day of the last period; the 12-week and 20-week scans are offered as part of antenatal care."
   - "ACOG (acog.org, checked 2026-12-05): early term 37 weeks 0 days to 38 weeks 6 days, full term 39 weeks 0 days to 40 weeks 6 days, late term 41 weeks to 41 weeks 6 days; gestational diabetes screening usually at 24 to 28 weeks; Tdap vaccine between 27 and 36 weeks. These are general windows: your own care team sets your dates. Trimester boundaries (13 and 28 weeks) are the common convention."

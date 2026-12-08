@@ -1,0 +1,190 @@
+---
+// #T1346 Equivalence test: TOST for one sample, paired and two independent samples, with non-inferiority.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax eq">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <div class="ax-grid">
+      <label>Design <select class="eq-design">
+        <option value="two" selected>Two independent groups</option>
+        <option value="paired">Paired (before and after, or two methods on the same subjects)</option>
+        <option value="one">One sample against a reference value</option>
+      </select></label>
+      <label>Enter <select class="eq-src"><option value="raw" selected>Raw data</option><option value="sum">Summary statistics</option></select></label>
+      <label class="eq-mu-l">Reference value <input class="eq-mu" type="number" step="any" value="0" /></label>
+    </div>
+    <div class="eq-raw">
+      <label style="margin-top:10px"><span class="eq-rawlabel"></span>
+        <textarea class="eq-data" rows="8" spellcheck="false" wrap="off"></textarea></label>
+      <DataFile target=".eq-data" maxMB={5} maxCols={4} maxRows={50000} />
+    </div>
+    <div class="eq-sum" hidden>
+      <div class="ax-grid" style="margin-top:10px">
+        <label class="eq-g1">Group 1 size n <input class="eq-n1" type="number" min="2" step="1" value="50" /></label>
+        <label class="eq-g1">Group 1 mean <input class="eq-m1" type="number" step="any" value="5.2" /></label>
+        <label class="eq-g1">Group 1 SD <input class="eq-s1" type="number" min="0" step="any" value="1" /></label>
+        <label class="eq-g2">Group 2 size n <input class="eq-n2" type="number" min="2" step="1" value="50" /></label>
+        <label class="eq-g2">Group 2 mean <input class="eq-m2" type="number" step="any" value="5" /></label>
+        <label class="eq-g2">Group 2 SD <input class="eq-s2" type="number" min="0" step="any" value="1" /></label>
+      </div>
+      <p class="ax-help eq-sumhelp"></p>
+    </div>
+    <p class="ax-help eq-rawhelp"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Your margin</h2>
+    <p class="ax-help" style="margin-top:0">The margin is the biggest difference you would still call “no practical difference”. Choose it from your field (a clinical limit, a measurement tolerance), before looking at the results.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Question <select class="eq-kind">
+        <option value="equivalence" selected>Are they equivalent? (within ± margin)</option>
+        <option value="noninf-lower">Is it not worse? (non-inferior: higher is better)</option>
+        <option value="noninf-upper">Is it not higher? (non-inferior: lower is better)</option>
+      </select></label>
+      <label>Margin in <select class="eq-units"><option value="raw" selected>The data's own units</option><option value="d">Cohen's d (standard deviations)</option></select></label>
+      <label class="eq-sym-l">Margin ± <input class="eq-margin" type="number" min="0" step="any" value="0.5" /></label>
+      <label class="eq-lo-l" hidden>Lower bound <input class="eq-lo" type="number" step="any" value="-0.5" /></label>
+      <label class="eq-up-l" hidden>Upper bound <input class="eq-up" type="number" step="any" value="0.5" /></label>
+      <label class="eq-w-l">Variances <select class="eq-welch"><option value="1" selected>Welch (do not assume equal)</option><option value="0">Student (assume equal)</option></select></label>
+      <label>Significance level α <select class="eq-alpha"><option value="0.01">0.01</option><option value="0.05" selected>0.05</option><option value="0.1">0.10</option></select></label>
+    </div>
+    <label class="ax-check eq-asym-l" style="margin-top:10px"><input type="checkbox" class="eq-asym" /> Use different lower and upper bounds</label>
+    <p class="ax-err eq-err" hidden></p>
+  </div>
+
+  <div class="ax-card eq-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big eq-big" aria-live="polite"></p>
+    <p class="eq-verdict"></p>
+    <canvas class="ax-fig eq-fig" style="margin-top:10px"></canvas>
+    <h3>The two one-sided tests</h3>
+    <div class="ax-scroll"><table class="eq-tab"></table></div>
+    <p class="ax-help eq-tabhelp"></p>
+    <h3>Details</h3>
+    <dl class="ax-facts eq-facts"></dl>
+    <p class="ax-help eq-ordinary"></p>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small eq-copy">Copy result</button>
+      <button type="button" class="btn secondary small eq-csv">Result CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .eq h3 { margin: 16px 0 6px; font-size: 15px; }
+  .eq td, .eq th { white-space: nowrap; }
+  .eq .eq-verdict { margin: 6px 0 0; font-weight: 600; }
+</style>
+
+<script>
+  import { csv, numericColumns } from '../../lib/sci/num';
+  import * as E from '../../lib/sci/equivalence-test';
+  import { g, fp, fillTable, setFacts, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.eq')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.eq-data');
+  const EX: Record<string, string> = {
+    two: 'Method A\tMethod B\n' + E.EXAMPLE_EQ_X.split('\n').map((v, i) => `${v}\t${E.EXAMPLE_EQ_Y.split('\n')[i]}`).join('\n'),
+    paired: 'Before\tAfter\n' + E.EXAMPLE_EQ_X.split('\n').map((v, i) => `${v}\t${E.EXAMPLE_EQ_Y.split('\n')[i]}`).join('\n'),
+    one: 'Body temperature\n' + E.EXAMPLE_EQ_ONE,
+  };
+  let fig: Figure | null = null, report: Section[] = [], csvRows: (string | number)[][] = [], copyText = '', shownDesign = '';
+
+  function layout() {
+    const design = sel('.eq-design').value, src = sel('.eq-src').value, kind = sel('.eq-kind').value, asym = inp('.eq-asym').checked;
+    q('.eq-mu-l').hidden = design !== 'one';
+    q('.eq-raw').hidden = src !== 'raw'; q('.eq-sum').hidden = src !== 'sum';
+    q('.eq-g2').hidden = design !== 'two'; q('.eq-w-l').hidden = design !== 'two';
+    q('.eq-rawlabel').textContent = design === 'two' ? 'Two columns: group 1 and group 2 (they can have different lengths; a header row is fine)' : design === 'paired' ? 'Two columns: first and second measurement of each subject, one row per subject' : 'One column of numbers';
+    q('.eq-rawhelp').textContent = src === 'raw' ? 'Paste from a spreadsheet or open a CSV or Excel file. Empty cells and text are skipped. The example is made up.' : 'Enter the sample size, mean and standard deviation' + (design === 'paired' ? ' of the differences (after minus before, or the other way round, matching the margin).' : '.');
+    q('.eq-sumhelp').textContent = design === 'paired' ? 'For paired data, enter the size, mean and SD of the per-subject differences.' : design === 'one' ? 'Enter the size, mean and SD of the sample.' : 'The difference is group 1 minus group 2.';
+    q('.eq-sym-l').hidden = asym || kind !== 'equivalence';
+    q('.eq-asym-l').hidden = kind !== 'equivalence';
+    q('.eq-lo-l').hidden = !(kind === 'noninf-lower' || (kind === 'equivalence' && asym));
+    q('.eq-up-l').hidden = !(kind === 'noninf-upper' || (kind === 'equivalence' && asym));
+    if (kind === 'noninf-lower' && !(Number(inp('.eq-lo').value) < 0)) inp('.eq-lo').value = '-0.5';
+    if (kind === 'noninf-upper' && !(Number(inp('.eq-up').value) > 0)) inp('.eq-up').value = '0.5';
+    if (shownDesign !== design && (box.value.trim() === '' || Object.values(EX).includes(box.value))) { box.value = EX[design]; }
+    shownDesign = design;
+  }
+
+  function parse() {
+    const design = sel('.eq-design').value as E.EqDesign, src = sel('.eq-src').value, kind = sel('.eq-kind').value as E.EqKind;
+    const alpha = Number(sel('.eq-alpha').value), asym = inp('.eq-asym').checked;
+    let lower = Number(inp('.eq-lo').value), upper = Number(inp('.eq-up').value);
+    if (kind === 'equivalence' && !asym) { const m = Number(inp('.eq-margin').value); if (!(m > 0)) throw new Error('Enter a margin above 0 (for example 0.5).'); lower = -m; upper = m; }
+    if (kind === 'noninf-lower' && !(lower < 0)) throw new Error('For non-inferiority the lower margin is how much worse still counts as not inferior: enter a negative number (for example −0.5).');
+    if (kind === 'noninf-upper' && !(upper > 0)) throw new Error('For non-inferiority the upper margin is how much higher still counts as not inferior: enter a positive number (for example 0.5).');
+    const base = { design, kind, alpha, lower, upper, boundsIn: sel('.eq-units').value as 'raw' | 'd', welch: sel('.eq-welch').value === '1', mu0: design === 'one' ? Number(inp('.eq-mu').value) : 0 };
+    if (src === 'sum') {
+      const v = (c: string) => Number(inp(c).value);
+      return E.equivalence({ ...base, summary: { n1: v('.eq-n1'), m1: v('.eq-m1'), s1: v('.eq-s1'), n2: v('.eq-n2'), m2: v('.eq-m2'), s2: v('.eq-s2') } });
+    }
+    const t = numericColumns(box.value);
+    if (!t.rows) throw new Error('Paste your numbers (one column for one sample, two columns for two groups or pairs).');
+    if (design !== 'one' && t.cols.length < 2) throw new Error('This design needs two columns of numbers.');
+    return E.equivalence({ ...base, x: t.cols[0], y: t.cols[1] });
+  }
+
+  const unitsNote = () => (sel('.eq-units').value === 'd' ? ' (Cohen\'s d bound × the SD used for d)' : '');
+  function calc() {
+    layout();
+    const err = q('.eq-err');
+    try {
+      const r = parse();
+      err.hidden = true; q('.eq-out').hidden = false; render(r);
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.eq-out').hidden = true; report = []; csvRows = []; }
+  }
+
+  function render(r: E.EqResult) {
+    const pct = `${Math.round(r.ciLevel * 100)} %`, kind = r.kind;
+    const bounds = kind === 'equivalence' ? `${g(r.lowerRaw, 4)} to ${g(r.upperRaw, 4)}` : kind === 'noninf-lower' ? `at least ${g(r.lowerRaw, 4)}` : `at most ${g(r.upperRaw, 4)}`;
+    q('.eq-big').textContent = `${r.equivalent ? (kind === 'equivalence' ? 'Equivalent' : 'Non-inferior') : (kind === 'equivalence' ? 'Equivalence not shown' : 'Non-inferiority not shown')}: TOST p = ${fp(r.p)}`;
+    q('.eq-verdict').textContent = r.verdict;
+    const half = Number.isFinite(r.ciHi) ? r.ciHi - r.estimate : r.estimate - r.ciLo;
+    const lo = r.estimate - half, hi = r.estimate + half;
+    const finite = [r.lowerRaw, r.upperRaw, lo, hi, 0].filter(Number.isFinite), pad = (Math.max(...finite) - Math.min(...finite)) * 0.12 || 1;
+    const marks: { kind: 'vline'; at: number; color?: string; dash?: number[]; label?: string }[] = [{ kind: 'vline', at: 0, color: '#888888', dash: [2, 4] }];
+    if (Number.isFinite(r.lowerRaw)) marks.push({ kind: 'vline', at: r.lowerRaw, color: '#b3261e', label: 'lower' });
+    if (Number.isFinite(r.upperRaw)) marks.push({ kind: 'vline', at: r.upperRaw, color: '#b3261e', label: 'upper' });
+    fig = chartFigure({
+      xLabel: `${r.sourceLabel}`, yLabel: '', h: 200, legend: 'none', yMin: -1, yMax: 1, xMin: Math.min(...finite) - pad, xMax: Math.max(...finite) + pad, marks,
+      series: [{ name: `${pct} CI`, x: [r.estimate], y: [0], xErr: [half], mode: 'points', marker: 'square', size: 6, color: '#0072B2' }],
+    }, `Estimate ${g(r.estimate, 4)} with its ${pct} confidence interval ${g(lo, 4)} to ${g(hi, 4)} against the bounds ${bounds}`);
+    paint(q<HTMLCanvasElement>('.eq-fig'), fig);
+    const rows: string[][] = [];
+    if (Number.isFinite(r.lowerRaw)) rows.push([`Difference is above ${g(r.lowerRaw, 4)}`, `H0: difference ≤ ${g(r.lowerRaw, 4)}`, g(r.tL, 4), g(r.df, 5), fp(r.pL)]);
+    if (Number.isFinite(r.upperRaw)) rows.push([`Difference is below ${g(r.upperRaw, 4)}`, `H0: difference ≥ ${g(r.upperRaw, 4)}`, g(r.tU, 4), g(r.df, 5), fp(r.pU)]);
+    const head = ['Test', 'Null hypothesis', 't', 'df', 'p (one-sided)'];
+    fillTable(q('.eq-tab'), head, rows);
+    q('.eq-tabhelp').textContent = `Equivalence is shown only when every one-sided test rejects, so the TOST p-value is the larger one: ${fp(r.p)}. This equals asking whether the ${pct} confidence interval (${g(lo, 4)} to ${g(hi, 4)}) lies inside the bounds (${bounds})${unitsNote()}. ${kind === 'equivalence' ? '' : 'For non-inferiority one test is enough.'}`;
+    const n = Array.isArray(r.n) ? `${r.n[0]} and ${r.n[1]}` : String(r.n);
+    const facts: [string, string][] = [
+      ['Method', r.method], ['Sample size', n], [r.sourceLabel[0].toUpperCase() + r.sourceLabel.slice(1), g(r.estimate, 5)], ['Standard error', g(r.se, 4)], ['Degrees of freedom', g(r.df, 5)],
+      [`${pct} confidence interval`, `${g(lo, 5)} to ${g(hi, 5)}`], ['Bounds used (data units)', bounds], ['Cohen\'s d of the difference', g(r.d, 3)], ['SD behind d', g(r.sdRef, 4)],
+    ];
+    setFacts(q('.eq-facts'), facts);
+    q('.eq-ordinary').textContent = `For comparison, the ordinary two-sided t test of “no difference” gives t = ${g(r.tTwo, 4)}, p = ${fp(r.pTwo)} (${Math.round((1 - r.alpha) * 100)} % interval ${g(r.ciTwoLo, 4)} to ${g(r.ciTwoHi, 4)}). A non-significant ordinary test is not evidence of equivalence; the equivalence test is the right tool for that claim.`;
+    csvRows = [['Test', 'Null hypothesis', 't', 'df', 'p'], ...rows, [], ['Estimate', r.estimate], ['SE', r.se], ['df', r.df], ['TOST p', r.p], [`CI level`, r.ciLevel], ['CI low', lo], ['CI high', hi], ['Lower bound', r.lowerRaw], ['Upper bound', r.upperRaw], ['Equivalent', r.equivalent ? 'yes' : 'no']];
+    copyText = [q('.eq-big').textContent, r.verdict, '', ...facts.map(([k, v]) => `${k}: ${v}`), '', q('.eq-tabhelp').textContent].join('\n');
+    report = [{ title: 'Result', text: [q('.eq-big').textContent!, r.verdict] }, { title: 'Plot', figure: fig }, { title: 'The two one-sided tests', table: { head, rows }, note: q('.eq-tabhelp').textContent! }, { title: 'Details', facts, note: q('.eq-ordinary').textContent! }];
+  }
+
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 250); });
+  root.addEventListener('change', () => calc());
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.eq-fig'), fig));
+  q('.eq-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'equivalence-test.csv', 'text/csv'));
+  wireCopy(q<HTMLButtonElement>('.eq-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'Equivalence test (TOST)', subtitle: q('.eq-big').textContent ?? '', file: 'equivalence-test', sections: report }));
+  calc();
+</script>

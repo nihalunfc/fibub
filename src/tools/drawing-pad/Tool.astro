@@ -1,0 +1,192 @@
+---
+// #T1479 Drawing pad
+const palette = ['#000000', '#ffffff', '#c62828', '#ef6c00', '#f9a825', '#2e7d32', '#00838f', '#1565c0', '#6a1b9a', '#ad1457', '#4e342e', '#757575'];
+const tools = [['brush', 'Brush'], ['eraser', 'Eraser'], ['line', 'Line'], ['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['fill', 'Fill']];
+---
+<div class="tool-ui dp">
+  <section class="panel">
+    <div class="dp-tools" role="group" aria-label="Tools">{tools.map(([id, n], i) => <button type="button" data-tool={id} aria-pressed={i === 0 ? 'true' : 'false'}>{n}</button>)}</div>
+    <div class="dp-pal" role="group" aria-label="Colours">
+      {palette.map((c) => <button type="button" class="dp-sw" data-c={c} style={'background:' + c} aria-label={'Colour ' + c}></button>)}
+      <label class="dp-pick">Pick <input type="color" class="dp-color" value="#000000" /></label>
+    </div>
+    <div class="dp-row">
+      <label>Size <span class="dp-sv">6</span> px <input type="range" class="dp-size" min="1" max="80" value="6" /></label>
+      <label>Background
+        <select class="dp-bg"><option value="white">White</option><option value="transparent">Transparent</option><option value="grid">Grid</option></select>
+      </label>
+      <label class="dp-ck"><input type="checkbox" class="dp-press" checked /> Pen pressure</label>
+      <label class="dp-ck"><input type="checkbox" class="dp-solid" /> Fill shapes</label>
+    </div>
+    <p class="dp-help">Pressure only works with a pen that reports it; mouse and finger draw at full size. The fill tool fills the touching area of the layer you drew on.</p>
+  </section>
+
+  <div class="dp-wrap dp-white"><canvas class="dp-cv" width="900" height="600" aria-label="Drawing canvas"></canvas></div>
+
+  <div class="dp-bar">
+    <button type="button" class="dp-undo">Undo</button>
+    <button type="button" class="dp-redo">Redo</button>
+    <button type="button" class="dp-clear">Clear</button>
+    <label class="dp-file">Open an image<input type="file" class="dp-open" accept="image/*" /></label>
+    <button type="button" class="dp-save">Save PNG</button>
+  </div>
+  <p class="dp-msg" aria-live="polite"></p>
+</div>
+
+<style is:inline>
+  .dp { display: grid; gap: 12px; margin-bottom: 32px; }
+  .dp .panel { padding: 14px; display: grid; gap: 12px; }
+  .dp-tools, .dp-pal, .dp-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .dp button, .dp-file { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; }
+  .dp button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 600; }
+  .dp .dp-sw { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+  .dp .dp-sw.dp-on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
+  .dp-pick { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); }
+  .dp-pick input { width: 44px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .dp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; align-items: end; }
+  .dp-row label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dp-row .dp-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); min-height: 36px; }
+  .dp input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .dp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .dp input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .dp-wrap { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; line-height: 0; }
+  .dp-white { background: #fff; }
+  .dp-transparent { background: repeating-conic-gradient(#d9d9d9 0 25%, #fff 0 50%) 0 0 / 20px 20px; }
+  .dp-grid { background-color: #fff; background-image: linear-gradient(#cfd8dc 1px, transparent 1px), linear-gradient(90deg, #cfd8dc 1px, transparent 1px); background-size: 24px 24px; }
+  .dp-cv { width: 100%; max-width: calc(65vh * 1.515); height: auto; display: block; margin: 0 auto; touch-action: none; cursor: crosshair; }
+  .dp-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .dp-file { position: relative; }
+  .dp-file:focus-within { outline: 2px solid var(--accent); }
+  .dp-help, .dp-msg { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { hexToRgba, floodFill, brushWidth, pushLimited, snapshotLimit, fitSize } from '../../lib/gaps/drawing-pad';
+  const root = document.querySelector('.dp') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.dp-cv'), wrap = q('.dp-wrap'), msg = q('.dp-msg');
+  const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+  const colorIn = q<HTMLInputElement>('.dp-color'), sizeIn = q<HTMLInputElement>('.dp-size');
+  const bgSel = q<HTMLSelectElement>('.dp-bg'), press = q<HTMLInputElement>('.dp-press'), solid = q<HTMLInputElement>('.dp-solid');
+  let tool = 'brush', color = '#000000';
+  let undoS: ImageData[] = [], redoS: ImageData[] = [];
+  const GRID = 24;
+
+  // Make the canvas as sharp as the screen: fill the width, up to 2 times the pixels, 3:2 shape.
+  function initSize() {
+    const w = Math.min(2400, Math.round(wrap.clientWidth * Math.min(2, window.devicePixelRatio || 1)));
+    cv.width = Math.max(300, w); cv.height = Math.round(cv.width * 0.66);
+  }
+  const scale = () => cv.width / cv.getBoundingClientRect().width;
+  const snap = () => ctx.getImageData(0, 0, cv.width, cv.height);
+  function pushUndo(s: ImageData) { undoS = pushLimited(undoS, s, snapshotLimit(cv.width, cv.height)); redoS = []; sync(); }
+  function sync() { q<HTMLButtonElement>('.dp-undo').disabled = !undoS.length; q<HTMLButtonElement>('.dp-redo').disabled = !redoS.length; }
+
+  function setColor(c: string) {
+    color = c; colorIn.value = c;
+    root.querySelectorAll<HTMLElement>('.dp-sw').forEach((b) => b.classList.toggle('dp-on', b.dataset.c === c));
+  }
+  root.querySelectorAll<HTMLButtonElement>('.dp-tools button').forEach((b) => b.addEventListener('click', () => {
+    tool = b.dataset.tool!;
+    root.querySelectorAll('.dp-tools button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  root.querySelectorAll<HTMLButtonElement>('.dp-sw').forEach((b) => b.addEventListener('click', () => setColor(b.dataset.c!)));
+  colorIn.addEventListener('input', () => setColor(colorIn.value));
+  sizeIn.addEventListener('input', () => { q('.dp-sv').textContent = sizeIn.value; });
+  bgSel.addEventListener('change', () => { wrap.className = 'dp-wrap dp-' + bgSel.value; });
+
+  // Pointer drawing
+  let drawing = false, start = { x: 0, y: 0 }, last = { x: 0, y: 0 }, base: ImageData | null = null;
+  const pt = (e: PointerEvent) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; };
+  function stroke(a: { x: number; y: number }, b: { x: number; y: number }, w: number) {
+    ctx.save();
+    ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x + 0.01, b.y); ctx.stroke();
+    ctx.restore();
+  }
+  function shape(a: { x: number; y: number }, b: { x: number; y: number }) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = Number(sizeIn.value) * scale(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if (tool === 'line') { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    else if (tool === 'rect') ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+    else ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2, 0, 0, Math.PI * 2);
+    if (solid.checked && tool !== 'line') ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    const p = pt(e);
+    if (tool === 'fill') {
+      pushUndo(snap());
+      const img = snap();
+      floodFill(img.data, img.width, img.height, p.x, p.y, hexToRgba(color), 40);
+      ctx.putImageData(img, 0, 0);
+      return;
+    }
+    cv.setPointerCapture(e.pointerId);
+    drawing = true; start = last = p; base = snap();
+    pushUndo(base);
+    if (tool === 'brush' || tool === 'eraser') stroke(p, p, brushWidth(Number(sizeIn.value), e.pressure, e.pointerType, press.checked) * scale());
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const evs = (tool === 'brush' || tool === 'eraser') && e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs.length ? evs : [e]) {
+      const p = pt(ev);
+      if (tool === 'brush' || tool === 'eraser') { stroke(last, p, brushWidth(Number(sizeIn.value), ev.pressure, e.pointerType, press.checked) * scale()); last = p; }
+      else { ctx.putImageData(base!, 0, 0); shape(start, p); }
+    }
+  });
+  const end = () => { drawing = false; base = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+  function undo() { const s = undoS.pop(); if (!s) return; redoS.push(snap()); ctx.putImageData(s, 0, 0); sync(); }
+  function redo() { const s = redoS.pop(); if (!s) return; undoS.push(snap()); ctx.putImageData(s, 0, 0); sync(); }
+  q('.dp-undo').addEventListener('click', undo);
+  q('.dp-redo').addEventListener('click', redo);
+  q('.dp-clear').addEventListener('click', () => { pushUndo(snap()); ctx.clearRect(0, 0, cv.width, cv.height); });
+  document.addEventListener('keydown', (e) => {
+    if ((e.target as HTMLElement).closest('input, select, textarea') || !(e.ctrlKey || e.metaKey)) return;
+    if (e.code === 'KeyZ') { e.shiftKey ? redo() : undo(); e.preventDefault(); }
+    else if (e.code === 'KeyY') { redo(); e.preventDefault(); }
+  });
+
+  q<HTMLInputElement>('.dp-open').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f);
+      const [w, h] = fitSize(bmp.width, bmp.height, 2400);
+      cv.width = w; cv.height = h;
+      ctx.clearRect(0, 0, w, h); ctx.drawImage(bmp, 0, 0, w, h);
+      undoS = []; redoS = []; sync();
+      msg.textContent = 'Image opened (' + w + ' x ' + h + '). It stays on this device.';
+    } catch { msg.textContent = 'Could not open that file as an image.'; }
+    (e.target as HTMLInputElement).value = '';
+  });
+  q('.dp-save').addEventListener('click', () => {
+    const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height;
+    const o = out.getContext('2d')!;
+    if (bgSel.value !== 'transparent') {
+      o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
+      if (bgSel.value === 'grid') {
+        const step = GRID * (cv.width / cv.getBoundingClientRect().width);
+        o.fillStyle = '#cfd8dc';
+        for (let x = 0; x < out.width; x += step) o.fillRect(Math.round(x), 0, 1, out.height);
+        for (let y = 0; y < out.height; y += step) o.fillRect(0, Math.round(y), out.width, 1);
+      }
+    }
+    o.drawImage(cv, 0, 0);
+    out.toBlob((b) => {
+      if (!b) { msg.textContent = 'Could not make the PNG.'; return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'drawing.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      msg.textContent = 'Saved drawing.png.';
+    }, 'image/png');
+  });
+  initSize(); setColor('#000000'); sync();
+</script>

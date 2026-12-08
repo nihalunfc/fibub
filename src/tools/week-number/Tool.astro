@@ -1,0 +1,95 @@
+---
+// #T1483 Week number
+---
+<div class="tool-ui wn">
+  <section class="panel wn-hero">
+    <p class="wn-small">Today is <b class="wn-today"></b></p>
+    <p class="wn-big"><span>Week</span> <b class="wn-now">-</b></p>
+    <p class="wn-sub wn-nowsub"></p>
+  </section>
+
+  <section class="panel">
+    <h3>Any date</h3>
+    <div class="wn-row">
+      <label>Date <input class="wn-date" type="date" /></label>
+      <button type="button" class="btn secondary wn-todaybtn">Use today</button>
+    </div>
+    <p class="wn-out wn-dateout" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h3>Week to dates</h3>
+    <div class="wn-row">
+      <label>Year <input class="wn-y" type="number" min="1" max="9999" inputmode="numeric" /></label>
+      <label>ISO week <input class="wn-w" type="number" min="1" max="53" inputmode="numeric" value="1" /></label>
+    </div>
+    <p class="wn-out wn-weekout" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h3>All weeks of a year</h3>
+    <p class="wn-out wn-yearout" aria-live="polite"></p>
+    <div class="wn-scroll"><table class="wn-table"><thead><tr><th>Week</th><th>Monday</th><th>Sunday</th></tr></thead><tbody class="wn-list"></tbody></table></div>
+  </section>
+  <p class="wn-fine">ISO 8601 weeks start on Monday and week 1 is the week with the year's first Thursday. US-style weeks start on Sunday and week 1 is the week with 1 January. Today's date comes from your device clock; nothing is sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .wn { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wn .panel { padding: 16px; display: grid; gap: 10px; }
+  .wn h3 { font-size: 16px; margin: 0; }
+  .wn p { margin: 0; }
+  .wn-hero { text-align: center; }
+  .wn-big { font-size: 22px; color: var(--muted); }
+  .wn-big b { display: block; font-size: 72px; line-height: 1.05; color: var(--ink); }
+  .wn-small, .wn-sub, .wn-fine { color: var(--muted); font-size: 14px; }
+  .wn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .wn label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .wn input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; max-width: 200px; }
+  .wn-out { font-weight: 600; line-height: 1.5; }
+  .wn-scroll { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .wn-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .wn-table th, .wn-table td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .wn-table tr.wn-cur td { font-weight: 700; background: var(--tint, rgba(0,0,0,.06)); }
+</style>
+
+<script>
+  import { days, fmt, isoWeek, usWeek, weeksInIsoYear, listWeeks, isoWeekStart, weekLabel, parse, isoWeekday, NAMES, dayOfYear } from '../../lib/gaps/week-number';
+  const root = document.querySelector('.wn') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const dateIn = $<HTMLInputElement>('.wn-date'), yIn = $<HTMLInputElement>('.wn-y'), wIn = $<HTMLInputElement>('.wn-w');
+  const now = new Date(), todayN = days(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const nice = (n: number) => `${NAMES[isoWeekday(n) - 1].slice(0, 3)} ${fmt(n)}`;
+  const iso = isoWeek(todayN);
+  $('.wn-today').textContent = `${NAMES[isoWeekday(todayN) - 1]} ${fmt(todayN)}`;
+  $('.wn-now').textContent = String(iso.week);
+  $('.wn-nowsub').textContent = `${weekLabel(iso.year, iso.week)}, day ${dayOfYear(todayN)} of the year. US-style week ${usWeek(todayN).week}.`;
+  dateIn.value = fmt(todayN); yIn.value = String(iso.year); wIn.value = String(iso.week);
+
+  const showDate = () => {
+    const n = parse(dateIn.value), out = $('.wn-dateout');
+    if (n === null) { out.textContent = 'Pick a date.'; return; }
+    const i = isoWeek(n), u = usWeek(n);
+    out.innerText = `${NAMES[isoWeekday(n) - 1]}, day ${dayOfYear(n)} of the year\nISO week ${i.week} (${weekLabel(i.year, i.week)}), ${nice(isoWeekStart(i.year, i.week))} to ${nice(isoWeekStart(i.year, i.week) + 6)}\nUS-style week ${u.week} of ${u.year} (Sunday start), ${nice(u.start)} to ${nice(u.start + 6)}`;
+    out.style.whiteSpace = 'pre-line';
+  };
+  const showWeek = () => {
+    const y = Math.round(+yIn.value), w = Math.round(+wIn.value), out = $('.wn-weekout'), list = $('.wn-list'), yo = $('.wn-yearout');
+    if (!(y >= 1 && y <= 9999)) { out.textContent = 'Enter a year from 1 to 9999.'; yo.textContent = ''; list.innerHTML = ''; return; }
+    const k = weeksInIsoYear(y);
+    yo.textContent = `${y} has ${k} ISO weeks.`;
+    if (!(w >= 1 && w <= k)) out.textContent = `${y} has only ${k} weeks. Enter a week from 1 to ${k}.`;
+    else { const s = isoWeekStart(y, w); out.textContent = `${weekLabel(y, w)}: Monday ${fmt(s)} to Sunday ${fmt(s + 6)}`; }
+    list.innerHTML = '';
+    const cur = isoWeek(todayN);
+    for (const r of listWeeks(y)) {
+      const tr = document.createElement('tr'); if (cur.year === y && cur.week === r.week) tr.className = 'wn-cur';
+      for (const t of [String(r.week), fmt(r.start), fmt(r.end)]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+      list.append(tr);
+    }
+  };
+  dateIn.addEventListener('input', showDate);
+  yIn.addEventListener('input', showWeek); wIn.addEventListener('input', showWeek);
+  $('.wn-todaybtn').addEventListener('click', () => { dateIn.value = fmt(todayN); showDate(); });
+  showDate(); showWeek();
+</script>

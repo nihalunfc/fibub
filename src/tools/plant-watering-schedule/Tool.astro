@@ -1,0 +1,120 @@
+---
+// #T1553 Plant watering schedule
+---
+<div class="tool-ui pw">
+  <section class="panel">
+    <p class="pw-fine">Today is <b class="pw-today"></b>. Add each plant, how often it needs water and when you last watered it.</p>
+    <div class="pw-items"></div>
+    <div class="pw-row"><button type="button" class="pw-add">Add a plant</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>Water these first</h2>
+    <p class="pw-say" aria-live="polite"></p>
+    <ul class="pw-list"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>All plants, next watering first</h2>
+    <div class="pw-scroll"><table class="pw-tbl"><thead><tr><th>Plant</th><th>Every</th><th>Last watered</th><th>Next watering</th><th>Status</th></tr></thead><tbody class="pw-rows"></tbody></table></div>
+    <div class="pw-row"><button type="button" class="pw-ics">Download calendar file (.ics)</button><button type="button" class="pw-copy">Copy the list</button></div>
+    <p class="pw-fine">The .ics file is made on your device. It adds one repeating all-day event per plant, starting on its next watering day. Google, Apple and Outlook calendars can import it. Tell the calendar you watered a plant by changing the date here and downloading again.</p>
+  </section>
+
+  <section class="panel">
+    <label class="pw-chk"><input class="pw-remember" type="checkbox" /> Remember my plants on this device</label>
+    <p class="pw-fine"><span class="pw-saved">Not saved.</span> Off by default. When ticked, the list is kept in this browser only and never leaves your device.</p>
+    <button type="button" class="pw-clear">Clear saved plants</button>
+  </section>
+</div>
+
+<style is:inline>
+  .pw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pw .panel { padding: 16px; }
+  .pw h2 { font-size: 18px; margin: 0 0 10px; }
+  .pw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pw label.pw-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .pw input:not([type=checkbox]) { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pw input:focus { border-color: var(--accent); outline: none; }
+  .pw button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pw .pw-add, .pw .pw-ics, .pw .pw-wet { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .pw-item { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: end; }
+  .pw-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pw-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .pw-say { margin: 0 0 8px; font-size: 16px; }
+  .pw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .pw-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .pw-scroll { overflow-x: auto; }
+  .pw-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pw-tbl th, .pw-tbl td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  .pw-tbl tr.k-overdue td:last-child { color: var(--bad, #b42318); font-weight: 600; }
+  .pw-tbl tr.k-today td:last-child, .pw-tbl tr.k-soon td:last-child { color: var(--warn, #9a6700); font-weight: 600; }
+  .pw-tbl tr.k-later td:last-child { color: var(--good, #1a7f37); }
+</style>
+
+<script>
+  import { schedule, wateringIcs, parseDay, isoDay, todayUtc, when, DAY, type Plant } from '../../lib/plant-watering-schedule';
+  const root = document.querySelector('.pw') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KEY = 'fibub-plants-v1';
+  const TODAY = todayUtc();
+  const nice = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const ago = (n: number) => isoDay(TODAY - n * DAY);
+  let plants: Plant[] = [{ name: 'Basil on the windowsill', every: 3, last: ago(4) }, { name: 'Monstera', every: 7, last: ago(5) }, { name: 'Cactus', every: 21, last: ago(10) }];
+  const remember = q<HTMLInputElement>('.pw-remember');
+  const store = () => { if (!remember.checked) return; try { localStorage.setItem(KEY, JSON.stringify(plants)); } catch {} };
+  q('.pw-today').textContent = nice(TODAY);
+
+  const drawItems = () => {
+    const box = q('.pw-items'); box.innerHTML = '';
+    plants.forEach((p, i) => {
+      const r = document.createElement('div'); r.className = 'pw-item';
+      r.innerHTML = `<label>Plant<input data-f="name" type="text" maxlength="50" autocomplete="off" placeholder="e.g. Fern" value="${esc(p.name)}" /></label>` +
+        `<label>Water every (days)<input data-f="every" type="number" inputmode="numeric" min="1" max="365" value="${p.every || ''}" /></label>` +
+        `<label>Last watered<input data-f="last" type="date" value="${p.last}" /></label>` +
+        `<button type="button" class="pw-wet">Watered today</button><button type="button" class="pw-del" aria-label="Remove ${esc(p.name || 'plant')}">Remove</button>`;
+      r.querySelectorAll<HTMLInputElement>('input').forEach((el) => el.addEventListener('input', () => {
+        const f = el.dataset.f!; if (f === 'every') p.every = Number(el.value); else if (f === 'name') p.name = el.value; else p.last = el.value; calc();
+      }));
+      r.querySelector('.pw-wet')!.addEventListener('click', () => { p.last = isoDay(TODAY); (r.querySelector('[data-f=last]') as HTMLInputElement).value = p.last; calc(); });
+      r.querySelector('.pw-del')!.addEventListener('click', () => { plants.splice(i, 1); drawItems(); calc(); });
+      box.append(r);
+    });
+  };
+  const nm = (p: Plant) => p.name.trim() || 'Unnamed plant';
+  const calc = () => {
+    const rs = schedule(plants, TODAY), over = rs.filter((r) => r.state === 'overdue'), tod = rs.filter((r) => r.state === 'today');
+    q('.pw-rows').innerHTML = rs.map((r) => `<tr class="k-${r.state}" data-state="${r.state}" data-next="${isoDay(r.next)}"><td>${esc(nm(r.p))}</td><td>${r.p.every} d</td><td>${nice(parseDay(r.p.last))}</td><td>${nice(r.next)}</td><td>${r.state === 'overdue' ? 'Overdue: ' : ''}${when(r.diff)}</td></tr>`).join('');
+    const todo = [...over, ...tod];
+    q('.pw-list').innerHTML = todo.map((r) => `<li data-state="${r.state}"><span><b>${esc(nm(r.p))}</b> (${when(r.diff)})</span></li>`).join('');
+    const bad = plants.length - rs.length;
+    q('.pw-say').textContent = !plants.length ? 'Add a plant to see when to water it.' :
+      (!rs.length ? 'Fill in how often to water and the date you last did, for at least one plant.' :
+        todo.length ? `${over.length} overdue and ${tod.length} due today. Water ${todo.length === 1 ? 'this plant' : 'these plants'}, then tap "Watered today".` : 'Nothing to water today. Next up: ' + nm(rs[0].p) + ' ' + when(rs[0].diff) + '.') +
+      (bad > 0 && rs.length ? ` ${bad} plant${bad === 1 ? ' is' : 's are'} left out until its interval (1 to 365 days) and last-watered date are filled in.` : '');
+    store();
+  };
+  q('.pw-add').addEventListener('click', () => { plants.push({ name: '', every: 7, last: isoDay(TODAY) }); drawItems(); calc(); (q('.pw-item:last-child input') as HTMLInputElement).focus(); });
+  q('.pw-ics').addEventListener('click', () => {
+    const rs = schedule(plants, TODAY);
+    if (!rs.length) { q('.pw-say').textContent = 'Add at least one plant with an interval and a last-watered date first.'; return; }
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([wateringIcs(rs, TODAY, stamp)], { type: 'text/calendar' })); a.download = 'plant-watering.ics';
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  q('.pw-copy').addEventListener('click', async () => {
+    const t = schedule(plants, TODAY).map((r) => `${nm(r.p)}: ${nice(r.next)} (${when(r.diff)}), every ${r.p.every} days`).join('\n');
+    try { await navigator.clipboard.writeText(t); q('.pw-copy').textContent = 'Copied'; setTimeout(() => (q('.pw-copy').textContent = 'Copy the list'), 1500); } catch {}
+  });
+  remember.addEventListener('change', () => {
+    if (remember.checked) { store(); q('.pw-saved').textContent = 'Saved in this browser only.'; }
+    else { try { localStorage.removeItem(KEY); } catch {} q('.pw-saved').textContent = 'Not saved.'; }
+  });
+  q('.pw-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} remember.checked = false; q('.pw-saved').textContent = 'Saved plants deleted from this browser.'; });
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (Array.isArray(s)) { plants = s.slice(0, 200).map((x: any) => ({ name: String(x?.name ?? '').slice(0, 50), every: Number(x?.every) || 0, last: String(x?.last ?? '') })); remember.checked = true; q('.pw-saved').textContent = 'Saved in this browser only.'; }
+  } catch {}
+  drawItems(); calc();
+</script>

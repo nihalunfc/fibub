@@ -30,4 +30,40 @@ export default async (check) => {
   check('laplace: shapes close on the grid', (() => { const gg = P.rasterize([{ kind: 'ring', x: 0, y: 0, r: 0.033, v: 1 }], 61, 0.1); let leak = false; const n = 61;
     // flood fill from the centre must not reach the edge
     const seen = new Uint8Array(n * n), st2 = [30 * n + 30]; while (st2.length) { const k = st2.pop(); if (seen[k] || gg.fixed[k]) continue; seen[k] = 1; const i = k % n, j = (k / n) | 0; if (i === 0 || j === 0 || i === n - 1 || j === n - 1) { leak = true; break; } st2.push(k + 1, k - 1, k + n, k - n); } return !leak; })());
+
+  // --- New with the article on corona onset in a wire-cylinder precipitator
+  // (/blog/discoveries/wire-cylinder-esp-corona-onset-peek-law-tables-three-percent-higher/).
+  // El-Mohandes, Abdel-Salam and El-deen (2016), MATEC Web of Conf. 55: 05002, doi:10.1051/matecconf/20165505002 (CC BY 4.0).
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol;
+    const EPS0 = 8.8541878128e-12;
+    const coax = (RM, n, L) => {
+      const g = P.rasterize([{ kind: 'ring', x: 0, y: 0, r: RM, v: 0 }, { kind: 'circle', x: 0, y: 0, r: 0.005, v: 1000 }], n, L);
+      const s = P.solve(g, 'ground', 1e-9, 300000);
+      return { g, V: s.V, C: (P.charges(s.V, g, 'ground', 1).byVolt.get(1000) ?? 0) / 1000 };
+    };
+    // 1. The 5 mm / 75 mm pair on the tool's finest grid, as the article's Figure 2 and its table report it.
+    const A = coax(0.075, 161, 0.16), Cex = (2 * Math.PI * EPS0) / Math.log(15);
+    check('laplace: coax 5/75 mm on a 161 grid gives 20.245 pF/m against 20.543 exact', abs(A.C * 1e12, 20.2454, 2e-3) && abs(Cex * 1e12, 20.5434, 2e-3));
+    { const p = P.probe(A.V, A.g, 0.025, 0);
+      check('laplace: coax probe at 2.5 cm gives 398.0 V and 14.56 kV/m', abs(p.v, 398.03, 0.05) && abs(Math.hypot(p.ex, p.ey) / 1000, 14.564, 5e-3)); }
+    // 2. At a fixed surface field the near-wire profile does not depend on the outer radius: the normalised
+    // profiles for R/r = 10, 15 and 20 agree to better than 0.4 %. This is the geometric claim behind Figure 3.
+    const prof = [0.05, 0.075, 0.1].map((RM) => { const c = coax(RM, 221, 0.22);
+      const f = (x) => { const q = P.probe(c.V, c.g, x, 0); return Math.hypot(q.ex, q.ey); }, ref = f(0.0075), ys = [];
+      for (let k = 7.5; k <= 40; k += 0.5) ys.push(f(k / 1000) / ref); return ys; });
+    let spread = 0;
+    for (let i = 0; i < prof[0].length; i++) { const v = prof.map((y) => y[i]); spread = Math.max(spread, Math.max(...v) / Math.min(...v) - 1); }
+    check('laplace: normalised near-wire profile is the same for R/r = 10, 15, 20 (within 0.4 %)', spread < 4e-3);
+    // 3. The closed-form inversion the article uses: each printed onset voltage names one surface field,
+    // and the ratio to Peek's law is 1.02, 1.03 and 1.06 as the cylinder grows from 10 to 20 cm.
+    const peekE = (rcm) => 31 * (1 + 0.308 / Math.sqrt(rcm));
+    const surf = (V, r, R) => V / (r * Math.log(R / r));
+    const base = surf(30.659, 0.1, 15); // the paper's own Figure 1 caption value
+    check('laplace: the paper figure caption is Peek to 1e-4', abs(30.659 / (peekE(0.1) * 0.1 * Math.log(150)), 1, 2e-4));
+    check('laplace: Table 1 surface fields 67.015, 63.024, 60.785 kV/cm',
+      abs(surf(28.05942, 0.08, 15), 67.015, 1e-3) && abs(surf(31.57891, 0.1, 15), 63.024, 1e-3) && abs(surf(35.21861, 0.12, 15), 60.785, 1e-3));
+    check('laplace: Table 2 is Peek x 1.02, 1.03, 1.06 to 1e-5',
+      abs(surf(28.74174, 0.1, 10) / base, 1.02, 2e-5) && abs(surf(31.57891, 0.1, 15) / base, 1.03, 2e-5) && abs(surf(34.36458, 0.1, 20) / base, 1.06, 2e-5));
+  }
 };

@@ -1,0 +1,120 @@
+---
+// #T1592 Image to ASCII
+import { PRESET_LABELS } from '../../lib/gaps/image-to-ascii';
+---
+<div class="tool-ui i2a">
+  <label class="i2a-drop">Choose a picture <input class="i2a-file" type="file" accept="image/*" /></label>
+  <p class="i2a-msg" role="status" aria-live="polite">Your picture stays on your device. Nothing is uploaded.</p>
+  <div class="i2a-work" hidden>
+    <section class="panel i2a-set">
+      <label class="i2a-sl">Width in characters <output data-o="cols">100</output><input type="range" class="i2a-cols" min="20" max="300" value="100" /></label>
+      <p class="i2a-help">More characters means more detail but longer lines.</p>
+      <label class="i2a-f">Characters to use
+        <select class="i2a-preset">{PRESET_LABELS.map((p) => <option value={p.id}>{p.label}</option>)}</select>
+      </label>
+      <label class="i2a-f i2a-customwrap" hidden>Your characters, darkest first
+        <input type="text" class="i2a-custom" value="#*+:. " autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="i2a-sl">Contrast <output data-o="contrast">0</output><input type="range" class="i2a-contrast" min="-100" max="100" value="0" /></label>
+      <label class="i2a-sl">Character shape (height / width) <output data-o="aspect">0.50</output><input type="range" class="i2a-aspect" min="30" max="100" value="50" /></label>
+      <p class="i2a-help">Letters are taller than they are wide. 0.50 keeps the picture looking right.</p>
+      <label class="i2a-chk"><input type="checkbox" class="i2a-invert" /> Invert (swap light and dark)</label>
+      <p class="i2a-help">Tick this if you will show the text as light letters on a dark background.</p>
+      <label class="i2a-chk"><input type="checkbox" class="i2a-colour" /> Colour (HTML view and PNG)</label>
+    </section>
+    <pre class="i2a-pre" aria-label="ASCII art"></pre>
+    <p class="i2a-dims i2a-help"></p>
+    <div class="i2a-row">
+      <button type="button" class="i2a-copy">Copy text</button>
+      <button type="button" class="i2a-txt">Download .txt</button>
+      <button type="button" class="i2a-png">Download PNG</button>
+    </div>
+    <p class="i2a-help i2a-status" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .i2a { margin-bottom: 32px; display: grid; gap: 10px; }
+  .i2a-drop { display: grid; gap: 6px; padding: 14px; border: 2px dashed var(--line); border-radius: 12px; font-size: 15px; color: var(--ink); }
+  .i2a-msg, .i2a-help { font-size: 13px; color: var(--muted); margin: 4px 0; }
+  .i2a-work { display: grid; gap: 10px; min-width: 0; }
+  .i2a .panel { padding: 12px; min-width: 0; }
+  .i2a-sl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 14px; color: var(--ink); margin: 6px 0; align-items: center; }
+  .i2a-sl input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); min-height: 28px; }
+  .i2a-sl output { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .i2a-f { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin: 8px 0; }
+  .i2a-f select, .i2a-f input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .i2a-chk { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 44px; }
+  .i2a-pre { margin: 0; padding: 10px; background: #fff; color: #000; border: 1px solid var(--line); border-radius: 8px; overflow: auto; max-height: 70vh; font: 6px/6px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; white-space: pre; }
+  .i2a-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .i2a button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+</style>
+
+<script>
+  import { toAscii, getRamp, toColourHtml } from '../../lib/gaps/image-to-ascii';
+  import type { AsciiResult } from '../../lib/gaps/image-to-ascii';
+  const root = document.querySelector('.i2a') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const fileIn = $<HTMLInputElement>('.i2a-file'), work = $<HTMLElement>('.i2a-work'), msg = $<HTMLElement>('.i2a-msg'), pre = $<HTMLPreElement>('.i2a-pre'), dims = $<HTMLElement>('.i2a-dims'), status = $<HTMLElement>('.i2a-status');
+  const cols = $<HTMLInputElement>('.i2a-cols'), preset = $<HTMLSelectElement>('.i2a-preset'), custom = $<HTMLInputElement>('.i2a-custom'), customWrap = $<HTMLElement>('.i2a-customwrap');
+  const contrast = $<HTMLInputElement>('.i2a-contrast'), aspect = $<HTMLInputElement>('.i2a-aspect'), invert = $<HTMLInputElement>('.i2a-invert'), colour = $<HTMLInputElement>('.i2a-colour');
+  let src: ImageData | null = null, res: AsciiResult | null = null, name = 'picture';
+  function run() {
+    if (!src) return;
+    const a = +aspect.value / 100;
+    res = toAscii(src.data, src.width, src.height, { cols: +cols.value, aspect: a, ramp: getRamp(preset.value, custom.value), contrast: +contrast.value, invert: invert.checked });
+    // Size the text so the whole width fits the phone screen or about 900 px, never smaller than 3 px.
+    const px = Math.max(3, Math.min(10, Math.floor(Math.min(root.clientWidth - 24, 900) / (res.cols * 0.6))));
+    pre.style.fontSize = px + 'px'; pre.style.lineHeight = px + 'px';
+    if (colour.checked) pre.innerHTML = toColourHtml(res); else pre.textContent = res.text;
+    dims.textContent = `${res.cols} characters wide, ${res.rows} lines tall.`;
+  }
+  const outs = (k: string, v: string) => { $<HTMLOutputElement>(`[data-o="${k}"]`).textContent = v; };
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files?.[0]; if (!f) return;
+    name = f.name.replace(/\.[^.]+$/, '') || 'picture';
+    try {
+      const bmp = await createImageBitmap(f);
+      const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true })!;
+      x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(bmp, 0, 0, w, h);
+      src = x.getImageData(0, 0, w, h);
+      work.hidden = false; msg.textContent = 'Your picture stays on your device. Nothing is uploaded.';
+      run();
+    } catch { msg.textContent = 'Sorry, that file could not be opened as a picture. Try a JPG, PNG or WebP.'; }
+  });
+  [cols, contrast, aspect].forEach((el) => el.addEventListener('input', () => {
+    outs('cols', cols.value); outs('contrast', contrast.value); outs('aspect', (+aspect.value / 100).toFixed(2)); run();
+  }));
+  preset.addEventListener('change', () => { customWrap.hidden = preset.value !== 'custom'; run(); });
+  custom.addEventListener('input', run); invert.addEventListener('change', run); colour.addEventListener('change', run);
+  const say = (t: string) => { status.textContent = t; };
+  function save(blob: Blob, file: string) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  $<HTMLButtonElement>('.i2a-copy').addEventListener('click', async () => {
+    if (!res) return;
+    try { await navigator.clipboard.writeText(res.text); say('Copied.'); }
+    catch { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection()!; s.removeAllRanges(); s.addRange(r); say('Text selected. Press Ctrl+C or copy from the menu.'); }
+  });
+  $<HTMLButtonElement>('.i2a-txt').addEventListener('click', () => { if (res) { save(new Blob([res.text + '\n'], { type: 'text/plain' }), `${name}-ascii.txt`); say('Saved the text file.'); } });
+  $<HTMLButtonElement>('.i2a-png').addEventListener('click', () => {
+    if (!res) return;
+    const fs = 12, lh = 12, c = document.createElement('canvas'), x = c.getContext('2d')!;
+    x.font = `${fs}px ui-monospace, Menlo, Consolas, monospace`;
+    const cw = x.measureText('M').width;
+    c.width = Math.ceil(cw * res.cols) + 20; c.height = lh * res.rows + 20;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.font = `${fs}px ui-monospace, Menlo, Consolas, monospace`; x.textBaseline = 'top';
+    for (let r = 0; r < res.rows; r++) for (let k = 0; k < res.cols; k++) {
+      const ch = res.lines[r][k]; if (ch === ' ') continue;
+      const i = (r * res.cols + k) * 4;
+      x.fillStyle = colour.checked ? `rgb(${res.colors[i]},${res.colors[i + 1]},${res.colors[i + 2]})` : '#000';
+      x.fillText(ch, 10 + k * cw, 10 + r * lh);
+    }
+    c.toBlob((b) => { if (b) { save(b, `${name}-ascii.png`); say('Saved the PNG.'); } }, 'image/png');
+  });
+</script>

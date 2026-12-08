@@ -1,0 +1,111 @@
+---
+// #T1482 White noise: white, pink and brown noise mixed in the browser, with a sleep timer that fades out. Nothing is stored or sent.
+const KINDS = [['white', 'White noise', 'Even hiss, like a radio between stations.'], ['pink', 'Pink noise', 'Softer, deeper hiss, like steady rain.'], ['brown', 'Brown noise', 'Deep rumble, like a distant waterfall or fan.']];
+const PRE = [['white', 'White'], ['pink', 'Pink'], ['brown', 'Brown'], ['rain', 'Rain-like'], ['fan', 'Fan-like']];
+---
+<div class="tool-ui nz">
+  <section class="panel">
+    <p class="note nz-warn"><b>Keep it quiet.</b> Loud sleep sounds can harm hearing, especially for babies. The American Academy of Pediatrics advises putting a sound machine as far from the baby as possible (at least 2 metres or 7 feet), keeping it low, and not running it all night. Check the official source.</p>
+    <div class="nz-row">
+      <button type="button" class="btn nz-play" aria-pressed="false">Play</button>
+      <span class="nz-state" aria-live="polite">Stopped</span>
+    </div>
+    <div class="nz-pre" role="group" aria-label="Presets">{PRE.map(([id, n]) => <button type="button" class="nz-chip" data-pre={id}>{n}</button>)}</div>
+  </section>
+
+  <section class="panel">
+    <h3>Mix</h3>
+    {KINDS.map(([k, n, h]) => <label class="nz-sl">{n} <b class={'nz-v-' + k}>0%</b><input class={'nz-' + k} type="range" min="0" max="100" step="1" value="0" /><small>{h}</small></label>)}
+    <label class="nz-sl">Softer, duller sound (low-pass) <b class="nz-v-cut">Off</b><input class="nz-cut" type="range" min="0" max="100" step="1" value="100" /><small>Cuts the high hiss. Lower is duller and gentler. The rain-like and fan-like presets use it.</small></label>
+    <label class="nz-sl">Volume <b class="nz-v-vol">20%</b><input class="nz-vol" type="range" min="0" max="100" step="1" value="20" /><small>Start low. Your device volume matters too.</small></label>
+  </section>
+
+  <section class="panel">
+    <h3>Sleep timer</h3>
+    <div class="nz-row">
+      <label>Stop after <select class="nz-timer"><option value="0">No timer</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="480">8 hours</option></select></label>
+      <label>Fade out over <select class="nz-fade"><option value="10">10 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select></label>
+    </div>
+    <p class="nz-left" aria-live="polite"></p>
+    <p class="nz-small">The sound keeps playing if you switch tab or lock the screen on most browsers. Nothing is stored, and nothing leaves this device.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .nz { display: grid; gap: 14px; margin-bottom: 32px; }
+  .nz .panel { padding: 16px; display: grid; gap: 12px; }
+  .nz h3 { font-size: 16px; margin: 0; }
+  .nz p { margin: 0; }
+  .nz-warn { font-size: 14px; }
+  .nz-small, .nz-sl small { color: var(--muted); font-size: 13px; }
+  .nz-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .nz-play { min-width: 120px; min-height: 48px; }
+  .nz-state { color: var(--muted); font-size: 14px; align-self: center; }
+  .nz-pre { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nz-chip { font: inherit; padding: 8px 14px; min-height: 40px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .nz-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .nz-sl { display: grid; gap: 4px; font-size: 14px; }
+  .nz-sl b { font-weight: 600; margin-left: 6px; }
+  .nz input[type=range] { width: 100%; accent-color: var(--accent); }
+  .nz label { color: var(--muted); display: grid; gap: 4px; font-size: 14px; }
+  .nz select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .nz-left { font-weight: 600; }
+</style>
+
+<script>
+  import { makeLoop, PRESETS, volumeGain, clock } from '../../lib/gaps/noise-generator';
+  const root = document.querySelector('.nz') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KINDS = ['white', 'pink', 'brown'] as const;
+  const sl = Object.fromEntries(KINDS.map((k) => [k, $<HTMLInputElement>('.nz-' + k)])) as Record<(typeof KINDS)[number], HTMLInputElement>;
+  const cut = $<HTMLInputElement>('.nz-cut'), vol = $<HTMLInputElement>('.nz-vol'), play = $<HTMLButtonElement>('.nz-play'), stateEl = $('.nz-state');
+  const timerSel = $<HTMLSelectElement>('.nz-timer'), fadeSel = $<HTMLSelectElement>('.nz-fade'), left = $('.nz-left');
+  let ctx: AudioContext | null = null, gains: Record<string, GainNode> = {}, lp: BiquadFilterNode, master: GainNode, fadeNode: GainNode, srcs: AudioBufferSourceNode[] = [];
+  let playing = false, endAt = 0, tick = 0;
+  // Slider 0..100 to cutoff Hz: 100 = open (20 kHz), 0 = 200 Hz, spaced evenly per octave.
+  const cutHz = () => (+cut.value >= 100 ? 20000 : 200 * Math.pow(100, +cut.value / 99));
+
+  const labels = () => {
+    for (const k of KINDS) $('.nz-v-' + k).textContent = sl[k].value + '%';
+    $('.nz-v-vol').textContent = vol.value + '%';
+    $('.nz-v-cut').textContent = +cut.value >= 100 ? 'Off' : Math.round(cutHz()) + ' Hz';
+  };
+  const apply = () => {
+    labels(); if (!ctx) return; const t = ctx.currentTime;
+    for (const k of KINDS) gains[k].gain.setTargetAtTime((+sl[k].value / 100) * 0.8, t, 0.05);
+    lp.frequency.setTargetAtTime(cutHz(), t, 0.05); master.gain.setTargetAtTime(volumeGain(+vol.value / 100), t, 0.05);
+  };
+  const build = () => {
+    ctx = new AudioContext(); const c = ctx;
+    lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; master = c.createGain(); fadeNode = c.createGain();
+    lp.connect(master); master.connect(fadeNode); fadeNode.connect(c.destination);
+    KINDS.forEach((k, i) => {
+      const buf = c.createBuffer(1, Math.round(8 * c.sampleRate), c.sampleRate); buf.copyToChannel(makeLoop(k, 8, c.sampleRate, 11 + i), 0);
+      const g = c.createGain(); g.gain.value = 0; g.connect(lp); gains[k] = g;
+      const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g); s.start(); srcs.push(s);
+    });
+    apply();
+  };
+  const showState = () => { play.textContent = playing ? 'Stop' : 'Play'; play.setAttribute('aria-pressed', String(playing)); stateEl.textContent = playing ? 'Playing' : 'Stopped'; };
+  const stop = async () => { playing = false; endAt = 0; clearInterval(tick); left.textContent = ''; if (ctx) { fadeNode.gain.cancelScheduledValues(0); fadeNode.gain.value = 1; await ctx.suspend(); } showState(); };
+  const startTimer = () => {
+    clearInterval(tick); if (!ctx) return; const mins = +timerSel.value, t = ctx.currentTime;
+    fadeNode.gain.cancelScheduledValues(t); fadeNode.gain.setValueAtTime(1, t);
+    if (!mins || !playing) { endAt = 0; left.textContent = ''; return; }
+    const total = mins * 60, fade = Math.min(+fadeSel.value, total); endAt = Date.now() + total * 1000;
+    fadeNode.gain.setValueAtTime(1, t + total - fade); fadeNode.gain.linearRampToValueAtTime(0, t + total);
+    tick = window.setInterval(() => { const s = (endAt - Date.now()) / 1000; if (s <= 0) { stop(); return; } left.textContent = `Stops in ${clock(s)}${s <= fade ? ' (fading out)' : ''}`; }, 500);
+    left.textContent = `Stops in ${clock(total)}`;
+  };
+  const start = async () => { if (!ctx) build(); await ctx!.resume(); playing = true; showState(); startTimer(); };
+  play.addEventListener('click', () => { if (playing) stop(); else start(); });
+  for (const el of [...Object.values(sl), cut, vol]) el.addEventListener('input', () => { root.querySelectorAll('.nz-chip').forEach((c) => c.setAttribute('aria-pressed', 'false')); apply(); });
+  timerSel.addEventListener('change', startTimer); fadeSel.addEventListener('change', startTimer);
+  root.querySelectorAll<HTMLButtonElement>('.nz-chip').forEach((b) => b.addEventListener('click', () => {
+    const p = PRESETS[b.dataset.pre!]; for (const k of KINDS) sl[k].value = String(Math.round(p[k] * 100));
+    cut.value = p.cutoff >= 20000 ? '100' : String(Math.round((Math.log(p.cutoff / 200) / Math.log(100)) * 99));
+    root.querySelectorAll('.nz-chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b))); apply(); if (!playing) start();
+  }));
+  if ('mediaSession' in navigator) { navigator.mediaSession.setActionHandler('pause', () => { stop(); }); navigator.mediaSession.setActionHandler('play', () => { start(); }); }
+  labels();
+</script>

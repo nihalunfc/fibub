@@ -1,0 +1,150 @@
+---
+// #T1532 Stats auditor: checks a printed summary row against itself. Everything runs on your device.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax sta">
+  <div class="ax-card">
+    <h2>Paste the summary row</h2>
+    <label>One value per line, or separated by commas: <code>n = 30</code>, <code>mean 4.40</code>, <code>SD 6.26</code>, <code>95% CI 3.1 to 5.7</code>, <code>Clay 41.2%</code>
+      <textarea class="st-in" rows="9" spellcheck="false" aria-label="Summary statistics to check"></textarea>
+    </label>
+    <p class="ax-help">It reads n, mean, minimum, maximum, median, standard deviation, variance, coefficient of variation, standard error, a confidence interval and a list of percentages. A <code>Mean ± SD: 51.80 ± 8.43</code> line works, and so does a table pasted from a PDF: the column headings on one line, the numbers on the next. Nothing is uploaded; the arithmetic runs in this page.</p>
+    <div class="ax-row st-eg" style="margin-top:10px"><span class="ax-help" style="margin:0">Try:</span></div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="st-work" checked /> Show the arithmetic for every check</label>
+    <p class="ax-err st-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Verdict</h2>
+    <p class="ax-big st-head"></p>
+    <p class="ax-help st-sub"></p>
+    <div class="st-checks"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What it read</h2>
+    <div class="ax-scroll"><table class="st-read"></table></div>
+    <p class="ax-help st-unread" hidden></p>
+    <Downloads label="Download the audit" />
+  </div>
+</div>
+
+<style is:inline>
+  .sta textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+  .sta code { font-size: 13px; }
+  .sta .st-check { border-top: 1px solid var(--line); padding: 12px 0 2px; }
+  .sta .st-check:first-child { border-top: 0; }
+  .sta .st-check h3 { margin: 0 0 4px; font-size: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .sta .st-says { margin: 0 0 6px; font-size: 15px; }
+  .sta .st-lines { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sta .st-lines li { margin: 2px 0; overflow-wrap: anywhere; }
+  .sta .st-fix { margin: 6px 0 0; font-size: 14.5px; border-left: 3px solid var(--accent); padding-left: 10px; }
+  .sta .st-na { opacity: .62; }
+  .sta .st-eg { gap: 8px; }
+  .sta .st-eg .btn { padding: 5px 10px; font-size: 13.5px; }
+  .sta .st-read th, .sta .st-read td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); }
+  .sta .st-read td:nth-child(2), .sta .st-read td:nth-child(3) { font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  import { auditText, fmt, VERDICT_WORDS, EXAMPLES, type Check, type Verdict } from '../../lib/sci/statsaudit';
+  import { wireDownloads, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sta')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const box = q<HTMLTextAreaElement>('.st-in');
+  const showWork = q<HTMLInputElement>('.st-work');
+  const PILL: Record<Verdict, string> = { pass: 'good', rounding: 'warn', fail: 'bad', na: '' };
+  const NAMES: Record<string, string> = { n: 'n', mean: 'mean', min: 'minimum', max: 'maximum', median: 'median', sd: 'standard deviation', variance: 'variance', cv: 'coefficient of variation', se: 'standard error', ciLow: 'confidence interval, lower', ciHigh: 'confidence interval, upper' };
+  let sections: Section[] = [];
+
+  for (const ex of EXAMPLES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn secondary small'; b.textContent = ex.name;
+    b.addEventListener('click', () => { box.value = ex.text; run(); box.scrollIntoView({ block: 'nearest' }); });
+    q('.st-eg').append(b);
+  }
+
+  function card(c: Check): HTMLElement {
+    const d = document.createElement('div');
+    d.className = 'st-check' + (c.verdict === 'na' ? ' st-na' : '');
+    const h = document.createElement('h3');
+    h.append(c.name);
+    const pill = document.createElement('span');
+    pill.className = 'ax-pill ' + PILL[c.verdict];
+    pill.textContent = VERDICT_WORDS[c.verdict];
+    h.append(pill);
+    d.append(h);
+    const says = document.createElement('p');
+    says.className = 'st-says'; says.textContent = c.says;
+    d.append(says);
+    if (c.repair) {
+      const fix = document.createElement('p');
+      fix.className = 'st-fix';
+      fix.innerHTML = '<strong>The one-cell repair:</strong> ';
+      fix.append(c.repair.text + '.');
+      d.append(fix);
+    }
+    const lines = [...c.work, ...(c.extra || [])];
+    if (lines.length && showWork.checked) {
+      const ul = document.createElement('ul');
+      ul.className = 'st-lines';
+      for (const w of lines) { const li = document.createElement('li'); li.textContent = w; ul.append(li); }
+      d.append(ul);
+    }
+    return d;
+  }
+
+  function run() {
+    const text = box.value;
+    const a = auditText(text);
+    q('.st-head').textContent = a.headline;
+    const ran = a.counts.pass + a.counts.rounding + a.counts.fail;
+    q('.st-sub').textContent = ran
+      ? `${a.counts.pass} pass as printed, ${a.counts.rounding} pass within rounding, ${a.counts.fail} cannot be reconciled, ${a.counts.na} could not be run for want of a value. A mismatch is almost always a transcription or labelling slip, not dishonesty.`
+      : 'Paste a row above, or try one of the examples.';
+    q('.st-checks').replaceChildren(...a.checks.map(card));
+
+    const rows: string[][] = [];
+    const tab = q<HTMLTableElement>('.st-read');
+    tab.replaceChildren();
+    const head = tab.insertRow();
+    for (const t of ['Value', 'Read as', 'Last place']) { const th = document.createElement('th'); th.textContent = t; head.append(th); }
+    for (const [k, v] of Object.entries(a.parsed.values)) {
+      if (!v) continue;
+      const r = [NAMES[k] || k, fmt(v.value, 8) + (k === 'cv' && v.percent ? ' (from a percentage)' : ''), v.ulp ? fmt(v.ulp) : 'exact'];
+      rows.push(r);
+      const tr = tab.insertRow();
+      for (const c of r) tr.insertCell().textContent = c;
+    }
+    for (const s of a.parsed.shares) {
+      const r = [`share: ${s.label}`, fmt(s.value, 8) + ' %', fmt(s.ulp)];
+      rows.push(r);
+      const tr = tab.insertRow();
+      for (const c of r) tr.insertCell().textContent = c;
+    }
+    const un = q('.st-unread');
+    un.hidden = !a.parsed.unread.length;
+    un.textContent = a.parsed.unread.length ? `No number was recognised on ${a.parsed.unread.length} line(s): ${a.parsed.unread.slice(0, 4).join(' | ')}` : '';
+    q('.st-err').hidden = rows.length > 0 || !text.trim();
+    q('.st-err').textContent = 'Nothing recognised. Write each value with its name, such as "mean 4.40" or "SD = 6.26".';
+
+    sections = ran
+      ? [
+          { title: a.headline, text: [q('.st-sub').textContent!] },
+          ...a.checks.filter((c) => c.verdict !== 'na').map((c) => ({
+            title: `${c.name} — ${VERDICT_WORDS[c.verdict]}`,
+            text: [c.says, ...(c.repair ? [`The one-cell repair: ${c.repair.text}.`] : []), ...c.work, ...(c.extra || [])],
+          })),
+          { title: 'What it read', table: { head: ['Value', 'Read as', 'Last place'], rows, align: ['l', 'r', 'r'] as ('l' | 'r')[] } },
+        ]
+      : [];
+  }
+
+  box.addEventListener('input', run);
+  showWork.addEventListener('change', run);
+  wireDownloads(root, () => ({ title: 'Stats auditor', subtitle: 'fibub.com', sections, file: 'stats-audit' }));
+  box.value = EXAMPLES[0].text;
+  run();
+</script>

@@ -1,0 +1,212 @@
+---
+// #T1351 Stack projection: z-projections, colour merge and orthogonal views of a TIFF stack. Everything stays in the browser.
+import '../../styles/astro.css';
+---
+<div class="ax sp">
+  <div class="ax-card">
+    <h2>1. Open a stack</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small sp-open">Open TIFF or pictures</button>
+      <input type="file" class="sp-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" hidden />
+      <button type="button" class="btn secondary small sp-ex">Use an example</button>
+    </div>
+    <p class="ax-help">A multi-page TIFF (8, 16 or 32-bit, also ImageJ stacks), or several pictures, one per slice. Read on this page only, never uploaded.</p>
+    <p class="ax-err sp-err" hidden></p>
+    <p class="ax-help sp-info" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card sp-main" hidden>
+    <h2>2. Project</h2>
+    <div class="ax-grid">
+      <label>Projection <select class="sp-mode"></select></label>
+      <label>Channels in the file <select class="sp-nch"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label>Plane order <select class="sp-ord"><option value="c">Channels alternate (ImageJ default)</option><option value="z">All of channel 1, then channel 2 ...</option></select></label>
+      <label>First slice <input class="sp-z0" type="number" min="1" step="1" inputmode="numeric" value="1" /></label>
+      <label>Last slice <input class="sp-z1" type="number" min="1" step="1" inputmode="numeric" value="1" /></label>
+      <label>Pixel size (<span class="sp-u">µm</span>) <input class="sp-px" type="number" min="0" step="any" inputmode="decimal" placeholder="optional" /></label>
+    </div>
+    <p class="ax-help sp-hint"></p>
+    <div class="ax-seg sp-view" role="group" aria-label="What to show">
+      <button type="button" data-v="proj" aria-pressed="true">Projection</button>
+      <button type="button" data-v="slice" aria-pressed="false">One slice</button>
+    </div>
+    <label class="sp-sl" hidden>Slice <input class="sp-slider" type="range" min="1" max="1" value="1" /> <b class="sp-slv">1</b></label>
+
+    <h3>Channels and colours</h3>
+    <div class="ax-scroll"><table class="sp-ch"></table></div>
+    <p class="ax-help">The colour tints each channel; the brightness range maps "min" to black and "max" to full colour (ImageJ's brightness and contrast). Colours add up where channels overlap: green and magenta make white.</p>
+
+    <div class="ax-row" style="margin:8px 0">
+      <label class="ax-check"><input type="checkbox" class="sp-ortho" /> Orthogonal views (click the picture)</label>
+      <label class="ax-check"><input type="checkbox" class="sp-bar" /> Scale bar of <input class="sp-barlen" type="number" min="0" step="any" value="10" style="width:5em;display:inline-block" /> <span class="sp-u">µm</span></label>
+    </div>
+    <div class="sp-grid">
+      <div><canvas class="sp-cv" aria-label="Projection of the stack"></canvas></div>
+      <div class="sp-yz" hidden><canvas class="sp-cvyz" aria-label="Side view along the vertical line"></canvas></div>
+    </div>
+    <div class="sp-xz" hidden><canvas class="sp-cvxz" aria-label="Side view along the horizontal line"></canvas></div>
+    <p class="ax-help sp-ohint" hidden>Left: the picture with crosshair. Right: the stack seen from the side along the vertical line (slices across). Below: along the horizontal line.</p>
+    <dl class="ax-facts sp-facts"></dl>
+
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small sp-png">Download PNG</button>
+      <label>TIFF of channel <select class="sp-tch" style="width:auto;display:inline-block"></select></label>
+      <button type="button" class="btn secondary small sp-tif">Download TIFF</button>
+    </div>
+    <p class="ax-help">The TIFF holds the numbers of the projection, not the colours: 16-bit when every value is a whole number up to 65,535 (maximum, minimum, and averages that come out whole), otherwise 32-bit decimals. The pixel size is saved in it for ImageJ.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .sp .sp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sp .sp-grid.two { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+  .sp canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #000; border-radius: 8px; image-rendering: pixelated; }
+  .sp .sp-cv { cursor: crosshair; }
+  .sp .sp-ch input[type=number] { width: 6.5em; }
+  .sp .sp-ch td, .sp .sp-ch th { padding: 4px 6px; text-align: left; }
+  .sp .sp-sl { display: block; margin: 6px 0; }
+  .sp .sp-sl input { width: 60%; vertical-align: middle; }
+  .sp .sp-xz { margin-top: 8px; }
+</style>
+
+<script>
+  import { project, merge, orthogonal, MODES, exampleStack, minMax, COLOURS, type Mode, type Colour } from '../../lib/sci/stack-projection';
+  import { writeGreyTiff, autoRange, type Plane } from '../../lib/sci/microscopy-stack';
+  import { loadFile, byName, putRgba, pngBlob } from '../../lib/sci/microscopy-load';
+  import { save, fileSafe } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const modeSel = q<HTMLSelectElement>('.sp-mode'), cv = q<HTMLCanvasElement>('.sp-cv');
+  modeSel.innerHTML = MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
+  const DEFAULT: Colour[][] = [['grey'], ['green', 'magenta'], ['green', 'magenta', 'cyan'], ['green', 'magenta', 'cyan', 'yellow']];
+  let W = 0, H = 0, planes: Plane[] = [], name = 'stack', unit = 'µm', view: 'proj' | 'slice' = 'proj', ox = -1, oy = -1;
+  type Ch = { z: Float32Array[]; on: boolean; colour: Colour; lo: number; hi: number; pLo: number; pHi: number };
+  let chs: Ch[] = [], projCache: Float32Array[] = [];
+
+  const err = (m: string) => { const e = q('.sp-err'); e.textContent = m; e.hidden = !m; };
+  const nZ = () => (chs[0] ? chs[0].z.length : 0);
+  const val = (c: string) => Number(q<HTMLInputElement>(c).value);
+  const range = () => { const n = nZ(); let a = Math.round(val('.sp-z0')) || 1, b = Math.round(val('.sp-z1')) || n; a = Math.max(1, Math.min(n, a)); b = Math.max(1, Math.min(n, b)); return [Math.min(a, b) - 1, Math.max(a, b) - 1] as [number, number]; };
+  const pxSize = () => { const p = val('.sp-px'); return p > 0 && isFinite(p) ? p : 0; };
+
+  /** Splits the planes into channels by the chosen layout and rebuilds the table. */
+  function layout(keepRanges = false) {
+    const C = Math.max(1, Math.min(4, Number(q<HTMLSelectElement>('.sp-nch').value))), n = planes.length, Z = Math.floor(n / C), order = q<HTMLSelectElement>('.sp-ord').value;
+    if (Z < 1) { err(`${n} plane${n === 1 ? '' : 's'} cannot be split into ${C} channels.`); return; }
+    err(n % C ? `${n} planes do not divide evenly into ${C} channels; the last ${n % C} are left out.` : '');
+    const prev = chs;
+    chs = Array.from({ length: C }, (_, c) => ({
+      z: Array.from({ length: Z }, (_, z) => planes[order === 'c' ? z * C + c : c * Z + z].data), on: prev[c]?.on ?? true, colour: keepRanges && prev[c] ? prev[c].colour : DEFAULT[C - 1][c], lo: 0, hi: 1, pLo: 0, pHi: 1,
+    }));
+    q<HTMLInputElement>('.sp-z0').max = q<HTMLInputElement>('.sp-z1').max = String(Z);
+    if (!(val('.sp-z1') >= 1) || val('.sp-z1') > Z || !keepRanges) { q<HTMLInputElement>('.sp-z0').value = '1'; q<HTMLInputElement>('.sp-z1').value = String(Z); }
+    const sl = q<HTMLInputElement>('.sp-slider'); sl.max = String(Z); sl.value = '1'; q('.sp-slv').textContent = '1';
+    q('.sp-tch').innerHTML = chs.map((_, i) => `<option value="${i}">${i + 1}</option>`).join('');
+    recompute(true);
+    drawTable();
+  }
+
+  function recompute(autoRanges: boolean) {
+    const [a, b] = range(), mode = modeSel.value as Mode;
+    q('.sp-hint').textContent = MODES.find((m) => m.id === mode)!.hint + '.';
+    projCache = chs.map((c) => project(c.z, view === 'slice' ? Number(q<HTMLInputElement>('.sp-slider').value) - 1 : a, view === 'slice' ? Number(q<HTMLInputElement>('.sp-slider').value) - 1 : b, view === 'slice' ? 'max' : mode));
+    chs.forEach((c, i) => { const [lo, hi] = minMax(projCache[i]), r = autoRange(projCache[i]); c.pLo = lo; c.pHi = hi; if (autoRanges) { c.lo = r[0]; c.hi = r[1]; } });
+    if (autoRanges) syncInputs();
+    draw();
+  }
+  function drawTable() {
+    q<HTMLTableElement>('.sp-ch').innerHTML = '<thead><tr><th>Show</th><th>Channel</th><th>Colour</th><th>Min</th><th>Max</th><th></th></tr></thead><tbody>' + chs.map((c, i) =>
+      `<tr><td><input type="checkbox" data-i="${i}" data-k="on" ${c.on ? 'checked' : ''} aria-label="Show channel ${i + 1}"></td><td>${i + 1}</td><td><select data-i="${i}" data-k="colour">${(Object.keys(COLOURS) as Colour[]).map((k) => `<option ${k === c.colour ? 'selected' : ''}>${k}</option>`).join('')}</select></td>` +
+      `<td><input type="number" step="any" data-i="${i}" data-k="lo" value="${+c.lo.toFixed(2)}"></td><td><input type="number" step="any" data-i="${i}" data-k="hi" value="${+c.hi.toFixed(2)}"></td><td><button type="button" class="btn secondary small" data-i="${i}" data-k="auto">Auto</button></td></tr>`).join('') + '</tbody>';
+  }
+  function syncInputs() { chs.forEach((c, i) => { const lo = root.querySelector<HTMLInputElement>(`input[data-i="${i}"][data-k="lo"]`), hi = root.querySelector<HTMLInputElement>(`input[data-i="${i}"][data-k="hi"]`); if (lo) lo.value = String(+c.lo.toFixed(2)); if (hi) hi.value = String(+c.hi.toFixed(2)); }); }
+  q('.sp-ch').addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement, i = Number(t.dataset.i), c = chs[i], k = t.dataset.k; if (!c || !k) return;
+    if (k === 'on') c.on = t.checked; else if (k === 'colour') c.colour = t.value as Colour; else if (k === 'lo' || k === 'hi') { const v = Number(t.value); if (isFinite(v) && t.value !== '') c[k] = v; }
+    draw();
+  });
+  q('.sp-ch').addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t.dataset.k === 'auto') { const i = Number(t.dataset.i), r = autoRange(projCache[i]); chs[i].lo = r[0]; chs[i].hi = r[1]; syncInputs(); draw(); } });
+
+  const mergeOf = (pl: ArrayLike<number>[], w: number, h: number) => merge(chs.map((c, i) => ({ data: pl[i], colour: c.colour, lo: c.lo, hi: c.hi, on: c.on })), w, h);
+
+  function draw(forExport = false) {
+    if (!chs.length) return;
+    const rgba = mergeOf(projCache, W, H);
+    putRgba(cv, rgba, W, H);
+    const ctx = cv.getContext('2d')!, px = pxSize();
+    if (q<HTMLInputElement>('.sp-bar').checked && px > 0) {
+      const len = val('.sp-barlen') / px, t = Math.max(2, Math.round(H / 100)); if (len > 0 && len < W) { const m = Math.round(Math.min(W, H) * 0.04); ctx.fillStyle = '#fff'; ctx.fillRect(W - m - len, H - m - t, len, t); ctx.font = `${Math.max(10, Math.round(H / 28))}px sans-serif`; ctx.textAlign = 'right'; ctx.fillText(`${val('.sp-barlen')} ${unit}`, W - m, H - m - t - 4); }
+    }
+    const ortho = q<HTMLInputElement>('.sp-ortho').checked;
+    q('.sp-yz').hidden = q('.sp-xz').hidden = q('.sp-ohint').hidden = !ortho;
+    q('.sp-grid').classList.toggle('two', ortho);
+    if (ortho) {
+      if (ox < 0) { ox = W / 2; oy = H / 2; }
+      const Z = nZ(), zs = Math.max(1, Math.round(zStep())), os = chs.map((c) => orthogonal(c.z, W, H, ox, oy));
+      const xz = mergeOf(os.map((o) => o.xz), W, Z), yz = mergeOf(os.map((o) => o.yz), H, Z);
+      const draws = (id: string, data: Uint8ClampedArray, w: number, h: number, vertical: boolean) => {
+        const c = q<HTMLCanvasElement>(id), tmp = document.createElement('canvas'); putRgba(tmp, data, w, h);
+        c.width = vertical ? h * zs : w; c.height = vertical ? w : h * zs;
+        const x = c.getContext('2d')!; x.imageSmoothingEnabled = false;
+        if (vertical) { x.translate(0, 0); x.setTransform(0, 1, 1, 0, 0, 0); x.drawImage(tmp, 0, 0, w, h * zs); } else x.drawImage(tmp, 0, 0, w, h * zs);
+      };
+      draws('.sp-cvxz', xz, W, Z, false); draws('.sp-cvyz', yz, H, Z, true);
+      ctx.strokeStyle = '#ffd400'; ctx.lineWidth = Math.max(1, W / 300); ctx.beginPath(); ctx.moveTo(0, oy + 0.5); ctx.lineTo(W, oy + 0.5); ctx.moveTo(ox + 0.5, 0); ctx.lineTo(ox + 0.5, H); ctx.stroke();
+    }
+    const [a, b] = range(), f = q('.sp-facts');
+    f.innerHTML = `<div><dt>Image</dt><dd>${W} × ${H} pixels, ${chs.length} channel${chs.length > 1 ? 's' : ''}, ${nZ()} slices${px ? `, ${+(W * px).toFixed(2)} × ${+(H * px).toFixed(2)} ${unit}` : ''}</dd></div><div><dt>Showing</dt><dd>${view === 'slice' ? `slice ${q<HTMLInputElement>('.sp-slider').value}` : `${modeSel.selectedOptions[0].text.toLowerCase()} of slices ${a + 1} to ${b + 1}`}</dd></div>` +
+      chs.map((c, i) => `<div><dt>Channel ${i + 1}</dt><dd>${+c.pLo.toFixed(2)} to ${+c.pHi.toFixed(2)} in this picture</dd></div>`).join('');
+    void forExport;
+  }
+  /** Z spacing in pixels (for orthogonal views), when pixel size and spacing are known. */
+  let zSp = 0; const zStep = () => { const p = pxSize(); return zSp > 0 && p > 0 ? zSp / p : 1; };
+
+  function setStack(w: number, h: number, pl: Plane[], info: string, cal: { pixelSize?: number; unit?: string; zSpacing?: number }, nch: number) {
+    W = w; H = h; planes = pl; ox = -1; unit = cal.unit || 'µm'; zSp = cal.zSpacing || 0;
+    q<HTMLInputElement>('.sp-px').value = cal.pixelSize ? String(+cal.pixelSize.toPrecision(6)) : '';
+    root.querySelectorAll('.sp-u').forEach((e) => (e.textContent = unit));
+    q<HTMLSelectElement>('.sp-nch').value = String(Math.max(1, Math.min(4, nch)));
+    q('.sp-info').textContent = info; q('.sp-main').hidden = false;
+    view = 'proj'; root.querySelectorAll('.sp-view button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.v === 'proj')));
+    layout(false);
+  }
+
+  async function open(files: File[]) {
+    err('');
+    try {
+      files.sort(byName); const all: Plane[] = []; let w = 0, h = 0, cal = {} as { pixelSize?: number; unit?: string; zSpacing?: number }, bits = 8, nch = 1;
+      for (const f of files) {
+        const l = await loadFile(f);
+        if (!w) { w = l.w; h = l.h; cal = l.cal; bits = l.bits; if (files.length === 1) nch = l.rgb ? 3 : 1; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}. All slices must be the same size.`);
+        if (files.length > 1 && l.planes.length > 1) nch = l.planes.length;
+        all.push(...l.planes);
+      }
+      if (!all.length) throw new Error('No image found in the file.');
+      name = files[0].name.replace(/\.[^.]+$/, '');
+      all.forEach((p, i) => (p.name = `Plane ${i + 1}`));
+      setStack(w, h, all, `${files.length === 1 ? files[0].name : files.length + ' files'}: ${all.length} plane${all.length > 1 ? 's' : ''} of ${w} × ${h}, ${bits}-bit${cal.pixelSize ? `, pixel ${+cal.pixelSize.toPrecision(4)} ${cal.unit}` : ''}. If this stack has several channels, say how many below.`, cal, nch);
+    } catch (e) { err(e instanceof Error ? e.message : 'Could not read that file.'); }
+  }
+  q('.sp-open').addEventListener('click', () => q<HTMLInputElement>('.sp-file').click());
+  q<HTMLInputElement>('.sp-file').addEventListener('change', (e) => { const f = Array.from((e.target as HTMLInputElement).files || []); if (f.length) open(f); (e.target as HTMLInputElement).value = ''; });
+  q('.sp-ex').addEventListener('click', () => {
+    const s = exampleStack(), pl: Plane[] = []; for (let z = 0; z < s.nz; z++) for (let c = 0; c < 2; c++) pl.push({ name: '', data: s.channels[c][z] });
+    name = 'example'; setStack(s.w, s.h, pl, 'Example: a made-up two-channel stack of 9 slices, 96 × 96 pixels, 16-bit style values. Some blobs are in both channels.', { pixelSize: 0.5, unit: 'µm', zSpacing: 1 }, 2);
+  });
+  modeSel.addEventListener('change', () => recompute(false));
+  ['.sp-z0', '.sp-z1'].forEach((c) => q(c).addEventListener('input', () => { if (chs.length) recompute(false); }));
+  q('.sp-nch').addEventListener('change', () => layout(true)); q('.sp-ord').addEventListener('change', () => layout(true));
+  q('.sp-px').addEventListener('input', () => draw()); q('.sp-bar').addEventListener('change', () => draw()); q('.sp-barlen').addEventListener('input', () => draw()); q('.sp-ortho').addEventListener('change', () => draw());
+  q('.sp-view').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return; view = b.dataset.v as 'proj' | 'slice';
+    root.querySelectorAll('.sp-view button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); q('.sp-sl').hidden = view === 'proj'; recompute(false);
+  });
+  q('.sp-slider').addEventListener('input', () => { q('.sp-slv').textContent = q<HTMLInputElement>('.sp-slider').value; recompute(false); });
+  cv.addEventListener('pointerdown', (e) => { if (!q<HTMLInputElement>('.sp-ortho').checked) return; const r = cv.getBoundingClientRect(); ox = ((e.clientX - r.left) / r.width) * W; oy = ((e.clientY - r.top) / r.height) * H; draw(); });
+  q('.sp-png').addEventListener('click', async () => { draw(); save(await pngBlob(cv), `${fileSafe(name)}-projection.png`, 'image/png'); });
+  q('.sp-tif').addEventListener('click', () => {
+    const i = Number(q<HTMLSelectElement>('.sp-tch').value), px = pxSize(); if (!projCache[i]) return;
+    save(writeGreyTiff(W, H, projCache[i], unit === 'µm' && px ? px : undefined), `${fileSafe(name)}-${view === 'slice' ? 'slice' : modeSel.value}-ch${i + 1}.tif`, 'image/tiff');
+  });
+</script>

@@ -12,7 +12,7 @@ order: 3274
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [group-maker, classroom-timer, number-base-converter, dice-roller]
+related: [group-maker, classroom-timer, number-base-converter, dice-roller, golf-handicap]
 sources:
   - "Numbers come from the browser's secure random generator (crypto.getRandomValues). Rejection sampling removes the slight bias that simple remainders cause, so every value is equally likely."
 flow:
