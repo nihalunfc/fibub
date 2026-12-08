@@ -1,0 +1,76 @@
+---
+// #T2039 Treadmill pace
+---
+<div class="tool-ui tp">
+  <div class="tp-row">
+    <label>Speed unit <select data-k="u"><option value="mph">mph</option><option value="kmh">km/h</option></select></label>
+    <label>Treadmill speed <input data-k="s" inputmode="decimal" value="6" /></label>
+    <label>Incline (%) <input data-k="g" inputmode="decimal" value="0" /></label>
+    <label>Body weight (kg) <input data-k="w" inputmode="decimal" value="70" /></label>
+  </div>
+  <p class="tp-big" aria-live="polite"></p>
+  <ul class="tp-out"></ul>
+  <details class="tp-work"><summary>Show the working</summary><p class="tp-wk"></p></details>
+  <section class="panel">
+    <h3>Pace to treadmill speed</h3>
+    <div class="tp-row">
+      <label>Pace per <select data-k="pu"><option value="mi">mile</option><option value="km">km</option></select></label>
+      <label>Pace (mm:ss) <input data-k="p" value="9:00" /></label>
+    </div>
+    <p class="tp-pout" aria-live="polite"></p>
+  </section>
+  <div class="tp-btns"><button type="button" class="tp-copy">Copy result</button><span class="tp-ok" aria-live="polite"></span></div>
+  <p class="tp-fine">Running equation: American College of Sports Medicine (ACSM), as set out on engramkinetics.com (checked 2026-12-08). It fits running best above about 5 mph (8 km/h); walking and steep slopes are less exact. Calories are an estimate for an average person. Check your treadmill's own display too. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .tp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tp .panel { padding: 16px; }
+  .tp h3 { font-size: 16px; margin: 0 0 10px; }
+  .tp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .tp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tp input, .tp select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .tp input:focus, .tp select:focus { border-color: var(--accent); outline: none; }
+  .tp-big { font-weight: 700; font-size: 20px; margin: 0; overflow-wrap: anywhere; }
+  .tp-out { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .tp-pout { font-weight: 700; margin: 12px 0 0; overflow-wrap: anywhere; }
+  .tp-wk, .tp-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .tp-btns { display: flex; align-items: center; gap: 10px; }
+  .tp button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { toMmin, fromMmin, paceKm, paceMile, speedFromPace, vo2, flatEquivalent, kcalMin, fmtPace, parsePace, fmtDur, type Unit } from '../../lib/everyday/treadmill-pace';
+  const root = document.querySelector('.tp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let text = '';
+  const calc = () => {
+    const u = el('u').value as Unit, s = num(el('s').value), g = num(el('g').value), w = num(el('w').value);
+    const out = q('tp-out'); out.innerHTML = ''; const lines: string[] = [];
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; out.appendChild(li); lines.push(t); };
+    if (!(s > 0)) { q('tp-big').textContent = 'Type a treadmill speed above 0.'; q('tp-wk').textContent = ''; text = ''; }
+    else if (!(g >= 0 && g <= 40)) { q('tp-big').textContent = 'Type an incline from 0 to 40 (percent).'; text = ''; }
+    else {
+      const m = toMmin(s, u), gr = g / 100;
+      q('tp-big').textContent = `${fmtPace(paceMile(m))} per mile · ${fmtPace(paceKm(m))} per km`;
+      lines.push(q('tp-big').textContent!);
+      add(`${n(fromMmin(m, 'mph'), 2)} mph = ${n(fromMmin(m, 'kmh'), 2)} km/h. 5 km takes ${fmtDur((5000 / m) * 60)}, 10 km ${fmtDur((10000 / m) * 60)}.`);
+      const f = flatEquivalent(m, gr);
+      if (g > 0) add(`At ${n(g, 1)}% incline the effort matches flat running at ${fmtPace(paceMile(f))} per mile (${fmtPace(paceKm(f))} per km), or ${n(fromMmin(f, 'mph'), 2)} mph.`);
+      if (m < 134) add('Note: below about 5 mph (8 km/h) the running equation is less accurate; this speed is closer to a walk or jog.');
+      if (g > 15) add('Note: the equation was built for gentler slopes; treat a very steep result as rough.');
+      if (w > 0) { const v = vo2(m, gr), k = kcalMin(v, w); add(`Calories: about ${n(k, 1)} kcal a minute, ${n(k * 30, 0)} for 30 minutes (${n(kcalMin(v, w, true) * 30, 0)} on top of what you burn resting).`); }
+      else add('Type a body weight above 0 for a calorie estimate.');
+      q('tp-wk').textContent = `Speed ${n(m, 1)} m/min. Oxygen use = 3.5 + 0.2 × speed + 0.9 × speed × grade = ${n(vo2(m, gr), 2)} ml/kg/min. Flat equivalent speed = speed × (1 + 4.5 × grade) = ${n(f, 1)} m/min. Calories = ml/kg/min × kg ÷ 1000 × 5 kcal per litre of oxygen.`;
+      text = lines.join('\n');
+    }
+    const pu = el('pu').value as 'mi' | 'km', p = parsePace(el('p').value);
+    q('tp-pout').textContent = !(p > 0) ? 'Type a pace like 9:00 (minutes:seconds, more than 0).' : (() => { const m = speedFromPace(p, pu); return `Set the treadmill to ${n(fromMmin(m, 'mph'), 2)} mph or ${n(fromMmin(m, 'kmh'), 2)} km/h.`; })();
+  };
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  q('tp-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text + '\n' + q('tp-pout').textContent); q('tp-ok').textContent = 'Copied'; } catch { q('tp-ok').textContent = 'Could not copy'; } });
+  calc();
+</script>

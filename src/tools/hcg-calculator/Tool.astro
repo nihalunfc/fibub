@@ -1,0 +1,63 @@
+---
+// #T2038 hCG calculator
+---
+<div class="tool-ui hc">
+  <p class="hc-warn"><strong>Estimate only, not medical advice.</strong> This page does the arithmetic on two numbers. It cannot tell you whether a pregnancy is healthy. Ask your clinician what your results mean.</p>
+  <div class="hc-row">
+    <label>First result (mIU/mL) <input data-k="a" inputmode="decimal" value="1200" /></label>
+    <label>Second result (mIU/mL) <input data-k="b" inputmode="decimal" value="2500" /></label>
+    <label>Hours between the two blood draws <input data-k="h" inputmode="decimal" value="48" /></label>
+  </div>
+  <p class="hc-say" aria-live="polite"></p>
+  <ul class="hc-out"></ul>
+  <details class="hc-work"><summary>Show the working</summary><p class="hc-wk"></p></details>
+  <div class="hc-btns"><button type="button" class="hc-copy">Copy result</button><span class="hc-ok" aria-live="polite"></span></div>
+  <p class="hc-fine">Use the same lab for both tests where you can, because different labs report slightly different numbers. Nothing you type leaves this page and nothing is saved.</p>
+</div>
+
+<style is:inline>
+  .hc { display: grid; gap: 12px; margin-bottom: 32px; }
+  .hc-warn { border: 2px solid var(--ink); border-radius: 10px; padding: 12px; margin: 0; font-size: 15px; }
+  .hc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .hc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hc input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .hc input:focus { border-color: var(--accent); outline: none; }
+  .hc-say { font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .hc-out { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .hc-wk, .hc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .hc-btns { display: flex; align-items: center; gap: 10px; }
+  .hc button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { hcg } from '../../lib/everyday/hcg-calculator';
+  const root = document.querySelector('.hc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  let text = '';
+  const calc = () => {
+    const a = num(el('a').value), b = num(el('b').value), h = num(el('h').value);
+    const r = hcg(a, b, h);
+    const out = q('hc-out'); out.innerHTML = '';
+    if (!r.ok) { q('hc-say').textContent = r.msg || ''; q('hc-wk').textContent = ''; text = ''; return; }
+    const add = (s: string) => { const li = document.createElement('li'); li.textContent = s; out.appendChild(li); return s; };
+    const lines: string[] = [];
+    if (r.direction === 'up') {
+      q('hc-say').textContent = `Doubling time about ${n(r.doublingHours!)} hours (${n(r.doublingHours! / 24, 2)} days), if the rise stayed steady.`;
+      lines.push(add(`Change between the tests: up ${n(r.pctRise!)}% in ${n(h, 2)} hours.`));
+      lines.push(add(`Rise worked out to 48 hours: ${n(r.pct48!)}%.`));
+      lines.push(add(`Rise worked out to 24 hours: ${n(r.pctDay!)}%.`));
+    } else if (r.direction === 'down') {
+      q('hc-say').textContent = `The second result is lower: down ${n(-r.pctRise!)}% in ${n(h, 2)} hours (halving time about ${n(r.halvingHours!)} hours).`;
+      lines.push(add(`Change worked out to 48 hours: ${n(r.pct48!)}%.`));
+      lines.push(add('Please talk to your clinician or the lab about what a falling result means for you.'));
+    } else { q('hc-say').textContent = 'The two results are the same.'; lines.push(add('Please talk to your clinician about what that means for you.')); }
+    q('hc-wk').textContent = `ratio = ${n(b, 2)} ÷ ${n(a, 2)} = ${n(r.ratio!, 4)}. Rise per 48 h = ratio^(48 ÷ ${n(h, 2)}) − 1 = ${n(r.pct48!)}%.` + (r.direction === 'up' ? ` Doubling time = ${n(h, 2)} × ln 2 ÷ ln ${n(r.ratio!, 4)} = ${n(r.doublingHours!, 2)} hours. This assumes a steady exponential change between two points, which real results do not always follow.` : '');
+    text = [q('hc-say').textContent, ...lines, 'Estimate only, not medical advice.'].join('\n');
+  };
+  root.addEventListener('input', calc);
+  q('hc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('hc-ok').textContent = 'Copied'; } catch { q('hc-ok').textContent = 'Could not copy'; } });
+  calc();
+</script>
