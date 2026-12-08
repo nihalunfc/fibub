@@ -1242,6 +1242,18 @@ const QC_ITEMS = [
     "x<sup>2</sup> &gt; 9x means x(x − 9) &gt; 0, so x &lt; 0 or x &gt; 9. If x = 10, A is greater than B. If x = −1, A is less than B. The relationship cannot be determined.", "Dividing both sides by x, which assumes x is positive and wrongly gives x &gt; 9 only."),
   qi("qc-600", 3, "circle and square", "Compare the two quantities.", "The area of a square with perimeter 40", "The area of a circle with circumference 10π", 0,
     "The square has side 10 and area 100. The circle has radius 5 (2πr = 10π) and area 25π, about 78.5. So Quantity A is greater.", "Comparing the perimeter 40 with the circumference 10π (about 31.4) instead of the areas."),
+  qi("qc-601", 3, "integer pairs", "x and y are positive integers and x + y = 11.", "xy", "30", 3,
+    "The pair 5 and 6 gives xy = 30, equal to B. The pair 1 and 10 gives xy = 10, so B is greater. Different allowed pairs give different results, so the relationship cannot be determined.", "Stopping at the pair 5 and 6, where the product is greatest, and forgetting the other pairs."),
+  qi("qc-602", 2, "divisors", "Compare the two quantities.", "The number of positive divisors of 72", "The number of positive divisors of 64", 0,
+    "72 = 2<sup>3</sup> × 3<sup>2</sup> has (3 + 1)(2 + 1) = 12 divisors. 64 = 2<sup>6</sup> has 6 + 1 = 7 divisors. Quantity A is greater.", "Assuming the bigger power of a single prime must have more divisors."),
+  qi("qc-603", 2, "sums", "Compare the two quantities.", "The sum of the first 10 positive odd integers", "The sum of the first 10 positive even integers", 1,
+    "The first 10 odd integers add to 10<sup>2</sup> = 100. The first 10 even integers add to 10 × 11 = 110. Each even integer is 1 more than the odd integer in the same place, so B is larger by 10.", "Remembering that the sum of the first n odd numbers is n<sup>2</sup> but not comparing it with n(n + 1)."),
+  qi("qc-604", 3, "radicals", "Compare the two quantities.", "(√5 + √3)(√5 − √3)", "√4", 2,
+    "The product is a difference of squares: (√5)<sup>2</sup> − (√3)<sup>2</sup> = 5 − 3 = 2. And √4 = 2. The quantities are equal.", "Multiplying out as if the cross terms did not cancel, or reading √4 as 4."),
+  qi("qc-605", 4, "units digits", "Compare the two quantities.", "The units digit of 7<sup>23</sup>", "The units digit of 3<sup>23</sup>", 1,
+    "Units digits of powers of 7 repeat 7, 9, 3, 1, and 23 leaves remainder 3 in a cycle of 4, so 7<sup>23</sup> ends in 3. Powers of 3 repeat 3, 9, 7, 1, so 3<sup>23</sup> ends in 7. B is greater.", "Assuming the two powers end in the same digit because the exponents are equal."),
+  qi("qc-606", 3, "successive discounts", "A coat has an original price of 200 dollars.", "The price after a 20% discount followed by a further 10% discount", "The price after a single 30% discount", 0,
+    "A: 200 × 0.80 × 0.90 = 144 dollars. B: 200 × 0.70 = 140 dollars. Quantity A is greater, because the second discount is taken off an already reduced price.", "Adding the percents (20% + 10% = 30%) and calling the two prices equal."),
 ];
 export default tidyGens({
   topic: 'qc',
