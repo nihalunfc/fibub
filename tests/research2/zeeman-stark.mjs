@@ -67,5 +67,17 @@ for (const [id, byB] of Object.entries(REF.zeeman)) {
   const dd = hg.comps.reduce((s, c) => s + c.strength, 0); check(hg.comps.filter((c) => c.q === 0).length === 3 && hg.comps.filter((c) => c.q !== 0).length === 6 && dd > 0, 'Hg 546 nm: 3 pi and 6 sigma components'); }
 // 12. edge cases
 { check(Z.zeemanPattern({ L: 0, S: 0.5, J: 0.5 }, { L: 3, S: 0.5, J: 2.5 }, 1).error !== '' && Z.validTerm({ L: 1, S: 0.5, J: 2.5 }) !== '' && Z.validTerm({ L: 1, S: 0.5, J: 1.5 }) === '' && Z.validCoupled({ j1: 0.3, j2: 1, a: 1, g1: 1, g2: 1 }) !== '', 'forbidden lines, impossible J and bad spins give plain messages (no NaN)'); }
+// 13. audit items 193-195 (2026-12-08). Reference: beta = (gJ - gI)^2 (muB/h)^2 / (2 nu_hfs) with muB/h from scipy.constants (13 996 244 917.1 Hz/T, CODATA 2022; the lib keeps its older 13 996 244 937, 1.4e-9 apart)
+{ const A = 9192.63177 / 4, I = 3.5, gJ = 2.00254032, gI = -0.00039885395;
+  const pos = (B, M, sg) => Z.breitRabiClosed(A, I, gJ, gI, B, 'MHz', M, sg), named = (B, M, br) => Z.breitRabiClosed({ A, I, gJ, gI, B, unit: 'MHz', M, branch: br });
+  check(pos(3e-4, 0, 1) === named(3e-4, 0, 'upper') && pos(3e-4, 0, -1) === named(3e-4, 0, 'lower') && pos(0.2, 2, 1) === named(0.2, 2, 'upper'), 'breitRabiClosed: the options-object call gives exactly the same energies as the eight positional arguments (upper = +1, lower = -1)');
+  check(near(named(0, 0, 'upper') - named(0, 0, 'lower'), 9192.63177, 1e-12), 'breitRabiClosed with A in MHz: zero-field splitting A (I + 1/2) = 9192.63177 MHz');
+  const beta = Z.secondOrderZeemanHzPerT2(9192631770, gJ, gI);
+  check(near(beta, 42745335366.54614, 1e-7), `secondOrderZeemanHzPerT2(Cs-133) = ${beta.toExponential(6)} Hz/T^2 (python from scipy.constants: 4.274533537e10)`);
+  check(near(Z.secondOrderZeemanHzPerG2(9192631770, gJ, gI), 427.4533536654614, 1e-7) && near(Z.secondOrderZeemanHzPerG2(9192631770, gJ, gI) * 1e8, beta, 1e-14), 'the Hz/G^2 version is the Hz/T^2 value times 1e-8 (427.4534 Hz/G^2)');
+  const clock = (B) => (named(B, 0, 'upper') - named(B, 0, 'lower')) * 1e6, num = clock(1e-4) - clock(0);
+  check(near(num, beta * 1e-8, 1e-6), `the exact Breit-Rabi clock shift at 1 G (${num.toFixed(4)} Hz) equals beta B^2 (${(beta * 1e-8).toFixed(4)} Hz)`);
+  check(near(Z.secondOrderZeemanHzPerT2(6834682610.904, 2.00233113, -0.0009951414), 57514598505.12668, 1e-7), 'secondOrderZeemanHzPerT2(Rb-87 values): 5.75146e10 Hz/T^2 (5.751 Hz/mG^2 order, python from scipy.constants)');
+  check(near(Z.secondOrderZeemanHzPerT2(9192631770), (Z.GS * Z.MUB_HZ_T) ** 2 / (2 * 9192631770), 1e-12), 'default g_J is the free-electron g_S and g_I = 0'); }
 console.log(fails ? `${fails} of ${n} FAILED` : `all ${n} passed`);
 process.exit(fails ? 1 : 0);

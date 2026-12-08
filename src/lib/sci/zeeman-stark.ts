@@ -130,14 +130,38 @@ export function fOfLevel(c: Coupled, M: number, k: number): number {
   return Fs[k];
 }
 export const zeroFieldEnergy = (c: Coupled, F: number) => (c.a / 2) * (F * (F + 1) - c.j1 * (c.j1 + 1) - c.j2 * (c.j2 + 1));
-/** Closed-form Breit-Rabi energy for j1 = 1/2 (J = 1/2) and nuclear spin I: level F = I +- 1/2, projection M (E in the unit of the hyperfine constant A). g1 = gJ, g2 = gI. */
-export function breitRabiClosed(A: number, I: number, gJ: number, gI: number, B: number, unit: Unit, M: number, sign: 1 | -1): number {
-  const dE = A * (I + 0.5), x = ((gJ - gI) * UNITS[unit] * B) / dE;
+/** Which hyperfine level of the J = 1/2 pair: 'upper' is F = I + 1/2 (the sign + root), 'lower' is F = I - 1/2 (the sign - root), for a positive hyperfine constant A. */
+export type Branch = 'upper' | 'lower';
+export type BreitRabiClosedArgs = { A: number; I: number; gJ: number; gI: number; B: number; unit: Unit; M: number; branch: Branch };
+/**
+ * Closed-form Breit-Rabi energy for j1 = 1/2 (J = 1/2) and nuclear spin I: level F = I +- 1/2, projection M. g1 = gJ, g2 = gI.
+ * UNITS: the hyperfine constant A must be given in the SAME unit as `unit` (A in MHz with unit 'MHz', as in the presets: Cs-133 A = 2298.157943 MHz), B in tesla,
+ * and the energy comes back in that unit too. Two ways to call it:
+ *   breitRabiClosed({ A, I, gJ, gI, B, unit, M, branch: 'upper' | 'lower' })   (named fields, recommended)
+ *   breitRabiClosed(A, I, gJ, gI, B, unit, M, sign)                            (the original eight positional arguments; sign +1 = upper, -1 = lower)
+ * For the stretched states M = +-(I + 1/2) there is only one level and the branch is ignored.
+ */
+export function breitRabiClosed(o: BreitRabiClosedArgs): number;
+export function breitRabiClosed(A: number, I: number, gJ: number, gI: number, B: number, unit: Unit, M: number, sign: 1 | -1): number;
+export function breitRabiClosed(a: number | BreitRabiClosedArgs, I?: number, gJ?: number, gI?: number, B?: number, unit?: Unit, M?: number, sign?: 1 | -1): number {
+  if (typeof a === 'object') { const o = a; return breitRabiClosed(o.A, o.I, o.gJ, o.gI, o.B, o.unit, o.M, o.branch === 'lower' ? -1 : 1); }
+  const A = a as number;
+  I = I as number; gJ = gJ as number; gI = gI as number; B = B as number; M = M as number; sign = sign as 1 | -1; const u = unit as Unit;
+  const dE = A * (I + 0.5), x = ((gJ - gI) * UNITS[u] * B) / dE;
   const rad = 1 + (4 * M * x) / (2 * I + 1) + x * x;
   // for the stretched states M = +-(I + 1/2) the root is a perfect square, (1 +- x)^2, and keeps its sign when x passes 1
   const stretched = Math.abs(Math.abs(M) - (I + 0.5)) < 1e-9, root = stretched ? 1 + Math.sign(M) * x : Math.sqrt(Math.max(0, rad));
-  return -dE / (2 * (2 * I + 1)) + gI * UNITS[unit] * B * M + (stretched ? 1 : sign) * (dE / 2) * root;
+  return -dE / (2 * (2 * I + 1)) + gI * UNITS[u] * B * M + (stretched ? 1 : sign) * (dE / 2) * root;
 }
+/**
+ * Second-order Zeeman coefficient beta of the (F = I + 1/2, M = 0) to (F = I - 1/2, M = 0) clock transition, in HZ PER TESLA SQUARED (Hz/T^2):
+ * delta_nu = beta B^2 with B in tesla. From the Breit-Rabi formula, nu(B) = nu_hfs sqrt(1 + x^2) with x = (gJ - gI) muB B / (h nu_hfs), so for small x
+ * beta = (gJ - gI)^2 (muB / h)^2 / (2 nu_hfs). `nuHfsHz` is the zero-field hyperfine splitting in Hz (9 192 631 770 for caesium-133).
+ * 1 Hz/T^2 = 1e-8 Hz/G^2: gauss versus tesla is a factor 10^8 in this number, so the unit is in the name on purpose.
+ */
+export const secondOrderZeemanHzPerT2 = (nuHfsHz: number, gJ: number = GS, gI = 0) => ((gJ - gI) ** 2 * MUB_HZ_T ** 2) / (2 * nuHfsHz);
+/** The same coefficient in HZ PER GAUSS SQUARED (1 gauss = 1e-4 tesla, so this is the Hz/T^2 value times 1e-8). */
+export const secondOrderZeemanHzPerG2 = (nuHfsHz: number, gJ: number = GS, gI = 0) => secondOrderZeemanHzPerT2(nuHfsHz, gJ, gI) * 1e-8;
 /** The two simple limits of one level: weak field g_F M muB B and strong field (g1 m1 + g2 m2) muB B + a m1 m2, as energy shifts from the zero-field level. */
 export const weakShift = (gF: number, M: number, zb: number) => gF * M * zb;
 export const strongEnergy = (c: Coupled, m1: number, m2: number, zb: number) => zb * (c.g1 * m1 + c.g2 * m2) + c.a * m1 * m2;

@@ -115,7 +115,7 @@ import Downloads from '../../components/Downloads.astro';
   const CW = () => Math.max(300, Math.min(720, root.clientWidth - 40)), CH = (h: number) => (CW() < 500 ? Math.round(h * 0.82) : h);
   const rad = (d: number) => (d * Math.PI) / 180;
 
-  const setMat = (m: M.Material) => { inp('.mm-ms').value = String(m.Ms / 1e3); inp('.mm-k').value = String(m.K1 / 1e3); inp('.mm-a').value = String(m.A * 1e12); inp('.mm-al').value = String(m.alpha); };
+  const setMat = (m: M.Material) => { inp('.mm-ms').value = String(+(m.Ms / 1e3).toPrecision(7)); inp('.mm-k').value = String(m.K1 / 1e3); inp('.mm-a').value = String(m.A * 1e12); inp('.mm-al').value = String(m.alpha); };
   const setShape = (id: string) => { const s = M.SHAPES.find((x) => x.id === id)!; if (id !== 'custom') { inp('.mm-nx').value = sig(s.N[0], 5); inp('.mm-ny').value = sig(s.N[1], 5); inp('.mm-nz').value = sig(s.N[2], 5); } q('.mm-nrow').hidden = id !== 'custom'; };
 
   type P = { Ms: number; K1: number; K1c: number; g: number; A: number; alpha: number; N: M.V3 };

@@ -35,7 +35,8 @@ export const MATERIALS: Material[] = [
   { name: 'CoFeB (thin-film electrode)', Ms: 1.1e6, K1: 0, A: 1.5e-11, alpha: 0.005 },
   { name: 'Nd2Fe14B (hard magnet)', Ms: 1.28e6, K1: 4.9e6, A: 0.77e-11, alpha: 0.05 },
   { name: 'FePt (L10, recording media)', Ms: 1.1e6, K1: 6.6e6, A: 1.0e-11, alpha: 0.05 },
-  { name: 'YIG (yttrium iron garnet)', Ms: 1.4e5, K1: 0, A: 0.4e-11, alpha: 3e-4 },
+  { name: 'YIG (yttrium iron garnet)', Ms: 0.176 / MU0, // mu0 Ms = 0.176 T, the textbook room-temperature value, so Ms = 140 056 A/m (this was typed as 1.4e5 until 2026-12-08)
+     K1: 0, A: 0.4e-11, alpha: 3e-4 },
 ];
 
 // ---------------------------------------------------------------- demagnetising factors

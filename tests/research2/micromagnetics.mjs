@@ -85,4 +85,6 @@ cub.cases.forEach((r, i) => { const c = { Ms: r.Ms, K1: r.K1, K1c: r.K1c, N: r.N
   rel(M.kittel.filmInPlane(0.1, M.MU0 * 8e5, 2.4) / M.kittel.filmInPlane(0.1, M.MU0 * 8e5), 2.4 / M.gFactor(), 1e-9, 'kittel.* optional g argument'); rel(M.linewidthFWHM(10e9, 0.01, 2.4), (2 * 0.01 * 2 * Math.PI * 10e9) / gam(2.4), 1e-7, 'linewidthFWHM optional g argument');
   const a = M.simulateLLG([0.1, 0, 1], { ...base, K1: 1e5, g: 2.0 }, [0, 0, 1e5], 1e-9, 50), b = M.simulateLLG([0.1, 0, 1], { ...base, K1: 1e5, g: 2.4 }, [0, 0, 1e5], 1e-9, 50), a2 = M.simulateLLG([0.1, 0, 1], { ...base, K1: 1e5, g: 2.0 }, [0, 0, 1e5], 1e-9, 50);
   ok(Math.abs(a.m[a.m.length - 1][1] - b.m[b.m.length - 1][1]) > 1e-3 && a.m[a.m.length - 1][1] === a2.m[a2.m.length - 1][1], 'LLG precession differs between g = 2.0 and 2.4, and the g = 2.0 run is reproducible after the g = 2.4 one'); }
+// 18 YIG preset (audit item 196): mu0 Ms = 0.176 T gives Ms = 0.176 / (4 pi 1e-7) = 140056.3 A/m (python), not the rounded 1.4e5
+{ const y = M.MATERIALS.find((m) => m.name.startsWith('YIG')); rel(y.Ms, 140056.3, 1e-6, 'YIG preset Ms = 0.176 T / mu0 = 140 056 A/m'); rel(M.MU0 * y.Ms, 0.176, 1e-12, 'YIG preset: mu0 Ms is exactly 0.176 T'); }
 process.exit(fails ? 1 : 0);
