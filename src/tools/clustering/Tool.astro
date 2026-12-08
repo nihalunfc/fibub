@@ -1,0 +1,321 @@
+---
+// #T2098 Clustering: k-means, Gaussian mixtures, DBSCAN, hierarchical and spectral on points you tap or pick.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cl">
+  <div class="ax-card">
+    <label class="cl-ex">Example
+      <select class="cl-exs" aria-label="Example"></select>
+    </label>
+    <p class="ax-help cl-exn"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Points</h2>
+    <div class="ax-grid">
+      <label>Dataset
+        <select class="cl-ds">
+          <option value="blobs">Three blobs</option><option value="aniso">Stretched blobs</option><option value="moons">Two moons</option><option value="rings">Two rings</option><option value="uneven">Uneven sizes</option><option value="density">Uneven densities</option><option value="noise">Blobs plus noise</option><option value="mine">My points (start empty)</option>
+        </select></label>
+      <label>Spread <output class="cl-o-noise"></output><input class="cl-noise" type="range" min="0" max="1" step="0.05" value="0.3" /></label>
+      <label>Number of points <output class="cl-o-n"></output><input class="cl-n" type="range" min="30" max="400" step="10" value="200" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small cl-new">New random points</button>
+      <label class="ax-check"><input type="checkbox" class="cl-truth" /> Ring each point with its true group</label>
+    </div>
+    <p class="ax-help">The true group is only used to score the result (adjusted Rand index). The methods never see it.</p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row"><span class="cl-lab">Tap the picture to</span>
+      <div class="ax-seg cl-tap" role="group" aria-label="Tap action">
+        <button type="button" data-t="read" aria-pressed="true">Look</button>
+        <button type="button" data-t="0" aria-pressed="false">Add group 1</button>
+        <button type="button" data-t="1" aria-pressed="false">Add group 2</button>
+        <button type="button" data-t="2" aria-pressed="false">Add group 3</button>
+      </div>
+      <button type="button" class="btn secondary small cl-undo">Undo point</button>
+    </div>
+    <canvas class="cl-cv" role="img" aria-label="Clustering picture"></canvas>
+    <p class="cl-read" aria-live="polite">Tap the picture to look at a spot.</p>
+    <p class="cl-msg" hidden></p>
+    <p class="cl-leg"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Method</h2>
+    <div class="ax-seg cl-method" role="group" aria-label="Clustering method">
+      <button type="button" data-m="kmeans" aria-pressed="true">k-means</button>
+      <button type="button" data-m="gmm" aria-pressed="false">Gaussian mixture</button>
+      <button type="button" data-m="dbscan" aria-pressed="false">DBSCAN</button>
+      <button type="button" data-m="hier" aria-pressed="false">Hierarchical</button>
+      <button type="button" data-m="spectral" aria-pressed="false">Spectral</button>
+    </div>
+    <p class="ax-help cl-mdesc"></p>
+    <div class="cl-sl">
+      <label class="cl-p cl-p-kmeans cl-p-gmm cl-p-hier cl-p-spectral">Number of clusters k <output></output><input class="cl-k" type="range" min="1" max="8" step="1" value="3" /></label>
+      <label class="cl-p cl-p-kmeans cl-p-gmm">Starting centres
+        <select class="cl-init"><option value="plusplus">k-means++ (spread out)</option><option value="random">Random points</option></select></label>
+      <label class="cl-p cl-p-kmeans cl-p-gmm">Start number <output></output><input class="cl-start" type="range" min="1" max="12" step="1" value="1" /></label>
+      <label class="cl-p cl-p-dbscan">Neighbourhood radius eps <output></output><input class="cl-eps" type="range" min="0.05" max="1.2" step="0.01" value="0.3" /></label>
+      <label class="cl-p cl-p-dbscan">Points to be dense (minPts) <output></output><input class="cl-minpts" type="range" min="2" max="15" step="1" value="5" /></label>
+      <label class="cl-p cl-p-hier">Linkage
+        <select class="cl-link"><option value="single">Single (closest pair)</option><option value="complete">Complete (farthest pair)</option><option value="average">Average</option><option value="ward">Ward (least variance added)</option></select></label>
+      <label class="cl-p cl-p-spectral">Neighbours in the graph <output></output><input class="cl-nn" type="range" min="3" max="30" step="1" value="8" /></label>
+    </div>
+    <div class="cl-p cl-p-kmeans cl-p-gmm cl-steps">
+      <div class="ax-row"><button type="button" class="btn small cl-play">Play</button><button type="button" class="btn secondary small cl-prev">Back</button><button type="button" class="btn secondary small cl-next">Step</button><span class="cl-stepn" aria-live="polite"></span></div>
+      <input class="cl-frame" type="range" min="0" max="0" step="1" value="0" aria-label="Step through the algorithm" />
+    </div>
+    <p class="cl-over" hidden></p>
+    <dl class="ax-facts cl-facts"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="cl-h2b"></h2>
+    <canvas class="cl-cv2" role="img" aria-label="Second chart"></canvas>
+    <p class="ax-help cl-cv2n"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cl-png">PNG</button> <button type="button" class="btn secondary cl-csv">Points CSV</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .cl-ex { display: flex; flex-direction: column; font-weight: 600; }
+  .cl-lab { font-size: 14px; color: var(--muted); }
+  .cl-cv, .cl-cv2 { display: block; max-width: 100%; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; }
+  .cl-cv { cursor: crosshair; }
+  .cl-read { margin: 8px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-height: 1.4em; }
+  .cl-msg, .cl-over { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 600; }
+  .cl-msg[hidden], .cl-over[hidden], .cl-p[hidden] { display: none; }
+  .cl-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; font-size: 14px; }
+  .cl-leg i { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 6px; border-radius: 50%; }
+  .cl-method { margin-top: 4px; }
+  .cl-sl { display: grid; gap: 10px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); margin-top: 10px; }
+  .cl-sl label, .ax-grid label:has(input[type=range]) { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+  .cl-sl select { grid-column: 1 / -1; }
+  .cl-sl input[type=range], .ax-grid input[type=range], .cl-frame { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+  .cl-steps { margin-top: 12px; }
+  .cl-stepn { font-size: 14px; color: var(--muted); }
+  .cl-frame { display: block; margin-top: 8px; }
+  .cl output { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .cl-facts { margin-top: 14px; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/clustering';
+  import { pagePalette, save } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.cl') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const qa = (s: string) => Array.from(root.querySelectorAll(s)) as HTMLElement[];
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  type M = 'kmeans' | 'gmm' | 'dbscan' | 'hier' | 'spectral';
+  const MD: Record<M, string> = {
+    kmeans: 'k-means picks k centres, gives every point to its nearest centre, moves each centre to the middle of its points, and repeats until nothing changes. It always draws straight borders halfway between centres.',
+    gmm: 'A Gaussian mixture says each group is a bell-shaped cloud (an ellipse) and finds the clouds that make the points most likely, by the expectation-maximisation (EM) steps. Each point belongs to every cloud a little.',
+    dbscan: 'DBSCAN grows clusters through crowds: a point with at least minPts neighbours within eps is a core point, and clusters spread from core to core. Points no crowd can reach are noise. There is no k to choose.',
+    hier: 'Hierarchical clustering starts with every point alone and keeps merging the two closest groups. The merge tree is the dendrogram; cutting it at a height gives k clusters. The linkage decides what "closest" means for groups.',
+    spectral: 'Spectral clustering joins each point to its nearest neighbours, then uses the eigenvectors of that graph to place the points in a new space where connected shapes become compact. k-means then finishes the job.',
+  };
+  const HINT: Record<M, string> = {
+    kmeans: 'k-means only knows distance to a centre, so it cuts the plane with straight lines. Curved or nested shapes get sliced. Try DBSCAN or spectral.',
+    gmm: 'A Gaussian mixture can only describe ellipses. Curved shapes get covered by several ellipses.',
+    dbscan: 'One eps and minPts must fit every cluster. When densities differ, a small eps loses the sparse cluster to noise and a large eps merges the dense ones.',
+    hier: 'Single linkage joins groups through their closest pair, so a thin bridge of points chains two clusters together. Complete, average or Ward linkage are less easily fooled.',
+    spectral: 'Spectral clustering depends on the graph: too few neighbours can leave pieces unconnected, too many can bridge two groups.',
+  };
+  type Ex = { id: string; name: string; note: string; ds: C.DataKind; noise: number; n: number; m: M; broken?: boolean; p?: Record<string, number | string> };
+  const EX: Ex[] = [
+    { id: 'blobs', name: 'Three blobs with k-means', note: 'The easy case: three compact, similar clouds. Press Play to watch the centres settle in a few rounds.', ds: 'blobs', noise: 0.3, n: 200, m: 'kmeans' },
+    { id: 'elbow', name: 'Choosing k: the elbow and the silhouette', note: 'Below the picture, inertia (how far points are from their centre) drops steeply until k = 3 and then flattens: the elbow. The silhouette peaks at 3 too. Move k and watch both.', ds: 'blobs', noise: 0.3, n: 200, m: 'kmeans', p: { k: 4 } },
+    { id: 'aniso', name: 'Stretched blobs: a Gaussian mixture', note: 'The clouds are tilted ellipses. The mixture fits an ellipse to each; k-means, which assumes round clouds, mixes the groups at the edges (switch to k-means to compare).', ds: 'aniso', noise: 0.3, n: 240, m: 'gmm' },
+    { id: 'moons', name: 'Two moons: DBSCAN', note: 'DBSCAN follows the crescents because each moon is a continuous crowd of points. Try eps 0.1 (too small, mostly noise) and 1.0 (the moons join).', ds: 'moons', noise: 0.3, n: 200, m: 'dbscan', p: { eps: 0.3, minpts: 5 } },
+    { id: 'rings', name: 'Two rings: spectral', note: 'Spectral clustering on an 8-neighbour graph separates the inner ring from the outer, which no straight-line method can do.', ds: 'rings', noise: 0.3, n: 240, m: 'spectral', p: { k: 2, nn: 8 } },
+    { id: 'ward', name: 'Hierarchical (Ward) and the dendrogram cut', note: 'Ward joins the groups that add the least spread. Tap the dendrogram (or move k) to cut it at a different height: the cut line shows where clusters separate.', ds: 'blobs', noise: 0.4, n: 120, m: 'hier', p: { k: 3, link: 'ward' } },
+    { id: 'uneven', name: 'Uneven sizes: a small cluster survives', note: 'One group has 70% of the points and another only a few. A Gaussian mixture keeps the small group; k-means tends to cut the big one in two instead.', ds: 'uneven', noise: 0.6, n: 200, m: 'gmm', p: { k: 3 } },
+    { id: 'kmoons', name: 'Broken: k-means splits the moons', broken: true, note: 'The true groups are two crescents, but k-means cuts the plane halfway between two centres, so each cluster is half of each moon. The adjusted Rand index (ARI) is far below 1.', ds: 'moons', noise: 0.3, n: 200, m: 'kmeans', p: { k: 2 } },
+    { id: 'krings', name: 'Broken: k-means cuts the rings', broken: true, note: 'Two nested rings have the same centre, so no pair of centres separates them; k-means slices both rings in half with a straight line. Spectral clustering or single linkage gets them right.', ds: 'rings', noise: 0.3, n: 240, m: 'kmeans', p: { k: 2 } },
+    { id: 'chain', name: 'Broken: single linkage chains through noise', broken: true, note: 'A few stray points form bridges. Single linkage joins groups by their closest pair, so it merges two blobs through the bridge or peels off single points as their own clusters. Switch the linkage to Ward to compare.', ds: 'noise', noise: 0.3, n: 200, m: 'hier', p: { k: 3, link: 'single' } },
+    { id: 'density', name: 'Broken: DBSCAN with different densities', broken: true, note: 'One very tight cluster, one medium and one loose. An eps small enough to keep the tight one from swallowing its neighbour turns the loose one into noise; a larger eps joins clusters. No single eps works. Try 0.1, 0.2 and 0.5.', ds: 'density', noise: 0.3, n: 240, m: 'dbscan', p: { eps: 0.1, minpts: 5 } },
+    { id: 'badstart', name: 'Broken: a bad start traps k-means', broken: true, note: 'With random starting centres, start number 7 puts two centres inside one blob. k-means settles into that local minimum: the inertia is much higher than with other starts. Change the start number or choose k-means++ and compare.', ds: 'blobs', noise: 0.3, n: 200, m: 'kmeans', p: { k: 3, init: 'random', start: 7 } },
+  ];
+  q('.cl-exs').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  const COL = { light: ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#6a4c93', '#8a8a00'], dark: ['#56B4E9', '#E69F00', '#4fd1a0', '#e8a0cc', '#f0e442', '#7fb2f0', '#b79be0', '#c8c84a'] };
+  const cols = () => (document.documentElement.dataset.theme === 'dark' || document.documentElement.classList.contains('red-mode') ? COL.dark : COL.light);
+  const val = (s: string) => Number(inp(s).value);
+  let pts: C.P[] = [], truth: number[] = [], seed = 1, method: M = 'kmeans', tap = 'read', mine: { pts: C.P[]; truth: number[] } = { pts: [], truth: [] }, timer = 0, playing = 0;
+  type Res = { labels: number[]; kind?: C.DbKind[]; centers?: C.P[]; comps?: C.Comp[]; frames?: number; frameIdx: number; text: string; facts: [string, string, string?][]; edges?: [number, number][]; merges?: C.Merge[]; km?: ReturnType<typeof C.kmeans>; gm?: ReturnType<typeof C.gmm>; sp?: ReturnType<typeof C.spectral>; db?: ReturnType<typeof C.dbscan> };
+  let res: Res | null = null, elbowRes: ReturnType<typeof C.elbow> | null = null, elbowKey = '', hierKey = '', hierMerges: C.Merge[] = [], kdist: number[] = [], eps2Pt: { x: number; y: number } | null = null;
+  let frameWanted = -1; // -1 = last frame
+
+  function labels() {
+    q('.cl-o-noise').textContent = String(val('.cl-noise')); q('.cl-o-n').textContent = String(val('.cl-n'));
+    const set = (s: string, t: string) => { q(s).parentElement!.querySelector('output')!.textContent = t; };
+    set('.cl-k', String(val('.cl-k'))); set('.cl-start', String(val('.cl-start'))); set('.cl-eps', val('.cl-eps').toFixed(2)); set('.cl-minpts', String(val('.cl-minpts'))); set('.cl-nn', String(val('.cl-nn')));
+  }
+  function regen() {
+    const kind = q<HTMLSelectElement>('.cl-ds').value;
+    if (kind === 'mine') { pts = mine.pts.slice(); truth = mine.truth.slice(); } else { const d = C.dataset(kind as C.DataKind, val('.cl-n'), val('.cl-noise'), seed); pts = d.pts; truth = d.truth; mine = { pts: pts.map((p) => ({ ...p })), truth: truth.slice() }; }
+    elbowKey = ''; hierKey = ''; compute(true);
+  }
+  function setMethod(m: M, quiet = false) {
+    method = m; qa('.cl-method button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    qa('.cl-p').forEach((e) => e.toggleAttribute('hidden', !e.classList.contains('cl-p-' + m))); q('.cl-mdesc').textContent = MD[m]; stopPlay();
+    if (!quiet) { frameWanted = -1; compute(true); }
+  }
+  const pct = (v: number) => (Number.isFinite(v) ? v.toFixed(3) : 'n/a');
+  function compute(rebuildFrames = false) {
+    labels(); const msg = q('.cl-msg'); msg.hidden = true; res = null; const n = pts.length;
+    const k = Math.max(1, Math.min(val('.cl-k'), Math.max(1, n)));
+    if (n < 3) { msg.textContent = 'Add at least 3 points: choose "Add group 1" above, then tap the picture.'; msg.hidden = false; draw(); facts(); second(); return; }
+    const init = q<HTMLSelectElement>('.cl-init').value as 'random' | 'plusplus', st = val('.cl-start');
+    if (method === 'kmeans') {
+      const km = C.kmeans(pts, k, st, init), fi = frameWanted < 0 || frameWanted >= km.frames.length ? km.frames.length - 1 : frameWanted, fr = km.frames[fi];
+      res = { labels: fr.labels, centers: fr.centers, frames: km.frames.length, frameIdx: fi, km, text: stepText(km.frames, fi), facts: [] };
+    } else if (method === 'gmm') {
+      const gm = C.gmm(pts, Math.min(k, n), st, init), fi = frameWanted < 0 || frameWanted >= gm.frames.length ? gm.frames.length - 1 : frameWanted, fr = gm.frames[fi];
+      res = { labels: fr.labels, comps: fr.comps, frames: gm.frames.length, frameIdx: fi, gm, text: `EM round ${fi + 1} of ${gm.frames.length}: ${fi === gm.frames.length - 1 ? (gm.converged ? 'converged' : 'stopped at the round limit') : 'each cloud is re-fitted to the points it owns'}`, facts: [] };
+    } else if (method === 'dbscan') {
+      const db = C.dbscan(pts, val('.cl-eps'), val('.cl-minpts')); res = { labels: db.labels, kind: db.kind, frameIdx: 0, db, text: '', facts: [] }; kdist = C.kDistances(pts, Math.max(1, val('.cl-minpts') - 1));
+    } else if (method === 'hier') {
+      const key = q<HTMLSelectElement>('.cl-link').value + '|' + n + '|' + pts[0].x.toFixed(4) + pts[n - 1].y.toFixed(4) + pts.reduce((s, p) => s + p.x * 7 + p.y, 0).toFixed(4);
+      if (key !== hierKey) { hierMerges = C.agglomerate(pts, q<HTMLSelectElement>('.cl-link').value as C.Linkage); hierKey = key; }
+      res = { labels: C.cutTree(n, hierMerges, k), merges: hierMerges, frameIdx: 0, text: '', facts: [] };
+    } else {
+      const sp = C.spectral(pts, Math.min(k, n - 1), val('.cl-nn'), st); res = { labels: sp.labels, edges: sp.edges, sp, frameIdx: 0, text: '', facts: [] };
+    }
+    const fr = q<HTMLInputElement>('.cl-frame'); if (res.frames) { fr.max = String(res.frames - 1); fr.value = String(res.frameIdx); }
+    q('.cl-stepn').textContent = res.text;
+    if (rebuildFrames || method === 'kmeans') { const key = pts.length + '|' + pts.reduce((s, p) => s + p.x * 3 + p.y, 0).toFixed(3); if (key !== elbowKey && method === 'kmeans') { elbowRes = C.elbow(pts, Math.min(8, Math.max(2, n - 1)), 3); elbowKey = key; } }
+    draw(); facts(); second();
+  }
+  function stepText(f: C.KFrame[], i: number) { const ph = f[i].phase; return ph === 'seed' ? `Step ${i + 1} of ${f.length}: starting centres` : ph === 'assign' ? `Step ${i + 1} of ${f.length}: ${i === f.length - 1 ? 'no point changed group, so it has converged' : 'give every point to its nearest centre'}` : `Step ${i + 1} of ${f.length}: move each centre to the middle of its points`; }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(() => { frameWanted = -1; compute(false); }, 60); };
+
+  const cv = q<HTMLCanvasElement>('.cl-cv'), cv2 = q<HTMLCanvasElement>('.cl-cv2'); let S = 320;
+  const px = (x: number) => ((x + C.LIM) / (2 * C.LIM)) * S, py = (y: number) => ((C.LIM - y) / (2 * C.LIM)) * S;
+  function setup(c: HTMLCanvasElement, w: number, h: number) { const dpr = Math.min(3, window.devicePixelRatio || 1); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx; }
+  function draw() {
+    const pal = pagePalette(), CL = cols(), avail = (cv.parentElement!.clientWidth || 340) - 34; S = Math.max(240, Math.min(520, avail)); const ctx = setup(cv, S, S);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, S, S); ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px(0), 0); ctx.lineTo(px(0), S); ctx.moveTo(0, py(0)); ctx.lineTo(S, py(0)); ctx.stroke();
+    const lab = res ? res.labels : pts.map(() => -1), r = Math.max(2.6, Math.min(5, S / (pts.length > 250 ? 110 : 85)));
+    if (res?.edges && pts.length <= 300) { ctx.strokeStyle = pal.line; ctx.lineWidth = 0.7; ctx.beginPath(); for (const [a, b] of res.edges) { ctx.moveTo(px(pts[a].x), py(pts[a].y)); ctx.lineTo(px(pts[b].x), py(pts[b].y)); } ctx.stroke(); }
+    if (res?.comps) for (let c = 0; c < res.comps.length; c++) { for (const sg of [1, 2]) { const e = C.ellipse(res.comps[c], sg); ctx.beginPath(); ctx.ellipse(px(e.x), py(e.y), (e.a / (2 * C.LIM)) * S, (e.b / (2 * C.LIM)) * S, -e.ang, 0, 7); ctx.strokeStyle = CL[c % 8]; ctx.lineWidth = sg === 2 ? 2 : 1; ctx.setLineDash(sg === 1 ? [4, 3] : []); ctx.stroke(); ctx.setLineDash([]); } }
+    if (method === 'dbscan' && eps2Pt) { ctx.beginPath(); ctx.arc(px(eps2Pt.x), py(eps2Pt.y), (val('.cl-eps') / (2 * C.LIM)) * S, 0, 7); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]); }
+    const showT = inp('.cl-truth').checked;
+    for (let i = 0; i < pts.length; i++) {
+      const x = px(pts[i].x), y = py(pts[i].y), l = lab[i];
+      if (showT) { ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 7); ctx.strokeStyle = truth[i] < 0 ? pal.muted : CL[truth[i] % 8]; ctx.lineWidth = 1.5; ctx.stroke(); }
+      if (l < 0 && res) { ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke(); continue; }
+      ctx.beginPath(); const rr = res?.kind && res.kind[i] === 'border' ? r * 0.7 : r; ctx.arc(x, y, rr, 0, 7); ctx.fillStyle = l < 0 ? pal.muted : CL[l % 8]; ctx.fill();
+      if (res?.kind && res.kind[i] === 'border') { ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.strokeStyle = CL[l % 8]; ctx.lineWidth = 1.2; ctx.stroke(); }
+      ctx.strokeStyle = pal.bg; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.stroke();
+    }
+    if (res?.centers) for (let c = 0; c < res.centers.length; c++) { const x = px(res.centers[c].x), y = py(res.centers[c].y); ctx.lineWidth = 4; ctx.strokeStyle = pal.bg; ctx.beginPath(); ctx.moveTo(x - 8, y - 8); ctx.lineTo(x + 8, y + 8); ctx.moveTo(x + 8, y - 8); ctx.lineTo(x - 8, y + 8); ctx.stroke(); ctx.lineWidth = 2.4; ctx.strokeStyle = CL[c % 8]; ctx.stroke(); }
+    const kinds = new Set(lab.filter((l) => l >= 0)); const items: (HTMLElement | Text)[] = [];
+    for (const c of [...kinds].sort((a, b) => a - b).slice(0, 12)) { const s = document.createElement('span'); s.innerHTML = '<i></i>'; (s.firstChild as HTMLElement).style.background = CL[c % 8]; s.append(`Cluster ${c + 1} (${lab.filter((l) => l === c).length})`); items.push(s); }
+    if (res && lab.some((l) => l < 0)) items.push(document.createTextNode(`x grey: noise (${lab.filter((l) => l < 0).length})`));
+    if (res?.centers) items.push(document.createTextNode('X: centres')); if (showT) items.push(document.createTextNode('Rings: true groups'));
+    q('.cl-leg').replaceChildren(...items); cv.setAttribute('aria-label', `${method} clustering of ${pts.length} points into ${kinds.size} clusters`);
+  }
+  function facts() {
+    const f = q('.cl-facts'), over = q('.cl-over'); over.hidden = true; if (!res) { f.innerHTML = ''; return; }
+    const lab = res.labels, n = pts.length, kinds = new Set(lab.filter((l) => l >= 0)), noise = lab.filter((l) => l < 0).length;
+    const hasTruth = new Set(truth).size >= 2 && lab.some((l) => l >= 0), a = hasTruth ? C.ari(truth, lab) : NaN, s = C.silhouette(pts, lab);
+    const rows: [string, string, string?][] = [['Clusters found', String(kinds.size), noise ? `${noise} noise points` : `${n} points`]];
+    rows.push(['Adjusted Rand index', pct(a), hasTruth ? '1 = matches the true groups, 0 = no better than chance' : 'needs two or more true groups']);
+    rows.push(['Silhouette', pct(s), 'cohesion vs separation, -1 to 1; needs no true groups']);
+    if (res.km) { const last = res.km.frames[res.frameIdx]; rows.push(['Inertia', Number.isFinite(last.inertia) ? last.inertia.toFixed(2) : 'n/a', `${res.km.iterations} rounds${res.km.converged ? ', converged' : ''}`]); }
+    if (res.gm) rows.push(['Log-likelihood', res.gm.frames[res.frameIdx].ll.toFixed(2), 'higher is a better fit; it rises every EM round']);
+    if (res.db) rows.push(['Core / border / noise', `${res.db.kind.filter((x) => x === 'core').length} / ${res.db.kind.filter((x) => x === 'border').length} / ${res.db.noise}`, 'core points have minPts neighbours within eps']);
+    if (res.merges && n > 1) { const h = res.merges, kk = Math.min(val('.cl-k'), n); rows.push(['Cut height', kk > 1 ? h[n - kk].h.toFixed(3) : 'whole tree', 'merges above this line are undone']); }
+    if (res.sp) { const e = res.sp.eigenvalues, kk = Math.min(val('.cl-k'), e.length - 1); rows.push(['Eigengap', e.length > kk ? (e[kk - 1] - e[kk]).toFixed(4) : 'n/a', 'a big gap after k values suggests k groups']); }
+    f.innerHTML = rows.map(([a1, b, c]) => `<div><dt>${a1}</dt><dd>${b}${c ? `<small>${c}</small>` : ''}</dd></div>`).join('');
+    if (hasTruth && Number.isFinite(a) && a < 0.75) { over.textContent = `Low agreement with the true groups (ARI ${a.toFixed(2)}). ${HINT[method]}`; over.hidden = false; }
+  }
+  // ---------- second chart ----------
+  function lineChart(ctx: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number, xs: number[], ys: number[], pal: ReturnType<typeof pagePalette>, opt: { title: string; hi?: number; hline?: number; bars?: boolean; logy?: boolean; ymin?: number; xlab?: string }) {
+    const fin = ys.filter((v) => Number.isFinite(v)); if (!fin.length) return; let lo = opt.ymin ?? Math.min(...fin), hi = Math.max(...fin); if (opt.hline !== undefined) { lo = Math.min(lo, opt.hline); hi = Math.max(hi, opt.hline); } if (hi === lo) { hi += 1; lo -= 1; } const pad = (hi - lo) * 0.08; if (opt.ymin === undefined) lo -= pad; hi += pad;
+    const X = (i: number) => x0 + 4 + ((w - 8) * (xs.length > 1 ? (xs[i] - xs[0]) / (xs[xs.length - 1] - xs[0]) : 0.5)), Y = (v: number) => y0 + h - 16 - ((v - lo) / (hi - lo)) * (h - 34);
+    ctx.fillStyle = pal.ink; ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(opt.title, x0 + 2, y0 + 11); ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 16.5, w - 1, h - 33);
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(Number(hi.toPrecision(3)).toString(), x0 + 4, y0 + 28); ctx.fillText(Number(lo.toPrecision(3)).toString(), x0 + 4, y0 + h - 20);
+    ctx.textAlign = 'center'; const step = Math.max(1, Math.ceil(xs.length / 8)); for (let i = 0; i < xs.length; i += step) ctx.fillText(String(xs[i]), X(i), y0 + h - 4); if (opt.xlab) { ctx.textAlign = 'right'; ctx.fillText(opt.xlab, x0 + w - 2, y0 + 11); }
+    if (opt.hline !== undefined) { ctx.strokeStyle = pal.accent2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x0, Y(opt.hline)); ctx.lineTo(x0 + w, Y(opt.hline)); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.strokeStyle = pal.accent; ctx.fillStyle = pal.accent; ctx.lineWidth = 2;
+    if (opt.bars) { const bw = Math.max(3, Math.min(18, (w - 8) / xs.length - 4)); ys.forEach((v, i) => { if (Number.isFinite(v)) ctx.fillRect(X(i) - bw / 2, Y(v), bw, Y(lo) - Y(v)); }); } else { ctx.beginPath(); let st = false; ys.forEach((v, i) => { if (!Number.isFinite(v)) return; if (!st) { ctx.moveTo(X(i), Y(v)); st = true; } else ctx.lineTo(X(i), Y(v)); }); ctx.stroke(); }
+    if (opt.hi !== undefined && Number.isFinite(ys[opt.hi])) { ctx.beginPath(); ctx.arc(X(opt.hi), Y(ys[opt.hi]), 5, 0, 7); ctx.fillStyle = pal.accent2; ctx.fill(); }
+  }
+  let dendroGeom: { n: number; h: number[]; ymax: number; W: number; H: number } | null = null;
+  function second() {
+    const pal = pagePalette(), CL = cols(), W = S, h2 = q('.cl-h2b'), note = q('.cl-cv2n'); let H = 190; dendroGeom = null;
+    if (!res) { setup(cv2, W, 60).clearRect(0, 0, W, 60); h2.textContent = 'Chart'; note.textContent = ''; return; }
+    if (method === 'hier') H = 230; const ctx = setup(cv2, W, H); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    if (method === 'kmeans' && elbowRes) {
+      h2.textContent = 'Choosing k: elbow and silhouette'; const ks = elbowRes.inertia.map((_, i) => i + 1), k = val('.cl-k');
+      lineChart(ctx, 2, 0, W / 2 - 6, H, ks, elbowRes.inertia, pal, { title: 'Inertia (lower = tighter)', hi: k - 1, ymin: 0 }); lineChart(ctx, W / 2 + 4, 0, W / 2 - 6, H, ks.slice(1), elbowRes.sil.slice(1), pal, { title: 'Silhouette (higher = better)', hi: k - 2 });
+      note.textContent = 'Best of 3 starts for each k. Look for the bend (elbow) in inertia and the tallest silhouette. Inertia always falls as k grows, so it cannot choose k alone.';
+    } else if (method === 'gmm' && res.gm) {
+      h2.textContent = 'Log-likelihood per EM round'; const g = res.gm; lineChart(ctx, 2, 0, W - 4, H, g.frames.map((_, i) => i + 1), g.frames.map((f) => f.ll), pal, { title: 'Log-likelihood (never falls)', hi: res.frameIdx, xlab: 'round' }); note.textContent = 'Each EM round can only raise the likelihood, but it may stop at a local maximum: try other start numbers.';
+    } else if (method === 'dbscan') {
+      h2.textContent = 'Sorted k-distance plot (choosing eps)'; lineChart(ctx, 2, 0, W - 4, H, kdist.map((_, i) => i + 1), kdist, pal, { title: `Distance to the ${Math.max(1, val('.cl-minpts') - 1)}th neighbour`, hline: val('.cl-eps'), ymin: 0, xlab: 'points, sorted' }); note.textContent = 'The dashed line is eps. A good eps sits at the knee, where distances start to shoot up: points above the line are noise.';
+    } else if (method === 'spectral' && res.sp) {
+      h2.textContent = 'Eigenvalues of the neighbour graph'; const ev = res.sp.eigenvalues; lineChart(ctx, 2, 0, W - 4, H, ev.map((_, i) => i + 1), ev, pal, { title: 'Top eigenvalues (1 = fully connected piece)', bars: true, hi: Math.min(val('.cl-k'), ev.length) - 1, ymin: Math.min(...ev) - 0.01 }); note.textContent = 'The eigenvalues are 1 for every separate piece of the graph. A sharp drop after the k-th value means the graph really has k groups.';
+    } else if (method === 'hier' && res.merges) {
+      h2.textContent = 'Dendrogram: tap to cut'; const n = pts.length, m = res.merges, dg = C.dendrogram(n, m), ymax = m[m.length - 1]?.h || 1, k = Math.min(val('.cl-k'), n), top = 8, bot = 10, X = (v: number) => 8 + (v / Math.max(1, n - 1)) * (W - 16), Y = (v: number) => H - bot - (v / ymax) * (H - top - bot);
+      const lab = C.cutTree(n, m, k); const leafCol = (node: number): number => { let u = node; while (u >= n) u = m[u - n].a; return lab[u]; };
+      const cutH = k > 1 ? (m[n - k].h + (n - k - 1 >= 0 ? m[n - k - 1].h : 0)) / 2 : ymax * 1.02;
+      ctx.lineWidth = 1.2; const below = (node: number) => (node < n ? 0 : m[node - n].h);
+      m.forEach((mg, i) => { const node = n + i; ctx.strokeStyle = mg.h <= cutH ? CL[leafCol(node) % 8] : pal.muted; ctx.beginPath(); ctx.moveTo(X(dg.x[mg.a]), Y(below(mg.a))); ctx.lineTo(X(dg.x[mg.a]), Y(mg.h)); ctx.lineTo(X(dg.x[mg.b]), Y(mg.h)); ctx.lineTo(X(dg.x[mg.b]), Y(below(mg.b))); ctx.stroke(); });
+      if (k > 1) { ctx.strokeStyle = pal.accent2; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, Y(cutH)); ctx.lineTo(W, Y(cutH)); ctx.stroke(); ctx.setLineDash([]); }
+      dendroGeom = { n, h: m.map((x) => x.h), ymax, W, H }; note.textContent = 'Height = how far apart the two groups were when they merged. A long vertical line before a merge means two well-separated groups. Tap a height to cut there.';
+    } else { h2.textContent = 'Chart'; note.textContent = ''; }
+    cv2.setAttribute('aria-label', h2.textContent || 'Chart');
+  }
+  // ---------- events ----------
+  function pointAt(ev: MouseEvent) { const r = cv.getBoundingClientRect(); return { x: ((ev.clientX - r.left) / r.width) * 2 * C.LIM - C.LIM, y: C.LIM - ((ev.clientY - r.top) / r.height) * 2 * C.LIM }; }
+  cv.addEventListener('click', (ev) => {
+    const p = pointAt(ev); if (Math.abs(p.x) > C.LIM || Math.abs(p.y) > C.LIM) return;
+    if (tap === 'read') {
+      eps2Pt = p; let bi = -1, bd = Infinity; pts.forEach((a, i) => { const d = (a.x - p.x) ** 2 + (a.y - p.y) ** 2; if (d < bd) { bd = d; bi = i; } });
+      if (bi >= 0 && res) { const l = res.labels[bi], within = method === 'dbscan' ? pts.filter((a) => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 <= val('.cl-eps') ** 2).length : 0;
+        q('.cl-read').textContent = `Nearest point: ${l < 0 ? 'noise' : 'cluster ' + (l + 1)}, true group ${truth[bi] < 0 ? 'noise' : truth[bi] + 1}.` + (method === 'dbscan' ? ` ${within} points lie within eps of where you tapped (${within >= val('.cl-minpts') ? 'enough' : 'fewer than minPts'}).` : ''); }
+      draw(); return;
+    }
+    if (pts.length >= 400) { q('.cl-read').textContent = 'The limit is 400 points.'; return; }
+    pts.push(p); truth.push(Number(tap)); mine = { pts: pts.map((a) => ({ ...a })), truth: truth.slice() }; q<HTMLSelectElement>('.cl-ds').value = 'mine'; hierKey = ''; elbowKey = ''; frameWanted = -1; compute(true);
+  });
+  cv2.addEventListener('click', (ev) => { if (method !== 'hier' || !dendroGeom) return; const r = cv2.getBoundingClientRect(), y = ((ev.clientY - r.top) / r.height) * dendroGeom.H, hh = (1 - (y - 8) / (dendroGeom.H - 18)) * dendroGeom.ymax, n = dendroGeom.n; let k = 1; for (let kk = n; kk >= 1; kk--) { const lo = kk > 1 ? dendroGeom.h[n - kk] : Infinity; if (hh < lo) { k = kk; break; } } k = Math.max(1, Math.min(8, k)); inp('.cl-k').value = String(k); compute(false); });
+  qa('.cl-tap button').forEach((b) => b.addEventListener('click', () => { tap = b.dataset.t!; qa('.cl-tap button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+  q('.cl-undo').addEventListener('click', () => { pts.pop(); truth.pop(); mine = { pts: pts.map((a) => ({ ...a })), truth: truth.slice() }; hierKey = ''; elbowKey = ''; compute(true); });
+  q('.cl-ds').addEventListener('change', () => { mine = { pts: [], truth: [] }; frameWanted = -1; regen(); });
+  for (const s of ['.cl-noise', '.cl-n']) q(s).addEventListener('input', () => { labels(); clearTimeout(timer); timer = window.setTimeout(() => { frameWanted = -1; regen(); }, 80); });
+  q('.cl-new').addEventListener('click', () => { seed++; if (q<HTMLSelectElement>('.cl-ds').value === 'mine') return; frameWanted = -1; regen(); });
+  q('.cl-truth').addEventListener('change', () => draw());
+  qa('.cl-method button').forEach((b) => b.addEventListener('click', () => setMethod(b.dataset.m as M)));
+  for (const s of ['.cl-k', '.cl-start', '.cl-eps', '.cl-minpts', '.cl-nn']) q(s).addEventListener('input', () => { labels(); stopPlay(); later(); });
+  for (const s of ['.cl-init', '.cl-link']) q(s).addEventListener('change', () => { stopPlay(); frameWanted = -1; compute(false); });
+  q('.cl-frame').addEventListener('input', () => { stopPlay(); frameWanted = val('.cl-frame'); compute(false); });
+  const go = (d: number) => { stopPlay(); const mx = res?.frames ?? 1; frameWanted = Math.max(0, Math.min(mx - 1, (res?.frameIdx ?? 0) + d)); compute(false); };
+  q('.cl-prev').addEventListener('click', () => go(-1)); q('.cl-next').addEventListener('click', () => go(1));
+  function stopPlay() { if (playing) { clearInterval(playing); playing = 0; } q('.cl-play').textContent = 'Play'; }
+  q('.cl-play').addEventListener('click', () => {
+    if (playing) { stopPlay(); return; } if (!res?.frames) return; q('.cl-play').textContent = 'Pause'; frameWanted = (res.frameIdx >= res.frames - 1) ? 0 : res.frameIdx; compute(false);
+    playing = window.setInterval(() => { if (!res?.frames || res.frameIdx >= res.frames - 1) { stopPlay(); return; } frameWanted = res.frameIdx + 1; compute(false); }, method === 'kmeans' ? 650 : 260);
+  });
+  q('.cl-png').addEventListener('click', () => cv.toBlob((b) => { if (b) save(b, 'clustering.png', 'image/png'); }));
+  q('.cl-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['x', 'y', 'true_group', 'cluster']]; pts.forEach((p, i) => rows.push([p.x.toFixed(4), p.y.toFixed(4), truth[i] < 0 ? 'noise' : truth[i] + 1, res ? (res.labels[i] < 0 ? 'noise' : res.labels[i] + 1) : ''])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'clusters.csv', 'text/csv'); });
+  function applyExample(id: string) {
+    const e = EX.find((x) => x.id === id)!; q('.cl-exn').innerHTML = (e.broken ? '<span class="ax-pill warn">Broken case</span> ' : '') + e.note;
+    q<HTMLSelectElement>('.cl-ds').value = e.ds; inp('.cl-noise').value = String(e.noise); inp('.cl-n').value = String(e.n); mine = { pts: [], truth: [] }; seed = 1; eps2Pt = null;
+    const P = { k: 3, init: 'plusplus', start: 1, eps: 0.3, minpts: 5, link: 'ward', nn: 8, ...(e.p ?? {}) } as Record<string, number | string>;
+    inp('.cl-k').value = String(P.k); q<HTMLSelectElement>('.cl-init').value = String(P.init); inp('.cl-start').value = String(P.start); inp('.cl-eps').value = String(P.eps); inp('.cl-minpts').value = String(P.minpts); q<HTMLSelectElement>('.cl-link').value = String(P.link); inp('.cl-nn').value = String(P.nn);
+    frameWanted = -1; setMethod(e.m, true); regen();
+  }
+  q('.cl-exs').addEventListener('change', (ev) => applyExample((ev.target as HTMLSelectElement).value));
+  new MutationObserver(() => { draw(); second(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => { draw(); second(); });
+  applyExample('blobs');
+</script>

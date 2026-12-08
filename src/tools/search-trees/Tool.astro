@@ -1,0 +1,213 @@
+---
+// #T2090 Search trees: BST, AVL, red-black, treap, splay and B-tree, with rotations, checkers and height studies.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax srt">
+  <div class="ax-card">
+    <label>Ready-made example <select class="srt-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help srt-exnote"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Tree <select class="srt-kind" aria-label="Kind of tree"><option value="bst">Plain binary search tree</option><option value="avl">AVL tree</option><option value="rb">Red-black tree</option><option value="treap">Treap</option><option value="splay">Splay tree</option><option value="btree">B-tree</option></select></label>
+      <label class="srt-ml">B-tree order (most children) <select class="srt-m" aria-label="B-tree order"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+      <label>Keys (whole numbers 0 to 9999) <input class="srt-keys" type="text" value="50, 30, 70, 20, 40" inputmode="numeric" autocomplete="off" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small srt-ins">Insert</button><button type="button" class="btn secondary small srt-del">Delete</button><button type="button" class="btn secondary small srt-find">Find</button></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small srt-rand">Add 10 random</button><button type="button" class="btn secondary small srt-sorted">Add the next 10 in order</button><button type="button" class="btn secondary small srt-clear">Clear</button></div>
+    <label class="ax-check srt-fxl" style="margin-top:10px"><input type="checkbox" class="srt-nofix" /> Skip the red-black delete fix-up (this breaks the tree on purpose)</label>
+    <p class="ax-err srt-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="srt-wrap"><canvas class="srt-cv" width="340" height="240" role="img" aria-label="The search tree"></canvas></div>
+    <p class="ax-help srt-tap">Tap a node to read it. Orange rings mark nodes that were rotated, split or found by the last step.</p>
+    <p class="srt-node" aria-live="polite"></p>
+    <dl class="ax-facts" style="margin-top:12px">
+      <div><dt>Keys</dt><dd class="srt-fn">0</dd></div>
+      <div><dt>Levels</dt><dd class="srt-fl">0<small class="srt-fll"></small></dd></div>
+      <div><dt>Average search</dt><dd class="srt-fa">0<small class="srt-fal"></small></dd></div>
+      <div><dt>Rules check</dt><dd class="srt-fc">ok</dd></div>
+    </dl>
+    <p class="srt-say" aria-live="polite"></p>
+    <ol class="srt-log"></ol>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary srt-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>The same keys in every tree</h2>
+    <p class="ax-help">Everything you have typed so far (inserts, deletes and finds, in order) is replayed into each kind of tree. Levels is the length of the longest path counted in nodes. The B-tree here uses the order chosen above.</p>
+    <div class="ax-scroll"><table class="srt-cmp"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How tall does it grow?</h2>
+    <p class="ax-help">Insert the keys 1 to n into each tree (the plain tree also gets them in random order) and measure the height. The lowest grey line is the least any binary tree can manage, log₂(n + 1); the dashed line is the most an AVL tree can reach, about 1.44 log₂ n.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small srt-study">Plot height against n</button></div>
+    <canvas class="srt-dcv" width="640" height="380" role="img" aria-label="Tree height against number of keys" hidden></canvas>
+    <div class="ax-scroll"><table class="srt-dtbl"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .srt-wrap { overflow: auto; max-height: 470px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); -webkit-overflow-scrolling: touch; }
+  .srt-cv { display: block; touch-action: manipulation; cursor: pointer; }
+  .srt-dcv { display: block; width: 100%; max-width: 640px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .srt-say, .srt-node { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .srt-say:empty, .srt-node:empty { display: none; }
+  .srt-log { margin: 8px 0 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .srt-log li { margin: 2px 0; overflow-wrap: anywhere; }
+  .srt-cmp td, .srt-cmp th, .srt-dtbl td, .srt-dtbl th { white-space: nowrap; text-align: right; padding: 4px 8px; }
+  .srt-cmp td:first-child, .srt-dtbl td:first-child { text-align: left; }
+  .srt-cmp tr.cur td { font-weight: 700; }
+  .srt .bad { color: var(--bad); }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/search-trees';
+  import { drawChart, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.srt') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const kindSel = q<HTMLSelectElement>('.srt-kind'), mSel = q<HTMLSelectElement>('.srt-m'), keysIn = q<HTMLInputElement>('.srt-keys'), nofix = q<HTMLInputElement>('.srt-nofix'), cv = q<HTMLCanvasElement>('.srt-cv');
+  const fmt = (n: number) => Math.round(n).toLocaleString('en');
+  let steps: S.Step[] = [], tree: S.Tree = S.makeTree('bst'), logLines: string[] = [], placed: S.Placed[] = [], seed = 5, nextSorted = 1, lastMsg = '';
+  const opts = () => ({ m: +mSel.value, seed: 1, fixDelete: !nofix.checked });
+  const kind = () => kindSel.value as S.Kind;
+  const err = (m: string) => { const e = q('.srt-err'); e.textContent = m; e.hidden = !m; };
+
+  function parseKeys(): number[] | null {
+    const parts = keysIn.value.split(/[\s,;]+/).filter(Boolean); const ks = parts.map(Number);
+    if (!parts.length) { err('Type at least one whole number, such as 50, 30, 70.'); return null; }
+    if (ks.some((k) => !Number.isInteger(k) || k < 0 || k > 9999)) { err('Keys must be whole numbers from 0 to 9999, separated by commas or spaces.'); return null; }
+    if (ks.length > 500) { err('Up to 500 keys at a time.'); return null; }
+    err(''); return ks;
+  }
+  function apply(o: 'i' | 'd' | 'f', ks: number[]) {
+    for (const k of ks) {
+      if (o === 'i' && tree.size >= 2000) { err('The tree is limited to 2,000 keys here.'); break; }
+      steps.push({ op: o, k });
+      let r: S.Op;
+      if (o === 'i') r = tree.insert(k); else if (o === 'd') r = tree.remove(k); else { const f = tree.search(k); r = { log: f.log, hot: f.hot, changed: false }; }
+      S.setHot(tree, r.hot); lastMsg = `${o === 'i' ? 'Insert' : o === 'd' ? 'Delete' : 'Find'} ${k}`;
+      logLines = [`${lastMsg}: ${r.log.join(' ')}`, ...logLines].slice(0, 14);
+    }
+    draw();
+  }
+  function rebuild() {
+    tree = S.replay(kind(), steps, opts()); S.setHot(tree, []); q('.srt-ml').toggleAttribute('hidden', kind() !== 'btree'); q('.srt-fxl').toggleAttribute('hidden', kind() !== 'rb');
+    draw();
+  }
+
+  // ---------- drawing ----------
+  function render(ctx: CanvasRenderingContext2D, pal: Palette, W: number, Hh: number, sw: number, dy: number, scale = 1) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, Hh);
+    const { edges, nodes } = lay;
+    const r = Math.min(15, Math.max(2.5, sw * 0.42)) * 1;
+    const px = (p: S.Placed) => 12 + p.x * sw, py = (p: S.Placed) => 22 + p.y * dy;
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2;
+    const isB = kind() === 'btree';
+    for (const [a, b] of edges) { ctx.beginPath(); ctx.moveTo(px(a), py(a) + (isB ? 10 : 0)); ctx.lineTo(px(b), py(b) - (isB ? 10 : 0)); ctx.stroke(); }
+    const font = Math.max(9, Math.min(13, r * 0.95)); ctx.font = `${font}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const p of nodes) {
+      const x = px(p), y = py(p);
+      if (isB) {
+        const kw = Math.max(sw * 0.95, 12), w = p.v.keys.length * kw; ctx.fillStyle = pal.bg; ctx.strokeStyle = p.v.hot ? pal.accent2 : pal.ink; ctx.lineWidth = p.v.hot ? 3 : 1.4; ctx.beginPath(); ctx.rect(x - w / 2, y - 10, w, 20); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = pal.ink; p.v.keys.forEach((k, i) => { if (kw >= 16) ctx.fillText(String(k), x - w / 2 + kw * (i + 0.5), y + 1); if (i) { ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - w / 2 + kw * i, y - 10); ctx.lineTo(x - w / 2 + kw * i, y + 10); ctx.stroke(); } });
+        continue;
+      }
+      const red = p.v.red === true, blk = p.v.red === false;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = red ? '#b3261e' : blk ? (pal.bg === '#ffffff' ? '#111' : '#444') : pal.bg; ctx.fill();
+      ctx.lineWidth = p.v.hot ? 3.2 : 1.4; ctx.strokeStyle = p.v.hot ? pal.accent2 : pal.ink; ctx.stroke();
+      if (r >= 8) { ctx.fillStyle = red || blk ? '#fff' : pal.ink; ctx.fillText(String(p.v.keys[0]), x, y + 1); }
+      if (p.v.tag && r >= 10) { ctx.fillStyle = pal.muted; ctx.font = `${Math.max(8, font - 3)}px system-ui, sans-serif`; ctx.fillText(p.v.tag, x, y + r + 8); ctx.font = `${font}px system-ui, sans-serif`; }
+    }
+    void scale;
+  }
+  let lay: ReturnType<typeof S.layout> = { nodes: [], edges: [], width: 0, depth: 0 }, geo = { W: 340, H: 240, sw: 30, dy: 44 };
+  function draw() {
+    const v = tree.view(); lay = S.layout(v); placed = lay.nodes; const n = tree.size, isB = kind() === 'btree';
+    const slots = Math.max(1, lay.width), d = Math.max(1, lay.depth);
+    const sw = isB ? (slots <= 14 ? 26 : 20) : n <= 12 ? 34 : n <= 30 ? 26 : n <= 60 ? 20 : n <= 200 ? 9 : Math.max(1.5, 1800 / n);
+    const dy = d <= 8 ? 46 : d <= 20 ? 32 : Math.max(3, 1400 / d);
+    const W = Math.max(320, Math.ceil(slots * sw + 28)), Hh = Math.max(110, Math.ceil(d * dy + 36)); geo = { W, H: Hh, sw, dy };
+    cv.width = W; cv.height = Hh; cv.style.width = W + 'px'; cv.style.height = Hh + 'px';
+    render(cv.getContext('2d')!, pagePalette(), W, Hh, sw, dy);
+    // facts
+    const lv = tree.levels(), bad = tree.check(), avg = tree.avgHit();
+    q('.srt-fn').textContent = fmt(n); q('.srt-fl').firstChild!.textContent = String(lv); q('.srt-fll').textContent = n ? `fewest possible for a binary tree: ${S.minLevels(n)}` : '';
+    q('.srt-fa').firstChild!.textContent = n ? avg.toFixed(2) : '0'; q('.srt-fal').textContent = n ? (isB ? 'key comparisons are within a node; levels = nodes read' : `comparisons for a key in the tree; log₂ n = ${Math.log2(n).toFixed(2)}`) : '';
+    const fc = q('.srt-fc'); fc.textContent = bad.length ? 'BROKEN' : 'ok'; fc.classList.toggle('bad', bad.length > 0);
+    const say = q('.srt-say'); say.classList.toggle('bad', bad.length > 0);
+    const k = kind(); const base = k === 'bst' ? 'Nothing keeps this tree balanced: the shape depends only on the order the keys arrived.' : k === 'avl' ? 'Every node keeps its two sides within one level of each other (balance factors -1, 0, +1 shown under the nodes), so the height stays under about 1.44 log₂ n.' : k === 'rb' ? 'Red nodes (red) never touch each other and every path has the same number of black nodes, so the longest path is at most twice the shortest.' : k === 'treap' ? 'Each key has a random priority (small number under the node); the tree is a heap by priority, which makes its shape the same as a random insertion order.' : k === 'splay' ? 'Whatever you touch is rotated to the root, so recently used keys stay near the top. There is no balance guarantee for one search, only on average over many.' : `Each node holds up to ${+mSel.value - 1} keys and has one more child than keys; all leaves are at the same depth, so a search reads few nodes (disk pages).`;
+    say.textContent = bad.length ? `Rule broken: ${bad.join('; ')}.` : n ? base : 'The tree is empty. Insert some keys.';
+    q('.srt-log').innerHTML = logLines.map((l) => `<li>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('');
+    q('.srt-node').textContent = '';
+    compare();
+  }
+  function compare() {
+    const rows = S.KINDS.map((kd) => { const t = S.replay(kd, steps, { ...opts(), seed: 1 }), b = t.check(); return `<tr class="${kd === kind() ? 'cur' : ''}"><td>${S.NAMES[kd]}</td><td>${t.levels()}</td><td>${t.size ? t.avgHit().toFixed(2) : '0'}</td><td>${b.length ? 'BROKEN' : 'ok'}</td></tr>`; });
+    q('.srt-cmp').innerHTML = `<tr><th>Tree</th><th>Levels</th><th>Avg search</th><th>Rules</th></tr>${rows.join('')}`;
+  }
+  cv.addEventListener('click', (e) => {
+    const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) * (geo.W / b.width), y = (e.clientY - b.top) * (geo.H / b.height);
+    let best: S.Placed | null = null, bd = 1e9; for (const p of placed) { const d = Math.hypot(12 + p.x * geo.sw - x, 22 + p.y * geo.dy - y); if (d < bd) { bd = d; best = p; } }
+    const out = q('.srt-node'); if (!best || bd > Math.max(18, geo.sw)) { out.textContent = ''; return; }
+    const v = best.v, k = kind();
+    out.textContent = k === 'btree' ? `Node at level ${best.d + 1}: keys ${v.keys.join(', ')} (${v.leaf ? 'leaf' : v.kids.length + ' children'}).` : `Key ${v.keys[0]} at level ${best.d + 1}${v.red === true ? ', red' : v.red === false ? ', black' : ''}${v.tag ? (k === 'avl' ? `, balance factor ${v.tag}` : `, priority 0${v.tag}`) : ''}.`;
+  });
+
+  // ---------- controls ----------
+  q('.srt-ins').addEventListener('click', () => { const ks = parseKeys(); if (ks) apply('i', ks); });
+  q('.srt-del').addEventListener('click', () => { const ks = parseKeys(); if (ks) apply('d', ks); });
+  q('.srt-find').addEventListener('click', () => { const ks = parseKeys(); if (ks) apply('f', ks); });
+  keysIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const ks = parseKeys(); if (ks) apply('i', ks); } });
+  q('.srt-rand').addEventListener('click', () => { err(''); const ks: number[] = []; const r = S.mulberry32(seed = (seed * 31 + 7) % 99991); while (ks.length < 10) ks.push(Math.floor(r() * 100)); apply('i', ks); });
+  q('.srt-sorted').addEventListener('click', () => { err(''); const mx = steps.filter((s) => s.op === 'i').reduce((a, s) => Math.max(a, s.k), 0); const ks = Array.from({ length: 10 }, (_, i) => mx + 1 + i); nextSorted = mx + 11; apply('i', ks); });
+  q('.srt-clear').addEventListener('click', () => { steps = []; logLines = []; err(''); rebuild(); });
+  kindSel.addEventListener('change', rebuild); mSel.addEventListener('change', rebuild); nofix.addEventListener('change', rebuild);
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  q('.srt-study').addEventListener('click', () => {
+    const ns = [10, 20, 50, 100, 200, 500, 1000, 2000], d = S.heightStudy(ns, 3), c = q<HTMLCanvasElement>('.srt-dcv'), pal = pagePalette();
+    const ser = (name: string, f: (r: S.HeightRow) => number, extra: object = {}) => ({ name, x: d.map((r) => r.n), y: d.map(f), mode: 'both' as const, ...extra });
+    c.hidden = false; const ctx = c.getContext('2d')!; ctx.clearRect(0, 0, 640, 380);
+    drawChart(canvasPainter(ctx), { w: 640, h: 380, xLog: true, yLog: true, xLabel: 'keys n', yLabel: 'height (levels)', legend: 'below', ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg, colors: OKABE_ITO, font: 12, series: [
+      ser('plain BST or splay, keys 1..n in order', (r) => r.bstSorted), ser('plain BST, random order', (r) => r.bstRandom), ser('treap', (r) => r.treap), ser('red-black', (r) => r.rb), ser('AVL', (r) => r.avl), ser('B-tree order 5', (r) => r.btree),
+      { name: 'log₂(n + 1): the minimum', x: d.map((r) => r.n), y: d.map((r) => S.minLevels(r.n)), mode: 'line' as const, color: '#888', width: 2 },
+      { name: 'AVL bound 1.44 log₂ n', x: d.map((r) => r.n), y: d.map((r) => S.avlBoundFormula(r.n)), mode: 'line' as const, color: '#888', dash: [6, 4], width: 2 }] });
+    q('.srt-dtbl').innerHTML = `<tr><th>n</th><th>log₂(n+1)</th><th>AVL most</th><th>Plain, sorted</th><th>Plain, random</th><th>Treap</th><th>Red-black</th><th>AVL</th><th>B-tree 5</th></tr>${d.map((r) => `<tr><td>${fmt(r.n)}</td><td>${S.minLevels(r.n)}</td><td>${S.avlMaxLevels(r.n)}</td><td>${fmt(r.bstSorted)}</td><td>${r.bstRandom}</td><td>${r.treap}</td><td>${r.rb}</td><td>${r.avl}</td><td>${r.btree}</td></tr>`).join('')}`;
+  });
+  q('.srt-png').addEventListener('click', () => {
+    const W = Math.min(2400, Math.max(900, geo.W * 2)), s = W / geo.W, Hh = Math.ceil(geo.H * s) + 90, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d')!;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, Hh); const t = document.createElement('canvas'); t.width = Math.ceil(geo.W * s); t.height = Math.ceil(geo.H * s); const tx = t.getContext('2d')!; tx.scale(s, s); render(tx, LIGHT, geo.W, geo.H, geo.sw, geo.dy); x.drawImage(t, 0, 80);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 26px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText(`${S.NAMES[kind()]}: ${fmt(tree.size)} keys, ${tree.levels()} levels`, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', Math.max(16, W - 110), 66);
+    c.toBlob((b) => { if (b) save(b, 'search-tree.png', 'image/png'); });
+  });
+
+  // ---------- examples ----------
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const go = (k: S.Kind, ops: [('i' | 'd' | 'f'), number[]][], o: { m?: number; nofix?: boolean; keys?: string } = {}) => () => {
+    kindSel.value = k; if (o.m) mSel.value = String(o.m); nofix.checked = !!o.nofix; steps = []; logLines = []; err(''); rebuild();
+    for (const [op, ks] of ops) apply(op, ks);
+    if (o.keys) keysIn.value = o.keys;
+  };
+  const rnd15 = [50, 30, 70, 20, 40, 60, 80, 10, 25, 35, 45, 55, 65, 75, 90];
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Plain tree, keys in a lucky order', note: 'Each key goes left if smaller, right if larger. Fifteen keys given middle-first make a perfectly full tree of 4 levels.', go: go('bst', [['i', rnd15]], { keys: '55, 5' }) },
+    { name: 'Broken: plain tree, keys already sorted', note: 'Keys 1 to 12 in order: every key goes right of the one before, so the tree is a path of 12 levels and a search is a slow list walk.', go: go('bst', [['i', range(1, 12)]]) },
+    { name: 'AVL: sorted keys stay short', note: 'The same sorted keys 1 to 15 in an AVL tree: rotations (see the log) keep it a full tree of 4 levels.', go: go('avl', [['i', range(1, 15)]]) },
+    { name: 'AVL: a double rotation', note: 'Inserting 30, 10, 20 leaves 30 too heavy on the left with a right-heavy child: the last step is a double (left-right) rotation.', go: go('avl', [['i', [30, 10, 20]]], { keys: '25' }) },
+    { name: 'Red-black: insert 1 to 15', note: 'Red and black colours with recolouring and rotations; the longest path never exceeds twice the shortest.', go: go('rb', [['i', range(1, 15)]]) },
+    { name: 'Red-black: delete with the fix-up', note: 'Deleting key 1 removes a black node, so the fix-up recolours and rotates to restore equal black counts. The rules check stays ok.', go: go('rb', [['i', range(1, 15)], ['d', [1]]]) },
+    { name: 'Broken: red-black delete without the fix-up', note: 'The same delete with the fix-up switched off: a black node vanished from the left side, so paths no longer have equal black counts. The checker flags it.', go: go('rb', [['i', range(1, 15)], ['d', [1]]], { nofix: true }) },
+    { name: 'Treap: sorted keys, random priorities', note: 'Priorities come from a hash of the key, so even sorted keys 1 to 31 give a bushy tree of random-order height.', go: go('treap', [['i', range(1, 31)]]) },
+    { name: 'Splay: finding a key lifts it', note: 'Keys 1 to 8 were inserted, then 3 was found: zig-zig and zig step rotations carry it to the root. Find 3 again and nothing moves.', go: go('splay', [['i', range(1, 8)], ['f', [3]]]) },
+    { name: 'Broken: splay tree after sorted inserts', note: 'Each insert splays the new largest key to the root, leaving a path of n levels. One search is slow, but the cost averages out over many operations.', go: go('splay', [['i', range(1, 12)]]) },
+    { name: 'B-tree of order 4: splits', note: 'Nodes hold up to 3 keys. A node that gets a fourth key splits at the median, which moves up; the tree grows at the root, so all leaves stay at one depth.', go: go('btree', [['i', range(1, 20)]], { m: 4 }) },
+    { name: 'B-tree: delete, borrow and merge', note: 'Deleting leaves nodes too small: they borrow a key through the parent from a sibling, or merge with it.', go: go('btree', [['i', range(1, 20)], ['d', [1, 2, 3, 4, 5, 6]]], { m: 4 }) },
+  ];
+  const exSel = q<HTMLSelectElement>('.srt-ex'); EX.forEach((e, i) => exSel.add(new Option(e.name, String(i))));
+  exSel.addEventListener('change', () => { const e = EX[+exSel.value]; q('.srt-exnote').textContent = e.note; e.go(); });
+  q('.srt-exnote').textContent = EX[0].note; EX[0].go(); void nextSorted;
+  (window as any).__srt = { get tree() { return tree; }, get steps() { return steps; } };
+</script>

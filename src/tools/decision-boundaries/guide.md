@@ -13,7 +13,7 @@ order: 4254
 icon: pointer
 works: offline
 updated: 2026-12-08
-related: [small-model-trainer, neural-network-toys, cluster-heatmap, voronoi-delaunay, optimiser-paths]
+related: [small-model-trainer, neural-network-toys, cluster-heatmap, voronoi-delaunay, optimiser-paths, bias-variance, clustering]
 sources:
   - "Support vector machines: C. Cortes and V. Vapnik, Machine Learning 20 (1995). The training here is a simplified sequential minimal optimisation (SMO) after J. Platt (1998)."
   - "Decision trees (CART, Gini impurity): L. Breiman, J. Friedman, R. Olshen and C. Stone, Classification and Regression Trees (1984). Nearest neighbours: T. Cover and P. Hart, IEEE Transactions on Information Theory 13 (1967)."

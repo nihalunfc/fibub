@@ -1,0 +1,257 @@
+---
+// #T2061 Bias and variance: many training sets, the exact error decomposition, ridge and lasso, cross-validation, learning curves, double descent.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax bv">
+  <div class="ax-card">
+    <label>Ready-made example <select class="bv-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help bv-exnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The experiment</h2>
+    <p class="ax-help">The true curve is drawn in black. Each thin line is a model fitted to a fresh set of noisy points. The spread of the lines is the variance; the gap between their average (blue) and the truth is the bias.</p>
+    <div class="ax-grid">
+      <label>True function <select class="bv-truth" aria-label="True function"></select></label>
+      <label class="bv-custom" hidden>f(x), for x from 0 to 1 <input class="bv-formula" type="text" value="sin(3*x) + x/2" /></label>
+      <label>Noise σ: <b class="bv-sv">0.30</b> <input class="bv-sigma" type="range" min="0" max="1" step="0.05" value="0.3" aria-label="Noise" /></label>
+      <label>Points per training set: <b class="bv-nv">20</b> <input class="bv-n" type="range" min="5" max="60" value="20" aria-label="Points per set" /></label>
+      <label>Training sets drawn: <b class="bv-mv">100</b> <input class="bv-m" type="range" min="5" max="200" value="100" aria-label="Number of sets" /></label>
+      <div><span class="ax-help">Model</span><div class="ax-seg bv-model" role="group" aria-label="Model"><button type="button" data-v="poly" aria-pressed="true">Polynomial</button><button type="button" data-v="knn" aria-pressed="false">Nearest neighbours</button><button type="button" data-v="spline" aria-pressed="false">Spline</button></div></div>
+      <label><span class="bv-clabel">Polynomial degree</span>: <b class="bv-cv">3</b> <input class="bv-c" type="range" min="0" max="15" value="3" aria-label="Complexity" /></label>
+      <label class="bv-lamwrap">Ridge penalty λ <select class="bv-lam" aria-label="Ridge penalty"><option value="0">none</option><option value="0.0001">0.0001</option><option value="0.001">0.001</option><option value="0.01">0.01</option><option value="0.1">0.1</option></select></label>
+      <label>Where the points fall <select class="bv-design" aria-label="Design"><option value="spread">Spread out, with some jitter</option><option value="random">Completely random</option><option value="even">Evenly spaced, the same every time</option></select></label>
+    </div>
+    <p class="ax-help bv-cdoc"></p>
+    <p class="ax-err bv-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small bv-new">New random sets</button></div>
+    <canvas class="bv-c1" width="360" height="280" role="img" aria-label="True function, many fitted curves and their average"></canvas>
+    <p class="ax-help bv-tap">Black: truth. Blue: average fit. Orange dots: one training set. Tap the picture to read the numbers at one x.</p>
+    <p class="bv-read" aria-live="polite"></p>
+    <dl class="ax-facts" style="margin-top:10px">
+      <div><dt>Bias² (average)</dt><dd class="bv-fb">-</dd></div><div><dt>Variance (average)</dt><dd class="bv-fv">-</dd></div>
+      <div><dt>Noise σ² (cannot be removed)</dt><dd class="bv-fn">-</dd></div><div><dt>Expected test error</dt><dd class="bv-ft">-</dd></div>
+      <div><dt>Training error</dt><dd class="bv-ftr">-</dd></div><div><dt>Measured on fresh points</dt><dd class="bv-fm">-</dd></div>
+    </dl>
+    <p class="bv-msg" aria-live="polite"></p>
+    <canvas class="bv-c2" width="360" height="220" role="img" aria-label="Bias squared, variance and noise at each x"></canvas>
+    <p class="ax-help">Error at each x: bias² (orange) + variance (blue) + noise (dashed) = expected squared error (black).</p>
+    <canvas class="bv-c3" width="360" height="240" role="img" aria-label="Bias, variance, training and test error against model complexity"></canvas>
+    <p class="ax-help bv-c3doc">Against model complexity (log scale): bias² falls (orange), variance rises (blue), training error always falls (green dashed) and test error (black) is U-shaped. The vertical line is your setting.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bv-png">PNG</button><button type="button" class="btn secondary bv-csv">CSV</button><button type="button" class="btn secondary bv-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Ridge and lasso</h2>
+    <p class="ax-help">One training set (the first one above), a degree-12 polynomial, and a penalty λ that punishes big coefficients. Ridge shrinks them all; lasso pushes some to exactly zero.</p>
+    <div class="ax-grid"><div><span class="ax-help">Penalty</span><div class="ax-seg bv-rl" role="group" aria-label="Penalty type"><button type="button" data-v="ridge" aria-pressed="true">Ridge</button><button type="button" data-v="lasso" aria-pressed="false">Lasso</button></div></div>
+      <label>log₁₀ λ: <b class="bv-lv">-2.0</b> <input class="bv-l" type="range" min="-6" max="1" step="0.1" value="-2" aria-label="Log of lambda" /></label></div>
+    <canvas class="bv-c4" width="360" height="240" role="img" aria-label="Coefficient paths as the penalty grows"></canvas>
+    <canvas class="bv-c5" width="360" height="240" role="img" aria-label="Training points, truth and the penalised fit"></canvas>
+    <p class="bv-rout" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Cross-validation</h2>
+    <p class="ax-help">With only one data set you cannot see the truth. Cross-validation hides one fold at a time, fits on the rest and scores on the hidden fold, then picks the setting with the best average score.</p>
+    <div class="ax-grid"><div><span class="ax-help">Choose</span><div class="ax-seg bv-cvk" role="group" aria-label="What to choose"><button type="button" data-v="deg" aria-pressed="true">Polynomial degree</button><button type="button" data-v="lam" aria-pressed="false">Ridge λ (degree 12)</button></div></div>
+      <label>Folds: <b class="bv-kv">5</b> <input class="bv-k" type="range" min="3" max="10" value="5" aria-label="Folds" /></label></div>
+    <canvas class="bv-c6" width="360" height="120" role="img" aria-label="Which fold each training point belongs to"></canvas>
+    <canvas class="bv-c7" width="360" height="240" role="img" aria-label="Cross-validation error and true test error for each setting"></canvas>
+    <p class="bv-cvout" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Learning curves</h2>
+    <p class="ax-help">The same model (settings above) trained on more and more points. A big gap between the curves means variance; two curves that meet high up mean bias.</p>
+    <canvas class="bv-c8" width="360" height="240" role="img" aria-label="Training and test error against number of training points"></canvas>
+    <p class="bv-lout" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Double descent</h2>
+    <p class="ax-help">A model made of p random ReLU features, fitted to n points with the smallest possible coefficients. Test error rises as p approaches n (just enough freedom to hit every noisy point) and then falls again as p grows far past n.</p>
+    <div class="ax-grid"><label>Training points n: <b class="bv-ddv">20</b> <input class="bv-ddn" type="range" min="10" max="40" value="20" aria-label="Training points for double descent" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small bv-dd">Run (60 repeats)</button></div>
+    <canvas class="bv-c9" width="360" height="240" role="img" aria-label="Test error against number of features"></canvas>
+    <p class="bv-ddout" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Choosing the model on the test set</h2>
+    <p class="ax-help">Fit degrees 0 to 12, keep the one with the lowest error on a small hold-out set, and report that error. Repeat 400 times and compare with how the chosen model really performs on new data.</p>
+    <div class="ax-row"><button type="button" class="btn small bv-sel">Run the trap</button></div>
+    <p class="bv-selout" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .bv canvas { display: block; width: 100%; max-width: 520px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; }
+  .bv .bv-c1 { cursor: crosshair; }
+  .bv .bv-read, .bv .bv-msg, .bv .bv-rout, .bv .bv-cvout, .bv .bv-lout, .bv .bv-ddout, .bv .bv-selout { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .bv .bv-read:empty, .bv .bv-msg:empty, .bv .bv-rout:empty, .bv .bv-cvout:empty, .bv .bv-lout:empty, .bv .bv-ddout:empty, .bv .bv-selout:empty { display: none; }
+  .bv .ax-seg button { min-height: 44px; }
+  .bv dd { font-size: 16px; }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/bias-variance';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.bv') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const inp = (s: string) => q<HTMLInputElement>(s), sel = (s: string) => q<HTMLSelectElement>(s);
+  const sci = (v: number, d = 3) => (Number.isFinite(v) ? (v === 0 ? '0' : Math.abs(v) >= 1e4 || Math.abs(v) < 1e-3 ? v.toExponential(2) : String(+v.toPrecision(d))) : '-');
+  const CL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#8c564b', '#7f7f7f', '#b2182b', '#5e3c99', '#1b7837', '#bf812d'];
+
+  type S = { x: number[]; y: number[]; color: string; dash?: number[]; dots?: boolean; w?: number; alpha?: number };
+  function plot(cv: HTMLCanvasElement, series: S[], o: { xlo: number; xhi: number; ylo: number; yhi: number; xl: string; yl: string; yfmt?: (v: number) => string; xfmt?: (v: number) => string; hlines?: { y: number; color: string; dash?: number[] }[]; vlines?: { x: number; color: string }[] }) {
+    const pal = pagePalette(), ctx = cv.getContext('2d')!, W = cv.width, H = cv.height, L = 48, R = 10, T = 10, B2 = 34;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const X = (x: number) => L + ((x - o.xlo) / (o.xhi - o.xlo || 1)) * (W - L - R), Y = (y: number) => T + (1 - (y - o.ylo) / (o.yhi - o.ylo || 1)) * (H - T - B2);
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let i = 0; i <= 4; i++) { const v = o.ylo + ((o.yhi - o.ylo) * i) / 4, y = Y(v); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - R, y); ctx.stroke(); ctx.fillText((o.yfmt || ((t) => sci(t, 2)))(v), L - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let i = 0; i <= 4; i++) { const v = o.xlo + ((o.xhi - o.xlo) * i) / 4; ctx.fillText((o.xfmt || ((t) => sci(t, 2)))(v), X(v), H - B2 + 4); }
+    ctx.fillText(o.xl, L + (W - L - R) / 2, H - 14); ctx.save(); ctx.translate(11, T + (H - T - B2) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(o.yl, 0, 0); ctx.restore();
+    ctx.strokeStyle = pal.line; ctx.strokeRect(L, T, W - L - R, H - T - B2);
+    ctx.save(); ctx.beginPath(); ctx.rect(L, T, W - L - R, H - T - B2); ctx.clip();
+    (o.hlines || []).forEach((h) => { ctx.strokeStyle = h.color; ctx.setLineDash(h.dash || []); ctx.beginPath(); ctx.moveTo(L, Y(h.y)); ctx.lineTo(W - R, Y(h.y)); ctx.stroke(); ctx.setLineDash([]); });
+    (o.vlines || []).forEach((v) => { ctx.strokeStyle = v.color; ctx.beginPath(); ctx.moveTo(X(v.x), T); ctx.lineTo(X(v.x), H - B2); ctx.stroke(); });
+    series.forEach((s) => { ctx.globalAlpha = s.alpha ?? 1; ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = s.w ?? 2; ctx.setLineDash(s.dash || []); if (!s.dots) { ctx.beginPath(); let pen = false; s.x.forEach((x, i) => { const yy = s.y[i]; if (!Number.isFinite(yy)) { pen = false; return; } pen ? ctx.lineTo(X(x), Y(yy)) : ctx.moveTo(X(x), Y(yy)); pen = true; }); ctx.stroke(); } else s.x.forEach((x, i) => { ctx.beginPath(); ctx.arc(X(x), Y(s.y[i]), s.w ?? 3, 0, 7); ctx.fill(); }); ctx.setLineDash([]); ctx.globalAlpha = 1; });
+    ctx.restore();
+  }
+
+  // ---------- state ----------
+  let model: B.Model = 'poly', seed = 1, f: (x: number) => number = B.TRUTHS[0].f, E: B.Experiment | null = null, rl: 'ridge' | 'lasso' = 'ridge', cvKind: 'deg' | 'lam' = 'deg', lastFig = { dec: null as ReturnType<typeof B.decomposition> | null, sweepRows: [] as { c: number; bias2: number; variance: number; train: number; test: number }[] };
+  B.TRUTHS.forEach((t) => sel('.bv-truth').add(new Option(t.name, t.id))); sel('.bv-truth').add(new Option('Type my own formula', 'custom'));
+  const params = () => ({ sigma: +inp('.bv-sigma').value, n: +inp('.bv-n').value, M: +inp('.bv-m').value, c: +inp('.bv-c').value, lam: model === 'poly' ? +sel('.bv-lam').value : 0, design: sel('.bv-design').value as B.Design });
+  function readTruth(): boolean {
+    const id = sel('.bv-truth').value, custom = q('.bv-custom'), err = q('.bv-err'); custom.hidden = id !== 'custom'; err.hidden = true;
+    if (id === 'custom') { const t = B.typedTruth(inp('.bv-formula').value); if ('error' in t) { err.textContent = t.error; err.hidden = false; return false; } f = t.f; } else f = B.TRUTHS.find((x) => x.id === id)!.f;
+    return true;
+  }
+  function syncComplexity() {
+    const k = B.COMPLEXITY[model], c = inp('.bv-c'); const n = +inp('.bv-n').value; c.min = String(k.min); c.max = String(model === 'knn' ? Math.min(30, n) : k.max); if (+c.value > +c.max) c.value = c.max; if (+c.value < +c.min) c.value = c.min;
+    q('.bv-clabel').textContent = k.label; q('.bv-cv').textContent = c.value; q('.bv-lamwrap').hidden = model !== 'poly'; q('.bv-cdoc').textContent = model === 'poly' ? `Degree 0 is a flat line; degree ${+inp('.bv-n').value - 1} or more passes through every training point.` : model === 'knn' ? 'Each prediction is the average of the k nearest training points: k = 1 copies the nearest point, noise and all.' : 'A cubic curve that is allowed to bend at equally spaced knots (the join points).';
+  }
+  let sweepTimer = 0;
+  function run() {
+    if (!readTruth()) return;
+    ['.bv-sv', '.bv-nv', '.bv-mv'].forEach((s, i) => (q(s).textContent = [(+inp('.bv-sigma').value).toFixed(2), inp('.bv-n').value, inp('.bv-m').value][i])); syncComplexity();
+    const p = params(); E = B.experiment(f, model, p.c, p.n, p.sigma, p.M, seed, p.lam, p.design);
+    drawMain(); window.clearTimeout(sweepTimer); sweepTimer = window.setTimeout(() => { drawSweep(); drawLearning(); drawRidge(); drawCV(); }, 30);
+  }
+  function drawMain() {
+    if (!E) return; const pal = pagePalette(), p = params(), d = B.decomposition(E); lastFig.dec = d; const tr = E.truth, lo = Math.min(...tr) - 0.8, hi = Math.max(...tr) + 0.8;
+    const series: S[] = []; const nShow = Math.min(40, E.fits.length); for (let i = 0; i < nShow; i++) series.push({ x: B.GRID, y: E.fits[i], color: pal.muted, w: 1, alpha: 0.45 });
+    series.push({ x: B.GRID, y: E.mean, color: pal.accent, w: 3 }, { x: B.GRID, y: tr, color: pal.ink, w: 2.5 }, { x: E.trainX[0], y: E.trainY[0], color: pal.accent2, dots: true, w: 3 });
+    plot(q('.bv-c1'), series, { xlo: 0, xhi: 1, ylo: lo, yhi: hi, xl: 'x', yl: 'y', yfmt: (v) => v.toFixed(1) });
+    const tot = E.bias2.map((b, i) => b + E.variance[i] + p.sigma ** 2), ymax = Math.min(Math.max(...tot) * 1.05, 6 * d.test + 1e-9);
+    plot(q('.bv-c2'), [{ x: B.GRID, y: E.bias2, color: pal.accent2, w: 2 }, { x: B.GRID, y: E.variance, color: pal.accent, w: 2 }, { x: B.GRID, y: tot, color: pal.ink, w: 2.5 }], { xlo: 0, xhi: 1, ylo: 0, yhi: ymax || 1, xl: 'x', yl: 'squared error', hlines: [{ y: p.sigma ** 2, color: pal.muted, dash: [4, 3] }] });
+    const emp = B.empiricalTest(E, f, seed + 77, 60);
+    q('.bv-fb').textContent = sci(d.bias2); q('.bv-fv').textContent = sci(d.variance); q('.bv-fn').textContent = sci(d.noise); q('.bv-ft').textContent = sci(d.test); q('.bv-ftr').textContent = sci(d.train); q('.bv-fm').textContent = sci(emp);
+    const cap = model === 'poly' && p.c >= p.n - 1;
+    q('.bv-msg').textContent = (cap ? `Degree ${p.c} is at least n − 1 = ${p.n - 1}, so every curve passes through all ${p.n} noisy points: training error is ${sci(d.train, 2)} but test error is ${sci(d.test, 2)}, ${sci(d.test / Math.max(d.noise, 1e-12), 2)} times the noise floor. (Degrees above ${p.n - 1} give the same curve.) ` : '') +
+      (d.bias2 > 2 * d.variance ? 'Bias dominates: the model is too simple (underfitting).' : d.variance > 2 * d.bias2 ? 'Variance dominates: the model is too flexible and chases the noise (overfitting).' : 'Bias and variance are of similar size: close to the sweet spot.') + ` Test error = ${sci(d.bias2, 2)} + ${sci(d.variance, 2)} + ${sci(d.noise, 2)}. The measured value on fresh points (${sci(emp, 3)}) agrees up to sampling error. Bias² here includes about variance / ${p.M} left over from using ${p.M} sets.`;
+  }
+  q('.bv-c1').addEventListener('click', (e) => {
+    if (!E) return; const cv = q<HTMLCanvasElement>('.bv-c1'), b = cv.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * cv.width, x = Math.min(1, Math.max(0, (px - 48) / (cv.width - 58))), g = Math.round(x * 100);
+    q('.bv-read').textContent = `x = ${(g / 100).toFixed(2)}: truth ${sci(E.truth[g])}, average fit ${sci(E.mean[g])}, bias² ${sci(E.bias2[g], 2)}, variance ${sci(E.variance[g], 2)}, noise ${sci(E.sigma ** 2, 2)}.`;
+  });
+  function sweepValues() { return model === 'poly' ? Array.from({ length: 16 }, (_, i) => i) : model === 'knn' ? [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30].filter((k) => k <= +inp('.bv-n').value) : Array.from({ length: 13 }, (_, i) => i); }
+  function drawSweep() {
+    const p = params(), vals = sweepValues(), Ms = Math.min(p.M, 60), rows = B.sweep(f, model, vals, p.n, p.sigma, Ms, seed + 5, p.lam, p.design); lastFig.sweepRows = rows; const pal = pagePalette();
+    const xv = (r: { c: number }) => (model === 'knn' ? 1 / r.c : r.c), xs = rows.map(xv), lg = (v: number) => Math.log10(Math.max(v, 1e-5)), best = rows.reduce((a, b) => (b.test < a.test ? b : a));
+    const all = rows.flatMap((r) => [r.bias2, r.variance, r.train, r.test]).map(lg), ylo = Math.max(-5, Math.floor(Math.min(...all))), yhi = Math.min(4, Math.ceil(Math.max(...all)));
+    const order = rows.map((r, i) => i).sort((a, b) => xs[a] - xs[b]), pick = (g: (r: typeof rows[0]) => number) => order.map((i) => lg(g(rows[i])));
+    plot(q('.bv-c3'), [{ x: order.map((i) => xs[i]), y: pick((r) => r.bias2), color: pal.accent2 }, { x: order.map((i) => xs[i]), y: pick((r) => r.variance), color: pal.accent }, { x: order.map((i) => xs[i]), y: pick((r) => r.train), color: pal.good, dash: [5, 4] }, { x: order.map((i) => xs[i]), y: pick((r) => r.test), color: pal.ink, w: 3 }, { x: [xv(best)], y: [lg(best.test)], color: pal.bad, dots: true, w: 5 }], { xlo: Math.min(...xs), xhi: Math.max(...xs), ylo, yhi, xl: model === 'knn' ? 'flexibility 1/k' : model === 'poly' ? 'degree' : 'knots', yl: 'log10 error', yfmt: (v) => v.toFixed(0), xfmt: (v) => (model === 'knn' ? v.toFixed(2) : v.toFixed(0)), vlines: [{ x: model === 'knn' ? 1 / p.c : p.c, color: pal.muted }] });
+    q('.bv-c3doc').textContent = `Against model complexity (log scale, ${Ms} training sets each): bias² falls (orange), variance rises (blue), training error always falls (green dashed) and test error (black) is U-shaped. The red dot is the best setting: ${model === 'poly' ? 'degree' : model === 'knn' ? 'k =' : 'knots ='} ${best.c} with expected test error ${sci(best.test, 3)}. The vertical line is your setting.`;
+  }
+  // ---------- learning curve ----------
+  function drawLearning() {
+    const p = params(), sizes = [8, 10, 14, 20, 30, 45, 70, 100, 150, 200].filter((n) => (model !== 'poly' || n > p.c) && n >= 6), rows = B.learningCurve(f, model, Math.min(p.c, model === 'knn' ? 30 : 99), sizes, p.sigma, Math.min(p.M, 40), seed + 9, p.lam, p.design), pal = pagePalette(), lg = (v: number) => Math.log10(Math.max(v, 1e-5));
+    const ys = rows.flatMap((r) => [lg(r.train), lg(r.test)]);
+    plot(q('.bv-c8'), [{ x: sizes.map(Math.log10), y: rows.map((r) => lg(r.train)), color: pal.good, dash: [5, 4] }, { x: sizes.map(Math.log10), y: rows.map((r) => lg(r.test)), color: pal.ink, w: 3 }], { xlo: Math.log10(sizes[0]), xhi: Math.log10(sizes[sizes.length - 1]), ylo: Math.floor(Math.min(...ys, lg(p.sigma ** 2))), yhi: Math.ceil(Math.max(...ys)), xl: 'log10 of training points (8 to 200)', yl: 'log10 error', yfmt: (v) => v.toFixed(1), xfmt: (v) => v.toFixed(1), hlines: [{ y: lg(Math.max(p.sigma ** 2, 1e-5)), color: pal.bad, dash: [3, 3] }] });
+    const last = rows[rows.length - 1], gap = last.test - last.train;
+    q('.bv-lout').textContent = `Dashed red: the noise floor σ² = ${sci(p.sigma ** 2, 2)}. At ${last.n} points the model has training error ${sci(last.train, 2)} and test error ${sci(last.test, 2)}: ${last.test > 2 * p.sigma ** 2 + 0.02 && gap < 0.3 * last.test ? 'the curves meet well above the floor, which means bias: more data will not help, a more flexible model might.' : gap > 0.3 * last.test ? 'a visible gap, which means variance: more data would still help.' : 'the model is close to the best it can do, up to the noise.'}`;
+  }
+  // ---------- ridge / lasso ----------
+  function drawRidge() {
+    if (!E) return; const pal = pagePalette(), xs = E.trainX[0], ys = E.trainY[0], DEG = 12; if (xs.length < 6) return;
+    const path = B.regPath(xs, ys, DEG, rl), lx = path.lambdas.map(Math.log10), lg = +inp('.bv-l').value; q('.bv-lv').textContent = lg.toFixed(1);
+    const series: S[] = Array.from({ length: DEG }, (_, j) => ({ x: lx, y: path.coefs.map((c) => c[j]), color: CL[j % CL.length], w: 1.6 })), mx = Math.max(0.5, ...path.coefs.flat().map(Math.abs));
+    plot(q('.bv-c4'), series, { xlo: Math.min(...lx), xhi: Math.max(...lx), ylo: -mx, yhi: mx, xl: 'log10 λ (strong penalty on the right)', yl: 'coefficient', yfmt: (v) => v.toFixed(1), xfmt: (v) => v.toFixed(0), vlines: [{ x: lg, color: pal.bad }], hlines: [{ y: 0, color: pal.muted }] });
+    const lam = 10 ** lg, o = B.regPredictor(xs, ys, DEG, rl, lam), ols = B.fitPoly(xs, ys, Math.min(DEG, xs.length - 1)), curve = B.GRID.map(o.predict), tr = B.GRID.map(f), ymn = Math.min(...tr) - 0.8, ymx = Math.max(...tr) + 0.8;
+    plot(q('.bv-c5'), [{ x: B.GRID, y: B.GRID.map(ols), color: pal.muted, dash: [4, 3], w: 1.5 }, { x: B.GRID, y: tr, color: pal.ink, w: 2 }, { x: B.GRID, y: curve, color: pal.accent, w: 3 }, { x: xs, y: ys, color: pal.accent2, dots: true }], { xlo: 0, xhi: 1, ylo: ymn, yhi: ymx, xl: 'x', yl: 'y', yfmt: (v) => v.toFixed(1) });
+    const te = B.testErr(o.predict, f, E.sigma), te0 = B.testErr(ols, f, E.sigma);
+    q('.bv-rout').textContent = `${rl === 'ridge' ? 'Ridge' : 'Lasso'} with λ = ${sci(lam, 2)}: ${o.nonzero} of ${DEG} coefficients are not zero. Expected test error ${sci(te, 3)}, against ${sci(te0, 3)} for the unpenalised fit (grey). ${rl === 'lasso' ? 'Lasso drops coefficients to exactly 0 one after another, so it also chooses which terms to keep.' : 'Ridge only shrinks: no coefficient ever becomes exactly 0.'} The best penalty is neither 0 nor huge; cross-validation below picks it from data.`;
+  }
+  // ---------- cross validation ----------
+  function drawCV() {
+    if (!E) return; const pal = pagePalette(), xs = E.trainX[0], ys = E.trainY[0], K = +inp('.bv-k').value; q('.bv-kv').textContent = String(K); if (xs.length < K * 2) { q('.bv-cvout').textContent = `Need at least ${K * 2} training points for ${K} folds.`; return; }
+    const fo = B.folds(xs.length, K, seed + 3), c6 = q<HTMLCanvasElement>('.bv-c6'), ctx = c6.getContext('2d')!; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, c6.width, c6.height);
+    const lo = Math.min(...ys), hi = Math.max(...ys); xs.forEach((x, i) => { ctx.fillStyle = CL[fo[i] % CL.length]; ctx.beginPath(); ctx.arc(14 + x * (c6.width - 28), c6.height - 14 - ((ys[i] - lo) / (hi - lo || 1)) * (c6.height - 28), 6, 0, 7); ctx.fill(); }); ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(`${K} folds: each colour is held out once`, 8, 12);
+    const params2 = cvKind === 'deg' ? Array.from({ length: Math.min(12, xs.length - Math.ceil(xs.length / K) - 1) + 1 }, (_, i) => i) : Array.from({ length: 15 }, (_, i) => 10 ** (-6 + i * 0.5)), fit = (v: number) => (cvKind === 'deg' ? (a: number[], b: number[]) => B.fitPoly(a, b, v) : (a: number[], b: number[]) => B.regPredictor(a, b, 12, 'ridge', v).predict);
+    const cvs = params2.map((v) => B.cvError(xs, ys, fo, K, fit(v))), tes = params2.map((v) => B.testErr(fit(v)(xs, ys), f, E!.sigma)), bi = cvs.indexOf(Math.min(...cvs)), ti = tes.indexOf(Math.min(...tes)), lg = (v: number) => Math.log10(Math.max(v, 1e-5)), px = params2.map((v, i) => (cvKind === 'deg' ? v : Math.log10(v)));
+    const all = [...cvs, ...tes].map(lg), trainE = params2.map((v) => { const p = fit(v)(xs, ys); return xs.reduce((s, x, i) => s + (p(x) - ys[i]) ** 2, 0) / xs.length; });
+    plot(q('.bv-c7'), [{ x: px, y: trainE.map(lg), color: pal.good, dash: [5, 4] }, { x: px, y: cvs.map(lg), color: pal.accent, w: 3 }, { x: px, y: tes.map(lg), color: pal.ink, w: 2 }, { x: [px[bi]], y: [lg(cvs[bi])], color: pal.bad, dots: true, w: 5 }], { xlo: Math.min(...px), xhi: Math.max(...px), ylo: Math.floor(Math.min(...all, ...trainE.map(lg))), yhi: Math.min(4, Math.ceil(Math.max(...all))), xl: cvKind === 'deg' ? 'polynomial degree' : 'log10 λ', yl: 'log10 error', yfmt: (v) => v.toFixed(0), xfmt: (v) => v.toFixed(0) });
+    const name = (v: number) => (cvKind === 'deg' ? `degree ${v}` : `λ = ${sci(v, 2)}`);
+    q('.bv-cvout').textContent = `Blue: ${K}-fold cross-validation error. Black: the real expected test error (possible here only because the truth is known). Green dashed: training error, which keeps falling and would always choose the most flexible model. Cross-validation picks ${name(params2[bi])} (error ${sci(cvs[bi], 3)}); the truly best is ${name(params2[ti])}, and the chosen model's real test error is ${sci(tes[bi], 3)} against ${sci(tes[ti], 3)} at best.`;
+  }
+  // ---------- double descent / selection ----------
+  q('.bv-dd').addEventListener('click', () => {
+    const nn = +inp('.bv-ddn').value; q('.bv-ddout').textContent = 'Running...'; setTimeout(() => {
+      const ps = [...new Set([2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 19, 20, 21, 22, 24, 26, 30, 35, 40, 50, 60, 80, 100, 150, 200, 300].filter((p) => p <= 300).concat([nn - 4, nn - 2, nn - 1, nn, nn + 1, nn + 2, nn + 4]))].filter((p) => p >= 2).sort((a, b) => a - b);
+      const dd = B.doubleDescent(f, nn, Math.max(0.05, +inp('.bv-sigma').value * 0.67), ps, 60, seed + 21, 10), pal = pagePalette(), lg = (v: number) => Math.log10(Math.max(v, 1e-6)), pk = dd.reduce((a, b) => (b.test > a.test ? b : a));
+      plot(q('.bv-c9'), [{ x: dd.map((o) => Math.log10(o.p)), y: dd.map((o) => lg(o.train)), color: pal.good, dash: [5, 4] }, { x: dd.map((o) => Math.log10(o.p)), y: dd.map((o) => lg(o.test)), color: pal.ink, w: 3 }], { xlo: Math.log10(2), xhi: Math.log10(300), ylo: -4, yhi: Math.ceil(Math.max(...dd.map((o) => lg(o.test)))) + 0.3, xl: 'log10 of features p  (red line: p = n)', yl: 'log10 error', yfmt: (v) => v.toFixed(0), xfmt: (v) => v.toFixed(1), vlines: [{ x: Math.log10(nn), color: pal.bad }] });
+      const best = dd.filter((o) => o.p < nn * 0.7).reduce((a, b) => (b.test < a.test ? b : a)), far = dd[dd.length - 1];
+      q('.bv-ddout').textContent = `With ${nn} training points the test error is lowest (${sci(best.test, 2)}) with about ${best.p} features, peaks at ${pk.p} features (${sci(pk.test, 2)}, right at the interpolation threshold p = n where the model first fits every noisy point exactly) and falls again to ${sci(far.test, 2)} at ${far.p} features, where it still fits every training point (training error ${sci(far.train, 1)}). Among all curves that pass through the data, the smallest-coefficient one is a gentle one. Noise used: σ = ${(Math.max(0.05, +inp('.bv-sigma').value * 0.67)).toFixed(2)}.`;
+    }, 20);
+  });
+  inp('.bv-ddn').addEventListener('input', () => (q('.bv-ddv').textContent = inp('.bv-ddn').value));
+  q('.bv-sel').addEventListener('click', () => {
+    q('.bv-selout').textContent = 'Running...'; setTimeout(() => {
+      const p = params(), nTrain = Math.max(12, p.n), r = B.selectionBias(f, nTrain, 8, Math.max(0.1, p.sigma), 12, 400, seed + 31);
+      q('.bv-selout').textContent = `Choosing the best of 13 models on only 8 hold-out points gives a reported error of ${sci(r.optimistic, 3)}. Used on new data, the chosen models really score ${sci(r.honest, 3)}: ${(100 * (r.honest / r.optimistic - 1)).toFixed(0)}% worse. The winner was picked because it got lucky on those 8 points. The fix: keep a second, untouched test set, or use cross-validation, and report only the untouched number. (Average degree chosen: ${r.meanDegree.toFixed(1)}; ${nTrain} training points, noise σ = ${Math.max(0.1, p.sigma).toFixed(2)}.)`;
+    }, 20);
+  });
+  // ---------- wiring ----------
+  ['.bv-sigma', '.bv-n', '.bv-m', '.bv-c'].forEach((s) => q(s).addEventListener('input', run)); ['.bv-truth', '.bv-lam', '.bv-design'].forEach((s) => q(s).addEventListener('change', run)); q('.bv-formula').addEventListener('change', run);
+  q('.bv-new').addEventListener('click', () => { seed += 1; run(); });
+  root.querySelectorAll('.bv-model button').forEach((b) => b.addEventListener('click', () => { model = (b as HTMLElement).dataset.v as B.Model; root.querySelectorAll('.bv-model button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); inp('.bv-c').value = String(model === 'poly' ? 3 : model === 'knn' ? 5 : 3); run(); }));
+  root.querySelectorAll('.bv-rl button').forEach((b) => b.addEventListener('click', () => { rl = (b as HTMLElement).dataset.v as typeof rl; root.querySelectorAll('.bv-rl button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawRidge(); }));
+  inp('.bv-l').addEventListener('input', drawRidge);
+  root.querySelectorAll('.bv-cvk button').forEach((b) => b.addEventListener('click', () => { cvKind = (b as HTMLElement).dataset.v as typeof cvKind; root.querySelectorAll('.bv-cvk button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawCV(); }));
+  inp('.bv-k').addEventListener('input', drawCV);
+  q('.bv-png').addEventListener('click', () => { const c = document.createElement('canvas'), W = 720, H = 980, x = c.getContext('2d')!; c.width = W; c.height = H; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#0a0a0a'; x.font = 'bold 24px system-ui, sans-serif'; x.fillText('Bias and variance', 12, 34); x.fillStyle = '#5c5c5c'; x.font = '15px system-ui, sans-serif'; x.fillText('fibub.com', W - 90, 34); x.drawImage(q<HTMLCanvasElement>('.bv-c1'), 12, 50, 346, 270); x.drawImage(q<HTMLCanvasElement>('.bv-c2'), 362, 50, 346, 212); x.drawImage(q<HTMLCanvasElement>('.bv-c3'), 12, 335, 346, 230); x.drawImage(q<HTMLCanvasElement>('.bv-c8'), 362, 335, 346, 230); x.fillStyle = '#0a0a0a'; x.font = '14px system-ui, sans-serif'; ((q('.bv-msg').textContent || '').match(/.{1,95}(\s|$)/g) || []).slice(0, 8).forEach((l, i) => x.fillText(l.trim(), 12, 600 + i * 20)); c.toBlob((b) => { if (b) save(b, 'bias-variance.png', 'image/png'); }); });
+  q('.bv-csv').addEventListener('click', () => { const rows = lastFig.sweepRows; const t = 'complexity,bias_squared,variance,training_error,expected_test_error\n' + rows.map((r) => [r.c, r.bias2, r.variance, r.train, r.test].join(',')).join('\n'); save(new Blob([t], { type: 'text/csv' }), 'bias-variance.csv', 'text/csv'); });
+  q('.bv-copy').addEventListener('click', () => { const d = lastFig.dec; if (!d) return; const t = `Bias-variance (${model}, complexity ${inp('.bv-c').value}, n ${inp('.bv-n').value}, sigma ${inp('.bv-sigma').value}): bias^2 ${sci(d.bias2)}, variance ${sci(d.variance)}, noise ${sci(d.noise)}, expected test error ${sci(d.test)}, training error ${sci(d.train)}.`; navigator.clipboard?.writeText(t).catch(() => {}); q('.bv-copy').textContent = 'Copied'; setTimeout(() => (q('.bv-copy').textContent = 'Copy result'), 1200); });
+  // ---------- examples ----------
+  const set = (o: { truth?: string; sigma?: number; n?: number; M?: number; model?: B.Model; c?: number; lam?: string; design?: string; rl?: 'ridge' | 'lasso'; l?: number; cv?: 'deg' | 'lam'; after?: () => void }) => () => {
+    if (o.truth) sel('.bv-truth').value = o.truth; inp('.bv-sigma').value = String(o.sigma ?? 0.3); inp('.bv-n').value = String(o.n ?? 20); inp('.bv-m').value = String(o.M ?? 100); model = o.model ?? 'poly'; root.querySelectorAll('.bv-model button').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.v === model)));
+    syncComplexity(); inp('.bv-c').value = String(o.c ?? 3); sel('.bv-lam').value = o.lam ?? '0'; sel('.bv-design').value = o.design ?? 'spread'; seed = 1;
+    if (o.rl) { rl = o.rl; root.querySelectorAll('.bv-rl button').forEach((x) => setP(x, (x as HTMLElement).dataset.v === rl)); } if (o.l !== undefined) inp('.bv-l').value = String(o.l); if (o.cv) { cvKind = o.cv; root.querySelectorAll('.bv-cvk button').forEach((x) => setP(x, (x as HTMLElement).dataset.v === cvKind)); }
+    run(); o.after?.();
+  };
+  const setP = (x: Element, on: boolean) => x.setAttribute('aria-pressed', String(on));
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'The sweet spot: degree 3 on a sine wave', note: 'Bias² and variance are both small and test error is near its minimum. Move the degree slider and watch the black curve in the last picture.', go: set({ c: 3 }) },
+    { name: 'Underfitting: a straight line through a wave', note: 'The lines all agree with each other (tiny variance) and all miss the truth in the same way (large bias). More data will not fix this.', go: set({ c: 1 }) },
+    { name: 'Overfitting: degree 12 with 20 points', note: 'The average is still close to the truth (small bias) but every training set pulls the curve somewhere different: huge variance.', go: set({ c: 12, n: 20 }) },
+    { name: 'k = 1 nearest neighbour copies the noise', note: 'Each prediction is the nearest training point, noise included: low bias, variance about twice the noise.', go: set({ model: 'knn', c: 1 }) },
+    { name: 'Spline with 6 knots on a double wave', note: 'A cubic spline can follow two waves; with a plain cubic (0 knots) the bias is large.', go: set({ truth: 'wave', model: 'spline', c: 6, n: 40 }) },
+    { name: 'The truth is a cubic: a cubic fit has no bias', note: 'Zero bias is possible only when the model contains the truth. Extra degrees add nothing but variance.', go: set({ truth: 'cubic', c: 3 }) },
+    { name: 'Ridge tames degree 12', note: 'Degree 12 with a small penalty keeps all its flexibility but stops the wild swings: variance drops a lot, bias rises a little.', go: set({ c: 12, lam: '0.001' }) },
+    { name: 'Lasso sets coefficients to zero', note: 'In the Ridge and lasso card, raise the penalty and count the coefficients that become exactly 0 under lasso (never under ridge).', go: set({ c: 12, rl: 'lasso', l: -2.4 }) },
+    { name: 'Cross-validation picks the degree', note: 'The blue cross-validation curve has its minimum close to the black true-error curve, using only the one training set. Training error (green) would choose the highest degree.', go: set({ n: 40, cv: 'deg' }) },
+    { name: 'Learning curves: a line cannot learn a wave', note: 'With degree 1 the training and test curves meet high above the noise floor. With degree 7 they meet near it.', go: set({ c: 1 }) },
+    { name: 'Double descent: error rises, then falls again', note: 'Press "Run" in the Double descent card. The peak sits where the number of features equals the number of points.', go: () => { set({ c: 3 })(); q<HTMLButtonElement>('.bv-dd').click(); } },
+    { name: 'Broken: degree n − 1 passes through every point', note: 'Fifteen evenly spaced noisy points from Runge\'s function and degree 14: training error is zero, and the curves swing wildly near the ends (Runge\'s phenomenon). Test error is over a thousand times the noise.', go: set({ truth: 'runge', n: 15, c: 14, sigma: 0.05, design: 'even', M: 60 }) },
+    { name: 'Broken: choosing the model on the test set', note: 'Press "Run the trap". Picking the best of 13 models on a small hold-out set reports an error that is too good; the same models do worse on fresh data.', go: () => { set({ n: 20, sigma: 0.3 })(); q<HTMLButtonElement>('.bv-sel').click(); } },
+  ];
+  const exSel = sel('.bv-ex'); EX.forEach((e, i) => exSel.add(new Option(e.name, String(i))));
+  exSel.addEventListener('change', () => { const e = EX[+exSel.value]; q('.bv-exnote').textContent = e.note; e.go(); });
+  new MutationObserver(run).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  q('.bv-exnote').textContent = EX[0].note; EX[0].go();
+  (window as any).__bv = { get E() { return E; } };
+</script>

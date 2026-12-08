@@ -13,7 +13,7 @@ order: 4211
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [fourier-visualiser, image-deconvolution, image-resizer, eulers-formula, transform-visualiser, dithering]
+related: [fourier-visualiser, image-deconvolution, image-resizer, eulers-formula, transform-visualiser, dithering, jpeg-compression]
 sources:
   - "2D discrete Fourier transform, shift, rotation and aliasing: Gonzalez, R. C. and Woods, R. E., Digital Image Processing (Pearson), chapter 4; Oppenheim, A. V. and Lim, J. S. (1981), The importance of phase in signals, Proceedings of the IEEE 69, 529-541."
   - "JPEG: ITU-T T.81 (1992), Annex K for the luminance quantisation table; the quality-to-table scaling follows the Independent JPEG Group library (libjpeg). Wallace, G. K. (1992), The JPEG still picture compression standard, IEEE Trans. Consumer Electronics 38."
