@@ -270,22 +270,94 @@ const fmtC = (re: number, im: number, d = 4): string => {
 };
 export const fmtComplex = fmtC;
 
+
+// ---------------------------------------------------------------- negativity conventions, three-tangle, discord
+/** Trace norm of the partial transpose, ||rho^TA||_1 = 1 + 2 N. */
+export function traceNormPT(rho: CM, dims: number[], partyA: number[]): number { return 1 + 2 * negativity(rho, dims, partyA); }
+/** The three-tangle of a pure three-qubit state (Coffman, Kundu and Wootters 2000): tau = C^2_{A(BC)} - C^2_{AB} - C^2_{AC}, with C^2_{A(BC)} = 2 (1 - Tr rho_A^2). */
+export type ThreeTangle = { tau: number; c2: [number, number, number]; pair: [number, number, number] };
+export function threeTangle(rho: CM, dims: number[]): ThreeTangle {
+  if (dims.length !== 3 || dims.some((d) => d !== 2)) throw new Error('The three-tangle needs three qubits (dimensions 2 2 2).');
+  if (purity(rho) < 1 - 1e-9) throw new Error('The three-tangle (as defined by Coffman, Kundu and Wootters) is for a pure three-qubit state. Enter a pure state, or use the mixed-state roof, which this tool does not compute.');
+  const c2 = [0, 1, 2].map((k) => 2 * (1 - purity(partialTrace(rho, dims, [k])))) as [number, number, number];
+  const pair = [concurrence(partialTrace(rho, dims, [0, 1])), concurrence(partialTrace(rho, dims, [0, 2])), concurrence(partialTrace(rho, dims, [1, 2]))] as [number, number, number];
+  const tau = c2[0] - pair[0] ** 2 - pair[1] ** 2;
+  return { tau: Math.abs(tau) < 1e-12 ? 0 : Math.max(0, tau), c2, pair };
+}
+const h2 = (x: number) => (x <= 1e-15 || x >= 1 - 1e-15 ? 0 : -x * Math.log(x) - (1 - x) * Math.log(1 - x));
+/** Quantum discord of a two-qubit state (Ollivier and Zurek 2001): D = I(A:B) - max over projective measurements on one qubit of J. The measurement direction is searched over the Bloch sphere (grid, then pattern-search refinement). `measure` is the qubit measured: 1 or 2. Result in nats unless `unit` is given. */
+export type Discord = { discord: number; mutual: number; classical: number; theta: number; phi: number };
+export function discord(rho: CM, measure: 1 | 2 = 2, unit = 1): Discord {
+  if (rho.n !== 4) throw new Error('Quantum discord is computed here for two qubits (dimensions 2 2).');
+  let r = rho;
+  if (measure === 1) { r = zeros(4); const sw = [0, 2, 1, 3]; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { r.re[sw[i] * 4 + sw[j]] = rho.re[i * 4 + j]; r.im[sw[i] * 4 + sw[j]] = rho.im[i * 4 + j]; } }
+  const rA = partialTrace(r, [2, 2], [0]), sA = entropy(rA), sB = entropy(partialTrace(r, [2, 2], [1])), sAB = entropy(r), mutual = sA + sB - sAB;
+  // conditional entropy of A after measuring B along (theta, phi): sum_s p_s S(rho_A|s)
+  const cond = (th: number, ph: number): number => {
+    const c = Math.cos(th / 2), s = Math.sin(th / 2);
+    // v0 = (c, e^{i ph} s); v1 = (-e^{-i ph} s, c)
+    const vv = [{ r: [c, s * Math.cos(ph)], i: [0, s * Math.sin(ph)] }, { r: [-s * Math.cos(ph), c], i: [s * Math.sin(ph), 0] }];
+    let tot = 0;
+    for (const v of vv) {
+      const m = [0, 0, 0, 0, 0, 0, 0, 0]; // M[a][a'] re,im
+      for (let a = 0; a < 2; a++) for (let a2 = 0; a2 < 2; a2++) {
+        let sr = 0, si = 0;
+        for (let b = 0; b < 2; b++) for (let b2 = 0; b2 < 2; b2++) {
+          const k = (a * 2 + b) * 4 + a2 * 2 + b2, rr = r.re[k], ri = r.im[k];
+          // conj(v_b) * rho * v_b2
+          const xr = v.r[b] * v.r[b2] + v.i[b] * v.i[b2], xi = v.r[b] * v.i[b2] - v.i[b] * v.r[b2];
+          sr += xr * rr - xi * ri; si += xr * ri + xi * rr;
+        }
+        m[(a * 2 + a2) * 2] = sr; m[(a * 2 + a2) * 2 + 1] = si;
+      }
+      const p = m[0] + m[6]; if (p < 1e-14) continue;
+      const rad = Math.sqrt(((m[0] - m[6]) / p) ** 2 + 4 * (m[2] ** 2 + m[3] ** 2) / (p * p));
+      tot += p * h2((1 + Math.min(1, rad)) / 2);
+    }
+    return tot;
+  };
+  // grid over the hemisphere (n and -n give the same measurement), then pattern search from the best few
+  const NT = 24, NP = 24, cand: { v: number; t: number; p: number }[] = [];
+  for (let i = 0; i <= NT; i++) for (let j = 0; j < NP; j++) { const t = (Math.PI * i) / NT, p = (Math.PI * j) / NP; cand.push({ v: cond(t, p), t, p }); }
+  cand.sort((x, y) => x.v - y.v);
+  let best = cand[0];
+  for (const c0 of cand.slice(0, 8)) {
+    let { t, p, v } = c0, step = Math.PI / NT;
+    while (step > 1e-9) {
+      let moved = false;
+      for (const [dt, dp] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const nv = cond(t + dt * step, p + dp * step); if (nv < v - 1e-15) { v = nv; t += dt * step; p += dp * step; moved = true; break; } }
+      if (!moved) step /= 2;
+    }
+    if (v < best.v) best = { v, t, p };
+  }
+  const classical = sA - best.v, d = Math.max(0, mutual - classical);
+  return { discord: (Math.abs(d) < 1e-12 ? 0 : d) / unit, mutual: mutual / unit, classical: classical / unit, theta: best.t, phi: best.p };
+}
+/** Closed form of Luo (2008), Phys. Rev. A 77, 042303 for a Bell-diagonal state with correlation coefficients c1, c2, c3 (rho = (I + sum c_i sigma_i x sigma_i)/4), in bits. */
+export function discordBellDiagonal(c1: number, c2: number, c3: number): number {
+  const c = Math.max(Math.abs(c1), Math.abs(c2), Math.abs(c3)), f = (x: number) => (x <= 1e-15 ? 0 : x * Math.log2(x));
+  return 0.25 * (f(1 - c1 - c2 - c3) + f(1 - c1 + c2 + c3) + f(1 + c1 - c2 + c3) + f(1 + c1 + c2 - c3)) - 0.5 * (f(1 - c) + f(1 + c))
+}
+
 // ---------------------------------------------------------------- the whole analysis
 export type Analysis = {
   n: number; dims: number[]; purity: number; entropy: number; linearEntropy: number; eigenvalues: number[]; rank: number; pure: boolean;
-  keep: number[]; reduced: CM | null; sA: number | null; sB: number | null; mutual: number | null; negativity: number | null; logNeg: number | null;
+  keep: number[]; reduced: CM | null; sA: number | null; sB: number | null; mutual: number | null; negativity: number | null; negFull: number | null; logNeg: number | null; logNeg2: number | null;
+  threeTangle: ThreeTangle | null; discordB: Discord | null; discordA: Discord | null;
   concurrence: number | null; eof: number | null; ppt: boolean | null; fidelity: number | null; trace: number | null; relent: number | null;
 };
 export function analyse(rho: CM, dims: number[], keep: number[], unit: number, sigma: CM | null): Analysis {
   const ev = eigH(rho).values.map((x) => (Math.abs(x) < 1e-13 ? 0 : x)), pu = purity(rho), S = entropy(rho, unit);
   const a: Analysis = { n: rho.n, dims, purity: pu, entropy: S, linearEntropy: (rho.n / (rho.n - 1)) * (1 - pu), eigenvalues: ev.slice().reverse(), rank: ev.filter((x) => x > 1e-9).length, pure: pu > 1 - 1e-9,
-    keep, reduced: null, sA: null, sB: null, mutual: null, negativity: null, logNeg: null, concurrence: null, eof: null, ppt: null, fidelity: null, trace: null, relent: null };
+    keep, reduced: null, sA: null, sB: null, mutual: null, negativity: null, negFull: null, logNeg: null, logNeg2: null, threeTangle: null, discordB: null, discordA: null, concurrence: null, eof: null, ppt: null, fidelity: null, trace: null, relent: null };
   if (dims.length > 1 && keep.length > 0 && keep.length < dims.length) {
     const A = partialTrace(rho, dims, keep), rest = dims.map((_, k) => k).filter((k) => !keep.includes(k)), B = partialTrace(rho, dims, rest);
     a.reduced = A; a.sA = entropy(A, unit); a.sB = entropy(B, unit); a.mutual = a.sA + a.sB - S;
-    a.negativity = negativity(rho, dims, keep); a.logNeg = Math.log2(2 * a.negativity + 1) * Math.LN2 / unit; a.ppt = a.negativity < 1e-9;
+    a.negativity = negativity(rho, dims, keep); a.negFull = 2 * a.negativity; a.logNeg = Math.log(2 * a.negativity + 1) / unit; a.logNeg2 = Math.log2(2 * a.negativity + 1); a.ppt = a.negativity < 1e-9;
   }
   if (rho.n === 4 && dims.length === 2) { a.concurrence = concurrence(rho); a.eof = entanglementOfFormation(a.concurrence, unit); }
+  if (rho.n === 4 && dims.length === 2) { a.discordB = discord(rho, 2, unit); a.discordA = discord(rho, 1, unit); }
+  if (dims.length === 3 && dims.every((d) => d === 2) && a.pure) a.threeTangle = threeTangle(rho, dims);
   if (sigma) { a.fidelity = fidelity(rho, sigma); a.trace = traceDistance(rho, sigma); a.relent = relativeEntropy(rho, sigma, unit); }
   return a;
 }

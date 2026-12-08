@@ -22,4 +22,13 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check(/from 2 to 12/.test(await t('.zs-serr')), 'zeeman-stark: n = 40 gives a plain message');
   await page.fill('.zs .zs-n', '3'); await page.fill('.zs .zs-fmax', '1e6'); await page.waitForTimeout(2500);
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.zs .zs-csv')]); const p = OUT + 'zs.csv'; await d.saveAs(p); const r = readFileSync(p, 'utf8').trim().split('\n'); check(r[0].startsWith('field_V_per_cm') && r.length > 80, 'zeeman-stark: Stark map CSV download'); }
+  // alkali Rydberg Stark map (worker)
+  await page.selectOption('.zs .zs-mode', 'ryd'); await page.waitForFunction(() => document.querySelector('.zs .zr-facts')?.textContent.includes('Polarisab'), null, { timeout: 120000 });
+  { const rf = await t('.zr-facts'); check(/Rubidium 87/.test(rf) && /20S1\/2/.test(rf) && /Inglis-Tellerfield535\.6/.test(rf.replace(/\s/g, '')) && /Polarisability.*0\.07\d+ MHz/.test(rf.replace(/\s+/g, ' ')), `zeeman-stark: Rb 20S facts show the state, the Inglis-Teller field 535.6 V/cm and alpha0 = 0.072 MHz/(V/cm)^2 (${rf.slice(0, 200)})`); }
+  check(await page.isVisible('.zs .zr-f1') && (await t('.zr-tab')).includes('P'), 'zeeman-stark: the alkali Stark map and the polarisability table show');
+  await page.selectOption('.zs .zr-atom', 'h'); await page.fill('.zs .zr-n', '3'); await page.waitForTimeout(300); await page.click('.zs .zr-run'); await page.waitForTimeout(2500);
+  check(/Hydrogen/.test(await t('.zr-facts')) || (await t('.zr-err')).length > 0, 'zeeman-stark: hydrogen choice gives a map or a plain message');
+  await page.selectOption('.zs .zr-atom', 'rb'); await page.fill('.zs .zr-n', '3'); await page.click('.zs .zr-run'); await page.waitForTimeout(500);
+  check(/from 8/.test(await t('.zr-err')), 'zeeman-stark: n = 3 for rubidium gives a plain message');
+  { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.zs .zs-csv')]); const p = OUT + 'zr.csv'; await d.saveAs(p); check(readFileSync(p, 'utf8').startsWith('field_V_per_cm'), 'zeeman-stark: alkali map CSV download'); }
 };

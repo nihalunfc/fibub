@@ -17,7 +17,8 @@ import Downloads from '../../components/Downloads.astro';
     <p class="ax-help hf-note"></p>
     <div class="ax-row" style="margin-top:6px">
       <label class="hf-chk" title="Adds the second-order Moller-Plesset correlation energy"><input type="checkbox" class="hf-mp2" checked /> MP2 correlation</label>
-      <label class="hf-chk" title="Leaves the 1s orbitals of Li to Ne out of MP2"><input type="checkbox" class="hf-fc" /> Frozen core</label>
+      <label class="hf-chk" title="Leaves the 1s orbitals of Li to Ne out of MP2 and the CI"><input type="checkbox" class="hf-fc" /> Frozen core</label>
+      <label class="hf-chk" title="Configuration interaction on the RHF orbitals, closed-shell molecules only. CISD: all single and double excitations. Full CI (FCI): every arrangement of the electrons in the orbitals, the exact answer for this basis; limited to 10 active orbitals and 20,000 determinants, and Frozen core helps it fit.">Beyond MP2 <select class="hf-ci"><option value="off">none</option><option value="cisd">CISD</option><option value="fci">Full CI (FCI)</option></select></label>
       <label class="hf-chk" title="UHF only: mix HOMO and LUMO at the start so a closed-shell molecule can find its lower-energy broken-symmetry solution"><input type="checkbox" class="hf-brk" /> Break spin symmetry (UHF)</label>
     </div>
     <p class="ax-err hf-err" hidden></p>
@@ -44,7 +45,7 @@ import Downloads from '../../components/Downloads.astro';
       <label>to (Å) <input class="sc-b" inputmode="decimal" value="3" /></label>
       <label>Points <input class="sc-n" inputmode="numeric" value="14" /></label>
     </div>
-    <p class="ax-help">Uses the method, charge and options above. Plots total energy against the distance between the two atoms, with the minimum from a parabola through the lowest points. A diatomic molecule is the clean case; in larger molecules only that one distance changes.</p>
+    <p class="ax-help">Uses the method, charge and options above. Plots total energy against the distance between the two atoms (with CISD or full CI chosen above, their curve too), with the minimum from a parabola through the lowest points. A diatomic molecule is the clean case; in larger molecules only that one distance changes.</p>
     <p class="ax-err sc-err" hidden></p>
     <div class="ax-row"><button type="button" class="btn small sc-run">Run the scan</button><button type="button" class="btn secondary small sc-stop" hidden>Stop</button><span class="ax-help sc-prog" style="margin:0"></span></div>
     <div class="sc-out" hidden>
@@ -85,6 +86,7 @@ import Downloads from '../../components/Downloads.astro';
   pre.replaceChildren(...F.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own molecule', 'own'));
   function loadPreset(i: number) {
     const p = F.PRESETS[i]; sel('.hf-unit').value = 'angstrom'; inp('.hf-xyz').value = p.xyz; inp('.hf-ch').value = String(p.charge); inp('.hf-mu').value = String(p.mult); sel('.hf-me').value = p.method; inp('.hf-brk').checked = !!p.breakSymmetry;
+    sel('.hf-ci').value = p.id === 'h2' || p.id === 'h2-diss' ? 'fci' : 'off';
     q('.hf-note').textContent = p.note; if (p.scan) { inp('.sc-i').value = String(p.scan.i + 1); inp('.sc-j').value = String(p.scan.j + 1); inp('.sc-a').value = String(p.scan.a); inp('.sc-b').value = String(p.scan.b); }
   }
   function read() {
@@ -92,7 +94,7 @@ import Downloads from '../../components/Downloads.astro';
     if (!Number.isFinite(charge) || !Number.isFinite(mult)) throw new Error('Charge and multiplicity are whole numbers.');
     const mol = F.makeMolecule(atoms, charge, mult); F.nuclearRepulsion(atoms);
     const nbf = atoms.reduce((s, a) => s + (a.Z >= 3 ? 5 : 1), 0); if (nbf > F.MAX_BF) throw new Error(`${nbf} basis functions: this tool is limited to ${F.MAX_BF} (about ethane or acetylene).`);
-    const s: F.Settings = { method: sel('.hf-me').value as F.Method, mp2: chk('.hf-mp2'), frozenCore: chk('.hf-fc'), breakSymmetry: chk('.hf-brk') };
+    const s: F.Settings = { method: sel('.hf-me').value as F.Method, mp2: chk('.hf-mp2'), frozenCore: chk('.hf-fc'), breakSymmetry: chk('.hf-brk'), ci: sel('.hf-ci').value as 'off' | 'cisd' | 'fci' };
     return { atoms, charge, mult, s, mol };
   }
 
@@ -120,7 +122,8 @@ import Downloads from '../../components/Downloads.astro';
   function show(res: any, r: ReturnType<typeof read>) {
     q('.hf-out').hidden = false; const sc = res.scf as F.SCF, nA = sc.nA, nB = sc.nB, uhf = res.method === 'UHF';
     const formula = (() => { const c: Record<string, number> = {}; r.atoms.forEach((a) => { c[F.SYMBOLS[a.Z]] = (c[F.SYMBOLS[a.Z]] ?? 0) + 1; }); const keys = Object.keys(c).sort((a, b) => a.localeCompare(b)), order = c.C ? ['C', 'H', ...keys.filter((k) => k !== 'C' && k !== 'H')] : keys; return order.filter((k) => c[k]).map((k) => k + (c[k] > 1 ? c[k] : '')).join(''); })();
-    q('.hf-big').textContent = `${formula}: E(${res.method}/STO-3G${res.e2 !== null ? ' + MP2' : ''}) = ${fx(res.total, 6)} hartree`;
+    const ci = res.ci as { ok: boolean; kind: string; energy: number; corr: number; ndet: number; nact: number; nelAct: number; frozen: number; reason: string } | null, ciName = ci?.kind === 'fci' ? 'FCI' : 'CISD';
+    q('.hf-big').textContent = ci?.ok ? `${formula}: E(${ciName}/STO-3G) = ${fx(ci.energy, 6)} hartree` : `${formula}: E(${res.method}/STO-3G${res.e2 !== null ? ' + MP2' : ''}) = ${fx(res.total, 6)} hartree`;
     q('.hf-note2').textContent = res.note || '';
     const homo = Math.max(sc.epsA[nA - 1] ?? -Infinity, uhf ? (sc.epsB![nB - 1] ?? -Infinity) : -Infinity), lumo = Math.min(sc.epsA[nA] ?? Infinity, uhf ? (sc.epsB![nB] ?? Infinity) : (sc.epsA[nA] ?? Infinity));
     const f: [string, string, string?][] = [
@@ -128,6 +131,11 @@ import Downloads from '../../components/Downloads.astro';
       ['Nuclear repulsion', `${fx(sc.enuc, 8)} Eh`], ['Electronic energy', `${fx(sc.electronic, 8)} Eh`],
     ];
     if (res.e2 !== null) { f.push(['MP2 correlation energy', `${fx(res.e2, 8)} Eh`, res.frozen ? `${res.frozen} core orbital(s) frozen` : 'all electrons correlated']); f.push(['Total MP2 energy', `${fx(res.total, 8)} Eh`]); }
+    if (ci?.ok) {
+      f.push([`${ciName} correlation energy`, `${fx(ci.corr, 8)} Eh`, `${ci.ndet.toLocaleString('en')} determinants, ${ci.nelAct} electrons in ${ci.nact} orbitals${ci.frozen ? ` (${ci.frozen} core frozen)` : ''}`]);
+      f.push([`Total ${ciName} energy`, `${fx(ci.energy, 8)} Eh`, ci.kind === 'fci' ? 'exact for this basis (lowest closed-shell state)' : 'not size-consistent: it misses the energy of quadruple excitations']);
+      if (res.e2 !== null && ci.corr !== 0) f.push(['MP2 share of the correlation', `${(100 * res.e2 / ci.corr).toFixed(1)} %`, `MP2 ${fx(res.e2, 6)} Eh against ${ciName} ${fx(ci.corr, 6)} Eh`]);
+    } else if (ci && !ci.ok) f.push(['Configuration interaction', 'not run', ci.reason]);
     f.push(['Basis', `STO-3G, ${res.nbf} functions`, `${res.mol.nElec} electrons (${nA} up, ${nB} down), charge ${res.mol.charge}, multiplicity ${res.mol.mult}`]);
     if (Number.isFinite(homo)) f.push(['HOMO energy', `${fx(homo, 4)} Eh`, `${fx(homo * EV, 3)} eV (Koopmans: minus the ionisation energy)`]);
     if (Number.isFinite(lumo)) f.push(['LUMO energy', `${fx(lumo, 4)} Eh`, `${fx(lumo * EV, 3)} eV`]);
@@ -165,21 +173,23 @@ import Downloads from '../../components/Downloads.astro';
       scanRows = await call({ kind: 'scan', atoms: r.atoms, charge: r.charge, mult: r.mult, s: r.s, i, j, a, b, n }, (d, t) => { q('.sc-prog').textContent = `Point ${d} of ${t}`; });
       q('.sc-out').hidden = false; q('.sc-prog').textContent = '';
       const xs = scanRows.map((p) => p.R), mname = r.s.method === 'RHF' && r.mol.nAlpha === r.mol.nBeta ? 'RHF' : 'UHF', series: Series[] = [{ name: `${mname} / STO-3G`, x: xs, y: scanRows.map((p) => p.e), mode: 'both', marker: 'circle', size: 3 }];
+      const ciK = r.s.ci === 'fci' ? 'FCI' : 'CISD';
+      if (scanRows.some((p) => p.ci !== null)) series.push({ name: ciK, x: xs, y: scanRows.map((p) => p.ci ?? NaN), mode: 'both', marker: 'diamond', size: 3 });
       if (scanRows[0].e2 !== null) series.push({ name: 'with MP2', x: xs, y: scanRows.map((p) => p.e2 ?? NaN), mode: 'both', marker: 'square', size: 3 });
       draw('.sc-f1', 's1', { series, xLabel: `distance between atoms ${i + 1} and ${j + 1} (Å)`, yLabel: 'total energy (hartree)', w: 640, h: 340 }, 'Energy against bond length');
-      const m1 = F.scanMinimum(scanRows), m2 = scanRows[0].e2 !== null ? F.scanMinimum(scanRows, 'e2') : null;
-      q('.sc-min').textContent = (m1 ? `${mname} minimum near ${m1.R.toFixed(3)} Å (E = ${fx(m1.e, 6)} Eh). ` : 'No minimum inside this range: widen the range. ') + (m2 ? `With MP2: ${m2.R.toFixed(3)} Å (${fx(m2.e, 6)} Eh). ` : '') + (scanRows.some((p) => !p.converged) ? 'Some points did not converge (marked in the CSV). ' : '') + 'The STO-3G basis is small, so distances are only roughly right.';
+      const m1 = F.scanMinimum(scanRows), m2 = scanRows[0].e2 !== null ? F.scanMinimum(scanRows, 'e2') : null, m3 = scanRows.some((p) => p.ci !== null) ? F.scanMinimum(scanRows, 'ci') : null, ciMsg = scanRows.find((p) => p.ciNote)?.ciNote;
+      q('.sc-min').textContent = (m1 ? `${mname} minimum near ${m1.R.toFixed(3)} Å (E = ${fx(m1.e, 6)} Eh). ` : 'No minimum inside this range: widen the range. ') + (m2 ? `With MP2: ${m2.R.toFixed(3)} Å (${fx(m2.e, 6)} Eh). ` : '') + (m3 ? `${ciK}: ${m3.R.toFixed(3)} Å (${fx(m3.e, 6)} Eh); at long distance the ${ciK} curve goes to the separated atoms where RHF does not. ` : '') + (ciMsg ? `${ciK} was not run: ${ciMsg} ` : '') + (scanRows.some((p) => !p.converged) ? 'Some points did not converge (marked in the CSV). ' : '') + 'The STO-3G basis is small, so distances are only roughly right.';
     } catch (e) { showErr('.sc-err', (e as Error).message); q('.sc-prog').textContent = ''; }
     q('.sc-stop').hidden = true; q('.sc-run').removeAttribute('disabled');
   });
-  q('.sc-csv').addEventListener('click', () => { if (scanRows.length) save(new Blob([csv([['distance_angstrom', 'E_SCF_hartree', 'E_MP2_total_hartree', 'converged'], ...scanRows.map((p) => [p.R, p.e, p.e2 ?? '', p.converged ? 'yes' : 'no'])])], { type: 'text/csv' }), 'hartree-fock-scan.csv', 'text/csv'); });
+  q('.sc-csv').addEventListener('click', () => { if (scanRows.length) save(new Blob([csv([['distance_angstrom', 'E_SCF_hartree', 'E_MP2_total_hartree', 'E_CI_total_hartree', 'converged'], ...scanRows.map((p) => [p.R, p.e, p.e2 ?? '', p.ci ?? '', p.converged ? 'yes' : 'no'])])], { type: 'text/csv' }), 'hartree-fock-scan.csv', 'text/csv'); });
   q('.hf-csv').addEventListener('click', () => { if (!last) return; const sc = last.res.scf, rows: (string | number)[][] = [['orbital', 'energy_up_hartree', 'energy_down_hartree']]; sc.epsA.forEach((e: number, k: number) => rows.push([k + 1, e, sc.epsB ? sc.epsB[k] : e])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'hartree-fock-orbitals.csv', 'text/csv'); });
   q('.hf-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.hf-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
   wireDownloads(q('.dl'), () => ({ title: 'Hartree-Fock', subtitle: q('.hf-big').textContent ?? '', file: 'hartree-fock', sections: report }));
 
   let timer = 0; const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 600); };
   pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); schedule(); } });
-  for (const c of ['.hf-xyz', '.hf-unit', '.hf-ch', '.hf-mu', '.hf-me', '.hf-mp2', '.hf-fc', '.hf-brk']) q(c).addEventListener('input', () => { pre.value = 'own'; schedule(); });
+  for (const c of ['.hf-xyz', '.hf-unit', '.hf-ch', '.hf-mu', '.hf-me', '.hf-mp2', '.hf-fc', '.hf-brk', '.hf-ci']) q(c).addEventListener('input', () => { pre.value = 'own'; schedule(); });
   q('.hf-run').addEventListener('click', run);
   loadPreset(3); pre.value = '3'; void run();
 </script>

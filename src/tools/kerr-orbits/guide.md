@@ -17,6 +17,7 @@ related: [schwarzschild-orbits, black-hole-imager, spacetime-diagram, gw-chirp, 
 sources:
   - "Kerr geodesics, Carter constant, circular-orbit energies and angular momenta, ISCO, photon and marginally bound radii: Bardeen, J. M., Press, W. H. and Teukolsky, S. A. (1972), ApJ 178, 347; Carter, B. (1968), Phys. Rev. 174, 1559; Chandrasekhar, S. (1983), The Mathematical Theory of Black Holes."
   - "Mino-time equations and the fundamental frequencies of bound orbits as quadratures: Mino, Y. (2003), Phys. Rev. D 67, 084027; Schmidt, W. (2002), Class. Quantum Grav. 19, 2743; Fujita, R. and Hikida, W. (2009), Class. Quantum Grav. 26, 135002."
+  - "QPO triplet model: Stella, L. and Vietri, M. (1998), ApJ 492, L59; Stella, L., Vietri, M. and Morsink, S. M. (1999), ApJ 524, L63; Motta, S. E. and others (2014), MNRAS 439, L65 (inversion of three QPO frequencies)."
   - "Checked by fibub against SciPy (DOP853 integrations of the geodesic equations, fsolve for the constants, root finding for the radii) and against the exact Schwarzschild limit. Masses and orbits are made up. GM_sun/c^2 = 1.4766 km is the IAU nominal value."
 flow:
   - { icon: sliders, label: "Spin" }
@@ -48,6 +49,10 @@ It does the geodesic jobs people write short Kerr codes for: radii against spin,
 ## Worked example
 
 For a spin a = 0.9 hole and an orbit between 10M and 30M in the equatorial plane, going the way the hole spins: E = **0.975599**, L_z = **4.15842** M. The three frequencies are Ω_r = 0.009728, Ω_θ = 0.011228 and Ω_φ = 0.011533 per M, so the periapsis advances **66.79° per orbit**, against **105.84°** for the same orbit around a non-spinning hole: the spin removes a third of the advance. The radial period is 645.9M, which is 31.8 ms around a 10-solar-mass hole. Space itself turns at 0.00178 rad/M at 10M. The ISCO is **2.321M** for prograde orbits and **8.717M** for retrograde ones, and a particle spiralling in to the prograde ISCO radiates **15.6 %** of its rest mass (3.9 % retrograde); the photon orbits sit at 1.558M and 3.910M. Tilt the same orbit by 60° (r from 12M to 40M) and the in-plane periapsis advances 59.35° while the plane is dragged round the spin axis by 9.11° per orbit.
+
+## QPO triplets: mass, spin and radius
+
+The second card runs the **relativistic precession model** (Stella and Vietri 1998; the inversion follows Motta and others 2014) for black holes in X-ray binaries. Gas on a circular, prograde orbit of radius r around a hole of mass M and spin a has three frequencies seen from far away: the orbital frequency ν_φ, the periastron precession ν_per = ν_φ − ν_r and the nodal (Lense-Thirring) precession ν_nod = ν_φ − ν_θ. Type three observed QPO frequencies and it solves for **M, a and r**: the two ratios ν_per/ν_φ and ν_nod/ν_φ fix a and r, and ν_φ then fixes M. Switch the direction to give M, a and r and get the three frequencies. If more than one orbit fits, all are listed. Worked check: the triplet 441, 298 and 17.3 Hz (the values published for GRO J1655-40, used here only as an input) gives **M = 5.300 solar masses, a = 0.2861, r = 5.680M**; and M = 10, a = 0.5, r = 8M gives 139.72, 49.70 and 5.463 Hz. Forward then inverse recovers M, a and r to 1e-6, and both directions agree with an independent Python version of the formulas. Errors on the frequencies are not propagated, and retrograde or negative spin is not covered.
 
 ## Limits
 

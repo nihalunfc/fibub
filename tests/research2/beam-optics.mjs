@@ -47,5 +47,27 @@ for (const id of ['arc', 'rect', 'sext-rect']) { const a = run(REFS[id].text), r
   const a = run('Q 0.5 3 QF\nD 8 O\nQ 0.5 -3 QD\nD 8 O'); check(!a.ok && /not stable in the horizontal/.test(a.error) && !/NaN/.test(a.error), 'an over-focused cell is reported as unstable, with no NaN'); }
 // 12. kinematics and rigidity
 { const k = B.kinematics(7000, B.MASS_GEV.proton); check(near(k.gamma, 7460.52, 1e-5) && near(B.BRHO(7000), 23349.4, 1e-4), `7 TeV proton: gamma ${k.gamma.toFixed(1)}, B rho ${B.BRHO(7000).toFixed(1)} T m`); }
+// ring builder (wishlist 2026-12-08): N identical cells closed into a ring, against beam-optics.ring.ref.json (a separate numpy script: 3x3 matrices, one-turn matrix
+// M^N, tune from the trace, dispersion from (I - M)D = d, chromaticity from finite differences of the tune with off-momentum matrices, alpha_c by quadrature) and the thin-lens FODO formulas
+{ const RR = JSON.parse(readFileSync(new URL('./beam-optics.ring.ref.json', import.meta.url), 'utf8'));
+  for (const c of RR.cases) { const txt = PRE[c.id].text, p = B.parseLattice(txt), a = B.analyse(p.elems), r = B.ringOf(p.elems, a, c.N);
+    const e = Math.max(Math.abs(r.Qx - c.x.Q), Math.abs(r.Qy - c.y.Q), Math.abs(a.px.D - c.x.D0), Math.abs(r.ringX.D - c.x.D0), Math.abs(r.traceX - c.x.trace_ring) / Math.max(1, Math.abs(c.x.trace_ring)), Math.abs(a.px.beta / c.x.beta0 - 1));
+    check(e < 1e-6, `ring ${c.id} x ${c.N} cells: tunes (${r.Qx.toFixed(5)}, ${r.Qy.toFixed(5)}), one-turn trace, beta, dispersion agree with numpy (worst ${e.toExponential(1)})`);
+    check(Math.abs(r.xiX / c.x.xi - 1) < 2e-5 && Math.abs(r.xiY / c.y.xi - 1) < 2e-5, `ring ${c.id} x ${c.N}: natural chromaticity (${r.xiX.toFixed(4)}, ${r.xiY.toFixed(4)}) equals N times the cell value and the numpy finite difference to ${Math.max(Math.abs(r.xiX / c.x.xi - 1), Math.abs(r.xiY / c.y.xi - 1)).toExponential(1)}`);
+    if (c.alphaC > 0) check(Math.abs(r.alphaC / c.alphaC - 1) < 1e-5, `ring ${c.id}: momentum compaction ${r.alphaC.toExponential(5)} equals numpy quadrature ${c.alphaC.toExponential(5)}, gamma_t = ${r.gammaT.toFixed(3)}`); }
+  // a ring tiled out of N cells and analysed in one go equals the scaled cell numbers
+  { const p = B.parseLattice(PRE.arc.text), a = B.analyse(p.elems), N = 40, full = B.analyse(B.tileCell(p.elems, N), undefined, a.L / 300), r = B.ringOf(p.elems, a, N);
+    check(Math.abs(full.xiX / r.xiX - 1) < 1e-9 && Math.abs(full.alphaC / r.alphaC - 1) < 1e-9 && Math.abs(B.tuneOf(full.px.mu, 1).frac - (r.Qx - Math.floor(r.Qx))) < 1e-8 && Math.abs(full.px.beta / a.px.beta - 1) < 1e-6, `tiling 40 cells and analysing the whole ring gives the same chromaticity, alpha_c, tune fraction and beta as scaling one cell`);
+    const t = B.tileSamples(a, 3); check(Math.abs(t[t.length - 1].s - 3 * a.L) < 1e-9 && Math.abs(t[t.length - 1].mx - 3 * a.samples[a.samples.length - 1].mx) < 1e-12 && t.length === 3 * (a.samples.length - 1) + 1, 'tiled samples run over 3 cells with the phase advance accumulating'); }
+  // thin-lens FODO ring: sin(mu/2) = L/(2f), Q = N mu / 2 pi, beta+- = 2L(1 +- sin(mu/2))/sin(mu)
+  { const p = B.parseLattice(PRE.thin.text), a = B.analyse(p.elems), r = B.ringOf(p.elems, a, 10), f = 1 / 0.1666667, mu = 2 * Math.asin(5 / (2 * f));
+    check(Math.abs(r.Qx - 10 * mu / (2 * Math.PI)) < 1e-9 && Math.abs(r.Qy - r.Qx) < 1e-12 && Math.abs(r.circumference - 100) < 1e-12, `thin FODO ring of 10 cells: Q = N mu / 2 pi = ${r.Qx.toFixed(5)}, circumference 100 m`);
+    check(Math.abs(r.traceX - 2 * Math.cos(10 * mu)) < 1e-9, 'one-turn trace is 2 cos(N mu)'); check(r.warnings.length === 0, 'a stable thin FODO ring gives no warnings'); }
+  // stability warning
+  { const p = B.parseLattice(RR.bad), a = B.analyse(p.elems), r = B.ringOf(p.elems, a, 5), c = { x: { trace_cell: RR.bad_trace } };
+    check(!a.ok && /not stable/.test(a.error) && !r.stableX && !r.stableY && Math.abs(Math.abs(r.cellTraceX) - Math.abs(c.x.trace_cell)) < 1e-9 && Math.abs(r.cellTraceX) >= 2 && Number.isNaN(r.Qx) && r.warnings.some((w) => /Unstable horizontally/.test(w)) && r.warnings.some((w) => /Unstable vertically/.test(w)), `unstable cell (trace ${r.cellTraceX.toFixed(3)}, numpy ${c.x.trace_cell.toFixed(3)}): |trace| >= 2 flagged in both planes, no tune, no NaN in the text`);
+    const q = B.parseLattice('Q 0.5 0.9 QF\nD 4 O1\nQ 0.5 -0.9 QD\nD 4 O2\n'), aq = B.analyse(q.elems); check(!Number.isFinite(aq.px.mu) === !aq.ok, 'marginal/unstable cells never give a finite phase advance without ok'); }
+  // closure warning
+  { const p = B.parseLattice(PRE.arc.text), a = B.analyse(p.elems), good = B.ringOf(p.elems, a, 205), bad = B.ringOf(p.elems, a, 50); check(good.closed && Math.abs(good.bendTotal * 180 / Math.PI - 359.4) < 0.1, 'LHC-like arc cell x 205: bends add up to 359.4 degrees and count as a closed ring'); check(!bad.closed && bad.warnings.some((w) => /do not close/.test(w)), 'bends adding up to less than 360 degrees give a closure warning'); } }
 console.log(fails ? `${fails} of ${n} FAILED` : `all ${n} passed`);
 process.exit(fails ? 1 : 0);

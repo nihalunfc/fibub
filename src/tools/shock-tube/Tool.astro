@@ -16,10 +16,13 @@ import Downloads from '../../components/Downloads.astro';
         <label>Right density ρ <input class="st-rr" inputmode="decimal" /></label>
         <label>Right velocity u <input class="st-ur" inputmode="decimal" /></label>
         <label>Right pressure p <input class="st-pr" inputmode="decimal" /></label>
-        <label>Ratio of specific heats γ <input class="st-g" inputmode="decimal" /></label>
+        <label>Ratio of specific heats γ (left gas) <input class="st-g" inputmode="decimal" /></label>
+        <label>Stiffness p∞ of the left gas (0 = ideal gas) <input class="st-pi" inputmode="decimal" /></label>
+        <label>γ of the right gas (empty = same as left) <input class="st-gr" inputmode="decimal" placeholder="same as left" /></label>
+        <label>Stiffness p∞ of the right gas (empty = same as left) <input class="st-pir" inputmode="decimal" placeholder="same as left" /></label>
         <label>Diaphragm position x₀ (tube is 0 to 1) <input class="st-x0" inputmode="decimal" /></label>
       </div>
-      <p class="ax-help">Two uniform gases meet at x₀ at time 0. Units are arbitrary but consistent (the classic examples use ρ = 1, p = 1). γ = 1.4 is air.</p>
+      <p class="ax-help">Two uniform gases meet at x₀ at time 0. Units are arbitrary but consistent (the classic examples use ρ = 1, p = 1). γ = 1.4 is air. Stiffness p∞ turns the gas into a stiffened gas, p = (γ − 1) ρ e − γ p∞, which also models liquids: water is about γ = 4.4 and p∞ = 6·10⁸ Pa, so use pascals, kg/m³ and metres/second (and seconds for the time). Giving the right side its own γ and p∞ makes a two-material tube such as water against air.</p>
     </div>
     <div class="st-burg" hidden>
       <div class="ax-grid" style="margin-top:10px"><label>Initial profile <select class="st-bic"></select></label></div>
@@ -52,7 +55,7 @@ import Downloads from '../../components/Downloads.astro';
     <canvas class="ax-fig st-f2" style="margin-top:10px"></canvas>
     <canvas class="ax-fig st-f3" style="margin-top:10px"></canvas>
     <canvas class="ax-fig st-f4" style="margin-top:10px"></canvas>
-    <p class="ax-help">Dots are the numerical solution, the line is the exact solution of the Riemann problem (for the gas) or the exact entropy solution (for Burgers). Internal energy is p / ((γ − 1) ρ).</p>
+    <p class="ax-help">Dots are the numerical solution, the line is the exact solution of the Riemann problem (for the gas) or the exact entropy solution (for Burgers). Internal energy is (p + γ p∞) / ((γ − 1) ρ).</p>
     <canvas class="ax-fig st-f5" style="margin-top:10px"></canvas>
     <p class="ax-help st-f5help">Wave diagram in position and time: each line is a wave, the vertical dashed line is the diaphragm. The horizontal dashed line is the time you ran to.</p>
   </div>
@@ -85,7 +88,7 @@ import Downloads from '../../components/Downloads.astro';
     const keep = sel('.st-sc').value; fill(sel('.st-sc'), sc as [string, string][]); if (sc.some(([k]) => k === keep)) sel('.st-sc').value = keep;
   };
   fill(sel('.st-lim'), Object.entries(T.LIMITERS) as [string, string][]);
-  const setPre = (p: T.EulerPreset) => { inp('.st-rl').value = String(p.L.rho); inp('.st-ul').value = String(p.L.u); inp('.st-pl').value = String(p.L.p); inp('.st-rr').value = String(p.R.rho); inp('.st-ur').value = String(p.R.u); inp('.st-pr').value = String(p.R.p); inp('.st-g').value = String(p.gamma); inp('.st-x0').value = String(p.x0); inp('.st-t').value = String(p.tEnd); };
+  const setPre = (p: T.EulerPreset) => { inp('.st-rl').value = String(p.L.rho); inp('.st-ul').value = String(p.L.u); inp('.st-pl').value = String(p.L.p); inp('.st-rr').value = String(p.R.rho); inp('.st-ur').value = String(p.R.u); inp('.st-pr').value = String(p.R.p); inp('.st-g').value = String(p.gamma); inp('.st-x0').value = String(p.x0); inp('.st-t').value = String(p.tEnd); inp('.st-pi').value = String(p.pinf ?? 0); inp('.st-gr').value = p.gammaR === undefined ? '' : String(p.gammaR); inp('.st-pir').value = p.pinfR === undefined ? '' : String(p.pinfR); };
   const setBic = (b: T.BurgersIC) => { inp('.st-t').value = String(b.tEnd); q('.st-bnote').textContent = b.note; };
 
   let figs: (Figure | undefined)[] = [], report: Section[] = [], copyText = '', csvText = '';
@@ -110,14 +113,18 @@ import Downloads from '../../components/Downloads.astro';
     const L = { rho: num(inp('.st-rl').value), u: num(inp('.st-ul').value), p: num(inp('.st-pl').value) }, R = { rho: num(inp('.st-rr').value), u: num(inp('.st-ur').value), p: num(inp('.st-pr').value) };
     const g = num(inp('.st-g').value), x0 = num(inp('.st-x0').value);
     if (!(L.rho > 0 && R.rho > 0)) { err('Densities must be above 0.'); return; }
-    if (!(L.p > 0 && R.p > 0)) { err('Pressures must be above 0.'); return; }
+    const pinf = inp('.st-pi').value.trim() ? num(inp('.st-pi').value) : 0;
+    const gR = inp('.st-gr').value.trim() ? num(inp('.st-gr').value) : g, pinfR = inp('.st-pir').value.trim() ? num(inp('.st-pir').value) : pinf;
+    if (!(pinf >= 0 && pinf < 1e15) || !(pinfR >= 0 && pinfR < 1e15)) { err('Stiffness p∞ must be 0 or more (0 for an ordinary gas, 6e8 for water in pascals).'); return; }
+    if (!(L.p + pinf > 0 && R.p + pinfR > 0)) { err(pinf > 0 || pinfR > 0 ? 'Pressure plus stiffness (p + p∞) must be above 0 on both sides.' : 'Pressures must be above 0.'); return; }
+    if (!(gR > 1 && gR <= 10) || !(g <= 10)) { err('γ must be above 1 (1.4 for air, 4.4 for water).'); return; }
     if (![L.u, R.u].every(Number.isFinite)) { err('Velocities must be numbers.'); return; }
-    if (!(g > 1 && g <= 3)) { err('γ must be above 1 and at most 3 (1.4 for air, 5/3 for a monatomic gas).'); return; }
+    if (!(g > 1 && g <= 10)) { err('γ must be above 1 (1.4 for air, 5/3 for a monatomic gas, 4.4 for water).'); return; }
     if (!(x0 > 0 && x0 < 1)) { err('Diaphragm position: between 0 and 1.'); return; }
     err('');
     const walls = inp('.st-walls').checked, scheme = sel('.st-sc').value as T.Scheme, limiter = sel('.st-lim').value as T.Limiter;
-    const setup: T.EulerSetup = { L, R, gamma: g, x0, xmin: 0, xmax: 1, tEnd: c.tEnd, n: c.n, cfl: c.cfl, scheme, limiter, walls };
-    const ex = T.exactRiemann(L, R, g), chk = T.exactIsValid(ex, { x0, xmin: 0, xmax: 1, tEnd: c.tEnd, walls });
+    const setup: T.EulerSetup = { L, R, gamma: g, pinf, gammaR: gR, pinfR, x0, xmin: 0, xmax: 1, tEnd: c.tEnd, n: c.n, cfl: c.cfl, scheme, limiter, walls };
+    const ex = T.exactRiemann(L, R, g, { pinf, gammaR: gR, pinfR }), chk = T.exactIsValid(ex, { x0, xmin: 0, xmax: 1, tEnd: c.tEnd, walls });
     const res = T.simulateEuler(setup);
     if (res.failed) { err(res.failed); }
     const prof = T.exactProfile(ex, res.x, x0, c.tEnd), xf = Array.from({ length: 601 }, (_, i) => i / 600), pf = T.exactProfile(ex, xf, x0, c.tEnd);
@@ -125,22 +132,22 @@ import Downloads from '../../components/Downloads.astro';
     q('.st-big').textContent = res.failed ? 'The run stopped early' : chk.exactValid ? `Mean density error ${sig(errRho, 3)} against the exact solution` : 'Run complete (the exact curve no longer applies)';
     const facts: [string, string, string][] = [];
     if (ex.vacuum) facts.push(['Vacuum', 'forms in the middle', 'the gases fly apart faster than they can fill the gap; density 0 between the fans']);
-    else { facts.push(['Pressure in the middle p*', sig(ex.pStar, 6), 'equal on both sides of the contact']); facts.push(['Gas speed in the middle u*', sig(ex.uStar, 6), 'also the speed of the contact']); facts.push(['Density left of contact', sig(ex.rhoStarL, 5), '']); facts.push(['Density right of contact', sig(ex.rhoStarR, 5), '']); }
+    else { facts.push(['Pressure in the middle p*', sig(ex.pStar, 6), ex.pStar < 0 ? 'negative: the liquid is in tension (but p + p∞ stays above 0)' : 'equal on both sides of the contact']); facts.push(['Gas speed in the middle u*', sig(ex.uStar, 6), 'also the speed of the contact']); facts.push(['Density left of contact', sig(ex.rhoStarL, 5), '']); facts.push(['Density right of contact', sig(ex.rhoStarR, 5), '']); }
     facts.push(['Time steps', String(res.steps), `to t = ${sig(res.t, 5)}`]);
     facts.push(['Mass kept', `${sig((res.mass / res.mass0) * 100, 8)} %`, walls ? 'a closed tube conserves mass and energy exactly' : 'open ends let gas leave once waves reach them']);
     q('.st-facts').replaceChildren(...facts.map((f) => fact(...f)));
     const waves = T.describeWaves(ex).map((w) => w.split(': '));
     table(q<HTMLTableElement>('.st-wavetab'), ['Wave', 'What it is'], waves);
-    const M = (sp: number, K: T.Prim) => Math.abs(sp - K.u) / T.soundSpeed(K, g);
-    q('.st-note').textContent = (chk.reason ? chk.reason + ' ' : '') + (ex.left.kind === 'shock' && !ex.vacuum ? `Left shock Mach number ${sig(M(ex.left.head, L), 4)}. ` : '') + (ex.right.kind === 'shock' && !ex.vacuum ? `Right shock Mach number ${sig(M(ex.right.head, R), 4)} (relative to the gas ahead of it).` : '');
+    const M = (sp: number, K: T.Prim, gk: number, pk: number) => Math.abs(sp - K.u) / T.soundSpeed(K, gk, pk);
+    q('.st-note').textContent = (chk.reason ? chk.reason + ' ' : '') + (ex.left.kind === 'shock' && !ex.vacuum ? `Left shock Mach number ${sig(M(ex.left.head, L, g, pinf), 4)}. ` : '') + (ex.right.kind === 'shock' && !ex.vacuum ? `Right shock Mach number ${sig(M(ex.right.head, R, gR, pinfR), 4)} (relative to the gas ahead of it).` : '') + (gR !== g || pinfR !== pinf ? ' Two materials: their stiffness is carried with the flow so the contact keeps its pressure; Roe uses HLLC at the material interface, and Rusanov and HLL smear the interface and leave small pressure ripples there.' : '');
 
     const names = ['density ρ', 'velocity u', 'pressure p', 'internal energy e'], keys: (keyof T.Prim | 'e')[] = ['rho', 'u', 'p', 'e'];
-    const ev = (s: T.Prim, k: string) => (k === 'e' ? (s.rho > 0 ? s.p / ((g - 1) * s.rho) : 0) : (s as any)[k]);
+    const evAt = (xi: number, s: T.Prim, k: string) => (k === 'e' ? T.exactEnergy(ex, xi, s) : (s as any)[k]);
     const labelOf = SCHEMES_LABEL(scheme, limiter);
     keys.forEach((k, i) => {
       const y = k === 'e' ? res.e : (res as any)[k] as number[];
       const series: any[] = [{ name: labelOf, x: res.x, y, mode: 'points', marker: 'circle', size: 2.6, color: OKABE_ITO[0] }];
-      if (chk.exactValid) series.push({ name: 'exact', x: xf, y: pf.map((s) => ev(s, k)), mode: 'line', color: '#000000', width: 1.4 });
+      if (chk.exactValid) series.push({ name: 'exact', x: xf, y: pf.map((s, j) => evAt(c.tEnd > 0 ? (xf[j] - x0) / c.tEnd : xf[j] < x0 ? -Infinity : Infinity, s, k)), mode: 'line', color: '#000000', width: 1.4 });
       const f = chartFigure({ w: CW(), h: CH(280), xLabel: 'position x', yLabel: names[i], series, legend: i === 0 ? 'inside' : 'none' }, `Tube profile of ${names[i]} at t = ${c.tEnd}`);
       figs[i] = f; paint(q<HTMLCanvasElement>('.st-f' + (i + 1)), f);
     });
@@ -167,10 +174,10 @@ import Downloads from '../../components/Downloads.astro';
     });
     table(q<HTMLTableElement>('.st-cmp'), [`Scheme (${T.LIMITERS[limiter]})`, 'Mean density error', 'Steps'], rows, [1, 2]);
 
-    const lines2 = [`Shock tube: left (rho, u, p) = (${L.rho}, ${L.u}, ${L.p}), right = (${R.rho}, ${R.u}, ${R.p}), gamma = ${g}, x0 = ${x0}, t = ${c.tEnd}`, `${T.SCHEMES[scheme]}, limiter ${limiter}, ${c.n} cells, CFL ${c.cfl}`, ...facts.map((f) => `${f[0]}: ${f[1]}`), ...waves.map((w) => w.join(': ')), q('.st-note').textContent!];
+    const lines2 = [`Shock tube: left (rho, u, p) = (${L.rho}, ${L.u}, ${L.p}), right = (${R.rho}, ${R.u}, ${R.p}), gamma = ${g}${pinf ? `, pinf = ${pinf}` : ''}${gR !== g || pinfR !== pinf ? `; right gas gamma = ${gR}, pinf = ${pinfR}` : ''}, x0 = ${x0}, t = ${c.tEnd}`, `${T.SCHEMES[scheme]}, limiter ${limiter}, ${c.n} cells, CFL ${c.cfl}`, ...facts.map((f) => `${f[0]}: ${f[1]}`), ...waves.map((w) => w.join(': ')), q('.st-note').textContent!];
     copyText = lines2.join('\n');
     csvText = csv([['x', 'rho', 'u', 'p', 'e', 'rho_exact', 'u_exact', 'p_exact'], ...res.x.map((x, i) => [x, res.rho[i], res.u[i], res.p[i], res.e[i], chk.exactValid ? prof[i].rho : '', chk.exactValid ? prof[i].u : '', chk.exactValid ? prof[i].p : ''])]);
-    report = [{ title: 'Problem', facts: [['Left state (ρ, u, p)', `${L.rho}, ${L.u}, ${L.p}`], ['Right state (ρ, u, p)', `${R.rho}, ${R.u}, ${R.p}`], ['γ', String(g)], ['Method', `${T.SCHEMES[scheme]}, limiter ${limiter}, ${c.n} cells, CFL ${c.cfl}, t = ${c.tEnd}`]] }, { title: 'Exact solution', facts: facts.map((f) => [f[0], f[1] + (f[2] ? ` (${f[2]})` : '')] as [string, string]), text: waves.map((w) => w.join(': ')) }, ...keys.map((_, i) => ({ title: `Profile: ${names[i]}`, figure: figs[i]! })), { title: 'Wave diagram', figure: f5 }, { title: 'Schemes compared', table: { head: ['Scheme', 'Mean density error', 'Steps'], rows, align: ['l', 'r', 'r'] as ('l' | 'r')[] } }];
+    report = [{ title: 'Problem', facts: [['Left state (ρ, u, p)', `${L.rho}, ${L.u}, ${L.p}`], ['Right state (ρ, u, p)', `${R.rho}, ${R.u}, ${R.p}`], ['γ (left gas)', String(g)], ['p∞ (left gas)', String(pinf)], ['γ, p∞ (right gas)', `${gR}, ${pinfR}`], ['Method', `${T.SCHEMES[scheme]}, limiter ${limiter}, ${c.n} cells, CFL ${c.cfl}, t = ${c.tEnd}`]] }, { title: 'Exact solution', facts: facts.map((f) => [f[0], f[1] + (f[2] ? ` (${f[2]})` : '')] as [string, string]), text: waves.map((w) => w.join(': ')) }, ...keys.map((_, i) => ({ title: `Profile: ${names[i]}`, figure: figs[i]! })), { title: 'Wave diagram', figure: f5 }, { title: 'Schemes compared', table: { head: ['Scheme', 'Mean density error', 'Steps'], rows, align: ['l', 'r', 'r'] as ('l' | 'r')[] } }];
   }
   function SCHEMES_LABEL(s: string, lim: string) { return (T.SCHEMES as any)[s]?.split(' (')[0] + (lim !== 'none' ? ' + ' + lim : ''); }
 
@@ -214,7 +221,7 @@ import Downloads from '../../components/Downloads.astro';
   root.querySelectorAll<HTMLButtonElement>('.st-mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as any)));
   sel('.st-pre').addEventListener('change', () => { const p = T.EULER_PRESETS.find((x) => x.id === sel('.st-pre').value); if (p) { setPre(p); compute(); } });
   sel('.st-bic').addEventListener('change', () => { setBic(T.BURGERS_ICS.find((b) => b.id === sel('.st-bic').value)!); compute(); });
-  ['.st-rl', '.st-ul', '.st-pl', '.st-rr', '.st-ur', '.st-pr', '.st-g', '.st-x0'].forEach((c) => inp(c).addEventListener('input', () => { sel('.st-pre').value = ''; later(); }));
+  ['.st-rl', '.st-ul', '.st-pl', '.st-rr', '.st-ur', '.st-pr', '.st-g', '.st-pi', '.st-gr', '.st-pir', '.st-x0'].forEach((c) => inp(c).addEventListener('input', () => { sel('.st-pre').value = ''; later(); }));
   ['.st-t', '.st-n', '.st-cfl'].forEach((c) => inp(c).addEventListener('input', later));
   ['.st-sc', '.st-lim'].forEach((c) => sel(c).addEventListener('change', later));
   inp('.st-walls').addEventListener('change', later);
