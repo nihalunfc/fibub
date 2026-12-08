@@ -2,6 +2,7 @@
 // Integrals by the McMurchie-Davidson scheme (Helgaker, Jorgensen, Olsen, "Molecular Electronic-Structure Theory", ch. 9). Plain TypeScript, no DOM.
 // Atomic units internally (bohr, hartree); input geometry in angstrom unless told otherwise.
 import { symEig } from './spin-chains.ts';
+import { ciCalc, type CIKind, type CIResult } from './hartree-fock-ci.ts';
 
 export const BOHR = 1.8897261246257702; // bohr per angstrom (CODATA 2018)
 export const DEBYE = 2.541746473; // debye per atomic unit of dipole
@@ -308,15 +309,23 @@ export function properties(I: Ints, atoms: Atom[], r: SCF): Props {
 }
 
 // ---------------------------------------------------------------- the whole calculation
-export type Result = { scf: SCF; method: Method; e2: number | null; total: number; props: Props; nbf: number; labels: string[]; mol: Molecule; ints: Ints; frozen: number; note: string };
-export type Settings = { method: Method; mp2: boolean; frozenCore: boolean; breakSymmetry: boolean };
+export type Result = { scf: SCF; method: Method; e2: number | null; total: number; props: Props; nbf: number; labels: string[]; mol: Molecule; ints: Ints; frozen: number; note: string; ci: CIResult | null };
+export type Settings = { method: Method; mp2: boolean; frozenCore: boolean; breakSymmetry: boolean; ci?: CIKind | 'off' };
+/** CI energy (FCI or CISD) on RHF orbitals; for a UHF run of a closed-shell molecule the RHF solution is found first (the full-CI energy does not depend on the orbitals). */
+export function ciOn(I: Ints, mol: Molecule, atoms: Atom[], r: SCF, s: Settings): CIResult | null {
+  if (!s.ci || s.ci === 'off') return null;
+  if (mol.nAlpha !== mol.nBeta) return { ok: false, reason: 'Configuration interaction here needs a closed-shell molecule (multiplicity 1).' };
+  const rhf = r.method === 'RHF' ? r : scfBest(I, mol, 'RHF');
+  return ciCalc(I, rhf, s.ci, s.frozenCore ? frozenCoreCount(atoms) : 0);
+}
 export function calculate(atoms: Atom[], charge: number, mult: number, s: Settings, progress?: (f: number) => void, cancel?: () => boolean): Result {
   const mol = makeMolecule(atoms, charge, mult), I = integrals(atoms, progress, cancel);
   let method = s.method, note = ''; if (method === 'RHF' && mol.nAlpha !== mol.nBeta) { method = 'UHF'; note = 'Open shell: UHF was used.'; }
   let r = scfBest(I, mol, method, { breakSymmetry: s.breakSymmetry });
   if (!r.converged) { const r2 = scfBest(I, mol, method, { breakSymmetry: s.breakSymmetry, maxIter: 400 }); if (r2.converged || r2.energy < r.energy) r = r2; }
   const frozen = s.frozenCore ? frozenCoreCount(atoms) : 0, e2 = s.mp2 ? mp2(I, r, frozen) : null;
-  return { scf: r, method, e2, total: r.energy + (e2 ?? 0), props: properties(I, atoms, r), nbf: I.n, labels: I.bf.map((b) => b.label), mol, ints: I, frozen, note };
+  const ci = ciOn(I, mol, atoms, r, s);
+  return { scf: r, method, e2, total: r.energy + (e2 ?? 0), props: properties(I, atoms, r), nbf: I.n, labels: I.bf.map((b) => b.label), mol, ints: I, frozen, note, ci };
 }
 /** Energy at several bond lengths: atom j is moved along the line from atom i, the other atoms stay put. */
 export function scan(atoms: Atom[], charge: number, mult: number, s: Settings, i: number, j: number, r0: number, r1: number, np: number, onPoint?: (k: number, row: ScanRow) => void, cancel?: () => boolean): ScanRow[] {
@@ -327,14 +336,15 @@ export function scan(atoms: Atom[], charge: number, mult: number, s: Settings, i
     const R = r0 + ((r1 - r0) * k) / (np - 1), at = atoms.map((a, m) => (m === j ? { Z: a.Z, r: [ai[0] + (d[0] / len) * R * BOHR, ai[1] + (d[1] / len) * R * BOHR, ai[2] + (d[2] / len) * R * BOHR] as [number, number, number] } : a));
     const mol = makeMolecule(at, charge, mult), I = integrals(at); let method = s.method; if (method === 'RHF' && mol.nAlpha !== mol.nBeta) method = 'UHF';
     let rr = scfBest(I, mol, method, { breakSymmetry: s.breakSymmetry }); if (guess) { const r2 = scf(I, mol, method, { breakSymmetry: s.breakSymmetry, guess }); if (r2.converged && (!rr.converged || r2.energy < rr.energy - 1e-9)) rr = r2; } if (rr.converged) guess = { Ca: rr.Ca, Cb: rr.Cb };
-    const row: ScanRow = { R, e: rr.energy, e2: s.mp2 ? rr.energy + mp2(I, rr, s.frozenCore ? frozenCoreCount(at) : 0) : null, converged: rr.converged }; out.push(row); onPoint?.(k, row);
+    const row: ScanRow = { R, e: rr.energy, e2: s.mp2 ? rr.energy + mp2(I, rr, s.frozenCore ? frozenCoreCount(at) : 0) : null, converged: rr.converged, ci: null };
+    if (s.ci && s.ci !== 'off') { const c = ciOn(I, mol, at, rr, s); row.ci = c && c.ok ? c.energy : null; if (c && !c.ok) row.ciNote = c.reason; } out.push(row); onPoint?.(k, row);
   }
   return out;
 }
-export type ScanRow = { R: number; e: number; e2: number | null; converged: boolean };
+export type ScanRow = { R: number; e: number; e2: number | null; converged: boolean; ci: number | null; ciNote?: string };
 /** Minimum of a scan by a parabola through the lowest point and its neighbours. */
-export function scanMinimum(rows: ScanRow[], key: 'e' | 'e2' = 'e'): { R: number; e: number } | null {
-  const v = rows.map((r) => (key === 'e2' ? r.e2 : r.e)); if (v.some((x) => x === null)) return null; let k = 0; v.forEach((x, i) => { if (x! < v[k]!) k = i; }); if (k === 0 || k === rows.length - 1) return null;
+export function scanMinimum(rows: ScanRow[], key: 'e' | 'e2' | 'ci' = 'e'): { R: number; e: number } | null {
+  const v = rows.map((r) => (key === 'e2' ? r.e2 : key === 'ci' ? r.ci : r.e)); if (v.some((x) => x === null)) return null; let k = 0; v.forEach((x, i) => { if (x! < v[k]!) k = i; }); if (k === 0 || k === rows.length - 1) return null;
   const [x0, x1, x2] = [rows[k - 1].R, rows[k].R, rows[k + 1].R], [y0, y1, y2] = [v[k - 1]!, v[k]!, v[k + 1]!], d = (x0 - x1) * (x0 - x2) * (x1 - x2); if (d === 0) return null;
   const A = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / d, B = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / d; if (A <= 0) return null; const xm = -B / (2 * A);
   return { R: xm, e: y1 - (B * B) / (4 * A) + 0 * xm };
