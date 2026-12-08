@@ -1,0 +1,310 @@
+---
+// #T1662 Pulsar timing: timing model, residuals, least-squares fit, fake TOAs.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="tool-ui ax ptc">
+  <div class="ax-card">
+    <h2>Timing model and arrival times</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pt-pre"></select></label>
+      <label title="Used for TOAs that do not name a telescope, and when simulating">Default telescope <select class="pt-site"></select></label>
+      <label class="pt-ownw">Longitude (°, east +) <input class="pt-lon" inputmode="decimal" value="0" /></label>
+      <label class="pt-ownw">Latitude (°) <input class="pt-lat" inputmode="decimal" value="0" /></label>
+      <label class="pt-ownw">Altitude (m) <input class="pt-alt" inputmode="decimal" value="0" /></label>
+    </div>
+    <div class="pt-cols">
+      <label>Model (par file)
+        <textarea class="pt-par" rows="14" spellcheck="false" wrap="off"></textarea></label>
+      <label>Arrival times (tim file: name, MHz, MJD, error in µs, telescope)
+        <textarea class="pt-tim" rows="14" spellcheck="false" wrap="off"></textarea></label>
+    </div>
+    <div class="pt-cols">
+      <div><DataFile target=".pt-par" maxMB={1} maxCols={8} maxRows={400} label="Open a par file" /></div>
+      <div><DataFile target=".pt-tim" maxMB={4} maxCols={8} maxRows={20000} label="Open a tim file" /></div>
+    </div>
+    <p class="ax-help">Par file: one parameter per line (RAJ, DECJ, F0, F1, PEPOCH, DM, BINARY, PB, A1 and so on); a 1 after the value means "fit this". Tim file: <b>name frequency(MHz) MJD error(µs) telescope</b> per line. Telescope names known here: <span class="pt-codes"></span>, <b>geo</b> (Earth's centre) and <b>@</b> (already at the solar-system barycentre). Times are UTC at the telescope, with no clock-file corrections. Everything stays in your browser.</p>
+    <h3>Make fake arrival times from the model</h3>
+    <div class="ax-grid">
+      <label>First MJD <input class="pt-s0" inputmode="decimal" value="57500" /></label>
+      <label>Days covered <input class="pt-sd" inputmode="decimal" value="1500" /></label>
+      <label>Number of TOAs <input class="pt-sn" inputmode="numeric" value="120" /></label>
+      <label>Error (µs) <input class="pt-se" inputmode="decimal" value="1" /></label>
+      <label title="Observing frequencies in MHz, used in turn">Frequencies (MHz) <input class="pt-sf" value="1400, 820" /></label>
+      <label>Noise seed <input class="pt-sseed" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pt-sim">Make TOAs from this model</button><label class="ax-check"><input type="checkbox" class="pt-nonoise" /> no noise (perfect TOAs)</label></div>
+    <p class="ax-err pt-err" hidden></p>
+  </div>
+
+  <div class="ax-card pt-out" hidden>
+    <h2>Fit</h2>
+    <p class="ax-help" style="margin-top:0">Tick what to fit (the 1 flags in the par file are read when you edit it), then press Fit. A phase offset is always fitted.</p>
+    <div class="pt-chips"></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small pt-fit">Fit</button>
+      <button type="button" class="btn secondary small pt-use">Use the fitted model</button>
+      <label class="ax-check"><input type="checkbox" class="pt-scale" checked /> scale errors by √(χ²/dof)</label>
+    </div>
+    <p class="ax-big pt-big"></p>
+    <p class="ax-help pt-sub"></p>
+    <div class="ax-scroll"><table class="pt-ptab"></table></div>
+    <h3>Residuals</h3>
+    <div class="ax-row"><label>Plot against <select class="pt-x"><option value="mjd">date (MJD)</option><option value="orb">orbital phase</option><option value="freq">observing frequency</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="pt-showpre" checked /> show before the fit (grey)</label></div>
+    <canvas class="ax-fig pt-f1"></canvas>
+    <p class="ax-help pt-rhelp"></p>
+    <h3>Delays in the model</h3>
+    <div class="ax-row"><label>Show <select class="pt-dsel"><option value="roemer">Roemer delay (Earth's orbit)</option><option value="shapiro">Shapiro delay (Sun)</option><option value="dm">Dispersion delay</option><option value="binary">Binary orbit delay</option><option value="parallax">Parallax delay</option></select></label></div>
+    <canvas class="ax-fig pt-f2"></canvas>
+    <p class="ax-help pt-dhelp"></p>
+    <h3>What the numbers mean</h3>
+    <dl class="ax-facts pt-facts"></dl>
+    <h3>Fitted par file</h3>
+    <textarea class="pt-outpar" rows="12" readonly spellcheck="false" wrap="off"></textarea>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pt-parsave">Par file</button><button type="button" class="btn secondary small pt-csv">Residuals (CSV)</button><button type="button" class="btn secondary small pt-timsave">TOAs (tim)</button><button type="button" class="btn secondary small pt-copy">Copy result</button></div>
+    <h3>Method</h3>
+    <ul class="ax-help pt-method"></ul>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ptc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .ptc .pt-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top: 12px; }
+  .ptc textarea { width: 100%; box-sizing: border-box; font-size: 12.5px; }
+  .ptc .pt-chips { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .ptc .pt-chips label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); font-size: 14px; }
+  .ptc .pt-method { padding-left: 18px; }
+  .ptc table { font-size: 13px; }
+  .ptc .pt-ownw[hidden] { display: none; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/pulsar-timing';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.ptc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c), ta = (c: string) => q<HTMLTextAreaElement>(c);
+  const val = (c: string, name: string) => { const v = num(inp(c).value); if (!Number.isFinite(v)) throw new Error(`Type a number for "${name}".`); return v; };
+  const err = (m: string) => { const e = q('.pt-err'); e.textContent = m; e.hidden = !m; if (m) q('.pt-out').hidden = true; };
+  const D2R = Math.PI / 180;
+
+  sel('.pt-site').replaceChildren(...Object.entries(P.SITES).map(([k, s]) => new Option(s.name, k)), new Option("Earth's centre (geo)", 'geo'), new Option('Barycentre (@)', '@'), new Option('Type my own (longitude, latitude, altitude)', 'own'));
+  q('.pt-codes').textContent = Object.keys(P.SITES).join(', ');
+  const syncSite = () => { for (const e of root.querySelectorAll<HTMLElement>('.pt-ownw')) e.hidden = sel('.pt-site').value !== 'own'; };
+
+  // ---------------- examples (all made up; TOAs are simulated here from the true model, the fit starts from a nudged one)
+  type Ex = { name: string; truth: string; nudge: (p: P.Par) => P.Par; fit: P.Key[]; spec: P.SimSpec; site: string; note: string };
+  const PRE: Ex[] = [
+    { name: 'Isolated millisecond pulsar: spin and position', note: 'The model starts with a slightly wrong spin frequency, spin-down and sky position. Fit them and the scatter drops to the 0.8 µs noise.',
+      truth: 'PSRJ J0512+1530\nRAJ 05:12:34.5\nDECJ +15:30:20.1\nF0 346.531996\nF1 -1.4e-15\nPEPOCH 58500\nDM 21.3\n', fit: ['F0', 'F1', 'RAJ', 'DECJ'],
+      nudge: (p) => ({ ...p, f0: p.f0 + 4e-10, f1: p.f1 + 2e-17, raj: p.raj + 3e-7, decj: p.decj - 2e-7 }), spec: { start: 57500, days: 1800, n: 160, err: 0.8, freqs: [1400], site: 'gbt', seed: 1 }, site: 'gbt' },
+    { name: 'Binary millisecond pulsar (ELL1, 5.7 day orbit)', note: 'Spin, orbit and dispersion are all nudged. Fit the lot; the orbital phase plot shows the orbit is clean.',
+      truth: 'PSRJ J1200+1000\nRAJ 12:00:00.1\nDECJ +10:00:00\nF0 186.494081\nF1 -6.2e-16\nPEPOCH 58500\nDM 2.64\nBINARY ELL1\nPB 5.7410459\nA1 3.3667\nTASC 58499.9\nEPS1 1.2e-5\nEPS2 -3.1e-5\n', fit: ['F0', 'F1', 'DM', 'PB', 'A1', 'TASC', 'EPS1', 'EPS2'],
+      nudge: (p) => ({ ...p, f0: p.f0 + 2e-10, dm: p.dm + 0.04, pb: p.pb + 2e-7, a1: p.a1 + 2e-5, tasc: p.tasc + 3e-5, eps1: p.eps1 + 2e-5, eps2: p.eps2 - 1e-5 }), spec: { start: 58000, days: 1200, n: 200, err: 0.5, freqs: [1400, 820], site: 'gbt', seed: 2 }, site: 'gbt' },
+    { name: 'Eccentric binary (BT model, 10 day orbit)', note: 'A slower pulsar in an eccentric orbit (e = 0.31). The orbit delay reaches 14 s.',
+      truth: 'PSRJ J2222-3333\nRAJ 22:22:22.2\nDECJ -33:33:33.3\nF0 12.345678\nF1 -3.3e-14\nPEPOCH 58500\nDM 80.2\nBINARY BT\nPB 10.3\nA1 14.7\nT0 58502.1\nECC 0.31\nOM 112.5\n', fit: ['F0', 'F1', 'DM', 'PB', 'A1', 'T0', 'ECC', 'OM'],
+      nudge: (p) => ({ ...p, f0: p.f0 + 1e-9, pb: p.pb + 2e-6, a1: p.a1 + 3e-4, t0: p.t0 + 2e-4, ecc: p.ecc + 1e-4, om: p.om + 0.01, dm: p.dm + 0.1 }), spec: { start: 58200, days: 600, n: 140, err: 8, freqs: [1400, 600], site: 'parkes', seed: 3 }, site: 'parkes' },
+    { name: 'Wrong sky position: a yearly wave appears', note: 'Fit only the spin and the residuals show a sine with a one-year period: the signature of a position error. Tick RAJ and DECJ and press Fit to remove it.',
+      truth: 'PSRJ J1900-0500\nRAJ 19:00:00.0\nDECJ -05:00:00.0\nF0 1.3478239\nF1 -2.1e-15\nPEPOCH 58500\nDM 55\n', fit: ['F0', 'F1'],
+      nudge: (p) => ({ ...p, raj: p.raj + 4e-6, decj: p.decj + 2e-6 }), spec: { start: 58000, days: 800, n: 120, err: 20, freqs: [1400], site: 'effelsberg', seed: 4 }, site: 'effelsberg' },
+    { name: 'Dispersion measure from many radio frequencies', note: 'Low frequencies arrive later by K·DM/f². With five frequencies the DM is fitted from the delay between them.',
+      truth: 'PSRJ J0700+2000\nRAJ 07:00:00\nDECJ +20:00:00\nF0 29.9\nF1 -2e-15\nPEPOCH 58500\nDM 47.3\n', fit: ['F0', 'F1', 'DM'],
+      nudge: (p) => ({ ...p, f0: p.f0 + 5e-9, dm: p.dm + 0.06 }), spec: { start: 58200, days: 500, n: 150, err: 4, freqs: [327, 430, 820, 1400, 2300], site: 'gbt', seed: 5 }, site: 'gbt' },
+    { name: 'Proper motion and parallax (8 years)', note: 'A nearby millisecond pulsar. Over 8 years its motion and parallax show up at the sub-microsecond level.',
+      truth: 'PSRJ J1600-3000\nRAJ 16:00:00.0\nDECJ -30:00:00.0\nPMRA 25\nPMDEC -12\nPX 3\nPOSEPOCH 58500\nF0 365.2\nF1 -4e-16\nPEPOCH 58500\nDM 3.2\n', fit: ['F0', 'F1', 'RAJ', 'DECJ', 'PMRA', 'PMDEC', 'PX'],
+      nudge: (p) => ({ ...p, f0: p.f0 + 1e-10, raj: p.raj + 2e-7, decj: p.decj - 2e-7, pmra: 0, pmdec: 0, px: 0 }), spec: { start: 56800, days: 3000, n: 260, err: 0.3, freqs: [1400], site: 'meerkat', seed: 6 }, site: 'meerkat' },
+  ];
+  sel('.pt-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own model and TOAs', 'own'));
+
+  // ---------------- state
+  let figs: { f1?: Figure; f2?: Figure } = {}, resRows: (string | number)[][] = [], report: Section[] = [], summary = '', last: P.FitResult | null = null;
+  let ctx: { par: P.Par; toas: P.Toa[]; preps: P.Prep[]; refDay: number; names: string[]; fitKeys: Set<P.Key> } | null = null;
+  const chips = q('.pt-chips'), chipState = new Set<P.Key>();
+
+  function ownSite() { return { lon: val('.pt-lon', 'longitude'), lat: val('.pt-lat', 'latitude'), h: val('.pt-alt', 'altitude') }; }
+  function buildChips(par: P.Par, flags: Set<P.Key>) {
+    chipState.clear(); flags.forEach((k) => chipState.add(k));
+    const list = P.PARAMS.filter((p) => !p.binary || (par.binary !== 'none' && (par.binary === 'BT' ? p.key !== 'TASC' && p.key !== 'EPS1' && p.key !== 'EPS2' : p.key !== 'T0' && p.key !== 'ECC' && p.key !== 'OM')));
+    chips.replaceChildren(...list.map((p) => { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = chipState.has(p.key); c.addEventListener('change', () => { if (c.checked) chipState.add(p.key); else chipState.delete(p.key); }); l.append(c, ' ' + p.key); l.title = p.label + (p.unit ? ' (' + p.unit + ')' : ''); return l; }));
+  }
+  function parseModel() {
+    const pf = P.parsePar(ta('.pt-par').value);
+    if (pf.errors.length) throw new Error(pf.errors[0]);
+    return pf;
+  }
+  function parseToas(defaultSite: string) {
+    const r = P.parseTim(ta('.pt-tim').value, defaultSite);
+    if (!r.toas.length) throw new Error(r.errors[0] ?? 'Add some arrival times (MJD and error per line).');
+    return r;
+  }
+  function load(par: P.Par, flags: Set<P.Key>, site: string) {
+    const refDay = Math.floor(par.pepoch);
+    const { toas, errors } = parseToas(site);
+    if (errors.length) err(`${errors.length} line(s) skipped: ${errors[0]}`);
+    const preps = P.prepare(toas, refDay, sel('.pt-site').value === 'own' ? ownSite() : undefined);
+    ctx = { par, toas, preps, refDay, names: [], fitKeys: flags };
+    return ctx;
+  }
+  const defaultSite = () => { const v = sel('.pt-site').value; return v; };
+
+  // ---------------- plots and tables
+  const col = { pre: '#999999', post: '#0072B2' };
+  function drawResiduals() {
+    if (!ctx) return;
+    const c = ctx, p = last?.ok ? last.par : c.par, mode = sel('.pt-x').value;
+    const post = last?.ok ? last.post : P.residuals(c.par, c.refDay, c.preps).res;
+    const pre = last?.ok ? last.pre : null;
+    const xs = (mode === 'mjd' ? c.toas.map((t) => t.day + t.frac) : mode === 'orb' ? P.orbitalPhase(p, c.refDay, c.preps) : c.toas.map((t) => t.freq));
+    if (mode === 'orb' && p.binary === 'none') { sel('.pt-x').value = 'mjd'; return drawResiduals(); }
+    const idx = xs.map((_, i) => i).filter((i) => Number.isFinite(xs[i]));
+    const us = (a: number[]) => idx.map((i) => a[i] * 1e6);
+    const series: any[] = [];
+    if (pre && inp('.pt-showpre').checked) series.push({ name: 'before the fit', x: idx.map((i) => xs[i]), y: us(pre), mode: 'points', marker: 'open-circle', size: 3.5, color: col.pre });
+    series.push({ name: last?.ok ? 'after the fit' : 'with this model', x: idx.map((i) => xs[i]), y: us(post), yErr: idx.map((i) => c.toas[i].err), mode: 'points', marker: 'circle', size: 3.5, color: col.post });
+    figs.f1 = chartFigure({ w: 720, h: 360, xLabel: mode === 'mjd' ? 'MJD' : mode === 'orb' ? 'orbital phase (0 to 1)' : 'frequency (MHz)', yLabel: 'residual (µs)', legend: 'below', series, marks: [{ kind: 'hline', at: 0, color: '#888888' }], xLog: mode === 'freq' && new Set(c.toas.map((t) => t.freq)).size > 2 }, 'Timing residuals');
+    paint(q<HTMLCanvasElement>('.pt-f1'), figs.f1);
+  }
+  function drawDelays() {
+    if (!ctx) return;
+    const c = ctx, p = last?.ok ? last.par : c.par, k = sel('.pt-dsel').value as keyof P.Delays;
+    const d = c.preps.map((r) => P.delays(p, c.refDay, r)[k] as number);
+    const unit = k === 'roemer' ? ['s', 1] : k === 'dm' ? ['ms', 1e3] : ['µs', 1e6];
+    const mult = unit[1] as number, ord = c.toas.map((t, i) => i).sort((a, b) => c.toas[a].day + c.toas[a].frac - c.toas[b].day - c.toas[b].frac);
+    const byFreq = k === 'dm' ? [...new Set(c.toas.map((t) => t.freq))] : [0];
+    const series: any[] = byFreq.length > 1 && k === 'dm' ? byFreq.map((f, j) => { const ii = ord.filter((i) => c.toas[i].freq === f); return { name: f + ' MHz', x: ii.map((i) => c.toas[i].day + c.toas[i].frac), y: ii.map((i) => d[i] * mult), mode: 'line', width: 1.4, color: ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00'][j % 5] }; })
+      : [{ name: k, x: ord.map((i) => c.toas[i].day + c.toas[i].frac), y: ord.map((i) => d[i] * mult), mode: 'points', marker: 'circle', size: 2.5, color: '#0072B2' }];
+    const help: Record<string, string> = {
+      roemer: "The light-travel time across Earth's orbit: the telescope is up to 500 seconds nearer or farther from the pulsar than the solar-system barycentre. This one-year wave is why a position error shows up as a yearly sine.",
+      shapiro: 'Light passing the Sun is slowed by its gravity: a delay of tens of microseconds, biggest when the pulsar is almost behind the Sun. A constant is removed, since it cannot be told from the phase offset.',
+      dm: 'Radio waves are slowed by free electrons in space: delay = 4149 s × DM / f² (f in MHz). Lower frequencies arrive later; the lines are one per observing frequency.',
+      binary: "The pulsar's own orbit moves it toward and away from us: the delay is the light-travel time across the projected orbit (A1) plus the Shapiro delay of the companion if M2 and SINI are given.",
+      parallax: "The pulsar's wavefront is curved, so the arrival time depends slightly on where Earth is in its orbit: only measurable for nearby pulsars.",
+    };
+    q('.pt-dhelp').textContent = help[k] + (d.every((x) => x === 0) ? ' (This model has none of this delay.)' : '');
+    figs.f2 = chartFigure({ w: 720, h: 300, xLabel: 'MJD', yLabel: `${k} delay (${unit[0]})`, legend: byFreq.length > 1 ? 'below' : 'none', series }, 'One of the delays in the timing model');
+    paint(q<HTMLCanvasElement>('.pt-f2'), figs.f2);
+  }
+  const withErr = (v: number, s?: number): string => {
+    if (!(s !== undefined && s > 0 && Number.isFinite(s))) return sig(v, 10);
+    const lead = Math.floor(Math.log10(s));
+    if (Math.abs(v) !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e7)) { const e = Math.floor(Math.log10(Math.abs(v))), d = Math.min(15, Math.max(0, e - lead + 1)); return sig(Number(v.toExponential(d)), d + 1); }
+    return v.toFixed(Math.min(15, Math.max(0, 1 - lead))).replace('-', '−');
+  };
+  const disp = (k: P.Key | 'PHOFF', v: number, s?: number): { v: string; u: string; unit: string } => {
+    if (k === 'RAJ') { const t = P.fmtSexa(v, true, 6); return { v: t, u: s !== undefined ? `${sig(s / D2R / 15 * 3600, 3)} s` : '', unit: 'h:m:s' }; }
+    if (k === 'DECJ') { const t = P.fmtSexa(v, false, 5); return { v: t, u: s !== undefined ? `${sig(s / D2R * 3600, 3)}″` : '', unit: '°:′:″' }; }
+    if (k === 'PHOFF') return { v: sig(v, 5), u: s !== undefined ? sig(s, 3) : '', unit: 'cycles' };
+    const info = P.PARAMS.find((p) => p.key === k)!;
+    return { v: withErr(v, s), u: s !== undefined && s > 0 && Number.isFinite(s) ? sig(s, 2) : '', unit: info.unit };
+  };
+
+  function showResult(f: P.FitResult, c: NonNullable<typeof ctx>, startPar: P.Par) {
+    const rows: string[][] = [];
+    f.keys.forEach((k, i) => {
+      const a = disp(k, f.start[i]), b = disp(k, f.value[i], f.sigma[i]), dsig = f.sigma[i] > 0 ? (f.value[i] - f.start[i]) / f.sigma[i] : NaN;
+      rows.push([k === 'PHOFF' ? 'Phase offset' : k, a.v, b.v, b.u, Number.isFinite(dsig) ? sig(dsig, 3) + 'σ' : '–', b.unit]);
+    });
+    const head = ['Parameter', 'Before', 'Fitted', '± 1σ', 'Moved by', 'Unit'];
+    const t = q<HTMLTableElement>('.pt-ptab'); t.replaceChildren();
+    const h = t.createTHead().insertRow(); head.forEach((x, j) => { const e = document.createElement('th'); e.textContent = x; if (j > 0 && j < 5) e.className = 'r'; h.append(e); });
+    const b = t.createTBody(); rows.forEach((r) => { const tr = b.insertRow(); r.forEach((x, j) => { const e = tr.insertCell(); e.textContent = x; if (j > 0 && j < 5) e.className = 'r'; }); });
+    q('.pt-big').textContent = `After the fit: rms ${sig(f.rms * 1e6, 3)} µs, χ²/dof = ${sig(f.chi2 / f.dof, 3)} (${f.dof} degrees of freedom)`;
+    const preRms = Math.sqrt(f.pre.reduce((s, r) => s + r * r, 0) / f.pre.length);
+    q('.pt-sub').textContent = `${c.toas.length} arrival times over ${sig(Math.max(...c.toas.map((t) => t.day)) - Math.min(...c.toas.map((t) => t.day)), 5)} days. Before the fit the rms was ${sig(preRms * 1e6, 3)} µs. Weighted rms ${sig(f.wrms * 1e6, 3)} µs. ${f.converged ? `Converged in ${f.iterations} passes.` : 'Did not fully settle: press Fit again.'} ${f.scaled ? 'Errors are scaled by √(χ²/dof) as tempo2 does.' : 'Errors are the formal ones from the TOA uncertainties.'} ${f.chi2 / f.dof > 3 ? 'χ²/dof is far above 1: the model is missing something, or the TOA errors are too small.' : f.chi2 / f.dof < 0.5 ? 'χ²/dof is well below 1: the TOA errors may be too large.' : ''}`;
+    // facts
+    const p = f.par, facts: [string, string, string][] = [];
+    const sf = P.spinFacts(p.f0, p.f1);
+    facts.push(['Spin period', `${sig(sf.P * 1e3, 10)} ms`, `F0 = ${sig(p.f0, 12)} Hz`]);
+    if (p.f1 < 0) facts.push(['Period derivative', sig(sf.Pdot, 4), 'seconds per second (the pulsar spins down)'], ['Characteristic age', `${sig(sf.age, 3)} yr`, 'P / 2Ṗ: an upper-limit style age if it was born spinning fast'], ['Surface magnetic field', `${sig(sf.B, 3)} G`, 'dipole estimate 3.2×10¹⁹ √(PṖ)'], ['Spin-down power', `${sig(sf.Edot, 3)} erg/s`, 'with moment of inertia 10⁴⁵ g cm²']);
+    if (p.binary !== 'none') { const fm = P.massFunction(p.pb, p.a1); facts.push(['Mass function', `${sig(fm, 5)} M☉`, 'the least mass the orbit allows for the companion: f = 4π² a1³ / (T☉ PB²)'], ['Orbital period', `${sig(p.pb, 10)} d`, `projected orbit radius ${sig(p.a1, 6)} light-seconds`]); }
+    const F = (kk: string, v: string, s2: string) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = kk; d.querySelector('dd')!.textContent = v; const e = document.createElement('small'); e.textContent = s2; d.querySelector('dd')!.append(e); return d; };
+    q('.pt-facts').replaceChildren(...facts.map(([a, b2, c2]) => F(a, b2, c2)));
+    const unc: Partial<Record<P.Key, number>> = {}; f.keys.forEach((k, i) => { if (k !== 'PHOFF' && k !== 'RAJ' && k !== 'DECJ') unc[k] = f.sigma[i]; });
+    ta('.pt-outpar').value = P.formatPar(p, new Set(f.keys.filter((k): k is P.Key => k !== 'PHOFF')), unc);
+    resRows = [['mjd', 'freq_mhz', 'site', 'error_us', 'prefit_us', 'postfit_us'], ...c.toas.map((t, i) => [(t.day + t.frac).toFixed(9), t.freq, t.site, t.err, (f.pre[i] * 1e6).toFixed(4), (f.post[i] * 1e6).toFixed(4)])];
+    summary = [`Pulsar timing fit of ${p.name}: ${c.toas.length} TOAs, rms ${sig(f.rms * 1e6, 3)} µs, χ²/dof ${sig(f.chi2 / f.dof, 3)}`, ...rows.map((r) => `${r[0]} = ${r[2]}${r[3] ? ' ± ' + r[3] : ''} ${r[5]}`)].join('\n');
+    drawResiduals(); drawDelays();
+    report = [{ title: q('.pt-big').textContent!, text: [q('.pt-sub').textContent!], table: { head, rows, align: ['l', 'r', 'r', 'r', 'r', 'l'] } }, { title: 'Residuals', figure: figs.f1! }, { title: 'A delay in the model', figure: figs.f2!, note: q('.pt-dhelp').textContent! }, { title: 'Derived numbers', facts: facts.map(([a, b2]) => [a, b2] as [string, string]) }];
+    void startPar;
+  }
+
+  function prefitOnly() {
+    const pf = parseModel(), c = load(pf.par, pf.fit, defaultSite());
+    buildChips(pf.par, pf.fit); last = null;
+    const r = P.residuals(pf.par, c.refDay, c.preps).res, rms = Math.sqrt(r.reduce((s, x) => s + x * x, 0) / r.length);
+    q('.pt-big').textContent = `With this model: rms ${sig(rms * 1e6, 3)} µs. Press Fit to improve it.`;
+    q('.pt-sub').textContent = `${c.toas.length} arrival times. The residuals are what is left when the model's predicted pulse arrival is taken from the observed one.`;
+    q<HTMLTableElement>('.pt-ptab').replaceChildren(); q('.pt-facts').replaceChildren(); ta('.pt-outpar').value = '';
+    resRows = [['mjd', 'freq_mhz', 'site', 'error_us', 'residual_us'], ...c.toas.map((t, i) => [(t.day + t.frac).toFixed(9), t.freq, t.site, t.err, (r[i] * 1e6).toFixed(4)])];
+    q('.pt-out').hidden = false; drawResiduals(); drawDelays();
+    q('.pt-rhelp').textContent = 'Each dot is one arrival time: how many microseconds earlier (negative) or later than the model predicts. Bars are the TOA errors. A good model leaves a flat cloud around zero.';
+    q('.pt-method').replaceChildren(...[
+      'Each TOA (UTC at the telescope) becomes barycentric time: UTC to TT with the leap-second table, TT to TDB with the leading terms of the Fairhead-Bretagnon series, then the Roemer delay from Earth\'s position (astronomy-engine, plus the telescope\'s own position from its typed longitude, latitude and altitude), the parallax and solar Shapiro delays, minus the dispersion delay K·DM/f², minus the binary delay.',
+      'Pulse phase is F0·Δt + ½F1·Δt² + ⅙F2·Δt³ + offset, with Δt measured from PEPOCH; the residual is the phase left over after rounding to a whole pulse, divided by F0.',
+      'The fit is iterated Gauss-Newton with weights 1/error, a numerical Jacobian for sky, orbit and DM parameters and exact derivatives for the spin terms. Uncertainties come from the covariance matrix (optionally scaled by √(χ²/dof)).',
+      'The Earth ephemeris is a compact semi-analytic one good to about a millisecond of light-travel time, not the nanosecond JPL ephemerides used for real timing campaigns. Fitting TOAs that this tool simulated is exact; for real data treat position and parallax results as indicative.',
+    ].map((tt) => { const li = document.createElement('li'); li.textContent = tt; return li; }));
+  }
+
+  function doFit() {
+    try {
+      err('');
+      const pf = parseModel(); const c = load(pf.par, pf.fit, defaultSite());
+      const keys = [...chipState].filter((k) => P.PARAMS.some((p) => p.key === k));
+      const f = P.fit(pf.par, keys, c.refDay, c.preps, { scaleErrors: inp('.pt-scale').checked });
+      if (!f.ok) { err(f.why ?? 'The fit failed.'); return; }
+      last = f; q('.pt-out').hidden = false;
+      q('.pt-rhelp').textContent = 'Grey rings: residuals with the model you typed. Blue: after the fit, with the TOA error bars. A flat cloud around zero with χ²/dof near 1 is a good fit; waves mean something is missing from the model.';
+      showResult(f, c, pf.par);
+    } catch (e) { err((e as Error).message); }
+  }
+
+  function loadExample(i: number) {
+    const ex = PRE[i], pf = P.parsePar(ex.truth), truth = pf.par;
+    sel('.pt-site').value = ex.site; syncSite();
+    const toas = P.simulate(truth, ex.spec);
+    ta('.pt-tim').value = P.formatTim(toas, truth.name);
+    const start = ex.nudge(truth);
+    ta('.pt-par').value = P.formatPar(start, new Set(ex.fit));
+    inp('.pt-s0').value = String(ex.spec.start); inp('.pt-sd').value = String(ex.spec.days); inp('.pt-sn').value = String(ex.spec.n); inp('.pt-se').value = String(ex.spec.err); inp('.pt-sf').value = ex.spec.freqs.join(', '); inp('.pt-sseed').value = String(ex.spec.seed);
+    q('.pt-rhelp').textContent = ex.note;
+  }
+  function simulate() {
+    try {
+      err('');
+      const pf = parseModel();
+      const freqs = inp('.pt-sf').value.split(/[,\s]+/).map(Number).filter((x) => Number.isFinite(x) && x >= 0);
+      const spec: P.SimSpec = { start: val('.pt-s0', 'first MJD'), days: val('.pt-sd', 'days covered'), n: Math.round(val('.pt-sn', 'number of TOAs')), err: val('.pt-se', 'error'), freqs: freqs.length ? freqs : [1400], site: P.normSite(sel('.pt-site').value), seed: Math.round(val('.pt-sseed', 'seed')), noise: !inp('.pt-nonoise').checked };
+      if (!(spec.days > 0 && spec.days <= 40000)) throw new Error('Days covered must be between 0 and 40000.');
+      if (!(spec.n >= 3 && spec.n <= 3000)) throw new Error('Make between 3 and 3000 TOAs.');
+      if (!(spec.err > 0 && spec.err < 1e6)) throw new Error('The error must be above 0 µs.');
+      const toas = P.simulate(pf.par, spec, sel('.pt-site').value === 'own' ? ownSite() : undefined);
+      ta('.pt-tim').value = P.formatTim(toas, pf.par.name); sel('.pt-pre').value = 'own'; later();
+    } catch (e) { err((e as Error).message); }
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(() => { try { err(''); prefitOnly(); } catch (e) { err((e as Error).message); } }, 400); };
+  sel('.pt-pre').addEventListener('change', () => { const v = sel('.pt-pre').value; if (v !== 'own') { loadExample(Number(v)); try { err(''); prefitOnly(); doFit(); } catch (e) { err((e as Error).message); } } });
+  sel('.pt-site').addEventListener('change', () => { syncSite(); sel('.pt-pre').value = 'own'; later(); });
+  for (const c of ['.pt-par', '.pt-tim', '.pt-lon', '.pt-lat', '.pt-alt']) inp(c).addEventListener('input', () => { sel('.pt-pre').value = 'own'; later(); });
+  q('.pt-fit').addEventListener('click', doFit);
+  q('.pt-sim').addEventListener('click', simulate);
+  q('.pt-use').addEventListener('click', () => { if (last?.ok) { ta('.pt-par').value = P.formatPar(last.par, new Set(last.keys.filter((k): k is P.Key => k !== 'PHOFF'))); sel('.pt-pre').value = 'own'; prefitOnly(); } });
+  for (const c of ['.pt-x', '.pt-showpre']) q(c).addEventListener('change', drawResiduals);
+  q('.pt-dsel').addEventListener('change', drawDelays);
+  q('.pt-csv').addEventListener('click', () => resRows.length && save(new Blob([csv(resRows)], { type: 'text/csv' }), 'pulsar-residuals.csv', 'text/csv'));
+  q('.pt-parsave').addEventListener('click', () => { const t = ta('.pt-outpar').value || ta('.pt-par').value; save(new Blob([t], { type: 'text/plain' }), `${ctx?.par.name ?? 'pulsar'}.par`, 'text/plain'); });
+  q('.pt-timsave').addEventListener('click', () => save(new Blob([ta('.pt-tim').value], { type: 'text/plain' }), `${ctx?.par.name ?? 'pulsar'}.tim`, 'text/plain'));
+  q('.pt-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary || ta('.pt-par').value); const b = q('.pt-copy'), t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); } catch { /* blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Pulsar timing fit', subtitle: q('.pt-big').textContent ?? '', file: 'pulsar-timing', sections: report }));
+  const redraw = () => { if (figs.f1) paint(q<HTMLCanvasElement>('.pt-f1'), figs.f1); if (figs.f2) paint(q<HTMLCanvasElement>('.pt-f2'), figs.f2); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(redraw).observe(q('.pt-out'));
+  syncSite(); sel('.pt-pre').value = '0'; loadExample(0); try { prefitOnly(); doFit(); } catch (e) { err((e as Error).message); }
+</script>

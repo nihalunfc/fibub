@@ -1,0 +1,175 @@
+---
+// #T1661 Kerr orbits: spinning black hole radii, bound geodesics with periapsis and Lense-Thirring precession, frame dragging.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax kro">
+  <div class="ax-card">
+    <h2>Black hole and orbit</h2>
+    <div class="ax-grid">
+      <label>Example <select class="kr-pre"></select></label>
+      <label title="a/M: 0 is not spinning, 1 is the fastest a black hole can spin">Spin a/M (0 to 0.998) <input class="kr-a" inputmode="decimal" value="0.9" /></label>
+      <label title="Used only to give distances in km and times in milliseconds">Mass (solar masses) <input class="kr-m" inputmode="decimal" value="10" /></label>
+      <label title="Closest distance, in units of M = GM/c²">Closest distance r_p (M) <input class="kr-rp" inputmode="decimal" value="10" /></label>
+      <label title="Farthest distance in M. Equal to r_p gives a circular orbit">Farthest distance r_a (M) <input class="kr-ra" inputmode="decimal" value="30" /></label>
+      <label title="0° goes round the way the hole spins, 180° against it, 90° over the poles">Inclination (°, 0 to 180) <input class="kr-inc" inputmode="decimal" value="0" /></label>
+      <label title="How many in-and-out swings to draw (1 to 30)">Orbits to draw <input class="kr-n" inputmode="numeric" value="4" /></label>
+    </div>
+    <p class="ax-help">Distances are in units of M = GM/c² (1.477 km per solar mass), measured in Boyer-Lindquist radius. Inclination is the angle between the orbit's angular momentum and the hole's spin axis, so 0° is prograde and flat, 180° retrograde and flat. The examples are made up.</p>
+    <p class="ax-err kr-err" hidden></p>
+  </div>
+
+  <div class="ax-card kr-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big kr-big"></p>
+    <dl class="ax-facts kr-facts"></dl>
+    <h3>The orbit</h3>
+    <canvas class="ax-fig kr-f1"></canvas>
+    <canvas class="ax-fig kr-f2"></canvas>
+    <p class="ax-help kr-fhelp"></p>
+    <h3>Key radii for this spin</h3>
+    <div class="ax-scroll"><table class="kr-tab"></table></div>
+    <canvas class="ax-fig kr-f3"></canvas>
+    <p class="ax-help">How the horizon, photon orbits, marginally bound orbits and ISCO move with spin (prograde solid, retrograde dashed). The dotted line marks your spin.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small kr-csv">Orbit path (CSV)</button><button type="button" class="btn secondary small kr-scsv">Radii against spin (CSV)</button><button type="button" class="btn secondary small kr-copy">Copy result</button></div>
+    <h3>Method</h3>
+    <ul class="ax-help kr-method"></ul>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .kro h3 { margin: 18px 0 8px; font-size: 15px; }
+  .kro .kr-method { padding-left: 18px; }
+</style>
+
+<script>
+  import * as K from '../../lib/sci/kerr-orbits';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.kro')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const val = (c: string, name: string) => { const v = num(inp(c).value); if (!Number.isFinite(v)) throw new Error(`Type a number for "${name}".`); return v; };
+  const err = (m: string) => { const e = q('.kr-err'); e.textContent = m; e.hidden = !m; if (m) q('.kr-out').hidden = true; };
+  const fmt = (x: number, n = 4) => sig(x, n), deg = (r: number) => (r * 180) / Math.PI;
+  const M_KM = 1.4766250385, M_S = 4.925490947e-6;
+
+  const PRE = [
+    { name: 'Spin 0.9, prograde, flat (precession plus frame dragging)', a: 0.9, rp: 10, ra: 30, inc: 0, n: 4 },
+    { name: 'Not spinning (Schwarzschild check: 105.8° advance)', a: 0, rp: 10, ra: 30, inc: 0, n: 4 },
+    { name: 'Spin 0.9, retrograde, flat', a: 0.9, rp: 10, ra: 30, inc: 180, n: 4 },
+    { name: 'Spin 0.9, tilted 60° (the orbit plane precesses)', a: 0.9, rp: 12, ra: 40, inc: 60, n: 8 },
+    { name: 'Spin 0.9, over the poles (90°)', a: 0.9, rp: 9, ra: 25, inc: 90, n: 8 },
+    { name: 'Zoom-whirl: spin 0.99, close pass', a: 0.99, rp: 3.2, ra: 25, inc: 0, n: 4 },
+    { name: 'Circular orbit just outside the prograde ISCO', a: 0.9, rp: 2.5, ra: 2.5, inc: 0, n: 3 },
+  ];
+  sel('.kr-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own numbers', 'own'));
+  let figs: { f1?: Figure; f2?: Figure; f3?: Figure } = {}, rows: (string | number)[][] = [], srows: (string | number)[][] = [], report: Section[] = [], summary = '';
+  const F = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+
+  function run() {
+    try {
+      err('');
+      const a = val('.kr-a', 'spin'), Ms = val('.kr-m', 'mass'), rp = val('.kr-rp', 'closest distance'), ra = val('.kr-ra', 'farthest distance'), inc = val('.kr-inc', 'inclination'), n = Math.round(val('.kr-n', 'orbits to draw'));
+      if (!(a >= 0 && a <= 0.998)) throw new Error('The spin a/M must be from 0 to 0.998. For an orbit against the spin, set the inclination to 180°.');
+      if (!(Ms > 0 && Ms <= 1e11)) throw new Error('Give the mass in solar masses (above 0, up to 10¹¹).');
+      if (!(inc >= 0 && inc <= 180)) throw new Error('The inclination must be from 0° to 180°.');
+      if (!(n >= 1 && n <= 30)) throw new Error('Draw between 1 and 30 orbits.');
+      const rh = K.horizon(a);
+      if (!(rp > rh)) throw new Error(`The closest distance must be outside the horizon at ${fmt(rh, 4)}M.`);
+      if (!(ra >= rp && ra <= 1e5)) throw new Error('The farthest distance must be at least r_p (equal for a circular orbit) and below 100000M.');
+      const c = K.constantsFor(a, rp, ra, inc);
+      const circ = ra - rp < 1e-9 * rp;
+      const o = c ? K.describe(c) : null;
+      if (!c || !o || !o.ok) throw new Error(o?.why ?? 'No bound orbit with these distances at this spin: a particle this close would plunge into the black hole. Move r_p outward, or r_a closer to r_p.');
+      const km = (r: number) => { const m = r * M_KM * Ms; return m >= 1e8 ? `${fmt(m * 1000 / 1.495978707e11, 4)} au` : `${fmt(m, 4)} km`; };
+      const time = (t: number) => { const s = Math.abs(t) * M_S * Ms; return s < 1 ? `${fmt(s * 1000, 4)} ms` : s < 3600 ? `${fmt(s, 4)} s` : s < 172800 ? `${fmt(s / 3600, 4)} h` : `${fmt(s / 86400, 4)} days`; };
+      const hz = (w: number) => { const f = Math.abs(w) / (2 * Math.PI * M_S * Ms); return f >= 1000 ? `${fmt(f / 1000, 4)} kHz` : f >= 0.1 ? `${fmt(f, 4)} Hz` : `${fmt(f, 3)} Hz`; };
+      const flat = c.Q < 1e-9 * Math.max(1, c.l * c.l);
+      const o0 = K.describe(K.constantsFor(0, rp, ra, inc) ?? c), shift = (x: K.Orbit) => (flat ? 2 * Math.PI * (Math.abs(x.Oph) / x.Or - 1) : x.periapsis);
+      const adv = shift(o), adv0 = o0.ok ? shift(o0) : NaN;
+      q('.kr-big').textContent = circ ? `Circular orbit: period ${time(2 * Math.PI / Math.abs(o.Oph))} for this mass` : flat ? `Periapsis advances ${fmt(deg(adv), 4)}° per orbit` : `Periapsis advances ${fmt(deg(adv), 4)}° and the plane turns ${fmt(deg(o.nodal), 3)}° per orbit`;
+      const fr = K.frameDragging(a, rp), E = c.E, eff = 1 - E;
+      const facts: [string, string, string][] = [
+        ['Energy per unit mass E', fmt(E, 7), `binding energy ${fmt(eff * 100, 3)} % of the rest mass`],
+        ['Angular momentum L_z', `${fmt(c.Lz, 6)} M c`, 'component along the spin axis'],
+        ['Carter constant Q', fmt(c.Q, 6), flat ? 'zero: the orbit stays in the equatorial plane' : `total angular momentum √(L_z² + Q) = ${fmt(c.l, 6)}; the orbit reaches latitude ${fmt(90 - deg(o.thetaMin), 4)}° from the equator`],
+        ['Radial period', time(o.Tr), `${fmt(o.Tr, 5)} M as seen from far away`],
+        ['Frequencies Ω_r, Ω_θ, Ω_φ', `${fmt(o.Or, 4)}, ${fmt(o.Oth, 4)}, ${fmt(o.Oph, 4)} /M`, `swinging in and out ${hz(o.Or)}, up and down ${hz(o.Oth)}, round ${hz(o.Oph)}`],
+        [flat ? 'Advance of periapsis' : 'In-plane periapsis advance', `${fmt(deg(adv), 5)}° per orbit`, Number.isFinite(adv0) && a > 0 ? `the same orbit without spin: ${fmt(deg(adv0), 5)}°` : 'no spin: the Schwarzschild value'],
+        ...(!flat ? [['Lense-Thirring (nodal) precession', `${fmt(deg(o.nodal), 4)}° per orbit`, 'the orbit plane is dragged round the spin axis by the rotating hole'] as [string, string, string]] : []),
+        ['Frame dragging at r_p', `${fmt(fr, 4)} rad/M = ${hz(fr)}`, 'angular velocity of space itself (of zero-angular-momentum observers) there'],
+        ['Closest and farthest', `${km(rp)} and ${km(ra)}`, `${fmt(rp, 4)}M and ${fmt(ra, 4)}M`],
+      ];
+      q('.kr-facts').replaceChildren(...facts.map(([x, y, z]) => F(x, y, z)));
+      // path
+      const tr = K.trace(c, n, circ ? 200 : 500), Rl = Math.max(ra * 1.1, 6);
+      const ring = (r: number, th: number) => { const px: number[] = [], py: number[] = [], pz: number[] = []; for (let i = 0; i <= 200; i++) { const ph = (i / 200) * 2 * Math.PI; px.push(Math.sqrt(r * r + a * a) * Math.sin(th) * Math.cos(ph)); py.push(Math.sqrt(r * r + a * a) * Math.sin(th) * Math.sin(ph)); pz.push(r * Math.cos(th)); } return { x: px, y: py, z: pz }; };
+      const hz1 = ring(rh, Math.PI / 2), eq = ring(K.ergosphere(a, Math.PI / 2), Math.PI / 2);
+      const spheroid = (rfun: (th: number) => number) => { const px: number[] = [], pz: number[] = []; for (let i = 0; i <= 200; i++) { const th = (i / 200) * 2 * Math.PI, t = th > Math.PI ? 2 * Math.PI - th : th, r = rfun(t), sgn = th > Math.PI ? -1 : 1; px.push(sgn * Math.sqrt(r * r + a * a) * Math.sin(t)); pz.push(r * Math.cos(t)); } return { x: px, z: pz }; };
+      const hs = spheroid(() => rh), es = spheroid((t) => K.ergosphere(a, t));
+      const iscoP = K.isco(a, 1), ic = ring(iscoP, Math.PI / 2);
+      const top = [
+        { name: 'orbit', x: tr.x, y: tr.y, mode: 'line' as const, width: 1.1, color: '#0072B2' },
+        { name: 'horizon', x: hz1.x, y: hz1.y, mode: 'line' as const, width: 2, color: '#000000' },
+        { name: 'ergosphere edge', x: eq.x, y: eq.y, mode: 'line' as const, width: 1.2, dash: [4, 3], color: '#888888' },
+        { name: 'prograde ISCO', x: ic.x, y: ic.y, mode: 'line' as const, width: 1, dash: [1, 3], color: '#009E73' },
+        { name: 'start', x: [tr.x[0]], y: [tr.y[0]], mode: 'points' as const, marker: 'circle' as const, size: 5, color: '#D55E00' },
+      ];
+      figs.f1 = chartFigure({ w: 520, h: 520, xLabel: 'x (M)', yLabel: 'y (M)', xMin: -Rl, xMax: Rl, yMin: -Rl, yMax: Rl, legend: 'below', series: top }, `Orbit seen from above the spin axis, ${n} orbits`);
+      figs.f2 = chartFigure({ w: 520, h: 360, xLabel: 'x (M)', yLabel: 'z along the spin axis (M)', xMin: -Rl, xMax: Rl, yMin: -Rl * 0.7, yMax: Rl * 0.7, legend: 'none', series: [
+        { name: 'orbit', x: tr.x, y: tr.z, mode: 'line', width: 1.1, color: '#0072B2' },
+        { name: 'horizon', x: hs.x, y: hs.z, mode: 'line', width: 2, color: '#000000' },
+        { name: 'ergosphere', x: es.x, y: es.z, mode: 'line', width: 1.2, dash: [4, 3], color: '#888888' },
+      ] }, 'The same orbit seen from the side; the spin axis points up');
+      paint(q<HTMLCanvasElement>('.kr-f1'), figs.f1); paint(q<HTMLCanvasElement>('.kr-f2'), figs.f2);
+      q('.kr-fhelp').textContent = `Top: from above the spin axis (the hole turns counter-clockwise). Bottom: from the side. Black: event horizon. Grey dashed: the ergosphere, where nothing can stand still. Green dotted: the prograde ISCO. Orange dot: start at periapsis. Coordinates are Boyer-Lindquist radius turned into x = √(r² + a²) sinθ cosφ, y = √(r² + a²) sinθ sinφ, z = r cosθ.`;
+      // key radii table
+      const aa = a, rows2: string[][] = [
+        ['Event horizon', fmt(rh, 5), km(rh), 'the point of no return'],
+        ['Ergosphere edge (equator)', '2', km(2), 'inside it nothing can stay at rest'],
+        ['Photon orbit, prograde', fmt(K.photonOrbit(aa, 1), 5), km(K.photonOrbit(aa, 1)), 'light can circle here with the spin'],
+        ['Photon orbit, retrograde', fmt(K.photonOrbit(aa, -1), 5), km(K.photonOrbit(aa, -1)), 'and against it'],
+        ['Marginally bound, prograde', fmt(K.marginallyBound(aa, 1), 5), km(K.marginallyBound(aa, 1)), 'innermost circular orbit with E = 1'],
+        ['Marginally bound, retrograde', fmt(K.marginallyBound(aa, -1), 5), km(K.marginallyBound(aa, -1)), ''],
+        ['ISCO, prograde', fmt(K.isco(aa, 1), 5), km(K.isco(aa, 1)), `innermost stable circular orbit; efficiency ${fmt((1 - (K.circular(K.isco(aa, 1) + 1e-9, aa, 1)?.E ?? 1)) * 100, 3)} %`],
+        ['ISCO, retrograde', fmt(K.isco(aa, -1), 5), km(K.isco(aa, -1)), `efficiency ${fmt((1 - (K.circular(K.isco(aa, -1) + 1e-9, aa, -1)?.E ?? 1)) * 100, 3)} %`],
+      ];
+      const mkr = (cells: string[], th: boolean) => { const r = document.createElement('tr'); cells.forEach((x, j) => { const e = document.createElement(th ? 'th' : 'td'); e.textContent = x; if (j === 1 || j === 2) e.className = 'r'; r.append(e); }); return r; };
+      const head = ['Radius', 'In M', 'Distance', 'Meaning'];
+      q('.kr-tab').replaceChildren(mkr(head, true), ...rows2.map((r) => mkr(r, false)));
+      const sw = K.spinSweep(120);
+      const ser = (nm: string, y: number[], col: string, dash?: number[]) => ({ name: nm, x: sw.a, y, mode: 'line' as const, width: 1.6, color: col, dash });
+      figs.f3 = chartFigure({ w: 640, h: 340, xLabel: 'spin a/M', yLabel: 'radius (M)', xMin: 0, xMax: 1, yMin: 0, yMax: 10, legend: 'below', series: [ser('horizon', sw.horizon, '#000000'), ser('photon orbit', sw.photon, '#D55E00'), ser('photon, retro', sw.photonRet, '#D55E00', [5, 3]), ser('ISCO', sw.isco, '#0072B2'), ser('ISCO, retro', sw.iscoRet, '#0072B2', [5, 3]), ser('marginally bound', sw.mb, '#009E73'), ser('marginally bound, retro', sw.mbRet, '#009E73', [5, 3])], marks: [{ kind: 'vline', at: a, dash: [2, 3], label: 'your spin' }] }, 'Key radii of a Kerr black hole against spin');
+      paint(q<HTMLCanvasElement>('.kr-f3'), figs.f3);
+      srows = [['a', 'horizon', 'photon_pro', 'photon_retro', 'mb_pro', 'mb_retro', 'isco_pro', 'isco_retro', 'efficiency_pro'], ...sw.a.map((x, i) => [+x.toFixed(5), +sw.horizon[i].toFixed(6), +sw.photon[i].toFixed(6), +sw.photonRet[i].toFixed(6), +sw.mb[i].toFixed(6), +sw.mbRet[i].toFixed(6), +sw.isco[i].toFixed(6), +sw.iscoRet[i].toFixed(6), +sw.efficiency[i].toFixed(6)])];
+      const step = Math.max(1, Math.floor(tr.t.length / 5000));
+      rows = [['t (M)', 'tau (M)', 'r (M)', 'theta (rad)', 'phi (rad)', 'x (M)', 'y (M)', 'z (M)']];
+      for (let i = 0; i < tr.t.length; i += step) rows.push([+tr.t[i].toFixed(5), +tr.tau[i].toFixed(5), +tr.r[i].toPrecision(9), +tr.th[i].toPrecision(9), +tr.ph[i].toPrecision(9), +tr.x[i].toPrecision(8), +tr.y[i].toPrecision(8), +tr.z[i].toPrecision(8)]);
+      q('.kr-method').replaceChildren(...[
+        'The conserved energy E, axial angular momentum L_z and Carter constant Q are found by solving R(r_p) = R(r_a) = 0 (the radial turning points) for the chosen inclination, where cos(ι) = L_z/√(L_z² + Q).',
+        'The orbit is followed in Mino time, in which the r and cosθ motions separate into two smooth second-order equations; φ and t are integrated alongside.',
+        'The frequencies Ω_r, Ω_θ, Ω_φ are exact quadratures (Gauss-Legendre) over one radial and one polar cycle, not read off the drawn path. Advance and Lense-Thirring precession come from their differences.',
+        'Radii and circular-orbit values use the closed forms of Bardeen, Press and Teukolsky (1972). The test particle does not disturb the hole: no gravitational waves, no self-force, no charge.',
+      ].map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+      summary = [`Kerr orbit: a/M = ${a}, r_p = ${rp}M, r_a = ${ra}M, inclination ${inc}°`, ...facts.map(([x, y]) => `${x}: ${y}`)].join('\n');
+      report = [{ title: q('.kr-big').textContent!, facts: facts.map(([x, y]) => [x, y] as [string, string]) }, { title: 'Orbit from above', figure: figs.f1 }, { title: 'Orbit from the side', figure: figs.f2 }, { title: 'Key radii', table: { head, rows: rows2, align: ['l', 'r', 'r', 'l'] } }, { title: 'Radii against spin', figure: figs.f3 }];
+      q('.kr-out').hidden = false;
+    } catch (e) { err((e as Error).message); }
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 200); };
+  sel('.kr-pre').addEventListener('change', () => { const v = sel('.kr-pre').value; if (v === 'own') return; const p = PRE[Number(v)]; inp('.kr-a').value = String(p.a); inp('.kr-rp').value = String(p.rp); inp('.kr-ra').value = String(p.ra); inp('.kr-inc').value = String(p.inc); inp('.kr-n').value = String(p.n); later(); });
+  root.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => { if (!i.classList.contains('kr-m') && !i.classList.contains('kr-n')) sel('.kr-pre').value = 'own'; later(); }));
+  q('.kr-csv').addEventListener('click', () => rows.length && save(new Blob([csv(rows)], { type: 'text/csv' }), 'kerr-orbit.csv', 'text/csv'));
+  q('.kr-scsv').addEventListener('click', () => srows.length && save(new Blob([csv(srows)], { type: 'text/csv' }), 'kerr-radii-vs-spin.csv', 'text/csv'));
+  q('.kr-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.kr-copy'), t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); } catch { /* blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Kerr orbit', subtitle: q('.kr-big').textContent ?? '', file: 'kerr-orbit', sections: report }));
+  const redraw = () => { if (figs.f1) paint(q<HTMLCanvasElement>('.kr-f1'), figs.f1); if (figs.f2) paint(q<HTMLCanvasElement>('.kr-f2'), figs.f2); if (figs.f3) paint(q<HTMLCanvasElement>('.kr-f3'), figs.f3); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(redraw).observe(q('.kr-out'));
+  sel('.kr-pre').value = '0'; run();
+</script>
