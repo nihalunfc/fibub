@@ -34,6 +34,11 @@ import DataFile from '../../components/DataFile.astro';
     <h3>Which conditions differ?</h3>
     <div class="ax-scroll"><table class="ft-post"><thead></thead><tbody></tbody></table></div>
     <p class="ax-help ft-postnote"></p>
+    <div class="ft-designbox">
+      <h3>What this design can show</h3>
+      <dl class="ax-facts ft-design"></dl>
+      <p class="ax-help ft-designnote"></p>
+    </div>
     <div class="ft-cdbox">
       <h3>Mean ranks and the critical difference</h3>
       <canvas class="ax-fig ft-cd" role="img" aria-label="Mean ranks"></canvas>
@@ -124,20 +129,28 @@ import DataFile from '../../components/DataFile.astro';
         head(cond, [['Condition', false], ['n', true], ['Median', true], ['Mean rank', true], ['Rank sum', true]]);
         nm.forEach((n, j) => { const tr = (cb as HTMLTableSectionElement).insertRow(); cell(tr, n); cell(tr, String(f.n), 'r'); cell(tr, sig(f.medians[j], 4), 'r'); cell(tr, sig(f.meanRanks[j], 4), 'r'); cell(tr, sig(f.rankSums[j], 4), 'r'); rows.push([n, String(f.n), sig(f.medians[j], 4), sig(f.meanRanks[j], 4), sig(f.rankSums[j], 4)]); csvRows.push(['condition', n, f.n, f.medians[j], f.meanRanks[j], f.rankSums[j]]); });
         const nem = F.nemenyi(f), wil = F.pairwiseWilcoxon(P.data, adj), cd = F.criticalDifference(k, f.n, alpha);
-        head(post, [['Pair', false], ['Mean rank difference', true], ['Nemenyi p', true], ['Wilcoxon W', true], ['Wilcoxon p (' + adjName + ')', true]]);
+        head(post, [['Pair', false], ['Mean rank difference', true], ['Nemenyi p', true], ['Wilcoxon W', true], ['Wilcoxon p (' + adjName + ')', true], ['Wilcoxon method', true]]);
         const body: string[][] = [];
-        nem.forEach((r, x) => { const tr = (pb as HTMLTableSectionElement).insertRow(), w = wil[x]; const t = [`${nm[r.i]} vs ${nm[r.j]}`, sig(r.diff, 3), p4(r.p), sig(w.stat, 4), p4(w.padj)]; t.forEach((s, c) => { const td = cell(tr, s, c ? 'r' : ''); if ((c === 2 && r.p < alpha) || (c === 4 && w.padj < alpha)) td.classList.add('ft-sig'); }); body.push(t); csvRows.push(['pair', t[0], r.diff, r.p, w.stat, w.p, w.padj]); });
-        q('.ft-postnote').textContent = `Nemenyi p-values already account for all ${nem.length} comparisons. Wilcoxon p-values are ${adjName}. Bold means p < ${alpha}. Critical difference at α = ${alpha}: ${sig(cd, 4)} mean-rank units.`;
-        cdBox.hidden = false;
+        nem.forEach((r, x) => { const tr = (pb as HTMLTableSectionElement).insertRow(), w = wil[x]; const t = [`${nm[r.i]} vs ${nm[r.j]}`, sig(r.diff, 3), p4(r.p), sig(w.stat, 4), p4(w.padj), w.method === 'exact' ? 'exact' : w.method === 'none' ? 'no differences' : 'normal approximation']; t.forEach((s, c) => { const td = cell(tr, s, c ? 'r' : ''); if ((c === 2 && r.p < alpha) || (c === 4 && w.padj < alpha)) td.classList.add('ft-sig'); }); body.push(t); csvRows.push(['pair', t[0], r.diff, r.p, w.stat, w.p, w.padj, t[5]]); });
+        q('.ft-postnote').textContent = `Nemenyi p-values already account for all ${nem.length} comparisons. Wilcoxon p-values are ${adjName}; the last column says whether each used the exact test (no tied differences, 50 or fewer non-zero pairs) or the normal approximation, which is less cautious for small p. Bold means p < ${alpha}. Critical difference at α = ${alpha}: ${sig(cd, 4)} mean-rank units.`;
+        cdBox.hidden = false; q('.ft-designbox').hidden = false;
+        const df = F.designFacts(k, f.n, alpha, adj), pe = (v: number) => (v < 0.0001 ? v.toExponential(2) : sig(v, 3));
+        const dRows: [string, string][] = [
+          ['Nemenyi critical difference', `${sig(df.cd, 3)} of a possible ${df.span} rank units (${sig(df.cdPct, 3)} %)`],
+          [adj === 'none' ? 'Smallest unadjusted Wilcoxon p' : `Smallest ${adjName} Wilcoxon p`, `${pe(df.minAdj)}${df.adjUseless ? ' (above α)' : ''}`],
+        ];
+        q('.ft-design').replaceChildren(...dRows.map(([a, b]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; d.append(dt, dd); return d; }));
+        q('.ft-designnote').textContent = `The critical difference is ${sig(df.cd, 3)} of a possible ${df.span} rank units (${sig(df.cdPct, 3)} %). The most two mean ranks can differ by is ${df.span} (one condition always ranked first, another always last), so a larger share means the ordering must be very consistent. ${df.cdUseless ? 'It is as large as the whole span, so the Nemenyi post hoc can never find a pair here; collect more subjects. ' : ''}${adj === 'none' ? `With ${f.n} subjects the smallest p the exact Wilcoxon test can give is 2/2^${f.n} = ${pe(df.minRaw)}.` : `The smallest ${adjName} p this design can reach is ${pe(df.minAdj)} (2/2^${f.n} = ${pe(df.minRaw)} for one pair, times ${df.pairs} pairs).`} ${df.adjUseless ? `That is not below α = ${alpha}, so no pair can ever be significant by this route.` : `That is below α = ${alpha}, so a pair can reach significance.`} Both numbers depend only on the number of conditions and subjects, not on your values.`;
         const fig = cdFigure(nm, f.meanRanks, cd); cdDraw = fig.draw; cdSize = [fig.W, fig.H];
         report = [
           { title: 'Friedman test', text: [big, say], facts },
           { title: 'Conditions', table: { head: ['Condition', 'n', 'Median', 'Mean rank', 'Rank sum'], rows, align: ['l', 'r', 'r', 'r', 'r'] } },
-          { title: 'Post hoc comparisons', table: { head: ['Pair', 'Mean rank diff', 'Nemenyi p', 'Wilcoxon W', `Wilcoxon p (${adjName})`], rows: body, align: ['l', 'r', 'r', 'r', 'r'] }, note: q('.ft-postnote').textContent! },
+          { title: 'Post hoc comparisons', table: { head: ['Pair', 'Mean rank diff', 'Nemenyi p', 'Wilcoxon W', `Wilcoxon p (${adjName})`, 'Wilcoxon method'], rows: body, align: ['l', 'r', 'r', 'r', 'r', 'r'] }, note: q('.ft-postnote').textContent! },
+          { title: 'What this design can show', facts: dRows, text: [q('.ft-designnote').textContent!] },
           { title: 'Mean ranks and critical difference', figure: { w: fig.W, h: fig.H, alt: 'Mean ranks of each condition with Nemenyi critical difference bars', draw: (ctx, w, h, pal) => fig.draw(canvasPainter(ctx), w, h, pal) } as Figure },
         ];
         copyText = [big, say, '', ...nm.map((n, j) => `${n}: mean rank ${sig(f.meanRanks[j], 4)}, median ${sig(f.medians[j], 4)}`)].join('\n');
-        csvText = csv([['kind', 'name', 'n or diff', 'median or Nemenyi p', 'mean rank or Wilcoxon W', 'rank sum or Wilcoxon p', 'Wilcoxon adj p'], ...csvRows.map((r) => [...r, ...Array(7 - r.length).fill('')])]);
+        csvText = csv([['kind', 'name', 'n or diff', 'median or Nemenyi p', 'mean rank or Wilcoxon W', 'rank sum or Wilcoxon p', 'Wilcoxon adj p', 'Wilcoxon method'], ...csvRows.map((r) => [...r, ...Array(8 - r.length).fill('')])]);
         paint(q<HTMLCanvasElement>('.ft-cd'), { w: fig.W, h: fig.H, alt: 'Mean ranks of each condition with Nemenyi critical difference bars', draw: (ctx, w, h, pal) => fig.draw(canvasPainter(ctx), w, h, pal) });
       } else {
         const c = F.cochranQ(P.data), sigAll = c.p < alpha;
@@ -151,7 +164,7 @@ import DataFile from '../../components/DataFile.astro';
         const body: string[][] = [];
         mc.forEach((r) => { const tr = (pb as HTMLTableSectionElement).insertRow(); const t = [`${nm[r.i]} vs ${nm[r.j]}`, sig(100 * r.diff, 3) + ' points', String(r.stat), p4(r.padj)]; t.forEach((s, x) => { const td = cell(tr, s, x ? 'r' : ''); if (x === 3 && r.padj < alpha) td.classList.add('ft-sig'); }); body.push(t); csvRows.push(['pair', t[0], r.diff, r.stat, r.p, r.padj]); });
         q('.ft-postnote').textContent = `Exact two-sided McNemar test on the subjects who answered differently in the two conditions; p-values are ${adjName}. Bold means p < ${alpha}.`;
-        cdBox.hidden = true; cdDraw = null;
+        cdBox.hidden = true; cdDraw = null; q('.ft-designbox').hidden = true;
         report = [
           { title: "Cochran's Q test", text: [big, say], facts },
           { title: 'Conditions', table: { head: ['Condition', 'n', 'Yes (1)', 'Share yes'], rows, align: ['l', 'r', 'r', 'r'] } },
