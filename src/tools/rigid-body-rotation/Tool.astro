@@ -1,0 +1,275 @@
+---
+// #T1646 Spinning bodies: Euler's equations for a torque-free rigid body, polhodes, flips about the middle axis.
+import '../../styles/astro.css';
+---
+<div class="ax rb">
+  <div class="ax-card">
+    <div class="ax-grid">
+      <label>Example <select class="rb-ex"></select></label>
+      <label>Speed <select class="rb-speed"><option value="0.5">×½</option><option value="1" selected>×1</option><option value="3">×3</option><option value="10">×10</option><option value="30">×30</option></select></label>
+    </div>
+    <div class="ax-row rb-btns">
+      <button type="button" class="btn small rb-play">Pause</button>
+      <button type="button" class="btn secondary small rb-reset">Restart</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>The body</h2>
+    <p class="ax-help">The three principal moments of inertia: how hard it is to spin the body about each of its three main axes (any positive numbers; a bigger number means harder to turn).</p>
+    <div class="ax-grid rb-in">
+      <label>I<sub>1</sub> <input class="rb-I" data-i="0" type="number" step="any" value="1" inputmode="decimal" /></label>
+      <label>I<sub>2</sub> <input class="rb-I" data-i="1" type="number" step="any" value="2" inputmode="decimal" /></label>
+      <label>I<sub>3</sub> <input class="rb-I" data-i="2" type="number" step="any" value="3" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">How it starts spinning: the angular velocity about each axis, in turns per unit of time times 2 pi (radians per unit time).</p>
+    <div class="ax-grid rb-in">
+      <label>&omega;<sub>1</sub> <input class="rb-w" data-i="0" type="number" step="any" value="0.1" inputmode="decimal" /></label>
+      <label>&omega;<sub>2</sub> <input class="rb-w" data-i="1" type="number" step="any" value="0" inputmode="decimal" /></label>
+      <label>&omega;<sub>3</sub> <input class="rb-w" data-i="2" type="number" step="any" value="1" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-err rb-err" hidden></p>
+    <p class="ax-help rb-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The tumble in the room</h2>
+    <canvas class="rb-cv rb-box" role="img" aria-label="The body tumbling, seen from outside"></canvas>
+    <p class="ax-help">Seen from the room. Black arrow: the angular momentum, which never changes. Red arrow: the angular velocity. Blue, orange and green faces are the three axes.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Polhodes on the momentum sphere</h2>
+    <canvas class="rb-cv rb-sph" role="img" aria-label="Paths of the angular momentum direction as seen from the body"></canvas>
+    <div class="ax-grid rb-view">
+      <label>Turn the view <input type="range" class="rb-az" min="-180" max="180" step="1" value="-35" /></label>
+      <label>Tilt the view <input type="range" class="rb-el" min="-80" max="80" step="1" value="25" /></label>
+    </div>
+    <p class="ax-help">The sphere is every direction the angular momentum can point <em>as seen from the body</em>. Each curve is one possible motion; the dot is where yours is now. Blue loops circle the axis with the largest moment, green loops the axis with the smallest. The orange curves separate them and cross at the middle axis: the unstable point. The numbered dots are the three axes (1, 2, 3).</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="rb-status"></p>
+    <dl class="ax-facts rb-facts"></dl>
+    <canvas class="rb-cv rb-time" role="img" aria-label="Angular velocity components over time"></canvas>
+    <div class="ax-legend rb-leg"></div>
+    <p class="rb-why"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary rb-png">PNG</button>
+      <button type="button" class="btn secondary rb-csv">CSV</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .rb-btns { margin-top: 12px; }
+  .rb-in { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 6px 0 12px; }
+  .rb-cv { display: block; width: 100%; max-width: 640px; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .rb-view { margin-top: 10px; max-width: 640px; margin-left: auto; margin-right: auto; }
+  .rb input[type=range] { width: 100%; accent-color: var(--accent); }
+  .rb-status { margin: 0 0 10px; }
+  .rb-why { margin: 12px 0 0; font-size: 15px; }
+  .rb-why:empty, .rb-note:empty { display: none; }
+  .rb [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/rigid-body-rotation';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.rb') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const Iin = [...root.querySelectorAll<HTMLInputElement>('.rb-I')], Win = [...root.querySelectorAll<HTMLInputElement>('.rb-w')];
+  type Ex = { label: string; I: R.V3; w: R.V3; broken?: boolean; why?: string; speed?: number };
+  const EXS: Ex[] = [
+    { label: 'Spin about the largest axis: stable', I: [1, 2, 3], w: [0.1, 0.05, 1] },
+    { label: 'Spin about the smallest axis: stable', I: [1, 2, 3], w: [1, 0.05, 0.1] },
+    { label: 'Tennis racket flip: spin about the middle axis', I: [1, 2, 3], w: [0.05, 1, 0.02], speed: 3 },
+    { label: 'Wing nut (Dzhanibekov): flips again and again', I: [1, 2.8, 3], w: [0.02, 1, 0.01], speed: 3 },
+    { label: 'Flat disc (frisbee): free precession', I: [1, 1, 2], w: [0.3, 0, 1] },
+    { label: 'Long cigar: precession runs backwards', I: [2, 2, 1], w: [0.3, 0, 1] },
+    { label: 'Book thrown with all three axes in play', I: [1, 2, 3], w: [0.6, 1, 0.5], speed: 3 },
+    { label: 'Almost a sphere: very slow wobble', I: [1, 1, 1.05], w: [0.2, 0, 1] },
+    { label: 'Broken: a tiny wobble (1e-6) about the middle axis grows', I: [1, 2, 3], w: [1e-6, 1, 0], broken: true, speed: 10, why: 'The middle axis is a balance point, not a resting place. A wobble of one millionth grows by a factor e every 1.7 time units until the body flips, however carefully you start it.' },
+    { label: 'Broken: a perfect middle-axis spin never flips', I: [1, 2, 3], w: [0, 1, 0], broken: true, speed: 10, why: 'With exactly zero wobble the equations give exactly zero for ever, so the computer shows a calm spin. It is an unstable balance: any real body has some wobble, and Euler\'s equations would use it.' },
+    { label: 'Broken: moments no real body can have', I: [1, 1, 5], w: [0.3, 0, 1], broken: true, why: 'Any real body has I3 no bigger than I1 + I2 (the axis moments are sums of mass times distance squared). With 5 against 1 + 1 the equations still run, but no object could be built that way, so the box is only a sketch.' },
+  ];
+  let I: R.V3 = [1, 2, 3], w0: R.V3 = [0.1, 0, 1], body = new R.Body(I, w0), playing = true, raf = 0, last = 0, speed = 1, curWhy = '';
+  let hist: { t: number[]; w: number[][] } = { t: [], w: [[], [], []] }, trail: R.V3[] = [], amp0 = 1, maxAmp = 0, flips = 0, lastSign = [0, 0, 0];
+  let polh: { pts: R.V3[]; kind: number }[] = [];
+  let az = -35, el = 25;
+  const cvs = { box: $<HTMLCanvasElement>('.rb-box'), sph: $<HTMLCanvasElement>('.rb-sph'), time: $<HTMLCanvasElement>('.rb-time') };
+
+  function read(): boolean {
+    const er = $<HTMLElement>('.rb-err'); const nI = Iin.map((e) => Number(e.value)), nW = Win.map((e) => Number(e.value));
+    const bad = (m: string) => { er.textContent = m; er.hidden = false; return false; };
+    if (Iin.some((e) => e.value.trim() === '') || Win.some((e) => e.value.trim() === '')) return bad('Fill in all six boxes (moments of inertia and starting spins).');
+    if (nI.some((v) => !Number.isFinite(v)) || nW.some((v) => !Number.isFinite(v))) return bad('Those boxes need plain numbers.');
+    if (nI.some((v) => v <= 0)) return bad('A moment of inertia must be bigger than zero.');
+    if (nI.some((v) => v > 1e6) || Math.max(...nI) / Math.min(...nI) > 1e4) return bad('Keep the three moments within a factor of 10,000 of each other.');
+    if (nW.every((v) => v === 0)) return bad('Give the body some spin: at least one of the three angular velocities must not be zero.');
+    if (nW.some((v) => Math.abs(v) > 1e3)) return bad('Keep the spins below 1000.');
+    er.hidden = true; I = nI as R.V3; w0 = nW as R.V3;
+    const s = [...I].sort((a, b) => a - b); $<HTMLElement>('.rb-note').textContent = s[2] > s[0] + s[1] + 1e-12 ? 'Careful: the largest moment is more than the other two added together, which no real body can have.' : '';
+    return true;
+  }
+  function restart() {
+    if (!read()) return; body = new R.Body(I, w0); hist = { t: [], w: [[], [], []] }; trail = []; maxAmp = 0; flips = 0; lastSign = [0, 0, 0];
+    amp0 = Math.max(transverse(w0), 1e-300); buildPolhodes(); record(); draw();
+  }
+  function main(wv: R.V3): 0 | 1 | 2 { const L = R.angMomBody(I, wv).map(Math.abs); return (L[0] >= L[1] && L[0] >= L[2] ? 0 : L[1] >= L[2] ? 1 : 2) as 0 | 1 | 2; }
+  function transverse(wv: R.V3): number { const a = main(w0); return Math.hypot(...wv.filter((_, i) => i !== a)); }
+  function buildPolhodes() {
+    polh = []; const T = 18 * Math.max(...I), n = 360; const idx = [0, 1, 2];
+    for (const a of idx) for (const d of [0.22, 0.5, 0.85]) for (let s = 0; s < 6; s++) {
+      const th = s * Math.PI / 3; const o = idx.filter((i) => i !== a); const l: R.V3 = [0, 0, 0]; l[a] = Math.cos(d); l[o[0]] = Math.sin(d) * Math.cos(th); l[o[1]] = Math.sin(d) * Math.sin(th);
+      if (l[a] < 0.05) continue; const E = R.polhodeEnergy(I, l), sepE = 1 / (2 * [...I].sort((x, y) => x - y)[1]);
+      const kind = Math.abs(E - sepE) < 1e-9 ? 3 : E < sepE ? 2 : 0; polh.push({ pts: R.polhode(I, l, T, n), kind });
+    }
+    // dedupe visually by keeping all; the separatrix are two great circles
+    const s = [...I].map((v, i) => [v, i]).sort((a, b) => (a[0] as number) - (b[0] as number)); const lo = s[0][1] as number, mid = s[1][1] as number, hi = s[2][1] as number;
+    const A = 1 / I[lo] - 1 / I[mid], B = 1 / I[mid] - 1 / I[hi];
+    if (A > 1e-9 && B > 1e-9) {
+      const rho = Math.sqrt(B / A); // l_lo = +- rho * l_hi on the separatrix
+      for (const sg of [1, -1]) { const pts: R.V3[] = []; for (let i = 0; i <= 200; i++) { const ph = 2 * Math.PI * i / 200; const ea = [0, 0, 0], l: R.V3 = [0, 0, 0]; const nrm = Math.sqrt(1 + rho * rho); ea[lo] = sg * rho / nrm; ea[hi] = 1 / nrm; l[lo] = Math.cos(ph) * ea[lo]; l[hi] = Math.cos(ph) * ea[hi]; l[mid] = Math.sin(ph); pts.push(l); } polh.push({ pts, kind: 1 }); }
+    }
+  }
+  function record() {
+    const t = body.t; if (hist.t.length && t - hist.t[hist.t.length - 1] < 0.04) return;
+    hist.t.push(t); for (let i = 0; i < 3; i++) hist.w[i].push(body.w[i]);
+    if (hist.t.length > 6000) { hist.t = hist.t.filter((_, i) => i % 2 === 0); hist.w = hist.w.map((a) => a.filter((_, i) => i % 2 === 0)); }
+    const L = R.angMomBody(I, body.w), n = Math.hypot(...L); trail.push([L[0] / n, L[1] / n, L[2] / n]); if (trail.length > 500) trail.shift();
+    const a = main(w0); const amp = Math.hypot(...body.w.filter((_, i) => i !== a)); maxAmp = Math.max(maxAmp, amp);
+    const sgn = Math.sign(body.w[a]); if (sgn !== 0 && lastSign[0] !== 0 && sgn !== lastSign[0]) flips++; if (sgn !== 0) lastSign[0] = sgn;
+  }
+  function frame(now: number) {
+    raf = 0; if (!playing) return; const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    body.advance(dt * speed, 0.002); record(); draw(); raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf && playing) { last = 0; raf = requestAnimationFrame(frame); } }
+
+  // ----- drawing -----
+  const fit = (c: HTMLCanvasElement, ratio: number) => {
+    const w = Math.max(260, Math.min(640, Math.round(c.getBoundingClientRect().width || 320))), h = Math.round(w * ratio), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    c.style.aspectRatio = `${w} / ${h}`; const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  };
+  const light = (pal: ReturnType<typeof pagePalette>) => pal.bg === '#ffffff';
+  const AXC = (pal: ReturnType<typeof pagePalette>) => (pal.red ? ['#a30000', '#7a0000', '#c00000'] : light(pal) ? ['#0072B2', '#D55E00', '#009E73'] : ['#56B4E9', '#E69F00', '#5fd3a8']);
+  function boxDims(): R.V3 {
+    const a2 = 6 * (I[1] + I[2] - I[0]), b2 = 6 * (I[0] + I[2] - I[1]), c2 = 6 * (I[0] + I[1] - I[2]);
+    let d: R.V3 = a2 > 0 && b2 > 0 && c2 > 0 ? [Math.sqrt(a2), Math.sqrt(b2), Math.sqrt(c2)] : [1 / Math.sqrt(I[0]), 1 / Math.sqrt(I[1]), 1 / Math.sqrt(I[2])];
+    const m = Math.max(...d); return [d[0] / m, d[1] / m, d[2] / m];
+  }
+  function draw() {
+    const pal = pagePalette(); drawBox(pal); drawSphere(pal); drawTime(pal); stats();
+  }
+  function drawBox(pal: ReturnType<typeof pagePalette>) {
+    const { ctx, w, h } = fit(cvs.box, 0.75); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const Lw = body.Lw0, Ln = Math.hypot(...Lw); const u: R.V3 = [Lw[0] / Ln, Lw[1] / Ln, Lw[2] / Ln];
+    let r: R.V3 = Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; const dot = r[0] * u[0] + r[1] * u[1] + r[2] * u[2]; r = [r[0] - dot * u[0], r[1] - dot * u[1], r[2] - dot * u[2]]; const rn = Math.hypot(...r); r = [r[0] / rn, r[1] / rn, r[2] / rn];
+    const d: R.V3 = [u[1] * r[2] - u[2] * r[1], u[2] * r[0] - u[0] * r[2], u[0] * r[1] - u[1] * r[0]];
+    const T = 0.45, ct = Math.cos(T), st = Math.sin(T);
+    const proj = (p: R.V3): [number, number, number] => { const a = p[0] * r[0] + p[1] * r[1] + p[2] * r[2], b = p[0] * u[0] + p[1] * u[1] + p[2] * u[2], c = p[0] * d[0] + p[1] * d[1] + p[2] * d[2]; return [a, b * ct - c * st, b * st + c * ct]; };
+    const dims = boxDims(), sc = Math.min(w, h) * 0.3; const cx = w / 2, cy = h / 2 + 8;
+    const corners: R.V3[] = []; for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) corners.push([sx * dims[0] / 2, sy * dims[1] / 2, sz * dims[2] / 2]);
+    const wc = corners.map((c) => R.toWorld(body.q, c)), pc = wc.map(proj);
+    const faces: { idx: number[]; axis: number; z: number }[] = [];
+    const id = (sx: number, sy: number, sz: number) => ((sx + 1) / 2) * 4 + ((sy + 1) / 2) * 2 + (sz + 1) / 2;
+    for (const s of [-1, 1]) {
+      faces.push({ idx: [id(s, -1, -1), id(s, 1, -1), id(s, 1, 1), id(s, -1, 1)], axis: 0, z: 0 }); faces.push({ idx: [id(-1, s, -1), id(1, s, -1), id(1, s, 1), id(-1, s, 1)], axis: 1, z: 0 }); faces.push({ idx: [id(-1, -1, s), id(1, -1, s), id(1, 1, s), id(-1, 1, s)], axis: 2, z: 0 });
+    }
+    faces.forEach((f) => (f.z = f.idx.reduce((s, i) => s + pc[i][2], 0) / 4)); faces.sort((a, b) => b.z - a.z);
+    const col = AXC(pal);
+    // arrows behind the body first
+    const arrow = (p: R.V3, c: string, wd: number, label: string) => { const q = proj(p); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(cx, cy); const x = cx + q[0] * sc, y = cy - q[1] * sc; ctx.lineTo(x, y); ctx.stroke(); const a = Math.atan2(cy - y, x - cx); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 9 * Math.cos(-a) + 4 * Math.sin(-a), y - 9 * Math.sin(-a) - 4 * Math.cos(-a)); ctx.lineTo(x - 9 * Math.cos(-a) - 4 * Math.sin(-a), y - 9 * Math.sin(-a) + 4 * Math.cos(-a)); ctx.fill(); ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(label, x + 5, y - 2); };
+    arrow([u[0] * 1.9, u[1] * 1.9, u[2] * 1.9], pal.ink, 2.5, 'L');
+    for (const f of faces) {
+      ctx.beginPath(); f.idx.forEach((i, j) => (j ? ctx.lineTo(cx + pc[i][0] * sc, cy - pc[i][1] * sc) : ctx.moveTo(cx + pc[i][0] * sc, cy - pc[i][1] * sc))); ctx.closePath();
+      ctx.globalAlpha = 0.55; ctx.fillStyle = col[f.axis]; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.stroke();
+    }
+    const ww = R.toWorld(body.q, body.w), wl = Math.hypot(...ww) || 1, k = 1.7 / Math.max(wl, 1e-12) * Math.min(1, wl / (Math.hypot(...w0) || 1) * 1.0);
+    arrow([ww[0] * k, ww[1] * k, ww[2] * k], pal.bad, 2.5, 'ω');
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`t = ${sig(body.t, 4)}`, 8, 8);
+  }
+  function rotView(p: R.V3): [number, number, number] {
+    const a = az * Math.PI / 180, e = el * Math.PI / 180; const x1 = p[0] * Math.cos(a) - p[1] * Math.sin(a), y1 = p[0] * Math.sin(a) + p[1] * Math.cos(a);
+    // x1 is screen right; tilt about the x axis: y2 is screen up, z2 towards the viewer
+    return [x1, p[2] * Math.cos(e) + y1 * Math.sin(e), -p[2] * Math.sin(e) + y1 * Math.cos(e)].map((v) => v) as [number, number, number];
+  }
+  function drawSphere(pal: ReturnType<typeof pagePalette>) {
+    const { ctx, w, h } = fit(cvs.sph, 1); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, rad = Math.min(w, h) * 0.42; const col = AXC(pal);
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 7); ctx.stroke();
+    // equator and meridian guides
+    const KC = [col[0], pal.warn, col[2], pal.warn];
+    for (const pl of polh) {
+      const pts = pl.pts.map(rotView); ctx.lineWidth = pl.kind === 1 ? 2 : 1.3; ctx.strokeStyle = pl.kind === 1 || pl.kind === 3 ? pal.warn : pl.kind === 2 ? pal.accent : pal.good;
+      for (let seg = 0; seg < 2; seg++) {
+        ctx.globalAlpha = seg === 0 ? 0.9 : 0.18; ctx.beginPath(); let pen = false;
+        for (let i = 0; i < pts.length; i++) { const front = pts[i][2] >= 0; if ((seg === 0) !== front) { pen = false; continue; } const x = cx + pts[i][0] * rad, y = cy - pts[i][1] * rad; pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; }
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1; void KC;
+    // axes
+    ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let a = 0; a < 3; a++) for (const s of [1, -1]) { const p: R.V3 = [0, 0, 0]; p[a] = s; const q = rotView(p); ctx.globalAlpha = q[2] >= 0 ? 1 : 0.3; ctx.fillStyle = col[a]; ctx.beginPath(); ctx.arc(cx + q[0] * rad, cy - q[1] * rad, 4, 0, 7); ctx.fill(); if (s === 1) { ctx.fillStyle = pal.ink; ctx.fillText(String(a + 1), cx + q[0] * (rad + 12), cy - q[1] * (rad + 12)); } }
+    ctx.globalAlpha = 1;
+    // trail and the dot
+    if (trail.length > 1) { ctx.strokeStyle = pal.bad; ctx.lineWidth = 2.4; for (let i = 1; i < trail.length; i++) { const a = rotView(trail[i - 1]), b = rotView(trail[i]); ctx.globalAlpha = (b[2] >= 0 ? 0.9 : 0.25) * (0.2 + 0.8 * i / trail.length); ctx.beginPath(); ctx.moveTo(cx + a[0] * rad, cy - a[1] * rad); ctx.lineTo(cx + b[0] * rad, cy - b[1] * rad); ctx.stroke(); } ctx.globalAlpha = 1; const q = rotView(trail[trail.length - 1]); ctx.fillStyle = pal.bad; ctx.beginPath(); ctx.arc(cx + q[0] * rad, cy - q[1] * rad, 5.5, 0, 7); ctx.fill(); }
+  }
+  function drawTime(pal: ReturnType<typeof pagePalette>) {
+    const { ctx, w, h } = fit(cvs.time, 0.55); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const m = { l: 46, r: 10, t: 10, b: 24 }, pw = w - m.l - m.r, ph = h - m.t - m.b; const t1 = Math.max(hist.t[hist.t.length - 1] || 1, 20);
+    let a = 0.05; for (const arr of hist.w) for (const v of arr) a = Math.max(a, Math.abs(v)); a *= 1.1;
+    const X = (t: number) => m.l + t / t1 * pw, Y = (v: number) => m.t + (0.5 - v / (2 * a)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const ts = niceTicks(-a, a, 5), st = ts.length > 1 ? ts[1] - ts[0] : 1; for (const v of ts) { const y = Y(v); ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(w - m.r, y); ctx.stroke(); ctx.fillText(tickLabel(v, st), m.l - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const xs = niceTicks(0, t1, 6), xst = xs.length > 1 ? xs[1] - xs[0] : 1; for (const v of xs) ctx.fillText(tickLabel(v, xst), X(v), m.t + ph + 4);
+    ctx.strokeStyle = pal.line; ctx.strokeRect(m.l, m.t, pw, ph); const col = AXC(pal);
+    ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+    for (let i = 0; i < 3; i++) { ctx.strokeStyle = col[i]; ctx.lineWidth = 2; ctx.beginPath(); hist.t.forEach((t, j) => (j ? ctx.lineTo(X(t), Y(hist.w[i][j])) : ctx.moveTo(X(t), Y(hist.w[i][j])))); ctx.stroke(); }
+    ctx.restore();
+    $<HTMLElement>('.rb-leg').innerHTML = [0, 1, 2].map((i) => `<span><i style="background:${col[i]}"></i>ω<sub>${i + 1}</sub> (moment ${sig(I[i], 3)})</span>`).join('');
+  }
+  function stats() {
+    const a = main(w0); const size = I[a] === Math.min(...I) ? 'smallest' : I[a] === Math.max(...I) ? 'largest' : 'middle'; const stab = R.axisStability(I, a);
+    const spin = Math.abs(w0[a]); const lam = R.growthRate(I, spin); const amp = Math.hypot(...body.w.filter((_, i) => i !== a)); const row = (k: string, v: string, s = '') => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`;
+    let h = row('Time', sig(body.t, 4)) + row('Energy', sig(body.E, 8), `drift ${body.energyDrift.toExponential(1)}`) + row('|L| (angular momentum)', sig(body.L, 8), `drift ${body.momentumDrift.toExponential(1)}`) + row('L in the room moves by', body.worldDrift.toExponential(1), 'should stay near 0');
+    if (stab === 'unstable') h += row('Wobble grows by', 'e^(' + sig(lam, 3) + ' t)', `a factor of 2 every ${sig(Math.LN2 / lam, 3)}`);
+    else if (stab === 'stable') h += row('Wobble frequency', sig(R.wobbleFrequency(I, a, spin), 3), 'radians per unit time');
+    h += row('Flips so far', String(flips), 'spin about the main axis reversed');
+    $<HTMLElement>('.rb-facts').innerHTML = h;
+    const ratio = amp0 > 1e-300 ? amp / amp0 : 1; let st = '';
+    const axis = a + 1; const wordSz = `axis ${axis}, the ${size} one`;
+    if (stab === 'symmetric') st = `<span class="ax-pill good">Symmetric</span> Two moments are equal (spinning mostly about ${wordSz}). The spin vector circles at a steady rate: ${sig(R.precessionRate(I[(a + 1) % 3] === I[a] ? I[(a + 2) % 3] : I[(a + 1) % 3], I[a], w0[a]), 3)} per unit time.`;
+    else if (stab === 'stable') st = `<span class="ax-pill good">Stable</span> Spinning mostly about ${wordSz}. The wobble stays small (now ${sig(ratio, 3)} times the start).`;
+    else st = `<span class="ax-pill ${ratio > 20 || flips > 0 ? 'bad' : 'warn'}">Unstable</span> Spinning mostly about ${wordSz}. The wobble is now ${sig(ratio, 3)} times the start${flips > 0 ? ' and the body has flipped ' + flips + (flips === 1 ? ' time.' : ' times.') : '.'}`;
+    $<HTMLElement>('.rb-status').innerHTML = st; $<HTMLElement>('.rb-why').textContent = curWhy;
+  }
+
+  // ----- events -----
+  const exSel = $<HTMLSelectElement>('.rb-ex'); exSel.append(new Option('Choose an example…', '')); EXS.forEach((e, i) => exSel.append(new Option(e.label, String(i))));
+  function apply(i: number) {
+    const e = EXS[i]; Iin.forEach((el, j) => (el.value = String(e.I[j]))); Win.forEach((el, j) => (el.value = String(e.w[j]))); curWhy = e.broken ? e.why! : '';
+    speed = e.speed ?? 1; $<HTMLSelectElement>('.rb-speed').value = String(speed); playing = true; $<HTMLElement>('.rb-play').textContent = 'Pause'; restart(); kick();
+  }
+  exSel.addEventListener('change', () => { if (exSel.value !== '') apply(+exSel.value); });
+  [...Iin, ...Win].forEach((el) => el.addEventListener('input', () => { curWhy = ''; restart(); }));
+  $<HTMLSelectElement>('.rb-speed').addEventListener('change', (e) => { speed = +(e.target as HTMLSelectElement).value; });
+  $<HTMLElement>('.rb-play').addEventListener('click', (e) => { playing = !playing; (e.currentTarget as HTMLElement).textContent = playing ? 'Pause' : 'Play'; if (playing) kick(); });
+  $<HTMLElement>('.rb-reset').addEventListener('click', () => { restart(); kick(); });
+  $<HTMLInputElement>('.rb-az').addEventListener('input', (e) => { az = +(e.target as HTMLInputElement).value; draw(); });
+  $<HTMLInputElement>('.rb-el').addEventListener('input', (e) => { el = +(e.target as HTMLInputElement).value; draw(); });
+  $<HTMLElement>('.rb-png').addEventListener('click', () => { cvs.sph.toBlob((b) => b && save(b, 'spinning-body-polhodes.png', 'image/png')); });
+  $<HTMLElement>('.rb-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['t', 'omega1', 'omega2', 'omega3']]; hist.t.forEach((t, i) => rows.push([+t.toFixed(4), hist.w[0][i], hist.w[1][i], hist.w[2][i]])); save(new TextEncoder().encode(csv(rows)), 'spinning-body.csv', 'text/csv'); });
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => draw());
+  (window as any).__rb = { get body() { return body; }, get flips() { return flips; }, get I() { return I; } };
+  restart(); kick();
+</script>

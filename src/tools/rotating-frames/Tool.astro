@@ -1,0 +1,258 @@
+---
+// #T1647 Rotating frames: the same motion from a fixed and a rotating view; turntable, Foucault pendulum, inertial circles, cyclones.
+import '../../styles/astro.css';
+---
+<div class="ax rf">
+  <div class="ax-card">
+    <div class="ax-grid">
+      <label>Example <select class="rf-ex"></select></label>
+    </div>
+    <div class="ax-row rf-modes">
+      <div class="ax-seg" role="group" aria-label="What to look at">
+        <button type="button" data-mode="turntable" aria-pressed="true">Turntable</button>
+        <button type="button" data-mode="foucault" aria-pressed="false">Foucault pendulum</button>
+        <button type="button" data-mode="ocean" aria-pressed="false">Ocean circles</button>
+        <button type="button" data-mode="cyclone" aria-pressed="false">Cyclones</button>
+      </div>
+    </div>
+    <p class="ax-help rf-about"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Settings</h2>
+    <div class="ax-grid rf-set">
+      <label class="rf-s rf-s-turntable">Turntable spin &Omega;: <b class="rf-ov"></b> rad/s (negative = clockwise) <input type="range" class="rf-om" min="-3" max="3" step="0.1" value="1" /></label>
+      <label class="rf-s rf-s-turntable">Rolling speed: <b class="rf-sv"></b> m/s <input type="range" class="rf-sp" min="0.3" max="3" step="0.1" value="1.5" /></label>
+      <label class="rf-s rf-s-turntable">Aim off the centre by <b class="rf-av"></b>&deg; <input type="range" class="rf-aim" min="-60" max="60" step="1" value="0" /></label>
+      <label class="rf-s rf-s-lat">Latitude (degrees; south is negative) <input class="rf-lat" type="number" min="-90" max="90" step="any" value="48.85" inputmode="decimal" /></label>
+      <label class="rf-s rf-s-foucault">Pendulum length (m) <input class="rf-len" type="number" min="1" max="500" step="any" value="67" inputmode="decimal" /></label>
+      <label class="rf-s rf-s-foucault">Earth made <b class="rf-kv"></b> times faster, so you can see it <input type="range" class="rf-k" min="0" max="3.5" step="0.05" value="2.5" /></label>
+      <label class="rf-s rf-s-ocean">Water speed: <b class="rf-wv"></b> m/s <input type="range" class="rf-wsp" min="0.05" max="2" step="0.05" value="0.5" /></label>
+    </div>
+    <p class="ax-err rf-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row rf-ctl">
+      <button type="button" class="btn small rf-play">Pause</button>
+      <label class="rf-prog">Time <input type="range" class="rf-t" min="0" max="1000" step="1" value="0" /></label>
+    </div>
+    <div class="rf-pair">
+      <figure><canvas class="rf-cv rf-a" role="img" aria-label="Fixed view"></canvas><figcaption class="rf-ca"></figcaption></figure>
+      <figure class="rf-fb"><canvas class="rf-cv rf-b" role="img" aria-label="Rotating view"></canvas><figcaption class="rf-cb"></figcaption></figure>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="rf-status"></p>
+    <dl class="ax-facts rf-facts"></dl>
+    <p class="rf-why"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary rf-png">PNG</button>
+      <button type="button" class="btn secondary rf-copy">Copy result</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .rf-modes { margin-top: 12px; }
+  .rf-set { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+  .rf input[type=range] { width: 100%; accent-color: var(--accent); }
+  .rf-ctl { align-items: end; }
+  .rf-prog { flex: 1 1 200px; }
+  .rf-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 12px; }
+  .rf-pair figure { margin: 0; min-width: 0; }
+  .rf-cv { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .rf figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .rf-status { margin: 0 0 10px; }
+  .rf-why { margin: 12px 0 0; font-size: 15px; }
+  .rf-why:empty { display: none; }
+  .rf [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/rotating-frames';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.rf') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  type Mode = 'turntable' | 'foucault' | 'ocean' | 'cyclone';
+  const ABOUT: Record<Mode, string> = {
+    turntable: 'Roll a ball across a turntable that turns. Nobody pushes it sideways: in the room it goes in a straight line. On the turntable it bends, and the bend is blamed on two "forces" that only exist in the turning frame.',
+    foucault: 'A pendulum keeps swinging in the same plane. The floor under it turns with the Earth, so on the floor the plane seems to turn, at 360 degrees times the sine of the latitude per day.',
+    ocean: 'Water set moving and then left alone follows a circle (an inertial circle) on the turning Earth. Its size depends on the speed and on the latitude.',
+    cyclone: 'Air rushing towards a low pressure centre is bent sideways by the Coriolis effect, which is opposite in the two hemispheres, so storms turn opposite ways.',
+  };
+  type Ex = { label: string; mode: Mode; om?: number; sp?: number; aim?: number; lat?: number; len?: number; k?: number; v?: number; broken?: boolean; why?: string };
+  const EXS: Ex[] = [
+    { label: 'Turntable: roll a ball straight across', mode: 'turntable', om: 1, sp: 1.5, aim: 0 },
+    { label: 'Turntable: spinning twice as fast', mode: 'turntable', om: 2, sp: 1.5, aim: 0 },
+    { label: 'Turntable: clockwise instead', mode: 'turntable', om: -1, sp: 1.5, aim: 0 },
+    { label: 'Turntable: not turning at all', mode: 'turntable', om: 0, sp: 1.5, aim: 0 },
+    { label: 'Foucault pendulum in Paris (48.85 N)', mode: 'foucault', lat: 48.85, len: 67, k: 2.5 },
+    { label: 'Foucault pendulum at the North Pole', mode: 'foucault', lat: 90, len: 67, k: 2.5 },
+    { label: 'Foucault pendulum in Sydney (34 S): anticlockwise', mode: 'foucault', lat: -33.87, len: 40, k: 2.5 },
+    { label: 'Ocean: an inertial circle at 45 N', mode: 'ocean', lat: 45, v: 0.5 },
+    { label: 'Cyclone in the north (40 N): anticlockwise', mode: 'cyclone', lat: 40 },
+    { label: 'Cyclone in the south (40 S): clockwise', mode: 'cyclone', lat: -40 },
+    { label: 'Broken: at the equator Foucault does not precess', mode: 'foucault', lat: 0, len: 67, k: 2.5, broken: true, why: 'The Earth turns about an axis that lies flat along the ground at the equator, so the floor never turns about the vertical: sin(0) = 0 and the swing plane stays put with respect to the floor.' },
+    { label: 'Broken: Foucault in real time shows nothing', mode: 'foucault', lat: 48.85, len: 67, k: 0, broken: true, why: 'At real speed the plane turns only 0.05 degrees per swing (about 11 degrees an hour). You can only see it if you wait for hours, or here by making the Earth turn faster.' },
+    { label: 'Broken: ocean circles at the equator never close', mode: 'ocean', lat: 0, v: 0.5, broken: true, why: 'The Coriolis effect needs a sideways part of the Earth\'s turning. At the equator f = 0, the circle has no end (infinite radius) and the water just goes straight on.' },
+    { label: 'Broken: no cyclone near the equator', mode: 'cyclone', lat: 0, broken: true, why: 'With no Coriolis effect, air rushes straight in and out through the low, with no spin. Real storms almost never form within about 5 degrees of the equator.' },
+  ];
+
+  let mode: Mode = 'turntable', playing = true, raf = 0, last = 0, prog = 0, curWhy = '';
+  let om = 1, sp = 1.5, aim = 0, lat = 48.85, len = 67, kexp = 2.5, wsp = 0.5;
+  let cyc: ReturnType<typeof F.cycloneParcels> | null = null, cycLat = NaN;
+  const ca = $<HTMLCanvasElement>('.rf-a'), cb = $<HTMLCanvasElement>('.rf-b');
+  const fit = (c: HTMLCanvasElement) => { const w = Math.max(240, Math.min(480, Math.round(c.getBoundingClientRect().width || 300))), h = w, dpr = Math.min(2, window.devicePixelRatio || 1); if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } c.style.aspectRatio = '1 / 1'; const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h }; };
+  const blue = (pal: ReturnType<typeof pagePalette>) => (pal.red ? '#a30000' : pal.bg === '#ffffff' ? '#0072B2' : '#56B4E9');
+  const orange = (pal: ReturnType<typeof pagePalette>) => (pal.red ? '#7a0000' : pal.bg === '#ffffff' ? '#D55E00' : '#E69F00');
+
+  function readInputs(): boolean {
+    const er = $<HTMLElement>('.rf-err'); const bad = (m: string) => { er.textContent = m; er.hidden = false; return false; };
+    om = +$<HTMLInputElement>('.rf-om').value; sp = +$<HTMLInputElement>('.rf-sp').value; aim = +$<HTMLInputElement>('.rf-aim').value; kexp = +$<HTMLInputElement>('.rf-k').value; wsp = +$<HTMLInputElement>('.rf-wsp').value;
+    $<HTMLElement>('.rf-ov').textContent = om.toFixed(1); $<HTMLElement>('.rf-sv').textContent = sp.toFixed(1); $<HTMLElement>('.rf-av').textContent = String(aim); $<HTMLElement>('.rf-wv').textContent = wsp.toFixed(2);
+    $<HTMLElement>('.rf-kv').textContent = kexp === 0 ? '1 (real life)' : Math.round(10 ** kexp).toLocaleString('en');
+    const l = $<HTMLInputElement>('.rf-lat'), le = $<HTMLInputElement>('.rf-len');
+    if (l.value.trim() === '' || !Number.isFinite(+l.value)) return bad('Type a latitude as a number, for example 48.85 (north) or -33.9 (south).');
+    if (+l.value < -90 || +l.value > 90) return bad('Latitude runs from -90 (South Pole) to 90 (North Pole).');
+    if (le.value.trim() === '' || !Number.isFinite(+le.value) || +le.value < 1 || +le.value > 500) return bad('Pendulum length: type a number of metres between 1 and 500.');
+    lat = +l.value; len = +le.value; er.hidden = true; return true;
+  }
+  function th(): F.Throw { return { omega: om, R: 1, speed: sp, aimDeg: aim }; }
+  const kfac = () => (kexp === 0 ? 1 : 10 ** kexp);
+
+  // ---- drawing helpers ----
+  const arrow = (ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, c: string, label = '') => {
+    const l = Math.hypot(dx, dy); if (l < 3) return; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy); ctx.stroke();
+    const a = Math.atan2(dy, dx); ctx.beginPath(); ctx.moveTo(x + dx, y + dy); ctx.lineTo(x + dx - 8 * Math.cos(a - 0.4), y + dy - 8 * Math.sin(a - 0.4)); ctx.lineTo(x + dx - 8 * Math.cos(a + 0.4), y + dy - 8 * Math.sin(a + 0.4)); ctx.fill();
+    if (label) { ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(label, x + dx + 4, y + dy); }
+  };
+  const clear = (ctx: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) => { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); };
+  const note = (ctx: CanvasRenderingContext2D, pal: ReturnType<typeof pagePalette>, s: string) => { ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(s, 8, 8); };
+
+  let facts = '', status = '', summary = '';
+  const row = (k: string, v: string, s = '') => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`;
+
+  function drawTurntable(pal: ReturnType<typeof pagePalette>) {
+    const T = th(); const tEnd = Math.max(F.timeOffEdge(T), 0.01), t = prog * tEnd;
+    for (const which of ['a', 'b'] as const) {
+      const { ctx, w, h } = fit(which === 'a' ? ca : cb); clear(ctx, w, h, pal); const cx = w / 2, cy = h / 2, s = w * 0.4, P = (p: F.V2): [number, number] => [cx + p[0] * s, cy - p[1] * s];
+      const ang = which === 'a' ? om * t : 0; // the disc turns in the room, not on itself
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-ang); ctx.strokeStyle = pal.line; ctx.fillStyle = pal.grid; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, s, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(s * Math.cos(a), s * Math.sin(a)); ctx.stroke(); }
+      ctx.fillStyle = orange(pal); ctx.beginPath(); ctx.arc(s, 0, 7, 0, 7); ctx.fill(); ctx.restore();
+      // the whole path, dashed, then the part travelled
+      const N = 80; const path = (f: (t: number) => F.V2, upto: number) => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const p = P(f(upto * i / N)); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke(); };
+      const f = which === 'a' ? (u: number) => F.ballFixed(T, u) : (u: number) => F.ballTurntable(T, u);
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); path(f, tEnd); ctx.setLineDash([]);
+      ctx.strokeStyle = blue(pal); ctx.lineWidth = 2.5; path(f, t);
+      const b = P(f(t)); ctx.fillStyle = blue(pal); ctx.beginPath(); ctx.arc(b[0], b[1], 7, 0, 7); ctx.fill();
+      if (which === 'b' && Math.abs(om) > 0) {
+        const r = F.ballTurntable(T, t), hh = 1e-4, p0 = F.ballTurntable(T, t - hh), p2 = F.ballTurntable(T, t + hh), v: F.V2 = [(p2[0] - p0[0]) / (2 * hh), (p2[1] - p0[1]) / (2 * hh)]; const fi = F.fictitious(om, r, v), k = s * 0.18;
+        arrow(ctx, b[0], b[1], fi.coriolis[0] * k, -fi.coriolis[1] * k, blue(pal), 'Coriolis'); arrow(ctx, b[0], b[1], fi.centrifugal[0] * k, -fi.centrifugal[1] * k, orange(pal), 'centrifugal');
+      }
+      note(ctx, pal, which === 'a' ? 'From the room (fixed)' : 'From the turntable (turning with it)');
+    }
+    $<HTMLElement>('.rf-ca').textContent = 'In the room the ball goes in a straight line at steady speed. The orange dot on the rim is the thrower, carried round by the turntable.';
+    $<HTMLElement>('.rf-cb').textContent = 'On the turntable the thrower stands still, and the ball curves. Blue arrow: Coriolis. Orange arrow: centrifugal. Neither is a real push.';
+    const dev = F.ballTurntable(T, tEnd), exit = Math.atan2(dev[1], dev[0]) * 180 / Math.PI;
+    status = om === 0 ? '<span class="ax-pill good">Turntable still</span> Both views agree: a straight line.' : `<span class="ax-pill warn">Turning ${om > 0 ? 'anticlockwise' : 'clockwise'}</span> The path bends ${om > 0 ? 'to the right' : 'to the left'} of the way it is going, as seen from the turntable.`;
+    facts = row('Time to cross', sig(tEnd, 3) + ' s') + row('Speed seen from the room', sig(Math.hypot(...F.launch(T).vIn), 3) + ' m/s', 'rolling speed plus the turntable\'s own motion') + row('Reaches the rim at', sig(exit, 3) + '°', 'from the thrower, on the turntable') + row('Sideways drift after 0.2 s', sig(F.shortDeflection(Math.abs(om), sp, 0.2), 2) + ' m', 'about Ω v t²');
+    summary = `Turntable at ${om} rad/s, ball at ${sp} m/s: reaches the rim ${sig(exit, 3)} degrees from the thrower after ${sig(tEnd, 3)} s.`;
+  }
+  function drawFoucault(pal: ReturnType<typeof pagePalette>) {
+    const Tswing = F.swingPeriod(len), k = kfac(), tsim = prog * 14 * Tswing; // 14 swings across the slider
+    const Om = F.OMEGA_EARTH * k * Math.sin(lat * Math.PI / 180);
+    for (const which of ['a', 'b'] as const) {
+      const { ctx, w, h } = fit(which === 'a' ? ca : cb); clear(ctx, w, h, pal); const cx = w / 2, cy = h / 2, s = w * 0.38;
+      ctx.save(); ctx.translate(cx, cy); if (which === 'a') ctx.rotate(-Om * tsim);
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1.5; ctx.strokeRect(-s * 1.15, -s * 1.15, s * 2.3, s * 2.3); ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.5, -s * 1.15); ctx.lineTo(i * s * 0.5, s * 1.15); ctx.moveTo(-s * 1.15, i * s * 0.5); ctx.lineTo(s * 1.15, i * s * 0.5); ctx.stroke(); }
+      ctx.fillStyle = orange(pal); ctx.fillRect(s * 1.15 - 10, -s * 1.15, 10, 10); ctx.restore(); // a mark on the floor
+      const fixedPos = (u: number): F.V2 => [Math.cos(2 * Math.PI / Tswing * u), 0];
+      const pos = which === 'a' ? fixedPos : (u: number) => F.bobOnFloor(1, Tswing, lat, k, u);
+      // swing line and trace
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); const ps = which === 'a' ? [[-1, 0], [1, 0]] : [F.rot([-1, 0], F.planeRate(lat, k) * tsim), F.rot([1, 0], F.planeRate(lat, k) * tsim)]; ctx.beginPath(); ctx.moveTo(cx + ps[0][0] * s, cy - ps[0][1] * s); ctx.lineTo(cx + ps[1][0] * s, cy - ps[1][1] * s); ctx.stroke(); ctx.setLineDash([]);
+      if (which === 'b') { ctx.strokeStyle = blue(pal); ctx.lineWidth = 1.5; ctx.beginPath(); const W = Math.min(tsim, 6 * Tswing); for (let i = 0; i <= 500; i++) { const p = pos(tsim - W + W * i / 500); i ? ctx.lineTo(cx + p[0] * s, cy - p[1] * s) : ctx.moveTo(cx + p[0] * s, cy - p[1] * s); } ctx.stroke(); }
+      const b = pos(tsim); ctx.fillStyle = which === 'a' ? blue(pal) : orange(pal); ctx.beginPath(); ctx.arc(cx + b[0] * s, cy - b[1] * s, 8, 0, 7); ctx.fill();
+      note(ctx, pal, which === 'a' ? 'From space (fixed stars)' : 'From the floor (turning with the Earth)');
+    }
+    $<HTMLElement>('.rf-ca').textContent = 'Seen from outside, the pendulum swings along one fixed line while the floor (grid, with the orange mark) turns beneath it.';
+    $<HTMLElement>('.rf-cb').textContent = 'Seen from the floor, the swing line turns. Blue: the path of the bob over the last few swings.';
+    const dph = F.foucaultDegPerHour(lat), per = F.foucaultPeriodHours(lat);
+    const dir = lat === 0 ? '' : lat > 0 ? 'clockwise' : 'anticlockwise';
+    status = lat === 0 ? '<span class="ax-pill bad">No precession</span> At the equator the swing plane never turns against the floor.' : `<span class="ax-pill good">Plane turns ${dir}</span> as seen from above, ${sig(Math.abs(dph), 3)}° every hour in real life.`;
+    facts = row('Turning per day', sig(F.foucaultDegPerDay(lat), 4) + '°', '360° × sin(latitude), per sidereal day') + row('Turning per hour', sig(dph, 3) + '°') + row('One full turn takes', per === Infinity ? 'never' : sig(per, 4) + ' h', per === Infinity ? 'sin(0) = 0' : sig(per / 24, 3) + ' days') + row('Swing period', sig(Tswing, 3) + ' s', `pendulum of ${len} m`) + row('Turning per swing (real)', sig(Math.abs(dph) * Tswing / 3600, 2) + '°', 'tiny: that is why the Earth is sped up here') + row('Turning per swing (shown)', sig(Math.abs(Om) * Tswing * 180 / Math.PI, 3) + '°', `Earth ${kexp === 0 ? '1' : Math.round(k).toLocaleString('en')}× faster`);
+    summary = `Foucault pendulum at latitude ${lat}: plane turns ${sig(F.foucaultDegPerDay(lat), 4)} degrees per sidereal day (${sig(dph, 3)} per hour); full turn ${per === Infinity ? 'never' : sig(per, 4) + ' hours'}.`;
+  }
+  function drawOcean(pal: ReturnType<typeof pagePalette>) {
+    const f = F.coriolisParam(lat), per = F.inertialPeriodHours(lat), R = F.inertialRadius(wsp, lat);
+    const hours = per === Infinity ? 24 : per; const path = F.inertialCircle(wsp, lat, hours, 240); let ext = 1; for (const p of path) ext = Math.max(ext, Math.abs(p[0]), Math.abs(p[1])); ext *= 1.15;
+    { const { ctx, w, h } = fit(ca); clear(ctx, w, h, pal); const cx = w / 2, cy = h / 2, s = w * 0.45 / ext; const X = (p: F.V2) => [cx + (p[0] - (per === Infinity ? path[path.length - 1][0] / 2 : 0)) * s, cy - (p[1] + (per === Infinity ? 0 : R)) * s];
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(cx + i * w / 9, 0); ctx.lineTo(cx + i * w / 9, h); ctx.moveTo(0, cy + i * h / 9); ctx.lineTo(w, cy + i * h / 9); ctx.stroke(); }
+      ctx.strokeStyle = blue(pal); ctx.lineWidth = 2.5; const n = Math.max(1, Math.round(prog * (path.length - 1))); ctx.beginPath(); for (let i = 0; i <= n; i++) { const p = X(path[i]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke();
+      ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); path.forEach((q, i) => { const p = X(q); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); ctx.setLineDash([]);
+      const b = X(path[n]); ctx.fillStyle = orange(pal); ctx.beginPath(); ctx.arc(b[0], b[1], 7, 0, 7); ctx.fill(); note(ctx, pal, 'A water parcel, seen from above (east is right)');
+      ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(`grid squares ≈ ${sig(2 * ext / 9 * 1 / 1000, 2)} km`, w - 8, h - 8); }
+    { const { ctx, w, h } = fit(cb); clear(ctx, w, h, pal); ctx.fillStyle = pal.ink; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const lines = [`f = 2Ω sin(lat) = ${sig(f * 1e4, 3)} × 10⁻⁴ per s`, `radius = v / f = ${R === Infinity ? 'no limit' : sig(R / 1000, 3) + ' km'}`, `one lap = ${per === Infinity ? 'never' : sig(per, 3) + ' hours'}`]; lines.forEach((t, i) => ctx.fillText(t, w / 2, h * (0.3 + 0.2 * i))); ctx.fillStyle = pal.muted; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('(the page shows the maths for the left picture)', w / 2, h * 0.85); }
+    $<HTMLElement>('.rf-ca').textContent = 'No force pushes the water along; only the Coriolis effect bends it, always at right angles to its motion, so the speed stays the same and the path is a circle.';
+    $<HTMLElement>('.rf-cb').textContent = '';
+    status = lat === 0 ? '<span class="ax-pill bad">No circle</span> At the equator f = 0: the water goes straight on.' : `<span class="ax-pill good">${lat > 0 ? 'Clockwise' : 'Anticlockwise'}</span> seen from above, in the ${lat > 0 ? 'northern' : 'southern'} hemisphere.`;
+    facts = row('Coriolis parameter f', sig(f, 4) + ' /s', '2 × Earth rate × sin(latitude)') + row('Circle radius', R === Infinity ? 'infinite' : sig(R / 1000, 3) + ' km', 'speed ÷ f') + row('Time for one lap', per === Infinity ? 'never' : sig(per, 4) + ' h', 'half a pendulum day') + row('Speed', sig(wsp, 2) + ' m/s');
+    summary = `Inertial circle at latitude ${lat}, speed ${wsp} m/s: radius ${R === Infinity ? 'infinite' : sig(R / 1000, 3) + ' km'}, period ${per === Infinity ? 'none' : sig(per, 4) + ' h'}.`;
+  }
+  function drawCyclone(pal: ReturnType<typeof pagePalette>) {
+    if (!cyc || cycLat !== lat) { cyc = F.cycloneParcels(lat); cycLat = lat; }
+    const c = cyc!; let ext = 100; for (const p of c.paths) for (const q of p) ext = Math.max(ext, Math.abs(q[0]), Math.abs(q[1])); ext *= 1.1;
+    { const { ctx, w, h } = fit(ca); clear(ctx, w, h, pal); const cx = w / 2, cy = h / 2, s = w * 0.46 / ext; const n = Math.max(1, Math.round(prog * (c.paths[0].length - 1)));
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; for (const r of [200, 400, 600]) { ctx.beginPath(); ctx.arc(cx, cy, r * s, 0, 7); ctx.stroke(); }
+      ctx.fillStyle = pal.muted; ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('L', cx, cy);
+      c.paths.forEach((p, j) => { ctx.strokeStyle = j % 2 ? orange(pal) : blue(pal); ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= n; i++) { const x = cx + p[i][0] * s, y = cy - p[i][1] * s; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); const b = p[n]; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(cx + b[0] * s, cy - b[1] * s, 4.5, 0, 7); ctx.fill(); });
+      note(ctx, pal, 'Air rushing towards a low (L), seen from above'); ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.font = '11px system-ui, sans-serif'; ctx.fillText('rings: 200, 400, 600 km', w - 8, h - 8); }
+    { const { ctx, w, h } = fit(cb); clear(ctx, w, h, pal); ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 20px system-ui, sans-serif';
+      ctx.fillText(c.spin > 0 ? 'Anticlockwise' : c.spin < 0 ? 'Clockwise' : 'No spin', w / 2, h * 0.38); ctx.font = '14px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.fillText(c.spin > 0 ? 'the usual storm in the northern hemisphere' : c.spin < 0 ? 'the usual storm in the southern hemisphere' : 'air goes straight in, straight through', w / 2, h * 0.5); }
+    $<HTMLElement>('.rf-ca').textContent = 'Each coloured line is a parcel of air starting at rest 600 km from the centre of a low. The pressure pulls it in; the Coriolis effect bends it to the right in the north (left in the south).';
+    $<HTMLElement>('.rf-cb').textContent = '';
+    const f = F.coriolisParam(lat);
+    status = c.spin === 0 ? '<span class="ax-pill bad">No spin</span> The Coriolis effect is zero here, so nothing bends the air.' : `<span class="ax-pill good">${c.spin > 0 ? 'Anticlockwise' : 'Clockwise'}</span> low pressure storms turn this way at this latitude.`;
+    facts = row('Coriolis parameter f', sig(f, 4) + ' /s') + row('Spin of the low', c.spin > 0 ? 'anticlockwise' : c.spin < 0 ? 'clockwise' : 'none') + row('Pressure pull', '0.002 m/s²', 'about a 20 m/s wind in balance at 40°');
+    summary = `At latitude ${lat} a low turns ${c.spin > 0 ? 'anticlockwise' : c.spin < 0 ? 'clockwise' : 'not at all'}.`;
+  }
+  function draw() {
+    const pal = pagePalette(); if (mode === 'turntable') drawTurntable(pal); else if (mode === 'foucault') drawFoucault(pal); else if (mode === 'ocean') drawOcean(pal); else drawCyclone(pal);
+    $<HTMLElement>('.rf-fb').hidden = false; $<HTMLElement>('.rf-status').innerHTML = status; $<HTMLElement>('.rf-facts').innerHTML = facts; $<HTMLElement>('.rf-why').textContent = curWhy; root.dataset.summary = summary;
+  }
+  function setMode(m: Mode) {
+    mode = m; root.querySelectorAll<HTMLElement>('.rf-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+    root.querySelectorAll<HTMLElement>('.rf-s').forEach((e) => { e.hidden = !(e.classList.contains('rf-s-' + m) || (e.classList.contains('rf-s-lat') && m !== 'turntable')); });
+    $<HTMLElement>('.rf-about').textContent = ABOUT[m]; prog = 0; $<HTMLInputElement>('.rf-t').value = '0'; if (readInputs()) draw();
+  }
+  function frame(now: number) {
+    raf = 0; if (!playing) return; const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    const dur = mode === 'foucault' ? 14 : 5; prog += dt / dur; if (prog > 1.15) prog = 0; const p = Math.min(1, prog); $<HTMLInputElement>('.rf-t').value = String(Math.round(p * 1000));
+    const keep = prog; prog = p; if (readInputs()) draw(); prog = keep; raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf && playing) { last = 0; raf = requestAnimationFrame(frame); } }
+
+  // ---- events ----
+  const exSel = $<HTMLSelectElement>('.rf-ex'); exSel.append(new Option('Choose an example…', '')); EXS.forEach((e, i) => exSel.append(new Option(e.label, String(i))));
+  const setv = (sel: string, v: number | undefined) => { if (v !== undefined) $<HTMLInputElement>(sel).value = String(v); };
+  exSel.addEventListener('change', () => {
+    if (exSel.value === '') return; const e = EXS[+exSel.value]; setv('.rf-om', e.om); setv('.rf-sp', e.sp); setv('.rf-aim', e.aim); setv('.rf-lat', e.lat); setv('.rf-len', e.len); setv('.rf-k', e.k); setv('.rf-wsp', e.v);
+    curWhy = e.broken ? e.why! : ''; setMode(e.mode); playing = true; $<HTMLElement>('.rf-play').textContent = 'Pause'; kick();
+  });
+  root.querySelectorAll<HTMLElement>('.rf-modes button').forEach((b) => b.addEventListener('click', () => { curWhy = ''; setMode(b.dataset.mode as Mode); kick(); }));
+  root.querySelectorAll<HTMLInputElement>('.rf-set input').forEach((el) => el.addEventListener('input', () => { curWhy = ''; if (readInputs()) draw(); }));
+  $<HTMLElement>('.rf-play').addEventListener('click', (e) => { playing = !playing; (e.currentTarget as HTMLElement).textContent = playing ? 'Pause' : 'Play'; if (playing) kick(); });
+  $<HTMLInputElement>('.rf-t').addEventListener('input', (e) => { prog = +(e.target as HTMLInputElement).value / 1000; if (readInputs()) draw(); });
+  $<HTMLElement>('.rf-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = ca.width + cb.width + 12; c.height = Math.max(ca.height, cb.height); const x = c.getContext('2d')!; x.fillStyle = pagePalette().bg; x.fillRect(0, 0, c.width, c.height); x.drawImage(ca, 0, 0); x.drawImage(cb, ca.width + 12, 0); c.toBlob((b) => b && save(b, 'rotating-frames.png', 'image/png')); });
+  $<HTMLElement>('.rf-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(root.dataset.summary || ''); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => draw());
+  (window as any).__rf = { get mode() { return mode; }, get cyc() { return cyc; } };
+  setMode('turntable'); kick();
+</script>

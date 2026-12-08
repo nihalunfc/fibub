@@ -12,7 +12,7 @@ order: 507
 icon: compass
 works: offline
 updated: 2026-11-09
-related: [wave-calculator, skew-t-sounding, psychrometric-calculator, tide-predictor, dissolved-oxygen, carbonate-system, vector-map-viewer]
+related: [wave-calculator, skew-t-sounding, psychrometric-calculator, tide-predictor, dissolved-oxygen, carbonate-system, vector-map-viewer, rotating-frames]
 sources:
   - "Ekman, V. W. (1905) On the influence of the earth's rotation on ocean currents. Arkiv för Matematik, Astronomi och Fysik 2(11); Ekman transport, depth and spiral as in standard texts such as Pond, S. and Pickard, G. L. (1983) Introductory Dynamical Oceanography, 2nd ed., and Talley, L. D. et al. (2011) Descriptive Physical Oceanography, 6th ed. (the empirical surface current and depth formulas are from Pond and Pickard)."
   - "Geostrophic balance, thermal wind, dynamic height and Rossby radii are standard results of geophysical fluid dynamics, written here as formulas by fibub."
