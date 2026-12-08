@@ -7,6 +7,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
 // Sign display tidied ("+ -3" reads "- 3", "1x" reads "x"): signs() in ../_util.js.
 const nt = (id, level, sub, q, answer, calc, sol, trap, tol = 0) => ({ id, type: 'nat', level, exams: E, format: 'numeric', sub, q: `<p>${q}</p>`, answer, calc, tol, sol: `<p>${sol}</p>`, ...(trap ? { trap } : {}) });
 const mc = (id, level, sub, q, options, answer, sol, trap) => ({ id, type: 'mcq', level, exams: E, format: 'single', sub, q: `<p>${q}</p>`, options, answer, sol: `<p>${sol}</p>`, ...(trap ? { trap } : {}) });
+const ms = (id, level, sub, q, options, answer, sol, trap) => ({ id, type: 'msq', level, exams: E, format: 'multi', sub, q: `<p>${q}</p><p>Select <b>all</b> that apply.</p>`, options, answer, sol: `<p>${sol}</p>`, ...(trap ? { trap } : {}) });
 const GEO_ITEMS = [
   nt('geo-001', 2, 'polygons', 'What is the sum of the interior angles of a hexagon, in degrees?', 720, () => (6 - 2) * 180,
     'A polygon with n sides has an angle sum of (n − 2) × 180°. For n = 6: 4 × 180 = <b>720</b>.', 'Using n × 180 (1080) or forgetting to subtract 2.'),
@@ -916,6 +917,30 @@ const GEO_ITEMS = [
     `Set y = 0 to get the x-intercept: 5x = 60, so x = 12. Set x = 0 for the y-intercept: 12y = 60, so y = 5. The right triangle has legs 12 and 5, so its area is ½ × 12 × 5 = 30.`, `Forgetting the ½ and giving 60.`),
   mc(`geo-454`, 4, `similar figures`, `Two triangles are similar, and the ratio of their areas is 9 : 25. The smaller triangle has a perimeter of 27. What is the perimeter of the larger triangle?`, ['30', '35', '40', '42', '45'], 4,
     `Areas scale as the square of lengths, so the ratio of lengths is √9 : √25 = 3 : 5. Perimeters scale the same way: 27 × 5/3 = 45.`, `Scaling the perimeter by the area ratio, 25/9, which gives 75.`),
+  nt("geo-455", 2, "polygons", "A regular hexagon has a perimeter of 48. To the nearest hundredth, what is its area?", 166.28, () => 3 * Math.sqrt(3) / 2 * 64,
+    "Each side is 48 ÷ 6 = 8. A regular hexagon is six equilateral triangles of side 8, each with area (√3 ÷ 4) × 8<sup>2</sup> = 16√3 ≈ 27.713. Six of them give 96√3 ≈ <b>166.28</b>.", "Using the perimeter 48 as the side, or counting only the area of one triangle.", 0.005),
+  mc("geo-456", 3, "coordinate triangles", "A triangle has vertices at (0, 0), (8, 0) and (3, 6). What is its area?", ["12","18","20","22","24"], 4,
+    "The side from (0, 0) to (8, 0) lies on the x-axis and has length 8. The height is the y-coordinate of the third vertex, 6. Area = ½ × 8 × 6 = 24.", "Using the x-coordinate 3 as the height, or forgetting the one half (48)."),
+  nt("geo-457", 3, "arc length", "A circle has radius 9. To the nearest tenth, what is the length of an arc that subtends a central angle of 140°?", 22, () => Math.round(2 * Math.PI * 9 * 140 / 360 * 10) / 10,
+    "The circumference is 2π × 9 = 18π. An arc of 140° is 140/360 = 7/18 of it: (7/18) × 18π = 7π ≈ <b>22.0</b>.", "Using the sector-area formula instead of the arc length.", 0.05),
+  mc("geo-458", 4, "rectangles in circles", "A rectangle is inscribed in a circle of radius 13. One side of the rectangle has length 10. What is the area of the rectangle?", ["100","130","170","200","240"], 4,
+    "The diagonal of an inscribed rectangle is a diameter: 26. The other side is √(26<sup>2</sup> − 10<sup>2</sup>) = √576 = 24. The area is 10 × 24 = 240.", "Using the radius 13 as the diagonal, which gives a side of √69."),
+  nt("geo-459", 4, "cylinders", "A cylinder has a volume of 150π and a height of 6. What is its total surface area (including both circular ends), divided by π?", 110, () => { const r = Math.sqrt(150 / 6); return 2 * r * r + 2 * r * 6; },
+    "Volume πr<sup>2</sup>h = 150π with h = 6 gives r<sup>2</sup> = 25 and r = 5. Total surface area = 2πr<sup>2</sup> + 2πrh = 50π + 60π = 110π. Divided by π that is <b>110</b>.", "Giving only the curved surface (60) or forgetting the two ends."),
+  mc("geo-460", 3, "angles", "The three angles of a triangle are in the ratio 3 : 4 : 5. What is the measure of the largest angle, in degrees?", ["45","50","55","60","75"], 4,
+    "The ratio parts add up to 12 and the angles add up to 180°, so one part is 15°. The largest angle is 5 × 15 = 75°.", "Treating the ratio numbers as degrees (5°), or using 360° instead of 180°."),
+  nt("geo-461", 5, "distance to a line", "What is the distance from the origin to the line 8x + 15y = 120? Give your answer to the nearest hundredth.", 7.06, () => 120 / Math.sqrt(8 * 8 + 15 * 15),
+    "The distance from (0, 0) to the line ax + by = c is |c| ÷ √(a<sup>2</sup> + b<sup>2</sup>) = 120 ÷ √(64 + 225) = 120 ÷ 17 ≈ <b>7.06</b>. (Check: the intercepts are 15 and 8, and the right triangle they form has area 60, so the altitude to its hypotenuse 17 is 120 ÷ 17.)", "Dividing by 8 + 15 = 23 or taking an intercept as the distance.", 0.005),
+  mc("geo-462", 4, "concentric circles", "Two circles share the same centre. A chord of the larger circle, 24 units long, just touches the smaller circle. What is the area of the ring between the two circles?", ["24π","60π","100π","120π","144π"], 4,
+    "The chord is tangent to the smaller circle, so the perpendicular from the centre meets it at its midpoint, 12 units from each end. With R the big radius and r the small one, R<sup>2</sup> = r<sup>2</sup> + 12<sup>2</sup>. The ring has area π(R<sup>2</sup> − r<sup>2</sup>) = 144π, whatever the radii.", "Trying to find both radii first, or using 24 as a radius (576π)."),
+  nt("geo-463", 2, "volume", "A box measures 10 cm by 8 cm by 6 cm. How many cubes with edges of 2 cm fit inside it with no gaps?", 60, () => (10 / 2) * (8 / 2) * (6 / 2),
+    "Along the three edges the cubes fit 10 ÷ 2 = 5, 8 ÷ 2 = 4 and 6 ÷ 2 = 3 times. In all, 5 × 4 × 3 = <b>60</b> cubes. (Check by volume: 480 ÷ 8 = 60.)", "Dividing the volume by 2 instead of by 2<sup>3</sup> = 8."),
+  mc("geo-464", 5, "inscribed circles", "Triangle ABC is isosceles with AB = AC = 10 and BC = 12. A circle is inscribed in the triangle, touching all three sides. What is the radius of the circle?", ["1.5","2","2.4","2.8","3"], 4,
+    "The altitude to BC is √(10<sup>2</sup> − 6<sup>2</sup>) = 8, so the area is ½ × 12 × 8 = 48. The semi-perimeter is (10 + 10 + 12) ÷ 2 = 16. The inradius is area ÷ semi-perimeter = 48 ÷ 16 = 3.", "Dividing the area by the perimeter (1.5) or using the altitude, 8, as a radius."),
+  nt("geo-465", 4, "inscribed triangles", "A right triangle with legs of length 10 and 24 is inscribed in a circle. To the nearest hundredth, what is the area of the circle?", 530.93, () => Math.PI * 13 * 13,
+    "The hypotenuse is √(100 + 576) = 26. In a circle, the hypotenuse of an inscribed right triangle is a diameter, so the radius is 13. The area is 169π ≈ <b>530.93</b>.", "Using the hypotenuse as the radius (676π) or the circumference formula.", 0.005),
+  ms("geo-466", 3, 'right triangles', "Which of the following sets of side lengths form a right triangle?", ["7, 24, 25","9, 12, 15","8, 10, 12","10, 24, 26","11, 60, 61","6, 8, 11"], [0,1,3,4],
+    "A triangle is right when the squares of the two shorter sides add up to the square of the longest. 7, 24, 25: 49 + 576 = 625 yes. 9, 12, 15: 81 + 144 = 225 yes. 10, 24, 26: 100 + 576 = 676 yes. 11, 60, 61: 121 + 3,600 = 3,721 = 61<sup>2</sup> yes. 8, 10, 12: 64 + 100 = 164, not 144. 6, 8, 11: 100 against 121, no. The answers are <b>7, 24, 25; 9, 12, 15; 10, 24, 26; and 11, 60, 61</b>.", "Testing only that the sides are in some pattern rather than the Pythagorean sum."),
 ];
 export default tidyGens({
   topic: 'geometry',

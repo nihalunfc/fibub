@@ -642,5 +642,45 @@ export default {
 <p>Perspective 1 identifies a real opportunity: empty offices are an unused resource, and turning them into homes is faster than starting from bare ground. A lively downtown also benefits shops and transport that already exist.</p>
 <p>Perspective 2 is right that many offices are poorly shaped for housing, and spending public money on a bad conversion wastes it. That is a reason for care in choosing buildings, not for rejecting the idea.</p>
 <p>Perspective 3 provides that care. A test of suitability keeps the money away from unsuitable towers, and an affordability requirement ensures that the public’s support produces homes the city actually needs.</p>` },
+    { id: 'lsat-aw-067', type: 'open', level: 3, exams: ['lsat'], sub: 'workplace policy', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should employees have a legal right to ignore work messages sent outside their working hours?</p>
+<p><b>Perspective 1:</b> Phones have made workers reachable at all hours; a legal right to switch off protects rest, family time and health, and stops availability from becoming an unwritten part of the job.</p>
+<p><b>Perspective 2:</b> Many jobs, from emergency repair to international sales, depend on quick replies at odd hours; a rigid right would harm customers and colleagues and could cost workers the flexibility they value.</p>
+<p><b>Perspective 3:</b> Employers should have to set out, in writing, when staff are expected to respond, pay for any agreed on-call time, and forbid punishment of those who do not answer outside it.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>Employers should be required to state in writing when staff must be reachable, to pay for that time, and never to punish silence outside it.</p>
+<p>Perspective 1 is right about the harm. When a message may arrive at any hour, rest is never entirely free, and the expectation spreads without anyone deciding it. A clear boundary restores the idea that a working day ends.</p>
+<p>Perspective 2 shows why a blanket ban would not work. A repair crew or a night-time sales contact really does need to answer, and some workers enjoy choosing their hours. That is an objection to an absolute right, not to a right with exceptions.</p>
+<p>Perspective 3 provides the exceptions. Written terms let a firm that needs after-hours cover say so and pay for it, while every other worker keeps the evening. The rule protects rest without ruling out the jobs that truly need availability.</p>` },
+    { id: 'lsat-aw-068', type: 'open', level: 3, exams: ['lsat'], sub: 'environment and public space', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should a city ban petrol-powered leaf blowers in residential neighbourhoods?</p>
+<p><b>Perspective 1:</b> These machines are loud enough to disturb a whole street, they release exhaust at head height and a rake does much of the same work; a ban removes a common source of annoyance and pollution at small cost.</p>
+<p><b>Perspective 2:</b> Gardeners and caretakers who clear large areas depend on blowers to finish in a day; a ban would make the work slower and more expensive, and the cost would be passed on to customers.</p>
+<p><b>Perspective 3:</b> Petrol blowers should be phased out in favour of quieter electric models, with a delay and a subsidy for small firms, and with limits on the hours at which any blower may be used.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>A city should phase out petrol blowers over a few years and limit the hours for all models, rather than ban every blower at once.</p>
+<p>Perspective 1 identifies a real nuisance. The noise carries far, the exhaust is breathed by the operator and by passers-by, and a household that wants quiet has no means of avoiding it. Those harms justify action by the city.</p>
+<p>Perspective 2 raises a fair practical point about cost. A firm that clears a large property in a day cannot easily switch to rakes. That is a reason to give time and help, not a reason to leave the nuisance in place.</p>
+<p>Perspective 3 provides both. Electric models are quieter and produce no exhaust where they are used, a subsidy eases the change for small firms, and limits on hours protect mornings and evenings for everyone. The rule answers the harm in Perspective 1 and the cost in Perspective 2.</p>` },
+    { id: 'lsat-aw-069', type: 'open', level: 3, exams: ['lsat'], sub: 'health policy', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should students whose medical training is paid for with public money be required to work for several years in areas that have too few doctors?</p>
+<p><b>Perspective 1:</b> Rural and poor districts struggle to attract doctors, and public funding of training gives the public a fair claim on some of the graduates’ time; a period of service ensures that people there receive care.</p>
+<p><b>Perspective 2:</b> Graduates forced to take a post they did not choose may be unhappy, may leave as soon as the term ends, and may give worse care; the requirement may also discourage able people from applying at all.</p>
+<p><b>Perspective 3:</b> The state should offer strong rewards, such as paid debt, housing and training time, to graduates who choose these posts, and should make service compulsory only if the rewards fail to fill them.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>The state should first try strong rewards for service in areas without enough doctors, and keep compulsion as a last resort.</p>
+<p>Perspective 1 states a fair principle. When the public pays for training, it is reasonable to ask for something in return, and the shortage of doctors in some districts is a serious harm.</p>
+<p>Perspective 2 shows the cost of compulsion: unwilling doctors may leave and may serve badly, and fewer able people may enter training. A rule that produces unhappy staff may not produce good care.</p>
+<p>Perspective 3 takes the aim of the first and the caution of the second. Paid debt, housing and training time attract graduates who want to be there, and if that falls short the state can then require service, knowing it tried the gentler path first.</p>` },
+    { id: 'lsat-aw-070', type: 'open', level: 3, exams: ['lsat'], sub: 'public safety', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should a city ban the sale of fireworks to the public and allow them only in organised displays?</p>
+<p><b>Perspective 1:</b> Private fireworks injure children and adults, start fires, frighten animals and leave litter and smoke; a professional display gives the celebration without the harm.</p>
+<p><b>Perspective 2:</b> Setting off fireworks at home is a tradition many families value, and a ban would take away a pleasure that most people enjoy safely; it would also be hard to enforce and may push sales to unregulated sellers.</p>
+<p><b>Perspective 3:</b> Sales should be limited to the safest types, to adults, and to a few days around holidays, with fines for use at night or near buildings and parks, and with organised displays encouraged.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>A city should keep private fireworks legal but restrict them tightly, because a complete ban would be hard to enforce and would remove a valued tradition.</p>
+<p>Perspective 1 is right about the harms. Injuries, fires and frightened animals are real costs, and a professional display delivers the spectacle far more safely.</p>
+<p>Perspective 2 is right that a ban could fail in practice. If people can still buy fireworks elsewhere, they will, and the goods may be less safe than those sold under a licence.</p>
+<p>Perspective 3 is the way between. Restricting sales to the safest types, to adults and to a few days reduces the injuries, while fines for use near buildings and parks target the worst misuse. Encouraging organised displays gives people a safer alternative without forbidding their own.</p>` },
   ],
 };
