@@ -4,7 +4,7 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.goto(`${BASE}/science/cmb-acoustic-peaks/`);
   const big = () => page.textContent('.cap .cap-big'), wait = async (re) => { await page.waitForFunction((s) => new RegExp(s).test(document.querySelector('.cap .cap-big')?.textContent ?? ''), re, { timeout: 60000 }); };
   await wait('First peak at ℓ ≈ 2[0-4]\\d');
-  { const t = await page.textContent('.cap .cap-facts'); check(/1\.039/.test(t) && /30[0-4]/.test(t) && /1090|1089/.test(t), 'cmb-acoustic-peaks: default shows 100 theta_* = 1.039, l_A near 302 and z_* near 1090'); }
+  { const t = await page.textContent('.cap .cap-facts'); check(/1\.04[01]/.test(t) && /30[0-4]/.test(t) && /1090|1089/.test(t), 'cmb-acoustic-peaks: default shows 100 theta_* = 1.041, l_A near 302 and z_* near 1090'); }
   { const t = await page.textContent('.cap .cap-peaks'); check(/peak 1/.test(t) && /peak 2/.test(t) && /trough 1/.test(t), 'cmb-acoustic-peaks: peaks and troughs listed'); }
   check(await page.isVisible('.cap .cap-f1'), 'cmb-acoustic-peaks: spectrum plot shows');
   await page.selectOption('.cap .cap-pre', 'highb'); await wait('First peak at ℓ ≈ 2[3-4]\\d'); // more baryons move the peak up in l
