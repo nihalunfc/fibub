@@ -2877,3 +2877,111 @@ return {
   ],
 };
 })();
+
+// ---- aa-exoplanet-atmospheres ----
+export const aa_exoplanet_atmospheres = (() => {
+// LSAT RC passage (natural science, author attitude): reading the air of distant planets. Original, written for fibub.
+const it = rc('p3106');
+return {
+  group: 'p3106',
+  passage: { title: 'Passage: signs of life in the light of a distant planet', passage: `<p>When a planet passes in front of its star, a little of the starlight filters through the planet’s atmosphere on its way to us, and the gases in that air leave faint marks in the spectrum. Astronomers can now read these marks for planets that are hundreds of trillions of kilometres away. The achievement is real and remarkable, and it has led to a hope that is natural enough: that some of the gases we detect will turn out to be signs of life.</p>
+<p>Oxygen is the favourite candidate. On Earth, nearly all free oxygen is made by living things, and the gas would vanish within a geological blink if plants and bacteria stopped making it. A planet whose air was rich in oxygen would seem, on that reasoning, to be alive. But the reasoning has been undone by a series of patient studies. On a planet that is warmer than Earth, or whose star gives off strong ultraviolet light, sunlight can split water vapour in the upper air; the light hydrogen escapes into space and the oxygen is left behind. A world could therefore build up an atmosphere of oxygen without a single living thing. A detection of oxygen, by itself, is no more than a puzzle to be solved.</p>
+<p>The better strategy, and the one that most careful researchers now follow, looks for combinations of gases that cannot coexist for long. Oxygen and methane, for example, react with each other, so that finding both in large amounts in one atmosphere would suggest that something is replenishing them continuously. Even this test is hedged with conditions: the planet’s temperature, its star and its geology must be understood well enough to rule out lifeless sources, and the measurement must be repeated by more than one telescope. The field has already seen announcements of promising gases that faded when the data were reanalysed.</p>
+<p>None of this is a reason to give up. The search for biosignatures is among the most exciting enterprises in science, and the instruments now being built will extend it to planets that are far more Earth-like than any seen before. But enthusiasm is best served by discipline. A claim that life has been found will be among the most consequential in the history of science, and it deserves to be held to a standard that is higher, not lower, than that of the ordinary discovery. The scientists who insist on that standard are not spoiling the field; they are the reason that, if the day comes, the announcement will be believed.</p>` },
+  items: [
+    it('lsat-rca-29001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The search for signs of life in distant atmospheres is worthwhile, but any claim of success must meet an especially high standard of evidence.', 'Oxygen in a planet’s atmosphere proves that the planet has life.', 'Scientists should give up the search for signs of life on other planets.', 'Telescopes cannot detect gases in the atmosphere of any distant planet.', 'Methane is a better sign of life than oxygen in every case.'],
+      '<p>The last paragraph states that the search is exciting but must be held to a higher standard. {A}. Paragraph 2 shows that oxygen alone is not proof, so the claim that oxygen proves life fails, and paragraph 4 rejects giving up.</p>'),
+    it('lsat-rca-29002', 2, 'detail', 'According to the passage, sunlight can leave a planet’s atmosphere rich in oxygen without life when it',
+      ['splits water vapour in the upper air so that the hydrogen escapes', 'is absorbed by methane in the lower air', 'warms the surface of the planet', 'is blocked by plants', 'produces ultraviolet light from the planet'],
+      '<p>Paragraph 2 explains that sunlight can split water vapour, “the light hydrogen escapes into space and the oxygen is left behind”. {A}.</p>'),
+    it('lsat-rca-29003', 3, 'attitude', 'The author’s attitude toward the search for biosignatures is best described as',
+      ['enthusiastic support combined with insistence on strict standards of evidence', 'dismissal of the search as a waste of effort', 'indifference to whether life is found', 'uncritical belief that life will be found soon', 'hostility toward the scientists who carry it out'],
+      '<p>The author calls the search “among the most exciting enterprises in science” and also insists on a higher standard. {A}.</p>'),
+    it('lsat-rca-29004', 3, 'function', 'The author mentions announcements that “faded when the data were reanalysed” primarily in order to',
+      ['support the claim that a hedged and repeated test is necessary', 'show that telescopes do not work', 'argue that oxygen cannot exist on other planets', 'criticise the scientists who made the announcements', 'prove that there is no life elsewhere'],
+      '<p>The sentence follows the list of conditions for the test and shows why they matter. {A}. The author does not blame the scientists.</p>'),
+    it('lsat-rca-29005', 4, 'inference', 'The passage suggests that the presence of both oxygen and methane in large amounts in one atmosphere would be significant because',
+      ['the two gases react with each other, so something may be renewing them', 'both gases are produced only by plants', 'methane protects oxygen from ultraviolet light', 'the planet must be cooler than Earth', 'it would prove that the star is large'],
+      '<p>Paragraph 3 says the gases react, so finding both “would suggest that something is replenishing them continuously”. {A}. The passage does not say that this proves life, only that lifeless sources must still be ruled out.</p>'),
+    it('lsat-rca-29006', 4, 'attitude', 'The author’s attitude toward scientists who insist on a high standard of evidence for claims of life is best described as',
+      ['approval, because their caution makes a future announcement credible', 'irritation, because they slow down the field', 'neutrality, because their standard is no different from other fields', 'suspicion, because they may be hiding results', 'pity, because their work is unlikely to succeed'],
+      '<p>The final sentences say they are “not spoiling the field” and are “the reason” an announcement would be believed. {A}.</p>'),
+    it('lsat-rca-29007', 5, 'application', 'Which one of the following findings would the author be most likely to regard as a strong sign of life on a distant planet?',
+      ['Large amounts of oxygen and methane in the air of a planet whose star, temperature and geology are well understood, measured independently by several telescopes', 'A small amount of oxygen in the air of a planet whose star gives off strong ultraviolet light', 'Oxygen detected once by one telescope in the air of a planet that is hotter than Earth', 'Water vapour in the upper air of a planet far from its star', 'A planet whose air contains hydrogen'],
+      '<p>The author’s criteria are a combination of gases that react, understood surroundings that rule out lifeless sources, and repeated measurement. Only {A} meets all three. The oxygen alone on a hot planet or near an ultraviolet star is the puzzle described in paragraph 2.</p>')
+  ],
+};
+})();
+
+// ---- aa-twin-studies ----
+export const aa_twin_studies = (() => {
+// LSAT RC passage (social science, author attitude): heritability estimates. Original, written for fibub.
+const it = rc('p3107');
+return {
+  group: 'p3107',
+  passage: { title: 'Passage: what a heritability figure does and does not say', passage: `<p>Few findings in the social sciences are quoted as often, or understood as poorly, as the heritability estimate. A study of twins reports that the heritability of adult height is about eighty per cent, and readers conclude that eighty per cent of a person’s height comes from her genes and twenty per cent from her upbringing. The method behind the figure deserves more respect than that reading gives it, and the reading deserves less.</p>
+<p>The method is ingenious. Identical twins share all their genes, while fraternal twins share about half of the genes that vary between people. If identical pairs resemble each other much more than fraternal pairs, in a trait such as height, then genes must be doing a good deal of the work. Researchers can then estimate how much of the differences among people in a given group is associated with differences in genes. The key phrase is “differences among people”. Heritability does not describe how a trait is built in any one person. It describes how much of the variation in a particular population, at a particular time, goes along with genetic variation.</p>
+<p>That is why the figure is not a fixed property of a trait. Suppose every child in a country has plenty of food and good care. Then differences in height will be mostly a matter of genes, and heritability will be high. In a place where some children are well fed and others go hungry, differences in nutrition will account for much of the variation in height, and heritability will fall, though the genes that govern growth are identical in both countries. Nothing about the biology has changed; only the mixture of causes in the population has. A high figure may thus say as much about how equal the environment is as about how powerful the genes are.</p>
+<p>It follows that a heritability figure cannot be used to say what is possible. The fact that height is highly heritable in a well-fed country did not prevent the average child from growing taller across a few generations as diets improved. The same is true of many traits that are said to be “largely inherited”. Careful researchers say this plainly, and the best textbooks print it in bold type. Yet the misreading persists, and it does harm each time a statistic about groups is used to say that a person, or a school, can do nothing to change an outcome. The method is a good one, and the error lies in the way its result is read.</p>` },
+  items: [
+    it('lsat-rca-29008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Twin studies are a sound method, but heritability figures are often misread as saying how much of a person’s trait comes from genes or as showing what cannot be changed.', 'Eighty per cent of every person’s height comes from genes.', 'Twin studies are worthless because they cannot measure genes.', 'Nutrition has no effect on height.', 'Heritability is the same in every population.'],
+      '<p>The first and last paragraphs state that the method deserves respect while the usual reading does not. {A}. The second paragraph explicitly says heritability does not describe any one person, so the claim about every person’s height fails.</p>'),
+    it('lsat-rca-29009', 2, 'detail', 'According to the passage, identical twins differ from fraternal twins in that identical twins',
+      ['share all of their genes', 'always grow up in different households', 'share about half of the genes that vary between people', 'are always taller', 'are less alike in height'],
+      '<p>Paragraph 2 says identical twins “share all their genes”. {A}. Sharing half of the varying genes describes fraternal twins.</p>'),
+    it('lsat-rca-29010', 3, 'attitude', 'The author’s attitude toward the method used in twin studies is best described as',
+      ['respectful, though it stresses that the results are often misread', 'dismissive, since it cannot tell us anything', 'admiring without reservation', 'suspicious that researchers hide the limits', 'uninterested in how the method works'],
+      '<p>The author calls the method “ingenious” and says it “deserves more respect” than the usual reading gives, while the last paragraph blames the reading, not the method. {A}.</p>'),
+    it('lsat-rca-29011', 3, 'inference', 'The passage suggests that if the children of a country became more equal in how well they were fed, the heritability of height in that country would most likely',
+      ['rise, since differences in nutrition would account for less of the variation', 'fall, since genes would matter less', 'stay the same, since genes do not change', 'become impossible to measure', 'be zero'],
+      '<p>Paragraph 3 says that when all children are well fed, differences in height are “mostly a matter of genes, and heritability will be high”, whereas unequal feeding lowers it. {A}.</p>'),
+    it('lsat-rca-29012', 4, 'function', 'The author mentions that children grew taller as diets improved in order to',
+      ['show that a trait with high heritability can still be changed by the environment', 'prove that genes have no effect on height', 'argue that nutrition is the only cause of height', 'show that twins are taller than other people', 'explain how identical twins are formed'],
+      '<p>The example comes right after the claim that heritability cannot say what is possible. {A}. It does not say genes are irrelevant.</p>'),
+    it('lsat-rca-29013', 4, 'attitude', 'The author’s attitude toward people who use a heritability statistic to claim that a school can do nothing about an outcome is best described as',
+      ['critical, because they read a result about groups as a statement about what can be changed', 'neutral, because they are only reporting facts', 'admiring, because they respect the method', 'amused, because the claim is unimportant', 'fearful, because schools might refuse to change'],
+      '<p>The author says the misreading “does harm” whenever it is used this way. {A}.</p>'),
+    it('lsat-rca-29014', 5, 'application', 'In which one of the following situations would the author be most likely to say that a heritability figure is being misread?',
+      ['A report concludes that because reading skill has a heritability of sixty per cent in one town, extra tutoring there cannot help any child.', 'A report says that identical twins resemble each other more than fraternal twins in height.', 'A report says that heritability may be lower in a country with unequal nutrition.', 'A report says that the heritability figure describes a particular population at a particular time.', 'A report notes that the method assumes twins share a family environment.'],
+      '<p>The author warns against using a figure about a population to conclude what is possible for individuals or schools. {A} does exactly that. The other reports state the method, or its limits, as the author does.</p>')
+  ],
+};
+})();
+
+// ---- aa-loanwords ----
+export const aa_loanwords = (() => {
+// LSAT RC passage (humanities, author attitude): borrowed words. Original, written for fibub.
+const it = rc('p3108');
+return {
+  group: 'p3108',
+  passage: { title: 'Passage: the ordinary business of borrowed words', passage: `<p>Every few years a newspaper columnist announces that the language is being swamped by foreign words, and every few years readers write in agreement. The examples cited are rarely as new as the columnists suppose, and the complaint is old. Scholars of several European languages record medieval writers who deplored the influence of a neighbouring tongue, and some of those same writers, in the same sentences, used words they had borrowed from it. The persistence of the worry is easy to understand. Words are part of a community’s picture of itself, and a stranger among them can feel like an intruder.</p>
+<p>But the historical record gives the purists little comfort. English, which is often described as having a core of old Germanic words, owes much of its everyday vocabulary to French, Latin, Norse and a score of other sources. Even in a language that has been thought to resist borrowing, a close look finds whole layers of words taken from elsewhere, adapted to local sounds and then forgotten as foreign. Words for tea, sugar and pyjamas arrived with the goods they named, and a speaker who uses them is no more disloyal to her mother tongue than a cook who uses imported spices is disloyal to her kitchen.</p>
+<p>Borrowing, in fact, is a sign of health. A language takes in a word because its speakers have met something new, because they like the sound of the foreign name, or because a word from outside has a shade of meaning that no native word quite supplies. The word is then bent to fit: its vowels shift, it takes native endings, and within a few generations it is as much at home as any other. Nothing in the process weakens the language, any more than the arrival of newcomers weakens a city that absorbs them.</p>
+<p>There is, I admit, a case that deserves a hearing. When a language borrows almost all of its terms for a whole area of life, such as science or banking, its speakers may find that they cannot discuss these subjects in their own tongue, and the language loses ground in the very places where prestige is made. That is a real danger, and it is best met by the patient work of coining and teaching native terms, not by campaigns against individual foreign words. A commission that bans a borrowed word from a menu or a poster has done nothing for the language and a good deal to make its supporters look foolish.</p>` },
+  items: [
+    it('lsat-rca-29015', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Borrowing words is a normal and healthy part of how languages grow, and the real risk lies in losing whole areas of vocabulary, which is best met by building native terms.', 'English contains no Germanic words.', 'Foreign words should be banned from public signs.', 'Medieval writers did not use borrowed words.', 'A language that borrows words will soon disappear.'],
+      '<p>The author argues that borrowing is healthy and that the only serious danger is the loss of whole areas of vocabulary, to be met by coining native terms. {A}.</p>'),
+    it('lsat-rca-29016', 2, 'detail', 'According to the passage, a word borrowed from outside usually',
+      ['changes its sounds and endings until it fits the language', 'keeps its original spelling and pronunciation forever', 'is replaced within a few years', 'is used only by scholars', 'is taken only from French'],
+      '<p>Paragraph 3 says the word is “bent to fit: its vowels shift, it takes native endings”. {A}.</p>'),
+    it('lsat-rca-29017', 3, 'attitude', 'The author’s attitude toward the complaint that a language is being swamped by foreign words is best described as',
+      ['sceptical, since history shows the worry to be old and the borrowing to be ordinary', 'fully in agreement with the columnists', 'puzzled as to why anyone would write about words', 'angry at foreign languages', 'neutral, with no view of its own'],
+      '<p>The author calls the complaint old, notes that complainers themselves used borrowed words, and says borrowing “is a sign of health”. {A}.</p>'),
+    it('lsat-rca-29018', 3, 'function', 'The author mentions words for tea, sugar and pyjamas primarily in order to',
+      ['give examples of everyday words that came with the goods they named', 'show that English has no native words', 'criticise those who drink tea', 'argue that borrowed words are foreign to speakers', 'prove that purists are always right'],
+      '<p>The sentence gives examples of borrowed words arriving “with the goods they named”, which supports the view that borrowing is ordinary. {A}.</p>'),
+    it('lsat-rca-29019', 4, 'inference', 'The passage suggests that the author would most likely regard a campaign to ban a borrowed word from menus as',
+      ['ineffective and likely to make its supporters seem foolish', 'a necessary first step in protecting the language', 'a useful way to teach native terms', 'evidence that borrowing is harmful', 'a reasonable response to the loss of science words'],
+      '<p>The last paragraph says such a commission “has done nothing for the language and a good deal to make its supporters look foolish”. {A}.</p>'),
+    it('lsat-rca-29020', 4, 'attitude', 'The author’s attitude toward the danger that a language might borrow almost all of its terms for a whole area of life is best described as',
+      ['serious concern, together with a preference for patient remedies', 'complete dismissal, since all borrowing is healthy', 'alarm that nothing can be done', 'amusement at its supporters', 'indifference, since prestige does not matter'],
+      '<p>The author admits “a case that deserves a hearing”, calls the danger “real”, and recommends coining and teaching native terms. {A}.</p>'),
+    it('lsat-rca-29021', 5, 'application', 'Which one of the following responses to a community’s concern about its language would the author most likely endorse?',
+      ['Developing and teaching native terms for computing and medicine so that speakers can discuss these fields in their own tongue', 'Fining shopkeepers who use borrowed words on their signs', 'Banning the teaching of other languages in schools', 'Replacing all borrowed words that arrived before the last century', 'Declaring that the language has no need to change at all'],
+      '<p>The author’s remedy for loss of whole areas of vocabulary is “the patient work of coining and teaching native terms”. {A}. Fines and bans are the sort of campaign the author ridicules.</p>')
+  ],
+};
+})();
