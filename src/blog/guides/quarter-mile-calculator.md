@@ -43,6 +43,10 @@ The chart is made by the tool's own code. It shows the Hale and Fox time against
 
 That gap is a reminder that these are estimates. Pick the one that matches your kind of car, or treat the two as a range.
 
+## Reading the trap speed
+
+Trap speed is often the better clue to real power than the time. The time depends on launch, tyres and shifting, but the speed at the line comes mostly from power and weight, so a car that runs a slow time with a high trap speed lost its time at the start. In the tool a 3,300 lb car with 300 hp reaches about 105 mph by Hale. If a car of that weight and power really trapped at 95 mph, either the power is lower than claimed or something is holding it back, such as a clutch slipping or a tall gear.
+
 ## Why real results differ
 
 - **Traction.** A powerful rear-drive car on street tyres spins, and loses time.
