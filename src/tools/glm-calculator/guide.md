@@ -12,7 +12,7 @@ order: 3405
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [regression-workbench, hypothesis-tests, descriptive-stats, p-value-adjuster, mixed-models]
+related: [regression-workbench, hypothesis-tests, descriptive-stats, p-value-adjuster, mixed-models, ordinal-regression, quantile-regression]
 sources:
   - "Fisher scoring (iteratively reweighted least squares), as in McCullagh and Nelder, Generalized Linear Models (2nd ed., 1989). Negative binomial NB2 with alpha by maximum likelihood, as R MASS::glm.nb and statsmodels. Gamma log-likelihood and AIC with dispersion = deviance / n, as R. Checked against statsmodels GLM 0.15 on simulated data (coefficients, standard errors, deviance, Pearson chi-square, log-likelihood, AIC, predictions). Example data made up."
 flow:

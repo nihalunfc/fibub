@@ -12,7 +12,7 @@ order: 3283
 icon: scale
 works: offline
 updated: 2026-12-05
-related: [dog-age-calculator, calorie-calculator, cost-per-use-calculator, baby-feeding-log, pet-health-record]
+related: [dog-age-calculator, calorie-calculator, cost-per-use-calculator, baby-feeding-log, pet-health-record, dog-chocolate-toxicity]
 sources:
   - "Resting energy requirement (RER) = 70 x (body weight in kg)^0.75 kcal a day, and daily energy = RER x a life-stage factor: WSAVA Global Nutrition Committee guidelines and the AAHA Nutrition and Weight Management Guidelines for Dogs and Cats (2021). The formula is standard; checked 2026-12-05 from memory of those documents, not re-read on the day."
   - "Life-stage factors shown (dog: neutered adult 1.6, intact adult 1.8, inactive or prone to weight gain 1.4, weight loss 1.0, puppy under 4 months 3.0, puppy 4 months to adult 2.0, senior 1.4; cat: neutered adult 1.2, intact adult 1.4, inactive 1.0, weight loss 0.8, kitten 2.5) are the commonly quoted starting points in veterinary nutrition texts. Published ranges vary, so exact values could not be confirmed from one official page; every factor is editable. Check the official source and ask your vet."

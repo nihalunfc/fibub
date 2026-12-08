@@ -14,7 +14,7 @@ order: 4000
 icon: sigma
 works: offline
 updated: 2026-12-08
-related: [mediation-analysis, regression-workbench, correlation-matrix, factor-analysis]
+related: [mediation-analysis, regression-workbench, correlation-matrix, factor-analysis, manova-calculator]
 sources:
   - "Maximum-likelihood path analysis for recursive observed-variable models, with fit indices after Bentler (1990, CFI), Tucker and Lewis (1973), Steiger and Lind (1980, RMSEA) and Hu and Bentler (1999, cut-offs); formulas follow the lavaan package (Rosseel 2012, Journal of Statistical Software 48). Percentile bootstrap after Preacher and Hayes (2008). Checked against numpy. Example data made up."
 flow:

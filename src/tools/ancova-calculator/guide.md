@@ -12,7 +12,7 @@ order: 3406
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [anova-calculator, regression-workbench, hypothesis-tests, glm-calculator, mixed-models]
+related: [anova-calculator, regression-workbench, hypothesis-tests, glm-calculator, mixed-models, manova-calculator]
 sources:
   - "Sums of squares by comparing least-squares fits, as statsmodels anova_lm (Type III with sum-to-zero coding, Type I sequential). Adjusted means are predictions at the overall covariate means, as R emmeans. Tukey p-values from the studentized range distribution (sqrt(2)|t|, k, df), Holm and Bonferroni as in p.adjust. Equal-slopes test: F test comparing the additive model with the group x covariate model. Checked against statsmodels 0.15 and scipy on two data sets (1 and 2 covariates, unequal group sizes). Example data made up."
 flow:

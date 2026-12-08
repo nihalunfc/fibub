@@ -1,0 +1,120 @@
+---
+// #T1846 Cost per wear. Maths in src/lib/everyday/cost-per-wear.ts.
+const FIELDS = [
+  ['name', 'What is it?', 'text'],
+  ['price', 'Price you pay', 'decimal'],
+  ['perMonth', 'Times you use it per month', 'decimal'],
+  ['months', 'Months it will last', 'decimal'],
+  ['resale', 'Resale value at the end (0 if none)', 'decimal'],
+  ['care', 'Cleaning and repairs over its life', 'decimal'],
+];
+const DEF = { a: ['Wool coat', '200', '8', '24', '30', '40'], b: ['Cheap coat', '60', '8', '6', '0', '0'] };
+---
+<div class="tool-ui cpw">
+  <div class="cpw-top">
+    <label>Currency symbol <select data-k="sym"><option value="">None</option><option value="$" selected>$</option><option value="£">£</option><option value="€">€</option><option value="₹">₹</option><option value="AED ">AED</option></select></label>
+    <label class="cpw-ck"><input type="checkbox" data-k="cmp" checked /> Compare with a second buy</label>
+  </div>
+  <div class="cpw-cols">
+    {(['a', 'b'] as const).map((w) => (
+      <section class={`panel cpw-col cpw-${w}`}>
+        <h3>{w === 'a' ? 'Buy A' : 'Buy B'}</h3>
+        {FIELDS.map(([k, l, t], i) => (
+          <label>{l} <input data-w={w} data-k={k} type="text" inputmode={t === 'text' ? 'text' : 'decimal'} value={DEF[w][i]} /></label>
+        ))}
+        <p class="cpw-big" data-o={`${w}-big`}></p>
+        <p class="cpw-sub" data-o={`${w}-sub`}></p>
+      </section>
+    ))}
+  </div>
+  <section class="panel cpw-res" aria-live="polite">
+    <p class="cpw-say"></p>
+    <p class="cpw-verdict"></p>
+    <p class="cpw-match"></p>
+    <details>
+      <summary>Cost per wear at different numbers of wears (Buy A)</summary>
+      <table class="cpw-t"><thead><tr><th>Wears</th><th>Cost per wear</th></tr></thead><tbody></tbody></table>
+    </details>
+    <label class="cpw-tg">Target cost per wear for Buy A <input data-k="target" type="text" inputmode="decimal" value="1" /></label>
+    <p class="cpw-tgo"></p>
+    <div class="cpw-btns"><button type="button" class="cpw-copy">Copy result</button><button type="button" class="cpw-reset">Reset</button></div>
+  </section>
+  <p class="cpw-fine">Cost per wear = (price + care costs − what you sell it for) ÷ number of wears. It is plain arithmetic: the wears and resale figures are your own guesses. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cpw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cpw .panel { padding: 16px; }
+  .cpw h3 { font-size: 16px; margin: 0 0 10px; }
+  .cpw-top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
+  .cpw-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .cpw-col { display: grid; gap: 10px; align-content: start; }
+  .cpw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .cpw .cpw-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .cpw input[type=text], .cpw select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cpw input:focus, .cpw select:focus { border-color: var(--accent); outline: none; }
+  .cpw-big { margin: 4px 0 0; font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
+  .cpw-sub, .cpw-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .cpw-res p { margin: 6px 0; overflow-wrap: anywhere; }
+  .cpw-say { color: var(--warn); font-size: 14px; }
+  .cpw-verdict { font-weight: 700; }
+  .cpw-t { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  .cpw-t th, .cpw-t td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  .cpw-tg { margin-top: 10px; max-width: 260px; }
+  .cpw-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .cpw button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cpw summary { cursor: pointer; font-size: 14px; }
+  .cpw.solo .cpw-b { display: none; }
+  @media (min-width: 720px) { .cpw-cols { grid-template-columns: 1fr 1fr; } .cpw.solo .cpw-cols { grid-template-columns: minmax(0, 520px); } }
+</style>
+
+<script>
+  import { cpw, compare, costAt, usesToMatch, type Item } from '../../lib/everyday/cost-per-wear';
+  const root = document.querySelector('.cpw') as HTMLElement;
+  const g = (w: string, k: string) => root.querySelector(`[data-w="${w}"][data-k="${k}"]`) as HTMLInputElement;
+  const top = (k: string) => root.querySelector(`.cpw-top [data-k="${k}"], .cpw-tg [data-k="${k}"]`) as HTMLInputElement;
+  const o = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const out = (s: string) => root.querySelector(`[data-o="${s}"]`) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? 0 : Number(s.replace(/,/g, '')));
+  const item = (w: string): Item => ({ name: g(w, 'name').value.trim() || (w === 'a' ? 'Buy A' : 'Buy B'), price: num(g(w, 'price').value), perMonth: num(g(w, 'perMonth').value), months: num(g(w, 'months').value), resale: num(g(w, 'resale').value), care: num(g(w, 'care').value) });
+  let last = '';
+  const calc = () => {
+    const sym = top('sym').value, cmp = top('cmp').checked;
+    const m = (v: number) => sym + v.toLocaleString('en-US', { minimumFractionDigits: v < 10 ? 2 : 0, maximumFractionDigits: 2 });
+    root.classList.toggle('solo', !cmp);
+    const a = item('a'), b = item('b'), ra = cpw(a), rb = cpw(b);
+    const show = (w: string, r: ReturnType<typeof cpw>, it: Item) => {
+      out(`${w}-big`).textContent = r.ok ? `${m(r.perUse)} per wear` : '';
+      out(`${w}-sub`).textContent = r.ok ? `${r.uses} wears; net cost ${m(r.net)} (${m(it.price)} + ${m(it.care)} care − ${m(it.resale)} resale)${r.perMonthCost ? `; ${m(r.perMonthCost)} a month` : ''}` : r.message;
+    };
+    show('a', ra, a); show('b', rb, b);
+    o('cpw-say').textContent = ''; o('cpw-verdict').textContent = ''; o('cpw-match').textContent = ''; o('cpw-tgo').textContent = '';
+    const tb = root.querySelector('.cpw-t tbody') as HTMLElement; tb.innerHTML = '';
+    last = '';
+    if (!ra.ok) { o('cpw-say').textContent = ra.message; return; }
+    last = `${a.name}: ${m(ra.perUse)} per wear over ${ra.uses} wears.`;
+    if (cmp) {
+      if (!rb.ok) o('cpw-say').textContent = 'Buy B: ' + rb.message;
+      else {
+        const c = compare(a, b)!;
+        o('cpw-verdict').textContent = c.cheaper === 'tie' ? `${a.name} and ${b.name} cost about the same per wear.` : `${c.cheaper === 'a' ? a.name : b.name} is cheaper per wear, by ${m(c.diffPerUse)} each time.`;
+        const [hi, lo, rHi, rLo, nHi] = ra.perUse >= rb.perUse ? [a, b, ra, rb, c.aMatchesB] : [b, a, rb, ra, c.bMatchesA];
+        if (c.cheaper !== 'tie') o('cpw-match').textContent = `${hi.name} would need about ${nHi} wears to cost the same per wear as ${lo.name} does at ${rLo.uses} (it is planned for ${rHi.uses}).`;
+        last += ` ${b.name}: ${m(rb.perUse)} per wear over ${rb.uses}. ${o('cpw-verdict').textContent}`;
+      }
+    }
+    for (const n of [10, 25, 50, 100, 200, 500]) { const tr = document.createElement('tr'); for (const t of [String(n), m(costAt(a, n))]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); } tb.append(tr); }
+    const t = num(top('target').value);
+    if (t > 0) { const n = usesToMatch(a, t); o('cpw-tgo').textContent = `To get ${a.name} down to ${m(t)} a wear you need about ${n} wears${n! <= ra.uses ? ' (you plan for ' + ra.uses + ', so you get there)' : ' (you plan for ' + ra.uses + ', so you fall short)'}.`; }
+  };
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  const DEF: Record<string, string[]> = { a: ['Wool coat', '200', '8', '24', '30', '40'], b: ['Cheap coat', '60', '8', '6', '0', '0'] };
+  const KEYS = ['name', 'price', 'perMonth', 'months', 'resale', 'care'];
+  o('cpw-reset').addEventListener('click', () => { for (const w of ['a', 'b']) KEYS.forEach((k, i) => (g(w, k).value = DEF[w][i])); top('target').value = '1'; top('cmp').checked = true; top('sym').value = '$'; calc(); });
+  o('cpw-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(last); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  calc();
+</script>

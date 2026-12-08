@@ -12,7 +12,7 @@ order: 3778
 icon: calendar
 works: offline
 updated: 2026-12-08
-related: [pet-food-calculator, dog-age-calculator, ics-calendar-tool, document-expiry]
+related: [pet-food-calculator, dog-age-calculator, ics-calendar-tool, document-expiry, chicken-coop-size]
 sources:
   - "Due dates are the dates you type, taken from your vet's advice. The page does not know which vaccines or treatments your pet needs. Calendar file: iCalendar format, RFC 5545 (IETF)."
   - "Ask your vet which vaccines, medicines and check-ups suit your pet and your country, and check the official source."

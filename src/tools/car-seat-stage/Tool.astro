@@ -1,0 +1,91 @@
+---
+// #T1854 Car seat stage
+---
+<div class="tool-ui cs">
+  <section class="panel">
+    <div class="cs-row">
+      <label>Country or rules
+        <select data-k="country">
+          <option value="ca">Canada</option>
+          <option value="us">United States</option>
+          <option value="uk">United Kingdom</option>
+          <option value="in">India</option>
+        </select>
+      </label>
+      <label>Age: years <input data-k="y" inputmode="numeric" value="2" /></label>
+      <label>and months <input data-k="m" inputmode="numeric" value="6" /></label>
+      <label>Weight <span class="cs-u">(kg)</span> <input data-k="kg" inputmode="decimal" value="13" /></label>
+      <label>Height <span class="cs-u">(cm)</span> <input data-k="cm" inputmode="decimal" value="90" /></label>
+      <label>Units
+        <select data-k="units"><option value="metric">kg and cm</option><option value="imp">lb and inches</option></select>
+      </label>
+    </div>
+  </section>
+  <section class="panel cs-res" aria-live="polite">
+    <p class="cs-big cs-stage"></p>
+    <ul class="cs-why"></ul>
+    <p class="cs-warn"></p>
+  </section>
+  <section class="panel">
+    <h3>The official rule for <span class="cs-cn"></span></h3>
+    <p class="cs-rule"></p>
+    <p class="cs-src"></p>
+  </section>
+  <div class="cs-btns"><button type="button" class="cs-copy">Copy result</button><button type="button" class="cs-reset">Reset</button></div>
+  <p class="cs-fine"><strong>Follow your seat's labels and check local law.</strong> Every seat has its own weight, height and age limits printed on it and in its manual: those come first. This tool is a guide to the stage, not legal or safety advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cs .panel { padding: 16px; }
+  .cs h3 { font-size: 16px; margin: 0 0 8px; }
+  .cs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .cs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cs input, .cs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cs input:focus, .cs select:focus { border-color: var(--accent); outline: none; }
+  .cs-big { font-size: 24px; font-weight: 700; margin: 0 0 8px; }
+  .cs-why { margin: 0; padding-left: 20px; }
+  .cs-warn { font-weight: 600; margin: 8px 0 0; }
+  .cs-rule, .cs-src { margin: 4px 0; overflow-wrap: anywhere; }
+  .cs-src, .cs-fine { color: var(--muted); font-size: 13px; }
+  .cs button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cs-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cs-fine { margin: 0; }
+</style>
+
+<script>
+  import { stageFor, COUNTRIES, type Country } from '../../lib/everyday/car-seat-stage';
+  const root = document.querySelector('.cs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let text = '';
+  const imp = () => el('units').value === 'imp';
+  const calc = () => {
+    const c = el('country').value as Country, info = COUNTRIES[c];
+    q('cs-cn').textContent = info.name; q('cs-rule').textContent = info.rule;
+    q('cs-src').textContent = `Source: ${info.source} (${info.checked}). ${c === 'in' ? 'Not re-opened; ' : ''}Check the official source.`;
+    const why = q('cs-why'); why.innerHTML = '';
+    const age = num(el('y').value) * 12 + (num(el('m').value) || 0);
+    const kg = imp() ? num(el('kg').value) * 0.45359237 : num(el('kg').value);
+    const cm = imp() ? num(el('cm').value) * 2.54 : num(el('cm').value);
+    const r = stageFor({ country: c, ageMonths: age, kg, cm });
+    if (!r) { q('cs-stage').textContent = 'Check the numbers'; q('cs-warn').textContent = 'Type an age (0 to 18 years), a weight (up to 120 kg) and a height (up to 220 cm), all more than 0.'; text = ''; return; }
+    q('cs-stage').textContent = r.headline;
+    for (const l of [...r.why, ...r.notes]) { const li = document.createElement('li'); li.textContent = l; why.append(li); }
+    q('cs-warn').textContent = r.warn.join(' ');
+    text = `Car seat stage (${info.name}): ${r.headline}. ${r.why.join(' ')} Follow your seat's labels and check local law.`;
+  };
+  el('units').addEventListener('change', () => {
+    const kg = num(el('kg').value), cm = num(el('cm').value);
+    if (imp()) { if (Number.isFinite(kg)) el('kg').value = String(+(kg / 0.45359237).toFixed(1)); if (Number.isFinite(cm)) el('cm').value = String(+(cm / 2.54).toFixed(1)); }
+    else { if (Number.isFinite(kg)) el('kg').value = String(+(kg * 0.45359237).toFixed(1)); if (Number.isFinite(cm)) el('cm').value = String(+(cm * 2.54).toFixed(1)); }
+    root.querySelectorAll('.cs-u').forEach((s, i) => (s.textContent = imp() ? (i ? '(inches)' : '(lb)') : (i ? '(cm)' : '(kg)')));
+    calc();
+  });
+  for (const k of ['y', 'm', 'kg', 'cm']) el(k).addEventListener('input', calc);
+  el('country').addEventListener('change', calc);
+  q('cs-copy').addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  q('cs-reset').addEventListener('click', () => { el('units').value = 'metric'; el('country').value = 'ca'; el('y').value = '2'; el('m').value = '6'; el('kg').value = '13'; el('cm').value = '90'; root.querySelectorAll('.cs-u').forEach((s, i) => (s.textContent = i ? '(cm)' : '(kg)')); calc(); });
+  calc();
+</script>

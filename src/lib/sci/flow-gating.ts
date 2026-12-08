@@ -250,17 +250,20 @@ export function evaluateGates(f: Fcs, data: Float32Array[], gates: Gate[]): Map<
   }
   return masks;
 }
-export type Stat = { count: number; median: number; mean: number; cv: number };
+export type Stat = { count: number; median: number; mean: number; cv: number; rsd: number; rcv: number };
 export function channelStats(values: Float32Array, mask: Uint8Array | null): Stat {
   const sel: number[] = [];
   for (let i = 0; i < values.length; i++) if (!mask || mask[i]) sel.push(values[i]);
-  const n = sel.length; if (!n) return { count: 0, median: NaN, mean: NaN, cv: NaN };
+  const n = sel.length; if (!n) return { count: 0, median: NaN, mean: NaN, cv: NaN, rsd: NaN, rcv: NaN };
   let s = 0; for (const v of sel) s += v; const mean = s / n;
   let ss = 0; for (const v of sel) ss += (v - mean) ** 2;
   const sd = n > 1 ? Math.sqrt(ss / (n - 1)) : 0;
   sel.sort((a, b) => a - b);
   const median = n % 2 ? sel[(n - 1) / 2] : (sel[n / 2 - 1] + sel[n / 2]) / 2;
-  return { count: n, median, mean, cv: mean !== 0 ? (100 * sd) / Math.abs(mean) : NaN };
+  // robust SD = 0.7413 x (Q3 - Q1), quartiles by linear interpolation (numpy default); robust CV = 100 x rSD / median. Used for the MMI spillover index (Bhowmick et al. 2023).
+  const q = (p: number) => { const h = (n - 1) * p, lo = Math.floor(h); return sel[lo] + (h - lo) * ((sel[Math.min(lo + 1, n - 1)]) - sel[lo]); };
+  const rsd = 0.7413 * (q(0.75) - q(0.25));
+  return { count: n, median, mean, cv: mean !== 0 ? (100 * sd) / Math.abs(mean) : NaN, rsd, rcv: median !== 0 ? (100 * rsd) / Math.abs(median) : NaN };
 }
 export const countMask = (m: Uint8Array) => { let c = 0; for (let i = 0; i < m.length; i++) c += m[i]; return c; };
 

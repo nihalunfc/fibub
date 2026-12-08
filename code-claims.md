@@ -8,4 +8,5 @@ Always check the top `code:` on origin/main as well, and re-run `node scripts/ch
 | T1625-T1635 | 3912-3922 | Equation visualisers batch E | 2026-12-08 | building |
 | T1651-T1662 | 3950-3961 | Research tools batch 7 (maths/physics) | 2026-12-08 04:20 | merged |
 | T1700-T1711 | 4000-4011 | Research tools batch 4 (data, bio, imaging, writing) | 2026-12-08 04:55 | merged (PR #338) |
-| T1760-T1775 | 4060-4075 | Research tools batch 5 (molecular cloning, stats, bio analysis, materials) | 2026-12-08 05:55 | building |
+| T1760-T1775 | 4060-4075 | Research tools batch 5 (molecular cloning, stats, bio analysis, materials) | 2026-12-08 05:55 | merged (PR #351) |
+| T1880-T1895 | 4180-4195 | Research tools batch 6 (survival, spectroscopy, crystallography, physiology) | 2026-12-08 07:50 | building |

@@ -12,7 +12,7 @@ order: 4003
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [metabolite-volcano-pca, cluster-heatmap, p-value-adjuster, qpcr-analyser, hypothesis-tests]
+related: [metabolite-volcano-pca, cluster-heatmap, p-value-adjuster, qpcr-analyser, hypothesis-tests, gene-set-enrichment]
 sources:
   - "Love MI, Huber W, Anders S (2014) Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2. Genome Biology 15:550. Median of ratios, Cox-Reid dispersions, the parametric trend, the prior and the Wald test follow this paper."
   - "Robinson MD, Oshlack A (2010) A scaling normalization method for differential expression analysis of RNA-seq data. Genome Biology 11:R25 (TMM). Benjamini Y, Hochberg Y (1995) J. R. Stat. Soc. B 57:289 (false discovery rate). Cleveland WS (1979) J. Am. Stat. Assoc. 74:829 (lowess, used by independent filtering)."
