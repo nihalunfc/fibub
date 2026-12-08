@@ -13,7 +13,7 @@ order: 3230
 icon: mountain
 works: offline
 updated: 2026-12-06
-related: [gravel-calculator, concrete-calculator, deck-calculator, fence-calculator, pool-calculator, garden-planner, lawn-seed-calculator, compost-calculator]
+related: [gravel-calculator, concrete-calculator, deck-calculator, fence-calculator, pool-calculator, garden-planner, lawn-seed-calculator, compost-calculator, sod-calculator]
 sources:
   - "Volume = area x depth, with areas of rectangles (L x W), circles (pi x r squared) and triangles (base x height / 2): standard geometry, fibub's own working. Conversions: 1 yd3 = 0.764555 m3 = 27 ft3; 1 ft3 = 28.3168 L; 1 in = 2.54 cm; 1 US ton = 2,000 lb."
   - "Bulk densities used for weight (bark mulch about 0.30 t/m3, compost 0.60, topsoil 1.20, gravel 1.50, sand 1.60) are rounded typical supplier figures (roughly 500, 1,000, 2,000, 2,500 and 2,700 lb per cubic yard), in line with ranges in USDA NRCS soil bulk-density guidance (nrcs.usda.gov) and compost bulk-density figures from the US Composting Council. They vary with moisture; ask your supplier. Checked 2026-12-05."

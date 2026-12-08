@@ -1,0 +1,106 @@
+---
+// #T1864 Plant spacing
+---
+<div class="tool-ui psc">
+  <section class="panel">
+    <h3>Bed and plants</h3>
+    <div class="psc-row">
+      <label>Units<select data-k="units"><option value="us">US (feet, inches)</option><option value="m">Metric (metres, cm)</option></select></label>
+      <label><span class="psc-u1">Bed length (ft)</span><input data-k="len" inputmode="decimal" value="8" /></label>
+      <label><span class="psc-u1">Bed width (ft)</span><input data-k="wid" inputmode="decimal" value="4" /></label>
+      <label>Number of beds<input data-k="beds" inputmode="numeric" value="1" /></label>
+      <label>Plant<select data-k="plant"><option value="">My own spacing</option></select></label>
+      <label><span class="psc-u2">Spacing between plants (in)</span><input data-k="sp" inputmode="decimal" value="12" /></label>
+      <label><span class="psc-u2">Gap from the bed edge (in), blank = half a spacing</span><input data-k="edge" inputmode="decimal" value="" placeholder="half" /></label>
+      <label>Pattern<select data-k="layout"><option value="square">Square grid (rows and columns)</option><option value="triangular">Triangular (staggered rows)</option></select></label>
+      <label>Price per plant (optional)<input data-k="price" inputmode="decimal" value="" placeholder="0" /></label>
+    </div>
+    <p class="psc-small">Spacing is the distance from the centre of one plant to the centre of the next. The seed packet or plant tag comes first; the list is only a typical starting point.</p>
+  </section>
+  <section class="panel psc-res" aria-live="polite">
+    <p class="psc-big psc-main"></p>
+    <p class="psc-line psc-rows"></p>
+    <p class="psc-line psc-cmp"></p>
+    <p class="psc-line psc-edge"></p>
+    <p class="psc-line psc-cost"></p>
+    <div class="psc-fig" role="img" aria-label="Plan of the bed with each plant as a circle"></div>
+  </section>
+  <div class="psc-btns"><button type="button" class="psc-copy">Copy result</button><button type="button" class="psc-reset">Reset</button></div>
+  <p class="psc-fine">A square grid puts every plant on a row and a column, which is easy to plant and weed. A triangular pattern staggers every other row so rows sit 0.866 of a spacing apart: about 15 percent more plants in a big bed, but in a narrow bed the edges can cost you a row. Typical spacings are rounded from seed packets and extension guides and were not re-checked on 2026-12-08; check the official source for your crop and variety. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .psc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .psc .panel { padding: 16px; }
+  .psc h3 { font-size: 16px; margin: 0 0 10px; }
+  .psc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .psc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); align-content: start; }
+  .psc input, .psc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .psc input:focus, .psc select:focus { border-color: var(--accent); outline: none; }
+  .psc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .psc button.psc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .psc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .psc-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .psc-big { font-size: 22px; font-weight: 700; }
+  .psc-small, .psc-fine { color: var(--muted); font-size: 13px; }
+  .psc-small { margin: 10px 0 0; }
+  .psc-fine { margin: 0; }
+  .psc-fig svg { width: 100%; max-width: 560px; height: auto; display: block; margin-top: 8px; }
+  .psc-fig:empty { display: none; }
+</style>
+
+<script>
+  import { grid, byArea, perimeter } from '../../lib/everyday/plant-spacing-calculator';
+  import type { Layout } from '../../lib/everyday/plant-spacing-calculator';
+  const PLANTS: [string, number][] = [['Lettuce', 8], ['Spinach', 4], ['Carrots', 3], ['Beets', 4], ['Bush beans', 4], ['Onions', 4], ['Garlic', 6], ['Strawberries', 12], ['Marigolds', 8], ['Basil', 10], ['Peppers', 18], ['Tomatoes', 24], ['Lavender', 24], ['Hostas', 24]];
+  const root = document.querySelector('.psc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const set = (c: string, t: string) => { out(c).textContent = t; };
+  const IN = 2.54, FT = 30.48;
+  PLANTS.forEach(([name, inch]) => { const o = document.createElement('option'); o.value = String(inch); o.textContent = `${name} (about ${inch} in, ${Math.round(inch * IN)} cm)`; el('plant').appendChild(o); });
+  let last = '';
+  const calc = () => {
+    const us = el('units').value === 'us', U = us ? FT : 100, S = us ? IN : 1, v = (k: string) => num(el(k).value);
+    for (const c of ['psc-rows', 'psc-cmp', 'psc-edge', 'psc-cost']) set(c, '');
+    out('psc-fig').innerHTML = '';
+    const clr = (m: string) => set('psc-main', m);
+    const L = v('len') * U, W = v('wid') * U, s = v('sp') * S, nb = v('beds'), layout = el('layout').value as Layout;
+    if (![L, W, s].every(Number.isFinite) || !(L > 0 && W > 0 && s > 0)) return clr('Type the bed length and width and the spacing, all above 0.');
+    if (!(nb >= 1 && nb <= 1000 && Number.isInteger(nb))) return clr('Number of beds should be a whole number from 1 to 1000.');
+    if (L > 20000 || W > 20000 || s > 1000) return clr('Those sizes are very large: check the numbers and units.');
+    const e0 = num(el('edge').value), m = Number.isFinite(e0) && e0 >= 0 ? e0 * S : s / 2;
+    if (el('edge').value.trim() !== '' && !(e0 >= 0)) return clr('The gap from the edge should be 0 or more, or blank.');
+    const g = grid(layout, L, W, s, m), other = grid(layout === 'square' ? 'triangular' : 'square', L, W, s, m);
+    if (g.plants === 0) return clr('No plant fits: the bed is smaller than the edge gaps. Reduce the gap or the spacing.');
+    const total = g.plants * nb, bedWord = nb > 1 ? ` per bed, ${n(total)} in ${n(nb)} beds` : '';
+    set('psc-main', `${n(g.plants)} plant${g.plants === 1 ? '' : 's'}${bedWord}`);
+    set('psc-rows', `${n(g.rows)} row${g.rows === 1 ? '' : 's'} along the length${layout === 'triangular' ? ` (${[...new Set(g.perRow)].sort((a, b) => b - a).join(' and ')} plants in alternate rows)` : `, ${n(g.perRow[0])} plants in each`}. Usable bed after the edge gap: ${n(g.usableL / U, 2)} x ${n(g.usableW / U, 2)} ${us ? 'ft' : 'm'}.`);
+    const est = byArea(layout, L * W, s);
+    set('psc-cmp', `${layout === 'square' ? 'Triangular' : 'Square'} pattern in this bed: ${n(other.plants)}. Quick estimate with no edges (area / spacing squared${layout === 'triangular' ? ' x 0.866' : ''}): ${n(est)}.`);
+    const per = perimeter(L, W) / U;
+    set('psc-edge', `Edging around one bed: ${n(per, 1)} ${us ? 'ft' : 'm'}${nb > 1 ? `, ${n(per * nb, 1)} ${us ? 'ft' : 'm'} for ${n(nb)} beds` : ''}.`);
+    const price = v('price');
+    if (Number.isFinite(price) && price > 0) set('psc-cost', `Plants cost ${n(total * price, 2)} (${n(total)} x ${n(price, 2)}). Buy a few extra for losses.`);
+    // drawing
+    if (g.plants <= 600) {
+      const sc = 560 / L, H = Math.max(40, W * sc), r = Math.max(2, s * 0.42 * sc);
+      out('psc-fig').innerHTML = `<svg viewBox="0 0 560 ${H.toFixed(0)}" xmlns="http://www.w3.org/2000/svg"><rect x="0.5" y="0.5" width="559" height="${(H - 1).toFixed(0)}" fill="none" stroke="currentColor" stroke-opacity=".5"/>${g.pts.map(([x, y]) => `<circle cx="${(x * sc).toFixed(1)}" cy="${(y * sc).toFixed(1)}" r="${r.toFixed(1)}" fill="var(--accent)" fill-opacity=".35" stroke="var(--accent)"/>`).join('')}</svg>`;
+    }
+    last = ['psc-main', 'psc-rows', 'psc-cmp', 'psc-edge', 'psc-cost'].map((c) => out(c).textContent).filter(Boolean).join('\n');
+  };
+  const labels = () => { const us = el('units').value === 'us'; root.querySelectorAll('.psc-u1').forEach((x) => (x.textContent = x.textContent!.replace(/\((ft|m)\)/, us ? '(ft)' : '(m)'))); root.querySelectorAll('.psc-u2').forEach((x) => (x.textContent = x.textContent!.replace(/\((in|cm)\)/, us ? '(in)' : '(cm)'))); };
+  el('units').addEventListener('change', () => {
+    const us = el('units').value === 'us';
+    for (const k of ['len', 'wid']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(us ? x / 0.3048 : x * 0.3048).toFixed(2)); }
+    for (const k of ['sp', 'edge']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(us ? x / IN : x * IN).toFixed(1)); }
+    labels(); calc();
+  });
+  el('plant').addEventListener('change', () => { const x = num(el('plant').value); if (Number.isFinite(x)) el('sp').value = String(el('units').value === 'us' ? x : Math.round(x * IN)); calc(); });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).dataset.k === 'sp') el('plant').value = ''; calc(); }); root.addEventListener('change', calc);
+  (root.querySelector('.psc-reset') as HTMLElement).addEventListener('click', () => { for (const [k, x] of Object.entries({ units: 'us', len: '8', wid: '4', beds: '1', plant: '', sp: '12', edge: '', layout: 'square', price: '' })) el(k).value = x; labels(); calc(); });
+  (root.querySelector('.psc-copy') as HTMLElement).addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(last); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  calc();
+</script>

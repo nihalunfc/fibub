@@ -1,0 +1,165 @@
+---
+// #T1870 Work order maker. Sums in src/lib/everyday/work-order-maker.ts, downloads from src/lib/report.ts.
+import Downloads from '../../components/Downloads.astro';
+import { CURRENCY_LIST } from '../../lib/docs/invoice';
+import { PRIORITIES } from '../../lib/everyday/work-order-maker';
+---
+<div class="tool-ui wo">
+  <form class="wo-form" autocomplete="off" onsubmit="return false">
+    <fieldset class="wo-card"><legend>Your company</legend>
+      <label>Name <input type="text" data-k="company.name" /></label>
+      <label>Address <textarea rows="2" data-k="company.addr"></textarea></label>
+      <label>Email or phone <input type="text" data-k="company.contact" /></label>
+    </fieldset>
+    <fieldset class="wo-card"><legend>Customer and job location</legend>
+      <label>Customer name <input type="text" data-k="customer.name" /></label>
+      <label>Customer email or phone <input type="text" data-k="customer.contact" /></label>
+      <label>Customer address <textarea rows="2" data-k="customer.addr"></textarea></label>
+      <label>Job location (if different) <textarea rows="2" data-k="location"></textarea></label>
+    </fieldset>
+    <fieldset class="wo-card"><legend>Job</legend>
+      <div class="wo-grid">
+        <label>Work order number <input type="text" data-k="number" /></label>
+        <label>Date <input type="date" data-k="date" /></label>
+        <label>Scheduled for <input type="date" data-k="scheduled" /></label>
+        <label>Priority <select data-k="priority">{PRIORITIES.map((p) => <option value={p} selected={p === 'Normal'}>{p}</option>)}</select></label>
+        <label>Assigned to <input type="text" data-k="assigned" /></label>
+        <label>Currency <select data-k="cur">{CURRENCY_LIST.map((c) => <option value={c.code}>{c.name}</option>)}</select></label>
+      </div>
+      <button type="button" class="wo-link wo-next">Use the next number</button>
+      <label>Tasks to do (one per line) <textarea rows="4" data-k="tasks" placeholder="Replace the kitchen tap&#10;Check under-sink pipes for leaks"></textarea></label>
+    </fieldset>
+    <fieldset class="wo-card"><legend>Parts and materials</legend>
+      <div class="wo-parts"></div>
+      <button type="button" class="btn secondary wo-addp">Add a part</button>
+    </fieldset>
+    <fieldset class="wo-card"><legend>Labour</legend>
+      <div class="wo-labour"></div>
+      <button type="button" class="btn secondary wo-addl">Add labour</button>
+    </fieldset>
+    <fieldset class="wo-card"><legend>Tax and notes</legend>
+      <div class="wo-grid">
+        <label>Tax name <input type="text" data-k="taxName" /></label>
+        <label>Tax rate % <input type="text" inputmode="decimal" data-k="taxRate" placeholder="0" /></label>
+      </div>
+      <label>Tax applies to <select data-k="taxOn"><option value="both">Parts and labour</option><option value="parts">Parts only</option></select></label>
+      <label>Notes <textarea rows="3" data-k="notes" placeholder="Access instructions, warranty, payment terms"></textarea></label>
+    </fieldset>
+  </form>
+
+  <section class="wo-res" aria-live="polite">
+    <p class="wo-say"></p>
+    <div class="wo-paper"><div class="wo-doc"></div></div>
+    <p class="wo-total"></p>
+    <div class="wo-actions"><button type="button" class="btn secondary wo-copy">Copy summary</button><button type="button" class="btn secondary wo-print">Print</button></div>
+    <Downloads label="Download" class="wo-dl" />
+    <p class="wo-hint">Made in your browser; nothing is uploaded or kept. The total is an estimate from the quantities and rates you type. Check the tax rate with the official source for your country.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .wo { display: grid; gap: 16px; margin-bottom: 32px; }
+  .wo-form { display: grid; gap: 10px; min-width: 0; }
+  .wo-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px 16px; display: grid; gap: 10px; min-width: 0; }
+  .wo-card legend { font-weight: 700; padding: 0 6px; }
+  .wo label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .wo input[type=text], .wo input[type=date], .wo textarea, .wo select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .wo input:focus, .wo textarea:focus, .wo select:focus { border-color: var(--accent); outline: none; }
+  .wo-grid, .wo-item-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .wo-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--bg); margin-bottom: 8px; }
+  .wo-item-h { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
+  .wo-link { font: inherit; font-size: 14px; background: none; border: 0; padding: 8px 0; min-height: 40px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+  .wo-res { display: grid; gap: 10px; min-width: 0; }
+  .wo-say { margin: 0; color: var(--warn); font-size: 14px; }
+  .wo-paper { container-type: inline-size; background: #fff; color: #121826; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .wo-doc { padding: 5cqw; font: 2.6cqw/1.4 Helvetica, Arial, sans-serif; }
+  .wo-doc h3 { margin: 0 0 2cqw; font-size: 5cqw; text-align: right; }
+  .wo-doc .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; margin-top: 2cqw; }
+  .wo-doc .k { font-size: 2.2cqw; font-weight: 700; color: #4d5466; letter-spacing: .05em; margin-top: 2cqw; }
+  .wo-doc .m { white-space: pre-line; overflow-wrap: anywhere; }
+  .wo-doc table { width: 100%; border-collapse: collapse; margin-top: 1cqw; }
+  .wo-doc th, .wo-doc td { padding: 1cqw; border-bottom: 1px solid #ccd0d9; text-align: right; overflow-wrap: anywhere; }
+  .wo-doc th { background: #f0f2f6; }
+  .wo-doc th:first-child, .wo-doc td:first-child { text-align: left; }
+  .wo-doc .tot { margin: 2cqw 0 0 auto; width: 60%; }
+  .wo-doc .tot div { display: flex; justify-content: space-between; gap: 2cqw; padding: .4cqw 0; }
+  .wo-doc .tot .g { font-weight: 700; border-top: 1px solid #121826; margin-top: 1cqw; padding-top: 1cqw; }
+  .wo-doc .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; margin-top: 8cqw; }
+  .wo-doc .sig div { border-top: 1px solid #121826; padding-top: 1cqw; }
+  .wo-total { margin: 0; font-size: 20px; font-weight: 700; }
+  .wo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wo-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  @media (min-width: 900px) { .wo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .wo-res { position: sticky; top: 72px; } }
+  @media (max-width: 480px) { .wo-grid, .wo-item-g { grid-template-columns: minmax(0, 1fr); } }
+  @media print { body * { visibility: hidden !important; } .wo-paper, .wo-paper * { visibility: visible !important; } .wo-paper { position: absolute; left: 0; top: 0; width: 100%; border: 0; } }
+</style>
+
+<script>
+  import { emptyWO, emptyPart, emptyLabour, nextWoNumber, woSections, woTotals, taskList, hasLines } from '../../lib/everyday/work-order-maker';
+  import { fmt } from '../../lib/docs/invoice';
+  import { wireDownloads, fileSafe } from '../../lib/report';
+  const root = document.querySelector('.wo') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const V = emptyWO();
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const get = (p: string): any => p.split('.').reduce((o: any, k) => o[k], V);
+  const set = (p: string, v: any) => { const a = p.split('.'); const l = a.pop()!; a.reduce((o: any, k) => o[k], V)[l] = v; };
+  const bind = () => root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((el) => { el.value = get(el.dataset.k!); });
+  const lines = () => {
+    q('.wo-parts').innerHTML = V.parts.map((it, i) => `<div class="wo-item" data-list="parts" data-i="${i}">
+      <div class="wo-item-h"><span>Part ${i + 1}</span>${V.parts.length > 1 ? `<button type="button" class="wo-link" data-del="parts:${i}">Remove</button>` : ''}</div>
+      <label>Description <input type="text" data-f="desc" value="${esc(it.desc)}" /></label>
+      <div class="wo-item-g"><label>Quantity <input type="text" inputmode="decimal" data-f="qty" value="${esc(it.qty)}" /></label>
+      <label>Unit price <input type="text" inputmode="decimal" data-f="rate" value="${esc(it.rate)}" /></label></div></div>`).join('');
+    q('.wo-labour').innerHTML = V.labour.map((it, i) => `<div class="wo-item" data-list="labour" data-i="${i}">
+      <div class="wo-item-h"><span>Labour ${i + 1}</span>${V.labour.length > 1 ? `<button type="button" class="wo-link" data-del="labour:${i}">Remove</button>` : ''}</div>
+      <label>Work done <input type="text" data-f="desc" value="${esc(it.desc)}" /></label>
+      <div class="wo-item-g"><label>Hours <input type="text" inputmode="decimal" data-f="hours" value="${esc(it.hours)}" /></label>
+      <label>Rate per hour <input type="text" inputmode="decimal" data-f="rate" value="${esc(it.rate)}" /></label></div></div>`).join('');
+  };
+  const party = (p: { name: string; addr: string; contact: string }) => `<div class="m"><b>${esc(p.name || '-')}</b>\n${esc(p.addr)}${p.contact ? `\n${esc(p.contact)}` : ''}</div>`;
+  const render = () => {
+    const t = woTotals(V), f = (c: number) => fmt(c, V.cur), any = hasLines(t);
+    q('.wo-say').textContent = t.negative ? 'Quantities, hours, prices and tax should not be negative.' : (any || taskList(V.tasks).length ? '' : 'Add tasks, or a part or labour with a price, to fill the work order.');
+    const tasks = taskList(V.tasks);
+    q('.wo-doc').innerHTML = `<h3>WORK ORDER</h3>
+      <div class="m"><b>${esc(V.number || '-')}</b> · ${esc(V.date)}${V.scheduled ? ` · scheduled ${esc(V.scheduled)}` : ''} · ${esc(V.priority)} priority${V.assigned ? ` · ${esc(V.assigned)}` : ''}</div>
+      <div class="two"><div><div class="k">COMPANY</div>${party(V.company)}</div><div><div class="k">CUSTOMER</div>${party(V.customer)}</div></div>
+      ${V.location.trim() ? `<div class="k">JOB LOCATION</div><div class="m">${esc(V.location)}</div>` : ''}
+      ${tasks.length ? `<div class="k">TASKS</div><div class="m">${tasks.map((x, i) => `&#9744; ${i + 1}. ${esc(x)}`).join('\n')}</div>` : ''}
+      ${t.parts.length ? `<div class="k">PARTS AND MATERIALS</div><table><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Amount</th></tr></thead><tbody>${t.parts.map((p) => `<tr><td>${esc(p.desc || '-')}</td><td>${+p.qty.toFixed(4)}</td><td>${f(Math.round(p.rate * 100))}</td><td>${f(p.amount)}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${t.labour.length ? `<div class="k">LABOUR</div><table><thead><tr><th>Work</th><th>Hours</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${t.labour.map((l) => `<tr><td>${esc(l.desc || '-')}</td><td>${+l.hours.toFixed(4)}</td><td>${f(Math.round(l.rate * 100))}</td><td>${f(l.amount)}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${any ? `<div class="tot">${t.parts.length ? `<div><span>Parts</span><span>${f(t.partsTotal)}</span></div>` : ''}${t.labour.length ? `<div><span>Labour</span><span>${f(t.labourTotal)}</span></div>` : ''}${t.tax ? `<div><span>${esc(V.taxName || 'Tax')}</span><span>${f(t.tax)}</span></div>` : ''}<div class="g"><span>Estimated total</span><span>${f(t.total)}</span></div></div>` : ''}
+      ${V.notes.trim() ? `<div class="k">NOTES</div><div class="m">${esc(V.notes)}</div>` : ''}
+      <div class="sig"><div>Completed by (name, date)</div><div>Customer sign-off (name, date)</div></div>`;
+    q('.wo-total').textContent = any ? `Estimated total ${f(t.total)}` : 'Estimated total 0';
+  };
+  root.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.dataset.k) set(el.dataset.k, el.value);
+    else if (el.dataset.f) { const box = el.closest('[data-i]') as HTMLElement; ((V as any)[box.dataset.list!][+box.dataset.i!] as any)[el.dataset.f] = el.value; }
+    render();
+  });
+  root.addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.dataset.k) { set(el.dataset.k, el.value); render(); } });
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b) return;
+    if (b.dataset.del) { const [l, i] = b.dataset.del.split(':'); (V as any)[l].splice(+i, 1); lines(); render(); }
+    if (b.classList.contains('wo-next')) { V.number = nextWoNumber(V.number); bind(); render(); }
+  });
+  q('.wo-addp').addEventListener('click', () => { V.parts.push(emptyPart()); lines(); render(); });
+  q('.wo-addl').addEventListener('click', () => { V.labour.push(emptyLabour()); lines(); render(); });
+  q('.wo-print').addEventListener('click', () => window.print());
+  q('.wo-copy').addEventListener('click', async (e) => {
+    const { sections } = woSections(V, fmt);
+    const text = sections.map((s) => [s.title, ...(s.text ?? []), ...(s.facts ?? []).map(([a, b]) => `${a}: ${b}`), ...(s.table?.rows ?? []).map((r) => r.join(' | '))].join('\n')).join('\n\n');
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy summary'), 1500);
+  });
+  wireDownloads(q('.wo-dl'), () => {
+    const r = woSections(V, fmt);
+    return { title: 'Work order', subtitle: r.subtitle, sections: r.sections, file: fileSafe(`work-order-${V.number}`) };
+  });
+  bind(); lines(); render();
+</script>

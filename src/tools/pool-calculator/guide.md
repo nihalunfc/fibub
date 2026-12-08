@@ -12,7 +12,7 @@ order: 3239
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [electricity-cost, mulch-calculator, heating-btu-calculator]
+related: [electricity-cost, mulch-calculator, heating-btu-calculator, pond-calculator, volume-calculator]
 sources:
   - "US CDC, Home Pool and Hot Tub Water Treatment and Testing (cdc.gov/healthy-swimming/about/home-pool-and-hot-tub-water-treatment-and-testing.html, checked 2026-12-05): pH 7.0 to 7.8; free chlorine at least 1 ppm in pools (2 ppm if cyanuric acid is used) and at least 3 ppm in hot tubs. The page gives no alkalinity range. Check the official source."
   - "Volume: rectangle L x W x average depth; round pi x r2; oval pi x (L/2) x (W/2); kidney 0.45 x (width A + width B) x length, a supplier rule of thumb that is only approximate. 1 US gallon = 3.785 litres."

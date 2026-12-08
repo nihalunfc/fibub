@@ -1,0 +1,215 @@
+---
+// #T1869 Credit note maker. Sums come from src/lib/docs/invoice.ts, wording from src/lib/docs/credit-note-maker.ts, PDF from invoicepdf.ts.
+import { CURRENCY_LIST, TAX_PRESETS } from '../../lib/docs/invoice';
+import { REASONS, REFUNDS } from '../../lib/docs/credit-note-maker';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui cnm">
+  <div class="cnm-cols">
+    <form class="cnm-form" autocomplete="off" onsubmit="return false">
+      <fieldset class="cnm-card">
+        <legend>From (you)</legend>
+        <label>Name or business <input type="text" data-k="seller.name" /></label>
+        <label>Address <textarea rows="2" data-k="seller.addr"></textarea></label>
+        <label>Tax number (optional) <input type="text" data-k="seller.taxId" /></label>
+        <label>Email or phone <input type="text" data-k="seller.contact" /></label>
+      </fieldset>
+      <fieldset class="cnm-card">
+        <legend>Credit to (customer)</legend>
+        <label>Name <input type="text" data-k="buyer.name" /></label>
+        <label>Address <textarea rows="2" data-k="buyer.addr"></textarea></label>
+        <label>Tax number (optional) <input type="text" data-k="buyer.taxId" /></label>
+      </fieldset>
+      <fieldset class="cnm-card">
+        <legend>Details</legend>
+        <div class="cnm-grid">
+          <label>Credit note number <input type="text" data-k="number" /></label>
+          <label>Date <input type="date" data-k="date" /></label>
+          <label>Original invoice number <input type="text" data-c="origNumber" /></label>
+          <label>Original invoice date <input type="date" data-c="origDate" /></label>
+          <label>Currency
+            <select data-k="cur">{CURRENCY_LIST.map((c) => <option value={c.code}>{c.name}</option>)}</select>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="cnm-card">
+        <legend>Items being credited</legend>
+        <div class="cnm-items"></div>
+        <button type="button" class="btn secondary cnm-add">Add an item</button>
+        <p class="cnm-hint">Enter each price as a positive number. The note shows them as a credit to the customer.</p>
+      </fieldset>
+      <fieldset class="cnm-card">
+        <legend>Tax</legend>
+        <div class="cnm-grid">
+          <label>Tax
+            <select data-k="taxMode"><option value="none">No tax</option><option value="one">One tax (GST, HST, VAT, sales tax)</option></select>
+          </label>
+          <label class="cnm-t">Tax name <input type="text" data-k="taxName" placeholder="VAT" /></label>
+          <label class="cnm-t">Rate % <input type="text" inputmode="decimal" data-k="taxRate" placeholder="13" /></label>
+        </div>
+        <div class="cnm-chips cnm-t">{TAX_PRESETS.map((t) => <button type="button" class="cnm-link" data-preset={`${t.name}|${t.rate}`}>{t.label}</button>)}</div>
+        <p class="cnm-hint cnm-t">Use the same tax as the original invoice so the credit cancels it exactly. Common standard rates, not live-checked (2026-12-08): check the official source (CRA, HMRC, your tax office).</p>
+      </fieldset>
+      <fieldset class="cnm-card">
+        <legend>Reason and refund</legend>
+        <label>Reason <select data-c="reason">{REASONS.map((r) => <option>{r}</option>)}</select></label>
+        <label>More detail (optional) <textarea rows="2" data-c="reasonNote"></textarea></label>
+        <label>How it is settled <select data-c="refund">{REFUNDS.map((r) => <option>{r}</option>)}</select></label>
+      </fieldset>
+    </form>
+
+    <aside class="cnm-side">
+      <div class="cnm-dl">
+        <button type="button" class="btn cnm-pdf">Download PDF</button>
+        <button type="button" class="btn secondary cnm-print">Print</button>
+      </div>
+      <Downloads label="Or save as" class="cnm-docx" />
+      <p class="cnm-lost" hidden></p>
+      <div class="cnm-paper" aria-label="Preview"><div class="cnm-doc"></div></div>
+      <button type="button" class="btn secondary cnm-copy">Copy result</button>
+    </aside>
+  </div>
+  <p class="cnm-hint">Made in your browser; nothing is uploaded or kept. A credit note should refer to the invoice it corrects. Rules for credit notes (and when tax can be adjusted) differ by country: check the official source or your accountant.</p>
+</div>
+
+<style is:inline>
+  .cnm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cnm-cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .cnm-form { display: grid; gap: 10px; min-width: 0; }
+  .cnm-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px 16px; display: grid; gap: 10px; min-width: 0; }
+  .cnm-card legend { font-weight: 700; padding: 0 6px; }
+  .cnm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .cnm input[type=text], .cnm input[type=date], .cnm textarea, .cnm select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .cnm textarea { resize: vertical; line-height: 1.4; min-height: 0; }
+  .cnm input:focus, .cnm textarea:focus, .cnm select:focus { border-color: var(--accent); outline: none; }
+  .cnm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cnm-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .cnm-chips { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .cnm-link { font: inherit; font-size: 14px; background: none; border: 0; padding: 6px 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .cnm-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--bg); }
+  .cnm-item input { background: var(--surface) !important; }
+  .cnm-item-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cnm-item-h { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
+  .cnm-side { position: sticky; top: 72px; display: grid; gap: 10px; min-width: 0; }
+  .cnm-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cnm-lost { margin: 0; font-size: 14px; color: var(--warn); }
+  .cnm-copy { justify-self: start; }
+  .cnm-paper { container-type: inline-size; background: #fff; color: #121826; border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); overflow: hidden; }
+  .cnm-doc { padding: 7cqw; font: 2.2cqw/1.4 Helvetica, Arial, sans-serif; min-height: 70cqw; }
+  .cnm-doc .t { font-size: 4.6cqw; font-weight: 700; text-align: right; text-transform: uppercase; }
+  .cnm-doc .hd { display: flex; justify-content: space-between; gap: 3cqw; }
+  .cnm-doc .m { color: #4d5466; white-space: pre-line; overflow-wrap: anywhere; }
+  .cnm-doc .b { font-weight: 700; }
+  .cnm-doc .s { font-size: 1.8cqw; font-weight: 700; color: #4d5466; letter-spacing: .05em; margin-top: 3cqw; }
+  .cnm-doc table { width: 100%; border-collapse: collapse; margin-top: 3cqw; }
+  .cnm-doc th { background: #f0f2f6; text-align: right; padding: 1cqw; font-size: 1.9cqw; }
+  .cnm-doc td { border-bottom: 1px solid #ccd0d9; padding: 1cqw; text-align: right; vertical-align: top; overflow-wrap: anywhere; }
+  .cnm-doc th:first-child, .cnm-doc td:first-child { text-align: left; }
+  .cnm-doc .tot { margin-left: auto; margin-top: 2cqw; width: 55%; }
+  .cnm-doc .tot div { display: flex; justify-content: space-between; gap: 2cqw; padding: .4cqw 0; color: #4d5466; }
+  .cnm-doc .tot .g { color: #121826; font-weight: 700; font-size: 2.6cqw; border-top: 1px solid #121826; margin-top: 1cqw; padding-top: 1cqw; }
+  .cnm [hidden] { display: none !important; }
+  @media (max-width: 860px) { .cnm-cols { grid-template-columns: minmax(0, 1fr); } .cnm-side { position: static; } }
+  @media (max-width: 480px) { .cnm-grid, .cnm-item-g { grid-template-columns: minmax(0, 1fr); } }
+  @media print {
+    body * { visibility: hidden !important; }
+    .cnm-paper, .cnm-paper * { visibility: visible !important; }
+    .cnm-paper { display: block !important; position: absolute; left: 0; top: 0; width: 100%; border: 0; box-shadow: none; container-type: inline-size; }
+  }
+</style>
+
+<script>
+  import { calc, emptyItem, fmt } from '../../lib/docs/invoice';
+  import { emptyCredit, creditSections, creditMeta } from '../../lib/docs/credit-note-maker';
+  import { fmtDate } from '../../lib/docs/invoicepdf';
+  import { wireDownloads, type Section } from '../../lib/report';
+  const root = document.querySelector('.cnm') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const C = emptyCredit();
+  const V = C.inv;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const get = (path: string): any => path.split('.').reduce((o: any, k) => o[k], V);
+  const set = (path: string, v: any) => { const p = path.split('.'); const last = p.pop()!; p.reduce((o: any, k) => o[k], V)[last] = v; };
+  const bind = () => root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((el) => { el.value = get(el.dataset.k!); });
+  root.querySelectorAll<HTMLInputElement>('[data-c]').forEach((el) => { el.value = (C as any)[el.dataset.c!]; });
+
+  const renderItems = () => {
+    q('.cnm-items').innerHTML = V.items.map((it, i) => `<div class="cnm-item" data-i="${i}">
+      <div class="cnm-item-h"><span>Item ${i + 1}</span>${V.items.length > 1 ? `<button type="button" class="cnm-link" data-del="${i}">Remove</button>` : ''}</div>
+      <label>Description <input type="text" data-f="desc" value="${esc(it.desc)}" /></label>
+      <div class="cnm-item-g">
+        <label>Quantity <input type="text" inputmode="decimal" data-f="qty" value="${esc(it.qty)}" /></label>
+        <label>Price each <input type="text" inputmode="decimal" data-f="rate" value="${esc(it.rate)}" /></label>
+        <label ${V.taxMode === 'none' ? 'hidden' : ''}>Tax % <input type="text" inputmode="decimal" data-f="tax" value="${esc(it.tax)}" placeholder="${esc(V.taxRate || '0')}" /></label>
+      </div></div>`).join('');
+  };
+  const showTax = () => root.querySelectorAll<HTMLElement>('.cnm-t').forEach((e) => { e.hidden = V.taxMode === 'none'; });
+
+  const party = (p: { name: string; addr: string; taxId: string; contact: string }) =>
+    `${p.name ? `<div class="b">${esc(p.name)}</div>` : ''}<div class="m">${esc(p.addr)}${p.taxId ? `\nTax no.: ${esc(p.taxId)}` : ''}${p.contact ? `\n${esc(p.contact)}` : ''}</div>`;
+
+  const preview = () => {
+    V.mode = 'invoice';
+    const c = calc(V), tx = V.taxMode !== 'none';
+    const meta: [string, string][] = [['Credit note no.', V.number], ['Date', fmtDate(V.date)], ...creditMeta(C, fmtDate)];
+    q('.cnm-doc').innerHTML = `<div class="hd"><div>${party(V.seller)}</div>
+      <div><div class="t">Credit note</div>${meta.map(([k, v]) => `<div class="m" style="text-align:right">${esc(k)}: <span class="b" style="color:#121826">${esc(v)}</span></div>`).join('')}</div></div>
+      ${V.buyer.name || V.buyer.addr ? `<div class="s">CREDIT TO</div>${party(V.buyer)}` : ''}
+      <table><thead><tr><th>Description</th>${tx ? '<th>Tax %</th>' : ''}<th>Qty</th><th>Rate</th><th>Credit</th></tr></thead><tbody>
+      ${c.lines.map((l) => `<tr><td>${esc(l.desc || '-')}</td>${tx ? `<td>${+l.taxRate.toFixed(3)}</td>` : ''}<td>${+l.qty.toFixed(4)}</td><td>${fmt(Math.round(l.rate * 100), V.cur)}</td><td>${fmt(l.amount, V.cur)}</td></tr>`).join('')}</tbody></table>
+      <div class="tot"><div><span>Subtotal</span><span>${fmt(c.subtotal, V.cur)}</span></div>
+      ${c.taxes.map((t) => `<div><span>${esc(t.label)}</span><span>${fmt(t.cents, V.cur)}</span></div>`).join('')}
+      <div class="g"><span>Total credit</span><span class="cnm-total">${fmt(c.total, V.cur)}</span></div></div>
+      ${c.words ? `<p class="b">Amount in words: ${esc(c.words)}</p>` : ''}
+      ${creditSections(C).map(([k, v]) => `<div class="s">${esc(k)}</div><div class="m">${esc(v)}</div>`).join('')}`;
+    return c;
+  };
+  const refresh = (items = false) => { showTax(); if (items) renderItems(); preview(); };
+
+  root.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.dataset.k) { set(el.dataset.k, el.value); refresh(el.dataset.k === 'taxMode'); if (el.dataset.k === 'taxRate') root.querySelectorAll<HTMLInputElement>('[data-f=tax]').forEach((t) => (t.placeholder = V.taxRate || '0')); }
+    else if (el.dataset.c) { (C as any)[el.dataset.c] = el.value; preview(); }
+    else if (el.dataset.f) { const i = +(el.closest('[data-i]') as HTMLElement).dataset.i!; (V.items[i] as any)[el.dataset.f] = el.value; preview(); }
+  });
+  root.addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.dataset.k === 'taxMode' || el.dataset.k === 'cur') refresh(true); });
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b) return;
+    if (b.dataset.preset) { const [n, r] = b.dataset.preset.split('|'); V.taxMode = 'one'; V.taxName = n; V.taxRate = r; bind(); refresh(true); return; }
+    if (b.dataset.del) { V.items.splice(+b.dataset.del, 1); refresh(true); }
+  });
+  q('.cnm-add').addEventListener('click', () => { V.items.push(emptyItem()); renderItems(); preview(); });
+
+  const download = (blob: Blob, name: string) => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  q('.cnm-pdf').addEventListener('click', async () => {
+    const { invoicePdf } = await import('../../lib/docs/invoicepdf');
+    V.mode = 'invoice';
+    const { bytes, lost } = await invoicePdf(V, { title: 'Credit note', numLabel: 'Credit note no.', meta: creditMeta(C, fmtDate), totalLabel: 'Total credit', buyerLabel: 'CREDIT TO', sections: creditSections(C) });
+    const w = q('.cnm-lost'); w.hidden = !lost.length;
+    w.textContent = lost.length ? `These characters can't be shown in the PDF and were left out: ${lost.slice(0, 12).join(' ')}.` : '';
+    download(new Blob([bytes as BlobPart], { type: 'application/pdf' }), `credit-note-${(V.number || 'draft').replace(/[^\w.-]+/g, '-')}.pdf`);
+  });
+  q('.cnm-print').addEventListener('click', () => { preview(); window.print(); });
+
+  // Word (and PDF / image) through the shared report
+  wireDownloads(q('.cnm-docx'), () => {
+    const c = calc(V);
+    const sections: Section[] = [
+      { title: 'Credit note', facts: [['Credit note no.', V.number], ['Date', fmtDate(V.date)], ...creditMeta(C, fmtDate), ['From', [V.seller.name, V.seller.addr].filter(Boolean).join(', ') || '-'], ['Credit to', [V.buyer.name, V.buyer.addr].filter(Boolean).join(', ') || '-']] },
+      { title: 'Items', table: { head: ['Description', 'Qty', 'Rate', 'Credit'], rows: c.lines.map((l) => [l.desc || '-', String(+l.qty.toFixed(4)), fmt(Math.round(l.rate * 100), V.cur), fmt(l.amount, V.cur)]), align: ['l', 'r', 'r', 'r'] } },
+      { title: 'Total', facts: [['Subtotal', fmt(c.subtotal, V.cur)], ...c.taxes.map((t) => [t.label, fmt(t.cents, V.cur)] as [string, string]), ['Total credit', fmt(c.total, V.cur)]], text: c.words ? [`Amount in words: ${c.words}`] : undefined },
+      ...creditSections(C).map(([k, v]) => ({ title: k[0] + k.slice(1).toLowerCase(), text: [v] })),
+    ];
+    return { title: `Credit note ${V.number}`, sections, file: `credit-note-${(V.number || 'draft').replace(/[^\w.-]+/g, '-')}` };
+  });
+  q('.cnm-copy').addEventListener('click', async (e) => {
+    const c = calc(V);
+    try { await navigator.clipboard.writeText(`Credit note ${V.number}${C.origNumber ? ` against invoice ${C.origNumber}` : ''}: total credit ${fmt(c.total, V.cur)}. Reason: ${C.reason}. Settled by: ${C.refund}.`); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {}
+  });
+
+  bind(); renderItems(); showTax(); preview();
+</script>

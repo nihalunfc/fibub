@@ -13,7 +13,7 @@ order: 4084
 icon: crop
 works: offline
 updated: 2026-12-08
-related: [image-resizer, screen-size-calculator, photo-print-sizer, projector-throw-calculator]
+related: [image-resizer, screen-size-calculator, photo-print-sizer, projector-throw-calculator, ratio-calculator]
 sources:
   - "Standard arithmetic: ratio = width / height; simplifying divides both by their greatest common divisor. Common ratios (16:9, 4:3, 3:2, 21:9, 2.39:1 and others) are widely used industry shapes, not rules. No outside rates."
 flow:

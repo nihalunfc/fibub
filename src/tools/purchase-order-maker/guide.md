@@ -12,7 +12,7 @@ order: 3756
 icon: pencil
 works: offline
 updated: 2026-12-08
-related: [invoice-maker, large-order-quote, number-to-words, mail-merge, packing-slip-maker]
+related: [invoice-maker, large-order-quote, number-to-words, mail-merge, packing-slip-maker, work-order-maker]
 sources:
   - "Tax is whatever rate you type. Rates and rules differ by country and goods, so check the official source (your tax office) before you rely on a total."
 flow:
