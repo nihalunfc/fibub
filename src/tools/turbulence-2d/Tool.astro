@@ -1,0 +1,217 @@
+---
+// #T1399 Turbulence 2D: pseudo-spectral 2D Navier-Stokes (vorticity form) in a periodic box, in the browser (Web Worker).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax t2d">
+  <div class="ax-card">
+    <h2>Flow</h2>
+    <div class="ax-grid">
+      <label>Example <select class="tb-pre"></select></label>
+      <label>Grid N x N <select class="tb-n"><option>32</option><option>64</option><option selected>128</option><option>256</option></select></label>
+      <label>Start from <select class="tb-ic"></select></label>
+      <label><span class="tb-l1">Value 1</span> <input class="tb-p1" inputmode="decimal" value="1" /></label>
+      <label><span class="tb-l2">Value 2</span> <input class="tb-p2" inputmode="decimal" value="1" /></label>
+      <label>Random seed <input class="tb-seed" inputmode="numeric" value="1" /></label>
+      <label>Stop at time (0 = never) <input class="tb-tend" inputmode="decimal" value="0" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Viscosity nu <input class="tb-nu" inputmode="decimal" value="0.01" /></label>
+      <label>Hyperviscosity damping at the grid limit (1/time) <input class="tb-hyp" inputmode="decimal" value="0" /></label>
+      <label>Hyperviscosity order <select class="tb-ph"><option value="2">k^4 (order 2)</option><option value="4" selected>k^8 (order 4)</option></select></label>
+      <label>Friction mu (1/time) <input class="tb-mu" inputmode="decimal" value="0" /></label>
+      <label>Forcing <select class="tb-fk"><option value="none">None (free decay)</option><option value="kolmogorov">Kolmogorov (steady stripes)</option><option value="band">Random, in a band of wavenumbers</option></select></label>
+      <label class="tb-fw1"><span class="tb-fl1">Amplitude</span> <input class="tb-f1" inputmode="decimal" value="0.1" /></label>
+      <label class="tb-fw2"><span class="tb-fl2">Wavenumber</span> <input class="tb-f2" inputmode="decimal" value="4" /></label>
+    </div>
+    <p class="ax-err tb-err" hidden></p>
+    <p class="ax-help tb-desc"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Live simulation</h2>
+    <div class="ax-row"><button type="button" class="btn small tb-play">Pause</button><button type="button" class="btn secondary small tb-reset">Restart</button>
+      <label style="display:inline-flex;gap:6px;align-items:center">Show <select class="tb-view"><option value="vorticity">Vorticity</option><option value="speed">Speed</option><option value="tracer">Tracer particles</option></select></label>
+      <label style="display:inline-flex;gap:6px;align-items:center">Speed <input class="tb-sp" type="range" min="1" max="60" value="12" style="width:110px" /></label>
+      <label style="display:inline-flex;gap:6px;align-items:center">Step size <select class="tb-cfl"><option value="0.5" selected>normal</option><option value="0.25">small (more accurate)</option><option value="0.8">large (faster)</option></select></label></div>
+    <div class="ax-grid tb-figs" style="margin-top:10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px">
+      <div><h3 class="tb-vt">Vorticity</h3><canvas class="ax-fig tb-c1"></canvas><p class="ax-help tb-vh" style="margin:4px 0 0"></p></div>
+      <div><h3>Energy spectrum E(k)</h3><canvas class="ax-fig tb-c3"></canvas><p class="ax-help" style="margin:4px 0 0">Energy in each ring of wavenumbers |k| (large scales left, small right). Thin line: now. Thick: average of the last 40 pictures. Dashed: k^-5/3 and k^-3 slopes.</p></div>
+    </div>
+    <h3>Energy and enstrophy against time</h3>
+    <canvas class="ax-fig tb-c2"></canvas>
+    <div class="ax-row" style="margin-top:6px"><label class="ax-check"><input type="checkbox" class="tb-log" /> Logarithmic scale</label></div>
+    <dl class="ax-facts tb-facts" style="margin-top:12px"></dl>
+    <p class="ax-help">Energy is the mean of |u|^2/2 over the box; enstrophy is the mean of vorticity^2/2. Viscosity, hyperviscosity and friction act on the running flow at once; the other settings restart it.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small tb-csv">Energy and enstrophy (CSV)</button><button type="button" class="btn secondary small tb-scsv">Spectrum (CSV)</button><button type="button" class="btn secondary small tb-png">Picture (PNG)</button><button type="button" class="btn secondary small tb-ssvg">Spectrum (SVG)</button><button type="button" class="btn secondary small tb-copy">Copy result</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .t2d h3 { margin: 6px 0 6px; font-size: 15px; }
+  .t2d .ax-fig { max-width: 100%; }
+  .t2d .ax-row { gap: 10px; align-items: center; flex-wrap: wrap; }
+  .t2d .tb-sp { width: 110px; }
+</style>
+
+<script>
+  import * as TB from '../../lib/sci/turbulence-2d';
+  import type { Cfg } from '../../lib/sci/turbulence-2d.worker';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.t2d')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const numOf = (c: string, d = NaN) => { const v = parseFloat(inp(c).value.replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '-');
+
+  const ICS: Record<string, { name: string; l1: string; l2: string; v1: number; v2: number }> = {
+    tg: { name: 'Taylor-Green vortex', l1: '(not used)', l2: '(not used)', v1: 0, v2: 0 },
+    shear: { name: 'Double shear layer', l1: 'Layer width delta', l2: 'Perturbation size', v1: 0.2094, v2: 0.05 },
+    merger: { name: 'Two vortices', l1: 'Separation d', l2: 'Core radius', v1: 1.2, v2: 0.4 },
+    random: { name: 'Random turbulence', l1: 'Peak wavenumber', l2: 'Total energy', v1: 10, v2: 0.5 },
+    kolm: { name: 'Kolmogorov laminar flow + noise', l1: '(not used)', l2: '(not used)', v1: 0, v2: 0 },
+    rest: { name: 'At rest (use with forcing)', l1: '(not used)', l2: '(not used)', v1: 0, v2: 0 },
+  };
+  type Pre = { tEnd?: number; name: string; N: number; ic: string; v1?: number; v2?: number; nu: number; hyp: number; ph?: number; mu?: number; fk?: 'none' | 'kolmogorov' | 'band'; f1?: number; f2?: number; view: string; log?: boolean; r53?: [number, number]; r3?: [number, number]; text: string };
+  const PRES: Pre[] = [
+    { tEnd: 50, name: 'Taylor-Green decay (exact solution)', N: 64, ic: 'tg', nu: 0.02, hyp: 0, view: 'vorticity', text: 'A single cell of four vortices. The nonlinear term vanishes, so the flow only fades: energy falls as exp(-2 nu k^2 t) with k^2 = 2 (dashed line). A good test of any Navier-Stokes code.' },
+    { name: 'Double shear layer (Kelvin-Helmholtz)', N: 128, ic: 'shear', v1: 0.2094, v2: 0.05, nu: 0.0002, hyp: 5, view: 'tracer', r3: [4, 30], text: 'Two opposite streams slide past each other. A small ripple grows into rolled-up vortices that wind up and merge. Switch Show to Tracer particles to watch the two streams mix (blue: outer stream, orange: middle stream).' },
+    { name: 'Two vortices merging', N: 128, ic: 'merger', v1: 1.2, v2: 0.4, nu: 0.0005, hyp: 5, view: 'vorticity', r3: [4, 30], text: 'Two like-signed vortices closer than about 3.3 core radii spiral around each other and merge into one, throwing off filaments of vorticity.' },
+    { name: 'Decaying turbulence', N: 128, ic: 'random', v1: 10, v2: 0.5, nu: 0.0001, hyp: 5, view: 'vorticity', log: true, r3: [6, 30], text: 'Random vorticity at wavenumber 10 organises itself: like-signed vortices merge, energy moves to larger scales and enstrophy to smaller ones, with a steep k^-3 range between.' },
+    { name: 'Forced turbulence: inverse energy cascade', N: 128, ic: 'rest', nu: 0.0001, hyp: 8, mu: 0.1, fk: 'band', f1: 0.5, f2: 20, view: 'vorticity', log: true, r53: [2, 12], r3: [24, 40], text: 'Random forcing at wavenumber 20 stirs the fluid from rest. In two dimensions energy flows to larger scales (inverse cascade, k^-5/3 on the left of the forcing) while enstrophy flows to smaller ones (k^-3 on the right). Friction stops the energy piling up in the box. Give it a minute to build up.' },
+    { name: 'Kolmogorov flow (forced stripes)', N: 128, ic: 'kolm', nu: 0.002, hyp: 5, fk: 'kolmogorov', f1: 0.05, f2: 4, view: 'vorticity', text: 'Steady forcing f_x = F cos(4y) drives alternating jets. The laminar jet profile is an exact solution, but above a critical Reynolds number it is unstable and meanders into turbulence.' },
+  ];
+  sel('.tb-pre').replaceChildren(...PRES.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+  sel('.tb-ic').replaceChildren(...Object.entries(ICS).map(([k, v]) => new Option(v.name, k)));
+
+  let worker: Worker | null = null, playing = true, latest: { t: number; w: Float32Array; s?: Float32Array; px?: Float32Array; py?: Float32Array; cls?: Uint8Array; E: number; Z: number; spec: Float32Array; dt: number; umax: number; steps: number } | null = null;
+  let ts: number[] = [], Es: number[] = [], Zs: number[] = [], specs: Float32Array[] = [], N0 = 128, nuH = 0, vmax = 1, preIdx = 0, copyText = '', report: Section[] = [], figSpec: (Figure & { svg: () => string }) | null = null, figTime: Figure | null = null, error = '';
+  let initTimer = 0, lastDraw = 0;
+  const off = document.createElement('canvas');
+
+  const forcing = (): TB.Forcing => {
+    const k = sel('.tb-fk').value, a = numOf('.tb-f1', 0.1), b = numOf('.tb-f2', 4);
+    return k === 'kolmogorov' ? { kind: 'kolmogorov', amp: a, n: Math.round(b) } : k === 'band' ? { kind: 'band', eps: a, kf: b, width: 2 } : { kind: 'none' };
+  };
+  const cfg = (): Cfg => ({ N: Number(sel('.tb-n').value), ic: sel('.tb-ic').value as Cfg['ic'], nu: Math.max(0, numOf('.tb-nu', 0)), hypRate: Math.max(0, numOf('.tb-hyp', 0)), pH: Number(sel('.tb-ph').value), mu: Math.max(0, numOf('.tb-mu', 0)), seed: Math.max(1, Math.round(numOf('.tb-seed', 1))), tEnd: Math.max(0, numOf('.tb-tend', 0)), forcing: forcing(), tracers: 12000, cfl: Number(sel('.tb-cfl').value),
+    icPar: ((ic) => ic === 'shear' ? { delta: numOf('.tb-p1', 0.2094), eps: numOf('.tb-p2', 0.05) } : ic === 'merger' ? { d: numOf('.tb-p1', 1.2), s: numOf('.tb-p2', 0.4) } : ic === 'random' ? { k0: numOf('.tb-p1', 10), E0: numOf('.tb-p2', 0.5) } : {})(sel('.tb-ic').value) });
+  function labels() {
+    const ic = ICS[sel('.tb-ic').value]; q('.tb-l1').textContent = ic.l1; q('.tb-l2').textContent = ic.l2; q('.tb-p1').parentElement!.hidden = ic.l1.startsWith('('); q('.tb-p2').parentElement!.hidden = ic.l2.startsWith('(');
+    const k = sel('.tb-fk').value; q('.tb-fw1').hidden = k === 'none'; q('.tb-fw2').hidden = k === 'none';
+    q('.tb-fl1').textContent = k === 'band' ? 'Energy injected per unit time' : 'Forcing amplitude F'; q('.tb-fl2').textContent = k === 'band' ? 'Forcing wavenumber' : 'Jets (wavenumber n)';
+  }
+  function applyPreset(i: number) {
+    preIdx = i; const p = PRES[i]; sel('.tb-n').value = String(p.N); sel('.tb-ic').value = p.ic; inp('.tb-p1').value = String(p.v1 ?? ICS[p.ic].v1); inp('.tb-p2').value = String(p.v2 ?? ICS[p.ic].v2);
+    inp('.tb-nu').value = String(p.nu); inp('.tb-hyp').value = String(p.hyp); sel('.tb-ph').value = String(p.ph ?? 4); inp('.tb-mu').value = String(p.mu ?? 0); sel('.tb-fk').value = p.fk ?? 'none'; inp('.tb-f1').value = String(p.f1 ?? 0.1); inp('.tb-f2').value = String(p.f2 ?? 4);
+    sel('.tb-view').value = p.view; inp('.tb-log').checked = !!p.log; inp('.tb-seed').value = '1'; inp('.tb-tend').value = String(p.tEnd ?? 0); q('.tb-desc').textContent = p.text; labels(); restart();
+  }
+
+  function restart() {
+    clearTimeout(initTimer); initTimer = window.setTimeout(() => {
+      worker?.terminate(); worker = new Worker(new URL('../../lib/sci/turbulence-2d.worker.ts', import.meta.url), { type: 'module' });
+      ts = []; Es = []; Zs = []; specs = []; latest = null; vmax = 1; error = ''; q('.tb-err').hidden = true;
+      worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'frame') { latest = m; ts.push(m.t); Es.push(m.E); Zs.push(m.Z); specs.push(m.spec); if (specs.length > 40) specs.shift(); if (ts.length > 4000) { ts = ts.filter((_, i) => i % 2 === 0); Es = Es.filter((_, i) => i % 2 === 0); Zs = Zs.filter((_, i) => i % 2 === 0); } draw(); }
+        else if (m.type === 'ready') { N0 = m.N; nuH = m.nuH; }
+        else if (m.type === 'finished') { playing = false; q('.tb-play').textContent = 'Play'; }
+        else if (m.type === 'error') { error = m.message; q('.tb-err').textContent = m.message; q('.tb-err').hidden = false; playing = false; q('.tb-play').textContent = 'Play'; }
+      };
+      const c = cfg(); N0 = c.N; worker.postMessage({ type: 'init', cfg: c, play: playing, perFrame: Number(inp('.tb-sp').value), view: sel('.tb-view').value });
+    }, 150);
+  }
+  for (const c of ['.tb-n', '.tb-ic', '.tb-p1', '.tb-p2', '.tb-seed', '.tb-tend', '.tb-ph', '.tb-fk', '.tb-f1', '.tb-f2']) q(c).addEventListener('input', () => { sel('.tb-pre').value = 'own'; labels(); restart(); });
+  for (const c of ['.tb-nu', '.tb-hyp', '.tb-mu']) q(c).addEventListener('input', () => { worker?.postMessage({ type: 'damping', p: { nu: Math.max(0, numOf('.tb-nu', 0)), hypRate: Math.max(0, numOf('.tb-hyp', 0)), mu: Math.max(0, numOf('.tb-mu', 0)) } }); });
+  sel('.tb-cfl').addEventListener('input', () => worker?.postMessage({ type: 'cfl', cfl: Number(sel('.tb-cfl').value) }));
+  sel('.tb-view').addEventListener('input', () => { worker?.postMessage({ type: 'view', view: sel('.tb-view').value }); });
+  inp('.tb-log').addEventListener('input', () => draw(true));
+  inp('.tb-sp').addEventListener('input', () => worker?.postMessage({ type: 'speed', n: Number(inp('.tb-sp').value) }));
+  sel('.tb-pre').addEventListener('change', () => { const v = sel('.tb-pre').value; if (v !== 'own') applyPreset(Number(v)); });
+  q('.tb-play').addEventListener('click', () => { playing = !playing; q('.tb-play').textContent = playing ? 'Pause' : 'Play'; worker?.postMessage({ type: playing ? 'play' : 'pause' }); });
+  q('.tb-reset').addEventListener('click', () => restart());
+
+  // ----- drawing -----
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  const hex = (s: string) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+  function fieldFig(pal: Palette): Figure {
+    const view = sel('.tb-view').value;
+    return {
+      w: 520, h: 520, alt: 'The flow in the periodic box',
+      draw: (ctx, W, H) => {
+        if (!latest) return; const N = N0, data = view === 'speed' && latest.s ? latest.s : latest.w;
+        off.width = N; off.height = N; const oc = off.getContext('2d')!, img = oc.createImageData(N, N);
+        const bg = hex(pal.bg.length === 7 ? pal.bg : '#ffffff'), neg = pal.red ? [120, 0, 0] : [0, 114, 178], pos = pal.red ? [255, 40, 0] : [213, 94, 0], base = pal.red ? [0, 0, 0] : bg;
+        let m = 0; for (let i = 0; i < data.length; i += 3) m = Math.max(m, Math.abs(data[i])); vmax = Math.max(m * 1.02, vmax * 0.985, 1e-9);
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+          const v = data[j * N + i], id = ((N - 1 - j) * N + i) * 4;
+          if (view === 'speed') { const a = Math.min(1, v / vmax), c = pal.red ? [255, 40, 0] : [31, 95, 174]; for (let k = 0; k < 3; k++) img.data[id + k] = Math.round(base[k] + (c[k] - base[k]) * a); }
+          else { const a = Math.min(1, Math.abs(v) / vmax), c = v < 0 ? neg : pos; for (let k = 0; k < 3; k++) img.data[id + k] = Math.round(base[k] + (c[k] - base[k]) * a); }
+          img.data[id + 3] = 255;
+        }
+        oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(off, 0, 0, W, H);
+        if (view === 'tracer' && latest.px && latest.py && latest.cls) {
+          ctx.globalAlpha = 0.85; const sc = W / (2 * Math.PI), n = latest.px.length;
+          for (const c of [0, 1]) { ctx.fillStyle = pal.red ? (c ? '#ff2800' : '#780000') : c ? OKABE_ITO[1] : OKABE_ITO[0]; ctx.beginPath(); for (let i = 0; i < n; i++) if (latest.cls[i] === c) { const x = latest.px[i] * sc, y = H - latest.py[i] * sc; ctx.rect(x, y, 1.6, 1.6); } ctx.fill(); }
+          ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+      },
+    };
+  }
+  // the exact Taylor-Green line, when it applies
+  function exactDecay() {
+    const c = cfg(); if (c.ic !== 'tg' || c.forcing.kind !== 'none') return null; const L = c.nu * 2 + nuH * Math.pow(2, c.pH) + c.mu; return L;
+  }
+  function specLines(avg: number[]) {
+    const p = PRES[preIdx] && sel('.tb-pre').value !== 'own' ? PRES[preIdx] : null, out: Series[] = [];
+    const add = (rng: [number, number] | undefined, slope: number, name: string, color: string) => {
+      if (!rng) return; const ka = Math.sqrt(rng[0] * rng[1]), ia = Math.round(ka) - 1; if (ia < 0 || ia >= avg.length || !(avg[ia] > 0)) return;
+      const A2 = avg[ia] / Math.pow(Math.round(ka), slope);
+      const ks = [rng[0], rng[1]]; out.push({ name, x: ks, y: ks.map((k) => A2 * Math.pow(k, slope)), mode: 'line', color, dash: [6, 4], width: 1.6 });
+    };
+    add(p?.r53, -5 / 3, 'k^-5/3', OKABE_ITO[2]); add(p?.r3, -3, 'k^-3', OKABE_ITO[3]); return out;
+  }
+  function draw(force = false) {
+    const now = performance.now(); if (!force && now - lastDraw < 60) return; lastDraw = now; if (!latest) return;
+    const view = sel('.tb-view').value; q('.tb-vt').textContent = view === 'vorticity' ? 'Vorticity' : view === 'speed' ? 'Speed |u|' : 'Tracer particles on the vorticity';
+    q('.tb-vh').textContent = view === 'speed' ? 'Darker means faster.' : 'Orange: spinning anticlockwise. Blue: clockwise. White: still. The box wraps around at the edges.';
+    paint(q<HTMLCanvasElement>('.tb-c1'), { w: 520, h: 520, alt: 'Flow in the periodic box', draw: (ctx, W, H, pal) => fieldFig(pal).draw(ctx, W, H, pal) });
+    // spectrum: now and average
+    const kmax = Math.floor(N0 / 3), ks = Array.from({ length: kmax }, (_, i) => i + 1), now_ = Array.from(latest.spec).slice(0, kmax), avg = ks.map((_, i) => specs.reduce((a, s) => a + s[i], 0) / specs.length);
+    const top = Math.max(...avg, ...now_, 1e-300), lines = specLines(avg), keep = (a: number[]) => ks.filter((_, i) => a[i] > top * 1e-12);
+    figSpec = mkFig(() => ({ series: [{ name: 'E(k) now', x: keep(now_), y: keep(now_).map((k) => now_[k - 1]), mode: 'line', color: OKABE_ITO[5], width: 1 }, { name: 'average of last pictures', x: keep(avg), y: keep(avg).map((k) => avg[k - 1]), mode: 'line', color: OKABE_ITO[0], width: 2.2 }, ...lines], xLabel: 'Wavenumber k', yLabel: 'E(k)', xLog: true, yLog: true, yMin: top * 1e-9, yMax: top * 2, legend: 'inside' }), 520, 360, 'Energy spectrum');
+    paint(q<HTMLCanvasElement>('.tb-c3'), figSpec);
+    // time series
+    const E0 = Math.max(...Es) || 1, Z0 = Math.max(...Zs) || 1, log = inp('.tb-log').checked, L = exactDecay(), tl = ts[ts.length - 1];
+    const ser: Series[] = [{ name: 'Energy / its largest value', x: ts, y: Es.map((v) => v / E0), mode: 'line', color: OKABE_ITO[0], width: 1.8 }, { name: 'Enstrophy / its largest value', x: ts, y: Zs.map((v) => v / Z0), mode: 'line', color: OKABE_ITO[1], width: 1.8 }];
+    if (L !== null && ts.length > 1) { const xs = Array.from({ length: 40 }, (_, i) => ts[0] + ((tl - ts[0]) * i) / 39); ser.push({ name: 'exact exp(-2 L t)', x: xs, y: xs.map((t) => Math.exp(-2 * L * (t - ts[0]))), mode: 'line', color: OKABE_ITO[2], dash: [6, 4], width: 1.6 }); }
+    figTime = mkFig(() => ({ series: ser.map((s) => ({ ...s })), xLabel: 'Time', yLabel: 'Relative to largest value', yLog: log && Es.every((v) => v > 0), xMin: ts[0], xMax: Math.max(tl, ts[0] + 1e-6), legend: 'inside' }), 720, 300, 'Energy and enstrophy against time');
+    paint(q<HTMLCanvasElement>('.tb-c2'), figTime);
+    const c = cfg(), wrms = Math.sqrt(2 * latest.Z), urms = Math.sqrt(2 * latest.E), nuEff = c.nu;
+    const facts: [string, string][] = [['Time', fmt(latest.t, 4)], ['Steps taken', String(latest.steps)], ['Time step', fmt(latest.dt, 3)], ['Energy', fmt(latest.E, 4)], ['Enstrophy', fmt(latest.Z, 4)], ['Typical speed (rms)', fmt(urms, 3)], ['Fastest speed', fmt(latest.umax, 3)], ['Eddy turnover time 1/w_rms', wrms > 0 ? fmt(1 / wrms, 3) : '-'], ['Reynolds number u_rms 2 pi / nu', nuEff > 0 ? fmt((urms * 2 * Math.PI) / nuEff, 3) : 'no ordinary viscosity'], ['Largest resolved wavenumber (2/3 rule)', String(kmax)]];
+    q('.tb-facts').replaceChildren(...facts.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+    copyText = ['Turbulence 2D (fibub.com/science/turbulence-2d/)', `Grid ${N0} x ${N0}, nu = ${c.nu}, hyperviscosity rate ${c.hypRate} (order ${c.pH}), friction ${c.mu}, forcing ${c.forcing.kind}`, ...facts.map(([k, v]) => `${k}: ${v}`)].join('\n');
+    const fieldFigure: Figure = { w: 520, h: 520, alt: 'Flow in the periodic box', draw: (ctx, W, H, pal) => fieldFig(pal).draw(ctx, W, H, pal) };
+    report = [{ title: 'State', facts }, { title: 'Flow', figure: fieldFigure }, { title: 'Energy spectrum', figure: figSpec! }, { title: 'Energy and enstrophy', figure: figTime! }];
+  }
+
+  q('.tb-csv').addEventListener('click', () => save(new Blob([csv([['t', 'energy', 'enstrophy'], ...ts.map((t, i) => [t, Es[i], Zs[i]])])], { type: 'text/csv' }), 'turbulence-2d-energy.csv', 'text/csv'));
+  q('.tb-scsv').addEventListener('click', () => { if (!latest) return; const avg = Array.from(latest.spec).map((_, i) => specs.reduce((a, s) => a + s[i], 0) / specs.length); save(new Blob([csv([['k', 'E_now', 'E_average'], ...Array.from(latest.spec).map((v, i) => [i + 1, v, avg[i]])])], { type: 'text/csv' }), 'turbulence-2d-spectrum.csv', 'text/csv'); });
+  q('.tb-ssvg').addEventListener('click', () => { if (figSpec) save(new Blob([figSpec.svg()], { type: 'image/svg+xml' }), 'turbulence-2d-spectrum.svg', 'image/svg+xml'); });
+  q('.tb-png').addEventListener('click', () => { const c = q<HTMLCanvasElement>('.tb-c1'); c.toBlob((b) => { if (b) save(b, 'turbulence-2d.png', 'image/png'); }); });
+  q('.tb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); const b = q('.tb-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* clipboard blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Turbulence 2D', subtitle: copyText.split('\n')[1] ?? '', file: 'turbulence-2d', sections: report }));
+  void error;
+  labels(); applyPreset(0);
+</script>

@@ -1,0 +1,23 @@
+// #T1398 Ginzburg-Landau
+export const path = '/science/ginzburg-landau/';
+export default async ({ page, check, BASE }) => {
+  await page.goto(`${BASE}/science/ginzburg-landau/`); await page.waitForSelector('.gl .gl-facts dd', { timeout: 60000 });
+  const facts = async () => (await page.textContent('.gl .gl-facts')).replace(/\s+/g, ' ');
+  check(/Vortices/.test(await facts()) && !/NaN|undefined/.test(await facts()), 'ginzburg-landau: default run shows vortices and fields');
+  await page.waitForFunction(() => { const m = document.querySelector('.gl .gl-facts').textContent.match(/Vortices \(net winding\)(\d+)/); return m && +m[1] > 5; }, null, { timeout: 60000 });
+  check(true, 'ginzburg-landau: vortices nucleate in the field-cooled run');
+  // low field Meissner: preset 2 shows no vortices
+  await page.selectOption('.gl .gl-pre', '2'); await page.waitForTimeout(3500);
+  check(/Vortices \(net winding\)0(?!\d)/.test(await facts()), 'ginzburg-landau: Meissner preset has no vortices');
+  // edge: bad kappa gives a friendly message
+  await page.selectOption('.gl .gl-pre', 'own'); await page.fill('.gl .gl-k', '0'); await page.waitForTimeout(1500);
+  check(await page.isVisible('.gl .gl-err') && /kappa/i.test(await page.textContent('.gl .gl-err')), 'ginzburg-landau: kappa = 0 gives a friendly message');
+  await page.fill('.gl .gl-k', '2'); await page.waitForTimeout(1500);
+  // wall: kappa 2 gives a negative energy; 0.5 positive
+  await page.fill('.gl .gl-wk', '2'); await page.click('.gl .gl-wrun'); await page.waitForSelector('.gl .gl-wout:not([hidden])', { timeout: 30000 });
+  check(/[-\u2212]1\.736/.test(await page.textContent('.gl .gl-wfacts')), 'ginzburg-landau: wall energy at kappa 2 is -1.736');
+  await page.fill('.gl .gl-wk', '0.5'); await page.click('.gl .gl-wrun'); await page.waitForFunction(() => /0\.338/.test(document.querySelector('.gl .gl-wfacts').textContent), null, { timeout: 30000 });
+  check(true, 'ginzburg-landau: wall energy at kappa 0.5 is 0.338');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.gl .gl-csv')]);
+  check(/ginzburg-landau.*\.csv$/.test(dl.suggestedFilename()), 'ginzburg-landau: CSV download works');
+};
