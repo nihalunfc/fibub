@@ -1,0 +1,195 @@
+---
+// #T1763 Codon optimiser: re-code a protein or gene for another host, with CAI, GC, site and run removal.
+// The example gene is made-up sequence (random codons for a made-up protein).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { HOSTS, SYN, hostFreq, fractions, translate } from '../../lib/sci/codon-optimiser';
+let seed = 777001;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const human = fractions(hostFreq(HOSTS[1]));
+const AAS = 'AAAGGGLLLLLSSSVVVEEEKKDDTTIIRRPPQNNFFYHCMW';
+let prot = 'M'; for (let i = 0; i < 179; i++) prot += AAS[Math.floor(rnd() * AAS.length)];
+const pa = prot.split(''); pa.splice(40, 2, 'G', 'L'); pa.splice(80, 2, 'E', 'F'); pa.splice(120, 6, 'K', 'K', 'K', 'K', 'K', 'K');
+let dna = pa.map((a, i) => {
+  if (i === 40) return 'GGT'; if (i === 41) return 'CTC'; if (i === 80) return 'GAA'; if (i === 81) return 'TTC';
+  if (i >= 120 && i < 126) return 'AAA';
+  let r = rnd(), pick = SYN[a][SYN[a].length - 1]; for (const c of SYN[a]) { if ((r -= human[c]) <= 0) { pick = c; break; } } return pick; }).join('') + 'TGA';
+const example = '>geneX made-up gene (random codons, human-like usage)\n' + dna.match(/.{1,60}/g)!.join('\n');
+void translate;
+const hostOpts = HOSTS.map((h) => `<option value="${h.id}">${h.name}${h.exact ? '' : ' (approximate)'}</option>`).join('');
+const SITES: [string, string][] = [['BsaI', 'GGTCTC'], ['BsmBI', 'CGTCTC'], ['BbsI', 'GAAGAC'], ['SapI', 'GCTCTTC'], ['EcoRI', 'GAATTC'], ['BamHI', 'GGATCC'], ['HindIII', 'AAGCTT'], ['NdeI', 'CATATG'], ['XhoI', 'CTCGAG'], ['NcoI', 'CCATGG'], ['NotI', 'GCGGCCGC']];
+---
+<div class="ax cop">
+  <div class="ax-card">
+    <h2>1. Your sequence</h2>
+    <label>Protein (one-letter codes) or coding DNA (FASTA or plain letters)
+      <textarea class="co-in" rows="7" spellcheck="false">{example}</textarea></label>
+    <DataFile target=".co-in" maxCols={5} maxRows={100000} label="Open a FASTA file" />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>The box holds <select class="co-kind"><option value="auto" selected>Detect (DNA or protein)</option><option value="dna">DNA</option><option value="protein">Protein</option></select></label>
+      <label>Gene comes from (for harmonising) <select class="co-src"><Fragment set:html={hostOpts} /><option value="custom">My own table (below)</option></select></label>
+    </div>
+    <p class="ax-err co-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Host and method</h2>
+    <div class="ax-grid">
+      <label>Make it for <select class="co-host"><Fragment set:html={hostOpts} /><option value="custom">My own table (below)</option></select></label>
+      <label>Method <select class="co-mode"><option value="max" selected>Most frequent codon</option><option value="harmonise">Harmonise (match the original gene's usage)</option><option value="sample">Sample by usage (varied, repeatable)</option></select></label>
+      <label>Random seed (sampling) <input class="co-seed" inputmode="numeric" value="1" /></label>
+      <label>Longest run of one base allowed (0 = no limit) <input class="co-run" inputmode="numeric" value="5" /></label>
+      <label>Stop codon at the end <select class="co-stop"><option value="TAA" selected>TAA</option><option value="TGA">TGA</option><option value="TAG">TAG</option><option value="TAATGA">TAA TGA (double)</option><option value="">None</option></select></label>
+    </div>
+    <p class="ax-help co-mh"></p>
+    <details class="co-tabwrap"><summary>Use my own codon table</summary>
+      <label>Paste a table: codon, then frequency, for example "TTT 17.6" or the whole Kazusa table. Codons not listed count as 0.
+        <textarea class="co-tab" rows="5" spellcheck="false" placeholder="TTT 22.1&#10;TTC 16.0&#10;..."></textarea></label>
+      <p class="ax-help co-tabnote"></p>
+    </details>
+    <h3>Restriction sites to remove (silent changes only)</h3>
+    <div class="co-sites">{SITES.map(([n, s]) => <label class="co-chk"><input type="checkbox" class="co-site" data-s={s} /> {n} <code>{s}</code></label>)}</div>
+    <label>Other sequences to avoid, separated by commas <input class="co-own" spellcheck="false" placeholder="e.g. GGATCC, TTTTT" /></label>
+    <label class="co-chk"><input type="checkbox" class="co-hp" checked /> Soften hairpins at the 5′ end of the gene (the first 20 codons)</label>
+    <p class="ax-help">Each listed site is looked for on both strands and removed by swapping a codon for a synonym that keeps the protein the same, choosing the most-used synonym that works. Long runs of one base cause trouble in synthesis and sequencing. A strong hairpin near the start codon can lower translation, so the first codons may be changed to loosen it.</p>
+  </div>
+
+  <div class="ax-card co-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big co-big" aria-live="polite"></p>
+    <div class="co-warn"></div>
+    <div class="ax-scroll"><table class="co-cmp"><thead></thead><tbody></tbody></table></div>
+    <h3>Codon adaptation along the gene</h3>
+    <canvas class="ax-fig co-fig" role="img" aria-label="Codon adaptation index along the gene, before and after"></canvas>
+    <p class="ax-help">Each point is the CAI of a sliding window of 10 codons. Dips are stretches of rare codons, where a ribosome may slow down.</p>
+    <h3>Optimised DNA</h3>
+    <pre class="co-dna"></pre>
+    <details class="co-work"><summary>Show the working</summary><div class="co-wk"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small co-copy">Copy DNA</button>
+      <button type="button" class="btn secondary small co-fa">Download FASTA</button>
+      <button type="button" class="btn secondary small co-csv">Codon table (CSV)</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .cop h3 { margin: 14px 0 6px; font-size: 15px; }
+  .cop textarea, .cop .co-dna { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .cop .co-sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; margin: 6px 0 10px; }
+  .cop .co-chk { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+  .cop .co-chk code { font-size: 12px; }
+  .cop canvas.ax-fig { width: 100%; max-width: 760px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .cop canvas.ax-fig, html.red-mode .cop canvas.ax-fig { background: transparent; }
+  .cop table td, .cop table th { white-space: nowrap; }
+  .cop .co-dna { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; margin: 6px 0 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .cop .co-w { margin: 6px 0 0; padding: 8px 10px; border-left: 3px solid var(--warn, #8a5300); background: var(--surface, #f6f6f6); font-size: 14px; }
+  .cop details { margin-top: 12px; } .cop summary { cursor: pointer; padding: 4px 0; }
+  .cop .co-wk p { margin: 8px 0 0; font-size: 14px; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import * as C from '../../lib/sci/codon-optimiser';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cop')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(c).value;
+  q<HTMLSelectElement>('.co-host').value = 'ecoli'; q<HTMLSelectElement>('.co-src').value = 'human';
+  let report: Section[] = [], fasta = '', dnaOut = '', csvText = '', figure: Figure | null = null;
+  const HELP: Record<string, string> = {
+    max: 'Every amino acid gets its most frequent codon in the host. Highest CAI, but the same few codons everywhere can use up tRNA and repeats are common.',
+    harmonise: 'Each codon of your original gene is swapped for the host codon with the same relative usage, so rare stretches stay rare. This keeps the natural slow spots that help some proteins fold. Needs DNA as input and the organism it came from.',
+    sample: 'Each codon is drawn at random in proportion to the host\'s usage, so the result looks like a natural gene in that host. Same seed, same answer.',
+  };
+  const f2 = (x: number) => (Number.isFinite(x) ? x.toFixed(2) : 'n/a');
+  const f1 = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : 'n/a');
+  function fillTable(tbl: HTMLElement, head: string[], body: string[][]) {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; hr.append(c); });
+    body.forEach((r) => { const tr = tb.insertRow(); r.forEach((s) => { const c = tr.insertCell(); c.textContent = s; }); });
+  }
+  function fail(msg: string) { const e = q('.co-err'); e.textContent = msg; e.hidden = false; q('.co-out').hidden = true; report = []; }
+  function table(which: 'host' | 'src'): C.Freq {
+    const v = val(which === 'host' ? '.co-host' : '.co-src');
+    if (v !== 'custom') return C.hostFreq(C.HOSTS.find((h) => h.id === v)!);
+    const t = C.parseUsage(val('.co-tab')); q('.co-tabnote').textContent = `${t.found} of 64 codons read.`;
+    if (t.found < 50) throw new Error('Your own table needs at least 50 of the 64 codons, each followed by a number. Open "Use my own codon table" and paste it there.');
+    return t.freq;
+  }
+  function run() {
+    q('.co-err').hidden = true;
+    try {
+      const inp = C.readInput(val('.co-in'), val('.co-kind') as 'auto');
+      const mode = val('.co-mode') as C.Mode; q('.co-mh').textContent = HELP[mode];
+      if (mode === 'harmonise' && inp.kind !== 'dna') throw new Error('Harmonising needs your original gene as DNA. Paste the DNA, or choose another method.');
+      const freq = table('host'), src = mode === 'harmonise' ? table('src') : undefined;
+      const avoid = [...Array.from(root.querySelectorAll<HTMLInputElement>('.co-site:checked')).map((c) => c.dataset.s!), ...val('.co-own').toUpperCase().split(/[\s,;]+/).map((s) => s.replace(/[^ACGT]/g, '')).filter((s) => s.length >= 4)];
+      const maxRun = Math.max(0, Math.round(Number(val('.co-run')) || 0));
+      if (maxRun && maxRun < 4) throw new Error('A run limit below 4 would force changes everywhere. Use 4 or more, or 0 for no limit.');
+      const res = C.optimise(inp.protein, { mode, freq, srcFreq: src, srcDna: inp.dna, seed: Math.round(Number(val('.co-seed')) || 1), avoid, maxRun, fixHairpin: (q('.co-hp') as HTMLInputElement).checked, stop: val('.co-stop') });
+      const w = C.weights(freq);
+      const after = C.describe(res.dna.replace(/(TAA|TGA|TAG)+$/, ''), freq, avoid, maxRun);
+      const before = inp.kind === 'dna' ? C.describe(inp.dna, freq, avoid, maxRun) : null;
+      q('.co-out').hidden = false;
+      const host = q<HTMLSelectElement>('.co-host').selectedOptions[0].textContent!.replace(' (approximate)', '');
+      q('.co-big').textContent = `${inp.protein.length} amino acids, ${res.dna.length} bases for ${host}: CAI ${f2(after.cai)}${before ? ` (was ${f2(before.cai)})` : ''}, GC ${f1(after.gc)} %`;
+      const warns: string[] = [];
+      if (res.unresolved.length) warns.push(`Could not remove ${res.unresolved.length} unwanted sequence${res.unresolved.length > 1 ? 's' : ''} by silent changes (${res.unresolved.slice(0, 4).map((x) => x.split('@')[0]).join(', ')}): the amino acids there have no synonym that avoids them. Edit by hand or accept them.`);
+      if (!C.HOSTS.find((h) => h.id === val('.co-host'))?.exact && val('.co-host') !== 'custom') warns.push('This host\'s table is an approximation (good to about 20 % per codon). For a gene that matters, paste a table for your strain.');
+      if (after.hp.stem >= 7) warns.push(`The 5′ end still has a hairpin stem of ${after.hp.stem} bases (ΔG about ${after.hp.dg.toFixed(1)} kcal/mol). Check it in a folding tool.`);
+      if (inp.kind === 'dna' && !inp.hadStop && val('.co-stop')) warns.push('Your DNA had no stop codon; the chosen stop was added.');
+      if (!/^M/.test(inp.protein)) warns.push('The protein does not start with Met (M), so the DNA has no ATG start. Add one if the construct needs its own start codon.');
+      q('.co-warn').replaceChildren(...warns.map((t) => { const p = document.createElement('p'); p.className = 'co-w'; p.textContent = t; return p; }));
+      const dash = '–', b = (f: (x: NonNullable<typeof before>) => string) => (before ? f(before) : dash);
+      const head = ['', 'Before', 'After'];
+      const rows: string[][] = [
+        ['Codons (without stop)', b((x) => String(x.codons)), String(after.codons)],
+        ['CAI (1 = every codon the host\'s favourite)', b((x) => f2(x.cai)), f2(after.cai)],
+        ['GC %', b((x) => f1(x.gc)), f1(after.gc)], ['GC3 % (third codon base)', b((x) => f1(x.gc3)), f1(after.gc3)],
+        ['Lowest 10-codon window CAI', b((x) => f2(x.minWindow)), f2(after.minWindow)],
+        ['Rare codons (w below 0.2)', b((x) => String(x.rare)), String(after.rare)],
+        ['Unwanted sites left', b((x) => String(x.sites)), String(after.sites)], [`Runs longer than ${maxRun || '∞'}`, b((x) => String(x.runs)), String(after.runs)],
+        ['5′ hairpin (longest stem in first 60 bases)', b((x) => `${x.hp.stem} bp`), `${after.hp.stem} bp`],
+      ];
+      fillTable(q('.co-cmp'), head, rows);
+      // chart
+      const series: { name: string; x: number[]; y: number[]; mode: 'line'; width: number }[] = [];
+      if (before) series.push({ name: 'Before', x: before.profile.map((_, i) => i + 1), y: before.profile, mode: 'line', width: 1.6 });
+      series.push({ name: 'After', x: after.profile.map((_, i) => i + 1), y: after.profile, mode: 'line', width: 1.6 });
+      const fig = chartFigure({ h: 300, xLabel: 'Codon', yLabel: 'CAI (10-codon window)', yMin: 0, yMax: 1.05, legend: 'below', series }, 'Codon adaptation index along the gene, before and after optimising');
+      figure = fig; paint(q<HTMLCanvasElement>('.co-fig'), fig);
+      dnaOut = res.dna; const nm = `${inp.name}_${val('.co-host')}_${mode}`;
+      fasta = `>${nm} ${res.dna.length} bp, CAI ${f2(after.cai)}\n${res.dna.match(/.{1,70}/g)!.join('\n')}\n`;
+      q('.co-dna').textContent = res.dna.match(/.{1,60}/g)!.join('\n');
+      const body: string[][] = []; let changed = 0;
+      for (let i = 0; i < inp.protein.length; i++) { const o = inp.kind === 'dna' ? inp.dna.slice(3 * i, 3 * i + 3) : '', n = res.dna.slice(3 * i, 3 * i + 3); if (o && o !== n) changed++; body.push([String(i + 1), inp.protein[i], o, n, f2(w[n]), o ? f2(w[o]) : '']); }
+      csvText = csv([['position', 'amino_acid', 'original_codon', 'new_codon', 'new_w', 'original_w'], ...body]);
+      q('.co-wk').replaceChildren(...[
+        'Relative adaptiveness w of a codon = its frequency divided by the frequency of the most frequent codon for the same amino acid (Sharp and Li 1987). The CAI is the geometric mean of w over all codons except Met, Trp and stop. A CAI of 1 means every codon is the host\'s favourite; 0.8 and above is usually called well adapted.',
+        mode === 'max' ? 'Most frequent: each amino acid takes the codon with the highest frequency in the table.' : mode === 'harmonise' ? 'Harmonise: for every codon of the original gene, the share it has among its amino acid\'s codons in the source organism is worked out; the host codon whose share is closest is used. This is a simplified harmonisation by relative usage, not the full ranked method of the published tools.' : 'Sampled: each codon is picked at random with probability equal to its share among the amino acid\'s codons, using a seeded generator.',
+        `Unwanted sites and runs are removed one at a time: for each, every synonymous swap in the codons it touches is tried (pairs of codons if no single swap works) and the one that lowers the number and length of problems most, then keeps the highest w, is applied. ${res.removed} swap${res.removed === 1 ? '' : 's'} made. The 5′ hairpin fix tries swaps in codons 2 to 20 that shorten the longest stem, never below w 0.2. ΔG of the stem is a stack sum (SantaLucia 1998), not a full fold.`,
+        inp.kind === 'dna' ? `${changed} of ${inp.protein.length} codons changed from your original.` : 'The protein was back-translated; nothing to compare with.',
+      ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      report = [
+        { title: 'Codon optimisation', text: [q('.co-big').textContent!, ...warns] },
+        { title: 'Before and after', table: { head, rows, align: ['l', 'r', 'r'] } },
+        { title: 'Codon adaptation along the gene', figure: fig },
+        { title: 'Optimised DNA', text: res.dna.match(/.{1,60}/g)! },
+      ];
+    } catch (e) { fail((e as Error).message); }
+  }
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(run, 600); });
+  root.addEventListener('change', () => { clearTimeout(tmr); tmr = window.setTimeout(run, 50); });
+  new MutationObserver(() => { if (figure && !q('.co-out').hidden) run(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.co-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(dnaOut); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.co-fa').addEventListener('click', () => { if (fasta) save(new TextEncoder().encode(fasta), 'optimised.fa', 'text/plain'); });
+  q('.co-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'codons.csv', 'text/csv'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Codon optimisation', subtitle: q('.co-big').textContent ?? '', file: 'codon-optimisation', sections: report }));
+  run();
+</script>

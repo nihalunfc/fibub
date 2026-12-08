@@ -1,0 +1,232 @@
+---
+// #T1761 Cloning designer: restriction cloning, Gibson / overlap assembly and Golden Gate design.
+// Every example sequence is random made-up sequence.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { findSites, ALL_ENZ, PALINDROMIC, TYPE_IIS } from '../../lib/sci/cloning-designer';
+let seed = 987654321;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const RC: Record<string, string> = { A: 'T', C: 'G', G: 'C', T: 'A' };
+const rcs = (s: string) => s.split('').reverse().map((b) => RC[b]).join('');
+const make = (n: number, avoid: string[]) => {
+  const sites = avoid.flatMap((a) => { const e = ALL_ENZ.find((x) => x.name === a)!; return [e.site, rcs(e.site)]; });
+  let s = Array.from({ length: n }, () => 'ACGT'[Math.floor(rnd() * 4)]);
+  for (let k = 0; k < 2000; k++) { const t = s.join(''); const hit = sites.map((x) => t.indexOf(x)).find((i) => i >= 0); if (hit === undefined) break; s[hit + 2] = 'ACGT'[Math.floor(rnd() * 4)]; }
+  return s.join('');
+};
+const fa = (name: string, s: string) => `>${name}\n${s.match(/.{1,60}/g)!.join('\n')}`;
+const bb = make(1400, ['EcoRI', 'XhoI', 'BamHI', 'BsaI', 'BsmBI']);
+const vecR = fa('pDemoVector (random, made-up)', bb.slice(0, 700) + 'GAATTCGGATCCAAGCTTGCGGCCGCGTCGACCTCGAG' + bb.slice(700));
+const insR = fa('geneX (random, made-up)', make(600, ['EcoRI', 'XhoI']));
+const gib = [make(420, []), make(380, []), make(450, [])].map((s, i) => fa(['vectorPiece', 'promoter', 'geneX'][i], s)).join('\n');
+const parts = [make(260, ['BsaI']), make(360, ['BsaI']), make(280, ['BsaI'])].map((s, i) => fa(['promoter', 'CDS', 'terminator'][i], s)).join('\n');
+const dst = make(1500, ['BsaI']);
+const vecG = fa('destination (random, made-up)', dst.slice(0, 700) + 'TGCCAGAGACC' + make(300, ['BsaI']) + 'GGTCTCTGCTT' + dst.slice(700));
+const optR = PALINDROMIC.map((e) => `<option value="${e.name}">${e.name} (${e.site})</option>`).join('');
+const optG = TYPE_IIS.map((e) => `<option value="${e.name}">${e.name} (${e.site})</option>`).join('');
+void findSites;
+---
+<div class="ax cld">
+  <div class="ax-card">
+    <h2>1. What are you building?</h2>
+    <div class="ax-seg" role="group" aria-label="Method">
+      <button type="button" class="cl-m" data-m="rc" aria-pressed="true">Restriction cloning</button>
+      <button type="button" class="cl-m" data-m="gib" aria-pressed="false">Gibson / overlap</button>
+      <button type="button" class="cl-m" data-m="gg" aria-pressed="false">Golden Gate</button>
+    </div>
+    <p class="ax-help cl-mh"></p>
+
+    <div class="cl-pane" data-m="rc">
+      <label>Vector (plasmid, circular; FASTA or plain letters)<textarea class="cl-v" rows="5" spellcheck="false">{vecR}</textarea></label>
+      <label>Insert (the gene or fragment to put in, without sites)<textarea class="cl-i" rows="4" spellcheck="false">{insR}</textarea></label>
+      <div class="ax-grid">
+        <label>Enzyme at the 5′ side <select class="cl-e1" set-value="EcoRI"><Fragment set:html={optR} /></select></label>
+        <label>Enzyme at the 3′ side <select class="cl-e2"><Fragment set:html={optR} /></select></label>
+        <label>Spare bases in front of each site <input class="cl-pad" inputmode="numeric" value="6" /></label>
+        <label>Extra bases after each site <input class="cl-gap" inputmode="numeric" value="0" /></label>
+      </div>
+      <p class="ax-help">Each enzyme must cut the vector once and must not cut inside the insert. Spare bases help the enzyme cut near the end of a PCR product. Extra bases after a site let you keep the reading frame with the vector's tag or start codon.</p>
+    </div>
+
+    <div class="cl-pane" data-m="gib" hidden>
+      <label>Fragments in joining order, one FASTA record each (put the linearised vector first)<textarea class="cl-f" rows="8" spellcheck="false">{gib}</textarea></label>
+      <div class="ax-grid">
+        <label>Overlap length (bases) <input class="cl-ov" inputmode="numeric" value="24" /></label>
+        <label>Closes into a circle <select class="cl-circ"><option value="1" selected>Yes (plasmid)</option><option value="0">No (linear)</option></select></label>
+        <label>Aim for primer Tm (°C) <input class="cl-gtm" inputmode="decimal" value="60" /></label>
+      </div>
+      <p class="ax-help">The overlap is split between the two neighbours: half is copied from the end of one fragment and half from the start of the next, so each fragment's PCR primers add a short tail and nothing else changes. 20 to 40 bases is typical; each overlap should have Tm near or above 50 °C.</p>
+    </div>
+
+    <div class="cl-pane" data-m="gg" hidden>
+      <label>Parts in joining order, one FASTA record each (the bare part, no sites)<textarea class="cl-p" rows="7" spellcheck="false">{parts}</textarea></label>
+      <label>Destination vector (optional; it needs exactly two sites of the enzyme, flanking the piece to replace)<textarea class="cl-gv" rows="4" spellcheck="false">{vecG}</textarea></label>
+      <div class="ax-grid">
+        <label>Enzyme <select class="cl-ge"><Fragment set:html={optG} /></select></label>
+        <label>Spare bases in front of the site <input class="cl-gpad" inputmode="numeric" value="6" /></label>
+        <label>Join overhangs, comma separated (empty = chosen for you) <input class="cl-gov" spellcheck="false" placeholder="e.g. AATG, GCTT" /></label>
+        <label>Aim for primer Tm (°C) <input class="cl-ggtm" inputmode="decimal" value="60" /></label>
+      </div>
+      <p class="ax-help">With a vector, its two cut ends set the first and last overhang and you give (or let the tool choose) the overhangs between parts. Without a vector you get the finished cassette with overhangs chosen for you. Automatic choices are a simple rule-based pick, not a fidelity-tested set: for assemblies of more than 4 or 5 parts check them in your supplier's ligase fidelity tool.</p>
+    </div>
+    <p class="ax-err cl-err" hidden></p>
+  </div>
+
+  <div class="ax-card cl-out" hidden>
+    <h2>2. Design</h2>
+    <p class="ax-big cl-big" aria-live="polite"></p>
+    <dl class="ax-facts cl-facts"></dl>
+    <div class="cl-warn"></div>
+    <h3>Map</h3>
+    <canvas class="ax-fig cl-fig" role="img" aria-label="Map of the assembled construct"></canvas>
+    <h3>Junctions</h3>
+    <div class="ax-scroll"><table class="cl-jt"><thead></thead><tbody></tbody></table></div>
+    <h3>Oligos to order</h3>
+    <div class="ax-scroll"><table class="cl-ot"><thead></thead><tbody></tbody></table></div>
+    <h3>Assembled sequence</h3>
+    <p class="ax-help cl-legend"></p>
+    <pre class="cl-seq"></pre>
+    <details class="cl-work"><summary>Show the working</summary><div class="cl-wk"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small cl-copy">Copy oligos</button>
+      <button type="button" class="btn secondary small cl-csv">Oligos (CSV)</button>
+      <button type="button" class="btn secondary small cl-fa">Sequence (FASTA)</button>
+      <button type="button" class="btn secondary small cl-gb">Sequence (GenBank)</button>
+      <button type="button" class="btn secondary small cl-svg">Map (SVG)</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .cld h3 { margin: 14px 0 6px; font-size: 15px; }
+  .cld textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .cld .cl-pane label { display: block; margin-top: 8px; }
+  .cld .cl-pane .ax-grid label { margin-top: 0; }
+  .cld canvas.ax-fig { width: 100%; max-width: 640px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .cld canvas.ax-fig, html.red-mode .cld canvas.ax-fig { background: transparent; }
+  .cld table td, .cld table th { white-space: nowrap; }
+  .cld td.seq { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .cld .cl-seq { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; margin: 6px 0 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .cld .cl-seq span { color: #0a0a0a; }
+  .cld .cl-seq .site { background: #f0d98c; } .cld .cl-seq .insert, .cld .cl-seq .part { background: #cfe3f7; } .cld .cl-seq .part.alt { background: #cdeadf; }
+  .cld .cl-seq .overlap { background: #f7dcc2; } .cld .cl-seq .overhang { background: #f4c9dc; } .cld .cl-seq .vector { background: transparent; color: inherit; }
+  .cld .cl-w { margin: 6px 0 0; padding: 8px 10px; border-left: 3px solid var(--warn, #8a5300); background: var(--surface, #f6f6f6); font-size: 14px; }
+  .cld .cl-w.ok { border-left-color: var(--good, #146c34); }
+  .cld details { margin-top: 12px; } .cld summary { cursor: pointer; padding: 4px 0; }
+  .cld .cl-wk p { margin: 8px 0 0; font-size: 14px; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import * as C from '../../lib/sci/cloning-designer';
+  import { circularMap, linearMap, toSvg, drawMap, type MapOut } from '../../lib/sci/plasmidmap';
+  import { writeGenBank, parseLocation, type Feature } from '../../lib/sci/genbank';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cld')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(c).value;
+  q<HTMLSelectElement>('.cl-e1').value = 'EcoRI'; q<HTMLSelectElement>('.cl-e2').value = 'XhoI';
+  const HELP: Record<string, string> = {
+    rc: 'Cut a vector and an insert with the same two enzymes and ligate them. The tool finds the sites, checks the insert for internal sites, writes the PCR primers that add the sites and shows the finished junctions.',
+    gib: 'Join fragments that share short end overlaps (Gibson, NEBuilder, In-Fusion style). The tool adds the overlaps with PCR primer tails, checks them, and writes every primer.',
+    gg: 'Cut and ligate several parts in one tube with a type IIS enzyme that cuts outside its site, so each join is set by its own 4-base overhang. The tool gives overhangs, primers and the finished construct.',
+  };
+  let method = 'rc';
+  let design: C.Design | null = null, mapOut: MapOut | null = null, report: Section[] = [], csvText = '';
+  const f0 = (x: number) => x.toFixed(0);
+
+  function fillTable(tbl: HTMLElement, head: string[], rows: string[][], seqCols: number[] = []) {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; hr.append(c); });
+    rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((s, i) => { const c = tr.insertCell(); c.textContent = s; if (seqCols.includes(i)) c.className = 'seq'; }); });
+  }
+  function fail(msg: string) { const e = q('.cl-err'); e.textContent = msg; e.hidden = false; q('.cl-out').hidden = true; design = null; report = []; }
+  const enz = (n: string) => C.ALL_ENZ.find((e) => e.name === n)!;
+  function oneRecord(c: string, what: string) { const r = C.readRecords(val(c)); if (!r.length || !r[0].seq) throw new Error(`The ${what} box has no A, C, G, T sequence yet.`); return r[0]; }
+
+  function run() {
+    q('.cl-err').hidden = true;
+    try {
+      let d: C.Design;
+      if (method === 'rc') {
+        d = C.restrictionClone({ vector: oneRecord('.cl-v', 'vector').seq, insert: oneRecord('.cl-i', 'insert').seq, enz1: enz(val('.cl-e1')), enz2: enz(val('.cl-e2')), pad: Math.max(0, Math.min(20, Math.round(Number(val('.cl-pad')) || 0))), gap: Math.max(0, Math.min(10, Math.round(Number(val('.cl-gap')) || 0))) });
+      } else if (method === 'gib') {
+        const fr = C.readRecords(val('.cl-f')).filter((r) => r.seq); const t = Number(val('.cl-gtm'));
+        d = C.gibson({ frags: fr, circular: val('.cl-circ') === '1', overlap: Number(val('.cl-ov')), tmTarget: Number.isFinite(t) && t > 40 && t < 80 ? t : 60 });
+      } else {
+        const pr = C.readRecords(val('.cl-p')).filter((r) => r.seq), vr = C.readRecords(val('.cl-gv')).filter((r) => r.seq), t = Number(val('.cl-ggtm'));
+        d = C.goldenGate({ parts: pr, enzyme: enz(val('.cl-ge')), vector: vr[0]?.seq, overhangs: val('.cl-gov').split(/[\s,;]+/).filter(Boolean), pad: Math.max(0, Math.min(20, Math.round(Number(val('.cl-gpad')) || 0))), tmTarget: Number.isFinite(t) && t > 40 && t < 80 ? t : 60 });
+      }
+      show(d);
+    } catch (e) { fail((e as Error).message); }
+  }
+
+  const COLS = ['#0072B2', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#D55E00'];
+  function show(d: C.Design) {
+    design = d; q('.cl-out').hidden = false;
+    const name = method === 'rc' ? 'construct' : method === 'gib' ? 'assembly' : 'golden-gate';
+    q('.cl-big').textContent = `${d.seq.length.toLocaleString('en-GB')} bp ${d.circular ? 'circular ' : 'linear '}construct, ${d.oligos.length} oligos to order${d.warnings.length ? `, ${d.warnings.length} thing${d.warnings.length > 1 ? 's' : ''} to check` : ', no problems found'}`;
+    q('.cl-facts').replaceChildren(...d.facts.map(([k, v]) => { const x = document.createElement('div'); x.innerHTML = '<dt></dt><dd></dd>'; x.querySelector('dt')!.textContent = k; (x.querySelector('dd') as HTMLElement).textContent = v; (x.querySelector('dd') as HTMLElement).style.fontSize = '15px'; return x; }));
+    q('.cl-warn').replaceChildren(...(d.warnings.length ? d.warnings : ['No problems found: the checks in this tool all passed. They do not replace looking at your own construct.']).map((w) => { const p = document.createElement('p'); p.className = 'cl-w' + (d.warnings.length ? '' : ' ok'); p.textContent = w; return p; }));
+    // map
+    const feats = d.segs.filter((s) => s.kind === 'insert' || s.kind === 'part').map((s, i) => ({ label: s.label, parts: [{ start: s.start + 1, end: s.end }], strand: 1 as const, color: COLS[i % COLS.length] }));
+    const sites = d.segs.filter((s) => s.kind === 'site').map((s) => ({ pos: s.start, label: s.label }));
+    const vecFeat = d.segs.filter((s) => s.kind === 'vector').map((s) => ({ label: 'vector', parts: [{ start: s.start + 1, end: s.end }], strand: 0 as const, color: '#888888' }));
+    const mf = [...vecFeat, ...feats];
+    const m = d.circular ? circularMap(name, d.seq.length, mf, sites, 640) : linearMap(name, d.seq.length, mf, sites, 640); mapOut = m;
+    const fig: Figure = { w: m.w, h: m.h, alt: `${d.circular ? 'Circular' : 'Linear'} map of the ${d.seq.length} bp construct with ${feats.length} inserted parts`, draw(ctx, W, H, pal) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); drawMap(ctx, m, W, { bg: pal.bg, ink: pal.ink, muted: pal.muted, line: pal.line, ...(pal.red ? { red: pal.accent2 } : {}) }); } };
+    paint(q<HTMLCanvasElement>('.cl-fig'), fig);
+    fillTable(q('.cl-jt'), ['Junction', 'Sequence around it'], d.junctions.map((j) => [j.label, j.text]), [1]);
+    const oh = ['Name', 'Sequence 5′→3′', 'Length', 'Annealing Tm (°C)', 'Tail (nt)', 'Mass (g/mol)', 'What it is'];
+    const orows = d.oligos.map((o) => [o.name, o.seq, String(o.seq.length), o.tm ? f0(o.tm) : '–', String(o.tail ?? 0), f0(C.mw(o.seq)), o.note]);
+    fillTable(q('.cl-ot'), oh, orows, [1]);
+    // sequence with segments coloured
+    const pre = q('.cl-seq'); pre.replaceChildren();
+    const LIM = 20000, segs = [...d.segs].sort((a, b) => a.start - b.start || (a.kind === 'overlap' ? 1 : -1));
+    const kindOf: (string | null)[] = []; const cls = new Array(Math.min(d.seq.length, LIM)).fill('vector');
+    for (const s of segs) for (let i = s.start; i < Math.min(s.end, LIM); i++) cls[i] = s.kind === 'part' && (segs.filter((x) => x.kind === 'part').indexOf(s) % 2) ? 'part alt' : s.kind;
+    void kindOf;
+    let i = 0; while (i < cls.length) { let j = i; while (j < cls.length && cls[j] === cls[i]) j++; const sp = document.createElement('span'); sp.className = cls[i]; sp.textContent = d.seq.slice(i, j); pre.append(sp); i = j; }
+    if (d.seq.length > LIM) pre.append(document.createTextNode(` … (${(d.seq.length - LIM).toLocaleString('en-GB')} more bases; download the FASTA for all of it)`));
+    q('.cl-legend').textContent = method === 'rc' ? 'Yellow: enzyme sites. Blue: insert. Plain: vector.' : method === 'gib' ? 'Blue and green: fragments. Orange: overlap regions (a stretch from each neighbour).' : 'Pink: fusion-site overhangs. Blue and green: parts. Plain: vector backbone.';
+    q('.cl-wk').replaceChildren(...WORK[method]().map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    csvText = csv([['name', 'sequence_5to3', 'length', 'annealing_tm_c', 'tail_nt', 'mass_g_per_mol', 'note'], ...orows]);
+    report = [
+      { title: 'Cloning design', text: [q('.cl-big').textContent!], facts: d.facts },
+      { title: 'To check', text: d.warnings.length ? d.warnings : ['Nothing flagged.'] },
+      { title: 'Map', figure: fig },
+      { title: 'Junctions', table: { head: ['Junction', 'Sequence'], rows: d.junctions.map((j) => [j.label, j.text]), align: ['l', 'l'] } },
+      { title: 'Oligos to order', table: { head: ['Name', 'Sequence', 'Length', 'Tm', 'Tail'], rows: d.oligos.map((o) => [o.name, o.seq, String(o.seq.length), o.tm ? f0(o.tm) : '–', String(o.tail ?? 0)]), align: ['l', 'l', 'r', 'r', 'r'] } },
+    ] as Section[];
+  }
+  const WORK: Record<string, () => string[]> = {
+    rc: () => ['Both strands of the vector and insert are searched for each enzyme (IUPAC letters allowed). The enzymes must cut the vector once each and the insert not at all. The construct is: first site + insert + second site + the vector outside the two sites, so the sites are rebuilt and the sticky ends match.', 'The primers are spare bases + enzyme site + extra bases + the first (or last) bases of the insert, with the annealing part lengthened from 18 bases until its nearest-neighbour Tm (SantaLucia 1998, 50 mM monovalent, 1.5 mM Mg, 250 nM) reaches the target.'],
+    gib: () => ['Each junction overlap = the last half of the left fragment + the first half of the right one. Each PCR product is its fragment plus those halves, so neighbouring products share the whole overlap. Overlap Tm uses the same nearest-neighbour model as primers; below about 48 °C, below 30 % or above 75 % GC, a fold-back stem of 6 or more bases, or a second copy in the construct are flagged.', 'The assembled sequence is the plain concatenation of the fragments, since the overlaps are copied from the fragments themselves.'],
+    gg: () => ['The enzyme cuts a fixed distance outside its site, leaving a 4-base overhang (3 for SapI) that you choose. Each primer is spare bases + site + spacer + overhang + the first or last 18 to 30 bases of the part. After the cut the primer ends are gone, so the finished joins contain no site and cannot be re-cut.', 'Automatic overhangs: not palindromic, no run of three, one to three G/C, and at least 2 bases different from every other overhang and its reverse complement, taken in a fixed order. Parts and the vector are checked for internal sites; the finished construct is searched for any left over.'],
+  };
+
+  root.querySelectorAll<HTMLButtonElement>('.cl-m').forEach((b) => b.addEventListener('click', () => {
+    method = b.dataset.m!; root.querySelectorAll('.cl-m').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    root.querySelectorAll<HTMLElement>('.cl-pane').forEach((p) => (p.hidden = p.dataset.m !== method)); q('.cl-mh').textContent = HELP[method]; run();
+  }));
+  q('.cl-mh').textContent = HELP.rc;
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(run, 500); });
+  root.addEventListener('change', () => { clearTimeout(tmr); tmr = window.setTimeout(run, 50); });
+  new MutationObserver(() => { if (design && mapOut) show(design); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  const flash = (b: HTMLButtonElement, t: string) => { const o = b.textContent; b.textContent = t; setTimeout(() => (b.textContent = o), 1500); };
+  q('.cl-copy').addEventListener('click', async (e) => { if (!design) return; try { await navigator.clipboard.writeText(design.oligos.map((o) => `${o.name}\t${o.seq}`).join('\n')); flash(e.currentTarget as HTMLButtonElement, 'Copied'); } catch { flash(e.currentTarget as HTMLButtonElement, 'Copy failed'); } });
+  q('.cl-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'oligos.csv', 'text/csv'); });
+  q('.cl-fa').addEventListener('click', () => { if (design) save(new TextEncoder().encode(`>${design.name} ${design.seq.length} bp ${design.circular ? 'circular' : 'linear'}\n${design.seq.match(/.{1,70}/g)!.join('\n')}\n`), 'construct.fa', 'text/plain'); });
+  q('.cl-gb').addEventListener('click', () => {
+    if (!design) return;
+    const feats: Feature[] = design.segs.filter((s) => s.kind !== 'vector').map((s) => ({ type: s.kind === 'site' ? 'misc_feature' : s.kind === 'overlap' ? 'misc_feature' : 'misc_feature', parts: parseLocation(`${s.start + 1}..${s.end}`)!, quals: [['label', s.label]] }));
+    const txt = writeGenBank({ name: design.name, definition: `${design.name} designed with fibub Cloning designer`, circular: design.circular, seq: design.seq, features: feats }, new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-').toUpperCase());
+    save(new TextEncoder().encode(txt), 'construct.gb', 'text/plain');
+  });
+  q('.cl-svg').addEventListener('click', () => { if (mapOut) save(new Blob([toSvg(mapOut, { bg: LIGHT.bg, ink: LIGHT.ink, muted: LIGHT.muted, line: LIGHT.line })], { type: 'image/svg+xml' }), 'construct-map.svg', 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Cloning design', subtitle: q('.cl-big').textContent ?? '', file: 'cloning-design', sections: report }));
+  run();
+</script>
