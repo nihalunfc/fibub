@@ -1,15 +1,15 @@
 ---
 name: Symmetry counting
-num: 3941
+num: 3982
 shelf: science
-code: T1642
+code: T1682
 section: pure-mathematics
 title: "Symmetry counting: necklaces, bracelets and cube colourings with Burnside's lemma"
 seoTitle: "Burnside's lemma calculator: count necklaces and cubes"
 summary: "Count necklaces, bracelets, coloured cubes and tic-tac-toe boards up to symmetry with Burnside's lemma and Pólya's cycle index. See every symmetry, its fixed colourings and every distinct pattern drawn."
 status: live
 ads: false
-order: 3941
+order: 3982
 icon: sliders
 works: offline
 updated: 2026-12-08

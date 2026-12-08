@@ -1,15 +1,15 @@
 ---
 name: Prime races
-num: 3943
+num: 3984
 shelf: science
-code: T1644
+code: T1684
 section: pure-mathematics
 title: "Prime races: Chebyshev bias, Goldbach comet, prime gaps and twin primes"
 seoTitle: "Prime number races: Chebyshev bias and Goldbach comet"
 summary: "Race the primes 3 mod 4 against 1 mod 4 to a billion, then see the Goldbach comet, record prime gaps, twin primes against Hardy-Littlewood, and how far Li(x) overshoots the prime count."
 status: live
 ads: false
-order: 3943
+order: 3984
 icon: sliders
 works: offline
 updated: 2026-12-08

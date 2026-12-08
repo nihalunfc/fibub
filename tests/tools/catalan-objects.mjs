@@ -1,4 +1,4 @@
-// #T1643 Catalan objects
+// #T1683 Catalan objects
 export const path = '/science/catalan-objects/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/catalan-objects/`); await page.waitForTimeout(1200);

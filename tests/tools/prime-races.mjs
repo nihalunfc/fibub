@@ -1,4 +1,4 @@
-// #T1644 Prime races
+// #T1684 Prime races
 export const path = '/science/prime-races/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/prime-races/`); await page.waitForTimeout(2500);

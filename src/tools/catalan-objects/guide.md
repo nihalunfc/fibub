@@ -1,15 +1,15 @@
 ---
 name: Catalan objects
-num: 3942
+num: 3983
 shelf: science
-code: T1643
+code: T1683
 section: pure-mathematics
 title: "Catalan objects: Dyck paths, trees, triangulations and brackets, drawn and matched"
 seoTitle: "Catalan numbers: Dyck paths, trees and triangulations"
 summary: "See the Catalan numbers 1, 1, 2, 5, 14, 42 as pictures: every Dyck path, bracket string, binary tree, polygon triangulation, handshake and mountain range for n up to 8, with the matches between them lit up."
 status: live
 ads: false
-order: 3942
+order: 3983
 icon: curve
 works: offline
 updated: 2026-12-08

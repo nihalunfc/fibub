@@ -1,4 +1,4 @@
-// #T1642 Symmetry counting
+// #T1682 Symmetry counting
 export const path = '/science/burnside-counting/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/burnside-counting/`); await page.waitForTimeout(1200);
