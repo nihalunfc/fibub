@@ -3129,3 +3129,111 @@ return {
   ],
 };
 })();
+
+// ---- sf-fairy-circles ----
+export const sf_fairy_circles = (() => {
+// LSAT RC passage (natural science, structure and function): bare circles in the Namib grasslands and rival explanations. Original, written for fibub.
+const it = rc('p3510');
+return {
+  group: 'p3510',
+  passage: { title: 'Passage: the bare circles in the grass', passage: `<p>In a belt of dry grassland along the edge of the Namib Desert, the ground is dotted with thousands of round bare patches, each a few metres across and ringed by taller grass. From the air the pattern is strikingly regular, with the circles spaced almost as evenly as the cells of a honeycomb. Little rain falls there, and the grass between the circles is often dry and pale for most of the year, while the circles stay bare from one season to the next. Local people have long told stories about them, and they have come to be called fairy circles. For decades, scientists have disagreed about what makes them.</p>
+<p>One explanation points to insects. Sand termites, it is argued, live under each circle and eat the roots of the grass that sprouts there, leaving a bare patch above. Supporters of this view note that termite nests have been found under many circles and that termites are known to change the soil around them in other places. But critics reply that nests are also found under ground that has no circles, and that the circles are not everywhere in the territory of the termites in question. The presence of the animals, on this reply, does not show that they are the cause.</p>
+<p>A second explanation makes no appeal to any animal. In dry country, rain that falls on bare ground runs off and soaks in around the edges, so that plants at the margin of a patch receive more water than they would in an unbroken carpet. Plants near a bare patch therefore grow well, while those further off, left with too little water, die back, until the grass settles into a regular pattern of tall rings and bare centres. Mathematical models of this process produce patterns very like those seen from the air, and the same kind of pattern has been found in dry places on other continents, where termites of this kind are absent.</p>
+<p>The two accounts need not exclude each other. Some researchers suggest that termites may begin a patch by killing the plants in a small area, and that the self-organising effect of water then maintains and spaces the circles. Evidence that would decide the matter is hard to collect, because the circles take decades to form and decline, and the places where they occur are remote. For now the safest statement is that the regular spacing is well explained by competition for water, while the question of what begins a circle remains open.</p>` },
+  items: [
+    it('lsat-rcs-33001', 2, 'function', 'The primary function of the first paragraph is to',
+      ['describe the circles and say that their cause is disputed', 'argue that the circles are caused by termites', 'argue that the circles are caused by water', 'give a history of local stories', 'propose a mathematical model'],
+      '<p>The first paragraph describes the circles and ends by saying scientists have disagreed about what makes them. {A}. The explanations come in later paragraphs ({B}, {C}).</p>'),
+    it('lsat-rcs-33002', 2, 'detail', 'According to the passage, critics of the termite explanation point out that',
+      ['nests are also found under ground that has no circles', 'termites do not eat the roots of any plant', 'termites are found only in Africa', 'no nests have ever been found under circles', 'the circles occur only in the territory of the termites'],
+      '<p>The second paragraph says so. {A}. Nests have been found under many circles ({D}).</p>'),
+    it('lsat-rcs-33003', 3, 'function', 'The author’s reference to dry places on other continents serves primarily to',
+      ['provide support for the explanation based on competition for water', 'show that termites live on every continent', 'argue that the circles are not real', 'suggest that the models are wrong', 'explain why local people tell stories'],
+      '<p>The sentence says the pattern is found “where termites of this kind are absent”, which supports a cause that does not need them. {A}.</p>'),
+    it('lsat-rcs-33004', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is described, two explanations are presented with their difficulties, and the author suggests that they may be combined and states what remains unknown.', 'A theory is stated and proved in each paragraph.', 'A history of the term “fairy circles” is followed by a prediction.', 'Two phenomena are compared and one is rejected.', 'A single experiment is described in detail.'],
+      '<p>Paragraph 1 describes; 2 gives the termite view and its critics; 3 the water view; 4 a combination and the open question. {A}.</p>'),
+    it('lsat-rcs-33005', 4, 'function', 'The last paragraph serves primarily to',
+      ['suggest that the explanations may be complementary and say which part of the question remains open', 'show that the termite explanation is correct', 'show that the water explanation is false', 'describe how to collect evidence easily', 'argue that the circles do not decline'],
+      '<p>The paragraph says that the accounts “need not exclude each other” and ends by saying that “what begins a circle remains open”. {A}.</p>'),
+    it('lsat-rcs-33006', 4, 'inference', 'The passage most strongly suggests that if termites were removed from an area with circles, supporters of the water explanation would expect that',
+      ['the regular spacing of the circles would probably remain', 'the circles would vanish at once', 'the grass would die', 'the termites would return within a year', 'the models would be shown to be false'],
+      '<p>On the water account, the pattern arises without any animal. {A}. The combined view might allow that termites start a patch, but the spacing would still be maintained by water.</p>'),
+    it('lsat-rcs-33007', 5, 'application', 'Which one of the following findings would most strengthen the explanation that termites begin the circles?',
+      ['Newly forming bare patches were all found to have sand termites killing the plants there in their first months', 'Circles occur in dry places with no termites', 'Termite nests are found under some ground without circles', 'Water runs off bare ground', 'Local people tell stories about the circles'],
+      '<p>The question concerns how a circle begins. Finding termites at the very start of new patches would support the proposal. {A}. The other options are already in the passage or favour the other explanation.</p>')
+  ],
+};
+})();
+
+// ---- sf-mere-exposure ----
+export const sf_mere_exposure = (() => {
+// LSAT RC passage (social science, structure and function): the effect of repeated exposure on liking. Original, written for fibub.
+const it = rc('p3511');
+return {
+  group: 'p3511',
+  passage: { title: 'Passage: why the familiar comes to please', passage: `<p>Psychologists have long observed that people tend to like things better after meeting them several times. In a typical experiment, volunteers are shown a series of unfamiliar shapes, some once and some many times, and later asked which they prefer. Experimenters vary the order of the shapes and choose ones that volunteers have no reason to like or dislike beforehand, so that the result cannot be put down to the particular shapes chosen. The shapes seen most often are generally rated higher, even when the volunteers cannot recall having seen them at all. The result has been repeated with nonsense words, with melodies and with photographs of strangers, and it is known as the mere-exposure effect, which has since been studied in many countries and age groups.</p>
+<p>The name is chosen with care. The claim is not that people like what is good for them, or what is easy to understand, but that exposure alone, without any reward or explanation, is enough to raise liking a little. The effect is small, and it is not found for every kind of stimulus. When a thing is disliked at the start, a few meetings may make the dislike stronger, and when exposure is very frequent in a short time, liking begins to fall and can turn into boredom. The best results come from moderate exposure spread over time.</p>
+<p>The effect has a plausible explanation. A thing that has been met before is processed more easily, and the ease is pleasant, whether or not the person notices it. Something new requires a little more effort, and that effort can register as a faint unease. On this view the pleasure does not belong to the object but to the act of recognising it, so that the same object may please or not depending on how often the mind has met it.</p>
+<p>The finding has practical uses that are not always welcome. Advertisers who place a brand name before the public again and again may expect a small gain in liking even when no one remembers the advertisement. Politicians who are better known may be favoured by voters who have no other reason to prefer them. Yet it would be wrong to conclude that people are simply creatures of habit. The effect is modest, it weakens with boredom and it is overridden by what people learn about the thing they have grown used to. Familiarity opens a door; what lies behind it still decides whether the visitor stays.</p>` },
+  items: [
+    it('lsat-rcs-33008', 2, 'function', 'The primary function of the first paragraph is to',
+      ['describe a typical experiment and name the effect it demonstrates', 'argue that familiarity always increases liking', 'propose an explanation for the effect', 'criticise advertisers', 'present the author’s main conclusion'],
+      '<p>The first paragraph describes the experiment and gives the name of the effect. {A}. The explanation is in the third paragraph ({C}).</p>'),
+    it('lsat-rcs-33009', 2, 'detail', 'According to the passage, the best results come from',
+      ['moderate exposure spread over time', 'very frequent exposure in a short time', 'a single exposure only', 'exposure to disliked things', 'exposure that is explained to the viewer'],
+      '<p>The second paragraph says so. {A}. Very frequent exposure in a short time can turn into boredom ({B}).</p>'),
+    it('lsat-rcs-33010', 3, 'function', 'The author’s statement that “when a thing is disliked at the start, a few meetings may make the dislike stronger” serves primarily to',
+      ['mark a limit on the effect', 'show that people like things they dislike', 'argue that the effect is large', 'explain how recognition works', 'support the claim that advertisers should repeat messages'],
+      '<p>The sentence is one of the cases in which the effect does not hold. {A}.</p>'),
+    it('lsat-rcs-33011', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An effect is described, its limits are given, an explanation is offered, and the author discusses its uses and warns against exaggerating it.', 'A theory is stated, then refuted.', 'Two experiments are compared and one is preferred.', 'A history of advertising is followed by a proof.', 'An example is given in each paragraph.'],
+      '<p>Paragraph 1 describes; 2 gives the limits; 3 an explanation; 4 practical uses and a warning. {A}.</p>'),
+    it('lsat-rcs-33012', 4, 'function', 'The third paragraph serves primarily to',
+      ['offer a possible explanation of the effect in terms of ease of recognition', 'show that the effect does not exist', 'give a list of objects that people like', 'argue that new things should be avoided', 'describe how advertisements are made'],
+      '<p>The paragraph begins “The effect has a plausible explanation” and describes ease of processing. {A}.</p>'),
+    it('lsat-rcs-33013', 4, 'inference', 'The passage most strongly suggests that a brand name seen frequently by someone who cannot recall the advertisements',
+      ['may nevertheless be liked a little better by that person', 'will be hated by that person', 'will make no impression at all', 'will be remembered exactly', 'will be liked less after every viewing'],
+      '<p>The fourth paragraph says that advertisers “may expect a small gain in liking even when no one remembers the advertisement”. {A}.</p>'),
+    it('lsat-rcs-33014', 5, 'application', 'Which one of the following would most weaken the explanation offered in the third paragraph?',
+      ['Volunteers rated shapes seen often no higher than shapes seen once, even though they recognised the first more quickly', 'Volunteers rated familiar shapes higher than unfamiliar ones', 'Volunteers could not recall having seen the shapes', 'Volunteers tired of shapes shown very frequently', 'Volunteers disliked some shapes from the start'],
+      '<p>The explanation says that ease of recognition produces the pleasure. If quicker recognition does not raise liking, the explanation is weakened. {A}. The other options match the passage’s description or leave the explanation intact.</p>')
+  ],
+};
+})();
+
+// ---- sf-ekphrasis ----
+export const sf_ekphrasis = (() => {
+// LSAT RC passage (humanities, structure and function): poems about works of art and what they do. Original, written for fibub.
+const it = rc('p3512');
+return {
+  group: 'p3512',
+  passage: { title: 'Passage: the poem that describes a painting', passage: `<p>Poets have written about works of art for as long as there have been poems and works of art. The tradition is found in many languages, and poems about pictures were written in China long before the word ekphrasis was applied to such work in Europe. The old name for the practice is ekphrasis, a Greek word for a vivid description, and it covers poems about paintings, statues, vases and buildings. A reader might expect such poems to serve as a kind of guide to the work, telling someone who has not seen it what it looks like. Some do. But the best of them do something that no guide could.</p>
+<p>A first thing they do is to look slowly. A painting can be taken in at a glance, while a poem must move from one detail to the next, in an order the poet chooses. By describing a hand before a face, or a distant hill before a nearby tree, the poet leads the reader’s eye in a way that the painter did not require and perhaps did not intend. Slowness also lets the poem notice what a hurried viewer would pass over, such as a shadow, a small animal in a corner or an object held loosely in a hand. The poem is thus a second way of seeing, not a copy of the first. A reader who then looks at the painting often finds that it has changed.</p>
+<p>A second thing they do is to speak for what is silent. A figure in a painting cannot answer a question, and a statue cannot tell what it knows. The poet may give it a voice, imagine what it thinks or say what the artist could not. This is a risk, for the poet may impose a meaning that the work will not bear. But when it succeeds, the result is more than description: it is a conversation between two arts, with the reader as a third party who overhears it.</p>
+<p>Critics have sometimes complained that such poems are parasites, living on the reputation of the works they describe. The charge has less force than it seems. A poem about a painting may be read with no knowledge of the painting at all, and the best examples are read long after the original has been damaged or lost. In these cases it is the painting that lives by the poem. The relation is not that of a host and a parasite, but of two works that each give the other something it lacked.</p>` },
+  items: [
+    it('lsat-rcs-33015', 2, 'function', 'The primary function of the first paragraph is to',
+      ['introduce the practice of ekphrasis and suggest that its best examples do more than describe', 'argue that ekphrasis should be abolished', 'give a history of Greek poetry', 'prove that paintings are better than poems', 'criticise readers of poems'],
+      '<p>The first paragraph names the practice and ends by saying that the best poems do “something that no guide could”. {A}.</p>'),
+    it('lsat-rcs-33016', 2, 'detail', 'According to the passage, a poem about a painting can lead the reader’s eye by',
+      ['describing details in an order the poet chooses', 'copying the painting exactly', 'forbidding the reader to look at the painting', 'describing only the frame', 'describing the painter'],
+      '<p>The second paragraph says so. {A}.</p>'),
+    it('lsat-rcs-33017', 3, 'function', 'The author’s contrast between a painting that “can be taken in at a glance” and a poem that “must move from one detail to the next” serves primarily to',
+      ['explain how a poem can offer a way of seeing different from the painting’s', 'argue that paintings are too quick to understand', 'suggest that poems are slower to write', 'show that painters do not choose details', 'support the claim that poems should be short'],
+      '<p>The contrast leads to the conclusion that the poem is “a second way of seeing”. {A}.</p>'),
+    it('lsat-rcs-33018', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is introduced, two things its best examples do are described, and a criticism of the practice is answered.', 'A theory is stated and then applied to a single painting.', 'Two poems are compared and one is preferred.', 'A history of the practice is followed by a prediction.', 'An objection is stated and then accepted.'],
+      '<p>Paragraph 1 introduces; 2 and 3 describe the two things; 4 answers the complaint that the poems are parasites. {A}.</p>'),
+    it('lsat-rcs-33019', 4, 'function', 'The third paragraph serves primarily to',
+      ['describe a second thing that successful poems of this kind do and note a risk that comes with it', 'argue that statues can speak', 'show that poets should avoid painters', 'give examples of poems about statues', 'criticise the idea that poems may speak'],
+      '<p>The paragraph says poems speak for what is silent, notes “This is a risk”, and says the result can be a conversation. {A}.</p>'),
+    it('lsat-rcs-33020', 4, 'inference', 'The passage most strongly suggests that the author believes the charge that ekphrastic poems are parasites',
+      ['overlooks the fact that a poem may outlive the work it describes', 'is wholly correct', 'applies only to poems about buildings', 'has been made by every critic', 'is supported by the best poems'],
+      '<p>The last paragraph says the charge “has less force than it seems” and that the original may be “damaged or lost” while the poem endures. {A}.</p>'),
+    it('lsat-rcs-33021', 5, 'application', 'Which one of the following would the author be most likely to regard as a successful example of the second thing described in the passage?',
+      ['A poem in which a marble figure is imagined to speak of what it has seen over the centuries, bringing out a meaning the sculptor never stated', 'A poem that lists the dimensions of a painting and the price paid for it', 'A poem that copies a museum’s catalogue entry', 'A poem that advises readers not to visit museums', 'A poem that describes only the weather on the day it was written'],
+      '<p>The second thing is to “speak for what is silent” by giving a figure a voice or by saying what the artist could not. {A}. The other options merely list facts or are unrelated.</p>')
+  ],
+};
+})();

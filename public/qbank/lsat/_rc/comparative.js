@@ -3499,3 +3499,77 @@ return {
   ],
 };
 })();
+
+// ---- cc-segregation-models ----
+export const cc_segregation_models = (() => {
+// LSAT RC passage (social science, comparative): what simple models of residential sorting do and do not show. Original, written for fibub.
+const it = rc('p3503');
+return {
+  group: 'p3503',
+  passage: { title: 'Passages: how neighbourhoods come to be divided', passage: `<b>Passage A</b>
+<p>Imagine a long street of houses, half lived in by families of one kind and half by families of another, scattered at random. Suppose that every family is content so long as at least a third of its neighbours resemble it, and that it moves to a vacant house whenever it is not content. No family wants a neighbourhood made up of only its own kind; each would happily live among a mixed crowd. Yet when such a simulation is run, the street almost always ends up divided into long blocks of one kind. Each move that satisfies one family leaves a gap and slightly changes the mix around it, so that a neighbour who was content becomes discontent in turn. The result does not depend on the exact figures: other thresholds, other street sizes and other numbers of kinds of family give the same drift toward blocks. The lesson is that a pattern which looks like the product of strong prejudice can arise from modest preferences that no one would call hostile. It follows that the division of a city is not always evidence of bad intentions, and that remedies aimed only at hostility may miss the cause.</p>
+<b>Passage B</b>
+<p>Models of this kind are clever, and no one doubts that their arithmetic is correct. The difficulty comes when they are offered as an explanation of any real city. In the places where divisions have been studied most closely, the lines were drawn by rules and not by the free choices of families. Lenders refused loans for houses in certain districts, deeds forbade owners to sell to certain buyers, and public authorities built roads and housing projects along the boundaries. A family that wished to live among a mixed crowd could not have done so, because the choice was not theirs. A model in which each family may move wherever it likes simply leaves these facts out, and the effects of those rules are still visible today in who owns what.</p>
+<p>That is not to say the model is useless. It shows that integration, once achieved, can be fragile, and that is a useful warning for planners. But as an account of how existing divisions arose, it risks suggesting that they were no one’s doing. A history that begins with preferences in an empty street, and ends by remarking that the pattern need not signal prejudice, can hide the fact that for generations the pattern was enforced by law and by the policies of banks.</p>` },
+  items: [
+    it('lsat-rcc-33001', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['Models of residential sorting have value as warnings, but they should not be offered as explanations of how real cities came to be divided, since rules and policies drew the lines.', 'The arithmetic of models of residential sorting is incorrect.', 'Families always prefer to live among their own kind.', 'Integrated neighbourhoods cannot last.', 'Banks no longer influence where families live.'],
+      '<p>Passage B grants the arithmetic and some usefulness, then denies that the model explains real divisions. {A}. The first paragraph says “no one doubts that their arithmetic is correct” ({B}).</p>', 'Reading the author’s limited criticism as a rejection of the model.'),
+    it('lsat-rcc-33002', 2, 'detail', 'According to Passage A, in the simulation each family is content so long as',
+      ['at least a third of its neighbours resemble it', 'all of its neighbours resemble it', 'none of its neighbours resemble it', 'its neighbours are all strangers', 'it has lived in the street for a year'],
+      '<p>The first sentences give the rule: “at least a third of its neighbours resemble it”. {A}. Passage A says that no family wants a neighbourhood of its own kind only ({B}).</p>'),
+    it('lsat-rcc-33003', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B accepts the result described in Passage A but disputes its use as an explanation of real cities.', 'Passage B shows that the simulation in Passage A was run incorrectly.', 'Passage B proposes a rival simulation to the one in Passage A.', 'Passage B repeats the conclusion of Passage A with further examples.', 'Passage B argues that the cities described in Passage A do not exist.'],
+      '<p>Passage B says the arithmetic is correct and the model not useless, but that it cannot account for the divisions of real places. {A}. It offers no simulation of its own ({C}).</p>'),
+    it('lsat-rcc-33004', 3, 'inference', 'The author of Passage A would be most likely to agree that',
+      ['a divided neighbourhood does not by itself show that its residents are hostile to one another', 'every divided neighbourhood was produced by modest preferences', 'banks never refuse loans', 'integration is impossible', 'a family always moves when it can'],
+      '<p>Passage A says that a pattern that “looks like the product of strong prejudice” can come from modest preferences, so “the division of a city is not always evidence of bad intentions”. {A}. The author says “not always”, not “always” ({B}).</p>'),
+    it('lsat-rcc-33005', 4, 'function', 'The reference in Passage B to “deeds” that “forbade owners to sell to certain buyers” serves primarily to',
+      ['give an example of a rule that limited where families could live regardless of their preferences', 'show that the model’s arithmetic is incorrect', 'argue that deeds are no longer used', 'support the claim that families prefer to live apart', 'suggest that roads were built in the wrong places'],
+      '<p>The deeds are one of several rules, with loans and public works, that Passage B says drew the lines. {A}.</p>'),
+    it('lsat-rcc-33006', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['A neighbourhood may end up divided without every resident wanting it divided.', 'Models of this kind explain every divided city.', 'Real divisions have never been produced by law.', 'A third of a family’s neighbours must always resemble it.', 'Planners should ignore simulations of sorting.'],
+      '<p>Passage A shows divisions arising from modest preferences; Passage B says that for families who wished for a mixed crowd, “the choice was not theirs”. In both, divisions can exist without being the families’ wish. {A}. Passage B says that rules drew real lines ({C}).</p>'),
+    it('lsat-rcc-33007', 5, 'application', 'Which one of the following findings about a particular city would the author of Passage B be most likely to regard as showing that the simulation in Passage A explains that city’s division?',
+      ['No rule, lending practice or public project in the city’s history restricted where any family could live, and families were free to move whenever they chose', 'A bank in the city refused loans in certain districts for many years', 'Deeds in the city forbade sales to certain buyers', 'A road built by the city authorities runs along the boundary between districts', 'Most families in the city say that they would prefer to live in a mixed district'],
+      '<p>Passage B objects that the model leaves out rules that limited choice. The model could therefore explain a city only if no such rules operated and families were free to move. {A}. The other options describe restrictions or a preference that the model does not explain.</p>')
+  ],
+};
+})();
+
+// ---- cc-daguerreotypes ----
+export const cc_daguerreotypes = (() => {
+// LSAT RC passage (humanities, comparative): the first photographic portraits and what they changed. Original, written for fibub.
+const it = rc('p3504');
+return {
+  group: 'p3504',
+  passage: { title: 'Passages: the first photographic portraits', passage: `<b>Passage A</b>
+<p>Before the 1840s a portrait was a luxury, owned by the few. A family who wished to be remembered had to pay a painter for days of sittings, and a miniature on ivory cost a month’s wages for a clerk. The daguerreotype changed that almost overnight. A sitting, which once took days, lasted minutes, the price was a small fraction of a painter’s fee, and studios opened in every sizeable town, selling small cases, frames and lockets to go with the plates. Studios advertised that a sitting could be had in a lunch hour, and shop assistants, sailors and servants were among those who came. Within a decade, working people who had never owned an image of themselves could give a portrait to a child going abroad or keep one of a parent who had died. The new process democratised the portrait, and everything else that historians have said about it, whether about art or about truth, is secondary to this plain fact: millions of people gained a face that outlasted them.</p>
+<b>Passage B</b>
+<p>It is true that daguerreotypes were cheaper than paintings, but the emphasis on price hides what was new. Portrait painters had long supplied cheap likenesses, and travelling artists cut profiles from black paper for a few coins. What the daguerreotype provided was a different kind of evidence. A painted portrait showed how an artist chose to see a sitter; a plate made by light seemed to show the sitter herself, with every wrinkle and button. Sitters and viewers took it as a witness, and a daguerreotype was soon offered as proof of identity and even of a death. Many early viewers remarked on this, some with delight and some with unease at how little the plate flattered anyone. The change was therefore in what people believed an image could do.</p>
+<p>This change helps explain features of the early studios that cost alone cannot. Sitters held very still, dressed with great care and chose their expressions with a gravity that a quick sketch would not have required. They knew that the plate would be treated as the truth about them, and wished it to be a truth they could live with. Cheapness brought customers through the door, but the weight they gave to what they saw in the plate came from the belief that light does not lie. The slight awkwardness that many people still feel before a camera may be a distant memory of that earlier seriousness.</p>` },
+  items: [
+    it('lsat-rcc-33008', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['The most important effect of the daguerreotype was to make portraits available to ordinary people.', 'Painters ruined the daguerreotype.', 'The daguerreotype was less truthful than painting.', 'Only wealthy families had portraits after the 1840s.', 'A daguerreotype took days to make.'],
+      '<p>Passage A calls the spread of portraits to working people “this plain fact” to which all else is secondary. {A}. {D} reverses its point, and {E} contradicts “a sitting lasted minutes”.</p>'),
+    it('lsat-rcc-33009', 2, 'detail', 'According to Passage B, a daguerreotype was soon offered as proof of',
+      ['identity and even of a death', 'an artist’s skill', 'the price of a miniature', 'a family’s wealth', 'a travelling artist’s journey'],
+      '<p>The first paragraph of Passage B says “proof of identity and even of a death”. {A}.</p>'),
+    it('lsat-rcc-33010', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B accepts the claim in Passage A about cost but argues that it does not capture what was new about the daguerreotype.', 'Passage B denies that daguerreotypes were cheaper than paintings.', 'Passage B supports Passage A by giving further figures about price.', 'Passage B describes a process that Passage A condemns.', 'Passage B argues that the daguerreotype had no effect.'],
+      '<p>Passage B begins “It is true that daguerreotypes were cheaper than paintings, but …”. {A}. It does not deny the cheapness ({B}).</p>'),
+    it('lsat-rcc-33011', 3, 'inference', 'The author of Passage B would be most likely to agree that',
+      ['sitters cared about how the plate would represent them because they thought it would be taken as true', 'cheap likenesses did not exist before the daguerreotype', 'sitters did not mind how they looked', 'painted portraits were taken as proof of identity', 'studios were rare'],
+      '<p>The last paragraph says sitters “knew that the plate would be treated as the truth about them, and wished it to be a truth they could live with”. {A}. Passage B says cheap likenesses already existed ({B}).</p>'),
+    it('lsat-rcc-33012', 4, 'function', 'The reference in Passage B to travelling artists who cut profiles from black paper serves primarily to',
+      ['show that cheap likenesses had been available before the daguerreotype', 'argue that profiles are better than daguerreotypes', 'suggest that painters were poorly paid', 'explain how a plate was made', 'support the claim that the daguerreotype was expensive'],
+      '<p>The profile cutters are offered to show that price alone cannot be what was new. {A}.</p>'),
+    it('lsat-rcc-33013', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Daguerreotypes were less costly than painted portraits.', 'Daguerreotypes were accepted by sitters and viewers as proof of identity.', 'Cost was the main reason sitters took care over their appearance.', 'Painters welcomed the new process.', 'Studios existed only in the largest cities.'],
+      '<p>Passage A states the lower cost, and Passage B concedes it. {A}. Passage A says nothing about proof of identity ({B}), and Passage B attributes the care to belief in truth, not to cost ({C}).</p>'),
+    it('lsat-rcc-33014', 5, 'application', 'Which one of the following developments would the author of Passage B be most likely to regard as most similar to the change that the daguerreotype brought?',
+      ['A recording device that listeners accepted as an exact witness of what was said, making them take more care about their words', 'A cheaper printing press that lowered the price of novels', 'A larger painting studio that produced more portraits each year', 'A new paint that dried faster', 'A shorter route for travelling artists'],
+      '<p>For Passage B the change was in “what people believed an image could do”: a witness, not just a cheaper product. A recording taken as an exact witness changes behaviour in the same way. {A}. The other options concern cost or speed, which Passage B regards as secondary.</p>')
+  ],
+};
+})();
