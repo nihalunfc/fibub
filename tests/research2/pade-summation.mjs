@@ -20,6 +20,7 @@ for (const [g, E] of REF.ex.slice(0, 3)) rel(P.borelPade(ca, g, 15, 15).value, E
 { const d = P.modelMatsubara('semicircle', 50, 60, { D: 1 }), a = P.nPointCoeffs(d.z, d.u); rel(P.spectral(a, d.z, 0, 0.01), P.spectralExact('semicircle', 0, 0.01, { D: 1 }), 1e-3, 'N-point Padé of semicircle data: A(0) at eta = 0.01'); }
 for (const [w, v] of REF.sc) rel(P.spectralExact('semicircle', w, 1e-9, { D: 1 }), v, 1e-6, `semicircle spectral function at w = ${w}`);
 rel(P.optimalTruncation(ce, 0.1).smallest, 3628800e-10, 1e-12, 'optimal truncation: smallest term of the Euler series at x = 0.1 is 9!/10^9 = 10!/10^10');
+{ const d = P.anharmonicCoeffsDD(50); for (const [g, n, v] of [[0.5, 10, 1.39235162941], [1, 15, 1.60754113928], [2, 25, 1.9031368921]]) rel(2 * P.borelPade([], g, n, n, 0, d).value, v, g === 2 ? 5e-8 : 1e-10, `double-double Borel-Padé [${n}/${n}] at g = ${g} matches 60-digit mpmath`); }
 // edge cases
 ok(P.eulerSum(-1) !== P.eulerSum(-1), 'Euler sum is undefined (NaN, shown as a message) for negative x');
 ok(P.borelPade(P.eulerCoeffs(10).map((v) => Math.abs(v)), 1, 0, 1).onAxis, 'non-alternating n! series: Borel pole on the positive axis is flagged');

@@ -166,7 +166,7 @@ import '../../styles/astro.css';
     show('.bh-eerr', ''); const al = alphaNow(), t = age * 1e9 * B.YEAR, Mt = B.massEvaporatingIn(t, al);
     let txt = `With α = ${f(al, 4)} (dM/dt = −αħc⁴/(G²M²)), a hole of mass ${f(Mt, 4)} kg (${f(Mt * 1000, 3)} g) evaporates in ${f(age, 5)} Gyr.`;
     if (k) { const P = B.powerOf(k.M, al), tau = B.lifetime(k.M, al); txt += ` The hole above radiates ${f(P, 4)} W and would last ${tSpan(tau)} if nothing fell in${k.aStar || k.qStar ? ' (the lifetime uses the non-rotating, uncharged formula)' : ''}.`; }
-    txt += ' Real holes this light are hot enough (about 20 MeV) to emit electrons, muons and pions too; the full calculation (Bambeck and Hiscock 2005, after Page) gives about 4.8 × 10¹⁴ g (5 × 10¹¹ kg) for 13.7 Gyr.';
+    txt += ' Real holes this light are hot enough (about 20 MeV) to emit electrons, muons and pions too; the full calculation (Bambeck and Hiscock 2005, after Page) gives about 4.8 × 10¹⁴ g for 13.7 Gyr, and a 2025 Standard Model calculation (Perez-Gonzalez, arXiv:2502.04430) 5.29 × 10¹⁴ g for 13.796 Gyr.';
     $('.bh-eread').textContent = txt; chartTo($('.bh-life'), lifeChart());
   }
   const lifeChart = () => {

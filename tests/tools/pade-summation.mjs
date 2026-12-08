@@ -5,7 +5,7 @@ export default async ({ page, check, BASE, OUT }) => {
   const txt = async (s) => ((await page.textContent(s)) || '').replace(/\s+/g, ' ').trim();
   check((await txt('.ps-res')).includes('Borel-Padé [10/10]0.7226572338') && (await txt('.ps-res')).includes('Direct Padé [10/10]0.7226578548'), `pade-summation: Euler series at x = 0.5 (${(await txt('.ps-res')).slice(0, 200)})`);
   await page.selectOption('.ps-ex', '1'); await page.waitForTimeout(800);
-  check((await txt('.ps-res')).includes('Borel-Padé [15/15]0.803767') && (await txt('.ps-res')).includes('0.8037706512'), `pade-summation: anharmonic oscillator g = 1 (${(await txt('.ps-res')).slice(-160)})`);
+  check((await txt('.ps-res')).includes('Borel-Padé [15/15]0.8037705696') && (await txt('.ps-res')).includes('0.8037706512'), `pade-summation: anharmonic oscillator g = 1 (${(await txt('.ps-res')).slice(-160)})`);
   await page.fill('.ps-x', '-1'); await page.waitForTimeout(300);
   check(await page.locator('.ps-err').isVisible() && !(await txt('.ps')).includes('NaN'), 'pade-summation: negative coupling gives a message');
   await page.selectOption('.ps-ex', '3'); await page.waitForTimeout(500);

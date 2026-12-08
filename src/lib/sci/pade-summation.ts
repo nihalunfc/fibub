@@ -3,7 +3,7 @@
 // Borel-Leroy-Padé), the quartic anharmonic oscillator perturbation series (Bender-Wu recursion) with an exact
 // reference by diagonalisation, Thiele continued-fraction interpolation, and N-point Padé (Vidberg-Serene)
 // analytic continuation of Matsubara data to real frequencies.
-import { pade, evalPade, roots, PadeError, taylor, type Pade } from './pade-approximants.ts';
+import { pade, evalPade, roots, PadeError, taylor } from './pade-approximants.ts';
 import { e1 } from './eng-welltest.ts';
 import { lgamma } from './orthogonal-polynomials.ts';
 import { symEig } from './anderson-localisation.ts';
@@ -59,6 +59,81 @@ export function anharmonicExact(g: number, K = 120): number {
   const ev = symEig(H, m).values; let lo = Infinity; for (const v of ev) lo = Math.min(lo, v); return lo;
 }
 
+// ---------------------------------------------------------------- double-double arithmetic (about 32 digits)
+// Padé systems are Hankel/Toeplitz and lose digits fast with order; the built-in series are computed and solved in
+// double-double so that [25/25] Borel-Padé keeps about 9 digits (checked against mpmath at 60 digits).
+export type DD = [number, number];
+const twoSum = (a: number, b: number): DD => { const s = a + b, bb = s - a; return [s, (a - (s - bb)) + (b - bb)]; };
+const SPLIT = 134217729;
+const twoProd = (a: number, b: number): DD => {
+  const p = a * b, ta = SPLIT * a, ah = ta - (ta - a), al = a - ah, tb = SPLIT * b, bh = tb - (tb - b), bl = b - bh;
+  return [p, ((ah * bh - p) + ah * bl + al * bh) + al * bl];
+};
+export const dd = (a: number): DD => [a, 0];
+export const ddAdd = (a: DD, b: DD): DD => { const [s, e] = twoSum(a[0], b[0]); const t = e + a[1] + b[1]; const r = s + t; return [r, t - (r - s)]; };
+export const ddNeg = (a: DD): DD => [-a[0], -a[1]];
+export const ddSub = (a: DD, b: DD): DD => ddAdd(a, ddNeg(b));
+export const ddMul = (a: DD, b: DD): DD => { const [p, e] = twoProd(a[0], b[0]); const t = e + a[0] * b[1] + a[1] * b[0]; const r = p + t; return [r, t - (r - p)]; };
+export const ddDiv = (a: DD, b: DD): DD => { const q1 = a[0] / b[0], r = ddSub(a, ddMul(b, dd(q1))), q2 = r[0] / b[0], r2 = ddSub(r, ddMul(b, dd(q2))), q3 = r2[0] / b[0]; return ddAdd(ddAdd(dd(q1), dd(q2)), dd(q3)); };
+const ddAbs = (a: DD) => Math.abs(a[0]);
+
+export function eulerCoeffsDD(N: number): DD[] { const c: DD[] = [dd(1)]; for (let k = 1; k <= N; k++) c.push(ddMul(c[k - 1], dd(-k))); return c; }
+/** Bender-Wu recursion in double-double. */
+export function anharmonicCoeffsDD(N: number): DD[] {
+  const E: DD[] = [dd(0.5)], phi: DD[][] = [[dd(1)]];
+  for (let n = 1; n <= N; n++) {
+    const deg = 2 * n, rhs: DD[] = Array.from({ length: deg + 2 }, () => dd(0));
+    for (let k = 1; k < n; k++) phi[n - k].forEach((v, j) => (rhs[j] = ddAdd(rhs[j], ddMul(E[k], v))));
+    phi[n - 1].forEach((v, j) => (rhs[j + 2] = ddSub(rhs[j + 2], v)));
+    const a: DD[] = Array.from({ length: deg + 2 }, () => dd(0));
+    for (let j = deg; j >= 1; j--) a[j] = ddDiv(ddAdd(rhs[j], ddMul(dd((j + 1) * (2 * j + 1)), a[j + 1])), dd(2 * j));
+    E.push(ddSub(ddNeg(a[1]), rhs[0]));
+    a.length = deg + 1; phi.push(a);
+  }
+  return E;
+}
+/** Borel-Leroy coefficients c_k / Gamma(k+b+1) in double-double (the product (b+1)...(b+k) exactly, Gamma(b+1) in double). */
+export function borelCoeffsDD(c: DD[], b = 0): DD[] {
+  const g0 = Math.exp(lgamma(b + 1)); let den: DD = dd(g0); const out: DD[] = [];
+  c.forEach((v, k) => { if (k > 0) den = ddMul(den, dd(k + b)); out.push(ddDiv(v, den)); });
+  return out;
+}
+export type PadeDD = { p: DD[]; q: DD[]; Mused: number; degenerate: boolean; minPivot: number; /** the variable is u = x / s */ s: number };
+/** [L/M] Padé in double-double (Gaussian elimination with partial pivoting, row scaling), in the rescaled variable
+ * u = x / s with s chosen so the coefficients neither grow nor shrink geometrically (this is what keeps high orders solvable). */
+export function padeDD(c0: DD[], L: number, M: number): PadeDD {
+  if (c0.length < L + M + 1) throw new PadeError(`Need ${L + M + 1} coefficients, have ${c0.length}.`);
+  const N = L + M, nz = c0.slice(0, N + 1).map((v, k) => [k, Math.abs(v[0])]).filter(([, a]) => a > 0);
+  let sc = 1;
+  if (nz.length >= 2) { const [k0, a0] = nz[0], [k1, a1] = nz[nz.length - 1]; if (k1 > k0) sc = (a0 / a1) ** (1 / (k1 - k0)); }
+  if (!(sc > 0) || !Number.isFinite(sc)) sc = 1;
+  let pw: DD = dd(1); const c: DD[] = c0.slice(0, N + 1).map((v, k) => { if (k > 0) pw = ddMul(pw, dd(sc)); return ddMul(v, pw); });
+  const cc = (k: number): DD => (k < 0 ? dd(0) : c[k]);
+  let m = M, q: DD[] = [dd(1)], piv = 1;
+  for (; m > 0; m--) {
+    const A: DD[][] = [];
+    for (let i = 1; i <= m; i++) { const row = Array.from({ length: m }, (_, j) => cc(L + i - (j + 1))); row.push(ddNeg(cc(L + i))); const sc = Math.max(...row.map(ddAbs)) || 1; A.push(row.map((v) => ddDiv(v, dd(sc)))); }
+    let ok = true; piv = Infinity;
+    for (let col = 0; col < m && ok; col++) {
+      let pr = col; for (let r = col + 1; r < m; r++) if (ddAbs(A[r][col]) > ddAbs(A[pr][col])) pr = r;
+      if (ddAbs(A[pr][col]) < 1e-28) { ok = false; break; }
+      piv = Math.min(piv, ddAbs(A[pr][col])); [A[col], A[pr]] = [A[pr], A[col]];
+      for (let r = col + 1; r < m; r++) { const f = ddDiv(A[r][col], A[col][col]); if (f[0] === 0) continue; for (let k = col; k <= m; k++) A[r][k] = ddSub(A[r][k], ddMul(f, A[col][k])); }
+    }
+    if (!ok) continue;
+    const x: DD[] = new Array(m);
+    for (let r = m - 1; r >= 0; r--) { let s = A[r][m]; for (let k = r + 1; k < m; k++) s = ddSub(s, ddMul(A[r][k], x[k])); x[r] = ddDiv(s, A[r][r]); }
+    q = [dd(1), ...x]; break;
+  }
+  if (m === 0) { q = [dd(1)]; piv = 1; }
+  const p: DD[] = []; for (let k = 0; k <= L; k++) { let s = dd(0); for (let j = 0; j <= Math.min(k, q.length - 1); j++) s = ddAdd(s, ddMul(q[j], cc(k - j))); p.push(s); }
+  return { p, q, Mused: m, degenerate: m < M, minPivot: piv, s: sc };
+}
+const hornerDD = (a: DD[], x: number): DD => { let s = dd(0); const X = dd(x); for (let i = a.length - 1; i >= 0; i--) s = ddAdd(ddMul(s, X), a[i]); return s; };
+export function evalPadeDD(P: PadeDD, x: number): number { const u = x / P.s, d = hornerDD(P.q, u); return d[0] === 0 ? NaN : ddDiv(hornerDD(P.p, u), d)[0]; }
+/** Direct [L/M] Padé value from double-double coefficients. */
+export const padeValueDD = (c: DD[], x: number, L: number, M: number) => evalPadeDD(padeDD(c, L, M), x);
+
 // ---------------------------------------------------------------- summation methods
 export const partialSum = (c: number[], x: number, N: number) => { let s = 0, p = 1; for (let k = 0; k <= N && k < c.length; k++) { s += c[k] * p; p *= x; } return s; };
 /** Optimal truncation: add the terms before the smallest non-zero term (k >= 1). n = number of terms added. */
@@ -71,7 +146,7 @@ export function optimalTruncation(c: number[], x: number): { value: number; n: n
 export const diag = (N: number) => ({ L: Math.floor(N / 2), M: Math.ceil(N / 2) });
 
 /** Direct [L/M] Padé of the series at x. */
-export function padeValue(c: number[], x: number, L: number, M: number): number { return evalPade(pade(c, L, M), x); }
+export function padeValue(c: number[], x: number, L: number, M: number, cDD?: DD[]): number { return cDD ? padeValueDD(cDD, x, L, M) : evalPade(pade(c, L, M), x); }
 
 /** Borel-Leroy transform coefficients c_k / Gamma(k + b + 1). */
 export const borelCoeffs = (c: number[], b = 0) => c.map((v, k) => v / Math.exp(lgamma(k + b + 1)));
@@ -91,18 +166,24 @@ export function integrate(f: (t: number) => number, a: number, b: number, tol = 
   const m = (a + b) / 2; return integrate(f, a, m, tol, depth + 1) + integrate(f, m, b, tol, depth + 1);
 }
 
-export type BorelResult = { value: number; pade: Pade; poles: [number, number][]; onAxis: boolean };
-/** Borel(-Leroy)-Padé sum at x: integral_0^inf e^-s s^b B_b(x s) ds with B_b the [L/M] Padé of the Borel-Leroy transform. */
-export function borelPade(c: number[], x: number, L: number, M: number, b = 0): BorelResult {
+export type BorelResult = { value: number; poles: [number, number][]; onAxis: boolean; /** pole-zero pairs (Froissart doublets) on the path: harmless roundoff */ doublets: number; Mused: number; degenerate: boolean; minPivot: number };
+/** Borel(-Leroy)-Padé sum at x: integral_0^inf e^-s s^b B_b(x s) ds with B_b the [L/M] Padé of the Borel-Leroy transform.
+ * Pass double-double coefficients (cDD) for the built-in series to keep digits at high order. */
+export function borelPade(c: number[], x: number, L: number, M: number, b = 0, cDD?: DD[]): BorelResult {
   if (!(b > -1)) throw new PadeError('The Borel-Leroy parameter b must be above -1.');
-  const P = pade(borelCoeffs(c, b), L, M), poles = P.q.length > 1 ? roots(P.q) : [];
+  const P = padeDD(borelCoeffsDD(cDD ?? c.map(dd), b), L, M), qd = P.q.map((v) => v[0]), poles: [number, number][] = qd.length > 1 ? roots(qd).map(([a, b]) => [a * P.s, b * P.s]) : [];
   // a pole of B(t) at t = x s on the positive integration path (s > 0) makes the Borel integral ill defined
-  const onAxis = poles.some(([re, im]) => { const s = re / x; return x !== 0 && s > 0 && Math.abs(im / x) < 1e-6 * Math.max(1, Math.abs(s)); });
-  const f = (s: number) => (s === 0 ? (b === 0 ? evalPade(P, 0) : 0) : Math.exp(-s + b * Math.log(s)) * evalPade(P, x * s));
+  // (confirmed in double-double: the double-precision root finder can report a real root that the denominator does not have)
+  const realRoot = (t: number) => { const u = t / P.s; let mag = 0, pw = 1; for (const v of P.q) { mag += Math.abs(v[0]) * pw; pw *= Math.abs(u); } const lo = hornerDD(P.q, u * (1 - 1e-7))[0], hi = hornerDD(P.q, u * (1 + 1e-7))[0]; return Math.sign(lo) !== Math.sign(hi) || Math.abs(hornerDD(P.q, u)[0]) < 1e-12 * mag; };
+  const isDoublet = (t: number) => { const u = t / P.s; let mag = 0, pw = 1; for (const v of P.p) { mag += Math.abs(v[0]) * pw; pw *= Math.abs(u); } return Math.abs(hornerDD(P.p, u)[0]) < 1e-6 * mag; };
+  const path = poles.filter(([re, im]) => { const s = re / x; return x !== 0 && s > 0 && Math.abs(im / x) < 1e-6 * Math.max(1, Math.abs(s)) && realRoot(re); });
+  const onAxis = path.some(([re]) => !isDoublet(re)), doublets = path.length - path.filter(([re]) => !isDoublet(re)).length;
+  const B0 = evalPadeDD(P, 0);
+  const f = (s: number) => (s === 0 ? (b === 0 ? B0 : 0) : Math.exp(-s + b * Math.log(s)) * evalPadeDD(P, x * s));
   // split the half line so the adaptive rule sees the peak of e^-s s^b
   const cuts = [0, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 400];
   let v = 0; for (let i = 0; i + 1 < cuts.length; i++) v += integrate(f, cuts[i], cuts[i + 1], 1e-13);
-  return { value: v, pade: P, poles, onAxis };
+  return { value: v, poles, onAxis, doublets, Mused: P.Mused, degenerate: P.degenerate, minPivot: P.minPivot };
 }
 
 // ---------------------------------------------------------------- Thiele interpolation

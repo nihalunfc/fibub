@@ -62,11 +62,11 @@ The Padé table, poles, zeros and Froissart doublets of an ordinary function are
 
 Euler series with x = 0.5 and N = 20 (the default). The exact Borel sum ∫ e^−t/(1 + t/2) dt is 0.722657233776 (scipy quad gives the same). Adding all 21 terms gives about 2.1 × 10¹², optimal truncation (stop before the smallest term) gives 1, the direct [10/10] Padé gives 0.72265785, and Borel-Padé gives 0.722657233778, right to 12 digits, because the Borel transform 1/(1 + t) is itself a [0/1] rational function.
 
-For the anharmonic oscillator at g = 1 the series starts 1/2 + 3/4 g − 21/8 g² + 333/16 g³; diagonalising H gives E₀ = 0.803770651234, and Borel-Padé [15/15] gives 0.80376785, an error of 3 × 10⁻⁶, while the direct Padé is off by 4 × 10⁻⁴.
+For the anharmonic oscillator at g = 1 the series starts 1/2 + 3/4 g − 21/8 g² + 333/16 g³; diagonalising H gives E₀ = 0.803770651234, and Borel-Padé [15/15] gives 0.803770570, an error of 8 × 10⁻⁸ (the same [15/15] value as a 60-digit mpmath calculation), while the direct Padé is off by 4 × 10⁻⁴.
 
 ## Limits
 
-- Double precision only. Mathematica and mpmath work in arbitrary precision, which high-order Padé and N-point Padé of noisy data need; here the tool warns when the linear system is badly conditioned or A(ω) goes negative.
+- Fixed precision. The built-in series are computed and their Padé systems solved in double-double arithmetic (about 32 digits) in a rescaled variable, which reproduces 60-digit mpmath values up to about [20/20]; typed coefficients are plain doubles, and Borel-Padé is very sensitive to their last digits. Mathematica and mpmath work in arbitrary precision, which [25/25] at strong coupling and N-point Padé of noisy data need; the tool warns when the system is badly conditioned or A(ω) goes negative.
 - No conformal mapping, order-dependent mapping, Hermite-Padé or multipoint Padé tables; strong-coupling sums converge slowly.
 - The Matsubara continuation is the plain Vidberg-Serene fraction: no maximum entropy, no stochastic or Nevanlinna continuation.
 

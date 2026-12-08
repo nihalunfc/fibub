@@ -14,6 +14,8 @@ export const nOf = (c: number) => c * 1000 * NA;
 export function kappa(ions: Ion[], T: number, epsR: number): number {
   return Math.sqrt((E * E * ions.reduce((s, i) => s + nOf(i.c) * i.z * i.z, 0)) / (EPS0 * epsR * KB * T));
 }
+/** Bjerrum length e²/(4π ε kT) (m): the distance at which two unit charges interact with energy kT. */
+export const bjerrum = (T: number, epsR: number) => (E * E) / (4 * Math.PI * EPS0 * epsR * KB * T);
 export const debyeLength = (ions: Ion[], T: number, epsR: number) => 1 / kappa(ions, T, epsR);
 /** Electroneutral salt from cation/anion valences and the salt concentration. */
 export function salt(zp: number, zm: number, c: number): Ion[] { return [{ z: zp, c: c * Math.abs(zm) }, { z: -Math.abs(zm), c: c * zp }]; }

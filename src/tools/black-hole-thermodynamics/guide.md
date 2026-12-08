@@ -57,7 +57,7 @@ Evaporation: dM/dt = −αħc⁴/(G²M²), so the power is αħc⁶/(G²M²), th
 
 ## Worked example
 
-One solar mass, no spin: r₊ = 2953.25 m, T = 6.1703 × 10⁻⁸ K (61.7 nK), S = 1.4482 × 10⁵⁴ J/K = 1.049 × 10⁷⁷ k_B, heat capacity −2.896 × 10⁵⁴ J/K. With a* = 0.7 and 10 solar masses the temperature is 5.141 × 10⁻⁹ K (computed separately with scipy constants). The heat capacity of a Kerr hole turns positive at a* = 0.6813, and of a charged hole at q* = 0.8660 = √3/2. A 10¹¹ kg hole emitting photons, gravitons and three neutrino species lasts 6.16 × 10¹⁵ s (195 million years), and the mass that evaporates in 13.787 Gyr with only those massless particles is 4.13 × 10¹¹ kg; a full calculation (Bambeck and Hiscock 2005, following Page), with electrons and heavier particles switched on as the hole heats up, gives 4.80 × 10¹⁴ g.
+One solar mass, no spin: r₊ = 2953.25 m, T = 6.1703 × 10⁻⁸ K (61.7 nK), S = 1.4482 × 10⁵⁴ J/K = 1.049 × 10⁷⁷ k_B, heat capacity −2.896 × 10⁵⁴ J/K. With a* = 0.7 and 10 solar masses the temperature is 5.141 × 10⁻⁹ K (computed separately with scipy constants). The heat capacity of a Kerr hole turns positive at a* = 0.6813, and of a charged hole at q* = 0.8660 = √3/2. A 10¹¹ kg hole emitting photons, gravitons and three neutrino species lasts 6.16 × 10¹⁵ s (195 million years), and the mass that evaporates in 13.787 Gyr with only those massless particles is 4.13 × 10¹¹ kg; a full calculation (Bambeck and Hiscock 2005, following Page), with electrons and heavier particles switched on as the hole heats up, gives 4.80 × 10¹⁴ g, and a 2025 Standard Model calculation (Perez-Gonzalez, arXiv:2502.04430) gives 5.29 × 10¹⁴ g for 13.796 Gyr.
 
 ## Limits
 

@@ -100,7 +100,7 @@ import '../../styles/astro.css';
   const EX: Ex[] = [
     { name: 'Euler series 1 − x + 2!x² − 3!x³ + …', kind: 'euler', x: 0.5, N: 20, b: 0, why: 'Converges nowhere except x = 0, yet it has a natural sum: Euler\'s integral ∫ e^−t/(1+xt) dt. Its Borel transform is 1/(1+t), so Borel-Padé gets it exactly from two terms, while the partial sums blow up after a few terms.' },
     { name: 'Anharmonic oscillator E₀(g), g = 1', kind: 'anharm', x: 1, N: 30, b: 0, why: 'Ground state of H = p²/2 + x²/2 + g x⁴. The Rayleigh-Schrödinger series 1/2 + 3g/4 − 21g²/8 + … grows like n! (Bender and Wu), so at g = 1 even the second term is too big. Borel-Padé recovers the exact energy found by diagonalising H.' },
-    { name: 'Anharmonic oscillator, strong coupling g = 10', kind: 'anharm', x: 10, N: 40, b: 0, why: 'Deep in strong coupling. Plain Borel-Padé with 40 terms is still off by about 0.7 %: strong coupling needs more terms or better resummations (conformal mapping, order-dependent mapping). Try the Borel-Leroy shift b to see how the answer moves.' },
+    { name: 'Anharmonic oscillator, strong coupling g = 10', kind: 'anharm', x: 10, N: 40, b: 0, why: 'Deep in strong coupling. Plain Borel-Padé with 40 terms is still off by about 0.04 %: strong coupling needs more terms or better resummations (conformal mapping, order-dependent mapping). Try the Borel-Leroy shift b to see how the answer moves.' },
     { name: 'ln(1 + x) at x = 4 (outside its radius)', kind: 'formula', x: 4, N: 16, b: 0, f: 'ln(1+x)', why: 'The Taylor series x − x²/2 + x³/3 − … only converges for |x| < 1. Padé continues it far past the radius, because ln(1+x) has a single branch cut along x < −1.' },
     { name: 'Your own coefficients', kind: 'coeffs', x: 0.2, N: 10, b: 0, c: '1, -1, 2, -6, 24, -120, 720, -5040, 40320, -362880, 3628800', why: 'Type the coefficients c₀, c₁, … separated by commas or spaces. Without a known exact value the plot shows how much each method changes from one order to the next.' },
   ];
@@ -134,11 +134,12 @@ import '../../styles/astro.css';
     if (cur.kind === 'euler' && x <= 0) return fail('The Euler series is Borel summable only for x > 0; at negative x its Borel integral meets the pole of 1/(1+t).');
     let c: number[];
     try { c = coeffs(N); } catch (e) { return fail((e as Error).message); }
+    const cd = cur.kind === 'euler' ? S.eulerCoeffsDD(N) : cur.kind === 'anharm' ? S.anharmonicCoeffsDD(N) : undefined;
     if (c.length < 3) return fail('Give at least three coefficients.');
     const Nu = c.length - 1, ref = reference(x), { L, M } = S.diag(Nu);
     let pd = NaN, bp: S.BorelResult | null = null;
-    try { pd = S.padeValue(c, x, L, M); } catch { /* shown as n/a */ }
-    try { bp = S.borelPade(c, x, L, M, b); } catch (e) { return fail((e as Error).message); }
+    try { pd = S.padeValue(c, x, L, M, cd); } catch { /* shown as n/a */ }
+    try { bp = S.borelPade(c, x, L, M, b, cd); } catch (e) { return fail((e as Error).message); }
     show('.ps-err', '');
     const ot = S.optimalTruncation(c, x), ps = S.partialSum(c, x, Nu);
     const err = (v: number) => (Number.isFinite(ref) && Number.isFinite(v) ? sig(Math.abs(v - ref), 2) : '');
@@ -153,8 +154,9 @@ import '../../styles/astro.css';
     polesPts = bp.poles;
     const notes: string[] = [];
     if (bp.onAxis) notes.push('Warning: the Padé of the Borel transform has a pole on the positive integration path, so the series is not Borel summable here (the sum is ambiguous; non-alternating factorial series are like this).');
-    if (bp.pade.degenerate) notes.push(`The Padé system was singular, so the denominator degree was lowered to ${bp.pade.Mused}.`);
-    if (bp.pade.minPivot < 1e-9) notes.push('The Padé linear system is badly conditioned: the last digits are not reliable. Try fewer terms.');
+    if (bp.doublets) notes.push(`${bp.doublets} pole-zero pair${bp.doublets > 1 ? 's' : ''} (Froissart doublet) sit on the path: a sign of rounding at this order, usually harmless.`);
+    if (bp.degenerate) notes.push(`The Padé system was singular, so the denominator degree was lowered to ${bp.Mused}.`);
+    if (bp.minPivot < 1e-22) notes.push('The Padé linear system is badly conditioned even in double-double arithmetic: the last digits are not reliable. Try fewer terms.');
     notes.push(`The Borel transform B(t) = Σ cₙ tⁿ / Γ(n + b + 1) usually converges in a disc; its Padé continues it along the whole half line, and the sum is ∫₀^∞ e^−s s^b B(xs) ds.`);
     $('.ps-note').textContent = notes.join(' ');
     resText = `${cur.name}, x = ${x}, N = ${Nu}: ` + R.map(([n, v]) => `${n}: ${f(v)}`).join('; ') + '.';
@@ -162,8 +164,9 @@ import '../../styles/astro.css';
     const Ns: number[] = [], a: number[] = [], p: number[] = [], q: number[] = [];
     for (let n = 2; n <= Nu; n++) {
       const cc = c.slice(0, n + 1), d = S.diag(n); Ns.push(n); a.push(S.partialSum(cc, x, n));
-      try { p.push(S.padeValue(cc, x, d.L, d.M)); } catch { p.push(NaN); }
-      try { q.push(S.borelPade(cc, x, d.L, d.M, b).value); } catch { q.push(NaN); }
+      const ccd = cd ? cd.slice(0, n + 1) : undefined;
+      try { p.push(S.padeValue(cc, x, d.L, d.M, ccd)); } catch { p.push(NaN); }
+      try { q.push(S.borelPade(cc, x, d.L, d.M, b, ccd).value); } catch { q.push(NaN); }
     }
     conv = { N: Ns, ps: a, pd: p, bp: q, hasRef: Number.isFinite(ref) };
     rows = [['N', 'partial_sum', 'pade_diagonal', 'borel_pade', 'reference'], ...Ns.map((n, i) => [n, a[i], p[i], q[i], Number.isFinite(ref) ? ref : ''])];
