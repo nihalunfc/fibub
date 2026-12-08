@@ -1,0 +1,21 @@
+---
+// #T2010 Tight binding
+---
+<div class="tool-ui tb">
+  <label>TODO input <input class="tb-in" type="number" value="1" step="any" /></label>
+  <p class="tb-out" aria-live="polite"></p>
+</div>
+
+<style is:inline>
+  .tb { display: grid; gap: .75rem; }
+</style>
+
+<script>
+  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  const root = document.querySelector('.tb') as HTMLElement;
+  const input = root.querySelector('.tb-in') as HTMLInputElement;
+  const out = root.querySelector('.tb-out') as HTMLElement;
+  const update = () => { out.textContent = 'TODO result for ' + input.value; };
+  input.addEventListener('input', update);
+  update();
+</script>
