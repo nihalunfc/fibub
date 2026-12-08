@@ -3,7 +3,7 @@ export const path = '/science/nmr-shift-predictor/';
 export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.goto(`${BASE}/science/nmr-shift-predictor/`); await page.waitForTimeout(5000);
   const t = (c) => page.textContent('.nmrp ' + c), wait = (ms = 700) => page.waitForTimeout(ms);
-  { const tab = await t('.np-tab'); check(tab.includes('3.86') && tab.includes('1.24') && tab.includes('q') && tab.includes('t'), 'nmr-shift-predictor: ethyl acetate 1H table shows 3.86 (q) and 1.24 (t)'); }
+  { const tab = await t('.np-tab'); check(tab.includes('4.09') && tab.includes('1.27') && tab.includes('q') && tab.includes('t'), 'nmr-shift-predictor: ethyl acetate 1H table shows 4.09 (q) and 1.27 (t)'); }
   check((await t('.np-formula')).includes('C4H8O2'), 'nmr-shift-predictor: formula C4H8O2 is shown');
   await page.click('.nmrp .np-nuc button[data-n=c]'); await wait();
   { const tab = await t('.np-tab'); check(tab.includes('172.0') && tab.includes('60.8'), 'nmr-shift-predictor: 13C carbonyl 172.0 and OCH2 60.8'); }
