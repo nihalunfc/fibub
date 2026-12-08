@@ -1,4 +1,4 @@
-// #T2022 Car lease
+// #T2130 Car lease
 export const path = '/vehicles/car-lease-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/vehicles/car-lease-calculator/`); await page.waitForTimeout(400);

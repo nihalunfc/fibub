@@ -1,4 +1,4 @@
-// #T2038 hCG calculator
+// #T2146 hCG calculator
 export const path = '/everyday/hcg-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/hcg-calculator/`); await page.waitForTimeout(300);

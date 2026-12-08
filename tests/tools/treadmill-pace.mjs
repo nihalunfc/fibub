@@ -1,4 +1,4 @@
-// #T2039 Treadmill pace
+// #T2147 Treadmill pace
 export const path = '/everyday/treadmill-pace/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/treadmill-pace/`); await page.waitForTimeout(300);

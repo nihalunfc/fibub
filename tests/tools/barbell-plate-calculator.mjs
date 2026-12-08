@@ -1,4 +1,4 @@
-// #T2026 Barbell plate calculator
+// #T2134 Barbell plate calculator
 export const path = '/everyday/barbell-plate-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/barbell-plate-calculator/`); await page.waitForTimeout(400);

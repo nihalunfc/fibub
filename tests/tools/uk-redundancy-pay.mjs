@@ -1,4 +1,4 @@
-// #T2032 UK redundancy pay
+// #T2140 UK redundancy pay
 import { redundancy, noticeWeeks } from '../../src/lib/money/uk-redundancy-pay.ts';
 export const path = '/money/uk-redundancy-pay/';
 export default async ({ page, check, BASE }) => {

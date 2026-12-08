@@ -1,4 +1,4 @@
-// #T2023 Horsepower and torque converter
+// #T2131 Horsepower and torque converter
 export const path = '/vehicles/horsepower-torque-converter/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/vehicles/horsepower-torque-converter/`); await page.waitForTimeout(400);

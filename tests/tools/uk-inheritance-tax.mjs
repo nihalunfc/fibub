@@ -1,4 +1,4 @@
-// #T2051 UK inheritance tax
+// #T2159 UK inheritance tax
 export const path = '/money/uk-inheritance-tax/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/uk-inheritance-tax/`); await page.waitForTimeout(400);

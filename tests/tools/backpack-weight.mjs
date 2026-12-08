@@ -1,4 +1,4 @@
-// #T2041 Backpack weight
+// #T2149 Backpack weight
 export const path = '/everyday/backpack-weight/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/backpack-weight/`); await page.waitForTimeout(300);

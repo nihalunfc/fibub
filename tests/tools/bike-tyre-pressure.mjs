@@ -1,4 +1,4 @@
-// #T2025 Bike tyre pressure
+// #T2133 Bike tyre pressure
 export const path = '/everyday/bike-tyre-pressure/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/bike-tyre-pressure/`); await page.waitForTimeout(400);

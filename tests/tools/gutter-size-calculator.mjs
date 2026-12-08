@@ -1,4 +1,4 @@
-// #T2046 Gutter size
+// #T2154 Gutter size
 export const path = '/everyday/gutter-size-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/gutter-size-calculator/`); await page.waitForTimeout(300);

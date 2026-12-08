@@ -1,4 +1,4 @@
-// #T2052 UK dividend tax
+// #T2160 UK dividend tax
 export const path = '/money/uk-dividend-tax/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/uk-dividend-tax/`); await page.waitForTimeout(400);

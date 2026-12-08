@@ -1,4 +1,4 @@
-// #T2040 Rowing split
+// #T2148 Rowing split
 export const path = '/everyday/rowing-split-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/rowing-split-calculator/`); await page.waitForTimeout(300);

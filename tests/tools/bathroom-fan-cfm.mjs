@@ -1,4 +1,4 @@
-// #T2044 Bathroom fan CFM
+// #T2152 Bathroom fan CFM
 export const path = '/everyday/bathroom-fan-cfm/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/bathroom-fan-cfm/`); await page.waitForTimeout(300);

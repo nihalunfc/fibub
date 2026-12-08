@@ -1,4 +1,4 @@
-// #T2033 UK sick pay
+// #T2141 UK sick pay
 import { ssp } from '../../src/lib/money/uk-sick-pay.ts';
 export const path = '/money/uk-sick-pay/';
 export default async ({ page, check, BASE }) => {

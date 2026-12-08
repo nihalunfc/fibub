@@ -1,4 +1,4 @@
-// #T2027 Dog crate size
+// #T2135 Dog crate size
 export const path = '/everyday/dog-crate-size/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/dog-crate-size/`); await page.waitForTimeout(400);

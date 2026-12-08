@@ -1,4 +1,4 @@
-// #T2053 India property gains
+// #T2161 India property gains
 export const path = '/money/india-property-capital-gains/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/india-property-capital-gains/`); await page.waitForTimeout(400);

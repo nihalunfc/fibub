@@ -1,4 +1,4 @@
-// #T2037 home-loan-eligibility
+// #T2145 home-loan-eligibility
 export const path = '/money/home-loan-eligibility/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/home-loan-eligibility/`); await page.waitForTimeout(500);

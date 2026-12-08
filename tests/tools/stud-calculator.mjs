@@ -1,4 +1,4 @@
-// #T2050 Stud calculator
+// #T2158 Stud calculator
 export const path = '/everyday/stud-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/stud-calculator/`); await page.waitForTimeout(400);

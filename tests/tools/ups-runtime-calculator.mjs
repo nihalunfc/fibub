@@ -1,4 +1,4 @@
-// #T2042 UPS runtime
+// #T2150 UPS runtime
 export const path = '/everyday/ups-runtime-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/ups-runtime-calculator/`); await page.waitForTimeout(300);

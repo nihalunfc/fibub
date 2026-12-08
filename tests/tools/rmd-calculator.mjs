@@ -1,4 +1,4 @@
-// #T2035 rmd-calculator
+// #T2143 rmd-calculator
 export const path = '/money/rmd-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/rmd-calculator/`); await page.waitForTimeout(500);

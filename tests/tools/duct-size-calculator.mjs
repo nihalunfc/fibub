@@ -1,4 +1,4 @@
-// #T2043 Duct size
+// #T2151 Duct size
 export const path = '/everyday/duct-size-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/duct-size-calculator/`); await page.waitForTimeout(300);

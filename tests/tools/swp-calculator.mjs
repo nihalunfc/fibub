@@ -1,4 +1,4 @@
-// #T2036 swp-calculator
+// #T2144 swp-calculator
 export const path = '/money/swp-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/swp-calculator/`); await page.waitForTimeout(500);

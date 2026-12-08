@@ -1,4 +1,4 @@
-// #T2034 shift-differential-calculator
+// #T2142 shift-differential-calculator
 export const path = '/money/shift-differential-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/shift-differential-calculator/`); await page.waitForTimeout(500);

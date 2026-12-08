@@ -1,4 +1,4 @@
-// #T2030 UK maternity pay
+// #T2138 UK maternity pay
 import { smp } from '../../src/lib/money/uk-maternity-pay.ts';
 export const path = '/money/uk-maternity-pay/';
 export default async ({ page, check, BASE }) => {

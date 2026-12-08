@@ -1,4 +1,4 @@
-// #T2028 Feet and inches calculator
+// #T2136 Feet and inches calculator
 export const path = '/everyday/feet-inches-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/feet-inches-calculator/`); await page.waitForTimeout(400);

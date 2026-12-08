@@ -1,4 +1,4 @@
-// #T2024 Quarter mile
+// #T2132 Quarter mile
 export const path = '/vehicles/quarter-mile-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/vehicles/quarter-mile-calculator/`); await page.waitForTimeout(400);

@@ -1,4 +1,4 @@
-// #T2047 Asphalt calculator
+// #T2155 Asphalt calculator
 export const path = '/everyday/asphalt-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/asphalt-calculator/`); await page.waitForTimeout(300);
