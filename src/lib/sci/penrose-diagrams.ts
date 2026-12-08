@@ -50,6 +50,8 @@ const kruskalPt = (U: number, V: number): Pt => fromNull(atan(U), atan(V));
 
 /** Proper time from rest at r0 to the singularity (M = 1): tau = pi M (r0/2M)^(3/2). */
 export const infallTime = (r0: number, M = 1) => PI * M * Math.pow(r0 / (2 * M), 1.5);
+/** Proper time of free fall from rest at r0 down to radius r (M = 1): sqrt(r0^3/2M) [arccos sqrt(r/r0) + sqrt((r/r0)(1 - r/r0))]. */
+export const infallTauAt = (r0: number, r: number, M = 1) => { const x = r / r0; return Math.sqrt((r0 ** 3) / (2 * M)) * (Math.acos(Math.sqrt(x)) + Math.sqrt(x * (1 - x))); };
 /** Radial free fall from rest at r0 (> 2M), in Kruskal coordinates, from the cycloid r = r0 (1 + cos eta)/2, using the advanced
  *  time v = t + r*, which stays finite across the horizon; returns points of (U, V, r, tau). */
 export function infall(r0: number, t0 = 0, n = 300) {

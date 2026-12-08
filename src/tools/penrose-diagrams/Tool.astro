@@ -110,7 +110,7 @@ import Downloads from '../../components/Downloads.astro';
       d = P.diagramSchwarzschild({ grid, extra: ex });
       for (const [t, r] of rows) pts.push({ t, r, p: r > 0 && r !== 2 ? P.schwarzschildPt(t, r) : null, where: r > 2 ? 'region I (outside)' : r > 0 && r < 2 ? 'region II (inside the black hole)' : 'r must be above 0 and not exactly 2M' });
       facts.push(['Horizon', 'r = 2M', 'Schwarzschild radius'], ['Surface gravity κ', '1/(4M)', `Hawking temperature κ/2π = ${fmt(1 / (8 * Math.PI), 4)} in units ħc³/(GMk)`]);
-      if (fr > 2) { const tr = P.infall(fr, 0, 1500), k = tr.findIndex((p) => p.r < 2); facts.push(['Free fall from r = ' + fmt(fr, 3) + 'M', `τ = ${fmt(P.infallTime(fr), 5)} M to r = 0`, `crosses the horizon at proper time ${fmt(tr[k]?.tau ?? NaN, 5)} M; outside clocks never see it cross`]); }
+      if (fr > 2) { facts.push(['Free fall from r = ' + fmt(fr, 3) + 'M', `τ = ${fmt(P.infallTime(fr), 5)} M to r = 0`, `crosses the horizon at proper time ${fmt(P.infallTauAt(fr, 2), 5)} M; outside clocks never see it cross`]); }
       if (sR > 2) facts.push([`Static at r = ${fmt(sR, 3)}M`, `clock rate ${fmt(Math.sqrt(1 - 2 / sR), 5)}`, 'proper time per unit of far-away time, √(1 − 2M/r)']);
     } else if (st === 'rn' || st === 'kerr') {
       const qv = st === 'rn' ? val('.pn-q') : val('.pn-a');

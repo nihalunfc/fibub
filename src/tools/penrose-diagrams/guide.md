@@ -67,7 +67,7 @@ Every diagram is built the same way: take two null coordinates u = t − r* and 
 
 ## Worked example
 
-Free fall from rest at r = 4M takes proper time π M (4/2)^(3/2) = 8.886 M to reach r = 0 and crosses the horizon after 7.275 M. A static observer at r = 3M ticks at √(1 − 2/3) = 0.577 of a far-away clock. The event (t, r) = (3M, 5M) has Kruskal T = 3.51522, X = 5.53449. With Q = 0.6M the horizons are r₊ = 1.8M and r₋ = 0.2M. For the Planck-like universe (Ω_m = 0.315, Ω_Λ = 0.685, h = 0.674) the age is 13.79 Gyr, the particle horizon 14.15 Gpc and the event horizon now 5.11 Gpc comoving; the conformal times agree with a scipy integration to better than 10⁻⁵.
+Free fall from rest at r = 4M takes proper time π M (4/2)^(3/2) = 8.886 M to reach r = 0 and crosses the horizon after 7.271 M. A static observer at r = 3M ticks at √(1 − 2/3) = 0.577 of a far-away clock. The event (t, r) = (3M, 5M) has Kruskal T = 3.51522, X = 5.53449. With Q = 0.6M the horizons are r₊ = 1.8M and r₋ = 0.2M. For the Planck-like universe (Ω_m = 0.315, Ω_Λ = 0.685, h = 0.674) the age is 13.79 Gyr, the particle horizon 14.15 Gpc and the event horizon now 5.11 Gpc comoving; the conformal times agree with a scipy integration to better than 10⁻⁵.
 
 ## Limits
 
