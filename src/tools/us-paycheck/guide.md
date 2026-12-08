@@ -13,7 +13,7 @@ order: 1785
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [hourly-salary, canada-income-tax, uk-income-tax, self-employment-tax-calculator, hsa-calculator]
+related: [hourly-salary, canada-income-tax, uk-income-tax, self-employment-tax-calculator, hsa-calculator, us-income-tax]
 sources:
   - "2026 federal tax brackets, standard deduction ($16,100 single, $32,200 joint, $24,150 head of household) and child tax credit ($2,200): IRS Rev. Proc. 2025-32, https://www.irs.gov/pub/irs-drop/rp-25-32.pdf (checked 2026-11-10)"
   - "Social Security 6.2% up to $184,500, Medicare 1.45% plus 0.9% over $200,000: SSA 2026 COLA fact sheet, https://www.ssa.gov/news/en/cola/factsheets/2026.html (checked 2026-11-10)"

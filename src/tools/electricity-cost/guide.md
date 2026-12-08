@@ -12,7 +12,7 @@ order: 1779
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [solar-pv-yield, budget-calculator, fuel-cost, electricity-bill-calculator-india, water-heater-size-calculator, watts-to-lumens, generator-size-calculator, 3d-print-cost, power-bank-calculator]
+related: [solar-pv-yield, budget-calculator, fuel-cost, electricity-bill-calculator-india, water-heater-size-calculator, watts-to-lumens, generator-size-calculator, 3d-print-cost, power-bank-calculator, string-lights-calculator]
 sources:
   - "Cost = kilowatt-hours x price per kWh. kWh = watts x hours / 1000. A month is taken as 730 hours."
   - "Appliance watts are typical round figures, not measurements. Check the label on your appliance or use a plug-in power meter. Tariffs (including time-of-use on, mid and off-peak prices and hours) are set by your utility and change; take them from your bill or its website and check the official source."

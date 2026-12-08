@@ -13,7 +13,7 @@ order: 3210
 icon: calculator
 works: offline
 updated: 2026-12-05
-related: [uk-income-tax, uk-pension-relief, loan-payoff-planner]
+related: [uk-income-tax, uk-pension-relief, loan-payoff-planner, college-savings-529]
 sources:
   - "Repayment thresholds for 2026/27 (Plan 1 £26,900, Plan 2 £29,385, Plan 4 £33,795, Plan 5 £25,000 a year, 9% of pay above; Postgraduate Loan £21,000, 6%): GOV.UK, Repaying your student loan, https://www.gov.uk/repaying-your-student-loan/what-you-pay (checked 2026-12-05). Check the official source."
   - "Interest from 1 September 2026 (RPI 4.1%; Plan 2 and Postgraduate Loan capped at 6%): GOV.UK, Student loans interest rates and repayment threshold announcement, https://www.gov.uk/government/news/student-loans-interest-rates-and-repayment-threshold-announcement--7 (checked 2026-12-05). The page does not give Plan 2's income bands, so the interest box is yours to set; the default for Plan 2 is the lowest rate, 4.1%."

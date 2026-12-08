@@ -1,0 +1,83 @@
+---
+// #T2020 US income tax
+---
+<div class="tool-ui uit">
+  <section class="panel">
+    <h2>Your 2026 income</h2>
+    <div class="uit-grid">
+      <label>Filing status <select data-k="status"><option value="single">Single</option><option value="mfj">Married filing jointly</option><option value="hoh">Head of household</option><option value="mfs">Married filing separately</option></select></label>
+      <label>Wages for the year <input data-k="wages" inputmode="decimal" value="80000" /></label>
+      <label>Other taxable income (interest, side work) <input data-k="other" inputmode="decimal" value="0" /></label>
+      <label>Pre-tax 401(k), IRA or HSA <input data-k="adj" inputmode="decimal" value="0" /></label>
+      <label>Itemized deductions (leave 0 to use the standard one) <input data-k="item" inputmode="decimal" value="0" /></label>
+      <label>People 65 or older or blind (you and spouse) <input data-k="extra" inputmode="numeric" value="0" /></label>
+      <label>Children under 17 <input data-k="kids" inputmode="numeric" value="0" /></label>
+      <label>Tax already withheld (W-2 box 2) <input data-k="withheld" inputmode="decimal" value="10000" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="uit-say"></p>
+    <p class="uit-big"></p>
+    <p class="uit-bal"></p>
+    <ul class="uit-notes"></ul>
+    <div class="uit-scroll"><table class="uit-tab"><thead><tr><th>Bracket</th><th>Rate</th><th>Your income in it</th><th>Tax</th></tr></thead><tbody></tbody></table></div>
+    <p class="uit-actions"><button type="button" class="btn uit-copy">Copy result</button></p>
+  </section>
+  <p class="uit-help">Estimate of federal tax on ordinary income for tax year 2026 (the return you file in 2027). Brackets, standard deduction and the child tax credit are from IRS Rev. Proc. 2025-32, the same figures as the US paycheck calculator. Not included: self-employment tax, capital gains rates, the new deductions for seniors, tips and overtime, other credits, AMT and state tax. Not tax advice: check the official source (irs.gov). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .uit { display: grid; gap: 14px; margin-bottom: 32px; }
+  .uit .panel { padding: 16px; }
+  .uit h2 { font-size: 17px; margin: 0 0 10px; }
+  .uit-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+  .uit label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .uit input, .uit select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .uit-big { font-size: 28px; font-weight: 700; margin: 0 0 4px; color: var(--accent); }
+  .uit-bal { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+  .uit-say { margin: 0 0 8px; } .uit-say:empty, .uit-notes:empty, .uit-bal:empty { display: none; }
+  .uit-notes { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 4px; }
+  .uit-scroll { overflow-x: auto; }
+  .uit table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .uit th, .uit td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .uit th:first-child, .uit td:first-child { text-align: left; }
+  .uit-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .uit-actions { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { usIncomeTax } from '../../lib/money/us-income-tax';
+  import type { Status } from '../../lib/money/us-income-tax';
+  const root = document.querySelector<HTMLElement>('.uit')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const n = (k: string) => { const s = f(k).value.replace(/[,$\s]/g, ''); if (s === '') return 0; const v = Number(s); return Number.isFinite(v) ? v : -1; };
+  const usd = (v: number) => (v < 0 ? '-$' : '$') + Math.round(Math.abs(v)).toLocaleString('en-US');
+  const pc = (v: number) => (Math.round(v * 1000) / 10) + '%';
+  let text = '';
+  function run() {
+    const r = usIncomeTax({ status: f('status').value as Status, wages: n('wages'), otherIncome: n('other'), adjustments: n('adj'), itemized: n('item'), extraStd: n('extra'), children: n('kids'), withheld: n('withheld') });
+    const big = q('.uit-big'), bal = q('.uit-bal'), say = q('.uit-say'), notes = q('.uit-notes');
+    big.textContent = ''; bal.textContent = ''; say.textContent = ''; notes.innerHTML = ''; q('.uit-tab tbody').innerHTML = ''; text = '';
+    if (!r.ok) { say.textContent = r.message; return; }
+    big.textContent = `Federal tax about ${usd(r.tax)}`;
+    const wh = n('withheld');
+    bal.textContent = wh > 0 || r.tax > 0 ? (r.balance >= 0 ? `Refund about ${usd(r.balance)}` : `You would owe about ${usd(-r.balance)}`) + ` (${usd(r.withheld)} already paid in)` : '';
+    const li = [
+      `<li>Income ${usd(r.income)}, less adjustments gives ${usd(r.agi)}; less the ${r.usedItemized ? 'itemized' : 'standard'} deduction of ${usd(r.deduction)} leaves ${usd(r.taxable)} taxable.</li>`,
+      `<li>Marginal rate ${pc(r.marginal)}: the next dollar is taxed at this rate. Effective rate ${pc(r.effective)} of taxable income, ${pc(r.effectiveOnIncome)} of all income.</li>`,
+    ];
+    if (r.credit > 0) li.push(`<li>Child tax credit ${usd(r.credit)} taken off ${usd(r.taxBefore)} of bracket tax.</li>`);
+    if (r.nextBracketAt !== null) li.push(`<li>You move to the next bracket at ${usd(r.nextBracketAt)} of taxable income, ${usd(r.nextBracketAt - r.taxable)} from now.</li>`);
+    notes.innerHTML = li.join('');
+    q('.uit-tab tbody').innerHTML = r.slices.map((s) => `<tr><td>${usd(s.from)} to ${Number.isFinite(s.to) ? usd(s.to) : 'and up'}</td><td>${pc(s.rate)}</td><td>${usd(s.amount)}</td><td>${usd(s.tax)}</td></tr>`).join('');
+    text = `US federal income tax 2026 estimate: ${usd(r.tax)} on ${usd(r.taxable)} taxable income (marginal ${pc(r.marginal)}, effective ${pc(r.effective)}); ${r.balance >= 0 ? 'refund' : 'owed'} ${usd(Math.abs(r.balance))}`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.uit-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.uit-copy').textContent = 'Copied'; } catch { q('.uit-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.uit-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>

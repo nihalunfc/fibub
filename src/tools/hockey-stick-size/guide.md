@@ -13,7 +13,7 @@ order: 4223
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [skate-size, helmet-size, ski-size-calculator, bike-size-calculator]
+related: [skate-size, helmet-size, ski-size-calculator, bike-size-calculator, golf-club-length]
 sources:
   - "Stick length: Hockey Monkey stick sizing guide (hockeymonkey.com/learn/hockey-stick-sizing-buying-guide), checked 2026-12-08: in skates, the stick should reach 1 to 2 inches below or above your chin; its length and flex chart gives youth 38 to 44 in and 45 to 49 in, junior 50 to 54 in, intermediate 55 to 58 in, senior 57 to 63 in."
   - "Chin height as 87% of height, skates adding 2.5 cm, and the 2 inch shorter and longer options are fibub's own rounding of that rule. Flex of about half your weight in pounds is a widely quoted rule of thumb that was not re-opened or confirmed against a maker on 2026-12-08; makers publish their own charts, so check the official source. Not professional fitting advice."
