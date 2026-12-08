@@ -602,5 +602,45 @@ export default {
 <p>Perspective 1 is correct about the purpose. A photograph has long served as evidence, and when anyone can make a convincing picture of an event that never happened, a clear signal helps viewers to judge. A label costs a creator who is honest almost nothing.</p>
 <p>Perspective 2 raises the strongest objection: those who set out to deceive will not label their work. That is true, but it shows only that a label is not a complete defence. Rules against fraud apply even though some fraud is never caught, and a label gives platforms a standard to enforce and viewers a reason to be wary of images that arrive without one.</p>
 <p>Perspective 3 shows how to keep the burden in proportion. A rule for news, advertising and political messages reaches the cases of greatest harm, with penalties for removing labels, and leaves art and private sharing to ordinary judgment. Together the label and the penalty address both honest and dishonest users.</p>` },
+    { id: 'lsat-aw-063', type: 'open', level: 3, exams: ['lsat'], sub: 'food policy', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should large supermarkets be required by law to donate unsold food that is still safe to eat to charities instead of throwing it away?</p>
+<p><b>Perspective 1:</b> Good food is thrown away while many households go hungry; a legal duty turns a wasteful habit into a steady supply for food banks and kitchens, and costs a shop little.</p>
+<p><b>Perspective 2:</b> A duty to donate adds sorting, storage and transport costs, exposes shops to blame if donated food makes someone ill, and charities may not have the means to take what is offered.</p>
+<p><b>Perspective 3:</b> Shops should be required to offer surplus food to charities and to be protected from liability for food donated in good faith, while the charities decide what they can accept.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>Large supermarkets should be required to offer their surplus food to charities, with the legal protection that makes the duty fair.</p>
+<p>Perspective 1 is right about the waste. Food that is safe and unsold has real value, and a rule that moves it from the bin to the kitchen helps people at little cost to a shop that already handles food in bulk. Voluntary schemes leave most surplus unused.</p>
+<p>Perspective 2 raises costs and liability that are real but can be met. Sorting and transport costs are small beside the cost of disposal, and the fear of blame is answered by a law that protects donors who act in good faith, as many places already do. The point about charities’ capacity is a fair warning: a duty to offer is better than a duty to deliver.</p>
+<p>Perspective 3 combines these points. Shops must make the offer, charities choose what they can use, and honest donors are protected. That leaves the burden light and the benefit large.</p>` },
+    { id: 'lsat-aw-064', type: 'open', level: 3, exams: ['lsat'], sub: 'education', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should primary schools continue to teach children to write by hand in joined-up (cursive) script?</p>
+<p><b>Perspective 1:</b> Joined-up writing helps children learn spelling and fine motor control, and links them to handwritten documents of the past that they would otherwise be unable to read.</p>
+<p><b>Perspective 2:</b> Nearly all adult writing is typed, and school time is limited; hours spent on a script that few people use would be better spent on typing, reading and mathematics.</p>
+<p><b>Perspective 3:</b> Children should learn a simple, legible handwriting, joined or not as the school chooses, and learn to type, and time should be given to each according to how often it will be used.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>Primary schools should teach a simple, legible hand and should not insist on joined-up script as such.</p>
+<p>Perspective 1 is correct that handwriting has value. Writing by hand slows a child down in a useful way and appears to help with remembering letters and spelling. But those benefits come from forming letters carefully, not from joining them, so they do not prove that cursive in particular must be taught.</p>
+<p>Perspective 2 is right that typing is how most people write, and time in school is finite. Yet that argues for adding typing, not for dropping handwriting, which will still be needed for forms, notes and examinations in many places.</p>
+<p>Perspective 3 offers the sensible balance. A clear hand serves a child for life, joined or not, and a school can give typing the hours its use deserves. The old documents that cursive opens can be read by those who choose to study them.</p>` },
+    { id: 'lsat-aw-065', type: 'open', level: 3, exams: ['lsat'], sub: 'transport policy', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should drivers over the age of seventy-five be required to pass a driving test every two years to keep their licences?</p>
+<p><b>Perspective 1:</b> Eyesight, reaction time and judgment can decline with age, and people are often the last to notice; a regular test protects the driver, passengers and everyone else on the road.</p>
+<p><b>Perspective 2:</b> Age alone is a poor guide to ability, and many older drivers are careful and safe; a test imposed on a whole age group is unfair and may push people to give up independence they could keep for years.</p>
+<p><b>Perspective 3:</b> Testing should depend on health and driving record rather than age, for example through a doctor’s report and a test when there is evidence of a problem.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>Licensing should be tied to evidence of ability rather than to a fixed age, with a test whenever there is reason to doubt a driver’s fitness.</p>
+<p>Perspective 1 states the real aim: roads are safer when drivers who can no longer see or react well stop driving. Self-assessment is unreliable, so some check from outside is justified.</p>
+<p>Perspective 2 points to the weakness of a blanket rule. Many people drive well into old age, while some younger drivers are unsafe. A rule by age tests the careful and misses the careless, and it may deprive people of their independence unnecessarily.</p>
+<p>Perspective 3 reconciles the two. A doctor’s report and a driving record can identify those who need testing, and the test then examines the risk directly. That serves the safety aim of Perspective 1 without the unfairness of Perspective 2.</p>` },
+    { id: 'lsat-aw-066', type: 'open', level: 3, exams: ['lsat'], sub: 'urban planning', facets: F, format: 'essay', timers: { prep: 900, words: 600 }, checklist, sol: SOL,
+      q: `<p><b>Key question:</b> Should a city offer public money to help owners convert empty office buildings into homes?</p>
+<p><b>Perspective 1:</b> Many office buildings stand half empty while the city has a shortage of homes; conversion makes use of existing structures, brings life back to downtown streets and is quicker than building new.</p>
+<p><b>Perspective 2:</b> Office floors are deep and have few windows, so conversion is costly and often yields poor flats; public money would be better spent on building housing on sites where it can be done at a lower price.</p>
+<p><b>Perspective 3:</b> The city should fund conversions only for buildings that pass a test of suitability, such as depth of floor and access to light, and should require that part of the new homes be affordable.</p>
+<p>Write an argumentative essay in which you take a position on the key question. You may draw on the perspectives above, your own experience and reasoning.</p>`,
+      model: `<p>A city should fund conversions, but only for buildings that are suitable and only where the public gets homes that ordinary households can afford.</p>
+<p>Perspective 1 identifies a real opportunity: empty offices are an unused resource, and turning them into homes is faster than starting from bare ground. A lively downtown also benefits shops and transport that already exist.</p>
+<p>Perspective 2 is right that many offices are poorly shaped for housing, and spending public money on a bad conversion wastes it. That is a reason for care in choosing buildings, not for rejecting the idea.</p>
+<p>Perspective 3 provides that care. A test of suitability keeps the money away from unsuitable towers, and an affordability requirement ensures that the public’s support produces homes the city actually needs.</p>` },
   ],
 };

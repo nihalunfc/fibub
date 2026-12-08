@@ -1,0 +1,33 @@
+// LSAT RC passage (natural science, detail and inference): why comet tails point away from the Sun. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2608');
+export default {
+  group: 'p2608',
+  passage: { title: 'Passage: the tails of comets', passage: `<p>Photographs of comets show a bright head and a long, sweeping tail, and a common assumption is that the tail trails behind the comet as smoke trails behind a train. This is wrong, and the error has misled artists as well as observers. A comet’s tail points away from the Sun, whatever the direction in which the comet moves, so that a comet travelling outward from the Sun moves tail first.</p>
+<p>The explanation lies in what a comet is. The nucleus, a few kilometres across, is a lump of ice mixed with dust and rock that spends most of its orbit far from the Sun, frozen and inactive. As the comet approaches the inner solar system, sunlight warms the surface, and the ice turns directly into gas, carrying dust with it. This gas and dust form a cloud, the coma, that can grow larger than a planet, though it is extremely thin. The nucleus is too small for its gravity to hold the cloud, and the material drifts away.</p>
+<p>Two different influences then shape the tails. Light itself exerts a small pressure on the dust grains, pushing them away from the Sun; because the grains are left spread along the comet’s orbit as it moves, the dust tail is broad, pale and often curved. The second tail is made of gas. Atoms and molecules in the coma lose electrons under ultraviolet light and become electrically charged, and in that form they are swept along by the solar wind, a stream of charged particles flowing outward from the Sun at hundreds of kilometres a second. Because the wind moves far faster than the comet does, the gas tail is straight and narrow, glows blue, and points almost exactly away from the Sun.</p>
+<p>A comet’s tail also changes in length. Tails are not fixed features, and they are among the most changeable sights in the sky. A tail begins to form only when the comet is warmed, grows longest near the comet’s closest approach to the Sun, and shrinks again as the comet moves outward. The longest tails can stretch for tens of millions of kilometres, though they contain very little matter. A tail is thus a temporary display put on by the Sun’s warmth, not part of the comet itself. A comet that has passed the Sun many times may lose so much of its ice that it no longer produces a tail at all, and what remains is a dark, inert body that can be mistaken for an asteroid.</p>` },
+  items: [
+    it('lsat-rcd-24001', 2, 'detail', 'According to the passage, a comet that is moving away from the Sun has its tail',
+      ['ahead of the nucleus, pointing away from the Sun', 'trailing behind the nucleus, pointing toward the Sun', 'absent', 'curved around the Sun', 'the same length as when it approached'],
+      '<p>The first paragraph says the tail points away from the Sun "whatever the direction in which the comet moves", so an outward-moving comet "moves tail first". {A}.</p>'),
+    it('lsat-rcd-24002', 2, 'detail', 'According to the passage, the coma is',
+      ['a thin cloud of gas and dust around the nucleus that can grow larger than a planet', 'the solid ice and rock core of the comet', 'a stream of charged particles from the Sun', 'the dark body left when all ice is lost', 'another name for the dust tail'],
+      '<p>Paragraph 2 defines the coma as the cloud of gas and dust that "can grow larger than a planet, though it is extremely thin". {A}. The nucleus is the core ({B}) and the solar wind is the stream of charged particles ({C}).</p>'),
+    it('lsat-rcd-24003', 3, 'inference', 'The passage suggests that the material of the coma drifts away from the nucleus because',
+      ['the nucleus is too small for its gravity to hold the material', 'the nucleus is hotter than the Sun', 'the dust has an electric charge', 'the comet is moving too slowly', 'the coma is made entirely of gas'],
+      '<p>The passage says "The nucleus is too small for its gravity to hold the cloud". {A}. Electric charge is the explanation for the gas tail, not for the drift of the coma ({C}).</p>'),
+    it('lsat-rcd-24004', 3, 'function', 'The author mentions that the solar wind moves far faster than the comet primarily to',
+      ['explain why the gas tail points almost exactly away from the Sun', 'show that comets move slowly', 'argue that dust has no mass', 'suggest that the Sun is cooling', 'explain why the coma is large'],
+      '<p>The sentence beginning "Because the wind moves far faster than the comet does" gives the reason the gas tail "points almost exactly away from the Sun". {A}.</p>'),
+    it('lsat-rcd-24005', 4, 'inference', 'The passage most strongly suggests that a comet that stayed far from the Sun, where its ice never warmed enough to turn to gas, would',
+      ['have no tail', 'have a tail longer than any other', 'have only a gas tail', 'have only a dust tail', 'have a tail pointing toward the Sun'],
+      '<p>The tail "begins to form only when the comet is warmed", and the ice must turn to gas before gas and dust are released. {A}. Both tails depend on material released from the nucleus ({C}, {D}).</p>'),
+    it('lsat-rcd-24006', 4, 'function', 'The author’s last sentence, about a comet that has lost its ice, serves primarily to',
+      ['show that a comet’s tail can vanish permanently and that what is left may be mistaken for an asteroid', 'argue that asteroids are made of ice', 'explain how the solar wind forms', 'prove that comets grow longer tails with age', 'describe the colour of the dust tail'],
+      '<p>The sentence follows the account of tails shrinking as comets move outward and adds that after many passes a comet "may lose so much of its ice that it no longer produces a tail at all". {A}.</p>'),
+    it('lsat-rcd-24007', 5, 'inference', 'Suppose that for several days the solar wind weakened sharply while sunlight stayed as bright as before. Based on the passage, which one of the following would be most likely?',
+      ['The dust tail would continue to be pushed away by light, while the gas tail would be less strongly swept away from the Sun.', 'Both tails would at once disappear.', 'The dust tail would turn blue.', 'The nucleus would stop releasing gas immediately.', 'The gas tail would become the broader of the two.'],
+      '<p>Dust is pushed by the pressure of light, which has not changed, while the gas tail depends on the solar wind sweeping charged gas along. {A}. Nothing in the passage ties the release of gas from the nucleus to the wind ({D}).</p>'),
+  ],
+};
