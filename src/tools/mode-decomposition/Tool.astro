@@ -1,0 +1,299 @@
+---
+// #T1670 Mode decomposition: POD (SVD) and dynamic mode decomposition of snapshot data, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+const examples = [['waves', 'Travelling plus standing wave'], ['decay', 'Decaying oscillations in 1D'], ['wake', 'Vortex-street-like 2D field'], ['noisy', 'Noisy travelling plus standing wave'], ['own', 'My own data (paste or open a file)']];
+---
+<div class="ax mdc">
+  <div class="ax-card">
+    <h2>Snapshot data</h2>
+    <div class="ax-grid">
+      <label>Example <select class="md-pre">{examples.map(([v, n]) => <option value={v}>{n}</option>)}</select></label>
+      <label class="md-noise-l">Noise added: <b class="md-noise-v">0 %</b> <input class="md-noise" type="range" min="0" max="60" step="1" value="0" /></label>
+      <label>Time between snapshots <input class="md-dt" type="number" value="0.1" step="any" min="0" /></label>
+      <label>Grid width (2D field; 0 = a line) <input class="md-nx" type="number" value="0" step="1" min="0" /></label>
+    </div>
+    <p class="ax-help md-note"></p>
+    <label style="margin-top:8px">Numbers, one row per line (a header row is skipped). Rows are space points and columns are times, or the other way round: choose below <textarea class="md-in" rows="5" spellcheck="false" placeholder="Choose My own data, then paste or open a file here"></textarea></label>
+    <DataFile target=".md-in" maxMB={20} maxCols={2000} maxRows={20000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Layout <select class="md-or"><option value="st">Rows = space, columns = time</option><option value="ts">Rows = time, columns = space</option></select></label>
+      <label class="ax-check" style="margin-top:20px"><input type="checkbox" class="md-skip" /> Skip the first column (labels)</label>
+    </div>
+    <p class="ax-help md-parse"></p>
+    <p class="ax-err md-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Method</h2>
+    <div class="ax-grid">
+      <label>Rank (number of modes kept) <select class="md-rm"><option value="auto">Optimal hard threshold</option><option value="fixed">Fixed number</option><option value="energy">Energy captured (%)</option></select></label>
+      <label class="md-rv-l">Number, or percent <input class="md-rv" type="number" value="4" step="any" min="1" /></label>
+      <label class="md-sg-l">Noise level, if known (optional) <input class="md-sg" type="number" value="" step="any" min="0" placeholder="unknown" /></label>
+      <label>DMD variant <select class="md-meth"><option value="exact">Exact DMD</option><option value="fb">Forward-backward DMD</option><option value="tls">Total least squares DMD</option></select></label>
+      <label>Time delays stacked <input class="md-del" type="number" value="1" step="1" min="1" max="50" /></label>
+      <label>Amplitudes fitted to <select class="md-amp"><option value="all">All snapshots</option><option value="first">The first snapshot</option></select></label>
+      <label>Forecast beyond the data (snapshots) <input class="md-fc" type="number" value="40" step="1" min="0" max="2000" /></label>
+      <label>Sensor for the time plot (space index) <input class="md-sens" type="number" value="0" step="1" min="0" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="md-mean" /> Remove the time mean first</label>
+    </div>
+    <p class="ax-help">POD: the SVD of the data, whose singular values rank the spatial patterns by energy. DMD: the best linear model x(k+1) = A x(k) of the rank-r data; its eigenvalues are the frequencies and growth rates, and its modes the spatial patterns that each oscillate at one frequency. The optimal hard threshold (Gavish and Donoho) picks the rank from the singular values without knowing the noise. Forward-backward and total-least-squares DMD remove the bias that noise puts into the damping. A standing wave has one spatial shape, so give DMD time delays (2 or more) to see its frequency.</p>
+  </div>
+
+  <div class="ax-card md-out">
+    <h2>Result</h2>
+    <p class="ax-big md-big"></p>
+    <dl class="ax-facts md-facts" style="margin-top:12px"></dl>
+    <p class="ax-help md-true"></p>
+    <h3>DMD modes</h3>
+    <div class="ax-scroll"><table class="md-tab"></table></div>
+    <p class="ax-help">Frequency is in cycles per time unit; growth rate is the exponential rate (negative = decaying); |λ| is the factor per snapshot (inside the unit circle = decaying). Amplitude is the mode's size at the first snapshot, scaled by its spatial norm. Complex-conjugate pairs describe one real oscillation.</p>
+    <canvas class="ax-fig md-f1"></canvas>
+    <canvas class="ax-fig md-f2" style="margin-top:10px"></canvas>
+    <h3>Spatial modes</h3>
+    <canvas class="ax-fig md-f3"></canvas>
+    <h3>Data, DMD reconstruction and forecast</h3>
+    <label>Snapshot shown for a 2D field <input class="md-snap" type="range" min="0" max="10" value="0" /></label>
+    <canvas class="ax-fig md-f4"></canvas>
+    <canvas class="ax-fig md-f5" style="margin-top:10px"></canvas>
+    <h3>Error against rank</h3>
+    <canvas class="ax-fig md-f6"></canvas>
+    <p class="ax-help md-errnote"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small md-copy">Copy summary</button>
+      <button type="button" class="btn secondary small md-csv1">Modes (CSV)</button>
+      <button type="button" class="btn secondary small md-csv2">Singular values (CSV)</button>
+      <button type="button" class="btn secondary small md-csv3">Reconstruction (CSV)</button>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <span class="ax-help" style="margin:0">Figures as SVG:</span>
+      <button type="button" class="btn secondary small md-svg" data-i="0">Singular values</button>
+      <button type="button" class="btn secondary small md-svg" data-i="1">Eigenvalues</button>
+      <button type="button" class="btn secondary small md-svg" data-i="4">Time plot</button>
+      <button type="button" class="btn secondary small md-svg" data-i="5">Error against rank</button>
+    </div>
+    <p class="ax-help">Next steps: look at a signal's frequencies in the <a href="/science/spectrum-viewer/">spectrum viewer</a> or <a href="/science/wavelet-viewer/">wavelet viewer</a>, or discover the governing equations with <a href="/science/equation-discovery/">equation discovery</a>. DMD fits a linear model: for strongly nonlinear systems it finds the best linear description of the data, not the nonlinear law.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { EXAMPLES, addNoise, svd, pod, podError, dmd, embed, reconstruct, relError, optimalThreshold, type Mat, type Dmd, type DmdMethod, type Svd } from '../../lib/sci/mode-decomposition';
+  import { numericColumns, sig, csv } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.mdc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+
+  let figs: Figure[] = [], charts: (Chart | null)[] = [], report: Section[] = [];
+  let preset: Mat | null = null;
+  let timer = 0, last: { X: Mat; d: Dmd; sv: Svd; S0: number[]; rank: number; fc: number; R: Mat; m: number; nt: number; modesRows: (string | number)[][] } | null = null;
+
+  const showErr = (m: string) => { q('.md-err').textContent = m; q('.md-err').hidden = !m; };
+  const fail = (m: string) => { showErr(m); q('.md-out').hidden = true; last = null; report = []; };
+
+  function loadExample(id: string) {
+    const e = EXAMPLES.find((k) => k.id === id); if (!e) return;
+    preset = e.build();
+    inp('.md-dt').value = String(e.dt); inp('.md-nx').value = String(e.ny > 1 ? e.nx : 0); inp('.md-noise').value = String(e.noise); inp('.md-del').value = String(e.delays);
+    sel('.md-or').value = 'st'; inp('.md-skip').checked = false; q<HTMLTextAreaElement>('.md-in').value = '';
+    q('.md-note').textContent = `${e.note} Truth: ${e.truth}`;
+    q('.md-noise-v').textContent = `${e.noise} %`;
+  }
+  function getMatrix(): { X: Mat } | string {
+    let X: Mat;
+    if (preset) { const pct = +inp('.md-noise').value; X = pct > 0 ? addNoise(preset, pct, 11) : preset.map((r) => r.slice()); q('.md-parse').textContent = `Example: ${X.length} space points, ${X[0].length} snapshots.`; }
+    else {
+      const c = numericColumns(q<HTMLTextAreaElement>('.md-in').value);
+      if (!c.rows) return 'Paste a table of numbers, or choose an example.';
+      let cc = c.cols; if (inp('.md-skip').checked) cc = cc.slice(1);
+      if (!cc.length) return 'Nothing left after skipping the first column.';
+      for (let j = 0; j < cc.length; j++) for (let r = 0; r < c.rows; r++) if (!Number.isFinite(cc[j][r])) return `Column ${j + 1 + (inp('.md-skip').checked ? 1 : 0)}, row ${r + 1}: not a number.`;
+      X = sel('.md-or').value === 'st' ? Array.from({ length: c.rows }, (_, r) => cc.map((col) => col[r])) : cc.map((col) => col.slice());
+      q('.md-parse').textContent = `${X.length} space points, ${X[0].length} snapshots.`;
+    }
+    if (X[0].length < 5) return 'Need at least 5 snapshots (columns of time).';
+    if (X.length * X[0].length > 1.6e6 || Math.min(X.length, X[0].length) > 320) return 'That is too large for the browser: keep it to about 1.5 million numbers with at most 300 snapshots (thin the data or reduce the grid).';
+    return { X };
+  }
+
+  const schedule = () => { clearTimeout(timer); q('.md-big').textContent = 'Working…'; timer = window.setTimeout(run, 120); };
+
+  function run() {
+    const g = getMatrix(); if (typeof g === 'string') return fail(g);
+    showErr('');
+    const X0 = g.X, m = X0.length, nt = X0[0].length, dt = +inp('.md-dt').value;
+    if (!(dt > 0)) return fail('The time between snapshots must be a number above zero.');
+    const removeMean = inp('.md-mean').checked, mean = X0.map((r) => (removeMean ? r.reduce((a, b) => a + b, 0) / nt : 0));
+    const X = X0.map((r, i) => r.map((v) => v - mean[i]));
+    const delays = Math.max(1, Math.round(+inp('.md-del').value || 1)), method = sel('.md-meth').value as DmdMethod, amplitudes = sel('.md-amp').value as 'all' | 'first';
+    if (nt - delays < 4) return fail('Too many time delays for this few snapshots.');
+    const E = delays > 1 ? embed(X, delays) : X, X1 = E.map((r) => r.slice(0, -1));
+    let sv: Svd; try { sv = svd(X1); } catch (e) { return fail((e as Error).message); }
+    const numRank = sv.S.filter((s) => s > (sv.S[0] || 0) * 1e-10).length;
+    if (!numRank) return fail('The data are all zero (after removing the mean): nothing to decompose.');
+    let rank: number, why: string, tau = NaN;
+    const rm = sel('.md-rm').value, rv = +inp('.md-rv').value;
+    if (rm === 'auto') { const sg = +inp('.md-sg').value; const t = optimalThreshold(sv.S, X1.length, X1[0].length, sg > 0 ? sg : undefined); rank = t.rank; tau = t.tau; why = 'optimal hard threshold'; if (rank < 1) { rank = numRank; why = 'numerical rank: too few singular values to estimate noise'; tau = NaN; } }
+    else if (rm === 'fixed') { rank = Math.round(rv); why = 'chosen by you'; }
+    else { const tot = sv.S.reduce((a, s) => a + s * s, 0); let c = 0; rank = sv.S.length; for (let k = 0; k < sv.S.length; k++) { c += sv.S[k] ** 2; if (c / tot >= rv / 100) { rank = k + 1; break; } } why = `${rv} % of the energy`; }
+    if (!(rank >= 1)) return fail('The rank must be a whole number, 1 or more.');
+    rank = Math.max(1, Math.min(rank, numRank));
+    const fc = Math.max(0, Math.min(2000, Math.round(+inp('.md-fc').value || 0)));
+    let d: Dmd; const cache: { svd?: Svd; stack?: Svd } = { svd: sv };
+    try { d = dmd(X, { rank, dt, method, amplitudes, delays, cache }); } catch (e) { return fail((e as Error).message); }
+    const R = reconstruct(d, m, nt + fc).map((r, i) => r.map((v) => v + mean[i]));
+    last = { X: X0, d, sv, S0: sv.S, rank: d.rank, fc, R, m, nt, modesRows: [] };
+    // error against rank
+    const P = pod(X, false), maxR = Math.min(16, numRank), podE: number[] = [], dmdE: number[] = [];
+    for (let r = 1; r <= maxR; r++) {
+      podE.push(podError(P.S, r));
+      try { const dd = dmd(X, { rank: r, dt, method, amplitudes, delays, cache }); dmdE.push(relError(X0, reconstruct(dd, m, nt).map((row, i) => row.map((v) => v + mean[i])), nt)); } catch { dmdE.push(NaN); }
+    }
+    show({ X0, m, nt, dt, delays, rank: d.rank, why, tau, podE, dmdE, maxR, P, nx: Math.max(0, Math.round(+inp('.md-nx').value || 0)), method });
+  }
+
+  const Z = (x: number) => (Number.isFinite(x) ? x : 0);
+  function heat(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, M: Mat, rows: number, cols: number, vmax: number, pal: Palette, title: string, at: (i: number, j: number) => number, mark?: number) {
+    const img = ctx.createImageData(Math.max(1, cols), Math.max(1, rows));
+    const bg = pal.bg === '#ffffff' ? [255, 255, 255] : [10, 10, 10], pos = [213, 94, 0], neg = [0, 114, 178];
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+      const v = Math.max(-1, Math.min(1, at(i, j) / (vmax || 1))), c = v >= 0 ? pos : neg, a = Math.abs(v), o = (i * cols + j) * 4;
+      for (let k = 0; k < 3; k++) img.data[o + k] = Math.round(bg[k] + (c[k] - bg[k]) * a); img.data[o + 3] = 255;
+    }
+    const tmp = document.createElement('canvas'); tmp.width = cols; tmp.height = rows; tmp.getContext('2d')!.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(tmp, x, y, w, h);
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+    if (mark !== undefined) { ctx.strokeStyle = pal.ink; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x + (w * mark) / cols, y); ctx.lineTo(x + (w * mark) / cols, y + h); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(title, x, y - 3);
+    void M;
+  }
+
+  function show(c: { X0: Mat; m: number; nt: number; dt: number; delays: number; rank: number; why: string; tau: number; podE: number[]; dmdE: number[]; maxR: number; P: ReturnType<typeof pod>; nx: number; method: DmdMethod }) {
+    const L = last!, d = L.d, { X0, m, nt } = c;
+    q('.md-out').hidden = false;
+    const recErr = relError(X0, L.R, nt), podErr = podError(c.P.S, c.rank);
+    q('.md-big').textContent = `Rank ${c.rank} (${c.why}): DMD reconstructs ${sig(100 * recErr, 3)} % off, POD rank-${c.rank} is ${sig(100 * podErr, 3)} % off`;
+    const unstable = d.modes.filter((k) => Math.hypot(k.lambda.re, k.lambda.im) > 1 + 1e-9).length;
+    const energyTop = c.P.cumulative[Math.min(c.rank, c.P.cumulative.length) - 1];
+    q('.md-facts').replaceChildren(
+      fact('Snapshots', `${m} × ${nt}`, `${m} space points, ${nt} times${c.delays > 1 ? `, ${c.delays} delays stacked` : ''}`),
+      fact('Rank used', String(d.rank), c.why),
+      fact('Threshold on singular values', Number.isFinite(c.tau) ? sig(c.tau, 4) : 'not used', Number.isFinite(c.tau) ? 'values below this are treated as noise' : ''),
+      fact('POD energy in the first modes', `${sig(100 * energyTop, 4)} %`, `of the ${c.rank} largest singular values, squared`),
+      fact('DMD reconstruction error', `${sig(100 * recErr, 3)} %`, 'size of (data - DMD) relative to the data'),
+      fact('Growing modes', String(unstable), 'eigenvalues outside the unit circle'),
+    );
+    const e = EXAMPLES.find((k) => k.id === sel('.md-pre').value);
+    q('.md-true').textContent = e && preset && +inp('.md-noise').value === e.noise ? `Truth for this example: ${e.truth}` : '';
+    // modes table
+    const head = ['#', 'Frequency', 'Growth rate', '|λ|', 'Period', 'Amplitude'], rows: string[][] = [];
+    d.modes.slice(0, 30).forEach((k, i) => rows.push([String(i + 1), sig(k.freq, 5), sig(Math.abs(k.growth) < 1e-9 * (1 + Math.abs(k.omega.im)) ? 0 : k.growth, 4), sig(Math.hypot(k.lambda.re, k.lambda.im), 6), Number.isFinite(k.period) ? sig(k.period, 5) : '∞', sig(k.ampAbs, 4)]));
+    const tab = q<HTMLTableElement>('.md-tab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    rows.forEach((r) => { const tr = tab.tBodies[0].insertRow(); r.forEach((v, j) => { const td = tr.insertCell(); td.textContent = v; if (j) td.className = 'r'; }); });
+    L.modesRows = [['index', 'frequency', 'growth_rate', 'abs_lambda', 'lambda_re', 'lambda_im', 'omega_re', 'omega_im', 'period', 'amplitude'], ...d.modes.map((k, i) => [i + 1, k.freq, k.growth, Math.hypot(k.lambda.re, k.lambda.im), k.lambda.re, k.lambda.im, k.omega.re, k.omega.im, k.period, k.ampAbs])];
+
+    // --- figures
+    const S = L.S0, s1 = S[0] || 1, nsv = Math.min(S.length, 60);
+    const f1: Chart = { w: 380, h: 250, xLabel: 'index', yLabel: 'singular value / largest', yLog: true, legend: 'below', series: [
+      { name: 'singular values', x: S.slice(0, nsv).map((_, i) => i + 1), y: S.slice(0, nsv).map((v) => Math.max(v / s1, 1e-16)), mode: 'both', marker: 'circle', size: 3, width: 1, color: OKABE_ITO[0] },
+      { name: `kept (rank ${d.rank})`, x: S.slice(0, Math.min(d.rank, nsv)).map((_, i) => i + 1), y: S.slice(0, Math.min(d.rank, nsv)).map((v) => Math.max(v / s1, 1e-16)), mode: 'points', marker: 'circle', size: 5, color: OKABE_ITO[1] },
+    ], marks: Number.isFinite(c.tau) ? [{ kind: 'hline', at: Math.max(c.tau / s1, 1e-16), dash: [4, 4], label: 'threshold' }] : [] };
+    const circ = Array.from({ length: 181 }, (_, i) => (2 * Math.PI * i) / 180), lim = Math.max(1.15, ...d.modes.map((k) => Math.hypot(k.lambda.re, k.lambda.im) * 1.05));
+    const f2: Chart = { w: 380, h: 380, xLabel: 'real part of λ', yLabel: 'imaginary part of λ', legend: 'below', xMin: -lim, xMax: lim, yMin: -lim, yMax: lim, series: [
+      { name: 'unit circle', x: circ.map(Math.cos), y: circ.map(Math.sin), mode: 'line', width: 1, color: '#888888' },
+      { name: 'DMD eigenvalues', x: d.modes.map((k) => k.lambda.re), y: d.modes.map((k) => k.lambda.im), mode: 'points', marker: 'circle', size: 5, color: OKABE_ITO[1] },
+    ] };
+    // spatial modes: positive-frequency partners only (one per conjugate pair)
+    const picks = d.modes.filter((k) => k.omega.im >= -1e-12).slice(0, 4), twoD = c.nx > 1 && m % c.nx === 0;
+    const f3: Chart | null = !twoD ? { w: 380, h: 250, xLabel: 'space index', yLabel: 'mode (real part, unit size)', legend: 'below', series: picks.map((k, i) => { const nr = Math.max(...k.phi.map((z) => Math.abs(z.re)), 1e-300); return { name: `${sig(k.freq, 3)} per time`, x: k.phi.map((_, j) => j), y: k.phi.map((z) => z.re / nr), mode: 'line' as const, width: 1.5, color: OKABE_ITO[i % 8] }; }) } : null;
+    const fig3: Figure = f3 ? chartFigure(f3, 'Real parts of the leading DMD modes along the space index') : {
+      w: 380, h: 250, alt: 'Leading DMD modes as images on the grid', draw: (ctx, W, H, pal) => {
+        const n = Math.max(1, picks.length), gap = 8, w = (W - gap * (n - 1)) / n, ny = m / c.nx, h = Math.min(H - 24, (w * ny) / c.nx);
+        picks.forEach((k, i) => { const nr = Math.max(...k.phi.map((z) => Math.abs(z.re)), 1e-300); heat(ctx, i * (w + gap), 20, w, h, [], ny, c.nx, nr, pal, `${sig(k.freq, 3)} per time`, (r, cc) => k.phi[r * c.nx + cc].re); });
+      } };
+    // time plot at the sensor
+    const sIdx = Math.max(0, Math.min(m - 1, Math.round(+inp('.md-sens').value || 0))), tt = Array.from({ length: nt + L.fc }, (_, j) => j * c.dt);
+    const f5: Chart = { w: 380, h: 250, xLabel: 'time', yLabel: `value at point ${sIdx}`, legend: 'below', series: [
+      { name: 'data', x: tt.slice(0, nt), y: X0[sIdx], mode: 'points', marker: 'circle', size: 2, color: '#888888' },
+      { name: 'DMD (fit and forecast)', x: tt, y: L.R[sIdx], mode: 'line', width: 1.6, color: OKABE_ITO[1] },
+    ], marks: L.fc > 0 ? [{ kind: 'vline', at: (nt - 1) * c.dt, dash: [4, 4], label: 'end of data' }] : [] };
+    const f6: Chart = { w: 380, h: 250, xLabel: 'rank', yLabel: 'relative error', yLog: true, legend: 'below', series: [
+      { name: 'POD (best possible, SVD)', x: c.podE.map((_, i) => i + 1), y: c.podE.map((v) => Math.max(v, 1e-16)), mode: 'both', marker: 'circle', size: 3, color: OKABE_ITO[0] },
+      { name: 'DMD', x: c.dmdE.map((_, i) => i + 1).filter((_, i) => Number.isFinite(c.dmdE[i])), y: c.dmdE.filter(Number.isFinite).map((v) => Math.max(v, 1e-16)), mode: 'both', marker: 'square', size: 3, color: OKABE_ITO[1] },
+    ], marks: [{ kind: 'vline', at: d.rank, dash: [4, 4], label: 'rank used' }] };
+    // fields figure(s)
+    const snapMax = nt - 1, slider = inp('.md-snap'); slider.max = String(twoD ? snapMax : 0); slider.parentElement!.hidden = !twoD;
+    const fig4: Figure = { w: 380, h: 220, alt: twoD ? 'A snapshot of the data, its DMD reconstruction and the difference' : 'Space-time pictures of the data, the DMD reconstruction with forecast, and the difference', draw: (ctx, W, H, pal) => {
+      const gap = 8, w = (W - 2 * gap) / 3, snap = Math.min(+slider.value, snapMax);
+      if (twoD) {
+        const ny = m / c.nx, h = Math.min(H - 24, (w * ny) / c.nx), v = Math.max(...X0.map((r) => Math.abs(r[snap])), 1e-300);
+        heat(ctx, 0, 20, w, h, [], ny, c.nx, v, pal, `data, snapshot ${snap}`, (r, cc) => X0[r * c.nx + cc][snap]);
+        heat(ctx, w + gap, 20, w, h, [], ny, c.nx, v, pal, 'DMD reconstruction', (r, cc) => L.R[r * c.nx + cc][snap]);
+        heat(ctx, 2 * (w + gap), 20, w, h, [], ny, c.nx, v, pal, 'difference', (r, cc) => X0[r * c.nx + cc][snap] - L.R[r * c.nx + cc][snap]);
+      } else {
+        const v = Math.max(...X0.map((r) => Math.max(...r.map(Math.abs))), 1e-300), h = H - 24, T = nt + L.fc;
+        heat(ctx, 0, 20, w * (nt / T), h, [], m, nt, v, pal, 'data (time →)', (i, j) => X0[i][j]);
+        heat(ctx, w + gap, 20, w, h, [], m, T, v, pal, L.fc ? 'DMD fit + forecast' : 'DMD fit', (i, j) => L.R[i][j], L.fc ? nt : undefined);
+        heat(ctx, 2 * (w + gap), 20, w * (nt / T), h, [], m, nt, v, pal, 'difference', (i, j) => X0[i][j] - L.R[i][j]);
+      }
+    } };
+    const alts = ['Singular values of the snapshot matrix', 'DMD eigenvalues and the unit circle'];
+    const fig1 = chartFigure(f1, alts[0]), fig2 = chartFigure(f2, alts[1]), fig5 = chartFigure(f5, 'Data at one point and the DMD fit and forecast'), fig6 = chartFigure(f6, 'Reconstruction error of POD and DMD against rank');
+    figs = [fig1, fig2, fig3, fig4, fig5, fig6]; charts = [f1, f2, f3, null, f5, f6];
+    ['.md-f1', '.md-f2', '.md-f3', '.md-f4', '.md-f5', '.md-f6'].forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i]));
+    q('.md-errnote').textContent = `POD gives the smallest possible error for each rank (it is the best linear projection); DMD trades a little of that for a model of how the pattern evolves, which allows the forecast. At rank ${d.rank} the two errors are ${sig(100 * podErr, 3)} % and ${sig(100 * recErr, 3)} %.`;
+    const fr = [...q('.md-facts').children].map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    report = [
+      { title: 'Mode decomposition', text: [q('.md-big').textContent!], facts: fr, table: { head, rows, align: ['r', 'r', 'r', 'r', 'r', 'r'] }, figure: fig1 },
+      { title: 'DMD eigenvalues', figure: fig2 }, { title: 'Spatial modes', figure: fig3 }, { title: 'Data and reconstruction', figure: fig4 }, { title: 'Time plot and forecast', figure: fig5 },
+      { title: 'Error against rank', text: [q('.md-errnote').textContent!], figure: fig6 },
+    ];
+    void Z;
+  }
+
+  // ---- wiring
+  const syncUi = () => {
+    const rm = sel('.md-rm').value; q('.md-rv-l').hidden = rm === 'auto'; q('.md-sg-l').hidden = rm !== 'auto';
+    q('.md-noise-l').hidden = !preset; q('.md-noise-v').textContent = `${inp('.md-noise').value} %`;
+  };
+  const toOwn = () => { if (preset) { preset = null; sel('.md-pre').value = 'own'; q('.md-note').textContent = ''; } syncUi(); };
+  sel('.md-pre').addEventListener('change', () => { const id = sel('.md-pre').value; if (id === 'own') { preset = null; q('.md-note').textContent = 'Paste or open your numbers below.'; } else loadExample(id); syncUi(); schedule(); });
+  q('.md-in').addEventListener('input', () => { toOwn(); schedule(); });
+  q('.md-in').addEventListener('change', () => { toOwn(); schedule(); });
+  inp('.md-noise').addEventListener('input', () => { syncUi(); schedule(); });
+  sel('.md-rm').addEventListener('change', () => { syncUi(); schedule(); });
+  ['.md-rv', '.md-sg', '.md-dt', '.md-nx', '.md-del', '.md-fc', '.md-sens', '.md-mean', '.md-skip'].forEach((c) => q(c).addEventListener('input', schedule));
+  ['.md-or', '.md-meth', '.md-amp'].forEach((c) => q(c).addEventListener('change', schedule));
+  inp('.md-snap').addEventListener('input', () => { if (last && figs[3]) paint(q<HTMLCanvasElement>('.md-f4'), figs[3]); });
+  q('.md-copy').addEventListener('click', async () => { if (!last) return; const t = [q('.md-big').textContent, '', ...last.modesRows.slice(0, 31).map((r) => r.map((v) => (typeof v === 'number' ? +v.toPrecision(6) : v)).join('\t'))].join('\n'); try { await navigator.clipboard.writeText(t); q('.md-copy').textContent = 'Copied'; setTimeout(() => { q('.md-copy').textContent = 'Copy summary'; }, 1500); } catch { /* no clipboard */ } });
+  q('.md-csv1').addEventListener('click', () => { if (last) save(new Blob([csv(last.modesRows)], { type: 'text/csv' }), 'dmd-modes.csv', 'text/csv'); });
+  q('.md-csv2').addEventListener('click', () => { if (!last) return; const tot = last.S0.reduce((a, s) => a + s * s, 0) || 1; let c = 0; save(new Blob([csv([['index', 'singular_value', 'energy_fraction', 'cumulative_energy'], ...last.S0.map((s, i) => [i + 1, s, (s * s) / tot, (c += (s * s) / tot)])])], { type: 'text/csv' }), 'singular-values.csv', 'text/csv'); });
+  q('.md-csv3').addEventListener('click', () => { if (last) save(new Blob([csv(last.R.map((r) => r.map((v) => +v.toPrecision(10))))], { type: 'text/csv' }), 'dmd-reconstruction.csv', 'text/csv'); });
+  root.querySelectorAll<HTMLElement>('.md-svg').forEach((b) => b.addEventListener('click', () => {
+    const c = charts[+b.dataset.i!]; if (!c) return;
+    const P = svgPainter(c.w, c.h); drawChart(P, { ...c, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: OKABE_ITO });
+    save(new Blob([P.toString()], { type: 'image/svg+xml' }), `mode-decomposition-${['spectrum', 'eigenvalues', 'modes', 'fields', 'time', 'error'][+b.dataset.i!]}.svg`, 'image/svg+xml');
+  }));
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.md-out').hidden) ['.md-f1', '.md-f2', '.md-f3', '.md-f4', '.md-f5', '.md-f6'].forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i])); });
+  wireDownloads(q('.dl'), () => ({ title: 'Mode decomposition', subtitle: q('.md-big').textContent ?? '', file: 'mode-decomposition', sections: report }));
+
+  sel('.md-pre').value = 'waves'; loadExample('waves'); syncUi(); run();
+</script>
+
+<style is:inline>
+  .mdc .md-big { font-size: clamp(18px, 4.6vw, 22px); }
+  .mdc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .mdc .md-out a { color: var(--accent); }
+  .mdc .md-tab td { white-space: nowrap; }
+  .mdc input[type=range] { width: 100%; }
+  .mdc .md-in { width: 100%; box-sizing: border-box; }
+</style>

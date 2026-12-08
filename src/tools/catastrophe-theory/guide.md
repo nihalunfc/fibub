@@ -13,7 +13,7 @@ order: 3441
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [chaos-explorer, ode-solver, function-grapher, surface-plotter, equation-atlas, pde-explorer, calculus-of-variations, dynamical-billiards]
+related: [chaos-explorer, ode-solver, function-grapher, surface-plotter, equation-atlas, pde-explorer, calculus-of-variations, dynamical-billiards, continuation-solver]
 sources:
   - "R. Thom (1972), Stabilite structurelle et morphogenese; T. Poston and I. Stewart (1978), Catastrophe Theory and its Applications (the potentials x^3/3 + ax, x^4/4 + ax^2/2 + bx and so on); E. C. Zeeman (1976), Catastrophe theory, Scientific American 234(4)."
   - "The bifurcation sets are derived from V' = V'' = 0 and checked in tests/eqviz2/catastrophe-theory.mjs: cusp 4a^3 + 27b^2 = 0 (and 8a^3 + 27b^2 = 0 for V = x^4 + ax^2 + bx), swallowtail (b, c) = (-4t^3 - 2at, 3t^4 + at^2), butterfly (c, d) = (-5t^4 - 3at^2 - 2bt, 4t^5 + 2at^3 + bt^2)."

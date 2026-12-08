@@ -13,7 +13,7 @@ order: 3905
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [gamma-shielding, ultrasound-calculator, special-functions, gaussian-beam]
+related: [gamma-shielding, ultrasound-calculator, special-functions, gaussian-beam, mie-scattering]
 sources:
   - "Light: Wang, Jacques and Zheng (1995), Computer Methods and Programs in Biomedicine 47, 131 (the MCML method: Henyey-Greenstein scattering, Fresnel boundaries, roulette). Henyey and Greenstein (1941), Astrophys. J. 93, 70. Diffusion theory: Farrell, Patterson and Wilson (1992), Medical Physics 19, 879."
   - "Gamma rays: Klein and Nishina (1929), Z. Phys. 52, 853 (cross section); Kahn (1956) rejection sampling of the Compton angle; Beer-Lambert attenuation. Checked against Chandrasekhar's H-function (isotropic half-space), an independent numpy Monte Carlo, and scipy numerical integration of Klein-Nishina."

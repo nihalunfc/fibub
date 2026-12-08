@@ -12,7 +12,7 @@ order: 629
 icon: sliders
 works: offline
 updated: 2026-11-09
-related: [fft-workbench, plot-maker, aliasing-demo, wavelet-viewer, filter-designer, notch-filter-psd, oscilloscope-viewer, kalman-filter-playground]
+related: [fft-workbench, plot-maker, aliasing-demo, wavelet-viewer, filter-designer, notch-filter-psd, oscilloscope-viewer, kalman-filter-playground, lock-in-amplifier]
 sources:
   - "Window method and Kaiser's formulas: Oppenheim and Schafer, Discrete-Time Signal Processing; Kaiser (1974), Nonrecursive digital filter design using the I0-sinh window function. Butterworth and Chebyshev prototypes and the bilinear transform with pre-warping: standard textbook results (for example Parks and Burrus, Digital Filter Design)."
   - "Checked against scipy.signal (firwin, kaiserord, butter, cheby1, zpk2sos, sosfreqz, group_delay, lfilter) and numpy (kaiser, roots), used only for testing; no code copied."

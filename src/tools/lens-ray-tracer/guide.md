@@ -12,7 +12,7 @@ order: 3
 icon: eye
 works: offline
 updated: 2026-11-09
-related: [gaussian-beam, telescope-calculator, star-fwhm-checker, backfocus-calculator, sellmeier-fitter, diffraction-patterns, thin-film-coating, polarisation-calculator, plot-maker, eikonal-optics]
+related: [gaussian-beam, telescope-calculator, star-fwhm-checker, backfocus-calculator, sellmeier-fitter, diffraction-patterns, thin-film-coating, polarisation-calculator, plot-maker, eikonal-optics, zernike-fitter]
 sources:
   - "Paraxial y-nu ray trace, real ray tracing through spherical surfaces (the Spencer and Murty / Welford intersection and vector refraction formulas), Petzval sum: standard results, for example Welford, W. T., Aberrations of Optical Systems (1986), and Smith, W. J., Modern Optical Engineering."
   - "Airy disc radius 1.22 λ N: standard diffraction result. The crown-glass index 1.517 is a rounded general value; all example lenses are made up."

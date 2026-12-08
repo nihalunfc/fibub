@@ -12,7 +12,7 @@ order: 639
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [trend-analyser, uncertainty-calculator, pid-simulator, pole-placement, path-planner, digital-filter-designer, gps-track-analyser, time-series-analyser]
+related: [trend-analyser, uncertainty-calculator, pid-simulator, pole-placement, path-planner, digital-filter-designer, gps-track-analyser, time-series-analyser, allan-deviation]
 sources:
   - "Kalman filter equations (predict x = Fx, P = FPFᵀ + Q; update K = PHᵀ(HPHᵀ + R)⁻¹, x += K(z − Hx), P = (I − KH)P): Kalman (1960) and standard estimation texts."
   - "Constant-velocity process noise for white acceleration of spectral density q: Q = q·[[Δt³/3, Δt²/2], [Δt²/2, Δt]], standard tracking practice."

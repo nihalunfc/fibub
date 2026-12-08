@@ -1,0 +1,166 @@
+---
+// #T1674 Relic abundance: WIMP freeze-out from the Boltzmann equation, in a Web Worker. Nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { PARTICLES } from '../../lib/sci/relic-abundance';
+const presets = [
+  { id: 'canon', l: 'Canonical thermal WIMP: 100 GeV, a = 2.2e-26 cm³/s', m: 100, a: 2.2e-26, b: 0, p: 'maj' },
+  { id: 'tev', l: 'TeV-scale WIMP: 1 TeV, a = 2.1e-26', m: 1000, a: 2.1e-26, b: 0, p: 'maj' },
+  { id: 'light', l: 'Light WIMP: 3 GeV, a = 3.7e-26 (freezes out near the QCD transition)', m: 3, a: 3.7e-26, b: 0, p: 'maj' },
+  { id: 'dirac', l: 'Dirac fermion: 100 GeV, a = 4.1e-26', m: 100, a: 4.1e-26, b: 0, p: 'dirac' },
+  { id: 'pwave', l: 'p-wave only: 100 GeV, b = 1.5e-25 (velocity suppressed)', m: 100, a: 0, b: 1.5e-25, p: 'maj' },
+  { id: 'over', l: 'Too little annihilation: 100 GeV, a = 1e-26 (overcloses the universe)', m: 100, a: 1e-26, b: 0, p: 'maj' },
+];
+---
+<div class="ax rla">
+  <div class="ax-card">
+    <h2>Dark matter particle</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ra-pre">{presets.map((p) => <option value={p.id}>{p.l}</option>)}</select></label>
+      <label>Particle type <select class="ra-type">{PARTICLES.map((p) => <option value={p.id}>{p.label}</option>)}<option value="custom">Custom (set g and the factor 1/2 yourself)</option></select></label>
+      <label>Mass m (GeV) <input class="ra-m" inputmode="decimal" value="100" /></label>
+      <label>Internal states g <input class="ra-g" inputmode="decimal" value="2" /></label>
+      <label>s-wave a (cm³/s) <input class="ra-a" inputmode="decimal" value="2.2e-26" /></label>
+      <label>p-wave b (cm³/s) <input class="ra-b" inputmode="decimal" value="0" /></label>
+      <label>Target Ω h² <input class="ra-t" inputmode="decimal" value="0.12" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="ra-half" /> Particle and antiparticle are different (the annihilation rate carries a factor 1/2)</label>
+    <p class="ax-help">⟨σv⟩ = a + 6 b / x with x = m / T: a is the cross section that survives at zero velocity (s-wave), b the part that grows with velocity squared (p-wave). g counts every internal state that is kept: 2 for a Majorana fermion, 4 for a Dirac fermion. The target 0.12 is the cold dark matter density measured by Planck.</p>
+    <p class="ax-err ra-err" hidden></p>
+    <div class="ax-row"><progress class="ra-prog" max="100" value="0" hidden></progress><span class="ax-help ra-status" aria-live="polite"></span></div>
+  </div>
+  <div class="ax-card ra-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big ra-big"></p>
+    <p class="ra-pills"></p>
+    <div class="ax-scroll"><table class="ra-facts"></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ra-solvea">Set a to the required value</button><button type="button" class="btn secondary small ra-solveb">Set b to the required value</button></div>
+    <h3>Abundance Y = n / s against x = m / T</h3>
+    <canvas class="ax-fig ra-f1"></canvas>
+    <p class="ax-help">Blue: the actual comoving abundance. Dashed: the equilibrium abundance it would have if the particles stayed in thermal contact. Grey line: the abundance that gives the target Ω h². Y leaves equilibrium near x ≈ 20 and then stays almost constant: that is freeze-out.</p>
+    <h3>Ω h² against mass and the cross section you need</h3>
+    <div class="ax-row"><button type="button" class="btn small ra-curves">Compute both curves</button><progress class="ra-cprog" max="100" value="0" hidden></progress></div>
+    <div class="ra-cout" hidden>
+      <canvas class="ax-fig ra-f2"></canvas>
+      <p class="ax-help">Ω h² for the cross section above, at each mass (g and the type as chosen). Lower cross section gives more dark matter; the line is the target.</p>
+      <canvas class="ax-fig ra-f3"></canvas>
+      <p class="ax-help">The s-wave cross section a that gives exactly the target at each mass (b as typed). The dashed line is 2.2e-26 cm³/s, the well-known value of Steigman, Dasgupta and Beacom (2012); the curve rises at low mass where freeze-out happens during the QCD transition, when the number of relativistic species changes quickly.</p>
+    </div>
+    <details class="ra-method"><summary>How this was computed</summary>
+      <ol><li>The Boltzmann equation dY/dx = −sqrt(π/45) M_Pl m g*<sup>1/2</sup> ⟨σv⟩ (Y² − Y_eq²) / x², with Y = n/s, is solved from x = 1 down to a temperature of 0.2 MeV by the 5th-order implicit Radau IIA method with step doubling (stiff, so it follows Y_eq early on without tiny steps).</li>
+        <li>Y_eq = 45 g x² K₂(x) / (4π⁴ g_s(T)) uses the exact Bessel function. g_ρ(T) and g_s(T) come from an embedded table of the Standard Model plasma; g*<sup>1/2</sup> = g_s/√g_ρ (1 + dln g_s / 3 dln T).</li>
+        <li>Ω h² = m s₀ Y∞ / (ρ_c / h²) with s₀ = 2891 cm⁻³ and ρ_c / h² = 1.054e-5 GeV/cm³.</li>
+        <li>The Kolb and Turner approximation: x_f = ln[0.038 g M_Pl m ⟨σv⟩ / sqrt(g* x_f)], Y∞ = x_f / [sqrt(π/45) M_Pl m g*<sup>1/2</sup> (a + 3b/x_f)].</li></ol></details>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ra-copy">Copy result</button><button type="button" class="btn secondary small ra-csvy">Y(x) (CSV)</button><button type="button" class="btn secondary small ra-csvc">Curves (CSV)</button></div>
+    <p class="ax-help"><b>Not included:</b> coannihilation with other particles, resonances and thresholds (which need the full thermal average over a velocity distribution), Sommerfeld enhancement, kinetic decoupling and non-standard cosmologies. Use a package such as micrOMEGAs for those.</p>
+    <p class="ax-help">Next steps: see how the dark matter clusters in the <a href="/science/matter-power-spectrum/">matter power spectrum</a>, convert densities and ages with the <a href="/science/cosmology-calculator/">cosmology calculator</a>, or look at another thermal relic, the <a href="/science/neutrino-oscillations/">neutrino</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PARTICLES, checkModel, GEV2_TO_CM3S, S0_CM3, RHO_C_H2, type Model, type Solution, type Analytic } from '../../lib/sci/relic-abundance';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rla')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const PRE: Record<string, { m: number; a: number; b: number; p: string }> = {
+    canon: { m: 100, a: 2.2e-26, b: 0, p: 'maj' }, tev: { m: 1000, a: 2.1e-26, b: 0, p: 'maj' }, light: { m: 3, a: 3.7e-26, b: 0, p: 'maj' },
+    dirac: { m: 100, a: 4.1e-26, b: 0, p: 'dirac' }, pwave: { m: 100, a: 0, b: 1.5e-25, p: 'maj' }, over: { m: 100, a: 1e-26, b: 0, p: 'maj' },
+  };
+  let solveId = 0, curveId = 0, w1: Worker | null = null, w2: Worker | null = null, figs: [string, Figure][] = [], report: Section[] = [], copyText = '', csvY = '', csvC = '';
+  let last: { sol: Solution; kt: Analytic; req: any; reqB: any; md: Model; target: number } | null = null, curves: { m: number[]; omega: number[]; required: number[] } | null = null;
+  const e3 = (x: number, d = 3) => (Number.isFinite(x) ? x.toExponential(d) : '-');
+  const setErr = (m: string) => { const e = q('.ra-err'); e.textContent = m; e.hidden = !m; };
+
+  function setType() {
+    const t = sel('.ra-type').value, p = PARTICLES.find((x) => x.id === t);
+    if (p) { inp('.ra-g').value = String(p.g); inp('.ra-half').checked = p.half; }
+    inp('.ra-g').disabled = !!p; inp('.ra-half').disabled = !!p;
+  }
+  function setPreset() { const p = PRE[sel('.ra-pre').value]; inp('.ra-m').value = String(p.m); inp('.ra-a').value = String(p.a); inp('.ra-b').value = String(p.b); sel('.ra-type').value = p.p; setType(); }
+  function read(): { md: Model; target: number } | null {
+    const md: Model = { m: num(inp('.ra-m').value), g: num(inp('.ra-g').value), a: num(inp('.ra-a').value), b: num(inp('.ra-b').value), half: inp('.ra-half').checked };
+    const target = num(inp('.ra-t').value);
+    if ([md.m, md.g, md.a, md.b].some((v) => !Number.isFinite(v))) { setErr('Mass, g, a and b must be numbers (for example 2.2e-26).'); return null; }
+    if (!(target > 0 && target < 10)) { setErr('The target Ω h² must be a number between 0 and 10 (Planck: 0.12).'); return null; }
+    const bad = checkModel(md); if (bad) { setErr(bad); return null; } setErr(''); return { md, target };
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 300); };
+  function compute() {
+    const p = read(); if (!p) return; const id = ++solveId; w1?.terminate(); w1 = new Worker(new URL('../../lib/sci/relic-abundance.worker.ts', import.meta.url), { type: 'module' });
+    q('.ra-status').textContent = 'Computing…';
+    w1.onmessage = (e) => { const m = e.data; if (m.id !== id) return; q('.ra-status').textContent = ''; if (m.type === 'error') setErr(m.message); else if (m.type === 'solve') { last = { sol: m.sol, kt: m.kt, req: m.req, reqB: m.reqB, md: p.md, target: p.target }; show(); if (curves) curves = null, q('.ra-cout').hidden = true; } };
+    w1.onerror = () => { q('.ra-status').textContent = ''; setErr('The calculation could not start in this browser.'); };
+    w1.postMessage({ type: 'solve', id, model: p.md, target: p.target });
+  }
+  function table(tb: HTMLTableElement, rows: string[][]) { tb.innerHTML = '<thead><tr><th>Quantity</th><th>Value</th><th>Meaning</th></tr></thead>'; const b = tb.createTBody(); for (const r of rows) { const tr = b.insertRow(); r.forEach((v) => { tr.insertCell().textContent = v; }); } }
+  const logGrid = (lo: number, hi: number, n: number) => Array.from({ length: n }, (_, i) => lo * Math.pow(hi / lo, i / (n - 1)));
+  function show() {
+    if (!last) return; const { sol, kt, req, reqB, md, target } = last; q('.ra-out').hidden = false;
+    const om = sol.omega, ratio = om / target, Yobs = target * RHO_C_H2 / (md.m * S0_CM3), Tf = md.m / sol.xf;
+    q('.ra-big').textContent = `Ω h² = ${om.toPrecision(4)}`;
+    const verdict = Math.abs(ratio - 1) < 0.02 ? ['good', 'matches the target'] : ratio > 1 ? ['bad', `${ratio.toFixed(2)} times too much dark matter`] : ['warn', `only ${(ratio * 100).toFixed(0)}% of the target`];
+    q('.ra-pills').innerHTML = `<span class="ax-pill ${verdict[0]}">${verdict[1]}</span> <span class="ax-pill">${sol.steps} steps</span>`;
+    const rows: string[][] = [
+      ['Relic density Ω h²', om.toPrecision(5), 'Today\'s mass density of this particle in units of the critical density, times h².'],
+      ['Final abundance Y∞', e3(sol.Yinf), 'Particles per unit entropy once annihilation has stopped.'],
+      ['Freeze-out x_f = m/T', Number.isFinite(sol.xf) ? `${sol.xf.toFixed(2)} (T_f = ${(Tf >= 1 ? Tf.toFixed(2) + ' GeV' : (Tf * 1000).toFixed(1) + ' MeV')})` : '-', 'Where Y first rises 50% above the equilibrium curve.'],
+      ['Kolb-Turner estimate', `Ω h² = ${Number.isFinite(kt.omega) ? kt.omega.toPrecision(4) : '-'}, x_f = ${Number.isFinite(kt.xf) ? kt.xf.toFixed(2) : '-'} (${Number.isFinite(kt.omega) ? ((kt.omega / om - 1) * 100).toFixed(1) : '-'}% from numerical)`, 'The textbook analytic approximation, for comparison.'],
+      ['Required a for the target', req ? `${e3(req.value)} cm³/s (${e3(req.value / GEV2_TO_CM3S)} GeV⁻²)` : 'no solution found', 'The s-wave cross section that gives exactly the target (b as typed).'],
+      ...(md.b > 0 ? [['Required b for the target', reqB ? `${e3(reqB.value)} cm³/s` : 'no solution found', 'The p-wave coefficient that gives the target (a as typed).']] : []),
+      ['Observed Y for this mass', e3(Yobs), 'The abundance that would give the target density at this mass.'],
+      ['⟨σv⟩ at freeze-out', `${e3(md.a + 6 * md.b / sol.xf)} cm³/s`, 'a + 6b/x_f, the value that sets the abundance.'],
+    ];
+    table(q<HTMLTableElement>('.ra-facts'), rows);
+    const xs = sol.x, f1 = chartFigure({ xLog: true, yLog: true, xLabel: 'x = m / T', yLabel: 'Y = n / s', legend: 'below', xMin: 1, xMax: 1000, series: [
+      { name: 'Y (solution)', x: xs, y: sol.Y, mode: 'line', color: '#0072B2', width: 2.2 }, { name: 'Y_eq (equilibrium)', x: xs, y: sol.Yeq.map((v) => (v > 1e-300 ? v : NaN)), mode: 'line', color: '#D55E00', dash: [6, 4], width: 1.8 }],
+      marks: [{ kind: 'hline', at: Yobs, color: '#555555', dash: [3, 3], label: `Y for Ω h² = ${target}` }, ...(Number.isFinite(sol.xf) ? [{ kind: 'vline' as const, at: sol.xf, color: '#009E73', dash: [2, 3], label: 'x_f' }] : [])], yMin: Math.min(sol.Y[sol.Y.length - 1] / 3, Yobs / 3), w: 560, h: 340 }, 'Abundance against x with the equilibrium curve');
+    figs = figs.filter(([c]) => c !== '.ra-f1'); figs.push(['.ra-f1', f1]); paint(q<HTMLCanvasElement>('.ra-f1'), f1);
+    csvY = csv([['x', 'Y', 'Y_eq'], ...sol.x.map((x, i) => [x, sol.Y[i], sol.Yeq[i]])]);
+    copyText = `WIMP relic abundance (fibub.com): m = ${md.m} GeV, g = ${md.g}${md.half ? ' (particle ≠ antiparticle)' : ''}, a = ${e3(md.a)} cm^3/s, b = ${e3(md.b)} cm^3/s\nOmega h^2 = ${om.toPrecision(5)}, Y_inf = ${e3(sol.Yinf)}, x_f = ${sol.xf.toFixed(2)}; Kolb-Turner: ${kt.omega.toPrecision(4)}\nRequired a for Omega h^2 = ${target}: ${req ? e3(req.value) : 'none'} cm^3/s`;
+    report = [{ title: 'WIMP relic abundance', facts: [['Mass', `${md.m} GeV`], ['g', String(md.g)], ['a', `${e3(md.a)} cm³/s`], ['b', `${e3(md.b)} cm³/s`]], table: { head: ['Quantity', 'Value', 'Meaning'], rows, align: ['l', 'l', 'l'] }, figure: f1 }];
+    if (curves) drawCurves();
+  }
+  function drawCurves() {
+    if (!curves || !last) return; q('.ra-cout').hidden = false; const { md, target } = last, c = curves;
+    const f2 = chartFigure({ xLog: true, yLog: true, xLabel: 'mass (GeV)', yLabel: 'Ω h²', legend: 'none', series: [{ name: 'Ω h²', x: c.m, y: c.omega, mode: 'line', color: '#0072B2', width: 2.2 }], marks: [{ kind: 'hline', at: target, color: '#555555', dash: [3, 3], label: `target ${target}` }], w: 560, h: 300 }, 'Relic density against WIMP mass');
+    const f3 = chartFigure({ xLog: true, xLabel: 'mass (GeV)', yLabel: 'required a (cm³/s)', legend: 'none', series: [{ name: 'required a', x: c.m, y: c.required, mode: 'both', color: '#D55E00', marker: 'circle', width: 2 }], marks: [{ kind: 'hline', at: 2.2e-26, color: '#555555', dash: [3, 3], label: '2.2e-26' }], w: 560, h: 300 }, 'Cross section that gives the target density, against mass');
+    for (const [k, f] of [['.ra-f2', f2], ['.ra-f3', f3]] as [string, Figure][]) { figs = figs.filter(([x]) => x !== k); figs.push([k, f]); paint(q<HTMLCanvasElement>(k), f); }
+    csvC = csv([['mass_GeV', 'omega_h2', 'required_a_cm3_per_s'], ...c.m.map((m, i) => [m, c.omega[i], c.required[i]])]);
+    report = report.filter((s) => !s.title.startsWith('Mass scan')); report.push({ title: 'Mass scan: Ω h² and required cross section', figure: f2 }, { title: 'Required cross section', figure: f3, note: `g = ${md.g}, b = ${e3(md.b)} cm³/s.` });
+  }
+  function runCurves() {
+    const p = read(); if (!p) return; const id = ++curveId; w2?.terminate(); w2 = new Worker(new URL('../../lib/sci/relic-abundance.worker.ts', import.meta.url), { type: 'module' });
+    const pr = q<HTMLProgressElement>('.ra-cprog'); pr.hidden = false; pr.value = 0; q('.ra-curves').setAttribute('disabled', '');
+    w2.onmessage = (e) => { const m = e.data; if (m.id !== id) return; if (m.type === 'progress') pr.value = m.f * 100; else { pr.hidden = true; q('.ra-curves').removeAttribute('disabled'); if (m.type === 'curves') { curves = { m: m.m, omega: m.omega, required: m.required }; drawCurves(); } else setErr(m.message); } };
+    w2.postMessage({ type: 'curves', id, model: p.md, target: p.target, lo: 1, hi: 1e5, n: 33 });
+  }
+  sel('.ra-pre').addEventListener('change', () => { setPreset(); compute(); });
+  sel('.ra-type').addEventListener('change', () => { setType(); compute(); });
+  root.querySelectorAll('.ra-m,.ra-g,.ra-a,.ra-b,.ra-t,.ra-half').forEach((el) => { el.addEventListener('input', later); el.addEventListener('change', later); });
+  q('.ra-curves').addEventListener('click', runCurves);
+  q('.ra-solvea').addEventListener('click', () => { if (last?.req) { inp('.ra-a').value = last.req.value.toExponential(4); compute(); } });
+  q('.ra-solveb').addEventListener('click', () => { if (last?.reqB) { inp('.ra-b').value = last.reqB.value.toExponential(4); compute(); } });
+  q('.ra-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ra-copy').textContent = 'Copied'; } catch { q('.ra-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ra-copy').textContent = 'Copy result'; }, 1500); });
+  q('.ra-csvy').addEventListener('click', () => save(new Blob([csvY], { type: 'text/csv' }), 'relic-abundance-Y.csv', 'text/csv'));
+  q('.ra-csvc').addEventListener('click', () => { if (!csvC) { setErr('Press "Compute both curves" first.'); return; } save(new Blob([csvC], { type: 'text/csv' }), 'relic-abundance-curves.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => figs.forEach(([c, f]) => paint(q<HTMLCanvasElement>(c), f)));
+  wireDownloads(q('.dl'), () => ({ title: 'Relic abundance', subtitle: copyText.split('\n')[0] ?? '', file: 'relic-abundance', sections: report }));
+  void checkModel; setPreset(); compute();
+</script>
+
+<style is:inline>
+  .rla h3 { margin: 18px 0 8px; font-size: 15px; }
+  .rla a { color: var(--accent); }
+  .rla .ra-facts td:last-child { color: var(--muted); font-size: 13px; }
+  .rla .ra-facts td:first-child { white-space: nowrap; }
+  .rla .ra-pills { margin: 4px 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .rla progress { width: 160px; max-width: 100%; accent-color: var(--accent); }
+  .rla canvas.ax-fig { max-width: 720px; }
+  .rla details summary { cursor: pointer; margin-top: 14px; color: var(--accent); }
+  .rla details ol { padding-left: 20px; font-size: 14px; }
+</style>
