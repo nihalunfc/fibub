@@ -12,7 +12,7 @@ order: 2
 icon: target
 works: offline
 updated: 2026-11-24
-related: [decay-calculator, decay-chain, beer-lambert-calculator, uncertainty-calculator, stopping-power, counting-statistics, spectrum-peak-fitter, decay-heat]
+related: [decay-calculator, decay-chain, beer-lambert-calculator, uncertainty-calculator, stopping-power, counting-statistics, spectrum-peak-fitter, decay-heat, photon-transport]
 sources:
   - "No attenuation data is used: the built-in coefficients are computed from formulas. Klein-Nishina Compton cross-section: Klein, O. and Nishina, Y. (1929), Zeitschrift für Physik 52, 853. Photoelectric scaling law (the Born limits that give the familiar Z⁴ to Z⁵ over E³ behaviour) and near-threshold pair production: Heitler, W., The Quantum Theory of Radiation, and Evans, R. D., The Atomic Nucleus."
   - "Exponential attenuation, half- and tenth-value layers, and the Berger buildup form B = 1 + a μx e^(b μx): standard results, for example Knoll, G. F., Radiation Detection and Measurement, and Shultis, J. K. and Faw, R. E., Radiation Shielding."

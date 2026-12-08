@@ -12,7 +12,7 @@ order: 3326
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [waveguide-modes, thin-film-coating, diffraction-patterns, field-line-plotter, electrostatics-solver, schrodinger-solver]
+related: [waveguide-modes, thin-film-coating, diffraction-patterns, field-line-plotter, electrostatics-solver, schrodinger-solver, photonic-bands]
 sources:
   - "Method: Yee (1966), IEEE Trans. Antennas Propag. 14, 302 (the staggered grid); Roden and Gedney (2000), Microwave Opt. Technol. Lett. 27, 334 (convolutional PML); Mur (1981), IEEE Trans. Electromagn. Compat. 23, 377 (absorbing boundary); Taflove and Hagness, Computational Electrodynamics (3rd ed., 2005); transfer-matrix method as in Hecht, Optics. Checked against the exact transfer-matrix formula, closed-form Fresnel results and a NumPy FDTD run."
 flow:

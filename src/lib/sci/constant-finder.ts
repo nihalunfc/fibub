@@ -509,6 +509,22 @@ export function identify(text: string, o: FinderOptions = {}): Report {
     const rel = findRelation(bases, W, f, { method: 'pslq' });
     if (rel && rel.coef.slice(2).every((c) => c !== 0n) || (rel && rel.coef[0] !== 0n && rel.coef.slice(1).filter((c) => c !== 0n).length >= 2)) keepIfNew(rel, bases, 'linear', totalTries);
   }
+  // 3b. ratios of two linear forms: x = (a + b c) / (d + e c) for one constant c (basis 1, c, x, x c). Catches 1/(2G), 6/zeta(3), 6e/(2e - 3).
+  if (!cands.some((c) => c.verdict === 'strong') && !over()) {
+    prog('Searching ratios of linear forms');
+    const lin = (a: bigint, b: bigint, lab: string) => { const p: string[] = []; if (a !== 0n) p.push(a.toString()); if (b !== 0n) p.push((p.length ? (b < 0n ? ' − ' : ' + ') : b < 0n ? '−' : '') + (babs(b) === 1n ? '' : babs(b).toString() + '·') + lab); else if (!p.length) p.push('0'); if (a < 0n && p.length > 1) { /* sign of the leading term stays as written */ } return p.join(''); };
+    for (const id of atoms) {
+      if (over()) { notes.push('Stopped the ratio search early (time limit).'); break; }
+      const cv = vals[id], lab = ATOM_BY_ID[id].label, bases: Basis[] = [xB, oneB, mkAtomB(id), { label: 'x·' + lab, v: (x * cv) / S, u: cv }]; tries++;
+      const rel = findRelation(bases, W, f, { method: 'pslq' });
+      if (!rel || rel.coef[3] === 0n || (rel.coef[1] === 0n && rel.coef[2] === 0n)) continue;
+      const c = rel.coef, sg = (c[0] !== 0n ? c[0] : c[3]) < 0n ? -1n : 1n; // x = -(c1 + c2 k) / (c0 + c3 k)
+      const num = lin(-c[1] * sg, -c[2] * sg, lab), den = lin(c[0] * sg, c[3] * sg, lab);
+      const key = 'mob|' + id + '|' + c.map(String).join(','); if (found.has(key)) continue; found.add(key);
+      const wrap = (t: string) => (/[ ·]/.test(t) ? `(${t})` : t);
+      addCand({ kind: 'linear', formula: `x = ${wrap(num)} / ${wrap(den)}`, relation: `${c[0]}·x + ${c[1]} + ${c[2]}·${lab} + ${c[3]}·x·${lab} = 0`, coef: c.map(bigStr), labels: bases.map((b) => b.label), method: 'PSLQ, ratio of linear forms', used: usedDigits(c), explained: Math.min(f, Math.max(0, Math.round(-rel.residualLog10))), extra: 'A ratio of two linear forms in one constant.' }, totalTries + nSingle);
+    }
+  }
   // 4. products of powers: ln|x| = sum a_i ln p_i
   if (x > 0n && !over()) {
     prog('Searching products of powers');

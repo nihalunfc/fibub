@@ -12,7 +12,7 @@ order: 5
 icon: table
 works: offline
 updated: 2026-11-09
-related: [bloch-sphere, hydrogen-orbitals, operator-algebra, error-correcting-codes, cipher-teacher, logic-simplifier, matrix-calculator]
+related: [bloch-sphere, hydrogen-orbitals, operator-algebra, error-correcting-codes, cipher-teacher, logic-simplifier, matrix-calculator, stabilizer-codes]
 sources:
   - "OpenQASM 2.0 language and the qelib1.inc gate definitions: Cross, A. W., Bishop, L. S., Smolin, J. A. and Gambetta, J. M. (2017), Open Quantum Assembly Language, arXiv:1707.03429 (the specification; no code from it is used)."
   - "State-vector simulation and gate matrices: standard textbook results, for example Nielsen, M. A. and Chuang, I. L., Quantum Computation and Quantum Information."

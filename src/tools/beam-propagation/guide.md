@@ -12,7 +12,7 @@ order: 3341
 icon: wave
 works: offline
 updated: 2026-12-07
-related: [diffraction-patterns, gaussian-beam, lens-ray-tracer, polarisation-calculator, fdtd-simulator]
+related: [diffraction-patterns, gaussian-beam, lens-ray-tracer, polarisation-calculator, fdtd-simulator, photonic-bands]
 sources:
   - "Goodman, J. W. (2017), Introduction to Fourier Optics (4th ed.), W. H. Freeman."
   - "Voelz, D. G. (2011), Computational Fourier Optics: A MATLAB Tutorial, SPIE Press."

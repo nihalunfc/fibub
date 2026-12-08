@@ -56,6 +56,21 @@ Choose **y² = x³ + 2x + 2 mod 17**. The tool counts 19 points including O. Has
 - **p = 15** is not prime, so numbers mod 15 are not a field; the tool refuses.
 - **y² = x³ + x + 5 mod 11** has exactly 11 points (an anomalous curve), which is weak for cryptography.
 
+## Research section: conductor, point counts, torsion and a_p
+
+Below the result, the **Research tools** card takes a curve in full long Weierstrass form, y² + a₁xy + a₃y = x³ + a₂x² + a₄x + a₆ with whole-number coefficients, and does the everyday jobs people open a number-theory package for. Pick an example (37a, 11a, 14a, 389a and a large-prime case are built in) or type the five coefficients.
+
+- **Minimal model and reduction types.** Over ℚ the tool lowers the discriminant by the changes of variable x → u²x + r that keep the coefficients whole numbers, then lists each bad prime as multiplicative (split or non-split) or additive.
+- **Conductor.** Good primes contribute nothing and multiplicative primes contribute p. For additive reduction at 2 or 3 the exponent needs Tate's algorithm with wild ramification, so the tool says "not computed" there instead of guessing.
+- **Point counting up to 2⁶².** Over F_p with p up to 4.6 × 10¹⁸, counts below 3 million are done directly; larger ones use baby-step giant-step inside the Hasse interval p + 1 ± 2√p, and the result is checked against that interval.
+- **a_p table and L-series hint.** a_p = p + 1 − #E(F_p) for primes up to your limit, and the partial product of N_p/p, which grows like (log X)^r for rank r. It is a hint about the rank, not a proof.
+- **Torsion over ℚ.** Found by the Nagell-Lutz test on the short model and cross-checked: the torsion order must divide #E(F_p) for every good prime p, and the tool shows that gcd.
+- **Rational points and heights.** A search over x = a/d² gives points of small height, with the naive height log max(|num|, |den|) of x and the canonical height ĥ, which is zero exactly for torsion points.
+
+**Worked example (checked against independent code).** Curve 37a is y² + y = x³ − x. Its discriminant is 37, so the conductor is 37 and the torsion is trivial; (0, 0) has canonical height 0.0511114, and a₂, a₃, a₅, a₇ = −2, −3, −2, −1. Curve 11a (y² + y = x³ − x² − 10x − 20) has conductor 11 and torsion Z/5, with a₂, a₃, a₅, a₇ = −2, −1, 1, −2.
+
+**Limits.** Heights are estimates from a few doubling steps. The rank is not computed (no 2-descent), only hinted at and bounded below by the points found. For additive reduction at 2 or 3 the conductor is not computed, and coefficients must be whole numbers.
+
 ## FAQs
 
 **Why do the three points on a line add to zero?** Because the group law is defined that way: P + Q + R = O when they are collinear. Reflecting the third point gives P + Q. A vertical line meets the curve in P, −P and O, which is why P + (−P) = O.

@@ -12,7 +12,7 @@ order: 3428
 icon: star
 works: offline
 updated: 2026-12-07
-related: [blackbody-calculator, hr-diagram, magnitude-flux-converter, ode-solver, plasma-parameters]
+related: [blackbody-calculator, hr-diagram, magnitude-flux-converter, ode-solver, plasma-parameters, radiative-transfer]
 sources:
   - "Chandrasekhar, S. (1939), An Introduction to the Study of Stellar Structure, University of Chicago Press (Lane-Emden equation, white dwarf equation of state, the limiting mass)."
   - "Chandrasekhar, S. (1931), The maximum mass of ideal white dwarfs, Astrophysical Journal 74, 81."
