@@ -32,6 +32,13 @@ export function hillsMass(ms: number, rs: number, f = 2): number {
   return Math.pow(R * C * C / (f * G), 1.5) / Math.sqrt(M) / MSUN;
 }
 
+/**
+ * Hills mass with the relativistic tidal tensor evaluated at the innermost bound (marginally bound) orbit, equatorial,
+ * Mummery 2024 (arXiv:2312.00557) eq. 64: M_H = [5 R*^3 c^6 / (G^3 M*)]^(1/2) / (1 + sqrt(1 - a))^3, which is sqrt 5
+ * times the Newtonian capture value above (r_mb = (1 + sqrt(1 - a))^2 GM/c^2). Negative a = retrograde.
+ */
+export const hillsMassGR = (ms: number, rs: number, a: number) => Math.sqrt(5) * hillsMass(ms, rs, rMarginallyBound(a));
+
 /** Guillochon and Ramirez-Ruiz 2013 appendix A fits (A5 to A10). gamma is 5/3 or 4/3. */
 export type Gamma = '5/3' | '4/3';
 export const BETA_RANGE: Record<Gamma, [number, number]> = { '5/3': [0.5, 2.5], '4/3': [0.6, 4.0] };
@@ -56,7 +63,7 @@ export function grrC(g: Gamma, b: number): number {
 export type TdeIn = { mbh: number; ms: number; rs: number; beta: number; gamma: Gamma; spin: number; eta?: number };
 export type TdeOut = {
   rt: number; rp: number; rs: number; rg: number; rtOverRs: number; rmb: number; captured: boolean;
-  hillsS: number; hillsSpin: number; hillsRetro: number;
+  hillsS: number; hillsSpin: number; hillsRetro: number; hillsGR: number;
   dE: number; tmin: number; mdotFrozen: number; mPeakFrozen: number;
   inFit: boolean; mdotGRR: number; tpeakGRR: number; dM: number; full: boolean;
   eta: number; lPeak: number; lEdd: number; mdotEdd: number; eddRatio: number; mdotPeakUse: number; tPeakUse: number;
@@ -90,7 +97,7 @@ export function tde(p: TdeIn): TdeOut {
   const vp = Math.sqrt(2 * G * M / rp);
   return {
     rt, rp, rs: Rs, rg: Rg, rtOverRs: rt / Rs, rmb, captured: rp <= rmb,
-    hillsS: hillsMass(ms, rs, 2), hillsSpin: hillsMass(ms, rs, rMarginallyBound(spin)), hillsRetro: hillsMass(ms, rs, rMarginallyBound(-Math.abs(spin))),
+    hillsS: hillsMass(ms, rs, 2), hillsSpin: hillsMass(ms, rs, rMarginallyBound(spin)), hillsRetro: hillsMass(ms, rs, rMarginallyBound(-Math.abs(spin))), hillsGR: hillsMassGR(ms, rs, spin),
     dE, tmin, mdotFrozen, mPeakFrozen: Ms / 2,
     inFit, mdotGRR, tpeakGRR, dM: frac * ms, full,
     eta, lPeak, lEdd, mdotEdd, eddRatio: mdotPeakUse / mdotEdd, mdotPeakUse, tPeakUse, rate, vp,

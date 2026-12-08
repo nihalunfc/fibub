@@ -98,6 +98,7 @@ import Downloads from '../../components/Downloads.astro';
       fact('Marginally bound orbit', `${sig(o.rmb / o.rg, 4)} GM/c²`, 'a parabolic star coming closer than this plunges in (equatorial orbit)'),
       fact('Hills mass (r_t = r_s)', `${sig(o.hillsS, 3)} M☉`, 'classic value, no spin'),
       fact('Hills mass with spin', `${sig(o.hillsSpin, 3)} M☉ prograde, ${sig(o.hillsRetro, 3)} M☉ retrograde`, `r_t = r_mb for |a| = ${Math.abs(p.spin)}`),
+      fact('Hills mass, relativistic tides', `${sig(o.hillsGR, 3)} M☉`, `Mummery (2024): the full tidal tensor at r_mb raises it by √5; spin a = ${p.spin}`),
       fact('Energy spread Δε', `${sig(o.dE, 4)} erg/g`, 'G M R* / r_t², frozen in at the tidal radius'),
       fact('Most bound debris returns', tfmt(o.tmin), 't_min = 2π G M / (2Δε)^3/2'),
       fact('Frozen-in peak rate', `${sig(msunyr(o.mdotFrozen), 4)} M☉/yr`, 'M* / (3 t_min), whole star, half of it bound'),

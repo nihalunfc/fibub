@@ -18,6 +18,7 @@ sources:
   - "Rees, M. J. (1988), Nature 333, 523: tidal radius, the frozen-in energy spread and the t^-5/3 fallback law; Phinney, E. S. (1989), IAU Symposium 136, 543."
   - "Guillochon, J. and Ramirez-Ruiz, E. (2013), ApJ 767, 25 (arXiv:1206.2350), appendix A, equations A5 to A10: peak fallback rate, peak time and stripped mass against β for γ = 4/3 and 5/3 polytropes, and β_d = 0.9 and 1.85 for full disruption."
   - "Bardeen, J. M., Press, W. H. and Teukolsky, S. A. (1972), ApJ 178, 347: marginally bound orbit radius and the ISCO of a Kerr black hole; the spin-dependent Hills mass as in Kesden, M. (2012), PRD 85, 024037."
+  - "Mummery, A. (2024), arXiv:2312.00557, equation 64: equatorial Hills mass with the relativistic tidal tensor, √5 times the Newtonian capture value."
   - "Stone, N. C. and Metzger, B. D. (2016), MNRAS 455, 859 (arXiv:1410.7772), equation 27: rate per galaxy 2.9 × 10⁻⁵ per year × (M/10⁸ M☉)^−0.404. Solar radius: IAU 2015 nominal value."
   - "Checked against scipy (root finding for the Hills mass, Kepler period of the most bound debris, Kerr ISCO efficiency) and exact identities."
 flow:
@@ -53,7 +54,7 @@ You set the black hole mass, the star's mass and radius, how deep the orbit goes
 
 ## Method and equations
 
-The tidal radius is r_t = R* (M_BH / M*)^(1/3). The pericentre is r_p = r_t / β. The star is swallowed whole when r_p is inside the marginally bound orbit r_mb = (2 − a + 2√(1 − a)) GM/c² of a parabolic orbit around a Kerr hole (4 GM/c² with no spin). Setting r_t equal to f GM/c² gives the Hills mass M_H = (R* c² / (f G))^(3/2) M*^(−1/2); f = 2 (the Schwarzschild radius) gives the classic 1.1 × 10⁸ M☉ for the Sun.
+The tidal radius is r_t = R* (M_BH / M*)^(1/3). The pericentre is r_p = r_t / β. The star is swallowed whole when r_p is inside the marginally bound orbit r_mb = (2 − a + 2√(1 − a)) GM/c² of a parabolic orbit around a Kerr hole (4 GM/c² with no spin). Setting r_t equal to f GM/c² gives the Hills mass M_H = (R* c² / (f G))^(3/2) M*^(−1/2); f = 2 (the Schwarzschild radius) gives the classic 1.1 × 10⁸ M☉ for the Sun. Evaluating the full relativistic tidal tensor at r_mb (Mummery 2024) raises the capture value by √5: 9.0 × 10⁷ M☉ for the Sun without spin and 8 times more for a maximally spinning hole, which the tool also shows.
 
 In the frozen-in picture the star keeps its shape until the tidal radius, so the debris has a spread of specific orbital energy Δε = G M R* / r_t². The most bound gas returns after one orbital period, t_min = 2π G M / (2Δε)^(3/2). With mass spread evenly in energy, Kepler's third law gives Ṁ(t) = M* / (3 t_min) × (t / t_min)^(−5/3).
 
