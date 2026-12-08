@@ -12,7 +12,7 @@ ads: true
 order: 3322
 icon: sigma
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [schwarzschild-orbits, spacetime-diagram, tensor-fields, symbolic-algebra, gw-chirp]
 sources:
   - "Misner, C. W., Thorne, K. S. and Wheeler, J. A. (1973), Gravitation, W. H. Freeman: the sign and index conventions used here (R^a_bcd = ∂_c Γ^a_db − ..., R_bd = R^a_bad, G_ab = R_ab − R g_ab / 2). Carroll, S. M. (2004), Spacetime and Geometry, Addison-Wesley, chapters 3 and 7 for the example metrics."
@@ -56,9 +56,13 @@ The metric entries are turned into exact rational functions of the coordinates, 
 
 Schwarzschild, `-(1-2M/r), 1/(1-2M/r), r^2, r^2 sin(θ)^2`: Γ^r_tt = M(r − 2M)/r³, Γ^t_tr = M/(r(r − 2M)), the Ricci tensor is zero, and K = 48M²/r⁶, so at r = 6M it is 1/(972 M⁴). The 2-sphere `a^2, a^2 sin(θ)^2` gives R = 2/a². Both match sympy.
 
+## Fractional powers
+
+Powers with a fixed fraction work: `r^(1/3)`, `M^(2/3)`, `r^(-2/3)`, `(1+r^2)^(1/3)` and `cbrt(r)`. A cube root (or fourth, fifth, and so on, up to the twelfth) is kept as an exact object g with g³ = the thing under the root, so g³ turns back into r, derivatives come out as exact fractions (d/dr of r^(1/3) is g/(3r)), and the Ricci scalar prints with `root(r, 3)` in the Python (sympy) form and a cube-root sign in LaTeX. The preset "Regular black hole with M^(2/3)" is f = 1 − (2M/r) exp(−aM^(2/3)/r²), whose Ricci scalar 4aM^(5/3)(2aM^(2/3) − r²)e^(−aM^(2/3)/r²)/r⁷ matches the form published in a 2025 paper. Because g³ and r are the same number, two exact forms of one answer can look different (for example r/g and g²); the finite-difference check below the result is the safeguard, and the research checks compare five fractional-power metrics with sympy to 1e-9. Roots are taken as the positive real root, so keep r positive.
+
 ## Limits
 
-Mathematica packages handle abstract index notation, Weyl and Petrov classification, perturbations, and arbitrary functions of several variables; this tool takes explicit metrics. Kerr is not a preset because it takes minutes in the browser (you can still type it; use Stop if it runs long). Powers must be whole or half-integers, and unknown functions must depend on one coordinate.
+Mathematica packages handle abstract index notation, Weyl and Petrov classification, perturbations, and arbitrary functions of several variables; this tool takes explicit metrics. Kerr is not a preset because it takes minutes in the browser (you can still type it; use Stop if it runs long). Powers must be whole numbers or fractions with a denominator up to 12 (not a variable or a decimal like 0.3333), and unknown functions must depend on one coordinate.
 
 ## FAQs
 

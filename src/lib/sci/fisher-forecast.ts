@@ -6,12 +6,139 @@ import { solve, eigSym } from './optimisation-solver.ts';
 
 export type Mat = number[][];
 
+// ---------- model formulas with integral(...) and "where" helper definitions ----------
+// integral(body, t, a, b) is the definite integral of body over the dummy name t from a to b (integral(body, a, b) uses t).
+// "where E(z) = ...; D(z) = ..." after the formula defines helper functions, written out before the formula is read.
+// The integral uses 20-point Gauss-Legendre panels, halved until two successive answers agree to about 1e-13 (Press et al. 2007, section 4.6).
+const GL20 = (() => { // nodes and weights on [-1, 1] by Newton iteration on Legendre polynomials
+  const n = 20, x: number[] = [], w: number[] = [];
+  for (let i = 0; i < n / 2; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 1;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 0; j < n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j + 1) * z * p2 - j * p3) / (j + 1); }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = -z; x[n - 1 - i] = z; w[i] = w[n - 1 - i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+})();
+/** Integral of f from a to b by composite Gauss-Legendre with panel doubling. Returns NaN if f is not finite on the way. */
+export function integrate(f: (t: number) => number, a: number, b: number): number {
+  if (a === b) return 0;
+  const once = (panels: number) => { let s = 0; const h = (b - a) / panels; for (let p = 0; p < panels; p++) { const m = a + (p + 0.5) * h; for (let k = 0; k < GL20.x.length; k++) s += GL20.w[k] * f(m + 0.5 * h * GL20.x[k]); } return s * 0.5 * h; };
+  let prev = once(1);
+  for (let panels = 2; panels <= 512; panels *= 2) {
+    const cur = once(panels);
+    if (!Number.isFinite(cur)) return NaN;
+    if (Math.abs(cur - prev) <= 1e-13 * Math.max(1, Math.abs(cur))) return cur;
+    prev = cur;
+  }
+  return prev;
+}
+function matchClose(t: string, open: number): number {
+  let d = 0;
+  for (let i = open; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')') { d--; if (d === 0) return i; } }
+  return -1;
+}
+function topSplit(t: string): string[] {
+  const out: string[] = []; let d = 0, from = 0;
+  for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === '(' || c === '[') d++; else if (c === ')' || c === ']') d--; else if (c === ',' && d === 0) { out.push(t.slice(from, i)); from = i + 1; } }
+  out.push(t.slice(from)); return out;
+}
+/** Write out "where" helper definitions (name(args) = expression, separated by semicolons) into the formula. */
+export function expandDefinitions(formula: string): string {
+  const parts = formula.split(/\bwhere\b/i);
+  if (parts.length === 1) return formula.trim();
+  if (parts.length > 2) throw new Error('Use "where" once, then the helper definitions separated by semicolons');
+  let main = parts[0].trim();
+  const defs = parts[1].split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+    const m = /^([A-Za-z_][A-Za-z0-9_]*)\s*\(([^()]*)\)\s*=(.*)$/s.exec(d);
+    if (!m) throw new Error(`A helper definition looks like E(z) = sqrt(Om*(1+z)^3 + 1 - Om) (got "${d}")`);
+    return { name: m[1], args: m[2].split(',').map((a) => a.trim()).filter(Boolean), body: m[3].trim() };
+  });
+  const expand = (t: string, depth: number): string => {
+    if (depth > 8) throw new Error('The helper definitions refer to each other in a loop');
+    for (const d of defs) {
+      const re = new RegExp(`(?<![A-Za-z0-9_])${d.name}\\s*\\(`);
+      for (let m = re.exec(t); m; m = re.exec(t)) {
+        const open = m.index + m[0].length - 1, close = matchClose(t, open);
+        if (close < 0) throw new Error(`${d.name}( is missing its closing bracket`);
+        const vals = topSplit(t.slice(open + 1, close)).map((a) => a.trim());
+        if (vals.length !== d.args.length) throw new Error(`${d.name} takes ${d.args.length} value${d.args.length === 1 ? '' : 's'}`);
+        let body = d.body;
+        d.args.forEach((a, i) => { body = body.replace(new RegExp(`(?<![A-Za-z0-9_.])${a}(?![A-Za-z0-9_])`, 'g'), `\u0001${i}\u0002`); });
+        body = body.replace(/\u0001(\d+)\u0002/g, (_, i) => `(${vals[Number(i)]})`);
+        t = t.slice(0, m.index) + '(' + expand(body, depth + 1) + ')' + t.slice(close + 1);
+      }
+    }
+    return t;
+  };
+  return expand(main, 0);
+}
+type PNode = ReturnType<typeof parse>;
+type IntegralPart = { dummy: string; slot: string; body: PNode; lo: PNode; hi: PNode };
+const renameVar = (n: PNode, from: string, to: string): PNode => (n.t === 'var' ? (n.name === from ? { t: 'var', name: to } : n) : n.t === 'neg' ? { t: 'neg', a: renameVar(n.a, from, to) } : n.t === 'bin' ? { ...n, a: renameVar(n.a, from, to), b: renameVar(n.b, from, to) } : n.t === 'fn' ? { ...n, args: n.args.map((a) => renameVar(a, from, to)) } : n);
+const slotsIn = (n: PNode) => variables(n).filter((v) => /^__I\d+$/.test(v));
+/** Pull every integral(...) out of the text, innermost first, leaving __Ik placeholder names. Each part's own integration name becomes __Dk. */
+function extractIntegrals(text: string): { rest: string; parts: IntegralPart[] } {
+  const parts: IntegralPart[] = []; let t = text;
+  for (;;) {
+    const re = /(?<![A-Za-z0-9_])integral\s*\(/g; let innermost = -1, open = -1;
+    for (let m = re.exec(t); m; m = re.exec(t)) {
+      const o = m.index + m[0].length - 1, c = matchClose(t, o);
+      if (c < 0) throw new Error('integral( is missing its closing bracket');
+      if (!/(?<![A-Za-z0-9_])integral\s*\(/.test(t.slice(o + 1, c))) { innermost = m.index; open = o; break; }
+    }
+    if (innermost < 0) break;
+    const close = matchClose(t, open), args = topSplit(t.slice(open + 1, close)).map((a) => a.trim());
+    if (args.length !== 3 && args.length !== 4) throw new Error('Write integral(formula, t, from, to), for example integral(1/sqrt(Om*(1+t)^3 + 1 - Om), t, 0, x)');
+    const dummy = args.length === 4 ? args[1] : 't';
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(dummy)) throw new Error(`The second thing in integral( is the name you integrate over, such as t (got "${dummy}")`);
+    const [bodyT, loT, hiT] = args.length === 4 ? [args[0], args[2], args[3]] : [args[0], args[1], args[2]];
+    const k = parts.length;
+    parts.push({ dummy, slot: `__I${k}`, body: renameVar(parse(bodyT), dummy, `__D${k}`), lo: parse(loT), hi: parse(hiT) });
+    t = t.slice(0, innermost) + `__I${k}` + t.slice(close + 1);
+  }
+  // an outer integral's name that an inner one uses (in its limits or body, unshadowed) is the outer's __D
+  for (let k = 0; k < parts.length; k++) {
+    const seen = new Set<number>(), todo = [...slotsIn(parts[k].body), ...slotsIn(parts[k].lo), ...slotsIn(parts[k].hi)].map((v) => Number(v.slice(3)));
+    while (todo.length) { const d = todo.pop()!; if (seen.has(d)) continue; seen.add(d); const q = parts[d]; todo.push(...[...slotsIn(q.body), ...slotsIn(q.lo), ...slotsIn(q.hi)].map((v) => Number(v.slice(3)))); }
+    for (const d of seen) { const q = parts[d]; q.body = renameVar(q.body, parts[k].dummy, `__D${k}`); q.lo = renameVar(q.lo, parts[k].dummy, `__D${k}`); q.hi = renameVar(q.hi, parts[k].dummy, `__D${k}`); }
+  }
+  return { rest: t, parts };
+}
+/** Names a model formula uses (in order of first appearance), integration names and helper names left out. */
+export function modelNames(formula: string): string[] {
+  const text = expandDefinitions(formula), { rest, parts } = extractIntegrals(text);
+  const set = new Set<string>();
+  for (const v of variables(parse(rest.replace(/__I\d+/g, '0')))) set.add(v);
+  for (const p of parts) for (const nd of [p.lo, p.hi, p.body]) for (const v of variables(nd)) if (!v.startsWith('__')) set.add(v);
+  const pos = (v: string) => { const m = new RegExp(`(?<![A-Za-z0-9_.])${v}(?![A-Za-z0-9_])`).exec(text); return m ? m.index : 1e9; };
+  return [...set].sort((a, b) => pos(a) - pos(b));
+}
+/** Compile a model formula (which may use integral and "where") to a function of the values of `names`. */
+export function compileModel(formula: string, names: string[]): (v: ArrayLike<number>) => number {
+  const { rest, parts } = extractIntegrals(expandDefinitions(formula));
+  if (!parts.length) return compile(parse(rest), names);
+  const P = parts.length, n = names.length, all = [...names, ...parts.map((p) => p.slot), ...parts.map((_, k) => `__D${k}`)];
+  const fns = parts.map((p) => ({ lo: compile(p.lo, all), hi: compile(p.hi, all), body: compile(p.body, all), dl: [...slotsIn(p.lo), ...slotsIn(p.hi)].map((v) => Number(v.slice(3))), db: slotsIn(p.body).map((v) => Number(v.slice(3))) }));
+  const dOuter = slotsIn(parse(rest)).map((v) => Number(v.slice(3))), outer = compile(parse(rest), all), buf = new Float64Array(all.length);
+  const part = (k: number): number => {
+    const f = fns[k]; for (const d of f.dl) buf[n + d] = part(d);
+    const a = f.lo(buf), b = f.hi(buf), di = n + P + k;
+    return integrate((u) => { buf[di] = u; for (const d of f.db) buf[n + d] = part(d); return f.body(buf); }, a, b);
+  };
+  return (v) => { for (let i = 0; i < n; i++) buf[i] = v[i]; for (const d of dOuter) buf[n + d] = part(d); return outer(buf); };
+}
+
 export function formulaParams(formula: string, xName = 'x'): string[] {
-  return variables(parse(formula)).filter((v) => v !== xName);
+  return modelNames(formula).filter((v) => v !== xName);
 }
 /** y(x; theta) as a function. Throws on an unknown name. */
 export function makeModel(formula: string, params: string[], xName = 'x'): (x: number, th: ArrayLike<number>) => number {
-  const f = compile(parse(formula), [xName, ...params]), buf = new Float64Array(params.length + 1);
+  const f = compileModel(formula, [xName, ...params]), buf = new Float64Array(params.length + 1);
   return (x, th) => { buf[0] = x; for (let i = 0; i < params.length; i++) buf[i + 1] = th[i]; return f(buf); };
 }
 
@@ -87,7 +214,7 @@ export function figureOfMerit(cov: Mat, keep: number[]): number {
 export function transformCov(cov: Mat, Jd: Mat): Mat { return matMul(matMul(Jd, cov), matT(Jd)); }
 /** Numerical Jacobian of derived formulas q_k(theta). */
 export function derivedJacobian(formulas: string[], params: string[], th: number[], rel = 1e-4): { J: Mat; values: number[] } {
-  const fs = formulas.map((f) => compile(parse(f), params));
+  const fs = formulas.map((f) => compileModel(f, params));
   const ev = (t: number[]) => fs.map((f) => f(t));
   const J = jacobian(ev, th, rel, 'central');
   return { J, values: ev(th) };
