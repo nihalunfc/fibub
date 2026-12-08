@@ -2,6 +2,7 @@
 // Continuous: p(x) = (a-1)/xmin (x/xmin)^-a, MLE a = 1 + n / sum ln(x/xmin). Discrete: p(x) = x^-a / zeta(a, xmin), MLE by search.
 // xmin is the value (among candidates) that minimises the Kolmogorov-Smirnov distance. Checked in tests/eqviz2/power-laws.mjs.
 import { rng, normCdf, normPdf } from './distributions.ts';
+import { normSf } from './hyptest.ts';
 export { rng };
 
 // ---------- Hurwitz zeta by Euler-Maclaurin ----------
@@ -93,7 +94,7 @@ export function compare(sorted: ArrayLike<number>, fit: Fit, discrete: boolean):
   const lnl = (p: number[]) => { const mu = p[0], s = Math.exp(p[1]); return tail.map((x, i) => discrete ? ln(Math.max(normCdf((ln(x + 0.5) - mu) / s) - normCdf((ln(x - 0.5) - mu) / s), 1e-300)) - lnPhi(-(ln(xm - 0.5) - mu) / s) : -lx[i] - ln(s) - 0.5 * ln(2 * Math.PI) - 0.5 * ((lx[i] - mu) / s) ** 2 - lnPhi(-(ln(xm) - mu) / s)); };
   const nll = (p: number[]) => { const l = lnl(p).reduce((s, v) => s + v, 0); return Number.isFinite(l) ? -l : 1e300; };
   const best = nelder(nll, [mu0, ln(sd0)], [0.5, 0.3]), lln = lnl(best);
-  const vu = (other: number[], name: string, params: string): Alt => { let R = 0, s2 = 0; const d = lpl.map((v, i) => v - other[i]); for (const x of d) R += x; const m = R / n; for (const x of d) s2 += (x - m) ** 2; const sd = Math.sqrt(s2 / n), z = sd > 0 ? R / (Math.sqrt(n) * sd) : 0; return { name, params, R, z, p: 2 * (1 - normCdf(Math.abs(z))), ll: other.reduce((s, v) => s + v, 0) }; };
+  const vu = (other: number[], name: string, params: string): Alt => { let R = 0, s2 = 0; const d = lpl.map((v, i) => v - other[i]); for (const x of d) R += x; const m = R / n; for (const x of d) s2 += (x - m) ** 2; const sd = Math.sqrt(s2 / n), z = sd > 0 ? R / (Math.sqrt(n) * sd) : 0; return { name, params, R, z, p: 2 * normSf(Math.abs(z)), ll: other.reduce((s, v) => s + v, 0) }; };
   return { pl: { name: 'power law', params: `α = ${a.toFixed(3)}`, R: 0, z: 0, p: 1, ll: lpl.reduce((s, v) => s + v, 0) }, exp: vu(lex, 'exponential', `λ = ${lam.toPrecision(4)}`), logn: vu(lln, 'log-normal', `μ = ${best[0].toFixed(3)}, σ = ${Math.exp(best[1]).toFixed(3)}`) };
 }
 /** Fitted model curves for the plot: survival functions of the tail models, each equal to 1 at xmin. */
@@ -163,3 +164,13 @@ export function bootstrapChunk(sorted: ArrayLike<number>, fit: Fit, discrete: bo
   }
   return out;
 }
+
+/** A p-value for display: never "0". Below 1e-16 (or exactly 0, when a very strong result underflows) it reads "< 1e-16". Used after "p" and in table cells. */
+export function pText(p: number): string {
+  if (!Number.isFinite(p)) return 'n/a';
+  if (p < 1e-16) return '< 1e-16';
+  if (p < 0.0001) return p.toExponential(1).replace('e-', 'e−');
+  return String(+p.toPrecision(3));
+}
+/** The Monte Carlo p-value from `sims` simulations cannot be 0; zero hits means p is below one in `sims`. Returns the text to follow "p". */
+export function mcP(hits: number, sims: number): string { return hits === 0 ? `< ${+(1 / sims).toPrecision(2)}` : `= ${+(hits / sims).toPrecision(2)}`; }

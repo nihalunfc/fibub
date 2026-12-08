@@ -37,6 +37,14 @@ This tool does it the careful way, following Clauset, Shalizi and Newman (2009).
 4. Read the rival table. A p-value below 0.1 means one model clearly wins; above, the data cannot tell them apart.
 5. Switch the plot between the tail (CCDF) and rank-size, tap a point to read it, and try the goodness-of-fit simulation.
 
+## Three exponents side by side: auditing a published fit
+
+The Fit card prints the maximum-likelihood exponent and, directly under it, the two **least-squares** exponents that most published fits used: a straight line through the log-log **CCDF** (the tail plot), and a straight line through a **log-binned histogram**. Each shows how far it sits from the likelihood value ("−0.40 vs likelihood"). This is the quickest way to audit a Lotka, Zipf or Pareto exponent from a paper: paste or simulate data like the paper's, then see which of the three numbers the paper's method would have given. If the paper's value matches a least-squares line rather than the likelihood, its exponent is probably biased, and the gap on the page shows by how much. A least-squares fit also has no honest error bar, because the points of a CCDF are not independent.
+
+Worked example: choose **Broken: least-squares slope is biased**. The data are 400 numbers from a true power law with α = 2.5 and x_min = 1. The likelihood gives 2.537, the CCDF line 2.404 (0.13 low) and the log-binned histogram line 2.139 (0.40 low), because the sparse tail bins are noisy and bend the line. Another sample would scatter these a little, but the least-squares values are low on average and the likelihood is not.
+
+Very strong rejections: when a rival is rejected by a huge margin, the table shows p as "< 1e-16" (or a number such as 5.1e−15) and the goodness-of-fit simulation shows "p < 0.01" when none of its 100 simulated data sets fit worse. A p of exactly 0 is never printed, because it is only a limit of the arithmetic.
+
 ## What each setting does
 
 - **Kind of data**: counts and other whole numbers use the exact discrete power law; anything else uses the continuous one. "Decide for me" chooses whole numbers when all values are whole and the median is 100 or less.
