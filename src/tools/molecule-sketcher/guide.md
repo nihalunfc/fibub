@@ -14,7 +14,7 @@ order: 4075
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [smiles-checker, molecule-viewer, molar-mass-calculator]
+related: [smiles-checker, molecule-viewer, molar-mass-calculator, nmr-shift-predictor]
 sources:
   - "SMILES: Weininger (1988), J. Chem. Inf. Comput. Sci. 28, 31, and the OpenSMILES specification for chirality and ring closures. MOL V2000: Dalby et al. (1992), J. Chem. Inf. Comput. Sci. 32, 244 (CTfile format). Atomic weights and isotope masses from IUPAC tables as used in the Molar mass calculator. Checked against hand-derived formulas and masses, not against ChemDraw."
 flow:

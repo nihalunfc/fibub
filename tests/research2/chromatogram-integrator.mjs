@@ -53,4 +53,21 @@ const NOB = { ...I.DEFAULTS, baseline: 'none', window: 9, minHeight: 0 };
   const tu = grid(400, 0.02).map((x, i) => x + 0.004 * Math.sin(i)), y = tu.map((x) => gauss(x, 20, 4, 0.1)), r = I.integrate(tu, y, { ...NOB });
   ok(r.resampled && r.peaks.length === 1 && Math.abs(r.peaks[0].area - 20) < 0.5, 'unevenly spaced times are resampled and still integrate correctly');
   const tl = grid(300, 0.02), edge = I.integrate(tl, tl.map((x) => gauss(x, 5, 5.9, 0.1)), NOB); ok(edge.peaks.length === 1, 'a peak cut off by the end of the run does not crash'); }
+// 10. weighted calibration vs statsmodels WLS (weights 1/x and 1/x^2; standards 0.5, 1, 2, 5, 10, 50, 100), and S/N limits
+{ const x = [0.5, 1, 2, 5, 10, 50, 100], a = [21.0, 40.2, 83.5, 198.0, 410.5, 1985.0, 4090.0];
+  const W = { '1/x': { slope: 40.505413721692605, intercept: 0.43396969925634465, r2: 0.9997704488245953, seS: 0.2744844100763121, seI: 1.82061555285558, s: 3.425080066526279, slope0: 40.523442136498495, r20: 0.9997856551373501 }, '1/x2': { slope: 40.35739928503296, intercept: 0.7044921683470946, r2: 0.9994474035965734, seS: 0.4243871489787475, seI: 0.48770007792548214, s: 0.8730979535829192, slope0: 40.74285714285715, r20: 0.9995353101321008 } };
+  for (const [k, w] of Object.entries(W)) { const c = I.calibrate(x, a, false, k), mean = x.reduce((u, v) => u + (k === '1/x' ? 1 / v : 1 / (v * v)), 0) / x.length;
+    rel(c.slope, w.slope, 1e-9, `weighted ${k}: slope equals statsmodels WLS`); rel(c.intercept, w.intercept, 1e-9, `weighted ${k}: intercept`); rel(c.r2, w.r2, 1e-9, `weighted ${k}: weighted R squared`); rel(c.seSlope, w.seS, 1e-9, `weighted ${k}: SE of the slope`); rel(c.seIntercept, w.seI, 1e-9, `weighted ${k}: SE of the intercept`);
+    rel(c.sdResidual, w.s / Math.sqrt(mean), 1e-9, `weighted ${k}: residual SD (weights scaled to average 1)`); const z = I.calibrate(x, a, true, k); rel(z.slope, w.slope0, 1e-9, `weighted ${k}: slope through zero`); rel(z.r2, w.r20, 1e-9, `weighted ${k}: R squared through zero`); }
+  const u = I.calibrate(x, a), n = I.calibrate(x, a, false, 'none'); rel(u.slope, n.slope, 1e-15, 'default weighting is none (today\'s behaviour)');
+  let thr = false; try { I.calibrate([0, 1, 2], [1, 2, 3], false, '1/x'); } catch { thr = true; } ok(thr, 'weighting with an amount of zero gives a clear error');
+  const cal = I.calibrate(R.cal.x, R.cal.y), lim = I.snLimits(cal, 0.24472522982274486, 39.971 / 219.232); rel(lim.lod, 3 * 0.24472522982274486 * (39.971 / 219.232) / cal.slope, 1e-12, 'S/N 3 limit = 3 noise (area/height) / slope'); rel(lim.loq / lim.lod, 10 / 3, 1e-12, 'S/N 10 limit is 10/3 of the S/N 3 limit');
+  rel(I.snLimits(cal, 1, 1, { ptp: true }).lod, 1.5 / cal.slope, 1e-12, 'peak-to-peak noise uses S/N = 2H/h'); }
+// 11. noise and S/N from the raw trace vs scipy (savgol window 11 order 3 then robust SD of the residual 0.244725229822...)
+{ const e = I.exampleChromatogram(), r = I.integrate(e.t, e.y, { ...I.DEFAULTS, minHeight: 5 }); rel(r.noiseRaw, 0.24472522982274486, 1e-6, 'raw noise = 1.4826 MAD of (data - Savitzky-Golay) equals scipy'); rel(r.peaks[0].sn, r.peaks[0].height / r.noiseRaw, 1e-12, 'S/N = height / noise'); }
+// 12. plate counts: Gaussian (all three equal (tR / sigma)^2), EMG moments (exact (mu + tau)^2 / (sigma^2 + tau^2)) and tangent (dense numpy measurement)
+{ const t = grid(1201, 0.01), g = I.integrate(t, t.map((x) => gauss(x, 30, 6, 0.1)), NOB).peaks[0];
+  rel(g.plates, 3600, 0.02, 'Gaussian half-height plates = (tR / sigma)^2'); rel(g.platesTangent, 3600, 0.03, 'Gaussian tangent plates = 16 (tR / Wb)^2 = (tR / sigma)^2'); rel(g.platesMoment, 3600, 0.03, 'Gaussian moment plates = (tR / sigma)^2');
+  const t2 = grid(801, 0.01), e = I.integrate(t2, t2.map((x) => I.emg(x, 100, 3, 0.08, 0.12)), { ...NOB, window: 7 }).peaks[0];
+  rel(e.platesMoment, 468, 0.08, 'EMG moment plates = (mu + tau)^2 / (sigma^2 + tau^2) = 468 (within 8 %: the peak is cut where it falls to 0.5 % of its height)'); rel(e.platesTangent, 765.8, 0.05, 'EMG tangent plates vs numpy dense measurement (765.8)'); ok(e.plates > e.platesMoment && e.platesTangent > e.platesMoment, 'a tailing peak gives fewer moment plates than half-height or tangent plates'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

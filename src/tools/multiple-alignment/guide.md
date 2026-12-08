@@ -13,7 +13,7 @@ order: 3712
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [sequence-alignment, tree-builder, sequence-tools]
+related: [sequence-alignment, tree-builder, sequence-tools, phylogenetic-ml]
 sources:
   - "Progressive alignment along a guide tree with sequence weights from the tree: Thompson, Higgins and Gibson, Clustal W, Nucleic Acids Res 22 (1994) 4673. K-mer distances, UPGMA guide tree, profile-profile alignment and tree-dependent refinement follow the stages of MUSCLE: Edgar, Nucleic Acids Res 32 (2004) 1792."
   - "Affine gap costs by the Gotoh algorithm (Gotoh, J Mol Biol 162 (1982) 705): a gap of length n costs open + (n - 1) x extend. Protein scores use BLOSUM62 (Henikoff and Henikoff, PNAS 89 (1992) 10915); DNA scores are +5 for a match and -4 for a mismatch."

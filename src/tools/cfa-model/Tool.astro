@@ -1,0 +1,245 @@
+---
+// #T1884 Confirmatory factor analysis: lavaan-style measurement models fitted by maximum likelihood.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax cf">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <div class="ax-seg" role="group" aria-label="Input"><button type="button" class="cf-in" data-in="data" aria-pressed="true">Data columns</button><button type="button" class="cf-in" data-in="cov" aria-pressed="false">Covariance matrix + N</button></div>
+    <label style="margin-top:10px"><span class="cf-dl">One row per person, one column per item (indicator), with a header row of names. Rows with a missing value are left out. The example is made up.</span>
+      <textarea class="cf-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <div class="cf-file"><DataFile target=".cf-data" maxCols={60} maxRows={100000} /></div>
+    <label class="cf-nrow" hidden>Sample size N <input class="cf-n" inputmode="numeric" value="300" /></label>
+    <p class="ax-err cf-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Measurement model</h2>
+    <label>One line per factor, lavaan style: the factor name, <code>=~</code>, then its items joined by +. Optional lines: <code>x1 ~~ x2</code> lets two items share error, <code>f ~~ 0*g</code> fixes two factors apart.
+      <textarea class="cf-model" rows="4" spellcheck="false" wrap="off"></textarea></label>
+    <p class="ax-help cf-vars"></p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Scaling <select class="cf-scale"><option value="marker" selected>Marker: first item of each factor fixed at 1</option><option value="std">Standardised: factor variances fixed at 1</option></select></label>
+      <label>Factor correlations <select class="cf-corr"><option value="1" selected>Free (factors may correlate)</option><option value="0">Zero (orthogonal factors)</option></select></label>
+      <label>Estimator <select class="cf-est"><option value="ml" selected>Maximum likelihood (continuous, normal items)</option><option value="sb">Robust ML, Satorra-Bentler (lavaan MLM)</option><option value="yb">Robust ML, Yuan-Bentler (lavaan MLR)</option><option value="wlsmv">Ordinal items, WLSMV (polychoric correlations)</option></select></label>
+      <label>Confidence level <select class="cf-conf"><option value="0.95" selected>95 %</option><option value="0.9">90 %</option><option value="0.99">99 %</option></select></label>
+    </div>
+    <p class="ax-help">Scaling gives each invisible factor a unit of measurement. It changes how the loadings are written, not how well the model fits.</p>
+    <p class="ax-help cf-esthelp"></p>
+    <div class="ax-row" style="margin-top:8px">Examples: <button type="button" class="btn secondary small cf-ex" data-ex="three">Three factors</button> <button type="button" class="btn secondary small cf-ex" data-ex="one">One factor (poor fit)</button> <button type="button" class="btn secondary small cf-exord">Likert-type items (ordinal)</button> <button type="button" class="btn secondary small cf-ex" data-ex="cross">Add the cross-loading</button></div>
+  </div>
+
+  <div class="ax-card cf-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big cf-big" aria-live="polite"></p>
+    <p class="cf-say"></p>
+    <p class="ax-err cf-warn" hidden></p>
+    <h3>Does the model fit?</h3>
+    <div class="ax-scroll"><table class="cf-fit"></table></div>
+    <h3>Loadings</h3>
+    <div class="ax-scroll"><table class="cf-load"></table></div>
+    <h3>Factor correlations and variances</h3>
+    <div class="ax-scroll"><table class="cf-fac"></table></div>
+    <h3>Item errors</h3>
+    <div class="ax-scroll"><table class="cf-res"></table></div>
+    <h3>Reliability and validity</h3>
+    <div class="ax-scroll"><table class="cf-rel"></table></div>
+    <p class="ax-help cf-relhelp"></p>
+    <h3>Modification indices</h3>
+    <p class="ax-help cf-mihelp"></p>
+    <div class="ax-scroll"><table class="cf-mi"></table></div>
+    <h3>Diagram</h3>
+    <canvas class="ax-fig cf-fig" role="img" aria-label="Measurement diagram"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small cf-svg">Diagram as SVG</button></div>
+    <details class="cf-cov"><summary>Observed, implied and residual covariances</summary><div class="cf-covbody"></div></details>
+    <details class="cf-work"><summary>Show the method</summary><div class="cf-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small cf-copy">Copy result</button>
+      <button type="button" class="btn secondary small cf-csv">Tables CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .cf h3 { margin: 16px 0 6px; font-size: 15px; }
+  .cf textarea.cf-model { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .cf code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .cf td, .cf th { white-space: nowrap; }
+  .cf td.cf-left, .cf th.cf-left { text-align: left; white-space: normal; min-width: 14em; }
+  .cf .cf-say { margin: 8px 0 0; }
+  .cf canvas.ax-fig { max-width: 800px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .cf canvas.ax-fig, html.red-mode .cf canvas.ax-fig { background: transparent; }
+  .cf details { margin-top: 12px; } .cf summary { cursor: pointer; padding: 4px 0; }
+  .cf .cf-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .cf .cf-covbody table { margin-bottom: 10px; }
+  .cf td.ok { color: var(--good, #146c34); } .cf td.no { color: var(--bad, #b3261e); }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import * as C from '../../lib/sci/cfa-model';
+  import { g, fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { canvasPainter, svgPainter, type Painter } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, LIGHT, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const box = q<HTMLTextAreaElement>('.cf-data'), mbox = q<HTMLTextAreaElement>('.cf-model');
+  const EX = C.exampleText(), EXO = C.exampleOrdinalText();
+  const ESTHELP: Record<string, string> = { ml: 'Maximum likelihood assumes the items are continuous and roughly normal. Use it for measured quantities and for scales with many points.', sb: 'Satorra-Bentler keeps the maximum likelihood estimates but corrects the chi-square (scaled) and the standard errors (robust) for skewed or heavy-tailed items. Needs the raw rows. It is what lavaan calls MLM.', yb: 'Yuan-Bentler (with the observed information) is the correction behind Mplus and lavaan MLR. The estimates are the maximum likelihood ones; the chi-square is scaled and the standard errors robust. It is the usual choice in papers that say “MLR”. Needs the raw rows.', wlsmv: 'For items with a few ordered categories (a 1 to 5 agreement scale, yes/no). The items are treated as cut-up versions of hidden normal variables: thresholds and polychoric correlations are found first, then the model is fitted to them (diagonally weighted least squares, “WLSMV”). The loadings are on the hidden-variable scale. Needs the raw rows; modification indices and AIC/BIC are not given.' };
+  const COV = (() => { const d = C.exampleData(), S = C.covOf(d.names.map((_, j) => d.rows.map((r) => r[j])), 'n-1'); return d.names.join('\t') + '\n' + S.map((r) => r.map((v) => v.toFixed(5)).join('\t')).join('\n'); })();
+  let inMode: 'data' | 'cov' = 'data', report: Section[] = [], copyText = '', csvText = '', diagram: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, dsize: [number, number] = [760, 340];
+  box.value = EX; mbox.value = C.EXAMPLE_MODELS.three.model;
+  const f3 = (v: number) => (Number.isFinite(v) ? g(v, 3) : '–');
+  const pv = (p: number) => (!Number.isFinite(p) ? '–' : p < 0.001 ? '< 0.001' : g(p, 2));
+  const left = (t: HTMLElement) => t.querySelectorAll('tbody tr').forEach((r) => (r.children[0] as HTMLElement).classList.remove('r'));
+
+  function showError(m: string) { const e = q('.cf-err'); e.textContent = m; e.hidden = false; q('.cf-out').hidden = true; report = []; diagram = null; }
+  function calc() {
+    q('.cf-err').hidden = true; q('.cf-esthelp').textContent = ESTHELP[val('.cf-est')];
+    try {
+      let input: Parameters<typeof C.analyse>[1], dropped = 0;
+      if (inMode === 'data') { const d = C.readData(box.value); dropped = d.dropped; input = { data: d }; q('.cf-vars').textContent = 'Columns: ' + d.names.join(', ') + '.'; }
+      else { const N = Number(val('.cf-n')), c = C.readCov(box.value, N); input = { cov: { ...c, N } }; q('.cf-vars').textContent = 'Variables: ' + c.names.join(', ') + '.'; }
+      const fit = C.analyse(mbox.value, input, { scaling: val('.cf-scale') as 'marker' | 'std', correlated: val('.cf-corr') === '1', level: Number(val('.cf-conf')), estimator: val('.cf-est') as C.Estimator });
+      show(fit, Number(val('.cf-conf')), dropped);
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  function layout(F: C.Fit) {
+    const M = F.model, order: number[] = [], seen = new Set<number>();
+    M.factors.forEach((_, f) => M.params.filter((p) => p.t === 'l' && p.j === f).forEach((p) => { if (!seen.has(p.i)) { seen.add(p.i); order.push(p.i); } }));
+    return order;
+  }
+  function drawDiagram(F: C.Fit) {
+    const M = F.model, order = layout(F), n = order.length, W = Math.max(720, n * 66 + 20), H = 372 + 14 * Math.max(0, M.m * (M.m - 1) / 2 - 3);
+    const rows = F.rows, std = (lhs: string, rhs: string, g2: string) => rows.find((r) => r.group === g2 && r.lhs === lhs && r.rhs === rhs);
+    const draw = (P: Painter, w: number, h: number, pal: Palette) => {
+      const slot = (w - 20) / n, bw = Math.min(70, slot - 8), bh = 30, yI = h - 112, yF = 120 + 14 * Math.max(0, M.m * (M.m - 1) / 2 - 3), px: number[] = [];
+      order.forEach((it, k) => (px[it] = 10 + slot * (k + 0.5)));
+      const fx: number[] = M.factors.map((_, f) => { const xs = M.params.filter((p) => p.t === 'l' && p.j === f).map((p) => px[p.i]); return xs.reduce((s, v) => s + v, 0) / xs.length; });
+      // factor correlations as arcs above
+      let arc = 0;
+      [...M.params].filter((p) => p.t === 'p' && p.i !== p.j).sort((a, b) => Math.abs(a.i - a.j) - Math.abs(b.i - b.j)).forEach((p) => { { const r = rows.find((x) => x.group === 'factorcov' && x.lhs === M.factors[p.i] && x.rhs === M.factors[p.j])!; if (!r.free && r.est === 0) return; const top = yF - 38 - 14 * arc++, a = fx[p.i], b = fx[p.j];
+        P.line([[a - 6, yF - 26], [a - 6, top], [b + 6, top], [b + 6, yF - 26]], pal.muted, 1.2); const s = f3(r.std), tw = P.measure(s, 12, true) + 6; P.poly([[(a + b) / 2 - tw / 2, top - 8], [(a + b) / 2 + tw / 2, top - 8], [(a + b) / 2 + tw / 2, top + 8], [(a + b) / 2 - tw / 2, top + 8]], pal.bg, null); P.text((a + b) / 2, top, s, 12, pal.accent, 'middle', 'middle', 0, true); } });
+      // loadings
+      M.params.forEach((p) => { if (p.t !== 'l') return; const r = std(M.factors[p.j], M.items[p.i], 'loading')!, x0 = fx[p.j], y0 = yF + 26, x1 = px[p.i], y1 = yI, ang = Math.atan2(y1 - y0, x1 - x0), L = 9, main = M.params.find((q2) => q2.t === 'l' && q2.i === p.i)!.j === p.j;
+        const col = main ? pal.ink : pal.accent2; P.line([[x0, y0], [x1, y1]], col, main ? 1.6 : 1.3, main ? undefined : [5, 4]); P.poly([[x1, y1], [x1 - L * Math.cos(ang - 0.4), y1 - L * Math.sin(ang - 0.4)], [x1 - L * Math.cos(ang + 0.4), y1 - L * Math.sin(ang + 0.4)]], col, col);
+        const t = main ? 0.62 : 0.4, lx = x0 + (x1 - x0) * t, ly = y0 + (y1 - y0) * t, s = f3(r.std), tw = P.measure(s, 12, true) + 6; P.poly([[lx - tw / 2, ly - 8], [lx + tw / 2, ly - 8], [lx + tw / 2, ly + 8], [lx - tw / 2, ly + 8]], pal.bg, null); P.text(lx, ly, s, 12, col, 'middle', 'middle', 0, true); });
+      // factors (ellipses)
+      M.factors.forEach((f, k) => { const pts: [number, number][] = []; for (let a = 0; a < 40; a++) pts.push([fx[k] + 52 * Math.cos((a / 40) * 2 * Math.PI), yF + 26 * Math.sin((a / 40) * 2 * Math.PI)]); P.poly(pts, pal.bg, pal.ink, 1.6); P.text(fx[k], yF, f.length > 12 ? f.slice(0, 11) + '…' : f, 13, pal.ink, 'middle', 'middle', 0, true); });
+      // items and their errors
+      order.forEach((it) => { const x = px[it]; P.poly([[x - bw / 2, yI], [x + bw / 2, yI], [x + bw / 2, yI + bh], [x - bw / 2, yI + bh]], pal.bg, pal.ink, 1.4); const nm = M.items[it]; P.text(x, yI + bh / 2, nm.length > 9 ? nm.slice(0, 8) + '…' : nm, 12, pal.ink, 'middle', 'middle', 0, true);
+        const e = std(M.items[it], M.items[it], 'resvar')!; P.line([[x, yI + bh], [x, yI + bh + 22]], pal.muted, 1.1); P.text(x, yI + bh + 34, f3(e.std), 11, pal.muted, 'middle', 'middle'); });
+      P.text(8, h - 20, 'Arrows: standardised loadings (dashed orange = cross-loading). Arcs: factor correlations.', 10.5, pal.muted, 'start', 'bottom'); P.text(8, h - 6, 'Numbers under the boxes: share of each item left unexplained.', 10.5, pal.muted, 'start', 'bottom');
+    };
+    return { W, H, draw };
+  }
+
+  function show(F: C.Fit, conf: number, dropped: number) {
+    q('.cf-out').hidden = false;
+    const lvl = `${Math.round(conf * 100)} %`, sat = F.df === 0, good = !sat && (F.robust ? F.robust.cfi : F.cfi) >= 0.95 && (F.robust ? F.robust.rmsea : F.rmsea) <= 0.06 && F.srmr <= 0.08;
+    const rb = F.robust, X = rb ? { chi2: rb.chi2, p: rb.p, cfi: rb.cfi, tli: rb.tli, rmsea: rb.rmsea } : { chi2: F.chi2, p: F.p, cfi: F.cfi, tli: F.tli, rmsea: F.rmsea }, kindName = rb ? (rb.kind === 'sb' ? 'Satorra-Bentler scaled' : rb.kind === 'yb' ? 'Yuan-Bentler scaled' : 'WLSMV adjusted') : '';
+    q('.cf-big').textContent = sat ? 'Just identified (df = 0): the model reproduces the data exactly, so fit cannot be tested' : `${rb ? kindName + ' ' : ''}χ²(${F.df}) = ${f3(X.chi2)}, p ${pv(X.p).startsWith('<') ? pv(X.p) : '= ' + pv(X.p)}; CFI ${f3(X.cfi)}, RMSEA ${f3(X.rmsea)}, SRMR ${f3(F.srmr)}`;
+    const top = F.mis[0];
+    q('.cf-say').textContent = (sat ? 'Read the loadings; remove a loading or add an item to get a testable model.' : good ? 'The model fits well on the usual rule-of-thumb cut-offs (CFI ≥ 0.95, RMSEA ≤ 0.06, SRMR ≤ 0.08).' : (F.robust ? F.robust.cfi : F.cfi) >= 0.9 && (F.robust ? F.robust.rmsea : F.rmsea) <= 0.08 ? 'The fit is acceptable but not excellent on the usual cut-offs. Look at the modification indices for where it is strained.' : 'The fit is poor on the usual cut-offs. The factors you wrote down do not reproduce the correlations among the items.')
+      + (top && !good && !sat ? ` The largest modification index is ${top.label} (${f3(top.mi)}).` : '') + (dropped ? ` ${dropped} row${dropped === 1 ? '' : 's'} with a missing value left out.` : '') + ` N = ${F.N}.`;
+    const wr = q('.cf-warn'); wr.textContent = F.warnings.join(' '); wr.hidden = !F.warnings.length;
+    const fh = ['Index', 'Value', 'What it means'];
+    type FitRow = { r: string[]; ok?: boolean | null };
+    const FR: FitRow[] = rb ? [
+      { r: [F.estimator === 'wlsmv' ? 'Chi-square (unscaled DWLS)' : 'Chi-square (unscaled)', sat ? '0' : f3(F.chi2), rb.kind === 'wlsmv' ? 'How far the model’s correlations are from the observed polychoric ones, weighted.' : 'The ordinary maximum likelihood chi-square. Too large when the items are non-normal.'] },
+      { r: ['Degrees of freedom', String(F.df), `${F.nstat} ${F.estimator === 'wlsmv' ? 'polychoric correlations' : 'variances and covariances'} in the data minus ${F.npar} numbers estimated.`] },
+      { r: [rb.kind === 'wlsmv' ? 'Scaling factor (shift)' : 'Scaling factor c', rb.kind === 'wlsmv' ? `${f3(rb.c)} (${f3(rb.shift ?? NaN)})` : f3(rb.c), rb.kind === 'wlsmv' ? 'The statistic is chi-square ÷ factor + shift, so that its mean and variance match a chi-square with the same df.' : 'Chi-square ÷ c is the scaled value. Above 1 means the plain chi-square was too large.'] },
+      { r: [`Scaled chi-square (${kindName.replace(' scaled', '').replace(' adjusted', '')})`, sat ? '0' : f3(rb.chi2), 'The chi-square to report with this estimator. Smaller is better.'] },
+      { r: ['p (scaled chi-square)', sat ? '–' : pv(rb.p), 'Above 0.05: the model is not rejected. Strict with large samples.'], ok: sat ? null : rb.p >= 0.05 },
+      { r: ['CFI (scaled)', sat ? '–' : f3(rb.cfi), 'Improvement over a model with no factors, from the scaled statistics. 0.95 or more is good.'], ok: sat ? null : rb.cfi >= 0.95 },
+      { r: ['TLI (scaled)', sat ? '–' : f3(rb.tli), 'Like CFI but punishes complexity. 0.95 or more is good.'], ok: sat ? null : rb.tli >= 0.95 },
+      { r: ['RMSEA (scaled, 90 % CI)', sat ? '–' : `${f3(rb.rmsea)} (${f3(rb.rmseaLo)} to ${f3(rb.rmseaHi)})`, 'Misfit per degree of freedom. 0.06 or less is good, above 0.10 is poor.'], ok: sat ? null : rb.rmsea <= 0.06 },
+      { r: ['p (RMSEA ≤ 0.05)', sat ? '–' : pv(rb.pClose), 'Test of close fit. Above 0.05 supports a close fit.'] },
+      { r: ['SRMR', sat ? '–' : f3(F.srmr), 'Average leftover correlation. 0.08 or less is good.'], ok: sat ? null : F.srmr <= 0.08 },
+      ...(Number.isFinite(F.aic) ? [{ r: ['AIC / BIC', `${g(F.aic, 6)} / ${g(F.bic, 6)}`, 'For comparing models fitted to the same data. Lower is better.'] }] : []),
+    ] : [
+      { r: ['Chi-square', sat ? '0' : f3(F.chi2), 'How far the model’s covariances are from the observed ones. Smaller is better.'] },
+      { r: ['Degrees of freedom', String(F.df), `${F.nstat} variances and covariances in the data minus ${F.npar} numbers estimated.`] },
+      { r: ['p (chi-square)', sat ? '–' : pv(F.p), 'Above 0.05: the model is not rejected. Strict with large samples.'], ok: sat ? null : F.p >= 0.05 },
+      { r: ['CFI', sat ? '–' : f3(F.cfi), 'Improvement over a model with no factors. 0.95 or more is good.'], ok: sat ? null : F.cfi >= 0.95 },
+      { r: ['TLI', sat ? '–' : f3(F.tli), 'Like CFI but punishes complexity. 0.95 or more is good.'], ok: sat ? null : F.tli >= 0.95 },
+      { r: ['RMSEA (90 % CI)', sat ? '–' : `${f3(F.rmsea)} (${f3(F.rmseaLo)} to ${f3(F.rmseaHi)})`, 'Misfit per degree of freedom. 0.06 or less is good, above 0.10 is poor.'], ok: sat ? null : F.rmsea <= 0.06 },
+      { r: ['p (RMSEA ≤ 0.05)', sat ? '–' : pv(F.pClose), 'Test of close fit. Above 0.05 supports a close fit.'] },
+      { r: ['SRMR', sat ? '–' : f3(F.srmr), 'Average leftover correlation. 0.08 or less is good.'], ok: sat ? null : F.srmr <= 0.08 },
+      { r: ['AIC / BIC', `${g(F.aic, 6)} / ${g(F.bic, 6)}`, 'For comparing models fitted to the same data. Lower is better.'] },
+    ];
+    const fr = FR.map((x) => x.r);
+    fillTable(q('.cf-fit'), fh, fr); q('.cf-fit').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).classList.remove('r'); (r.children[2] as HTMLElement).className = 'cf-left'; }); q('.cf-fit').querySelector('thead th:nth-child(3)')!.className = 'cf-left';
+    q('.cf-fit').querySelectorAll('tbody tr').forEach((r, i) => { const ok = FR[i].ok; if (ok !== null && ok !== undefined) r.children[1].classList.add(ok ? 'ok' : 'no'); });
+    const est = (r: C.Row, d = 3) => (r.free ? f3(r.est) : `${f3(r.est)} (fixed)`);
+    const lh = ['Factor → item', 'Loading', 'SE', 'z', 'p', `${lvl} CI`, 'Std. loading', 'R²'];
+    const lr = F.rows.filter((r) => r.group === 'loading').map((r) => [r.label, est(r), r.free ? f3(r.se) : '–', r.free ? f3(r.z) : '–', r.free ? pv(r.p) : '–', r.free ? `${f3(r.lo)} to ${f3(r.hi)}` : '–', f3(r.std), f3(F.r2[F.items.indexOf(r.rhs)])]);
+    fillTable(q('.cf-load'), lh, lr); left(q('.cf-load'));
+    const fch = ['Term', 'Estimate', 'SE', 'z', 'p', 'Correlation'];
+    const fcr = F.rows.filter((r) => r.group === 'factorvar' || r.group === 'factorcov').map((r) => [r.group === 'factorvar' ? `${r.lhs} variance` : r.label, est(r), r.free ? f3(r.se) : '–', r.free ? f3(r.z) : '–', r.free ? pv(r.p) : '–', r.group === 'factorcov' ? f3(r.std) : '']);
+    fillTable(q('.cf-fac'), fch, fcr); left(q('.cf-fac'));
+    const rh = ['Item', 'Error variance', 'SE', 'z', 'p', 'Share unexplained'];
+    const rr = F.rows.filter((r) => r.group === 'resvar' || r.group === 'rescov').map((r) => [r.group === 'resvar' ? r.lhs : r.label, f3(r.est), f3(r.se), f3(r.z), pv(r.p), f3(r.std)]);
+    fillTable(q('.cf-res'), rh, rr); left(q('.cf-res'));
+    const vh = ['Factor', 'Items', 'Omega (CR)', 'AVE', '√AVE', 'Cronbach α'];
+    const vr = F.rel.map((x) => [x.factor, String(x.items), f3(x.omega), f3(x.ave), f3(x.sqrtAve), f3(x.alpha)]);
+    fillTable(q('.cf-rel'), vh, vr); left(q('.cf-rel'));
+    const disc = F.factors.flatMap((a, i) => F.factors.map((b, j) => ({ a, b, i, j })).filter((x) => x.j > i && Math.abs(F.factorCor[x.i][x.j]) > Math.min(F.rel[x.i].sqrtAve, F.rel[x.j].sqrtAve)));
+    q('.cf-relhelp').textContent = 'Omega is the composite reliability: the share of the sum of a factor’s items that is real signal (0.7 or more is usual). AVE is the average share of each item’s variance the factor explains (0.5 or more is usual). Discriminant validity (Fornell-Larcker): each factor’s √AVE should exceed its correlations with other factors. ' + (F.factors.length < 2 ? '' : disc.length ? `Not met for: ${disc.map((x) => `${x.a} and ${x.b}`).join('; ')}.` : 'Met for every pair.');
+    const mh = ['Parameter to add', 'MI', 'p', 'Expected change', 'Std. change'];
+    const mr = F.mis.slice(0, 10).map((m) => [m.label, f3(m.mi), pv(m.p), f3(m.epc), f3(m.sepc)]);
+    q('.cf-mihelp').textContent = sat || !mr.length ? (F.estimator === 'wlsmv' ? 'Not available with the ordinal estimator. Look at the residual correlations below instead.' : 'Not available when the model has no degrees of freedom.') : 'The drop in chi-square (about) if you freed that one fixed-at-zero number: a cross-loading (factor =~ item) or a shared error between two items (a ~~ b). A value above 3.84 is significant on its own. Add one only if you can explain it in terms of the items (similar wording, same method), never just to improve fit.';
+    q('.cf-mi').parentElement!.hidden = !mr.length; fillTable(q('.cf-mi'), mh, mr); left(q('.cf-mi'));
+    const d = drawDiagram(F); diagram = d.draw; dsize = [d.W, d.H];
+    const fig = { w: d.W, h: d.H, alt: 'Measurement diagram of the fitted factor model', draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => d.draw(canvasPainter(ctx), w, h, pal) };
+    paint(q<HTMLCanvasElement>('.cf-fig'), fig);
+    const mats = q('.cf-covbody'); mats.replaceChildren();
+    const addMat = (title: string, Mx: number[][]) => { const h = document.createElement('p'); h.textContent = title; h.style.margin = '8px 0 4px'; h.style.fontWeight = '600'; const w = document.createElement('div'); w.className = 'ax-scroll'; const t = document.createElement('table'); fillTable(t, ['', ...F.items], Mx.map((r, i) => [F.items[i], ...r.map((v) => v.toFixed(3))])); left(t); w.append(t); mats.append(h, w); };
+    addMat('Observed covariance (ML, divisor N)', F.S); addMat('Model-implied covariance', F.Sigma); addMat('Residual correlations (observed − implied, scaled). Values beyond ±0.1 point at a strained pair of items.', F.stdResidual);
+    q('.cf-workbody').replaceChildren(...[
+      'Model: item = loading × factor + error, so the covariance matrix of the items is Σ = Λ Φ Λ′ + Θ (Λ loadings, Φ factor variances and covariances, Θ error variances). The estimates minimise F = ln|Σ| + tr(S Σ⁻¹) − ln|S| − p, with S the covariance matrix with divisor N (maximum likelihood). Fisher scoring with step halving is used, from data-based starting values; it stopped after ' + F.iterations + ' iterations.',
+      `Chi-square = N × F = ${f3(F.chi2)} on ${F.df} df (${F.nstat} data points − ${F.npar} free numbers). CFI and TLI compare it with the independence model (items uncorrelated): chi-square ${f3(F.chi2Base)} on ${F.dfBase} df. RMSEA = √(max(χ² − df, 0) / (df × N)) with a 90 % interval from the noncentral chi-square. SRMR is the root mean square of the standardised residuals.`,
+      (F.robust ? (F.robust.kind === 'wlsmv' ? `Ordinal estimator: thresholds come from the category proportions; each polychoric correlation is the maximum-likelihood value for its pair given the thresholds, and its asymptotic variance (with the effect of estimating the thresholds) comes from casewise scores. The model for the correlations is Λ Φ Λ′ with unit item variances (residual variance = 1 − communality, the “delta” parameterisation). It is fitted by diagonally weighted least squares with weights 1 / variance of each correlation. Standard errors are the sandwich (Δ′WΔ)⁻¹ Δ′W Γ W Δ (Δ′WΔ)⁻¹ / (N − 1). The test statistic is mean-and-variance adjusted (Asparouhov and Muthén 2010): a × T + b with a = √(df / tr((UΓ)²)), b = df − a tr(UΓ), and CFI, TLI and RMSEA use it (shift ${f3(F.robust.shift ?? NaN)}).` : `Robust ML (${F.robust.kind === 'sb' ? 'Satorra-Bentler 1994' : 'Yuan-Bentler 2000, observed information'}): the estimates are the maximum likelihood ones. Γ is the sample covariance of the cross-products of the centred items (fourth moments), U = V − VΔ(Δ′VΔ)⁻¹Δ′V, and the scaling factor is c = ${F.robust.kind === 'sb' ? 'tr(UΓ) / df' : '[tr(A₁Γ) − tr(B₀E⁻¹)] / df'} = ${f3(F.robust.c)}; chi-square ÷ c is the scaled statistic. Standard errors are ${F.robust.kind === 'sb' ? '(Δ′VΔ)⁻¹ Δ′VΓVΔ (Δ′VΔ)⁻¹ / N' : 'E⁻¹ B₀ E⁻¹ / N, with E the observed information and B₀ the first-order information'}. Scaled CFI and TLI use the scaled statistic of the model and of the independence model; the RMSEA interval treats the plain statistic as a chi-square with tr(UΓ) degrees of freedom, as lavaan does.`) + ' ' : '') + 'Standard errors come from the expected information, ½ tr(Σ⁻¹ ∂Σ Σ⁻¹ ∂Σ) per case, times N (what lavaan reports by default). Standardised values and their standard errors use the delta method. Modification indices are score tests: N g² / (4 k), where g is the slope of F with respect to the fixed number and k its information after the free numbers are allowed to adjust.',
+      'Composite reliability (omega) = (Σλ)² φ / ((Σλ)² φ + Σθ) over the items of a factor; AVE = mean of λ² φ / Var(item). Cronbach’s alpha is shown for comparison and assumes equal loadings.',
+      'Checked against R lavaan (cfa) on made-up data: estimates, standard errors, standardised solution, fit measures and modification indices agree to the digits shown, for maximum likelihood, MLM, MLR and WLSMV. Complete data only (rows with a missing value are left out).',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    const modelLines = mbox.value.trim();
+    copyText = [q('.cf-big').textContent, q('.cf-say').textContent, '', modelLines, '', ...fr.map((r) => r.slice(0, 2).join('\t')), '', lh.join('\t'), ...lr.map((r) => r.join('\t')), '', fch.join('\t'), ...fcr.map((r) => r.join('\t')), '', vh.join('\t'), ...vr.map((r) => r.join('\t'))].join('\n');
+    csvText = csv([lh, ...lr, [], fch, ...fcr, [], rh, ...rr, [], vh, ...vr, [], mh, ...F.mis.map((m) => [m.label, m.mi, m.p, m.epc, m.sepc]), [], ['Fit index', 'value'], ...fr.map((r) => r.slice(0, 2))]);
+    report = [
+      { title: 'Confirmatory factor analysis', text: [q('.cf-big').textContent!, q('.cf-say').textContent!], note: modelLines.replace(/\n/g, ';  ') },
+      { title: 'Fit', table: { head: fh, rows: fr, align: ['l', 'r', 'l'] } },
+      { title: 'Loadings', table: { head: lh, rows: lr, align: ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r'] } },
+      { title: 'Factor correlations and variances', table: { head: fch, rows: fcr, align: ['l', 'r', 'r', 'r', 'r', 'r'] } },
+      { title: 'Item errors', table: { head: rh, rows: rr, align: ['l', 'r', 'r', 'r', 'r', 'r'] } },
+      { title: 'Reliability and validity', table: { head: vh, rows: vr, align: ['l', 'r', 'r', 'r', 'r', 'r'] }, text: [q('.cf-relhelp').textContent!] },
+      ...(mr.length ? [{ title: 'Modification indices', table: { head: mh, rows: mr, align: ['l', 'r', 'r', 'r', 'r'] }, text: [q('.cf-mihelp').textContent!] }] : []),
+      { title: 'Diagram', figure: fig },
+    ] as Section[];
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('.cf-in').forEach((b) => b.addEventListener('click', () => {
+    inMode = b.dataset.in as 'data' | 'cov'; root.querySelectorAll('.cf-in').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    q('.cf-nrow').hidden = inMode === 'data'; q('.cf-file').hidden = inMode === 'cov';
+    q('.cf-dl').textContent = inMode === 'data' ? 'One row per person, one column per item (indicator), with a header row of names. Rows with a missing value are left out. The example is made up.' : 'A square covariance (or correlation) matrix with the item names on the first row. A lower triangle is fine. Give the sample size N below.';
+    box.value = inMode === 'data' ? EX : COV; calc();
+  }));
+  root.querySelectorAll<HTMLButtonElement>('.cf-ex').forEach((b) => b.addEventListener('click', () => { mbox.value = C.EXAMPLE_MODELS[b.dataset.ex!].model; if (box.value !== (inMode === 'data' ? EX : COV)) box.value = inMode === 'data' ? EX : COV; calc(); }));
+  q('.cf-exord').addEventListener('click', () => { inMode = 'data'; root.querySelectorAll('.cf-in').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.in === 'data'))); q('.cf-nrow').hidden = true; q('.cf-file').hidden = false; box.value = EXO; mbox.value = C.EXAMPLE_MODELS.three.model; q<HTMLSelectElement>('.cf-est').value = 'wlsmv'; calc(); });
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 450); });
+  root.addEventListener('change', calc);
+  document.addEventListener('fibub:theme', () => { if (!q('.cf-out').hidden && report.length) calc(); });
+  new MutationObserver(() => { if (!q('.cf-out').hidden && report.length) calc(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  wireCopy(q<HTMLButtonElement>('.cf-copy'), () => copyText);
+  q('.cf-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'cfa-model.csv', 'text/csv'); });
+  q('.cf-svg').addEventListener('click', () => { if (diagram) { const [w, h] = dsize, S = svgPainter(w, h); S.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); diagram(S, w, h, LIGHT); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'cfa-diagram.svg', 'image/svg+xml'); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Confirmatory factor analysis', subtitle: q('.cf-big').textContent ?? '', file: 'cfa-model', sections: report }));
+  calc();
+</script>

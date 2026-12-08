@@ -13,7 +13,7 @@ order: 3969
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [quantum-dynamics, bloch-sphere, schrodinger-2d, quantum-circuit, quantum-statistics]
+related: [quantum-dynamics, bloch-sphere, schrodinger-2d, quantum-circuit, quantum-statistics, photonic-circuits]
 sources:
   - "Wigner, E. (1932), On the quantum correction for thermodynamic equilibrium, Phys. Rev. 40, 749; Husimi, K. (1940), Proc. Phys.-Math. Soc. Japan 22, 264; Cahill, K. E. and Glauber, R. J. (1969), Density operators and quasiprobability distributions, Phys. Rev. 177, 1882."
   - "Method: Laguerre expansion of the Wigner matrix elements summed with Clenshaw's recurrence, the same approach as QuTiP's wigner() (Johansson, Nation and Nori, 2012-2013, Comput. Phys. Commun. 183, 1760 and 184, 1234). Negativity volume: Kenfack, A. and Zyczkowski, K. (2004), J. Opt. B 6, 396. Checked against QuTiP 5.3.1 (wigner, qfunc, mesolve) and closed-form cat-state formulas in tests/research2/wigner-function.mjs."

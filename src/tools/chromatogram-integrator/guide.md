@@ -12,7 +12,7 @@ order: 4009
 icon: chart
 works: offline
 updated: 2026-12-08
-related: [chromatography-calculator, signal-smoother, spectrum-peak-fitter, calibration-curve, curve-fitter]
+related: [chromatography-calculator, signal-smoother, spectrum-peak-fitter, calibration-curve, curve-fitter, retention-index]
 sources:
   - "Savitzky A, Golay MJE 1964, Analytical Chemistry 36:1627: smoothing and the first derivative used to find peaks; checked against scipy.signal.savgol_filter, ends included."
   - "Asymmetric least squares baseline: Eilers PHC, Boelens HFM 2005, Baseline correction with asymmetric least squares smoothing (Leiden University Medical Centre report)."
@@ -60,9 +60,17 @@ Areas are trapezoid sums of signal minus baseline between the peak's start and e
 
 The example is seven peaks of known area (40, 120, 60, 6, 200, 25 and 80 area units, drawn as exponentially modified Gaussians) on a sloping baseline with noise. The first peak, which is well separated, comes out at 2.137 min with an area of 39.97 (true 40), height 219.2, tailing 1.15 and 913 plates. The last peak (true area 80) gives 78.5 with a tailing factor of 1.85. The two peaks at 3.47 and 3.87 min have a resolution of 0.98 and are joined at their valley, so with drop-lines their areas are 109.5 and 68.2: the tail of the first is given to the second, as every drop-line integrator does. The little peak at 4.38 min sits on the tail of the 3.87 peak; with tangent skim it is measured as a rider (area 3.6 instead of 6.8). A pure EMG peak (sigma 0.08, tau 0.15 min) has, by a dense numpy measurement, a width at half height of 0.2799 min, USP tailing 1.601, asymmetry 1.980 and 1177 plates; the tool agrees within 3 to 6 %. For the five standards 1, 2, 5, 10 and 20 mg/L with areas 41.3, 80.9, 203.4, 401.2 and 812.6, scipy gives slope 40.57, intercept -0.426, R squared 0.99995 and the tool gives the same; the first peak then reads 0.996 mg/L.
 
+## Weighted calibration, S/N limits and plate-count formulas
+
+**Weighting.** Section 5 can fit the calibration line with no weighting (the default), 1/x or 1/x². Over a wide range the scatter of the areas grows with the amount, and a plain line then follows the largest standards and can miss badly at the bottom; weighting by 1/x or 1/x² (common in bioanalytical methods) lets the small standards count. The weights are scaled to average 1, so the residual SD stays in area units, and R² is the weighted one. Every standard must be above zero. For standards 0.5, 1, 2, 5, 10, 50 and 100 with areas 21.0, 40.2, 83.5, 198.0, 410.5, 1985 and 4090, 1/x gives slope 40.505, intercept 0.434 and slope standard error 0.2745, and 1/x² gives slope 40.357 and intercept 0.704; these equal statsmodels WLS.
+
+**Two kinds of limit.** The residual-SD limits (3.3 s / slope and 10 s / slope, ICH Q2) describe the line. The S/N limits describe the instrument: the amount whose peak height would be 3 (detection) or 10 (quantitation) times the noise. The noise is a robust SD of the raw trace minus its smoothed version, and the area-to-height ratio comes from the peak chosen in "Add peak", so choose a peak shaped like your analyte. "Peak-to-peak" switches to the pharmacopoeia style S/N = 2H/h, taking h as about 5 SD; that is an approximation, so measure h on a blank stretch if your method names it. Each peak in the table also shows its S/N.
+
+**Plate count.** "Plate count by" in the peak table offers three formulas. Half-height, 5.545 (tR / w½)², is the default and what every earlier result used. Tangent, 16 (tR / Wb)², uses the base width cut by tangents at the steepest points of the front and back. Moments, m1² / m2, use the whole peak shape and so give fewer plates for a tailing peak: for a pure Gaussian all three agree, for the example's first peak they give 913, 893 and 773. The moment count depends on where the peak is cut (here at 0.5 % of its height) and on the baseline, and in a fused pair on the valley line, so treat it as the least firm of the three.
+
 ## What it does not do
 
-Commercial software also reads native vendor files, does exponential skim, internal-standard and multi-level calibrations with weighting, peak identification by retention-time windows with library matching, system suitability reports and audit trails. This tool reads text files only and integrates one channel at a time with straight-line skims. It is a good fit for checking, teaching and quick analysis, not a replacement for a validated regulated workflow.
+Commercial software also reads native vendor files, does exponential skim, internal-standard and multi-level calibrations with internal standards, peak identification by retention-time windows with library matching, system suitability reports and audit trails. This tool reads text files only and integrates one channel at a time with straight-line skims. It is a good fit for checking, teaching and quick analysis, not a replacement for a validated regulated workflow.
 
 ## FAQs
 

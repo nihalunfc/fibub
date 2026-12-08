@@ -90,6 +90,14 @@ export function bh(p: ArrayLike<number>): number[] {
   return q;
 }
 
+/** Bonferroni adjusted p-values: p times the number of tests (finite p-values only), capped at 1. R's p.adjust(method = "bonferroni"). */
+export function bonferroni(p: ArrayLike<number>): number[] {
+  let m = 0; for (let i = 0; i < p.length; i++) if (Number.isFinite(p[i])) m++;
+  return Array.from(p, (v) => (Number.isFinite(v) ? Math.min(1, v * m) : NaN));
+}
+export type PAdj = 'bh' | 'bonferroni';
+export const adjustP = (p: ArrayLike<number>, method: PAdj = 'bh') => (method === 'bonferroni' ? bonferroni(p) : bh(p));
+
 // ---------- normalisation ----------
 /** DESeq2's median of ratios. Falls back to "poscounts" (zeros ignored) when no gene is non-zero in every sample. */
 export function sizeFactorsRatio(counts: number[][]): { sf: number[]; method: 'ratio' | 'poscounts' } {
@@ -293,6 +301,8 @@ export type Options = {
   minTotal: number; independentFiltering: boolean; alpha: number;
   /** How many genes for the PCA (by variance). */
   pcaTop: number;
+  /** How p-values are adjusted for the number of genes tested: Benjamini-Hochberg (false discovery rate, the default) or Bonferroni (family-wise error). */
+  padjMethod?: PAdj;
 };
 export const defaultOptions: Options = { norm: 'deseq2', disp: 'cr', minTotal: 10, independentFiltering: true, alpha: 0.05, pcaTop: 500 };
 export type GeneRow = { gene: string; baseMean: number; log2FC: number; lfcSE: number; stat: number; pvalue: number; padj: number; dispGW: number; dispTrend: number; dispFinal: number; meanA: number; meanB: number };
@@ -334,14 +344,14 @@ export function waldFit(k: ArrayLike<number>, sf: number[], alpha: number, d: De
 }
 
 /** DESeq2's independent filtering: choose the mean-count cutoff that gives the most BH rejections. */
-export function independentFilter(baseMean: number[], p: number[], alpha: number): { padj: number[]; cutoff: number | null; nOut: number } {
+export function independentFilter(baseMean: number[], p: number[], alpha: number, method: PAdj = 'bh'): { padj: number[]; cutoff: number | null; nOut: number } {
   const n = p.length, ok = p.map((v) => Number.isFinite(v));
   const lower = baseMean.filter((v) => v === 0).length / n, upper = 0.95;
-  if (lower >= upper) return { padj: bh(p), cutoff: null, nOut: 0 };
+  if (lower >= upper) return { padj: adjustP(p, method), cutoff: null, nOut: 0 };
   const theta: number[] = [], K = 50;
   for (let i = 0; i < K; i++) theta.push(lower + ((upper - lower) * i) / (K - 1));
   const cutoffs = theta.map((t) => quantile7(baseMean, t));
-  const adj = (c: number) => { const pp = p.map((v, i) => (ok[i] && baseMean[i] >= c ? v : NaN)); return bh(pp); };
+  const adj = (c: number) => { const pp = p.map((v, i) => (ok[i] && baseMean[i] >= c ? v : NaN)); return adjustP(pp, method); };
   const numRej = cutoffs.map((c) => adj(c).filter((v) => v < alpha).length);
   let j = 0;
   if (Math.max(...numRej) > 10) {
@@ -477,7 +487,7 @@ export function runDE(p: Parsed, group: number[], opt: Options = defaultOptions,
   }
   prog(0.88, 'Adjusting p-values');
   let padj: number[], cutoff: number | null = null, nOut = 0;
-  if (opt.independentFiltering) { const r = independentFilter(baseMean, pv, opt.alpha); padj = r.padj; cutoff = r.cutoff; nOut = r.nOut; } else padj = bh(pv);
+  if (opt.independentFiltering) { const r = independentFilter(baseMean, pv, opt.alpha, opt.padjMethod); padj = r.padj; cutoff = r.cutoff; nOut = r.nOut; } else padj = adjustP(pv, opt.padjMethod);
   // VST and plots
   prog(0.92, 'Figures');
   let vst: number[][], vstMethod: 'parametric' | 'log2';

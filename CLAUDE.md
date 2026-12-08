@@ -26,6 +26,9 @@ fibub.com (Free In-Browser Utility Bubble; free, open-source tools that fill the
 7. Tools that make a report use `src/lib/report.ts` (sections of facts, tables and canvas figures) and `components/Downloads.astro` for PNG, PDF and Word downloads.
 8. `npm run build && npm test` must pass, then open a PR. The tool appears at `/<shelf>/<id>/`, on its shelf page and on the home page automatically.
 
+## Build memory (2026-12-08)
+- Tool scripts (the `<script>` in each `Tool.astro`) are bundled by esbuild in `scripts/tool-js.mjs` before `astro build`, not by Rollup; `toolScripts()` in `astro.config.mjs` swaps them in and `scripts/tool-js-finish.mjs` points pages at `/_astro/t/`. This took the build's peak memory from 6.7 GB to 4.2 GB (Cloudflare's build machine has 8 GB). Nothing to do per tool. A script that uses a Vite-only feature (`?url`, `?worker`, `?raw`, `import.meta.env/glob/url`, CSS imports, `astro:` modules), or reaches a file that does, is left to Astro as before. `astro dev` is unchanged.
+
 ## Search engines and speed (nihal, 2026-11-09)
 - Pages must load near-instantly from a search result. Keep each page's HTML under 120 KB (`npm test` checks); the menus' tool lists live in `/nav/` and load the first time someone reaches for a menu (`loadNav()` in `src/scripts/site.ts`), never in every page. CSS is in shared cached files; links prefetch on hover or touch.
 - Search titles and descriptions come from `src/lib/seo.ts`: the part of `title` before the colon plus "free online tool", and the summary cut to 160 characters. If either reads badly, set `seoTitle` (60 max) or `seoDescription` (160 max) in guide.md.

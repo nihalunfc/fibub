@@ -12,7 +12,7 @@ order: 851
 icon: calculator
 works: offline
 updated: 2026-11-09
-related: [larson-miller-calculator, stress-strain-analyser, thermal-mismatch-stress, phase-diagram-calculator, heat-conduction, random-walk-diffusion, nanoparticle-calculator, dls-analyser]
+related: [larson-miller-calculator, stress-strain-analyser, thermal-mismatch-stress, phase-diagram-calculator, heat-conduction, random-walk-diffusion, nanoparticle-calculator, dls-analyser, frap-analyser]
 sources:
   - "The erf, erfc and Gaussian solutions of Fick's second law and the Arrhenius law are textbook forms (Crank, The Mathematics of Diffusion; Shewmon, Diffusion in Solids; Porter and Easterling, Phase Transformations in Metals and Alloys, ch. 2). fibub's code is checked in the tests against SciPy (scipy.special.erf, erfinv, brentq) and a NumPy finite-difference solver."
   - "The example D₀, Q, temperatures and concentrations are made-up round values, not data for any real material."

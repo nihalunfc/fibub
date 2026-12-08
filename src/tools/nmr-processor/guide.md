@@ -13,7 +13,7 @@ order: 3709
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [spectrum-viewer, nmr-impurity-checker, signal-smoother, fft-workbench]
+related: [spectrum-viewer, nmr-impurity-checker, signal-smoother, fft-workbench, nmr-shift-predictor]
 sources:
   - "Fourier transform with the first point halved, exponential window exp(-pi LB t) and Gaussian window whose line is GW Hz wide: standard NMR processing. The transform, window and phase were checked against NumPy 2.x (numpy.fft) on a test FID."
   - "Automatic phasing (ACME): Chen L, Weng Z, Goh L, Garland M. An efficient algorithm for automatic phase correction of NMR spectra based on entropy minimization. J Magn Reson 158 (2002) 164-168."

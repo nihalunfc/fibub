@@ -1,0 +1,286 @@
+---
+// #T1886 Rietveld refinement (limited) and Le Bail fitting of powder patterns. Files are read in this page only.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+import { GROUPS, PRESETS, RADIATIONS } from '../../lib/sci/powder-pattern';
+---
+<div class="ax tool-ui rv">
+  <div class="ax-card">
+    <h2>1. Your powder pattern</h2>
+    <label>Paste 2θ (degrees) and intensity, one point per line. A third column is read as the standard deviation of each point.
+      <textarea class="rv-in" rows="5" spellcheck="false" wrap="off" placeholder="2theta&#9;intensity&#10;20.00&#9;185"></textarea></label>
+    <DataFile target=".rv-in" maxMB={20} maxCols={6} maxRows={200000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Radiation <select class="rv-rad">{RADIATIONS.map((r) => <option value={r.id}>{r.name}</option>)}</select></label>
+      <label class="rv-cw" hidden>Wavelength (Å) <input class="rv-lam" type="number" step="any" value="1" inputmode="decimal" /></label>
+      <label>Fit from 2θ (°) <input class="rv-lo" type="number" step="any" inputmode="decimal" /></label>
+      <label>to (°) <input class="rv-hi" type="number" step="any" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rv-ex">Use the made-up example (silicon and corundum)</button><span class="ax-help rv-parse" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err rv-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Your structures</h2>
+    <p class="ax-help">One card per crystalline phase in the sample. Give the cell, the space group and the atoms of the asymmetric unit (or open a CIF). Atom positions and occupancies stay fixed: this tool refines scale, cell, profile and B, and does not solve or refine crystal structures.</p>
+    <div class="rv-phases"></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rv-addph">Add a phase</button></div>
+    <p class="ax-err rv-err2" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Refinement</h2>
+    <div class="ax-grid">
+      <label>Method <select class="rv-meth"><option value="rietveld">Rietveld (structure model fixes the line intensities)</option><option value="lebail">Le Bail (line intensities free)</option></select></label>
+      <label>Background terms (Chebyshev) <input class="rv-nb" type="number" min="2" max="10" step="1" value="5" inputmode="numeric" /></label>
+      <label>Monochromator 2θ (°, 0 for none) <input class="rv-mono" type="number" step="any" value="0" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn rv-seq">Refine step by step (recommended)</button><button type="button" class="btn secondary rv-now">Refine the ticked parameters</button><button type="button" class="btn secondary small rv-stop" hidden>Stop</button><button type="button" class="btn secondary small rv-reset">Reset to the start values</button></div>
+    <div class="ax-row rv-groups" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" data-g="scale" checked /> Scale</label><label class="ax-check"><input type="checkbox" data-g="bkg" checked /> Background</label><label class="ax-check"><input type="checkbox" data-g="zero" checked /> Zero shift</label><label class="ax-check"><input type="checkbox" data-g="cell" checked /> Lattice</label><label class="ax-check"><input type="checkbox" data-g="W" checked /> Width W</label><label class="ax-check"><input type="checkbox" data-g="UV" /> U and V</label><label class="ax-check"><input type="checkbox" data-g="eta" /> Shape η</label><label class="ax-check"><input type="checkbox" data-g="B" /> Isotropic B</label>
+    </div>
+    <p class="ax-help">Step by step turns parameters on in the usual order (scale and background, then zero shift and lattice, then widths, then shape and B), so the fit does not wander off. The ticked list is for your own order: press it again after each change. Each press continues from where the last stopped. Peak shape: pseudo-Voigt with Caglioti width H² = U tan²θ + V tanθ + W.</p>
+    <p class="ax-help rv-prog" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>3b. Peak-table mode: refine the cell against a printed peak list</h2>
+    <p class="ax-help">No pattern needed. Paste the peak list from a paper, one peak per line: 2θ (or d) first, then the relative intensity if you have it, then h k l if the paper gives them. The peaks are matched to the reflections of phase 1 above (cell, space group and atoms as typed in section 2), and its lattice parameters are refined to fit them. The wavelength is the radiation chosen in section 1 (its Kα1 line).</p>
+    <label>Peak list <textarea class="rv-pk" rows="5" spellcheck="false" wrap="off" placeholder="2theta&#9;rel. intensity&#9;h k l (optional)&#10;25.58&#9;60"></textarea></label>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>The first column is <select class="rv-pkk"><option value="tt">2θ (degrees)</option><option value="d">d spacing (Å)</option></select></label>
+      <label>Uncertainty of a position (° 2θ) <input class="rv-pks" type="number" step="any" value="0.02" min="0.0001" inputmode="decimal" /></label>
+      <label>Match within (° 2θ) <input class="rv-pkt" type="number" step="any" value="0.3" min="0.01" inputmode="decimal" /></label>
+      <label class="ax-check"><input type="checkbox" class="rv-pkz" checked /> Also refine a zero shift</label>
+    </div>
+    <p class="ax-help">Uncertainty only sets how much each peak counts relative to the others; the error bars come from how well the peaks fit. Match within: how far a printed peak may sit from the start cell's line and still be assigned to it. Zero shift is an angle offset (sample height or instrument); it is switched off for d spacings, which carry no offset.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn rv-pkgo">Refine the cell to this list</button><button type="button" class="btn secondary small rv-pkex">Use an example list (corundum)</button></div>
+    <p class="ax-err rv-pkerr" hidden></p>
+    <div class="rv-pkres" hidden>
+      <p class="rv-pkverdict" style="font-weight:700;margin:8px 0 4px"></p>
+      <div class="ax-scroll"><table class="rv-pkpar"></table></div>
+      <div class="ax-scroll" style="margin-top:8px"><table class="rv-pktab"></table></div>
+      <p class="ax-help rv-pknote"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rv-pkcsv">Per-reflection CSV</button></div>
+    </div>
+  </div>
+
+  <div class="ax-card rv-res" hidden>
+    <h2>4. Fit</h2>
+    <p class="rv-verdict" style="font-weight:700;margin:0 0 6px"></p>
+    <div class="ax-scroll"><table class="rv-rt"></table></div>
+    <h3 style="font-size:15px;margin:12px 0 4px">Phases</h3>
+    <div class="ax-scroll"><table class="rv-pt"></table></div>
+    <div class="ax-grid" style="margin-top:8px"><label>Plot from 2θ (°) <input class="rv-plo" type="number" step="any" inputmode="decimal" /></label><label>to (°) <input class="rv-phi" type="number" step="any" inputmode="decimal" /></label></div>
+    <canvas class="rv-cv ax-fig" aria-label="Observed, calculated and difference pattern"></canvas>
+    <h3 style="font-size:15px;margin:12px 0 4px">Refined parameters</h3>
+    <div class="ax-scroll"><table class="rv-par"></table></div>
+    <p class="ax-help rv-note"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small rv-copy">Copy results</button><button type="button" class="btn secondary small rv-csv">Parameters CSV</button><button type="button" class="btn secondary small rv-pcsv">Pattern and fit CSV</button><button type="button" class="btn secondary small rv-png">Plot PNG</button><button type="button" class="btn secondary small rv-svg">Plot SVG</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .rv textarea { min-height: 4em; }
+  .rv canvas.ax-fig { display: block; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
+  .rv table td, .rv table th { text-align: right; white-space: nowrap; }
+  .rv table td:first-child, .rv table th:first-child { text-align: left; }
+  .rv .rv-ph { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; }
+  .rv .rv-ph h3 { margin: 0 0 6px; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .rv .rv-ph .ax-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 110px), 1fr)); }
+  .rv .rv-groups { gap: 4px 14px; }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/rietveld-refinement';
+  import { GROUPS, PRESETS, RADIATIONS, groupById, groupOps, parseOps, parseAtoms, fromCif, atomsText } from '../../lib/sci/powder-pattern';
+  import { cellProblem, volume, type Cell } from '../../lib/sci/miller';
+  import { sig, csv, roundPair } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter, OKABE_ITO, type Series } from '../../lib/sci/plot';
+  import { paint, save, LIGHT } from '../../lib/report';
+  import { AVOGADRO } from '../../lib/sci/chem';
+
+  const root = document.querySelector<HTMLElement>('.rv')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fx = (v: number, d = 4) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const err = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const later = (() => { let t = 0; return (f: () => void, ms = 300) => { clearTimeout(t); t = window.setTimeout(f, ms); }; })();
+  const bom = (t: string) => new TextEncoder().encode('﻿' + t);
+
+  type Ph = { name: string; pre: string; group: string; ops: string; atoms: string; cell: Record<keyof Cell, string>; msg: string };
+  let phs: Ph[] = [], pattern: R.Pattern | null = null, model: R.Model | null = null, rf: R.Refiner | null = null, running = false, stopFlag = false, shown: { x: number[]; yo: number[]; yc: number[]; bkg: number[]; ticks: number[][] } | null = null;
+  const cellStr = (c: Cell): Record<keyof Cell, string> => ({ a: String(c.a), b: String(c.b), c: String(c.c), alpha: String(c.alpha), beta: String(c.beta), gamma: String(c.gamma) });
+  const fromPreset = (id: string): Ph => { const p = PRESETS.find((x) => x.id === id)!; return { name: p.name.split(',')[0].replace(/ \(.*\)/, ''), pre: id, group: p.group, ops: '', atoms: p.atoms, cell: cellStr(p.cell), msg: p.note }; };
+
+  function renderPh() {
+    q('.rv-phases').innerHTML = phs.map((p, i) => `<div class="rv-ph" data-i="${i}"><h3><span>Phase ${i + 1}: <input class="n" value="${esc(p.name)}" style="width:11em" aria-label="Phase name"></span>${phs.length > 1 ? '<button type="button" class="btn secondary small rm">Remove</button>' : ''}</h3>
+      <div class="ax-grid"><label>Example <select class="pre">${PRESETS.map((x) => `<option value="${x.id}"${x.id === p.pre ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="own"${p.pre === 'own' ? ' selected' : ''}>Your own structure</option></select></label>
+      <label>Space group (number) <select class="sg">${GROUPS.map((g) => `<option value="${g.id}"${g.id === p.group ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}<option value="typed"${p.group === 'typed' ? ' selected' : ''}>From a CIF or typed operators</option></select></label></div>
+      <div class="ax-grid" style="margin-top:6px">${(['a', 'b', 'c', 'alpha', 'beta', 'gamma'] as (keyof Cell)[]).map((k) => `<label>${({ a: 'a (Å)', b: 'b (Å)', c: 'c (Å)', alpha: 'α (°)', beta: 'β (°)', gamma: 'γ (°)' } as any)[k]} <input class="cl" data-k="${k}" value="${esc(p.cell[k])}" inputmode="decimal"></label>`).join('')}</div>
+      <label style="margin-top:6px">Atoms: element x y z [occupancy [B in Å²]] <textarea class="at" rows="3" spellcheck="false">${esc(p.atoms)}</textarea></label>
+      <label class="opb" style="margin-top:6px"${p.group === 'typed' ? '' : ' hidden'}>Symmetry operators, one per line <textarea class="op" rows="4" spellcheck="false">${esc(p.ops)}</textarea></label>
+      <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small open">Open a CIF file</button><input type="file" class="file" accept=".cif,.txt,text/plain" hidden /><span class="ax-help msg" style="margin:0">${esc(p.msg)}</span></div></div>`).join('');
+  }
+  q('.rv-phases').addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement, box = t.closest('.rv-ph') as HTMLElement | null; if (!box) return; const p = phs[Number(box.dataset.i)];
+    if (t.classList.contains('n')) p.name = t.value; else if (t.classList.contains('cl')) p.cell[t.dataset.k as keyof Cell] = t.value; else if (t.classList.contains('at')) { p.atoms = t.value; p.pre = 'own'; (box.querySelector('.pre') as HTMLSelectElement).value = 'own'; } else if (t.classList.contains('op')) p.ops = t.value; else return;
+    invalidate();
+  });
+  q('.rv-phases').addEventListener('change', (e) => {
+    const t = e.target as HTMLSelectElement, box = t.closest('.rv-ph') as HTMLElement | null; if (!box) return; const i = Number(box.dataset.i), p = phs[i];
+    if (t.classList.contains('pre')) { if (t.value !== 'own') { phs[i] = { ...fromPreset(t.value), name: p.name === fromPreset(p.pre === 'own' ? 'si' : p.pre).name || !p.name ? fromPreset(t.value).name : p.name }; renderPh(); } else p.pre = 'own'; invalidate(); }
+    else if (t.classList.contains('sg')) { p.group = t.value; (box.querySelector('.opb') as HTMLElement).hidden = t.value !== 'typed'; invalidate(); }
+    else if (t.classList.contains('file')) { const f = (t as unknown as HTMLInputElement).files?.[0]; if (!f) return; f.text().then((txt) => { try { const e2 = fromCif(txt); phs[i] = { name: e2.name || p.name, pre: 'own', group: 'typed', ops: e2.opsText, atoms: atomsText(e2.sites), cell: cellStr(e2.cell), msg: `Read ${f.name}: ${e2.sg || 'space group from operators'}. ${e2.warnings.join(' ')}` }; } catch (x) { p.msg = x instanceof Error ? x.message : 'I could not read that CIF.'; } renderPh(); invalidate(); }); }
+  });
+  q('.rv-phases').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement, box = t.closest('.rv-ph') as HTMLElement | null; if (!box) return; const i = Number(box.dataset.i);
+    if (t.classList.contains('rm')) { phs.splice(i, 1); renderPh(); invalidate(); } else if (t.classList.contains('open')) (box.querySelector('.file') as HTMLInputElement).click();
+  });
+  q('.rv-addph').addEventListener('click', () => { phs.push(fromPreset('nacl')); renderPh(); invalidate(); });
+
+  function lambdas(): R.Comp[] {
+    const r = RADIATIONS.find((x) => x.id === sel('.rv-rad').value)!;
+    if (r.id === 'custom') { const l = Number(inp('.rv-lam').value); if (!(l > 0.1 && l < 10)) throw new Error('The wavelength must be between 0.1 and 10 Å.'); return [{ lambda: l, weight: 1 }]; }
+    return [{ lambda: r.l1, weight: 1 }, { lambda: r.l2, weight: 0.5 }];
+  }
+  function readPattern(): boolean {
+    err('.rv-err', ''); const txt = inp('.rv-in').value; q('.rv-parse').textContent = '';
+    if (!txt.trim()) { pattern = null; return false; }
+    const r = R.parsePattern(txt);
+    if (r.p.x.length < 30) { pattern = null; err('.rv-err', 'I could not find enough rows of numbers. I need at least 30 points: 2θ in degrees, then intensity.'); return false; }
+    if (r.p.y.some((v) => v < 0)) { pattern = null; err('.rv-err', 'Some intensities are negative. Subtract nothing: paste the raw counts.'); return false; }
+    pattern = r.p; q('.rv-parse').textContent = `${r.p.x.length} points from ${fx(r.p.x[0], 4)}° to ${fx(r.p.x[r.p.x.length - 1], 4)}°${r.p.sig ? ' with standard deviations' : ''}${r.skipped ? `, ${r.skipped} lines skipped` : ''}.`;
+    if (!inp('.rv-lo').value || !inp('.rv-hi').value || Number(inp('.rv-lo').value) < r.p.x[0] - 1e-9 || Number(inp('.rv-hi').value) > r.p.x[r.p.x.length - 1] + 1e-9 || document.activeElement === inp('.rv-in')) { inp('.rv-lo').value = String(r.p.x[0]); inp('.rv-hi').value = String(r.p.x[r.p.x.length - 1]); }
+    return true;
+  }
+  function buildModel() {
+    err('.rv-err2', ''); err('.rv-err', ''); model = null; rf = null;
+    if (!pattern) return false;
+    try {
+      const comps = lambdas(), lo = Number(inp('.rv-lo').value), hi = Number(inp('.rv-hi').value);
+      if (!(hi > lo)) throw new Error('The 2θ range must run from a lower to a higher angle.');
+      const idx = pattern.x.map((v, i) => (v >= lo && v <= hi ? i : -1)).filter((i) => i >= 0);
+      if (idx.length < 30) throw new Error('Fewer than 30 points lie in the 2θ range chosen.');
+      const pat: R.Pattern = { x: idx.map((i) => pattern!.x[i]), y: idx.map((i) => pattern!.y[i]), sig: pattern!.sig ? idx.map((i) => pattern!.sig![i]) : undefined };
+      const phases = phs.map((p, i) => {
+        const cell = Object.fromEntries((Object.keys(p.cell) as (keyof Cell)[]).map((k) => [k, Number(p.cell[k])])) as Cell, cp = cellProblem(cell); if (cp) throw new Error(`Phase ${i + 1}: ${cp}`);
+        let ops; if (p.group === 'typed') { const o = parseOps(p.ops); if (typeof o === 'string') throw new Error(`Phase ${i + 1}, symmetry operators: ${o}`); ops = o; } else ops = groupOps(groupById(p.group)!);
+        const sites = parseAtoms(p.atoms); if (typeof sites === 'string') throw new Error(`Phase ${i + 1}: ${sites}`);
+        return R.makePhase({ name: p.name || `Phase ${i + 1}`, cell, ops, sites }, pat.x[pat.x.length - 1], comps[0].lambda);
+      });
+      const nb = Math.min(10, Math.max(2, Math.round(Number(inp('.rv-nb').value) || 5)));
+      model = R.newModel(phases, pat, { comps, nb, mono: Number(inp('.rv-mono').value) || 0, leBail: sel('.rv-meth').value === 'lebail' });
+      rf = new R.Refiner(model, pat); rf.start([]); return true;
+    } catch (e) { err('.rv-err2', e instanceof Error ? e.message : 'The structures could not be built.'); return false; }
+  }
+  function invalidate() { if (running) return; later(() => { if (!readPatternQuiet()) return; if (buildModel()) show(false); }); }
+  const readPatternQuiet = () => { if (!pattern) return false; return true; };
+
+  // ----- running -----
+  function setRunning(on: boolean, text = '') { running = on; q('.rv-stop').hidden = !on; for (const c of ['.rv-seq', '.rv-now', '.rv-reset']) (q(c) as HTMLButtonElement).disabled = on; q('.rv-prog').textContent = text; }
+  const nextFrame = () => new Promise<void>((r) => setTimeout(r, 0));
+  async function runStages(stages: { name: string; groups: R.Group[] }[]) {
+    if (!rf || !model) return; setRunning(true); stopFlag = false;
+    try {
+      for (const [si, st] of stages.entries()) {
+        rf.start(st.groups); let i = 0;
+        while (!rf.converged && i < 40) { if (stopFlag) break; rf.step(); i++; q('.rv-prog').textContent = `${st.name} (step ${si + 1} of ${stages.length}), iteration ${i}: Rwp ${fx(rf.stats().Rwp * 100, 4)} %`; if (i % 2 === 0) { show(true); } await nextFrame(); }
+        if (stopFlag) break;
+      }
+      setRunning(false, stopFlag ? 'Stopped. Press a refine button to continue.' : 'Done. Check the difference curve and the fit statistics.');
+    } catch (e) { setRunning(false); err('.rv-err2', e instanceof Error ? e.message : 'The refinement failed.'); }
+    show(false);
+  }
+  q('.rv-seq').addEventListener('click', () => { if (!pattern) return; if (!buildModel()) return; runStages(model!.leBail ? R.SEQUENCE.map((s) => ({ ...s, groups: s.groups.filter((g) => g !== 'scale' && g !== 'B') })) : R.SEQUENCE); });
+  q('.rv-now').addEventListener('click', () => { if (!pattern) return; if (!model && !buildModel()) return; const g = [...root.querySelectorAll<HTMLInputElement>('.rv-groups input:checked')].map((c) => c.dataset.g as R.Group); if (!g.length) { q('.rv-prog').textContent = 'Tick at least one parameter group.'; return; } runStages([{ name: 'Selected parameters', groups: g }]); });
+  q('.rv-stop').addEventListener('click', () => { stopFlag = true; });
+  q('.rv-reset').addEventListener('click', () => { if (!running && buildModel()) { show(false); q('.rv-prog').textContent = 'Back to the start values.'; } });
+  q('.rv-meth').addEventListener('change', () => { if (!running && buildModel()) show(false); });
+  for (const c of ['.rv-rad', '.rv-lo', '.rv-hi', '.rv-nb', '.rv-mono', '.rv-lam']) { q(c).addEventListener('change', () => { q('.rv-cw').hidden = sel('.rv-rad').value !== 'custom'; if (!running && buildModel()) show(false); }); }
+  inp('.rv-in').addEventListener('input', () => later(() => { if (readPattern() && buildModel()) show(false); else q('.rv-res').hidden = true; }, 500));
+
+  // ----- display -----
+  const pmv = (v: number, e: number) => (Number.isFinite(e) && e > 0 ? (() => { const r = roundPair(v, e); return `${r.v}(${r.u})`; })() : fx(v, 6));
+  function show(live: boolean) {
+    if (!model || !rf || !pattern) return; const m = model, x = m.x, c = R.calc(m), s = rf.stats(rf.lastP || 1), tab = rf.table();
+    q('.rv-res').hidden = false;
+    q('.rv-verdict').textContent = `Rwp ${fx(s.Rwp * 100, 4)} %, Rp ${fx(s.Rp * 100, 4)} %, Rexp ${fx(s.Rexp * 100, 4)} %, goodness of fit ${fx(s.gof, 3)} (χ² ${fx(s.chi2, 4)})${rf.iter === 0 ? ' - start values, not refined yet' : ''}.`;
+    q('.rv-rt').innerHTML = '<thead><tr><th>Statistic</th><th>Value</th><th>Meaning</th></tr></thead><tbody>' + [
+      ['Rwp', `${fx(s.Rwp * 100, 4)} %`, 'Weighted profile R: the main measure of fit. Below 10 % is usual for lab data with a good model.'], ['Rp', `${fx(s.Rp * 100, 4)} %`, 'Unweighted profile R.'], ['Rexp', `${fx(s.Rexp * 100, 4)} %`, 'The best Rwp that counting noise allows.'], ['χ²  and GoF', `${fx(s.chi2, 4)}  and  ${fx(s.gof, 3)}`, 'χ² = (Rwp / Rexp)². Close to 1 means the model explains everything except noise.'], ['Points and parameters', `${s.N} and ${s.P}`, 'Data points and refined parameters of the last run.'],
+    ].map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td style="text-align:left;white-space:normal;min-width:12em">${r[2]}</td></tr>`).join('') + '</tbody>';
+    const fr = m.leBail ? null : R.phaseFractions(m);
+    q('.rv-pt').innerHTML = '<thead><tr><th>Phase</th><th>Cell (Å, °)</th><th>Volume (Å³)</th><th>Density (g/cm³)</th><th>Weight %</th></tr></thead><tbody>' + m.phases.map((ph, k) => { const cl = R.cellValues(m, k), ps = ph.free.map((key, i) => { const row = tab.find((t) => t.name === `${ph.name}: ${key}`); return `${key === 'alpha' ? 'α' : key === 'beta' ? 'β' : key === 'gamma' ? 'γ' : key} = ${pmv(m.cell[k][i], row?.esd ?? NaN)}`; }); const V = volume(cl); return `<tr><td>${esc(ph.name)}</td><td>${ps.join(', ')}</td><td>${fx(V, 6)}</td><td>${fx((ph.ZM * 1.66054) / V, 4)}</td><td>${fr ? fx(fr[k] * 100, 4) : 'n/a (Le Bail)'}</td></tr>`; }).join('') + '</tbody>';
+    q('.rv-par').innerHTML = '<thead><tr><th>Parameter</th><th>Value</th><th>esd</th><th>State</th></tr></thead><tbody>' + tab.map((t) => `<tr><td>${esc(t.name)}</td><td>${fx(t.value, 7)}</td><td>${Number.isFinite(t.esd) ? fx(t.esd, 2) : '–'}</td><td style="text-align:left">${Number.isFinite(t.esd) ? 'refined' : 'fixed'}</td></tr>`).join('') + '</tbody>';
+    q('.rv-note').textContent = `The esd are the least-squares standard deviations multiplied by the goodness of fit (Bérar and Lelann). Neighbouring points of a powder pattern are correlated, so true uncertainties are larger: treat them as a lower bound. Weight fractions follow Hill and Howard: W = S (ZM) V / sum, from the refined scale S, the mass of cell contents ZM and the cell volume V. ${m.leBail ? 'Le Bail mode fits the line positions and shapes with free intensities: Rwp here is the lowest a structure model could reach for this pattern.' : ''}`;
+    const ticks = m.phases.map((_, k) => { const L = R.lines(m, k); return L.d.map((d, j) => { const sn = m.comps[0].lambda / (2 * d); return sn < 1 && (m.leBail ? m.lb[k][j] > 0 : L.F2[j] > 1e-6) ? (2 * Math.asin(sn)) / (Math.PI / 180) + m.zero : NaN; }).filter(Number.isFinite); });
+    shown = { x, yo: rf.yo, yc: c.y, bkg: c.bkg, ticks }; if (!live || !running || true) drawPlot();
+  }
+  function drawPlot() {
+    if (!shown) return; const d = shown, lo = Number(inp('.rv-plo').value) || d.x[0], hi = Number(inp('.rv-phi').value) || d.x[d.x.length - 1];
+    const idx = d.x.map((v, i) => (v >= lo && v <= hi ? i : -1)).filter((i) => i >= 0); if (idx.length < 2) return;
+    const X = idx.map((i) => d.x[i]), yo = idx.map((i) => d.yo[i]), yc = idx.map((i) => d.yc[i]), bk = idx.map((i) => d.bkg[i]), diff = yo.map((v, i) => v - yc[i]);
+    const ymax = Math.max(...yo), np = d.ticks.length, off = -(0.06 + 0.05 * np) * ymax - Math.max(...diff);
+    const series: Series[] = [
+      { name: 'observed', x: X, y: yo, mode: 'points', marker: 'circle', color: OKABE_ITO[6], size: 1.6 },
+      { name: 'calculated', x: X, y: yc, mode: 'line', marker: 'none', color: OKABE_ITO[1], width: 1.6 },
+      { name: 'background', x: X, y: bk, mode: 'line', marker: 'none', color: OKABE_ITO[2], width: 1.2, dash: [5, 4] },
+      { name: 'difference', x: X, y: diff.map((v) => v + off), mode: 'line', marker: 'none', color: OKABE_ITO[0], width: 1.2 },
+      ...d.ticks.map((t, k) => { const tt = t.filter((v) => v >= lo && v <= hi); return { name: `${phs[k]?.name ?? 'phase'} lines`, x: tt, y: tt.map(() => -(0.03 + 0.05 * k) * ymax - 0.01 * ymax), mode: 'points' as const, marker: 'triangle' as const, color: OKABE_ITO[(k + 3) % 8], size: 2.4 }; }),
+    ];
+    figCfg = { xLabel: '2θ (°)', yLabel: 'Intensity (counts)', legend: 'below', series, xMin: X[0], xMax: X[X.length - 1] };
+    const cv = q<HTMLCanvasElement>('.rv-cv'), w = Math.max(280, Math.round(cv.parentElement!.clientWidth - 34));
+    paint(cv, chartFigure({ ...figCfg, w, h: Math.round(Math.max(300, Math.min(520, w * 0.62))) }, 'Observed, calculated and difference powder pattern'));
+  }
+  let figCfg: Parameters<typeof chartFigure>[0] | null = null;
+  window.addEventListener('resize', () => { if (q('.rv-cv').offsetParent) drawPlot(); });
+  for (const c of ['.rv-plo', '.rv-phi']) q(c).addEventListener('input', () => later(drawPlot, 200));
+
+  // ----- example and downloads -----
+  q('.rv-ex').addEventListener('click', async () => {
+    const mk = (n: string) => { const p = PRESETS.find((x) => x.id === (n === 'silicon' ? 'si' : 'corundum'))!; return R.makePhase({ name: n, cell: p.cell, ops: groupOps(groupById(p.group)!), sites: parseAtoms(p.atoms) as any }, 90, 1.540562); };
+    const ex = R.examplePattern(mk); inp('.rv-in').value = ex.text; sel('.rv-rad').value = 'cu'; q('.rv-cw').hidden = true; sel('.rv-meth').value = 'rietveld';
+    phs = [{ ...fromPreset('si'), name: 'silicon' }, { ...fromPreset('corundum'), name: 'corundum' }]; renderPh();
+    if (readPattern() && buildModel()) { show(false); await runStages(R.SEQUENCE); }
+  });
+  q('.rv-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; if (!rf || !model) return; const s = rf.stats(), fr = model.leBail ? null : R.phaseFractions(model); try { await navigator.clipboard.writeText([`Rwp ${fx(s.Rwp * 100, 4)} %\tRp ${fx(s.Rp * 100, 4)} %\tRexp ${fx(s.Rexp * 100, 4)} %\tGoF ${fx(s.gof, 3)}`, ...model.phases.map((p, k) => `${p.name}\t${model!.cell[k].map((v) => fx(v, 6)).join(' ')}\t${fr ? fx(fr[k] * 100, 4) + ' wt%' : ''}`)].join('\n')); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy results'), 1500); } catch { /* no clipboard */ } });
+  q('.rv-csv').addEventListener('click', () => { if (!rf) return; save(bom(csv([['parameter', 'value', 'esd'], ...rf.table().map((t) => [t.name, t.value, Number.isFinite(t.esd) ? t.esd : ''])])), 'rietveld-parameters.csv', 'text/csv'); });
+  q('.rv-pcsv').addEventListener('click', () => { if (!shown) return; const d = shown; save(bom(csv([['two_theta_deg', 'observed', 'calculated', 'background', 'difference'], ...d.x.map((x, i) => [x, d.yo[i], d.yc[i], d.bkg[i], d.yo[i] - d.yc[i]])])), 'rietveld-pattern.csv', 'text/csv'); });
+  q('.rv-png').addEventListener('click', () => { if (!figCfg) return; const c = document.createElement('canvas'); paint(c, chartFigure({ ...figCfg, w: 1000, h: 640 }, 'Rietveld fit'), LIGHT); c.toBlob((b) => b && save(b, 'rietveld-fit.png', 'image/png')); });
+  q('.rv-svg').addEventListener('click', () => { if (!figCfg) return; const P = svgPainter(1000, 640); drawChart(P, { ...(figCfg as any), w: 1000, h: 640, bg: '#ffffff' }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'rietveld-fit.svg', 'image/svg+xml'); });
+
+  // ----- peak-table mode -----
+  let pkFit: R.PeakFit | null = null;
+  const hk = (h: number[]) => h.map((v) => (v < 0 ? '−' + -v : String(v))).join(' ');
+  function peakRun() {
+    err('.rv-pkerr', ''); q('.rv-pkres').hidden = true; pkFit = null;
+    try {
+      const { peaks } = R.parsePeakList(inp('.rv-pk').value); if (peaks.length < 2) throw new Error('Paste at least 2 peaks: one per line, 2θ (or d) first.');
+      const comps = lambdas(), kind = sel('.rv-pkk').value as 'tt' | 'd', ph0 = phs[0]; if (!ph0) throw new Error('Add a phase in section 2 first.');
+      const cell = Object.fromEntries((Object.keys(ph0.cell) as (keyof Cell)[]).map((k) => [k, Number(ph0.cell[k])])) as Cell, cp = cellProblem(cell); if (cp) throw new Error(`Phase 1: ${cp}`);
+      let ops; if (ph0.group === 'typed') { const o = parseOps(ph0.ops); if (typeof o === 'string') throw new Error(`Phase 1, symmetry operators: ${o}`); ops = o; } else ops = groupOps(groupById(ph0.group)!);
+      const sites = parseAtoms(ph0.atoms); if (typeof sites === 'string') throw new Error(`Phase 1: ${sites}`);
+      const lam = comps[0].lambda, tmax = kind === 'tt' ? Math.max(...peaks.map((p) => p.x)) + 2 : 2 * Math.asin(Math.min(0.999, lam / (2 * Math.min(...peaks.map((p) => p.x))))) / (Math.PI / 180) + 2;
+      const phase = R.makePhase({ name: ph0.name || 'Phase 1', cell, ops, sites }, Math.min(tmax, 175), lam);
+      const f = pkFit = R.refineCellToPeaks(phase, peaks, { lambda: lam, kind, sigma: val('.rv-pks'), tol: val('.rv-pkt'), fitZero: inp('.rv-pkz').checked, mono: Number(inp('.rv-mono').value) || 0 });
+      q('.rv-pkres').hidden = false;
+      q('.rv-pkverdict').textContent = `${f.n} of ${peaks.length} peaks used, ${f.p} parameters refined: ${f.params.filter((x) => !x.name.startsWith('zero')).map((x) => `${x.name} = ${pmv(x.value, x.esd)}`).join(', ')}${f.fitZero ? `, zero shift ${pmv(f.zero, f.zeroEsd)}°` : ''}; V = ${pmv(f.V, f.Vesd)} Å³; rms residual ${fx(f.rms2t, 3)}° 2θ.`;
+      q('.rv-pkpar').innerHTML = '<thead><tr><th>Parameter</th><th>Start</th><th>Refined (esd)</th></tr></thead><tbody>' + f.params.map((x) => `<tr><td>${esc(x.name)}</td><td>${x.name.startsWith('zero') ? '0' : fx(Number(ph0.cell[x.name as keyof Cell]), 6)}</td><td>${pmv(x.value, x.esd)}</td></tr>`).join('') + `<tr><td>Volume (Å³)</td><td>${fx(volume(cell), 6)}</td><td>${pmv(f.V, f.Vesd)}</td></tr></tbody>`;
+      q('.rv-pktab').innerHTML = '<thead><tr><th>h k l</th><th>2θ obs</th><th>2θ calc</th><th>Δ 2θ</th><th>d obs</th><th>d calc</th><th>Mult.</th><th>I obs</th><th>I calc</th></tr></thead><tbody>' + f.rows.map((r) => `<tr><td>${hk(r.hkl)}${r.given ? '' : ''}</td><td>${fx(r.obs2t, 6)}</td><td>${fx(r.calc2t, 6)}</td><td>${(r.diff2t >= 0 ? '+' : '') + fx(r.diff2t, 2)}</td><td>${fx(r.obsD, 5)}</td><td>${fx(r.calcD, 5)}</td><td>${Number.isFinite(r.mult) ? r.mult : '–'}</td><td>${Number.isFinite(r.Iobs) ? fx(r.Iobs, 3) : '–'}</td><td>${Number.isFinite(r.Icalc) ? fx(r.Icalc, 3) : '–'}</td></tr>`).join('') + '</tbody>';
+      q('.rv-pknote').textContent = `${f.unassigned.length ? `Not matched to any reflection (left out): ${f.unassigned.map((p) => fx(p.x, 5)).join(', ')}. ` : ''}The esd are the least-squares ones multiplied by the root of the reduced χ² (${fx(f.chi2red, 3)}), so they reflect how well the list fits itself. A list rounded to 0.01° gives larger errors than the digits suggest. Calculated intensities (mult × |F|² × Lorentz-polarisation, no preferred orientation) are scaled to 100 for the strongest matched line, as are the observed ones; compare them to check the assignment, not as a refinement. Rounds of matching: ${f.rounds}.`;
+    } catch (e) { err('.rv-pkerr', e instanceof Error ? e.message : 'The peak list could not be used.'); }
+  }
+  const val = (c: string) => Number(inp(c).value);
+  q('.rv-pkgo').addEventListener('click', peakRun);
+  q('.rv-pkk').addEventListener('change', () => { if (sel('.rv-pkk').value === 'd') inp('.rv-pkz').checked = false; });
+  q('.rv-pkex').addEventListener('click', () => {
+    phs = [{ ...fromPreset('corundum'), name: 'corundum' }, ...phs.slice(1)]; renderPh(); sel('.rv-rad').value = 'cu'; q('.rv-cw').hidden = true; sel('.rv-pkk').value = 'tt'; inp('.rv-pkz').checked = true; inp('.rv-pks').value = '0.02'; inp('.rv-pkt').value = '0.3';
+    inp('.rv-pk').value = '2theta\trel_I\n25.556\t60\n35.097\t94\n37.745\t43\n43.291\t98\n52.469\t49\n57.376\t100\n61.148\t8\n66.429\t40\n68.118\t63\n76.644\t19\n77.038\t10\n80.587\t7\n84.221\t6\n86.207\t4\n88.744\t9'; peakRun();
+  });
+  q('.rv-pkcsv').addEventListener('click', () => { if (!pkFit) return; const f = pkFit; save(bom(csv([['h', 'k', 'l', 'two_theta_obs', 'two_theta_calc', 'delta', 'd_obs', 'd_calc', 'multiplicity', 'I_obs', 'I_calc'], ...f.rows.map((r) => [...r.hkl, r.obs2t, r.calc2t, r.diff2t, r.obsD, r.calcD, r.mult, r.Iobs, r.Icalc])])), 'rietveld-peaklist-fit.csv', 'text/csv'); });
+  void AVOGADRO;
+  phs = [{ ...fromPreset('si'), name: 'silicon' }, { ...fromPreset('corundum'), name: 'corundum' }]; renderPh();
+  q('.rv-ex').click();
+</script>
