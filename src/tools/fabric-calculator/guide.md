@@ -12,7 +12,7 @@ order: 3782
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [unit-converter, measure-and-mark, tile-calculator, quilt-calculator, knitting-gauge]
+related: [unit-converter, measure-and-mark, tile-calculator, quilt-calculator, knitting-gauge, cross-stitch-calculator]
 sources:
   - "fibub's own arithmetic. Pieces are laid in rows across the fabric width, tallest first (simple shelf packing, not an optimal cutting plan). With a pattern repeat every row starts on a repeat. Shrinkage: usable width = width × (1 - s) and length to buy = length ÷ (1 - s)."
   - "1 yard = 91.44 cm = 36 in (international yard, 1959). Shops usually cut to 1/8 yd or 0.1 m, so the answer is rounded up to those. Check your pattern's own fabric chart."
