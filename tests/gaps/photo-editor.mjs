@@ -1,0 +1,34 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/photo-editor.ts';
+const px = (r, g, b) => [r, g, b, 255];
+const run = (arr, over) => { const d = new Uint8ClampedArray(arr); L.adjustColors(d, { ...L.DEFAULTS, ...over }); return Array.from(d); };
+eq(run(px(100, 150, 200), {}), px(100, 150, 200), 'defaults change nothing');
+eq(run(px(60, 80, 100), { exposure: 50 }), px(120, 160, 200), '+1 stop doubles');
+eq(run(px(200, 200, 200), { exposure: 100 }), px(255, 255, 255), 'clamps at 255');
+eq(run(px(100, 100, 100), { brightness: 50 }), px(164, 164, 164), 'brightness adds 64');
+eq(run(px(128, 128, 128), { contrast: 50 }), px(128, 128, 128), 'contrast keeps mid grey');
+ok(run(px(200, 200, 200), { contrast: 50 })[0] > 200 && run(px(50, 50, 50), { contrast: 50 })[0] < 50, 'contrast spreads');
+const g = run(px(255, 0, 0), { grayscale: 100 }); near(g[0], 76, 1, 'red to grey'); ok(g[0] === g[1] && g[1] === g[2], 'grey is neutral');
+const s = run(px(200, 100, 50), { saturation: -100 }); ok(s[0] === s[1] && s[1] === s[2], 'saturation -100 is grey');
+const w = run(px(100, 100, 100), { warmth: 50 }); ok(w[0] > 100 && w[2] < 100, 'warmth raises red, lowers blue');
+const sep = run(px(255, 255, 255), { sepia: 100 }); ok(sep[0] === 255 && sep[2] < 255, 'sepia lowers blue');
+const v1 = run(px(130, 120, 125), { vibrance: 100 }), v2 = run(px(255, 0, 0), { vibrance: 100 });
+ok(Math.abs(v1[0] - v1[1]) > 10, 'vibrance boosts muted colours'); eq(v2.slice(0, 3), [255, 0, 0], 'saturated colours barely change');
+// blur: a flat picture stays flat, a bright dot spreads and keeps its total
+const flat = []; for (let i = 0; i < 25; i++) flat.push(90, 90, 90, 255); const f2 = [...flat]; L.boxBlur(f2, 5, 5, 1); eq(f2, flat, 'blur keeps flat');
+const dot2 = new Array(7 * 7 * 4).fill(0); dot2[(3 * 7 + 3) * 4] = 90; L.boxBlur(dot2, 7, 7, 1);
+near(dot2[(3 * 7 + 3) * 4], 10, 1, 'dot spreads to a 3x3 average'); near(dot2[(2 * 7 + 2) * 4], 10, 1, 'neighbour gets 1/9'); eq(dot2[0], 0, 'far pixel untouched');
+const flat3 = [...flat]; L.sharpen(flat3, 5, 5, 100); eq(flat3, flat, 'sharpen keeps flat');
+const edge = []; for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) edge.push(...(x < 3 ? px(80, 80, 80) : px(160, 160, 160)));
+const e2 = [...edge]; L.sharpen(e2, 6, 5, 100); ok(e2[(2 * 6 + 3) * 4] > 160 && e2[(2 * 6 + 2) * 4] < 80, 'sharpen overshoots at an edge');
+const vg = []; for (let i = 0; i < 9 * 9; i++) vg.push(...px(200, 200, 200)); L.vignette(vg, 9, 9, 100);
+eq(vg[(4 * 9 + 4) * 4], 200, 'vignette keeps the centre'); ok(vg[0] < 100, 'vignette darkens the corner');
+// crop and transforms
+eq(L.cropRect(400, 300, 1, 1, 1, 0.5, 0.5), { x: 50, y: 0, w: 300, h: 300 }, 'square crop of 4:3 picture');
+eq(L.cropRect(400, 300, 16 / 9, 1, 1, 0, 0), { x: 0, y: 0, w: 400, h: 225 }, '16:9 crop at top left');
+eq(L.cropRect(400, 300, null, 0.5, 0.5, 1, 1), { x: 200, y: 150, w: 200, h: 150 }, 'free crop bottom right');
+eq(L.cropRect(100, 100, 1, 0.5, 0.5, 0.5, 0.5), { x: 25, y: 25, w: 50, h: 50 }, 'half-size centred');
+eq(L.turnedSize(400, 300, 90), { w: 300, h: 400 }, 'rotate 90 swaps'); eq(L.turnedSize(400, 300, 180), { w: 400, h: 300 }, 'rotate 180 keeps'); eq(L.turnedSize(400, 300, 270), { w: 300, h: 400 }, '270');
+eq(L.fitSize(4000, 2000, 1000), { w: 1000, h: 500 }, 'preview fit'); eq(L.fitSize(500, 400, 1000), { w: 500, h: 400 }, 'never enlarge');
+eq(L.PRESETS.length >= 8, true, 'at least 8 presets'); eq(L.withPreset('mono').grayscale, 100, 'mono preset'); eq(L.withPreset('nope'), L.DEFAULTS, 'unknown preset');
+const all = []; for (let i = 0; i < 16; i++) all.push(...px(100, 120, 140)); L.applyAll(all, 4, 4, L.withPreset('dramatic')); ok(all.every((v) => v >= 0 && v <= 255), 'applyAll stays in range');

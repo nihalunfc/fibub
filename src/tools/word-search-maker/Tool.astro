@@ -1,0 +1,104 @@
+---
+// #T1495 Word search maker
+---
+<div class="tool-ui wsm">
+  <section class="panel wsm-set">
+    <label>Title <input class="wsm-title" value="Space word search" maxlength="60" /></label>
+    <label>Your words, one per line (or separated by commas) <textarea class="wsm-words" rows="8">planet
+moon
+star
+comet
+galaxy
+orbit
+solar
+lunar
+venus
+mars</textarea></label>
+    <div class="wsm-row">
+      <label>Grid size <select class="wsm-size"><option>10</option><option selected>12</option><option>15</option><option>18</option><option>20</option><option>25</option></select></label>
+      <label>Puzzle number <input type="number" class="wsm-seed" value="1" min="1" max="99999" inputmode="numeric" /></label>
+    </div>
+    <fieldset class="wsm-dirs"><legend>Directions the words can run</legend>
+      <label class="wsm-ck"><input type="checkbox" data-d="across" checked /> Across</label>
+      <label class="wsm-ck"><input type="checkbox" data-d="down" checked /> Down</label>
+      <label class="wsm-ck"><input type="checkbox" data-d="diagonal" checked /> Diagonal</label>
+      <label class="wsm-ck"><input type="checkbox" data-d="backwards" /> Backwards too (harder)</label>
+    </fieldset>
+    <p class="wsm-small">The puzzle number picks the layout: change it for a new puzzle with the same words. Other squares are filled with random letters, and accidental rude words are re-rolled.</p>
+    <div class="wsm-btns"><button type="button" class="btn wsm-new">New layout</button> <button type="button" class="wsm-print">Print puzzle</button> <button type="button" class="wsm-printkey">Print answer key</button> <label class="wsm-ck"><input type="checkbox" class="wsm-show" /> Show answers on screen</label></div>
+  </section>
+  <section class="panel wsm-out" aria-live="polite">
+    <p class="wsm-miss" role="status"></p>
+    <h3 class="wsm-h"></h3>
+    <div class="wsm-gridbox"><div class="wsm-grid"></div></div>
+    <p class="wsm-list"></p>
+  </section>
+</div>
+
+<style is:inline>
+  .wsm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wsm .panel { padding: 16px; }
+  .wsm-set { display: grid; gap: 10px; }
+  .wsm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wsm label.wsm-ck { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+  .wsm select, .wsm input:not([type="checkbox"]), .wsm textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .wsm-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .wsm-dirs { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .wsm-dirs legend { font-size: 14px; color: var(--muted); }
+  .wsm button:not(.btn) { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .wsm-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .wsm-small { color: var(--muted); font-size: 13px; margin: 0; }
+  .wsm-miss { color: #b00020; font-size: 14px; margin: 0 0 8px; }
+  .wsm-miss:empty { display: none; }
+  .wsm-h { margin: 0 0 8px; font-size: 18px; text-align: center; color: #000; }
+  .wsm-gridbox { overflow-x: auto; background: #fff; padding: 6px; border-radius: 8px; }
+  .wsm-grid { display: grid; gap: 0; margin: 0 auto; width: min(100%, 560px); font-family: ui-monospace, Menlo, Consolas, monospace; color: #000; }
+  .wsm-c { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: clamp(11px, 3.6vw, 22px); text-transform: uppercase; }
+  .wsm-c.a { background: #bfe3ff; border-radius: 4px; }
+  .wsm-list { font-size: 15px; line-height: 1.8; margin: 10px 0 0; text-align: center; }
+  .wsm-list span { display: inline-block; margin: 0 8px; letter-spacing: .08em; font-weight: 600; }
+  .wsm-list span.f { text-decoration: line-through; opacity: .6; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .wsm-out, .wsm-out * { visibility: visible !important; }
+    .wsm-out { position: absolute; left: 0; top: 0; width: 100%; border: 0; box-shadow: none; background: #fff; }
+    .wsm-miss { display: none; }
+    .wsm-c.a { background: none; }
+    .wsm[data-key="1"] .wsm-c.a { background: #ccc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .wsm-grid { width: 17cm; }
+    .wsm-c { font-size: 16pt; }
+  }
+</style>
+
+<script>
+  import { cleanWords, generate, cellsOf, type Puzzle } from '../../lib/gaps/word-search-maker';
+  const root = document.querySelector('.wsm') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const title = q<HTMLInputElement>('.wsm-title'), words = q<HTMLTextAreaElement>('.wsm-words'), size = q<HTMLSelectElement>('.wsm-size'), seed = q<HTMLInputElement>('.wsm-seed'), show = q<HTMLInputElement>('.wsm-show');
+  const gridEl = q('.wsm-grid'), miss = q('.wsm-miss'), list = q('.wsm-list'), h = q('.wsm-h');
+  const dir = (d: string) => (root.querySelector(`[data-d="${d}"]`) as HTMLInputElement).checked;
+  let pz: Puzzle | null = null;
+  function draw() {
+    if (!pz) return;
+    gridEl.style.gridTemplateColumns = `repeat(${pz.size}, 1fr)`; gridEl.innerHTML = '';
+    const ans = new Set<string>(); if (show.checked) for (const p of pz.placed) for (const [r, c] of cellsOf(p)) ans.add(r + ',' + c);
+    pz.grid.forEach((row, r) => row.forEach((ch, c) => { const d = document.createElement('div'); d.className = 'wsm-c' + (ans.has(r + ',' + c) ? ' a' : ''); d.textContent = ch; gridEl.append(d); }));
+    h.textContent = title.value;
+    list.innerHTML = ''; for (const p of pz.placed.slice().sort((a, b) => a.word.localeCompare(b.word))) { const s = document.createElement('span'); s.textContent = p.word; list.append(s); }
+  }
+  function make() {
+    const w = cleanWords(words.value);
+    if (!w.length) { miss.textContent = 'Type at least one word of two or more letters.'; gridEl.innerHTML = ''; list.innerHTML = ''; pz = null; return; }
+    pz = generate(w, +size.value, { across: dir('across'), down: dir('down'), diagonal: dir('diagonal'), backwards: dir('backwards') }, Math.max(1, Math.floor(+seed.value || 1)));
+    miss.textContent = pz.unplaced.length ? `These words did not fit, so they are left out of the puzzle: ${pz.unplaced.join(', ')}. Try a bigger grid, fewer words, or more directions.` : (!dir('across') && !dir('down') && !dir('diagonal') ? 'Tick at least one direction.' : '');
+    draw();
+  }
+  for (const el of [title, words, size, seed]) el.addEventListener('input', make);
+  root.querySelectorAll('[data-d]').forEach((e) => e.addEventListener('change', make));
+  show.addEventListener('change', draw);
+  q('.wsm-new').addEventListener('click', () => { seed.value = String(Math.floor(Math.random() * 99999) + 1); make(); });
+  const print = (key: boolean) => { const was = show.checked; show.checked = key; draw(); root.dataset.key = key ? '1' : '0'; h.textContent = title.value + (key ? ' (answer key)' : ''); window.print(); h.textContent = title.value; show.checked = was; draw(); };
+  q('.wsm-print').addEventListener('click', () => print(false));
+  q('.wsm-printkey').addEventListener('click', () => print(true));
+  make();
+</script>
