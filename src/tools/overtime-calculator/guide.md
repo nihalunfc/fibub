@@ -12,7 +12,7 @@ order: 1776
 icon: clock
 works: offline
 updated: 2026-11-16
-related: [timesheet, hourly-salary, ontario-overtime-calculator]
+related: [timesheet, hourly-salary, ontario-overtime-calculator, shift-differential-calculator]
 sources:
   - "ontario.ca Employment Standards Act guide (44 hours, 1.5 times); canada.ca federal labour standards, Hours of work (8 a day, 40 a week); US Department of Labor Fact Sheet 23 (FLSA, 40 hours); gov.uk Overtime: your rights (no statutory premium); all checked 2026-11-10. Other provinces and the Indian Factories Act are not confirmed on an official page: check the official source."
   - "Gulf presets, checked 2026-11-16: UAE Federal Decree-Law 33/2021 Art. 17 and 19 as summarised on u.ae (8 h a day, 48 a week, +25% of the basic-salary rate, +50% from 10 pm to 4 am or on a rest day, at most 2 overtime hours a day); Saudi Labor Law Part Six (Art. 98, 107) as summarised on my.gov.sa (8 h a day, 48 a week, hourly wage + 50% of the basic wage); Oman Labour Law, Royal Decree 53/2023 Art. 70 and 71 on mol.gov.om (8 h a day, 40 a week, basic wage + 25% by day, + 50% at night 9 pm to 5 am, 12 h a day in all). Qatar (Law 14/2004), Bahrain (Law 36/2012) and Kuwait (Law 6/2010) are left out: their official law pages could not be read that day, only secondary summaries."

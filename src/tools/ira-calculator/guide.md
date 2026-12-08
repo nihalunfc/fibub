@@ -13,7 +13,7 @@ order: 4317
 icon: piggy
 works: offline
 updated: 2026-12-08
-related: [roth-vs-traditional, 401k-calculator, retirement-planner, compound-interest]
+related: [roth-vs-traditional, 401k-calculator, retirement-planner, compound-interest, rmd-calculator]
 sources:
   - "2026 IRA limit $7,500, catch-up $1,100 from 50, Roth and traditional phase-out ranges: IRS, 401(k) limit increases to $24,500 for 2026, IRA limit increases to $7,500 (IR-2025-111), https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500 (checked 2026-12-08; the page is marked as historical content, see IRS Notice 2025-67)"
   - "The reduced limit is rounded up to the next $10, with a $200 minimum: IRS Form 8606 and Publication 590-A rules, not re-opened on 2026-12-08, check the official source."

@@ -1,0 +1,91 @@
+---
+// #T2037 Home loan eligibility home-loan-eligibility
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Income and loan</h2>
+    <div class="mc-grid">
+      <label>Your monthly take-home income (₹) <input data-k="income" inputmode="decimal" value="1,00,000" /></label>
+      <label>Co-applicant monthly income (₹, optional) <input data-k="co" inputmode="decimal" value="0" /></label>
+      <label>Existing EMIs and card dues each month (₹) <input data-k="existing" inputmode="decimal" value="10,000" /></label>
+      <label>FOIR the lender allows (%) <input data-k="foir" inputmode="decimal" value="50" /></label>
+      <label>Interest rate a year (%) <input data-k="rate" inputmode="decimal" value="8.5" /></label>
+      <label>Loan tenure (years) <input data-k="years" inputmode="decimal" value="20" /></label>
+      <label>Property price (₹, optional) <input data-k="price" inputmode="decimal" value="" /></label>
+      <label>Most the lender lends of the price (%) <input data-k="ltv" inputmode="decimal" value="80" /></label>
+    </div>
+    <p class="mc-hint">FOIR (fixed obligations to income ratio) is the share of your income that all EMIs together may take. Lenders commonly use about 40% to 60%, lower for lower incomes; this is lender practice, not a law, and each lender decides. Change every box to what your bank tells you. The price boxes are optional and only check the down payment.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">Maths: the room for a new EMI is income x FOIR minus current EMIs; the loan is the amount that EMI repays at the rate and tenure. Lenders also look at credit score, age, job type, how they count bonuses and rent, and the property itself, so the real offer can be lower or higher. FOIR ranges, tenure and the share of the price a lender lends are lender practice, not re-checked on any official page: check the official source and ask your lender. Not financial advice. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount } from '../../lib/money/calcpage.ts';
+  import { eligibility, emi, loanFor, inr, inrWords } from '../../lib/money/home-loan-eligibility.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  mount(root, (v) => {
+    const income = v.n('income'), foir = v.n('foir'), rate = v.n('rate'), years = v.n('years');
+    if (v.blank('income') || income <= 0) return { line: 'Type your monthly take-home income, more than 0.' };
+    if (v.n('co') < 0 || v.n('existing') < 0) return { line: 'Incomes and EMIs cannot be negative.' };
+    if (income > 1e8) return { line: 'That income looks too large. Check for extra zeros.' };
+    if (foir <= 0 || foir > 100) return { line: 'Type a FOIR between 1 and 100 percent. Lenders often use 40 to 60.' };
+    if (rate < 0 || rate > 30) return { line: 'Type an interest rate between 0 and 30 percent a year.' };
+    if (years < 1 || years > 40) return { line: 'Type a tenure between 1 and 40 years.' };
+    const a = { income, coIncome: v.n('co'), existing: v.n('existing'), foir, rate, years, price: v.n('price'), ltv: Math.min(100, Math.max(0, v.n('ltv'))) };
+    const r = eligibility(a);
+    if (r.room <= 0) return { line: `Your existing EMIs of ${inr(a.existing)} already use up the ${foir}% FOIR limit (${inr(r.cap)}), so there is no room for a new loan at this FOIR.`, notes: ['Pay down a loan, add a co-applicant, or ask the lender whether it allows a higher FOIR.'] };
+    const notes: string[] = [];
+    if (a.coIncome > 0) notes.push(`Without the co-applicant you could borrow about ${inrWords(r.soloLoan)}; with them ${inrWords(r.loan)}.`);
+    else notes.push('Adding a co-applicant with income raises the limit; try it in the box above.');
+    if (r.limited) notes.push(`The lender's share of the price (${a.ltv}% of ${inrWords(a.price)}) is only ${inrWords(r.maxByPrice)}, so the price is the limit, not your income. You would pay ${inrWords(r.downPayment)} yourself.`);
+    else if (a.price > 0) notes.push(`You would pay ${inrWords(r.downPayment)} of the ${inrWords(a.price)} yourself.`);
+    const rows = [40, 45, 50, 55, 60].map((f) => { const room = Math.max(0, (r.total * f) / 100 - a.existing); return [`${f}%`, inr(room), inrWords(loanFor(room, rate, years))]; });
+    const rowsT = [10, 15, 20, 25, 30].map((t) => [`${t} years`, inr(r.room), inrWords(loanFor(r.room, rate, t))]);
+    return {
+      line: `You could be offered a home loan of about ${inrWords(r.loan)} with an EMI of ${inr(r.room)}, at ${foir}% FOIR, ${rate}% and ${years} years.`,
+      stats: [['Loan you may get', inrWords(r.loan), 'good'], ['Largest new EMI', inr(r.room)], ['Income counted', inr(r.total)], ['Interest over the loan', inrWords(r.interest)], ...(a.price > 0 ? [['Down payment', inrWords(r.downPayment)] as [string, string]] : [])],
+      table: { title: 'Loan at other FOIR limits (same rate and tenure)', head: ['FOIR', 'New EMI', 'Loan'], rows },
+      work: [['Income counted (you + co-applicant)', inr(r.total)], [`Total EMIs allowed (${foir}%)`, inr(r.cap)], ['Minus existing EMIs', inr(a.existing)], ['Room for the new EMI', inr(r.room)], ['Loan that this EMI repays', inr(r.loan)], ['Check: EMI on that loan', inr(emi(r.loan, rate, years))]],
+      notes: [...notes, `Longer tenure raises the loan: ${rowsT.map((x) => `${x[0]} gives ${x[2]}`).join(', ')}.`],
+      copy: `Home loan eligibility: about ${inr(r.loan)} (EMI ${inr(r.room)}) at FOIR ${foir}%, ${rate}% for ${years} years, income counted ${inr(r.total)}, existing EMIs ${inr(a.existing)}. Lenders decide the real offer.`,
+      csv: [['FOIR', 'New EMI', 'Loan'], ...[40, 45, 50, 55, 60].map((f) => { const room = Math.max(0, (r.total * f) / 100 - a.existing); return [`${f}%`, room.toFixed(0), loanFor(room, rate, years).toFixed(0)]; })], csvName: 'home-loan-eligibility.csv',
+    };
+  });
+</script>
