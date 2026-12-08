@@ -1,0 +1,230 @@
+---
+// #T2014 Cosmic rays: propagation (leaky box, diffusion halo), solar modulation, Hillas, loss times and thresholds.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cr">
+  <div class="ax-card">
+    <h2>Propagation: boron to carbon and 10Be to 9Be</h2>
+    <div class="ax-row cr-top">
+      <label class="cr-w">Example <select class="cr-ex" aria-label="Example"></select></label>
+      <label class="cr-w">Model <select class="cr-mode" aria-label="Propagation model"><option value="box">Leaky box (give the escape grammage)</option><option value="halo">Diffusion halo (give D and halo height)</option></select></label>
+    </div>
+    <p class="ax-help cr-why"></p>
+    <div class="ax-grid cr-nums">
+      <label class="cr-box">Grammage X₀ (g/cm²) <input class="cr-x0" inputmode="decimal" aria-label="Escape grammage at R0" /></label>
+      <label class="cr-box">Mean gas density n (cm⁻³) <input class="cr-nbox" inputmode="decimal" aria-label="Mean gas density of the box" /></label>
+      <label class="cr-halo">D₀ (kpc²/Myr) <input class="cr-d0" inputmode="decimal" aria-label="Diffusion coefficient at R0" /></label>
+      <label class="cr-halo">Halo half-height L (kpc) <input class="cr-l" inputmode="decimal" aria-label="Halo half height" /></label>
+      <label class="cr-halo">Disc half-thickness h (kpc) <input class="cr-h" inputmode="decimal" aria-label="Disc half thickness" /></label>
+      <label class="cr-halo">Disc gas density n (cm⁻³) <input class="cr-n" inputmode="decimal" aria-label="Disc gas density" /></label>
+      <label>Break rigidity R₀ (GV) <input class="cr-r0" inputmode="decimal" aria-label="Break rigidity" /></label>
+      <label>Index δ (X or D ∝ R^∓δ) <input class="cr-delta" inputmode="decimal" aria-label="Rigidity index delta" /></label>
+      <label>Source O/C <input class="cr-oc" inputmode="decimal" aria-label="Source oxygen to carbon ratio" /></label>
+      <label>σ(C→B) mb <input class="cr-scb" inputmode="decimal" aria-label="Carbon to boron cross section" /></label>
+      <label>σ(O→B) mb <input class="cr-sob" inputmode="decimal" aria-label="Oxygen to boron cross section" /></label>
+      <label>10Be half-life (Myr) <input class="cr-th" inputmode="decimal" aria-label="Beryllium 10 half-life" /></label>
+    </div>
+    <p class="ax-err cr-err" hidden></p>
+    <div class="ax-row"><label>Read at rigidity (GV) <input class="cr-rq" inputmode="decimal" value="10" aria-label="Rigidity for the readout" style="max-width:100px" /></label></div>
+    <p class="cr-read" aria-live="polite"></p>
+    <p class="cr-read2" aria-live="polite"></p>
+    <canvas class="cr-pl cr-bc" role="img" aria-label="Boron to carbon ratio against rigidity" width="640" height="340"></canvas>
+    <canvas class="cr-pl cr-be" role="img" aria-label="Beryllium 10 to 9 ratio against rigidity" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cr-csv">CSV</button><button type="button" class="btn secondary cr-png">PNG</button><button type="button" class="btn secondary cr-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Solar modulation (force field)</h2>
+    <p class="ax-help">Near Earth the solar wind pushes low-energy cosmic rays back out. In the force-field picture each particle loses (Z/A) e Φ before arrival, so the flux is cut at low energy. Φ is about 300 MV near solar minimum and 1000 MV or more near maximum.</p>
+    <div class="ax-grid cr-nums">
+      <label>Φ (MV) <input class="cr-phi" inputmode="decimal" value="500" aria-label="Modulation potential in megavolts" /></label>
+      <label>Species <select class="cr-sp" aria-label="Species"></select></label>
+      <label>Interstellar index γ (in rigidity) <input class="cr-g" inputmode="decimal" value="2.7" aria-label="Spectral index" /></label>
+    </div>
+    <p class="ax-err cr-merr" hidden></p>
+    <p class="cr-mread" aria-live="polite"></p>
+    <canvas class="cr-pl cr-mod" role="img" aria-label="Interstellar and modulated flux against kinetic energy per nucleon" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cr-mcsv">CSV</button><button type="button" class="btn secondary cr-mpng">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Hillas criterion: can a source reach this energy?</h2>
+    <p class="ax-help">A particle can only be held in the accelerator while its Larmor radius is smaller than the source. So E<sub>max</sub> ≈ Z e β B R c. Lines show the field and size needed for 10¹⁵, 10¹⁸ and 10²⁰ eV (solid: protons, β = 1).</p>
+    <div class="ax-grid cr-nums">
+      <label>Magnetic field B (µG) <input class="cr-hb" inputmode="decimal" value="100" aria-label="Magnetic field in microgauss" /></label>
+      <label>Size R (pc) <input class="cr-hr" inputmode="decimal" value="5" aria-label="Source size in parsec" /></label>
+      <label>Shock speed β = v/c <input class="cr-hbeta" inputmode="decimal" value="0.01" aria-label="Shock speed over c" /></label>
+      <label>Charge Z <input class="cr-hz" inputmode="numeric" value="1" aria-label="Charge number" /></label>
+    </div>
+    <p class="ax-err cr-herr" hidden></p>
+    <p class="cr-hread" aria-live="polite"></p>
+    <canvas class="cr-pl cr-hill" role="img" aria-label="Hillas diagram: magnetic field against size" width="640" height="360"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cr-hcsv">CSV</button><button type="button" class="btn secondary cr-hpng">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Energy-loss times and thresholds</h2>
+    <p class="ax-help">How long a particle lives before it loses its energy. Electrons: synchrotron plus inverse Compton on the CMB and starlight. Protons: collisions with gas (pp) and photopion production on the CMB (the GZK effect). Hubble time is the limit set by the expansion.</p>
+    <div class="ax-grid cr-nums">
+      <label>Field B (µG) <input class="cr-lb" inputmode="decimal" value="3" aria-label="Magnetic field for electrons" /></label>
+      <label>Starlight U (eV/cm³) <input class="cr-lu" inputmode="decimal" value="0" aria-label="Starlight energy density added to the CMB" /></label>
+      <label>Gas density n (cm⁻³) <input class="cr-ln" inputmode="decimal" value="1" aria-label="Gas density for pp losses" /></label>
+      <label>σ(pp) inelastic (mb) <input class="cr-lsig" inputmode="decimal" value="30" aria-label="Proton proton inelastic cross section" /></label>
+      <label>Inelasticity κ <input class="cr-lk" inputmode="decimal" value="0.5" aria-label="Inelasticity" /></label>
+    </div>
+    <p class="ax-err cr-lerr" hidden></p>
+    <p class="cr-lread" aria-live="polite"></p>
+    <canvas class="cr-pl cr-loss" role="img" aria-label="Energy loss time against energy" width="640" height="360"></canvas>
+    <div class="sm-tw cr-tw"><table class="cr-tab cr-thr" aria-label="Thresholds"></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cr-lcsv">CSV</button><button type="button" class="btn secondary cr-lpng">PNG</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .cr-top { align-items: end; margin-top: 4px; }
+  .cr-w { flex: 1 1 240px; max-width: 420px; }
+  .cr-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+  .cr canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .cr-pl { max-width: 640px; margin: 10px auto 0; }
+  .cr-read { margin: 10px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .cr-read2, .cr-mread, .cr-hread, .cr-lread { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .cr-tw { overflow-x: auto; margin-top: 8px; }
+  .cr-tab { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .cr-tab th, .cr-tab td { padding: 3px 12px 3px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/cosmic-rays';
+  import { drawChart, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.cr') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const num = (s: string) => Number(inp(s).value.trim().replace(',', '.').replace('−', '-'));
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : 'n/a');
+  const show = (sel: string, m: string) => { const e = $(sel) as HTMLElement; e.textContent = m; e.hidden = !m; return !m; };
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function chartTo(c: HTMLCanvasElement, chart: any, w0?: number, h0?: number) {
+    const pal = pagePalette(), w = w0 ?? Math.max(260, Math.min(640, c.parentElement!.clientWidth - 34)), h = h0 ?? Math.round(w * 0.55), d = dpr();
+    c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0);
+    const cols = pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#8a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#009E73', '#CC79A7', '#F0E442', '#D55E00', '#ffffff'];
+    drawChart(canvasPainter(x), { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg, colors: cols });
+  }
+  const png = (chartFn: () => any, name: string) => { const c = document.createElement('canvas'); chartTo(c, chartFn(), 900, 520); c.toBlob((b) => b && save(b, name, 'image/png')); };
+  const dlcsv = (rows: (string | number)[][], name: string) => save(new Blob([csv(rows)], { type: 'text/csv' }), name, 'text/csv');
+  const logspace = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a * (b / a) ** (i / (n - 1)));
+
+  // ---------------------------------------------------------------- propagation
+  type Ex = { name: string; p: Partial<C.Prop>; why: string };
+  const EX: Ex[] = [
+    { name: 'Leaky box, δ = 0.5 (Kraichnan-like)', p: { mode: 'box', X0: 10, R0: 4, delta: 0.5 }, why: 'The simplest picture: cosmic rays wander and leak out; the average path they have crossed is the grammage X, which falls with rigidity because faster particles escape sooner. B and Be are made when carbon and oxygen nuclei break up on interstellar gas. The numbers here are illustrative, not a fit.' },
+    { name: 'Leaky box, δ = 1/3 (Kolmogorov)', p: { mode: 'box', X0: 10, R0: 4, delta: 1 / 3 }, why: 'A Kolmogorov turbulence spectrum gives D ∝ R^(1/3), so the grammage falls more slowly and B/C stays higher at high rigidity.' },
+    { name: 'Leaky box, δ = 0.6, steeper fall', p: { mode: 'box', X0: 10, R0: 4, delta: 0.6 }, why: 'A steeper δ means a quicker drop of B/C with rigidity. Data on B/C are used to fit exactly this index.' },
+    { name: 'Diffusion halo, L = 4 kpc', p: { mode: 'halo', D0: 0.03, L: 4, h: 0.1, n: 1, R0: 4, delta: 0.5 }, why: 'A thin gas disc inside a larger diffusive halo. For stable species this gives the same B/C as a leaky box with X = n m v h L / D, but 10Be, which decays while it wanders in the halo, depends on how big the halo is.' },
+    { name: 'Diffusion halo, L = 1 kpc', p: { mode: 'halo', D0: 0.03 / 4, L: 1, h: 0.1, n: 1, R0: 4, delta: 0.5 }, why: 'Same B/C as the L = 4 kpc case (D/L is the same) but a different 10Be/9Be: the ratio of the two is how the halo height is measured.' },
+  ];
+  let P: C.Prop = { ...C.DEFAULT_PROP };
+  const exSel = $<HTMLSelectElement>('.cr-ex'); exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  const setUi = () => { const halo = P.mode === 'halo'; root.querySelectorAll('.cr-box').forEach((e) => ((e as HTMLElement).hidden = halo)); root.querySelectorAll('.cr-halo').forEach((e) => ((e as HTMLElement).hidden = !halo)); ($('.cr-mode') as HTMLSelectElement).value = P.mode; };
+  const sync = () => { inp('.cr-x0').value = String(P.X0); inp('.cr-nbox').value = String(P.nBox); inp('.cr-d0').value = String(+P.D0.toPrecision(5)); inp('.cr-l').value = String(P.L); inp('.cr-h').value = String(P.h); inp('.cr-n').value = String(P.n); inp('.cr-r0').value = String(P.R0); inp('.cr-delta').value = String(+P.delta.toPrecision(4)); inp('.cr-oc').value = String(P.OC); inp('.cr-scb').value = String(P.sCB); inp('.cr-sob').value = String(P.sOB); inp('.cr-th').value = String(P.tHalf); };
+  function readProp(): boolean {
+    const v = { X0: num('.cr-x0'), nBox: num('.cr-nbox'), D0: num('.cr-d0'), L: num('.cr-l'), h: num('.cr-h'), n: num('.cr-n'), R0: num('.cr-r0'), delta: num('.cr-delta'), OC: num('.cr-oc'), sCB: num('.cr-scb'), sOB: num('.cr-sob'), tHalf: num('.cr-th') };
+    if (!Object.values(v).every(Number.isFinite)) return show('.cr-err', 'Type plain numbers in every box, for example X₀ = 10.');
+    if (v.X0 <= 0 || v.D0 <= 0 || v.L <= 0 || v.h <= 0 || v.n <= 0 || v.nBox <= 0 || v.R0 <= 0 || v.tHalf <= 0) return show('.cr-err', 'Grammage, diffusion coefficient, sizes, densities, break rigidity and half-life must be above zero.');
+    if (v.L < v.h) return show('.cr-err', 'The halo must be taller than the disc (L at least h).');
+    if (v.delta < 0 || v.delta > 2) return show('.cr-err', 'The index δ should be between 0 and 2.');
+    if (v.OC < 0 || v.sCB < 0 || v.sOB < 0) return show('.cr-err', 'O/C and the cross sections cannot be negative.');
+    P = { ...P, ...v }; return show('.cr-err', '');
+  }
+  const Rgrid = logspace(0.5, 1000, 60);
+  const bcChart = () => ({ xLabel: 'rigidity (GV)', yLabel: 'B/C', xLog: true, yLog: true, legend: 'none', series: [{ name: 'B/C', x: Rgrid, y: Rgrid.map((R) => C.boronToCarbon(P, R)), mode: 'line', width: 2 }], marks: [{ kind: 'vline', at: Math.max(0.5, Math.min(1000, num('.cr-rq') || 10)), dash: [4, 4] }] });
+  const beChart = () => ({ xLabel: 'rigidity (GV)', yLabel: '10Be/9Be', xLog: true, yLog: true, legend: 'none', series: [{ name: '10Be/9Be', x: Rgrid, y: Rgrid.map((R) => C.beRatio(P, R).ratio), mode: 'line', width: 2 }], marks: [{ kind: 'vline', at: Math.max(0.5, Math.min(1000, num('.cr-rq') || 10)), dash: [4, 4] }] });
+  let resText = '';
+  function updateProp() {
+    const R = num('.cr-rq'); if (!(R > 0.1 && R < 1e5)) { show('.cr-err', 'Rigidity for the readout must be between 0.1 and 100,000 GV.'); return; }
+    const X = C.grammage(P, R), bc = C.boronToCarbon(P, R), be = C.beRatio(P, R);
+    $('.cr-read').textContent = `At ${f(R, 4)} GV: grammage X = ${f(X, 4)} g/cm², B/C = ${f(bc, 4)}, 10Be/9Be = ${f(be.ratio, 4)}.`;
+    const tEsc = P.mode === 'halo' ? (P.h * P.L * C.KPC_CM * C.KPC_CM) / C.diffusionCoeff(P, R, C.betaFromRigidity(R, 6, 12)) / C.MYR_S : NaN;
+    $('.cr-read2').textContent = `X is the average thickness of gas crossed before escape. B/C is boron to carbon as seen at Earth. 10Be/9Be falls at low rigidity because 10Be (half-life ${f(P.tHalf, 4)} Myr) decays while it travels; at high rigidity time dilation keeps it alive (Lorentz factor ${f(be.gamma, 3)} for beryllium at this rigidity).${Number.isFinite(tEsc) ? ` Escape time from the disc (h L / D) is ${f(tEsc, 3)} Myr.` : ''}`;
+    resText = `${$('.cr-read').textContent} ${P.mode === 'box' ? 'Leaky box' : 'Diffusion halo'}, δ = ${f(P.delta, 3)}, sigma(C to B) = ${P.sCB} mb, sigma(O to B) = ${P.sOB} mb.`;
+    chartTo($('.cr-bc'), bcChart()); chartTo($('.cr-be'), beChart());
+  }
+  function loadEx(i: number) { P = { ...C.DEFAULT_PROP, ...EX[i].p }; setUi(); sync(); $('.cr-why').textContent = EX[i].why; show('.cr-err', ''); updateProp(); }
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+  $('.cr-mode').addEventListener('change', () => { P.mode = ($('.cr-mode') as HTMLSelectElement).value as C.Prop['mode']; setUi(); updateProp(); });
+  for (const s of ['.cr-x0', '.cr-nbox', '.cr-d0', '.cr-l', '.cr-h', '.cr-n', '.cr-r0', '.cr-delta', '.cr-oc', '.cr-scb', '.cr-sob', '.cr-th', '.cr-rq']) inp(s).addEventListener('input', () => { if (readProp()) updateProp(); });
+  $('.cr-csv').addEventListener('click', () => dlcsv([['rigidity_GV', 'grammage_g_cm2', 'B_over_C', 'Be10_over_Be9'], ...Rgrid.map((R) => [R, C.grammage(P, R), C.boronToCarbon(P, R), C.beRatio(P, R).ratio])], 'cosmic-ray-propagation.csv'));
+  $('.cr-png').addEventListener('click', () => png(bcChart, 'cosmic-ray-bc.png'));
+  $('.cr-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(resText); } catch { /* blocked */ } $('.cr-copy').textContent = 'Copied'; setTimeout(() => ($('.cr-copy').textContent = 'Copy result'), 1500); });
+
+  // ---------------------------------------------------------------- modulation
+  const spSel = $<HTMLSelectElement>('.cr-sp'); spSel.innerHTML = C.SPECIES.slice(0, 5).map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
+  const Tgrid = logspace(0.03, 100, 70);
+  const modData = () => {
+    const sp = C.SPECIES[Number(spSel.value)], phi = num('.cr-phi'), g = num('.cr-g');
+    const Jis = C.powerLawJis(g, sp.Z, sp.A), J0 = Jis(10);
+    return { sp, phi, g, T: Tgrid, is: Tgrid.map((T) => Jis(T) / J0), toa: Tgrid.map((T) => C.forceField(Jis, T, phi, sp.Z, sp.A, C.massGeV(sp.A) / sp.A) / J0) };
+  };
+  const modChart = () => { const d = modData(); return { xLabel: 'kinetic energy per nucleon (GeV/n)', yLabel: 'flux × energy^2.7 scale (arbitrary)', xLog: true, yLog: true, legend: 'below', series: [{ name: 'interstellar', x: d.T, y: d.is.map((v, i) => v * d.T[i] ** 2.7), mode: 'line', width: 2 }, { name: `at Earth, Φ = ${f(d.phi, 4)} MV`, x: d.T, y: d.toa.map((v, i) => v * d.T[i] ** 2.7), mode: 'line', width: 2 }] }; };
+  function updateMod() {
+    const phi = num('.cr-phi'), g = num('.cr-g');
+    if (![phi, g].every(Number.isFinite) || phi < 0 || phi > 5000) return void show('.cr-merr', 'Φ must be between 0 and 5000 MV, and the index a plain number.');
+    if (g < 1 || g > 5) return void show('.cr-merr', 'The index γ should be between 1 and 5.');
+    show('.cr-merr', ''); const d = modData(), k = d.T.findIndex((T) => T >= 1), j = d.T.findIndex((T) => T >= 0.3);
+    $('.cr-mread').textContent = `For ${d.sp.name} with Φ = ${f(phi, 4)} MV each particle gives up ${f((d.sp.Z / d.sp.A) * phi / 1000, 3)} GeV per nucleon. The flux at Earth is ${f(d.toa[j] / d.is[j], 3)} of the interstellar flux at 0.3 GeV/n and ${f(d.toa[k] / d.is[k], 3)} at 1 GeV/n; above 30 GeV/n the effect is below a few percent.`;
+    chartTo($('.cr-mod'), modChart());
+  }
+  for (const s of ['.cr-phi', '.cr-g']) inp(s).addEventListener('input', updateMod); spSel.addEventListener('change', updateMod);
+  $('.cr-mcsv').addEventListener('click', () => { const d = modData(); dlcsv([['T_GeV_per_nucleon', 'interstellar_flux_rel', 'earth_flux_rel'], ...d.T.map((T, i) => [T, d.is[i], d.toa[i]])], 'solar-modulation.csv'); });
+  $('.cr-mpng').addEventListener('click', () => png(modChart, 'solar-modulation.png'));
+
+  // ---------------------------------------------------------------- Hillas
+  const hillChart = () => {
+    const Bs = logspace(1e-3, 1e8, 60), mk = (E: number, name: string, dash?: number[]) => { const R = Bs.map((B) => C.hillasSize(E, 1, 1, B)); return { name, x: R, y: Bs, mode: 'line' as const, width: 1.6, dash }; };
+    const B = num('.cr-hb'), R = num('.cr-hr');
+    return { xLabel: 'size R (pc)', yLabel: 'magnetic field B (µG)', xLog: true, yLog: true, legend: 'below', xMin: 1e-6, xMax: 1e10, yMin: 1e-3, yMax: 1e8,
+      series: [mk(1e15, '10¹⁵ eV'), mk(1e18, '10¹⁸ eV'), mk(1e20, '10²⁰ eV'), { name: 'your source', x: [R], y: [B], mode: 'points' as const, marker: 'diamond' as const, size: 6 }] };
+  };
+  function updateHillas() {
+    const B = num('.cr-hb'), R = num('.cr-hr'), be = num('.cr-hbeta'), Z = num('.cr-hz');
+    if (![B, R, be, Z].every(Number.isFinite) || B <= 0 || R <= 0 || Z < 1 || !Number.isInteger(Z)) return void show('.cr-herr', 'B and R must be above zero and Z a whole number from 1 up.');
+    if (be <= 0 || be > 1) return void show('.cr-herr', 'β = v/c must be above 0 and at most 1.');
+    if (B > 1e9 || R > 1e12) return void show('.cr-herr', 'Those values are beyond any astrophysical source: check the units (µG and parsec).');
+    show('.cr-herr', ''); const E = C.hillasEmax(Z, be, B, R);
+    $('.cr-hread').textContent = `E_max = Z β B R c = ${f(E / 1e15, 4)} PeV (${E.toExponential(2)} eV). A proton of that energy has a Larmor radius of ${f(C.larmorPc(E, Z, B), 3)} pc, which is β times the source size; with a faster shock (larger β) or a bigger source the limit rises. ${E >= 1e20 ? 'This source could reach the highest energies on paper (the Hillas condition is necessary, not sufficient; energy losses also limit it).' : E >= 5e15 ? 'This reaches beyond the knee (about 5 PeV).' : 'This stops below the knee (about 5 PeV).'}`;
+    chartTo($('.cr-hill'), hillChart());
+  }
+  for (const s of ['.cr-hb', '.cr-hr', '.cr-hbeta', '.cr-hz']) inp(s).addEventListener('input', updateHillas);
+  $('.cr-hcsv').addEventListener('click', () => { const Bs = logspace(1e-3, 1e8, 40); dlcsv([['B_microgauss', 'R_pc_for_1e15_eV', 'R_pc_for_1e18_eV', 'R_pc_for_1e20_eV'], ...Bs.map((B) => [B, C.hillasSize(1e15, 1, 1, B), C.hillasSize(1e18, 1, 1, B), C.hillasSize(1e20, 1, 1, B)])], 'hillas-lines.csv'); });
+  $('.cr-hpng').addEventListener('click', () => png(hillChart, 'hillas-diagram.png'));
+
+  // ---------------------------------------------------------------- losses
+  const Eg = logspace(1e9, 1e22, 80);
+  const lossData = () => {
+    const B = num('.cr-lb'), U = num('.cr-lu') + C.cmbEnergyDensityEV(), n = num('.cr-ln'), s = num('.cr-lsig'), k = num('.cr-lk');
+    return { B, n, el: Eg.map((E) => C.electronLossYears(E, { B_uG: B, Urad_eV: U }).years), pp: Eg.map(() => C.ppLossYears(n, s, k)), pi: Eg.map((E) => { const r = C.pionLossRate(E); return r > 0 ? 1 / r / C.YR_S : NaN; }), hub: C.hubbleYears(70) };
+  };
+  const lossChart = () => { const d = lossData(); return { xLabel: 'energy (eV)', yLabel: 'loss time (years)', xLog: true, yLog: true, legend: 'below', series: [{ name: 'electron: synchrotron + inverse Compton', x: Eg, y: d.el, mode: 'line', width: 2 }, { name: 'proton: collisions with gas (pp)', x: Eg, y: d.pp, mode: 'line', width: 2 }, { name: 'proton: photopion on the CMB', x: Eg.filter((_, i) => Number.isFinite(d.pi[i])), y: d.pi.filter(Number.isFinite), mode: 'line', width: 2 }], marks: [{ kind: 'hline', at: d.hub, dash: [5, 4], label: 'Hubble time' }] }; };
+  function updateLoss() {
+    const B = num('.cr-lb'), U = num('.cr-lu'), n = num('.cr-ln'), s = num('.cr-lsig'), k = num('.cr-lk');
+    if (![B, U, n, s, k].every(Number.isFinite) || B < 0 || U < 0 || n <= 0 || s <= 0 || k <= 0 || k > 1) return void show('.cr-lerr', 'Type plain numbers: B and U at least 0, density and cross section above 0, inelasticity between 0 and 1.');
+    show('.cr-lerr', ''); const e12 = C.electronLossYears(1e12, { B_uG: B, Urad_eV: U + C.cmbEnergyDensityEV() });
+    $('.cr-lread').textContent = `A 1 TeV electron loses its energy in ${f(e12.years / 1e6, 3)} million years (magnetic energy density ${f(e12.UB, 3)} eV/cm³ plus ${f(U + C.cmbEnergyDensityEV(), 3)} eV/cm³ of light). Protons lose energy to gas in ${f(C.ppLossYears(n, s, k) / 1e6, 3)} million years at this density. Electron times use the Thomson formula: above about 10¹³ eV on the CMB the Klein-Nishina cut-off makes real times longer.`;
+    chartTo($('.cr-loss'), lossChart());
+    const rows: string[][] = [
+      ['Photopion threshold, nucleon frame', `${f(C.PION_THRESHOLD_EV / 1e6, 5)} MeV`, `E = ${f(C.thresholdEnergy(C.PION_THRESHOLD_EV, C.meanCmbEV()), 3)} eV on a mean CMB photon (${f(C.meanCmbEV() * 1e3, 4)} meV)`],
+      ['Δ(1232) resonance, nucleon frame', `${f(C.DELTA_EV / 1e6, 5)} MeV`, `E = ${f(C.thresholdEnergy(C.DELTA_EV, C.meanCmbEV()), 3)} eV on a mean CMB photon; the cut-off (GZK) starts near 5×10¹⁹ eV because the CMB has a high-energy tail`],
+      ['Pair-production threshold, nucleon frame', `${f(C.PAIR_THRESHOLD_EV / 1e6, 5)} MeV`, `E = ${f(C.thresholdEnergy(C.PAIR_THRESHOLD_EV, C.meanCmbEV()), 3)} eV on a mean CMB photon: the dip behind the ankle (about 5×10¹⁸ eV)`],
+      ['Hubble time (H₀ = 70)', `${f(C.hubbleYears(70) / 1e9, 4)} Gyr`, 'adiabatic loss time'],
+    ];
+    $('.cr-thr').innerHTML = `<thead><tr><th>Quantity</th><th>Value</th><th>Meaning</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  }
+  for (const s of ['.cr-lb', '.cr-lu', '.cr-ln', '.cr-lsig', '.cr-lk']) inp(s).addEventListener('input', updateLoss);
+  $('.cr-lcsv').addEventListener('click', () => { const d = lossData(); dlcsv([['energy_eV', 'electron_loss_years', 'pp_loss_years', 'photopion_loss_years'], ...Eg.map((E, i) => [E, d.el[i], d.pp[i], Number.isFinite(d.pi[i]) ? d.pi[i] : ''])], 'cosmic-ray-loss-times.csv'); });
+  $('.cr-lpng').addEventListener('click', () => png(lossChart, 'cosmic-ray-loss-times.png'));
+
+  loadEx(0); updateMod(); updateHillas(); updateLoss();
+  let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { updateProp(); updateMod(); updateHillas(); updateLoss(); }, 150); });
+</script>

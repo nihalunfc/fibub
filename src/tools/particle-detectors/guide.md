@@ -13,7 +13,7 @@ order: 4042
 icon: target
 works: offline
 updated: 2026-12-08
-related: [stopping-power, relativistic-kinematics, gamma-shielding, counting-statistics, spectrum-peak-fitter, physical-constants, anderson-localisation]
+related: [stopping-power, relativistic-kinematics, gamma-shielding, counting-statistics, spectrum-peak-fitter, physical-constants, anderson-localisation, cosmic-rays]
 sources:
   - "Particle Data Group, Review of Particle Physics: Passage of particles through matter (radiation length, Highland multiple scattering, Cherenkov radiation, transition radiation, electromagnetic showers) and Particle detectors (calorimeters, tracking, time of flight). Formulas only; no PDG tables are copied."
   - "Radiation length: Tsai, Y.-S. (1974), Rev. Mod. Phys. 46, 815, with the Coulomb correction of Davies, Bethe and Maximon (1954), Phys. Rev. 93, 788. Highland, V. L. (1975), Nucl. Instrum. Methods 129, 497; Lynch and Dahl (1991), Nucl. Instrum. Methods B 58, 6."

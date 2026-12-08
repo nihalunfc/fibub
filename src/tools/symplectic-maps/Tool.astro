@@ -1,0 +1,310 @@
+---
+// #T2015 Symplectic maps: standard map, Henon quadratic map, Froeschle 4D map, Greene residue, chaotic diffusion, integrators.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sm">
+  <div class="ax-card">
+    <h2>Phase portrait: click to start an orbit</h2>
+    <div class="ax-row sm-top">
+      <label class="sm-w">Example <select class="sm-ex" aria-label="Example"></select></label>
+      <label class="sm-w">Map <select class="sm-map" aria-label="Map"><option value="standard">Chirikov standard map</option><option value="henon">Hénon quadratic map</option><option value="froeschle">Froeschlé 4D map</option></select></label>
+    </div>
+    <p class="ax-help sm-why"></p>
+    <div class="ax-grid sm-nums">
+      <label class="sm-pk">Kick strength K <input class="sm-k" inputmode="decimal" aria-label="K, the kick strength" /></label>
+      <label class="sm-pa">cos α (Hénon rotation) <input class="sm-a" inputmode="decimal" aria-label="cosine of alpha" /></label>
+      <label class="sm-pb">Coupling β <input class="sm-b" inputmode="decimal" aria-label="coupling beta" /></label>
+      <label>Steps per orbit <input class="sm-n" inputmode="numeric" aria-label="Steps per orbit" /></label>
+    </div>
+    <p class="ax-err sm-err" hidden></p>
+    <div class="ax-row sm-btns"><button type="button" class="btn secondary small sm-rand">Add 10 random orbits</button><button type="button" class="btn secondary small sm-gold">Add golden-mean orbit</button><button type="button" class="btn secondary small sm-clear">Clear</button><span class="ax-help sm-cnt"></span></div>
+    <div class="sm-pair"><canvas class="sm-c1" role="img" aria-label="Phase portrait of the map: tap to start an orbit" width="420" height="420"></canvas><canvas class="sm-c2" role="img" aria-label="Second projection of the 4D map" width="420" height="420" hidden></canvas></div>
+    <p class="ax-help sm-axes"></p>
+    <p class="sm-read" aria-live="polite">Tap the picture to start an orbit there.</p>
+    <p class="sm-read2" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sm-png">PNG</button><button type="button" class="btn secondary sm-csv">CSV of orbits</button><button type="button" class="btn secondary sm-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Greene residue and the breakup of the last torus</h2>
+    <p class="ax-help">A periodic orbit of rotation number p/q is a closed cycle of q points. Its residue R = (2 − trace M) / 4 says whether it is stable (0 &lt; R &lt; 1) or not. Greene (1979) found the last smooth torus breaks when the residues of its rational approximants pass R = 1/4.</p>
+    <div class="ax-grid sm-nums">
+      <label>K <input class="sm-gk" inputmode="decimal" value="0.9" aria-label="K for the residue" /></label>
+      <label>p <input class="sm-gp" inputmode="numeric" value="2" aria-label="p, the numerator" /></label>
+      <label>q <input class="sm-gq" inputmode="numeric" value="3" aria-label="q, the period" /></label>
+    </div>
+    <div class="ax-row sm-btns"><button type="button" class="btn secondary small sm-find">Find the orbits</button><button type="button" class="btn secondary small sm-kc">Find K at which R = 1/4 for 3/5 … 89/144</button><button type="button" class="btn secondary small sm-kcstop" hidden>Stop</button></div>
+    <p class="ax-err sm-gerr" hidden></p>
+    <div class="sm-tw"><table class="sm-tab sm-gt" aria-label="Periodic orbits found"></table></div>
+    <p class="sm-gread" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sm-gcsv">CSV</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Chaotic diffusion D(K)</h2>
+    <p class="ax-help">For large K the momentum does a random walk: &lt;(Δp)²&gt; = 2 D n. The quasilinear guess is D = K²/4. The real D wiggles around it because of correlations (the Rechester-White factor 1 − 2 J₂(K) + 2 J₂(K)²) and jumps at the accelerator modes near K = 2π, 4π ….</p>
+    <div class="ax-grid sm-nums">
+      <label>K from <input class="sm-d0" inputmode="decimal" value="1" aria-label="K from" /></label>
+      <label>K to <input class="sm-d1" inputmode="decimal" value="14" aria-label="K to" /></label>
+      <label>Orbits per K <input class="sm-dn" inputmode="numeric" value="400" aria-label="Orbits per K" /></label>
+      <label>Steps <input class="sm-ds" inputmode="numeric" value="300" aria-label="Steps" /></label>
+    </div>
+    <p class="ax-err sm-derr" hidden></p>
+    <div class="ax-row sm-btns"><button type="button" class="btn secondary small sm-drun">Measure D(K)</button><button type="button" class="btn secondary small sm-dstop" hidden>Stop</button><span class="ax-help sm-dprog" aria-live="polite"></span></div>
+    <canvas class="sm-dc sm-plot" role="img" aria-label="Diffusion coefficient over quasilinear against K" width="640" height="360"></canvas>
+    <div class="ax-legend"><span><i style="background:#0072B2"></i>measured D / (K²/4)</span><span><i style="background:#D55E00"></i>Rechester-White 1 − 2 J₂ + 2 J₂²</span></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sm-dcsv">CSV</button><button type="button" class="btn secondary sm-dpng">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Symplectic or not: integrating a pendulum</h2>
+    <p class="ax-help">Pendulum H = p²/2 − cos q started at rest. A symplectic method keeps phase-space area and holds the energy error bounded for ever; a method that is not symplectic drifts, even a high-order one. The second plot shows the area factor det J of the whole map (1 means area is kept).</p>
+    <div class="ax-grid sm-nums">
+      <label>Step size h <input class="sm-ih" inputmode="decimal" value="0.1" aria-label="Step size" /></label>
+      <label>Steps <input class="sm-in" inputmode="numeric" value="20000" aria-label="Number of steps" /></label>
+      <label>Start angle q₀ <input class="sm-iq" inputmode="decimal" value="2" aria-label="Start angle" /></label>
+    </div>
+    <div class="ax-row sm-meth"></div>
+    <p class="ax-err sm-ierr" hidden></p>
+    <canvas class="sm-ic1 sm-plot" role="img" aria-label="Energy error against time for each method" width="640" height="320"></canvas>
+    <canvas class="sm-ic2 sm-plot" role="img" aria-label="Area of the ring of starting points against time" width="640" height="320"></canvas>
+    <div class="sm-tw"><table class="sm-tab sm-it" aria-label="Final errors"></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sm-icsv">CSV</button><button type="button" class="btn secondary sm-ipng">PNG</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .sm-top { align-items: end; margin-top: 4px; }
+  .sm-w { flex: 1 1 220px; max-width: 360px; }
+  .sm-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+  .sm-btns { margin-top: 8px; align-items: center; gap: 8px; }
+  .sm-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-top: 10px; }
+  .sm canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .sm-c1, .sm-c2 { max-width: 520px; margin: 0 auto; cursor: crosshair; }
+  .sm-plot { max-width: 640px; margin: 10px auto 0; }
+  .sm-read { margin: 8px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .sm-read2, .sm-gread { margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .sm-tw { overflow-x: auto; margin-top: 8px; }
+  .sm-tab { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .sm-tab th, .sm-tab td { padding: 3px 10px 3px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .sm-meth { gap: 6px 14px; margin-top: 8px; font-size: 14px; }
+  .sm-meth label { display: flex; align-items: center; gap: 5px; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/symplectic-maps';
+  import { drawChart, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.sm') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const kB = $<HTMLInputElement>('.sm-k'), aB = $<HTMLInputElement>('.sm-a'), bB = $<HTMLInputElement>('.sm-b'), nB = $<HTMLInputElement>('.sm-n');
+  const mapSel = $<HTMLSelectElement>('.sm-map'), exSel = $<HTMLSelectElement>('.sm-ex'), c1 = $<HTMLCanvasElement>('.sm-c1'), c2 = $<HTMLCanvasElement>('.sm-c2');
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : 'n/a');
+  const MINUS = '−';
+  const num = (b: HTMLInputElement) => Number(b.value.trim().replace(',', '.').replace(MINUS, '-'));
+  const show = (sel: string, m: string) => { const e = $(sel) as HTMLElement; e.textContent = m; e.hidden = !m; };
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  const GOLD = (Math.sqrt(5) - 1) / 2, TP = S.TWO_PI;
+
+  type Ex = { name: string; map: S.MapId; K?: number; cosA?: number; beta?: number; n: number; seed: number; orbits: number; gold?: boolean; why: string };
+  const EX: Ex[] = [
+    { name: 'Standard map, K = 0.5: tori everywhere', map: 'standard', K: 0.5, n: 1500, seed: 3, orbits: 14, why: 'At small K nearly every start lies on a smooth closed curve (a KAM torus). Thin chaotic layers sit at the saddle points, but they cannot cross the curves.' },
+    { name: 'Standard map, K = 0.9716: the last golden torus', map: 'standard', K: 0.9716354, n: 4000, seed: 5, orbits: 8, gold: true, why: 'K = 0.971635… is where the golden-mean torus, the most robust one, breaks (Greene 1979; MacKay 1983). The golden orbit still draws a curve here. For any larger K nothing stops momentum from wandering over all values.' },
+    { name: 'Standard map, K = 1.2: tori broken', map: 'standard', K: 1.2, n: 2500, seed: 11, orbits: 12, why: 'Past K = 0.9716 no curve runs all the way round, so chaotic orbits can wander in momentum. Islands of stable motion remain inside the chaotic sea.' },
+    { name: 'Standard map, K = 2: one big sea', map: 'standard', K: 2, n: 3000, seed: 8, orbits: 8, why: 'One chaotic orbit fills most of the square. The big island at the centre of the picture is the stable fixed point (π, 0).' },
+    { name: 'Standard map, K = 6.5: accelerator mode', map: 'standard', K: 6.5, n: 3000, seed: 2, orbits: 10, why: 'K near 2π has a tiny island in which the momentum grows at every step (an accelerator mode). Orbits that wander into it are stuck for a long time, which is why D(K) jumps near K = 2π.' },
+    { name: 'Hénon quadratic map, cos α = 0.24', map: 'henon', cosA: 0.24, n: 3000, seed: 4, orbits: 14, why: 'The map Hénon (1969) used to show an area-preserving map in the simplest form: a rotation with a quadratic kick. Around the origin lie nested curves, then island chains, then a chaotic sea, and finally orbits that escape to infinity (the edge of the picture).' },
+    { name: 'Hénon map, cos α = 0.4', map: 'henon', cosA: 0.4, n: 3000, seed: 6, orbits: 14, why: 'A different rotation angle changes which island chain is largest.' },
+    { name: 'Froeschlé 4D map, K = 0.8, β = 0.3', map: 'froeschle', K: 0.8, beta: 0.3, n: 2500, seed: 9, orbits: 10, why: 'Two coupled standard-like maps: four numbers describe each state, so you see two projections of the same orbits. With coupling an orbit can slowly leak between tori along thin channels (Arnold diffusion), which a 2D map cannot do.' },
+  ];
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+
+  let id: S.MapId = 'standard', P: S.MapPars = { K: 0.5, alpha: Math.acos(0.24), beta: 0.3 }, steps = 1500;
+  type Orb = { s0: number[]; col: number; res: ReturnType<typeof S.orbit> };
+  let orbs: Orb[] = [], nextCol = 0, lastInfo = '', lastInfo2 = '', seedRng = S.rng(1);
+
+  function readBoxes(): boolean {
+    const k = num(kB), a = num(aB), b = num(bB), n = num(nB);
+    if (![k, a, b, n].every(Number.isFinite)) { show('.sm-err', 'Type plain numbers in the boxes, for example K = 0.9.'); return false; }
+    if (k < 0 || k > 60) { show('.sm-err', 'K must be between 0 and 60.'); return false; }
+    if (Math.abs(a) >= 1) { show('.sm-err', 'cos α must be between −1 and 1 (it is the cosine of the rotation angle).'); return false; }
+    if (Math.abs(b) > 5) { show('.sm-err', 'β must be between −5 and 5.'); return false; }
+    if (n < 10 || n > 20000) { show('.sm-err', 'Steps per orbit must be between 10 and 20,000.'); return false; }
+    P = { K: k, alpha: Math.acos(a), beta: b }; steps = Math.round(n); show('.sm-err', ''); return true;
+  }
+  function syncBoxes() { kB.value = String(+P.K.toPrecision(8)); aB.value = String(+Math.cos(P.alpha).toPrecision(6)); bB.value = String(P.beta); nB.value = String(steps); }
+  function setMapUi() {
+    ($('.sm-pk') as HTMLElement).hidden = id === 'henon'; ($('.sm-pa') as HTMLElement).hidden = id !== 'henon'; ($('.sm-pb') as HTMLElement).hidden = id !== 'froeschle';
+    c2.hidden = id !== 'froeschle'; ($('.sm-gold') as HTMLElement).hidden = id !== 'standard';
+    $('.sm-axes').textContent = id === 'standard' ? 'Horizontal: angle q. Vertical: momentum p. Both run from 0 to 2π and wrap round (the picture is a torus).' : id === 'henon' ? 'Horizontal: x. Vertical: y. Orbits that run off to infinity are dropped and counted.' : 'Left: (x₁, y₁). Right: (x₂, y₂). All four run from 0 to 1 and wrap round. Tap the left picture to choose x₁ and y₁; x₂ and y₂ are picked at random.';
+  }
+  function randState(): number[] {
+    const r = seedRng;
+    if (id === 'standard') return [TP * r(), TP * r()];
+    if (id === 'henon') { const th = TP * r(), rad = 0.9 * Math.sqrt(r()); return [rad * Math.cos(th), rad * Math.sin(th)]; }
+    return [r(), r(), r(), r()];
+  }
+  function addOrbit(s0: number[]) {
+    if (orbs.length >= 80) orbs.shift();
+    orbs.push({ s0, col: nextCol++ % OKABE_ITO.length, res: S.orbit(id, P, s0, steps) });
+  }
+  function recomputeAll() { orbs = orbs.map((o) => ({ ...o, res: S.orbit(id, P, o.s0, steps) })); describeLast(); draw(); }
+  function describeLast() {
+    const o = orbs[orbs.length - 1], cnt = $('.sm-cnt'); cnt.textContent = `${orbs.length} orbit${orbs.length === 1 ? '' : 's'}${orbs.some((x) => x.res.escaped) ? `, ${orbs.filter((x) => x.res.escaped).length} escaped` : ''}`;
+    if (!o) { $('.sm-read').textContent = 'Tap the picture to start an orbit there.'; $('.sm-read2').textContent = ''; lastInfo = lastInfo2 = ''; return; }
+    if (o.res.escaped) { lastInfo = `The last orbit escaped to infinity after ${o.res.count} steps (start ${o.s0.map((v) => f(v, 3)).join(', ')}).`; lastInfo2 = 'Outside the stable region of the Hénon map every orbit runs away; this is allowed because the map is only area-preserving, not bounded.'; }
+    else {
+      const lam = S.lyapunov(id, P, o.s0, 4000, 200), dd = S.symplecticDefect(id, P, o.s0), chaotic = lam > 0.02;
+      const rot = id === 'standard' ? S.rotationNumber(P.K, o.s0[0], o.s0[1], 6000) : id === 'henon' ? S.henonRotation(P.alpha, o.s0[0], o.s0[1], 6000) : NaN;
+      lastInfo = `Last orbit from ${o.s0.map((v) => f(v, 3)).join(', ')}: ${Number.isFinite(lam) ? (chaotic ? 'chaotic' : 'regular (on a torus or in an island)') : 'no result'}, Lyapunov exponent λ = ${f(lam, 3)} per step${(id === 'standard' || id === 'henon') && Number.isFinite(rot) ? `, rotation number ≈ ${f(rot, 5)}` : ''}.`;
+      lastInfo2 = `λ above about 0.02 means nearby orbits separate exponentially (chaos); near 0 means they drift apart only slowly. Area-preserving check: ${id === 'froeschle' ? 'max |JᵀΩJ − Ω|' : '|det J − 1|'} = ${dd.toExponential(1)} (zero means symplectic).${id === 'standard' ? ' The rotation number is the mean of p / 2π: a torus winding at an irrational rate gives an irrational number.' : id === 'henon' ? ' The rotation number is the turn per step around the origin; it equals arccos(cos α)/2π for tiny orbits and stays exactly at p/q inside an island chain.' : ''}`;
+    }
+    $('.sm-read').textContent = lastInfo; $('.sm-read2').textContent = lastInfo2;
+  }
+
+  function sizeCanvas(c: HTMLCanvasElement, w: number, h: number) { const d = dpr(); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return x; }
+  type View = { x0: number; x1: number; y0: number; y1: number };
+  const viewFor = (panel: 1 | 2): View => (id === 'standard' ? { x0: 0, x1: TP, y0: 0, y1: TP } : id === 'henon' ? { x0: -1.2, x1: 1.2, y0: -1.2, y1: 1.2 } : { x0: 0, x1: 1, y0: 0, y1: 1 });
+  const M = { l: 36, r: 8, t: 8, b: 28 };
+  function drawPanel(ctx: CanvasRenderingContext2D, w: number, h: number, panel: 1 | 2, pal = pagePalette(), scale = 1) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const v = viewFor(panel), pw = w - M.l - M.r, ph = h - M.t - M.b, X = (a: number) => M.l + ((a - v.x0) / (v.x1 - v.x0)) * pw, Y = (b: number) => M.t + (1 - (b - v.y0) / (v.y1 - v.y0)) * ph;
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.strokeRect(M.l + 0.5, M.t + 0.5, pw, ph);
+    ctx.fillStyle = pal.muted; ctx.font = '11.5px system-ui, sans-serif';
+    const ticks = id === 'standard' ? [[0, '0'], [Math.PI, 'π'], [TP, '2π']] as [number, string][] : id === 'henon' ? [[-1, '−1'], [0, '0'], [1, '1']] as [number, string][] : [[0, '0'], [0.5, '0.5'], [1, '1']] as [number, string][];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const [t, lab] of ticks) { ctx.fillText(lab, X(t), M.t + ph + 4); }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const [t, lab] of ticks) ctx.fillText(lab, M.l - 4, Y(t));
+    const nm = id === 'standard' ? ['q', 'p'] : id === 'henon' ? ['x', 'y'] : panel === 1 ? ['x₁', 'y₁'] : ['x₂', 'y₂'];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(nm[0], M.l + pw / 2, h - 1); ctx.save(); ctx.translate(9, M.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText(nm[1], 0, 0); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(M.l, M.t, pw, ph); ctx.clip();
+    const sz = (orbs.length > 30 ? 1.3 : 1.7) * scale;
+    for (const o of orbs) {
+      const xs = panel === 1 ? o.res.a : o.res.c!, ys = panel === 1 ? o.res.b : o.res.d!;
+      ctx.fillStyle = pal.red ? pal.accent : OKABE_ITO[o.col];
+      for (let i = 0; i < o.res.count; i++) ctx.fillRect(X(xs[i]) - sz / 2, Y(ys[i]) - sz / 2, sz, sz);
+      ctx.fillStyle = pal.ink; ctx.fillRect(X(panel === 1 ? o.s0[0] : o.s0[1]) - 2, Y(panel === 1 ? o.s0[id === 'froeschle' ? 2 : 1] : o.s0[3]) - 2, 4, 4);
+    }
+    ctx.restore();
+    return { X, Y, pw, ph, v };
+  }
+  function layout() { const w = Math.max(240, Math.min(520, c1.parentElement!.clientWidth / (id === 'froeschle' && c1.parentElement!.clientWidth > 620 ? 2 : 1) - 4)); return w; }
+  function draw() {
+    const w = layout(); drawPanel(sizeCanvas(c1, w, w), w, w, 1);
+    if (id === 'froeschle') drawPanel(sizeCanvas(c2, w, w), w, w, 2);
+  }
+  c1.addEventListener('click', (e) => {
+    const r = c1.getBoundingClientRect(), w = r.width, v = viewFor(1), px = ((e.clientX - r.left) / r.width) * w - M.l, py = ((e.clientY - r.top) / r.height) * w - M.t, pw = w - M.l - M.r, ph = w - M.t - M.b;
+    if (px < 0 || py < 0 || px > pw || py > ph) return;
+    const a = v.x0 + (px / pw) * (v.x1 - v.x0), b = v.y0 + (1 - py / ph) * (v.y1 - v.y0);
+    if (id === 'froeschle') { const t = randState(); addOrbit([a, t[1], b, t[3]]); } else addOrbit([a, b]);
+    describeLast(); draw();
+  });
+  $('.sm-rand').addEventListener('click', () => { if (!readBoxes()) return; for (let i = 0; i < 10; i++) addOrbit(randState()); describeLast(); draw(); });
+  $('.sm-gold').addEventListener('click', () => { if (!readBoxes()) return; addOrbit([0.3, TP * GOLD]); describeLast(); draw(); });
+  $('.sm-clear').addEventListener('click', () => { orbs = []; describeLast(); draw(); });
+  mapSel.addEventListener('change', () => { id = mapSel.value as S.MapId; if (id === 'standard') P.K = 0.9; if (id === 'froeschle') P.K = 0.8; setMapUi(); syncBoxes(); orbs = []; for (let i = 0; i < 12; i++) addOrbit(randState()); describeLast(); draw(); });
+  for (const b of [kB, aB, bB, nB]) b.addEventListener('input', () => { if (readBoxes()) recomputeAll(); });
+
+  function loadEx(i: number) {
+    const e = EX[i]; id = e.map; mapSel.value = id; seedRng = S.rng(e.seed);
+    P = { K: e.K ?? P.K, alpha: Math.acos(e.cosA ?? 0.24), beta: e.beta ?? 0.3 }; steps = e.n; setMapUi(); syncBoxes(); show('.sm-err', ''); $('.sm-why').textContent = e.why;
+    orbs = []; if (e.gold) addOrbit([0.3, TP * GOLD]); for (let k = 0; k < e.orbits; k++) addOrbit(randState()); describeLast(); draw();
+  }
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+
+  $('.sm-png').addEventListener('click', () => { const w = 900, two = id === 'froeschle', c = document.createElement('canvas'); c.width = two ? 2 * w : w; c.height = w; const x = c.getContext('2d')!; drawPanel(x, w, w, 1, pagePalette(), 1.6); if (two) { x.save(); x.translate(w, 0); drawPanel(x, w, w, 2, pagePalette(), 1.6); x.restore(); } c.toBlob((b) => b && save(b, `symplectic-map-${id}.png`, 'image/png')); });
+  $('.sm-csv').addEventListener('click', () => { const rows: (string | number)[][] = [id === 'froeschle' ? ['orbit', 'step', 'x1', 'x2', 'y1', 'y2'] : ['orbit', 'step', id === 'standard' ? 'q' : 'x', id === 'standard' ? 'p' : 'y']]; orbs.forEach((o, k) => { for (let i = 0; i < Math.min(o.res.count, 2000); i++) rows.push(id === 'froeschle' ? [k + 1, i + 1, o.res.a[i], o.res.c![i], o.res.b[i], o.res.d![i]] : [k + 1, i + 1, o.res.a[i], o.res.b[i]]); }); save(new Blob([csv(rows)], { type: 'text/csv' }), `symplectic-map-${id}-orbits.csv`, 'text/csv'); });
+  $('.sm-copy').addEventListener('click', async () => { const t = `${EX[Number(exSel.value)]?.name ?? id}; K = ${f(P.K, 6)}. ${lastInfo} ${lastInfo2}`; try { await navigator.clipboard.writeText(t); } catch { /* clipboard blocked */ } $('.sm-copy').textContent = 'Copied'; setTimeout(() => ($('.sm-copy').textContent = 'Copy result'), 1500); });
+
+  // ---------------------------------------------------------------- Greene residue
+  let gRows: (string | number)[][] = [];
+  const table = (el: Element, head: string[], rows: string[][]) => { el.innerHTML = `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`; };
+  $('.sm-find').addEventListener('click', () => {
+    const K = num($<HTMLInputElement>('.sm-gk')), p = num($<HTMLInputElement>('.sm-gp')), q = num($<HTMLInputElement>('.sm-gq'));
+    if (![K, p, q].every(Number.isFinite) || K < 0 || K > 60) return show('.sm-gerr', 'Type K (0 to 60), and whole numbers p and q.');
+    if (!Number.isInteger(p) || !Number.isInteger(q) || q < 1 || q > 233 || p < 0 || p > q) return show('.sm-gerr', 'p and q must be whole numbers with 1 ≤ q ≤ 233 and 0 ≤ p ≤ q.');
+    show('.sm-gerr', '');
+    const os = S.periodicOrbits(K, p, q); gRows = [['p', 'q', 'K', 'q0', 'p0', 'trace', 'residue', 'kind']];
+    if (!os.length) { $('.sm-gt').innerHTML = ''; $('.sm-gread').textContent = `No symmetric periodic orbit of rotation number ${p}/${q} found at K = ${f(K, 4)}. Try p and q without a common factor (such as 2/3), and K not too large.`; return; }
+    table($('.sm-gt'), ['Starts at q', 'p', 'Trace M', 'Residue R', 'Kind'], os.map((o) => [f(o.q0, 5), f(S.wrap2pi(o.p0), 6), f(o.trace, 6), f(o.residue, 6), o.kind === 'stable' ? 'stable (elliptic)' : 'unstable (hyperbolic)']));
+    for (const o of os) gRows.push([p, q, K, o.q0, o.p0, o.trace, o.residue, o.kind]);
+    const st = os.find((o) => o.kind === 'stable');
+    $('.sm-gread').textContent = st ? `The stable ${p}/${q} orbit has residue R = ${f(st.residue, 5)}. R between 0 and 1 means nearby orbits circle it (an island); it is ${st.residue > 0.25 ? 'above' : 'below'} Greene's 1/4 threshold.` : 'Both orbits are unstable here (R below 0 or above 1): the island has gone.';
+  });
+  let kcRun = 0;
+  $('.sm-kc').addEventListener('click', () => {
+    const my = ++kcRun, list = S.goldenApproximants(11).slice(3); // 3/5 ... 89/144
+    gRows = [['p', 'q', 'K_at_R_quarter']]; const rows: string[][] = []; $('.sm-kcstop').toggleAttribute('hidden', false); ($('.sm-kc') as HTMLButtonElement).disabled = true;
+    let i = 0;
+    const next = () => {
+      if (my !== kcRun) return;
+      if (i >= list.length) { done(); return; }
+      const { p, q } = list[i++]; $('.sm-gread').textContent = `Working on ${p}/${q} (${i} of ${list.length}) …`;
+      requestAnimationFrame(() => setTimeout(() => {
+        if (my !== kcRun) return;
+        const k = S.greeneK(p, q, 0.9, 1.05); rows.push([`${p}/${q}`, f(p / q, 8), Number.isFinite(k) ? k.toFixed(6) : 'n/a']); gRows.push([p, q, k]);
+        table($('.sm-gt'), ['p/q', 'rotation number', 'K where R = 1/4'], rows); next();
+      }, 0));
+    };
+    const done = () => { $('.sm-kcstop').toggleAttribute('hidden', true); ($('.sm-kc') as HTMLButtonElement).disabled = false; const last = rows[rows.length - 1]; $('.sm-gread').textContent = `The values close in on the accepted breakup of the golden-mean torus, K_c = 0.971635 (Greene 1979; MacKay 1983). Last one: ${last ? last[2] : 'n/a'}.`; };
+    next();
+  });
+  $('.sm-kcstop').addEventListener('click', () => { kcRun++; $('.sm-kcstop').toggleAttribute('hidden', true); ($('.sm-kc') as HTMLButtonElement).disabled = false; $('.sm-gread').textContent = 'Stopped.'; });
+  $('.sm-gcsv').addEventListener('click', () => { if (gRows.length > 1) save(new Blob([csv(gRows)], { type: 'text/csv' }), 'greene-residues.csv', 'text/csv'); });
+
+  // ---------------------------------------------------------------- diffusion
+  type Pt = { K: number; D: number; ratio: number; rw: number; se: number };
+  let dPts: Pt[] = [], dRun = 0;
+  function chartTo(c: HTMLCanvasElement, chart: any, w0?: number, h0?: number) {
+    const pal = pagePalette(), w = w0 ?? Math.max(260, Math.min(640, c.parentElement!.clientWidth - 34)), h = h0 ?? Math.round(w * 0.56), x = sizeCanvas(c, w, h);
+    const cols = pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#8a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#009E73', '#CC79A7', '#F0E442', '#D55E00', '#ffffff'];
+    drawChart(canvasPainter(x), { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg, colors: cols });
+  }
+  const dChart = () => ({ xLabel: 'K', yLabel: 'D / (K²/4)', legend: 'none', series: [{ name: 'measured', x: dPts.map((p) => p.K), y: dPts.map((p) => p.ratio), mode: 'both', marker: 'circle', size: 2.5 }, { name: 'Rechester-White', x: Array.from({ length: 200 }, (_, i) => (dPts.length ? dPts[0].K : 1) + (i / 199) * ((dPts.length ? dPts[dPts.length - 1].K : 14) - (dPts.length ? dPts[0].K : 1))).filter((k) => k > 3), y: Array.from({ length: 200 }, (_, i) => (dPts.length ? dPts[0].K : 1) + (i / 199) * ((dPts.length ? dPts[dPts.length - 1].K : 14) - (dPts.length ? dPts[0].K : 1))).filter((k) => k > 3).map((k) => S.dRechesterWhite(k) / S.dQuasilinear(k)), mode: 'line', width: 1.8 }], marks: [{ kind: 'hline', at: 1, dash: [4, 4] }] });
+  $('.sm-drun').addEventListener('click', () => {
+    const k0 = num($<HTMLInputElement>('.sm-d0')), k1 = num($<HTMLInputElement>('.sm-d1')), on = num($<HTMLInputElement>('.sm-dn')), ns = num($<HTMLInputElement>('.sm-ds'));
+    if (![k0, k1, on, ns].every(Number.isFinite) || k0 < 0 || k1 <= k0 || k1 > 60) return show('.sm-derr', 'Type K from and K to (0 up to 60, from below to).');
+    if (on < 20 || on > 5000 || ns < 20 || ns > 5000) return show('.sm-derr', 'Orbits and steps must be between 20 and 5,000.');
+    show('.sm-derr', ''); const my = ++dRun, N = 40; dPts = []; $('.sm-dstop').toggleAttribute('hidden', false); ($('.sm-drun') as HTMLButtonElement).disabled = true;
+    let i = 0;
+    const tick = () => {
+      if (my !== dRun) return;
+      const t0 = performance.now();
+      while (i < N && performance.now() - t0 < 25) { const K = k0 + ((k1 - k0) * i) / (N - 1), d = S.diffusion(K, Math.round(on), Math.round(ns), 17 + i); dPts.push({ K, D: d.D, ratio: d.ratio, rw: S.dRechesterWhite(K) / S.dQuasilinear(K), se: d.se }); i++; }
+      $('.sm-dprog').textContent = i < N ? `${Math.round((100 * i) / N)}%` : 'Done'; chartTo($('.sm-dc'), dChart());
+      if (i < N) requestAnimationFrame(tick); else { $('.sm-dstop').toggleAttribute('hidden', true); ($('.sm-drun') as HTMLButtonElement).disabled = false; }
+    };
+    requestAnimationFrame(tick);
+  });
+  $('.sm-dstop').addEventListener('click', () => { dRun++; $('.sm-dstop').toggleAttribute('hidden', true); ($('.sm-drun') as HTMLButtonElement).disabled = false; $('.sm-dprog').textContent = 'Stopped'; });
+  $('.sm-dcsv').addEventListener('click', () => { if (dPts.length) save(new Blob([csv([['K', 'D', 'D_over_quasilinear', 'rechester_white_factor', 'standard_error_of_D'], ...dPts.map((p) => [p.K, p.D, p.ratio, p.rw, p.se])])], { type: 'text/csv' }), 'standard-map-diffusion.csv', 'text/csv'); });
+  $('.sm-dpng').addEventListener('click', () => { if (!dPts.length) return; const c = document.createElement('canvas'); chartTo(c, dChart(), 900, 520); c.toBlob((b) => b && save(b, 'standard-map-diffusion.png', 'image/png')); });
+
+  // ---------------------------------------------------------------- integrators
+  const methEl = $('.sm-meth'); const on: Record<string, boolean> = { euler: true, 'symplectic-euler': true, verlet: true, rk4: true, yoshida4: false };
+  methEl.innerHTML = S.METHODS.map((m) => `<label><input type="checkbox" data-m="${m.id}" ${on[m.id] ? 'checked' : ''} /> ${m.name}${m.symplectic ? ' (symplectic)' : ''}</label>`).join('');
+  let iRes: { m: (typeof S.METHODS)[number]; r: ReturnType<typeof S.integratorRun> }[] = [], iTimer = 0;
+  function runIntegrators() {
+    const h = num($<HTMLInputElement>('.sm-ih')), n = num($<HTMLInputElement>('.sm-in')), q0 = num($<HTMLInputElement>('.sm-iq'));
+    if (![h, n, q0].every(Number.isFinite)) return show('.sm-ierr', 'Type plain numbers, for example h = 0.1.');
+    if (!(h > 0 && h <= 1)) return show('.sm-ierr', 'The step size must be above 0 and at most 1.');
+    if (n < 10 || n > 200000) return show('.sm-ierr', 'Steps must be between 10 and 200,000.');
+    if (Math.abs(q0) > 3.14) return show('.sm-ierr', 'Start angle q₀ must be between −3.14 and 3.14 (the pendulum starts at rest, below the top).');
+    show('.sm-ierr', ''); const sel = S.METHODS.filter((m) => (methEl.querySelector(`[data-m="${m.id}"]`) as HTMLInputElement).checked);
+    iRes = sel.map((m) => ({ m, r: S.integratorRun(m.id, h, Math.round(n), q0, 0, 200) })); drawIntegrators();
+    table($('.sm-it'), ['Method', 'Final energy error', 'Largest |error|', 'Area factor det J at end'], iRes.map(({ m, r }) => [m.name, f(r.err[r.err.length - 1], 3), f(Math.max(...r.err.map(Math.abs)), 3), f(r.area[r.area.length - 1], 4)]));
+  }
+  function drawIntegrators() {
+    if (!iRes.length) return; const lg = (v: number) => Math.max(v, 1e-16);
+    const mk = (area: boolean) => ({ xLabel: 'time', yLabel: area ? 'area factor det J' : '|energy error|', yLog: true, legend: 'below', series: iRes.map(({ m, r }) => ({ name: m.name, x: r.t, y: area ? r.area.map(lg) : r.err.map((e) => lg(Math.abs(e))), mode: 'line', width: 1.6 })) });
+    chartTo($('.sm-ic1'), mk(false), undefined, 300); chartTo($('.sm-ic2'), mk(true), undefined, 300);
+  }
+  methEl.addEventListener('change', runIntegrators); for (const s of ['.sm-ih', '.sm-in', '.sm-iq']) $(s).addEventListener('input', () => { clearTimeout(iTimer); iTimer = window.setTimeout(runIntegrators, 350); });
+  $('.sm-icsv').addEventListener('click', () => { if (!iRes.length) return; const rows: (string | number)[][] = [['time', ...iRes.flatMap(({ m }) => [m.id + '_energy_error', m.id + '_area_ratio'])]]; iRes[0].r.t.forEach((t, i) => rows.push([t, ...iRes.flatMap(({ r }) => [r.err[i], r.area[i]])])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'pendulum-integrators.csv', 'text/csv'); });
+  $('.sm-ipng').addEventListener('click', () => { if (!iRes.length) return; const c = document.createElement('canvas'); const lg = (v: number) => Math.max(v, 1e-16); chartTo(c, { xLabel: 'time', yLabel: '|energy error|', yLog: true, legend: 'below', series: iRes.map(({ m, r }) => ({ name: m.name, x: r.t, y: r.err.map((e) => lg(Math.abs(e))), mode: 'line', width: 1.8 })) }, 900, 540); c.toBlob((b) => b && save(b, 'pendulum-energy-error.png', 'image/png')); });
+
+  loadEx(0); runIntegrators(); chartTo($('.sm-dc'), dChart());
+  let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { draw(); drawIntegrators(); chartTo($('.sm-dc'), dChart()); }, 150); });
+</script>

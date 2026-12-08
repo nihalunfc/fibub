@@ -12,7 +12,7 @@ order: 4047
 icon: wave
 works: offline
 updated: 2026-12-08
-related: [blackbody-calculator, spectral-index-calculator, plasma-parameters, accretion-disks, em-spectrum]
+related: [blackbody-calculator, spectral-index-calculator, plasma-parameters, accretion-disks, em-spectrum, sed-fitter]
 sources:
   - "Synchrotron: Rybicki, G. B. and Lightman, A. P. (1979), Radiative Processes in Astrophysics, Wiley, eqs. 6.17 and 6.50; self-absorbed sphere: Gould, R. J. (1979), A&A 76, 306."
   - "Inverse Compton and bremsstrahlung: Blumenthal, G. R. and Gould, R. J. (1970), Rev. Mod. Phys. 42, 237."
