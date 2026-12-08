@@ -14,6 +14,10 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await t('.pwr-err')).includes('covariate'), 'prais-winsten: regression mode with no covariate gives a friendly message');
   await page.fill('.pwr .pwr-data', 'month,y\n1,2\n2,3\n3,4\n'); await page.waitForTimeout(900);
   check((await t('.pwr-err')).length > 5 && !/NaN/.test(await page.textContent('.pwr')), 'prais-winsten: tiny data gives a friendly message, no NaN');
+  await page.selectOption('.pwr .pwr-ex', ''); await page.selectOption('.pwr .pwr-ex', 'panel'); await page.waitForSelector('.pwr .pwr-ptab tbody tr', { timeout: 20000 });
+  check((await t('.pwr-coef')).includes('Panel-corrected SE') && (await page.$$('.pwr .pwr-ptab tbody tr')).length === 5, 'prais-winsten: panel example gives panel-corrected SEs and a rho row for each of 5 sites');
+  const c1 = await t('.pwr-ptab'); await page.selectOption('.pwr .pwr-prho', 'panel'); await page.waitForTimeout(400);
+  check((await t('.pwr-ptab')) !== c1 && !/NaN/.test(await page.textContent('.pwr')), 'prais-winsten: per-panel rho changes the rho table, no NaN');
   await page.selectOption('.pwr .pwr-ex', ''); await page.selectOption('.pwr .pwr-ex', 'ex'); await page.waitForSelector('.pwr .pwr-out:not([hidden]) .pwr-coef tbody tr');
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.pwr .pwr-csv')]); const f = OUT + 'pwr.csv'; await d.saveAs(f); check(readFileSync(f, 'utf8').includes('Durbin-Watson'), 'prais-winsten: CSV download'); }
 };
