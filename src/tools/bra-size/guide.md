@@ -14,7 +14,7 @@ works: offline
 updated: 2026-12-08
 related: [shoe-size-converter, body-measures, unit-converter]
 sources:
-  - "Band and cup method (band is the under-bust to the nearest even inch, one inch of difference per cup step) and the UK, US, EU and Australian cup letter and band tables, as summarised on Wikipedia's Brassiere page (Size section) and Bra size pages, en.wikipedia.org, checked 2026-12-08."
+  - "Band and cup method (band is the under-bust to the nearest even inch, one inch of difference per cup step) and the UK, US, EU and Australian cup letter and band tables, as summarised on Wikipedia's Bra size page (en.wikipedia.org/wiki/Bra_size: band equivalents table and cup letter sequences), checked 2026-12-08. Australian cups follow the UK letters up to DD and then go on E, F, G, H without doubled letters."
   - "EU bands are in centimetres (70 = UK 32, with 5 cm per 2 inches) and Australian bands are UK band minus 22 (UK 32 = AU 10), checked 2026-12-08."
   - "Brands and fitters use different methods and sizing. This is a guide, not a fitting; check the official size chart of the brand you buy."
 flow:
@@ -42,7 +42,7 @@ Type two measurements, **under-bust** (around your ribcage, just under the bust)
 - **Band**: your under-bust rounded to the nearest even inch (a tie rounds up).
 - **Cup step**: bust minus band, in inches, rounded. One inch is an A, two is B, and so on.
 - **Sister sizes**: the same cup volume on a looser or tighter band. If a band feels loose but the cup fits, try the smaller band with a bigger cup.
-- **EU band** is in centimetres; **AU band** is a small number such as 8, 10 or 12.
+- **EU band** is in centimetres; **AU band** is a small number such as 8, 10 or 12. Past DD, Australian cups go E, F, G, H with no doubled letters, so UK 32FF is AU 10G.
 
 ## Worked example
 

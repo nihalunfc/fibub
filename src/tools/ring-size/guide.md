@@ -17,7 +17,7 @@ sources:
   - "ISO 8653:2016 ring sizes: the size number is the inside circumference in millimetres (iso.org). Checked 2026-12-08."
   - "US sizes: whole sizes differ by 0.8128 mm (0.032 in) of inside diameter, with size 0 at about 11.63 mm; circumference is diameter times pi. Cross-checked with the table on Wikipedia's Ring size page, en.wikipedia.org/wiki/Ring_size, checked 2026-12-08."
   - "UK, Ireland and Australia letters: one step is 1.25 mm of circumference and size C is 40 mm (BS 6820, as summarised on the same Wikipedia page), checked 2026-12-08."
-  - "India and Japan: fibub uses size = circumference in mm minus 40, which fits the published Japanese (JIS) table within about half a size; Indian jewellers' charts vary more. Checked 2026-12-08. Charts vary by jeweller: check the official source or the jeweller's own chart."
+  - "India: size = circumference in mm minus 40, which matches the India column of the table on Wikipedia's Ring size page (en.wikipedia.org/wiki/Ring_size), checked 2026-12-08. Japan (also China and Korea) is not linear, so fibub uses the nearest row of that page's East Asia column (sizes 1 to 27). Charts vary by jeweller: check the official source or the jeweller's own chart."
 flow:
   - { icon: ruler, label: "Measure" }
   - { icon: pencil, label: "Type" }
@@ -51,7 +51,7 @@ A finger measures 54.4 mm around. The inside diameter is 54.4 / 3.1416 = 17.3 mm
 
 ## FAQs
 
-**Why do my results differ from a shop's chart?** Shops round differently and India and Japan sizes are not exactly linear. Use this as a guide and trust the jeweller's own gauge.
+**Why do my results differ from a shop's chart?** Shops round differently, Japan sizes are not linear (fibub reads them from a table), and sizes past UK Z go on as Z+1, Z+2. Use this as a guide and trust the jeweller's own gauge.
 
 **Should I measure the knuckle?** Your ring has to pass the knuckle and sit at the base. If the knuckle is much bigger, choose between the two, or ask about a sizing bead.
 

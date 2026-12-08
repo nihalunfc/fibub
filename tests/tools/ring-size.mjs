@@ -8,6 +8,8 @@ export default async ({ page, check, BASE }) => {
   check((await row('US')) === '7' && (await row('Circumference')).startsWith('54.3'), 'ring-size: inner diameter 17.3 mm -> US 7, 54.3 mm around');
   await page.selectOption('.rs .rs-mode', 'c'); await page.fill('.rs .rs-in', '51.9');
   check((await row('US')) === '6' && (await row('UK')) === 'L 1/2', 'ring-size: 51.9 mm -> US 6, UK L 1/2');
+  await page.fill('.rs .rs-in', '64.6');
+  check((await row('India')) === '25' && (await row('Japan')) === '23', 'ring-size: 64.6 mm (US 11) -> India 25, Japan 23 (Japan is not linear)');
   await page.selectOption('.rs .rs-unit', 'in'); await page.fill('.rs .rs-in', '2');
   check((await row('EU')) === '51', 'ring-size: 2 inches around -> EU 51');
   check((await page.locator('.rs .rs-tbl tbody tr').count()) === 21 && (await page.locator('.rs .rs-tbl tr.now').count()) === 1, 'ring-size: chart has 21 rows with one highlighted');
