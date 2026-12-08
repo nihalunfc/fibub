@@ -86,3 +86,10 @@ A discovery article introduces the paper briefly, but is mainly about what fibub
 - Kids: simple words, short steps, safe practice (no real chemicals, flames or mains electricity at home without an adult), encourage checking answers.
 - Discoveries: open-access papers only (CC BY or similar); say "preprint, not yet peer-reviewed" when it is; our own words; examples use our own rounded or made-up numbers, never the paper's data tables.
 - Never mention fibub's owner by name, and never mention any company someone is applying to.
+
+## Figure size
+
+A figure is raw SVG inside the article, so every point is bytes the reader downloads (the page HTML must stay under 120 KB). One dense multi-line fan (the Breit-Rabi levels) came down from 14.5 KB to 10.9 KB with no visible change by doing two things:
+- **About 40 points per line for a dense multi-line fan** (the grid was cut from 61 points to 41). A smooth curve needs far fewer points than people expect; check the picture, not the count.
+- **Round coordinates to three decimals** (`chart()` already rounds pixels to one decimal; round your data too, for example `+v.toFixed(3)`, before it goes in).
+Look at the byte size of the `<svg>` after you generate it. `chart()` also drops points outside the axis ranges and draws a step series (`kind: 'step'`) with only its corner points.
