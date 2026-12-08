@@ -22,10 +22,21 @@ export function homogeneous(c: number[], init: number[], f: number): { c: number
   for (let i = 1; i <= k + 1; i++) cc[i - 1] = (i <= k ? c[i - 1] : 0) + (i === 1 ? 1 : 0) - (i >= 2 ? c[i - 2] : 0);
   return { c: cc, init: terms(c, init, f, k + 1) };
 }
-/** Characteristic polynomial x^k − c1 x^(k−1) − … − ck, highest power first. */
-export const charPoly = (c: number[]) => [1, ...c.map((v) => -v)];
+/** Characteristic polynomial x^k − c1 x^(k−1) − … − ck, highest power first. A zero coefficient comes out as 0, never as negative zero (-0). */
+export const charPoly = (c: number[]) => [1, ...c.map((v) => (v === 0 ? 0 : -v))];
 
-export type Closed = { poles: { z: C; m: number }[]; coef: C[][]; rho: number; at: (n: number) => number; conditionOk: boolean };
+export type Closed = {
+  poles: { z: C; m: number }[]; coef: C[][]; rho: number; conditionOk: boolean;
+  /** The floating-point closed form: honest, but a fitted sum of powers of irrational roots, so an integer term can come out as 58424.99999999994. */
+  at: (n: number) => number;
+  /** True when every recurrence coefficient and starting value is a whole number, so every term is a whole number. */
+  integer: boolean;
+  /**
+   * The same term rounded to the nearest whole number, for integer sequences only (`integer` true). It rounds only when `at(n)` is within 1e-6 (relative, at least 1e-6 absolute)
+   * of that integer and the integer is below 2^53; otherwise, and for non-integer sequences, it returns `at(n)` unchanged, so a bad fit is never hidden.
+   */
+  atRounded: (n: number) => number;
+};
 /** Closed form a_n = Σ_j (A_j0 + A_j1 n + …) r_j^n, constants from a_0 … a_(k−1) by solving a small complex linear system. */
 export function closedForm(c: number[], init: number[]): Closed | null {
   const k = c.length; if (!k || init.length < k) return null;
@@ -50,7 +61,9 @@ export function closedForm(c: number[], init: number[]): Closed | null {
   const at = (n: number) => { let s = 0, sc = 0; basis.forEach((b, i) => { const p = ph(b.j, b.m, n); const t = sol[i][0] * p[0] - sol[i][1] * p[1]; s += t; sc += Math.abs(t); }); return Math.abs(s) < 1e-11 * sc ? 0 : s; };
   const rho = Math.max(0, ...roots.map((r) => cabs(r.z)));
   const check = terms(c, init, 0, 14); let ok = true; for (let n = 0; n < 14; n++) { const e = Math.abs(at(n) - check[n]); if (e > 1e-6 * Math.max(1, Math.abs(check[n]))) ok = false; }
-  return { poles: roots, coef, rho, at, conditionOk: ok };
+  const integer = c.every(Number.isInteger) && init.slice(0, k).every(Number.isInteger);
+  const atRounded = (n: number) => { const v = at(n); if (!integer) return v; const r = Math.round(v); return Math.abs(r) < 2 ** 53 && Math.abs(v - r) <= 1e-6 * Math.max(1, Math.abs(r)) ? r + 0 : v; };
+  return { poles: roots, coef, rho, at, conditionOk: ok, integer, atRounded };
 }
 const g5 = (x: number) => String(+x.toPrecision(5));
 /** Readable closed form. Conjugate pairs become cosines. */
