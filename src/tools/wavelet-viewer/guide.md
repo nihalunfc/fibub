@@ -12,7 +12,7 @@ order: 631
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [fft-workbench, digital-filter-designer, aliasing-demo, period-finder, fourier-visualiser, seismogram-viewer, time-series-analyser, bird-song-spectrogram]
+related: [fft-workbench, digital-filter-designer, aliasing-demo, period-finder, fourier-visualiser, seismogram-viewer, time-series-analyser, bird-song-spectrogram, mode-decomposition]
 sources:
   - "Continuous wavelet transform with the Morlet wavelet and the cone of influence: Torrence and Compo (1998), A practical guide to wavelet analysis, Bulletin of the American Meteorological Society 79, 61 to 78. Discrete wavelet transform and the Daubechies filters: Daubechies (1992), Ten Lectures on Wavelets; Mallat (1989)."
   - "Computed the same way as the open-source PyWavelets library (MIT licence) and checked against PyWavelets 1.8 (pywt.cwt, central_frequency, wavedec, dwt_max_level), used only for testing; the filter coefficients are the wavelets' defining mathematical constants."

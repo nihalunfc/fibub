@@ -1,0 +1,318 @@
+---
+// #T1668 Floquet analysis: monodromy matrix, multipliers, exponents, stability and a two-parameter stability map for x' = A(t) x with A(t + T) = A(t). Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const PRESETS = [
+  { id: 'mathieu', name: 'Mathieu equation x″ + (a − 2q cos 2t) x = 0', n: 2, e: [['0', '1'], ['-(a - 2*q*cos(2*t))', '0']], T: 'pi', p: 'a = 1, q = 0.4', x0: '1, 0', map: ['q', 0, 5, 'a', -6, 16], char: true, pieces: 1 },
+  { id: 'hill', name: 'Hill equation x″ + (a + 2q cos 2t + p cos 4t) x = 0', n: 2, e: [['0', '1'], ['-(a + 2*q*cos(2*t) + p*cos(4*t))', '0']], T: 'pi', p: 'a = 2.5, q = 0.6, p = 0.3', x0: '1, 0', map: ['q', 0, 2, 'a', -2, 10], char: false, pieces: 1 },
+  { id: 'meissner', name: 'Meissner equation (square-wave stiffness)', n: 2, e: [['0', '1'], ['-(a + b*(1 - 2*mod(floor(t/pi), 2)))', '0']], T: '2*pi', p: 'a = 1.5, b = 0.6', x0: '1, 0', map: ['b', 0, 2, 'a', -1, 6], char: false, pieces: 2 },
+  { id: 'kapitza', name: 'Inverted pendulum with a vibrating pivot (Kapitza)', n: 2, e: [['0', '1'], ['w0^2 - r*W^2*cos(W*t)', '0']], T: '2*pi/W', p: 'w0 = 1, r = 0.1, W = 20', x0: '0.1, 0', map: ['r', 0.01, 0.3, 'W', 2, 40], char: false, pieces: 1 },
+  { id: 'damped', name: 'Parametrically driven damped oscillator', n: 2, e: [['0', '1'], ['-w0^2*(1 + h*cos(W*t))', '-c']], T: '2*pi/W', p: 'w0 = 1, h = 0.3, c = 0.05, W = 2', x0: '1, 0', map: ['h', 0, 1, 'W', 1.2, 3], char: false, pieces: 1 },
+  { id: 'coupled', name: 'Two coupled parametric oscillators (4 × 4)', n: 4, e: [['0', '1', '0', '0'], ['-(a - 2*q*cos(2*t)) - k', '0', 'k', '0'], ['0', '0', '0', '1'], ['k', '0', '-(a - 2*q*cos(2*t - 1)) - k', '0']], T: 'pi', p: 'a = 1.5, q = 0.3, k = 0.4', x0: '1, 0, 0, 0', map: ['q', 0, 1.5, 'a', 0, 4], char: false, pieces: 1 },
+  { id: 'constant', name: 'Constant coefficients (check against the matrix exponential)', n: 2, e: [['0', '1'], ['-k', '-c']], T: '1.3', p: 'k = 4, c = 0.2', x0: '1, 0', map: ['k', 0, 10, 'c', -0.5, 1], char: false, pieces: 1 },
+];
+---
+<div class="ax fac" data-presets={JSON.stringify(PRESETS)}>
+  <div class="ax-card">
+    <h2>The system x′ = A(t) x</h2>
+    <div class="ax-grid">
+      <label>Example <select class="fa-pre">{PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}</select></label>
+      <label>Size n <select class="fa-n"><option value="2">2 × 2</option><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select></label>
+    </div>
+    <p class="ax-help" style="margin-top:8px">Type each entry of A(t) as a formula in <b>t</b> and your parameters (functions sin, cos, tan, exp, ln, sqrt, abs, sign, floor, mod; pi). An empty box means 0. A second-order equation x″ + c x′ + θ(t) x = 0 is the 2 × 2 system with A = [[0, 1], [−θ(t), −c]].</p>
+    <div class="fa-grid"></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Parameters (name = value) <input class="fa-par" type="text" spellcheck="false" autocomplete="off" /></label>
+      <label>Period T (a formula) <input class="fa-T" type="text" spellcheck="false" autocomplete="off" /></label>
+      <label>Start x(0) for the plot <input class="fa-x0" type="text" spellcheck="false" autocomplete="off" /></label>
+      <label>Periods to plot <input class="fa-per" type="number" min="1" max="60" step="1" value="12" /></label>
+      <label>Split the period into <select class="fa-pieces"><option value="1">1 piece</option><option value="2">2 pieces</option><option value="4">4 pieces</option><option value="8">8 pieces</option></select></label>
+    </div>
+    <p class="ax-help">The integrator restarts at the end of each piece, so put the jumps of a square wave on piece borders (for a wave that jumps twice per period, use 2 pieces).</p>
+    <p class="ax-err fa-err" hidden></p>
+  </div>
+
+  <div class="ax-card fa-out">
+    <h2>Result</h2>
+    <p class="ax-big fa-big"></p>
+    <p class="ax-help fa-meaning"></p>
+    <h3>Floquet multipliers and exponents</h3>
+    <div class="ax-scroll"><table class="fa-mult"></table></div>
+    <p class="ax-help">Multipliers ρ are the eigenvalues of the monodromy matrix M. A solution started along its eigenvector gets multiplied by ρ every period T. The exponent is μ = ln(ρ)/T: its real part is the growth rate (positive means unstable); the imaginary part is only fixed up to multiples of 2π/T.</p>
+    <h3>Monodromy matrix M = Φ(T)</h3>
+    <div class="ax-scroll"><table class="fa-mono"></table></div>
+    <dl class="ax-facts fa-facts" style="margin-top:12px"></dl>
+    <canvas class="ax-fig fa-fig1 fa-small"></canvas>
+    <canvas class="ax-fig fa-fig2"></canvas>
+    <div class="ax-row" style="margin-top:6px">
+      <label class="ax-check"><input type="checkbox" class="fa-log" /> Log scale for |x₁|</label>
+    </div>
+    <h3>Floquet mode</h3>
+    <div class="ax-grid"><label>Show the periodic part for <select class="fa-modesel"></select></label></div>
+    <canvas class="ax-fig fa-fig3"></canvas>
+    <p class="ax-help fa-modenote"></p>
+
+    <h3>Stability map</h3>
+    <div class="ax-grid">
+      <label>Horizontal parameter <select class="fa-mx"></select></label>
+      <label>from <input class="fa-mx0" type="text" inputmode="decimal" /></label>
+      <label>to <input class="fa-mx1" type="text" inputmode="decimal" /></label>
+      <label>Vertical parameter <select class="fa-my"></select></label>
+      <label>from <input class="fa-my0" type="text" inputmode="decimal" /></label>
+      <label>to <input class="fa-my1" type="text" inputmode="decimal" /></label>
+      <label>Detail <select class="fa-mres"><option value="70">Fast</option><option value="110" selected>Normal</option><option value="170">Fine</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="ax-check fa-charwrap"><input type="checkbox" class="fa-char" checked /> Draw the Mathieu curves a<sub>n</sub>(q) and b<sub>n</sub>(q)</label>
+      <button type="button" class="btn secondary small fa-stop" hidden>Stop</button>
+      <span class="ax-help fa-prog" style="margin:0"></span>
+    </div>
+    <canvas class="ax-fig fa-fig4"></canvas>
+    <p class="ax-help">Each cell is one monodromy matrix, computed with a fixed-step RK4 integrator; green is stable (every |ρ| ≤ 1), red is unstable and darker means faster growth. The dot marks the parameters above. For the Mathieu equation the tongues of instability start at a = n² and lie between the characteristic curves b<sub>n</sub>(q) and a<sub>n</sub>(q), the Ince–Strutt chart.</p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small fa-copy">Copy the result</button>
+      <button type="button" class="btn secondary small fa-csv">Download the trajectory (CSV)</button>
+    </div>
+    <p class="ax-help">Next steps: integrate the same equation with other starting points in the <a href="/science/ode-solver/">ODE solver</a>, look for chaos once nonlinearity is added with the <a href="/science/chaos-explorer/">chaos explorer</a>, or compute the Mathieu eigenvalue problem with the <a href="/science/chebyshev-solver/">Chebyshev solver</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { compileSystem, monodromy, multipliers, exponents, verdict, eigenvector, floquetMode, trajectory, mapRow, mathieuA, mathieuB, FloquetError, type System } from '../../lib/sci/floquet-analysis';
+  import { drawChart, canvasPainter, niceTicks, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv } from '../../lib/sci/num';
+
+  type Preset = { id: string; name: string; n: number; e: string[][]; T: string; p: string; x0: string; map: [string, number, number, string, number, number]; char: boolean; pieces: number };
+  const root = document.querySelector<HTMLElement>('.fac')!;
+  const PRE = JSON.parse(root.dataset.presets!) as Preset[];
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const DARKC = ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00'];
+  const cstr = (re: number, im: number, d = 5) => (Math.abs(im) < 1e-12 * Math.max(1, Math.abs(re)) ? sig(re, d) : `${sig(re, d)} ${im < 0 ? '−' : '+'} ${sig(Math.abs(im), d)} i`);
+  const palette = (pal: { red: boolean; bg: string }) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : DARKC);
+  const figure = (w: number, h: number, alt: string, mk: (cols: string[], muted: string) => Omit<Chart, 'w' | 'h'>): Figure => ({
+    w, h, alt, draw: (ctx, W, H, pal) => { const cs = palette(pal); drawChart(canvasPainter(ctx), { ...mk(cs, pal.muted), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: cs }); },
+  });
+
+  let sys: System | null = null, figs: (Figure | null)[] = [null, null, null, null], report: Section[] = [], tabText = '', trajRows: string[][] = [];
+  let mapData: { spec: { xName: string; yName: string; x0: number; x1: number; y0: number; y1: number; nx: number; ny: number }; g: Float64Array } | null = null;
+  let mapTimer = 0, mapRun = 0, mathieuFlag = false, userPoint: [number, number] | null = null, curves: { name: string; x: number[]; y: number[]; b: boolean }[] = [];
+  let state: { mult: ReturnType<typeof multipliers>; M: number[][]; T: number } | null = null;
+
+  function buildGrid(n: number, e?: string[][]) {
+    const g = q('.fa-grid'); const keep = [...g.querySelectorAll<HTMLInputElement>('input')].map((i) => i.value), kn = Math.round(Math.sqrt(keep.length));
+    g.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+    g.replaceChildren(...Array.from({ length: n * n }, (_, k) => { const i = Math.floor(k / n), j = k % n, el = document.createElement('input'); el.type = 'text'; el.spellcheck = false; el.autocomplete = 'off'; el.className = 'fa-e'; el.setAttribute('aria-label', `A(${i + 1},${j + 1})`); el.placeholder = `A${i + 1}${j + 1}`; el.value = e ? e[i]?.[j] ?? '' : kn && i < kn && j < kn ? keep[i * kn + j] : ''; el.addEventListener('input', () => schedule(true)); return el; }));
+  }
+  function loadPreset(id: string) {
+    const p = PRE.find((x) => x.id === id)!;
+    sel('.fa-n').value = String(p.n); buildGrid(p.n, p.e); inp('.fa-par').value = p.p; inp('.fa-T').value = p.T; inp('.fa-x0').value = p.x0; sel('.fa-pieces').value = String(p.pieces);
+    mathieuFlag = p.char; q('.fa-charwrap').toggleAttribute('hidden', !p.char);
+    const [xn, x0, x1, yn, y0, y1] = p.map; setMapControls([xn, yn], xn, x0, x1, yn, y0, y1);
+  }
+  function parseParams(): Record<string, number> | string {
+    const out: Record<string, number> = {};
+    for (const part of inp('.fa-par').value.split(/[,;\n]/)) {
+      if (!part.trim()) continue;
+      const m = part.match(/^\s*([A-Za-z_Ͱ-Ͽ][\wͰ-Ͽ]*)\s*=\s*(.+)$/);
+      if (!m || !Number.isFinite(num(m[2]))) return `Parameters: write them as name = value, separated by commas, for example a = 1, q = 0.4 ("${part.trim()}").`;
+      if (m[1] === 't' || m[1] === 'pi') return `Parameters: "${m[1]}" is taken (t is time).`;
+      out[m[1]] = num(m[2]);
+    }
+    return out;
+  }
+  function setMapControls(names: string[], xn: string, x0: number, x1: number, yn: string, y0: number, y1: number) {
+    const all = [...new Set([...names, ...Object.keys(typeof parseParams() === 'string' ? {} : (parseParams() as Record<string, number>))])];
+    for (const s of ['.fa-mx', '.fa-my']) sel(s).replaceChildren(...all.map((n) => new Option(n, n)));
+    if (all.includes(xn)) sel('.fa-mx').value = xn; if (all.includes(yn)) sel('.fa-my').value = yn;
+    inp('.fa-mx0').value = String(x0); inp('.fa-mx1').value = String(x1); inp('.fa-my0').value = String(y0); inp('.fa-my1').value = String(y1);
+  }
+
+  const fail = (m: string) => { const e = q('.fa-err'); e.textContent = m; e.hidden = false; q('.fa-out').hidden = true; report = []; };
+  let timer = 0;
+  function schedule(systemChanged: boolean) { clearTimeout(timer); timer = window.setTimeout(() => { run(systemChanged); }, 140); }
+
+  function run(systemChanged: boolean) {
+    const n = +sel('.fa-n').value;
+    q('.fa-err').hidden = true;
+    const params = parseParams(); if (typeof params === 'string') return fail(params);
+    const entries = [...root.querySelectorAll<HTMLInputElement>('.fa-e')].map((i) => i.value);
+    const rows = Array.from({ length: n }, (_, i) => entries.slice(i * n, i * n + n));
+    let s: System;
+    try { s = compileSystem({ n, entries: rows, period: inp('.fa-T').value, params, pieces: +sel('.fa-pieces').value }); } catch (e) { return fail(e instanceof FloquetError ? e.message : (e as Error).message); }
+    sys = s;
+    // parameter names for the map selectors
+    const names = Object.keys(params);
+    if (systemChanged) { const kx = sel('.fa-mx').value, ky = sel('.fa-my').value; if (names.join() !== [...sel('.fa-mx').options].map((o) => o.value).join()) { for (const sl of ['.fa-mx', '.fa-my']) sel(sl).replaceChildren(...names.map((nn) => new Option(nn, nn))); sel('.fa-mx').value = names.includes(kx) ? kx : names[0] ?? ''; sel('.fa-my').value = names.includes(ky) ? ky : names[1] ?? names[0] ?? ''; } }
+    let M: number[][], traceInt: number, steps: number;
+    try { ({ M, traceInt, steps } = monodromy(s)); } catch (e) { return fail((e as Error).message); }
+    if (M.flat().some((x) => !Number.isFinite(x))) return fail('The monodromy matrix overflowed: the system grows too fast over one period for these numbers.');
+    const rho = multipliers(M).sort((a, b) => Math.hypot(b.re, b.im) - Math.hypot(a.re, a.im) || b.re - a.re), ex = exponents(rho, s.T), v = verdict(rho);
+    state = { mult: rho, M, T: s.T };
+    q('.fa-out').hidden = false;
+    const mu = Math.max(...ex.map((e) => e.re));
+    q('.fa-big').textContent = `${v.kind[0].toUpperCase()}${v.kind.slice(1)}: largest |ρ| = ${sig(v.maxMod, 6)}`;
+    q('.fa-meaning').textContent = v.kind === 'unstable'
+      ? `Some solutions grow by a factor ${sig(v.maxMod, 4)} every period T = ${sig(s.T, 5)}, an exponential growth rate of ${sig(mu, 4)} per unit time (e-folding time ${sig(1 / mu, 3)}).`
+      : v.kind === 'asymptotically stable' ? `Every solution decays: after each period T = ${sig(s.T, 5)} the slowest one shrinks by a factor ${sig(v.maxMod, 5)} (rate ${sig(mu, 3)} per unit time).`
+      : `No solution grows or decays on average: all multipliers sit on the unit circle (within ${'1e-7'}), so solutions stay bounded and quasi-periodic. A tiny change of the parameters can push the system into an unstable tongue.`;
+    // tables
+    const tabulate = (t: HTMLTableElement, head: string[], body: string[][]) => { t.innerHTML = '<thead><tr></tr></thead><tbody></tbody>'; head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; t.tHead!.rows[0].append(th); }); body.forEach((rw) => { const tr = t.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); }); };
+    const mh = ['', 'ρ', '|ρ|', 'arg ρ (°)', 'Re μ', 'Im μ'];
+    const mb = rho.map((z, i) => [`ρ${i + 1}`, cstr(z.re, z.im, 6), sig(Math.hypot(z.re, z.im), 6), sig((Math.atan2(z.im, z.re) * 180) / Math.PI, 5), ex[i].infinite ? '−∞' : sig(ex[i].re, 5), sig(ex[i].im, 5)]);
+    tabulate(q<HTMLTableElement>('.fa-mult'), mh, mb);
+    const Mh = ['', ...Array.from({ length: n }, (_, j) => `col ${j + 1}`)], Mb = M.map((r, i) => [`row ${i + 1}`, ...r.map((x) => sig(x, 7))]);
+    tabulate(q<HTMLTableElement>('.fa-mono'), Mh, Mb);
+    // facts
+    const detM = detN(M), expTr = Math.exp(traceInt), tr = M.reduce((a, r, i) => a + r[i], 0);
+    const facts: [string, string, string][] = [
+      ['Period T', sig(s.T, 8), `${s.pieces} piece${s.pieces > 1 ? 's' : ''}, ${steps.toLocaleString('en')} integration steps`],
+      ['det M', sig(detM, 8), 'the product of the multipliers'],
+      ['exp(∫ tr A dt)', sig(expTr, 8), "Liouville's formula: it must equal det M"],
+      ['Trace of M', sig(tr, 8), n === 2 ? (Math.abs(detM - 1) < 1e-6 ? 'det M = 1 here, so the system is stable exactly when |trace| < 2' : 'with det M ≠ 1 (damping or gain) |trace| < 2 is not the test; use the multipliers') : 'the sum of the multipliers'],
+    ];
+    q('.fa-facts').replaceChildren(...facts.map(([k, val, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = val; const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); return d; }));
+    // multiplier plane
+    const R = Math.max(1.25, v.maxMod * 1.2), circ = Array.from({ length: 181 }, (_, i) => (i * 2 * Math.PI) / 180);
+    figs[0] = figure(360, 360, 'Floquet multipliers in the complex plane with the unit circle', (cs, muted) => ({ xLabel: 'Re ρ', yLabel: 'Im ρ', legend: 'none', xMin: -R, xMax: R, yMin: -R, yMax: R, series: [{ name: 'Unit circle', x: circ.map(Math.cos), y: circ.map(Math.sin), mode: 'line', width: 1.2, color: muted, dash: [4, 3] }, { name: 'Multipliers', x: rho.map((z) => z.re), y: rho.map((z) => z.im), mode: 'points', marker: 'circle', size: 6, color: cs[1] }] }));
+    // trajectory
+    const x0t = inp('.fa-x0').value.split(/[,;\s]+/).filter(Boolean).map((t) => num(t));
+    const x0 = Array.from({ length: n }, (_, i) => (x0t[i] !== undefined && Number.isFinite(x0t[i]) ? x0t[i] : i === 0 && !x0t.length ? 1 : 0));
+    const P = Math.max(1, Math.min(60, Math.round(+inp('.fa-per').value || 12))), K = Math.min(600, 40 * P);
+    const times = Array.from({ length: K + 1 }, (_, i) => (i * P * s.T) / K);
+    let traj: number[][];
+    try { traj = trajectory(s, x0, times); } catch (e) { return fail((e as Error).message); }
+    const logy = q<HTMLInputElement>('.fa-log').checked;
+    figs[1] = figure(520, 280, 'The solution against time over several periods', (cs, muted) => ({ xLabel: 'Time t', yLabel: logy ? '|x₁|' : 'x', yLog: logy, legend: n > 1 && !logy ? 'below' : 'none', series: (logy ? [0] : Array.from({ length: n }, (_, i) => i)).map((i) => ({ name: `x${i + 1}`, x: times, y: traj.map((r) => (logy ? Math.max(Math.abs(r[i]), 1e-300) : r[i])), mode: 'line' as const, width: 1.6, color: cs[i % cs.length] })), marks: Array.from({ length: Math.min(P, 30) }, (_, k) => ({ kind: 'vline' as const, at: (k + 1) * s.T, color: muted, dash: [1, 5] })).slice(0, 0) }));
+    trajRows = [['t', ...Array.from({ length: n }, (_, i) => `x${i + 1}`)], ...times.map((t, k) => [String(t), ...traj[k].map(String)])];
+    // mode selector
+    const keepMode = sel('.fa-modesel').value;
+    sel('.fa-modesel').replaceChildren(...rho.map((z, i) => new Option(`ρ${i + 1} = ${cstr(z.re, z.im, 4)}`, String(i))));
+    sel('.fa-modesel').value = keepMode !== '' && +keepMode < rho.length ? keepMode : '0';
+    drawMode(s);
+    figs.forEach((f, i) => { if (f && i !== 2 && i !== 3) paint(q<HTMLCanvasElement>(`.fa-fig${i + 1}`), f); });
+    // report
+    const fr = facts.map(([k, val]) => [k, val] as [string, string]);
+    tabText = `${q('.fa-big').textContent}\n${q('.fa-meaning').textContent}\n` + [mh, ...mb].map((r) => r.join('\t')).join('\n') + '\n\nM:\n' + M.map((r) => r.map((x) => sig(x, 8)).join('\t')).join('\n') + '\n' + facts.map(([k, val]) => `${k}: ${val}`).join('\n');
+    report = [{ title: q('.fa-big').textContent!, text: [q('.fa-meaning').textContent!], table: { head: mh, rows: mb, align: mh.map((_, j) => (j ? 'r' : 'l')) as ('l' | 'r')[] }, facts: fr, figure: figs[0]! }, { title: 'Solution over several periods', figure: figs[1]! }];
+    // map: point marker and curves
+    userPoint = null;
+    if (systemChanged || !mapData) startMap(); else { userPoint = pointOf(); makeMapFigure(); }
+  }
+  function detN(M: number[][]): number { const n = M.length, A = M.map((r) => r.slice()); let d = 1; for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; if (A[p][c] === 0) return 0; if (p !== c) { [A[p], A[c]] = [A[c], A[p]]; d = -d; } d *= A[c][c]; for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; } } return d; }
+
+  function drawMode(s: System) {
+    if (!state) return;
+    const i = +sel('.fa-modesel').value || 0, rho = state.mult[i], n = s.n;
+    if (Math.hypot(rho.re, rho.im) === 0) { q('.fa-modenote').textContent = 'A zero multiplier has no Floquet mode (the system is singular over one period).'; figs[2] = null; q<HTMLCanvasElement>('.fa-fig3').hidden = true; return; }
+    q<HTMLCanvasElement>('.fa-fig3').hidden = false;
+    const v = eigenvector(state.M, rho), times = Array.from({ length: 121 }, (_, k) => (k * s.T) / 120);
+    let mode;
+    try { mode = floquetMode(s, v, rho, times); } catch { return; }
+    const complex = Math.abs(rho.im) > 1e-9 * Math.max(1, Math.abs(rho.re));
+    figs[2] = figure(520, 240, 'The periodic part of the Floquet mode over one period', (cs) => ({ xLabel: 'Time t over one period', yLabel: complex ? 'Re p(t)' : 'p(t)', legend: n > 1 ? 'below' : 'none', series: Array.from({ length: n }, (_, c) => ({ name: `component ${c + 1}`, x: times, y: mode.map((m) => m.re[c]), mode: 'line' as const, width: 1.6, color: cs[c % cs.length] })) }));
+    paint(q<HTMLCanvasElement>('.fa-fig3'), figs[2]!);
+    q('.fa-modenote').textContent = `The Floquet solution is x(t) = exp(μt) p(t) with p periodic: here ρ = ${cstr(rho.re, rho.im, 5)}, μ = ${cstr(Math.log(Math.hypot(rho.re, rho.im)) / s.T, Math.atan2(rho.im, rho.re) / s.T, 5)}.${rho.re < 0 && !complex ? ' A negative real multiplier means the solution changes sign every period: its period is 2T.' : ''}${complex ? ' The multiplier is complex, so the mode is complex; the real part is drawn.' : ''}`;
+  }
+
+  // -------- stability map, row by row so the page stays responsive
+  const pointOf = (): [number, number] | null => { if (!sys) return null; const a = sel('.fa-mx').value, b = sel('.fa-my').value; const x = sys.get(a), y = sys.get(b); return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null; };
+  function startMap() {
+    clearTimeout(mapTimer); const myRun = ++mapRun;
+    if (!sys) return;
+    const xn = sel('.fa-mx').value, yn = sel('.fa-my').value;
+    const x0 = num(inp('.fa-mx0').value), x1 = num(inp('.fa-mx1').value), y0 = num(inp('.fa-my0').value), y1 = num(inp('.fa-my1').value);
+    q<HTMLCanvasElement>('.fa-fig4').hidden = false;
+    if (!xn || !yn || xn === yn || ![x0, x1, y0, y1].every(Number.isFinite) || !(x1 > x0) || !(y1 > y0)) { q('.fa-prog').textContent = !xn || xn === yn ? 'Pick two different parameters to draw the map.' : 'Give each range as two numbers, the second larger.'; q<HTMLCanvasElement>('.fa-fig4').hidden = true; figs[3] = null; mapData = null; return; }
+    const res = +sel('.fa-mres').value, nx = res, ny = Math.round(res * 0.72);
+    // a private copy of the system so the sweep leaves the main one untouched
+    const entries = [...root.querySelectorAll<HTMLInputElement>('.fa-e')].map((i) => i.value), n = sys.n, params = parseParams() as Record<string, number>;
+    let work: System; try { work = compileSystem({ n, entries: Array.from({ length: n }, (_, i) => entries.slice(i * n, i * n + n)), period: inp('.fa-T').value, params, pieces: 1 }); } catch { return; }
+    const spec = { xName: xn, yName: yn, x0, x1, y0, y1, nx, ny, steps: 150 };
+    const g = new Float64Array(nx * ny), rowBuf = new Float64Array(nx);
+    mapData = { spec, g }; userPoint = pointOf();
+    // characteristic curves for the Mathieu equation
+    curves = [];
+    if (mathieuFlag && xn === 'q' && yn === 'a' && q<HTMLInputElement>('.fa-char').checked) {
+      const qs = Array.from({ length: 141 }, (_, i) => x0 + ((x1 - x0) * i) / 140);
+      for (let k = 0; k <= 9; k++) { const ya = qs.map((qq) => mathieuA(k, qq)); if (ya.some((v) => v >= y0 - 1 && v <= y1 + 1)) curves.push({ name: `a${k}`, x: qs, y: ya, b: false }); if (k >= 1) { const yb = qs.map((qq) => mathieuB(k, qq)); if (yb.some((v) => v >= y0 - 1 && v <= y1 + 1)) curves.push({ name: `b${k}`, x: qs, y: yb, b: true }); } }
+    }
+    let j = 0; const stop = q('.fa-stop'); stop.hidden = false;
+    const step = () => {
+      if (myRun !== mapRun) return;
+      const t0 = performance.now();
+      while (j < ny && performance.now() - t0 < 40) { try { mapRow(work, spec, j, rowBuf); } catch { rowBuf.fill(NaN); } g.set(rowBuf, j * nx); j++; }
+      q('.fa-prog').textContent = j < ny ? `Computing the map: ${Math.round((100 * j) / ny)} %` : '';
+      makeMapFigure();
+      if (j < ny) mapTimer = window.setTimeout(step, 0); else stop.hidden = true;
+    };
+    stop.onclick = () => { mapRun++; stop.hidden = true; q('.fa-prog').textContent = 'Stopped.'; };
+    step();
+  }
+  function makeMapFigure() {
+    const md = mapData; if (!md) return;
+    const { spec, g } = md, pt = userPoint, cv = curves;
+    const sorted = Array.from(g).filter((x) => x > 1e-6 && Number.isFinite(x)).sort((a, b) => a - b), gmax = sorted.length ? sorted[Math.floor(sorted.length * 0.95)] : 1;
+    figs[3] = {
+      w: 520, h: 400, alt: `Stability map of ${spec.yName} against ${spec.xName}: green stable, red unstable`,
+      draw: (ctx, W, H, pal) => {
+        const L = 54, B = 44, Tt = 10, Rr = 12, pw = W - L - Rr, ph = H - Tt - B;
+        ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+        const cw = pw / spec.nx, ch = ph / spec.ny;
+        for (let j = 0; j < spec.ny; j++) for (let i = 0; i < spec.nx; i++) {
+          const v = g[j * spec.nx + i]; if (!Number.isFinite(v) || v === 0 && j * spec.nx + i > 0 && false) continue;
+          if (v > 1e-6) { ctx.globalAlpha = 0.18 + 0.62 * Math.min(1, v / gmax); ctx.fillStyle = pal.bad; } else { ctx.globalAlpha = 0.28; ctx.fillStyle = pal.good; }
+          ctx.fillRect(L + i * cw, Tt + ph - (j + 1) * ch, cw + 0.6, ch + 0.6);
+        }
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.strokeRect(L, Tt, pw, ph);
+        ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif';
+        const X = (x: number) => L + ((x - spec.x0) / (spec.x1 - spec.x0)) * pw, Y = (y: number) => Tt + ph - ((y - spec.y0) / (spec.y1 - spec.y0)) * ph;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        for (const t of niceTicks(spec.x0, spec.x1, 6)) { if (t < spec.x0 || t > spec.x1) continue; ctx.fillText(String(+t.toPrecision(6)), X(t), Tt + ph + 4); ctx.beginPath(); ctx.moveTo(X(t), Tt + ph); ctx.lineTo(X(t), Tt + ph + 3); ctx.stroke(); }
+        ctx.fillText(spec.xName, L + pw / 2, Tt + ph + 22);
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        for (const t of niceTicks(spec.y0, spec.y1, 7)) { if (t < spec.y0 || t > spec.y1) continue; ctx.fillText(String(+t.toPrecision(6)), L - 6, Y(t)); }
+        ctx.save(); ctx.translate(12, Tt + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(spec.yName, 0, 0); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.rect(L, Tt, pw, ph); ctx.clip();
+        for (const c of cv) {
+          ctx.strokeStyle = c.b ? pal.muted : pal.ink; ctx.lineWidth = 1.2; ctx.setLineDash(c.b ? [4, 3] : []); ctx.beginPath();
+          c.x.forEach((xv, i) => { const px = X(xv), py = Y(c.y[i]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.stroke(); ctx.setLineDash([]);
+          const last = c.x.length - 1, ly = c.y[last]; if (ly >= spec.y0 && ly <= spec.y1) { ctx.fillStyle = pal.ink; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(c.name, X(c.x[last]) - 2, Y(ly) - 1); }
+        }
+        if (pt && pt[0] >= spec.x0 && pt[0] <= spec.x1 && pt[1] >= spec.y0 && pt[1] <= spec.y1) { ctx.beginPath(); ctx.arc(X(pt[0]), Y(pt[1]), 5.5, 0, 2 * Math.PI); ctx.fillStyle = pal.bg; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = pal.ink; ctx.stroke(); ctx.beginPath(); ctx.arc(X(pt[0]), Y(pt[1]), 2, 0, 2 * Math.PI); ctx.fillStyle = pal.ink; ctx.fill(); }
+        ctx.restore();
+      },
+    };
+    paint(q<HTMLCanvasElement>('.fa-fig4'), figs[3]);
+    if (!report.some((r) => r.title === 'Stability map')) report.push({ title: 'Stability map', figure: figs[3] });
+    else report[report.length - 1].figure = figs[3];
+  }
+
+  q('.fa-pre').addEventListener('change', () => { loadPreset(sel('.fa-pre').value); run(true); });
+  q('.fa-n').addEventListener('change', () => { buildGrid(+sel('.fa-n').value); run(true); });
+  for (const c of ['.fa-par', '.fa-T']) q(c).addEventListener('input', () => schedule(true));
+  q('.fa-pieces').addEventListener('change', () => run(true));
+  for (const c of ['.fa-x0', '.fa-per']) q(c).addEventListener('input', () => schedule(false));
+  q('.fa-log').addEventListener('change', () => schedule(false));
+  q('.fa-modesel').addEventListener('change', () => { if (sys) drawMode(sys); });
+  for (const c of ['.fa-mx', '.fa-my', '.fa-mres', '.fa-char']) q(c).addEventListener('change', () => startMap());
+  for (const c of ['.fa-mx0', '.fa-mx1', '.fa-my0', '.fa-my1']) q(c).addEventListener('input', () => { clearTimeout(mapTimer); mapTimer = window.setTimeout(startMap, 350); });
+  q('.fa-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(tabText); q('.fa-copy').textContent = 'Copied'; setTimeout(() => (q('.fa-copy').textContent = 'Copy the result'), 1500); } catch { q('.fa-copy').textContent = 'Copy failed'; } });
+  q('.fa-csv').addEventListener('click', () => { if (trajRows.length) save(new Blob([csv(trajRows)], { type: 'text/csv' }), 'floquet-trajectory.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { if (q('.fa-out').hidden) return; figs.forEach((f, i) => { if (f && !q<HTMLCanvasElement>(`.fa-fig${i + 1}`).hidden) paint(q<HTMLCanvasElement>(`.fa-fig${i + 1}`), f); }); });
+  buildGrid(2); loadPreset('mathieu'); run(true);
+  wireDownloads(q('.dl'), () => ({ title: 'Floquet analysis', subtitle: q('.fa-big').textContent ?? '', file: 'floquet-analysis', sections: report }));
+</script>
+
+<style is:inline>
+  .fac h3 { margin: 18px 0 8px; font-size: 15px; }
+  .fac .fa-out a { color: var(--accent); }
+  .fac .fa-grid { display: grid; gap: 6px; margin-top: 8px; }
+  .fac .fa-grid input { width: 100%; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; padding: 6px 6px; }
+  .fac .fa-mult td, .fac .fa-mult th, .fac .fa-mono td, .fac .fa-mono th { white-space: nowrap; }
+  .fac .ax-fig { margin-top: 10px; }
+  .fac .fa-small { max-width: 400px; margin-left: auto; margin-right: auto; }
+</style>

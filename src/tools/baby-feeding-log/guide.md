@@ -12,7 +12,7 @@ order: 3224
 icon: clock
 works: offline
 updated: 2026-12-05
-related: [baby-growth-percentile, health-log, sleep-calculator, due-date-calculator]
+related: [baby-growth-percentile, health-log, sleep-calculator, due-date-calculator, baby-nap-schedule]
 sources:
   - "Totals are simple counts and sums of what you log. Millilitres to US fluid ounces uses 1 US fl oz = 29.5735295625 ml (NIST Handbook 44, appendix C)."
   - "No feeding amounts, sleep targets or nappy counts are judged here: ask your health visitor or doctor what is right for your baby. Not medical advice."

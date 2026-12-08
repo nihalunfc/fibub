@@ -13,7 +13,7 @@ order: 20
 icon: qr
 works: offline
 updated: 2026-12-07
-related: [qr-code-reader, link-cleaner, barcode-generator, favicon-maker]
+related: [qr-code-reader, link-cleaner, barcode-generator, favicon-maker, tear-off-flyer-maker]
 sources:
   - "QR Code symbology: ISO/IEC 18004 (versions 1 to 40, byte mode, Reed-Solomon error correction at levels L, M, Q and H, eight mask patterns). The encoder is fibub's own and is checked by decoding its output with a separate reader (checked 2026-12-07)."
   - "Wi-Fi code text WIFI:T:WPA;S:name;P:password;; as used by the ZXing project's barcode contents guide (github.com/zxing/zxing/wiki/Barcode-Contents, checked 2026-12-07). vCard 3.0: RFC 2426. mailto: RFC 6068. Phone support for SMSTO and tel links varies by phone, so test the code before printing."

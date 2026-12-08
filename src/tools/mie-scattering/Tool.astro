@@ -1,0 +1,255 @@
+---
+// #T1663 Mie scattering: light scattering and absorption by a sphere (or a cloud of spheres): efficiencies, cross sections, S1/S2, phase function,
+// spectra and size distributions. Everything runs in this page; nothing is sent anywhere.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax msn">
+  <div class="ax-card">
+    <h2>Sphere, medium and light</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ms-pre">
+        <option value="water">Water droplet in air (cloud)</option>
+        <option value="gold">Gold nanoparticle in water</option>
+        <option value="polystyrene">Polystyrene bead in water</option>
+        <option value="soot">Soot particle in air</option>
+        <option value="sulfate">Sulfate aerosol (lognormal sizes)</option>
+        <option value="custom">Your own values</option>
+      </select></label>
+      <label>Radius <input class="ms-r" inputmode="decimal" value="10" /></label>
+      <label>Radius unit <select class="ms-ru"><option value="nm">nm</option><option value="um" selected>µm</option></select></label>
+      <label>Wavelength in vacuum (nm) <input class="ms-lam" inputmode="decimal" value="550" /></label>
+      <label>Medium index <input class="ms-nmed" inputmode="decimal" value="1" /></label>
+      <label>Sphere index source <select class="ms-src"><option value="const">One n and k</option><option value="table">Table n(λ), k(λ)</option></select></label>
+      <label class="ms-nk">Sphere n <input class="ms-n" inputmode="decimal" value="1.333" /></label>
+      <label class="ms-nk">Sphere k (absorption) <input class="ms-k" inputmode="decimal" value="0" /></label>
+    </div>
+    <div class="ms-tab" hidden>
+      <label style="margin-top:10px">Table: wavelength (nm), n, k, one line per wavelength <textarea class="ms-table" rows="6" spellcheck="false"></textarea></label>
+      <DataFile target=".ms-table" maxMB={5} maxCols={6} maxRows={20000} />
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Sizes <select class="ms-dist"><option value="mono">One size</option><option value="lognormal">Lognormal spread</option><option value="normal">Normal (Gaussian) spread</option></select></label>
+      <label class="ms-sgbox" hidden><span class="ms-sglab">Geometric std. dev. σg (above 1)</span> <input class="ms-sg" inputmode="decimal" value="1.5" /></label>
+      <label>Particles per cm³ (optional) <input class="ms-N" inputmode="decimal" placeholder="e.g. 1000" /></label>
+      <label>Particle density g/cm³ (optional) <input class="ms-rho" inputmode="decimal" placeholder="e.g. 1.77" /></label>
+    </div>
+    <p class="ax-help">The sphere's index is the usual n + ik with k of 0 or more (k is what absorbs). Wavelength is in vacuum; the tool divides by the medium index for you. For a spread of sizes, the radius above is the geometric median (lognormal) or the mean (normal).</p>
+    <p class="ax-err ms-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Result at this wavelength and size</h2>
+    <dl class="ax-facts ms-facts"></dl>
+    <p class="ax-help ms-check"></p>
+    <h3>Scattered intensity against angle</h3>
+    <canvas class="ax-fig ms-f1"></canvas>
+    <p class="ax-help">|S₁|² is light polarised perpendicular to the scattering plane and |S₂|² parallel to it. 0° is straight ahead and 180° straight back. The axis is logarithmic because a large sphere scatters orders of magnitude more forward than back.</p>
+    <h3>Phase function and polarisation</h3>
+    <canvas class="ax-fig ms-f2"></canvas>
+    <p class="ax-help">The phase function for unpolarised light is normalised so that its average over all directions is 1: a value of 10 means ten times the average scattering in that direction.</p>
+    <h3>Polarisation of the scattered light</h3>
+    <canvas class="ax-fig ms-fp"></canvas>
+    <p class="ax-help">The degree of polarisation (|S₁|² − |S₂|²) / (|S₁|² + |S₂|²) for unpolarised incident light: +1 is fully perpendicular to the scattering plane, −1 fully parallel. Small spheres polarise strongly at 90°; large ones oscillate.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ms-copy">Copy result</button><button type="button" class="btn secondary small ms-acsv">Download angles (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Scan: spectrum or size</h2>
+    <div class="ax-grid">
+      <label>Scan against <select class="ms-scan"><option value="lambda">Wavelength (at this radius)</option><option value="radius">Radius (at this wavelength)</option></select></label>
+      <label>From <input class="ms-from" inputmode="decimal" value="0.1" /></label>
+      <label>To <input class="ms-to" inputmode="decimal" value="20" /></label>
+      <label>Points <input class="ms-np" inputmode="numeric" value="300" /></label>
+      <label class="ax-check" style="margin-top:20px"><input type="checkbox" class="ms-log" checked /> Log x axis</label>
+    </div>
+    <p class="ax-help ms-scanhelp"></p>
+    <canvas class="ax-fig ms-f3"></canvas>
+    <p class="ax-help">Efficiency Q is the cross section divided by the geometric area π r². The wiggles at moderate size are interference between light passing through and around the sphere; the ripple on top is resonance. Q → 2 at large size is the extinction paradox: a big sphere removes twice the light that hits it.</p>
+    <canvas class="ax-fig ms-f4"></canvas>
+    <canvas class="ax-fig ms-f5"></canvas>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ms-csv">Download the scan (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as M from '../../lib/sci/mie-scattering';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.msn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+
+  const GOLD = '# wavelength nm, n, k: rounded, approximate gold values for illustration; paste measured data for real work\n400 1.53 1.88\n450 1.38 1.91\n500 0.97 1.87\n520 0.65 2.12\n550 0.43 2.45\n600 0.26 2.90\n633 0.18 3.40\n700 0.15 4.00\n800 0.15 4.90\n900 0.17 5.60';
+  type Pre = { n: number; k: number; nmed: number; r: number; ru: 'nm' | 'um'; lam: number; src?: 'table'; dist?: 'lognormal'; sg?: number; N?: string; rho?: string; scan: 'lambda' | 'radius'; from: number; to: number; log: boolean };
+  const PRE: Record<string, Pre> = {
+    water: { n: 1.333, k: 0, nmed: 1, r: 10, ru: 'um', lam: 550, scan: 'radius', from: 0.1, to: 20, log: true },
+    gold: { n: 0.5, k: 2.2, nmed: 1.333, r: 10, ru: 'nm', lam: 520, src: 'table', scan: 'lambda', from: 400, to: 900, log: false },
+    polystyrene: { n: 1.5875, k: 0, nmed: 1.333, r: 500, ru: 'nm', lam: 633, scan: 'radius', from: 50, to: 1500, log: false },
+    soot: { n: 1.95, k: 0.79, nmed: 1, r: 100, ru: 'nm', lam: 550, scan: 'lambda', from: 300, to: 1000, log: false },
+    sulfate: { n: 1.43, k: 0, nmed: 1, r: 100, ru: 'nm', lam: 550, dist: 'lognormal', sg: 1.6, N: '1000', rho: '1.77', scan: 'lambda', from: 300, to: 1000, log: false },
+  };
+  function setPreset(id: string) {
+    const p = PRE[id]; if (!p) return;
+    inp('.ms-n').value = String(p.n); inp('.ms-k').value = String(p.k); inp('.ms-nmed').value = String(p.nmed);
+    inp('.ms-r').value = String(p.r); sel('.ms-ru').value = p.ru; inp('.ms-lam').value = String(p.lam);
+    sel('.ms-src').value = p.src ?? 'const'; inp('.ms-table').value = p.src ? GOLD : '';
+    sel('.ms-dist').value = p.dist ?? 'mono'; if (p.sg) inp('.ms-sg').value = String(p.sg);
+    inp('.ms-N').value = p.N ?? ''; inp('.ms-rho').value = p.rho ?? '';
+    sel('.ms-scan').value = p.scan; inp('.ms-from').value = String(p.from); inp('.ms-to').value = String(p.to); inp('.ms-log').checked = p.log;
+    layout();
+  }
+  function layout() {
+    const t = sel('.ms-src').value === 'table';
+    q('.ms-tab').hidden = !t; root.querySelectorAll<HTMLElement>('.ms-nk').forEach((e) => { e.hidden = t; });
+    const d = sel('.ms-dist').value; q('.ms-sgbox').hidden = d === 'mono';
+    q('.ms-sglab').textContent = d === 'normal' ? 'Standard deviation (same unit as radius)' : 'Geometric std. dev. σg (above 1)';
+    q('.ms-scanhelp').textContent = sel('.ms-scan').value === 'lambda' ? 'Wavelength in nm. The scan uses the radius, medium and size spread above, and the table n(λ) if you chose one.' : 'Radius in the unit chosen above. The scan uses the wavelength, medium and spread above (for a spread, the median or mean radius is scanned).';
+  }
+  const err = (m: string) => { q('.ms-err').textContent = m; q('.ms-err').hidden = !m; };
+  const rScale = () => (sel('.ms-ru').value === 'um' ? 1000 : 1);
+  const area = (nm2: number) => (rScale() === 1000 ? { v: nm2 * 1e-6, u: 'µm²' } : { v: nm2, u: 'nm²' });
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '—');
+
+  let figs: Figure[] = [], report: Section[] = [], copyText = '', angCsv = '', scanCsv = '';
+  const FIGS = ['.ms-f1', '.ms-f2', '.ms-fp', '.ms-f3', '.ms-f4', '.ms-f5'];
+
+  type Ctx = { r: number; lam: number; nmed: number; table: M.NKTable | null; n: number; k: number; dist: M.Dist; N: number; rho: number };
+  function read(): Ctx | string {
+    const r = num(inp('.ms-r').value) * rScale(), lam = num(inp('.ms-lam').value), nmed = num(inp('.ms-nmed').value);
+    if (!(r > 0)) return 'Radius: a number above 0.';
+    if (!(lam > 0)) return 'Wavelength: a number above 0 (nm).';
+    if (!(nmed >= 1 && nmed < 5)) return 'Medium index: a number from 1 to 5 (1 for air, 1.333 for water).';
+    if (2 * Math.PI * r * nmed / lam > 20000) return 'The size parameter would be above 20 000. Use a smaller radius or a longer wavelength.';
+    let table: M.NKTable | null = null, n = num(inp('.ms-n').value), k = num(inp('.ms-k').value);
+    if (sel('.ms-src').value === 'table') { const t = M.parseNK(inp('.ms-table').value); if (typeof t === 'string') return t; table = t; n = k = 0; }
+    else { if (!Number.isFinite(n) || n <= 0) return 'Sphere n: a number above 0.'; if (!Number.isFinite(k) || k < 0) return 'Sphere k: a number of 0 or more (absorption).'; }
+    const dk = sel('.ms-dist').value; let dist: M.Dist = { kind: 'mono' };
+    if (dk === 'lognormal') { const sg = num(inp('.ms-sg').value); if (!(sg > 1 && sg < 5)) return 'σg: a number above 1 and below 5 (1.5 is a typical aerosol).'; dist = { kind: 'lognormal', sg }; }
+    if (dk === 'normal') { const sd = num(inp('.ms-sg').value) * rScale(); if (!(sd > 0) || sd > r / 1.5) return 'Standard deviation: above 0 and no more than two thirds of the mean radius.'; dist = { kind: 'normal', sd }; }
+    const N = inp('.ms-N').value.trim() ? num(inp('.ms-N').value) : 0, rho = inp('.ms-rho').value.trim() ? num(inp('.ms-rho').value) : 0;
+    if (!Number.isFinite(N) || N < 0) return 'Particles per cm³: a number of 0 or more, or leave it empty.';
+    if (!Number.isFinite(rho) || rho < 0) return 'Density: a number of 0 or more, or leave it empty.';
+    return { r, lam, nmed, table, n, k, dist, N, rho };
+  }
+  const indexAt = (c: Ctx, lam: number): M.C | null => (c.table ? M.atLambda(c.table, lam) : [c.n, c.k]);
+
+  function update() {
+    const c = read(); if (typeof c === 'string') return err(c);
+    const m = indexAt(c, c.lam);
+    if (!m) return err(`The table covers ${c.table!.lambda[0]} to ${c.table!.lambda[c.table!.lambda.length - 1]} nm; the wavelength ${c.lam} nm is outside it.`);
+    err('');
+    let av: M.Averaged, mono: ReturnType<typeof M.section>, ang: M.Angular;
+    try {
+      mono = M.section(m, c.nmed, c.lam, c.r);
+      av = M.average(m, c.nmed, c.lam, c.r, c.dist);
+      ang = c.dist.kind === 'mono' ? M.angular(mono.res, 360) : M.averageAngular(m, c.nmed, c.lam, c.r, c.dist, 180, 250);
+    } catch (e) { return err((e as Error).message); }
+    const spread = c.dist.kind !== 'mono', x = mono.x;
+    const A = (v: number) => area(v), runit = rScale() === 1000 ? 'µm' : 'nm', rd = (nm: number) => nm / rScale();
+    const facts: [string, string, string][] = [];
+    facts.push(['Size parameter x', fmt(x), `x = 2π r n_med / λ; the sphere is ${x < 0.3 ? 'much smaller than the wavelength (Rayleigh regime)' : x < 5 ? 'comparable to the wavelength (full Mie regime)' : x < 50 ? 'several wavelengths across' : 'much larger than the wavelength (towards geometric optics)'}`]);
+    facts.push(['Relative index m', `${fmt(mono.mrel[0])} + ${fmt(mono.mrel[1], 3)}i`, 'sphere index divided by the medium index']);
+    facts.push([spread ? 'Qext (area-weighted mean)' : 'Qext', fmt(av.qext), 'extinction efficiency: scattering plus absorption, per geometric area']);
+    facts.push([spread ? 'Qsca (mean)' : 'Qsca', fmt(av.qsca), 'scattering efficiency']);
+    facts.push([spread ? 'Qabs (mean)' : 'Qabs', fmt(av.qabs), 'absorption efficiency']);
+    facts.push([spread ? 'Qback (mean)' : 'Qback', fmt(av.qback), 'backscatter efficiency (the radar convention, 4π × the backward cross section per sr)']);
+    facts.push(['Asymmetry g', fmt(av.g), 'average cosine of the scattering angle: 0 is symmetric, 1 is all forward']);
+    facts.push(['Single-scattering albedo', fmt(av.omega), 'scattered share of the extinction (1 = no absorption)']);
+    { const a = A(av.Cext); facts.push([spread ? 'Mean σext' : 'σext', `${fmt(a.v)} ${a.u}`, 'extinction cross section per particle']); }
+    { const a = A(av.Csca); facts.push([spread ? 'Mean σsca' : 'σsca', `${fmt(a.v)} ${a.u}`, 'scattering cross section']); }
+    { const a = A(av.Cabs); facts.push([spread ? 'Mean σabs' : 'σabs', `${fmt(a.v)} ${a.u}`, 'absorption cross section']); }
+    if (spread) facts.push(['Effective radius', `${fmt(rd(av.reff))} ${runit}`, 'ratio of the third to the second moment, <r³>/<r²>; mean radius ' + fmt(rd(av.rMean)) + ' ' + runit]);
+    if (c.N > 0) {
+      const b = M.bulk(av, c.N, c.rho);
+      facts.push(['Extinction coefficient', `${fmt(b.beta * 1e6)} Mm⁻¹`, `${fmt(b.beta)} per metre; light falls to 1/e over ${fmt(1 / b.beta)} m (single scattering)`]);
+      facts.push(['Scattering and absorption', `${fmt(b.betaS * 1e6)} and ${fmt(b.betaA * 1e6)} Mm⁻¹`, 'the two parts of the extinction coefficient']);
+      if (c.rho > 0) facts.push(['Mass extinction efficiency', `${fmt(b.mee)} m²/g`, `extinction per gram of particles; ${fmt(b.mass * 1e12)} pg per particle, ${fmt(b.volume * 1e12)} µm³ of particle per m³ of air or liquid`]);
+    }
+    q('.ms-facts').replaceChildren(...facts.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+    // checks against limits
+    let check = '';
+    if (!spread && x < 0.3 && x > 0) { const ry = M.rayleigh(mono.mrel, x); check = `Check against the Rayleigh limit (valid for x ≪ 1): the small-particle formulas give Qsca = ${fmt(ry.qsca)} and Qabs = ${fmt(ry.qabs)}; the full calculation gives ${fmt(av.qsca)} and ${fmt(av.qabs)}. Scattering grows as r⁶ and as λ⁻⁴ in this regime.`; }
+    else if (!spread && x >= 30) check = `Large-sphere check: ${mono.mrel[1] * x < 1 ? 'for a nearly transparent sphere' : 'for any sphere'} Qext tends to 2 as x grows (the extinction paradox: the shadow is removed along with the light that is diffracted around it). Here Qext = ${fmt(av.qext)}${mono.mrel[1] === 0 ? '; Qabs is 0 because k = 0, so Qext equals Qsca.' : '.'}`;
+    else if (spread) check = `Averaged over ${av.n} sizes. Mean efficiencies are the averaged cross section divided by π times the mean r².`;
+    else check = 'Between the Rayleigh limit (x ≪ 1) and the large-sphere limit (Qext → 2), efficiencies oscillate with x; use the scan below to see the pattern.';
+    q('.ms-check').textContent = check;
+    drawAngular(ang);
+    // text and CSV of the single point
+    copyText = `Mie scattering: sphere n = ${fmt(m[0])} + ${fmt(m[1], 3)}i, radius ${fmt(rd(c.r))} ${runit}, wavelength ${fmt(c.lam)} nm in a medium of index ${fmt(c.nmed)}${spread ? ', ' + c.dist.kind + ' sizes' : ''}\n` + facts.map((f) => `${f[0]}: ${f[1]}`).join('\n');
+    angCsv = csv([['theta_deg', 'S1_sq', 'S2_sq', 'phase_function', 'polarisation'], ...ang.theta.map((t, i) => [t, ang.i1[i], ang.i2[i], ang.phase[i], ang.pol[i]])]);
+    report = [{ title: 'Mie scattering', text: [copyText.split('\n')[0]], facts: facts.map((f) => [f[0], f[1]] as [string, string]) }, { title: 'Scattered intensity', figure: figs[0] }, { title: 'Phase function', figure: figs[1] }, { title: 'Polarisation', figure: figs[2] }];
+    doScan(c);
+  }
+
+  function drawAngular(a: M.Angular) {
+    const pos = (v: number[]) => { const idx = v.map((_, i) => i).filter((i) => v[i] > 1e-300); return idx; };
+    const i1 = pos(a.i1), i2 = pos(a.i2), ip = pos(a.phase);
+    const base = { w: 720, h: 340, legend: 'inside' as const, xLabel: 'Scattering angle (degrees)' };
+    const f1 = chartFigure({ ...base, yLabel: '|S|²', yLog: true, series: [{ name: '|S₁|² (perpendicular)', x: i1.map((i) => a.theta[i]), y: i1.map((i) => a.i1[i]), mode: 'line' }, { name: '|S₂|² (parallel)', x: i2.map((i) => a.theta[i]), y: i2.map((i) => a.i2[i]), mode: 'line' }] }, 'Scattered intensity against angle for polarisation perpendicular and parallel to the scattering plane');
+    const f2 = chartFigure({ ...base, yLabel: 'Phase function p(θ)', yLog: true, series: [{ name: 'p(θ), unpolarised', x: ip.map((i) => a.theta[i]), y: ip.map((i) => a.phase[i]), mode: 'line' }] }, 'Phase function against angle');
+    const f3 = chartFigure({ ...base, yLabel: 'Polarisation', yMin: -1, yMax: 1, series: [{ name: 'Polarisation', x: a.theta, y: a.pol, mode: 'line' }] }, 'Degree of polarisation of the scattered light against angle');
+    figs[0] = f1; figs[1] = f2; figs[2] = f3; [0, 1, 2].forEach((i) => paint(q<HTMLCanvasElement>(FIGS[i]), figs[i]));
+  }
+
+  let scanKey = '';
+  function doScan(c: Ctx) {
+    const kind = sel('.ms-scan').value as 'lambda' | 'radius';
+    let from = num(inp('.ms-from').value), to = num(inp('.ms-to').value); const np = Math.round(num(inp('.ms-np').value));
+    if (!(from > 0) || !(to > 0) || from === to || !Number.isFinite(from + to)) { err('Scan: type two different numbers above 0 for From and To.'); return; }
+    if (!(np >= 5 && np <= 2000)) { err('Scan points: from 5 to 2000.'); return; }
+    if (to < from) [from, to] = [to, from];
+    const sc = kind === 'radius' ? rScale() : 1;
+    const logAx = inp('.ms-log').checked;
+    const index = (lam: number): M.C => { const v = indexAt(c, lam); if (!v) throw new Error(`The table covers ${c.table!.lambda[0]} to ${c.table!.lambda[c.table!.lambda.length - 1]} nm; the scan goes outside it.`); return v; };
+    let pts: M.ScanPoint[];
+    try { pts = M.scan(kind, from * sc, to * sc, np, kind === 'lambda' ? c.r : c.lam, index, c.nmed, c.dist, logAx); } catch (e) { err((e as Error).message); return; }
+    err('');
+    const xs = pts.map((p) => p.v / sc), xl = kind === 'lambda' ? 'Wavelength (nm)' : `Radius (${rScale() === 1000 ? 'µm' : 'nm'})`;
+    const spread = c.dist.kind !== 'mono';
+    const base = { w: 720, h: 340, legend: 'inside' as const, xLabel: xl, xLog: logAx };
+    const f3 = chartFigure({ ...base, yLabel: spread ? 'mean efficiency Q' : 'Efficiency Q', yMin: 0, series: [{ name: 'Qext', x: xs, y: pts.map((p) => p.qext), mode: 'line' }, { name: 'Qsca', x: xs, y: pts.map((p) => p.qsca), mode: 'line' }, { name: 'Qabs', x: xs, y: pts.map((p) => p.qabs), mode: 'line' }] }, 'Extinction, scattering and absorption efficiencies from the scan');
+    const f4 = chartFigure({ ...base, yLabel: 'g and ω₀', yMin: -0.2, yMax: 1.05, series: [{ name: 'Asymmetry g', x: xs, y: pts.map((p) => p.g), mode: 'line' }, { name: 'Single-scattering albedo', x: xs, y: pts.map((p) => (p.qext > 0 ? p.qsca / p.qext : 0)), mode: 'line' }] }, 'Asymmetry parameter and single-scattering albedo from the scan');
+    const au = area(1); // factor for nm² -> display
+    const f5 = chartFigure({ ...base, yLabel: `Cross section (${au.u})`, yMin: 0, series: [{ name: 'σext', x: xs, y: pts.map((p) => p.Cext * au.v), mode: 'line' }, { name: 'σsca', x: xs, y: pts.map((p) => p.Csca * au.v), mode: 'line' }, { name: 'σabs', x: xs, y: pts.map((p) => p.Cabs * au.v), mode: 'line' }] }, 'Cross sections from the scan');
+    figs[3] = f3; figs[4] = f4; figs[5] = f5;
+    [3, 4, 5].forEach((i) => paint(q<HTMLCanvasElement>(FIGS[i]), figs[i]));
+    scanCsv = csv([[kind === 'lambda' ? 'wavelength_nm' : 'radius_nm', 'x', 'n', 'k', 'Qext', 'Qsca', 'Qabs', 'Qback', 'g', 'Cext_nm2', 'Csca_nm2', 'Cabs_nm2'], ...pts.map((p) => [p.v, p.x, p.m[0], p.m[1], p.qext, p.qsca, p.qabs, p.qback, p.g, p.Cext, p.Csca, p.Cabs])]);
+    const mx = pts.reduce((b, p) => (p.qext > b.qext ? p : b), pts[0]);
+    q('.ms-scanhelp').textContent = `${kind === 'lambda' ? 'Wavelength' : 'Radius'} scan, ${np} points. Largest Qext = ${fmt(mx.qext)} at ${fmt(mx.v / sc)} ${kind === 'lambda' ? 'nm' : rScale() === 1000 ? 'µm' : 'nm'}${c.table ? ' (n and k from your table)' : ''}.`;
+    report = report.slice(0, 4); report.push({ title: 'Efficiencies from the scan', figure: f3 }, { title: 'Asymmetry and albedo', figure: f4 }, { title: 'Cross sections', figure: f5 });
+    scanKey = scanCsv.length + ':' + kind;
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 200); };
+  sel('.ms-pre').addEventListener('change', () => { setPreset(sel('.ms-pre').value); update(); });
+  ['.ms-r', '.ms-lam', '.ms-nmed', '.ms-n', '.ms-k', '.ms-table', '.ms-sg', '.ms-N', '.ms-rho', '.ms-from', '.ms-to', '.ms-np'].forEach((c) => { inp(c).addEventListener('input', () => { sel('.ms-pre').value = 'custom'; later(); }); });
+  inp('.ms-table').addEventListener('change', later);
+  ['.ms-src', '.ms-dist', '.ms-scan'].forEach((c) => sel(c).addEventListener('change', () => {
+    if (c === '.ms-scan') { const k = sel('.ms-scan').value; if (k === 'lambda') { inp('.ms-from').value = '400'; inp('.ms-to').value = '900'; inp('.ms-log').checked = false; } else { const u = rScale(); inp('.ms-from').value = String(u === 1000 ? 0.1 : 50); inp('.ms-to').value = String(u === 1000 ? 5 : 2000); inp('.ms-log').checked = true; } }
+    sel('.ms-pre').value = 'custom'; layout(); update();
+  }));
+  sel('.ms-ru').addEventListener('change', () => {
+    const nu = sel('.ms-ru').value, r = num(inp('.ms-r').value); if (Number.isFinite(r)) inp('.ms-r').value = String(+(nu === 'um' ? r / 1000 : r * 1000).toPrecision(6));
+    if (sel('.ms-scan').value === 'radius') { for (const c of ['.ms-from', '.ms-to']) { const v = num(inp(c).value); if (Number.isFinite(v)) inp(c).value = String(+(nu === 'um' ? v / 1000 : v * 1000).toPrecision(6)); } }
+    update();
+  });
+  inp('.ms-log').addEventListener('change', update);
+  q('.ms-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ms-copy').textContent = 'Copied'; } catch { q('.ms-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ms-copy').textContent = 'Copy result'; }, 1500); });
+  q('.ms-acsv').addEventListener('click', () => save(new Blob([angCsv], { type: 'text/csv' }), 'mie-angles.csv', 'text/csv'));
+  q('.ms-csv').addEventListener('click', () => save(new Blob([scanCsv], { type: 'text/csv' }), 'mie-scan.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs.length === 6) FIGS.forEach((c, i) => paint(q<HTMLCanvasElement>(c), figs[i])); });
+  wireDownloads(q('.dl'), () => ({ title: 'Mie scattering', subtitle: copyText.split('\n')[0] ?? '', file: 'mie-scattering', sections: report }));
+  void scanKey;
+  setPreset('water'); update();
+</script>
+
+<style is:inline>
+  .msn h3 { margin: 18px 0 8px; font-size: 15px; }
+  .msn .ms-facts dd { font-size: 16px; }
+  .msn textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
+</style>

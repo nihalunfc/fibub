@@ -1,0 +1,252 @@
+---
+// #T1667 Lock-in amplifier: dual-phase digital lock-in on recorded or simulated data. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax lic">
+  <div class="ax-card">
+    <h2>Measurement</h2>
+    <div class="ax-grid">
+      <label>Data source <select class="li-src"><option value="sim">Simulated: signal buried in noise</option><option value="mine">My own recording (paste or open a file)</option></select></label>
+    </div>
+    <div class="li-sim">
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Signal amplitude (V) <input class="li-amp" type="text" inputmode="decimal" value="1e-3" /></label>
+        <label>Signal phase (°) <input class="li-sph" type="text" inputmode="decimal" value="30" /></label>
+        <label>Signal frequency (Hz) <input class="li-sf" type="text" inputmode="decimal" value="1000" /></label>
+        <label>Sample rate (Hz) <input class="li-fs" type="text" inputmode="decimal" value="20000" /></label>
+        <label>Duration (s) <input class="li-dur" type="text" inputmode="decimal" value="4" /></label>
+        <label>White noise density (V/√Hz) <input class="li-wn" type="text" inputmode="decimal" value="2e-5" /></label>
+        <label>1/f noise corner (Hz, 0 = none) <input class="li-fc" type="text" inputmode="decimal" value="10" /></label>
+        <label>Interferer amplitude (V) <input class="li-ia" type="text" inputmode="decimal" value="5e-4" /></label>
+        <label>Interferer frequency (Hz) <input class="li-if" type="text" inputmode="decimal" value="1004" /></label>
+        <label>Random seed <input class="li-seed" type="number" value="1" step="1" /></label>
+      </div>
+      <p class="ax-help">The recording is a sine of the amplitude and phase above, plus white noise, 1/f noise (its density rises as √(1 + f<sub>c</sub>/f)) and an unwanted sine at another frequency. Its noise is larger than the signal, which the lock-in still digs out. The reference is a clean sine at the signal frequency.</p>
+    </div>
+    <div class="li-mine" hidden>
+      <label style="margin-top:8px">Paste columns (time, signal and optionally a reference) or open a file <textarea class="li-in" rows="6" spellcheck="false" placeholder="time_s, signal_V, reference_V&#10;0, 0.0012, 0&#10;0.00005, 0.0009, 0.309"></textarea></label>
+      <DataFile target=".li-in" maxMB={60} maxCols={8} maxRows={1000000} />
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Time column <select class="li-tcol"></select></label>
+        <label>Signal column <select class="li-scol"></select></label>
+        <label>Reference column <select class="li-rcol"></select></label>
+        <label>Or sample interval (s), if no time column <input class="li-dt" type="text" inputmode="decimal" value="" /></label>
+      </div>
+      <p class="ax-help li-parse"></p>
+    </div>
+    <p class="ax-err li-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Lock-in settings</h2>
+    <div class="ax-grid">
+      <label>Reference source <select class="li-mode"><option value="internal">Internal frequency</option><option value="fit">Fit the recorded reference channel</option><option value="pll">Follow the reference channel with a PLL</option></select></label>
+      <label>Reference frequency f (Hz) <input class="li-f" type="text" inputmode="decimal" value="1000" /></label>
+      <label>Harmonic <select class="li-h"><option value="1">1f</option><option value="2">2f</option><option value="3">3f</option><option value="4">4f</option></select></label>
+      <label>Reference phase shift (°) <input class="li-ph" type="text" inputmode="decimal" value="0" /></label>
+      <label>Time constant τ (s) <input class="li-tau" type="text" inputmode="decimal" value="0.1" /></label>
+      <label>Filter slope <select class="li-ord"><option value="1">6 dB/octave</option><option value="2" selected>12 dB/octave</option><option value="3">18 dB/octave</option><option value="4">24 dB/octave</option></select></label>
+      <label>PLL bandwidth (Hz) <input class="li-pll" type="text" inputmode="decimal" value="" placeholder="f ÷ 50" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small li-find">Find f from the signal</button></div>
+    <p class="ax-help">The signal is multiplied by the reference and by a copy shifted 90°, then low-pass filtered by 1 to 4 equal RC stages: a longer time constant or steeper slope removes more noise but is slower to settle. The reference phase shift rotates X and Y; harmonic 2f or 3f detects signals at twice or three times f. Outputs are peak amplitudes: X = A cos(θ), Y = A sin(θ), where θ is the signal phase minus the reference phase.</p>
+  </div>
+
+  <div class="ax-card li-out">
+    <h2>Result</h2>
+    <p class="ax-big li-big"></p>
+    <p class="ax-help li-meaning"></p>
+    <div class="ax-scroll"><table class="li-tab"></table></div>
+    <dl class="ax-facts li-facts" style="margin-top:12px"></dl>
+    <canvas class="ax-fig li-fig1"></canvas>
+    <canvas class="ax-fig li-fig2"></canvas>
+    <canvas class="ax-fig li-fig3"></canvas>
+    <canvas class="ax-fig li-fig4"></canvas>
+    <h3>What the time constant trades</h3>
+    <div class="ax-scroll"><table class="li-trade"></table></div>
+    <p class="ax-help li-trade-note"></p>
+    <canvas class="ax-fig li-fig5"></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small li-copy">Copy the result</button>
+      <button type="button" class="btn secondary small li-csv">Download X, Y, R, θ (CSV)</button>
+    </div>
+    <p class="ax-help">Next steps: check the recording's spectrum for the signal and interferers with the <a href="/science/spectrum-viewer/">spectrum viewer</a>, design a sharper filter with the <a href="/science/digital-filter-designer/">digital filter designer</a>, or find out how long the output stays stable with the <a href="/science/allan-deviation/">Allan deviation</a> tool. The noise numbers assume white noise at the frequency of the signal.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { lockIn, simulate, summarise, enbw, settleTime, cornerFrequency, gain, gain2, estimateFrequency, fitSine, tradeOff, SLOPES, type LockInResult, type Order } from '../../lib/sci/lock-in-amplifier';
+  import { readColumns, intervalFromTimes } from '../../lib/sci/allan-deviation';
+  import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.lic')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const DARKC = ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00'];
+  const volt = (x: number, d = 4) => (Number.isFinite(x) ? sig(x, d) : '–');
+
+  let cols = readColumns('');
+  function readMine() {
+    cols = readColumns(q<HTMLTextAreaElement>('.li-in').value);
+    const keep = ['.li-tcol', '.li-scol', '.li-rcol'].map((c) => sel(c).value), n = cols.headers.length;
+    const mk = (none: string) => [new Option(none, '-1'), ...cols.headers.map((h, i) => new Option(h, String(i)))];
+    sel('.li-tcol').replaceChildren(...mk('None: use the sample interval')); sel('.li-scol').replaceChildren(...cols.headers.map((h, i) => new Option(h, String(i)))); sel('.li-rcol').replaceChildren(...mk('None (internal frequency)'));
+    sel('.li-tcol').value = keep[0] !== '' && +keep[0] < n ? keep[0] : n > 1 ? '0' : '-1';
+    sel('.li-scol').value = keep[1] !== '' && +keep[1] < n ? keep[1] : String(Math.min(1, n - 1));
+    sel('.li-rcol').value = keep[2] !== '' && +keep[2] < n ? keep[2] : n > 2 ? '2' : '-1';
+    q('.li-parse').textContent = cols.rows ? `${cols.rows.toLocaleString('en')} rows, ${n} column${n === 1 ? '' : 's'}${cols.bad ? `; ${cols.bad.toLocaleString('en')} rows have something that is not a number` : ''}.` : '';
+  }
+
+  const figure = (w: number, h: number, alt: string, mk: (cols: string[], muted: string) => Omit<Chart, 'w' | 'h'>): Figure => ({
+    w, h, alt, draw: (ctx, W, H, pal) => { const cs = pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : DARKC; drawChart(canvasPainter(ctx), { ...mk(cs, pal.muted), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: cs }); },
+  });
+  /** Thin a long series to about 2B points keeping the extremes of each stretch. */
+  function thin(t: Float64Array, a: Float64Array, from: number, to: number, B = 700) {
+    const n = to - from, x: number[] = [], y: number[] = [];
+    if (n <= 2 * B) { for (let i = from; i < to; i++) { x.push(t[i]); y.push(a[i]); } return { x, y }; }
+    const per = n / B;
+    for (let b = 0; b < B; b++) { const s0 = from + Math.floor(b * per), s1 = Math.min(to, from + Math.floor((b + 1) * per)); let lo = s0, hi = s0; for (let i = s0; i < s1; i++) { if (a[i] < a[lo]) lo = i; if (a[i] > a[hi]) hi = i; } const [u, w] = lo < hi ? [lo, hi] : [hi, lo]; x.push(t[u]); y.push(a[u]); if (w !== u) { x.push(t[w]); y.push(a[w]); } }
+    return { x, y };
+  }
+
+  let figs: Figure[] = [], report: Section[] = [], last: LockInResult | null = null, rowsCsv: string[][] = [], tabText = '';
+  let timer = 0, version = 0;
+  const fail = (m: string) => { const e = q('.li-err'); e.textContent = m; e.hidden = false; q('.li-out').hidden = true; report = []; };
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 150); };
+
+  function run() {
+    const my = ++version, simulated = sel('.li-src').value === 'sim';
+    q('.li-sim').toggleAttribute('hidden', !simulated); q('.li-mine').toggleAttribute('hidden', simulated);
+    q('.li-err').hidden = true;
+    const tau = num(inp('.li-tau').value), order = +sel('.li-ord').value as Order, h = +sel('.li-h').value, ph = num(inp('.li-ph').value);
+    let f = num(inp('.li-f').value), mode = sel('.li-mode').value as 'internal' | 'fit' | 'pll';
+    if (!(tau > 0)) return fail('The time constant τ must be a number greater than 0 (seconds).');
+    if (!Number.isFinite(ph)) return fail('The reference phase shift must be a number of degrees.');
+    let v: Float64Array, ref: Float64Array | undefined, dt: number, t0 = 0, truth: { A: number; th: number } | null = null, density = NaN, interf: { a: number; df: number } | null = null;
+    try {
+      if (simulated) {
+        const g = (c: string) => num(inp(c).value);
+        const A = g('.li-amp'), sph = g('.li-sph'), sf = g('.li-sf'), fs = g('.li-fs'), dur = g('.li-dur'), wn = g('.li-wn'), fc = g('.li-fc'), ia = g('.li-ia') || 0, iff = g('.li-if');
+        if (![A, sph, sf, fs, dur, wn, fc].every(Number.isFinite) || !(sf > 0) || !(fs > 2 * sf) || !(dur > 0) || wn < 0 || fc < 0) return fail('Check the simulation: the sample rate must be more than twice the signal frequency (and the frequency, duration and noise must be numbers, not negative).');
+        if (fs * dur > 3e6) return fail('That is more than 3 million samples: shorten the duration or lower the sample rate.');
+        if (ia && !(iff > 0 && iff < fs / 2)) return fail('The interferer frequency must be above 0 and below half the sample rate.');
+        const s = simulate({ fs, duration: dur, f: sf, amplitude: A, phaseDeg: sph, white: wn, corner: fc, interfererAmp: ia, interfererF: iff, seed: Math.round(num(inp('.li-seed').value)) || 0 });
+        v = s.v; ref = s.ref; dt = s.dt; truth = { A: Math.abs(A), th: sph }; density = wn; interf = ia ? { a: Math.abs(ia), df: Math.abs(iff - h * f) } : null;
+        if (mode !== 'internal') { /* the clean reference channel is available */ }
+      } else {
+        if (!cols.rows) return fail('Paste your recording: a column of signal values, with a time column if you have one (or type the sample interval).');
+        const it = +sel('.li-tcol').value, is = +sel('.li-scol').value, ir = +sel('.li-rcol').value;
+        if (!(is >= 0)) return fail('Choose the signal column.');
+        v = cols.cols[is];
+        for (let i = 0; i < v.length; i++) if (!Number.isFinite(v[i])) return fail(`Row ${i + 1} of the signal column is not a number. Remove it or fix it, then try again.`);
+        if (it >= 0) { const iv = intervalFromTimes(cols.cols[it]); if (!iv) return fail('The time column must increase from row to row. Choose "None" and type the sample interval.'); dt = iv.tau0; t0 = cols.cols[it][0]; if (iv.spread > 0.02) q('.li-parse').textContent += ` The time steps vary by up to ${(iv.spread * 100).toFixed(0)} %: the lock-in assumes evenly spaced samples.`; }
+        else { dt = num(inp('.li-dt').value); if (!(dt > 0)) return fail('Choose a time column, or type the sample interval in seconds.'); }
+        if (ir >= 0) { ref = cols.cols[ir]; for (let i = 0; i < ref.length; i++) if (!Number.isFinite(ref[i])) return fail(`Row ${i + 1} of the reference column is not a number.`); } else if (mode !== 'internal') mode = 'internal';
+        if (v.length < 20) return fail('Need at least 20 samples.');
+        if (1 / dt < 2.5 * Math.max(f, 1e-9) * h && f > 0) return fail('The sample rate is too low for this reference frequency: it must be above 2.5 × the harmonic frequency.');
+      }
+      if (my !== version) return;
+      if (mode === 'internal' && !(f > 0)) return fail('Type the reference frequency f in hertz (or press "Find f from the signal").');
+      const pb = num(inp('.li-pll').value);
+      const r = lockIn(v, dt, { f: mode === 'internal' || f > 0 ? f : 0, harmonic: h, phaseDeg: ph, tau, order, mode, ref, pllBandwidth: pb > 0 ? pb : undefined }, t0);
+      last = r;
+      show(r, v, tau, order, h, truth, density, interf, simulated);
+    } catch (e) { fail((e as Error).message); }
+  }
+
+  function show(r: LockInResult, v: Float64Array, tau: number, order: Order, h: number, truth: { A: number; th: number } | null, density: number, interf: { a: number; df: number } | null, simulated: boolean) {
+    q('.li-out').hidden = false;
+    const ENB = enbw(tau, order), settle = settleTime(tau, order), n = r.t.length, T = r.t[n - 1] - r.t[0];
+    const S = summarise(r, Math.min(settle, T / 2), ENB);
+    if (!S) return fail('The recording is too short for this time constant: use a shorter τ or a longer record.');
+    const short = T < settle * 1.3;
+    q('.li-big').textContent = `R = ${volt(S.R, 4)}, θ = ${sig(S.theta, 4)}°`;
+    q('.li-meaning').textContent = `After the filter has settled (${sig(S.from - r.t[0], 3)} s, 99 % of a step), the signal at ${sig(r.f * h, 6)} Hz has amplitude R = ${volt(S.R, 4)} and phase θ = ${sig(S.theta, 4)}° relative to the reference, with X = ${volt(S.X, 4)} and Y = ${volt(S.Y, 4)}.${short ? ' The record is shorter than the settling time, so these are not settled values: lengthen it or use a shorter τ.' : ''}`;
+    const rel = S.R > 0 ? S.sdR / S.R : NaN;
+    const head = ['', 'Mean after settling', 'Scatter (1 σ)', ...(truth ? ['True value'] : [])];
+    const rowsT = [
+      ['X', volt(S.X), volt(S.sdX), ...(truth ? [volt(truth.A * Math.cos(((truth.th - num(inp('.li-ph').value)) * Math.PI) / 180))] : [])],
+      ['Y', volt(S.Y), volt(S.sdY), ...(truth ? [volt(truth.A * Math.sin(((truth.th - num(inp('.li-ph').value)) * Math.PI) / 180))] : [])],
+      ['R', volt(S.R), volt(S.sdR), ...(truth ? [volt(truth.A)] : [])],
+      ['θ (°)', sig(S.theta, 4), sig(Math.atan2(S.sdY, S.R) * 180 / Math.PI, 2), ...(truth ? [sig(truth.th - num(inp('.li-ph').value), 4)] : [])],
+    ];
+    const tab = q<HTMLTableElement>('.li-tab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((x, j) => { const th = document.createElement('th'); th.textContent = x; if (j) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    rowsT.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    const rawRms = (() => { let s = 0; for (let i = 0; i < v.length; i++) s += v[i] * v[i]; return Math.sqrt(s / v.length); })();
+    const facts: [string, string, string][] = [
+      ['Equivalent noise bandwidth', `${sig(ENB, 4)} Hz`, `= ${['1/(4τ)', '1/(8τ)', '3/(32τ)', '5/(64τ)'][order - 1]}: the width of an ideal rectangular filter that passes the same white noise`],
+      ['Settling time (99 %)', `${sig(settle, 4)} s`, `${sig(settle / tau, 4)} τ for a step`],
+      ['Filter −3 dB corner', `${sig(cornerFrequency(tau, order), 4)} Hz`, SLOPES[order]],
+      ['Noise density estimate', `${volt(S.noiseDensity, 3)} V/√Hz`, simulated && Number.isFinite(density) ? `from the scatter of X and Y: σ = e√(2·ENBW); the simulation used ${volt(density, 3)}` : 'from the scatter of X and Y: σ = e√(2·ENBW), assuming white noise'],
+      ['Raw signal rms', volt(rawRms, 4), `${n.toLocaleString('en')} samples over ${sig(T, 4)} s`],
+      ['Reference', r.refInfo, ''],
+      ...(Number.isFinite(rel) && rel > 0 ? [['Relative scatter of R', `${sig(rel * 100, 3)} %`, 'drops as 1/√(τ) for white noise'] as [string, string, string]] : []),
+    ];
+    q('.li-facts').replaceChildren(...facts.map(([k, val, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = val; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; }));
+    // figures
+    const win = Math.min(n, Math.max(40, Math.round((8 / Math.max(r.f * h, 1e-9)) / (r.t[1] - r.t[0]))));
+    const f1 = figure(520, 220, 'The input signal, first few cycles', (cs) => { const s = thin(r.t, v, 0, win); return { xLabel: 'Time (s)', yLabel: 'Input signal', legend: 'none', series: [{ name: 'Input', x: s.x, y: s.y, mode: 'line', width: 1, color: cs[6 % cs.length] }] }; });
+    const tx = thin(r.t, r.X, 0, n), ty = thin(r.t, r.Y, 0, n);
+    const f2 = figure(520, 280, 'X and Y against time', (cs, muted) => ({ xLabel: 'Time (s)', yLabel: 'X, Y', legend: 'below', series: [{ name: 'X', x: tx.x, y: tx.y, mode: 'line', width: 1.5, color: cs[0] }, { name: 'Y', x: ty.x, y: ty.y, mode: 'line', width: 1.5, color: cs[1] }], marks: [{ kind: 'vline', at: r.t[0] + settle, label: '99 % settled', color: muted }, ...(truth ? [{ kind: 'hline' as const, at: truth.A * Math.cos(((truth.th - num(inp('.li-ph').value)) * Math.PI) / 180), color: cs[0], dash: [2, 4] }, { kind: 'hline' as const, at: truth.A * Math.sin(((truth.th - num(inp('.li-ph').value)) * Math.PI) / 180), color: cs[1], dash: [2, 4] }] : [])] }));
+    const tR = thin(r.t, r.R, 0, n);
+    const f3 = figure(520, 240, 'R against time', (cs, muted) => ({ xLabel: 'Time (s)', yLabel: 'R', legend: 'none', series: [{ name: 'R', x: tR.x, y: tR.y, mode: 'line', width: 1.5, color: cs[2] }], marks: [{ kind: 'vline', at: r.t[0] + settle, color: muted }, ...(truth ? [{ kind: 'hline' as const, at: truth.A, label: 'true amplitude', color: muted }] : [])] }));
+    const tT = thin(r.t, r.theta, 0, n);
+    const f4 = figure(520, 240, 'Phase theta against time', (cs, muted) => ({ xLabel: 'Time (s)', yLabel: 'θ (°)', legend: 'none', series: [{ name: 'θ', x: tT.x, y: tT.y, mode: 'line', width: 1.5, color: cs[3] }], marks: [{ kind: 'vline', at: r.t[0] + settle, color: muted }, ...(truth ? [{ kind: 'hline' as const, at: truth.th - num(inp('.li-ph').value), label: 'true phase', color: muted }] : [])] }));
+    // filter response for the four slopes at this tau
+    const fr: number[] = [], nyq = 0.5 / (r.t[1] - r.t[0]);
+    const fLo = Math.max(1e-3 / tau, 1e-4), fHi = Math.max(fLo * 100, Math.min(nyq, 100 / tau));
+    for (let i = 0; i <= 160; i++) fr.push(fLo * Math.pow(fHi / fLo, i / 160));
+    const f5 = figure(520, 280, 'Filter response for the four slopes at the chosen time constant', (cs, muted) => ({ xLabel: 'Offset from the reference frequency (Hz)', yLabel: 'Gain (dB)', xLog: true, legend: 'below', yMin: -80, yMax: 3, series: [1, 2, 3, 4].map((o, i) => ({ name: SLOPES[o as Order].replace(' (', ', ').replace(')', ''), x: fr, y: fr.map((f) => 10 * Math.log10(gain2(f, tau, o))), mode: 'line' as const, width: o === order ? 2.6 : 1.2, color: cs[i] })), marks: interf ? [{ kind: 'vline' as const, at: Math.max(interf.df, fLo), label: 'interferer', color: muted }] : [] }));
+    figs = [f1, f2, f3, f4, f5];
+    figs.forEach((fg, i) => paint(q<HTMLCanvasElement>(`.li-fig${i + 1}`), fg));
+    // trade-off table
+    const dens = Number.isFinite(S.noiseDensity) ? S.noiseDensity : density;
+    const taus = [tau / 10, tau / 3, tau, tau * 3, tau * 10], tr = tradeOff(taus, order, dens, interf?.df, interf?.a);
+    const th2 = ['τ (s)', 'ENBW (Hz)', 'Noise on X (1 σ)', '99 % settling (s)', ...(interf ? [`Interferer left at ${sig(interf.df, 3)} Hz`] : [])];
+    const tb = q<HTMLTableElement>('.li-trade'); tb.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    th2.forEach((x, j) => { const e = document.createElement('th'); e.textContent = x; if (j) e.className = 'r'; tb.tHead!.rows[0].append(e); });
+    const trows = tr.map((x) => [sig(x.tau, 3), sig(x.enbw, 3), volt(x.sdX, 3), sig(x.settle, 3), ...(interf ? [volt(x.interferer, 3)] : [])]);
+    trows.forEach((rw, i) => { const row = tb.tBodies[0].insertRow(); if (i === 2) row.style.fontWeight = '700'; rw.forEach((c, j) => { const td = row.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    q('.li-trade-note').textContent = `White-noise estimate for the ${SLOPES[order]} filter, using the noise density found above (${volt(dens, 3)} V/√Hz). A ×10 longer time constant lowers the white noise by √10 but takes 10 times longer to settle. 1/f noise and drift do not average down this way.`;
+    rowsCsv = [['t_s', 'X', 'Y', 'R', 'theta_deg'], ...Array.from({ length: n }, (_, i) => [r.t[i], r.X[i], r.Y[i], r.R[i], r.theta[i]].map(String))];
+    tabText = [head, ...rowsT].map((x) => x.join('\t')).join('\n') + '\n' + facts.map(([k, val]) => `${k}: ${val}`).join('\n');
+    report = [{ title: q('.li-big').textContent!, text: [q('.li-meaning').textContent!], table: { head, rows: rowsT, align: head.map((_, j) => (j ? 'r' : 'l')) as ('l' | 'r')[] }, facts: facts.map(([k, val]) => [k, val] as [string, string]), figure: f2 }, { title: 'R and phase', figure: f3 }, { title: 'Phase θ', figure: f4 }, { title: 'The input signal', figure: f1 }, { title: 'Filter response', table: { head: th2, rows: trows, align: th2.map((_, j) => (j ? 'r' : 'l')) as ('l' | 'r')[] }, figure: f5 }];
+    void gain;
+  }
+
+  q('.li-src').addEventListener('change', () => { const sm = sel('.li-src').value === 'sim'; q('.li-sim').toggleAttribute('hidden', !sm); q('.li-mine').toggleAttribute('hidden', sm); });
+  for (const c of ['.li-src', '.li-mode', '.li-h', '.li-ord', '.li-tcol', '.li-scol', '.li-rcol']) q(c).addEventListener('change', schedule);
+  for (const c of ['.li-amp', '.li-sph', '.li-sf', '.li-fs', '.li-dur', '.li-wn', '.li-fc', '.li-ia', '.li-if', '.li-seed', '.li-f', '.li-ph', '.li-tau', '.li-pll', '.li-dt']) { q(c).addEventListener('input', schedule); q(c).addEventListener('change', schedule); }
+  q('.li-sf').addEventListener('input', () => { if (sel('.li-src').value === 'sim') inp('.li-f').value = inp('.li-sf').value; });
+  q('.li-in').addEventListener('input', () => { readMine(); schedule(); });
+  q('.li-find').addEventListener('click', () => {
+    try {
+      if (sel('.li-src').value === 'sim') { inp('.li-f').value = inp('.li-sf').value; schedule(); return; }
+      const is = +sel('.li-scol').value, it = +sel('.li-tcol').value; if (!cols.rows || is < 0) return fail('Paste or open a recording first.');
+      const dt = it >= 0 ? intervalFromTimes(cols.cols[it])?.tau0 : num(inp('.li-dt').value);
+      if (!dt) return fail('Choose a time column or type the sample interval first.');
+      const y = cols.cols[is], fs = 1 / dt, f0 = estimateFrequency(y, fs); let f = f0;
+      try { const tt = new Float64Array(y.length); for (let i = 0; i < tt.length; i++) tt[i] = i * dt; f = fitSine(tt, y, f0).f; if (!(Math.abs(f - f0) < 3 * fs / y.length * 2)) f = f0; } catch { f = f0; }
+      inp('.li-f').value = String(+f.toPrecision(8)); schedule();
+    } catch (e) { fail((e as Error).message); }
+  });
+  q('.li-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(tabText); q('.li-copy').textContent = 'Copied'; setTimeout(() => (q('.li-copy').textContent = 'Copy the result'), 1500); } catch { q('.li-copy').textContent = 'Copy failed'; } });
+  q('.li-csv').addEventListener('click', () => { if (last) save(new Blob([csv(rowsCsv)], { type: 'text/csv' }), 'lock-in-output.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.li-out').hidden) figs.forEach((fg, i) => paint(q<HTMLCanvasElement>(`.li-fig${i + 1}`), fg)); });
+  run();
+  wireDownloads(q('.dl'), () => ({ title: 'Lock-in amplifier', subtitle: q('.li-big').textContent ?? '', file: 'lock-in-amplifier', sections: report }));
+</script>
+
+<style is:inline>
+  .lic h3 { margin: 18px 0 8px; font-size: 15px; }
+  .lic .li-out a { color: var(--accent); }
+  .lic .li-tab td, .lic .li-tab th, .lic .li-trade td, .lic .li-trade th { white-space: nowrap; }
+  .lic textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
+  .lic .ax-fig { margin-top: 10px; }
+</style>

@@ -12,7 +12,7 @@ order: 1804
 icon: chart
 works: offline
 updated: 2026-11-16
-related: [fuel-cost, mileage-log, ev-vs-petrol]
+related: [fuel-cost, mileage-log, ev-vs-petrol, fuel-economy-converter]
 sources:
   - "Full-tank method: distance between two full fill-ups divided by the fuel added at the second one. Conversions: 1 mile = 1.609344 km, 1 US gallon = 3.785411784 L, 1 UK (imperial) gallon = 4.54609 L. Tank sizes are typical round numbers you can change. Drawings are fibub's own."
 flow:

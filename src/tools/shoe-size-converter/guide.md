@@ -12,7 +12,7 @@ order: 3518
 icon: ruler
 works: offline
 updated: 2026-12-07
-related: [unit-converter, tyre-size, helmet-size, ring-size, bra-size, clothing-size-converter]
+related: [unit-converter, tyre-size, helmet-size, ring-size, bra-size, clothing-size-converter, snowboard-size-calculator]
 sources:
   - "Mondopoint foot length in mm (ISO 9407), the barleycorn (one third of an inch per UK size) and the Paris point (two thirds of a centimetre per EU size), as described on Wikipedia's Shoe size page, checked 2026-12-07. fibub uses one consistent chart built from these with 1.2 cm of toe room. Brands differ: check the brand's own chart."
 flow:

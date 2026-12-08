@@ -1,0 +1,108 @@
+---
+// #T1730 Allowance calculator
+---
+<div class="tool-ui alw">
+  <section class="panel">
+    <h3>Pocket money</h3>
+    <div class="alw-row">
+      <label>Child's age <input data-k="age" inputmode="decimal" value="9" /></label>
+      <label>Amount per year of age, per week <input data-k="rate" inputmode="decimal" value="1" /></label>
+      <label>Paid how often
+        <select data-k="f"><option value="week">Every week</option><option value="fortnight">Every 2 weeks</option><option value="month">Every month</option></select>
+      </label>
+    </div>
+    <p class="alw-small">A common rule of thumb is one unit of money per year of age each week. There is no official rate; change the amount to suit your family.</p>
+    <h3>Chores bonus</h3>
+    <div class="alw-row">
+      <label>Paid chores done per week <input data-k="ch" inputmode="numeric" value="3" /></label>
+      <label>Pay for each chore <input data-k="pc" inputmode="decimal" value="0.5" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Spend, save, give</h3>
+    <div class="alw-row">
+      <label>Spend % <input data-k="sp" inputmode="decimal" value="50" /></label>
+      <label>Save % <input data-k="sv" inputmode="decimal" value="40" /></label>
+      <label>Give % <input data-k="gv" inputmode="decimal" value="10" /></label>
+    </div>
+    <h3>Savings goal</h3>
+    <div class="alw-row">
+      <label>Goal name <input data-k="gn" value="Bike" /></label>
+      <label>Cost <input data-k="gc" inputmode="decimal" value="120" /></label>
+      <label>Already saved <input data-k="gs" inputmode="decimal" value="10" /></label>
+      <label>Starting from <input data-k="gd" type="date" /></label>
+    </div>
+  </section>
+  <section class="panel alw-res" aria-live="polite">
+    <p class="alw-big"></p>
+    <p class="alw-work"></p>
+    <p class="alw-split"></p>
+    <p class="alw-goal"></p>
+    <p class="alw-say"></p>
+  </section>
+  <div class="alw-btns"><button type="button" class="alw-copy">Copy result</button> <button type="button" class="alw-reset">Reset</button></div>
+  <p class="alw-fine">The age rule is a family rule of thumb, not a legal or official amount. Amounts work in any currency. This page does not keep anything; nothing you type leaves your device.</p>
+</div>
+
+<style is:inline>
+  .alw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .alw .panel { padding: 16px; }
+  .alw h3 { font-size: 16px; margin: 12px 0 8px; }
+  .alw h3:first-child { margin-top: 0; }
+  .alw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .alw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .alw input, .alw select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .alw input:focus, .alw select:focus { border-color: var(--accent); outline: none; }
+  .alw p { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .alw-big { font-size: 24px; font-weight: 700; }
+  .alw-small, .alw-say, .alw-fine, .alw-work { color: var(--muted); font-size: 14px; }
+  .alw-fine { font-size: 13px; }
+  .alw button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .alw button.alw-copy { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+
+<script>
+  import { baseWeekly, weeklyTotal, perPeriod, split, weeksToGoal, addWeeks, type Freq } from '../../lib/everyday/allowance-calculator';
+  const root = document.querySelector('.alw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const today = () => new Date().toISOString().slice(0, 10);
+  el('gd').value = today();
+  let copyText = '';
+  const calc = () => {
+    for (const c of ['alw-big', 'alw-work', 'alw-split', 'alw-goal', 'alw-say']) out(c).textContent = '';
+    copyText = '';
+    const age = num(el('age').value), rate = num(el('rate').value), ch = el('ch').value.trim() === '' ? 0 : num(el('ch').value), pc = el('pc').value.trim() === '' ? 0 : num(el('pc').value);
+    if (!(age >= 0 && age <= 25)) { out('alw-say').textContent = 'Type the age as a number from 0 to 25.'; return; }
+    if (!(rate >= 0)) { out('alw-say').textContent = 'Type the amount per year of age (0 or more).'; return; }
+    if (!(ch >= 0) || !(pc >= 0)) { out('alw-say').textContent = 'Chores and chore pay must be 0 or more.'; return; }
+    const f = el('f').value as Freq, base = baseWeekly(age, rate), week = weeklyTotal(base, ch, pc), per = perPeriod(week, f);
+    const word = { week: 'a week', fortnight: 'every 2 weeks', month: 'a month' }[f];
+    out('alw-big').textContent = `${n(per)} ${word}`;
+    out('alw-work').textContent = `Age ${n(age, 1)} × ${n(rate)} = ${n(base)} a week, plus ${n(ch, 1)} chores × ${n(pc)} = ${n(ch * pc)}, makes ${n(week)} a week` + (f === 'week' ? '.' : ` (${n(per)} ${word}; a month is 52 ÷ 12 weeks).`);
+    const sp = el('sp').value.trim() === '' ? 0 : num(el('sp').value), sv = el('sv').value.trim() === '' ? 0 : num(el('sv').value), gv = el('gv').value.trim() === '' ? 0 : num(el('gv').value);
+    const s = split(per, sp, sv, gv);
+    if (!s) { out('alw-say').textContent = `Spend, save and give must be 0 or more and add up to 100 (now ${n(sp + sv + gv, 1)}).`; return; }
+    out('alw-split').textContent = `Each payment: spend ${n(s.spend)}, save ${n(s.save)}, give ${n(s.give)}.`;
+    copyText = `${n(per)} ${word} (spend ${n(s.spend)}, save ${n(s.save)}, give ${n(s.give)})`;
+    const cost = num(el('gc').value);
+    if (el('gc').value.trim() === '') return;
+    if (!(cost > 0)) { out('alw-goal').textContent = 'Type the goal cost as a number more than 0.'; return; }
+    const saved = el('gs').value.trim() === '' ? 0 : num(el('gs').value);
+    if (!(saved >= 0)) { out('alw-goal').textContent = 'Already saved must be 0 or more.'; return; }
+    const weeklySave = (week * sv) / 100, w = weeksToGoal(cost, saved, weeklySave), name = el('gn').value.trim() || 'the goal';
+    if (w === 0) { out('alw-goal').textContent = `${name}: already saved enough (${n(saved)} of ${n(cost)}).`; return; }
+    if (!Number.isFinite(w)) { out('alw-goal').textContent = `${name}: nothing is being saved each week, so the goal is never reached. Raise the save percent.`; return; }
+    const start = new Date(el('gd').value + 'T00:00:00Z'), ok = !isNaN(start.getTime());
+    const date = ok ? addWeeks(start, w).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+    out('alw-goal').textContent = `${name}: saving ${n(weeklySave)} a week, ${n(cost - saved)} still to go takes ${w} ${w === 1 ? 'week' : 'weeks'}` + (ok ? `, around ${date}.` : '.');
+    copyText += `. ${name}: ${w} weeks` + (ok ? ` (${date})` : '');
+  };
+  for (const k of ['age', 'rate', 'ch', 'pc', 'sp', 'sv', 'gv', 'gn', 'gc', 'gs', 'gd']) el(k).addEventListener('input', calc);
+  el('f').addEventListener('change', calc);
+  (root.querySelector('.alw-copy') as HTMLElement).addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy it from the result above'; } setTimeout(() => (b.textContent = 'Copy result'), 1600); });
+  (root.querySelector('.alw-reset') as HTMLElement).addEventListener('click', () => { const v: Record<string, string> = { age: '9', rate: '1', f: 'week', ch: '3', pc: '0.5', sp: '50', sv: '40', gv: '10', gn: 'Bike', gc: '120', gs: '10', gd: today() }; for (const k in v) el(k).value = v[k]; calc(); });
+  calc();
+</script>

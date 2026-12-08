@@ -1,0 +1,143 @@
+---
+// #T1732 Firewood calculator
+import { SPECIES } from '../../lib/everyday/firewood-calculator';
+---
+<div class="tool-ui fw">
+  <section class="panel">
+    <h3>1. How much wood is stacked?</h3>
+    <div class="fw-row">
+      <label>Units <select data-k="units"><option value="ft">Feet and inches</option><option value="m">Metres</option></select></label>
+      <label>Stack length <span class="fw-u">(ft)</span> <input data-k="len" inputmode="decimal" value="8" /></label>
+      <label>Stack height <span class="fw-u">(ft)</span> <input data-k="hgt" inputmode="decimal" value="4" /></label>
+      <label>Log length, the stack's depth <span class="fw-d">(inches)</span> <input data-k="dep" inputmode="decimal" value="16" /></label>
+    </div>
+    <p class="fw-big fw-cords" aria-live="polite"></p>
+    <p class="fw-vol"></p>
+  </section>
+  <section class="panel">
+    <h3>2. What does it cost, and what heat does it give?</h3>
+    <div class="fw-row">
+      <label>Price you were quoted <input data-k="price" inputmode="decimal" value="300" /></label>
+      <label>Price is for <select data-k="punit"><option value="cord">A full cord</option><option value="face">A face cord (4 ft x 8 ft face)</option><option value="stere">A stacked cubic metre</option></select></label>
+      <label>Wood <select data-k="sp">{SPECIES.map((s) => <option value={s.id} selected={s.id === 'red-oak'}>{s.name}, {s.mbtu} million BTU a cord</option>)}</select></label>
+      <label>Or type your own million BTU per cord <input data-k="own" inputmode="decimal" placeholder="optional" /></label>
+      <label>Stove or fireplace efficiency (%) <input data-k="eff" inputmode="decimal" value="65" /></label>
+    </div>
+    <p class="fw-price"></p>
+    <p class="fw-heat"></p>
+    <div class="fw-wrap"><table class="fw-tbl"><thead><tr><th>Wood</th><th>Million BTU a cord</th><th>Cost per million BTU delivered</th></tr></thead><tbody class="fw-sp"></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>3. How many cords for a winter?</h3>
+    <div class="fw-row">
+      <label>Heat you need from wood (million BTU) <input data-k="need" inputmode="decimal" value="60" /></label>
+    </div>
+    <details class="fw-est"><summary>Not sure? Estimate it from your home</summary>
+      <div class="fw-row">
+        <label>Heat loss on the coldest design day (BTU per hour) <input data-k="load" inputmode="decimal" value="50000" /></label>
+        <label>Design outdoor temperature (°F) <input data-k="dout" inputmode="decimal" value="10" /></label>
+        <label>Indoor temperature (°F) <input data-k="din" inputmode="decimal" value="70" /></label>
+        <label>Heating degree days, base 65 °F, for a year <input data-k="hdd" inputmode="decimal" value="6000" /></label>
+        <label>Share of the heat that comes from wood (%) <input data-k="share" inputmode="decimal" value="100" /></label>
+      </div>
+      <button type="button" class="fw-use">Use this estimate</button>
+      <p class="fw-small fw-estout"></p>
+    </details>
+    <p class="fw-big fw-winter" aria-live="polite"></p>
+    <p class="fw-wcost"></p>
+    <p class="fw-say fw-msg"></p>
+    <div class="fw-btns"><button type="button" class="fw-copy">Copy result</button><button type="button" class="fw-reset">Reset</button></div>
+  </section>
+  <p class="fw-fine">A full cord is 128 cubic feet of neatly stacked wood (4 ft x 4 ft x 8 ft, 3.62 m³). A face cord is 4 ft x 8 ft but only one log deep, so it is usually a third of a cord. Heat values are rounded for air-dried wood (about 20% moisture) from published extension tables and differ by up to 10% between sources; green wood gives less. Check the official source for what a cord means where you buy (some places sell only by weight or by a stated volume). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .fw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fw .panel { padding: 16px; }
+  .fw h3 { font-size: 16px; margin: 0 0 10px; }
+  .fw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .fw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .fw input, .fw select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .fw input:focus, .fw select:focus { border-color: var(--accent); outline: none; }
+  .fw button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .fw p { margin: 6px 0; overflow-wrap: anywhere; }
+  .fw-big { font-size: 24px; font-weight: 700; }
+  .fw-say, .fw-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .fw-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .fw-tbl th, .fw-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .fw-tbl td:not(:first-child), .fw-tbl th:not(:first-child) { text-align: right; }
+  .fw-tbl tr.now td { font-weight: 700; }
+  .fw-wrap { overflow-x: auto; }
+  .fw-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+
+<script>
+  import { SPECIES, species, FT, FT3_PER_CORD, M3_PER_CORD, KWH_PER_MBTU, stackFt3, cords, faceCords, stere, pricePerCord, costPerMbtu, cordsPerWinter, type PriceUnit } from '../../lib/everyday/firewood-calculator';
+  import { annualHeatBtu } from '../../lib/everyday/heat-pump-cost';
+  const root = document.querySelector('.fw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let metric = false;
+  const calc = () => {
+    // stack
+    const len = num(el('len').value), hgt = num(el('hgt').value), dep = num(el('dep').value);
+    const clear = (c: string[], m: string) => { for (const x of c) out(x).textContent = ''; out('fw-msg').textContent = m; };
+    let depFt = 0;
+    if (!(len > 0 && hgt > 0 && dep > 0)) { out('fw-cords').textContent = ''; out('fw-vol').textContent = 'Type a length, height and log length more than 0.'; }
+    else {
+      const k = metric ? FT : 1; depFt = metric ? (dep / 100) * FT : dep / 12;
+      const v = stackFt3(len * k, hgt * k, depFt);
+      out('fw-cords').textContent = `${n(cords(v))} full cords`;
+      out('fw-vol').textContent = `= ${n(faceCords(v, 16 / 12))} face cords of 16 in logs · ${n(stere(v))} m³ stacked · ${n(v, 1)} cubic feet. Working: ${n(len * k, 1)} × ${n(hgt * k, 1)} × ${n(depFt, 2)} ft ÷ ${FT3_PER_CORD}.`;
+    }
+    // price + heat
+    const price = num(el('price').value), eff = num(el('eff').value) / 100;
+    const own = num(el('own').value);
+    const mbtu = own > 0 ? own : species(el('sp').value).mbtu;
+    out('fw-sp').innerHTML = ''; out('fw-price').textContent = ''; out('fw-heat').textContent = '';
+    const cp = price >= 0 ? pricePerCord(price, el('punit').value as PriceUnit) : NaN;
+    if (!(price >= 0) || el('price').value.trim() === '') out('fw-price').textContent = 'Type the price you were quoted (0 or more).';
+    else out('fw-price').textContent = `That is ${n(cp)} for a full cord${el('punit').value === 'cord' ? '' : ` (a face cord is a third of a cord at 16 in; a full cord is ${n(M3_PER_CORD)} stacked m³)`}.`;
+    if (!(eff > 0 && eff <= 1)) out('fw-heat').textContent = 'Type the stove efficiency between 1 and 100 (an open fireplace is about 10 to 20%, a modern stove 60 to 80%).';
+    else {
+      out('fw-heat').textContent = `${n(mbtu, 1)} million BTU a cord = ${n(mbtu * KWH_PER_MBTU, 0)} kWh. After a ${n(eff * 100, 0)}% stove, ${n(mbtu * eff, 1)} million BTU (${n(mbtu * eff * KWH_PER_MBTU, 0)} kWh) reaches the room${cp >= 0 ? `, which costs ${n(costPerMbtu(cp, mbtu, eff))} per million BTU` : ''}.`;
+      for (const s of SPECIES) {
+        const tr = document.createElement('tr'); if (!(own > 0) && s.id === el('sp').value) tr.className = 'now';
+        tr.innerHTML = `<td>${s.name}</td><td>${n(s.mbtu, 1)}</td><td>${cp >= 0 ? n(costPerMbtu(cp, s.mbtu, eff)) : ''}</td>`; out('fw-sp').append(tr);
+      }
+    }
+    // winter
+    const need = num(el('need').value);
+    out('fw-winter').textContent = ''; out('fw-wcost').textContent = '';
+    if (!(need > 0)) return (out('fw-msg').textContent = 'Type the heat you need from wood (million BTU, more than 0).');
+    if (!(eff > 0 && eff <= 1)) return (out('fw-msg').textContent = 'Fix the stove efficiency above.');
+    const c = cordsPerWinter(need, mbtu, eff);
+    out('fw-winter').textContent = `About ${n(c, 1)} full cords a winter`;
+    out('fw-wcost').textContent = `= ${n(c * 3, 1)} face cords${cp >= 0 ? `, about ${n(c * cp, 0)} at ${n(cp)} a cord` : ''}. Buy a little extra: ${n(Math.ceil(c * 1.1 * 4) / 4, 2)} cords gives a 10% margin.`;
+    out('fw-msg').textContent = `Working: ${n(need, 1)} million BTU ÷ (${n(mbtu, 1)} million BTU × ${n(eff * 100, 0)}%).`;
+  };
+  const setUnits = () => {
+    const m = el('units').value === 'm'; if (m === metric) return; metric = m;
+    const f = m ? 1 / FT : FT;
+    for (const k of ['len', 'hgt']) { const v = num(el(k).value); if (v > 0) el(k).value = String(+(v * f).toFixed(2)); }
+    const d = num(el('dep').value); if (d > 0) el('dep').value = String(m ? +(d * 2.54).toFixed(0) : +(d / 2.54).toFixed(0));
+    root.querySelectorAll('.fw-u').forEach((s) => (s.textContent = m ? '(m)' : '(ft)')); root.querySelectorAll('.fw-d').forEach((s) => (s.textContent = m ? '(cm)' : '(inches)'));
+    calc();
+  };
+  const estimate = () => {
+    const q = annualHeatBtu(num(el('load').value), num(el('din').value), num(el('dout').value), num(el('hdd').value));
+    const sh = num(el('share').value) / 100;
+    if (!(q > 0) || !(sh > 0 && sh <= 1)) { out('fw-estout').textContent = 'Type a heat loss and degree days more than 0, an indoor temperature above the design one, and a share from 1 to 100.'; return NaN; }
+    const m = (q * sh) / 1e6; out('fw-estout').textContent = `Yearly heat ≈ load ÷ (indoor − design) × 24 × degree days × share = ${n(m, 1)} million BTU from wood.`; return m;
+  };
+  el('units').addEventListener('change', setUnits);
+  for (const k of ['len', 'hgt', 'dep', 'price', 'own', 'eff', 'need']) el(k).addEventListener('input', calc);
+  for (const k of ['punit', 'sp']) el(k).addEventListener('change', calc);
+  for (const k of ['load', 'dout', 'din', 'hdd', 'share']) el(k).addEventListener('input', estimate);
+  out('fw-use').addEventListener('click', () => { const m = estimate(); if (m > 0) { el('need').value = String(+m.toFixed(1)); calc(); } });
+  out('fw-copy').addEventListener('click', () => navigator.clipboard?.writeText(['fw-cords', 'fw-vol', 'fw-price', 'fw-heat', 'fw-winter', 'fw-wcost'].map((c) => out(c).textContent).join('\n')));
+  out('fw-reset').addEventListener('click', () => { el('units').value = 'ft'; metric = false; el('len').value = '8'; el('hgt').value = '4'; el('dep').value = '16'; el('price').value = '300'; el('punit').value = 'cord'; el('sp').value = 'red-oak'; el('own').value = ''; el('eff').value = '65'; el('need').value = '60'; root.querySelectorAll('.fw-u').forEach((s) => (s.textContent = '(ft)')); root.querySelectorAll('.fw-d').forEach((s) => (s.textContent = '(inches)')); calc(); });
+  calc(); estimate();
+</script>

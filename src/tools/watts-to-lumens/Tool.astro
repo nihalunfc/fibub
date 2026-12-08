@@ -1,0 +1,119 @@
+---
+// #T1724 Watts to lumens
+import { TYPES, ROOMS } from '../../lib/everyday/watts-to-lumens';
+---
+<div class="tool-ui wl">
+  <section class="panel">
+    <h3>1. How bright is my bulb?</h3>
+    <div class="wl-row">
+      <label>Bulb type
+        <select data-k="type">{TYPES.map((t) => <option value={t.id} selected={t.id === 'incandescent'}>{t.name}</option>)}</select>
+      </label>
+      <label>Watts printed on it <input data-k="watts" inputmode="decimal" value="60" /></label>
+    </div>
+    <p class="wl-big wl-lm" aria-live="polite"></p>
+    <p class="wl-say wl-note"></p>
+    <div class="wl-wrap"><table class="wl-tbl"><thead><tr><th>Bulb type</th><th>Watts for the same light</th><th>Lumens per watt</th></tr></thead><tbody class="wl-eq"></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>2. What does my room need?</h3>
+    <div class="wl-row">
+      <label>Units <select data-k="units"><option value="ft">Square feet</option><option value="m">Square metres</option></select></label>
+      <label>Room type <select data-k="room">{ROOMS.map((r) => <option value={r.id} selected={r.id === 'living'}>{r.name}, {r.lux} lux</option>)}</select></label>
+      <label>Floor area <span class="wl-au">(sq ft)</span> <input data-k="area" inputmode="decimal" value="200" /></label>
+      <label>Light level you want (lux) <input data-k="lux" inputmode="decimal" value="200" /></label>
+      <label>Lumens of each bulb you will use <input data-k="bulb" inputmode="decimal" value="800" /></label>
+    </div>
+    <p class="wl-big wl-need" aria-live="polite"></p>
+    <p class="wl-roomsay"></p>
+  </section>
+  <section class="panel">
+    <h3>3. What does it cost to run?</h3>
+    <div class="wl-row">
+      <label>Price per kWh <input data-k="price" inputmode="decimal" value="0.15" /></label>
+      <label>Hours on per day <input data-k="hours" inputmode="decimal" value="3" /></label>
+      <label>Number of bulbs <input data-k="count" inputmode="decimal" value="1" /></label>
+    </div>
+    <div class="wl-wrap"><table class="wl-tbl"><thead><tr><th>Bulb type</th><th>Watts</th><th>kWh a year</th><th>Cost a year</th></tr></thead><tbody class="wl-cost"></tbody></table></div>
+    <p class="wl-save"></p>
+    <p class="wl-say wl-msg"></p>
+    <div class="wl-btns"><button type="button" class="wl-copy">Copy result</button><button type="button" class="wl-reset">Reset</button></div>
+  </section>
+  <p class="wl-fine">Typical figures: incandescent from the brightness table printed on bulb packs, other types from rounded average lumens per watt (halogen 17, CFL 60, LED 90). Real bulbs vary, so use the lumens on the box when you have them. Light needs are rounded from common lighting guides (lux = lumens per square metre of floor); check the official source for workplaces. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .wl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wl .panel { padding: 16px; }
+  .wl h3 { font-size: 16px; margin: 0 0 10px; }
+  .wl-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .wl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wl input, .wl select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .wl input:focus, .wl select:focus { border-color: var(--accent); outline: none; }
+  .wl button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .wl p { margin: 6px 0; overflow-wrap: anywhere; }
+  .wl-big { font-size: 24px; font-weight: 700; }
+  .wl-say, .wl-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .wl-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .wl-tbl th, .wl-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .wl-tbl td:not(:first-child), .wl-tbl th:not(:first-child) { text-align: right; }
+  .wl-tbl tr.now td { font-weight: 700; }
+  .wl-wrap { overflow-x: auto; }
+  .wl-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+
+<script>
+  import { TYPES, ROOMS, SQFT, lumensFromWatts, wattsForLumens, roomLumens, kwhPerYear, yearlyCost, type LampType } from '../../lib/everyday/watts-to-lumens';
+  const root = document.querySelector('.wl') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let lumens = 0, lastRoom = '';
+  const calc = () => {
+    const w = num(el('watts').value), type = el('type').value as LampType;
+    out('wl-eq').innerHTML = '';
+    if (!(w > 0)) { out('wl-lm').textContent = ''; out('wl-note').textContent = 'Type the watts printed on the bulb (more than 0).'; lumens = 0; }
+    else {
+      lumens = lumensFromWatts(type, w);
+      out('wl-lm').textContent = `About ${n(lumens)} lumens`;
+      out('wl-note').textContent = `A ${n(w, 1)} W ${TYPES.find((t) => t.id === type)!.name.toLowerCase()} bulb gives about ${n(lumens)} lm. Lumens measure the light; watts only measure the power used.`;
+      for (const t of TYPES) {
+        const tr = document.createElement('tr'); if (t.id === type) tr.className = 'now';
+        const ww = wattsForLumens(t.id, lumens);
+        tr.innerHTML = `<td>${t.name}</td><td>${n(ww, 1)} W</td><td>${t.id === 'incandescent' ? n(lumens / w, 1) : t.lmw}</td>`; out('wl-eq').append(tr);
+      }
+    }
+    // room
+    const m = el('units').value === 'm';
+    const area = num(el('area').value), lux = num(el('lux').value), bulb = num(el('bulb').value);
+    if (!(area > 0) || !(lux > 0)) { out('wl-need').textContent = ''; out('wl-roomsay').textContent = 'Type a floor area and light level more than 0.'; }
+    else {
+      const lm = roomLumens(m ? area : area / SQFT, lux);
+      out('wl-need').textContent = `About ${n(lm)} lumens in all`;
+      out('wl-roomsay').textContent = bulb > 0
+        ? `That is ${Math.ceil(lm / bulb - 1e-9)} bulbs of ${n(bulb)} lm (${n(lm / bulb, 1)} exactly). In LED that is about ${n(wattsForLumens('led', lm), 0)} W for the room, against ${n(wattsForLumens('incandescent', lm), 0)} W of old incandescent. Working: ${n(m ? area : area / SQFT, 1)} m² × ${n(lux)} lux.`
+        : 'Type the lumens of one bulb (more than 0) to count bulbs.';
+    }
+    // cost
+    const price = num(el('price').value), h = num(el('hours').value), cnt = num(el('count').value);
+    out('wl-cost').innerHTML = ''; out('wl-save').textContent = '';
+    if (!(lumens > 0)) { out('wl-msg').textContent = 'Fill in section 1 first.'; return; }
+    if (!(price >= 0) || !(h >= 0) || h > 24 || !(cnt > 0)) { out('wl-msg').textContent = 'Type a price (0 or more), hours between 0 and 24, and at least 1 bulb.'; return; }
+    out('wl-msg').textContent = `Cost = watts × hours × 365 ÷ 1000 × price, for ${n(cnt, 0)} bulb(s) giving ${n(lumens)} lm each.`;
+    const costs: Record<string, number> = {};
+    for (const t of TYPES) {
+      const ww = wattsForLumens(t.id, lumens) * cnt; costs[t.id] = yearlyCost(ww, h, price);
+      const tr = document.createElement('tr'); tr.innerHTML = `<td>${t.name}</td><td>${n(ww, 1)}</td><td>${n(kwhPerYear(ww, h), 1)}</td><td>${n(costs[t.id], 2)}</td>`; out('wl-cost').append(tr);
+    }
+    out('wl-save').textContent = `Swapping to LED saves about ${n(costs[type] - costs.led, 2)} a year (${n(costs[type] > 0 ? (1 - costs.led / costs[type]) * 100 : 0, 0)}%) for this light.`;
+  };
+  const room = () => { const r = ROOMS.find((x) => x.id === el('room').value)!; el('lux').value = String(r.lux); };
+  for (const k of ['watts', 'area', 'lux', 'bulb', 'price', 'hours', 'count']) el(k).addEventListener('input', calc);
+  el('type').addEventListener('change', calc);
+  el('room').addEventListener('change', () => { room(); calc(); });
+  el('units').addEventListener('change', () => { const m = el('units').value === 'm'; const a = num(el('area').value); if (a > 0) el('area').value = String(+(m ? a / SQFT : a * SQFT).toFixed(1)); out('wl-au').textContent = m ? '(m²)' : '(sq ft)'; calc(); });
+  out('wl-copy').addEventListener('click', () => navigator.clipboard?.writeText([out('wl-lm').textContent, out('wl-need').textContent, out('wl-roomsay').textContent, out('wl-save').textContent].join('\n')));
+  out('wl-reset').addEventListener('click', () => { el('type').value = 'incandescent'; el('watts').value = '60'; el('units').value = 'ft'; out('wl-au').textContent = '(sq ft)'; el('room').value = 'living'; el('area').value = '200'; el('lux').value = '200'; el('bulb').value = '800'; el('price').value = '0.15'; el('hours').value = '3'; el('count').value = '1'; calc(); });
+  calc();
+</script>

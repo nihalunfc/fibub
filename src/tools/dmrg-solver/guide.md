@@ -12,7 +12,7 @@ order: 3601
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [spin-chains, quantum-dynamics, topological-bands, band-structure, ising-model, mcmc-fitter]
+related: [spin-chains, quantum-dynamics, topological-bands, band-structure, ising-model, mcmc-fitter, hubbard-model]
 sources:
   - "White, S. R. (1992), Density matrix formulation for quantum renormalization groups, Phys. Rev. Lett. 69, 2863; Schollwock, U. (2011), The density-matrix renormalization group in the age of matrix product states, Ann. Phys. 326, 96 (two-site update, Lanczos solver, truncation by the Schmidt spectrum, operators as MPOs)."
   - "Calabrese, P. and Cardy, J. (2004), Entanglement entropy and quantum field theory, J. Stat. Mech. P06002 (entropy profile of an open critical chain and the central charge)."
