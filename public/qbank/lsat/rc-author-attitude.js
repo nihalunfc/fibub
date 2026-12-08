@@ -26,7 +26,9 @@ import aa_queues from './_rc/aa-queues.js';
 import aa_standards_of_proof from './_rc/aa-standards-of-proof.js';
 import aa_rising_test_scores from './_rc/aa-rising-test-scores.js';
 import aa_unfinished_manuscripts from './_rc/aa-unfinished-manuscripts.js';
-const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction, aa_open_plan_offices, aa_photo_archives, aa_student_samples, aa_bird_counts, aa_congestion_charging, aa_brutalist_buildings, aa_tidal_lagoons, aa_silent_film_scores, aa_tulip_mania, aa_polygraph, aa_wood_firing, aa_ancestry_tests, aa_legal_fictions, aa_hot_hand, aa_graphic_novels, aa_marginalia, aa_league_tables, aa_reenactment, aa_time_use_diaries, aa_queues, aa_standards_of_proof, aa_rising_test_scores, aa_unfinished_manuscripts]; // more original passages, one per file in _rc/
+import aa_sunset_clauses from './_rc/aa-sunset-clauses.js';
+import aa_hawthorne_effect from './_rc/aa-hawthorne-effect.js';
+const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction, aa_open_plan_offices, aa_photo_archives, aa_student_samples, aa_bird_counts, aa_congestion_charging, aa_brutalist_buildings, aa_tidal_lagoons, aa_silent_film_scores, aa_tulip_mania, aa_polygraph, aa_wood_firing, aa_ancestry_tests, aa_legal_fictions, aa_hot_hand, aa_graphic_novels, aa_marginalia, aa_league_tables, aa_reenactment, aa_time_use_diaries, aa_queues, aa_standards_of_proof, aa_rising_test_scores, aa_unfinished_manuscripts, aa_sunset_clauses, aa_hawthorne_effect]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
