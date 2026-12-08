@@ -21,7 +21,7 @@ sources:
 flow:
   - { icon: pencil, label: "Type F(x, y)" }
   - { icon: curve, label: "See curve" }
-  - { icon: search, label: "Singular points" }
+  - { icon: search, label: "Find cusps" }
   - { icon: check, label: "Genus" }
 ---
 
