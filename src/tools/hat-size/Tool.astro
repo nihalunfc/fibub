@@ -1,0 +1,67 @@
+---
+// #T1972 Hat size
+---
+<div class="tool-ui ht">
+  <section class="panel ht-in">
+    <label>Head circumference <input class="ht-v" inputmode="decimal" value="57" /></label>
+    <label>Unit <select class="ht-u"><option value="cm">cm</option><option value="in">inches</option></select></label>
+    <label>Or fill it from an age <select class="ht-age"><option value="">Choose an age</option></select></label>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ht-big"></p>
+    <p class="ht-note"></p>
+    <table class="ht-tab"><tbody></tbody></table>
+    <button type="button" class="btn ht-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h2 class="ht-h">How to measure</h2>
+    <p class="ht-note">Wrap a soft tape around your head about 1 cm (half an inch) above your eyebrows and ears, over the widest part at the back. No tape? Use string, then lay it on a ruler. Measure twice and use the larger number.</p>
+    <h2 class="ht-h">Letter sizes</h2>
+    <table class="ht-letters"><thead><tr><th>Size</th><th>cm</th><th>US fitted</th><th>UK fitted</th></tr></thead><tbody></tbody></table>
+    <h2 class="ht-h">Babies and children (typical)</h2>
+    <table class="ht-ages"><thead><tr><th>Age</th><th>Head, cm</th><th>US fitted</th></tr></thead><tbody></tbody></table>
+    <p class="ht-note">Typical head sizes (WHO growth-standard medians, rounded). Children vary a lot, so measure the child. Baby hats are usually stretchy and sold by age.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .ht { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ht .panel { padding: 16px; }
+  .ht-in { display: grid; gap: 12px; }
+  .ht label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ht input, .ht select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .ht-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ht-note { color: var(--muted); font-size: 14px; margin: 6px 0; } .ht-note:empty { display: none; }
+  .ht-h { font-size: 16px; margin: 14px 0 6px; }
+  .ht table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ht th, .ht td { padding: 5px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  .ht tr.on td { font-weight: 700; color: var(--accent); }
+  .ht .btn { min-height: 44px; margin-top: 8px; }
+</style>
+
+<script>
+  import { hatSize, toCm, BANDS, AGES, usEighths, fraction } from '../../lib/everyday/hat-size';
+  const root = document.querySelector('.ht') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const v = $('.ht-v') as HTMLInputElement, u = $('.ht-u') as HTMLSelectElement, age = $('.ht-age') as HTMLSelectElement;
+  const f1 = (n: number) => String(Math.round(n * 10) / 10);
+  age.innerHTML += AGES.map((a, i) => `<option value="${i}">${a.age} (about ${a.cm} cm)</option>`).join('');
+  $('.ht-ages tbody').innerHTML = AGES.map((a) => `<tr><td>${a.age}</td><td>${a.cm}</td><td>${fraction(usEighths(a.cm))}</td></tr>`).join('');
+  let copyText = '';
+  const calc = () => {
+    const r = hatSize(toCm(parseFloat(v.value.replace(',', '.')) || 0, u.value as 'cm' | 'in'));
+    if (!r.ok) { $('.ht-big').textContent = 'Size?'; $('.ht-note').textContent = r.msg; $('.ht-tab tbody').innerHTML = ''; copyText = ''; }
+    else {
+      $('.ht-big').textContent = `US ${r.us}, ${r.letter}`;
+      $('.ht-note').textContent = r.note || 'Between sizes? Choose the larger for a looser fit, or add a hat sizing tape.';
+      $('.ht-tab tbody').innerHTML = `<tr><td>US fitted</td><td>${r.us}</td></tr><tr><td>UK fitted</td><td>${r.uk}</td></tr><tr><td>Letter</td><td>${r.letter}</td></tr><tr><td>Centimetres (EU)</td><td>${r.eu}</td></tr><tr><td>Inches round the head</td><td>${f1(r.inches)}</td></tr>`;
+      copyText = `Head ${f1(r.cm)} cm: US ${r.us}, UK ${r.uk}, ${r.letter}`;
+    }
+    $('.ht-letters tbody').innerHTML = BANDS.map((b) => `<tr class="${r.ok && r.letter === b.letter ? 'on' : ''}"><td>${b.letter}</td><td>${b.min} to ${b.max - 0.1}</td><td>${fraction(usEighths(b.min))} to ${fraction(usEighths(b.max - 0.1))}</td><td>${fraction(usEighths(b.min) - 1)} to ${fraction(usEighths(b.max - 0.1) - 1)}</td></tr>`).join('');
+  };
+  age.addEventListener('change', () => { if (age.value !== '') { u.value = 'cm'; v.value = String(AGES[+age.value].cm); calc(); } });
+  v.addEventListener('input', () => { age.value = ''; });
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  $('.ht-copy').addEventListener('click', async () => { if (!copyText) return; try { await navigator.clipboard.writeText(copyText); ($('.ht-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => (($('.ht-copy') as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* no clipboard */ } });
+  calc();
+</script>

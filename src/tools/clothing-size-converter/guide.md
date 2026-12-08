@@ -12,7 +12,7 @@ order: 3742
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [shoe-size-converter, unit-converter, helmet-size, ski-size-calculator, snowboard-size-calculator]
+related: [shoe-size-converter, unit-converter, helmet-size, ski-size-calculator, snowboard-size-calculator, hat-size, belt-size]
 sources:
   - "fibub's chart is a rounded summary of the widely published size systems, not a copy of any one table: US women's sizes follow the ASTM D5585 / D6240 sizing tables, EU sizes follow EN 13402, Australia follows AS 1344 and Japan follows JIS L 4005 (all are paid standards; fibub did not copy them). Common conversions used: women's US = UK minus 4, EU = UK plus 28, Australia = UK; men's US and UK size = chest (tops) or waist (trousers) in inches. Body ranges are rounded to whole centimetres. Retail brands differ, so check the brand's own chart. Prepared 2026-12-08."
   - "Spot-checked 2026-12-08: the women's UK, US, EU and Australia columns match the ASOS women's dress size guide (asos.com/discover/size-charts/women/dresses: UK 12 = US 8 = EU 40 = AU 12); the women's Japan sizes (US 4 = JP 7, US 8 = JP 11) and men's Japan letters for tops (US/UK 36 = JP M, 40 = LL, 42 = 3L) follow Mercari Japan's size chart (gl.help.jp.mercari.com/en/guide/articles/gl_0014). Body measurements in cm are a rounded middle of such charts; ASOS's are 2 to 4 cm smaller at the small sizes."

@@ -12,7 +12,7 @@ order: 3288
 icon: compass
 works: offline
 updated: 2026-12-06
-related: [jet-lag-planner, carbon-footprint, road-trip, ev-vs-petrol, schengen-calculator]
+related: [jet-lag-planner, carbon-footprint, road-trip, ev-vs-petrol, schengen-calculator, flight-delay-compensation]
 sources:
   - "Distance: great-circle (haversine) on a sphere of radius 6,371 km from airport coordinates written by fibub from public data to 2 decimals (about 1 km). Real routes are longer than the great circle. Airport positions and IANA zones checked 2026-12-05 only against general knowledge, not an official register; report a wrong one."
   - "Flight time is fibub's rule of thumb: 30 minutes for taxi, climb and descent plus the distance at 800 km/h. Real timetables vary with winds, routing and aircraft."

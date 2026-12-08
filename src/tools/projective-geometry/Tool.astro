@@ -1,0 +1,471 @@
+---
+// #T1904 Projective geometry: Pascal, Brianchon, Desargues, Pappus, cross ratio, the horizon, homographies and duality.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax pg">
+  <div class="ax-card">
+    <div class="ax-seg pg-modes" role="group" aria-label="Demo">
+      <button type="button" data-m="pascal" aria-pressed="true">Pascal</button>
+      <button type="button" data-m="brian" aria-pressed="false">Brianchon</button>
+      <button type="button" data-m="desargues" aria-pressed="false">Desargues</button>
+      <button type="button" data-m="pappus" aria-pressed="false">Pappus</button>
+      <button type="button" data-m="cross" aria-pressed="false">Cross ratio</button>
+      <button type="button" data-m="horizon" aria-pressed="false">Horizon</button>
+      <button type="button" data-m="homog" aria-pressed="false">Homography</button>
+      <button type="button" data-m="dual" aria-pressed="false">Duality</button>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><label class="pg-exl">Example <select class="pg-ex"></select></label></div>
+    <p class="ax-help pg-note" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="pg-main">
+      <canvas class="pg-cv" role="img" aria-label="Geometry picture. Drag the dots."></canvas>
+      <div class="pg-two" hidden>
+        <figure class="pg-fig"><figcaption>From: drag the 4 corners</figcaption><canvas class="pg-cs" role="img" aria-label="Source picture with four corner dots"></canvas></figure>
+        <figure class="pg-fig"><figcaption>To: drag the 4 corners</figcaption><canvas class="pg-cd" role="img" aria-label="Result picture with four corner dots"></canvas></figure>
+      </div>
+    </div>
+    <div class="pg-sliders" hidden>
+      <label>Camera height <input type="range" class="pg-s-h" min="0.3" max="6" step="0.1" value="1.5" /> <output class="pg-o-h"></output></label>
+      <label>Looking down <input type="range" class="pg-s-p" min="0" max="90" step="1" value="15" /> <output class="pg-o-p"></output></label>
+      <label>Rails turn <input type="range" class="pg-s-t" min="-90" max="90" step="1" value="0" /> <output class="pg-o-t"></output></label>
+    </div>
+    <p class="pg-msg" aria-live="polite"></p>
+    <p class="ax-help pg-help"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary pg-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card pg-matcard" hidden>
+    <h2>The 3×3 homography matrix</h2>
+    <pre class="pg-mat"></pre>
+    <p class="ax-help">Multiply a point written (x, y, 1) by this matrix, then divide by the third entry, to get where it lands. Four point pairs fix all nine numbers (up to a common scale). Row three is the part that makes it more than a plain stretch and turn: it is what makes parallel lines meet.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .pg-modes button { padding: 8px 10px; }
+  .pg-exl { flex: 1 1 240px; max-width: 480px; }
+  .pg-note { min-height: 1.3em; color: var(--ink); }
+  .pg-cv, .pg-cs, .pg-cd { display: block; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; touch-action: none; background: var(--bg); cursor: grab; }
+  .pg-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+  .pg-fig { margin: 0; min-width: 0; }
+  .pg-fig figcaption { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .pg-sliders { display: grid; gap: 8px; margin-top: 10px; }
+  .pg-sliders label { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 4.5em; gap: 8px; align-items: center; font-size: 15px; }
+  .pg-sliders input { width: 100%; accent-color: var(--accent); }
+  .pg-msg { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-height: 1.4em; }
+  .pg-msg.warn { color: var(--warn, #8a5300); font-weight: 600; }
+  .pg-mat { margin: 0; font-size: 15px; overflow-x: auto; font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  import * as G from '../../lib/sci/projective-geometry';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  type P = G.P; type V3 = G.V3;
+  const root = document.querySelector<HTMLElement>('.pg')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.pg-cv'), cs = q<HTMLCanvasElement>('.pg-cs'), cd = q<HTMLCanvasElement>('.pg-cd');
+  const SZ = 10, TAU = Math.PI * 2;
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9'];
+  const f = (v: number) => (Number.isFinite(v) ? sig(v, 5) : 'undefined');
+  const fp = (v: V3 | null) => { const p = v && G.toPlane(v); return p ? `(${sig(p[0], 4)}, ${sig(p[1], 4)})` : 'at infinity'; };
+
+  // ----- state -----
+  const CA = 3.8, CB = 2.5;
+  const S = {
+    mode: 'pascal',
+    tp: [0.3, 1.1, 2.0, 2.9, 4.1, 5.5], tb: [0.2, 1.3, 2.4, 3.1, 4.5, 5.6],
+    des: { O: [0, 4] as P, A: [-3, 0.5] as P, B: [3, 1] as P, C: [0.5, -2.5] as P, t: [1.7, 0.6, 2.3] },
+    pap: { A: [0.15, 0.45, 0.8], B: [0.2, 0.55, 0.85] },
+    cr: { x: [-3.5, -1, 0.8, 3] as number[], O: [-0.5, 3] as P, Q: [-4, 0.5] as P, phi: 0.25 },
+    hz: { h: 1.5, pitch: 15, th: 0 },
+    hg: { src: [] as P[], dst: [] as P[] },
+    du: { L1: [3, 0.5] as P, L2: [0.5, 3.5] as P },
+  };
+  const L1: [P, P] = [[-4.5, -3], [4, -1.5]], L2: [P, P] = [[-4, 3.5], [4.5, 1]];
+  const CRY = -3.5, CRR = 2.2;
+  const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const paramOn = (a: P, b: P, p: P) => { const d = [b[0] - a[0], b[1] - a[1]]; return ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1]); };
+
+  // ----- examples -----
+  type Ex = { label: string; note: string; broken?: boolean; set: () => void };
+  const pas = (t: number[]) => () => { S.tp = t.slice(); };
+  const EXS: Record<string, Ex[]> = {
+    pascal: [
+      { label: 'Six points on an ellipse', note: 'Opposite sides of the hexagon (AB and DE, BC and EF, CD and FA) meet in three points that lie on one line. Drag any dot along the ellipse.', set: pas([0.3, 1.1, 2.0, 2.9, 4.1, 5.5]) },
+      { label: 'A self-crossing hexagon', note: 'Pascal holds for any order of the six points, even when the hexagon crosses itself.', set: pas([0.3, 3.3, 1.7, 4.4, 2.6, 5.1]) },
+      { label: 'Nearly regular hexagon', note: 'When opposite sides are nearly parallel their meeting points run off towards infinity, but they are still collinear: on the line at infinity.', set: pas([0.0, 1.0472, 2.0944, 3.1416, 4.1888, 5.236]) },
+      { label: 'Two points almost together', broken: true, note: 'Broken: when two neighbouring points coincide, the side joining them is not defined (it becomes the tangent). The theorem then needs the tangent line instead of that side.', set: pas([0.3, 0.304, 2.0, 2.9, 4.1, 5.5]) },
+    ],
+    brian: [
+      { label: 'Six tangents of an ellipse', note: 'Brianchon is the dual of Pascal: the three diagonals joining opposite corners of the hexagon made by six tangents are concurrent (meet in one point).', set: () => { S.tb = [0.2, 1.3, 2.4, 3.1, 4.5, 5.6]; } },
+      { label: 'Spread evenly', note: 'Evenly spread tangents give a regular-looking hexagon whose diagonals meet at the centre.', set: () => { S.tb = [0.4, 1.4472, 2.4944, 3.5416, 4.5888, 5.636]; } },
+      { label: 'Two parallel tangents', broken: true, note: 'Broken: tangents at opposite ends of the ellipse (angle difference pi) are parallel, so their corner is at infinity and cannot be drawn. The theorem still holds in projective geometry.', set: () => { S.tb = [0.5, 0.5 + Math.PI, 2.2, 3.0, 4.4, 5.5]; } },
+    ],
+    desargues: [
+      { label: 'Two triangles seen from a point', note: 'Triangle ABC and its copy A\'B\'C\' lie on rays from O. Then the three pairs of corresponding sides meet on one line (the axis).', set: () => { Object.assign(S.des, { O: [0, 4], A: [-3, 0.5], B: [3, 1], C: [0.5, -2.5], t: [1.7, 0.6, 2.3] }); } },
+      { label: 'Parallel sides: axis at infinity', note: 'When all three corners are scaled by the same amount, each pair of sides is parallel, so they meet at infinity and the axis is the line at infinity.', set: () => { Object.assign(S.des, { O: [0, 4], A: [-3, 0.5], B: [3, 1], C: [0.5, -2.5], t: [0.5, 0.5, 0.5] }); } },
+      { label: 'Centre on a side line', broken: true, note: 'Broken: O lies on the line AB, so A\'B\' is the same line as AB. Two equal lines meet everywhere, so that corner has no single meeting point.', set: () => { Object.assign(S.des, { O: [0, 0.75], A: [-3, 0.5], B: [3, 1], C: [0.5, -2.5], t: [1.5, 0.5, 1.8] }); } },
+    ],
+    pappus: [
+      { label: 'Three points on each of two lines', note: 'Join each point on one line to the other points on the other line, crosswise. The three crossings are collinear. This is Pascal for a conic that has become two lines.', set: () => { S.pap = { A: [0.15, 0.45, 0.8], B: [0.2, 0.55, 0.85] }; } },
+      { label: 'Evenly spaced points', note: 'Even spacing does not change it: the three crossings are still on one line.', set: () => { S.pap = { A: [0.2, 0.5, 0.8], B: [0.2, 0.5, 0.8] }; } },
+      { label: 'Two points on the same spot', broken: true, note: 'Broken: when two points on one line coincide, a cross-join degenerates into a single line and two of the three meeting points are not defined.', set: () => { S.pap = { A: [0.3, 0.3, 0.8], B: [0.2, 0.55, 0.85] }; } },
+    ],
+    cross: [
+      { label: 'Four points seen from a centre', note: 'The cross ratio (A,B;C,D) of four points on a line is the same on every line you cut the four rays with. Distances change, this ratio does not.', set: () => { S.cr = { x: [-3.5, -1, 0.8, 3], O: [-0.5, 3], Q: [-4, 0.5], phi: 0.25 }; } },
+      { label: 'Harmonic range (value -1)', note: 'The points at x = -3, 1, 0, 3 give a cross ratio of exactly -1: a harmonic range, a basic building block of projective geometry. Move the centre and the second line: it stays -1.', set: () => { S.cr = { x: [-3, 1, 0, 3], O: [0.5, 3], Q: [-4, 0.5], phi: 0.3 }; } },
+      { label: 'A ray parallel to the second line', note: 'When one ray never meets the second line, its point there is at infinity. The cross ratio is still the same, computed with homogeneous coordinates.', set: () => { S.cr = { x: [-3.5, -1, 0.8, 3], O: [-0.5, 3], Q: [-4, 0.5], phi: Math.atan2(CRY - 3, 3 + 0.5) }; } },
+      { label: 'Two points together', broken: true, note: 'Broken: when two of the four points coincide, the denominator can be zero and the cross ratio is undefined (or 0 or 1 when other pairs meet).', set: () => { S.cr = { x: [-3.5, -1, -1, 3], O: [-0.5, 3], Q: [-4, 0.5], phi: 0.25 }; } },
+    ],
+    horizon: [
+      { label: 'Parallel rails to the horizon', note: 'Parallel lines on the ground meet at a point on the horizon, the image of the point at infinity. Homogeneous coordinates write that point as (dx : 0 : dz : 0): a last entry of 0 means "at infinity".', set: () => { S.hz = { h: 1.5, pitch: 15, th: 0 }; } },
+      { label: 'Rails turned 35 degrees', note: 'Turn the rails and their vanishing point slides along the same horizon line. Every direction on the ground has its own point on it.', set: () => { S.hz = { h: 1.5, pitch: 15, th: 35 }; } },
+      { label: 'Camera level (looking at the horizon)', note: 'With the camera level the horizon is the centre line of the picture.', set: () => { S.hz = { h: 1.5, pitch: 0, th: 0 }; } },
+      { label: 'Rails across the view', broken: true, note: 'Broken: rails running exactly sideways stay parallel in the picture. Their vanishing point is at infinity in the image, so there is nothing to meet.', set: () => { S.hz = { h: 1.5, pitch: 15, th: 90 }; } },
+      { label: 'Looking straight down', broken: true, note: 'Broken: pointing the camera straight down, the horizon leaves the picture and parallel lines stay parallel: no vanishing point, as in a map.', set: () => { S.hz = { h: 3, pitch: 90, th: 0 }; } },
+    ],
+    homog: [
+      { label: 'Straighten a tilted board', note: 'The left picture shows a tilted chessboard. Its four corners are marked. A homography maps those four points to the four corners of a square on the right, and every other point comes along.', set: () => hgSet('rectify') },
+      { label: 'Square to a road-like trapezoid', note: 'Move the right corners yourself: any four points to any four points works, and straight lines stay straight while parallel lines may start to meet.', set: () => hgSet('trap') },
+      { label: 'Three corners in a line', broken: true, note: 'Broken: three source corners on one line. No homography can send them to the corners of a real quadrilateral: the matrix is singular, and the page shows no result.', set: () => hgSet('collinear') },
+      { label: 'Corners in the wrong order', broken: true, note: 'Broken: the right corners are in a twisted (bow-tie) order. A matrix exists, but the result is folded: part of the picture is flipped.', set: () => hgSet('bowtie') },
+    ],
+    dual: [
+      { label: 'Polars of points on a line', note: 'Each point has a polar line about the circle. Points on one line have polars that all pass through one point, the pole of that line. Points and lines swap roles: that is duality.', set: () => { S.du = { L1: [3, 0.5], L2: [0.5, 3.5] }; } },
+      { label: 'Tangent as a polar', note: 'A point on the circle has its tangent line as its polar. Drag L1 onto the circle.', set: () => { S.du = { L1: [2, 0], L2: [0.5, 3.5] }; } },
+      { label: 'Line through the centre', broken: true, note: 'Broken: a line through the circle\'s centre has its pole at infinity, so all the polars are parallel and the pole cannot be drawn.', set: () => { S.du = { L1: [3, 0.9], L2: [-1, -0.3] }; } },
+      { label: 'Point at the centre', broken: true, note: 'Broken: the centre of the circle has the line at infinity as its polar, so there is no line to draw.', set: () => { S.du = { L1: [0, 0], L2: [0.5, 3.5] }; } },
+    ],
+  };
+  let exId = 0;
+  const HELP: Record<string, string> = {
+    pascal: 'Drag any of the six dots along the ellipse. The lines are coloured in pairs; the meeting points of each pair sit on the thick line.',
+    brian: 'Drag the touching points along the ellipse. Thin lines are tangents; dashed lines join opposite corners of the tangent hexagon.',
+    desargues: 'Drag O, A, B, C, or slide A\', B\', C\' along their rays. The thick line goes through the three meeting points.',
+    pappus: 'Slide the dots along their two lines. Lines of one colour are pairs of cross-joins; their meeting points lie on the thick line.',
+    cross: 'Drag the four dots on the bottom line, the centre O, or the end of the second line. The bottom, the tilted line and the pencil of rays all give the same cross ratio.',
+    horizon: 'The picture is what a camera sees. Move the sliders: the dot on the horizon is where the rails meet.',
+    homog: 'Drag the corner dots in either picture. The right picture is recomputed from the left through the matrix below.',
+    dual: 'Drag L1 and L2. Their line ℓ and its pole (dot) are shown with the polars of six points of ℓ.',
+  };
+
+  // ----- geometry helpers for drawing -----
+  const pal = () => pagePalette();
+  const dark = () => document.documentElement.dataset.theme === 'dark';
+  let W = 340;
+  const sc = (p: P): [number, number] => [(p[0] / SZ + 0.5) * W, (0.5 - p[1] / SZ) * W];
+  const unsc = (x: number, y: number): P => [(x / W - 0.5) * SZ, (0.5 - y / W) * SZ];
+  let ctx: CanvasRenderingContext2D;
+  const lineV = (l: V3, col: string, lw = 1.2, dash: number[] = []) => {
+    const n2 = l[0] * l[0] + l[1] * l[1]; if (n2 < 1e-18) return;
+    const foot: P = [-l[0] * l[2] / n2, -l[1] * l[2] / n2], n = Math.sqrt(n2), d: P = [-l[1] / n, l[0] / n];
+    const a = sc([foot[0] - d[0] * 60, foot[1] - d[1] * 60]), b = sc([foot[0] + d[0] * 60, foot[1] + d[1] * 60]);
+    ctx.beginPath(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
+  };
+  const seg = (a: P, b: P, col: string, lw = 1.5, dash: number[] = []) => { const A = sc(a), B = sc(b); ctx.beginPath(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); ctx.setLineDash([]); };
+  const dot = (p: P | null, col: string, label = '', r = 5) => { if (!p) return; const [x, y] = sc(p); if (!Number.isFinite(x) || !Number.isFinite(y)) return; ctx.beginPath(); ctx.fillStyle = col; ctx.arc(x, y, r, 0, 7); ctx.fill(); if (label) { ctx.font = '600 12px system-ui, sans-serif'; ctx.fillStyle = pal().ink; ctx.fillText(label, x + 7, y - 7); } };
+  const handle = (p: P, label: string) => { const [x, y] = sc(p); ctx.beginPath(); ctx.fillStyle = pal().bg; ctx.strokeStyle = pal().ink; ctx.lineWidth = 2.2; ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.stroke(); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = pal().ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x, y + 0.5); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; };
+  const ellipse = () => { const [x, y] = sc([0, 0]); ctx.beginPath(); ctx.strokeStyle = pal().ink; ctx.lineWidth = 2; ctx.ellipse(x, y, (CA / SZ) * W, (CB / SZ) * W, 0, 0, TAU); ctx.stroke(); };
+  const poly = (pts: P[], col: string, lw = 2, close = true) => { ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = sc(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); if (close) ctx.closePath(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); };
+  const sub = (k: number) => 'ABCDEFGH'[k];
+
+  // ----- handles -----
+  type Hd = { p: P; label: string; set: (p: P) => void };
+  function handles(): Hd[] {
+    const m = S.mode, h: Hd[] = [];
+    if (m === 'pascal' || m === 'brian') {
+      const arr = m === 'pascal' ? S.tp : S.tb;
+      arr.forEach((t, i) => h.push({ p: G.onEllipse(CA, CB, t), label: sub(i), set: (p) => { arr[i] = Math.atan2(p[1] / CB, p[0] / CA); } }));
+    } else if (m === 'desargues') {
+      const d = S.des;
+      h.push({ p: d.O, label: 'O', set: (p) => { d.O = p; } });
+      (['A', 'B', 'C'] as const).forEach((k, i) => {
+        h.push({ p: d[k], label: k, set: (p) => { d[k] = p; } });
+        const X = d[k]; h.push({ p: [d.O[0] + d.t[i] * (X[0] - d.O[0]), d.O[1] + d.t[i] * (X[1] - d.O[1])], label: k + "'", set: (p) => { const v = paramOn(d.O, X, p); if (Number.isFinite(v)) d.t[i] = v; } });
+      });
+    } else if (m === 'pappus') {
+      for (let i = 0; i < 3; i++) h.push({ p: lerp(L1[0], L1[1], S.pap.A[i]), label: 'A' + (i + 1), set: (p) => { S.pap.A[i] = Math.max(0, Math.min(1, paramOn(L1[0], L1[1], p))); } });
+      for (let i = 0; i < 3; i++) h.push({ p: lerp(L2[0], L2[1], S.pap.B[i]), label: 'B' + (i + 1), set: (p) => { S.pap.B[i] = Math.max(0, Math.min(1, paramOn(L2[0], L2[1], p))); } });
+    } else if (m === 'cross') {
+      S.cr.x.forEach((x, i) => h.push({ p: [x, CRY], label: sub(i), set: (p) => { S.cr.x[i] = Math.max(-4.8, Math.min(4.8, p[0])); } }));
+      h.push({ p: S.cr.O, label: 'O', set: (p) => { S.cr.O = p; } });
+      h.push({ p: S.cr.Q, label: 'Q', set: (p) => { S.cr.Q = p; } });
+      h.push({ p: [S.cr.Q[0] + CRR * Math.cos(S.cr.phi), S.cr.Q[1] + CRR * Math.sin(S.cr.phi)], label: 'R', set: (p) => { S.cr.phi = Math.atan2(p[1] - S.cr.Q[1], p[0] - S.cr.Q[0]); } });
+    } else if (m === 'dual') {
+      h.push({ p: S.du.L1, label: 'L1', set: (p) => { S.du.L1 = p; } }, { p: S.du.L2, label: 'L2', set: (p) => { S.du.L2 = p; } });
+    }
+    return h;
+  }
+
+  // ----- results -----
+  let res: Record<string, any> = {};
+  const msg = (t: string, warn = false) => { const e = q('.pg-msg'); e.textContent = t; e.className = 'pg-msg' + (warn ? ' warn' : ''); };
+  const minGap = (a: number[]) => { let g = 9; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const d = Math.abs(((a[i] - a[j]) % TAU + TAU) % TAU); g = Math.min(g, d, TAU - d); } return g; };
+
+  function drawPascal() {
+    ellipse();
+    const pts = S.tp.map((t) => G.onEllipse(CA, CB, t));
+    const gap = minGap(S.tp);
+    poly(pts, pal().muted, 1.2);
+    if (gap < 0.02) { res = { off: NaN, undefinedSide: true }; msg('Two points are (almost) the same, so one side of the hexagon is not defined and Pascal says nothing here.', true); return; }
+    const hv = pts.map(G.hp), r = G.pascal(hv);
+    const pairs = [[0, 3], [1, 4], [2, 5]];
+    pairs.forEach(([i, j], k) => { lineV(G.join(hv[i], hv[i + 1]), COL[k], 1, [4, 3]); lineV(G.join(hv[j], hv[(j + 1) % 6]), COL[k], 1, [4, 3]); });
+    const ok = r.pts.every((p) => Math.hypot(...p) > 1e-9);
+    if (ok) lineV(G.join(r.pts[0], r.pts[1]), pal().ink, 2.2);
+    r.pts.forEach((p, k) => dot(G.toPlane(p), COL[k], 'X' + (k + 1)));
+    pts.forEach((p, i) => handle(p, sub(i)));
+    res = { off: r.off, pts: r.pts.map((p) => fp(p)) };
+    msg(`Meeting points: ${r.pts.map(fp).join(', ')}. Collinearity error ${r.off.toExponential(1)} (0 means exactly on one line).`);
+  }
+  function drawBrian() {
+    ellipse();
+    const T = S.tb.map((t) => G.tangentEllipse(CA, CB, t));
+    T.forEach((l, i) => lineV(l, COL[i % 6], 1));
+    const r = G.brianchon(T);
+    const fin = r.vertices.map((v) => G.toPlane(v));
+    const allFin = fin.every(Boolean);
+    if (allFin) poly(fin as P[], pal().ink, 1.6);
+    r.diagonals.forEach((d, k) => { if (fin[k] && fin[k + 3]) seg(fin[k]!, fin[k + 3]!, COL[k], 1.4, [5, 3]); });
+    fin.forEach((p) => dot(p, pal().ink, '', 3.5));
+    const c = G.toPlane(r.common); if (c) dot(c, pal().ink, '', 6);
+    S.tb.forEach((t, i) => handle(G.onEllipse(CA, CB, t), sub(i)));
+    res = { off: r.off, atInf: !allFin };
+    if (!allFin) msg('Two tangents are parallel, so their corner is at infinity (not drawn). The diagonals still meet in one point of the projective plane.', true);
+    else msg(`The three diagonals meet at ${fp(r.common)}. Concurrency error ${r.off.toExponential(1)} (0 means exactly one point).`);
+  }
+  function drawDes() {
+    const d = S.des, r = G.desargues(d.O, d.A, d.B, d.C, d.t[0], d.t[1], d.t[2]);
+    [d.A, d.B, d.C].forEach((X) => seg(d.O, [d.O[0] + 3 * (X[0] - d.O[0]), d.O[1] + 3 * (X[1] - d.O[1])], pal().muted, 1, [4, 4]));
+    poly([d.A, d.B, d.C], COL[0], 2); poly([r.A2, r.B2, r.C2], COL[1], 2);
+    const bad = r.pts.some((p) => Math.hypot(...p) < 1e-9);
+    if (!bad) lineV(G.join(r.pts[0], r.pts[1]), pal().ink, 2.2);
+    r.pts.forEach((p, k) => dot(G.toPlane(p), COL[2 + k], 'X' + (k + 1)));
+    res = { off: bad ? NaN : r.off, bad, inf: r.pts.map((p) => G.toPlane(p) === null) };
+    handles().forEach((h) => handle(h.p, h.label));
+    if (bad) msg('Two corresponding sides lie on the same line, so their meeting point is not a single point and the axis is undefined.', true);
+    else msg(`Meeting points: ${r.pts.map(fp).join(', ')}. Collinearity error ${r.off.toExponential(1)}.`);
+  }
+  function drawPappus() {
+    seg(L1[0], L1[1], pal().ink, 2); seg(L2[0], L2[1], pal().ink, 2);
+    const A = S.pap.A.map((t) => lerp(L1[0], L1[1], t)), B = S.pap.B.map((t) => lerp(L2[0], L2[1], t));
+    const r = G.pappus(A, B);
+    [[0, 1], [0, 2], [1, 2]].forEach(([i, j], k) => { lineV(G.join(G.hp(A[i]), G.hp(B[j])), COL[k], 1, [4, 3]); lineV(G.join(G.hp(A[j]), G.hp(B[i])), COL[k], 1, [4, 3]); });
+    const bad = r.pts.some((p) => Math.hypot(...p) < 1e-9) || minGap2(S.pap.A) || minGap2(S.pap.B);
+    if (!bad) lineV(G.join(r.pts[0], r.pts[1]), pal().ink, 2.2);
+    r.pts.forEach((p, k) => dot(G.toPlane(p), COL[k], 'X' + (k + 1)));
+    handles().forEach((h) => handle(h.p, h.label));
+    res = { off: bad ? NaN : r.off, bad };
+    if (bad) msg('Two points on one line coincide, so a cross-join is not a single line and some meeting points are undefined.', true);
+    else msg(`Crossings: ${r.pts.map(fp).join(', ')}. Collinearity error ${r.off.toExponential(1)}.`);
+  }
+  const minGap2 = (a: number[]) => Math.min(Math.abs(a[0] - a[1]), Math.abs(a[0] - a[2]), Math.abs(a[1] - a[2])) < 1e-3;
+  function drawCross() {
+    const c = S.cr, u: P = [Math.cos(c.phi), Math.sin(c.phi)];
+    seg([-60, CRY], [60, CRY], pal().ink, 2);
+    lineV([-u[1], u[0], u[1] * c.Q[0] - u[0] * c.Q[1]], pal().ink, 2);
+    const hom: [number, number][] = [], pos: number[] = [], ang: number[] = [];
+    c.x.forEach((x, i) => {
+      seg(c.O, [c.O[0] + 6 * (x - c.O[0]), c.O[1] + 6 * (CRY - c.O[1])], COL[i], 1, [4, 3]);
+      dot([x, CRY], COL[i], sub(i));
+      const o = G.perspectiveOnto(c.O, x, c.Q, u, CRY);
+      if (o === null) hom.push([1, 0]); else { hom.push([o, 1]); pos.push(o); dot([c.Q[0] + o * u[0], c.Q[1] + o * u[1]], COL[i], sub(i) + "'"); }
+      ang.push(Math.atan2(CRY - c.O[1], x - c.O[0]));
+    });
+    const onLine = Math.abs(c.O[1] - CRY) < 0.02;
+    const cr1 = G.crossRatio(c.x[0], c.x[1], c.x[2], c.x[3]), cr2 = G.crossRatioH(hom[0], hom[1], hom[2], hom[3]), cr3 = onLine ? NaN : G.crossRatioAngles(ang[0], ang[1], ang[2], ang[3]);
+    handles().forEach((h) => handle(h.p, h.label));
+    res = { cr1, cr2, cr3, inf: hom.filter((h) => h[1] === 0).length };
+    if (onLine) msg('The centre O is on the bottom line, so the rays all lie along it and there is nothing to project.', true);
+    else if (!Number.isFinite(cr1)) msg('Two of the points coincide in a way that makes the denominator zero: the cross ratio is undefined.', true);
+    else msg(`Cross ratio (A,B;C,D): bottom line ${f(cr1)}, tilted line ${f(cr2)}, angles at O ${f(cr3)}.${res.inf ? ' One point on the tilted line is at infinity.' : ''}`);
+  }
+  // horizon view: world (x, y) of the picture is scaled so the focal length is FL units
+  const FL = 4;
+  function drawHorizon() {
+    const { h, pitch, th } = S.hz, pr = (pitch * Math.PI) / 180, tr = (th * Math.PI) / 180;
+    const d1: P = [Math.sin(tr), Math.cos(tr)], d2: P = [Math.cos(tr), -Math.sin(tr)];
+    const rails = (d: P, n: P, col: string, lw: number) => {
+      for (let k = -5; k <= 5; k++) {
+        const base: P = [n[0] * k * 1.2, n[1] * k * 1.2];
+        ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = lw; let pen = false;
+        const ss: number[] = []; for (let s = -60; s < 0; s += 3) ss.push(s); for (let i = 0; i < 150; i++) ss.push(0.2 * Math.pow(1.065, i)); ss.unshift(0);
+        ss.sort((a, b) => a - b);
+        for (const s of ss) { const g = G.groundToImage(base[0] + s * d[0], base[1] + s * d[1], h, pr, FL); if (!g) { pen = false; continue; } const [x, y] = sc(g); pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; }
+        ctx.stroke();
+      }
+    };
+    rails(d2, d1, COL[4], 1); rails(d1, d2.map((v) => v) as P, COL[0], 1.6);
+    // for family 1 (direction d1) the rails are offset along d2
+    const hl = Math.tan(pr) * FL;
+    if (pitch < 89.9) { seg([-60, hl], [60, hl], pal().ink, 1.5, [6, 4]); }
+    const v1 = G.vanishing(d1[0], d1[1], pr, FL), v2 = G.vanishing(d2[0], d2[1], pr, FL);
+    dot(v1, COL[0], 'V1', 6); dot(v2, COL[4], 'V2', 6);
+    res = { horizonY: hl, v1, v2, pitch, th };
+    const dir = `(${sig(d1[0], 3)} : 0 : ${sig(d1[1], 3)} : 0)`;
+    if (Math.abs(d1[1]) < 1e-6) msg(`Rails across the view: direction ${dir}. In the picture they stay parallel, so their vanishing point is at infinity. The other family (along the view) meets at ${v2 ? `(${sig(v2[0], 3)}, ${sig(v2[1], 3)})` : 'infinity'}.`, true);
+    else if (pitch >= 89.9) msg('Looking straight down: there is no horizon and no vanishing point in the picture, like a map. The horizon height f·tan(pitch) is infinite.', true);
+    else msg(`Horizon at height ${f(hl)} (f × tan ${pitch}°). Rails along the blue direction ${dir} meet at (${v1 ? `${sig(v1[0], 3)}, ${sig(v1[1], 3)}` : 'infinity'}), on the horizon.`);
+  }
+  const RHO = 2;
+  const polarW = (p: P): V3 => [p[0] / (RHO * RHO), p[1] / (RHO * RHO), -1];
+  function drawDual() {
+    const d = S.du;
+    const [cx, cy] = sc([0, 0]); ctx.beginPath(); ctx.strokeStyle = pal().ink; ctx.lineWidth = 2; ctx.arc(cx, cy, (RHO / SZ) * W, 0, TAU); ctx.stroke(); dot([0, 0], pal().muted, '', 2.5);
+    const ell = G.join(G.hp(d.L1), G.hp(d.L2)); lineV(ell, COL[0], 2);
+    const ts = [-1.1, 0, 1, 2.1, 3.2, 0.5, -0.5];
+    const pts = ts.map((t) => lerp(d.L1, d.L2, t));
+    // pole of ell, in world units: line [a,b,c] -> pole = rho^2 * (a, b) / (-c)
+    const polew = Math.abs(ell[2]) < 1e-9 * Math.hypot(ell[0], ell[1]) ? null : ([RHO * RHO * ell[0] / -ell[2], RHO * RHO * ell[1] / -ell[2]] as P);
+    pts.forEach((p, i) => { if (Math.hypot(p[0], p[1]) < 1e-9) return; lineV(polarW(p), COL[(i % 5) + 1], 1.1); if (i > 1) dot(p, COL[(i % 5) + 1], '', 3.5); });
+    if (polew) dot(polew, pal().ink, 'pole', 6);
+    handles().forEach((h) => handle(h.p, h.label));
+    // residual: every polar passes through the pole
+    let off = 0; if (polew) for (const p of pts) { if (Math.hypot(p[0], p[1]) < 1e-9) continue; const l = polarW(p); off = Math.max(off, Math.abs(l[0] * polew[0] + l[1] * polew[1] + l[2]) / Math.hypot(l[0], l[1])); }
+    res = { pole: polew, off, centreOnLine: !polew, l1centre: Math.hypot(...d.L1) < 1e-9 };
+    if (res.l1centre) msg('L1 is at the centre of the circle: its polar is the line at infinity (not drawn), and the line through it has its pole at infinity too, so the other polars are all parallel.', true);
+    else if (!polew) msg('The line ℓ passes through the centre of the circle, so its pole is at infinity: all the polars are parallel to each other.', true);
+    else msg(`Pole of ℓ: (${sig(polew[0], 4)}, ${sig(polew[1], 4)}). Largest distance of a polar from the pole: ${off.toExponential(1)} (0 means all pass through it).`);
+  }
+
+  // ----- homography mode -----
+  const HP = 320;
+  const srcCanvas = document.createElement('canvas'); srcCanvas.width = srcCanvas.height = HP;
+  const PAGE: P[] = [[62, 48], [262, 30], [296, 262], [34, 292]];
+  const hg = { sd: null as ImageData | null, H: null as G.Mat3 | null, det: 0, bad: '' };
+  function buildSource() {
+    const c = srcCanvas.getContext('2d')!;
+    c.fillStyle = '#e9edf2'; c.fillRect(0, 0, HP, HP);
+    c.strokeStyle = '#cfd6df'; c.lineWidth = 1; for (let i = 0; i < HP; i += 20) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, HP); c.stroke(); }
+    const h0 = G.homography([[0, 0], [8, 0], [8, 8], [0, 8]], PAGE)!;
+    const F = new Set(['2,1', '2,2', '2,3', '2,4', '2,5', '2,6', '3,1', '4,1', '5,1', '3,3', '4,3']);
+    const corner: Record<string, string> = { '0,0': '#d55e00', '7,0': '#009e73', '7,7': '#0072b2', '0,7': '#e69f00' };
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+      const k = i + ',' + j, q4 = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map((p) => G.applyH(h0.H, p as P)!);
+      c.fillStyle = corner[k] ?? (F.has(k) ? '#111' : (i + j) % 2 ? '#c9ccd2' : '#ffffff');
+      c.beginPath(); q4.forEach((p, n) => (n ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fill();
+    }
+    hg.sd = c.getImageData(0, 0, HP, HP);
+  }
+  function hgSet(id: string) {
+    const sq = (a: number, b: number, c: number, d: number): P[] => [[a, b], [c, b], [c, d], [a, d]];
+    S.hg.src = PAGE.map((p) => [...p] as P); S.hg.dst = sq(60, 60, 260, 260);
+    if (id === 'trap') S.hg.dst = [[100, 50], [220, 50], [300, 290], [20, 290]];
+    if (id === 'collinear') { S.hg.src[2] = [(PAGE[0][0] + PAGE[1][0]) / 2 + 40, (PAGE[0][1] + PAGE[1][1]) / 2 - 3]; S.hg.src[2] = lerp(PAGE[0], PAGE[1], 1.6); }
+    if (id === 'bowtie') S.hg.dst = [[60, 60], [260, 260], [260, 60], [60, 260]];
+  }
+  function inPoly(pt: P, poly: P[]) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < ((b[0] - a[0]) * (pt[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+  function drawHomog() {
+    const r = G.homography(S.hg.src, S.hg.dst);
+    const csx = cs.getContext('2d')!, cdx = cd.getContext('2d')!;
+    const p = pal();
+    csx.setTransform(1, 0, 0, 1, 0, 0); csx.drawImage(srcCanvas, 0, 0);
+    cdx.setTransform(1, 0, 0, 1, 0, 0); cdx.fillStyle = p.bg; cdx.fillRect(0, 0, HP, HP);
+    const quad = (c: CanvasRenderingContext2D, pts: P[], col: string) => { c.beginPath(); pts.forEach((a, i) => (i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1]))); c.closePath(); c.strokeStyle = col; c.lineWidth = 2; c.stroke(); };
+    const knob = (c: CanvasRenderingContext2D, pts: P[]) => pts.forEach((a, i) => { c.beginPath(); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 2; c.arc(a[0], a[1], 10, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#000'; c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), a[0], a[1] + 0.5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; });
+    q('.pg-matcard').hidden = false;
+    if (!r) {
+      hg.H = null; hg.det = 0; hg.bad = 'singular';
+      quad(csx, S.hg.src, '#d55e00'); knob(csx, S.hg.src); quad(cdx, S.hg.dst, '#d55e00'); knob(cdx, S.hg.dst);
+      q('.pg-mat').textContent = 'No matrix: three of the four points are on one line, so the 3×3 system is singular (determinant 0).';
+      res = { singular: true, H: null }; msg('Three corners lie on one line. No homography can map them to a proper quadrilateral: the matrix does not exist (singular).', true); return;
+    }
+    hg.H = r.H; hg.det = r.det; hg.bad = '';
+    const Hi = G.invert3(r.H);
+    if (Hi && hg.sd) {
+      const out = cdx.createImageData(HP, HP), o = out.data, sdta = hg.sd.data;
+      const xs = S.hg.dst.map((a) => a[0]), ys = S.hg.dst.map((a) => a[1]);
+      const x0 = Math.max(0, Math.floor(Math.min(...xs))), x1 = Math.min(HP - 1, Math.ceil(Math.max(...xs))), y0 = Math.max(0, Math.floor(Math.min(...ys))), y1 = Math.min(HP - 1, Math.ceil(Math.max(...ys)));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (!inPoly([x + 0.5, y + 0.5], S.hg.dst)) continue;
+        const sp = G.applyH(Hi, [x + 0.5, y + 0.5]); if (!sp) continue;
+        const sx = Math.floor(sp[0]), sy = Math.floor(sp[1]); if (sx < 0 || sy < 0 || sx >= HP || sy >= HP) continue;
+        const a = (sy * HP + sx) * 4, b = (y * HP + x) * 4; o[b] = sdta[a]; o[b + 1] = sdta[a + 1]; o[b + 2] = sdta[a + 2]; o[b + 3] = 255;
+      }
+      const tmp = document.createElement('canvas'); tmp.width = tmp.height = HP; tmp.getContext('2d')!.putImageData(out, 0, 0); cdx.drawImage(tmp, 0, 0);
+    }
+    quad(csx, S.hg.src, '#d55e00'); knob(csx, S.hg.src); quad(cdx, S.hg.dst, '#d55e00'); knob(cdx, S.hg.dst);
+    const M = r.H.map((row) => row.map((v) => sig(v, 4).padStart(10)).join('')).join('\n');
+    q('.pg-mat').textContent = M + `\n\ndeterminant ${sig(r.det, 4)}`;
+    const area = (pts: P[]) => { let a = 0; for (let i = 0; i < 4; i++) { const u = pts[i], v = pts[(i + 1) % 4]; a += u[0] * v[1] - v[0] * u[1]; } return a / 2; };
+    const flipped = Math.sign(area(S.hg.src)) !== Math.sign(area(S.hg.dst));
+    const twist = (pts: P[]) => { const cr = (a: P, b: P, c: P) => (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); const s = [0, 1, 2, 3].map((i) => Math.sign(cr(pts[i], pts[(i + 1) % 4], pts[(i + 2) % 4]))); return !s.every((v) => v === s[0]); };
+    res = { singular: false, H: r.H, det: r.det, flipped, twisted: twist(S.hg.dst) || twist(S.hg.src), err: S.hg.src.map((a, i) => { const m = G.applyH(r.H, a)!; return Math.hypot(m[0] - S.hg.dst[i][0], m[1] - S.hg.dst[i][1]); }) };
+    if (res.twisted) msg('A quadrilateral here is twisted (corners out of order, or one corner past the line of the others), so the result is folded or mirrored.', true);
+    else if (flipped) msg('The two quadrilaterals have opposite orientation, so the result is a mirror image.', true);
+    else msg(`All four corners land exactly on their targets (error ${Math.max(...res.err).toExponential(1)} px). Determinant ${sig(r.det, 4)}.`);
+  }
+  function homogPaint() {
+    cs.width = cs.height = HP; cd.width = cd.height = HP; drawHomog();
+  }
+
+  // ----- paint dispatcher -----
+  function paint() {
+    const m = S.mode;
+    if (m === 'homog') { homogPaint(); return; }
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(240, Math.round(cv.getBoundingClientRect().width || 340));
+    cv.width = cv.height = Math.round(W * dpr);
+    ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const p = pal(); ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, W);
+    ctx.strokeStyle = p.grid; ctx.lineWidth = 1; ctx.beginPath(); for (let i = -5; i <= 5; i++) { const [x] = sc([i, 0]), [, y] = sc([0, i]); ctx.moveTo(x, 0); ctx.lineTo(x, W); ctx.moveTo(0, y); ctx.lineTo(W, y); } ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, W); ctx.clip();
+    ({ pascal: drawPascal, brian: drawBrian, desargues: drawDes, pappus: drawPappus, cross: drawCross, horizon: drawHorizon, dual: drawDual } as Record<string, () => void>)[m]();
+    ctx.restore();
+    if (m === 'horizon') { ctx.fillStyle = p.muted; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('camera view', 8, 16); }
+  }
+  void dark;
+
+  // ----- modes, examples -----
+  function setMode(m: string, ex = 0) {
+    S.mode = m; exId = ex;
+    root.querySelectorAll<HTMLElement>('.pg-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    const sel = q<HTMLSelectElement>('.pg-ex'); sel.replaceChildren(...EXS[m].map((e, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = (e.broken ? 'Broken: ' : '') + e.label; return o; }));
+    sel.value = String(ex);
+    const hm = m === 'homog'; q('.pg-main > .pg-cv').hidden = hm; q('.pg-two').hidden = !hm; q('.pg-matcard').hidden = !hm;
+    q('.pg-sliders').hidden = m !== 'horizon';
+    q('.pg-help').textContent = HELP[m];
+    loadEx(ex);
+  }
+  function loadEx(i: number) {
+    exId = i; const e = EXS[S.mode][i]; e.set(); q('.pg-note').textContent = e.note;
+    if (S.mode === 'horizon') syncSliders();
+    paint();
+  }
+  const sl = { h: q<HTMLInputElement>('.pg-s-h'), p: q<HTMLInputElement>('.pg-s-p'), t: q<HTMLInputElement>('.pg-s-t') };
+  function syncSliders() { sl.h.value = String(S.hz.h); sl.p.value = String(S.hz.pitch); sl.t.value = String(S.hz.th); q('.pg-o-h').textContent = S.hz.h + ''; q('.pg-o-p').textContent = S.hz.pitch + '°'; q('.pg-o-t').textContent = S.hz.th + '°'; }
+  (['h', 'p', 't'] as const).forEach((k) => sl[k].addEventListener('input', () => { S.hz = { h: +sl.h.value, pitch: +sl.p.value, th: +sl.t.value }; syncSliders(); paint(); }));
+  root.querySelectorAll<HTMLElement>('.pg-modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m!)));
+  q('.pg-ex').addEventListener('change', (e) => loadEx(+(e.target as HTMLSelectElement).value));
+
+  // ----- dragging -----
+  let drag: Hd | null = null;
+  cv.addEventListener('pointerdown', (e) => {
+    const r = cv.getBoundingClientRect(), w = unsc(((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * W), rad = (28 / r.width) * SZ;
+    let best: Hd | null = null, bd = rad; for (const h of handles()) { const d = Math.hypot(h.p[0] - w[0], h.p[1] - w[1]); if (d < bd) { bd = d; best = h; } }
+    if (best) { drag = best; cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+  });
+  cv.addEventListener('pointermove', (e) => { if (!drag) return; const r = cv.getBoundingClientRect(); drag.set(unsc(((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * W)); paint(); });
+  const end = () => { drag = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  // homography canvases
+  function hgDrag(c: HTMLCanvasElement, key: 'src' | 'dst') {
+    let k = -1;
+    const pos = (e: PointerEvent): P => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * HP, ((e.clientY - r.top) / r.height) * HP]; };
+    c.addEventListener('pointerdown', (e) => { const p = pos(e); let bd = 36; S.hg[key].forEach((a, i) => { const d = Math.hypot(a[0] - p[0], a[1] - p[1]); if (d < bd) { bd = d; k = i; } }); if (k >= 0) { c.setPointerCapture(e.pointerId); e.preventDefault(); } });
+    c.addEventListener('pointermove', (e) => { if (k < 0) return; const p = pos(e); S.hg[key][k] = [Math.max(0, Math.min(HP, p[0])), Math.max(0, Math.min(HP, p[1]))]; paint(); });
+    const up = () => { k = -1; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  }
+  hgDrag(cs, 'src'); hgDrag(cd, 'dst');
+  q('.pg-png').addEventListener('click', () => {
+    const c = S.mode === 'homog' ? cd : cv; c.toBlob((b) => b && save(b, `projective-${S.mode}.png`, 'image/png'));
+  });
+  new ResizeObserver(() => { if (S.mode !== 'homog') paint(); }).observe(cv);
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  buildSource(); hgSet('rectify');
+  (window as any).__pg = { S, get res() { return res; }, get mode() { return S.mode; }, handles, clientOf: (i: number) => { const h = handles()[i], r = cv.getBoundingClientRect(); return [r.left + (h.p[0] / SZ + 0.5) * r.width, r.top + (0.5 - h.p[1] / SZ) * r.height]; }, setMode, hgDraw: () => { paint(); return res; } };
+  setMode('pascal');
+</script>

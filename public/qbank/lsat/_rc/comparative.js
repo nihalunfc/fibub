@@ -3031,3 +3031,75 @@ return {
   ],
 };
 })();
+
+// ---- cr-ombudsman ----
+export const cr_ombudsman = (() => {
+// LSAT RC comparative passage (law): ombudsman or courts for complaints against public bodies. Original, written for fibub.
+const it = rc('p2904');
+return {
+  group: 'p2904',
+  passage: { title: 'Comparative reading: Passage A and Passage B on complaints against public bodies', passage: `<p><b>Passage A</b></p>
+<p>Citizens who believe a public body has treated them badly, through a delayed benefit, a lost file or a curt refusal, rarely have the means to sue. A lawsuit costs money and months, and a court asks only whether the body broke the law, which is seldom the complaint. The complaint is usually that the body acted slowly, carelessly or unfairly while staying within its powers. An ombudsman, an independent officer who investigates complaints free of charge, answers this need. The officer can read the files, ask officials to explain themselves, and publish findings. Though she cannot order a decision reversed, officials usually comply, because a public report is embarrassing. The report also does more than settle one complaint: patterns in the cases show where an agency’s procedures fail, so that the agency can repair them for everyone. Courts are slow and narrow. The ombudsman is quick and cheap, and she can look at the whole of an agency’s conduct. Consider a pensioner whose payment stops after a clerical error. She does not want a ruling on the meaning of a statute; she wants the payment restored and an apology. A complaint to the ombudsman, sent on a single page, can achieve that within weeks.</p>
+<p><b>Passage B</b></p>
+<p>An ombudsman is a welcome supplement, but a poor substitute for the courts. An officer who can only recommend gets compliance when officials feel like complying, and an agency determined to resist can ignore a report at little cost beyond one bad news day. A citizen with a serious grievance, such as the loss of a benefit she needs to live on, deserves a binding answer, and only a court can give it. Courts also publish reasoned decisions that bind later cases, creating rules that officials must follow, while an ombudsman’s findings bind no one. The claim that courts look only at legality is overstated: modern courts review whether a decision was reasonable and whether proper procedure was followed. The cost of litigation is a real problem, but the remedy is to make courts cheaper and quicker, through simpler procedures, legal aid and specialist tribunals, and not to move grievances to a body without power to settle them. Consider the same pensioner if the agency simply refuses to act. A recommendation that can be set aside leaves her where she began, but a court order requires the payment, and a decision that the agency acted unreasonably tells every clerk how to act next time.</p>` },
+  items: [
+    it('lsat-rcc-27001', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['An independent ombudsman suits the complaints people usually have against public bodies better than a lawsuit does, because she is cheap, quick and able to examine an agency’s whole conduct.', 'Courts should be abolished.', 'Public bodies never act unfairly while staying within their powers.', 'Officials never comply with an ombudsman’s findings.', 'A lawsuit is always the fastest way to settle a complaint.'],
+      '<p>Passage A sets the cost and narrowness of courts against the ombudsman’s speed, cost and breadth. {A}. The passage says officials usually comply, not that they never do.</p>'),
+    it('lsat-rcc-27002', 2, 'detail', 'According to Passage A, officials usually comply with an ombudsman’s findings because',
+      ['a public report of the findings is embarrassing', 'the ombudsman can order a decision reversed', 'courts enforce every finding', 'the ombudsman charges a fee', 'officials fear losing their pensions'],
+      '<p>Passage A says that although the ombudsman "cannot order a decision reversed, officials usually comply, because a public report is embarrassing". {A}.</p>'),
+    it('lsat-rcc-27003', 3, 'relationship', 'Which one of the following best describes the relationship between Passage B and Passage A?',
+      ['Passage B grants that an ombudsman is useful but argues against the conclusion of Passage A that she can take the place of the courts.', 'Passage B repeats the argument of Passage A in different words.', 'Passage B argues that ombudsmen should be given more complaints than courts.', 'Passage B introduces a topic unrelated to Passage A.', 'Passage B shows that Passage A’s evidence is false.'],
+      '<p>Passage B calls the ombudsman "a welcome supplement" but "a poor substitute", answering Passage A’s case for her as the better route. {A}.</p>'),
+    it('lsat-rcc-27004', 3, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['The expense of going to court is a real obstacle for people with grievances against public bodies.', 'An ombudsman can order an official’s decision reversed.', 'Courts consider only whether a body broke the law.', 'Specialist tribunals should replace ombudsmen.', 'Agencies never learn from complaints.'],
+      '<p>Passage A says a lawsuit "costs money and months"; Passage B calls the cost of litigation "a real problem". {A}. The authors disagree about what courts consider.</p>'),
+    it('lsat-rcc-27005', 4, 'disagreement', 'The authors of the passages would be most likely to disagree about whether',
+      ['courts examine more than strict legality when they review decisions of public bodies', 'complaints against public bodies exist', 'a lawsuit can be costly', 'agencies sometimes act slowly', 'an ombudsman can publish findings'],
+      '<p>Passage A says a court "asks only whether the body broke the law"; Passage B says that claim is "overstated" because courts also review reasonableness and procedure. {A}. Both agree about the other points.</p>'),
+    it('lsat-rcc-27006', 4, 'function', 'The author of Passage B mentions legal aid and specialist tribunals primarily to',
+      ['suggest a way to lower the cost of litigation that Passage A treats as a drawback without moving grievances to a body that cannot settle them', 'argue that an ombudsman should be paid by the courts', 'show that complaints against public bodies are rare', 'describe the powers of an ombudsman', 'prove that agencies always obey the courts'],
+      '<p>Passage B accepts that litigation is costly and proposes making courts "cheaper and quicker", for example through legal aid and tribunals. {A}.</p>'),
+    it('lsat-rcc-27007', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument of Passage B?',
+      ['In a review of agencies, most rejected an ombudsman’s recommendations in cases where following them would have cost the agency money.', 'Many people had never heard of the ombudsman’s office.', 'Some agencies set up their own complaint offices.', 'Most complaints to the ombudsman concerned delays.', 'Lawsuits against public bodies take longer than complaints to the ombudsman.'],
+      '<p>Passage B claims that an agency determined to resist can ignore a recommendation at little cost. Evidence that agencies often reject recommendations that cost them money supports this. {A}. The point that lawsuits take longer than complaints supports Passage A.</p>')
+  ],
+};
+})();
+
+// ---- cr-park-concessions ----
+export const cr_park_concessions = (() => {
+// LSAT RC comparative passage (social science): auction or committee for a park concession. Original, written for fibub.
+const it = rc('p2905');
+return {
+  group: 'p2905',
+  passage: { title: 'Comparative reading: Passage A and Passage B on choosing who runs a park café', passage: `<p><b>Passage A</b></p>
+<p>When a city offers the right to run a café in a public park, it must choose among bidders. The fairest and most efficient method is an auction: the licence goes to whoever offers the most. Price is the one measure that every bidder understands and no official can bend. A committee that scores applicants on "vision" and "community value" invites favouritism, since such criteria are vague, and applicants hire consultants to write proposals instead of improving their cafés. An auction also puts the licence in the hands of the operator who values it most, and an operator values it most when she expects to serve the most customers well, since the money must be earned back. The city, in turn, collects revenue that can maintain the park. Critics fear that rich chains will outbid local operators, but a city that wishes to help local operators can say so, for instance by setting aside some licences for small businesses, and still use auctions within each group. Consider the revenue alone. A city with a small parks budget might gain enough from one auctioned licence to repair paths and replace benches across the whole park, benefits that every visitor enjoys whether or not she buys a coffee.</p>
+<p><b>Passage B</b></p>
+<p>An auction measures what a bidder will pay, and what a bidder will pay is not the same as what the public will gain. A high bid must be recovered, which may mean raising prices, cutting wages or filling the park with advertising. The winner may even be a firm that wants the site only to keep a rival out. A committee can ask the questions that price cannot. Will the operator hire local staff? Is the menu affordable to families? Will the building respect the park? The charge of favouritism is real but manageable: scoring criteria can be published in advance, scores recorded and decisions reviewed. Nor is it clear that auctions lessen the role of consultants, since bidders hire advisers to shape their bids just as applicants do for proposals. Where a licence affects the public beyond the revenue it brings, a committee that is open about its method serves the public better than the market. Consider what happens in a hot summer. An operator who has paid heavily may raise the price of a cold drink beyond the means of the families the park is meant to serve, and the city, having sold the licence, has little power to object.</p>` },
+  items: [
+    it('lsat-rcc-27008', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['Where a concession affects the public beyond the revenue it raises, an open committee serves the public better than an auction.', 'Auctions should be used for every public licence.', 'Cafés should not be allowed in parks.', 'Consultants are never needed by bidders.', 'Favouritism cannot occur under any selection method.'],
+      '<p>Passage B’s last sentence states its conclusion: where a licence affects the public beyond revenue, a transparent committee does better. {A}.</p>'),
+    it('lsat-rcc-27009', 2, 'detail', 'According to Passage A, a committee that scores applicants invites favouritism because',
+      ['the criteria it uses, such as vision and community value, are vague', 'it always chooses the highest bidder', 'it refuses to publish its decisions', 'applicants are not allowed to hire consultants', 'it collects revenue for the park'],
+      '<p>Passage A says such criteria "are vague", which invites favouritism. {A}.</p>'),
+    it('lsat-rcc-27010', 3, 'function', 'The author of Passage B responds to the charge of favouritism by',
+      ['granting that it is real while arguing that open criteria, recorded scores and review can manage it', 'denying that any committee has ever acted unfairly', 'arguing that favouritism is impossible in an auction', 'showing that bidders never hire consultants', 'proposing that the city set aside licences for small firms'],
+      '<p>Passage B says the charge "is real but manageable", then lists published criteria, recorded scores and review. {A}. The set-aside idea comes from Passage A.</p>'),
+    it('lsat-rcc-27011', 3, 'agreement', 'The authors of the two passages would be most likely to agree that',
+      ['applicants under a committee system often hire consultants to help prepare their proposals', 'auctions always select the operator who serves the public best', 'committees never act unfairly', 'small businesses should never be helped', 'a city should not collect revenue from a licence'],
+      '<p>Passage A says applicants "hire consultants to write proposals"; Passage B says bidders hire advisers "just as applicants do for proposals". Both accept that applicants do so. {A}.</p>'),
+    it('lsat-rcc-27012', 4, 'function', 'The author of Passage B mentions a firm that wants the site only to keep a rival out primarily to',
+      ['suggest that a high bid may reflect motives unconnected with serving the public', 'show that rivals are always harmed by auctions', 'argue that all bidders are dishonest', 'explain how committees score applicants', 'illustrate the revenue gained by the city'],
+      '<p>The example shows that a winning bid need not mean the winner will serve visitors well, which answers Passage A’s claim that the top bidder values the licence most for good reasons. {A}.</p>'),
+    it('lsat-rcc-27013', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['the highest bidder is likely to be the operator who serves the public best', 'a city should use some method to choose an operator', 'bidders may use consultants', 'a city can collect revenue from a licence', 'park cafés can be run by local operators'],
+      '<p>Passage A holds that the highest bidder values the licence most because she expects to serve customers well; Passage B says a high bid may be recovered at the public’s expense. {A}.</p>'),
+    it('lsat-rcc-27014', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim in Passage A that an auction puts the licence in the hands of the operator who will serve customers best?',
+      ['In several cities, winning bidders usually recovered their bids by raising prices and cutting service rather than by attracting more customers.', 'Auctions raise money for park upkeep.', 'Some winning bidders hired local staff.', 'Committees often take months to decide.', 'Park cafés are popular with families.'],
+      '<p>Passage A reasons that the money must be earned back by serving customers well. Evidence that winners usually earned it back by raising prices and cutting service breaks that link. {A}. The others do not bear on how winners recover their bids.</p>')
+  ],
+};
+})();

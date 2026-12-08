@@ -2697,3 +2697,75 @@ return {
   ],
 };
 })();
+
+// ---- sf-pottery-seriation ----
+export const sf_pottery_seriation = (() => {
+// LSAT RC passage (humanities, structure and function): ordering sites by pottery styles. Original, written for fibub.
+const it = rc('p2911');
+return {
+  group: 'p2911',
+  passage: { title: 'Passage: putting sites in order with broken pots', passage: `<p>Pottery is the archaeologist’s most common find. Fired clay does not rot, and a broken pot yields many fragments, so a single house can leave thousands of sherds. For a long time the main use of these fragments was to date a site: if a layer of earth held sherds in a certain style, the layer was assigned the date of the style. The method has an evident weakness, which is that styles had to be dated by something else first, usually a coin or a written record found with them, and most excavations had neither.</p>
+<p>A solution was proposed in the early twentieth century by archaeologists working in the American Southwest and in Egypt, who noticed that pottery styles follow a pattern. A new style appears, gradually grows popular, then fades as another takes its place. If one counts the share of each style in a series of sites or layers, the shares rise and fall like waves, and the sites can be arranged in an order in which each style’s share rises smoothly and then falls. This arrangement, called seriation, gives a relative order of sites without any outside date. It rests on an assumption: that styles spread through a population at about the same pace, so that a difference between sites means a difference in time and not in wealth or place.</p>
+<p>The assumption does not always hold, as critics soon pointed out. A style may be taken up in a capital years before it reaches villages, and a rich household may buy new styles while a poor one keeps using old ones. Seriation applied to sites from different regions or social classes can therefore put them in a false order. Archaeologists have responded by using it within a single region and class, and by combining it with other evidence, such as the layers in which sherds lie, which show which was laid down first.</p>
+<p>The method has since been strengthened by newer techniques. Radiocarbon dating of material found with sherds now supplies absolute dates for key sites, and these anchor the relative sequence to the calendar. Chemical analysis of the clay allows a sherd to be traced to a particular source, showing which sherds were traded and which made locally, so that a style that spread by trade can be told from one that spread by imitation. Seriation is no longer the main means of dating that it once was, but it remains useful, because it supplies the order in which many sites must be arranged before outside dates can be applied.</p>` },
+  items: [
+    it('lsat-rcs-27001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Seriation orders sites from changes in the share of pottery styles, has limits that archaeologists have learned to manage, and remains useful alongside newer techniques.', 'Pottery styles never change over time.', 'Coins are the only reliable way to date a site.', 'Seriation should be abandoned because it is always misleading.', 'Chemical analysis has made seriation unnecessary.'],
+      '<p>The passage describes the method, its assumption and its limits, and says that it remains useful alongside radiocarbon and chemical analysis. {A}.</p>'),
+    it('lsat-rcs-27002', 2, 'function', 'The author mentions coins and written records in the first paragraph primarily to',
+      ['show what styles were usually dated by first, and why most excavations could not use this method', 'argue that pottery should be ignored', 'describe how seriation works', 'show that most sites had written records', 'explain how clay is analysed'],
+      '<p>Styles "had to be dated by something else first, usually a coin or a written record", and most excavations had neither. That is the weakness of the method. {A}.</p>'),
+    it('lsat-rcs-27003', 3, 'function', 'The second paragraph serves primarily to',
+      ['explain how a regular pattern in the popularity of styles allows sites to be placed in order', 'prove that all pottery is from the same period', 'describe how sherds are made', 'argue that styles spread unevenly', 'introduce the use of radiocarbon dating'],
+      '<p>The paragraph describes rising and falling shares of styles and says that arranging sites by them gives a relative order. {A}. Uneven spread is the subject of the third paragraph.</p>'),
+    it('lsat-rcs-27004', 3, 'function', 'The author mentions a capital and villages, and rich and poor households, primarily to',
+      ['give examples of situations in which the assumption of an even pace of spread fails', 'argue that capitals have better pottery', 'show that poor households make no pottery', 'explain why layers lie in order', 'describe how radiocarbon dating is calibrated'],
+      '<p>These are cases where a style reaches different groups at different times, so differences between sites may not mean differences in date. {A}.</p>'),
+    it('lsat-rcs-27005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common find and its early use are described, a method that improves on that use is explained, objections to the method and responses are given, and newer techniques that supplement it are discussed.', 'Two methods of dating are compared and one is rejected.', 'A history of pottery is given in date order.', 'A claim is made and each objection is refuted without qualification.', 'A rule is stated and applied to a single case.'],
+      '<p>Paragraph 1 gives pottery and its early use, paragraph 2 the method, paragraph 3 the objections and responses, and paragraph 4 newer techniques. {A}.</p>'),
+    it('lsat-rcs-27006', 4, 'function', 'The last paragraph serves primarily to',
+      ['describe how newer techniques complement seriation and have given it a more modest role', 'reject the use of seriation altogether', 'reintroduce the dating of sites by coins', 'show that chemical analysis is unreliable', 'argue that sherds should not be traded'],
+      '<p>The paragraph says that radiocarbon dates anchor the sequence, that chemical analysis separates trade from imitation, and that seriation remains useful but is no longer the main method. {A}.</p>'),
+    it('lsat-rcs-27007', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['An order produced by combining the sherd shares of a wealthy quarter and a poor quarter of one town might mislead.', 'Seriation always gives exact calendar dates.', 'Styles spread at the same pace in every population.', 'Radiocarbon dating has made layers irrelevant.', 'Sherds cannot be traced to a source.'],
+      '<p>The third paragraph warns that sites from different social classes may be put in a false order because wealthy households adopt new styles sooner. {A}. The passage says seriation gives only relative order.</p>')
+  ],
+};
+})();
+
+// ---- sf-inflation-expectations ----
+export const sf_inflation_expectations = (() => {
+// LSAT RC passage (social science, structure and function): inflation expectations. Original, written for fibub.
+const it = rc('p2912');
+return {
+  group: 'p2912',
+  passage: { title: 'Passage: prices that rise because we expect them to', passage: `<p>When prices rise by a few percent a year, most people barely notice. When they rise by ten percent, everyone does, and a great deal of everyday behaviour changes. Workers ask for larger raises, shops mark up goods in advance, and lenders demand higher interest. Economists call what people expect prices to do "inflation expectations", and a growing body of work suggests that these expectations matter as much as the actual rise in prices, because they shape the decisions that bring about the rise.</p>
+<p>The mechanism is simple. A baker who expects flour and wages to cost five percent more next year will raise the price of bread today, so as not to be caught short. A union that expects prices to rise will ask for a raise to cover it. Each decision is reasonable on its own, yet together they make the expected rise happen: the prediction fulfils itself. A central bank that wants to hold inflation down therefore has two tasks. It must curb the demand that pushes prices up, by raising interest rates when necessary, and it must persuade people that it will keep inflation low, so that they do not build a rise into their prices and wages.</p>
+<p>The second task is harder, because it depends on credibility, which cannot be commanded. A bank that has let inflation run high in the past will find its assurances not believed. Evidence of the importance of credibility comes from episodes in which inflation fell with surprisingly little unemployment: in those cases the central bank had announced its target firmly, and public expectations moved down before prices did. In others, where an announced target had been missed repeatedly, the same interest-rate rises caused deep recessions before inflation yielded. The comparison is imperfect, since the countries differed in many ways, but it points consistently in one direction.</p>
+<p>Surveys of households add a complication. Expectations are not formed the way economists’ models assume. People tend to rely on the prices they see most often, such as petrol and groceries, and to ignore the prices of goods they rarely buy, so that expectations track the most visible prices more than the average. Younger people, who have never lived through high inflation, tend to expect less than older people who remember it. Central banks that wish to manage expectations must therefore study these habits and communicate in terms people use in daily life, instead of simply announcing a number. Whether such communication works as well as the theory promises is an open question, but it is hard to doubt that what people think will happen is part of what does.</p>` },
+  items: [
+    it('lsat-rcs-27008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['What people expect prices to do helps to determine what they do, so central banks must influence expectations as well as demand, which requires credibility and an understanding of how households form their expectations.', 'Inflation is caused only by shortages of flour.', 'Central banks can control prices by announcing a number.', 'Younger people always expect more inflation than older people.', 'Interest rates have no effect on prices.'],
+      '<p>The passage argues that expectations help to cause inflation, that banks need credibility to manage them, and that households form expectations in particular ways. {A}. The claim that interest rates have no effect on prices denies what the second paragraph says about rates.</p>'),
+    it('lsat-rcs-27009', 2, 'function', 'The author describes the baker and the union primarily to',
+      ['show how decisions that are each reasonable can together make an expected rise in prices happen', 'argue that bakers set prices unfairly', 'describe how central banks set interest rates', 'prove that wages never rise', 'compare two kinds of household'],
+      '<p>The paragraph says each decision "is reasonable on its own, yet together they make the expected rise happen". {A}.</p>'),
+    it('lsat-rcs-27010', 3, 'function', 'The third paragraph serves primarily to',
+      ['explain why persuading people is the harder task for a central bank and to give evidence of the importance of credibility', 'argue that interest rates should never be raised', 'describe how prices are measured', 'show that unemployment is always low when inflation falls', 'introduce a complication about household surveys'],
+      '<p>The paragraph opens by calling the second task harder and then gives episodes in which credibility mattered. {A}. The household surveys come in the fourth paragraph.</p>'),
+    it('lsat-rcs-27011', 3, 'function', 'The author’s remark that the comparison of episodes is "imperfect" serves primarily to',
+      ['concede a limitation of the evidence while maintaining that it points one way', 'reject the evidence as worthless', 'show that the countries were alike', 'suggest that credibility has no effect', 'introduce a new theory of prices'],
+      '<p>The author notes that the countries "differed in many ways" but says the comparison "points consistently in one direction". {A}.</p>'),
+    it('lsat-rcs-27012', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is introduced, the mechanism behind it is explained, evidence on how to manage it is given, and a complication is added.', 'Two theories are compared and one is rejected.', 'A history of inflation is given in date order.', 'A policy is proposed and each objection is answered.', 'A series of surveys is summarised without comment.'],
+      '<p>Paragraph 1 introduces expectations, paragraph 2 explains the mechanism and the bank’s two tasks, paragraph 3 gives evidence about credibility, and paragraph 4 adds the complication from household surveys. {A}.</p>'),
+    it('lsat-rcs-27013', 4, 'function', 'The final paragraph serves primarily to',
+      ['complicate the earlier account by showing that households form expectations in ways that models do not assume, and to suggest what banks should do', 'repeat the evidence from the third paragraph', 'argue that central banks should stop communicating', 'prove that the theory has been confirmed', 'describe how interest rates are set'],
+      '<p>The paragraph begins "Surveys of households add a complication", describes how people form expectations, and concludes that banks must study these habits. {A}.</p>'),
+    it('lsat-rcs-27014', 5, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A central bank that has repeatedly missed its announced target would probably face higher costs in bringing down inflation than one with a record of meeting its target.', 'Interest-rate rises never cause a recession.', 'A bank can restore credibility at once by announcing a new target.', 'Household expectations always match the average rise in prices.', 'Older people always expect less inflation than younger people.'],
+      '<p>The third paragraph says that where targets had been missed repeatedly, rate rises "caused deep recessions before inflation yielded", while firm announcers saw inflation fall with little unemployment. {A}. The passage says that credibility "cannot be commanded".</p>')
+  ],
+};
+})();

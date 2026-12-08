@@ -39,6 +39,8 @@ const syncStars = () => {
 };
 syncStars();
 document.addEventListener('fibub:mytools', syncStars);
+// Subject pages add their stars with a script (keeps big pages small), then ask for them to be set.
+document.addEventListener('fibub:stars', syncStars);
 
 /** The starred tools, in the order they were added, as index entries. */
 export async function myEntries(): Promise<Entry[]> {

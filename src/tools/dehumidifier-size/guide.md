@@ -14,7 +14,7 @@ order: 4087
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [ac-size-calculator, hvac-room-load, square-footage-calculator, heating-btu-calculator]
+related: [ac-size-calculator, hvac-room-load, square-footage-calculator, heating-btu-calculator, humidifier-size]
 sources:
   - "Sizing chart in the style of the AHAM and ENERGY STAR dehumidifier tables (pints per day by floor area and dampness, for an 8 ft ceiling). The numbers are fibub's editable defaults and were NOT re-opened on 2026-12-08: check the official source (energystar.gov, ahamdir.com)."
   - "The US test for the pints-per-day label changed in 2019 from 80 F to 65 F; boxes rated on the newer test show smaller numbers. The 0.7 share is a rough rule fibub uses (50 pints on the old test is about 35 on the new one); it is editable and not confirmed."

@@ -12,7 +12,7 @@ order: 580
 icon: check
 works: offline
 updated: 2026-11-09
-related: [huffman-coding, entropy-calculator, link-budget-calculator, cipher-teacher, checksum-checker, constellation-ber]
+related: [huffman-coding, entropy-calculator, link-budget-calculator, cipher-teacher, checksum-checker, constellation-ber, secret-sharing]
 sources:
   - "Methods: Hamming (1950); CRC parameters in the Rocksoft model with the standard check values; Reed-Solomon (1960) decoded with Berlekamp-Massey and Forney as in common textbooks (general methods)."
   - "Checked against the reedsolo Python package (encodings, error positions and decodings of ten random blocks with up to nsym/2 errors, and a block with too many errors), crcmod and zlib (eight CRCs on three inputs), and exhaustive single and double error tests of every Hamming code."

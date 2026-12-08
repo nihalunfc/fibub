@@ -12,7 +12,7 @@ order: 3523
 icon: ruler
 works: offline
 updated: 2026-12-07
-related: [flooring-calculator, paint-calculator, field-area]
+related: [flooring-calculator, paint-calculator, field-area, price-per-square-foot]
 sources:
   - "Shape formulas are standard geometry. 1 foot = 0.3048 m, 1 yard = 0.9144 m, 1 acre = 4,046.8564224 m² = 43,560 sq ft (international). Cent and guntha, as used in Indian land records: 1 cent = 1/100 acre = 435.6 sq ft; 1 guntha = 1/40 acre = 1,089 sq ft (33 ft x 33 ft) in states such as Maharashtra and Karnataka. Definitions vary by state and some places use local feet or ground units: check the official source (your state's land records office). Checked 2026-12-07."
 flow:

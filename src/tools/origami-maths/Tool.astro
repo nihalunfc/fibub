@@ -1,0 +1,246 @@
+---
+// #T1906 Origami maths: fold axioms, constructions, single vertices and crease-pattern layers.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax om">
+  <div class="ax-card">
+    <label>Example <select class="om-ex" aria-label="Example"></select></label>
+    <p class="ax-help om-exnote"></p>
+    <div class="ax-seg" style="margin-top:12px" role="tablist">
+      <button type="button" data-tab="axiom" aria-pressed="true">Axioms</button>
+      <button type="button" data-tab="cons" aria-pressed="false">Constructions</button>
+      <button type="button" data-tab="vertex" aria-pressed="false">One vertex</button>
+      <button type="button" data-tab="grid" aria-pressed="false">Crease grid</button>
+      <button type="button" data-tab="strip" aria-pressed="false">Strips</button>
+    </div>
+  </div>
+
+  <section class="ax-card om-p" data-p="axiom">
+    <label>Axiom <select class="om-ax" aria-label="Axiom"></select></label>
+    <p class="ax-help om-axnote"></p>
+    <div class="ax-row" style="margin-top:8px"><div class="ax-seg om-sol"></div><button type="button" class="btn secondary small om-reset">Reset points</button></div>
+    <canvas class="om-cv om-cva" role="img" aria-label="Paper square with the fold line"></canvas>
+    <p class="ax-help">Drag the dots. Black dots are points, blue dots define the blue lines. The green line is the crease; open circles show where the points land.</p>
+    <div class="om-axout" aria-live="polite"></div>
+  </section>
+
+  <section class="ax-card om-p" data-p="cons" hidden>
+    <label>Construction <select class="om-c" aria-label="Construction"><option value="abe">Trisect any angle (Abe)</option><option value="messer">Double the cube (fold the cube root of 2)</option><option value="beloch">Cube roots by Beloch's fold</option><option value="haga">Haga's theorems</option></select></label>
+    <div class="om-cpar ax-grid" style="margin-top:10px"></div>
+    <canvas class="om-cv om-cvc" role="img" aria-label="Construction drawn on paper"></canvas>
+    <div class="om-cout" aria-live="polite"></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary om-png">PNG</button><button type="button" class="btn secondary om-copy">Copy result</button></div>
+  </section>
+
+  <section class="ax-card om-p" data-p="vertex" hidden>
+    <label>Angles around the vertex, in degrees, going round <input class="om-ang" spellcheck="false" value="90, 90, 90, 90" /></label>
+    <div class="ax-row" style="margin-top:8px"><span class="ax-help" style="margin:0">Creases (tap to switch):</span><span class="om-chips"></span></div>
+    <p class="ax-err om-verr" hidden></p>
+    <canvas class="om-cv om-cvv" role="img" aria-label="Crease vertex"></canvas>
+    <div class="om-vout" aria-live="polite"></div>
+    <div class="ax-row"><button type="button" class="btn secondary small om-useval">Use a valid assignment</button></div>
+  </section>
+
+  <section class="ax-card om-p" data-p="grid" hidden>
+    <div class="ax-grid"><label>Rows <select class="om-gr"><option>2</option><option selected>3</option><option>4</option></select></label><label>Columns <select class="om-gc"><option>2</option><option selected>3</option><option>4</option></select></label>
+    <label>Pattern <select class="om-gp" aria-label="Pattern"></select></label></div>
+    <canvas class="om-cv om-cvg" role="img" aria-label="Crease grid"></canvas>
+    <p class="ax-help">Tap a crease to switch it between mountain (red, dash-dot) and valley (blue, dashed). Dots on the inner corners: green if Maekawa's rule holds there (three of one kind, one of the other), red if not.</p>
+    <div class="om-gout" aria-live="polite"></div>
+    <canvas class="om-cv om-cvf" role="img" aria-label="Folded stack"></canvas>
+  </section>
+
+  <section class="ax-card om-p" data-p="strip" hidden>
+    <p class="ax-help">Folding a strip of width 1 flat so that it turns by 360° ÷ n at each fold gives a regular n-gon ring. The crease lies at 180° ÷ n to the strip's edge. Tied in a simple overhand knot and pulled flat, a strip makes a regular pentagon (n = 5): five folds, each turning 72°.</p>
+    <div class="ax-scroll"><table class="om-strip"></table></div>
+  </section>
+</div>
+
+<style is:inline>
+  .om-p[hidden] { display: none; }
+  .om-cv { display: block; width: 100%; max-width: 560px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  .om-cvv, .om-cvf { touch-action: pan-y; }
+  .om-axout, .om-cout, .om-vout, .om-gout { margin-top: 10px; font-size: 15px; overflow-wrap: anywhere; }
+  .om-axout p, .om-cout p, .om-vout p, .om-gout p { margin: 4px 0; }
+  .om-big { font-size: 20px; font-weight: 750; }
+  .om-chip { display: inline-block; min-width: 2.4em; padding: 6px 8px; margin: 2px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 14px; cursor: pointer; }
+  .om-chip.M { border-color: #b3261e; color: #b3261e; } .om-chip.V { border-color: #1f5fae; color: #1f5fae; }
+  .om-strip th, .om-strip td { white-space: nowrap; }
+</style>
+
+<script>
+  import * as O from '../../lib/sci/origami-maths';
+  import { OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.om') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const fit = (cv: HTMLCanvasElement, h?: number) => { const w = Math.max(240, Math.floor(cv.clientWidth || 320)); const hh = h ?? w; const dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr); cv.style.height = hh + 'px'; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h: hh }; };
+  const f = (x: number, d = 4) => (Math.abs(x) < 5e-13 ? '0' : String(+x.toFixed(d)));
+  type View = { x0: number; y0: number; x1: number; y1: number };
+  const mk = (w: number, h: number, v: View) => { const s = Math.min(w / (v.x1 - v.x0), h / (v.y1 - v.y0)); const ox = (w - s * (v.x1 - v.x0)) / 2, oy = (h - s * (v.y1 - v.y0)) / 2; return { X: (x: number) => ox + (x - v.x0) * s, Y: (y: number) => h - oy - (y - v.y0) * s, ix: (px: number) => (px - ox) / s + v.x0, iy: (py: number) => (h - oy - py) / s + v.y0, s }; };
+  const SQ: View = { x0: -0.2, y0: -0.2, x1: 1.2, y1: 1.2 };
+  function paper(ctx: CanvasRenderingContext2D, T: ReturnType<typeof mk>, pal: ReturnType<typeof pagePalette>, w: number, h: number) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.fillStyle = pal.day; ctx.fillRect(T.X(0), T.Y(1), T.s, T.s); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.strokeRect(T.X(0), T.Y(1), T.s, T.s); }
+  function drawLine(ctx: CanvasRenderingContext2D, T: ReturnType<typeof mk>, l: O.Line, v: View, col: string, wd = 2, dash: number[] = []) { const seg = O.clipLine(l, v.x0, v.y0, v.x1, v.y1); if (!seg) return; ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(T.X(seg[0].x), T.Y(seg[0].y)); ctx.lineTo(T.X(seg[1].x), T.Y(seg[1].y)); ctx.stroke(); ctx.setLineDash([]); }
+  function dot(ctx: CanvasRenderingContext2D, T: ReturnType<typeof mk>, p: O.Pt, col: string, r = 5, open = false, label = '') { ctx.beginPath(); ctx.arc(T.X(p.x), T.Y(p.y), r, 0, 7); if (open) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); } if (label) { ctx.fillStyle = col; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(label, T.X(p.x) + 7, T.Y(p.y) - 6); } }
+  const arrow = (ctx: CanvasRenderingContext2D, T: ReturnType<typeof mk>, a: O.Pt, b: O.Pt, col: string) => { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(T.X(a.x), T.Y(a.y)); ctx.lineTo(T.X(b.x), T.Y(b.y)); ctx.stroke(); ctx.setLineDash([]); };
+
+  // ---------- axioms ----------
+  const AX = [
+    { n: 1, t: 'Fold through two points', need: 'P1,P2', note: 'The crease is the line through both points.' },
+    { n: 2, t: 'Fold one point onto another', need: 'P1,P2', note: 'The crease is the perpendicular bisector of the two points.' },
+    { n: 3, t: 'Fold one line onto another', need: 'L1,L2', note: 'The crease bisects the angle between the lines (two answers; one if they are parallel). This is how you bisect an angle.' },
+    { n: 4, t: 'Fold through a point, perpendicular to a line', need: 'P1,L1', note: 'One crease: the perpendicular from the point to the line.' },
+    { n: 5, t: 'Fold a point onto a line, crease through another point', need: 'P1,L1,P2', note: 'A circle round the second point meets the line in 0, 1 or 2 places: so 0, 1 or 2 creases. Square roots live here.' },
+    { n: 6, t: 'Fold two points onto two lines at once', need: 'P1,L1,P2,L2', note: 'Common tangent of two parabolas: 0, 1, 2 or 3 creases. This is a cubic equation, which ruler and compass cannot solve, so origami goes beyond them.' },
+    { n: 7, t: 'Fold a point onto a line, crease perpendicular to another line', need: 'P1,L1,L2', note: 'One crease, or none if the lines are perpendicular in the wrong way.' },
+  ];
+  const DEF: Record<string, O.Pt> = { P1: O.P(0.22, 0.3), P2: O.P(0.72, 0.74), A1: O.P(0.08, 0.92), A2: O.P(0.95, 0.62), B1: O.P(0.12, 0.08), B2: O.P(0.9, 0.3) };
+  let pts: Record<string, O.Pt> = {}; let sols: O.Line[] = []; let pick = 0; let axN = 6;
+  const axSel = q<HTMLSelectElement>('.om-ax'); axSel.append(...AX.map((a) => new Option(`${a.n}. ${a.t}`, String(a.n))));
+  const L1 = () => O.lineThrough(pts.A1, pts.A2), L2 = () => O.lineThrough(pts.B1, pts.B2);
+  function solveAx(): { ok: boolean; msg: string } {
+    const a = AX[axN - 1]; const need = a.need.split(','); const l1 = L1(), l2 = L2(); if ((need.includes('L1') && !l1) || (need.includes('L2') && !l2)) return { ok: false, msg: 'Two handles of a line are on top of each other.' };
+    const { P1, P2 } = pts; sols = [];
+    if (axN === 1) sols = O.axiom1(P1, P2); else if (axN === 2) sols = O.axiom2(P1, P2); else if (axN === 3) sols = O.axiom3(l1!, l2!); else if (axN === 4) sols = O.axiom4(P1, l1!); else if (axN === 5) sols = O.axiom5(P1, l1!, P2); else if (axN === 6) sols = O.axiom6(P1, l1!, P2, l2!); else sols = O.axiom7(P1, l1!, l2!);
+    if (pick >= sols.length) pick = 0; return { ok: true, msg: '' };
+  }
+  function drawAx() {
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.om-cva'); const { ctx, w, h } = fit(cv); const T = mk(w, h, SQ); paper(ctx, T, pal, w, h); const a = AX[axN - 1]; const need = a.need.split(','); const r = solveAx();
+    if (need.includes('L1')) { const l = L1(); if (l) drawLine(ctx, T, l, SQ, OKABE_ITO[0], 2); } if (need.includes('L2')) { const l = L2(); if (l) drawLine(ctx, T, l, SQ, OKABE_ITO[5], 2); }
+    const s = sols[pick]; if (s) { drawLine(ctx, T, s, SQ, '#146c34', 3); if (need.includes('P1')) { const im = O.reflect(s, pts.P1); arrow(ctx, T, pts.P1, im, pal.muted); dot(ctx, T, im, pal.ink, 6, true); } if (need.includes('P2') && (axN === 6)) { const im = O.reflect(s, pts.P2); arrow(ctx, T, pts.P2, im, pal.muted); dot(ctx, T, im, pal.ink, 6, true); } }
+    if (need.includes('P1')) dot(ctx, T, pts.P1, pal.ink, 6, false, 'P1'); if (need.includes('P2')) dot(ctx, T, pts.P2, pal.ink, 6, false, 'P2');
+    if (need.includes('L1')) { dot(ctx, T, pts.A1, OKABE_ITO[0], 6); dot(ctx, T, pts.A2, OKABE_ITO[0], 6); } if (need.includes('L2')) { dot(ctx, T, pts.B1, OKABE_ITO[5], 6); dot(ctx, T, pts.B2, OKABE_ITO[5], 6); }
+    const out = q('.om-axout'); const seg = q('.om-sol'); seg.innerHTML = ''; sols.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `Crease ${i + 1}`; b.setAttribute('aria-pressed', String(i === pick)); b.addEventListener('click', () => { pick = i; drawAx(); }); seg.append(b); });
+    if (!r.ok) { out.innerHTML = `<p>${r.msg}</p>`; return; }
+    if (!sols.length) { out.innerHTML = `<p class="om-big">No crease works</p><p>${axN === 5 ? 'The circle round the pivot point does not reach the line, so the point cannot be folded onto it. Move the pivot closer to the line.' : axN === 6 ? 'The two parabolas have no common tangent here. Move a point or a line.' : 'The points or lines are in a position where this fold does not exist (for example parallel lines in axiom 7).'}</p>`; return; }
+    out.innerHTML = `<p class="om-big">${sols.length} crease${sols.length > 1 ? 's' : ''}</p><p>Showing crease ${pick + 1}: direction ${f(O.dirAngle(s!), 3)}° from the horizontal, equation ${f(s!.nx)}x + ${f(s!.ny)}y = ${f(s!.c)}.</p>` + (axN === 6 ? `<p>P1 lands at (${f(O.reflect(s!, pts.P1).x)}, ${f(O.reflect(s!, pts.P1).y)}), P2 at (${f(O.reflect(s!, pts.P2).x)}, ${f(O.reflect(s!, pts.P2).y)}).</p>` : '');
+  }
+  function setAxiom(n: number) { axN = n; pick = 0; pts = Object.fromEntries(Object.entries(DEF).map(([k, v]) => [k, { ...v }])); if (n === 5) { pts.P2 = O.P(0.5, 0.45); pts.A1 = O.P(0.9, 0.05); pts.A2 = O.P(0.9, 0.95); } if (n === 6) { pts.P1 = O.P(0.2, 0.55); pts.A1 = O.P(0, 0.9); pts.A2 = O.P(1, 0.9); pts.P2 = O.P(0.4, 0.15); pts.B1 = O.P(0.85, 0.05); pts.B2 = O.P(0.85, 0.95); } axSel.value = String(n); q('.om-axnote').textContent = AX[n - 1].note; drawAx(); }
+  { let drag: string | null = null; const cv = q<HTMLCanvasElement>('.om-cva'); const where = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); const T = mk(r.width, r.height, SQ); return O.P(T.ix(e.clientX - r.left), T.iy(e.clientY - r.top)); };
+    cv.addEventListener('pointerdown', (e) => { const p = where(e); const r = cv.getBoundingClientRect(); const T = mk(r.width, r.height, SQ); const need = AX[axN - 1].need.split(','); const names = [...need.filter((x) => x.startsWith('P')), ...(need.includes('L1') ? ['A1', 'A2'] : []), ...(need.includes('L2') ? ['B1', 'B2'] : [])]; let best = '', bd = 26 / T.s; for (const nme of names) { const d = O.dist(p, pts[nme]); if (d < bd) { bd = d; best = nme; } } if (best) { drag = best; cv.setPointerCapture(e.pointerId); e.preventDefault(); } });
+    cv.addEventListener('pointermove', (e) => { if (!drag) return; const p = where(e); pts[drag] = O.P(Math.max(-0.15, Math.min(1.15, p.x)), Math.max(-0.15, Math.min(1.15, p.y))); drawAx(); });
+    const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
+
+  // ---------- constructions ----------
+  let cText = '';
+  function cPar(html: string, bind: (el: HTMLElement) => void) { const el = q('.om-cpar'); el.innerHTML = html; bind(el); }
+  function drawCons() {
+    const kind = q<HTMLSelectElement>('.om-c').value; const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.om-cvc'); const { ctx, w, h } = fit(cv); const out = q('.om-cout');
+    if (kind === 'abe') {
+      const al = +((q('.om-par1') as HTMLInputElement | null)?.value ?? 50); const a = (al * Math.PI) / 180; const hh = Math.min(0.95, 1.9 * Math.tan(a / 3)); const r = O.abeTrisect(a, hh); const T = mk(w, h, SQ); paper(ctx, T, pal, w, h);
+      drawLine(ctx, T, { nx: -Math.sin(a), ny: Math.cos(a), c: 0 }, { x0: 0, y0: 0, x1: 1, y1: 1 }, OKABE_ITO[0], 2.5); drawLine(ctx, T, { nx: 0, ny: 1, c: hh }, SQ, pal.muted, 1, [4, 3]); drawLine(ctx, T, { nx: 0, ny: 1, c: hh / 2 }, SQ, pal.muted, 1, [4, 3]);
+      if (!r.ok || !r.fold || !r.a2 || !r.d2) { out.innerHTML = '<p>No fold found for this angle.</p>'; cText = ''; return; }
+      drawLine(ctx, T, r.fold, SQ, '#146c34', 3); drawLine(ctx, T, { nx: -Math.sin(r.third), ny: Math.cos(r.third), c: 0 }, { x0: 0, y0: 0, x1: 1.4, y1: 1.4 }, OKABE_ITO[1], 2.5); dot(ctx, T, O.P(0, 0), pal.ink, 5, false, 'A'); dot(ctx, T, O.P(0, hh), pal.ink, 5, false, 'D'); dot(ctx, T, r.a2, pal.ink, 6, true, "A'"); dot(ctx, T, r.d2, pal.ink, 6, true, "D'");
+      const deg = (r.third * 180) / Math.PI; cText = `Abe trisection of ${al}°: measured ${deg.toFixed(10)}°, exact ${(al / 3).toFixed(10)}°`;
+      out.innerHTML = `<p class="om-big">${al}° ÷ 3 = ${f(al / 3, 6)}°</p><p>Crease the paper flat at heights ${f(hh / 2, 3)} and ${f(hh, 3)} (dashed). Fold so corner A lands on the lower crease and D lands on the blue angle line. The line from A to A' (orange) makes ${deg.toFixed(8)}° with the bottom edge: an error of ${Math.abs(deg - al / 3).toExponential(1)}°.</p><p class="ax-help">This is axiom 6, so it can do what ruler and compass cannot: trisect every angle. The height is chosen so A' stays on the paper.</p>`;
+    } else if (kind === 'messer') {
+      const m = O.messerCubeRoot(); const T = mk(w, h, SQ); paper(ctx, T, pal, w, h); drawLine(ctx, T, { nx: 1, ny: 0, c: 2 / 3 }, SQ, pal.muted, 1, [4, 3]); drawLine(ctx, T, m.fold, SQ, '#146c34', 3); const b1 = O.P(1 / 3, 0);
+      arrow(ctx, T, O.P(0, 0), m.a2, pal.muted); arrow(ctx, T, b1, m.b2, pal.muted); dot(ctx, T, O.P(0, 0), pal.ink, 5, false, 'A'); dot(ctx, T, b1, pal.ink, 5, false, '⅓'); dot(ctx, T, m.a2, pal.ink, 6, true, "A'"); dot(ctx, T, m.b2, pal.ink, 6, true);
+      cText = `Messer fold: top edge cut in ratio 1 : ${m.ratio.toFixed(12)} (cube root of 2 = ${Math.cbrt(2).toFixed(12)})`;
+      out.innerHTML = `<p class="om-big">${f(m.ratio, 10)} ≈ ∛2</p><p>Mark the third of the bottom edge and the vertical crease at ⅔. Fold corner A onto the top edge so that the ⅓ mark lands on the ⅔ crease (axiom 6). A' then cuts the top edge into pieces 1 : ${m.ratio.toFixed(10)}. The cube root of 2 is ${Math.cbrt(2).toFixed(10)}: a cube of side ∛2 has twice the volume of a unit cube. Ruler and compass cannot make it (Wantzel, 1837); one fold can.</p>`;
+    } else if (kind === 'beloch') {
+      const k = +((q('.om-par1') as HTMLSelectElement | null)?.value ?? 2); const b = O.belochCubeRoot(k); const v: View = { x0: -k - 0.6, y0: -2.2, x1: k + 0.6, y1: 2.2 }; const T = mk(w, h, v); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+      if (!b.fold) { out.innerHTML = '<p>No fold found.</p>'; return; }
+      drawLine(ctx, T, b.l1, v, OKABE_ITO[0], 2); drawLine(ctx, T, b.l2, v, OKABE_ITO[5], 2); drawLine(ctx, T, b.fold, v, '#146c34', 3); dot(ctx, T, b.p1, pal.ink, 5, false, 'P1'); dot(ctx, T, b.p2, pal.ink, 5, false, 'P2'); dot(ctx, T, O.reflect(b.fold, b.p1), pal.ink, 6, true); dot(ctx, T, O.reflect(b.fold, b.p2), pal.ink, 6, true);
+      cText = `Beloch fold for x^3 = ${k}: slope ${b.root.toFixed(12)}`;
+      out.innerHTML = `<p class="om-big">slope = ${f(b.root, 10)}</p><p>To solve x³ = ${k}: put P1 = (0, 1) and P2 = (−${k}, 0), draw the lines y = −1 and x = ${k}, then fold P1 onto the first line and P2 onto the second. The crease's slope is the cube root of ${k}: ${Math.cbrt(k).toFixed(10)}. Any cubic x³ + ax² + bx + c = 0 works the same way with P1 = (a, 1), P2 = (c, b), lines y = −1 and x = −c (Beloch, 1936). This drawing uses a larger sheet than the unit square so you can see all four objects.</p>`;
+    } else {
+      const t = +((q('.om-par1') as HTMLInputElement | null)?.value ?? 0.5); const r = O.haga(t); const T = mk(w, h, SQ); paper(ctx, T, pal, w, h); drawLine(ctx, T, r.crease, { x0: 0, y0: 0, x1: 1, y1: 1 }, '#146c34', 3); const a2 = O.P(t, 1); dot(ctx, T, O.P(0, 0), pal.ink, 5, false, 'A'); dot(ctx, T, a2, pal.ink, 6, true, "A'"); arrow(ctx, T, O.P(0, 0), a2, pal.muted);
+      dot(ctx, T, O.P(0, r.leftHit), OKABE_ITO[1], 5); if (r.rightHit !== null) { dot(ctx, T, O.P(1, r.rightHit), OKABE_ITO[1], 5); ctx.strokeStyle = OKABE_ITO[0]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(T.X(t), T.Y(1)); ctx.lineTo(T.X(1), T.Y(r.rightHit)); ctx.stroke(); }
+      const [la, lb, lc] = r.triangle; cText = `Haga: corner onto (${t}, 1); left edge at ${r.leftHit.toFixed(6)}; right edge at ${r.rightHit === null ? 'none' : r.rightHit.toFixed(6)}`;
+      out.innerHTML = `<p class="om-big">Corner onto ${f(t, 3)} along the top</p><p>The crease cuts the left edge at height (1 + t²)/2 = <b>${f(r.leftHit, 6)}</b>. The folded bottom edge crosses the right edge at <b>${r.rightHit === null ? 'no point on the paper' : f(r.rightHit, 6)}</b>. The right triangle at the top left has sides ${f(la, 4)}, ${f(lb, 4)} and ${f(lc, 4)}.</p>` + (Math.abs(t - 0.5) < 1e-9 ? `<p>At t = ½: 3/8, 4/8, 5/8 (a 3-4-5 triangle), the left edge is split 3 : 5 and the right edge at exactly ⅓. That is how you fold a square into thirds with no measuring (Haga, 1978).</p>` : `<p class="ax-help">Set t = 0.5 for Haga's classic: thirds and a 3-4-5 triangle.</p>`);
+    }
+  }
+  function setCons() { const kind = q<HTMLSelectElement>('.om-c').value; if (kind === 'abe') cPar('<label>Angle to trisect (degrees) <input class="om-par1" type="range" min="5" max="89" step="1" value="50" /></label><output class="om-pv">50°</output>', (el) => el.querySelector('input')!.addEventListener('input', (e) => { el.querySelector('output')!.textContent = (e.target as HTMLInputElement).value + '°'; drawCons(); })); else if (kind === 'haga') cPar('<label>Top-edge point t <input class="om-par1" type="range" min="0.05" max="0.95" step="0.01" value="0.5" /></label><output class="om-pv">0.50</output>', (el) => el.querySelector('input')!.addEventListener('input', (e) => { el.querySelector('output')!.textContent = (+(e.target as HTMLInputElement).value).toFixed(2); drawCons(); })); else if (kind === 'beloch') cPar('<label>Cube root of <select class="om-par1"><option>2</option><option>3</option><option>5</option></select></label>', (el) => el.querySelector('select')!.addEventListener('input', drawCons)); else cPar('', () => {}); drawCons(); }
+
+  // ---------- vertex ----------
+  let ang: number[] = [90, 90, 90, 90]; let vmv: O.MV[] = ['M', 'M', 'M', 'V'];
+  const VEX = [[90, 90, 90, 90], [60, 60, 60, 60, 60, 60], [90, 45, 90, 135], [30, 60, 120, 150], [45, 45, 90, 180], [120, 120, 120], [100, 80, 100, 80]];
+  function drawVertex() {
+    const err = q('.om-verr'); err.hidden = true; const raw = q<HTMLInputElement>('.om-ang').value; const parts = raw.split(/[,\s;]+/).filter(Boolean).map(Number);
+    const out = q('.om-vout'); const cv = q<HTMLCanvasElement>('.om-cvv'); const { ctx, w, h } = fit(cv, Math.min(Math.max(240, cv.clientWidth || 320), 360)); const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (parts.length < 2 || parts.some((x) => !Number.isFinite(x) || x <= 0)) { err.hidden = false; err.textContent = 'Type at least two positive angles separated by commas, for example 90, 90, 90, 90.'; out.innerHTML = ''; return; }
+    if (parts.length > 14) { err.hidden = false; err.textContent = 'Up to 14 creases, please.'; return; }
+    const total = O.sumAngles(parts); if (Math.abs(total - 360) > 1e-6) { err.hidden = false; err.textContent = `The angles add up to ${f(total, 4)}°, but a flat vertex needs 360°. ${total < 360 ? `The missing angle is ${f(360 - total, 4)}°.` : 'They add to too much.'}`; out.innerHTML = ''; return; }
+    ang = parts; if (vmv.length !== ang.length) vmv = ang.map((_, i) => (i === 0 && ang.length % 2 === 0 ? 'V' : 'M')); const n = ang.length;
+    const chips = q('.om-chips'); chips.innerHTML = ''; vmv.forEach((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'om-chip ' + m; b.textContent = `${i + 1}${m}`; b.addEventListener('click', () => { vmv[i] = vmv[i] === 'M' ? 'V' : 'M'; drawVertex(); }); chips.append(b); });
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 14; ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); let a0 = 0; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (let i = 0; i < n; i++) { const th = (a0 * Math.PI) / 180; const col = vmv[i] === 'M' ? '#b3261e' : '#1f5fae'; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.setLineDash(vmv[i] === 'M' ? [10, 3, 2, 3] : [6, 4]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(th), cy - R * Math.sin(th)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col; ctx.fillText(String(i + 1), cx + (R + 0) * 0.93 * Math.cos(th) - 0, cy - R * 0.93 * Math.sin(th) + 4); const mid = th + (ang[i] * Math.PI) / 360; ctx.fillStyle = pal.muted; ctx.fillText(f(ang[i], 2) + '°', cx + R * 0.55 * Math.cos(mid), cy - R * 0.55 * Math.sin(mid) + 4); a0 += ang[i]; }
+    const k = O.kawasaki(ang), m = O.maekawa(vmv), fl = O.flatFoldable(ang, vmv); const va = n % 2 === 0 ? O.validAssignments(ang) : { count: 0, maekawaCount: 0, first: null as O.MV[] | null };
+    out.innerHTML = `<p class="om-big">${fl ? 'Folds flat with these creases' : 'Does not fold flat like this'}</p>` +
+      `<p><b>Kawasaki</b> (alternate angles add to 180°): ${k.reason ? k.reason : `${f(k.even, 4)}° and ${f(k.odd, 4)}°: ${k.ok ? 'passes' : 'fails'}`}.</p><p><b>Maekawa</b> (mountains minus valleys = ±2): ${m.m} mountain, ${m.v} valley: ${m.ok ? 'passes' : 'fails'}.</p>` +
+      `<p><b>Crimp test</b> (fold the smallest angles away one by one): ${fl ? 'reduces to a single straight fold' : 'gets stuck or ends mismatched'}.</p>` + (n % 2 === 0 ? `<p>${va.count} of the ${va.maekawaCount} mountain/valley patterns that satisfy Maekawa fold flat.</p>` : '') +
+      (!k.ok && n % 2 === 0 ? '<p class="ax-help">With Kawasaki failing, no mountain/valley pattern can work: the paper would have to stretch or cut through itself.</p>' : '');
+    (q('.om-useval') as HTMLButtonElement).onclick = () => { if (va.first) { vmv = va.first.slice(); drawVertex(); } };
+  }
+
+  // ---------- grid ----------
+  let grid: O.Grid = O.emptyGrid(3, 3, () => 'V');
+  const PIN1: O.Grid = { rows: 3, cols: 3, h: [['M', 'V', 'V'], ['V', 'V', 'M']], v: [['V', 'M'], ['V', 'V'], ['M', 'V']] }; const PIN2: O.Grid = { rows: 3, cols: 3, h: [['V', 'V', 'M'], ['M', 'V', 'V']], v: [['M', 'V'], ['V', 'V'], ['V', 'M']] };
+  const gridKeys: [string, string][] = [['miura', 'A pattern that folds (found by search)'], ['pin1', 'Broken: pinwheel A (passes Maekawa, cannot fold)'], ['pin2', 'Broken: pinwheel B (a second one)'], ['allv', 'Broken: all valleys (fails Maekawa)']];
+  q<HTMLSelectElement>('.om-gp').append(...gridKeys.map(([v, t]) => new Option(t, v)));
+  let gridInit = false;
+  function loadPreset(id: string) { gridInit = true; const R = 3, C = 3; if (q<HTMLSelectElement>('.om-gr').value !== '3') q<HTMLSelectElement>('.om-gr').value = '3'; if (q<HTMLSelectElement>('.om-gc').value !== '3') q<HTMLSelectElement>('.om-gc').value = '3';
+    if (id === 'pin1') grid = JSON.parse(JSON.stringify(PIN1)); else if (id === 'pin2') grid = JSON.parse(JSON.stringify(PIN2)); else if (id === 'allv') grid = O.emptyGrid(R, C, () => 'V'); else { grid = O.emptyGrid(R, C, (kind, r, c) => (((kind === 'h' ? r + c : r + c + 1) % 2) ? 'M' : 'V')); for (let m = 0; m < 4096; m++) { let k = 0; const g = O.emptyGrid(R, C, () => ((m >> k++) & 1 ? 'M' : 'V')); if (O.gridVertexChecks(g).every((x) => x.maekawa) && O.gridLayerOrder(g).ok) { grid = g; break; } } } drawGrid(); }
+  type Hit = { kind: 'h' | 'v'; r: number; c: number };
+  const gview = () => { const R = grid.rows, C = grid.cols; return { v: { x0: -0.2, y0: -0.2, x1: C + 0.2, y1: R + 0.2 } as View, R, C }; };
+  function drawGrid() {
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.om-cvg'); const { R, C, v } = gview(); const w0 = Math.max(240, cv.clientWidth || 320); const { ctx, w, h } = fit(cv, Math.round((w0 * (R + 0.4)) / (C + 0.4))); const T = mk(w, h, v); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.fillStyle = pal.day; ctx.fillRect(T.X(0), T.Y(R), T.X(C) - T.X(0), T.Y(0) - T.Y(R)); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.strokeRect(T.X(0), T.Y(R), T.X(C) - T.X(0), T.Y(0) - T.Y(R));
+    // pattern y grows downward in cells; draw row r at screen top first: use pattern (x,y) -> screen (x, R - y)
+    const line = (x0: number, y0: number, x1: number, y1: number, m: O.MV) => { ctx.strokeStyle = m === 'M' ? '#b3261e' : '#1f5fae'; ctx.lineWidth = 3; ctx.setLineDash(m === 'M' ? [10, 3, 2, 3] : [6, 4]); ctx.beginPath(); ctx.moveTo(T.X(x0), T.Y(R - y0)); ctx.lineTo(T.X(x1), T.Y(R - y1)); ctx.stroke(); ctx.setLineDash([]); };
+    for (let r = 0; r < R - 1; r++) for (let c = 0; c < C; c++) line(c, r + 1, c + 1, r + 1, grid.h[r][c]); for (let r = 0; r < R; r++) for (let c = 0; c < C - 1; c++) line(c + 1, r, c + 1, r + 1, grid.v[r][c]);
+    for (const k of O.gridVertexChecks(grid)) { ctx.fillStyle = k.maekawa ? '#146c34' : '#b3261e'; ctx.beginPath(); ctx.arc(T.X(k.c + 1), T.Y(R - (k.r + 1)), 6, 0, 7); ctx.fill(); }
+    const out = q('.om-gout'); const checks = O.gridVertexChecks(grid); const good = checks.filter((k) => k.maekawa).length; const res = O.gridLayerOrder(grid, 1500000);
+    out.innerHTML = `<p class="om-big">${res.ok ? 'Folds flat' : res.reason === 'search limit' ? 'Search limit reached' : 'Cannot fold flat'}</p><p>Corners passing Maekawa: ${good} of ${checks.length}. Kawasaki holds at every corner (all angles are 90°).</p>` + (res.ok ? `<p>A valid layer order exists, bottom to top: squares ${res.order!.map((i) => i + 1).join(', ')} (numbered row by row from the top left).</p>` : good === checks.length ? `<p><b>Every corner looks fine on its own, yet no stacking order of the layers works:</b> some layer would have to pass through a crease. Deciding this for a general pattern is NP-hard (Bern and Hayes, 1996).</p>` : `<p>${res.reason === 'search limit' ? 'The search gave up; try a smaller grid.' : 'It already fails the local check at a corner, so it cannot fold flat.'}</p>`);
+    drawFolded(res);
+  }
+  function drawFolded(res: O.LayerResult) {
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.om-cvf'); const { ctx, w, h } = fit(cv, 200); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const fc = O.foldedCells(grid); ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9; const corners = (i: number) => { const r = Math.floor(i / grid.cols), c = i % grid.cols; const t = fc.tf[i]; return [[c, r], [c + 1, r], [c + 1, r + 1], [c, r + 1]].map(([x, y]) => ({ x: t.a * x + t.b * y + t.e, y: t.c * x + t.d * y + t.f })); };
+    for (let i = 0; i < fc.tf.length; i++) for (const p of corners(i)) { minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); miny = Math.min(miny, p.y); maxy = Math.max(maxy, p.y); }
+    const s = Math.min((w - 20) / (maxx - minx || 1), (h - 20) / (maxy - miny || 1)); const ox = (w - s * (maxx - minx)) / 2 - s * minx, oy = (h - s * (maxy - miny)) / 2 - s * miny; const order = res.order ?? fc.tf.map((_, i) => i);
+    order.forEach((i, k) => { const cs = corners(i); ctx.beginPath(); cs.forEach((p, j) => (j ? ctx.lineTo(ox + s * p.x, oy + s * p.y) : ctx.moveTo(ox + s * p.x, oy + s * p.y))); ctx.closePath(); ctx.globalAlpha = 0.55; ctx.fillStyle = fc.up[i] ? OKABE_ITO[5] : OKABE_ITO[4]; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.stroke(); void k; });
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText(res.ok ? 'folded footprint (blue: front side up, orange: back side up)' : 'folded footprint ignoring layers: the layers cannot be ordered', 6, h - 5);
+  }
+  { const cv = q<HTMLCanvasElement>('.om-cvg'); cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(); const { R, C, v } = gview(); const T = mk(r.width, r.height, v); const x = T.ix(e.clientX - r.left), yy = T.iy(e.clientY - r.top); const y = R - yy; let best: Hit | null = null, bd = 0.28;
+    for (let rr = 0; rr < R - 1; rr++) for (let c = 0; c < C; c++) { const d = Math.hypot(Math.max(0, Math.abs(x - (c + 0.5)) - 0.5), y - (rr + 1)); if (d < bd) { bd = d; best = { kind: 'h', r: rr, c }; } }
+    for (let rr = 0; rr < R; rr++) for (let c = 0; c < C - 1; c++) { const d = Math.hypot(x - (c + 1), Math.max(0, Math.abs(y - (rr + 0.5)) - 0.5)); if (d < bd) { bd = d; best = { kind: 'v', r: rr, c }; } }
+    if (best) { const a = best.kind === 'h' ? grid.h : grid.v; a[best.r][best.c] = a[best.r][best.c] === 'M' ? 'V' : 'M'; drawGrid(); } }); }
+  function resize() { const R = +q<HTMLSelectElement>('.om-gr').value, C = +q<HTMLSelectElement>('.om-gc').value; if (R === grid.rows && C === grid.cols) return; grid = O.emptyGrid(R, C, (kind, r, c) => (((kind === 'h' ? r + c : r + c + 1) % 2) ? 'M' : 'V')); drawGrid(); }
+
+  // ---------- strips ----------
+  function strips() { q('.om-strip').innerHTML = '<tr><th>n</th><th>Turn per fold</th><th>Interior angle</th><th>Crease angle to edge</th><th>Crease length (strip width 1)</th><th>Shortest side</th></tr>' + [3, 4, 5, 6, 7, 8, 10, 12].map((n) => { const s = O.stripPolygon(n, 1); return `<tr><td>${n}</td><td>${f(s.turn, 3)}°</td><td>${f(s.interior, 3)}°</td><td>${f(s.creaseAngle, 3)}°</td><td>${f(s.creaseLength, 4)}</td><td>${f(s.minSide, 4)}</td></tr>`; }).join(''); }
+
+  // ---------- examples and tabs ----------
+  type Ex = { name: string; run: () => void; note: string };
+  let tab = 'axiom';
+  const setTab = (t: string) => { tab = t; root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tab === t))); root.querySelectorAll<HTMLElement>('.om-p').forEach((p) => (p.hidden = p.dataset.p !== t)); show(); };
+  const show = () => { if (tab === 'axiom') drawAx(); else if (tab === 'cons') setCons(); else if (tab === 'vertex') drawVertex(); else if (tab === 'grid') { if (!gridInit) loadPreset('miura'); else drawGrid(); } else strips(); };
+  const cons = (k: string, v?: string) => () => { setTab('cons'); q<HTMLSelectElement>('.om-c').value = k; setCons(); if (v) { const el = q<HTMLInputElement>('.om-par1'); el.value = v; el.dispatchEvent(new Event('input')); } };
+  const vert = (a: number[], m: O.MV[]) => () => { setTab('vertex'); q<HTMLInputElement>('.om-ang').value = a.join(', '); vmv = m; drawVertex(); };
+  const EX: Ex[] = [
+    { name: 'Axiom 6: fold two points onto two lines (cubics)', run: () => { setTab('axiom'); setAxiom(6); }, note: 'Up to three creases: the number of real roots of a cubic.' },
+    { name: 'Axiom 3: bisect an angle', run: () => { setTab('axiom'); setAxiom(3); }, note: 'Fold one line onto another; both bisectors appear.' },
+    { name: 'Axiom 5: fold a point onto a line through a pivot', run: () => { setTab('axiom'); setAxiom(5); }, note: 'Drag the pivot far from the line and the fold disappears.' },
+    { name: 'Trisect 50 degrees (Abe)', run: cons('abe', '50'), note: 'One fold trisects any angle exactly.' },
+    { name: 'Double the cube: fold the cube root of 2', run: cons('messer'), note: 'Impossible with ruler and compass; one fold does it.' },
+    { name: "Haga's fold: thirds at t = 1/2", run: cons('haga', '0.5'), note: 'The corner onto the middle of the top edge gives a 3-4-5 triangle and exact thirds.' },
+    { name: 'Square vertex 90 x 4 (all fold)', run: vert([90, 90, 90, 90], ['M', 'M', 'M', 'V']), note: 'Eight of the Maekawa patterns fold flat.' },
+    { name: 'Six 60-degree creases', run: vert([60, 60, 60, 60, 60, 60], ['M', 'V', 'M', 'V', 'M', 'M']), note: '30 mountain/valley patterns fold flat.' },
+    { name: 'Broken: 90, 45, 90, 135 with the wrong creases', run: vert([90, 45, 90, 135], ['M', 'M', 'V', 'V']), note: 'Kawasaki holds, but this pattern has two of each kind, so Maekawa fails; only half of the 3-1 patterns work.' },
+    { name: 'Broken: angles 45, 45, 90, 180 (Kawasaki fails)', run: vert([45, 45, 90, 180], ['M', 'M', 'M', 'V']), note: 'Alternate angles add to 135 and 225, not 180 each: no pattern can fold flat.' },
+    { name: 'Broken: pinwheel grid passes every local check', run: () => { setTab('grid'); q<HTMLSelectElement>('.om-gp').value = 'pin1'; loadPreset('pin1'); }, note: 'All four inner corners satisfy Maekawa and Kawasaki, yet no stacking order exists.' },
+    { name: 'Broken: a second pinwheel', run: () => { setTab('grid'); q<HTMLSelectElement>('.om-gp').value = 'pin2'; loadPreset('pin2'); }, note: 'Same trap in a different layout. Local rules are necessary, not sufficient.' },
+  ];
+  q<HTMLSelectElement>('.om-ex').append(...EX.map((e, i) => new Option(e.name, String(i))));
+  q<HTMLSelectElement>('.om-ex').addEventListener('change', (e) => { const x = EX[+(e.target as HTMLSelectElement).value]; q('.om-exnote').textContent = x.note; x.run(); });
+  root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab!)));
+  axSel.addEventListener('change', () => setAxiom(+axSel.value)); q('.om-reset').addEventListener('click', () => setAxiom(axN));
+  q('.om-c').addEventListener('change', setCons); q('.om-ang').addEventListener('input', () => { drawVertex(); });
+  q('.om-gr').addEventListener('change', resize); q('.om-gc').addEventListener('change', resize); q('.om-gp').addEventListener('change', () => loadPreset(q<HTMLSelectElement>('.om-gp').value));
+  q('.om-png').addEventListener('click', () => { q<HTMLCanvasElement>('.om-cvc').toBlob((b) => b && save(b, 'origami-construction.png', 'image/png')); });
+  q('.om-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(cText || q('.om-cout').innerText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  window.addEventListener('resize', () => show());
+  q('.om-exnote').textContent = EX[0].note; setAxiom(6);
+</script>

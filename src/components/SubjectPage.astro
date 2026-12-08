@@ -9,8 +9,8 @@ interface Props { shelf: string; subject: SubjectGroup }
 const { shelf: shelfId, subject } = Astro.props;
 const shelf = shelfById(shelfId);
 const desc = `${subject.count} free ${subject.name.toLowerCase()} tools that run in your browser. ${subject.blurb}`;
-// Rows carry no data-num (search reads the row text) and no static aria-label (syncStars in
-// src/scripts/site.ts names each star on load). Rows show one line of the summary, so long ones are cut at a word (keeps big subjects under 120 KB of HTML).
+// Rows carry no data-num (search reads the row text) and no star button: the script below adds the
+// stars (about 125 bytes a row, 26 KB on the maths page), and syncStars in src/scripts/site.ts names them. Rows show one line of the summary, so long ones are cut at a word (keeps big subjects under 120 KB of HTML).
 const short = (x: string) => (x.length <= 96 ? x : x.slice(0, x.lastIndexOf(' ', 93)) + '…');
 const star = '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>';
 ---
@@ -35,7 +35,6 @@ const star = '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-
             <li class="ti" data-id={t.id}>
               <a href={toolUrl(t)}><span class="nm">{t.data.name}</span><span class="sm">{short(t.data.summary)}</span></a>
               <span class="num">#{t.data.code}</span>
-              <button type="button" class="pin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-star" /></svg></button>
             </li>
           ))}
         </ul>
@@ -60,6 +59,14 @@ const star = '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-
 </style>
 
 <script>
+  // A star on every row, to add the tool to My tools (added here rather than in the HTML to keep the page small).
+  for (const li of document.querySelectorAll<HTMLElement>('.secs .ti')) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pin'; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-star" /></svg>';
+    li.append(b);
+  }
+  document.dispatchEvent(new Event('fibub:stars'));
   const input = document.querySelector<HTMLInputElement>('.sp-find input');
   if (input) {
     const rows = [...document.querySelectorAll<HTMLElement>('.secs .ti')];

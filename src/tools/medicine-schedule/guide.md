@@ -13,7 +13,7 @@ order: 3213
 icon: clock
 works: offline
 updated: 2026-12-05
-related: [health-log, health-summary-card, water-intake]
+related: [health-log, health-summary-card, water-intake, medication-days-supply]
 sources:
   - "The schedule is fibub's own arithmetic on what you type: doses are spread evenly across the day from your first dose (2 a day 12 hours apart, 3 a day 7 hours apart, 4 a day 5 hours, 5 a day 4 hours, 6 a day 3 hours), or stepped every N hours. It is not a clinical dosing rule."
   - "Doses, timing and food advice must come from your doctor, pharmacist or the medicine's leaflet (for the UK, the NHS and the Patient Information Leaflet; check the official source). This page does not suggest or check any dose."

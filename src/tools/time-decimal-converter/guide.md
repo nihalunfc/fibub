@@ -12,7 +12,7 @@ order: 3522
 icon: clock
 works: offline
 updated: 2026-12-07
-related: [timesheet, overtime-calculator, date-calculator]
+related: [timesheet, overtime-calculator, date-calculator, military-time-converter]
 sources:
   - "An hour has 60 minutes, so decimal hours = hours + minutes / 60. The other tools are plain arithmetic on the clock. Payroll rounding rules differ by employer and country: check your employer's rule or the official source."
 flow:

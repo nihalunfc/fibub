@@ -12,7 +12,7 @@ order: 4028
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [baby-growth-percentile, sleep-calculator, baby-feeding-log, baby-teeth-chart, car-seat-stage]
+related: [baby-growth-percentile, sleep-calculator, baby-feeding-log, baby-teeth-chart, car-seat-stage, breast-milk-storage, baby-milestones]
 sources:
   - "Wake windows by age are not an official standard. fibub uses the midpoints of the ranges commonly published by paediatric sleep guides (for example 60 minutes for newborns, 2 hours at 4 to 6 months, 3 hours at 10 to 14 months, 5 hours at 2 years); ranges are shown on the page and can be changed. Not confirmed against a single official source (checked 2026-12-08)."
   - "Total sleep per 24 hours: National Sleep Foundation, Hirshkowitz M et al., National Sleep Foundation's sleep time duration recommendations, Sleep Health 1(1) 2015, 40-43: newborns 14 to 17 h, infants 4 to 11 months 12 to 15 h, toddlers 1 to 2 years 11 to 14 h. Check the official source and ask your health professional."
