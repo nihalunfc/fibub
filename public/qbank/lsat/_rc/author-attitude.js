@@ -3057,3 +3057,183 @@ return {
   ],
 };
 })();
+
+// ---- aa-urban-heat ----
+export const aa_urban_heat = (() => {
+// LSAT RC passage (natural science, author attitude): cooling cities and the way remedies are counted. Original, written for fibub.
+const it = rc('p3306');
+return {
+  group: 'p3306',
+  passage: { title: 'Passage: counting what cools a city', passage: `<p>Anyone who has walked from a park onto a car park on a summer afternoon knows that cities are hot, but the scale of the difference can still surprise. On still, clear nights the centre of a large city can be several degrees warmer than the farmland around it, and the effect is strongest in districts with the least greenery, which are often the districts where people are poorest. This urban heat island raises electricity use, worsens air quality and, in severe heatwaves, kills. The causes are well understood. Dark roofs and pavements absorb sunlight and release it slowly after dark; tall buildings trap heat between them and block breezes; and the removal of vegetation takes away the cooling that evaporating water would supply.</p>
+<p>Cities have turned to two favourite remedies, and both deserve more credit than their sceptics allow. Pale or reflective roofs send sunlight back before it can warm a building, and studies have recorded real falls in indoor temperature, particularly in top-floor flats that have no air conditioning. Street trees shade pavements and cool the air by releasing water vapour, and a mature tree can make the nearest bench feel many degrees cooler than the bare one beside it.</p>
+<p>What is less impressive is the way these remedies are counted. A city that announces a million new trees has said something about its budget, not about its streets. Young trees cast little shade; many die in compacted soil or from neglect; and trees are often planted where land is cheap and where residents are wealthy enough to complain if there are none, rather than in the crowded, treeless blocks where heat does most harm. Reflective roofs fare no better when the measure is the number of roofs painted, since a white roof on a warehouse at the edge of town does less for people than a pale roof on a block of flats where hundreds of elderly residents live.</p>
+<p>The sensible course is to measure what residents experience: the shade on a given pavement at three in the afternoon, or the temperature in a given bedroom at night. Such measures are harder to announce and slower to collect, and they would show that many programmes have done less than their totals imply. But they would also show where a smaller sum, spent in the right street, would do the most good. A city that learned to count in this way would be cooler, and it would also be better informed about why, and its residents would know whether the promised relief had reached them.</p>` },
+  items: [
+    it('lsat-rca-31001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Cooling remedies such as trees and reflective roofs work, but cities should judge them by the conditions residents experience rather than by totals of trees planted or roofs painted.', 'Urban heat islands are an unsolvable problem.', 'Trees are a better remedy than reflective roofs.', 'Cities should stop trying to cool their streets.', 'The causes of urban heat islands are not understood.'],
+      '<p>The second paragraph defends the remedies, the third criticises how they are counted, and the fourth recommends measuring experience. {A}. The author calls the causes “well understood” ({E}).</p>'),
+    it('lsat-rca-31002', 2, 'detail', 'According to the passage, a mature street tree can',
+      ['make the nearest bench feel many degrees cooler than a bare one beside it', 'lower a building’s electricity use by half', 'block the breezes that cool a street', 'release enough heat to warm a pavement', 'replace the need for reflective roofs'],
+      '<p>The second paragraph says so. {A}. Blocking breezes is a fault attributed to tall buildings ({C}).</p>'),
+    it('lsat-rca-31003', 3, 'attitude', 'The author’s attitude toward the claim by a city that it has planted a million new trees is best described as',
+      ['sceptical that the figure shows how much cooling residents are getting', 'enthusiastic about the city’s commitment', 'indifferent to whether the trees survive', 'hostile to the idea of planting trees at all', 'convinced that the claim is dishonest'],
+      '<p>The author says the announcement “has said something about its budget, not about its streets”. The author likes trees but doubts the count. {A}. The criticism targets the measure, not the idea of planting trees ({D}), and not the city’s honesty ({E}).</p>', 'Reading criticism of a statistic as criticism of the remedy.'),
+    it('lsat-rca-31004', 3, 'inference', 'The passage most strongly suggests that the author would regard a programme that plants many trees in a wealthy suburb as',
+      ['likely to do less good than the same effort in a crowded, treeless district', 'certain to harm the suburb', 'proof that trees do not cool the air', 'more useful than any measurement', 'worse than painting roofs'],
+      '<p>The third paragraph says trees are often planted where residents are wealthy rather than “in the crowded, treeless blocks where heat does most harm”. {A}. The author does not say the planting would harm anyone ({B}).</p>'),
+    it('lsat-rca-31005', 4, 'function', 'The author’s example of a white roof on a warehouse at the edge of town serves primarily to',
+      ['show that counting roofs painted can overstate the benefit to people', 'prove that reflective roofs do not work', 'suggest that warehouses should be demolished', 'argue that elderly residents should be moved', 'illustrate the cause of the heat island'],
+      '<p>The example is introduced with “Reflective roofs fare no better when the measure is the number of roofs painted”. A roof counts the same wherever it is, though it helps few people. {A}.</p>'),
+    it('lsat-rca-31006', 4, 'attitude', 'The author’s attitude toward the two favourite remedies, trees and reflective roofs, is best described as',
+      ['approving of the remedies themselves while critical of how their success is reported', 'opposed to both remedies', 'neutral, offering no view of either', 'approving of trees but opposed to reflective roofs', 'approving of the remedies and satisfied with how they are reported'],
+      '<p>The second paragraph says both “deserve more credit than their sceptics allow”, and the third paragraph criticises the way they are counted. {A}.</p>'),
+    it('lsat-rca-31007', 5, 'application', 'Which one of the following evaluations of a city’s flood-protection programme would the author most likely regard as the best model?',
+      ['Measuring how much water entered homes in the neighbourhoods that were flooded in the past, before and after the work', 'Counting the kilometres of drain that have been laid', 'Reporting the money spent on the programme each year', 'Publishing the number of engineers hired', 'Announcing the number of walls built'],
+      '<p>The author recommends measuring “what residents experience” in particular places, as {A} does for water in homes. The other options count inputs or completed items, which is the practice the author criticises.</p>')
+  ],
+};
+})();
+
+// ---- aa-change-ringing ----
+export const aa_change_ringing = (() => {
+// LSAT RC passage (humanities, author attitude): English change ringing and how it is regarded. Original, written for fibub.
+const it = rc('p3307');
+return {
+  group: 'p3307',
+  passage: { title: 'Passage: bells that never play a tune', passage: `<p>On a Sunday morning in an English village, a church tower may release a stream of bells that seems to tumble down a scale without ever settling into a tune. This is change ringing, a practice that began in the seventeenth century and has no close counterpart elsewhere. Each bell is hung so that it swings through a full circle, and each is pulled by one ringer with a rope. Because a heavy bell cannot be hurried or held back by much, the ringers cannot play a melody as a pianist would. Instead they ring every bell once, in a row, and then ring them again in a slightly different order, and so on, with the order altered by a rule that the band follows from memory until a chosen number of orders have been rung.</p>
+<p>Outsiders tend to call the result monotonous, which says more about their expectations than about the art. A listener who waits for a tune will find none, but a listener who attends to the order will hear a pattern move, with one bell leaping up the row and two others trading places. The ringers do not memorise long lists. They learn a path, a set of rules for where each bell goes next, and they follow it while listening to the others and correcting their timing by a fraction of a second. A performance of several thousand changes lasts about three hours, and a band may wait years to achieve one.</p>
+<p>The tradition is not above criticism. Some towers have admitted only a small circle of ringers and discouraged newcomers, and a skill that depends on practising with others has faded wherever the group has aged and no one has been recruited. Ringers sometimes speak as though their art were threatened by an indifferent world, when a more common cause of decline is their own reluctance to explain it. A visitor who asks how the bells are rung is too often given a polite answer and no invitation to try.</p>
+<p>Yet it would be a real loss if the art disappeared. It is one of the few forms of music in which the player’s skill is mathematical and social at once, in which no audience is needed, and in which a village’s bells are sounded by its own inhabitants rather than by recordings or professionals. A tradition so unusual deserves a better defence than the complaint that its practitioners are misunderstood. It deserves open doors.</p>` },
+  items: [
+    it('lsat-rca-31008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Change ringing is a distinctive and admirable art whose survival depends on ringers opening it to newcomers rather than complaining about being misunderstood.', 'Change ringing is monotonous and should be replaced by melodies.', 'Change ringing is threatened chiefly by indifferent outsiders.', 'Change ringing cannot be learned by people who do not live in villages.', 'Change ringing is the only kind of music that requires mathematics.'],
+      '<p>The first two paragraphs describe and defend the art; the third criticises insiders; the fourth urges open doors. {A}. {C} is the view of some ringers, which the author doubts. {E} is too strong: the passage says “one of the few”.</p>', 'Taking the ringers’ own explanation of decline as the author’s.'),
+    it('lsat-rca-31009', 2, 'detail', 'According to the passage, a heavy bell',
+      ['cannot be hurried or held back by much, so ringers cannot play melodies on it as a pianist would', 'is rung by several ringers pulling together', 'is always rung in the same order', 'can only be rung once in a performance', 'must be played by a professional'],
+      '<p>The first paragraph gives this as the reason ringers do not play tunes. {A}. Each bell is pulled by one ringer ({B}).</p>'),
+    it('lsat-rca-31010', 3, 'attitude', 'The author’s attitude toward the claim that change ringing is monotonous is best described as',
+      ['that it reflects what the listener expects to hear rather than what the art offers', 'that it is a fair summary of the art', 'that it is true of some towers but not others', 'that it is evidence that the tradition is dying', 'that it is a matter on which nobody can judge'],
+      '<p>The author says the complaint “says more about their expectations than about the art” and describes the pattern a listener attending to the order will hear. {A}.</p>'),
+    it('lsat-rca-31011', 3, 'inference', 'The passage most strongly suggests that a tower where ringing has faded most probably',
+      ['has a group of ringers that has aged without recruiting new members', 'has bells that are too heavy to ring', 'has been closed by the church', 'has listeners who prefer melodies', 'has ringers who have forgotten how to count'],
+      '<p>The third paragraph says the skill has faded “wherever the group has aged and no one has been recruited”. {A}. It does not blame bells or listeners.</p>'),
+    it('lsat-rca-31012', 4, 'function', 'The author’s reference to a visitor who “is too often given a polite answer and no invitation to try” serves primarily to',
+      ['give an example of the reluctance to explain the art that the author blames for some decline', 'show that visitors dislike change ringing', 'prove that ringers are rude', 'argue that the bells are too loud', 'suggest that visitors should be banned from towers'],
+      '<p>The sentence follows the claim that decline often comes from the ringers’ “own reluctance to explain it”. {A}. The visitor receives a polite answer, so the example does not show rudeness ({C}).</p>'),
+    it('lsat-rca-31013', 4, 'attitude', 'The author’s attitude toward the ringers who describe the art as threatened by an indifferent world is best described as',
+      ['gently critical, since it overlooks their own part in the decline', 'strongly in agreement', 'scornful of the ringers’ skill', 'neutral, with no view about the cause of the decline', 'amused by the ringers’ complaints'],
+      '<p>The author says that “a more common cause of decline is their own reluctance to explain it”. That is mild criticism, offered by a friend of the art. {A}.</p>'),
+    it('lsat-rca-31014', 5, 'application', 'Which one of the following actions by a village’s ringers would the author most likely applaud?',
+      ['Holding an open evening at the tower where visitors are shown the ropes and taught a simple path', 'Playing recordings of tunes from the tower', 'Limiting membership to people whose families have rung for generations', 'Replacing the bells with a smaller set that can play melodies', 'Ringing only when a large audience has gathered'],
+      '<p>The author’s conclusion is that the art “deserves open doors”. {A} does that. {C} is the closed circle criticised in the third paragraph, and the passage says no audience is needed ({E}).</p>')
+  ],
+};
+})();
+
+// ---- aa-gentrification ----
+export const aa_gentrification = (() => {
+// LSAT RC passage (social science, author attitude): what is known about residents when a neighbourhood changes. Original, written for fibub.
+const it = rc('p3308');
+return {
+  group: 'p3308',
+  passage: { title: 'Passage: who leaves when a neighbourhood becomes fashionable?', passage: `<p>When a poor neighbourhood becomes fashionable, long-time residents often say that they are being pushed out. Newcomers reply that the district is simply getting better. Both claims have the same shape: each is a story about what happens to the people who were there at the start. The evidence on that question is less simple than the slogans of either camp.</p>
+<p>Researchers who follow individuals, rather than counting the people who live in an area at different dates, have compared poor tenants in neighbourhoods that gentrified with poor tenants in similar neighbourhoods that did not. Several such studies, in different countries, some of them using credit records to follow people from one address to the next, found that the poor in gentrifying areas were not much more likely to move away than the poor elsewhere, and that those who stayed often benefited from falling crime and new shops. These results are sometimes presented as having settled the matter.</p>
+<p>They have not. Most of these studies follow people who were registered at one address at the start, so a family evicted early, or one that left before anything had visibly changed, may not be recorded in the way that matters. They measure moves but not the reasons or the destinations: a household that moves to a cheaper and more distant district counts as a move whether it chose to go or was forced. The studies are also short, and the displacement that matters to many residents is not eviction but a slow change in what the neighbourhood sells and whom it serves, which cannot be recorded as a move at all. A fall in the number of poor residents may also reflect fewer poor families moving in, which no study of those already there can see.</p>
+<p>Defenders of the older, alarmed view should not take too much comfort. Their claim that gentrification inevitably expels the poor is as hard to support as the claim that it never does, and their usual evidence, that rents have risen, shows that costs went up and not who left. The honest position is that the effects probably vary with the city, the housing laws and the pace of change, and that the data we have are too thin to say much more. Policy built on either slogan is likely to protect the wrong people, and it will be hard to find out which people were wrongly protected, because few cities keep records that would show it.</p>` },
+  items: [
+    it('lsat-rca-31015', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The evidence about what happens to poor residents of gentrifying neighbourhoods is too limited to support either of the confident claims made about it.', 'Gentrification always forces poor residents to leave.', 'Gentrification never forces poor residents to leave.', 'Studies that follow individuals are worthless.', 'Rents in gentrifying neighbourhoods do not rise.'],
+      '<p>The second paragraph reports studies sometimes taken as decisive; the third paragraph says they have not settled the question; the fourth criticises both slogans. {A}. {B} and {C} are the slogans.</p>'),
+    it('lsat-rca-31016', 2, 'detail', 'According to the passage, the studies discussed in the second paragraph compared',
+      ['poor tenants in gentrifying neighbourhoods with poor tenants in similar neighbourhoods that did not gentrify', 'rich residents with poor residents in one neighbourhood', 'rents in different cities', 'the number of shops in different districts', 'the opinions of newcomers and long-time residents'],
+      '<p>The second paragraph says so directly. {A}. Rents are mentioned only as the alarmed camp’s evidence ({C}).</p>'),
+    it('lsat-rca-31017', 3, 'attitude', 'The author’s attitude toward the studies that found no great rise in moves by the poor is best described as',
+      ['respectful of their method but doubtful that they settle the question', 'dismissive of them as dishonest', 'enthusiastic in support of their conclusion', 'uninterested in what they found', 'convinced that they prove the alarmed view'],
+      '<p>The author describes them as careful comparisons that found something, then lists what they cannot show: “They have not” settled the matter. {A}.</p>'),
+    it('lsat-rca-31018', 3, 'inference', 'The passage most strongly suggests that a household that moves to a cheaper and more distant district',
+      ['may have moved by choice or under pressure, and the studies would count the move the same way', 'has necessarily been evicted', 'is better off than before', 'has always benefited from falling crime', 'would have been counted as a displaced household in every study'],
+      '<p>The third paragraph says it “counts as a move whether it chose to go or was forced”. {A}. The passage does not say that the household is better off ({C}).</p>'),
+    it('lsat-rca-31019', 4, 'function', 'The author’s mention of a “slow change in what the neighbourhood sells and whom it serves” serves primarily to',
+      ['give an example of displacement that a count of moves cannot record', 'show that new shops are harmful', 'prove that eviction is rare', 'argue that rents do not rise', 'suggest that newcomers should be blamed'],
+      '<p>The phrase appears in the author’s third reason for doubting the studies: some displacement “cannot be recorded as a move at all”. {A}.</p>'),
+    it('lsat-rca-31020', 4, 'attitude', 'The author’s attitude toward those who hold the older, alarmed view is best described as',
+      ['critical of their confidence even though their concern may be justified', 'fully convinced by their evidence', 'unwilling to consider their concerns', 'amused by their mistakes', 'hostile to their motives'],
+      '<p>The author says they “should not take too much comfort”: their claim is “as hard to support” as its opposite, though the passage never says the concern is baseless. {A}.</p>'),
+    it('lsat-rca-31021', 5, 'application', 'Which one of the following kinds of new evidence would the author be most likely to regard as filling the gap the passage identifies?',
+      ['A long-running study that follows every household registered in a neighbourhood at the start, records where each goes and asks each whether the move was chosen', 'A survey of newcomers about whether they like the new shops', 'A count of new restaurants opened in the district in a year', 'A report of rents in the district last month', 'A statement by the mayor that displacement is low'],
+      '<p>The author’s complaints are that studies miss early leavers, ignore reasons and destinations, and are short. {A} answers those. The other options give no information about what happened to the original residents.</p>')
+  ],
+};
+})();
+
+// ---- aa-line-calling ----
+export const aa_line_calling = (() => {
+// LSAT RC passage (social science, author attitude): electronic line-calling in tennis and what it replaces. Original, written for fibub.
+const it = rc('p3406');
+return {
+  group: 'p3406',
+  passage: { title: 'Passage: the machine that says “out”', passage: `<p>When electronic line-calling arrived at professional tennis tournaments, players and spectators welcomed it as a cure for a familiar grievance. For decades, a ball landing within a hair of the line had been called in or out by a human judge whose view could be blocked, whose eyes could tire, and whose decision, once made, was final unless a player used one of a few appeals. Cameras now track the ball and decide, to within a few millimetres, where it landed. The data are clear that the machine is more often right than the people it replaced, and few who have watched a close match spoiled by a bad call will regret the old arrangement.</p>
+<p>Yet something is missing, and it is worth naming before it is forgotten. A line judge’s call was an event in the match. It had a voice, a hand signal, and sometimes a pause that showed the judge making up his mind; players argued with it, crowds jeered it, and the occasional wrong call became part of a match’s story. The recorded voice that now says “out” belongs to no one, and the arguments that used to follow a disputed call have no one to be addressed to. It would be foolish to claim that sport was better when a champion could lose a title to a misjudged ball. But it would be equally foolish to suppose that exactness is all that spectators ever wanted from an official.</p>
+<p>Organisers who adopt such systems often speak as if they were solving a technical problem. They are in fact changing what a match is. The human judge made tennis a contest between two players under the eye of fallible witnesses, and the tradition of that contest included the players’ duty to accept bad luck with grace. A system that removes error also removes much of the occasion for that grace. This is a price, and the sport may judge it worth paying. What it should not do is pretend that no price is being paid.</p>
+<p>The more sensible course is neither to restore the old judges nor to celebrate the new machines without reservation. Tournaments could keep a human official on court to announce calls, to explain them and to give spectators someone to address, while leaving the decision to the cameras. Such an arrangement would cost little, and it would keep alive part of what the old system gave a match besides its mistakes. Players, for their part, have little to lose from such a change.</p>` },
+  items: [
+    it('lsat-rca-32001', 2, 'attitude', 'The author’s attitude toward electronic line-calling is best described as',
+      ['approval of its accuracy combined with concern about what it has replaced', 'unqualified enthusiasm', 'hostility to all changes in sport', 'indifference to the way matches are played', 'confidence that it will be abandoned'],
+      '<p>The author accepts that the machine is “more often right” and that few will regret the old arrangement, but then says “something is missing”. {A}. The author does not call for abandoning it ({E}).</p>'),
+    it('lsat-rca-32002', 2, 'detail', 'According to the passage, a human line judge’s decision, once made, was',
+      ['final unless a player used one of a few appeals', 'always correct', 'never argued with', 'reviewed by the crowd', 'made by a camera'],
+      '<p>The first paragraph says so. {A}. The second paragraph says that players argued with calls ({C}).</p>'),
+    it('lsat-rca-32003', 3, 'function', 'The author’s reference to “a pause that showed the judge making up his mind” serves primarily to',
+      ['illustrate how a human call was an event in the match that drew a response', 'show that judges were slower than cameras', 'argue that judges should be allowed more time', 'suggest that spectators dislike pauses', 'support the claim that judges were often wrong'],
+      '<p>The detail is part of the author’s description of what a call used to include: a voice, a signal, a pause. {A}. The author does not criticise the pause ({B}).</p>'),
+    it('lsat-rca-32004', 3, 'inference', 'The passage most strongly suggests that the author believes that the tradition of tennis included',
+      ['an expectation that players would accept bad luck with grace', 'a ban on appeals against a call', 'a prohibition on cameras', 'a rule that matches must be decided by judges alone', 'an obligation on spectators to remain silent'],
+      '<p>The third paragraph says so. {A}. The passage says only that “a few appeals” were allowed (the passage says that players could use a few appeals, so {B} is wrong).</p>'),
+    it('lsat-rca-32005', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Electronic line-calling improves accuracy but has a cost that sport should acknowledge, and a human official on court could recover part of what has been lost.', 'Electronic line-calling should be replaced by human judges.', 'Players should be required to accept every call without protest.', 'Tennis was fairer when champions could lose through misjudged calls.', 'Cameras cannot track a tennis ball accurately.'],
+      '<p>The passage grants the gain, names the price and proposes a modest remedy. {A}. The author calls it “foolish” to claim that sport was better before ({D}) and denies that the old judges should return ({B}).</p>'),
+    it('lsat-rca-32006', 4, 'attitude', 'The author’s attitude toward organisers who “speak as if they were solving a technical problem” is best described as',
+      ['critical because they overlook that they are altering the nature of the contest', 'contemptuous of their intelligence', 'in full agreement with their view', 'uninterested in what they say', 'amused by their errors'],
+      '<p>The author’s next sentence says “They are in fact changing what a match is” and later that the sport “should not … pretend that no price is being paid”. That is criticism of what they overlook, not contempt. {A}.</p>'),
+    it('lsat-rca-32007', 5, 'application', 'Which one of the following would the author be most likely to regard as most similar to the arrangement proposed in the last paragraph?',
+      ['A railway that lets a computer control its trains but keeps a driver in the cab to speak to passengers and explain delays', 'A theatre that replaces its actors with recordings', 'A bank that closes all its branches and offers only an app', 'A school that returns to hand-copying every textbook', 'A factory that stops using machines and hires more workers'],
+      '<p>The proposal leaves the decision to the machine while keeping a person to announce and explain it. {A} does the same. The other options either remove the person ({B}, {C}) or reject the machine ({D}, {E}).</p>')
+  ],
+};
+})();
+
+// ---- aa-identification-parades ----
+export const aa_identification_parades = (() => {
+// LSAT RC passage (law, author attitude): running witness identification procedures double-blind. Original, written for fibub.
+const it = rc('p3407');
+return {
+  group: 'p3407',
+  passage: { title: 'Passage: the witness, the lineup and the officer who knows', passage: `<p>A witness to a crime is asked to look at a group of people, one of whom is a suspect, and say whether she sees the person she saw. The procedure, called an identification parade or lineup, seems straightforward, yet research over several decades has shown that it is easy to run badly. If the officer conducting it knows which person is the suspect, he may, without meaning to, lean toward that person, hesitate when the witness looks elsewhere, or say “good” at the right moment. A witness who is unsure is quick to read such signs, and a memory that was hazy at the start can harden into certainty. When she is later asked in court how sure she is, her confidence will be high, and a jury will take high confidence as a sign of accuracy.</p>
+<p>The remedy most often urged is that the lineup be run double-blind, by an officer who does not know which person is the suspect. The proposal has met resistance from police forces, some of which say that it is unnecessary because their officers are honest, and others that it is impractical for small departments. The first objection misses the point. The reform does not accuse officers of dishonesty; it recognises that no one can reliably prevent his own expectations from reaching a witness. The second has more force, but not much. A lineup can be run by any officer not involved in the case, and software can now present photographs to a witness without anyone present knowing who has been selected.</p>
+<p>Reform of this sort will not solve everything. A witness who has simply forgotten a face will still be unreliable, and a lineup in which the suspect looks very different from the others is unfair however it is run. Nor does a double-blind procedure guarantee that a witness who picks a person has picked the right one. What it does is remove one source of error that can be removed cheaply, and it produces a record of what the witness said before anyone could influence her confidence. That record has a value of its own. Courts that have required it have found that they can give far more weight to a confident identification, because they know where the confidence came from.</p>
+<p>It is sometimes said that the matter is better left to the discretion of the police. But evidence that decides whether a person is imprisoned should not depend on the habits of whoever happened to run the procedure. A fair test for a suspect is a fair test for a witness, and both are served by a system in which no one can be accused of steering.</p>` },
+  items: [
+    it('lsat-rca-32008', 2, 'attitude', 'The author’s attitude toward the double-blind lineup is best described as',
+      ['supportive, while acknowledging that it does not solve every problem of identification', 'hostile, since it accuses officers of dishonesty', 'doubtful that it could ever be put into practice', 'convinced that it makes every identification reliable', 'indifferent to whether it is adopted'],
+      '<p>The author urges it and answers its critics, but says “Reform of this sort will not solve everything” and “Nor does … guarantee” a right pick. {A}. The author says it does not accuse officers of dishonesty ({B}).</p>'),
+    it('lsat-rca-32009', 2, 'detail', 'According to the passage, an officer who knows which person is the suspect may',
+      ['lean toward that person or react when the witness looks elsewhere, without meaning to', 'deliberately alter the witness’s memory', 'refuse to run the lineup', 'always choose the suspect himself', 'prevent the witness from speaking'],
+      '<p>The first paragraph says so. {A}. The passage stresses that the influence occurs “without meaning to”, not deliberately ({B}).</p>'),
+    it('lsat-rca-32010', 3, 'function', 'The author’s mention of software that presents photographs to a witness serves primarily to',
+      ['answer the objection that the double-blind procedure is impractical for small departments', 'show that officers are dishonest', 'argue that witnesses are unreliable', 'suggest that lineups should be abolished', 'prove that confidence always indicates accuracy'],
+      '<p>The software is offered in the reply to the second objection, about impracticality. {A}.</p>'),
+    it('lsat-rca-32011', 3, 'inference', 'The passage most strongly suggests that a witness whose confidence has been increased by an officer’s signals',
+      ['may appear more reliable to a jury than her memory warrants', 'has deliberately lied', 'will always pick the suspect', 'cannot be questioned in court', 'will remember the face better than before'],
+      '<p>The first paragraph says a hazy memory “can harden into certainty” and that “a jury will take high confidence as a sign of accuracy”. {A}. The passage does not say that the witness is lying ({B}).</p>'),
+    it('lsat-rca-32012', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Running lineups double-blind is a cheap and fair remedy for one source of error in identification evidence, although it will not cure every problem.', 'Eyewitness evidence should never be used in court.', 'Police officers cannot be trusted to run lineups.', 'Software should replace judges in criminal cases.', 'A lineup is reliable provided the witness is confident.'],
+      '<p>The passage describes a problem, urges the remedy, answers objections and limits its claims. {A}. {C} contradicts the author’s remark that the reform “does not accuse officers of dishonesty”.</p>'),
+    it('lsat-rca-32013', 4, 'attitude', 'The author’s attitude toward the objection that double-blind lineups are unnecessary because police officers are honest is best described as',
+      ['unpersuaded because the problem lies in unintended influence, not in dishonesty', 'convinced that the officers are dishonest', 'respectful of its force and unable to answer it', 'uncertain whether it has been correctly stated', 'amused that it was made'],
+      '<p>The author says the objection “misses the point” because “no one can reliably prevent his own expectations from reaching a witness”. {A}. The author treats the second objection, not this one, as having “more force” ({C}).</p>'),
+    it('lsat-rca-32014', 5, 'application', 'Which one of the following situations would the author be most likely to regard as a situation that a double-blind lineup would NOT remedy?',
+      ['A witness who saw the offender for only an instant picks the wrong person because she has forgotten the face', 'An officer nods when the witness looks at the suspect’s photograph', 'An officer says “good” when the witness points to the suspect', 'An officer who knows the suspect’s identity stands where the witness can see his face', 'An officer hesitates when the witness looks at a person who is not the suspect'],
+      '<p>The third paragraph says that a witness who “has simply forgotten a face will still be unreliable” however the lineup is run. {A}. The other options each describe cues from an officer who knows the suspect, which a blind officer cannot give.</p>')
+  ],
+};
+})();

@@ -13,7 +13,7 @@ order: 3196
 icon: calculator
 works: offline
 updated: 2026-12-05
-related: [emi-calculator, mortgage-calculator, loan-payoff-planner, india-income-tax, refinance-calculator]
+related: [emi-calculator, mortgage-calculator, loan-payoff-planner, india-income-tax, refinance-calculator, home-loan-eligibility]
 sources:
   - "Deduction for home loan interest on a self-occupied house, up to Rs 2,00,000 a year, old tax regime only (section 24(b), Income-tax Act, 1961, carried into the Income-tax Act, 2025): Income Tax Department, https://www.incometax.gov.in (checked 2026-12-05). Check the official source."
   - "No prepayment charge on floating-rate home loans to individuals: Reserve Bank of India directions on interest rate and charges on loans (rbi.org.in, checked 2026-12-05). Fixed-rate loans can carry a fee; check your lender and the official source."

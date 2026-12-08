@@ -2985,3 +2985,147 @@ return {
   ],
 };
 })();
+
+// ---- sf-street-photography ----
+export const sf_street_photography = (() => {
+// LSAT RC passage (humanities, structure and function): candid street photographs and the claim that they are honest. Original, written for fibub.
+const it = rc('p3311');
+return {
+  group: 'p3311',
+  passage: { title: 'Passage: the honest snapshot and the stranger in the frame', passage: `<p>For the first decades of photography, a portrait required a sitter to hold still for many seconds, usually with the head braced and the face composed. The results look stiff to modern eyes, and they were: no one could photograph a person in the middle of a laugh or a quarrel. That changed in the early twentieth century, when small cameras and faster film allowed photographers to work in the street, unseen and in a fraction of a second. A new kind of picture appeared, of strangers caught in the course of ordinary lives, and the word “candid” soon became a compliment. With it came a claim that has outlasted the first admirers of the form: the unposed picture is the honest one. Some of its admirers also saw the form as a kind of respect for ordinary life.</p>
+<p>The claim has a plain appeal. A person who poses decides how to look, and the picture records a decision. A person who does not know she is being photographed seems to have no such control, and the photograph seems to show how she really was. Photographers of the early period often wrote as though their art were mostly a matter of being in the right place and ready, so that the moment would present itself and the shutter would simply record it.</p>
+<p>The claim does not survive a look at how the pictures were made. A street photographer may take dozens of frames to get one he likes, and choose the one in which a gesture is clearest or a shadow falls well. He decides where to stand, when to press the shutter and what to leave outside the edge, and he later discards nearly everything. The stranger in the frame did not choose how to look, but the photographer chose almost everything else. A candid picture is therefore no less shaped than a posed one; the shaping has only passed from the sitter to the photographer.</p>
+<p>This does not make the form dishonest. It makes it a different kind of record. A street photograph is best read as the meeting of a stranger’s unguarded moment and a photographer’s way of seeing, and it tells us at least as much about the second as about the first. It also raises a question that the posed portrait did not, namely what the photographer owes to a person who never agreed to take part. The best practitioners have answered it in different ways, but none of them could pretend that the question did not arise.</p>` },
+  items: [
+    it('lsat-rcs-31001', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A development in technology is described, a claim that came with it is stated and then criticised, and a revised understanding is offered.', 'A technique is described and then compared with several others in turn.', 'A series of famous photographs is discussed in chronological order.', 'A theory is proposed and then supported by laboratory experiments.', 'An argument is stated and then repeated in stronger terms.'],
+      '<p>Paragraph 1 describes the technology and the claim; paragraph 2 states the claim’s appeal; paragraph 3 criticises it; paragraph 4 offers a different reading. {A}.</p>'),
+    it('lsat-rcs-31002', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['explain why the claim that unposed photographs are honest seems plausible', 'refute the claim that unposed photographs are honest', 'describe the technology of early cameras', 'present the author’s conclusion', 'give examples of famous street photographs'],
+      '<p>The second paragraph begins “The claim has a plain appeal” and gives the reasoning behind it. The refutation comes in the third paragraph. {A}.</p>'),
+    it('lsat-rcs-31003', 3, 'function', 'The author mentions that a sitter in early photography had to hold still “for many seconds” primarily in order to',
+      ['show the technical limit that small cameras and faster film later removed', 'argue that early portraits were more honest than later ones', 'criticise sitters for being stiff', 'explain why street photographs are popular', 'suggest that photography has not changed'],
+      '<p>The detail sets up the change described in the next sentences: small cameras and faster film allowed photographers to work in the street. {A}.</p>'),
+    it('lsat-rcs-31004', 3, 'function', 'The author’s statement that a photographer “later discards nearly everything” serves primarily to',
+      ['support the point that a candid picture is the product of many choices', 'show that street photographers waste film', 'argue that posed portraits are better', 'suggest that photographers are dishonest', 'explain how small cameras work'],
+      '<p>The sentence belongs to the list of the photographer’s choices: where to stand, when to press, what to leave out, and what to discard. {A}.</p>'),
+    it('lsat-rcs-31005', 4, 'function', 'The third paragraph’s sentence “The stranger in the frame did not choose how to look, but the photographer chose almost everything else” serves primarily to',
+      ['restate the claim in paragraph two in a way that shows where the control actually lies', 'introduce a new example of a photograph', 'concede that the claim is correct', 'explain how cameras were improved', 'contrast two historical periods'],
+      '<p>The sentence takes the point of the second paragraph, that the sitter lacks control, and shows that the photographer holds it instead. {A}.</p>'),
+    it('lsat-rcs-31006', 4, 'function of a paragraph', 'The primary function of the last paragraph is to',
+      ['suggest a way of understanding street photographs that avoids the false claim and raises a question about duty', 'repeat the criticism made in the third paragraph', 'argue that street photography should be abandoned', 'give a history of the question of consent', 'describe how photographers select frames'],
+      '<p>The last paragraph says the form is “a different kind of record” and then raises the question of what is owed to the stranger. {A}. It does not call for abandoning the form ({C}).</p>'),
+    it('lsat-rcs-31007', 5, 'function', 'The author’s remark that the best practitioners “could not pretend that the question did not arise” serves primarily to',
+      ['indicate that the question about the photographer’s duty is a serious one that any honest practitioner must face', 'show that all photographers agree on the answer', 'argue that photographers have done wrong', 'suggest that the question is unanswerable', 'imply that photographers should stop working in the street'],
+      '<p>The remark closes the paragraph by stressing that the question cannot be avoided, though the answers differ (“in different ways”). {A}. It does not say that all agree ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-ultimatum-game ----
+export const sf_ultimatum_game = (() => {
+// LSAT RC passage (social science, structure and function): a bargaining experiment and what it shows about fairness. Original, written for fibub.
+const it = rc('p3312');
+return {
+  group: 'p3312',
+  passage: { title: 'Passage: a bargaining game played in many places', passage: `<p>Economists and psychologists have a simple experiment for studying fairness. One player, the proposer, is given a sum of money and may offer any part of it to a second player, the responder. The responder may accept, in which case each keeps what was agreed, or refuse, in which case both get nothing. The game is played once, between strangers, so there is no reason to build a reputation. Standard theory says that the proposer should offer the smallest amount allowed and that the responder, who is better off with something than nothing, should accept. That is not what happens. In university laboratories, proposers commonly offer close to half, and responders often reject offers below about a fifth of the sum, giving up real money to punish a split that they find unfair.</p>
+<p>For some years these results were taken as a discovery about human nature: people everywhere, it was said, carry a taste for fairness that outweighs narrow self-interest. The finding was cited in discussions of everything from wages to taxes, and the game became a standard teaching example. Some writers even proposed that evolution had built a taste for fairness into us.</p>
+<p>The picture changed when researchers played the game in small communities around the world, among herders, foragers and farmers. The results varied much more than the laboratory results had suggested. In some groups proposers offered far less than half and responders accepted. In a few, proposers offered more than half, and responders turned down large offers, apparently from a worry that a gift would create an obligation. Across the communities, the amounts offered tended to follow the way people made their living: groups that depended on trading and cooperating with people outside the family offered more than those whose work was done in small households.</p>
+<p>These findings do not show that people lack a sense of fairness. They show that the sense of fairness people bring to the game is not a fixed quantity but a set of expectations learned in their own communities about what a reasonable split looks like. A laboratory result tells us what a particular kind of student expects of a stranger, and no more. It would be a mistake to treat any result of this kind as a measurement of a universal trait, and equally a mistake to conclude that the game teaches nothing. What it measures, it measures well: the norms that people bring to a meeting with someone they will not see again.</p>` },
+  items: [
+    it('lsat-rcs-31008', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An experiment and a standard prediction are described, an early interpretation is reported, later findings challenge it, and a revised conclusion is drawn.', 'A theory is stated and then confirmed by a series of experiments.', 'Two experiments are compared, and the second is shown to be superior.', 'A historical account of a game is followed by a prediction of its uses.', 'A series of findings is listed with no conclusion.'],
+      '<p>Paragraph 1 describes the game and the prediction; paragraph 2 reports the early interpretation; paragraph 3 describes the later findings; paragraph 4 draws the conclusion. {A}.</p>'),
+    it('lsat-rcs-31009', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['report how the laboratory results were first interpreted', 'describe the rules of the game', 'present the author’s own conclusion', 'give the results of experiments in small communities', 'criticise economists for ignoring fairness'],
+      '<p>The second paragraph says what the laboratory results were “taken as” and how they were used. The author’s conclusion is in the last paragraph. {A}.</p>'),
+    it('lsat-rcs-31010', 3, 'function', 'The author mentions that “standard theory” predicts the proposer will offer the smallest amount primarily in order to',
+      ['set up a contrast with what the experiments found', 'show that economists are mistaken about everything', 'explain why the responder rejects offers', 'argue that fairness has no value', 'give an example of an offer that responders accept'],
+      '<p>The prediction is stated, then “That is not what happens”. {A}.</p>'),
+    it('lsat-rcs-31011', 3, 'function', 'The author’s mention of responders who “turned down large offers” serves primarily to',
+      ['show that the results in some communities differed from the usual pattern in an unexpected direction', 'prove that generous offers are always rejected', 'argue that responders lack self-interest', 'explain how proposers choose their offers', 'suggest that the game cannot be played in small communities'],
+      '<p>The detail belongs to the variety described in the third paragraph: in a few communities, the departure from the laboratory pattern ran the other way. {A}. The author says it happened “in a few” ({B}).</p>'),
+    it('lsat-rcs-31012', 4, 'function', 'The author’s statement that offers “tended to follow the way people made their living” serves primarily to',
+      ['suggest an explanation for the differences among the communities', 'show that herders are more generous than farmers', 'argue that wealth causes fairness', 'explain why laboratory results are uniform', 'prove that responders reject low offers'],
+      '<p>The statement offers a pattern in the data that may explain the variation: groups dependent on cooperation with outsiders offered more. {A}. The author does not say herders are more generous ({B}).</p>'),
+    it('lsat-rcs-31013', 4, 'function of a paragraph', 'The primary function of the last paragraph is to',
+      ['say what the results show and what they do not show about fairness and about the game', 'present a new experiment', 'criticise the laboratory results as dishonest', 'argue that the game should no longer be used', 'repeat the description of the game'],
+      '<p>The final paragraph says the findings “do not show that people lack a sense of fairness”, warns against treating a result as a universal trait, and says what the game does measure. {A}. It does not say the game is useless ({D}).</p>'),
+    it('lsat-rcs-31014', 5, 'function', 'The author’s phrase “someone they will not see again” serves primarily to',
+      ['indicate that the game’s results concern norms for dealings with strangers, not for dealings with people one will meet again', 'show that proposers and responders are always friends', 'suggest that the game is illegal', 'argue that fairness requires repeated meetings', 'imply that the game has no rules'],
+      '<p>The phrase limits what the game measures: the norms people bring to a one-off meeting with a stranger. {A}. It does not say anything about friendship ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-roman-aqueducts ----
+export const sf_roman_aqueducts = (() => {
+// LSAT RC passage (humanities, structure and function): the buried channel behind the famous aqueduct arches. Original, written for fibub.
+const it = rc('p3411');
+return {
+  group: 'p3411',
+  passage: { title: 'Passage: the arches and the channel beneath', passage: `<p>The image that most people hold of a Roman aqueduct is a tall bridge of stone arches striding across a valley, and a number of such bridges do stand, in Spain, France and Italy, among the best-known ruins of the ancient world. The image is not false, but it gives a misleading impression of how water reached a Roman town. The great majority of an aqueduct’s length, often more than nine-tenths of it, lay in a channel cut into the ground or built just below the surface, running from a spring or a stream in the hills to a tank at the edge of the town. The arches belonged to the few stretches where the channel had to cross a valley that could not be skirted.</p>
+<p>The real difficulty lay in the slope. Water in an open channel will flow only if the channel falls steadily, but it will erode its bed if it falls too fast. Surveyors therefore had to hold the channel to a fall of perhaps a few metres for every thousand over distances of many kilometres, using little more than sighting rods, a levelling bench filled with water and a plumb-line. Where a hill stood in the way, they preferred to dig a tunnel, sometimes from both ends at once, and the two crews had to meet. Errors of a few centimetres could spoil the work. There are surviving tunnels in which the two halves meet at a visible kink, and which nonetheless carried water.</p>
+<p>Why, then, do the arches dominate our picture? Part of the answer is that they are what survives. A buried channel is easily broken, silted or ploughed away once the water stops, while a stone bridge is too massive to be worth removing and too solid to fall. Part of the answer is also that the arches were meant to be admired: the builders spent money on them and on their dignity, because a bridge was seen by every traveller, while the channel was seen by no one. The ruins that remain are thus a record of what the Romans chose to display, in addition to what they built.</p>
+<p>None of this diminishes the arches. But a visitor who stops at the bridge, however handsome, has seen the exception and missed the rule. The achievement lay in the long, quiet, almost level line of the buried channel, laid out by people who could not see the end of it, and in the patience that kept it sound for centuries.</p>` },
+  items: [
+    it('lsat-rcs-32001', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A familiar image is described and qualified, the real difficulty of the work is explained, the image’s dominance is accounted for, and a conclusion is drawn about where the achievement lay.', 'A theory of Roman engineering is stated and then confirmed by a series of experiments.', 'Several aqueducts are compared in turn and ranked by their height.', 'A history of Roman towns is followed by a prediction about their future.', 'A conclusion is stated and then repeated with a new example in each paragraph.'],
+      '<p>Paragraph 1 gives the image and its misleading effect; paragraph 2 explains the slope problem; paragraph 3 says why arches dominate; paragraph 4 concludes. {A}.</p>'),
+    it('lsat-rcs-32002', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['describe the difficulty that lay in the work on the buried channel', 'argue that the arches were not stone', 'explain why aqueducts were abandoned', 'give an account of the towns served', 'criticise the surveyors for their errors'],
+      '<p>The paragraph begins “The real difficulty lay in the slope” and describes how surveyors met it. {A}. The kink is mentioned as a sign of success despite error, not as criticism ({E}).</p>'),
+    it('lsat-rcs-32003', 3, 'function', 'The author mentions tunnels in which the two halves “meet at a visible kink” primarily in order to',
+      ['show that the work was so exact that even a flawed meeting could still carry water', 'prove that Roman builders were careless', 'argue that tunnels were better than arches', 'explain why valleys could not be skirted', 'suggest that aqueducts seldom worked'],
+      '<p>The sentence follows the remark that errors of centimetres could spoil the work; the tunnels are evidence of how fine the margin was and that it was nonetheless met well enough. {A}. They “nonetheless carried water”, so they were not failures ({E}).</p>'),
+    it('lsat-rcs-32004', 3, 'function', 'The author’s statement that a visitor who stops at the bridge “has seen the exception and missed the rule” serves primarily to',
+      ['point out that the arches are the unusual part of an aqueduct and the buried channel the usual part', 'suggest that visitors should avoid the ruins', 'argue that arches were seldom built', 'show that bridges were more costly than channels', 'imply that visitors cannot see aqueducts'],
+      '<p>The first paragraph says that nine-tenths or more lay below the surface and the arches “belonged to the few stretches” crossing valleys. {A}. The author does not say arches were rare in the sense of seldom built at all ({C}); some do stand.</p>'),
+    it('lsat-rcs-32005', 4, 'function of a paragraph', 'The primary function of the third paragraph is to',
+      ['offer reasons why the arches dominate the popular image of aqueducts', 'argue that the arches should be demolished', 'describe how the channel was surveyed', 'show that the Romans did not value the arches', 'compare Roman aqueducts with those of other peoples'],
+      '<p>The paragraph opens with the question “Why, then, do the arches dominate our picture?” and gives two reasons: survival and display. {A}. The builders spent money on the arches because they valued them ({D}).</p>'),
+    it('lsat-rcs-32006', 4, 'function', 'The author’s observation that a stone bridge is “too massive to be worth removing” serves primarily to',
+      ['help explain why arches survive in greater numbers than buried channels', 'show that bridges were built poorly', 'argue that the Romans removed their channels', 'suggest that arches were built after the channels', 'indicate that bridges carried more water'],
+      '<p>The observation belongs to the first reason given in the third paragraph: arches are “what survives”. {A}.</p>'),
+    it('lsat-rcs-32007', 5, 'function', 'The final sentence’s reference to “people who could not see the end of it” serves primarily to',
+      ['emphasise how demanding it was to keep a line almost level over a distance the builders could not survey in one view', 'suggest that the builders were unskilled', 'argue that the aqueduct was never finished', 'show that the builders disliked their work', 'imply that the arches were hidden from view'],
+      '<p>The phrase recalls the second paragraph: a fall of a few metres per thousand over many kilometres, set out with simple instruments. {A}. It praises the builders and does not question their skill ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-eclipse-records ----
+export const sf_eclipse_records = (() => {
+// LSAT RC passage (natural science, structure and function): ancient eclipse reports and the slowing of the Earth’s spin. Original, written for fibub.
+const it = rc('p3412');
+return {
+  group: 'p3412',
+  passage: { title: 'Passage: old shadows and the turning Earth', passage: `<p>Eclipses can be predicted so exactly that astronomers can say where on Earth the Moon’s shadow fell on a given afternoon three thousand years ago. Yet the prediction depends on an assumption: that the Earth has turned at a steady rate. If the planet spins a little more slowly than it once did, the shadow of an old eclipse arrives later, and so falls farther to the west than a calculation based on a steady spin would show. That shift gives historians of astronomy an unusual opportunity. A record by an ancient observer that a total eclipse darkened a particular city is a datum about the Earth’s spin, provided that the record can be trusted. Because total eclipses are rare at any one place, even a single clear record is valuable.</p>
+<p>Records of this kind come from several civilisations. Babylonian astronomers pressed their observations into clay tablets; Chinese court astronomers kept dated reports for more than two thousand years; and chronicles in Europe and the Arab world noted eclipses that frightened or inspired the people who saw them. By comparing the place where an old record says the eclipse was seen with the place that a calculation for a steady spin would put it, researchers can work out how far the Earth’s rotation has drifted. The answer is that the day has grown longer, by a small fraction of a second over a thousand years, and that over thousands of years the effect adds up to hours of lost time.</p>
+<p>The method has pitfalls. An old report may say only that the sun was “eaten”, without saying whether it was total; the calendar in use may be uncertain by a day or more; and a scribe may have copied an event from an earlier text, and a few reports were altered later to suit a ruler’s wishes. A single record can therefore mislead. The strength of the method lies in numbers. When dozens of independent records from several civilisations are used together, the errors tend to point in different directions, while the true drift points in the same one.</p>
+<p>The finding agrees with what the tides would predict: the Moon’s pull on the oceans acts as a brake on the Earth’s turning. The records of eclipses have thus given modern physics a measurement that no instrument made in the last few centuries could have supplied, and they have done so because people long ago thought a darkened sun worth writing down.</p>` },
+  items: [
+    it('lsat-rcs-32008', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A method is introduced, the sources of evidence are described, its weaknesses and the way they are overcome are discussed, and the result is related to a physical explanation.', 'A theory is proposed and then rejected on the basis of ancient records.', 'Several civilisations are compared and ranked according to the accuracy of their astronomers.', 'A single eclipse is described in detail and then generalised.', 'A prediction is stated and then repeated in each paragraph.'],
+      '<p>Paragraph 1 introduces the method; paragraph 2 describes the records and the result; paragraph 3 gives pitfalls and the remedy; paragraph 4 relates the finding to the tides. {A}.</p>'),
+    it('lsat-rcs-32009', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['describe the sources of the records and what the comparison with calculation shows', 'warn of the pitfalls of the method', 'explain the cause of the Earth’s slowing', 'argue that the ancient astronomers were more accurate than modern ones', 'give a history of the calendar'],
+      '<p>The second paragraph names the civilisations that kept records and says what the comparison reveals about the day’s length. The pitfalls follow in the third paragraph ({B}) and the tides in the last ({C}).</p>'),
+    it('lsat-rcs-32010', 3, 'function', 'The author’s qualification that the record must be one “that can be trusted” serves primarily to',
+      ['anticipate the discussion of the pitfalls of using ancient reports', 'show that the author doubts every ancient record', 'argue that only Babylonian records are reliable', 'explain why eclipses can be predicted', 'suggest that the method has been abandoned'],
+      '<p>The qualification at the end of the first paragraph prepares for the third paragraph, which explains how reports can mislead and how the method copes. {A}. The author does not doubt every record ({B}).</p>'),
+    it('lsat-rcs-32011', 3, 'function', 'The author mentions that an old report may say only that the sun was “eaten” primarily in order to',
+      ['give an example of a record that is too vague to show whether an eclipse was total', 'show that ancient observers were frightened', 'argue that ancient reports are never useful', 'explain why the Moon’s shadow moves west', 'suggest that the sun was actually eaten'],
+      '<p>The example is the first of the pitfalls: a report that does not say whether the eclipse was total. {A}. The author goes on to say the method gains strength from numbers, so records are not useless ({C}).</p>'),
+    it('lsat-rcs-32012', 4, 'function', 'The sentence “The strength of the method lies in numbers” serves primarily to',
+      ['introduce the way that the pitfalls of single records are overcome', 'repeat that single records can mislead', 'show that the method has no weaknesses', 'argue that records should be destroyed', 'conclude the discussion of the tides'],
+      '<p>The preceding sentence says a single record can mislead; this one begins the remedy, which the next sentence explains by the pointing of errors in different directions. {A}.</p>'),
+    it('lsat-rcs-32013', 4, 'function of a paragraph', 'The primary function of the last paragraph is to',
+      ['connect the finding to a physical cause and say what the old records have contributed', 'introduce a new method of measuring eclipses', 'criticise the earlier paragraphs', 'argue that instruments are better than records', 'describe the pitfalls of the method'],
+      '<p>The paragraph links the slowing to the Moon’s pull on the oceans and states what the records have supplied. {A}. It praises the records and does not argue that instruments are better ({D}).</p>'),
+    it('lsat-rcs-32014', 5, 'function', 'The author’s phrase “because people long ago thought a darkened sun worth writing down” serves primarily to',
+      ['suggest that the value of the records came from the observers’ habit of recording what frightened or interested them', 'argue that ancient observers understood the physics of eclipses', 'imply that modern scientists have little to contribute', 'show that the records are unreliable', 'explain why the Earth has slowed'],
+      '<p>The phrase ends the passage by tying the modern measurement to the ancient habit of noting an eclipse, which the second paragraph says “frightened or inspired” observers. {A}. It does not say they understood the physics ({B}).</p>')
+  ],
+};
+})();

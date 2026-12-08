@@ -1,0 +1,97 @@
+---
+// #T2144 SWP calculator swp-calculator
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Your plan</h2>
+    <div class="mc-grid">
+      <label>Amount invested (₹) <input data-k="corpus" inputmode="decimal" value="50,00,000" /></label>
+      <label>Withdraw each month (₹) <input data-k="monthly" inputmode="decimal" value="40,000" /></label>
+      <label>Expected return a year (%) <input data-k="ret" inputmode="decimal" value="10" /></label>
+      <label>Raise the withdrawal each year by (%) <input data-k="step" inputmode="decimal" value="0" /></label>
+      <label>Show the table for (years) <input data-k="years" inputmode="numeric" value="20" /></label>
+      <label>Withdraw at the <select data-k="when"><option value="start">start of each month</option><option value="end">end of each month</option></select></label>
+    </div>
+    <h2 style="margin-top:16px">Tax on the gains (an estimate)</h2>
+    <div class="mc-grid">
+      <label>Kind of fund <select data-k="kind"><option value="eq">Equity fund held over 12 months</option><option value="eqs">Equity fund held up to 12 months</option><option value="debt">Debt fund (taxed at your slab)</option><option value="none">No tax</option></select></label>
+      <label>Tax on gains (%) <input data-k="tax" inputmode="decimal" value="12.5" /></label>
+      <label>Tax-free gains each year (₹) <input data-k="free" inputmode="decimal" value="1,25,000" /></label>
+    </div>
+    <p class="mc-hint">Each withdrawal is part your own money and part gain; the tax is worked on the gain part only. Picking a kind of fund fills the two tax boxes with the rates people use after the 2024 Budget; change them to match your fund and your slab. The return is a guess and real funds go up and down, so try a lower one.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">Maths: monthly growth = (1 + yearly return)^(1/12) - 1; the balance grows, then loses each withdrawal. Tax rates are your own editable assumptions: for equity funds, long-term gains above ₹1.25 lakh a year at 12.5% and short-term at 20%, and for debt funds bought after 1 April 2023, gains at your slab, as understood after the July 2024 Budget. These were not re-opened on incometax.gov.in on 2026-12-08: check the official source or a tax adviser. Exit loads and fund costs are not included. Not financial or tax advice. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount } from '../../lib/money/calcpage.ts';
+  import { swp, inr, inrWords } from '../../lib/money/swp-calculator.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const presets: Record<string, [string, string]> = { eq: ['12.5', '1,25,000'], eqs: ['20', '0'], debt: ['30', '0'], none: ['0', '0'] };
+  (root.querySelector('[data-k="kind"]') as HTMLSelectElement).addEventListener('change', (e) => {
+    const p = presets[(e.target as HTMLSelectElement).value];
+    (root.querySelector('[data-k="tax"]') as HTMLInputElement).value = p[0]; (root.querySelector('[data-k="free"]') as HTMLInputElement).value = p[1];
+  });
+  const W = (n: number) => `${inr(n)} (${inrWords(n)})`;
+  mount(root, (v) => {
+    const corpus = v.n('corpus'), monthly = v.n('monthly'), ret = v.n('ret');
+    if (v.blank('corpus') || corpus <= 0) return { line: 'Type the amount you have invested, more than 0.' };
+    if (corpus > 1e12) return { line: 'That amount looks too large. Check for extra zeros.' };
+    if (v.blank('monthly') || monthly <= 0) return { line: 'Type how much you want to withdraw each month, more than 0.' };
+    if (ret < -20 || ret > 40) return { line: 'Type an expected return between -20 and 40 percent a year.' };
+    const years = Math.min(60, Math.max(1, Math.floor(v.n('years')) || 20));
+    const r = swp({ corpus, monthly, ret, stepUp: Math.max(0, Math.min(50, v.n('step'))), years, atStart: v.s('when') === 'start', taxRate: Math.max(0, Math.min(100, v.n('tax'))), exempt: Math.max(0, v.n('free')) });
+    const ym = (m: number) => `${Math.floor(m / 12)} years ${m % 12} months`;
+    const notes: string[] = [];
+    if (monthly <= r.sustainable + 0.5 && v.n('step') <= 0) notes.push(`At ${ret}% a year, ${inr(r.sustainable)} a month is the most you could take without the money ever shrinking; yours is within that.`);
+    else notes.push(`At ${ret}% a year, about ${inr(r.sustainable)} a month would leave the balance flat; anything above eats into your money.`);
+    notes.push('Tax is paid by you from your own pocket in this estimate; it is not taken out of the fund, and the table shows it in its own column.');
+    const line = r.lasted ? `Your money lasts about ${ym(r.months)}, then the fund is empty; you take out ${inrWords(r.paid)} over ${Math.min(years, Math.ceil(r.months / 12))} years shown.` : r.capped ? `At this return the money lasts more than 100 years: after ${years} years the fund is still ${inrWords(r.end)}.` : `The money lasts the whole ${years} years, ending at ${inrWords(r.end)}.`;
+    return {
+      line,
+      stats: [['Lasts', r.lasted ? ym(r.months) : 'Beyond the table', r.lasted ? '' : 'good'], [`Balance after ${years} years`, inrWords(r.end)], ['Total withdrawn in the table', inrWords(r.paid)], ['Estimated tax on gains', inrWords(r.taxTotal)], ['Steady monthly amount', inr(r.sustainable)]],
+      table: { title: 'Year by year', head: ['Year', 'Start', 'Withdrawn', 'Growth', 'End', 'Tax'], rows: r.years.map((y) => [String(y.year), inrWords(y.start), inrWords(y.withdrawn), inrWords(y.growth), inrWords(y.end), inrWords(y.tax)]) },
+      work: [['Starting amount', W(corpus)], ['Monthly withdrawal at the start', inr(monthly)], ['Monthly growth rate', `${((Math.pow(1 + ret / 100, 1 / 12) - 1) * 100).toFixed(4)}%`], ['Gains in the table (your tax base)', inr(r.gains)], ['Estimated tax in the table', inr(r.taxTotal)]],
+      notes,
+      copy: `SWP: ${inr(corpus)} invested, ${inr(monthly)} a month at ${ret}% a year. ${line}`,
+      csv: [['Year', 'Start', 'Withdrawn', 'Growth', 'End', 'Gains', 'Tax'], ...r.years.map((y) => [String(y.year), y.start.toFixed(0), y.withdrawn.toFixed(0), y.growth.toFixed(0), y.end.toFixed(0), y.gains.toFixed(0), y.tax.toFixed(0)])], csvName: 'swp-by-year.csv',
+    };
+  });
+</script>

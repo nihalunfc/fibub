@@ -1,0 +1,125 @@
+---
+// #T2134 Barbell plate calculator
+---
+<div class="tool-ui bpc">
+  <section class="panel">
+    <div class="bpc-row">
+      <label>Weight you want on the bar <input data-k="target" inputmode="decimal" value="140" /></label>
+      <label>Unit
+        <select data-k="unit"><option value="kg">kg</option><option value="lb">lb</option></select>
+      </label>
+      <label>Bar
+        <select data-k="barsel"></select>
+      </label>
+      <label class="bpc-custom" hidden>Bar weight <input data-k="bar" inputmode="decimal" value="20" /></label>
+    </div>
+    <p class="bpc-small">The bar is the empty bar. Men's competition bars are 20 kg (45 lb in most gyms); women's are 15 kg (35 lb).</p>
+    <fieldset class="bpc-plates"><legend>Plates you have (pairs)</legend><div class="bpc-chips"></div></fieldset>
+    <details class="bpc-more"><summary>More options</summary>
+      <div class="bpc-row">
+        <label>Pairs of each plate <input data-k="pairs" inputmode="numeric" value="4" /></label>
+        <label>Collars (each) <input data-k="collar" inputmode="decimal" value="0" /></label>
+      </div>
+      <p class="bpc-small">Pairs of each plate: how many of each size you own, in pairs. Collars: spring clips weigh almost nothing; competition collars weigh 2.5 kg each.</p>
+    </details>
+  </section>
+  <section class="panel bpc-res" aria-live="polite">
+    <p class="bpc-big"></p>
+    <div class="bpc-bar" aria-hidden="true"></div>
+    <p class="bpc-side"></p>
+    <p class="bpc-say"></p>
+    <div class="bpc-btns"><button type="button" class="bpc-copy">Copy result</button><button type="button" class="bpc-reset">Reset</button></div>
+  </section>
+  <section class="panel">
+    <h3>Warm-up sets</h3>
+    <div class="bpc-tblwrap"><table class="bpc-tbl"><thead><tr><th>Set</th><th>Reps</th><th>Load</th><th>Each side</th></tr></thead><tbody></tbody></table></div>
+    <p class="bpc-small">A common ladder: empty bar, then 40%, 60%, 80% and 90% of your working weight, rounded to what your plates can make. Rest longer as the sets get heavier.</p>
+  </section>
+  <p class="bpc-fine">Plain arithmetic, no outside rates. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bpc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bpc .panel { padding: 16px; }
+  .bpc h3 { font-size: 16px; margin: 0 0 10px; }
+  .bpc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .bpc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bpc input, .bpc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bpc input:focus, .bpc select:focus { border-color: var(--accent); outline: none; }
+  .bpc-small, .bpc-fine, .bpc-say { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .bpc fieldset { border: 0; padding: 0; margin: 12px 0 0; }
+  .bpc legend { font-size: 14px; color: var(--muted); padding: 0; margin-bottom: 6px; }
+  .bpc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bpc-chips label { display: flex; align-items: center; gap: 6px; padding: 8px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); cursor: pointer; }
+  .bpc-chips input { width: auto; }
+  .bpc-more { margin-top: 12px; }
+  .bpc-more summary { cursor: pointer; padding: 8px 0; }
+  .bpc-big { font-size: 24px; font-weight: 700; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .bpc-side { margin: 6px 0; font-size: 17px; overflow-wrap: anywhere; }
+  .bpc-bar { display: flex; align-items: center; justify-content: center; gap: 2px; height: 120px; margin: 10px 0; }
+  .bpc-bar .rod { height: 8px; width: 28px; background: var(--muted); border-radius: 2px; }
+  .bpc-bar .pl { width: 12px; background: var(--ink); border-radius: 2px; min-height: 14px; }
+  .bpc-bar .mid { height: 12px; width: 36px; background: var(--muted); border-radius: 2px; }
+  .bpc-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .bpc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bpc-tblwrap { overflow-x: auto; }
+  .bpc-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .bpc-tbl th, .bpc-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+</style>
+
+<script>
+  import { load, warmups, KG_PLATES, LB_PLATES, KG_DEFAULT, LB_DEFAULT, KG_PER_LB } from '../../lib/everyday/barbell-plate-calculator';
+  const root = document.querySelector('.bpc') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement & HTMLSelectElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const chips = q('bpc-chips');
+  const n = (v: number) => (Math.round(v * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const BARS: Record<string, [string, number][]> = { kg: [['20 kg (men\'s)', 20], ['15 kg (women\'s)', 15], ['10 kg (training)', 10], ['Other', -1]], lb: [['45 lb (standard)', 45], ['35 lb (women\'s)', 35], ['25 lb (light)', 25], ['Other', -1]] };
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let text = '';
+  const setUnit = () => {
+    const u = k('unit').value;
+    k('barsel').innerHTML = BARS[u].map(([l, v]) => `<option value="${v}">${l}</option>`).join('');
+    const list = u === 'kg' ? KG_PLATES : LB_PLATES, def = u === 'kg' ? KG_DEFAULT : LB_DEFAULT;
+    chips.innerHTML = list.map((p) => `<label><input type="checkbox" value="${p}" ${def.includes(p) ? 'checked' : ''} /> ${p}</label>`).join('');
+    k('bar').value = String(BARS[u][0][1]);
+  };
+  const plates = () => [...chips.querySelectorAll('input:checked')].map((i) => Number((i as HTMLInputElement).value));
+  const bar = () => { const v = Number(k('barsel').value); (root.querySelector('.bpc-custom') as HTMLElement).hidden = v >= 0; return v >= 0 ? v : num(k('bar').value); };
+  const sideText = (r: any, u: string) => (r.perSide.length ? r.perSide.map((p: any) => `${p.count} × ${p.plate}`).join(', ') : 'no plates');
+  const calc = () => {
+    const u = k('unit').value;
+    const o = { target: num(k('target').value), bar: bar(), plates: plates(), maxPairs: num(k('pairs').value) || 10, collars: num(k('collar').value) || 0 };
+    q('bpc-big').textContent = ''; q('bpc-side').textContent = ''; q('bpc-say').textContent = ''; q('bpc-bar').innerHTML = ''; text = '';
+    root.querySelector('.bpc-tbl tbody')!.innerHTML = '';
+    const r = load(o);
+    if (!r.ok) { q('bpc-say').textContent = r.msg; return; }
+    q('bpc-big').textContent = `Load ${n(r.total)} ${u}`;
+    q('bpc-side').textContent = `Each side: ${sideText(r, u)} ${r.perSide.length ? u : ''}`.trim();
+    const other = u === 'kg' ? `${n(r.total / KG_PER_LB)} lb` : `${n(r.total * KG_PER_LB)} kg`;
+    let say = `Total ${n(r.total)} ${u} (${other}) with ${r.plates} plates.`;
+    if (o.target < o.bar) say = `The empty bar (${n(o.bar)} ${u}) is already heavier than ${n(o.target)} ${u}.`;
+    else if (Math.abs(r.diff) > 1e-9) say += ` Your plates cannot make exactly ${n(o.target)}: this is the closest, ${n(Math.abs(r.diff))} ${u} ${r.diff > 0 ? 'over' : 'under'}.`;
+    else say += ' That is exactly your target.';
+    q('bpc-say').textContent = say;
+    // picture: biggest plate nearest the middle
+    const mx = Math.max(...o.plates, 1), view = [...r.perSide].flatMap((p) => Array(p.count).fill(p.plate));
+    const mk = (cls: string, h = 0) => { const d = document.createElement('div'); d.className = cls; if (h) d.style.height = h + 'px'; return d; };
+    const box = q('bpc-bar'), left = view.map((p) => mk('pl', 20 + (p / mx) * 100));
+    box.append(mk('rod'), ...left.slice().reverse(), mk('mid'), ...view.map((p) => mk('pl', 20 + (p / mx) * 100)), mk('rod'));
+    const tb = root.querySelector('.bpc-tbl tbody')!;
+    for (const w of warmups(o)) {
+      if (!w.load.ok) continue;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${w.label}</td><td>${w.reps}</td><td>${n(w.load.total)} ${u}</td><td>${sideText(w.load, u)}</td>`;
+      tb.append(tr);
+    }
+    text = `Barbell ${n(r.total)} ${u}: bar ${n(o.bar)} + each side ${sideText(r, u)}.`;
+  };
+  q('bpc-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', calc);
+  k('unit').addEventListener('change', () => { k('target').value = k('unit').value === 'kg' ? '140' : '315'; setUnit(); calc(); });
+  k('barsel').addEventListener('change', calc);
+  q('bpc-reset').addEventListener('click', () => { k('unit').value = 'kg'; k('target').value = '140'; k('pairs').value = '4'; k('collar').value = '0'; setUnit(); calc(); });
+  setUnit(); calc();
+</script>

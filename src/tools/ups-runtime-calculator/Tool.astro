@@ -1,0 +1,120 @@
+---
+// #T2150 UPS runtime
+---
+<div class="tool-ui urc">
+  <section class="panel">
+    <h3>Your battery</h3>
+    <div class="urc-row">
+      <label>Battery size given as
+        <select data-k="mode"><option value="ah">Volts and amp-hours (Ah)</option><option value="wh">Watt-hours (Wh)</option></select>
+      </label>
+      <label class="urc-ahf">Battery volts <input data-k="v" inputmode="decimal" value="12" /></label>
+      <label class="urc-ahf">Amp-hours (Ah) of one battery <input data-k="ah" inputmode="decimal" value="9" /></label>
+      <label class="urc-ahf">Number of batteries <input data-k="cnt" inputmode="numeric" value="2" /></label>
+      <label class="urc-whf" hidden>Watt-hours (Wh) <input data-k="wh" inputmode="decimal" value="216" /></label>
+      <label>Battery type
+        <select data-k="chem"></select>
+      </label>
+    </div>
+    <h3 style="margin-top:14px">Your load</h3>
+    <div class="urc-row">
+      <label>Load in watts (W) <input data-k="load" inputmode="decimal" value="150" /></label>
+      <label>Power factor (for VA) <input data-k="pf" inputmode="decimal" value="0.9" /></label>
+    </div>
+    <details style="margin-top:12px">
+      <summary>Losses and wanted runtime</summary>
+      <div class="urc-row" style="margin-top:10px">
+        <label>Usable battery depth (%) <input data-k="depth" inputmode="decimal" value="50" /></label>
+        <label>Inverter efficiency (%) <input data-k="eff" inputmode="decimal" value="85" /></label>
+        <label>Battery health (%) <input data-k="health" inputmode="decimal" value="100" /></label>
+        <label>Runtime I want (hours) <input data-k="want" inputmode="decimal" value="" placeholder="Optional" /></label>
+      </div>
+      <p class="urc-fine" style="margin-top:8px">Depth is how much of the battery you let the UPS use: about 50% protects a lead-acid battery, lithium types accept 80% or more. Inverter efficiency is the share of battery energy that reaches your gear (85% is a typical example). Use 80% battery health or less for an old battery.</p>
+    </details>
+  </section>
+  <section class="panel urc-res" aria-live="polite" data-result>
+    <p class="urc-big urc-run"></p>
+    <p class="urc-sub"></p>
+    <p class="urc-va"></p>
+    <ul class="urc-chips" aria-label="Common UPS sizes in VA"></ul>
+    <p class="urc-want"></p>
+    <p class="urc-say"></p>
+  </section>
+  <div class="urc-btns"><button type="button" class="main" data-copy>Copy result</button><button type="button" class="urc-reset">Reset</button></div>
+  <p class="urc-fine">This is arithmetic: battery Wh x usable depth x inverter efficiency x battery health, divided by the load. Real runtime is shorter at heavy loads and in the cold, and a UPS's own label or runtime chart is the better guide. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .urc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .urc .panel { padding: 16px; }
+  .urc h3 { font-size: 16px; margin: 0 0 10px; }
+  .urc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .urc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .urc input, .urc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .urc input[type="checkbox"] { width: auto; min-height: 0; }
+  .urc input:focus, .urc select:focus { border-color: var(--accent); outline: none; }
+  .urc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .urc-big { font-size: 24px; font-weight: 700; }
+  .urc-say, .urc-fine { color: var(--muted); font-size: 14px; }
+  .urc-fine { font-size: 13px; margin: 0; }
+  .urc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .urc button.main { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .urc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .urc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; padding: 0; list-style: none; }
+  .urc-chips li { font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+  .urc-chips li.pick { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+  .urc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .urc-tbl th, .urc-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .urc-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .urc-wrap { overflow-x: auto; }
+  .urc [hidden] { display: none; }
+</style>
+
+<script>
+  import { CHEMISTRIES, UPS_VA, packWh, usableWh, runtimeHours, whNeeded, vaNeeded, nextUps, fmtDuration } from '../../lib/everyday/ups-runtime-calculator';
+  const root = document.querySelector('.urc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k='${k}']`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const copyBtn = root.querySelector('[data-copy]') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => { const t = (root.querySelector('[data-result]') as HTMLElement).innerText.trim(); try { await navigator.clipboard.writeText(t); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (copyBtn.textContent = 'Copy result'), 1500); });
+  const chem = el('chem');
+  for (const c of CHEMISTRIES) { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; chem.append(o); }
+  const calc = () => {
+    const byWh = el('mode').value === 'wh';
+    root.querySelectorAll('.urc-ahf').forEach((x) => ((x as HTMLElement).hidden = byWh));
+    (root.querySelector('.urc-whf') as HTMLElement).hidden = !byWh;
+    const wh = byWh ? num(el('wh').value) : packWh(num(el('v').value), num(el('ah').value), num(el('cnt').value));
+    const load = num(el('load').value), depth = num(el('depth').value), eff = num(el('eff').value), health = num(el('health').value), pf = num(el('pf').value);
+    const clear = (m: string) => { for (const c of ['urc-run', 'urc-sub', 'urc-va', 'urc-want']) out(c).textContent = ''; out('urc-chips').innerHTML = ''; out('urc-say').textContent = m; };
+    if (!(wh > 0)) return clear('Type the battery size: volts, amp-hours and how many, or watt-hours (numbers above 0).');
+    if (!(load > 0)) return clear('Type the load in watts (a number above 0). Your gear\'s label or a plug-in watt meter shows it.');
+    if (!(depth > 0 && depth <= 100) || !(eff > 0 && eff <= 100) || !(health > 0 && health <= 100)) return clear('Depth, efficiency and battery health must each be between 1 and 100 percent.');
+    const inp = { wh, loadW: load, depthPct: depth, effPct: eff, healthPct: health };
+    const h = runtimeHours(inp), u = usableWh(inp);
+    out('urc-run').textContent = `About ${fmtDuration(h)} of backup`;
+    out('urc-sub').textContent = `${n(h, 2)} hours = ${n(u, 1)} Wh usable ÷ ${n(load, 1)} W.`;
+    out('urc-say').textContent = `Working: ${n(wh, 1)} Wh × ${n(depth, 1)}% depth × ${n(eff, 1)}% inverter × ${n(health, 1)}% health = ${n(u, 1)} Wh, divided by ${n(load, 1)} W. ${h < 0.25 ? 'That is only a few minutes: enough to save work and shut down, not to keep running.' : ''}`;
+    const ul = out('urc-chips'); ul.innerHTML = '';
+    if (pf > 0 && pf <= 1) {
+      const va = vaNeeded(load, pf, 20), up = nextUps(va);
+      out('urc-va').textContent = `A UPS for this load needs about ${n(va, 0)} VA (${n(load, 0)} W ÷ ${n(pf, 2)} power factor, with 20% spare so it is not run flat out)${up ? `: next common size ${n(up, 0)} VA.` : ': larger than the usual home sizes.'}`;
+      for (const s of UPS_VA) { const li = document.createElement('li'); li.textContent = n(s, 0) + ' VA'; if (s === up) li.className = 'pick'; ul.append(li); }
+    } else out('urc-va').textContent = 'Type a power factor between 0.1 and 1 to see the VA a UPS needs (0.9 is common today, older units 0.6).';
+    const want = num(el('want').value);
+    if (want > 0) {
+      const need = whNeeded(load, want, depth, eff, health);
+      const v = num(el('v').value);
+      out('urc-want').textContent = `For ${n(want, 2)} hours you need a battery of about ${n(need, 0)} Wh` + (!byWh && v > 0 ? ` (${n(need / v, 1)} Ah at ${n(v, 0)} V)` : '') + '.';
+    } else out('urc-want').textContent = '';
+  };
+  chem.addEventListener('change', () => { const c = CHEMISTRIES.find((x) => x.id === chem.value); if (c) el('depth').value = String(c.depth); calc(); });
+  for (const k of ['v', 'ah', 'cnt', 'wh', 'load', 'pf', 'depth', 'eff', 'health', 'want']) el(k).addEventListener('input', calc);
+  el('mode').addEventListener('change', calc);
+  (root.querySelector('.urc-reset') as HTMLElement).addEventListener('click', () => {
+    el('mode').value = 'ah'; el('v').value = '12'; el('ah').value = '9'; el('cnt').value = '2'; el('wh').value = '216'; chem.value = 'lead';
+    el('load').value = '150'; el('pf').value = '0.9'; el('depth').value = '50'; el('eff').value = '85'; el('health').value = '100'; el('want').value = ''; calc();
+  });
+  calc();
+</script>

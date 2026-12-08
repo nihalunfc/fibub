@@ -12,7 +12,7 @@ order: 3204
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [roth-vs-traditional, retirement-planner, us-paycheck, social-security-age, health-insurance-tax]
+related: [roth-vs-traditional, retirement-planner, us-paycheck, social-security-age, health-insurance-tax, rmd-calculator]
 seoTitle: "401(k) calculator with employer match 2026"
 sources:
   - "2026 limits ($24,500 employee deferral; $8,000 catch-up from age 50; $11,250 catch-up at ages 60 to 63): IRS, 401(k) limit increases to $24,500 for 2026 (IR-2025-111), https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500 (checked 2026-12-05)"
