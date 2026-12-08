@@ -1,0 +1,319 @@
+---
+// #T1631 Euler elastica: the shape of a bent elastic rod, the pendulum behind it, the buckled column and a clamped strip you drag.
+import '../../styles/astro.css';
+---
+<div class="ax el">
+  <div class="ax-card">
+    <div class="ax-row el-top">
+      <label class="el-w">Example <select class="el-ex"></select></label>
+      <label class="el-w">What to draw <select class="el-mode"><option value="column">Buckled column (pinned ends)</option><option value="family">The whole family of shapes</option><option value="strip">Clamped strip you bend</option></select></label>
+    </div>
+    <div class="el-ctl el-c-column">
+      <label>Load P / critical load: <b class="el-loadv"></b> <input type="range" class="el-load" min="0.6" max="4.5" step="0.01" value="1.3" /></label>
+      <label>Shape (half-waves) <select class="el-n"><option value="1">1: one bow (first mode)</option><option value="2">2: an S-shape</option><option value="3">3: three bows</option></select></label>
+    </div>
+    <div class="el-ctl el-c-family" hidden>
+      <label>Swing size k: <b class="el-kv"></b> <input type="range" class="el-k" min="0.02" max="2.5" step="0.01" value="0.7" /></label>
+      <label>Length in waves: <b class="el-wv"></b> <input type="range" class="el-waves" min="0.25" max="3" step="0.05" value="1" /></label>
+    </div>
+    <div class="el-ctl el-c-strip" hidden>
+      <label>End across (X): <b class="el-Xv"></b> <input type="range" class="el-X" min="0.2" max="1" step="0.005" value="0.9" /></label>
+      <label>End up (Y): <b class="el-Yv"></b> <input type="range" class="el-Y" min="-0.9" max="0.9" step="0.005" value="0.1" /></label>
+    </div>
+    <p class="ax-err el-err" hidden></p>
+    <p class="el-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="el-cv el-rod" role="img" aria-label="The shape of the rod"></canvas>
+    <p class="ax-help el-cap"></p>
+    <label class="el-posl">Look at a point along the rod: <input type="range" class="el-pos" min="0" max="1" step="0.005" value="0.5" /></label>
+    <p class="el-read" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="el-h2"></h2>
+    <canvas class="el-cv el-chart" role="img" aria-label="Chart for the rod"></canvas>
+    <p class="ax-help el-chartcap"></p>
+    <canvas class="el-cv el-chart2" role="img" aria-label="How the curvature changes along the rod" hidden></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="el-status"></p>
+    <dl class="ax-facts el-facts"></dl>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary el-png">PNG</button>
+      <button type="button" class="btn secondary el-svg">SVG of the rod</button>
+      <button type="button" class="btn secondary el-csv">CSV of the shape</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .el-top { align-items: end; }
+  .el-w { flex: 1 1 220px; max-width: 380px; }
+  .el-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px 16px; margin-top: 12px; }
+  .el-ctl[hidden] { display: none; }
+  .el-ctl input[type=range], .el-posl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .el-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .el-cv[hidden] { display: none; }
+  .el-rod.el-drag { cursor: grab; touch-action: none; }
+  .el-chart, .el-chart2 { max-width: 560px; }
+  .el-why { margin: 10px 0 0; font-size: 15px; }
+  .el-why:empty { display: none; }
+  .el-read { margin: 6px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .el-posl { display: block; margin-top: 10px; }
+  .el-status { margin: 0 0 10px; }
+  .el-h2 { margin-top: 0; }
+</style>
+
+<script>
+  import * as E from '../../lib/sci/elastica';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.el') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cvR = $<HTMLCanvasElement>('.el-rod'), cvC = $<HTMLCanvasElement>('.el-chart'), cvC2 = $<HTMLCanvasElement>('.el-chart2');
+  type Mode = 'column' | 'family' | 'strip';
+  let mode: Mode = 'column', load = 1.3, nHalf = 1, kk = 0.7, waves = 1, X = 0.9, Y = 0.1, pos = 0.5, why = '';
+  let strip: E.Strip | null = null, stripGuess: { px: number; py: number; om0: number } | undefined;
+  let col: E.Column | null = null, fam: E.Curve | null = null, famCross: ReturnType<typeof E.selfCrossing> = null;
+  const KF = E.figureEightModulus();
+
+  type Ex = { label: string; mode: Mode; load?: number; n?: number; k?: number; waves?: number; X?: number; Y?: number; broken?: boolean; why: string };
+  const EXS: Ex[] = [
+    { label: 'Column: just past the critical load (1.02 times)', mode: 'column', load: 1.02, why: 'At only 2 percent above the Euler load the column already bows sideways by about 12 percent of its length. Straight-column theory says "buckles" and stops; the full equation says how far.' },
+    { label: 'Column: 1.3 times the critical load', mode: 'column', load: 1.3, why: 'The sideways bow grows like the square root of the extra load, so a small extra push gives a large bend. The ends are pulled together by about 45 percent of the length.' },
+    { label: 'Column: twice the critical load', mode: 'column', load: 2, why: 'Now the ends have turned through about 125 degrees, are almost touching, and the rod is a deep arch. The chart shows the load barely rises while the bow grows: the column has given way.' },
+    { label: 'Column: second shape (an S, needs 4 times the load)', mode: 'column', load: 4.6, n: 2, why: 'The S-shape is a column with a pin forced at its middle, so it buckles at 4 times the load of the single bow (and 9 times for three bows).' },
+    { label: 'Family: Bernoulli\'s rectangular elastica (k = 0.707)', mode: 'family', k: Math.SQRT1_2, waves: 1, why: 'Jacob Bernoulli (1691) first found this wave: where the rod crosses the load line its tangent is at 45 degrees to it, and the end slope is 90 degrees. It is the elastica with the most symmetry.' },
+    { label: 'Family: Euler\'s gentle wave (k = 0.3, three waves)', mode: 'family', k: 0.3, waves: 3, why: 'A small swing of the pendulum gives a nearly sinusoidal rod. Euler drew these as his first class of curves in 1744.' },
+    { label: 'Family: the figure-eight (k = 0.909)', mode: 'family', k: KF, waves: 1, why: 'At k = 0.9089 one full wave ends where it started, the loop closes and the rod forms an eight (end slope 130.7 degrees). It is where 2E(k) = K(k).' },
+    { label: 'Family: one loop and straight tails (k = 1)', mode: 'family', k: 1, waves: 1, why: 'The separatrix of the pendulum: the rod makes one loop and then runs off straight in both directions. The wave has no end (infinite wavelength).' },
+    { label: 'Family: no inflection, a coil (k = 1.6)', mode: 'family', k: 1.6, waves: 3, why: 'When the pendulum goes right over the top it never reverses, so the rod always curls one way and forms a chain of loops. As k grows the loops become tighter circles.' },
+    { label: 'Strip: push the end in a little', mode: 'strip', X: 0.9, Y: 0.1, why: 'A strip clamped flat on the left and pinned at a point on the right. Pushing the free end to (0.9, 0.1) takes a force of about 19 (in units of stiffness / length squared).' },
+    { label: 'Strip: pull it round to the side', mode: 'strip', X: 0.6, Y: 0.4, why: 'Dragging the end far to the side makes the strip an S-bend. The force needed rises quickly because the strip cannot stretch.' },
+    { label: 'Broken: the column beyond the figure-eight passes through itself', mode: 'column', load: 3.4, broken: true, why: 'The equation does not know the rod is solid. Past 2.18 times the critical load the two ends have swapped sides and the rod would have to cross itself, which a real rod cannot do (it would touch first and the equation changes).' },
+    { label: 'Broken: two waves at k = 0.97 cross themselves', mode: 'family', k: 0.97, waves: 2, broken: true, why: 'Above k = 0.9089 each wave moves backwards, so the next wave lands on the last one. The curve is a perfectly good solution of the equation but not a possible shape for a solid rod.' },
+    { label: 'Broken: below the critical load nothing bends', mode: 'column', load: 0.8, broken: true, why: 'Under the Euler load the only shape is the straight rod. Exactly at the load the straight-column theory allows any size of bow, which is why the full non-linear equation is needed to say how big it is.' },
+    { label: 'Broken: a point out of reach', mode: 'strip', X: 0.8, Y: 0.7, broken: true, why: 'The strip is 1 long and cannot stretch. A point at distance 1.06 does not exist as a shape, so the solver refuses rather than draw something false.' },
+    { label: 'Broken: two shapes for one end position', mode: 'strip', X: 0.92, Y: 0, broken: true, why: 'With the end pushed in on the axis the strip can bow up or bow down with the same force and energy. Straight is unstable there: a tiny sideways nudge decides. Press "Show the mirror shape".' },
+  ];
+
+  // ----- compute -----
+  const fail = (m: string) => { const e = $<HTMLElement>('.el-err'); e.textContent = m; e.hidden = !m; };
+  function compute() {
+    fail('');
+    if (mode === 'column') {
+      const k = E.modulusForLoad(load, nHalf);
+      col = E.column(k, nHalf, 300); fam = null;
+    } else if (mode === 'family') {
+      const kEff = Math.abs(kk - 1) < 1e-3 ? 0.999 : kk; const wl = E.wavelength(kEff);
+      const L = waves * (Number.isFinite(wl) ? wl : 4 * E.ellipK(0.9999));
+      fam = E.familyCurve(kk, L, Math.min(1600, Math.max(300, Math.round(400 * waves)))); famCross = E.selfCrossing(fam.x, fam.y); col = null;
+    } else {
+      const s = E.solveStrip(X, Y, stripGuess); strip = s;
+      if (s.ok) stripGuess = { px: s.px, py: s.py, om0: s.om0 }; else if (stripGuess && s.message.startsWith('No shape')) { const r = E.solveStrip(X, Y); if (r.ok) { strip = r; stripGuess = { px: r.px, py: r.py, om0: r.om0 }; } }
+      if (strip && !strip.ok) fail(strip.message); col = null; fam = null;
+    }
+  }
+  /** points of the current rod for drawing */
+  function rod(): { x: ArrayLike<number>; y: ArrayLike<number>; th: ArrayLike<number>; om: ArrayLike<number> } | null {
+    if (mode === 'column' && col) return { x: col.x, y: col.y, th: col.th, om: col.om };
+    if (mode === 'family' && fam) return { x: fam.x, y: fam.y, th: fam.th, om: fam.om };
+    if (mode === 'strip' && strip && strip.ok) return { x: strip.curve.x, y: strip.curve.y, th: strip.curve.th, om: strip.curve.om };
+    return null;
+  }
+
+  // ----- drawing helpers -----
+  const fit = (cv: HTMLCanvasElement, ratio: number) => {
+    const w = Math.max(260, Math.min(760, Math.round(cv.getBoundingClientRect().width || cv.parentElement!.clientWidth - 32 || 320)));
+    const h = Math.round(w * ratio), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cv.style.aspectRatio = `${w} / ${h}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  };
+  let view = { sc: 1, ox: 0, oy: 0, w: 0, h: 0 };
+  function drawRod() {
+    const pal = pagePalette(); const r = rod();
+    let x0 = -0.2, x1 = 1.15, y0 = -0.7, y1 = 0.7;
+    if (mode !== 'strip' && r) { x0 = Infinity; x1 = -Infinity; y0 = Infinity; y1 = -Infinity; for (let i = 0; i < r.x.length; i++) { x0 = Math.min(x0, r.x[i]); x1 = Math.max(x1, r.x[i]); y0 = Math.min(y0, r.y[i]); y1 = Math.max(y1, r.y[i]); } if (mode === 'column') { x0 = Math.min(x0, 0); x1 = Math.max(x1, 1); } }
+    else if (mode !== 'strip') { x0 = 0; x1 = 1; y0 = -0.5; y1 = 0.5; }
+    let bw = Math.max(x1 - x0, 0.2), bh = Math.max(y1 - y0, 0.2); const px = 0.1 * bw + 0.04, py = 0.1 * bh + 0.04; x0 -= px; x1 += px; y0 -= py; y1 += py; bw = x1 - x0; bh = y1 - y0;
+    const { ctx, w, h } = fit(cvR, Math.min(1, Math.max(0.42, bh / bw)));
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const sc = Math.min(w / bw, h / bh); const ox = w / 2 - sc * (x0 + x1) / 2, oy = h / 2 + sc * (y0 + y1) / 2; view = { sc, ox, oy, w, h };
+    const PX = (x: number) => ox + sc * x, PY = (y: number) => oy - sc * y;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mode === 'column') { // the straight rod and the load line
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(PX(Math.min(x0, -0.05)), PY(0)); ctx.lineTo(PX(Math.max(x1, 1.05)), PY(0)); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (mode === 'strip') { // wall, target and the reach circle
+      ctx.fillStyle = pal.grid; ctx.fillRect(PX(-0.2), 0, PX(0) - PX(-0.2), h); ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PX(0), 0); ctx.lineTo(PX(0), h); ctx.stroke();
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(PX(0), PY(0), sc, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (r) {
+      const n = r.x.length - 1; const pi = Math.round(pos * n);
+      ctx.strokeStyle = pal.ink; ctx.lineWidth = 4.5; ctx.beginPath(); for (let i = 0; i <= n; i++) i ? ctx.lineTo(PX(r.x[i]), PY(r.y[i])) : ctx.moveTo(PX(r.x[i]), PY(r.y[i])); ctx.stroke();
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.2; ctx.beginPath(); for (let i = 0; i <= n; i++) i ? ctx.lineTo(PX(r.x[i]), PY(r.y[i])) : ctx.moveTo(PX(r.x[i]), PY(r.y[i])); ctx.stroke();
+      const cr = mode === 'column' ? col?.crossing : mode === 'family' ? famCross : null;
+      if (cr) { ctx.strokeStyle = pal.bad; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(PX(cr.x), PY(cr.y), 11, 0, 7); ctx.stroke(); }
+      // the point you are looking at, with its tangent
+      const tx = PX(r.x[pi]), ty = PY(r.y[pi]); ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(tx, ty, 6, 0, 7); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.5; ctx.stroke();
+      const dx = mode === 'column' ? Math.cos(r.th[pi]) : Math.cos(r.th[pi]), dy = mode === 'column' ? -Math.sin(r.th[pi]) : Math.sin(r.th[pi]);
+      ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx - 24 * dx, ty + 24 * dy); ctx.lineTo(tx + 24 * dx, ty - 24 * dy); ctx.stroke();
+      // ends
+      ctx.fillStyle = pal.ink; for (const i of [0, n]) { ctx.beginPath(); ctx.arc(PX(r.x[i]), PY(r.y[i]), 4, 0, 7); ctx.fill(); }
+      if (mode === 'column' && col) { // arrows pushing the pins together
+        const a = (x: number, dir: number) => { ctx.strokeStyle = pal.bad; ctx.fillStyle = pal.bad; ctx.lineWidth = 3; const y = PY(0); ctx.beginPath(); ctx.moveTo(x - dir * 38, y); ctx.lineTo(x - dir * 7, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - dir * 2, y); ctx.lineTo(x - dir * 11, y - 5); ctx.lineTo(x - dir * 11, y + 5); ctx.fill(); };
+        a(PX(r.x[0]), 1); a(PX(r.x[n]), -1);
+      }
+      if (mode === 'strip' && strip?.ok) { const ex = PX(r.x[n]), ey = PY(r.y[n]); const f = strip.force; if (f > 1e-6) { const L = Math.min(70, 14 + f * 0.8); const ux = -strip.px / f, uy = strip.py / f; /* push direction on the free end */ ctx.strokeStyle = pal.bad; ctx.fillStyle = pal.bad; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ex - ux * L - ux * 6, ey + uy * L + uy * 6); ctx.lineTo(ex - ux * 6, ey + uy * 6); ctx.stroke(); } }
+    }
+    if (mode === 'strip') { const tx = PX(X), ty = PY(Y); ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, ty, 11, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(tx - 15, ty); ctx.lineTo(tx + 15, ty); ctx.moveTo(tx, ty - 15); ctx.lineTo(tx, ty + 15); ctx.stroke(); }
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    if (mode === 'column') ctx.fillText('dashed: the straight rod and the line of the load', 8, 8);
+    else if (mode === 'strip') ctx.fillText('drag the cross; dashed arc: how far the 1-long strip can reach', 8, 8);
+    else ctx.fillText(famCross ? 'red circle: the curve crosses itself' : 'the rod, drawn to scale', 8, 8);
+  }
+  function axes(ctx: CanvasRenderingContext2D, pal: ReturnType<typeof pagePalette>, w: number, h: number, m: { l: number; r: number; t: number; b: number }, xr: [number, number], yr: [number, number], xl: string, yl: string) {
+    const pw = w - m.l - m.r, ph = h - m.t - m.b; const PX = (v: number) => m.l + (v - xr[0]) / (xr[1] - xr[0]) * pw, PY = (v: number) => m.t + (1 - (v - yr[0]) / (yr[1] - yr[0])) * ph;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '11px system-ui, sans-serif'; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const v of niceTicks(yr[0], yr[1], 5)) { if (v < yr[0] - 1e-9 || v > yr[1] + 1e-9) continue; ctx.beginPath(); ctx.moveTo(m.l, PY(v)); ctx.lineTo(w - m.r, PY(v)); ctx.stroke(); ctx.fillText(tickLabel(v, (yr[1] - yr[0]) / 5), m.l - 4, PY(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of niceTicks(xr[0], xr[1], 5)) { if (v < xr[0] - 1e-9 || v > xr[1] + 1e-9) continue; ctx.beginPath(); ctx.moveTo(PX(v), m.t); ctx.lineTo(PX(v), m.t + ph); ctx.stroke(); ctx.fillText(tickLabel(v, (xr[1] - xr[0]) / 5), PX(v), m.t + ph + 4); }
+    ctx.fillText(xl, m.l + pw / 2, h - 13); ctx.save(); ctx.translate(11, m.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(yl, 0, 0); ctx.restore();
+    ctx.strokeStyle = pal.line; ctx.strokeRect(m.l, m.t, pw, ph); return { PX, PY };
+  }
+  function drawChart() {
+    const pal = pagePalette(); const m = { l: 44, r: 12, t: 10, b: 32 }; const r = rod();
+    cvC2.hidden = true; cvC.hidden = mode === 'strip';
+    if (mode === 'column' && col) {
+      $<HTMLElement>('.el-h2').textContent = 'Load against deflection';
+      const { ctx, w, h } = fit(cvC, 0.68); const P1 = nHalf * nHalf, top = Math.max(4.6 * P1, load * 1.1), dTop = Math.min(1.2, Math.max(0.5, E.deflection(E.modulusForLoad(top, nHalf), nHalf) * 1.05));
+      const A = axes(ctx, pal, w, h, m, [0, dTop], [0, top], 'sideways deflection / length', 'load / first critical load');
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.5; ctx.beginPath(); let first = true;
+      for (let i = 0; i <= 300; i++) { const k = Math.sin((i / 300) * 1.5); if (k >= 1) continue; const d = E.deflection(k, nHalf), p = E.loadRatio(k, nHalf); if (d > dTop || p > top) break; first ? ctx.moveTo(A.PX(d), A.PY(p)) : ctx.lineTo(A.PX(d), A.PY(p)); first = false; } ctx.stroke();
+      ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.8; ctx.setLineDash([6, 4]); ctx.beginPath(); for (let i = 0; i <= 100; i++) { const d = (i / 100) * dTop; const p = P1 * (1 + (nHalf * Math.PI * d / 2) ** 2 / 2); if (p > top) break; i ? ctx.lineTo(A.PX(d), A.PY(p)) : ctx.moveTo(A.PX(d), A.PY(p)); } ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(A.PX(0), A.PY(P1)); ctx.lineTo(A.PX(dTop), A.PY(P1)); ctx.stroke();
+      const dF = E.deflection(KF, nHalf), pF = E.loadRatio(KF, nHalf); if (dF < dTop && pF < top) { ctx.fillStyle = pal.bad; ctx.beginPath(); ctx.arc(A.PX(dF), A.PY(pF), 4, 0, 7); ctx.fill(); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('ends meet', A.PX(dF) + 6, A.PY(pF) - 3); }
+      if (load >= P1) { ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(A.PX(Math.min(col.delta, dTop)), A.PY(load), 6, 0, 7); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.5; ctx.stroke(); }
+      $<HTMLElement>('.el-chartcap').textContent = 'Blue: the exact elastica. Orange dashed: the small-bend formula, which is good for small bends and too stiff for big ones. Grey line: the critical load of straight-column theory, which gives the bow no size. Red dot: where the two ends meet and the rod would have to cross itself.';
+      if (r) drawCurv(r);
+    } else if (mode === 'family' && fam) {
+      $<HTMLElement>('.el-h2').textContent = 'The pendulum behind it';
+      const { ctx, w, h } = fit(cvC, 0.62); const yb = Math.max(4.4, 2 * kk * 1.1);
+      const A = axes(ctx, pal, w, h, m, [-Math.PI * 1.15, Math.PI * 1.15], [-yb, yb], 'angle of the rod θ (radians)', 'curvature θ′');
+      const orbit = (k: number, colr: string, wid: number, dash: number[]) => { ctx.strokeStyle = colr; ctx.lineWidth = wid; ctx.setLineDash(dash);
+        for (const sg of [1, -1]) { ctx.beginPath(); let pen = false; for (let i = 0; i <= 240; i++) { const t = -Math.PI * 1.15 + 2 * Math.PI * 1.15 * i / 240; const q = k * k - Math.sin(t / 2) ** 2; if (q < 0) { pen = false; continue; } const v = sg * 2 * Math.sqrt(q); pen ? ctx.lineTo(A.PX(t), A.PY(v)) : ctx.moveTo(A.PX(t), A.PY(v)); pen = true; } ctx.stroke(); }
+        ctx.setLineDash([]); };
+      orbit(1, pal.muted, 1.4, [5, 4]); orbit(kk, pal.accent, 2.4, []);
+      const n = fam.th.length - 1; const pi = Math.round(pos * n); const wrap = (t: number) => { let v = (t + Math.PI) % (2 * Math.PI); if (v < 0) v += 2 * Math.PI; return v - Math.PI; };
+      ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(A.PX(wrap(fam.th[pi])), A.PY(fam.om[pi]), 6, 0, 7); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('dashed: the separatrix (k = 1)', m.l + 6, m.t + 4);
+      $<HTMLElement>('.el-chartcap').textContent = kk < 1 ? 'Phase picture of a pendulum with the same equation: along the rod the point goes round the closed orbit (a swing). Inside the dashed curve the pendulum swings (shapes that reverse their bend); outside it goes right round.' : 'The orbit lies outside the dashed curve: the pendulum goes right round and never turns back, so the rod always curls the same way.';
+      drawCurv(fam);
+    } else if (mode === 'strip') {
+      $<HTMLElement>('.el-h2').textContent = 'Curvature along the strip';
+      $<HTMLElement>('.el-chartcap').textContent = 'The curvature is the bending moment divided by the stiffness. It is largest at the clamp and falls to zero at the free end, where nothing holds the strip round.'; if (r) drawCurv(r);
+    }
+  }
+  function drawCurv(r: { x: ArrayLike<number>; y: ArrayLike<number>; th: ArrayLike<number>; om: ArrayLike<number> }) {
+    const pal = pagePalette(); cvC2.hidden = false; const { ctx, w, h } = fit(cvC2, 0.5); const n = r.om.length - 1; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= n; i++) { lo = Math.min(lo, r.om[i]); hi = Math.max(hi, r.om[i]); } lo = Math.min(lo, 0); hi = Math.max(hi, 0); const pad = (hi - lo || 1) * 0.1;
+    const A = axes(ctx, pal, w, h, { l: 44, r: 12, t: 10, b: 32 }, [0, 1], [lo - pad, hi + pad], 'distance along the rod / length (0 to 1)', 'curvature θ′');
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.4; ctx.beginPath(); for (let i = 0; i <= n; i++) i ? ctx.lineTo(A.PX(i / n), A.PY(r.om[i])) : ctx.moveTo(A.PX(i / n), A.PY(r.om[i])); ctx.stroke();
+    const pi = Math.round(pos * n); ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(A.PX(pi / n), A.PY(r.om[pi]), 6, 0, 7); ctx.fill();
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('curvature = bending moment / stiffness', 52, 14);
+  }
+
+  // ----- facts and reading -----
+  function facts() {
+    const f = $<HTMLElement>('.el-facts'); const st = $<HTMLElement>('.el-status'); const rows: [string, string, string?][] = []; let status = '';
+    if (mode === 'column' && col) {
+      const P = nHalf * nHalf;
+      if (load < P - 1e-9) { status = `Below the critical load (${P} times the first one): the rod stays straight. Nothing bends until the load passes it.`; rows.push(['Load / critical load', sig(load, 4)], ['Deflection', '0'], ['Bends only above', sig(P, 3)]); }
+      else {
+        status = col.crossing ? 'Past the figure-eight: the rod would pass through itself, so this shape is not possible for a solid rod.' : load - P < 1e-3 ? 'Right at the critical load the size of the bow is tiny.' : 'A possible shape: the ends stay apart and the rod does not cross itself.';
+        rows.push(['Load / critical load', sig(load, 4)], ['Modulus k', sig(col.k, 5), 'pendulum swing size'], ['End slope', sig(col.alpha * 180 / Math.PI, 4) + '°', '2 asin k'], ['Biggest sideways bow / length', sig(col.delta, 4), `k / (n K) with K = ${sig(E.ellipK(col.k), 5)}`], ['Ends pulled in', sig(col.shortening * 100, 4) + '%', 'of the length'], ['Distance between ends / length', sig(col.endGap, 4), '2E/K - 1 (negative: crossed)'], ['Small-bend formula says', sig(2 * Math.SQRT2 / Math.PI * Math.sqrt(Math.max(0, load - 1)), 3) + ' bow', 'only good for small bends']);
+      }
+    } else if (mode === 'family' && fam) {
+      const wl = E.wavelength(kk), adv = E.advancePerWave(kk);
+      status = famCross ? 'This curve crosses itself, so a solid rod could not take this shape.' : kk < 1 ? 'A wave that reverses its bend (inflectional).' : kk === 1 ? 'The single loop with straight tails.' : 'A curve that always bends the same way (no inflection).';
+      rows.push(['Modulus k', sig(kk, 4), kk < 1 ? 'swing' : kk === 1 ? 'separatrix' : 'rotation'], ['End slope of a swing', kk < 1 ? sig(2 * Math.asin(kk) * 180 / Math.PI, 4) + '°' : 'not a swing'], ['Wavelength / rod scale', Number.isFinite(wl) ? sig(wl, 5) : 'infinite', 'in units of 1/√λ'], ['Advance per wave', Number.isNaN(adv) ? '(tails run off)' : sig(adv, 4), kk < 1 ? '4(2E - K); zero at the figure-eight' : 'x gained per turn'], ['Bending energy of this rod', sig(E.bendingEnergy(fam), 5), 'with stiffness = 1'], ['Figure-eight modulus', sig(KF, 6), '2E(k) = K(k)']);
+    } else if (mode === 'strip' && strip) {
+      if (!strip.ok) { status = strip.message; rows.push(['Target', `(${sig(X, 3)}, ${sig(Y, 3)})`], ['Distance', sig(Math.hypot(X, Y), 4), 'the rod is 1 long']); }
+      else { const c = strip.curve, N = c.x.length - 1; status = Math.abs(Y) < 0.02 && X < 0.99 ? 'The end is on the axis: the strip can also bow the other way (press "Show the mirror shape").' : 'Solved by shooting: the force and start curvature that land the end on the target with no moment there.';
+        rows.push(['End held at', `(${sig(X, 3)}, ${sig(Y, 3)})`], ['Push force', sig(strip.force, 4), 'in stiffness / length²'], ['Bending energy', sig(strip.energy, 4), 'stiffness / length'], ['Angle at the end', sig(c.th[N] * 180 / Math.PI, 4) + '°'], ['Start curvature', sig(strip.om0, 4)], ['Newton steps', String(strip.iterations)], ['Clamped-pinned buckling load', '20.19', 'tan x = x, P = x²']); }
+    }
+    st.textContent = status; f.innerHTML = rows.map(([a, b, s]) => `<div><dt>${a}</dt><dd>${b}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+  }
+  function reading() {
+    const r = rod(); const el = $<HTMLElement>('.el-read'); const cap = $<HTMLElement>('.el-cap');
+    if (!r) { el.textContent = ''; cap.textContent = mode === 'strip' ? 'No shape to draw for this point. Move it back inside the dashed arc.' : ''; return; }
+    const n = r.x.length - 1, i = Math.round(pos * n);
+    el.textContent = `${Math.round(pos * 100)}% along: position (${sig(r.x[i], 3)}, ${sig(r.y[i], 3)}), tangent angle ${sig(r.th[i] * 180 / Math.PI, 4)}°, curvature ${sig(r.om[i], 4)}`;
+    cap.textContent = mode === 'column' ? 'The thin line is the straight rod. Red arrows: the load, along the line of the pins. Orange dot: the point you are looking at, with its tangent.' : mode === 'strip' ? 'Clamped flat at the left wall. Drag the cross (or use the sliders) to hold the free end at a new place; the strip takes its lowest-energy bend. The red arrow is the force on the end.' : 'The same rod at true scale. Orange dot: the point you are looking at.';
+  }
+  function labels() {
+    $<HTMLElement>('.el-loadv').textContent = load.toFixed(2); $<HTMLElement>('.el-kv').textContent = kk.toFixed(2); $<HTMLElement>('.el-wv').textContent = waves.toFixed(2);
+    $<HTMLElement>('.el-Xv').textContent = X.toFixed(3); $<HTMLElement>('.el-Yv').textContent = Y.toFixed(3);
+    $<HTMLInputElement>('.el-load').value = String(load); $<HTMLInputElement>('.el-k').value = String(kk); $<HTMLInputElement>('.el-waves').value = String(waves); $<HTMLInputElement>('.el-X').value = String(X); $<HTMLInputElement>('.el-Y').value = String(Y); $<HTMLInputElement>('.el-pos').value = String(pos); $<HTMLSelectElement>('.el-n').value = String(nHalf); $<HTMLSelectElement>('.el-mode').value = mode;
+    $<HTMLElement>('.el-c-column').hidden = mode !== 'column'; $<HTMLElement>('.el-c-family').hidden = mode !== 'family'; $<HTMLElement>('.el-c-strip').hidden = mode !== 'strip';
+    cvR.classList.toggle('el-drag', mode === 'strip');
+  }
+  function update() { labels(); compute(); drawRod(); drawChart(); facts(); reading(); $<HTMLElement>('.el-why').textContent = why; }
+
+  // ----- events -----
+  const fillEx = () => { const s = $<HTMLSelectElement>('.el-ex'); s.append(new Option('Choose an example…', '')); EXS.forEach((e, i) => s.append(new Option(e.label, String(i)))); };
+  function applyExample(i: number) {
+    const e = EXS[i]; mode = e.mode; if (e.load !== undefined) load = e.load; nHalf = e.n ?? 1; if (e.k !== undefined) kk = e.k; if (e.waves !== undefined) waves = e.waves; if (e.X !== undefined) { X = e.X; Y = e.Y ?? 0; stripGuess = undefined; }
+    why = (e.broken ? 'Broken: ' : '') + e.why; pos = 0.5; update();
+  }
+  $<HTMLSelectElement>('.el-ex').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v !== '') applyExample(+v); });
+  $<HTMLSelectElement>('.el-mode').addEventListener('change', (e) => { mode = (e.target as HTMLSelectElement).value as Mode; why = ''; if (mode === 'strip') { X = 0.9; Y = 0.1; stripGuess = undefined; } update(); });
+  const bind = (sel: string, fn: (v: number) => void) => $<HTMLInputElement>(sel).addEventListener('input', (e) => { fn(+(e.target as HTMLInputElement).value); why = ''; update(); });
+  bind('.el-load', (v) => (load = v)); bind('.el-k', (v) => (kk = v)); bind('.el-waves', (v) => (waves = v)); bind('.el-pos', (v) => (pos = v));
+  bind('.el-X', (v) => moveTarget(v, Y)); bind('.el-Y', (v) => moveTarget(X, v));
+  $<HTMLSelectElement>('.el-n').addEventListener('change', (e) => { nHalf = +(e.target as HTMLSelectElement).value; load = Math.max(load, nHalf * nHalf * 1.05); why = ''; update(); });
+  /** move the target in small steps so the solver follows the same shape (continuation) */
+  function moveTarget(nx: number, ny: number) {
+    const dist = Math.hypot(nx, ny); if (dist >= 0.9995) { const f = 0.9995 / dist; nx *= f; ny *= f; }
+    const steps = Math.max(1, Math.ceil(Math.hypot(nx - X, ny - Y) / 0.02)); const sx = X, sy = Y;
+    for (let i = 1; i <= steps; i++) { const tx = sx + (nx - sx) * i / steps, ty = sy + (ny - sy) * i / steps; const s = E.solveStrip(tx, ty, stripGuess); if (s.ok) stripGuess = { px: s.px, py: s.py, om0: s.om0 }; else if (i === steps) break; }
+    X = nx; Y = ny;
+  }
+  let dragging = false;
+  const toWorld = (e: PointerEvent) => { const r = cvR.getBoundingClientRect(); const px = (e.clientX - r.left) * (view.w / r.width), py = (e.clientY - r.top) * (view.h / r.height); return [(px - view.ox) / view.sc, (view.oy - py) / view.sc]; };
+  cvR.addEventListener('pointerdown', (e) => { if (mode !== 'strip') return; dragging = true; cvR.setPointerCapture(e.pointerId); const [x, y] = toWorld(e); why = ''; moveTarget(Math.max(0.2, Math.min(1, x)), Math.max(-0.95, Math.min(0.95, y))); update(); });
+  cvR.addEventListener('pointermove', (e) => { if (!dragging) return; const [x, y] = toWorld(e); moveTarget(Math.max(0.2, Math.min(1, x)), Math.max(-0.95, Math.min(0.95, y))); update(); });
+  const up = () => { dragging = false; }; cvR.addEventListener('pointerup', up); cvR.addEventListener('pointercancel', up);
+  window.addEventListener('resize', update);
+  new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  // the strip: other shape. A strip with its end on the axis can bow up or down.
+  const mir = document.createElement('button'); mir.type = 'button'; mir.className = 'btn secondary small el-mirror'; mir.textContent = 'Show the mirror shape'; mir.hidden = true; $<HTMLElement>('.el-c-strip').append(mir);
+  mir.addEventListener('click', () => { if (!strip?.ok) return; stripGuess = { px: strip.px, py: -strip.py, om0: -strip.om0 }; const s = E.solveStrip(X, -Y, stripGuess); if (s.ok) { Y = -Y; stripGuess = { px: s.px, py: s.py, om0: s.om0 }; } else { const t = E.solveStrip(X, Y, { px: strip.px, py: -strip.py, om0: -strip.om0 }); if (t.ok) stripGuess = { px: t.px, py: t.py, om0: t.om0 }; } update(); });
+
+  const png = () => {
+    const pal = pagePalette(); const parts = [cvR, cvC].filter((c) => !c.hidden).concat(cvC2.hidden ? [] : [cvC2]); const W = Math.max(...parts.map((c) => c.width)), pad = 44; const H = parts.reduce((a, c) => a + c.height, 0) + pad + 28;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top';
+    x.fillText('Euler elastica: ' + (mode === 'column' ? `buckled column at ${load.toFixed(2)} Pcr` : mode === 'family' ? `k = ${kk.toFixed(3)}` : `strip held at (${X.toFixed(3)}, ${Y.toFixed(3)})`), 10, 10); let y = pad; for (const p of parts) { x.drawImage(p, 0, y); y += p.height; }
+    x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Euler elastica', 10, H - 22); c.toBlob((b) => b && save(b, fileSafe('elastica-' + mode) + '.png', 'image/png'));
+  };
+  $<HTMLElement>('.el-png').addEventListener('click', png);
+  $<HTMLElement>('.el-svg').addEventListener('click', () => {
+    const r = rod(); if (!r) return; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < r.x.length; i++) { x0 = Math.min(x0, r.x[i]); x1 = Math.max(x1, r.x[i]); y0 = Math.min(y0, r.y[i]); y1 = Math.max(y1, r.y[i]); }
+    const s = 600 / Math.max(x1 - x0, y1 - y0, 1e-9), pad = 20; const d = Array.from({ length: r.x.length }, (_, i) => `${i ? 'L' : 'M'}${(pad + (r.x[i] - x0) * s).toFixed(2)} ${(pad + (y1 - r.y[i]) * s).toFixed(2)}`).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round((x1 - x0) * s + 2 * pad)}" height="${Math.round((y1 - y0) * s + 2 * pad)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/></svg>`;
+    save(new Blob([svg], { type: 'image/svg+xml' }), fileSafe('elastica-' + mode) + '.svg', 'image/svg+xml');
+  });
+  $<HTMLElement>('.el-csv').addEventListener('click', () => {
+    const r = rod(); if (!r) return; const rows: (string | number)[][] = [['s_over_L', 'x', 'y', 'theta_rad', 'curvature']]; const n = r.x.length - 1; for (let i = 0; i <= n; i++) rows.push([i / n, r.x[i], r.y[i], r.th[i], r.om[i]]);
+    save(new Blob([csv(rows)], { type: 'text/csv' }), fileSafe('elastica-' + mode) + '.csv', 'text/csv');
+  });
+
+  fillEx(); update();
+  setInterval(() => { mir.hidden = !(mode === 'strip' && strip?.ok); }, 400);
+  (window as any).__el = { get mode() { return mode; }, get col() { return col; }, get strip() { return strip; }, get famCross() { return famCross; }, get fam() { return fam; } };
+</script>

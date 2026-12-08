@@ -12,7 +12,7 @@ order: 1156
 icon: curve
 works: offline
 updated: 2026-11-16
-related: [quadratic-explorer, function-grapher, symbolic-algebra, groebner-bases, galois-solvability]
+related: [quadratic-explorer, function-grapher, symbolic-algebra, groebner-bases, galois-solvability, algebraic-curves]
 sources:
   - "Standard algebra: zeros of polynomials and the relations between zeros and coefficients (Vieta's formulas). Written for fibub."
   - "Cubic zeros checked against numpy.roots; relations checked on 500 random cubics built from known zeros."

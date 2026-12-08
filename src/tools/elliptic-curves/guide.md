@@ -13,7 +13,7 @@ order: 3433
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [function-grapher, number-theory-toolkit, complex-plotter, equation-atlas, special-functions, continued-fractions, exotic-algebra, modular-forms]
+related: [function-grapher, number-theory-toolkit, complex-plotter, equation-atlas, special-functions, continued-fractions, exotic-algebra, modular-forms, algebraic-curves]
 sources:
   - "Formulas: Silverman, The Arithmetic of Elliptic Curves (2nd ed.), chapters III and VIII (discriminant, j-invariant, group law, Nagell-Lutz theorem); Hasse's theorem as in Washington, Elliptic Curves: Number Theory and Cryptography, chapter 4."
   - "Checked against published values: y² = x³ + 2x + 2 mod 17 has 19 points with G = (5, 1) of order 19 (Paar and Pelzl, Understanding Cryptography, chapter 9); y² = x³ + x + 1 mod 23 has 28 points; y² = x³ - 43x + 166 has torsion group Z/7; j = 1728 for y² = x³ - x and j = 0 for y² = x³ + 1."

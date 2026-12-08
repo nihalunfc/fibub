@@ -11,8 +11,8 @@ ads: true
 order: 3329
 icon: target
 works: offline
+related: [numerical-methods, lp-solver, symbolic-algebra, function-grapher, curve-fitter, mcmc-fitter, lagrange-multipliers, optimiser-paths]
 updated: 2026-12-08
-related: [numerical-methods, lp-solver, symbolic-algebra, function-grapher, curve-fitter, mcmc-fitter, lagrange-multipliers]
 sources:
   - "Nocedal, J. and Wright, S. J. (2006), Numerical Optimization, 2nd edition, Springer (BFGS, conjugate gradient, strong Wolfe line search, augmented Lagrangian, KKT conditions, second-order conditions)."
   - "Nelder, J. A. and Mead, R. (1965), A simplex method for function minimization, The Computer Journal 7, 308-313. Moré, J. J. (1978), The Levenberg-Marquardt algorithm: implementation and theory."

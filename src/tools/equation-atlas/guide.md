@@ -13,7 +13,7 @@ order: 3294
 icon: sigma
 works: offline
 updated: 2026-12-08
-related: [function-grapher, ode-solver, slope-field, chaos-explorer, symbolic-algebra, complex-plotter, vector-field-plotter, pde-explorer, surface-plotter, broken-functions, inequality-plotter, transform-visualiser, riemann-surfaces, equation-finder, elliptic-curves, conformal-maps, catastrophe-theory, zeta-explorer, galois-solvability, differential-forms]
+related: [function-grapher, ode-solver, slope-field, chaos-explorer, symbolic-algebra, complex-plotter, vector-field-plotter, pde-explorer, surface-plotter, broken-functions, inequality-plotter, transform-visualiser, riemann-surfaces, equation-finder, elliptic-curves, conformal-maps, catastrophe-theory, zeta-explorer, galois-solvability, differential-forms, optimiser-paths, random-polynomials, mandelbrot-anatomy, algebraic-curves]
 sources:
   - "Standard classifications: order and linearity of ODEs and PDEs, the discriminant B² − 4AC (eigenvalue signs of the coefficient matrix) for second-order PDEs, Abel-Ruffini for quintics, Hadamard's definition of a well-posed problem."
   - "Previews use fibub's own numerical methods (Runge-Kutta, Euler-Maruyama, contour tracing); all drawings are fibub's own."
