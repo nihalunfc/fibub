@@ -1,0 +1,83 @@
+---
+// #T2009 Ice melt calculator
+---
+<div class="tool-ui imc">
+  <section class="panel">
+    <div class="imc-row">
+      <label>Units <select data-k="unit"><option value="ft">Feet and pounds</option><option value="m">Metres and kilograms</option></select></label>
+      <label>Length <input data-k="len" inputmode="decimal" value="20" /></label>
+      <label>Width <input data-k="wid" inputmode="decimal" value="24" /></label>
+      <label>Pavement temperature <input data-k="temp" inputmode="decimal" value="22" /></label>
+      <label>What is on the ground
+        <select data-k="ice"><option value="0">Snow</option><option value="1">Ice or freezing rain</option></select>
+      </label>
+      <label>Product
+        <select data-k="prod"></select>
+      </label>
+      <label>Bag size (lb) <input data-k="bag" inputmode="decimal" value="50" /></label>
+      <label>Price per bag <input data-k="cost" inputmode="decimal" value="8" /></label>
+    </div>
+    <p class="imc-small">Temperature is for the pavement, in degrees F with feet and pounds, or degrees C with metres and kilograms. Pavement can be colder than the air. Shovel first: de-icer works on a thin layer, not on deep snow.</p>
+  </section>
+  <section class="panel imc-res" aria-live="polite">
+    <p class="imc-big imc-out"></p>
+    <p class="imc-more"></p>
+    <p class="imc-work"></p>
+    <p class="imc-say"></p>
+    <p class="imc-note"></p>
+    <div class="imc-btns"><button type="button" class="imc-copy">Copy result</button><button type="button" class="imc-reset">Reset</button></div>
+  </section>
+  <p class="imc-small">Salt rates follow the Minnesota Pollution Control Agency's dry-salt table, and the homeowner limit of 4 lb per 1,000 sq ft comes from the University of Minnesota's SmartWinterSalt; calcium chloride, magnesium chloride and sand amounts are fibub estimates. Bag sizes and prices are examples: change them. Check the product label. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .imc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .imc .panel { padding: 16px; }
+  .imc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .imc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .imc input, .imc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .imc input:focus, .imc select:focus { border-color: var(--accent); outline: none; }
+  .imc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .imc-big { font-size: 24px; font-weight: 700; }
+  .imc-small, .imc-say, .imc-work, .imc-note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .imc-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .imc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { iceMelt, PRODUCTS } from '../../lib/everyday/ice-melt-calculator';
+  import type { Product } from '../../lib/everyday/ice-melt-calculator';
+  const root = document.querySelector('.imc') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const sel = k('prod') as unknown as HTMLSelectElement;
+  for (const id of Object.keys(PRODUCTS)) { const o = document.createElement('option'); o.value = id; o.textContent = PRODUCTS[id as Product].name; sel.appendChild(o); }
+  let text = '';
+  const calc = () => {
+    const metric = k('unit').value === 'm';
+    const area = num(k('len').value) * num(k('wid').value) * (metric ? 10.7639 : 1);
+    const tempF = metric ? num(k('temp').value) * 1.8 + 32 : num(k('temp').value);
+    const bagLb = num(k('bag').value) * (metric ? 2.20462 : 1);
+    const r = iceMelt({ areaSqFt: area, product: k('prod').value as Product, tempF, ice: k('ice').value === '1', bagLb, bagCost: num(k('cost').value) });
+    text = '';
+    for (const c of ['imc-out', 'imc-more', 'imc-work', 'imc-say', 'imc-note']) out(c).textContent = '';
+    if (!r.ok) { out('imc-say').textContent = r.msg; return; }
+    out('imc-out').textContent = metric ? `${n(r.kg, 1)} kg (${n(r.lb, 1)} lb)` : `${n(r.lb, 1)} lb (${n(r.kg, 1)} kg)`;
+    out('imc-more').textContent = `${r.bags} bag${r.bags === 1 ? '' : 's'} · ${n(r.cost, 2)} · covers ${n(area, 0)} sq ft (${n(area / 10.7639, 0)} m²)`;
+    out('imc-work').textContent = `Working: ${n(area, 0)} sq ft ÷ 1,000 × ${n(r.lbPer1000, 2)} lb per 1,000 sq ft = ${n(r.lb, 2)} lb${r.lb > 0 && k('prod').value !== 'sand' ? ` (about ${n(r.mugs, 1)} coffee mugs)` : ''}. Granules should sit 2 to 3 inches apart.`;
+    const say: string[] = [];
+    if (!r.works) say.push(`Too cold: this product stops working below about ${r.lowF} F (${n((r.lowF! - 32) / 1.8, 0)} C). Use calcium chloride or magnesium chloride, or add sand for grip.`);
+    if (r.overHome) say.push('This is above the 4 lb per 1,000 sq ft homeowner limit: it is cold, so use a product made for low temperatures and sand, not more salt.');
+    out('imc-say').textContent = say.join(' ');
+    out('imc-note').textContent = r.note;
+    text = `${PRODUCTS[k('prod').value as Product].name} for ${n(area, 0)} sq ft: ${n(r.lb, 1)} lb (${n(r.kg, 1)} kg), ${r.bags} bag${r.bags === 1 ? '' : 's'}.`;
+  };
+  for (const s of ['len', 'wid', 'temp', 'bag', 'cost']) k(s).addEventListener('input', calc);
+  for (const s of ['unit', 'ice', 'prod']) k(s).addEventListener('change', calc);
+  k('unit').addEventListener('change', () => { const m = k('unit').value === 'm'; k('len').value = m ? '6' : '20'; k('wid').value = m ? '7' : '24'; k('temp').value = m ? '-5' : '22'; k('bag').value = m ? '22' : '50'; calc(); });
+  out('imc-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  out('imc-reset').addEventListener('click', () => { k('unit').value = 'ft'; k('len').value = '20'; k('wid').value = '24'; k('temp').value = '22'; k('ice').value = '0'; k('prod').value = 'rock-salt'; k('bag').value = '50'; k('cost').value = '8'; calc(); });
+  calc();
+</script>

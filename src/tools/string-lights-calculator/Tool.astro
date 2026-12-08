@@ -1,0 +1,97 @@
+---
+// #T2011 String lights calculator
+---
+<div class="tool-ui slc">
+  <section class="panel">
+    <div class="slc-row">
+      <label>What are you lighting
+        <select data-k="place"><option value="tree">Tree (by height)</option><option value="roofline">Roofline or edge</option><option value="railing">Railing or fence</option><option value="bushes">Bushes</option></select>
+      </label>
+      <label><span class="slc-al">Tree height (ft)</span> <input data-k="amount" inputmode="decimal" value="7" /></label>
+      <label class="slc-dl"><span class="slc-dt">Lights per foot of height</span> <input data-k="dens" inputmode="decimal" value="100" /></label>
+      <label class="slc-sp">Bulb spacing (inches) <input data-k="space" inputmode="decimal" value="6" /></label>
+      <label class="slc-wr"><span><input type="checkbox" data-k="wrap" /> Wrapped around the rail (about 3 times as many)</span></label>
+      <label>Type of light
+        <select data-k="kind"></select>
+      </label>
+      <label>Supply <select data-k="volts"><option value="120">120 V</option><option value="230">230 V</option></select></label>
+    </div>
+    <details><summary>Change the light details and season</summary>
+      <div class="slc-row">
+        <label>Lights per strand <input data-k="per" inputmode="decimal" /></label>
+        <label>Watts per light <input data-k="wl" inputmode="decimal" /></label>
+        <label>Most strands end to end (on the pack) <input data-k="maxs" inputmode="decimal" /></label>
+        <label>Hours lit per night <input data-k="hrs" inputmode="decimal" value="6" /></label>
+        <label>Nights <input data-k="nights" inputmode="decimal" value="40" /></label>
+        <label>Electricity price per kWh <input data-k="rate" inputmode="decimal" value="0.16" /></label>
+      </div>
+    </details>
+    <p class="slc-small">Watts per light, lights per strand and the end-to-end limit are typical numbers. Read the pack: its own limit wins.</p>
+  </section>
+  <section class="panel slc-res" aria-live="polite">
+    <p class="slc-big slc-out"></p>
+    <p class="slc-more"></p>
+    <p class="slc-work"></p>
+    <p class="slc-say"></p>
+    <div class="slc-btns"><button type="button" class="slc-copy">Copy result</button><button type="button" class="slc-reset">Reset</button></div>
+  </section>
+  <p class="slc-small"><strong>Safety:</strong> use lights and cords rated for outdoors outside, plug into a GFCI outlet, follow the pack's end-to-end limit and your local electrical code, and switch lights off when you sleep or leave. This is a guide, not an electrician. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .slc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .slc .panel { padding: 16px; }
+  .slc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 8px; }
+  .slc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .slc input:not([type=checkbox]), .slc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .slc input:focus, .slc select:focus { border-color: var(--accent); outline: none; }
+  .slc summary { cursor: pointer; margin-top: 10px; padding: 6px 0; }
+  .slc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .slc-big { font-size: 24px; font-weight: 700; }
+  .slc-small, .slc-say, .slc-work { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .slc-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .slc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { plan, KINDS, PLACES } from '../../lib/everyday/string-lights-calculator';
+  import type { Kind, Place } from '../../lib/everyday/string-lights-calculator';
+  const root = document.querySelector('.slc') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const ksel = k('kind') as unknown as HTMLSelectElement;
+  for (const id of Object.keys(KINDS)) { const o = document.createElement('option'); o.value = id; o.textContent = KINDS[id as Kind].name; ksel.appendChild(o); }
+  const fillKind = () => { const d = KINDS[k('kind').value as Kind]; k('per').value = String(d.perStrand); k('wl').value = String(d.wattsPerLight); k('maxs').value = String(d.maxStrands); };
+  const labels: Record<Place, [string, string, string]> = { tree: ['Tree height (ft)', 'Lights per foot of height', '100'], roofline: ['Length of edge (ft)', '', ''], railing: ['Length of rail (ft)', '', ''], bushes: ['Number of bushes', 'Lights per bush', '100'] };
+  const showPlace = () => {
+    const p = k('place').value as Place; const l = labels[p];
+    out('slc-al').textContent = l[0];
+    const lin = p === 'roofline' || p === 'railing';
+    (root.querySelector('.slc-dl') as HTMLElement).style.display = lin ? 'none' : '';
+    (root.querySelector('.slc-sp') as HTMLElement).style.display = lin ? '' : 'none';
+    (root.querySelector('.slc-wr') as HTMLElement).style.display = p === 'railing' ? '' : 'none';
+    if (!lin) { out('slc-dt').textContent = l[1]; k('dens').value = l[2]; }
+  };
+  let text = '';
+  const calc = () => {
+    const place = k('place').value as Place;
+    const r = plan({ place, amount: num(k('amount').value), kind: k('kind').value as Kind, density: num(k('dens').value), spacingIn: num(k('space').value), wrapped: k('wrap').checked, perStrand: num(k('per').value), wattsPerLight: num(k('wl').value), maxStrands: num(k('maxs').value), volts: Number(k('volts').value), hoursPerNight: num(k('hrs').value), nights: num(k('nights').value), rate: num(k('rate').value) });
+    text = '';
+    for (const c of ['slc-out', 'slc-more', 'slc-work', 'slc-say']) out(c).textContent = '';
+    if (!r.ok) { out('slc-say').textContent = r.msg; return; }
+    out('slc-out').textContent = `${n(r.lights, 0)} lights, ${r.strands} strand${r.strands === 1 ? '' : 's'}`;
+    out('slc-more').textContent = `${n(r.watts, 1)} W (${n(r.amps, 2)} A, ${n(r.circuitPct, 0)}% of a 15 A circuit) · ${r.runs} plug${r.runs === 1 ? '' : 's'} · about ${n(r.costSeason, 2)} for the season (${n(r.kwhSeason, 1)} kWh)`;
+    out('slc-work').textContent = `Working: ${PLACES[place].help} Strands = lights ÷ ${k('per').value} per strand, rounded up; watts = lights × ${k('wl').value} W.`;
+    out('slc-say').textContent = r.warn.join(' ');
+    text = `${n(r.lights, 0)} lights (${r.strands} strands, ${n(r.watts, 1)} W, ${r.runs} plug${r.runs === 1 ? '' : 's'}), season cost about ${n(r.costSeason, 2)}.`;
+  };
+  for (const s of ['amount', 'dens', 'space', 'per', 'wl', 'maxs', 'hrs', 'nights', 'rate']) k(s).addEventListener('input', calc);
+  for (const s of ['wrap', 'volts']) k(s).addEventListener('change', calc);
+  k('place').addEventListener('change', () => { showPlace(); k('amount').value = k('place').value === 'bushes' ? '4' : k('place').value === 'tree' ? '7' : '40'; calc(); });
+  k('kind').addEventListener('change', () => { fillKind(); calc(); });
+  out('slc-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  out('slc-reset').addEventListener('click', () => { k('place').value = 'tree'; k('amount').value = '7'; k('space').value = '6'; k('wrap').checked = false; k('kind').value = 'led-mini'; k('volts').value = '120'; k('hrs').value = '6'; k('nights').value = '40'; k('rate').value = '0.16'; showPlace(); fillKind(); calc(); });
+  showPlace(); fillKind(); calc();
+</script>
