@@ -19,6 +19,32 @@ import Downloads from '../../components/Downloads.astro';
     <p class="ax-err kr-err" hidden></p>
   </div>
 
+  <div class="ax-card kr-rpm">
+    <h2>QPO triplet: mass, spin and radius (relativistic precession model)</h2>
+    <p class="ax-help">X-ray binaries show three quasi-periodic oscillations that the precession model reads as the orbital frequency, the periastron precession and the nodal (Lense-Thirring) precession of gas on a circular orbit. Three frequencies fix the mass, the spin and the radius.</p>
+    <div class="ax-grid">
+      <label>Direction <select class="kq-mode"><option value="inv">Three frequencies to M, a, r</option><option value="fwd">M, a, r to three frequencies</option></select></label>
+    </div>
+    <div class="ax-grid kq-inv" style="margin-top:10px">
+      <label title="Orbital frequency (the high QPO)">Orbital ν_φ (Hz) <input class="kq-phi" inputmode="decimal" value="441" /></label>
+      <label title="Periastron precession frequency (the upper of the two lower QPOs)">Periastron ν_per (Hz) <input class="kq-per" inputmode="decimal" value="298" /></label>
+      <label title="Nodal precession frequency (the low-frequency QPO)">Nodal ν_nod (Hz) <input class="kq-nod" inputmode="decimal" value="17.3" /></label>
+    </div>
+    <div class="ax-grid kq-fwd" style="margin-top:10px" hidden>
+      <label>Mass (solar masses) <input class="kq-m" inputmode="decimal" value="5.3" /></label>
+      <label title="a/M, 0 to 0.998, orbit going with the spin">Spin a/M <input class="kq-a" inputmode="decimal" value="0.286" /></label>
+      <label title="Orbit radius in units of GM/c²">Radius r (M) <input class="kq-r" inputmode="decimal" value="5.68" /></label>
+    </div>
+    <p class="ax-help">The first example uses the three frequencies published for GRO J1655-40 (441, 298 and 17.3 Hz) only as a test input: every number below is computed here. Prograde orbits only, spin 0 to 0.998; the orbit must lie outside the ISCO. Frequencies are seen from far away.</p>
+    <p class="ax-err kq-err" hidden></p>
+    <div class="kq-out" hidden>
+      <p class="ax-big kq-big"></p>
+      <div class="ax-scroll"><table class="kq-tab"></table></div>
+      <p class="ax-help kq-note"></p>
+      <button type="button" class="btn secondary small kq-copy">Copy QPO result</button>
+    </div>
+  </div>
+
   <div class="ax-card kr-out" hidden>
     <h2>Results</h2>
     <p class="ax-big kr-big"></p>
@@ -67,6 +93,7 @@ import Downloads from '../../components/Downloads.astro';
     { name: 'Circular orbit just outside the prograde ISCO', a: 0.9, rp: 2.5, ra: 2.5, inc: 0, n: 3 },
   ];
   sel('.kr-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own numbers', 'own'));
+  let qpoText = '', qpoRows: string[][] = [];
   let figs: { f1?: Figure; f2?: Figure; f3?: Figure } = {}, rows: (string | number)[][] = [], srows: (string | number)[][] = [], report: Section[] = [], summary = '';
   const F = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
 
@@ -163,13 +190,49 @@ import Downloads from '../../components/Downloads.astro';
 
   let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 200); };
   sel('.kr-pre').addEventListener('change', () => { const v = sel('.kr-pre').value; if (v === 'own') return; const p = PRE[Number(v)]; inp('.kr-a').value = String(p.a); inp('.kr-rp').value = String(p.rp); inp('.kr-ra').value = String(p.ra); inp('.kr-inc').value = String(p.inc); inp('.kr-n').value = String(p.n); later(); });
-  root.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => { if (!i.classList.contains('kr-m') && !i.classList.contains('kr-n')) sel('.kr-pre').value = 'own'; later(); }));
+  root.querySelectorAll('.ax-card:not(.kr-rpm) input').forEach((i) => i.addEventListener('input', () => { if (!i.classList.contains('kr-m') && !i.classList.contains('kr-n')) sel('.kr-pre').value = 'own'; later(); }));
   q('.kr-csv').addEventListener('click', () => rows.length && save(new Blob([csv(rows)], { type: 'text/csv' }), 'kerr-orbit.csv', 'text/csv'));
   q('.kr-scsv').addEventListener('click', () => srows.length && save(new Blob([csv(srows)], { type: 'text/csv' }), 'kerr-radii-vs-spin.csv', 'text/csv'));
   q('.kr-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.kr-copy'), t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); } catch { /* blocked */ } });
-  wireDownloads(q('.dl'), () => ({ title: 'Kerr orbit', subtitle: q('.kr-big').textContent ?? '', file: 'kerr-orbit', sections: report }));
+  wireDownloads(q('.dl'), () => ({ title: 'Kerr orbit', subtitle: q('.kr-big').textContent ?? '', file: 'kerr-orbit', sections: [...report, ...(qpoRows.length ? [{ title: 'QPO triplet (relativistic precession model)', table: { head: qpoRows[0], rows: qpoRows.slice(1), align: qpoRows[0].map((_, j) => (j ? 'r' : 'l')) as ('l' | 'r')[] } }] : [])] }));
   const redraw = () => { if (figs.f1) paint(q<HTMLCanvasElement>('.kr-f1'), figs.f1); if (figs.f2) paint(q<HTMLCanvasElement>('.kr-f2'), figs.f2); if (figs.f3) paint(q<HTMLCanvasElement>('.kr-f3'), figs.f3); };
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
   new ResizeObserver(redraw).observe(q('.kr-out'));
   sel('.kr-pre').value = '0'; run();
+  // ---- QPO triplet (relativistic precession model)
+  function runQpo() {
+    const e = q('.kq-err'), out = q('.kq-out'); e.hidden = true; out.hidden = true; qpoText = ''; qpoRows = [];
+    try {
+      const fwd = sel('.kq-mode').value === 'fwd';
+      const tr = (cells: string[], th: boolean) => { const r = document.createElement('tr'); cells.forEach((x, j) => { const c = document.createElement(th ? 'th' : 'td'); c.textContent = x; if (j) c.className = 'r'; r.append(c); }); return r; };
+      if (fwd) {
+        const M = val('.kq-m', 'mass'), a = val('.kq-a', 'spin'), r = val('.kq-r', 'radius');
+        if (!(M > 0 && M <= 1e9)) throw new Error('The mass must be above 0 and up to 10⁹ solar masses.');
+        if (!(a >= 0 && a <= 0.998)) throw new Error('The spin a/M must be from 0 to 0.998.');
+        const x = K.rpmForward(M, a, r);
+        if (!x) throw new Error(`No circular orbit at r = ${fmt(r, 4)}M: it is inside the photon orbit (${fmt(K.photonOrbit(a, 1), 4)}M).`);
+        const note = x.stable ? '' : ` The radius is inside the ISCO (${fmt(x.isco, 4)}M), where circular orbits are unstable, so the model does not apply.`;
+        q('.kq-big').textContent = `ν_φ = ${fmt(x.nuPhi, 5)} Hz, ν_per = ${fmt(x.nuPer, 5)} Hz, ν_nod = ${fmt(x.nuNod, 5)} Hz`;
+        qpoRows = [['Frequency', 'Hz'], ['Orbital ν_φ', fmt(x.nuPhi, 6)], ['Periastron precession ν_per = ν_φ − ν_r', fmt(x.nuPer, 6)], ['Nodal precession ν_nod = ν_φ − ν_θ', fmt(x.nuNod, 6)], ['Radial epicyclic ν_r', fmt(x.nuR, 6)], ['Vertical epicyclic ν_θ', fmt(x.nuTheta, 6)]];
+        q('.kq-note').textContent = `ISCO for this spin: ${fmt(x.isco, 5)}M.${note}`;
+      } else {
+        const f1 = val('.kq-phi', 'orbital frequency'), f2 = val('.kq-per', 'periastron frequency'), f3 = val('.kq-nod', 'nodal frequency');
+        if (!(f1 > 0 && f2 > 0 && f3 > 0)) throw new Error('All three frequencies must be above 0 Hz.');
+        if (!(f2 < f1 && f3 < f1)) throw new Error('The orbital frequency must be the largest of the three.');
+        const sol = K.rpmInverse(f1, f2, f3);
+        if (!sol.length) throw new Error('No prograde orbit outside the ISCO with spin 0 to 0.998 gives this triplet. The precession frequencies are too far from the orbital one for this model, or the order is wrong (ν_per above ν_nod, both below ν_φ).');
+        q('.kq-big').textContent = sol.map((s) => `M = ${fmt(s.M, 5)} M☉, a = ${fmt(s.a, 5)}, r = ${fmt(s.r, 5)}M`).join('   or   ');
+        qpoRows = [['Solution', 'Mass (M☉)', 'Spin a/M', 'Radius r (M)', 'ISCO (M)', 'r in km'], ...sol.map((s, i) => [String(i + 1), fmt(s.M, 6), fmt(s.a, 6), fmt(s.r, 6), fmt(s.isco, 5), fmt(s.r * M_KM * s.M, 5)])];
+        q('.kq-note').textContent = `${sol.length > 1 ? 'More than one orbit fits this triplet; extra information (for example the mass from other data) picks one. ' : ''}The ratios ν_per/ν_φ and ν_nod/ν_φ fix the spin and radius; ν_φ then fixes the mass. Measurement errors are not propagated: try slightly different frequencies to see how the answer moves.`;
+      }
+      q('.kq-tab').replaceChildren(...qpoRows.map((r, i) => tr(r, i === 0)));
+      qpoText = ['Relativistic precession model', q('.kq-big').textContent!, ...qpoRows.slice(1).map((r) => r.join(': '))].join('\n');
+      out.hidden = false;
+    } catch (er) { const e2 = q('.kq-err'); e2.textContent = (er as Error).message; e2.hidden = false; }
+  }
+  sel('.kq-mode').addEventListener('change', () => { const f = sel('.kq-mode').value === 'fwd'; q('.kq-inv').hidden = f; q('.kq-fwd').hidden = !f; runQpo(); });
+  root.querySelectorAll('.kr-rpm input').forEach((i) => i.addEventListener('input', () => { clearTimeout(qt); qt = window.setTimeout(runQpo, 200); }));
+  let qt = 0;
+  q('.kq-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(qpoText); const b = q('.kq-copy'), t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); } catch { /* blocked */ } });
+  runQpo();
 </script>
