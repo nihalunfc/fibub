@@ -1,0 +1,182 @@
+---
+// #T1942 Neutron stars: TOV mass-radius curves, maximum mass, compactness, tidal Love number and deformability.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax nsd">
+  <div class="ax-card">
+    <h2>Equation of state</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ns-pre"></select></label>
+      <label class="ns-gam">Γ (polytrope) <input class="ns-G" inputmode="decimal" value="2" /></label>
+      <label class="ns-lp">log₁₀ P at 5×10¹⁴ g/cm³ (dyn/cm²) <input class="ns-P" inputmode="decimal" value="34.4" /></label>
+      <label class="ns-rd">log₁₀ p₁ (dyn/cm²) <input class="ns-p1" inputmode="decimal" value="34.384" /></label>
+      <label class="ns-rd">Γ₁ <input class="ns-g1" inputmode="decimal" value="3.005" /></label>
+      <label class="ns-rd">Γ₂ <input class="ns-g2" inputmode="decimal" value="2.988" /></label>
+      <label class="ns-rd">Γ₃ <input class="ns-g3" inputmode="decimal" value="2.851" /></label>
+      <label class="ns-pr">a₁ <input class="ns-a1" inputmode="decimal" value="0.00532781" /></label>
+      <label class="ns-pr">Γ₁ <input class="ns-h1" inputmode="decimal" value="0.191371" /></label>
+      <label class="ns-pr">a₂ <input class="ns-a2" inputmode="decimal" value="84.4709" /></label>
+      <label class="ns-pr">Γ₂ <input class="ns-h2" inputmode="decimal" value="1.61011" /></label>
+      <label>Central density from (g/cm³) <input class="ns-lo" inputmode="decimal" value="2.5e14" /></label>
+      <label>to (g/cm³) <input class="ns-hi" inputmode="decimal" value="4e15" /></label>
+      <label>Points <input class="ns-n" inputmode="numeric" value="30" /></label>
+      <label>Star of mass (M☉) <input class="ns-M" inputmode="decimal" value="1.4" /></label>
+    </div>
+    <p class="ax-help ns-note"></p>
+    <p class="ax-err ns-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ns-run">Compute</button><span class="ax-help ns-status" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card ns-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big ns-big" aria-live="polite"></p>
+    <p class="ax-help ns-big2"></p>
+    <div class="ns-facts"></div>
+    <h3>Mass against radius</h3><canvas class="ax-fig ns-f1"></canvas>
+    <p class="ax-help">The solid line is the stable branch (mass rising with central density) up to the maximum mass; the dashed line beyond it is unstable. The orange diamond marks the chosen star.</p>
+    <h3>Tidal deformability against mass</h3><canvas class="ax-fig ns-f2"></canvas>
+    <p class="ax-help">Λ = (2/3) k₂ / C⁵ with C = M/R. Heavier, more compact stars are harder to deform, so Λ falls steeply with mass.</p>
+    <h3>Inside the chosen star</h3><canvas class="ax-fig ns-f3"></canvas>
+    <p class="ax-help ns-prof"></p>
+    <h3>Two stars in a binary</h3>
+    <div class="ax-grid"><label>m₁ (M☉) <input class="ns-m1" inputmode="decimal" value="1.4" /></label><label>m₂ (M☉) <input class="ns-m2" inputmode="decimal" value="1.4" /></label></div>
+    <p class="ax-help ns-bin"></p>
+    <h3>Table of the scan</h3>
+    <div class="ax-scroll"><table class="ns-table"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ns-copy">Copy result</button><button type="button" class="btn secondary small ns-csv">Download the scan (CSV)</button><select class="ns-fig" aria-label="Figure to save"><option value="1">Mass-radius</option><option value="2">Deformability</option><option value="3">Interior</option></select><button type="button" class="btn secondary small ns-png">PNG</button><button type="button" class="btn secondary small ns-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { READ_FITS, CGS_TO_KM2, C as CLIGHT, MSUN_KM, RHO_SAT, checkSpec, lambdaTilde, chirpMass, type EosSpec, type Curve, type Star, type Profile } from '../../lib/sci/neutron-stars';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.nsd')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Pre = { id: string; name: string; spec: EosSpec | null; lo: number; hi: number; n: number; note: string };
+  const readPre = (f: (typeof READ_FITS)[number]): EosSpec => ({ kind: 'read', name: f.name, logp1: f.logp1, G1: f.G1, G2: f.G2, G3: f.G3 });
+  const PRESETS: Pre[] = [
+    { id: 'sly', name: 'SLy (piecewise fit)', spec: readPre(READ_FITS[0]), lo: 2.5e14, hi: 4e15, n: 30, note: 'Four-parameter piecewise polytrope of Read et al. (2009) joined to the SLy crust: reproduces the tabulated SLy equation of state to about 1 % in M_max and R(1.4). A typical "soft" realistic EOS.' },
+    { id: 'ap4', name: 'AP4 (piecewise fit)', spec: readPre(READ_FITS[1]), lo: 2.5e14, hi: 4e15, n: 30, note: 'Read et al. fit of the APR-type EOS AP4: a little stiffer at the highest densities, a higher maximum mass.' },
+    { id: 'ms1', name: 'MS1 (piecewise fit)', spec: readPre(READ_FITS[2]), lo: 2.5e14, hi: 4e15, n: 30, note: 'A very stiff EOS: large radii (about 15 km) and a maximum mass near 2.75 M☉.' },
+    { id: 'fermi', name: 'Ideal neutron gas (Oppenheimer-Volkoff)', spec: { kind: 'fermi' }, lo: 1e14, hi: 3e16, n: 30, note: 'Free, non-interacting neutrons: the 1939 calculation, maximum mass about 0.71 M☉ at R about 9.2 km. Real nuclear forces raise the maximum mass above 2 M☉.' },
+    { id: 'poly', name: 'Polytrope P = K ρ^Γ', spec: { kind: 'poly', Gamma: 2, logP: 34.4 }, lo: 3e14, hi: 2e16, n: 30, note: 'A single power law. For Γ = 2 the radius hardly changes with mass; the Newtonian value is R = √(πK/2G). Set Γ and the pressure at 5×10¹⁴ g/cm³ to choose K.' },
+    { id: 'pair', name: 'Two power laws ε = a₁P^Γ₁ + a₂P^Γ₂ (2026 fit)', spec: { kind: 'pair', a1: 0.00532781, G1: 0.191371, a2: 84.4709, G2: 1.61011 }, lo: 1e14, hi: 6e15, n: 40, note: 'Energy density as a sum of two power laws of the pressure, both in solar units (ε and P in units of c² M☉/r☉³ with r☉ = GM☉/c²), the form of Chen, Zhou and Zhang (2026, arXiv:2607.00070); the numbers shown are their best-fit (MAP) model, which gives a maximum mass of 2.44 M☉ and R(1.4) = 11.33 km. There is no separate crust.' },
+    { id: 'custom', name: 'Piecewise polytrope (my own parameters)', spec: null, lo: 2.5e14, hi: 4e15, n: 30, note: 'Three core pieces joined at 10^14.7 and 10^15 g/cm³ on the SLy crust (the Read et al. parameterisation): set log p₁ and the three Γ values.' },
+  ];
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.ns-pre').append(o); });
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  let worker: Worker | null = null, runId = 0, cur: Curve | null = null, spec: EosSpec | null = null, starsOut: ({ star: Star; profile: Profile | null } | null)[] = [], figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '', massesAsked: number[] = [], lastPre = 'sly', eosName = '';
+  const toPcgs = (P: number) => P / CGS_TO_KM2;
+  const showRows = () => { const id = sel('.ns-pre').value; q('.ns-gam').hidden = id !== 'poly'; q('.ns-lp').hidden = id !== 'poly'; q('.ns-pr').hidden = id !== 'pair'; root.querySelectorAll<HTMLElement>('.ns-pr').forEach((e) => { e.hidden = id !== 'pair'; }); root.querySelectorAll<HTMLElement>('.ns-rd').forEach((e) => { e.hidden = id !== 'custom'; }); };
+  function setPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!; inp('.ns-lo').value = String(p.lo); inp('.ns-hi').value = String(p.hi); inp('.ns-n').value = String(p.n); q('.ns-note').textContent = p.note;
+    if (p.spec?.kind === 'read') { inp('.ns-p1').value = String(p.spec.logp1); inp('.ns-g1').value = String(p.spec.G1); inp('.ns-g2').value = String(p.spec.G2); inp('.ns-g3').value = String(p.spec.G3); }
+    if (p.spec?.kind === 'poly') { inp('.ns-G').value = String(p.spec.Gamma); inp('.ns-P').value = String(p.spec.logP); }
+    if (p.spec?.kind === 'pair') { inp('.ns-a1').value = String(p.spec.a1); inp('.ns-h1').value = String(p.spec.G1); inp('.ns-a2').value = String(p.spec.a2); inp('.ns-h2').value = String(p.spec.G2); }
+    lastPre = id; showRows();
+  }
+  function readSpec(): EosSpec | string {
+    const id = sel('.ns-pre').value, p = PRESETS.find((x) => x.id === id)!; let s: EosSpec;
+    if (id === 'fermi') s = { kind: 'fermi' }; else if (id === 'pair') s = { kind: 'pair', a1: num(inp('.ns-a1').value), G1: num(inp('.ns-h1').value), a2: num(inp('.ns-a2').value), G2: num(inp('.ns-h2').value) }; else if (id === 'poly') s = { kind: 'poly', Gamma: num(inp('.ns-G').value), logP: num(inp('.ns-P').value) };
+    else s = { kind: 'read', name: id === 'custom' ? 'custom piecewise polytrope' : p.name, logp1: num(inp('.ns-p1').value), G1: num(inp('.ns-g1').value), G2: num(inp('.ns-g2').value), G3: num(inp('.ns-g3').value) };
+    return checkSpec(s) ?? s;
+  }
+  const fail = (m: string) => { q('.ns-err').textContent = m; q('.ns-err').hidden = false; q('.ns-status').textContent = ''; q('.ns-run').removeAttribute('disabled'); };
+  function run() {
+    worker?.terminate(); worker = null; runId++; const id = runId; q('.ns-err').hidden = true;
+    const s = readSpec(); if (typeof s === 'string') return fail(s);
+    const lo = num(inp('.ns-lo').value), hi = num(inp('.ns-hi').value), n = Math.round(num(inp('.ns-n').value)), M = num(inp('.ns-M').value), m1 = num(inp('.ns-m1').value), m2 = num(inp('.ns-m2').value);
+    if (!(lo >= 5e13) || !(hi > lo * 1.5) || hi > 1e17) return fail('Central densities must satisfy 5×10¹³ ≤ from < to ≤ 10¹⁷ g/cm³, with the top at least 1.5 times the bottom.');
+    if (!(n >= 8 && n <= 120)) return fail('Use 8 to 120 points.');
+    if (!(M > 0.05 && M < 5)) return fail('The star mass should be between 0.05 and 5 solar masses.');
+    spec = s; eosName = s.kind === 'read' ? s.name : s.kind === 'poly' ? `polytrope, Γ = ${s.Gamma}` : s.kind === 'pair' ? 'two power laws' : 'ideal neutron gas'; q('.ns-status').textContent = 'Solving the structure equations…'; q('.ns-run').setAttribute('disabled', '');
+    massesAsked = [M, ...(m1 > 0 ? [m1] : []), ...(m2 > 0 ? [m2] : []), 1.4]; cur = null;
+    worker = new Worker(new URL('../../lib/sci/neutron-stars.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m = e.data;
+      if (m.type === 'curve') { cur = m.cur; showCurve(); }
+      else if (m.type === 'stars') { starsOut = m.stars; worker?.terminate(); worker = null; q('.ns-run').removeAttribute('disabled'); q('.ns-status').textContent = 'Done.'; showStars(); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; fail(m.message); }
+    };
+    worker.onerror = () => { worker = null; fail('The calculation could not start in this browser.'); };
+    worker.postMessage({ type: 'run', id, spec: s, lo, hi, n, masses: massesAsked });
+  }
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  function showCurve() {
+    if (!cur) return; q('.ns-out').hidden = false; const c = cur, ok = c.stars.filter((s) => s.ok), st = c.stars.slice(0, c.iMax + 1).filter((s) => s.ok), un = c.stars.slice(c.iMax).filter((s) => s.ok);
+    q('.ns-big').textContent = `Maximum mass ${fmt(c.Mmax, 4)} M☉ at R = ${fmt(c.Rmax, 4)} km (compactness ${fmt(c.Cmax, 3)}), central density ${fmt(c.epsMax / (CLIGHT * CLIGHT * CGS_TO_KM2) / RHO_SAT, 3)} × 2.7×10¹⁴ g/cm³`;
+    const f1 = mkFig(() => ({ xLabel: 'radius R (km)', yLabel: 'mass M (solar masses)', legend: 'below', series: [{ name: 'stable', x: st.map((s) => s.R), y: st.map((s) => s.M), mode: 'both', size: 3 }, { name: 'unstable', x: un.map((s) => s.R), y: un.map((s) => s.M), mode: 'line', dash: [5, 4], color: '#777777' }, ...starSeries()] }), 720, 340, 'Mass against radius');
+    const f2 = mkFig(() => ({ xLabel: 'mass M (solar masses)', yLabel: 'tidal deformability Λ', yLog: true, legend: 'none', series: [{ name: 'Λ', x: st.filter((s) => s.Lambda > 0).map((s) => s.M), y: st.filter((s) => s.Lambda > 0).map((s) => s.Lambda), mode: 'both', size: 3 }], marks: [{ kind: 'vline', at: 1.4, color: '#777777', dash: [3, 3], label: '1.4' }] }), 720, 300, 'Tidal deformability against mass');
+    figs = [f1, f2, figs[2]]; void ok; paint(q('.ns-f1'), f1); paint(q('.ns-f2'), f2); table();
+  }
+  const starSeries = (): Series[] => { const s = starsOut[0]?.star; return s ? [{ name: `chosen star (${fmt(s.M, 3)} M☉)`, x: [s.R], y: [s.M], mode: 'points', marker: 'diamond', size: 7, color: '#D55E00' }] : []; };
+  function table() {
+    if (!cur) return; const tab = q<HTMLTableElement>('.ns-table'); tab.innerHTML = '<thead><tr><th class="r">ρ<sub>c</sub> (g/cm³)</th><th class="r">P<sub>c</sub> (dyn/cm²)</th><th class="r">M (M☉)</th><th class="r">R (km)</th><th class="r">C = M/R</th><th class="r">k₂</th><th class="r">Λ</th><th>Branch</th></tr></thead><tbody></tbody>';
+    const rows: (string | number)[][] = [['rho_c_g_cm3', 'P_c_dyn_cm2', 'M_Msun', 'R_km', 'compactness', 'k2', 'Lambda', 'stable']];
+    cur.stars.forEach((s, i) => { const rho = s.epsC / (CLIGHT * CLIGHT * CGS_TO_KM2), stable = i <= cur!.iMax; rows.push([rho, toPcgs(s.Pc), s.M, s.R, s.C, s.k2, s.Lambda, stable ? 1 : 0]);
+      const tr = tab.tBodies[0].insertRow(); [sig(rho, 3), sig(toPcgs(s.Pc), 3), fmt(s.M, 4), fmt(s.R, 4), fmt(s.C, 3), fmt(s.k2, 3), fmt(s.Lambda, 3), stable ? 'stable' : 'unstable'].forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; td.style.whiteSpace = 'nowrap'; if (j < 7) td.className = 'r'; }); });
+    csvText = csv(rows);
+  }
+  function showStars() {
+    if (!cur) return; const [sel1, , , s14] = [starsOut[0], starsOut[1], starsOut[2], starsOut[starsOut.length - 1]];
+    const st = sel1?.star, p = sel1?.profile, m14 = s14?.star;
+    const M = massesAsked[0];
+    q('.ns-big2').textContent = m14 ? `A 1.4 M☉ star: R = ${fmt(m14.R, 4)} km, compactness ${fmt(m14.C, 3)}, k₂ = ${fmt(m14.k2, 3)}, Λ = ${fmt(m14.Lambda, 3)}.` : `The maximum mass is below 1.4 M☉ for this equation of state, so there is no 1.4 M☉ star.`;
+    const facts = q('.ns-facts'); facts.innerHTML = '';
+    const rows: [string, string][] = st ? [[`Chosen star: mass`, `${fmt(st.M, 5)} M☉`], ['Radius', `${fmt(st.R, 5)} km`], ['Compactness C = GM/Rc²', fmt(st.C, 4)], ['Central density ρ_c (mass-energy)', `${sig(st.epsC / (CLIGHT * CLIGHT * CGS_TO_KM2), 4)} g/cm³`], ['Central pressure', `${sig(toPcgs(st.Pc), 4)} dyn/cm²`], ['Love number k₂', fmt(st.k2, 4)], ['Tidal deformability Λ', fmt(st.Lambda, 4)], ['Surface redshift z', fmt(1 / Math.sqrt(1 - 2 * st.C) - 1, 4)], ['Equation of state', eosName]] : [['Chosen star', `no stable star of ${fmt(M, 3)} M☉ (the maximum is ${fmt(cur.Mmax, 4)} M☉ or the mass is below the scan range)`]];
+    const dl = document.createElement('dl'); dl.className = 'ns-dl'; rows.forEach(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; dl.append(dt, dd); }); facts.append(dl);
+    if (p) { const rr = p.r, mm = p.m.map((v) => v / MSUN_KM), pp = p.P.map((v) => v / p.P[0]), ee = p.eps.map((v) => v / p.eps[0]);
+      const f3 = mkFig(() => ({ xLabel: 'radius r (km)', yLabel: 'relative to centre or total', legend: 'below', series: [{ name: 'm(r) / M', x: rr, y: mm.map((v) => v / mm[mm.length - 1]), mode: 'line' }, { name: 'pressure / central', x: rr, y: pp, mode: 'line' }, { name: 'energy density / central', x: rr, y: ee, mode: 'line' }] }), 720, 300, 'Interior of the chosen star');
+      figs[2] = f3; paint(q('.ns-f3'), f3); q('.ns-prof').textContent = `Enclosed mass, pressure and energy density against radius for the ${fmt(st!.M, 3)} M☉ star. The pressure falls to zero at the surface; the thin outer layers are the crust.`; }
+    const m1 = massesAsked.length === 4 ? massesAsked[1] : NaN, m2 = massesAsked.length === 4 ? massesAsked[2] : NaN;
+    const a = starsOut[1]?.star, b = starsOut[2]?.star; let binTxt = '';
+    if (massesAsked.length !== 4) binTxt = 'Enter both masses for a binary.';
+    else if (a && b) { const lt = lambdaTilde(m1, m2, a.Lambda, b.Lambda); binTxt = `Λ₁ = ${fmt(a.Lambda, 4)} (R₁ = ${fmt(a.R, 4)} km), Λ₂ = ${fmt(b.Lambda, 4)} (R₂ = ${fmt(b.R, 4)} km). Combined tidal deformability Λ̃ = ${fmt(lt, 4)}; chirp mass ${fmt(chirpMass(m1, m2), 5)} M☉, mass ratio ${fmt(Math.min(m1, m2) / Math.max(m1, m2), 3)}.`; }
+    else binTxt = `At least one of the masses is above the maximum mass of this equation of state (${fmt(cur.Mmax, 4)} M☉) or below the scan range, so it has no stable star.`;
+    q('.ns-bin').textContent = binTxt;
+    if (figs[0]) { const c = cur, stb = c.stars.slice(0, c.iMax + 1).filter((s) => s.ok), un = c.stars.slice(c.iMax).filter((s) => s.ok); figs[0] = mkFig(() => ({ xLabel: 'radius R (km)', yLabel: 'mass M (solar masses)', legend: 'below', series: [{ name: 'stable', x: stb.map((s) => s.R), y: stb.map((s) => s.M), mode: 'both', size: 3 }, { name: 'unstable', x: un.map((s) => s.R), y: un.map((s) => s.M), mode: 'line', dash: [5, 4], color: '#777777' }, ...starSeries()] }), 720, 340, 'Mass against radius'); paint(q('.ns-f1'), figs[0]); }
+    copyText = `${eosName}: ${q('.ns-big').textContent}. ${q('.ns-big2').textContent} ${binTxt}`;
+    report = [{ title: 'Result', text: [q('.ns-big').textContent!, q('.ns-big2').textContent!, binTxt], facts: rows }, { title: 'Mass against radius', figure: figs[0] }, { title: 'Tidal deformability', figure: figs[1] }, ...(figs[2] ? [{ title: 'Interior', figure: figs[2] }] : [])];
+  }
+  const inputsToRerun = ['.ns-m1', '.ns-m2', '.ns-M'];
+  inputsToRerun.forEach((c) => q(c).addEventListener('change', () => {
+    if (!cur || !spec) return; const M = num(inp('.ns-M').value), m1 = num(inp('.ns-m1').value), m2 = num(inp('.ns-m2').value);
+    if (!(M > 0.05 && M < 5) || !(m1 > 0.05 && m1 < 5) || !(m2 > 0.05 && m2 < 5)) return fail('Masses should be between 0.05 and 5 solar masses.');
+    q('.ns-err').hidden = true; runId++; const id = runId; massesAsked = [M, m1, m2, 1.4]; worker?.terminate(); worker = new Worker(new URL('../../lib/sci/neutron-stars.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => { if (id !== runId) return; if (e.data.type === 'stars') { starsOut = e.data.stars; worker?.terminate(); worker = null; showStars(); } };
+    worker.postMessage({ type: 'masses', id, spec, cur, masses: massesAsked });
+  }));
+  sel('.ns-pre').addEventListener('change', () => { setPreset(sel('.ns-pre').value); run(); });
+  q('.ns-run').addEventListener('click', run);
+  q('.ns-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'neutron-star-scan.csv', 'text/csv'));
+  q('.ns-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ns-copy').textContent = 'Copied'; } catch { q('.ns-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ns-copy').textContent = 'Copy result'; }, 1500); });
+  q('.ns-svg').addEventListener('click', () => { const f = figs[Number(sel('.ns-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'neutron-star-figure.svg', 'image/svg+xml'); });
+  q('.ns-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.ns-f1', '.ns-f2', '.ns-f3'][Number(sel('.ns-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'neutron-star-figure.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs[0]) paint(q('.ns-f1'), figs[0]); if (figs[1]) paint(q('.ns-f2'), figs[1]); if (figs[2]) paint(q('.ns-f3'), figs[2]); });
+  wireDownloads(q('.dl'), () => ({ title: 'Neutron stars', subtitle: q('.ns-big').textContent ?? '', file: 'neutron-stars', sections: report }));
+  void lastPre; setPreset('sly'); run();
+</script>
+
+<style is:inline>
+  .nsd h3 { margin: 18px 0 8px; font-size: 15px; }
+  .nsd .ns-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .nsd .ns-dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; max-width: 560px; }
+  .nsd .ns-dl dt { color: var(--muted); } .nsd .ns-dl dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+  .nsd .ns-fig { width: auto; padding: 6px 8px; }
+  .nsd .ns-table td, .nsd .ns-table th { white-space: nowrap; padding-right: 10px; }
+  .nsd [hidden] { display: none !important; }
+</style>
