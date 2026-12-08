@@ -1,0 +1,221 @@
+---
+// #T1523 XRD pattern match: score your own reference peak lists against a measured powder pattern.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax xm">
+  <div class="ax-card">
+    <h2>Measured pattern</h2>
+    <label>2θ and intensity, one pair per line <textarea class="xm-pat" rows="5" spellcheck="false" wrap="off" placeholder="20.00 152&#10;20.02 149"></textarea></label>
+    <DataFile target=".xm-pat" maxCols={2} maxRows={200000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>X-ray wavelength <select data-k="anode"></select></label>
+      <label>Wavelength (Å) <input data-k="lambda" inputmode="decimal" value="1.5406" /></label>
+      <label>Smallest peak to use (% of the tallest) <input data-k="minfrac" inputmode="decimal" value="1.5" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small xm-ex">Use the made-up example (three phases)</button></div>
+    <p class="ax-help">Peaks are found by fitting each one; the background is removed first. Check the wavelength: a wrong one shifts every peak.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Reference phases (yours)</h2>
+    <p class="ax-help">fibub does not ship reference patterns. Paste peak lists from your own database, or simulate one from a CIF below. Start each phase with a line beginning &gt; (name, then optional <b>RIR 3.4</b> for I/Icor, and <b>unit=d</b> or <b>unit=tt</b>), then one line per peak: d or 2θ, then intensity.</p>
+    <label>Reference peak lists <textarea class="xm-refs" rows="9" spellcheck="false" wrap="off" placeholder="> Quartz | RIR 3.6&#10;4.26 35&#10;3.343 100&#10;2.457 12&#10;> Calcite | RIR 3.2&#10;3.035 100&#10;2.095 18"></textarea></label>
+    <DataFile target=".xm-refs" maxCols={4} maxRows={50000} label="Open a reference file" />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Unless a phase says otherwise, peaks are given as <select data-k="unit"><option value="d">d spacing (Å)</option><option value="tt">2θ (degrees)</option></select></label>
+      <label>Wavelength of those 2θ values (Å) <input data-k="lref" inputmode="decimal" value="1.5406" /></label>
+    </div>
+    <h3 class="xm-h">Simulate a reference from a CIF</h3>
+    <label>CIF text <textarea class="xm-cif" rows="3" spellcheck="false" wrap="off" placeholder="data_name&#10;_cell_length_a 5.64 …"></textarea></label>
+    <div class="ax-row" style="margin-top:6px">
+      <button type="button" class="btn secondary small xm-cifopen">Open a CIF</button><input type="file" class="xm-cifin" accept=".cif,.txt" hidden />
+      <button type="button" class="btn small xm-sim">Simulate and add</button>
+    </div>
+    <div class="ax-row xm-cifex" style="margin-top:6px"><span class="ax-help" style="margin:0">Examples</span></div>
+    <div class="ax-grid" style="margin-top:6px">
+      <label>RIR of this phase (optional, I/Icor) <input data-k="cifrir" inputmode="decimal" /></label>
+      <label>Overall B (Å²) for thermal motion <input data-k="cifb" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="ax-help">The simulation adds up the structure factors of all atoms in the cell (neutral-atom scattering factors from the International Tables, ions treated as atoms), multiplies by the Lorentz-polarisation factor and adds equivalent reflections. It assumes an ideal powder; expect intensities good to a few percent for simple structures.</p>
+    <p class="ax-err xm-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Matching</h2>
+    <div class="ax-grid">
+      <label>Position tolerance (° 2θ) <input data-k="tol" inputmode="decimal" value="0.12" /></label>
+      <label>Allow a shift up to (° 2θ) <input data-k="shift" inputmode="decimal" value="0.15" /></label>
+      <label>Ignore reference lines below (%) <input data-k="minrel" inputmode="decimal" value="2" /></label>
+      <label>Most phases in a combination <select data-k="maxp"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option></select></label>
+    </div>
+    <p class="ax-help">A reference line counts as found if a measured peak lies within the tolerance. The shift allows for sample height error, which moves every peak by about the same angle.</p>
+  </div>
+
+  <div class="ax-card xm-out">
+    <h2>Result</h2>
+    <p class="ax-big xm-big" aria-live="polite"></p>
+    <p class="ax-help xm-sub"></p>
+    <div class="ax-scroll"><table class="xm-ctab"></table></div>
+    <label style="margin-top:10px">Show on the plot <select class="xm-show"></select></label>
+    <canvas class="ax-fig xm-fig" role="img" style="margin-top:8px"></canvas>
+    <p class="ax-help">Coloured sticks are each phase's reference lines, scaled to the measured pattern. Open circles mark measured peaks no chosen phase explains.</p>
+    <h3 class="xm-h">Unexplained peaks</h3>
+    <div class="ax-scroll"><table class="xm-utab"></table></div>
+  </div>
+
+  <div class="ax-card xm-out">
+    <h2>Every reference, best first</h2>
+    <div class="ax-scroll"><table class="xm-rtab"></table></div>
+    <p class="ax-help">Score = 100 × coverage × (0.5 + 0.5 × intensity agreement) × (0.7 + 0.3 × position agreement). <b>Coverage</b> is the share of the reference's intensity, among lines strong enough to see, that was found. It is fibub's own simple score, not a vendor's figure of merit: use it to rank, then check the plot.</p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small xm-copy">Copy result</button>
+      <button type="button" class="btn secondary small xm-csv1">Ranking (CSV)</button>
+      <button type="button" class="btn secondary small xm-csv2">Measured peaks (CSV)</button>
+      <button type="button" class="btn secondary small xm-csv3">Reference from CIF (text)</button>
+    </div>
+    <p class="ax-help xm-copied" aria-live="polite"></p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as X from '../../lib/sci/xrd-pattern-match';
+  import { ANODES } from '../../lib/sci/xrd';
+  import { EXAMPLES } from '../../lib/sci/cif';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.xm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const K = (k: string) => root.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!;
+  const val = (k: string) => num(K(k).value);
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9'];
+  const anode = K('anode') as unknown as HTMLSelectElement;
+  anode.replaceChildren(...ANODES.map((a) => { const o = document.createElement('option'); o.value = String(a.l); o.textContent = `${a.name} (${a.l} Å)`; return o; }), Object.assign(document.createElement('option'), { value: 'custom', textContent: 'My own wavelength' }));
+  const pref = ANODES.find((a) => /Cu/.test(a.name) && /1/.test(a.name)); if (pref) anode.value = String(pref.l);
+  K('lambda').value = anode.value;
+
+  let pat: { x: number[]; y: number[] } = { x: [], y: [] }, obs: X.ObsPeak[] = [], refs: X.Ref[] = [], ranked: X.Fit[] = [], combo: X.Combo | null = null, fig: Figure | null = null, text = '', lastCif: X.Ref | null = null, shown: X.Fit[] = [];
+  const err = (m: string) => { q('.xm-err').textContent = m; q('.xm-err').hidden = !m; };
+  const show = (h: boolean) => root.querySelectorAll<HTMLElement>('.xm-out').forEach((x) => (x.hidden = h));
+  const head = (t: HTMLTableElement, h: string[]) => { t.replaceChildren(); const r = t.createTHead().insertRow(); h.forEach((x) => { const th = document.createElement('th'); th.textContent = x; r.append(th); }); return t.createTBody(); };
+  const row = (b: HTMLTableSectionElement, cells: string[], hl = false) => { const tr = b.insertRow(); cells.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c; if (i) td.style.textAlign = 'right'; if (hl) td.style.fontWeight = '600'; }); };
+
+  function run() {
+    err('');
+    const L = val('lambda');
+    pat = X.parsePattern(q<HTMLTextAreaElement>('.xm-pat').value);
+    const refText = q<HTMLTextAreaElement>('.xm-refs').value;
+    if (!pat.x.length || !refText.trim()) { show(true); return; }
+    if (!(L > 0.1 && L < 5)) { err('Enter an X-ray wavelength in Å between 0.1 and 5, for example 1.5406 for Cu Kα1.'); show(true); return; }
+    if (pat.x.length < 50) { err('The pattern needs at least 50 points: two columns, 2θ then intensity.'); show(true); return; }
+    if (pat.x.length > 200000) { err('That pattern has over 200,000 points; cut it down or bin it.'); show(true); return; }
+    const lref = val('lref'); if (!(lref > 0.1)) { err('Enter the wavelength of the reference 2θ values in Å.'); show(true); return; }
+    const pr = X.parseRefs(refText, K('unit').value === 'tt' ? 'tt' : 'd', lref); refs = pr.refs;
+    if (!refs.length) { err('No reference peaks were read. Each line is d (or 2θ) then intensity, under a line starting with >.'); show(true); return; }
+    const mf = Math.min(50, Math.max(0.2, val('minfrac') || 1.5)) / 100;
+    obs = X.observedPeaks(pat.x, pat.y, L, mf);
+    if (obs.length < 3) { err('Fewer than 3 peaks were found in the measured pattern. Lower "smallest peak to use", or check the columns are 2θ then intensity.'); show(true); return; }
+    const o = { lambda: L, tol: Math.max(0.01, val('tol') || 0.12), maxShift: Math.max(0, Math.min(1, Number.isFinite(val('shift')) ? val('shift') : 0.15)), minRel: Math.max(0, val('minrel') || 0) };
+    const range: [number, number] = [Math.min(...pat.x), Math.max(...pat.x)];
+    ranked = X.rankRefs(obs, refs, o, range);
+    combo = X.bestCombo(obs, ranked, o, Math.round(val('maxp')) || 3);
+    show(false);
+    const f0 = (n: number) => n.toFixed(1);
+    if (combo) {
+      q('.xm-big').textContent = combo.fits.map((f) => f.ref.name).join(' + ');
+      q('.xm-sub').textContent = `Best combination: ${combo.fits.length} phase${combo.fits.length > 1 ? 's' : ''}, ${Math.round(combo.explained * 100)} % of the measured peak area explained, ${obs.length} peaks found. ${combo.rirUsed ? 'Amounts use the RIR values you gave (semi-quantitative, usually good to about 5 percentage points at best).' : 'Amounts are shares of scaled intensity, not weight: give an RIR for every phase to get weight percent.'}`;
+    } else { q('.xm-big').textContent = 'No reference matches well'; q('.xm-sub').textContent = `${obs.length} peaks found. Try a wider tolerance, a bigger shift, or more references.`; }
+    const cb = head(q<HTMLTableElement>('.xm-ctab'), ['Phase', combo?.rirUsed ? 'Weight %' : 'Intensity share %', 'Score', 'Lines found', 'Shift (°)']);
+    combo?.fits.forEach((f, k) => row(cb, [f.ref.name, f0(combo!.rirUsed ? combo!.fractions[k].wt! : combo!.fractions[k].share), f0(f.fom), `${f.matches.length} of ${f.peaks.length}`, f.shift.toFixed(2)], true));
+    const rb = head(q<HTMLTableElement>('.xm-rtab'), ['#', 'Reference', 'Score', 'Coverage', 'Intensity', 'Position', 'Found / expected', 'Shift (°)', 'In best combination']);
+    ranked.forEach((f, i) => row(rb, [String(i + 1), f.ref.name, f0(f.fom), `${Math.round(f.coverage * 100)} %`, `${Math.round(f.intensity * 100)} %`, `${Math.round(f.position * 100)} %`, `${f.matches.length} / ${f.expected}`, f.shift.toFixed(2), combo?.fits.some((c) => c.ref === f.ref) ? 'yes' : '']));
+    const ub = head(q<HTMLTableElement>('.xm-utab'), ['2θ (°)', 'd (Å)', 'Area (% of the largest)']);
+    const un = (combo ? combo.unexplained : obs), amax = Math.max(...obs.map((p) => p.a));
+    un.forEach((p) => row(ub, [p.tt.toFixed(3), p.d.toFixed(4), f0((100 * p.a) / amax)]));
+    if (!un.length) { const tr = ub.insertRow(); const td = tr.insertCell(); td.colSpan = 3; td.textContent = 'Every measured peak is explained by the chosen phases.'; }
+    const sel = q<HTMLSelectElement>('.xm-show'), keep = sel.value;
+    sel.replaceChildren(...[...(combo ? ['Best combination'] : []), ...ranked.map((f) => f.ref.name)].map((n, i) => { const o2 = document.createElement('option'); o2.value = String(i); o2.textContent = n; return o2; })); if (keep && Number(keep) < sel.options.length) sel.value = keep;
+    draw();
+    text = `XRD pattern match (${X.ttToD(30, L) > 0 ? `λ ${L} Å` : ''}): ${combo ? combo.fits.map((f, k) => `${f.ref.name} ${f0(combo!.rirUsed ? combo!.fractions[k].wt! : combo!.fractions[k].share)} ${combo!.rirUsed ? 'wt %' : '% of intensity'}`).join(', ') + `; ${Math.round(combo.explained * 100)} % of peak area explained` : 'no good match'}. Unexplained peaks at 2θ: ${(combo ? combo.unexplained : obs).map((p) => p.tt.toFixed(2)).join(', ') || 'none'}.`;
+  }
+
+  function draw() {
+    const sel = Number(q<HTMLSelectElement>('.xm-show').value) || 0;
+    const hasCombo = !!combo; let fits: X.Fit[], scales: number[];
+    if (hasCombo && sel === 0) { fits = combo!.fits; scales = combo!.scales; } else { const f = ranked[sel - (hasCombo ? 1 : 0)]; fits = f ? [f] : []; scales = f ? [f.scale] : []; }
+    shown = fits;
+    const x = pat.x, step = Math.max(1, Math.floor(x.length / 5000)), sx: number[] = [], sy: number[] = [];
+    for (let i = 0; i < x.length; i += step) { sx.push(x[i]); sy.push(pat.y[i]); }
+    const ymax = Math.max(...pat.y), ymin = Math.min(...pat.y);
+    const kappa = obs.reduce((t, p) => t + p.h / p.a, 0) / obs.length;
+    const series: any[] = [{ name: 'Measured', x: sx, y: sy, mode: 'line', width: 1.1, color: '#000000' }];
+    fits.forEach((f, k) => {
+      const px: number[] = [], py: number[] = [];
+      f.peaks.forEach((p) => { const t = p.tt + f.shift, h = Math.min(1.15 * ymax, scales[k] * p.r * kappa); px.push(t, t, t); py.push(ymin, ymin + h, ymin); });
+      series.push({ name: f.ref.name, x: px, y: py, mode: 'line', width: 1.6, color: COL[k % COL.length] });
+    });
+    const un = hasCombo && sel === 0 ? combo!.unexplained : [];
+    if (un.length) series.push({ name: 'Unexplained', x: un.map((p) => p.tt), y: un.map((p) => p.h + ymin), mode: 'points', marker: 'open-circle', size: 5, color: '#555555' });
+    fig = chartFigure({ h: 340, xLabel: '2θ (degrees)', yLabel: 'Intensity', xMin: x[0], xMax: x[x.length - 1], yMin: Math.min(0, ymin), yMax: ymax * 1.18, series, legend: 'below' }, 'Measured powder pattern with reference lines');
+    paint(q<HTMLCanvasElement>('.xm-fig'), fig);
+  }
+
+  function addRef(r: X.Ref) {
+    const ta = q<HTMLTextAreaElement>('.xm-refs'); ta.value = (ta.value.trim() ? ta.value.trimEnd() + '\n' : '') + X.refToText(r); lastCif = r; run();
+  }
+  function simulate(textIn: string) {
+    err('');
+    try {
+      const L = val('lambda') > 0 ? val('lambda') : 1.5406, ttMax = Math.min(150, Math.max(...(pat.x.length ? pat.x : [90]), 60));
+      const r = X.simulateCif(textIn, { lambda: L, ttMax, B: Number.isFinite(val('cifb')) ? val('cifb') : 0, minRel: 0.5 });
+      const rir = val('cifrir'); r.rir = rir > 0 ? rir : null; addRef(r);
+    } catch (e) { err((e as Error).message); }
+  }
+  EXAMPLES.forEach((e) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = e.name; b.addEventListener('click', () => { q<HTMLTextAreaElement>('.xm-cif').value = e.cif; }); q('.xm-cifex').append(b); });
+  q('.xm-sim').addEventListener('click', () => { const t = q<HTMLTextAreaElement>('.xm-cif').value; if (!t.trim()) { err('Paste a CIF, open one, or press an example first.'); return; } simulate(t); });
+  q('.xm-cifopen').addEventListener('click', () => q<HTMLInputElement>('.xm-cifin').click());
+  q<HTMLInputElement>('.xm-cifin').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; if (f.size > 5e6) { err('That CIF is over 5 MB.'); return; } q<HTMLTextAreaElement>('.xm-cif').value = await f.text(); (e.target as HTMLInputElement).value = ''; });
+
+  q('.xm-ex').addEventListener('click', () => {
+    const L = 1.5406, mk = (id: string, name: string, rir: number) => { const r = X.simulateCif(EXAMPLES.find((e) => e.id === id)!.cif, { lambda: L, ttMax: 90, minRel: 0.5 }); r.name = name; r.rir = rir; return r; };
+    const rs = [mk('nacl', 'NaCl (made-up RIR)', 4.0), mk('zno', 'ZnO (made-up RIR)', 5.5), mk('tio2', 'Rutile (made-up RIR)', 3.4)], sc = [100, 60, 30];
+    const p = X.synthPattern(rs.map((r, i) => ({ ref: r, scale: sc[i] })), { lambda: L, from: 15, to: 85, step: 0.02, fwhm: 0.12, noise: 0.3, bg: 2, seed: 5, shift: 0.06 });
+    q<HTMLTextAreaElement>('.xm-pat').value = p.x.map((v, i) => `${v} ${p.y[i].toFixed(2)}`).join('\n');
+    q<HTMLTextAreaElement>('.xm-refs').value = [...rs, { name: 'Wrong phase (made up)', rir: null, peaks: [{ d: 4.1, r: 100 }, { d: 3.3, r: 60 }, { d: 2.6, r: 40 }, { d: 1.9, r: 30 }, { d: 1.55, r: 25 }] } as X.Ref].map(X.refToText).join('');
+    K('anode').value = '1.5406'; K('lambda').value = '1.5406'; run();
+  });
+
+  q('.xm-show').addEventListener('change', draw);
+  anode.addEventListener('change', () => { if (anode.value !== 'custom') K('lambda').value = anode.value; run(); });
+  let t = 0; const later = () => { clearTimeout(t); t = window.setTimeout(run, 300); };
+  root.querySelectorAll('textarea, input[data-k], select[data-k]').forEach((el) => { if (el !== anode) el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', later); });
+  q('.xm-pat').addEventListener('change', later); q('.xm-refs').addEventListener('change', later);
+  q('.xm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); q('.xm-copied').textContent = 'Copied.'; } catch { q('.xm-copied').textContent = 'Copying is blocked here; select the result text instead.'; } });
+  const out = (name: string, rows: (string | number)[][]) => save(new Blob([csv(rows)], { type: 'text/csv' }), name, 'text/csv');
+  q('.xm-csv1').addEventListener('click', () => out('xrd-ranking.csv', [['reference', 'score', 'coverage', 'intensity_agreement', 'position_agreement', 'found', 'expected', 'shift_deg', 'scale'], ...ranked.map((f) => [f.ref.name, f.fom.toFixed(2), f.coverage.toFixed(3), f.intensity.toFixed(3), f.position.toFixed(3), f.matches.length, f.expected, f.shift.toFixed(3), f.scale.toFixed(3)])]));
+  q('.xm-csv2').addEventListener('click', () => out('xrd-measured-peaks.csv', [['two_theta', 'd_angstrom', 'height', 'area', 'fwhm_deg'], ...obs.map((p) => [p.tt.toFixed(4), p.d.toFixed(5), p.h.toFixed(2), p.a.toFixed(2), p.fwhm.toFixed(4)])]));
+  q('.xm-csv3').addEventListener('click', () => { if (lastCif) save(new Blob([X.refToText(lastCif)], { type: 'text/plain' }), 'reference-from-cif.txt', 'text/plain'); else err('Simulate a reference from a CIF first.'); });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.xm-fig'), fig); });
+  wireDownloads(q('.dl'), () => ({
+    title: 'XRD pattern match', subtitle: combo ? combo.fits.map((f) => f.ref.name).join(' + ') : '', file: 'xrd-pattern-match',
+    sections: fig ? [
+      { title: 'Pattern and references', figure: fig },
+      ...(combo ? [{ title: 'Best combination', table: { head: ['Phase', combo.rirUsed ? 'Weight %' : 'Intensity share %', 'Score'], rows: combo.fits.map((f, k) => [f.ref.name, (combo!.rirUsed ? combo!.fractions[k].wt! : combo!.fractions[k].share).toFixed(1), f.fom.toFixed(1)]), align: ['l', 'r', 'r'] as ('l' | 'r')[] }, text: [q('.xm-sub').textContent!] }] : []),
+      { title: 'References ranked', table: { head: ['Reference', 'Score', 'Coverage', 'Found / expected'], rows: ranked.map((f) => [f.ref.name, f.fom.toFixed(1), `${Math.round(f.coverage * 100)} %`, `${f.matches.length} / ${f.expected}`]), align: ['l', 'r', 'r', 'r'] as ('l' | 'r')[] } },
+    ] : [],
+  }));
+  void shown; void sig;
+  show(true);
+  q('.xm-ex').dispatchEvent(new Event('click'));
+</script>
+
+<style is:inline>
+  .xm .xm-h { margin: 14px 0 6px; font-size: 15px; }
+  .xm .xm-fig { width: 100%; height: auto; display: block; }
+  .xm textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
+  .xm .xm-ctab td, .xm .xm-ctab th, .xm .xm-rtab td, .xm .xm-rtab th, .xm .xm-utab td, .xm .xm-utab th { white-space: nowrap; }
+</style>
