@@ -13,7 +13,7 @@ order: 3318
 icon: chart
 works: offline
 updated: 2026-12-06
-related: [regression-workbench, factor-analysis, hypothesis-tests, cluster-heatmap, plot-maker]
+related: [regression-workbench, factor-analysis, hypothesis-tests, cluster-heatmap, plot-maker, mediation-analysis]
 sources:
   - "Pearson, Spearman and Kendall tau-b with p-values follow scipy.stats.pearsonr, spearmanr and kendalltau (exact p for Kendall with up to 33 rows and no ties, otherwise the normal approximation with tie correction). Checked against SciPy 1.18 on seeded data, in tests written for this page."
   - "Holm (1979) step-down and Benjamini and Hochberg (1995) step-up adjustments; the Benjamini-Hochberg numbers match scipy.stats.false_discovery_control."

@@ -156,7 +156,7 @@ function normSign(p: Poly): Poly { if (isZeroP(p)) return p; return leadCoef(p) 
 
 // ======================= rational functions =======================
 type RF = { n: Poly; d: Poly };
-type Atom = { fn: string; arg?: RF; coord?: number; order?: number; name?: string; key: string };
+type Atom = { fn: string; index?: number; arg?: RF; coord?: number; order?: number; name?: string; key: string };
 type Gen = { kind: 'coord' | 'const' | 'atom'; name: string; coord?: number; atom?: Atom; value?: number };
 
 export type Component = { latex: string; py: string };
@@ -182,12 +182,12 @@ export function normName(s: string): string { return GREEK_WORDS[s] ?? s; }
 const nameLatex = (s: string) => { if (GREEK_LATEX[s]) return GREEK_LATEX[s]; const m = /^([A-Za-zα-ωΑ-Ω]+)_?(\d+)$/.exec(s); if (m) return `${GREEK_LATEX[m[1]] ?? m[1]}_{${m[2]}}`; return s.length > 1 ? `\\mathrm{${s}}` : s; };
 const namePy = (s: string) => GREEK_PY[s] ?? s.replace(/[^A-Za-z0-9_]/g, '_');
 
-const FUNCS1 = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh', 'exp', 'ln', 'log', 'sqrt', 'asin', 'acos', 'atan', 'arcsin', 'arccos', 'arctan'];
+const FUNCS1 = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh', 'exp', 'ln', 'log', 'sqrt', 'cbrt', 'asin', 'acos', 'atan', 'arcsin', 'arccos', 'arctan'];
 
 class Alg {
   gens: Gen[] = [];
-  rules: { gen: number; repl: Poly }[] = [];
-  altRules: { gen: number; repl: Poly }[] = [];
+  rules: { gen: number; repl: Poly; deg?: number }[] = [];
+  altRules: { gen: number; repl: Poly; deg?: number }[] = [];
   atoms = new Map<string, number>();
   derivCache = new Map<string, RF>();
   nCoords = 0;
@@ -211,11 +211,11 @@ class Alg {
     let cur = p;
     for (let pass = 0; pass < 6; pass++) {
       let changed = false;
-      for (const { gen, repl } of rules) {
+      for (const { gen, repl, deg = 2 } of rules) {
         let next: Poly | null = null;
         for (const [k, c] of cur) {
           const d = decode(k); const t = d.find((x) => x[0] === gen);
-          if (!t || t[1] < 2) continue;
+          if (!t || t[1] < deg) continue;
           if (!next) next = new Map();
           // handled below in a rebuild pass
         }
@@ -223,10 +223,10 @@ class Alg {
         const out: Poly = new Map();
         for (const [k, c] of cur) {
           const d = decode(k), t = d.find((x) => x[0] === gen);
-          if (!t || t[1] < 2) { addTo(out, k, c); continue; }
-          const q = Math.floor(t[1] / 2), rem = t[1] - 2 * q;
+          if (!t || t[1] < deg) { addTo(out, k, c); continue; }
+          const q = Math.floor(t[1] / deg), rem = t[1] - deg * q;
           const rest: [number, number][] = d.filter((x) => x[0] !== gen); if (rem) rest.push([gen, rem]); rest.sort((x, y) => x[0] - y[0]);
-          const rk = `${gen}:${q}:${[...repl].map(([a, b]) => a + '=' + b).join(',')}`;
+          const rk = `${gen}:${deg}:${q}:${[...repl].map(([a, b]) => a + '=' + b).join(',')}`;
           let rp = this.powCache.get(rk); if (!rp) { rp = pPow(repl, q); this.powCache.set(rk, rp); }
           const base: Poly = new Map([[encode(rest), c]]);
           for (const [k2, c2] of pMul(base, rp)) addTo(out, k2, c2);
@@ -296,6 +296,7 @@ class Alg {
       case 'tanh': return this.div(this.func('sinh', a), this.func('cosh', a));
       case 'arcsin': return this.func('asin', a); case 'arccos': return this.func('acos', a); case 'arctan': return this.func('atan', a);
       case 'log': return this.func('ln', a);
+      case 'cbrt': return this.root(a, 3);
     }
     const odd = ['sin', 'sinh', 'asin', 'atan'].includes(name), even = ['cos', 'cosh'].includes(name);
     if ((odd || even) && this.leadNeg(a)) { const r = this.func(name, this.neg(a)); return odd ? this.neg(r) : r; }
@@ -314,6 +315,30 @@ class Alg {
     const rf = this.atomRF(at);
     if (name === 'sqrt' && isOneP(a.d)) this.addSqrtRule(this.atoms.get(at.key)!, a.n);
     return rf;
+  }
+  /** The q-th root of a (q = 3, 4, ...) kept as an atom g with g^q = a, so g^q reduces to a and derivatives stay exact. */
+  root(a: RF, q: number): RF {
+    if (q === 2) return this.func('sqrt', a);
+    if (this.isZero(a)) return this.zero();
+    const cv = this.constValue(a);
+    if (cv && cv[0] === 1n && cv[1] === 1n) return this.one();
+    if (!isOneP(a.d)) return this.div(this.root({ n: a.n, d: constP(1n) }, q), this.root({ n: a.d, d: constP(1n) }, q));
+    const exact = this.polyRoot(a.n, q);
+    if (exact) return this.mk(exact, constP(1n));
+    const at: Atom = { fn: 'root', index: q, arg: a, key: `root${q}|${this.keyOf(a)}` };
+    const fresh = !this.atoms.has(at.key), rf = this.atomRF(at);
+    if (fresh) this.rules.push({ gen: this.atoms.get(at.key)!, repl: a.n, deg: q });
+    return rf;
+  }
+  /** q-th root of a monomial with a perfect q-th power coefficient and exponents divisible by q (else null). */
+  private polyRoot(p: Poly, q: number): Poly | null {
+    if (p.size !== 1) return null;
+    const [[k, c]] = [...p]; if (c < 0n) return null;
+    let r = BigInt(Math.round(Math.pow(Number(c), 1 / q))); let ok = false;
+    for (const t of [r - 1n, r, r + 1n]) if (t >= 0n && t ** BigInt(q) === c) { r = t; ok = true; }
+    if (!ok) return null;
+    const out: [number, number][] = []; for (const [g, e] of decode(k)) { if (e % q) return null; out.push([g, e / q]); }
+    return new Map([[encode(out), r]]);
   }
   private polySqrt(p: Poly): Poly | null {
     if (isZeroP(p)) return new Map();
@@ -384,6 +409,7 @@ class Alg {
             case 'ln': r = this.div(du, u); break;
             case 'atan': r = this.div(du, this.add(this.one(), this.mul(u, u))); break;
             case 'sqrt': r = this.div(this.mul(du, this.atomRF(a)), this.scale(u, 2n)); break;
+            case 'root': r = this.div(this.mul(du, this.atomRF(a)), this.scale(u, BigInt(a.index!))); break;
             case 'asin': r = this.div(this.mul(du, this.func('sqrt', this.sub(this.one(), this.mul(u, u)))), this.sub(this.one(), this.mul(u, u))); break;
             case 'acos': r = this.neg(this.div(this.mul(du, this.func('sqrt', this.sub(this.one(), this.mul(u, u)))), this.sub(this.one(), this.mul(u, u)))); break;
             default: throw new TensorError(`Cannot differentiate ${a.fn}.`);
@@ -433,7 +459,7 @@ class Alg {
         if (a.fn === 'F') v[i] = fNum(fparams.get(a.name!)!, point[a.coord!], a.order!);
         else {
           const u = this.evalRF(a.arg!, v);
-          v[i] = a.fn === 'sin' ? Math.sin(u) : a.fn === 'cos' ? Math.cos(u) : a.fn === 'sinh' ? Math.sinh(u) : a.fn === 'cosh' ? Math.cosh(u) : a.fn === 'exp' ? Math.exp(u) : a.fn === 'ln' ? Math.log(u) : a.fn === 'atan' ? Math.atan(u) : a.fn === 'sqrt' ? Math.sqrt(u) : a.fn === 'asin' ? Math.asin(u) : Math.acos(u);
+          v[i] = a.fn === 'sin' ? Math.sin(u) : a.fn === 'cos' ? Math.cos(u) : a.fn === 'sinh' ? Math.sinh(u) : a.fn === 'cosh' ? Math.cosh(u) : a.fn === 'exp' ? Math.exp(u) : a.fn === 'ln' ? Math.log(u) : a.fn === 'atan' ? Math.atan(u) : a.fn === 'sqrt' ? Math.sqrt(u) : a.fn === 'root' ? (u < 0 && a.index! % 2 ? -Math.pow(-u, 1 / a.index!) : Math.pow(u, 1 / a.index!)) : a.fn === 'asin' ? Math.asin(u) : Math.acos(u);
         }
       }
     }
@@ -537,7 +563,8 @@ class Parser {
     const [n, d] = cv;
     if (d === 1n) { if (n > 60n || n < -60n) throw new TensorError('That power is too large.'); return this.alg.pow(a, Number(n)); }
     if (d === 2n) { const s = this.alg.func('sqrt', a); return this.alg.pow(s, Number(n)); }
-    throw new TensorError('Only whole and half-integer powers are supported (for example r^2, r^(-1), r^(1/2)).');
+    if (d <= 12n && n >= -60n && n <= 60n) { const s = this.alg.root(a, Number(d)); return this.alg.pow(s, Number(n)); }
+    throw new TensorError('Powers must be whole numbers or simple fractions such as r^(1/2), r^(2/3) or M^(-1/3) (denominator up to 12).');
   }
 }
 
@@ -561,10 +588,11 @@ class Printer {
       return a.order ? `Derivative(${base}, ${a.order === 1 ? namePy(cn) : `(${namePy(cn)}, ${a.order})`})` : base;
     }
     const arg = a.arg!, u = this.rf(arg, st);
-    if (st === 'py') return `${a.fn === 'ln' ? 'log' : a.fn}(${u})`;
+    if (st === 'py') return a.fn === 'root' ? `root(${u}, ${a.index})` : `${a.fn === 'ln' ? 'log' : a.fn}(${u})`;
     const simple = this.isSimpleArg(arg);
     switch (a.fn) {
       case 'sqrt': return `\\sqrt{${u}}`;
+      case 'root': return `\\sqrt[${a.index}]{${u}}`;
       case 'exp': return `e^{${u}}`;
       case 'ln': return simple ? `\\ln ${u}` : `\\ln\\left(${u}\\right)`;
       case 'asin': return `\\arcsin\\left(${u}\\right)`; case 'acos': return `\\arccos\\left(${u}\\right)`; case 'atan': return `\\arctan\\left(${u}\\right)`;
@@ -930,5 +958,6 @@ export const TENSOR_PRESETS: TensorPreset[] = [
   { id: 'polar', name: 'Polar plane (flat)', coords: 'r, θ', metric: '1, r^2', full: false, blurb: 'The flat plane in polar coordinates: every curvature component is zero.' },
   { id: 'flrw', name: 'FLRW, flat, scale factor a(t)', coords: 't, x, y, z', metric: '-1, a(t)^2, a(t)^2, a(t)^2', full: false, blurb: 'A flat expanding universe. Write a(t) for any unknown function of one coordinate. The Ricci scalar is 6(a″/a + a′²/a²).', ref: 'R = 6(a″a + a′²)/a²' },
   { id: 'rn', name: 'Reissner-Nordström (charged black hole)', coords: 't, r, θ, φ', metric: '-(1-2M/r+Q^2/r^2), 1/(1-2M/r+Q^2/r^2), r^2, r^2 sin(θ)^2', full: false, blurb: 'A charged, non-rotating black hole. The Ricci scalar is zero (the electromagnetic field is traceless) but the Ricci tensor is not.' },
+  { id: 'regular', name: 'Regular black hole with M^(2/3) (fractional powers)', coords: 't, r, θ, φ', metric: '-(1-2*M/r*exp(-a*M^(2/3)/r^2)), 1/(1-2*M/r*exp(-a*M^(2/3)/r^2)), r^2, r^2 sin(θ)^2', full: false, blurb: 'A black hole whose lapse has an exponential core, f = 1 − (2M/r) e^(−aM^(2/3)/r²). It shows that fractional powers such as M^(2/3) and r^(1/3) work: they are kept as exact cube roots with correct derivatives. The Ricci scalar is R = 4aM^(5/3)(2aM^(2/3) − r²)e^(−aM^(2/3)/r²)/r⁷.', ref: 'R = 4aM^(5/3)(2aM^(2/3) − r²)e^(−aM^(2/3)/r²)/r⁷' },
   { id: 'desitter', name: 'de Sitter static patch', coords: 't, r, θ, φ', metric: '-(1-r^2/L^2), 1/(1-r^2/L^2), r^2, r^2 sin(θ)^2', full: false, blurb: 'A universe with a positive cosmological constant. It is an Einstein space with Ricci scalar R = 12/L².', ref: 'R = 12/L²' },
 ];

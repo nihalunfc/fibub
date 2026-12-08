@@ -66,4 +66,28 @@ for (const id of ['neo', 'mba', 'comet', 'centaur']) {
 // 13 edge cases
 { ok(!O.solve(O.presetObs(byId('neo')).slice(0, 2)).ok && O.solve(O.presetObs(byId('neo')).slice(0, 2)).why.includes('at least 3'), 'two observations: friendly message');
   const o = O.presetObs(byId('neo')); const same = [o[0], { ...o[0] }, { ...o[0] }]; ok(!O.solve(same).ok, 'identical times: refused with a message'); }
+// 14 planetary perturbations: Cowell integration against SciPy DOP853 using the same planet positions (all eight planets; Jupiter and Saturn only)
+{ const pr = JSON.parse(readFileSync(new URL('./orbit-determination-pert.ref.json', import.meta.url), 'utf8')), st = pr.state;
+  for (const c of pr.cases) {
+    const a = O.integratePert(st.r, st.v, pr.t0, pr.t0 + c.dt, 'all'), j = O.integratePert(st.r, st.v, pr.t0, pr.t0 + c.dt, 'jupiter-saturn'), n = O.integratePert(st.r, st.v, pr.t0, pr.t0 + c.dt, 'none');
+    ok(maxd([...a.r, ...a.v], c.all_py) < 1e-10, `all planets, ${c.dt} d: state equals SciPy DOP853 (worst ${maxd([...a.r, ...a.v], c.all_py).toExponential(1)})`);
+    ok(maxd([...j.r, ...j.v], c.js_py) < 1e-10, `Jupiter and Saturn, ${c.dt} d: state equals SciPy DOP853`);
+    ok(maxd([...n.r, ...n.v], c.none_py) < 1e-10 && maxd(n.r, O.propagate(st.r, st.v, c.dt).r) < 1e-9, `Sun only, ${c.dt} d: the integrator equals the universal-variable propagation`);
+  }
+  const a = O.integratePert(st.r, st.v, pr.t0, pr.t0 + 60, 'all'), t = O.propagate(st.r, st.v, 60); ok(O.norm(O.sub(a.r, t.r)) > 1e-6, 'planets move the asteroid by more than 1e-6 AU in 60 days (the effect is real)'); }
+// 15 fit with and without perturbations on observations made with them (200-day arc)
+{ const el = { a: 2.65, e: 0.15, i: 10.2, Om: 80, w: 250, M: 150 }, d0 = 2461382.6666667;
+  const obs = O.synthesize(el, d0, [0, 0.04, 0.08, 66, 133, 200].map((x) => d0 + x), O.siteOf('F51'), 0.1, 3, 'all');
+  const two = O.solve(obs, { sigma: 0.1 }), full = O.solve(obs, { sigma: 0.1, perturb: 'all' }), js = O.solve(obs, { sigma: 0.1, perturb: 'jupiter-saturn' });
+  ok(two.dc.rms > 0.5, `two-body fit of a perturbed 200-day arc leaves ${two.dc.rms.toFixed(2)} arcsec residuals`);
+  ok(full.dc.rms < 0.2 && full.dc.chi2 / full.dc.dof < 2, `fit with all planets brings the rms to ${full.dc.rms.toFixed(3)} arcsec (noise 0.1)`);
+  ok(js.dc.rms < 0.2, `Jupiter and Saturn alone already reach ${js.dc.rms.toFixed(3)} arcsec`);
+  ok(Math.abs(full.el.a - 2.65) < 5 * full.sigma.a + 1e-4 && Math.abs(full.el.e - 0.15) < 5 * full.sigma.e + 1e-4, `perturbed fit recovers a = ${full.el.a.toFixed(5)} and e = ${full.el.e.toFixed(5)}`);
+  O.setPerturbations('none'); }
+// 16 observatory typed as longitude, latitude, altitude
+{ const r = O.parseObservations('2026-12-08 04:00, 05:00:00, +10:00:00, lon=-155.472 lat=19.826 alt=4205\n2026-12-08 05:00, 05:00:01, +10:00:00, lat=19.826 lon=-155.472', null);
+  ok(r.errors.length === 0 && r.obs[0].site.h === 4205 && r.obs[0].site.lon === -155.472 && r.obs[0].site.lat === 19.826 && r.obs[1].site.h === 0, 'typed lon= lat= alt= sites are read in any order, altitude optional');
+  const bad = O.parseObservations('2026-12-08 04:00, 05:00:00, +10:00:00, lon=10', null); ok(bad.errors.length === 1 && bad.errors[0].includes('lon= and lat='), 'a typed site missing its latitude gives a friendly message');
+  const code = O.parseObservations('2026-12-08 04:00, 05:00:00, +10:00:00, 568', null), typed = O.parseObservations('2026-12-08 04:00, 05:00:00, +10:00:00, lon=-155.472 lat=19.826 alt=4205', null);
+  const pa = O.prepare(code.obs[0]), pb = O.prepare(typed.obs[0]); ok(O.norm(O.sub(pa.R, pb.R)) < 1e-4, 'a typed site at the Mauna Kea position gives the same observer position as code 568 (within the code table rounding)'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

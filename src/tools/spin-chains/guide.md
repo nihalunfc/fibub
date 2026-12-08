@@ -11,8 +11,8 @@ ads: true
 order: 3337
 icon: sliders
 works: offline
-updated: 2026-12-07
-related: [ising-model, band-structure, operator-algebra, quantum-dynamics, bloch-sphere, partition-function, dmrg-solver, vqe-playground]
+updated: 2026-12-08
+related: [ising-model, band-structure, operator-algebra, quantum-dynamics, bloch-sphere, partition-function, dmrg-solver, vqe-playground, hubbard-model, density-matrices, micromagnetics]
 sources:
   - "Method: Lanczos (1950), J. Res. Natl. Bur. Stand. 45, 255 (with full re-orthogonalisation); Householder tridiagonalisation and QL iteration (Wilkinson and Reinsch 1971). Bethe (1931), Z. Phys. 71, 205 and Hulthen (1938) for the Heisenberg energy 1/4 - ln 2. Pfeuty (1970), Ann. Phys. 57, 79 for the transverse-field Ising solution. Calabrese and Cardy (2004), J. Stat. Mech. P06002 for the entropy formula. Oganesyan and Huse (2007), Phys. Rev. B 75, 155111 and Atas et al. (2013), Phys. Rev. Lett. 110, 084101 for the level-spacing ratio. Checked against numpy dense diagonalisation."
 flow:
@@ -41,6 +41,7 @@ It then finds the lowest energy levels (by Lanczos iteration, or full diagonalis
 - **Jx, Jy, Jz**: coupling of SxSx, SySy and SzSz on each bond. Jx = Jy = Jz = 1 is the Heisenberg antiferromagnet; Jz = 0 is the XX chain; Jx = Jy = 0 with a field gives the Ising chain.
 - **J2 (ratio)**: next-nearest-neighbour couplings, as a multiple of Jx, Jy, Jz. J2 = 0.5 is the Majumdar-Ghosh point.
 - **hx, hz, D**: fields along x and z, and the single-ion anisotropy D Sz^2. A field hx breaks the conservation of total Sz, so the whole space is used.
+- **Couplings in**: spin operators S (default) or Pauli matrices σ = 2S, the way most spin-1/2 papers write H = Σ J σσ + h Σ σ. Switching rewrites the boxes (J times 4 and h times 2 between the two) and the energies are then in σ units. In σ units the critical Ising ring is Jz = -1, hx = -g with g = 1, and a Heisenberg ring in a uniform field h is Jx = Jy = Jz = 1, hz = h. Spin 1 has no σ form. The example "Heisenberg ring with a uniform field" shows the odd-ring effect: its ground energy falls from -7.4721 to -8.4721 at h = 1, matching published variational-circuit tests, while an even ring (a singlet) does not feel the field.
 - **Defect field**: an extra z field on site 2. It breaks reflection symmetry, which matters for level statistics.
 - **Total 2 Sz sector**: when Sz is conserved the chain splits into blocks. Auto picks Sz = 0 (or 1/2 for an odd number of spin-1/2 sites). Type another whole number to look at another block.
 - **Spin gap**: E0(Sz = 1) minus E0(Sz = 0), the energy to flip one spin.

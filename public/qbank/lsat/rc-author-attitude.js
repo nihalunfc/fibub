@@ -35,7 +35,18 @@ import aa_early_instruments from './_rc/aa-early-instruments.js';
 import aa_rule_of_lenity from './_rc/aa-rule-of-lenity.js';
 import aa_hedonic_adaptation from './_rc/aa-hedonic-adaptation.js';
 import aa_cover_versions from './_rc/aa-cover-versions.js';
-const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction, aa_open_plan_offices, aa_photo_archives, aa_student_samples, aa_bird_counts, aa_congestion_charging, aa_brutalist_buildings, aa_tidal_lagoons, aa_silent_film_scores, aa_tulip_mania, aa_polygraph, aa_wood_firing, aa_ancestry_tests, aa_legal_fictions, aa_hot_hand, aa_graphic_novels, aa_marginalia, aa_league_tables, aa_reenactment, aa_time_use_diaries, aa_queues, aa_standards_of_proof, aa_rising_test_scores, aa_unfinished_manuscripts, aa_sunset_clauses, aa_hawthorne_effect, aa_delayed_gratification, aa_hearsay_rule, aa_ten_thousand_hours, aa_early_instruments, aa_rule_of_lenity, aa_hedonic_adaptation, aa_cover_versions]; // more original passages, one per file in _rc/
+import aa_audiobooks from './_rc/aa-audiobooks.js';
+import aa_prediction_markets from './_rc/aa-prediction-markets.js';
+import aa_copyright_term from './_rc/aa-copyright-term.js';
+import aa_participatory_budgeting from './_rc/aa-participatory-budgeting.js';
+import aa_historical_fiction from './_rc/aa-historical-fiction.js';
+import aa_crowdfunding from './_rc/aa-crowdfunding.js';
+import aa_subtitles_and_dubbing from './_rc/aa-subtitles-and-dubbing.js';
+import aa_school_uniforms from './_rc/aa-school-uniforms.js';
+import aa_concrete_poetry from './_rc/aa-concrete-poetry.js';
+import aa_handwriting from './_rc/aa-handwriting.js';
+import aa_superfoods from './_rc/aa-superfoods.js';
+const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction, aa_open_plan_offices, aa_photo_archives, aa_student_samples, aa_bird_counts, aa_congestion_charging, aa_brutalist_buildings, aa_tidal_lagoons, aa_silent_film_scores, aa_tulip_mania, aa_polygraph, aa_wood_firing, aa_ancestry_tests, aa_legal_fictions, aa_hot_hand, aa_graphic_novels, aa_marginalia, aa_league_tables, aa_reenactment, aa_time_use_diaries, aa_queues, aa_standards_of_proof, aa_rising_test_scores, aa_unfinished_manuscripts, aa_sunset_clauses, aa_hawthorne_effect, aa_delayed_gratification, aa_hearsay_rule, aa_ten_thousand_hours, aa_early_instruments, aa_rule_of_lenity, aa_hedonic_adaptation, aa_cover_versions, aa_audiobooks, aa_prediction_markets, aa_copyright_term, aa_participatory_budgeting, aa_historical_fiction, aa_crowdfunding, aa_subtitles_and_dubbing, aa_school_uniforms, aa_concrete_poetry, aa_handwriting, aa_superfoods]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

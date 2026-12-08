@@ -19,6 +19,19 @@ import Downloads from '../../components/Downloads.astro';
       <label>Poles <input class="rl-p" spellcheck="false" autocomplete="off" placeholder="0, -1, -2" /></label>
       <label>Gain <input class="rl-g" inputmode="decimal" value="1" /></label>
     </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Controller in front of G(s) <select class="rl-ctl"><option value="none">None (just the gain K)</option><option value="pid">PI / PID controller</option></select></label>
+    </div>
+    <div class="rl-pidf" hidden>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>kp (proportional) <input class="rl-kp" inputmode="decimal" value="2" /></label>
+        <label>ki (integral) <input class="rl-ki" inputmode="decimal" value="1" /></label>
+        <label>kd (derivative) <input class="rl-kd" inputmode="decimal" value="0" /></label>
+        <label>Derivative filter time (s) <input class="rl-tf" inputmode="decimal" value="0.1" /></label>
+        <label>Gain the locus runs over <select class="rl-vary"><option value="all">All three together (K × controller)</option><option value="kp">kp alone</option><option value="ki">ki alone</option><option value="kd">kd alone</option></select></label>
+      </div>
+      <p class="ax-help">The controller is C(s) = kp + ki/s + kd·s/(Tf·s + 1) and the loop is C(s)·G(s)·H(s). The gain K below is the gain you sweep: with "all three together" it multiplies the whole controller, with one gain chosen it is that gain (its box above is then ignored) and the others stay as typed. The Bode plot, margins, Nyquist plot and step response always use the real controller at your K. Set kd to 0 for a PI controller.</p>
+    </div>
     <p class="ax-help">Type s, numbers, + - * ^ and brackets (<code>s(s+1)(s+2)</code>, <code>0.5s^2+3</code>) or just the coefficients, highest power first (<code>1 3 2</code>). Roots like <code>-1±2j</code> add their conjugate.</p>
     <details style="margin-top:10px"><summary>Feedback H(s) and time delay (optional)</summary>
       <div class="ax-grid" style="margin-top:10px">
@@ -98,7 +111,7 @@ import Downloads from '../../components/Downloads.astro';
   const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
   const inp = (c: string) => q<HTMLInputElement>(c);
 
-  type Preset = { name: string; num: string; den: string; hn?: string; hd?: string; delay?: number; K: number };
+  type Preset = { name: string; num: string; den: string; hn?: string; hd?: string; delay?: number; K: number; pid?: [number, number, number, number, string] };
   const PRESETS: Preset[] = [
     { name: 'Textbook: 1 / (s(s+1)(s+2))', num: '1', den: 's(s+1)(s+2)', K: 1 },
     { name: 'DC motor position loop', num: '1', den: 's(0.5s+1)(0.1s+1)', K: 5 },
@@ -108,11 +121,13 @@ import Downloads from '../../components/Downloads.astro';
     { name: 'Complex poles and a zero', num: 's+3', den: 's(s^2+2s+5)', K: 4 },
     { name: 'Plant with a time delay of 1 s', num: '2', den: 's+1', delay: 1, K: 1 },
     { name: 'Second order: 1 / (s(s+2))', num: '1', den: 's(s+2)', K: 5 },
+    { name: 'PI controller on 1/(s+1) with a 0.5 s delay', num: '1', den: 's+1', delay: 0.5, K: 1, pid: [1.0539, 1.1811, 0, 0, 'all'] },
+    { name: 'PID on 1/((s+1)(s+2)(s+3)), locus over kd', num: '1', den: '(s+1)(s+2)(s+3)', K: 1.2, pid: [2, 1.5, 0.5, 0.1, 'kd'] },
   ];
   const pre = q<HTMLSelectElement>('.rl-pre');
   pre.replaceChildren(...PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own system', 'own'));
 
-  let loop: RL.Loop | null = null, K = 1, kmaxAuto = 1, kmax = 1, loc: RL.Locus | null = null;
+  let plantG: RL.TF | null = null, loop: RL.Loop | null = null, pidAt: ((k: number) => { loop: RL.Loop; K: number }) | null = null, K = 1, kmaxAuto = 1, kmax = 1, loc: RL.Locus | null = null;
   let bps: RL.Special[] = [], asy: ReturnType<typeof RL.asymptotes> | null = null, cross: RL.Crossing[] = [], stab: RL.StableRange[] = [];
   let polesOL: RL.C[] = [], zerosOL: RL.C[] = [], win: [number, number, number, number] = [-1, 1, -1, 1];
   let kind: 'step' | 'impulse' = 'step';
@@ -139,7 +154,7 @@ import Downloads from '../../components/Downloads.astro';
   }
 
   // ---------- reading the system ----------
-  function readSystem(): { loop: RL.Loop; K: number } {
+  function readSystem(): { loop: RL.Loop; K: number; at: ((k: number) => { loop: RL.Loop; K: number }) | null } {
     const mode = q<HTMLSelectElement>('.rl-mode').value;
     let g: RL.TF;
     if (mode === 'poly') g = { num: RL.parsePoly(inp('.rl-num').value), den: RL.parsePoly(inp('.rl-den').value) };
@@ -149,16 +164,23 @@ import Downloads from '../../components/Downloads.astro';
       if (!p.length) throw new Error('Type at least one pole, like 0, -1, -2.');
       g = { num: RL.pscale(RL.fromRoots(z), gain), den: RL.fromRoots(p) };
     }
+    plantG = g;
     const h = { num: RL.parsePoly(inp('.rl-hn').value), den: RL.parsePoly(inp('.rl-hd').value) };
     const delay = Number(inp('.rl-delay').value.replace(',', '.') || '0');
     if (!Number.isFinite(delay) || delay < 0) throw new Error('The time delay must be 0 or more seconds.');
-    const l = RL.makeLoop(g, h, delay, Number(q<HTMLSelectElement>('.rl-po').value));
+    const num = (sel: string) => Number(inp(sel).value.replace(',', '.') || '0');
+    let l: RL.Loop, at: ((k: number) => { loop: RL.Loop; K: number }) | null = null;
+    if (q<HTMLSelectElement>('.rl-ctl').value === 'pid') {
+      const vary = q<HTMLSelectElement>('.rl-vary').value as RL.PidVary;
+      const L = RL.pidLoops({ kp: num('.rl-kp'), ki: num('.rl-ki'), kd: num('.rl-kd'), tf: num('.rl-tf') }, vary, g, h, delay, Number(q<HTMLSelectElement>('.rl-po').value));
+      l = L.locus; at = L.at;
+    } else l = RL.makeLoop(g, h, delay, Number(q<HTMLSelectElement>('.rl-po').value));
     const r = RL.rationalLoop(l);
     if (r.num.length > r.den.length) throw new Error('The loop has more zeros than poles. Add poles to the denominator (a real system is proper).');
     if (r.den.length - 1 > 24) throw new Error('This tool takes loops up to order 24.');
     const k = Number(inp('.rl-k').value.replace(',', '.'));
     if (!Number.isFinite(k) || k < 0) throw new Error('The gain K must be 0 or more. For negative feedback gain, put a minus sign in the numerator.');
-    return { loop: l, K: k };
+    return { loop: l, K: k, at };
   }
 
   let pending = 0;
@@ -170,7 +192,7 @@ import Downloads from '../../components/Downloads.astro';
 
   function rebuild() {
     try {
-      const s = readSystem(); loop = s.loop; K = s.K;
+      const s = readSystem(); loop = s.loop; K = s.K; pidAt = s.at;
     } catch (e) { showError((e as Error).message); loop = null; return; }
     showError('');
     try {
@@ -204,6 +226,7 @@ import Downloads from '../../components/Downloads.astro';
   function refresh() {
     if (!loop || !loc) return;
     const l = loop;
+    const rr = pidAt ? pidAt(K) : { loop: l, K }; // the real loop for Bode, margins, Nyquist and the step response
     const cp = RL.closedLoopPoles(l, K);
     const stable = cp.every((p) => p.re < -1e-9);
     const marginal = !stable && cp.every((p) => p.re < 1e-9);
@@ -234,7 +257,7 @@ import Downloads from '../../components/Downloads.astro';
     void first;
     // Bode and margins
     const [w0, w1] = RL.autoOmega(l);
-    const fr = RL.frequency(l, K, w0, w1, 600), mg = RL.margins(l, K, w0, w1);
+    const fr = RL.frequency(rr.loop, rr.K, w0, w1, 600), mg = RL.margins(rr.loop, rr.K, w0, w1);
     setFacts(q('.rl-mfacts'), [
       ['Gain margin', mg.gm === null ? 'none' : `${fmt(mg.gm, 4)}  (${fmt(mg.gmDb!, 4)} dB)`, mg.gm === null ? 'the phase never reaches −180°' : `at ${fmt(mg.wpc!, 4)} rad/s: K can grow ${fmt(mg.gm, 3)} times before instability (below 1 means already unstable)`],
       ['Phase margin', mg.pm === null ? 'none' : `${fmt(mg.pm, 4)}°`, mg.pm === null ? 'the gain never crosses 0 dB' : `at ${fmt(mg.wgc!, 4)} rad/s: extra lag that would reach instability`],
@@ -253,7 +276,7 @@ import Downloads from '../../components/Downloads.astro';
     figs.bm = bode(false); figs.bp = bode(true);
     csvs.bode = [['omega_rad_s', 'magnitude', 'magnitude_dB', 'phase_deg', 'Re', 'Im'], ...fr.w.map((w, i) => [w, fr.mag[i], fr.db[i], fr.phase[i], fr.re[i], fr.im[i]])];
     // Nyquist
-    const ny = RL.nyquist(l, K, w0, w1);
+    const ny = RL.nyquist(rr.loop, rr.K, w0, w1);
     q('.rl-nbig').textContent = `Encirclements of −1: ${ny.encirclements} clockwise; open-loop right-half-plane poles P = ${ny.P}; so Z = N + P = ${ny.Z} closed-loop pole${ny.Z === 1 ? '' : 's'} in the right half plane (${ny.Z === 0 ? 'stable' : 'unstable'}).`;
     const nw = q('.rl-nwarn'); nw.hidden = !ny.warn; nw.textContent = ny.warn ?? '';
     const near = q<HTMLSelectElement>('.rl-nzoom').value === 'near';
@@ -271,7 +294,7 @@ import Downloads from '../../components/Downloads.astro';
     }), 720, 420, 'Nyquist plot');
     void nre; void nim;
     // Step / impulse
-    const T = RL.closedLoopTF(l, K);
+    const T = RL.closedLoopTF(rr.loop, rr.K);
     let tEnd = Number(inp('.rl-tend').value.replace(',', '.'));
     if (!(tEnd > 0)) tEnd = RL.autoTime(cp);
     let respOk = true, resp: RL.Resp = { t: [], y: [] };
@@ -281,7 +304,7 @@ import Downloads from '../../components/Downloads.astro';
       q('.rl-twarn').textContent = l.delay > 0 ? 'The delay is a Pade fraction of order ' + l.padeOrder + ' here, so very fast details near the start are approximate.' : '';
       const dc = RL.dcGain(T);
       const wellDefined = stable && Number.isFinite(dc);
-      const ec = RL.errorConstants(l, K);
+      const ec = RL.errorConstants(rr.loop, rr.K);
       if (kind === 'step') {
         const me = RL.stepMetrics(resp, dc, wellDefined);
         if (wellDefined) {
@@ -309,7 +332,7 @@ import Downloads from '../../components/Downloads.astro';
     for (const [k, sel] of keys) if (figs[k]) paint(q<HTMLCanvasElement>(sel), figs[k]);
     q('.rl-st').hidden = !figs.st;
     // report and summary
-    summary = [`Loop: K·G(s)·H(s), G = (${polyText(l.num)}) / (${polyText(l.den)})${l.fnum.join() !== '1' || l.fden.join() !== '1' ? `, H = (${polyText(l.fnum)}) / (${polyText(l.fden)})` : ''}${l.delay > 0 ? `, delay ${l.delay} s` : ''}`, `K = ${fmt(K, 6)}: ${stable ? 'stable' : 'not stable'}`, `Closed-loop poles: ${cp.map((p) => fc(p, 5)).join(', ')}`, `Gain margin: ${mg.gm === null ? 'none' : fmt(mg.gm, 5) + ' (' + fmt(mg.gmDb!, 4) + ' dB) at ' + fmt(mg.wpc!, 4) + ' rad/s'}; phase margin: ${mg.pm === null ? 'none' : fmt(mg.pm, 5) + ' deg at ' + fmt(mg.wgc!, 4) + ' rad/s'}`, `Nyquist: N = ${ny.encirclements}, P = ${ny.P}, Z = ${ny.Z}`, ...(stab.length ? ['Stable for ' + q('.rl-pill').textContent!.replace('Stable for ', '')] : [])].join('\n');
+    summary = [pidAt && plantG ? `Loop: PID C(s)·G(s)·H(s), C = ${inp('.rl-kp').value} + ${inp('.rl-ki').value}/s + ${inp('.rl-kd').value}·s/(${inp('.rl-tf').value}·s + 1), swept gain: ${q<HTMLSelectElement>('.rl-vary').value === 'all' ? 'K times the whole controller' : q<HTMLSelectElement>('.rl-vary').value}, G = (${polyText(plantG.num)}) / (${polyText(plantG.den)})${l.delay > 0 ? `, delay ${l.delay} s` : ''}` : `Loop: K·G(s)·H(s), G = (${polyText(l.num)}) / (${polyText(l.den)})${l.fnum.join() !== '1' || l.fden.join() !== '1' ? `, H = (${polyText(l.fnum)}) / (${polyText(l.fden)})` : ''}${l.delay > 0 ? `, delay ${l.delay} s` : ''}`, `K = ${fmt(K, 6)}: ${stable ? 'stable' : 'not stable'}`, `Closed-loop poles: ${cp.map((p) => fc(p, 5)).join(', ')}`, `Gain margin: ${mg.gm === null ? 'none' : fmt(mg.gm, 5) + ' (' + fmt(mg.gmDb!, 4) + ' dB) at ' + fmt(mg.wpc!, 4) + ' rad/s'}; phase margin: ${mg.pm === null ? 'none' : fmt(mg.pm, 5) + ' deg at ' + fmt(mg.wgc!, 4) + ' rad/s'}`, `Nyquist: N = ${ny.encirclements}, P = ${ny.P}, Z = ${ny.Z}`, ...(stab.length ? ['Stable for ' + q('.rl-pill').textContent!.replace('Stable for ', '')] : [])].join('\n');
     report = [
       { title: 'Loop', text: summary.split('\n') },
       { title: 'Root locus', facts, figure: figs.locus },
@@ -344,18 +367,21 @@ import Downloads from '../../components/Downloads.astro';
     const p = PRESETS[i];
     q<HTMLSelectElement>('.rl-mode').value = 'poly'; q('.rl-polyf').hidden = false; q('.rl-zpkf').hidden = true;
     inp('.rl-num').value = p.num; inp('.rl-den').value = p.den; inp('.rl-hn').value = p.hn ?? '1'; inp('.rl-hd').value = p.hd ?? '1';
+    q<HTMLSelectElement>('.rl-ctl').value = p.pid ? 'pid' : 'none'; q('.rl-pidf').hidden = !p.pid;
+    if (p.pid) { inp('.rl-kp').value = String(p.pid[0]); inp('.rl-ki').value = String(p.pid[1]); inp('.rl-kd').value = String(p.pid[2]); inp('.rl-tf').value = String(p.pid[3]); q<HTMLSelectElement>('.rl-vary').value = p.pid[4]; }
     inp('.rl-delay').value = String(p.delay ?? 0); inp('.rl-k').value = String(p.K); inp('.rl-kmax').value = ''; inp('.rl-tend').value = '';
   }
+  q<HTMLSelectElement>('.rl-ctl').addEventListener('change', () => { q('.rl-pidf').hidden = q<HTMLSelectElement>('.rl-ctl').value !== 'pid'; });
   pre.addEventListener('change', () => { if (pre.value !== 'own') { fillPreset(Number(pre.value)); schedule(true); } });
   q<HTMLSelectElement>('.rl-mode').addEventListener('change', () => {
     const z = q<HTMLSelectElement>('.rl-mode').value === 'zpk';
-    if (z && loop) { // carry the current system over
-      inp('.rl-z').value = RL.openLoopZeros(loop).length ? listRoots(RL.roots(loop.num)) : ''; inp('.rl-p').value = listRoots(RL.roots(loop.den)); inp('.rl-g').value = fmt(loop.num[0], 6);
-    } else if (loop) { inp('.rl-num').value = loop.num.join(' '); inp('.rl-den').value = loop.den.join(' '); }
+    if (z && plantG) { // carry the current plant over
+      inp('.rl-z').value = plantG.num.length > 1 ? listRoots(RL.roots(plantG.num)) : ''; inp('.rl-p').value = listRoots(RL.roots(plantG.den)); inp('.rl-g').value = fmt(plantG.num[0] / plantG.den[0], 6);
+    } else if (plantG) { inp('.rl-num').value = plantG.num.join(' '); inp('.rl-den').value = plantG.den.join(' '); }
     q('.rl-polyf').hidden = z; q('.rl-zpkf').hidden = !z; schedule(true);
   });
   function listRoots(rs: RL.C[]) { const out: string[] = []; const used = new Array(rs.length).fill(false); rs.forEach((r, i) => { if (used[i]) return; if (Math.abs(r.im) < 1e-9) out.push(sig(r.re, 8)); else { out.push(`${sig(r.re, 8)}±${sig(Math.abs(r.im), 8)}j`); const j = rs.findIndex((x, k) => k !== i && !used[k] && Math.abs(x.re - r.re) < 1e-7 && Math.abs(x.im + r.im) < 1e-7); if (j >= 0) used[j] = true; } }); return out.join(', '); }
-  for (const c of ['.rl-num', '.rl-den', '.rl-z', '.rl-p', '.rl-g', '.rl-hn', '.rl-hd', '.rl-delay', '.rl-po', '.rl-kmax']) q(c).addEventListener('input', () => { pre.value = 'own'; schedule(true); });
+  for (const c of ['.rl-kp', '.rl-ki', '.rl-kd', '.rl-tf', '.rl-vary', '.rl-ctl', '.rl-num', '.rl-den', '.rl-z', '.rl-p', '.rl-g', '.rl-hn', '.rl-hd', '.rl-delay', '.rl-po', '.rl-kmax']) q(c).addEventListener('input', () => { pre.value = 'own'; schedule(true); });
   inp('.rl-k').addEventListener('input', () => { const v = Number(inp('.rl-k').value.replace(',', '.')); if (Number.isFinite(v) && v >= 0) { K = v; if (loop && loc && v > kmax) schedule(true); else schedule(false); } else schedule(true); });
   inp('.rl-slide').addEventListener('input', () => { K = kFromSlide(Number(inp('.rl-slide').value)); inp('.rl-k').value = sig(K, 5); schedule(false); });
   inp('.rl-tend').addEventListener('input', () => schedule(false));

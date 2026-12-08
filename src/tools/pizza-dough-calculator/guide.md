@@ -12,7 +12,7 @@ order: 3246
 icon: calculator
 works: offline
 updated: 2026-12-05
-related: [bakers-percentage-calculator, oven-temperature, recipe-scaler, cups-to-grams, baking-converter]
+related: [bakers-percentage-calculator, oven-temperature, recipe-scaler, cups-to-grams, baking-converter, sourdough-schedule]
 sources:
   - "Style presets (ball weights of 250, 280 and 450 g; hydration 62, 62 and 70%; salt 2.8, 2 and 2%; oil 0, 2 and 3%) are typical home-baking formulas written by fibub, not official specifications. Neapolitan pizza has its own protected specification: check it if you need to follow it."
   - "Yeast by rise time and temperature is fibub's own rule of thumb, not a standard: instant dry yeast % = 2.4 divided by (hours x 2 to the power of (temperature in C minus 20) / 10), kept between 0.02% and 2%. It gives about 0.3% for 24 hours at 4 C and 0.1% for 24 hours at 20 C. Active dry yeast is shown as 1.25 times and fresh yeast as 3 times the instant dry amount, the usual conversion ratios."

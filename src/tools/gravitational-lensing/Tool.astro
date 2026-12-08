@@ -25,6 +25,7 @@ import DataFile from '../../components/DataFile.astro';
     <h2>Lens and source</h2>
     <label>Example <select class="gl-pre">
       <option value="quad">Quad: elliptical galaxy + shear (SIE)</option>
+      <option value="epl">Quasar quad: power-law lens (slope 2.1) + shear</option>
       <option value="ring">Einstein ring (SIS, source behind the lens)</option>
       <option value="double">Double image (SIS, offset source)</option>
       <option value="point">Point mass</option>
@@ -32,9 +33,9 @@ import DataFile from '../../components/DataFile.astro';
       <option value="cluster">Cluster: NFW halo + two galaxies</option>
     </select></label>
     <h3>Lens components</h3>
-    <div class="ax-scroll"><table class="gl-lt"><thead><tr><th>Type</th><th class="r">x (″)</th><th class="r">y (″)</th><th class="r">θE, α(Rs), γ or κ</th><th class="r">q or Rs (″)</th><th class="r">angle (°)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="ax-scroll"><table class="gl-lt"><thead><tr><th>Type</th><th class="r">x (″)</th><th class="r">y (″)</th><th class="r">θE, α(Rs), γ or κ</th><th class="r">q or Rs (″)</th><th class="r">angle (°)</th><th class="r">slope γ′ (EPL)</th><th></th></tr></thead><tbody></tbody></table></div>
     <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small gl-add">Add a component</button></div>
-    <p class="ax-help">Point mass, SIS (singular isothermal sphere) and SIE (elliptical): strength is the Einstein radius θE in arcseconds; q is the axis ratio (1 = round) and the angle is the major axis from the x axis. NFW: strength is the deflection at the scale radius Rs. Shear: strength γ, angle the shear direction. Mass sheet: constant convergence κ.</p>
+    <p class="ax-help">Point mass, SIS (singular isothermal sphere), SIE (elliptical) and EPL (elliptical power law, with the slope γ′ of its density in the last column: 2 is isothermal, and then it is the SIE): strength is the Einstein radius θE in arcseconds; q is the axis ratio (1 = round) and the angle is the major axis from the x axis. NFW: strength is the deflection at the scale radius Rs. Shear: strength γ, angle the shear direction. Mass sheet: constant convergence κ.</p>
     <h3>Source</h3>
     <div class="ax-grid">
       <label>Kind <select class="gl-sk"><option value="sersic">Sérsic galaxy</option><option value="gaussian">Gaussian blob</option><option value="point">Point source (quasar)</option></select></label>
@@ -75,6 +76,32 @@ import DataFile from '../../components/DataFile.astro';
     <canvas class="gl-c3" width="480" height="480" style="margin-top:10px"></canvas>
     <p class="ax-help">The lensed image blurred by a Gaussian point-spread function, with Poisson photon noise and Gaussian read noise: what a telescope might record.</p>
     <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Fit a lens to observed images</h2>
+    <p class="ax-help">Paste the positions of the lensed images relative to the lens galaxy (arcseconds, x to the east or right, y up), one image per line: x, y, then optionally the position error σ and a relative flux. The fit finds the elliptical power-law lens plus external shear, and the unlensed source position, that put all the images on one source (a linearised image-plane fit, the way quasar lenses are usually modelled). Four images fix a model with seven free numbers (one degree of freedom left); two images only fix a simpler one.</p>
+    <label><span>Columns: x, y, σ (optional), flux (optional)</span> <textarea class="gl-fi" rows="5" spellcheck="false"></textarea></label>
+    <DataFile target=".gl-fi" maxMB={1} maxCols={6} maxRows={20} />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Lens centre x (″) <input class="gl-fcx" inputmode="decimal" value="0" /></label>
+      <label>Lens centre y (″) <input class="gl-fcy" inputmode="decimal" value="0" /></label>
+      <label>Default σ of the positions (″) <input class="gl-fsig" inputmode="decimal" value="0.003" /></label>
+      <label>Slope γ′ (if held fixed) <input class="gl-fsl" inputmode="decimal" value="2" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="gl-fshear" checked /> Include external shear</label>
+    <label class="ax-check"><input type="checkbox" class="gl-fslope" /> Fit the slope γ′ too (needs flux ratios or more images)</label>
+    <label class="ax-check"><input type="checkbox" class="gl-fflux" /> Also fit the flux ratios (uses the flux column and a 10 % error unless σ is given there)</label>
+    <label class="ax-check"><input type="checkbox" class="gl-fcen" /> Let the lens centre move too</label>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small gl-fitimg">Fit the lens</button><button type="button" class="btn secondary small gl-fex">Load a mock quad</button><button type="button" class="btn secondary small gl-fuse" hidden>Use this model above</button></div>
+    <p class="ax-err gl-ferr" hidden></p>
+    <div class="gl-fout" hidden>
+      <p class="ax-big gl-fbig" aria-live="polite"></p>
+      <div class="ax-scroll"><table class="gl-ftab"></table></div>
+      <div class="ax-scroll" style="margin-top:10px"><table class="gl-fres"></table></div>
+      <p class="ax-help gl-fhelp"></p>
+      <div class="ax-row"><button type="button" class="btn secondary small gl-fcopy">Copy result</button><button type="button" class="btn secondary small gl-fcsv">Download the fit (CSV)</button></div>
+    </div>
   </div>
 
   <div class="ax-card">
@@ -123,11 +150,12 @@ import DataFile from '../../components/DataFile.astro';
   const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
   const ctx2 = (c: string) => q<HTMLCanvasElement>(c).getContext('2d')!;
 
-  type Row = { type: L.LensType; x: string; y: string; s: string; q: string; a: string };
-  const R = (type: L.LensType, x: number, y: number, s: number, qq = 1, a = 0): Row => ({ type, x: String(x), y: String(y), s: String(s), q: String(qq), a: String(a) });
+  type Row = { type: L.LensType; x: string; y: string; s: string; q: string; a: string; p: string };
+  const R = (type: L.LensType, x: number, y: number, s: number, qq = 1, a = 0, p = 2): Row => ({ type, x: String(x), y: String(y), s: String(s), q: String(qq), a: String(a), p: String(p) });
   type Pre = { lens: Row[]; src: { kind: string; x: number; y: number; size: number; n: number; q: number; a: number }; fov: number };
   const PRE: Record<string, Pre> = {
     quad: { lens: [R('sie', 0, 0, 1.2, 0.75, 30), R('shear', 0, 0, 0.05, 1, -20)], src: { kind: 'sersic', x: 0.05, y: 0.03, size: 0.1, n: 1, q: 0.8, a: 20 }, fov: 2.5 },
+    epl: { lens: [R('epl', 0, 0, 1.3, 0.7, 35, 2.1), R('shear', 0, 0, 0.06, 1, 100)], src: { kind: 'point', x: 0.08, y: -0.05, size: 0.1, n: 1, q: 1, a: 0 }, fov: 2.5 },
     ring: { lens: [R('sis', 0, 0, 1)], src: { kind: 'sersic', x: 0, y: 0, size: 0.1, n: 1, q: 1, a: 0 }, fov: 2.2 },
     double: { lens: [R('sis', 0, 0, 1.2)], src: { kind: 'gaussian', x: 0.3, y: 0, size: 0.05, n: 1, q: 1, a: 0 }, fov: 2.5 },
     point: { lens: [R('point', 0, 0, 1)], src: { kind: 'gaussian', x: 0.4, y: 0, size: 0.06, n: 1, q: 1, a: 0 }, fov: 2.2 },
@@ -139,10 +167,10 @@ import DataFile from '../../components/DataFile.astro';
   function buildRows() {
     const tb = q<HTMLTableElement>('.gl-lt').tBodies[0]; tb.replaceChildren();
     rows.forEach((r, i) => {
-      const tr = tb.insertRow(); const s = document.createElement('select'); s.innerHTML = '<option value="sie">SIE</option><option value="sis">SIS</option><option value="point">Point mass</option><option value="nfw">NFW</option><option value="shear">Shear</option><option value="sheet">Mass sheet</option>'; s.value = r.type; s.setAttribute('aria-label', 'Lens type'); tr.insertCell().append(s);
-      const ins = (['x', 'y', 's', 'q', 'a'] as const).map((k) => { const c = tr.insertCell(); c.className = 'r'; const e = document.createElement('input'); e.value = r[k]; e.inputMode = 'decimal'; e.setAttribute('aria-label', k); c.append(e); return e; });
+      const tr = tb.insertRow(); const s = document.createElement('select'); s.innerHTML = '<option value="sie">SIE</option><option value="epl">Power law (EPL)</option><option value="sis">SIS</option><option value="point">Point mass</option><option value="nfw">NFW</option><option value="shear">Shear</option><option value="sheet">Mass sheet</option>'; s.value = r.type; s.setAttribute('aria-label', 'Lens type'); tr.insertCell().append(s);
+      const ins = (['x', 'y', 's', 'q', 'a', 'p'] as const).map((k) => { const c = tr.insertCell(); c.className = 'r'; const e = document.createElement('input'); e.value = r[k]; e.inputMode = 'decimal'; e.setAttribute('aria-label', k); c.append(e); return e; });
       const d = document.createElement('button'); d.type = 'button'; d.className = 'btn secondary small'; d.textContent = 'Remove'; d.addEventListener('click', () => { rows.splice(i, 1); buildRows(); schedule(); }); tr.insertCell().append(d);
-      const upd = () => { r.type = s.value as L.LensType; (['x', 'y', 's', 'q', 'a'] as const).forEach((k, j) => (r[k] = ins[j].value)); };
+      const upd = () => { r.type = s.value as L.LensType; (['x', 'y', 's', 'q', 'a', 'p'] as const).forEach((k, j) => (r[k] = ins[j].value)); };
       s.addEventListener('change', () => { upd(); schedule(); }); ins.forEach((e) => e.addEventListener('input', () => { upd(); schedule(); }));
     });
   }
@@ -174,6 +202,7 @@ import DataFile from '../../components/DataFile.astro';
       const x = num(r.x), y = num(r.y), s = num(r.s), qq = num(r.q), a = num(r.a);
       if (![x, y, s].every(Number.isFinite)) return 'Every lens needs numbers for x, y and its strength.';
       if (r.type === 'sie') { if (!(qq > 0.05 && qq <= 1)) return 'The SIE axis ratio q must be between 0.05 and 1.'; if (!(s > 0)) return 'Einstein radii must be above 0.'; out.push({ type: 'sie', x, y, theta: s, q: qq, phi: Number.isFinite(a) ? a : 0 }); }
+      else if (r.type === 'epl') { const sl = num(r.p); if (!(qq > 0.05 && qq <= 1)) return 'The power-law axis ratio q must be between 0.05 and 1.'; if (!(s > 0)) return 'Einstein radii must be above 0.'; if (!(sl >= 1.2 && sl <= 2.9)) return 'The power-law slope γ′ must be between 1.2 and 2.9 (2 is isothermal).'; out.push({ type: 'epl', x, y, theta: s, q: qq, phi: Number.isFinite(a) ? a : 0, slope: sl }); }
       else if (r.type === 'sis' || r.type === 'point') { if (!(s > 0)) return 'Einstein radii must be above 0.'; out.push({ type: r.type, x, y, theta: s }); }
       else if (r.type === 'nfw') { if (!(s > 0) || !(qq > 0)) return 'NFW needs a deflection and a scale radius above 0 (second number column is Rs).'; out.push({ type: 'nfw', x, y, theta: s, rs: qq }); }
       else if (r.type === 'shear') out.push({ type: 'shear', x, y, gamma: s, phi: Number.isFinite(a) ? a : 0 });
@@ -323,12 +352,69 @@ import DataFile from '../../components/DataFile.astro';
     paint(q<HTMLCanvasElement>('.gl-tfig'), trackFig); trackCsv = csv([['distance_thetaE', 'magnification'], ...ok.map((i) => [tr.s[i], tr.mag[i]])]); drawMap();
   }
 
+
+  // ----- fit a lens to observed image positions -----
+  let lfState: L.LensFitState | null = null, lfCsv = '', lfCopy = '';
+  const MOCK: L.LensFitState = { theta: 1.3, q: 0.7, phi: 35, slope: 2.1, gamma: 0.06, phig: 100, bx: 0.08, by: -0.05, xl: 0, yl: 0 };
+  function loadMock() {
+    const im = L.findImages(L.lensFromState(MOCK), MOCK.bx, MOCK.by, 3, 300);
+    inp('.gl-fi').value = ['x\ty\tsigma\tflux', ...im.map((i) => `${+i.x.toFixed(3)}\t${+i.y.toFixed(3)}\t0.003\t${+Math.abs(i.mu).toFixed(2)}`)].join('\n');
+    inp('.gl-fcx').value = '0'; inp('.gl-fcy').value = '0'; inp('.gl-fsl').value = '2.1';
+  }
+  const lfail = (m: string) => { q('.gl-ferr').textContent = m; q('.gl-ferr').hidden = false; q('.gl-fout').hidden = true; q('.gl-fuse').hidden = true; };
+  function fitImages() {
+    q('.gl-ferr').hidden = true;
+    const c = numericColumns(inp('.gl-fi').value);
+    if (c.headers.length < 2 || c.rows < 2) return lfail('Paste at least 2 images: one line each with x and y.');
+    const sg0 = num(inp('.gl-fsig').value), cx = num(inp('.gl-fcx').value), cy = num(inp('.gl-fcy').value), sl = num(inp('.gl-fsl').value);
+    if (!(sg0 > 0)) return lfail('The default position error σ must be a number above 0.');
+    if (![cx, cy].every(Number.isFinite)) return lfail('Type numbers for the lens centre.');
+    if (!(sl >= 1.2 && sl <= 2.9)) return lfail('The slope γ′ must be between 1.2 and 2.9 (2 is isothermal).');
+    const imgs: L.ObsImage[] = [];
+    for (let r = 0; r < c.rows; r++) {
+      const x = c.cols[0][r], y = c.cols[1][r], sg = c.headers.length > 2 ? c.cols[2][r] : NaN, fl = c.headers.length > 3 ? c.cols[3][r] : NaN;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return lfail(`Line ${r + 1}: x and y must both be numbers.`);
+      if (Number.isFinite(sg) && !(sg > 0)) return lfail(`Line ${r + 1}: σ must be above 0 (or leave it empty).`);
+      imgs.push({ x, y, sigma: Number.isFinite(sg) ? sg : sg0, flux: fl > 0 ? fl : undefined });
+    }
+    const useFlux = inp('.gl-fflux').checked;
+    if (useFlux && !imgs.every((i) => i.flux)) return lfail('Flux ratios need a positive flux for every image (4th column).');
+    const free: L.LensFitParam[] = ['theta', 'q', 'phi', 'bx', 'by'];
+    if (inp('.gl-fshear').checked) free.push('gamma', 'phig');
+    if (inp('.gl-fslope').checked) free.push('slope');
+    if (inp('.gl-fcen').checked) free.push('xl', 'yl');
+    const res = L.fitLensToImages(imgs, { free, useFlux, start: { xl: cx, yl: cy, slope: sl, gamma: inp('.gl-fshear').checked ? 0.05 : 0 } });
+    if (typeof res === 'string') return lfail(res);
+    lfState = res.state;
+    const s = res.state, red = res.dof > 0 ? res.chi2 / res.dof : NaN;
+    q('.gl-fbig').textContent = `θE = ${sig(s.theta, 4)}″, q = ${sig(s.q, 3)}, angle ${sig(((s.phi % 180) + 180) % 180, 4)}°${inp('.gl-fshear').checked ? `, shear γ = ${sig(s.gamma, 3)}` : ''}; χ² = ${sig(res.chi2, 3)} for ${res.dof} degree${res.dof === 1 ? '' : 's'} of freedom`;
+    const NAMES: Record<string, string> = { theta: 'Einstein radius θE (″)', q: 'axis ratio q', phi: 'major-axis angle (°)', slope: "slope γ′", gamma: 'shear γ', phig: 'shear angle (°)', bx: 'source x (″)', by: 'source y (″)', xl: 'lens x (″)', yl: 'lens y (″)' };
+    const th = ['Parameter', 'Value', 'Uncertainty'], rowsT = L.LENSFIT_ORDER.filter((k) => !(k === 'gamma' || k === 'phig') || inp('.gl-fshear').checked).map((k) => [NAMES[k], sig(k === 'phi' || k === 'phig' ? ((s[k] % 180) + 180) % 180 : s[k], 6), res.names.includes(k) && res.err[k] !== undefined ? sig(res.err[k]!, 2) : 'fixed']);
+    const t1 = q<HTMLTableElement>('.gl-ftab'); t1.innerHTML = '<thead><tr></tr></thead><tbody></tbody>'; th.forEach((h, j) => { const e = document.createElement('th'); e.textContent = h; if (j) e.className = 'r'; t1.tHead!.rows[0].append(e); }); rowsT.forEach((rw) => { const tr = t1.tBodies[0].insertRow(); rw.forEach((v, j) => { const td = tr.insertCell(); td.textContent = v; if (j) td.className = 'r'; }); });
+    const hd = ['Image', 'observed x, y (″)', 'model x, y (″)', 'offset (mas)', 'model μ'], rr = imgs.map((im, i) => { const r = res.residuals[i], m = res.images.reduce((b: L.ImagePos | null, v) => (!b || Math.hypot(v.x - im.x, v.y - im.y) < Math.hypot(b.x - im.x, b.y - im.y) ? v : b), null); return [String(i + 1), `${sig(im.x, 5)}, ${sig(im.y, 5)}`, m ? `${sig(m.x, 5)}, ${sig(m.y, 5)}` : '–', Number.isFinite(r.dx) ? sig(Math.hypot(r.dx, r.dy) * 1000, 3) : '–', m ? sig(m.mu, 4) : '–']; });
+    const t2 = q<HTMLTableElement>('.gl-fres'); t2.innerHTML = '<thead><tr></tr></thead><tbody></tbody>'; hd.forEach((h, j) => { const e = document.createElement('th'); e.textContent = h; if (j) e.className = 'r'; t2.tHead!.rows[0].append(e); }); rr.forEach((rw) => { const tr = t2.tBodies[0].insertRow(); rw.forEach((v, j) => { const td = tr.insertCell(); td.textContent = v; if (j) td.className = 'r'; }); });
+    q('.gl-fhelp').textContent = `${res.converged ? '' : 'Not fully converged: try other settings. '}The offset is how far the model puts each image from where you saw it (root mean square ${sig(res.rms * 1000, 3)} mas). A model with ${res.names.length} free numbers fitted to ${res.nData} data numbers leaves ${res.dof} degree${res.dof === 1 ? '' : 's'} of freedom${res.dof > 0 ? `, so a good fit has χ² near ${res.dof} (here χ²/dof = ${sig(red, 3)})` : ''}. Uncertainties come from the curvature of χ² and assume the errors you gave.`;
+    lfCsv = csv([['parameter', 'value', 'uncertainty'], ...L.LENSFIT_ORDER.map((k) => [k, s[k], res.names.includes(k) ? (res.err[k] ?? '') : 'fixed'])]);
+    lfCopy = `Lens fit: ${q('.gl-fbig').textContent}\n` + rowsT.map((r) => `${r[0]}: ${r[1]} (${r[2]})`).join('\n');
+    q('.gl-fout').hidden = false; q('.gl-fuse').hidden = false;
+  }
+  function useFit() {
+    if (!lfState) return; const s = lfState;
+    rows = [R('epl', s.xl, s.yl, +s.theta.toPrecision(6), +s.q.toPrecision(6), +(((s.phi % 180) + 180) % 180).toPrecision(6), +s.slope.toPrecision(5))];
+    if (s.gamma > 0) rows.push(R('shear', s.xl, s.yl, +s.gamma.toPrecision(5), 1, +(((s.phig % 180) + 180) % 180).toPrecision(6)));
+    sel('.gl-sk').value = 'point'; inp('.gl-sx').value = String(+s.bx.toPrecision(6)); inp('.gl-sy').value = String(+s.by.toPrecision(6));
+    buildRows(); run(); q('.gl-pre').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
   const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 350); };
   sel('.gl-pre').addEventListener('change', () => { setPreset(sel('.gl-pre').value); run(); });
   q('.gl-add').addEventListener('click', () => { rows.push(R('sis', 0, 0, 1)); buildRows(); schedule(); });
   ['.gl-zl', '.gl-zs', '.gl-h0', '.gl-om', '.gl-mass', '.gl-sig'].forEach((c) => inp(c).addEventListener('input', schedule));
   ['.gl-sx', '.gl-sy', '.gl-ss', '.gl-sn', '.gl-sq', '.gl-sp', '.gl-fov'].forEach((c) => inp(c).addEventListener('input', schedule)); sel('.gl-sk').addEventListener('change', schedule); sel('.gl-px').addEventListener('change', schedule);
   ['.gl-psf', '.gl-peak', '.gl-sky', '.gl-rn', '.gl-seed'].forEach((c) => inp(c).addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(mock, 250); }));
+  q('.gl-fitimg').addEventListener('click', fitImages); q('.gl-fex').addEventListener('click', () => { loadMock(); fitImages(); }); q('.gl-fuse').addEventListener('click', useFit);
+  q('.gl-fcsv').addEventListener('click', () => save(new Blob([lfCsv], { type: 'text/csv' }), 'lens-fit.csv', 'text/csv'));
+  q('.gl-fcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(lfCopy); q('.gl-fcopy').textContent = 'Copied'; } catch { q('.gl-fcopy').textContent = 'Copy failed'; } setTimeout(() => { q('.gl-fcopy').textContent = 'Copy result'; }, 1500); });
   q('.gl-fit').addEventListener('click', fit); q('.gl-noblend').addEventListener('change', fit); q('.gl-shoot').addEventListener('click', shoot);
   ['.gl-t0', '.gl-t1'].forEach((c) => inp(c).addEventListener('input', track));
   q('.gl-csv').addEventListener('click', () => save(new Blob([imgCsv], { type: 'text/csv' }), 'lens-images.csv', 'text/csv'));
@@ -336,7 +422,7 @@ import DataFile from '../../components/DataFile.astro';
   q('.gl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.gl-copy').textContent = 'Copied'; } catch { q('.gl-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.gl-copy').textContent = 'Copy result'; }, 1500); });
   document.addEventListener('fibub:theme', () => { if (mlFig) paint(q<HTMLCanvasElement>('.gl-mfig'), mlFig); if (trackFig) paint(q<HTMLCanvasElement>('.gl-tfig'), trackFig); });
   inp('.gl-ml').value = demoCurve(); inp('.gl-ml').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(fit, 500); });
-  setPreset('quad'); run(); fit();
+  setPreset('quad'); run(); fit(); loadMock(); fitImages();
   wireDownloads(q('.dl'), () => ({ title: 'Gravitational lensing', subtitle: q('.gl-big').textContent ?? '', file: 'gravitational-lensing', sections: report.filter((s) => s.figure || s.table) }));
 </script>
 

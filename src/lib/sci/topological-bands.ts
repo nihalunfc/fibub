@@ -413,6 +413,54 @@ export function winding(M: Num, steps = 400): number {
 }
 
 // ---------------------------------------------------------------- presets
+
+// ---------------------------------------------------------------- real-space Chern marker (Bianco and Resta 2011) on a finite flake
+/** Sign convention for Chern numbers: `pythtb` is this tool's own (Berry connection A = i<u|dU>, the PythTB sign); `berry` is the opposite sign (the plain Fukui-Hatsugai-Suzuki plaquette sum, as many papers quote). */
+export type ChernConvention = 'pythtb' | 'berry';
+export const applyConvention = (C: number, conv: ChernConvention) => (conv === 'berry' ? -C : C);
+export type MarkerResult = {
+  L1: number; L2: number; n: number; mu: number; occupied: number; marker: Float64Array; // marker[(c2 * L1 + c1)] per unit cell, in the PythTB sign
+  bulk: number; bulkCells: number; total: number; trace: number; // bulk = mean of the central cells (at least `margin` cells from every edge); total = sum over all cells
+  energies: Float64Array; gapOk: boolean;
+};
+/** Local Chern marker c(r) = 4 pi Im sum_alpha (P X P Y P)_{r alpha, r alpha} = -4 pi Im (P X Q Y P) of the lowest states of an L1 x L2 flake with open edges (reduced coordinates, cell area 1), optionally with onsite disorder uniform in [-W/2, W/2]. P projects on the states below the energy `mu` (default: the middle of the bulk gap above the lowest `nocc` bands). */
+export function chernMarker(M: Num, nocc: number, L1: number, L2: number, o: { mu?: number; disorder?: number; seed?: number; margin?: number; maxOrbitals?: number } = {}): MarkerResult {
+  if (M.dim !== 2) throw new Error('The Chern marker needs a two-dimensional model.');
+  const n = M.n, N = n * L1 * L2, cap = o.maxOrbitals ?? 360;
+  if (!(L1 >= 3 && L2 >= 3)) throw new Error('The flake needs at least 3 x 3 cells.');
+  if (N > cap) throw new Error(`The flake has ${N} orbitals; this page handles up to ${cap}. Use a smaller flake.`);
+  if (!(nocc >= 1 && nocc < n)) throw new Error('Set the number of filled bands between 1 and the number of orbitals minus 1.');
+  const re = new Float64Array(N * N), im = new Float64Array(N * N), id = (c1: number, c2: number, a: number) => (c2 * L1 + c1) * n + a;
+  let seed = ((o.seed ?? 1) >>> 0) || 1; const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let c2 = 0; c2 < L2; c2++) for (let c1 = 0; c1 < L1; c1++) for (let a = 0; a < n; a++) { const i = id(c1, c2, a); re[i * N + i] = M.onsite[a] + (o.disorder ? o.disorder * (rnd() - 0.5) : 0); }
+  for (const h of M.hops) for (let c2 = 0; c2 < L2; c2++) for (let c1 = 0; c1 < L1; c1++) {
+    const d1 = c1 + h.n1, d2 = c2 + h.n2; if (d1 < 0 || d1 >= L1 || d2 < 0 || d2 >= L2) continue;
+    const r = id(c1, c2, h.i), q = id(d1, d2, h.j); re[r * N + q] += h.re; im[r * N + q] += h.im; re[q * N + r] += h.re; im[q * N + r] -= h.im;
+  }
+  const e = embedEig({ n: N, re, im });
+  let mu = o.mu ?? NaN, gapOk = true;
+  if (!Number.isFinite(mu)) { const g = gapInfo(M, nocc, 32); mu = (g.vmax + g.cmin) / 2; gapOk = g.indirect > 1e-6; }
+  let occ = 0; for (let m = 0; m < N; m++) if (e.values[m] < mu) occ++;
+  // P = sum over occupied m of |m><m|
+  const Pr = new Float64Array(N * N), Pi = new Float64Array(N * N);
+  for (let m = 0; m < occ; m++) for (let i = 0; i < N; i++) { const ar = e.vre[i * N + m], ai = e.vim[i * N + m]; if (ar === 0 && ai === 0) continue; for (let j = 0; j < N; j++) { const br = e.vre[j * N + m], bi = e.vim[j * N + m]; Pr[i * N + j] += ar * br + ai * bi; Pi[i * N + j] += ai * br - ar * bi; } }
+  const X = new Float64Array(N), Y = new Float64Array(N);
+  for (let c2 = 0; c2 < L2; c2++) for (let c1 = 0; c1 < L1; c1++) for (let a = 0; a < n; a++) { X[id(c1, c2, a)] = c1 + M.pos[2 * a]; Y[id(c1, c2, a)] = c2 + M.pos[2 * a + 1]; }
+  // A = P X (scale columns), B = A P (one complex product), then diag(B Y P) = sum_b B[a][b] Y[b] P[b][a]
+  const Ar = new Float64Array(N * N), Ai = new Float64Array(N * N); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { Ar[i * N + j] = Pr[i * N + j] * X[j]; Ai[i * N + j] = Pi[i * N + j] * X[j]; }
+  const Br = new Float64Array(N * N), Bi = new Float64Array(N * N);
+  for (let i = 0; i < N; i++) for (let k = 0; k < N; k++) { const xr = Ar[i * N + k], xi = Ai[i * N + k]; if (xr === 0 && xi === 0) continue; for (let j = 0; j < N; j++) { const yr = Pr[k * N + j], yi = Pi[k * N + j]; Br[i * N + j] += xr * yr - xi * yi; Bi[i * N + j] += xr * yi + xi * yr; } }
+  const marker = new Float64Array(L1 * L2); let total = 0, trace = 0;
+  for (let c2 = 0; c2 < L2; c2++) for (let c1 = 0; c1 < L1; c1++) {
+    let s = 0; for (let a = 0; a < n; a++) { const i = id(c1, c2, a); let imv = 0; for (let b = 0; b < N; b++) { const pr = Pr[b * N + i], pi = Pi[b * N + i]; imv += Y[b] * (Br[i * N + b] * pi + Bi[i * N + b] * pr); } s += imv; }
+    const v = 4 * Math.PI * s; marker[c2 * L1 + c1] = v; total += v;
+  }
+  for (let i = 0; i < N; i++) trace += Pr[i * N + i];
+  const mg = o.margin ?? Math.max(2, Math.floor(Math.min(L1, L2) / 3)); let bs = 0, bn = 0;
+  for (let c2 = mg; c2 < L2 - mg; c2++) for (let c1 = mg; c1 < L1 - mg; c1++) { bs += marker[c2 * L1 + c1]; bn++; }
+  return { L1, L2, n, mu, occupied: occ, marker, bulk: bn ? bs / bn : NaN, bulkCells: bn, total, trace, energies: e.values, gapOk };
+}
+
 export type Preset = { id: string; name: string; dim: 1 | 2; orbs: string; hops: string; params: string; nocc: number; path: string; note: string; scan?: { px: string; x0: number; x1: number; py?: string; y0?: number; y1?: number }; z2?: boolean; edgeY?: number };
 const HEX_ORB = (extra = '') => `A 0.3333333333 0.3333333333 ${extra}`;
 const HEX_PATH = 'G: 0, 0; K: 2/3, 1/3; M: 1/2, 1/2; K2: 1/3, 2/3; G: 0, 0';

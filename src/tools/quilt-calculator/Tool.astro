@@ -1,0 +1,113 @@
+---
+// #T1624 Quilt calculator
+---
+<div class="tool-ui qc">
+  <section class="panel">
+    <h3>The quilt top</h3>
+    <div class="qc-row">
+      <label>Measure in
+        <select data-k="units"><option value="in">Inches</option><option value="cm">Centimetres</option></select>
+      </label>
+      <label>Blocks across <input data-k="cols" inputmode="numeric" value="4" /></label>
+      <label>Blocks down <input data-k="rows" inputmode="numeric" value="5" /></label>
+      <label><span class="qc-l-bw">Finished block width (in)</span> <input data-k="bw" inputmode="decimal" value="12" /></label>
+      <label><span class="qc-l-bh">Finished block height (in)</span> <input data-k="bh" inputmode="decimal" value="12" /></label>
+      <label><span class="qc-l-sash">Sashing width (in, 0 for none)</span> <input data-k="sash" inputmode="decimal" value="0" /></label>
+      <label><span class="qc-l-b1">Inner border (in, 0 for none)</span> <input data-k="b1" inputmode="decimal" value="0" /></label>
+      <label><span class="qc-l-b2">Outer border (in, 0 for none)</span> <input data-k="b2" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="qc-small">Use finished sizes, as they look in the quilt, without seam allowance. Sashing goes between blocks and rows; cornerstones are the same width.</p>
+  </section>
+  <section class="panel">
+    <h3>Backing, binding and batting</h3>
+    <div class="qc-row">
+      <label><span class="qc-l-fab">Usable fabric width (in)</span> <input data-k="fab" inputmode="decimal" value="40" /></label>
+      <label><span class="qc-l-over">Extra on each side for backing and batting (in)</span> <input data-k="over" inputmode="decimal" value="4" /></label>
+      <label><span class="qc-l-seam">Seam allowance when joining backing (in)</span> <input data-k="seam" inputmode="decimal" value="0.5" /></label>
+      <label><span class="qc-l-bind">Binding strip cut width (in)</span> <input data-k="bind" inputmode="decimal" value="2.5" /></label>
+      <label><span class="qc-l-bx">Extra binding for corners and joins (in)</span> <input data-k="bx" inputmode="decimal" value="12" /></label>
+    </div>
+    <p class="qc-small">Fabric sold 42 to 44 in wide is about 40 in usable once the selvages are trimmed.</p>
+  </section>
+  <section class="panel qc-res" aria-live="polite">
+    <p class="qc-big qc-top"></p>
+    <p class="qc-line qc-back"></p>
+    <p class="qc-line qc-bind"></p>
+    <p class="qc-line qc-batt"></p>
+    <p class="qc-say"></p>
+    <div class="qc-btns"><button type="button" class="qc-copy">Copy result</button><button type="button" class="qc-reset">Reset</button></div>
+  </section>
+  <p class="qc-fine">Backing is worked out with the seams running whichever way needs less fabric. Yardage is rounded up to 1/8 yd (0.1 m). Packaged batting sizes differ by brand, so check the label. Add a little for shrinkage if you pre-wash, and check your pattern. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .qc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .qc .panel { padding: 16px; }
+  .qc h3 { font-size: 16px; margin: 0 0 10px; }
+  .qc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .qc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .qc input, .qc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .qc input:focus, .qc select:focus { border-color: var(--accent); outline: none; }
+  .qc-small, .qc-fine, .qc-say { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+  .qc-big { font-size: 22px; font-weight: 700; margin: 0; }
+  .qc-line { margin: 10px 0 0; font-size: 15px; }
+  .qc-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .qc button { font: inherit; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .qc .qc-copy { border-color: var(--accent); color: var(--accent); }
+</style>
+
+<script>
+  import { quilt, battingPack, DEFAULT_IN } from '../../lib/everyday/quilt-calculator';
+  const root = document.querySelector('.qc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const IN = 2.54;
+  const LEN = ['bw', 'bh', 'sash', 'b1', 'b2', 'fab', 'over', 'seam', 'bind', 'bx'];
+  const eighths = (yd: number) => {
+    const t = Math.ceil(yd * 8 - 1e-9), w = Math.floor(t / 8), e = t % 8;
+    return [w ? String(w) : '', ['', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8'][e]].filter(Boolean).join(' ') || '0';
+  };
+  let copyText = '';
+
+  const calc = () => {
+    const cm = el('units').value === 'cm', toIn = (v: number) => (cm ? v / IN : v);
+    const v = (k: string) => num(el(k).value);
+    const stop = (m: string) => { for (const c of ['qc-top', 'qc-back', 'qc-bind', 'qc-batt']) q(c).textContent = ''; q('qc-say').textContent = m; copyText = ''; };
+    if (LEN.some((k) => el(k).value.trim() !== '' && Number.isNaN(v(k)))) return stop('Check the sizes: each needs to be a number.');
+    const r = quilt({ cols: v('cols'), rows: v('rows'), bw: v('bw'), bh: v('bh'), sash: v('sash') || 0, b1: v('b1') || 0, b2: v('b2') || 0, over: v('over') || 0, fabW: v('fab'), seam: v('seam') || 0, bindW: v('bind'), bindExtra: v('bx') || 0 });
+    if (!r.ok) return stop(r.msg);
+    q('qc-say').textContent = '';
+    const both = (x: number) => (cm ? `${n(x, 1)} cm` : `${n(x, 1)} in`);
+    const yd = (len: number) => { const i = toIn(len); return `${eighths(i / 36)} yd (${n(Math.ceil((i * IN) / 10 - 1e-9) / 10, 1)} m)`; };
+    q('qc-top').textContent = `Finished top: ${both(r.topW)} × ${both(r.topH)}` + (cm ? '' : ` (${n(r.topW * IN, 0)} × ${n(r.topH * IN, 0)} cm)`);
+    q('qc-back').textContent = `Backing: ${yd(r.back.length)} of fabric. Cut ${r.back.panels} ${r.back.panels === 1 ? 'piece' : 'pieces'} each ${both(r.back.panelCut)} long, ` + (r.back.seams ? `with ${r.back.seams} ${r.back.seams === 1 ? 'seam' : 'seams'} running ${r.back.dir === 'down' ? 'down the quilt' : 'across the quilt'}.` : 'no seam needed.') + ` Backing size ${both(r.backW)} × ${both(r.backH)}.`;
+    q('qc-bind').textContent = `Binding: ${yd(r.bindFabric)}. Cut ${r.strips} ${r.strips === 1 ? 'strip' : 'strips'} ${both(v('bind'))} wide, joined to make ${both(r.bindLen)} (edge ${both(r.perimeter)} plus ${both(v('bx') || 0)} for corners and joins).`;
+    const pack = battingPack(toIn(r.battW), toIn(r.battH));
+    q('qc-batt').textContent = `Batting: at least ${both(r.battW)} × ${both(r.battH)}` + (pack ? `. A typical packaged ${pack[0].toLowerCase()} size (${pack[1]} × ${pack[2]} in) covers it.` : '. That is bigger than common packaged sizes, so buy it by the metre or yard.');
+    copyText = [q('qc-top'), q('qc-back'), q('qc-bind'), q('qc-batt')].map((e) => e.textContent).join('\n');
+  };
+  const labels = () => {
+    const u = el('units').value;
+    const set = (c: string, t: string) => (q('qc-l-' + c).textContent = t);
+    set('bw', `Finished block width (${u})`); set('bh', `Finished block height (${u})`); set('sash', `Sashing width (${u}, 0 for none)`);
+    set('b1', `Inner border (${u}, 0 for none)`); set('b2', `Outer border (${u}, 0 for none)`); set('fab', `Usable fabric width (${u})`);
+    set('over', `Extra on each side for backing and batting (${u})`); set('seam', `Seam allowance when joining backing (${u})`);
+    set('bind', `Binding strip cut width (${u})`); set('bx', `Extra binding for corners and joins (${u})`);
+  };
+  for (const k of ['cols', 'rows', ...LEN]) el(k).addEventListener('input', calc);
+  el('units').addEventListener('change', () => {
+    const toCm = el('units').value === 'cm';
+    for (const k of LEN) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(toCm ? x * IN : x / IN).toFixed(2)); }
+    labels(); calc();
+  });
+  q('qc-copy').addEventListener('click', async () => { if (copyText) { try { await navigator.clipboard.writeText(copyText); q('qc-copy').textContent = 'Copied'; setTimeout(() => (q('qc-copy').textContent = 'Copy result'), 1500); } catch { /* clipboard blocked */ } } });
+  q('qc-reset').addEventListener('click', () => {
+    el('units').value = 'in'; el('cols').value = '4'; el('rows').value = '5';
+    const d = DEFAULT_IN; const m: Record<string, number> = { bw: d.bw, bh: d.bh, sash: d.sash, b1: d.b1, b2: d.b2, fab: d.fabW, over: d.over, seam: d.seam, bind: d.bindW, bx: d.bindExtra };
+    for (const k of LEN) el(k).value = String(m[k]);
+    labels(); calc();
+  });
+  calc();
+</script>

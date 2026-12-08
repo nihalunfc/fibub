@@ -233,3 +233,68 @@ export function estimateHc2(H: number[], psi2: number[]): number {
   const n = pts.length, sx = pts.reduce((a, p) => a + p[0], 0), sy = pts.reduce((a, p) => a + p[1], 0), sxx = pts.reduce((a, p) => a + p[0] * p[0], 0), sxy = pts.reduce((a, p) => a + p[0] * p[1], 0), den = n * sxx - sx * sx;
   if (Math.abs(den) < 1e-14) return NaN; const slope = (n * sxy - sx * sy) / den, icpt = (sy - slope * sx) / n; return slope < 0 ? -icpt / slope : NaN;
 }
+
+// ---------------------------------------------------------------- superheating field of the Meissner state (static, 1D)
+// Real order parameter f(x) and vector potential A(x) in a half space x > 0 with the field H applied at the surface (units as above, lengths in xi):
+//   f'' = A^2 f - (1 - f^2) f,    kappa^2 A'' = f^2 A,    f'(0) = 0,  kappa A'(0) = H,  f -> 1, A -> 0 deep inside.
+// For H below the superheating field H_sh there are two such solutions; they merge (a fold) at H_sh and none exists above. The fold gives the limit of
+// stability to perturbations that are uniform along the surface. For kappa above about 1.1 perturbations that vary along the surface destabilise the
+// Meissner state a little earlier (Kramer 1968), so the value is then an upper bound.
+export type Meissner = { H: number; f: number[]; A: number[]; x: number[]; f0: number; converged: boolean };
+
+/** Newton solution of the Meissner profile at field H (units H0 = sqrt 2 Hc), optionally starting from a previous profile on the same grid. */
+export function meissnerState(kappa: number, H: number, opt: { h?: number; L?: number; guess?: { f: number[]; A: number[] } } = {}): Meissner {
+  const h = opt.h ?? Math.min(0.05, kappa / 40), L = opt.L ?? Math.max(14, 12 * kappa), N = Math.round(L / h), x = Array.from({ length: N + 1 }, (_, i) => i * h);
+  let f = opt.guess ? opt.guess.f.slice() : x.map(() => 1), A = opt.guess ? opt.guess.A.slice() : x.map((xx) => -H * Math.exp(-xx / kappa));
+  const k2 = kappa * kappa, n = N; // unknowns i = 0 .. n-1 (f_n = 1, A_n = 0 fixed)
+  let converged = false;
+  for (let it = 0; it < 60; it++) {
+    // residuals and block-tridiagonal Jacobian
+    const Rf = new Array(n), Ra = new Array(n), D = new Array(n), Lo = new Array(n), Up = new Array(n);
+    let res = 0;
+    for (let i = 0; i < n; i++) {
+      const fm = i === 0 ? f[1] : f[i - 1], fp = f[i + 1], am = i === 0 ? A[1] - (2 * h * H) / kappa : A[i - 1], ap = A[i + 1];
+      Rf[i] = (fp - 2 * f[i] + fm) / (h * h) - A[i] * A[i] * f[i] + f[i] - f[i] ** 3;
+      Ra[i] = (k2 * (ap - 2 * A[i] + am)) / (h * h) - f[i] * f[i] * A[i];
+      res = Math.max(res, Math.abs(Rf[i]), Math.abs(Ra[i]));
+      D[i] = [[-2 / (h * h) - A[i] * A[i] + 1 - 3 * f[i] * f[i], -2 * A[i] * f[i]], [-2 * f[i] * A[i], (-2 * k2) / (h * h) - f[i] * f[i]]];
+      Lo[i] = [[1 / (h * h), 0], [0, k2 / (h * h)]]; Up[i] = [[1 / (h * h), 0], [0, k2 / (h * h)]];
+      if (i === 0) Up[i] = [[2 / (h * h), 0], [0, (2 * k2) / (h * h)]];
+    }
+    if (res < 1e-10) { converged = true; break; }
+    // block Thomas: solve J d = -R
+    const inv2 = (m: number[][]) => { const d = m[0][0] * m[1][1] - m[0][1] * m[1][0]; return [[m[1][1] / d, -m[0][1] / d], [-m[1][0] / d, m[0][0] / d]]; };
+    const mm = (a: number[][], b: number[][]) => [[a[0][0] * b[0][0] + a[0][1] * b[1][0], a[0][0] * b[0][1] + a[0][1] * b[1][1]], [a[1][0] * b[0][0] + a[1][1] * b[1][0], a[1][0] * b[0][1] + a[1][1] * b[1][1]]];
+    const mv = (a: number[][], v: number[]) => [a[0][0] * v[0] + a[0][1] * v[1], a[1][0] * v[0] + a[1][1] * v[1]];
+    const Cp: number[][][] = new Array(n), dp: number[][] = new Array(n);
+    let Di = inv2(D[0]); Cp[0] = mm(Di, Up[0]); dp[0] = mv(Di, [-Rf[0], -Ra[0]]);
+    for (let i = 1; i < n; i++) {
+      const lc = mm(Lo[i], Cp[i - 1]), Dm = [[D[i][0][0] - lc[0][0], D[i][0][1] - lc[0][1]], [D[i][1][0] - lc[1][0], D[i][1][1] - lc[1][1]]]; Di = inv2(Dm);
+      const ld = mv(Lo[i], dp[i - 1]); dp[i] = mv(Di, [-Rf[i] - ld[0], -Ra[i] - ld[1]]); Cp[i] = mm(Di, Up[i]);
+    }
+    const d: number[][] = new Array(n); d[n - 1] = dp[n - 1];
+    for (let i = n - 2; i >= 0; i--) { const t = mv(Cp[i], d[i + 1]); d[i] = [dp[i][0] - t[0], dp[i][1] - t[1]]; }
+    let step = 1; for (let i = 0; i < n; i++) if (f[i] + d[i][0] < 0) step = Math.min(step, (0.5 * f[i]) / Math.abs(d[i][0] || 1e-30));
+    for (let i = 0; i < n; i++) { f[i] += step * d[i][0]; A[i] += step * d[i][1]; }
+  }
+  f[n] = 1; A[n] = 0;
+  return { H, f, A, x, f0: f[0], converged: converged && f.every((v) => Number.isFinite(v) && v > 0.01) };
+}
+
+/** Superheating field H_sh / Hc of the Meissner state: raise H in small steps from H = 0.3 Hc, following the solution, then bisect on the fold. */
+export function superheatingField(kappa: number, opt: { h?: number; tol?: number } = {}): { Hsh: number; f0: number; steps: number } {
+  const tol = opt.tol ?? 1e-5, Hc = 1 / SQRT2, h = opt.h;
+  let lo = 0.3 * Hc, sol = meissnerState(kappa, lo, { h });
+  if (!sol.converged) return { Hsh: NaN, f0: NaN, steps: 0 };
+  let dH = 0.1 * Hc, steps = 0, hi = NaN;
+  while (steps < 400) {
+    const t = meissnerState(kappa, lo + dH, { h, guess: sol }); steps++;
+    if (t.converged) { lo += dH; sol = t; if (lo > 60 * Hc) return { Hsh: NaN, f0: NaN, steps }; } else { if (dH < tol * Hc) break; dH /= 2; hi = lo + dH * 2; }
+  }
+  void hi;
+  return { Hsh: lo / Hc, f0: sol.f0, steps };
+}
+
+/** Asymptotic formulas for H_sh / Hc: kappa << 1 gives 2^(-1/4) / sqrt(kappa); kappa >> 1 gives sqrt(5)/3 = 0.745 (Galaiko 1966, Kramer 1968, Parr 1976; Transtrum, Catelani and Sethna 2011). */
+export const superheatingSmallKappa = (kappa: number) => Math.pow(2, -0.25) / Math.sqrt(kappa);
+export const superheatingLargeKappa = () => Math.sqrt(5) / 3;

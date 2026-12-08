@@ -12,7 +12,7 @@ order: 3245
 icon: scale
 works: offline
 updated: 2026-12-05
-related: [recipe-scaler, cups-to-grams, baking-converter, pizza-dough-calculator, oven-temperature]
+related: [recipe-scaler, cups-to-grams, baking-converter, pizza-dough-calculator, oven-temperature, sourdough-schedule]
 sources:
   - "Baker's percentage is the standard bakers' convention: every ingredient is written as a percent of the total flour weight, with flour as 100%. The arithmetic (flour = dough weight divided by the sum of percentages; starter flour = starter divided by 1 + starter hydration) is fibub's own working, checked with worked numbers below. Typical values quoted (hydration 60 to 80%, salt about 2%) are common baking practice, not an official standard."
 flow:

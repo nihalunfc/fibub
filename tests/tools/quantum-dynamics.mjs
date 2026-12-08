@@ -16,5 +16,18 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.fill('.qdc .qd-params input[data-id=T1]', '1'); await page.fill('.qdc .qd-params input[data-id=T2]', '5'); await page.waitForTimeout(900);
   check((await t('.qd-err')).startsWith('T2 cannot be longer'), 'quantum: T2 > 2 T1 message');
   await page.fill('.qdc .qd-params input[data-id=T1]', '0'); await page.fill('.qdc .qd-params input[data-id=T2]', '0'); await run();
+  // mixed start states, negativity and spin squeezing (added 2026-12-08)
+  await page.selectOption('.qdc .qd-pre', '14'); await run();
+  await page.evaluate(() => { const e = document.querySelector('.qdc .qd-slide'); e.value = '0'; e.dispatchEvent(new Event('input')); }); await page.waitForTimeout(300);
+  { const f = (await t('.qd-nowfacts')).replace(/\s/g, ''); check(/Concurrence0\.4/.test(f) && f.includes('Log-negativity0.4854'), 'quantum: Werner start (w = 0.6) has concurrence 0.4 and log-negativity 0.4854: ' + f.slice(0, 120)); }
+  await page.selectOption('.qdc .qd-pre', '13'); await run();
+  check((await t('.qd-nowfacts')).includes('Squeezing ξ² (Kitagawa-Ueda)') && !/NaN/.test(await t('.qd-nowfacts')), 'quantum: one-axis twisting j = 5 shows the squeezing parameters');
+  await page.evaluate(() => { const e = document.querySelector('.qdc .qd-slide'); e.value = '0'; e.dispatchEvent(new Event('input')); }); await page.waitForTimeout(300);
+  check(/Kitagawa-Ueda\)\s*1(?!\.\d*[1-9])/.test((await t('.qd-nowfacts')).replace(/\s+/g, ' ')) || (await t('.qd-nowfacts')).includes('1.0000') || /Kitagawa-Ueda\)\s*1\s/.test((await t('.qd-nowfacts'))), 'quantum: the coherent start has xi^2 = 1');
+  await page.selectOption('.qdc .qd-pre', '15'); await run();
+  check(!(await t('.qd-err')) && (await t('.qd-nowfacts')).includes('Log-negativity'), 'quantum: thermal start of two coupled qubits runs');
+  await page.fill('.qdc .qd-params input[data-id=Tth]', '0'); await page.waitForTimeout(900);
+  check((await t('.qd-err')).includes('temperature'), 'quantum: a zero temperature gives a friendly message');
+  await page.fill('.qdc .qd-params input[data-id=Tth]', '0.5'); await run();
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.qdc .qd-csv')]); const f = OUT + 'qd.csv'; await d.saveAs(f); check(readFileSync(f, 'utf8').startsWith('t,'), 'quantum: CSV download'); }
 };

@@ -1,0 +1,177 @@
+---
+// #T1639 Friedman test: repeated-measures nonparametric test, Kendall's W, Nemenyi and Wilcoxon post hoc, Cochran's Q.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax ft">
+  <div class="ax-card">
+    <h2>1. Your table</h2>
+    <label>One row per subject, one column per condition (time point, treatment, rater). A header row with the condition names is optional, and so is a first column of subject names.
+      <textarea class="ft-data" rows="9" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ft-data" maxCols={30} maxRows={50000} />
+    <p class="ax-help">Rows with a missing or non-numeric cell are left out, because every subject must be measured in every condition.</p>
+    <p class="ax-err ft-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Test</h2>
+    <div class="ax-grid">
+      <label>Kind of outcome <select class="ft-kind"><option value="rank">Numbers or ranks (Friedman)</option><option value="binary">Yes/No, 1/0 (Cochran's Q)</option></select></label>
+      <label>Adjust post hoc p-values <select class="ft-adj"><option value="holm">Holm</option><option value="bonferroni">Bonferroni</option><option value="none">None</option></select></label>
+      <label>Significance level α <input class="ft-alpha" inputmode="decimal" value="0.05" /></label>
+    </div>
+    <p class="ax-help ft-kindhelp"></p>
+  </div>
+
+  <div class="ax-card ft-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big ft-big"></p>
+    <p class="ft-say"></p>
+    <dl class="ax-facts ft-facts"></dl>
+    <h3>Conditions</h3>
+    <div class="ax-scroll"><table class="ft-cond"><thead></thead><tbody></tbody></table></div>
+    <h3>Which conditions differ?</h3>
+    <div class="ax-scroll"><table class="ft-post"><thead></thead><tbody></tbody></table></div>
+    <p class="ax-help ft-postnote"></p>
+    <div class="ft-cdbox">
+      <h3>Mean ranks and the critical difference</h3>
+      <canvas class="ax-fig ft-cd" role="img" aria-label="Mean ranks"></canvas>
+      <p class="ax-help">Conditions joined by a bar are closer together than the Nemenyi critical difference, so they cannot be told apart. Conditions with no bar between them differ.</p>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ft-copy">Copy result</button>
+      <button type="button" class="btn secondary small ft-csv">Download CSV</button>
+      <button type="button" class="btn secondary small ft-svg">Plot as SVG</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ft h3 { margin: 16px 0 6px; font-size: 15px; }
+  .ft .ft-say { margin: 8px 0 0; }
+  .ft td.ft-sig { font-weight: 650; }
+  .ft .ft-cd { max-width: 720px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .ft .ft-cd, html.red-mode .ft .ft-cd { background: transparent; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as F from '../../lib/sci/friedman-test';
+  import { svgPainter, canvasPainter, type Painter } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Palette, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ft')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const EX = 'Subject\tWeek 0\tWeek 4\tWeek 8\tWeek 12\n1\t7.2\t8.1\t9.3\t6.5\n2\t6.8\t7.9\t8.8\t7.1\n3\t8.0\t8.4\t9.9\t7.7\n4\t5.9\t7.0\t8.1\t6.2\n5\t7.5\t7.5\t9.0\t6.9\n6\t6.1\t6.8\t8.5\t6.1\n7\t7.9\t8.8\t9.7\t7.4\n8\t6.4\t7.2\t8.0\t6.6\n9\t7.0\t7.7\t9.1\t7.0\n10\t8.2\t8.0\t9.6\t7.9';
+  const box = q<HTMLTextAreaElement>('.ft-data');
+  box.value = EX;
+  const p4 = (v: number) => (v < 0.0001 ? '< 0.0001' : sig(v, 3));
+  let report: Section[] = [], copyText = '', csvText = '', cdDraw: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, cdSize: [number, number] = [480, 300];
+
+  function cell(tr: HTMLTableRowElement, t: string, cls = '') { const td = tr.insertCell(); td.textContent = t; if (cls) td.className = cls; return td; }
+  function head(table: HTMLElement, cols: [string, boolean][]) { const th = table.querySelector('thead')!; th.replaceChildren(); const tr = (th as HTMLTableSectionElement).insertRow(); for (const [t, r] of cols) { const c = document.createElement('th'); c.textContent = t; if (r) c.className = 'r'; tr.append(c); } }
+
+  /** Mean-rank plot with Nemenyi critical-difference bars. */
+  function cdFigure(names: string[], mr: number[], cd: number) {
+    const k = names.length, tmp = canvasPainter(document.createElement('canvas').getContext('2d')!), need = Math.max(...names.map((n, i) => tmp.measure(`${n} (${sig(mr[i], 3)})`, 13))) * 2 + 260, W = Math.max(480, Math.ceil(need)), groups = F.cdGroups(mr, cd);
+    const order = mr.map((_, i) => i).sort((a, b) => mr[a] - mr[b]);
+    const half = Math.ceil(k / 2), rowH = 20, top = 58, barBase = top + 12, labelTop = barBase + groups.length * 8 + 22;
+    const H = labelTop + half * rowH + 12;
+    const draw = (P: Painter, w: number, h: number, pal: Palette) => {
+      const padL = Math.max(...names.map((n, i) => P.measure(`${n} (${sig(mr[i], 3)})`, 13))) + 20, padR = padL;
+      const x0 = padL + 14, x1 = w - padR - 14, lo = 1, hi = k;
+      const X = (v: number) => x0 + ((v - lo) / (hi - lo || 1)) * (x1 - x0);
+      P.text(x0, 6, 'Mean rank (1 = lowest values)', 12, pal.muted, 'start', 'top');
+      P.line([[x0, top], [x1, top]], pal.ink, 1.4);
+      for (let v = 1; v <= k; v++) { P.line([[X(v), top - 5], [X(v), top]], pal.ink, 1.2); P.text(X(v), top - 8, String(v), 12, pal.ink, 'middle', 'bottom'); }
+      // critical difference scale
+      const cx = Math.min(x1, x0 + cd * ((x1 - x0) / (hi - lo || 1)));
+      P.line([[x0, 24], [cx, 24]], pal.accent, 2.2); P.line([[x0, 20], [x0, 28]], pal.accent, 1.6); P.line([[cx, 20], [cx, 28]], pal.accent, 1.6);
+      P.text(cx + 8, 24, `CD = ${sig(cd, 3)}`, 12, pal.accent, 'start', 'middle');
+      groups.forEach((g, gi) => { const a = Math.min(...g.map((i) => mr[i])), b = Math.max(...g.map((i) => mr[i])), y = barBase + gi * 8; P.line([[X(a) - 3, y], [X(b) + 3, y]], pal.ink, 3.4); });
+      order.forEach((ci, pos) => {
+        const left = pos < half, row = left ? pos : k - 1 - pos, y = labelTop + row * rowH, x = X(mr[ci]);
+        P.line([[x, top], [x, y], [left ? padL - 4 : w - padR + 4, y]], pal.muted, 1);
+        P.text(left ? padL - 8 : w - padR + 8, y, `${names[ci]} (${sig(mr[ci], 3)})`, 13, pal.ink, left ? 'end' : 'start', 'middle');
+      });
+    };
+    return { W, H, draw };
+  }
+
+  function calc() {
+    const err = q('.ft-err'); err.hidden = true;
+    const binary = q<HTMLSelectElement>('.ft-kind').value === 'binary';
+    q('.ft-kindhelp').textContent = binary ? "Cochran's Q: every cell is 1 or 0 (or yes/no, true/false). It asks whether the share of 1s is the same in every condition. Post hoc: exact McNemar test for each pair." : 'Friedman: each subject’s values are ranked across the conditions, and the test asks whether the conditions have different mean ranks. Post hoc: Nemenyi (on ranks) and Wilcoxon signed-rank for each pair.';
+    try {
+      const alpha = Number(q<HTMLInputElement>('.ft-alpha').value.replace(',', '.'));
+      if (!(alpha > 0 && alpha < 1)) throw new Error('Significance level α must be between 0 and 1, for example 0.05.');
+      const adj = q<HTMLSelectElement>('.ft-adj').value as F.Adj;
+      const P = F.parseWide(box.value, binary);
+      if (!P.data.length) throw new Error('No complete rows found. Every subject needs a number in every column.');
+      const k = P.names.length, nm = P.names, rows: string[][] = [], facts: [string, string][] = [];
+      q('.ft-out').hidden = false;
+      const cond = q('.ft-cond'), post = q('.ft-post'), cb = cond.querySelector('tbody')!, pb = post.querySelector('tbody')!; cb.replaceChildren(); pb.replaceChildren();
+      let big = '', say = '', cdBox = q('.ft-cdbox');
+      const adjName = adj === 'none' ? 'unadjusted' : adj === 'holm' ? 'Holm-adjusted' : 'Bonferroni-adjusted';
+      const csvRows: (string | number)[][] = [];
+      if (!binary) {
+        const f = F.friedman(P.data), sigAll = f.p < alpha;
+        big = `χ²(${f.df}) = ${sig(f.chi2, 4)}, p ${f.p < 0.0001 ? '< 0.0001' : '= ' + sig(f.p, 3)}`;
+        say = `${sigAll ? 'The conditions differ' : 'No clear difference between the conditions'} (α = ${alpha}). Kendall’s W = ${sig(f.W, 3)}, a ${F.wWord(f.W)} agreement across subjects.` + (f.tieCorrection < 1 ? ' Ties were corrected for.' : '');
+        facts.push(['Subjects', String(f.n) + (P.dropped ? ` (${P.dropped} row${P.dropped === 1 ? '' : 's'} left out)` : '')], ['Conditions', String(k)], ...(P.idColumn ? [['First column', 'used as subject names']] as [string, string][] : []), ['Friedman χ²', sig(f.chi2, 4)], ['df', String(f.df)], ['p-value', p4(f.p)], ["Kendall's W", sig(f.W, 3)]);
+        head(cond, [['Condition', false], ['n', true], ['Median', true], ['Mean rank', true], ['Rank sum', true]]);
+        nm.forEach((n, j) => { const tr = (cb as HTMLTableSectionElement).insertRow(); cell(tr, n); cell(tr, String(f.n), 'r'); cell(tr, sig(f.medians[j], 4), 'r'); cell(tr, sig(f.meanRanks[j], 4), 'r'); cell(tr, sig(f.rankSums[j], 4), 'r'); rows.push([n, String(f.n), sig(f.medians[j], 4), sig(f.meanRanks[j], 4), sig(f.rankSums[j], 4)]); csvRows.push(['condition', n, f.n, f.medians[j], f.meanRanks[j], f.rankSums[j]]); });
+        const nem = F.nemenyi(f), wil = F.pairwiseWilcoxon(P.data, adj), cd = F.criticalDifference(k, f.n, alpha);
+        head(post, [['Pair', false], ['Mean rank difference', true], ['Nemenyi p', true], ['Wilcoxon W', true], ['Wilcoxon p (' + adjName + ')', true]]);
+        const body: string[][] = [];
+        nem.forEach((r, x) => { const tr = (pb as HTMLTableSectionElement).insertRow(), w = wil[x]; const t = [`${nm[r.i]} vs ${nm[r.j]}`, sig(r.diff, 3), p4(r.p), sig(w.stat, 4), p4(w.padj)]; t.forEach((s, c) => { const td = cell(tr, s, c ? 'r' : ''); if ((c === 2 && r.p < alpha) || (c === 4 && w.padj < alpha)) td.classList.add('ft-sig'); }); body.push(t); csvRows.push(['pair', t[0], r.diff, r.p, w.stat, w.p, w.padj]); });
+        q('.ft-postnote').textContent = `Nemenyi p-values already account for all ${nem.length} comparisons. Wilcoxon p-values are ${adjName}. Bold means p < ${alpha}. Critical difference at α = ${alpha}: ${sig(cd, 4)} mean-rank units.`;
+        cdBox.hidden = false;
+        const fig = cdFigure(nm, f.meanRanks, cd); cdDraw = fig.draw; cdSize = [fig.W, fig.H];
+        report = [
+          { title: 'Friedman test', text: [big, say], facts },
+          { title: 'Conditions', table: { head: ['Condition', 'n', 'Median', 'Mean rank', 'Rank sum'], rows, align: ['l', 'r', 'r', 'r', 'r'] } },
+          { title: 'Post hoc comparisons', table: { head: ['Pair', 'Mean rank diff', 'Nemenyi p', 'Wilcoxon W', `Wilcoxon p (${adjName})`], rows: body, align: ['l', 'r', 'r', 'r', 'r'] }, note: q('.ft-postnote').textContent! },
+          { title: 'Mean ranks and critical difference', figure: { w: fig.W, h: fig.H, alt: 'Mean ranks of each condition with Nemenyi critical difference bars', draw: (ctx, w, h, pal) => fig.draw(canvasPainter(ctx), w, h, pal) } as Figure },
+        ];
+        copyText = [big, say, '', ...nm.map((n, j) => `${n}: mean rank ${sig(f.meanRanks[j], 4)}, median ${sig(f.medians[j], 4)}`)].join('\n');
+        csvText = csv([['kind', 'name', 'n or diff', 'median or Nemenyi p', 'mean rank or Wilcoxon W', 'rank sum or Wilcoxon p', 'Wilcoxon adj p'], ...csvRows.map((r) => [...r, ...Array(7 - r.length).fill('')])]);
+        paint(q<HTMLCanvasElement>('.ft-cd'), { w: fig.W, h: fig.H, alt: 'Mean ranks of each condition with Nemenyi critical difference bars', draw: (ctx, w, h, pal) => fig.draw(canvasPainter(ctx), w, h, pal) });
+      } else {
+        const c = F.cochranQ(P.data), sigAll = c.p < alpha;
+        big = `Q(${c.df}) = ${sig(c.Q, 4)}, p ${c.p < 0.0001 ? '< 0.0001' : '= ' + sig(c.p, 3)}`;
+        say = `${sigAll ? 'The share of “yes” differs between conditions' : 'No clear difference in the share of “yes” between conditions'} (α = ${alpha}).`;
+        facts.push(['Subjects', String(c.n) + (P.dropped ? ` (${P.dropped} left out)` : '')], ['Conditions', String(k)], ["Cochran's Q", sig(c.Q, 4)], ['df', String(c.df)], ['p-value', p4(c.p)]);
+        head(cond, [['Condition', false], ['n', true], ['Yes (1)', true], ['Share yes', true]]);
+        nm.forEach((n, j) => { const tr = (cb as HTMLTableSectionElement).insertRow(); cell(tr, n); cell(tr, String(c.n), 'r'); cell(tr, String(c.successes[j]), 'r'); cell(tr, sig(100 * c.props[j], 3) + ' %', 'r'); rows.push([n, String(c.n), String(c.successes[j]), sig(100 * c.props[j], 3) + ' %']); csvRows.push(['condition', n, c.n, c.successes[j], c.props[j]]); });
+        const mc = F.pairwiseMcnemar(P.data, adj);
+        head(post, [['Pair', false], ['Difference in share yes', true], ['Subjects who changed', true], ['McNemar p (' + adjName + ')', true]]);
+        const body: string[][] = [];
+        mc.forEach((r) => { const tr = (pb as HTMLTableSectionElement).insertRow(); const t = [`${nm[r.i]} vs ${nm[r.j]}`, sig(100 * r.diff, 3) + ' points', String(r.stat), p4(r.padj)]; t.forEach((s, x) => { const td = cell(tr, s, x ? 'r' : ''); if (x === 3 && r.padj < alpha) td.classList.add('ft-sig'); }); body.push(t); csvRows.push(['pair', t[0], r.diff, r.stat, r.p, r.padj]); });
+        q('.ft-postnote').textContent = `Exact two-sided McNemar test on the subjects who answered differently in the two conditions; p-values are ${adjName}. Bold means p < ${alpha}.`;
+        cdBox.hidden = true; cdDraw = null;
+        report = [
+          { title: "Cochran's Q test", text: [big, say], facts },
+          { title: 'Conditions', table: { head: ['Condition', 'n', 'Yes (1)', 'Share yes'], rows, align: ['l', 'r', 'r', 'r'] } },
+          { title: 'Post hoc comparisons', table: { head: ['Pair', 'Difference in share yes', 'Subjects who changed', `McNemar p (${adjName})`], rows: body, align: ['l', 'r', 'r', 'r'] }, note: q('.ft-postnote').textContent! },
+        ];
+        copyText = [big, say, '', ...nm.map((n, j) => `${n}: ${c.successes[j]} of ${c.n} yes`)].join('\n');
+        csvText = csv([['kind', 'name', 'n or diff', 'yes or changed', 'share or p', 'adj p'], ...csvRows.map((r) => [...r, ...Array(6 - r.length).fill('')])]);
+      }
+      q('.ft-big').textContent = big; q('.ft-say').textContent = say;
+      q('.ft-facts').replaceChildren(...facts.map(([k2, v]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k2; dd.textContent = v; d.append(dt, dd); return d; }));
+      q('.ft-svg').hidden = !cdDraw;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.ft-out').hidden = true; report = []; }
+  }
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 200); });
+  root.addEventListener('change', () => calc());
+  new MutationObserver(() => { if (!q('.ft-out').hidden) calc(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.ft-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.ft-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'friedman-test.csv', 'text/csv'); });
+  q('.ft-svg').addEventListener('click', () => { if (!cdDraw) return; const [w, h] = cdSize, P = svgPainter(w, h); P.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); cdDraw(P, w, h, LIGHT); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'friedman-mean-ranks.svg', 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Friedman test', subtitle: q('.ft-big').textContent ?? '', file: 'friedman-test', sections: report }));
+  calc();
+</script>

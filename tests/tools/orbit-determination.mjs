@@ -21,4 +21,11 @@ export default async ({ page, check, OUT, BASE, readFileSync, writeFileSync }) =
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.odc .od-csv')]); const f = OUT + 'od.csv'; await d.saveAs(f); const r = readFileSync(f, 'utf8').trim().split('\n'); check(r.length === 6 && r[0].startsWith('date_utc'), 'orbit-det: residual CSV (5 rows)'); }
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.odc .od-ecsv')]); const f = OUT + 'od-e.csv'; await d.saveAs(f); const r = readFileSync(f, 'utf8').trim().split('\n'); check(r.length === 9, 'orbit-det: ephemeris CSV (8 dates)'); }
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.odc .dl button[data-f=pdf]')]); check((await d.suggestedFilename()) === 'orbit-determination.pdf', 'orbit-det: PDF report'); }
+  // wishlist: planetary perturbations and a typed site
+  await page.selectOption('.odc .od-pre', '0'); await wait();
+  await page.selectOption('.odc .od-pert', 'all'); await page.waitForTimeout(2500);
+  check((await t('.od-big')).startsWith('a = 1.3500 AU') && (await t('.od-method')).includes('eight planets') || (await t('.od-method')).includes('all eight planets'), 'orbit-det: fit with all planets still recovers the orbit and says so in the method');
+  await page.selectOption('.odc .od-pert', 'none');
+  await page.fill('.odc .od-in', '2026-12-08 04:00:00, 00:11:35.01, +43:04:52.6, lon=-110.789 lat=32.4425 alt=2790\n2026-12-08 05:00:00, 00:12:35.01, +43:06:52.6, lon=-110.789 lat=32.4425 alt=2790\n2026-12-09 04:00:00, 00:23:02.4, +42:43:00.2, lon=-110.789 lat=32.4425 alt=2790'); await wait();
+  check(!(await t('.od-err')).includes('Line') , 'orbit-det: observations with a typed lon/lat/alt site are accepted');
 };

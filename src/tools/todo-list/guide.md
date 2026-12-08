@@ -12,7 +12,7 @@ order: 3277
 icon: check
 works: offline
 updated: 2026-12-05
-related: [planner, task-board, habit-tracker, grocery-list-maker]
+related: [planner, task-board, habit-tracker, grocery-list-maker, eisenhower-matrix]
 sources:
   - "Sort rules are fibub's own and shown on the page."
 flow:

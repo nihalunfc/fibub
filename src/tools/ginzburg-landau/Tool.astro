@@ -58,6 +58,18 @@ import Downloads from '../../components/Downloads.astro';
   </div>
 
   <div class="ax-card">
+    <h2>Superheating field of the Meissner state</h2>
+    <p class="ax-help" style="margin-top:0">How far can the field be raised above Hc before the field-free (Meissner) state cannot survive? Solves the static one-dimensional Ginzburg-Landau equations at the surface of a half space and follows the solution up in field until it ceases to exist (a fold): that is the superheating field H<sub>sh</sub>, the limit of stability to changes that are the same along the whole surface. For kappa above about 1.1, wavy changes along the surface break the state down a little earlier, so the number is then an upper bound (the full result tends to 0.745 Hc at large kappa).</p>
+    <div class="ax-grid"><label>kappa <input class="gl-shk" inputmode="decimal" value="1" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small gl-shrun">Find superheating field</button><button type="button" class="btn secondary small gl-shscan">Scan kappa (0.1 to 20)</button><span class="ax-help gl-shstat" style="margin:0"></span></div>
+    <p class="ax-err gl-sherr" hidden></p>
+    <div class="gl-shout" hidden>
+      <dl class="ax-facts gl-shfacts" style="margin-top:10px"></dl>
+      <div class="ax-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px"><div class="gl-c7box" hidden><canvas class="ax-fig gl-c7"></canvas><p class="ax-help" style="margin:4px 0 0">Order parameter and field just below the superheating field: the order parameter is pushed down near the surface.</p></div><div><canvas class="ax-fig gl-c8" hidden></canvas><p class="ax-help gl-c8h" style="margin:4px 0 0" hidden>Superheating field against kappa (the numbers from the equations), the small-kappa formula 2^(-1/4) / sqrt(kappa) and the published large-kappa limit 0.745. All in units of Hc.</p></div></div>
+    </div>
+  </div>
+
+  <div class="ax-card">
     <h2>Normal-superconducting wall: type I or type II?</h2>
     <p class="ax-help" style="margin-top:0">Solves the one-dimensional Ginzburg-Landau equations for a wall between a normal and a superconducting region at H = Hc. Its energy is positive for kappa below 1/sqrt(2) (type I: walls are costly) and negative above (type II: walls are favourable, so vortices form).</p>
     <div class="ax-grid"><label>kappa <input class="gl-wk" inputmode="decimal" value="0.5" /></label></div>
@@ -129,6 +141,9 @@ import Downloads from '../../components/Downloads.astro';
         else if (m.type === 'sweepDone') finishSweep(m);
         else if (m.type === 'wall') showWall(m);
         else if (m.type === 'scan') showScan(m);
+        else if (m.type === 'shOne') showSH(m);
+        else if (m.type === 'shScan') showSHScan(m);
+        else if (m.type === 'shProgress') q('.gl-shstat').textContent = `Scanning ${m.i + 1} of ${m.n}...`;
         else if (m.type === 'scanProgress') q('.gl-wstat').textContent = `Scanning ${m.i + 1} of ${m.n}...`;
       };
       worker.postMessage({ type: 'init', cfg: cfg(), play: playing, perFrame: Number(inp('.gl-sp').value) });
@@ -187,7 +202,7 @@ import Downloads from '../../components/Downloads.astro';
     const facts: [string, string][] = [['Time', fmt(f.t, 4)], ['Vortices (net winding)', String(f.nv)], ['Flux quanta in the sample', fmt(f.flux, 4)], ['Applied field H / Hc', fmt(Hhc, 4)], ['Average field B / Hc', fmt(Bhc, 4)], ['Magnetisation -4 pi M / Hc', fmt(Hhc - Bhc, 4)], ['Average |psi|^2', fmt(f.psi2, 3)], ['Bulk |psi|^2 (4 xi from edge)', fmt(f.psi2in, 3)], ['Free energy (per xi^2, sample total)', fmt(f.G, 5)], ['Hc2 / Hc = sqrt(2) kappa', fmt(S2 * k, 4)], ['Hc1 / Hc (theory, large kappa)', Number.isFinite(GLm.hc1OverHc(k)) ? fmt(GLm.hc1OverHc(k), 3) : 'none: type I'], ['Type', k > 1 / S2 ? 'II (vortices repel each other)' : 'I (kappa below 0.707)'], ['Time step', fmt(info.dt, 3)]];
     void abr; q('.gl-facts').replaceChildren(...facts.map(([a, b]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; return d; }));
     copyText = ['Ginzburg-Landau (fibub.com/science/ginzburg-landau/)', `kappa = ${k}, ${sel('.gl-shape').value === 'disc' ? 'disc' : 'square'} sample ${numOf('.gl-size')} xi, H = ${fmt(Hhc, 4)} Hc`, ...facts.map(([a, b]) => `${a}: ${b}`)].join('\n');
-    report = [{ title: 'State', facts }, { title: 'Sample', figure: { w: 520, h: 520, alt: 'Sample', draw: (ctx, W, H, pal) => fieldFig(pal).draw(ctx, W, H, pal) } }, { title: 'History', figure: fig }, ...(figM ? [{ title: 'Magnetisation curve', figure: figM }] : []), ...(figW ? [{ title: 'Wall', figure: figW }] : [])];
+    report = [{ title: 'State', facts }, { title: 'Sample', figure: { w: 520, h: 520, alt: 'Sample', draw: (ctx, W, H, pal) => fieldFig(pal).draw(ctx, W, H, pal) } }, { title: 'History', figure: fig }, ...(figM ? [{ title: 'Magnetisation curve', figure: figM }] : []), ...(figW ? [{ title: 'Wall', figure: figW }] : []), ...(figSH ? [{ title: 'Superheating field', figure: figSH }] : []), ...(figSH2 ? [{ title: 'Superheating field scan', figure: figSH2 }] : [])];
   }
   q('.gl-csv').addEventListener('click', () => save(new Blob([csv([['t', 'vortices', 'bulk_psi2'], ...ts.map((t, i) => [t, nvs[i], ps[i]])])], { type: 'text/csv' }), 'ginzburg-landau-history.csv', 'text/csv'));
   q('.gl-vcsv').addEventListener('click', () => { if (!latest) return; const h = info.h, r: (string | number)[][] = [['x_xi', 'y_xi', 'winding']]; for (let k = 0; k < latest.vort.length; k += 3) r.push([(latest.vort[k] + 0.5) * h, (latest.vort[k + 1] + 0.5) * h, latest.vort[k + 2]]); save(new Blob([csv(r)], { type: 'text/csv' }), 'ginzburg-landau-vortices.csv', 'text/csv'); });
@@ -235,6 +250,25 @@ import Downloads from '../../components/Downloads.astro';
     q('.gl-wstat').textContent = 'Done.'; q('.gl-wout').hidden = false; scanRes = { k: m.kappas, s: m.sigma }; q('.gl-c6').hidden = false;
     const f = mkFig(() => ({ series: [{ name: 'wall energy', x: m.kappas, y: m.sigma, mode: 'both', marker: 'circle', color: OKABE_ITO[0] }], xLabel: 'kappa', yLabel: 'Wall energy (Hc^2/8 pi x xi)', legend: 'none', marks: [{ kind: 'vline', at: 1 / S2, dash: [4, 4], label: '1/sqrt2' }, { kind: 'hline', at: 0, color: '#888' }] }), 520, 340, 'Wall energy against kappa'); paint(q<HTMLCanvasElement>('.gl-c6'), f); void scanRes;
     report = [...report.filter((s) => s.title !== 'Wall energy scan'), { title: 'Wall energy scan', figure: f }];
+  }
+  // ----- superheating field -----
+  let shScan: { k: number[]; h: number[] } | null = null, figSH: Figure | null = null, figSH2: Figure | null = null;
+  q('.gl-shrun').addEventListener('click', () => { const k = numOf('.gl-shk'); const e = q('.gl-sherr'); e.hidden = true; if (!(k >= 0.1 && k <= 20)) { e.textContent = 'kappa must be between 0.1 and 20.'; e.hidden = false; return; } q('.gl-shstat').textContent = 'Solving...'; worker?.postMessage({ type: 'shOne', kappa: k }); });
+  q('.gl-shscan').addEventListener('click', () => { const ks = Array.from({ length: 17 }, (_, i) => 0.1 * Math.pow(200, i / 16)); ks.push(1 / S2); ks.sort((a, b) => a - b); q('.gl-shstat').textContent = 'Scanning...'; worker?.postMessage({ type: 'shScan', kappas: ks }); });
+  function showSH(m: { kappa: number; Hsh: number; f0: number; x: number[]; f: number[]; B: number[]; converged: boolean }) {
+    q('.gl-shstat').textContent = 'Done.'; q('.gl-shout').hidden = false; q('.gl-c7box').hidden = false;
+    const hc1 = G_hc1(m.kappa), small = Math.pow(2, -0.25) / Math.sqrt(m.kappa);
+    const facts: [string, string][] = [['kappa', fmt(m.kappa, 4)], ['Superheating field H_sh / Hc (static, uniform)', fmt(m.Hsh, 5)], ['Order parameter at the surface at H_sh', fmt(m.f0, 4)], ['Small-kappa formula 2^(-1/4) / sqrt(kappa)', fmt(small, 4) + (m.kappa < 0.3 ? '' : ' (only good for kappa well below 1)')], ['Large-kappa limit (full stability analysis, published)', '0.7454 = sqrt(5) / 3; the uniform fold here tends to 1'], ['Hc1 / Hc (theory)', Number.isFinite(hc1) ? fmt(hc1, 4) : 'type I: no Hc1'], ['Meaning', m.kappa > 1.1 ? 'between Hc1 and H_sh a Meissner state can persist but is not the lowest-energy state; wavy changes along the surface may end it earlier than this number' : 'the Meissner state can persist, superheated, up to this field']];
+    q('.gl-shfacts').replaceChildren(...facts.map(([a, b]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; return d; }));
+    figSH = mkFig(() => ({ series: [{ name: 'psi(x)', x: m.x, y: m.f, mode: 'line', color: OKABE_ITO[0], width: 2 }, { name: 'B(x) / Hc', x: m.x, y: m.B, mode: 'line', color: OKABE_ITO[1], width: 2 }], xLabel: 'Depth below the surface x (coherence lengths)', yLabel: 'Value', legend: 'inside', yMin: 0 }), 520, 340, 'Order parameter and field below the surface just under the superheating field'); paint(q<HTMLCanvasElement>('.gl-c7'), figSH);
+    report = [...report.filter((s) => s.title !== 'Superheating field'), { title: 'Superheating field', facts: facts.map(([a, b]) => [a, b] as [string, string]), figure: figSH }];
+  }
+  function G_hc1(k: number) { return k > 1 / S2 ? Math.max(0, (Math.log(k) + 0.497) / (S2 * k)) : NaN; }
+  function showSHScan(m: { kappas: number[]; Hsh: number[] }) {
+    q('.gl-shstat').textContent = 'Done.'; q('.gl-shout').hidden = false; shScan = { k: m.kappas, h: m.Hsh }; q('.gl-c8').hidden = false; q('.gl-c8h').hidden = false;
+    const ks = m.kappas, kk = Array.from({ length: 60 }, (_, i) => 0.1 * Math.pow(200, i / 59));
+    figSH2 = mkFig(() => ({ series: [{ name: 'static fold (computed)', x: ks, y: m.Hsh, mode: 'both', marker: 'circle', color: OKABE_ITO[0], width: 2 }, { name: '2^(-1/4) / sqrt(kappa)', x: kk, y: kk.map((k) => Math.pow(2, -0.25) / Math.sqrt(k)), mode: 'line', color: OKABE_ITO[1], dash: [5, 4] }, { name: 'Hc', x: kk, y: kk.map(() => 1), mode: 'line', color: '#888888', dash: [2, 3] }, { name: '0.745 (large kappa, published)', x: kk, y: kk.map(() => Math.sqrt(5) / 3), mode: 'line', color: OKABE_ITO[2], dash: [6, 3] }], xLabel: 'kappa', yLabel: 'H_sh / Hc', xLog: true, yLog: true, legend: 'inside' }), 520, 340, 'Superheating field against kappa'); paint(q<HTMLCanvasElement>('.gl-c8'), figSH2);
+    report = [...report.filter((s) => s.title !== 'Superheating field scan'), { title: 'Superheating field scan', figure: figSH2 }]; void shScan;
   }
   wireDownloads(q('.dl'), () => ({ title: 'Ginzburg-Landau', subtitle: copyText.split('\n')[1] ?? '', file: 'ginzburg-landau', sections: report }));
   applyPreset(0);

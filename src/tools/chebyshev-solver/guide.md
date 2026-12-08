@@ -45,6 +45,7 @@ The same machinery solves differential equations. Type a second-order equation s
 - **Dirichlet, Neumann, Robin**: u = γ, u' = γ, or α u + β u' = γ at an end. First-order equations use the left end only.
 - **Starting guess**: used only by nonlinear equations. Bratu-type problems have two solutions; the guess picks one.
 - **Weight w(x)**: eigenproblems solve L u = λ w u. Leave it empty for w = 1.
+- **Convergence flags (eigenvalues)**: every eigenvalue is also computed on a grid about 1.5 times as large. The table shows the change and says "yes" when the two agree to 10⁻⁹ (relative to 1 + |λ|), or "NOT converged" when they do not, which happens for the upper eigenvalues of rough problems (a kinked or very narrow weight or potential) where the grid is capped at 201 points. Trust only the flagged-yes values, or ask for fewer eigenvalues.
 
 ## The method
 
@@ -58,7 +59,7 @@ Bessel's J0 on [0, 50] needs degree 56. It has 16 roots: 2.4048255577, 5.5200781
 
 - Chebfun also handles piecewise functions, splitting at breakpoints, and systems of equations, periodic problems (Fourier), PDEs and operator algebra. Here one smooth function, one equation, at most second order.
 - Collocation matrices get ill-conditioned for very fine grids; the grid stops at 513 points for BVPs and 201 for eigenproblems. Chebfun's ultraspherical method avoids this.
-- Eigenvalues far up the spectrum are not resolved; only the lowest few are reported.
+- Eigenvalues far up the spectrum are not resolved; only the lowest few are reported, and each one carries a converged or NOT converged flag.
 - Roots of functions with tails below about 10⁻¹³ of the maximum are not reported.
 
 ## FAQs

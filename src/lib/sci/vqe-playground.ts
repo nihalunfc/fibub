@@ -33,12 +33,14 @@ export function simplify(h: Ham): Ham {
   return { n: h.n, terms: [...m.entries()].filter(([, c]) => Math.abs(c) > 1e-14).map(([p, c]) => ({ c, p })) };
 }
 const op = (n: number, ops: [number, string][]) => { const a = Array(n).fill('I'); for (const [q, ch] of ops) a[q] = ch; return a.join(''); };
-export function tfim(n: number, J: number, h: number, ring: boolean): Ham {
-  const t: Term[] = []; for (let i = 0; i < (ring ? n : n - 1); i++) { if (n === 2 && i === 1) continue; t.push({ c: -J, p: op(n, [[i, 'Z'], [(i + 1) % n, 'Z']]) }); } for (let i = 0; i < n; i++) t.push({ c: -h, p: op(n, [[i, 'X']]) });
+/** Transverse-field Ising chain H = -J sum Z Z - h sum X, optionally with a longitudinal field -hz sum Z (aligned with the ferromagnet). */
+export function tfim(n: number, J: number, h: number, ring: boolean, hz = 0): Ham {
+  const t: Term[] = []; if (hz) for (let i = 0; i < n; i++) t.push({ c: -hz, p: op(n, [[i, 'Z']]) }); for (let i = 0; i < (ring ? n : n - 1); i++) { if (n === 2 && i === 1) continue; t.push({ c: -J, p: op(n, [[i, 'Z'], [(i + 1) % n, 'Z']]) }); } for (let i = 0; i < n; i++) t.push({ c: -h, p: op(n, [[i, 'X']]) });
   return simplify({ n, terms: t });
 }
-export function heisenberg(n: number, J: number, ring: boolean): Ham {
-  const t: Term[] = []; for (let i = 0; i < (ring ? n : n - 1); i++) { if (n === 2 && i === 1) continue; for (const ch of 'XYZ') t.push({ c: J, p: op(n, [[i, ch], [(i + 1) % n, ch]]) }); }
+/** Heisenberg chain H = J sum (XX + YY + ZZ), optionally with uniform fields + hz sum Z + hx sum X (the sign used by most variational-circuit papers: an odd ring with hz = 1 gains -1). */
+export function heisenberg(n: number, J: number, ring: boolean, hz = 0, hx = 0): Ham {
+  const t: Term[] = []; for (let i = 0; i < n; i++) { if (hz) t.push({ c: hz, p: op(n, [[i, 'Z']]) }); if (hx) t.push({ c: hx, p: op(n, [[i, 'X']]) }); } for (let i = 0; i < (ring ? n : n - 1); i++) { if (n === 2 && i === 1) continue; for (const ch of 'XYZ') t.push({ c: J, p: op(n, [[i, ch], [(i + 1) % n, ch]]) }); }
   return simplify({ n, terms: t });
 }
 export type Edge = [number, number, number];

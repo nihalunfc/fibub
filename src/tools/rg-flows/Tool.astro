@@ -1,0 +1,319 @@
+---
+// #T1659 RG flows: running couplings, gauge unification, beta-function fixed points, the epsilon expansion and real-space renormalisation maps. All computed in this page.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax rg">
+  <div class="ax-card">
+    <h2>What do you want to run?</h2>
+    <div class="ax-grid">
+      <label>Task <select class="rg-mode">
+        <option value="run">Running couplings: α_s (QCD) and α (QED)</option>
+        <option value="unify">Gauge couplings and unification (Standard Model, supersymmetry)</option>
+        <option value="beta">A beta function: flow, fixed points, stability</option>
+        <option value="rs">Real-space RG: Ising and percolation maps</option>
+      </select></label>
+    </div>
+  </div>
+
+  <!-- 1 running -->
+  <div class="ax-card rg-m rg-m-run">
+    <h2>Running couplings</h2>
+    <div class="ax-grid">
+      <label>α_s at the Z mass <input class="rg-a0" inputmode="decimal" /></label>
+      <label>Z mass M_Z (GeV) <input class="rg-mz" inputmode="decimal" /></label>
+      <label>Loop order for the table <select class="rg-loops"><option value="1">1 loop</option><option value="2">2 loops</option><option value="3">3 loops</option><option value="4" selected>4 loops</option></select></label>
+      <label>Evaluate at μ (GeV) <input class="rg-mu" inputmode="decimal" /></label>
+      <label>Plot from μ (GeV) <input class="rg-mulo" inputmode="decimal" /></label>
+      <label>Plot to μ (GeV) <input class="rg-muhi" inputmode="decimal" /></label>
+      <label>Charm threshold (GeV) <input class="rg-mc" inputmode="decimal" /></label>
+      <label>Bottom threshold (GeV) <input class="rg-mb" inputmode="decimal" /></label>
+      <label>Top threshold (GeV) <input class="rg-mt" inputmode="decimal" /></label>
+      <label>Fermions in the QED running <select class="rg-qed"><option value="lep">Leptons only (e, μ, τ)</option><option value="all">Leptons and quarks (effective masses)</option></select></label>
+    </div>
+    <p class="ax-help">The number of active quark flavours n<sub>f</sub> changes at the thresholds (α_s is continuous there). Run in either direction from M_Z.</p>
+    <p class="ax-err rg-err" hidden></p>
+    <dl class="ax-facts rg-facts"></dl>
+    <canvas class="ax-fig rg-f1"></canvas>
+    <p class="ax-help">α_s(μ) at one to four loops: the strong coupling falls with energy (asymptotic freedom) and grows without bound toward low energy. The curves differ most below 2 GeV.</p>
+    <canvas class="ax-fig rg-f2" style="margin-top:10px"></canvas>
+    <p class="ax-help">The inverse QED coupling 1/α(μ): the electromagnetic coupling grows slowly with energy as more charged particles become active. Steps in slope are at the fermion masses.</p>
+    <div class="ax-scroll"><table class="rg-tab"></table></div>
+  </div>
+
+  <!-- 2 unify -->
+  <div class="ax-card rg-m rg-m-unify" hidden>
+    <h2>Gauge couplings and unification</h2>
+    <div class="ax-grid">
+      <label>1/α_em at M_Z (MS-bar) <input class="rg-ia" inputmode="decimal" /></label>
+      <label>sin²θ_W at M_Z (MS-bar) <input class="rg-s2" inputmode="decimal" /></label>
+      <label>α_s at M_Z <input class="rg-as" inputmode="decimal" /></label>
+      <label>Supersymmetry scale M_SUSY (GeV) <input class="rg-ms" inputmode="decimal" /></label>
+      <label>Plot up to μ (GeV) <input class="rg-uhi" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">One-loop running of the three gauge couplings (U(1) in the grand-unified normalisation α₁ = (5/3) α_Y). In the Standard Model they nearly, but not exactly, meet; with the supersymmetric slopes above M_SUSY they meet at about 10¹⁶ GeV.</p>
+    <p class="ax-err rg-uerr" hidden></p>
+    <dl class="ax-facts rg-ufacts"></dl>
+    <canvas class="ax-fig rg-f3"></canvas>
+    <p class="ax-help">1/α₁, 1/α₂, 1/α₃ against μ. Solid: Standard Model. Dashed: supersymmetric slopes above M_SUSY.</p>
+  </div>
+
+  <!-- 3 beta -->
+  <div class="ax-card rg-m rg-m-beta" hidden>
+    <h2>A beta function</h2>
+    <div class="ax-grid">
+      <label>Example <select class="rg-bpre"></select></label>
+      <label>β(g) = dg / d ln μ <input class="rg-bf" spellcheck="false" /></label>
+      <label>Parameters (name = value, …) <input class="rg-bp" spellcheck="false" /></label>
+      <label>Show g from <input class="rg-glo" inputmode="decimal" /></label>
+      <label>Show g to <input class="rg-ghi" inputmode="decimal" /></label>
+      <label>Start the flow at g₀ <input class="rg-g0" inputmode="decimal" /></label>
+      <label>Flow over ln(μ/μ₀) from 0 to <input class="rg-l1" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">Write the coupling as <b>g</b>. dg/d ln μ = β(g) means the coupling moves up where β is positive as you go to higher energy (the ultraviolet) and down where it is negative. A positive ln(μ/μ₀) range runs to the UV, a negative range to the infrared. Parameters are named numbers used in the formula, for example <code>eps = 1, n = 1</code>.</p>
+    <p class="ax-err rg-berr" hidden></p>
+    <p class="ax-note rg-bnote"></p>
+    <dl class="ax-facts rg-bfacts"></dl>
+    <div class="ax-scroll"><table class="rg-fptab"></table></div>
+    <canvas class="ax-fig rg-f4"></canvas>
+    <p class="ax-help">β(g) against g. Dots are fixed points (β = 0). Where the curve crosses zero going up, the flow towards the infrared ends there (infrared stable); where it crosses going down, the flow towards the ultraviolet ends there.</p>
+    <canvas class="ax-fig rg-f5" style="margin-top:10px"></canvas>
+    <p class="ax-help rg-f5help">The coupling g against ln(μ/μ₀) from your starting value.</p>
+    <div class="rg-eps" hidden>
+      <h3>Critical exponents of the O(n) model from the ε-expansion</h3>
+      <dl class="ax-facts rg-efacts"></dl>
+    </div>
+  </div>
+
+  <!-- 4 real space -->
+  <div class="ax-card rg-m rg-m-rs" hidden>
+    <h2>Real-space renormalisation</h2>
+    <div class="ax-grid">
+      <label>Scheme <select class="rg-sch"></select></label>
+      <label class="rg-mkp">Dimension d (Migdal-Kadanoff) <input class="rg-d" inputmode="numeric" value="2" /></label>
+      <label class="rg-mkp">Scale factor b <input class="rg-b" inputmode="numeric" value="2" /></label>
+      <label>Start at <span class="rg-var">K</span> = <input class="rg-x0" inputmode="decimal" /></label>
+      <label>Number of steps <input class="rg-steps" inputmode="numeric" value="10" /></label>
+    </div>
+    <p class="ax-help rg-snote"></p>
+    <p class="ax-err rg-serr" hidden></p>
+    <dl class="ax-facts rg-sfacts"></dl>
+    <div class="ax-scroll"><table class="rg-sfp"></table></div>
+    <canvas class="ax-fig rg-f6"></canvas>
+    <p class="ax-help">The map K′ = R(K) (blue) against the line K′ = K (grey). Fixed points are where they cross. The orange path is the flow from your starting value: it moves away from the unstable (critical) point and towards a stable one.</p>
+    <canvas class="ax-fig rg-f7" style="margin-top:10px"></canvas>
+    <p class="ax-help">The coupling after each step for your start value and for values just above and just below the critical point: they run off in opposite directions.</p>
+    <div class="ax-scroll"><table class="rg-itab"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row"><button type="button" class="btn secondary small rg-copy">Copy result</button><button type="button" class="btn secondary small rg-csv">Download data (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as R from '../../lib/sci/rg-flows';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rg')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const selc = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const shown = (c: string, msg: string) => { q(c).textContent = msg; q(c).hidden = !msg; return !!msg; };
+  const CW = Math.max(300, Math.min(720, root.clientWidth - 40)), CH = (h: number) => (CW < 500 ? Math.round(h * 0.9) : h);
+  const th = (el: HTMLTableElement, head: string[], rows: string[][], rc: number[]) => {
+    el.innerHTML = '<thead><tr>' + head.map((h, i) => `<th${rc.includes(i) ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr></thead><tbody></tbody>';
+    rows.forEach((r) => { const tr = el.tBodies[0].insertRow(); r.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (rc.includes(j)) td.className = 'r'; }); });
+  };
+  const logs = (lo: number, hi: number, n: number) => Array.from({ length: n }, (_, i) => Math.exp(Math.log(lo) + ((Math.log(hi) - Math.log(lo)) * i) / (n - 1)));
+  const lin = (lo: number, hi: number, n: number) => Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
+  const figIds = ['.rg-f1', '.rg-f2', '.rg-f3', '.rg-f4', '.rg-f5', '.rg-f6', '.rg-f7'];
+  const figs: (Figure | undefined)[] = [];
+  const put = (i: number, f: Figure | undefined) => { figs[i] = f; const c = q<HTMLCanvasElement>(figIds[i]); if (f) { c.hidden = false; paint(c, f); } else c.hidden = true; };
+  const out: Record<string, { copy: string; csv: string; report: Section[] }> = { run: { copy: '', csv: '', report: [] }, unify: { copy: '', csv: '', report: [] }, beta: { copy: '', csv: '', report: [] }, rs: { copy: '', csv: '', report: [] } };
+  const g4 = (x: number) => sig(x, 5);
+
+  // ---- 1 running
+  function computeRun() {
+    const a0 = num(inp('.rg-a0').value), MZ = num(inp('.rg-mz').value), mu = num(inp('.rg-mu').value), lo = num(inp('.rg-mulo').value), hi = num(inp('.rg-muhi').value), loops = Number(selc('.rg-loops').value);
+    const t: R.Thresholds = { mc: num(inp('.rg-mc').value), mb: num(inp('.rg-mb').value), mt: num(inp('.rg-mt').value) };
+    const bad = !(a0 > 0.02 && a0 < 0.5) ? 'α_s at M_Z: a number between 0.02 and 0.5 (the world average is about 0.118).' : !(MZ > 1 && MZ < 1e4) ? 'Z mass: a number of GeV, for example 91.1876.' : !(mu >= 0.3 && mu <= 1e19) ? 'Evaluate at μ: between 0.3 GeV and 10¹⁹ GeV (below that perturbation theory fails).' : !(lo >= 0.3 && hi > lo * 1.01 && hi <= 1e19) ? 'Plot range: from 0.3 GeV up to 10¹⁹ GeV, with the upper value above the lower.' : !(t.mc > 0.3 && t.mc < t.mb && t.mb < t.mt) ? 'Thresholds: charm < bottom < top, all above 0.3 GeV.' : '';
+    if (shown('.rg-err', bad)) return;
+    const a = (m: number, L = loops) => R.runAlphaS(a0, MZ, m, L, t);
+    const v = a(mu), nf = R.nfAt(mu, t), lam1 = R.scaleAlphaOne(a0, MZ, loops, t);
+    const ferm = selc('.rg-qed').value === 'lep' ? R.LEPTONS : [...R.LEPTONS, ...R.QUARKS];
+    const facts: [string, string, string][] = [
+      [`α_s at ${sig(mu, 5)} GeV`, Number.isFinite(v) ? g4(v) : 'perturbation theory fails here', `${loops} loop${loops > 1 ? 's' : ''}, n_f = ${nf} active flavours; coupling at M_Z = ${sig(a0, 4)}`],
+      ['Coupling at low energy', Number.isFinite(lam1) ? `α_s reaches 1 near ${sig(lam1, 3)} GeV` : 'stays below 1 down to 0.2 GeV', 'where perturbation theory stops being trustworthy (not the same as Λ_QCD)'],
+      [`1/α_QED at ${sig(mu, 5)} GeV`, sig(R.invAlphaQED(mu, ferm), 6), `1/α(0) = ${sig(1 / R.ALPHA0, 9)}; 1/α(M_Z) = ${sig(R.invAlphaQED(MZ, ferm), 6)} with these fermions (measured about 127.95)`],
+      ['One-loop QED Landau pole', `${sig(R.landauPoleQED(MZ, ferm), 3)} GeV`, 'where 1/α would reach zero if nothing else changed (far above any known physics)'],
+    ];
+    q('.rg-facts').replaceChildren(...facts.map((f) => fact(...f)));
+    const xs = logs(lo, hi, 160);
+    const series = [1, 2, 3, 4].map((L, i) => ({ name: `${L} loop${L > 1 ? 's' : ''}`, x: xs, y: xs.map((m) => a(m, L)), mode: 'line' as const, color: OKABE_ITO[i], dash: L === loops ? undefined : [5, 3], width: L === loops ? 2.4 : 1.4 }));
+    const f1 = chartFigure({ w: CW, h: CH(380), xLog: true, xLabel: 'energy μ (GeV)', yLabel: 'α_s(μ)', yMin: 0, yMax: Math.min(1.2, Math.max(0.5, ...series.flatMap((s) => s.y.filter(Number.isFinite)).slice(0, 400)) * 1.05), series, legend: 'inside', marks: [{ kind: 'vline', at: MZ, color: '#888888', dash: [3, 3], label: 'M_Z' }].filter((m) => m.at > lo && m.at < hi) }, 'Strong coupling against energy at one to four loops');
+    put(0, f1);
+    const f2 = chartFigure({ w: CW, h: CH(300), xLog: true, xLabel: 'energy μ (GeV)', yLabel: '1/α(μ)', series: [{ name: selc('.rg-qed').value === 'lep' ? 'leptons' : 'leptons and quarks', x: xs, y: xs.map((m) => R.invAlphaQED(m, ferm)), mode: 'line' as const }], legend: 'none', marks: [{ kind: 'vline', at: MZ, color: '#888888', dash: [3, 3], label: 'M_Z' }].filter((m) => m.at > lo && m.at < hi) }, 'Inverse electromagnetic coupling against energy');
+    put(1, f2);
+    const rows = [1, 2, 3, 4].map((L) => [`${L} loop${L > 1 ? 's' : ''}`, ...[1, 1.777, 4.18, 10, MZ, 1000].map((m) => { const x = a(m, L); return Number.isFinite(x) ? g4(x) : '–'; })]);
+    th(q<HTMLTableElement>('.rg-tab'), ['α_s at μ =', '1 GeV', '1.777 GeV', '4.18 GeV', '10 GeV', `${sig(MZ, 6)} GeV`, '1 TeV'], rows, [1, 2, 3, 4, 5, 6]);
+    out.run = { copy: `Running couplings, alpha_s(MZ) = ${a0} at MZ = ${MZ} GeV, ${loops} loops\n` + facts.map((f) => `${f[0]}: ${f[1]}`).join('\n') + '\n' + rows.map((r) => r.join('\t')).join('\n'),
+      csv: csv([['mu_GeV', 'alpha_s_1loop', 'alpha_s_2loop', 'alpha_s_3loop', 'alpha_s_4loop', 'inv_alpha_qed'], ...xs.map((m, i) => [m, ...series.map((s) => s.y[i]), R.invAlphaQED(m, ferm)])]),
+      report: [{ title: 'Result', facts: facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'α_s against energy', figure: f1 }, { title: '1/α against energy', figure: f2 }, { title: 'α_s table', table: { head: ['', '1 GeV', '1.777', '4.18', '10', `${sig(MZ, 6)}`, '1 TeV'], rows, align: ['l', 'r', 'r', 'r', 'r', 'r', 'r'] } }] };
+  }
+
+  // ---- 2 unify
+  function computeUnify() {
+    const ia = num(inp('.rg-ia').value), s2 = num(inp('.rg-s2').value), as = num(inp('.rg-as').value), ms = num(inp('.rg-ms').value), hi = num(inp('.rg-uhi').value), MZ = 91.1876;
+    const bad = !(ia > 100 && ia < 160) ? '1/α_em at M_Z: a number near 128.' : !(s2 > 0.1 && s2 < 0.4) ? 'sin²θ_W: a number near 0.231.' : !(as > 0.05 && as < 0.3) ? 'α_s: a number near 0.118.' : !(ms >= 100 && ms <= 1e8) ? 'M_SUSY: from 100 GeV to 10⁸ GeV.' : !(hi > 1e4 && hi <= 1e20) ? 'Plot up to: between 10⁴ and 10²⁰ GeV.' : '';
+    if (shown('.rg-uerr', bad)) return;
+    const g0 = R.gaugeAtMZ(ia, s2, as), pairs: [number, number, string][] = [[0, 1, 'α₁ = α₂'], [1, 2, 'α₂ = α₃'], [0, 2, 'α₁ = α₃']];
+    const sm = pairs.map(([i, j]) => R.crossing(g0, MZ, i, j, null)), ss = pairs.map(([i, j]) => R.crossing(g0, MZ, i, j, ms));
+    const spread = (a: number[]) => (a.every(Number.isFinite) ? `${sig(Math.max(...a) / Math.min(...a), 3)} (largest over smallest crossing scale)` : 'they do not all meet');
+    const facts: [string, string, string][] = [
+      ['1/α₁, 1/α₂, 1/α₃ at M_Z', g0.map((v) => sig(v, 5)).join(', '), 'α₁ = (5/3) α / cos²θ, α₂ = α / sin²θ, α₃ = α_s'],
+      ...pairs.map(([, , lab], k) => [`${lab}: Standard Model`, Number.isFinite(sm[k]) ? `${sig(sm[k], 3)} GeV` : 'no crossing below 10²⁰ GeV', `with the supersymmetric slopes above ${sig(ms, 3)} GeV: ${Number.isFinite(ss[k]) ? sig(ss[k], 3) + ' GeV' : 'none'}`] as [string, string, string]),
+      ['Do they meet?', `Standard Model: ${spread(sm)}`, `Supersymmetric: ${spread(ss)}. A perfect meeting point has ratio 1`],
+    ];
+    q('.rg-ufacts').replaceChildren(...facts.map((f) => fact(...f)));
+    const xs = logs(MZ, hi, 200), run = (s: number | null) => xs.map((m) => R.gaugeRun(g0, MZ, m, s));
+    const a = run(null), b = run(ms), cols = [OKABE_ITO[0], OKABE_ITO[1], OKABE_ITO[2]], nm = ['1/α₁ (U(1))', '1/α₂ (SU(2))', '1/α₃ (SU(3))'];
+    const series = [0, 1, 2].map((i) => ({ name: nm[i], x: xs, y: a.map((r) => r[i]), mode: 'line' as const, color: cols[i], width: 2 })).concat([0, 1, 2].map((i) => ({ name: '', x: xs, y: b.map((r) => r[i]), mode: 'line' as const, color: cols[i], width: 1.5, dash: [5, 3] } as any)));
+    const f3 = chartFigure({ w: CW, h: CH(400), xLog: true, xLabel: 'energy μ (GeV)', yLabel: '1/α_i(μ)', yMin: 0, series, legend: 'inside' }, 'Inverse gauge couplings against energy, Standard Model and supersymmetric');
+    put(2, f3);
+    out.unify = { copy: `Gauge couplings: 1/alpha at MZ = ${g0.map((v) => sig(v, 5)).join(', ')}\n` + facts.slice(1).map((f) => `${f[0]}: ${f[1]} (${f[2]})`).join('\n'),
+      csv: csv([['mu_GeV', 'inv_alpha1_SM', 'inv_alpha2_SM', 'inv_alpha3_SM', 'inv_alpha1_SUSY', 'inv_alpha2_SUSY', 'inv_alpha3_SUSY'], ...xs.map((m, i) => [m, ...a[i], ...b[i]])]),
+      report: [{ title: 'Result', facts: facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Running', figure: f3 }] };
+  }
+
+  // ---- 3 beta
+  type BP = { id: string; name: string; f: string; p: string; lo: number; hi: number; g0: number; l1: number; note: string; eps?: boolean };
+  const BPRE: BP[] = [
+    { id: 'phi4', name: 'φ⁴ theory in d = 4 − ε, O(n), two loops (Wilson-Fisher)', f: '-eps*g + (n+8)/6*g^2 - (3*n+14)/12*g^3', p: 'eps = 0.2, n = 1', lo: -0.1, hi: 1.2, g0: 0.05, l1: -120, eps: true, note: 'The Gaussian fixed point g = 0 is unstable for ε > 0, and the Wilson-Fisher fixed point at g* ≈ 6ε/(n + 8) is infrared stable: it governs critical behaviour in three dimensions. Normalisation: the one-loop fixed point is 6ε/(n + 8). The flow runs to the infrared (negative ln μ).' },
+    { id: 'qed', name: 'QED, one loop (dα/d ln μ)', f: '2*g^2/(3*pi)', p: '', lo: 0, hi: 0.1, g0: 0.0073, l1: 20, note: 'A positive β: the coupling grows with energy and has a Landau pole at ln μ = 3π/(2α) above the starting point; there is no fixed point except g = 0 (marginal).' },
+    { id: 'qcd', name: 'QCD, two loops (dα_s/d ln μ, n_f = 5)', f: '-(11 - 2*nf/3)/(2*pi)*g^2 - (102 - 38*nf/3)/(8*pi^2)*g^3', p: 'nf = 5', lo: 0, hi: 1, g0: 0.118, l1: 5, note: 'Negative β: asymptotic freedom. The coupling falls towards zero at high energy and grows at low energy.' },
+    { id: 'bz', name: 'QCD with 16 flavours: the Banks-Zaks fixed point', f: '-(11 - 2*nf/3)/(2*pi)*g^2 - (102 - 38*nf/3)/(8*pi^2)*g^3', p: 'nf = 16', lo: 0, hi: 0.15, g0: 0.1, l1: -60, note: 'With 16 flavours the one-loop term is small and the two-loop term has the opposite sign, so β has a second zero at α* = -4π b₀/b₁ = 0.0416, infrared stable: the theory becomes conformal at long distance.' },
+    { id: 'toy', name: 'A toy with a UV fixed point: β = g (g − 1)(g − 2)', f: 'g*(g-1)*(g-2)', p: '', lo: -0.5, hi: 2.5, g0: 0.5, l1: 8, note: 'Three fixed points: g = 0 and g = 2 have a positive slope and are infrared stable, g = 1 has a negative slope and is a UV fixed point where the flow ends if you go to high energy.' },
+  ];
+  BPRE.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; selc('.rg-bpre').append(o); });
+  { const o = document.createElement('option'); o.value = ''; o.textContent = 'Your own'; selc('.rg-bpre').append(o); }
+  let epsOK = false;
+  const setBeta = (p: BP) => { inp('.rg-bf').value = p.f; inp('.rg-bp').value = p.p; inp('.rg-glo').value = String(p.lo); inp('.rg-ghi').value = String(p.hi); inp('.rg-g0').value = String(p.g0); inp('.rg-l1').value = String(p.l1); q('.rg-bnote').textContent = p.note; epsOK = !!p.eps; };
+  function computeBeta() {
+    const lo = num(inp('.rg-glo').value), hi = num(inp('.rg-ghi').value), g0 = num(inp('.rg-g0').value), l1 = num(inp('.rg-l1').value);
+    const bf = R.compileBeta(inp('.rg-bf').value, inp('.rg-bp').value);
+    const bad = bf.error || (!Number.isFinite(lo) || !Number.isFinite(hi) || !(hi > lo) ? 'Show g from … to …: two numbers with the second larger.' : !Number.isFinite(g0) ? 'Start the flow at: a number.' : !(Math.abs(l1) > 0 && Math.abs(l1) <= 1000) ? 'Flow range: a nonzero number of e-folds, at most 1000 in either direction.' : !Number.isFinite(bf.f(lo)) || !Number.isFinite(bf.f(hi)) || !Number.isFinite(bf.f((lo + hi) / 2)) ? 'The formula gives no finite value in that range of g: check it or narrow the range.' : '');
+    if (shown('.rg-berr', bad)) { q('.rg-bfacts').replaceChildren(); return; }
+    const fps = R.fixedPoints(bf.f, lo, hi);
+    th(q<HTMLTableElement>('.rg-fptab'), ['Fixed point g*', 'Slope β′(g*)', 'Type', 'Meaning'], fps.map((p) => [sig(p.g, 6), sig(p.slope, 5), p.kind, p.meaning]), [0, 1]);
+    q('.rg-fptab').querySelectorAll('td:last-child').forEach((td) => { (td as HTMLElement).style.whiteSpace = 'normal'; (td as HTMLElement).style.minWidth = '240px'; });
+    const flow = R.integrateFlow(bf.f, g0, l1, 1600);
+    const facts: [string, string, string][] = [[fps.length ? `${fps.length} fixed point${fps.length > 1 ? 's' : ''}` : 'No fixed point', fps.length ? fps.map((p) => sig(p.g, 5)).join(', ') : 'β has no zero in this range', 'zeros of β(g)']];
+    if (flow.blowUp !== null) facts.push(['The flow runs away', `at ln(μ/μ₀) ≈ ${sig(flow.blowUp, 4)}`, 'the coupling becomes infinite there (a Landau pole when running to the UV) or leaves the range']);
+    else facts.push(['The flow ends at', `g = ${sig(flow.g[flow.g.length - 1], 6)}`, `after ln(μ/μ₀) = ${sig(l1, 4)}${fps.length ? `; nearest fixed point ${sig(fps.reduce((b, p) => (Math.abs(p.g - flow.g[flow.g.length - 1]) < Math.abs(b.g - flow.g[flow.g.length - 1]) ? p : b)).g, 5)}` : ''}`]);
+    q('.rg-bfacts').replaceChildren(...facts.map((f) => fact(...f)));
+    const gs = lin(lo, hi, 400), bs = gs.map(bf.f);
+    const f4 = chartFigure({ w: CW, h: CH(320), xLabel: 'coupling g', yLabel: 'β(g) = dg / d ln μ', series: [{ name: 'β(g)', x: gs, y: bs, mode: 'line' }, { name: 'fixed points', x: fps.map((p) => p.g), y: fps.map(() => 0), mode: 'points', marker: 'circle', size: 6, color: '#000000' }], legend: 'inside' }, 'Beta function with its fixed points');
+    put(3, f4);
+    const f5 = chartFigure({ w: CW, h: CH(300), xLabel: 'ln(μ / μ₀)', yLabel: 'g', series: [{ name: 'g(μ)', x: flow.ell, y: flow.g, mode: 'line', color: OKABE_ITO[1] }, ...fps.map((p, i) => ({ name: i === 0 ? 'fixed points' : '', x: [Math.min(0, l1), Math.max(0, l1)], y: [p.g, p.g], mode: 'line' as const, color: '#888888', dash: [4, 3] }))], legend: 'inside' }, 'Coupling against the logarithm of the energy scale');
+    put(4, f5);
+    // epsilon expansion
+    const eps = R.compileBeta('eps', inp('.rg-bp').value), nn = R.compileBeta('n', inp('.rg-bp').value);
+    const showEps = epsOK && !eps.error && !nn.error && inp('.rg-bp').value.includes('eps') && inp('.rg-bp').value.includes('n');
+    q('.rg-eps').hidden = !showEps;
+    let epsText = '';
+    if (showEps) {
+      const pv = (name: string) => { const m = new RegExp(`${name}\\s*=\\s*([-+0-9.eE]+)`).exec(inp('.rg-bp').value); return m ? Number(m[1]) : NaN; };
+      const e = pv('eps'), n = pv('n');
+      if (Number.isFinite(e) && Number.isFinite(n) && e > 0 && e <= 1 && n > -2) {
+        const x = R.epsExpansion(n, e);
+        const ef: [string, string, string][] = [
+          ['Fixed point of the two-loop β', Number.isFinite(x.uStar2) ? `u* = ${sig(x.uStar2, 5)}` : 'none at this ε (the two-loop truncation has no real zero)', `one loop: 6ε/(n + 8) = ${sig(x.uStar1, 5)}`],
+          ['η', sig(x.eta, 5), '(n + 2) ε² / 2(n + 8)², to order ε²'],
+          ['ν', `${sig(x.nuSeries, 5)} (series in ε), ${sig(x.nuFromInv, 5)} (from 1/ν)`, '1/ν = 2 − (n+2)ε/(n+8) − (n+2)(13n+44)ε²/2(n+8)³; the two forms differ at order ε³, a measure of the uncertainty'],
+          ['γ = ν (2 − η)', sig(x.gamma, 5), 'susceptibility exponent'],
+          ['β (order parameter)', sig(x.beta, 5), 'ν (d − 2 + η) / 2, with d = 4 − ε'],
+          ['α (specific heat)', sig(x.alpha, 5), '2 − d ν'],
+          ['δ (critical isotherm)', sig(x.delta, 5), '(d + 2 − η) / (d − 2 + η)'],
+        ];
+        if (Math.abs(e - 1) < 1e-9 && n === 1) ef.push(['Three-dimensional Ising model, for comparison', 'ν ≈ 0.630, η ≈ 0.036, γ ≈ 1.237', 'best known values from Monte Carlo and the conformal bootstrap; ε = 1 is a large extrapolation, so only rough agreement is expected']);
+        q('.rg-efacts').replaceChildren(...ef.map((f) => fact(...f))); epsText = ef.map((f) => `${f[0]}: ${f[1]}`).join('\n');
+      } else { q('.rg-efacts').replaceChildren(fact('Set eps between 0 and 1 and n above −2', '')); }
+    }
+    out.beta = { copy: `Beta function: ${inp('.rg-bf').value}  (${inp('.rg-bp').value})\n` + facts.map((f) => `${f[0]}: ${f[1]}`).join('\n') + '\n' + fps.map((p) => `g* = ${sig(p.g, 6)}  slope ${sig(p.slope, 5)}  ${p.kind}`).join('\n') + (epsText ? '\n' + epsText : ''),
+      csv: csv([['g', 'beta'], ...gs.map((g, i) => [g, bs[i]]), [], ['ln_mu_over_mu0', 'g'], ...flow.ell.map((l, i) => [l, flow.g[i]])]),
+      report: [{ title: 'Beta function', facts: [['β(g)', inp('.rg-bf').value], ['parameters', inp('.rg-bp').value || 'none'], ...facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string])] }, { title: 'Fixed points', table: { head: ['g*', 'slope', 'type'], rows: fps.map((p) => [sig(p.g, 6), sig(p.slope, 5), p.kind]), align: ['r', 'r', 'l'] } }, { title: 'β against g', figure: f4 }, { title: 'The flow', figure: f5 }] };
+  }
+
+  // ---- 4 real space
+  R.SCHEMES.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; selc('.rg-sch').append(o); });
+  const curScheme = (): R.Scheme | null => { const id = selc('.rg-sch').value; if (id === 'mk') { const d = Math.round(num(inp('.rg-d').value)), b = Math.round(num(inp('.rg-b').value)); if (!(d >= 1 && d <= 6) || !(b >= 2 && b <= 6)) return null; return R.mkMK(d, b); } return R.SCHEMES.find((s) => s.id === id)!; };
+  function computeRs() {
+    q('.rg-mkp').hidden = selc('.rg-sch').value !== 'mk'; (root.querySelectorAll('.rg-mkp') as NodeListOf<HTMLElement>).forEach((e) => { e.hidden = selc('.rg-sch').value !== 'mk'; });
+    const s = curScheme();
+    if (!s) { shown('.rg-serr', 'Migdal-Kadanoff: dimension d from 1 to 6 and scale factor b from 2 to 6 (whole numbers).'); return; }
+    const x0 = num(inp('.rg-x0').value), steps = Math.round(num(inp('.rg-steps').value));
+    if (shown('.rg-serr', !(x0 > 0 && x0 < s.hi * 1.0001) ? `Start value: a number above 0 and up to ${s.hi}.` : !(steps >= 1 && steps <= 60) ? 'Number of steps: 1 to 60.' : '')) return;
+    q('.rg-snote').textContent = s.note; q('.rg-var').textContent = s.var.startsWith('p') ? 'p' : 'K';
+    const fp = R.rsFixed(s), crit = fp.find((f) => f.lambda > 1 && f.x > 1e-6);
+    const facts: [string, string, string][] = [];
+    if (crit) {
+      const nu = R.nuOf(s, crit.lambda);
+      facts.push([`Critical point ${s.var.startsWith('p') ? 'p*' : 'K*'}`, sig(crit.x, 6), s.var.startsWith('p') ? 'the occupation probability where the clusters first span' : `the critical coupling; k T_c / J = 1/K* = ${sig(1 / crit.x, 5)}`]);
+      facts.push(['Eigenvalue λ = R′(x*)', sig(crit.lambda, 6), 'one step of rescaling by b multiplies a small deviation from the critical point by λ']);
+      facts.push(['Correlation-length exponent ν', sig(nu, 5), `ν = ln b / ln λ with b = ${sig(s.b, 5)}`]);
+      if (Number.isFinite(s.exactC)) facts.push(['Exact answer', `${s.var.startsWith('p') ? 'p_c' : 'K_c'} = ${sig(s.exactC, 6)}, ν = ${sig(s.exactNu, 5)}`, s.exactNote]);
+      else facts.push(['For comparison', s.exactNote || '', '']);
+    } else facts.push(['No critical point', 'every start flows to the same fixed point', s.exactNote]);
+    q('.rg-sfacts').replaceChildren(...facts.map((f) => fact(...f)));
+    th(q<HTMLTableElement>('.rg-sfp'), ['Fixed point', 'λ = R′', 'Kind'], fp.map((f) => [sig(f.x, 6), sig(f.lambda, 5), f.label]), [0, 1]);
+    const path = R.iterate(s, x0, steps);
+    const xs = lin(1e-6, s.hi, 300), cob: { x: number[]; y: number[] } = { x: [], y: [] };
+    cob.x.push(path[0]); cob.y.push(0);
+    for (let i = 0; i < steps; i++) { cob.x.push(path[i], path[i + 1]); cob.y.push(path[i + 1], path[i + 1]); }
+    const ymax = Math.min(s.hi * 1.2, Math.max(s.hi, ...cob.y.filter(Number.isFinite)));
+    const f6 = chartFigure({ w: CW, h: CH(380), xLabel: s.var.startsWith('p') ? 'p' : 'K', yLabel: s.var.startsWith('p') ? "p′" : "K′", xMin: 0, xMax: s.hi, yMin: 0, yMax: ymax, series: [{ name: "K′ = R(K)", x: xs, y: xs.map(s.map), mode: 'line' }, { name: 'K′ = K', x: [0, s.hi], y: [0, s.hi], mode: 'line', color: '#888888', dash: [4, 3] }, { name: 'your flow', x: cob.x, y: cob.y, mode: 'line', color: OKABE_ITO[1], width: 1.4 }, { name: 'fixed points', x: fp.map((f) => f.x), y: fp.map((f) => f.x), mode: 'points', marker: 'circle', size: 6, color: '#000000' }], legend: 'inside' }, 'Renormalisation map with the flow of your start value');
+    put(5, f6);
+    const base = crit ? crit.x : x0, eps = base * 0.02, starts = crit ? [[x0, 'your start'], [base + eps, 'just above critical'], [base - eps, 'just below critical']] as [number, string][] : [[x0, 'your start']] as [number, string][];
+    const its = starts.map(([v]) => R.iterate(s, v, steps)), idx = Array.from({ length: steps + 1 }, (_, i) => i);
+    const f7 = chartFigure({ w: CW, h: CH(300), xLabel: 'RG step', yLabel: s.var.startsWith('p') ? 'p' : 'K', yMin: 0, yMax: s.hi, series: its.map((it, i) => ({ name: starts[i][1], x: idx, y: it, mode: 'both' as const, marker: 'circle' as const, size: 3, color: OKABE_ITO[i] })), legend: 'inside' }, 'Coupling after each renormalisation step for three starting values');
+    put(6, f7);
+    th(q<HTMLTableElement>('.rg-itab'), ['Step', s.var.startsWith('p') ? 'p' : 'K', 'ξ in units of ξ₀'], path.map((v, i) => [String(i), sig(v, 7), sig(Math.pow(s.b, -i), 5)]), [0, 1, 2]);
+    out.rs = { copy: `${s.name}\n` + facts.map((f) => `${f[0]}: ${f[1]}`).join('\n') + '\nstep\tvalue\n' + path.map((v, i) => `${i}\t${sig(v, 8)}`).join('\n'),
+      csv: csv([['x', 'R_of_x'], ...xs.map((x) => [x, s.map(x)]), [], ['step', ...starts.map(([, l]) => l)], ...idx.map((i) => [i, ...its.map((it) => it[i])])]),
+      report: [{ title: s.name, facts: facts.map((f) => [f[0], `${f[1]}${f[2] ? ` (${f[2]})` : ''}`] as [string, string]) }, { title: 'The map', figure: f6 }, { title: 'The flow', figure: f7 }] };
+  }
+
+  // ---- wiring
+  const mode = () => selc('.rg-mode').value as 'run' | 'unify' | 'beta' | 'rs';
+  const run = () => { try { ({ run: computeRun, unify: computeUnify, beta: computeBeta, rs: computeRs })[mode()](); } catch (e) { shown({ run: '.rg-err', unify: '.rg-uerr', beta: '.rg-berr', rs: '.rg-serr' }[mode()], 'Could not compute that: ' + (e as Error).message); } };
+  const sync = () => (['run', 'unify', 'beta', 'rs'] as const).forEach((k) => { q('.rg-m-' + k).hidden = mode() !== k; });
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 300); };
+  selc('.rg-mode').addEventListener('change', () => { sync(); run(); });
+  ['.rg-a0', '.rg-mz', '.rg-mu', '.rg-mulo', '.rg-muhi', '.rg-mc', '.rg-mb', '.rg-mt', '.rg-ia', '.rg-s2', '.rg-as', '.rg-ms', '.rg-uhi', '.rg-glo', '.rg-ghi', '.rg-g0', '.rg-l1', '.rg-x0', '.rg-steps', '.rg-d', '.rg-b'].forEach((c) => inp(c).addEventListener('input', later));
+  ['.rg-loops', '.rg-qed', '.rg-sch'].forEach((c) => selc(c).addEventListener('change', () => { if (c === '.rg-sch') { const s = curScheme(); if (s) { const crit = R.rsFixed(s).find((f) => f.lambda > 1 && f.x > 1e-6); inp('.rg-x0').value = String(crit ? +(crit.x * 0.9).toPrecision(3) : 1); } } run(); }));
+  selc('.rg-bpre').addEventListener('change', () => { const p = BPRE.find((x) => x.id === selc('.rg-bpre').value); if (p) { setBeta(p); run(); } });
+  ['.rg-bf', '.rg-bp'].forEach((c) => inp(c).addEventListener('input', () => { if (c === '.rg-bf') { selc('.rg-bpre').value = ''; epsOK = false; q('.rg-bnote').textContent = ''; } later(); }));
+  q('.rg-csv').addEventListener('click', () => save(new Blob([out[mode()].csv], { type: 'text/csv' }), `rg-flows-${mode()}.csv`, 'text/csv'));
+  q('.rg-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(out[mode()].copy); q('.rg-copy').textContent = 'Copied'; } catch { q('.rg-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.rg-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => figIds.forEach((c, i) => { if (figs[i]) paint(q<HTMLCanvasElement>(c), figs[i]!); }));
+  wireDownloads(q('.dl'), () => ({ title: 'RG flows', subtitle: out[mode()].copy.split('\n')[0] ?? '', file: `rg-flows-${mode()}`, sections: out[mode()].report }));
+  // defaults
+  inp('.rg-a0').value = '0.1180'; inp('.rg-mz').value = '91.1876'; inp('.rg-mu').value = '2'; inp('.rg-mulo').value = '1'; inp('.rg-muhi').value = '1e16'; inp('.rg-mc').value = '1.27'; inp('.rg-mb').value = '4.18'; inp('.rg-mt').value = '172.5';
+  inp('.rg-ia').value = '127.955'; inp('.rg-s2').value = '0.23122'; inp('.rg-as').value = '0.1180'; inp('.rg-ms').value = '1000'; inp('.rg-uhi').value = '1e19';
+  selc('.rg-bpre').value = BPRE[0].id; setBeta(BPRE[0]);
+  selc('.rg-sch').value = 'mk'; inp('.rg-x0').value = '0.27';
+  sync(); run();
+</script>
+
+<style is:inline>
+  .rg h3 { margin: 18px 0 8px; font-size: 15px; }
+  .rg .rg-facts dd, .rg .rg-ufacts dd, .rg .rg-bfacts dd, .rg .rg-sfacts dd, .rg .rg-efacts dd { font-size: 16px; }
+  .rg table td, .rg table th { vertical-align: top; white-space: nowrap; }
+  .rg .rg-m[hidden], .rg [hidden] { display: none; }
+  .rg .rg-bf { width: 100%; box-sizing: border-box; }
+</style>

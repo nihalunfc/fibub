@@ -13,4 +13,5 @@ export default async (check) => {
   check('Heisenberg 2x3 open lattice: -12.51754 (arXiv:2503.20728)', Math.abs(e0(lat(2, 3)) + 12.51754) < 2e-5);
   check('Heisenberg 3x3 open lattice with field h = 1: -19.99730 (arXiv:2503.20728)', Math.abs(e0(field(lat(3, 3))) + 19.9973) < 2e-5);
   check('H2 at 0.735 A: -1.857275 from the 2-qubit reduced Hamiltonian (arXiv:2604.11478: -1.85727503)', Math.abs(e0(V.parseHam('-1.0523732 II + 0.39793742 ZI - 0.39793742 IZ - 0.0112801 ZZ + 0.18093119 XX')) + 1.85727503) < 2e-7);
+  check('Heisenberg 5-qubit ring with field hz = 1 (built-in option): -8.47214 (arXiv:2503.20728)', Math.abs(V.exactGround(V.heisenberg(5, 1, true, 1)).e0 + 8.47214) < 2e-5);
 };

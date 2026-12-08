@@ -27,4 +27,10 @@ export default async ({ page, check, OUT, BASE, readFileSync }) => {
   await page.fill('.mkc .mk-n', 'abc'); await wait();
   check((await t('.mk-nerr')).includes('whole number'), 'markov: friendly message for a bad n');
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.mkc .dl button[data-f=pdf]')]); check((await d.suggestedFilename()) === 'markov-chain.pdf', 'markov: PDF report'); }
+  await page.selectOption('.mkc .mk-preset', 'weather'); await wait();
+  check((await t('.mk-kem')).includes('70/23'), "markov: Kemeny's constant of the weather chain is 70/23");
+  await page.click('.mkc .mk-gb summary'); await page.fill('.mkc .mk-edges', 'A B\nB C\nC D\nD E\nE A\nA C'); await page.click('.mkc .mk-build'); await wait();
+  check((await t('.mk-kem')).includes('245/66') && (await page.inputValue('.mkc .mk-names')) === 'A, B, C, D, E', 'markov: 5-cycle with a chord built from edges gives K = 245/66');
+  await page.fill('.mkc .mk-edges', 'A B\nC'); await page.click('.mkc .mk-build'); await wait();
+  check((await t('.mk-gerr')).includes('two node names'), 'markov: bad edge line gives a plain message');
 };

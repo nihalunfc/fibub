@@ -12,7 +12,7 @@ order: 3415
 icon: book
 works: offline
 updated: 2026-12-07
-related: [bibtex-cleaner, citation-generator, reference-list-checker, manuscript-annotator]
+related: [bibtex-cleaner, citation-generator, reference-list-checker, manuscript-annotator, review-screening]
 sources:
   - "BibTeX, RIS and CSL-JSON are read and written with the same parsers as fibub's BibTeX cleaner. The formats are public: BibTeX (Patashnik), RIS (Research Information Systems) and CSL-JSON (citationstyles.org)."
   - "The reference styles (APA 7, IEEE, Harvard, Chicago author-date, Vancouver) are written by fibub from the published style rules for the common source types. They are not the official style files: check against your journal's instructions."

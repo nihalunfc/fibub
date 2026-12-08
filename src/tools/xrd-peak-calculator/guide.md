@@ -12,7 +12,7 @@ order: 842
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [point-group-finder, crystal-field-calculator, plot-maker, cif-viewer, miller-index-calculator, electron-diffraction-indexer, lattice-fft]
+related: [point-group-finder, crystal-field-calculator, plot-maker, cif-viewer, miller-index-calculator, electron-diffraction-indexer, lattice-fft, xrd-pattern-match]
 sources:
   - "Bragg's law, the Scherrer equation, the Williamson-Hall method and the cubic selection rules are standard textbook physics; the code is written by fibub and checked in the tests against NumPy and SciPy (find_peaks, curve_fit, polyfit)."
   - "Anode wavelengths are rounded general constants (for example Cu Kα1 1.5406 Å) and can be edited."

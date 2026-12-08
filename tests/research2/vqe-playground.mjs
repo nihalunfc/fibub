@@ -33,4 +33,11 @@ for (const [a, h, name] of [[V.hardwareEfficient(3, 2), V.tfim(3, 1, 0.8, false)
   const hy = V.parseHam('1 Y'); near(V.energy(hy, V.runAnsatz(V.hardwareEfficient(1, 0), 1, [Math.PI / 2, 0])), 0, 1e-12, 'Y expectation of RY(pi/2)|0> (the +X state) is 0'); }
 // 8 Lanczos agrees with dense above 7 qubits (tfim8 above), and the shot-noise estimate is unbiased
 { const h = V.tfim(3, 1, 0.8, false), a = V.hardwareEfficient(3, 1), th = V.initialParams(a, 'random', 2, false), s = V.runAnsatz(a, 3, th), ex = V.energy(h, s), r = V.rng(9); let tot = 0; const N = 400; for (let i = 0; i < N; i++) tot += V.noisyEnergy(h, s, 100, r); near(tot / N, ex, 0.02, 'shot-noise energy estimate averages to the exact energy'); }
+// 9 uniform fields (Heisenberg: +hz Z + hx X, as in the VQE papers; Ising: -hz Z) against numpy eigvalsh
+{ const g = (h) => V.exactGround(h).e0;
+  near(g(V.heisenberg(5, 1, true, 1)), -8.472135954999585, 1e-9, 'Heisenberg ring N = 5 with hz = 1: -8.47214 (Pankkonen et al. 2025; the field-free ring has -7.47214)');
+  near(g(V.heisenberg(5, 1, true)), -7.472135954999585, 1e-9, '... and without the field exactly 1 higher'); near(g(V.heisenberg(6, 1, true, 1)), -11.211102550927983, 1e-9, 'Heisenberg ring N = 6 with hz = 1: -11.21110 (an even ring is a singlet, no field effect)');
+  near(g(V.heisenberg(3, 1, false, 0.4, 0.7)), -4.806225774829856, 1e-9, 'open Heisenberg chain with hz = 0.4 and hx = 0.7 equals numpy');
+  near(g(V.tfim(4, 1, 0.7, true, 0.3)), -5.631529003494482, 1e-9, 'Ising ring with a longitudinal field hz = 0.3 equals numpy'); near(g(V.tfim(5, 1, 1.1, false, -0.5)), -8.016129508516185, 1e-9, 'Ising chain with hz = -0.5 equals numpy');
+  ok(V.heisenberg(4, 1, true).terms.length === V.heisenberg(4, 1, true, 0, 0).terms.length && V.tfim(4, 1, 1, true).terms.length === 8, 'zero fields add no terms'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

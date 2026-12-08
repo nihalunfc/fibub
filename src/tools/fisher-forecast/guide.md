@@ -11,7 +11,7 @@ ads: true
 order: 3426
 icon: sigma
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [mcmc-fitter, curve-fitter, uncertainty-calculator, cosmology-calculator, upper-limits, matter-power-spectrum]
 sources:
   - "Fisher, R. A. (1935), The logic of inductive inference, Journal of the Royal Statistical Society 98, 39. Tegmark, M., Taylor, A. N. and Heavens, A. F. (1997), Karhunen-Loeve eigenvalue problems in cosmology: how should we tackle large data sets?, Astrophysical Journal 480, 22 (Fisher matrix forecasting and its conventions)."
@@ -54,9 +54,13 @@ For a model y(x; θ) with Gaussian errors, F_ab = Σ_ij (∂y_i/∂θ_a) (C⁻¹
 
 A straight line y = a + b x at x = 0, 1, ..., 10 with σ = 0.5 and fiducial a = 1, b = 2 gives marginalised errors σ_a = 0.282 and σ_b = 0.0477 with correlation -0.845 (numpy: the analytic least-squares covariance σ² (XᵀX)⁻¹), and conditional errors 0.151 and 0.0255. The figure of merit for (a, b) is 139.1. Adding experiment B (x = 20 to 30 in steps of 1, σ = 1) tightens them to 0.195 and 0.0157. The numerical derivatives agree with the analytic ones to better than 1e-7.
 
+## Integrals and helper functions
+
+Distances need an integral, so a model can contain one: `integral(formula, t, from, to)` integrates the formula over the name `t` (any name works; leave it out and `t` is used) between two limits that may themselves use x and the parameters. The integral is done by 20-point Gauss-Legendre panels that are halved until two answers agree to about 1e-13, so the numerical derivatives behind the Fisher matrix stay smooth. After the word `where` you can define helper functions separated by semicolons, so `where E(z) = sqrt(Om*(1+z)^3 + (1-Om)*(1+z)^(3*(1+w)))` lets the main formula say `E(x)`. Two presets use this. "Supernova distance modulus: exact integral" is 5 log10[(1+z) ∫ dz / E(z)] + M for flat wCDM, with M absorbing the Hubble constant and the absolute magnitude; for 40 points z = 0.02 to 1.2 with σ = 0.15 mag and a 0.1 mag prior on M, it gives errors you can compare with the series version. "Redshift drift" is the velocity shift Δv = c Δt H0 [1 − E(z)/(1+z)] over ten years, written as 30.66 h [1 − E/(1+z)] cm/s (c Δt H0 for h = 1 and Δt = 10 years); with ten redshifts from 0.5 to 5 and 1.5 cm/s errors it forecasts h, Ωm and w. The comoving distance D_M is c/H0 times the integral, and the Hubble distance D_H is c/H(z) = c/(H0 E(z)); type them the same way. The checks in the repository compare the integrals and the supernova Fisher matrix with scipy's quad and with analytic derivatives of the integral. An integrand that blows up at an end point, such as 1/sqrt(t) at 0, is only approximate (about 0.1 %).
+
 ## Limits
 
-Fisher forecasts assume the likelihood is Gaussian in the parameters over the error range and say nothing about multi-modal or strongly non-linear cases; the MCMC check shows when that fails. Cosmology packages compute exact distances, power spectra and many probes; here the model must be a formula, so the supernova example uses a series for the distance modulus valid up to z of about 1. There is no automatic parameter transformation or marginalisation over a non-Gaussian prior.
+Fisher forecasts assume the likelihood is Gaussian in the parameters over the error range and say nothing about multi-modal or strongly non-linear cases; the MCMC check shows when that fails. Cosmology packages compute exact distances, power spectra and many probes; here the model must be a formula, so power spectra and similar probes still need a formula you write yourself (distances can use the integral shorthand above). There is no automatic parameter transformation or marginalisation over a non-Gaussian prior.
 
 ## FAQs
 

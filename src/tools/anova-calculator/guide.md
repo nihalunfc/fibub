@@ -12,7 +12,7 @@ order: 3315
 icon: sigma
 works: offline
 updated: 2026-12-06
-related: [hypothesis-tests, regression-workbench, sample-size, descriptive-stats, ancova-calculator, mixed-models]
+related: [hypothesis-tests, regression-workbench, sample-size, descriptive-stats, ancova-calculator, mixed-models, friedman-test]
 sources:
   - "Sums of squares by comparing least-squares fits (Type III with sum-to-zero coding), checked against R aov and TukeyHSD on the ToothGrowth data (Crampton 1946, R datasets) and against numpy for unbalanced data. Mauchly (1940); Greenhouse and Geisser (1959); Huynh and Feldt (1976), as in pingouin rm_anova. Effect sizes: Olejnik and Algina (2003). Tukey with the studentized range distribution. Example repeated-measures data made up."
 flow:
