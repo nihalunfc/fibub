@@ -43,6 +43,28 @@ import { GROUPS, PRESETS, RADIATIONS } from '../../lib/sci/powder-pattern';
     <p class="ax-help rv-prog" aria-live="polite"></p>
   </div>
 
+  <div class="ax-card">
+    <h2>3b. Peak-table mode: refine the cell against a printed peak list</h2>
+    <p class="ax-help">No pattern needed. Paste the peak list from a paper, one peak per line: 2θ (or d) first, then the relative intensity if you have it, then h k l if the paper gives them. The peaks are matched to the reflections of phase 1 above (cell, space group and atoms as typed in section 2), and its lattice parameters are refined to fit them. The wavelength is the radiation chosen in section 1 (its Kα1 line).</p>
+    <label>Peak list <textarea class="rv-pk" rows="5" spellcheck="false" wrap="off" placeholder="2theta&#9;rel. intensity&#9;h k l (optional)&#10;25.58&#9;60"></textarea></label>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>The first column is <select class="rv-pkk"><option value="tt">2θ (degrees)</option><option value="d">d spacing (Å)</option></select></label>
+      <label>Uncertainty of a position (° 2θ) <input class="rv-pks" type="number" step="any" value="0.02" min="0.0001" inputmode="decimal" /></label>
+      <label>Match within (° 2θ) <input class="rv-pkt" type="number" step="any" value="0.3" min="0.01" inputmode="decimal" /></label>
+      <label class="ax-check"><input type="checkbox" class="rv-pkz" checked /> Also refine a zero shift</label>
+    </div>
+    <p class="ax-help">Uncertainty only sets how much each peak counts relative to the others; the error bars come from how well the peaks fit. Match within: how far a printed peak may sit from the start cell's line and still be assigned to it. Zero shift is an angle offset (sample height or instrument); it is switched off for d spacings, which carry no offset.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn rv-pkgo">Refine the cell to this list</button><button type="button" class="btn secondary small rv-pkex">Use an example list (corundum)</button></div>
+    <p class="ax-err rv-pkerr" hidden></p>
+    <div class="rv-pkres" hidden>
+      <p class="rv-pkverdict" style="font-weight:700;margin:8px 0 4px"></p>
+      <div class="ax-scroll"><table class="rv-pkpar"></table></div>
+      <div class="ax-scroll" style="margin-top:8px"><table class="rv-pktab"></table></div>
+      <p class="ax-help rv-pknote"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rv-pkcsv">Per-reflection CSV</button></div>
+    </div>
+  </div>
+
   <div class="ax-card rv-res" hidden>
     <h2>4. Fit</h2>
     <p class="rv-verdict" style="font-weight:700;margin:0 0 6px"></p>
@@ -228,6 +250,36 @@ import { GROUPS, PRESETS, RADIATIONS } from '../../lib/sci/powder-pattern';
   q('.rv-pcsv').addEventListener('click', () => { if (!shown) return; const d = shown; save(bom(csv([['two_theta_deg', 'observed', 'calculated', 'background', 'difference'], ...d.x.map((x, i) => [x, d.yo[i], d.yc[i], d.bkg[i], d.yo[i] - d.yc[i]])])), 'rietveld-pattern.csv', 'text/csv'); });
   q('.rv-png').addEventListener('click', () => { if (!figCfg) return; const c = document.createElement('canvas'); paint(c, chartFigure({ ...figCfg, w: 1000, h: 640 }, 'Rietveld fit'), LIGHT); c.toBlob((b) => b && save(b, 'rietveld-fit.png', 'image/png')); });
   q('.rv-svg').addEventListener('click', () => { if (!figCfg) return; const P = svgPainter(1000, 640); drawChart(P, { ...(figCfg as any), w: 1000, h: 640, bg: '#ffffff' }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'rietveld-fit.svg', 'image/svg+xml'); });
+
+  // ----- peak-table mode -----
+  let pkFit: R.PeakFit | null = null;
+  const hk = (h: number[]) => h.map((v) => (v < 0 ? '−' + -v : String(v))).join(' ');
+  function peakRun() {
+    err('.rv-pkerr', ''); q('.rv-pkres').hidden = true; pkFit = null;
+    try {
+      const { peaks } = R.parsePeakList(inp('.rv-pk').value); if (peaks.length < 2) throw new Error('Paste at least 2 peaks: one per line, 2θ (or d) first.');
+      const comps = lambdas(), kind = sel('.rv-pkk').value as 'tt' | 'd', ph0 = phs[0]; if (!ph0) throw new Error('Add a phase in section 2 first.');
+      const cell = Object.fromEntries((Object.keys(ph0.cell) as (keyof Cell)[]).map((k) => [k, Number(ph0.cell[k])])) as Cell, cp = cellProblem(cell); if (cp) throw new Error(`Phase 1: ${cp}`);
+      let ops; if (ph0.group === 'typed') { const o = parseOps(ph0.ops); if (typeof o === 'string') throw new Error(`Phase 1, symmetry operators: ${o}`); ops = o; } else ops = groupOps(groupById(ph0.group)!);
+      const sites = parseAtoms(ph0.atoms); if (typeof sites === 'string') throw new Error(`Phase 1: ${sites}`);
+      const lam = comps[0].lambda, tmax = kind === 'tt' ? Math.max(...peaks.map((p) => p.x)) + 2 : 2 * Math.asin(Math.min(0.999, lam / (2 * Math.min(...peaks.map((p) => p.x))))) / (Math.PI / 180) + 2;
+      const phase = R.makePhase({ name: ph0.name || 'Phase 1', cell, ops, sites }, Math.min(tmax, 175), lam);
+      const f = pkFit = R.refineCellToPeaks(phase, peaks, { lambda: lam, kind, sigma: val('.rv-pks'), tol: val('.rv-pkt'), fitZero: inp('.rv-pkz').checked, mono: Number(inp('.rv-mono').value) || 0 });
+      q('.rv-pkres').hidden = false;
+      q('.rv-pkverdict').textContent = `${f.n} of ${peaks.length} peaks used, ${f.p} parameters refined: ${f.params.filter((x) => !x.name.startsWith('zero')).map((x) => `${x.name} = ${pmv(x.value, x.esd)}`).join(', ')}${f.fitZero ? `, zero shift ${pmv(f.zero, f.zeroEsd)}°` : ''}; V = ${pmv(f.V, f.Vesd)} Å³; rms residual ${fx(f.rms2t, 3)}° 2θ.`;
+      q('.rv-pkpar').innerHTML = '<thead><tr><th>Parameter</th><th>Start</th><th>Refined (esd)</th></tr></thead><tbody>' + f.params.map((x) => `<tr><td>${esc(x.name)}</td><td>${x.name.startsWith('zero') ? '0' : fx(Number(ph0.cell[x.name as keyof Cell]), 6)}</td><td>${pmv(x.value, x.esd)}</td></tr>`).join('') + `<tr><td>Volume (Å³)</td><td>${fx(volume(cell), 6)}</td><td>${pmv(f.V, f.Vesd)}</td></tr></tbody>`;
+      q('.rv-pktab').innerHTML = '<thead><tr><th>h k l</th><th>2θ obs</th><th>2θ calc</th><th>Δ 2θ</th><th>d obs</th><th>d calc</th><th>Mult.</th><th>I obs</th><th>I calc</th></tr></thead><tbody>' + f.rows.map((r) => `<tr><td>${hk(r.hkl)}${r.given ? '' : ''}</td><td>${fx(r.obs2t, 6)}</td><td>${fx(r.calc2t, 6)}</td><td>${(r.diff2t >= 0 ? '+' : '') + fx(r.diff2t, 2)}</td><td>${fx(r.obsD, 5)}</td><td>${fx(r.calcD, 5)}</td><td>${Number.isFinite(r.mult) ? r.mult : '–'}</td><td>${Number.isFinite(r.Iobs) ? fx(r.Iobs, 3) : '–'}</td><td>${Number.isFinite(r.Icalc) ? fx(r.Icalc, 3) : '–'}</td></tr>`).join('') + '</tbody>';
+      q('.rv-pknote').textContent = `${f.unassigned.length ? `Not matched to any reflection (left out): ${f.unassigned.map((p) => fx(p.x, 5)).join(', ')}. ` : ''}The esd are the least-squares ones multiplied by the root of the reduced χ² (${fx(f.chi2red, 3)}), so they reflect how well the list fits itself. A list rounded to 0.01° gives larger errors than the digits suggest. Calculated intensities (mult × |F|² × Lorentz-polarisation, no preferred orientation) are scaled to 100 for the strongest matched line, as are the observed ones; compare them to check the assignment, not as a refinement. Rounds of matching: ${f.rounds}.`;
+    } catch (e) { err('.rv-pkerr', e instanceof Error ? e.message : 'The peak list could not be used.'); }
+  }
+  const val = (c: string) => Number(inp(c).value);
+  q('.rv-pkgo').addEventListener('click', peakRun);
+  q('.rv-pkk').addEventListener('change', () => { if (sel('.rv-pkk').value === 'd') inp('.rv-pkz').checked = false; });
+  q('.rv-pkex').addEventListener('click', () => {
+    phs = [{ ...fromPreset('corundum'), name: 'corundum' }, ...phs.slice(1)]; renderPh(); sel('.rv-rad').value = 'cu'; q('.rv-cw').hidden = true; sel('.rv-pkk').value = 'tt'; inp('.rv-pkz').checked = true; inp('.rv-pks').value = '0.02'; inp('.rv-pkt').value = '0.3';
+    inp('.rv-pk').value = '2theta\trel_I\n25.556\t60\n35.097\t94\n37.745\t43\n43.291\t98\n52.469\t49\n57.376\t100\n61.148\t8\n66.429\t40\n68.118\t63\n76.644\t19\n77.038\t10\n80.587\t7\n84.221\t6\n86.207\t4\n88.744\t9'; peakRun();
+  });
+  q('.rv-pkcsv').addEventListener('click', () => { if (!pkFit) return; const f = pkFit; save(bom(csv([['h', 'k', 'l', 'two_theta_obs', 'two_theta_calc', 'delta', 'd_obs', 'd_calc', 'multiplicity', 'I_obs', 'I_calc'], ...f.rows.map((r) => [...r.hkl, r.obs2t, r.calc2t, r.diff2t, r.obsD, r.calcD, r.mult, r.Iobs, r.Icalc])])), 'rietveld-peaklist-fit.csv', 'text/csv'); });
   void AVOGADRO;
   phs = [{ ...fromPreset('si'), name: 'silicon' }, { ...fromPreset('corundum'), name: 'corundum' }]; renderPh();
   q('.rv-ex').click();
