@@ -1,0 +1,298 @@
+---
+// #T1398 Quintic monodromy: roots of a polynomial while one coefficient loops, the permutation of the roots,
+// commutators, and why the general quintic has no formula in radicals.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax gs">
+  <div class="ax-card">
+    <label class="gs-w">Example <select class="gs-ex" aria-label="Example"></select></label>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="gs-w gs-s">Degree n <select class="gs-n"><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option></select></label>
+      <label class="gs-w gs-s">Loop the coefficient of z^<select class="gs-k"></select></label>
+    </div>
+    <p class="gs-poly ax-help"></p>
+    <div class="gs-coefs"></div>
+    <p class="ax-help">Type the coefficients of the monic polynomial (numbers such as 1, −2, 0.5, 2i or 1+i). The loop coefficient’s box is the centre of the loops.</p>
+    <div class="ax-seg gs-seg" role="group" aria-label="Loop type" style="margin-top:10px">
+      <button type="button" data-m="word" aria-pressed="true">Lassos and words</button>
+      <button type="button" data-m="circle" aria-pressed="false">Circle</button>
+      <button type="button" data-m="draw" aria-pressed="false">Draw a loop</button>
+    </div>
+    <div class="gs-pane gs-p-word">
+      <label class="gs-w" style="margin-top:10px">Word <input class="gs-word" value="abAB" spellcheck="false" autocapitalize="off" /></label>
+      <p class="ax-help">a, b, c … = go once round discriminant zero 1, 2, 3 … anticlockwise; a capital letter is the same loop backwards. The loop abAB is the commutator [a, b].</p>
+      <div class="ax-row gs-btns"><button type="button" class="btn secondary" data-w="c1">[a, b]</button><button type="button" class="btn secondary" data-w="c2">Level 2 commutator</button><button type="button" class="btn secondary" data-w="c3">Level 3</button><button type="button" class="btn secondary" data-w="c4">Level 4</button></div>
+    </div>
+    <div class="gs-pane gs-p-circle" hidden>
+      <div class="ax-row" style="margin-top:10px"><label class="gs-sm">centre re <input class="gs-cx" inputmode="decimal" value="0" /></label><label class="gs-sm">im <input class="gs-cy" inputmode="decimal" value="0" /></label><label class="gs-sm">radius <input class="gs-cr" inputmode="decimal" value="1" /></label></div>
+      <p class="ax-help">The coefficient runs once anticlockwise round this circle, starting at its right-hand point.</p>
+    </div>
+    <div class="gs-pane gs-p-draw" hidden><p class="ax-help" style="margin-top:10px">Drag a finger or mouse on the left picture to draw your own loop. It is closed with a straight line when you let go.</p></div>
+    <p class="ax-err gs-err" hidden></p>
+    <p class="ax-help gs-note" aria-live="polite"></p>
+  </div>
+  <div class="ax-card">
+    <div class="gs-cvs">
+      <figure><canvas class="gs-c1" role="img" aria-label="The coefficient plane with the loop"></canvas><figcaption>Coefficient plane: the loop, and the discriminant zeros (red crosses) where two roots meet</figcaption></figure>
+      <figure><canvas class="gs-c2" role="img" aria-label="The roots"></canvas><figcaption>The roots of the polynomial as the coefficient goes round</figcaption></figure>
+    </div>
+    <div class="ax-row gs-play"><button type="button" class="btn secondary gs-pl">Play</button><input type="range" class="gs-t" min="0" max="1000" value="1000" aria-label="Position along the loop" /></div>
+    <p class="ax-help gs-read" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary gs-png">PNG</button><button type="button" class="btn secondary gs-copy">Copy result</button></div>
+  </div>
+  <div class="ax-card"><h2>Result</h2><div class="gs-out" aria-live="polite"></div></div>
+</div>
+
+<style is:inline>
+  .gs-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; flex: 1 1 200px; }
+  .gs-w.gs-s { flex: 1 1 120px; }
+  .gs-w select, .gs-w input { max-width: 100%; }
+  .gs-coefs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .gs-coefs label { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; min-width: 0; }
+  .gs-coefs input { min-width: 0; width: 100%; }
+  .gs-coefs label.gs-var input { border-color: var(--accent); border-width: 2px; }
+  .gs-sm { display: flex; flex-direction: column; font-weight: 600; font-size: 14px; flex: 1 1 5em; min-width: 0; }
+  .gs-sm input { width: 100%; min-width: 0; }
+  .gs-pane[hidden] { display: none; }
+  .gs-btns { margin-top: 8px; }
+  .gs-btns .btn { min-height: 40px; }
+  .gs-cvs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .gs-cvs figure { margin: 0; min-width: 0; }
+  .gs-cvs canvas { display: block; width: 100%; aspect-ratio: 1; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  .gs-cvs figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  @media (max-width: 640px) { .gs-cvs { grid-template-columns: 1fr; } }
+  .gs-play { margin-top: 10px; flex-wrap: nowrap; }
+  .gs-play input { flex: 1 1 auto; min-width: 0; accent-color: var(--accent); }
+  .gs-read { min-height: 2.4em; overflow-wrap: anywhere; }
+  .gs-out p { overflow-wrap: anywhere; margin: 6px 0; }
+  .gs-bad { font-weight: 600; color: var(--bad, #b3261e); }
+  .gs-poly { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as G from '../../lib/sci/galois-solvability';
+  import { compileComplex } from '../../lib/sci/complex-plotter';
+  import { OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import type { Cx, Perm, Track, Lassos } from '../../lib/sci/galois-solvability';
+
+  type Mode = 'word' | 'circle' | 'draw';
+  type Ex = { id: string; label: string; n: number; c: string[]; k: number; mode: Mode; word?: string | ((s: Setup) => string); circ?: [number, number, number]; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'quad', label: 'Quadratic z² + a: the roots swap', n: 2, c: ['1', '0'], k: 0, mode: 'word', word: 'a', note: 'The only discriminant zero is a = 0 (b² − 4ac = −4a). Going once round it swaps the two roots ±√(−a): the permutation (1 2), a group of order 2. The quadratic formula exists because a swap squared is the identity.' },
+    { id: 'cubic', label: 'Cubic z³ + z + a: group S₃', n: 3, c: ['0', '1', '0'], k: 0, mode: 'word', word: 'ab', note: 'Two discriminant zeros (a = ±0.385i). Each loop swaps two roots; together they generate all 6 permutations of three roots. S₃ is solvable, so a formula (Cardano’s) exists.' },
+    { id: 'cubic-nest', label: 'Cubic: a commutator of commutators is the identity', n: 3, c: ['0', '1', '0'], k: 0, mode: 'word', word: (s) => G.nestedWord(2, Math.max(1, s.zeros.length)), note: 'The commutator [a, b] of two swaps is a 3-cycle, and two 3-cycles commute, so [[a, b], [b, a]] does nothing: the roots come back exactly as they started. This is why Cardano’s formula can be built out of cube roots and square roots.' },
+    { id: 'quartic', label: 'Quartic z⁴ + z + a: depth-3 commutators vanish', n: 4, c: ['0', '1', '0', '0'], k: 0, mode: 'word', word: (s) => G.nestedWord(3, Math.max(1, s.zeros.length)), note: 'Group S₄ (order 24). The chain S₄ > A₄ > V₄ > 1 has length 3, so a commutator of commutators of commutators is the identity: Ferrari’s formula nests radicals three deep.' },
+    { id: 'quintic', label: 'Quintic z⁵ + z + a: commutators never vanish', n: 5, c: ['0', '1', '0', '0', '0'], k: 0, mode: 'word', word: (s) => { for (let sh = 0; sh < 6; sh++) { const w = G.nestedWord(3, Math.max(1, s.zeros.length), sh); if (!G.isId(G.wordPerm(s.gens, w, s.n))) return w; } return G.nestedWord(3, Math.max(1, s.zeros.length)); }, note: 'Group S₅ (order 120). Its commutator subgroup A₅ is its own commutator subgroup, so nested commutators of loops never become trivial: no formula built from nested roots can follow all these loops. This is Arnold’s topological proof of the Abel–Ruffini theorem.' },
+    { id: 'quintic-c', label: 'Quintic: [a, b] of two swaps', n: 5, c: ['0', '1', '0', '0', '0'], k: 0, mode: 'word', word: 'abAB', note: 'Four discriminant zeros, four swaps. The commutator of two swaps that share a root is a 3-cycle; of two disjoint swaps it is the identity.' },
+    { id: 'sextic', label: 'Degree 6, z⁶ + z + a: group S₆', n: 6, c: ['0', '1', '0', '0', '0', '0'], k: 0, mode: 'word', word: 'ab', note: 'Five discriminant zeros and the full group S₆ of 720 permutations; the commutator chain stalls at A₆ just as for degree 5.' },
+    { id: 'z5a', label: 'Broken: z⁵ + a collides all five roots at once', n: 5, c: ['1', '0', '0', '0', '0'], k: 0, mode: 'word', word: 'a', broken: true, note: 'Here the discriminant is 3125a⁴, so the single zero a = 0 is a five-fold collision: all roots are 0. One loop round it rotates the roots as a 5-cycle. The group is cyclic of order 5, solvable: not every quintic is unsolvable, only the general one.' },
+    { id: 'big', label: 'A big loop round every zero is one long cycle', n: 3, c: ['0', '1', '0'], k: 0, mode: 'circle', circ: [0, 0, 3], note: 'For large a the cubic is nearly z³ = −a, so the roots turn like the three cube roots: a 3-cycle. It is the product of the loops round both zeros.' },
+    { id: 'small', label: 'A loop that misses the zeros changes nothing', n: 3, c: ['0', '1', '0'], k: 0, mode: 'circle', circ: [2, 0, 0.5], note: 'Each root goes round a little loop and comes back to itself: the identity permutation.' },
+    { id: 'hit', label: 'Broken: a loop through a discriminant zero', n: 3, c: ['0', '1', '0'], k: 0, mode: 'circle', circ: [0, 0, 0.3849001794597505], broken: true, note: 'The circle of radius √(4/27) passes exactly through the zeros ±0.385i. At those points two roots are equal, so after the collision there is no way to say which is which: the loop has no permutation. The tool stops and says so.' },
+    { id: 'draw', label: 'Draw your own loop on z³ + z + a', n: 3, c: ['0', '1', '0'], k: 0, mode: 'draw', note: 'Drag across the left picture to draw any closed loop round one or both red crosses and read the permutation. Loops that wind round a cross twice give the swap twice, the identity.' },
+  ];
+
+  const root = document.querySelector('.gs') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const exSel = q<HTMLSelectElement>('.gs-ex'), nSel = q<HTMLSelectElement>('.gs-n'), kSel = q<HTMLSelectElement>('.gs-k');
+  const c1 = q<HTMLCanvasElement>('.gs-c1'), c2 = q<HTMLCanvasElement>('.gs-c2'), tSl = q<HTMLInputElement>('.gs-t');
+  EX.forEach((e) => exSel.append(new Option(e.label, e.id)));
+  const fmt = (v: number, d = 4) => (Number.isFinite(v) ? String(+v.toPrecision(d)) : '—');
+  const fc = (z: Cx, d = 3) => `${fmt(Math.abs(z[0]) < 1e-10 ? 0 : z[0], d)} ${z[1] < 0 ? '−' : '+'} ${fmt(Math.abs(z[1]) < 1e-10 ? 0 : Math.abs(z[1]), d)}i`;
+  const err = (m: string) => { const e = q('.gs-err'); e.textContent = m; e.hidden = !m; };
+  const NAME = (n: number, order: number) => { let f = 1; for (let i = 2; i <= n; i++) f *= i; return order === f ? `S${sub(n)} (all ${f} permutations)` : order === f / 2 ? `A${sub(n)} (the even permutations)` : order === n ? `cyclic of order ${n}` : `a group of order ${order}`; };
+  const sub = (n: number) => '₀₁₂₃₄₅₆₇₈₉'[n];
+  const sup = (n: number) => (n === 1 ? '' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[n] ?? '^' + n);
+
+  type Setup = { n: number; k: number; base: Cx[]; centre: Cx; zeros: Cx[]; L: Lassos | null; r0: Cx[]; gens: Perm[]; ds: { orders: number[]; solvable: boolean } | null; key: string };
+  let mode: Mode = 'word', cur = EX[0], S: Setup | null = null, tr: Track | null = null, path: Cx[] = [], text = '', drawing: Cx[] | null = null, playing = 0, view = { c: [0, 0] as Cx, r: 2 }, rview = 2, lastWord = '';
+  const parseC = (s: string): Cx | null => { try { const g = compileComplex(s.trim() === '' ? 'x' : s).f(0, 0); return Number.isFinite(g[0]) && Number.isFinite(g[1]) ? [g[0], g[1]] : null; } catch { return null; } };
+
+  // ---- coefficient fields ----
+  const coefBox = q('.gs-coefs');
+  for (let i = 0; i < 6; i++) { const l = document.createElement('label'); l.className = 'gs-cl'; l.dataset.i = String(i); l.innerHTML = `z^${i} <input class="gs-c${i}" value="0" spellcheck="false" />`; coefBox.append(l); }
+  const cin = (i: number) => q<HTMLInputElement>('.gs-c' + i);
+  function layoutCoefs(n: number, k: number) {
+    coefBox.querySelectorAll<HTMLElement>('.gs-cl').forEach((l) => { const i = +l.dataset.i!; l.hidden = i >= n; l.classList.toggle('gs-var', i === k); });
+    kSel.innerHTML = ''; for (let i = 0; i < n; i++) kSel.append(new Option(String(i), String(i))); kSel.value = String(k);
+    const terms: string[] = ['z' + sup(n)]; for (let i = n - 1; i >= 0; i--) terms.push((i === k ? 'a' : '(' + cin(i).value + ')') + (i ? 'z' + sup(i) : ''));
+    q('.gs-poly').textContent = 'p(z) = ' + terms.join(' + ') + ',  where a = coefficient of z' + sup(k) + ' goes round the loop';
+  }
+
+  // ---- setup ----
+  function setup(): boolean {
+    const n = +nSel.value, k = Math.min(+kSel.value || 0, n - 1);
+    const base: Cx[] = [];
+    for (let i = 0; i < n; i++) { const c = parseC(cin(i).value); if (!c) { err(`Could not read the coefficient of z^${i}. Use numbers such as 1, −2, 0.5, 2i or 1+i.`); return false; } base.push(c); }
+    base.push([1, 0]); err('');
+    const key = JSON.stringify([base, k]);
+    if (S && S.key === key) return true;
+    const centre = base[k], zeros = G.discriminantZeros(base, k);
+    const s: Setup = { n, k, base, centre, zeros, L: null, r0: [], gens: [], ds: null, key };
+    if (zeros.length) {
+      s.L = G.makeLassos(zeros, centre);
+      s.r0 = G.polyRoots(base.map((c, i) => (i === k ? s.L!.base : c)));
+      s.gens = s.L.paths.map((p) => { const t = G.trackPath(base, k, p, s.r0, zeros); return t.ok ? t.perm : G.idPerm(n); });
+      s.ds = G.derivedSeries(s.gens, n);
+    }
+    S = s; return true;
+  }
+  function letters(s: Setup) { return s.zeros.map((_, i) => String.fromCharCode(97 + i)); }
+  function currentWord(): string { const w = q<HTMLInputElement>('.gs-word').value.replace(/\s+/g, ''); return w; }
+
+  // ---- run ----
+  function run() {
+    if (!S) return; const s = S; tr = null; path = [];
+    if (mode === 'word') {
+      if (!s.L) { err('This polynomial never has a repeated root as this coefficient changes, so there are no loops to make. Pick another coefficient.'); }
+      else {
+        const w = currentWord();
+        if (!G.wordValid(s.L, w)) err(`Use only the letters ${letters(s).join(', ')} (and capitals for the reverse loops). There are ${s.zeros.length} discriminant zero${s.zeros.length === 1 ? '' : 's'}.`);
+        else {
+          err(''); const full = [...w].length;
+          if (full <= 24) { path = G.wordPath(s.L, w); tr = G.trackPath(s.base, s.k, path, s.r0, s.zeros); }
+          else { // too long to animate: use the generators
+            path = G.wordPath(s.L, w.slice(0, 12)); tr = G.trackPath(s.base, s.k, path, s.r0, s.zeros);
+            if (tr) tr = { ...tr, perm: G.wordPerm(s.gens, w, s.n), ok: true };
+          }
+        }
+      }
+    } else if (mode === 'circle') {
+      const cx = Number(q<HTMLInputElement>('.gs-cx').value.replace(',', '.')), cy = Number(q<HTMLInputElement>('.gs-cy').value.replace(',', '.')), r = Number(q<HTMLInputElement>('.gs-cr').value.replace(',', '.'));
+      if (![cx, cy, r].every(Number.isFinite) || !(r > 0)) err('Centre and radius must be numbers, with a radius above 0.');
+      else { err(''); path = G.circlePath([cx, cy], r, 0, 240); runFree(path); }
+    } else if (drawing && drawing.length > 3) { path = drawing; runFree(path); }
+    layoutView(); showPos(); describe();
+  }
+  function runFree(p: Cx[]) {
+    const s = S!;
+    for (const z of s.zeros) if (Math.hypot(z[0] - p[0][0], z[1] - p[0][1]) < 1e-9) { tr = { ok: false, collisionAt: 0, message: 'The loop starts on a discriminant zero, where roots already coincide.', states: [], trails: [], perm: [], finalRoots: [] }; return; }
+    const r0 = G.polyRoots(s.base.map((c, i) => (i === s.k ? p[0] : c)));
+    tr = G.trackPath(s.base, s.k, p, r0, s.zeros);
+  }
+  function layoutView() {
+    const s = S!; let r = 0.5; const pts: Cx[] = [...s.zeros, ...path]; if (s.L && mode === 'word') pts.push(s.L.base);
+    for (const p of pts) r = Math.max(r, Math.hypot(p[0] - s.centre[0], p[1] - s.centre[1]));
+    view = { c: s.centre, r: r * 1.18 };
+    let rr = 0.3; const sts = tr?.states.length ? tr.states : s.r0.length ? [s.r0] : []; for (const st of sts) for (const z of st) rr = Math.max(rr, Math.hypot(z[0], z[1]));
+    for (const z of s.L ? s.r0 : []) rr = Math.max(rr, Math.hypot(z[0], z[1]));
+    rview = rr * 1.2;
+  }
+
+  // ---- describe ----
+  function describe() {
+    const out = q('.gs-out'); out.innerHTML = ''; const s = S!;
+    const add = (t: string, bad = false) => { const e = document.createElement('p'); e.textContent = t; if (bad) e.className = 'gs-bad'; out.append(e); };
+    q('.gs-note').textContent = (cur.broken && cur.mode === mode ? 'Broken case. ' : '') + (cur.id && cur.n === s.n && cur.mode === mode ? cur.note : '');
+    if (tr && !tr.ok) add(tr.message, true);
+    else if (tr) {
+      const p = tr.perm, id = G.isId(p);
+      add(`Permutation of the roots after one trip round the loop: ${G.cycleString(p)}${id ? ' (every root returned to its own place)' : ''}. Order ${G.permOrder(p)}, ${G.permSign(p) > 0 ? 'an even' : 'an odd'} permutation.`);
+      if (!id) add('Read “root i → root j” as: the root that started at the position of root i ends at the position where root j started. The colours in the picture show the same.');
+    }
+    if (s.zeros.length) {
+      add(`Discriminant zeros (values of a where two or more roots meet): ${s.zeros.map((z, i) => `${String.fromCharCode(97 + i)} = ${fc(z)}`).join(';  ')}.`);
+      if (s.ds) {
+        const order = s.ds.orders[0];
+        add(`The loops round all ${s.zeros.length} of them generate the monodromy group: ${NAME(s.n, order)}. Derived series (the group, its commutator subgroup, and so on) has orders ${s.ds.orders.join(' → ')}${s.ds.solvable ? ', reaching 1' : `, and stops shrinking at ${s.ds.orders[s.ds.orders.length - 1]}`}.`);
+        add(s.ds.solvable ? 'The chain reaches the identity: this family is solvable. Nested commutators of loops eventually do nothing, which is exactly what a formula built from roots of roots needs.' : 'The chain never reaches the identity: nested commutators of loops never become trivial. A formula in radicals would force them to, so no such formula exists for this family (Arnold’s argument).', !s.ds.solvable);
+      }
+    }
+    add(s.n <= 4 ? `Degree ${s.n}: a formula in radicals exists for every polynomial (${['', '', 'the quadratic formula', 'Cardano’s formula (1545)', 'Ferrari’s formula (1540)'][s.n]}).` : `Degree ${s.n}: by the Abel–Ruffini theorem (1824) there is no formula in radicals for the general polynomial. Individual polynomials may still be solvable, such as z⁵ − 1.`);
+    text = out.textContent ?? '';
+  }
+
+  // ---- paint ----
+  const col = (i: number) => OKABE_ITO[i % 6];
+  function size() { const W = Math.max(200, Math.round(c1.clientWidth || 300)), dpr = Math.min(3, window.devicePixelRatio || 1); for (const c of [c1, c2]) { c.width = Math.round(W * dpr); c.height = Math.round(W * dpr); c.style.height = W + 'px'; c.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0); } return W; }
+  function frame(ctx: CanvasRenderingContext2D, W: number, c: Cx, r: number, pal: ReturnType<typeof pagePalette>) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    const X = (x: number) => ((x - c[0] + r) / (2 * r)) * W, Y = (y: number) => W - ((y - c[1] + r) / (2 * r)) * W;
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), W); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`${fmt(c[0] - r, 2)} … ${fmt(c[0] + r, 2)} (real)`, 4, W - 14); ctx.textAlign = 'right'; ctx.fillText(`${fmt(c[1] + r, 2)} (imag)`, W - 4, 3);
+    return { X, Y };
+  }
+  function paintAll(W: number, ctxs: [CanvasRenderingContext2D, CanvasRenderingContext2D], pal: ReturnType<typeof pagePalette>) {
+    const s = S; if (!s) return; const [a, b] = ctxs, T = frame(a, W, view.c, view.r, pal), U = frame(b, W, [0, 0], rview, pal);
+    const idx = tr && tr.states.length ? Math.round((+tSl.value / 1000) * (tr.states.length - 1)) : 0;
+    // left: path, zeros, base
+    const pp = mode === 'draw' && drawing && !tr ? drawing : path;
+    if (pp.length > 1) { a.strokeStyle = pal.accent; a.lineWidth = 2; a.beginPath(); pp.forEach((p, i) => (i ? a.lineTo(T.X(p[0]), T.Y(p[1])) : a.moveTo(T.X(p[0]), T.Y(p[1])))); a.stroke(); }
+    if (tr && tr.states.length && pp.length > idx) { const p = pp[Math.min(idx, pp.length - 1)]; a.fillStyle = pal.ink; a.beginPath(); a.arc(T.X(p[0]), T.Y(p[1]), 5, 0, 7); a.fill(); }
+    s.zeros.forEach((z, i) => { a.strokeStyle = pal.bad; a.lineWidth = 2.4; const x = T.X(z[0]), y = T.Y(z[1]); a.beginPath(); a.moveTo(x - 6, y - 6); a.lineTo(x + 6, y + 6); a.moveTo(x + 6, y - 6); a.lineTo(x - 6, y + 6); a.stroke(); a.fillStyle = pal.ink; a.font = '600 13px system-ui, sans-serif'; a.textAlign = 'left'; a.textBaseline = 'bottom'; a.fillText(String.fromCharCode(97 + i), x + 8, y - 4); });
+    if (mode === 'word' && s.L) { a.fillStyle = '#146c34'; a.fillRect(T.X(s.L.base[0]) - 4, T.Y(s.L.base[1]) - 4, 8, 8); }
+    // right: trails and roots
+    if (tr && tr.states.length) {
+      const n = s.n;
+      for (let i = 0; i < n; i++) { b.strokeStyle = col(i); b.lineWidth = 2; b.beginPath(); for (let t = 0; t <= idx; t++) { const z = tr.states[t][i]; if (t) b.lineTo(U.X(z[0]), U.Y(z[1])); else b.moveTo(U.X(z[0]), U.Y(z[1])); } b.stroke(); }
+      for (let i = 0; i < n; i++) { const z0 = tr.states[0][i]; b.strokeStyle = col(i); b.lineWidth = 2; b.beginPath(); b.arc(U.X(z0[0]), U.Y(z0[1]), 8, 0, 7); b.stroke(); b.fillStyle = pal.ink; b.font = '600 11px system-ui, sans-serif'; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(String(i + 1), U.X(z0[0]), U.Y(z0[1]) - 14); }
+      for (let i = 0; i < n; i++) { const z = tr.states[idx][i]; b.fillStyle = col(i); b.beginPath(); b.arc(U.X(z[0]), U.Y(z[1]), 5.5, 0, 7); b.fill(); }
+    } else if (s.r0.length) s.r0.forEach((z, i) => { b.fillStyle = col(i); b.beginPath(); b.arc(U.X(z[0]), U.Y(z[1]), 5.5, 0, 7); b.fill(); });
+    if (tr && !tr.ok && tr.states.length) { const z = tr.finalRoots; z.forEach((p) => { b.strokeStyle = pal.bad; b.lineWidth = 2; b.beginPath(); b.arc(U.X(p[0]), U.Y(p[1]), 9, 0, 7); b.stroke(); }); }
+  }
+  function paint() { const W = size(); paintAll(W, [c1.getContext('2d')!, c2.getContext('2d')!], pagePalette()); }
+  function showPos() {
+    const rd = q('.gs-read'); if (!tr || !tr.states.length) { rd.textContent = mode === 'draw' ? 'Draw a loop on the left picture.' : ''; paint(); return; }
+    const idx = Math.round((+tSl.value / 1000) * (tr.states.length - 1)), p = path[Math.min(idx, path.length - 1)];
+    rd.textContent = `Position ${idx} of ${tr.states.length - 1}: a = ${fc(p)}.${!tr.ok ? ' (Stopped here: roots collide.)' : ''}`; paint();
+  }
+
+  // ---- events ----
+  function loadEx(id: string) {
+    cur = EX.find((e) => e.id === id)!; nSel.value = String(cur.n); layoutCoefs(cur.n, cur.k);
+    cur.c.forEach((v, i) => (cin(i).value = v)); for (let i = cur.c.length; i < 6; i++) cin(i).value = '0';
+    layoutCoefs(cur.n, cur.k); S = null; drawing = null; setMode(cur.mode, true);
+    if (cur.circ) { q<HTMLInputElement>('.gs-cx').value = String(cur.circ[0]); q<HTMLInputElement>('.gs-cy').value = String(cur.circ[1]); q<HTMLInputElement>('.gs-cr').value = String(cur.circ[2]); }
+    if (!setup()) return;
+    if (cur.mode === 'word' && cur.word) q<HTMLInputElement>('.gs-word').value = typeof cur.word === 'function' ? cur.word(S!) : cur.word;
+    tSl.value = '1000'; run();
+  }
+  function setMode(m: Mode, keep = false) {
+    mode = m; root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    for (const k of ['word', 'circle', 'draw']) q('.gs-p-' + k).hidden = k !== m;
+    if (!keep) { if (setup()) { tSl.value = '1000'; run(); } }
+  }
+  const rerun = () => { stop(); if (setup()) { tSl.value = '1000'; run(); } layoutCoefs(+nSel.value, +kSel.value); };
+  exSel.addEventListener('change', () => loadEx(exSel.value));
+  nSel.addEventListener('change', () => { const n = +nSel.value; const k = Math.min(+kSel.value, n - 1); layoutCoefs(n, k); S = null; rerun(); });
+  kSel.addEventListener('change', () => { layoutCoefs(+nSel.value, +kSel.value); S = null; rerun(); });
+  coefBox.addEventListener('input', () => { S = null; rerun(); });
+  root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  q('.gs-word').addEventListener('input', () => { stop(); if (setup()) { tSl.value = '1000'; run(); } });
+  ['cx', 'cy', 'cr'].forEach((k) => q('.gs-' + k).addEventListener('input', () => { stop(); if (setup()) { tSl.value = '1000'; run(); } }));
+  root.querySelectorAll<HTMLElement>('[data-w]').forEach((b) => b.addEventListener('click', () => {
+    if (!setup() || !S) return; const lv = +b.dataset.w!.slice(1); q<HTMLInputElement>('.gs-word').value = G.nestedWord(lv, Math.max(1, S.zeros.length)); stop(); tSl.value = '1000'; run();
+  }));
+  tSl.addEventListener('input', () => { stop(); showPos(); });
+  function stop() { if (playing) { cancelAnimationFrame(playing); playing = 0; q('.gs-pl').textContent = 'Play'; } }
+  q('.gs-pl').addEventListener('click', () => {
+    if (playing) { stop(); return; } if (!tr || !tr.states.length) return;
+    q('.gs-pl').textContent = 'Pause'; let v = +tSl.value >= 1000 ? 0 : +tSl.value; const total = Math.max(600, Math.min(2600, tr.states.length * 12));
+    let last = performance.now();
+    const step = (now: number) => { v += ((now - last) / total) * 1000; last = now; if (v >= 1000) { v = 1000; tSl.value = '1000'; showPos(); stop(); return; } tSl.value = String(Math.round(v)); showPos(); playing = requestAnimationFrame(step); };
+    playing = requestAnimationFrame(step);
+  });
+  // drawing
+  const toPlane = (e: PointerEvent): Cx => { const r = c1.getBoundingClientRect(); return [view.c[0] - view.r + ((e.clientX - r.left) / r.width) * 2 * view.r, view.c[1] + view.r - ((e.clientY - r.top) / r.height) * 2 * view.r]; };
+  c1.addEventListener('pointerdown', (e) => { if (mode !== 'draw') return; stop(); c1.setPointerCapture(e.pointerId); drawing = [toPlane(e)]; tr = null; path = []; paint(); });
+  c1.addEventListener('pointermove', (e) => { if (mode !== 'draw' || !drawing || !(e.buttons || e.pressure > 0)) return; const p = toPlane(e), l = drawing[drawing.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > view.r / 50) { drawing.push(p); paint(); } });
+  c1.addEventListener('pointerup', () => {
+    if (mode !== 'draw' || !drawing || drawing.length < 4) { drawing = null; return; }
+    const a = drawing[drawing.length - 1], b = drawing[0], close: Cx[] = []; for (let i = 1; i <= 20; i++) close.push([a[0] + ((b[0] - a[0]) * i) / 20, a[1] + ((b[1] - a[1]) * i) / 20]);
+    drawing = [...drawing, ...close]; if (setup()) { tSl.value = '1000'; run(); }
+  });
+  q('.gs-png').addEventListener('click', () => {
+    const w = 800, c = document.createElement('canvas'); c.width = w * 2; c.height = w + 70; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = b.width = a.height = b.height = w;
+    const light = { ...pagePalette(), bg: '#ffffff', ink: '#0a0a0a', muted: '#5c5c5c', grid: '#ececec', accent: '#1f5fae', bad: '#b3261e' } as ReturnType<typeof pagePalette>;
+    paintAll(w, [a.getContext('2d')!, b.getContext('2d')!], light); x.drawImage(a, 0, 70); x.drawImage(b, w, 70);
+    x.fillStyle = '#000'; x.font = '600 26px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${q('.gs-poly').textContent}   (fibub.com)`.slice(0, 110), 14, 36);
+    c.toBlob((bl) => { if (bl) save(bl, 'monodromy.png', 'image/png'); });
+  });
+  q('.gs-copy').addEventListener('click', async () => { const b = q('.gs-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  new ResizeObserver(() => { if (S) paint(); }).observe(c1);
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  void lastWord; void letters;
+  exSel.value = 'quintic'; loadEx('quintic');
+</script>
