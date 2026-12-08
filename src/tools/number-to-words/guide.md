@@ -12,7 +12,7 @@ order: 1712
 icon: pencil
 works: offline
 updated: 2026-11-16
-related: [invoice-maker]
+related: [invoice-maker, lakh-crore-converter, bill-of-sale-maker]
 sources:
   - "Number names follow standard English usage. Indian grouping (thousand, lakh, crore) is the Indian numbering system. Cheque wording follows common banking practice; ask your bank if it needs a different form."
 flow:
