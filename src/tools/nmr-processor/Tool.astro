@@ -1,0 +1,322 @@
+---
+// #T1521 NMR processor: open a 1D FID, apodise, zero fill, Fourier transform, phase, correct the baseline, reference, pick peaks, integrate.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax np">
+  <div class="ax-card">
+    <h2>Your FID</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small np-open">Open a file</button>
+      <input type="file" class="np-in" multiple hidden />
+      <button type="button" class="btn secondary small np-ex">Use the example FID</button>
+    </div>
+    <p class="ax-help">Opens a JCAMP-DX FID (.jdx, .dx, with real and imaginary tables), a text or CSV file with two columns (real, imaginary) or three (time, real, imaginary), or a Bruker <b>fid</b> together with its <b>acqus</b> file (choose both at once). Nothing leaves your device.</p>
+    <label style="margin-top:8px">Or paste two columns (real, imaginary) <textarea class="np-paste" rows="3" spellcheck="false" wrap="off" placeholder="1520.5 -310.2&#10;1498.1 -342.9"></textarea></label>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small np-use">Use pasted data</button></div>
+    <p class="ax-err np-err" role="alert" hidden></p>
+    <p class="ax-help np-note" hidden></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Spectrometer frequency (MHz) <input class="np-sf" data-k="sf" inputmode="decimal" value="400" /></label>
+      <label>Sweep width (Hz) <input class="np-sw" data-k="sw" inputmode="decimal" value="6000" /></label>
+      <label>Centre of the spectrum (ppm) <input data-k="carrier" inputmode="decimal" value="3" /></label>
+      <label class="ax-check"><input type="checkbox" data-k="flip" /> Mirror the frequency axis (most Bruker data)</label>
+      <label>Digital filter delay (points, Bruker) <input data-k="grpdly" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="ax-help">The sweep width is the whole width of the spectrum in Hz; the ppm axis is Hz divided by the frequency. If peaks appear mirrored, tick the mirror box.</p>
+  </div>
+
+  <div class="ax-card np-out">
+    <h2>Process</h2>
+    <h3 class="np-h">1. Window and Fourier transform</h3>
+    <div class="ax-grid">
+      <label>Exponential line broadening (Hz) <input data-k="lb" inputmode="decimal" value="0.3" /></label>
+      <label>Gaussian width (Hz, 0 = off) <input data-k="gw" inputmode="decimal" value="0" /></label>
+      <label>Zero filling <select data-k="zf"><option value="1">None</option><option value="2" selected>x 2</option><option value="4">x 4</option><option value="8">x 8</option></select></label>
+    </div>
+    <p class="ax-help">Line broadening smooths noise but widens every line by that many Hz. A negative value sharpens lines (and raises noise); with a Gaussian width it gives resolution enhancement. Zero filling adds points between the real ones so peaks are drawn smoothly; it does not add information.</p>
+
+    <h3 class="np-h">2. Phase</h3>
+    <div class="ax-grid">
+      <label>Zero order (degrees) <input data-k="ph0" type="range" min="-180" max="180" step="0.1" value="0" /><input class="np-n" data-k="ph0n" inputmode="decimal" value="0" aria-label="Zero order phase, degrees" /></label>
+      <label>First order (degrees) <input data-k="ph1" type="range" min="-720" max="720" step="0.5" value="0" /><input class="np-n" data-k="ph1n" inputmode="decimal" value="0" aria-label="First order phase, degrees" /></label>
+      <label>Pivot (ppm, this peak stays put) <input data-k="pivot" inputmode="decimal" placeholder="tallest peak" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn small np-acme">Automatic phase (ACME)</button>
+      <button type="button" class="btn secondary small np-neg">Automatic (least negative area)</button>
+      <button type="button" class="btn secondary small np-rst">Reset phase</button>
+    </div>
+    <p class="ax-help">Zero order turns all peaks together; first order adds a turn that grows across the spectrum. Phase until every peak is a positive, symmetric line with no dips beside it. ACME is the entropy method of Chen and others (2002); the negative-area method suits clean spectra with sharp lines.</p>
+    <p class="ax-help np-phnote" aria-live="polite"></p>
+
+    <h3 class="np-h">3. Baseline and reference</h3>
+    <div class="ax-grid">
+      <label>Baseline correction <select data-k="bl"><option value="0">None</option><option value="1">Polynomial, order 1</option><option value="2">Polynomial, order 2</option><option value="3" selected>Polynomial, order 3</option><option value="4">Polynomial, order 4</option><option value="5">Polynomial, order 5</option><option value="6">Polynomial, order 6</option></select></label>
+    </div>
+    <p class="ax-help">Fits a smooth curve to the points between peaks (peaks are left out automatically) and subtracts it. Higher orders follow rolling baselines but can cut into broad peaks.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Peak now near (ppm) <input data-k="refFrom" inputmode="decimal" placeholder="e.g. 7.26" /></label>
+      <label>should be at (ppm) <input data-k="refTo" inputmode="decimal" placeholder="e.g. 7.26" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small np-ref">Set reference</button><button type="button" class="btn secondary small np-refclr">Clear reference shift</button></div>
+    <p class="ax-help np-refnote" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card np-out">
+    <h2>Spectrum</h2>
+    <div class="ax-grid">
+      <label>Show from (ppm) <input data-k="v0" inputmode="decimal" placeholder="auto" /></label>
+      <label>to (ppm) <input data-k="v1" inputmode="decimal" placeholder="auto" /></label>
+      <label>Label peaks above (% of the tallest) <input data-k="thr" inputmode="decimal" value="5" /></label>
+    </div>
+    <div class="ax-row" style="margin:8px 0"><button type="button" class="btn secondary small np-zin">Zoom in</button><button type="button" class="btn secondary small np-zout">Zoom out</button><button type="button" class="btn secondary small np-zall">Show everything</button></div>
+    <canvas class="ax-fig np-fig" role="img"></canvas>
+    <p class="ax-help np-sub" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card np-out">
+    <h2>Integrals</h2>
+    <div class="ax-row"><button type="button" class="btn small np-auto">Find regions automatically</button><button type="button" class="btn secondary small np-iclr">Clear regions</button></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Add a region from (ppm) <input data-k="i0" inputmode="decimal" /></label>
+      <label>to (ppm) <input data-k="i1" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small np-iadd">Add region</button></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Set region number <input data-k="nreg" inputmode="numeric" value="1" /></label>
+      <label>to this many hydrogens (or any unit) <input data-k="nval" inputmode="decimal" value="1" /></label>
+    </div>
+    <p class="ax-help">Integrals are areas under the phased, baseline-corrected spectrum. Relative values follow the region you set; pick a peak group whose number of hydrogens you know.</p>
+    <div class="ax-scroll"><table class="np-itab"></table></div>
+  </div>
+
+  <div class="ax-card np-out">
+    <h2>Peaks</h2>
+    <div class="ax-scroll"><table class="np-ptab"></table></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small np-copy">Copy peaks and integrals</button>
+      <button type="button" class="btn secondary small np-csv">Spectrum (CSV)</button>
+      <button type="button" class="btn secondary small np-pcsv">Peaks (CSV)</button>
+      <button type="button" class="btn secondary small np-svg">Plot (SVG)</button>
+    </div>
+    <p class="ax-help np-copied" aria-live="polite"></p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as N from '../../lib/sci/nmr-processor';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.np')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const K = (k: string) => root.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!;
+  const val = (k: string) => num(K(k).value);
+  type Reg = [number, number]; // ppm, ppm
+  let fid: { re: number[]; im: number[] } | null = null, title = 'FID';
+  let S: N.Spec | null = null, key = '';
+  let refShift = 0, regs: Reg[] = [], fig: Figure | null = null, cfg: any = null;
+  let y: Float64Array = new Float64Array(0), peaks: N.NPeak[] = [], rows: string[][] = [], integ: { a: number; b: number; v: number }[] = [], pivotK = 0;
+
+  const err = (m: string) => { q('.np-err').textContent = m; q('.np-err').hidden = !m; };
+  const show = (h: boolean) => root.querySelectorAll<HTMLElement>('.np-out').forEach((x) => (x.hidden = h));
+  const ppmAt = (k: number) => val('carrier') + refShift + N.hzAt(S!, k) / val('sf');
+  const kOf = (ppm: number) => ((ppm - val('carrier') - refShift) * val('sf') * S!.n) / S!.sw + S!.n / 2;
+
+  function setFid(f: N.Fid | { re: number[]; im: number[]; sf?: number; sw?: number; carrier?: number; flip?: boolean; grpdly?: number; title?: string; warnings?: string[] }, name: string) {
+    if (f.re.length < 4) { err('That FID has fewer than 4 points.'); return; }
+    if (f.re.length > 1 << 20) { err('That FID has over a million points; this page handles up to 1,048,576.'); return; }
+    fid = { re: f.re, im: f.im }; title = f.title ?? name; err('');
+    if (f.sf) K('sf').value = String(f.sf); if (f.sw) K('sw').value = String(f.sw);
+    if (f.carrier !== undefined) K('carrier').value = String(+f.carrier.toFixed(4));
+    K('flip').checked = !!f.flip; K('grpdly').value = String(f.grpdly ?? 0);
+    refShift = 0; regs = []; K('pivot').value = ''; K('v0').value = ''; K('v1').value = ''; q('.np-refnote').textContent = '';
+    const w = (f as N.Fid).warnings ?? [];
+    q('.np-note').textContent = `${name}: ${f.re.length.toLocaleString()} complex points.${w.length ? ' ' + w.join(' ') : ''}`; q('.np-note').hidden = false;
+    key = ''; K('ph0').value = K('ph0n').value = K('ph1').value = K('ph1n').value = '0'; run(true); auto('acme');
+  }
+
+  async function readFiles(files: File[]) {
+    err('');
+    try {
+      const acq = files.find((f) => /^acqus$/i.test(f.name)), bf = files.find((f) => /^fid$/i.test(f.name));
+      if (bf || acq) {
+        if (!bf || !acq) throw new Error('A Bruker FID needs two files: fid and acqus. Choose both at once (hold Ctrl or Shift, or Cmd on a Mac).');
+        setFid(N.parseBrukerFid(await bf.arrayBuffer(), await acq.text()), 'Bruker fid'); return;
+      }
+      const f = files[0]; if (f.size > 60e6) throw new Error('That file is over 60 MB.');
+      const text = await f.text();
+      if (/^\s*##/.test(text)) setFid(N.parseJcampFid(text), f.name); else setFid(N.parseFidColumns(text), f.name);
+    } catch (e) { err((e as Error).message); }
+  }
+
+  /** Everything that depends on the phase, baseline and view. */
+  function run(fresh = false) {
+    if (!fid) { show(true); return; }
+    const sf = val('sf'), sw = val('sw');
+    if (!(sf > 0) || !(sw > 0)) { err('Enter a spectrometer frequency and a sweep width above 0.'); return; }
+    err('');
+    const lb = Number.isFinite(val('lb')) ? val('lb') : 0, gw = Math.max(0, Number.isFinite(val('gw')) ? val('gw') : 0), zf = Number(K('zf').value);
+    const nk = [fid.re.length, sf, sw, lb, gw, zf, K('flip').checked].join('|');
+    if (nk !== key || !S) { S = N.transform({ re: fid.re, im: fid.im, sf, sw, flip: K('flip').checked }, { lb, gw }, zf); key = nk; }
+    show(false);
+    const n = S.n;
+    // Pivot: given ppm, else the tallest peak of the magnitude spectrum
+    const pv = val('pivot');
+    if (Number.isFinite(pv)) pivotK = Math.min(n - 1, Math.max(0, kOf(pv)));
+    else { let b = 0, bi = n / 2; for (let k = 0; k < n; k++) { const m = Math.hypot(S.re[k], S.im[k]); if (m > b) { b = m; bi = k; } } pivotK = bi; }
+    const gd = Number.isFinite(val('grpdly')) ? val('grpdly') : 0;
+    const R = N.phased(S, val('ph0n') || 0, (val('ph1n') || 0) + 360 * gd, pivotK).re;
+    const bo = Number(K('bl').value);
+    y = Float64Array.from(R);
+    if (bo > 0) { const b = N.polyBaseline(R, bo); for (let k = 0; k < n; k++) y[k] -= b[k]; }
+    let max = 0; for (let k = 0; k < n; k++) max = Math.max(max, y[k]);
+    const nz = N.noiseLevel(y), pct = Math.max(0.1, Number.isFinite(val('thr')) ? val('thr') : 5);
+    peaks = max > 0 ? N.pickPeaks(y, ppmAt, sw / n, Math.max(pct / 100 * max, 4 * nz), sf) : [];
+    if (fresh && max > 0) autoView();
+    draw(max, nz); tables();
+  }
+
+  function autoView() {
+    const nz = N.noiseLevel(y); let lo = Infinity, hi = -Infinity;
+    for (let k = 0; k < y.length; k++) if (y[k] > 8 * nz) { lo = Math.min(lo, ppmAt(k)); hi = Math.max(hi, ppmAt(k)); }
+    if (!Number.isFinite(lo)) return;
+    const pad = Math.max(0.3, (hi - lo) * 0.06); lo -= pad; hi += pad;
+    K('v0').value = String(+lo.toFixed(3)); K('v1').value = String(+hi.toFixed(3));
+  }
+
+  function draw(max: number, nz: number) {
+    const n = S!.n, lo0 = ppmAt(0), hi0 = ppmAt(n - 1);
+    let v0 = val('v0'), v1 = val('v1'); if (!Number.isFinite(v0)) v0 = lo0; if (!Number.isFinite(v1)) v1 = hi0; if (v0 > v1) [v0, v1] = [v1, v0];
+    if (v1 - v0 < 1e-6) { v0 -= 0.5; v1 += 0.5; }
+    const i0 = Math.max(0, Math.floor(kOf(v0)) - 1), i1 = Math.min(n - 1, Math.ceil(kOf(v1)) + 1), span = i1 - i0 + 1, bucket = Math.max(1, Math.floor(span / 2500));
+    const xs: number[] = [], ys: number[] = [];
+    for (let a = i0; a <= i1; a += bucket) { let lo = a, hi = a; for (let k = a; k < Math.min(i1 + 1, a + bucket); k++) { if (y[k] < y[lo]) lo = k; if (y[k] > y[hi]) hi = k; } for (const k of lo < hi ? [lo, hi] : [hi, lo]) { xs.push(ppmAt(k)); ys.push(y[k]); } }
+    const series: any[] = [{ name: 'Spectrum', x: xs, y: ys, mode: 'line', width: 1.2, color: '#000000' }];
+    const shown = peaks.filter((p) => p.ppm >= v0 && p.ppm <= v1);
+    if (shown.length) series.push({ name: 'Peaks', x: shown.map((p) => p.ppm), y: shown.map((p) => p.height), mode: 'points', marker: 'none', labels: shown.map((p) => p.ppm.toFixed(3)) });
+    // Integral curve: running sum inside each region, stepped, drawn at 55 % of the tallest line
+    integ = regs.map(([a, b]) => { const ka = Math.round(kOf(a)), kb = Math.round(kOf(b)); const dp = Math.abs(ppmAt(1) - ppmAt(0)); return { a, b, v: N.integrate(y, ka, kb, dp) }; });
+    const cumX: number[] = [], cumY: number[] = [];
+    const tot = integ.reduce((s, r) => s + Math.max(0, r.v), 0);
+    if (integ.length && tot > 0) {
+      const sc = (0.55 * max) / tot; let acc = 0; const dp = Math.abs(ppmAt(1) - ppmAt(0));
+      for (const r of [...integ].sort((p, q2) => Math.min(p.a, p.b) - Math.min(q2.a, q2.b))) {
+        const ka = Math.round(kOf(Math.min(r.a, r.b))), kb = Math.round(kOf(Math.max(r.a, r.b)));
+        const st = Math.max(1, Math.floor((kb - ka) / 120)); cumX.push(ppmAt(ka)); cumY.push(acc * sc);
+        for (let k = ka + st; k <= kb; k += st) { acc += 0.5 * (y[k] + y[k - st]) * st * dp; cumX.push(ppmAt(k)); cumY.push(acc * sc); }
+        cumX.push(ppmAt(kb)); cumY.push(acc * sc);
+      }
+      series.push({ name: 'Integral', x: cumX, y: cumY, mode: 'line', width: 1.4, color: '#D55E00' });
+    }
+    const top = max > 0 ? max * 1.12 : 1;
+    cfg = { xLabel: 'Chemical shift (ppm)', yLabel: 'Intensity', xReverse: true, xMin: v0, xMax: v1, yMin: Math.min(0, ...ys) * 1.1, yMax: top, series, legend: 'none', grid: false };
+    fig = chartFigure({ ...cfg, h: 340 }, `Processed NMR spectrum, ${v1.toFixed(2)} to ${v0.toFixed(2)} ppm`);
+    paint(q<HTMLCanvasElement>('.np-fig'), fig);
+    q('.np-sub').textContent = `${S!.n.toLocaleString()} points, ${(S!.sw / S!.n).toFixed(3)} Hz per point. ${peaks.length} peaks above ${Math.max(0.1, val('thr') || 5)} % of the tallest (noise about ${sig(nz / (max || 1) * 100, 2)} % of it).`;
+    void integ;
+  }
+
+  function tables() {
+    const pt = q<HTMLTableElement>('.np-ptab'); pt.replaceChildren();
+    const head = (t: HTMLTableElement, h: string[]) => { const r = t.createTHead().insertRow(); h.forEach((x) => { const th = document.createElement('th'); th.textContent = x; r.append(th); }); return t.createTBody(); };
+    const sorted = [...peaks].sort((a, b) => b.ppm - a.ppm), mx = Math.max(1e-12, ...peaks.map((p) => p.height));
+    const pb = head(pt, ['ppm', 'Hz', 'Height (% of tallest)', 'Width at half height (Hz)']);
+    rows = sorted.map((p) => [p.ppm.toFixed(4), p.hz.toFixed(2), (100 * p.height / mx).toFixed(1), p.fwhmHz.toFixed(2)]);
+    rows.slice(0, 200).forEach((r) => { const tr = pb.insertRow(); r.forEach((c) => { const td = tr.insertCell(); td.textContent = c; td.style.textAlign = 'right'; }); });
+    if (!rows.length) { const tr = pb.insertRow(); const td = tr.insertCell(); td.colSpan = 4; td.textContent = 'No peaks found. Check the phase, or lower the label threshold.'; }
+    const it = q<HTMLTableElement>('.np-itab'); it.replaceChildren();
+    const ib = head(it, ['#', 'From (ppm)', 'To (ppm)', 'Integral', 'Relative', '']);
+    const order = integ.map((r, i) => ({ r, i })).sort((a, b) => Math.max(b.r.a, b.r.b) - Math.max(a.r.a, a.r.b));
+    const refIdx = Math.round(val('nreg')) - 1, refV = order[refIdx]?.r.v, set = val('nval');
+    order.forEach(({ r, i }, j) => {
+      const tr = ib.insertRow(), rel = refV && Number.isFinite(set) ? (r.v / refV) * set : r.v / (order[0].r.v || 1);
+      [String(j + 1), Math.max(r.a, r.b).toFixed(3), Math.min(r.a, r.b).toFixed(3), sig(r.v, 4), rel.toFixed(2)].forEach((c, ci) => { const td = tr.insertCell(); td.textContent = c; if (ci) td.style.textAlign = 'right'; });
+      const td = tr.insertCell(), b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = 'Remove'; b.addEventListener('click', () => { regs.splice(i, 1); run(); }); td.append(b);
+    });
+    if (!integ.length) { const tr = ib.insertRow(); const td = tr.insertCell(); td.colSpan = 6; td.textContent = 'No regions yet. Use "Find regions automatically" or add one by hand.'; }
+  }
+
+  const note = (s: string) => { q('.np-phnote').textContent = s; };
+  function auto(method: 'acme' | 'neg') {
+    if (!S) return; run();
+    const ph = N.autoPhase(S, method, pivotK);
+    const gd = val('grpdly') || 0;
+    setPhase(ph.ph0, ph.ph1 - 0);
+    note(`Found zero order ${ph.ph0.toFixed(1)}° and first order ${ph.ph1.toFixed(1)}°${gd ? ` (the digital filter delay adds ${(360 * gd).toFixed(0)}° on top)` : ''}. Fine-tune with the sliders if a peak still has a dip beside it.`);
+  }
+  function setPhase(p0: number, p1: number) {
+    const w = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+    p0 = w(p0); K('ph0').value = String(p0); K('ph0n').value = String(+p0.toFixed(1)); K('ph1').value = String(Math.max(-720, Math.min(720, p1))); K('ph1n').value = String(+p1.toFixed(1)); run();
+  }
+
+  function setRef() {
+    const from = val('refFrom'), to = val('refTo');
+    if (!Number.isFinite(from) || !Number.isFinite(to)) { q('.np-refnote').textContent = 'Type the ppm where the peak is now and where it should be.'; return; }
+    const near = peaks.filter((p) => Math.abs(p.ppm - from) < 0.5).sort((a, b) => Math.abs(a.ppm - from) - Math.abs(b.ppm - from))[0];
+    if (!near) { q('.np-refnote').textContent = 'No labelled peak within 0.5 ppm of that. Lower the label threshold or zoom in.'; return; }
+    refShift += to - near.ppm; q('.np-refnote').textContent = `The peak at ${near.ppm.toFixed(4)} ppm moved to ${to}; the whole axis shifted by ${(to - near.ppm).toFixed(4)} ppm.`;
+    regs = regs.map(([a, b]) => [a + (to - near.ppm), b + (to - near.ppm)] as Reg); K('pivot').value = ''; run();
+  }
+
+  function autoRegions() {
+    if (!S) return; run();
+    const max = Math.max(...y), nz = N.noiseLevel(y), dp = Math.abs(ppmAt(1) - ppmAt(0));
+    const gapPts = Math.round(0.04 / dp), padPts = Math.round(0.03 / dp);
+    regs = N.autoRegions(y, Math.max(6 * nz, 0.01 * max), gapPts, padPts).map(([a, b]) => [ppmAt(a), ppmAt(b)] as Reg).slice(0, 60);
+    run();
+  }
+
+  const csvOut = (name: string, rowsOut: (string | number)[][]) => save(new Blob([csv(rowsOut)], { type: 'text/csv' }), name, 'text/csv');
+  q('.np-csv').addEventListener('click', () => { if (!S) return; const out: (string | number)[][] = [['ppm', 'intensity']]; for (let k = S.n - 1; k >= 0; k--) out.push([ppmAt(k).toFixed(6), +y[k].toPrecision(8)]); csvOut('nmr-spectrum.csv', out); });
+  q('.np-pcsv').addEventListener('click', () => csvOut('nmr-peaks.csv', [['ppm', 'hz', 'height_percent', 'fwhm_hz'], ...rows]));
+  q('.np-svg').addEventListener('click', () => { if (!cfg) return; const P = svgPainter(720, 340, 'Helvetica, Arial, sans-serif'); drawChart(P, { ...cfg, w: 720, h: 340 }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'nmr-spectrum.svg', 'image/svg+xml'); });
+  const text = () => `NMR peaks (ppm, height %): ${rows.map((r) => `${r[0]} (${r[2]})`).join('; ') || 'none'}\nIntegrals: ${[...integ].sort((a, b) => Math.max(b.a, b.b) - Math.max(a.a, a.b)).map((r) => `${Math.max(r.a, r.b).toFixed(2)}-${Math.min(r.a, r.b).toFixed(2)} ppm ${sig(r.v, 4)}`).join('; ') || 'none'}`;
+  q('.np-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text()); q('.np-copied').textContent = 'Copied.'; } catch { q('.np-copied').textContent = 'Copying is blocked here; select the table instead.'; } });
+
+  q('.np-open').addEventListener('click', () => q<HTMLInputElement>('.np-in').click());
+  q<HTMLInputElement>('.np-in').addEventListener('change', (e) => { const t = e.target as HTMLInputElement; if (t.files?.length) readFiles(Array.from(t.files)); t.value = ''; });
+  q('.np-use').addEventListener('click', () => { try { const d = N.parseFidColumns(q<HTMLTextAreaElement>('.np-paste').value); setFid({ ...d }, 'Pasted data'); } catch (e) { err((e as Error).message); } });
+  q('.np-ex').addEventListener('click', () => { const e = N.exampleFid(); setFid({ re: e.re, im: e.im, sf: e.sf, sw: e.sw, carrier: e.carrier, flip: false, grpdly: 0, title: 'Example FID' }, 'Example FID (made up: quartet, singlet and triplet at 400 MHz, 35° phase error)'); });
+  q('.np-acme').addEventListener('click', () => auto('acme')); q('.np-neg').addEventListener('click', () => auto('neg'));
+  q('.np-rst').addEventListener('click', () => { setPhase(0, 0); note(''); });
+  q('.np-ref').addEventListener('click', setRef); q('.np-refclr').addEventListener('click', () => { refShift = 0; q('.np-refnote').textContent = 'Reference shift cleared.'; regs = []; run(); });
+  q('.np-auto').addEventListener('click', autoRegions); q('.np-iclr').addEventListener('click', () => { regs = []; run(); });
+  q('.np-iadd').addEventListener('click', () => { const a = val('i0'), b = val('i1'); if (Number.isFinite(a) && Number.isFinite(b) && a !== b) { regs.push([a, b]); K('i0').value = ''; K('i1').value = ''; run(); } });
+  const zoom = (f: number) => { if (!S) return; let a = val('v0'), b = val('v1'); if (!Number.isFinite(a)) a = ppmAt(0); if (!Number.isFinite(b)) b = ppmAt(S.n - 1); const m = (a + b) / 2, h = ((b - a) / 2) * f; K('v0').value = String(+(m - h).toFixed(4)); K('v1').value = String(+(m + h).toFixed(4)); run(); };
+  q('.np-zin').addEventListener('click', () => zoom(0.5)); q('.np-zout').addEventListener('click', () => zoom(2));
+  q('.np-zall').addEventListener('click', () => { K('v0').value = ''; K('v1').value = ''; run(); });
+
+  // Slider and number boxes stay together
+  for (const [r, nn] of [['ph0', 'ph0n'], ['ph1', 'ph1n']]) {
+    K(r).addEventListener('input', () => { K(nn).value = K(r).value; run(); });
+    K(nn).addEventListener('input', () => { const v = val(nn); if (Number.isFinite(v)) K(r).value = String(v); run(); });
+  }
+  let t = 0; const later = () => { clearTimeout(t); t = window.setTimeout(() => run(), 150); };
+  root.querySelectorAll<HTMLInputElement>('input[data-k]:not([type=range]):not([data-k=ph0n]):not([data-k=ph1n]), select[data-k]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', later));
+  root.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  root.addEventListener('drop', (e) => { const fl = e.dataTransfer?.files; if (fl?.length) { e.preventDefault(); readFiles(Array.from(fl)); } });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.np-fig'), fig); });
+
+  wireDownloads(q('.dl'), () => ({
+    title: 'NMR spectrum', subtitle: title, file: 'nmr-spectrum',
+    sections: fig && S ? [
+      { title: 'Spectrum', figure: fig, facts: [['Frequency', `${val('sf')} MHz`], ['Sweep width', `${val('sw')} Hz`], ['Line broadening', `${val('lb')} Hz`], ['Phase', `${val('ph0n')}° zero order, ${val('ph1n')}° first order`]] as [string, string][] },
+      { title: 'Peaks', table: { head: ['ppm', 'Hz', 'Height (%)', 'Width (Hz)'], rows: rows.slice(0, 60), align: ['r', 'r', 'r', 'r'] as ('l' | 'r')[] } },
+      ...(integ.length ? [{ title: 'Integrals', table: { head: ['From (ppm)', 'To (ppm)', 'Integral'], rows: integ.map((r) => [Math.max(r.a, r.b).toFixed(3), Math.min(r.a, r.b).toFixed(3), sig(r.v, 4)]), align: ['r', 'r', 'r'] as ('l' | 'r')[] } }] : []),
+    ] : [],
+  }));
+  show(true);
+  q('.np-ex').dispatchEvent(new Event('click'));
+</script>
+
+<style is:inline>
+  .np .np-h { margin: 14px 0 6px; font-size: 15px; }
+  .np .np-n { margin-top: 4px; }
+  .np .np-fig { width: 100%; height: auto; display: block; }
+  .np .np-ptab td, .np .np-ptab th, .np .np-itab td, .np .np-itab th { white-space: nowrap; }
+  .np input[type=range] { width: 100%; }
+</style>

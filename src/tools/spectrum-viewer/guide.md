@@ -13,7 +13,7 @@ order: 3321
 icon: wave
 works: offline
 updated: 2026-12-06
-related: [spectrum-peak-fitter, ir-band-finder, signal-smoother, spectral-line-identifier]
+related: [spectrum-peak-fitter, ir-band-finder, signal-smoother, spectral-line-identifier, nmr-processor, charge-deconvolution]
 sources:
   - "JCAMP-DX format: McDonald and Wilks, JCAMP-DX: A Standard Form for Exchange of Infrared Spectra in Computer Readable Form, Applied Spectroscopy 42 (1988), and the IUPAC JCAMP-DX 4.24 documents (Lampen et al., 1994). Supported: XYDATA (X++(Y..Y)) with the ASDF compressed forms SQZ, DIF and DUP and Y checks, PEAK TABLE and XYPOINTS (XY..XY), and NTUPLES real parts."
   - "Absorbance A = 2 - log10(%T) = -log10(T). Peaks are found by prominence like scipy.signal.find_peaks; indexes and prominences matched SciPy 1.18 in tests written for this page."

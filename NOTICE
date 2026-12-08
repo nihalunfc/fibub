@@ -83,3 +83,9 @@ into src/lib/everyday/whogrowth.ts.
 
 The phone number checker uses libphonenumber-js (MIT licence, by Nikolay Kuchumov and contributors),
 built on Google's open libphonenumber metadata (Apache License 2.0).
+
+The XRD pattern match tool simulates reference patterns from a CIF with the Cromer-Mann atomic scattering factor
+coefficients (nine numbers per element, Z = 1 to 98) of the International Tables for Crystallography, Vol. C,
+Table 6.1.1.4 (Maslen, Fox and O'Keefe, 1992), copied unchanged into src/lib/sci/xrd-pattern-match-ff.ts. The
+multiple alignment tool uses the BLOSUM62 substitution matrix (Henikoff and Henikoff, 1992) in
+src/lib/sci/multiple-alignment.ts.
