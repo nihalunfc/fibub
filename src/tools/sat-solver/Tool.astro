@@ -1,21 +1,199 @@
 ---
-// #T1831 SAT solver
+// #T1831 SAT solver: DIMACS CNF, CDCL and DPLL, models, UNSAT cores and puzzle encodings (sudoku, n-queens, graph colouring). In the browser.
+import '../../styles/astro.css';
 ---
-<div class="tool-ui ss">
-  <label>TODO input <input class="ss-in" type="number" value="1" step="any" /></label>
-  <p class="ss-out" aria-live="polite"></p>
+<div class="ax tool-ui sat">
+  <div class="ax-card">
+    <h2>1. The problem</h2>
+    <div class="ax-grid">
+      <label>What to solve <select class="sat-kind"><option value="dimacs">A CNF file (DIMACS)</option><option value="sudoku">Sudoku</option><option value="queens">N queens</option><option value="colour">Graph colouring</option><option value="php">Pigeonhole (always unsatisfiable)</option><option value="rand">Random 3-SAT</option></select></label>
+    </div>
+    <div class="sat-p sat-p-dimacs" style="margin-top:10px">
+      <div class="ax-row" style="margin-bottom:6px"><button type="button" class="btn secondary small" data-ex="sat">Small satisfiable example</button><button type="button" class="btn secondary small" data-ex="unsat">Unsatisfiable example</button><button type="button" class="btn secondary small sat-open">Open a .cnf file</button><input type="file" class="sat-file" accept=".cnf,.txt,.dimacs,text/plain" hidden /></div>
+      <label>Clauses in DIMACS format <textarea class="sat-text" rows="9" spellcheck="false" aria-label="DIMACS CNF text"></textarea></label>
+      <p class="ax-help">Each line is one clause: numbers are variables, a minus sign means not, and 0 ends the clause. "p cnf 3 2" says 3 variables and 2 clauses. Lines starting with c are comments.</p>
+    </div>
+    <div class="sat-p sat-p-sudoku" hidden style="margin-top:10px">
+      <label>Puzzle (81 cells for 9 × 9, or 16 for 4 × 4; digits are clues, . or 0 is empty) <textarea class="sat-sud" rows="9" spellcheck="false"></textarea></label>
+    </div>
+    <div class="sat-p sat-p-queens ax-grid" hidden style="margin-top:10px"><label>Board size n <input class="sat-n" type="number" min="1" max="40" value="8" inputmode="numeric" /></label></div>
+    <div class="sat-p sat-p-colour" hidden style="margin-top:10px">
+      <div class="ax-grid"><label>Number of colours <input class="sat-k" type="number" min="1" max="20" value="3" inputmode="numeric" /></label></div>
+      <label style="margin-top:8px">Edges (one per line, like 1-2, or A B) <textarea class="sat-edges" rows="7" spellcheck="false"></textarea></label>
+      <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small sat-chrom">Find the fewest colours</button></div>
+    </div>
+    <div class="sat-p sat-p-php ax-grid" hidden style="margin-top:10px"><label>Pigeons <input class="sat-pp" type="number" min="1" max="12" value="7" inputmode="numeric" /></label><label>Holes <input class="sat-ph" type="number" min="1" max="12" value="6" inputmode="numeric" /></label></div>
+    <div class="sat-p sat-p-rand ax-grid" hidden style="margin-top:10px"><label>Variables <input class="sat-rn" type="number" min="3" max="400" value="100" inputmode="numeric" /></label><label>Clauses per variable <input class="sat-rr" type="number" min="0.5" max="10" step="0.05" value="4.26" inputmode="decimal" /></label><label>Seed <input class="sat-rs" type="number" min="1" value="1" inputmode="numeric" /></label></div>
+    <p class="ax-err sat-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. The solver</h2>
+    <div class="ax-grid">
+      <label>Method <select class="sat-method"><option value="cdcl">CDCL (learns from conflicts)</option><option value="dpll">DPLL (plain backtracking)</option></select></label>
+      <label>Stop after (conflicts) <select class="sat-budget"><option value="100000">100 thousand</option><option value="1000000" selected>1 million</option><option value="10000000">10 million</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><label class="ax-check"><input type="checkbox" class="sat-trace" /> Show the first steps (decisions, conflicts, learned clauses)</label><label class="ax-check"><input type="checkbox" class="sat-core" checked /> If unsatisfiable, find a small core</label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sat-run">Solve</button><button type="button" class="btn secondary small sat-stop" hidden>Stop</button><button type="button" class="btn secondary small sat-count" hidden>Count the solutions</button><span class="ax-help sat-prog" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. The answer</h2>
+    <p class="ax-big sat-big" aria-live="polite"></p>
+    <p class="ax-help sat-meaning"></p>
+    <div class="sat-viz"></div>
+    <dl class="ax-facts sat-facts"></dl>
+    <div class="sat-core-out" hidden><h3>Core: clauses that already contradict each other</h3><div class="sat-core-list"></div></div>
+    <details class="sat-tr" hidden><summary>The first steps</summary><pre class="sat-trace-out"></pre></details>
+    <p class="ax-help sat-model"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sat-copy">Copy result</button><button type="button" class="btn secondary small sat-cnf">Download .cnf</button><button type="button" class="btn secondary small sat-mod">Download the model</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. The method</h2>
+    <div class="sat-how"></div>
+  </div>
 </div>
 
 <style is:inline>
-  .ss { display: grid; gap: .75rem; }
+  .sat textarea { width: 100%; }
+  .sat .sat-grid { border-collapse: collapse; margin: 8px 0; }
+  .sat .sat-grid td { width: 2em; height: 2em; text-align: center; border: 1px solid var(--line); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .sat .sat-grid td.given { background: var(--bg); color: var(--muted); font-weight: 400; }
+  .sat .sat-grid td.bb { border-bottom: 2px solid var(--ink); } .sat .sat-grid td.br { border-right: 2px solid var(--ink); }
+  .sat .sat-board { display: grid; gap: 0; margin: 8px 0; max-width: 100%; }
+  .sat .sat-board i { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: clamp(8px, 3vw, 20px); border: 1px solid var(--line); }
+  .sat .sat-board i.dark { background: var(--bg); } .sat .sat-board i.q { font-weight: 700; }
+  .sat .sat-graph { width: 100%; max-width: 360px; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .sat pre { margin: 6px 0 0; font-size: 12.5px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sat .sat-core-list { font-size: 13.5px; max-height: 240px; overflow: auto; }
+  .sat .sat-core-list div { padding: 2px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .sat .sat-how p { margin: 0 0 8px; font-size: 14px; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
-  const root = document.querySelector('.ss') as HTMLElement;
-  const input = root.querySelector('.ss-in') as HTMLInputElement;
-  const out = root.querySelector('.ss-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  import { parseDimacs, toDimacs, Solver, checkModel, unsatCore, parseSudoku, sudokuCnf, decodeSudoku, queensCnf, parseEdges, colouringCnf, decodeColours, pigeonholeCnf, random3Sat, solveCnf, type Cnf, type Status } from '../../lib/sci/sat-solver';
+  import { OKABE_ITO } from '../../lib/sci/plot';
+  import { save, pagePalette } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.sat')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const ta = (c: string) => q<HTMLTextAreaElement>(c);
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+  const showErr = (m: string) => { const e = q('.sat-err'); e.textContent = m; e.hidden = !m; };
+  const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+
+  const EX = {
+    sat: 'c a small satisfiable formula\np cnf 5 6\n1 2 0\n-1 3 0\n-2 -3 4 0\n-4 5 0\n-5 -1 0\n2 4 0\n',
+    unsat: 'c every combination of x1 and x2 is forbidden\np cnf 3 5\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n3 1 0\n',
+  };
+  const SUDOKU = '53..7....\n6..195...\n.98....6.\n8...6...3\n4..8.3..1\n7...2...6\n.6....28.\n...419..5\n....8..79';
+  const PETERSEN = '1-2, 2-3, 3-4, 4-5, 5-1\n1-6, 2-7, 3-8, 4-9, 5-10\n6-8, 8-10, 10-7, 7-9, 9-6';
+  ta('.sat-text').value = EX.sat; ta('.sat-sud').value = SUDOKU; ta('.sat-edges').value = PETERSEN;
+
+  type Prob = { cnf: Cnf; kind: string; name: (v: number) => string; warnings: string[]; viz?: (model: boolean[] | null) => string; vizGraph?: { names: string[]; edges: [number, number][]; k: number }; counts?: boolean; sudoku?: { n: number; grid: number[] } };
+  function build(): Prob | null {
+    const kind = sel('.sat-kind').value; showErr('');
+    if (kind === 'dimacs') { const p = parseDimacs(ta('.sat-text').value); if ('error' in p) { showErr(p.error); return null; } if (p.cnf.nVars > 200000 || p.cnf.clauses.length > 1000000) { showErr('That formula is too big for the browser here (up to 200 000 variables and 1 000 000 clauses).'); return null; } return { cnf: p.cnf, kind, name: (v) => 'x' + v, warnings: p.warnings }; }
+    if (kind === 'sudoku') { const p = parseSudoku(ta('.sat-sud').value); if ('error' in p) { showErr(p.error); return null; } const n = p.n; return { cnf: sudokuCnf(n, p.grid), kind, warnings: [], counts: true, sudoku: p, name: (v) => { const i = Math.floor((v - 1) / n), d = (v - 1) % n + 1; return `cell(${Math.floor(i / n) + 1},${i % n + 1})=${d}`; } }; }
+    if (kind === 'queens') { const n = Math.round(Number(inp('.sat-n').value)); if (!(n >= 1 && n <= 40)) { showErr('Use a board size from 1 to 40.'); return null; } return { cnf: queensCnf(n), kind, warnings: [], counts: true, name: (v) => `queen(${Math.floor((v - 1) / n) + 1},${(v - 1) % n + 1})` }; }
+    if (kind === 'colour') {
+      const e = parseEdges(ta('.sat-edges').value); if ('error' in e) { showErr(e.error); return null; } const k = Math.round(Number(inp('.sat-k').value)); if (!(k >= 1 && k <= 20)) { showErr('Use from 1 to 20 colours.'); return null; }
+      return { cnf: colouringCnf(e.names.length, e.edges, k), kind, warnings: [], counts: true, vizGraph: { names: e.names, edges: e.edges, k }, name: (v) => `${e.names[Math.floor((v - 1) / k)]} has colour ${(v - 1) % k + 1}` };
+    }
+    if (kind === 'php') { const p = Math.round(Number(inp('.sat-pp').value)), h = Math.round(Number(inp('.sat-ph').value)); if (!(p >= 1 && p <= 12 && h >= 1 && h <= 12)) { showErr('Use 1 to 12 pigeons and holes.'); return null; } return { cnf: pigeonholeCnf(p, h), kind, warnings: [], name: (v) => `pigeon ${Math.floor((v - 1) / h) + 1} in hole ${(v - 1) % h + 1}` }; }
+    const n = Math.round(Number(inp('.sat-rn').value)), r = Number(inp('.sat-rr').value), s = Math.round(Number(inp('.sat-rs').value));
+    if (!(n >= 3 && n <= 400)) { showErr('Use from 3 to 400 variables.'); return null; } if (!(r >= 0.5 && r <= 10)) { showErr('Use from 0.5 to 10 clauses per variable.'); return null; } if (!(s >= 1)) { showErr('The seed must be 1 or more.'); return null; }
+    return { cnf: random3Sat(n, Math.round(n * r), s), kind, warnings: [], name: (v) => 'x' + v };
+  }
+
+  let token = 0, last: { text: string; cnf: Cnf; model: boolean[] | null; prob: Prob } | null = null;
+  const stop = () => { token++; q('.sat-stop').hidden = true; q('.sat-run').hidden = false; };
+  const fmtLit = (p: Prob, x: number) => (x < 0 ? '¬' : '') + p.name(Math.abs(x));
+
+  async function solve() {
+    stop(); const prob = build(); if (!prob) { clearOut(); return; } const my = ++token;
+    q('.sat-stop').hidden = false; q('.sat-run').hidden = true; q('.sat-count').hidden = !prob.counts; q('.sat-prog').textContent = 'Solving ...';
+    const dpll = sel('.sat-method').value === 'dpll', budget = Number(sel('.sat-budget').value), cnf = prob.cnf, t0 = performance.now();
+    const s = new Solver(cnf.nVars, { dpll, trace: inp('.sat-trace').checked }); for (const c of cnf.clauses) s.addClause(c); if (dpll) s.initStaticOrder();
+    let st: Status = 'unknown'; await tick();
+    while (my === token) { st = s.solve([], 3000, Date.now() + 120); if (st !== 'unknown' || s.stats.conflicts >= budget) break; q('.sat-prog').textContent = `${s.stats.conflicts.toLocaleString('en')} conflicts so far ...`; await tick(); }
+    if (my !== token) return; const secs = (performance.now() - t0) / 1000;
+    q('.sat-stop').hidden = true; q('.sat-run').hidden = false; q('.sat-prog').textContent = '';
+    show(prob, st, s, secs);
+  }
+  function clearOut() { ['.sat-big', '.sat-meaning', '.sat-model'].forEach((c) => (q(c).textContent = '')); q('.sat-facts').innerHTML = ''; q('.sat-viz').innerHTML = ''; q('.sat-core-out').hidden = true; q('.sat-tr').hidden = true; last = null; }
+
+  function show(prob: Prob, st: Status, s: Solver, secs: number) {
+    const cnf = prob.cnf, lines: string[] = []; let big = '', meaning = '';
+    q('.sat-core-out').hidden = true; q('.sat-tr').hidden = !s.trace || !s.trace.length; q('.sat-viz').innerHTML = '';
+    if (s.trace) q('.sat-trace-out').textContent = s.trace.map((l, i) => `${i + 1}. ${l}`).join('\n') + (s.traceDropped ? `\n... ${s.traceDropped} more steps not shown` : '');
+    const kindWord = { sudoku: 'sudoku', queens: 'queens', colour: 'colouring', php: 'pigeonhole', rand: 'random', dimacs: 'formula' }[prob.kind];
+    if (st === 'sat') {
+      const m = s.model!, bad = checkModel(cnf, m); big = 'SATISFIABLE';
+      meaning = bad === -1 ? `A solution was found, and every one of the ${cnf.clauses.length.toLocaleString('en')} clauses was checked against it: all are true.` : 'The solver says satisfiable, but the check found a false clause: please report this.';
+      const mline = 'v ' + m.map((b, i) => (b ? i + 1 : -(i + 1))).join(' ') + ' 0'; q('.sat-model').textContent = mline.length > 1500 ? mline.slice(0, 1500) + ' ...' : mline;
+      if (prob.sudoku) { const g = decodeSudoku(prob.sudoku.n, m), n = prob.sudoku.n, b = Math.round(Math.sqrt(n)); q('.sat-viz').innerHTML = `<table class="sat-grid" aria-label="Solved sudoku">${Array.from({ length: n }, (_, r) => `<tr>${Array.from({ length: n }, (_, c) => `<td class="${prob.sudoku!.grid[r * n + c] ? 'given' : ''} ${(r + 1) % b === 0 && r < n - 1 ? 'bb' : ''} ${(c + 1) % b === 0 && c < n - 1 ? 'br' : ''}">${g[r * n + c] || ''}</td>`).join('')}</tr>`).join('')}</table>`; lines.push(g.join('')); }
+      else if (prob.kind === 'queens') { const n = Math.round(Math.sqrt(cnf.nVars)); q('.sat-viz').innerHTML = `<div class="sat-board" style="grid-template-columns:repeat(${n},1fr);width:min(100%,${Math.min(n * 36, 520)}px)" role="img" aria-label="${n} queens placed">${Array.from({ length: n * n }, (_, i) => `<i class="${(Math.floor(i / n) + i % n) % 2 ? 'dark' : ''} ${m[i] ? 'q' : ''}">${m[i] ? 'Q' : ''}</i>`).join('')}</div>`; lines.push(Array.from({ length: n }, (_, r) => m.slice(r * n, r * n + n).findIndex(Boolean) + 1).join(' ')); }
+      else if (prob.vizGraph) { drawGraph(prob.vizGraph, decodeColours(prob.vizGraph.names.length, prob.vizGraph.k, m)); lines.push(decodeColours(prob.vizGraph.names.length, prob.vizGraph.k, m).map((c, i) => `${prob.vizGraph!.names[i]}:${c + 1}`).join(' ')); }
+      lines.unshift('SATISFIABLE'); if (cnf.nVars <= 60) lines.push(mline);
+    } else if (st === 'unsat') {
+      big = 'UNSATISFIABLE'; meaning = `No assignment can make all ${cnf.clauses.length.toLocaleString('en')} clauses true.` + (prob.kind === 'sudoku' ? ' The clues contradict each other.' : prob.kind === 'queens' ? ' No way to place that many queens.' : prob.kind === 'colour' ? ' Try more colours.' : prob.kind === 'php' ? ' More pigeons than holes: a classic that is hard for solvers.' : '');
+      q('.sat-model').textContent = ''; lines.push('UNSATISFIABLE');
+      if (inp('.sat-core').checked && cnf.clauses.length <= 20000) {
+        const core = unsatCore(cnf, { deadline: Date.now() + 2500, maxConflicts: 30000 });
+        if (core) { q('.sat-core-out').hidden = false; q('.sat-core-list').innerHTML = `<p class="ax-help">${core.core.length} of ${cnf.clauses.length} clauses${core.minimal ? ', and removing any one of them makes the rest satisfiable (a minimal core)' : ' (not shrunk to the smallest: out of time or too big)'}.</p>` + core.core.slice(0, 60).map((i) => `<div><b>#${i + 1}</b> ${cnf.clauses[i].length ? esc(cnf.clauses[i].map((x) => fmtLit(prob, x)).join(' ∨ ')) : 'empty clause'}</div>`).join('') + (core.core.length > 60 ? `<div>... ${core.core.length - 60} more</div>` : ''); lines.push(`Core: ${core.core.length} clauses: ${core.core.slice(0, 40).map((i) => i + 1).join(' ')}${core.core.length > 40 ? ' ...' : ''}`); }
+      }
+    } else { big = 'NOT DECIDED YET'; meaning = 'The conflict limit was reached before an answer. Raise the limit, or try CDCL if you used DPLL.'; q('.sat-model').textContent = ''; lines.push('UNKNOWN'); }
+    q('.sat-big').textContent = big; q('.sat-meaning').textContent = meaning + (prob.warnings.length ? ' ' + prob.warnings.join(' ') : '');
+    const S = s.stats, f: [string, string, string][] = [['Variables', cnf.nVars.toLocaleString('en'), kindWord + ' encoding'], ['Clauses', cnf.clauses.length.toLocaleString('en'), 'each one needs a true literal'], ['Decisions', S.decisions.toLocaleString('en'), 'guesses made'], ['Propagations', S.propagations.toLocaleString('en'), 'values forced by unit clauses'], ['Conflicts', S.conflicts.toLocaleString('en'), 'dead ends hit']];
+    if (!s.dpll) f.push(['Learned clauses', S.learnt.toLocaleString('en'), S.learnt ? `average ${sig(S.learntLits / S.learnt, 3)} literals` : 'none needed'], ['Restarts', String(S.restarts), 'search starts over, keeping what it learned']);
+    f.push(['Time', secs < 0.01 ? '< 0.01 s' : sig(secs, 2) + ' s', s.dpll ? 'DPLL' : 'CDCL']);
+    q('.sat-facts').innerHTML = f.map((x) => `<div><dt>${x[0]}</dt><dd>${x[1]}<small>${x[2]}</small></dd></div>`).join('');
+    f.forEach((x) => lines.push(`${x[0]}: ${x[1]}`));
+    last = { text: lines.join('\n'), cnf, model: st === 'sat' ? s.model : null, prob };
+    how(s.dpll);
+  }
+  function drawGraph(g: { names: string[]; edges: [number, number][]; k: number }, col: number[]) {
+    const n = g.names.length, W = 360, cx = W / 2, R = n > 1 ? W / 2 - 28 : 0, pal = pagePalette(), pts = g.names.map((_, i) => [cx + R * Math.cos((2 * Math.PI * i) / n - Math.PI / 2), cx + R * Math.sin((2 * Math.PI * i) / n - Math.PI / 2)]);
+    const r = Math.max(7, Math.min(16, 140 / Math.sqrt(n + 1) / 1.3));
+    q('.sat-viz').innerHTML = `<svg class="sat-graph" viewBox="0 0 ${W} ${W}" role="img" aria-label="The graph with its colouring">${g.edges.map(([a, b]) => `<line x1="${pts[a][0]}" y1="${pts[a][1]}" x2="${pts[b][0]}" y2="${pts[b][1]}" stroke="${pal.muted}" stroke-width="1.3"/>`).join('')}${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${OKABE_ITO[col[i] % OKABE_ITO.length]}" stroke="${pal.ink}" stroke-width="1"/><text x="${p[0]}" y="${p[1] + 4}" text-anchor="middle" font-size="${n > 30 ? 8 : 11}" fill="#fff" stroke="#000" stroke-width="0.4" paint-order="stroke" font-weight="700">${esc(n > 40 ? '' : g.names[i].slice(0, 3))}</text>`).join('')}</svg><p class="ax-help">Colour numbers: ${g.names.slice(0, 40).map((nm, i) => `${esc(nm)}=${col[i] + 1}`).join(', ')}${n > 40 ? ' ...' : ''}</p>`;
+  }
+  function how(dpll: boolean) {
+    q('.sat-how').innerHTML = `<p>A formula in conjunctive normal form (CNF) is a list of clauses; each clause is an OR of literals (a variable or its negation) and all clauses must be true. The solver looks for true/false values that satisfy them all.</p>` + (dpll ? `<p>DPLL (Davis, Putnam, Logemann and Loveland, 1962): pick a variable, set it, propagate every clause that has become a single literal, and if a clause is violated, undo the last guess and try the other value. Variables with the most occurrences are tried first.</p>` : `<p>CDCL (conflict-driven clause learning, as in MiniSat by Eén and Sörensson, 2003): like DPLL, but when a clause is violated it works out which guesses caused it (the first unique implication point), adds a new clause that forbids that mistake, and jumps back several levels. It also picks variables by recent activity (VSIDS), remembers the last value of each variable, restarts on a Luby schedule, and forgets old learned clauses. Two watched literals per clause keep propagation fast.</p>`) + `<p>The core of an unsatisfiable formula is found by giving every clause a hidden switch, asking the solver to keep all switches on, and reading off which switches were involved in the failure; the core is then shrunk by trying to drop one clause at a time.</p>`;
+  }
+
+  async function count() {
+    const prob = build(); if (!prob) return; stop(); const my = ++token; q('.sat-stop').hidden = false; q('.sat-run').hidden = true;
+    const s = new Solver(prob.cnf.nVars); for (const c of prob.cnf.clauses) s.addClause(c); const vars = Array.from({ length: prob.cnf.nVars }, (_, i) => i + 1), cap = 100000; let n = 0, complete = false, t = Date.now();
+    while (my === token && n < cap) {
+      const st = s.solve([], 100000, Date.now() + 1000); if (st === 'unsat') { complete = true; break; } if (st === 'unknown') break; n++;
+      const m = s.model!; if (!s.addClause(vars.map((v) => (m[v - 1] ? -v : v)))) { complete = true; break; }
+      if (Date.now() - t > 80) { q('.sat-prog').textContent = `Counting: ${n.toLocaleString('en')} solutions so far ...`; await tick(); t = Date.now(); }
+    }
+    if (my !== token) return; stop(); const msg = complete ? `Exactly ${n.toLocaleString('en')} solution${n === 1 ? '' : 's'}${prob.kind === 'colour' ? ' (colours are not treated as interchangeable)' : prob.kind === 'sudoku' && n === 1 ? ': a proper puzzle has just one' : ''}.` : `At least ${n.toLocaleString('en')} solutions (stopped before the end).`;
+    q('.sat-prog').textContent = msg; if (last) last.text += '\n' + msg;
+  }
+  async function chrom() {
+    const e = parseEdges(ta('.sat-edges').value); if ('error' in e) { showErr(e.error); return; } showErr(''); q('.sat-prog').textContent = 'Trying 1, 2, 3 ... colours';
+    await tick(); for (let k = 1; k <= Math.min(e.names.length, 20); k++) { const r = solveCnf(colouringCnf(e.names.length, e.edges, k), { maxConflicts: 200000 }); if (r.status === 'sat') { inp('.sat-k').value = String(k); q('.sat-prog').textContent = `Fewest colours: ${k}.`; solve(); return; } if (r.status === 'unknown') { q('.sat-prog').textContent = `Stopped at ${k} colours: too hard to decide.`; return; } }
+    q('.sat-prog').textContent = 'More than 20 colours are needed.';
+  }
+  function fileName(ext: string) { return `sat-${sel('.sat-kind').value}.${ext}`; }
+  sel('.sat-kind').addEventListener('change', () => { root.querySelectorAll<HTMLElement>('.sat-p').forEach((e) => (e.hidden = !e.classList.contains('sat-p-' + sel('.sat-kind').value))); q('.sat-count').hidden = true; solve(); });
+  root.querySelectorAll<HTMLElement>('[data-ex]').forEach((b) => b.addEventListener('click', () => { ta('.sat-text').value = EX[b.dataset.ex as 'sat' | 'unsat']; solve(); }));
+  q('.sat-open').addEventListener('click', () => inp('.sat-file').click());
+  inp('.sat-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return; if (f.size > 30e6) { showErr('That file is over 30 MB: too big for the browser here.'); return; } ta('.sat-text').value = f.size > 2e6 ? (await f.text()) : await f.text(); solve(); });
+  q('.sat-run').addEventListener('click', solve); q('.sat-stop').addEventListener('click', () => { stop(); q('.sat-prog').textContent = 'Stopped.'; });
+  q('.sat-count').addEventListener('click', count); q('.sat-chrom').addEventListener('click', chrom);
+  ['.sat-method', '.sat-budget'].forEach((c) => sel(c).addEventListener('change', solve)); ['.sat-trace', '.sat-core'].forEach((c) => inp(c).addEventListener('change', solve));
+  let deb = 0; ['.sat-n', '.sat-k', '.sat-pp', '.sat-ph', '.sat-rn', '.sat-rr', '.sat-rs'].forEach((c) => inp(c).addEventListener('input', () => { clearTimeout(deb); deb = window.setTimeout(solve, 500); }));
+  ['.sat-text', '.sat-sud', '.sat-edges'].forEach((c) => ta(c).addEventListener('input', () => { clearTimeout(deb); deb = window.setTimeout(solve, 600); }));
+  q('.sat-copy').addEventListener('click', async () => { if (!last) return; try { await navigator.clipboard.writeText(last.text); q('.sat-copy').textContent = 'Copied'; setTimeout(() => (q('.sat-copy').textContent = 'Copy result'), 1500); } catch { showErr('Copy was blocked by the browser: select the text by hand.'); } });
+  q('.sat-cnf').addEventListener('click', () => { const p = build(); if (p) save(new TextEncoder().encode(toDimacs(p.cnf, `fibub SAT solver: ${p.kind} encoding`)), fileName('cnf'), 'text/plain'); });
+  q('.sat-mod').addEventListener('click', () => { if (last && last.model) save(new TextEncoder().encode('s SATISFIABLE\nv ' + last.model.map((b, i) => (b ? i + 1 : -(i + 1))).join(' ') + ' 0\n'), fileName('model.txt'), 'text/plain'); else showErr('There is no model to download yet.'); });
+  solve();
 </script>
