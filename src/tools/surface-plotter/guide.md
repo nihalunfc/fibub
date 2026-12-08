@@ -12,8 +12,8 @@ ads: true
 order: 3298
 icon: sliders
 works: offline
-updated: 2026-12-06
-related: [function-grapher, vector-lab-3d, matrix-transform, numerical-methods, complex-plotter, tensor-fields, equation-atlas]
+updated: 2026-12-07
+related: [function-grapher, vector-lab-3d, matrix-transform, numerical-methods, complex-plotter, tensor-fields, equation-atlas, minimal-surfaces]
 sources:
   - "Standard methods: marching tetrahedra (implicit surfaces), central differences for Gaussian curvature, the divergence theorem for volume, Euler characteristic V - E + F for the mesh topology."
   - "Checked against closed forms: sphere area 4πr² and volume 4πr³/3, torus area 4π²Rr and volume 2π²Rr², sphere curvature 1/r², helicoid curvature -c²/(c²+v²)². Surface formulas: Apéry's parametrisation of Boy's surface and the standard figure-8 Klein bottle immersion. Drawings are fibub's own."
@@ -56,6 +56,9 @@ It does not draw surfaces with holes cut by inequalities, and it does not detect
 ## Worked example
 
 Choose the sphere example and set r = 2. The surface area shown is 50.27 (4π × 2²) and the volume 33.51 (4π × 2³ / 3), and every point has curvature 0.25 (1 / r²). Now choose the torus with R = 2 and r = 0.5: area 39.48 (4π² × 2 × 0.5), volume 9.87 (2π² × 2 × 0.25). Colour by curvature and you see orange on the outside rim, grey on the top and bottom circles, and blue round the inside of the hole. The Möbius strip is different: the shape check says it is one-sided, so it has no volume to report.
+
+## Open it with a formula from a link
+`?eq=sin(x)*cos(y)` (or `?eq=z%3Dsin(x)*cos(y)`) opens the z = f(x, y) mode with that surface. Only the formula text is used and it goes through the same safe parser as typing; it is cut at 500 characters. Links from [[function-grapher]] and [[equation-atlas]] use this.
 
 ## FAQs
 

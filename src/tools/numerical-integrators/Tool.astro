@@ -1,0 +1,363 @@
+---
+// #T1375 Numerical integrators: Euler, RK2, RK4, leapfrog, implicit midpoint on pendulum, Kepler and stiff problems.
+import '../../styles/astro.css';
+---
+<div class="ax ni">
+  <div class="ax-card">
+    <div class="ax-row ni-top">
+      <label class="ni-w">Example <select class="ni-ex"></select></label>
+      <label class="ni-w">Problem <select class="ni-prob"></select></label>
+    </div>
+    <p class="ni-eqn" aria-live="polite"></p>
+    <p class="ax-help">Tick the methods to compare. Each one is drawn in its own colour (and its own line style) in every picture.</p>
+    <div class="ni-meths" role="group" aria-label="Methods"></div>
+    <div class="ni-sl">
+      <label>Step size h = <b class="ni-hv"></b> <input type="range" class="ni-h" min="0" max="1000" value="500" /></label>
+      <label>Length of the run T = <b class="ni-tv"></b> <input type="range" class="ni-t" min="0" max="1000" value="500" /></label>
+      <label class="ni-par"><span><span class="ni-pl"></span> = <b class="ni-pv"></b></span> <input type="range" class="ni-p" min="0" max="1000" value="500" /></label>
+    </div>
+    <p class="ni-note ax-help"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Result</h2>
+    <p class="ni-status" aria-live="polite"></p>
+    <p class="ni-cap ni-cap1"></p>
+    <canvas class="ni-cv ni-traj" role="img" aria-label="Solution path"></canvas>
+    <p class="ni-cap ni-cap2"></p>
+    <canvas class="ni-cv ni-en" role="img" aria-label="Error or energy over time"></canvas>
+    <p class="ni-read" aria-live="polite">Tap or hover on the lower picture to read the values at a time.</p>
+    <div class="ni-tabwrap"><table class="ni-tab"><thead><tr><th>Method</th><th>Order</th><th>Final</th><th>Largest</th><th>Area ratio</th></tr></thead><tbody class="ni-tb"></tbody></table></div>
+    <p class="ax-help">Final and Largest: relative energy change (or error, for the stiff problem) at the end and at its worst. Area ratio: final over starting area of the phase-space blob (1 = preserved).</p>
+    <p class="ni-why"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ni-png">PNG</button><button type="button" class="btn secondary ni-csv">CSV</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Stability regions (complex h·λ plane)</h2>
+    <p class="ax-help">For the test equation y′ = λy a method is stable where its amplification |R(hλ)| is at most 1. Shaded = stable. The black dot is your h times the problem's eigenvalue: if it lies outside a method's colour, that method grows without bound. Leapfrog and symplectic Euler need two numbers per step, so only their stable stretch of the imaginary axis is drawn (a thick line).</p>
+    <canvas class="ni-cv ni-stab" role="img" aria-label="Stability regions"></canvas>
+    <p class="ni-lim"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Order of accuracy</h2>
+    <p class="ax-help">Press the button to run each ticked method at five step sizes and compare with the exact (or a very fine) answer at T = 4. On log axes the error of a method of order p falls along a line of slope p: halve h and the error drops by 2<sup>p</sup>.</p>
+    <button type="button" class="btn small ni-ord">Measure the order</button>
+    <canvas class="ni-cv ni-ordcv" role="img" aria-label="Error against step size"></canvas>
+    <p class="ni-ordtxt"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .ni-top { align-items: end; }
+  .ni-w { flex: 1 1 220px; max-width: 360px; }
+  .ni-eqn { font-size: 15px; margin: 10px 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .ni-meths { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .ni-meths label { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; cursor: pointer; min-height: 40px; color: var(--ink); }
+  .ni-meths label.on { background: var(--surface); }
+  .ni-meths i { display: inline-block; width: 22px; height: 0; border-top: 3px solid; }
+  .ni-sl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px 16px; margin-top: 10px; }
+  .ni-sl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ni-sl label { display: block; font-size: 14px; }
+  .ni-par[hidden] { display: none; }
+  .ni-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .ni-cap { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .ni-read { margin: 8px 0 0; font-size: 14px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ni-status { margin: 0 0 6px; font-size: 15px; }
+  .ni-tabwrap { overflow-x: auto; margin-top: 8px; }
+  .ni-tab { border-collapse: collapse; font-size: 12px; width: 100%; font-variant-numeric: tabular-nums; }
+  .ni-tab th, .ni-tab td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; }
+  .ni-lim, .ni-ordtxt { font-size: 14px; margin: 8px 0 0; }
+  .ni-ord { margin-top: 8px; }
+  .ni-bad { color: var(--bad, #b3261e); font-weight: 600; }
+</style>
+
+<script>
+  import { METHODS, harmonic, pendulum, kepler, stiff, supports, integrate, phaseBlob, observedOrder, stabilityLimit, oscillatorLimit, stabilityGrid, isSingleStep, type Method, type System, type Run } from '../../lib/sci/numerical-integrators';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.ni') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const COL_L = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#7b3fa0', '#6a5a00'];
+  const COL_D = ['#56B4E9', '#F28F5A', '#4FD6A8', '#E39AC4', '#F0C040', '#B79CFF', '#c9b26b'];
+  const DASH: number[][] = [[], [6, 3], [], [2, 3], [8, 3, 2, 3], [], [4, 2]];
+  const mIndex = (m: Method) => METHODS.findIndex((x) => x.id === m);
+  const colOf = (m: Method) => (pagePalette().bg === '#ffffff' ? COL_L : COL_D)[mIndex(m)];
+
+  type Prob = { id: string; name: string; eqn: string; param: { label: string; min: number; max: number; val: number; log?: boolean }; make: (p: number) => System; hRange: [number, number]; tRange: [number, number]; T: number; note: string };
+  const PROBS: Prob[] = [
+    { id: 'harmonic', name: 'Harmonic oscillator (spring)', eqn: "q′ = p,  p′ = −q.  Energy H = (p² + q²)/2.  Exact: q = cos t", param: { label: 'Frequency ω', min: 0.5, max: 3, val: 1 }, make: (w) => harmonic(w), hRange: [0.005, 2.5], tRange: [2, 200], T: 20, note: 'Exact answer known, so the error is real. The stable step for leapfrog is h·ω < 2.' },
+    { id: 'pendulum', name: 'Pendulum', eqn: "q′ = p,  p′ = −sin q.  Energy H = p²/2 + 1 − cos q", param: { label: 'Start angle (rad)', min: 0.2, max: 3, val: 2 }, make: (a) => pendulum(a, 0), hRange: [0.005, 2.5], tRange: [5, 2000], T: 60, note: 'Starts at rest at the angle shown (π ≈ 3.14 is straight up). A good method keeps the energy within a thin band for ever.' },
+    { id: 'kepler', name: 'Kepler orbit (planet)', eqn: "q″ = −q / |q|³,  started at the closest point,  period 2π,  H = −1/2", param: { label: 'Eccentricity e', min: 0, max: 0.95, val: 0.6 }, make: (e) => kepler(e), hRange: [0.002, 0.5], tRange: [6, 600], T: 19, note: 'Three orbits. The orbit should be a closed ellipse; watch it spiral or turn.' },
+    { id: 'stiff', name: 'Stiff problem', eqn: "y′ = −λ (y − cos t) − sin t,  y(0) = 1.  Exact: y = cos t for every λ", param: { label: 'Stiffness λ', min: 10, max: 5000, val: 1000, log: true }, make: (l) => stiff(l), hRange: [0.0002, 1], tRange: [2, 20], T: 6, note: 'The answer is just cos t, but a large λ makes explicit methods demand a tiny step (h·λ below their stability limit) even though the answer is smooth.' },
+  ];
+  type Ex = { name: string; prob: string; meths: Method[]; h: number; T: number; p?: number; why: string; broken?: boolean };
+  const EXS: Ex[] = [
+    { name: 'Spring: Euler spirals out, leapfrog and RK4 do not', prob: 'harmonic', meths: ['euler', 'leapfrog', 'rk4'], h: 0.1, T: 60, why: 'Euler multiplies the energy by exactly (1 + h²) every step, so it grows for ever however small h is. Leapfrog wobbles but stays bounded; RK4 is very accurate but still loses a little energy.' },
+    { name: 'Pendulum: energy drift over a long run', prob: 'pendulum', meths: ['euler', 'rk4', 'leapfrog', 'imid'], h: 0.1, T: 400, why: 'Symplectic methods (leapfrog, implicit midpoint) keep the energy in a bounded band for ever. RK4 is more accurate at first but its energy slowly drains away.' },
+    { name: 'Kepler orbit: which methods keep the ellipse', prob: 'kepler', meths: ['euler', 'rk4', 'leapfrog'], h: 0.02, T: 19, why: 'Euler gains energy every step and the planet spirals outward; RK4 loses a little and the ellipse shrinks slowly; leapfrog keeps the shape but the ellipse slowly turns (precession).' },
+    { name: 'Phase-space area: symplectic versus not', prob: 'harmonic', meths: ['euler', 'leapfrog', 'imid', 'rk4'], h: 0.2, T: 20, why: 'The small blob of starting points should keep its area (Liouville). Euler inflates it by (1 + h²) each step; leapfrog and implicit midpoint keep it exactly; RK4 shrinks it a little.' },
+    { name: 'Stiff problem: implicit methods take huge steps', prob: 'stiff', meths: ['beuler', 'imid', 'rk4'], h: 0.05, T: 6, p: 1000, why: 'With λ = 1000 and h = 0.05 (h·λ = 50), the implicit methods stay on the smooth answer cos t. RK4 is far outside its stability limit of about 2.785 and explodes.' },
+    { name: 'Broken: Euler on a stiff problem', prob: 'stiff', meths: ['euler', 'beuler'], h: 0.0025, T: 6, p: 1000, broken: true, why: 'Euler is stable only for h·λ below 2. Here h·λ = 2.5, so each step multiplies the error by −1.5 and it explodes, though the true solution is tame.' },
+    { name: 'Broken: RK4 just past its stability limit', prob: 'stiff', meths: ['rk4', 'imid'], h: 0.0029, T: 6, p: 1000, broken: true, why: "RK4's real-axis stability limit is h·λ ≈ 2.785. At h·λ = 2.9 the error grows by a factor 1.06 per step: slow, then sudden. Higher order does not mean more stable." },
+    { name: 'Broken: leapfrog with h·ω above 2', prob: 'harmonic', meths: ['leapfrog', 'rk4'], h: 2.1, T: 200, broken: true, why: 'Leapfrog is stable for h·ω < 2 only. Past that the map has an eigenvalue larger than 1 and the numbers explode. Even just below 2 it is inaccurate.' },
+    { name: 'Broken: Euler on a very eccentric orbit', prob: 'kepler', meths: ['euler', 'leapfrog', 'rk4'], h: 0.01, T: 19, p: 0.9, broken: true, why: 'Near closest approach the planet moves fast and the force is huge, so a fixed step is far too coarse there. Euler flings the planet off; leapfrog and RK4 need a much smaller fixed step (or adaptive steps).' },
+  ];
+
+  // ----- state -----
+  let prob = PROBS[0], sys: System = prob.make(1), sel = new Set<Method>(['euler', 'leapfrog', 'rk4']);
+  let h = 0.1, T = 20, par = 1, runs = new Map<Method, Run>(), blobs = new Map<Method, ReturnType<typeof phaseBlob>>(), lastPaint = 0;
+  const logv = (s: number, lo: number, hi: number) => Math.exp(Math.log(lo) + (s / 1000) * (Math.log(hi) - Math.log(lo)));
+  const unlog = (v: number, lo: number, hi: number) => Math.round(1000 * (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)));
+  const lin = (s: number, lo: number, hi: number) => lo + (s / 1000) * (hi - lo);
+  const unlin = (v: number, lo: number, hi: number) => Math.round(1000 * (v - lo) / (hi - lo));
+  const fmtH = (v: number) => sig(v, 3);
+
+  // ----- build controls -----
+  const exSel = $<HTMLSelectElement>('.ni-ex'), probSel = $<HTMLSelectElement>('.ni-prob');
+  exSel.innerHTML = '<option value="">Choose a ready-made example</option>' + EXS.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  probSel.innerHTML = PROBS.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+  const methBox = $<HTMLElement>('.ni-meths');
+  function buildMeths() {
+    methBox.innerHTML = '';
+    for (const m of METHODS) {
+      const ok = supports(sys, m.id); const lab = document.createElement('label'); lab.className = sel.has(m.id) && ok ? 'on' : '';
+      lab.style.borderColor = sel.has(m.id) && ok ? colOf(m.id) : '';
+      lab.innerHTML = `<input type="checkbox" ${sel.has(m.id) && ok ? 'checked' : ''} ${ok ? '' : 'disabled'} /><i style="border-color:${colOf(m.id)};${DASH[mIndex(m.id)].length ? 'border-top-style:dashed' : ''}"></i>${m.name}${ok ? '' : ' (needs q″ = F(q))'}`;
+      lab.querySelector('input')!.addEventListener('change', (e) => { const c = (e.target as HTMLInputElement).checked; if (c) sel.add(m.id); else sel.delete(m.id); buildMeths(); recompute(); });
+      methBox.appendChild(lab);
+    }
+  }
+  function setProb(i: number, p?: number) {
+    prob = PROBS[i]; probSel.value = String(i);
+    const pr = prob.param; $<HTMLElement>('.ni-pl').textContent = pr.label;
+    par = p ?? pr.val; $<HTMLInputElement>('.ni-p').value = String(pr.log ? unlog(par, pr.min, pr.max) : unlin(par, pr.min, pr.max));
+    sys = prob.make(par); T = prob.T; $<HTMLInputElement>('.ni-t').value = String(unlog(T, prob.tRange[0], prob.tRange[1]));
+    $<HTMLElement>('.ni-eqn').textContent = prob.eqn; $<HTMLElement>('.ni-note').textContent = prob.note;
+    for (const m of [...sel]) if (!supports(sys, m)) sel.delete(m);
+    if (!sel.size) sel.add('rk4');
+  }
+  function readSliders() {
+    const pr = prob.param;
+    par = pr.log ? logv(+$<HTMLInputElement>('.ni-p').value, pr.min, pr.max) : lin(+$<HTMLInputElement>('.ni-p').value, pr.min, pr.max);
+    par = +sig(par, 3);
+    h = +fmtH(logv(+$<HTMLInputElement>('.ni-h').value, prob.hRange[0], prob.hRange[1]));
+    T = Math.round(logv(+$<HTMLInputElement>('.ni-t').value, prob.tRange[0], prob.tRange[1]) * 10) / 10;
+    sys = prob.make(par);
+  }
+  function showNums() { $<HTMLElement>('.ni-hv').textContent = String(h); $<HTMLElement>('.ni-tv').textContent = String(T); $<HTMLElement>('.ni-pv').textContent = String(par); }
+
+  // ----- drawing helpers -----
+  const fit = (cv: HTMLCanvasElement, hRatio: number) => {
+    const w = Math.max(260, Math.min(760, Math.round(cv.getBoundingClientRect().width || (cv.parentElement?.clientWidth ?? 360) - 32 || 320)));
+    const hh = Math.round(w * hRatio), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(hh * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr); }
+    cv.style.aspectRatio = `${w} / ${hh}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h: hh };
+  };
+  type Box = { l: number; t: number; w: number; h: number; x0: number; x1: number; y0: number; y1: number };
+  const px = (b: Box, x: number) => b.l + ((x - b.x0) / (b.x1 - b.x0)) * b.w, py = (b: Box, y: number) => b.t + b.h - ((y - b.y0) / (b.y1 - b.y0)) * b.h;
+  function axes(ctx: CanvasRenderingContext2D, b: Box, pal: ReturnType<typeof pagePalette>, xl: string, yl: string) {
+    ctx.font = '11px system-ui, sans-serif'; ctx.lineWidth = 1;
+    const xt = niceTicks(b.x0, b.x1, 6), yt = niceTicks(b.y0, b.y1, 5);
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const v of xt) { if (v < b.x0 || v > b.x1) continue; const x = px(b, v); ctx.beginPath(); ctx.moveTo(x, b.t); ctx.lineTo(x, b.t + b.h); ctx.stroke(); ctx.fillText(tickLabel(v, xt[1] - xt[0]), x, b.t + b.h + 3); }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of yt) { if (v < b.y0 || v > b.y1) continue; const y = py(b, v); ctx.beginPath(); ctx.moveTo(b.l, y); ctx.lineTo(b.l + b.w, y); ctx.stroke(); ctx.fillText(tickLabel(v, yt[1] - yt[0]), b.l - 4, y); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(b.l, b.t, b.w, b.h);
+    ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(xl, b.l + b.w / 2, b.t + b.h + 30 + 6);
+    ctx.save(); ctx.translate(11, b.t + b.h / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText(yl, 0, 0); ctx.restore();
+  }
+  function stroke(ctx: CanvasRenderingContext2D, b: Box, xs: ArrayLike<number>, ys: ArrayLike<number>, color: string, dash: number[], wd = 2) {
+    ctx.save(); ctx.beginPath(); ctx.rect(b.l, b.t, b.w, b.h); ctx.clip(); ctx.strokeStyle = color; ctx.lineWidth = wd; ctx.setLineDash(dash); ctx.beginPath();
+    let pen = false; for (let i = 0; i < xs.length; i++) { const y = ys[i]; if (!isFinite(y)) { pen = false; continue; } const X = px(b, xs[i]), Y = Math.max(b.t - 50, Math.min(b.t + b.h + 50, py(b, y))); if (pen) ctx.lineTo(X, Y); else { ctx.moveTo(X, Y); pen = true; } }
+    ctx.stroke(); ctx.restore();
+  }
+  const padBox = (w: number, h: number, x0: number, x1: number, y0: number, y1: number): Box => ({ l: 46, t: 10, w: w - 56, h: h - 52, x0, x1, y0, y1 });
+  function rangeOf(vals: number[], pad = 0.08, floorSpan = 1e-12) { let lo = Infinity, hi = -Infinity; for (const v of vals) if (isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } if (!isFinite(lo)) { lo = -1; hi = 1; } if (hi - lo < floorSpan) { lo -= 0.5; hi += 0.5; } const d = (hi - lo) * pad; return [lo - d, hi + d]; }
+
+  // ----- compute -----
+  const every = (n: number) => Math.max(1, Math.ceil(n / 3000));
+  function recompute() {
+    readSliders(); showNums();
+    const nsteps = Math.round(T / h);
+    runs = new Map(); blobs = new Map();
+    const ms = METHODS.filter((m) => sel.has(m.id) && supports(sys, m.id));
+    for (const m of ms) {
+      runs.set(m.id, integrate(sys, m.id, h, T, sys.y0, every(nsteps)));
+      if (sys.dim === 2 && sys.H) blobs.set(m.id, phaseBlob(sys, m.id, h, T, 0.1 * (sys.id === 'pendulum' ? 1 : 1), 48));
+    }
+    draw(); table(); status(); stabilityDraw();
+  }
+  const rel = (s: System, r: Run) => r.H.map((v) => (v - r.H[0]) / Math.abs(r.H[0]));
+  function energySeries(m: Method) { const r = runs.get(m)!; if (sys.H) return rel(sys, r); const ex = sys.exact!; return r.t.map((t, i) => Math.abs(r.y[i][0] - ex(t)[0])); }
+  const isErr = () => !sys.H;
+  const logAbs = (v: number) => (isFinite(v) ? Math.log10(Math.max(Math.abs(v), 1e-10)) : NaN);
+
+  function status() {
+    const el = $<HTMLElement>('.ni-status'); const bad: string[] = [], good: string[] = [];
+    for (const [m, r] of runs) (r.blown ? bad : good).push(METHODS[mIndex(m)].name);
+    const nst = Math.round(T / h);
+    let s = `${nst.toLocaleString('en')} steps of h = ${h}. `;
+    if (bad.length) s += `<span class="ni-bad">Blew up: ${bad.join(', ')}.</span> `;
+    if (good.length && bad.length) s += `Still finite: ${good.join(', ')}.`;
+    else if (good.length) s += 'All the ticked methods stayed finite.';
+    el.innerHTML = s;
+    const exs = EXS.find((e) => e.name === exSel.selectedOptions[0]?.text);
+    $<HTMLElement>('.ni-why').textContent = exs ? exs.why : 'Pick an example above to see what each method does and why.';
+  }
+  function table() {
+    const tb = $<HTMLElement>('.ni-tb'); tb.innerHTML = '';
+    for (const [m, r] of runs) {
+      const meta = METHODS[mIndex(m)]; const e = isErr() ? energySeries(m) : energySeries(m); const last = e[e.length - 1];
+      const big = Math.max(...e.map((v) => Math.abs(v)).filter(isFinite));
+      const bl = blobs.get(m);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><i style="display:inline-block;width:12px;border-top:3px ${DASH[mIndex(m)].length ? 'dashed' : 'solid'} ${colOf(m)};vertical-align:middle;margin-right:5px"></i>${meta.name}</td><td>${meta.order}</td><td>${r.blown ? '<span class="ni-bad">blew up</span>' : isFinite(last) ? sig(last, 3) : '–'}</td><td>${r.blown ? '–' : sig(big, 3)}</td><td>${bl ? (isFinite(bl.ratio) ? sig(bl.ratio, 4) : '–') : '–'}</td>`;
+      tb.appendChild(tr);
+    }
+  }
+
+  const cvTraj = $<HTMLCanvasElement>('.ni-traj'), cvEn = $<HTMLCanvasElement>('.ni-en'), cvStab = $<HTMLCanvasElement>('.ni-stab'), cvOrd = $<HTMLCanvasElement>('.ni-ordcv');
+  let encache: { b: Box; ts: number[] } | null = null;
+  function draw() {
+    const pal = pagePalette();
+    // trajectory
+    $<HTMLElement>('.ni-cap1').textContent = sys.id === 'kepler' ? 'Orbit in the plane (the Sun is the dot at the origin). Dotted line: the exact ellipse.' : sys.id === 'stiff' ? 'The solution y(t). Dotted line: the exact answer cos t.' : 'Phase space: position q across, momentum p up. The exact path is a closed loop (dotted). The small ring of dots is a blob of starting points; the filled shape is where the blob ends up.';
+    const A = fit(cvTraj, sys.dim === 4 ? 0.85 : 0.75); A.ctx.fillStyle = pal.bg; A.ctx.fillRect(0, 0, A.w, A.h);
+    const xsAll: number[] = [], ysAll: number[] = [];
+    const sx = (y: number[], t: number) => (sys.id === 'stiff' ? t : y[0]), sy = (y: number[]) => (sys.id === 'stiff' ? y[0] : sys.dim === 4 ? y[1] : y[sys.dim / 2]);
+    const vx: number[] = [], vy: number[] = [];
+    for (const [, r] of runs) r.y.forEach((y, i) => { xsAll.push(sx(y, r.t[i])); ysAll.push(sy(y)); });
+    // the exact path
+    let exX: number[] = [], exY: number[] = [];
+    if (sys.id === 'stiff') { for (let i = 0; i <= 200; i++) { const t = (T * i) / 200; exX.push(t); exY.push(Math.cos(t)); } }
+    else if (sys.id === 'kepler') { const e = par; for (let i = 0; i <= 240; i++) { const th = (2 * Math.PI * i) / 240; const r = (1 - e * e) / (1 + e * Math.cos(th)); exX.push(r * Math.cos(th)); exY.push(r * Math.sin(th)); }  }
+    else { const E = sys.H!(sys.y0); for (let i = 0; i <= 240; i++) { const a = (2 * Math.PI * i) / 240; if (sys.id === 'harmonic') { const w = par; const q = Math.sqrt(2 * E) / w * Math.cos(a), p = Math.sqrt(2 * E) * Math.sin(a); exX.push(q); exY.push(p); } } if (sys.id === 'pendulum') { const q0 = par; for (let i = 0; i <= 400; i++) { const q = -q0 + (2 * q0 * i) / 400; const p = Math.sqrt(Math.max(0, 2 * (Math.cos(q) - Math.cos(q0)))); exX.push(q); exY.push(p); } for (let i = 400; i >= 0; i--) { const q = -q0 + (2 * q0 * i) / 400; exX.push(q); exY.push(-Math.sqrt(Math.max(0, 2 * (Math.cos(q) - Math.cos(q0))))); } } }
+    exX.forEach((v, i) => { vx.push(v); vy.push(exY[i]); });
+    let [xl0, xl1] = rangeOf(vx.length ? vx : xsAll, 0.35), [yl0, yl1] = rangeOf(vy.length ? vy : ysAll, 0.35);
+    if (sys.id !== 'stiff') { const lim = 1e3; xl0 = Math.max(xl0, -lim); yl0 = Math.max(yl0, -lim); }
+    void xsAll; void ysAll;
+    if (sys.id === 'kepler') { const c = Math.max(xl1 - xl0, yl1 - yl0) / 2, mx = (xl0 + xl1) / 2, my = (yl0 + yl1) / 2; xl0 = mx - c; xl1 = mx + c; yl0 = my - c; yl1 = my + c; }
+    if (sys.id === 'stiff') { yl0 = Math.max(yl0, -3); yl1 = Math.min(yl1, 3); }
+    const b = padBox(A.w, A.h, xl0, xl1, yl0, yl1); axes(A.ctx, b, pal, sys.id === 'stiff' ? 'time t' : sys.dim === 4 ? 'x' : 'position q', sys.id === 'stiff' ? 'y' : sys.dim === 4 ? 'y' : 'momentum p');
+    A.ctx.setLineDash([2, 4]); stroke(A.ctx, b, exX, exY, pal.ink, [2, 4], 1.5);
+    if (sys.dim === 4) { A.ctx.fillStyle = pal.ink; A.ctx.beginPath(); A.ctx.arc(px(b, 0), py(b, 0), 3.5, 0, 7); A.ctx.fill(); }
+    for (const [m, r] of runs) stroke(A.ctx, b, r.y.map((y, i) => sx(y, r.t[i])), r.y.map((y) => sy(y)), colOf(m), DASH[mIndex(m)]);
+    for (const [m, bl] of blobs) {
+      A.ctx.save(); A.ctx.beginPath(); A.ctx.rect(b.l, b.t, b.w, b.h); A.ctx.clip();
+      A.ctx.fillStyle = colOf(m) + '44'; A.ctx.strokeStyle = colOf(m); A.ctx.lineWidth = 1.5; A.ctx.setLineDash([]);
+      A.ctx.beginPath(); bl.end.forEach((p, i) => { const X = px(b, p[0]), Y = py(b, p[1]); if (i) A.ctx.lineTo(X, Y); else A.ctx.moveTo(X, Y); }); A.ctx.closePath(); A.ctx.fill(); A.ctx.stroke();
+      A.ctx.restore();
+    }
+    for (const [m, r] of runs) { const e = r.y[r.y.length - 1]; if (!r.blown) { A.ctx.fillStyle = colOf(m); A.ctx.beginPath(); A.ctx.arc(px(b, sx(e, r.t[r.t.length - 1])), py(b, sy(e)), 3.5, 0, 7); A.ctx.fill(); } }
+    if (blobs.size) { const bl = [...blobs.values()][0]; A.ctx.strokeStyle = pal.ink; A.ctx.lineWidth = 1; A.ctx.setLineDash([]); A.ctx.beginPath(); bl.start.forEach((p, i) => { const X = px(b, p[0]), Y = py(b, p[1]); if (i) A.ctx.lineTo(X, Y); else A.ctx.moveTo(X, Y); }); A.ctx.closePath(); A.ctx.stroke(); }
+    // energy / error
+    $<HTMLElement>('.ni-cap2').textContent = isErr() ? 'Error |y − cos t| over time (log scale). Smooth and flat is good; a line shooting up means the method has gone unstable.' : 'Size of the relative energy change |H − H₀|/|H₀| over time, on a log scale (−3 means 0.1 %). A good method stays flat; a line that keeps rising is a method making or losing energy that the real system keeps.';
+    const B = fit(cvEn, 0.55); B.ctx.fillStyle = pal.bg; B.ctx.fillRect(0, 0, B.w, B.h);
+    const ser = new Map<Method, number[]>(); const allv: number[] = [];
+    for (const [m] of runs) { const s = energySeries(m).map(logAbs); ser.set(m, s); s.forEach((v) => isFinite(v) && allv.push(v)); }
+    let [ey0, ey1] = rangeOf(allv, 0.08, 1); ey0 = Math.max(ey0, -10.5); ey1 = Math.min(ey1, 10);
+    const eb = padBox(B.w, B.h, 0, T, ey0, ey1); axes(B.ctx, eb, pal, 'time t', isErr() ? 'log10 of the error' : 'log10 |energy change|');
+    for (const [m, r] of runs) stroke(B.ctx, eb, r.t, ser.get(m)!, colOf(m), DASH[mIndex(m)]);
+    for (const [m, r] of runs) if (r.blown) { B.ctx.fillStyle = colOf(m); B.ctx.font = '12px system-ui, sans-serif'; B.ctx.textAlign = 'right'; B.ctx.textBaseline = 'top'; const k = [...runs.keys()].indexOf(m); B.ctx.fillText(`${METHODS[mIndex(m)].name} blew up at t = ${sig(r.t[r.t.length - 1], 3)}`, eb.l + eb.w - 4, eb.t + 4 + 15 * k); }
+    encache = { b: eb, ts: runs.size ? [...runs.values()][0].t : [] };
+  }
+
+  // reading values
+  function readAt(ev: PointerEvent) {
+    if (!encache || !runs.size) return; const rect = cvEn.getBoundingClientRect(); const x = ((ev.clientX - rect.left) / rect.width) * parseFloat(cvEn.style.aspectRatio.split('/')[0]);
+    const tt = Math.max(0, Math.min(T, encache.b.x0 + ((x - encache.b.l) / encache.b.w) * (encache.b.x1 - encache.b.x0)));
+    const parts: string[] = [`t = ${sig(tt, 4)}`];
+    for (const [m, r] of runs) { const k = Math.min(r.t.length - 1, Math.max(0, Math.round((tt / T) * (r.t.length - 1)))); const v = energySeries(m)[k]; parts.push(`${METHODS[mIndex(m)].name}: ${isFinite(v) ? sig(v, 3) : 'blown up'}`); }
+    $<HTMLElement>('.ni-read').textContent = parts.join(' · ');
+  }
+  cvEn.addEventListener('pointermove', readAt); cvEn.addEventListener('pointerdown', readAt);
+
+  // ----- stability picture -----
+  function stabilityDraw() {
+    const pal = pagePalette(); const { ctx, w, h: hh } = fit(cvStab, 0.62); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, hh);
+    const b = padBox(w, hh, -4, 2, -3.2, 3.2); b.l = 40;
+    const lam: [number, number][] = []; let note = '';
+    if (sys.id === 'harmonic') { lam.push([0, h * par], [0, -h * par]); note = `Your point: h·ω = ${sig(h * par, 3)}, so hλ = ±${sig(h * par, 3)}i on the imaginary axis (an oscillation has an imaginary eigenvalue).`; }
+    else if (sys.id === 'pendulum') { lam.push([0, h], [0, -h]); note = `Your point (small swings): hλ = ±${sig(h, 3)}i. Large swings are slower, so this is the worst case.`; }
+    else if (sys.id === 'kepler') { note = 'Kepler has no single λ: near the Sun the effective frequency is large. The unit circle round the origin shows where a step of size h would be safe for frequency 1/h.'; }
+    else if (sys.id === 'stiff') { lam.push([-h * par, 0]); note = `Your point: hλ = −${sig(h * par, 3)} on the real axis. Euler is stable only for hλ above −2, RK4 above about −2.785.`; }
+    const R = Math.max(1, Math.max(...lam.map((l) => Math.hypot(l[0], l[1])), 0));
+    if (R > 4) { b.x0 = -R * 1.1; b.x1 = R * 0.5; b.y0 = -R * 0.8; b.y1 = R * 0.8; }
+    // keep unit scale equal in x and y
+    const sc = b.w / (b.x1 - b.x0); const need = b.h / sc; const my = (b.y0 + b.y1) / 2; b.y0 = my - need / 2; b.y1 = my + need / 2;
+    // shade each single-step method
+    const off = document.createElement('canvas'); off.width = Math.round(b.w / 2); off.height = Math.round(b.h / 2); const oc = off.getContext('2d')!;
+    for (const [m] of runs) {
+      if (!isSingleStep(m)) continue; const g = stabilityGrid(m, b.x0, b.x1, b.y0, b.y1, off.width, off.height); const img = oc.createImageData(off.width, off.height);
+      const hex = colOf(m); const rr = parseInt(hex.slice(1, 3), 16), gg = parseInt(hex.slice(3, 5), 16), bb = parseInt(hex.slice(5, 7), 16);
+      for (let k = 0; k < g.length; k++) { const on = g[k] <= 1; img.data[k * 4] = rr; img.data[k * 4 + 1] = gg; img.data[k * 4 + 2] = bb; img.data[k * 4 + 3] = on ? 70 : 0; }
+      oc.putImageData(img, 0, 0); ctx.drawImage(off, b.l, b.t, b.w, b.h);
+    }
+    axes(ctx, b, pal, 'Re(hλ)', 'Im(hλ)');
+    ctx.save(); ctx.beginPath(); ctx.rect(b.l, b.t, b.w, b.h); ctx.clip();
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px(b, 0), b.t); ctx.lineTo(px(b, 0), b.t + b.h); ctx.moveTo(b.l, py(b, 0)); ctx.lineTo(b.l + b.w, py(b, 0)); ctx.stroke();
+    for (const [m] of runs) if (!isSingleStep(m)) { const L = oscillatorLimit(m); ctx.strokeStyle = colOf(m); ctx.lineWidth = 5; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(px(b, 0), py(b, -L)); ctx.lineTo(px(b, 0), py(b, L)); ctx.stroke(); }
+    ctx.fillStyle = pal.ink; for (const l of lam) { ctx.beginPath(); ctx.arc(px(b, l[0]), py(b, l[1]), 5, 0, 7); ctx.fill(); }
+    ctx.restore();
+    // contour lines for readability
+    const lim: string[] = [];
+    for (const [m] of runs) {
+      const meta = METHODS[mIndex(m)];
+      if (isSingleStep(m)) { const re = stabilityLimit(m, 'real'), im = stabilityLimit(m, 'imag'); lim.push(`${meta.name}: real axis to ${re === Infinity ? '−∞ (no limit)' : '−' + sig(re, 4)}, imaginary axis ${im === Infinity ? 'to ±∞ (no limit)' : im < 1e-3 ? 'none (never neutrally stable)' : 'to ±' + sig(im, 4)}`); }
+      else lim.push(`${meta.name}: stable on the oscillator for h·ω below ${sig(oscillatorLimit(m), 4)}; not stable for decaying (real) problems`);
+    }
+    $<HTMLElement>('.ni-lim').innerHTML = (note ? note + '<br>' : '') + lim.join('<br>');
+  }
+
+  // ----- order of accuracy -----
+  function measureOrder() {
+    const pal = pagePalette(); const hs = [0.2, 0.1, 0.05, 0.025, 0.0125]; const sy2 = sys.id === 'stiff' ? harmonic(1) : sys; const Tm = 4;
+    const res: { m: Method; slope: number; errs: number[] }[] = [];
+    for (const m of METHODS) if (sel.has(m.id) && supports(sy2, m.id)) { const r = observedOrder(sy2, m.id, hs, Tm); res.push({ m: m.id, ...r }); }
+    const { ctx, w, h: hh } = fit(cvOrd, 0.7); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, hh);
+    const lx = hs.map((v) => Math.log10(v)), all = res.flatMap((r) => r.errs.filter((e) => e > 0 && isFinite(e)).map((e) => Math.log10(e)));
+    const [y0, y1] = rangeOf(all, 0.1, 1);
+    const b = padBox(w, hh, Math.log10(hs[hs.length - 1]) - 0.1, Math.log10(hs[0]) + 0.1, y0, y1);
+    axes(ctx, b, pal, 'log10 of the step size h', 'log10 of the error');
+    for (const r of res) { stroke(ctx, b, lx, r.errs.map((e) => (e > 0 && isFinite(e) ? Math.log10(e) : NaN)), colOf(r.m), DASH[mIndex(r.m)]); lx.forEach((x, i) => { const e = r.errs[i]; if (e > 0 && isFinite(e)) { ctx.fillStyle = colOf(r.m); ctx.beginPath(); ctx.arc(px(b, x), py(b, Math.log10(e)), 3, 0, 7); ctx.fill(); } }); }
+    $<HTMLElement>('.ni-ordtxt').innerHTML = (sys.id === 'stiff' ? 'The stiff problem is skipped here (its error is dominated by stability, not order); using the spring instead. ' : `On ${sy2.name.toLowerCase()}: `) + res.map((r) => `${METHODS[mIndex(r.m)].name} slope <b>${sig(r.slope, 3)}</b> (theory ${METHODS[mIndex(r.m)].order})`).join('; ') + '.';
+  }
+  $<HTMLElement>('.ni-ord').addEventListener('click', measureOrder);
+
+  // ----- wiring -----
+  function applyEx(i: number) {
+    const e = EXS[i]; const pi = PROBS.findIndex((p) => p.id === e.prob); setProb(pi, e.p);
+    sel = new Set(e.meths); $<HTMLInputElement>('.ni-h').value = String(unlog(e.h, prob.hRange[0], prob.hRange[1])); $<HTMLInputElement>('.ni-t').value = String(unlog(e.T, prob.tRange[0], prob.tRange[1]));
+    buildMeths(); recompute();
+  }
+  exSel.addEventListener('change', () => { if (exSel.value !== '') applyEx(+exSel.value); });
+  probSel.addEventListener('change', () => { exSel.value = ''; setProb(+probSel.value); $<HTMLInputElement>('.ni-h').value = String(unlog(Math.min(0.1, prob.hRange[1]), prob.hRange[0], prob.hRange[1])); buildMeths(); recompute(); });
+  for (const s of ['.ni-h', '.ni-t', '.ni-p']) $<HTMLInputElement>(s).addEventListener('input', () => { recompute(); });
+  let rt = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(() => { draw(); stabilityDraw(); }); });
+  new MutationObserver(() => { buildMeths(); draw(); table(); stabilityDraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  $<HTMLElement>('.ni-png').addEventListener('click', () => {
+    const pal = pagePalette(); const parts = [cvTraj, cvEn, cvStab]; const W = Math.max(...parts.map((c) => c.width)), pad = 40;
+    const H = parts.reduce((a, c) => a + c.height, 0) + pad + 54; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top';
+    x.fillText(`${prob.name}, h = ${h}, T = ${T}`, 10, 10); x.font = '13px system-ui, sans-serif'; x.fillText([...runs.keys()].map((m) => METHODS[mIndex(m)].name).join(', '), 10, 34);
+    let y = pad + 14; for (const p of parts) { x.drawImage(p, 0, y); y += p.height; }
+    x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Numerical integrators', 10, H - 22);
+    c.toBlob((bl) => bl && save(bl, `integrators-${prob.id}.png`, 'image/png'));
+  });
+  $<HTMLElement>('.ni-csv').addEventListener('click', () => {
+    const ms = [...runs.keys()]; const rows: (string | number)[][] = [['t', ...ms.flatMap((m) => sys.dim === 1 ? [`${m}_y`] : [`${m}_q`, `${m}_p_or_y`, `${m}_energy`])]];
+    const n = Math.min(...[...runs.values()].map((r) => r.t.length)); const t0 = [...runs.values()][0];
+    for (let i = 0; i < n; i++) rows.push([t0.t[i], ...ms.flatMap((m) => { const r = runs.get(m)!; return sys.dim === 1 ? [r.y[i][0]] : [r.y[i][0], r.y[i][sys.dim === 4 ? 1 : 1], r.H[i]]; })]);
+    save(new Blob([csv(rows)], { type: 'text/csv' }), `integrators-${prob.id}.csv`, 'text/csv');
+  });
+
+  setProb(0); $<HTMLInputElement>('.ni-h').value = String(unlog(0.1, prob.hRange[0], prob.hRange[1])); exSel.value = '0'; applyEx(0);
+  setTimeout(measureOrder, 200);
+  (window as any).__ni = { get runs() { return runs; }, get sys() { return sys; } };
+</script>

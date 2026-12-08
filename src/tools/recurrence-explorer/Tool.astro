@@ -1,0 +1,362 @@
+---
+// #T1328 Recurrence explorer: linear recurrences with roots and closed forms, typed 2D maps, the Arnold cat map.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax re">
+  <div class="ax-card">
+    <div class="ax-seg re-modes" role="group" aria-label="What to explore">
+      <button type="button" data-m="lin" aria-pressed="true">Linear recurrence</button>
+      <button type="button" data-m="map" aria-pressed="false">2D map</button>
+      <button type="button" data-m="cat" aria-pressed="false">Cat map picture</button>
+    </div>
+    <label class="re-fl">Example <select class="re-ex" aria-label="Example"></select></label>
+
+    <div class="re-in re-in-lin">
+      <p class="ax-help">a(n) = c1·a(n−1) + c2·a(n−2) + … + constant. Type the c's, the starting values and the constant.</p>
+      <div class="ax-grid">
+        <label>c1, c2, … <input class="re-c" spellcheck="false" value="1, 1" /></label>
+        <label>Starting values a(0), a(1), … <input class="re-i" spellcheck="false" value="0, 1" /></label>
+        <label>Constant added each step <input class="re-f" inputmode="decimal" value="0" /></label>
+        <label>Terms to show: <output class="re-nv"></output><input class="re-n" type="range" min="6" max="90" value="30" aria-label="Number of terms" /></label>
+        <label>Remainder after dividing by m (0 = off) <input class="re-m" inputmode="numeric" value="0" /></label>
+      </div>
+      <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="re-log" /> Log scale (shows growth rate as a straight line)</label>
+    </div>
+
+    <div class="re-in re-in-map" hidden>
+      <div class="ax-grid">
+        <label>x(next) = <input class="re-fx" spellcheck="false" autocapitalize="off" value="x + y + K*sin(x)" /></label>
+        <label>y(next) = <input class="re-fy" spellcheck="false" autocapitalize="off" value="y + K*sin(x)" /></label>
+      </div>
+      <div class="ax-grid re-params" style="margin-top:8px"></div>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>x from <input class="re-xa" inputmode="decimal" value="0" /></label><label>x to <input class="re-xb" inputmode="decimal" value="6.2832" /></label>
+        <label>y from <input class="re-ya" inputmode="decimal" value="0" /></label><label>y to <input class="re-yb" inputmode="decimal" value="6.2832" /></label>
+        <label>Starting points <select class="re-seed"><option value="grid">A grid of starting points</option><option value="one">One starting point</option></select></label>
+        <label class="re-one" hidden>Start x0 <input class="re-x0" inputmode="decimal" value="0.1" /></label>
+        <label class="re-one" hidden>Start y0 <input class="re-y0" inputmode="decimal" value="0.2" /></label>
+        <label>Steps per point: <output class="re-itv"></output><input class="re-it" type="range" min="50" max="3000" step="50" value="500" aria-label="Steps" /></label>
+      </div>
+      <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="re-wrap" checked /> Wrap round the edges (the box is a torus: leaving on one side re-enters on the other)</label>
+    </div>
+
+    <div class="re-in re-in-cat" hidden>
+      <div class="ax-grid">
+        <label>Picture size N × N <input class="re-N" inputmode="numeric" value="101" /></label>
+        <label>Steps taken: <output class="re-tv"></output><input class="re-t" type="range" min="0" max="25" value="0" aria-label="Steps taken" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small re-play">Play</button><button type="button" class="btn secondary small re-back">Jump to the return step</button></div>
+    </div>
+    <p class="re-note"></p>
+    <p class="ax-err re-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="re-figs">
+      <figure><canvas class="re-c1" role="img"></canvas><figcaption class="re-cap1"></figcaption></figure>
+      <figure><canvas class="re-c2" role="img"></canvas><figcaption class="re-cap2"></figcaption></figure>
+      <figure><canvas class="re-c3" role="img"></canvas><figcaption class="re-cap3"></figcaption></figure>
+    </div>
+    <p class="re-probe ax-help" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary re-png">PNG</button><button type="button" class="btn secondary re-csv">CSV</button><button type="button" class="btn secondary small re-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <dl class="ax-facts re-facts"></dl>
+    <p class="re-formula"></p>
+    <div class="ax-scroll"><table class="re-tbl"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .re-fl { display: flex; flex-direction: column; font-weight: 600; margin-top: 12px; }
+  .re-in { margin-top: 12px; }
+  .re-in label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
+  .re-in label.ax-check { flex-direction: row; }
+  .re-in input[type=range] { width: 100%; accent-color: var(--accent); }
+  .re-note { margin: 12px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .re-note b { color: var(--bad); }
+  .re-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+  .re-figs figure { margin: 0; min-width: 0; }
+  .re-figs figure[hidden] { display: none; }
+  .re-figs canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: crosshair; touch-action: pan-y; }
+  .re-figs canvas.re-pix { image-rendering: pixelated; }
+  .re-figs figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .re-probe { min-height: 1.4em; margin: 10px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .re-formula { font-family: ui-serif, Georgia, serif; font-size: 16px; overflow-wrap: anywhere; white-space: pre-wrap; margin: 10px 0 0; }
+  .re-tbl { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  .re-tbl td, .re-tbl th { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/recurrence-explorer';
+  import * as TV from '../../lib/sci/transform-visualiser';
+  import { axes, polyline, dot, COLS, sizeCanvas, viridis, stackPng } from '../../lib/sci/transform-visualiser-plot';
+  import { parse, variables, compile } from '../../lib/sci/expr';
+  import { sig, csv } from '../../lib/sci/num';
+  import { pagePalette, save } from '../../lib/report';
+
+  type Mode = 'lin' | 'map' | 'cat';
+  const root = document.querySelector<HTMLElement>('.re')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const qi = (c: string) => q<HTMLInputElement>(c);
+  const cv = [1, 2, 3].map((i) => q<HTMLCanvasElement>(`.re-c${i}`)), cap = [1, 2, 3].map((i) => q(`.re-cap${i}`));
+  const fmt = (v: number, n = 6) => { if (!Number.isFinite(v)) return 'not defined'; const t = sig(v, n); return /e|×/i.test(t) ? t : t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
+  const cfmt = (z: TV.C) => Math.abs(z[1]) < 1e-9 ? fmt(z[0], 5) : `${fmt(z[0], 4)}${z[1] < 0 ? ' − ' : ' + '}${fmt(Math.abs(z[1]), 4)}i`;
+  const showErr = (m: string) => { const e = q('.re-err'); e.textContent = m; e.hidden = !m; };
+  const numList = (s: string) => { const a = s.replace(/[−–]/g, '-').split(/[,;\s]+/).filter(Boolean).map(Number); if (!a.length || a.some((v) => !Number.isFinite(v))) throw new Error('Type numbers separated by commas, for example 1, 1.'); return a; };
+  const phi = (1 + Math.sqrt(5)) / 2;
+  let mode: Mode = 'lin', copyText = '', csvRows: (string | number)[][] = [];
+
+  type Lin = { id: string; group: string; label: string; c: string; i: string; f?: string; n?: number; log?: boolean; m?: number; note: string; why?: string; ideal?: (n: number) => number; ratio?: boolean };
+  const LIN: Lin[] = [
+    { id: 'fib', group: 'Famous sequences', label: 'Fibonacci: a(n) = a(n−1) + a(n−2)', c: '1, 1', i: '0, 1', m: 10, note: 'Roots φ = 1.618… and ψ = −0.618…; Binet\'s formula a(n) = (φⁿ − ψⁿ)/√5. The ratio of neighbours settles on φ, and the last digit repeats every 60 steps (the Pisano period).' },
+    { id: 'lucas', group: 'Famous sequences', label: 'Lucas numbers (same rule, start 2, 1)', c: '1, 1', i: '2, 1', note: 'Same roots as Fibonacci, different constants: a(n) = φⁿ + ψⁿ.' },
+    { id: 'pell', group: 'Famous sequences', label: 'Pell: a(n) = 2a(n−1) + a(n−2)', c: '2, 1', i: '0, 1', note: 'The dominant root is the silver ratio 1 + √2 = 2.414…; the ratios a(n+1)/a(n) approach it and give the best fractions for √2.' },
+    { id: 'trib', group: 'Famous sequences', label: 'Tribonacci: add the last three', c: '1, 1, 1', i: '0, 0, 1', note: 'A cubic characteristic equation: one real root 1.8393… and a complex pair of modulus 0.737. The pair rotates but dies out, so the real root rules.' },
+    { id: 'pad', group: 'Famous sequences', label: 'Padovan: a(n) = a(n−2) + a(n−3)', c: '0, 1, 1', i: '1, 1, 1', note: 'Its dominant root is the plastic number 1.3247…' },
+    { id: 'hanoi', group: 'Famous sequences', label: 'Tower of Hanoi: a(n) = 2a(n−1) + 1', c: '2', i: '0', f: '1', note: 'The constant term is handled by differencing once (order 2). The closed form is 2ⁿ − 1 moves.' },
+    { id: 'six', group: 'Famous sequences', label: 'a(n) = a(n−1) − a(n−2): period 6', c: '1, -1', i: '1, 1', note: 'The roots are the primitive sixth roots of unity on the unit circle, so the sequence 1, 1, 0, −1, −1, 0 repeats exactly.' },
+    { id: 'spiral', group: 'Famous sequences', label: 'a(n) = 2a(n−1) − 2a(n−2): spiralling growth', c: '2, -2', i: '1, 1', note: 'Complex roots 1 ± i of size √2: the numbers swing positive and negative while growing by √2 each step.' },
+    { id: 'double', group: 'Broken or strange', label: 'a(n) = 2a(n−1) − a(n−2): a double root', c: '2, -1', i: '1, 3', note: 'The characteristic polynomial is (x−1)², so the closed form needs a term n·1ⁿ: a(n) = 1 + 2n.', why: 'With a repeated root the simple "sum of rootⁿ" form does not have enough freedom to fit two starting values. The missing solution is n·rⁿ. A root of size 1 that is repeated gives growth, even though no root is larger than 1.' },
+    { id: 'decay', group: 'Broken or strange', label: 'Decaying Fibonacci solution: running it forward fails', c: '1, 1', i: '1, 0.6180339887498949', n: 80, log: true, ideal: (n) => Math.pow(phi, -n), note: 'Starting from 1 and 1/φ the exact solution is 1/φⁿ, shrinking. The computer instead blows up.', why: 'Any rounding error (about 10⁻¹⁷) contains a speck of the growing solution φⁿ, which gains a factor 1.618 every step while the true answer shrinks by the same factor. After about 40 steps the speck wins. Forward recurrence is unstable for the smaller solution; real software runs such recurrences backwards instead (Miller\'s algorithm for Bessel functions).' },
+    { id: 'ratio', group: 'Broken or strange', label: 'Ratio test fails: a(n) = 1.5a(n−1) − a(n−2)', c: '1.5, -1', i: '1, 1', ratio: true, n: 60, note: 'The roots are 0.75 ± 0.66i, both of size 1. There is no single dominant root, so a(n+1)/a(n) never settles.', why: 'Dividing neighbours only converges when one real root is strictly biggest. Here two complex roots tie, the sequence rotates and the ratio jumps around (and is infinite when a term is 0).' },
+    { id: 'unstable', group: 'Broken or strange', label: 'Chaotic growth: a(n) = 3a(n−1) − 2a(n−2) from 1, 2', c: '3, -2', i: '1, 2', log: true, note: 'Roots 1 and 2: a(n) = 2ⁿ. Change the second start to 1.0001 and the answer changes by 10⁻⁴·2ⁿ: tiny differences in the start grow exponentially.', why: 'The root 2 amplifies every small error in the starting values (and in rounding) by 2 each step: that is what "unstable" means for a recurrence.' },
+  ];
+  type Mp = { id: string; group: string; label: string; fx: string; fy: string; par: Record<string, number>; view: [number, number, number, number]; wrap: boolean; seed: 'grid' | 'one'; x0?: number; y0?: number; it: number; note: string; why?: string };
+  const TAU = 6.283185307;
+  const MAPS: Mp[] = [
+    { id: 'std', group: 'Famous maps', label: 'Standard (Chirikov) map: kicked rotor', fx: 'x + y + K*sin(x)', fy: 'y + K*sin(x)', par: { K: 0.97 }, view: [0, TAU, 0, TAU], wrap: true, seed: 'grid', it: 500, note: 'Smooth curves are orderly orbits (KAM tori), the dust between them is chaos, and the loops are islands of resonance. K = 0.97 is just below the point (≈ 0.9716) where the last smooth curve across the picture breaks.' },
+    { id: 'henon', group: 'Famous maps', label: 'Hénon map: the classic strange attractor', fx: '1 - a*x^2 + y', fy: 'b*x', par: { a: 1.4, b: 0.3 }, view: [-1.5, 1.5, -0.5, 0.5], wrap: false, seed: 'one', x0: 0.1, y0: 0.1, it: 3000, note: 'One orbit draws a fractal curve folded over and over (dimension about 1.26).' },
+    { id: 'ginger', group: 'Famous maps', label: 'Gingerbread man map', fx: '1 - y + abs(x)', fy: 'x', par: {}, view: [-4, 9, -4, 9], wrap: false, seed: 'one', x0: -0.1, y0: 0, it: 3000, note: 'A piecewise-linear map whose chaotic orbit fills a cookie-shaped region while avoiding islands of order.' },
+    { id: 'tink', group: 'Famous maps', label: 'Tinkerbell map', fx: 'x^2 - y^2 + a*x + b*y', fy: '2*x*y + c*x + d*y', par: { a: 0.9, b: -0.6013, c: 2, d: 0.5 }, view: [-1.4, 0.6, -1.4, 0.6], wrap: false, seed: 'one', x0: -0.72, y0: -0.64, it: 3000, note: 'A quadratic map with an attractor like a fairy\'s wings.' },
+    { id: 'cat', group: 'Famous maps', label: 'Arnold cat map on the torus', fx: '2*x + y', fy: 'x + y', par: {}, view: [0, 1, 0, 1], wrap: true, seed: 'grid', it: 20, note: 'A linear map on the unit square (wrapping at the edges). It stretches by φ² ≈ 2.618 one way and shrinks the other way: the textbook example of chaos.' },
+    { id: 'std5', group: 'Broken or strange', label: 'Standard map with K = 5: everything is chaotic', fx: 'x + y + K*sin(x)', fy: 'y + K*sin(x)', par: { K: 5 }, view: [0, TAU, 0, TAU], wrap: true, seed: 'grid', it: 500, note: 'The order has gone: one orbit wanders over almost the whole square.', why: 'Above K ≈ 0.97 the smooth invariant curves that blocked wandering are destroyed. A computed orbit also loses all accuracy within a few dozen steps, so the picture is statistical, not a single true orbit.' },
+    { id: 'escape', group: 'Broken or strange', label: 'Hénon with a = 1.6: almost every orbit escapes', fx: '1 - a*x^2 + y', fy: 'b*x', par: { a: 1.6, b: 0.3 }, view: [-2, 2, -1, 1], wrap: false, seed: 'grid', it: 200, note: 'Orbits fly off to infinity (the count of escapes is shown).', why: 'The strange attractor exists only for a limited range of a (up to about 1.42 for b = 0.3). Past it, the attractor disappears in a crisis and nothing holds the orbit in.' },
+    { id: 'catfloat', group: 'Broken or strange', label: 'Cat map in floating point: a periodic orbit disappears', fx: '2*x + y', fy: 'x + y', par: {}, view: [0, 1, 0, 1], wrap: true, seed: 'one', x0: 0.333333333333333, y0: 0.666666666666667, it: 400, note: 'The point (1/3, 2/3) is periodic with period 4 and should only ever visit 4 spots.', why: 'The computer cannot store 1/3 exactly. The tiny error is multiplied by 2.618 every step, so after about 35 steps the numerical orbit has left the true orbit and wanders over the whole square. Chaotic maps cannot be followed for long with finite precision.' },
+  ];
+  // ------------- linear -------------
+  let linC: number[] = [], linI: number[] = [], linTerms: number[] = [], linCf: R.Closed | null = null, linAx: ReturnType<typeof axes> | null = null, linIdeal: ((n: number) => number) | undefined, linRatio = false;
+  function linDraw() {
+    let c: number[], init: number[];
+    try { c = numList(qi('.re-c').value); init = numList(qi('.re-i').value); } catch (e) { showErr((e as Error).message); return; }
+    const f = Number(qi('.re-f').value.replace(',', '.')); if (!Number.isFinite(f)) { showErr('The constant must be a number.'); return; }
+    if (c.length > 8) { showErr('Use at most 8 coefficients.'); return; }
+    if (c[c.length - 1] === 0) { showErr('The last coefficient c' + c.length + ' is 0, which just lowers the order. Remove it.'); return; }
+    if (init.length < c.length) { showErr(`Give ${c.length} starting values a(0) … a(${c.length - 1}) (you gave ${init.length}).`); return; }
+    showErr('');
+    const nT = Number(qi('.re-n').value); q('.re-nv').textContent = String(nT);
+    const pal = pagePalette(), col = COLS(pal), log = qi('.re-log').checked;
+    const t = (linTerms = R.terms(c, init, f, nT)); linC = c; linI = init;
+    const hh = R.homogeneous(c, init.slice(0, c.length), f), cf = (linCf = R.closedForm(hh.c, hh.init));
+    const ns = t.map((_, i) => i), cl = cf ? ns.map((n) => cf.at(n)) : [];
+    const yv = (v: number) => (log ? (v === 0 ? NaN : Math.log10(Math.abs(v))) : v);
+    { const { ctx, W, H } = sizeCanvas(cv[0], 0.62); const all = [...t.map(yv), ...(linIdeal ? ns.map((n) => yv(linIdeal!(n))) : [])].filter(Number.isFinite);
+      let lo = Math.min(...all, log ? 0 : 0), hi = Math.max(...all, log ? 1 : 1); if (!(hi > lo)) { hi = lo + 1; } const pad = (hi - lo) * 0.08;
+      const ax = (linAx = axes(ctx, W, H, pal, [-0.5, nT - 0.5], [lo - pad, hi + pad], { xlabel: 'n', ylabel: log ? 'log₁₀ |a(n)|' : 'a(n)', left: 44 }));
+      if (linIdeal) polyline(ctx, ax, ns, ns.map((n) => yv(linIdeal!(n))), col[2], 2, [6, 4]);
+      polyline(ctx, ax, ns, t.map(yv), col[0], 1.2);
+      t.forEach((v, i) => { const y = yv(v); if (Number.isFinite(y)) dot(ctx, ax.X(i), ax.Y(y), 3.4, col[0], null); });
+      if (cf && cf.conditionOk) cl.forEach((v, i) => { const y = yv(v); if (Number.isFinite(y)) dot(ctx, ax.X(i), ax.Y(y), 5.5, null, col[1], 1.5); });
+      cv[0].setAttribute('aria-label', 'The terms a(n)'); }
+    cap[0].innerHTML = `<span style="color:${col[0]}">●</span> the terms found step by step` + (cf && cf.conditionOk ? ` &nbsp; <span style="color:${col[1]}">○</span> the closed formula (it sits on the dots)` : '') + (linIdeal ? ` &nbsp; <span style="color:${col[2]}">- -</span> the exact decaying solution` : '') + '. Tap to read.';
+    // roots plane
+    { const { ctx, W, H } = sizeCanvas(cv[1], 1); const poles = cf ? cf.poles : []; let Rr = Math.max(1.4, ...poles.map((p) => TV.cabs(p.z) * 1.25)); Rr = Math.min(Rr, 8);
+      const ax = axes(ctx, W, H, pal, [-Rr, Rr], [-Rr, Rr], { xlabel: 'real part', ylabel: 'imaginary part' });
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(ax.X(0), ax.Y(0), ax.X(1) - ax.X(0), 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      if (cf) { ctx.strokeStyle = col[1]; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ax.X(0), ax.Y(0), cf.rho * (ax.X(1) - ax.X(0)), 0, 7); ctx.stroke(); }
+      for (const p of poles) { dot(ctx, ax.X(p.z[0]), ax.Y(p.z[1]), 6, col[0], pal.bg, 1.5); if (p.m > 1) { ctx.fillStyle = col[0]; ctx.font = '12px system-ui'; ctx.textAlign = 'left'; ctx.fillText('×' + p.m, ax.X(p.z[0]) + 8, ax.Y(p.z[1]) - 6); } }
+      cv[1].setAttribute('aria-label', 'Characteristic roots in the complex plane'); }
+    cap[1].textContent = 'The roots of the characteristic equation. Dashed circle: size 1 (inside = dies away, outside = grows). The orange circle passes through the biggest root: that is the growth rate.';
+    // ratios
+    { const rs = t.map((v, i) => (i + 1 < t.length ? t[i + 1] / v : NaN)).slice(0, t.length - 1); const fin = rs.filter((v) => Number.isFinite(v) && Math.abs(v) < 1e9);
+      const { ctx, W, H } = sizeCanvas(cv[2], 0.5); let lo = Math.min(...fin, 0), hi = Math.max(...fin, 1); if (cf && cf.rho) { hi = Math.max(hi, cf.rho * 1.1); } if (hi - lo > 60) { hi = Math.min(hi, 30); lo = Math.max(lo, -30); } const pad = (hi - lo) * 0.1 || 1;
+      const ax = axes(ctx, W, H, pal, [-0.5, nT - 1.5], [lo - pad, hi + pad], { xlabel: 'n', ylabel: 'a(n+1) / a(n)', left: 44 });
+      if (cf && cf.rho) { ctx.setLineDash([5, 4]); ctx.strokeStyle = col[1]; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(ax.l, ax.Y(cf.rho)); ctx.lineTo(ax.r, ax.Y(cf.rho)); ctx.stroke(); ctx.setLineDash([]); }
+      polyline(ctx, ax, rs.map((_, i) => i), rs.map((v) => (Math.abs(v) < 1e9 ? v : NaN)), col[0], 2);
+      cv[2].setAttribute('aria-label', 'Ratio of neighbouring terms'); }
+    cap[2].textContent = 'Ratio of neighbouring terms. When one real root is the biggest, the ratio settles on it (dashed). If it never settles, no single root dominates.';
+    // facts
+    const cp = R.charPoly(hh.c), gf = R.generatingFunction(c, init), gfHom = R.generatingFunction(hh.c, hh.init);
+    const polyS = (co: number[], v: string, asc = false) => { const n = co.length; const parts: string[] = []; co.forEach((a, i) => { const p = asc ? i : n - 1 - i; if (Math.abs(a) < 1e-12) return; const body = (Math.abs(a) === 1 && p > 0 ? '' : fmt(Math.abs(a), 5)) + (p > 0 ? v + (p > 1 ? '^' + p : '') : ''); parts.push((parts.length ? (a < 0 ? ' − ' : ' + ') : a < 0 ? '−' : '') + body); }); return parts.join('') || '0'; };
+    const poles = cf ? cf.poles : [], rho = cf ? cf.rho : NaN;
+    const domReal = cf ? poles.filter((p) => Math.abs(p.z[1]) < 1e-9 && Math.abs(Math.abs(p.z[0]) - rho) < 1e-9 * Math.max(1, rho)) : [];
+    const growth = !cf ? 'closed form unavailable' : rho > 1 + 1e-9 ? `grows like ${fmt(rho, 6)}ⁿ` : rho < 1 - 1e-9 ? `shrinks like ${fmt(rho, 6)}ⁿ` : poles.some((p) => p.m > 1 && Math.abs(TV.cabs(p.z) - 1) < 1e-9) ? 'grows polynomially (repeated root of size 1)' : 'stays bounded (all roots on the unit circle)';
+    const facts: [string, string, string?][] = [
+      ['Characteristic equation', polyS(cp, 'x') + ' = 0'],
+      ['Roots', poles.map((p) => cfmt(p.z) + (p.m > 1 ? ` (×${p.m})` : '') + ` [size ${fmt(TV.cabs(p.z), 4)}]`).join(',  ') || 'none'],
+      ['Long-run behaviour', growth, rho > 1 + 1e-9 ? 'warn' : 'good'],
+      ['Generating function Σ a(n)xⁿ', `(${polyS(gfHom.P, 'x', true)}) / (${polyS(gfHom.Q, 'x', true)})`],
+    ];
+    if (f === 0) facts.push(['Series converges for', rho > 0 ? `|x| < ${fmt(1 / rho, 6)}` : 'all x']);
+    if (domReal.length === 1 && domReal[0].z[0] > 0) facts.push(['Ratio limit', `a(n+1)/a(n) → ${fmt(rho, 8)}`]);
+    const mm = Math.round(Number(qi('.re-m').value)); let pm = '';
+    if (mm >= 2 && c.every(Number.isInteger) && init.every(Number.isInteger) && Number.isInteger(f)) { const p = R.periodMod(c, init, f, mm); pm = p ? `after dividing by ${mm}, the remainders repeat with period ${p.period}${p.pre ? ` (after ${p.pre} lead-in terms)` : ''}` : 'no period found in 200000 steps'; facts.push([`Remainders mod ${mm}`, pm]); }
+    if (cf && !cf.conditionOk) facts.push(['Closed form', 'could not be fitted reliably (roots too close together)', 'warn']);
+    q('.re-facts').innerHTML = facts.map(([k, , cl2]) => `<div><dt>${k}</dt><dd${cl2 ? ` class="re-${cl2}"` : ''}></dd></div>`).join('');
+    q('.re-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    const ctext = cf && cf.conditionOk ? 'a(n) = ' + R.closedText(cf) : '';
+    q('.re-formula').textContent = `a(n) = ${c.map((v, i) => `${i ? (v < 0 ? ' − ' : ' + ') : v < 0 ? '−' : ''}${Math.abs(v) === 1 ? '' : fmt(Math.abs(v), 4) + '·'}a(n−${i + 1})`).join('')}${f ? (f < 0 ? ' − ' : ' + ') + fmt(Math.abs(f)) : ''}\n${ctext}`;
+    // table with exact integers
+    const ints = c.every(Number.isInteger) && init.every(Number.isInteger) && Number.isInteger(f);
+    let shown: string[];
+    if (ints) { try { shown = R.bigTerms(c.map(BigInt), init.slice(0, c.length).map(BigInt), BigInt(f), Math.min(nT, 40)).map((v) => v.toString()); } catch { shown = t.map((v) => fmt(v, 12)); } } else shown = t.slice(0, 40).map((v) => fmt(v, 12));
+    q<HTMLTableElement>('.re-tbl').innerHTML = '<thead><tr><th>n</th><th>a(n)' + (ints ? ' (exact)' : '') + '</th>' + (cf && cf.conditionOk ? '<th>closed form</th>' : '') + '</tr></thead><tbody>' + shown.map((s, i) => `<tr><td>${i}</td><td>${s}</td>${cf && cf.conditionOk ? `<td>${fmt(cf.at(i), 10)}</td>` : ''}</tr>`).join('') + '</tbody>';
+    copyText = q('.re-formula').textContent + '\n' + facts.map((f2) => f2[0] + ': ' + f2[1]).join('\n');
+    csvRows = [['n', 'a(n)', 'closed form'], ...t.map((v, i) => [i, +v.toPrecision(15), cf && cf.conditionOk ? +cf.at(i).toPrecision(12) : ''])];
+    q('.re-probe').textContent = q('.re-probe').textContent || 'Tap the graph to read a term.';
+    void linC; void linI; void linRatio;
+  }
+  cv[0].addEventListener('pointerdown', (e) => {
+    if (mode !== 'lin' || !linAx) return; const r = cv[0].getBoundingClientRect(), n = Math.max(0, Math.min(linTerms.length - 1, Math.round(linAx.ix(e.clientX - r.left))));
+    q('.re-probe').textContent = `a(${n}) = ${fmt(linTerms[n], 12)}${linCf && linCf.conditionOk ? `   (closed form: ${fmt(linCf.at(n), 12)})` : ''}`;
+  });
+
+  // ------------- 2D map -------------
+  let mapAx: ReturnType<typeof axes> | null = null;
+  const paramVals: Record<string, number> = {};
+  function paramBoxes(names: string[]) {
+    const box = q('.re-params');
+    box.replaceChildren(...names.map((n) => { const l = document.createElement('label'); l.innerHTML = `<span></span><input inputmode="decimal" />`; l.querySelector('span')!.textContent = n + ' ='; const i = l.querySelector('input')!; i.dataset.p = n; i.value = String(paramVals[n] ?? 1); i.setAttribute('aria-label', 'Value of ' + n); return l; }));
+  }
+  function mapDraw() {
+    showErr('');
+    let fx: ((v: ArrayLike<number>) => number), fy: ((v: ArrayLike<number>) => number), names: string[];
+    try {
+      const nx = parse(qi('.re-fx').value), ny = parse(qi('.re-fy').value);
+      const all = [...new Set([...variables(nx), ...variables(ny)])]; names = all.filter((v) => v !== 'x' && v !== 'y');
+      if (names.length > 6) throw new Error('At most 6 parameters.');
+      if (names.join() !== [...q('.re-params').querySelectorAll<HTMLInputElement>('input')].map((i) => i.dataset.p).join()) paramBoxes(names);
+      const order = ['x', 'y', ...names]; fx = compile(nx, order); fy = compile(ny, order);
+    } catch (e) { showErr(((e as Error).message || 'That formula could not be read') + '.'); return; }
+    const pv = names.map((n) => { const v = Number(q('.re-params').querySelector<HTMLInputElement>(`[data-p="${n}"]`)!.value.replace(',', '.')); return Number.isFinite(v) ? v : 0; });
+    names.forEach((n, i) => (paramVals[n] = pv[i]));
+    const xa = Number(qi('.re-xa').value), xb = Number(qi('.re-xb').value), ya = Number(qi('.re-ya').value), yb = Number(qi('.re-yb').value);
+    if (!(xb > xa) || !(yb > ya)) { showErr('The view needs x from < x to and y from < y to.'); return; }
+    const wrap = qi('.re-wrap').checked, it = Number(qi('.re-it').value); q('.re-itv').textContent = String(it);
+    const one = q<HTMLSelectElement>('.re-seed').value === 'one'; root.querySelectorAll<HTMLElement>('.re-one').forEach((e) => (e.hidden = !one));
+    const pal = pagePalette(), col = COLS(pal), { ctx, W, H } = sizeCanvas(cv[0], 1);
+    const ax = (mapAx = axes(ctx, W, H, pal, [xa, xb], [ya, yb], { xlabel: 'x', ylabel: 'y', noGrid: true }));
+    const pw = Math.round(ax.r - ax.l), ph = Math.round(ax.b - ax.t), cnt = new Uint32Array(pw * ph);
+    const v = [0, 0, ...pv]; let escaped = 0, total = 0, plotted = 0, maxc = 0;
+    const wr = (a: number, lo: number, hi: number) => (wrap ? lo + ((((a - lo) % (hi - lo)) + (hi - lo)) % (hi - lo)) : a);
+    const orbit = (x0: number, y0: number, keepPath: boolean, path?: number[][]) => {
+      let x = x0, y = y0; total++;
+      for (let k = 0; k < it; k++) {
+        v[0] = x; v[1] = y; let nx = fx(v), ny = fy(v);
+        if (!Number.isFinite(nx) || !Number.isFinite(ny) || Math.abs(nx) > 1e8 || Math.abs(ny) > 1e8) { escaped++; return; }
+        nx = wr(nx, xa, xb); ny = wr(ny, ya, yb); x = nx; y = ny;
+        if (keepPath) path!.push([x, y]);
+        const ix = Math.floor(((x - xa) / (xb - xa)) * pw), iy = Math.floor((1 - (y - ya) / (yb - ya)) * ph);
+        if (ix >= 0 && ix < pw && iy >= 0 && iy < ph && k > 10) { const c = ++cnt[iy * pw + ix]; if (c > maxc) maxc = c; plotted++; }
+      }
+    };
+    let path: number[][] = [];
+    if (one) {
+      const x0 = Number(qi('.re-x0').value), y0 = Number(qi('.re-y0').value); if (!Number.isFinite(x0) || !Number.isFinite(y0)) { showErr('Type numbers for the starting point.'); return; }
+      path = [[x0, y0]]; orbit(x0, y0, true, path);
+    } else { const g = 22; for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) orbit(xa + ((i + 0.5) / g) * (xb - xa), ya + ((j + 0.5) / g) * (yb - ya), false); }
+    if (one) {
+      path.forEach(([x, y], i) => { const c = viridis(0.15 + 0.8 * (i / Math.max(1, path.length))); ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; const px = ax.X(x), py = ax.Y(y); if (px >= ax.l && px <= ax.r && py >= ax.t && py <= ax.b) ctx.fillRect(px - 0.8, py - 0.8, 1.7, 1.7); });
+    } else {
+      const img = ctx.createImageData(pw, ph), lm = Math.log(1 + maxc);
+      for (let i = 0; i < cnt.length; i++) { if (!cnt[i]) continue; const c = viridis(0.25 + 0.75 * (Math.log(1 + cnt[i]) / (lm || 1))); img.data[4 * i] = c[0]; img.data[4 * i + 1] = c[1]; img.data[4 * i + 2] = c[2]; img.data[4 * i + 3] = 255; }
+      const tmp = document.createElement('canvas'); tmp.width = pw; tmp.height = ph; tmp.getContext('2d')!.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(tmp, ax.l, ax.t);
+    }
+    cv[0].setAttribute('aria-label', 'Orbits of the map');
+    cap[0].textContent = one ? 'One orbit; colour runs from dark (early) to bright (late).' : 'Many orbits at once; brighter = visited more often. Tap to read the position.';
+    cv[1].parentElement!.hidden = true; cv[2].parentElement!.hidden = true;
+    const facts: [string, string, string?][] = [['Orbits followed', `${total} × ${it} steps`], ['Points drawn', String(plotted)], ['Orbits that escaped to infinity', `${escaped} of ${total}`, escaped ? (escaped === total ? 'bad' : 'warn') : 'good']];
+    if (wrap) facts.push(['Edges', 'wrapped (torus)']);
+    // Jacobian determinant at the middle: area change
+    { const h = 1e-6, cx = (xa + xb) / 2, cy = (ya + yb) / 2, e = (dx: number, dy: number) => { const u = [cx + dx, cy + dy, ...pv]; return [fx(u), fy(u)]; };
+      const a = e(h, 0), b = e(-h, 0), c = e(0, h), d = e(0, -h), J = ((a[0] - b[0]) / (2 * h)) * ((c[1] - d[1]) / (2 * h)) - ((c[0] - d[0]) / (2 * h)) * ((a[1] - b[1]) / (2 * h));
+      if (Number.isFinite(J)) facts.push(['Area change at the centre (Jacobian)', `${fmt(J, 5)}${Math.abs(Math.abs(J) - 1) < 1e-6 ? ' (area-preserving: orbits cannot settle)' : Math.abs(J) < 1 ? ' (shrinks areas: attractors possible)' : ' (stretches areas)'}`]); }
+    q('.re-facts').innerHTML = facts.map(([k, , c]) => `<div><dt>${k}</dt><dd${c ? ` class="re-${c}"` : ''}></dd></div>`).join('');
+    q('.re-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    q('.re-formula').textContent = `x → ${qi('.re-fx').value}\ny → ${qi('.re-fy').value}`; q<HTMLTableElement>('.re-tbl').innerHTML = '';
+    copyText = q('.re-formula').textContent + '\n' + facts.map((f2) => f2[0] + ': ' + f2[1]).join('\n');
+    csvRows = [['step', 'x', 'y'], ...(one ? path.slice(0, 5000).map((p, i) => [i, p[0], p[1]]) : [])];
+    void col;
+  }
+  cv[0].addEventListener('pointerdown', (e) => { if (mode !== 'map' || !mapAx) return; const r = cv[0].getBoundingClientRect(); q('.re-probe').textContent = `x = ${fmt(mapAx.ix(e.clientX - r.left), 5)}, y = ${fmt(mapAx.iy(e.clientY - r.top), 5)}`; });
+
+  // ------------- cat picture -------------
+  let catN = 0, catPix: Uint32Array | null = null, catPer = 1, playing = 0;
+  function makePicture(N: number): Uint32Array {
+    const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d')!;
+    x.fillStyle = '#f4efe3'; x.fillRect(0, 0, N, N); const s = N / 100, P = (a: number, b: number) => [a * s, b * s];
+    x.fillStyle = '#e08a2e'; x.beginPath(); x.arc(50 * s, 56 * s, 30 * s, 0, 7); x.fill();
+    x.beginPath(); x.moveTo(...(P(24, 38) as [number, number])); x.lineTo(...(P(26, 10) as [number, number])); x.lineTo(...(P(46, 28) as [number, number])); x.fill(); x.beginPath(); x.moveTo(...(P(76, 38) as [number, number])); x.lineTo(...(P(74, 10) as [number, number])); x.lineTo(...(P(54, 28) as [number, number])); x.fill();
+    x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(38 * s, 50 * s, 7 * s, 8 * s, 0, 0, 7); x.ellipse(62 * s, 50 * s, 7 * s, 8 * s, 0, 0, 7); x.fill();
+    x.fillStyle = '#111'; x.beginPath(); x.ellipse(38 * s, 51 * s, 2.5 * s, 6 * s, 0, 0, 7); x.ellipse(62 * s, 51 * s, 2.5 * s, 6 * s, 0, 0, 7); x.fill();
+    x.fillStyle = '#c0392b'; x.beginPath(); x.moveTo(...(P(46, 62) as [number, number])); x.lineTo(...(P(54, 62) as [number, number])); x.lineTo(...(P(50, 67) as [number, number])); x.fill();
+    x.strokeStyle = '#111'; x.lineWidth = Math.max(1, 1.2 * s); x.beginPath();
+    for (const [a, b, cc, d] of [[20, 62, 40, 66], [20, 70, 40, 69], [80, 62, 60, 66], [80, 70, 60, 69]]) { x.moveTo(a * s, b * s); x.lineTo(cc * s, d * s); }
+    x.moveTo(50 * s, 67 * s); x.quadraticCurveTo(44 * s, 76 * s, 38 * s, 72 * s); x.moveTo(50 * s, 67 * s); x.quadraticCurveTo(56 * s, 76 * s, 62 * s, 72 * s); x.stroke();
+    return new Uint32Array(x.getImageData(0, 0, N, N).data.buffer.slice(0));
+  }
+  function catShow(N: number, pix: Uint32Array, cvEl: HTMLCanvasElement) { cvEl.width = cvEl.height = N; const x = cvEl.getContext('2d')!; const d = new ImageData(new Uint8ClampedArray(pix.buffer.slice(0)), N, N); x.putImageData(d, 0, 0); cvEl.classList.add('re-pix'); cvEl.style.aspectRatio = '1 / 1'; }
+  function catDraw() {
+    showErr('');
+    const N = Math.round(Number(qi('.re-N').value)); if (!Number.isFinite(N) || N < 2 || N > 400) { showErr('Choose a picture size between 2 and 400.'); return; }
+    if (N !== catN) { catN = N; catPix = makePicture(N); catPer = R.catPeriod(N); const sl = qi('.re-t'); sl.max = String(catPer); if (Number(sl.value) > catPer) sl.value = '0'; }
+    const t = Math.min(catPer, Number(qi('.re-t').value)); q('.re-tv').textContent = String(t);
+    const cur = R.catIterate(catPix!, N, t) as unknown as Uint32Array, curArr = Uint32Array.from(cur);
+    catShow(N, catPix!, cv[0]); catShow(N, curArr, cv[1]); cv[0].classList.add('re-pix'); cv[1].parentElement!.hidden = false; cv[2].parentElement!.hidden = true;
+    cap[0].textContent = 'The starting picture.'; cap[1].textContent = `After ${t} step${t === 1 ? '' : 's'} of the cat map.`;
+    let same = true; const full = R.catIterate(catPix!, N, catPer); for (let i = 0; i < N * N; i++) if (full[i] !== catPix![i]) { same = false; break; }
+    const tab: string[] = []; for (let n = 2; n <= 24; n++) tab.push(`${n}→${R.catPeriod(n)}`);
+    const facts: [string, string, string?][] = [['Period Π(N) for N = ' + N, `${catPer} steps`, 'good'], [`After ${catPer} steps`, same ? 'exactly the original picture (checked pixel by pixel)' : 'NOT the original (unexpected)', same ? 'good' : 'bad'], ['Rule', 'pixel (x, y) moves to (2x + y, x + y) mod N'], ['Periods for N = 2 … 24', tab.join('  ')]];
+    q('.re-facts').innerHTML = facts.map(([k, , c]) => `<div><dt>${k}</dt><dd${c ? ` class="re-${c}"` : ''}></dd></div>`).join('');
+    q('.re-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    q('.re-formula').textContent = 'Matrix [[2, 1], [1, 1]] has determinant 1, so the map keeps area and is reversible. Its eigenvalues are φ² = 2.618 and φ⁻² = 0.382 (stretching and squeezing).'; q<HTMLTableElement>('.re-tbl').innerHTML = '';
+    copyText = `Arnold cat map, N = ${N}: period ${catPer}`; csvRows = [['N', 'period'], ...Array.from({ length: 60 }, (_, i) => [i + 2, R.catPeriod(i + 2)])];
+    q('.re-probe').textContent = `Slide "Steps taken" to watch the picture dissolve into noise and then reassemble at step ${catPer}.`;
+  }
+
+  // ------------- wiring -------------
+  const sel = q<HTMLSelectElement>('.re-ex');
+  const lists = { lin: LIN, map: MAPS, cat: [] as { id: string; label: string; group: string }[] } as Record<Mode, any[]>;
+  const note = (e: { note: string; why?: string }) => { const n = q('.re-note'); n.textContent = e.note; if (e.why) { const b = document.createElement('b'); b.textContent = ' Why it breaks: '; n.append(b, document.createTextNode(e.why)); } };
+  function fillSel() {
+    const list = lists[mode]; sel.parentElement!.hidden = mode === 'cat'; if (mode === 'cat') return;
+    const groups = [...new Set(list.map((e) => e.group))]; sel.innerHTML = '<option value="custom">Your own (use the boxes)</option>' + groups.map((g) => `<optgroup label="${g}">${list.filter((e) => e.group === g).map((e) => `<option value="${e.id}">${e.label}</option>`).join('')}</optgroup>`).join('');
+  }
+  function apply() {
+    q('.re-probe').textContent = ''; showErr('');
+    if (mode === 'cat') { q('.re-note').textContent = 'A picture is shuffled by the cat map: every pixel jumps, yet after a fixed number of steps (the period, which depends on N) every pixel is back home.'; return catDraw(); }
+    const e = lists[mode].find((x) => x.id === sel.value);
+    if (!e) { q('.re-note').textContent = mode === 'lin' ? 'Your own recurrence.' : 'Your own map.'; linIdeal = undefined; return redraw(); }
+    note(e);
+    if (mode === 'lin') { qi('.re-c').value = e.c; qi('.re-i').value = e.i; qi('.re-f').value = e.f ?? '0'; qi('.re-n').value = String(e.n ?? 30); qi('.re-log').checked = !!e.log; qi('.re-m').value = String(e.m ?? 0); linIdeal = e.ideal; linRatio = !!e.ratio; }
+    else { qi('.re-fx').value = e.fx; qi('.re-fy').value = e.fy; for (const k of Object.keys(paramVals)) delete paramVals[k]; Object.assign(paramVals, e.par); paramBoxes(Object.keys(e.par)); [qi('.re-xa').value, qi('.re-xb').value, qi('.re-ya').value, qi('.re-yb').value] = e.view.map(String); qi('.re-wrap').checked = e.wrap; q<HTMLSelectElement>('.re-seed').value = e.seed; qi('.re-x0').value = String(e.x0 ?? 0.1); qi('.re-y0').value = String(e.y0 ?? 0.2); qi('.re-it').value = String(e.it); }
+    redraw();
+  }
+  const redraw = () => { cv.forEach((c) => c.classList.remove('re-pix')); if (mode === 'lin') { cv.forEach((c) => (c.parentElement!.hidden = false)); linDraw(); } else if (mode === 'map') mapDraw(); else catDraw(); };
+  function setMode(m: Mode) {
+    mode = m; root.querySelectorAll<HTMLElement>('.re-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    root.querySelectorAll<HTMLElement>('.re-in').forEach((d) => (d.hidden = !d.classList.contains('re-in-' + m))); cv.forEach((c) => (c.parentElement!.hidden = false));
+    if (m === 'map') cv[1].parentElement!.hidden = cv[2].parentElement!.hidden = true; if (m === 'cat') cv[2].parentElement!.hidden = true;
+    fillSel(); if (m !== 'cat') sel.value = lists[m][0].id; catN = 0; stop(); apply();
+  }
+  function stop() { if (playing) { clearInterval(playing); playing = 0; q('.re-play').textContent = 'Play'; } }
+  root.querySelectorAll<HTMLElement>('.re-modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  sel.addEventListener('change', apply);
+  let raf = 0; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); };
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.matches('.re-c, .re-i, .re-f, .re-fx, .re-fy, .re-params input, .re-xa, .re-xb, .re-ya, .re-yb, .re-x0, .re-y0')) { if (sel.value !== 'custom') { sel.value = 'custom'; linIdeal = undefined; } }
+    later();
+  });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('.re-seed, .re-wrap, .re-log')) later(); });
+  q('.re-play').addEventListener('click', () => { if (playing) return stop(); q('.re-play').textContent = 'Pause'; playing = window.setInterval(() => { const sl = qi('.re-t'); sl.value = String(Number(sl.value) >= catPer ? 0 : Number(sl.value) + 1); catDraw(); }, 350); });
+  q('.re-back').addEventListener('click', () => { stop(); qi('.re-t').value = String(catPer); catDraw(); });
+  q('.re-png').addEventListener('click', async () => { const b = await stackPng(cv.filter((c) => !c.parentElement!.hidden), 'Recurrence explorer', '#ffffff', '#000000'); if (b) save(b, `recurrence-${mode}.png`, 'image/png'); });
+  q('.re-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), `recurrence-${mode}.csv`, 'text/csv'));
+  q('.re-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text above'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  let lastW = 0; new ResizeObserver(() => { const w = Math.round(root.clientWidth); if (w !== lastW) { lastW = w; later(); } }).observe(root);
+  new MutationObserver(() => later()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  setMode('lin');
+</script>

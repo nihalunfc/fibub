@@ -1,0 +1,293 @@
+---
+// #T1359 Upper limits: confidence limits for a counting experiment (classical, Feldman-Cousins, CLs, Bayesian, profile likelihood).
+// Nothing is uploaded; everything is computed in this page.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax ulm">
+  <div class="ax-card">
+    <h2>The measurement</h2>
+    <div class="ax-grid">
+      <label style="grid-column:1/-1">Example <select class="ul-pre">
+        <option value="zero">Nothing seen, no background (n = 0, b = 0)</option>
+        <option value="fc">Textbook: n = 3 seen, b = 3 expected</option>
+        <option value="excess">Excess: n = 12, b = 3.2 ± 0.8</option>
+        <option value="big">Large counts: n = 105, b = 100 ± 5</option>
+        <option value="onoff">On/off: n = 7, background from 12 control events</option>
+      </select></label>
+      <label>Events observed, n <input class="ul-n" inputmode="numeric" value="0" /></label>
+      <label>Expected background, b <input class="ul-b" inputmode="decimal" value="0" /></label>
+      <label>Background uncertainty (±) <input class="ul-db" inputmode="decimal" value="0" /></label>
+      <label>Uncertainty is <select class="ul-kind">
+        <option value="gauss">Gaussian</option>
+        <option value="lognormal">Log-normal</option>
+        <option value="gamma">Gamma (from a control count)</option>
+      </select></label>
+      <label>Signal efficiency × acceptance <input class="ul-eff" inputmode="decimal" value="1" /></label>
+      <label>Luminosity or exposure <input class="ul-lum" inputmode="decimal" value="1" /></label>
+      <label>Confidence level <select class="ul-cl"><option value="0.6827">68.27 %</option><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+    </div>
+    <p class="ax-help ul-nhelp"></p>
+    <h3>Method for the headline number</h3>
+    <div class="ax-grid">
+      <label style="grid-column:1/-1">Method <select class="ul-method">
+        <option value="cls">CLs (counting statistic, exact)</option>
+        <option value="clsasym">CLs (profile likelihood ratio, asymptotic)</option>
+        <option value="clstoys">CLs (profile likelihood ratio, toy experiments)</option>
+        <option value="classical">Classical (Neyman) one-sided</option>
+        <option value="fc">Feldman-Cousins unified interval</option>
+        <option value="bayes-flat">Bayesian, flat prior on the signal</option>
+        <option value="bayes-jeffreys">Bayesian, Jeffreys prior</option>
+        <option value="rolke">Profile likelihood (Rolke, López, Conrad)</option>
+      </select></label>
+      <label>Toys (for the toy method) <input class="ul-toys" inputmode="numeric" value="5000" /></label>
+    </div>
+    <p class="ax-help ul-mhelp"></p>
+    <p class="ax-err ul-err" hidden></p>
+  </div>
+
+  <div class="ax-card ul-out">
+    <h2>Result</h2>
+    <p class="ax-big ul-big" aria-live="polite"></p>
+    <p class="ax-help ul-rate"></p>
+    <div class="ax-scroll"><table class="ul-tab"></table></div>
+    <div class="ul-warn"></div>
+    <h3>Expected limit if there is no signal</h3>
+    <dl class="ax-facts ul-exp"></dl>
+    <p class="ax-help">The limit you would typically get when only background is present: the median, and the range holding 68 % (green) and 95 % (yellow) of such experiments. If your observed limit is much better than the median, the data fluctuated low.</p>
+    <h3>Confidence belt (Feldman-Cousins)</h3>
+    <canvas class="ax-fig ul-fig1"></canvas>
+    <p class="ax-help">For each true signal mean s (up), the outcomes n that are accepted into the 90 or 95 % belt lie between the two lines. Draw a vertical line at your n: where it cuts the belt gives the interval for s.</p>
+    <h3>CLs against the signal</h3>
+    <canvas class="ax-fig ul-fig2"></canvas>
+    <p class="ax-help">CLs+b is the chance of seeing n or fewer events if signal and background are both present. Dividing by CLb (the same chance with background only) gives CLs, which protects against excluding signals you have no sensitivity to. The limit is where CLs falls to 1 minus the confidence level.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ul-copy">Copy result</button><button type="button" class="btn secondary small ul-csvres">Download table (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Discovery significance</h2>
+    <div class="ax-grid">
+      <label>Signal to test (events) <input class="ul-sd" inputmode="decimal" value="5" /></label>
+      <label>Independent places searched <input class="ul-trials" inputmode="numeric" value="1" /></label>
+    </div>
+    <dl class="ax-facts ul-sig" style="margin-top:12px"></dl>
+    <p class="ax-help">Z counts standard deviations of a normal curve: 3 is "evidence", 5 is "discovery" in particle physics. If you searched many places (mass bins), the chance that some place fluctuates this high is larger: the global value allows for that (look-elsewhere effect).</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Limit scan over a mass-like parameter (Brazil band)</h2>
+    <p class="ax-help">One row per point: x (mass or any parameter), background b, its uncertainty, signal efficiency, and optionally the observed count n. The method above and the confidence level are used for every row; leave n out to get the expected band only.</p>
+    <label><span>Columns: x, b, db, eff, n</span> <textarea class="ul-scan" rows="8" spellcheck="false"></textarea></label>
+    <DataFile target=".ul-scan" maxMB={5} maxCols={10} maxRows={2000} />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>x axis label <input class="ul-xl" value="mass (GeV)" /></label>
+      <label>y axis shows <select class="ul-ymode"><option value="s">limit on signal events</option><option value="rate">limit divided by efficiency × luminosity</option></select></label>
+      <label>y axis <select class="ul-ylog"><option value="lin">linear</option><option value="log">logarithmic</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ul-go">Run scan</button><button type="button" class="btn secondary small ul-stop" hidden>Stop</button><span class="ax-help ul-sstat" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err ul-serr" hidden></p>
+    <div class="ul-sout" hidden>
+      <canvas class="ax-fig ul-fig3"></canvas>
+      <div class="ax-scroll"><table class="ul-stab"></table></div>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ul-scsv">Download scan (CSV)</button></div>
+    </div>
+    <p class="ax-help">Next steps: count events in a peak with the <a href="/science/counting-statistics/">counting statistics</a> tool, fit the peak in the <a href="/science/spectrum-peak-fitter/">spectrum peak fitter</a>, or build the invariant mass in the <a href="/science/invariant-mass/">invariant mass</a> tool.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as U from '../../lib/sci/upper-limits';
+  import { beltFigure, clsFigure, brazilFigure } from '../../lib/sci/upper-limits-draw';
+  import { numericColumns, num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ulm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+
+  const PRE: Record<string, { n: number; b: number; db: number; kind: string; cl: string; method: string }> = {
+    zero: { n: 0, b: 0, db: 0, kind: 'gauss', cl: '0.95', method: 'cls' },
+    fc: { n: 3, b: 3, db: 0, kind: 'gauss', cl: '0.9', method: 'fc' },
+    excess: { n: 12, b: 3.2, db: 0.8, kind: 'gauss', cl: '0.95', method: 'cls' },
+    big: { n: 105, b: 100, db: 5, kind: 'gauss', cl: '0.95', method: 'clsasym' },
+    onoff: { n: 7, b: 3, db: 0.866, kind: 'gamma', cl: '0.95', method: 'rolke' },
+  };
+  const NAMES: Record<string, string> = { classical: 'Classical (Neyman)', fc: 'Feldman-Cousins', cls: 'CLs, counting', clsasym: 'CLs, asymptotic', clstoys: 'CLs, toys', 'bayes-flat': 'Bayesian, flat prior', 'bayes-jeffreys': 'Bayesian, Jeffreys prior', rolke: 'Profile likelihood' };
+  const HELP: Record<string, string> = {
+    cls: 'Compares the chance of n or fewer events with signal plus background to the chance with background only, so you cannot exclude signals you could not have seen. A background uncertainty is averaged over (Cousins and Highland).',
+    clsasym: 'The LHC test statistic q~ (a profile likelihood ratio) with the asymptotic formulas of Cowan, Cranmer, Gross and Vitells (2011). Fast, good for more than about 10 events.',
+    clstoys: 'The same statistic, with its distribution built from simulated experiments (toys) with the background fixed at its best-fit value. More accurate for few events; the result carries a small random error that falls with more toys.',
+    classical: 'Neyman: the signal value for which seeing n or fewer events has probability 1 minus the confidence level. Can give 0 or negative limits when n is below b.',
+    fc: 'Feldman and Cousins (1998): ranks outcomes by a likelihood ratio, so you get an upper limit when little is seen and a two-sided interval when there is a signal, without choosing in advance. The headline number is the upper end.',
+    'bayes-flat': 'Posterior for the signal with a flat prior from 0 up, averaged over the background uncertainty. The limit holds the stated share of the posterior probability.',
+    'bayes-jeffreys': 'Like the flat-prior method, but with the prior 1 / sqrt(s + b) from the Poisson Fisher information. Gives smaller limits when few events are seen.',
+    rolke: 'Where twice the drop in the log-likelihood (the background re-fitted at each signal value) reaches the normal quantile squared. Fast and works well for moderate counts.',
+  };
+  const ROWNAME: Record<string, string> = { cls: 'CLs, counting', clsasym: 'CLs, asymptotic', clstoys: 'CLs, toys', classical: 'Classical, one-sided', fc: 'Feldman-Cousins', 'bayes-flat': 'Bayesian, flat prior', 'bayes-jeffreys': 'Bayesian, Jeffreys prior', rolke: 'Profile likelihood' };
+  let report: Section[] = [], figs: (Figure | null)[] = [null, null, null], copyText = '', tabCsv = '', scanCsv = '', timer = 0, runId = 0, scanRows: { x: number; eff: number; exp: U.Expected; obs?: number }[] = [], scanStop = false;
+
+  type In = { n: number; b: number; db: number; kind: U.NuisKind; eff: number; lum: number; CL: number; method: U.MethodId; nu: U.Nuis; toys: number };
+  const fail = (m: string) => { q('.ul-err').textContent = m; q('.ul-err').hidden = false; q('.ul-out').style.opacity = '0.5'; };
+  function read(): In | string {
+    const n = num(inp('.ul-n').value), b = num(inp('.ul-b').value), db = num(inp('.ul-db').value || '0'), eff = num(inp('.ul-eff').value), lum = num(inp('.ul-lum').value), toys = num(inp('.ul-toys').value);
+    if (!Number.isInteger(n) || n < 0) return 'Events observed must be a whole number, 0 or more.';
+    if (n > 400) return 'Up to 400 observed events here; for larger counts use a Gaussian approximation (the asymptotic CLs method works with fewer).';
+    if (!Number.isFinite(b) || b < 0) return 'The expected background must be a number, 0 or more.';
+    if (!Number.isFinite(db) || db < 0) return 'The background uncertainty must be a number, 0 or more.';
+    if (!(eff > 0)) return 'The signal efficiency must be above 0 (1 means every signal event is counted).';
+    if (!(lum > 0)) return 'Luminosity or exposure must be above 0 (use 1 if you only want limits on events).';
+    const kind = sel('.ul-kind').value as U.NuisKind, method = sel('.ul-method').value as U.MethodId;
+    if (db > 0 && b === 0) return 'A background uncertainty needs a background above 0.';
+    if (method === 'clstoys' && !(toys >= 500 && toys <= 200000)) return 'Toys: between 500 and 200,000.';
+    return { n, b, db, kind, eff, lum, CL: Number(sel('.ul-cl').value), method, nu: { kind: db > 0 ? kind : 'none', b, db }, toys };
+  }
+  const f = (x: number) => sig(x, 4);
+
+  function run() {
+    clearTimeout(timer); const id = ++runId;
+    q('.ul-err').hidden = true; q('.ul-out').style.opacity = '1';
+    const d = read(); if (typeof d === 'string') return fail(d);
+    q('.ul-nhelp').textContent = d.nu.kind === 'gamma' ? `A gamma shape means the background came from a control count: about ${f((d.b / d.db) ** 2)} control events, scaled by ${f(d.b / d.db ** 2)}.` : d.nu.kind === 'none' ? 'The background is treated as exactly known.' : 'The signal limit is on events seen in your detector; the rate below divides it by efficiency × luminosity.';
+    q('.ul-mhelp').textContent = HELP[d.method];
+    const a = 1 - d.CL, nu = d.nu, rows: string[][] = [], warn: string[] = [];
+    const add = (name: string, lo: string, hi: number | null, note: string) => rows.push([name, lo, hi === null ? '–' : f(hi), hi === null ? '–' : f(hi / (d.eff * d.lum)), note]);
+    const t0 = performance.now();
+    const cu = U.classicalUpper(d.n, nu, d.CL), cc = U.classicalCentral(d.n, nu, d.CL);
+    add('Classical, one-sided', '0', cu, cu === 0 ? 'empty: fewer events than expected background' : 'upper limit');
+    add('Classical, central interval', f(cc.lo), cc.hi, 'both tails (1 − CL)/2');
+    const fc = U.fcTable(nu, d.CL, d.n), fci = { lo: fc.lo[d.n] === Infinity ? 0 : fc.lo[d.n], hi: fc.hi[d.n] === -Infinity ? 0 : fc.hi[d.n] };
+    add('Feldman-Cousins', f(fci.lo), fci.hi, fci.lo === 0 ? 'upper limit (lower end 0)' : 'two-sided: a signal is indicated');
+    const cs = U.clsCountUpper(d.n, nu, d.CL); add('CLs, counting', '0', cs, 'upper limit');
+    const ca = U.clsAsymptoticUpper(d.n, nu, d.CL); add('CLs, asymptotic', '0', ca, 'upper limit (q~ statistic)');
+    const bf = U.bayesUpper(d.n, nu, d.CL, 'flat'), bc = U.bayesCentral(d.n, nu, d.CL, 'flat'); add('Bayesian, flat prior', '0', bf, 'credible upper limit'); add('Bayesian, flat, central', f(bc.lo), bc.hi, 'central credible interval');
+    const bj = U.bayesUpper(d.n, nu, d.CL, 'jeffreys'); add('Bayesian, Jeffreys prior', '0', bj, 'credible upper limit');
+    const ro = U.rolke(d.n, nu, d.CL, false), r2 = U.rolke(d.n, nu, d.CL, true); add('Profile likelihood', '0', ro.hi, 'one-sided'); add('Profile likelihood, two-sided', f(r2.lo), r2.hi, `best fit s = ${f(ro.best)}`);
+    let head: number, headName = NAMES[d.method];
+    const finish = (toysLimit?: number) => {
+      if (id !== runId) return;
+      if (toysLimit !== undefined) add('CLs, toys', '0', toysLimit, `${d.toys.toLocaleString('en')} toys per point`);
+      const map: Record<string, number> = { cls: cs, clsasym: ca, classical: cu, fc: fci.hi, 'bayes-flat': bf, 'bayes-jeffreys': bj, rolke: ro.hi };
+      head = d.method === 'clstoys' ? toysLimit! : map[d.method];
+      const tab = q<HTMLTableElement>('.ul-tab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+      const heads = ['Method', 'Lower', 'Upper', 'Upper ÷ (efficiency × luminosity)', 'Meaning'];
+      heads.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j > 0 && j < 4) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+      rows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j > 0 && j < 4) td.className = 'r'; }); if (rw[0] === ROWNAME[d.method]) tr.className = 'ul-hl'; });
+      q('.ul-big').textContent = `${headName}, ${f(d.CL * 100)} % CL: the signal is below ${f(head)} events`;
+      q('.ul-rate').textContent = `That is ${f(head / (d.eff * d.lum))} per unit of efficiency × luminosity (efficiency ${d.eff}, luminosity ${d.lum}).`;
+      const w: string[] = [];
+      if (d.n < d.b && cu === 0) w.push(`You saw fewer events (${d.n}) than the expected background (${d.b}). The classical method gives an empty limit here; CLs, Feldman-Cousins and the Bayesian methods all give a positive limit, as they should.`);
+      if ((d.method === 'clsasym' || d.method === 'clstoys') && (d.n < 10 || d.b < 3)) w.push('Few events: the asymptotic formulas (and the expected band of the toy method, which uses them) are not reliable here. Compare with the counting CLs and Feldman-Cousins rows.');
+      if (d.n > 150 && (d.method === 'fc')) w.push('Feldman-Cousins for large counts is slow and gives nearly the same answer as the asymptotic CLs.');
+      if (d.nu.kind !== 'none') w.push('With a background uncertainty: classical, Feldman-Cousins, counting CLs and Bayesian methods average over it (marginalise); the profile-likelihood methods re-fit it at each signal value (profile).');
+      q('.ul-warn').replaceChildren(...w.map((x) => { const p = document.createElement('p'); p.className = 'ax-help'; p.textContent = x; return p; }));
+      // expected
+      const ex = U.expectedLimits(d.method, nu, d.CL);
+      const fact = (k: string, v: string, sm = '') => { const e = document.createElement('div'); e.innerHTML = '<dt></dt><dd></dd>'; e.querySelector('dt')!.textContent = k; const dd = e.querySelector('dd')!; dd.textContent = v; if (sm) { const s = document.createElement('small'); s.textContent = sm; dd.append(s); } return e; };
+      q('.ul-exp').replaceChildren(fact('Median expected', f(ex.med)), fact('−1σ / +1σ band', `${f(ex.m1)} to ${f(ex.p1)}`, '68 % of background-only experiments'), fact('−2σ / +2σ band', `${f(ex.m2)} to ${f(ex.p2)}`, '95 % of background-only experiments'), fact('Your observed limit', f(head), head < ex.m1 ? 'below the 1σ band: a downward fluctuation' : head > ex.p1 ? 'above the 1σ band: an upward fluctuation, maybe a signal' : 'inside the 1σ band'));
+      // figures
+      const f1 = beltFigure(fc, d.n, fci), f2 = clsFigure(d.n, nu, cs, a);
+      figs[0] = f1; figs[1] = f2; paint(q<HTMLCanvasElement>('.ul-fig1'), f1); paint(q<HTMLCanvasElement>('.ul-fig2'), f2);
+      // significance
+      sigma(d);
+      const lines = [`Counting experiment: n = ${d.n}, b = ${d.b}${d.db ? ` ± ${d.db} (${d.nu.kind})` : ''}, ${(d.CL * 100).toFixed(2).replace(/\.?0+$/, '')} % CL`, ...rows.map((r) => `${r[0]}: [${r[1]}, ${r[2]}]`)];
+      copyText = lines.join('\n'); tabCsv = csv([heads, ...rows]);
+      report = [{ title: 'Limits', text: [lines[0]], table: { head: heads, rows, align: ['l', 'r', 'r', 'r', 'l'] }, facts: [['Median expected limit', f(ex.med)], ['±1σ band', `${f(ex.m1)} to ${f(ex.p1)}`], ['±2σ band', `${f(ex.m2)} to ${f(ex.p2)}`]], figure: f1 }, { title: 'CLs against the signal', figure: f2 }];
+      void t0;
+    };
+    if (d.method === 'clstoys') {
+      q('.ul-big').textContent = 'Running the toy experiments…';
+      setTimeout(() => { if (id !== runId) return; let lim = 0; try { lim = U.clsToysUpper(d.n, nu, d.CL, d.toys, 7); } catch { return fail('The toy experiments failed for these inputs.'); } finish(lim); }, 30);
+    } else finish();
+  }
+    function sigma(d: In) {
+    const sd = num(inp('.ul-sd').value), trials = Math.max(1, Math.round(num(inp('.ul-trials').value) || 1));
+    const fact = (k: string, v: string, sm = '') => { const e = document.createElement('div'); e.innerHTML = '<dt></dt><dd></dd>'; e.querySelector('dt')!.textContent = k; const dd = e.querySelector('dd')!; dd.textContent = v; if (sm) { const s = document.createElement('small'); s.textContent = sm; dd.append(s); } return e; };
+    const out: HTMLElement[] = [];
+    const p = U.pValue(d.n, d.nu), z = U.zFromP(p);
+    out.push(fact('Observed p-value', p < 1e-3 ? p.toExponential(2) : f(p), `chance of ${d.n} or more events from background alone`));
+    out.push(fact('Observed Z', p >= 0.5 ? '0 (no excess)' : Number.isFinite(z) ? f(z) : '> 8', 'standard deviations'));
+    if (trials > 1) { const g = U.globalP(p, trials); out.push(fact(`Global p-value (${trials} places)`, g < 1e-3 ? g.toExponential(2) : f(g)), fact('Global Z', f(Math.max(0, U.zFromP(g))))); }
+    if (sd > 0 && d.b > 0) out.push(fact('Expected Z for that signal (Asimov)', f(U.zAsimov(sd, d.b, d.nu.kind === 'none' ? 0 : d.db)), `median over experiments with ${sd} signal events`));
+    if (d.nu.kind === 'gamma') { const m = (d.b / d.db) ** 2, al = d.db * d.db / d.b; out.push(fact('Li-Ma significance (on/off)', f(U.liMa(d.n, m, al)), `n_on = ${d.n}, n_off = ${f(m)}, exposure ratio ${f(al)}`)); }
+    q('.ul-sig').replaceChildren(...out);
+  }
+
+  // ----- scan -----
+  const SCAN = 'x\tb\tdb\teff\tn\n' + [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((m, i) => {
+    const b = 40 * Math.exp(-m / 220) + 0.4, nobs = [38, 12, 5, 2, 1, 0, 1, 0, 0, 0][i];
+    return `${m}\t${b.toFixed(2)}\t${(0.2 * b).toFixed(2)}\t${(0.2 + 0.05 * i).toFixed(2)}\t${nobs}`;
+  }).join('\n');
+  function scanRead(): { pts: U.ScanPoint[]; hasN: boolean } | string {
+    const c = numericColumns(inp('.ul-scan').value);
+    if (c.headers.length < 4) return 'Paste at least four columns: x, b, db, eff (and n if you have it).';
+    const pts: U.ScanPoint[] = []; let hasN = c.headers.length > 4;
+    for (let r = 0; r < c.rows; r++) {
+      const v = [0, 1, 2, 3, 4].map((k) => c.cols[k]?.[r] ?? NaN);
+      if (v.slice(0, 4).every(Number.isNaN)) continue;
+      if (v.slice(0, 4).some((x) => !Number.isFinite(x))) return `Row ${r + 1}: x, b, db and eff must all be numbers.`;
+      if (v[1] < 0 || v[2] < 0 || !(v[3] > 0)) return `Row ${r + 1}: b and db must be 0 or more, and the efficiency above 0.`;
+      if (v[2] > 0 && v[1] === 0) return `Row ${r + 1}: a background uncertainty needs a background above 0.`;
+      if (hasN && (!Number.isInteger(v[4]) || v[4] < 0)) return `Row ${r + 1}: n must be a whole number, 0 or more (or remove the column).`;
+      pts.push({ x: v[0], b: v[1], db: v[2], eff: v[3], n: hasN ? v[4] : undefined });
+    }
+    if (pts.length < 2) return 'Need at least 2 rows.';
+    if (pts.length > 300) return 'Up to 300 rows, please.';
+    return { pts, hasN };
+  }
+  async function scan() {
+    q('.ul-serr').hidden = true;
+    const d = read(); if (typeof d === 'string') { q('.ul-serr').textContent = d; q('.ul-serr').hidden = false; return; }
+    const s = scanRead(); if (typeof s === 'string') { q('.ul-serr').textContent = s; q('.ul-serr').hidden = false; return; }
+    scanStop = false; q('.ul-go').hidden = true; q('.ul-stop').hidden = false; scanRows = [];
+    const lum = d.lum, rate = sel('.ul-ymode').value === 'rate', kind = d.nu.kind === 'none' ? d.kind : d.nu.kind;
+    for (let i = 0; i < s.pts.length && !scanStop; i++) {
+      q('.ul-sstat').textContent = `Point ${i + 1} of ${s.pts.length}`;
+      await new Promise((r) => setTimeout(r, 0));
+      const p = s.pts[i];
+      try { scanRows.push(U.scanPoint(d.method, p.db > 0 ? kind : 'none', p, d.CL)); } catch { scanRows.push({ x: p.x, eff: p.eff, exp: { m2: NaN, m1: NaN, med: NaN, p1: NaN, p2: NaN } }); }
+    }
+    q('.ul-go').hidden = false; q('.ul-stop').hidden = true; q('.ul-sstat').textContent = scanStop ? 'Stopped.' : 'Done.';
+    const sc = (v: number, eff: number) => (rate ? v / (eff * lum) : v);
+    const rows = scanRows.map((r) => ({ x: r.x, obs: r.obs === undefined ? undefined : sc(r.obs, r.eff), exp: { m2: sc(r.exp.m2, r.eff), m1: sc(r.exp.m1, r.eff), med: sc(r.exp.med, r.eff), p1: sc(r.exp.p1, r.eff), p2: sc(r.exp.p2, r.eff) } }));
+    if (!rows.length) return;
+    const ylab = rate ? 'upper limit ÷ (efficiency × luminosity)' : 'upper limit on signal events';
+    const fig = brazilFigure(rows, inp('.ul-xl').value || 'x', ylab, sel('.ul-ylog').value === 'log');
+    figs[2] = fig; q('.ul-sout').hidden = false; paint(q<HTMLCanvasElement>('.ul-fig3'), fig);
+    const head = ['x', 'expected −2σ', 'expected −1σ', 'expected median', 'expected +1σ', 'expected +2σ', 'observed'];
+    const body = rows.map((r) => [String(r.x), f(r.exp.m2), f(r.exp.m1), f(r.exp.med), f(r.exp.p1), f(r.exp.p2), r.obs === undefined ? '–' : f(r.obs)]);
+    const tab = q<HTMLTableElement>('.ul-stab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    body.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    scanCsv = csv([head, ...body]);
+    report = [...report.filter((x) => x.title !== 'Limit scan'), { title: 'Limit scan', text: [`${NAMES[d.method]}, ${d.CL * 100} % CL, ${ylab}.`], table: { head, rows: body, align: ['r', 'r', 'r', 'r', 'r', 'r', 'r'] }, figure: fig }];
+  }
+
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 400); };
+  function setPreset(id: string) {
+    const p = PRE[id]; inp('.ul-n').value = String(p.n); inp('.ul-b').value = String(p.b); inp('.ul-db').value = String(p.db); sel('.ul-kind').value = p.kind; sel('.ul-cl').value = p.cl; sel('.ul-method').value = p.method;
+  }
+  sel('.ul-pre').addEventListener('change', () => { setPreset(sel('.ul-pre').value); run(); });
+  ['.ul-n', '.ul-b', '.ul-db', '.ul-eff', '.ul-lum', '.ul-toys'].forEach((c) => inp(c).addEventListener('input', schedule));
+  ['.ul-kind', '.ul-cl', '.ul-method'].forEach((c) => sel(c).addEventListener('change', schedule));
+  ['.ul-sd', '.ul-trials'].forEach((c) => inp(c).addEventListener('input', () => { const d = read(); if (typeof d !== 'string') sigma(d); }));
+  inp('.ul-scan').value = SCAN;
+  q('.ul-go').addEventListener('click', scan);
+  q('.ul-stop').addEventListener('click', () => { scanStop = true; });
+  q('.ul-csvres').addEventListener('click', () => save(new Blob([tabCsv], { type: 'text/csv' }), 'upper-limits.csv', 'text/csv'));
+  q('.ul-scsv').addEventListener('click', () => save(new Blob([scanCsv], { type: 'text/csv' }), 'limit-scan.csv', 'text/csv'));
+  q('.ul-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ul-copy').textContent = 'Copied'; } catch { q('.ul-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ul-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => ['.ul-fig1', '.ul-fig2', '.ul-fig3'].forEach((c, i) => { if (figs[i]) paint(q<HTMLCanvasElement>(c), figs[i]!); }));
+  setPreset('zero'); run(); scan();
+  wireDownloads(q('.dl'), () => ({ title: 'Upper limits', subtitle: q('.ul-big').textContent ?? '', file: 'upper-limits', sections: report }));
+</script>
+
+<style is:inline>
+  .ulm h3 { margin: 18px 0 8px; font-size: 15px; }
+  .ulm a { color: var(--accent); }
+  .ulm .ul-big { font-size: clamp(16px, 4vw, 22px); overflow-wrap: anywhere; }
+  .ulm .ul-tab td, .ulm .ul-stab td { white-space: nowrap; }
+  .ulm .ul-hl td { font-weight: 600; }
+  .ulm .ul-warn p { margin: 6px 0; }
+</style>

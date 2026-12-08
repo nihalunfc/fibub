@@ -1,0 +1,199 @@
+---
+// #T1337 PINN playground: a tiny network learns the solution of an ODE or PDE in your browser.
+import '../../styles/astro.css';
+---
+<div class="ax pn">
+  <div class="ax-card">
+    <label>Example <select class="pn-ex"></select></label>
+    <p class="pn-eqn" aria-live="polite"></p>
+    <p class="ax-help pn-note"></p>
+    <div class="ax-row pn-ctl">
+      <button type="button" class="btn small pn-go">Train</button>
+      <button type="button" class="btn secondary small pn-reset">Start again</button>
+      <label class="pn-sp">Train for <select class="pn-iters"><option value="1000">1,000 steps</option><option value="3000" selected>3,000 steps</option><option value="6000">6,000 steps</option><option value="12000">12,000 steps</option></select></label>
+    </div>
+    <div class="pn-bar"><div class="pn-barfill"></div></div>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-seg pn-view" role="group" aria-label="Heat picture" hidden>
+      <button type="button" data-v="net" aria-pressed="true">Network</button><button type="button" data-v="exact" aria-pressed="false">Exact</button><button type="button" data-v="err" aria-pressed="false">Error</button>
+    </div>
+    <canvas class="pn-cv pn-main" role="img" aria-label="Network solution against the exact solution"></canvas>
+    <p class="pn-cap pn-cap1"></p>
+    <label class="pn-tw" hidden>Time slice t = <b class="pn-tv"></b><input type="range" class="pn-t" min="0" max="1" step="0.01" value="0.5" /></label>
+    <canvas class="pn-cv pn-prof" role="img" aria-label="Temperature along the rod" hidden></canvas>
+    <canvas class="pn-cv pn-loss" role="img" aria-label="Training loss"></canvas>
+    <p class="pn-cap">Training history: equation loss and condition loss (log scale), and the relative error against the exact answer (0 is perfect).</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary pn-png">PNG</button><button type="button" class="btn secondary pn-csv">CSV</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="pn-status"></p>
+    <dl class="ax-facts pn-facts"></dl>
+    <p class="pn-why"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Settings</h2>
+    <div class="pn-params"></div>
+    <p class="ax-help">Everything trains on your device. Changing a physics setting or the network restarts the training.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .pn-eqn { font-size: 15px; margin: 10px 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .pn-note { margin-top: 6px; }
+  .pn-ctl { margin-top: 12px; }
+  .pn-sp { display: flex; flex-direction: row !important; align-items: center; gap: 6px !important; }
+  .pn-bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 12px; overflow: hidden; }
+  .pn-barfill { height: 100%; width: 0; background: var(--accent); }
+  .pn-cv { display: block; width: 100%; max-width: 640px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .pn-cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .pn-tw { margin-top: 10px; } .pn-tw input { width: 100%; accent-color: var(--accent); }
+  .pn-view { margin-bottom: 4px; }
+  .pn-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px 14px; }
+  .pn-params input[type=range] { width: 100%; accent-color: var(--accent); }
+  .pn-params b { font-variant-numeric: tabular-nums; color: var(--ink); }
+  .pn-status { margin: 0 0 10px; } .pn-why { margin: 10px 0 0; font-size: 15px; } .pn-why:empty { display: none; }
+</style>
+
+<script>
+  import * as Q from '../../lib/sci/physics-informed-nets';
+  import { VIRIDIS, DIVERGING, colour } from '../../lib/sci/pde-explorer';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.pn') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  type Ex = { label: string; id: string; p: Partial<Q.ProbParams>; width: number; layers: number; iters: number; nCol: number; wCond: number; lr?: number; note: string; why?: string; broken?: boolean };
+  const EXS: Ex[] = [
+    { label: "Decay: y′ = −y", id: 'decay', p: { lambda: 1, T: 2 }, width: 16, layers: 2, iters: 3000, nCol: 40, wCond: 1, note: 'The easiest case. The network sees only the equation and y(0) = 1, never a single value of the answer, and still finds e^(−t).' },
+    { label: 'Harmonic oscillator: u″ + 4u = 0', id: 'oscillator', p: { omega: 2, gamma: 0, T: 3 }, width: 24, layers: 2, iters: 3000, nCol: 40, wCond: 1, note: 'A spring. The answer is cos(2t). Look at the dashed region on the right: the network was never trained there.' },
+    { label: 'Damped oscillator: u″ + 0.5u′ + 4u = 0', id: 'oscillator', p: { omega: 2, gamma: 0.5, T: 3 }, width: 24, layers: 2, iters: 4000, nCol: 40, wCond: 1, note: 'A spring with friction: a wave that dies away.' },
+    { label: 'Heat equation: a rod cooling (mode 1)', id: 'heat', p: { D: 0.1, mode: 1, T: 1 }, width: 16, layers: 3, iters: 3000, nCol: 60, wCond: 1, note: 'A rod with its ends held at 0 and a half-sine of heat inside. The map shows temperature, x across and time up.' },
+    { label: 'Broken: stiff decay y′ = −50y', id: 'decay', p: { lambda: 50, T: 1 }, width: 16, layers: 2, iters: 3000, nCol: 40, wCond: 1, broken: true, note: 'Same equation, but the true answer drops to nearly zero in the first 0.1 seconds.', why: 'The equation residual of the trivial answer "y = 0 almost everywhere" is already tiny, and the one-point condition y(0) = 1 is easily outvoted. The network settles into that cheap solution and misses the fast part. Classical stiff solvers handle this easily.' },
+    { label: 'Broken: fast oscillation u″ + 64u = 0 (spectral bias)', id: 'oscillator', p: { omega: 8, gamma: 0, T: 6 }, width: 24, layers: 2, iters: 4000, nCol: 60, wCond: 1, broken: true, note: 'Eight waves per 2π instead of two.', why: 'Networks learn smooth, slow shapes first (spectral bias). The solution u = 0 satisfies the equation exactly and is far easier to reach than a fast wave pinned only by the start values, so training stalls there.' },
+    { label: 'Broken: forget the starting condition (weight 0)', id: 'oscillator', p: { omega: 2, gamma: 0, T: 3 }, width: 24, layers: 2, iters: 2000, nCol: 40, wCond: 0, broken: true, note: 'The same oscillator as before, but the starting condition counts for nothing.', why: 'u = 0 solves u″ + 4u = 0 perfectly. Without a start condition to rule it out, the equation loss drops to almost zero while the answer is completely wrong: a small loss does not mean a right answer.' },
+    { label: 'Broken: heat with a fine pattern (mode 4)', id: 'heat', p: { D: 0.1, mode: 4, T: 1 }, width: 16, layers: 3, iters: 3000, nCol: 60, wCond: 1, broken: true, note: 'Initial heat with four bumps instead of one.', why: 'Four half-waves decay 16 times faster and need a sharper network; with the same size and training time the network flattens the pattern out (spectral bias again) and the error stays high.' },
+  ];
+  let ex = EXS[0], pp: Q.ProbParams = { ...Q.defaultParams }, width = 16, layers = 2, iters = 3000, nCol = 40, wCond = 1, lr = 0.01, seed = 1;
+  let T: Q.Trainer | null = null, P: Q.Problem, raf = 0, running = false, view: 'net' | 'exact' | 'err' = 'net', ms = 0;
+  const maxIt = () => +$<HTMLSelectElement>('.pn-iters').value;
+
+  type Ctl = { k: string; label: string; min: number; max: number; step: number; get: () => number; set: (v: number) => void; fmt: (v: number) => string; show?: () => boolean };
+  const ctls: Ctl[] = [
+    { k: 'lambda', label: 'Decay rate λ', min: 0.2, max: 100, step: 0.2, get: () => pp.lambda, set: (v) => (pp.lambda = v), fmt: (v) => v.toFixed(1), show: () => ex.id === 'decay' },
+    { k: 'omega', label: 'Frequency ω', min: 1, max: 15, step: 0.5, get: () => pp.omega, set: (v) => (pp.omega = v), fmt: (v) => v.toFixed(1), show: () => ex.id === 'oscillator' },
+    { k: 'gamma', label: 'Friction γ', min: 0, max: 2, step: 0.1, get: () => pp.gamma, set: (v) => (pp.gamma = v), fmt: (v) => v.toFixed(1), show: () => ex.id === 'oscillator' },
+    { k: 'D', label: 'Diffusion D', min: 0.02, max: 0.5, step: 0.01, get: () => pp.D, set: (v) => (pp.D = v), fmt: (v) => v.toFixed(2), show: () => ex.id === 'heat' },
+    { k: 'mode', label: 'Pattern (half-waves)', min: 1, max: 5, step: 1, get: () => pp.mode, set: (v) => (pp.mode = v), fmt: (v) => String(v), show: () => ex.id === 'heat' },
+    { k: 'T', label: 'Training window T', min: 0.5, max: 8, step: 0.5, get: () => pp.T, set: (v) => (pp.T = v), fmt: (v) => v.toFixed(1) },
+    { k: 'width', label: 'Neurons per layer', min: 4, max: 40, step: 4, get: () => width, set: (v) => (width = v), fmt: (v) => String(v) },
+    { k: 'layers', label: 'Hidden layers', min: 1, max: 4, step: 1, get: () => layers, set: (v) => (layers = v), fmt: (v) => String(v) },
+    { k: 'lr', label: 'Learning rate', min: 0.001, max: 0.05, step: 0.001, get: () => lr, set: (v) => (lr = v), fmt: (v) => v.toFixed(3) },
+    { k: 'nCol', label: 'Equation points per step', min: 10, max: 120, step: 10, get: () => nCol, set: (v) => (nCol = v), fmt: (v) => String(v) },
+    { k: 'wCond', label: 'Weight of the starting condition', min: 0, max: 10, step: 0.5, get: () => wCond, set: (v) => (wCond = v), fmt: (v) => v.toFixed(1) },
+    { k: 'seed', label: 'Random start (seed)', min: 1, max: 20, step: 1, get: () => seed, set: (v) => (seed = v), fmt: (v) => String(v) },
+  ];
+  function buildParams() {
+    const box = $<HTMLElement>('.pn-params'); box.innerHTML = '';
+    for (const c of ctls) { if (c.show && !c.show()) continue; const lab = document.createElement('label'); lab.innerHTML = `<span>${c.label}: <b>${c.fmt(c.get())}</b></span><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.get()}" />`; const inp = lab.querySelector('input') as HTMLInputElement; inp.addEventListener('input', () => { c.set(+inp.value); lab.querySelector('b')!.textContent = c.fmt(c.get()); schedule(); }); box.appendChild(lab); }
+  }
+  let tm = 0; const schedule = () => { clearTimeout(tm); tm = window.setTimeout(() => { reset(); }, 300); };
+
+  function reset(autostart = true) {
+    cancelAnimationFrame(raf); running = false; P = Q.makeProblem(ex.id, pp);
+    T = new Q.Trainer(P, Array(layers).fill(width), seed, lr, nCol, ex.id === 'heat' ? 20 : 5); T.wCond = wCond;
+    $<HTMLElement>('.pn-eqn').textContent = P.text; $<HTMLElement>('.pn-note').textContent = ex.note; $<HTMLElement>('.pn-view').hidden = ex.id !== 'heat'; $<HTMLElement>('.pn-tw').hidden = ex.id !== 'heat'; $<HTMLElement>('.pn-prof').hidden = ex.id !== 'heat';
+    const tr = $<HTMLInputElement>('.pn-t'); tr.max = String(pp.T); tr.value = String(pp.T / 2); ms = 0; record(); draw(); if (autostart) start();
+  }
+  function start() { if (!T || running) return; running = true; $<HTMLElement>('.pn-go').textContent = 'Pause'; raf = requestAnimationFrame(loop); }
+  function pause() { running = false; cancelAnimationFrame(raf); $<HTMLElement>('.pn-go').textContent = T && T.iter >= maxIt() ? 'Train more' : 'Train'; }
+  function loop() {
+    raf = 0; if (!running || !T) return; const t0 = performance.now(); let n = 0;
+    while (performance.now() - t0 < 14 && T.iter < maxIt()) { T.step(); n++; }
+    ms = n ? (performance.now() - t0) / n : ms; if (n && T.iter % 25 < n + 1) record(); record(); draw();
+    if (T.iter >= maxIt()) { pause(); record(); draw(); return; } raf = requestAnimationFrame(loop);
+  }
+  let lastRec = -1; function record() { if (!T || T.iter === lastRec) return; lastRec = T.iter; const B = Q.sampleBatch(P, Q.rng(777), 60, ex.id === 'heat' ? 20 : 5); const L = Q.lossAndGrad(T.net, P, B, 1, 1); T.hist.push({ it: T.iter, pde: L.pde, cond: L.cond, err: T.error(ex.id === 'heat' ? 21 : 41) }); if (T.hist.length > 600) T.hist = T.hist.filter((_, i) => i % 2 === 0 || i > T.hist.length - 50); }
+
+  // ---------- drawing ----------
+  function fit(cv: HTMLCanvasElement, aspect: number) { const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr) || 320, h = Math.round(w * aspect); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return { ctx: cv.getContext('2d')!, w, h, dpr }; }
+  function axes(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number, xl: [number, number], yl: [number, number], pal: ReturnType<typeof pagePalette>, xlab: string, ylab: string, ml = 46) {
+    const m = { l: ml * dpr, r: 10 * dpr, t: 14 * dpr, b: 28 * dpr }, pw = w - m.l - m.r, ph = h - m.t - m.b; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = `${11 * dpr}px system-ui, sans-serif`; ctx.lineWidth = dpr;
+    const X = (v: number) => m.l + (v - xl[0]) / (xl[1] - xl[0] || 1) * pw, Y = (v: number) => m.t + (1 - (v - yl[0]) / (yl[1] - yl[0] || 1)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; const ty = niceTicks(yl[0], yl[1], 5), sy = ty.length > 1 ? ty[1] - ty[0] : 1;
+    for (const v of ty) { const y = Y(v); if (y < m.t - 1 || y > m.t + ph + 1) continue; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke(); ctx.fillText(tickLabel(v, sy), m.l - 4 * dpr, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const tx = niceTicks(xl[0], xl[1], 6), sx = tx.length > 1 ? tx[1] - tx[0] : 1; for (const v of tx) { const x = X(v); if (x < m.l - 1 || x > m.l + pw + 1) continue; ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke(); ctx.fillText(tickLabel(v, sx), x, m.t + ph + 3 * dpr); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(m.l, m.t, pw, ph); ctx.fillStyle = pal.ink; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(xlab, w - m.r, h - 1); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(ylab, m.l + 4 * dpr, 2 * dpr);
+    return { X, Y, m, pw, ph };
+  }
+  function draw() {
+    if (!T) return; const pal = pagePalette(); stats();
+    if (ex.id === 'heat') drawHeat(pal); else drawOde(pal);
+    drawLoss(pal);
+  }
+  function drawOde(pal: ReturnType<typeof pagePalette>) {
+    const cv = $<HTMLCanvasElement>('.pn-main'); const { ctx, w, h, dpr } = fit(cv, 0.6); const Tend = pp.T, ext = 2, n = 200; const ts: number[] = [], ex1: number[] = [], nn: number[] = [];
+    for (let i = 0; i <= n; i++) { const t = Tend * ext * i / n; ts.push(t); ex1.push(P.exact([t])); nn.push(T!.predict([t])); }
+    let lo = Infinity, hi = -Infinity; for (const v of [...ex1, ...nn]) { if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } } const pd = (hi - lo) * 0.08 || 0.1; lo -= pd; hi += pd; lo = Math.max(lo, -50); hi = Math.min(hi, 50);
+    const a = axes(ctx, w, h, dpr, [0, Tend * ext], [lo, hi], pal, 't', 'u'); ctx.save(); ctx.beginPath(); ctx.rect(a.m.l, a.m.t, a.pw, a.ph); ctx.clip();
+    ctx.fillStyle = pal.grid; ctx.globalAlpha = 0.7; ctx.fillRect(a.X(Tend), a.m.t, a.m.l + a.pw - a.X(Tend), a.ph); ctx.globalAlpha = 1;
+    const line = (arr: number[], col: string, wd: number, dash: number[] = []) => { ctx.strokeStyle = col; ctx.lineWidth = wd * dpr; ctx.setLineDash(dash.map((q) => q * dpr)); ctx.beginPath(); arr.forEach((v, i) => { const x = a.X(ts[i]), y = a.Y(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]); };
+    line(ex1, pal.ink, 2); line(nn, pal.accent2, 2.5, [6, 3]); ctx.restore();
+    ctx.fillStyle = pal.muted; ctx.font = `${11 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('trained here', a.X(Tend / 2), a.m.t + 3 * dpr); ctx.fillText('never trained here', a.X(Tend * 1.5), a.m.t + 3 * dpr);
+    $<HTMLElement>('.pn-cap1').textContent = 'Black: exact solution. Orange dashed: the network. The shaded part is outside the training window.';
+  }
+  function heatImage(f: (x: number, t: number) => number, lo: number, hi: number, map: Uint8ClampedArray): HTMLCanvasElement { const n = 64, c = document.createElement('canvas'); c.width = n; c.height = n; const x = c.getContext('2d')!, img = x.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = f(i / (n - 1), pp.T * (1 - j / (n - 1))); const k = colour(map, v, lo, hi); const o = (j * n + i) * 4; img.data[o] = k[0]; img.data[o + 1] = k[1]; img.data[o + 2] = k[2]; img.data[o + 3] = 255; } x.putImageData(img, 0, 0); return c; }
+  function drawHeat(pal: ReturnType<typeof pagePalette>) {
+    const cv = $<HTMLCanvasElement>('.pn-main'); const { ctx, w, h, dpr } = fit(cv, 0.8); const a = axes(ctx, w, h, dpr, [0, 1], [0, pp.T], pal, 'x (position)', 't (time, up)', 40);
+    const f = view === 'net' ? (x: number, t: number) => T!.predict([x, t]) : view === 'exact' ? (x: number, t: number) => P.exact([x, t]) : (x: number, t: number) => T!.predict([x, t]) - P.exact([x, t]);
+    const lo = view === 'err' || pp.mode > 1 ? -1 : 0, hi = 1; const img = heatImage(f, lo, hi, view === 'err' ? DIVERGING : VIRIDIS); ctx.imageSmoothingEnabled = true; ctx.drawImage(img, a.m.l, a.m.t, a.pw, a.ph);
+    ctx.strokeStyle = pal.line; ctx.strokeRect(a.m.l, a.m.t, a.pw, a.ph);
+    const bw = a.pw * 0.4, x0 = a.m.l + a.pw - bw - 6 * dpr, y0 = a.m.t + a.ph - 12 * dpr; for (let i = 0; i < bw; i++) { const k = colour(view === 'err' ? DIVERGING : VIRIDIS, lo + (hi - lo) * i / bw, lo, hi); ctx.fillStyle = `rgb(${k[0]},${k[1]},${k[2]})`; ctx.fillRect(x0 + i, y0, 1, 7 * dpr); } ctx.fillStyle = '#888'; ctx.font = `${10 * dpr}px system-ui, sans-serif`; ctx.textBaseline = 'bottom'; ctx.textAlign = 'left'; ctx.fillText(String(lo), x0, y0 - 1); ctx.textAlign = 'right'; ctx.fillText('1', x0 + bw, y0 - 1);
+    $<HTMLElement>('.pn-cap1').textContent = view === 'net' ? 'What the network thinks the temperature is (−1 to 1).' : view === 'exact' ? 'The exact solution, e^(−D k²π² t)·sin(kπx).' : 'Network minus exact (blue and orange are errors; white is right).';
+    const ts = +$<HTMLInputElement>('.pn-t').value; $<HTMLElement>('.pn-tv').textContent = sig(ts, 3);
+    const pc = $<HTMLCanvasElement>('.pn-prof'); const q = fit(pc, 0.5); const b = axes(q.ctx, q.w, q.h, q.dpr, [0, 1], [-1.1, 1.1], pal, 'x', `u(x, t = ${sig(ts, 3)})`); const N = 100;
+    for (const [fn, col, wd, dash] of [[(x: number) => P.exact([x, ts]), pal.ink, 2, []], [(x: number) => T!.predict([x, ts]), pal.accent2, 2.5, [6, 3]]] as const) { q.ctx.strokeStyle = col; q.ctx.lineWidth = wd * q.dpr; q.ctx.setLineDash(dash.map((z) => z * q.dpr)); q.ctx.beginPath(); for (let i = 0; i <= N; i++) { const x = i / N; i ? q.ctx.lineTo(b.X(x), b.Y(fn(x))) : q.ctx.moveTo(b.X(x), b.Y(fn(x))); } q.ctx.stroke(); q.ctx.setLineDash([]); }
+  }
+  function drawLoss(pal: ReturnType<typeof pagePalette>) {
+    const cv = $<HTMLCanvasElement>('.pn-loss'); const { ctx, w, h, dpr } = fit(cv, 0.5); const H = T!.hist; const tmax = Math.max(maxIt(), 1);
+    const ys = (v: number) => Math.log10(Math.max(v, 1e-12)); let lo = -8, hi = 1; for (const q of H) for (const v of [q.pde, q.cond, q.err]) { const y = ys(v); if (Number.isFinite(y)) { lo = Math.min(lo, Math.floor(y)); hi = Math.max(hi, Math.ceil(y)); } }
+    const a = axes(ctx, w, h, dpr, [0, tmax], [lo, hi], pal, 'training step', 'log10', 40); const series: [(q: typeof H[0]) => number, string, string][] = [[(q) => q.pde, pal.accent, 'equation loss'], [(q) => q.cond, pal.accent2, 'condition loss'], [(q) => q.err, pal.ink, 'relative error']];
+    ctx.save(); ctx.beginPath(); ctx.rect(a.m.l, a.m.t, a.pw, a.ph); ctx.clip(); series.forEach(([f, col], si) => { ctx.strokeStyle = col; ctx.lineWidth = 2 * dpr; ctx.setLineDash(si === 2 ? [5 * dpr, 3 * dpr] : []); ctx.beginPath(); H.forEach((q, i) => { const x = a.X(q.it), y = a.Y(ys(f(q))); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); }); ctx.restore(); ctx.setLineDash([]);
+    ctx.font = `${11 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; series.forEach(([, col, nm], i) => { ctx.fillStyle = col; ctx.fillText(nm, a.m.l + 6 * dpr + i * w * 0.3, a.m.t + 3 * dpr); });
+  }
+  function stats() {
+    const t = T!; const f = $<HTMLElement>('.pn-facts'), st = $<HTMLElement>('.pn-status'); const last = t.hist[t.hist.length - 1] || { pde: NaN, cond: NaN, err: NaN };
+    const row = (k: string, v: string, sm = '') => `<div><dt>${k}</dt><dd>${v}${sm ? `<small>${sm}</small>` : ''}</dd></div>`;
+    const err = t.error(ex.id === 'heat' ? 21 : 41); let h = row('Step', `${t.iter} of ${maxIt()}`) + row('Equation loss', sig(last.pde, 3), 'how badly the equation is broken') + row('Condition loss', sig(last.cond, 3), 'start / end values') + row('Error vs exact', (err * 100).toFixed(2) + ' %', 'relative L2 over the training window');
+    if (ex.id !== 'heat') { const e2 = t.error(41, 2); h += row('Error with the window doubled', (e2 * 100).toFixed(1) + ' %', 'outside the trained region'); const steps = 20; h += row(`Classic RK4, ${steps} steps`, sig(Q.rk4End(P, pp, steps), 2), 'error at the end, no training at all'); }
+    h += row('Network size', `${Q.paramCount(t.net)} weights`) + row('Time per step', ms ? sig(ms, 2) + ' ms' : '–'); f.innerHTML = h;
+    if (t.iter === 0) st.innerHTML = '<span class="ax-pill">Ready</span> Press Train.';
+    else if (running) st.innerHTML = `<span class="ax-pill warn">Training</span> ${Math.round(100 * t.iter / maxIt())}% done; error so far ${(err * 100).toFixed(1)}%.`;
+    else if (err < 0.03) st.innerHTML = '<span class="ax-pill good">Learned</span> The network matches the exact solution.';
+    else if (last.pde < 0.01 && err > 0.3) st.innerHTML = '<span class="ax-pill bad">Fooled</span> The equation loss is small, yet the answer is wrong: the network found a cheap solution that is not the real one.';
+    else if (err < 0.15) st.innerHTML = '<span class="ax-pill warn">Close</span> Nearly there; more training or a bigger network may help.';
+    else st.innerHTML = '<span class="ax-pill bad">Failed</span> The network has not found the solution.';
+    $<HTMLElement>('.pn-why').textContent = ex.why && !running && t.iter >= Math.min(maxIt(), 1000) && err > 0.15 ? 'Why: ' + ex.why : '';
+  }
+
+  // ---------- wiring ----------
+  $<HTMLSelectElement>('.pn-ex').innerHTML = EXS.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  function load(e: Ex) { ex = e; pp = { ...Q.defaultParams, ...e.p }; width = e.width; layers = e.layers; nCol = e.nCol; wCond = e.wCond; lr = e.lr ?? 0.01; seed = 1; $<HTMLSelectElement>('.pn-iters').value = String(e.iters); buildParams(); reset(); }
+  $<HTMLSelectElement>('.pn-ex').addEventListener('change', (e) => load(EXS[+(e.target as HTMLSelectElement).value]));
+  $<HTMLSelectElement>('.pn-iters').addEventListener('change', () => { if (T && !running) { $<HTMLElement>('.pn-go').textContent = T.iter >= maxIt() ? 'Train more' : 'Train'; } });
+  $<HTMLElement>('.pn-go').addEventListener('click', () => { if (running) pause(); else { if (T && T.iter >= maxIt()) { const s = $<HTMLSelectElement>('.pn-iters'); for (const o of s.options) if (+o.value > T.iter) { s.value = o.value; break; } } start(); } });
+  $<HTMLElement>('.pn-reset').addEventListener('click', () => reset(true));
+  $<HTMLInputElement>('.pn-t').addEventListener('input', () => draw());
+  root.querySelectorAll<HTMLElement>('.pn-view button').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v as typeof view; root.querySelectorAll('.pn-view button').forEach((q) => q.setAttribute('aria-pressed', String(q === b))); draw(); }));
+  window.addEventListener('resize', () => draw()); new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  setInterval(() => { const bar = $<HTMLElement>('.pn-barfill'); if (T) bar.style.width = Math.min(100, 100 * T.iter / maxIt()) + '%'; }, 200);
+  $<HTMLElement>('.pn-png').addEventListener('click', () => { const pal = pagePalette(); const parts = [$<HTMLCanvasElement>('.pn-main'), ...(ex.id === 'heat' ? [$<HTMLCanvasElement>('.pn-prof')] : []), $<HTMLCanvasElement>('.pn-loss')]; const W = Math.max(...parts.map((c) => c.width)), H = parts.reduce((s, c) => s + c.height, 0) + 70; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.fillStyle = pal.ink; x.font = '600 18px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(P.text, 10, 10); let y = 40; for (const p of parts) { x.drawImage(p, 0, y); y += p.height; } x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com PINN playground', 10, H - 24); c.toBlob((b) => b && save(b, fileSafe('pinn-' + ex.id) + '.png', 'image/png')); });
+  $<HTMLElement>('.pn-csv').addEventListener('click', () => { if (!T) return; const rows: (string | number)[][] = []; if (ex.id === 'heat') { rows.push(['x', 't', 'network', 'exact']); for (let i = 0; i <= 40; i++) for (let j = 0; j <= 20; j++) { const x = i / 40, t = pp.T * j / 20; rows.push([x, t, T.predict([x, t]), P.exact([x, t])]); } } else { rows.push(['t', 'network', 'exact']); for (let i = 0; i <= 200; i++) { const t = 2 * pp.T * i / 200; rows.push([t, T.predict([t]), P.exact([t])]); } } save(new Blob([csv(rows)], { type: 'text/csv' }), fileSafe('pinn-' + ex.id) + '.csv', 'text/csv'); });
+  load(EXS[0]);
+  (window as any).__pinn = { get trainer() { return T; }, get problem() { return P; }, train(k: number) { pause(); for (let i = 0; i < k; i++) T!.step(); record(); draw(); }, select(i: number) { $<HTMLSelectElement>('.pn-ex').value = String(i); load(EXS[i]); pause(); } };
+</script>

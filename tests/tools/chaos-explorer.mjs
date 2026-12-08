@@ -53,6 +53,41 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.fill(R + '.cx-h', '0.5'); await page.waitForTimeout(800);
   check((await txt('.cx-ferr')).includes('step between 0 and 0.1'), 'chaos: step size checked');
   await page.fill(R + '.cx-h', '0.01');
+  // ---- Upgrade: more 3D flows, typed flow, largest exponent ----
+  await page.selectOption(R + '.cx-sys', 'lorenz'); await page.waitForTimeout(800);
+  { const t = await txt('.cx-l1'); const v = +/about ([\d.]+)/.exec(t)?.[1]; check(v > 0.8 && v < 1, `chaos: quick largest exponent for Lorenz ≈ 0.906 (${t})`); }
+  await page.selectOption(R + '.cx-sys', 'rossler'); await page.waitForTimeout(800);
+  { const v = +/about ([\d.]+)/.exec(await txt('.cx-l1'))?.[1]; check(v > 0.03 && v < 0.12, `chaos: Rössler quick estimate near 0.07 (${v})`); }
+  for (const [id, n, lo, hi] of [['thomas', 1, 0, 0.1], ['aizawa', 6, 0, 0.3], ['halvorsen', 1, 0.4, 0.9], ['chen', 3, 1.7, 2.3], ['rf', 2, -0.1, 0.2], ['dadras', 5, 0.2, 0.6]]) {
+    await page.selectOption(R + '.cx-sys', id); await page.waitForTimeout(1200);
+    const vis = await page.$$eval(R + '.cx-pl', (els) => els.filter((e) => !e.hidden).length);
+    const v = +/about (-?[\d.]+)/.exec(await txt('.cx-l1'))?.[1];
+    check(vis === n && v >= lo && v <= hi && await page.isHidden(R + '.cx-ferr'), `chaos: ${id} shows ${n} parameter box(es) and λ₁ ≈ ${v}`);
+  }
+  await page.selectOption(R + '.cx-sys', 'chen'); await page.waitForTimeout(800);
+  await page.fill(R + '.cx-lT', '300'); await page.click(R + '.cx-lgo'); await page.waitForTimeout(6000);
+  { const l1 = +/λ₁ = ([\d.]+)/.exec(await txt('.cx-lbig'))?.[1]; check(l1 > 1.9 && l1 < 2.15, `chaos: Chen spectrum λ₁ ≈ 2.03 (${await txt('.cx-lbig')})`); }
+  await page.selectOption(R + '.cx-sys', 'custom'); await page.waitForTimeout(800);
+  check(await page.isVisible(R + '.cx-cust') && (await page.$$(R + '.cx-prow')).length === 3 && await page.isHidden(R + '.cx-ferr'), 'chaos: typed Lorenz gets three parameter sliders');
+  { const v = +/about ([\d.]+)/.exec(await txt('.cx-l1'))?.[1]; check(v > 0.8 && v < 1, `chaos: typed Lorenz λ₁ ≈ 0.9 (${v})`); }
+  await page.fill(R + '.cx-fy', 'x*(r - z) - y + q*sin(x)'); await page.waitForTimeout(900);
+  check((await page.$$(R + '.cx-prow')).length === 4, 'chaos: a new letter gets a new slider');
+  await page.fill(R + '.cx-fy', 'x*(r - z) - yy'); await page.waitForTimeout(900);
+  check((await txt('.cx-ferr')).includes('one-letter'), 'chaos: a two-letter name is refused');
+  await page.click(R + '.cx-cex button[data-cex="3"]'); await page.waitForTimeout(900);
+  check((await txt('.cx-ferr')).includes('blew up') && (await txt('.cx-cwhy')).includes('finite time'), 'chaos: finite-time blow-up example');
+  await page.click(R + '.cx-cex button[data-cex="4"]'); await page.waitForTimeout(900);
+  { const v = +(/about ([−-]?[\d.]+)/.exec(await txt('.cx-l1'))?.[1] ?? 'x').replace('−', '-'); check(Math.abs(v + 1) < 0.05, `chaos: decaying flow has λ₁ = −1 (${v})`); }
+  await page.click(R + '.cx-cex button[data-cex="0"]'); await page.waitForTimeout(900);
+  { const cv = page.locator(R + '.cx-3d'); await cv.scrollIntoViewIfNeeded(); const b = await cv.boundingBox(); const t0 = Date.now(); await page.mouse.move(b.x + 60, b.y + 60); await page.mouse.down(); for (let i = 0; i < 20; i++) await page.mouse.move(b.x + 60 + i * 5, b.y + 60 + i * 2); await page.mouse.up(); const dt = Date.now() - t0; check(dt < 3000, `chaos: dragging 20 steps takes ${dt} ms`); }
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.selectOption(R + '.cx-sys', 'aizawa'); await page.waitForTimeout(1200);
+  await page.locator(R + '.cx-sys').scrollIntoViewIfNeeded(); await page.screenshot({ path: OUT + 'chaos-aizawa-375.png' });
+  await page.selectOption(R + '.cx-sys', 'custom'); await page.waitForTimeout(900);
+  await page.locator(R + '.cx-cust').scrollIntoViewIfNeeded(); await page.screenshot({ path: OUT + 'chaos-custom-375.png' });
+  check(await page.evaluate(() => document.documentElement.scrollWidth) <= 375, 'chaos: new flows fit 375 px');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.selectOption(R + '.cx-sys', 'rossler'); await page.waitForTimeout(800);
   // Hénon.
   await page.click(R + '[data-tab=hen]'); await page.waitForTimeout(800);
   check((await txt('.cx-hbig')) === 'λ₁ = 0.41801, λ₂ = −1.6220' && (await txt('.cx-hf')).includes('= ln|b| = −1.2040') && (await txt('.cx-hf')).includes('1.258'), 'chaos: Hénon exponents');

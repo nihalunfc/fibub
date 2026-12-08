@@ -1,0 +1,302 @@
+---
+// #T1336 Equation finder: paste data, get ranked candidate equations (sparse regression and symbolic regression).
+import '../../styles/astro.css';
+---
+<div class="ax ef">
+  <div class="ax-card">
+    <div class="ax-row ef-top">
+      <label class="ef-exl">Example data <select class="ef-ex"></select></label>
+      <div class="ax-seg" role="group" aria-label="What are the columns">
+        <button type="button" class="ef-mode" data-m="reg" aria-pressed="true">y from x</button>
+        <button type="button" class="ef-mode" data-m="dyn" aria-pressed="false">Dynamics (time + states)</button>
+      </div>
+    </div>
+    <p class="ax-help ef-exnote"></p>
+    <label>Paste your table (CSV, tab or space separated; first row can be the column names)
+      <textarea class="ef-data" rows="7" spellcheck="false" autocapitalize="off"></textarea></label>
+    <p class="ax-err ef-err" hidden></p>
+    <div class="ef-cols"></div>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row">
+      <div class="ax-seg" role="group" aria-label="Method">
+        <button type="button" class="ef-meth" data-m="sparse" aria-pressed="true">Sparse regression</button>
+        <button type="button" class="ef-meth" data-m="sym" aria-pressed="false">Symbolic regression</button>
+      </div>
+    </div>
+    <div class="ef-opts">
+      <label>Highest power <select class="ef-deg"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label class="ef-derw" hidden>Slope estimate <select class="ef-der"><option value="4">4-point (accurate)</option><option value="2">2-point (simple)</option></select></label>
+      <label>Add noise to the data: <b class="ef-nv">0%</b><input type="range" class="ef-noise" min="0" max="20" step="0.5" value="0" /></label>
+    </div>
+    <div class="ax-row ef-fn">
+      <label class="ax-check"><input type="checkbox" class="ef-f" data-f="trig" /> sin, cos</label>
+      <label class="ax-check"><input type="checkbox" class="ef-f" data-f="exp" /> exp</label>
+      <label class="ax-check"><input type="checkbox" class="ef-f" data-f="inv" /> 1/x</label>
+      <label class="ax-check"><input type="checkbox" class="ef-f" data-f="sqrt" /> √</label>
+      <label class="ax-check"><input type="checkbox" class="ef-f" data-f="log" /> log</label>
+    </div>
+    <div class="ax-row ef-run">
+      <button type="button" class="btn small ef-go">Find equations</button>
+      <button type="button" class="btn secondary small ef-stop" hidden>Stop</button>
+      <span class="ef-prog"></span>
+    </div>
+    <p class="ax-help ef-help"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Best equation</h2>
+    <p class="ef-status"></p>
+    <pre class="ef-best" aria-live="polite"></pre>
+    <p class="ef-why"></p>
+    <div class="ax-row"><button type="button" class="btn secondary small ef-copy">Copy equation</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Candidates, ranked</h2>
+    <p class="ax-help">Tap a row to see it plotted. Fewer terms is simpler; the best one is the simplest that fits almost as well as any.</p>
+    <div class="ef-tabs ax-seg" role="group" aria-label="State" hidden></div>
+    <div class="ax-scroll"><table class="ef-table"><thead><tr><th>Terms</th><th>Equation</th><th class="r">Error (RMSE)</th><th class="r">R²</th></tr></thead><tbody></tbody></table></div>
+    <canvas class="ef-cv ef-fit" role="img" aria-label="Data and the chosen equation"></canvas>
+    <p class="ef-cap1 ax-help"></p>
+    <canvas class="ef-cv ef-par" role="img" aria-label="Error against complexity"></canvas>
+    <p class="ax-help">Each dot is a candidate: further left is simpler, lower is a better fit. The elbow is usually the true equation.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ef-png">PNG</button><button type="button" class="btn secondary ef-csv">CSV of candidates</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ef-top { align-items: end; }
+  .ef-exl { flex: 1 1 240px; max-width: 420px; }
+  .ef-cols, .ef-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; margin-top: 12px; }
+  .ef-opts input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ef-fn { margin-top: 12px; gap: 6px 16px; }
+  .ef-run { margin-top: 12px; }
+  .ef-prog { font-size: 14px; color: var(--muted); }
+  .ef-best { margin: 0; padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 15px/1.6 ui-monospace, Menlo, Consolas, monospace; min-height: 2.4em; }
+  .ef-why { margin: 10px 0; font-size: 15px; } .ef-why:empty { display: none; }
+  .ef-status { margin: 0 0 10px; }
+  .ef-table td:nth-child(2) { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; min-width: 190px; }
+  .ef-table tbody tr { cursor: pointer; } .ef-table tbody tr.sel td { background: var(--good-soft); } .ef-table tbody tr.best td:first-child { font-weight: 700; }
+  .ef-cv { display: block; width: 100%; max-width: 640px; margin: 12px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ef-tabs { margin-bottom: 10px; }
+</style>
+
+<script>
+  import * as E from '../../lib/sci/equation-finder';
+  import { numericColumns, sig, csv } from '../../lib/sci/num';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+
+  const root = document.querySelector('.ef') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const ta = $<HTMLTextAreaElement>('.ef-data');
+
+  // ---------- example data ----------
+  const R = (x: number) => String(+x.toPrecision(9));
+  const table = (head: string[], cols: number[][]) => head.join(',') + '\n' + cols[0].map((_, i) => cols.map((c) => R(c[i])).join(',')).join('\n');
+  const lcg = (seed: number) => { let a = seed; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+  const rk4 = (f: (s: number[]) => number[], x0: number[], dt: number, N: number) => { const T: number[] = [], X: number[][] = x0.map(() => []); let x = x0.slice(); for (let i = 0; i < N; i++) { T.push(i * dt); x.forEach((v, k) => X[k].push(v)); const k1 = f(x), k2 = f(x.map((v, j) => v + dt / 2 * k1[j])), k3 = f(x.map((v, j) => v + dt / 2 * k2[j])), k4 = f(x.map((v, j) => v + dt * k3[j])); x = x.map((v, j) => v + dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j])); } return [T, ...X]; };
+  const lin = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+  type Ex = { label: string; mode: 'reg' | 'dyn'; data: () => string; deg: number; fns?: string[]; note: string; broken?: boolean; noise?: number };
+  const EXS: Ex[] = [
+    { label: 'y = 3x² + 2 (clean)', mode: 'reg', deg: 4, fns: ['trig', 'exp'], note: 'Forty points on the curve y = 3x² + 2. The finder should return exactly the terms 1 and x² with coefficients 2 and 3.', data: () => { const x = lin(-3, 3, 40); return table(['x', 'y'], [x, x.map((v) => 3 * v * v + 2)]); } },
+    { label: 'Damped oscillator (x and v over time)', mode: 'dyn', deg: 3, note: 'A mass on a spring with friction: dx/dt = v, dv/dt = −4x − 0.4v. Time runs in the first column.', data: () => { const [t, x, v] = rk4((s) => [s[1], -4 * s[0] - 0.4 * s[1]], [1, 0], 0.01, 1500); return table(['t', 'x', 'v'], [t, x, v]); } },
+    { label: 'Lorenz system (chaos)', mode: 'dyn', deg: 2, note: 'The Lorenz equations with σ = 10, ρ = 28, β = 8/3, sampled every 0.002. The finder should find 7 terms in total: −10x + 10y, 28x − xz − y, xy − (8/3)z.', data: () => { const [t, x, y, z] = rk4((s) => [10 * (s[1] - s[0]), s[0] * (28 - s[2]) - s[1], s[0] * s[1] - 8 / 3 * s[2]], [-8, 7, 27], 0.002, 2500); return table(['t', 'x', 'y', 'z'], [t, x, y, z]); } },
+    { label: 'Logistic growth: dN/dt = 0.5N(1 − N/100)', mode: 'dyn', deg: 3, note: 'Population growth with a ceiling. Expect 0.5·N − 0.005·N².', data: () => { const [t, n] = rk4((s) => [0.5 * s[0] * (1 - s[0] / 100)], [5], 0.05, 200); return table(['t', 'N'], [t, n]); } },
+    { label: 'Pendulum: dθ/dt = ω, dω/dt = −9.81 sin θ / L', mode: 'dyn', deg: 2, fns: ['trig'], note: 'A pendulum 1 m long. With sin and cos in the library the finder finds −9.81 sin(θ) exactly; a polynomial alone cannot.', data: () => { const [t, a, w] = rk4((s) => [s[1], -9.81 * Math.sin(s[0])], [2, 0], 0.01, 1000); return table(['t', 'theta', 'omega'], [t, a, w]); } },
+    { label: 'y = 2 sin(x) + 0.5 x (needs sin in the library)', mode: 'reg', deg: 3, fns: ['trig'], note: 'With "sin, cos" ticked the sparse fit is exact; try the symbolic method too.', data: () => { const x = lin(0, 6, 60); return table(['x', 'y'], [x, x.map((v) => 2 * Math.sin(v) + 0.5 * v)]); } },
+    { label: 'Two inputs: z = 2x − 3xy + 1', mode: 'reg', deg: 2, note: 'Three columns: the last one (z) is predicted from x and y.', data: () => { const r = lcg(5); const x = Array.from({ length: 60 }, () => 4 * r() - 2), y = Array.from({ length: 60 }, () => 4 * r() - 2); return table(['x', 'y', 'z'], [x, y, x.map((v, i) => 2 * v - 3 * v * y[i] + 1)]); } },
+    { label: 'Broken: noisy Lorenz (slopes are ruined)', mode: 'dyn', deg: 2, noise: 3, broken: true, note: 'The same Lorenz data with 3% noise. Slopes are found by subtracting neighbouring noisy values, which magnifies the noise, so the sparse fit adds wrong terms.', data: () => { const [t, x, y, z] = rk4((s) => [10 * (s[1] - s[0]), s[0] * (28 - s[2]) - s[1], s[0] * s[1] - 8 / 3 * s[2]], [-8, 7, 27], 0.002, 2500); return table(['t', 'x', 'y', 'z'], [t, x, y, z]); } },
+    { label: 'Broken: the right term is not in the library', mode: 'reg', deg: 3, note: 'y = 2 sin(x) + 0.5x but with no sin in the library. The finder still gives an answer, a high-degree polynomial that fits inside this range and is wrong outside it. Compare the error with the elbow plot.', broken: true, data: () => { const x = lin(0, 6, 60); return table(['x', 'y'], [x, x.map((v) => 2 * Math.sin(v) + 0.5 * v)]); } },
+    { label: 'Broken: data from a tiny range (terms look alike)', mode: 'reg', deg: 4, note: 'y = x² sampled only between 1 and 1.05. Over such a narrow window x, x² and x³ are almost the same curve, so many different equations fit equally well and the "true" one cannot be told apart.', broken: true, data: () => { const x = lin(1, 1.05, 30); return table(['x', 'y'], [x, x.map((v) => v * v)]); } },
+  ];
+
+  // ---------- state ----------
+  type Parsed = { names: string[]; cols: Float64Array[] };
+  let mode: 'reg' | 'dyn' = 'reg', meth: 'sparse' | 'sym' = 'sparse', ex: Ex | null = null;
+  let parsed: Parsed | null = null, outIdx = 0, timeIdx = 0;
+  let models: E.DynModel[] = [], sel: number[] = [], tab = 0, curTerms: E.Term[][] = [];
+  let regData: { X: Float64Array[]; y: Float64Array; names: string[]; lhs: string } | null = null;
+  let sr: E.SymbolicRegression | null = null, raf = 0, srFront: E.SRResult[] = [], srSel = 0, running = false;
+
+  const ident = (s: string, i: number, seen: Set<string>) => { let t = s.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'c' + (i + 1); if (/^\d/.test(t)) t = 'c' + t; let u = t, k = 2; while (seen.has(u)) u = t + k++; seen.add(u); return u; };
+  function parse(): boolean {
+    const err = $<HTMLElement>('.ef-err'); err.hidden = true;
+    const r = numericColumns(ta.value);
+    if (!r.rows || r.headers.length < 2) { err.textContent = 'Paste a table with at least two columns of numbers.'; err.hidden = false; parsed = null; return false; }
+    const good: number[] = []; for (let i = 0; i < r.rows; i++) if (r.cols.every((c) => Number.isFinite(c[i]))) good.push(i);
+    if (good.length < 8) { err.textContent = `Only ${good.length} complete rows of numbers found; at least 8 are needed.`; err.hidden = false; parsed = null; return false; }
+    const seen = new Set<string>(); const names = r.headers.map((h, i) => ident(h, i, seen));
+    parsed = { names, cols: r.cols.map((c) => Float64Array.from(good, (i) => c[i])) };
+    if (outIdx >= names.length) outIdx = names.length - 1; if (timeIdx >= names.length) timeIdx = 0; return true;
+  }
+  function drawColPickers() {
+    const box = $<HTMLElement>('.ef-cols'); if (!parsed) { box.innerHTML = ''; return; }
+    const opts = (sel: number) => parsed!.names.map((n, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${n}</option>`).join('');
+    box.innerHTML = mode === 'reg' ? `<label>Predict this column (y) <select class="ef-out">${opts(outIdx)}</select></label>` : `<label>Time column <select class="ef-time">${opts(timeIdx)}</select></label>`;
+    box.querySelector('select')!.addEventListener('change', (e) => { const v = +(e.target as HTMLSelectElement).value; if (mode === 'reg') outIdx = v; else timeIdx = v; run(); });
+    $<HTMLElement>('.ef-derw').hidden = mode !== 'dyn';
+  }
+  const libOpts = (): E.LibOptions => { const o = { ...E.defaultLib, degree: +$<HTMLSelectElement>('.ef-deg').value }; for (const c of root.querySelectorAll<HTMLInputElement>('.ef-f')) (o as any)[c.dataset.f!] = c.checked; return o; };
+
+  // ---------- running ----------
+  function withNoise(cols: Float64Array[], skip = -1): Float64Array[] {
+    const pct = +$<HTMLInputElement>('.ef-noise').value / 100; if (!pct) return cols; const r = lcg(9);
+    return cols.map((c, k) => { if (k === skip) return c; let m = 0; for (const v of c) m += v * v; const sd = Math.sqrt(m / c.length) * pct; return c.map((v) => { let u = 0, w = 0; while (!u) u = r(); w = r(); return v + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * w); }); });
+  }
+  function run() {
+    stopSR(); if (!parse()) { clearResults(); return; } drawColPickers();
+    const P = parsed!; const o = libOpts(); const tabs = $<HTMLElement>('.ef-tabs'); tabs.hidden = mode !== 'dyn';
+    if (mode === 'dyn') {
+      const ti = timeIdx; const tcol = P.cols[ti]; const stIdx = P.names.map((_, i) => i).filter((i) => i !== ti);
+      for (let i = 1; i < tcol.length; i++) if (!(tcol[i] > tcol[i - 1])) { const e = $<HTMLElement>('.ef-err'); e.textContent = 'The time column must keep increasing.'; e.hidden = false; clearResults(); return; }
+      const X = withNoise(stIdx.map((i) => P.cols[i])); const names = stIdx.map((i) => P.names[i]);
+      const t0 = performance.now(); models = E.discoverDynamics(tcol, X, names, o, undefined, +$<HTMLSelectElement>('.ef-der').value as 2 | 4);
+      const lib = E.evalLibrary(E.makeLibrary(names, o), X.map((x) => x.subarray(2, x.length - 2))).terms;
+      sel = models.map(() => -1); tab = Math.min(tab, models.length - 1); tabs.innerHTML = names.map((n, i) => `<button type="button" data-i="${i}" aria-pressed="${i === tab}">d${n}/dt</button>`).join('');
+      tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { tab = +(b as HTMLElement).dataset.i!; tabs.querySelectorAll('button').forEach((q) => q.setAttribute('aria-pressed', String(q === b))); showDyn(X, tcol, names, lib); }));
+      $<HTMLElement>('.ef-prog').textContent = `Done in ${Math.round(performance.now() - t0)} ms.`;
+      showDyn(X, tcol, names, lib);
+    } else {
+      const yi = outIdx; const xi = P.names.map((_, i) => i).filter((i) => i !== yi); if (!xi.length) { clearResults(); return; }
+      const all = withNoise(P.cols, yi === -1 ? -1 : -1); const X = xi.map((i) => all[i]), y = all[yi]; regData = { X, y, names: xi.map((i) => P.names[i]), lhs: P.names[yi] };
+      if (meth === 'sparse') {
+        const lib = E.makeLibrary(regData.names, o); const { terms, cols } = E.evalLibrary(lib, X); const r = E.discover(regData.lhs, terms, cols, y);
+        curRegTerms = terms; curRegCols = cols; regResult = r; regSel = -1; showReg();
+      } else startSR();
+    }
+  }
+  let curRegTerms: E.Term[] = [], curRegCols: Float64Array[] = [], regResult: { all: E.Candidate[]; front: E.Candidate[]; best: E.Candidate } | null = null, regSel = -1;
+  function clearResults() { $<HTMLElement>('.ef-best').textContent = ''; $<HTMLElement>('.ef-status').textContent = ''; $<HTMLElement>('.ef-table tbody').innerHTML = ''; }
+
+  // ---------- showing ----------
+  const pill = (c: string, t: string) => `<span class="ax-pill ${c}">${t}</span> `;
+  function rowsHtml(front: { text: string; n: number; rmse: number; r2: number }[], best: number, selected: number) {
+    return front.map((c, i) => `<tr data-i="${i}" class="${i === selected ? 'sel' : ''} ${i === best ? 'best' : ''}"><td>${c.n}${i === best ? ' (best)' : ''}</td><td>${c.text}</td><td class="r">${c.rmse < 1e-12 ? '≈ 0' : sig(c.rmse, 3)}</td><td class="r">${c.r2 > 0.999999 ? '1.0000' : c.r2.toFixed(4)}</td></tr>`).join('');
+  }
+  function verdict(best: { rmse: number; r2: number }, ysd: number, nTerms: number) {
+    const rel = best.rmse / (ysd || 1);
+    const st = $<HTMLElement>('.ef-status'), why = $<HTMLElement>('.ef-why');
+    if (rel < 1e-6) st.innerHTML = pill('good', 'Exact fit') + `${nTerms} term${nTerms === 1 ? '' : 's'}, error ${sig(best.rmse, 2)}.`;
+    else if (rel < 0.05) st.innerHTML = pill('good', 'Good fit') + `Error is ${(rel * 100).toFixed(2)}% of the data's spread.`;
+    else st.innerHTML = pill('bad', 'Poor fit') + `Error is ${(rel * 100).toFixed(0)}% of the data's spread: the library probably lacks the right ingredient.`;
+    why.textContent = ex?.broken ? 'Why: ' + ex.note : '';
+  }
+  function showReg() {
+    if (!regResult || !regData) return; const r = regResult;
+    const bestI = r.front.indexOf(r.best); const shown = regSel >= 0 ? regSel : bestI; const c = r.front[shown];
+    $<HTMLElement>('.ef-best').textContent = c.text; const y = regData.y; let m = 0; for (const v of y) m += v; m /= y.length; let s2 = 0; for (const v of y) s2 += (v - m) ** 2; verdict(r.best, Math.sqrt(s2 / y.length), r.best.names.length);
+    $<HTMLElement>('.ef-table tbody').innerHTML = rowsHtml(r.front.map((q) => ({ text: q.text, n: q.names.length, rmse: q.rmse, r2: q.r2 })), bestI, shown);
+    bindRows((i) => { regSel = i; showReg(); }); plotReg(c); plotPareto(r.front.map((q) => [q.complexity, q.rmse]), r.all.map((q) => [q.complexity, q.rmse]), shown, 'Complexity (terms weighted by size)');
+    $<HTMLElement>('.ef-help').textContent = 'Sparse regression (SINDy): fits many candidate terms at once and keeps removing the small ones, so only a few survive.';
+    (window as any).__ef = { mode, meth, best: r.best, front: r.front, models: null };
+  }
+  function bindRows(f: (i: number) => void) { root.querySelectorAll<HTMLElement>('.ef-table tbody tr').forEach((tr) => tr.addEventListener('click', () => f(+tr.dataset.i!))); }
+
+  function showDyn(X: Float64Array[], t: Float64Array, names: string[], lib: E.Term[]) {
+    const m = models[tab]; const front = m.front; const bestI = front.indexOf(m.best); const shown = sel[tab] >= 0 ? sel[tab] : bestI;
+    $<HTMLElement>('.ef-best').textContent = models.map((q, k) => (k === tab && sel[k] >= 0 ? front[sel[k]] : q.best).text).join('\n');
+    const y = X[tab]; void y; let ssd = 0, cnt = 0; { const d = E.derivatives(t, X, 4).d[tab]; let mm = 0; for (const v of d) mm += v; mm /= d.length; for (const v of d) ssd += (v - mm) ** 2; cnt = d.length; }
+    verdict(m.best, Math.sqrt(ssd / cnt), models.reduce((a, q) => a + q.best.names.length, 0));
+    $<HTMLElement>('.ef-table tbody').innerHTML = rowsHtml(front.map((q) => ({ text: q.text, n: q.names.length, rmse: q.rmse, r2: q.r2 })), bestI, shown);
+    bindRows((i) => { sel[tab] = i; showDyn(X, t, names, lib); });
+    // simulate the chosen system and compare with the data
+    const chosen = models.map((q, k) => ({ ...q, best: sel[k] >= 0 ? q.front[sel[k]] : q.best }));
+    const n = Math.min(t.length, 1200); const tt = t.slice(0, n); const sim = E.simulate(chosen, models.map(() => lib), X.map((x) => x[0]), tt, 4);
+    plotDyn(tt, X.map((x) => x.subarray(0, n)), sim, names, tab); plotPareto(front.map((q) => [q.complexity, q.rmse]), m.all.map((q) => [q.complexity, q.rmse]), shown, 'Complexity (terms weighted by size)');
+    $<HTMLElement>('.ef-help').textContent = 'Sparse regression of the slope of each state against a library of terms. The slopes come from the data by finite differences, so noisy data are the weak spot.';
+    (window as any).__ef = { mode, meth, models: chosen, best: m.best };
+  }
+
+  // symbolic regression (chunked)
+  function startSR() {
+    if (!regData) return; const o = libOpts();
+    const ops = { unary: ['sq', ...(o.trig ? ['sin', 'cos'] : []), ...(o.exp ? ['exp'] : []), ...(o.sqrt ? ['sqrt'] : []), ...(o.log ? ['log'] : []), ...(o.inv ? ['inv'] : [])], binary: ['+', '-', '*', '/'] };
+    sr = new E.SymbolicRegression(regData.names, regData.X, regData.y, lcg(11), ops); running = true; $<HTMLElement>('.ef-stop').hidden = false; $<HTMLElement>('.ef-go').hidden = true; srSel = -1; tick();
+  }
+  function tick() {
+    if (!running || !sr) return; const t0 = performance.now(); while (performance.now() - t0 < 14) sr.step(1);
+    srFront = sr.front(); showSR(); $<HTMLElement>('.ef-prog').textContent = `Generation ${sr.gen} of 200`;
+    if (sr.gen >= 200 || (srFront.length && srFront[srFront.length - 1].rmse < 1e-10 * (1 + 0) && sr.gen > 30)) { stopSR(); return; } raf = requestAnimationFrame(tick);
+  }
+  function stopSR() { running = false; cancelAnimationFrame(raf); $<HTMLElement>('.ef-stop').hidden = true; $<HTMLElement>('.ef-go').hidden = false; }
+  function showSR() {
+    if (!regData || !srFront.length) return; const f = srFront; let bi = f.length - 1; const y = regData.y; let m = 0; for (const v of y) m += v; m /= y.length; let s2 = 0; for (const v of y) s2 += (v - m) ** 2; const sd = Math.sqrt(s2 / y.length);
+    const tol = Math.max(f[f.length - 1].rmse * 1.05, 1e-6 * sd); for (let i = 0; i < f.length; i++) if (f[i].rmse <= tol) { bi = i; break; }
+    const shown = srSel >= 0 && srSel < f.length ? srSel : bi; const c = f[shown];
+    $<HTMLElement>('.ef-best').textContent = `${regData.lhs} = ${c.text}`; verdict(f[bi], sd, f[bi].size);
+    $<HTMLElement>('.ef-table tbody').innerHTML = rowsHtml(f.map((q) => ({ text: `${regData!.lhs} = ${q.text}`, n: q.size, rmse: q.rmse, r2: q.r2 })), bi, shown);
+    root.querySelectorAll<HTMLElement>('.ef-table tbody tr').forEach((tr) => tr.addEventListener('click', () => { srSel = +tr.dataset.i!; showSR(); }));
+    const X = regData.X; const pred = new Float64Array(y.length), row = new Float64Array(X.length); for (let i = 0; i < y.length; i++) { for (let j = 0; j < X.length; j++) row[j] = X[j][i]; pred[i] = c.a + c.b * E.evalTree(c.tree, row); }
+    plotFit(pred); plotPareto(f.map((q) => [q.size, q.rmse]), f.map((q) => [q.size, q.rmse]), shown, 'Complexity (number of nodes in the formula)');
+    $<HTMLElement>('.ef-help').textContent = 'Symbolic regression: a population of formulas evolves by mutation and crossover; the constants are fitted along the way. It is random, so a second run can find a different (equally good) formula.';
+    (window as any).__ef = { mode, meth, front: f, best: f[bi] };
+  }
+
+  // ---------- plots ----------
+  function fit(cv: HTMLCanvasElement, aspect: number) { const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr) || 320, h = Math.round(w * aspect); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return { ctx: cv.getContext('2d')!, w, h, dpr }; }
+  function axes(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number, xl: [number, number], yl: [number, number], pal: ReturnType<typeof pagePalette>, xlab: string, ylab: string) {
+    const m = { l: 46 * dpr, r: 10 * dpr, t: 10 * dpr, b: 28 * dpr }, pw = w - m.l - m.r, ph = h - m.t - m.b; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = `${11 * dpr}px system-ui, sans-serif`; ctx.lineWidth = dpr;
+    const X = (v: number) => m.l + (v - xl[0]) / (xl[1] - xl[0] || 1) * pw, Y = (v: number) => m.t + (1 - (v - yl[0]) / (yl[1] - yl[0] || 1)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const ty = niceTicks(yl[0], yl[1], 5), sy = ty.length > 1 ? ty[1] - ty[0] : 1; for (const v of ty) { const y = Y(v); if (y < m.t - 1 || y > m.t + ph + 1) continue; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke(); ctx.fillText(tickLabel(v, sy), m.l - 4 * dpr, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const tx = niceTicks(xl[0], xl[1], 5), sx = tx.length > 1 ? tx[1] - tx[0] : 1; for (const v of tx) { const x = X(v); if (x < m.l - 1 || x > m.l + pw + 1) continue; ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke(); ctx.fillText(tickLabel(v, sx), x, m.t + ph + 3 * dpr); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(m.l, m.t, pw, ph); ctx.fillStyle = pal.ink; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(xlab, w - m.r, h - 1); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(ylab, m.l + 4 * dpr, m.t + 2 * dpr);
+    return { X, Y, m, pw, ph };
+  }
+  const rng = (a: ArrayLike<number>, pad = 0.05): [number, number] => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < a.length; i++) { const v = a[i]; if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } } if (!(hi > lo)) { lo -= 1; hi += 1; } const d = (hi - lo) * pad; return [lo - d, hi + d]; };
+  function plotFit(pred: Float64Array) {
+    const d = regData!; const cv = $<HTMLCanvasElement>('.ef-fit'); const { ctx, w, h, dpr } = fit(cv, 0.62); const pal = pagePalette();
+    if (d.X.length === 1) {
+      const x = d.X[0], y = d.y; const idx = Array.from(x.keys()).sort((a, b) => x[a] - x[b]); const yl = rng([...y, ...pred]); const a = axes(ctx, w, h, dpr, rng(x), yl, pal, d.names[0], d.lhs);
+      ctx.fillStyle = pal.accent2; for (let i = 0; i < x.length; i++) { ctx.beginPath(); ctx.arc(a.X(x[i]), a.Y(y[i]), 3 * dpr, 0, 7); ctx.fill(); }
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2 * dpr; ctx.beginPath(); idx.forEach((i, k) => { const px = a.X(x[i]), py = Math.max(a.m.t - 30, Math.min(a.m.t + a.ph + 30, a.Y(pred[i]))); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke();
+      $<HTMLElement>('.ef-cap1').textContent = 'Dots: your data. Line: the chosen equation.';
+    } else {
+      const r = rng([...d.y, ...pred]); const a = axes(ctx, w, h, dpr, r, r, pal, 'actual ' + d.lhs, 'predicted'); ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(a.X(r[0]), a.Y(r[0])); ctx.lineTo(a.X(r[1]), a.Y(r[1])); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = pal.accent; for (let i = 0; i < pred.length; i++) { ctx.beginPath(); ctx.arc(a.X(d.y[i]), a.Y(pred[i]), 3 * dpr, 0, 7); ctx.fill(); } $<HTMLElement>('.ef-cap1').textContent = 'Each dot is one row: actual value across, predicted value up. On the dashed line is a perfect fit.';
+    }
+  }
+  function plotReg(c: E.Candidate) { const d = regData!; const pred = new Float64Array(d.y.length); for (let i = 0; i < pred.length; i++) { let s = 0; c.support.forEach((j, q) => (s += c.coef[q] * curRegCols[j][i])); pred[i] = s; } plotFit(pred); }
+  function plotDyn(t: Float64Array, X: Float64Array[], sim: Float64Array[], names: string[], k: number) {
+    const cv = $<HTMLCanvasElement>('.ef-fit'); const { ctx, w, h, dpr } = fit(cv, 0.62); const pal = pagePalette(); const yl = rng([...X[k], ...sim[k].filter(Number.isFinite)]);
+    const a = axes(ctx, w, h, dpr, [t[0], t[t.length - 1]], yl, pal, 'time', names[k]); ctx.fillStyle = pal.accent2; for (let i = 0; i < t.length; i += Math.max(1, Math.floor(t.length / 120))) { ctx.beginPath(); ctx.arc(a.X(t[i]), a.Y(X[k][i]), 2.5 * dpr, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2 * dpr; ctx.beginPath(); let on = false; for (let i = 0; i < t.length; i++) { const v = sim[k][i]; if (!Number.isFinite(v) || Math.abs(v) > 1e6) { on = false; continue; } const px = a.X(t[i]), py = Math.max(a.m.t - 30, Math.min(a.m.t + a.ph + 30, a.Y(v))); on ? ctx.lineTo(px, py) : ctx.moveTo(px, py); on = true; } ctx.stroke();
+    $<HTMLElement>('.ef-cap1').textContent = 'Dots: your data for ' + names[k] + '. Line: the discovered equations run forward from the first row. For chaotic data the line will drift away later even when the equations are exact.';
+  }
+  function plotPareto(front: number[][], all: number[][], shown: number, xlab: string) {
+    const cv = $<HTMLCanvasElement>('.ef-par'); const { ctx, w, h, dpr } = fit(cv, 0.6); const pal = pagePalette(); const floor = 1e-14;
+    const pts = all.map((p) => [p[0], Math.log10(Math.max(p[1], floor))]); const yl = rng(pts.map((p) => p[1]), 0.1); const xl: [number, number] = [0, Math.max(...all.map((p) => p[0])) + 1];
+    const a = axes(ctx, w, h, dpr, xl, yl, pal, xlab.split(' (')[0], 'log10 error'); ctx.fillStyle = pal.muted; for (const p of pts) { ctx.beginPath(); ctx.arc(a.X(p[0]), a.Y(p[1]), 2.5 * dpr, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2 * dpr; ctx.beginPath(); front.forEach((p, i) => { const x = a.X(p[0]), y = a.Y(Math.log10(Math.max(p[1], floor))); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+    ctx.fillStyle = pal.accent; front.forEach((p, i) => { ctx.beginPath(); ctx.arc(a.X(p[0]), a.Y(Math.log10(Math.max(p[1], floor))), (i === shown ? 6 : 3.5) * dpr, 0, 7); ctx.fill(); });
+  }
+
+  // ---------- wiring ----------
+  function load(e: Ex) {
+    ex = e; mode = e.mode; ta.value = e.data(); $<HTMLElement>('.ef-exnote').textContent = e.note; $<HTMLSelectElement>('.ef-deg').value = String(e.deg);
+    for (const c of root.querySelectorAll<HTMLInputElement>('.ef-f')) c.checked = !!e.fns?.includes(c.dataset.f!);
+    $<HTMLInputElement>('.ef-noise').value = String(e.noise || 0); $<HTMLElement>('.ef-nv').textContent = (e.noise || 0) + '%';
+    for (const b of root.querySelectorAll<HTMLElement>('.ef-mode')) b.setAttribute('aria-pressed', String(b.dataset.m === mode));
+    outIdx = 99; timeIdx = 0; if (mode === 'dyn') meth = 'sparse'; syncMeth(); run();
+  }
+  function syncMeth() { for (const b of root.querySelectorAll<HTMLElement>('.ef-meth')) b.setAttribute('aria-pressed', String(b.dataset.m === meth)); }
+  $<HTMLSelectElement>('.ef-ex').innerHTML = EXS.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  $<HTMLSelectElement>('.ef-ex').addEventListener('change', (e) => load(EXS[+(e.target as HTMLSelectElement).value]));
+  root.querySelectorAll<HTMLElement>('.ef-mode').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m as 'reg' | 'dyn'; ex = null; $<HTMLElement>('.ef-exnote').textContent = ''; for (const q of root.querySelectorAll<HTMLElement>('.ef-mode')) q.setAttribute('aria-pressed', String(q === b)); if (mode === 'dyn') meth = 'sparse'; syncMeth(); outIdx = 99; run(); }));
+  root.querySelectorAll<HTMLElement>('.ef-meth').forEach((b) => b.addEventListener('click', () => { if (mode === 'dyn' && b.dataset.m === 'sym') { $<HTMLElement>('.ef-help').textContent = 'Symbolic regression works on "y from x" tables. Switch the table type first.'; return; } meth = b.dataset.m as 'sparse' | 'sym'; syncMeth(); run(); }));
+  let tm = 0; const later = () => { clearTimeout(tm); tm = window.setTimeout(run, 350); };
+  ta.addEventListener('input', () => { ex = null; $<HTMLElement>('.ef-exnote').textContent = ''; later(); });
+  for (const s of ['.ef-deg', '.ef-der']) $<HTMLSelectElement>(s).addEventListener('change', run);
+  root.querySelectorAll('.ef-f').forEach((c) => c.addEventListener('change', run));
+  $<HTMLInputElement>('.ef-noise').addEventListener('input', (e) => { $<HTMLElement>('.ef-nv').textContent = (e.target as HTMLInputElement).value + '%'; later(); });
+  $<HTMLElement>('.ef-go').addEventListener('click', run); $<HTMLElement>('.ef-stop').addEventListener('click', stopSR);
+  $<HTMLElement>('.ef-copy').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText($<HTMLElement>('.ef-best').textContent || ''); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy equation'), 1200); } catch { /* no clipboard */ } });
+  $<HTMLElement>('.ef-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['terms', 'equation', 'rmse', 'r2']]; root.querySelectorAll('.ef-table tbody tr').forEach((tr) => rows.push([...tr.querySelectorAll('td')].map((td) => td.textContent || ''))); save(new Blob([csv(rows)], { type: 'text/csv' }), 'equation-candidates.csv', 'text/csv'); });
+  $<HTMLElement>('.ef-png').addEventListener('click', () => { const pal = pagePalette(); const a = $<HTMLCanvasElement>('.ef-fit'), b = $<HTMLCanvasElement>('.ef-par'); const lines = ($<HTMLElement>('.ef-best').textContent || '').split('\n'); const W = Math.max(a.width, b.width), H = 60 + lines.length * 26 + a.height + b.height + 40; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText('Equation finder', 10, 10); x.font = '16px ui-monospace, monospace'; lines.forEach((l, i) => x.fillText(l, 10, 44 + i * 26)); let y = 54 + lines.length * 26; x.drawImage(a, 0, y); y += a.height; x.drawImage(b, 0, y); x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Equation finder', 10, H - 24); c.toBlob((bb) => bb && save(bb, 'equation-finder.png', 'image/png')); });
+  window.addEventListener('resize', () => { if (parsed && !running) { try { (root.querySelector('.ef-table tbody tr.sel') as HTMLElement | null)?.click(); } catch { /* ignore */ } } });
+  new MutationObserver(() => { (root.querySelector('.ef-table tbody tr.sel') as HTMLElement | null)?.click(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  load(EXS[0]);
+</script>

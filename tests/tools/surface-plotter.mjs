@@ -32,4 +32,7 @@ export default async ({ page, check, BASE }) => {
   check(painted > 200, 'surface-plotter: gyroid is painted on the canvas');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.sp .sp-stl')]);
   check(dl.suggestedFilename().endsWith('.stl'), 'surface-plotter: STL download works');
+  // ?eq= prefill
+  await page.goto(`${BASE}/science/surface-plotter/?eq=z%3Dx%5E2-y%5E2`, { timeout: 120000 }); await page.waitForTimeout(1500);
+  check((await page.inputValue('.sp .sp-f')) === 'x^2-y^2' && (await page.getAttribute('.sp [data-m="graph"]', 'aria-pressed')) === 'true', 'surface-plotter: ?eq= opens z = f(x, y) with the formula');
 };

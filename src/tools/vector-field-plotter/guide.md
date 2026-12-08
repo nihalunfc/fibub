@@ -11,7 +11,7 @@ ads: false
 order: 3296
 icon: wave
 works: offline
-updated: 2026-12-06
+updated: 2026-12-07
 related: [ode-solver, slope-field, field-line-plotter, vector-lab-3d, function-grapher, tensor-fields, eigen-visualiser, pde-explorer, equation-atlas]
 sources:
   - "Standard numerical methods: RK4 integration, Jobard and Lefer evenly spaced streamlines, Newton's method, central differences, the trace-determinant test, Green's theorem. No outside data; drawings are fibub's own."
@@ -62,6 +62,9 @@ For Green's theorem, open **Rotation (−y, x)**, choose Circle and set the radi
 ## What it cannot do
 
 It draws two-dimensional fields only; time-dependent fields F(x, y, t), 3D fields and fields on curved surfaces are not covered. Rest points are searched from a grid of starting guesses, so a very close pair or a point outside the view can be missed. The centre label is the linear test only: a true centre needs a closer look, because a small non-linear term can make it a slow spiral. Streamlines are numerical, so near a rest point they stop slightly short.
+
+## Open it with a formula from a link
+Two formulas open a field: `?eq=-y&eq=x` (or `?eq=-y;x`) fills P and Q. One formula opens the gradient mode and fills φ. Only the text is used, through the same safe parser as typing, cut at 500 characters. [[equation-atlas]] writes these links when you type F = (P, Q).
 
 ## Frequently asked questions
 

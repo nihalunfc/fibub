@@ -12,7 +12,7 @@ order: 830
 icon: star
 works: offline
 updated: 2026-11-09
-related: [magnitude-flux-converter, blackbody-calculator, double-star-calculator, period-finder, spectral-line-identifier, variable-star-log, plot-maker]
+related: [magnitude-flux-converter, blackbody-calculator, double-star-calculator, period-finder, spectral-line-identifier, variable-star-log, plot-maker, stellar-structure]
 sources:
   - "Distance modulus, parallax distance, extinction and reddening, Planck's law and the Stefan-Boltzmann law are standard; the colour-temperature relation is a black body tied to anchor points, derived by fibub (no calibration tables). Checked against astropy's BlackBody model with SciPy brentq and NumPy."
   - "The Sun's temperature is the IAU 2015 nominal value (5772 K). The band wavelengths and the Sun's colours and absolute magnitudes are rounded values for convenience; type your own."

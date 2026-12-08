@@ -8,7 +8,7 @@ import Downloads from '../../components/Downloads.astro';
 <div class="ax chx">
   <div class="ax-seg cx-tabs" role="group" aria-label="System">
     <button type="button" data-tab="log" aria-pressed="true">Logistic map</button>
-    <button type="button" data-tab="flow" aria-pressed="false">Lorenz, Rössler</button>
+    <button type="button" data-tab="flow" aria-pressed="false">3D flows</button>
     <button type="button" data-tab="hen" aria-pressed="false">Hénon</button>
   </div>
 
@@ -52,20 +52,33 @@ import Downloads from '../../components/Downloads.astro';
     <div class="ax-card">
       <h2>Flow in three dimensions</h2>
       <div class="ax-grid">
-        <label>System <select class="cx-sys"><option value="lorenz">Lorenz</option><option value="rossler">Rössler</option></select></label>
-        <label><span class="cx-la">σ</span> <input class="cx-a" inputmode="decimal" value="10" /></label>
-        <label><span class="cx-lb">ρ</span> <input class="cx-b" inputmode="decimal" value="28" /></label>
-        <label><span class="cx-lc">β</span> <input class="cx-c" inputmode="decimal" value="2.666667" /></label>
+        <label>System <select class="cx-sys"><option value="lorenz">Lorenz</option><option value="rossler">Rössler</option><option value="thomas">Thomas</option><option value="aizawa">Aizawa</option><option value="halvorsen">Halvorsen</option><option value="chen">Chen</option><option value="rf">Rabinovich-Fabrikant</option><option value="dadras">Dadras</option><option value="custom">Type your own</option></select></label>
+        <label class="cx-pl"><span class="cx-la">σ</span> <input class="cx-a" inputmode="decimal" value="10" /></label>
+        <label class="cx-pl"><span class="cx-lb">ρ</span> <input class="cx-b" inputmode="decimal" value="28" /></label>
+        <label class="cx-pl"><span class="cx-lc">β</span> <input class="cx-c" inputmode="decimal" value="2.666667" /></label>
+        <label class="cx-pl" hidden><span class="cx-l4">d</span> <input class="cx-p4" inputmode="decimal" value="0" /></label>
+        <label class="cx-pl" hidden><span class="cx-l5">e</span> <input class="cx-p5" inputmode="decimal" value="0" /></label>
+        <label class="cx-pl" hidden><span class="cx-l6">f</span> <input class="cx-p6" inputmode="decimal" value="0" /></label>
         <label>Start x <input class="cx-sx" inputmode="decimal" value="1" /></label>
         <label>Start y <input class="cx-sy" inputmode="decimal" value="1" /></label>
         <label>Start z <input class="cx-sz" inputmode="decimal" value="1" /></label>
         <label>Time <input class="cx-T" inputmode="decimal" value="50" /></label>
         <label>Step (RK4) <input class="cx-h" inputmode="decimal" value="0.01" /></label>
       </div>
+      <div class="cx-cust" hidden>
+        <label>x′ = <input class="cx-fx" spellcheck="false" autocomplete="off" value="s*(y - x)" /></label>
+        <label>y′ = <input class="cx-fy" spellcheck="false" autocomplete="off" value="x*(r - z) - y" /></label>
+        <label>z′ = <input class="cx-fz" spellcheck="false" autocomplete="off" value="x*y - b*z" /></label>
+        <p class="ax-help">Write each right-hand side with x, y and z. Any other single letter (like s, r, b or α) becomes a parameter with its own slider and box. Functions such as sin, cos, exp, tanh and abs work. The flow cannot depend on time.</p>
+        <div class="cx-cp"></div>
+        <div class="ax-row cx-cex" role="group" aria-label="Examples"></div>
+        <p class="ax-pill warn cx-cwhy" hidden></p>
+      </div>
       <p class="ax-help cx-shelp"></p>
       <p class="ax-err cx-ferr" hidden></p>
     </div>
     <div class="ax-card cx-fout">
+      <p class="ax-big cx-l1"></p>
       <canvas class="ax-fig cx-3d" style="touch-action:none;cursor:grab"></canvas>
       <div class="ax-grid" style="margin-top:8px">
         <label>Turn <input type="range" class="cx-yaw" min="0" max="360" step="1" value="10" /></label>
@@ -118,13 +131,19 @@ import Downloads from '../../components/Downloads.astro';
   .chx .cx-p { display: grid; gap: 14px; min-width: 0; }
   .chx .cx-p[hidden] { display: none; }
   .chx input[type=range] { width: 100%; accent-color: var(--accent); }
+  .chx .cx-pl[hidden] { display: none; }
+  .chx .cx-cust { display: grid; gap: 8px; margin-top: 12px; }
+  .chx .cx-cp { display: grid; gap: 6px; }
+  .chx .cx-cp .cx-prow { display: grid; grid-template-columns: 2.2em 1fr 6em; gap: 8px; align-items: center; }
+  .chx .cx-cex { flex-wrap: wrap; gap: 6px; }
 </style>
 
 <script>
   import { parseMap, orbit, cobweb, lyapunov1, period, orbitDiagram, doublings, lorenz, rossler, trajectory, flowLyapunov, kaplanYorke, henon, henonLyapunov, project, type Map1 } from '../../lib/sci/chaos';
+  import { SYSTEMS, makeSystem, customFlow, largestLyapunov } from '../../lib/sci/chaos-explorer-flows';
   import { num, sig, csv } from '../../lib/sci/num';
   import { chartFigure, drawChart, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
-  import { paint, wireDownloads, save, type Figure, type Section, type Palette } from '../../lib/report';
+  import { paint, pagePalette, wireDownloads, save, type Figure, type Section, type Palette } from '../../lib/report';
 
   const root = document.querySelector<HTMLElement>('.chx')!;
   const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
@@ -224,42 +243,109 @@ import Downloads from '../../components/Downloads.astro';
   // ---------- Flows ----------
   const LABELS = { lorenz: ['σ', 'ρ', 'β', '10', '28', '2.666667', 'The Lorenz equations: x′ = σ(y − x), y′ = x(ρ − z) − y, z′ = xy − βz. Chaos for the classic σ = 10, ρ = 28, β = 8/3; below ρ ≈ 24.74 the path settles to one of two points.'], rossler: ['a', 'b', 'c', '0.2', '0.2', '5.7', 'The Rössler equations: x′ = −y − z, y′ = x + ay, z′ = b + z(x − c). Chaos for a = b = 0.2, c = 5.7; try c = 4 for a period-2 loop.'] };
   let path: number[][] = [], yaw = 10, pitch = 10;
+  type Sys = string;
+  const sysId = () => q<HTMLSelectElement>('.cx-sys').value as Sys;
+  const defOf = (id: Sys) => SYSTEMS.find((d) => d.id === id);
+  const PIN = ['.cx-a', '.cx-b', '.cx-c', '.cx-p4', '.cx-p5', '.cx-p6'];
+  // Typed flow: parsed once per change, with a value for each one-letter parameter.
+  let cKey = '', cParsed: ReturnType<typeof customFlow> | null = null;
+  const cvals: Record<string, number> = { s: 10, r: 28, b: 8 / 3 };
+  const customSrc = () => ['.cx-fx', '.cx-fy', '.cx-fz'].map((c) => inp(c).value);
+  function readCustom() {
+    const src = customSrc(), key = src.join('\u0001');
+    if (key !== cKey || !cParsed) {
+      cParsed = null; cKey = '';
+      const c = customFlow(src[0], src[1], src[2]);
+      cParsed = c; cKey = key; buildParams(c.params);
+    }
+    return cParsed!;
+  }
+  function buildParams(names: string[]) {
+    const box = q('.cx-cp'); box.replaceChildren();
+    for (const nm of names) {
+      if (!(nm in cvals)) cvals[nm] = 1;
+      const row = document.createElement('div'); row.className = 'cx-prow';
+      const lab = document.createElement('span'); lab.textContent = nm; lab.style.fontWeight = '600';
+      const sl = document.createElement('input'); sl.type = 'range'; sl.setAttribute('aria-label', `Slide ${nm}`);
+      const bx = document.createElement('input'); bx.inputMode = 'decimal'; bx.setAttribute('aria-label', `Value of ${nm}`);
+      const span = Math.max(10, 2 * Math.abs(cvals[nm])); sl.min = String(-span); sl.max = String(span); sl.step = String(span / 2000);
+      sl.value = String(cvals[nm]); bx.value = String(cvals[nm]);
+      sl.addEventListener('input', () => { bx.value = sl.value; cvals[nm] = Number(sl.value); onFlowInput(); });
+      bx.addEventListener('input', () => { const v = num(bx.value); if (Number.isFinite(v)) { cvals[nm] = v; sl.value = String(v); onFlowInput(); } });
+      row.append(lab, sl, bx); box.append(row);
+    }
+  }
   const flowOf = () => {
-    const s = q<HTMLSelectElement>('.cx-sys').value as 'lorenz' | 'rossler';
-    const a = num(inp('.cx-a').value), b = num(inp('.cx-b').value), c = num(inp('.cx-c').value);
-    if (![a, b, c].every(Number.isFinite)) throw new Error('Type all three parameters.');
-    return { s, fl: s === 'lorenz' ? lorenz(a, b, c) : rossler(a, b, c), p: [a, b, c] };
+    const s = sysId();
+    if (s === 'custom') { const c = readCustom(); return { s, fl: c.make(c.params.map((n) => cvals[n])), p: c.params.map((n) => cvals[n]) }; }
+    const n = defOf(s)?.labels.length ?? 3, p = PIN.slice(0, n).map((c) => num(inp(c).value));
+    if (!p.every(Number.isFinite)) throw new Error(n === 1 ? 'Type the parameter.' : `Type all ${n === 3 ? 'three' : n} parameters.`);
+    const d = defOf(s);
+    return { s, fl: d ? makeSystem(d, p) : s === 'lorenz' ? lorenz(p[0], p[1], p[2]) : rossler(p[0], p[1], p[2]), p };
   };
-  function draw3d() {
+  // Bounds are worked out once per path, so turning the picture only projects the points.
+  let box3 = { c: [0, 0, 0], sc: 1 };
+  function setPath(P: number[][]) {
+    path = P;
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const p of P) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
+    box3 = { c: [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2), sc: Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1 };
+  }
+  let stride = 1;
+  function draw3d(fast = false) {
     if (!path.length) return;
-    const P = path;
-    show('.cx-3d', {
+    const P = path, c = box3.c, sc = box3.sc;
+    stride = fast ? Math.max(1, Math.ceil(P.length / 3000)) : 1;
+    const fig: Figure = {
       w: 720, h: 540, alt: '3D view of the path',
       draw: (ctx, W, H, pal) => {
         const Y = (yaw * Math.PI) / 180, Pi = (pitch * Math.PI) / 180;
-        const c = [0, 1, 2].map((k) => (Math.min(...P.map((p) => p[k])) + Math.max(...P.map((p) => p[k]))) / 2);
-        const sc = Math.max(...[0, 1, 2].map((k) => Math.max(...P.map((p) => p[k])) - Math.min(...P.map((p) => p[k])))) || 1;
-        const pr = P.map((p) => project(p.map((v, k) => (v - c[k]) / sc), Y, Pi));
+        const st = fig === figs['.cx-3d'] ? stride : 1;
+        const cy = Math.cos(Y), sy = Math.sin(Y), cp = Math.cos(Pi), sp = Math.sin(Pi);
         const k = Math.min(W, H) * 0.95, ox = W / 2, oy = H / 2;
+        const n = Math.floor((P.length - 1) / st) + 1, X = new Float32Array(n), Z = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const p = P[i * st], a = (p[0] - c[0]) / sc, b = (p[1] - c[1]) / sc, d = (p[2] - c[2]) / sc;
+          X[i] = ox + (cy * a - sy * b) * k; Z[i] = oy - (cp * d - sp * (sy * a + cy * b)) * k;
+        }
         const col = colors(pal)[0], rgb = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)), bg = pal.bg === '#ffffff' ? [255, 255, 255] : [10, 10, 10];
         ctx.lineWidth = 1;
         const chunks = 24;
         for (let j = 0; j < chunks; j++) {
-          const a = Math.floor((j * (pr.length - 1)) / chunks), b = Math.floor(((j + 1) * (pr.length - 1)) / chunks), f = 0.25 + 0.75 * (j / (chunks - 1));
+          const a = Math.floor((j * (n - 1)) / chunks), b = Math.floor(((j + 1) * (n - 1)) / chunks), f = 0.25 + 0.75 * (j / (chunks - 1));
           ctx.strokeStyle = `rgb(${rgb.map((v, i) => Math.round(bg[i] + (v - bg[i]) * f)).join(',')})`;
-          ctx.beginPath(); for (let i = a; i <= b; i++) { const [x, y] = pr[i]; if (i === a) ctx.moveTo(ox + x * k, oy - y * k); else ctx.lineTo(ox + x * k, oy - y * k); } ctx.stroke();
+          ctx.beginPath(); for (let i = a; i <= b; i++) { if (i === a) ctx.moveTo(X[i], Z[i]); else ctx.lineTo(X[i], Z[i]); } ctx.stroke();
         }
         // Axis triad in the corner.
         const ax = [[1, 0, 0, 'x'], [0, 1, 0, 'y'], [0, 0, 1, 'z']] as const, tx = 46, ty = H - 46;
         ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         for (const [x, y, z, l] of ax) { const [u, v] = project([x, y, z], Y, Pi); ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + u * 30, ty - v * 30); ctx.stroke(); ctx.fillStyle = pal.ink; ctx.fillText(l, tx + u * 40, ty - v * 40); }
       },
-    });
+    };
+    figs['.cx-3d'] = fig;
+    const cv = q<HTMLCanvasElement>('.cx-3d'); cv.hidden = false;
+    if (fast && cv.width > 0 && cv.dataset.fig === '1') {
+      // While turning: draw on the canvas as it is, with no resizing, and fewer points.
+      const ctx = cv.getContext('2d')!, pal = pagePalette(), dpr = cv.width / fig.w;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, fig.w, fig.h); fig.draw(ctx, fig.w, fig.h, pal);
+    } else { stride = 1; paint(cv, fig); cv.dataset.fig = '1'; }
+  }
+  let raf = 0;
+  const turn = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; draw3d(true); }); };
+  const settle = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } draw3d(false); };
+  function showSystem() {
+    const id = sysId(), d = defOf(id), custom = id === 'custom';
+    q('.cx-cust').hidden = !custom;
+    const labs: string[] = d ? d.labels : custom ? [] : LABELS[id as 'lorenz' | 'rossler'].slice(0, 3);
+    q('.cx-la').textContent = labs[0] ?? ''; q('.cx-lb').textContent = labs[1] ?? ''; q('.cx-lc').textContent = labs[2] ?? '';
+    q('.cx-l4').textContent = labs[3] ?? ''; q('.cx-l5').textContent = labs[4] ?? ''; q('.cx-l6').textContent = labs[5] ?? '';
+    root.querySelectorAll<HTMLElement>('.cx-pl').forEach((el, i) => { el.hidden = custom || i >= labs.length; });
+    q('.cx-shelp').textContent = custom ? 'Your own flow: the 3D path, a quick estimate of the largest Lyapunov exponent, and the full exponents on request. The Jacobian for the exponents is worked out numerically.' : d ? d.help : LABELS[id as 'lorenz' | 'rossler'][6];
   }
   function runFlow() {
     const err = q('.cx-ferr'); err.hidden = true;
-    const sys = q<HTMLSelectElement>('.cx-sys').value as 'lorenz' | 'rossler', L = LABELS[sys];
-    q('.cx-la').textContent = L[0]; q('.cx-lb').textContent = L[1]; q('.cx-lc').textContent = L[2]; q('.cx-shelp').textContent = L[6];
+    showSystem();
+    const sys = sysId();
     try {
       const { fl } = flowOf();
       const s0 = ['.cx-sx', '.cx-sy', '.cx-sz'].map((c) => num(inp(c).value));
@@ -269,32 +355,69 @@ import Downloads from '../../components/Downloads.astro';
       if (!(h > 0 && h <= 0.1)) throw new Error('Use a step between 0 and 0.1 (0.01 is good).');
       if (T / h > 500000) throw new Error('That is more than 500,000 steps: use a larger step or a shorter time.');
       const every = Math.max(1, Math.round(T / h / 20000));
-      path = trajectory(fl, s0, T, h, every);
-      if (path.length < Math.round(T / h / every) + 1) throw new Error(`The path blew up near t = ${sig((path.length - 1) * h * every, 3)}. Try a smaller step.`);
+      const P = trajectory(fl, s0, T, h, every);
+      if (P.length < Math.floor(Math.round(T / h) / every) + 1) throw new Error(`The path blew up near t = ${sig((P.length - 1) * h * every, 3)}. Try a smaller step or other values.`);
+      setPath(P);
       draw3d();
-      sections.flow = { title: sys === 'lorenz' ? 'Lorenz system' : 'Rössler system', facts: [[L[0], inp('.cx-a').value], [L[1], inp('.cx-b').value], [L[2], inp('.cx-c').value], ['Start', s0.join(', ')], ['Time', `${T} with RK4 step ${h}`], ['End point', path.at(-1)!.map((v) => sig(v, 5)).join(', ')]], figure: figs['.cx-3d']! };
+      const l1 = largestLyapunov(fl, s0, 200, Math.min(0.01, h), 20);
+      q('.cx-l1').textContent = Number.isFinite(l1) ? `Largest Lyapunov exponent about ${sig(l1, 3)} (quick estimate over 200 time units)` : 'Largest Lyapunov exponent: undefined (the path blows up)';
+      const name = sys === 'lorenz' ? 'Lorenz system' : sys === 'rossler' ? 'Rössler system' : sys === 'custom' ? 'Your own flow' : `${defOf(sys)!.name} system`;
+      const plist: [string, string][] = sys === 'custom' ? [["x′", inp('.cx-fx').value], ["y′", inp('.cx-fy').value], ["z′", inp('.cx-fz').value], ...cParsed!.params.map((n) => [n, String(cvals[n])] as [string, string])] : (defOf(sys)?.labels ?? LABELS[sys as 'lorenz' | 'rossler'].slice(0, 3)).map((l, i) => [l, inp(PIN[i]).value] as [string, string]);
+      sections.flow = { title: name, facts: [...plist, ['Start', s0.join(', ')], ['Time', `${T} with RK4 step ${h}`], ['End point', P.at(-1)!.map((v) => sig(v, 5)).join(', ')], ['Largest exponent (estimate)', Number.isFinite(l1) ? sig(l1, 3) : 'undefined']], figure: figs['.cx-3d']! };
       q('.cx-fout').hidden = false;
     } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.cx-fout').hidden = true; sections.flow = null; }
   }
-  q('.cx-sys').addEventListener('change', () => {
-    const L = LABELS[q<HTMLSelectElement>('.cx-sys').value as 'lorenz' | 'rossler'];
-    inp('.cx-a').value = L[3]; inp('.cx-b').value = L[4]; inp('.cx-c').value = L[5];
-    inp('.cx-T').value = q<HTMLSelectElement>('.cx-sys').value === 'lorenz' ? '50' : '200';
+  function applySystem() {
+    const id = sysId(), d = defOf(id);
+    if (d) {
+      PIN.forEach((c, i) => { if (i < d.params.length) inp(c).value = String(d.params[i]); });
+      ['.cx-sx', '.cx-sy', '.cx-sz'].forEach((c, i) => { inp(c).value = String(d.start[i]); });
+      inp('.cx-T').value = String(d.T); inp('.cx-h').value = String(d.h);
+    } else if (id !== 'custom') {
+      const L = LABELS[id as 'lorenz' | 'rossler'];
+      inp('.cx-a').value = L[3]; inp('.cx-b').value = L[4]; inp('.cx-c').value = L[5];
+      inp('.cx-T').value = id === 'lorenz' ? '50' : '200';
+      if (['.cx-sx', '.cx-sy', '.cx-sz'].some((c) => inp(c).value !== '1')) { ['.cx-sx', '.cx-sy', '.cx-sz'].forEach((c) => { inp(c).value = '1'; }); }
+      inp('.cx-h').value = '0.01';
+    } else { try { readCustom(); } catch { /* shown by runFlow */ } }
+    lyClear(); runFlow();
+  }
+  q('.cx-sys').addEventListener('change', applySystem);
+  let t2 = 0;
+  function onFlowInput() { clearTimeout(t2); t2 = window.setTimeout(() => { lyClear(); runFlow(); }, 300); }
+  for (const c of ['.cx-a', '.cx-b', '.cx-c', '.cx-p4', '.cx-p5', '.cx-p6', '.cx-sx', '.cx-sy', '.cx-sz', '.cx-T', '.cx-h', '.cx-fx', '.cx-fy', '.cx-fz']) inp(c).addEventListener('input', onFlowInput);
+  // Typed-flow examples, one of which blows up on purpose.
+  type CEx = { label: string; f: [string, string, string]; v: Record<string, number>; start?: number[]; T?: number; h?: number; why?: string; broken?: boolean };
+  const CEXS: CEx[] = [
+    { label: 'Lorenz, typed', f: ['s*(y - x)', 'x*(r - z) - y', 'x*y - b*z'], v: { s: 10, r: 28, b: 8 / 3 }, start: [1, 1, 1], T: 50, h: 0.01 },
+    { label: 'Lü', f: ['a*(y - x)', 'c*y - x*z', 'x*y - b*z'], v: { a: 36, c: 20, b: 3 }, start: [1, 1, 1], T: 50, h: 0.002 },
+    { label: 'Sprott A', f: ['y', '-x + y*z', 'a - y^2'], v: { a: 1 }, start: [0, 5, 0], T: 100, h: 0.01 },
+    { label: 'Where it breaks: finite-time blow-up', f: ['x^2', 'y', 'z'], v: {}, start: [1, 1, 1], T: 5, h: 0.01, broken: true, why: 'x′ = x² gives x = 1/(1 − t), which is infinite at t = 1: the path blows up in finite time, so it has no exponent.' },
+    { label: 'Where it breaks: no chaos', f: ['-a*x', '-y', '-z'], v: { a: 2 }, start: [1, 1, 1], T: 10, h: 0.01, broken: true, why: 'Every direction shrinks, so the path falls to the origin and the largest exponent is the least negative rate, −1. Chaos needs at least one stretching direction.' },
+  ];
+  q('.cx-cex').replaceChildren(...CEXS.map((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.dataset.cex = String(i); b.textContent = x.label; return b; }));
+  q('.cx-cex').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cex]'); if (!b) return;
+    const x = CEXS[Number(b.dataset.cex)];
+    inp('.cx-fx').value = x.f[0]; inp('.cx-fy').value = x.f[1]; inp('.cx-fz').value = x.f[2];
+    Object.assign(cvals, x.v); cKey = '';
+    ['.cx-sx', '.cx-sy', '.cx-sz'].forEach((c, i) => { inp(c).value = String(x.start![i]); }); inp('.cx-T').value = String(x.T); inp('.cx-h').value = String(x.h);
+    const w = q('.cx-cwhy'); w.textContent = x.why ?? ''; w.hidden = !x.why;
     lyClear(); runFlow();
   });
-  let t2 = 0;
-  for (const c of ['.cx-a', '.cx-b', '.cx-c', '.cx-sx', '.cx-sy', '.cx-sz', '.cx-T', '.cx-h']) inp(c).addEventListener('input', () => { clearTimeout(t2); t2 = window.setTimeout(() => { lyClear(); runFlow(); }, 300); });
-  const fromSliders = () => { yaw = Number(inp('.cx-yaw').value); pitch = Number(inp('.cx-pitch').value); draw3d(); };
+  const fromSliders = () => { yaw = Number(inp('.cx-yaw').value); pitch = Number(inp('.cx-pitch').value); turn(); };
   inp('.cx-yaw').addEventListener('input', fromSliders); inp('.cx-pitch').addEventListener('input', fromSliders);
+  inp('.cx-yaw').addEventListener('change', settle); inp('.cx-pitch').addEventListener('change', settle);
   {
     const cv = q<HTMLCanvasElement>('.cx-3d'); let drag: { x: number; y: number; yaw: number; pitch: number } | null = null;
     cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', (e) => {
       if (!drag) return;
       yaw = ((Math.round(drag.yaw - (e.clientX - drag.x) * 0.6) % 360) + 360) % 360; pitch = Math.max(-90, Math.min(90, Math.round(drag.pitch + (e.clientY - drag.y) * 0.6)));
-      inp('.cx-yaw').value = String(yaw); inp('.cx-pitch').value = String(pitch); draw3d();
+      inp('.cx-yaw').value = String(yaw); inp('.cx-pitch').value = String(pitch); turn();
     });
-    cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
+    const end = () => { if (drag) { drag = null; settle(); } };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   }
   q('.cx-tcsv').addEventListener('click', () => { const h = num(inp('.cx-h').value), T = num(inp('.cx-T').value), every = Math.max(1, Math.round(T / h / 20000)); save(new TextEncoder().encode(csv([['t', 'x', 'y', 'z'], ...path.map((p, i) => [+(i * h * every).toPrecision(12), ...p])])), `${q<HTMLSelectElement>('.cx-sys').value}-path.csv`, 'text/csv'); });
   function lyClear() { q('.cx-lbig').hidden = true; q('.cx-lf').replaceChildren(); q('.cx-lfig').hidden = true; figs['.cx-lfig'] = null; sections.lyap = null; }
@@ -307,7 +430,7 @@ import Downloads from '../../components/Downloads.astro';
     const s0 = ['.cx-sx', '.cx-sy', '.cx-sz'].map((c) => num(inp(c).value));
     const btn = q<HTMLButtonElement>('.cx-lgo'); btn.disabled = true; btn.textContent = 'Working…';
     setTimeout(() => {
-      const r = flowLyapunov(fl!, s0, T, 0.01, 20), l = r.exps;
+      const r = flowLyapunov(fl!, s0, T, Math.min(0.01, num(inp('.cx-h').value) || 0.01), 20), l = r.exps;
       btn.disabled = false; btn.textContent = 'Work out the exponents';
       if (!l.every(Number.isFinite)) { err.textContent = 'The path blew up, so the exponents are undefined.'; err.hidden = false; return; }
       const div = s === 'lorenz' ? -(p![0] + 1 + p![2]) : NaN;
@@ -320,7 +443,7 @@ import Downloads from '../../components/Downloads.astro';
         ['Doubling time of errors', l[0] > 0.01 ? `${sig(Math.LN2 / l[0], 3)} time units` : '–'],
       ]);
       show('.cx-lfig', chartFigure({ h: 300, xLabel: 'time averaged over', yLabel: 'exponent', legend: 'below', series: [0, 1, 2].map((k) => ({ name: `λ${'₁₂₃'[k]}`, x: r.history.map((h) => h.t), y: r.history.map((h) => h.l[k]), mode: 'line' as const })), marks: [{ kind: 'hline', at: 0 }] }, 'Running averages of the three exponents'));
-      sections.lyap = { title: 'Lyapunov exponents', text: [`Benettin's method: RK4 with step 0.01, three tangent vectors re-orthonormalised every step, averaged over ${T} time units after 20 to settle.`], facts: [['Exponents', q('.cx-lbig').textContent!], ...factList(q('.cx-lf'))], figure: figs['.cx-lfig']! };
+      sections.lyap = { title: 'Lyapunov exponents', text: [`Benettin's method: RK4 with step ${Math.min(0.01, num(inp('.cx-h').value) || 0.01)}, three tangent vectors re-orthonormalised every step, averaged over ${T} time units after 20 to settle.`], facts: [['Exponents', q('.cx-lbig').textContent!], ...factList(q('.cx-lf'))], figure: figs['.cx-lfig']! };
     }, 30);
   });
 

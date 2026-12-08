@@ -1,0 +1,286 @@
+---
+// #T1373 Aperiodic tilings: Penrose (pentagrid and inflation), Ammann-Beenker, the 2023 hat monotile, Fibonacci chain, diffraction.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax at">
+  <div class="ax-card">
+    <label class="at-fl">Tiling
+      <select class="at-ex" aria-label="Tiling"></select>
+    </label>
+    <p class="at-why ax-help"></p>
+    <div class="at-ctl"></div>
+    <div class="ax-row at-opts">
+      <label class="ax-check at-o-zero"><input type="checkbox" class="at-zero" checked /> Offsets add up to 0 (a true Penrose tiling)</label>
+      <label class="ax-check at-o-mirror" hidden><input type="checkbox" class="at-mirror" checked /> Allow reflected hats</label>
+      <label class="ax-check at-o-kites" hidden><input type="checkbox" class="at-kites" /> Show the 8 kites in each hat</label>
+      <label class="ax-check at-o-lines"><input type="checkbox" class="at-lines" /> Show the grid lines</label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small at-new">New random patch</button>
+      <button type="button" class="btn secondary small at-reset">Reset view</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="at-cv" role="img" aria-label="The tiling. Drag to move, scroll or pinch to zoom."></canvas>
+    <p class="at-leg ax-help"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary at-png">PNG</button>
+      <button type="button" class="btn secondary at-svg">SVG</button>
+    </div>
+  </div>
+
+  <div class="ax-card at-dcard">
+    <h2>Diffraction pattern</h2>
+    <p class="ax-help at-dtext">What an X-ray or electron beam would show if the corners of the tiles were atoms. Sharp spots mean long-range order; a periodic crystal has spots on a lattice, a quasicrystal has spots in a pattern with a symmetry no crystal can have.</p>
+    <canvas class="at-dcv" role="img" aria-label="Diffraction pattern of the tiling"></canvas>
+    <p class="at-dread ax-help"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <p class="at-verdict" aria-live="polite"></p>
+    <dl class="ax-facts at-facts"></dl>
+    <p class="ax-help at-note"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .at-fl { display: flex; flex-direction: column; font-weight: 600; }
+  .at-ctl { display: grid; gap: 8px; margin-top: 12px; }
+  .at-ctl:empty { display: none; }
+  .at-par { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 4.2em; gap: 10px; align-items: center; font-size: 15px; }
+  .at-par input[type=range], .at-par select { width: 100%; accent-color: var(--accent); }
+  .at-par output { text-align: right; font-variant-numeric: tabular-nums; }
+  .at-opts { margin-top: 12px; }
+  .at-why { margin: 8px 0 0; }
+  .at-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: grab; background: var(--bg); }
+  .at-dcv { display: block; width: 100%; max-width: 420px; margin: 8px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; }
+  .at-leg { margin: 8px 0 0; }
+  .at-verdict { margin: 0 0 12px; font-weight: 600; }
+  .at-verdict.good { color: var(--good); }
+  .at-verdict.warn { color: var(--warn); }
+  .at-verdict.bad { color: var(--bad); }
+</style>
+
+<script>
+  import * as A from '../../lib/sci/aperiodic-tilings';
+  import { sig, fmtExp } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.at') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.at-cv'), ctx = cv.getContext('2d')!, dcv = q<HTMLCanvasElement>('.at-dcv'), dctx = dcv.getContext('2d')!;
+  const PHI = A.PHI;
+
+  type Par = { k: string; label: string; min: number; max: number; step: number; def: number; opts?: [string, string][] };
+  type Ex = { id: string; group: string; label: string; kind: 'penrose' | 'inflate' | 'ab' | 'hat' | 'chain'; params: Par[]; why: string; broken?: string; zero?: number[]; sum0?: boolean; approx?: string };
+  const EX: Ex[] = [
+    { id: 'penrose', group: 'Tilings', label: 'Penrose tiling by the pentagrid (de Bruijn)', kind: 'penrose', params: [{ k: 'R', label: 'Size', min: 5, max: 30, step: 1, def: 11 }], why: 'Five families of parallel lines (a pentagrid). Every place two lines cross becomes one rhombus; the five numbers that slide the families (the offsets) decide which patch of the Penrose tiling you get.' },
+    { id: 'inflate', group: 'Tilings', label: 'Penrose tiling by inflation', kind: 'inflate', params: [{ k: 'n', label: 'Inflations', min: 0, max: 8, step: 1, def: 5 }], why: 'Start with ten triangles round a point. Each step cuts every triangle into smaller ones (an edge is cut in the golden ratio), and the pieces still fit. Counts of the two kinds grow by the matrix [[1,1],[1,2]] and their ratio goes to the golden ratio.' },
+    { id: 'ab', group: 'Tilings', label: 'Ammann–Beenker tiling (squares and rhombi)', kind: 'ab', params: [{ k: 'R', label: 'Size', min: 5, max: 30, step: 1, def: 10 }], why: 'Four families of lines at 45° steps give squares and 45° rhombi in the ratio √2 : 1, with 8-fold symmetry in its diffraction pattern.' },
+    { id: 'hat', group: 'Tilings', label: 'The hat monotile (2023)', kind: 'hat', params: [{ k: 'R', label: 'Size', min: 4, max: 28, step: 1, def: 12 }], why: 'One 13-sided tile, made of 8 kites, that tiles the plane only without repeating. This patch is found by a computer search that fits hats (some turned over) round a point. Reflected hats are drawn in orange.' },
+    { id: 'chain', group: 'Tilings', label: 'Fibonacci chain (1D quasicrystal)', kind: 'chain', params: [{ k: 'n', label: 'Steps', min: 4, max: 14, step: 1, def: 9 }], why: 'Long and short segments built by L → LS, S → L. The ratio long : short tends to the golden ratio and the pattern never repeats. Its diffraction is a set of sharp peaks at positions m + n/φ.' },
+    { id: 'b-zero', group: 'Broken or not Penrose', label: 'Broken: all offsets 0 (lines meet in one point)', kind: 'penrose', params: [{ k: 'R', label: 'Size', min: 5, max: 30, step: 1, def: 9 }], zero: [0, 0, 0, 0, 0], sum0: true, why: 'The grid with every offset 0.', broken: 'All five lines pass through the origin and several triples of lines meet at one point. A crossing of three lines is not one rhombus but a hexagon, so the method leaves gaps and the 360° check fails. Move any offset a little and the holes vanish.' },
+    { id: 'b-sum', group: 'Broken or not Penrose', label: 'Not Penrose: offsets that do not add up to 0', kind: 'penrose', params: [{ k: 'R', label: 'Size', min: 5, max: 30, step: 1, def: 11 }], zero: [0.2, 0.2, 0.2, 0.2, 0.2], sum0: false, why: 'A valid rhombus tiling, but built from five offsets that add up to 1.0 instead of a whole number.', broken: 'The tiles still fit with no gaps, but when the sum of offsets is not a whole number the tiling is a different kind (a generalised Penrose tiling): it breaks the Penrose matching rules, so it cannot be reached by inflation of the real tiling.' },
+    { id: 'b-noflect', group: 'Broken or not Penrose', label: 'Broken: hats without reflections', kind: 'hat', params: [{ k: 'R', label: 'Size', min: 3, max: 12, step: 1, def: 6 }], why: 'Try to cover a disc using only one hand of the hat.', broken: 'A small disc can be covered, but for a disc of radius 5 or more the search is exhausted and finds no cover: the hat needs its mirror image. (This is why people later looked for a tile that needs no reflections: the "spectre".)' },
+    { id: 'b-period', group: 'Broken or not Penrose', label: 'Not quasi-periodic: a rational approximant is periodic', kind: 'chain', params: [{ k: 'n', label: 'Steps', min: 4, max: 14, step: 1, def: 9 }, { k: 'a', label: 'Ratio', min: 0, max: 4, step: 1, def: 3, opts: [['3/2', '3/2'], ['5/3', '5/3'], ['8/5', '8/5'], ['13/8', '13/8'], ['21/13', '21/13']] }], approx: 'x', why: 'Replace the golden ratio by 8/5 (or another Fibonacci fraction).', broken: 'With a rational ratio the chain repeats exactly (period 13 for 8/5). Its diffraction is a lattice of spikes, not a quasicrystal. The closer the fraction is to the golden ratio the longer the period, and the golden ratio itself is the limit with no period.' },
+  ];
+
+  let ex = EX[0], P: Record<string, number> = {}, gam = [0.13, 0.27, 0.05, -0.19, -0.26], seed = 1;
+  type Draw = { polys: { pts: A.P2[]; cls: number }[]; legs?: boolean; kites?: A.P2[][]; verts: A.P2[]; chain?: { xs: number[]; word: string }; lines?: A.P2[][]; cls: string[]; extent: number };
+  let D: Draw | null = null, cx = 0, cy = 0, sc = 20, W = 760, H = 520;
+  let facts: { k: string; v: string; s?: string }[] = [], verdict = { cls: '', text: '' }, noteText = '', dread = '';
+  const fmt = (x: number, n = 4) => (Number.isFinite(x) ? sig(x, n) : '—');
+  const showWhy = () => { const w = q('.at-why'); w.replaceChildren(); const a = document.createElement('span'); a.textContent = ex.why; w.append(a); if (ex.broken) { const b = document.createElement('span'); b.style.display = 'block'; b.style.marginTop = '4px'; b.style.color = 'var(--warn)'; b.textContent = 'What goes wrong: ' + ex.broken; w.append(b); } };
+
+  function build() {
+    const R = P.R ?? 10; facts = []; verdict = { cls: '', text: '' }; noteText = ''; dread = '';
+    const tiles2 = (ts: { pts: A.P2[]; kind: number }[]) => ts.map((t) => ({ pts: t.pts, cls: t.kind }));
+    if (ex.kind === 'penrose' || ex.kind === 'ab') {
+      const n = ex.kind === 'penrose' ? 5 : 4;
+      let g = ex.zero ? ex.zero.slice() : gam.slice(0, n);
+      if (!ex.zero && ex.kind === 'penrose' && q<HTMLInputElement>('.at-zero').checked) g = A.penroseOffsets(g);
+      if (ex.zero && ex.sum0) { /* leave exactly as given */ }
+      const r = A.gridTiling(n as 4 | 5, g, R), cnt = [0, 0]; r.tiles.forEach((t) => cnt[t.kind]++);
+      const v = A.vertexAngleCheck(r.tiles, R, 2.5), verts = A.vertexSet(r.tiles);
+      D = { polys: tiles2(r.tiles), verts, cls: ex.kind === 'penrose' ? ['Thick rhombus (72°)', 'Thin rhombus (36°)'] : ['Square', '45° rhombus'], extent: R, lines: q<HTMLInputElement>('.at-lines').checked ? gridLines(n, g, R) : undefined };
+      if (ex.kind === 'penrose') {
+        const ratio = cnt[1] ? cnt[0] / cnt[1] : NaN;
+        facts = [{ k: 'Tiles', v: String(r.tiles.length), s: `${cnt[0]} thick, ${cnt[1]} thin` }, { k: 'Thick : thin', v: fmt(ratio, 4), s: 'golden ratio ' + fmt(PHI, 4) }, { k: 'Corner angles', v: v.maxError < 1e-6 ? 'all add to 360°' : 'do not add to 360°', s: `${v.vertices} inner corners, error ${fmtExp(v.maxError, 1)}` }, { k: 'Edges meeting', v: v.degrees.join(', ') || '—', s: 'a true Penrose tiling has 3 to 7' }, { k: 'Offsets', v: g.map((x) => fmt(x, 2)).join(' '), s: 'sum ' + fmt(g.reduce((a, b) => a + b, 0), 3) }];
+        if (r.singular) { verdict = { cls: 'bad', text: `${r.singular} grid crossings are singular (three or more lines meet): the tiling has holes.` }; }
+        else if (ex.id === 'b-sum') verdict = { cls: 'warn', text: 'The tiles fit, but the offsets do not add up to a whole number, so this is not a Penrose tiling.' };
+        else verdict = { cls: v.maxError < 1e-6 ? 'good' : 'bad', text: `Valid tiling. Thick : thin = ${fmt(ratio, 3)}, close to the golden ratio ${fmt(PHI, 3)} for this size.` };
+        if (r.singular) facts.push({ k: 'Singular crossings', v: String(r.singular), s: 'skipped' });
+      } else {
+        const ratio = cnt[0] ? cnt[1] / cnt[0] : NaN;
+        facts = [{ k: 'Tiles', v: String(r.tiles.length), s: `${cnt[0]} squares, ${cnt[1]} rhombi` }, { k: 'Rhombi : squares', v: fmt(ratio, 4), s: '√2 = ' + fmt(Math.SQRT2, 4) }, { k: 'Corner angles', v: v.maxError < 1e-6 ? 'all add to 360°' : 'do not add to 360°', s: `error ${fmtExp(v.maxError, 1)}` }, { k: 'Edges meeting', v: v.degrees.join(', '), s: 'up to 8' }];
+        verdict = { cls: v.maxError < 1e-6 ? 'good' : 'bad', text: `Valid tiling. Rhombi : squares = ${fmt(ratio, 3)}, near √2 = 1.414.` };
+      }
+      noteText = 'Tiles with centre inside a disc of radius ' + R + '. The ratio settles to its limit as the patch grows (checked at radius 60 in the page tests).';
+    } else if (ex.kind === 'inflate') {
+      let w = A.penroseWheel(); const nI = P.n ?? 5; for (let i = 0; i < nI; i++) w = A.inflate(w);
+      const c = [0, 0]; w.forEach((t) => c[t.c]++);
+      const polys = w.map((t) => ({ pts: [t.a, t.b, t.d] as A.P2[], cls: t.c === 0 ? 1 : 0, tri: t }));
+      D = { polys, legs: true, verts: [], cls: ['Thick rhombus half (obtuse triangle)', 'Thin rhombus half (acute triangle)'], extent: 1.05 };
+      (D as unknown as { tris: A.Tri[] }).tris = w;
+      facts = [{ k: 'Triangles', v: String(w.length), s: `${c[1]} obtuse (thick), ${c[0]} acute (thin)` }, { k: 'Thick : thin', v: c[0] ? fmt(c[1] / c[0], 4) : '—', s: 'golden ratio ' + fmt(PHI, 4) }, { k: 'Total area', v: fmt(w.reduce((s, t) => s + A.triArea(t), 0), 6), s: 'unchanged by inflation (10·½ sin 36° = 2.93893)' }, { k: 'Growth per step', v: '×' + fmt(PHI * PHI, 4), s: 'φ² = 2.618' }];
+      verdict = { cls: 'good', text: `After ${nI} inflations the thick : thin ratio is ${c[0] ? fmt(c[1] / c[0], 4) : '—'} (the golden ratio is ${fmt(PHI, 4)}).` };
+      noteText = 'Each pair of mirror triangles that share their long side makes one rhombus; only the rhombus edges are drawn.';
+    } else if (ex.kind === 'hat') {
+      const allow = ex.id === 'b-noflect' ? false : q<HTMLInputElement>('.at-mirror').checked, r = A.hatPatch(R, allow, seed);
+      const kites = A.hatCells().kites;
+      if (!r.ok) {
+        D = null; verdict = { cls: 'bad', text: r.exhausted ? `No cover exists: the search tried every way (${r.nodes} steps) and could not cover a disc of radius ${R} without reflected hats.` : 'The search ran out of time.' };
+        facts = [{ k: 'Search steps', v: String(r.nodes), s: r.exhausted ? 'finished: impossible' : 'stopped' }];
+      } else {
+        const refl = r.hats.filter((h) => h.mirrored).length;
+        const polys = r.hats.map((h) => ({ pts: h.outline, cls: h.mirrored ? 1 : 0, hat: h }));
+        const verts: A.P2[] = []; for (const h of r.hats) for (const p of h.outline) verts.push(p);
+        D = { polys, verts, cls: ['Hat', 'Reflected hat'], extent: R + 5, kites: undefined };
+        (D as unknown as { hats: A.HatPlacement[]; kiteShape: A.P2[][] }).hats = r.hats; (D as unknown as { kiteShape: A.P2[][] }).kiteShape = kites;
+        const hatArea = 8 * Math.sqrt(3);
+        facts = [{ k: 'Hats', v: String(r.hats.length), s: `${refl} reflected (${fmt((100 * refl) / r.hats.length, 3)}%)` }, { k: 'Area of one hat', v: fmt(Math.abs(A.area(A.HAT)), 6), s: '8 kites × √3 = ' + fmt(hatArea, 6) }, { k: 'Sides', v: '13', s: '6 of length 1, 6 of length √3, 1 of length 2' }, { k: 'Search steps', v: String(r.nodes), s: 'no hat overlaps another' }];
+        verdict = { cls: 'good', text: allow ? `A patch of ${r.hats.length} hats covers every cell inside radius ${R}. About one hat in ${fmt(r.hats.length / Math.max(1, refl), 2)} is reflected.` : 'A small disc can be covered without reflections.' };
+        noteText = 'The hat is a polykite: 8 kites of the tiling by hexagons and triangles (kite sides 1 and √3; angles 60°, 90°, 120°, 90°). The patch is found by exact-cover search, so it is a legal patch but not a picture of the paper’s own hierarchy of metatiles.';
+      }
+    } else {
+      const nS = P.n ?? 9, ratios: [number, number][] = [[3, 2], [5, 3], [8, 5], [13, 8], [21, 13]];
+      let word: string, per = '';
+      if (ex.approx) { const [p, qq] = ratios[Math.round(P.a ?? 2)]; word = A.approximantWord(p, qq, Math.max(1, Math.ceil(300 / (p + qq)))); per = `${p}/${qq}: repeats every ${p + qq} letters`; }
+      else word = A.fibonacciWord(nS);
+      const xs = A.chainPoints(word), L = [...word].filter((c) => c === 'L').length, S = word.length - L;
+      D = { polys: [], verts: [], chain: { xs, word }, cls: ['Long segment (φ)', 'Short segment (1)'], extent: 10 };
+      facts = [{ k: 'Letters', v: String(word.length), s: `${L} long, ${S} short` }, { k: 'Long : short', v: S ? fmt(L / S, 5) : '—', s: ex.approx ? per : 'golden ratio ' + fmt(PHI, 5) }, { k: 'Mean spacing', v: fmt((xs[xs.length - 1] - xs[0]) / (xs.length - 1), 5), s: '1 + 1/φ² = 1.38197' }];
+      verdict = ex.approx ? { cls: 'warn', text: `This chain repeats (${per}), so it is a crystal and its diffraction is a regular row of spikes.` } : { cls: 'good', text: 'Never repeats; the diffraction shows sharp peaks at k = 2π(m + n/φ)/1.382.' };
+    }
+    if (D && !D.chain) fit(); else if (D) { cx = 0; sc = 1; }
+    showWhy(); renderFacts(); draw(); diffract();
+  }
+  function gridLines(n: number, g: number[], R: number): A.P2[][] {
+    const out: A.P2[][] = [];
+    for (let j = 0; j < n; j++) { const a = n === 5 ? (2 * Math.PI * j) / 5 : (Math.PI * j) / 4, ex_ = [Math.cos(a), Math.sin(a)]; for (let k = Math.floor(-R - g[j]) - 1; k <= Math.ceil(R - g[j]) + 1; k++) { const d = k - g[j]; const p0: A.P2 = [ex_[0] * d - ex_[1] * R * 1.5, ex_[1] * d + ex_[0] * R * 1.5], p1: A.P2 = [ex_[0] * d + ex_[1] * R * 1.5, ex_[1] * d - ex_[0] * R * 1.5]; out.push([p0, p1]); } }
+    return out;
+  }
+  function fit() { if (!D) return; cx = 0; cy = 0; sc = (0.47 * Math.min(W, H)) / D.extent; }
+
+  // ---------- drawing ----------
+  const cols = (pal: Palette) => (ex.kind === 'ab' ? [pal.accent2, pal.accent] : [pal.accent, pal.accent2]);
+  function renderInto(c: CanvasRenderingContext2D, w: number, h: number, pal: Palette, view: { cx: number; cy: number; sc: number }) {
+    c.fillStyle = pal.bg; c.fillRect(0, 0, w, h);
+    if (!D) { c.fillStyle = pal.muted; c.font = '16px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('No patch to show', w / 2, h / 2); return; }
+    const X = (p: A.P2) => w / 2 + (p[0] - view.cx) * view.sc, Y = (p: A.P2) => h / 2 - (p[1] - view.cy) * view.sc, col = cols(pal);
+    if (D.chain) return drawChain(c, w, h, pal);
+    c.lineJoin = 'round';
+    if (ex.kind === 'inflate') {
+      const tris = (D as unknown as { tris: A.Tri[] }).tris;
+      for (const t of tris) { c.fillStyle = c.strokeStyle = t.c === 1 ? col[0] : col[1]; c.lineWidth = 0.7; c.beginPath(); c.moveTo(X(t.a), Y(t.a)); c.lineTo(X(t.b), Y(t.b)); c.lineTo(X(t.d), Y(t.d)); c.closePath(); c.fill(); c.stroke(); }
+      c.strokeStyle = pal.bg; c.lineWidth = Math.max(0.5, Math.min(2, view.sc / 400)); c.beginPath();
+      for (const t of tris) { const [p, a, qq] = A.triLegs(t); c.moveTo(X(p), Y(p)); c.lineTo(X(a), Y(a)); c.lineTo(X(qq), Y(qq)); }
+      c.stroke(); return;
+    }
+    const hatsD = D as unknown as { hats?: A.HatPlacement[]; kiteShape?: A.P2[][] };
+    for (const t of D.polys) { c.fillStyle = col[t.cls]; c.beginPath(); t.pts.forEach((p, i) => (i ? c.lineTo(X(p), Y(p)) : c.moveTo(X(p), Y(p)))); c.closePath(); c.fill(); }
+    c.strokeStyle = pal.bg; c.lineWidth = Math.max(0.6, Math.min(2.2, view.sc / 14)); c.beginPath();
+    for (const t of D.polys) { t.pts.forEach((p, i) => (i ? c.lineTo(X(p), Y(p)) : c.moveTo(X(p), Y(p)))); c.closePath(); }
+    c.stroke();
+    if (ex.kind === 'hat' && q<HTMLInputElement>('.at-kites').checked && hatsD.hats && hatsD.kiteShape) {
+      // kites: transform each kite like the hat's outline (same mirror, rotation, translation)
+      c.beginPath();
+      for (const h of hatsD.hats) for (const k of hatsD.kiteShape) { const pts = k.map((p) => { let [x, y] = p; if (h.mirrored) y = -y; const a = (h.k * Math.PI) / 3, co = Math.cos(a), s = Math.sin(a); return [x * co - y * s + h.t[0], x * s + y * co + h.t[1]] as A.P2; }); pts.forEach((p, i) => (i ? c.lineTo(X(p), Y(p)) : c.moveTo(X(p), Y(p)))); c.closePath(); }
+      c.strokeStyle = pal.bg; c.globalAlpha = 0.5; c.lineWidth = 1; c.stroke(); c.globalAlpha = 1;
+    }
+    if (D.lines) { c.strokeStyle = pal.ink; c.globalAlpha = 0.35; c.lineWidth = 1; c.beginPath(); for (const l of D.lines) { c.moveTo(X(l[0]), Y(l[0])); c.lineTo(X(l[1]), Y(l[1])); } c.stroke(); c.globalAlpha = 1; }
+  }
+  function drawChain(c: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    const { xs, word } = D!.chain!; const total = xs[xs.length - 1], lines = Math.ceil(word.length / 34); const maxPer = 34, rowH = 46;
+    const perRowLen = (xs[Math.min(maxPer, word.length)] - xs[0]) || 1, unit = (w - 24) / perRowLen;
+    void total;
+    for (let r = 0; r * maxPer < word.length && r < 8; r++) {
+      const i0 = r * maxPer, i1 = Math.min(word.length, i0 + maxPer), y = 18 + r * rowH;
+      for (let i = i0; i < i1; i++) { const x0 = 12 + (xs[i] - xs[i0]) * unit, x1 = 12 + (xs[i + 1] - xs[i0]) * unit; c.fillStyle = word[i] === 'L' ? pal.accent : pal.accent2; c.fillRect(x0, y, x1 - x0 - 1.5, rowH * 0.62); }
+    }
+  }
+  function size() { W = Math.min(760, Math.max(280, Math.floor(cv.parentElement!.clientWidth - 32))); H = Math.round(W * (W < 480 ? 0.95 : 0.7)); if (D?.chain) H = Math.min(H, 24 + 46 * Math.min(8, Math.ceil(D.chain.word.length / 34))); const r = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * r); cv.height = Math.round(H * r); ctx.setTransform(r, 0, 0, r, 0, 0); }
+  function draw() { size(); renderInto(ctx, W, H, pagePalette(), { cx, cy, sc }); updateLegend(); }
+  function updateLegend() { const pal = pagePalette(), col = cols(pal); const l = q('.at-leg'); l.replaceChildren(); (D?.cls ?? []).forEach((n, i) => { const s = document.createElement('span'); s.style.marginRight = '14px'; s.innerHTML = '<i style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px"></i>'; (s.firstChild as HTMLElement).style.background = col[i]; s.append(n); l.append(s); }); if (D && !D.chain) l.append(' · Drag to move, scroll or pinch to zoom.'); }
+  function renderFacts() {
+    const v = q('.at-verdict'); v.textContent = verdict.text; v.className = 'at-verdict ' + verdict.cls;
+    q('.at-facts').replaceChildren(...facts.map((f) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = f.k; dd.textContent = f.v; if (f.s) { const sm = document.createElement('small'); sm.textContent = f.s; dd.append(sm); } d.append(dt, dd); return d; }));
+    q('.at-note').textContent = noteText;
+  }
+
+  // ---------- diffraction ----------
+  function diffract() {
+    const card = q('.at-dcard'); if (!D) { card.hidden = true; return; } card.hidden = false;
+    const size2 = Math.min(420, Math.max(260, cv.parentElement!.clientWidth - 32)), r = Math.min(2, window.devicePixelRatio || 1);
+    dcv.width = Math.round(size2 * r); dcv.height = Math.round((D.chain ? size2 * 0.55 : size2) * r); dctx.setTransform(r, 0, 0, r, 0, 0);
+    const w = size2, h = D.chain ? size2 * 0.55 : size2;
+    if (D.chain) {
+      const xs = D.chain.xs, N = 700, kmax = 14, I = A.diffraction1D(xs.slice(0, 800), 0.2, kmax, N); let mx = 0; for (let i = 20; i < N; i++) mx = Math.max(mx, I[i]);
+      dctx.fillStyle = '#000'; dctx.fillRect(0, 0, w, h); dctx.strokeStyle = '#fde725'; dctx.lineWidth = 1.2; dctx.beginPath();
+      for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * w, y = h - 14 - (Math.min(1, I[i] / (mx * 1.05)) ** 0.5) * (h - 28); i ? dctx.lineTo(x, y) : dctx.moveTo(x, y); }
+      dctx.stroke(); dctx.fillStyle = '#ccc'; dctx.font = '11px system-ui, sans-serif'; dctx.textAlign = 'center'; for (const k of [2, 4, 6, 8, 10, 12, 14]) { dctx.fillText(String(k), (k - 0.2) / (kmax - 0.2) * w, h - 2); }
+      dread = 'Horizontal axis: wave number k (0 to 14). Peak positions: k = 2π(m + n/φ)/1.382.'; q('.at-dread').textContent = dread; return;
+    }
+    // points near the centre only
+    const ρ = ex.kind === 'hat' ? 11 : ex.kind === 'inflate' ? 0.98 : 12, src = ex.kind === 'inflate' ? (D as unknown as { tris: A.Tri[] }).tris.slice(0, 20000).flatMap((t) => [t.a, t.b, t.d]) : D.verts;
+    const seen = new Set<string>(), pts: A.P2[] = []; for (const p of src) { if (Math.hypot(p[0], p[1]) > ρ) continue; const k = Math.round(p[0] * 1e4) + ',' + Math.round(p[1] * 1e4); if (seen.has(k)) continue; seen.add(k); pts.push(p); }
+    if (pts.length > 1400) pts.length = 1400;
+    if (pts.length < 10) { dread = 'Too few points for a diffraction pattern.'; q('.at-dread').textContent = dread; return; }
+    const sc2 = ex.kind === 'inflate' ? 1 / 0.98 : 1, Gn = 109, kmax = ex.kind === 'hat' ? 4.5 : 8;
+    const pp: A.P2[] = pts.map((p) => [p[0] * (ex.kind === 'inflate' ? 10 : 1) * sc2, p[1] * (ex.kind === 'inflate' ? 10 : 1) * sc2]);
+    const I = A.diffraction2D(pp, ex.kind === 'inflate' ? 8 : kmax, Gn, ex.kind === 'inflate' ? 6 : ρ * 0.5);
+    let mxv = 0; const mid = (Gn - 1) / 2; for (let j = 0; j < Gn; j++) for (let i = 0; i < Gn; i++) if (Math.hypot(i - mid, j - mid) > 4) mxv = Math.max(mxv, I[j * Gn + i]);
+    const img = dctx.createImageData(Gn, Gn);
+    for (let j = 0; j < Gn; j++) for (let i = 0; i < Gn; i++) { const v = Math.min(1, Math.pow(I[(Gn - 1 - j) * Gn + i] / mxv, 0.4)), t = v * 4, k0 = Math.min(3, Math.floor(t)), a = t - k0, S = [[0, 0, 0], [80, 20, 120], [200, 60, 120], [250, 150, 40], [255, 245, 200]], o = (j * Gn + i) * 4; for (let c = 0; c < 3; c++) img.data[o + c] = S[k0][c] * (1 - a) + S[k0 + 1][c] * a; img.data[o + 3] = 255; }
+    const off = document.createElement('canvas'); off.width = Gn; off.height = Gn; off.getContext('2d')!.putImageData(img, 0, 0);
+    dctx.imageSmoothingEnabled = true; dctx.drawImage(off, 0, 0, w, h);
+    dread = ex.kind === 'ab' ? 'Spots on a ring-like pattern with 8-fold symmetry (the middle spot, k = 0, is cut off).' : ex.kind === 'hat' ? 'The hat patch gives sharp spots too: the tiling is ordered, though not periodic.' : '10-fold symmetric pattern of sharp spots: five-fold symmetry is impossible for any crystal.';
+    q('.at-dread').textContent = dread;
+  }
+
+  // ---------- controls ----------
+  function buildControls() {
+    const box = q('.at-ctl'); box.replaceChildren(); P = {};
+    for (const p of ex.params) {
+      P[p.k] = p.def; const d = document.createElement('label'); d.className = 'at-par';
+      if (p.opts) { d.innerHTML = '<span></span><select></select><output></output>'; const s = d.querySelector('select')!; p.opts.forEach(([v, l], i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = l; s.append(o); }); s.value = String(p.def); s.addEventListener('change', () => { P[p.k] = Number(s.value); schedule(); }); d.querySelector('span')!.textContent = p.label; }
+      else { d.innerHTML = '<span></span><input type="range" /><output></output>'; d.querySelector('span')!.textContent = p.label; const rg = d.querySelector('input')!, out = d.querySelector('output')!; rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.def); rg.setAttribute('aria-label', p.label); out.textContent = String(p.def); rg.addEventListener('input', () => { P[p.k] = Number(rg.value); out.textContent = rg.value; schedule(); }); }
+      box.append(d);
+    }
+    const isGrid = ex.kind === 'penrose' || ex.kind === 'ab';
+    q('.at-o-zero').hidden = !(ex.kind === 'penrose' && !ex.zero); q('.at-o-lines').hidden = !isGrid; q('.at-o-mirror').hidden = !(ex.kind === 'hat' && ex.id === 'hat'); q('.at-o-kites').hidden = ex.kind !== 'hat'; q('.at-new').hidden = !(isGrid && !ex.zero) && ex.kind !== 'hat';
+  }
+  let timer = 0; const schedule = () => { clearTimeout(timer); timer = window.setTimeout(build, 70); };
+  const sel = q<HTMLSelectElement>('.at-ex');
+  for (const g of [...new Set(EX.map((e) => e.group))]) { const og = document.createElement('optgroup'); og.label = g; for (const e of EX.filter((x) => x.group === g)) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; og.append(o); } sel.append(og); }
+  function choose(id: string) { ex = EX.find((e) => e.id === id) ?? EX[0]; sel.value = ex.id; buildControls(); build(); }
+  sel.addEventListener('change', () => choose(sel.value));
+  for (const s of ['.at-zero', '.at-mirror', '.at-kites', '.at-lines']) q(s).addEventListener('change', () => (s === '.at-kites' ? draw() : build()));
+  q('.at-new').addEventListener('click', () => { seed = (seed * 7 + 13) % 9973; gam = Array.from({ length: 5 }, () => Math.round((Math.random() - 0.5) * 9000) / 10000); build(); });
+  q('.at-reset').addEventListener('click', () => { fit(); draw(); });
+
+  // pan and zoom
+  const ptrs = new Map<number, { x: number; y: number }>(); let pinch0 = 0, sc0 = 1;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); sc0 = sc; } cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => { const p = ptrs.get(e.pointerId); if (!p || !D || D.chain) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (ptrs.size === 1) { cx -= dx / sc; cy += dy / sc; draw(); } else if (ptrs.size === 2 && pinch0 > 0) { const [a, b] = [...ptrs.values()]; sc = Math.max(2, Math.min(600, (sc0 * Math.hypot(a.x - b.x, a.y - b.y)) / pinch0)); draw(); } });
+  const up = (e: PointerEvent) => { ptrs.delete(e.pointerId); cv.style.cursor = 'grab'; if (ptrs.size < 2) pinch0 = 0; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { if (!D || D.chain) return; e.preventDefault(); sc = Math.max(2, Math.min(600, sc * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
+  window.addEventListener('resize', () => { draw(); });
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  // downloads
+  q('.at-png').addEventListener('click', () => { if (!D) return; const w = 1200, h = 900, c = document.createElement('canvas'); c.width = w; c.height = h + 60; const x = c.getContext('2d')!; x.fillStyle = LIGHT.bg; x.fillRect(0, 0, w, h + 60); x.fillStyle = LIGHT.ink; x.font = '700 26px system-ui, sans-serif'; x.fillText(ex.label, 24, 40); x.font = '15px system-ui, sans-serif'; x.fillStyle = LIGHT.muted; x.fillText('fibub.com · Aperiodic tilings', 24, 58); x.save(); x.translate(0, 60); renderInto(x, w, h, LIGHT, { cx, cy, sc: (sc * w) / W }); x.restore(); c.toBlob((b) => { if (b) save(b, `${ex.id}.png`, 'image/png'); }); });
+  q('.at-svg').addEventListener('click', () => {
+    if (!D || D.chain) return; const col = cols(LIGHT), s = 1000 / (2 * D.extent), out: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-D.extent} ${-D.extent} ${2 * D.extent} ${2 * D.extent}" width="1000" height="1000"><rect x="${-D.extent}" y="${-D.extent}" width="${2 * D.extent}" height="${2 * D.extent}" fill="#fff"/>`];
+    void s; const tris = (D as unknown as { tris?: A.Tri[] }).tris;
+    const poly = (pts: A.P2[], cls: number) => out.push(`<polygon points="${pts.map((p) => p[0].toFixed(4) + ',' + (-p[1]).toFixed(4)).join(' ')}" fill="${col[cls]}" stroke="#fff" stroke-width="${(D!.extent / 400).toFixed(4)}"/>`);
+    if (tris) for (const t of tris) poly([t.a, t.b, t.d], t.c === 1 ? 0 : 1); else for (const t of D.polys) poly(t.pts, t.cls);
+    out.push('</svg>'); save(new Blob([out.join('\n')], { type: 'image/svg+xml' }), `${ex.id}.svg`, 'image/svg+xml');
+  });
+  (window as unknown as { __at: unknown }).__at = { get D() { return D; }, get facts() { return facts; }, get ex() { return ex; } };
+  const want = new URLSearchParams(location.search).get('ex'); choose(want && EX.some((e) => e.id === want) ? want : 'penrose');
+</script>
