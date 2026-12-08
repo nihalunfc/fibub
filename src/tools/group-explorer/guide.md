@@ -12,7 +12,7 @@ order: 545
 icon: table
 works: offline
 updated: 2026-11-09
-related: [number-theory-toolkit, matrix-calculator, polyhedron-viewer, point-group-finder, knot-braid-drawer, combinatorics-calculator, lie-algebras, galois-solvability]
+related: [number-theory-toolkit, matrix-calculator, polyhedron-viewer, point-group-finder, knot-braid-drawer, combinatorics-calculator, lie-algebras, galois-solvability, lattice-packings, wallpaper-symmetry]
 sources:
   - "Standard group theory (Cayley, Lagrange, Galois). The groups are built from their definitions; the tool works everything out from the multiplication table."
   - "Checked against sympy.combinatorics (named permutation groups, centre, conjugacy classes, derived subgroup, is_normal and all subgroups by closure) on 22 groups up to order 64, and against the textbook counts (S4 has 30 subgroups, A5 has 59 and is simple)."

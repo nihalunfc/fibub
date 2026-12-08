@@ -1,0 +1,312 @@
+---
+// #T1608 Lattice packings: circles and spheres, densities, kissing numbers, reduced bases, Voronoi cells, stacking, higher dimensions.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax lp">
+  <div class="ax-card">
+    <label>Example
+      <select class="lp-ex" aria-label="Example"></select>
+    </label>
+    <p class="lp-why ax-help"></p>
+    <div class="lp-in"></div>
+    <div class="lp-ctl"></div>
+    <div class="lp-layers" hidden></div>
+  </div>
+
+  <div class="ax-card lp-fig">
+    <canvas class="lp-cv" role="img" aria-label="Circles or spheres packed on a lattice. Tap to read values; drag a 3D picture to turn it."></canvas>
+    <p class="lp-hover ax-help" aria-live="polite">Tap or hover on the picture to read a value.</p>
+    <p class="lp-leg ax-help"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary lp-png">PNG</button>
+      <button type="button" class="btn secondary lp-csv">CSV of points</button>
+    </div>
+  </div>
+
+  <div class="ax-card lp-tcard" hidden>
+    <h2>Best known packings by dimension</h2>
+    <div class="ax-scroll"><table class="lp-table"><thead><tr><th>Dimension</th><th>Lattice</th><th class="r">Kissing number</th><th class="r">Density</th><th>How sure</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">Density = share of space inside the balls. The kissing number is how many balls touch one ball. The numbers are worked out here from the lattices; the sources are listed in the guide.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <p class="lp-verdict" aria-live="polite"></p>
+    <dl class="ax-facts lp-facts"></dl>
+    <p class="ax-help lp-note"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .lp-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; background: var(--bg); }
+  .lp-in { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 8px 10px; margin-top: 12px; }
+  .lp-in:empty { display: none; }
+  .lp-in .lp-vec { grid-column: 1 / -1; display: grid; grid-template-columns: 4.5em repeat(var(--n, 2), minmax(0, 1fr)); gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+  .lp-ctl { display: grid; gap: 8px; margin-top: 12px; }
+  .lp-ctl:empty { display: none; }
+  .lp-par { display: grid; grid-template-columns: 9em minmax(0, 1fr) 4.4em; gap: 10px; align-items: center; font-size: 15px; color: var(--ink); }
+  .lp-par input[type=range], .lp-par select { width: 100%; accent-color: var(--accent); }
+  .lp-par output { text-align: right; font-variant-numeric: tabular-nums; }
+  .lp-layers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .lp-layers .lp-lay { min-width: 48px; min-height: 48px; font-size: 20px; font-weight: 700; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .lp-layers .lp-lay.bad { border-color: var(--bad); color: var(--bad); }
+  .lp-layers .lp-lay:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .lp-why { margin: 8px 0 0; }
+  .lp-leg { margin: 8px 0 0; }
+  .lp-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 6px; margin-right: 5px; vertical-align: -1px; }
+  .lp-verdict { margin: 0 0 12px; font-weight: 600; }
+  .lp-verdict.good { color: var(--good); }
+  .lp-verdict.warn { color: var(--warn); }
+  .lp-verdict.bad { color: var(--bad); }
+  .lp-table td:nth-child(2), .lp-table td:nth-child(5) { min-width: 9em; }
+  @media (max-width: 480px) { .lp-par { grid-template-columns: 6.8em minmax(0, 1fr) 3.6em; gap: 8px; font-size: 14px; } }
+</style>
+
+<script>
+  import * as L from '../../lib/sci/lattice-packings';
+  import { sig, num } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.lp') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.lp-cv'), ctx = cv.getContext('2d')!;
+  const fmt = (x: number, n = 4) => (Number.isFinite(x) ? sig(x, n) : '—');
+  const S3 = Math.sqrt(3);
+
+  type Mode = 'plane' | 'random' | 'cell3d' | 'typed3' | 'layers' | 'high';
+  type Par = { k: string; label: string; min: number; max: number; step: number; def: number };
+  type Ex = { id: string; group: string; label: string; mode: Mode; why: string; broken?: string; params: Par[]; vec?: number[]; kind?: L.CubicKind; seq?: string };
+  const R = (k: string, label: string, min: number, max: number, step: number, def: number): Par => ({ k, label, min, max, step, def });
+  const EX: Ex[] = [
+    { id: 'square', group: 'Circles in the plane', label: 'Square packing of circles', mode: 'plane', vec: [1, 0, 0, 1], params: [], why: 'Circles in rows and columns. Each circle touches 4 others and the circles fill π/4 = 78.5% of the plane.' },
+    { id: 'hex', group: 'Circles in the plane', label: 'Hexagonal packing of circles', mode: 'plane', vec: [1, 0, 0.5, S3 / 2], params: [], why: 'Every circle touches 6 others. This fills π/√12 = 90.69% of the plane, and no packing of equal circles does better (Thue 1890, Fejes Tóth 1940).' },
+    { id: 'typed', group: 'Circles in the plane', label: 'A lattice from your own two vectors', mode: 'plane', vec: [1, 0, 0.3, 1.2], params: [], why: 'Type the two basis vectors a1 = (x, y) and a2 = (x, y). The lattice is every whole-number mix of them. The circles are as big as they can be without overlapping.' },
+    { id: 'random', group: 'Circles in the plane', label: 'Random packing of circles', mode: 'random', params: [R('r', 'Circle radius', 0.015, 0.06, 0.005, 0.03), R('tries', 'Tries (thousands)', 1, 300, 1, 100)], why: 'Drop circles at random places and keep each one that does not overlap. Many tries give a jammed packing, but only about 53% full (the limit with endless tries is 54.7%), well below the lattice packings.' },
+    { id: 'sc', group: 'Spheres in 3D', label: 'Simple cubic spheres', mode: 'cell3d', kind: 'sc', params: [R('shrink', 'Sphere size', 0.3, 1, 0.05, 0.8)], why: 'Spheres at the corners of a cube. Each touches 6 others. They fill π/6 = 52.4%, which is poor: this is why almost no element crystallises this way.' },
+    { id: 'bcc', group: 'Spheres in 3D', label: 'Body-centred cubic (BCC)', mode: 'cell3d', kind: 'bcc', params: [R('shrink', 'Sphere size', 0.3, 1, 0.05, 0.8)], why: 'A sphere in the middle of the cube touches the 8 corners. 2 spheres per cell, density π√3/8 = 68.0% (iron at room temperature).' },
+    { id: 'fcc', group: 'Spheres in 3D', label: 'Face-centred cubic (FCC)', mode: 'cell3d', kind: 'fcc', params: [R('shrink', 'Sphere size', 0.3, 1, 0.05, 0.8)], why: 'Spheres at the corners and in the middle of every face, like stacked oranges. 4 spheres per cell, 12 touching neighbours, density π/√18 = 74.05%: Kepler\'s conjecture says nothing is denser (proved by Hales).' },
+    { id: 'hcp', group: 'Stacking layers', label: 'Layers: HCP (ABAB…)', mode: 'layers', seq: 'ABABAB', params: [], why: 'Each layer is a hexagonal packing. The next layer rests in the hollows, A then B then A again. That is hexagonal close packing, as in magnesium and zinc. Tap a layer to change its letter.' },
+    { id: 'fccl', group: 'Stacking layers', label: 'Layers: FCC (ABCABC…)', mode: 'layers', seq: 'ABCABC', params: [], why: 'The third layer uses the other set of hollows (C), so the pattern repeats only every three layers. This is the same as face-centred cubic, seen along a body diagonal. It has exactly the same density as HCP.' },
+    { id: 'dhcp', group: 'Stacking layers', label: 'Layers: DHCP (ABAC…)', mode: 'layers', seq: 'ABACABAC', params: [], why: 'A mixture: every second layer is "hexagonal" and every other one "cubic". Many metals (lanthanum, neodymium) do this. Every such stacking has density 0.7405: there are infinitely many equally dense packings.' },
+    { id: 'three', group: 'Spheres in 3D', label: 'A lattice from three vectors', mode: 'typed3', vec: [0.5, 0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0.5], params: [], why: 'Type three basis vectors. The default is the standard basis of the FCC lattice; the numbers should come out as in the FCC cell above, even though the vectors look different.' },
+    { id: 'high', group: 'Higher dimensions', label: 'Packings in higher dimensions (E8, Leech)', mode: 'high', params: [], why: 'Balls in 8 and 24 dimensions fit together in extraordinarily neat ways: E8 (240 touching neighbours) and the Leech lattice (196,560). These are the only dimensions above 3 where the best packing is proved.' },
+    { id: 'b-unreduced', group: 'Broken', label: 'Broken: a basis that is not reduced', mode: 'plane', vec: [1, 0, 37, 1], params: [], why: 'The basis a1 = (1, 0) and a2 = (37, 1).', broken: 'The cell looks like a very long thin sliver, nothing like a square, yet the lattice is the same square lattice as (1, 0), (0, 1) with the same density. A lattice has many bases; only a reduced one (short, nearly square) shows the packing. The orange arrows are the reduced basis the tool found.' },
+    { id: 'b-line', group: 'Broken', label: 'Broken: two vectors that point the same way', mode: 'plane', vec: [1, 2, 2, 4], params: [], why: 'a1 = (1, 2) and a2 = (2, 4).', broken: 'a2 = 2 × a1, so every point lies on one line: the cell has no area and there is no plane lattice. A basis needs vectors that are not multiples of each other (the determinant must not be 0).' },
+    { id: 'b-aa', group: 'Broken', label: 'Broken: layers stacked straight on top', mode: 'layers', seq: 'AAAAAA', params: [], why: 'Six layers, each directly above the last (AAAAAA).', broken: 'If layer 2 sits exactly over layer 1, every sphere rests on top of one below instead of in a hollow. The layers are 1 apart instead of 0.816, so the density drops from 0.7405 to 0.6046 (this is the "simple hexagonal" lattice) and each sphere touches only 8 others, not 12.' },
+  ];
+
+  let ex = EX[0], P: Record<string, number> = {}, vec: number[] = [1, 0, 0, 1], seq = 'ABABAB', seed = 1;
+  let W = 700, H = 500, yaw = 0.6, pitch = 0.45;
+  let facts: { k: string; v: string; s?: string }[] = [], verdict = { cls: '', text: '' }, note = '', legend: { col: string; t: string }[] = [], csv: string[][] = [];
+  // scene data
+  type Plane = { info: L.LatticeInfo | null; a: [number, number]; b: [number, number]; u: [number, number]; v: [number, number]; cell: L.P2[]; err?: string };
+  let PL: Plane | null = null, RND: { pts: L.P2[]; r: number } | null = null, SP: { x: number; y: number; z: number; r: number; cls: number }[] = [], BONDS: [number, number][] = [], STK: string = '';
+
+  const showWhy = () => { const w = q('.lp-why'); w.replaceChildren(); const a = document.createElement('span'); a.textContent = ex.why; w.append(a); if (ex.broken) { const b = document.createElement('span'); b.style.display = 'block'; b.style.marginTop = '4px'; b.style.color = 'var(--warn)'; b.textContent = 'What goes wrong: ' + ex.broken; w.append(b); } };
+
+  function readVec(n: number): number[] | null { const v = [...root.querySelectorAll<HTMLInputElement>('.lp-vi')].slice(0, n * n).map((i) => num(i.value)); return v.length === n * n && v.every(Number.isFinite) ? v : null; }
+  function build() {
+    facts = []; verdict = { cls: '', text: '' }; note = ''; legend = []; csv = []; PL = null; RND = null; SP = []; BONDS = [];
+    q('.lp-tcard').hidden = ex.mode !== 'high'; q('.lp-fig').hidden = ex.mode === 'high' ? false : false; q('.lp-layers').hidden = ex.mode !== 'layers';
+    q('.lp-csv').toggleAttribute('hidden', ex.mode === 'high' || ex.mode === 'layers');
+    if (ex.mode === 'plane') buildPlane(); else if (ex.mode === 'random') buildRandom(); else if (ex.mode === 'cell3d') buildCell(); else if (ex.mode === 'typed3') buildTyped3(); else if (ex.mode === 'layers') buildLayers(); else buildHigh();
+    showWhy(); renderFacts(); draw();
+  }
+
+  function buildPlane() {
+    const v = readVec(2);
+    if (!v) { verdict = { cls: 'bad', text: 'Type four numbers: the x and y of each vector.' }; PL = { info: null, a: [1, 0], b: [0, 1], u: [1, 0], v: [0, 1], cell: [], err: 'numbers' }; return; }
+    const a: [number, number] = [v[0], v[1]], b: [number, number] = [v[2], v[3]], det = a[0] * b[1] - a[1] * b[0];
+    const info = L.analyseLattice([[a[0], a[1]], [b[0], b[1]]]);
+    if (!info) { PL = { info: null, a, b, u: a, v: b, cell: [], err: 'dependent' }; verdict = { cls: 'bad', text: `These two vectors point along the same line (determinant ${fmt(det, 3)}), so they do not make a lattice. Change one of them.` }; facts = [{ k: 'Determinant', v: fmt(det, 3), s: 'cell area; must not be 0' }]; return; }
+    const [u, w] = L.gauss(a, b), cell = L.voronoi2(a, b), same = L.gauss(a, b).every((p, i) => Math.abs(p[0] - [a, b][i][0]) < 1e-9 && Math.abs(p[1] - [a, b][i][1]) < 1e-9);
+    PL = { info, a, b, u, v: w, cell };
+    const lam = info.minNorm, sh = lam * lam / Math.abs(det);
+    void sh;
+    const ang = (Math.acos(Math.max(-1, Math.min(1, (u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w))))) * 180) / Math.PI;
+    facts = [{ k: 'Packing density', v: fmt(info.density, 5), s: fmt(info.density * 100, 4) + '% of the plane is covered' }, { k: 'Touching neighbours (kissing number)', v: String(info.kissing) }, { k: 'Cell area', v: fmt(info.volume, 5), s: '|a1 × a2| = |determinant|' }, { k: 'Shortest vector', v: fmt(info.minNorm, 5), s: 'circle radius ' + fmt(info.minNorm / 2, 5) }, { k: 'Voronoi cell', v: cell.length + ' sides', s: 'area ' + fmt(L.polyArea(cell), 5) + ' (the same as the cell area)' }, { k: 'Reduced basis', v: `(${fmt(u[0], 4)}, ${fmt(u[1], 4)}) and (${fmt(w[0], 4)}, ${fmt(w[1], 4)})`, s: `angle between them ${fmt(ang, 4)}°` }];
+    const close = (x: number, y: number) => Math.abs(x - y) < 1e-6;
+    const name = close(info.density, L.HEX_DENSITY) ? 'This is the hexagonal lattice, the densest packing of equal circles.' : close(info.density, L.SQUARE_DENSITY) ? 'This is the square lattice.' : '';
+    if (!same) verdict = { cls: 'warn', text: `This basis is not reduced: the cell is long and thin, but it is the same lattice as the reduced basis shown in orange. ${name}` };
+    else verdict = { cls: 'good', text: `Each circle touches ${info.kissing} others and covers ${fmt(info.density * 100, 4)}% of the plane. ${name}` };
+    note = 'Shaded: the Voronoi cell of the origin (all points nearer to it than to any other lattice point). Density = π (λ/2)² divided by the cell area, where λ is the shortest vector. The hexagonal lattice is the best possible (π/√12).';
+    legend = [{ col: 'a', t: 'Lattice points and circles' }, { col: 'b', t: 'Voronoi cell of the origin' }];
+    csv = [['i', 'j', 'x', 'y'], ...(() => { const out: string[][] = []; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) out.push([String(i), String(j), fmtN(i * a[0] + j * b[0]), fmtN(i * a[1] + j * b[1])]); return out; })()];
+  }
+  const fmtN = (x: number) => String(Math.round(x * 1e9) / 1e9);
+
+  function buildRandom() {
+    const r = P.r ?? 0.03, tries = Math.round(P.tries ?? 100) * 1000, p = L.randomPacking(r, tries, seed);
+    RND = { pts: p.pts, r };
+    facts = [{ k: 'Density reached', v: fmt(p.density, 4), s: fmt(p.density * 100, 3) + '% covered' }, { k: 'Circles placed', v: String(p.pts.length), s: `after ${tries.toLocaleString('en')} tries` }, { k: 'Limit with endless tries', v: '0.5472', s: 'Feder (1980)' }, { k: 'Best lattice', v: fmt(L.HEX_DENSITY, 4), s: 'hexagonal; square is ' + fmt(L.SQUARE_DENSITY, 4) }];
+    verdict = { cls: 'warn', text: `Random placing gets stuck at about ${fmt(p.density * 100, 3)}%, while the hexagonal lattice reaches ${fmt(L.HEX_DENSITY * 100, 4)}%. Order beats chance.` };
+    note = 'The square wraps round at the edges (a torus), so there are no edge effects. Gaps stay because no remaining space fits another circle.';
+    legend = [{ col: 'a', t: 'Circles' }];
+    csv = [['x', 'y'], ...p.pts.map((t) => [fmtN(t[0]), fmtN(t[1])])];
+  }
+
+  function buildCell() {
+    const kind = ex.kind!, st = L.cubicStats(kind), sh = P.shrink ?? 0.8, pts = L.CUBIC[kind].pts;
+    const out: typeof SP = [];
+    for (let i = -1; i <= 2; i++) for (let j = -1; j <= 2; j++) for (let k = -1; k <= 2; k++) pts.forEach((p, c) => { const x = p[0] + i, y = p[1] + j, z = p[2] + k; if (x >= -1e-9 && x <= 1 + 1e-9 && y >= -1e-9 && y <= 1 + 1e-9 && z >= -1e-9 && z <= 1 + 1e-9) out.push({ x: x - 0.5, y: y - 0.5, z: z - 0.5, r: st.radius * sh, cls: c === 0 ? 0 : 1 }); });
+    SP = out; BONDS = [];
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) if (Math.abs(Math.hypot(out[i].x - out[j].x, out[i].y - out[j].y, out[i].z - out[j].z) - st.touch) < 1e-9) BONDS.push([i, j]);
+    facts = [{ k: 'Packing density', v: fmt(st.density, 5), s: fmt(st.density * 100, 4) + '% of space' }, { k: 'Spheres per cell', v: String(st.perCell), s: 'corners count 1/8 each, faces 1/2, middle 1' }, { k: 'Touching neighbours', v: String(st.kissing) }, { k: 'Touching distance', v: fmt(st.touch, 5), s: 'sphere radius ' + fmt(st.radius, 5) + ' (cell side 1)' }];
+    const closed = kind === 'sc' ? 'π/6' : kind === 'bcc' ? 'π√3/8' : 'π/√18';
+    verdict = { cls: kind === 'fcc' ? 'good' : 'warn', text: `${L.CUBIC[kind].name}: density ${closed} = ${fmt(st.density, 4)}. ${kind === 'fcc' ? 'This is the densest possible packing of equal spheres.' : `Face-centred cubic reaches ${fmt(L.FCC_DENSITY, 4)}.`}` };
+    note = 'Drag to turn the cube. Lines join spheres that touch. Make the spheres smaller to look inside; the numbers always use touching spheres. Voronoi cell of one sphere: a cube (SC), a truncated octahedron (BCC), a rhombic dodecahedron (FCC).';
+    legend = [{ col: 'a', t: 'Corner spheres' }, ...(kind === 'sc' ? [] : [{ col: 'b', t: kind === 'bcc' ? 'Middle sphere' : 'Face spheres' }])];
+    csv = [['x', 'y', 'z'], ...out.map((s) => [fmtN(s.x + 0.5), fmtN(s.y + 0.5), fmtN(s.z + 0.5)])];
+  }
+  function buildTyped3() {
+    const v = readVec(3);
+    if (!v) { verdict = { cls: 'bad', text: 'Type nine numbers: x, y and z of each of the three vectors.' }; return; }
+    const B = [[v[0], v[1], v[2]], [v[3], v[4], v[5]], [v[6], v[7], v[8]]], info = L.analyseLattice(B);
+    if (!info) { verdict = { cls: 'bad', text: 'These three vectors lie in one plane (determinant 0), so they do not make a 3D lattice. Change one of them.' }; facts = [{ k: 'Determinant', v: fmt(L.det(B), 3), s: 'cell volume; must not be 0' }]; return; }
+    const R3 = info.reduced, lam = info.minNorm, out: typeof SP = [];
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let k = -3; k <= 3; k++) { const x = i * R3[0][0] + j * R3[1][0] + k * R3[2][0], y = i * R3[0][1] + j * R3[1][1] + k * R3[2][1], z = i * R3[0][2] + j * R3[1][2] + k * R3[2][2]; if (Math.hypot(x, y, z) <= 2.05 * lam) out.push({ x, y, z, r: (lam / 2) * 0.8, cls: i === 0 && j === 0 && k === 0 ? 1 : 0 }); }
+    SP = out; BONDS = [];
+    for (let i = 0; i < out.length && out.length < 400; i++) for (let j = i + 1; j < out.length; j++) if (Math.abs(Math.hypot(out[i].x - out[j].x, out[i].y - out[j].y, out[i].z - out[j].z) - lam) < 1e-7 * lam) BONDS.push([i, j]);
+    const cls = (x: number) => (Math.abs(x - L.FCC_DENSITY) < 1e-6 ? ' (this is face-centred cubic)' : Math.abs(x - L.BCC_DENSITY) < 1e-6 ? ' (this is body-centred cubic)' : Math.abs(x - L.SC_DENSITY) < 1e-6 ? ' (this is simple cubic)' : '');
+    facts = [{ k: 'Packing density', v: fmt(info.density, 5), s: fmt(info.density * 100, 4) + '%' + cls(info.density) }, { k: 'Touching neighbours', v: String(info.kissing) }, { k: 'Cell volume', v: fmt(info.volume, 5), s: '|determinant|' }, { k: 'Shortest vector', v: fmt(info.minNorm, 5), s: 'sphere radius ' + fmt(lam / 2, 5) }, { k: 'Reduced basis (LLL)', v: R3.map((r) => '(' + r.map((x) => fmt(x, 3)).join(', ') + ')').join(' '), s: info.reducedAlready ? 'your basis was already reduced' : 'shorter vectors for the same lattice' }];
+    verdict = { cls: 'good', text: `Each sphere touches ${info.kissing} others and the spheres fill ${fmt(info.density * 100, 4)}% of space${cls(info.density)}.` };
+    note = 'Spheres are drawn smaller than touching so you can see inside; lines join touching spheres. The orange sphere is the origin. Drag to turn.';
+    legend = [{ col: 'a', t: 'Lattice points' }, { col: 'b', t: 'Origin' }];
+    csv = [['x', 'y', 'z'], ...out.map((s) => [fmtN(s.x), fmtN(s.y), fmtN(s.z)])];
+  }
+  function buildLayers() {
+    STK = seq; const n = seq.length, dens = L.stackDensity(seq), valid = L.validStack(seq), name = L.stackName(seq), hc = L.haggCode(seq);
+    const hfrac = hc.length ? [...hc].filter((c) => c === 'h').length / hc.length : NaN, mid = Math.floor(n / 2);
+    facts = [{ k: 'Packing density', v: fmt(dens, 5), s: fmt(dens * 100, 4) + '%' }, { k: 'Stacking', v: name }, { k: 'Hägg code of inner layers', v: hc || '—', s: 'h: same layer above and below (ABA); c: different (ABC)' }, { k: 'Hexagonal layers', v: Number.isFinite(hfrac) ? fmt(hfrac * 100, 3) + '%' : '—' }, { k: 'Touching neighbours (middle layer)', v: String(L.stackKissing(seq, mid)) }, { k: 'Layer spacing', v: valid ? '0.8165 d' : 'mixed', s: '√(2/3) × sphere diameter d when layers differ, 1 d when two layers match' }];
+    verdict = valid ? { cls: 'good', text: `${name}. Density ${fmt(dens, 4)} (= π/√18): every close packing of layers has this density.` } : { cls: 'bad', text: `Two neighbouring layers have the same letter, so their spheres sit directly on top of each other. The density falls to ${fmt(dens, 4)} and each sphere touches ${L.stackKissing(seq, mid)} others instead of 12.` };
+    note = 'Top: the layers seen from above, one outline per letter used (the top layer is drawn heavier). Bottom: a side view along one row of spheres. A hexagonal layer has three kinds of hollows; A, B and C are the three places a layer can sit.';
+    legend = [{ col: 'a', t: 'A' }, { col: 'b', t: 'B' }, { col: 'g', t: 'C' }];
+    renderLayerButtons();
+  }
+  function renderLayerButtons() {
+    const box = q('.lp-layers'); box.replaceChildren(); const lab = document.createElement('span'); lab.className = 'ax-help'; lab.textContent = 'Layers, bottom to top (tap to change):'; lab.style.width = '100%'; box.append(lab);
+    [...seq].forEach((ch, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'lp-lay' + (i > 0 && seq[i - 1] === ch ? ' bad' : ''); b.textContent = ch; b.setAttribute('aria-label', `Layer ${i + 1}: ${ch}. Tap to change.`); b.addEventListener('click', () => { seq = seq.slice(0, i) + ({ A: 'B', B: 'C', C: 'A' } as Record<string, string>)[ch] + seq.slice(i + 1); build(); (root.querySelectorAll('.lp-lay')[i] as HTMLElement)?.focus(); }); box.append(b); });
+    const add = document.createElement('button'), rm = document.createElement('button'); add.type = rm.type = 'button'; add.className = rm.className = 'btn secondary small'; add.textContent = '+ layer'; rm.textContent = '− layer';
+    add.addEventListener('click', () => { if (seq.length < 10) { const last = seq[seq.length - 1], prev = seq[seq.length - 2] ?? 'A'; seq += ['A', 'B', 'C'].find((c) => c !== last && c !== prev) ?? 'A'; build(); } }); rm.addEventListener('click', () => { if (seq.length > 3) { seq = seq.slice(0, -1); build(); } });
+    box.append(add, rm);
+  }
+  function buildHigh() {
+    const rows = L.highDimensions(), tb = q('.lp-table tbody'); tb.replaceChildren();
+    const maxD = Math.max(...rows.map((r) => r.density));
+    for (const r of rows) { const tr = document.createElement('tr'); const cells = [String(r.dim), r.name, r.kissing.toLocaleString('en') + (r.kissingProven ? '' : '*'), r.density >= 0.01 ? fmt(r.density, 4) : fmt(r.density, 4), r.proven]; cells.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === 2 || i === 3) td.className = 'r'; tr.append(td); }); tb.append(tr); }
+    const e8 = rows.find((r) => r.dim === 8)!, le = rows.find((r) => r.dim === 24)!;
+    facts = [{ k: 'E8: kissing number', v: '240', s: 'density π⁴/384 = ' + fmt(e8.density, 4) }, { k: 'Leech: kissing number', v: '196,560', s: 'density π¹²/12! = ' + fmt(le.density, 4) }, { k: 'Densest in 3D (FCC)', v: fmt(L.FCC_DENSITY, 4), s: 'Kepler conjecture' }, { k: 'Densest in 2D', v: fmt(L.HEX_DENSITY, 4), s: 'hexagonal' }];
+    verdict = { cls: 'good', text: 'The density of the best packing shrinks with dimension, but E8 and the Leech lattice stand out: they are proved optimal (Viazovska 2016; Cohn, Kumar, Miller, Radchenko and Viazovska 2017).' };
+    note = '* The kissing number shown is for the lattice; for dimensions 5, 6 and 7 a non-lattice arrangement might touch more balls, and nobody knows. Bars show the density relative to the 1D value 1.';
+    void maxD; legend = [{ col: 'a', t: 'Density of the best known lattice packing' }];
+  }
+
+  // ---------- drawing ----------
+  const COL = (pal: Palette) => ({ a: pal.accent, b: pal.accent2, g: pal.good });
+  function size() { W = Math.min(760, Math.max(280, Math.floor(cv.parentElement!.clientWidth - 32))); H = Math.round(W * (ex.mode === 'layers' ? 1.25 : ex.mode === 'high' ? 0.62 : W < 480 ? 0.95 : 0.7)); if (ex.mode === 'random') H = W; const r = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * r); cv.height = Math.round(H * r); ctx.setTransform(r, 0, 0, r, 0, 0); }
+  function planeScale(w: number, h: number) { const lam = PL?.info?.minNorm ?? 1; return Math.min(w, h) / (lam * 6.4); }
+  function paint(c: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    c.fillStyle = pal.bg; c.fillRect(0, 0, w, h); const col = COL(pal);
+    if (ex.mode === 'plane') {
+      if (!PL || !PL.info) { c.fillStyle = pal.muted; c.font = '16px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(PL?.err === 'dependent' ? 'These vectors do not make a lattice' : 'Type four numbers', w / 2, h / 2); if (PL?.err === 'dependent') { c.strokeStyle = pal.bad; c.lineWidth = 3; const s = Math.min(w, h) / 12; c.beginPath(); c.moveTo(w / 2 - PL.a[0] * s * 3, h / 2 + PL.a[1] * s * 3); c.lineTo(w / 2 + PL.a[0] * s * 3, h / 2 - PL.a[1] * s * 3); c.stroke(); } return; }
+      const { info, a, b, u, v, cell } = PL, s = planeScale(w, h), X = (x: number) => w / 2 + x * s, Y = (y: number) => h / 2 - y * s, r = (info.minNorm / 2) * s, hgt = info.volume / Math.max(Math.hypot(...u), Math.hypot(...v)), N = Math.min(40, Math.ceil(Math.max(w, h) / (s * hgt)) + 2);
+      c.lineWidth = 1; c.strokeStyle = pal.line;
+      for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) { const px = i * u[0] + j * v[0], py = i * u[1] + j * v[1]; if (X(px) < -r * 3 || X(px) > w + r * 3 || Y(py) < -r * 3 || Y(py) > h + r * 3) continue; c.beginPath(); cell.forEach((p, k) => (k ? c.lineTo(X(px + p[0]), Y(py + p[1])) : c.moveTo(X(px + p[0]), Y(py + p[1])))); c.closePath(); c.stroke(); }
+      c.beginPath(); cell.forEach((p, k) => (k ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])))); c.closePath(); c.fillStyle = col.b + '55'; c.fill(); c.strokeStyle = col.b; c.lineWidth = 2; c.stroke();
+      for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) { const px = X(i * u[0] + j * v[0]), py = Y(i * u[1] + j * v[1]); if (px < -r || px > w + r || py < -r || py > h + r) continue; c.beginPath(); c.arc(px, py, r, 0, 6.2832); c.fillStyle = col.a + '33'; c.fill(); c.strokeStyle = col.a; c.lineWidth = 1.5; c.stroke(); c.beginPath(); c.arc(px, py, 2.4, 0, 6.2832); c.fillStyle = pal.ink; c.fill(); }
+      // original cell and arrows
+      c.setLineDash([5, 4]); c.strokeStyle = pal.muted; c.lineWidth = 1.2; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(a[0]), Y(a[1])); c.lineTo(X(a[0] + b[0]), Y(a[1] + b[1])); c.lineTo(X(b[0]), Y(b[1])); c.closePath(); c.stroke(); c.setLineDash([]);
+      const arrow = (p: L.P2, color: string, wd: number, lbl: string) => { const x1 = X(p[0]), y1 = Y(p[1]), x0 = X(0), y0 = Y(0), an = Math.atan2(y1 - y0, x1 - x0); c.strokeStyle = color; c.fillStyle = color; c.lineWidth = wd; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); if (Math.abs(x1) < w * 3 && Math.abs(y1) < h * 3) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - 10 * Math.cos(an - 0.4), y1 - 10 * Math.sin(an - 0.4)); c.lineTo(x1 - 10 * Math.cos(an + 0.4), y1 - 10 * Math.sin(an + 0.4)); c.closePath(); c.fill(); } c.font = '700 13px system-ui, sans-serif'; c.textAlign = 'left'; c.fillStyle = color; const lx = Math.max(6, Math.min(w - 26, x1 + 6)), ly = Math.max(14, Math.min(h - 6, y1 - 6)); c.fillText(lbl, lx, ly); };
+      arrow(a, pal.ink, 2.4, 'a1'); arrow(b, pal.ink, 2.4, 'a2');
+      const redSame = Math.abs(u[0] - a[0]) + Math.abs(u[1] - a[1]) + Math.abs(v[0] - b[0]) + Math.abs(v[1] - b[1]) < 1e-9;
+      if (!redSame) { arrow(u, col.b, 3, 'u'); arrow(v, col.b, 3, 'v'); }
+      return;
+    }
+    if (ex.mode === 'random' && RND) {
+      const s = w, X = (x: number) => x * s;
+      for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) for (const p of RND.pts) { const x = p[0] + dx, y = p[1] + dy; if (x < -RND.r || x > 1 + RND.r || y < -RND.r || y > 1 + RND.r) continue; c.beginPath(); c.arc(X(x), X(y), RND.r * s, 0, 6.2832); c.fillStyle = col.a + (dx || dy ? '22' : '44'); c.fill(); c.strokeStyle = col.a; c.lineWidth = 1; c.stroke(); }
+      return;
+    }
+    if (ex.mode === 'cell3d' || ex.mode === 'typed3') { draw3d(c, w, h, pal); return; }
+    if (ex.mode === 'layers') { drawLayers(c, w, h, pal); return; }
+    if (ex.mode === 'high') drawBars(c, w, h, pal);
+  }
+  function rot(x: number, y: number, z: number): [number, number, number] { const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; return [x1, y1, z2]; }
+  function draw3d(c: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    const col = COL(pal), ext = ex.mode === 'cell3d' ? 1.2 : Math.max(1, ...SP.map((s) => Math.hypot(s.x, s.y, s.z) + s.r)) * 1.05, sc = (0.5 * Math.min(w, h)) / ext;
+    const T = SP.map((s) => { const p = rot(s.x, s.y, s.z); return { sx: w / 2 + p[0] * sc, sy: h / 2 - p[1] * sc, z: p[2], r: s.r * sc, cls: s.cls }; });
+    if (ex.mode === 'cell3d') { c.strokeStyle = pal.muted; c.lineWidth = 1.2; const cs: [number, number, number][] = []; for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) for (const d of [-0.5, 0.5]) cs.push([a, b, d]); const pr = cs.map((p) => { const t = rot(...p); return [w / 2 + t[0] * sc, h / 2 - t[1] * sc]; }); c.beginPath(); for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { const diff = (cs[i][0] !== cs[j][0] ? 1 : 0) + (cs[i][1] !== cs[j][1] ? 1 : 0) + (cs[i][2] !== cs[j][2] ? 1 : 0); if (diff === 1) { c.moveTo(pr[i][0], pr[i][1]); c.lineTo(pr[j][0], pr[j][1]); } } c.stroke(); }
+    c.strokeStyle = pal.ink; c.globalAlpha = 0.55; c.lineWidth = 1.4; c.beginPath(); for (const [i, j] of BONDS) { c.moveTo(T[i].sx, T[i].sy); c.lineTo(T[j].sx, T[j].sy); } c.stroke(); c.globalAlpha = 1;
+    const order = T.map((_, i) => i).sort((i, j) => T[i].z - T[j].z);
+    for (const i of order) { const t = T[i], base = t.cls === 0 ? col.a : col.b; const g = c.createRadialGradient(t.sx - t.r * 0.35, t.sy - t.r * 0.35, t.r * 0.1, t.sx, t.sy, t.r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, base); g.addColorStop(1, base); c.beginPath(); c.arc(t.sx, t.sy, t.r, 0, 6.2832); c.fillStyle = g; c.globalAlpha = 0.9; c.fill(); c.globalAlpha = 1; c.strokeStyle = pal.ink; c.lineWidth = 0.8; c.stroke(); }
+  }
+  function drawLayers(c: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    const col = [pal.accent, pal.accent2, pal.good], idx = (ch: string) => 'ABC'.indexOf(ch), a: L.P2 = [1, 0], b: L.P2 = [0.5, S3 / 2], off = (ch: string): L.P2 => { const k = idx(ch) / 3; return [(a[0] + b[0]) * k, (a[1] + b[1]) * k]; };
+    const topH = Math.round(h * 0.52), sc = w / 5.2, cx0 = w / 2, cy0 = topH / 2;
+    c.save(); c.beginPath(); c.rect(0, 0, w, topH); c.clip();
+    const used = [...new Set([...STK])], topCh = STK[STK.length - 1];
+    for (const ch of used) { const o = off(ch), isTop = ch === topCh; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = i * a[0] + j * b[0] + o[0], y = i * a[1] + j * b[1] + o[1], X = cx0 + (x - 0.5) * sc, Y = cy0 - (y - 0.3) * sc; if (X < -sc || X > w + sc || Y < -sc || Y > topH + sc) continue; c.beginPath(); c.arc(X, Y, sc * 0.5, 0, 6.2832); c.fillStyle = col[idx(ch)] + (isTop ? '55' : '22'); c.fill(); c.strokeStyle = col[idx(ch)]; c.lineWidth = isTop ? 2.2 : 1.2; c.stroke(); } }
+    c.restore(); c.strokeStyle = pal.line; c.beginPath(); c.moveTo(0, topH); c.lineTo(w, topH); c.stroke();
+    // side view along a: y and z
+    const sideH = h - topH, n = STK.length; let z = 0; const zs: number[] = [];
+    [...STK].forEach((ch, k) => { if (k) z += L.layerGap(STK[k - 1] as L.Layer, ch as L.Layer); zs.push(z); });
+    const sc2 = Math.min(w / 4.4, (sideH - 20) / (z + 1.2));
+    [...STK].forEach((ch, k) => { const o = off(ch)[1]; for (let m = -3; m <= 3; m++) { const y = o + m * (S3 / 2), X = w / 2 + (y - 0.9) * sc2, Y = h - 14 - (zs[k] + 0.5) * sc2; if (X < -sc2 || X > w + sc2) continue; c.beginPath(); c.arc(X, Y, sc2 * 0.5, 0, 6.2832); c.fillStyle = col[idx(ch)] + 'aa'; c.fill(); c.strokeStyle = pal.ink; c.lineWidth = 1; c.stroke(); } c.fillStyle = pal.ink; c.font = '700 14px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(ch, 8, h - 14 - (zs[k] + 0.5) * sc2 + 5); });
+    c.fillStyle = pal.muted; c.font = '12px system-ui, sans-serif'; c.fillText('top view', 8, 16); c.fillText('side view', 8, topH + 16); void n;
+  }
+  function drawBars(c: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    const rows = L.highDimensions(), pad = 34, bw = (w - pad * 2) / rows.length; c.font = '12px system-ui, sans-serif'; c.textAlign = 'center';
+    c.strokeStyle = pal.line; c.lineWidth = 1; c.beginPath(); c.moveTo(pad, h - 30); c.lineTo(w - 8, h - 30); c.stroke();
+    rows.forEach((r, i) => { const x = pad + i * bw + bw * 0.15, ww = bw * 0.7, hh = Math.max(1.5, r.density * (h - 70)); c.fillStyle = pal.accent; c.fillRect(x, h - 30 - hh, ww, hh); c.fillStyle = pal.ink; c.fillText(String(r.dim), x + ww / 2, h - 14); c.fillText(r.density >= 0.01 ? fmt(r.density, 2) : '0.002', x + ww / 2, h - 34 - hh); });
+    c.fillStyle = pal.muted; c.textAlign = 'left'; c.fillText('density of the best known lattice packing, by dimension', pad, 16);
+  }
+  function draw() { size(); paint(ctx, W, H, pagePalette()); legendRender(); }
+  function legendRender() { const pal = pagePalette(), col = COL(pal), l = q('.lp-leg'); l.replaceChildren(); for (const e of legend) { const s = document.createElement('span'); s.style.marginRight = '14px'; const i = document.createElement('i'); i.style.background = (col as Record<string, string>)[e.col] ?? pal.ink; s.append(i, e.t); l.append(s); } }
+  function renderFacts() {
+    const v = q('.lp-verdict'); v.textContent = verdict.text; v.className = 'lp-verdict ' + verdict.cls;
+    q('.lp-facts').replaceChildren(...facts.map((f) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = f.k; dd.textContent = f.v; if (f.s) { const sm = document.createElement('small'); sm.textContent = f.s; dd.append(sm); } d.append(dt, dd); return d; }));
+    q('.lp-note').textContent = note;
+  }
+
+  // ---------- controls ----------
+  function buildInputs() {
+    const box = q('.lp-in'); box.replaceChildren();
+    const n = ex.mode === 'plane' ? 2 : ex.mode === 'typed3' ? 3 : 0; if (!n) return;
+    for (let r = 0; r < n; r++) { const row = document.createElement('div'); row.className = 'lp-vec'; row.style.setProperty('--n', String(n)); const lab = document.createElement('span'); lab.textContent = `a${r + 1} =`; row.append(lab); for (let c = 0; c < n; c++) { const inp = document.createElement('input'); inp.className = 'lp-vi'; inp.inputMode = 'decimal'; inp.value = String(Math.round(ex.vec![r * n + c] * 1e12) / 1e12); inp.setAttribute('aria-label', `a${r + 1}, ${'xyz'[c]}`); inp.addEventListener('input', () => schedule()); row.append(inp); } box.append(row); }
+  }
+  function buildControls() {
+    const box = q('.lp-ctl'); box.replaceChildren(); P = {};
+    for (const p of ex.params) { P[p.k] = p.def; const d = document.createElement('label'); d.className = 'lp-par'; d.innerHTML = '<span></span><input type="range" /><output></output>'; d.querySelector('span')!.textContent = p.label; const rg = d.querySelector('input')!, out = d.querySelector('output')!; rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.def); rg.setAttribute('aria-label', p.label); out.textContent = String(p.def); rg.addEventListener('input', () => { P[p.k] = Number(rg.value); out.textContent = rg.value; schedule(); }); box.append(d); }
+    if (ex.mode === 'random') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = 'New random packing'; b.addEventListener('click', () => { seed = (seed * 7 + 13) % 9973; build(); }); box.append(b); }
+    buildInputs();
+  }
+  let timer = 0; const schedule = () => { clearTimeout(timer); timer = window.setTimeout(build, 60); };
+  const sel = q<HTMLSelectElement>('.lp-ex');
+  for (const g of [...new Set(EX.map((e) => e.group))]) { const og = document.createElement('optgroup'); og.label = g; for (const e of EX.filter((x) => x.group === g)) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; og.append(o); } sel.append(og); }
+  function choose(id: string) { ex = EX.find((e) => e.id === id) ?? EX[0]; sel.value = ex.id; if (ex.seq) seq = ex.seq; vec = ex.vec ?? vec; yaw = 0.6; pitch = 0.45; buildControls(); build(); }
+  sel.addEventListener('change', () => choose(sel.value));
+
+  // ---------- pointer ----------
+  let drag: { x: number; y: number } | null = null;
+  const local = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * H) / r.height }; };
+  function readout(px: number, py: number) {
+    const h = q('.lp-hover');
+    if (ex.mode === 'plane' && PL?.info) { const s = planeScale(W, H), x = (px - W / 2) / s, y = -(py - H / 2) / s, { a, b } = PL, det = a[0] * b[1] - a[1] * b[0], fi = (x * b[1] - y * b[0]) / det, fj = (a[0] * y - a[1] * x) / det, i = Math.round(fi), j = Math.round(fj); h.textContent = `Nearest lattice point to the tap: ${i} a1 + ${j} a2 = (${fmt(i * a[0] + j * b[0], 4)}, ${fmt(i * a[1] + j * b[1], 4)}), at distance ${fmt(Math.hypot(i * a[0] + j * b[0], i * a[1] + j * b[1]), 4)} from the origin.`; return; }
+    if ((ex.mode === 'cell3d' || ex.mode === 'typed3') && SP.length) { const ext = ex.mode === 'cell3d' ? 1.2 : Math.max(1, ...SP.map((s) => Math.hypot(s.x, s.y, s.z) + s.r)) * 1.05, sc = (0.5 * Math.min(W, H)) / ext; let best = -1, bz = -Infinity; SP.forEach((s, k) => { const p = rot(s.x, s.y, s.z), dx = W / 2 + p[0] * sc - px, dy = H / 2 - p[1] * sc - py; if (Math.hypot(dx, dy) <= s.r * sc && p[2] > bz) { bz = p[2]; best = k; } }); if (best >= 0) { const s = SP[best]; h.textContent = ex.mode === 'cell3d' ? `Sphere at (${fmt(s.x + 0.5, 3)}, ${fmt(s.y + 0.5, 3)}, ${fmt(s.z + 0.5, 3)}) in cell units; ${s.cls === 0 ? 'a corner sphere' : ex.kind === 'bcc' ? 'the middle sphere' : 'a face sphere'}.` : `Lattice point (${fmt(s.x, 3)}, ${fmt(s.y, 3)}, ${fmt(s.z, 3)}).`; } else h.textContent = 'Tap a sphere to read its position. Drag to turn.'; return; }
+    if (ex.mode === 'random' && RND) { let best = -1, bd = Infinity; RND.pts.forEach((p, k) => { const d = Math.hypot(p[0] * W - px, p[1] * W - py); if (d < bd) { bd = d; best = k; } }); h.textContent = best >= 0 && bd <= RND.r * W ? `Circle ${best + 1} at (${fmt(RND.pts[best][0], 3)}, ${fmt(RND.pts[best][1], 3)}).` : 'Tap a circle.'; return; }
+    if (ex.mode === 'layers') h.textContent = 'Tap the letters above to change a layer.';
+  }
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); const p = local(e); drag = { x: e.clientX, y: e.clientY }; readout(p.x, p.y); });
+  cv.addEventListener('pointermove', (e) => { const p = local(e); if (!drag) { readout(p.x, p.y); return; } if (ex.mode === 'cell3d' || ex.mode === 'typed3') { yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(-1.5, Math.min(1.5, pitch + (e.clientY - drag.y) * 0.01)); drag = { x: e.clientX, y: e.clientY }; draw(); } });
+  const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.style.cursor = 'crosshair';
+
+  // ---------- downloads ----------
+  q('.lp-png').addEventListener('click', () => { const w = 1200, h = Math.round((1200 * H) / W), c = document.createElement('canvas'); c.width = w; c.height = h + 70; const x = c.getContext('2d')!; x.fillStyle = LIGHT.bg; x.fillRect(0, 0, w, h + 70); x.fillStyle = LIGHT.ink; x.font = '700 26px system-ui, sans-serif'; x.fillText(ex.label, 24, 38); x.font = '15px system-ui, sans-serif'; x.fillStyle = LIGHT.muted; x.fillText('fibub.com · Lattice packings · ' + (verdict.text.slice(0, 90)), 24, 60); x.save(); x.translate(0, 70); const k = w / W; x.scale(k, k); paint(x, W, H, LIGHT); x.restore(); c.toBlob((b) => { if (b) save(b, `${ex.id}.png`, 'image/png'); }); });
+  q('.lp-csv').addEventListener('click', () => { if (!csv.length) return; save(new Blob([csv.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }), `${ex.id}.csv`, 'text/csv'); });
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => draw());
+  (window as unknown as { __lp: unknown }).__lp = { get PL() { return PL; }, get RND() { return RND; }, get SP() { return SP; }, get seq() { return seq; }, get facts() { return facts; } };
+  choose('square');
+</script>
