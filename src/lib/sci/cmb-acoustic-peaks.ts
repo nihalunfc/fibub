@@ -9,8 +9,8 @@
 import * as R from './cosmic-recombination.ts';
 import { omegaR } from './cosmo.ts';
 
-export type CmbPars = { h: number; ombh2: number; omch2: number; Neff: number; ns: number; As: number; tau: number; Tcmb: number; Yp: number };
-export const PLANCK_CMB: CmbPars = { h: 0.674, ombh2: 0.0224, omch2: 0.12, Neff: 3.046, ns: 0.965, As: 2.1e-9, tau: 0.054, Tcmb: 2.7255, Yp: 0.245 };
+export type CmbPars = { /** sum of neutrino masses in eV (one massive species, as CAMB and Planck assume); 0 = all massless */ mnu: number; h: number; ombh2: number; omch2: number; Neff: number; ns: number; As: number; tau: number; Tcmb: number; Yp: number };
+export const PLANCK_CMB: CmbPars = { mnu: 0.06, h: 0.674, ombh2: 0.0224, omch2: 0.12, Neff: 3.046, ns: 0.965, As: 2.1e-9, tau: 0.054, Tcmb: 2.7255, Yp: 0.245 };
 
 export function cmbProblem(p: CmbPars): string | null {
   if (Object.values(p).some((v) => !Number.isFinite(v))) return 'Every parameter needs a number.';
@@ -18,6 +18,7 @@ export function cmbProblem(p: CmbPars): string | null {
   if (!(p.ombh2 >= 0.005 && p.ombh2 <= 0.08)) return 'The baryon density Ωb h² must be between 0.005 and 0.08.';
   if (!(p.omch2 >= 0.02 && p.omch2 <= 0.5)) return 'The cold dark matter density Ωc h² must be between 0.02 and 0.5.';
   if ((p.ombh2 + p.omch2) / (p.h * p.h) >= 0.98) return 'Ωm = (Ωb h² + Ωc h²) / h² must stay below 0.98 so that a cosmological constant is left.';
+  if (!(p.mnu >= 0 && p.mnu <= 0.6)) return 'The neutrino mass sum must be between 0 and 0.6 eV.';
   if (!(p.Neff >= 1 && p.Neff <= 6)) return 'N_eff must be between 1 and 6.';
   if (!(p.ns >= 0.7 && p.ns <= 1.3)) return 'The spectral index n_s must be between 0.7 and 1.3.';
   if (!(p.As >= 5e-10 && p.As <= 1e-8)) return 'The amplitude A_s must be between 5e-10 and 1e-8.';
@@ -39,11 +40,15 @@ export type Background = {
   H0: number; Oc: number; Ob: number; Og: number; On: number; Om: number; OL: number; Rnu: number; R0: number;
   E2: (a: number) => number; calH: (a: number) => number;
 };
-/** Densities (fractions of critical today) and expansion rate; lengths in Mpc, so H0 = h / 2997.92458 per Mpc. */
+/** Densities (fractions of critical today) and expansion rate; lengths in Mpc, so H0 = h / 2997.92458 per Mpc.
+ *  A neutrino mass is treated with the mean-energy approximation rho_nu(a) = rho_rel(a) sqrt(1 + (a m / 3.15 k T_nu0)^2) for one massive species. */
 export function backgroundFor(p: CmbPars): Background {
   const H0 = p.h * 100 / C_KMS, h2 = p.h * p.h, Orad = omegaR(p.h * 100, p.Tcmb, p.Neff), Og = Orad / (1 + 0.22711 * p.Neff), On = Orad - Og;
-  const Oc = p.omch2 / h2, Ob = p.ombh2 / h2, Om = Oc + Ob, OL = 1 - Om - Orad;
-  const E2 = (a: number) => Om / (a * a * a) + Orad / (a * a * a * a) + OL;
+  const Oc = p.omch2 / h2, Ob = p.ombh2 / h2, Om = Oc + Ob, OnOne = On / p.Neff, Tnu0 = 8.617333262e-5 * p.Tcmb * Math.cbrt(4 / 11), xnu = p.mnu / (3.15 * Tnu0);
+  const nuMass = (a: number) => OnOne * Math.sqrt(1 + a * a * xnu * xnu) / (a * a * a * a);
+  const rest = (a: number) => Om / (a * a * a) + Og / (a * a * a * a) + (On - OnOne) / (a * a * a * a) + nuMass(a);
+  const OL = 1 - rest(1);
+  const E2 = (a: number) => rest(a) + OL;
   return { H0, Oc, Ob, Og, On, Om, OL, Rnu: On / Orad, R0: 3 * Ob / (4 * Og), E2, calH: (a) => a * H0 * Math.sqrt(E2(a)) };
 }
 
@@ -69,10 +74,10 @@ export type Summary = {
 };
 export function summarise(p: CmbPars, T?: R.Thermal): { sum: Summary; T: R.Thermal } {
   const rp = recombFor(p); T = T ?? R.solveRecombination(rp);
-  const zstar = R.crossing(T, T.tauRec, 1), rs = R.soundHorizonAt(rp, zstar), dm = R.comovingDistanceMpc(rp, zstar), bg = backgroundFor(p);
+  const zstar = R.crossing(T, T.tauRec, 1), rs = R.soundHorizonAt(rp, zstar), bg = backgroundFor(p), dm = conformalAt(bg, 1) - conformalAt(bg, 1 / (1 + zstar));
   const vis = R.visibilityPeak(T);
   const sigZ = vis.fwhm / 2.3548, sigEta = sigZ * C_LIGHT / R.background(rp).Hz(zstar) / MPC;
-  const Orad = bg.Og + bg.On, zeq = bg.Om / Orad - 1;
+  const Orad = bg.Og + bg.On, zeq = bg.Om / Orad - 1; // z_eq with all neutrinos counted as radiation
   return { T, sum: { zstar, rs, dm, theta: rs / dm, lA: Math.PI * dm / rs, kD: silkScale(p, T, zstar), zeq, Rstar: bg.R0 / (1 + zstar), Rnu: bg.Rnu, sigmaEta: sigEta } };
 }
 

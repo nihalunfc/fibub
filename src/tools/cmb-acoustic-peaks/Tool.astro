@@ -4,7 +4,7 @@
 import '../../styles/astro.css';
 import Downloads from '../../components/Downloads.astro';
 const fields = [
-  { f: 'h', l: 'h (H0 / 100)' }, { f: 'ombh2', l: 'Baryons Ωb h²' }, { f: 'omch2', l: 'Dark matter Ωc h²' }, { f: 'Neff', l: 'Neutrino species N_eff' },
+  { f: 'h', l: 'h (H0 / 100)' }, { f: 'ombh2', l: 'Baryons Ωb h²' }, { f: 'omch2', l: 'Dark matter Ωc h²' }, { f: 'Neff', l: 'Neutrino species N_eff' }, { f: 'mnu', l: 'Neutrino mass Σm (eV)' },
   { f: 'ns', l: 'Spectral index n_s' }, { f: 'As', l: 'Amplitude A_s (× 10⁻⁹)' }, { f: 'tau', l: 'Reionisation τ' }, { f: 'Yp', l: 'Helium fraction Yp' },
 ];
 ---
@@ -25,7 +25,7 @@ const fields = [
       {fields.map((x) => <label>{x.l} <input class={`cap-${x.f}`} data-f={x.f} inputmode="decimal" /></label>)}
       <label>Largest multipole <select class="cap-lmax"><option value="1500">1500 (fast)</option><option value="2000" selected>2000</option><option value="2500">2500 (slowest)</option></select></label>
     </div>
-    <p class="ax-help">Flat universe, adiabatic scalar fluctuations, massless neutrinos. Ωb h² and Ωc h² are the physical densities of baryons and cold dark matter; a cosmological constant fills the rest. The first peak sits near ℓ = π / θ*, and changing h at fixed Ωb h² and Ωc h² moves it.</p>
+    <p class="ax-help">Flat universe, adiabatic scalar fluctuations, one massive neutrino species (Σm, as Planck assumes) plus massless ones. Ωb h² and Ωc h² are the physical densities of baryons and cold dark matter; a cosmological constant fills the rest. The first peak sits near ℓ = π / θ*, and changing h at fixed Ωb h² and Ωc h² moves it.</p>
     <label class="ax-check"><input type="checkbox" class="cap-cmp" checked /> Show the Planck-like curve for comparison (dashed)</label>
     <p class="ax-err cap-err" hidden></p>
   </div>
@@ -68,9 +68,9 @@ const fields = [
   const PRE: Record<string, Partial<K.CmbPars>> = {
     planck: {}, highb: { ombh2: 0.03 }, lowb: { ombh2: 0.015 }, highc: { omch2: 0.15 }, neff: { Neff: 4 }, lowh: { h: 0.6 }, tilt: { ns: 1 }, notau: { tau: 0 },
   };
-  const F = ['h', 'ombh2', 'omch2', 'Neff', 'ns', 'As', 'tau', 'Yp'] as const;
+  const F = ['h', 'ombh2', 'omch2', 'Neff', 'mnu', 'ns', 'As', 'tau', 'Yp'] as const;
   const setPreset = (id: string) => { const p = { ...K.PLANCK_CMB, ...PRE[id] }; F.forEach((f) => { q<HTMLInputElement>(`.cap-${f}`).value = String(f === 'As' ? p.As * 1e9 : p[f]); }); };
-  const read = (): K.CmbPars => ({ ...K.PLANCK_CMB, h: num(val('.cap-h')), ombh2: num(val('.cap-ombh2')), omch2: num(val('.cap-omch2')), Neff: num(val('.cap-Neff')), ns: num(val('.cap-ns')), As: num(val('.cap-As')) * 1e-9, tau: num(val('.cap-tau')), Yp: num(val('.cap-Yp')) });
+  const read = (): K.CmbPars => ({ ...K.PLANCK_CMB, h: num(val('.cap-h')), ombh2: num(val('.cap-ombh2')), omch2: num(val('.cap-omch2')), Neff: num(val('.cap-Neff')), mnu: num(val('.cap-mnu')), ns: num(val('.cap-ns')), As: num(val('.cap-As')) * 1e-9, tau: num(val('.cap-tau')), Yp: num(val('.cap-Yp')) });
   const COL = ['#0072B2', '#D55E00', '#009E73'];
   let fig: Figure | null = null, report: Section[] = [], copyText = '', tab = '', cur: K.Spectrum | null = null, base: K.Spectrum | null = null, run = 0, svgText = '';
   const fillTable = (t: HTMLTableElement, head: string[], rows: string[][]) => {
