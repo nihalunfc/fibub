@@ -7,7 +7,7 @@ export default async ({ page, check, BASE }) => {
   // default column at 1.3 Pcr: k = 0.6474, end slope 80.7 degrees, bow 0.3615
   const c = await page.evaluate(() => ({ k: window.__el.col.k, d: window.__el.col.delta, a: window.__el.col.alpha }));
   check(Math.abs(c.k - 0.6474) < 5e-4 && Math.abs(c.d - 0.3615) < 5e-4, 'elastica: column at 1.3 times the critical load has k 0.6474 and bow 0.3615');
-  check((await txt('.el-facts')).includes('80.7'), 'elastica: end slope 80.7 degrees is shown');
+  check((await txt('.el-facts')).includes('80.69'), 'elastica: end slope 80.69 degrees is shown');
   // below the critical load it stays straight
   await ex('Broken: below the critical load nothing bends');
   check((await txt('.el-status')).includes('stays straight'), 'elastica: below the critical load the rod stays straight');

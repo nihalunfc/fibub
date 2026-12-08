@@ -7,11 +7,11 @@ export default async ({ page, check, BASE, OUT }) => {
   check((await txt('.ot-pills')).includes('Hungarian') && (await txt('.ot-facts')).includes('Exact W1'), 'optimal-transport: default shows the Hungarian method and exact W1');
   await pick('Slide a row sideways (W1 = the shift)');
   const f = await txt('.ot-facts');
-  check(/Exact W1\s*0\.4\b/.test(f) && /Exact W2\s*0\.4\b/.test(f), `optimal-transport: shifted row has W1 = W2 = 0.4 (${f.slice(0, 80)})`);
+  check(/Exact W1\s*0\.4(?![0-9])/.test(f) && /Exact W2\s*0\.4(?![0-9])/.test(f), `optimal-transport: shifted row has W1 = W2 = 0.4 (${f.slice(0, 80)})`);
   check(/0\.4214/.test(f), 'optimal-transport: Sinkhorn at eps 0.05 costs 0.4214 for W1');
   // switching the plan changes nothing about the exact numbers and does not break
   await page.click('[data-plan=sink]'); await page.waitForTimeout(300);
-  check(/Exact W1\s*0\.4\b/.test(await txt('.ot-facts')) && !(await txt('.ot')).includes('NaN'), 'optimal-transport: drawing the Sinkhorn plan keeps the exact values');
+  check(/Exact W1\s*0\.4(?![0-9])/.test(await txt('.ot-facts')) && !(await txt('.ot')).includes('NaN'), 'optimal-transport: drawing the Sinkhorn plan keeps the exact values');
   // unequal counts use the flow
   await pick('Unequal numbers of points (mass must split)');
   check((await txt('.ot-pills')).includes('min-cost flow'), 'optimal-transport: unequal counts switch to min-cost flow');

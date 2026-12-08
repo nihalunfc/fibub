@@ -6,9 +6,9 @@ export default async ({ page, check, BASE }) => {
   const ex = async (label) => { await page.selectOption('.pv .pv-ex', { label }); await page.waitForTimeout(300); await page.evaluate(() => window.__pv.stop()); };
   const adv = (T) => page.evaluate((T) => { window.__pv.advance(T); return window.__pv.t; }, T);
   // pair translates at G/(2 pi d)
-  await ex('A pair that travels (equal and opposite)'); const p0 = await page.evaluate(() => window.__pv.x[0]); const t1 = await adv(4); const p1 = await page.evaluate(() => window.__pv.x[0]);
-  const t0 = t1 - 4; check(Math.abs((p1 - p0) / 4 - 1 / (2 * Math.PI)) < 2e-4 || Math.abs(Math.abs(p1 - p0) / 4 - 1 / (2 * Math.PI)) < 2e-4, 'point-vortices: pair speed is G/(2 pi d) = 0.1592 (' + (p1 - p0) / 4 + ')');
-  void t0;
+  await ex('A pair that travels (equal and opposite)'); const p0 = await page.evaluate(() => window.__pv.x[0]); const tb = await page.evaluate(() => window.__pv.t); const t1 = await adv(4); const p1 = await page.evaluate(() => window.__pv.x[0]);
+  // the tool may do less than asked in one go (step budget); the clock it shows is the truth
+  const el = t1 - tb; check(el > 1 && Math.abs(Math.abs(p1 - p0) / el - 1 / (2 * Math.PI)) < 2e-4, 'point-vortices: pair speed is G/(2 pi d) = 0.1592 (' + Math.abs(p1 - p0) / el + ')');
   // conserved quantities stay put in the chaotic four
   await ex('Four vortices: chaos'); await adv(20);
   const last = await page.evaluate(() => window.__pv.series.at(-1)); check(last.H < 1e-8 && last.P < 1e-8, 'point-vortices: four vortices keep H and impulse to 1e-8 (' + last.H + ', ' + last.P + ')');
@@ -27,7 +27,7 @@ export default async ({ page, check, BASE }) => {
   await ex('Kármán street, h/a = 0.281'); const sx0 = await page.evaluate(() => window.__pv.x.reduce((a, b) => a + b, 0)); await adv(5); const sx1 = await page.evaluate(() => window.__pv.x.reduce((a, b) => a + b, 0));
   check(Math.abs((sx1 - sx0) / 16 / 5 - 0.5 * Math.tanh(Math.PI * 0.281)) < 5e-3, 'point-vortices: street moves at (G/2a) tanh(pi h/a) = 0.354');
   // adding a vortex by tap
-  await ex('A pair that circles (equal strengths)'); await page.selectOption('.pv .pv-tool', 'add'); const box = await page.locator('.pv-main').boundingBox(); await page.mouse.click(box.x + box.width * 0.2, box.y + box.height * 0.2); await page.waitForTimeout(200);
+  await ex('A pair that circles (equal strengths)'); await page.selectOption('.pv .pv-tool', 'add'); await page.locator('.pv-main').scrollIntoViewIfNeeded(); const box = await page.locator('.pv-main').boundingBox(); await page.mouse.click(box.x + box.width * 0.2, box.y + box.height * 0.2); await page.waitForTimeout(200);
   check((await page.evaluate(() => window.__pv.nV)) === 3, 'point-vortices: a tap adds a vortex');
   check(!(await page.textContent('.pv')).includes('NaN'), 'point-vortices: no NaN on the page');
 };

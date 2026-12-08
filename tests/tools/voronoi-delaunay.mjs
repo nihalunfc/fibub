@@ -8,7 +8,7 @@ export default async ({ page, check, BASE }) => {
   const eul = await page.evaluate(() => { const C = window.__vd.C, n = window.__vd.pts.length; return { t: C.tris.length, want: 2 * n - 2 - C.hull.length, v: C.ec.violations }; });
   check(eul.t === eul.want && eul.v === 0, 'voronoi-delaunay: default points have 2n-2-h triangles and empty circles (' + eul.t + ')');
   // tapping adds a point
-  const box = await page.locator('.vd-main').boundingBox(); const n0 = await page.evaluate(() => window.__vd.pts.length);
+  await page.locator('.vd-main').scrollIntoViewIfNeeded(); const box = await page.locator('.vd-main').boundingBox(); const n0 = await page.evaluate(() => window.__vd.pts.length);
   await page.mouse.click(box.x + box.width * 0.93, box.y + box.height * 0.07); await page.waitForTimeout(200);
   check((await page.evaluate(() => window.__vd.pts.length)) === n0 + 1, 'voronoi-delaunay: a tap adds a point');
   // square grid: ties, 16 tie quads, and another order changes the edges

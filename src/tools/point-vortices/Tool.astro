@@ -257,6 +257,6 @@ import '../../styles/astro.css';
   fill(); labels(); applyExample(0); requestAnimationFrame(frame);
   (window as any).__pv = {
     get t() { return t; }, get nV() { return nV; }, get nT() { return nT; }, get frozen() { return frozen; }, get over() { return over; }, get G() { return G; }, get x() { return Array.from(vx()); }, get y() { return Array.from(vy()); }, get series() { return series; }, get twin() { return twin; },
-    stop() { running = false; }, go() { running = true; }, advance(T: number) { advanceBy(T); record(); dirty = true; }, get H0() { return H0; }, get dmin() { return P.minDistance(vx(), vy()); },
+    stop() { running = false; }, go() { running = true; }, advance(T: number) { advanceBy(T); record(); dirty = true; facts(); }, get H0() { return H0; }, get dmin() { return P.minDistance(vx(), vy()); },
   };
 </script>

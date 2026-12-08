@@ -103,7 +103,7 @@ import '../../styles/astro.css';
     return compile(node, vars);
   }
   const numIn = (s: string, what: string) => { const f = expr(s, what, []); const v = f([]); if (!Number.isFinite(v)) throw new Error(`${what} is not a number.`); return v; };
-  const polyText = (c: number[]) => c.map((v, i) => [v, i] as const).filter(([v]) => Math.abs(v) > 1e-12).reverse().map(([v, i], k) => { const s = Math.abs(v), t = Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(s)) : sig(s, 5); const body = i === 0 ? t : (t === '1' ? '' : t) + 'x' + (i > 1 ? '^' + i : ''); return (k === 0 ? (v < 0 ? '−' : '') : v < 0 ? ' − ' : ' + ') + body; }).join('') || '0';
+  const polyText = (c: number[]) => c.map((v, i) => [v, i] as const).filter(([v]) => Math.abs(v) > 1e-12).reverse().map(([v, i], k) => { const s = Math.abs(v), t = Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(s)) : String(+s.toPrecision(5)); const body = i === 0 ? t : (t === '1' ? '' : t) + 'x' + (i > 1 ? '^' + i : ''); return (k === 0 ? (v < 0 ? '−' : '') : v < 0 ? ' − ' : ' + ') + body; }).join('') || '0';
   const fact = (dt: string, dd: string, small = '') => `<div><dt>${dt}</dt><dd>${dd}${small ? `<small>${small}</small>` : ''}</dd></div>`;
   const P = () => ({ a: numIn(q<HTMLInputElement>('.op-a').value, 'α'), b: numIn(q<HTMLInputElement>('.op-b').value, 'β') });
 

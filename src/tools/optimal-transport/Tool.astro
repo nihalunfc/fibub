@@ -26,7 +26,7 @@ import '../../styles/astro.css';
     </div>
     <div class="ot-eps" style="margin-top:12px">
       <label>Blur &epsilon; for Sinkhorn: <b class="ot-epsv"></b>
-        <input type="range" class="ot-eps-r" min="0" max="100" step="1" value="66" aria-label="Epsilon" />
+        <input type="range" class="ot-eps-r" min="0" max="100" step="any" value="66" aria-label="Epsilon" />
       </label>
       <p class="ax-help">&epsilon; sets how much the plan is smeared. Large: every point sends a little to every other. Small: close to the exact plan, but slow, and the plain method runs out of numbers.</p>
       <label class="ax-check"><input type="checkbox" class="ot-log" /> Log-domain Sinkhorn (steadier for small &epsilon;)</label>
@@ -270,7 +270,7 @@ import '../../styles/astro.css';
   sel.innerHTML = '<option value="-1">Choose an example...</option>' + EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
   function load(e: Ex) {
     stop(); S.mode = e.mode; if (e.p) S.p = e.p; S.plan = e.plan ?? 'exact'; S.log = e.log ?? false; S.heavy = e.heavy ?? 1;
-    if (e.eps) S.epsPos = Math.max(0, Math.min(100, Math.round((Math.log10(e.eps) + 3.3) / 0.033)));
+    if (e.eps) S.epsPos = Math.max(0, Math.min(100, (Math.log10(e.eps) + 3.3) / 0.033));
     if (e.mode === '2d') { S.A = (e.A ?? []).map((p) => [...p] as O.Pt); S.B = (e.B ?? []).map((p) => [...p] as O.Pt); } else { const mx = Math.max(...(e.hA ?? [1]), ...(e.hB ?? [1]), 1e-9); S.hA = (e.hA ?? []).map((x) => x / mx); S.hB = (e.hB ?? []).map((x) => x / mx); }
     q('.ot-exnote').textContent = e.note; render();
   }
