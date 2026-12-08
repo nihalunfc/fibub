@@ -12,7 +12,7 @@ order: 11
 icon: sigma
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, scientific-notation-formatter, curve-fitter, unit-converter, physical-constants, lab-report-template, benford-law]
+related: [uncertainty-calculator, scientific-notation-formatter, curve-fitter, unit-converter, physical-constants, lab-report-template, benford-law, rounding-calculator]
 sources:
   - "Significant figure counting and the sum and product rules: standard school and university laboratory conventions. Rounding half to even: ISO 80000-1 (Annex B) and IEEE 754; value and uncertainty rounding: the GUM (JCGM 100:2008, section 7) and common lab-manual practice. Formulas and rules only; no text or tables copied."
   - "Checked against Python's decimal module (quantize with ROUND_HALF_UP and ROUND_HALF_EVEN) on 2,970 random numbers, four roundings each, with no mismatch."
