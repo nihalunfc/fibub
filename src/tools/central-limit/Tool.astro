@@ -1,0 +1,254 @@
+---
+// #T1800 Central limit: sample means (and sums) of any parent distribution turn normal; Q-Q plot, spread vs n, Berry-Esseen, Galton board.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cl">
+  <div class="ax-card">
+    <div class="ax-row cl-top">
+      <label class="cl-w">Parent distribution <select class="cl-par" aria-label="Parent distribution"></select></label>
+    </div>
+    <p class="ax-help cl-why"></p>
+    <label class="cl-list" hidden>Your values (any separator; repeats make a value more likely)<textarea class="cl-text" rows="3" spellcheck="false">1 2 2 3 3 3 4 10 25</textarea></label>
+    <label class="cl-al" hidden>Tail index α (1 to 20; below 2 breaks the theorem)<input class="cl-alpha" inputmode="decimal" value="1.5" /></label>
+    <p class="ax-err cl-err" role="alert" hidden></p>
+    <div class="ax-row cl-ctl">
+      <label class="cl-nl">Sample size n = <b class="cl-nv">5</b><input type="range" class="cl-n" min="0" max="15" step="1" value="3" aria-label="Sample size n" /></label>
+      <label>Samples drawn <select class="cl-m" aria-label="How many samples"><option value="200">200</option><option value="1000">1,000</option><option value="5000" selected>5,000</option><option value="20000">20,000</option></select></label>
+      <div class="ax-seg cl-stat" role="group" aria-label="Sample mean or sum"><button type="button" data-s="mean" aria-pressed="true">Mean</button><button type="button" data-s="sum" aria-pressed="false">Sum</button></div>
+      <button type="button" class="btn secondary small cl-again">Draw again</button>
+    </div>
+    <p class="ax-help cl-hint">Each sample is n values from the parent; the bars count how the sample means (or sums) land. n = 1 is the parent itself.</p>
+    <canvas class="cl-cv" role="img" aria-label="Histogram of sample means with the normal curve the theorem predicts" width="640" height="360"></canvas>
+    <p class="cl-read" aria-live="polite">Tap a bar to read it.</p>
+    <div class="ax-legend"><span><i style="background:var(--accent)"></i>your samples</span><span><i class="cl-lc" style="background:var(--accent2, #c26a00)"></i><b class="cl-lt">theorem's bell</b></span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Is it normal yet?</h2>
+    <p class="cl-verdict"></p>
+    <dl class="ax-facts cl-facts"></dl>
+    <h3 class="cl-h3">Q-Q plot</h3>
+    <p class="ax-help">Each dot is a quantile of your means against the same quantile of a perfect bell (both centred and scaled the same way). Dots on the diagonal mean normal. A bend means skew, a fan-out at the ends means heavy tails.</p>
+    <canvas class="cl-qq" role="img" aria-label="Q-Q plot of the sample means against the normal" width="640" height="360"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Standard error shrinks like 1/√n</h2>
+    <p class="ax-help cl-sehelp"></p>
+    <canvas class="cl-se" role="img" aria-label="Spread of the sample mean against n on log-log axes" width="640" height="340"></canvas>
+    <div class="ax-scroll"><table class="cl-tab"><thead><tr><th class="r">n</th><th class="r">Spread</th><th class="r">Skew</th><th class="r">B-E bound</th><th class="r">Gap</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">Skew is the skewness γ/√n of the mean. Berry-Esseen (B-E) is a guarantee: the cumulative curve of the standardised mean is never further than 0.4748·ρ/(σ³√n) from the bell (ρ = average |x−μ|³). "Gap" is the gap seen, which is measured from your samples and includes sampling noise of about ±0.03.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Galton board</h2>
+    <p class="ax-help">Every ball bounces left or right at each peg, a coin flip. Where it lands is the number of right-bounces: a sum of coin flips, so the heap grows into a bell. The curve is the exact binomial.</p>
+    <div class="ax-row"><label class="cl-nl">Rows of pegs = <b class="cl-rv">10</b><input type="range" class="cl-rows" min="4" max="14" step="1" value="10" aria-label="Rows of pegs" /></label></div>
+    <canvas class="cl-gb" role="img" aria-label="Galton board with falling balls and the heap they make" width="640" height="440"></canvas>
+    <div class="ax-row"><button type="button" class="btn secondary small cl-d1">Drop 1</button><button type="button" class="btn secondary small cl-d100">Drop 100</button><button type="button" class="btn secondary small cl-d1k">Drop 1,000 now</button><button type="button" class="btn secondary small cl-gc">Clear</button></div>
+    <p class="cl-gread" aria-live="polite">No balls yet.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cl-png">PNG</button><button type="button" class="btn secondary cl-csv">CSV of means</button><button type="button" class="btn secondary cl-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .cl-top { align-items: end; margin-top: 4px; }
+  .cl-w { flex: 1 1 260px; max-width: 460px; }
+  .cl-list, .cl-al { margin-top: 8px; max-width: 460px; }
+  .cl-ctl { margin-top: 10px; align-items: end; }
+  .ax .cl-nl { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink); }
+  .cl-nl input { width: 200px; max-width: 54vw; accent-color: var(--accent); }
+  .cl-cv, .cl-qq, .cl-se, .cl-gb { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .cl-cv { cursor: crosshair; }
+  .cl-read, .cl-gread { margin: 8px 0 0; font-size: 14px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .cl-verdict { margin: 0 0 12px; font-size: 15px; }
+  .cl-h3 { font-size: 16px; margin: 16px 0 0; }
+  .cl .ax-row.cl-ctl label { min-width: 0; }
+  .cl-tab td, .cl-tab th { padding: 6px 6px; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/central-limit';
+  import { niceTicks, tickLabel, logTicks } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.cl') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.cl-cv'), qq = $<HTMLCanvasElement>('.cl-qq'), se = $<HTMLCanvasElement>('.cl-se'), gb = $<HTMLCanvasElement>('.cl-gb');
+  const parSel = $<HTMLSelectElement>('.cl-par'), nS = $<HTMLInputElement>('.cl-n'), mSel = $<HTMLSelectElement>('.cl-m');
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  const NS = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 75, 100, 200, 300, 500, 1000];
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const ids = C.PARENT_IDS;
+  const names: Record<string, string> = { uniform: 'Uniform 0 to 1', exp: 'Exponential (skewed right)', die: 'Fair die', coin: 'Coin flip', lognormal: 'Skewed: log-normal', bimodal: 'Bimodal: two humps', custom: 'Your own list of values', cauchy: 'Broken: Cauchy (no mean)', pareto: 'Broken: Pareto, tail index α' };
+  parSel.innerHTML = ids.map((d) => `<option value="${d}">${names[d]}</option>`).join('');
+  parSel.value = 'exp';
+
+  let parent: C.Parent | null = null, n = 5, M = 5000, stat: C.Stat = 'mean', seed = 1, vals = new Float64Array(0), sorted = new Float64Array(0), sel = -1;
+  let view = { start: 0, w: 1, count: 1, h: new Float64Array(0), lo: 0, hi: 1, outside: 0 };
+  let rows: C.Row[] = [], rowTimer = 0, capped = '';
+
+  function err(m: string) { const e = $('.cl-err') as HTMLElement; e.hidden = !m; e.textContent = m; }
+  function build(): boolean {
+    const id = parSel.value as C.ParentId; ($('.cl-list') as HTMLElement).hidden = id !== 'custom'; ($('.cl-al') as HTMLElement).hidden = id !== 'pareto';
+    let o: { alpha?: number; list?: number[] } = {};
+    if (id === 'pareto') { const a = Number($<HTMLInputElement>('.cl-alpha').value.replace(',', '.')); if (!Number.isFinite(a)) { err('Type a number for the tail index, for example 1.5.'); return false; } o.alpha = a; }
+    if (id === 'custom') { const r = C.parseList($<HTMLTextAreaElement>('.cl-text').value); o.list = r.values; if (r.skipped) { /* skipped words are ignored, said below */ } }
+    const p = C.makeParent(id, o);
+    if ('error' in p) { err(p.error); return false; }
+    err(''); parent = p; $('.cl-why').textContent = p.why; return true;
+  }
+  function run() {
+    if (!parent) return;
+    const p = parent; capped = '';
+    let m = M; if (m * n > 8e6) { m = Math.max(200, Math.floor(8e6 / n)); capped = `Limited to ${m.toLocaleString()} samples at this n to stay fast.`; }
+    vals = C.simulate(p, n, m, seed, stat); sorted = C.sortedCopy(vals); sel = -1; $('.cl-read').textContent = 'Tap a bar to read it.';
+    const th = C.theory(p, n, stat), N = vals.length;
+    let lo: number, hi: number;
+    if (p.cauchy) { const s = stat === 'mean' ? 1 : n; lo = -8 * s; hi = 8 * s; }
+    else if (Number.isFinite(p.sd)) { lo = Math.min(th.mean - 4.2 * th.sd, C.quantile(sorted, 0.002)); hi = Math.max(th.mean + 4.2 * th.sd, C.quantile(sorted, 0.998)); lo = Math.max(lo, th.mean - 9 * th.sd); hi = Math.min(hi, th.mean + 9 * th.sd); }
+    else { lo = C.quantile(sorted, 0.005); hi = C.quantile(sorted, 0.97); hi += 0.1 * (hi - lo); }
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const b = C.binning(p, n, stat, lo, hi, 40), h = C.histogram(vals, b.start, b.w, b.count);
+    view = { ...b, h, lo, hi, outside: N - h.reduce((x, y) => x + y, 0) };
+    $('.cl-lt').textContent = p.cauchy ? "Cauchy curve (the means' true law)" : Number.isFinite(p.sd) ? `bell N(${f(th.mean, 3)}, ${f(th.sd, 3)}²)` : 'no bell exists';
+    ($('.cl-lc') as HTMLElement).style.visibility = p.cauchy || Number.isFinite(p.sd) ? 'visible' : 'hidden';
+    facts(th); paint(); clearTimeout(rowTimer); rowTimer = window.setTimeout(table, 30);
+  }
+  function facts(th: { mean: number; sd: number }) {
+    const p = parent!, N = vals.length, st = C.stats(vals), v = $('.cl-verdict'), el = $('.cl-facts');
+    const row = (k: string, val: string, sub = '') => `<div><dt>${k}</dt><dd>${val}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    const lab = stat === 'mean' ? 'sample means' : 'sample sums';
+    if (p.cauchy) {
+      const spread = C.robustSpread(sorted), one = 1.4826 * (stat === 'sum' ? n : 1);
+      v.textContent = `Broken: these ${lab} never settle. The typical spread (IQR/1.349) is ${f(spread, 3)} for n = ${n}, the same as ${f(1.4826, 4)} for a single Cauchy value${stat === 'sum' ? ` times n` : ''}. Averaging does not help, and the largest value drawn was ${f(Math.max(Math.abs(sorted[0]), Math.abs(sorted[N - 1])), 3)}.`;
+      el.innerHTML = row('Typical spread', f(spread, 3), `theory ${f(one, 4)}`) + row('Middle value (median)', f(C.quantile(sorted, 0.5), 3), 'theory 0') + row('Sample average of means', f(st.mean, 3), 'jumps around, no limit') + row('Biggest |value|', f(Math.max(Math.abs(sorted[0]), Math.abs(sorted[N - 1])), 4), 'one draw can dominate') + row('Berry-Esseen', 'does not apply', 'no finite variance');
+      return;
+    }
+    if (!Number.isFinite(p.sd)) {
+      v.textContent = `Broken: this parent has infinite variance, so the means do not converge to a normal. Sums scaled by n^(1/α) approach a skewed stable law instead. The mean is ${f(p.mean, 3)}, but the biggest single draw in your samples is ${f(sorted[N - 1], 4)} and the right tail stays long as n grows.`;
+      el.innerHTML = row('True mean', f(p.mean, 3), 'finite') + row('Mean of the means', f(st.mean, 3), 'jumps up with each big draw') + row('Typical spread', f(C.robustSpread(sorted), 3), `falls like n^${f(1 / (p.alpha ?? 1.5) - 1, 3)}`) + row('Largest value', f(sorted[N - 1], 4), 'heavy right tail') + row('Berry-Esseen', 'does not apply', 'no finite variance');
+      return;
+    }
+    const ks = C.ksNormal(sorted, th.mean, th.sd), be = C.berryEsseen(p, n), noise = 1.36 / Math.sqrt(N) + 0.01, sk = C.skewOfMean(p, n);
+    v.textContent = ks < noise ? `Looks normal: the largest gap between your ${lab} and the bell is ${f(ks, 3)}, about what ${N.toLocaleString()} samples would show by chance alone.` : `Not normal yet: the largest gap between your ${lab} and the bell is ${f(ks, 3)}, more than chance explains (about ${f(noise, 2)}). ${p.skew > 0.3 ? 'The parent is skewed, so try a larger n.' : 'Try a larger n.'}`;
+    el.innerHTML = row(stat === 'mean' ? 'Mean of means' : 'Mean of sums', f(st.mean, 4), `theory ${f(th.mean, 4)}`) + row('Spread (sd)', f(st.sd, 4), `theory ${f(th.sd, 4)}`) + row('Skewness', f(st.skew, 3), `theory γ/√n = ${f(sk, 3)}`) + row('Gap from the bell', f(ks, 3), 'largest, over the whole curve') + row('Berry-Esseen bound', Number.isFinite(be) ? f(be, 3) : 'none', Number.isFinite(be) ? 'the gap can never exceed this' : 'no finite third moment') + row('Parent skewness', f(p.skew, 3), `sd ${f(p.sd, 4)}`);
+  }
+
+  // ---------- drawing ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number) { const d = dpr(), w = Math.max(240, Math.min(680, c.parentElement!.clientWidth - 34)), h = Math.round(w * ar); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h }; }
+  const M0 = { l: 46, r: 10, t: 12, b: 30 };
+  function axes(ctx: CanvasRenderingContext2D, pal: Palette, w: number, h: number) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '11.5px system-ui, sans-serif'; }
+  function hist(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    axes(ctx, pal, w, h); if (!parent || !vals.length) return;
+    const p = parent, th = C.theory(p, n, stat), N = vals.length, pw = w - M0.l - M0.r, ph = h - M0.t - M0.b, X = (x: number) => M0.l + ((x - view.lo) / (view.hi - view.lo)) * pw;
+    const dens = Array.from(view.h, (c) => c / (N * view.w));
+    const curve = p.cauchy ? (x: number) => { const s = stat === 'mean' ? 1 : n; return 1 / (Math.PI * s * (1 + (x / s) ** 2)); } : Number.isFinite(p.sd) ? (x: number) => Math.exp(-0.5 * ((x - th.mean) / th.sd) ** 2) / (th.sd * Math.sqrt(2 * Math.PI)) : null;
+    let top = Math.max(...dens, 1e-12); if (curve) { top = Math.max(top, curve(p.cauchy ? 0 : th.mean)); } top *= 1.12;
+    const Y = (v: number) => M0.t + (1 - v / top) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const yt = niceTicks(0, top, 4), ys = yt.length > 1 ? yt[1] - yt[0] : 1; for (const t of yt) { ctx.beginPath(); ctx.moveTo(M0.l, Y(t)); ctx.lineTo(M0.l + pw, Y(t)); ctx.stroke(); ctx.fillText(tickLabel(t, ys), M0.l - 5, Y(t)); }
+    ctx.fillStyle = pal.accent; ctx.globalAlpha = 0.8;
+    dens.forEach((d, i) => { const x0 = X(view.start + i * view.w), x1 = X(view.start + (i + 1) * view.w); ctx.fillRect(x0 + 0.5, Y(d), Math.max(1, x1 - x0 - 1), M0.t + ph - Y(d)); });
+    ctx.globalAlpha = 1;
+    if (curve) { ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2.2; ctx.beginPath(); for (let i = 0; i <= 240; i++) { const x = view.lo + ((view.hi - view.lo) * i) / 240, y = Y(curve(x)); i ? ctx.lineTo(X(x), y) : ctx.moveTo(X(x), y); } ctx.stroke(); }
+    if (sel >= 0 && sel < view.count) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.strokeRect(X(view.start + sel * view.w), M0.t, X(view.start + (sel + 1) * view.w) - X(view.start + sel * view.w), ph); }
+    const xt = niceTicks(view.lo, view.hi, 6), xs = xt.length > 1 ? xt[1] - xt[0] : 1; ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.strokeStyle = pal.muted;
+    for (const t of xt) if (t >= view.lo && t <= view.hi) { ctx.fillText(tickLabel(t, xs), X(t), M0.t + ph + 6); ctx.beginPath(); ctx.moveTo(X(t), M0.t + ph); ctx.lineTo(X(t), M0.t + ph + 4); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(M0.l, M0.t + ph); ctx.lineTo(M0.l + pw, M0.t + ph); ctx.stroke();
+    if (view.outside > 0) { ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(`${view.outside.toLocaleString()} off the edges`, M0.l + pw - 4, M0.t + 2); }
+  }
+  function qqPlot(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    axes(ctx, pal, w, h); if (!sorted.length) return;
+    const L = 40, B = 30, T = 12, R = 10, pw = w - L - R, ph = h - T - B, lim = 4, med = C.quantile(sorted, 0.5), sp = C.robustSpread(sorted) || 1;
+    const X = (z: number) => L + ((z + lim) / (2 * lim)) * pw, Y = (z: number) => T + (1 - (z + lim) / (2 * lim)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let z = -4; z <= 4; z += 2) { ctx.beginPath(); ctx.moveTo(X(z), T); ctx.lineTo(X(z), T + ph); ctx.stroke(); ctx.moveTo(L, Y(z)); ctx.lineTo(L + pw, Y(z)); ctx.stroke(); ctx.fillText(String(z).replace('-', '−'), X(z), T + ph + 6); }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let z = -4; z <= 4; z += 2) ctx.fillText(String(z).replace('-', '−'), L - 5, Y(z));
+    ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(-lim), Y(-lim)); ctx.lineTo(X(lim), Y(lim)); ctx.stroke();
+    ctx.fillStyle = pal.accent; const K = Math.min(160, sorted.length);
+    for (let i = 0; i < K; i++) { const pr = (i + 0.5) / K, q = C.quantile(sorted, pr), z = C.normPpf(pr), s = (q - med) / sp, yc = Math.max(-lim, Math.min(lim, s)); ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(X(z), Y(yc), s !== yc ? 3.5 : 2.5, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('yours (up) vs normal (across)', L + 4, T + 2);
+  }
+  function seChart(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    axes(ctx, pal, w, h); if (!rows.length || !parent) { ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText('Working it out…', w / 2, h / 2); return; }
+    const L = 54, B = 32, T = 14, R = 12, pw = w - L - R, ph = h - T - B, p = parent, first = rows[0].spread;
+    const ys = rows.map((r) => r.spread).concat(rows.map((r) => C.reference(p, first, r.n))).filter((v) => v > 0 && Number.isFinite(v));
+    const yl = Math.min(...ys) / 1.3, yh = Math.max(...ys) * 1.3, lx = (v: number) => Math.log10(v), X = (v: number) => L + (lx(v) / 3) * pw, Y = (v: number) => T + (1 - (lx(v) - lx(yl)) / (lx(yh) - lx(yl))) * ph;
+    const gt = logTicks(yl, yh); ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const t of gt.minor) { ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(L + pw, Y(t)); ctx.stroke(); }
+    for (const t of gt.major) { ctx.strokeStyle = pal.line; ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(L + pw, Y(t)); ctx.stroke(); ctx.fillText(tickLabel(t, t, true), L - 5, Y(t)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const t of [1, 10, 100, 1000]) { ctx.strokeStyle = pal.line; ctx.beginPath(); ctx.moveTo(X(t), T); ctx.lineTo(X(t), T + ph); ctx.stroke(); ctx.fillText(String(t), X(t), T + ph + 6); }
+    ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); [1, 1000].forEach((n0, i) => { const y = Y(C.reference(p, first, n0)); i ? ctx.lineTo(X(n0), y) : ctx.moveTo(X(n0), y); }); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.5; ctx.beginPath(); rows.forEach((r, i) => (i ? ctx.lineTo(X(r.n), Y(r.spread)) : ctx.moveTo(X(r.n), Y(r.spread)))); ctx.stroke();
+    ctx.fillStyle = pal.accent; rows.forEach((r) => { ctx.beginPath(); ctx.arc(X(r.n), Y(r.spread), 3.5, 0, 7); ctx.fill(); });
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(Number.isFinite(p.sd) ? 'dots: sd of mean; dashed: σ/√n' : p.cauchy ? 'dots: spread; dashed: flat' : 'dots: spread; dashed: n^(1/α−1)', L + 6, T + 3);
+    ctx.textAlign = 'center'; ctx.fillText('sample size n (log scale)', L + pw / 2, h - 14);
+  }
+  function table() {
+    if (!parent) return; rows = C.scaling(parent, 1000, 5 + seed);
+    const sh = parent.cauchy ? 'Typical spread: flat. Means of Cauchy values are as spread out as one value.' : Number.isFinite(parent.sd) ? `Each 100-fold rise in n shrinks the spread 10-fold: on log-log axes it is a straight line of slope −½ (dashed). Parent sd = ${f(parent.sd, 4)}.` : `Infinite variance: the plain sd does not exist, so the typical spread (IQR/1.349) is shown. It shrinks like n^${f(1 / (parent.alpha ?? 1.5) - 1, 3)}, much slower than n^−0.5.`;
+    $('.cl-sehelp').textContent = sh;
+    const keep = [1, 2, 5, 10, 20, 50, 100, 1000];
+    $('.cl-tab tbody').innerHTML = rows.filter((r) => keep.includes(r.n)).map((r) => `<tr><td class="r">${r.n}</td><td class="r">${f(r.spread, 3)}</td><td class="r">${f(r.skew, 3)}</td><td class="r">${Number.isFinite(r.be) ? f(r.be, 3) : 'none'}</td><td class="r">${Number.isFinite(r.ks) ? f(r.ks, 3) : 'n/a'}</td></tr>`).join('');
+    paint();
+  }
+  const paint = () => {
+    const pal = pagePalette(); let a = size(cv, 0.56); hist(a.x, a.w, a.h, pal); a = size(qq, 0.56); qqPlot(a.x, a.w, a.h, pal); a = size(se, 0.5); seChart(a.x, a.w, a.h, pal); galtonDraw();
+  };
+  cv.addEventListener('pointerdown', (ev) => {
+    if (!vals.length) return; const r = cv.getBoundingClientRect(), pw = r.width - M0.l - M0.r, x = view.lo + ((ev.clientX - r.left - M0.l) / pw) * (view.hi - view.lo), i = Math.floor((x - view.start) / view.w);
+    if (i < 0 || i >= view.count) return; sel = i; const a = view.start + i * view.w, b = a + view.w, th = C.theory(parent!, n, stat);
+    const pred = Number.isFinite(th.sd) ? ` The bell predicts ${(100 * (C.normCdf((b - th.mean) / th.sd) - C.normCdf((a - th.mean) / th.sd))).toFixed(2)}%.` : '';
+    $('.cl-read').textContent = `${f(a, 4)} to ${f(b, 4)}: ${view.h[i].toLocaleString()} of ${vals.length.toLocaleString()} (${((100 * view.h[i]) / vals.length).toFixed(2)}%).${pred}`; paint();
+  });
+
+  // ---------- Galton board ----------
+  let rowsG = 10, bins = new Array(11).fill(0), balls: { path: boolean[]; t: number }[] = [], queue = 0, spawnAt = 0, raf = 0, gseed = 1, gu = C.rng(1), gtotal = 0;
+  const geom = (w: number, h: number) => { const topH = h * 0.55, dx = Math.min(w / (rowsG + 2), 38), dy = (topH - 24) / rowsG; return { dx, dy, top: 18, cx: w / 2, base: h - 26, binTop: topH + 8 }; };
+  function galtonDraw() {
+    const pal = pagePalette(), a = size(gb, 0.69), { x: ctx, w, h } = a; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const g = geom(w, h); ctx.fillStyle = pal.muted;
+    for (let r = 0; r < rowsG; r++) for (let k = 0; k <= r; k++) { ctx.beginPath(); ctx.arc(g.cx + (k - r / 2) * g.dx, g.top + r * g.dy, 2.4, 0, 7); ctx.fill(); }
+    const nb = rowsG + 1, bw = g.dx, mx = Math.max(1, ...bins, ...Array.from({ length: nb }, (_, k) => C.binomPmf(rowsG, k) * gtotal)), hh = g.base - g.binTop - 6;
+    ctx.fillStyle = pal.accent; ctx.globalAlpha = 0.85; bins.forEach((c, k) => { const bh = (c / mx) * hh; ctx.fillRect(g.cx + (k - rowsG / 2) * bw - bw / 2 + 1, g.base - bh, bw - 2, bh); }); ctx.globalAlpha = 1;
+    if (gtotal > 0) { ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < nb; k++) { const y = g.base - ((C.binomPmf(rowsG, k) * gtotal) / mx) * hh, x = g.cx + (k - rowsG / 2) * bw; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g.cx - (nb / 2) * bw, g.base); ctx.lineTo(g.cx + (nb / 2) * bw, g.base); ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let k = 0; k < nb; k++) ctx.fillText(String(k), g.cx + (k - rowsG / 2) * bw, g.base + 4);
+    ctx.fillStyle = pal.ink; for (const b of balls) { const r = Math.min(rowsG - 1e-9, b.t * rowsG), i = Math.floor(r), fr = r - i; let rights = 0; for (let j = 0; j < i; j++) if (b.path[j]) rights++; const x0 = (rights - i / 2), nx = x0 + (b.path[i] ? 0.5 : -0.5); ctx.beginPath(); ctx.arc(g.cx + (x0 + (nx - x0) * fr) * g.dx, g.top + (i + fr) * g.dy - 4, 4, 0, 7); ctx.fill(); }
+  }
+  function gread() {
+    if (!gtotal) { $('.cl-gread').textContent = 'No balls yet.'; return; }
+    let s = 0, s2 = 0; bins.forEach((c, k) => { s += c * k; s2 += c * k * k; }); const m = s / gtotal, sd = Math.sqrt(Math.max(0, s2 / gtotal - m * m));
+    $('.cl-gread').textContent = `${gtotal.toLocaleString()} balls: average slot ${f(m, 4)} (theory ${rowsG / 2}), spread ${f(sd, 3)} (theory √${rowsG}/2 = ${f(Math.sqrt(rowsG) / 2, 3)}).`;
+  }
+  function land(path: boolean[]) { bins[path.filter(Boolean).length]++; gtotal++; }
+  function loop(ts: number) {
+    raf = 0; if (queue > 0 && ts >= spawnAt) { const k = queue > 200 ? 4 : queue > 60 ? 2 : 1; for (let i = 0; i < k && queue > 0; i++, queue--) balls.push({ path: C.galtonBall(rowsG, gu), t: 0 }); spawnAt = ts + 45; }
+    for (const b of balls) b.t += 0.016 / 0.55 / 1; const done = balls.filter((b) => b.t >= 1); balls = balls.filter((b) => b.t < 1); done.forEach((b) => land(b.path));
+    galtonDraw(); gread(); if (queue > 0 || balls.length) raf = requestAnimationFrame(loop);
+  }
+  function drop(k: number, now = false) { if (now || reduce()) { for (let i = 0; i < k; i++) land(C.galtonBall(rowsG, gu)); galtonDraw(); gread(); return; } queue += k; if (!raf) raf = requestAnimationFrame(loop); }
+  function gclear() { bins = new Array(rowsG + 1).fill(0); gtotal = 0; balls = []; queue = 0; gu = C.rng(++gseed); galtonDraw(); gread(); }
+  $('.cl-d1').addEventListener('click', () => drop(1)); $('.cl-d100').addEventListener('click', () => drop(100)); $('.cl-d1k').addEventListener('click', () => drop(1000, true)); $('.cl-gc').addEventListener('click', gclear);
+  const rS = $<HTMLInputElement>('.cl-rows'); rS.addEventListener('input', () => { rowsG = Number(rS.value); $('.cl-rv').textContent = String(rowsG); gclear(); });
+
+  // ---------- wiring ----------
+  const redo = (rebuild = true) => { if (rebuild && !build()) return; run(); };
+  parSel.addEventListener('change', () => { if (build()) run(); });
+  $<HTMLTextAreaElement>('.cl-text').addEventListener('input', () => redo()); $<HTMLInputElement>('.cl-alpha').addEventListener('change', () => redo());
+  nS.addEventListener('input', () => { n = NS[Number(nS.value)]; $('.cl-nv').textContent = String(n); redo(false); });
+  mSel.addEventListener('change', () => { M = Number(mSel.value); redo(false); });
+  $('.cl-again').addEventListener('click', () => { seed++; redo(false); });
+  root.querySelectorAll<HTMLButtonElement>('.cl-stat button').forEach((b) => b.addEventListener('click', () => { stat = b.dataset.s as C.Stat; root.querySelectorAll('.cl-stat button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); $('.cl-hint').textContent = stat === 'mean' ? 'Each sample is n values from the parent; the bars count how the sample means land. n = 1 is the parent itself.' : 'Sums instead of means: the centre moves to n·μ and the spread grows like √n.'; redo(false); }));
+  window.addEventListener('resize', paint);
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `${parent!.name}, n = ${n}, ${vals.length} samples (${stat}s)\n${$('.cl-verdict').textContent}\n` + Array.from(root.querySelectorAll('.cl-facts div')).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.textContent}`).join('\n');
+  $('.cl-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.cl-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 672; const x = c.getContext('2d')!; x.scale(2, 2); hist(x, 600, 336, pagePalette()); c.toBlob((b) => b && save(b, 'central-limit.png', 'image/png')); });
+  $('.cl-csv').addEventListener('click', () => { if (!vals.length) return; const r: (string | number)[][] = [['sample', stat]]; vals.forEach((v, i) => r.push([i + 1, v])); save(new Blob([csv(r)], { type: 'text/csv' }), 'central-limit-samples.csv', 'text/csv'); });
+  if (build()) run(); gclear();
+</script>
