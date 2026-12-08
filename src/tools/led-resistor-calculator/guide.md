@@ -12,7 +12,7 @@ order: 626
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [resistor-colour-code, op-amp-calculator, circuit-simulator, battery-solar-sizing, pcb-trace-calculator, wire-size-calculator]
+related: [resistor-colour-code, op-amp-calculator, circuit-simulator, battery-solar-sizing, pcb-trace-calculator, wire-size-calculator, watts-to-lumens]
 sources:
   - "Ohm's law with a straight-line LED model, R = (Vsupply − n × Vf) / I, and P = I²R (general electronics)."
   - "E-series values from the fibub resistor colour code tool (IEC 60063 preferred numbers). Typical LED forward voltages in the list are rough, rounded general figures chosen by fibub, not taken from any data sheet."

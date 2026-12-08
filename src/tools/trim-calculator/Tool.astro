@@ -1,0 +1,151 @@
+---
+// #T1729 Trim calculator
+---
+<div class="tool-ui tr">
+  <section class="panel">
+    <h3>What are you trimming?</h3>
+    <div class="tr-row">
+      <label>Units <select data-k="units"><option value="ft">Feet and inches</option><option value="m">Metres</option></select></label>
+      <label>Trim type
+        <select data-k="type"><option value="base">Baseboard (skirting): doors come out</option><option value="crown">Crown or ceiling trim: whole walls</option><option value="casing">Door and window casing</option></select>
+      </label>
+      <label>Length of one stock piece <span class="tr-u">(ft)</span> <input data-k="stock" inputmode="decimal" value="8" /></label>
+      <label>Extra for waste and mistakes (%) <input data-k="waste" inputmode="decimal" value="10" /></label>
+      <label>Price of one piece <input data-k="price" inputmode="decimal" value="" placeholder="optional" /></label>
+    </div>
+  </section>
+  <section class="panel tr-wallsec">
+    <h3>Rooms</h3>
+    <p class="tr-small">Type each room's floor length and width and how many doors it has. A door takes its width off the longest walls.</p>
+    <div class="tr-rooms"></div>
+    <button type="button" class="tr-add">Add a room</button>
+    <div class="tr-row tr-doorw"><label>Door opening width <span class="tr-u">(ft)</span> <input data-k="doorw" inputmode="decimal" value="2.67" /></label></div>
+  </section>
+  <section class="panel tr-cassec" hidden>
+    <h3>Openings</h3>
+    <div class="tr-row">
+      <label>Number of doors <input data-k="dn" inputmode="decimal" value="3" /></label>
+      <label>Door width <span class="tr-u">(ft)</span> <input data-k="dw" inputmode="decimal" value="2.67" /></label>
+      <label>Door height <span class="tr-u">(ft)</span> <input data-k="dh" inputmode="decimal" value="6.67" /></label>
+      <label>Number of windows <input data-k="wn" inputmode="decimal" value="2" /></label>
+      <label>Window width <span class="tr-u">(ft)</span> <input data-k="ww" inputmode="decimal" value="3" /></label>
+      <label>Window height <span class="tr-u">(ft)</span> <input data-k="wh" inputmode="decimal" value="4" /></label>
+      <label>Trim face width <span class="tr-u">(ft)</span> <input data-k="cw" inputmode="decimal" value="0.27" /></label>
+      <label>Trimmed on <select data-k="sides"><option value="2">Both sides of the wall</option><option value="1">One side only</option></select></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="tr-big tr-need"></p>
+    <p class="tr-buy"></p>
+    <p class="tr-cost"></p>
+    <p class="tr-say tr-msg"></p>
+    <h3>Cut list</h3>
+    <ol class="tr-cuts"></ol>
+    <div class="tr-btns"><button type="button" class="tr-copy">Copy result</button><button type="button" class="tr-reset">Reset</button></div>
+  </section>
+  <p class="tr-fine">The cut list shows how the pieces fit on whole stock lengths, longest first, with 1/8 in saw cuts. Mitred corners and joints need a little extra, so keep the waste box at 10% or more and measure your own walls before you cut. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .tr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tr .panel { padding: 16px; }
+  .tr h3 { font-size: 16px; margin: 0 0 10px; }
+  .tr-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .tr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tr input, .tr select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .tr input:focus, .tr select:focus { border-color: var(--accent); outline: none; }
+  .tr button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .tr p { margin: 6px 0; overflow-wrap: anywhere; }
+  .tr-big { font-size: 24px; font-weight: 700; }
+  .tr-say, .tr-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .tr-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tr-tbl th, .tr-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .tr-tbl td:not(:first-child), .tr-tbl th:not(:first-child) { text-align: right; }
+  .tr-tbl tr.now td { font-weight: 700; }
+  .tr-wrap { overflow-x: auto; }
+  .tr-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .tr-r { display: grid; grid-template-columns: 1.4fr 1fr 1fr .7fr 44px; gap: 6px; align-items: end; margin-bottom: 8px; }
+  .tr-cuts { margin: 6px 0; padding-left: 22px; font-size: 14px; }
+  .tr [hidden] { display: none; }
+</style>
+
+<script>
+  import { baseRuns, crownRuns, casingRuns, plan, sum, type Room } from '../../lib/everyday/trim-calculator';
+  const root = document.querySelector('.tr') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const M = 0.3048;
+  let metric = false;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const fmt = (ft: number) => {
+    if (metric) return `${n(ft * M, 2)} m`;
+    let eighths = Math.round(ft * 96); const f = Math.floor(eighths / 96); eighths -= f * 96;
+    const inch = Math.floor(eighths / 8), e = eighths % 8;
+    const frac = e === 0 ? '' : ` ${e / (e % 2 ? 1 : e % 4 ? 2 : 4)}/${8 / (e % 2 ? 1 : e % 4 ? 2 : 4)}`;
+    return `${f}' ${inch}${frac}"`;
+  };
+  const rooms = out('tr-rooms');
+  const addRoom = (name: string, l: string, w: string, d: string) => {
+    const r = document.createElement('div'); r.className = 'tr-r';
+    r.innerHTML = `<label>Room<input class="tr-n" /></label><label>Length<input class="tr-l" inputmode="decimal" /></label><label>Width<input class="tr-w" inputmode="decimal" /></label><label>Doors<input class="tr-d" inputmode="decimal" /></label><button type="button" aria-label="Remove room">✕</button>`;
+    (r.querySelector('.tr-n') as HTMLInputElement).value = name; (r.querySelector('.tr-l') as HTMLInputElement).value = l; (r.querySelector('.tr-w') as HTMLInputElement).value = w; (r.querySelector('.tr-d') as HTMLInputElement).value = d;
+    (r.querySelector('button') as HTMLElement).addEventListener('click', () => { r.remove(); calc(); });
+    r.addEventListener('input', calc); rooms.append(r);
+  };
+  const cv = (v: string, f: number, d = 2) => { const x = num(v); return Number.isFinite(x) ? String(+(x * f).toFixed(d)) : v; };
+  const calc = () => {
+    const type = el('type').value;
+    (root.querySelector('.tr-wallsec') as HTMLElement).hidden = type === 'casing';
+    (root.querySelector('.tr-doorw') as HTMLElement).hidden = type !== 'base';
+    (root.querySelector('.tr-cassec') as HTMLElement).hidden = type !== 'casing';
+    const k = metric ? 1 / M : 1;
+    const stock = num(el('stock').value) * k, waste = num(el('waste').value), price = num(el('price').value);
+    const clear = (m: string) => { for (const c of ['tr-need', 'tr-buy', 'tr-cost']) out(c).textContent = ''; out('tr-cuts').innerHTML = ''; out('tr-msg').textContent = m; };
+    if (!(stock > 0)) return clear('Type the length of one stock piece (more than 0).');
+    if (!(waste >= 0 && waste <= 100)) return clear('Type waste between 0 and 100%.');
+    let runs: number[] = [];
+    if (type === 'casing') {
+      const g = (key: string) => num(el(key).value) * k;
+      const cw = g('cw'), dn = num(el('dn').value), wn = num(el('wn').value), sides = +el('sides').value;
+      if (![dn, wn].every((v) => v >= 0) || !(cw > 0)) return clear('Type counts of 0 or more and a trim width more than 0.');
+      if (dn > 0 && !(g('dw') > 0 && g('dh') > 0)) return clear('Type a door width and height more than 0.');
+      if (wn > 0 && !(g('ww') > 0 && g('wh') > 0)) return clear('Type a window width and height more than 0.');
+      runs = [...casingRuns({ w: g('dw'), h: g('dh'), n: dn }, sides, cw), ...casingRuns({ w: g('ww'), h: g('wh'), n: wn }, sides, cw)];
+    } else {
+      const doorW = num(el('doorw').value) * k;
+      const rows: Room[] = [...rooms.querySelectorAll('.tr-r')].map((r) => ({ name: (r.querySelector('.tr-n') as HTMLInputElement).value || 'Room', l: num((r.querySelector('.tr-l') as HTMLInputElement).value) * k, w: num((r.querySelector('.tr-w') as HTMLInputElement).value) * k, doors: num((r.querySelector('.tr-d') as HTMLInputElement).value || '0') }));
+      if (!rows.length) return clear('Add at least one room.');
+      if (rows.some((r) => !(r.l > 0) || !(r.w > 0) || !(r.doors >= 0))) return clear('Type a length and width more than 0 and doors of 0 or more for every room.');
+      if (type === 'base' && !(doorW >= 0)) return clear('Type the door width (0 or more).');
+      for (const r of rows) runs.push(...(type === 'base' ? baseRuns(r, doorW) : crownRuns(r)));
+    }
+    if (!runs.length) return clear('Nothing to trim: add a room, door or window.');
+    const p = plan(runs, stock, waste);
+    out('tr-need').textContent = `${fmt(p.net)} of trim (${n(p.net * M, 2)} m), ${runs.length} pieces`;
+    out('tr-buy').textContent = `Buy ${p.buy} piece${p.buy === 1 ? '' : 's'} of ${fmt(stock)} (${fmt(p.bought)} in all, ${fmt(p.spare)} to spare).`;
+    out('tr-cost').textContent = price >= 0 && el('price').value.trim() !== '' ? `Cost: ${p.buy} × ${n(price)} = ${n(p.buy * price)}.` : 'Type the price of one piece to see the cost.';
+    out('tr-msg').textContent = `Working: runs add up to ${fmt(p.net)}; the cut list needs ${p.packed} stock piece${p.packed === 1 ? '' : 's'}; ${n(waste, 0)}% extra needs ${p.byWaste}; the larger number is shown.${p.joins ? ` ${p.joins} run(s) are longer than one piece, so they are joined with scarf joints.` : ''}`;
+    out('tr-cuts').innerHTML = p.bins.map((b) => `<li>${b.map(fmt).join(' + ')}</li>`).join('');
+  };
+  const setUnits = () => {
+    const m = el('units').value === 'm'; if (m === metric) return;
+    const f = m ? M : 1 / M; metric = m;
+    for (const key of ['stock', 'doorw', 'dw', 'dh', 'ww', 'wh', 'cw']) el(key).value = cv(el(key).value, f, 2);
+    rooms.querySelectorAll('.tr-l, .tr-w').forEach((i) => ((i as HTMLInputElement).value = cv((i as HTMLInputElement).value, f, 2)));
+    root.querySelectorAll('.tr-u').forEach((s) => (s.textContent = metric ? '(m)' : '(ft)'));
+    calc();
+  };
+  el('units').addEventListener('change', setUnits);
+  for (const key of ['stock', 'waste', 'price', 'doorw', 'dn', 'dw', 'dh', 'wn', 'ww', 'wh', 'cw']) el(key).addEventListener('input', calc);
+  for (const key of ['type', 'sides']) el(key).addEventListener('change', calc);
+  out('tr-add').addEventListener('click', () => { addRoom(`Room ${rooms.children.length + 1}`, metric ? '3.5' : '12', metric ? '3' : '10', '1'); calc(); });
+  out('tr-copy').addEventListener('click', () => navigator.clipboard?.writeText([out('tr-need').textContent, out('tr-buy').textContent, out('tr-cost').textContent, ...[...out('tr-cuts').children].map((li, i) => `${i + 1}: ${li.textContent}`)].join('\n')));
+  out('tr-reset').addEventListener('click', () => {
+    el('units').value = 'ft'; metric = false; el('type').value = 'base'; el('stock').value = '8'; el('waste').value = '10'; el('price').value = ''; el('doorw').value = '2.67';
+    el('dn').value = '3'; el('dw').value = '2.67'; el('dh').value = '6.67'; el('wn').value = '2'; el('ww').value = '3'; el('wh').value = '4'; el('cw').value = '0.27'; el('sides').value = '2';
+    root.querySelectorAll('.tr-u').forEach((s) => (s.textContent = '(ft)'));
+    rooms.innerHTML = ''; addRoom('Living room', '15', '12', '1'); addRoom('Bedroom', '12', '10', '1'); calc();
+  });
+  addRoom('Living room', '15', '12', '1'); addRoom('Bedroom', '12', '10', '1'); calc();
+</script>
