@@ -4246,3 +4246,39 @@ return {
   ],
 };
 })();
+
+// ---- di-city-sewers ----
+export const di_city_sewers = (() => {
+// LSAT RC passage (urban history, detail and inference): why a city built its sewers as one system. Original, written for fibub.
+const it = rc('p4001');
+return {
+  group: 'p4001',
+  passage: { title: 'Passage: the city that put its sewers under the street', passage: `<p>Until the middle of the nineteenth century, many large cities disposed of their waste in a haphazard way. Households emptied pails into street gutters or into cesspits dug beneath the floor, and where a drain existed it usually ran into the nearest river, which was also the source of drinking water for the people downstream. Reports from the time describe a river so fouled in summer that fish died in it. Disease followed, but its cause was disputed. Most physicians held that illness spread through foul air, and so the early drains were built to carry the smell away, not to protect the water.</p>
+<p>The decision to build a single network of sewers under the streets, taking waste far from the city before releasing it, came to be accepted only after a series of epidemics and one particularly hot summer, when the smell from the river grew so strong that the city’s parliament could not meet. Fear of the smell, not any understanding of germs, persuaded the politicians, and the engineer in charge was given an unusual amount of money. He chose to build the pipes larger than the city then needed, on the ground that the population was certain to grow. Critics called the plan wasteful, and some members of the council thought the money better spent on roads. The work took years, and for much of that time the streets were open trenches.</p>
+<p>The results justified his choice, though not for the reason that had moved the politicians. In the years after the network opened, deaths from waterborne disease fell sharply, and later investigators concluded that the main benefit was the separation of waste from drinking water, an effect nobody had planned. The oversized pipes proved equally valuable: the city doubled in size within fifty years, and the network, built to a generous size, was able to serve it with only small additions. Many cities that built smaller systems at the time had to dig up their streets a second time.</p>
+<p>Historians sometimes present the story as a triumph of science over ignorance. That is not quite right. The engineer worked from the best available theory, which was mistaken about the cause of disease, and the politicians acted from disgust. What the episode shows is that a sound public work can come from poor reasoning, provided that someone is willing to build for a larger future than the one in view.</p>` },
+  items: [
+    it('lsat-rcd-34050', 2, 'detail', 'According to the passage, the early drains were built mainly to',
+      ['carry the smell away from the city', 'protect the drinking water of people downstream', 'prevent the spread of germs', 'serve a population that was expected to double', 'collect rainwater for the city’s parks'],
+      '<p>Paragraph 1: physicians held that illness spread through foul air, “and so the early drains were built to carry the smell away, not to protect the water.” {A}.</p>'),
+    it('lsat-rcd-34051', 2, 'detail', 'According to the passage, the politicians were persuaded to accept the plan by',
+      ['fear of the smell from the river', 'an understanding of germs', 'the cost of the existing cesspits', 'the engineer’s promise to save money', 'a rise in the price of drinking water'],
+      '<p>Paragraph 2: “Fear of the smell, not any understanding of germs, persuaded the politicians”. {A}. {B} is the reverse.</p>'),
+    it('lsat-rcd-34052', 3, 'inference', 'It can be inferred from the passage that the benefit that most reduced deaths from disease was',
+      ['one that the designers of the network had not set out to achieve', 'the one that the engineer expected', 'the removal of smells', 'a result of the pipes being oversized', 'the closing of the city’s parliament'],
+      '<p>Paragraph 3: the main benefit was the separation of waste from drinking water, “an effect nobody had planned”. {A}. The smell was what moved the politicians, not what saved lives most ({C}).</p>'),
+    it('lsat-rcd-34053', 3, 'inference', 'The passage most strongly suggests that cities that built smaller systems at the time',
+      ['had to do expensive work again as their populations grew', 'avoided the disease that other cities suffered', 'built better sewers than the engineer did', 'did not need any sewers', 'ignored the opinion of physicians'],
+      '<p>Paragraph 3 says “Many cities that built smaller systems at the time had to dig up their streets a second time.” {A}.</p>'),
+    it('lsat-rcd-34054', 4, 'function', 'The author mentions the hot summer in which parliament could not meet primarily in order to',
+      ['give an example of the event that pushed the politicians to act', 'show that the city’s population had doubled', 'prove that foul air causes disease', 'criticise the engineer’s plan', 'explain why the pipes were oversized'],
+      '<p>The summer is introduced as the moment when acceptance came: the smell grew so strong that parliament “could not meet”. {A}. The author does not endorse the foul-air theory ({C}).</p>'),
+    it('lsat-rcd-34055', 4, 'attitude', 'The author’s attitude toward the common account of the episode as “a triumph of science over ignorance” is best described as',
+      ['mild disagreement, since the reasoning behind the work was partly mistaken', 'complete agreement', 'anger at the historians who give it', 'uncertainty about whether the sewers worked', 'amusement at the engineer'],
+      '<p>The author says “That is not quite right” and explains that the theory was mistaken and the politicians acted from disgust. {A}. The wording is mild, as “not quite right” suggests.</p>'),
+    it('lsat-rcd-34056', 5, 'application', 'Which one of the following is most analogous to the engineer’s choice to build larger pipes than the city then needed?',
+      ['A school board that builds a school with more classrooms than it now needs, because it expects the neighbourhood’s population to grow', 'A shop that buys a large amount of stock because it is cheap and then cannot sell it', 'A town that widens a street after traffic has already become unbearable', 'A company that cancels a project because the cost has risen', 'A family that moves house to be nearer a school'],
+      '<p>The engineer built to a size the city would need in the future, not the size it then needed, and was proved right. The school board does the same: {A}. The other cases do not involve building for expected growth.</p>'),
+  ],
+};
+})();

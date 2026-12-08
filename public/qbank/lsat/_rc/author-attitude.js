@@ -3561,3 +3561,39 @@ return {
   ],
 };
 })();
+
+// ---- aa-farmland-solar ----
+export const aa_farmland_solar = (() => {
+// LSAT RC passage (land use, author attitude): solar panels above crops. Original, written for fibub.
+const it = rc('p4001');
+return {
+  group: 'p4001',
+  passage: { title: 'Passage: panels above the crops', passage: `<p>A growing number of farms in sunny regions now carry solar panels on tall frames over their fields, with crops growing in the shade below. The idea is attractive on its face. Land is scarce, and the usual objection to large solar plants is that they take farmland out of use; panels raised above the soil seem to let the same plot grow both food and electricity. Early reports from several trials have been encouraging, and enthusiasts speak as though a conflict between energy and farming had been dissolved. Some farm groups have already signed up whole districts on the strength of these reports.</p>
+<p>The reports deserve a closer look. Many of the favourable results come from hot, dry sites, where partial shade reduces water loss and protects leaves from scorching, so that crops grow as well under the panels as in the open, or better. Nobody should be surprised that shade helps in a heatwave. In cooler or cloudier places, the same shade costs crops light they need, and yields fall. The trials also tend to grow leafy vegetables and berries that tolerate shade; grain crops, which need full sun and large machines, have been tried far less. A result that holds for lettuce in a desert tells us little about wheat in a wet climate.</p>
+<p>None of this means the idea is a mistake. It is a promising way to use land in places where shade is welcome, and the farmers who have tried it deserve credit for testing it in public. The danger lies in the way the claim is made. If every installation is described as a win for both farming and power, then panels will be built over land that would do better as plain fields, which would be a poor bargain for the land and for the public money that helps pay for the panels, and farmers will be told to accept lower yields in return for rent that arrives whatever grows below.</p>
+<p>The sensible course is to ask what each site needs. Where shade helps the crop, panels above it may be a bargain. Where it does not, a field is best left open, with panels on roofs, car parks and poor land that no one farms. The claim that one plot can do two jobs equally well is true only some of the time, and we shall learn when only if we keep measuring the crops as carefully as we measure the power.</p>` },
+  items: [
+    it('lsat-rca-34050', 2, 'attitude', 'The author’s attitude toward the idea of growing crops under solar panels is best described as',
+      ['qualified approval: promising in some places, overstated as a general claim', 'complete rejection of the idea', 'uncritical enthusiasm', 'indifference to whether farms use it', 'certainty that it will replace roof panels'],
+      '<p>The author says “None of this means the idea is a mistake” and calls it “a promising way to use land in places where shade is welcome”, but criticises the broad claim. {A}.</p>'),
+    it('lsat-rca-34051', 2, 'detail', 'According to the passage, many of the favourable results come from sites that are',
+      ['hot and dry', 'cool and cloudy', 'wet and flat', 'close to cities', 'planted only with grain'],
+      '<p>Paragraph 2: “Many of the favourable results come from hot, dry sites”. {A}. Cooler or cloudier places are where yields fall ({B}).</p>'),
+    it('lsat-rca-34052', 3, 'function', 'The author mentions lettuce in a desert and wheat in a wet climate primarily in order to',
+      ['illustrate that a result for one crop in one climate may not carry over to another', 'show that wheat grows better under panels', 'argue that lettuce should not be grown', 'describe how panels are fixed to frames', 'compare the price of vegetables and grain'],
+      '<p>The sentence follows the point that trials tend to use shade-tolerant crops: “A result that holds for lettuce in a desert tells us little about wheat in a wet climate.” {A}.</p>'),
+    it('lsat-rca-34053', 3, 'inference', 'The passage most strongly suggests that a farmer who put panels over a field of grain in a cool, cloudy region would',
+      ['risk a fall in yield, because the shade would take away light the crop needs', 'certainly see higher yields', 'be breaking the law', 'have no need of rent from the power company', 'gain nothing from the panels’ shade'],
+      '<p>The author says that in cooler or cloudier places the shade “costs crops light they need, and yields fall”, and that grain needs full sun. {A}. The passage does not say anything about the law ({C}).</p>'),
+    it('lsat-rca-34054', 4, 'tone', 'The phrase “rent that arrives whatever grows below” most strongly suggests that the author believes that',
+      ['the payment gives a farmer a reason to accept panels even where they harm the crop', 'farmers dislike the power company', 'rents for panels are lower than farm rents', 'the crop below the panels never changes', 'power companies pay rent only in dry places'],
+      '<p>The author’s worry is that farmers will accept lower yields because the rent comes regardless of the harvest. {A}. The phrase is about incentive, not about farmers’ dislikes ({B}).</p>'),
+    it('lsat-rca-34055', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Panels over crops suit sites where shade helps, but claims that they suit all farmland are overstated, so sites should be judged one by one with careful measurement of crops.', 'Solar panels should be banned from all farmland.', 'Grain crops grow better under panels than leafy vegetables.', 'Solar power is a poor way to produce electricity.', 'Farmers are the main source of doubt about the idea.'],
+      '<p>The final paragraph recommends judging each site and measuring crops “as carefully as we measure the power”. {A}. The author does not call for a ban ({B}).</p>'),
+    it('lsat-rca-34056', 5, 'application', 'Which one of the following people would the author be most likely to regard as handling the idea sensibly?',
+      ['A farm manager who grows shade-loving berries under panels in a hot valley, measures yields against an open plot each season, and puts other panels on the barn roof', 'A farm manager who covers every field with panels because the rent is steady', 'A power company that tells every farmer that crops always do as well under panels', 'A farm manager who refuses to look at any trial results', 'A farm manager who plants wheat under panels in a cloudy region and does not measure the harvest'],
+      '<p>The author wants panels where shade helps, careful measurement of crops and other sites (roofs, poor land) elsewhere. The first manager does all three: {A}. The others ignore the evidence or overstate the claim.</p>'),
+  ],
+};
+})();

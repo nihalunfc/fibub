@@ -3489,3 +3489,39 @@ return {
   ],
 };
 })();
+
+// ---- sf-lift-brake ----
+export const sf_lift_brake = (() => {
+// LSAT RC passage (technology history, structure and function): the safety brake and tall buildings. Original, written for fibub.
+const it = rc('p4001');
+return {
+  group: 'p4001',
+  passage: { title: 'Passage: the brake that made buildings tall', passage: `<p>Hoisting platforms were in use in warehouses and mines long before anyone thought of using one to carry people. Their weakness was a single rope. If the rope frayed and snapped, the platform fell, and since the loads were goods and the operators were few, owners accepted this risk as part of the trade. A hoist that carried a passenger would be another matter, and for a long time almost no one was willing to ride one; miners and warehouse hands rode them only when they had no choice.</p>
+<p>The inventor who changed this did not make the rope stronger. His device was a spring-loaded set of toothed bars mounted on the platform and engaged with notches in the guide rails along each side of the shaft. While the rope was taut, it held the bars away from the rails. If the rope parted, the tension vanished, the springs pushed the bars into the notches, and the platform locked in place. The design was clever because the failure itself, the loss of tension, was the signal that set the brake. Nothing had to be switched on by a person, and the brake could not fail to act because a part had been forgotten.</p>
+<p>The inventor was also a showman. At a public exhibition he rode a platform lifted high above a crowd and ordered the rope cut with an axe. The platform dropped a short way and stopped. The demonstration was probably worth more than any amount of engineering description, because it let ordinary people see the brake work. Newspapers carried the story the next day, and the exhibition was repeated in other cities. Orders for passenger hoists followed.</p>
+<p>The effect on cities was larger than anyone had foreseen. Until then, upper floors had been the cheap ones, since few people wanted to climb stairs to reach them, and buildings of more than five or six storeys were rare. Once people could ride safely, the pattern reversed: upper floors, with their light and air, became the dear ones, and owners found that taller buildings brought more rent from the same plot of land. A device meant to make a single machine safer had changed what builders could profitably build. Offices could now be placed high above the noise of the street, and the city began to grow upward.</p>` },
+  items: [
+    it('lsat-rcs-34050', 2, 'function', 'The first paragraph serves primarily to',
+      ['explain why hoists were not used to carry people before the safety brake', 'argue that hoists should never carry goods', 'describe how the brake works', 'present the author’s main conclusion', 'show that mines were safer than warehouses'],
+      '<p>The first paragraph describes the weakness of a single rope and says that “almost no one was willing to ride” a hoist. {A}. The brake itself is described in the second paragraph ({C}).</p>'),
+    it('lsat-rcs-34051', 2, 'detail', 'According to the passage, while the rope is taut the toothed bars are',
+      ['held away from the guide rails', 'locked into the notches', 'removed from the platform', 'attached to the rope’s end', 'switched on by the operator'],
+      '<p>Paragraph 2: “While the rope was taut, it held the bars away from the rails.” {A}. They engage only when tension is lost ({B}).</p>'),
+    it('lsat-rcs-34052', 3, 'function', 'The author mentions that “the failure itself ... was the signal that set the brake” primarily in order to',
+      ['explain why the design was clever', 'argue that the brake was unreliable', 'show that the rope was strong', 'describe the inventor’s axe', 'suggest that operators should be trained'],
+      '<p>The sentence explains why the design was “clever”: the brake needed no person to act and could not be forgotten. {A}.</p>'),
+    it('lsat-rcs-34053', 3, 'inference', 'The passage most strongly suggests that, without the public exhibition, orders for passenger hoists would have been',
+      ['slower to come, since people would have had less reason to trust the brake', 'unchanged', 'more numerous', 'impossible, since the brake would not have worked', 'limited to mines'],
+      '<p>The author says the demonstration “was probably worth more than any amount of engineering description” because it let people “see the brake work”. That suggests that, without it, trust and orders would have come more slowly. {A}. The passage does not say the brake would have failed ({D}).</p>'),
+    it('lsat-rcs-34054', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is described, a solution and its principle are explained, a demonstration is recounted, and a wider consequence is traced.', 'A theory is stated, tested and abandoned.', 'Two inventions are compared, and the author prefers one.', 'A history of buildings is given in order of height.', 'A criticism of an invention is made and then withdrawn.'],
+      '<p>Paragraph 1: the problem of the single rope. Paragraph 2: the brake and how it works. Paragraph 3: the public demonstration. Paragraph 4: the effect on cities. {A}.</p>'),
+    it('lsat-rcs-34055', 4, 'function', 'The main purpose of the last paragraph is to',
+      ['show that an invention intended to improve safety had large and unforeseen effects on how cities were built', 'argue that tall buildings are unsafe', 'describe how rents are set', 'explain why upper floors have more air', 'suggest that stairs should be removed'],
+      '<p>The paragraph traces how safe lifts changed which floors were dear and how tall buildings could be built, an effect “larger than anyone had foreseen”. {A}.</p>'),
+    it('lsat-rcs-34056', 5, 'analogy', 'The brake’s design, in which the loss of the rope’s tension is what sets it, is most analogous to which one of the following?',
+      ['A train brake that is held off by air pressure and applies itself whenever the pressure in the line is lost', 'A smoke alarm whose battery must be changed once a year', 'A fire door that the last person to leave must remember to close', 'A lamp that a guard turns on when she sees a ship', 'A padlock that opens with a key kept by the owner'],
+      '<p>In the brake, a held-off device acts automatically when the thing holding it off disappears. The train brake works the same way: {A}. In the others, a person must act or remember to act.</p>'),
+  ],
+};
+})();

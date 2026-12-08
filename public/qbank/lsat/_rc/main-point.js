@@ -4138,3 +4138,39 @@ return {
   ],
 };
 })();
+
+// ---- mp-origami-engineering ----
+export const mp_origami_engineering = (() => {
+// LSAT RC passage (craft and engineering, main point): origami's crease rules and their use. Original, written for fibub.
+const it = rc('p4001');
+return {
+  group: 'p4001',
+  passage: { title: 'Passage: from paper cranes to folded satellites', passage: `<p>For most of its history, origami was a pastime. Cranes and boxes were folded for gifts, for festivals and for amusement, and designs passed from one pair of hands to another with little written down; the few who did record a design did so as a hobbyist keeps a diary, for pleasure and for friends. A folder judged a model by how closely it resembled its subject, and the paper, a sheet of even thickness, was thought of as no more than a cheap material.</p>
+<p>In the last half century that picture has changed. Folders began to ask what could be done with a flat sheet in principle, and a handful of mathematicians showed that the creases of a model follow rules. At any point where creases meet, the angles must obey a simple balance, or the paper will not lie flat. Once the rules were written down, a designer could work backward from a desired shape to the crease pattern that produces it, instead of finding it by trial and error.</p>
+<p>Engineers soon took notice. A crease pattern is in effect a recipe for packing a large surface into a small space and then opening it with a single motion. Fold lines also make a structure stiff in one direction and flexible in another, a property that engineers can tune. Satellite makers have used such patterns to fold a solar array into the nose of a rocket, and medical researchers have designed tubes that travel through an artery in a narrow form and then unfold to hold it open. In each case the folding is not decoration but the whole point: the design problem is how to make a thing small while it is moved and large while it is used.</p>
+<p>It would be a mistake, though, to conclude that engineering has taken over from the craft. Industrial patterns are usually simple, repeating folds that any good folder would find easy; the harder work lies in making them in thick or stiff materials, where the thin bending of paper does not hold. And the hands-on tradition keeps supplying ideas that no equation yet predicts, such as folds that curve the sheet itself. The best account of origami’s recent history is neither that a toy became a science nor that science has swallowed a toy. It is that a craft which had always been about transformation was found to contain a general method for problems of size and shape, and that the craft and the method now feed each other.</p>` },
+  items: [
+    it('lsat-rcm-34057', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Origami, once a pastime, turned out to contain rules that engineers can use, and the craft and the method now feed each other.', 'Engineers have replaced folders as the true makers of origami.', 'Origami is useful mainly for packing satellites into rockets.', 'Paper is the best material for building medical devices.', 'Mathematicians invented origami in the last fifty years.'],
+      '<p>The last paragraph gives the author’s own account: the craft was found to hold “a general method” and “the craft and the method now feed each other”. {A} says this. {B} is the view the author rejects when saying engineering has not “taken over”. {C} and {D} are details, and {E} ignores the long history in paragraph 1.</p>', 'Choosing a view the passage mentions but the author rejects.'),
+    it('lsat-rcm-34058', 2, 'detail', 'According to the passage, at any point where creases meet, the angles must obey a balance in order that',
+      ['the paper will lie flat', 'the model will look like its subject', 'the paper will be thick enough to hold', 'a satellite can be folded', 'the folder can work from memory'],
+      '<p>Paragraph 2: “At any point where creases meet, the angles must obey a simple balance, or the paper will not lie flat.” {A}. The other options are not tied to the balance of angles in the passage.</p>'),
+    it('lsat-rcm-34059', 3, 'function', 'The primary function of the second paragraph is to',
+      ['explain how the discovery of rules for creases changed folding from a matter of trial and error into a matter of design', 'argue that mathematicians understand paper better than folders do', 'describe the first uses of origami in industry', 'show that origami designs cannot be written down', 'give the author’s objections to engineering uses of folding'],
+      '<p>The paragraph says mathematicians showed that creases follow rules, so that a designer could “work backward from a desired shape to the crease pattern” instead of using “trial and error”. {A}. Industry comes in the next paragraph ({C}).</p>'),
+    it('lsat-rcm-34060', 3, 'inference', 'The passage most strongly suggests that, in applying a crease pattern to a satellite array, the greater difficulty is likely to be',
+      ['making the pattern work in thick or stiff materials', 'finding a pattern that lies flat', 'persuading folders to share their designs', 'making the array look like a crane', 'finding paper large enough'],
+      '<p>The last paragraph says “the harder work lies in making them in thick or stiff materials”, since the thin bending of paper does not carry over. {A}. The patterns themselves are described as simple ({B}).</p>'),
+    it('lsat-rcm-34061', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A traditional craft is described, a change in how it is understood is explained, uses of the change are given, and the author qualifies a view about what that change means.', 'A theory is stated, tested against several crafts and then abandoned.', 'Two crafts are compared, and the author argues that one is better.', 'A history of paper is given in order of date, with no discussion.', 'A problem is posed in the first paragraph and shown in the last to have no solution.'],
+      '<p>Paragraph 1: origami as a pastime. Paragraph 2: the discovery of rules. Paragraph 3: engineering uses. Paragraph 4: the author cautions against saying engineering has taken over and gives a balanced account. {A}.</p>'),
+    it('lsat-rcm-34062', 4, 'attitude', 'The author’s attitude toward the claim that engineering has taken over from the craft of origami is best described as',
+      ['disagreement, combined with acknowledgement of what engineering has contributed', 'complete agreement, since engineers now use crease patterns', 'indifference to whether the claim is true', 'amusement at those who hold it', 'doubt about whether engineers have used origami at all'],
+      '<p>The author calls the conclusion “a mistake” and says the craft keeps supplying ideas, yet paragraph 3 credits engineers with real uses. {A}. Neither agreement ({B}) nor doubt about engineering uses ({E}) fits.</p>'),
+    it('lsat-rcm-34063', 5, 'analogy', 'The relationship that the author describes between origami and engineering is most similar to which one of the following?',
+      ['Cooks whose experiments produce techniques that food scientists then explain, leading the cooks to new dishes that the scientists then study', 'A scientist who proves that a folk remedy does not work and so ends its use', 'A factory that copies a craftsman’s product and sells it more cheaply', 'A teacher who replaces a lesson with a test', 'A writer who borrows a plot from an older book'],
+      '<p>In the passage, craft supplies ideas, method explains and extends them, and each feeds the other. The cooks and food scientists do the same: {A}. In the other cases one side replaces, ends or copies the other, which is the “taken over” view the author rejects.</p>'),
+  ],
+};
+})();

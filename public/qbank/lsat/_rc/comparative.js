@@ -3861,3 +3861,39 @@ return {
   ],
 };
 })();
+
+// ---- cr-organ-consent ----
+export const cr_organ_consent = (() => {
+// LSAT RC passage (health policy, comparative): how to raise organ donation. Original, written for fibub.
+const it = rc('p4001');
+return {
+  group: 'p4001',
+  passage: { title: 'Passages: how to raise organ donation', passage: `<b>Passage A</b>
+<p>Every year people die waiting for an organ that a stranger could have given, and the shortage is made worse by the way most countries ask. Where a person must opt in to be a donor, only a minority of people ever do, not because they object but because the form is one more task that goes undone. Where the rule is reversed, so that everyone is presumed to consent unless they have opted out, the number of registered donors rises sharply, since most people will leave a default as it is. A person who truly objects can still say so in a minute. The change is cheap, it removes no one’s choice, and it points the habits of the majority towards a good outcome. Countries that have made the switch report that the number of registered donors has grown severalfold, and this cannot be put down to a sudden surge in generosity: the form is the same, and only the default has moved. Governments that are serious about the shortage should adopt a presumed-consent rule as their first measure.</p>
+<b>Passage B</b>
+<p>It is easy to credit the default for what the registers show, but the register is not where organs come from. An organ can be used only if a patient dies in a particular way, in a hospital with a team trained to recognise a possible donor, and with the family’s agreement, which in practice hospitals seek even when the dead person is on the register. Countries with presumed consent but few trained coordinators often do worse than countries with opt-in rules and well-staffed hospitals. Some of the countries that head the tables for actual donation have never used presumed consent. What sets them apart is a national network that identifies possible donors in intensive-care wards within hours, and a practice of speaking with families early and with care, before a death is certain. A change of default may well help, but it will not do so alone, and a government that adopts it and stops there will be disappointed. The better first step is to invest in the people who carry out a donation, and to give families clear, early and kind explanations, which is where donations are most often lost.</p>` },
+  items: [
+    it('lsat-rcc-34057', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Governments should adopt a presumed-consent rule as their first measure against the shortage of organs.', 'No one should be allowed to refuse to be an organ donor.', 'Most people object to donating their organs.', 'Hospitals should stop asking families for agreement.', 'The number of people on waiting lists is falling.'],
+      '<p>Passage A closes with the recommendation in {A}. It says that people who object can still opt out ({B}), and that most people do not object ({C}).</p>'),
+    it('lsat-rcc-34058', 2, 'detail', 'According to Passage B, organs can be used only if a patient dies',
+      ['in a hospital with a team trained to recognise a possible donor, and with the family’s agreement', 'on the day of registering as a donor', 'in a country with a presumed-consent rule', 'at a time when no one else needs an organ', 'at home, surrounded by family'],
+      '<p>Passage B lists three conditions: death “in a particular way”, in “a hospital with a team trained to recognise a possible donor”, and “with the family’s agreement”. {A}. Presumed consent is not required ({C}).</p>'),
+    it('lsat-rcc-34059', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B grants that a change of default may help but argues that it will not succeed without other measures, which Passage A does not discuss.', 'Passage B shows that the figures in Passage A are false.', 'Passage B argues that organ donation should end.', 'Passage A and Passage B disagree about whether people die waiting for organs.', 'Passage B repeats the argument of Passage A in other words.'],
+      '<p>Passage B says a change of default “may well help” but “will not do so alone” and argues for investing in coordinators and families first. {A}. Passage B does not call Passage A’s figures false ({B}).</p>'),
+    it('lsat-rcc-34060', 3, 'inference', 'The author of Passage A would most likely say that a person who is on the register as a presumed donor but never took any step to be there',
+      ['has shown only that he or she did not object, not that he or she wished to give', 'must be ignored by the hospital', 'is certain to be a donor', 'has broken the law', 'is more generous than a person who opted in'],
+      '<p>Passage A says people leave a default “as it is” and not because of any strong view, so presence on the register by default shows no objection, not a decision to give. {A} is the closest of the options.</p>'),
+    it('lsat-rcc-34061', 4, 'function', 'The author of Passage B mentions that hospitals seek the family’s agreement “even when the dead person is on the register” primarily in order to',
+      ['show that a registration, however it was made, does not settle whether donation takes place', 'argue that registers should be abolished', 'suggest that families usually refuse', 'prove that presumed consent is unlawful', 'explain why waiting lists are growing'],
+      '<p>The point is that the register is not where organs come from: even a registered person’s donation depends on the family and on hospital practice. {A}. Passage B does not say that families usually refuse ({C}).</p>'),
+    it('lsat-rcc-34062', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Reducing the shortage of organs requires attention to how people are asked and how hospitals respond.', 'Presumed consent has been shown to cause deaths.', 'Family members should never be consulted.', 'Opt-in rules are better than opt-out rules.', 'The number of registered donors is irrelevant to the shortage.'],
+      '<p>Passage A concerns how people are asked and Passage B concerns how hospitals and families respond; both treat these as bearing on the shortage. {A}. Passage B does not say the register is irrelevant ({E}), only that it does not suffice.</p>'),
+    it('lsat-rcc-34063', 5, 'application', 'Which one of the following findings, if established, would most weaken the position of Passage B?',
+      ['A study finds that, in hospitals with equal numbers of trained coordinators, presumed-consent countries consistently have far higher donation rates than opt-in countries.', 'A survey finds that most families are glad to be asked about donation.', 'Hospitals in several countries have increased the number of trained coordinators.', 'Some countries have no register at all.', 'A report finds that coordinators are well paid.'],
+      '<p>Passage B’s case rests on the claim that presumed-consent countries without trained staff do worse, so the default alone is not the cause. A finding that the default makes a large difference even when staffing is equal weakens the claim that other measures come first. {A}. The others do not touch the comparison.</p>'),
+  ],
+};
+})();
