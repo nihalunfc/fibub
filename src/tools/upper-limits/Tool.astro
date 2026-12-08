@@ -65,6 +65,24 @@ import DataFile from '../../components/DataFile.astro';
     <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ul-copy">Copy result</button><button type="button" class="btn secondary small ul-csvres">Download table (CSV)</button></div>
   </div>
 
+  <div class="ax-card ul-br">
+    <h2>Limit on a branching ratio or cross-section</h2>
+    <p class="ax-help">Turn the limit in events (the headline number above) into a limit on the physics: how often a decay happens or how large a cross-section can be.</p>
+    <div class="ax-grid">
+      <label>Normalisation known as <select class="ul-bmode">
+        <option value="ses">Single-event sensitivity (SES)</option>
+        <option value="parent">Number of parent decays N, with the efficiency above</option>
+        <option value="xsec">Cross-section: efficiency and luminosity above</option>
+      </select></label>
+      <label class="ul-bses">Single-event sensitivity (branching ratio for one event) <input class="ul-ses" inputmode="decimal" value="1e-9" /></label>
+      <label class="ul-bpar" hidden>Number of parent decays, N <input class="ul-npar" inputmode="decimal" value="1e10" /></label>
+      <label>Systematic on the normalisation (%) <input class="ul-bsys" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="ax-err ul-berr" hidden></p>
+    <dl class="ax-facts ul-bout"></dl>
+    <p class="ax-help ul-bnote"></p>
+  </div>
+
   <div class="ax-card">
     <h2>Discovery significance</h2>
     <div class="ax-grid">
@@ -144,7 +162,25 @@ import DataFile from '../../components/DataFile.astro';
     return { n, b, db, kind, eff, lum, CL: Number(sel('.ul-cl').value), method, nu: { kind: db > 0 ? kind : 'none', b, db }, toys };
   }
   const f = (x: number) => sig(x, 4);
+  let lastHead: { head: number; ex: U.Expected; name: string; CL: number } | null = null;
 
+  function renderBR() {
+    const be = q('.ul-berr'), out = q('.ul-bout'), mode = sel('.ul-bmode').value as 'ses' | 'parent' | 'xsec';
+    q('.ul-bses').hidden = mode !== 'ses'; q('.ul-bpar').hidden = mode !== 'parent';
+    if (!lastHead) return;
+    const sys = num(inp('.ul-bsys').value || '0') / 100;
+    const norm: U.NormIn = { mode, ses: num(inp('.ul-ses').value), nParent: num(inp('.ul-npar').value), eff: num(inp('.ul-eff').value), lumi: num(inp('.ul-lum').value), sys };
+    try {
+      const pe = U.normPerEvent(norm), conv = (n: number) => n * pe.perEvent * pe.factor, h = lastHead, what = mode === 'xsec' ? 'σ' : 'B';
+      be.hidden = true;
+      const fact = (k: string, v: string, sm = '') => { const e = document.createElement('div'); e.innerHTML = '<dt></dt><dd></dd>'; e.querySelector('dt')!.textContent = k; const dd = e.querySelector('dd')!; dd.textContent = v; if (sm) { const x = document.createElement('small'); x.textContent = sm; dd.append(x); } return e; };
+      out.replaceChildren(
+        fact(`${h.name}: ${what} limit at ${f(h.CL * 100)} % CL`, `${what} < ${f(conv(h.head))}${mode === 'xsec' ? ' (units of 1 / luminosity)' : ''}`, `${f(h.head)} events × ${f(pe.perEvent)} per event${pe.factor !== 1 ? ` × ${f(pe.factor)} (systematic)` : ''}`),
+        fact('Expected limit (median)', `${what} < ${f(conv(h.ex.med))}`, `1σ band ${f(conv(h.ex.m1))} to ${f(conv(h.ex.p1))}`),
+        fact(mode === 'xsec' ? 'One event corresponds to σ' : 'Single-event sensitivity', f(pe.perEvent), mode === 'parent' ? '1 / (N × efficiency)' : mode === 'xsec' ? '1 / (efficiency × luminosity)' : 'typed above'));
+      q('.ul-bnote').textContent = `${what}_limit = N_limit × per-event value × (1 + systematic). The systematic is folded in by the simple conservative factor many papers use, not by a full re-fit.`;
+    } catch (e) { be.textContent = (e as Error).message; be.hidden = false; out.replaceChildren(); }
+  }
   function run() {
     clearTimeout(timer); const id = ++runId;
     q('.ul-err').hidden = true; q('.ul-out').style.opacity = '1';
@@ -186,6 +222,7 @@ import DataFile from '../../components/DataFile.astro';
       const ex = U.expectedLimits(d.method, nu, d.CL);
       const fact = (k: string, v: string, sm = '') => { const e = document.createElement('div'); e.innerHTML = '<dt></dt><dd></dd>'; e.querySelector('dt')!.textContent = k; const dd = e.querySelector('dd')!; dd.textContent = v; if (sm) { const s = document.createElement('small'); s.textContent = sm; dd.append(s); } return e; };
       q('.ul-exp').replaceChildren(fact('Median expected', f(ex.med)), fact('−1σ / +1σ band', `${f(ex.m1)} to ${f(ex.p1)}`, '68 % of background-only experiments'), fact('−2σ / +2σ band', `${f(ex.m2)} to ${f(ex.p2)}`, '95 % of background-only experiments'), fact('Your observed limit', f(head), head < ex.m1 ? 'below the 1σ band: a downward fluctuation' : head > ex.p1 ? 'above the 1σ band: an upward fluctuation, maybe a signal' : 'inside the 1σ band'));
+      lastHead = { head, ex, name: headName, CL: d.CL }; renderBR();
       // figures
       const f1 = beltFigure(fc, d.n, fci), f2 = clsFigure(d.n, nu, cs, a);
       figs[0] = f1; figs[1] = f2; paint(q<HTMLCanvasElement>('.ul-fig1'), f1); paint(q<HTMLCanvasElement>('.ul-fig2'), f2);
@@ -270,6 +307,7 @@ import DataFile from '../../components/DataFile.astro';
   }
   sel('.ul-pre').addEventListener('change', () => { setPreset(sel('.ul-pre').value); run(); });
   ['.ul-n', '.ul-b', '.ul-db', '.ul-eff', '.ul-lum', '.ul-toys'].forEach((c) => inp(c).addEventListener('input', schedule));
+  ['.ul-ses', '.ul-npar', '.ul-bsys'].forEach((c) => inp(c).addEventListener('input', renderBR)); sel('.ul-bmode').addEventListener('change', renderBR);
   ['.ul-kind', '.ul-cl', '.ul-method'].forEach((c) => sel(c).addEventListener('change', schedule));
   ['.ul-sd', '.ul-trials'].forEach((c) => inp(c).addEventListener('input', () => { const d = read(); if (typeof d !== 'string') sigma(d); }));
   inp('.ul-scan').value = SCAN;

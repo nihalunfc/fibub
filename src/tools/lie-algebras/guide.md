@@ -11,7 +11,7 @@ ads: true
 order: 3336
 icon: sigma
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [group-explorer, wigner-symbols, point-group-finder, operator-algebra, matrix-calculator]
 sources:
   - "Humphreys, J. E. (1972), Introduction to Lie Algebras and Representation Theory, Springer: roots, the Weyl dimension formula and Freudenthal's multiplicity formula (section 22.3). Slansky, R. (1981), Group theory for unified model building, Physics Reports 79, 1: names of representations and the index convention. Fuchs and Schweigert (1997), Symmetries, Lie Algebras and Representations, Cambridge University Press: tensor products by the Racah-Speiser / Klimyk formula."
@@ -38,8 +38,9 @@ Choose a simple Lie algebra and this page works out what physicists and mathemat
 
 - **Dynkin labels**: a representation is fixed by one non-negative whole number per node of the diagram, its highest weight. In SU(3), `1 0` is the 3 and `0 1` is the 3-bar. Bourbaki numbering is used, and row i of the Cartan matrix is the simple root a_i in Dynkin labels (the convention of LiE and LieART).
 - **Names**: the dimension, with a bar over one of a conjugate pair and primes to tell apart different representations of the same dimension (15 and 15' of SU(3)); the primed one has the larger Casimir.
-- **Casimir**: (λ, λ + 2ρ) with long roots of squared length 2, so the adjoint has C₂ = 2h^∨ (60 for E8). **Dynkin index**: dim(R) C₂(R) / dim(G); the fundamental of SU(N) has index 1, the 8 of SU(3) has 6, the 10 has 15 (Slansky's normalisation).
+- **Casimir**: (λ, λ + 2ρ) with long roots of squared length 2, so the adjoint has C₂ = 2h^∨ (60 for E8). **Dynkin index**: dim(R) C₂(R) / dim(G); the fundamental of SU(N) has index 1, the 8 of SU(3) has 6, the 10 has 15 (Slansky's normalisation). A switch in the form changes to the half normalisation that many papers use: the fundamental of SU(N) has index 1/2, C₂(adjoint) = h^∨, and every Casimir and index is exactly half (the E6 27 has index 3 instead of 6, the 78 has 12 instead of 24).
 - **Reality**: real if an invariant symmetric form exists (the adjoint always), pseudoreal if it is antisymmetric (the 2 of SU(2)), complex if the conjugate is a different representation (the 3 of SU(3)).
+- **Hypercharge**: for SU(5) → SU(3) × SU(2) × U(1) a Hypercharge Y column is added, with Q = T₃ + Y and the Georgi-Glashow assignment 5 = (3,1) at −1/3 plus (1,2) at +1/2. Then 10 = (3,2)₁/₆ + (3̄,1)₋₂/₃ + (1,1)₁, 5̄ holds the right-handed down antiquark (3̄,1)₁/₃ and the lepton doublet (1,2)₋₁/₂, and the 24 holds the X and Y bosons (3,2)₋₅/₆ and (3̄,2)₅/₆. The values are exact fractions, and Y adds up to zero over every representation, as a generator of SU(5) must.
 - **Branching**: removing one node of the Dynkin diagram leaves a Levi subalgebra times U(1); removing a node of the extended diagram gives a maximal-rank subalgebra without U(1), such as E7 × SU(2) in E8. U(1) charges are whole numbers in the smallest normalisation, so only the relative values mean something. The principal SU(2) is also offered.
 
 ## Methods

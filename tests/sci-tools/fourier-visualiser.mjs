@@ -3,7 +3,7 @@
 // (2/π) Si(π) = 1.178979744 (scipy.special.sici), and t² on (−π, π): a₀/2 = π²/3, aₙ = 4(−1)ⁿ/n².
 import { fft, windowFn, spectrum, peaks, exactCoeffs, numericCoeffs, waveValue, partialSum, parsevalError, maxPartial, meanSquare, epicycles, epicyclePoint, resample, shape } from '../../src/lib/sci/fourier.ts';
 
-export default async (check) => {
+export default async (check, hh) => {
   const near = (a, b, t) => Math.abs(a - b) <= t;
   // Small DFT against the definition, and a length-6 example: fft([1,2,3,4,5,6]) = 21, −3+5.196152i, −3+1.732051i, −3, ...
   const X = fft([1, 2, 3, 4, 5, 6]);
@@ -60,4 +60,27 @@ export default async (check) => {
   check('fourier: a circle is one circle (k = 1, radius 3) plus its centre', near(circ[0].amp, 3, 1e-12) && circ[0].k === 1 && near(circ[1].amp, 2, 1e-12) && circ[1].k === 0 && circ[2].amp < 1e-12);
   const sqp = resample([[0, 0], [1, 0], [1, 1], [0, 1]], 8);
   check('fourier: resampling by length', sqp.length === 8 && near(sqp[1][0], 0.5, 1e-12) && near(sqp[2][0], 1, 1e-12) && near(sqp[3][1], 0.5, 1e-12));
+
+  // Added with the 2026-12-08 research article on doi:10.1051/matecconf/201821002021 (describing functions).
+  // The first Fourier coefficient of a nonlinearity's output IS its describing function, so each check below
+  // is pinned to the closed form, never to a decimal we printed.
+  { const Nsat = (A) => (2 / Math.PI) * (Math.asin(1 / A) + (1 / A) * Math.sqrt(1 - 1 / (A * A)));
+    for (const A of [1.5, 3, 10]) {
+      const c = numericCoeffs((t) => Math.max(-1, Math.min(1, A * Math.sin(t))), 30, 65536);
+      hh.near(`fourier: saturation describing function at A/a = ${A}`, c.b[1] / A, Nsat(A), 1e-8);
+      hh.near(`fourier: saturation output has no cosine or mean at A/a = ${A}`, Math.abs(c.a0) + Math.abs(c.a[1]) + Math.abs(c.b[2]), 0, 1e-9);
+    } }
+  { const c = numericCoeffs((t) => Math.sign(Math.sin(t)), 30, 65536);
+    hh.near('fourier: on-off relay first harmonic is 4/pi', c.b[1], 4 / Math.PI, 1e-8);
+    const ms = meanSquare((t) => Math.sign(Math.sin(t)), 200000);
+    hh.near('fourier: a square wave keeps 8/pi^2 of its power in the fundamental', (c.b[1] * c.b[1] / 2) / ms, 8 / (Math.PI * Math.PI), 1e-6); }
+  { for (const A of [0.5, 1, 2, 3]) {
+      const c = numericCoeffs((t) => { const x = A * Math.sin(t); return x + 0.5 * x * x * x; }, 9, 65536);
+      hh.near(`fourier: cubic spring x + x^3/2 gives N(A) = 1 + 3A^2/8 at A = ${A}`, c.b[1] / A, 1 + 3 * A * A / 8, 1e-9);
+      hh.near(`fourier: its third harmonic is exactly -A^3/8 at A = ${A}`, c.b[3], -(A * A * A) / 8, 1e-9);
+    } }
+  { for (const A of [1, 1.9, 2, 2.1, 3]) {
+      const c = numericCoeffs((t) => -(1 - (A * Math.sin(t)) * (A * Math.sin(t))) * (A * Math.cos(t)), 9, 65536);
+      hh.near(`fourier: Van der Pol damping first harmonic is -A(1 - A^2/4) at A = ${A}`, c.a[1], -A * (1 - A * A / 4), 1e-9);
+    } }
 };

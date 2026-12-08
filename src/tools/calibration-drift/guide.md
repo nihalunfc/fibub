@@ -12,7 +12,7 @@ order: 691
 icon: calendar
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, calibration-curve, control-charts, trend-analyser, gauge-rr, sensor-calibration, westgard-qc]
+related: [uncertainty-calculator, calibration-curve, control-charts, trend-analyser, gauge-rr, sensor-calibration, westgard-qc, instrument-logbook]
 sources:
   - "Least-squares straight line with its prediction interval and the t distribution (standard regression results, e.g. Montgomery and Runger, Applied Statistics and Probability for Engineers)."
   - "The reliability-target approach to calibration intervals follows the ideas in NCSL International RP-1 and ILAC-G24 / OIML D 10 (guidance on the determination of calibration intervals), described in fibub's own words; no text or tables copied."

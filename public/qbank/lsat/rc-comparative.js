@@ -33,7 +33,17 @@ import cr_video_testimony from './_rc/cr-video-testimony.js';
 import cr_dam_removal from './_rc/cr-dam-removal.js';
 import cr_exclusionary_rule from './_rc/cr-exclusionary-rule.js';
 import cr_captive_breeding from './_rc/cr-captive-breeding.js';
-const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions, cr_bench_trials, cr_tourism_caps, cr_plea_bargaining, cr_cloud_seeding, cr_noncompete, cr_gene_drives, cr_naming_rights, cr_ruin_reconstruction, cr_sentencing_guidelines, cr_dictionaries, cr_jury_size, cr_prescribed_burning, cr_legal_aid, cr_assisted_migration, cr_apprenticeships, cr_living_shorelines, cr_product_liability, cr_mass_timber, cr_expert_witnesses, cr_iron_fertilisation, cr_video_testimony, cr_dam_removal, cr_exclusionary_rule, cr_captive_breeding]; // more original passages, one per file in _rc/
+import cr_cash_bail from './_rc/cr-cash-bail.js';
+import cr_earthquake_readiness from './_rc/cr-earthquake-readiness.js';
+import cr_eminent_domain from './_rc/cr-eminent-domain.js';
+import cr_deep_sea_mining from './_rc/cr-deep-sea-mining.js';
+import cr_four_day_week from './_rc/cr-four-day-week.js';
+import cr_prenuptial_agreements from './_rc/cr-prenuptial-agreements.js';
+import cr_whole_body_scans from './_rc/cr-whole-body-scans.js';
+import cr_selling_museum_art from './_rc/cr-selling-museum-art.js';
+import cr_judge_age_limits from './_rc/cr-judge-age-limits.js';
+import cr_night_lighting from './_rc/cr-night-lighting.js';
+const extra = [cr_urban_trees, cr_author_intent, cr_ranked_voting, cr_body_cameras, cr_rewilding, cr_right_to_erasure, cr_modern_adaptations, cr_service_charges, cr_dissenting_opinions, cr_bench_trials, cr_tourism_caps, cr_plea_bargaining, cr_cloud_seeding, cr_noncompete, cr_gene_drives, cr_naming_rights, cr_ruin_reconstruction, cr_sentencing_guidelines, cr_dictionaries, cr_jury_size, cr_prescribed_burning, cr_legal_aid, cr_assisted_migration, cr_apprenticeships, cr_living_shorelines, cr_product_liability, cr_mass_timber, cr_expert_witnesses, cr_iron_fertilisation, cr_video_testimony, cr_dam_removal, cr_exclusionary_rule, cr_captive_breeding, cr_cash_bail, cr_earthquake_readiness, cr_eminent_domain, cr_deep_sea_mining, cr_four_day_week, cr_prenuptial_agreements, cr_whole_body_scans, cr_selling_museum_art, cr_judge_age_limits, cr_night_lighting]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

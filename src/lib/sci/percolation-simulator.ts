@@ -169,6 +169,37 @@ export function fractalDimension(lat: Lattice, p: number, seed: number, samples:
   return { eps, counts, d: f ? f.slope : NaN, se: f?.se ?? NaN, used };
 }
 
+/** Summed-area table of a 0/1 mask on an L x L grid ((L + 1)^2 entries) and the number of mask cells in the box |dx|, |dy| <= r around (cx, cy) (the box must lie inside the grid). */
+export function summedArea(mask: ArrayLike<number>, L: number): Float64Array { const W = L + 1, S = new Float64Array(W * W); for (let y = 0; y < L; y++) { let row = 0; for (let x = 0; x < L; x++) { row += mask[y * L + x] ? 1 : 0; S[(y + 1) * W + x + 1] = S[y * W + x + 1] + row; } } return S; }
+export function boxSum(S: Float64Array, L: number, cx: number, cy: number, r: number): number { const W = L + 1, x0 = cx - r, x1 = cx + r + 1, y0 = cy - r, y1 = cy + r + 1; return S[y1 * W + x1] - S[y0 * W + x1] - S[y1 * W + x0] + S[y0 * W + x0]; }
+/** Mass-radius scaling of the spanning (or largest) cluster at p (use p_c): M(r) = number of cluster sites within the box |dx|, |dy| <= r centred on a random site of the cluster,
+ *  averaged over many centres per lattice (summed-area table, so every centre costs O(1)) and over lattices. M(r) ~ r^df, so the log-log slope is the fractal dimension
+ *  (91/48 = 1.8958 on 2D lattices). Centres stay at least r from the edge, so boxes are never cut; the largest radius is L/4. */
+export function massRadius(lat: Lattice, p: number, seed: number, runs: number, centres = 200, window?: [number, number], spanningOnly = true) {
+  if (lat.dim !== 2) throw new Error('Mass-radius scaling is available for the 2D lattices.');
+  const L = lat.L, radii: number[] = []; for (let r = 2; r <= L / 4; r *= 2) radii.push(r);
+  const win = window ?? [4, L / 16]; // r = 2 sees the lattice, the largest radii see the edge of the sample
+  if (radii.length < 3) throw new Error('Use a lattice of at least 32 x 32 for the mass-radius fit.');
+  const sum = new Float64Array(radii.length), cnt = new Float64Array(radii.length), sumRun = radii.map(() => [] as number[]);
+  let used = 0, spanned = 0; const u = rng(seed ^ 0x5bd1e995);
+  for (let k = 0; k < runs; k++) {
+    const sn = snapshot(lat, p, seed + 15485863 * k), target = sn.spanLabel >= 0 ? sn.spanLabel : spanningOnly ? -1 : sn.largestLabel; if (target < 0) continue; used++; if (sn.spanLabel >= 0) spanned++;
+    const mask = new Uint8Array(L * L); for (let i = 0; i < L * L; i++) mask[i] = sn.labels[i] === target ? 1 : 0; const S = summedArea(mask, L);
+    const sites: number[] = []; for (let i = 0; i < L * L; i++) if (sn.labels[i] === target) sites.push(i);
+    const box = (cx: number, cy: number, r: number) => boxSum(S, L, cx, cy, r);
+    radii.forEach((r, ri) => { let tot = 0, c = 0; const inner = sites.filter((i) => { const x = i % L, y = (i - x) / L; return x >= r && x < L - r && y >= r && y < L - r; }); if (!inner.length) return; for (let t = 0; t < centres; t++) { const i = inner[Math.floor(u() * inner.length)], x = i % L, y = (i - x) / L; tot += box(x, y, r); c++; } sum[ri] += tot / c; cnt[ri]++; sumRun[ri].push(tot / c); });
+  }
+  if (!used) throw new Error('No spanning cluster in any run: use more runs or a larger p.');
+  const mass = radii.map((_, i) => (cnt[i] ? sum[i] / cnt[i] : NaN)), size = radii.map((r) => 2 * r + 1);
+  const ok = radii.map((r, i) => i).filter((i) => radii[i] >= win[0] && radii[i] <= win[1] && Number.isFinite(mass[i]) && mass[i] > 0);
+  const f = fitPower(ok.map((i) => size[i]), ok.map((i) => mass[i]), 0, 1e9);
+  // local slopes between neighbouring radii, and a standard error from the run-to-run spread of the fitted slopes (blocks of runs)
+  const local = radii.slice(1).map((_, i) => (Number.isFinite(mass[i]) && Number.isFinite(mass[i + 1]) ? Math.log(mass[i + 1] / mass[i]) / Math.log(size[i + 1] / size[i]) : NaN));
+  const slopes: number[] = []; const nb = Math.min(8, Math.floor(used / 2)); if (nb >= 2) for (let b = 0; b < nb; b++) { const idx = ok.filter((i) => sumRun[i].length >= used - 1 || true); const m = idx.map((i) => { const v = sumRun[i].filter((_, j) => j % nb === b); return v.length ? v.reduce((a, c) => a + c, 0) / v.length : NaN; }); const g = fitPower(idx.map((i) => size[i]), m, 0, 1e9); if (g) slopes.push(g.slope); }
+  const mean = slopes.reduce((a, c) => a + c, 0) / (slopes.length || 1), blockSe = slopes.length > 1 ? Math.sqrt(slopes.reduce((a, c) => a + (c - mean) ** 2, 0) / (slopes.length - 1) / slopes.length) : NaN;
+  return { radii, mass, local, d: f ? f.slope : NaN, se: blockSe, fitSe: f?.se ?? NaN, used, spanned, window: win };
+}
+
 // ---------------------------------------------------------------- exact enumeration for tiny lattices
 export function exactSpan(lat: Lattice, p: number): number {
   const M = lat.items; if (M > 24) throw new Error('Too many items to enumerate.');

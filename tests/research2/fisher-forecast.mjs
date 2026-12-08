@@ -47,4 +47,26 @@ yes(typeof FF.parseMatrix('1 2\n3 4', 2) === 'string' && Array.isArray(FF.parseM
   close(m.std[0] / E.marg[0], 1, 0.06, 'MCMC posterior sigma of a vs Fisher (ratio)'); close(m.std[1] / E.marg[1], 1, 0.06, 'MCMC posterior sigma of b vs Fisher (ratio)'); }
 // fixing a parameter: the Fisher error of the other equals the conditional error
 { const sub = FF.subMatrix(F, [1]); close(FF.errors(sub).marg[0], E.cond[1], 1e-12, 'fixing a gives the conditional error of b'); }
+
+// ---- integral(...) in a model, "where" helpers, supernova distance modulus and redshift drift (scipy.integrate.quad references) ----
+{ const fm = '5*log10((1+x)*integral(1/sqrt(Om*(1+t)^3+(1-Om)*(1+t)^(3*(1+w))), t, 0, x)) + M';
+  yes(FF.formulaParams(fm).join() === 'Om,w,M', 'formulaParams reads names around integral(), leaving the integration name out (Om, w, M)');
+  const m = FF.makeModel(fm, ['Om', 'w', 'M']);
+  close(m(0.5, [0.3, -1, 43.16]), 42.262572106972534, 1e-11, 'distance modulus at z = 0.5 (quad)');
+  const m3 = FF.makeModel('integral(1/sqrt(Om*(1+t)^3+(1-Om)*(1+t)^(3*(1+w))), 0, x)', ['Om', 'w']);
+  close(m3(1.0, [0.3, -0.9]), 0.7557523243026364, 1e-11, 'comoving integral to z = 1, three-argument form (quad)');
+  close(m3(1.5, [0.27, -1.1]), 1.0650651753193237, 1e-11, 'comoving integral to z = 1.5, w = -1.1 (quad)');
+  const zs = Array.from({ length: 24 }, (_, i) => 0.05 + (1.15 * i) / 23), th = [0.3, -1, 43.16];
+  const { F } = FF.fisherOf({ formula: fm, params: ['Om', 'w', 'M'], theta: th, x: zs, sigma: Array(24).fill(0.15), cinv: null, rel: 1e-4, method: 'central' });
+  const Fref = [[960.2101007177979, 349.5431835454909, -910.8612102255188], [349.5431835454909, 130.75625394791632, -353.718452400655], [-910.8612102255188, -353.718452400655, 1066.6666666666667]];
+  mat(F, Fref, 1e-5, 'supernova Fisher matrix (analytic derivatives of the integral by quad)');
+  const E = FF.errors(F); close(E.marg[0], 0.25975361, 2e-5, 'sigma(Om) marginalised'); close(E.marg[1], 0.95622073, 2e-5, 'sigma(w) marginalised'); close(E.marg[2], 0.12590603, 2e-5, 'sigma(M) marginalised'); }
+{ const fm = '30.660139478*h*(1 - E(x)/(1+x)) where E(z) = sqrt(Om*(1+z)^3 + (1-Om)*(1+z)^(3*(1+w)))';
+  yes(FF.formulaParams(fm).join() === 'h,Om,w', 'where-helper formula has parameters h, Om, w');
+  close(FF.makeModel(fm, ['h', 'Om', 'w'])(2, [0.7, 0.3, -1]), 0.2398075002506789, 1e-10, 'redshift drift velocity at z = 2 over 10 years (cm/s)');
+  try { FF.formulaParams('x + E(x) where E(z) = z; c = 3'); yes(false, 'a definition without brackets is refused'); } catch (e) { yes(/helper definition/.test(e.message), 'a definition without brackets gives a plain message'); } }
+{ const f = FF.compileModel('integral(t^2, t, 0, x) + integral(integral(1, s, 0, t), t, 0, 2)', ['x']); close(f([3]), 9 + 2, 1e-12, 'integrals add and nest (x^3/3 + t^2/2 from 0 to 2)'); }
+{ const f = FF.compileModel('integral(exp(-t^2), t, 0, x)', ['x']); close(f([2]), 0.8820813907624215, 1e-12, 'Gaussian integral (math.erf: sqrt(pi)/2 erf(2))'); }
+{ const f = FF.compileModel('integral(1/sqrt(t), t, 0, x)', ['x']); close(f([1]), 2, 2e-3, 'an integrable end-point singularity 1/sqrt(t) is approximate but close (exact 2)'); }
+for (const bad of ['integral(x, 1)', 'integral(x, 3, 0, 1)', 'x + integral(x, t, 0, 1']) { try { FF.formulaParams(bad); yes(false, `"${bad}" is refused`); } catch (e) { yes(/integral|bracket/.test(e.message) || /Unexpected|bracket/i.test(e.message), `"${bad}" gives a plain message`); } }
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

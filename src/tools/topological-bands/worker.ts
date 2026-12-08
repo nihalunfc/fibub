@@ -3,6 +3,7 @@ type Src = { dim: 1 | 2; orb: string; hop: string; par: string; over: Record<str
 type Msg =
   | { kind: 'ribbon'; src: Src; Ny: number; nk: number }
   | { kind: 'state'; src: Src; Ny: number; k: number; E: number; side: 'bottom' | 'top' | 'any' }
+  | { kind: 'marker'; src: Src; nocc: number; L: number; W: number; seed: number }
   | { kind: 'chain'; src: Src; N: number; nocc: number }
   | { kind: 'scan'; src: Src; px: string; xs: number[]; py: string | null; ys: number[]; nocc: number; z2: boolean }
   | { kind: 'sweep'; src: Src; param: string; values: number[]; N: number };
@@ -13,6 +14,7 @@ self.onmessage = (ev: MessageEvent<Msg>) => {
   try {
     const M = build(m.src);
     if (m.kind === 'ribbon') post({ kind: 'ribbon', result: T.ribbonBands(M, m.Ny, m.nk) });
+    else if (m.kind === 'marker') post({ kind: 'marker', result: T.chernMarker(M, m.nocc, m.L, m.L, { disorder: m.W, seed: m.seed }) });
     else if (m.kind === 'state') post({ kind: 'state', result: T.ribbonState(M, m.Ny, m.k, m.E, m.side) });
     else if (m.kind === 'chain') {
       const r = T.chainSpectrum(M, m.N), gap = T.gapInfo(M, m.nocc, 200), mid = Number.isFinite(gap.vmax) ? (gap.vmax + gap.cmin) / 2 : 0, half = Number.isFinite(gap.indirect) ? gap.indirect / 2 : 0;

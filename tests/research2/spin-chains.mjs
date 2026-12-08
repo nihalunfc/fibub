@@ -45,4 +45,18 @@ near(S.analyse(mk(0.5, 12, true, { Jx: 1, Jy: 1, Jz: 1, J2: 0.5 }), { k: 1 }).e0
 // 7 edge cases
 ok(S.validate(mk(0.5, 20, true, {})) !== '', 'too many sites is refused with a message'); ok(S.validate(mk(0.5, 2, true, {})) !== '', 'two-site ring is refused');
 { let msg = ''; try { S.analyse(mk(0.5, 4, false, { Jx: 1, Jy: 1, Jz: 1 }), { mz2: 3 }); } catch (e) { msg = e.message; } ok(msg.includes('not possible'), 'impossible Sz sector gives a message'); }
+// 8 Pauli-sigma convention (fields and couplings as in papers), against numpy dense diagonalisation of H = sum J sigma sigma + h sum sigma
+{ const sg = (Sp, L, pbc, p) => S.fromSigma(mk(Sp, L, pbc, p));
+  const e = (m, k) => lowestAll(m, k);
+  const a = e(sg(0.5, 8, false, { Jz: -1, hx: -1 }), 3); near(a[0], -9.8379514475, 1e-8, 'sigma units: open TFIM L = 8 at g = 1: E0 (numpy)'); near(a[2], -8.7432994872, 1e-8, '... and the third level');
+  near(e(sg(0.5, 10, true, { Jz: -1, hx: -0.7 }), 2)[1], -11.2642726074, 1e-8, 'sigma units: TFIM ring L = 10, g = 0.7: first excited level');
+  near(e(sg(0.5, 6, true, { Jx: 1, Jy: 1, Jz: 1, hz: 1 }), 1)[0], -11.2111025509, 1e-8, 'sigma units: Heisenberg ring N = 6 with field h = 1 on sigma_z: E0 (numpy; the VQE paper value -11.21110)');
+  near(e(sg(0.5, 5, true, { Jx: 1, Jy: 1, Jz: 1, hz: 1 }), 1)[0], -8.472135955, 1e-8, 'sigma units: Heisenberg ring N = 5 with h = 1: -8.47214 (differs by exactly 1 from the field-free -7.47214)');
+  near(e(sg(0.5, 6, false, { Jx: 1, Jy: 1, Jz: 0.8, hx: 0.3, hz: 0.5 }), 1)[0], -9.3219252002, 1e-8, 'sigma units: open XXZ chain with fields hx and hz: E0 (numpy)');
+  const m0 = mk(0.5, 6, true, { Jx: 1, Jy: 1, Jz: 0.7, hx: 0.2, hz: -0.4, hd: 0.1 }), m1 = S.toSigma(S.fromSigma(m0)); ok(Object.keys(S.SIGMA_FACTOR).every((k) => Math.abs(m1[k] - m0[k]) < 1e-14), 'toSigma undoes fromSigma'); }
+// 9 a z field: the automatic sector walks to the lowest-energy Sz block (not just Sz = 0 or 1/2)
+{ const m = S.fromSigma(mk(0.5, 5, true, { Jx: 1, Jy: 1, Jz: 1, hz: 1 })); near(S.analyse(m, { k: 1 }).e0, -8.472135955, 1e-8, 'odd ring with hz = 1: automatic sector finds E0 = -8.47214 (Sz = -1/2), not the Sz = +1/2 value -6.47214');
+  const m2 = S.fromSigma(mk(0.5, 5, true, { Jx: 1, Jy: 1, Jz: 1, hz: -1 })); near(S.analyse(m2, { k: 1 }).e0, -8.472135955, 1e-8, '... and the same for hz = -1 (mirror image)');
+  for (const h of [0.3, 1.5, 3.2]) { const mm = S.fromSigma(mk(0.5, 8, true, { Jx: 1, Jy: 1, Jz: 1, hz: h })); near(S.analyse(mm, { k: 1 }).e0, lowestAll(mm, 1)[0], 1e-9, `ring of 8 with hz = ${h} (sigma units): automatic sector equals the minimum over all sectors`); }
+  const m3 = mk(0.5, 8, true, { Jx: 1, Jy: 1, Jz: 1 }); near(S.analyse(m3, { k: 1 }).e0, lowestAll(m3, 1)[0], 1e-10, 'without a field the automatic sector is unchanged'); }
 process.exit(fails ? 1 : 0);

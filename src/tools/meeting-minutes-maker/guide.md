@@ -12,7 +12,7 @@ order: 3175
 icon: pencil
 works: offline
 updated: 2026-12-05
-related: [letter-builder, planner, markdown-to-pdf, word-counter, markdown-to-word]
+related: [letter-builder, planner, markdown-to-pdf, word-counter, markdown-to-word, meeting-agenda-maker]
 sources:
   - "The layout follows the usual minutes structure: details, attendees and apologies, items with discussion and decisions, action items with owner, due date and status, and the next meeting. It is fibub's own template; no outside rules or figures."
 flow:

@@ -157,28 +157,112 @@ function fdJac(g: (x: number[]) => number[], x: number[], m: number): number[][]
 export function parseConstraint(line: string): { kind: 'eq' | 'ineq'; node: Node; text: string } {
   const m = /^(.*?)(<=|>=|=<|=>|≤|≥|==|<|>|=)(.*)$/s.exec(line.trim());
   if (!m || !m[1].trim() || !m[3].trim()) throw new ExprError('Write a constraint like x + y <= 4, x^2 + y^2 = 1 or y >= 0', 0);
-  const l = parse(m[1]), r = parse(m[3]), op = m[2];
+  const l = parse(expandSums(m[1])), r = parse(expandSums(m[3])), op = m[2];
   const text = line.trim().replace(/\s+/g, ' ');
   if (op === '=' || op === '==') return { kind: 'eq', node: { t: 'bin', op: '-', a: l, b: r }, text };
   if (op === '>=' || op === '≥' || op === '=>' || op === '>') return { kind: 'ineq', node: { t: 'bin', op: '-', a: l, b: r }, text };
   return { kind: 'ineq', node: { t: 'bin', op: '-', a: r, b: l }, text };
 }
 
-const DEFAULT_MAX_VARS = 12;
+export const MAX_VARS = 50;
+/** Nelder-Mead gets slow and unreliable on large problems; the page warns above this many variables. */
+export const NM_COMFORT_VARS = 12;
+/** A plain-language warning for a method that is a poor choice for this many variables, or null. */
+export function varWarning(n: number, method: string): string | null {
+  if (method === 'nelder-mead' && n > NM_COMFORT_VARS) return `Nelder-Mead with ${n} variables is slow and often stalls (a simplex needs about ${n + 1} points and many steps). L-BFGS-B, BFGS or conjugate gradient are much better here.`;
+  if (method === 'lm' && n > 30) return `Levenberg-Marquardt with ${n} variables builds a ${n} by ${n} matrix at every step; it works but can be slow.`;
+  return null;
+}
+
+// ---------- sum(i, 1, n, expr) and prod(...) shorthand, and x[i] indexing: expanded to plain text before parsing ----------
+const MAX_TERMS = 2000, MAX_TEXT = 400000;
+const constInt = (txt: string, what: string): number => {
+  let v: number;
+  try { const nd = parse(txt); if (variables(nd, []).length) throw 0; v = compile(nd, [])([]); } catch { throw new ExprError(`${what} must be a whole number such as 1 or 10 (got "${txt.trim()}")`, 0); }
+  if (!Number.isFinite(v) || Math.abs(v - Math.round(v)) > 1e-9) throw new ExprError(`${what} must be a whole number such as 1 or 10 (got "${txt.trim()}")`, 0);
+  return Math.round(v);
+};
+/** Replace name[expr] by name<k> where expr is a constant whole number; leave it if it still has an unresolved index. */
+function resolveIndex(t: string, final: boolean): string {
+  let prev = '';
+  while (prev !== t) {
+    prev = t;
+    t = t.replace(/([A-Za-z_][A-Za-z0-9_]*)\[([^\[\]]*)\]/g, (all, nm: string, ix: string) => {
+      let nd: Node;
+      try { nd = parse(ix); } catch { return all; }
+      if (variables(nd, []).length) return all;
+      const v = compile(nd, [])([]);
+      if (!Number.isFinite(v) || Math.abs(v - Math.round(v)) > 1e-9) throw new ExprError(`The index in ${nm}[${ix}] must be a whole number`, 0);
+      return nm + Math.round(v);
+    });
+  }
+  if (final && /\[/.test(t)) throw new ExprError('An index like x[i] must sit inside sum(i, 1, n, ...) or prod(...), or be a whole number such as x[3]', 0);
+  return t;
+}
+/**
+ * Expand sum(i, lo, hi, body) and prod(i, lo, hi, body) into plain formulas. Inside the body, the index name stands for the
+ * current whole number and name[i+1] means the variable name<i+1> (x[3] is x3). Sums nest. Example:
+ * sum(i, 1, 9, 100*(x[i+1]-x[i]^2)^2 + (1-x[i])^2) is the 10-variable Rosenbrock function.
+ */
+export function expandSums(src: string): string {
+  let t = src, guard = 0;
+  const re = /\b(sum|prod)\s*\(/;
+  for (;;) {
+    const m = re.exec(t);
+    if (!m) break;
+    if (++guard > 5000 || t.length > MAX_TEXT) throw new ExprError('That sum expands to too much text; use fewer terms', 0);
+    const open = m.index + m[0].length - 1;
+    let depth = 0, close = -1; const cuts: number[] = [];
+    for (let i = open; i < t.length; i++) {
+      const c = t[i];
+      if (c === '(' || c === '[') depth++;
+      else if (c === ')' || c === ']') { depth--; if (depth === 0) { close = i; break; } }
+      else if (c === ',' && depth === 1) cuts.push(i);
+    }
+    if (close < 0) throw new ExprError(`${m[1]}( is missing its closing bracket`, 0);
+    const args: string[] = []; let from = open + 1;
+    for (const c of cuts) { args.push(t.slice(from, c)); from = c + 1; }
+    args.push(t.slice(from, close));
+    if (args.length !== 4) throw new ExprError(`Write ${m[1]}(i, first, last, formula), for example ${m[1]}(i, 1, 5, x[i]^2)`, 0);
+    const idx = args[0].trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(idx)) throw new ExprError(`The first thing in ${m[1]}( is the index name, such as i (got "${idx}")`, 0);
+    const lo = constInt(args[1], 'The first index'), hi = constInt(args[2], 'The last index');
+    if (hi - lo + 1 > MAX_TERMS) throw new ExprError(`At most ${MAX_TERMS} terms in one ${m[1]}`, 0);
+    const idRe = new RegExp(`(?<![A-Za-z0-9_.])${idx}(?![A-Za-z0-9_])`, 'g');
+    const terms: string[] = [];
+    for (let k = lo; k <= hi; k++) terms.push('(' + resolveIndex(args[3].replace(idRe, `(${k})`), false) + ')');
+    const rep = !terms.length ? (m[1] === 'sum' ? '0' : '1') : '(' + terms.join(m[1] === 'sum' ? '+' : '*') + ')';
+    t = t.slice(0, m.index) + rep + t.slice(close + 1);
+  }
+  return resolveIndex(t, true);
+}
+/** Keep names like x1, x2, ..., x10 in number order (x[i+1] can make x2 appear before x1). Other names keep their order of appearance. */
+function orderIndexed(names: string[]): string[] {
+  const key = (s: string) => /^([A-Za-z_]+)(\d+)$/.exec(s);
+  const first = new Map<string, number>(); names.forEach((v, i) => { const k = key(v); if (k && !first.has(k[1])) first.set(k[1], i); });
+  return names.map((v, i) => ({ v, i })).sort((a, b) => {
+    const ka = key(a.v), kb = key(b.v);
+    if (ka && kb && ka[1] === kb[1]) return Number(ka[2]) - Number(kb[2]);
+    const pa = ka ? first.get(ka[1])! : a.i, pb = kb ? first.get(kb[1])! : b.i;
+    return pa - pb || a.i - b.i;
+  }).map((o) => o.v);
+}
 /** Read the objective (one formula, or one residual per line) and the constraints. Variable names come from the formulas in order of appearance. */
 export function compileProblem(objective: string, mode: Mode, constraints: string, forceNames?: string[]): Compiled {
   const lines = objective.split('\n').map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
   if (!lines.length) throw new ExprError(mode === 'lsq' ? 'Type at least one residual' : 'Type a formula to minimise', 0);
   if (mode === 'min' && lines.length > 1) throw new ExprError('Minimise mode takes one formula; use "Least squares" for several residuals, one per line', 0);
-  const objNodes = lines.map((l, i) => { try { return parse(l); } catch (e) { throw new ExprError(lines.length > 1 ? `Line ${i + 1}: ${(e as Error).message}` : (e as Error).message, 0); } });
+  const objNodes = lines.map((l, i) => { try { return parse(expandSums(l)); } catch (e) { throw new ExprError(lines.length > 1 ? `Line ${i + 1}: ${(e as Error).message}` : (e as Error).message, 0); } });
   const cons = constraints.split('\n').map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean).map((l, i) => { try { return parseConstraint(l); } catch (e) { throw new ExprError(`Constraint ${i + 1}: ${(e as Error).message}`, 0); } });
   const names: string[] = [];
   for (const nd of objNodes) variables(nd, names);
+  const indexed = /\b(sum|prod)\s*\(|[A-Za-z0-9_]\[/.test(objective + '\n' + constraints);
+  if (indexed) { const o = orderIndexed(names); names.splice(0, names.length, ...o); }
   if (forceNames) for (const v of forceNames) if (!names.includes(v)) names.push(v);
   const fromObjective = names.length;
   for (const c of cons) variables(c.node, names);
   if (!names.length) throw new ExprError('The formula needs at least one variable, like x', 0);
-  if (names.length > DEFAULT_MAX_VARS) throw new ExprError(`Up to ${DEFAULT_MAX_VARS} variables, please (found ${names.length})`, 0);
+  if (names.length > MAX_VARS) throw new ExprError(`Up to ${MAX_VARS} variables, please (found ${names.length}). Fifty is the limit for this page.`, 0);
   if (!forceNames && fromObjective < names.length) throw new ExprError(`Constraint uses "${names[fromObjective]}", which is not in the objective. Add it to the objective (for example + 0*${names[fromObjective]}).`, 0);
 
   const n = names.length, evals = { f: 0 };

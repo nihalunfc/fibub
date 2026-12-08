@@ -32,7 +32,8 @@ import Downloads from '../../components/Downloads.astro';
 
     <div class="tb-sec2">
       <h3>Topological invariants</h3>
-      <div class="ax-grid" style="max-width:420px"><label class="tb-gw">Grid for the Chern number <input class="tb-N" inputmode="numeric" value="24" /></label></div>
+      <div class="ax-grid" style="max-width:420px"><label class="tb-gw">Grid for the Chern number <input class="tb-N" inputmode="numeric" value="24" /></label><label>Sign convention <select class="tb-conv"><option value="pythtb">PythTB: A = i&lt;u|dU&gt; (default)</option><option value="berry">Opposite: plain Berry-flux plaquette sum</option></select></label></div>
+      <p class="ax-help">Chern numbers and windings change sign between conventions (they are the same physics). The default follows PythTB; many papers use the other sign, so switch it to compare with a paper. It applies to the Chern number, the winding and the real-space marker below.</p>
       <dl class="ax-facts tb-inv" style="margin-top:10px"></dl>
       <p class="ax-help tb-invhelp"></p>
     </div>
@@ -66,6 +67,17 @@ import Downloads from '../../components/Downloads.astro';
       <canvas class="ax-fig tb-f5" style="margin-top:8px" hidden></canvas>
       <p class="ax-help tb-whelp2"></p>
     </div>
+  </div>
+
+  <div class="ax-card tb-mk" hidden>
+    <h2>Chern marker on a finite flake (real space)</h2>
+    <p class="ax-help">The local Chern marker c(r) = -4π Im (P X Q Y P) = 4π Im (P X P Y P) of Bianco and Resta needs no Brillouin zone: it works on a flake with open edges, and with disorder. Inside a topological flake it equals the Chern number, it flips sign or fades at the edge, and it sums to zero over the whole flake.</p>
+    <div class="ax-grid" style="max-width:640px"><label>Cells per side <input class="tb-mL" inputmode="numeric" value="10" /></label><label>Onsite disorder W (uniform, -W/2 to W/2) <input class="tb-mW" inputmode="decimal" value="0" /></label><label>Random seed <input class="tb-mS" inputmode="numeric" value="1" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small tb-mrun">Compute the marker</button><button type="button" class="btn secondary small tb-mstop" hidden>Stop</button><button type="button" class="btn secondary small tb-mcsv" hidden>Marker (CSV)</button><span class="ax-help tb-mprog" style="margin:0"></span></div>
+    <p class="ax-err tb-merr" hidden></p>
+    <dl class="ax-facts tb-mfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig tb-f8" style="max-width:520px;margin-top:8px" hidden></canvas>
+    <p class="ax-help tb-mhelp"></p>
   </div>
 
   <div class="ax-card tb-scan" hidden>
@@ -152,7 +164,7 @@ import Downloads from '../../components/Downloads.astro';
 
   // ---------------- state
   let model: T.Model | null = null, M: T.Num | null = null, dim: 1 | 2 = 2, nocc = 1;
-  let bandsData: ReturnType<typeof T.bandPath> | null = null, figs: Record<string, Fig> = {}, summary = '', chern: T.ChernResult | null = null, curPreset: T.Preset | null = null;
+  let conv: T.ChernConvention = 'pythtb', lastMarker: T.MarkerResult | null = null, bandsData: ReturnType<typeof T.bandPath> | null = null, figs: Record<string, Fig> = {}, summary = '', chern: T.ChernResult | null = null, curPreset: T.Preset | null = null;
   let report: Section[] = [], scanCsv: (string | number)[][] = [];
 
   // ---------------- form
@@ -210,7 +222,7 @@ import Downloads from '../../components/Downloads.astro';
       const pts = T.parsePath(inp('.tb-path').value, dim);
       bandsData = T.bandPath(M, pts, M.n > 6 ? 40 : 70);
     } catch (e) { showErr((e as Error).message); M = null; return; }
-    showErr(''); q('.tb-out').hidden = false; q('.tb-edge').hidden = false; q('.tb-scan').hidden = false; q('.tb-eh').textContent = dim === 1 ? 'Edge states of an open chain' : 'Edge states of a ribbon';
+    showErr(''); q('.tb-out').hidden = false; q('.tb-edge').hidden = false; q('.tb-mk').hidden = dim === 1; lastMarker = null; delete figs.f8; q<HTMLCanvasElement>('.tb-f8').hidden = true; q('.tb-mcsv').hidden = true; q('.tb-mfacts').replaceChildren(); q('.tb-mhelp').textContent = ''; q('.tb-scan').hidden = false; q('.tb-eh').textContent = dim === 1 ? 'Edge states of an open chain' : 'Edge states of a ribbon';
     q('.tb-nw').firstChild!.textContent = dim === 1 ? 'Cells in the chain ' : 'Cells across the ribbon ';
     q('.tb-wk').hidden = dim === 1; q('.tb-zone').hidden = dim === 1;
     const M0 = M!, bd = bandsData!;
@@ -238,13 +250,13 @@ import Downloads from '../../components/Downloads.astro';
       const z = T.zakPhase(M0, nocc, 240), P = z / (2 * Math.PI), w = T.winding(M0);
       list.push(['Zak (Berry) phase', fmt(z, 5) + ' rad', `${fmt(z / Math.PI, 4)} x pi: ${Math.abs(Math.abs(z) - Math.PI) < 1e-3 ? 'the quantised value pi (topological, with inversion symmetry about the cell centre)' : Math.abs(z) < 1e-3 ? 'zero (trivial)' : 'not quantised (no symmetry, or polarised)'}`]);
       list.push(['Polarisation', fmt(P, 5), 'sum of the Wannier centres, in units of the lattice constant (mod 1)']);
-      if (Number.isFinite(w)) list.push(['Winding number', String(w), 'of H_01(k) around zero (two-orbital chains with no onsite energy); its absolute value counts the edge states per end']);
+      if (Number.isFinite(w)) list.push(['Winding number', String(T.applyConvention(w, conv) + 0), 'of H_01(k) around zero (two-orbital chains with no onsite energy); its absolute value counts the edge states per end']);
       lines.push(`Zak phase ${fmt(z, 5)} rad`, `Polarisation ${fmt(P, 5)}`); help.textContent = 'The Zak phase is the Berry phase of the filled bands around the whole zone. It depends on where the unit cell starts, so quantisation to 0 or pi needs a cell that is symmetric about its centre.';
     } else {
       const N = Math.max(6, Math.min(80, Math.round(Number(inp('.tb-N').value)) || 24));
       chern = T.chernFHS(M0, nocc, N);
-      list.push(['Chern number', String(chern.C + 0), `sum of the Berry flux over the zone divided by 2 pi = ${fmt(chern.Craw, 6)} (an integer to rounding means the grid is fine enough)`]);
-      lines.push(`Chern number ${chern.C}`);
+      const Cs = T.applyConvention(chern.C, conv) + 0; list.push(['Chern number', String(Cs), `sum of the Berry flux over the zone divided by 2 pi = ${fmt(T.applyConvention(chern.Craw, conv), 6)} (an integer to rounding means the grid is fine enough)${conv === 'berry' ? '; opposite-sign convention' : ''}`]);
+      lines.push(`Chern number ${Cs}`);
       if (nocc % 2 === 0) {
         const f = T.wilsonFlow(M0, nocc, 30, 50, false); flowCache.half = f;
         list.push(['Z2 invariant', f.z2 === null ? 'not defined' : String(f.z2), f.kramers ? 'from the crossings of the Wannier-centre flow between k2 = 0 and 1/2 (needs time-reversal symmetry; 1 means a quantum spin Hall insulator)' : 'the Wannier centres are not in Kramers pairs at k2 = 0 and 1/2, so this model is not time-reversal symmetric']);
@@ -268,7 +280,7 @@ import Downloads from '../../components/Downloads.astro';
     if (kind === 'curv') {
       if (!chern) { q('.tb-zone').hidden = true; return; }
       G = chern.curvature; n = chern.N; let mx = 0; for (const v of G) mx = Math.max(mx, Math.abs(v)); mid = 0; span = Math.max(mx, 1e-3);
-      q('.tb-maphelp').textContent = `Berry curvature of the filled bands (orange positive, blue negative). It adds up to 2 pi times the Chern number (${chern.C}). Peaks sit where the gap is smallest. Largest value ${fmt(mx, 3)}.`;
+      q('.tb-maphelp').textContent = `Berry curvature of the filled bands (orange positive, blue negative). It adds up to 2 pi times the Chern number (${T.applyConvention(chern.C, conv) + 0}; in the default sign the curvature drawn here is the one shown, with the opposite convention read the colours the other way round). Peaks sit where the gap is smallest. Largest value ${fmt(mx, 3)}.`;
     } else {
       G = (zoneCache as Record<string, Float64Array>)[kind] ?? ((zoneCache as Record<string, Float64Array>)[kind] = zoneGrid(kind)); n = Math.round(Math.sqrt(G.length));
       let lo = Infinity, hi = -Infinity; for (const v of G) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -295,14 +307,40 @@ import Downloads from '../../components/Downloads.astro';
     if (figs.f2 && !q('.tb-zone').hidden) report.push({ title: 'Map over the zone', figure: figs.f2 });
     if (figs.f3 && !q('.tb-wil').hidden) report.push({ title: 'Wannier-centre flow', figure: figs.f3 });
     if (figs.f4 && !q<HTMLCanvasElement>('.tb-f4').hidden) report.push({ title: 'Edge states', figure: figs.f4 });
+    if (figs.f8 && !q<HTMLCanvasElement>('.tb-f8').hidden) report.push({ title: 'Chern marker on a flake', figure: figs.f8 });
     if (figs.f6 && !q('.tb-sout').hidden) report.push({ title: 'Parameter scan', figure: figs.f6 });
   }
-  new MutationObserver(() => { if (M) { for (const [k, c] of [['f1', '.tb-f1'], ['f2', '.tb-f2'], ['f3', '.tb-f3'], ['f4', '.tb-f4'], ['f5', '.tb-f5'], ['f6', '.tb-f6'], ['f7', '.tb-f7']] as const) if (figs[k] && !q<HTMLCanvasElement>(c).hidden) paint(q<HTMLCanvasElement>(c), figs[k]); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new MutationObserver(() => { if (M) { for (const [k, c] of [['f1', '.tb-f1'], ['f2', '.tb-f2'], ['f3', '.tb-f3'], ['f4', '.tb-f4'], ['f5', '.tb-f5'], ['f6', '.tb-f6'], ['f7', '.tb-f7'], ['f8', '.tb-f8']] as const) if (figs[k] && !q<HTMLCanvasElement>(c).hidden) paint(q<HTMLCanvasElement>(c), figs[k]); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
 
   // ---------------- worker jobs (edge states, scans)
   let worker: Worker | null = null, job = '';
   function getWorker() { if (!worker) worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); return worker; }
-  function stopWorker() { worker?.terminate(); worker = null; job = ''; q('.tb-estop').hidden = true; q('.tb-sstop').hidden = true; q('.tb-eprog').textContent = ''; q('.tb-sprog').textContent = ''; q('.tb-erun').removeAttribute('disabled'); q('.tb-srun').removeAttribute('disabled'); }
+  function stopWorker() { worker?.terminate(); worker = null; job = ''; q('.tb-estop').hidden = true; q('.tb-mstop').hidden = true; q('.tb-mrun').removeAttribute('disabled'); q('.tb-mprog').textContent = ''; q('.tb-sstop').hidden = true; q('.tb-eprog').textContent = ''; q('.tb-sprog').textContent = ''; q('.tb-erun').removeAttribute('disabled'); q('.tb-srun').removeAttribute('disabled'); }
+  const merr = (m: string) => { const e = q('.tb-merr'); e.textContent = m; e.hidden = !m; };
+  q('.tb-conv').addEventListener('change', () => { conv = sel('.tb-conv').value as T.ChernConvention; if (!M) return; invariants(T.gapInfo(M, nocc, dim === 2 ? 28 : 200)); drawAll(); if (lastMarker) showMarker(lastMarker); });
+  q('.tb-mstop').addEventListener('click', stopWorker);
+  q('.tb-mrun').addEventListener('click', () => {
+    if (!M || dim !== 2) return; merr('');
+    const L = Math.round(Number(inp('.tb-mL').value)), W = Number(inp('.tb-mW').value.replace(',', '.')), seed = Math.round(Number(inp('.tb-mS').value)) || 1, cap = 360;
+    if (!(L >= 4 && L <= 40)) { merr('Cells per side: choose 4 to 40.'); return; }
+    if (!(W >= 0 && Number.isFinite(W))) { merr('Disorder W must be a number, 0 or more.'); return; }
+    if (M.n * L * L > cap) { merr(`This flake has ${M.n * L * L} orbitals; the page handles up to ${cap}. With ${M.n} orbitals per cell use at most ${Math.floor(Math.sqrt(cap / M.n))} cells per side.`); return; }
+    if (nocc >= M.n) { merr('Set Filled bands below the number of orbitals.'); return; }
+    stopWorker(); job = 'marker'; q('.tb-mstop').hidden = false; q('.tb-mrun').setAttribute('disabled', ''); q('.tb-mprog').textContent = 'Working…';
+    const w = getWorker(); w.onmessage = (ev) => onMsg(ev.data, 0); w.onerror = () => { merr('The calculation failed.'); stopWorker(); };
+    w.postMessage({ kind: 'marker', src: src(), nocc, L, W, seed });
+  });
+  q('.tb-mcsv').addEventListener('click', () => { if (!lastMarker) return; const r = lastMarker, rows: (string | number)[][] = [['cell1', 'cell2', 'marker']]; for (let c2 = 0; c2 < r.L2; c2++) for (let c1 = 0; c1 < r.L1; c1++) rows.push([c1, c2, T.applyConvention(r.marker[c2 * r.L1 + c1], conv)]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'topological-bands-chern-marker.csv', 'text/csv'); });
+  function showMarker(r: T.MarkerResult) {
+    lastMarker = r; const L = r.L1, G = new Float64Array(L * L), sg = T.applyConvention(1, conv); let mx = 0;
+    for (let c2 = 0; c2 < L; c2++) for (let c1 = 0; c1 < L; c1++) { const v = sg * r.marker[c2 * L + c1]; G[c1 * L + c2] = v; mx = Math.max(mx, Math.abs(v)); }
+    figs.f8 = mapFig(G, L, 0, Math.max(1, mx), 'cell along direction 1 (fraction of the flake)', 'cell along direction 2', 'Local Chern marker on the flake');
+    const c = q<HTMLCanvasElement>('.tb-f8'); c.hidden = false; paint(c, figs.f8); q('.tb-mcsv').hidden = false;
+    const fhs = chern ? T.applyConvention(chern.C, conv) + 0 : NaN;
+    setFacts(q('.tb-mfacts'), [['Bulk marker (central cells)', fmt(sg * r.bulk, 4), `mean over the ${r.bulkCells} cells away from the edge; compare the Chern number ${Number.isFinite(fhs) ? fhs : '–'} from the zone sum`], ['Sum over the flake', fmt(Math.abs(r.total) < 1e-8 ? 0 : sg * r.total, 3), 'close to zero: the edge cancels the bulk, as it must for a finite flake'], ['Filled states', `${r.occupied} of ${r.n * r.L1 * r.L2}`, `energies below ${fmt(Math.abs(r.mu) < 1e-9 ? 0 : r.mu, 4)}, the middle of the bulk gap`]]);
+    q('.tb-mhelp').textContent = `Orange cells have a positive marker, blue negative. Inside, a topological flake sits near the Chern number (${fmt(sg * r.bulk, 3)} here) and the value changes sign or fades within a few cells of the edge; the colour scale is symmetric about zero.${r.gapOk ? '' : ' The bulk gap is almost closed, so the marker is not reliable.'}`;
+    buildReport();
+  }
   q('.tb-estop').addEventListener('click', stopWorker); q('.tb-sstop').addEventListener('click', stopWorker);
   const eerr = (m: string) => { const e = q('.tb-eerr'); e.textContent = m; e.hidden = !m; };
   q('.tb-erun').addEventListener('click', () => {
@@ -334,8 +372,9 @@ import Downloads from '../../components/Downloads.astro';
   });
   function onMsg(d: { kind: string; result?: any; message?: string; f?: number }, Ny: number, scanInfo?: { px: string; py: string | null; xs: number[]; ys: number[]; z2: boolean }) {
     if (d.kind === 'progress') { q('.tb-sprog').textContent = `Working… ${Math.round(100 * (d.f ?? 0))} %`; return; }
-    if (d.kind === 'error') { if (job === 'scan') { const e = q('.tb-serr'); e.textContent = d.message ?? ''; e.hidden = false; } else eerr(d.message ?? ''); stopWorker(); return; }
+    if (d.kind === 'error') { if (job === 'marker') merr(d.message ?? ''); else if (job === 'scan') { const e = q('.tb-serr'); e.textContent = d.message ?? ''; e.hidden = false; } else eerr(d.message ?? ''); stopWorker(); return; }
     const wasJob = job; stopWorker();
+    if (d.kind === 'marker') { q('.tb-mprog').textContent = ''; showMarker(d.result as T.MarkerResult); void wasJob; return; }
     if (d.kind === 'ribbon') drawRibbon(d.result as T.RibbonBands, Ny);
     else if (d.kind === 'chain') drawChain(d.result);
     else if (d.kind === 'state') drawState(d.result, Ny);

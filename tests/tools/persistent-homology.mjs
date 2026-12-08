@@ -20,4 +20,13 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await t('.ph-err')).includes('numbers'), 'ph: ragged text gives a friendly message');
   await page.fill('.ph .ph-text', '0 0\n1 0\n1 1\n0 1\n0.5 0.5'); await wait(1500);
   check((await t('.ph-err')) === '' && (await t('.ph-facts')).includes('5 points'), 'ph: pasted points work');
+  // H3 and graph input (added 2026-12-08)
+  await page.selectOption('.ph .ph-src', 'paste'); await page.fill('.ph .ph-text', '1 0 0 0\n-1 0 0 0\n0 1 0 0\n0 -1 0 0\n0 0 1 0\n0 0 -1 0\n0 0 0 1\n0 0 0 -1'); await page.selectOption('.ph .ph-dim', '3'); await page.dispatchEvent('.ph .ph-text', 'input'); await wait(2500);
+  await page.evaluate(() => { const e = document.querySelector('.ph .ph-eps'); e.value = '1.6'; e.dispatchEvent(new Event('input')); }); await wait();
+  { const v = await t('.ph-betti'); check(v.includes('β3 = 1') && (await t('.ph-facts')).includes('H3 bars'), 'ph: cross-polytope (8 points in 4D) has a 3-sphere (H3) at scale 1.6: ' + v); }
+  await page.selectOption('.ph .ph-src', 'graph'); await page.fill('.ph .ph-text', 'a b\nb c\nc d\nd e\ne f\nf a'); await page.selectOption('.ph .ph-dim', '1'); await page.dispatchEvent('.ph .ph-text', 'input'); await wait(2000);
+  await page.evaluate(() => { const e = document.querySelector('.ph .ph-eps'); e.value = '1'; e.dispatchEvent(new Event('input')); }); await wait();
+  check((await t('.ph-facts')).includes('graph with 6 vertices and 6 edges') && (await t('.ph-betti')).includes('β1 = 1'), 'ph: a 6-cycle edge list has one loop at scale 1');
+  await page.fill('.ph .ph-text', 'a b\nb'); await wait(1500);
+  check((await t('.ph-err')).includes('edge'), 'ph: a bad edge list gives a friendly message');
 };

@@ -346,6 +346,7 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'electrical', subject: 'home-diy', name: 'Electrical and solar' },
     { id: 'garden-pool', subject: 'home-diy', name: 'Garden, pool and aquarium' },
     { id: 'moving-cleaning', subject: 'home-diy', name: 'Moving and cleaning' },
+    { id: 'sewing-crafts', subject: 'home-diy', name: 'Sewing and crafts' },
     { id: 'measures', subject: 'kitchen', name: 'Measures and temperatures' },
     { id: 'sizes-fit', subject: 'life-admin', name: 'Sizes and fit' },
     { id: 'recipes', subject: 'kitchen', name: 'Recipes and meals' },

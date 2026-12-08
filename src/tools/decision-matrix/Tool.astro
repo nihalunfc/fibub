@@ -1,0 +1,130 @@
+---
+// #T1614 Decision matrix. Scoring and the "what would flip it" check in src/lib/decision-matrix.ts, downloads from src/lib/report.ts.
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui dm">
+  <form class="dm-form" autocomplete="off" onsubmit="return false">
+    <fieldset class="dm-card"><legend>What is the decision?</legend>
+      <label><input type="text" data-top="title" aria-label="Decision" placeholder="Which laptop to buy" /></label>
+    </fieldset>
+    <fieldset class="dm-card"><legend>Criteria and weights</legend>
+      <p class="dm-help">A weight from 0 to 10 says how much a criterion matters to you. 10 matters most.</p>
+      <div class="dm-crit"></div>
+      <button type="button" class="btn secondary dm-addc">Add a criterion</button>
+    </fieldset>
+    <fieldset class="dm-card"><legend>Options and scores</legend>
+      <p class="dm-help">Score each option from 0 (worst) to 10 (best) on each criterion.</p>
+      <div class="dm-opts"></div>
+      <button type="button" class="btn secondary dm-addo">Add an option</button>
+    </fieldset>
+  </form>
+
+  <section class="dm-res" aria-live="polite">
+    <p class="dm-say"></p>
+    <h3 class="dm-win"></h3>
+    <ol class="dm-rank"></ol>
+    <div class="dm-tblw"><table class="dm-tbl"></table></div>
+    <h3 class="dm-h">What could change the winner?</h3>
+    <ul class="dm-flips"></ul>
+    <div class="dm-actions"><button type="button" class="btn secondary dm-copy">Copy result</button><button type="button" class="btn secondary dm-print">Print</button></div>
+    <Downloads label="Download" class="dm-dl" />
+    <p class="dm-hint">Total for an option = sum of (weight x score). The percent is that total as a share of the best possible (every score 10). Made in your browser; nothing is uploaded or kept.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .dm { display: grid; gap: 16px; margin-bottom: 32px; }
+  .dm-form, .dm-res { display: grid; gap: 10px; min-width: 0; }
+  .dm-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px 16px; display: grid; gap: 10px; min-width: 0; }
+  .dm-card legend { font-weight: 700; padding: 0 6px; }
+  .dm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .dm input[type=text] { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dm input:focus { border-color: var(--accent); outline: none; }
+  .dm-help, .dm-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .dm-row, .dm-opt { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--bg); margin-bottom: 8px; min-width: 0; }
+  .dm-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dm-link { font: inherit; font-size: 14px; background: none; border: 0; padding: 8px 0; min-height: 40px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+  .dm-hd { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
+  .dm-say { margin: 0; color: var(--warn); font-size: 14px; }
+  .dm-win { margin: 0; font-size: 22px; }
+  .dm-h { margin: 8px 0 0; font-size: 17px; }
+  .dm-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .dm-rank li { display: grid; gap: 4px; }
+  .dm-rank .bar { height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+  .dm-rank .bar i { display: block; height: 100%; background: var(--accent); }
+  .dm-rank .nm { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; overflow-wrap: anywhere; }
+  .dm-tblw { overflow-x: auto; max-width: 100%; }
+  .dm-tbl { border-collapse: collapse; font-size: 14px; width: 100%; }
+  .dm-tbl th, .dm-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+  .dm-tbl th:first-child, .dm-tbl td:first-child { text-align: left; }
+  .dm-flips { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .dm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (min-width: 900px) { .dm { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .dm-res { position: sticky; top: 72px; } }
+  @media (max-width: 480px) { .dm-g { grid-template-columns: minmax(0, 1fr); } }
+  @media print { body * { visibility: hidden !important; } .dm-res, .dm-res * { visibility: visible !important; } .dm-res { position: absolute; left: 0; top: 0; width: 100%; } .dm-actions, .dm-dl { display: none !important; } }
+</style>
+
+<script>
+  import { emptyMatrix, evaluate, flipText } from '../../lib/decision-matrix';
+  import type { Section } from '../../lib/report';
+  import { wireDownloads, fileSafe } from '../../lib/report';
+  const root = document.querySelector('.dm') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const M = emptyMatrix();
+  let title = '';
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const form = () => {
+    q('.dm-crit').innerHTML = M.criteria.map((c, i) => `<div class="dm-row" data-c="${i}"><div class="dm-hd"><span>Criterion ${i + 1}</span>${M.criteria.length > 1 ? `<button type="button" class="dm-link" data-delc="${i}">Remove</button>` : ''}</div>
+      <div class="dm-g"><label>Name <input type="text" data-cn value="${esc(c.name)}" /></label><label>Weight (0 to 10) <input type="text" inputmode="decimal" data-cw value="${esc(c.weight)}" /></label></div></div>`).join('');
+    q('.dm-opts').innerHTML = M.options.map((o, k) => `<div class="dm-opt" data-o="${k}"><div class="dm-hd"><span>Option ${k + 1}</span>${M.options.length > 2 ? `<button type="button" class="dm-link" data-delo="${k}">Remove</button>` : ''}</div>
+      <label>Name <input type="text" data-on value="${esc(o.name)}" /></label>
+      <div class="dm-g">${M.criteria.map((c, i) => `<label>${esc(c.name || 'Criterion ' + (i + 1))} (0 to 10) <input type="text" inputmode="decimal" data-s="${i}" value="${esc(o.scores[i] ?? '')}" /></label>`).join('')}</div></div>`).join('');
+  };
+  let last = evaluate(M);
+  const sections = (): Section[] => {
+    const r = last;
+    const s: Section[] = [{ title: 'Ranking', table: { head: ['Rank', 'Option', 'Score', 'Percent of best'], align: ['l', 'l', 'r', 'r'], rows: r.ranked.map((x) => [String(x.rank), x.name, String(x.total), x.pct + '%']) } }];
+    s.push({ title: 'Weighted scores', table: { head: ['Option', ...M.criteria.map((c, i) => `${c.name || 'Criterion ' + (i + 1)} (x${+(+c.weight || 0).toFixed(2)})`)], rows: r.ranked.map((x) => [x.name, ...x.parts.map(String)]) } });
+    s.push({ title: 'What could change the winner', text: r.tie ? ['The top options are tied, so any small change decides it.'] : r.flips.length ? r.flips.slice(0, 5).map(flipText) : [r.stable] });
+    return s;
+  };
+  const render = () => {
+    const r = (last = evaluate(M));
+    q('.dm-say').textContent = r.problem;
+    const none = !!r.problem;
+    q('.dm-win').textContent = none ? '' : r.tie ? `Tie: ${r.ranked.filter((x) => x.rank === 1).map((x) => x.name).join(' and ')}` : `Best choice: ${r.ranked[0].name}`;
+    q('.dm-rank').innerHTML = r.ranked.map((x) => `<li><div class="nm"><span>${x.rank}. ${esc(x.name)}</span><span>${x.total} (${x.pct}%)</span></div><div class="bar"><i style="width:${x.pct}%"></i></div></li>`).join('');
+    q('.dm-tbl').innerHTML = none ? '' : `<thead><tr><th>Weighted</th>${M.criteria.map((c, i) => `<th>${esc(c.name || 'Criterion ' + (i + 1))}</th>`).join('')}</tr></thead><tbody>${r.ranked.map((x) => `<tr><td>${esc(x.name)}</td>${x.parts.map((p) => `<td>${p}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    q('.dm-h').hidden = none;
+    q('.dm-flips').innerHTML = none ? '' : r.tie ? '<li>The top options are tied, so any small change decides it.</li>' : r.flips.length ? r.flips.slice(0, 5).map((f) => `<li>${esc(flipText(f))}</li>`).join('') : `<li>${esc(r.stable)}</li>`;
+  };
+  root.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement, d = el.dataset;
+    const crit = el.closest<HTMLElement>('[data-c]'), opt = el.closest<HTMLElement>('[data-o]');
+    if ('top' in d) title = el.value;
+    else if ('cn' in d) { M.criteria[+crit!.dataset.c!].name = el.value; renameLabels(+crit!.dataset.c!); }
+    else if ('cw' in d) M.criteria[+crit!.dataset.c!].weight = el.value;
+    else if ('on' in d) M.options[+opt!.dataset.o!].name = el.value;
+    else if ('s' in d) M.options[+opt!.dataset.o!].scores[+d.s!] = el.value;
+    render();
+  });
+  const renameLabels = (i: number) => root.querySelectorAll<HTMLInputElement>(`[data-s="${i}"]`).forEach((inp) => { const l = inp.parentElement!; l.firstChild!.textContent = `${M.criteria[i].name || 'Criterion ' + (i + 1)} (0 to 10) `; });
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b) return;
+    if (b.dataset.delc) { const i = +b.dataset.delc; M.criteria.splice(i, 1); M.options.forEach((o) => o.scores.splice(i, 1)); form(); render(); }
+    if (b.dataset.delo) { M.options.splice(+b.dataset.delo, 1); form(); render(); }
+  });
+  q('.dm-addc').addEventListener('click', () => { M.criteria.push({ name: '', weight: '5' }); M.options.forEach((o) => o.scores.push('5')); form(); render(); });
+  q('.dm-addo').addEventListener('click', () => { M.options.push({ name: `Option ${String.fromCharCode(65 + M.options.length)}`, scores: M.criteria.map(() => '5') }); form(); render(); });
+  q('.dm-print').addEventListener('click', () => window.print());
+  q('.dm-copy').addEventListener('click', async (e) => {
+    const r = last;
+    const text = r.problem || [title || 'Decision matrix', ...r.ranked.map((x) => `${x.rank}. ${x.name}: ${x.total} (${x.pct}%)`), '', ...(r.tie ? ['Tie at the top.'] : r.flips.length ? r.flips.slice(0, 5).map(flipText) : [r.stable])].join('\n');
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  wireDownloads(q('.dm-dl'), () => ({ title: title || 'Decision matrix', subtitle: last.problem ? '' : last.tie ? 'Tie at the top' : `Best choice: ${last.ranked[0].name}`, sections: last.problem ? [] : sections(), file: fileSafe(`decision-${title || 'matrix'}`) }));
+  form(); render();
+</script>

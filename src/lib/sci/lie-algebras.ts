@@ -174,8 +174,19 @@ export type Frac = { p: bigint; q: bigint };
 const gcdB = (a: bigint, b: bigint): bigint => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
 const frac = (p: bigint, q: bigint): Frac => { const g = gcdB(p, q) || 1n; return q < 0n ? { p: -p / g, q: -q / g } : { p: p / g, q: q / g }; };
 export const fracText = (f: Frac) => (f.q === 1n ? String(f.p) : `${f.p}/${f.q}`);
-/** Quadratic Casimir (lambda, lambda + 2 rho) with long roots of length squared 2. */
-export function casimir(alg: Alg, lam: number[]): Frac {
+/**
+ * Normalisation of the Casimir and Dynkin index. 'slansky': long roots of length squared 2, so C2(adjoint) = 2 h and the fundamental of SU(N) has index 1
+ * (Slansky 1981, the convention of LieART and most GUT tables). 'half': both halved, so C2(adjoint) = h and the fundamental of SU(N) has index 1/2
+ * (the physicists' T(fund) = 1/2, used for example by Babu, Bajc and Susic and by Milagre and Lavoura).
+ */
+export type Norm = 'slansky' | 'half';
+const halve = (f: Frac): Frac => frac(f.p, f.q * 2n);
+/** Quadratic Casimir (lambda, lambda + 2 rho); with the default normalisation long roots have length squared 2. */
+export function casimir(alg: Alg, lam: number[], norm: Norm = 'slansky'): Frac {
+  const c = casimirSlansky(alg, lam);
+  return norm === 'half' ? halve(c) : c;
+}
+function casimirSlansky(alg: Alg, lam: number[]): Frac {
   // (lam, lam + 2rho): use the inverse Cartan matrix through adj: (w_i, w_j) = Binv[i][j] d_j.
   const G = innerGram(alg); // integer matrix times 1/det
   let s = 0n; const v = lam.map((x) => BigInt(x)), u = lam.map((x) => BigInt(x) + 2n);
@@ -194,7 +205,7 @@ function adjugate(M: number[][]): number[][] {
   return Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => ((i + j) % 2 ? -1 : 1) * minor(j, i)));
 }
 /** Dynkin index in Slansky's normalisation: dim(R) C2(R) / dim(G); the fundamental of SU(N) has index 1. */
-export function dynkinIndex(alg: Alg, lam: number[]): Frac { const c = casimir(alg, lam); return frac(dimension(alg, lam) * c.p, c.q * BigInt(dimG(alg))); }
+export function dynkinIndex(alg: Alg, lam: number[], norm: Norm = 'slansky'): Frac { const c = casimirSlansky(alg, lam), r = frac(dimension(alg, lam) * c.p, c.q * BigInt(dimG(alg))); return norm === 'half' ? halve(r) : r; }
 
 // ---------- Weyl group action and conjugation ----------
 export function reflect(alg: Alg, w: number[], i: number): number[] { const a = w[i]; return a === 0 ? w : w.map((x, j) => x - a * alg.A[i][j]); }
@@ -427,6 +438,8 @@ const ipRoots = (alg: Alg, a: number[], b: number[]) => { let s = 0; for (let k 
 export type BranchResult = {
   subName: string; components: { alg: Alg; group: string }[]; u1: number;
   terms: { reps: number[][]; charge: number[]; mult: number }[];
+  /** The charges shown are the raw U(1) charges divided by this (per U(1)), the gcd for this representation; multiply back to compare different representations. */
+  chargeScale: number[];
   chargeHelp: string;
 };
 export function branch(alg: Alg, lam: number[], sub: Sub): BranchResult {
@@ -473,7 +486,19 @@ export function branch(alg: Alg, lam: number[], sub: Sub): BranchResult {
   }
   const dimOf = (t: BranchResult['terms'][number]) => t.reps.reduce((a, r, i) => a * dimension(calgs[i], r), 1n);
   terms.sort((a, b) => { const da = dimOf(a), db = dimOf(b); return da === db ? key(a.charge.concat(a.reps.flat())).localeCompare(key(b.charge.concat(b.reps.flat()))) : da < db ? 1 : -1; });
-  return { subName: sub.name, components: calgs.map((a) => ({ alg: a, group: groupName(a) })), u1, terms, chargeHelp: u1 ? `U(1) charges are integers in the smallest whole-number normalisation of the generator (only relative values matter).` : '' };
+  return { subName: sub.name, components: calgs.map((a) => ({ alg: a, group: groupName(a) })), u1, terms, chargeScale: gs, chargeHelp: u1 ? `U(1) charges are integers in the smallest whole-number normalisation of the generator (only relative values matter).` : '' };
+}
+/**
+ * Hypercharge Y (with Q = T3 + Y) of each term of a branching SU(5) -> SU(3) x SU(2) x U(1), as exact fractions, or null for any other branching.
+ * Fixed by the Georgi-Glashow assignment 5 = (3,1)_{-1/3} + (1,2)_{+1/2}, so 5bar holds d^c and the lepton doublet, and 10 = (3,2)_{1/6} + (3bar,1)_{-2/3} + (1,1)_{+1}.
+ */
+export function hypercharge(alg: Alg, sub: Sub, r: BranchResult): Frac[] | null {
+  if (alg.type !== 'A' || alg.n !== 4 || r.u1 !== 1 || r.components.length !== 2 || sub.roots.length !== 3 || !/remove node 3 of the Dynkin diagram/.test(sub.name)) return null;
+  const f = branch(alg, [1, 0, 0, 0], sub), dim = (t: BranchResult['terms'][number]) => t.reps.map((w, i) => Number(dimension(f.components[i].alg, w)));
+  const colour = f.terms.find((t) => dim(t).join() === '3,1'), doublet = f.terms.find((t) => dim(t).join() === '1,2');
+  if (!colour || !doublet || !colour.charge[0] || doublet.charge[0] * 2 !== -3 * colour.charge[0]) return null;
+  const c3 = BigInt(colour.charge[0] * f.chargeScale[0]);
+  return r.terms.map((t) => frac(-BigInt(t.charge[0] * r.chargeScale[0]), 3n * c3));
 }
 function nullspace(M: number[][], n: number): number[][] {
   // rational Gaussian elimination, integer result

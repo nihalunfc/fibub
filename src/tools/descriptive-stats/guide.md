@@ -12,7 +12,7 @@ order: 3317
 icon: sigma
 works: offline
 updated: 2026-12-06
-related: [outlier-test, hypothesis-tests, csv-profiler, plot-maker, raincloud-plot]
+related: [outlier-test, hypothesis-tests, csv-profiler, plot-maker, raincloud-plot, circular-stats]
 sources:
   - "Quartile types 6 and 7 as Hyndman and Fan (1996); skewness and kurtosis G1 and G2 as Excel SKEW and KURT and SPSS; Shapiro-Wilk by Royston (1995); D'Agostino-Pearson K2 as scipy.stats.normaltest; Anderson-Darling with the D'Agostino and Stephens (1986) p-value formulas. Example data made up. Drawings are fibub's own."
 flow:

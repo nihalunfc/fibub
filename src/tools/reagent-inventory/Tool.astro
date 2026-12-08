@@ -20,6 +20,7 @@ import DataFile from '../../components/DataFile.astro';
         <option value="low">Low stock or empty</option>
         <option value="opened">Opened</option>
         <option value="unopened">Not opened</option>
+        <option value="hazard">Has hazard pictograms</option>
       </select></label>
       <label>Sort by <select class="ri-sort">
         <option value="expiry">Use-by date</option>
@@ -54,7 +55,15 @@ import DataFile from '../../components/DataFile.astro';
       <label>Opened on <input class="ri-f" data-k="opened" type="date" /></label>
       <label>Expiry date (label) <input class="ri-f" data-k="expiry" type="date" /></label>
       <label>Use within (days of opening) <input class="ri-f" data-k="useDays" inputmode="numeric" placeholder="optional" /></label>
+      <label>Formula <input class="ri-f" data-k="formula" autocomplete="off" placeholder="C4H11NO3" /></label>
+      <label>Container <input class="ri-f" data-k="container" autocomplete="off" placeholder="Glass bottle, 500 mL" /></label>
     </div>
+    <p class="ax-help ri-casmsg" aria-live="polite"></p>
+    <fieldset class="ri-ghs">
+      <legend>Hazard pictograms on the label (tick the ones you see)</legend>
+      <div class="ri-ghsgrid"></div>
+      <p class="ax-help">These are fibub's own simple drawings of the nine standard pictograms. You choose them from the bottle's label or safety data sheet: this page has no hazard database and does not decide for you.</p>
+    </fieldset>
     <label style="margin-top:10px">Notes <input class="ri-f" data-k="notes" autocomplete="off" placeholder="Hazards, who to ask, storage…" /></label>
     <datalist id="ri-locs"></datalist>
     <p class="ax-help">Reorder at: the reagent is flagged as low stock when the amount left is at or below this. Use within: for things that spoil once opened (media, peroxides, ethers), the use-by date becomes the opening date plus this many days when that comes before the label date.</p>
@@ -85,6 +94,24 @@ import DataFile from '../../components/DataFile.astro';
     <p class="ax-err ri-ierr" hidden></p>
   </div>
 
+  <div class="ax-card ri-hints">
+    <h2>Storage notes from the pictograms</h2>
+    <ul class="ri-hintlist"></ul>
+    <p class="ax-help ri-hsrc"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Print bottle labels</h2>
+    <p class="ax-help">Makes a PDF of one label for each reagent in the table above (use the search and filter to choose), with name, CAS, formula, location, lot, dates and the hazard pictograms you ticked.</p>
+    <div class="ax-grid">
+      <label>Label sheet <select class="ri-sheet"></select></label>
+      <label>Labels already used on the first sheet <input class="ri-skip" type="number" min="0" max="99" step="1" value="0" inputmode="numeric" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ri-labels">Download labels (PDF)</button></div>
+    <p class="ax-help ri-lmsg" role="status"></p>
+    <p class="ax-help">Print at actual size (100 %), not "fit to page", and test on plain paper first. The sheet sizes are rounded examples, not any maker's product: measure yours with the <a href="/science/sample-label-maker/">sample label maker</a>.</p>
+  </div>
+
   <div class="ax-card">
     <h2>Kept in this browser</h2>
     <label class="ax-check"><input type="checkbox" class="ri-keep" /> Remember my list in this browser</label>
@@ -104,6 +131,8 @@ import DataFile from '../../components/DataFile.astro';
 
 <script>
   import * as R from '../../lib/sci/reagents';
+  import * as G from '../../lib/sci/reagent-inventory-ghs';
+  import { place, type Sheet } from '../../lib/sci/labels';
   import { csv } from '../../lib/sci/num';
   import { parseCsv } from '../../lib/convert/table';
   import { wireDownloads, save, type Section } from '../../lib/report';
@@ -170,7 +199,8 @@ import DataFile from '../../components/DataFile.astro';
         const tr = b.insertRow();
         tr.dataset.id = r.id;
         if (s.state === 'expired' || s.empty) tr.className = 'ri-rbad';
-        tr.append(td(r.name, [r.cas, r.supplier].filter(Boolean).join(' · ')), td(r.location), td(amountText(r), Number.isFinite(r.min) && r.min > 0 ? `reorder at ${fmtNum(r.min)}` : ''), td(r.lot), td(r.opened), td(useByText(s), s.exp.from === 'none' ? '' : R.daysText(s.days)));
+        const c0 = td(r.name, [r.cas, r.formula, r.supplier].filter(Boolean).join(' · ')); if (G.casCheck(r.cas).kind === 'bad') { const w = document.createElement('small'); w.className = 'ri-badcas'; w.textContent = ' (check the CAS check digit)'; c0.append(w); } if (r.ghs.length) { const g = document.createElement('div'); g.className = 'ri-gl'; for (const c of r.ghs) g.append(diamond(c, 22)); c0.append(g); }
+        tr.append(c0, td(r.location), td(amountText(r), Number.isFinite(r.min) && r.min > 0 ? `reorder at ${fmtNum(r.min)}` : ''), td(r.lot), td(r.opened), td(useByText(s), s.exp.from === 'none' ? '' : R.daysText(s.days)));
         const st = document.createElement('td'); st.className = 'ri-st'; for (const [txt, cls] of out) st.append(pill(txt, cls)); tr.append(st);
         const ed = document.createElement('td'); const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn secondary small ri-edit'; btn.textContent = 'Edit'; btn.setAttribute('aria-label', `Edit ${r.name}`); ed.append(btn); tr.append(ed);
       }
@@ -178,7 +208,7 @@ import DataFile from '../../components/DataFile.astro';
       const tr = t.insertRow(); const c = tr.insertCell(); c.textContent = 'Nothing matches this search and filter.';
     }
     const dl = q('#ri-locs'); dl.replaceChildren(...[...new Set(list.map((r) => r.location).filter(Boolean))].sort().map((l) => { const o = document.createElement('option'); o.value = l; return o; }));
-    renderPrint(rows);
+    renderPrint(rows); renderHints();
   }
 
   function printRows(rows: R.Reagent[]): string[][] {
@@ -196,6 +226,29 @@ import DataFile from '../../components/DataFile.astro';
     p.append(h, sub, t);
   }
 
+  // ---- hazard pictograms (own simple drawings) ----
+  const NS = 'http://www.w3.org/2000/svg';
+  function diamond(code: string, size: number): SVGSVGElement {
+    const p = G.pictogram(code)!, svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 40 40'); svg.setAttribute('width', String(size)); svg.setAttribute('height', String(size)); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `${p.name}: ${p.short}`);
+    const t = document.createElementNS(NS, 'title'); t.textContent = `${p.name}: ${p.short}`; svg.append(t);
+    const d = document.createElementNS(NS, 'path'); d.setAttribute('d', 'M20 2 38 20 20 38 2 20Z'); d.setAttribute('fill', '#fff'); d.setAttribute('stroke', '#d00000'); d.setAttribute('stroke-width', '3.4'); d.setAttribute('stroke-linejoin', 'miter'); svg.append(d);
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('transform', 'translate(10 10) scale(.833)');
+    for (const sh of p.shapes) { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', sh.d); if (sh.fill) { e.setAttribute('fill', '#000'); } else { e.setAttribute('fill', 'none'); e.setAttribute('stroke', '#000'); e.setAttribute('stroke-width', String(sh.w ?? 1.6)); e.setAttribute('stroke-linecap', 'round'); } g.append(e); }
+    svg.append(g); return svg;
+  }
+  const grid = q('.ri-ghsgrid');
+  for (const p of G.PICTOGRAMS) { const l = document.createElement('label'); l.className = 'ax-check ri-gi'; const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'ri-g'; c.dataset.c = p.code; const sp = document.createElement('span'); sp.textContent = ` ${p.name}`; l.append(c, diamond(p.code, 34), sp); grid.append(l); }
+  const casNote = () => { q('.ri-casmsg').textContent = G.casMessage(field('cas').value); };
+  function renderHints() {
+    const items = list.filter((r) => r.ghs.length), ul = q('.ri-hintlist'); ul.replaceChildren();
+    const clash = G.clashes(items.map((r) => ({ name: r.name, location: r.location, ghs: r.ghs })));
+    for (const c of clash) { const li = document.createElement('li'); li.className = 'ri-bad'; li.textContent = c; ul.append(li); }
+    const used = G.PICTOGRAMS.filter((p) => items.some((r) => r.ghs.includes(p.code)));
+    for (const p of used) { const li = document.createElement('li'); li.append(diamond(p.code, 20), document.createTextNode(` ${p.short} (${items.filter((r) => r.ghs.includes(p.code)).map((r) => r.name).join(', ')}): ${G.hintsFor([p.code])[0].replace(/^[^:]+: /, '')}`)); ul.append(li); }
+    q('.ri-hints').hidden = !items.length; q('.ri-hsrc').textContent = G.HINT_SOURCE;
+  }
+
   // ---- add / edit form ----
   const field = (k: string) => root.querySelector<HTMLInputElement>(`.ri-f[data-k="${k}"]`)!;
   function openForm(r: R.Reagent | null) {
@@ -203,8 +256,10 @@ import DataFile from '../../components/DataFile.astro';
     q('.ri-ftitle').textContent = r ? `Edit ${r.name}` : 'Add a reagent';
     for (const el of root.querySelectorAll<HTMLInputElement>('.ri-f')) {
       const k = el.dataset.k as keyof R.Reagent; const v = r ? r[k] : '';
-      el.value = typeof v === 'number' ? fmtNum(v) : String(v ?? '');
+      el.value = typeof v === 'number' ? fmtNum(v) : Array.isArray(v) ? '' : String(v ?? '');
     }
+    for (const c of root.querySelectorAll<HTMLInputElement>('.ri-g')) c.checked = !!r?.ghs.includes(c.dataset.c!);
+    casNote();
     q('.ri-del').hidden = q('.ri-dup').hidden = !r;
     q('.ri-ferr').hidden = true;
     q('.ri-form').hidden = false;
@@ -221,7 +276,7 @@ import DataFile from '../../components/DataFile.astro';
       if (opened && Number.isNaN(R.dayNum(opened))) return 'The opened date is not a date.';
       if (expiry && Number.isNaN(R.dayNum(expiry))) return 'The expiry date is not a date.';
       if (Number.isFinite(useDays) && !opened) return 'Add the date it was opened, or leave "Use within" empty.';
-      return { id: editing ?? R.randomId(), name, cas: v('cas'), location: v('location'), amount, unit: v('unit'), min, lot: v('lot'), supplier: v('supplier'), opened, expiry, useDays: Number.isFinite(useDays) ? Math.round(useDays) : NaN, notes: v('notes') };
+      return { id: editing ?? R.randomId(), name, cas: v('cas'), location: v('location'), amount, unit: v('unit'), min, lot: v('lot'), supplier: v('supplier'), opened, expiry, useDays: Number.isFinite(useDays) ? Math.round(useDays) : NaN, notes: v('notes'), formula: v('formula'), container: v('container'), ghs: [...root.querySelectorAll<HTMLInputElement>('.ri-g:checked')].map((c) => c.dataset.c!) };
     } catch (e) { return (e as Error).message; }
   }
   function saveForm(copy = false) {
@@ -233,6 +288,7 @@ import DataFile from '../../components/DataFile.astro';
     q('.ri-form').hidden = true; editing = null;
     persist(); render();
   }
+  field('cas').addEventListener('input', casNote);
   q('.ri-add').addEventListener('click', () => openForm(null));
   q('.ri-save').addEventListener('click', () => saveForm());
   q('.ri-dup').addEventListener('click', () => saveForm(true));
@@ -261,8 +317,49 @@ import DataFile from '../../components/DataFile.astro';
     return { title: 'Reagent list', subtitle: `${todayIso}`, file: `reagents-${todayIso}`, sections };
   });
 
+  // ---- labels (PDF, laid out on a sheet like the sample label maker) ----
+  const SHEETS: { name: string; s: Sheet }[] = [
+    { name: 'A4, 3 × 8 labels, 64 × 34 mm', s: { pageW: 210, pageH: 297, cols: 3, rows: 8, labelW: 64, labelH: 34, left: 7, top: 12, pitchX: 66, pitchY: 34 } },
+    { name: 'A4, 2 × 5 large labels, 95 × 50 mm', s: { pageW: 210, pageH: 297, cols: 2, rows: 5, labelW: 95, labelH: 50, left: 8, top: 23, pitchX: 97, pitchY: 51 } },
+    { name: 'US Letter, 3 × 10 labels, 67 × 25 mm', s: { pageW: 215.9, pageH: 279.4, cols: 3, rows: 10, labelW: 67, labelH: 25, left: 5, top: 13, pitchX: 70, pitchY: 25 } },
+    { name: 'Label printer roll, one 62 × 29 mm label a page', s: { pageW: 62, pageH: 29, cols: 1, rows: 1, labelW: 62, labelH: 29, left: 0, top: 0, pitchX: 62, pitchY: 29 } },
+  ];
+  q<HTMLSelectElement>('.ri-sheet').replaceChildren(...SHEETS.map((x, i) => new Option(x.name, String(i))));
+  q('.ri-labels').addEventListener('click', async () => {
+    const rows = shown(); if (!rows.length) { msg('.ri-lmsg', 'There are no reagents in the table to make labels for.'); return; }
+    const sheet = SHEETS[Number(q<HTMLSelectElement>('.ri-sheet').value)].s, per = sheet.cols * sheet.rows, skip = Math.max(0, Math.floor(Number(inp('.ri-skip').value) || 0));
+    if (skip >= per) { msg('.ri-lmsg', `Only ${per} labels fit on a sheet, so at most ${per - 1} can be already used.`); return; }
+    const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+    const doc = await PDFDocument.create(), reg = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold), K = 72 / 25.4;
+    const safe = (t: string, f: typeof reg) => [...t].map((c) => { try { f.encodeText(c); return c; } catch { return '?'; } }).join('');
+    const pages = new Map<number, ReturnType<typeof doc.addPage>>();
+    const pg = (n: number) => pages.get(n) ?? (pages.set(n, doc.addPage([sheet.pageW * K, sheet.pageH * K])), pages.get(n)!);
+    rows.forEach((r, k) => {
+      const at = place(sheet, k, skip), page = pg(at.page), H = sheet.pageH * K, x0 = (at.x + 1.2) * K, top = (at.y + 1.2) * K, w = (sheet.labelW - 2.4) * K, h = (sheet.labelH - 2.4) * K;
+      const dz = Math.min(h * 0.36, 11 * K), nG = r.ghs.length, gw = Math.min(nG, 3) * (dz + 2), tw = w - (nG ? gw + 4 : 0);
+      const fit = (t: string, f: typeof reg, size: number, maxW: number) => { t = safe(t, f); while (size > 5 && f.widthOfTextAtSize(t, size) > maxW) size -= 0.5; while (t.length > 1 && f.widthOfTextAtSize(t, size) > maxW) t = t.slice(0, -1); return { t, size }; };
+      let y = top;
+      const line = (t: string, f: typeof reg, size: number) => { if (!t || y + size > top + h) return; const o = fit(t, f, size, tw); y += o.size; page.drawText(o.t, { x: x0, y: H - y, size: o.size, font: f, color: rgb(0, 0, 0) }); y += 1.5; };
+      const bs = Math.min(13, Math.max(7, h / 4.2)), ss = Math.min(9, Math.max(5.5, h / 6.5));
+      line(r.name, bold, bs); line([r.cas && `CAS ${r.cas}`, r.formula].filter(Boolean).join('  '), reg, ss); line([r.location, r.container].filter(Boolean).join(' · '), reg, ss);
+      const st = R.status(r, today, soon()); line([r.lot && `Lot ${r.lot}`, r.opened && `Opened ${r.opened}`, st.exp.iso && `Use by ${st.exp.iso}`].filter(Boolean).join('  '), reg, ss);
+      r.ghs.slice(0, 6).forEach((c, i) => {
+        const col = i % 3, row = Math.floor(i / 3), dx = x0 + w - (Math.min(nG, 3) - col) * (dz + 2) + 2, dy = H - (top + row * (dz + 2));
+        const sc = dz / 40;
+        page.drawSvgPath('M20 2 38 20 20 38 2 20Z', { x: dx, y: dy, scale: sc, borderColor: rgb(0.82, 0, 0), borderWidth: 3.4, color: rgb(1, 1, 1) });
+        for (const sh of G.pictogram(c)!.shapes) {
+          const o = { x: dx + 10 * sc, y: dy - 10 * sc, scale: sc * 0.833 };
+          if (sh.fill) page.drawSvgPath(sh.d, { ...o, color: rgb(0, 0, 0) }); else page.drawSvgPath(sh.d, { ...o, borderColor: rgb(0, 0, 0), borderWidth: sh.w ?? 1.6 });
+        }
+      });
+    });
+    doc.setTitle('Reagent bottle labels'); doc.setCreator('fibub reagent inventory');
+    save(await doc.save({ useObjectStreams: false }), `reagent-labels-${todayIso}.pdf`, 'application/pdf');
+    msg('.ri-lmsg', `Made ${rows.length} label${rows.length === 1 ? '' : 's'} on ${Math.ceil((rows.length + skip) / per)} page${Math.ceil((rows.length + skip) / per) === 1 ? '' : 's'}.`);
+  });
+
   // ---- import ----
-  const msg = (cls: string, text: string) => { const el = q(cls); el.textContent = text; el.hidden = !text; };
+  function msg(cls: string, text: string) { const el = q(cls); el.textContent = text; el.hidden = !text; }
   q('.ri-import').addEventListener('click', () => {
     msg('.ri-imsg', ''); msg('.ri-ierr', '');
     const text = q<HTMLTextAreaElement>('.ri-paste').value;
@@ -322,6 +419,15 @@ import DataFile from '../../components/DataFile.astro';
   .rin .ri-bad { color: var(--bad); }
   .rin .ri-warn { color: var(--warn); }
   .rin .ri-print { display: none; }
+  .rin .ri-ghs { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0 0; padding: 8px 12px; }
+  .rin .ri-ghs legend { font-weight: 600; padding: 0 6px; }
+  .rin .ri-ghsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 4px 12px; }
+  .rin .ri-gi { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+  .rin .ri-gl { display: flex; gap: 2px; margin-top: 3px; }
+  .rin .ri-gl svg { flex: none; }
+  .rin .ri-hintlist li { margin: 6px 0; overflow-wrap: anywhere; }
+  .rin .ri-hintlist svg { vertical-align: middle; }
+  .rin .ri-badcas { color: var(--bad); }
   .rin .ri-facts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 125px), 1fr)); }
   .rin .ri-ctl label:first-child { grid-column: 1 / -1; }
   @media print {

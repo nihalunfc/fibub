@@ -2,6 +2,7 @@
 // via Carlson elliptic integrals), Levenberg-Marquardt fitting, box least squares, an ensemble MCMC sampler
 // (Goodman & Weare 2010), per-transit times and a TESS/Kepler light-curve FITS table reader. Plain TypeScript, no DOM.
 import { parseHeader } from '../astro/fits.ts';
+import { keplerE, trueFromE, eFromTrue } from './kepler-equation.ts';
 
 // ---------- Carlson symmetric elliptic integrals ----------
 export function rF(x: number, y: number, z: number): number {
@@ -104,7 +105,8 @@ export function occultQuad(z: number, p: number, u1: number, u2: number): number
 export const G_CGS = 6.6743e-8;
 export const R_SUN_KM = 695700, R_EARTH_KM = 6378.137, R_JUP_KM = 71492;
 
-export type TransitParams = { t0: number; P: number; k: number; aR: number; b: number; u1: number; u2: number; f0: number; slope?: number };
+/** e and w (the argument of periastron of the star's orbit, in degrees, as in Winn 2010) are optional; leaving them out gives a circular orbit. t0 is the mid-transit time. */
+export type TransitParams = { t0: number; P: number; k: number; aR: number; b: number; u1: number; u2: number; f0: number; slope?: number; e?: number; w?: number };
 export const qToU = (q1: number, q2: number): [number, number] => [2 * Math.sqrt(q1) * q2, Math.sqrt(q1) * (1 - 2 * q2)];
 export function uToQ(u1: number, u2: number): [number, number] { const s = u1 + u2; return [s * s, s > 0 ? u1 / (2 * s) : 0.5]; }
 export const aRFromDensity = (rho: number, P: number) => Math.cbrt((G_CGS * rho * (P * 86400) ** 2) / (3 * Math.PI));
@@ -117,13 +119,24 @@ export function separation(t: number, t0: number, P: number, aR: number, b: numb
   if (c < 0) return 1e3;
   return aR * Math.sqrt(s * s + cosi * cosi * c * c);
 }
+/** Inclination (radians) from b for an orbit with eccentricity e and argument of periastron w (radians): b = (a/R*) cos i (1 - e^2) / (1 + e sin w) (Winn 2010, eq. 7). */
+export const incFromB = (b: number, aR: number, e = 0, w = Math.PI / 2) => Math.acos(Math.min(1, (b * (1 + e * Math.sin(w))) / (aR * (1 - e * e))));
+/** Sky separation in stellar radii on an eccentric orbit (Winn 2010, eqs. 2-4 and 7). t0 is the time of conjunction (mid-transit), w the argument of periastron in degrees. */
+export function separationEcc(t: number, t0: number, P: number, aR: number, b: number, e: number, wDeg: number): number {
+  const w = (wDeg * Math.PI) / 180, inc = incFromB(b, aR, e, w);
+  const fc = Math.PI / 2 - w, Ec = eFromTrue(fc, e), Mc = Ec - e * Math.sin(Ec);
+  const E = keplerE(Mc + (2 * Math.PI * (t - t0)) / P, e), f = trueFromE(E, e);
+  const r = (aR * (1 - e * e)) / (1 + e * Math.cos(f)), u = Math.sin(w + f);
+  if (u < 0) return 1e3; // planet behind the star
+  return r * Math.sqrt(1 - u * u * Math.sin(inc) ** 2);
+}
 /** Model flux with supersampling over an exposure of `exp` days (nss sub-samples). */
 export function transitFlux(t: number, p: TransitParams, exp = 0, nss = 1): number {
   let f = 0;
   const n = exp > 0 ? Math.max(1, nss) : 1;
   for (let j = 0; j < n; j++) {
     const tt = n > 1 ? t + exp * ((j + 0.5) / n - 0.5) : t;
-    const z = separation(tt, p.t0, p.P, p.aR, p.b);
+    const z = p.e && p.e > 0 ? separationEcc(tt, p.t0, p.P, p.aR, p.b, p.e, p.w ?? 90) : separation(tt, p.t0, p.P, p.aR, p.b);
     f += z < 1 + p.k ? occultQuad(z, p.k, p.u1, p.u2) : 1;
   }
   return (f / n) * (p.f0 + (p.slope ?? 0) * (t - p.t0));
@@ -134,18 +147,27 @@ export function transitCurve(t: ArrayLike<number>, p: TransitParams, exp = 0, ns
   return out;
 }
 
-export type Derived = { depth: number; T14: number; T23: number; inc: number; rho: number; k: number };
-/** T14 and T23 (Seager & Mallén-Ornelas 2003 / Winn 2010, circular orbit) in days; NaN when the planet only grazes (T23). */
-export function durations(P: number, k: number, aR: number, b: number): { T14: number; T23: number } {
-  const sini = Math.sqrt(1 - (b / aR) ** 2);
+export type Derived = { depth: number; T14: number; T23: number; inc: number; rho: number; k: number; e: number; w: number };
+/** T14 and T23 (Seager & Mallen-Ornelas 2003 / Winn 2010 eqs. 14-16) in days; NaN when the planet only grazes (T23).
+ * For an eccentric orbit pass e and w (degrees): the circular result is scaled by sqrt(1 - e^2) / (1 + e sin w), and b is the usual (a cos i / R*) (1 - e^2)/(1 + e sin w). */
+export function durations(P: number, k: number, aR: number, b: number, e = 0, wDeg = 90): { T14: number; T23: number } {
+  const w = (wDeg * Math.PI) / 180, sini = Math.sin(incFromB(b, aR, e, w));
+  const fac = Math.sqrt(1 - e * e) / (1 + e * Math.sin(w));
   const x14 = (1 + k) ** 2 - b * b, x23 = (1 - k) ** 2 - b * b;
-  const T14 = x14 > 0 ? (P / Math.PI) * Math.asin(Math.min(1, Math.sqrt(x14) / (aR * sini))) : NaN;
-  const T23 = x23 > 0 ? (P / Math.PI) * Math.asin(Math.min(1, Math.sqrt(x23) / (aR * sini))) : NaN;
+  const T14 = x14 > 0 ? ((P * fac) / Math.PI) * Math.asin(Math.min(1, Math.sqrt(x14) / (aR * sini))) : NaN;
+  const T23 = x23 > 0 ? ((P * fac) / Math.PI) * Math.asin(Math.min(1, Math.sqrt(x23) / (aR * sini))) : NaN;
   return { T14, T23 };
 }
 export function derive(p: TransitParams): Derived {
-  const { T14, T23 } = durations(p.P, p.k, p.aR, p.b);
-  return { depth: 1 - occultQuad(p.b, p.k, p.u1, p.u2), T14, T23, inc: (Math.acos(p.b / p.aR) * 180) / Math.PI, rho: densityFromAR(p.aR, p.P), k: p.k };
+  const e = p.e ?? 0, w = p.w ?? 90;
+  const { T14, T23 } = durations(p.P, p.k, p.aR, p.b, e, w);
+  // Depth at mid-transit: the sky separation at conjunction is b (on any orbit).
+  return { depth: 1 - occultQuad(p.b, p.k, p.u1, p.u2), T14, T23, inc: (incFromB(p.b, p.aR, e, (w * Math.PI) / 180) * 180) / Math.PI, rho: densityFromAR(p.aR, p.P), k: p.k, e, w };
+}
+/** Eccentricity and argument of periastron (degrees, 0 to 360) from sqrt(e) cos w and sqrt(e) sin w. */
+export function eccFromSqrt(secw: number, sesw: number): { e: number; w: number } {
+  const e = secw * secw + sesw * sesw;
+  return { e, w: e > 0 ? (((Math.atan2(sesw, secw) * 180) / Math.PI) + 360) % 360 : 90 };
 }
 
 // ---------- random numbers ----------
@@ -158,14 +180,16 @@ export function rng(seed: number) {
 }
 
 // ---------- fitting ----------
-export type ParamName = 't0' | 'P' | 'k' | 'aR' | 'rho' | 'b' | 'q1' | 'q2' | 'f0' | 'slope';
-export const PARAM_ORDER: ParamName[] = ['t0', 'P', 'k', 'aR', 'rho', 'b', 'q1', 'q2', 'f0', 'slope'];
+/** secw and sesw are sqrt(e) cos(w) and sqrt(e) sin(w) (Eastman et al. 2013): they keep e between 0 and 1 and are well behaved near e = 0. */
+export type ParamName = 't0' | 'P' | 'k' | 'aR' | 'rho' | 'b' | 'q1' | 'q2' | 'f0' | 'slope' | 'secw' | 'sesw';
+export const PARAM_ORDER: ParamName[] = ['t0', 'P', 'k', 'aR', 'rho', 'b', 'q1', 'q2', 'f0', 'slope', 'secw', 'sesw'];
 export type FitState = Record<ParamName, number>;
-const BOUNDS: Record<ParamName, [number, number]> = { t0: [-Infinity, Infinity], P: [0.05, 1e4], k: [1e-4, 0.5], aR: [1.2, 500], rho: [0.01, 500], b: [0, 1.5], q1: [1e-4, 1], q2: [1e-4, 1], f0: [0.5, 2], slope: [-1, 1] };
-const STEP: Record<ParamName, number> = { t0: 2e-4, P: 2e-5, k: 2e-4, aR: 2e-3, rho: 2e-3, b: 2e-3, q1: 2e-3, q2: 2e-3, f0: 1e-6, slope: 1e-6 };
+const BOUNDS: Record<ParamName, [number, number]> = { t0: [-Infinity, Infinity], P: [0.05, 1e4], k: [1e-4, 0.5], aR: [1.2, 500], rho: [0.01, 500], b: [0, 1.5], q1: [1e-4, 1], q2: [1e-4, 1], f0: [0.5, 2], slope: [-1, 1], secw: [-0.95, 0.95], sesw: [-0.95, 0.95] };
+const STEP: Record<ParamName, number> = { t0: 2e-4, P: 2e-5, k: 2e-4, aR: 2e-3, rho: 2e-3, b: 2e-3, q1: 2e-3, q2: 2e-3, f0: 1e-6, slope: 1e-6, secw: 2e-3, sesw: 2e-3 };
 export function stateToParams(s: FitState, useRho: boolean): TransitParams {
   const [u1, u2] = qToU(s.q1, s.q2);
-  return { t0: s.t0, P: s.P, k: s.k, aR: useRho ? aRFromDensity(s.rho, s.P) : s.aR, b: s.b, u1, u2, f0: s.f0, slope: s.slope };
+  const { e, w } = eccFromSqrt(s.secw ?? 0, s.sesw ?? 0);
+  return { t0: s.t0, P: s.P, k: s.k, aR: useRho ? aRFromDensity(s.rho, s.P) : s.aR, b: s.b, u1, u2, f0: s.f0, slope: s.slope, ...(e > 0 ? { e: Math.min(e, 0.98), w } : {}) };
 }
 export type Data = { t: ArrayLike<number>; y: ArrayLike<number>; e: ArrayLike<number> };
 export type FitOptions = { free: ParamName[]; useRho?: boolean; exp?: number; nss?: number; maxIter?: number; bounds?: Partial<Record<ParamName, [number, number]>> };
@@ -201,7 +225,7 @@ function clampParam(name: ParamName, v: number, o: FitOptions) { const [lo, hi] 
 export function fitTransit(d: Data, start: FitState, o: FitOptions): FitResult {
   const names = o.free.filter((n) => PARAM_ORDER.includes(n));
   const n = d.t.length, np = names.length;
-  let s: FitState = { ...start };
+  let s: FitState = { secw: 0, sesw: 0, ...start };
   const resid = (st: FitState) => { const m = modelFromState(st, o, d.t), r = new Float64Array(n); for (let i = 0; i < n; i++) r[i] = (d.y[i] - m[i]) / d.e[i]; return r; };
   let r = resid(s), chi = r.reduce((a, v) => a + v * v, 0), lambda = 1e-3, it = 0, converged = false;
   const maxIter = o.maxIter ?? 80;
@@ -461,5 +485,6 @@ export function logPosterior(x: number[], names: ParamName[], base: FitState, d:
   const s: FitState = { ...base };
   for (let i = 0; i < names.length; i++) { const [lo, hi] = paramBounds(names[i], o); if (!(x[i] >= lo && x[i] <= hi)) return -Infinity; s[names[i]] = x[i]; }
   if (s.b > 1 + s.k) return -Infinity;
+  if ((s.secw ?? 0) ** 2 + (s.sesw ?? 0) ** 2 > 0.9) return -Infinity;
   return -0.5 * chiSquare(s, d, o);
 }

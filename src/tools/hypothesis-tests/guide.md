@@ -12,7 +12,7 @@ order: 560
 icon: sigma
 works: offline
 updated: 2026-11-09
-related: [sample-size, effect-size-converter, bootstrap-permutation, distribution-explorer, regression-workbench, plot-maker, data-cleaner, reliability-analysis, uncertainty-calculator, bayesian-ab-test, p-value-adjuster, anova-calculator, outlier-test, descriptive-stats, correlation-matrix, equivalence-test]
+related: [sample-size, effect-size-converter, bootstrap-permutation, distribution-explorer, regression-workbench, plot-maker, data-cleaner, reliability-analysis, uncertainty-calculator, bayesian-ab-test, p-value-adjuster, anova-calculator, outlier-test, descriptive-stats, correlation-matrix, equivalence-test, circular-stats, mediation-analysis, bayesian-t-test, friedman-test]
 sources:
   - "Methods as in scipy.stats and statsmodels; Shapiro-Wilk by Royston (1995); Tukey HSD with the studentized range distribution. Example data made up."
 flow:
