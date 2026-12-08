@@ -3417,3 +3417,112 @@ return {
   ],
 };
 })();
+
+// ---- di-ant-seed-dispersal ----
+export const di_ant_seed_dispersal = (() => {
+// LSAT RC passage (natural science, detail and inference): seed dispersal by ants. Original, written for fibub.
+const it = rc('p3004');
+return {
+  group: 'p3004',
+  passage: { title: 'Passage: plants that hire ants', passage: `<p>In dry shrublands on several continents, a large number of plant species produce seeds that carry a small, fatty attachment. The attachment is of no use to the seed itself. It is food for ants. A foraging worker finds the seed on the ground, carries it back to the nest, and there strips off and eats the fatty part, which is rich in nutrients that ants need for rearing their young. The seed, which the ants cannot digest and have no use for, is then thrown out onto a refuse heap or into an unused chamber. In effect, the plant pays the ant in food for moving its offspring. Botanists call the process ant dispersal, and they estimate that thousands of plant species depend on it.</p>
+<p>What the plant gains is less obvious than it first appears. Most seeds carried by ants travel only a few metres, a far shorter distance than seeds carried by wind or by birds, so escape from the shade and crowding of the parent plant cannot be the whole benefit. Researchers have proposed two more. The first is safety. Seeds left on the surface are eaten by rodents and by other seed-eating insects, whereas a seed in an ant’s chamber is out of sight and out of reach. In an experiment in which cages kept ants away from some seeds but not others, a much larger share of the unprotected seeds was eaten by rodents within a few weeks. The second is the soil. Refuse heaps near ant nests are richer in nitrogen and phosphorus than the soil around them, and seedlings that germinate in them often grow faster, which matters on poor ground.</p>
+<p>These advantages are not guaranteed, because not every ant plays the part the plant needs. Some species eat the seed itself, destroying it, and others drop the seed within centimetres of where they found it. In studies that compared ant species in the same area, the plants’ seeds were most successful where the common ants were medium-sized workers that carried the seed all the way into the nest. Seeds from which the fatty knob had been removed were mostly ignored by ants, which indicates that the attachment is what attracts them, not the seed.</p>
+<p>It is notable that ant-dispersed plants are especially common in places where fires are frequent. Burning kills seeds lying on the surface, but a seed buried in a nest chamber may be deep enough to survive. This may explain why the habit is so widespread in the dry, fire-prone shrublands, though that remains a hypothesis, since the plants might equally have arisen there for some other reason, such as the poor soil.</p>` },
+  items: [
+    it('lsat-rcd-28001', 2, 'detail', 'According to the passage, the fatty attachment on a seed is',
+      ['food for ants, which they remove and eat after carrying the seed to the nest', 'digested by the seed as it germinates', 'used by rodents to find the seed', 'a means of attaching the seed to birds', 'a source of nitrogen for the parent plant'],
+      '<p>The first paragraph says the attachment "is food for ants", which strip it off and eat it in the nest. {A}.</p>'),
+    it('lsat-rcd-28002', 2, 'detail', 'According to the passage, most seeds carried by ants travel',
+      ['only a few metres', 'several kilometres', 'farther than seeds carried by wind', 'farther than seeds carried by birds', 'no distance at all'],
+      '<p>The second paragraph says "Most seeds carried by ants travel only a few metres", far less than wind or bird dispersal. {A}.</p>'),
+    it('lsat-rcd-28003', 3, 'inference', 'The passage suggests that, for most ant-dispersed plants, escape from the shade and crowding of the parent plant is',
+      ['not the only benefit of dispersal by ants, and probably not the main one', 'the only benefit of dispersal by ants', 'unaffected by the ant species involved', 'a benefit larger than that of dispersal by wind', 'harmful to the seed'],
+      '<p>The passage says escape "cannot be the whole benefit" and offers safety and soil as further benefits. {A}. Nothing says it is larger than wind dispersal, which carries seeds farther.</p>'),
+    it('lsat-rcd-28004', 3, 'inference', 'The cage experiment described in the second paragraph most directly suggests that',
+      ['ants’ removal of seeds protects many of them from rodents', 'rodents prefer seeds with fatty attachments', 'ants eat more seeds than rodents', 'cages increase the growth of seedlings', 'nitrogen determines which seeds are eaten'],
+      '<p>When ants were kept away, a larger share of seeds was eaten by rodents, which implies that ants carrying seeds away protect them. {A}. The experiment says nothing about rodents’ preferences, so {B} is unsupported.</p>'),
+    it('lsat-rcd-28005', 4, 'inference', 'Which one of the following, if true, is most strongly supported by the passage?',
+      ['A plant whose seeds are carried only by ants that eat the seed itself would gain little from the arrangement.', 'Plants gain nothing from ant dispersal.', 'Ants gain nothing from carrying seeds.', 'Fire never kills seeds that lie on the surface.', 'All ant species move seeds equally well.'],
+      '<p>The third paragraph says some ants "eat the seed itself, destroying it", which gives the plant no benefit. {A}. {E} contradicts the paragraph’s account of species that differ.</p>'),
+    it('lsat-rcd-28006', 4, 'inference', 'The passage suggests that the author regards the link between fire and ant dispersal as',
+      ['a plausible hypothesis that has not been established', 'a proved fact', 'something that has been disproved', 'irrelevant to the plants’ survival', 'a result of the cage experiment'],
+      '<p>The last paragraph says the explanation "remains a hypothesis" because the plants may have arisen there "for some other reason". {A}.</p>'),
+    it('lsat-rcd-28007', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the suggestion in the second paragraph that nutrient-rich soil is a benefit of ant dispersal?',
+      ['Seeds moved by hand from ant refuse heaps to ordinary soil produced smaller seedlings than seeds left in the heaps.', 'Ants often carry seeds a short distance from the parent plant.', 'Rodents eat seeds from plants that are not carried by ants.', 'Seeds without fatty attachments are rarely carried by ants.', 'Ants prefer to carry large seeds.'],
+      '<p>The suggestion is that heaps are richer soil and seedlings there grow faster. A test showing that moving seedlings out of heaps reduces growth supports that. {A}. The others bear on distance, rodents or ant preferences, not on soil.</p>')
+  ],
+};
+})();
+
+// ---- di-home-advantage ----
+export const di_home_advantage = (() => {
+// LSAT RC passage (social science, detail and inference): home advantage in team sports. Original, written for fibub.
+const it = rc('p3009');
+return {
+  group: 'p3009',
+  passage: { title: 'Passage: why teams win more at home', passage: `<p>In almost every professional team sport that has been studied, teams win more often at home than away. The size of the advantage varies from league to league and from sport to sport, but across most leagues home teams win somewhat more than half of their matches, once draws are shared out equally. The pattern is so familiar that many fans take it for granted, but it has proved unexpectedly hard to explain, and researchers disagree about which of several causes matters most.</p>
+<p>The simplest explanation is travel. Visiting teams make long journeys, sleep in unfamiliar beds and may play within hours of arriving. If fatigue accounted for the advantage, it should be larger in leagues where teams travel farther, and some studies of large countries have indeed found such a pattern. But others have found that the advantage is no smaller in leagues where the teams live within an hour of each other, so travel is unlikely to be the whole answer.</p>
+<p>A second explanation concerns familiarity with the pitch, its surface, its dimensions and the way the ball bounces. This seems plausible in sports where grounds differ widely, but a team that shares a stadium with another, and so has no ground of its own, does not appear to lose its advantage when playing there.</p>
+<p>The third explanation concerns the crowd, and the evidence here is the most striking. In one set of experiments, referees were shown video clips of challenges between players, some with the sound of a crowd and some without. Those who heard the crowd awarded fewer fouls against the home side. Studies of real matches point the same way: when games were played in empty stadiums during a period of restrictions on public gatherings, the home advantage shrank in several leagues, and the decrease was accompanied by a fall in the number of fouls and cards given against visiting teams. Yet in most leagues the advantage did not vanish. Home teams still won more often than away teams, even with no spectators present.</p>
+<p>It would be natural to conclude that referees, swayed by the crowd, explain the whole advantage. The evidence does not support so confident a claim. If the crowd were the only cause, the advantage should have disappeared in empty stadiums. Instead, the better reading is that several factors operate together, with the crowd’s influence on officials as one of the larger ones. That reading leaves open how the factors combine, and whether they combine in the same way in sports where referees make fewer subjective calls.</p>` },
+  items: [
+    it('lsat-rcd-28008', 2, 'detail', 'According to the passage, in most leagues studied home teams',
+      ['win somewhat more than half of their matches', 'lose more often than they win', 'win all of their matches', 'win only when the crowd is large', 'win by larger margins than visiting teams'],
+      '<p>The first paragraph says home teams win "somewhat more than half of their matches". {A}.</p>'),
+    it('lsat-rcd-28009', 2, 'detail', 'According to the passage, in the experiments in which referees watched video clips, those who heard the crowd',
+      ['awarded fewer fouls against the home side', 'awarded more fouls against the home side', 'gave no decisions', 'were less certain about the clips', 'played at home grounds'],
+      '<p>The fourth paragraph reports that referees who heard the crowd "awarded fewer fouls against the home side". {A}.</p>'),
+    it('lsat-rcd-28010', 3, 'inference', 'The passage suggests that, if travel fatigue fully explained the home advantage, the advantage would be',
+      ['smaller in leagues whose teams live close to each other', 'the same in all leagues', 'absent from empty stadiums', 'absent when teams share a stadium', 'larger when the crowd is small'],
+      '<p>The second paragraph says that if fatigue accounted for the advantage, it "should be larger in leagues where teams travel farther", so smaller where teams live close together. {A}.</p>'),
+    it('lsat-rcd-28011', 3, 'inference', 'The passage most strongly suggests that a team that shares a stadium with another team',
+      ['can still enjoy a home advantage', 'always loses the home advantage', 'wins every home match', 'is never affected by the crowd', 'has no travel at all'],
+      '<p>The third paragraph says such a team "does not appear to lose its advantage". {A}.</p>'),
+    it('lsat-rcd-28012', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['Something other than the crowd contributes to home advantage.', 'The crowd has no influence on referees.', 'Travel is the main cause of home advantage in all leagues.', 'Familiarity with the pitch fully explains home advantage.', 'Fouls were more often given against home teams in empty stadiums.'],
+      '<p>The fourth paragraph says the advantage did not vanish in most leagues even without spectators, so some other cause must contribute. {A}. {B} contradicts the experiments.</p>'),
+    it('lsat-rcd-28013', 4, 'inference', 'Which one of the following does the author most clearly imply?',
+      ['The effect of a crowd on officials may be smaller in sports where referees make fewer subjective calls.', 'Referees never make mistakes.', 'Empty stadiums increase the advantage of home teams.', 'All causes of home advantage have been identified.', 'Fans cannot affect the outcome of matches.'],
+      '<p>The last sentence leaves open whether the factors combine in the same way "in sports where referees make fewer subjective calls", which implies that the crowd’s influence on officials could differ there. {A}. {D} contradicts the passage’s claim that researchers disagree.</p>'),
+    it('lsat-rcd-28014', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s conclusion that several factors operate together?',
+      ['In every league studied, the home advantage disappeared entirely in empty stadiums.', 'In some leagues, teams travel long distances.', 'Referees sometimes hear crowd noise.', 'Some teams share stadiums.', 'Fans of home teams are usually more numerous.'],
+      '<p>The author concludes that several factors operate together, partly because the advantage persisted in empty stadiums. If it had vanished entirely in every league, the crowd could be the sole cause, and the conclusion would be undermined. {A}. The others are consistent with several factors operating together.</p>')
+  ],
+};
+})();
+
+// ---- di-mutual-mistake ----
+export const di_mutual_mistake = (() => {
+// LSAT RC passage (law, detail and inference): mutual mistake in contracts. Original, written for fibub.
+const it = rc('p3012');
+return {
+  group: 'p3012',
+  passage: { title: 'Passage: when both sides are wrong about the same thing', passage: `<p>A contract is a bargain, and bargains are made on beliefs. Buyers and sellers assume that a field is dry, that a machine works or that a planned road will be built. Most of the time the beliefs are right and no one thinks about them. When they are wrong, the law must decide who should bear the loss. Its answer depends on the kind of mistake, and the doctrine can be set out as a series of sharply drawn distinctions.</p>
+<p>The simplest case is the mutual mistake, in which both parties share a false belief about a fact that is basic to their bargain. Suppose a seller and a buyer agree a price for an old harbour warehouse, each assuming that the city will allow it to be converted into flats; unknown to both, the council withdrew its approval the month before. Many courts will allow the buyer to cancel, on the ground that the thing the parties thought they were exchanging does not exist. If instead only one side is mistaken, as when a buyer wrongly believes that the seller has agreed to include the neighbouring yard, the usual rule is that the mistaken party is held to the contract, unless the other side knew of the error or ought to have known of it.</p>
+<p>Not every shared mistake qualifies. Courts distinguish a mistake about a basic fact from a mistake about the value or quality of what is sold. A buyer who pays a high price for a painting in the belief that it will rise in value, and is wrong, has no claim, because the contracts of buyers and sellers are made precisely in the face of uncertainty about the future. The same applies where one party has consciously treated a fact as doubtful. A person who buys a field “as it stands” without surveying it, knowing that the soil has not been tested, has accepted the risk of what the soil proves to be. The inquiry, in the end, is to determine who bore the risk.</p>
+<p>The reasons for this limited rule are practical. If every mistaken belief could undo a contract, no seller could be sure that a sale was final, and the law would invite parties to look for mistakes only after a bargain turned sour. A narrow rule gives relief where the foundation of the agreement has failed and withholds it where a party merely regrets a decision. Critics reply that the line between a basic fact and a matter of value is blurred, and that courts reach different results on similar facts. That criticism is fair, but the difficulty may lie in applying the line rather than in the line itself.</p>` },
+  items: [
+    it('lsat-rcd-28015', 2, 'detail', 'According to the passage, in a case of mutual mistake both parties',
+      ['share a false belief about a fact that is basic to their bargain', 'know the true facts but conceal them', 'are mistaken about different facts', 'have agreed to bear the risk', 'are mistaken only about value'],
+      '<p>The second paragraph defines mutual mistake as one in which "both parties share a false belief about a fact that is basic to their bargain". {A}.</p>'),
+    it('lsat-rcd-28016', 2, 'detail', 'According to the passage, when only one party is mistaken, the usual rule is that',
+      ['the mistaken party is held to the contract unless the other side knew or ought to have known of the error', 'the contract is always cancelled', 'the other party must pay compensation', 'the contract is void from the start', 'the court divides the loss equally'],
+      '<p>The second paragraph states this rule directly. {A}.</p>'),
+    it('lsat-rcd-28017', 3, 'inference', 'The passage suggests that a buyer who pays a high price for a painting expecting it to rise in value, and is wrong, will most likely',
+      ['be held to the contract, because the mistake concerns value rather than a basic fact', 'be allowed to cancel because the mistake is mutual', 'receive compensation from the seller', 'be allowed to cancel because the seller knew the painting’s value', 'have no contract at all'],
+      '<p>The third paragraph says such a buyer "has no claim", because mistakes about value are not basic-fact mistakes. {A}.</p>'),
+    it('lsat-rcd-28018', 3, 'inference', 'The author would most likely agree that a buyer who purchases land “as it stands” without testing the soil',
+      ['has probably accepted the risk of what the soil proves to be', 'can cancel if the soil is poor', 'has made a mutual mistake', 'is protected by the rule on basic facts', 'cannot be held to the contract'],
+      '<p>The third paragraph says such a buyer "has accepted the risk". {A}.</p>'),
+    it('lsat-rcd-28019', 4, 'inference', 'Which one of the following, if true, is most strongly supported by the passage?',
+      ['If a seller knew that the buyer wrongly believed the yard was included, a court would be more likely to relieve the buyer.', 'A court will always relieve a party who made a mistake.', 'A mistake about the future never matters.', 'Courts always reach the same result on similar facts.', 'A party who has regrets can cancel a contract.'],
+      '<p>The second paragraph says a unilateral mistake is not excused "unless the other side knew of the error or ought to have known of it". {A}. {D} contradicts the critics’ point that results differ.</p>'),
+    it('lsat-rcd-28020', 4, 'inference', 'The author’s response to the criticism that the line between a basic fact and a matter of value is blurred is best described as',
+      ['to grant that it is fair while suggesting the problem may lie in application rather than in the line itself', 'to deny that any such blurring exists', 'to argue that the doctrine should be abandoned', 'to claim that courts always agree', 'to say that the line should be drawn at price'],
+      '<p>The final paragraph calls the criticism "fair" but suggests the difficulty "may lie in applying the line". {A}.</p>'),
+    it('lsat-rcd-28021', 5, 'application', 'A seller and a buyer agree to the sale of an orchard, both believing that the water rights for it have been renewed. Unknown to both, the rights lapsed a week earlier, and without them the land has little use as an orchard. Based on the passage, a court would most likely',
+      ['allow the buyer to cancel, since both are mistaken about a fact that is basic to the bargain', 'hold the buyer to the contract, since the mistake concerns value', 'hold the seller liable for the buyer’s expected profit', 'refuse relief because the buyer did not survey the land', 'refuse relief because only one party is mistaken'],
+      '<p>Both share a false belief about a basic fact, the water rights, as with the warehouse and the withdrawn approval. {A}. Nothing suggests the buyer accepted the risk, and the mistake is not about value, so {B} and {D} fail; it is mutual, so {E} fails.</p>')
+  ],
+};
+})();

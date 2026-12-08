@@ -1,10 +1,10 @@
 // Shared, DOM-free helpers for the microscopy tools (stack projection, kymograph, colocalisation, wound healing):
 // a multi-page TIFF reader (one plane per page and band, ImageJ hyperstack info, pixel size) and a grey TIFF writer.
-import { readTags, readTiff } from './tiff.ts';
+import { firstIfdOffset, readTags, readTiff } from './tiff.ts';
 
 export type Plane = { name: string; data: Float32Array };
 export type Calibration = { pixelSize?: number; unit?: string; frameInterval?: number; zSpacing?: number };
-export type Stack = { w: number; h: number; planes: Plane[]; bits: number; channels: number; slices: number; frames: number; cal: Calibration; note: string };
+export type Stack = { w: number; h: number; planes: Plane[]; bits: number; channels: number; slices: number; frames: number; cal: Calibration; note: string; /** plain-English remarks, e.g. a pyramid's smaller levels were left out */ notes?: string[] };
 
 /** Pulls the ImageJ "key=value" lines out of an ImageDescription. */
 export function imagejDescription(desc: string): Record<string, string> {
@@ -22,8 +22,15 @@ const niceUnit = (u: string) => (/^(micron|microns|um|µm|µm|μm)$/i.test(u) ? 
 export function readStack(buf: ArrayBuffer, maxSamples = 150e6): Stack {
   const first = readTags(buf);
   const dv = new DataView(buf), t = first.tags;
-  const offsets: number[] = []; let at = dv.getUint32(4, first.le), guard = 0, cur = first;
-  for (;;) { offsets.push(at); const nx = cur.next; if (!nx || ++guard > 50000 || nx + 2 > buf.byteLength) break; at = nx; cur = readTags(buf, at); }
+  if (((first.tags.get(254)?.values as number[] | undefined)?.[0] ?? 0) & 1) throw new Error('The first image in this TIFF is marked as a reduced-resolution preview (a pyramid listed smallest level first), so it is not loaded in case it is a thumbnail. Export the full-resolution image as a plain or OME-TIFF.');
+  const offsets: number[] = [], notes: string[] = []; let at = firstIfdOffset(buf), guard = 0, cur = first, reduced = 0;
+  for (;;) {
+    // A page marked "reduced-resolution" (NewSubfileType bit 0) is a pyramid level: the full-size pages are the ones we read.
+    if ((((cur.tags.get(254)?.values as number[] | undefined)?.[0] ?? 0) & 1) && offsets.length) reduced++; else offsets.push(at);
+    const nx = cur.next; if (!nx || ++guard > 50000 || nx + 2 > buf.byteLength) break; at = nx; cur = readTags(buf, at);
+  }
+  if (reduced) notes.push(`This is a pyramid file: ${reduced} smaller preview level${reduced > 1 ? 's were' : ' was'} left out and the full-resolution pages are loaded.`);
+  if (t.has(330) && !(t.get(330)!.values as number[]).every((v) => !v)) notes.push('Smaller resolution levels stored as sub-images (SubIFDs) were left out; the full-resolution image is loaded.');
   const desc = typeof t.get(270)?.values === 'string' ? (t.get(270)!.values as string) : '';
   const ij = imagejDescription(desc);
   const W = (t.get(256)!.values as number[])[0], H = (t.get(257)!.values as number[])[0];
@@ -64,7 +71,7 @@ export function readStack(buf: ArrayBuffer, maxSamples = 150e6): Stack {
   if (cal.pixelSize && Math.abs(cal.pixelSize - 1) < 1e-9 && !ij.unit) delete cal.pixelSize;
   if (ij.spacing && Number(ij.spacing) > 0) cal.zSpacing = Number(ij.spacing);
   if (ij.finterval && Number(ij.finterval) > 0) cal.frameInterval = Number(ij.finterval);
-  return { w: W, h: H, planes, bits, channels, slices, frames, cal, note: ij.images ? 'ImageJ stack' : '' };
+  return { w: W, h: H, planes, bits, channels, slices, frames, cal, note: ij.images ? 'ImageJ stack' : '', notes };
 }
 
 /** Writes grey planes as an uncompressed little-endian TIFF: 16-bit unsigned when every value is a whole number from 0 to 65535, else 32-bit float. Optional pixel size in micrometres (ImageJ style). */

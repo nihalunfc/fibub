@@ -3059,7 +3059,7 @@ return {
       ['courts examine more than strict legality when they review decisions of public bodies', 'complaints against public bodies exist', 'a lawsuit can be costly', 'agencies sometimes act slowly', 'an ombudsman can publish findings'],
       '<p>Passage A says a court "asks only whether the body broke the law"; Passage B says that claim is "overstated" because courts also review reasonableness and procedure. {A}. Both agree about the other points.</p>'),
     it('lsat-rcc-27006', 4, 'function', 'The author of Passage B mentions legal aid and specialist tribunals primarily to',
-      ['suggest a way to lower the cost of litigation that Passage A treats as a drawback without moving grievances to a body that cannot settle them', 'argue that an ombudsman should be paid by the courts', 'show that complaints against public bodies are rare', 'describe the powers of an ombudsman', 'prove that agencies always obey the courts'],
+      ['suggest a way to lower the cost of litigation, which Passage A treats as a drawback, without moving grievances to a body that cannot settle them', 'argue that an ombudsman should be paid by the courts', 'show that complaints against public bodies are rare', 'describe the powers of an ombudsman', 'prove that agencies always obey the courts'],
       '<p>Passage B accepts that litigation is costly and proposes making courts "cheaper and quicker", for example through legal aid and tribunals. {A}.</p>'),
     it('lsat-rcc-27007', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument of Passage B?',
       ['In a review of agencies, most rejected an ombudsman’s recommendations in cases where following them would have cost the agency money.', 'Many people had never heard of the ombudsman’s office.', 'Some agencies set up their own complaint offices.', 'Most complaints to the ombudsman concerned delays.', 'Lawsuits against public bodies take longer than complaints to the ombudsman.'],
@@ -3100,6 +3100,78 @@ return {
     it('lsat-rcc-27014', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim in Passage A that an auction puts the licence in the hands of the operator who will serve customers best?',
       ['In several cities, winning bidders usually recovered their bids by raising prices and cutting service rather than by attracting more customers.', 'Auctions raise money for park upkeep.', 'Some winning bidders hired local staff.', 'Committees often take months to decide.', 'Park cafés are popular with families.'],
       '<p>Passage A reasons that the money must be earned back by serving customers well. Evidence that winners usually earned it back by raising prices and cutting service breaks that link. {A}. The others do not bear on how winners recover their bids.</p>')
+  ],
+};
+})();
+
+// ---- cr-free-fares ----
+export const cr_free_fares = (() => {
+// LSAT RC comparative passage (social science): free public transport fares versus better service. Original, written for fibub.
+const it = rc('p3002');
+return {
+  group: 'p3002',
+  passage: { title: 'Comparative reading: Passage A and Passage B on fares for public transport', passage: `<p><b>Passage A</b></p>
+<p>Cities should stop charging fares on buses and trains. A fare is a toll on the people who can least afford one: a cleaner on a night shift who takes two buses each way spends a large share of her wages just reaching work, and the family that rations its trips has fewer chances at jobs, clinics and schools. Collecting fares is also wasteful. Machines, inspectors, cash handling and the seconds lost as each passenger pays at the door all cost money, and in many systems fares cover only a modest share of operating costs, so the net sum that a city gives up is smaller than critics suppose. What the city gains is larger. Boarding becomes faster, so buses keep to their timetables; ridership rises; and some of the new riders will have left their cars at home, easing congestion and cutting pollution for everyone. The change is also simple to explain: anyone may board, with no tickets, zones or passes to puzzle over, and visitors and newcomers can use the system from their first day. Public transport is a public service, like a library or a park, and the case for charging at the door of a service that benefits the whole city has always been weaker than it looks.</p>
+<p><b>Passage B</b></p>
+<p>Free fares are a generous idea that is badly aimed. When cities have tried them, ridership has indeed risen, but surveys suggest that a large share of the new passengers had been walking or cycling, which were healthy and cost the city nothing. The drivers, whose journeys cause the congestion, mostly stayed in their cars, because what keeps them there is not the price of a ticket but the wait at the stop, the circuitous route and the uncertainty of arriving on time. A bus that comes every forty minutes is not rescued by a price of zero, and a rider who has once been stranded on a cold evening does not forget it. The money that fares bring in must also be found elsewhere, either from taxes or from cuts in service, and a network that depends wholly on annual grants is exposed whenever a budget is squeezed. The argument for helping poorer riders is sound, and the cost of collecting fares is a real nuisance. But both can be met by cheaper targeted passes for people on low incomes, free travel for children, and simpler ways to pay. The rest of the money is better spent on more frequent buses, on more direct routes and on lanes that keep buses moving, since these are the changes that persuade drivers to switch.</p>` },
+  items: [
+    it('lsat-rcc-28001', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Cities should abolish fares, because fares burden poor riders, are wasteful to collect and discourage use of a service that benefits the whole city.', 'Public libraries should be funded by fares.', 'Fares cover all the operating costs of public transport.', 'Most riders on public transport are cleaners.', 'Congestion cannot be reduced by any change in transport policy.'],
+      '<p>Passage A gives three reasons for ending fares: the burden on the poor, the waste in collecting them, and the wider benefits. {A}. It says fares cover only a modest share of costs, so {C} is wrong.</p>'),
+    it('lsat-rcc-28002', 2, 'detail', 'According to Passage B, surveys of cities that tried free fares suggest that many of the new passengers',
+      ['had been walking or cycling', 'had been driving to work', 'were children', 'had never travelled before', 'were unable to afford a ticket'],
+      '<p>Passage B says "a large share of the new passengers had been walking or cycling". {A}.</p>'),
+    it('lsat-rcc-28003', 3, 'relationship', 'Which one of the following best describes the relationship between Passage B and Passage A?',
+      ['Passage B accepts some of the concerns raised in Passage A but offers different remedies and disputes the claim about drivers.', 'Passage B repeats the argument of Passage A with additional examples.', 'Passage B argues that public transport should be abolished.', 'Passage B disputes every claim made in Passage A.', 'Passage B introduces a subject unrelated to Passage A.'],
+      '<p>Passage B agrees that poorer riders deserve help and that collecting fares is a nuisance, but proposes targeted passes and better service, and doubts that free fares move drivers. {A}. It does not dispute every claim, so {D} is wrong.</p>'),
+    it('lsat-rcc-28004', 3, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Some riders on low incomes would benefit from paying less to travel.', 'Fares should be abolished for all passengers.', 'Free fares would persuade most drivers to switch to buses.', 'Frequent buses matter little to riders.', 'Fare collection costs nothing.'],
+      '<p>Passage A says fares burden poor riders; Passage B accepts "the argument for helping poorer riders" through cheaper passes. {A}. The authors disagree about {B} and {C}.</p>'),
+    it('lsat-rcc-28005', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['abolishing fares would draw many drivers out of their cars', 'some people travel by bus to reach work', 'collecting fares has costs', 'buses can be delayed by passengers paying at the door', 'congestion harms a city'],
+      '<p>Passage A expects some new riders to "have left their cars at home"; Passage B says drivers "mostly stayed in their cars". {A}. Both accept the other points: Passage B calls collection "a real nuisance".</p>'),
+    it('lsat-rcc-28006', 4, 'function', 'The author of Passage B mentions a network that depends wholly on annual grants primarily in order to',
+      ['point to a risk of replacing fare income with funds that can be cut', 'show that no taxes are needed to run buses', 'argue that buses should run at a profit', 'prove that ridership falls when fares are removed', 'suggest that grants are larger than fares'],
+      '<p>Passage B says that such a network "is exposed whenever a budget is squeezed". {A}. It does not claim that ridership falls, so {D} goes too far.</p>'),
+    it('lsat-rcc-28007', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument of Passage B?',
+      ['In several cities where waiting times were cut without any change in fares, ridership grew more than in cities that abolished fares.', 'Many passengers dislike carrying cash.', 'Some cities have libraries that charge no fee.', 'A few drivers said they would take buses if fares were lower.', 'Fare machines are sometimes out of order.'],
+      '<p>Passage B says that waiting time, routes and reliability, not price, are what keep drivers in cars. Evidence that better service raises ridership more than free fares supports that claim. {A}. The others do not compare service with price.</p>')
+  ],
+};
+})();
+
+// ---- cr-locust-control ----
+export const cr_locust_control = (() => {
+// LSAT RC comparative passage (natural science): locust control by spraying versus early warning. Original, written for fibub.
+const it = rc('p3007');
+return {
+  group: 'p3007',
+  passage: { title: 'Comparative reading: Passage A and Passage B on controlling locust swarms', passage: `<p><b>Passage A</b></p>
+<p>A swarm of desert locusts can hold tens of billions of insects and consume in a day as much food as tens of thousands of people. Swarms cross borders, outpace the officials who chase them and can leave whole districts without a harvest. Against such a threat, the only dependable defence is to kill the insects quickly and in large numbers, and for that purpose nothing has yet matched the spraying of chemical pesticides from vehicles and aircraft. Governments therefore need stores of chemicals, trained crews and aircraft that can be sent at short notice. Monitoring has its place, but it is slow and costly. The breeding grounds lie in remote deserts, where a survey team may need weeks to cover an area that a swarm crosses in a night, and a warning that arrives with no means of acting on it is of little use. The danger is not hypothetical: in past plagues, outbreaks that were allowed to spread across several countries took years and enormous sums to end, and the harvests lost in the meantime pushed many families into debt and hunger. The first duty of a country facing an outbreak is to be ready to spray, and money spent on anything else comes second.</p>
+<p><b>Passage B</b></p>
+<p>By the time a swarm is on the wing, control has already failed. Locusts begin life as solitary insects, scattered and harmless, and change into the swarming form only when rains concentrate them in small areas where food is green. At that early stage they travel on foot in dense bands of wingless young, and a small team can treat a band with a modest amount of chemical, or with a biological product made from a fungus, which kills slowly but spares most other insects. Satellite images of rainfall and vegetation can show where such conditions are likely, and scouts in the field can confirm them. Spraying mature swarms, by contrast, demands large volumes of chemical over wide areas, harms bees and other useful insects and often fails, since swarms fly widely and may be gone by the time aircraft arrive. Early work also costs less in people and fuel, because a team on the ground can reach a band the size of a football pitch in an afternoon, and it stops the bands that would otherwise grow into swarms and multiply. Spraying remains necessary when a swarm has formed, and no sensible plan would be without it. But a country that spends most of its money on aircraft is paying for the cure and starving the prevention.</p>` },
+  items: [
+    it('lsat-rcc-28008', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['Controlling locusts is best done by finding and treating young bands early, and spending mostly on spraying swarms is a mistake.', 'Locust swarms should never be sprayed.', 'Locusts are harmless in every form.', 'Satellite images can replace all other methods.', 'Biological products work faster than chemicals.'],
+      '<p>Passage B argues that control "has already failed" once swarms fly, and that money should go to prevention. {A}. It concedes that spraying "remains necessary" for formed swarms, so {B} is wrong.</p>'),
+    it('lsat-rcc-28009', 2, 'detail', 'According to Passage A, monitoring of breeding grounds is difficult because',
+      ['the grounds are in remote deserts that a survey team needs weeks to cover', 'locusts cannot be seen from the air', 'scouts refuse to work in deserts', 'swarms never return to the same place', 'satellite images are unavailable'],
+      '<p>Passage A says the grounds "lie in remote deserts, where a survey team may need weeks to cover an area". {A}.</p>'),
+    it('lsat-rcc-28010', 3, 'relationship', 'Which one of the following best describes the relationship between Passage B and Passage A?',
+      ['Passage B argues that the priority Passage A gives to spraying swarms is misplaced, while granting that spraying is sometimes necessary.', 'Passage B repeats the conclusion of Passage A.', 'Passage B argues that locusts are not harmful.', 'Passage B shows that no pesticide kills locusts.', 'Passage B gives details of a survey mentioned in Passage A.'],
+      '<p>Passage B says spending "mostly on aircraft" is "paying for the cure and starving the prevention", yet admits that spraying "remains necessary". {A}.</p>'),
+    it('lsat-rcc-28011', 3, 'agreement', 'Both authors would most likely agree that',
+      ['spraying is needed once swarms have formed', 'early warning is useless', 'swarms cannot cross borders', 'biological products are always best', 'locusts cause little damage'],
+      '<p>Passage A calls spraying the dependable defence; Passage B says "no sensible plan would be without it" once a swarm forms. {A}.</p>'),
+    it('lsat-rcc-28012', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['money spent on monitoring should come before money spent on equipment for spraying swarms', 'locust swarms can damage harvests', 'pesticides can kill locusts', 'locusts can be found in deserts', 'aircraft can be used to apply pesticides'],
+      '<p>Passage A says "money spent on anything else comes second"; Passage B says spending mainly on aircraft starves prevention. {A}. Both accept the other points.</p>'),
+    it('lsat-rcc-28013', 4, 'function', 'The author of Passage B mentions the product made from a fungus primarily in order to',
+      ['give an example of a treatment suited to young bands that harms few other insects', 'argue that spraying from aircraft is cheap', 'show that chemicals can never be used', 'explain why swarms fly at night', 'prove that locusts are solitary'],
+      '<p>Passage B says the product "kills slowly but spares most other insects" and is used on bands. {A}. It contrasts with spraying swarms, which "harms bees and other useful insects".</p>'),
+    it('lsat-rcc-28014', 5, 'weaken', 'Which one of the following, if true, would most weaken the argument of Passage B?',
+      ['In several outbreaks, scouts and satellites reported conditions favourable to bands well in advance, but no country had the means to treat the bands, and swarms formed anyway.', 'Fungal products take several days to work.', 'Some bees are harmed by pesticides.', 'Locusts feed on green vegetation.', 'Aircraft are expensive to buy.'],
+      '<p>Passage B’s plan depends on early warnings being acted on. Evidence that warnings came in time but could not be acted on, so swarms formed anyway, supports Passage A’s point that a warning without means of acting is of little use. {A}. The others agree with details that Passage B already accepts.</p>')
   ],
 };
 })();
