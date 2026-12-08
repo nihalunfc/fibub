@@ -12,7 +12,7 @@ order: 1809
 icon: sliders
 works: offline
 updated: 2026-11-16
-related: [stopping-distance, unit-converter, fuel-cost]
+related: [stopping-distance, unit-converter, fuel-cost, bike-tyre-pressure]
 sources:
   - "Conversions: 1 psi = 6.894757 kPa, 1 bar = 100 kPa. Temperature change: absolute pressure (gauge plus 101.325 kPa) is proportional to temperature in kelvin, with the tyre volume treated as fixed. Real tyres flex and leak a little, so this is an estimate. Always use the pressure on your vehicle's own label or manual. Drawings are fibub's own."
   - "The pressure on the vehicle's door-jamb placard or in the manual is the source of truth; this page does not recommend a pressure. Fahrenheit and Celsius: F = C x 9/5 + 32. Sidewall maximum: the limit moulded on the tyre, never a pressure to run. Checked 2026-11-16."

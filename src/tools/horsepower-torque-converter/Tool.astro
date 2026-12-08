@@ -1,0 +1,79 @@
+---
+// #T2023 Horsepower and torque converter
+---
+<div class="tool-ui hq">
+  <section class="panel">
+    <div class="hq-grid">
+      <label>I know the <select data-k="what"><option value="power">power</option><option value="torque">torque</option></select></label>
+      <label>Value <input data-k="v" inputmode="decimal" value="300" /></label>
+      <label>Unit <select data-k="u"></select></label>
+      <label>At engine speed (rpm) <input data-k="rpm" inputmode="decimal" value="5252" /></label>
+      <label>That figure is measured at the <select data-k="at"><option value="crank">crank (engine)</option><option value="wheel">wheels</option></select></label>
+      <label>Drivetrain loss <select data-k="loss"></select></label>
+      <label class="hq-c" hidden>Loss (%) <input data-k="custom" inputmode="decimal" value="15" /></label>
+    </div>
+    <p class="hq-fine">Power and torque are tied together by rpm: hp = lb-ft x rpm / 5252. At 5252 rpm the two numbers are equal in hp and lb-ft. Drivetrain loss is the power lost in the gearbox, driveshaft and axles on the way to the wheels.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="hq-warn" role="alert"></p>
+    <p class="hq-big"></p>
+    <dl class="hq-rows"></dl>
+    <p class="hq-fine hq-work"></p>
+    <button type="button" class="hq-copy">Copy result</button>
+  </section>
+  <p class="hq-fine">Loss percentages are rules of thumb, not measurements: a dyno run gives the real figure. A hp or torque number only means something at a stated rpm. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hq { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hq .panel { padding: 16px; }
+  .hq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .hq label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hq input:not([type=checkbox]), .hq select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .hq input:focus, .hq select:focus { border-color: var(--accent); outline: none; }
+  .hq label.hq-check { display: flex; gap: 8px; align-items: center; color: var(--ink); margin-top: 12px; min-height: 44px; }
+  .hq input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .hq-big { font-size: 24px; font-weight: 700; margin: 0 0 8px; }
+  .hq-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; } .hq-fine:empty, .hq-warn:empty { display: none; }
+  .hq-warn { color: var(--bad); margin: 0 0 8px; }
+  .hq-rows { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
+  .hq-rows dt { color: var(--muted); } .hq-rows dd { margin: 0; text-align: right; font-weight: 600; }
+  .hq-copy { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 12px; }
+  .hq [hidden] { display: none; }
+</style>
+
+<script>
+  import { fromPower, fromTorque, wheelFromCrank, crankFromWheel, LOSSES, type PowerUnit, type TorqueUnit } from '../../lib/everyday/horsepower-torque-converter';
+  const root = document.querySelector('.hq') as HTMLElement;
+  const q = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const f = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  const UNITS = { power: [['hp', 'hp (mechanical)'], ['ps', 'PS / CV / bhp (metric)'], ['kw', 'kW']], torque: [['lbft', 'lb-ft'], ['nm', 'Nm']] } as const;
+  q('loss').innerHTML = LOSSES.map((l) => `<option value="${l.pct}">${l.name}</option>`).join('') + '<option value="custom">My own number</option>';
+  let text = '', prev = '';
+  const draw = () => {
+    const what = q('what').value as 'power' | 'torque';
+    if (what !== prev) { q('u').innerHTML = UNITS[what].map((u) => `<option value="${u[0]}">${u[1]}</option>`).join(''); prev = what; q('v').value = what === 'power' ? '300' : '300'; }
+    root.querySelector<HTMLElement>('.hq-c')!.hidden = q('loss').value !== 'custom';
+    $('.hq-warn').textContent = ''; $('.hq-big').textContent = ''; $('.hq-rows').innerHTML = ''; $('.hq-work').textContent = ''; text = '';
+    const v = Number(q('v').value.replace(/,/g, '')), rpm = Number(q('rpm').value.replace(/,/g, ''));
+    const loss = q('loss').value === 'custom' ? Number(q('custom').value) : Number(q('loss').value);
+    if (q('v').value.trim() === '' || !(v > 0) || q('rpm').value.trim() === '' || !(rpm >= 100 && rpm <= 30000) || !(loss >= 0 && loss < 60)) {
+      $('.hq-warn').textContent = 'Type a value above 0, an rpm from 100 to 30,000 and a loss from 0 to 59%.'; return;
+    }
+    const c = what === 'power' ? fromPower(v, q('u').value as PowerUnit, rpm) : fromTorque(v, q('u').value as TorqueUnit, rpm);
+    const crank = q('at').value === 'crank';
+    const other = crank ? wheelFromCrank(c.hp, loss) : crankFromWheel(c.hp, loss);
+    const k = other / c.hp;
+    const line = (a: string, b: string) => `<dt>${a}</dt><dd>${b}</dd>`;
+    $('.hq-big').textContent = `${f(c.hp)} hp and ${f(c.lbft)} lb-ft at ${Math.round(rpm).toLocaleString('en-US')} rpm`;
+    $('.hq-rows').innerHTML = line('Power', `${f(c.hp)} hp (${f(c.ps)} PS, ${f(c.kw)} kW)`) + line('Torque', `${f(c.lbft)} lb-ft (${f(c.nm)} Nm)`) +
+      line(crank ? 'Estimated at the wheels' : 'Estimated at the crank', `${f(other)} hp (${f(other * c.ps / c.hp)} PS, ${f(other * c.kw / c.hp)} kW)`) + line(crank ? 'Torque at the wheels' : 'Torque at the crank', `${f(c.lbft * k)} lb-ft (${f(c.nm * k)} Nm)`);
+    $('.hq-work').textContent = what === 'power' ? `Working: torque = ${f(c.hp)} hp x 5252 / ${Math.round(rpm)} rpm = ${f(c.lbft)} lb-ft.` : `Working: power = ${f(c.lbft)} lb-ft x ${Math.round(rpm)} rpm / 5252 = ${f(c.hp)} hp.`;
+    if (!crank) $('.hq-work').textContent += ` Crank = wheel / (1 - ${loss}%).`; else $('.hq-work').textContent += ` Wheel = crank x (1 - ${loss}%).`;
+    text = `${f(c.hp)} hp (${f(c.kw)} kW) and ${f(c.lbft)} lb-ft (${f(c.nm)} Nm) at ${Math.round(rpm)} rpm; ${crank ? 'wheels' : 'crank'} about ${f(other)} hp.`;
+  };
+  root.addEventListener('input', draw); root.addEventListener('change', draw);
+  $('.hq-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); $('.hq-copy').textContent = 'Copied'; setTimeout(() => ($('.hq-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>

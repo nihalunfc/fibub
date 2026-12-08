@@ -1,0 +1,75 @@
+---
+// #T2025 Bike tyre pressure
+---
+<div class="tool-ui bt">
+  <section class="panel">
+    <div class="bt-grid">
+      <label>Rider weight <input data-k="r" inputmode="decimal" value="75" /></label>
+      <label>Bike weight <input data-k="b" inputmode="decimal" value="9" /></label>
+      <label>Bag, bottles and kit <input data-k="k" inputmode="decimal" value="2" /></label>
+      <label>Weight unit <select data-k="wu"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+      <label>Tyre width <input data-k="w" inputmode="decimal" value="28" /></label>
+      <label>Width unit <select data-k="du"><option value="mm">mm</option><option value="in">inches (MTB)</option></select></label>
+      <label>Riding on <select data-k="s"><option value="road">Road (smooth tarmac)</option><option value="gravel">Gravel and rough road</option><option value="mtb">Mountain bike trails</option></select></label>
+      <label>Tyre setup <select data-k="t"><option value="tube">Inner tubes</option><option value="tl">Tubeless</option></select></label>
+      <label>Weight on the rear wheel (%) <input data-k="rear" inputmode="decimal" value="55" /></label>
+    </div>
+    <p class="bt-fine">Weight on the rear is usually 52 to 60% on a road bike and a little less on a mountain bike, because you sit back. Wider tyres hold the same weight at lower pressure; rough ground and tubeless setups allow a lower number again.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="bt-warn" role="alert"></p>
+    <p class="bt-big"></p>
+    <dl class="bt-rows"></dl>
+    <p class="bt-fine bt-work"></p>
+    <button type="button" class="bt-copy">Copy result</button>
+  </section>
+  <p class="bt-fine">A starting point, not a rule. The formula is fibub's own simple fit to the usual advice (aim for a small, steady tyre squash with the load shared front and rear); it is not the Berto, SILCA or Rene Herse method. Never go above the maximum printed on the tyre or rim, and check the official source of your tyre maker. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bt .panel { padding: 16px; }
+  .bt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .bt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bt input:not([type=checkbox]), .bt select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .bt input:focus, .bt select:focus { border-color: var(--accent); outline: none; }
+  .bt label.bt-check { display: flex; gap: 8px; align-items: center; color: var(--ink); margin-top: 12px; min-height: 44px; }
+  .bt input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .bt-big { font-size: 24px; font-weight: 700; margin: 0 0 8px; }
+  .bt-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; } .bt-fine:empty, .bt-warn:empty { display: none; }
+  .bt-warn { color: var(--bad); margin: 0 0 8px; }
+  .bt-rows { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
+  .bt-rows dt { color: var(--muted); } .bt-rows dd { margin: 0; text-align: right; font-weight: 600; }
+  .bt-copy { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 12px; }
+  .bt [hidden] { display: none; }
+</style>
+
+<script>
+  import { pressures, toBar, LB_PER_KG, MM_PER_IN, type Surface } from '../../lib/everyday/bike-tyre-pressure';
+  const root = document.querySelector('.bt') as HTMLElement;
+  const q = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const n = (k: string) => (q(k).value.trim() === '' ? NaN : Number(q(k).value.replace(/,/g, '')));
+  const f = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+  let text = '';
+  const draw = () => {
+    ['.bt-warn', '.bt-big', '.bt-work'].forEach((s) => ($(s).textContent = '')); $('.bt-rows').innerHTML = ''; text = '';
+    const kg = q('wu').value === 'lb' ? 1 / LB_PER_KG : 1, mm = q('du').value === 'in' ? MM_PER_IN : 1;
+    const r = n('r') * kg, b = n('b') * kg, k = n('k') * kg, w = n('w') * mm, rear = n('rear');
+    if (!(r >= 20 && r <= 200) || !(b >= 3 && b <= 40) || !(k >= 0 && k <= 40) || !(w >= 20 && w <= 120) || !(rear >= 30 && rear <= 80)) {
+      $('.bt-warn').textContent = 'Check the numbers: rider 20 to 200 kg (44 to 440 lb), bike 3 to 40 kg, kit 0 to 40 kg, tyre 20 to 120 mm wide, and 30 to 80% of the weight on the rear.'; return;
+    }
+    const s = q('s').value as Surface, tl = q('t').value === 'tl';
+    const p = pressures({ riderKg: r, bikeKg: b, kitKg: k, widthMm: w, surface: s, tubeless: tl, rearPct: rear });
+    const line = (a: string, c: string) => `<dt>${a}</dt><dd>${c}</dd>`, both = (x: number) => `${f(x)} psi (${f(toBar(x), 2)} bar)`;
+    $('.bt-big').textContent = `Front ${f(p.front)} psi, rear ${f(p.rear)} psi`;
+    $('.bt-rows').innerHTML = line('Front tyre', both(p.front)) + line('Rear tyre', both(p.rear)) + line('Weight on the front wheel', `${f(p.frontLoad, 1)} kg`) + line('Weight on the rear wheel', `${f(p.rearLoad, 1)} kg`) + line('Total weight', `${f(r + b + k, 1)} kg`);
+    $('.bt-work').textContent = `Working: psi = 230 x wheel weight (kg) / width (mm)^1.5, then x ${s === 'road' ? 1 : s === 'gravel' ? 0.85 : 0.8} for the surface${tl ? ' and x 0.9 for tubeless' : ''}. Rear: 230 x ${f(p.rearLoad, 1)} / ${f(w, 0)}^1.5.`;
+    if (w >= 50 && s === 'road') $('.bt-warn').textContent = 'A tyre this wide is for trails: pick Mountain bike for a better answer.';
+    else if (p.rear > 120) $('.bt-warn').textContent = 'That is very high. Check your tyre and rim maximum before pumping to it.';
+    text = `Bike tyre pressure: front ${f(p.front)} psi (${f(toBar(p.front), 2)} bar), rear ${f(p.rear)} psi (${f(toBar(p.rear), 2)} bar), ${f(w)} mm ${s}${tl ? ', tubeless' : ''}.`;
+  };
+  root.addEventListener('input', draw); root.addEventListener('change', draw);
+  $('.bt-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); $('.bt-copy').textContent = 'Copied'; setTimeout(() => ($('.bt-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>

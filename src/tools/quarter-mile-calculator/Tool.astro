@@ -1,0 +1,81 @@
+---
+// #T2024 Quarter mile
+---
+<div class="tool-ui qm">
+  <section class="panel">
+    <div class="qm-grid">
+      <label>I want to find <select data-k="mode"><option value="et">the time (from hp)</option><option value="hp">the hp (from a time)</option></select></label>
+      <label>Weight with driver <input data-k="w" inputmode="decimal" value="3300" /></label>
+      <label>Weight unit <select data-k="wu"><option value="lb">pounds</option><option value="kg">kilograms</option></select></label>
+      <label class="qm-p">Engine power <input data-k="p" inputmode="decimal" value="300" /></label>
+      <label class="qm-p">Power unit <select data-k="pu"><option value="hp">hp</option><option value="ps">PS</option><option value="kw">kW</option></select></label>
+      <label class="qm-t" hidden>Quarter-mile time (s) <input data-k="et" inputmode="decimal" value="13" /></label>
+      <label>Formula <select data-k="m"><option value="hale">Hale (1986)</option><option value="fox">Fox (2001)</option></select></label>
+    </div>
+    <p class="qm-fine">Both formulas treat the car as a simple machine: the time grows with the cube root of weight divided by power. Use the weight of the car with the driver in it, and the engine's peak power (not wheel power). Real runs change with tyres, traction, gearing, launch, altitude and heat.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="qm-warn" role="alert"></p>
+    <p class="qm-big"></p>
+    <dl class="qm-rows"></dl>
+    <p class="qm-fine qm-work"></p>
+    <button type="button" class="qm-copy">Copy result</button>
+  </section>
+  <p class="qm-fine">Estimates only, from published rule-of-thumb formulas (Hale and Fox, checked 2026-12-08). The 0-60 mph figure is fibub's own rough fit and can be half a second out. Not for judging a real car on a real road. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .qm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .qm .panel { padding: 16px; }
+  .qm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .qm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .qm input:not([type=checkbox]), .qm select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .qm input:focus, .qm select:focus { border-color: var(--accent); outline: none; }
+  .qm label.qm-check { display: flex; gap: 8px; align-items: center; color: var(--ink); margin-top: 12px; min-height: 44px; }
+  .qm input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .qm-big { font-size: 24px; font-weight: 700; margin: 0 0 8px; }
+  .qm-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; } .qm-fine:empty, .qm-warn:empty { display: none; }
+  .qm-warn { color: var(--bad); margin: 0 0 8px; }
+  .qm-rows { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
+  .qm-rows dt { color: var(--muted); } .qm-rows dd { margin: 0; text-align: right; font-weight: 600; }
+  .qm-copy { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 12px; }
+  .qm [hidden] { display: none; }
+</style>
+
+<script>
+  import { etFrom, trapFrom, zeroSixty, hpFromEt, LB_PER_KG, KMH_PER_MPH, type Method } from '../../lib/everyday/quarter-mile-calculator';
+  import { toHp, fromHp, type PowerUnit } from '../../lib/everyday/horsepower-torque-converter';
+  const root = document.querySelector('.qm') as HTMLElement;
+  const q = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const f = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+  const n = (k: string) => (q(k).value.trim() === '' ? NaN : Number(q(k).value.replace(/,/g, '')));
+  let text = '';
+  const draw = () => {
+    const et = q('mode').value === 'et';
+    root.querySelectorAll<HTMLElement>('.qm-p').forEach((e) => (e.hidden = !et));
+    root.querySelector<HTMLElement>('.qm-t')!.hidden = et;
+    ['.qm-warn', '.qm-big', '.qm-work'].forEach((s) => ($(s).textContent = '')); $('.qm-rows').innerHTML = ''; text = '';
+    const m = q('m').value as Method;
+    const lb = n('w') * (q('wu').value === 'kg' ? LB_PER_KG : 1);
+    if (!(lb >= 500 && lb <= 20000)) { $('.qm-warn').textContent = 'Type a weight between 500 and 20,000 lb (227 to 9,072 kg).'; return; }
+    let hp: number, t: number;
+    if (et) {
+      hp = toHp(n('p'), q('pu').value as PowerUnit);
+      if (!(hp >= 10 && hp <= 5000)) { $('.qm-warn').textContent = 'Type a power between 10 and 5,000 hp (7 to 3,730 kW).'; return; }
+      t = etFrom(lb, hp, m);
+    } else {
+      t = n('et'); if (!(t >= 5 && t <= 40)) { $('.qm-warn').textContent = 'Type a quarter-mile time between 5 and 40 seconds.'; return; }
+      hp = hpFromEt(lb, t, m);
+    }
+    const mph = trapFrom(lb, hp, m), line = (a: string, b: string) => `<dt>${a}</dt><dd>${b}</dd>`;
+    $('.qm-big').textContent = et ? `About ${f(t, 2)} s at ${f(mph, 0)} mph` : `About ${f(hp, 0)} hp at the engine`;
+    $('.qm-rows').innerHTML = line('Quarter-mile time', `${f(t, 2)} s`) + line('Trap speed', `${f(mph, 0)} mph (${f(mph * KMH_PER_MPH, 0)} km/h)`) + line('0-60 mph (rough)', `${f(zeroSixty(t), 1)} s`) +
+      line('Engine power', `${f(hp, 0)} hp (${f(fromHp(hp, 'ps'), 0)} PS, ${f(fromHp(hp, 'kw'), 0)} kW)`) + line('Weight', `${f(lb, 0)} lb (${f(lb / LB_PER_KG, 0)} kg)`) + line('Pounds per hp', f(lb / hp, 1));
+    $('.qm-work').textContent = et ? `Working (${m === 'fox' ? 'Fox' : 'Hale'}): ${m === 'fox' ? 6.269 : 5.825} x (${f(lb, 0)} / ${f(hp, 0)})^(1/3) = ${f(t, 2)} s.` : `Working: hp = weight / (time / ${m === 'fox' ? 6.269 : 5.825})^3 = ${f(hp, 0)} hp.`;
+    text = `Quarter mile about ${f(t, 2)} s at ${f(mph, 0)} mph, ${f(hp, 0)} hp, ${f(lb, 0)} lb (${m === 'fox' ? 'Fox' : 'Hale'} estimate).`;
+  };
+  root.addEventListener('input', draw); root.addEventListener('change', draw);
+  $('.qm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); $('.qm-copy').textContent = 'Copied'; setTimeout(() => ($('.qm-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>
