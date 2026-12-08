@@ -2985,3 +2985,75 @@ return {
   ],
 };
 })();
+
+// ---- aa-synesthesia ----
+export const aa_synesthesia = (() => {
+// LSAT RC passage (natural science, author attitude): synaesthesia research. Original, written for fibub.
+const it = rc('p3206');
+return {
+  group: 'p3206',
+  passage: { title: 'Passage: seeing colours in letters', passage: `<p>For some people, the letter A is red and the number 7 is a dull yellow. These associations are not metaphors. They are as vivid to the person as the colour of the page, they appear without effort, and they stay the same for a lifetime. The condition is called synaesthesia, and for most of the last century it was treated by scientists as a curiosity at best and an invention at worst. A person who reported such experiences could not be checked, and it seemed easy to suppose that she was remembering a childhood alphabet book or simply speaking poetically.</p>
+<p>That scepticism has largely been overcome, and the credit belongs to researchers who found ways of testing what could not be seen. In one kind of experiment, a person who reports that every 5 is blue is asked to find a 5 in a field of 2s, a task that is difficult for most people. Those with the condition pick out the 5 quickly because it stands out in colour. In another, people are asked to name the colours they associate with a list of letters, and then asked again a year later without warning. Those with the condition give nearly identical answers, while others, asked to invent colours, change a large share of their replies. Such tests do not show what the experience is like, but they show that it is consistent and has effects that can be measured.</p>
+<p>It would be a mistake, however, to conclude that the puzzle is solved. Researchers disagree about whether the experience arises from extra connections between brain regions that process letters and colours in most people, or from the failure of a process that normally prevents those regions from influencing one another. The two accounts predict different results, and the studies done so far have not decided between them. Claims that synaesthesia is linked to creativity or to a better memory, which appear in popular books, rest on small samples and on volunteers who came forward because they were interested in the subject. They may be true, but the evidence offered is thinner than the confidence with which it is quoted.</p>
+<p>The study of synaesthesia is therefore in the most interesting stage a field can reach. The existence of the phenomenon is no longer in doubt, and its explanation is not yet settled. It deserves neither the dismissal of earlier decades nor the uncritical enthusiasm that has followed, but the slower work of finding out which of the competing explanations is true.</p>` },
+  items: [
+    it('lsat-rca-30001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Synaesthesia is now established as a measurable phenomenon, but its cause and its supposed benefits remain unsettled and call for careful research.', 'Synaesthesia is a form of poetic speech.', 'Synaesthesia is linked to better memory and creativity.', 'Most scientists still doubt that synaesthesia exists.', 'The two accounts of synaesthesia have been shown to be equally correct.'],
+      '<p>The passage first reports that scepticism has been overcome, then says that cause and benefits are unsettled, and ends by calling for slower work. {A}. The author says that the supposed links to creativity “may be true” but are thinly supported.</p>'),
+    it('lsat-rca-30002', 2, 'detail', 'According to the passage, people with synaesthesia who are asked to find a 5 among 2s',
+      ['find it quickly because it stands out in colour', 'find it more slowly than other people', 'cannot find it unless told the colour', 'give different answers a year later', 'prefer not to take the test'],
+      '<p>The second paragraph says they “pick out the 5 quickly because it stands out in colour”. {A}. The retest after a year is a different experiment.</p>'),
+    it('lsat-rca-30003', 3, 'attitude', 'The author’s attitude toward the scepticism that scientists held for most of the last century is best described as',
+      ['understanding of its source but satisfied that it has been overcome', 'contemptuous of those who held it', 'approving of its continuation', 'indifferent to the question', 'convinced that it was entirely right'],
+      '<p>The author explains why scepticism arose (reports could not be checked) and says it “has largely been overcome”, crediting those who found ways to test. {A}. There is no contempt in the passage.</p>'),
+    it('lsat-rca-30004', 3, 'inference', 'The passage suggests that the test that asks people to name colours for letters a year apart is useful because',
+      ['it shows a difference in consistency between those with the condition and those without', 'it reveals what the experience is like', 'it proves that the condition is caused by extra connections', 'it shows that childhood alphabet books create the condition', 'it measures creativity'],
+      '<p>The second paragraph says such tests “do not show what the experience is like” but show that it is consistent. {A}. The test does not decide between the two causal accounts, which the third paragraph says remain open.</p>'),
+    it('lsat-rca-30005', 4, 'attitude', 'The author’s attitude toward claims linking synaesthesia to creativity is best described as',
+      ['cautious, because the evidence for them is thinner than the confidence with which they are repeated', 'hostile, because they are certainly false', 'enthusiastic, because they are well supported', 'uninterested, because they are not about science', 'amused, because they are surprising'],
+      '<p>The author says the claims “may be true” but that the evidence is “thinner than the confidence with which it is quoted”. {A}. The author does not say they are false.</p>'),
+    it('lsat-rca-30006', 4, 'function', 'The author’s discussion of the two accounts of how synaesthesia arises serves primarily to',
+      ['show that the explanation of the phenomenon remains open even though its existence is established', 'argue that the first account is correct', 'dismiss both accounts as speculation', 'explain how the tests in the second paragraph are carried out', 'prove that creativity has a physical cause'],
+      '<p>The paragraph says the two accounts predict different results and that the studies “have not decided between them”. {A}. The author does not favour either account.</p>'),
+    it('lsat-rca-30007', 5, 'application', 'Which one of the following research proposals would the author be most likely to regard as the kind of “slower work” the passage calls for?',
+      ['Testing a large random sample of people, not only volunteers, for both synaesthesia and memory, using the same measures for every participant', 'Publishing a popular book that says synaesthetes are more creative', 'Surveying people to ask whether they believe that synaesthesia exists', 'Collecting more reports from people who say that numbers have colours', 'Asking a small group of volunteers whether they like colour'],
+      '<p>The author criticises small samples of self-selected volunteers and says the supposed links are thinly supported. {A} would address that weakness directly. Collecting more reports repeats the problem the author describes.</p>')
+  ],
+};
+})();
+
+// ---- aa-knotted-cords ----
+export const aa_knotted_cords = (() => {
+// LSAT RC passage (humanities, author attitude): knotted cord records. Original, written for fibub.
+const it = rc('p3207');
+return {
+  group: 'p3207',
+  passage: { title: 'Passage: can a string of knots be a book?', passage: `<p>In the mountain empire of the Andes, officials recorded numbers and perhaps more on bundles of coloured cords, in which knots of different types were tied at different heights along each strand. A single record might have hundreds of cords hanging from a thicker one. These objects were once treated as little more than counting aids, like the beads of an abacus, and a few thousand of them survive in museums and private collections. The Spanish officials who ruled the region after the conquest recognised their value at once, since local officers could “read” them aloud to report on taxes and storehouses, and the colonial courts accepted them as evidence.</p>
+<p>The question that has divided scholars is whether these cords also recorded words. Those who say they did point to a few hints. Some cords are far more varied in colour and knot type than a list of numbers would require, and early Spanish writers mention that certain cords held stories, such as the lines of kings. Sceptics reply that the writers were not experts and may have mistaken the oral tradition that accompanied a cord for something held in the cord itself. A reader may have used a cord only to prompt a memory, in the way that a knot tied in a handkerchief reminds its owner of an errand without saying what it is.</p>
+<p>The debate has often been conducted with more heat than the evidence permits. Neither side can claim a decisive example, because no one has found a bilingual text that would allow a cord to be checked against a known message, and the last readers trained in the old tradition died long ago. Yet each side has tended to describe the other as foolish. Those who favour a writing system sometimes treat the sceptics as people who cannot imagine that non-Europeans might have had a script. The sceptics sometimes treat their opponents as romantic enthusiasts who have mistaken a system of accounts for a literature.</p>
+<p>What is lost in the quarrel is the interesting thing that all agree on: that a society with no alphabet managed a state of great size by means of a record that could be carried over mountains, read by trained specialists and trusted by courts. Whether or not the cords carried words, they were a remarkable means of storing and passing on information. A comparison with writing, whichever way it is decided, tells us less about them than a close study of how they worked in the hands of the people who tied and read them.</p>` },
+  items: [
+    it('lsat-rca-30008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The dispute over whether knotted cords recorded words has been conducted with more certainty than the evidence supports, and the cords are better understood by studying how they were used.', 'Knotted cords were certainly a form of writing.', 'Knotted cords were only used as counting aids.', 'The Spanish officials misunderstood the cords completely.', 'No one agrees that the cords had any value.'],
+      '<p>The third paragraph criticises the heat of the debate and the fourth recommends studying how the cords worked. {A}. The author does not take a side on whether they recorded words.</p>'),
+    it('lsat-rca-30009', 2, 'detail', 'According to the passage, the Spanish officials who ruled the region after the conquest',
+      ['accepted the cords as evidence in colonial courts', 'burned all of the cords they found', 'taught local officers to write', 'doubted that the cords recorded numbers', 'were experts in the old tradition of reading cords'],
+      '<p>The first paragraph says “the colonial courts accepted them as evidence”. {A}. The passage says the Spanish writers were not experts.</p>'),
+    it('lsat-rca-30010', 3, 'attitude', 'The author’s attitude toward the sceptics’ suggestion that a cord might serve only to prompt a memory is best described as',
+      ['that it is a reasonable possibility which the evidence has not ruled out', 'that it has been proved wrong', 'that it is absurd', 'that it is clearly the correct view', 'that it is irrelevant'],
+      '<p>The author presents the handkerchief comparison without objection and says that neither side has a decisive example. {A}. The author does not endorse either side.</p>'),
+    it('lsat-rca-30011', 3, 'inference', 'The passage suggests that the lack of a bilingual text is important because',
+      ['it prevents a cord from being checked against a message whose meaning is known', 'it shows that the cords were not used by officials', 'it proves that the cords were not writing', 'it means that the Spanish never saw cords', 'it shows that the readers could not read'],
+      '<p>The third paragraph says no one has found “a bilingual text that would allow a cord to be checked against a known message”. {A}. The lack does not prove either view.</p>'),
+    it('lsat-rca-30012', 4, 'function', 'The author’s mention of a knot tied in a handkerchief serves primarily to',
+      ['illustrate how an object might prompt a memory without itself containing the message', 'show that cords were used as clothing', 'argue that the cords recorded a script', 'compare the cords with the beads of an abacus', 'explain why the colonial courts accepted the cords'],
+      '<p>The comparison appears in the sceptics’ reply and illustrates the point that a cord may only remind the reader. {A}. The abacus comparison is a separate one in the first paragraph.</p>'),
+    it('lsat-rca-30013', 4, 'attitude', 'The author’s attitude toward the way both sides of the debate describe each other is best described as',
+      ['disapproving, because each side treats the other as foolish without decisive evidence', 'approving, because strong language shows conviction', 'amused, because the debate is trivial', 'neutral, because the descriptions are accurate', 'fearful, because the cords may be lost'],
+      '<p>The author says the debate has been conducted “with more heat than the evidence permits” and that each side describes the other as foolish. {A}.</p>'),
+    it('lsat-rca-30014', 5, 'application', 'Which one of the following lines of work would the author most likely regard as the most valuable use of scholars’ time?',
+      ['A study of how many cords of different lengths and colours were used in particular storehouses, and how officers could read them', 'A new essay that decides whether the cords were a writing system', 'A comparison of the cords with the alphabet', 'A book that ridicules the sceptics', 'A museum display that calls the cords a script'],
+      '<p>The final paragraph says that a close study of how the cords worked in the hands of those who used them tells us more than a comparison with writing. {A}. The other options continue the quarrel the author regrets.</p>')
+  ],
+};
+})();
