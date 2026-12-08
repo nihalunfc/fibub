@@ -12,7 +12,7 @@ order: 3962
 icon: chart
 works: offline
 updated: 2026-12-08
-related: [xrd-peak-calculator, cif-viewer, electron-diffraction-indexer, diffraction-patterns, miller-index-calculator]
+related: [xrd-peak-calculator, cif-viewer, electron-diffraction-indexer, diffraction-patterns, miller-index-calculator, rietveld-refinement]
 sources:
   - "Structure factor, multiplicity and Lorentz-polarisation factor: Cullity and Stock, Elements of X-ray Diffraction (3rd ed., Prentice Hall, 2001), chapter 4; Giacovazzo et al., Fundamentals of Crystallography (3rd ed., Oxford, 2011). Atomic scattering factors: International Tables for Crystallography, Vol. C (2004), Table 6.1.1.4 (Cromer-Mann four-Gaussian coefficients for neutral atoms, elements 1 to 98). Peak widths: Caglioti, Paoletti and Ricci (1958), Nuclear Instruments 3, 223; pseudo-Voigt after Thompson, Cox and Hastings (1987), Journal of Applied Crystallography 20, 79. K-alpha wavelengths: Bearden (1967), Reviews of Modern Physics 39, 78."
   - "Checked against an independent numpy brute-force calculation of every hkl with space-group operators and form factors from the gemmi library, loosely against pymatgen's XRDCalculator, and the fcc, bcc and diamond absence rules (tests/research2/powder-pattern.mjs)."

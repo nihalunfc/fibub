@@ -12,7 +12,7 @@ order: 846
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [reliability-analysis, plot-maker, fatigue-sn-calculator, fracture-toughness-calculator, laminate-calculator, larson-miller-calculator, curve-fitter, beam-calculator, unit-converter]
+related: [reliability-analysis, plot-maker, fatigue-sn-calculator, fracture-toughness-calculator, laminate-calculator, larson-miller-calculator, curve-fitter, beam-calculator, unit-converter, nanoindentation]
 sources:
   - "Engineering and true stress and strain, offset yield, toughness, resilience and the Hollomon fit follow the usual textbook definitions (Callister and Rethwisch, Materials Science and Engineering, chapter 6; Dieter, Mechanical Metallurgy, chapter 8), written by fibub and checked in the tests against NumPy."
   - "The example test is made up by the page (E = 200 GPa with Voce hardening, then a drop in stress for necking); it is not data for any real alloy."
