@@ -14,6 +14,8 @@ const algs = ['SU(2)', 'SU(3)', 'SU(4)', 'SU(5)', 'SU(6)', 'SO(7)', 'SO(8)', 'SO
     </div>
     <datalist id="la-algs">{algs.map((a) => <option value={a}></option>)}</datalist>
     <label style="margin-top:10px">Representations to multiply (separate with x)<input class="la-reps" type="text" spellcheck="false" autocomplete="off" value="3 x 3bar" /></label>
+    <label style="margin-top:10px">Casimir and index normalisation <select class="la-norm"><option value="slansky">Slansky: fundamental of SU(N) has index 1, C₂(adjoint) = 2h∨</option><option value="half">Half: fundamental of SU(N) has index 1/2, C₂(adjoint) = h∨</option></select></label>
+    <p class="ax-help">Papers differ by a factor 2 here. Slansky (1981) and LieART use the first, many textbooks and the Standard Model literature use the second (T(fund) = 1/2). Only the Casimir and index change.</p>
     <p class="ax-help">Algebras: SU(n), SO(n), Sp(2n), E6, E7, E8, F4, G2, or A3, B3, C3, D5 (rank up to 8). A representation is its dimension (3, 3bar, 10, 15') or its Dynkin labels (1 0, or 0 1 0 0).</p>
     <p class="ax-err la-err" hidden></p>
   </div>
@@ -74,7 +76,7 @@ const algs = ['SU(2)', 'SU(3)', 'SU(4)', 'SU(5)', 'SU(6)', 'SO(7)', 'SO(8)', 'SO
 </style>
 
 <script>
-  import { LIE_PRESETS, parseAlgebra, parseIrrep, makeAlgebra, groupName, dimG, weylOrder, coxeterNumber, dualCoxeter, dimension, casimir, dynkinIndex, fracText, conjugate, reality, irrepName, weightMultiplicities, allWeights, tensorMany, symmetricSquare, decompText, regularSubalgebras, branch, principalSU2, adjointLabels, LieError, type Alg, type Decomp } from '../../lib/sci/lie-algebras';
+  import { LIE_PRESETS, parseAlgebra, parseIrrep, makeAlgebra, groupName, dimG, weylOrder, coxeterNumber, dualCoxeter, dimension, casimir, dynkinIndex, hypercharge, fracText, conjugate, reality, irrepName, weightMultiplicities, allWeights, tensorMany, symmetricSquare, decompText, regularSubalgebras, branch, principalSU2, adjointLabels, LieError, type Alg, type Decomp } from '../../lib/sci/lie-algebras';
   import { save } from '../../lib/report';
   const root = document.querySelector<HTMLElement>('.lia')!;
   const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
@@ -138,18 +140,18 @@ const algs = ['SU(2)', 'SU(3)', 'SU(4)', 'SU(5)', 'SU(6)', 'SO(7)', 'SO(8)', 'SO
       q('.la-reps-card').hidden = false; const rc = q('.la-repsout'); clear(rc); csv = 'representation,dynkin_labels,multiplicity\n';
       let txt = `${A.name} (${groupName(A)})\n`;
       facs.forEach((f, idx) => {
-        const wm = weightMultiplicities(A, f), total = wm.reduce((s, x) => s + x.orbit, 0n), cb = conjugate(A, f), re = reality(A, f), c2 = casimir(A, f), ix = dynkinIndex(A, f);
+        const wm = weightMultiplicities(A, f), total = wm.reduce((s, x) => s + x.orbit, 0n), cb = conjugate(A, f), re = reality(A, f), c2 = casimir(A, f, norm()), ix = dynkinIndex(A, f, norm());
         const box = document.createElement('div'); box.className = 'la-rep';
         const h = document.createElement('h3'); h.textContent = `${irrepName(A, f)}   (Dynkin labels ${f.join(' ')})`; box.appendChild(h);
         const dl = document.createElement('dl'); dl.className = 'ax-facts';
-        const items: [string, string, string][] = [['Dimension', dimText(dims[idx]), 'Weyl dimension formula'], ['Casimir C₂', fracText(c2), 'long roots of length² 2'], ['Dynkin index', fracText(ix), 'dim · C₂ / dim G, fundamental of SU(N) = 1'], ['Conjugate', irrepName(A, cb), cb.join(' ')], ['Reality', re, re === 'real' ? 'invariant symmetric form' : re === 'pseudoreal' ? 'invariant antisymmetric form' : 'not equal to its conjugate'], ['Distinct weights', total.toString(), `${wm.length} dominant`]];
+        const items: [string, string, string][] = [['Dimension', dimText(dims[idx]), 'Weyl dimension formula'], ['Casimir C₂', fracText(c2), norm() === 'half' ? 'C₂(adjoint) = h∨' : 'long roots of length² 2, C₂(adjoint) = 2h∨'], ['Dynkin index', fracText(ix), `dim · C₂ / dim G, fundamental of SU(N) = ${norm() === 'half' ? '1/2' : '1'}`], ['Conjugate', irrepName(A, cb), cb.join(' ')], ['Reality', re, re === 'real' ? 'invariant symmetric form' : re === 'pseudoreal' ? 'invariant antisymmetric form' : 'not equal to its conjugate'], ['Distinct weights', total.toString(), `${wm.length} dominant`]];
         for (const [k, v, s] of items) { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); d.querySelector('small')!.textContent = s; dl.appendChild(d); }
         box.appendChild(dl);
         const det = document.createElement('details'); const sm = document.createElement('summary'); sm.textContent = `Dominant weights (${wm.length}) with multiplicities`; det.appendChild(sm);
         const sc = document.createElement('div'); sc.className = 'ax-scroll'; const tb = document.createElement('table'); const hr = document.createElement('tr'); ['Dynkin labels', 'multiplicity', 'weights in orbit'].forEach((t) => cell(hr, t, 'th')); tb.appendChild(hr);
         for (const x of wm) { const tr = document.createElement('tr'); cell(tr, x.w.join(' ')); cell(tr, x.mult.toString()); cell(tr, x.orbit.toString()); tb.appendChild(tr); }
         sc.appendChild(tb); det.appendChild(sc); box.appendChild(det); rc.appendChild(box);
-        txt += `${irrepName(A, f)} [${f.join(' ')}]: dimension ${dims[idx]}, C2 ${fracText(c2)}, index ${fracText(ix)}, conjugate ${irrepName(A, cb)}, ${re}, ${total} distinct weights\n`;
+        txt += `${irrepName(A, f)} [${f.join(' ')}]: dimension ${dims[idx]}, C2 ${fracText(c2)}, index ${fracText(ix)} (${norm() === 'half' ? 'half' : 'Slansky'} normalisation), conjugate ${irrepName(A, cb)}, ${re}, ${total} distinct weights\n`;
         try { for (const w of allWeights(A, f, 5000)) csv += `${irrepName(A, f)},${w.w.join(' ')},${w.mult}\n`; } catch { csv += `${irrepName(A, f)},(too many weights to list),\n`; }
       });
       // product
@@ -176,6 +178,7 @@ const algs = ['SU(2)', 'SU(3)', 'SU(4)', 'SU(5)', 'SU(6)', 'SO(7)', 'SO(8)', 'SO
     } catch (e) { showErr(e instanceof LieError ? e.message : 'This one was too much for the page. Try smaller representations.'); }
   }
 
+  const norm = () => (q<HTMLSelectElement>('.la-norm').value === 'half' ? 'half' : 'slansky') as 'half' | 'slansky';
   function buildBranch(A: Alg) {
     q('.la-brcard').hidden = false;
     const sel = q<HTMLSelectElement>('.la-sub'), rs = q<HTMLSelectElement>('.la-subrep'), prev = sel.value, prevR = rs.value;
@@ -199,19 +202,20 @@ const algs = ['SU(2)', 'SU(3)', 'SU(4)', 'SU(5)', 'SU(6)', 'SO(7)', 'SO(8)', 'SO
         q('.la-brnote').textContent = `${irrepName(A, f)} → ${d.map((x) => (x.mult > 1 ? x.mult + '·' : '') + (x.w[0] + 1)).join(' ⊕ ')} under the principal SU(2).`; return;
       }
       const subs = regularSubalgebras(A), r = branch(A, f, subs[Number(sv)]);
-      const hr = document.createElement('tr'); r.components.forEach((c) => cell(hr, c.group, 'th')); for (let i = 0; i < r.u1; i++) cell(hr, r.u1 > 1 ? `U(1) #${i + 1}` : 'U(1) charge', 'th'); cell(hr, 'times', 'th'); cell(hr, 'dimension', 'th'); tb.appendChild(hr);
+      const hr = document.createElement('tr'); r.components.forEach((c) => cell(hr, c.group, 'th')); for (let i = 0; i < r.u1; i++) cell(hr, r.u1 > 1 ? `U(1) #${i + 1}` : 'U(1) charge', 'th'); const Y = hypercharge(A, subs[Number(sv)], r); if (Y) cell(hr, 'Hypercharge Y', 'th'); cell(hr, 'times', 'th'); cell(hr, 'dimension', 'th'); tb.appendChild(hr);
       let sum = 0n; const parts: string[] = [];
       for (const t of r.terms) {
         const tr = document.createElement('tr'); let dm = 1n; const names: string[] = [];
         t.reps.forEach((w, i) => { cell(tr, irrepName(r.components[i].alg, w)); dm *= dimension(r.components[i].alg, w); names.push(irrepName(r.components[i].alg, w)); });
-        t.charge.forEach((c) => cell(tr, String(c))); cell(tr, String(t.mult)); cell(tr, dm.toString()); tb.appendChild(tr); sum += dm * BigInt(t.mult);
+        t.charge.forEach((c) => cell(tr, String(c))); if (Y) cell(tr, fracText(Y[r.terms.indexOf(t)])); cell(tr, String(t.mult)); cell(tr, dm.toString()); tb.appendChild(tr); sum += dm * BigInt(t.mult);
         parts.push(`${t.mult > 1 ? t.mult + '·' : ''}(${names.join(', ')})${t.charge.length ? '[' + t.charge.join(',') + ']' : ''}`);
       }
-      q('.la-brnote').textContent = `${irrepName(A, f)} = ${parts.join(' ⊕ ')}. Check: dimensions add up to ${sum}. ${r.chargeHelp}`;
+      q('.la-brnote').textContent = `${irrepName(A, f)} = ${parts.join(' ⊕ ')}. Check: dimensions add up to ${sum}. ${r.chargeHelp}${Y ? ' Hypercharge Y is in the convention Q = T₃ + Y, fixed by 5 = (3,1) at −1/3 plus (1,2) at +1/2, so 5̄ holds the right-handed down antiquark and the lepton doublet.' : ''}`;
     } catch (e) { er.textContent = e instanceof LieError ? e.message : 'This branching was too large for the page.'; er.hidden = false; q('.la-brnote').textContent = ''; }
   }
 
   const later = () => { clearTimeout(timer); timer = window.setTimeout(render, 350); };
+  q<HTMLSelectElement>('.la-norm').addEventListener('change', () => render());
   q<HTMLSelectElement>('.la-pre').addEventListener('change', (e) => { const p = LIE_PRESETS[Number((e.target as HTMLSelectElement).value)]; inp('.la-alg').value = p.alg; inp('.la-reps').value = p.reps; render(); });
   inp('.la-alg').addEventListener('input', later); inp('.la-reps').addEventListener('input', later);
   q('.la-sub').addEventListener('change', showBranch); q('.la-subrep').addEventListener('change', showBranch);

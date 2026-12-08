@@ -15,6 +15,7 @@ import Downloads from '../../components/Downloads.astro';
         <option value="lag">Lagrange multiplier example</option>
         <option value="box">Box design: least surface for a volume</option>
         <option value="lsq">Least squares: fit an exponential</option>
+        <option value="rosen20">Many variables: 20-D Rosenbrock with sum(i, 1, n, ...)</option>
         <option value="rosenlsq">Least squares: Rosenbrock residuals</option>
       </select></label>
       <label>Kind of problem <select class="os-mode"><option value="min">Minimise f(x1, …) (one formula)</option><option value="lsq">Least squares (one residual per line)</option></select></label>
@@ -23,7 +24,7 @@ import Downloads from '../../components/Downloads.astro';
     <p class="ax-help os-ohelp"></p>
     <h3>Variables</h3>
     <div class="ax-scroll"><table class="os-vt"><thead><tr><th>Variable</th><th class="r">Start</th><th class="r">Lower bound</th><th class="r">Upper bound</th></tr></thead><tbody></tbody></table></div>
-    <p class="ax-help">Leave a bound empty for no bound. The variables are the names in your formula (up to 12).</p>
+    <p class="ax-help">Leave a bound empty for no bound. The variables are the names in your formula (up to 50). For many variables write <code>sum(i, 1, 19, 100*(x[i+1] - x[i]^2)^2 + (1 - x[i])^2)</code>: <code>x[i]</code> is the variable <code>xi</code>, and <code>prod</code> works the same way.</p>
     <label style="margin-top:10px">Constraints (one per line)<textarea class="os-con" rows="3" spellcheck="false" autocomplete="off" placeholder="x + y <= 4&#10;x^2 + y^2 = 1"></textarea></label>
     <p class="ax-help">Use <code>&lt;=</code>, <code>&gt;=</code> or <code>=</code>, with formulas on both sides. Anything after # is a comment.</p>
     <p class="ax-err os-err" hidden></p>
@@ -77,7 +78,7 @@ import Downloads from '../../components/Downloads.astro';
 </div>
 
 <script>
-  import { compileProblem, runMethod, describeSolution, multiStart, feasible, isConstrained, type Method, type Mode, type Solution, type Compiled } from '../../lib/sci/optimisation-solver';
+  import { compileProblem, runMethod, varWarning, describeSolution, multiStart, feasible, isConstrained, type Method, type Mode, type Solution, type Compiled } from '../../lib/sci/optimisation-solver';
   import { convergenceFigure, contourFigure } from '../../lib/sci/optimisation-solver-draw';
   import { num, sig, csv } from '../../lib/sci/num';
   import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
@@ -93,6 +94,7 @@ import Downloads from '../../components/Downloads.astro';
     lag: { mode: 'min', obj: 'x^2 + y^2', con: 'x + y = 1', vars: [['x', '0', '', ''], ['y', '0', '', '']], method: 'auglag' },
     box: { mode: 'min', obj: '2*(x*y + y*z + x*z)', con: 'x*y*z = 1', vars: [['x', '2', '0.01', ''], ['y', '1', '0.01', ''], ['z', '0.5', '0.01', '']], method: 'auglag' },
     lsq: { mode: 'lsq', obj: '3.05 - a*exp(-b*0)\n1.4598 - a*exp(-b*1)\n0.7598 - a*exp(-b*2)\n0.3274 - a*exp(-b*3)\n0.1924 - a*exp(-b*4)\n0.1206 - a*exp(-b*5)', con: '', vars: [['a', '1', '', ''], ['b', '0.1', '', '']], method: 'lm' },
+    rosen20: { mode: 'min', obj: 'sum(i, 1, 19, 100*(x[i+1] - x[i]^2)^2 + (1 - x[i])^2)', con: '', vars: Array.from({ length: 20 }, (_, i) => ['x' + (i + 1), '-1.2', '', ''] as [string, string, string, string]), method: 'lbfgsb' },
     rosenlsq: { mode: 'lsq', obj: '10*(y - x^2)\n1 - x', con: '', vars: [['x', '-1.2', '', ''], ['y', '1', '', '']], method: 'lm' },
   };
   const HELP: Record<string, string> = {
@@ -182,6 +184,7 @@ import Downloads from '../../components/Downloads.astro';
     if (sol.x.some((v) => !Number.isFinite(v)) || !Number.isFinite(sol.f)) return fail('The search left the region where the formula is a number (for example a log of a negative value). Try another start or add bounds.');
     q('.os-err').hidden = true; q('.os-out').hidden = false;
     show(P, sol, many, x0, lo, hi, local, multi, performance.now() - t0);
+    const warn = varWarning(P.n, local); if (warn) q('.os-msg').textContent += ' Note: ' + warn;
   }
   function buildVarsSafe(names: string[]) { const cur = Array.from(q<HTMLTableElement>('.os-vt').tBodies[0].rows).map((r) => r.cells[0].textContent); if (cur.join() !== names.join()) { for (const n of names) if (!rows.has(n)) rows.set(n, ['1', '', '']); buildVars(); } }
 

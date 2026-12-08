@@ -12,12 +12,14 @@ import DataFile from '../../components/DataFile.astro';
       <label style="grid-column:1/-1">Example <select class="ff-pre">
         <option value="line">Straight line</option>
         <option value="sn">Supernova distance modulus: Ωm, w and an offset (series to z²)</option>
+        <option value="snx">Supernova distance modulus: exact integral over redshift</option>
+        <option value="drift">Redshift drift: velocity shift over 10 years (cm/s)</option>
         <option value="peak">Gaussian peak</option>
         <option value="decay">Exponential decay</option>
       </select></label>
     </div>
     <label style="margin-top:10px">Model, y = <input class="ff-f" type="text" spellcheck="false" autocomplete="off" /></label>
-    <p class="ax-help">A formula in x with named parameters, for example <code>A*exp(-x/tau)</code>. Every name other than x becomes a parameter (note: <code>log</code> is the base-10 logarithm, <code>ln</code> the natural one).</p>
+    <p class="ax-help">A formula in x with named parameters, for example <code>A*exp(-x/tau)</code>. Every name other than x becomes a parameter. For a distance or any other quantity that needs an integral write <code>integral(1/sqrt(Om*(1+t)^3 + 1 - Om), t, 0, x)</code> (the formula, the name to integrate over, from, to), and add helper functions after <code>where</code>, such as <code>where E(z) = sqrt(Om*(1+z)^3 + 1 - Om)</code> (note: <code>log</code> is the base-10 logarithm, <code>ln</code> the natural one).</p>
     <label style="margin-top:10px"><span>Experiment A: where you measure, x, and the error σ of y (two columns)</span> <textarea class="ff-a" rows="6" spellcheck="false"></textarea></label>
     <DataFile target=".ff-a" maxMB={5} maxCols={4} maxRows={5000} />
     <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="ff-usecov" /> I have a full covariance matrix of the data for experiment A (replaces σ)</label>
@@ -84,6 +86,8 @@ import DataFile from '../../components/DataFile.astro';
   const PRE: Record<string, Pre> = {
     line: { f: 'a + b*x', data: rangeTxt(0, 10, 11, 0.5), th: { a: 1, b: 2 }, derived: 'intercept_at_5 = a + 5*b' },
     sn: { f: SN, data: rangeTxt(0.02, 1, 40, 0.12), th: { Om: 0.3, w: -1, M: 0 }, prior: { M: 0.05 }, derived: 'q0 = 0.5 + 1.5*w*(1-Om)' },
+    snx: { f: '5*log10((1+x)*integral(1/sqrt(Om*(1+t)^3 + (1-Om)*(1+t)^(3*(1+w))), t, 0, x)) + M', data: rangeTxt(0.02, 1.2, 40, 0.15), th: { Om: 0.3, w: -1, M: 43.16 }, prior: { M: 0.1 } },
+    drift: { f: '30.66*h*(1 - E(x)/(1+x)) where E(z) = sqrt(Om*(1+z)^3 + (1-Om)*(1+z)^(3*(1+w)))', data: rangeTxt(0.5, 5, 10, 1.5), th: { h: 0.7, Om: 0.3, w: -1 }, prior: { h: 0.02, Om: 0.02 } },
     peak: { f: 'A*exp(-(x-mu)^2/(2*s^2))', data: rangeTxt(0, 10, 21, 0.4), th: { A: 10, mu: 5, s: 1.5 }, derived: 'fwhm = 2.3548*s' },
     decay: { f: 'A*exp(-x/tau)', data: rangeTxt(0, 12, 13, 0.2), th: { A: 5, tau: 3 }, derived: 'half_life = tau*ln(2)' },
   };
