@@ -12,7 +12,7 @@ order: 557
 icon: calculator
 works: offline
 updated: 2026-11-09
-related: [number-theory-toolkit, group-explorer, sample-size, graph-algorithms, logic-simplifier, distribution-explorer, integer-partitions, optimal-stopping, nim-games, hundred-prisoners]
+related: [number-theory-toolkit, group-explorer, sample-size, graph-algorithms, logic-simplifier, distribution-explorer, integer-partitions, optimal-stopping, nim-games, hundred-prisoners, aztec-diamond]
 sources:
   - "Standard counting formulas and recurrences (Pascal's rule, Stirling's recurrences, the Bell triangle, Euler's pentagonal number theorem)."
   - "Checked against sympy (binomial, ff, multinomial_coefficients, stirling, bell, catalan, npartitions, nT, subfactorial), including C(1000, 500), B(300), C(1000) and p(20000)."
