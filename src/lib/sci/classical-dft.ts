@@ -221,7 +221,7 @@ export function solve(o: Opts, onProgress?: (it: number, res: number) => void): 
   for (let i = 0; i < pad; i++) e[i] = left;
   for (let i = pad + N; i < Ne; i++) e[i] = right;
   const x = new Float64Array(N);
-  for (let i = 0; i < N; i++) x[i] = c.allowed[i] ? (o.init ? o.init[i] : (o.noWall ? left + (right - left) * (i / (N - 1)) : o.rhoB)) : 0;
+  for (let i = 0; i < N; i++) x[i] = c.allowed[i] ? (o.init ? o.init[i] : (o.noWall ? left + (right - left) * 0.5 * (1 + Math.tanh((i / (N - 1) - 0.5) * o.L / 1.5)) : o.rhoB)) : 0;
   let pinShift = 0;
   const g = new Float64Array(N), T = (r: Float64Array, out: Float64Array) => {
     for (let i = 0; i < N; i++) e[pad + i] = r[i];

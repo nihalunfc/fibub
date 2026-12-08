@@ -32,7 +32,7 @@ for (const T of ['1.0', '1.2']) {
   const w = REF.coex[T]; rel(co.rhoV, w.rhoV, 2e-3, `T* = ${T}: vapour density`); rel(co.rhoL, w.rhoL, 2e-3, `T* = ${T}: liquid density`); rel(co.P, w.P, 3e-3, `T* = ${T}: coexistence pressure`);
 }
 // 5 free vapour-liquid interface: densities approach the two bulks, tension positive and falls with temperature
-{ const g = (T) => { const o = { functional: 'wb', m: 24, L: 20, right: 'bulk', attract: { epsOverKT: 1 / T, sigmaOverD: 1, rc: 5 } };
+{ const g = (T) => { const o = { functional: 'wb', m: 24, L: 30, right: 'bulk', attract: { epsOverKT: 1 / T, sigmaOverD: 1, rc: 5 } };
     const co = D.coexistence(D.makeCtx({ ...o, rhoB: 0.1 })); const r = D.solve({ ...o, rhoB: co.rhoV, noWall: true, padLeft: co.rhoV, padRight: co.rhoL }); return { r, co }; };
   const a = g(1.0), b = g(1.2); ok(a.r.converged && b.r.converged, 'free interface converges');
   ok(a.r.tension > b.r.tension && b.r.tension > 0, `surface tension falls with temperature (${a.r.tension.toFixed(3)} > ${b.r.tension.toFixed(3)})`);

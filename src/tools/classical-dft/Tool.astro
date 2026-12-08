@@ -89,7 +89,7 @@ import Downloads from '../../components/Downloads.astro';
     if (mode === 'hs') return { functional: fun, m, L: 12, rhoB: rho, right: 'bulk' };
     if (mode === 'slit') return { functional: fun, m, L: val('.cd-hh'), rhoB: rho, right: 'wall' };
     if (mode === 'ljwall') return { functional: fun, m, L: 16, rhoB: 0.01, right: 'bulk', attract: att, epsW: val('.cd-ew') };
-    return { functional: fun, m, L: 20, rhoB: 0.01, right: 'bulk', attract: att, noWall: true };
+    return { functional: fun, m, L: 30, rhoB: 0.01, right: 'bulk', attract: att, noWall: true };
   }
   function bad(): string {
     const mode = q<HTMLSelectElement>('.cd-mode').value, rho = val('.cd-rhob');
