@@ -59,6 +59,12 @@ export function ehParams(c: Cosmo): EHPars {
 }
 /** Sound horizon at the drag epoch in Mpc/h (the BAO scale). */
 export const soundHorizon = (c: Cosmo) => ehParams(c).s * c.h;
+/** Sound horizon at the drag epoch in Mpc from the CAMB-calibrated fit used by DESI (DESI 2024, arXiv 2404.03002 eq. 2.5, after Aubourg et al. 2015 and Brieden et al. 2023).
+ *  Uses the matter density as cold dark matter plus baryons; mnu is the summed neutrino mass in eV (0.06 is the DESI default). Good to about 0.1 Mpc for standard physics. */
+export function soundHorizonFit(c: Cosmo, mnu = 0.06): number {
+  const wb = c.Ob * c.h * c.h, wm = c.Om * c.h * c.h, wn = mnu / 93.14, wcb = wm - wn;
+  return 55.154 * Math.exp(-72.3 * Math.pow(wn + 0.0006, 2)) / (Math.pow(wb, 0.12807) * Math.pow(wcb, 0.25351));
+}
 
 /** Transfer function at k (h/Mpc): { full: with baryon wiggles, nw: smooth no-wiggle fit, cdm: the CDM part, baryon: the baryon part }. */
 export function transferEH(p: EHPars, h: number, kh: number): { full: number; nw: number; cdm: number; baryon: number } {

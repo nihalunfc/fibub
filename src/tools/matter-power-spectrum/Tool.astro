@@ -68,7 +68,7 @@ const fields = [
 </div>
 
 <script>
-  import { buildSpectrum, cosmoProblem, correlationFunction, baoPeak, soundHorizon, nonlinearScale, massFunction, DELTA_C, PLANCK_LIKE, radiusOfMass, type Cosmo, type Spectrum } from '../../lib/sci/matter-power-spectrum';
+  import { buildSpectrum, cosmoProblem, correlationFunction, baoPeak, soundHorizon, soundHorizonFit, nonlinearScale, massFunction, DELTA_C, PLANCK_LIKE, radiusOfMass, type Cosmo, type Spectrum } from '../../lib/sci/matter-power-spectrum';
   import { chartFigure } from '../../lib/sci/plot';
   import { num, sig, csv } from '../../lib/sci/num';
   import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
@@ -125,6 +125,7 @@ const fields = [
       ['Growth factor D(z)/D(0)', (c, s) => sig(s.Dz / s.D0, 5), 'linear growth since today'],
       ['Growth rate f(z)', (c, s) => sig(s.fz, 4), 'dlnD / dlna'],
       ['Sound horizon r_s', (c, s) => `${sig(soundHorizon(c) / c.h, 4)} Mpc = ${sig(soundHorizon(c), 4)} Mpc/h`, 'at the drag epoch (EH98)'],
+      ['Sound horizon, CAMB-calibrated', (c) => `${sig(soundHorizonFit(c), 4)} Mpc`, 'DESI 2024 fit (standard physics, 0.06 eV neutrinos); EH98 above runs about 2% high'],
       ['BAO peak of ξ', (c, s) => `${sig(baoPeak((k) => s.P(k)), 4)} Mpc/h`, 'maximum of r² ξ(r), 70 to 130 Mpc/h'],
       ['Nonlinear scale k_nl', (c, s) => { const k = nonlinearScale(s); return Number.isFinite(k) ? `${sig(k, 3)} h/Mpc (R = ${sig(1 / k, 3)} Mpc/h)` : 'not reached'; }, 'where k³P / 2π² = 1'],
       ['Matter-radiation equality', (c, s) => `z = ${sig(s.pars.zeq, 4)}, k_eq = ${sig(s.pars.keq / c.h, 3)} h/Mpc`, ''],
