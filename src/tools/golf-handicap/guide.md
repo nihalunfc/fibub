@@ -14,7 +14,7 @@ works: offline
 updated: 2026-12-08
 related: [percentage-calculator, dice-roller, random-number-generator, unit-converter]
 sources:
-  - "World Handicap System, Rules of Handicapping (2024 edition), Rule 5.2 (score differential and Handicap Index, Table 5.2a for fewer than 20 scores) and Rule 6.1 (course handicap), published by the USA/R&A at usga.org and randa.org, checked 2026-12-08. Check the official source."
+  - "World Handicap System, Rules of Handicapping (2024 edition): Rule 5.2 at randa.org/roh/the-rules-of-handicapping/rule-5 and the Rule 5.2a rows for 3 to 9 scores as reproduced in the CONGU Guidance on the WHS Rules 2024 (Appendix I); Rule 6.1 course handicap formula (Index × Slope ÷ 113 + (Course Rating − par)) from the USGA FAQ 'Calculate Course Handicap and Playing Handicap' at usga.org; checked 2026-12-08. Check the official source."
   - "Not applied here: soft cap, hard cap, exceptional score reduction, 9-hole scores and the playing handicap allowances for each format; your club or national association sets the official Handicap Index."
 flow:
   - { icon: pencil, label: "Scores" }
@@ -56,6 +56,6 @@ Eight rounds give differentials of 12.5, 17.0, 10.8, 13.9, 8.8, 13.4, 11.8 and 1
 
 **Is this my official Handicap Index?** No. Your club or national association calculates the official figure, including caps and exceptional score reductions.
 
-**Can I use 9-hole rounds?** Not here. The WHS combines two 9-hole scores into an 18-hole one; enter that total with the 18-hole rating and slope.
+**Can I use 9-hole rounds?** Not here. Since 2024 the WHS turns a 9-hole score into an 18-hole differential by adding an expected score for the other nine, which needs your Index at the time; your club's system does that for you.
 
 **What if I have fewer than 3 scores?** The WHS needs at least 3; the page asks for more.
