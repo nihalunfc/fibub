@@ -108,7 +108,7 @@ export function solveRecombination(p: Recomb, opts: RecombSolveOpts = {}): Therm
       const k1 = solve([F0[0] + gam2 * du * ftt[0], F0[1] + gam2 * du * ftt[1]]);
       const F1 = f(uo + du, xp + du * k1[0], Tmv + du * k1[1]);
       const k2 = solve([F1[0] - 2 * k1[0] - gam2 * du * ftt[0], F1[1] - 2 * k1[1] - gam2 * du * ftt[1]]);
-      xp = Math.min(1, Math.max(1e-12, xp + 1.5 * du * k1[0] + 0.5 * du * k2[0])); Tmv = Math.max(1, Tmv + 1.5 * du * k1[1] + 0.5 * du * k2[1]);
+      xp = Math.min(1, Math.max(1e-12, xp + 1.5 * du * k1[0] + 0.5 * du * k2[0])); Tmv = Math.max(1e-4, Tmv + 1.5 * du * k1[1] + 0.5 * du * k2[1]);
     }
     z.push(zAt(u)); Tr.push(T); xs.push(sa.xe);
     if (mode === 'saha') { xe.push(sa.xe); xpe.push(sa.xp); Tm.push(T); } else { xe.push(xeFromXp(xp, T, nH, bg.fHe)); xpe.push(xp); Tm.push(Tmv); }
