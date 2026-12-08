@@ -1,0 +1,271 @@
+---
+// #T2218 Fluid instabilities: Rayleigh-Taylor, Kelvin-Helmholtz, Rayleigh-Plateau, Rayleigh-Benard, Taylor-Couette and
+// Orr-Sommerfeld (plane Poiseuille) linear stability. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax fi">
+  <div class="ax-card">
+    <h2>Flow</h2>
+    <div class="ax-grid">
+      <label>Instability
+        <select class="fi-kind">
+          <option value="rt">Rayleigh-Taylor (heavy fluid on top)</option>
+          <option value="kh">Kelvin-Helmholtz (shear between layers)</option>
+          <option value="rp">Rayleigh-Plateau (jet breaking into drops)</option>
+          <option value="rb">Rayleigh-Bénard (convection onset)</option>
+          <option value="tc">Taylor-Couette (rotating cylinders)</option>
+          <option value="os">Orr-Sommerfeld (plane Poiseuille flow)</option>
+        </select></label>
+    </div>
+
+    <div class="ax-grid fi-p" data-k="rt">
+      <label>Preset
+        <select class="fi-rtpre"><option value="wa">Water above air</option><option value="ow">Water above oil (0.9 g/cm³)</option><option value="hh">Water above air, surface tension off (σ = 0)</option></select></label>
+      <label>Upper (heavy) density (kg/m³)<input class="fi-rt-rh" type="number" value="1000" min="0" step="any" /></label>
+      <label>Lower (light) density (kg/m³)<input class="fi-rt-rl" type="number" value="1.2" min="0" step="any" /></label>
+      <label>Gravity or acceleration g (m/s²)<input class="fi-rt-g" type="number" value="9.81" step="any" /></label>
+      <label>Surface tension σ (N/m)<input class="fi-rt-s" type="number" value="0.072" min="0" step="any" /></label>
+    </div>
+    <div class="ax-grid fi-p" data-k="kh" hidden>
+      <label>Lower fluid density ρ₁ (kg/m³)<input class="fi-kh-r1" type="number" value="1000" min="0" step="any" /></label>
+      <label>Lower fluid speed U₁ (m/s)<input class="fi-kh-u1" type="number" value="0" step="any" /></label>
+      <label>Upper fluid density ρ₂ (kg/m³)<input class="fi-kh-r2" type="number" value="1.2" min="0" step="any" /></label>
+      <label>Upper fluid speed U₂ (m/s)<input class="fi-kh-u2" type="number" value="8" step="any" /></label>
+      <label>Gravity g (m/s²)<input class="fi-kh-g" type="number" value="9.81" min="0" step="any" /></label>
+      <label>Surface tension σ (N/m)<input class="fi-kh-s" type="number" value="0.072" min="0" step="any" /></label>
+    </div>
+    <div class="ax-grid fi-p" data-k="rp" hidden>
+      <label>Jet radius a (mm)<input class="fi-rp-a" type="number" value="1" min="0" step="any" /></label>
+      <label>Liquid density ρ (kg/m³)<input class="fi-rp-r" type="number" value="1000" min="0" step="any" /></label>
+      <label>Surface tension σ (N/m)<input class="fi-rp-s" type="number" value="0.072" min="0" step="any" /></label>
+      <label>Jet speed U (m/s)<input class="fi-rp-u" type="number" value="2" min="0" step="any" /></label>
+      <label>Initial ripple ε (µm)<input class="fi-rp-e" type="number" value="1" min="0" step="any" /></label>
+    </div>
+    <div class="ax-grid fi-p" data-k="rb" hidden>
+      <label>Bottom wall<select class="fi-rb-b"><option value="rigid">rigid (no slip)</option><option value="free">free (stress-free)</option></select></label>
+      <label>Top wall<select class="fi-rb-t"><option value="rigid">rigid (no slip)</option><option value="free">free (stress-free)</option></select></label>
+      <label>Your Rayleigh number Ra = gαΔT d³/(νκ)<input class="fi-rb-ra" type="number" value="2500" min="0" step="any" /></label>
+    </div>
+    <div class="ax-grid fi-p" data-k="tc" hidden>
+      <label>Radius ratio η = R₁/R₂<input class="fi-tc-e" type="number" value="0.875" min="0.05" max="0.9999" step="0.005" /></label>
+      <label>Rotation ratio μ = Ω₂/Ω₁<input class="fi-tc-m" type="number" value="0" min="0" step="0.05" /></label>
+      <label>Gap d (mm)<input class="fi-tc-d" type="number" value="5" min="0" step="any" /></label>
+      <label>Kinematic viscosity ν (mm²/s)<input class="fi-tc-n" type="number" value="1" min="0" step="any" /></label>
+    </div>
+    <div class="ax-grid fi-p" data-k="os" hidden>
+      <label>Reynolds number Re = U_c h/ν<input class="fi-os-re" type="number" value="10000" min="10" max="1e6" step="any" /></label>
+      <label>Wavenumber α (in 1/h)<input class="fi-os-a" type="number" value="1" min="0.01" max="10" step="0.01" /></label>
+      <label>Chebyshev points<select class="fi-os-n"><option value="60">60 (fast)</option><option value="80" selected>80</option><option value="120">120 (Re above 2 × 10⁴)</option></select></label>
+    </div>
+    <p class="ax-help fi-hint"></p>
+    <p class="ax-err fi-err" hidden></p>
+  </div>
+
+  <div class="ax-card fi-out">
+    <h2>Result</h2>
+    <p class="ax-big fi-big" aria-live="polite"></p>
+    <dl class="ax-facts fi-facts"></dl>
+    <div class="ax-row fi-osrow" hidden style="margin-top:8px"><button type="button" class="btn small fi-oscrit">Find the critical Reynolds number</button><button type="button" class="btn secondary small fi-osstop" hidden>Stop</button><span class="ax-help fi-osprog"></span></div>
+    <canvas class="ax-fig fi-fig1"></canvas>
+    <canvas class="ax-fig fi-fig2" hidden></canvas>
+    <p class="ax-help fi-meth"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small fi-copy">Copy result</button><button type="button" class="btn secondary small fi-csv">Download data (CSV)</button></div>
+  </div>
+  <Downloads />
+</div>
+
+<script>
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+  import * as F from '../../lib/sci/fluid-instabilities';
+
+  const root = document.querySelector<HTMLElement>('.fi')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const val = (c: string) => Number(q<HTMLInputElement>(c).value);
+  const sel = (c: string) => q<HTMLSelectElement>(c).value;
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const len = (m: number) => m < 1e-3 ? `${sig(m * 1e6, 3)} µm` : m < 1 ? `${sig(m * 1e3, 3)} mm` : `${sig(m, 3)} m`;
+  const tm = (s: number) => s < 1e-3 ? `${sig(s * 1e6, 3)} µs` : s < 1 ? `${sig(s * 1e3, 3)} ms` : `${sig(s, 3)} s`;
+  const HINT: Record<string, string> = {
+    rt: 'A heavy fluid resting on a light one under gravity (or any acceleration pointing from heavy to light). Surface tension stabilises short waves.',
+    kh: 'Two layers sliding past each other. Gravity (with the denser fluid below) and surface tension resist; the shear drives waves.',
+    rp: 'A cylindrical liquid jet in air (inviscid, Rayleigh 1879). Ripples longer than the jet circumference grow and pinch it into drops.',
+    rb: 'A fluid layer heated from below. Convection starts when the Rayleigh number passes the critical value for the walls you choose.',
+    tc: 'Fluid between an inner cylinder (Ω₁) and an outer one (Ω₂ = μΩ₁). Taylor vortices appear when the inner cylinder spins fast enough. This solver finds the axisymmetric onset for co-rotation or a resting outer cylinder (0 ≤ μ < η²).',
+    os: 'Pressure-driven flow U = 1 − y² between walls at y = ±1 (half-height h, centre speed U_c). Small waves c = c_r + i c_i grow when c_i > 0 (Tollmien-Schlichting waves).',
+  };
+  let figs: Figure[] = [], report: Section[] = [], summary = '', rows: (string | number)[][] = [], csvName = 'fluid-instability.csv', timer = 0, job = 0, osStop = false;
+
+  const fail = (m: string) => { q('.fi-err').textContent = m; q('.fi-err').hidden = false; q('.fi-out').hidden = true; report = []; };
+  function show(big: string, f: HTMLElement[], meth: string, f1: Figure, f2?: Figure) {
+    q('.fi-err').hidden = true; q('.fi-out').hidden = false;
+    q('.fi-big').textContent = big; q('.fi-facts').replaceChildren(...f); q('.fi-meth').textContent = meth;
+    paint(q<HTMLCanvasElement>('.fi-fig1'), f1); q('.fi-fig2').hidden = !f2; if (f2) paint(q<HTMLCanvasElement>('.fi-fig2'), f2);
+    figs = f2 ? [f1, f2] : [f1];
+    const fl = f.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    summary = `${big} ` + fl.map(([a, b]) => `${a}: ${b}`).join('; ') + '.';
+    report = [{ title: big, text: [meth], facts: fl }, { title: '', figure: f1 }, ...(f2 ? [{ title: '', figure: f2 }] : [])];
+  }
+  const logspace = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a * Math.pow(b / a, i / (n - 1)));
+
+  function rt() {
+    const rh = val('.fi-rt-rh'), rl = val('.fi-rt-rl'), g = val('.fi-rt-g'), s = val('.fi-rt-s');
+    if (!(rh > 0) || !(rl >= 0)) return fail('Densities must be positive (the lower one may be 0 for a vacuum).');
+    if (!(g > 0)) return fail('g must point from the upper fluid to the lower one: give a positive value.');
+    if (!(s >= 0)) return fail('Surface tension cannot be negative.');
+    const S = F.rtSummary(rh, rl, g, s);
+    if (!S.unstable) return fail('The upper fluid is not heavier than the lower one: the interface is stable (gravity waves only).');
+    const kmax = Number.isFinite(S.kc) ? S.kc * 3 : 1e4, ks = logspace(kmax / 1e4, Number.isFinite(S.kc) ? S.kc * 1.2 : kmax, 200), n = ks.map((k) => F.rtGrowth(k, rh, rl, g, s));
+    const f1 = chartFigure({ w: 380, h: 240, xLabel: 'wavenumber k (1/m)', yLabel: 'growth rate n (1/s)', xLog: true, legend: 'none', series: [{ name: 'growth rate', x: ks, y: n, mode: 'line', width: 2 }], marks: Number.isFinite(S.kc) ? [{ kind: 'vline', at: S.kmax }, { kind: 'vline', at: S.kc, dash: [4, 3] }] : [] }, 'Rayleigh-Taylor growth rate against wavenumber');
+    const big = Number.isFinite(S.kc) ? `Unstable: the fastest wave is ${len(S.lmax)} long and grows at ${sig(S.nmax, 3)} per second (e-folding time ${tm(1 / S.nmax)}).` : 'Unstable at every wavelength: without surface tension the growth rate √(A g k) has no maximum.';
+    show(big, [
+      fact('Atwood number A', sig(S.A, 4), '(ρ_h − ρ_l)/(ρ_h + ρ_l)'),
+      ...(Number.isFinite(S.kc) ? [fact('Cutoff wavelength', len(2 * Math.PI / S.kc), `k_c = √((ρ_h − ρ_l) g / σ) = ${sig(S.kc, 4)} /m; shorter waves are stable`), fact('Fastest wavelength', len(S.lmax), `k = k_c/√3 = ${sig(S.kmax, 4)} /m`), fact('Largest growth rate', `${sig(S.nmax, 4)} /s`, 'n² = A g k − σ k³/(ρ_h + ρ_l) at its maximum')] : []),
+      fact('Growth at 10 cm wavelength', `${sig(F.rtGrowth(2 * Math.PI / 0.1, rh, rl, g, s), 4)} /s`, 'for comparison'),
+    ], 'Method (solid line: fastest wave, dashed line: cutoff): inviscid linear theory of a sharp interface (Chandrasekhar 1961, ch. X): n² = A g k − σ k³/(ρ_h + ρ_l). Viscosity lowers the growth at short wavelengths and is left out.', f1);
+    rows = [['k_per_m', 'growth_per_s'], ...ks.map((k, i) => [+k.toPrecision(6), +n[i].toPrecision(6)])]; csvName = 'rayleigh-taylor.csv';
+  }
+
+  function kh() {
+    const r1 = val('.fi-kh-r1'), u1 = val('.fi-kh-u1'), r2 = val('.fi-kh-r2'), u2 = val('.fi-kh-u2'), g = val('.fi-kh-g'), s = val('.fi-kh-s');
+    if (!(r1 > 0) || !(r2 > 0)) return fail('Both densities must be above 0.');
+    if (![u1, u2].every(Number.isFinite) || !(g >= 0) || !(s >= 0)) return fail('Type the speeds, and g and σ that are not negative.');
+    if (r1 < r2 && g > 0) return fail('The lower fluid is lighter: that is Rayleigh-Taylor unstable already. Pick Rayleigh-Taylor, or swap the layers.');
+    const m = F.khMinShear(r1, r2, g, s), dU = Math.abs(u1 - u2);
+    const k0 = Number.isFinite(m.k) && m.k > 0 ? m.k : 1, ks = logspace(k0 / 1e3, k0 * 1e3, 300), gr = ks.map((k) => F.khGrowth(k, r1, u1, r2, u2, g, s).growth);
+    const imax = gr.reduce((b, v, i) => (v > gr[b] ? i : b), 0), unstable = gr[imax] > 0;
+    const band = unstable ? [ks[gr.findIndex((v) => v > 0)], ks[gr.length - 1 - [...gr].reverse().findIndex((v) => v > 0)]] : [0, 0];
+    const f1 = chartFigure({ w: 380, h: 240, xLabel: 'wavenumber k (1/m)', yLabel: 'growth rate (1/s)', xLog: true, legend: 'none', series: [{ name: 'growth rate', x: ks, y: gr, mode: 'line', width: 2 }], marks: Number.isFinite(m.k) && m.k > 0 ? [{ kind: 'vline', at: m.k, dash: [4, 3], label: 'first to go' }] : [] }, 'Kelvin-Helmholtz growth rate against wavenumber');
+    const big = unstable ? `Unstable: waves between ${len(2 * Math.PI / band[1])} and ${len(2 * Math.PI / band[0])} grow; the fastest (${len(2 * Math.PI / ks[imax])}) at ${sig(gr[imax], 3)} /s.` : `Stable: the shear ${sig(dU, 3)} m/s is below the threshold ${sig(m.dU, 3)} m/s.`;
+    show(big, [
+      fact('Velocity jump ΔU', `${sig(dU, 4)} m/s`, '|U₁ − U₂|'),
+      fact('Threshold ΔU_min', Number.isFinite(m.dU) && m.dU > 0 ? `${sig(m.dU, 4)} m/s` : '0 (any shear is unstable)', '√(2 (ρ₁+ρ₂)/(ρ₁ρ₂) √(g σ (ρ₁−ρ₂)))'),
+      ...(m.k > 0 && Number.isFinite(m.k) ? [fact('First wave to go unstable', len(2 * Math.PI / m.k), `k = √(g (ρ₁−ρ₂)/σ) = ${sig(m.k, 4)} /m`)] : []),
+      fact('Wave speed', `${sig(F.khGrowth(1, r1, u1, r2, u2, g, s).phase, 4)} m/s`, 'density-weighted mean (ρ₁U₁ + ρ₂U₂)/(ρ₁ + ρ₂)'),
+      ...(unstable ? [fact('Fastest growth', `${sig(gr[imax], 4)} /s at k = ${sig(ks[imax], 3)} /m`, 'largest value on the grid plotted')] : []),
+    ], 'Method: inviscid vortex-sheet theory with gravity and surface tension (Chandrasekhar 1961, ch. XI). ω = k(ρ₁U₁ + ρ₂U₂)/(ρ₁+ρ₂) ± √D with D = [g k (ρ₁−ρ₂) + σk³]/(ρ₁+ρ₂) − k²ρ₁ρ₂(U₁−U₂)²/(ρ₁+ρ₂)²; waves grow where D < 0. Real wind waves start at lower wind speeds because of the air boundary layer (Miles mechanism).', f1);
+    rows = [['k_per_m', 'growth_per_s'], ...ks.map((k, i) => [+k.toPrecision(6), +gr[i].toPrecision(6)])]; csvName = 'kelvin-helmholtz.csv';
+  }
+
+  function rp() {
+    const a = val('.fi-rp-a') / 1e3, r = val('.fi-rp-r'), s = val('.fi-rp-s'), U = val('.fi-rp-u'), e = val('.fi-rp-e') / 1e6;
+    if (!(a > 0) || !(r > 0) || !(s > 0)) return fail('Radius, density and surface tension must all be above 0.');
+    if (!(U >= 0)) return fail('The jet speed cannot be negative.');
+    if (!(e > 0 && e < a)) return fail('The initial ripple must be above 0 and smaller than the jet radius.');
+    const J = F.rpJet(a, r, s, U, e), xs = Array.from({ length: 201 }, (_, i) => i / 200), w = xs.map(F.rpGrowthNd);
+    const f1 = chartFigure({ w: 380, h: 240, xLabel: 'k a', yLabel: 'growth ω √(ρa³/σ)', legend: 'none', xMin: 0, xMax: 1.05, series: [{ name: 'growth', x: xs, y: w, mode: 'line', width: 2 }], marks: [{ kind: 'vline', at: J.x, label: 'fastest' }] }, 'Rayleigh-Plateau growth rate against wavenumber');
+    show(`Breaks into drops ${sig(J.drop * 1e3, 3)} mm across, ${sig(J.lambda * 1e3, 3)} mm apart, after ${tm(J.tb)}${U > 0 ? ` (${len(J.Lb)} down the jet)` : ''}.`, [
+      fact('Fastest k a', sig(J.x, 4), 'maximum of x I₁(x)/I₀(x) (1 − x²)'),
+      fact('Wavelength', `${sig(J.lambda / a, 4)} a = ${len(J.lambda)}`, '2π a / (k a)'),
+      fact('Growth rate', `${sig(J.w, 4)} /s`, `${sig(J.wNd, 4)} √(σ/(ρa³))`),
+      fact('Capillary time √(ρa³/σ)', tm(J.tc), 'the natural time scale of the jet'),
+      fact('Breakup time', tm(J.tb), 'ln(a/ε)/ω'),
+      fact('Drop diameter', `${sig(J.drop / a, 4)} a = ${len(J.drop)}`, 'one wavelength of jet per drop'),
+      ...(U > 0 ? [fact('Drop rate', `${sig(J.freq, 4)} per second`, 'U / λ; drive the jet near this frequency to get even drops'), fact('Weber number', sig(J.We, 3), 'ρU²a/σ; well above 1 the jet is in this Rayleigh regime')] : []),
+    ], 'Method: Rayleigh (1879) inviscid theory, ω² = σ/(ρa³) x I₁(x)/I₀(x) (1 − x²) with x = k a; Bessel functions by power series. Viscous jets (large Ohnesorge number) break more slowly at longer wavelengths.', f1);
+    rows = [['ka', 'growth_nondim'], ...xs.map((x, i) => [x, +w[i].toPrecision(6)])]; csvName = 'rayleigh-plateau.csv';
+  }
+
+  function rb() {
+    const b = sel('.fi-rb-b') as F.Wall, t = sel('.fi-rb-t') as F.Wall, Ra = val('.fi-rb-ra');
+    const c = F.rbCritical(b, t, 32), ks = Array.from({ length: 50 }, (_, i) => 0.8 + i * 7.2 / 49), ras = ks.map((k) => F.rbRayleigh(k, b, t, 32).Ra);
+    const e = F.rbRayleigh(c.k, b, t, 32);
+    const f1 = chartFigure({ w: 380, h: 240, xLabel: 'wavenumber k d', yLabel: 'Rayleigh number', legend: 'below', yMin: 0, yMax: Math.min(Math.max(...ras), 6 * c.Ra), series: [{ name: 'neutral curve (convects above it)', x: ks, y: ras, mode: 'line', width: 2 }, { name: 'critical point', x: [c.k], y: [c.Ra], mode: 'points', marker: 'circle', size: 6 }], marks: Number.isFinite(Ra) && Ra > 0 ? [{ kind: 'hline', at: Ra, dash: [4, 3], label: 'your Ra' }] : [] }, 'Rayleigh-Benard neutral curve');
+    const f2 = chartFigure({ w: 380, h: 220, xLabel: 'height z / d', yLabel: 'mode shape', legend: 'below', series: [{ name: 'vertical velocity W', x: e.z, y: e.W, mode: 'line', width: 2 }, { name: 'temperature Θ', x: e.z, y: e.T, mode: 'line', width: 1.5, dash: [5, 4] }] }, 'Critical mode shapes');
+    const sup = Ra / c.Ra;
+    show(`Ra_c = ${sig(c.Ra, 7)} at k_c d = ${sig(c.k, 5)}: ${Number.isFinite(Ra) && Ra > 0 ? (sup > 1 ? `your layer convects (Ra/Ra_c = ${sig(sup, 3)})` : `your layer conducts (Ra/Ra_c = ${sig(sup, 3)})`) : 'type your Ra to compare'}.`, [
+      fact('Critical Rayleigh number', sig(c.Ra, 8), `${b} bottom, ${t} top`),
+      fact('Critical wavenumber', sig(c.k, 6), 'in units of 1/d'),
+      fact('Roll wavelength', `${sig(2 * Math.PI / c.k, 4)} d`, 'one pair of counter-rotating rolls'),
+      fact('Textbook values', b === 'rigid' && t === 'rigid' ? '1707.76 at 3.117' : b === 'free' && t === 'free' ? '27π⁴/4 = 657.51 at π/√2 = 2.221' : '1100.65 at 2.682', 'Chandrasekhar (1961)'),
+    ], 'Method: (D² − k²)²W = Ra k² Θ, (D² − k²)Θ = −W with W = Θ = 0 at both walls and DW = 0 (rigid) or D²W = 0 (free); Chebyshev collocation with 33 points, inverse iteration for the smallest Ra at each k, golden-section search for the minimum.', f1, f2);
+    rows = [['k_d', 'Ra_neutral'], ...ks.map((k, i) => [+k.toPrecision(6), +ras[i].toPrecision(8)])]; csvName = 'rayleigh-benard-neutral-curve.csv';
+  }
+
+  function tc() {
+    const eta = val('.fi-tc-e'), mu = val('.fi-tc-m'), d = val('.fi-tc-d') / 1e3, nu = val('.fi-tc-n') / 1e6;
+    if (!(eta > 0.05 && eta < 1)) return fail('Radius ratio η must be between 0.05 and 1.');
+    if (!(mu >= 0)) return fail('This solver handles co-rotating cylinders or a resting outer cylinder (μ ≥ 0). Counter-rotation can go unstable to spirals first.');
+    if (mu >= eta * eta) return fail(`Stable: with μ = ${mu} ≥ η² = ${sig(eta * eta, 4)} the angular momentum rises outwards (Rayleigh's criterion), so there is no axisymmetric instability.`);
+    if (!(d > 0) || !(nu > 0)) return fail('Gap and viscosity must be above 0.');
+    const c = F.tcCritical(eta, mu, 32); if (!c) return fail('The eigenvalue solver did not converge for these cylinders.');
+    const ks = Array.from({ length: 40 }, (_, i) => 1.2 + i * 6 / 39), res = ks.map((k) => F.tcReynolds(k, eta, mu, 32)?.Re ?? NaN), e = F.tcReynolds(c.k, eta, mu, 32)!;
+    const R1 = eta * d / (1 - eta), O1 = c.Re * nu / (R1 * d);
+    const f1 = chartFigure({ w: 380, h: 240, xLabel: 'axial wavenumber k d', yLabel: 'Re = Ω₁R₁d/ν', legend: 'below', series: [{ name: 'neutral curve', x: ks.filter((_, i) => Number.isFinite(res[i])), y: res.filter(Number.isFinite), mode: 'line', width: 2 }, { name: 'critical point', x: [c.k], y: [c.Re], mode: 'points', marker: 'circle', size: 6 }], yMin: 0, yMax: c.Re * 3 }, 'Taylor-Couette neutral curve');
+    const f2 = chartFigure({ w: 380, h: 220, xLabel: 'radius r / d', yLabel: 'mode shape', legend: 'below', series: [{ name: 'radial velocity u', x: e.r, y: e.u, mode: 'line', width: 2 }, { name: 'azimuthal velocity v', x: e.r, y: e.v, mode: 'line', width: 1.5, dash: [5, 4] }] }, 'Critical Taylor vortex mode shapes');
+    show(`Taylor vortices start at Re = ${sig(c.Re, 6)}: inner cylinder at ${sig(O1 * 60 / (2 * Math.PI), 4)} rpm for this gap and fluid.`, [
+      fact('Critical Reynolds number', sig(c.Re, 7), 'Re = Ω₁ R₁ d / ν'),
+      fact('Critical Taylor number', sig(c.Ta, 6), 'Ta = −4 A Ω₁ d⁴/ν², A from Ω(r) = A + B/r²; narrow gap at rest: about 3390'),
+      fact('Critical wavenumber', sig(c.k, 5), `vortex pair height ${sig(2 * Math.PI / c.k, 4)} d = ${len(2 * Math.PI / c.k * d)}`),
+      fact('Inner radius R₁', len(R1), 'η d / (1 − η)'),
+      fact('Inner cylinder speed', `${sig(O1, 4)} rad/s = ${sig(O1 * 60 / (2 * Math.PI), 4)} rpm`, 'Re ν / (R₁ d)'),
+    ], 'Method: axisymmetric marginal stability of circular Couette flow, (DD* − k²)²u = 2k²Ω(r)v and (DD* − k²)v = 2A u with u = Du = v = 0 at both walls (Chandrasekhar 1961, ch. VII), any gap width; Chebyshev collocation with 33 points and inverse iteration.', f1, f2);
+    rows = [['k_d', 'Re_neutral'], ...ks.map((k, i) => [+k.toPrecision(6), Number.isFinite(res[i]) ? +res[i].toPrecision(8) : ''])]; csvName = 'taylor-couette-neutral-curve.csv';
+  }
+
+  function os() {
+    const Re = val('.fi-os-re'), a = val('.fi-os-a'), N = Number(sel('.fi-os-n'));
+    if (!(Re >= 10 && Re <= 1e6)) return fail('Use a Reynolds number between 10 and 10⁶.');
+    if (!(a > 0.01 && a <= 10)) return fail('Use a wavenumber α between 0.01 and 10.');
+    let sp: { re: number; im: number }[]; try { sp = F.osSpectrum(a, Re, N); } catch { return fail('The eigenvalue solver did not converge; try more Chebyshev points.'); }
+    const c0 = sp[0], good = sp.filter((c) => c.im > -1.2 && c.re > -0.1 && c.re < 1.1);
+    const f1 = chartFigure({ w: 380, h: 260, xLabel: 'c_r (phase speed / U_c)', yLabel: 'c_i', legend: 'none', xMin: 0, xMax: 1, yMin: -1, yMax: Math.max(0.1, c0.im * 1.5), series: [{ name: 'eigenvalues', x: good.map((c) => c.re), y: good.map((c) => c.im), mode: 'points', marker: 'circle', size: 3 }, { name: 'least stable', x: [c0.re], y: [c0.im], mode: 'points', marker: 'open-circle', size: 8 }], marks: [{ kind: 'hline', at: 0 }] }, 'Orr-Sommerfeld spectrum: A, P and S branches');
+    show(`${c0.im > 0 ? 'Unstable' : 'Stable'}: least stable wave c = ${sig(c0.re, 6)} ${c0.im >= 0 ? '+' : '−'} ${sig(Math.abs(c0.im), 4)} i, growth rate α c_i = ${sig(a * c0.im, 4)} U_c/h.`, [
+      fact('Phase speed c_r', `${sig(c0.re, 7)} U_c`, 'speed of the least stable wave'),
+      fact('Growth c_i', sig(c0.im, 6), 'positive means it grows'),
+      fact('Temporal growth rate', `${sig(a * c0.im, 5)} U_c/h`, 'α c_i'),
+      fact('Critical point (Orszag 1971)', 'Re_c = 5772.22 at α = 1.02056', 'press the button to find it with this solver'),
+      fact('Bulk Reynolds number', sig(Re * 2 / 3, 5), 'mean speed × h / ν = (2/3) Re'),
+    ], `Method: Orr-Sommerfeld equation (U − c)(D² − α²)v − U″v = (D² − α²)²v/(iαRe) for U = 1 − y², Chebyshev collocation on ${N - 1} interior points with the clamped fourth derivative (Trefethen 2000), all eigenvalues by complex Hessenberg QR.`, f1);
+    rows = [['c_r', 'c_i'], ...sp.map((c) => [+c.re.toPrecision(10), +c.im.toPrecision(10)])]; csvName = 'orr-sommerfeld-spectrum.csv';
+  }
+
+  async function osCritical() {
+    const N = Number(sel('.fi-os-n')), my = ++job; osStop = false; q('.fi-oscrit').setAttribute('disabled', ''); q('.fi-osstop').hidden = false;
+    const yieldUI = () => new Promise((r) => setTimeout(r, 0));
+    let guess = 5800;
+    const neutral = async (a: number) => {
+      let r0 = Math.log(guess * 0.95), r1 = Math.log(guess * 1.05), f0 = F.osLeast(a, Math.exp(r0), N).im; await yieldUI(); let f1 = F.osLeast(a, Math.exp(r1), N).im;
+      for (let it = 0; it < 30 && !osStop && my === job; it++) { await yieldUI(); const r2 = r1 - f1 * (r1 - r0) / (f1 - f0); if (!Number.isFinite(r2)) return NaN; r0 = r1; f0 = f1; r1 = r2; f1 = F.osLeast(a, Math.exp(r1), N).im; if (Math.abs(r1 - r0) < 1e-10) break; }
+      guess = Math.exp(r1); return guess;
+    };
+    let lo = 0.95, hi = 1.1; const gr = (Math.sqrt(5) - 1) / 2; let c = hi - gr * (hi - lo), d = lo + gr * (hi - lo), fc = await neutral(c), fd = await neutral(d);
+    for (let i = 0; i < 24 && !osStop && my === job; i++) { if (fc < fd) { hi = d; d = c; fd = fc; c = hi - gr * (hi - lo); fc = await neutral(c); } else { lo = c; c = d; fc = fd; d = lo + gr * (hi - lo); fd = await neutral(d); } q('.fi-osprog').textContent = `step ${i + 1} of 24, Re ≈ ${sig(Math.min(fc, fd), 7)}`; }
+    q('.fi-oscrit').removeAttribute('disabled'); q('.fi-osstop').hidden = true; q('.fi-osprog').textContent = '';
+    if (osStop || my !== job) return;
+    const a = (lo + hi) / 2, Rc = Math.min(fc, fd);
+    q<HTMLInputElement>('.fi-os-re').value = Rc.toFixed(2); q<HTMLInputElement>('.fi-os-a').value = a.toFixed(5); os();
+    q('.fi-big').textContent = `Critical point: Re_c = ${sig(Rc, 7)} at α_c = ${sig(a, 6)}, c = ${sig(F.osLeast(a, Rc, N).re, 6)} (Orszag 1971: 5772.22, 1.02056, 0.26400).`;
+    summary = q('.fi-big').textContent + ' ' + summary; if (report[0]) report[0].title = q('.fi-big').textContent!;
+  }
+
+  function calc() {
+    const k = sel('.fi-kind'); job++;
+    root.querySelectorAll<HTMLElement>('.fi-p').forEach((p) => { p.hidden = p.dataset.k !== k; });
+    q('.fi-hint').textContent = HINT[k]; q('.fi-osrow').hidden = k !== 'os';
+    ({ rt, kh, rp, rb, tc, os } as Record<string, () => void>)[k]();
+  }
+  function rtPreset() {
+    const p = sel('.fi-rtpre'), set = (c: string, v: string) => { q<HTMLInputElement>(c).value = v; };
+    if (p === 'wa') { set('.fi-rt-rh', '1000'); set('.fi-rt-rl', '1.2'); set('.fi-rt-s', '0.072'); }
+    else if (p === 'ow') { set('.fi-rt-rh', '1000'); set('.fi-rt-rl', '900'); set('.fi-rt-s', '0.03'); }
+    else { set('.fi-rt-rh', '1000'); set('.fi-rt-rl', '1.2'); set('.fi-rt-s', '0'); }
+  }
+  q('.fi-kind').addEventListener('change', calc);
+  q('.fi-rtpre').addEventListener('change', () => { rtPreset(); calc(); });
+  root.querySelectorAll('.fi-p input, .fi-p select:not(.fi-rtpre)').forEach((e) => e.addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(calc, 250); }));
+  q('.fi-oscrit').addEventListener('click', osCritical); q('.fi-osstop').addEventListener('click', () => { osStop = true; });
+  q('.fi-copy').addEventListener('click', () => { navigator.clipboard?.writeText(summary).catch(() => {}); q('.fi-copy').textContent = 'Copied'; setTimeout(() => { q('.fi-copy').textContent = 'Copy result'; }, 1200); });
+  q('.fi-csv').addEventListener('click', () => save(new Blob([csv(rows)], { type: 'text/csv' }), csvName, 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs[0]) paint(q<HTMLCanvasElement>('.fi-fig1'), figs[0]); if (figs[1]) paint(q<HTMLCanvasElement>('.fi-fig2'), figs[1]); });
+  wireDownloads(q('.dl'), () => ({ title: 'Fluid instabilities', subtitle: q('.fi-big').textContent ?? '', file: 'fluid-instabilities', sections: report }));
+  calc();
+</script>
+
+<style is:inline>
+  .fi [hidden] { display: none !important; }
+  .fi .fi-p { margin-top: 10px; }
+  .fi canvas.ax-fig { max-width: 620px; margin: 10px auto 0; }
+</style>

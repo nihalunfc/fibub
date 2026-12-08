@@ -1,0 +1,263 @@
+---
+// #T2217 Magnetic reconnection: Sweet-Parker, Petschek, plasmoid and Hall rates with the Ji-Daughton phase diagram,
+// Harris sheet, resistive tearing (FKR, Coppi and a numerical eigenvalue solver) and a 2D reduced-MHD reconnection
+// run. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax mr">
+  <div class="ax-card">
+    <h2>Plasma and current sheet</h2>
+    <div class="ax-grid">
+      <label>Preset
+        <select class="mr-pre">
+          <option value="flare">Solar flare current sheet</option>
+          <option value="tail">Earth's magnetotail</option>
+          <option value="mrx">Laboratory experiment (MRX-like)</option>
+          <option value="tokamak">Tokamak sawtooth crash</option>
+        </select></label>
+      <label>Reconnecting field B (T)<input class="mr-B" type="number" value="0.01" min="0" step="any" /></label>
+      <label>Density n (cm⁻³)<input class="mr-n" type="number" value="1e10" min="0" step="any" /></label>
+      <label>Electron temperature (eV)<input class="mr-Te" type="number" value="100" min="0" step="any" /></label>
+      <label>Ion temperature (eV)<input class="mr-Ti" type="number" value="100" min="0" step="any" /></label>
+      <label>Sheet length L (m)<input class="mr-L" type="number" value="1e7" min="0" step="any" /></label>
+      <label>Ion mass (u)<input class="mr-A" type="number" value="1" min="0.0005" step="any" /></label>
+      <label>Resistivity (Ω m)<input class="mr-eta" type="number" value="" min="0" step="any" placeholder="Spitzer" /></label>
+      <label>Plasmoid threshold S_c<input class="mr-Sc" type="number" value="1e4" min="10" step="any" /></label>
+    </div>
+    <p class="ax-help mr-note"></p>
+    <p class="ax-err mr-err" hidden></p>
+  </div>
+
+  <div class="ax-card mr-out">
+    <h2>Reconnection rate</h2>
+    <p class="ax-big mr-big" aria-live="polite"></p>
+    <dl class="ax-facts mr-facts"></dl>
+    <canvas class="ax-fig mr-phase"></canvas>
+    <p class="ax-help">Phase diagram after Ji and Daughton (2011): Lundquist number S against sheet length in ion inertial lengths, L/d_i. Lines: δ_SP = d_i (left of S_c), S = S_c, and δ_c = d_i for the critical plasmoid sheets (right of S_c). The dot is your sheet.</p>
+    <p class="ax-help mr-meth"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small mr-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Tearing of a Harris sheet</h2>
+    <div class="ax-grid">
+      <label>Lundquist number S_a = a v_A / η<input class="mr-Sa" type="number" value="1e4" min="10" max="1e10" step="any" /></label>
+      <label>Wavenumber k a (0 to 1)<input class="mr-ka" type="number" value="0.5" min="0.001" max="0.999" step="0.05" /></label>
+    </div>
+    <p class="ax-big mr-tbig" aria-live="polite"></p>
+    <dl class="ax-facts mr-tfacts"></dl>
+    <p class="ax-err mr-terr" hidden></p>
+    <canvas class="ax-fig mr-disp"></canvas>
+    <canvas class="ax-fig mr-eig"></canvas>
+    <p class="ax-help">Equilibrium B_y = B₀ tanh(x/a). The numerical growth rate solves the linear resistive reduced-MHD equations on a stretched grid (even tearing parity); FKR is the constant-ψ formula 0.547 (Δ′a)^4/5 (ka)^2/5 S^−3/5, Coppi the large-Δ′ formula (ka)^2/3 S^−1/3. Time in τ_A = a / v_A.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small mr-dcsv">Download dispersion (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>2D reconnection run</h2>
+    <div class="ax-grid">
+      <label>Lundquist number S_a<input class="mr-rS" type="number" value="100" min="20" max="2000" step="any" /></label>
+      <label>Wavenumber k a of the box<input class="mr-rk" type="number" value="0.5" min="0.2" max="0.9" step="0.05" /></label>
+      <label>Magnetic Prandtl number ν/η<input class="mr-rP" type="number" value="0.1" min="0.01" max="10" step="any" /></label>
+      <label>Grid
+        <select class="mr-rN"><option value="64">64 × 64 (about 20 s)</option><option value="128">128 × 128 (slower, sharper)</option></select></label>
+      <label>Run until t / τ_A<input class="mr-rT" type="number" value="200" min="20" max="2000" step="10" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small mr-run">Run</button><button type="button" class="btn secondary small mr-stop" hidden>Stop</button><span class="ax-help mr-prog"></span></div>
+    <p class="ax-big mr-rbig" aria-live="polite"></p>
+    <canvas class="mr-field" width="360" height="360" aria-label="Current density with magnetic field lines"></canvas>
+    <p class="ax-help">Colour: current density J (red and blue for the two signs); black lines: magnetic field lines (contours of the flux ψ). A doubly periodic box with two Harris sheets; islands open at the X-points as the run goes on.</p>
+    <canvas class="ax-fig mr-hist" hidden></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small mr-rcsv" hidden>Download run history (CSV)</button><button type="button" class="btn secondary small mr-rpng" hidden>Download field image (PNG)</button></div>
+  </div>
+  <Downloads />
+</div>
+
+<script>
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+  import * as R from '../../lib/sci/magnetic-reconnection';
+
+  const root = document.querySelector<HTMLElement>('.mr')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const val = (c: string) => Number(q<HTMLInputElement>(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const facts = (f: HTMLElement[]) => f.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+  const tfmt = (s: number) => s < 1e-6 ? `${sig(s * 1e9, 3)} ns` : s < 1e-3 ? `${sig(s * 1e6, 3)} µs` : s < 1 ? `${sig(s * 1e3, 3)} ms` : s < 120 ? `${sig(s, 3)} s` : s < 7200 ? `${sig(s / 60, 3)} min` : s < 172800 ? `${sig(s / 3600, 3)} h` : s < 6.3e7 ? `${sig(s / 86400, 3)} days` : `${sig(s / 3.156e7, 3)} years`;
+  const lfmt = (m: number) => m < 1e-3 ? `${sig(m * 1e6, 3)} µm` : m < 1 ? `${sig(m * 100, 3)} cm` : m < 1e4 ? `${sig(m, 3)} m` : `${sig(m / 1e3, 3)} km`;
+  let figs: Record<string, Figure> = {}, rep1: Section[] = [], rep2: Section[] = [], rep3: Section[] = [], summary = '', drows: (string | number)[][] = [], hrows: (string | number)[][] = [];
+  let timer = 0, ttimer = 0, tjob = 0, sim: R.ReducedMHD | null = null, stop = false;
+
+  function calc() {
+    const err = q('.mr-err'), fail = (m: string) => { err.textContent = m; err.hidden = false; q('.mr-out').hidden = true; rep1 = []; };
+    const B = val('.mr-B'), n = val('.mr-n') * 1e6, Te = val('.mr-Te'), Ti = val('.mr-Ti'), L = val('.mr-L'), A = val('.mr-A'), Sc = val('.mr-Sc');
+    const etaS = q<HTMLInputElement>('.mr-eta').value.trim(), eta = etaS === '' ? 0 : Number(etaS);
+    if (!(B > 0)) return fail('The reconnecting field must be above 0 tesla (1 T = 10⁴ gauss).');
+    if (!(n > 0)) return fail('The density must be above 0 (in particles per cm³).');
+    if (!(Te > 0) || !(Ti >= 0)) return fail('Temperatures must be positive, in eV (1 eV is about 11 600 K).');
+    if (!(L > 0) || !(A > 0)) return fail('Sheet length and ion mass must be above 0.');
+    if (etaS !== '' && !(eta > 0)) return fail('Resistivity must be above 0, or leave the box empty to use Spitzer.');
+    if (!(Sc > 1)) return fail('The plasmoid threshold S_c must be above 1 (about 10⁴ in simulations).');
+    const s = R.sheet({ B, n, Te, Ti, L, A, eta, Sc });
+    if (![s.S, s.vA, s.rate].every(Number.isFinite) || s.S <= 1) return fail(s.S <= 1 ? `The Lundquist number is only ${sig(s.S, 3)}: the field diffuses before it can reconnect; there is no current sheet to speak of.` : 'The numbers did not come out finite: check the inputs.');
+    err.hidden = true; q('.mr-out').hidden = false;
+    const rn = R.REGIME_NAME[s.regime], big = `${rn[0].toUpperCase() + rn.slice(1)}: inflow ${sig(s.rate, 3)} v_A, sheet reconnects in about ${tfmt(s.tRec)}.`;
+    q('.mr-big').textContent = big;
+    const f = [
+      fact('Alfvén speed v_A', `${sig(s.vA / 1e3, 4)} km/s`, `B / √(μ₀ ρ); plasma β = ${sig(s.beta, 3)}`),
+      fact('Resistivity η', `${sig(s.eta, 3)} Ω m`, etaS === '' ? `Spitzer, ln Λ = ${sig(s.pl.lnL, 3)}` : 'as typed'),
+      fact('Lundquist number S', sig(s.S, 4), 'L v_A / (η/μ₀): Alfvén crossing time against resistive diffusion time'),
+      fact('Alfvén time τ_A', tfmt(s.tauA), 'L / v_A'),
+      fact('Resistive time τ_R', tfmt(s.tauR), 'μ₀ L² / η'),
+      fact('Sweet-Parker rate', `${sig(s.spRate, 3)} v_A`, `S^−1/2; sheet thickness ${lfmt(s.dSP)}, time ${tfmt(s.tauSP)}`),
+      fact('Petschek rate (max)', `${sig(s.petschek, 3)} v_A`, 'π / (8 ln S); needs a localised resistivity to happen'),
+      fact('Ion inertial length d_i', lfmt(s.di), `L / d_i = ${sig(s.lambda, 3)}; electron d_e = ${lfmt(s.de)}`),
+      fact('Plasmoid chain', s.S > s.Sc ? `about ${sig(s.nPlasmoids, 2)} plasmoids` : 'stable (S < S_c)', s.S > s.Sc ? `S / S_c; critical sheets ${lfmt(s.dc)} thick, rate about 0.01 v_A` : 'the Sweet-Parker sheet does not break up'),
+      fact('Rate used', `${sig(s.rate, 3)} v_A`, s.regime === 'sp' ? 'Sweet-Parker' : s.regime === 'plasmoid' ? 'plasmoid-mediated, about 0.01' : 'collisionless (Hall), about 0.1'),
+      fact('Inflow speed', `${sig(s.vin / 1e3, 3)} km/s`, 'rate × v_A'),
+      fact('Reconnection electric field', `${sig(s.E, 3)} V/m`, 'v_in B'),
+      fact('Poynting inflow', `${sig(s.flux, 3)} W/m²`, `(B²/μ₀) v_in into the sheet; ${sig(s.flux * L * L, 3)} W over an L × L sheet`),
+    ];
+    q('.mr-facts').replaceChildren(...f);
+    q('.mr-meth').textContent = 'Method: Spitzer resistivity and Coulomb logarithm from the NRL formulary; Sweet-Parker and Petschek rates; plasmoid instability above S_c with a rate near 0.01 (Bhattacharjee et al. 2009; Loureiro et al. 2007); collisionless rate 0.1 when a sheet would be thinner than d_i (GEM challenge, Birn et al. 2001). The regime boundaries are those of Ji and Daughton (2011).';
+    q('.mr-note').textContent = R.PRESETS.find((p) => p.id === q<HTMLSelectElement>('.mr-pre').value)?.note ?? '';
+    // phase diagram
+    const lS = Math.log10(s.S), lSc = Math.log10(s.Sc), xs0 = Math.min(0, lS - 1), xs1 = Math.max(16, lS + 1);
+    const S1 = Array.from({ length: 30 }, (_, i) => Math.pow(10, xs0 + (lSc - xs0) * i / 29)), S2 = Array.from({ length: 30 }, (_, i) => Math.pow(10, lSc + (xs1 - lSc) * i / 29));
+    const yTop = Math.max(Math.pow(10, xs1 - lSc / 2), s.lambda * 10);
+    const fig = chartFigure({ w: 380, h: 260, xLabel: 'Lundquist number S', yLabel: 'L / d_i', xLog: true, yLog: true, legend: 'below', xMin: Math.pow(10, xs0), xMax: Math.pow(10, xs1), yMin: Math.min(1, s.lambda / 10), yMax: yTop,
+      series: [
+        { name: 'δ_SP = d_i', x: S1, y: S1.map(Math.sqrt), mode: 'line', width: 1.5 },
+        { name: 'S = S_c', x: [s.Sc, s.Sc], y: [Math.sqrt(s.Sc), yTop], mode: 'line', width: 1.5, dash: [5, 4] },
+        { name: 'δ_c = d_i', x: S2, y: S2.map((v) => v / Math.sqrt(s.Sc)), mode: 'line', width: 1.5, dash: [2, 3] },
+        { name: 'your sheet', x: [s.S], y: [s.lambda], mode: 'points', marker: 'circle', size: 7},
+      ] }, 'Reconnection phase diagram with this current sheet marked');
+    paint(q<HTMLCanvasElement>('.mr-phase'), fig); figs.phase = fig;
+    summary = `${big} ` + f.map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.childNodes[0].textContent}`).join('; ') + '.';
+    rep1 = [{ title: big, text: [q('.mr-meth').textContent!], facts: facts(f) }, { title: 'Phase diagram', figure: fig }];
+  }
+
+  async function tearing() {
+    const job = ++tjob, err = q('.mr-terr'), S = val('.mr-Sa'), ka = val('.mr-ka');
+    const fail = (m: string) => { err.textContent = m; err.hidden = false; q('.mr-tbig').textContent = ''; q('.mr-tfacts').replaceChildren(); rep2 = []; };
+    if (!(S >= 10 && S <= 1e10)) return fail('Use a Lundquist number between 10 and 10¹⁰ for the tearing solver.');
+    if (!(ka > 0)) return fail('k a must be above 0.');
+    err.hidden = true;
+    if (ka >= 1) { q('.mr-tbig').textContent = `Stable: k a ≥ 1 gives Δ′a = ${sig(R.deltaPrime(ka), 3)} ≤ 0, so this wavelength cannot tear.`; q('.mr-tfacts').replaceChildren(); }
+    const r = ka < 1 ? R.tearing(ka, S) : null;
+    if (ka < 1 && !r) return fail('The eigenvalue solver did not converge here; try another k a or S.');
+    const fm = R.fastest(S); if (job !== tjob) return;
+    const f: HTMLElement[] = [];
+    if (r) {
+      q('.mr-tbig').textContent = `γ τ_A = ${sig(r.gamma, 4)} at k a = ${ka}, S_a = ${sig(S, 3)}: e-folding time ${sig(1 / r.gamma, 3)} τ_A.`;
+      f.push(fact('Δ′a', sig(R.deltaPrime(ka), 4), '2 (1/(ka) − ka) for the Harris sheet'), fact('FKR estimate', sig(R.fkr(ka, S), 4), `ratio to numerical ${sig(R.fkr(ka, S) / r.gamma, 3)}`), fact('Coppi estimate', sig(R.coppi(ka, S), 4), `ratio to numerical ${sig(R.coppi(ka, S) / r.gamma, 3)}`), fact('Inner layer width', `${sig(Math.pow(r.gamma / (ka * ka * S), 0.25), 3)} a`, '(γ η / k²)^1/4 in units of a'));
+    }
+    if (fm) f.push(fact('Fastest-growing mode', `k a = ${sig(fm.ka, 3)}, γ τ_A = ${sig(fm.gamma, 3)}`, 'golden-section search on the numerical solver'));
+    q('.mr-tfacts').replaceChildren(...f);
+    // dispersion in chunks
+    const kas = Array.from({ length: 36 }, (_, i) => Math.pow(10, Math.log10(Math.min(0.02, 0.3 * Math.pow(S, -0.25))) + (Math.log10(0.97) - Math.log10(Math.min(0.02, 0.3 * Math.pow(S, -0.25)))) * i / 35));
+    const g: number[] = [];
+    for (let i = 0; i < kas.length; i++) { if (job !== tjob) return; const t = R.tearing(kas[i], S); g.push(t ? t.gamma : NaN); if (i % 6 === 5) await new Promise((res) => setTimeout(res, 0)); }
+    if (job !== tjob) return;
+    const ok = kas.map((_, i) => Number.isFinite(g[i]) && g[i] > 0);
+    const fig = chartFigure({ w: 380, h: 250, xLabel: 'k a', yLabel: 'growth rate γ τ_A', xLog: true, yLog: true, legend: 'below',
+      series: [{ name: 'numerical', x: kas.filter((_, i) => ok[i]), y: g.filter((_, i) => ok[i]), mode: 'line', width: 2 },
+        { name: 'FKR', x: kas, y: kas.map((k) => R.fkr(k, S)), mode: 'line', width: 1.5, dash: [5, 4] },
+        { name: 'Coppi', x: kas, y: kas.map((k) => R.coppi(k, S)), mode: 'line', width: 1.5, dash: [2, 3] },
+        ...(r ? [{ name: 'this k a', x: [ka], y: [r.gamma], mode: 'points' as const, marker: 'circle' as const, size: 6 }] : [])],
+      yMin: Math.max(1e-12, Math.min(...g.filter((v) => v > 0)) / 3), yMax: Math.max(...g.filter((v) => v > 0)) * 5 }, 'Tearing growth rate against wavenumber');
+    paint(q<HTMLCanvasElement>('.mr-disp'), fig); figs.disp = fig;
+    drows = [['ka', 'gamma_tauA_numerical', 'gamma_FKR', 'gamma_Coppi'], ...kas.map((k, i) => [+k.toPrecision(6), Number.isFinite(g[i]) ? +g[i].toPrecision(7) : '', +R.fkr(k, S).toPrecision(7), +R.coppi(k, S).toPrecision(7)])];
+    rep2 = [{ title: q('.mr-tbig').textContent!, facts: facts(f) }, { title: 'Tearing dispersion', figure: fig }];
+    if (r) {
+      const sel = r.x.map((x, i) => i).filter((i) => Math.abs(r.x[i]) <= Math.min(8, 4 / ka));
+      const ef = chartFigure({ w: 380, h: 220, xLabel: 'x / a', yLabel: 'eigenfunction', legend: 'below', series: [{ name: 'flux ψ₁', x: sel.map((i) => r.x[i]), y: sel.map((i) => r.psi[i]), mode: 'line', width: 2 }, { name: 'flow χ₁ (stream function, own scale)', x: sel.map((i) => r.x[i]), y: (() => { const m = Math.max(...sel.map((i) => Math.abs(r.chi[i]))) || 1; return sel.map((i) => r.chi[i] / m); })(), mode: 'line', width: 1.5, dash: [5, 4] }], marks: [{ kind: 'hline', at: 0 }] }, 'Tearing eigenfunctions across the sheet');
+      paint(q<HTMLCanvasElement>('.mr-eig'), ef); figs.eig = ef; rep2.push({ title: 'Eigenfunctions', figure: ef });
+    }
+  }
+
+  // ---- 2D run ----
+  function drawField() {
+    if (!sim) return;
+    const N = sim.N, J = sim.field('J'), psi = sim.field('psi'), cv = q<HTMLCanvasElement>('.mr-field'), W = cv.clientWidth || 360, dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr); const ctx = cv.getContext('2d')!;
+    let jm = 0; for (const v of J) jm = Math.max(jm, Math.abs(v));
+    const img = new ImageData(N, N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const v = J[j * N + i] / (jm || 1), a = Math.min(1, Math.abs(v)), p = ((N - 1 - j) * N + i) * 4; // y up
+      const [r, g, b] = v >= 0 ? [255, 255 - 200 * a, 255 - 220 * a] : [255 - 220 * a, 255 - 170 * a, 255];
+      img.data[p] = r; img.data[p + 1] = g; img.data[p + 2] = b; img.data[p + 3] = 255;
+    }
+    const off = document.createElement('canvas'); off.width = N; off.height = N; off.getContext('2d')!.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, cv.width, cv.height);
+    // field lines: marching squares on psi (periodic)
+    let lo = Infinity, hi = -Infinity; for (const v of psi) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const sc = cv.width / N; ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, dpr * 0.8); ctx.beginPath();
+    const at = (i: number, j: number) => psi[((j + N) % N) * N + ((i + N) % N)];
+    for (let l = 1; l < 20; l++) {
+      const c = lo + (hi - lo) * l / 20;
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const v = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], P: [number, number][] = [];
+        const E = [[0, 1, i, j, i + 1, j], [1, 2, i + 1, j, i + 1, j + 1], [3, 2, i, j + 1, i + 1, j + 1], [0, 3, i, j, i, j + 1]];
+        for (const [a, b, x0, y0, x1, y1] of E) { const va = v[a], vb = v[b]; if ((va - c) * (vb - c) < 0) { const t = (c - va) / (vb - va); P.push([x0 + t * (x1 - x0), y0 + t * (y1 - y0)]); } }
+        for (let s = 0; s + 1 < P.length; s += 2) { ctx.moveTo((P[s][0] + 0.5) * sc, cv.height - (P[s][1] + 0.5) * sc); ctx.lineTo((P[s + 1][0] + 0.5) * sc, cv.height - (P[s + 1][1] + 0.5) * sc); }
+      }
+    }
+    ctx.stroke();
+  }
+  function drawHist(gLin: number) {
+    if (!sim) return;
+    const h = sim.hist.filter((x) => x.flux > 0), c = q<HTMLCanvasElement>('.mr-hist'); c.hidden = false;
+    const t0 = h[0]?.t ?? 0, f0 = h.find((x) => x.t > 5)?.flux ?? h[0]?.flux ?? 1e-3;
+    const tl = h.map((x) => x.t), theory = tl.map((t) => f0 * Math.exp(gLin * (t - 5)));
+    const fig = chartFigure({ w: 380, h: 240, xLabel: 't / τ_A', yLabel: 'reconnected flux (B₀ a)', yLog: true, legend: 'below', yMin: Math.min(...h.map((x) => x.flux)) / 2, yMax: Math.max(...h.map((x) => x.flux)) * 3, xMin: t0,
+      series: [{ name: 'run', x: tl, y: h.map((x) => x.flux), mode: 'line', width: 2 }, { name: `linear theory exp(γt), γ = ${sig(gLin, 3)}`, x: tl, y: theory, mode: 'line', width: 1.5, dash: [5, 4] }] }, 'Reconnected flux against time');
+    paint(c, fig); figs.hist = fig;
+  }
+  async function run() {
+    const S = val('.mr-rS'), ka = val('.mr-rk'), Pm = val('.mr-rP'), N = Number(q<HTMLSelectElement>('.mr-rN').value), tEnd = val('.mr-rT');
+    if (!(S >= 20 && S <= 2000) || !(ka >= 0.2 && ka <= 0.9) || !(Pm >= 0.01 && Pm <= 10) || !(tEnd >= 20 && tEnd <= 2000)) { q('.mr-rbig').textContent = 'Use S between 20 and 2000, k a between 0.2 and 0.9, ν/η between 0.01 and 10 and a run time from 20 to 2000 τ_A.'; return; }
+    stop = false; q('.mr-run').setAttribute('disabled', ''); q('.mr-stop').hidden = false;
+    sim = new R.ReducedMHD({ N, S, Pm, ka, amp: 1e-3 }); const gLin = R.tearing(ka, S)?.gamma ?? 0;
+    q('.mr-rbig').textContent = 'Running…';
+    let last = 0;
+    while (!stop && sim.t < tEnd) {
+      sim.step(N === 64 ? 5 : 2);
+      if (!sim.hist.every((h) => Number.isFinite(h.flux))) { q('.mr-rbig').textContent = 'The run went unstable: raise ν/η or S_a smaller, or use the finer grid.'; break; }
+      q('.mr-prog').textContent = `t = ${sim.t.toFixed(0)} of ${tEnd} τ_A`;
+      if (performance.now() - last > 400) { drawField(); last = performance.now(); }
+      await new Promise((r) => requestAnimationFrame(() => r(0)));
+    }
+    q('.mr-run').removeAttribute('disabled'); q('.mr-stop').hidden = true; q('.mr-prog').textContent = '';
+    drawField(); drawHist(gLin);
+    const g = sim.growth(), fl = sim.hist[sim.hist.length - 1].flux;
+    if (!q('.mr-rbig').textContent!.startsWith('The run went')) q('.mr-rbig').textContent = g !== null ? `Measured growth γ τ_A = ${sig(g, 3)} against linear theory ${sig(gLin, 3)} (${sig(100 * (g - gLin) / gLin, 2)} %); reconnected flux ${sig(fl, 3)} B₀a at t = ${sim.t.toFixed(0)} τ_A.` : `Reconnected flux ${sig(fl, 3)} B₀a at t = ${sim.t.toFixed(0)} τ_A (run longer to measure the growth rate).`;
+    hrows = [['t_over_tauA', 'reconnected_flux_B0a', 'kinetic_energy'], ...sim.hist.map((h) => [+h.t.toFixed(4), +h.flux.toPrecision(7), +h.ekin.toPrecision(7)])];
+    q('.mr-rcsv').hidden = false; q('.mr-rpng').hidden = false;
+    rep3 = [{ title: q('.mr-rbig').textContent!, text: [`Reduced MHD, ${N} × ${N} pseudo-spectral, S_a = ${S}, ν/η = ${Pm}, k a = ${ka}.`] }, ...(figs.hist ? [{ title: 'Reconnected flux', figure: figs.hist }] : [])];
+  }
+
+  function preset() {
+    const p = R.PRESETS.find((x) => x.id === q<HTMLSelectElement>('.mr-pre').value)!.v, set = (c: string, v: number | string) => { q<HTMLInputElement>(c).value = String(v); };
+    set('.mr-B', p.B); set('.mr-n', p.n / 1e6); set('.mr-Te', p.Te); set('.mr-Ti', p.Ti); set('.mr-L', p.L); set('.mr-A', p.A); set('.mr-eta', ''); set('.mr-Sc', '1e4');
+  }
+  q('.mr-pre').addEventListener('change', () => { preset(); calc(); });
+  ['.mr-B', '.mr-n', '.mr-Te', '.mr-Ti', '.mr-L', '.mr-A', '.mr-eta', '.mr-Sc'].forEach((c) => q(c).addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(calc, 150); }));
+  ['.mr-Sa', '.mr-ka'].forEach((c) => q(c).addEventListener('input', () => { clearTimeout(ttimer); ttimer = window.setTimeout(tearing, 250); }));
+  q('.mr-run').addEventListener('click', run); q('.mr-stop').addEventListener('click', () => { stop = true; });
+  q('.mr-copy').addEventListener('click', () => { navigator.clipboard?.writeText(summary).catch(() => {}); q('.mr-copy').textContent = 'Copied'; setTimeout(() => { q('.mr-copy').textContent = 'Copy result'; }, 1200); });
+  q('.mr-dcsv').addEventListener('click', () => save(new Blob([csv(drows)], { type: 'text/csv' }), 'tearing-dispersion.csv', 'text/csv'));
+  q('.mr-rcsv').addEventListener('click', () => save(new Blob([csv(hrows)], { type: 'text/csv' }), 'reconnection-run.csv', 'text/csv'));
+  q('.mr-rpng').addEventListener('click', () => q<HTMLCanvasElement>('.mr-field').toBlob((b) => { if (b) save(b, 'reconnection-field.png', 'image/png'); }));
+  document.addEventListener('fibub:theme', () => { const m: Record<string, string> = { phase: '.mr-phase', disp: '.mr-disp', eig: '.mr-eig', hist: '.mr-hist' }; for (const k in figs) paint(q<HTMLCanvasElement>(m[k]), figs[k]); });
+  wireDownloads(q('.dl'), () => ({ title: 'Magnetic reconnection', subtitle: q('.mr-big').textContent ?? '', file: 'magnetic-reconnection', sections: [...rep1, ...rep2, ...rep3] }));
+  preset(); calc(); tearing();
+</script>
+
+<style is:inline>
+  .mr [hidden] { display: none !important; }
+  .mr canvas.ax-fig { max-width: 620px; margin: 10px auto 0; }
+  .mr .mr-field { display: block; width: 100%; max-width: 420px; aspect-ratio: 1; margin: 10px auto 0; border: 1px solid var(--line, #ccc); }
+</style>

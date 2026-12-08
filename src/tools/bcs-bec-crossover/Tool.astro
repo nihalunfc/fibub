@@ -1,0 +1,196 @@
+---
+// #T2219 BCS-BEC crossover: Eagles-Leggett mean field (gap and number equations), pair size, mean-field T* and the
+// Nozieres-Schmitt-Rink T_c (in a Web Worker), Feshbach a(B) for Li-6 and K-40. Nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax bbc tool-ui">
+  <div class="ax-card">
+    <h2>Interaction strength</h2>
+    <div class="ax-grid">
+      <label>Example <select class="bb-pre"></select></label>
+      <label>Set the coupling from <select class="bb-mode"><option value="inv">1/(k_F a) typed</option><option value="field">a Feshbach resonance</option></select></label>
+      <label class="bb-g-inv">1/(k_F a) <input class="bb-inv" inputmode="decimal" /></label>
+      <label>Plot from 1/(k_F a) <input class="bb-lo" inputmode="decimal" /></label>
+      <label>to <input class="bb-hi" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-grid bb-g-field" style="margin-top:8px">
+      <label>Atoms <select class="bb-sp"></select></label>
+      <label>Magnetic field B (G) <input class="bb-b" inputmode="decimal" /></label>
+      <label>Total density n (atoms/cm³) <input class="bb-n" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help bb-note"></p>
+    <p class="ax-err bb-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small bb-run">Calculate</button><button type="button" class="btn secondary small bb-curve">NSR T_c curve</button><button type="button" class="btn secondary small bb-stop" hidden>Stop</button><span class="ax-help bb-prog" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card bb-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big bb-big"></p>
+    <dl class="ax-facts bb-facts"></dl>
+    <p class="ax-help bb-field"></p>
+    <h3>Chemical potential and gap across the crossover</h3><canvas class="ax-fig bb-f1"></canvas>
+    <p class="ax-help">Solid: the mean-field (Eagles-Leggett) solution at T = 0. Dashed: the BCS limit Δ = (8/e²) E_F exp(−π/2k_F|a|) and the BEC limits μ = −E_b/2, Δ = (16/3π k_F a)^½. The dot is your coupling.</p>
+    <h3>Critical temperature</h3><canvas class="ax-fig bb-f2"></canvas>
+    <p class="ax-help">T* is where the mean-field gap opens (pairs form). In the BEC limit it measures the binding energy, not the superfluid transition. The Nozières-Schmitt-Rink T_c adds pair fluctuations to the number equation and goes to the dimer Bose-Einstein temperature 0.218 T_F. The square is the measured unitary T_c = 0.167(13) T_F (Ku et al. 2012).</p>
+    <h3>Pair size</h3><canvas class="ax-fig bb-f3"></canvas>
+    <p class="ax-help">k_F ξ_pair from the pair wavefunction Δ/(2E_k). Above about 1 pairs overlap (BCS, Cooper pairs); below it they are small molecules (BEC). The dashed line is the dimer size a/√2.</p>
+    <div class="bb-fb"><h3>Scattering length near the resonance</h3><canvas class="ax-fig bb-f4"></canvas><p class="ax-help">a(B) = a_bg [1 + Δ/(B − B0)] [1 + α (B − B0)] in Bohr radii (clipped to ±20 000 a₀). The dot is your field.</p></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small bb-copy">Copy result</button><button type="button" class="btn secondary small bb-csv">Download data (CSV)</button><select class="bb-fig" aria-label="Figure to save"><option value="1">μ and Δ</option><option value="2">T_c</option><option value="3">Pair size</option><option value="4">a(B)</option></select><button type="button" class="btn secondary small bb-png">PNG</button><button type="button" class="btn secondary small bb-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as B from '../../lib/sci/bcs-bec-crossover';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bbc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  let figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '';
+  const FW = () => Math.max(330, Math.min(720, root.clientWidth - 34));
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  type Pre = { id: string; name: string; note: string; mode: 'inv' | 'field'; inv: number; lo: number; hi: number; sp?: string; B?: number; n?: number };
+  const PRE: Pre[] = [
+    { id: 'unitary', name: 'Unitarity, 1/(k_F a) = 0', mode: 'inv', inv: 0, lo: -2, hi: 2, note: 'The scattering length is infinite. Mean field gives μ = 0.5906 E_F; experiments and quantum Monte Carlo give the Bertsch parameter ξ = μ/E_F ≈ 0.37.' },
+    { id: 'bcs', name: 'BCS side, 1/(k_F a) = −1', mode: 'inv', inv: -1, lo: -2, hi: 2, note: 'Weak attraction: large, overlapping Cooper pairs, μ close to E_F and a small gap.' },
+    { id: 'bec', name: 'BEC side, 1/(k_F a) = +1', mode: 'inv', inv: 1, lo: -2, hi: 2, note: 'Strong attraction: tightly bound molecules, μ negative (about minus half the binding energy).' },
+    { id: 'li6', name: 'Li-6 at 750 G, n = 3 × 10¹² cm⁻³', mode: 'field', inv: 0, lo: -2, hi: 2, sp: 'li6', B: 750, n: 3e12, note: 'The broad lithium resonance (Bartenstein et al. 2005 parameters). 750 G is on the molecular (BEC) side.' },
+    { id: 'k40', name: 'K-40 at 202.5 G, n = 1.5 × 10¹³ cm⁻³', mode: 'field', inv: 0, lo: -2, hi: 2, sp: 'k40', B: 202.5, n: 1.5e13, note: 'The potassium resonance at 202.1 G (width 7.8 G). Just above B0 the gas is on the BCS side.' },
+  ];
+  PRE.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.bb-pre').append(o); });
+  B.RESONANCES.forEach((r) => { const o = document.createElement('option'); o.value = r.id; o.textContent = r.name; sel('.bb-sp').append(o); });
+  const set = (c: string, v: number | string) => { inp(c).value = String(v); };
+  function setPreset(id: string) {
+    const p = PRE.find((x) => x.id === id)!; sel('.bb-mode').value = p.mode; set('.bb-inv', p.inv); set('.bb-lo', p.lo); set('.bb-hi', p.hi);
+    sel('.bb-sp').value = p.sp ?? 'li6'; set('.bb-b', p.B ?? 750); set('.bb-n', p.n ?? '3e12'); q('.bb-note').textContent = p.note; vis();
+  }
+  function vis() { const f = sel('.bb-mode').value === 'field'; q('.bb-g-inv').hidden = f; q('.bb-g-field').hidden = !f; q('.bb-fb').hidden = !f; sel('.bb-fig').options[3].disabled = !f; if (!f && sel('.bb-fig').value === '4') sel('.bb-fig').value = '1'; }
+  type Field = { r: B.Resonance; B: number; n: number; a: number; kF: number; EF: number; TF: number };
+  function read(): string | { inv: number; lo: number; hi: number; fld: Field | null } {
+    const lo = num(inp('.bb-lo').value), hi = num(inp('.bb-hi').value);
+    if (!(lo >= -6 && hi <= 6 && hi - lo >= 0.5)) return 'Plot range: two values between −6 and 6, at least 0.5 apart (for example −2 to 2).';
+    if (sel('.bb-mode').value === 'inv') {
+      const inv = num(inp('.bb-inv').value);
+      if (!Number.isFinite(inv)) return 'Type 1/(k_F a) as a number, for example 0 for unitarity or −1 for the BCS side.';
+      if (Math.abs(inv) > 6) return 'Keep 1/(k_F a) between −6 and 6. Further out the gas is a plain BCS superconductor or a dilute gas of molecules, and the limits on the plot are exact.';
+      return { inv, lo, hi, fld: null };
+    }
+    const r = B.RESONANCES.find((x) => x.id === sel('.bb-sp').value)!, Bf = num(inp('.bb-b').value), n = num(inp('.bb-n').value);
+    if (!(Bf > 0 && Bf < 5000)) return 'Type the field in gauss, between 0 and 5000.';
+    if (!(n >= 1e9 && n <= 1e17)) return 'Type a density between 10⁹ and 10¹⁷ atoms per cm³ (cold-atom clouds are about 10¹²–10¹⁴).';
+    const a = B.scatteringLength(r, Bf), { kF, EF, TF } = B.fermiScales(n * 1e6, B.MASS[r.id]);
+    if (!Number.isFinite(a)) return 'That field is exactly on the resonance: move it a little.';
+    const inv = 1 / (kF * a * B.BOHR);
+    if (Math.abs(inv) > 6) return `At this field 1/(k_F a) = ${sig(inv, 3)}: too far from the resonance for the crossover. Move closer to ${r.B0} G.`;
+    return { inv, lo: Math.min(lo, inv - 0.2), hi: Math.max(hi, inv + 0.2), fld: { r, B: Bf, n, a, kF, EF, TF } };
+  }
+  const fail = (m: string) => { q('.bb-err').textContent = m; q('.bb-err').hidden = false; };
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000', '#600000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const Pt = svgPainter(w, h); drawChart(Pt, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return Pt.toString(); },
+    };
+  }
+
+  // NSR results kept by coupling (rounded), filled by the worker
+  const nsr = new Map<string, { T: number; mu: number }>();
+  const key = (v: number) => v.toFixed(4);
+  let worker: Worker | null = null, jobId = 0, cur: ReturnType<typeof read> | null = null, mfCurve: B.MF[] = [], tsCurve: { inv: number; T: number }[] = [];
+  const nsrPoints = () => [...nsr.entries()].map(([k, v]) => ({ inv: +k, ...v })).sort((a, b) => a.inv - b.inv);
+  function startNsr(invs: number[], label: string) {
+    const todo = invs.filter((v) => !nsr.has(key(v))); if (!todo.length) { draw(); return; }
+    if (!worker) {
+      worker = new Worker(new URL('../../lib/sci/bcs-bec-crossover.worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => {
+        const d = e.data; if (d.id !== jobId) return;
+        if (d.type === 'point') { nsr.set(key(d.inv), { T: d.T, mu: d.mu }); q('.bb-prog').textContent = `${label}: ${d.i + 1} of ${todo.length} done`; draw(); }
+        if (d.type === 'error') q('.bb-prog').textContent = 'The NSR calculation did not converge here.';
+        if (d.type === 'done') { q('.bb-stop').hidden = true; q('.bb-prog').textContent = d.stopped ? 'Stopped.' : `${label}: done.`; }
+      };
+    }
+    jobId++; q('.bb-stop').hidden = false; q('.bb-prog').textContent = `${label}: working (a few seconds per point)…`;
+    worker.postMessage({ type: 'run', id: jobId, invs: todo });
+  }
+
+  function run() {
+    q('.bb-err').hidden = true; const r = read(); if (typeof r === 'string') return fail(r);
+    cur = r; mfCurve = B.curve(r.lo, r.hi, 140);
+    tsCurve = Array.from({ length: 41 }, (_, i) => r.lo + ((r.hi - r.lo) * i) / 40).map((v) => ({ inv: v, T: B.meanFieldTc(v).T }));
+    q('.bb-out').hidden = false; draw(); startNsr([r.inv], 'NSR T_c at your coupling');
+  }
+  function draw() {
+    if (!cur || typeof cur === 'string') return; const r = cur;
+    const m = B.meanField(r.inv), ts = B.meanFieldTc(r.inv), xi = B.pairSize(m.mu, m.Delta), Eb = B.dimerBinding(r.inv), nr = nsr.get(key(r.inv));
+    q('.bb-big').textContent = `At 1/(k_F a) = ${fmt(r.inv, 4)}: μ = ${fmt(m.mu, 4)} E_F and Δ = ${fmt(m.Delta, 4)} E_F (mean field, T = 0).`;
+    const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = ' ' + sm; dd.append(e); } return d; };
+    const E = B.energyRatio(m);
+    q('.bb-facts').replaceChildren(
+      fact('Chemical potential μ/E_F', fmt(m.mu, 5), m.mu < 0 ? 'negative: no Fermi surface, a gas of molecules' : 'positive: a Fermi surface with pairing on it'),
+      fact('Gap Δ/E_F', fmt(m.Delta, 5), r.inv < -0.5 ? `BCS formula gives ${fmt(B.bcsGap(r.inv), 4)} (÷${fmt(B.gmbFactor, 3)} with the Gorkov correction)` : r.inv > 1 ? `BEC formula gives ${fmt(B.becGap(r.inv), 4)}` : 'the gap is as large as E_F here'),
+      fact('Energy per particle', `${fmt(E, 5)} × (3/5) E_F`, 'ground-state energy over that of the free Fermi gas'),
+      fact('Pair size k_F ξ_pair', fmt(xi, 4), xi > 1 ? 'pairs larger than the spacing: overlapping Cooper pairs' : 'pairs smaller than the spacing: molecules'),
+      fact('Dimer binding E_b/E_F', Number.isFinite(Eb) ? fmt(Eb, 4) : 'none', Number.isFinite(Eb) ? 'ħ²/(m a²), the two-body bound state' : 'no two-body bound state for a < 0'),
+      fact('Pairing temperature T*/T_F', fmt(ts.T, 4), 'mean field: where the gap first opens'),
+      fact('NSR T_c/T_F', nr ? fmt(nr.T, 4) : 'working…', nr ? `with μ(T_c) = ${fmt(nr.mu, 4)} E_F; the dimer BEC limit is ${fmt(B.T_BEC, 4)}` : 'Nozières-Schmitt-Rink, a few seconds'),
+      fact('Bertsch parameter ξ', Math.abs(r.inv) < 1e-9 ? `${fmt(m.mu, 4)} (mean field)` : 'only at unitarity', 'measured 0.376(5) (Ku et al. 2012): mean field overestimates it'),
+    );
+    const f = r.fld;
+    q('.bb-field').textContent = f ? `${f.r.name}: at B = ${fmt(f.B, 6)} G the scattering length is a = ${fmt(f.a, 5)} a₀ (${fmt((f.a * B.BOHR) * 1e9, 4)} nm). With n = ${fmt(f.n, 3)} cm⁻³: k_F = ${fmt(f.kF / 1e6, 4)} μm⁻¹, E_F = h × ${fmt(f.EF / 6.62607015e-34 / 1e3, 4)} kHz, T_F = ${fmt(f.TF * 1e9, 4)} nK, so 1/(k_F a) = ${fmt(r.inv, 4)}.${nr ? ` NSR T_c = ${fmt(nr.T * f.TF * 1e9, 4)} nK.` : ''} ${f.r.note}` : '';
+    const xs = mfCurve.map((p) => p.inv), lo = r.lo, hi = r.hi;
+    const bcsX = xs.filter((v) => v < 0), becX = xs.filter((v) => v > 0.3);
+    const f1 = mkFig(() => ({ xLabel: '1/(k_F a)', yLabel: 'energy / E_F', legend: 'below', xMin: lo, xMax: hi, yMin: Math.max(-4, Math.min(...mfCurve.map((p) => p.mu))), yMax: Math.max(1.2, ...mfCurve.map((p) => p.Delta)) * 1.05,
+      series: [{ name: 'μ (mean field)', x: xs, y: mfCurve.map((p) => p.mu), mode: 'line' }, { name: 'Δ (mean field)', x: xs, y: mfCurve.map((p) => p.Delta), mode: 'line' },
+        { name: 'BCS Δ', x: bcsX, y: bcsX.map(B.bcsGap), mode: 'line', dash: [5, 4], width: 1 }, { name: 'BEC μ = −E_b/2', x: becX, y: becX.map(B.becMu), mode: 'line', dash: [2, 3], width: 1 },
+        { name: 'your coupling', x: [r.inv, r.inv], y: [m.mu, m.Delta], mode: 'points', marker: 'circle', color: '#000000' }] }), FW(), 340, 'Chemical potential and gap against 1/(k_F a)');
+    const np = nsrPoints().filter((p) => p.inv >= lo - 1e-9 && p.inv <= hi + 1e-9);
+    const s2: Series[] = [{ name: 'T* (mean field)', x: tsCurve.map((p) => p.inv), y: tsCurve.map((p) => p.T), mode: 'line' }, { name: 'NSR T_c', x: np.map((p) => p.inv), y: np.map((p) => p.T), mode: np.length > 2 ? 'both' : 'points', marker: 'circle' }];
+    if (lo <= 0 && hi >= 0) s2.push({ name: 'measured T_c at unitarity', x: [0], y: [0.167], yErr: [0.013], mode: 'points', marker: 'square' });
+    const f2 = mkFig(() => ({ xLabel: '1/(k_F a)', yLabel: 'T / T_F', legend: 'below', xMin: lo, xMax: hi, yMin: 0, yMax: Math.min(1, Math.max(0.3, ...tsCurve.map((p) => p.T)) * 1.05), series: s2, marks: [{ kind: 'hline', at: B.T_BEC, color: '#999999', dash: [5, 4], label: 'BEC 0.218' }] }), FW(), 320, 'Critical temperature against 1/(k_F a)');
+    const pos = xs.filter((v) => v > 0.2);
+    const f3 = mkFig(() => ({ xLabel: '1/(k_F a)', yLabel: 'k_F ξ_pair', yLog: true, legend: 'below', xMin: lo, xMax: hi, series: [{ name: 'k_F ξ_pair', x: xs, y: mfCurve.map((p) => B.pairSize(p.mu, p.Delta)), mode: 'line' }, { name: 'dimer size a/√2', x: pos, y: pos.map((v) => 1 / (v * Math.SQRT2)), mode: 'line', dash: [5, 4], width: 1 }], marks: [{ kind: 'hline', at: 1, color: '#999999', dash: [2, 3] }] }), FW(), 300, 'Pair size against 1/(k_F a)');
+    let f4: (Figure & { svg: () => string }) | null = null;
+    if (f) {
+      const R = f.r, w = Math.abs(R.Delta) * (R.id === 'li6' ? 1.4 : 3), Bs = Array.from({ length: 401 }, (_, i) => R.B0 - w + (2 * w * i) / 400);
+      const as = Bs.map((b) => { const a = B.scatteringLength(R, b); return Math.abs(a) > 2e4 ? NaN : a; });
+      f4 = mkFig(() => ({ xLabel: 'magnetic field B (G)', yLabel: 'a (Bohr radii)', legend: 'none', series: [{ name: 'a(B)', x: Bs, y: as, mode: 'line' }, { name: 'your field', x: [f.B], y: [Math.max(-2e4, Math.min(2e4, f.a))], mode: 'points', marker: 'circle', color: '#000000' }], marks: [{ kind: 'vline', at: R.B0, color: '#999999', dash: [5, 4], label: 'B0' }, { kind: 'hline', at: 0, color: '#999999', dash: [2, 3] }] }), FW(), 300, 'Scattering length against magnetic field');
+    }
+    figs = [f1, f2, f3, ...(f4 ? [f4] : [])];
+    paint(q<HTMLCanvasElement>('.bb-f1'), f1); paint(q<HTMLCanvasElement>('.bb-f2'), f2); paint(q<HTMLCanvasElement>('.bb-f3'), f3); if (f4) paint(q<HTMLCanvasElement>('.bb-f4'), f4);
+    const rows: (string | number)[][] = [['inv_kFa', 'mu_over_EF', 'Delta_over_EF', 'kF_xi_pair', 'E_over_3_5_N_EF']];
+    mfCurve.forEach((p) => rows.push([p.inv, p.mu, p.Delta, B.pairSize(p.mu, p.Delta), B.energyRatio(p)]));
+    rows.push([]); rows.push(['inv_kFa', 'Tstar_over_TF']); tsCurve.forEach((p) => rows.push([p.inv, p.T]));
+    if (nsrPoints().length) { rows.push([]); rows.push(['inv_kFa', 'Tc_NSR_over_TF', 'mu_at_Tc_over_EF']); nsrPoints().forEach((p) => rows.push([p.inv, p.T, p.mu])); }
+    csvText = csv(rows);
+    copyText = [q('.bb-big').textContent, ...[...q('.bb-facts').children].map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.firstChild!.textContent}`), q('.bb-field').textContent].filter(Boolean).join('\n');
+    report = [{ title: 'Result', text: copyText.split('\n') }, { title: 'Chemical potential and gap', figure: f1 }, { title: 'Critical temperature', figure: f2 }, { title: 'Pair size', figure: f3 }, ...(f4 ? [{ title: 'Scattering length', figure: f4 }] : [])];
+  }
+  sel('.bb-pre').addEventListener('change', () => { setPreset(sel('.bb-pre').value); run(); });
+  sel('.bb-mode').addEventListener('change', () => { vis(); run(); });
+  let tmr = 0;
+  root.querySelectorAll('input, select').forEach((e) => e.addEventListener('input', () => { if (e !== sel('.bb-pre')) sel('.bb-pre').value = ''; if (e.tagName === 'INPUT') { clearTimeout(tmr); tmr = window.setTimeout(run, 350); } }));
+  q('.bb-run').addEventListener('click', run);
+  q('.bb-curve').addEventListener('click', () => { if (!cur || typeof cur === 'string') return; const { lo, hi } = cur; const n = 13; startNsr(Array.from({ length: n }, (_, i) => +(lo + ((hi - lo) * i) / (n - 1)).toFixed(4)), 'NSR curve'); });
+  q('.bb-stop').addEventListener('click', () => { worker?.postMessage({ type: 'stop' }); });
+  q('.bb-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'bcs-bec-crossover.csv', 'text/csv'));
+  q('.bb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.bb-copy').textContent = 'Copied'; } catch { q('.bb-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.bb-copy').textContent = 'Copy result'; }, 1500); });
+  const figIdx = () => Number(sel('.bb-fig').value) - 1;
+  q('.bb-svg').addEventListener('click', () => { const f = figs[figIdx()]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'bcs-bec-crossover.svg', 'image/svg+xml'); });
+  q('.bb-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.bb-f1', '.bb-f2', '.bb-f3', '.bb-f4'][figIdx()]); cv.toBlob((b) => { if (b) save(b, 'bcs-bec-crossover.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.bb-out').hidden) draw(); });
+  setPreset('unitary'); sel('.bb-pre').value = 'unitary'; run();
+  wireDownloads(q('.dl'), () => ({ title: 'BCS-BEC crossover', subtitle: q('.bb-big').textContent ?? '', file: 'bcs-bec-crossover', sections: report }));
+</script>
+
+<style is:inline>
+  .bbc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .bbc .bb-big { font-size: clamp(15px, 3.6vw, 19px); overflow-wrap: anywhere; }
+  .bbc .bb-fig { width: auto; padding: 6px 8px; }
+  .bbc .ax-err { color: var(--bad, #b00020); }
+  .bbc [hidden] { display: none !important; }
+</style>
