@@ -13,7 +13,7 @@ order: 3920
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [nash-equilibrium-solver, ode-solver, vector-field-plotter, chaos-explorer, numerical-integrators, equation-atlas]
+related: [nash-equilibrium-solver, ode-solver, vector-field-plotter, chaos-explorer, numerical-integrators, equation-atlas, iterated-dilemma]
 sources:
   - "Replicator equation and evolutionarily stable strategies: Taylor and Jonker (1978); Maynard Smith, Evolution and the Theory of Games (1982); Hofbauer and Sigmund, Evolutionary Games and Population Dynamics (1998)."
   - "Moran process fixation probability: Nowak, Sasaki, Taylor and Fudenberg (2004), Nature 428, 646-650; Nowak, Evolutionary Dynamics (2006)."

@@ -13,7 +13,7 @@ order: 4209
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [optimiser-paths, optimisation-solver, agent-based-models, pi-estimators, central-limit]
+related: [optimiser-paths, optimisation-solver, agent-based-models, pi-estimators, central-limit, swarm-intelligence]
 sources:
   - "Holland, J. H. (1975), Adaptation in Natural and Artificial Systems (University of Michigan Press): the schema theorem."
   - "Kirkpatrick, S., Gelatt, C. D. and Vecchi, M. P. (1983), Optimization by simulated annealing, Science 220, 671-680."
