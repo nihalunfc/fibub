@@ -12,7 +12,7 @@ order: 3240
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [electricity-cost, pool-calculator]
+related: [electricity-cost, pool-calculator, pond-calculator]
 sources:
   - "Tank volume: standard geometry (rectangle L x W x H; cylinder pi x r2 x H; bow-front approximated as rectangle plus a parabolic bulge of 2/3 x length x extra depth). 1 US gallon = 3.785 litres; water weighs 1 kg per litre."
   - "No official body publishes aquarium sizing rules, so the rest are hobby rules of thumb chosen by fibub, checked 2026-12-05 and NOT confirmed against a published source: 60% of the substrate's bulk displaces water, substrate about 1.6 kg per litre, heater 1 W per litre per 10 C lift (about 3 to 5 W per US gallon is the common hobby advice), filter 3 to 6 turnovers an hour, 20 to 30% weekly water changes, and 1 inch of fish per gallon (with lower stocking for larger or messier fish). The inch-per-gallon rule is widely criticised; use it only as a ceiling and research each species. Follow the product label for heaters, filters and water conditioner."

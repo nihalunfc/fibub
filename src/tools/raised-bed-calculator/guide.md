@@ -12,7 +12,7 @@ order: 3569
 icon: calculator
 works: offline
 updated: 2026-12-07
-related: [garden-planner, mulch-calculator, lawn-seed-calculator]
+related: [garden-planner, mulch-calculator, lawn-seed-calculator, plant-spacing-calculator]
 sources:
   - "Volume and area are plain geometry. Soil mix shares (such as 60% topsoil, 30% compost, 10% aeration) are a common starting point, not a rule. Compost C:N and nitrogen values are typical figures from the Cornell Waste Management Institute and university extension composting tables (checked 2026-12-07); materials vary, so check your local extension service."
 flow:

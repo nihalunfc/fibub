@@ -1,0 +1,102 @@
+---
+// #T1863 High altitude baking
+---
+<div class="tool-ui hab">
+  <section class="panel">
+    <h3>Where and what</h3>
+    <div class="hab-row">
+      <label>Your altitude<input data-k="alt" inputmode="decimal" value="5000" /></label>
+      <label>Altitude unit<select data-k="altu"><option value="ft">feet</option><option value="m">metres</option></select></label>
+      <label>Baking powder (tsp)<input data-k="bp" inputmode="decimal" value="2" /></label>
+      <label>Baking soda (tsp)<input data-k="soda" inputmode="decimal" value="0" /></label>
+      <label>Sugar (cups)<input data-k="sugar" inputmode="decimal" value="1" /></label>
+      <label>Milk or other liquid (cups)<input data-k="liquid" inputmode="decimal" value="1" /></label>
+      <label>Flour (cups)<input data-k="flour" inputmode="decimal" value="2" /></label>
+      <label>Oven temperature<input data-k="temp" inputmode="decimal" value="350" /></label>
+      <label>Oven unit<select data-k="tempu"><option value="F">°F</option><option value="C">°C</option></select></label>
+      <label>Baking time (minutes)<input data-k="mins" inputmode="decimal" value="30" /></label>
+    </div>
+    <p class="hab-small">Type the amounts from a sea-level recipe for a cake, quick bread or muffins. Leave any box at 0 to skip it. Under 3,000 ft (900 m) a normal recipe needs no change.</p>
+  </section>
+  <section class="panel hab-res" aria-live="polite">
+    <p class="hab-big hab-main"></p>
+    <p class="hab-line hab-bpl"></p>
+    <p class="hab-line hab-sodal"></p>
+    <p class="hab-line hab-sugarl"></p>
+    <p class="hab-line hab-liquidl"></p>
+    <p class="hab-line hab-flourl"></p>
+    <p class="hab-line hab-oven"></p>
+    <p class="hab-line hab-boil"></p>
+  </section>
+  <div class="hab-btns"><button type="button" class="hab-copy">Copy result</button><button type="button" class="hab-reset">Reset</button></div>
+  <p class="hab-fine">Each range is the low and high end of the usual extension-service chart (3,000, 5,000 and 7,000 ft), with the steps in between worked out by a straight line. Start with the middle, bake one test cake and nudge it: sunken or dry means a little less leavener or more liquid, a coarse crumb means a little less leavener. The flour, baking-soda and time rows are rounded fibub rules of thumb. Check the official source for your altitude. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hab { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hab .panel { padding: 16px; }
+  .hab h3 { font-size: 16px; margin: 0 0 10px; }
+  .hab-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .hab label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hab input, .hab select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .hab input:focus, .hab select:focus { border-color: var(--accent); outline: none; }
+  .hab button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .hab button.hab-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hab-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hab-res p { margin: 6px 0; overflow-wrap: anywhere; }
+  .hab-big { font-size: 20px; font-weight: 700; }
+  .hab-small, .hab-fine { color: var(--muted); font-size: 13px; }
+  .hab-small { margin: 10px 0 0; }
+  .hab-fine { margin: 0; }
+</style>
+
+<script>
+  import { adjustRecipe, FT_PER_M, ROWS } from '../../lib/everyday/high-altitude-baking';
+  const root = document.querySelector('.hab') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const set = (c: string, t: string) => { out(c).textContent = t; };
+  const FR = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'];
+  const tsp = (x: number) => { const e = Math.round(x * 8), w = Math.floor(e / 8), f = FR[e % 8]; return (w || !f ? String(w) : '') + f; };
+  const cups = (x: number) => { const t = Math.round(x * 32) / 2, w = Math.floor(t / 16 + 1e-9), r = t - 16 * w, p: string[] = []; if (w) p.push(`${w} cup${w > 1 ? 's' : ''}`); if (r) p.push(`${r} Tbsp`); return p.join(' + ') || '0'; };
+  const rangeTsp = (r: [number, number]) => (tsp(r[0]) === tsp(r[1]) ? `${tsp(r[0])} tsp` : `${tsp(r[0])} to ${tsp(r[1])} tsp`);
+  const rangeCups = (r: [number, number]) => (cups(r[0]) === cups(r[1]) ? cups(r[0]) : `${cups(r[0])} to ${cups(r[1])}`);
+  const tb = (r: [number, number]) => (r[0] === r[1] ? `${+r[0].toFixed(2)}` : `${+r[0].toFixed(2)} to ${+r[1].toFixed(2)}`);
+  let last = '';
+  const calc = () => {
+    const v = (k: string) => num(el(k).value);
+    for (const c of ['hab-bpl', 'hab-sodal', 'hab-sugarl', 'hab-liquidl', 'hab-flourl', 'hab-oven', 'hab-boil']) set(c, '');
+    const clr = (m: string) => set('hab-main', m);
+    const ft = v('alt') * (el('altu').value === 'm' ? FT_PER_M : 1);
+    if (!Number.isFinite(ft) || ft < 0) return clr('Type your altitude as 0 or more.');
+    if (ft > 14000) return clr('That is higher than any town: check the altitude and its unit.');
+    const f = ['bp', 'soda', 'sugar', 'liquid', 'flour'].map(v), fahr = el('tempu').value === 'F', t = v('temp'), mins = v('mins');
+    if (![...f, t, mins].every(Number.isFinite) || f.some((x) => x < 0) || mins < 0) return clr('Type the amounts as numbers (0 or more); use 0 to skip one.');
+    if (f.some((x) => x > 50) || mins > 600) return clr('Those amounts are very large: check the numbers and units.');
+    if (t < 0 || (fahr ? t > 700 : t > 370)) return clr('That oven temperature is out of range: check the number and the unit.');
+    const tF = t > 0 ? (fahr ? t : t * 1.8 + 32) : 0;
+    const r = adjustRecipe(ft, { bpTsp: f[0], sodaTsp: f[1], sugarCups: f[2], liquidCups: f[3], flourCups: f[4], tempF: tF, minutes: mins });
+    const lines: string[] = [];
+    if (ft < ROWS[0].ft) { set('hab-main', `At ${Math.round(ft).toLocaleString('en-US')} ft the usual sea-level recipe works: no changes needed.`); set('hab-boil', `Water boils at about ${(+r.boilF.toFixed(1))} °F (${((r.boilF - 32) / 1.8).toFixed(1)} °C) here.`); last = out('hab-main').textContent! + '\n' + out('hab-boil').textContent!; return; }
+    set('hab-main', `At ${Math.round(ft).toLocaleString('en-US')} ft (${Math.round(ft / FT_PER_M).toLocaleString('en-US')} m), try these changes${ft > 7000 ? ' (the chart stops at 7,000 ft, so treat these as a starting point)' : ''}:`);
+    if (f[0] > 0) set('hab-bpl', `Baking powder: use ${rangeTsp(r.bp.use)} instead of ${tsp(f[0])} tsp (take off ${rangeTsp(r.bp.cut)}).`);
+    if (f[1] > 0) set('hab-sodal', `Baking soda: use ${rangeTsp(r.soda.use)} instead of ${tsp(f[1])} tsp, unless it is balancing something sour such as buttermilk.`);
+    if (f[2] > 0) set('hab-sugarl', `Sugar: use ${rangeCups(r.sugar.useCups)} instead of ${cups(f[2])} (take off ${tb(r.sugar.cutTbsp)} Tbsp).`);
+    if (f[3] > 0) set('hab-liquidl', `Liquid: use ${rangeCups(r.liquid.useCups)} instead of ${cups(f[3])} (add ${tb(r.liquid.addTbsp)} Tbsp).`);
+    if (f[4] > 0) set('hab-flourl', `Flour: ${r.flour.addTbsp[1] > 0 ? `add ${tb(r.flour.addTbsp)} Tbsp, so use ${rangeCups(r.flour.useCups)} instead of ${cups(f[4])}` : 'no change needed'}.`);
+    if (t > 0 || mins > 0) {
+      const tp = t > 0 ? `Oven: ${fahr ? `${Math.round(r.tempF)} °F instead of ${Math.round(t)} °F` : `${Math.round((r.tempF - 32) / 1.8)} °C instead of ${Math.round(t)} °C`} (about ${fahr ? Math.round(r.adj.tempF) + ' °F' : Math.round(r.adj.tempF / 1.8) + ' °C'} hotter).` : '';
+      const tm = mins > 0 ? ` Start checking at ${Math.round(r.minutes)} minutes instead of ${Math.round(mins)}.` : '';
+      set('hab-oven', (tp + tm).trim());
+    }
+    set('hab-boil', `Water boils at about ${(+r.boilF.toFixed(1))} °F (${((r.boilF - 32) / 1.8).toFixed(1)} °C) here, so candy, jam and egg timings need adjusting too.`);
+    last = ['hab-main', 'hab-bpl', 'hab-sodal', 'hab-sugarl', 'hab-liquidl', 'hab-flourl', 'hab-oven', 'hab-boil'].map((c) => out(c).textContent).filter(Boolean).join('\n');
+  };
+  el('altu').addEventListener('change', () => { const x = num(el('alt').value); if (Number.isFinite(x)) el('alt').value = String(Math.round(el('altu').value === 'm' ? x / FT_PER_M : x * FT_PER_M)); calc(); });
+  el('tempu').addEventListener('change', () => { const x = num(el('temp').value); if (Number.isFinite(x)) el('temp').value = String(Math.round(el('tempu').value === 'C' ? (x - 32) / 1.8 : x * 1.8 + 32)); calc(); });
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  (root.querySelector('.hab-reset') as HTMLElement).addEventListener('click', () => { for (const [k, x] of Object.entries({ alt: '5000', altu: 'ft', bp: '2', soda: '0', sugar: '1', liquid: '1', flour: '2', temp: '350', tempu: 'F', mins: '30' })) el(k).value = x; calc(); });
+  (root.querySelector('.hab-copy') as HTMLElement).addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(last); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  calc();
+</script>

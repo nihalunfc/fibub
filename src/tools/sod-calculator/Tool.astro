@@ -1,0 +1,116 @@
+---
+// #T1868 Sod calculator
+---
+<div class="tool-ui sod">
+  <section class="panel">
+    <h3>Lawn pieces</h3>
+    <div class="sod-top">
+      <label>Units<select data-k="units"><option value="ft">Feet (sq ft)</option><option value="m">Metres (m2)</option></select></label>
+    </div>
+    <div class="sod-parts"></div>
+    <div class="sod-btns"><button type="button" class="sod-add">Add another piece</button></div>
+    <p class="sod-small">Split the lawn into rectangles, circles and triangles and add them. Choose "Take off" for a house, patio or flower bed that sits inside the lawn.</p>
+  </section>
+  <section class="panel">
+    <h3>Sod, waste and price</h3>
+    <div class="sod-row">
+      <label>Roll size<select data-k="roll"></select></label>
+      <label><span class="sod-lr">Area of one roll (sq ft)</span><input data-k="rollA" inputmode="decimal" value="10" /></label>
+      <label><span class="sod-lp">Area of one pallet (sq ft)</span><input data-k="palA" inputmode="decimal" value="450" /></label>
+      <label>Extra for waste (%)<input data-k="waste" inputmode="decimal" value="5" /></label>
+      <label>Price per roll (optional)<input data-k="price" inputmode="decimal" value="" placeholder="0" /></label>
+    </div>
+    <p class="sod-small sod-note"></p>
+  </section>
+  <section class="panel sod-res" aria-live="polite">
+    <p class="sod-big sod-main"></p>
+    <p class="sod-line sod-area"></p>
+    <p class="sod-line sod-pal"></p>
+    <p class="sod-line sod-cost"></p>
+  </section>
+  <div class="sod-btns"><button type="button" class="sod-copy">Copy result</button><button type="button" class="sod-reset">Reset</button></div>
+  <p class="sod-fine">Area maths is plain geometry. Roll and pallet sizes are typical figures (growers differ, so edit them and use your supplier's quote), and 5 percent waste suits a simple shape while 10 percent suits curves, many corners or slopes (not re-checked on 2026-12-08; check the official source or ask the grower). Order sod to arrive the day you lay it, as stacked rolls heat up and spoil in a day or two. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sod { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sod .panel { padding: 16px; }
+  .sod h3 { font-size: 16px; margin: 0 0 10px; }
+  .sod-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .sod-top { margin-bottom: 10px; max-width: 260px; }
+  .sod-part { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); align-items: end; }
+  .sod label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); align-content: start; }
+  .sod input, .sod select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sod input:focus, .sod select:focus { border-color: var(--accent); outline: none; }
+  .sod button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .sod button.sod-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sod-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .sod-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .sod-big { font-size: 22px; font-weight: 700; }
+  .sod-small, .sod-fine { color: var(--muted); font-size: 13px; }
+  .sod-small { margin: 10px 0 0; }
+  .sod-fine { margin: 0; }
+</style>
+
+<script>
+  import { partArea, netArea, ROLLS, sized, sod } from '../../lib/everyday/sod-calculator';
+  import type { Part, SodShape } from '../../lib/everyday/sod-calculator';
+  const root = document.querySelector('.sod') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const list = out('sod-parts');
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const set = (c: string, t: string) => { out(c).textContent = t; };
+  const LAB: Record<string, [string, string]> = { rect: ['Length', 'Width'], circle: ['Diameter', ''], triangle: ['Base', 'Height'] };
+  ROLLS.forEach((r) => { const o = document.createElement('option'); o.value = r.id; o.textContent = r.name; el('roll').appendChild(o); });
+  el('roll').appendChild(Object.assign(document.createElement('option'), { value: 'own', textContent: 'My own sizes' }));
+  const addPart = (shape: SodShape, a: string, b: string, remove = false) => {
+    const d = document.createElement('div'); d.className = 'sod-part';
+    d.innerHTML = `<label>Shape<select data-p="shape"><option value="rect">Rectangle</option><option value="circle">Circle</option><option value="triangle">Triangle</option></select></label><label><span data-p="la">Length</span><input data-p="a" inputmode="decimal" /></label><label><span data-p="lb">Width</span><input data-p="b" inputmode="decimal" /></label><label>Counts as<select data-p="rem"><option value="0">Lawn</option><option value="1">Take off</option></select></label><button type="button" data-p="del" aria-label="Remove this piece">Remove</button>`;
+    (d.querySelector('[data-p="shape"]') as HTMLSelectElement).value = shape; (d.querySelector('[data-p="a"]') as HTMLInputElement).value = a; (d.querySelector('[data-p="b"]') as HTMLInputElement).value = b; (d.querySelector('[data-p="rem"]') as HTMLSelectElement).value = remove ? '1' : '0';
+    list.appendChild(d); relabel(d);
+  };
+  const relabel = (d: Element) => { const s = (d.querySelector('[data-p="shape"]') as HTMLSelectElement).value, l = LAB[s], u = el('units').value; (d.querySelector('[data-p="la"]') as HTMLElement).textContent = `${l[0]} (${u})`; (d.querySelector('[data-p="lb"]') as HTMLElement).textContent = l[1] ? `${l[1]} (${u})` : ''; (d.querySelector('[data-p="b"]') as HTMLElement).parentElement!.hidden = !l[1]; };
+  let last = '';
+  const calc = () => {
+    const u = el('units').value as 'ft' | 'm', sq = u === 'ft' ? 'sq ft' : 'm2';
+    for (const c of ['sod-area', 'sod-pal', 'sod-cost']) set(c, '');
+    const clr = (t: string) => set('sod-main', t);
+    const parts: Part[] = [];
+    for (const d of Array.from(list.children)) {
+      const g = (k: string) => d.querySelector(`[data-p="${k}"]`) as HTMLInputElement, shape = g('shape').value as SodShape, a = num(g('a').value), b = shape === 'circle' ? 0 : num(g('b').value);
+      if (!Number.isFinite(a) || !(a > 0) || (shape !== 'circle' && !(b > 0))) return clr('Type each size above 0, or remove the piece you do not need.');
+      if (a > 5000 || b > 5000) return clr('That is far bigger than a lawn: check the sizes and units.');
+      parts.push({ shape, a, b, remove: g('rem').value === '1' });
+    }
+    const roll = num(el('rollA').value), pal = num(el('palA').value), waste = num(el('waste').value);
+    if (!(roll > 0) || !(pal > 0)) return clr('Type the area of one roll and of one pallet, above 0.');
+    if (!(waste >= 0 && waste <= 50)) return clr('Extra for waste should be between 0 and 50 percent.');
+    const area = netArea(parts);
+    if (!(area > 0)) return clr('The pieces you take off are as big as the lawn: nothing left to cover.');
+    const r = sod(area, waste, roll, pal);
+    set('sod-main', `Order ${n(r.rolls)} roll${r.rolls === 1 ? '' : 's'}`);
+    set('sod-area', `Lawn ${n(area, 1)} ${sq}, plus ${n(waste, 1)}% waste = ${n(r.need, 1)} ${sq} to cover. ${n(r.rolls)} rolls cover ${n(r.covered, 1)} ${sq}.`);
+    set('sod-pal', r.pallets >= 0.5 ? `That is ${n(r.pallets, 2)} pallets: ${r.fullPallets ? `${n(r.fullPallets)} full pallet${r.fullPallets === 1 ? '' : 's'} and ` : ''}${n(r.looseRolls)} loose roll${r.looseRolls === 1 ? '' : 's'}. Ask the grower, as pallets are often sold whole.` : 'Under half a pallet: buy loose rolls.');
+    const price = num(el('price').value);
+    if (Number.isFinite(price) && price > 0) set('sod-cost', `Cost: ${n(r.rolls)} x ${n(price, 2)} = ${n(r.rolls * price, 2)}, before delivery.`);
+    last = ['sod-main', 'sod-area', 'sod-pal', 'sod-cost'].map((c) => out(c).textContent).filter(Boolean).join('\n');
+  };
+  const fillRoll = () => {
+    const u = el('units').value as 'ft' | 'm', r = ROLLS.find((x) => x.id === el('roll').value);
+    root.querySelectorAll('.sod-lr, .sod-lp').forEach((x) => (x.textContent = x.textContent!.replace(/\((sq ft|m2)\)/, u === 'ft' ? '(sq ft)' : '(m2)')));
+    if (!r) { set('sod-note', 'Type the roll and pallet areas from your supplier.'); return; }
+    const z = sized(r, u); el('rollA').value = String(+z.roll.toFixed(2)); el('palA').value = String(Math.round(z.pallet)); set('sod-note', r.note);
+  };
+  el('units').addEventListener('change', () => { const was = el('units').value === 'm' ? 'ft' : 'm', k = was === 'ft' ? 0.3048 : 1 / 0.3048; for (const d of Array.from(list.children)) { for (const p of ['a', 'b']) { const i = d.querySelector(`[data-p="${p}"]`) as HTMLInputElement, x = num(i.value); if (Number.isFinite(x)) i.value = String(+(x * k).toFixed(2)); } relabel(d); } fillRoll(); calc(); });
+  el('roll').addEventListener('change', () => { fillRoll(); calc(); });
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.dataset.k === 'rollA' || t.dataset.k === 'palA') el('roll').value = 'own'; calc(); });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.dataset.p === 'shape') relabel(t.closest('.sod-part')!); calc(); });
+  root.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t.dataset.p === 'del' && list.children.length > 1) { t.closest('.sod-part')!.remove(); calc(); } });
+  (root.querySelector('.sod-add') as HTMLElement).addEventListener('click', () => { addPart('rect', '', ''); calc(); });
+  const reset = () => { list.innerHTML = ''; addPart('rect', '30', '40'); for (const [k, x] of Object.entries({ units: 'ft', roll: ROLLS[0].id, waste: '5', price: '' })) el(k).value = x; fillRoll(); calc(); };
+  (root.querySelector('.sod-reset') as HTMLElement).addEventListener('click', reset);
+  (root.querySelector('.sod-copy') as HTMLElement).addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(last); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  reset();
+</script>
