@@ -12,7 +12,7 @@ order: 9
 icon: calculator
 works: offline
 updated: 2026-11-09
-related: [band-structure, uncertainty-calculator, anomalous-hall-checker, trend-analyser, carrier-concentration, thin-film-thickness, curve-fitter, quantum-transport, boltzmann-transport]
+related: [band-structure, uncertainty-calculator, anomalous-hall-checker, trend-analyser, carrier-concentration, thin-film-thickness, curve-fitter, quantum-transport, boltzmann-transport, fractional-quantum-hall]
 sources:
   - "Van der Pauw, L. J. (1958), A method of measuring specific resistivity and Hall effect of discs of arbitrary shape, Philips Research Reports 13, 1 to 9: the equation exp(−πR_A/R_s) + exp(−πR_B/R_s) = 1, solved here by Newton's method."
   - "Hall coefficient, carrier density and Hall mobility: standard textbook relations (for example Kittel, Introduction to Solid State Physics, and Sze, Physics of Semiconductor Devices). The measurement routine follows common practice described in NIST's public Hall effect pages."

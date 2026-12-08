@@ -12,7 +12,7 @@ order: 6
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [partition-function, ising-model, blackbody-calculator, band-structure, carrier-concentration, superconductor-calculator, heat-capacity-fitter, real-gas-calculator]
+related: [partition-function, ising-model, blackbody-calculator, band-structure, carrier-concentration, superconductor-calculator, heat-capacity-fitter, real-gas-calculator, superfluid-helium]
 sources:
   - "Fermi-Dirac and Bose-Einstein statistics, the ideal Fermi and Bose gases, the Fermi energy and the condensation temperature: standard results, for example Pathria, R. K. and Beale, P. D., Statistical Mechanics."
   - "Constants: CODATA 2018 exact values of h, kB and e; electron mass and unified atomic mass unit from CODATA; atomic masses of ³He, ⁴He and ⁸⁷Rb rounded."
