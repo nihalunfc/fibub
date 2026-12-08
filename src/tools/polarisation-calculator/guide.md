@@ -12,7 +12,7 @@ order: 7
 icon: compass
 works: offline
 updated: 2026-11-09
-related: [thin-film-coating, gaussian-beam, fibre-optic-calculator, lens-ray-tracer, diffraction-patterns, sellmeier-fitter, bloch-sphere, plot-maker]
+related: [thin-film-coating, gaussian-beam, fibre-optic-calculator, lens-ray-tracer, diffraction-patterns, sellmeier-fitter, bloch-sphere, plot-maker, liquid-crystals]
 sources:
   - "Jones calculus, Stokes parameters, Mueller matrices (M_ij = ½ Tr(J† σᵢ J σⱼ)) and the Poincaré sphere: standard results, for example Goldstein, D., Polarized Light, and Hecht, E., Optics, chapter 8. Handedness follows the IEEE convention, stated on the page."
   - "Checked against an independent NumPy implementation (Mueller matrices built as A (J ⊗ J*) A⁻¹) and against Malus's law; no data tables are used. The example chain is made up."
