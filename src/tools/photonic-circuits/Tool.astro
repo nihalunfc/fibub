@@ -14,6 +14,7 @@ import Downloads from '../../components/Downloads.astro';
         <label>Reflectivity R of the beam splitter <input class="pc-R" inputmode="decimal" value="0.5" /></label>
         <label>Wavelength (nm) <input class="pc-wl" inputmode="decimal" value="810" /></label>
         <label>Bandwidth FWHM (nm) <input class="pc-bw" inputmode="decimal" value="3" /></label>
+        <label>Spectrum shape <select class="pc-sh"><option value="gauss">Gaussian</option><option value="flat">Flat-top (interference filter)</option></select></label>
         <label>Mode overlap (0 to 1) <input class="pc-vis" inputmode="decimal" value="0.95" /></label>
       </div>
       <p class="ax-help">Two photons enter the two input ports. If they are identical they leave together (bunch) and the coincidence rate drops to zero at zero delay. The mode overlap bundles polarisation, spatial and timing mismatch; the bandwidth sets how wide the dip is.</p>
@@ -102,14 +103,14 @@ import Downloads from '../../components/Downloads.astro';
     if (!(R > 0 && R < 1)) throw new Error('The reflectivity R must be between 0 and 1 (0.5 for a 50:50 splitter).');
     if (!(wl > 0) || !(bw > 0)) throw new Error('Wavelength and bandwidth must be numbers above 0.'); if (bw > wl) throw new Error('The bandwidth is wider than the wavelength: use a narrower bandwidth.');
     if (!(V >= 0 && V <= 1)) throw new Error('The mode overlap must be between 0 and 1.');
-    const sigma = P.sigmaFromWavelength(wl, bw), h = P.homScan(R, sigma, V, 3.2 * Math.sqrt(Math.LN2) / sigma * 1.2), max = R * R + (1 - R) ** 2, out = P.homOutputs(R);
+    const flat = sel('.pc-sh').value === 'flat', sigma = P.sigmaFromWavelength(wl, bw), dnu = P.widthFromWavelength(wl, bw), h = flat ? P.homScanFlat(R, dnu, V, 4 / dnu) : P.homScan(R, sigma, V, 3.2 * Math.sqrt(Math.LN2) / sigma * 1.2), max = R * R + (1 - R) ** 2, out = P.homOutputs(R);
     q('.pc-big').textContent = `Dip depth: coincidences fall from ${g(max, 3)} to ${g(h.min, 3)}, visibility ${g(100 * h.visibility, 4)}%; dip width ${g(h.fwhm * 1e15, 3)} fs (${g(h.fwhm * P.C0 * 1e6, 3)} µm of path)`;
-    facts([['Coincidence at zero delay', g(h.min, 4), 'chance that the two photons leave by different ports'], ['Coincidence far from the dip', g(max, 4), 'R² + (1 − R)²: what distinguishable particles give'], ['Visibility', `${g(100 * h.visibility, 4)}%`, '(max − min) / max'], ['Dip width (FWHM)', `${g(h.fwhm * 1e15, 3)} fs`, `${g(h.fwhm * P.C0 * 1e6, 3)} µm of path difference`], ['Coherence time 1/σ', `${g(h.coherenceTime * 1e15, 3)} fs`, 'for a Gaussian spectrum of this width'], ['Ideal outputs (2,0), (1,1), (0,2)', out.map((x) => g(x, 3)).join(', '), 'identical photons, zero delay']]);
+    facts([['Coincidence at zero delay', g(h.min, 4), 'chance that the two photons leave by different ports'], ['Coincidence far from the dip', g(max, 4), 'R² + (1 − R)²: what distinguishable particles give'], ['Visibility', `${g(100 * h.visibility, 4)}%`, '(max − min) / max'], ['Dip width (FWHM)', `${g(h.fwhm * 1e15, 3)} fs`, `${g(h.fwhm * P.C0 * 1e6, 3)} µm of path difference`], [flat ? 'Coherence time 1/Δν' : 'Coherence time 1/σ', `${g(h.coherenceTime * 1e15, 3)} fs`, flat ? 'for a flat-top spectrum of this width' : 'for a Gaussian spectrum of this width'], ['Ideal outputs (2,0), (1,1), (0,2)', out.map((x) => g(x, 3)).join(', '), 'identical photons, zero delay']]);
     q('.pc-h1').textContent = 'Coincidence probability against delay';
     const fs = h.delays.map((t) => t * 1e15);
     fig = chartFig(() => ({ xLabel: 'delay (fs)', yLabel: 'coincidence probability', legend: 'none', yMin: 0, series: [{ name: 'HOM', x: fs, y: h.coinc, mode: 'line' as const }] as PS[] }), 'Hong-Ou-Mandel dip');
     table([], []);
-    q('.pc-method').textContent = 'Two photons enter a lossless beam splitter with power reflectivity R. If their wave packets overlap with probability O (the squared overlap of their states), the chance of one photon in each output is R² + T² − 2RT·O; identical photons (O = 1) at 50:50 never leave in different ports. For a Gaussian spectrum with intensity standard deviation σ, a relative delay τ gives O = V·exp(−σ²τ²), and σ follows from the wavelength and bandwidth: σ = 2πcΔλ/(λ²·2√(2 ln 2)). Hong, Ou and Mandel, Phys. Rev. Lett. 59, 2044 (1987).';
+    q('.pc-method').textContent = 'Two photons enter a lossless beam splitter with power reflectivity R. If their wave packets overlap with probability O (the squared overlap of their states), the chance of one photon in each output is R² + T² − 2RT·O; identical photons (O = 1) at 50:50 never leave in different ports. For a Gaussian spectrum with intensity standard deviation σ, a relative delay τ gives O = V·exp(−σ²τ²), and σ follows from the wavelength and bandwidth: σ = 2πcΔλ/(λ²·2√(2 ln 2)). For a flat-top spectrum (an interference filter) of width Δν = cΔλ/λ² the dip is O = V·sinc²(πΔντ), whose full width at half depth is 0.886/Δν. Hong, Ou and Mandel, Phys. Rev. Lett. 59, 2044 (1987).';
     csvText = csv([['delay_fs', 'coincidence'], ...fs.map((t, i) => [t, h.coinc[i]])]); table([], []);
   }
   function mzi() {

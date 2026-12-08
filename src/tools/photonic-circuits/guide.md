@@ -17,7 +17,7 @@ updated: 2026-12-08
 related: [quantum-circuit, wigner-function, quantum-dynamics, photonic-bands, nonlinear-optics]
 sources:
   - "Hong, C. K., Ou, Z. Y. and Mandel, L. (1987), Measurement of subpicosecond time intervals between two photons by interference, Phys. Rev. Lett. 59, 2044. Aaronson, S. and Arkhipov, A. (2013), The computational complexity of linear optics, Theory of Computing 9, 143. Reck, M., Zeilinger, A., Bernstein, H. J. and Bertani, P. (1994), Experimental realization of any discrete unitary operator, Phys. Rev. Lett. 73, 58. Clements, W. R., Humphreys, P. C., Metcalf, B. J., Kolthammer, W. S. and Walmsley, I. A. (2016), Optimal design for universal multiport interferometers, Optica 3, 1460. Glynn, D. G. (2010), The permanent of a square matrix, European J. Combinatorics 31, 1887."
-  - "Checks: permanents and Fock probabilities against numpy brute-force sums over permutations, Mach-Zehnder matrices, the Gaussian overlap against scipy.quad, and exact reconstruction of random, Fourier and degenerate unitaries by both decompositions. Drawings are fibub's own."
+  - "Paper checks: Goubault de Brugière et al. (2025, arXiv:2504.06059) mesh sizes and depths; DiBrita and Galvez (2023, arXiv:2301.07161) dip width. Checks: permanents and Fock probabilities against numpy brute-force sums over permutations, Mach-Zehnder matrices, the Gaussian overlap against scipy.quad, and exact reconstruction of random, Fourier and degenerate unitaries by both decompositions. Drawings are fibub's own."
 flow:
   - { icon: sliders, label: "Choose" }
   - { icon: curve, label: "Calculate" }
@@ -43,7 +43,7 @@ Four experiments are included. The Hong-Ou-Mandel dip gives the coincidence rate
 
 - **Reflectivity R**: power reflection of the splitter; 0.5 is balanced.
 - **Mode overlap**: how identical the two photons are in polarisation, space and spectrum; it sets the dip depth.
-- **Bandwidth**: the wider the spectrum, the narrower the dip (width about 0.62 λ² divided by cΔλ for the 50:50 case).
+- **Bandwidth and spectrum shape**: the wider the spectrum, the narrower the dip. A Gaussian spectrum gives a dip width of about 0.62 λ²/(cΔλ); a flat-top (interference-filter) spectrum gives a sinc² dip of width 0.886 λ²/(cΔλ): for a 30 nm filter at 810 nm that is 19 µm, between the 18 µm measured and 22 µm calculated in DiBrita and Galvez (2023).
 - **Input occupations**: photons per mode, for example 1 1 1 0 0 0.
 - **Mesh**: Clements is rectangular with equal path lengths and depth N; Reck is triangular with depth 2N − 3. Both use N(N − 1)/2 interferometers.
 

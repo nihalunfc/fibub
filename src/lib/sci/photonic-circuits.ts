@@ -113,6 +113,15 @@ export function homScan(R: number, sigma: number, V: number, span: number, n = 2
   const delays = Array.from({ length: n }, (_, i) => -span + (2 * span * i) / (n - 1)), coinc = delays.map((t) => homCoincidence(R, V * homOverlap(sigma, t))), max = R * R + (1 - R) * (1 - R), min = homCoincidence(R, V);
   return { delays, coinc, min, visibility: (max - min) / max, fwhm: (2 * Math.sqrt(Math.LN2)) / sigma, coherenceTime: 1 / sigma };
 }
+/** Overlap of two photons with the same flat-top (rectangular) spectrum of full width dnu (Hz), delayed by tau: sinc^2(pi dnu tau). */
+export const homOverlapFlat = (dnu: number, tau: number) => { const x = Math.PI * dnu * tau; return x === 0 ? 1 : (Math.sin(x) / x) ** 2; };
+/** Flat-top spectral width in Hz from the central wavelength and the full width in wavelength (metres). */
+export const widthFromWavelength = (lambda: number, dlambda: number) => (C0 * dlambda) / (lambda * lambda);
+/** Same as homScan for a flat-top spectrum (an interference filter); the dip is a sinc^2 with half width where sinc^2(x) = 1/2, x = 1.39156. */
+export function homScanFlat(R: number, dnu: number, V: number, span: number, n = 241): Hom {
+  const delays = Array.from({ length: n }, (_, i) => -span + (2 * span * i) / (n - 1)), coinc = delays.map((t) => homCoincidence(R, V * homOverlapFlat(dnu, t))), max = R * R + (1 - R) * (1 - R), min = homCoincidence(R, V);
+  return { delays, coinc, min, visibility: (max - min) / max, fwhm: (2 * 1.3915574) / (Math.PI * dnu), coherenceTime: 1 / dnu };
+}
 /** The probabilities of the three outputs (2,0), (1,1), (0,2) for two photons entering a beam splitter in modes 0 and 1. */
 export const homOutputs = (R: number) => { const U = beamSplitter(R); return [[2, 0], [1, 1], [0, 2]].map((o) => fockProb(U, [1, 1], o)); };
 
