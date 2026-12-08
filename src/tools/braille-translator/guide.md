@@ -2,7 +2,7 @@
 name: Braille translator
 num: 3730
 shelf: everyday
-code: T1530
+code: T1556
 section: reading-help
 title: "Braille translator: text to braille and braille to text (Grade 1)"
 summary: "Type text and get Unicode braille cells you can copy, or paste braille and read it as text. Grade 1 (uncontracted) English braille only, with a printable dot chart."

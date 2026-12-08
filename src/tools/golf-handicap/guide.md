@@ -2,7 +2,7 @@
 name: Golf handicap
 num: 3732
 shelf: everyday
-code: T1532
+code: T1558
 section: sports-scores
 title: "Golf handicap calculator: work out your Handicap Index and course handicap"
 summary: "Type your recent golf scores with the course rating and slope. Get each score differential, your World Handicap System Handicap Index from the best of your last 20, and your course handicap for any course."

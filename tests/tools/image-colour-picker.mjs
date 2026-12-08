@@ -1,4 +1,4 @@
-// #T1531 Image colour picker
+// #T1557 Image colour picker
 export const path = '/everyday/image-colour-picker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/image-colour-picker/`); await page.waitForTimeout(500);

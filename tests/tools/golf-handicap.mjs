@@ -1,4 +1,4 @@
-// #T1532 Golf handicap
+// #T1558 Golf handicap
 export const path = '/everyday/golf-handicap/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/golf-handicap/`); await page.waitForTimeout(400);

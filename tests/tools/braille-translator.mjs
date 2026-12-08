@@ -1,4 +1,4 @@
-// #T1530 Braille translator
+// #T1556 Braille translator
 export const path = '/everyday/braille-translator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/braille-translator/`); await page.waitForTimeout(400);

@@ -2,7 +2,7 @@
 name: Image colour picker
 num: 3731
 shelf: everyday
-code: T1531
+code: T1557
 section: web-colours
 title: "Image colour picker: pick any colour from a photo (HEX, RGB, HSL)"
 summary: "Open a photo on your device, tap any spot to read its exact colour as HEX, RGB and HSL, and see the picture's main colours as a palette. Copy any code. The photo never leaves your device."
