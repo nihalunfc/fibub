@@ -67,6 +67,7 @@ For A = [4 1 2; 1 3 0; 2 0 5] and b = [1; 2; 3], `x = A \ b` gives x = (-0.3023,
 
 - Cell arrays, N-d arrays (more than two dimensions), classes, integer types with saturation (`int32` just rounds), sparse matrices, 3-D plots, files and toolbox functions (Signal Processing, Control System, Statistics and so on) are not supported. Structs work for the options returned by `odeset` and `optimset` and for simple fields.
 - `max(eig(A))` on a non-symmetric matrix returns the real part of the largest-real-part eigenvalue (a complex pair such as 0.5 ± 0.866i gives 0.5; the imaginary part is dropped), so for a positive matrix such as a pairwise-comparison matrix it is the Perron eigenvalue. Use `imag(eig(A))` to see what was dropped.
+- **Eigenvector layout**: `[V, D] = eig(A)` puts the eigenvectors in the **columns** of V, as MATLAB and Octave do, so `A*V(:,k) = D(k,k)*V(:,k)`. The library behind the mode-decomposition tool stores each eigenvector as a row instead; if you move eigenvectors between the two, transpose them.
 - `eig` and `svd` work for real matrices. Complex matrices work for arithmetic, `inv`, `\`, `det`, `expm`, `kron`, `norm` and `rank`, but not `eig`.
 - `rand` and `randn` use a seeded generator that does not reproduce MATLAB's random numbers, so scripts with random data give different numbers (the statistics are the same).
 - The number display follows MATLAB's "format short" style closely but not in every corner (very wide matrices are not split into column blocks).
