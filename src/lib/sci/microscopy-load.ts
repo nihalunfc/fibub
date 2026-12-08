@@ -2,7 +2,7 @@
 // and video frames. Everything is read on this page; nothing is uploaded.
 import { readStack, type Plane, type Calibration } from './microscopy-stack.ts';
 
-export type Loaded = { name: string; w: number; h: number; planes: Plane[]; bits: number; cal: Calibration; rgb: boolean };
+export type Loaded = { name: string; w: number; h: number; planes: Plane[]; bits: number; cal: Calibration; rgb: boolean; /** channels x slices x time as an ImageJ hyperstack file says, only when it says time has more than one point */ layout?: { channels: number; slices: number; frames: number } };
 const isTiff = (f: File) => /\.tiff?$/i.test(f.name) || f.type === 'image/tiff';
 
 /** Reads one picture file. A colour picture gives R, G and B planes (a grey picture saved as RGB gives one). */
@@ -12,7 +12,8 @@ export async function loadFile(f: File, maxSamples = 150e6): Promise<Loaded> {
     const s = readStack(await f.arrayBuffer(), maxSamples);
     const spp = s.planes.length && s.channels > 0 && s.channels <= 4 && s.slices === 1 && s.frames === 1 ? s.channels : 1;
     s.planes.forEach((p, i) => { p.name = s.planes.length === 1 ? base : spp > 1 ? `${base} ch${i + 1}` : `${base} #${i + 1}`; });
-    return { name: base, w: s.w, h: s.h, planes: s.planes, bits: s.bits, cal: s.cal, rgb: false };
+    const layout = s.note === 'ImageJ stack' && s.frames > 1 && s.channels * s.slices * s.frames === s.planes.length ? { channels: s.channels, slices: s.slices, frames: s.frames } : undefined;
+    return { name: base, w: s.w, h: s.h, planes: s.planes, bits: s.bits, cal: s.cal, rgb: false, layout };
   }
   const bmp = await createImageBitmap(f), c = document.createElement('canvas');
   c.width = bmp.width; c.height = bmp.height;
