@@ -12,7 +12,7 @@ order: 12
 icon: orbit
 works: offline
 updated: 2026-11-08
-related: [transit-planner, habitable-zone-calculator, period-finder, blackbody-calculator]
+related: [transit-planner, habitable-zone-calculator, period-finder, blackbody-calculator, transmission-spectra]
 sources:
   - "Sun, Earth and Jupiter masses and radii: IAU 2015 nominal values."
   - "Physical constants: CODATA recommended values (NIST)."

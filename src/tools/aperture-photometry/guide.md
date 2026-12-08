@@ -12,7 +12,7 @@ order: 3331
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [fits-viewer, star-fwhm-checker, image-stacker, calibration-frames, variable-star-log, period-finder]
+related: [fits-viewer, star-fwhm-checker, image-stacker, calibration-frames, variable-star-log, period-finder, sersic-fitter]
 sources:
   - "Howell, S. B. (2006), Handbook of CCD Astronomy (2nd ed.), Cambridge University Press: the CCD equation."
   - "Collins, K. A. et al. (2017), AstroImageJ: image processing and photometric extraction for ultra-precise astronomical light curves, AJ 153, 77."
