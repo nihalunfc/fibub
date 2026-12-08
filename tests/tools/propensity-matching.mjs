@@ -1,4 +1,4 @@
-// #T1590 Propensity matching
+// #T1588 Propensity matching
 export const path = '/science/propensity-matching/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/propensity-matching/`); await page.waitForSelector('.pm .pm-big', { state: 'visible', timeout: 60000 });

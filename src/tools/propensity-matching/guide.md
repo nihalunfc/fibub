@@ -1,8 +1,8 @@
 ---
 name: Propensity matching
-num: 3705
+num: 3718
 shelf: science
-code: T1590
+code: T1588
 section: statistics
 title: "Propensity score matching calculator with balance table and Love plot (free)"
 summary: "Estimate propensity scores with logistic regression, match treated and control rows (1:1 or 1:k, caliper, with or without replacement), or weight them, then check balance and the effect. Runs in your browser."

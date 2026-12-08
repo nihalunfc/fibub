@@ -1,8 +1,8 @@
 ---
 name: XRD pattern match
-num: 3711
+num: 3724
 shelf: science
-code: T1523
+code: T1594
 section: crystallography
 title: "XRD pattern match: identify phases in a powder pattern with your own reference lists"
 summary: "Match a measured powder XRD pattern against reference peak lists you supply or simulate from a CIF. Scores each reference, finds the best combination of up to three phases, estimates amounts from RIR values, and overlays the reference lines. Nothing is uploaded."

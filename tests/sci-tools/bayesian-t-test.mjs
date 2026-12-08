@@ -1,4 +1,4 @@
-// #T1532 Bayesian t-test. Reference numbers from Python 3: pingouin.bayesfactor_ttest (JZS, Rouder et al. 2009;
+// #T1586 Bayesian t-test. Reference numbers from Python 3: pingouin.bayesfactor_ttest (JZS, Rouder et al. 2009;
 // validated there against BayesFactor and JASP), including its documentation examples (26.743 and 17.185), and a
 // separate scipy route (noncentral-t likelihood x Cauchy prior, scipy.integrate.quad) for the posterior of delta,
 // its credible interval and P(delta > 0). pingouin's own integration is good to about 5 significant figures.

@@ -1,4 +1,4 @@
-// #T1531 Mediation analysis. Reference numbers from Python 3: statsmodels OLS (paths, standard errors, p, simple slopes
+// #T1585 Mediation analysis. Reference numbers from Python 3: statsmodels OLS (paths, standard errors, p, simple slopes
 // from the coefficient covariance, R-squared change) and pingouin.mediation_analysis (indirect effect = c - c',
 // Sobel by hand), on a made-up data set of 40 rows (numpy default_rng(42) and (7), rounded to 2 decimals). The seeded
 // bootstrap CI is compared with a 40,000-resample numpy bootstrap [0.0099, 0.5822]; Johnson-Neyman roots solve the

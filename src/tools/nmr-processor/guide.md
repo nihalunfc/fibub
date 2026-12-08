@@ -1,8 +1,8 @@
 ---
 name: NMR processor
-num: 3709
+num: 3722
 shelf: science
-code: T1521
+code: T1592
 section: analytical-chemistry
 title: "NMR processor: process a 1D FID in your browser, with phasing, baseline, peaks and integrals"
 summary: "Open a 1D NMR FID (JCAMP-DX, two-column text or a Bruker fid and acqus), apply line broadening and zero filling, Fourier transform, phase it by hand or automatically, correct the baseline, set the reference, pick peaks and integrate. Export CSV, SVG, PNG, PDF or Word."

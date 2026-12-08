@@ -1,4 +1,4 @@
-// #T1592 Sankey diagram. Reference: d3-sankey 0.12 (nodeWidth 15, nodePadding 10, extent 600 x 400, justify alignment) on the
+// #T1590 Sankey diagram. Reference: d3-sankey 0.12 (nodeWidth 15, nodePadding 10, extent 600 x 400, justify alignment) on the
 // 15-row example: columns, node values, node heights (value x the common scale ky = 0.2695...) and node x positions equal
 // d3's; the vertical order after relaxation is checked by invariants (no overlap, inside the frame, links fit their nodes).
 import { parseRows, findCycle, cycleMessage, layoutSankey, blend, EXAMPLE } from '../../src/lib/sci/sankey-diagram.ts';

@@ -1,4 +1,4 @@
-// #T1523 XRD pattern match
+// #T1594 XRD pattern match
 export const path = '/science/xrd-pattern-match/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/xrd-pattern-match/`); await page.waitForTimeout(2500);

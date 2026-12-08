@@ -1,4 +1,4 @@
-// #T1590 Propensity matching. Reference numbers: statsmodels 0.15 (Logit for the scores, WLS cov_type='HC1' for effects),
+// #T1588 Propensity matching. Reference numbers: statsmodels 0.15 (Logit for the scores, WLS cov_type='HC1' for effects),
 // numpy for standardised mean differences, and an independent Python implementation of the same greedy matching
 // (highest logit first, nearest neighbour, rounds for 1:k) on a made-up 60-row data set (numpy seed 7).
 import { prepare, propensityMatch, weightedEffect } from '../../src/lib/sci/propensity-matching.ts';

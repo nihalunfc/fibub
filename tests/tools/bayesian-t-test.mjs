@@ -1,4 +1,4 @@
-// #T1532 Bayesian t-test
+// #T1586 Bayesian t-test
 export const path = '/science/bayesian-t-test/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/bayesian-t-test/`); await page.waitForSelector('.bt .bt-big', { state: 'visible', timeout: 90000 });

@@ -1,4 +1,4 @@
-// #T1591 EC50 compare. Reference: scipy.optimize.curve_fit (scipy 1.x, xtol = ftol = 1e-14) on the stacked data of the three
+// #T1589 EC50 compare. Reference: scipy.optimize.curve_fit (scipy 1.x, xtol = ftol = 1e-14) on the stacked data of the three
 // example curves with each sharing pattern fitted as one global model; the extra sum-of-squares F statistic, its p value
 // (scipy.stats.f.sf) and the corrected Akaike criterion (n ln(SS/n) + 2K + 2K(K+1)/(n-K-1), K = parameters + 1) computed
 // by hand from the residual sums of squares.

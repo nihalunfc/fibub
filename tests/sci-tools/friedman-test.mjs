@@ -1,4 +1,4 @@
-// #T1533 Friedman test. Reference numbers computed with Python 3 (scipy 1.18 friedmanchisquare and wilcoxon,
+// #T1587 Friedman test. Reference numbers computed with Python 3 (scipy 1.18 friedmanchisquare and wilcoxon,
 // scikit-posthocs posthoc_nemenyi_friedman, pingouin friedman and cochran, statsmodels mcnemar exact and
 // multipletests Holm) on the made-up tables below.
 import * as F from '../../src/lib/sci/friedman-test.ts';

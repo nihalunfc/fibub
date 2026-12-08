@@ -1,4 +1,4 @@
-// #T1560 Review screening
+// #T1596 Review screening
 export const path = '/science/review-screening/';
 export default async ({ page, check, BASE, readFileSync }) => {
   const R = '.rs ';

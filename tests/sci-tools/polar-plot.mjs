@@ -1,4 +1,4 @@
-// #T1593 Polar plot. Direction-bin counts equal numpy: np.histogram2d((direction + w/2) % 360, speed, bins=[linspace(0, 360, n+1), [0, 2, 4, 6, 8, 1e18]])
+// #T1591 Polar plot. Direction-bin counts equal numpy: np.histogram2d((direction + w/2) % 360, speed, bins=[linspace(0, 360, n+1), [0, 2, 4, 6, 8, 1e18]])
 // for n = 8, 16 and 36 on 160 made-up wind records (numpy seed 11; includes directions on bin edges such as 5, 15 and 45 degrees, 360 and a
 // speed of exactly 2.0, 4.0 and 8.0); direction-only counts equal np.histogram. Geometry and decibel conversions are checked by hand.
 import { roseBins, mathAngle, radialAxis, radialFraction, piLabel, compassLabel, parseEdges, toDegrees } from '../../src/lib/sci/polar-plot.ts';

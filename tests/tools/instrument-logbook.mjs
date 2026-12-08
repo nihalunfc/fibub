@@ -1,4 +1,4 @@
-// #T1562 Instrument logbook
+// #T1598 Instrument logbook
 export const path = '/science/instrument-logbook/';
 export default async ({ page, check, BASE, readFileSync }) => {
   const R = '.il ';

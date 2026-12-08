@@ -1,4 +1,4 @@
-// #T1592 Sankey diagram
+// #T1590 Sankey diagram
 export const path = '/science/sankey-diagram/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/sankey-diagram/`); await page.waitForSelector('.sk .sk-fig', { state: 'visible', timeout: 60000 });
