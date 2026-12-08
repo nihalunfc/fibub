@@ -53,4 +53,24 @@ for (const m of ['three', 'one', 'cross']) for (const sc of ['marker', 'std']) {
     check(a.robust === null && rel(a.chi2, b.chi2, 1e-12) && b.rows.every((r, i) => Math.abs(r.est - a.rows[i].est) < 1e-12), 'robust option leaves the estimates and the plain chi-square unchanged (only the standard errors and scaled values differ)');
     let m = ''; try { C.analyse(C.EXAMPLE_MODELS.three.model, { cov: { names: data.names, S: C.covOf(data.cols, 'n-1'), N: 300 } }, { scaling: 'marker', correlated: true, estimator: 'sb' }); } catch (e) { m = e.message; } check(/raw data/.test(m), 'edge: robust statistics from a covariance matrix give a friendly message'); }
 }
+{ // ordinal indicators: polychoric correlations + DWLS (WLSMV), against lavaan with ordered = all items (x3 has 2 categories, the others 3 to 5)
+  const OR = JSON.parse(readFileSync(new URL('./cfa-model-ordinal.ref.json', import.meta.url), 'utf8'));
+  const od = C.readData(readFileSync(new URL('./cfa-ordinal.csv', import.meta.url), 'utf8').replace(/,/g, '\t'));
+  const kk = (r) => (r.group === 'loading' ? `${r.lhs}=~${r.rhs}` : r.group === 'factorvar' || r.group === 'resvar' ? `${r.lhs}~~${r.lhs}` : `${r.lhs}~~${r.rhs}`);
+  for (const mn of ['three', 'cross', 'one']) {
+    const f = C.analyse(C.EXAMPLE_MODELS[mn].model, { data: od }, { scaling: 'marker', correlated: true, estimator: 'wlsmv' }), ref = OR[mn], fm = ref.fit;
+    let me = 0, ms = 0, mz = 0, n = 0;
+    for (const r of f.rows) { const e = ref.est.find((x) => kk(r) === x.lhs + x.op + x.rhs || (x.op === '~~' && x.rhs + '~~' + x.lhs === `${r.lhs}~~${r.rhs}`)), sd = ref.std.find((x) => e && x.lhs + x.op + x.rhs === e.lhs + e.op + e.rhs); if (!e || !sd) continue; n++; me = Math.max(me, Math.abs(r.est - e.est)); if (r.free) ms = Math.max(ms, Math.abs(r.se - e.se) / e.se); mz = Math.max(mz, Math.abs(r.std - sd['est.std'])); }
+    check(n === f.rows.length && me < 2e-5 && ms < 5e-4, `ordinal, ${mn}: ${n} estimates (max diff ${me.toExponential(1)}) and robust SEs (max rel ${ms.toExponential(1)}) equal lavaan WLSMV`);
+    check(mz < 2e-5, `ordinal, ${mn}: standardised solution equals lavaan (max ${mz.toExponential(1)})`);
+    check(rel(f.chi2, fm.chisq, 1e-5) && f.df === fm.df && rel(f.chi2Base, fm['baseline.chisq'], 1e-5) && rel(f.robust.chi2, fm['chisq.scaled'], 1e-5) && rel(f.robust.c, fm['chisq.scaling.factor'], 1e-5) && rel(f.robust.chi2Base, fm['baseline.chisq.scaled'], 1e-5), `ordinal, ${mn}: chi-square ${f.chi2.toFixed(3)} (${f.df} df), mean-and-variance adjusted ${f.robust.chi2.toFixed(3)} and the baseline equal lavaan`);
+    check(rel(f.cfi, fm.cfi, 1e-5) && rel(f.robust.cfi, fm['cfi.scaled'], 1e-5) && rel(f.robust.tli, fm['tli.scaled'], 1e-5) && rel(f.robust.rmsea, fm['rmsea.scaled'], 1e-5) && rel(f.srmr, fm.srmr, 1e-5) && rel(f.robust.rmseaLo, fm['rmsea.ci.lower.scaled'], 1e-3) && rel(f.robust.rmseaHi, fm['rmsea.ci.upper.scaled'], 1e-3), `ordinal, ${mn}: CFI, scaled CFI, scaled TLI, scaled RMSEA (and interval) and SRMR equal lavaan`);
+    if (mn === 'three') { let mc = 0; for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) mc = Math.max(mc, Math.abs(f.ordinal.polychoric[i][j] - ref.cor[i][j])); check(mc < 1e-6, `ordinal: all 36 polychoric correlations (one tetrachoric) equal lavaan (max ${mc.toExponential(1)})`);
+      const th = f.ordinal.thresholds.flat(), rt = Object.values(ref.th), dth = Math.max(...th.map((v, i) => Math.abs(v - rt[i]))); check(th.length === rt.length && dth < 1e-9, `ordinal: ${th.length} thresholds equal lavaan (max ${dth.toExponential(1)})`); }
+  }
+  let m = ''; try { C.analyse(C.EXAMPLE_MODELS.three.model, { data }, { scaling: 'marker', correlated: true, estimator: 'wlsmv' }); } catch (e) { m = e.message; } check(/different values/.test(m), 'edge: a measured (many-valued) item with the ordinal estimator gives a friendly message');
+  m = ''; try { C.analyse('f =~ x1 + x2 + x3', { data: { ...od, cols: od.cols.map((c, j) => (j === 0 ? c.map(() => 1) : c)) } }, { scaling: 'marker', correlated: true, estimator: 'wlsmv' }); } catch (e) { m = e.message; } check(/only one value/.test(m), 'edge: an item with a single value gives a friendly message');
+  m = ''; try { C.analyse(C.EXAMPLE_MODELS.three.model, { cov: { names: od.names, S: C.covOf(od.cols, 'n-1'), N: 300 } }, { scaling: 'marker', correlated: true, estimator: 'wlsmv' }); } catch (e) { m = e.message; } check(/raw item responses/.test(m), 'edge: the ordinal estimator on a covariance matrix gives a friendly message');
+  { const f = C.analyse(C.EXAMPLE_MODELS.three.model, { data: od }, { scaling: 'std', correlated: true, estimator: 'wlsmv' }); check(rel(f.chi2, OR.three.fit.chisq, 1e-6) && f.rows.filter((r) => r.group === 'loading').every((r) => r.free), 'ordinal: standardised-latent scaling gives the same chi-square'); }
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
