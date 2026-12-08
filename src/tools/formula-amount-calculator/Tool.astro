@@ -1,0 +1,89 @@
+---
+// #T1926 Formula calculator
+---
+<div class="tool-ui fac">
+  <p class="fac-warn"><strong>An estimate, not medical advice.</strong> Babies differ and often eat more or less from day to day. Follow your baby's hunger cues and ask your doctor or health visitor about your baby's amounts.</p>
+  <section class="panel">
+    <div class="fac-row">
+      <label>Baby's weight <input data-k="w" inputmode="decimal" value="10" /></label>
+      <label>Weight in <select data-k="wu"><option value="lb">pounds (lb)</option><option value="kg">kilograms (kg)</option></select></label>
+      <label>Baby's age <input data-k="age" inputmode="decimal" value="2" /></label>
+      <label>Age is in <select data-k="au"><option value="m">months</option><option value="w">weeks</option></select></label>
+      <label>Show amounts in <select data-k="ou"><option value="oz">fl oz</option><option value="ml">ml</option></select></label>
+    </div>
+    <details class="fac-more">
+      <summary>Change the plan: feeds a day, ounces per pound</summary>
+      <div class="fac-row">
+        <label>Feeds in 24 hours (blank = typical for the age) <input data-k="feeds" inputmode="numeric" placeholder="Typical" /></label>
+        <label>Ounces per pound per day (the usual figure is 2.5) <input data-k="rate" inputmode="decimal" value="2.5" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel fac-res" aria-live="polite">
+    <p class="fac-say"></p>
+    <div class="fac-big"><div><b class="fac-day"></b><span>a day</span></div><div><b class="fac-feed"></b><span>a feed</span></div></div>
+    <p class="fac-work"></p>
+    <p class="fac-note"></p>
+  </section>
+  <div class="fac-btns"><button type="button" class="fac-copy">Copy result</button> <button type="button" class="fac-reset">Reset</button></div>
+  <p class="fac-fine">The 2.5 fl oz per pound rule and the 32 fl oz daily limit come from the American Academy of Pediatrics (healthychildren.org, opened 2026-12-08): check the official source. Feeds per day are fibub's reading of the same page. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .fac { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fac .panel { padding: 16px; }
+  .fac-warn { margin: 0; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .fac-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .fac label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .fac input, .fac select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .fac input:focus, .fac select:focus { border-color: var(--accent); outline: none; }
+  .fac-more { margin-top: 12px; }
+  .fac-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .fac p { overflow-wrap: anywhere; }
+  .fac-say { margin: 0 0 8px; font-weight: 600; }
+  .fac-big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fac-big div { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 12px; display: grid; gap: 2px; }
+  .fac-big b { font-size: 24px; }
+  .fac-big span, .fac-work, .fac-note, .fac-fine { color: var(--muted); font-size: 14px; }
+  .fac-work, .fac-note { margin: 10px 0 0; }
+  .fac-fine { font-size: 13px; margin: 0; }
+  .fac button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .fac button.fac-copy { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+
+<script>
+  import { formula, KG_TO_LB } from '../../lib/everyday/formula-amount-calculator';
+  const root = document.querySelector('.fac') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let copyText = '';
+  const calc = () => {
+    for (const c of ['fac-day', 'fac-feed', 'fac-work', 'fac-note']) out(c).textContent = '';
+    copyText = '';
+    const say = out('fac-say');
+    const w = num(el('w').value), a = num(el('age').value);
+    if (!(w > 0)) { say.textContent = 'Type your baby\'s weight as a number above 0.'; return; }
+    if (!(a >= 0)) { say.textContent = 'Type your baby\'s age as a number (0 or more).'; return; }
+    const lb = el('wu').value === 'kg' ? w * KG_TO_LB : w, months = el('au').value === 'w' ? a / 4.345 : a;
+    if (lb > 40) { say.textContent = 'That weight is more than this tool covers. It is meant for babies up to about 12 months.'; return; }
+    if (months > 12) { say.textContent = 'This tool covers babies up to 12 months. Older children also eat solid food and drink other fluids, so ask your doctor about milk amounts.'; return; }
+    const feedsIn = num(el('feeds').value), rate = num(el('rate').value);
+    if (el('feeds').value.trim() !== '' && !(feedsIn >= 1 && feedsIn <= 14)) { say.textContent = 'Feeds in 24 hours should be between 1 and 14.'; return; }
+    if (!(rate > 0 && rate <= 5)) { say.textContent = 'Ounces per pound should be above 0 and at most 5 (the usual figure is 2.5).'; return; }
+    const r = formula({ weightLb: lb, months, feeds: Number.isFinite(feedsIn) ? feedsIn : undefined, ozPerLb: rate })!;
+    const ml = el('ou').value === 'ml';
+    const f = (oz: number) => (ml ? `${n(Math.round(oz * 29.5735 / 5) * 5, 0)} ml` : `${n(Math.round(oz * 4) / 4, 2)} fl oz`);
+    say.textContent = `About ${f(r.dailyOz)} a day, in ${r.feeds} feeds (${r.feedLabel}).`;
+    out('fac-day').textContent = f(r.dailyOz); out('fac-feed').textContent = f(r.perFeedOz);
+    out('fac-work').textContent = `Working: ${n(lb, 2)} lb x ${n(rate, 2)} fl oz = ${n(r.rawOz, 1)} fl oz${r.capped ? ', held to the usual limit of 32 fl oz' : ''}; divided by ${r.feeds} feeds = ${n(r.perFeedOz, 2)} fl oz each (${n(r.perFeedMl, 0)} ml).`;
+    out('fac-note').textContent = r.capped ? 'Most babies do not need more than about 32 fl oz in 24 hours. If your baby seems hungry after that, talk to your doctor.' : 'Newborns in the first days take far less (1 to 2 fl oz a feed). Babies often take a little more or less each feed: feed on cue.';
+    copyText = say.textContent + ' ' + out('fac-work').textContent;
+  };
+  for (const k of ['w', 'age', 'feeds', 'rate']) el(k).addEventListener('input', calc);
+  for (const k of ['wu', 'au', 'ou']) el(k).addEventListener('change', calc);
+  (root.querySelector('.fac-copy') as HTMLElement).addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy it from the text above'; } setTimeout(() => (b.textContent = 'Copy result'), 1600); });
+  (root.querySelector('.fac-reset') as HTMLElement).addEventListener('click', () => { el('w').value = '10'; el('wu').value = 'lb'; el('age').value = '2'; el('au').value = 'm'; el('ou').value = 'oz'; el('feeds').value = ''; el('rate').value = '2.5'; calc(); });
+  calc();
+</script>
