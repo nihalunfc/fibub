@@ -1,0 +1,155 @@
+---
+// #T1750 Dark matter detection: WIMP direct-detection recoil spectra, annual modulation, event rates and a simple exclusion limit.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax dm">
+  <div class="ax-card">
+    <h2>WIMP and detector</h2>
+    <div class="ax-grid">
+      <label>Example <select class="dm-pre"></select></label>
+      <label>WIMP mass (GeV/c²) <input class="dm-m" inputmode="decimal" /></label>
+      <label>Cross section per nucleon σ (cm²) <input class="dm-s" inputmode="decimal" /></label>
+      <label>Target <select class="dm-t"></select></label>
+      <label>Recoil window, from (keV) <input class="dm-e1" inputmode="decimal" /></label>
+      <label>Recoil window, to (keV) <input class="dm-e2" inputmode="decimal" /></label>
+      <label>Exposure (tonne-years) <input class="dm-x" inputmode="decimal" /></label>
+      <label>Efficiency (0 to 1) <input class="dm-eff" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">The cross section is the spin-independent WIMP-nucleon value, the number the experiments quote. The window is the nuclear-recoil energy you count events in. Efficiency is the share of real events your analysis keeps (a single flat number here).</p>
+    <details style="margin-top:10px"><summary>Halo model and counting (advanced)</summary>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Local density ρ (GeV/cm³) <input class="dm-rho" inputmode="decimal" /></label>
+        <label>Halo speed v₀ (km/s) <input class="dm-v0" inputmode="decimal" /></label>
+        <label>Sun's speed (km/s) <input class="dm-vs" inputmode="decimal" /></label>
+        <label>Escape speed (km/s) <input class="dm-ve" inputmode="decimal" /></label>
+        <label>Events seen <input class="dm-n" inputmode="numeric" /></label>
+        <label>Expected background events <input class="dm-b" inputmode="decimal" /></label>
+        <label>Confidence level (%) <input class="dm-cl" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-help">The defaults are the "standard halo model" of the experiments: a Maxwell-Boltzmann cloud with v₀ = 220 km/s that stops at the escape speed, the Sun moving at 232 km/s and density 0.3 GeV/cm³. Set events seen and background to turn the exclusion curve into the limit of an experiment that saw that many events.</p>
+      <button type="button" class="btn secondary small dm-reset">Reset halo model</button>
+    </details>
+    <p class="ax-err dm-err" hidden></p>
+  </div>
+
+  <div class="ax-card dm-res">
+    <h2>Result</h2>
+    <p class="ax-big dm-big"></p>
+    <dl class="ax-facts dm-facts"></dl>
+    <p class="ax-help dm-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Recoil spectrum</h2>
+    <canvas class="ax-fig dm-f1"></canvas>
+    <p class="ax-help">Events per tonne, per year and per keV of nuclear-recoil energy, on 2 June (Earth moving fastest through the halo), on 2 December (slowest) and averaged over the year. The shaded window is the one you count in.</p>
+    <h2 style="margin-top:16px">Annual modulation</h2>
+    <canvas class="ax-fig dm-f2"></canvas>
+    <p class="ax-help dm-f2help"></p>
+    <h2 style="margin-top:16px">Exclusion limit against mass</h2>
+    <canvas class="ax-fig dm-f3"></canvas>
+    <p class="ax-help dm-f3help"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small dm-copy">Copy result</button><button type="button" class="btn secondary small dm-csv">Download spectrum (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as D from '../../lib/sci/dark-matter-detection';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv, fmtExp } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.dm')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fill = (s: HTMLSelectElement, items: [string, string][]) => { s.replaceChildren(...items.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; })); };
+  const PRE = [
+    { id: 'xe100', name: '100 GeV WIMP on xenon (the classic)', m: 100, s: 1e-45, t: 'Xe', e1: 3, e2: 50, x: 1 },
+    { id: 'xe30', name: '30 GeV WIMP on xenon, 5 tonne-years', m: 30, s: 1e-47, t: 'Xe', e1: 3, e2: 50, x: 5 },
+    { id: 'xe1000', name: '1 TeV WIMP on xenon', m: 1000, s: 1e-45, t: 'Xe', e1: 3, e2: 100, x: 1 },
+    { id: 'ar30', name: '30 GeV WIMP on argon', m: 30, s: 1e-45, t: 'Ar', e1: 30, e2: 200, x: 1 },
+    { id: 'ge5', name: '5 GeV light WIMP on germanium', m: 5, s: 1e-41, t: 'Ge', e1: 0.1, e2: 5, x: 0.001 },
+    { id: 'nai', name: '50 GeV WIMP on sodium iodide (modulation searches)', m: 50, s: 1e-42, t: 'NaI', e1: 2, e2: 6, x: 0.1 },
+  ];
+  fill(sel('.dm-pre'), [...PRE.map((p) => [p.id, p.name] as [string, string]), ['', 'Your own']]);
+  fill(sel('.dm-t'), D.TARGETS.map((t) => [t.id, t.name]));
+  const DEF = { rho: '0.3', v0: '220', vs: '232', ve: '544', n: '0', b: '0', cl: '90' };
+  const err = (m: string) => { q('.dm-err').textContent = m; q('.dm-err').hidden = !m; return !!m; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const CW = () => Math.max(300, Math.min(720, root.clientWidth - 40)), CH = (h: number) => (CW() < 500 ? Math.round(h * 0.82) : h);
+  const PER_TYR = 1000 * 365.25; // per kg per day -> per tonne per year
+  let figs: Figure[] = [], report: Section[] = [], copyText = '', csvText = '';
+
+  function compute() {
+    const mchi = num(inp('.dm-m').value), sigma = num(inp('.dm-s').value), E1 = num(inp('.dm-e1').value), E2 = num(inp('.dm-e2').value), X = num(inp('.dm-x').value), eff = num(inp('.dm-eff').value);
+    const rho = num(inp('.dm-rho').value), v0 = num(inp('.dm-v0').value), vs = num(inp('.dm-vs').value), ve = num(inp('.dm-ve').value), nobs = Math.round(num(inp('.dm-n').value)), bkg = num(inp('.dm-b').value), cl = num(inp('.dm-cl').value) / 100;
+    if (!(mchi >= 0.1 && mchi <= 1e6)) return err('WIMP mass: from 0.1 to 1,000,000 GeV.');
+    if (!(sigma > 0 && sigma < 1e-20)) return err('Cross section: a small positive number in cm², for example 1e-45.');
+    if (!(E1 > 0 && E2 > E1)) return err('Recoil window: "from" above 0 and "to" above "from" (keV).');
+    if (!(X > 0)) return err('Exposure: above 0 tonne-years.');
+    if (!(eff > 0 && eff <= 1)) return err('Efficiency: above 0 and at most 1.');
+    if (!(rho > 0 && v0 > 0 && vs > 0 && ve > vs - v0 && ve > 50)) return err('Halo model: positive numbers, with an escape speed above 50 km/s.');
+    if (!(nobs >= 0 && nobs <= 1000 && bkg >= 0 && bkg <= 1000)) return err('Events seen and background: 0 to 1000.');
+    if (!(cl > 0.5 && cl < 0.9999)) return err('Confidence level: between 50 and 99.99 percent.');
+    err('');
+    const halo: D.Halo = { ...D.SHM, rho, v0, vsun: vs, vesc: ve };
+    const t = D.TARGETS.find((x) => x.id === sel('.dm-t').value)!;
+    const m0 = { mchi, sigma, halo };
+    const rate = D.targetRate(E1, E2, m0, t);                 // per kg per day, mean-day (2 June is t0; use the year mean below)
+    const mod = D.modulation(E1, E2, m0, t);
+    const events = mod.mean * PER_TYR * X * eff;
+    const opts: D.LimitOpts = { E1, E2, exposureTyr: X, efficiency: eff, observed: nobs, background: bkg, cl };
+    const lim = D.sigmaLimit(mchi, halo, t, opts), sUp = D.poissonUpper(nobs, bkg, cl);
+    q('.dm-big').textContent = `${sig(events, 4)} signal events expected in ${sig(X, 3)} tonne-years`;
+    const facts: [string, string, string][] = [
+      ['Rate in the window', `${sig(mod.mean * PER_TYR, 4)} per tonne-year`, `${sig(mod.mean, 4)} per kg per day, averaged over the year, before efficiency`],
+      ['Highest recoil energy', `${sig(D.erMax(D.vmax(halo), mchi, t.nuclei[t.nuclei.length > 1 ? 0 : 0]), 4)} keV`, t.nuclei.length > 1 ? `for ${t.nuclei[0].sym}; the heavier nuclei take less energy` : 'a WIMP at the escape speed plus Earth\'s speed, hitting head-on'],
+      ['Annual modulation', `${sig(mod.relative * 100, 3)} %`, mod.phaseText],
+      [`${sig(cl * 100, 3)}% limit for ${nobs} seen on ${sig(bkg, 3)} background`, Number.isFinite(lim) ? `σ < ${fmtExp(lim, 3)} cm²` : 'no limit (no events possible)', `signal limit ${sig(sUp, 4)} events; your σ is ${Number.isFinite(lim) ? (sigma > lim ? 'excluded' : 'allowed') + ' by that result' : 'out of reach'}`],
+    ];
+    if (t.nuclei.length > 1) t.nuclei.forEach((nu) => facts.push([`Share from ${nu.sym}`, `${sig(100 * nu.frac * D.rateInWindow(E1, E2, { ...m0, nucleus: nu }) / Math.max(rate, 1e-300), 3)} %`, 'of the rate in the window']));
+    q('.dm-facts').replaceChildren(...facts.map((f) => fact(...f)));
+    q('.dm-note').textContent = `Spin-independent scattering, ${t.name}, Helm form factor, standard halo. Counts are for a flat efficiency of ${eff}. Weakly-interacting-particle rates this small are normally compared with background: use the exclusion curve below.`;
+
+    // figure 1: spectrum
+    const Emax = Math.min(250, Math.max(E2 * 1.5, 20)), N = 160, E: number[] = [], jun: number[] = [], dec: number[] = [], mean: number[] = [];
+    for (let i = 0; i < N; i++) { const e = Emax * Math.pow((i + 0.5) / N, 1.4) ; E.push(e); const j = D.targetDRdE(e, { ...m0, day: 152.5 }, t), d = D.targetDRdE(e, { ...m0, day: 335 }, t); jun.push(j * PER_TYR); dec.push(d * PER_TYR); mean.push(D.targetDRdE(e, { ...m0, day: 243.75 }, t) * PER_TYR * 0.5 + (j + d) * PER_TYR * 0.25); }
+    const pos = (a: number[]) => a.map((v) => (v > 0 ? v : NaN));
+    const f1 = chartFigure({ w: CW(), h: CH(310), xLabel: 'nuclear recoil energy (keV)', yLabel: 'events per tonne per year per keV', yLog: true, xMin: 0, xMax: Emax, series: [{ name: '2 June', x: E, y: pos(jun), mode: 'line', color: OKABE_ITO[1], width: 1.8 }, { name: '2 December', x: E, y: pos(dec), mode: 'line', color: OKABE_ITO[0], width: 1.8 }, { name: 'year average (approx.)', x: E, y: pos(mean), mode: 'line', color: '#000000', dash: [4, 3], width: 1.4 }], marks: [{ kind: 'vline', at: E1, color: '#888888', dash: [4, 3] }, { kind: 'vline', at: Math.min(E2, Emax), color: '#888888', dash: [4, 3] }], legend: 'below' }, `Recoil spectrum of ${mchi} GeV WIMPs on ${t.name}`);
+    paint(q<HTMLCanvasElement>('.dm-f1'), f1);
+    // figure 2: modulation
+    const f2 = chartFigure({ w: CW(), h: CH(260), xLabel: 'day of the year (0 = 1 January)', yLabel: 'events per tonne per year (rate then)', series: [{ name: 'rate in the window', x: mod.days, y: mod.rate.map((v) => v * PER_TYR), mode: 'line', color: OKABE_ITO[2], width: 2 }, { name: 'mean', x: [0, 365.25], y: [mod.mean * PER_TYR, mod.mean * PER_TYR], mode: 'line', color: '#555555', dash: [4, 3], width: 1.2 }], legend: 'none' }, 'Event rate through the year in the window');
+    q('.dm-f2help').textContent = `The rate swings by ${sig(Math.abs(mod.relative) * 100, 3)} % of its mean around the year, and ${mod.phaseText}. The dashed line is the mean.`;
+    paint(q<HTMLCanvasElement>('.dm-f2'), f2);
+    // figure 3: limit curve
+    const cu = D.limitCurve(halo, t, opts);
+    const f3 = chartFigure({ w: CW(), h: CH(300), xLabel: 'WIMP mass (GeV/c²)', yLabel: 'cross section σ (cm²)', xLog: true, yLog: true, series: [{ name: `${sig(cl * 100, 3)}% limit`, x: cu.mass, y: cu.lim, mode: 'line', color: OKABE_ITO[0], width: 2 }, { name: 'your WIMP', x: [mchi], y: [sigma], mode: 'points', marker: 'diamond', size: 7, color: OKABE_ITO[1] }], legend: 'below' }, 'Exclusion limit on the WIMP-nucleon cross section against WIMP mass');
+    q('.dm-f3help').textContent = `Cross sections above the line would have produced more than ${sig(sUp, 3)} events in this detector, so a result of ${nobs} events on a background of ${sig(bkg, 3)} would exclude them. The shape is fixed by the target nucleus and the threshold; real limits also use the energy and position of each event.`;
+    paint(q<HTMLCanvasElement>('.dm-f3'), f3); figs = [f1, f2, f3];
+
+    copyText = [`WIMP ${mchi} GeV, σ = ${fmtExp(sigma, 3)} cm², ${t.name}, window ${E1} to ${E2} keV, exposure ${X} t·yr, efficiency ${eff}`, ...facts.map((f) => `${f[0]}: ${f[1]}`)].join('\n');
+    csvText = csv([['E_keV', 'rate_2June_per_tonne_year_keV', 'rate_2December_per_tonne_year_keV'], ...E.map((e, i) => [e, jun[i], dec[i]])]);
+    report = [{ title: 'Input', facts: [['WIMP mass', `${mchi} GeV/c²`], ['Cross section σ', `${fmtExp(sigma, 3)} cm²`], ['Target', t.name], ['Window', `${E1} to ${E2} keV`], ['Exposure', `${X} tonne-years, efficiency ${eff}`], ['Halo', `ρ ${rho} GeV/cm³, v₀ ${v0}, Sun ${vs}, escape ${ve} km/s`]] }, { title: 'Result', facts: facts.map((f) => [f[0], f[1]] as [string, string]) }, { title: 'Recoil spectrum', figure: f1 }, { title: 'Annual modulation', figure: f2 }, { title: 'Exclusion limit', figure: f3 }];
+  }
+
+  const loadPre = (id: string) => { const p = PRE.find((x) => x.id === id); if (!p) return; inp('.dm-m').value = String(p.m); inp('.dm-s').value = String(p.s); sel('.dm-t').value = p.t; inp('.dm-e1').value = String(p.e1); inp('.dm-e2').value = String(p.e2); inp('.dm-x').value = String(p.x); inp('.dm-eff').value = '1'; compute(); };
+  const reset = () => { inp('.dm-rho').value = DEF.rho; inp('.dm-v0').value = DEF.v0; inp('.dm-vs').value = DEF.vs; inp('.dm-ve').value = DEF.ve; inp('.dm-n').value = DEF.n; inp('.dm-b').value = DEF.b; inp('.dm-cl').value = DEF.cl; };
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 300); };
+  sel('.dm-pre').addEventListener('change', () => loadPre(sel('.dm-pre').value));
+  ['.dm-m', '.dm-s', '.dm-e1', '.dm-e2', '.dm-x', '.dm-eff', '.dm-rho', '.dm-v0', '.dm-vs', '.dm-ve', '.dm-n', '.dm-b', '.dm-cl'].forEach((c) => inp(c).addEventListener('input', () => { sel('.dm-pre').value = ''; later(); }));
+  sel('.dm-t').addEventListener('change', () => { sel('.dm-pre').value = ''; compute(); });
+  q('.dm-reset').addEventListener('click', () => { reset(); compute(); });
+  q('.dm-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'wimp-recoil-spectrum.csv', 'text/csv'));
+  q('.dm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.dm-copy').textContent = 'Copied'; } catch { q('.dm-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.dm-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { ['.dm-f1', '.dm-f2', '.dm-f3'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i])); });
+  window.addEventListener('resize', () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); });
+  wireDownloads(q('.dl'), () => ({ title: 'Dark matter detection', subtitle: copyText.split('\n')[0] ?? '', file: 'dark-matter-detection', sections: report }));
+  reset(); sel('.dm-pre').value = 'xe100'; loadPre('xe100');
+</script>
+
+<style is:inline>
+  .dm .dm-big { margin: 0 0 12px; }
+  .dm .dm-facts { margin-bottom: 12px; }
+</style>
