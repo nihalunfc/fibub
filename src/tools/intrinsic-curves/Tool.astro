@@ -1,0 +1,297 @@
+---
+// #T1605 Curvature curves: build a plane curve from its curvature kappa(s), or draw one and read its curvature.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ic">
+  <div class="ax-card">
+    <div class="ax-row ic-top">
+      <label class="ic-w">Example <select class="ic-ex" aria-label="Example"></select></label>
+      <div class="ax-seg ic-mode" role="group" aria-label="Mode"><button type="button" data-m="type" aria-pressed="true">Type κ(s)</button><button type="button" data-m="draw" aria-pressed="false">Draw a curve</button></div>
+    </div>
+    <p class="ic-what ax-help"></p>
+    <div class="ic-typed">
+      <label class="ic-w2">Curvature κ(s) = <input class="ic-k" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="text" aria-label="Curvature as a formula in s" /></label>
+      <div class="ax-grid ic-nums">
+        <label>s from <input class="ic-s0" inputmode="decimal" /></label>
+        <label>s to <input class="ic-s1" inputmode="decimal" /></label>
+        <label>a <input class="ic-a" inputmode="decimal" /></label>
+        <label>b <input class="ic-b" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-help">s is the distance travelled along the curve. a and b are two numbers you can use in the formula. Functions: sin, cos, exp, sqrt, abs, ln, pi.</p>
+      <p class="ax-err ic-err" hidden></p>
+    </div>
+    <div class="ic-drawn" hidden>
+      <p class="ax-help">Drag a finger or the mouse over the picture below to draw. Finish near where you started to make a closed loop.</p>
+      <div class="ax-row"><button type="button" class="btn secondary small ic-clear">Clear drawing</button></div>
+    </div>
+    <div class="ax-row ic-opts">
+      <label class="ax-check"><input type="checkbox" class="ic-comb" checked /> Curvature comb</label>
+      <label class="ic-sl">Comb size <input type="range" class="ic-cs" min="0.25" max="4" step="0.05" value="1" aria-label="Comb size" /></label>
+    </div>
+    <p class="ax-help">The comb draws a short spike at each point, pointing to the side the curve bends to, as long as the curvature there. Long spikes mean a tight bend; the spikes flip sides at an inflection.</p>
+    <canvas class="ic-cv" role="img" aria-label="The curve" width="640" height="480"></canvas>
+    <p class="ic-read" aria-live="polite">Tap or move over the curve to read it.</p>
+    <p class="ic-note" aria-live="polite" hidden></p>
+    <p class="ax-help ic-why"></p>
+  </div>
+  <div class="ax-card">
+    <h2>What the curve does</h2>
+    <p class="ic-verdict"></p>
+    <dl class="ax-facts ic-facts"></dl>
+    <h3 class="ic-h3">Curvature along the curve</h3>
+    <canvas class="ic-kv" role="img" aria-label="Curvature against arc length" width="640" height="220"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ic-png">PNG</button><button type="button" class="btn secondary ic-csv">CSV</button><button type="button" class="btn secondary ic-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ic-top { align-items: end; margin-top: 4px; }
+  .ic-w { flex: 1 1 240px; max-width: 420px; }
+  .ic-w2 { display: grid; gap: 4px; margin-top: 10px; }
+  .ic-w2 input, .ic-k { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .ic-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
+  .ic-opts { margin-top: 10px; }
+  .ic-sl { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; }
+  .ic-sl input { width: 140px; accent-color: var(--accent); }
+  .ic-cv, .ic-kv { display: block; width: 100%; max-width: 680px; height: auto; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .ic.is-draw .ic-cv { touch-action: none; }
+  .ic-read { margin: 8px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-height: 1.4em; }
+  .ic-note { margin: 6px 0 0; font-size: 14px; color: var(--warn); }
+  .ic-h3 { font-size: 16px; margin: 16px 0 0; }
+  .ic-verdict { margin: 0 0 12px; font-size: 15px; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/intrinsic-curves';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { parseEq, fillBox } from '../../lib/eq-param';
+
+  const root = document.querySelector('.ic') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.ic-cv'), kv = $<HTMLCanvasElement>('.ic-kv');
+  const kBox = $<HTMLInputElement>('.ic-k'), s0Box = $<HTMLInputElement>('.ic-s0'), s1Box = $<HTMLInputElement>('.ic-s1'), aBox = $<HTMLInputElement>('.ic-a'), bBox = $<HTMLInputElement>('.ic-b');
+  const PI = Math.PI;
+  const f = (v: number, n = 5) => { if (!Number.isFinite(v)) return 'not defined'; const t = sig(v, n); return t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
+  const num = (s: string) => { const t = s.trim().replace(',', '.').replace(/π/g, 'pi'); if (!t) return NaN; try { const n = parse(t); if (variables(n).length) return NaN; return compile(n, [])([]); } catch { return NaN; } };
+
+  type Ex = { name: string; k: string; s0: string; s1: string; a: string; b: string; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { name: 'Circle: constant curvature', k: 'a', s0: '0', s1: '2*pi', a: '1', b: '1', why: 'Curvature 1 everywhere is a circle of radius 1. Going once round turns the tangent by exactly 2π, so it closes. Change a to see the radius 1/a.' },
+    { name: 'Clothoid (Euler spiral): κ grows with s', k: 'a*s', s0: '0', s1: '6', a: '1', b: '1', why: 'Curvature that rises in step with the distance gives the clothoid, whose coordinates are the Fresnel integrals: x = ∫cos(s²/2) ds, y = ∫sin(s²/2) ds. It spirals in towards the limit point (0.886, 0.886) without ever reaching it. It is the curve of a steering wheel turned at a steady rate.' },
+    { name: 'Road or rail transition curve', k: 's/(a*b)', s0: '0', s1: '60', a: '100', b: '60', why: 'A road that jumps from straight to a bend of radius 100 m throws you sideways. A clothoid of length 60 m (b) eases the curvature from 0 to 1/100 (a is the final radius) so the sideways push builds up gradually. Look at the κ graph: a straight ramp.' },
+    { name: 'Logarithmic spiral: κ = 1/(a s)', k: '1/(a*s)', s0: '0.02', s1: '4', a: '0.2', b: '1', why: 'Curvature inversely proportional to the distance gives the equiangular spiral of shells and galaxies. It keeps the same shape at every scale and winds round its centre infinitely often while the length stays finite (start at s = 0.02 here, since κ is infinite at 0).' },
+    { name: 'Catenary: κ = a/(a² + s²)', k: 'a/(a^2+s^2)', s0: '0', s1: '4', a: '1', b: '1', why: 'This curvature is the natural equation of the hanging chain y = a cosh(x/a). Start at the lowest point (s = 0) and climb the right branch; the left branch is its mirror image. It is the curve with the lowest centre of gravity, and flipped over, the shape of an arch.' },
+    { name: 'Closed wavy loop: κ = 1 + a cos(b s)', k: '1+a*cos(b*s)', s0: '0', s1: '2*pi', a: '1.5', b: '3', why: 'The curvature wobbles around 1. Because the wobble averages to zero and the tangent turns by exactly 2π, the curve closes (for any a, as long as b is not 1). With a above 1 the curvature goes negative at times: those are the inflections, where the comb flips sides.' },
+    { name: 'Turning number 2: κ = 2 + a cos(b s)', k: '2+a*cos(b*s)', s0: '0', s1: '2*pi', a: '0.5', b: '3', why: 'The tangent turns by 4π, so the curve goes round twice and must cross itself. Hopf’s Umlaufsatz (turning tangent theorem): a simple closed curve (no crossings) has turning number exactly 1 or −1.' },
+    { name: 'κ = sin s: the turning cancels, the curve drifts', k: 'sin(s)', s0: '0', s1: '2*pi', a: '1', b: '1', broken: true, why: 'Broken as a closed curve: κ = sin s turns left for π and right for π, so the total turning is 0 and the curve wanders off like an S that never comes back. A closed curve needs total turning to be a whole number of full turns, and also ∫ e^(iθ) ds = 0.' },
+    { name: 'Broken: κ = 1.1 never closes', k: 'a', s0: '0', s1: '2*pi', a: '1.1', b: '1', broken: true, why: 'A circle of radius 1/1.1 has circumference 5.71, but you walk 2π = 6.28 along it, so you overshoot the start and the tangent ends 0.63 rad past where it began. The total turning 6.91 is not a multiple of 2π. Try s to = 2π/1.1.' },
+    { name: 'Broken: a pole in the curvature at s = 2', k: '1/(s-2)', s0: '0', s1: '4', a: '1', b: '1', broken: true, why: 'κ is infinite at s = 2: the curve would have to turn through a corner in zero distance. The tool stops tracing just before it and says so. Real curves (with finite curvature) cannot have this.' },
+  ];
+
+  // ---------- state ----------
+  let mode: 'type' | 'draw' = 'type';
+  let tr: C.Traced | null = null, sm: C.Summary | null = null, stopped = '';
+  let probe = -1;
+  let drawPts: number[][] = [], drawing = false, drawnClosed = false;
+  const W = 640, H = 480;
+  let view = { x0: 0, y0: 0, sc: 1, ox: 0, oy: 0 };
+  const exSel = $<HTMLSelectElement>('.ic-ex');
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.broken ? 'Broken: ' : ''}${e.name.replace(/^Broken: /, '')}</option>`).join('');
+  const showErr = (m: string) => { const e = $('.ic-err'); e.textContent = m; (e as HTMLElement).hidden = !m; };
+
+  function loadEx(i: number) {
+    const e = EX[i];
+    kBox.value = e.k; s0Box.value = e.s0; s1Box.value = e.s1; aBox.value = e.a; bBox.value = e.b; $('.ic-why').textContent = e.why;
+    setMode('type', false); probe = -1; recompute();
+  }
+  function setMode(m: 'type' | 'draw', redo = true) {
+    mode = m; root.classList.toggle('is-draw', m === 'draw');
+    root.querySelectorAll<HTMLButtonElement>('.ic-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    ($('.ic-typed') as HTMLElement).hidden = m === 'draw'; ($('.ic-drawn') as HTMLElement).hidden = m === 'type';
+    $('.ic-what').textContent = m === 'type' ? 'Type how sharply the curve bends at each distance s along it. The tool walks along the path turning the heading by κ every step.' : 'Draw any curve. The tool smooths it, measures how sharply it bends at each point and adds up the total turning.';
+    if (m === 'draw') { $('.ic-why').textContent = 'Corners in a hand-drawn line show up as very tall comb spikes; smooth parts have short ones. Draw an oval and the turning number comes out as 1; draw a figure of eight and it is 0.'; }
+    probe = -1; if (redo) recompute();
+  }
+
+  function recompute() {
+    stopped = ''; showErr('');
+    if (mode === 'type') {
+      const a = num(aBox.value), b = num(bBox.value), s0 = num(s0Box.value), s1 = num(s1Box.value);
+      if (![a, b, s0, s1].every(Number.isFinite)) { showErr('Type plain numbers in s from, s to, a and b (pi is allowed).'); tr = null; sm = null; render(); return; }
+      if (!(s1 > s0)) { showErr('s to must be larger than s from.'); tr = null; sm = null; render(); return; }
+      if (s1 - s0 > 1e5) { showErr('That range is very long. Keep it under 100,000.'); tr = null; sm = null; render(); return; }
+      let fn: (v: ArrayLike<number>) => number;
+      try {
+        const ast = parse(kBox.value.replace(/^\s*(κ|k|kappa)\s*\(\s*s\s*\)\s*=/i, ''));
+        const bad = variables(ast).filter((v) => !['s', 'a', 'b'].includes(v));
+        if (bad.length) { showErr(`"${bad[0]}" is not known here. Use s (distance along the curve), a and b.`); tr = null; sm = null; render(); return; }
+        fn = compile(ast, ['s', 'a', 'b']);
+      } catch (e) { showErr(e instanceof ExprError ? `${e.message}. Check the formula near character ${e.at + 1}.` : 'That formula cannot be read.'); tr = null; sm = null; render(); return; }
+      const n = 6000;
+      tr = C.traceCurve((s) => fn([s, a, b]), s0, s1, n);
+      if (tr.s.length < 2) { showErr('κ is not a finite number at the start. Try a different "s from".'); tr = null; sm = null; render(); return; }
+      if (tr.s.length < n + 1) stopped = `Stopped at s = ${f(tr.s[tr.s.length - 1], 6)}: κ is infinite or not a number just beyond it, so the curve cannot continue.`;
+      sm = C.summarise(tr, 1e-3);
+    } else analyseDrawing();
+    render();
+  }
+
+  function analyseDrawing() {
+    tr = null; sm = null;
+    if (drawPts.length < 8) return;
+    const px = drawPts.map((p) => p[0]), py = drawPts.map((p) => -p[1]);
+    let len = 0; for (let i = 1; i < px.length; i++) len += Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1]);
+    const gap = Math.hypot(px[0] - px[px.length - 1], py[0] - py[py.length - 1]);
+    drawnClosed = len > 40 && gap < 0.12 * len;
+    if (drawnClosed) { px.push(px[0]); py.push(py[0]); }
+    const r = C.resample(px, py, 300, drawnClosed ? 6 : 8); // light smoothing removes pen jitter
+    const t = C.curvatureOfPoints(r.x, r.y);
+    const sc = 1 / 100; // pixels to hundred-pixel units so numbers read nicely
+    for (let i = 0; i < t.s.length; i++) { t.s[i] *= sc; t.x[i] *= sc; t.y[i] *= sc; t.kappa[i] /= sc; }
+    tr = t; sm = C.summarise(t, 0.05);
+    if (drawnClosed) { sm.closed = true; sm.gap = 0; }
+  }
+
+  // ---------- drawing ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function fit(pal: Palette, w: number, h: number) {
+    if (!tr || !sm) return;
+    const t = tr; const kmax = sm.maxAbsKappa || 1;
+    let [x0, y0, x1, y1] = sm.bbox;
+    const span = Math.max(x1 - x0, y1 - y0, 1e-9);
+    const cs = combScale(span, kmax);
+    if (showComb()) for (let i = 0; i < t.s.length; i += 4) { const tx = t.x[i] - Math.sin(t.theta[i]) * t.kappa[i] * cs, ty = t.y[i] + Math.cos(t.theta[i]) * t.kappa[i] * cs; x0 = Math.min(x0, tx); x1 = Math.max(x1, tx); y0 = Math.min(y0, ty); y1 = Math.max(y1, ty); }
+    const m = 22, sc = Math.min((w - 2 * m) / Math.max(x1 - x0, 1e-9), (h - 2 * m) / Math.max(y1 - y0, 1e-9));
+    view = { x0, y0, sc, ox: (w - sc * (x1 - x0)) / 2, oy: (h - sc * (y1 - y0)) / 2 };
+    void pal;
+  }
+  const showComb = () => $<HTMLInputElement>('.ic-comb').checked;
+  const combScale = (span: number, kmax: number) => (0.14 * span / kmax) * Number($<HTMLInputElement>('.ic-cs').value);
+  const px = (x: number) => view.ox + (x - view.x0) * view.sc, py = (y: number, h: number) => h - view.oy - (y - view.y0) * view.sc;
+
+  function drawCurve(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (mode === 'draw' && drawPts.length && !tr) { // live pen
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.beginPath(); drawPts.forEach((p, i) => (i ? ctx.lineTo(p[0] * w / cv.clientWidth, p[1] * h / cv.clientHeight) : ctx.moveTo(p[0] * w / cv.clientWidth, p[1] * h / cv.clientHeight))); ctx.stroke(); return;
+    }
+    if (!tr || !sm) {
+      ctx.fillStyle = pal.muted; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(mode === 'draw' ? 'Draw here with a finger or the mouse' : 'No curve to show yet', w / 2, h / 2); return;
+    }
+    fit(pal, w, h);
+    const t = tr, span = Math.max(sm.bbox[2] - sm.bbox[0], sm.bbox[3] - sm.bbox[1], 1e-9), cs = combScale(span, sm.maxAbsKappa || 1);
+    // faint axes at the origin of the curve
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(0, py(t.y[0], h)); ctx.lineTo(w, py(t.y[0], h)); ctx.moveTo(px(t.x[0]), 0); ctx.lineTo(px(t.x[0]), h); ctx.stroke();
+    if (showComb()) {
+      const every = Math.max(1, Math.round(t.s.length / 140));
+      ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1; ctx.beginPath();
+      const tips: number[][] = [];
+      for (let i = 0; i < t.s.length; i += every) { const tx = t.x[i] - Math.sin(t.theta[i]) * t.kappa[i] * cs, ty = t.y[i] + Math.cos(t.theta[i]) * t.kappa[i] * cs; ctx.moveTo(px(t.x[i]), py(t.y[i], h)); ctx.lineTo(px(tx), py(ty, h)); tips.push([px(tx), py(ty, h)]); }
+      ctx.stroke(); ctx.lineWidth = 1.2; ctx.beginPath(); tips.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke();
+    }
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (let i = 0; i < t.s.length; i++) (i ? ctx.lineTo(px(t.x[i]), py(t.y[i], h)) : ctx.moveTo(px(t.x[i]), py(t.y[i], h)));
+    ctx.stroke();
+    if (probe >= 0 && probe < t.s.length && Number.isFinite(t.kappa[probe]) && Math.abs(t.kappa[probe]) > 1e-9) { // osculating circle
+      const k = t.kappa[probe], r = 1 / Math.abs(k), cx = t.x[probe] - Math.sin(t.theta[probe]) / k, cy = t.y[probe] + Math.cos(t.theta[probe]) / k;
+      if (r * view.sc < 4 * Math.max(w, h)) { ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(px(cx), py(cy, h), r * view.sc, 0, 2 * PI); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    const dot = (i: number, col: string, r = 6) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px(t.x[i]), py(t.y[i], h), r, 0, 2 * PI); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.stroke(); };
+    dot(0, pal.good); dot(t.s.length - 1, pal.bad, 5);
+    if (probe >= 0 && probe < t.s.length) dot(probe, pal.ink, 5);
+    ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('start', Math.min(w - 40, px(t.x[0]) + 9), py(t.y[0], h) + 4);
+  }
+  function drawK(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (!tr) return;
+    const t = tr, n = t.s.length, sa = t.s[0], sb = t.s[n - 1];
+    const ks = Array.from(t.kappa).filter(Number.isFinite).sort((p, q) => p - q);
+    let lo = Math.min(0, ks[Math.floor(ks.length * 0.01)] ?? 0), hi = Math.max(0, ks[Math.floor(ks.length * 0.99)] ?? 1); if (!(hi > lo)) { lo = -1; hi = 1; }
+    const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+    const L = 46, R = 10, T = 10, B = 26, X = (s: number) => L + ((s - sa) / (sb - sa || 1)) * (w - L - R), Y = (k: number) => T + (1 - (Math.max(lo, Math.min(hi, k)) - lo) / (hi - lo)) * (h - T - B);
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    const yt = niceTicks(lo, hi, 5), xt = niceTicks(sa, sb, 6), ys = yt.length > 1 ? yt[1] - yt[0] : 1, xs = xt.length > 1 ? xt[1] - xt[0] : 1;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of yt) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(w - R, Y(v)); ctx.stroke(); ctx.fillText(tickLabel(v, ys), L - 5, Y(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const v of xt) { ctx.beginPath(); ctx.moveTo(X(v), T); ctx.lineTo(X(v), h - B); ctx.stroke(); ctx.fillText(tickLabel(v, xs), X(v), h - B + 5); }
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(w - R, Y(0)); ctx.stroke();
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i < n; i++) (i ? ctx.lineTo(X(t.s[i]), Y(t.kappa[i])) : ctx.moveTo(X(t.s[i]), Y(t.kappa[i]))); ctx.stroke();
+    if (probe >= 0 && probe < n) { ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(X(t.s[probe]), Y(t.kappa[probe]), 5, 0, 2 * PI); ctx.fill(); }
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('κ against s', w - R - 2, T + 2);
+  }
+  function paintCanvas(c: HTMLCanvasElement, W0: number, H0: number, fn: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => void) {
+    const d = dpr(), cssW = Math.max(240, Math.min(680, c.parentElement!.clientWidth - 34));
+    const w = cssW, h = Math.round(cssW * H0 / W0);
+    c.width = Math.round(w * d); c.height = Math.round(h * d);
+    const ctx = c.getContext('2d')!; ctx.setTransform(d, 0, 0, d, 0, 0);
+    fn(ctx, w, h, pagePalette());
+  }
+  function draw() { paintCanvas(cv, W, H, drawCurve); paintCanvas(kv, 640, 220, drawK); }
+
+  function render() {
+    const facts = $('.ic-facts'), v = $('.ic-verdict'), note = $('.ic-note') as HTMLElement;
+    note.hidden = !stopped; note.textContent = stopped;
+    if (!tr || !sm) { facts.replaceChildren(); v.textContent = mode === 'draw' ? 'Draw a curve to see its numbers.' : 'Fix the message above to see the curve.'; $('.ic-read').textContent = ''; draw(); return; }
+    const row = (k: string, val: string, sub = '') => `<div><dt>${k}</dt><dd>${val}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    const turns = sm.turns;
+    facts.innerHTML = row('Length', f(sm.length)) + row('Total turning', `${f(sm.turning)} rad`, `${f((sm.turning * 180) / PI, 6)}°`) + row('Turning number', f(turns, 5), 'total turning ÷ 2π') +
+      row('End to start', f(sm.gap, 4), mode === 'draw' ? 'gap before closing' : 'distance apart') + row('Inflections', String(sm.inflections), 'where κ changes sign') + row('Largest |κ|', f(sm.maxAbsKappa), sm.maxAbsKappa > 0 ? `smallest radius ${f(1 / sm.maxAbsKappa)}` : '') + row('Self-crossings', String(sm.selfCrossings));
+    let msg: string;
+    const k = Math.round(turns);
+    if (mode === 'draw') msg = drawnClosed ? `Closed loop drawn. Turning number ${k}. ${sm.selfCrossings === 0 ? (Math.abs(k) === 1 ? 'No crossings and turning number ±1, as Hopf’s Umlaufsatz says for a simple closed curve.' : '') : `The line crosses itself ${sm.selfCrossings} time${sm.selfCrossings === 1 ? '' : 's'}, so the turning number does not have to be ±1.`}` : `Open curve: it turns by ${f((sm.turning * 180) / PI, 4)}° in total. Finish near the start to close it.`;
+    else if (sm.closed) msg = `It closes: the end meets the start with the same heading. Turning number ${k}.${sm.selfCrossings === 0 ? (Math.abs(k) === 1 ? ' No crossings, so by Hopf’s Umlaufsatz the turning number must be ±1, and it is.' : '') : ` It crosses itself ${sm.selfCrossings} time${sm.selfCrossings === 1 ? '' : 's'}.`}`;
+    else if (!sm.turnsWhole) msg = `It does not close, and never can with this length: the total turning is ${f(turns, 4)} full turns, not a whole number, so the curve ends heading ${f((sm.angleGap * 180) / PI, 3)}° away from where it started.`;
+    else msg = `The tangent returns to its starting direction (${k} full turn${Math.abs(k) === 1 ? '' : 's'}) but the end is ${f(sm.gap, 4)} away from the start, so the path is not closed. A closed curve also needs the small steps to cancel: ∫ cos θ ds = 0 and ∫ sin θ ds = 0.`;
+    v.textContent = msg; v.className = 'ic-verdict';
+    $('.ic-read').textContent = probe >= 0 ? readText(probe) : 'Tap or move over the curve to read it.';
+    draw();
+  }
+  function readText(i: number) {
+    const t = tr!, k = t.kappa[i];
+    return `s = ${f(t.s[i], 5)}   point (${f(t.x[i], 5)}, ${f(t.y[i], 5)})   κ = ${f(k, 5)}${Math.abs(k) > 1e-9 ? `   radius of bend 1/κ = ${f(1 / Math.abs(k), 5)}` : '   (straight here)'}   heading ${f((t.theta[i] * 180) / PI, 5)}°`;
+  }
+
+  // ---------- pointer ----------
+  function nearest(ev: PointerEvent) {
+    if (!tr) return;
+    const r = cv.getBoundingClientRect(), h = r.height, x = ev.clientX - r.left, y = ev.clientY - r.top;
+    let best = -1, bd = 1e18;
+    for (let i = 0; i < tr.s.length; i++) { const dx = px(tr.x[i]) * (r.width / (cv.width / dpr())) - x, dy = py(tr.y[i], cv.height / dpr()) * (h / (cv.height / dpr())) - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+    probe = best; $('.ic-read').textContent = readText(best); draw();
+  }
+  cv.addEventListener('pointerdown', (ev) => {
+    if (mode === 'draw') { drawing = true; drawPts = [[ev.clientX - cv.getBoundingClientRect().left, ev.clientY - cv.getBoundingClientRect().top]]; tr = null; sm = null; cv.setPointerCapture(ev.pointerId); draw(); ev.preventDefault(); return; }
+    nearest(ev);
+  });
+  cv.addEventListener('pointermove', (ev) => {
+    if (mode === 'draw') { if (!drawing) { if (tr) nearest(ev); return; } const r = cv.getBoundingClientRect(); drawPts.push([ev.clientX - r.left, ev.clientY - r.top]); draw(); return; }
+    if (ev.pointerType === 'mouse' || ev.buttons) nearest(ev);
+  });
+  const up = () => { if (drawing) { drawing = false; probe = -1; recompute(); } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+  // ---------- wiring ----------
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+  root.querySelectorAll<HTMLButtonElement>('.ic-mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as 'type' | 'draw')));
+  for (const el of [kBox, s0Box, s1Box, aBox, bBox]) el.addEventListener('input', () => { probe = -1; recompute(); });
+  $('.ic-comb').addEventListener('change', draw); $('.ic-cs').addEventListener('input', draw);
+  $('.ic-clear').addEventListener('click', () => { drawPts = []; tr = null; sm = null; probe = -1; recompute(); });
+  window.addEventListener('resize', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  $('.ic-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), w = 960, h = 720; c.width = w; c.height = h; const ctx = c.getContext('2d')!;
+    const keep = view; drawCurve(ctx, w, h, { ...pagePalette() }); view = keep;
+    c.toBlob((b) => b && save(b, 'curvature-curve.png', 'image/png'));
+  });
+  $('.ic-csv').addEventListener('click', () => { if (!tr) return; const rows: (string | number)[][] = [['s', 'x', 'y', 'heading_rad', 'curvature']]; for (let i = 0; i < tr.s.length; i += Math.max(1, Math.floor(tr.s.length / 2000))) rows.push([tr.s[i], tr.x[i], tr.y[i], tr.theta[i], tr.kappa[i]]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'curvature-curve.csv', 'text/csv'); });
+  $('.ic-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(`${$('.ic-verdict').textContent}\n` + Array.from(root.querySelectorAll('.ic-facts div')).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.textContent}`).join('\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  loadEx(0);
+  { const e = parseEq(location.search, 1)[0]; if (e) { fillBox(kBox, e.replace(/^\s*(κ|k|kappa)\s*\(\s*s\s*\)\s*=\s*/i, '')); recompute(); } }
+</script>
