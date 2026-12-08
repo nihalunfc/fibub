@@ -12,7 +12,7 @@ order: 20
 icon: curve
 works: offline
 updated: 2026-11-08
-related: [magnitude-flux-converter, plot-maker, uncertainty-calculator, observing-log, transit-fitter]
+related: [magnitude-flux-converter, plot-maker, uncertainty-calculator, observing-log, transit-fitter, gaussian-process]
 sources:
   - "Method: generalised Lomb–Scargle (Zechmeister and Kürster 2009) with Baluev (2008) false alarm levels."
   - "Example data: simulated by fibub."
