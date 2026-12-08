@@ -12,7 +12,7 @@ order: 1
 icon: chart
 works: offline
 updated: 2026-11-08
-related: [molar-mass-calculator, calibration-curve, chromatography-calculator, plot-maker]
+related: [molar-mass-calculator, calibration-curve, chromatography-calculator, plot-maker, rheology-analyser]
 sources:
   - "Atomic weights: IUPAC/CIAAW standard atomic weights (abridged values)."
   - "Example: a simulated polymer and calibration standards made by fibub."
