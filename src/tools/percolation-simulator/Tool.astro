@@ -41,7 +41,7 @@ import Downloads from '../../components/Downloads.astro';
       <label>Side L <input class="pc-L" inputmode="numeric" value="128" /></label>
       <label title="Number of lattices used for the cluster-size distribution and the fractal dimension">Lattices <input class="pc-ns" inputmode="numeric" value="20" /></label>
     </div>
-    <div class="ax-row" style="margin-top:8px"><label class="pc-chk"><input type="checkbox" class="pc-frac" checked /> Box-count the fractal dimension (2D)</label></div>
+    <div class="ax-row" style="margin-top:8px"><label class="pc-chk"><input type="checkbox" class="pc-frac" checked /> Measure the fractal dimension (2D): mass-radius and box counting</label></div>
     <p class="ax-err pc-serr" hidden></p>
     <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pc-snap">Draw clusters</button><span class="ax-help pc-sprog" style="margin:0"></span></div>
     <div class="pc-sout" hidden>
@@ -185,7 +185,9 @@ import Downloads from '../../components/Downloads.astro';
         ['Occupied sites', `${s.occupied} of ${s.n}`], ['Largest cluster', String(s.largest), `${fmt(100 * s.pinf, 3)} % of all sites`], ['Mean size of the finite clusters', fmt(s.meanSize, 4), 'sum of s^2 over sum of s, largest left out'],
       ];
       if (d.fit) f.push(['Cluster-size exponent tau', `${fmt(-d.fit.slope, 3)} ± ${fmt(d.fit.se, 2)}`, `n_s ~ s^-tau from ${d.fit.n} log bins; at p_c: ${dim === 2 ? '187/91 = 2.055' : '2.189'}. Only meaningful close to p_c (here p_c = ${fmt(kn.pc, 4)})`]);
-      if (d.frac && !d.frac.error) f.push(['Fractal dimension (box counting)', `${fmt(d.frac.d, 3)} ± ${fmt(d.frac.se, 2)}`, `of the ${s.spans ? 'spanning' : 'largest'} cluster, ${d.frac.used} lattices; at p_c: 91/48 = 1.896 in 2D`]);
+      if (d.mass && !d.mass.error) f.push(['Fractal dimension (mass-radius)', `${fmt(d.mass.d, 3)} ± ${fmt(d.mass.se, 2)}`, `spanning cluster, ${d.mass.used} lattices with a spanning cluster, radii ${d.mass.window[0]} to ${d.mass.window[1]}; at p_c: 91/48 = 1.896 in 2D (the more accurate of the two)`]);
+      else if (d.mass?.error) f.push(['Fractal dimension (mass-radius)', '–', d.mass.error]);
+      if (d.frac && !d.frac.error) f.push(['Fractal dimension (box counting)', `${fmt(d.frac.d, 3)} ± ${fmt(d.frac.se, 2)}`, `of the ${s.spans ? 'spanning' : 'largest'} cluster, ${d.frac.used} lattices; at p_c: 91/48 = 1.896 in 2D (reads about 4 % low on lattices up to 512, a known bias of box counting)`]);
       else if (d.frac?.error) f.push(['Fractal dimension', '–', d.frac.error]);
       setFacts(q('.pc-sfacts'), f);
       const b = d.cd.bins; draw('.pc-f5', 'f5', { series: [line('measured', b.map((x: any) => x.s), b.map((x: any) => x.n), 'both', { marker: 'circle', size: 3 })], xLog: true, yLog: true, xLabel: 'cluster size s', yLabel: 'clusters of size s per site, n_s', w: 640, h: 300, legend: 'none' }, 'Cluster-size distribution');

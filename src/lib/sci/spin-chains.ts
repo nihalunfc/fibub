@@ -340,7 +340,15 @@ export function analyse(m: Model, o: Opts = {}): Analysis {
   const bad = validate(m); if (bad) throw new Error(bad);
   const cons = conservesSz(m);
   let mz2: number | null = null;
-  if (cons) { mz2 = o.mz2 === undefined || o.mz2 === 'auto' ? autoSector(m) : o.mz2; if (Math.abs(mz2!) > 2 * m.S * m.L || ((mz2! + 2 * m.S * m.L) % 2 !== 0)) throw new Error(`Total Sz = ${mz2! / 2} is not possible for ${m.L} spin-${m.S === 1 ? '1' : '1/2'} sites.`); }
+  if (cons) { const auto = o.mz2 === undefined || o.mz2 === 'auto'; mz2 = auto ? autoSector(m) : o.mz2;
+    // A z field moves the ground state to the sector with the spin pointing against it: walk towards that side while the lowest level keeps falling.
+    if (auto && (m.hz !== 0 || m.hd !== 0)) {
+      const top = Math.round(2 * m.S * m.L), dir = (m.hz !== 0 ? m.hz : m.hd) > 0 ? -2 : 2, e = (z: number) => lowest(buildH(m, makeBasis(m.S, m.L, z)), 1, false, o.seed ?? 1, 700).values[0];
+      let cur = mz2!, ec = e(cur);
+      for (let it = 0; it < top; it++) { const nx = cur + dir; if (Math.abs(nx) > top) break; const en = e(nx); if (en < ec - 1e-12) { cur = nx; ec = en; } else break; }
+      mz2 = cur;
+    }
+    if (Math.abs(mz2!) > 2 * m.S * m.L || ((mz2! + 2 * m.S * m.L) % 2 !== 0)) throw new Error(`Total Sz = ${mz2! / 2} is not possible for ${m.L} spin-${m.S === 1 ? '1' : '1/2'} sites.`); }
   const B = makeBasis(m.S, m.L, mz2), H = buildH(m, B), want = Math.max(1, Math.min(o.k ?? 4, B.n));
   const needVec = !!(o.ent || o.corr);
   let allLevels: number[] | null = null, low: Low, ratioNote = '';
@@ -383,7 +391,12 @@ export const PRESETS: Preset[] = [
   { id: 'j1j2', name: 'J1-J2 chain at J2 = 0.5 (periodic, L = 14)', S: 0.5, periodic: true, L: 14, p: { Jx: 1, Jy: 1, Jz: 1, J2: 0.5 }, note: 'Majumdar-Ghosh point: the ground state is a product of singlets, energy per site -3/8.' },
   { id: 'chaos', name: 'Chaotic XXZ with a defect (open, L = 12)', S: 0.5, periodic: false, L: 12, p: { Jx: 1, Jy: 1, Jz: 0.5, J2: 0.5, hd: 0.9 }, note: 'Next-nearest couplings plus a field on site 2 break integrability and the reflection symmetry: the level-spacing ratio moves from Poisson (0.386) towards GOE (0.531).' },
   { id: 'aklt', name: 'Spin-1 AKLT-like chain (open, L = 8)', S: 1, periodic: false, L: 8, p: { Jx: 1, Jy: 1, Jz: 1 }, note: 'Spin-1 Heisenberg (Haldane) chain: gapped, with a gap of about 0.41 J in the thermodynamic limit.' },
+  { id: 'heis-field', name: 'Heisenberg ring with a uniform field (L = 5, h = 1 in sigma units)', S: 0.5, periodic: true, L: 5, p: { Jx: 4, Jy: 4, Jz: 4, hz: 2 }, note: 'H = sum sigma.sigma + h sum sigma^z with h = 1 (sigma = 2S; set Couplings in to Pauli matrices to read it as Jx = Jy = Jz = 1, hz = 1). An odd ring has total spin 1/2, so the field lowers the ground energy from -7.4721 to -8.4721 (an even ring is a singlet and does not feel it: -11.2111 for 6 sites).' },
 ];
+/** Pauli-sigma convention for spin 1/2 (as in most papers): H = sum Jx sx sx + ... + hx sum sx + hz sum sz, with sigma = 2 S. Converts a model entered in sigma units to the S units used inside: couplings (J, D) times 4, fields times 2 (the next-nearest ratio J2 is unchanged). */
+export const SIGMA_FACTOR: Record<'Jx' | 'Jy' | 'Jz' | 'J2' | 'hx' | 'hz' | 'D' | 'hd', number> = { Jx: 4, Jy: 4, Jz: 4, J2: 1, hx: 2, hz: 2, D: 4, hd: 2 };
+export const fromSigma = (m: Model): Model => { const o = { ...m }; for (const k of Object.keys(SIGMA_FACTOR) as (keyof typeof SIGMA_FACTOR)[]) o[k] = m[k] * SIGMA_FACTOR[k]; return o; };
+export const toSigma = (m: Model): Model => { const o = { ...m }; for (const k of Object.keys(SIGMA_FACTOR) as (keyof typeof SIGMA_FACTOR)[]) o[k] = m[k] / SIGMA_FACTOR[k]; return o; };
 export const modelFrom = (S: 0.5 | 1, L: number, periodic: boolean, p: Partial<Model>): Model => ({ S, L, periodic, Jx: 0, Jy: 0, Jz: 0, J2: 0, hx: 0, hz: 0, D: 0, hd: 0, ...p });
 
 // ---------------------------------------------------------------- real-time quench

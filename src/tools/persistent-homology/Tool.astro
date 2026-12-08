@@ -7,20 +7,20 @@ import Downloads from '../../components/Downloads.astro';
   <div class="ax-card">
     <h2>Data</h2>
     <div class="ax-grid">
-      <label>Source <select class="ph-src"><option value="circle">Example: circle</option><option value="two-circles">Example: two circles</option><option value="figure-eight">Example: figure eight</option><option value="clusters">Example: three clusters</option><option value="sphere">Example: sphere (3D)</option><option value="torus">Example: torus surface (3D)</option><option value="flat-torus">Example: flat torus grid (distance matrix)</option><option value="square">Example: random square</option><option value="paste">My own points or distance matrix</option></select></label>
+      <label>Source <select class="ph-src"><option value="circle">Example: circle</option><option value="two-circles">Example: two circles</option><option value="figure-eight">Example: figure eight</option><option value="clusters">Example: three clusters</option><option value="sphere">Example: sphere (3D)</option><option value="torus">Example: torus surface (3D)</option><option value="flat-torus">Example: flat torus grid (distance matrix)</option><option value="square">Example: random square</option><option value="paste">My own points or distance matrix</option><option value="graph">My own graph (edge list)</option></select></label>
       <label class="ph-g-gen">Points (or grid side for the flat torus) <input class="ph-n" type="number" min="3" max="400" step="1" value="60" /></label>
       <label class="ph-g-gen">Noise (standard deviation) <input class="ph-noise" type="number" min="0" step="0.01" value="0.05" /></label>
       <label class="ph-g-gen">Random seed <input class="ph-seed" type="number" min="1" step="1" value="1" /></label>
-      <label>Highest dimension <select class="ph-dim"><option value="1">H0 and H1 (loops)</option><option value="2">H0, H1 and H2 (voids), up to 150 points</option></select></label>
+      <label>Highest dimension <select class="ph-dim"><option value="1">H0 and H1 (loops)</option><option value="2">H0, H1 and H2 (voids), up to 150 points</option><option value="3">H0 to H3 (3-spheres), up to 60 points</option></select></label>
       <label>Largest scale (blank = automatic) <input class="ph-th" type="number" min="0" step="any" placeholder="automatic" /></label>
     </div>
     <div class="ph-paste" hidden style="margin-top:10px">
-      <label>One point per line (coordinates separated by spaces, commas or tabs), or a square distance matrix
+      <label><span class="ph-textlab">One point per line (coordinates separated by spaces, commas or tabs), or a square distance matrix</span>
         <textarea class="ph-text" rows="6" spellcheck="false" placeholder="0.0 1.0&#10;0.9 0.2&#10;-1.1 0.1"></textarea></label>
-      <div class="ax-row" style="margin-top:8px"><label style="display:inline-flex;gap:8px;align-items:center">Read as <select class="ph-mode"><option value="auto">automatic</option><option value="points">points</option><option value="matrix">distance matrix</option></select></label>
+      <div class="ax-row" style="margin-top:8px"><label class="ph-modelab" style="display:inline-flex;gap:8px;align-items:center">Read as <select class="ph-mode"><option value="auto">automatic</option><option value="points">points</option><option value="matrix">distance matrix</option></select></label>
         <button type="button" class="btn secondary small ph-open">Open a file (CSV or text)</button><input type="file" class="ph-file" accept=".csv,.tsv,.txt,text/*" hidden /></div>
     </div>
-    <p class="ax-help">Up to 400 points for H0 and H1 and 150 for H2. Files are read on this device and never uploaded. Euclidean distances are used for points.</p>
+    <p class="ax-help">Up to 400 points for H0 and H1, 150 for H2 and 60 for H3. Files are read on this device and never uploaded. Euclidean distances are used for points.</p>
     <p class="ax-err ph-err" hidden></p>
     <p class="ax-help ph-prog" aria-live="polite"></p>
   </div>
@@ -56,7 +56,7 @@ import Downloads from '../../components/Downloads.astro';
 
   <div class="ax-card ph-sumcard">
     <h2>Summaries: landscape and image</h2>
-    <div class="ax-grid" style="max-width:520px"><label>Dimension <select class="ph-sd"><option value="1">H1</option><option value="0">H0</option><option value="2">H2</option></select></label><label>Image blur σ (blank = automatic) <input class="ph-sig" type="number" min="0" step="any" placeholder="automatic" /></label></div>
+    <div class="ax-grid" style="max-width:520px"><label>Dimension <select class="ph-sd"><option value="1">H1</option><option value="0">H0</option><option value="2">H2</option><option value="3">H3</option></select></label><label>Image blur σ (blank = automatic) <input class="ph-sig" type="number" min="0" step="any" placeholder="automatic" /></label></div>
     <canvas class="ax-fig ph-f4"></canvas>
     <canvas class="ax-fig ph-f5"></canvas>
     <p class="ax-help">The landscape draws the three tallest "tent" functions of the finite bars; the persistence image blurs each bar at (birth, persistence) with a Gaussian weighted by persistence, giving a fixed-size picture that can go into a classifier.</p>
@@ -116,7 +116,10 @@ import Downloads from '../../components/Downloads.astro';
 
   // ---------------------------------------------------------------- data
   function gather(): Data | string {
-    const s = sel('.ph-src').value; q('.ph-paste').hidden = s !== 'paste'; q<HTMLElement>('.ph-g-gen').parentElement!.querySelectorAll<HTMLElement>('.ph-g-gen').forEach((e) => (e.hidden = s === 'paste'));
+    const s = sel('.ph-src').value, own = s === 'paste' || s === 'graph'; q('.ph-paste').hidden = !own; q<HTMLElement>('.ph-g-gen').parentElement!.querySelectorAll<HTMLElement>('.ph-g-gen').forEach((e) => (e.hidden = own));
+    q('.ph-textlab').textContent = s === 'graph' ? 'One edge per line: two vertex names, and optionally a length ("a b" or "a b 2.5"). Distance = shortest path along edges. Lines starting with # are ignored.' : 'One point per line (coordinates separated by spaces, commas or tabs), or a square distance matrix'; q('.ph-modelab').hidden = s === 'graph';
+    const ta = q<HTMLTextAreaElement>('.ph-text'); ta.placeholder = s === 'graph' ? 'a b\nb c\nc d\nd a' : '0.0 1.0\n0.9 0.2\n-1.1 0.1';
+    if (s === 'graph') { const p = H.parseGraph(ta.value); if (p.error) return p.error; return { n: p.n, D: p.D, label: `graph with ${p.n} vertices and ${p.edges} edges${p.weighted ? ' (edge lengths)' : ' (each edge has length 1)'}` }; }
     if (s === 'paste') { const p = H.parseCloud(inp('.ph-text').value, sel('.ph-mode').value as 'auto'); if (p.error) return p.error; if (p.n > H.LIMITS.h1) return `Use at most ${H.LIMITS.h1} points (this has ${p.n}).`; return { n: p.n, D: p.D, points: p.points, label: p.kind === 'matrix' ? `${p.n} × ${p.n} distance matrix` : `${p.n} points in ${p.dim} dimensions` }; }
     const n = Math.round(num(inp('.ph-n').value)), noise = num(inp('.ph-noise').value), seed = Math.round(num(inp('.ph-seed').value)) || 1;
     if (!Number.isFinite(n) || !Number.isFinite(noise) || noise < 0) return 'Points and noise must be numbers (noise 0 or more).';
@@ -136,7 +139,7 @@ import Downloads from '../../components/Downloads.astro';
   const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 350); };
   async function run() {
     const g = gather(); if (typeof g === 'string') { err(g); return; }
-    maxDim = +sel('.ph-dim').value; if (maxDim === 2 && g.n > H.LIMITS.h2) { err(`H2 needs at most ${H.LIMITS.h2} points (this has ${g.n}). Use H0 and H1 or fewer points.`); return; }
+    maxDim = +sel('.ph-dim').value; if (maxDim === 3 && g.n > H.LIMITS.h3) { err(`H3 needs at most ${H.LIMITS.h3} points (this has ${g.n}). Use H0 to H2 or fewer points.`); return; } if (maxDim === 2 && g.n > H.LIMITS.h2) { err(`H2 needs at most ${H.LIMITS.h2} points (this has ${g.n}). Use H0 and H1 or fewer points.`); return; }
     const th = num(inp('.ph-th').value); err(''); data = g; cycle = null; selBar = -1; bars2 = null; q('.ph-cyerr').hidden = true;
     q('.ph-big').textContent = 'Working…'; const my = runId + 1;
     try {
@@ -152,11 +155,11 @@ import Downloads from '../../components/Downloads.astro';
   const fin = (d: number) => H.finite(bars, d), top = (d: number) => fin(d).sort((a, b) => b.death - b.birth - (a.death - a.birth));
   function render() {
     if (!data) return;
-    const eps = +inp('.ph-eps').value, h = [0, 1, 2].slice(0, maxDim + 1), bt = h.map((d) => H.bettiAt(bars, d, eps));
+    const eps = +inp('.ph-eps').value, h = [0, 1, 2, 3].slice(0, maxDim + 1), bt = h.map((d) => H.bettiAt(bars, d, eps));
     const long1 = top(1)[0], infs = bars.filter((b) => !Number.isFinite(b.death));
     q('.ph-big').textContent = long1 ? `Longest H1 bar: born ${sig(long1.birth, 4)}, dies ${sig(long1.death, 4)} (persistence ${sig(long1.death - long1.birth, 4)})` : `No loops (H1 bars) found at scales up to ${sig(thresh, 3)}`;
-    q('.ph-facts').replaceChildren(fact('Data', data.label), fact('Largest scale', sig(thresh, 4), thresh < enclosing - 1e-12 ? 'set by you' : 'enclosing radius'), fact('H0 bars', String(bars.filter((b) => b.dim === 0).length), `${infs.filter((b) => b.dim === 0).length} infinite`), fact('H1 bars', String(bars.filter((b) => b.dim === 1).length)), ...(maxDim > 1 ? [fact('H2 bars', String(bars.filter((b) => b.dim === 2).length))] : []), fact('Edges', counts[1]?.toLocaleString('en') ?? '–', 'within the scale limit'), fact('Computed in', sig(ms / 1000, 3) + ' s'));
-    q('.ph-meaning').textContent = 'A bar is a hole in the shape of the data that appears at its birth scale and is filled in at its death scale. Long bars are real features (H0: separate pieces, H1: loops, H2: voids); short bars close to the diagonal are usually noise. Check the cloud below at a scale inside a long bar to see the hole.';
+    q('.ph-facts').replaceChildren(fact('Data', data.label), fact('Largest scale', sig(thresh, 4), thresh < enclosing - 1e-12 ? 'set by you' : 'enclosing radius'), fact('H0 bars', String(bars.filter((b) => b.dim === 0).length), `${infs.filter((b) => b.dim === 0).length} infinite`), fact('H1 bars', String(bars.filter((b) => b.dim === 1).length)), ...(maxDim > 1 ? [fact('H2 bars', String(bars.filter((b) => b.dim === 2).length))] : []), ...(maxDim > 2 ? [fact('H3 bars', String(bars.filter((b) => b.dim === 3).length))] : []), fact('Edges', counts[1]?.toLocaleString('en') ?? '–', 'within the scale limit'), fact('Computed in', sig(ms / 1000, 3) + ' s'));
+    q('.ph-meaning').textContent = 'A bar is a hole in the shape of the data that appears at its birth scale and is filled in at its death scale. Long bars are real features (H0: separate pieces, H1: loops, H2: voids, H3: 3-dimensional cavities); short bars close to the diagonal are usually noise. Check the cloud below at a scale inside a long bar to see the hole.';
     q('.ph-epsv').textContent = sig(eps, 4); q('.ph-betti').textContent = 'Betti numbers at this scale: ' + h.map((d, i) => `β${d} = ${bt[i]}`).join(',  ');
     drawCloud(); plots(); table(); summaries();
   }
@@ -179,9 +182,9 @@ import Downloads from '../../components/Downloads.astro';
     q('.ph-cloudnote').textContent = (P[0].length > 2 ? 'Showing the first two coordinates of a ' + P[0].length + 'D cloud. ' : '') + `Edges join points closer than ε (${cnt >= 30000 ? 'first 30,000 drawn' : cnt + ' edges'}).` + (cycle ? ' The thick line is a representative loop for the selected bar.' : '');
   }
   function plots() {
-    const base = { w: 520, h: 360, font: 13 }, ymaxv = thresh * 1.06, h = [0, 1, 2].slice(0, maxDim + 1), dn = ['H0', 'H1', 'H2'];
+    const base = { w: 520, h: 360, font: 13 }, ymaxv = thresh * 1.06, h = [0, 1, 2, 3].slice(0, maxDim + 1), dn = ['H0', 'H1', 'H2', 'H3'];
     const series: any[] = [{ name: 'diagonal', x: [0, ymaxv], y: [0, ymaxv], mode: 'line', color: '#888888', width: 1, dash: [4, 4] }];
-    for (const d of h) { const b = bars.filter((x) => x.dim === d && x.death > x.birth); if (b.length) series.push({ name: dn[d], x: b.map((x) => x.birth), y: b.map((x) => (Number.isFinite(x.death) ? x.death : ymaxv)), mode: 'points', marker: d === 0 ? 'circle' : d === 1 ? 'triangle' : 'square', size: 4, color: OKABE_ITO[d] }); }
+    for (const d of h) { const b = bars.filter((x) => x.dim === d && x.death > x.birth); if (b.length) series.push({ name: dn[d], x: b.map((x) => x.birth), y: b.map((x) => (Number.isFinite(x.death) ? x.death : ymaxv)), mode: 'points', marker: d === 0 ? 'circle' : d === 1 ? 'triangle' : d === 2 ? 'square' : 'diamond', size: 4, color: OKABE_ITO[d] }); }
     const grid = Array.from({ length: 201 }, (_, i) => (thresh * i) / 200);
     const bsr = h.map((d) => ({ name: 'β' + d, x: grid, y: H.bettiCurve(bars, d, grid), mode: 'line', width: 2, color: OKABE_ITO[d] }));
     const c1 = { ...base, w: 520, h: 420, xLabel: 'Birth', yLabel: 'Death (top edge = still alive)', legend: 'below', series, xMin: 0, yMin: 0, xMax: ymaxv, yMax: ymaxv };
@@ -192,7 +195,7 @@ import Downloads from '../../components/Downloads.astro';
     q('.ph-figmeaning').textContent = 'Diagram: each dot is a bar (x = birth, y = death); dots far above the dashed diagonal persist. Barcode: the same bars as lines, with up to the 50 longest per dimension. Betti curves count how many bars are alive at each scale.';
   }
   function barcodeFigure(): Figure {
-    const h = [0, 1, 2].slice(0, maxDim + 1), groups = h.map((d) => ({ d, b: bars.filter((x) => x.dim === d && x.death > x.birth).sort((a, b) => b.death - b.birth - (a.death - a.birth)).slice(0, 50).sort((a, b) => a.birth - b.birth || a.death - b.death) }));
+    const h = [0, 1, 2, 3].slice(0, maxDim + 1), groups = h.map((d) => ({ d, b: bars.filter((x) => x.dim === d && x.death > x.birth).sort((a, b) => b.death - b.birth - (a.death - a.birth)).slice(0, 50).sort((a, b) => a.birth - b.birth || a.death - b.death) }));
     const total = groups.reduce((a, g) => a + g.b.length + 1, 0), th = thresh, hgt = Math.max(220, Math.min(560, 70 + total * 7));
     return { w: 520, h: hgt, alt: 'Barcode', draw: (ctx, W, Hh, pal) => {
       const ml = 40, mr = 12, mt = 10, mb = 34, pw = W - ml - mr, ph = Hh - mt - mb, rowh = ph / Math.max(1, total); let row = 0;
@@ -230,10 +233,10 @@ import Downloads from '../../components/Downloads.astro';
     const tb = q('.ph-dist'); const s2 = sel('.ph-s2').value; if (s2 === 'none' || !data) { tb.innerHTML = ''; q('.ph-distnote').textContent = 'Pick a second data set to get the bottleneck and Wasserstein distances between the diagrams.'; bars2 = null; return; }
     const n2 = Math.round(num(inp('.ph-n2').value)), nz = num(inp('.ph-noise2').value), sd = Math.round(num(inp('.ph-seed2').value)) || 2;
     if (!(n2 >= 3 && n2 <= H.LIMITS.h1) || !(nz >= 0)) { q('.ph-distnote').textContent = 'Check the second data set: 3 to 400 points and noise 0 or more.'; return; }
-    const shape = (s2 === 'same' ? (sel('.ph-src').value === 'paste' || sel('.ph-src').value === 'flat-torus' ? 'circle' : sel('.ph-src').value) : s2) as H.Shape, P = H.generate(shape, n2, nz, sd + 100);
+    const shape = (s2 === 'same' ? (sel('.ph-src').value === 'paste' || sel('.ph-src').value === 'graph' || sel('.ph-src').value === 'flat-torus' ? 'circle' : sel('.ph-src').value) : s2) as H.Shape, P = H.generate(shape, n2, nz, sd + 100);
     q('.ph-distnote').textContent = 'Computing the second diagram…';
-    try { const m = await compute({ n: n2, D: H.distFromPoints(P), points: P, label: '' }, maxDim, undefined, false); bars2 = m.bars; } catch (e: any) { q('.ph-distnote').textContent = 'Second data set failed: ' + e.message; return; }
-    const h = [0, 1, 2].slice(0, maxDim + 1), cap = (b: H.Bar[], d: number) => { const f = b.filter((x) => x.dim === d); return f; };
+    const md2 = Math.min(maxDim, n2 > H.LIMITS.h2 ? 1 : n2 > H.LIMITS.h3 ? 2 : 3); try { const m = await compute({ n: n2, D: H.distFromPoints(P), points: P, label: '' }, md2, undefined, false); bars2 = m.bars; } catch (e: any) { q('.ph-distnote').textContent = 'Second data set failed: ' + e.message; return; }
+    const h = [0, 1, 2, 3].slice(0, md2 + 1), cap = (b: H.Bar[], d: number) => { const f = b.filter((x) => x.dim === d); return f; };
     const rows = h.map((d) => { const A = cap(bars, d), B = cap(bars2!, d), na = H.finite(A, d).length, nb = H.finite(B, d).length; if (na > 250 || nb > 250) return `<tr><td>H${d}</td><td colspan="3">too many bars (${na}, ${nb}) for exact matching</td></tr>`; return `<tr><td>H${d}</td><td class="r">${sig(H.bottleneck(A, B, d), 4)}</td><td class="r">${sig(H.wasserstein(A, B, d, 1), 4)}</td><td class="r">${sig(H.wasserstein(A, B, d, 2), 4)}</td></tr>`; });
     tb.innerHTML = '<thead><tr><th></th><th class="r">Bottleneck</th><th class="r">1-Wasserstein</th><th class="r">2-Wasserstein</th></tr></thead><tbody>' + rows.join('') + '</tbody>';
     q('.ph-distnote').textContent = `Distances between the diagram above and a second one made from ${n2} points (${shape}). The ground metric is the largest coordinate difference, and bars may be matched to the diagonal.`;
@@ -245,7 +248,7 @@ import Downloads from '../../components/Downloads.astro';
   inp('.ph-text').addEventListener('input', later);
   for (const c of ['.ph-s2', '.ph-n2', '.ph-noise2', '.ph-seed2']) q(c).addEventListener('change', () => { if (bars.length) second(); });
   for (const c of ['.ph-sd', '.ph-sig']) q(c).addEventListener('change', () => { if (bars.length) summaries(); });
-  inp('.ph-eps').addEventListener('input', () => { if (!bars.length) return; const eps = +inp('.ph-eps').value, h = [0, 1, 2].slice(0, maxDim + 1); q('.ph-epsv').textContent = sig(eps, 4); q('.ph-betti').textContent = 'Betti numbers at this scale: ' + h.map((d) => `β${d} = ${H.bettiAt(bars, d, eps)}`).join(',  '); drawCloud(); plots(); });
+  inp('.ph-eps').addEventListener('input', () => { if (!bars.length) return; const eps = +inp('.ph-eps').value, h = [0, 1, 2, 3].slice(0, maxDim + 1); q('.ph-epsv').textContent = sig(eps, 4); q('.ph-betti').textContent = 'Betti numbers at this scale: ' + h.map((d) => `β${d} = ${H.bettiAt(bars, d, eps)}`).join(',  '); drawCloud(); plots(); });
   q('.ph-bars').addEventListener('click', (ev) => { const tr = (ev.target as HTMLElement).closest<HTMLElement>('tr[data-i]'); if (!tr || !data) return; const i = +tr.dataset.i!, b = shown[i]; selBar = i; table(); if (b.dim !== 1) { q('.ph-cyerr').textContent = 'Representative loops are drawn for H1 bars.'; q('.ph-cyerr').hidden = false; cycle = null; drawCloud(); return; } if (!data.points) { q('.ph-cyerr').textContent = 'A distance matrix has no coordinates to draw on.'; q('.ph-cyerr').hidden = false; return; } inp('.ph-eps').value = String(b.birth + 0.2 * (b.death - b.birth)); inp('.ph-eps').dispatchEvent(new Event('input')); worker?.postMessage({ type: 'cycle', id: mainId, bar: b }); });
   q('.ph-open').addEventListener('click', () => q<HTMLInputElement>('.ph-file').click());
   q('.ph-file').addEventListener('change', async (ev) => { const f = (ev.target as HTMLInputElement).files?.[0]; if (!f) return; if (f.size > 2e6) { err('This file is larger than 2 MB: too many points for this page.'); return; } inp('.ph-text').value = await f.text(); (ev.target as HTMLInputElement).value = ''; sel('.ph-src').value = 'paste'; run(); });
