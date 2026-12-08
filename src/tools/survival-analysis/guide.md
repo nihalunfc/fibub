@@ -12,7 +12,7 @@ order: 7
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [sample-size, non-detects, reliability-analysis, plot-maker, data-cleaner, lc50-probit, dose-response]
+related: [sample-size, non-detects, reliability-analysis, plot-maker, data-cleaner, lc50-probit, dose-response, broken-axis-plot]
 sources:
   - "Formulas: Kaplan and Meier (1958) JASA 53:457; Greenwood (1926), Reports on Public Health and Medical Subjects 33; log-log interval as in Kalbfleisch and Prentice (2002), The Statistical Analysis of Failure Time Data, 2nd ed.; Mantel (1966) Cancer Chemotherapy Reports 50:163 and Peto and Peto (1972) JRSS A 135:185 (log-rank test); Cox (1972) JRSS B 34:187; Efron (1977) JASA 72:557 (tied times)."
   - "Example data: made up for this page."

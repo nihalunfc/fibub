@@ -13,7 +13,7 @@ order: 3320
 icon: sliders
 works: offline
 updated: 2026-12-06
-related: [curve-fitter, spectrum-peak-fitter, fft-workbench, spectrum-viewer, plot-maker]
+related: [curve-fitter, spectrum-peak-fitter, fft-workbench, spectrum-viewer, plot-maker, allan-deviation]
 sources:
   - "Savitzky-Golay filter (Savitzky and Golay, 1964) with edges handled by fitting the polynomial to the first and last window, exactly as scipy.signal.savgol_filter(mode='interp'). Smoothed values and 1st and 2nd derivatives, including the edge points, matched SciPy 1.18 to 1e-9 in tests written for this page."
   - "Asymmetric least squares baseline: Eilers and Boelens, Baseline correction with asymmetric least squares smoothing (2005), 10 iterations; matched a SciPy sparse solve of the same equations."

@@ -1,0 +1,337 @@
+---
+// #T1703 Differential expression: two-group NB test in the style of DESeq2, on raw counts, in a worker. Nothing leaves the device.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax de">
+  <div class="ax-card">
+    <h2>Raw counts</h2>
+    <label>Paste a table: sample names in the first row, one gene per row (gene id first), whole-number counts
+      <textarea class="de-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".de-data" maxMB={60} maxCols={200} maxRows={80000} />
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small de-ex">Load the example (2,000 simulated genes)</button></div>
+    <p class="ax-help de-note"></p>
+    <p class="ax-err de-err" hidden></p>
+  </div>
+
+  <div class="ax-card de-groups" hidden>
+    <h2>Groups</h2>
+    <div class="ax-grid">
+      <label>Reference group (the baseline) <input class="de-ga" value="control" /></label>
+      <label>Compared group (log2 fold change = this ÷ reference) <input class="de-gb" value="treated" /></label>
+    </div>
+    <div class="de-samples" style="margin-top:10px"></div>
+    <p class="ax-help">Each sample belongs to one of the two groups. The guess comes from the sample names (ctrl1, ctrl2, treat1 ...); change any that are wrong.</p>
+  </div>
+
+  <div class="ax-card de-settings" hidden>
+    <h2>Settings</h2>
+    <div class="ax-grid">
+      <label>Normalisation <select class="de-norm"><option value="deseq2">Median of ratios (DESeq2)</option><option value="tmm">TMM (edgeR)</option></select></label>
+      <label>Dispersion <select class="de-disp"><option value="cr">Cox-Reid maximum likelihood</option><option value="mom">Method of moments (quick)</option></select></label>
+      <label>Drop genes with fewer total counts than <input class="de-min" inputmode="numeric" value="10" /></label>
+      <label>Adjusted p-value cut-off <input class="de-alpha" inputmode="decimal" value="0.05" /></label>
+      <label>Fold change cut-off for plots (log2) <input class="de-lfc" inputmode="decimal" value="1" /></label>
+      <label class="ax-check"><input type="checkbox" class="de-indep" checked /> Independent filtering (as DESeq2)</label>
+    </div>
+    <p class="ax-help">Median of ratios and TMM both assume most genes do not change. The cut-off for plots only colours genes; it does not change the test. Independent filtering sets aside genes with too few counts to ever be significant, which gives more discoveries at the same false discovery rate.</p>
+    <p class="ax-err de-err2" hidden></p>
+  </div>
+
+  <div class="ax-card de-out" hidden>
+    <h2>Result</h2>
+    <progress class="de-prog" max="1" value="0" style="width:100%" hidden></progress>
+    <p class="ax-big de-big"></p>
+    <dl class="ax-facts de-facts"></dl>
+    <p class="ax-help de-how"></p>
+    <ul class="ax-help de-notes" style="margin:6px 0 0 18px"></ul>
+  </div>
+
+  <div class="ax-card de-figs" hidden>
+    <h2>Figures</h2>
+    <div class="ax-seg" role="group" aria-label="Figure">
+      <button type="button" data-k="volcano" aria-pressed="true">Volcano</button>
+      <button type="button" data-k="ma" aria-pressed="false">MA</button>
+      <button type="button" data-k="pca" aria-pressed="false">PCA</button>
+      <button type="button" data-k="heat" aria-pressed="false">Sample correlation</button>
+      <button type="button" data-k="disp" aria-pressed="false">Dispersion</button>
+    </div>
+    <div class="de-paper" style="margin-top:10px"><canvas class="de-fig" role="img" aria-label="Figure"></canvas></div>
+    <p class="ax-help de-figsay"></p>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small de-png">PNG</button>
+      <button type="button" class="btn secondary small de-svg">SVG</button>
+    </div>
+  </div>
+
+  <div class="ax-card de-tab" hidden>
+    <h2>Genes</h2>
+    <div class="ax-row"><label style="flex:1;min-width:160px">Find a gene <input class="de-find" placeholder="gene id" /></label>
+      <label class="ax-check"><input type="checkbox" class="de-sigonly" /> Only significant</label></div>
+    <div class="ax-scroll" style="margin-top:8px"><table class="de-table"></table></div>
+    <p class="ax-help de-shown"></p>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small de-csv">Results (CSV)</button>
+      <button type="button" class="btn secondary small de-ncsv">Normalised counts (CSV)</button>
+      <button type="button" class="btn secondary small de-copy">Copy summary</button>
+    </div>
+    <p class="ax-help">The log2 fold change is compared against the reference group. Adjusted p is Benjamini-Hochberg; empty means the gene was set aside by independent filtering. Privacy: your counts stay in this browser and nothing is uploaded.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .de-paper { background: #fff; border: 1px solid var(--line, #ccc); max-width: 720px; }
+  .de-paper canvas { display: block; width: 100%; height: auto; }
+  html.red-mode .de-paper { background: #000; }
+  .de-samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 6px 10px; }
+  .de-samples label { flex-direction: row; display: flex; gap: 6px; align-items: center; color: var(--ink); }
+  .de-samples label span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .de-samples select { width: auto; padding: 4px 6px; }
+  .de th[data-s] { cursor: pointer; }
+  .de td.up { color: #b34700; } .de td.down { color: #00598c; }
+  html[data-theme=dark] .de td.up { color: #ff9a55; } html[data-theme=dark] .de td.down { color: #6cc3f5; }
+</style>
+
+<script>
+  import { parseCounts, exampleCounts, defaultOptions, type Parsed, type DEResult, type Options } from '../../lib/sci/differential-expression';
+  import { drawChart, svgPainter, canvasPainter, pngWithDpi, OKABE_ITO, type Painter, type Series } from '../../lib/sci/plot';
+  import { sig, csv as toCsv } from '../../lib/sci/num';
+  import { save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.de')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => q<HTMLInputElement>(c).value;
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  let parsed: Parsed | null = null, labels: number[] = [], res: DEResult | null = null, worker: Worker | null = null, jobId = 0, kind = 'volcano';
+  let sortKey = 'padj', sortDir = 1;
+  const fmt = (x: number) => (Number.isFinite(x) ? sig(x, 3) : '');
+  const fmtP = (x: number) => (Number.isFinite(x) ? (x < 1e-3 ? x.toExponential(1) : sig(x, 3)) : '');
+
+  function fail(m: string) { res = null; q('.de-err').textContent = m; q('.de-err').hidden = false; for (const c of ['.de-groups', '.de-settings', '.de-out', '.de-figs', '.de-tab']) q(c).hidden = true; }
+  function guessGroups(names: string[]) {
+    const stem = (s: string) => s.replace(/[\s_.\-]*\d+$/, '').replace(/[\s_.\-]*(rep|r)$/i, '') || s;
+    const stems = [...new Set(names.map(stem))];
+    if (stems.length === 2) {
+      const refRe = /ctrl|control|wt|wild|vehicle|mock|untreated|normal|healthy|ref|dmso|baseline/i;
+      const ref = refRe.test(stems[1]) && !refRe.test(stems[0]) ? stems[1] : stems[0];
+      return { a: ref, b: stems.find((s) => s !== ref)!, lab: names.map((s) => (stem(s) === ref ? 0 : 1)) };
+    }
+    const h = Math.floor(names.length / 2);
+    return { a: 'group A', b: 'group B', lab: names.map((_, i) => (i < h ? 0 : 1)) };
+  }
+  function readInput() {
+    q('.de-err').hidden = true;
+    const text = v('.de-data').trim();
+    if (!text) { fail('Paste a count table, or load the example.'); return; }
+    try { parsed = parseCounts(text); } catch (e) { parsed = null; res = null; fail((e as Error).message); return; }
+    q('.de-note').textContent = `${parsed.genes.length.toLocaleString('en')} genes, ${parsed.samples.length} samples. ${parsed.notes.join(' ')}`;
+    const g = guessGroups(parsed.samples);
+    q<HTMLInputElement>('.de-ga').value = g.a; q<HTMLInputElement>('.de-gb').value = g.b; labels = g.lab;
+    drawSamples();
+    q('.de-groups').hidden = false; q('.de-settings').hidden = false;
+    run();
+  }
+  function drawSamples() {
+    const box = q('.de-samples'); box.replaceChildren();
+    parsed!.samples.forEach((s, i) => {
+      const l = document.createElement('label'), sp = document.createElement('span'); sp.textContent = s; sp.title = s;
+      const sel = document.createElement('select'); sel.innerHTML = '<option value="0"></option><option value="1"></option>';
+      sel.value = String(labels[i]); sel.addEventListener('change', () => { labels[i] = Number(sel.value); later(); });
+      l.append(sp, sel); box.append(l);
+    });
+    nameOptions();
+  }
+  function nameOptions() { q('.de-samples').querySelectorAll('select').forEach((s) => { (s.options[0] as HTMLOptionElement).textContent = v('.de-ga') || 'reference'; (s.options[1] as HTMLOptionElement).textContent = v('.de-gb') || 'compared'; }); }
+
+  function options(): Options | string {
+    const min = Number(v('.de-min')), alpha = Number(v('.de-alpha'));
+    if (!Number.isFinite(min) || min < 0) return 'The minimum total count must be a number, for example 10.';
+    if (!(alpha > 0 && alpha < 1)) return 'The adjusted p-value cut-off must be between 0 and 1, for example 0.05.';
+    return { ...defaultOptions, norm: v('.de-norm') as Options['norm'], disp: v('.de-disp') as Options['disp'], minTotal: min, alpha, independentFiltering: q<HTMLInputElement>('.de-indep').checked };
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 350); };
+  function run() {
+    if (!parsed) return;
+    const o = options(); const e2 = q('.de-err2');
+    if (typeof o === 'string') { e2.textContent = o; e2.hidden = false; return; } e2.hidden = true;
+    worker?.terminate(); worker = new Worker(new URL('../../lib/sci/differential-expression.worker.ts', import.meta.url), { type: 'module' });
+    const id = ++jobId, prog = q<HTMLProgressElement>('.de-prog');
+    q('.de-out').hidden = false; prog.hidden = false; prog.value = 0; q('.de-big').textContent = 'Working ...';
+    worker.onmessage = (ev) => {
+      const d = ev.data; if (d.id !== id) return;
+      if (d.progress != null) { prog.value = d.progress; q('.de-big').textContent = d.what + ' ...'; return; }
+      prog.hidden = true;
+      if (d.error) { e2.textContent = d.error; e2.hidden = false; q('.de-out').hidden = true; q('.de-figs').hidden = true; q('.de-tab').hidden = true; return; }
+      res = d.result; show();
+    };
+    worker.onerror = () => { e2.textContent = 'The analysis could not run in this browser.'; e2.hidden = false; prog.hidden = true; };
+    worker.postMessage({ parsed, group: labels, opt: o, id });
+  }
+
+  const alphaV = () => Number(v('.de-alpha')) || 0.05, lfcV = () => Math.abs(Number(v('.de-lfc'))) || 0;
+  const cls = (r: DEResult['rows'][number]) => (r.padj < alphaV() && Math.abs(r.log2FC) >= lfcV() ? (r.log2FC > 0 ? 1 : -1) : 0);
+  function show() {
+    const r = res!, a = alphaV(), ga = v('.de-ga'), gb = v('.de-gb');
+    const up = r.rows.filter((x) => cls(x) > 0).length, down = r.rows.filter((x) => cls(x) < 0).length;
+    q('.de-big').textContent = `${up + down} genes differ (${up} higher in ${gb}, ${down} lower), adjusted p < ${a}${lfcV() ? `, |log2 fold change| ≥ ${lfcV()}` : ''}`;
+    const facts: [string, string, string][] = [
+      ['Genes tested', r.nKept.toLocaleString('en'), `of ${r.nInput.toLocaleString('en')}; ${r.nLowCount.toLocaleString('en')} had too few counts`],
+      ['Set aside by filtering', r.filterCutoff == null || r.nFilteredOut === 0 ? 'none' : r.nFilteredOut.toLocaleString('en'), r.filterCutoff == null ? 'independent filtering off' : `mean count below ${sig(r.filterCutoff, 3)}`],
+      ['Size factors', `${sig(Math.min(...r.sizeFactors), 3)} to ${sig(Math.max(...r.sizeFactors), 3)}`, r.sfMethod],
+      ['Dispersion trend', r.trend ? `${sig(r.trend.a0, 3)} + ${sig(r.trend.a1, 3)} / mean` : 'average only', `prior variance ${sig(r.priorVar, 3)}`],
+    ];
+    q('.de-facts').replaceChildren(...facts.map(([t, val, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = t; const dd = d.querySelector('dd')!; dd.prepend(val); dd.querySelector('small')!.textContent = sm; return d; }));
+    q('.de-how').textContent = 'Method: sizes factors, then a negative binomial model per gene with its dispersion estimated by Cox-Reid maximum likelihood, shrunk toward a fitted trend, and a Wald test of the group coefficient. This follows DESeq2 closely but is simplified (no outlier-count handling, no log fold change shrinkage), so expect results close to DESeq2, not identical.';
+    q('.de-notes').replaceChildren(...r.notes.map((n) => { const li = document.createElement('li'); li.textContent = n; return li; }));
+    q('.de-figs').hidden = false; q('.de-tab').hidden = false;
+    drawFig(); table();
+  }
+
+  // ---------- figures ----------
+  type Fig = { w: number; h: number; draw: (P: Painter, red: boolean) => void; say: string };
+  function figure(k: string): Fig {
+    const r = res!, ga = v('.de-ga'), gb = v('.de-gb'), W = 640, H = 460;
+    const red = (c: string, isRed: boolean) => c;
+    const pal = (isRed: boolean) => (isRed ? { ns: '#4a0000', up: '#c00000', down: '#8a0000' } : { ns: '#b8b8b8', up: '#D55E00', down: '#0072B2' });
+    const base = (isRed: boolean) => (isRed ? { ink: '#a30000', muted: '#6e0000', gridColor: '#2a0000', bg: '#000000' } : { ink: '#000', muted: '#555', gridColor: '#e6e6e6', bg: '#fff' });
+    if (k === 'volcano' || k === 'ma') {
+      const A = alphaV(), L = lfcV();
+      const groups: [number[], number[], string[]][] = [[[], [], []], [[], [], []], [[], [], []]];
+      const top = [...r.rows].filter((x) => Number.isFinite(x.padj)).sort((a, b) => a.padj - b.padj).slice(0, 6);
+      const labX: number[] = [], labY: number[] = [], labT: string[] = [];
+      let cap = 0;
+      for (const x of r.rows) {
+        if (!Number.isFinite(x.pvalue)) continue;
+        const yy = k === 'volcano' ? -Math.log10(Math.max(Number.isFinite(x.padj) ? x.padj : 1, 1e-300)) : x.log2FC;
+        const xx = k === 'volcano' ? x.log2FC : x.baseMean;
+        if (k === 'ma' && !(xx > 0)) continue;
+        if (k === 'volcano' && !Number.isFinite(x.padj)) continue;
+        const c = cls(x), g = groups[c + 1]; g[0].push(xx); g[1].push(yy); cap = Math.max(cap, k === 'volcano' ? yy : 0);
+        if (top.includes(x) && c !== 0) { labX.push(xx); labY.push(yy); labT.push(x.gene); }
+      }
+      return {
+        w: W, h: H, say: k === 'volcano' ? `Each dot is a gene. Right = higher in ${gb}, left = lower; higher up = more significant (adjusted p). Coloured genes pass both cut-offs.` : `Each dot is a gene: average expression (x) against log2 fold change (y). Coloured genes pass both cut-offs; the cloud should centre on 0.`,
+        draw: (P, isRed) => {
+          const c = pal(isRed), series: Series[] = [
+            { name: 'not significant', x: groups[1][0], y: groups[1][1], mode: 'points', color: c.ns, size: 2.2 },
+            { name: `higher in ${gb} (${groups[2][0].length})`, x: groups[2][0], y: groups[2][1], mode: 'points', color: c.up, size: 2.6 },
+            { name: `lower in ${gb} (${groups[0][0].length})`, x: groups[0][0], y: groups[0][1], mode: 'points', color: c.down, size: 2.6 },
+            { name: '', x: labX, y: labY, mode: 'points', marker: 'none', labels: labT, color: base(isRed).ink },
+          ];
+          const marks = k === 'volcano'
+            ? [{ kind: 'hline' as const, at: -Math.log10(A), label: `adj. p = ${A}` }, ...(L ? [{ kind: 'vline' as const, at: L }, { kind: 'vline' as const, at: -L }] : [])]
+            : [{ kind: 'hline' as const, at: 0, dash: [] as number[] }];
+          drawChart(P, { w: W, h: H, series, marks, legend: 'below', grid: false, xLabel: k === 'volcano' ? `log2 fold change (${gb} ÷ ${ga})` : 'mean of normalised counts', yLabel: k === 'volcano' ? '−log10 adjusted p' : `log2 fold change (${gb} ÷ ${ga})`, xLog: k === 'ma', yMin: k === 'volcano' ? 0 : undefined, ...base(isRed) });
+        },
+      };
+    }
+    if (k === 'pca') {
+      const p = r.pca;
+      return {
+        w: W, h: H, say: p ? `Each dot is a sample, placed by its overall expression pattern (top ${p.nGenes} most variable genes, variance-stabilised). Samples of one group should sit together.` : 'PCA needs at least 2 samples and 2 variable genes.',
+        draw: (P, isRed) => {
+          if (!p) return;
+          const cols = isRed ? ['#c00000', '#7a0000'] : [OKABE_ITO[0], OKABE_ITO[1]];
+          const series: Series[] = [0, 1].map((g) => { const idx = labels.map((l, i) => (l === g ? i : -1)).filter((i) => i >= 0); return { name: g ? gb : ga, x: idx.map((i) => p.scores[i][0]), y: idx.map((i) => p.scores[i][1] ?? 0), mode: 'points' as const, color: cols[g], size: 5, labels: idx.map((i) => parsed!.samples[i]) }; });
+          drawChart(P, { w: W, h: H, series, legend: 'below', xLabel: `PC1 (${sig(p.pct[0], 3)}%)`, yLabel: `PC2 (${sig(p.pct[1] ?? 0, 3)}%)`, ...base(isRed) });
+        },
+      };
+    }
+    if (k === 'disp') {
+      const ok = r.rows.filter((x) => x.baseMean > 0 && x.dispGW > 1e-6), srt = [...r.rows].filter((x) => x.baseMean > 0).sort((a, b) => a.baseMean - b.baseMean);
+      return {
+        w: W, h: H, say: 'Dispersion is how much counts vary beyond chance. Grey: each gene on its own. Blue: after shrinking toward the red trend. Trend should fall with expression then flatten.',
+        draw: (P, isRed) => {
+          const c = pal(isRed);
+          drawChart(P, { w: W, h: H, legend: 'below', grid: false, xLog: true, yLog: true, yMin: 1e-4, xLabel: 'mean of normalised counts', yLabel: 'dispersion', ...base(isRed), series: [
+            { name: 'gene-wise', x: ok.map((x) => x.baseMean), y: ok.map((x) => x.dispGW), mode: 'points', color: c.ns, size: 2 },
+            { name: 'final (shrunk)', x: ok.map((x) => x.baseMean), y: ok.map((x) => x.dispFinal), mode: 'points', color: c.down, size: 2 },
+            { name: 'trend', x: srt.map((x) => x.baseMean), y: srt.map((x) => x.dispTrend), mode: 'line', color: c.up, width: 2.2 },
+          ] });
+        },
+      };
+    }
+    // sample correlation heat map
+    const n = parsed!.samples.length, names = parsed!.samples;
+    const ord = [...Array(n).keys()].sort((a, b) => labels[a] - labels[b] || a - b);
+    const flat = r.corr.flat().filter((x) => Number.isFinite(x) && x < 0.9999999), lo = Math.min(...flat, 1), hi = 1;
+    return {
+      w: W, h: H, say: `Correlation of every sample pair across all genes (variance-stabilised). Darker = more alike. The scale runs from ${sig(lo, 3)} to 1. The coloured strip shows the group.`,
+      draw: (P, isRed) => {
+        const b = base(isRed); P.poly([[0, 0], [W, 0], [W, H], [0, H]], b.bg, null);
+        const fs = Math.max(9, Math.min(13, 300 / n)), lab = Math.max(...names.map((s) => P.measure(s, fs))) + 10;
+        const x0 = lab + 14, y0 = lab * 0.75 + 12, size = Math.min((W - x0 - 90) / n, (H - y0 - 20) / n);
+        const col = (t: number) => { if (isRed) { const k2 = Math.round(40 + 130 * (1 - t)); return `rgb(${k2},0,0)`; } const k2 = Math.round(255 - 215 * t); const m = Math.round(255 - 120 * t); return `rgb(${k2},${m},255)`; };
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+          const val = r.corr[ord[i]][ord[j]], t = Math.max(0, Math.min(1, (val - lo) / (hi - lo || 1)));
+          const X = x0 + j * size, Y = y0 + i * size;
+          P.poly([[X, Y], [X + size, Y], [X + size, Y + size], [X, Y + size]], col(1 - t), b.bg, 1);
+          if (size > 26) P.text(X + size / 2, Y + size / 2, val.toFixed(3), Math.min(fs, size / 4.2), t > 0.5 ? b.ink : b.ink, 'middle', 'middle');
+        }
+        ord.forEach((s, i) => {
+          const gc = labels[s] ? (isRed ? '#7a0000' : OKABE_ITO[1]) : (isRed ? '#c00000' : OKABE_ITO[0]);
+          P.text(x0 - 12, y0 + i * size + size / 2, names[s], fs, b.ink, 'end', 'middle');
+          P.poly([[x0 - 8, y0 + i * size + 1], [x0 - 3, y0 + i * size + 1], [x0 - 3, y0 + (i + 1) * size - 1], [x0 - 8, y0 + (i + 1) * size - 1]], gc, null);
+          P.text(x0 + i * size + size / 2, y0 - 6, names[s], fs, b.ink, 'start', 'bottom', -50);
+        });
+        P.text(x0, H - 6, `1.0 = identical pattern; lowest shown ${sig(lo, 3)}`, 10, b.muted, 'start', 'bottom');
+      },
+    };
+  }
+  const canvas = q<HTMLCanvasElement>('.de-fig');
+  function drawFig() {
+    if (!res) return;
+    const f = figure(kind), isRed = document.documentElement.classList.contains('red-mode');
+    const cssW = canvas.parentElement!.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1), s = cssW / f.w;
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(f.h * s * dpr);
+    const ctx = canvas.getContext('2d')!; ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    f.draw(canvasPainter(ctx, FAMILY), isRed);
+    q('.de-figsay').textContent = f.say; canvas.setAttribute('aria-label', f.say);
+  }
+  root.querySelectorAll<HTMLButtonElement>('.de-figs .ax-seg button').forEach((b) => b.addEventListener('click', () => {
+    kind = b.dataset.k!; root.querySelectorAll('.de-figs .ax-seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawFig();
+  }));
+  q('.de-svg').addEventListener('click', () => { if (!res) return; const f = figure(kind), P = svgPainter(f.w, f.h, FAMILY); f.draw(P, false); save(new Blob([P.toString()], { type: 'image/svg+xml' }), `differential-expression-${kind}.svg`, 'image/svg+xml'); });
+  q('.de-png').addEventListener('click', async () => {
+    if (!res) return; const f = figure(kind), sc = 3, cv = document.createElement('canvas'); cv.width = f.w * sc; cv.height = f.h * sc;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(sc, 0, 0, sc, 0, 0); f.draw(canvasPainter(ctx, FAMILY), false);
+    const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png')); if (!blob) return;
+    save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), 300), `differential-expression-${kind}.png`, 'image/png');
+  });
+
+  // ---------- table ----------
+  const COLS: [string, string][] = [['gene', 'Gene'], ['baseMean', 'Mean count'], ['log2FC', 'log2 FC'], ['lfcSE', 'SE'], ['stat', 'Wald z'], ['pvalue', 'p'], ['padj', 'Adj. p'], ['dispFinal', 'Dispersion']];
+  function table() {
+    if (!res) return;
+    const find = v('.de-find').trim().toLowerCase(), sigOnly = q<HTMLInputElement>('.de-sigonly').checked;
+    let rows = res.rows.filter((r) => (!find || r.gene.toLowerCase().includes(find)) && (!sigOnly || cls(r) !== 0));
+    rows = [...rows].sort((a, b) => { const x = (a as any)[sortKey], y = (b as any)[sortKey]; if (typeof x === 'string') return sortDir * x.localeCompare(y); const fx = Number.isFinite(x), fy = Number.isFinite(y); if (!fx || !fy) return fx === fy ? 0 : fx ? -1 : 1; return sortDir * (x - y); });
+    const shown = rows.slice(0, 100), t = q<HTMLTableElement>('.de-table'); t.replaceChildren();
+    const hr = t.createTHead().insertRow();
+    for (const [k, n] of COLS) { const th = document.createElement('th'); th.textContent = n + (k === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : ''); th.dataset.s = k; if (k !== 'gene') th.className = 'r'; th.addEventListener('click', () => { if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === 'gene' || k === 'pvalue' || k === 'padj' ? 1 : -1; } table(); }); hr.append(th); }
+    const tb = t.createTBody();
+    for (const r of shown) { const tr = tb.insertRow(); const c = cls(r); const vals = [r.gene, fmt(r.baseMean), fmt(r.log2FC), fmt(r.lfcSE), fmt(r.stat), fmtP(r.pvalue), fmtP(r.padj), fmt(r.dispFinal)]; vals.forEach((x, i) => { const td = tr.insertCell(); td.textContent = x; if (i) td.className = 'r'; if (i === 2 && c) td.classList.add(c > 0 ? 'up' : 'down'); }); }
+    q('.de-shown').textContent = `Showing ${shown.length} of ${rows.length.toLocaleString('en')} genes. Click a heading to sort.`;
+  }
+  q('.de-find').addEventListener('input', table); q('.de-sigonly').addEventListener('change', table);
+
+  q('.de-csv').addEventListener('click', () => {
+    if (!res) return;
+    const head = ['gene', 'baseMean', 'log2FoldChange', 'lfcSE', 'stat', 'pvalue', 'padj', 'dispersion_genewise', 'dispersion_trend', 'dispersion_final', `mean_${v('.de-ga')}`, `mean_${v('.de-gb')}`];
+    save(new TextEncoder().encode(toCsv([head, ...res.rows.map((r) => [r.gene, r.baseMean, r.log2FC, r.lfcSE, r.stat, r.pvalue, r.padj, r.dispGW, r.dispTrend, r.dispFinal, r.meanA, r.meanB])])), 'differential-expression-results.csv', 'text/csv');
+  });
+  q('.de-ncsv').addEventListener('click', () => { if (res && parsed) save(new TextEncoder().encode(toCsv([['gene', ...parsed.samples], ...res.normed.map((r, i) => [res!.keptGenes[i], ...r.map((x) => +x.toFixed(4))])])), 'normalised-counts.csv', 'text/csv'); });
+  q('.de-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(`${q('.de-big').textContent}\n${q('.de-how').textContent}`); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (b.textContent = 'Copy summary'), 1600); });
+
+  // ---------- wiring ----------
+  q('.de-data').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(readInput, 400); });
+  q('.de-ex').addEventListener('click', () => { q<HTMLTextAreaElement>('.de-data').value = exampleCounts(2000, 4); readInput(); });
+  for (const c of ['.de-ga', '.de-gb']) q(c).addEventListener('input', () => { nameOptions(); if (res) { show(); drawFig(); } });
+  for (const c of ['.de-norm', '.de-disp', '.de-min', '.de-alpha', '.de-indep']) q(c).addEventListener('input', later);
+  q('.de-lfc').addEventListener('input', () => { if (res) { show(); } });
+  let rw = 0; new ResizeObserver(() => { const w = canvas.parentElement!.clientWidth; if (w !== rw) { rw = w; drawFig(); } }).observe(canvas.parentElement!);
+  new MutationObserver(drawFig).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('fibub:theme', drawFig);
+  q<HTMLTextAreaElement>('.de-data').value = exampleCounts(2000, 4);
+  readInput();
+</script>

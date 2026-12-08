@@ -2,7 +2,7 @@
 // read back here, our CSV read back by csv.DictReader (it matched, including quotes, commas and line breaks), datetime
 // for which dates exist, and an independent degrees-minutes-seconds conversion.
 import { readRecords, recordsCsv, dms, validDate, formatDate, nameRuns, fillTemplate, checkRecord, labelLines, wrapRuns, termFor } from '../../src/lib/sci/herbarium.ts';
-export default async (check) => {
+export default async (check, h) => {
   const py = 'scientificName,recordedBy,locality,eventDate\r\nCarex nigra subsp. juncea,"A. Field, B. Brook","Lakeshore, ""north"" bay",2026-07-04\r\nSalix × rubens,C. Dale,"Line one\nline two",2025-11\r\n';
   const r = readRecords(py);
   check('herbarium: reads CSV written by Python csv (quotes, commas, line breaks)', r.records.length === 2 && r.records[0].recordedBy === 'A. Field, B. Brook' && r.records[0].locality === 'Lakeshore, "north" bay' && r.records[1].locality === 'Line one\nline two' && r.records[1].scientificName === 'Salix × rubens');
@@ -22,4 +22,22 @@ export default async (check) => {
   check('herbarium: label lines', L[0].runs[0].text === 'SAPINDACEAE' && L.some((l) => l.runs[0].text === '45°30\'00.0"N 73°36\'00.0"W (45.5, -73.6). Elev. 100 m (328 ft).'));
   const w = wrapRuns([{ text: 'aa bb cc dd', style: 'r' }], 5, (s) => s.length);
   check('herbarium: word wrap', w.length === 2 && w[0].map((x) => x.text).join('') === 'aa bb' && w[1].map((x) => x.text).join('') === 'cc dd');
+
+  // Published case: Sukiman, Hakim L, Batoro J, Mulyaningsih T (2025), BIO Web of Conferences 154: 01002,
+  // doi:10.1051/bioconf/202515401002 (CC BY 4.0). Its one georeferenced specimen prints the latitude with two
+  // seconds marks, 08d30'53".74", and its specimen codes carry day-month-year dates. See
+  // src/blog/discoveries/jewel-orchid-specimen-records-darwin-core-audit.md.
+  const dd = (d, m, s) => d + m / 60 + s / 3600;
+  h.near('herbarium: Rinjani latitude read as 53.74 seconds', dd(8, 30, 53.74), 8.5149277778, 1e-9);
+  h.near('herbarium: the same latitude read as 53 seconds', dd(8, 30, 53), 8.5147222222, 1e-9);
+  h.near('herbarium: the two readings are 0.74 seconds apart', (dd(8, 30, 53.74) - dd(8, 30, 53)) * 3600, 0.74, 1e-9);
+  check('herbarium: the tool prints the Rinjani point back as degrees, minutes and seconds', dms(-dd(8, 30, 53.74), true) === '8\u00b030\'53.7"S' && dms(dd(116, 25, 20.78), false) === '116\u00b025\'20.8"E');
+  const codes = ['23-05-2024', '2-05-2024', '23-04-2024', '23-05-2024', '05-07-2024', '24-02-2024', '02-04-2023', '30-04-2024', '22-04-2023', '24-02-2024', '08-06-2023'];
+  const toIso = (s) => { const [a, b, c] = s.split('-'); return `${c}-${b.padStart(2, '0')}-${a.padStart(2, '0')}`; };
+  check('herbarium: none of the eleven printed specimen dates is a valid date as written', codes.every((c) => !validDate(c)));
+  check('herbarium: all eleven pass once turned into ISO order', codes.every((c) => validDate(toIso(c))));
+  check('herbarium: 24-02-2024 prints as 24.ii.2024 in the herbarium style', formatDate(toIso('24-02-2024'), 'roman') === '24.ii.2024' && formatDate(toIso('2-05-2024'), 'roman') === '2.v.2024');
+  check('herbarium: an elevation written as a range is flagged, the lower bound is not', checkRecord({ scientificName: 'Goodyera sp.', minimumElevationInMeters: '951-1562' }).join() === 'minimumElevationInMeters is not a number' && checkRecord({ scientificName: 'Goodyera sp.', minimumElevationInMeters: '951' }).length === 0);
+  const rin = readRecords('scientificName,recordNumber,eventDate,minimumElevationInMeters\nVrydagzynea nuda,03,24-02-2024,864-936\nGoodyera sp.,16,24-02-2024,864');
+  check('herbarium: the Rinjani rows read in and flag three problems between them', rin.records.length === 2 && rin.records.flatMap((r) => checkRecord(r)).length === 3);
 };

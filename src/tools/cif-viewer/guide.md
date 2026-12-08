@@ -12,7 +12,7 @@ order: 843
 icon: eye
 works: offline
 updated: 2026-11-09
-related: [miller-index-calculator, xrd-peak-calculator, electron-diffraction-indexer, point-group-finder, molar-mass-calculator, molecule-viewer, lattice-fft, brillouin-zone, xrd-pattern-match]
+related: [miller-index-calculator, xrd-peak-calculator, electron-diffraction-indexer, point-group-finder, molar-mass-calculator, molecule-viewer, lattice-fft, brillouin-zone, xrd-pattern-match, powder-pattern]
 sources:
   - "The CIF reader, symmetry expansion, distances and density are written by fibub and checked in the tests against gemmi (read_small_structure) and NumPy on fibub's own example files and a made-up test CIF. No database CIF is used."
   - "The examples (rock salt, rutile, wurtzite ZnO) are textbook structures typed by fibub with rounded cell sizes and positions; the symmetry operations are the standard ones for each space group."
