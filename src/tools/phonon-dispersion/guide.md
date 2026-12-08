@@ -12,7 +12,7 @@ order: 3603
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [band-structure, brillouin-zone, heat-capacity-fitter, spin-chains, dmrg-solver, elastic-tensor]
+related: [band-structure, brillouin-zone, heat-capacity-fitter, spin-chains, dmrg-solver, elastic-tensor, phonon-transport]
 sources:
   - "Born, M. and von Karman, T. (1912), Phys. Z. 13, 297; Maradudin, A. A., Montroll, E. W., Weiss, G. H. and Ipatova, I. P. (1971), Theory of Lattice Dynamics in the Harmonic Approximation, Academic Press; Togo, A. and Tanaka, I. (2015), Scr. Mater. 108, 1 (conventions); Debye (1912), Ann. Phys. 39, 789; Einstein (1907), Ann. Phys. 22, 180. Checked against a brute-force numpy dynamical matrix, the analytic diatomic chain and scipy quadrature."
 flow:
