@@ -12,7 +12,7 @@ order: 1066
 icon: chart
 works: offline
 updated: 2026-11-16
-related: [states-of-matter, heating-curve, real-gas-calculator, random-walk-diffusion, molecular-dynamics]
+related: [states-of-matter, heating-curve, real-gas-calculator, random-walk-diffusion, molecular-dynamics, rarefied-gas]
 sources:
   - "Kinetic theory of an ideal gas: pressure from molecular collisions, PV = nRT, average kinetic energy (3/2)kT, v_rms = √(3RT/M), mean speed √(8RT/πM), most probable speed √(2RT/M), the Maxwell distribution and its two-dimensional (Rayleigh) form, hard-disc second virial coefficient πσ²/2: standard physics."
   - "R = 8.314462618 J/(mol K) and k = 1.380649 × 10⁻²³ J/K (SI, exact); molar masses from standard atomic weights."

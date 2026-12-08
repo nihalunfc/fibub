@@ -1,0 +1,226 @@
+---
+// #T2020 Rarefied gas: direct simulation Monte Carlo (Bird) in one dimension in a Web Worker, compared with Navier-Stokes, slip and free-molecular theory.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax rgc">
+  <div class="ax-card">
+    <h2>Case and run</h2>
+    <div class="ax-grid">
+      <label>Example <select class="rg-pre"></select></label>
+      <label>Flow <select class="rg-case"><option value="couette">Couette flow (plates sliding)</option><option value="fourier">Heat transfer between plates</option><option value="shock">Normal shock wave</option></select></label>
+      <label class="rg-knrow">Knudsen number Kn <input class="rg-kn" inputmode="decimal" value="0.1" /></label>
+      <label>Molecules <select class="rg-gas"><option value="0.5">Hard spheres (ω = 0.5)</option><option value="vhs">VHS with ω below</option></select></label>
+      <label>VHS exponent ω <input class="rg-w" inputmode="decimal" value="0.74" /></label>
+      <label class="rg-alrow">Wall accommodation α <input class="rg-al" inputmode="decimal" value="1" /></label>
+      <label class="rg-uwrow">Plate speed ±U <input class="rg-uw" inputmode="decimal" value="0.5" /></label>
+      <label class="rg-throw">Hot plate T <input class="rg-th" inputmode="decimal" value="1.3" /></label>
+      <label class="rg-tcrow">Cold plate T <input class="rg-tc" inputmode="decimal" value="0.7" /></label>
+      <label class="rg-mrow">Mach number <input class="rg-mach" inputmode="decimal" value="3" /></label>
+      <label class="rg-lrow">Box length (mean free paths) <input class="rg-len" inputmode="decimal" value="40" /></label>
+      <label>Cells <input class="rg-cells" inputmode="numeric" value="60" /></label>
+      <label>Molecules per cell <input class="rg-pc" inputmode="numeric" value="40" /></label>
+      <label>Random seed <input class="rg-seed" inputmode="numeric" value="1" /></label>
+    </div>
+    <p class="ax-help rg-note"></p>
+    <p class="ax-help">Reduced units: the mean free path at the reference state is 1, speeds are in √(2k<sub>B</sub>T₀/m) (the most probable speed at T₀) and temperatures in T₀. Kn = λ / L, with L the distance between the plates. α is the fraction of molecules re-emitted diffusely from the walls; the rest bounce back specularly.</p>
+    <p class="ax-err rg-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small rg-run">Run</button><button type="button" class="btn secondary small rg-stop" hidden>Stop</button><progress class="rg-prog" max="100" value="0" hidden></progress><span class="ax-help rg-status" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card rg-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big rg-big"></p>
+    <p class="ax-help rg-regime"></p>
+    <div class="ax-scroll"><table class="rg-table"></table></div>
+    <p class="ax-help rg-tnote"></p>
+    <h3 class="rg-h1"></h3><canvas class="ax-fig rg-f1"></canvas>
+    <h3 class="rg-h2"></h3><canvas class="ax-fig rg-f2"></canvas>
+    <p class="ax-help rg-fnote"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small rg-copy">Copy result</button><button type="button" class="btn secondary small rg-csv">Download the profiles (CSV)</button><select class="rg-fig" aria-label="Figure to save"><option value="1">Figure 1</option><option value="2">Figure 2</option></select><button type="button" class="btn secondary small rg-png">PNG</button><button type="button" class="btn secondary small rg-svg">SVG</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Knudsen number of a real gas</h2>
+    <div class="ax-grid">
+      <label>Example <select class="kc-pre"><option value="0">Air, 1 bar, 1 mm channel</option><option value="1">Air, 1 bar, 100 nm gap</option><option value="2">Air, 100 Pa, 1 cm tube</option><option value="3">Air, 1 Pa, 10 cm chamber</option><option value="4">Air, 1 mPa, 1 m chamber</option></select></label>
+      <label>Pressure (Pa) <input class="kc-p" inputmode="decimal" value="101325" /></label>
+      <label>Temperature (K) <input class="kc-T" inputmode="decimal" value="298.15" /></label>
+      <label>Length L (m) <input class="kc-L" inputmode="decimal" value="0.001" /></label>
+      <label>Viscosity (µPa·s) <input class="kc-mu" inputmode="decimal" value="18.5" /></label>
+      <label>Molar mass (g/mol) <input class="kc-M" inputmode="decimal" value="28.96" /></label>
+    </div>
+    <p class="ax-big kc-big"></p>
+    <p class="ax-help kc-help"></p>
+    <p class="ax-help">The mean free path is λ = (μ / p) √(π R T / 2), which needs only the gas's viscosity (look it up for your gas and temperature; the default is air at 25 °C). Regimes: Kn below 0.001 continuum, 0.001 to 0.1 slip, 0.1 to 10 transition, above 10 free molecular.</p>
+    <p class="ax-err kc-err" hidden></p>
+  </div>
+</div>
+
+<script>
+  import { Dsmc, couetteTheory, fourierTheory, couetteSlip, fourierJump, shockStats, rankineHugoniot, regime, mfpFromViscosity, mfp, mu, lambdaMu, type Opts, type Profile, type Walled, type Case } from '../../lib/sci/rarefied-gas';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rgc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Preset = { id: string; name: string; kase: Case; kn: number; w: number; alpha: number; uw: number; th: number; tc: number; mach: number; len: number; cells: number; pc: number; note: string };
+  const D = { w: 0.5, alpha: 1, uw: 0.5, th: 1.3, tc: 0.7, mach: 3, len: 40 };
+  const PRESETS: Preset[] = [
+    { id: 'c01', name: 'Couette, slip flow (Kn = 0.1)', kase: 'couette', kn: 0.1, ...D, cells: 60, pc: 40, note: 'At Kn = 0.1 the gas next to a plate no longer moves with the plate: the shear stress is below the no-slip value and close to the slip-corrected one.' },
+    { id: 'c002', name: 'Couette, near continuum (Kn = 0.02)', kase: 'couette', kn: 0.02, ...D, uw: 0.3, cells: 150, pc: 30, note: 'Almost continuum: the stress is close to the Navier-Stokes value. This takes several seconds.' },
+    { id: 'c1', name: 'Couette, transition (Kn = 1)', kase: 'couette', kn: 1, ...D, cells: 40, pc: 60, note: 'Neither slip theory nor free-molecular flow works here; DSMC does.' },
+    { id: 'c20', name: 'Couette, free molecular (Kn = 20)', kase: 'couette', kn: 20, ...D, cells: 20, pc: 150, note: 'Molecules almost never collide with each other: the stress equals the free-molecular value.' },
+    { id: 'f003', name: 'Heat transfer, temperature jump (Kn = 0.03)', kase: 'fourier', kn: 0.03, ...D, cells: 120, pc: 40, note: 'Hot plate at 1.3 T₀, cold plate at 0.7 T₀. The gas temperature jumps at each plate and the heat flux is below the continuum value.' },
+    { id: 'f1', name: 'Heat transfer, transition (Kn = 1)', kase: 'fourier', kn: 1, ...D, cells: 40, pc: 60, note: 'The temperature profile is almost flat in the middle with big jumps at the plates.' },
+    { id: 's3', name: 'Shock wave, Mach 3', kase: 'shock', kn: 0.1, ...D, mach: 3, len: 40, cells: 130, pc: 25, note: 'Upstream gas enters from the left. The shock is a few mean free paths thick; the temperature along the flow overshoots inside it.' },
+    { id: 's15', name: 'Shock wave, Mach 1.5', kase: 'shock', kn: 0.1, ...D, mach: 1.5, len: 60, cells: 150, pc: 25, note: 'A weak shock is thick (several mean free paths).' },
+    { id: 's8', name: 'Shock wave, Mach 8', kase: 'shock', kn: 0.1, ...D, mach: 8, len: 30, cells: 120, pc: 25, note: 'A strong shock is thin and its temperature overshoot is large.' },
+  ];
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.rg-pre').append(o); });
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const showRows = () => {
+    const k = sel('.rg-case').value as Case;
+    q('.rg-knrow').hidden = k === 'shock'; q('.rg-alrow').hidden = k === 'shock'; q('.rg-uwrow').hidden = k !== 'couette'; q('.rg-throw').hidden = k !== 'fourier'; q('.rg-tcrow').hidden = k !== 'fourier'; q('.rg-mrow').hidden = k !== 'shock'; q('.rg-lrow').hidden = k !== 'shock';
+    q('.rg-w').parentElement!.hidden = sel('.rg-gas').value !== 'vhs';
+  };
+  function setPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!;
+    sel('.rg-case').value = p.kase; inp('.rg-kn').value = String(p.kn); sel('.rg-gas').value = p.w === 0.5 ? '0.5' : 'vhs'; inp('.rg-w').value = String(p.w === 0.5 ? 0.74 : p.w); inp('.rg-al').value = String(p.alpha); inp('.rg-uw').value = String(p.uw);
+    inp('.rg-th').value = String(p.th); inp('.rg-tc').value = String(p.tc); inp('.rg-mach').value = String(p.mach); inp('.rg-len').value = String(p.len); inp('.rg-cells').value = String(p.cells); inp('.rg-pc').value = String(p.pc); q('.rg-note').textContent = p.note; showRows();
+  }
+  function read(): Opts | string {
+    const kase = sel('.rg-case').value as Case, w = sel('.rg-gas').value === 'vhs' ? num(inp('.rg-w').value) : 0.5;
+    const kn = num(inp('.rg-kn').value), alpha = num(inp('.rg-al').value), uw = num(inp('.rg-uw').value), th = num(inp('.rg-th').value), tc = num(inp('.rg-tc').value), mach = num(inp('.rg-mach').value), len = num(inp('.rg-len').value);
+    const cells = Math.round(num(inp('.rg-cells').value)), pc = Math.round(num(inp('.rg-pc').value)), seed = Math.round(num(inp('.rg-seed').value));
+    if (!(w >= 0.5 && w <= 1)) return 'The VHS exponent ω must be between 0.5 (hard spheres) and 1 (Maxwell molecules).';
+    if (kase !== 'shock' && !(kn >= 0.01 && kn <= 200)) return 'Use a Knudsen number from 0.01 to 200 (below that the run is too long for a browser; use Navier-Stokes).';
+    if (kase !== 'shock' && !(alpha > 0 && alpha <= 1)) return 'The wall accommodation α must be above 0 and at most 1.';
+    if (kase === 'couette' && !(uw > 0 && uw <= 2)) return 'The plate speed must be above 0 and at most 2 (in most-probable-speed units).';
+    if (kase === 'fourier' && !(th > 0.05 && tc > 0.05 && th !== tc && th <= 20 && tc <= 20)) return 'Use two different plate temperatures between 0.05 and 20 (in units of the reference temperature).';
+    if (kase === 'shock' && !(mach >= 1.1 && mach <= 12)) return 'Use a Mach number from 1.1 to 12.';
+    if (kase === 'shock' && !(len >= 10 && len <= 200)) return 'Use a box length of 10 to 200 mean free paths.';
+    if (!(cells >= 10 && cells <= 400) || !(pc >= 5 && pc <= 400) || cells * pc > 60000 || !Number.isFinite(seed)) return 'Use 10 to 400 cells and 5 to 400 molecules per cell (at most 60,000 molecules in all); the seed must be a whole number.';
+    const L = kase === 'shock' ? len : 1 / kn;
+    if (kase !== 'shock' && L / cells > 0.35 && kn < 3) return `The cells are ${fmt(L / cells, 2)} mean free paths wide; use at least ${Math.ceil(L / 0.33)} cells for this Knudsen number (cells wider than a third of a mean free path blur the result).`;
+    if (kase === 'shock' && len / cells > 0.35) return `The cells are ${fmt(len / cells, 2)} mean free paths wide; use at least ${Math.ceil(len / 0.33)} cells.`;
+    return { kase, kn, w, alpha: kase === 'shock' ? 1 : alpha, uw, th, tc, mach, shockLen: len, nCells: cells, perCell: pc, seed };
+  }
+  let worker: Worker | null = null, runId = 0, opts: Opts, prof: Profile | null = null, walls: Walled | null = null, figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '', info = { L: 1, dx: 0.1 };
+  const fail = (m: string) => { q('.rg-err').textContent = m; q('.rg-err').hidden = false; busy(false); q('.rg-status').textContent = ''; };
+  const busy = (on: boolean) => { q('.rg-run').hidden = on; q('.rg-stop').hidden = !on; q<HTMLProgressElement>('.rg-prog').hidden = !on; };
+  function start() {
+    worker?.terminate(); worker = null; runId++; const id = runId; q('.rg-err').hidden = true;
+    const r = read(); if (typeof r === 'string') return fail(r);
+    opts = r; prof = null; walls = null; const t0 = performance.now(); busy(true); q('.rg-status').textContent = 'Starting…';
+    worker = new Worker(new URL('../../lib/sci/rarefied-gas.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m = e.data;
+      if (m.type === 'start') { info = { L: m.L, dx: m.L / m.nCells }; q('.rg-status').textContent = `${m.np} molecules, ${m.warm + m.samp} time steps…`; }
+      else if (m.type === 'progress') { q<HTMLProgressElement>('.rg-prog').value = (100 * m.done) / m.total; q('.rg-status').textContent = 'Settling…'; }
+      else if (m.type === 'profile') { prof = m.profile; walls = m.walls; q<HTMLProgressElement>('.rg-prog').value = (100 * m.done) / m.total; q('.rg-status').textContent = 'Averaging…'; show(false); }
+      else if (m.type === 'done') { worker?.terminate(); worker = null; busy(false); prof = m.profile; walls = m.walls; q('.rg-status').textContent = `${m.stopped ? 'Stopped' : 'Done'} in ${((performance.now() - t0) / 1000).toFixed(1)} s (${m.steps} time steps).`; show(true); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; fail(m.message); }
+    };
+    worker.onerror = () => { worker = null; fail('The simulation could not start in this browser.'); };
+    worker.postMessage({ type: 'run', o: r });
+  }
+
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  const line = (name: string, x: number[], y: number[], dash = [5, 4]): Series => ({ name, x, y, mode: 'line', dash, color: '#777777', width: 1.5 });
+  const pts = (name: string, x: number[], y: number[]): Series => ({ name, x, y, mode: 'both', size: 2.5 });
+  function show(final: boolean) {
+    if (!prof || !walls) return; const o = opts, p = prof; q('.rg-out').hidden = false;
+    const L = info.L, al = { alpha: o.alpha, w: o.w }; let rows: [string, string, string][] = [], big = '', h1 = '', h2 = '', fn = '', tn = '';
+    const xs = p.x, ok = (a: number[]) => a.map((v) => (Number.isFinite(v) ? v : 0));
+    const fx = (xv: number) => xv; void fx;
+    if (o.kase === 'couette') {
+      const th = couetteTheory(L, o.uw, al), sl = couetteSlip(p, L, o.uw, al);
+      big = `Couette flow, Kn = ${fmt(o.kn, 3)}: shear stress ${fmt(walls.shear, 4)} (no-slip theory ${fmt(th.noSlip, 4)}, slip theory ${fmt(th.slip, 4)}, free-molecular ${fmt(th.free, 4)}).`;
+      rows = [['Shear stress on the plates (DSMC)', fmt(walls.shear, 4), 'measured from the momentum the plates absorb'], ['Navier-Stokes, no slip', fmt(th.noSlip, 4), `${fmt(100 * (walls.shear / th.noSlip - 1), 3)} % from DSMC`], ['Navier-Stokes with slip', fmt(th.slip, 4), `${fmt(100 * (walls.shear / th.slip - 1), 3)} % from DSMC`], ['Free molecular', fmt(th.free, 4), 'no collisions between molecules']];
+      if (sl) rows.push(['Slip velocity at a plate (DSMC)', fmt(sl.slip, 3), `${fmt(100 * sl.relative, 3)} % of the plate speed; first-order theory ζ λ du/dy = ${fmt(Math.abs(sl.slipTheory), 3)}`]);
+      h1 = 'Velocity along the plates'; h2 = 'Temperature and density';
+      const slipAmp = o.uw * (L / (L + 2 * th.zeta * th.lam)), xl = [0, L], fL = (xx: number) => xx / L;
+      const f1 = mkFig(() => ({ xLabel: 'position between the plates, x / L', yLabel: 'gas velocity / plate speed', legend: 'below' as const, series: [pts('DSMC', xs.map(fL), ok(p.v).map((v) => v / o.uw)), line('no slip', xl.map(fL), [-1, 1]), line('with slip', xl.map(fL), [-slipAmp / o.uw, slipAmp / o.uw], [2, 3])], marks: [] }), 720, 300, 'Gas velocity between the plates');
+      const f2 = mkFig(() => ({ xLabel: 'x / L', yLabel: 'T / T₀ and n / n₀', legend: 'below' as const, series: [pts('temperature', xs.map(fL), ok(p.T)), pts('density', xs.map(fL), ok(p.n))], marks: [] }), 720, 300, 'Temperature and density between the plates');
+      figs = [f1, f2]; fn = 'Plates move at −U and +U along y. Viscous heating makes the gas slightly hotter in the middle.'; tn = 'Stress is in units of m n₀ c₀² (c₀ is the most probable speed at T₀). Slip theory is first order in Kn; it is good for Kn below about 0.1.';
+    } else if (o.kase === 'fourier') {
+      const th = fourierTheory(L, o.th, o.tc, al), jp = fourierJump(p, L, o.th, o.tc);
+      big = `Heat transfer, Kn = ${fmt(o.kn, 3)}: heat flux ${fmt(walls.heat, 4)} (continuum ${fmt(th.ns, 4)}, with temperature jump ${fmt(th.jump, 4)}, free-molecular ${fmt(th.free, 4)}).`;
+      rows = [['Heat flux (DSMC)', fmt(walls.heat, 4), 'from the energy the plates exchange'], ['Navier-Stokes, no jump', fmt(th.ns, 4), `${fmt(100 * (walls.heat / th.ns - 1), 3)} % from DSMC`], ['Navier-Stokes with temperature jump', fmt(th.jump, 4), `${fmt(100 * (walls.heat / th.jump - 1), 3)} % from DSMC`], ['Free molecular', fmt(th.free, 4), 'no collisions between molecules']];
+      if (jp) rows.push(['Temperature jump (DSMC, hot / cold plate)', `${fmt(jp.hot, 3)} / ${fmt(jp.cold, 3)}`, `first-order theory ${fmt(o.th - th.t1, 3)} / ${fmt(th.t2 - o.tc, 3)}; the DSMC value comes from a straight line through the middle of the gas, so it is rough`]);
+      h1 = 'Temperature between the plates'; h2 = 'Density between the plates';
+      const w1 = o.w + 1, prof2 = (t1: number, t2: number) => Array.from({ length: 41 }, (_, i) => ((t1 ** w1) + (t2 ** w1 - t1 ** w1) * (i / 40)) ** (1 / w1)), xl = Array.from({ length: 41 }, (_, i) => i / 40);
+      const f1 = mkFig(() => ({ xLabel: 'x / L', yLabel: 'temperature T / T₀', legend: 'below' as const, series: [pts('DSMC', xs.map((v) => v / L), ok(p.T)), line('continuum, no jump', xl, prof2(o.th, o.tc)), line('continuum with jump', xl, prof2(th.t1, th.t2), [2, 3])], marks: [] }), 720, 300, 'Gas temperature between the plates');
+      const f2 = mkFig(() => ({ xLabel: 'x / L', yLabel: 'density n / n₀', legend: 'below' as const, series: [pts('DSMC', xs.map((v) => v / L), ok(p.n))], marks: [] }), 720, 300, 'Gas density between the plates');
+      figs = [f1, f2]; fn = 'Pressure is the same everywhere in the steady state, so the gas is denser where it is cold. The hot plate is at x = 0.'; tn = 'Heat flux is in units of n₀ k T₀ c₀. The temperature-jump value is first order in Kn and uses the Prandtl number 2/3 of a monatomic gas.';
+    } else {
+      const rh = rankineHugoniot(o.mach), st = shockStats(p, info.dx, rh);
+      big = `Mach ${fmt(o.mach, 3)} shock: density ratio ${fmt(st.nRatio, 4)} (Rankine-Hugoniot ${fmt(rh.n, 4)}), thickness ${fmt(st.thickness, 3)} mean free paths.`;
+      rows = [['Density ratio n₂/n₁ (DSMC)', fmt(st.nRatio, 4), `Rankine-Hugoniot ${fmt(rh.n, 4)}`], ['Temperature ratio T₂/T₁ (DSMC)', fmt(st.T2, 4), `Rankine-Hugoniot ${fmt(rh.T, 4)}`], ['Downstream speed (DSMC)', fmt(st.u2, 4), `Rankine-Hugoniot ${fmt(rh.u2, 4)} (upstream ${fmt(rh.u1, 4)})`], ['Shock thickness (max-slope, in λ₁)', fmt(st.thickness, 3), 'upstream density jump divided by the steepest density slope'], ['Peak of the temperature along the flow', fmt(st.TxMax, 4), `${fmt(st.TxMaxOverT2, 3)} times the downstream temperature (overshoot above 1 means the flow-direction temperature exceeds the final value)`]];
+      h1 = 'Density, velocity and temperature'; h2 = 'Temperature components along and across the flow';
+      const xr = xs.map((v) => v - L / 2), n = ok(p.n), u = ok(p.u), T = ok(p.T);
+      const f1 = mkFig(() => ({ xLabel: 'distance from the shock centre (mean free paths)', yLabel: 'normalised jump (0 upstream, 1 downstream)', legend: 'below' as const, series: [pts('density', xr, n.map((v) => (v - 1) / (rh.n - 1))), pts('velocity', xr, u.map((v) => (rh.u1 - v) / (rh.u1 - rh.u2))), pts('temperature', xr, T.map((v) => (v - 1) / (rh.T - 1)))], marks: [] }), 720, 300, 'Normalised shock profiles');
+      const f2 = mkFig(() => ({ xLabel: 'distance from the shock centre (mean free paths)', yLabel: 'T / T₁', legend: 'below' as const, series: [pts('along the flow', xr, ok(p.Tx)), pts('across the flow', xr, ok(p.Ty.map((v, i) => 0.5 * (v + p.Tz[i])))), pts('overall', xr, T), line('downstream (Rankine-Hugoniot)', [xr[0], xr[xr.length - 1]], [rh.T, rh.T], [2, 3])], marks: [] }), 720, 300, 'Temperature components in the shock');
+      figs = [f1, f2]; fn = 'The temperature along the flow rises first and overshoots the final value; the temperature across the flow lags behind: the gas is out of equilibrium inside the shock.'; tn = 'Speeds are in units of the most probable speed at T₁; the upstream gas has density 1 and temperature 1. The box is kept centred by moving the molecules as the shock drifts.';
+    }
+    q('.rg-big').textContent = big + (final ? '' : ' (still averaging)');
+    q('.rg-regime').textContent = o.kase === 'shock' ? '' : `Knudsen number ${fmt(o.kn, 3)}: ${regime(o.kn)}. Mean free path ${fmt(1, 1)}, plate gap L = ${fmt(L, 3)}, ${info.dx ? `cell width ${fmt(info.dx, 2)}` : ''}; averaged over ${p.nSamples} time steps.`;
+    q('.rg-h1').textContent = h1; q('.rg-h2').textContent = h2; q('.rg-fnote').textContent = fn; q('.rg-tnote').textContent = tn;
+    const tab = q<HTMLTableElement>('.rg-table'); tab.innerHTML = '<thead><tr><th>Quantity</th><th class="r">Value</th><th>Note</th></tr></thead><tbody></tbody>';
+    for (const r of rows) { const tr = tab.tBodies[0].insertRow(); r.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j === 1) td.className = 'r'; }); }
+    paint(q<HTMLCanvasElement>('.rg-f1'), figs[0]); paint(q<HTMLCanvasElement>('.rg-f2'), figs[1]);
+    if (final) {
+      const hdr = ['x', 'n', 'u_x', 'u_y', 'T', 'T_x', 'T_y', 'T_z'], r2: (string | number)[][] = [hdr];
+      p.x.forEach((xv, i) => r2.push([xv, p.n[i], p.u[i], p.v[i], p.T[i], p.Tx[i], p.Ty[i], p.Tz[i]])); csvText = csv(r2);
+      copyText = `${big}\n${rows.map((r) => `${r[0]}: ${r[1]} (${r[2]})`).join('\n')}\n${q('.rg-regime').textContent}`;
+      report = [{ title: 'Result', text: [big, ...rows.map((r) => `${r[0]}: ${r[1]} (${r[2]})`)] }, { title: h1, figure: figs[0] }, { title: h2, figure: figs[1] }];
+    }
+  }
+
+  // ---- Knudsen calculator
+  const KC = [[101325, 298.15, 1e-3], [101325, 298.15, 1e-7], [100, 298.15, 1e-2], [1, 298.15, 0.1], [1e-3, 298.15, 1]];
+  function kcShow() {
+    const p = num(inp('.kc-p').value), T = num(inp('.kc-T').value), L = num(inp('.kc-L').value), m = num(inp('.kc-mu').value) * 1e-6, M = num(inp('.kc-M').value) / 1000, err = q('.kc-err'); err.hidden = true;
+    if (!(p > 0) || !(T > 0) || !(L > 0) || !(m > 0) || !(M > 0)) { err.textContent = 'Type positive numbers for pressure, temperature, length, viscosity and molar mass.'; err.hidden = false; return; }
+    const lam = mfpFromViscosity(m, p, T, M), kn = lam / L;
+    q('.kc-big').textContent = `Mean free path ${sig(lam, 3)} m; Knudsen number ${sig(kn, 3)}`;
+    q('.kc-help').textContent = `${regime(kn)[0].toUpperCase()}${regime(kn).slice(1)}.`;
+  }
+  sel('.kc-pre').addEventListener('change', () => { const k = KC[Number(sel('.kc-pre').value)]; inp('.kc-p').value = String(k[0]); inp('.kc-T').value = String(k[1]); inp('.kc-L').value = String(k[2]); kcShow(); });
+  for (const c of ['.kc-p', '.kc-T', '.kc-L', '.kc-mu', '.kc-M']) inp(c).addEventListener('input', kcShow);
+
+  sel('.rg-pre').addEventListener('change', () => { setPreset(sel('.rg-pre').value); start(); });
+  sel('.rg-case').addEventListener('change', showRows); sel('.rg-gas').addEventListener('change', showRows);
+  q('.rg-run').addEventListener('click', start);
+  q('.rg-stop').addEventListener('click', () => { worker?.postMessage({ type: 'stop' }); q('.rg-status').textContent = 'Stopping…'; });
+  q('.rg-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'rarefied-gas.csv', 'text/csv'));
+  q('.rg-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.rg-copy').textContent = 'Copied'; } catch { q('.rg-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.rg-copy').textContent = 'Copy result'; }, 1500); });
+  q('.rg-svg').addEventListener('click', () => { const f = figs[Number(sel('.rg-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'rarefied-gas-figure.svg', 'image/svg+xml'); });
+  q('.rg-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.rg-f1', '.rg-f2'][Number(sel('.rg-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'rarefied-gas-figure.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.rg-out').hidden) { paint(q<HTMLCanvasElement>('.rg-f1'), figs[0]); paint(q<HTMLCanvasElement>('.rg-f2'), figs[1]); } });
+  void mfp; void mu; void lambdaMu; void Dsmc;
+  setPreset('c01'); kcShow(); start();
+  wireDownloads(q('.dl'), () => ({ title: 'Rarefied gas', subtitle: q('.rg-big').textContent ?? '', file: 'rarefied-gas', sections: report }));
+</script>
+
+<style is:inline>
+  .rgc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .rgc .rg-big, .rgc .kc-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .rgc .rg-prog { width: 120px; accent-color: var(--accent); }
+  .rgc .rg-fig { width: auto; padding: 6px 8px; }
+  .rgc .rg-table td, .rgc .rg-table th { text-align: left; vertical-align: top; padding: 4px 8px; }
+  .rgc .rg-table td.r { text-align: right; white-space: nowrap; }
+  .rgc [hidden] { display: none !important; }
+</style>
