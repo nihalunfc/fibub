@@ -13,7 +13,7 @@ order: 4210
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [pi-estimators, numerical-integrators, distribution-explorer, central-limit, riemann-sums]
+related: [pi-estimators, numerical-integrators, distribution-explorer, central-limit, riemann-sums, pseudorandom-numbers]
 sources:
   - "Standard error of a sample mean and the 1/sqrt(N) rate: Owen, A. B. (2013), Monte Carlo theory, methods and examples (statweb.stanford.edu/~owen/mc)."
   - "Sobol sequence direction numbers: Joe, S. and Kuo, F. Y. (2008), Constructing Sobol sequences with better two-dimensional projections, SIAM J. Sci. Comput. 30, 2635-2654. Halton: Halton, J. H. (1960), Numerische Mathematik 2, 84-90."
