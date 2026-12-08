@@ -1,0 +1,224 @@
+---
+// #T2214 Electric double layer: Debye length, nonlinear Poisson-Boltzmann, Grahame, Stern, Debye-Hückel, DLVO, zeta to mobility.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ed">
+  <div class="ax-card">
+    <h2>Electrolyte and diffuse layer</h2>
+    <div class="ax-row ed-top"><label class="ed-w">Example <select class="ed-ex" aria-label="Example"></select></label></div>
+    <p class="ax-help ed-why"></p>
+    <div class="ax-grid ed-nums">
+      <label>Salt <select class="ed-salt" aria-label="Salt"><option value="1,1">1:1 (NaCl, KCl)</option><option value="2,1">2:1 (CaCl₂, MgCl₂)</option><option value="1,2">1:2 (Na₂SO₄)</option><option value="2,2">2:2 (MgSO₄)</option><option value="3,1">3:1 (LaCl₃)</option></select></label>
+      <label>Salt concentration (mol/L) <input class="ed-c" inputmode="decimal" aria-label="Salt concentration" /></label>
+      <label>Temperature (°C) <input class="ed-t" inputmode="decimal" aria-label="Temperature" /></label>
+      <label>Relative permittivity εᵣ <input class="ed-er" inputmode="decimal" aria-label="Relative permittivity" /></label>
+      <label>Surface given as <select class="ed-mode" aria-label="Surface given as"><option value="psi">potential ψ₀ (mV)</option><option value="sigma">charge σ (µC/cm²)</option></select></label>
+      <label><span class="ed-vl">ψ₀ (mV)</span> <input class="ed-v" inputmode="decimal" aria-label="Surface potential or charge" /></label>
+      <label>Stern capacitance C_H (µF/cm², 0 = none) <input class="ed-ch" inputmode="decimal" aria-label="Stern layer capacitance" /></label>
+    </div>
+    <p class="ax-err ed-err" hidden></p>
+    <dl class="ax-facts ed-facts"></dl>
+    <canvas class="ed-pl ed-psi" role="img" aria-label="Potential against distance from the wall" width="640" height="340"></canvas>
+    <canvas class="ed-pl ed-ions" role="img" aria-label="Ion concentrations against distance" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ed-csv">CSV</button><button type="button" class="btn secondary ed-png">PNG</button><button type="button" class="btn secondary ed-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Activity coefficients (Debye-Hückel)</h2>
+    <p class="ax-help">How much the ions' crowd of oppositely charged neighbours lowers their effective concentration: activity = γ × concentration. Uses the temperature and permittivity above.</p>
+    <div class="ax-grid ed-nums">
+      <label>Charge product |z₊z₋| (or z² for one ion) <input class="ed-zz" inputmode="decimal" value="1" aria-label="Charge product" /></label>
+      <label>Ionic strength I (mol/L) <input class="ed-i" inputmode="decimal" value="0.05" aria-label="Ionic strength" /></label>
+      <label>Ion size a (Å, extended law) <input class="ed-a" inputmode="decimal" value="4" aria-label="Ion size in angstrom" /></label>
+    </div>
+    <p class="ax-err ed-aerr" hidden></p>
+    <div class="sm-tw ed-tw"><table class="ed-tab ed-act" aria-label="Activity coefficients"></table></div>
+    <canvas class="ed-pl ed-gam" role="img" aria-label="Activity coefficient against square root of ionic strength" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ed-acsv">CSV</button><button type="button" class="btn secondary ed-apng">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>DLVO: will the particles stick?</h2>
+    <p class="ax-help">Double-layer repulsion (weak overlap, constant potential) plus van der Waals attraction, for a symmetric z:z salt. A barrier of more than about 15 kT keeps a sol stable for a long time.</p>
+    <div class="ax-grid ed-nums">
+      <label>Geometry <select class="ed-geo" aria-label="Geometry"><option value="spheres">two equal spheres</option><option value="plates">two flat plates</option></select></label>
+      <label class="ed-rr">Sphere radius (nm) <input class="ed-r" inputmode="decimal" value="100" aria-label="Sphere radius" /></label>
+      <label>Hamaker constant (10⁻²⁰ J) <input class="ed-ha" inputmode="decimal" value="1" aria-label="Hamaker constant" /></label>
+      <label>Surface potential (mV) <input class="ed-dp" inputmode="decimal" value="-25" aria-label="Surface potential for DLVO" /></label>
+      <label>Valence z (z:z salt) <input class="ed-dz" inputmode="numeric" value="1" aria-label="Valence" /></label>
+      <label>Salt (mol/L) <input class="ed-dc" inputmode="decimal" value="0.01" aria-label="Salt concentration for DLVO" /></label>
+    </div>
+    <p class="ax-err ed-derr" hidden></p>
+    <p class="ed-dread" aria-live="polite"></p>
+    <canvas class="ed-pl ed-dlvo" role="img" aria-label="Interaction energy against separation" width="640" height="340"></canvas>
+    <div class="sm-tw ed-tw"><table class="ed-tab ed-ccc" aria-label="Critical coagulation concentration"></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ed-dcsv">CSV</button><button type="button" class="btn secondary ed-dpng">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Zeta potential and electrophoretic mobility</h2>
+    <p class="ax-help">μ = (2εζ/3η) f(κa). f = 1.5 for large particles in salty water (Smoluchowski), 1 for small particles or thick double layers (Hückel), and Henry's f(κa) in between. κ comes from the electrolyte in the first card.</p>
+    <div class="ax-grid ed-nums">
+      <label>Given <select class="ed-zm" aria-label="Given"><option value="zeta">zeta potential ζ (mV)</option><option value="mu">mobility (µm·cm/(V·s))</option></select></label>
+      <label><span class="ed-zl">ζ (mV)</span> <input class="ed-zv" inputmode="decimal" value="-30" aria-label="Zeta potential or mobility" /></label>
+      <label>Particle radius a (nm) <input class="ed-pa" inputmode="decimal" value="50" aria-label="Particle radius" /></label>
+      <label>Viscosity η (mPa·s) <input class="ed-eta" inputmode="decimal" value="0.8904" aria-label="Viscosity" /></label>
+    </div>
+    <p class="ax-err ed-zerr" hidden></p>
+    <div class="sm-tw ed-tw"><table class="ed-tab ed-mob" aria-label="Mobility"></table></div>
+    <canvas class="ed-pl ed-henry" role="img" aria-label="Henry function against kappa a" width="640" height="300"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ed-zcsv">CSV</button><button type="button" class="btn secondary ed-zpng">PNG</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ed-top { align-items: end; margin-top: 4px; }
+  .ed-w { flex: 1 1 260px; max-width: 460px; }
+  .ed-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+  .ed canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ed-pl { max-width: 640px; margin: 10px auto 0; }
+  .ed-dread { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .ed-facts { margin-top: 10px; }
+  .ed-tw { overflow-x: auto; margin-top: 10px; }
+  .ed-tab { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .ed-tab th, .ed-tab td { padding: 3px 12px 3px 0; text-align: left; border-bottom: 1px solid var(--line); }
+</style>
+
+<script>
+  import * as L from '../../lib/sci/electric-double-layer';
+  import { drawChart, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.ed') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const sel = (s: string) => $<HTMLSelectElement>(s);
+  const val = (s: string) => Number(inp(s).value.trim().replace(',', '.').replace('−', '-'));
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : 'n/a');
+  const show = (s: string, m: string) => { const e = $(s) as HTMLElement; e.textContent = m; e.hidden = !m; return !m; };
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function chartTo(c: HTMLCanvasElement, chart: any, w0?: number, h0?: number) {
+    const pal = pagePalette(), w = w0 ?? Math.max(260, Math.min(640, c.parentElement!.clientWidth - 34)), h = h0 ?? Math.round(w * 0.56), d = dpr();
+    c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0);
+    const cols = pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#8a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#009E73', '#CC79A7', '#F0E442', '#D55E00', '#ffffff'];
+    drawChart(canvasPainter(x), { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg, colors: cols });
+  }
+  const png = (fn: () => any, name: string) => { const c = document.createElement('canvas'); chartTo(c, fn(), 900, 520); c.toBlob((b) => b && save(b, name, 'image/png')); };
+  const dlcsv = (rows: (string | number)[][], name: string) => save(new Blob([csv(rows)], { type: 'text/csv' }), name, 'text/csv');
+  const fact = (k: string, v: string, sm = '') => `<div><dt>${k}</dt><dd>${v}${sm ? `<small>${sm}</small>` : ''}</dd></div>`;
+  const table = (head: string[], rows: string[][]) => `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+  // ---------------------------------------------------------------- double layer
+  const EX = [
+    { name: '0.1 M NaCl, ψ₀ = 50 mV, no Stern layer', salt: '1,1', c: 0.1, t: 25, er: 78.54, mode: 'psi', v: 50, ch: 0, why: 'The textbook Gouy-Chapman case: a 1:1 salt screens the wall within about a nanometre (Debye length 0.30/√c nm at 25 °C).' },
+    { name: '1 mM NaCl, ψ₀ = 100 mV (nonlinear)', salt: '1,1', c: 0.001, t: 25, er: 78.54, mode: 'psi', v: 100, ch: 0, why: 'At 100 mV, eψ/kT ≈ 3.9, far past the linear (Debye-Hückel) regime: the real potential falls faster near the wall than e^(−κx).' },
+    { name: '10 mM CaCl₂, σ = −2 µC/cm² (2:1, Stern 80 µF/cm²)', salt: '2,1', c: 0.01, t: 25, er: 78.54, mode: 'sigma', v: -2, ch: 80, why: 'An asymmetric salt next to a negative surface: Ca²⁺ crowds in, so the profile is not symmetric in ±ψ and the nonlinear Poisson-Boltzmann equation is solved numerically. Part of the potential drops across the Stern layer.' },
+    { name: '0.1 M MgSO₄, ψ₀ = −40 mV', salt: '2,2', c: 0.1, t: 25, er: 78.54, mode: 'psi', v: -40, ch: 0, why: 'A 2:2 salt has four times the ionic strength of a 1:1 salt at the same concentration, so the Debye length is half as long.' },
+  ];
+  const exSel = sel('.ed-ex'); exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  type St = { ions: L.Ion[]; T: number; er: number; k: number; s: L.Stern; prof: { x: number[]; psi: number[] } };
+  let st: St | null = null, resText = '';
+  const ionsNow = () => { const [zp, zm] = sel('.ed-salt').value.split(',').map(Number); return L.salt(zp, zm, val('.ed-c')); };
+  function update() {
+    st = null; const c = val('.ed-c'), t = val('.ed-t'), er = val('.ed-er'), v = val('.ed-v'), ch = val('.ed-ch'), mode = sel('.ed-mode').value as 'psi' | 'sigma';
+    $('.ed-vl').textContent = mode === 'psi' ? 'ψ₀ (mV)' : 'σ (µC/cm²)';
+    if (![c, t, er, v, ch].every(Number.isFinite)) return void show('.ed-err', 'Type plain numbers in every box, for example 0.1 for the concentration.');
+    if (c <= 0 || c > 10) return void show('.ed-err', 'The salt concentration must be above 0 and at most 10 mol/L (the model is only fair below about 0.1 M).');
+    if (t <= -30 || t > 300 || er < 1 || er > 200 || ch < 0) return void show('.ed-err', 'Temperature must be between −30 and 300 °C, εᵣ between 1 and 200, and C_H at least 0.');
+    if ((mode === 'psi' && Math.abs(v) > 400) || (mode === 'sigma' && Math.abs(v) > 100)) return void show('.ed-err', mode === 'psi' ? 'Keep |ψ₀| at or below 400 mV; Poisson-Boltzmann is meaningless far beyond that.' : 'Keep |σ| at or below 100 µC/cm².');
+    show('.ed-err', '');
+    const T = t + 273.15, ions = ionsNow(), k = L.kappa(ions, T, er), cH = ch > 0 ? ch / 100 : Infinity;
+    const s = L.stern(ions, T, er, cH, mode, mode === 'psi' ? v / 1000 : v / 100);
+    const prof = L.profile(ions, T, er, s.psiD, 6 / k, 300);
+    st = { ions, T, er, k, s, prof };
+    const y = (L.E * s.psiD) / (L.KB * T), local = L.localConc(ions, T, s.psiD);
+    $('.ed-facts').innerHTML = [
+      fact('Ionic strength I', `${f(L.ionicStrength(ions), 4)} mol/L`),
+      fact('Debye length 1/κ', `${f(1e9 / k, 4)} nm`, 'distance over which the wall\'s field is screened'),
+      fact('Surface potential ψ₀', `${f(s.psi0 * 1000, 4)} mV`),
+      fact('Diffuse-layer potential ψ_d', `${f(s.psiD * 1000, 4)} mV`, `eψ_d/kT = ${f(y, 3)}${Math.abs(y) > 1 ? ': nonlinear regime' : ': close to linear'}`),
+      fact('Surface charge σ', `${f(s.sigma * 100, 4)} µC/cm²`, `${f(s.sigma / L.E / 1e18, 3)} charges per nm² (Grahame equation)`),
+      fact('Diffuse-layer capacitance C_d', `${f(s.cD * 100, 4)} µF/cm²`, 'dσ/dψ_d'),
+      fact('Total capacitance', `${f(s.cTot * 100, 4)} µF/cm²`, Number.isFinite(cH) ? 'Stern and diffuse layers in series' : 'no Stern layer'),
+      fact('At the wall (x = 0)', local.map((cc, i) => `${ions[i].z > 0 ? 'cation' : 'anion'} ${f(cc, 3)} M`).join(', '), 'Boltzmann factors e^(−zeψ/kT)'),
+    ].join('');
+    resText = `${sel('.ed-salt').selectedOptions[0].text}, c = ${c} M, T = ${t} °C, εr = ${er}: Debye length ${f(1e9 / k, 4)} nm, ψ0 = ${f(s.psi0 * 1000, 4)} mV, ψd = ${f(s.psiD * 1000, 4)} mV, σ = ${f(s.sigma * 100, 4)} µC/cm², C_d = ${f(s.cD * 100, 4)} µF/cm², C_total = ${f(s.cTot * 100, 4)} µF/cm².`;
+    draw();
+  }
+  const psiChart = () => { if (!st) return { series: [] }; const x = st.prof.x.map((v) => v * 1e9); return { xLabel: 'distance from the outer Helmholtz plane (nm)', yLabel: 'potential (mV)', legend: 'below', series: [{ name: 'nonlinear Poisson-Boltzmann', x, y: st.prof.psi.map((p) => p * 1000), mode: 'line', width: 2 }, { name: 'linear Debye-Hückel ψ_d e^(−κx)', x, y: st.prof.x.map((xx) => st!.s.psiD * 1000 * Math.exp(-st!.k * xx)), mode: 'line', width: 1.4, dash: [5, 4] }], marks: [{ kind: 'vline', at: 1e9 / st.k, dash: [2, 4], label: '1/κ' }] }; };
+  const ionChart = () => { if (!st) return { series: [] }; const x = st.prof.x.map((v) => v * 1e9); return { xLabel: 'distance (nm)', yLabel: 'c / c_bulk', yLog: true, legend: 'below', series: st.ions.map((io) => ({ name: `${io.z > 0 ? 'cation' : 'anion'} (z = ${io.z > 0 ? '+' : ''}${io.z})`, x, y: st!.prof.psi.map((p) => Math.exp((-io.z * L.E * p) / (L.KB * st!.T))), mode: 'line', width: 2 })) }; };
+  function draw() { if (st) { chartTo($('.ed-psi'), psiChart()); chartTo($('.ed-ions'), ionChart()); } }
+  function loadEx(i: number) { const e = EX[i]; sel('.ed-salt').value = e.salt; inp('.ed-c').value = String(e.c); inp('.ed-t').value = String(e.t); inp('.ed-er').value = String(e.er); sel('.ed-mode').value = e.mode; inp('.ed-v').value = String(e.v); inp('.ed-ch').value = String(e.ch); $('.ed-why').textContent = e.why; updateAll(); }
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+  for (const s of ['.ed-salt', '.ed-c', '.ed-t', '.ed-er', '.ed-mode', '.ed-v', '.ed-ch']) $(s).addEventListener('input', updateAll);
+  $('.ed-csv').addEventListener('click', () => { if (!st) return; dlcsv([['x_nm', 'psi_mV', ...st.ions.map((io) => `c_z${io.z}_mol_L`)], ...st.prof.x.map((x, i) => [x * 1e9, st!.prof.psi[i] * 1000, ...L.localConc(st!.ions, st!.T, st!.prof.psi[i])])], 'double-layer-profile.csv'); });
+  $('.ed-png').addEventListener('click', () => st && png(psiChart, 'double-layer-potential.png'));
+  $('.ed-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(resText); } catch { /* blocked */ } $('.ed-copy').textContent = 'Copied'; setTimeout(() => ($('.ed-copy').textContent = 'Copy result'), 1500); });
+
+  // ---------------------------------------------------------------- activity
+  let actRows: (string | number)[][] = [];
+  const TE = () => ({ T: val('.ed-t') + 273.15, er: val('.ed-er') });
+  function updateAct() {
+    const zz = val('.ed-zz'), I = val('.ed-i'), a = val('.ed-a'), { T, er } = TE();
+    if (![zz, I, a, T, er].every(Number.isFinite) || zz <= 0 || zz > 16 || I < 0 || I > 5 || a <= 0 || a > 20) return void show('.ed-aerr', '|z₊z₋| must be from 1 to 16, I from 0 to 5 mol/L and a from 0 to 20 Å (and the first card must be valid).');
+    show('.ed-aerr', ''); const { A, B } = L.dhAB(T, er);
+    const kinds: [L.DH, string, string][] = [['limiting', 'Limiting law', 'below about 0.001 M'], ['extended', `Extended (a = ${a} Å)`, 'up to about 0.1 M'], ['davies', 'Davies', 'up to about 0.5 M']];
+    $('.ed-act').innerHTML = table(['Law', 'log₁₀ γ', 'γ', 'Good for'], kinds.map(([k, n, g]) => { const lg = L.logGamma(k, zz, I, T, er, a); return [n, f(lg, 4), f(10 ** lg, 4), g]; })) + `<caption style="caption-side:bottom;text-align:left;font-size:13px;padding-top:6px">A = ${f(A, 4)} (mol/L)^−½, B = ${f(B, 4)} Å⁻¹ (mol/L)^−½ at ${f(T - 273.15, 4)} °C and εᵣ = ${er}.</caption>`;
+    const sq = Array.from({ length: 71 }, (_, i) => (i / 70) * 0.8);
+    actRows = [['sqrt_I', 'I', 'gamma_limiting', 'gamma_extended', 'gamma_davies'], ...sq.map((s) => [s, s * s, ...kinds.map(([k]) => 10 ** L.logGamma(k, zz, s * s, T, er, a))])];
+    chartTo($('.ed-gam'), actChart());
+  }
+  const actChart = () => ({ xLabel: '√I (mol/L)^½', yLabel: 'γ', legend: 'below', yMin: 0, yMax: 1, series: ['limiting law', 'extended Debye-Hückel', 'Davies'].map((n, j) => ({ name: n, x: actRows.slice(1).map((r) => r[0] as number), y: actRows.slice(1).map((r) => r[2 + j] as number), mode: 'line', width: 2 })), marks: [{ kind: 'vline', at: Math.sqrt(Math.max(0, val('.ed-i'))), dash: [3, 4] }] });
+  for (const s of ['.ed-zz', '.ed-i', '.ed-a']) inp(s).addEventListener('input', updateAct);
+  $('.ed-acsv').addEventListener('click', () => actRows.length && dlcsv(actRows, 'activity-coefficients.csv'));
+  $('.ed-apng').addEventListener('click', () => actRows.length && png(actChart, 'activity-coefficients.png'));
+
+  // ---------------------------------------------------------------- DLVO
+  let dl: { p: L.DLVO; D: number[]; tot: number[]; dlr: number[]; vdw: number[]; unit: string; scale: number } | null = null;
+  function updateDlvo() {
+    dl = null; const geo = sel('.ed-geo').value as L.Geo; ($('.ed-rr') as HTMLElement).hidden = geo !== 'spheres';
+    const R = val('.ed-r'), A = val('.ed-ha'), psi = val('.ed-dp'), z = val('.ed-dz'), c = val('.ed-dc'), { T, er } = TE();
+    if (![R, A, psi, z, c, T, er].every(Number.isFinite)) return void show('.ed-derr', 'Type plain numbers in every box.');
+    if (!Number.isInteger(z) || z < 1 || z > 4 || c <= 0 || c > 5 || A <= 0 || A > 100 || R <= 0 || R > 1e5 || Math.abs(psi) > 300) return void show('.ed-derr', 'z must be 1 to 4, salt above 0 (up to 5 M), Hamaker constant above 0, radius 0 to 100,000 nm, and |ψ| at most 300 mV.');
+    show('.ed-derr', '');
+    const p: L.DLVO = { z, c, T, epsR: er, psi0: psi / 1000, A: A * 1e-20, R: R * 1e-9, geo };
+    const kT = L.KB * T, k = L.kappaZZ(p), ft = L.dlvoFeatures(p), scale = geo === 'spheres' ? 1 / kT : 1000, unit = geo === 'spheres' ? 'kT' : 'mJ/m²';
+    const D = Array.from({ length: 300 }, (_, i) => 0.3e-9 + (i / 299) * Math.max(8 / k, 5e-9));
+    const parts = D.map((d) => L.dlvoParts(p, d));
+    dl = { p, D, tot: parts.map((q) => q.total * scale), dlr: parts.map((q) => q.dl * scale), vdw: parts.map((q) => q.vdw * scale), unit, scale };
+    const has = Number.isFinite(ft.barrier) && ft.barrier > 0;
+    const verdict = !has ? 'No energy barrier: the particles attract at every distance and will coagulate fast.' : geo === 'spheres' ? (ft.barrier / kT > 15 ? 'A barrier this high keeps the sol stable for a long time.' : ft.barrier / kT > 5 ? 'A modest barrier: slow coagulation.' : 'A low barrier: coagulation is fairly fast.') : 'For plates the barrier is per unit area; multiply by the contact area to compare with kT.';
+    $('.ed-dread').textContent = `Debye length ${f(1e9 / k, 3)} nm. ${has ? `Energy barrier ${f(ft.barrier * scale, 4)} ${unit} at ${f(ft.dBarrier * 1e9, 3)} nm` : 'No barrier'}${Number.isFinite(ft.dSecMin) ? `, secondary minimum ${f(ft.secMin * scale, 3)} ${unit} at ${f(ft.dSecMin * 1e9, 3)} nm` : ''}. ${verdict}`;
+    const rows = [1, 2, 3].map((zz) => { const cc = L.ccc(zz, T, er, psi / 1000, A * 1e-20, geo); return [String(zz), `${f(cc * 1000, 4)} mM`, f(cc / L.ccc(1, T, er, psi / 1000, A * 1e-20, geo), 3), f(1 / zz ** 6, 3)]; });
+    $('.ed-ccc').innerHTML = table(['z', 'Critical coagulation conc.', 'Ratio to z = 1', 'Schulze-Hardy z⁻⁶'], rows) + `<caption style="caption-side:bottom;text-align:left;font-size:13px;padding-top:6px">Salt at which the barrier just vanishes (W = 0 and dW/dD = 0, so κD = ${geo === 'spheres' ? 1 : 2}). At this fixed potential the ratio is milder than z⁻⁶; z⁻⁶ is the high-potential limit.</caption>`;
+    chartTo($('.ed-dlvo'), dlvoChart());
+  }
+  const dlvoChart = () => { if (!dl) return { series: [] }; const x = dl.D.map((d) => d * 1e9), top = Math.max(5, ...dl.tot) * 1.4, clip = (y: number[]) => y.map((v) => Math.max(-top, Math.min(top, v))); return { xLabel: 'separation D (nm)', yLabel: `energy (${dl.unit})`, legend: 'below', yMin: -top, yMax: top, series: [{ name: 'total (DLVO)', x, y: clip(dl.tot), mode: 'line', width: 2.2 }, { name: 'double-layer repulsion', x, y: clip(dl.dlr), mode: 'line', width: 1.4, dash: [5, 4] }, { name: 'van der Waals', x, y: clip(dl.vdw), mode: 'line', width: 1.4, dash: [2, 3] }], marks: [{ kind: 'hline', at: 0, dash: [1, 3] }] }; };
+  for (const s of ['.ed-geo', '.ed-r', '.ed-ha', '.ed-dp', '.ed-dz', '.ed-dc']) $(s).addEventListener('input', updateDlvo);
+  $('.ed-dcsv').addEventListener('click', () => dl && dlcsv([['D_nm', `total_${dl.unit}`, `double_layer_${dl.unit}`, `vdw_${dl.unit}`], ...dl.D.map((d, i) => [d * 1e9, dl!.tot[i], dl!.dlr[i], dl!.vdw[i]])], 'dlvo.csv'));
+  $('.ed-dpng').addEventListener('click', () => dl && png(dlvoChart, 'dlvo.png'));
+
+  // ---------------------------------------------------------------- zeta
+  let ka = NaN;
+  function updateZeta() {
+    const mode = sel('.ed-zm').value, v = val('.ed-zv'), a = val('.ed-pa'), eta = val('.ed-eta'), { er } = TE();
+    $('.ed-zl').textContent = mode === 'zeta' ? 'ζ (mV)' : 'mobility (µm·cm/(V·s))';
+    if (![v, a, eta, er].every(Number.isFinite) || a <= 0 || eta <= 0 || !st) return void show('.ed-zerr', 'Radius and viscosity must be above zero, and the electrolyte in the first card must be valid.');
+    if ((mode === 'zeta' && Math.abs(v) > 300) || (mode === 'mu' && Math.abs(v) > 20)) return void show('.ed-zerr', mode === 'zeta' ? 'Keep |ζ| at or below 300 mV.' : 'Keep |μ| at or below 20 µm·cm/(V·s).');
+    show('.ed-zerr', '');
+    ka = st.k * a * 1e-9; const fh = L.henryF(ka), E = eta / 1000;
+    const laws: [string, number][] = [['Smoluchowski (f = 1.5)', 1.5], ['Hückel (f = 1)', 1], [`Henry, Ohshima (f = ${f(fh, 4)})`, fh]];
+    const rows = laws.map(([n, ff]) => mode === 'zeta' ? [n, `${f(L.mobility(v / 1000, er, E, ff) * 1e8, 4)} µm·cm/(V·s)`] : [n, `ζ = ${f(L.zetaFromMobility(v * 1e-8, er, E, ff) * 1000, 4)} mV`]);
+    $('.ed-mob').innerHTML = table(['Model', mode === 'zeta' ? 'Mobility' : 'Zeta potential'], rows) + `<caption style="caption-side:bottom;text-align:left;font-size:13px;padding-top:6px">κa = ${f(ka, 4)} (Debye length ${f(1e9 / st.k, 3)} nm, radius ${a} nm). Henry's f ignores relaxation, so it is good for |ζ| below about 50 mV.</caption>`;
+    chartTo($('.ed-henry'), henryChart());
+  }
+  const henryChart = () => { const x = Array.from({ length: 121 }, (_, i) => 10 ** (-2 + (5 * i) / 120)); return { xLabel: 'κa', yLabel: 'Henry f(κa)', xLog: true, legend: 'none', yMin: 0.95, yMax: 1.55, series: [{ name: 'f(κa)', x, y: x.map(L.henryF), mode: 'line', width: 2 }, { name: 'your particle', x: [ka], y: [L.henryF(ka)], mode: 'points', marker: 'diamond', size: 6 }] }; };
+  for (const s of ['.ed-zm', '.ed-zv', '.ed-pa', '.ed-eta']) $(s).addEventListener('input', updateZeta);
+  $('.ed-zcsv').addEventListener('click', () => { const x = Array.from({ length: 101 }, (_, i) => 10 ** (-2 + (5 * i) / 100)); dlcsv([['kappa_a', 'henry_f'], ...x.map((v) => [v, L.henryF(v)])], 'henry-function.csv'); });
+  $('.ed-zpng').addEventListener('click', () => png(henryChart, 'henry-function.png'));
+
+  function updateAll() { update(); updateAct(); updateDlvo(); updateZeta(); }
+  loadEx(0);
+  let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { draw(); updateAct(); updateDlvo(); updateZeta(); }, 150); });
+</script>

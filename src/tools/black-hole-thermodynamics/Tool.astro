@@ -1,0 +1,197 @@
+---
+// #T2215 Black hole thermodynamics: Hawking temperature, entropy, heat capacity, Kerr-Newman first law, evaporation, Unruh and de Sitter.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax bh">
+  <div class="ax-card">
+    <h2>Temperature and entropy of a black hole</h2>
+    <div class="ax-row bh-top"><label class="bh-w">Example <select class="bh-ex" aria-label="Example"></select></label></div>
+    <p class="ax-help bh-why"></p>
+    <div class="ax-grid bh-nums">
+      <label>Mass <input class="bh-m" inputmode="decimal" aria-label="Mass" /></label>
+      <label>Unit <select class="bh-u" aria-label="Mass unit"><option value="sun">solar masses</option><option value="kg">kg</option><option value="g">grams</option><option value="earth">Earth masses</option></select></label>
+      <label>Spin a* = cJ/(GM²) <input class="bh-a" inputmode="decimal" aria-label="Dimensionless spin" /></label>
+      <label>Charge q* = Q/(M√(4πε₀G)) <input class="bh-q" inputmode="decimal" aria-label="Dimensionless charge" /></label>
+    </div>
+    <p class="ax-err bh-err" hidden></p>
+    <p class="bh-big" aria-live="polite"></p>
+    <dl class="ax-facts bh-facts"></dl>
+    <canvas class="bh-pl bh-tm" role="img" aria-label="Hawking temperature against mass" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bh-csv">CSV</button><button type="button" class="btn secondary bh-png">PNG</button><button type="button" class="btn secondary bh-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Spin, charge and the Davies point</h2>
+    <p class="ax-help">Spin and charge cool a black hole: at the extremal limit a*² + q*² = 1 the temperature is zero. A Schwarzschild hole has negative heat capacity (it heats up as it loses mass); with enough spin or charge the heat capacity at fixed J and Q turns positive. The sign flips at the Davies point.</p>
+    <p class="bh-kread" aria-live="polite"></p>
+    <canvas class="bh-pl bh-kn" role="img" aria-label="Temperature against spin" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bh-kcsv">CSV</button><button type="button" class="btn secondary bh-kpng">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Evaporation and primordial black holes</h2>
+    <div class="ax-grid bh-nums">
+      <label>Emitted particles <select class="bh-em" aria-label="Emission model"><option value="bb">photons only, blackbody (simplest estimate)</option><option value="p0">photons + gravitons (Page greybody)</option><option value="p6" selected>+ 3 massless neutrino species (Page)</option></select></label>
+      <label>Time available (Gyr) <input class="bh-age" inputmode="decimal" value="13.787" aria-label="Time in billions of years" /></label>
+    </div>
+    <p class="ax-err bh-eerr" hidden></p>
+    <p class="bh-eread" aria-live="polite"></p>
+    <canvas class="bh-pl bh-life" role="img" aria-label="Lifetime against mass" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bh-ecsv">CSV</button><button type="button" class="btn secondary bh-epng">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Unruh and de Sitter temperatures</h2>
+    <p class="ax-help">Horizons are not only around black holes. An accelerating observer sees a thermal bath (Unruh), and an expanding universe with a cosmological constant has a horizon with its own temperature (Gibbons-Hawking).</p>
+    <div class="ax-grid bh-nums">
+      <label>Acceleration (m/s²) <input class="bh-acc" inputmode="decimal" value="9.81" aria-label="Acceleration" /></label>
+      <label>H₀ (km/s/Mpc) <input class="bh-h0" inputmode="decimal" value="67.4" aria-label="Hubble constant" /></label>
+      <label>Ω_Λ <input class="bh-ol" inputmode="decimal" value="0.6847" aria-label="Dark energy density parameter" /></label>
+    </div>
+    <p class="ax-err bh-uerr" hidden></p>
+    <dl class="ax-facts bh-ufacts"></dl>
+  </div>
+</div>
+
+<style is:inline>
+  .bh-top { align-items: end; margin-top: 4px; }
+  .bh-w { flex: 1 1 260px; max-width: 460px; }
+  .bh-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+  .bh canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .bh-pl { max-width: 640px; margin: 10px auto 0; }
+  .bh-big { margin: 10px 0 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .bh-kread, .bh-eread { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .bh-facts, .bh-ufacts { margin-top: 10px; }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/black-hole-thermodynamics';
+  import { drawChart, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.bh') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const sel = (s: string) => $<HTMLSelectElement>(s);
+  const val = (s: string) => Number(inp(s).value.trim().replace(',', '.').replace('−', '-'));
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : 'n/a');
+  const show = (s: string, m: string) => { const e = $(s) as HTMLElement; e.textContent = m; e.hidden = !m; return !m; };
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function chartTo(c: HTMLCanvasElement, chart: any, w0?: number, h0?: number) {
+    const pal = pagePalette(), w = w0 ?? Math.max(260, Math.min(640, c.parentElement!.clientWidth - 34)), h = h0 ?? Math.round(w * 0.56), d = dpr();
+    c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0);
+    const cols = pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#8a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#009E73', '#CC79A7', '#F0E442', '#D55E00', '#ffffff'];
+    drawChart(canvasPainter(x), { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg, colors: cols });
+  }
+  const png = (fn: () => any, name: string) => { const c = document.createElement('canvas'); chartTo(c, fn(), 900, 520); c.toBlob((b) => b && save(b, name, 'image/png')); };
+  const dlcsv = (rows: (string | number)[][], name: string) => save(new Blob([csv(rows)], { type: 'text/csv' }), name, 'text/csv');
+  const fact = (k: string, v: string, sm = '') => `<div><dt>${k}</dt><dd>${v}${sm ? `<small>${sm}</small>` : ''}</dd></div>`;
+  const logspace = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a * (b / a) ** (i / (n - 1)));
+  const TCMB = 2.7255, MEARTH = 3.986004e14 / B.G;
+  const UNIT: Record<string, number> = { sun: B.MSUN, kg: 1, g: 1e-3, earth: MEARTH };
+  const tFmt = (T: number) => (T >= 1e9 ? `${f(T, 4)} K (${f((T * B.KB) / 1.602176634e-13, 4)} MeV)` : T >= 1 ? `${f(T, 4)} K` : T >= 1e-3 ? `${f(T * 1e3, 4)} mK` : T >= 1e-6 ? `${f(T * 1e6, 4)} µK` : T >= 1e-9 ? `${f(T * 1e9, 4)} nK` : `${f(T, 4)} K`);
+  const tSpan = (s: number) => { const y = s / B.YEAR; return y >= 1e3 ? `${f(y, 4)} years` : y >= 1 ? `${f(y, 4)} years` : s >= 86400 ? `${f(s / 86400, 4)} days` : `${f(s, 4)} s`; };
+
+  const EX = [
+    { name: 'One solar mass, not spinning', m: 1, u: 'sun', a: 0, q: 0, why: 'A Schwarzschild black hole of one solar mass: 61.7 nanokelvin, far colder than the 2.7 K cosmic microwave background, so today it absorbs more than it radiates.' },
+    { name: 'Stellar black hole, 10 M☉, a* = 0.7', m: 10, u: 'sun', a: 0.7, q: 0, why: 'A typical X-ray binary black hole. Spin lowers the temperature and adds rotational energy that can be extracted (Penrose process). The spin is illustrative.' },
+    { name: 'Sagittarius A*, 4.3 million M☉', m: 4.3e6, u: 'sun', a: 0, q: 0, why: 'The Milky Way\'s central black hole. Its entropy, about 10⁹⁰ k_B, is larger than that of all the stars in the Galaxy.' },
+    { name: 'Primordial black hole, 10¹¹ kg', m: 1e11, u: 'kg', a: 0, q: 0, why: 'A small primordial hole, about the mass of a mountain range, with a horizon smaller than a proton. It is hot (around 10¹² K, 100 MeV) and evaporates in about 200 million years.' },
+    { name: 'A hole as warm as the CMB (Moon-ish mass)', m: 4.5016e22, u: 'kg', a: 0, q: 0, why: 'Below about 0.75 % of the Earth\'s mass a black hole is warmer than the cosmic microwave background, so it now loses more energy than it gains.' },
+    { name: 'Near-extremal Kerr-Newman, a* = 0.6, q* = 0.79', m: 1, u: 'sun', a: 0.6, q: 0.79, why: 'Close to the extremal limit a*² + q*² = 1, the two horizons nearly meet and the temperature tends to zero while the entropy stays finite.' },
+  ];
+  const exSel = sel('.bh-ex'); exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  let k: B.KN | null = null, resText = '';
+  const massKg = () => val('.bh-m') * UNIT[sel('.bh-u').value];
+  function update() {
+    k = null; const M = massKg(), a = val('.bh-a'), q = val('.bh-q');
+    if (![M, a, q].every(Number.isFinite)) return void show('.bh-err', 'Type plain numbers for the mass, spin and charge (for example 1e11).');
+    if (M <= 0 || M > 1e55) return void show('.bh-err', 'The mass must be above zero (and below 10⁵⁵ kg).');
+    if (M < 2.2e-8) return void show('.bh-err', 'Below the Planck mass (about 22 micrograms) the semiclassical formulas stop meaning anything.');
+    if (a < 0 || q < 0 || a > 1 || q > 1) return void show('.bh-err', 'Spin a* and charge q* run from 0 to 1.');
+    if (a * a + q * q > 1 + 1e-12) return void show('.bh-err', `a*² + q*² = ${f(a * a + q * q, 4)} is above 1: there would be no horizon (a naked singularity). Lower the spin or the charge.`);
+    show('.bh-err', ''); k = B.kerrNewman(M, a, q);
+    const Cv = k.extremal ? NaN : B.heatCapacity(M, a, q), fl = k.extremal ? NaN : B.firstLawCheck(M, a, q), sm = B.smarrCheck(k);
+    $('.bh-big').textContent = `T = ${tFmt(k.T)}, S = ${f(k.S / B.KB, 4)} k_B${k.T > TCMB ? ' (hotter than the CMB: it is shrinking)' : k.T > 0 ? ' (colder than the CMB: today it grows)' : ' (extremal: zero temperature)'}`;
+    $('.bh-facts').innerHTML = [
+      fact('Outer horizon r₊', `${f(k.rPlus, 5)} m`, `inner horizon r₋ = ${f(k.rMinus, 4)} m`),
+      fact('Horizon area', `${f(k.area, 4)} m²`),
+      fact('Hawking temperature', tFmt(k.T), k.T > 0 ? `photon spectrum peaks near ${f(2.821 * B.KB * k.T / 1.602176634e-19, 3)} eV (2.82 kT)` : ''),
+      fact('Bekenstein-Hawking entropy', `${f(k.S, 4)} J/K`, `${f(k.S / B.KB, 4)} k_B, or ${f(k.bits, 4)} bits: area / 4 Planck areas`),
+      fact('Heat capacity (fixed J, Q)', `${f(Cv, 4)} J/K`, Number.isFinite(Cv) ? (Cv < 0 ? 'negative: it gets hotter as it loses energy' : 'positive: past the Davies point') : ''),
+      fact('Surface gravity κ', `${f(k.kappaSurf, 4)} m/s²`, 'T = ħκ/(2πck_B)'),
+      fact('Angular momentum J', `${f(k.J, 4)} kg m²/s`, `horizon angular velocity Ω_H = ${f(k.Omega, 4)} rad/s`),
+      fact('Charge Q', `${f(k.Q, 4)} C`, `horizon potential Φ_H = ${f(k.Phi, 4)} V`),
+      fact('Checks', `Smarr mismatch ${f(sm, 2)}`, Number.isFinite(fl) ? `first law c²dM = TdS + ΩdJ + ΦdQ holds to ${f(fl, 2)}` : ''),
+    ].join('');
+    resText = `M = ${f(M, 6)} kg, a* = ${a}, q* = ${q}: r+ = ${f(k.rPlus, 5)} m, T = ${f(k.T, 5)} K, S = ${f(k.S, 5)} J/K (${f(k.S / B.KB, 5)} k_B), C = ${f(Cv, 4)} J/K, J = ${f(k.J, 4)} kg m2/s, Q = ${f(k.Q, 4)} C.`;
+    chartTo($('.bh-tm'), tmChart()); updateKN(); updateEvap();
+  }
+  const tmChart = () => {
+    const Ms = logspace(1e8, 1e40, 80), a = val('.bh-a'), q = val('.bh-q'), T = Ms.map((m) => { try { return B.kerrNewman(m, a, q).T; } catch { return NaN; } });
+    return { xLabel: 'mass (kg)', yLabel: 'T_H (K)', xLog: true, yLog: true, legend: 'below', series: [{ name: `T(M), a* = ${a}, q* = ${q}`, x: Ms, y: T, mode: 'line', width: 2 }, ...(k && k.T > 0 ? [{ name: 'this hole', x: [k.M], y: [k.T], mode: 'points', marker: 'diamond', size: 6 }] : [])], marks: [{ kind: 'hline', at: TCMB, dash: [5, 4], label: 'CMB 2.7255 K' }, { kind: 'vline', at: B.MSUN, dash: [2, 4], label: '1 M☉' }] };
+  };
+  function loadEx(i: number) { const e = EX[i]; inp('.bh-m').value = String(e.m); sel('.bh-u').value = e.u; inp('.bh-a').value = String(e.a); inp('.bh-q').value = String(e.q); $('.bh-why').textContent = e.why; update(); }
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+  for (const s of ['.bh-m', '.bh-u', '.bh-a', '.bh-q']) $(s).addEventListener('input', update);
+  $('.bh-csv').addEventListener('click', () => { const Ms = logspace(1e8, 1e40, 97), a = val('.bh-a'), q = val('.bh-q'); dlcsv([['mass_kg', 'T_K', 'S_J_per_K', 'r_plus_m'], ...Ms.map((m) => { const kk = B.kerrNewman(m, a, q); return [m, kk.T, kk.S, kk.rPlus]; })], 'black-hole-thermodynamics.csv'); });
+  $('.bh-png').addEventListener('click', () => png(tmChart, 'hawking-temperature.png'));
+  $('.bh-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(resText); } catch { /* blocked */ } $('.bh-copy').textContent = 'Copied'; setTimeout(() => ($('.bh-copy').textContent = 'Copy result'), 1500); });
+
+  // ---------------------------------------------------------------- Kerr-Newman
+  let knRows: number[][] = [];
+  function davies(q: number): number {
+    const M = k ? k.M : B.MSUN, top = Math.sqrt(Math.max(0, 1 - q * q)) * 0.999;
+    if (B.heatCapacity(M, 0, q) > 0) return 0; if (!(B.heatCapacity(M, top, q) > 0)) return NaN;
+    let lo = 0, hi = top; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (B.heatCapacity(M, m, q) < 0) lo = m; else hi = m; } return (lo + hi) / 2;
+  }
+  function updateKN() {
+    if (!k) return; const q = k.qStar, amax = Math.sqrt(Math.max(0, 1 - q * q));
+    const as = Array.from({ length: 101 }, (_, i) => (amax * i) / 100), T0 = B.hawkingT(k.M);
+    knRows = as.map((a) => { const kk = B.kerrNewman(k!.M, Math.min(a, amax), q); return [a, kk.T / T0, kk.S / B.bhEntropy(k!.M)]; });
+    const ad = davies(q);
+    $('.bh-kread').textContent = `At q* = ${f(q, 3)} the temperature falls from ${f(knRows[0][1], 4)} to 0 of the Schwarzschild value as a* goes from 0 to ${f(amax, 4)}. ${ad === 0 ? 'At this charge the heat capacity is already positive at zero spin (charge alone is past the Davies point q* = √3/2 ≈ 0.866).' : Number.isFinite(ad) ? `Heat capacity changes sign at a* = ${f(ad, 4)} (the Davies point; 0.6813 for an uncharged Kerr hole).` : ''}`;
+    chartTo($('.bh-kn'), knChart(ad));
+  }
+  const knChart = (ad = NaN) => ({ xLabel: 'spin a*', yLabel: 'ratio to Schwarzschild', legend: 'below', yMin: 0, series: [{ name: 'temperature T / T_Schw', x: knRows.map((r) => r[0]), y: knRows.map((r) => r[1]), mode: 'line', width: 2 }, { name: 'entropy S / S_Schw', x: knRows.map((r) => r[0]), y: knRows.map((r) => r[2]), mode: 'line', width: 2, dash: [5, 4] }], marks: Number.isFinite(ad) && ad > 0 ? [{ kind: 'vline', at: ad, dash: [2, 4], label: 'Davies point' }] : [] });
+  $('.bh-kcsv').addEventListener('click', () => knRows.length && dlcsv([['a_star', 'T_over_T_schwarzschild', 'S_over_S_schwarzschild'], ...knRows], 'kerr-newman-temperature.csv'));
+  $('.bh-kpng').addEventListener('click', () => knRows.length && png(() => knChart(davies(k ? k.qStar : 0)), 'kerr-newman-temperature.png'));
+
+  // ---------------------------------------------------------------- evaporation
+  const alphaNow = () => { const v = sel('.bh-em').value; return v === 'bb' ? B.ALPHA_BLACKBODY : B.alphaPage(v === 'p6' ? 6 : 0); };
+  function updateEvap() {
+    const age = val('.bh-age');
+    if (!Number.isFinite(age) || age <= 0 || age > 1e6) return void show('.bh-eerr', 'Type a time above 0 Gyr (and below a million Gyr).');
+    show('.bh-eerr', ''); const al = alphaNow(), t = age * 1e9 * B.YEAR, Mt = B.massEvaporatingIn(t, al);
+    let txt = `With α = ${f(al, 4)} (dM/dt = −αħc⁴/(G²M²)), a hole of mass ${f(Mt, 4)} kg (${f(Mt * 1000, 3)} g) evaporates in ${f(age, 5)} Gyr.`;
+    if (k) { const P = B.powerOf(k.M, al), tau = B.lifetime(k.M, al); txt += ` The hole above radiates ${f(P, 4)} W and would last ${tSpan(tau)} if nothing fell in${k.aStar || k.qStar ? ' (the lifetime uses the non-rotating, uncharged formula)' : ''}.`; }
+    txt += ' Real holes this light are hot enough (about 20 MeV) to emit electrons, muons and pions too; the full calculation (Bambeck and Hiscock 2005, after Page) gives about 4.8 × 10¹⁴ g (5 × 10¹¹ kg) for 13.7 Gyr.';
+    $('.bh-eread').textContent = txt; chartTo($('.bh-life'), lifeChart());
+  }
+  const lifeChart = () => {
+    const Ms = logspace(1e3, 1e16, 60), al = alphaNow(), ys = Ms.map((m) => B.lifetime(m, al) / B.YEAR);
+    return { xLabel: 'initial mass (kg)', yLabel: 'lifetime (years)', xLog: true, yLog: true, legend: 'below', series: [{ name: 'lifetime', x: Ms, y: ys, mode: 'line', width: 2 }, ...(k && k.M <= 1e16 && k.M >= 1e3 ? [{ name: 'this hole', x: [k.M], y: [B.lifetime(k.M, al) / B.YEAR], mode: 'points', marker: 'diamond', size: 6 }] : [])], marks: [{ kind: 'hline', at: val('.bh-age') * 1e9, dash: [5, 4], label: 'time available' }] };
+  };
+  for (const s of ['.bh-em', '.bh-age']) $(s).addEventListener('input', updateEvap);
+  $('.bh-ecsv').addEventListener('click', () => { const al = alphaNow(); dlcsv([['initial_mass_kg', 'lifetime_years', 'power_W', 'T_K'], ...logspace(1e3, 1e16, 66).map((m) => [m, B.lifetime(m, al) / B.YEAR, B.powerOf(m, al), B.hawkingT(m)])], 'black-hole-evaporation.csv'); });
+  $('.bh-epng').addEventListener('click', () => png(lifeChart, 'black-hole-lifetime.png'));
+
+  // ---------------------------------------------------------------- Unruh and de Sitter
+  function updateU() {
+    const a = val('.bh-acc'), H0 = val('.bh-h0'), ol = val('.bh-ol');
+    if (![a, H0, ol].every(Number.isFinite) || a < 0 || H0 <= 0 || H0 > 1000 || ol <= 0 || ol > 2) return void show('.bh-uerr', 'Acceleration at least 0, H₀ between 0 and 1000 km/s/Mpc, Ω_Λ above 0 (up to 2).');
+    show('.bh-uerr', ''); const H = B.hubbleSI(H0) * Math.sqrt(ol);
+    $('.bh-ufacts').innerHTML = [
+      fact('Unruh temperature', `${f(B.unruhT(a), 4)} K`, `T = ħa/(2πck_B); 1 K needs ${f(B.unruhAccel(1), 3)} m/s²`),
+      fact('Future de Sitter Hubble rate', `${f(H, 4)} s⁻¹`, `H_Λ = H₀√Ω_Λ`),
+      fact('de Sitter temperature', `${f(B.deSitterT(H), 4)} K`, 'T = ħH/(2πk_B)'),
+      fact('Horizon radius', `${f(B.deSitterRadius(H) / 9.4607304725808e15 / 1e9, 4)} billion light years`),
+      fact('Gibbons-Hawking entropy', `${f(B.deSitterEntropy(H) / B.KB, 4)} k_B`, 'horizon area / 4 Planck areas'),
+    ].join('');
+  }
+  for (const s of ['.bh-acc', '.bh-h0', '.bh-ol']) inp(s).addEventListener('input', updateU);
+
+  loadEx(0); updateU();
+  let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(update, 150); });
+</script>
