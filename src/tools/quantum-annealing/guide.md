@@ -55,7 +55,7 @@ Number partitioning of 8, 7, 6, 5, 4 splits perfectly (8 + 7 = 6 + 5 + 4 = 15), 
 
 ## Limits
 
-D-Wave's Ocean connects to real annealing hardware, embeds problems onto a hardware graph, handles hundreds or thousands of variables and models noise; this page simulates the ideal closed system and is limited to 22 variables for enumeration and the classical annealers, 12 for the quantum spectrum and real-time anneal. The annealing schedule here is the simple linear one, not a hardware schedule. The Landau-Zener estimate assumes one isolated avoided crossing, so it does not apply when the gap keeps shrinking toward the end (many near-degenerate states); the tool says so.
+D-Wave's Ocean connects to real annealing hardware, embeds problems onto a hardware graph, handles hundreds or thousands of variables and models noise; this page simulates the ideal closed system and is limited to 22 variables for enumeration and the classical annealers, 14 for the quantum spectrum and 12 for the real-time anneal. The annealing schedule here is the simple linear one, not a hardware schedule. The Landau-Zener estimate assumes one isolated avoided crossing, so it does not apply when the gap keeps shrinking toward the end (many near-degenerate states); the tool says so.
 
 ## FAQs
 
