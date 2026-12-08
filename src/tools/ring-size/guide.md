@@ -12,7 +12,7 @@ order: 3740
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [shoe-size-converter, unit-converter, body-measures]
+related: [shoe-size-converter, unit-converter, body-measures, glove-size]
 sources:
   - "ISO 8653:2016 ring sizes: the size number is the inside circumference in millimetres (iso.org). Checked 2026-12-08."
   - "US sizes: whole sizes differ by 0.8128 mm (0.032 in) of inside diameter, with size 0 at about 11.63 mm; circumference is diameter times pi. Cross-checked with the table on Wikipedia's Ring size page, en.wikipedia.org/wiki/Ring_size, checked 2026-12-08."
