@@ -1,0 +1,144 @@
+---
+// #T1543 Fasting timer
+---
+<div class="tool-ui ft">
+  <section class="panel">
+    <p class="ft-warn"><strong>General information, not medical advice.</strong> Some people should not fast. <a href="#ft-who">Read who</a> before you start.</p>
+    <div class="ft-plans" role="group" aria-label="Fasting plan">
+      <button type="button" data-p="16" aria-pressed="true">16:8</button>
+      <button type="button" data-p="18" aria-pressed="false">18:6</button>
+      <button type="button" data-p="20" aria-pressed="false">20:4</button>
+      <button type="button" data-p="23" aria-pressed="false">OMAD</button>
+      <button type="button" data-p="custom" aria-pressed="false">Custom</button>
+    </div>
+    <label class="ft-cust" hidden>Fast for (hours, up to 72)
+      <input data-k="custom" inputmode="decimal" value="14" />
+    </label>
+    <p class="ft-plan-say"></p>
+    <label>I started fasting at (change it if you forgot to press Start)
+      <input data-k="start" type="datetime-local" />
+    </label>
+    <div class="ft-actions">
+      <button type="button" class="btn ft-go">Start fast</button>
+      <button type="button" class="btn secondary ft-stop" hidden>End fast</button>
+    </div>
+  </section>
+
+  <section class="panel ft-live" aria-live="polite">
+    <p class="ft-big ft-el">0:00:00</p>
+    <p class="ft-lbl ft-state">Not fasting. Press Start fast.</p>
+    <div class="ft-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+    <p class="ft-say ft-rem"></p>
+  </section>
+
+  <section class="panel">
+    <h3>History</h3>
+    <div class="ft-sum"></div>
+    <div class="ft-scroll"><table class="ft-hist"><thead><tr><th>Started</th><th>Length</th><th>Goal</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="ft-fine ft-empty">No fasts yet.</p>
+    <label class="ft-keep"><input type="checkbox" data-k="keep" /> Keep my history and current fast on this device (off by default)</label>
+    <p class="ft-fine">When ticked, they are saved in this browser only and never sent anywhere. Untick or press Clear to delete them. Without the tick, everything is gone when you close the tab.</p>
+    <button type="button" class="btn secondary ft-clear">Clear saved data and history</button>
+    <button type="button" class="btn secondary ft-copy">Copy status</button>
+  </section>
+
+  <section class="panel" id="ft-who">
+    <h3>Who should not fast</h3>
+    <p class="ft-fine">Healthdirect Australia (government health service) says intermittent fasting is not recommended for people who are underweight, have or have had an eating disorder, are pregnant or breastfeeding, are children or teenagers, are older adults, or take daily medicine that must be taken with food. It says to talk to your doctor first if you are having cancer treatment or take diabetes medicines, or take regular medicines whose doses may need adjusting. Source: healthdirect.gov.au/intermittent-fasting, checked 2026-12-08. Check the official source. Stop and get medical help if you feel faint or unwell.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .ft { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ft .panel { padding: 16px; min-width: 0; }
+  .ft h3 { margin: 0 0 8px; font-size: 17px; }
+  .ft label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin-top: 10px; min-width: 0; }
+  .ft input[type=text], .ft input:not([type]), .ft input[type=datetime-local] { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ft-warn { margin: 0 0 10px; font-size: 14.5px; }
+  .ft-plans { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ft-plans button { font: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ft-plans button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ft-plan-say { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
+  .ft-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .ft .btn { min-height: 44px; }
+  .ft-big { font-size: 40px; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ft-lbl, .ft-say { margin: 4px 0; color: var(--muted); font-size: 15px; }
+  .ft-bar { height: 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 10px 0; }
+  .ft-bar span { display: block; height: 100%; width: 0; background: var(--accent); }
+  .ft-scroll { overflow-x: auto; }
+  .ft table { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .ft th, .ft td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .ft th { font-size: 13px; color: var(--muted); }
+  .ft-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .ft-keep { display: flex !important; grid-template-columns: none; align-items: center; gap: 8px; color: var(--ink) !important; font-size: 15px !important; margin-top: 14px; }
+  .ft-hist button { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ft-sum { font-size: 15px; margin-bottom: 8px; }
+</style>
+
+<script>
+  import { PLANS, window24, elapsedMs, remainingMs, percent, endsAt, fmtDur, validHours, finish, reached, summary, type Fast, type Done } from '../../lib/everyday/fasting-timer';
+  const root = document.querySelector('.ft') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const el = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const KEY = 'fibub-fasting-v1';
+  let plan = '16'; let cur: Fast | null = null; let hist: Done[] = [];
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const local = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const show = (ms: number) => new Date(ms).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const goal = () => (plan === 'custom' ? parseFloat(el('custom').value.replace(',', '.')) : PLANS.find((p) => p.id === plan)!.fast);
+  const save = () => {
+    try { if (el('keep').checked) localStorage.setItem(KEY, JSON.stringify({ cur, hist })); else localStorage.removeItem(KEY); } catch {}
+  };
+  const planSay = () => {
+    const g = goal(); const say = q('.ft-plan-say');
+    if (!validHours(g)) { say.textContent = 'Type a number of hours above 0 and up to 72.'; return; }
+    const w = window24(g);
+    say.textContent = g <= 24 ? `Fast ${+g.toFixed(2)} hours, then eat within ${+w.eat.toFixed(2)} hours.` : `Fast ${+g.toFixed(2)} hours (more than a day). Talk to a doctor before long fasts.`;
+  };
+  const tick = () => {
+    const now = Date.now(); const go = q<HTMLButtonElement>('.ft-go'), stop = q('.ft-stop');
+    go.hidden = !!cur; stop.hidden = !cur;
+    const bar = q('.ft-bar');
+    if (!cur) { q('.ft-el').textContent = '0:00:00'; q('.ft-state').textContent = 'Not fasting. Press Start fast.'; q('.ft-rem').textContent = ''; (bar.firstElementChild as HTMLElement).style.width = '0'; bar.setAttribute('aria-valuenow', '0'); return; }
+    if (cur.start > now) { q('.ft-el').textContent = '0:00:00'; q('.ft-state').textContent = 'The start time is in the future.'; q('.ft-rem').textContent = ''; return; }
+    const p = percent(cur, now), rem = remainingMs(cur, now);
+    q('.ft-el').textContent = fmtDur(elapsedMs(cur, now));
+    q('.ft-state').textContent = `Fasting since ${show(cur.start)}. Goal: ${+cur.goalH.toFixed(2)} hours.`;
+    q('.ft-rem').textContent = rem > 0 ? `${fmtDur(rem)} left. Goal reached at ${show(endsAt(cur))}.` : `Goal reached. You are ${fmtDur(elapsedMs(cur, now) - cur.goalH * 3600000)} past it.`;
+    (bar.firstElementChild as HTMLElement).style.width = p.toFixed(1) + '%'; bar.setAttribute('aria-valuenow', String(Math.round(p)));
+  };
+  const renderHist = () => {
+    const tb = q('.ft-hist tbody'); tb.innerHTML = '';
+    q('.ft-empty').hidden = hist.length > 0;
+    [...hist].reverse().forEach((d, ri) => {
+      const i = hist.length - 1 - ri; const tr = document.createElement('tr');
+      for (const c of [show(d.start), fmtDur(d.end - d.start).slice(0, -3) + (reached(d) ? ' (done)' : ' (short)'), `${+d.goalH.toFixed(2)} h`]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      const td = document.createElement('td'); const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Delete'; b.addEventListener('click', () => { hist.splice(i, 1); renderHist(); save(); }); td.append(b); tr.append(td); tb.append(tr);
+    });
+    const s = summary(hist);
+    q('.ft-sum').textContent = s.n ? `${s.n} fast${s.n > 1 ? 's' : ''}, ${s.ok} reached the goal. Average ${fmtDur(s.avgMs).slice(0, -3)}, longest ${fmtDur(s.longestMs).slice(0, -3)} (hours:minutes).` : '';
+  };
+  const setPlan = (p: string) => {
+    plan = p; root.querySelectorAll('.ft-plans button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.p === p)));
+    q('.ft-cust').hidden = p !== 'custom'; planSay();
+  };
+  root.querySelectorAll('.ft-plans button').forEach((b) => b.addEventListener('click', () => { setPlan((b as HTMLElement).dataset.p!); if (cur) { const g = goal(); if (validHours(g)) { cur.goalH = g; save(); } } tick(); }));
+  el('custom').addEventListener('input', () => { planSay(); if (cur) { const g = goal(); if (validHours(g)) { cur.goalH = g; save(); } } tick(); });
+  q('.ft-go').addEventListener('click', () => {
+    const g = goal(); if (!validHours(g)) { planSay(); return; }
+    let s = el('start').value ? new Date(el('start').value).getTime() : Date.now(); if (!Number.isFinite(s)) s = Date.now();
+    cur = { start: s, goalH: g }; save(); tick();
+  });
+  q('.ft-stop').addEventListener('click', () => { if (!cur) return; hist.push(finish(cur, Date.now())); cur = null; el('start').value = local(Date.now()); save(); renderHist(); tick(); });
+  el('keep').addEventListener('change', save);
+  q('.ft-clear').addEventListener('click', () => { hist = []; cur = null; el('keep').checked = false; try { localStorage.removeItem(KEY); } catch {} renderHist(); tick(); });
+  q('.ft-copy').addEventListener('click', async () => { const t = `${q('.ft-el').textContent} fasted. ${q('.ft-rem').textContent}`; try { await navigator.clipboard.writeText(t); q('.ft-copy').textContent = 'Copied'; setTimeout(() => (q('.ft-copy').textContent = 'Copy status'), 1500); } catch {} });
+  // Load saved data only if the visitor ticked the box earlier
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const o = JSON.parse(raw); if (Array.isArray(o.hist)) hist = o.hist.filter((d: Done) => Number.isFinite(d.start) && Number.isFinite(d.end)); if (o.cur && Number.isFinite(o.cur.start) && validHours(o.cur.goalH)) cur = o.cur; el('keep').checked = true; }
+  } catch {}
+  el('start').value = local(cur ? cur.start : Date.now());
+  if (cur) { const m = PLANS.find((p) => p.fast === cur!.goalH); if (m) setPlan(m.id); else { el('custom').value = String(cur.goalH); setPlan('custom'); } } else setPlan('16');
+  renderHist(); tick(); setInterval(tick, 1000);
+</script>
