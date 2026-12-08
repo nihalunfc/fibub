@@ -10,12 +10,13 @@ import '../../styles/astro.css';
       <button type="button" class="btn secondary small" data-ph="dots">Dots</button>
       <button type="button" class="btn secondary small" data-ph="bars">Bars</button>
       <button type="button" class="btn small tmg-open">Open an image</button>
-      <input type="file" class="tmg-file" accept="image/png,image/jpeg,image/webp,.tif,.tiff,image/tiff" hidden />
+      <input type="file" class="tmg-file" accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif,image/png,image/jpeg,image/webp" hidden />
     </div>
     <div class="ax-grid" style="margin-top:10px">
       <label>Image size <select class="tmg-n"><option value="64">64 × 64</option><option value="128" selected>128 × 128</option><option value="192">192 × 192</option><option value="256">256 × 256</option></select></label>
     </div>
     <p class="ax-help">Your picture is turned to grey, fitted into a square and read on this page only: never uploaded. It plays the part of the slice through the body. The head phantom is the standard modified Shepp-Logan test picture.</p>
+    <p class="ax-help tmg-fnote" aria-live="polite" hidden></p>
     <p class="ax-err tmg-err" role="alert" hidden></p>
   </div>
 
@@ -72,7 +73,7 @@ import '../../styles/astro.css';
 
 <script>
   import { PHANTOMS, rasterise, makeAngles, detectorSize, forward, fbp, sweep, addNoise, rmse, psnr, ssim, fitSquare, type FilterName } from '../../lib/sci/tomography';
-  import { loadGrey, pngBlob } from '../../lib/sci/microscopy-load';
+  import { loadGrey, withNotes, pngBlob } from '../../lib/sci/microscopy-load';
   import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
   import { save, pagePalette } from '../../lib/report';
   import { sig } from '../../lib/sci/num';
@@ -157,13 +158,14 @@ import '../../styles/astro.css';
   }
   function text() { return recon && truth ? `CT reconstruction (${sel('.tmg-method').value.toUpperCase()}), ${n} x ${n} image, ${sg.na} angles over ${sel('.tmg-range').value} deg, photons per ray ${sel('.tmg-noise').value === '0' ? 'infinite' : sel('.tmg-noise').value}: RMSE ${fx(rmse(truth, recon), 4)}, PSNR ${fx(psnr(truth, recon), 4)} dB, SSIM ${fx(ssim(truth, recon, n), 4)}` : ''; }
 
-  const load = (ph: string | null) => { stopRun(); phName = ph; rawImg = null; name = ph || 'image'; setTruth(); layout(); run(); };
+  const fnote = (t: string) => { q('.tmg-fnote').textContent = t; q('.tmg-fnote').hidden = !t; };
+  const load = (ph: string | null) => { fnote(''); stopRun(); phName = ph; rawImg = null; name = ph || 'image'; setTruth(); layout(); run(); };
   root.querySelectorAll<HTMLElement>('[data-ph]').forEach((b) => b.addEventListener('click', () => load(b.dataset.ph!)));
   q('.tmg-open').addEventListener('click', () => inp('.tmg-file').click());
   inp('.tmg-file').addEventListener('change', async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return;
-    try { const g = await loadGrey(f); if (g.w * g.h > 36e6) throw new Error('That picture is very large: crop or shrink it first.'); stopRun(); rawImg = { data: g.data, w: g.w, h: g.h }; phName = null; name = g.name; setTruth(); layout(); run(); }
-    catch (er) { showErr(er instanceof Error ? er.message : 'Could not read that file.'); }
+    try { const g = await loadGrey(f); if (g.w * g.h > 36e6) throw new Error('That picture is very large: crop or shrink it first.'); stopRun(); rawImg = { data: g.data, w: g.w, h: g.h }; phName = null; name = g.name; fnote(withNotes('', g).trim()); setTruth(); layout(); run(); }
+    catch (er) { fnote(''); showErr(er instanceof Error ? er.message : 'Could not read that file.'); }
   });
   sel('.tmg-n').addEventListener('change', () => { stopRun(); setTruth(); run(); });
   ['.tmg-method'].forEach((c) => sel(c).addEventListener('change', () => { layout(); run(); }));
