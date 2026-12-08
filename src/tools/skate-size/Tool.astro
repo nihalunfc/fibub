@@ -1,0 +1,86 @@
+---
+// #T1924 Skate size. Maths in src/lib/everyday/skate-size.ts.
+---
+<div class="tool-ui sk">
+  <section class="panel">
+    <h2>Your shoe size</h2>
+    <div class="sk-grid">
+      <label>Size scale <select data-k="scale"></select></label>
+      <label>Shoe size <input data-k="shoe" inputmode="decimal" value="11" /></label>
+      <label>Kind of skate <select data-k="kind"><option value="hockey">Hockey</option><option value="figure">Figure</option></select></label>
+    </div>
+    <details class="sk-wide">
+      <summary>Optional: check the width</summary>
+      <div class="sk-grid">
+        <label>Foot length (mm) <input data-k="flen" inputmode="decimal" placeholder="e.g. 270" /></label>
+        <label>Foot width at the widest point (mm) <input data-k="fwid" inputmode="decimal" placeholder="e.g. 100" /></label>
+      </div>
+      <p class="sk-help">Stand on paper, mark the longest toe and the widest part, and measure in mm.</p>
+    </details>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="sk-say"></p>
+    <p class="sk-big"></p>
+    <p class="sk-sub"></p>
+    <ul class="sk-notes"></ul>
+    <p class="sk-actions"><button type="button" class="btn sk-copy">Copy result</button></p>
+  </section>
+  <section class="panel">
+    <h2>Both kinds side by side</h2>
+    <div class="sk-scroll"><table class="sk-tbl"><thead><tr><th>Skate</th><th>Start with</th><th>Also try</th></tr></thead><tbody class="sk-rows"></tbody></table></div>
+    <p class="sk-help">Skate makers (Bauer, CCM, Riedell, Jackson and others) each cut their boots differently, so a Bauer 9.5 can fit like a CCM 9 or 10. Always try the skates on, with the socks you will wear, and ask a shop to measure the fit.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .sk { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sk .panel { padding: 16px; }
+  .sk h2 { font-size: 17px; margin: 0 0 10px; }
+  .sk-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .sk label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sk input, .sk select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .sk-wide { margin-top: 12px; } .sk-wide summary { cursor: pointer; padding: 8px 0; color: var(--accent); }
+  .sk-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .sk-say:empty, .sk-notes:empty, .sk-sub:empty { display: none; }
+  .sk-say { margin: 0 0 8px; } .sk-sub { margin: 0; color: var(--muted); }
+  .sk-notes { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .sk-scroll { overflow-x: auto; }
+  .sk-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .sk-tbl th, .sk-tbl td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  .sk-tbl tr.on td { font-weight: 700; color: var(--accent); }
+  .sk-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .sk-actions { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { SCALES, skateSize, widthShape, fmtSize } from '../../lib/everyday/skate-size';
+  import type { Scale, Kind } from '../../lib/everyday/skate-size';
+  const root = document.querySelector<HTMLElement>('.sk')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  f('scale').innerHTML = SCALES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+  let text = '';
+  function run() {
+    const scale = f('scale').value as Scale, kind = f('kind').value as Kind;
+    const shoe = parseFloat(f('shoe').value.replace(',', '.'));
+    const r = skateSize(shoe, scale);
+    q('.sk-notes').innerHTML = ''; q('.sk-rows').innerHTML = '';
+    if (!r.ok) { q('.sk-say').textContent = r.message; q('.sk-big').textContent = ''; q('.sk-sub').textContent = ''; text = ''; return; }
+    q('.sk-say').textContent = '';
+    const range = (x: { lo: number; hi: number }) => (x.lo === x.hi ? r.label(x.lo) : `${r.label(x.lo)} or ${r.label(x.hi)}`);
+    const pick = r[kind];
+    q('.sk-big').textContent = `${kind === 'hockey' ? 'Hockey' : 'Figure'} skate: try ${range(pick)}`;
+    const w = widthShape(parseFloat(f('flen').value), parseFloat(f('fwid').value));
+    q('.sk-sub').textContent = `From a ${r.scaleName} shoe size of ${fmtSize(Math.round(shoe * 2) / 2)}.` + (w ? ` Foot length divided by width is ${w.ratio}: ${w.text}.` : '');
+    q('.sk-rows').innerHTML = (['hockey', 'figure'] as Kind[]).map((k) => `<tr${k === kind ? ' class="on"' : ''}><td>${k === 'hockey' ? 'Hockey (about 1 to 1.5 sizes down)' : 'Figure (about 1.5 sizes down)'}</td><td>${r.label(r[k].lo)}</td><td>${r[k].lo === r[k].hi ? 'half a size up' : r.label(r[k].hi)}</td></tr>`).join('');
+    q('.sk-notes').innerHTML = r.notes.map((n) => `<li>${n}</li>`).join('');
+    text = `${kind === 'hockey' ? 'Hockey' : 'Figure'} skate size: try ${range(pick)} (shoe ${r.scaleName} ${fmtSize(Math.round(shoe * 2) / 2)})` + (w ? `, foot ratio ${w.ratio}: ${w.shape.toLowerCase()} fit` : '');
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.sk-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.sk-copy').textContent = 'Copied'; } catch { q('.sk-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.sk-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>
