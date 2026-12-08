@@ -3706,3 +3706,75 @@ return {
   ],
 };
 })();
+
+// ---- di-assumption-of-risk ----
+export const di_assumption_of_risk = (() => {
+// LSAT RC passage (law, detail and inference): assumption of risk and the foul ball. Original, written for fibub.
+const it = rc('p3309');
+return {
+  group: 'p3309',
+  passage: { title: 'Passage: the spectator, the foul ball and the broken railing', passage: `<p>A spectator who is struck by a foul ball at a baseball game will usually lose a lawsuit against the club. Courts explain that she assumed the risk. The doctrine of assumption of risk holds that a person who voluntarily takes part in an activity, or watches it from a place where the danger is plain, accepts the dangers that belong to it and cannot hold others responsible when those dangers cause harm. For much of the nineteenth and twentieth centuries the doctrine worked as a complete defence: if the plaintiff had known of a danger and gone ahead, nothing more needed to be asked.</p>
+<p>Over time, courts became uneasy with so blunt a rule. In employment cases, a worker who stayed in a dangerous factory could be said to have assumed the risk, though the alternative was to lose his wages. Judges began to ask whether the choice had been free and whether the plaintiff had truly understood the danger. When many jurisdictions adopted rules that divide the blame between plaintiff and defendant according to fault, the old defence seemed less necessary, since a careless plaintiff could have damages reduced without being barred altogether.</p>
+<p>The doctrine did not disappear; it changed its work. Courts now distinguish two ideas that were once run together. In the first, the plaintiff knew of a specific risk created by the defendant’s carelessness, such as a broken railing, and chose to go on. This is now generally treated as one kind of fault, to be weighed against the defendant’s. In the second, the risk is inherent in the activity itself, such as the foul ball, the tackle or the fall on a ski slope. Here courts often say that the defendant owed no duty to remove the risk, because removing it would change the activity. A club need not net the whole of the stadium; it need only protect some seats for those who wish to be sheltered, and it must keep in repair what it has built.</p>
+<p>The change explains why the same word can lead to different results. A spectator who sits behind home plate in an unprotected seat and is struck by a ball has met an inherent risk, and the club owes her nothing for it. A spectator who is hurt when a defective railing gives way has not, because nothing about baseball requires a stand to be unsound. In the second case the club’s liability is not removed by the fact that she knew the stadium to be old; at most her damages are reduced if she should have avoided the railing.</p>` },
+  items: [
+    it('lsat-rcd-31001', 2, 'detail', 'According to the passage, for much of the nineteenth and twentieth centuries assumption of risk',
+      ['worked as a complete defence if the plaintiff had known of the danger and gone ahead', 'applied only to employees in factories', 'was replaced by a rule dividing blame', 'was used only in cases of sports injuries', 'required proof that the plaintiff had been careless'],
+      '<p>The first paragraph says so. {A}. The shift to dividing blame came later, as the second paragraph says ({C}).</p>'),
+    it('lsat-rcd-31002', 2, 'detail', 'According to the passage, courts often say that a defendant owes no duty to remove a risk when the risk is',
+      ['inherent in the activity, because removing it would change the activity', 'created by the defendant’s carelessness', 'known to the plaintiff', 'unlikely to cause harm', 'listed in a contract'],
+      '<p>The third paragraph says this. {A}. Risks created by the defendant’s carelessness are treated as fault to be weighed ({B}).</p>'),
+    it('lsat-rcd-31003', 3, 'inference', 'The passage most strongly suggests that a club which nets the entire stadium',
+      ['would be doing more than the law requires it to do', 'would lose all of its protection against lawsuits', 'would be liable for every injury', 'would have changed the nature of baseball into a different activity in law', 'would be forbidden from doing so'],
+      '<p>The third paragraph says that “A club need not net the whole of the stadium; it need only protect some seats.” {A}. The passage does not say that doing more is forbidden ({E}).</p>'),
+    it('lsat-rcd-31004', 3, 'inference', 'The passage most strongly suggests that the adoption by many jurisdictions of rules dividing blame according to fault',
+      ['reduced the need for assumption of risk as a complete bar to recovery', 'made the doctrine apply more widely than before', 'abolished liability for all injuries at sports events', 'forced courts to ignore the plaintiff’s knowledge of danger', 'made clubs liable for all foul balls'],
+      '<p>The second paragraph says that, with such rules, “the old defence seemed less necessary”. {A}.</p>'),
+    it('lsat-rcd-31005', 4, 'function', 'The author mentions a worker who stayed in a dangerous factory “though the alternative was to lose his wages” primarily in order to',
+      ['illustrate why courts began to ask whether the plaintiff’s choice had been free', 'show that factories were more dangerous than stadiums', 'argue that workers never assume risks', 'explain the rule of dividing blame', 'suggest that foul balls are worse than factory machines'],
+      '<p>The example is offered as a reason for the unease courts felt, which led them to ask “whether the choice had been free”. {A}.</p>'),
+    it('lsat-rcd-31006', 4, 'inference', 'If the passage is correct, which one of the following plaintiffs would be most likely to have her damages reduced rather than her claim denied?',
+      ['A spectator who notices that a railing is cracked, leans against it anyway, and is hurt when it breaks', 'A spectator hit by a foul ball in an unprotected seat behind home plate', 'A skier who falls on a steep slope without any defect in the course', 'A player injured in a legal tackle during a game', 'A visitor hurt by a ball while watching practice from an unprotected seat'],
+      '<p>The last paragraph says that when a defective railing gives way, the club’s liability remains and “at most her damages are reduced if she should have avoided the railing”. {A}. The other situations involve risks inherent in the activity, where the defendant owes no duty.</p>'),
+    it('lsat-rcd-31007', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Whether a plaintiff’s knowledge of a danger defeats her claim depends on whether the danger is inherent in the activity or was created by the defendant’s carelessness.', 'A plaintiff who knows of a danger can never recover.', 'A plaintiff who is careless can never recover.', 'Clubs have no duty to repair their stands.', 'Assumption of risk now applies only to sports.'],
+      '<p>The third and fourth paragraphs draw exactly this distinction and show different results for the same knowledge. {A}. The passage says that clubs “must keep in repair what [they] ha[ve] built” ({D}).</p>')
+  ],
+};
+})();
+
+// ---- di-dragonfly-migration ----
+export const di_dragonfly_migration = (() => {
+// LSAT RC passage (natural science, detail and inference): a dragonfly that crosses an ocean in relays. Original, written for fibub.
+const it = rc('p3310');
+return {
+  group: 'p3310',
+  passage: { title: 'Passage: the dragonfly that crosses an ocean in relays', passage: `<p>Most animals that migrate over long distances make a round trip, and the same individual who leaves in autumn returns in spring. The globe skimmer, a small dragonfly, does not. This insect travels between India and East Africa across the Indian Ocean, a journey of thousands of kilometres over open water with almost nowhere to rest, yet no individual completes it in both directions. The trip is shared out among several generations, and each stage is flown by insects that have never seen the place they are going to.</p>
+<p>The strategy depends on a feature of the insect’s life. The globe skimmer breeds in temporary pools of rainwater, which may last only a few weeks, and its young develop far faster than those of most dragonflies, in a matter of weeks rather than months. A generation can therefore be raised in one place during a rainy season, and the winged adults can leave as the pools dry. They do not fly low and hard against the air. They rise to heights where seasonal winds are strong and travel mostly by gliding, so that the winds, rather than the insect’s own effort, carry them across the ocean to regions where the rains are beginning.</p>
+<p>The evidence for this account is indirect, since no one can follow a dragonfly across the sea. Observers have recorded swarms arriving at islands and coasts at the time of year when the winds would bring them. Chemical analysis of dragonfly wings has also been used: the hydrogen in an insect’s body reflects the rainwater of the place where it grew up, so a wing from a newly arrived insect can show that it matured far away. These findings fit the account well, but they do not establish every step. Whether a single generation always makes the entire crossing, or some insects stop at intermediate islands, is not yet settled.</p>
+<p>The pattern raises a question about how the insects find their way. Birds and turtles that return to a place may learn it, or be taught it, but a dragonfly cannot learn a route from parents that died thousands of kilometres behind it. Its behaviour must therefore come largely from inherited responses, such as rising when winds blow in the right direction and settling when it senses rain. If so, the migration is less a feat of navigation than a way of using the winds’ own pattern, which makes it all the more remarkable that it works.</p>` },
+  items: [
+    it('lsat-rcd-31008', 2, 'detail', 'According to the passage, the globe skimmer travels between',
+      ['India and East Africa, across the Indian Ocean', 'Europe and North America', 'Australia and India over land', 'Africa and South America', 'islands in the Atlantic'],
+      '<p>The first paragraph says so. {A}.</p>'),
+    it('lsat-rcd-31009', 2, 'detail', 'According to the passage, the young of the globe skimmer develop',
+      ['faster than those of most dragonflies, in weeks rather than months', 'more slowly than those of most dragonflies', 'only in permanent lakes', 'only in the sea', 'in the same place every year'],
+      '<p>The second paragraph says so. {A}. The pools in which they breed are temporary ({C}).</p>'),
+    it('lsat-rcd-31010', 3, 'inference', 'The passage most strongly suggests that an individual globe skimmer that crosses the ocean',
+      ['will not make the return crossing itself', 'will make the return crossing the following year', 'is guided by what its parents taught it', 'will land at the same island that its parents left', 'is carried by currents in the water'],
+      '<p>The first paragraph says that “no individual completes it in both directions”. {A}. A dragonfly cannot learn the route from parents who died far behind ({C}).</p>'),
+    it('lsat-rcd-31011', 3, 'inference', 'The passage suggests that chemical analysis of a wing can be useful because',
+      ['the hydrogen in an insect’s body reflects the rainwater of the place where it grew up', 'wings carry a record of every island the insect crossed', 'the wing shows how many generations preceded the insect', 'the chemical in the wing is the same all over the world', 'it shows how fast the insect flew'],
+      '<p>The third paragraph says this. {A}. It shows where the insect grew up, not how it travelled ({E}).</p>'),
+    it('lsat-rcd-31012', 4, 'function', 'The author’s mention that birds and turtles “may learn” a route serves primarily to',
+      ['contrast animals that can learn a route with an insect that cannot', 'argue that birds and turtles also migrate in relays', 'suggest that dragonflies are less capable than turtles', 'explain how swarms are observed', 'show that migration always involves a return'],
+      '<p>The contrast shows why a dragonfly’s behaviour must be largely inherited: it cannot learn from parents that died far behind. {A}.</p>'),
+    it('lsat-rcd-31013', 4, 'inference', 'Which one of the following, if true, would most weaken the author’s inference about how the insects find their way?',
+      ['Experiments show that young dragonflies reared in isolation from adults find the correct direction less well than those that fly with adults', 'Dragonflies rise higher when the wind blows in the right direction', 'Dragonflies settle when they sense rain', 'Wing chemistry shows that arrivals grew up in India', 'The winds across the ocean follow a seasonal pattern'],
+      '<p>The author’s inference is that the behaviour “must therefore come largely from inherited responses” because there is no one to teach the young. Evidence that learning from adults improves direction would undercut it. {A}. The other options are consistent with the author’s account.</p>'),
+    it('lsat-rcd-31014', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['The way the globe skimmer migrates depends on the match between its quick development and the timing of seasonal rains and winds.', 'The globe skimmer crosses the ocean entirely under its own power.', 'The globe skimmer chooses its route by memory.', 'The globe skimmer has been shown to fly in a single generation from India to Africa.', 'The globe skimmer breeds only in the ocean.'],
+      '<p>The second paragraph links fast development, temporary pools, high winds and the rains. {A}. The passage says the insects glide on winds ({B}) and that whether one generation makes the entire crossing is “not yet settled” ({D}).</p>')
+  ],
+};
+})();
